@@ -59,17 +59,21 @@
     return i18n.t('donate.goal_usd', { amount: Math.round(n).toLocaleString('en-US') });
   }
 
-  /** Copy text to clipboard, show "Copied!" feedback on button */
-  function copyAddress(addr, btnEl) {
-    if (!addr) return;
-    navigator.clipboard.writeText(addr).then(function () {
-      btnEl.textContent = i18n.t('donate.copied');
-      btnEl.classList.add('copied');
-      setTimeout(function () {
-        btnEl.textContent = i18n.t('donate.copy');
-        btnEl.classList.remove('copied');
-      }, 2000);
-    }).catch(function () {
+  /** An element with its words. */
+  function el(tag, cls, words) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (words !== undefined) e.textContent = words;
+    return e;
+  }
+
+  /** Copy an address; the button says so for two seconds, then says Copy again. */
+  function copyAddress(addr, button) {
+    var done = function () {
+      button.textContent = i18n.t('donate.copied');
+      setTimeout(function () { button.textContent = i18n.t('donate.copy'); }, 2000);
+    };
+    navigator.clipboard.writeText(addr).then(done).catch(function () {
       var ta = document.createElement('textarea'); // hint-exempt: an off-screen box used only to copy the address, never seen
       ta.value = addr;
       ta.style.position = 'fixed';
@@ -78,51 +82,53 @@
       ta.select();
       document.execCommand('copy');
       document.body.removeChild(ta);
-      btnEl.textContent = i18n.t('donate.copied');
-      btnEl.classList.add('copied');
-      setTimeout(function () {
-        btnEl.textContent = i18n.t('donate.copy');
-        btnEl.classList.remove('copied');
-      }, 2000);
+      done();
     });
   }
 
-  /** Generate a QR code SVG for the given text, append to container */
-  function renderQR(container, text) {
-    if (!text || typeof qrcode === 'undefined') return;
+  /** The QR code of `text`, or nothing when it cannot be drawn (its library's own SVG). */
+  function qrOf(text) {
+    var box = el('div', 'donate-qr');
+    if (typeof qrcode === 'undefined') return box;
     try {
       var qr = qrcode(0, 'M');
       qr.addData(text);
       qr.make();
-      container.innerHTML = qr.createSvgTag(3, 2);
-      var svg = container.querySelector('svg');
-      if (svg) {
-        svg.style.width = '120px';
-        svg.style.height = '120px';
-        svg.style.background = '#fff';
-        svg.style.padding = '6px';
-        svg.style.borderRadius = '6px';
-      }
-    } catch (e) {
-      // QR generation failed
-    }
+      box.insertAdjacentHTML('beforeend', qr.createSvgTag(3, 2));
+    } catch (e) { /* too long for a code: the address is still there to copy */ }
+    return box;
   }
 
-  /** Minimal HTML escape */
-  function escHtml(s) {
-    return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  /** What every card starts with (donate.rs paint_icon): the service's circle, its name, and a line under it. */
+  function headOf(abbrev, color, name, line, lineClass) {
+    var head = el('div', 'donate-head');
+    var icon = el('span', 'donate-icon', abbrev);
+    icon.setAttribute('aria-hidden', 'true');
+    icon.style.backgroundColor = color;
+    head.appendChild(icon);
+    var words = el('div');
+    words.appendChild(el('h3', '', name));
+    if (line) words.appendChild(el('div', lineClass, line));
+    head.appendChild(words);
+    return head;
   }
 
-  /** Colored circle with a short abbreviation, the icon every card uses. */
-  function iconHtml(abbrev, color) {
-    return '<span class="source-icon" style="display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;border-radius:50%;background:' + escHtml(color) + ';color:#fff;font-size:0.7rem;font-weight:700;flex-shrink:0;">' + escHtml(abbrev) + '</span>';
+  /** The orange button that opens `url` in a new tab, with its hint. */
+  function openLink(url, words, hint) {
+    var a = el('a', 'hos-button primary', words);
+    a.href = url;
+    a.target = '_blank';
+    a.rel = 'noopener';
+    i18n.hint(a, hint);
+    return a;
   }
 
   /** Fetch one data file and return the named array (empty on any failure). */
   async function loadList(path, key) {
     try {
       var resp = await fetch(path, { cache: 'no-cache' });
-      var json = await resp.json();
+      // In the person's language, where there is a translation (docs/design/words-i18n.md, section 10).
+      var json = await i18n.texts(path.replace('/data/', ''), await resp.json());
       return (json && Array.isArray(json[key])) ? json[key] : [];
     } catch (e) {
       return [];
@@ -140,76 +146,52 @@
   function renderRoutes(routes) {
     var section = document.getElementById('routes-section');
     var grid = document.getElementById('routes-grid');
-    grid.innerHTML = '';
+    grid.replaceChildren();
     routes.forEach(function (r) {
       if (!r || !String(r.name || '').trim() || !String(r.url || '').trim()) return;
-      var card = document.createElement('div');
-      card.className = 'route-card';
-      var abbrev = r.abbrev || networkAbbrev(r.name);
-      var color = r.color || networkColor(r.name);
-      card.innerHTML =
-        '<h3>' + iconHtml(abbrev, color) + ' ' + escHtml(r.name) + '</h3>' +
-        (r.kind ? '<div class="route-kind">' + escHtml(r.kind) + '</div>' : '') +
-        '<div class="tax-badge' + (r.tax_deductible ? ' yes' : '') + '">' + // i18n-exempt: the CSS class "yes"
-          escHtml(r.tax_deductible ? i18n.t('donate.tax_deductible') : i18n.t('donate.not_tax_deductible')) + '</div>' +
-        (r.about ? '<p class="route-about">' + escHtml(r.about) + '</p>' : '') +
-        '<p class="route-goes">' + escHtml(r.goes_to || '') + '</p>' +
-        (r.note ? '<div class="route-note">' + escHtml(r.note) + '</div>' : '') +
-        '<div class="route-action"><a href="' + escHtml(r.url) + '" target="_blank" rel="noopener" class="btn-sponsor" data-i18n-tip="donate.route_open_hint">' + escHtml(r.button || i18n.t('donate.open')) + '</a>' +
-        '<span class="route-url">' + escHtml(r.url) + '</span></div>';
-      i18n.apply(card);
+      var card = el('div', 'hos-card donate-card');
+      card.appendChild(headOf(r.abbrev || networkAbbrev(r.name), r.color || networkColor(r.name), r.name, r.kind, 'donate-kind'));
+      card.appendChild(el('span', 'hos-badge sm ' + (r.tax_deductible ? 'success' : 'no'), i18n.t(r.tax_deductible ? 'donate.tax_deductible' : 'donate.not_tax_deductible')));
+      if (r.about) card.appendChild(el('p', 'donate-about', r.about));
+      card.appendChild(el('p', '', r.goes_to || ''));
+      if (r.note) card.appendChild(el('p', 'donate-small', r.note));
+      var act = el('div', 'donate-do');
+      act.appendChild(openLink(r.url, r.button || i18n.t('donate.open'), 'donate.route_open_hint'));
+      act.appendChild(el('span', 'donate-url small', r.url));
+      card.appendChild(act);
       grid.appendChild(card);
     });
-    section.style.display = grid.children.length ? '' : 'none';
+    section.hidden = !grid.children.length;
   }
 
   // ── More direct links + the server's addresses ──
 
   function renderAddressCards(addresses) {
     var grid = document.getElementById('source-grid');
-    grid.innerHTML = '';
-
-    addresses.forEach(function (entry, idx) {
-      var card = document.createElement('div');
-      card.className = 'source-card';
-
-      var abbrev = entry.abbrev || networkAbbrev(entry.network);
-      var color = entry.color || networkColor(entry.network);
-      var label = entry.label || '';
-      var value = entry.value;
-
+    grid.replaceChildren();
+    addresses.forEach(function (entry) {
+      var card = el('div', 'hos-card donate-card');
+      var head = headOf(entry.abbrev || networkAbbrev(entry.network), entry.color || networkColor(entry.network), entry.network, entry.label, 'donate-about');
+      var act = el('div', 'donate-do');
       if (entry.type === 'url') {
-        card.innerHTML =
-          '<h3>' + iconHtml(abbrev, color) + ' ' + escHtml(entry.network) + '</h3>' +
-          '<p>' + escHtml(label) + '</p>' +
-          '<a href="' + escHtml(value) + '" target="_blank" rel="noopener" class="btn-sponsor" data-i18n-tip="donate.link_open_hint">' + escHtml(i18n.t('donate.open')) + '</a>';
+        act.appendChild(el('span', 'donate-url', entry.value));
+        act.appendChild(openLink(entry.value, i18n.t('donate.open'), 'donate.link_open_hint'));
       } else {
-        // Address-based source (crypto address)
-        card.innerHTML =
-          '<h3>' + iconHtml(abbrev, color) + ' ' + escHtml(entry.network) + '</h3>' +
-          '<p>' + escHtml(label) + '</p>' +
-          '<div class="addr-row"><span class="addr-text">' + escHtml(value) + '</span>' +
-          '<button class="btn-copy" data-i18n-tip="donate.copy_address_hint" ' + hosOn.attr('click', '__donateCopy(' + hosArg(value) + ', this)') + '>' + escHtml(i18n.t('donate.copy')) + '</button></div>' +
-          '<div class="qr-container" id="qr-addr-' + idx + '"></div>';
+        act.appendChild(el('span', 'donate-url address', entry.value));
+        var copy = el('button', 'hos-button secondary', i18n.t('donate.copy'));
+        copy.type = 'button';
+        i18n.hint(copy, 'donate.copy_address_hint');
+        copy.addEventListener('click', function () { copyAddress(entry.value, copy); });
+        act.appendChild(copy);
       }
-
-      i18n.apply(card);
-      grid.appendChild(card);
-    });
-
-    // Render QR codes after cards are in the DOM
-    addresses.forEach(function (entry, idx) {
+      head.lastChild.appendChild(act);
       if (entry.type === 'address') {
-        var qrEl = document.getElementById('qr-addr-' + idx);
-        if (qrEl) {
-          // Prefix with protocol for Bitcoin-style URI
-          var qrText = entry.value;
-          var netLower = entry.network.toLowerCase();
-          if (netLower.includes('bitcoin')) qrText = 'bitcoin:' + entry.value;
-          else if (netLower.includes('ethereum')) qrText = 'ethereum:' + entry.value;
-          renderQR(qrEl, qrText);
-        }
+        // A wallet app reads the coin from the code's own word for it.
+        var net = entry.network.toLowerCase();
+        head.lastChild.appendChild(qrOf((net.includes('bitcoin') ? 'bitcoin:' : net.includes('ethereum') ? 'ethereum:' : '') + entry.value));
       }
+      card.appendChild(head);
+      grid.appendChild(card);
     });
   }
 
@@ -223,10 +205,10 @@
   function renderGoal(funding) {
     var section = document.getElementById('goal-section');
     var goal = funding && Number(funding.goal_usd);
-    if (!goal || goal <= 0) { section.style.display = 'none'; return false; }
+    section.hidden = !goal || goal <= 0;
+    if (section.hidden) return false;
     document.getElementById('goal-amount').textContent = fmtUSD(goal);
     document.getElementById('goal-label').textContent = funding.goal_label || '';
-    section.style.display = '';
     return true;
   }
 
@@ -236,21 +218,21 @@
   function renderCharities(list) {
     var section = document.getElementById('charities-section');
     var grid = document.getElementById('charities-grid');
-    grid.innerHTML = '';
+    grid.replaceChildren();
     list.forEach(function (c) {
       if (!c || !c.name) return;
-      var abbrev = c.abbrev || c.name.replace(/[^a-zA-Z]/g, '').substring(0, 3).toUpperCase();
-      var card = document.createElement('div');
-      card.className = 'source-card';
-      card.innerHTML =
-        '<h3>' + iconHtml(abbrev, c.color || '#4a9') + ' ' + escHtml(c.name) + '</h3>' +
-        '<p>' + escHtml(c.mission || '') + '</p>' +
-        (c.note ? '<p>' + escHtml(c.note) + '</p>' : '') +
-        (c.url ? '<a href="' + escHtml(c.url) + '" target="_blank" rel="noopener" class="btn-sponsor" data-i18n-tip="donate.charity_donate_hint">' + escHtml(i18n.t('donate.donate_button')) + '</a>' : '');
-      i18n.apply(card);
+      var card = el('div', 'hos-card donate-card');
+      card.appendChild(el('h3', '', c.name));
+      if (c.mission) card.appendChild(el('p', 'donate-mission', c.mission));
+      if (c.note) card.appendChild(el('p', 'donate-small', c.note));
+      if (c.url) {
+        var act = el('div', 'donate-do');
+        act.appendChild(openLink(c.url, i18n.t('donate.donate_button'), 'donate.charity_donate_hint'));
+        card.appendChild(act);
+      }
       grid.appendChild(card);
     });
-    section.style.display = grid.children.length ? '' : 'none';
+    section.hidden = !grid.children.length;
   }
 
   // ── FAQ (data/donate/faq.json) ──
@@ -258,20 +240,17 @@
   function renderFaq(entries) {
     var section = document.getElementById('faq-section');
     var list = document.getElementById('faq-list');
-    list.innerHTML = '';
+    list.replaceChildren();
     entries.forEach(function (e) {
       if (!e || !e.question) return;
-      var item = document.createElement('div');
-      item.className = 'faq-item';
-      item.innerHTML =
-        '<div class="faq-q">' + escHtml(e.question) + '</div>' +
-        '<div class="faq-a">' + escHtml(e.answer || '') + '</div>';
-      var q = item.querySelector('.faq-q');
+      var item = el('details', 'hos-card hos-fold faq-item');
+      var q = el('summary', '', e.question);
       i18n.hint(q, 'donate.faq_question_hint');
-      q.addEventListener('click', function () { item.classList.toggle('open'); });
+      item.appendChild(q);
+      item.appendChild(el('div', 'faq-a', e.answer || ''));
       list.appendChild(item);
     });
-    section.style.display = list.children.length ? '' : 'none';
+    section.hidden = !list.children.length;
   }
 
   // ── Init ──
@@ -307,14 +286,11 @@
     var hasGoal = renderGoal(funding);
     // This month (2026-11-22): the server's published monthly figures, nothing when it has none.
     var hasFigures = window.DonateFigures.render(document.getElementById('figures-section'), funding, function (k, v) { return i18n.t(k, v); }, document);
-    document.getElementById('direct-section').style.display = (entries.length || hasGoal || hasFigures) ? '' : 'none';
+    document.getElementById('direct-section').hidden = !(entries.length || hasGoal || hasFigures);
 
     renderCharities(await loadList('/data/donate/charities.json', 'charities'));
     renderFaq(await loadList('/data/donate/faq.json', 'entries'));
   }
-
-  // Expose copy function for inline onclick handlers
-  window.__donateCopy = copyAddress;
 
   init();
 })();

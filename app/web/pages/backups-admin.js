@@ -21,8 +21,11 @@
 // /shared/pq-relay-auth.js) over `admin_backups\n<action>\n<SHA-256 hex of the
 // params text>`, so a signature for one request cannot carry other settings.
 // The params go in the JSON body, never in the address.
+// The words are the desktop panel's, by key (server_settings.continuous_backup, server_settings.page.backup*).
 (function (root) {
   'use strict';
+
+  const T = function (key, vars) { return root.i18n.t('server_settings.continuous_backup.' + key, vars); };
 
   function hex(buf) {
     return Array.from(new Uint8Array(buf)).map(function (b) { return b.toString(16).padStart(2, '0'); }).join('');
@@ -66,7 +69,7 @@
   function settingsParams(f) {
     const n = function (v) { return /^\s*\d+\s*$/.test(String(v)) ? parseInt(v, 10) : null; };
     const r = n(f.retention_hours), s = n(f.snapshot_every_hours), a = n(f.alert_after_minutes);
-    if (r === null || s === null || a === null) return { error: 'Hours and minutes are whole numbers.' };
+    if (r === null || s === null || a === null) return { error: T('numbers_needed') };
     return {
       params: JSON.stringify({
         enabled: f.kind !== 'off',
@@ -80,25 +83,25 @@
   }
 
   function utc(ms) {
-    if (!ms) return 'never';
+    if (!ms) return T('never');
     return new Date(ms).toISOString().replace('T', ' ').replace(/\.\d+Z$/, ' UTC');
   }
 
   function ago(now, then) {
-    if (!then) return 'never';
+    if (!then) return T('never');
     const s = Math.max(0, Math.floor((now - then) / 1000));
-    if (s < 90) return s + ' s ago';
-    if (s < 90 * 60) return Math.floor(s / 60) + ' min ago';
-    if (s < 48 * 3600) return Math.floor(s / 3600) + ' h ago';
-    return Math.floor(s / 86400) + ' days ago';
+    if (s < 90) return T('ago_seconds', { n: s });
+    if (s < 90 * 60) return T('ago_minutes', { n: Math.floor(s / 60) });
+    if (s < 48 * 3600) return T('ago_hours', { n: Math.floor(s / 3600) });
+    return root.i18n.tn('server_settings.continuous_backup.ago_days', Math.floor(s / 86400));
   }
 
   /** How far behind, as the relay words it: seconds under two minutes, then minutes, then hours. */
   function lagWords(s) {
-    if (!s) return 'nothing';
-    if (s < 120) return s + ' s';
-    if (s < 7200) return Math.floor(s / 60) + ' min';
-    return Math.floor(s / 3600) + ' h';
+    if (!s) return T('behind_nothing');
+    if (s < 120) return T('behind_seconds', { n: s });
+    if (s < 7200) return T('behind_minutes', { n: Math.floor(s / 60) });
+    return T('behind_hours', { n: Math.floor(s / 3600) });
   }
 
   function bytes(n) {
@@ -106,38 +109,40 @@
     if (n >= 1073741824) return (n / 1073741824).toFixed(1) + ' GB';
     if (n >= 1048576) return (n / 1048576).toFixed(1) + ' MB';
     if (n >= 1024) return Math.round(n / 1024) + ' KB';
-    return n + ' bytes';
+    return root.i18n.tn('files.api.size_bytes', n);
   }
 
+  // Each state's word, by key, and its tone.
   const STATES = {
-    up_to_date: ['Up to date', 'ok'],
-    catching_up: ['Sending', 'info'],
-    starting: ['Starting', 'info'],
-    failing: ['Retrying', 'warn'],
-    behind: ['Behind', 'err'],
-    refused: ['Refused', 'err'],
-    off: ['Off', 'muted'],
+    up_to_date: ['state_up_to_date', 'ok'],
+    catching_up: ['state_sending', 'info'],
+    starting: ['state_starting', 'info'],
+    failing: ['state_failing', 'warn'],
+    behind: ['state_behind', 'err'],
+    refused: ['state_refused', 'err'],
+    off: ['state_off', 'muted'],
   };
 
-  /** What the panel shows for a status: the label, its tone and the detail rows. */
+  /** What the panel shows for a status: whether it is off, the label, its tone and the detail rows. */
   function describe(status, now) {
     const st = (status && status.stream) || {};
     const word = STATES[st.state] ? st.state : 'off';
     const rows = [];
     if (word !== 'off') {
       const dest = status.config && status.config.destination;
-      rows.push(['Where the copies go', dest && dest.summary ? dest.summary : 'nowhere yet']);
-      rows.push(['Newest copy there', st.restorable_to_ms ? utc(st.restorable_to_ms) + ' (' + ago(now, st.restorable_to_ms) + ')' : 'none yet']);
-      rows.push(['Behind by', lagWords(st.lag_secs)]);
-      rows.push(['Can restore', st.restorable_from_ms ? 'any moment from ' + utc(st.restorable_from_ms) + ' to ' + utc(st.restorable_to_ms) : 'not yet']);
-      rows.push(['At the destination', bytes(st.dest_bytes) + ' in ' + (st.dest_objects || 0) + ' objects, ' + (st.snapshots || 0) + ' full copies']);
-      rows.push(['Waiting to send', (st.pending_objects || 0) + ' parts (' + bytes(st.pending_bytes) + ')']);
-      rows.push(['History kept', (st.retention_hours || 0) + ' hours; a full copy every ' + (st.snapshot_every_hours || 0) + ' hours; alert after ' + (st.alert_after_minutes || 0) + ' min behind']);
-      rows.push(['Last copy sent', ago(now, st.last_copy_ms)]);
-      rows.push(['Backup key', st.key_fingerprint || '']);
-      if (st.last_alert) rows.push(['Last alert', st.last_alert + ' (' + ago(now, st.last_alert_ms) + ')']);
+      const n = function (k) { return st[k] || 0; };
+      rows.push([T('row_where'), dest && dest.summary ? dest.summary : T('nowhere_yet')]);
+      rows.push([T('row_newest'), st.restorable_to_ms ? utc(st.restorable_to_ms) + ' (' + ago(now, st.restorable_to_ms) + ')' : T('none_yet')]);
+      rows.push([T('row_behind'), lagWords(st.lag_secs)]);
+      rows.push([T('row_can_restore'), st.restorable_from_ms ? T('can_restore_value', { from: utc(st.restorable_from_ms), to: utc(st.restorable_to_ms) }) : T('not_yet')]);
+      rows.push([T('row_destination'), T('dest_value', { size: bytes(st.dest_bytes), objects: n('dest_objects'), copies: n('snapshots') })]);
+      rows.push([T('row_waiting'), T('pending_value', { parts: n('pending_objects'), size: bytes(st.pending_bytes) })]);
+      rows.push([T('row_history'), T('history_value', { hours: n('retention_hours'), every: n('snapshot_every_hours'), alert: n('alert_after_minutes') })]);
+      rows.push([T('row_last_copy'), ago(now, st.last_copy_ms)]);
+      rows.push([T('row_backup_key'), st.key_fingerprint || '']);
+      if (st.last_alert) rows.push([T('row_last_alert'), st.last_alert + ' (' + ago(now, st.last_alert_ms) + ')']);
     }
-    return { label: STATES[word][0], tone: STATES[word][1], words: st.words || '', rows: rows };
+    return { state: word, label: T(STATES[word][0]), tone: STATES[word][1], words: st.words || '', rows: rows };
   }
 
   const api = { sha256Hex, purpose, destinationFromForm, settingsParams, describe, utc, ago, bytes };
@@ -153,31 +158,44 @@
   let busy = false;
   let timer = null;
   let editorLoaded = false;
+  /** The server whose Stop is asking what to do with its copies, kept while the panel refreshes. */
+  let stopping = null;
 
   function $(id) { return document.getElementById(id); }
 
-  function esc(s) {
-    const el = document.createElement('span');
-    el.textContent = s == null ? '' : String(s);
-    return el.innerHTML.replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  /** An element with a class and words. Everything from the server goes in as text, never as markup. */
+  function el(tag, cls, words) {
+    const n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (words != null) n.textContent = words;
+    return n;
+  }
+
+  /** A shared button: its words and hint by key, what it does. */
+  function button(kind, key, hint, run) {
+    const b = el('button', 'hos-button ' + kind, root.i18n.t(key));
+    b.type = 'button';
+    root.i18n.hint(b, hint);
+    b.addEventListener('click', run);
+    return b;
   }
 
   function say(msg, ok) {
-    const el = $('bk-message');
-    if (!el) return;
-    el.textContent = msg || '';
-    el.className = 'bk-message' + (msg ? (ok ? ' ok' : ' err') : '');
+    const line = $('bk-message');
+    if (!line) return;
+    line.textContent = msg || '';
+    line.className = 'srv-status' + (msg ? (ok ? ' ok' : ' err') : '');
   }
 
   async function call(action, params, working) {
     if (typeof root.getPqSignedAuth !== 'function') {
-      say('Signing is not loaded on this page.', false);
+      say(root.i18n.t('server_admin_page.no_signing'), false);
       return null;
     }
     params = params || '';
     const auth = await root.getPqSignedAuth(await purpose(action, params));
     if (!auth) {
-      say('No Humanity identity found in this browser. Sign in via Chat first.', false);
+      say(root.i18n.t('server_admin_page.gate_no_identity'), false);
       return null;
     }
     busy = true;
@@ -192,7 +210,7 @@
       let data = null;
       try { data = await res.json(); } catch (e) { data = null; }
       if (!data) {
-        say(res.status === 404 ? 'This server does not have continuous backup yet (it needs an update).' : 'The server answered HTTP ' + res.status + '.', false);
+        say(res.status === 404 ? T('no_update') : T('answered_http', { code: res.status }), false);
         return null;
       }
       if (data.status) render(data.status);
@@ -200,7 +218,7 @@
       else if (working) say('', true);
       return data;
     } catch (e) {
-      say('Network error: ' + (e && e.message ? e.message : e), false);
+      say(T('unreachable', { error: e && e.message ? e.message : e }), false);
       return null;
     } finally {
       busy = false;
@@ -233,12 +251,8 @@
 
   function showKind() {
     const kind = form().kind;
-    ['folder', 's3', 'server', 'off'].forEach(function (k) {
-      const el = $('bk-fields-' + k);
-      if (el) el.style.display = k === kind ? '' : 'none';
-    });
-    const test = $('bk-test');
-    if (test) test.style.display = kind === 'off' ? 'none' : '';
+    ['folder', 's3', 'server', 'off'].forEach(function (k) { $('bk-fields-' + k).hidden = k !== kind; });
+    $('bk-test').hidden = kind === 'off';
   }
 
   function loadEditor(status) {
@@ -254,8 +268,8 @@
       $('bk-bucket').value = d.bucket || '';
       $('bk-prefix').value = d.prefix || '';
       $('bk-pathstyle').checked = d.path_style !== false;
-      $('bk-keyid').placeholder = d.access_key_hint ? 'saved: ' + d.access_key_hint : 'access key ID';
-      $('bk-secret').placeholder = d.secret_set ? 'saved (leave empty to keep it)' : 'secret access key';
+      $('bk-keyid').placeholder = d.access_key_hint ? T('key_id_saved', { hint: d.access_key_hint }) : T('key_id_placeholder');
+      $('bk-secret').placeholder = d.secret_set ? T('secret_saved') : T('secret_placeholder');
     }
     if (d.kind === 'server') $('bk-url').value = d.url || '';
     if (c.retention_hours) $('bk-retention').value = c.retention_hours;
@@ -269,49 +283,70 @@
     last = status;
     const now = Date.now();
     const d = describe(status, now);
-    $('bk-state').innerHTML = '<span class="bk-dot ' + d.tone + '"></span><strong class="bk-' + d.tone + '">' + esc(d.label) + '</strong> <span class="bk-words">' + esc(d.words) + '</span>';
-    $('bk-rows').innerHTML = d.rows.map(function (r) {
-      return '<tr><td class="bk-k">' + esc(r[0]) + '</td><td>' + esc(r[1]) + '</td></tr>';
-    }).join('');
+    const state = $('bk-state');
+    state.textContent = '';
+    state.append(el('span', 'srv-dot ' + d.tone), el('span', d.tone, d.label), el('span', 'srv-small', d.words));
+    const rows = $('bk-rows');
+    rows.textContent = '';
+    d.rows.forEach(function (r) { rows.append(el('dt', '', r[0]), el('dd', '', r[1])); });
+    const on = d.state !== 'off';
+    $('bk-key-note').hidden = !on;
     const drill = (status.stream && status.stream.drill) || {};
-    const dEl = $('bk-drill');
-    dEl.textContent = drill.words ? 'Restore drill: ' + drill.words : '';
-    dEl.className = 'bk-drill' + (drill.ok === true ? ' bk-ok' : drill.ok === false ? ' bk-err' : '');
-    $('bk-drill-btn').style.display = d.label === 'Off' ? 'none' : '';
+    const line = $('bk-drill');
+    line.textContent = drill.words ? T('drill_line', { words: drill.words }) : '';
+    line.className = 'srv-status' + (drill.ok === true ? ' ok' : drill.ok === false ? ' err' : '');
+    $('bk-drill-btn').hidden = !on;
     // The backups folder.
     const local = status.local_backups || [];
-    $('bk-local').innerHTML = local.length
-      ? local.map(function (b) {
-          return '<tr><td>' + esc(b.file) + '</td><td>' + esc(bytes(b.size_bytes)) + '</td><td>' + esc(ago(now, b.modified_epoch * 1000)) + '</td></tr>';
-        }).join('')
-      : '<tr><td colspan="3" class="bk-muted">No copies in the backups folder yet. Back up now makes one.</td></tr>';
-    $('bk-local-note').textContent = 'Back up now keeps the newest ' + (status.manual_kept || 10) + ' of its own copies; the scheduled ones rotate on their own.';
+    const note = $('bk-local-note'), kept = String(status.manual_kept || 10);
+    if (note.dataset.kept !== kept) { // once: its glossary words keep their cards while the panel refreshes
+      root.i18n.fill(note, 'server_admin_page.backups_intro', { kept: kept });
+      note.dataset.kept = kept;
+      if (root.glossary) root.glossary.rescan();
+    }
+    $('bk-local-count').textContent = root.i18n.tn('server_settings.page.backups_count', local.length);
+    const files = $('bk-local');
+    files.textContent = '';
+    if (!local.length) files.append(el('li', 'srv-small', root.i18n.t('server_settings.page.backups_none')));
+    local.forEach(function (b) {
+      const li = el('li', 'srv-row');
+      li.append(el('span', '', b.file), el('span', 'srv-small', bytes(b.size_bytes)), el('span', 'srv-small', ago(now, b.modified_epoch * 1000)));
+      files.append(li);
+    });
     // Whose backups this server keeps.
     const key = status.sending_key || '';
-    $('bk-sending').textContent = key ? key.slice(0, 16) + '...' + key.slice(-16) + ' (' + key.length + ' characters)' : '';
+    $('bk-sending-row').hidden = !key;
+    $('bk-sending').textContent = key ? T('sending_key_shown', { start: key.slice(0, 16), end: key.slice(-16), n: key.length }) : '';
     const senders = (status.host && status.host.senders) || [];
-    $('bk-senders').innerHTML = senders.length
-      ? senders.map(function (s) {
-          return '<div class="bk-sender"><strong>' + esc(s.label) + '</strong> <span class="bk-muted">' + esc(bytes(s.used_bytes)) + ' of ' + esc(bytes(s.quota_bytes)) + ' used, ' + esc(s.objects) + ' objects</span> '
-            + '<button type="button" data-bk-keep="' + esc(s.fingerprint) + '">Stop, keep their copies</button> '
-            + '<button type="button" class="danger" data-bk-delete="' + esc(s.fingerprint) + '">Stop and delete their copies</button></div>';
-        }).join('')
-      : '<p class="bk-muted">No other server keeps its backups here.</p>';
-    document.querySelectorAll('[data-bk-keep]').forEach(function (b) {
-      b.addEventListener('click', function () { removeSender(b.getAttribute('data-bk-keep'), false); });
-    });
-    document.querySelectorAll('[data-bk-delete]').forEach(function (b) {
-      b.addEventListener('click', function () { removeSender(b.getAttribute('data-bk-delete'), true); });
-    });
+    const list = $('bk-senders');
+    list.textContent = '';
+    if (!senders.length) list.append(el('p', 'srv-small', T('host_none')));
+    senders.forEach(function (s) { list.append(senderRow(s)); });
     if (!editorLoaded) loadEditor(status);
     setButtons();
     schedule();
   }
 
-  function removeSender(fp, del) {
-    const what = del ? 'Stop keeping this server\'s backups AND delete every copy kept here? This cannot be undone.' : 'Stop keeping this server\'s backups? The copies already here stay.';
-    if (!root.confirm(what)) return;
-    call('host_remove', JSON.stringify({ fingerprint: fp, delete_copies: !!del }), 'Removing...');
+  /** A server whose backups are kept here. Stop asks what to do with the copies it already sent. */
+  function senderRow(s) {
+    const row = el('div', 'srv-row');
+    const remove = function (del) { call('host_remove', JSON.stringify({ fingerprint: s.fingerprint, delete_copies: del }), T('removing')); stopping = null; };
+    const ask = function (yes) { stopping = yes ? s.fingerprint : null; draw(); };
+    const draw = function () {
+      row.textContent = '';
+      row.append(el('span', '', s.label), el('span', 'srv-small', T('host_used', { used: bytes(s.used_bytes), quota: bytes(s.quota_bytes), objects: s.objects })));
+      if (stopping !== s.fingerprint) {
+        row.append(button('secondary', 'server_settings.continuous_backup.host_stop', 'server_settings.continuous_backup.host_stop_hint', function () { ask(true); row.lastElementChild.focus(); }));
+        return;
+      }
+      row.append(
+        button('secondary', 'server_settings.continuous_backup.host_keep', 'server_settings.continuous_backup.host_keep_hint', function () { remove(false); }),
+        button('danger', 'server_settings.continuous_backup.host_delete', 'server_settings.continuous_backup.host_delete_hint', function () { remove(true); }),
+        button('ghost', 'common.cancel', 'server_settings.continuous_backup.cancel_hint', function () { ask(false); })
+      );
+    };
+    draw();
+    return row;
   }
 
   function schedule() {
@@ -324,12 +359,12 @@
   }
 
   function wire() {
-    $('bk-refresh').addEventListener('click', function () { call('status', '', 'Refreshing...'); });
-    $('bk-now').addEventListener('click', function () { call('back_up_now', '', 'Backing up...'); });
-    $('bk-drill-btn').addEventListener('click', function () { call('restore_drill', '', 'Starting the restore drill...'); });
+    $('bk-refresh').addEventListener('click', function () { call('status', '', T('refreshing')); });
+    $('bk-now').addEventListener('click', function () { call('back_up_now', '', root.i18n.t('server_admin_page.working')); });
+    $('bk-drill-btn').addEventListener('click', function () { call('restore_drill', '', T('starting_drill')); });
     document.querySelectorAll('input[name="bk-kind"]').forEach(function (r) { r.addEventListener('change', showKind); });
     $('bk-test').addEventListener('click', function () {
-      call('test_destination', JSON.stringify({ destination: destinationFromForm(form()) }), 'Testing...');
+      call('test_destination', JSON.stringify({ destination: destinationFromForm(form()) }), T('testing'));
     });
     $('bk-save').addEventListener('click', function () {
       const p = settingsParams(form());
@@ -337,19 +372,19 @@
       $('bk-secret').value = '';
       $('bk-keyid').value = '';
       editorLoaded = false;
-      call('set_destination', p.params, 'Testing and saving...');
+      call('set_destination', p.params, T('saving'));
     });
     $('bk-copy').addEventListener('click', function () {
       const key = last && last.sending_key;
       if (!key) return;
-      navigator.clipboard.writeText(key).then(function () { say('Copied the backup sending key.', true); }, function () { say('Could not copy: select it from the desktop app instead.', false); });
+      navigator.clipboard.writeText(key).then(function () { say(T('copied'), true); }, function (e) { say(String(e), false); });
     });
     $('bk-allow').addEventListener('click', function () {
       const gb = parseFloat($('bk-host-gb').value);
-      if (!(gb > 0)) { say('Give the space in GB, more than 0.', false); return; }
+      if (!(gb > 0)) { say(T('gb_needed'), false); return; }
       const params = JSON.stringify({ label: $('bk-host-label').value.trim(), public_key: $('bk-host-key').value.trim(), quota_gb: gb });
       $('bk-host-key').value = '';
-      call('host_allow', params, 'Adding...');
+      call('host_allow', params, T('adding'));
     });
   }
 

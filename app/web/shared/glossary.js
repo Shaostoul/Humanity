@@ -87,6 +87,12 @@
   document.head.appendChild(style);
 
   // ── Load data ──
+  function take(data) {
+    terms = data.terms || {};
+    categories = data.categories || {};
+    loaded = true;
+    scanPage();
+  }
   function loadGlossary() {
     var xhr = new XMLHttpRequest();
     xhr.open('GET', '/data/glossary.json', true);
@@ -95,10 +101,12 @@
       if (xhr.status === 200) {
         try {
           var data = JSON.parse(xhr.responseText);
-          terms = data.terms || {};
-          categories = data.categories || {};
-          loaded = true;
-          scanPage();
+          // In the reader's language where it is translated (web/shared/i18n.js `texts`).
+          if (window.i18n && window.i18n.texts && window.i18n.getLanguage() !== 'en') {
+            window.i18n.texts('glossary.json', data).then(take).then(settle, settle);
+            return;
+          }
+          take(data);
         } catch (e) {
           console.warn('[Glossary] Failed to parse glossary.json:', e);
         }

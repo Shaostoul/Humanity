@@ -29,6 +29,9 @@
 (function (root) {
   'use strict';
 
+  // Words by key (data/i18n/en.json): files-edit.js's helper.
+  const { words } = typeof module === 'object' && module && module.exports ? require('./files-edit.js') : root.FilesEdit;
+
   /** The stretches of the track the waveform keeps the peaks of (the desktop's BUCKETS). */
   const BUCKETS = 1024;
   /** The spectrum's bands, and the pitches they span (the desktop's BANDS, LOWEST_HZ, HIGHEST_HZ). */
@@ -53,22 +56,22 @@
   const MAX_SOUND_BYTES = 200 * 1024 * 1024;
 
   const WORDS = Object.freeze({
-    playHere: 'Play here',
-    playHereTip: 'Fetch the sound and play it here, with its waveform.',
-    fetching: 'Fetching the sound...',
-    reading: 'Reading the sound for its waveform...',
-    seekTip: 'Press anywhere on the waveform to go there.',
-    tooLong: 'Its waveform is drawn for sounds up to 20 minutes long; this one plays without it.',
-    waveLabel: 'The waveform. Press anywhere on it to go there.',
-    playedTip: 'The part already played is in the accent colour; while it plays, its spectrum moves above it.',
+    get playHere() { return words('files.web.sound.play_here'); },
+    get playHereTip() { return words('files.web.sound.play_here_hint'); },
+    get fetching() { return words('files.web.sound.fetching'); },
+    get reading() { return words('files.web.sound.reading'); },
+    get seekTip() { return words('files.web.sound.seek_hint'); },
+    get tooLong() { return words('files.web.sound.too_long'); },
+    get waveLabel() { return words('files.web.sound.wave_label'); },
+    get playedTip() { return words('files.web.sound.played_hint'); },
   });
   /** What it says when the sound will not play here: the reason, then what to do. */
   function cannotPlayWords(why) {
-    return 'This sound cannot play here: ' + why + '. Download it to hear it in another player.';
+    return words('files.web.sound.cannot_play', { why });
   }
   /** What it says about a sound larger than this page fetches. */
   function tooLargeWords(size) {
-    return 'This sound is ' + size + ', larger than the 200 MB this page plays. Download it to hear it.';
+    return words('files.web.sound.too_large', { size });
   }
 
   /**
@@ -150,13 +153,13 @@
    */
   async function decodeInBrowser(bytes) {
     const Off = root.OfflineAudioContext || root.webkitOfflineAudioContext;
-    if (!Off) throw new Error('this browser cannot read sounds');
+    if (!Off) throw new Error(words('files.web.sound.browser_cannot_read'));
     let ctx;
     try { ctx = new Off(1, 1, DECODE_RATE); } catch (e) { ctx = new Off(1, 1, 44100); }
     const buf = await new Promise((resolve, reject) => {
       let settled = false;
       const ok = (b) => { if (!settled) { settled = true; resolve(b); } };
-      const no = (e) => { if (!settled) { settled = true; reject(e || new Error('it could not be read')); } };
+      const no = (e) => { if (!settled) { settled = true; reject(e || new Error(words('files.web.sound.unreadable'))); } };
       try {
         const p = ctx.decodeAudioData(bytes, ok, no);
         if (p && typeof p.then === 'function') p.then(ok, no);
@@ -202,11 +205,11 @@
 
     function drawIdle() {
       const play = h('button', {
-        type: 'button', id: 'files-sound-play', className: 'files-btn files-btn-primary', text: WORDS.playHere,
+        type: 'button', id: 'files-sound-play', className: 'hos-button primary', text: WORDS.playHere,
         title: WORDS.playHereTip, on: { click: () => start() },
       });
       el.replaceChildren(
-        h('p', { className: 'files-sound-line', id: 'files-sound-line', text: o.name + ', ' + o.sizeWords(o.size) }),
+        h('p', { className: 'files-sound-line', id: 'files-sound-line', text: words('files.web.name_size', { name: o.name, size: o.sizeWords(o.size) }) }),
         play
       );
     }
@@ -278,7 +281,7 @@
       audio.addEventListener('ended', () => draw());
       audio.addEventListener('timeupdate', () => { if (!frame) draw(); });
       audio.addEventListener('loadedmetadata', () => { state.duration = Number(audio.duration) || state.duration; draw(); });
-      audio.addEventListener('error', () => { if (!closed && state.phase !== 'failed') fail('this browser cannot play its kind of sound'); });
+      audio.addEventListener('error', () => { if (!closed && state.phase !== 'failed') fail(words('files.web.sound.wrong_kind')); });
       canvas.addEventListener('pointerdown', (e) => { seeking = true; seekTo(e); try { canvas.setPointerCapture(e.pointerId); } catch (err) { /* follows while over it */ } });
       canvas.addEventListener('pointermove', (e) => { if (seeking) seekTo(e); });
       canvas.addEventListener('pointerup', () => { seeking = false; });
@@ -302,7 +305,7 @@
         state.decodes++;
         got = await decode(bytes);
       } catch (e) {
-        if (!closed) fail(e && e.message ? e.message : 'it could not be read');
+        if (!closed) fail(e && e.message ? e.message : words('files.web.sound.unreadable'));
         return;
       }
       if (closed) return;

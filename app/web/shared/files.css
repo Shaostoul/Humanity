@@ -3,60 +3,49 @@
    media-round-5-plan.md 3.10: the tabs, Sort, the category's description and
    the sentinel; 2026-10-19: the three panes and the Edit in place, at the end).
    Used by /files (files.html), whose Admin tab holds the admins'
-   Media section. Theme tokens only: every colour and
+   Media section. Since 2026-12-21 it looks as the app's Files (web-native-parity.md rung 4): its
+   buttons, boxes, ticks and cards are the shared widgets (theme.css .hos-button, .hos-text,
+   .hos-check, .hos-radio, .hos-card), so what is here is where they go. Theme tokens only: every colour and
    size here is a variable from theme.css, generated from data/gui/theme.ron,
    so the Settings theme editor restyles it. */
 [hidden] { display: none !important; }
-#files-root { max-width: 1100px; margin: 0 auto; padding: var(--space-xl) var(--space-xl) 0; }
+#files-root { max-width: none; margin: 0; padding: var(--space-xs) var(--space-xs) 0; }
 /* Text links only: a link styled as a button keeps the button's colours. */
-#files-root a:not(.files-btn) { color: var(--accent); }
+#files-root a:not(.hos-button) { color: var(--accent); }
 /* The heading with "How this page works" beside it, and its fold under them while it is open
    (2026-10-20, /shared/how-it-works.css; the desktop's heading row and files/how.rs). */
-.files-head { margin-bottom: var(--space-md); }
-.files-title-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-xs) var(--space-md); }
-.files-head h1 { font-size: var(--text-xl); font-weight: 800; margin: 0; }
+.files-head { margin-bottom: var(--space-sm); }
+.files-title-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-xs) var(--space-lg); }
+.files-head h1 { margin: 0; font-size: var(--text-3xl); font-weight: 400; color: var(--text); }
 .files-status-text, .files-notice-text, .files-members-line, .files-picks-note-text {
   background: var(--bg-card); border: 1px solid var(--border); border-left: 3px solid var(--accent);
   border-radius: var(--radius); padding: var(--space-md) var(--space-lg); margin-bottom: var(--space-md);
   font-size: var(--text-sm); color: var(--text-secondary);
 }
 .files-warn, .files-notice.files-warn .files-notice-text { color: var(--danger); border-left-color: var(--danger); }
-.files-actions, .files-filters { display: flex; flex-wrap: wrap; gap: var(--space-md); align-items: center; margin-bottom: var(--space-lg); }
-.files-btn {
-  font-family: inherit; cursor: pointer; background: var(--bg-card); color: var(--text);
-  border: 1px solid var(--border); border-radius: var(--radius); padding: var(--space-sm) var(--space-lg);
-  font-size: var(--text-sm); text-decoration: none; display: inline-block;
-}
-.files-btn:hover { border-color: var(--accent); }
-.files-btn:disabled { opacity: 0.5; cursor: not-allowed; }
-.files-btn-primary { background: var(--accent); color: var(--text-on-accent); border-color: var(--accent); font-weight: 700; }
-.files-btn-primary:hover { background: var(--accent-hover); }
-.files-btn-danger { color: var(--danger); border-color: var(--danger); }
-.files-btn-small { padding: var(--space-xs) var(--space-md); font-size: var(--text-xs); }
-.files-select, .files-input, .files-search {
-  font-family: inherit; color: var(--text); background: var(--bg-input); border: 1px solid var(--border);
-  border-radius: var(--radius); padding: var(--space-sm) var(--space-md); font-size: var(--text-sm);
-}
-.files-select:focus, .files-input:focus, .files-search:focus { outline: none; border-color: var(--border-focus); }
+.files-actions, .files-filters { display: flex; flex-wrap: wrap; gap: var(--space-sm); align-items: center; }
 /* A select is as wide as its longest option: a long category or person name must not
    push the filters past a phone's width (checked at 375 px). */
 .files-select { max-width: 100%; min-width: 0; text-overflow: ellipsis; }
 .files-filters .files-select { max-width: min(16rem, 100%); }
-.files-search { flex: 1; min-width: 160px; }
-.files-check { display: inline-flex; align-items: center; gap: var(--space-xs); font-size: var(--text-sm); margin-right: var(--space-lg); }
-.files-panel { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: var(--space-xl); margin-bottom: var(--space-lg); }
-.files-form h2, .files-featured h2, .files-panel h2 { font-size: var(--text-lg); margin-bottom: var(--space-md); }
-.files-field { display: flex; flex-direction: column; gap: var(--space-xs); margin-bottom: var(--space-md); font-size: var(--text-sm); border: none; }
+.files-search { flex: 0 1 180px; min-width: 120px; }
+.files-check { display: inline-flex; align-items: center; gap: 4px; margin-right: var(--space-sm); font-size: var(--text-sm); color: var(--text); cursor: pointer; }
+.files-panel { margin-bottom: var(--space-md); }
+.files-form h2, .files-featured h2, .files-panel h2 { margin: 0 0 var(--space-sm); font-size: var(--text-xl); font-weight: 400; }
+.files-field { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-xs); margin: 0 0 var(--space-md); padding: 0; border: 0; font-size: var(--text-sm); color: var(--text-secondary); }
 .files-field legend { font-size: var(--text-sm); margin-bottom: var(--space-xs); }
-.files-hint { color: var(--text-muted); font-size: var(--text-xs); margin-bottom: var(--space-sm); }
-.files-share-line { font-weight: 700; margin-bottom: var(--space-md); }
+.files-hint { color: var(--text-muted); font-size: var(--text-sm); margin: 0 0 var(--space-sm); }
+.files-share-line { margin-bottom: var(--space-md); color: var(--text-secondary); }
 /* A chosen file in Add to Files: its type's badge (/shared/file-badge.css), then its name and size (2026-10-17). */
+/* The desktop's Add to Files is a window this wide; here it stays in the page, so that more files can
+   be dropped on the page while it is open (2026-12-21). */
+.files-form { max-width: 534px; }
 .files-form-file { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-sm); color: var(--text-secondary); margin-bottom: var(--space-md); word-break: break-all; }
 .files-form-more { margin-bottom: var(--space-md); }
 .files-form-more .files-form-file { margin-bottom: var(--space-xs); }
 /* A part of Add to Files or Edit (/shared/tint-section.css): its files list sits flush in it. */
 .tint-section .files-item-files { margin: 0; }
-.files-form-buttons { display: flex; gap: var(--space-md); flex-wrap: wrap; margin-top: var(--space-md); }
+.files-form-buttons { display: flex; gap: var(--space-sm); flex-wrap: wrap; margin-top: var(--space-md); }
 /* "Also post in chat" (2026-10-17): the tick on the left, then the channel and Add to favorites,
    greyed out (disabled) while the tick is off, as the desktop's add_enabled_ui does. */
 .files-post-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-sm); }
@@ -71,36 +60,50 @@
 [data-reduced-motion] .files-btn-rgb { outline: 2px solid var(--accent); outline-offset: 2px; }
 /* The upload window (/files?window=upload, in a frame over the chat): Add to Files alone. */
 .files-window { padding-top: var(--space-md); }
-.files-featured { margin-bottom: var(--space-lg); }
-.files-featured-row { display: flex; gap: var(--space-lg); overflow-x: auto; padding-bottom: var(--space-sm); }
+.files-featured { margin-bottom: var(--space-md); }
+.files-featured-row { display: flex; align-items: flex-start; gap: var(--space-md); overflow-x: auto; padding-bottom: var(--space-sm); }
 .files-featured-row .files-tile { flex: 0 0 220px; }
-.files-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: var(--space-lg); }
-.files-tile { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: var(--space-md); display: flex; flex-direction: column; gap: var(--space-xs); min-width: 0; }
+.files-grid { display: grid; grid-template-columns: repeat(auto-fill, 220px); align-items: start; gap: var(--space-md); }
+.files-tile { box-sizing: border-box; display: flex; flex-direction: column; gap: var(--space-xs); min-width: 0; padding: var(--space-sm); background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); }
+.files-tile-featured { border-color: var(--accent); }
 .files-thumb {
-  width: 100%; aspect-ratio: 4 / 3; border-radius: var(--radius); border: 1px solid var(--border);
-  background: var(--bg-secondary); color: var(--text-muted); overflow: hidden; cursor: pointer; padding: 0;
+  width: 100%; height: 150px; border-radius: var(--radius); border: 0;
+  background: var(--bg-tertiary); color: var(--text-muted); overflow: hidden; cursor: pointer; padding: 0;
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-xs);
   font-family: inherit; font-size: var(--text-sm);
 }
-.files-img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.files-img { width: 100%; height: 100%; object-fit: contain; display: block; }
 /* A labelled item's cover in the viewer (/files/<n> included), until it is clicked. */
 .files-viewer-veil { clear: both; max-width: min(640px, 100%); margin: 0 auto var(--space-md); }
-.files-thumb-missing { cursor: default; padding: var(--space-md); text-align: center; font-size: var(--text-xs); }
-.files-veil { border-color: var(--warning); }
-.files-veil-labels { color: var(--warning); font-weight: 700; }
-.files-veil-show { font-size: var(--text-xs); text-decoration: underline; }
-.files-mark-word { font-weight: 700; color: var(--text); }
-.files-mark-size { font-size: var(--text-xs); }
-.files-thumb-loading { font-size: var(--text-xs); }
-/* The kinds file's marks (data/files/kinds.json `mark`): play draws a play triangle. */
-.files-mark-play .files-mark-word::before {
-  content: ''; display: inline-block; width: 0; height: 0; margin-right: var(--space-sm); vertical-align: middle;
-  border-top: 7px solid transparent; border-bottom: 7px solid transparent; border-left: 11px solid var(--accent);
+.files-thumb-missing { cursor: default; padding: var(--space-md); text-align: center; font-size: var(--text-sm); }
+.files-veil-labels { color: var(--warning); font-size: var(--text-sm); }
+.files-veil-show { font-size: var(--text-sm); text-decoration: underline; }
+.files-mark-word { color: var(--text-secondary); }
+.files-mark-size { font-size: var(--text-sm); }
+.files-thumb-loading { font-size: var(--text-sm); }
+/* The kinds file's marks (data/files/kinds.json `mark`), over the kind's word on a tile and alone in
+   a row, drawn as the desktop paints them (icons.rs): a play triangle, a box with its lid's line, a
+   picture's frame with its mountain, and a page of lines for anything else. */
+.files-mark-word::before {
+  content: ''; display: block; box-sizing: border-box; width: 27px; height: 36px; margin: 0 auto var(--space-sm);
+  border: 3px solid var(--text-secondary); border-radius: 2px;
+  background: repeating-linear-gradient(transparent 0 5px, var(--text-secondary) 5px 8px) center / 60% 21px no-repeat;
 }
-.files-badges { display: flex; flex-wrap: wrap; gap: var(--space-xs); }
-.files-badge { font-size: var(--text-xs); border: 1px solid var(--border); border-radius: var(--badge-radius); padding: 0 var(--space-sm); color: var(--text-secondary); }
-.files-badge-label { border-color: var(--warning); color: var(--warning); }
-.files-badge-kept { border-color: var(--accent); color: var(--accent); }
+.files-mark-box .files-mark-word::before { width: 34px; height: 28px; border-width: 4px; border-radius: 4px; background: linear-gradient(var(--text-secondary), var(--text-secondary)) 0 4px / 100% 4px no-repeat; }
+.files-mark-picture .files-mark-word::before {
+  width: 38px; height: 30px;
+  background: linear-gradient(to bottom right, transparent 50%, var(--text-secondary) 50.5%) 3px 100% / 9px 13px no-repeat,
+    linear-gradient(to bottom left, transparent 50%, var(--text-secondary) 50.5%) 12px 100% / 9px 13px no-repeat,
+    radial-gradient(circle, var(--text-secondary) 3px, transparent 3.5px) 22px 3px / 7px 7px no-repeat;
+}
+.files-mark-play .files-mark-word::before {
+  box-sizing: content-box; width: 0; height: 0; border-radius: 0; background: none; border-right: 0;
+  border-top: 16px solid transparent; border-bottom: 16px solid transparent; border-left: 30px solid var(--text-secondary);
+}
+.files-badges { display: flex; flex-wrap: wrap; gap: 0 var(--space-sm); }
+.files-badge { font-size: var(--text-sm); color: var(--info); }
+.files-badge-label { color: var(--warning); }
+.files-badge-kept { color: var(--success); } .files-badge-featured { color: var(--accent); }
 .files-actions-line { flex-basis: 100%; margin: 0; }
 .files-form-actions { margin-top: var(--space-md); }
 .files-report-box { max-width: min(640px, 100%); }
@@ -111,25 +114,25 @@
 .files-foot { margin-top: var(--space-xl); }
 .files-report-reason-help { border-left: 3px solid var(--warning); background: var(--bg-secondary); padding: var(--space-sm) var(--space-md); font-size: var(--text-sm); margin: var(--space-sm) 0; }
 .files-report-help { border: 1px solid var(--border); border-radius: var(--radius); padding: var(--space-sm) var(--space-md); margin: var(--space-sm) 0; font-size: var(--text-sm); }
-.files-report-emergency { font-size: var(--text-lg); font-weight: 700; margin: var(--space-xs) 0; }
+.files-report-emergency { font-size: var(--text-lg); margin: var(--space-xs) 0; }
 .files-report-child { margin-top: var(--space-sm); }
-.files-tile-title { font-weight: 700; font-size: var(--text-sm); word-break: break-word; }
-.files-tile-meta { color: var(--text-muted); font-size: var(--text-xs); }
-.files-tile-actions { display: flex; flex-wrap: wrap; gap: var(--space-xs); margin-top: var(--space-xs); }
+.files-tile-title { font-size: var(--text-base); color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.files-tile-meta { color: var(--text-muted); font-size: var(--text-sm); }
+.files-tile-actions { display: flex; flex-wrap: wrap; gap: var(--space-sm); margin-top: var(--space-xs); }
 .files-empty { color: var(--text-muted); padding: var(--space-xl) 0; text-align: center; grid-column: 1 / -1; }
 .files-more-wrap { text-align: center; margin: var(--space-lg) 0; }
 .files-viewer {
   position: fixed; inset: 0; z-index: var(--z-shade); background: var(--bg-modal);
   display: flex; align-items: center; justify-content: center; padding: var(--space-xl);
 }
-.files-viewer-box { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: var(--space-lg); max-width: min(1000px, 100%); max-height: 100%; overflow: auto; }
+.files-viewer-box { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); padding: var(--space-lg); max-width: min(1000px, 100%); max-height: 100%; overflow: auto; }
 .files-viewer-close { float: right; margin-bottom: var(--space-md); }
 .files-viewer-img, .files-viewer-video { display: block; max-width: 100%; max-height: 70vh; margin: 0 auto var(--space-md); clear: both; }
 .files-viewer-file { clear: both; display: flex; flex-direction: column; gap: var(--space-sm); align-items: flex-start; margin-bottom: var(--space-md); }
-.files-viewer-name { font-weight: 700; word-break: break-all; }
-.files-viewer-title { font-size: var(--text-lg); }
+.files-viewer-name { word-break: break-all; }
+.files-viewer-title { margin: 0; font-size: var(--text-xl); font-weight: 400; }
 .files-viewer-desc { white-space: pre-wrap; margin: var(--space-sm) 0; }
-.files-viewer-meta { color: var(--text-muted); font-size: var(--text-xs); }
+.files-viewer-meta { margin: 0 0 var(--space-xs); color: var(--text-secondary); font-size: var(--text-sm); } #files-item-counts, #files-item-since { color: var(--text-muted); }
 .files-list { margin-left: var(--space-xl); font-size: var(--text-sm); }
 /* The Media and Admin tabs, for admins (round 5). */
 .files-tabs { display: flex; gap: var(--space-xs); border-bottom: 1px solid var(--border); margin-bottom: var(--space-lg); }
@@ -138,51 +141,56 @@
   border: none; border-bottom: 2px solid transparent; padding: var(--space-sm) var(--space-lg); margin-bottom: -1px;
 }
 .files-tab:hover { color: var(--text); }
-.files-tab-active { color: var(--accent); border-bottom-color: var(--accent); font-weight: 700; }
+.files-tab-active { color: var(--accent); border-bottom-color: var(--accent); }
 /* The picked category's description, under the filters. */
-.files-category-desc { margin: calc(-1 * var(--space-sm)) 0 var(--space-lg); white-space: pre-wrap; }
+.files-category-desc { margin: 0 0 var(--space-md); white-space: pre-wrap; }
 /* Just after the grid: the next page is asked for as it comes into view. */
 .files-sentinel { height: 1px; }
-.files-select-small { padding: var(--space-xs) var(--space-sm); font-size: var(--text-xs); }
+.files-select-small { padding: var(--space-xs) var(--space-sm); font-size: var(--text-sm); }
 .files-admin-block { margin-top: var(--space-lg); }
-.files-admin-block h3 { font-size: var(--text-base); margin-bottom: var(--space-sm); }
-.files-admin-block h4 { font-size: var(--text-sm); margin: var(--space-md) 0 var(--space-xs); }
+.files-admin-block h3 { margin: 0 0 var(--space-sm); font-size: var(--text-base); font-weight: 400; }
+.files-admin-block h4 { margin: var(--space-md) 0 var(--space-xs); font-size: var(--text-sm); font-weight: 400; color: var(--text-secondary); }
 .files-admin-rows { display: flex; flex-direction: column; gap: var(--space-sm); }
 .files-admin-row { display: flex; flex-wrap: wrap; gap: var(--space-sm); align-items: center; }
 .files-admin-row-text { flex: 1; min-width: 180px; font-size: var(--text-sm); word-break: break-word; }
-.files-input-number { max-width: 160px; }
-.files-meter { height: 12px; background: var(--bg-secondary); border: 1px solid var(--border); border-radius: var(--pill-radius); overflow: hidden; margin-bottom: var(--space-md); }
-.files-meter-fill { height: 100%; background: var(--accent); }
-.files-meter-words { font-weight: 700; margin-bottom: var(--space-xs); }
+/* The desktop's box widths: a line 300 across, a description 480, a number 120. */
+.files-input { box-sizing: border-box; width: 300px; max-width: 100%; }
+textarea.files-input { width: 480px; }
+.files-input.files-input-number { width: 120px; }
+.files-admin-row .files-input { width: 170px; }
+.files-admin-row .files-input + .files-input { width: 260px; }
+#files-root .hos-progress { margin-bottom: var(--space-sm); }
+.files-meter-words { margin-bottom: var(--space-xs); }
 /* Round 5, lane 2A: the card's first line, the item's own page (files-item.js) and its Edit form
    with the licence picker and the hosting paragraph (files-edit.js). */
-.files-tile-line { color: var(--text-secondary); font-size: var(--text-xs); word-break: break-word; }
+.files-tile-line { color: var(--text-secondary); font-size: var(--text-sm); word-break: break-word; }
 .files-item-info { clear: both; display: flex; flex-direction: column; gap: var(--space-xs); }
 .files-item-info .files-badges { margin-bottom: var(--space-xs); }
 .files-licence-line { font-size: var(--text-sm); margin-top: var(--space-sm); }
 .files-item-game { color: var(--success); }
 .files-item-files { margin: var(--space-md) 0; display: flex; flex-direction: column; gap: var(--space-xs); }
-.files-item-files h3, .files-item-files h4 { font-size: var(--text-sm); margin-bottom: var(--space-xs); }
+.files-item-files h3, .files-item-files h4 { margin: 0 0 var(--space-xs); font-size: var(--text-base); font-weight: 400; }
 .files-item-file-row { display: flex; flex-wrap: wrap; gap: var(--space-sm); align-items: center; }
-.files-item-file-name { flex: 1; min-width: 160px; font-size: var(--text-sm); word-break: break-all; }
+.files-item-file-name { min-width: 0; font-size: var(--text-sm); word-break: break-all; }
 /* What kind of file it is, under its row (2026-10-17, /shared/file-risk.js): the warning colour, and
    the danger colour for a file named like one kind over the bytes of another. The chat's twin is in
    /chat/messages.css. */
-.file-caution { font-size: var(--text-xs); color: var(--warning); margin: 0; }
-.file-caution.disguised { color: var(--danger); font-weight: 600; }
+.file-caution { font-size: var(--text-sm); color: var(--warning); margin: 0; }
+.file-caution.disguised { color: var(--danger); }
 .file-caution::before { content: "\26A0  "; }
 .files-item-buttons { align-items: center; }
 .files-item-buttons .files-tile-actions { margin-top: 0; }
 .files-item-edit .files-edit { margin-top: var(--space-md); margin-bottom: 0; }
-.files-edit h3 { font-size: var(--text-base); margin-bottom: var(--space-md); }
+.files-edit h3 { margin-bottom: var(--space-md); font-size: var(--text-base); font-weight: 400; }
 .files-licence-row { display: flex; flex-wrap: wrap; gap: var(--space-sm); align-items: center; }
-.files-licence-name { font-weight: 700; }
+.files-licence-name { }
 .files-licence-more { display: flex; flex-direction: column; gap: var(--space-xs); align-items: flex-start; }
 .files-cc-warning { margin: 0; }
 .files-hosting { border-left: 3px solid var(--border); padding-left: var(--space-md); margin-bottom: var(--space-md); }
-.files-hosting-heading { font-weight: 700; font-size: var(--text-sm); }
+.files-hosting-heading { font-size: var(--text-sm); }
 @media (max-width: 560px) {
   .files-grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+  .files-thumb { height: 110px; }
   .files-featured-row .files-tile { flex-basis: 170px; }
 }
 
@@ -192,7 +200,6 @@
    with the handle's track between), side by side or one above another. The item's two panes come
    from #files-viewer and #files-viewer-open, which take no box of their own (display: contents), so
    they sit in the same grid. The panes view uses the window's whole width. */
-#files-root.files-root-panes { max-width: none; }
 .files-panes {
   display: grid; gap: 0; margin-bottom: var(--space-lg);
   height: max(480px, calc(100vh - var(--hos-nav-h, 48px) - var(--space-xl) - var(--hos-bottom-h, 0px)));
@@ -200,8 +207,8 @@
 .files-panes-down { height: max(560px, calc(100vh - var(--hos-nav-h, 48px) - var(--space-xl) - var(--hos-bottom-h, 0px))); }
 .files-viewer-panes, .files-item-panes { display: contents; }
 .files-pane {
-  background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius-lg);
-  padding: var(--space-md); overflow: auto; min-width: 0; min-height: 0; position: relative;
+  background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius);
+  padding: var(--card-padding); overflow: auto; min-width: 0; min-height: 0; position: relative;
 }
 /* The handle between two panes: a short grip in the middle of the gap, the accent while held or pointed at. */
 .files-pane-handle { display: flex; align-items: center; justify-content: center; cursor: col-resize; touch-action: none; user-select: none; -webkit-user-select: none; }
@@ -214,15 +221,22 @@
 .files-panes-down .files-pane-handle:focus-visible .files-pane-grip { width: calc(2 * var(--space-xl)); height: 3px; }
 /* While nothing is chosen, the middle and right panes say what they will hold. */
 .files-pane-empty { display: flex; align-items: center; justify-content: center; text-align: center; }
-.files-pane-line { font-size: var(--text-sm); max-width: 28rem; margin: 0; }
+.files-pane-line { max-width: 28rem; margin: 0; font-size: var(--text-sm); }
+/* The Gallery and the Admin section beside the places, each in a card (the desktop's show_place with
+   two panes); one above the other on a phone. In the panes the places are in the left pane. */
+.files-columns:has(> #files-tabs-wrap > .files-places) { display: grid; grid-template-columns: minmax(0, 0.28fr) minmax(0, 0.72fr); gap: var(--space-md); }
+.files-columns:has(> #files-tabs-wrap > .files-places) > div { box-sizing: border-box; min-width: 0; padding: var(--card-padding); background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); }
+.files-columns > .files-admin-wrap > .files-panel { padding: 0; border: 0; }
+.files-filters { margin-bottom: var(--space-md); }
+@media (max-width: 700px) { .files-columns:has(> #files-tabs-wrap > .files-places) { grid-template-columns: minmax(0, 1fr); } }
 .files-view-switch { display: inline-flex; gap: var(--space-xs); align-items: center; }
 
 /* The left pane: the featured shelf, the filters, every item as a row, More and the page's foot. */
 .files-list-pane .files-featured { margin-bottom: var(--space-md); }
-.files-list-pane .files-featured h2 { font-size: var(--text-base); margin-bottom: var(--space-sm); }
+.files-list-pane .files-featured h2 { margin-bottom: var(--space-xs); font-size: var(--text-base); }
 .files-list-pane .files-filters { gap: var(--space-sm); margin-bottom: var(--space-md); }
 .files-list-pane .files-filters .files-select { max-width: 100%; }
-.files-list-pane .files-search { min-width: 120px; }
+#files-list-pane > .files-grid { display: block; }
 .files-list-pane .files-more-wrap { margin: var(--space-md) 0; }
 .files-list-pane .files-foot { margin-top: var(--space-lg); }
 .files-rows { display: flex; flex-direction: column; gap: var(--space-xs); }
@@ -239,12 +253,13 @@
   overflow: hidden; display: flex; align-items: center; justify-content: center;
 }
 .files-row-img { width: 100%; height: 100%; object-fit: contain; display: block; }
-.files-row-mark .files-mark-word { font-size: var(--text-xs); color: var(--text-secondary); padding: 0 var(--space-xs); text-align: center; }
+.files-row-mark .files-mark-word { font-size: 0; }
+.files-row-mark .files-mark-word::before { margin: 0 auto; }
 .files-row-text { display: flex; flex-direction: column; min-width: 0; flex: 1; gap: 1px; }
 .files-row-title, .files-row-by, .files-row-facts { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.files-row-title { font-size: var(--text-sm); color: var(--text-strong); }
-.files-row-by { font-size: var(--text-xs); color: var(--text-secondary); }
-.files-row-facts { font-size: var(--text-xs); color: var(--text-muted); }
+.files-row-title { font-size: var(--text-base); line-height: normal; color: var(--text-strong); }
+.files-row-by { font-size: var(--text-sm); line-height: normal; color: var(--text-secondary); }
+.files-row-facts { font-size: var(--text-sm); line-height: normal; color: var(--text-muted); }
 .files-row-labelled { color: var(--warning); }
 
 /* The middle pane: the item to fit (the desktop's files/viewer.rs). */
@@ -257,7 +272,7 @@
 .files-face-buttons { display: flex; flex-wrap: wrap; gap: var(--space-sm); justify-content: center; margin-top: 0; }
 .files-face-file { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: var(--space-sm); width: 100%; height: 100%; min-height: 0; }
 .files-face-file .files-viewer-name { word-break: break-word; font-weight: 400; color: var(--text-secondary); font-size: var(--text-sm); }
-.files-face-kind { font-size: var(--text-lg); font-weight: 700; color: var(--text); }
+.files-face-kind { font-size: var(--text-lg); color: var(--text); }
 .files-face-mark { display: flex; align-items: center; justify-content: center; flex: 1 1 auto; min-height: 0; }
 .files-face-mark .file-badge { transform: scale(2); transform-origin: center; }
 .files-face-pane .files-face-cover { flex: 0 1 40%; min-height: 0; width: 100%; object-fit: contain; margin: 0; max-height: 40%; }

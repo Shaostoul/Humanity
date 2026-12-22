@@ -19,268 +19,70 @@
   <!-- /page-meta -->
   <link rel="stylesheet" href="/shared/theme.css">
   <style>
-    /* Colours this page uses that have no theme token. The dark values are
-       exactly the page's look before the light theme worked (2026-10-19);
-       the light ones serve the light theme. */
-    :root {
-      --pg-cmd-ink: #4af;
-      --pg-key-ink: #fa0;
-      --pg-cooldown-ink: #c8a;
-    }
-    :root[data-theme="light"] {
-      --pg-cmd-ink: #1a56a8;
-      --pg-key-ink: #8a5a00;
-      --pg-cooldown-ink: #8a3a66;
-    }
-
-    /* Page-only variables; the theme's own come from theme.css. */
-    :root {
-  --bg-panel: #141414;
-  --error: var(--danger, #e55);
-}
-    body { background: var(--bg); color: var(--text); min-height: 100vh; display: flex; flex-direction: column; }
-    #page-app { flex: 1; overflow-y: auto; padding: var(--space-xl) var(--space-2xl); max-width: 1200px; width: 100%; margin: 0 auto; }
-    .panel { background: var(--bg-panel); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: var(--space-2xl) var(--space-2xl); margin-bottom: var(--space-2xl); }
-    .panel h2 { font-size: 1rem; font-weight: 700; color: var(--accent); margin-bottom: var(--space-md); }
-    .panel p { font-size: 0.85rem; color: var(--text-muted); margin-bottom: var(--space-lg); line-height: 1.5; }
-    a { color: var(--accent); }
-
-    .debug-info { display: grid; grid-template-columns: 140px 1fr; gap: var(--space-sm) var(--space-xl); font-size: 0.82rem; margin: var(--space-lg) 0; }
-    .debug-info dt { color: var(--text-muted); font-weight: 600; }
-    .debug-info dd { color: var(--text); font-family: monospace; word-break: break-all; }
-    .btn-grid { display: flex; flex-wrap: wrap; gap: var(--space-lg); margin: var(--space-lg) 0 var(--space-xl); }
-    .btn-demo { display: flex; flex-direction: column; align-items: center; gap: var(--space-sm); }
-    .btn-label { font-size: 0.7rem; color: var(--text-muted); text-align: center; max-width: 110px; }
-    .btn { display: inline-flex; align-items: center; justify-content: center; min-width: 100px; min-height: 40px; padding: var(--space-md) var(--space-xl); font-size: 0.82rem; font-weight: 600; color: var(--text); background: var(--bg-panel); border: 1px solid var(--btn-clickable,#44cc66); border-radius: var(--radius); cursor: pointer; position: relative; transition: border-color 0.1s; }
-    .btn:hover { border-color: #4488ff; border-width: 2px; }
-    .btn-clickable { border-color: #44cc66; border-width: 1px; }
-    .btn-channeling { animation: rainbow-border 2s linear infinite; }
-    .btn-activated  { border-color: #ee3333; border-width: 5px; }
-    .btn-disabled   { border-color: var(--border); cursor: not-allowed; opacity: 0.5; }
-    .btn-cooldown   { border-color: #8844cc; border-width: 7px; }
-    .btn-cooldown-timer { position: absolute; font-size: 0.65rem; font-weight: 700; color: var(--pg-cooldown-ink); }
-    .btn-cooldown-timer.top { top: 2px; left: 50%; transform: translateX(-50%); }
-    .btn-cooldown-timer.bottom { bottom: 2px; left: 50%; transform: translateX(-50%); }
-    @keyframes rainbow-border { 0%{border-color:#f44}16%{border-color:#f80}33%{border-color:#ff0}50%{border-color:#0f4}66%{border-color:#08f}83%{border-color:#80f}100%{border-color:#f44} }
-    h3 { font-size: 0.9rem; color: var(--text); margin: var(--space-xl) 0 var(--space-sm); }
-
-    /* Dev-dashboard link grid. Dev/debug tooling is permanent infrastructure, so
-       every dev surface needs a GUI-first path instead of a typed URL. */
-    .dev-dash { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: var(--space-lg); margin-top: var(--space-md); }
-    .dev-dash a { display: block; padding: var(--space-lg); background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius); color: var(--text); text-decoration: none; transition: border-color 0.15s; }
-    .dev-dash a:hover { border-color: var(--accent); }
-    .dev-dash a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-    .dd-name { font-size: 0.86rem; font-weight: 700; color: var(--accent); margin-bottom: var(--space-xs); }
-    .dd-desc { font-size: 0.78rem; color: var(--text-muted); line-height: 1.45; }
-    @media (prefers-reduced-motion: reduce) { .dev-dash a { transition: none; } }
-
+    /* The app's page (web-native-parity.md rung 4): the shared frame and cards, the app's words. */
+    .hos-page > * + * { margin-top: var(--space-sm); }
+    .ops-small { margin: 0 0 var(--space-sm); color: var(--text-muted); font-size: var(--text-sm); }
+    #page-app .hos-card > h2 { margin: 0 0 var(--space-xs); }
+    .ops-facts { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 2px var(--space-md); margin: 0 0 var(--space-sm); }
+    .ops-facts dt { color: var(--text-muted); }
+    .ops-facts dd { margin: 0; overflow-wrap: anywhere; }
+    .ops-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-sm); }
+    .ops-map h3 { margin: var(--space-xs) 0 0; font-size: var(--text-base); font-weight: 400; }
+    .ops-map p { margin: 0; color: var(--text-muted); font-size: var(--text-sm); overflow-wrap: anywhere; }
+    .ops-map .how { font-style: italic; }
+    /* Two columns where they fit, one on a phone. */
+    .ops-commands { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: var(--space-md) var(--space-lg); }
+    .ops-commands h3 { margin: 0 0 var(--space-xs); font-size: var(--text-base); font-weight: 400; }
+    .ops-commands dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 2px var(--space-md); margin: 0; font-size: var(--text-sm); }
+    .ops-commands dt { color: var(--accent); font-family: var(--font-mono, monospace); }
+    .ops-commands dd { margin: 0; color: var(--text-muted); }
+    @media (max-width: 600px) { .ops-commands dl { grid-template-columns: minmax(0, 1fr); } .ops-commands dd { margin-bottom: var(--space-xs); } }
   </style>
 <script src="/shared/safe-markup.js"></script>
 </head>
 <body>
 <script src="/shared/events.js?v=1"></script>
+<!-- The words by key (data/i18n/en.json), here before this page's own script, which asks for them as
+     it builds (BUG-586; web/shared/i18n.js says why both, in this order). -->
+<script src="/shared/i18n-en.js"></script>
+<script src="/shared/i18n.js"></script>
 <script src="/shared/icons.js"></script>
-<script src=/shared/shell.js data-active=debug></script>
+<script src="/shared/shell.js" data-active="ops"></script>
 <script src="/shared/defaults.js"></script>
 <script src="/shared/settings.js"></script>
-<script src="/shared/eli5.js"></script>
-<div class="eli5-block">
-  <div class="eli5-simple">Behind-the-scenes info about how the app is running right now.</div>
-  <div class="eli5-expert">Diagnostic dashboard showing client state: identity keys, WebSocket connection status, localStorage usage, service worker version, cached assets, and browser capabilities. Useful for debugging connectivity and cache issues.</div>
-</div>
-<div id=page-app>
-<div class="panel">
-   <h2>Admin map: what lives where</h2>
-   <p>Every server-owner action, grouped by where you do it: in the HumanityOS app,
-   a chat /command, a config file, or the VPS shell. If it is not under "VPS shell",
-   you never need a terminal for it. Mirrors the native Server Settings Admin map;
-   the data is <code>/data/admin/ops_registry.json</code>.</p>
-   <div id="ops-admin-map"><em>Loading the admin map...</em></div>
-</div>
-<script src="/pages/ops-admin-map.js"></script>
-<div class="panel">
-   <h2>🔧 System Information</h2>
-   <p>Version, connection status, and system diagnostics.</p>
-   <dl class="debug-info">
-    <dt>Client Version</dt>
-    <dd id="debug-version">-</dd>
-    <dt>Server</dt>
-    <dd id="debug-server">-</dd>
-    <dt>Connection</dt>
-    <dd id="debug-connection">Checking…</dd>
-    <dt>User Agent</dt>
-    <dd id="debug-ua">-</dd>
-    <dt>Screen</dt>
-    <dd id="debug-screen">-</dd>
-    <dt>Page Loaded</dt>
-    <dd id="debug-loaded">-</dd>
-   </dl>
-  </div>
 
-  <div class="panel">
-   <h2>🎨 Button Design System</h2>
-   <p>Interactive preview of all button states. These are the standard interaction patterns for the entire game UI.</p>
+<main id="page-app" class="hos-page">
+  <h1 data-i18n="nav.ops">Ops</h1>
+  <p class="ops-small" data-i18n="nav.ops_hint">How the servers are running, and the operator's tools for them.</p>
 
-   <h3>All States (static preview)</h3>
-   <div class="btn-grid">
-    <div class="btn-demo">
-     <button class="btn btn-clickable">Clickable</button>
-     <span class="btn-label">Default · 1px green</span>
+  <section class="hos-card">
+    <h2 data-i18n="ops_page.here_title">This server and this browser</h2>
+    <p class="ops-small" data-i18n="ops_page.here_note">Copy these when you report a problem: they answer the first questions.</p>
+    <dl class="ops-facts" id="ops-facts"></dl>
+    <div class="ops-row">
+      <button type="button" class="hos-button secondary" id="ops-copy" data-i18n="ops_page.copy" data-i18n-tip="ops_page.copy_hint" data-tip-desc="Copies every line here, to paste into a report.">Copy</button>
+      <button type="button" class="hos-button ghost" id="ops-refresh" data-i18n="common.refresh" data-i18n-tip="ops_page.refresh_hint" data-tip-desc="Asks the server again.">Refresh</button>
+      <span id="ops-said" class="ops-small" role="status" style="margin:0"></span>
     </div>
-    <div class="btn-demo">
-     <button class="btn btn-channeling">Channeling</button>
-     <span class="btn-label">Active/looping · 1px rainbow</span>
-    </div>
-    <div class="btn-demo">
-     <button class="btn btn-activated">Activated</button>
-     <span class="btn-label">Pressed · 5px red</span>
-    </div>
-    <div class="btn-demo">
-     <button class="btn btn-disabled">Disabled</button>
-     <span class="btn-label">Unclickable · 2px black</span>
-    </div>
-    <div class="btn-demo">
-     <button class="btn btn-cooldown">
-      Cooldown
-      <span class="btn-cooldown-timer top">3.2s</span>
-      <span class="btn-cooldown-timer bottom">3.2s</span>
-     </button>
-     <span class="btn-label">Waiting · 7px purple + timer</span>
-    </div>
-   </div>
+  </section>
 
-   <h3>Interactive Test, Hover &amp; Click</h3>
-   <p>Hover to see the blue border. Click and hold to see the red activated state.</p>
-   <div class="btn-grid">
-    <button class="btn" data-on-click="testBtnClick(this)">Hover / Click Me</button>
-    <button class="btn" data-on-click="testBtnClick(this)">Another Button</button>
-    <button class="btn" data-on-click="testBtnClick(this)">And Another</button>
-   </div>
+  <section class="hos-card">
+    <h2 data-i18n="server_settings.page.map_title">Admin map: what lives where</h2>
+    <p class="ops-small" data-i18n="server_settings.page.map_intro">Every server-owner action, grouped by where you do it. If it is not under 'VPS shell', you never need a terminal for it. This list is data (data/admin/ops_registry.json), so it stays current as surfaces move in-app.</p>
+    <div class="ops-map" id="ops-map"><p data-i18n="ops_page.map_loading">Loading the admin map...</p></div>
+  </section>
 
-   <h3>Toggle Test, Click to Cycle States</h3>
-   <p>Click to cycle: clickable → channeling → activated → cooldown → clickable</p>
-   <div class="btn-grid">
-    <button class="btn btn-clickable" data-on-click="cycleState(this)">Cycle Me</button>
-    <button class="btn btn-clickable" data-on-click="cycleState(this)">Cycle Me Too</button>
-    <button class="btn btn-clickable" data-on-click="cycleState(this)">And Me</button>
-   </div>
+  <section class="hos-card">
+    <h2 data-i18n="ops_page.commands_title">Commands for developers</h2>
+    <p class="ops-small" data-i18n="ops_page.commands_intro">For working on HumanityOS itself, typed in a terminal in the project's folder. They run with the free program just: winget install Casey.Just puts it on Windows. just --list prints every command.</p>
+    <div class="ops-commands" id="ops-commands"></div>
+  </section>
 
-   <h3>Cooldown Test, Click to Start Cooldown</h3>
-   <div class="btn-grid">
-    <button class="btn btn-clickable" data-on-click="startCooldown(this, 5)">5s Cooldown</button>
-    <button class="btn btn-clickable" data-on-click="startCooldown(this, 10)">10s Cooldown</button>
-    <button class="btn btn-clickable" data-on-click="startCooldown(this, 3)">3s Cooldown</button>
-   </div>
-
-   <h3>Channeling Test, Click to Start/Stop</h3>
-   <div class="btn-grid">
-    <button class="btn btn-clickable" data-on-click="toggleChannel(this)">Channel Me</button>
-    <button class="btn btn-clickable" data-on-click="toggleChannel(this)">Channel This</button>
-   </div>
-  </div>
-
-  <div class="panel">
-   <h2>🎨 Color Reference</h2>
-   <p>The visual language for button borders:</p>
-   <div style="display:grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: var(--space-xl); margin-top: var(--space-md);">
-    <div style="padding:var(--space-md);border-left:3px solid #44cc66;background:rgba(68,204,102,0.05);border-radius:4px;font-size:0.8rem;">
-     <strong style="color:#44cc66;">Green 1px</strong>, Clickable / ready
-    </div>
-    <div style="padding:var(--space-md);border-left:3px solid #4488ff;background:rgba(68,136,255,0.05);border-radius:4px;font-size:0.8rem;">
-     <strong style="color:#4488ff;">Blue 3px</strong>, Hovered / focused
-    </div>
-    <div style="padding:var(--space-md);border-left:3px solid #ee3333;background:rgba(238,51,51,0.05);border-radius:4px;font-size:0.8rem;">
-     <strong style="color:#ee3333;">Red 5px</strong>, Activated / pressed
-    </div>
-    <div style="padding:var(--space-md);border-left:3px solid #222;background:rgba(0,0,0,0.1);border-radius:4px;font-size:0.8rem;">
-     <strong style="color:#666;">Black 2px</strong>, Disabled / locked
-    </div>
-    <div style="padding:var(--space-md);border-left:3px solid #8844cc;background:rgba(136,68,204,0.05);border-radius:4px;font-size:0.8rem;">
-     <strong style="color:#8844cc;">Purple 7px</strong>, Cooldown + timer
-    </div>
-    <div style="padding:var(--space-md);border-left:3px solid;border-image:linear-gradient(90deg,#f00,#ff0,#0f0,#0ff,#00f,#f0f,#f00) 1;background:rgba(255,255,255,0.03);border-radius:0 4px 4px 0;font-size:0.8rem;">
-     <strong style="background:linear-gradient(90deg,#f00,#ff0,#0f0,#0ff,#00f,#f0f);-webkit-background-clip:text;-webkit-text-fill-color:transparent;">Rainbow 1px</strong>, Channeling / active
-    </div>
-   </div>
-  </div>
- </div>
-
- <!-- ══════════════════════════════════════ -->
- <!-- Dev Tools Reference -->
- <!-- ══════════════════════════════════════ -->
- <div class="panel" style="margin-top:var(--space-xl);">
-  <h2>⚡ Dev Command Runner (just)</h2>
-  <p style="color:var(--text-muted);font-size:0.82rem;margin-bottom:var(--space-lg);">Install: <code style="background:var(--bg);padding:2px 6px;border-radius:3px;">winget install Casey.Just</code>, then run from the repo root.</p>
-  <!-- Two columns where they fit, one on a phone: the command lines cannot wrap (2026-10-12). -->
-  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:var(--space-md) var(--space-2xl);">
-
-   <div>
-    <div style="font-size:0.7rem;font-weight:700;letter-spacing:0.1em;color:var(--accent);text-transform:uppercase;margin-bottom:var(--space-md);">Daily workflow</div>
-    <div style="font-family:monospace;font-size:0.82rem;line-height:1.9;color:var(--text-muted);">
-     <span style="color:var(--pg-cmd-ink);">just ship "message"</span> &nbsp;- commit + push + sync VPS<br>
-     <span style="color:var(--pg-cmd-ink);">just sync</span> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;- force-sync VPS (no commit)<br>
-     <span style="color:var(--pg-cmd-ink);">just sync-web</span> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;- HTML/JS/CSS only (fast)<br>
-     <span style="color:var(--pg-cmd-ink);">just deploy "msg"</span> &nbsp;&nbsp;- push only, wait for CI<br>
-    </div>
-   </div>
-
-   <div>
-    <div style="font-size:0.7rem;font-weight:700;letter-spacing:0.1em;color:var(--accent);text-transform:uppercase;margin-bottom:var(--space-md);">Status &amp; monitoring</div>
-    <div style="font-family:monospace;font-size:0.82rem;line-height:1.9;color:var(--text-muted);">
-     <span style="color:var(--pg-cmd-ink);">just status</span> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;- git + CI + API health<br>
-     <span style="color:var(--pg-cmd-ink);">just ci</span> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;- recent CI deploy runs<br>
-     <span style="color:var(--pg-cmd-ink);">just ping</span> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;- is the site alive?<br>
-     <span style="color:var(--pg-cmd-ink);">just logs</span> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;- tail live server logs<br>
-    </div>
-   </div>
-
-   <div>
-    <div style="font-size:0.7rem;font-weight:700;letter-spacing:0.1em;color:var(--accent);text-transform:uppercase;margin-bottom:var(--space-md);">Server &amp; database</div>
-    <div style="font-family:monospace;font-size:0.82rem;line-height:1.9;color:var(--text-muted);">
-     <span style="color:var(--pg-cmd-ink);">just server</span> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;- SSH into VPS<br>
-     <span style="color:var(--pg-cmd-ink);">just restart</span> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;- restart relay (instant)<br>
-     <span style="color:var(--pg-cmd-ink);">just db</span> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;- SQLite shell on live DB<br>
-     <span style="color:var(--pg-cmd-ink);">just sql "SELECT…"</span>, run query on live DB<br>
-    </div>
-   </div>
-
-   <div>
-    <div style="font-size:0.7rem;font-weight:700;letter-spacing:0.1em;color:var(--accent);text-transform:uppercase;margin-bottom:var(--space-md);">Rust &amp; desktop</div>
-    <div style="font-family:monospace;font-size:0.82rem;line-height:1.9;color:var(--text-muted);">
-     <span style="color:var(--pg-cmd-ink);">just check</span> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;- catch Rust errors fast<br>
-     <span style="color:var(--pg-cmd-ink);">just build</span> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;- build relay binary<br>
-     <span style="color:var(--pg-cmd-ink);">just dev-desktop</span> &nbsp;&nbsp;&nbsp;- run Tauri app (dev)<br>
-     <span style="color:var(--pg-cmd-ink);">just build-desktop</span> &nbsp;- build .exe installer<br>
-    </div>
-   </div>
-
-   <div>
-    <div style="font-size:0.7rem;font-weight:700;letter-spacing:0.1em;color:var(--accent);text-transform:uppercase;margin-bottom:var(--space-md);">Shortcuts</div>
-    <div style="font-family:monospace;font-size:0.82rem;line-height:1.9;color:var(--text-muted);">
-     <span style="color:var(--pg-cmd-ink);">just tasks</span> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;- list tasks from API<br>
-     <span style="color:var(--pg-cmd-ink);">just loc</span> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;- lines of code breakdown<br>
-     <span style="color:var(--pg-cmd-ink);">just grep "pattern"</span>- search all JS/RS/HTML<br>
-     <span style="color:var(--pg-cmd-ink);">just open</span> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;- open site in browser<br>
-    </div>
-   </div>
-
-   <div>
-    <div style="font-size:0.7rem;font-weight:700;letter-spacing:0.1em;color:var(--accent);text-transform:uppercase;margin-bottom:var(--space-md);">App cache (if UI looks wrong)</div>
-    <div style="font-family:monospace;font-size:0.82rem;line-height:1.9;color:var(--text-muted);">
-     <span style="color:var(--pg-key-ink);">Ctrl+Shift+Delete</span>, clear cache &amp; reload<br>
-     <span style="color:var(--pg-key-ink);">F12</span> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;- open DevTools<br>
-     <span style="color:var(--pg-key-ink);">Settings → Advanced</span>- Clear Cache button<br>
-     Manual: delete <code style="font-size:0.75rem;background:var(--bg);padding:1px 4px;border-radius:3px;">%LOCALAPPDATA%\HumanityOS\EBWebView\Default\Cache</code><br>
-    </div>
-   </div>
-
-  </div>
- </div>
-
- <!-- ══════════════════════════════════════ -->
- <!-- Market Tab -->
- <!-- ══════════════════════════════════════ -->
-</div>
-<script src="/pages/ops-app.js"></script>
+  <section class="hos-card ops-row">
+    <span data-i18n="ops_page.stale">If a page looks old after an update, clear this browser's saved copy of the website: Settings, App Cache.</span>
+    <a class="hos-button ghost sm" href="/settings" data-i18n="ops_page.stale_link" data-i18n-tip="ops_page.stale_link_hint" data-tip-desc="Opens Settings, where App Cache has the button that clears the saved copy.">Open Settings</a>
+  </section>
+</main>
+<script src="/pages/ops-app.js?v=2026122220"></script>
 </body>
 </html>
