@@ -14,6 +14,8 @@
 
 use std::path::{Path, PathBuf};
 
+use humanity_core::i18n::tf;
+
 use super::{on_disk, read_small, sort_by_name, Details, Game, Launch, State, Store};
 
 /// One game GOG's registry key names: its id, its folder, and the name the key gives it (used
@@ -84,7 +86,7 @@ fn read_game(entry: &Installed) -> Game {
     let task = info.as_ref().and_then(|i| primary_task(i, &folder));
     let name = info.as_ref().and_then(|i| i.get("name")).and_then(|v| v.as_str()).map(str::trim).filter(|n| !n.is_empty()).map(str::to_string).unwrap_or_else(|| {
         if entry.name.trim().is_empty() {
-            format!("GOG game {}", entry.id)
+            tf("apps_shelf.gog_game_unnamed", &[("id", &entry.id)])
         } else {
             entry.name.trim().to_string()
         }

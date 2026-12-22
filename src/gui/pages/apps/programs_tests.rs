@@ -265,7 +265,7 @@ fn an_entrys_details() {
         assert!(exact(&out, b), "{b} in its details");
     }
     assert!(!in_details(&out, t("app_update.install")), "no Install for a program already installed");
-    assert!(!exact(&out, crate::games::OPEN_IN_STEAM) && !exact(&out, "Store page"), "no Steam links for a copy Steam did not install");
+    assert!(!exact(&out, t("apps_shelf.open_in_steam")) && !exact(&out, t("apps_shelf.link_store_page")), "no Steam links for a copy Steam did not install");
     let gimp = state.tools.external_catalog.iter().find(|e| e.name == "GIMP").unwrap().clone();
     assert!(exact(&out, &gimp.description), "its description");
     for (label, value) in [("Licence", "GPL".to_string()), ("Runs on", "Windows, Mac, Linux".to_string()), ("Download size", gimp.size.clone()), ("Version", "3.2.4.0".to_string()), ("winget package", "GIMP.GIMP.3".to_string())] {
@@ -312,16 +312,16 @@ fn a_program_steam_installed_has_steams_links() {
     assert_eq!(state.tools.apps.selected, Some(Picked::Entry(entry(&state, "Blender"))));
     let out = settled(&ctx, &theme, &mut state);
     assert!(exact(&out, "Installed through Steam"));
-    for b in [crate::games::OPEN_IN_STEAM, "Store page", "Community hub", "Steam store on the web", t("profile.website_label")] {
+    for b in [t("apps_shelf.open_in_steam"), t("apps_shelf.link_store_page"), t("apps_shelf.link_community_hub"), t("apps_shelf.link_steam_web"), t("profile.website_label")] {
         assert!(exact(&out, b), "Blender's {b}");
     }
     assert!(!exact(&out, t("apps_shelf.download_page")), "no Download page for a copy Steam keeps up to date");
     let _ = recorder::recorded();
-    click(&ctx, &theme, &mut state, "Store page");
+    click(&ctx, &theme, &mut state, t("apps_shelf.link_store_page"));
     assert_eq!(recorder::recorded(), vec![Launch::Link("steam://store/365670".into())], "its store page, in Steam");
-    click(&ctx, &theme, &mut state, crate::games::OPEN_IN_STEAM);
+    click(&ctx, &theme, &mut state, t("apps_shelf.open_in_steam"));
     assert_eq!(recorder::recorded(), vec![Launch::Link("steam://nav/games/details/365670".into())], "its page in the Steam library");
-    let out = click(&ctx, &theme, &mut state, "Steam store on the web");
+    let out = click(&ctx, &theme, &mut state, t("apps_shelf.link_steam_web"));
     assert_eq!(opened(&out), vec![("https://store.steampowered.com/app/365670".to_string(), true)], "its Steam store page, in the browser");
     let out = click(&ctx, &theme, &mut state, t("profile.website_label"));
     let blender = &state.tools.external_catalog[entry(&state, "Blender")];
@@ -329,7 +329,7 @@ fn a_program_steam_installed_has_steams_links() {
 
     state.prefs.settings.apps_view = category("image-editing");
     click(&ctx, &theme, &mut state, "GIMP");
-    assert!(!exact(&settled(&ctx, &theme, &mut state), "Store page"), "GIMP has none");
+    assert!(!exact(&settled(&ctx, &theme, &mut state), t("apps_shelf.link_store_page")), "GIMP has none");
 }
 
 /// DAVINCI RESOLVE STARTS FROM ITS START-MENU SHORTCUT (2026-10-19, the operator: "why can't we
@@ -659,10 +659,10 @@ fn a_failure_is_shown_in_words() {
     assert!(exact(&out, &words), "in its details, in plain words with winget's own: {words}");
     assert_eq!(state.tools.apps.status, Some((format!("Krita did not install: {words}"), true)));
 
-    winget::answer_show(Some(Err(install::Failure { code: None, words: install::WINGET_MISSING.into() })));
+    winget::answer_show(Some(Err(install::Failure { code: None, words: install::winget_missing().into() })));
     click(&ctx, &theme, &mut state, "Paint.NET");
     click_in_details(&ctx, &theme, &mut state, t("app_update.install"));
-    assert!(exact(&settled(&ctx, &theme, &mut state), install::WINGET_MISSING), "winget missing says so");
+    assert!(exact(&settled(&ctx, &theme, &mut state), install::winget_missing()), "winget missing says so");
     assert!(state.tools.apps.programs.install.is_none());
     winget::answer_show(None);
     winget::answer_install(Ok("Successfully installed".into()));

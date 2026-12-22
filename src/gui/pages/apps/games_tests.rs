@@ -65,9 +65,9 @@ fn the_three_stores_and_an_added_game_with_their_buttons() {
     assert!(in_row(&out, "Dwarf Fortress Classic", t("apps_shelf.launch")).is_some() && in_row(&out, "Dwarf Fortress Classic", t("apps_shelf.play")).is_none(), "Launch on what was added");
     assert!(in_row(&out, "Deep Rover", "Installing").is_some() && in_row(&out, "Night Courier", "Installing").is_some(), "a game being installed says so in Play's place");
     assert!(in_row(&out, "Sunken Archive", "Folder missing").is_some(), "a folder gone says so in Play's place");
-    assert_eq!(count(&out, crate::games::OPEN_IN_STEAM), 4, "Open in Steam on every Steam game");
-    assert_eq!(count(&out, crate::games::OPEN_IN_EPIC), 2, "Open in the Epic Games Store on every Epic game");
-    assert!(in_row(&out, "Old Forge", crate::games::OPEN_IN_STEAM).is_none() && in_row(&out, "Old Forge", crate::games::OPEN_IN_EPIC).is_none(), "no store button on a GOG game");
+    assert_eq!(count(&out, t("apps_shelf.open_in_steam")), 4, "Open in Steam on every Steam game");
+    assert_eq!(count(&out, t("apps_shelf.open_epic_store")), 2, "Open in the Epic Games Store on every Epic game");
+    assert!(in_row(&out, "Old Forge", t("apps_shelf.open_in_steam")).is_none() && in_row(&out, "Old Forge", t("apps_shelf.open_epic_store")).is_none(), "no store button on a GOG game");
     assert!(!texts(&out).iter().any(|(t, _)| t.contains("GALAXY")), "nothing offers to open GOG GALAXY");
     assert_eq!((count(&out, t("files.edit.rename")), count(&out, t("files.edit.remove"))), (0, 0), "Rename and Remove are in an added game's details, not on its row");
     assert!(recorder::recorded().is_empty(), "drawing the page starts nothing");
@@ -142,9 +142,9 @@ fn play_on_each_store_sends_exactly_its_link_or_program() {
     click_in_row(&ctx, &theme, &mut state, "Dwarf Fortress Classic", t("apps_shelf.launch"));
     assert!(recorder::recorded().is_empty(), "a second press straight after is the same press");
 
-    click_in_row(&ctx, &theme, &mut state, "Deep Rover", crate::games::OPEN_IN_STEAM);
+    click_in_row(&ctx, &theme, &mut state, "Deep Rover", t("apps_shelf.open_in_steam"));
     assert_eq!(recorder::recorded(), vec![Launch::Link("steam://nav/games/details/1000020".into())], "Open in Steam on a game Steam is installing");
-    click_in_row(&ctx, &theme, &mut state, "Night Courier", crate::games::OPEN_IN_EPIC);
+    click_in_row(&ctx, &theme, &mut state, "Night Courier", t("apps_shelf.open_epic_store"));
     assert_eq!(recorder::recorded(), vec![Launch::Link("com.epicgames.launcher://store".into())], "Open in the Epic Games Store");
     open_details(&ctx, &theme, &mut state, "Old Forge");
     click(&ctx, &theme, &mut state, t("chat.transfer_rows.show_in_folder"));

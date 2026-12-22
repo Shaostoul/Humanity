@@ -151,7 +151,7 @@ fn a_games_details() {
     assert!(in_row(&out, t("apps_shelf.screenshots"), "3").is_some(), "three screenshots");
     assert!(exact(&out, "Steam Workshop: 3 items, 1.4 GB") && exact(&out, t("apps_shelf.mods_note")));
     assert!(y("Item 3000002") < y("Item 3000001") && y("Item 3000001") < y("Item 3000003"), "the mods by number, the most recently updated first");
-    for link in ["Store page", "Community hub", "Steam store on the web", "PCGamingWiki", "SteamDB"] {
+    for link in [t("apps_shelf.link_store_page"), t("apps_shelf.link_community_hub"), t("apps_shelf.link_steam_web"), "PCGamingWiki", "SteamDB"] {
         assert!(exact(&out, link), "the {link} link");
     }
     assert!(recorder::recorded().is_empty(), "opening its details starts nothing");
@@ -187,12 +187,12 @@ fn every_link_in_the_details_opens_exactly_its_address() {
     open_details(&ctx, &theme, &mut state, "Orbital Farmstead");
     let _ = recorder::recorded();
 
-    click(&ctx, &theme, &mut state, "Store page");
+    click(&ctx, &theme, &mut state, t("apps_shelf.link_store_page"));
     assert_eq!(recorder::recorded(), vec![Launch::Link("steam://store/1000010".into())]);
-    click(&ctx, &theme, &mut state, "Community hub");
+    click(&ctx, &theme, &mut state, t("apps_shelf.link_community_hub"));
     assert_eq!(recorder::recorded(), vec![Launch::Link("steam://url/GameHub/1000010".into())]);
     for (label, url) in [
-        ("Steam store on the web", "https://store.steampowered.com/app/1000010"),
+        (t("apps_shelf.link_steam_web"), "https://store.steampowered.com/app/1000010"),
         ("PCGamingWiki", "https://www.pcgamingwiki.com/api/appid.php?appid=1000010"),
         ("SteamDB", "https://steamdb.info/app/1000010/"),
     ] {
@@ -202,7 +202,7 @@ fn every_link_in_the_details_opens_exactly_its_address() {
     }
 
     let out = settled(&ctx, &theme, &mut state);
-    let mod_button = in_row(&out, "Item 3000002", crate::games::OPEN_IN_STEAM).expect("a mod's Open in Steam");
+    let mod_button = in_row(&out, "Item 3000002", t("apps_shelf.open_in_steam")).expect("a mod's Open in Steam");
     click_at(&ctx, &theme, &mut state, mod_button.center());
     assert_eq!(recorder::recorded(), vec![Launch::Link("steam://url/CommunityFilePage/3000002".into())]);
 

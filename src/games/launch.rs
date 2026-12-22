@@ -13,6 +13,9 @@ use std::path::PathBuf;
 #[cfg(not(test))]
 use std::path::Path;
 
+#[cfg(not(test))]
+use humanity_core::i18n::{t, tf};
+
 /// Something the Apps page asks the computer to start or show.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Launch {
@@ -69,15 +72,15 @@ fn real(what: &Launch) -> Result<(), String> {
 #[cfg(not(test))]
 fn open_store_app(id: &str) -> Result<(), String> {
     if !crate::software::store::app_id_ok(id) {
-        return Err("that is not a Microsoft Store app's id".to_string());
+        return Err(t("apps_shelf.start_err_not_store_app").to_string());
     }
     #[cfg(windows)]
     {
-        std::process::Command::new("explorer").arg(format!("shell:AppsFolder\\{id}")).spawn().map(|_| ()).map_err(|e| format!("Windows could not start it ({e})"))
+        std::process::Command::new("explorer").arg(format!("shell:AppsFolder\\{id}")).spawn().map(|_| ()).map_err(|e| tf("apps_shelf.start_err_windows", &[("error", &e)]))
     }
     #[cfg(not(windows))]
     {
-        Err("a Microsoft Store app starts only on Windows".to_string())
+        Err(t("apps_shelf.start_err_store_app_windows_only").to_string())
     }
 }
 
@@ -86,15 +89,15 @@ fn open_store_app(id: &str) -> Result<(), String> {
 #[cfg(not(test))]
 fn open_shortcut(lnk: &Path) -> Result<(), String> {
     if !lnk.extension().is_some_and(|x| x.eq_ignore_ascii_case("lnk")) || !lnk.is_file() {
-        return Err("its Start-menu shortcut is not there".to_string());
+        return Err(t("apps_shelf.start_err_no_shortcut").to_string());
     }
     #[cfg(windows)]
     {
-        std::process::Command::new("explorer").arg(lnk).spawn().map(|_| ()).map_err(|e| format!("Windows could not open its shortcut ({e})"))
+        std::process::Command::new("explorer").arg(lnk).spawn().map(|_| ()).map_err(|e| tf("apps_shelf.start_err_shortcut", &[("error", &e)]))
     }
     #[cfg(not(windows))]
     {
-        Err("a Windows shortcut opens only on Windows".to_string())
+        Err(t("apps_shelf.start_err_shortcut_windows_only").to_string())
     }
 }
 
@@ -102,7 +105,7 @@ fn open_shortcut(lnk: &Path) -> Result<(), String> {
 #[cfg(not(test))]
 fn open_link(url: &str) -> Result<(), String> {
     if !LINK_SCHEMES.iter().any(|s| url.starts_with(s)) {
-        return Err("that is not a link to a game store's own app".to_string());
+        return Err(t("apps_shelf.start_err_not_store_link").to_string());
     }
     // Explorer opens a link with the program registered for its scheme, as a click on a desktop
     // shortcut to it does. No shell runs, so nothing in the link is read as a command.
@@ -112,7 +115,7 @@ fn open_link(url: &str) -> Result<(), String> {
     let mut cmd = std::process::Command::new("open");
     #[cfg(not(any(target_os = "windows", target_os = "macos")))]
     let mut cmd = std::process::Command::new("xdg-open");
-    cmd.arg(url).spawn().map(|_| ()).map_err(|e| format!("the store's app could not be opened ({e})"))
+    cmd.arg(url).spawn().map(|_| ()).map_err(|e| tf("apps_shelf.start_err_store_client", &[("error", &e)]))
 }
 
 /// Start a game's own program in `dir` (its own folder when `dir` is not there).
@@ -120,7 +123,7 @@ fn open_link(url: &str) -> Result<(), String> {
 fn start_program(exe: &Path, args: &str, dir: &Path) -> Result<(), String> {
     use std::process::{Command, Stdio};
     if !exe.is_file() {
-        return Err("its program is not there".to_string());
+        return Err(t("apps_shelf.start_err_no_program").to_string());
     }
     let dir = if dir.is_dir() { dir.to_path_buf() } else { exe.parent().map(Path::to_path_buf).unwrap_or_default() };
     let mut cmd = Command::new(exe);
@@ -140,8 +143,8 @@ fn start_program(exe: &Path, args: &str, dir: &Path) -> Result<(), String> {
         Ok(_) => Ok(()),
         // ERROR_ELEVATION_REQUIRED: the game asks to run as administrator, which only its own
         // shortcut (or Explorer) can ask Windows for.
-        Err(e) if e.raw_os_error() == Some(740) => Err("Windows says it must run as an administrator: start it from its own shortcut".to_string()),
-        Err(e) => Err(format!("Windows could not start it ({e})")),
+        Err(e) if e.raw_os_error() == Some(740) => Err(t("apps_shelf.start_err_administrator").to_string()),
+        Err(e) => Err(tf("apps_shelf.start_err_windows", &[("error", &e)])),
     }
 }
 

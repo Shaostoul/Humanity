@@ -21,6 +21,8 @@
 
 use std::path::{Path, PathBuf};
 
+use humanity_core::i18n::t;
+
 use super::catalog::{Detect, CatalogEntry};
 use super::records::{clean_path, Records, Uninstall};
 use crate::games::art::Icon;
@@ -43,10 +45,10 @@ impl Via {
     /// Said in its details.
     pub fn words(self) -> &'static str {
         match self {
-            Via::Windows => "Windows' list of installed programs",
-            Via::AppPaths => "Windows' list of programs it can start by name (App Paths)",
-            Via::Steam => "Steam",
-            Via::Store => "Windows' list of your Microsoft Store apps",
+            Via::Windows => t("apps_shelf.via_windows"),
+            Via::AppPaths => t("apps_shelf.via_app_paths"),
+            Via::Steam => "Steam", // i18n-exempt: a brand's own name
+            Via::Store => t("apps_shelf.via_store"),
         }
     }
 }

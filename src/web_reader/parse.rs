@@ -101,12 +101,7 @@ pub fn parse_html(html: &str, base_url: &str, rules: &ReadRules) -> Page {
     blocks.append(&mut conv.deferred);
 
     let notice = if blocks.is_empty() {
-        Some(
-            "This page has no readable content: it holds only navigation, menus, scripts or \
-             forms, which the readable web leaves out. Open it in your system browser to see \
-             the full page."
-                .to_string(),
-        )
+        Some(humanity_core::i18n::t("web_view.empty_page").to_string())
     } else {
         None
     };

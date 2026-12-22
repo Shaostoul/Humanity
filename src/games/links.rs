@@ -5,7 +5,7 @@
 //! - ON THE WEB: a page in the person's own browser, through egui's `open_url` as the chat's links
 //!   are, and only on a host in [`WEB_HOSTS`].
 //!
-//! One line of data per link ([`STEAM_LINKS`], [`GOG_LINKS`]), so taking one out is deleting its
+//! One line per link ([`steam_lines`], [`gog_lines`]), its words asked for by key, so taking one out is deleting its
 //! line. Which links are offered is the dated finding's
 //! (docs/reference/findings/2026-10-19-games-page-art-stats-and-links.md, section 4 and judgement
 //! call 4): the store's page, the Steam community hub, PCGamingWiki through its own redirect by
@@ -18,6 +18,8 @@
 //! Epic and GOG store pages are not linked: they are addressed by a name ("slug") the stores'
 //! local records do not carry, and a guessed address could open the wrong game. An Epic game's
 //! "Open in the Epic Games Store" (games/mod.rs) opens the store's front page instead.
+
+use humanity_core::i18n::t;
 
 use super::{Game, Launch, Store};
 
@@ -45,20 +47,25 @@ enum Kind {
     Web,
 }
 
-/// A Steam game's links, one line each: its words, its hover words, where it opens, its address
-/// (`{id}` is where the game's appid goes).
-const STEAM_LINKS: &[(&str, &str, Kind, &str)] = &[
-    ("Store page", "Opens its store page in Steam.", Kind::InSteam, "steam://store/{id}"),
-    ("Community hub", "Opens its community hub in Steam: guides, discussions, screenshots and the Workshop.", Kind::InSteam, "steam://url/GameHub/{id}"),
-    ("Steam store on the web", "Opens its Steam store page in your web browser.", Kind::Web, "https://store.steampowered.com/app/{id}"),
-    ("PCGamingWiki", "Opens its PCGamingWiki page in your web browser: fixes, settings and where its files are, written by players.", Kind::Web, "https://www.pcgamingwiki.com/api/appid.php?appid={id}"),
-    ("SteamDB", "Opens its SteamDB page in your web browser: its updates, prices and player counts, from a site not run by Valve.", Kind::Web, "https://steamdb.info/app/{id}/"),
-];
+/// One link's line: its words, its hover words, where it opens, its address (`{id}` is where the
+/// game's id goes).
+type Line = (&'static str, &'static str, Kind, &'static str);
+
+/// A Steam game's links (`{id}` is its appid). A site's own name is its name in every language.
+fn steam_lines() -> [Line; 5] {
+    [
+        (t("apps_shelf.link_store_page"), t("apps_shelf.link_store_page_hint"), Kind::InSteam, "steam://store/{id}"),
+        (t("apps_shelf.link_community_hub"), t("apps_shelf.link_community_hub_hint"), Kind::InSteam, "steam://url/GameHub/{id}"),
+        (t("apps_shelf.link_steam_web"), t("apps_shelf.link_steam_web_hint"), Kind::Web, "https://store.steampowered.com/app/{id}"),
+        ("PCGamingWiki", t("apps_shelf.link_pcgamingwiki_hint"), Kind::Web, "https://www.pcgamingwiki.com/api/appid.php?appid={id}"),
+        ("SteamDB", t("apps_shelf.link_steamdb_hint"), Kind::Web, "https://steamdb.info/app/{id}/"),
+    ]
+}
 
 /// A GOG game's links, the same way (`{id}` is its GOG game id).
-const GOG_LINKS: &[(&str, &str, Kind, &str)] = &[
-    ("PCGamingWiki", "Opens its PCGamingWiki page in your web browser: fixes, settings and where its files are, written by players.", Kind::Web, "https://www.pcgamingwiki.com/api/gog.php?page={id}"),
-];
+fn gog_lines() -> [Line; 1] {
+    [("PCGamingWiki", t("apps_shelf.link_pcgamingwiki_hint"), Kind::Web, "https://www.pcgamingwiki.com/api/gog.php?page={id}")]
+}
 
 /// A Workshop item's own page, in Steam.
 const WORKSHOP_ITEM: &str = "steam://url/CommunityFilePage/{id}";
@@ -81,22 +88,21 @@ fn digits(id: &str) -> bool {
 /// `game`'s links, in the order shown: a Steam game's and a GOG game's (Epic's and an added
 /// game's have none).
 pub fn links(game: &Game) -> Vec<GameLink> {
-    let lines = match game.store {
-        Store::Steam => STEAM_LINKS,
-        Store::Gog => GOG_LINKS,
-        Store::Epic | Store::Added => &[],
-    };
     if !digits(&game.id) {
         return Vec::new();
     }
-    build(lines, &game.id)
+    match game.store {
+        Store::Steam => build(steam_lines(), &game.id),
+        Store::Gog => build(gog_lines(), &game.id),
+        Store::Epic | Store::Added => Vec::new(),
+    }
 }
 
 /// `lines` with `id` put in.
-fn build(lines: &[(&'static str, &'static str, Kind, &str)], id: &str) -> Vec<GameLink> {
+fn build(lines: impl IntoIterator<Item = Line>, id: &str) -> Vec<GameLink> {
     lines
-        .iter()
-        .map(|&(label, tip, kind, address)| {
+        .into_iter()
+        .map(|(label, tip, kind, address)| {
             let address = address.replace("{id}", id);
             let opens = match kind {
                 Kind::InSteam => Opens::InStore(Launch::Link(address)),
@@ -115,8 +121,9 @@ pub fn steam_program_links(appid: &str) -> Vec<GameLink> {
     if !digits(appid) {
         return Vec::new();
     }
-    let wanted = ["Store page", "Community hub", "Steam store on the web"];
-    build(&STEAM_LINKS.iter().filter(|l| wanted.contains(&l.0)).copied().collect::<Vec<_>>(), appid)
+    // Steam's own pages: those its app opens, and the one on its store's website.
+    let steams = |l: &Line| matches!(l.2, Kind::InSteam) || l.3.starts_with("https://store.steampowered.com/");
+    build(steam_lines().into_iter().filter(steams), appid)
 }
 
 /// "Open in Steam" for Steam app `appid`: its page in the person's Steam library, as a Steam game's
@@ -185,8 +192,8 @@ mod tests {
     /// hub and its store page on the web, each exactly a Steam game's address and every web one on
     /// the list of hosts; an id that is not a number has none.
     ///
-    /// Seen red 2026-10-19 with the links filtered by a label no line has ("Store" for "Store
-    /// page"): "Blender's Steam links" got two of the three.
+    /// Seen red 2026-10-19 with one of the three links filtered out: "Blender's Steam links" got two
+    /// of the three.
     #[test]
     fn a_program_steam_installed_gets_steams_links() {
         assert_eq!(open_in_steam("365670"), Some(Launch::Link("steam://nav/games/details/365670".into())));
