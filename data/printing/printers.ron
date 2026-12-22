@@ -65,7 +65,6 @@
                 "glass": "glass_beads_g",
                 "ceramic": "ceramic_powder_g",
                 "porcelain": "ceramic_powder_g",
-                "stoneware": "ceramic_powder_g",
                 "cordierite": "ceramic_powder_g",
             },
             kg_an_hour: 1.0,

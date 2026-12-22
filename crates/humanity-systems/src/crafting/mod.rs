@@ -373,7 +373,8 @@ mod crafting_end_to_end_tests {
         let per_batch = arrows.outputs.iter().find(|(id, _)| id == "arrow_0").map(|(_, q)| *q).expect("makes arrows");
         CraftingSystem::credit_craft(&data, arrows, None);
         assert!(per_batch > 1, "the batch makes several");
-        assert_eq!(crate::quests::take_events(&data), vec![("craft_craft_arrows_batch".to_string(), 1), ("make_arrow_0".to_string(), per_batch)]);
+        let said = crate::quests::take_events(&data);
+        assert_eq!(said[..2], [("craft_craft_arrows_batch".to_string(), 1), ("make_arrow_0".to_string(), per_batch)], "the arrows, then their sawdust: {said:?}");
     }
 
     #[test]

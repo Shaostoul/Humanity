@@ -139,6 +139,10 @@ fn nothing_is_gained_by_taking_a_thing_apart() {
         }
         all
     };
+    // Glass is melted out of sand and ceramic fired from clay and sand: a kilogram of sand counts as the
+    // glass the home's own recipe makes of it.
+    let melt = recipe(&data, "smelt_glass_beads");
+    let glass_of_sand = amount_of(&melt, "glass_beads_g") / holds(&[("sand_0", f64::from(melt.inputs.iter().find(|(id, _)| id == "sand_0").unwrap().1))])["sand"];
     let (mut taken, mut wrong) = (0, Vec::new());
     for r in reg.recipes.values().filter(|r| r.takes_apart() && r.one_of.is_empty()) {
         taken += 1;
@@ -150,10 +154,16 @@ fn nothing_is_gained_by_taking_a_thing_apart() {
         }
         for by in reg.recipes_producing(thing).into_iter().filter(|b| !b.takes_apart()) {
             let made_n = amount_of(by, thing);
-            let took: Vec<(&str, f64)> = by.inputs.iter().map(|(id, n)| (id.as_str(), f64::from(*n) / made_n)).collect();
+            let took: Vec<(&str, f64)> = by.inputs.iter().map(|(id, k)| (id.as_str(), f64::from(*k) / made_n * n)).collect();
             let took = holds(&took);
             for (m, g) in back.iter().filter(|(m, _)| *m != "stone") {
-                let had = took.get(m).copied().unwrap_or(0.0);
+                let raw = |id: &str| took.get(id).copied().unwrap_or(0.0);
+                let had = raw(m)
+                    + match m.as_str() {
+                        "glass" => raw("sand") * glass_of_sand,
+                        "ceramic" => raw("clay") + raw("sand"),
+                        _ => 0.0,
+                    };
                 if *g > had * 1.0001 + 0.01 {
                     wrong.push(format!("{thing} gives {g:.0} g of {m}, and {} took {had:.0} g", by.id));
                 }

@@ -599,7 +599,7 @@ mod tests {
         let mut ids: Vec<&String> = goods.goods.keys().filter(|id| items.durability_for(id) > 0).collect();
         ids.sort();
         let (mut with_room, mut with_premium) = (0usize, 0usize);
-        let mut wrong = Vec::new();
+        let (mut wrong, mut none) = (Vec::new(), Vec::new());
         for id in ids {
             // Poor (grade 2) up to masterwork: defective is not bought.
             let pays: Vec<i64> = (2..=top).map(|q| price(id, q)).collect();
@@ -616,12 +616,14 @@ mod tests {
             }
             if price(id, top) > s {
                 with_premium += 1;
+            } else {
+                none.push(format!("{id}: {s} at every grade, {:?}", goods.parts_price(id)));
             }
         }
         assert!(wrong.is_empty(), "{} goods break the grade ladder:\n  {}", wrong.len(), wrong.join("\n  "));
         // Proof the ladder was walked over the real goods, and that skill pays
         // on nearly all of them: BUG-643 left a premium on 46 of the 90.
-        assert!(with_room >= 75 && with_premium >= 75, "only {with_room} goods leave room, {with_premium} fetch a premium");
+        assert!(with_room >= 75 && with_premium >= 75, "only {with_room} goods leave room, {with_premium} fetch a premium; none for\n  {}", none.join("\n  "));
         // The bug's own two: a masterwork hammer is worth its maker's time, and
         // a processor, which no machine of the home makes, is worth something.
         assert!(price("hammer_0", top) >= 3 * price("hammer_0", standard), "a masterwork hammer fetches {}", price("hammer_0", top));

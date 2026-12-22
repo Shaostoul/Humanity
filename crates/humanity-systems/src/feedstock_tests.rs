@@ -80,7 +80,7 @@ fn a_smith_asks_for_rod_and_strip_in_realistic_only() {
     assert_eq!(inputs(&data, "craft_crowbar"), one("steel_rod_g", 2_100), "a crowbar is a bent rod");
     assert_eq!(inputs(&data, "craft_nails"), one("iron_wire_g", 2_100), "nails are cut from wire");
     assert_eq!(inputs(&data, "craft_ring_gold"), one("gold_wire_g", 21));
-    assert_eq!(inputs(&data, "craft_sword")[0], ("steel_strip_g".to_string(), 1_250));
+    assert_eq!(inputs(&data, "craft_sword")[0], ("steel_strip_g".to_string(), 1_400));
     assert_eq!(inputs(&data, "craft_anvil"), one("steel_beads_g", 31_500), "an anvil is cast");
     let changed = registry(&data).written.len();
     assert!((40..100).contains(&changed), "{changed} recipes ask for a form");

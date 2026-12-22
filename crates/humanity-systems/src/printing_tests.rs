@@ -31,6 +31,7 @@ fn store(pace: Pace, stock: &[(&str, u32)]) -> DataStore {
     refining::load_into(&mut data, &data_dir());
     refining::set_pace(&mut data, pace);
     data.insert(refining::KEPT_KEY, Mutex::new(refining::Kept::default()));
+    data.insert(crate::crafting::auto_lines::LINES_KEY, Mutex::new(Vec::<crate::crafting::auto_lines::AutoLine>::new()));
     data.insert("home_stock", Mutex::new(stock.iter().map(|(id, n)| (id.to_string(), *n)).collect::<HashMap<String, u32>>()));
     data.insert("home_stock_outputs", Mutex::new(Vec::<(String, u32)>::new()));
     crate::notices::register(&mut data);
