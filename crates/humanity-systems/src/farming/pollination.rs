@@ -772,7 +772,7 @@ fn hive_name(id: &str) -> String {
     if id.is_empty() {
         words::t("garden.pollen.the_hive").to_string()
     } else {
-        id.replace('_', " ")
+        words::placed(id)
     }
 }
 
@@ -918,7 +918,7 @@ pub fn flowering_notice(data: &DataStore, d: &PollinationData, area: &str, plant
         .iter()
         .map(|c| words::tf("garden.pollen.how", &[("plant", &plant_name(data, &c.id)), ("how", &c.how), ("days", &days_words(c.hand_every_days))]))
         .collect();
-    let where_ = if area.is_empty() { words::t("garden.hand_planted").to_string() } else { area.replace('_', " ") };
+    let where_ = if area.is_empty() { words::t("garden.hand_planted").to_string() } else { words::placed(area) };
     let join = words::t("garden.air.join");
     let (plants, alone, how) = (words::list_and(&names), alone.join(join), how.join(join));
     // Under a row cover the fabric keeps the insects, the wind, a hive's bees

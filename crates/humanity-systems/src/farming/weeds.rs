@@ -497,7 +497,7 @@ impl Weeds {
             log::warn!("[Farming] no weed control '{id}' in data/garden/weeds.ron");
             return;
         };
-        let name = area.replace('_', " ");
+        let name = words::placed(&area);
         if soil.soil_for(&area).is_none() {
             super::push_reply(
                 store,

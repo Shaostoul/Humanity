@@ -132,7 +132,9 @@ fn draw_found(ui: &mut egui::Ui, theme: &Theme, found: &Found) {
             Part::Found(trust) => {
                 ui.label(RichText::new(format!("{:.2}", trust.total)).color(theme.accent()).size(theme.font_size_heading * 1.5).strong());
                 for (name, value) in &trust.parts {
-                    widgets::detail_row(ui, theme, &name.replace('_', " "), &format!("{value:.2}"));
+                    let key = format!("identity.trust_part.{name}");
+                    let said = if humanity_core::i18n::has(&key) { humanity_core::i18n::t_dyn(&key).to_string() } else { name.replace('_', " ") };
+                    widgets::detail_row(ui, theme, &said, &format!("{value:.2}"));
                 }
                 widgets::body_hint(ui, theme, t("identity.trust_parts"));
             }

@@ -380,7 +380,12 @@ file's value stays, and the translation is a second field beside it: `MarketCate
 through `src/gui/names.rs`: the registry's name for an item, a plant or a station, and `kinds.<id>` in
 `en.json` for a category, a material or a shelf. Never make words of an id by taking its underscores
 out: that is English in every language, and often not the thing's name. A new kind without words
-fails `names::tests::every_kind_the_data_names_has_words`.
+fails `names::tests::every_kind_the_data_names_has_words`. The Market's own choices (units, conditions,
+ways to deliver) are `market.words.<id>` through `names::market`, held by
+`names::tests::every_market_choice_has_words`; a listing still stores and sends the id. A machine or
+garden bed the simulation knows only by its id ("grow_bed_2") is named by
+`humanity_systems::words::placed`: English keeps the id's words, another language takes the machine's
+label from the catalog and keeps the number.
 
 **The Library: which documents.** It holds 305 documents, 1.6 million words, and most should not be
 translated. The proposal, in order:

@@ -35,6 +35,13 @@ pub fn kind(id: &str) -> String {
     if has(&key) { t_dyn(&key).to_string() } else { readable(id) }
 }
 
+/// The words for one of the Market's own choices (`humanity_protocol::market_payloads`'s lists: a unit,
+/// a way of delivering, a condition). A listing stores and sends the id; a person reads this.
+pub fn market(id: &str) -> String {
+    let key = format!("market.words.{id}");
+    if has(&key) { t_dyn(&key).to_string() } else { id.replace('_', " ") }
+}
+
 /// An item's name.
 pub fn item(items: &ItemRegistry, id: &str) -> String {
     items.items.get(id).map_or_else(|| readable(id), |d| d.name.clone())
@@ -81,6 +88,18 @@ mod tests {
         assert!(kinds.len() > 200, "the files were read: {}", kinds.len());
         let wordless: Vec<&String> = kinds.iter().filter(|k| !has(&format!("kinds.{}", k.to_lowercase().replace(' ', "_")))).collect();
         assert!(wordless.is_empty(), "no words for {wordless:?}: add kinds.<id> with scripts/i18n-add.js");
+    }
+
+    /// Every choice the Market's protocol lists has words.
+    #[test]
+    fn every_market_choice_has_words() {
+        use humanity_protocol::market_payloads as v;
+        let lists = [
+            v::PROVIDER_KINDS, v::CONTACT_CHANNELS, v::LOCATION_MODES, v::PRICE_MODES, v::PRICE_UNITS, v::FULFILLMENT_MODES,
+            v::SETTLEMENT_CONTACTS, v::GOOD_CONDITIONS, v::GOOD_AVAILABILITY, v::SERVICE_ACTIONS, v::SCHEDULE_KINDS,
+        ];
+        let wordless: Vec<&str> = lists.iter().flat_map(|l| l.iter().copied()).filter(|id| !has(&format!("market.words.{id}"))).collect();
+        assert!(wordless.is_empty(), "no words for {wordless:?}: add market.words.<id> with scripts/i18n-add.js");
     }
 
     /// An item is called by its own name, and one no file knows by its id made readable.

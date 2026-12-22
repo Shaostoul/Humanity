@@ -710,7 +710,7 @@ pub fn place(area: &str) -> String {
     if area.is_empty() {
         words::t("garden.hand_planted").to_string()
     } else {
-        words::tf("garden.crops_in", &[("area", &area.replace('_', " "))])
+        words::tf("garden.crops_in", &[("area", &words::placed(area))])
     }
 }
 
@@ -866,7 +866,7 @@ pub(super) fn handle_request(
         })
         .collect();
     if plants == 0 {
-        super::push_reply(data, words::tf("garden.pests.no_crops", &[("area", &area.replace('_', " "))]));
+        super::push_reply(data, words::tf("garden.pests.no_crops", &[("area", &words::placed(area))]));
         return;
     }
     // Encarsia wasps and cucumeris mites are for greenhouses (UC IPM: not
@@ -875,7 +875,7 @@ pub(super) fn handle_request(
     if control.indoors_only && super::is_field_area(area) {
         super::push_reply(
             data,
-            words::tf("garden.pests.greenhouse_only", &[("control", &control.name), ("area", &area.replace('_', " ")), ("note", &control.note)]),
+            words::tf("garden.pests.greenhouse_only", &[("control", &control.name), ("area", &words::placed(area)), ("note", &control.note)]),
         );
         return;
     }
@@ -884,7 +884,7 @@ pub(super) fn handle_request(
     if control.needs_soil && !has_soil(data, area) {
         super::push_reply(
             data,
-            words::tf("garden.pests.needs_soil", &[("control", &control.name.to_lowercase()), ("area", &area.replace('_', " "))]),
+            words::tf("garden.pests.needs_soil", &[("control", &control.name.to_lowercase()), ("area", &words::placed(area))]),
         );
         return;
     }
@@ -902,7 +902,7 @@ pub(super) fn handle_request(
             .unwrap_or_else(|| plant.replace('_', " "));
         super::push_reply(
             data,
-            words::tf("garden.pests.not_for", &[("control", &control.name), ("name", &name), ("area", &area.replace('_', " ")), ("note", &control.note)]),
+            words::tf("garden.pests.not_for", &[("control", &control.name), ("name", &name), ("area", &words::placed(area)), ("note", &control.note)]),
         );
         return;
     }
@@ -938,7 +938,7 @@ pub(super) fn handle_request(
             break;
         }
         if !took {
-            let name = area.replace('_', " ");
+            let name = words::placed(area);
             let short = if control.m2_per_item > 0.0 {
                 let m2 = format!("{ground_m2:.0}");
                 words::tf("garden.pests.needs_ground", &[("control", &control.name), ("need", &need), ("item", &item_name), ("m2", &m2), ("area", &name), ("have", &have)])

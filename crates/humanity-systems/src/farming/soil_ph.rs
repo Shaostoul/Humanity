@@ -526,7 +526,7 @@ pub(super) fn soil_of(area: &str) -> String {
     if area.is_empty() {
         words::t("garden.soil_hand").to_string()
     } else {
-        words::tf("garden.soil_in", &[("area", &area.replace('_', " "))])
+        words::tf("garden.soil_in", &[("area", &words::placed(area))])
     }
 }
 
@@ -601,7 +601,7 @@ pub(super) fn handle_request(
     let place = soil_of(area);
     let Some(medium) = ph.medium_for(area) else { return };
     let Some(soil) = medium.soil else {
-        let (name, what) = (area.replace('_', " "), medium.name.to_lowercase());
+        let (name, what) = (words::placed(area), medium.name.to_lowercase());
         super::push_reply(
             data,
             match medium.held_ph {
@@ -619,7 +619,7 @@ pub(super) fn handle_request(
         .filter_map(|c| c.tower_slot.map(|s| (s, c.crop_def_id.clone())))
         .collect();
     if crops.is_empty() {
-        super::push_reply(data, words::tf("garden.ph.nothing_planted", &[("area", &area.replace('_', " "))]));
+        super::push_reply(data, words::tf("garden.ph.nothing_planted", &[("area", &words::placed(area))]));
         return;
     }
     let units = world

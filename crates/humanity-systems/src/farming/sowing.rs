@@ -131,7 +131,7 @@ pub fn places(plots: &[GrowPlot], instances: Option<&HashMap<String, Vec<(String
         out.push(Place {
             tag: p.id.clone(),
             also: None,
-            name: ty.replace('_', " "),
+            name: words::placed(ty),
             unit: if m.stacked { words::t("garden.sow.unit_shelf") } else { words::t("garden.sow.unit_plot") },
             capacity: n.max(1),
             takes: m.takes,

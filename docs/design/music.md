@@ -1002,7 +1002,7 @@ sounds. The words are `settings.music.*` in `data/i18n/en.json`:
 | Ambience Volume | `settings.music.ambience_volume` | 0.6 | "Background sounds of places, like the ship's hum. Separate from the music." |
 | Ship hum (switch) | `settings.music.ship_hum` | on | "The soft sound of the ship's engines and structure while you are aboard. Louder near the engines, quieter in small rooms." |
 | Ship hum level | `settings.music.ship_hum_level` | 0.35 | "How loud the ship's hum is among the background sounds. It follows Ambience Volume and Master Volume, not the music's volume, so the hum stays when the music is off." |
-| Tones (switch) | `settings.music.tones_on` | off | "Steady tones some people like to listen to. Some people find these tones calming; there is no good evidence that they heal. They play when the music is off or quiet." (Today they play only while it is off.) |
+| Tones (switch) | `settings.music.tones_on` | off | "Steady tones some people like to listen to. Some people find these tones calming; there is no good evidence that they heal. They play only when no music is playing." (Today they play only while it is off.) |
 | Tone | `settings.music.tone_hz` | 528 | the named frequencies of `data/music/tones.ron` and a number field: "The tone's pitch in hertz." |
 | Tone volume | `settings.music.tone_volume` | 0.3 | "How loud the tone is." |
 

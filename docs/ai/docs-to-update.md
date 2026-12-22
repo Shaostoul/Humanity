@@ -53,7 +53,9 @@ to do another language). A new item or recipe needs nothing for this: it shows i
 `node scripts/i18n-translate.js batch zh --texts "things in the game"` is run and answered. Big numbers
 are said in a language's own steps (`earth_market.steps`). In English too, the Crafting, Inventory,
 trading post and home pages now call a thing by its own name ("Raw Clay", "Processed food") where they
-showed an id ("Clay Raw", "food_processed"), through `src/gui/names.rs`. To update: a guide with an
+showed an id ("Clay Raw", "food_processed"), through `src/gui/names.rs`. The desktop Market's units,
+conditions and ways to deliver are words by key too (`market.words.*`: "sq ft" now reads "square foot",
+"used good" reads "used, good"); the website's Market still shows the ids. To update: a guide with an
 old name in a picture or a sentence, if any. The translators' list of English lines in the data that
 look wrong (food safety, chemistry, growing, recipe products) goes to the operator in their report.
 
