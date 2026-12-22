@@ -145,7 +145,7 @@
   /**
    * The wallet's key from an identity seed: { privateKey, publicKey } (WebCrypto Ed25519
    * CryptoKeys), publicKeyHex and address (the Solana address). This object is what sendSOL,
-   * sendSPLToken, executeSwap and stakeSOL take as their `wallet` argument. Needs WebCrypto
+   * sendSPLToken and executeSwap take as their `wallet` argument. Needs WebCrypto
    * Ed25519 (Chrome 137, Firefox 129, Safari 17 and later); throws without it.
    */
   async function walletKeyFromSeed(seed32, blake3) {
@@ -761,9 +761,7 @@
   }
 
   // ── Staking ─────────────────────────────────────────────────────────────────
-  // Native Solana staking: delegate SOL to a validator, earn ~7% APY.
-
-  var STAKE_PROGRAM = base58Decode('Stake11111111111111111111111111111111111111');
+  // What is staked and with whom, read only: staking itself is not built (BUG-619).
 
   /** Get current validators sorted by commission (lowest first). */
   async function getValidators() {
@@ -776,62 +774,6 @@
         lastVote: v.lastVote
       };
     }).sort(function(a, b) { return a.commission - b.commission; });
-  }
-
-  /**
-   * Create a stake account and delegate to a validator.
-   *
-   * This requires three instructions in one transaction:
-   *   1. SystemProgram.CreateAccount (fund the stake account)
-   *   2. StakeProgram.Initialize (set authorized staker/withdrawer)
-   *   3. StakeProgram.DelegateTo (delegate to validator)
-   *
-   * NOTE: Creating a stake account requires generating a new keypair for the stake account.
-   * The transaction needs two signers: the funding account and the new stake account.
-   * This is complex, for v1, we provide the building blocks and document the flow.
-   */
-  async function stakeSOL(amountSOL, validatorVotePubkey, identity) {
-    if (!identity || !identity.privateKey || !identity.publicKeyHex) {
-      throw new Error('Valid identity required for staking');
-    }
-
-    // Staking requires a new keypair for the stake account
-    // Generate one using Web Crypto API
-    var stakeKeypair = await crypto.subtle.generateKey('Ed25519', true, ['sign', 'verify']);
-    var stakeRawPub = await crypto.subtle.exportKey('raw', stakeKeypair.publicKey);
-    var stakePubBytes = new Uint8Array(stakeRawPub);
-    var stakeAddress = base58Encode(stakePubBytes);
-
-    var fromAddress = publicKeyToSolanaAddress(identity.publicKeyHex);
-    var lamports = Math.round(amountSOL * 1e9);
-
-    // Minimum stake account rent exemption (~0.00228 SOL for 200-byte account)
-    var rentExempt = await solanaRPC('getMinimumBalanceForRentExemption', [200]);
-
-    // Total funding = stake amount + rent exemption
-    var totalLamports = lamports + rentExempt;
-
-    var blockhashResult = await solanaRPC('getLatestBlockhash', [{ commitment: 'finalized' }]);
-    var recentBlockhash = blockhashResult.value.blockhash;
-
-    // For production: serialize CreateAccount + Initialize + DelegateTo instructions.
-    // This is a multi-signer transaction (funding account + stake account).
-    // Returning the prepared data so the UI can confirm before sending.
-    return {
-      stakeAddress: stakeAddress,
-      stakeKeypair: stakeKeypair,
-      fromAddress: fromAddress,
-      validatorVotePubkey: validatorVotePubkey,
-      lamports: lamports,
-      rentExempt: rentExempt,
-      totalLamports: totalLamports,
-      recentBlockhash: recentBlockhash,
-      status: 'prepared',
-      message: 'Stake account prepared. Total cost: ' + // i18n-exempt: for the caller, no page shows it
-        (totalLamports / 1e9).toFixed(9) + ' SOL (' + // i18n-exempt: for the caller, no page shows it
-        (lamports / 1e9).toFixed(9) + ' SOL stake + ' + // i18n-exempt: for the caller, no page shows it
-        (rentExempt / 1e9).toFixed(9) + ' SOL rent)' // i18n-exempt: for the caller, no page shows it
-    };
   }
 
   /** Get all stake accounts owned by an address. */
@@ -1076,7 +1018,6 @@
 
     // Staking
     getValidators: getValidators,
-    stakeSOL: stakeSOL,
     getStakeAccounts: getStakeAccounts,
 
     // NFTs

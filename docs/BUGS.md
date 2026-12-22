@@ -10358,12 +10358,13 @@ he noticed the "2+ hour task".
 - **Not taken**: typing a few of the words back, as first wanted here. The words say plainly that it is the person's own word, on both apps; a check would be one more step on a screen where people already hurry, and it would prove a copy, not a safe place.
 - **Held by**: `scripts/tests/backed-up-web.test.js`, three tests, each seen red with a part taken out (13 parts in turn, 2026-12-22; what each said is at its test).
 
-## BUG-619: the website's wallet says "Staking transaction submitted!" and sends nothing (OPEN, found 2026-12-21)
+## BUG-619: the website's wallet said "Staking transaction submitted!" and sent nothing (FIXED 2026-12-22, found 2026-12-21)
 
 - **Found by**: the Chinese translation, keying the wallet's words.
-- **What shows**: Wallet > Stake SOL, after its confirm, alerts "Staking transaction submitted! It may take a few minutes to activate." Nothing was sent: no money moves, and no stake ever appears.
-- **Cause**: `web/shared/wallet.js` `stakeSOL` only prepares (its own comment: "Returning the prepared data so the UI can confirm before sending"; `status: 'prepared'`); `web/pages/wallet-app.js` `window.stakeSOL` takes the answer for a sent transaction's hash.
-- **Fix wanted**: say it is not built yet (`wallet.stake_not_built`, as unstaking does) until the transaction is really made, signed and sent; then the words may come back, with its signature shown.
+- **What showed**: Wallet > Stake SOL, after its confirm, alerted "Staking transaction submitted! It may take a few minutes to activate." Nothing was sent: no money moves, and no stake ever appears.
+- **Cause**: `web/shared/wallet.js` `stakeSOL` only prepared (its own comment: "Returning the prepared data so the UI can confirm before sending"; `status: 'prepared'`); `web/pages/wallet-app.js` `window.stakeSOL` took the answer for a sent transaction's hash.
+- **Fix**: the Stake form says at its top that staking from the page is not built yet, that nothing is sent and that no SOL leaves the wallet, and the button says the same. Unstake says its own at once; before, it asked for a three-second hold first. The half-made `stakeSOL` and the words for a sent stake are gone, and the page's introduction no longer offers staking. The words come back with a transaction that is really made, signed and sent, its signature shown.
+- **Held by**: `scripts/tests/wallet-api-web.test.js`, seen red on the old page: a confirm, then `wallet.stake_submitted`, with no transaction.
 
 ## BUG-620: the Rules page tells a muted person to message an admin, and the server refuses that message (OPEN, found 2026-12-21)
 

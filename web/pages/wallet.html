@@ -198,9 +198,9 @@
 <script src="/shared/eli5.js"></script>
 <div class="eli5-block">
   <div class="eli5-simple" data-i18n="wallet.eli5_simple">Your digital <span data-term="wallet">wallet</span> for sending, receiving, and managing crypto on <span data-term="Solana">Solana</span>.</div>
-  <div class="eli5-expert" data-i18n="wallet.eli5_expert">Self-custody Solana wallet. Its Ed25519 key is derived from your recovery phrase under its own label (BLAKE3 derive_key, hum/ed25519-wallet/v1), separate from your Dilithium3 identity key, so exporting the wallet key exposes nothing else. Supports SOL, SPL tokens (USDC), swaps via Jupiter, native staking, and NFTs. All signing happens client-side; private keys never leave the device.</div>
+  <div class="eli5-expert" data-i18n="wallet.eli5_expert">Self-custody Solana wallet. Its Ed25519 key is derived from your recovery phrase under its own label (BLAKE3 derive_key, hum/ed25519-wallet/v1), separate from your Dilithium3 identity key, so exporting the wallet key exposes nothing else. Supports SOL, SPL tokens (USDC), swaps via Jupiter, viewing stakes, and NFTs. All signing happens client-side; private keys never leave the device.</div>
 </div>
-<p class="page-hint" data-i18n="wallet.page_hint">Manage your Solana wallet. Send and receive SOL and tokens, swap between assets, stake for rewards, and view your NFTs.</p>
+<p class="page-hint" data-i18n="wallet.page_hint">Manage your Solana wallet. Send and receive SOL and tokens, swap between assets, and see your stakes and NFTs.</p>
 
 <div id="page-app">
   <!-- No identity state -->
@@ -374,6 +374,7 @@
 
       <div class="panel">
         <h3 style="font-size:0.9rem;margin:0 0 var(--space-lg)" data-i18n="wallet.stake_sol">Stake SOL</h3>
+        <p style="margin:0 0 var(--space-lg);color:var(--text-secondary)" data-i18n="wallet.stake_not_built">Staking from this page is not built yet. Nothing is sent, and no SOL leaves your wallet.</p>
         <div class="send-form">
           <label for="stake-amount" data-i18n="wallet.stake_amount">Amount to Stake</label>
           <div class="input-row">
@@ -386,7 +387,7 @@
             <option value="" data-i18n="wallet.loading_validators">Loading validators...</option>
           </select>
 
-          <button class="btn-confirm" data-on-click="stakeSOL()" style="margin-top:var(--space-lg)" data-i18n="wallet.stake_sol" data-i18n-tip="wallet.stake_hint" data-tip-desc="Asks you to confirm first. Staking from this page is still being built: it gets the stake ready but does not send it yet.">Stake SOL</button>
+          <button class="btn-confirm" data-on-click="stakeSOL()" style="margin-top:var(--space-lg)" data-i18n="wallet.stake_sol" data-i18n-tip="wallet.stake_hint" data-tip-desc="Tells you that staking from this page is not built yet. Nothing is sent.">Stake SOL</button>
         </div>
       </div>
 

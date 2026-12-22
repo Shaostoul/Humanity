@@ -2092,8 +2092,9 @@ The wallet's Ed25519 key is derived from the identity seed under its own label (
 Swap tokens via Jupiter aggregator API.
 - Web: `web/shared/wallet.js`
 
-### Staking
-Stake SOL with validators.
+### Staking (shown, not built)
+The website's Wallet page lists a wallet's stakes and the validators. Staking and unstaking from it are
+not built, and the page says so (2026-12-22, BUG-619).
 - Web: `web/shared/wallet.js`
 
 ### NFT Support
