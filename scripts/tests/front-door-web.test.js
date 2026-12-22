@@ -91,7 +91,7 @@ async function boot(o) {
   let width = o.width == null ? 1068 : o.width;
   const page = PAGE.createFrontDoor({
     texts: o.texts, spaced: o.spaced,
-    document: doc, fetch: net.fetch, storage, t, hint, icon: () => "", fd: FD,
+    document: doc, fetch: net.fetch, storage, t, hint, icon: () => "", fd: FD, names: require(path.join(WEB, "shared", "names.js")),
     location: Object.assign({ search: o.search || "", hash: "", replace: (u) => replaced.push(u) }, o.location || {}),
     history: null, now: () => clock, widthOf: () => width, scrollTo: () => {},
   });
@@ -317,10 +317,13 @@ test("10. the welcome step keeps only the name, and only ever hands over to a pa
   const shown = await boot({ search: "?welcome=1&return=/chat" });
   assert.strictEqual(shown.doc.getElementById("fd-welcome").hidden, false);
   const input = shown.doc.getElementById("fd-welcome-name");
-  input.value = "no spaces allowed";
+  input.value = "What?";
   shown.doc.getElementById("fd-welcome-join").click();
-  assert.strictEqual(shown.doc.getElementById("fd-welcome-error").textContent, EN.front_door.welcome_error_name);
+  assert.strictEqual(shown.doc.getElementById("fd-welcome-error").textContent, EN.names.refused.form);
   assert.deepStrictEqual(shown.replaced, []);
+  input.value = "Аnna"; // a Cyrillic А
+  shown.doc.getElementById("fd-welcome-join").click();
+  assert.strictEqual(shown.doc.getElementById("fd-welcome-error").textContent, EN.names.refused.mixed);
   input.value = "River_7";
   shown.doc.getElementById("fd-welcome-join").click();
   assert.strictEqual(shown.storage.getItem("humanity_name"), "River_7");

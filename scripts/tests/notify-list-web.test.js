@@ -83,7 +83,7 @@ function chatPage(stored, setup) {
     i18n: { t: (k) => k, hint: () => {} },
     ws: { readyState: 1, send: (s) => sent.push(JSON.parse(s)) },
     // chat-ui.js's globals notifyNewMessage reads.
-    windowFocused: false, unreadCount: 0, startTitleFlash: () => {}, myName: 'Ann', myKey: 'me',
+    windowFocused: false, unreadCount: 0, startTitleFlash: () => {}, myName: 'Ann', myKey: 'me', goesByHere: () => false,
     activeChannel: 'global', activeDmPartner: null, activeGroupId: null, soundEnabled: true,
     playNotificationChime: () => {},
   };
@@ -91,6 +91,7 @@ function chatPage(stored, setup) {
   ctx.globalThis = ctx;
   vm.createContext(ctx);
   vm.runInContext(read('shared/events.js'), ctx, { filename: 'events.js' });
+  vm.runInContext(read('shared/names.js'), ctx, { filename: 'names.js' });
   vm.runInContext(read('shared/notify-rules.js'), ctx, { filename: 'notify-rules.js' });
   ctx.HosNotifyRules.use(notificationsFile);
   if (setup) setup(ctx);

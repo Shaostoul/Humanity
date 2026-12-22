@@ -341,6 +341,7 @@ async function loadChat(opts = {}) {
   run("shared/chat-access.js"); // who can read and post (2026-11-02), as web/chat/index.html loads it before app.js
   run("shared/chat-commands.js"); // what a typed command is (2026-12-21), as web/chat/index.html loads it before app.js
   run("shared/message-links.js"); // what in a message is a link (2026-12-22), before app.js the same way
+  run("shared/names.js"); // the name rules (2026-12-22), the same way
   run("chat/app.js");
   run("chat/chat-my-name.js"); // who I am here, and what a command does
   vm.runInContext(fs.readFileSync(path.join(__dirname, "key-pins-shim.js"), "utf8"), ctx, { filename: "key-pins-shim.js" }); // stand-in keys pinned as checked cards (key cards, 2026-10-22)
@@ -452,14 +453,14 @@ test("the buckets match and a request is the marker and a pass", async () => {
   // The request's words (10c as amended): the marker, then {name, pass}.
   assert.equal(reach.CONTACT_REQUEST_MARKER, "[[hum:contact-request:v1]]");
   const pass = passFrom(ME, ANN);
-  for (const name of ["A", "Me_1", "x".repeat(24), "a-b_C9"]) {
+  for (const name of ["A", "Me_1", "x".repeat(24), "a-b_C9", "café", "小明"]) {
     const text = reach.contactRequestText(name, pass);
     assert.ok(text.startsWith("[[hum:contact-request:v1]]{"), "the marker, then the JSON");
     assert.deepEqual(JSON.parse(text.slice(reach.CONTACT_REQUEST_MARKER.length)), { name, pass }, "a name and a pass, nothing else");
     assert.ok(reach.isContactRequestText(text));
     assert.deepEqual(reach.contactRequestParse(text), { name, pass });
   }
-  for (const bad of ["", "two words", "x".repeat(25), "café", "a.b", "http://x", null]) {
+  for (const bad of ["", "two words", "x".repeat(25), "Аnn", "a.b", "http://x", null]) {
     assert.equal(reach.contactRequestText(bad, pass), null, `"${bad}" is not a registered-name word`);
   }
   assert.equal(reach.contactRequestText("Ann", ""), null, "no pass, no request");

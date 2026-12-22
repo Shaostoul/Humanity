@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-2194 Rust files (1,036,642 lines) under `src/` and `crates/*/src/`; 231 JavaScript files (139,699 lines) under `web/`.
+2196 Rust files (1,037,180 lines) under `src/` and `crates/*/src/`; 232 JavaScript files (139,833 lines) under `web/`.
 
 ## Folders
 
@@ -25,7 +25,7 @@
 - `crates/humanity-core/src/storage/` (2 files): Storage-mode resolution (v0.707): WHERE HumanityOS keeps a user's files.
 - `crates/humanity-dm/src/` (4 files)
 - `crates/humanity-music/src/` (52 files)
-- `crates/humanity-protocol/src/` (54 files)
+- `crates/humanity-protocol/src/` (56 files)
 - `crates/humanity-ship/src/` (62 files)
 - `crates/humanity-ship/src/crowd_nav/` (7 files): CROWD NAVIGATION (rung 1, 2026-11-13; the whole plan is docs/design/crowd-navigation.md): people who walk somewhere, through doors, round...
 - `crates/humanity-ship/src/machines/` (6 files): Data-driven machine layout for the 3D home (First-Playable groundwork, v0.427).
@@ -118,7 +118,7 @@
 - `web/chat/` (46 files)
 - `web/chat/view/` (4 files)
 - `web/pages/` (73 files)
-- `web/shared/` (107 files)
+- `web/shared/` (108 files)
 
 ## Files
 
@@ -348,11 +348,12 @@
 - `held_seal.rs` (1263): The seal on a held copy (2026-11-20, docs/design/hide-and-keep.md, guarantee 2; the "Held copies" row of docs/reference/cryptography.md, which names every value below). Main items: Manifest, HeldFile, Header, Sealer, Opener, Chosen, header_len, key_commitment (+41 more).
 - `http_client.rs` (280): The one way this code builds an async HTTP client (reqwest), and the TLS every Rust connection of this project speaks (2026-12-06: reqwest 0.12 to 0.13, then the provider moved from ring to aws-lc-... Main items: crypto_provider, tls_config, turn_tls_config, turn_tls_config_trusting, client_builder, client.
 - `kdf.rs` (236): Argon2id-based key derivation function. Main items: KdfParams, derive_key, derive_key_with_params, pbkdf2_sha256, SALT_LEN, DERIVED_KEY_LEN.
-- `key_card.rs` (685): Key cards (2026-10-22, docs/design/key-cards.md): a small object, signed by a person's own Dilithium3 (ML-DSA-65) identity key, that says which Kyber768 (ML-KEM-768) key to seal things to for them. Main items: KeyCard, Keep, Seen, Refusal, Asked, Typed, card_text, sign_card (+35 more).
-- `lib.rs` (121): What the app and the server both speak.
+- `key_card.rs` (601): Key cards (2026-10-22, docs/design/key-cards.md): a small object, signed by a person's own Dilithium3 (ML-DSA-65) identity key, that says which Kyber768 (ML-KEM-768) key to seal things to for them. Main items: KeyCard, Keep, Seen, Refusal, Asked, Typed, card_text, sign_card (+30 more).
+- `lib.rs` (124): What the app and the server both speak.
 - `market_payloads.rs` (1039): Payload validators for the Market's signed-object kinds (v0.1140): `provider_v1` (schemas/provider.toml) and `offering_v1` (schemas/offering.toml). Main items: decimal_text, shared_categories, validate_provider_v1, validate_offering_v1, PROVIDER_KINDS, CONTACT_CHANNELS, LOCATION_MODES, PRICE_MODES (+8 more).
 - `merkle_disclosure.rs` (244): Merkle-tree selective disclosure (Phase 6b PR 2). Main items: PathStep, leaf_hash, build_root, build_path, verify_path, HASH_LEN.
 - `moderation.rs` (576): Signed moderation objects: `mod_action_v1` and `space_policy_v1`. Main items: ModError, ModAction, SpacePolicy, held_target_kind, mod_action_payload, build_mod_action_v1, space_policy_payload, build_space_policy_v1 (+6 more).
+- `names.rs` (259): What a person's name on a server may be made of, in any alphabet, and when two names are the same or look it (2026-12-22, docs/design/names.md). Main items: Refusal, tidy, check, reserved, folded, same, looks, alike (+4 more).
 - `object.rs` (565): The Humanity Network object model (post-quantum). Main items: Object, ObjectBuilder, object_to_json, object_from_json, verified_object_from_json, PROTOCOL_VERSION, PAYLOAD_ENCODING_PLAINTEXT.
 - `org_answers.rs` (336): Answers to an organisation's events: Going, Maybe and Can't go (organisations rung 3e, 2026-12-13, docs/design/organisations.md section 8c.2). Main items: Say, Rsvp, Book, Tally, read_list, of_note, with_answers, merged (+6 more).
 - `org_chat.rs` (255): An organisation's chat (organisations rung 3g, 2026-12-14, docs/design/organisations.md section 8c.2): the `say` light item of an organisation's note, its strict reader, who a line is taken from, a... Main items: Line, Kept, Chat, text_problem, read_list, of_note, with_lines, merged (+4 more).
@@ -361,7 +362,7 @@
 - `pipe.rs` (412): The messages on the local pipe between the base service and the programs that talk to it (docs/design/base-service.md, section 8, rung 0; 2026-12-15). Main items: ToBase, Show, FromBase, launch_show_value, launch_show_forward, write_frame, read_frame, pipe_check_preimage (+6 more).
 - `pq_crypto.rs` (2141): Post-quantum cryptography primitives. Main items: DilithiumKeypair, KyberKeypair, FriendCertError, FriendMay, FriendPass, PlotPermitError, FilePassError, FilePass (+74 more).
 - `profile_copy_fixtures.rs` (123): Child of profile_copy.rs (#[path], so `use super::*` reaches everything it has): the shared fixture both apps read (BUG-191), moved out of profile_copy_tests.rs for the relay's tests that read it (... Main items: FxCase, fx_cases, fx_key, copy_of_frame, FIXTURE, FX_SIGNER, FX_NOW_MS, FX_TIMES.
-- `profile_copy.rs` (410): The copy of a person's profile that other servers keep (BUG-191, 2026-10-12, docs/design/bug-191-profile-copies-plan.md sections 3.1 to 3.4): what it may hold, the words its owner's app signs, the... Main items: PublicCopy, listed, unlisted, kept_for_friends, withdrawal, is_withdrawal, public_copy, copy_text (+27 more).
+- `profile_copy.rs` (408): The copy of a person's profile that other servers keep (BUG-191, 2026-10-12, docs/design/bug-191-profile-copies-plan.md sections 3.1 to 3.4): what it may hold, the words its owner's app signs, the... Main items: PublicCopy, listed, unlisted, kept_for_friends, withdrawal, is_withdrawal, public_copy, copy_text (+26 more).
 - `profile_links.rs` (651): A person's links to their accounts on other sites, and their "I'm live" (2026-11-29, docs/design/stream-live-status.md, BUG-436). Main items: Link, LinkSet, Site, Logo, LogoTile, SitesFile, Mark, parse (+24 more).
 - `puzzle.rs` (153): The sign-in puzzle (2026-11-27, docs/design/flood-defense.md): the relay asks a newcomer for it when the server is under heavy load, the desktop and phone app solve it (`solve`), and the relay chec... Main items: Puzzle, input, leading_zero_bits, part_good, check, solve, solve_within, DOMAIN (+5 more).
 - `recovery.rs` (644): Recovery through trusted people: the protocol the relay and both apps share (2026-10-21). Main items: SharePayload, TrustedPerson, NoteToSelf, ServedPiece, OpenedPiece, OneTimeAsk, piece_aad, note_aad (+49 more).
@@ -373,7 +374,7 @@
 - `strip_metadata.rs` (869): Lossless image-metadata stripping (privacy hardening, 2026-08-23). Main items: GifRemoved, GifWalk, strip_image_metadata, try_strip_image_metadata, walk_gif, jpeg_keeps, GIF_KEPT_APPLICATIONS, PNG_KEPT_CHUNKS (+1 more).
 - `strip_tiff_metadata.rs` (291): TIFF and DNG metadata removal, in place (the privacy review, 2026-12-08: TIFF, DNG and camera raw files were sent with where and when they were taken and the camera's serial number, and nothing sai... Main items: TiffStrip, is_tiff, strip_tiff_metadata_in_buffer.
 - `strip_video_metadata.rs` (2078): Video metadata removal, in place (privacy hardening, 2026-10-11; WebM, Matroska and the movie headers' dates since the privacy review of 2026-12-08). Main items: VideoKind, NeutralisedBox, ZeroedField, VideoStrip, Action, Plan, Planned, is_mp4_family (+5 more).
-- tests: `calendar_remind_tests.rs`, `calendar_tests.rs`, `describe_metadata_tests.rs`, `key_card_tests.rs`, `org_answers_tests.rs`, `org_chat_tests.rs`, `org_tests.rs`, `picture_decode_tests.rs`, `pq_acvp_tests.rs`, `pq_cross_tests.rs`, `profile_copy_tests.rs`, `profile_links_tests.rs`, `puzzle_tests.rs`, `recovery_tests.rs`, `release_hold_tests.rs`, `release_signature_tests.rs`, `strict_json_tests.rs`, `strip_tiff_metadata_tests.rs`
+- tests: `calendar_remind_tests.rs`, `calendar_tests.rs`, `describe_metadata_tests.rs`, `key_card_tests.rs`, `names_tests.rs`, `org_answers_tests.rs`, `org_chat_tests.rs`, `org_tests.rs`, `picture_decode_tests.rs`, `pq_acvp_tests.rs`, `pq_cross_tests.rs`, `profile_copy_tests.rs`, `profile_links_tests.rs`, `puzzle_tests.rs`, `recovery_tests.rs`, `release_hold_tests.rs`, `release_signature_tests.rs`, `strict_json_tests.rs`, `strip_tiff_metadata_tests.rs`
 
 ## crates/humanity-ship/src/
 
@@ -909,7 +910,7 @@
 - `no_gpu.rs` (75): No graphics adapter could draw even the pages (2026-11-30, the village pilot's gap C9, docs/design/mobile-pilot.md; docs/design/platforms.md, Android). Main items: stop, stopped, show_again.
 - `notice_clicks.rs` (190): Clicks on the game's own notices, and the dev door to its notices (notifications rung 2, part 2, 2026-10-31; docs/design/notifications.md, "The tray"). Main items: serves_clicks, pump, CLICKS_ENV.
 - `notify_act.rs` (189): What the game does with a notice THE rule let through (docs/design/notifications.md), split from engine/notify.rs (base service rung 1 piece 1d, 2026-12-15): the candidates and the rule's inputs th... Main items: deliver, outcome, act_on, pump, pump_ringing.
-- `notify.rs` (554): Notices from chat (docs/design/notifications.md): a live message that might deserve a notice becomes a candidate here, and THE rule (`crate::notifications::decide`) is asked about it with what the... Main items: RingStep, ask_prefs, room_line, federated_line, dm, call, task, game (+10 more).
+- `notify.rs` (558): Notices from chat (docs/design/notifications.md): a live message that might deserve a notice becomes a candidate here, and THE rule (`crate::notifications::decide`) is asked about it with what the... Main items: RingStep, ask_prefs, room_line, federated_line, dm, call, task, game (+10 more).
 - `org_chat.rs` (97): An organisation's chat and news, the engine's half (organisations rung 3g, 2026-12-14, docs/design/organisations.md sections 8c.1 and 8c.4). Main items: heard_lines, heard_news, take_heard, drop_heard.
 - `org_door.rs` (513): The organisation door, rung 0 (2026-12-09; docs/reference/research/2026-12-08-org-round8/design.md, section 3): the desktop's half that talks to the relay. Main items: note_today, spent_at_relay, ask, tick, on_rows, passes_for, door_of, waits_for_reserve (+10 more).
 - `org_mail.rs` (454): Organisations, rung 2 (docs/design/organisations.md, 2026-11-15): the desktop's half of delivery, which touches the sockets. Main items: ensure, puts_for, pump, on_answer, unanswered, screens_dm, take_note.
@@ -1231,7 +1232,7 @@
 - `orgs_door.rs` (120): Child of gui/pages/orgs.rs (#[path]): the organisation door's two controls (rung 0, D4 and D5 of docs/reference/research/2026-12-08-org-round8/design.md).
 - `orgs_latest.rs` (39): Child of gui/pages/orgs.rs (#[path]): the Latest announcement card on an organisation's page (organisations rung 3g, 2026-12-14, docs/design/organisations.md section 8c.1): the newest announcement'...
 - `orgs.rs` (1304): Organisations page (rung 1, 2026-11-14, docs/design/organisations.md): your organisations, start one, open an invitation, acceptance or update someone sent you, and for each organisation its member... Main items: View, Tab, OrgsPage, when, role_word, shown_word, log_words, unsent (+2 more).
-- `own_name.rs` (301): The name you go by on each server, in the desktop app (2026-12-21, GitHub #87 and #89; docs/design/accounts-on-a-server.md 2.7). Main items: OwnName, offered, on_server, on_link, entered, asked_in_chat, show_current, on_my_name (+3 more).
+- `own_name.rs` (300): The name you go by on each server, in the desktop app (2026-12-21, GitHub #87 and #89; docs/design/accounts-on-a-server.md 2.7). Main items: OwnName, offered, on_server, on_link, entered, asked_in_chat, show_current, on_my_name (+3 more).
 - `own_profile.rs` (727): This person's own profile on each server they use (2026-10-11, BUG-193, BUG-194, BUG-196). Main items: OwnProfile, FriendsOnly, Mine, not_taken, note_devices, other_devices_words, current_server, names_socket (+22 more).
 - `people.rs` (479): People (built 2026-12-19; docs/design/navigation.md section 8, "Who"): the people on this server and the people who build HumanityOS, in five parts, in this order: Main items: Counts, Member, Members, Asked, PeopleState, directory_url, draw, part (+5 more).
 - `performance.rs` (1032): Performance page (resource budgets increment 1 - MEASURE). Main items: BudgetSystem, systems, token_color, row_value, row_measurable, untimed_note, build_spec, draw (+4 more).
@@ -1320,7 +1321,7 @@
 - `commons.rs` (718): The Commons: rooms bridged across two or more of my servers, shown once (docs/design/ federation-ux.md, "The Commons"). Main items: CommonsRoom, CommonsCarriers, FederationLinks, commons_room_of, open_commons_room, commons_carriers, commons_description, commons_horizon (+8 more).
 - `composer_hint.rs` (74): Child of chat/composer.rs (#[path]): the words the composer's empty box shows, naming where a line will go, and in a room the name it is posted under (own_name.rs, GitHub #89): the person of a dire...
 - `composer_tools.rs` (136): The Chat page's own tools around the box you type in (moved out of chat/composer.rs on 2026-11-27, when the phone got its own row of them).
-- `composer.rs` (674): The chat's composer, one copy for every view of a conversation: the Chat page's input bar and the chat box's on the other pages (gui/chat_box.rs, docs/design/navigation-redesign.md 13.17; the chat... Main items: Place, reserve, draw, composer_text_h, composer_extra_cap, composer_extra_of, INPUT_ID, COMPOSER_MARGINS (+6 more).
+- `composer.rs` (676): The chat's composer, one copy for every view of a conversation: the Chat page's input bar and the chat box's on the other pages (gui/chat_box.rs, docs/design/navigation-redesign.md 13.17; the chat... Main items: Place, reserve, draw, composer_text_h, composer_extra_cap, composer_extra_of, INPUT_ID, COMPOSER_MARGINS (+6 more).
 - `conversation.rs` (92): What is open in the chat under its header: the Notices' list (chat/notices.rs) or a room's conversation, its notices, its rows and the box you type in. Main items: draw_open.
 - `dm_rows.rs` (114): HOW MUCH OF A MESSAGE THE DM LIST SHOWS (2026-11-03). Main items: Level, Levels, levels, preview_lines, picker, preview, DEFAULT_LINES.
 - `inline_video.rs` (1108): Videos posted in chat, played inside their message (2026-11-06). Main items: Origin, Dock, PosterFetchForTest, FetchForTest, ChatVideos, draw_in_card, draw_video_window, sync_video_sound (+5 more).
@@ -1347,7 +1348,7 @@
 - `report_dialog.rs` (355): The Report dialog (step D of docs/design/blocking-and-safe-mode.md, section 10e, 2026-10-09) and the buttons that open it: Report in a message's menu (chat.rs, beside Block), in the DM conversation... Main items: draw_report_dialog, REPORT_HINT.
 - `right_panel.rs` (355): The chat page's PEOPLE surface: the right rail, which lists who you can talk to (Friends, then the current server's Members), every person through the single `draw_user_row` that owns what a person...
 - `room_history.rs` (801): A room's history, read from the server and merged into what the open channel shows: the read a room gets when it is opened, when the app reconnects, and when the relay says this socket fell behind... Main items: ReadBack, RoomFailed, place_to_keep, keeping_place, after_list, pump, read_back, try_again (+14 more).
-- `rows.rs` (1134): The chat's message rows, one copy for every view of a conversation: the Chat page's message list and the chat box's on the other pages (gui/chat_box.rs, docs/design/navigation-redesign.md 13.17; th... Main items: in_conversation, draw, draw_full_timestamp.
+- `rows.rs` (1105): The chat's message rows, one copy for every view of a conversation: the Chat page's message list and the chat box's on the other pages (gui/chat_box.rs, docs/design/navigation-redesign.md 13.17; th... Main items: in_conversation, draw, draw_full_timestamp.
 - `search_dialog.rs` (245): The chat's search dialog (2026-12-08, gap C12 of docs/design/mobile-pilot.md; it replaced the room-only server search that lived in `modals.rs`). Main items: in_room, draw, ask_server.
 - `timestamps.rs` (332): The app's timestamps: the display format and time zone (Settings), the formatter every page's times go through, and the always-full one the message pill's hover shows. Main items: TimestampFormat, TimestampZone, format_full_timestamp, chrono_now_str, set_timestamp_format, timestamp_format, set_timestamp_zone, timestamp_zone (+3 more).
 - `transfer_rows.rs` (258): Device-to-device big files in the conversation (docs/design/files-showcase.md, "Device-to-device big files: the shapes, exact", part 6): one row per transfer with the other person, at the top of th...
@@ -1818,7 +1819,7 @@
 - `allow.rs` (145): The always-allow list (rung 3, 2026-11-01; docs/design/notifications.md section 11): the people whose calls and direct messages come through the person's quiet hours. Main items: Entry, QuietAllow, note_text, parse, is_note, MARKER.
 - `clicks.rs` (212): What a notice leads to, and the cues beside it (rung 2, part 2, 2026-10-31; docs/design/notifications.md, section 3 items 1 and 4). Main items: Targets, Place, Click, Window, Cues, Banner, run_id, cues (+3 more).
 - `data.rs` (226): `data/notifications/notifications.json`: every kind of notice, the levels a room can be set to, the lengths something can be muted for, and the sounds a notice can play (docs/design/notifications.m... Main items: Scope, Level, QuietException, Kind, MuteFor, Sound, GameEvent, LevelChoice (+2 more).
-- `decide.rs` (362): THE RULE: should this message notify, and how (docs/design/notifications.md, section 4). Main items: Candidate, Synced, Moment, Why, Outcome, burst_key, key_of, decide (+6 more).
+- `decide.rs` (353): THE RULE: should this message notify, and how (docs/design/notifications.md, section 4). Main items: Candidate, Synced, Moment, Why, Outcome, burst_key, key_of, decide (+6 more).
 - `game.rs` (131): Game events, folded (rung 3, 2026-11-01; docs/design/notifications.md section 11): what the simulation raises through `systems::push_game_event` becomes at most one notice of each kind of event per... Main items: Folded, Folder, GATHER_SECS, KINDS_KEPT.
 - `list.rs` (167): The in-app list (rung 2, docs/design/notifications.md section 3): the last [`KEPT`] notices, behind the bell in the header, with the count of the ones not yet seen. Main items: Entry, List, KEPT.
 - `mod.rs` (111): Notifications: telling a person that something happened while they were looking elsewhere (docs/design/notifications.md, the whole plan; rung 1 built 2026-10-30). Main items: Runtime, Ringing, person_level, now_secs.
@@ -1846,7 +1847,7 @@
 - `api_v2_solana.rs` (663): The website's Wallet reaches Solana through its own server (BUG-636, 2026-12-22; docs/design/wallet.md). Main items: Network, Nodes, Asked, Read, Pay, read, pay, LARGEST_QUESTION.
 - `api_v2_trust.rs` (43): HTTP API v2: trust score (Phase 2 PR 1). Main items: TrustQuery, get_trust_score.
 - `api_v2_zk.rs` (272): HTTP API v2: zero-knowledge selective-disclosure presentations (Phase 6b). Main items: StarkPresentationPayload, VerifyRequest, VerifyResponse, get_zk_schema, verify_presentation.
-- `api.rs` (3221): HTTP API for bot integration. Main items: SendRequest, MessagesQuery, MessagesResponse, StatsResponse, UploadQuery, SharedUploadsQuery, DeleteUploadBody, GitHubPushEvent (+108 more).
+- `api.rs` (3217): HTTP API for bot integration. Main items: SendRequest, MessagesQuery, MessagesResponse, StatsResponse, UploadQuery, SharedUploadsQuery, DeleteUploadBody, GitHubPushEvent (+108 more).
 - `audience.rs` (869): The addresses this relay answers to, which every signature a person makes for it must name (2026-11-21, D1 of the signed-requests round 2; round 3 the same day; the bytes are crates/humanity-protoc... Main items: Door, Arrival, Reach, OwnNames, IdentifyRefused, owner_port_for, door_key, is_owner_door_key (+21 more).
 - `bug_taxonomy.rs` (73): The bug reporter's severities and categories, read from `data/bugs/taxonomy.json` (built in), the one list the desktop Bugs page, the website's Bugs page and this relay share (2026-10-24). Main items: severity, category.
 - `call_credentials.rs` (514): Credentials for the call forwarder (call_forwarder.rs), given out over the signed-in socket only (docs/design/blocking-and-safe-mode.md 10f; files: docs/design/files-showcase.md, "Device-to-device... Main items: CallKeys, Meter, CallService, CallCredentials, parse_username, username_meter, refused_reply, handle (+7 more).
@@ -1878,7 +1879,7 @@
 - `poster.rs` (110): A video's poster picture, the relay half (2026-11-06; docs/design/media-player.md, "Rung 2: the poster picture"). Main items: too_large, allowed_with, read_part, check_poster, POSTER_FIELD, POSTER_MAX_BYTES, POSTER_MAX_SIDE, PRIVATE_REFUSED (+4 more).
 - `push_routes.rs` (155): The Web Push subscription routes, POST /api/push/subscribe and /api/push/unsubscribe, signed over everything they act on (2026-11-06, BUG-255; moved out of api.rs). Main items: PushSubscribeRequest, PushUnsubscribeRequest, subscribe_purpose, unsubscribe_purpose, push_subscribe, push_unsubscribe.
 - `push_send.rs` (99): Web Push to a person's devices with no socket open: `RelayState::send_push_notification`, moved out of relay.rs unchanged (2026-11-01, notifications rung 3, to keep relay.rs within its file-size bu...
-- `relay.rs` (6214): Core relay logic: connection management and message routing. Main items: Peer, WebhookConfig, RelayState, ChannelInfo, CategoryInfo, LinkPreview, ReplyRef, DeviceInfo (+31 more).
+- `relay.rs` (6197): Core relay logic: connection management and message routing. Main items: Peer, WebhookConfig, RelayState, ChannelInfo, CategoryInfo, LinkPreview, ReplyRef, DeviceInfo (+31 more).
 - `replay_memory.rs` (154): The relay's memory of signed requests it has already accepted, so each is good once (2026-11-21, D4 of the signed-requests round 2; it was `RelayState::auth_nonce_fresh`). Main items: ReplayMemory, CAPACITY, WINDOW.
 - `resumable.rs` (823): Resumable uploads, the relay half (2026-10-11; docs/design/files-showcase.md, "Resumable uploads, exact"). Main items: Refused, SessionQuery, StartBody, session_token, start_core, start, status_core, status (+9 more).
 - `server_operator.rs` (49): `GET /api/server-operator`: who runs this server, as its owner said it, and how long this server keeps what the privacy page talks about (2026-11-30; storage/server_operator.rs says why). Main items: served, get_server_operator.
@@ -1939,7 +1940,7 @@
 - `federation_flow.rs` (424): How fast each linked server may send, and what happens when it sends faster (2026-10-22, docs/design/federation-activation.md Phase 2). Main items: Kind, KindLimit, FlowLimits, Admit, PeerFlow.
 - `federation_history.rs` (304): Filling in a shared room's history from a linked server (2026-12-20, BUG-580). Main items: Stamp, Filling, shown, start, stop, serve_index, serve_posts, take_index (+6 more).
 - `federation_log.rs` (855): Federation's numbered log: what a server sends its links, how a link catches up, and what a linked server's edits, deletes and bans do here (2026-10-22, docs/design/federation-activation.md Phases... Main items: Sending, FedState, publish, link_up, link_down, written, read_wait, tick (+19 more).
-- `federation.rs` (1848): Server-to-server federation functions extracted from relay.rs. Main items: Rechecked, FederatedLine, sign_with_server_key, should_accept_profile_gossip, profile_gossip_refusal, chat_words, forward_to_federation, key_in_log (+22 more).
+- `federation.rs` (1847): Server-to-server federation functions extracted from relay.rs. Main items: Rechecked, FederatedLine, sign_with_server_key, should_accept_profile_gossip, profile_gossip_refusal, chat_words, forward_to_federation, key_in_log (+22 more).
 - `fleet_ledger.rs` (672): THE FLEET LEDGER: what each player used from the fleet and what they gave it, in the red or in the black (the operator's decision of 2026-10-04 on question 12 of docs/design/ship-homes-and-logistic... Main items: Direction, Price, KindDef, LedgerFile, Good, LedgerData, take_meal_and_record, record_body (+17 more).
 - `friend_passes.rs` (109): Friendship passes at the relay (v2, 2026-10-09, docs/design/blocking-and-safe-mode.md 10b). Main items: friend_pass, friend_pass_from_owner, test_pass, handle_cert_revoke.
 - `game_interest.rs` (499): Who is in view of whom, and so who is sent what (increment 4 of docs/design/ship-homes-and-logistics.md, section 5.10: "Deliver game events by zone, or to the people involved, not to every socket"). Main items: Interest, ViewChange, components_seen_by_others, send_to, send_each, PLAYER_FIELDS_SEEN_BY_OTHERS.
@@ -1949,11 +1950,11 @@
 - `held.rs` (750): Hide and keep, the decision (2026-11-20, docs/design/hide-and-keep.md). Main items: Cut, GrantQuery, hide_and_keep_in, held_summary, held_kept_words, stopped_hide_words, partial_hide_words, action_of (+21 more).
 - `home_plots.rs` (637): Homes on the ship, the relay's side of the plot rules that are not the claim itself (increment 1b of docs/design/ship-homes-and-logistics.md; the claim and the spawn are game_state.rs `assign_home`... Main items: ErasedFromWorld, HomeAsk, refused_join, leave_world_for_erase, give_up_plot_if_asked, handle_game_admin, handle_game_release_plot, handle_home (+2 more).
 - `key_cards.rs` (215): Key cards on the relay (2026-10-22, docs/design/key-cards.md; the card itself is core/key_card.rs, what is kept storage/key_cards.rs). Main items: SharedCards, checks_out, keep_from_sign_in, keep_from_link, gossip_text, gossip_card, queue_own_cards, cards_for (+3 more).
-- `live_conns.rs` (635): One person, several sockets (2026-10-02, BUG-112). Main items: LiveConns, SeatsLeft, note_signed_in, release_closed, forget_upload_token, peer_list_for, take_game_seat, release_game_seat (+12 more).
+- `live_conns.rs` (636): One person, several sockets (2026-10-02, BUG-112). Main items: LiveConns, SeatsLeft, note_signed_in, release_closed, forget_upload_token, peer_list_for, take_game_seat, release_game_seat (+12 more).
 - `mod.rs` (74): Handler submodules for the relay server.
 - `move_check.rs` (946): The relay's speed check (increment 4 of docs/design/ship-homes-and-logistics.md, section 5.10: "Replace the 100 m rule with a speed check ... Main items: MoveState, Verdict, MoveContext, JoinKind, relay_now_s, on_a_floor_of, correction_sentence, own_plot_of (+1 more).
-- `msg_handlers.rs` (4549): Message handler functions extracted from handle_connection's match arms. Main items: is_sealed_sync_blob, handle_sync_save, handle_sync_load, handle_skill_update, handle_skill_verify_request, handle_skill_verify_response, handle_skill_endorsements_request, is_admin_role (+68 more).
-- `names.rs` (211): The name a person goes by on this server: telling their apps, and changing it when they ask (2026-12-21, GitHub #87 and #89; docs/design/accounts-on-a-server.md 2.7). Main items: well_formed, at_sign_in, once_listed, my_name, change, NAMES_PER_PERSON, NAME_CHANGES_PER_DAY.
+- `msg_handlers.rs` (4541): Message handler functions extracted from handle_connection's match arms. Main items: is_sealed_sync_blob, handle_sync_save, handle_sync_load, handle_skill_update, handle_skill_verify_request, handle_skill_verify_response, handle_skill_endorsements_request, is_admin_role (+68 more).
+- `names.rs` (240): The name a person goes by on this server: telling their apps, and changing it when they ask (2026-12-21, GitHub #87 and #89; docs/design/accounts-on-a-server.md 2.7). Main items: sign_in_refusal, mentioned, in_the_game, at_sign_in, once_listed, my_name, change, NAMES_PER_PERSON (+1 more).
 - `owner_accept.rs` (286): An owner change's second phase: each recipient checks the new headers on their own device and accepts (2026-11-20, the owner review's finding 5, re-done after the second review; handlers/ owner.rs... Main items: Step, ask_recipients, on_connect, accept_in, decline, rewrapped_header_in, api_rewrapped_header.
 - `owner.rs` (954): The server's owner: the claim and the owner's changes (2026-11-20, docs/design/hide-and-keep.md, "How the owner role is set"; the operator approved the claim code that day). Main items: ClaimMisses, ChangeSlot, HidingNow, SealingNow, CarryingNow, PendingHandover, HeaderQuery, wait_for_hides (+43 more).
 - `presence.rs` (45): A person's own presence setting (`privacy_update`): hide or show themselves as online on this server (2026-08-23; storage/members.rs `set_hide_presence`). Main items: handle_privacy_update, PRESENCE_HIDDEN_WORDS, PRESENCE_VISIBLE_WORDS.
@@ -1985,7 +1986,7 @@
 - `backups.rs` (698): Backup surface for the in-app Backups panel (v0.938, in-app-ops gap #2): list what exists in `backups/` and take a new backup on demand. Main items: BackupEntry, PruneOutcome, BackupDone, is_backup_file, prune_manual_backups, list_backups, list_backups_in, first_snapshot_wait (+3 more).
 - `board.rs` (275): Server storage for the project board's tasks (`project_tasks`) and their comments: create, update, move between status columns, delete, and list tasks for every project or one.
 - `bugs.rs` (193): Bug report storage: CRUD for community bug reports with voting. Main items: BugReport.
-- `channels.rs` (1576): Server storage for chat channels and what grew beside them: channels, their messages and reply threads, registered names and device keys, roles, bans, mutes, wipes, expiry, counts. Main items: BannedUser, MutedUser, Page, ChannelPage, Revoked, SAME_TIME_MAX, REVOKE_PREFIX_MIN, RELEASE_HOLD_MS.
+- `channels.rs` (1587): Server storage for chat channels and what grew beside them: channels, their messages and reply threads, registered names and device keys, roles, bans, mutes, wipes, expiry, counts. Main items: BannedUser, MutedUser, Page, ChannelPage, Revoked, SAME_TIME_MAX, REVOKE_PREFIX_MIN, RELEASE_HOLD_MS.
 - `civilization.rs` (395): The Civilization dashboard's numbers (`get_civilization_stats`, served at `/api/civilization`): population, infrastructure, economy, resources, social and activity counts from the relay's tables. Main items: CivilizationStats, PopulationStats, InfrastructureStats, EconomyStats, ResourceStats, SocialStats, ActivityStats.
 - `conn_lock.rs` (68): The writer connection's lock (the owner branch's sixth review, L3, 2026-11-21).
 - `credentials.rs` (524): Verifiable Credentials index (Phase 1 PR 2). Main items: CredentialIndex, extract_subject_did.
@@ -1993,7 +1994,7 @@
 - `dids.rs` (401): DID resolution layer. Main items: DidSource, DidResolution.
 - `dms.rs` (611): DM mailbox, sealed-sender store-and-forward (v2, 2026-08-23). Main items: DmMailRow, DoorMark, unix_day_now, DAY_SHIFT, OLD_NUMBER_CEILING, DOOR_ORG, DOOR_ORG_PASS.
 - `docs_accord.rs` (262): Humanity Accord document browser: a FIXED ALLOWLIST of the 17 governance markdown files under `docs/accord/`. Main items: AccordDoc, find_by_slug, read_doc, ACCORD_DOCS.
-- `erased_accounts.rs` (734): Accounts erased here, remembered for a limited time (BUG-135, 2026-10-04). Main items: NameRegistered, LinkRedeemed, fingerprint, load_secret, erase_memory_sentence, KEY_FILE, DEFAULT_TTL_DAYS.
+- `erased_accounts.rs` (741): Accounts erased here, remembered for a limited time (BUG-135, 2026-10-04). Main items: NameRegistered, LinkRedeemed, fingerprint, load_secret, erase_memory_sentence, KEY_FILE, DEFAULT_TTL_DAYS.
 - `expiry.rs` (209): The expiry pass: everything this relay keeps only for a set time, deleted once that time is up.
 - `federation_log.rs` (481): Federation's stored half (2026-10-22, docs/design/federation-activation.md Phases 2 and 3): the outbox this server sends its links from, where it is in each linked server's outbox, the bans linked... Main items: OutboxRow, FederatedBan, OUTBOX_ROWS_KEPT, OUTBOX_DAYS_KEPT.
 - `federation_pause.rs` (117): Paused federation peers (2026-10-22, the Federation panel of docs/design/in-app-ops.md).
@@ -2016,13 +2017,13 @@
 - `key_cards.rs` (153): Key cards kept on this server (2026-10-22, docs/design/key-cards.md, `core::key_card`): one row per person, the card their own app signed. Main items: CATCH_UP_CARDS_MAX.
 - `key_rotation.rs` (56): Storage methods for the inert `key_rotations` table, which nothing calls any more: the key-rotation route and its handler were deleted in Inc5b (v0.265.0).
 - `marketplace.rs` (414): Server storage for the marketplace's classified listings: create, update, delete, list and full-text search them (FTS5, with a LIKE fallback), and up to 5 images per listing.
-- `members.rs` (642): Server storage for the member directory (`server_members`): joining and leaving, the paged and searchable member list, presence hiding and last seen, and the name a key goes by now. Main items: MemberRecord.
-- `messages.rs` (483): Server storage for chat messages and name registration: storing and loading messages, federated messages, the FTS5 rebuild, peers' last seen, names, and device link codes.
+- `members.rs` (652): Server storage for the member directory (`server_members`): joining and leaving, the paged and searchable member list, presence hiding and last seen, and the name a key goes by now. Main items: MemberRecord.
+- `messages.rs` (473): Server storage for chat messages and name registration: storing and loading messages, federated messages, the FTS5 rebuild, peers' last seen, names, and device link codes.
 - `misc.rs` (663): Server storage for small things with no file of their own: invite codes, server key-value state, user data sync, federated servers, channel flags, voice channels, categories.
-- `mod.rs` (3944): SQLite persistence for relay message history and peers. Main items: PinnedMessageRecord, ReactionRecord, TaskRecord, TaskCommentRecord, LinkPreviewRecord, VoiceChannelRecord, MarketplaceListing, ListingImage (+4 more).
+- `mod.rs` (3948): SQLite persistence for relay message history and peers. Main items: PinnedMessageRecord, ReactionRecord, TaskRecord, TaskCommentRecord, LinkPreviewRecord, VoiceChannelRecord, MarketplaceListing, ListingImage (+4 more).
 - `moderation_held.rs` (215): The signed actions of hide and keep (2026-11-20, docs/design/hide-and-keep.md guarantee 5; docs/design/signed_moderation_logs.md). Main items: HeldAction, HeldActionRow, HeldCounts, is_private_mod_action, HELD_ACTION_FRESH_MS.
 - `moderation.rs` (1019): Rung 2 of `docs/design/signed_moderation_logs.md`: the relay verifies a signed moderation action against the space's declared authority and applies it. Main items: ModAuthority, ModOutcome, payload_text.
-- `names.rs` (146): The one name a person goes by on this server, and changing it (2026-12-21, GitHub #87; docs/design/accounts-on-a-server.md 2.7). Main items: NameChange.
+- `names.rs` (266): The one name a person goes by on this server, and changing it (2026-12-21, GitHub #87; docs/design/accounts-on-a-server.md 2.7). Main items: NameChange.
 - `notification_prefs.rs` (264): Server storage for a person's notification preferences (`notification_prefs`): direct messages, mentions and tasks on or off, the do-not-disturb hours, and (notifications rung 2, 2026-10-31) the qu... Main items: NotifPrefsChange, NotifPrefs, PushKind, sent_or_null.
 - `org_rows.rs` (289): Organisation-pass withdrawals: the organisation door's rows (rung 0, 2026-12-09; docs/reference/research/2026-12-08-org-round8/design.md, section 3, D5). Main items: OrgKind, OrgRow, OrgWithdrawal, OrgRestore, ORG_ROWS_MAX.
 - `owner_handover.rs` (645): The owner's changes that re-wrap every held copy, the storage half (2026-11-20, docs/design/ hide-and-keep.md, "How the owner role is set"): a HANDOVER of the role while the owner is alive, and NAM... Main items: ChangeKind, OwnerChange, Acceptance, HeaderRefused, staging_dir, header_file, read_header, take_new_header (+9 more).
@@ -2190,7 +2191,7 @@
 
 ## web/chat/
 
-- `app.js` (4353): Parse static emoji on page load, skip hub-nav so emoji match other pages Main items: getStripeClass, resetMsgStripe, showErasedNote, signUpAgainChoice, endCallBeforeLeaving, isScratchPad, scratchPadOpen, roomViewOpen (+142 more).
+- `app.js` (4358): Parse static emoji on page load, skip hub-nav so emoji match other pages Main items: getStripeClass, resetMsgStripe, showErasedNote, signUpAgainChoice, endCallBeforeLeaving, isScratchPad, scratchPadOpen, roomViewOpen (+144 more).
 - `bip39-english.js` (189): BIP39 English wordlist -- the canonical 2048-word list, byte-identical to the
 - `chat-data-saving.js` (312): ── chat-data-saving.js ─────────────────────────────────────────────────── Main items: sniff, moves, headerSize, mayShrink, renamed, fitted, worthIt, shrinkPicture (+14 more).
 - `chat-dm-store.js` (1245): ── chat-dm-store.js ──────────────────────────────────────────────────────
@@ -2206,7 +2207,7 @@
 - `chat-key-cards.js` (315): ── chat-key-cards.js ─────────────────────────────────────────────────────
 - `chat-local-search.js` (449): ── chat-local-search.js ────────────────────────────────────────────────── Main items: TF, searchDue, sameTag, linkHolder, wordsOf, readsStore, readsList, tagOf (+25 more).
 - `chat-messages.js` (1539): ── chat-messages.js ────────────────────────────────────────────────────── Main items: privateViewOpen, sendReaction, fromBlockedKey, applyReaction, renderReactions, applyReactionSync, takeRoomReactions, loadReactionsForChannel (+61 more).
-- `chat-my-name.js` (97): chat-my-name.js: who you are here (2026-12-21, GitHub #87 and #89; docs/design/ Main items: takeMyName, sayRefused, showMyName, takeRoomCommand, stopPrivateCommand.
+- `chat-my-name.js` (99): chat-my-name.js: who you are here (2026-12-21, GitHub #87 and #89; docs/design/ Main items: takeMyName, sayRefused, showMyName, takeRoomCommand, stopPrivateCommand.
 - `chat-notify.js` (1182): ── chat-notify.js ────────────────────────────────────────────────────────── Main items: T, nowSecs, rules, esc, rerender, server, loadJson, saveJson (+79 more).
 - `chat-onboarding.js` (546): ── First-Time Onboarding Wizard ── Main items: showOnboardingWizard, render, finish, onboardSteps, obEsc, stepLanguage, wireStepLanguage, preselectLanguage (+10 more).
 - `chat-orgs.js` (377): An organisation's chat and announcements in the website's Chat (organisations rung 3g, 2026-12-14, Main items: foldOf, esc, shownWord, refreshRows, orgChatRowsHtml, wireOrgChatRows, openMenu, openOrgChat (+10 more).
@@ -2216,14 +2217,14 @@
 - `chat-people.js` (597): chat-people.js: finding and adding people (2026-11-30; docs/design/chat-layout.md, "Finding and Main items: matches, everyone, rows, inviteText, parseInvite, standing, esc, button (+24 more).
 - `chat-phone.js` (245): chat-phone.js: the chat page on a phone (2026-11-27; docs/design/chat-layout.md, "The phone Main items: phoneTitle, serverLabel, item, closeMenus, menu, showInfo, openSwitch, mount.
 - `chat-privacy.js` (1629): ── chat-privacy.js ─────────────────────────────────────────────────────── Main items: loadPrivacyTiers, tierWords, sendPresenceChoice, applyPrivacyTier, reassertPrivacyTier, privacyExplanationText, maybeShowPrivacyTierModal, exportMyAccountData (+65 more).
-- `chat-profile.js` (1927): ── Profile System ── Main items: saveProfileLocal, loadProfileLocal, openEditProfileModal, linkSetText, hasProfileData, buildProfileUpdate, filesAcceptUnsent, setFilesAcceptUnsent (+58 more).
+- `chat-profile.js` (1928): ── Profile System ── Main items: saveProfileLocal, loadProfileLocal, openEditProfileModal, linkSetText, hasProfileData, buildProfileUpdate, filesAcceptUnsent, setFilesAcceptUnsent (+58 more).
 - `chat-protected.js` (903): ── chat-protected.js ───────────────────────────────────────────────────── Main items: protectedNow, loadProtectedPreset, pLabel, pEsc, pSay, pStore, pSocketOpen, protectedRedrawAll (+39 more).
 - `chat-reminders.js` (244): ── chat-reminders.js ─────────────────────────────────────────────────────── Main items: dateShort, candidate, dueNow, look, T, reuseOn, readDefault, orgsOf (+3 more).
 - `chat-reports.js` (1231): ── chat-reports.js ─────────────────────────────────────────────────────── Main items: repEsc, repSay, repName, repSameKey, repWhen, repTextLabel, repSocketOpen, loadReportReasons (+52 more).
 - `chat-room-history.js` (456): ── chat-room-history.js ────────────────────────────────────────────────── Main items: roomOpenBegin, roomOpenCurrent, roomOpenRetryCancel, roomRetryAfter, roomOpenFailed, roomShown, roomHoldLive, roomCatchUpCancel (+12 more).
-- `chat-social.js` (1183): ── chat-social.js ──────────────────────────────────────────────────────── Main items: isFriend, sendFriendCodeRequest, takeFriendCodeAsk, redeemFriendCode, isFollowing, resolveNameToKey, updateFriendIndicators, addFollowContextMenu (+32 more).
+- `chat-social.js` (1181): ── chat-social.js ──────────────────────────────────────────────────────── Main items: isFriend, sendFriendCodeRequest, takeFriendCodeAsk, redeemFriendCode, isFollowing, resolveNameToKey, updateFriendIndicators, addFollowContextMenu (+32 more).
 - `chat-storage-card.js` (86): ── chat-storage-card.js ────────────────────────────────────────────────── Main items: T, storageCardWanted, showStorageCard.
-- `chat-ui.js` (2981): ── chat-ui.js ──────────────────────────────────────────────────────────── Main items: toggleChannelVoice, fillTipDetails, startTitleFlash, stopTitleFlash, playNotificationChime, toggleSoundMenu, closeSoundMenuOutside, toggleIdentityMenu (+81 more).
+- `chat-ui.js` (2983): ── chat-ui.js ──────────────────────────────────────────────────────────── Main items: toggleChannelVoice, fillTipDetails, startTitleFlash, stopTitleFlash, playNotificationChime, toggleSoundMenu, closeSoundMenuOutside, toggleIdentityMenu (+81 more).
 - `chat-voice-calls.js` (577): ── chat-voice-calls.js ─────────────────────────────────────────────────── Main items: callCredentialsFor, callCannotConnect, showCallRoute, startCall, stopRingWait, acceptIncomingCall, rejectIncomingCall, hangupCall (+19 more).
 - `chat-voice-modal.js` (343): Per-user voice control modal (v0.484). Opened by clicking a person in a voice Main items: peerPrefKey, loadPeerPrefs, savePeerPrefs, applyPeerGain, ensureSquelchPoll, myRole, withTarget, row (+5 more).
 - `chat-voice-notes.js` (1022): ── chat-voice-notes.js ─────────────────────────────────────────────────── Main items: ogg, rulesFrom, currentRules, loadRules, levelOf, readLevelSetting, writeLevelSetting, clock (+21 more).
@@ -2282,7 +2283,7 @@
 - `home-app.js` (113): Moved out of web/pages/home.html (2026-11-20) so the site's Content-Security-Policy can refuse Main items: esc, reqRow, card, table, draw.
 - `how-to-app.js` (779): How-to page (web): the web mirror of the desktop app's How-to page (src/gui/pages/how_to.rs and Main items: createHowToPage, say, labelled, twoSentences, W, WF, getKept, keep (+41 more).
 - `humanity-app.js` (65): The Humanity page (web/pages/humanity.html, 2026-12-17): one card per page of the Humanity row, Main items: fillCards, bootInBrowser.
-- `index-app.js` (452): The front door (web/pages/index.html, docs/design/front-door.md, adopted by the operator on Main items: createFrontDoor, bootInBrowser.
+- `index-app.js` (453): The front door (web/pages/index.html, docs/design/front-door.md, adopted by the operator on Main items: createFrontDoor, bootInBrowser.
 - `join-app.js` (94): ── join-app.js ───────────────────────────────────────────────────────────── Main items: T, serverOf, linkFor, intentFor, shareFor, wire.
 - `laws-app.js` (193): Moved out of web/pages/laws.html (2026-11-20) so the site's Content-Security-Policy can refuse
 - `library-app.js` (1333): Library page: the web mirror of the native Library (src/gui/pages/library.rs). Main items: setSuggestedOrder, currentCat, catIsOpen, secIsOpen, esc, md, contentEl, libWord (+52 more).
@@ -2291,7 +2292,7 @@
 - `maps-app.js` (1999): Moved out of web/pages/maps.html (2026-11-20) so the site's Content-Security-Policy can refuse Main items: formatMass, drawGalaxyBackdrop, project3D, resize, requestRender, render, drawBackgroundStars, smoothstep (+41 more).
 - `maps-panels.js` (203): ── maps-panels.js ──────────────────────────────────────────────────────── Main items: formatKm, formatMass, formatTemperature, formatPeriod, bodyType, regions, atmosphere, details (+4 more).
 - `market-app.js` (1170): The web Market page's script (pages/market.html): the signed Directory and the classified listings with their reviews and ratings, the categories beside both, and what you open in its list's place,... Main items: categoryColor, categoryBadge, loadMarketCategories, drawMarketCategories, chooseMarketCategory, marketOpen, marketClose, setListingPrice (+72 more).
-- `market-trades.js` (804): market-trades.js: Play's Market (pages/game-market.html), the trades and sell orders of game Main items: mtEl, mtButton, mtInput, mtSignedIn, mtSend, mtShort, mtPartner, mtInProgress (+42 more).
+- `market-trades.js` (803): market-trades.js: Play's Market (pages/game-market.html), the trades and sell orders of game Main items: mtEl, mtButton, mtInput, mtSignedIn, mtSend, mtShort, mtPartner, mtInProgress (+42 more).
 - `menu-app.js` (251): The Menu page (docs/design/navigation-redesign.md sections 4 and 11, 2026-12-01): the website's Main items: t, el, sayWhere, row, chapter, chapterIn, byWords, realmGrid (+4 more).
 - `mission-app.js` (157): The Mission page's live numbers (web/pages/mission.html, 2026-12-17): this server's GET Main items: num, read, tiles, activity, createMission, bootInBrowser.
 - `music-app.js` (387): The Music page's web mirror (docs/design/music-page.md section 19), version 2: the desktop page's Main items: b32decode, check16, read, words, tempoWords, catalogue, genreCards, moodCards (+2 more).
@@ -2305,7 +2306,7 @@
 - `roadmap-app.js` (238): The Roadmap page (web/pages/roadmap.html). Renders data/roadmap.json, which Main items: createRoadmap, bootInBrowser.
 - `server-settings-app.js` (164): HumanityOS Server settings (the website's page, named Admin until 2026-12-11): the sign-in, and what Main items: el, when, fetchStats, gate, renderHealth, renderActivity, renderList, render (+2 more).
 - `server-settings-console.js` (739): The Server settings page's console on the server's action registry (2026-10-22; Main items: el, btn, box, askFirst, small, status, run, kindWords (+23 more).
-- `settings-account.js` (235): settings-account.js: Settings > Account on the website (2026-12-21, GitHub #87, #88 and #90; Main items: asName, wellFormed, answerWords, createAccountSection, pageIdentity, pageSession, forgetOldAccount, replaceAccount.
+- `settings-account.js` (228): settings-account.js: Settings > Account on the website (2026-12-21, GitHub #87, #88 and #90; Main items: answerWords, createAccountSection, pageIdentity, pageSession, forgetOldAccount, replaceAccount.
 - `settings-app.js` (2733): The web Settings page's script (pages/settings.html): preferences, theme, accessibility, keybinds, devices, notifications, wallet, Vault and backup. Main items: settingsIdentity, loadPrefs, saveEli5Pref, savePref, applyPrefs, showSection, showSectionFromAddress, applyA11yPrefs (+129 more).
 - `settings-privacy.js` (262): ── settings-privacy.js ─────────────────────────────────────────────────── Main items: createPrivacySection, mountInBrowser.
 - `shared-files-upload.js` (455): ── shared-files-upload.js ──────────────────────────────────────────────── Main items: word, mbOf, overLimitWords, tooLargeWords, uploadingWords, uploadedWords, failedWords, refusalWords (+2 more).
@@ -2356,11 +2357,11 @@
 - `hold-confirm.js` (172): hold-confirm.js, press-and-HOLD confirmation for destructive actions. Main items: say, holdToConfirm, holdConfirm, injectStyle.
 - `how-it-works.js` (158): ── how-it-works.js ─────────────────────────────────────────────────────── Main items: say, readOpen, writeOpen, createFold.
 - `how-to-logic.js` (523): How-to rules, shared by the website's How-to page (web/pages/how-to-app.js) and the build Main items: rank, isGrave, inShort, visibleSteps, shown, isDone, currentStep, position (+34 more).
-- `i18n-en.js` (24621): GENERATED from data/i18n/en.json by scripts/gen-i18n.js. Do not edit by hand:
+- `i18n-en.js` (24620): GENERATED from data/i18n/en.json by scripts/gen-i18n.js. Do not edit by hand:
 - `i18n.js` (597): HumanityOS words, by key, from /data/i18n/{lang}.json (the ELI5 mandate, Main items: resolve, fingerprint, current, places, layJson, sections, layMarkdown, withNote (+16 more).
 - `icons.js` (183): HumanityOS Shared Icon System
 - `kept-files.js` (375): ── kept-files.js ───────────────────────────────────────────────────────── Main items: say, cryptoOf, mbWords, sizeWords, capMb, capBytes, setCapMb, req (+16 more).
-- `key-card.js` (355): ── key-card.js ─────────────────────────────────────────────────────────── Main items: say, cardText, canonicalB64, isKeyText, hexBytes, shapeOk, parseCard, verifyCard (+19 more).
+- `key-card.js` (330): ── key-card.js ─────────────────────────────────────────────────────────── Main items: say, cardText, canonicalB64, isKeyText, hexBytes, shapeOk, parseCard, verifyCard (+16 more).
 - `key-store.js` (389): key-store.js: where this browser keeps the account's key, and the only way to it (BUG-621, Main items: readJson, plainSeed, isProtected, has, store, backups, backedUp, passphraseKey (+19 more).
 - `label-placer.js` (87): Map label placement: the web twin of src/gui/widgets/label_placer.rs. Main items: intersects, LabelPlacer, pointCandidates.
 - `laws-logic.js` (156): HumanityOS Laws logic (pure functions, no DOM). Main items: pathToRoot, findJurisdiction, applicableRules, jurisdictionName, locationBreadcrumb, isBase, matchesFilters, filterRules (+1 more).
@@ -2371,8 +2372,9 @@
 - `mine-tasks.js` (487): ── mine-tasks.js ───────────────────────────────────────────────────────── Main items: clean, newId, gone, clampRecord, rank, wins, isNote, noteTexts (+10 more).
 - `model-inspect.js` (557): ── model-inspect.js ─────────────────────────────────────────────────────── Main items: multiply, compose, nodeMatrix, asBytes, base64Bytes, dataUri, plainName, emptyRule (+15 more).
 - `model-view.js` (1867): ── model-view.js ────────────────────────────────────────────────────────── Main items: fill, thousands, oneDecimal, sizeWords, isModelFile, modelError, asBytes, numbers (+35 more).
+- `names.js` (162): ── names.js ──────────────────────────────────────────────────────────────── Main items: settled, tidy, everyAlphabet, zeroOf, marksInReason, check, reservedKey, reserved (+2 more).
 - `notes-store.js` (392): ── notes-store.js ──────────────────────────────────────────────────────── Main items: hex, bundle, clampNote, clampEntry, merged, body, listsOf, idbReq (+12 more).
-- `notify-rules.js` (307): ── notify-rules.js ───────────────────────────────────────────────────────── Main items: use, kind, active, muteKey, parseClock, formatClock, inQuiet, quietWindow (+17 more).
+- `notify-rules.js` (299): ── notify-rules.js ───────────────────────────────────────────────────────── Main items: use, kind, active, muteKey, parseClock, formatClock, inQuiet, quietWindow (+17 more).
 - `ogg-opus.js` (649): ── ogg-opus.js ─────────────────────────────────────────────────────────── Main items: crc32, packetSamples, headBytes, parseHead, tagsBytes, checkTags, lacing, writeOggOpus (+8 more).
 - `onboarding-tour.js` (237): The first five minutes, on the website (the ELI5 mandate, 2026-10-22): the Main items: T, read, write, injectStyles, button, close, pointAt, onPage (+5 more).
 - `org-answers.js` (203): Answers to an organisation's events: Going, Maybe and Can't go (organisations rung 3e, 2026-12-13, Main items: rsvpJson, fromJson, readList, ofNote, withAnswers, beats, merged, entries (+10 more).
@@ -2392,13 +2394,13 @@
 - `pq-relay-auth.js` (321): pq-relay-auth.js, shared helper for Dilithium-signed relay REST auth Main items: getPqSignedAuth, getPqIdentity, getPqDmStoreKey, getPqTasksKey, getPqStuffKey, getPqNotesKey, getPqOrgsKey, getPqDmKeys (+3 more).
 - `privacy-tiers.js` (199): ── privacy-tiers.js ────────────────────────────────────────────────────── Main items: fallback, parseTiers, loadTiers, read, write, tierById, chosenTierId, presenceHidden (+9 more).
 - `profile-changes.js` (239): Profile changes made in this browser and not yet on the server (2026-10-11, BUG-195 and its Main items: linkRules, placesOf, placeValue, sameSocials, changedFields, read, write, add (+5 more).
-- `profile-copy.js` (268): ── profile-copy.js ─────────────────────────────────────────────────────── Main items: mapOf, listed, unlisted, keptForFriends, withdrawal, isWithdrawal, publicCopy, copyText (+9 more).
+- `profile-copy.js` (274): ── profile-copy.js ─────────────────────────────────────────────────────── Main items: mapOf, listed, unlisted, keptForFriends, withdrawal, isWithdrawal, publicCopy, copyText (+10 more).
 - `profile-links.js` (518): ── profile-links.js ────────────────────────────────────────────────────── Main items: utf8Bytes, urlRefusal, scan, refusal, parse, toText, liveAhead, liveShown (+14 more).
 - `protected.js` (690): ── protected.js ────────────────────────────────────────────────────────── Main items: say, sayBlanks, protectedPresetFrom, protectedLabel, protectedRulesFrom, protectedReachFrame, protectedPresetStrings, protectedAvoidHits (+42 more).
 - `puzzle-worker.js` (25): ── puzzle-worker.js ──────────────────────────────────────────────────────
 - `puzzle.js` (327): ── puzzle.js ───────────────────────────────────────────────────────────── Main items: seedBytes, block, leadingZeroBits, partGood, searchPart, sane, solve, check (+6 more).
 - `qrcode.js` (2298): --------------------------------------------------------------------- Main items: qrPolynomial.
-- `reach.js` (291): ── reach.js ────────────────────────────────────────────────────────────── Main items: say, reachExplain, reachSettingsFrom, reachSetFrame, reachAllows, reachTicksFromMay, reachMayFromTicks, reachGrantsBeyond (+5 more).
+- `reach.js` (290): ── reach.js ────────────────────────────────────────────────────────────── Main items: say, reachExplain, reachSettingsFrom, reachSetFrame, reachAllows, reachTicksFromMay, reachMayFromTicks, reachGrantsBeyond (+5 more).
 - `recovery.js` (419): recovery.js: Recovery through trusted people, the website's twin of crates/humanity-protocol/src/recovery.rs Main items: concat, hex, unhex, b64, unb64, randomBytes, shapeOk, split (+33 more).
 - `relay-session.js` (313): ── relay-session.js ────────────────────────────────────────────────────── Main items: say, identifyPreimage, isIdentifyNonce, bytesToB64, createRelaySession.
 - `report.js` (508): ── report.js ───────────────────────────────────────────────────────────── Main items: say, reportTextHasFile, reportCheckedBadge, reportPostFoundBadge, reportFilesFoundBadge, reportFilesHref, reportKeyNorm, reportPreimage (+22 more).

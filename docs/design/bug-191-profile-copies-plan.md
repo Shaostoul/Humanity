@@ -212,7 +212,7 @@ pub struct PublicCopy { pub name, bio, avatar_url, banner_url, socials, pronouns
 - **Not ambiguous.** No field but the bio may hold a line break, so the words split one way only: the last 8 lines are fixed, the first two after the tag are fixed, and the bio is the rest.
 - **`within_limits(public_key, c)`**, checked by both the sender and the receiver. It holds the save's own limits:
   - the key is 3,904 hex characters;
-  - the name is empty or 1 to 24 of [A-Za-z0-9_-];
+  - the name is empty or one a person may take ([names.md](names.md), since 2026-12-22; A to Z before);
   - a withdrawal has every other field empty and links `"{}"`;
   - the bio is at most 280 characters and holds no `<` or `>`;
   - links are a JSON object of at most 1,024 bytes;

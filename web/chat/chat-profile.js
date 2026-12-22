@@ -1605,9 +1605,10 @@ function openLinkThisDeviceModal() {
 function linkThisDeviceWithCode() {
   const name = prompt(i18n.t('identity.link.code_name'));
   if (!name) return;
-  const trimmedName = name.trim();
-  if (!/^[A-Za-z0-9_-]{1,24}$/.test(trimmedName)) {
-    alert(i18n.t('chat.login.name_rule'));
+  const trimmedName = HosNames.tidy(name);
+  const refused = HosNames.check(trimmedName);
+  if (refused) {
+    alert(i18n.t('names.refused.' + refused));
     return;
   }
   const code = prompt(i18n.t('identity.link.code_ask'));

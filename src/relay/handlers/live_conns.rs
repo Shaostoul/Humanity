@@ -265,7 +265,7 @@ async fn depart_voice_seat(state: &Arc<RelayState>, key: &str, conn_id: u64) -> 
 }
 
 /// The words for a name that belongs to the app's own voice or the server's (core
-/// `key_card::reserved_name`, the owner branch's seventh review, H1 (b), 2026-11-21): refused at
+/// `names::reserved`, the owner branch's seventh review, H1 (b), 2026-11-21): refused at
 /// identify (relay.rs) and on the bot route (api.rs).
 pub const RESERVED_NAME_REFUSED: &str = "That name is kept for the app's own words and this server's (System, HumanityOS, From this server, and names that look like them), so nobody's messages can be mistaken for theirs. Choose another name.";
 
@@ -322,6 +322,7 @@ pub fn name_refused_words(name: &str, refused: &crate::relay::storage::erased_ac
             let hours = ((*until_ms - crate::relay::storage::now_millis() as i64).max(0) + 3_599_999) / 3_600_000;
             format!("An admin of this server released the name '{name}' from this identity. Anyone else may claim it now; this identity can claim it again in about {hours} hour(s). Please choose a different name.")
         }
+        NameRegistered::Alike => format!("The name '{name}' looks the same as one somebody already has on this server. Please choose a different name."),
         _ => format!("The name '{name}' is already registered to another identity. Please choose a different name or use a link code from the owner."),
     }
 }

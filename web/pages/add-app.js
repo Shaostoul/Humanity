@@ -23,7 +23,7 @@
   function view(T, code, found, why, server, hasKey) {
     if (found) {
       const name = String(found.name || '').trim() || String(found.key).slice(0, 8);
-      return { name, initial: name.charAt(0).toUpperCase(), what: T('add_page.found', { name, server }), chatHref: hasKey ? '/chat#add=' + code : '/?welcome=1&return=/chat', pending: hasKey ? '' : code };
+      return { name, initial: [...name][0].toUpperCase(), what: T('add_page.found', { name, server }), chatHref: hasKey ? '/chat#add=' + code : '/?welcome=1&return=/chat', pending: hasKey ? '' : code };
     }
     return { name: T('add_page.someone'), initial: '?', what: T('add_page.' + (why || 'failed')), chatHref: '', pending: '' };
   }

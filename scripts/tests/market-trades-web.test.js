@@ -377,6 +377,7 @@ async function loadMarketPage({ storage, idb, members }) {
   run("shared/pq-relay-auth.js");
   run("shared/relay-session.js");
   run("shared/reach.js");
+  run("shared/names.js");
   run("chat/chat-dm-store.js");
   run("shared/market-session.js");
   run("shared/amount.js");

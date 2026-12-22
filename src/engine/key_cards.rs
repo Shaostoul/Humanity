@@ -360,7 +360,7 @@ pub fn refusal(gs: &GuiState, person: &str) -> Option<Refusal> {
 
 /// The sentence for `why`, naming `name` (`key_card.refusal.*` in en.json; the protocol crate
 /// gives the key, having no words of its own). For a name the relay listed, go through
-/// [`refusal_voice`], which lets it in only through `honest_name`.
+/// [`refusal_voice`], which lets it in only through `Relayed::as_name`.
 pub fn refusal_words(why: Refusal, name: &str) -> String {
     humanity_core::i18n::tf(why.key(), &[("name", &name)])
 }
@@ -372,7 +372,7 @@ pub fn refusal_text(gs: &mut GuiState, person: &str) -> Option<String> {
 }
 
 /// [`refusal_text`] as a line in the app's own voice (the chat's "not sent" line): the name the
-/// relay listed goes in only through `honest_name`, else as the refused-name words (the owner
+/// relay listed goes in only through `Relayed::as_name`, else as the refused-name words (the owner
 /// branch's eighth review, H2: a relay's name wrote a sentence into the app's line).
 pub fn refusal_voice(gs: &mut GuiState, person: &str) -> Option<crate::gui::AppVoice> {
     let why = refusal(gs, person)?;
@@ -383,13 +383,13 @@ pub fn refusal_voice(gs: &mut GuiState, person: &str) -> Option<crate::gui::AppV
 }
 
 /// The name the server lists for `person` (or the short key the app falls back to), as relayed
-/// text: what the app's own sentences may only show through `honest_name`.
+/// text: what the app's own sentences may only show through `Relayed::as_name`.
 fn listed_name(gs: &GuiState, person: &str) -> crate::gui::Relayed {
     crate::gui::Relayed::new(crate::engine::dm::dm_display_name(gs, person))
 }
 
 /// The change notice for `person`, when their key changed and is waiting to be accepted. The name
-/// goes in only through `honest_name` (the eighth review, H2).
+/// goes in only through `Relayed::as_name` (the eighth review, H2).
 pub fn change_notice(gs: &GuiState, person: &str) -> Option<String> {
     gs.identity.key_cards.pins.as_ref()?.changed(person)?;
     Some(humanity_core::i18n::tf("chat.key_change.notice", &[("name", &listed_name(gs, person).as_name())]))

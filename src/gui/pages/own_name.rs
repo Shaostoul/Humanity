@@ -12,6 +12,7 @@ use std::collections::HashMap;
 
 use egui::RichText;
 use humanity_core::i18n::t;
+use humanity_protocol::names;
 use serde_json::Value;
 
 use super::own_profile::current_server;
@@ -46,17 +47,12 @@ struct Said {
     waiting: bool,
 }
 
-/// A typed name as one a server takes: the spaces around it gone, those inside it dashes.
-fn as_name(typed: &str) -> String {
-    typed.split_whitespace().collect::<Vec<_>>().join("-")
-}
-
 /// The name to offer `url` at a sign-in: the one this app keeps, unless it is none a server takes or
 /// that server has refused it; then no name, and the person is signed in without one.
 pub(crate) fn offered(gs: &GuiState, url: &str) -> String {
-    let name = as_name(&gs.profile.user_name);
-    let refused = gs.profile.own_profile.name.refused.get(&norm_server_url(url)).is_some_and(|r| r.eq_ignore_ascii_case(&name));
-    if refused || !crate::relay::handlers::names::well_formed(&name) { String::new() } else { name }
+    let name = names::tidy(&gs.profile.user_name);
+    let refused = gs.profile.own_profile.name.refused.get(&norm_server_url(url)).is_some_and(|r| names::same(r, &name));
+    if refused || names::check(&name).is_err() { String::new() } else { name }
 }
 
 /// The name this person goes by on `url`, as that server last said it; None with none, or before it
@@ -126,7 +122,7 @@ pub(crate) fn on_my_name(gs: &mut GuiState, url: &str, val: &Value) {
         (Some(_), None) => in_chat.then_some(words),
         (None, None) => name
             .as_deref()
-            .filter(|n| entered.as_deref().is_some_and(|e| !e.eq_ignore_ascii_case(n)))
+            .filter(|n| entered.as_deref().is_some_and(|e| !names::same(e, n)))
             .map(|n| AppVoice::say(voice_key!("names.known_as"), &[("name", Arg::Name(&Relayed::new(n)))])),
     };
     if let Some(words) = news {
@@ -140,9 +136,11 @@ fn answer(name: Option<&str>, was: Option<&str>, asked: bool, refused: Option<&s
     if let Some(why) = refused {
         return AppVoice::say(
             match why {
+                "alike" => voice_key!("names.refused.alike"),
                 "form" => voice_key!("names.refused.form"),
                 "held" => voice_key!("names.refused.held"),
                 "locked" => voice_key!("names.refused.locked"),
+                "mixed" => voice_key!("names.refused.mixed"),
                 "reserved" => voice_key!("names.refused.reserved"),
                 "taken" => voice_key!("names.refused.taken"),
                 "too_many" => voice_key!("names.refused.too_many"),
@@ -211,18 +209,19 @@ fn signed_in(gs: &GuiState) -> Vec<String> {
 /// its own names. With none, the name is kept as the one to offer.
 fn save(gs: &mut GuiState) {
     let typed = gs.profile.own_profile.name.typed.clone().unwrap_or_else(|| gs.profile.user_name.clone());
-    let name = as_name(&typed);
+    let name = names::tidy(&typed);
     // Step F's recovery-phrase guard, on what was typed: a name holding the phrase goes nowhere.
     if crate::engine::warnings::guard_stops(gs, &[&typed, &name]) {
         gs.profile.own_profile.name.typed = None;
         return;
     }
     let servers = signed_in(gs);
-    let well_formed = crate::relay::handlers::names::well_formed(&name);
+    // What the name itself can say is said here; only the server knows who holds it.
+    let refused = names::check(&name).err().map(names::Refusal::word);
     let mut said = HashMap::new();
     for server in &servers {
-        let (words, no, waiting) = if !well_formed {
-            (answer(None, None, true, Some("form")), true, false)
+        let (words, no, waiting) = if refused.is_some() {
+            (answer(None, None, true, refused), true, false)
         } else if !gs.profile.own_profile.name.here.contains_key(server) {
             (AppVoice::say(voice_key!("names.older_server"), &[]), true, false) // it says no names, so it takes none
         } else {
@@ -236,14 +235,14 @@ fn save(gs: &mut GuiState) {
         said.insert(server.clone(), Said { words, no, waiting });
     }
     if servers.is_empty() {
-        let words = if well_formed {
+        let words = if refused.is_none() {
             gs.profile.user_name = name.clone();
             gs.prefs.settings_dirty = true;
             AppVoice::say(voice_key!("names.kept"), &[])
         } else {
-            answer(None, None, true, Some("form"))
+            answer(None, None, true, refused)
         };
-        said.insert(String::new(), Said { words, no: !well_formed, waiting: false });
+        said.insert(String::new(), Said { words, no: refused.is_some(), waiting: false });
     }
     gs.profile.own_profile.name.said = said;
     gs.profile.own_profile.name.typed = Some(name);

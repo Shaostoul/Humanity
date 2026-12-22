@@ -2,7 +2,7 @@
 // the network can carry (the owner branch's seventh review, H1 (a), 2026-11-21), and since the
 // eighth review (2026-11-22) the app's voice is a TYPE: a row with the App origin holds an AppVoice,
 // which only state_types/app_voice.rs builds, from an i18n key and typed arguments, network text
-// only through `honest_name` or a short server-marked quote.
+// only through `Relayed::as_name` or a short server-marked quote.
 //
 // Seen red 2026-11-21 by mutation (scratchpad ownfix10-red-rust.log): with the App branch taken
 // out of rows.rs (every line through `message_row`, as before), "the app line carries the app's
@@ -93,7 +93,7 @@ fn a_redeem_typed_in_a_dm_arms_no_answer() {
 /// Seen red 2026-11-22 by mutation (ownfix11-red-rust.log): with `as_name` writing every name raw,
 /// the refused-name assertion failed on the hostile name.
 #[test]
-fn relayed_text_is_a_short_marked_quote_or_an_honest_name() {
+fn relayed_text_is_a_short_marked_quote_or_a_name_a_person_may_take() {
     let long = format!("{HOSTILE}\n{HOSTILE}\n\"closing the quote\" then the app's words");
     let quoted = crate::gui::Relayed::new(long).as_quote();
     assert!(!quoted.contains('\n'), "one line: {quoted:?}");

@@ -312,6 +312,7 @@ the guides for people who want to change the game are [docs/user/creating/](../u
 - [Storage Architecture](storage-architecture.md)
 - [Identity Architecture](identity.md)
 - [Accounts on a server: a key you hold, a name the server remembers](accounts-on-a-server.md)
+- [Names in any alphabet: one alphabet a name, and no lookalikes](names.md)
 - [Key cards](key-cards.md)
 - [Client-Side Identity Keys With Server Verification](client_side_identity_keys.md)
 - [Recovery through trusted people](recovery-through-trusted-people.md)

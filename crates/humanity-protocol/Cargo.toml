@@ -63,6 +63,14 @@ serde_json = { workspace = true }
 sha2 = { workspace = true }
 thiserror = { workspace = true }
 tokio = { workspace = true }
+# What a name may be made of, in any alphabet (names.rs, 2026-12-22): which letters look alike and
+# whether a name keeps to one alphabet (unicode-security, UTS #39 on Unicode 18; the Rust compiler
+# uses the same one), what a character is (letter, mark, digit), its scripts, and NFKC. The other
+# three were already in the build. Compared in docs/reference/research/2026-12-22-names-in-any-alphabet/.
+unicode-general-category = "1.1"
+unicode-normalization = "0.1.26"
+unicode-script = "0.5.9"
+unicode-security = "0.1.3"
 # The WHATWG URL parser, the one reqwest and the browser send by (the desktop's ureq 3 sends by
 # http::Uri, held to the same server by src/net/http.rs's tests): signed_request::audience_of
 # refuses a URL whose host it reads differently (2026-11-21, round 3, C3).

@@ -244,12 +244,22 @@ Real-time text chat with channels, threads, and message history.
   name and tells every app of yours (`my_name`), so a device with an old name saved undoes nothing.
   In a room the empty message box says it ("Post as Ada in #general") in both apps, and the
   website's account button at the top of Chat shows it. Settings > Account changes it at once in
-  both apps, and so does `/nick NAME` typed in a room: letters, digits, `-` and `_`, up to 24, a space
-  becoming a dash; up to five changes a day. The old name stays yours, your old messages show the new
+  both apps, and so does `/nick NAME` typed in a room: letters of any one alphabet, digits, `-`
+  and `_`, up to 24, a space becoming a dash; up to five changes a day. The old name stays yours, your old messages show the new
   one, and a name somebody else has is refused with the reason and nothing changed. The desktop asks
   every server it is on and shows each one's answer. Relay `src/relay/handlers/names.rs`,
   `src/relay/storage/names.rs`; desktop `src/gui/pages/own_name.rs`; web `web/chat/chat-my-name.js`,
   `web/pages/settings-account.js`. `docs/design/accounts-on-a-server.md` 2.7.
+- **Names in any alphabet (2026-12-22):** a name may be written in Chinese, Arabic, Hindi, Russian or any
+  other script, in one alphabet at a time (Japanese kanji with kana and the like count as one), so 小明,
+  محمد and Ада are names as Ada is. A name that only looks like one somebody else has here is refused
+  with the reason (a Cyrillic "Соре" beside "Cope", "B0b" beside "Bob"), and so is the app's or the
+  server's own name in any language it speaks. Capitals are matched in every alphabet, wherever a person
+  is found by name. An `@name` is read one way by both apps, the server's push messages included, which
+  never reached anyone with a `-` in their name before, and works beside words written with no spaces
+  ("@小明你好"). In the game a character keeps its own name unless it passes for somebody else's. One rule,
+  `crates/humanity-protocol/src/names.rs`, its website twin `web/shared/names.js`, one table of cases
+  `scripts/tests/fixtures/names-v1.json`. `docs/design/names.md`.
 - **Typed commands, one list (GitHub #91, 2026-12-21):** `data/chat_commands.json` holds every command
   once, and the desktop's help window, the website's help window, Settings and quick actions, and the
   server's `/help` are all drawn from it. In a room a command goes to the server, which answers you
@@ -2042,7 +2052,7 @@ menu, from the device's own key at startup, with the words that it is shown only
 `src/gui/pages/settings/own_fingerprint.rs`, web `own-fingerprint.js`; a check prompt drawn only
 once its signed action verifies and its signer is the owner the member list shows, and every line
 the relay writes into the chat marked as the server's, the sixth review's H1; core `key_card::fingerprint`, `confirm_positions`, `judge_at`,
-`honest_name`, web `key-card.js`), the owner's device
+`names::check`, web `key-card.js` and `names.js`), the owner's device
 RE-WRAPPING every held copy for the new recipients' checked key cards, headers alone, never a body
 (held seal format v4, key commitment; `src/net/owner.rs` and `src/engine/owner.rs`, core
 `held_seal::rewrap_header`; web `rewrapHeader`), the relay taking only a header with the old

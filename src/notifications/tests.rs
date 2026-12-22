@@ -216,7 +216,8 @@ fn conversation_mutes_and_room_levels() {
 fn mentions_as_the_website_reads_them() {
     let fx = fixture();
     for m in fx["mentions"].as_array().expect("mentions") {
-        assert_eq!(is_mention(&s(m, "text"), &s(m, "name")), b(m, "mentioned"), "{:?} for {:?}", s(m, "text"), s(m, "name"));
+        let others: Vec<String> = m["others"].as_array().into_iter().flatten().filter_map(Value::as_str).map(humanity_protocol::names::folded).collect();
+        assert_eq!(is_mention(&s(m, "text"), &s(m, "name"), |n| others.iter().any(|o| o == n)), b(m, "mentioned"), "{:?} for {:?}", s(m, "text"), s(m, "name"));
     }
 }
 

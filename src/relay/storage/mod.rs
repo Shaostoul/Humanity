@@ -1340,6 +1340,10 @@ impl Storage {
             info!("Migration: added label column to registered_names");
         }
 
+        // What each name looks like (2026-12-22, docs/design/names.md section 3), for finding a
+        // person in any capitals and refusing a lookalike.
+        names::refresh_looks(&conn)?;
+
         // Migration: add federated column to channels for federation phase 2.
         if conn.prepare("SELECT federated FROM channels LIMIT 0").is_err() {
             conn.execute_batch(

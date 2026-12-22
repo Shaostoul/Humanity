@@ -76,9 +76,12 @@ fn a_name_is_each_servers_and_a_change_is_asked_of_all() {
     assert_eq!(said[1], (t("names.refused.taken").to_string(), true));
     assert_eq!(chat(&gs).len(), 1, "the change is said in the chat too, once: {:?}", chat(&gs));
 
-    typed(&mut gs, "Gr\u{043E}k"); // a Cyrillic o
-    assert!(asked(&here).is_empty() && asked(&there).is_empty(), "never sent");
-    assert_eq!(shown(&gs), vec![(t("names.refused.form").to_string(), true); 2]);
+    // A Cyrillic o, an address, and the app's own name.
+    for (name, why) in [("Gr\u{043E}k", "names.refused.mixed"), ("ada@example.org", "names.refused.form"), ("HumanityOS", "names.refused.reserved")] {
+        typed(&mut gs, name);
+        assert!(asked(&here).is_empty() && asked(&there).is_empty(), "never sent");
+        assert_eq!(shown(&gs), vec![(t(why).to_string(), true); 2], "{name}");
+    }
 }
 
 /// A name somebody else has: the app keeps the one saved, says so, and signs in there without a name,

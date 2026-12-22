@@ -76,7 +76,7 @@ async function settings(opts = {}) {
   const identity = opts.firstVisit ? new Promise((r) => setTimeout(() => { made = true; r(); }, 20)) : Promise.resolve();
   ctx.settingsIdentity = () => identity; // one at a time, as settings-app.js keeps it
   vm.createContext(ctx);
-  for (const rel of ["shared/roles.js", "shared/relay-session.js", "pages/settings-account.js"]) vm.runInContext(fs.readFileSync(path.join(WEB, rel), "utf8"), ctx, { filename: rel });
+  for (const rel of ["shared/names.js", "shared/roles.js", "shared/relay-session.js", "pages/settings-account.js"]) vm.runInContext(fs.readFileSync(path.join(WEB, rel), "utf8"), ctx, { filename: rel });
   for (const f of ready) f();
   await settle();
   const signIn = async (name) => {
@@ -125,9 +125,9 @@ test("2. Save asks the server: a yes is shown and kept, a no changes nothing and
   ws.say({ type: "my_name", name: "Grok-Bot", was: null, asked: "Ada", refused: "taken" });
   assert.strictEqual(page.said(), WORDS.t("names.refused.taken"));
   assert.deepStrictEqual([page.box.value, page.ctx.localStorage.getItem("humanity_name")], ["Ada", "Grok-Bot"], "what was typed stays to change; the name is as it was");
-  for (const bad of ["", "Ad\u0430", "a.b", "x".repeat(25)]) {
+  for (const [bad, why] of [["", "form"], ["a.b", "form"], ["x".repeat(25), "form"], ["Ad\u0430", "mixed"], ["\u7cfb\u7edf", "reserved"]]) {
     await page.save(bad);
-    assert.strictEqual(page.said(), WORDS.t("names.refused.form"), JSON.stringify(bad));
+    assert.strictEqual(page.said(), WORDS.t("names.refused." + why), JSON.stringify(bad));
   }
   assert.deepStrictEqual(page.asked(), ["Grok-Bot", "Ada"], "and was never sent");
 });
@@ -221,7 +221,9 @@ test("4. replacing the account warns first; then the new key is in and what was 
 
 test("5. every reason the server refuses a name for has its words in both apps", () => {
   const rs = fs.readFileSync(path.join(ROOT, "src", "relay", "handlers", "names.rs"), "utf8");
-  const reasons = new Set([...rs.matchAll(/Err\("([a-z_]+)"\)/g)].map((m) => m[1]));
+  // What the name itself says (core names.rs `Refusal::word`), and what the server alone knows.
+  const rule = fs.readFileSync(path.join(ROOT, "crates", "humanity-protocol", "src", "names.rs"), "utf8");
+  const reasons = new Set([...rs.matchAll(/Err\("([a-z_]+)"\)/g), ...rule.matchAll(/Refusal::\w+ => "([a-z_]+)"/g)].map((m) => m[1]));
   const en = JSON.parse(fs.readFileSync(path.join(ROOT, "data", "i18n", "en.json"), "utf8"));
   assert.ok(reasons.size > 5);
   assert.deepStrictEqual([...reasons].sort(), Object.keys(en.names.refused).sort());

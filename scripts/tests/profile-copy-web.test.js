@@ -92,7 +92,7 @@ test("the fields kept for friends, the tag and every limit are the relay's", () 
   assert.deepEqual(PC.FIELDS_FOR_FRIENDS, strList(rustConst(RUST, "FIELDS_FOR_FRIENDS")), "the fields a person may keep for friends");
   assert.equal(PC.COPY_TAG, unescape(rustConst(RUST, "COPY_TAG").slice(1, -1)), "the tag");
   for (const name of [
-    "BIO_MAX_CHARS", "NAME_MAX_BYTES", "LINKS_MAX_BYTES", "PICTURE_LINK_MAX_BYTES", "WEBSITE_MAX_BYTES",
+    "BIO_MAX_CHARS", "LINKS_MAX_BYTES", "PICTURE_LINK_MAX_BYTES", "WEBSITE_MAX_BYTES",
     "PRONOUNS_MAX_CHARS", "LOCATION_MAX_CHARS", "KEY_HEX_LEN", "SIGNATURE_HEX_LEN", "MAX_AHEAD_MS",
   ]) {
     assert.equal(PC[name], rustNumber(name), name);
@@ -259,7 +259,8 @@ test("the limits are counted the way the relay counts them", () => {
   assert.ok(ok({ location: "Lis\rbon" }), "a carriage return alone is not a line break to the relay");
   // The name, and the withdrawal.
   assert.ok(ok({ name: "Ann-1_x" }) && ok({ name: "a".repeat(24) }), "a name of letters, digits, _ and -, up to 24");
-  assert.ok(!ok({ name: "a".repeat(25) }) && !ok({ name: "Ann B" }) && !ok({ name: "Änn" }), "nothing else");
+  assert.ok(!ok({ name: "a".repeat(25) }) && !ok({ name: "Ann B" }) && !ok({ name: "Аnn" }), "nothing else (the last is two alphabets)");
+  assert.ok(ok({ name: "小明" }) && ok({ name: "Änn" }), "a name in any one alphabet");
   assert.ok(PC.withinLimits(key, PC.withdrawal()), "the withdrawal is within");
   assert.ok(!ok({ name: "", bio: "left over" }) && !ok({ name: "", socials: "" }), "a withdrawal holds nothing else");
   // Keys and signatures: lowercase hex of their length.
@@ -308,7 +309,7 @@ async function page(extra = {}, more = []) {
   ctx.window = ctx;
   ctx.ws = { readyState: 1, send: (s) => sent.push(JSON.parse(s)) };
   vm.createContext(ctx);
-  for (const rel of ["shared/profile-changes.js", "shared/profile-links.js", "shared/strict-json.js", "shared/profile-copy.js", "chat/chat-profile.js", ...more]) {
+  for (const rel of ["shared/profile-changes.js", "shared/profile-links.js", "shared/strict-json.js", "shared/names.js", "shared/profile-copy.js", "chat/chat-profile.js", ...more]) {
     vm.runInContext(fs.readFileSync(path.join(WEB, rel), "utf8"), ctx, { filename: rel });
   }
   return { ctx, sent, warned, me };

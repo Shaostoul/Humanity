@@ -14,10 +14,10 @@ package; do not edit it by hand. Each package's licence files are reproduced as 
 carries them (line endings and trailing spaces aside). A text many packages share is printed once
 and named by its number.
 
-Fingerprint: 573546ed11c85b79e06dc7e7b5d5e5b7ecb37de81dbae4d6a97220ec2491daad
-Body checksum: 270b0ddac4de26076fb40210e1abbedb665311e386b90281f08c9f0488a8abb3
+Fingerprint: 19844f8635c4ac502c0f5b86a7867427f2ee1c834e285c4dfd300f99d2c94c57
+Body checksum: bdbdb9caa64daef5bbe17c9aaeef948b1fd01e1c3d21916a3668a8ef9d0306df
 ================================================================================
-PART 1. RUST PACKAGES BUILT INTO THE PROGRAMS (720)
+PART 1. RUST PACKAGES BUILT INTO THE PROGRAMS (721)
 ================================================================================
 
 Which program each package is in, by the release download it comes in:
@@ -3741,7 +3741,7 @@ unicode-bidi 0.3.18
 unicode-general-category 1.1.0
     Licence: Apache-2.0
     Repository: https://github.com/yeslogic/unicode-general-category
-    Built into: windows-x64, linux-x64, macos-arm64, macos-x64, android-arm64
+    Built into: every program (7)
     Texts: 26 LICENSE
 
 unicode-ident 1.0.27
@@ -3765,8 +3765,14 @@ unicode-properties 0.1.5
 unicode-script 0.5.9
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/unicode-rs/unicode-script
-    Built into: windows-x64, linux-x64, macos-arm64, macos-x64, android-arm64
+    Built into: every program (7)
     Texts: 383 LICENSE-APACHE; 384 LICENSE-MIT
+
+unicode-security 0.1.3
+    Licence: MIT/Apache-2.0
+    Repository: https://github.com/unicode-rs/unicode-security
+    Built into: every program (7)
+    Texts: 381 COPYRIGHT; 11 LICENSE-APACHE; 379 LICENSE-MIT
 
 unicode-segmentation 1.13.3
     Licence: MIT OR Apache-2.0
@@ -5382,7 +5388,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 -------------------------------------------------------------------------------- 11
-Text 11: LICENSE-APACHE, from ahash 0.8.16 (and 154 more packages; Parts 1 and 2 name them)
+Text 11: LICENSE-APACHE, from ahash 0.8.16 (and 155 more packages; Parts 1 and 2 name them)
 
                               Apache License
                         Version 2.0, January 2004
@@ -25429,7 +25435,7 @@ carrying such notice may not be copied, modified, or distributed except
 according to those terms.
 
 -------------------------------------------------------------------------------- 379
-Text 379: LICENSE-MIT, from unicode-bidi 0.3.18 (and 4 more packages; Parts 1 and 2 name them)
+Text 379: LICENSE-MIT, from unicode-bidi 0.3.18 (and 5 more packages; Parts 1 and 2 name them)
 
 Copyright (c) 2015 The Rust Project Developers
 
@@ -25501,7 +25507,7 @@ dealings in these Data Files or Software without prior written
 authorization of the copyright holder.
 
 -------------------------------------------------------------------------------- 381
-Text 381: COPYRIGHT, from unicode-normalization 0.1.26 (and 3 more packages; Parts 1 and 2 name them)
+Text 381: COPYRIGHT, from unicode-normalization 0.1.26 (and 4 more packages; Parts 1 and 2 name them)
 
 Licensed under the Apache License, Version 2.0
 <LICENSE-APACHE or

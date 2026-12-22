@@ -248,32 +248,6 @@ test("four groups at random positions confirm the fingerprint; a key ground on t
   assert.deepStrictEqual(passing, [[0, 2, 3, 5]], "a key ground on four groups passes one set in 15");
 });
 
-// THE NAME RULE IS THE HONEST RELAY'S (the third review's M2; key_card.rs `honest_name`, relay.rs
-// identify): 1 to 24 of [A-Za-z0-9_-]. A name with a fingerprint written into it is refused.
-// Seen red 2026-11-21 with honestName allowing spaces and brackets: "Bea (3fa2 ...)" passed.
-test("only a name an honest relay could list passes", () => {
-  for (const ok of ["Bea", "a", "Cal_2", "x-y", "z".repeat(24)]) assert.ok(K.honestName(ok), ok);
-  for (const bad of ["", "Bea (3fa2 91c0 77de 0b4e 5a19 c2d0)", "Bea ", "B\u00e9", "z".repeat(25), "a\u202eb", "a.b", null, 7]) {
-    assert.ok(!K.honestName(bad), JSON.stringify(bad));
-  }
-  assert.strictEqual(K.NAME_MAX, 24);
-  assert.ok(/pub const NAME_MAX: usize = 24;/.test(RUST), "the same limit as key_card.rs");
-});
-
-// THE APP'S AND THE SERVER'S NAMES ARE NOBODY'S (the owner branch's seventh review, H1 (b)): the
-// same list as key_card.rs `RESERVED_NAMES`, folded the same way, so "System" and "Sy5tem" are
-// refused names on both, and a name merely containing one is not.
-// Seen red 2026-11-21 before reservedName existed: honestName("System") was true.
-test("the reserved names are key_card.rs's, folded the same way", () => {
-  const m = RUST.match(/pub const RESERVED_NAMES: &\[&str\] = &\[([^\]]*)\];/);
-  assert.ok(m, "key_card.rs lists RESERVED_NAMES");
-  assert.deepStrictEqual(K.RESERVED_NAMES, m[1].split(',').map((s) => s.trim().replace(/^"|"$/g, '')).filter(Boolean));
-  for (const bad of ["System", "SYSTEM", "Sys_tem", "Sy5tem", "5y5t3m", "humanity-os", "Hurnanity0S", "From_this_server", "Fr0mThi5Server", "4pp"]) {
-    assert.ok(K.reservedName(bad) && !K.honestName(bad), bad);
-  }
-  for (const ok of ["Systems", "Ada", "Serverly", "Apple", "Humanist", "SysAdmin"]) assert.ok(!K.reservedName(ok) && K.honestName(ok), ok);
-});
-
 // BUG-517 (2026-12-13): key cards as a carrier brings them, read the same in both apps. Every case of
 // scripts/tests/fixtures/key-card-strict-v1.json is parsed as the chat parses a frame (JSON.parse),
 // then read as a card, checked and its fields compared; key_card_tests.rs

@@ -10,23 +10,55 @@ use crate::relay::handlers::live_conns::is_placeholder_name;
 use crate::relay::relay::{RelayMessage, RelayState};
 use crate::relay::storage::erased_accounts::NameRegistered;
 use crate::relay::storage::names::NameChange;
-use humanity_protocol::key_card::reserved_name;
+use humanity_protocol::names::{self, Refusal};
 
 /// How many names one person may hold here: the one they go by and those they had.
 pub const NAMES_PER_PERSON: usize = 10;
 /// How many times one key may change its name in 24 hours: each change tells everyone.
 pub const NAME_CHANGES_PER_DAY: usize = 5;
 
-/// Whether `name` is written as a name may be: 1 to 24 letters (A to Z), digits, `_` or `-`, so no
-/// two names can look the same (a Cyrillic letter beside its Latin twin).
-pub fn well_formed(name: &str) -> bool {
-    (1..=24).contains(&name.len()) && name.chars().all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '-')
+/// Whether someone may go by `name` here, for what the name itself can say (names.rs `check`, any
+/// alphabet since 2026-12-22, docs/design/names.md). A placeholder is nobody's either.
+fn allowed(name: &str) -> Result<(), Refusal> {
+    names::check(name)?;
+    if is_placeholder_name(name) { Err(Refusal::Reserved) } else { Ok(()) }
 }
 
-/// Whether someone may go by `name` here: well formed, and neither a placeholder nor the app's or the
-/// server's own name.
-fn allowed(name: &str) -> bool {
-    well_formed(name) && !is_placeholder_name(name) && !reserved_name(name)
+/// Why a sign-in offering `name` is refused before anyone looks at who holds it, in words.
+pub fn sign_in_refusal(name: &str) -> Option<&'static str> {
+    Some(match names::check(name).err()? {
+        Refusal::Form => "A name is 1 to 24 letters of any alphabet, digits, dashes (-) and underscores (_), with no spaces.",
+        Refusal::Mixed => "That name mixes two alphabets, so it could pass for somebody else's. Write it in one.",
+        Refusal::Reserved => crate::relay::handlers::live_conns::RESERVED_NAME_REFUSED,
+    })
+}
+
+/// The keys of the people a line calls on by `@name`, each once. A call on `@everyone` or `@here`
+/// is on no one person (chat_access.rs).
+pub fn mentioned(state: &RelayState, line: &str) -> Vec<String> {
+    let mut all: Vec<String> = Vec::new();
+    names::mentions(line, |name| {
+        let keys = if matches!(name, "everyone" | "here") { Vec::new() } else { state.db.keys_for_name(name).unwrap_or_default() };
+        let somebody = !keys.is_empty();
+        all.extend(keys);
+        somebody
+    });
+    all.sort();
+    all.dedup();
+    all
+}
+
+/// The name over a player's head: their character's, unless it is one nobody may go by, or somebody
+/// else here could be taken for its wearer; then the name this server knows them by.
+pub async fn in_the_game(state: &RelayState, key: &str, character: &str) -> String {
+    // Each word tidied, so what the check read is what is shown: nothing unseen, nothing turning the text.
+    let character = character.split_whitespace().map(names::tidy).filter(|w| !w.is_empty()).collect::<Vec<_>>().join(" ");
+    let plain = names::tidy(&character);
+    if allowed(&plain).is_ok() && !state.db.is_anothers_name(&plain, key).unwrap_or(true) {
+        return character;
+    }
+    let known = state.peers.read().await.get(key).and_then(|p| p.display_name.clone());
+    known.filter(|n| !is_placeholder_name(n)).unwrap_or_else(|| "Anonymous".to_string())
 }
 
 /// The name a sign-in goes on with: a key this server already knows by a name keeps it, whatever its
@@ -36,7 +68,7 @@ pub fn at_sign_in(state: &RelayState, key: &str, offered: Option<String>) -> Opt
     if key.starts_with("bot_") {
         return offered;
     }
-    state.db.current_name_for_key(key).ok().flatten().filter(|n| allowed(n)).or(offered)
+    state.db.current_name_for_key(key).ok().flatten().filter(|n| allowed(n).is_ok()).or(offered.map(|n| names::tidy(&n)))
 }
 
 /// The name a signing-in socket goes on with once it is in the peer list. A change made while it was
@@ -65,20 +97,20 @@ pub fn my_name(key: &str, name: Option<&str>) -> RelayMessage {
 /// Someone asked to go by `asked` (the `name_change` frame, or `/nick`): the change with everyone
 /// told, or the reason it was refused, which changes nothing. Answered on every socket of theirs.
 pub async fn change(state: &Arc<RelayState>, key: &str, asked: &str) {
-    let asked = asked.trim();
     let answer = |name: Option<String>, was: Option<String>, refused: Option<&str>| RelayMessage::MyName {
         to: key.to_string(),
         name,
         was,
-        asked: Some(asked.chars().take(64).collect()),
+        asked: Some(asked.trim().chars().take(64).collect()),
         refused: refused.map(str::to_string),
     };
     let now_called = state.db.current_name_for_key(key).ok().flatten().filter(|n| !is_placeholder_name(n));
-    let refused = match try_change(state, key, asked, now_called.is_some()).await {
+    let name = names::tidy(asked);
+    let refused = match try_change(state, key, &name, now_called.is_some()).await {
         Ok(Done::Changed { was, keys }) => {
-            tell_everyone(state, was.as_deref(), asked, &keys).await;
+            tell_everyone(state, was.as_deref(), &name, &keys).await;
             for k in &keys {
-                let mut told = answer(Some(asked.to_string()), was.clone(), None);
+                let mut told = answer(Some(name.clone()), was.clone(), None);
                 if let RelayMessage::MyName { to, .. } = &mut told {
                     *to = k.clone();
                 }
@@ -100,12 +132,7 @@ enum Done {
 /// Every rule, in order; `Err` is the reason's word (the apps hold its sentence, `names.refused.*`
 /// in data/i18n/en.json).
 async fn try_change(state: &Arc<RelayState>, key: &str, name: &str, has_name: bool) -> Result<Done, &'static str> {
-    if !well_formed(name) {
-        return Err("form");
-    }
-    if !allowed(name) {
-        return Err("reserved");
-    }
+    allowed(name).map_err(Refusal::word)?;
     if changed_too_often(state, key).await {
         return Err("too_often");
     }
@@ -114,6 +141,7 @@ async fn try_change(state: &Arc<RelayState>, key: &str, name: &str, has_name: bo
             Ok(NameChange::Changed { was, keys }) => Done::Changed { was: Some(was), keys },
             Ok(NameChange::Same) => return Ok(Done::Same),
             Ok(NameChange::Taken) => return Err("taken"),
+            Ok(NameChange::Alike) => return Err("alike"),
             Ok(NameChange::ReleasedFromYou) => return Err("held"),
             Ok(NameChange::TooMany) => return Err("too_many"),
             Ok(NameChange::NoName) => return Err("fault"),
@@ -130,6 +158,7 @@ async fn try_change(state: &Arc<RelayState>, key: &str, name: &str, has_name: bo
         match state.db.register_name_unless_erased(name, key) {
             Ok(NameRegistered::Registered) => {}
             Ok(NameRegistered::Taken) => return Err("taken"),
+            Ok(NameRegistered::Alike) => return Err("alike"),
             Ok(NameRegistered::ReleasedFromYou { .. }) => return Err("held"),
             Ok(NameRegistered::ErasedHere) => return Err("fault"),
             Err(e) => {

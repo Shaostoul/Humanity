@@ -195,7 +195,7 @@ pub async fn forget_statuses_of_released(state: &RelayState, names: &[String]) {
 /// The keys of the sockets open now under `name` (a released name's holders).
 pub async fn keys_signed_in_as(state: &RelayState, name: &str) -> Vec<String> {
     state.peers.read().await.values()
-        .filter(|p| p.display_name.as_deref().is_some_and(|n| n.eq_ignore_ascii_case(name)))
+        .filter(|p| p.display_name.as_deref().is_some_and(|n| humanity_protocol::names::same(n, name)))
         .map(|p| p.public_key_hex.clone())
         .collect()
 }

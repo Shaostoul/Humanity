@@ -44,8 +44,6 @@ pub const COPY_TAG: &str = "hum/profile/v1";
 /// The longest bio, in characters (after the relay's clean-up), the same on both apps and both
 /// servers. Was `msg_handlers::BIO_MAX_CHARS` until 2026-10-12.
 pub const BIO_MAX_CHARS: usize = 280;
-/// The longest name, in bytes (names are ASCII: letters, digits, `_` and `-`).
-pub const NAME_MAX_BYTES: usize = 24;
 /// Each link set (a JSON object, profile_links.rs), in bytes: the public `socials` and the
 /// `socials_for_friends` alike. 1,024 until 2026-11-29, when the links became one place for every
 /// account a person has elsewhere (operator: "I have a lot of social media accounts").
@@ -262,7 +260,7 @@ pub fn limits_refusal(public_key: &str, c: &PublicCopy) -> Option<&'static str> 
 }
 
 /// The field half of [`within_limits`]:
-/// - the name is empty (a withdrawal) or 1 to 24 of `A-Z a-z 0-9 _ -`;
+/// - the name is empty (a withdrawal) or one a person may take (names.rs `check`);
 /// - a withdrawal has every other field empty and links `"{}"`;
 /// - the bio is at most 280 characters and holds no `<` or `>` (the save removes both);
 /// - links are one link set (profile_links.rs `refusal`): a JSON object of at most 2,048 bytes;
@@ -284,9 +282,9 @@ pub fn fields_refusal(c: &PublicCopy) -> Option<&'static str> {
     if !one_line {
         return Some("a line break outside the bio");
     }
-    if c.name.len() > NAME_MAX_BYTES || !c.name.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_' || b == b'-') {
-        // Never empty here: an empty name is a withdrawal, checked above.
-        return Some("the name is longer than 24 bytes or holds a character other than letters, digits, _ or -");
+    // Never empty here: an empty name is a withdrawal, checked above.
+    if crate::names::check(&c.name).is_err() {
+        return Some("the name is one no server lets a person take (names.rs)");
     }
     if c.bio.chars().count() > BIO_MAX_CHARS || c.bio.contains(['<', '>']) {
         return Some("the bio");

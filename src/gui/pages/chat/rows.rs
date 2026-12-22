@@ -208,6 +208,8 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, activ
     // short messages (operator feedback 2026-05-12).
     let mut deferred_avatars: Vec<crate::gui::widgets::row::DeferredAvatar> = Vec::new();
 
+    // The people a line can call on, by folded name; filled at the first line with an `@`.
+    let mut people: Option<std::collections::HashMap<String, &crate::gui::ChatUser>> = None;
     for msg in &filtered {
         // The app's own voice (origin set only by local code): its mark, no name, none of a member's
         // row (widgets/app_line.rs; the owner branch's seventh review, H1 (a)). Any other row is
@@ -376,50 +378,19 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, activ
             let reactions = crate::engine::block::visible_reactions(state, &msg.reactions);
             let pill_width = compute_pill_width(ui.ctx(), theme, &msg.timestamp, &reactions);
 
-            // Parse @mentions that resolve to a known user, for
-            // accent highlighting + click-to-open-modal (Discord-
-            // style). Longest-match against the user list so
-            // multi-word names like "@Deploy Bot" work. Ranges
-            // are char-indexed into display_text. Operator
-            // request 2026-05-15.
+            // The @mentions of people here, highlighted and opening their profile (operator
+            // request 2026-05-15), read as every part of the app and the server reads them (core
+            // `names::mentions`). Ranges are char-indexed into display_text.
             let mut mention_ranges: Vec<(usize, usize)> = Vec::new();
             let mut mention_targets: Vec<(String, String)> = Vec::new();
-            {
-                let chars: Vec<char> = display_text.chars().collect();
-                let mut i = 0;
-                while i < chars.len() {
-                    if chars[i] == '@' {
-                        let after: String = chars[i + 1..].iter().collect();
-                        let after_lower = after.to_lowercase();
-                        let mut best: Option<&crate::gui::ChatUser> = None;
-                        let mut best_len = 0usize;
-                        for u in &state.chat.chat_users {
-                            if u.name.is_empty() { continue; }
-                            let nl = u.name.to_lowercase();
-                            if after_lower.starts_with(&nl) {
-                                let nlen = u.name.chars().count();
-                                // Boundary: char after the name
-                                // must be missing or non-word so
-                                // "@Eve" doesn't match user "Ev".
-                                let boundary_ok = after
-                                    .chars()
-                                    .nth(nlen)
-                                    .map(|c| !c.is_alphanumeric())
-                                    .unwrap_or(true);
-                                if boundary_ok && nlen > best_len {
-                                    best = Some(u);
-                                    best_len = nlen;
-                                }
-                            }
-                        }
-                        if let Some(u) = best {
-                            mention_ranges.push((i, 1 + best_len));
-                            mention_targets.push((u.name.clone(), u.public_key.clone()));
-                            i += 1 + best_len;
-                            continue;
-                        }
-                    }
-                    i += 1;
+            if display_text.contains('@') {
+                use humanity_protocol::names::{folded, mentions};
+                // A bot's name may hold spaces; a mention writes each as `-`.
+                let people = people.get_or_insert_with(|| state.chat.chat_users.iter().map(|u| (folded(&u.name.replace(' ', "-")), u)).collect());
+                for (at, name) in mentions(&display_text, |n| people.contains_key(n)) {
+                    let Some(u) = people.get(&folded(name)) else { continue };
+                    mention_ranges.push((display_text[..at.start].chars().count(), 1 + name.chars().count()));
+                    mention_targets.push((u.name.clone(), u.public_key.clone()));
                 }
             }
 

@@ -72,7 +72,11 @@ pub(crate) fn room_line(
         return None;
     }
     let me = gs.profile.profile_public_key.as_str();
-    let kind = if n::is_mention(content, my_name) {
+    let goes_by = |name: &str| {
+        let folded = humanity_protocol::names::folded;
+        gs.chat.chat_users.iter().any(|u| folded(&u.name) == name)
+    };
+    let kind = if n::is_mention(content, my_name, goes_by) {
         "mention"
     } else if !me.is_empty() && reply_to_from == Some(me) {
         "reply"

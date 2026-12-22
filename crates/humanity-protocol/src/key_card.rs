@@ -466,60 +466,6 @@ pub fn judge_at(key_hex: &str, positions: Asked, typed: &str) -> Typed {
     }
 }
 
-// ── The names a relay lists (the third review's M2) ──
-
-/// The longest name an honest relay lets a person take (relay.rs `identify`).
-pub const NAME_MAX: usize = 24;
-
-/// Whether `name` is one an honest relay could list: 1 to [`NAME_MAX`] letters, digits, `_` or
-/// `-` (the rule relay.rs `identify` holds every name to). Anything else (spaces, brackets, a
-/// fingerprint written into the name) came from a relay that is not following its own rules, so the
-/// owner's picker shows it as a refused name in words, never the text itself. A reserved name
-/// ([`reserved_name`]) is not honest either: an honest relay refuses it at identify. The website's
-/// twin is web/shared/key-card.js `honestName`.
-pub fn honest_name(name: &str) -> bool {
-    !name.is_empty() && name.len() <= NAME_MAX && name.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_' || b == b'-') && !reserved_name(name)
-}
-
-/// The names that belong to the app's own voice and the server's (the owner branch's seventh review,
-/// H1 (b), 2026-11-21): a member named "System" wrote lines that looked like the app's own. Nobody
-/// may take one of these, or a name that folds to one of them ([`fold_name`]). The relay refuses
-/// them at identify (relay.rs) and on the bot route (api.rs); the website's twin is
-/// web/shared/key-card.js `RESERVED_NAMES`, held to this list by scripts/tests/key-card-web.test.js.
-pub const RESERVED_NAMES: &[&str] = &["System", "HumanityOS", "HumanityOSApp", "Humanity", "UnitedHumanity", "FromThisServer", "ThisServer", "Server", "App"];
-
-/// A name folded for the reserved-name check: lower case, `_` and `-` dropped, and the ASCII
-/// lookalikes an honest name can hold read as the letter they imitate (0 o, 1 l, i l, 2 z, 3 e, 4 a,
-/// 5 s, 6 g, 7 t, 8 b, 9 g, then "rn" m and "vv" w), so "Sy5tem", "SYS_TEM" and "Hurnanity0S" all
-/// fold to a reserved name. Only names of the honest set's letters matter: anything else is refused
-/// by [`honest_name`] already.
-pub fn fold_name(name: &str) -> String {
-    let mapped: String = name
-        .chars()
-        .filter(|c| *c != '_' && *c != '-')
-        .map(|c| match c.to_ascii_lowercase() {
-            '0' => 'o',
-            '1' | 'i' => 'l',
-            '2' => 'z',
-            '3' => 'e',
-            '4' => 'a',
-            '5' => 's',
-            '6' | '9' => 'g',
-            '7' => 't',
-            '8' => 'b',
-            other => other,
-        })
-        .collect();
-    mapped.replace("rn", "m").replace("vv", "w")
-}
-
-/// Whether `name` is one of [`RESERVED_NAMES`], in any case and through any lookalike
-/// [`fold_name`] reads.
-pub fn reserved_name(name: &str) -> bool {
-    let folded = fold_name(name);
-    RESERVED_NAMES.iter().any(|r| fold_name(r) == folded)
-}
-
 /// The pinned words, kept in THIS file because the website's test (scripts/tests/key-card-web.test.js)
 /// reads the expected literal out of it and holds web/shared/key-card.js `cardText` to it.
 #[cfg(test)]
@@ -646,36 +592,6 @@ mod pinned {
         assert_eq!(judge_at(&key, at, "0000 0000 0000 0000"), Typed::Mismatched, "a wrong set of four is a mismatch");
         assert_eq!(judge_at(&key, at, &groups_at(&fp, [0, 1, 2, 3])), Typed::Mismatched, "the right key's groups at other positions");
         assert_eq!(judge_at(&key, at, &format!("{} 0", groups_at(&fp, at))), Typed::Short, "seventeen characters are not four groups");
-    }
-
-    /// THE NAME RULE IS THE HONEST RELAY'S (relay.rs `identify`: 1 to 24 of [A-Za-z0-9_-]), so a
-    /// relay that writes a fingerprint into a name has it refused.
-    /// Seen red 2026-11-21 (run by mutation, scratchpad ownfix5-rust-mutants2.js) with `honest_name`
-    /// allowing spaces and brackets: "Bea " passed (the decorated name stays refused by its length).
-    #[test]
-    fn the_name_rule_is_the_honest_relays() {
-        for ok in ["Bea", "a", "Cal_2", "x-y", &"z".repeat(24)] {
-            assert!(honest_name(ok), "{ok}");
-        }
-        for bad in ["", "Bea (3fa2 91c0 77de 0b4e 5a19 c2d0)", "Bea ", "Bé", &"z".repeat(25), "a\u{202e}b", "a.b"] {
-            assert!(!honest_name(bad), "{bad:?}");
-        }
-    }
-
-    /// THE APP'S AND THE SERVER'S NAMES ARE NOBODY'S (the seventh review, H1 (b)): "System" and its
-    /// lookalikes are refused, in any case; names merely containing one are not.
-    /// Seen red 2026-11-21 before `reserved_name` existed: `honest_name("System")` was true, and with
-    /// the fold's digit map removed "Sy5tem" and "Hurnanity0S" passed.
-    #[test]
-    fn the_apps_and_servers_names_are_nobodys() {
-        for bad in ["System", "system", "SYSTEM", "Sys_tem", "Sy5tem", "5y5t3m", "HumanityOS", "humanity-os", "Hurnanity0S", "HumanityOSApp", "FromThisServer", "From_this_server", "Fr0mThi5Server", "Server", "App", "4pp"] {
-            assert!(reserved_name(bad), "{bad}");
-            assert!(!honest_name(bad), "{bad}");
-        }
-        for ok in ["Systems", "Ada", "Bea", "Serverly", "Apple", "Humanist", "SysAdmin"] {
-            assert!(!reserved_name(ok), "{ok}");
-            assert!(honest_name(ok), "{ok}");
-        }
     }
 }
 

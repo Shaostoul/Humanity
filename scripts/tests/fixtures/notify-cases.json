@@ -151,6 +151,9 @@
     { "text": "@Benj and @Ben", "name": "Ben", "mentioned": true },
     { "text": "@zoë hi", "name": "Zoë", "mentioned": true },
     { "text": "@ben", "name": "", "mentioned": false },
+    { "text": "@小明在吗", "name": "小明", "mentioned": true },
+    { "text": "@小明明在吗", "name": "小明", "others": ["小明明"], "mentioned": false },
+    { "text": "@Grok-Bot look", "name": "Grok", "others": ["Grok-Bot"], "mentioned": false },
     { "text": "@", "name": "Ben", "mentioned": false }
   ],
   "clocks": [
