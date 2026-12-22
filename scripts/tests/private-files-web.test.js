@@ -764,6 +764,7 @@ async function loadChat(me, opts = {}) {
   run("shared/video-poster.js"); // a posted video's poster picture (2026-11-06), before app.js
   run("shared/video-dock.js"); // the dock a playing video scrolled away moves into (2026-11-06, rung 3), before app.js
   run("shared/chat-commands.js"); // what a typed command is (2026-12-21), as web/chat/index.html loads it before app.js
+  run("shared/message-links.js"); // what in a message is a link (2026-12-22), before app.js the same way
   run("chat/app.js");
   run("chat/chat-my-name.js"); // who I am here, and what a command does
   vm.runInContext(fs.readFileSync(path.join(__dirname, "key-pins-shim.js"), "utf8"), ctx, { filename: "key-pins-shim.js" }); // stand-in keys pinned as checked cards (key cards, 2026-10-22)

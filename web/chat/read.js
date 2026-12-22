@@ -71,7 +71,8 @@
     try { history.replaceState(history.state, '', location.pathname + location.search + want); } catch (e) { /* fine */ }
   }
 
-  /** One post as a list row: who, when, the words; all of it text. */
+  /** One post as a list row: who, when, the words; all of it text (a named link's address beside
+   *  its words, /shared/message-links.js). */
   function row(msg) {
     const li = document.createElement('li');
     li.className = 'read-line';
@@ -85,7 +86,7 @@
     when.textContent = ts ? new Date(ts).toLocaleString() : '';
     const words = document.createElement('div');
     words.className = 'read-words';
-    words.textContent = String(msg.content || '');
+    words.textContent = HosMessageLinks.plainWords(msg.content);
     li.append(who, when, words);
     return li;
   }

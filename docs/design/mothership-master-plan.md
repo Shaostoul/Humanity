@@ -930,6 +930,29 @@ percentage is the share of the view that comes through.
   into the homestead lane's streets if it stays. The front wall and the observatory wait for the
   discs' and the mast's pass. Question 40, decided.
 
+### 1.22 Direction 2026-12-22: animals in sections, a gene vault in every ring and disc, and a ship that seals
+
+His words, answering what herds a ring keeps and whether its air may ever fail:
+
+> "Maybe we should grid the drum and assign sections to various animals? What livestock animals can
+> share a living area and which can't? We should add a genetic vault to ever mothership ring and disc
+> containing the DNA of all the creatures of Earth. Heavily shielded from radiation and damage. Top tier
+> materials"
+
+> "I guess we should plan for that in the ship design. Like shutters or something that can seal the area
+> in the event of decompression? An alien invasion is an event that'll happen. Including of infinite
+> different alien species. From techy to animalistic to demons to whatever else we can dream up."
+
+Planned the same day, each in its own document, with nothing built. Each ends with what is his to decide:
+
+- **Animals:** a pasture belt one row pair deep round each ring's disc end, which the herds walk in 94.5
+  days; who can share ground with whom; the parks left to people ([ship-animals.md](ship-animals.md)). It
+  would take 474 of a ring's homes.
+- **The gene vault:** every named species, up to 50 individuals each, asleep in a 24 m room behind 2.4 m
+  of steel; about 50,000 t each, two in a ring and one in the disc ([gene-vault.md](gene-vault.md)).
+- **Sealing:** a holed hall stays open and the ring's air feeds it through flaps in the deck; small rooms
+  shut ([ship-life-support.md](ship-life-support.md) section 13).
+
 ## 2. Where the pieces disagree, and how this plan settles them
 
 | Conflict | The sources | This plan (Proposal unless quoted above) |

@@ -19,6 +19,7 @@ Results on 2026-12-22:
 |---|---|
 | Seeds that got stuck, of 100,000 | 0 (365 before a plain "pain" was added to the fears for species nothing else fitted) |
 | Kinds of answer (fight, hide, place, end) | two: 2.9%; three: 29.1%; all four: 68.0% |
+| Species with only an emptied lock or a cold room for their second kind of answer | 279, drawn again (the ship cannot empty a hall: ship-life-support.md 13.3) |
 | Every legal part list | 71,657,558, of which animal-like 61.6 million and the other four 1.9 to 3.0 million each |
 | Different at a glance (body, skin, movement, weapon, mind) in 100,000 seeds | 7,824 |
 | Draws thrown away by the "not like the last five" rule | 0.19 an attack, 4 at worst |

@@ -120,6 +120,44 @@ fn the_line_above_the_box_says_who_reads_and_its_word_opens_the_card() {
     frame(&ctx, &theme, &mut dm, Vec::new());
     let out = frame(&ctx, &theme, &mut dm, Vec::new());
     assert!(find_text_in_shapes(&out.shapes, t("chat.access_read_anyone")).is_none(), "a direct message is no channel");
+
+    // The scratchpad's notes stay on this device: opened from #global, it says nothing of who can
+    // read #global (GitHub #93, where the website's did).
+    let mut notes = chat_on("global", ReadLevel::Anyone, PostLevel::Members, "");
+    notes.chat.chat_active_channel = "scratchpad".into();
+    frame(&ctx, &theme, &mut notes, Vec::new());
+    let out = frame(&ctx, &theme, &mut notes, Vec::new());
+    assert!(find_text_in_shapes(&out.shapes, t("chat.access_read_anyone")).is_none(), "the scratchpad is no channel");
+}
+
+/// A NAMED LINK ON THE CHAT PAGE (GitHub #94): the release bot's post shows its link's words with
+/// the site they open beside them, nothing of the brackets it is written with; the same post from a
+/// member below Verified shows the whole address instead, as plain words.
+#[test]
+fn a_named_link_shows_its_words_and_its_site() {
+    let ctx = crate::gui::headless::context();
+    crate::gui::fonts::install_font_fallbacks(&ctx);
+    let theme = crate::gui::theme::load_theme();
+    let drawn = |from: &str| {
+        let mut state = chat_on("announcements", ReadLevel::Anyone, PostLevel::Members, "");
+        state.chat.chat_messages.push(ChatMessage {
+            sender_key: from.into(),
+            sender_name: "Poster".into(),
+            channel: "announcements".into(),
+            timestamp_ms: 1_790_000_000_000,
+            content: "Out now: [Release notes](<https://a.example/v1>)".into(),
+            ..Default::default()
+        });
+        for _ in 0..3 {
+            frame(&ctx, &theme, &mut state, Vec::new());
+        }
+        frame(&ctx, &theme, &mut state, Vec::new())
+    };
+    let bot = drawn("bot_deploy");
+    assert!(find_text_in_shapes(&bot.shapes, "Out now: Release notes (a.example)").is_some(), "the words, then the site they open");
+    assert!(find_text_in_shapes(&bot.shapes, "[Release notes]").is_none(), "none of the marks it is written with");
+    let member = drawn("stranger");
+    assert!(find_text_in_shapes(&member.shapes, "Out now: Release notes (https://a.example/v1)").is_some(), "below Verified: the whole address, as plain words");
 }
 
 /// A POSTER BELOW VERIFIED HAS THEIR LINKS DRAWN AS PLAIN WORDS: their line is not one whose
