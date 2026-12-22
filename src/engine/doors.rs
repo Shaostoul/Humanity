@@ -56,13 +56,7 @@ pub(crate) fn tick(state: &mut EngineState) {
         .chain(crate::engine::crowd_walk::door_actors(state))
         .collect();
     let others: Vec<Vec3> = others_moving.iter().map(|o| o.0).collect();
-    let animals: Vec<Vec3> = state
-        .game_world
-        .world
-        .query::<(&humanity_core::ecs::components::Transform, &humanity_core::ecs::components::Creature)>()
-        .iter()
-        .map(|(t, _)| t.position)
-        .collect();
+    let animals = animals_a_door_opens_for(&state.game_world.world);
     // Snapshot the per-door manual-open flags (v0.567) so the loop can read them while it holds a
     // &mut on door_panels (a disjoint-field borrow the checker won't always see through).
     let manual = state.door_manual_open.clone();
@@ -236,4 +230,38 @@ fn hand_door_actors(
         }
     }
     out
+}
+
+/// Where the animals stand that the automatic doors open for: every creature but a hostile one
+/// (`humanity_systems::ai::hostile`). The hens come and go by the coop's door; an attacker or a wolf
+/// at a shut door stays outside it (alien invasions rung 1, 2026-12-22).
+fn animals_a_door_opens_for(world: &hecs::World) -> Vec<Vec3> {
+    use humanity_core::ecs::components::{AIBehavior, Creature, Transform};
+    world
+        .query::<(&Transform, &Creature, Option<&AIBehavior>)>()
+        .iter()
+        .filter(|(_, _, ai)| !ai.is_some_and(humanity_systems::ai::hostile))
+        .map(|(t, _, _)| t.position)
+        .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A hen by itself opens a door, and a wolf or a hen put on the attackers' side does not (every
+    /// creature did, so an attacker would have let itself in).
+    #[test]
+    fn a_door_opens_for_the_hens_and_never_for_an_attacker_or_a_wolf() {
+        let csv = std::fs::read(std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data/creatures.csv")).expect("creatures.csv reads");
+        let reg = humanity_systems::livestock::CreatureRegistry::from_csv(&csv).expect("creatures.csv parses");
+        let mut world = hecs::World::new();
+        let mut spawn = |species: &str, x: f32| {
+            let def = reg.get(species).expect("the species is there");
+            humanity_systems::livestock::spawn_creature_at(&mut world, def, None, Vec3::new(x, 0.0, 0.0), [1.0; 3])
+        };
+        let (_hen, _wolf, hen_attacking) = (spawn("chicken", 1.0), spawn("wolf", 2.0), spawn("chicken", 3.0));
+        humanity_systems::ai::make_attacker(&mut world, hen_attacking);
+        assert_eq!(animals_a_door_opens_for(&world), vec![Vec3::new(1.0, 0.0, 0.0)]);
+    }
 }

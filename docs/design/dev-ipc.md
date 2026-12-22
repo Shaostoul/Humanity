@@ -139,7 +139,7 @@ pin. `poll_showcase_request` takes its keys in a fixed order, so a request namin
 the way it always has:
 
 - **the simulation's verbs** (`verbs::KEYS`: `walk`, `illness`, `gameplay`, `face`, `hold`,
-  `console`, `time`, `time_scale`, `weather`, `enter`, `cam`) are parsed into `verbs::Verb` and run
+  `console`, `time`, `time_scale`, `weather`, `enter`, `cam`, `spawn_creature`) are parsed into `verbs::Verb` and run
   by `engine/verbs.rs`. The headless transport, `HumanityOS --sim verbs -` (`engine/sim_verbs.rs`),
   reads the same verbs as JSON lines on standard input and refuses any key the table does not hold;
 - **the picture's pins** (clouds, shadows, the HUD, the field of view, the wind, `music_intensity`,

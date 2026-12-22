@@ -81,8 +81,8 @@ pub(crate) fn run(state: &mut EngineState) {
                         // AIBehavior to placed farm animals (which knocked
                         // them out of anchored grazing). Hostile ON maps to
                         // "predator" -- the one behavior that actually hunts
-                        // the PLAYER ("aggressive" targets by faction and no
-                        // creature has a Faction, so it never attacked anyone).
+                        // the PLAYER ("aggressive" targets by faction, and a
+                        // creature has one only when spawned as an attacker).
                         let orig = state.gui_state.world_dev.cheat_edit_behavior_orig.clone();
                         let orig_hostile = !orig.is_empty() && orig != "passive";
                         if state.gui_state.world_dev.cheat_edit_hostile == orig_hostile {

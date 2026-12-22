@@ -10738,3 +10738,37 @@ does something: optical fibre with the fibre machine (ore-to-parts.md rung 4), e
 - **Cause**: the line used the orbit lines' renderer, which is always one pixel. The rings of what you track kept 48 points from every edge of the screen, and the hotbar's top is 60 from the bottom. Nothing kept the machines' cards off the guide's words.
 - **Fix**: the next 40 m of the way are a strip 10 cm wide (`push_strip`, `src/engine/guide.rs`). Every ring keeps over the hotbar, arrow and words too, and a machine's card or name that would touch the guide's words is left out while it would, its dot kept (`room` and `guide_rect`, `src/gui/pages/hud_markers.rs`, moved out of `hud.rs`).
 - **Held by**: `the_strip_lies_along_the_way` (`src/engine/guide.rs`), `a_target_out_of_view_is_pinned_to_the_edge_it_is_toward` (`src/gui/pages/hud_markers.rs`) and `a_machines_card_gives_way_to_the_guides_words` (`src/gui/pages/hud.rs`), each seen red on 2026-12-22. Looked at again in the game at the same five spots: the strip is plain on the pale street, the ring and words stand over the hotbar, and the bench keeps only its dot while the words are there.
+
+## BUG-664: a hunting creature went to where you last appeared, not to where you are (FIXED 2026-12-22, found 2026-12-22)
+
+- **Found by**: the first run of the test that puts one attacker at the real home's front door (alien invasions rung 1). The player walked out past it, and it stood 1.5 m away and never bit.
+- **Cause**: creatures read the player entity's `Transform`. Only spawning, a teleport and driving write it; walking moves the camera, which is the player in first person. It is also their eye, not their feet, so a creature standing on the floor was never nearer than 1.7 m. The old 5 m bite hid both. The quests had the same fault (2026-10-04, the Travel steps). The Cheats page used the same height, so every creature it spawned hung 1.7 m up.
+- **Fix**: the engine publishes where the player's feet are every frame (`creature_ground::player_feet`), creatures hunt and bite that, and the Cheats page stands a creature on the floor.
+- **Tests**: every test in `ai/attacker_tests.rs` now keeps the player entity where it last appeared, in the attacker's own room; `an_attacker_stays_outside_the_home_until_a_door_opens` (`src/engine/creature_ground.rs`) checks both in the real home.
+
+## BUG-665: an ability's range is measured from where you last appeared (OPEN, found 2026-12-22)
+
+- **Found**: with BUG-664. Read in the code, not tried in the game.
+- **Cause**: `crates/humanity-systems/src/abilities.rs`, about line 280, measures from the player entity's `Transform`, which walking does not move. After a walk, an ability refuses a target beside you as out of range, or reaches one beside where you appeared.
+- **Fix (planned)**: measure from the player's feet that BUG-664 publishes (`ai::PLAYER_FEET_KEY`), with a test that leaves the entity behind.
+
+## BUG-667: your own swing reaches a creature through a wall or a shut door (OPEN, found 2026-12-22)
+
+- **Found**: looking at the first attacker in the game. With the front door shut between them, the game still offered "Hive Drone - 1-9 casts, F swings". The swing itself is read in the code, not tried.
+- **Cause**: the creature you face (`src/engine/frame_look_env.rs`, `targeted_livestock`) and `combat::player_swing` ask only how far away it is, never what stands between. The distance is also from your eye to its feet, so standing next to a small creature already uses up most of a bare hand's reach.
+- **Fix (planned)**: with BUG-665, measure both from the player's feet and ask `CreatureGround::between`, as a creature's bite does.
+
+## BUG-668: going to united-humanity.us/#start left "What brought you here?" shut (FIXED 2026-12-22, found 2026-12-22)
+
+- **Found by**: the orchestrator, checking the address before the operator shares it.
+- **Cause**: two in `web/pages/index-app.js`. With the homepage already open in the tab, going to `/#start` loads nothing, only the address's end changes, and nothing listened for that. On a fresh load it opened only once every feed had answered, so a slow one kept it shut and a failed data file kept it shut for good.
+- **Fix**: `startByAddress` opens it before anything is fetched, scrolls to it again once its choices are drawn, and answers the browser's `hashchange`.
+- **Tests**: "13b" in `scripts/tests/front-door-web.test.js` (a feed down, and no feed answering) and "the address /#start opens the question" in `scripts/tests/front-door-look-web.test.js` (loaded fresh and typed with the page open, on a desktop window and a phone's), each seen red on the page before it.
+
+## BUG-669: Settings on the website could say "Asking the server…" beside your name for good (FIXED 2026-12-22, found 2026-12-22)
+
+- **Found by**: the orchestrator, after Grok read that line in Settings, Account. Grok most likely looked before the answer came: the server sends the name straight after every sign-in and closes a socket that has not signed in within its window, and a refusal, a dropped connection and a browser with no account each had their words already.
+- **Cause**: the wait itself had no end (`web/pages/settings-account.js`). On a connection that goes quiet without closing, or after a Save nobody answers, nothing ever changed the line. It also said "Asking" while a locked key was still waiting for its passphrase, before any server was asked.
+- **Fix**: after ten seconds the line says the server has not answered yet (`names.no_answer`), and an answer that comes later still shows. "Asking" is said only once there is a key to ask with.
+- **Tests**: "3c" in `scripts/tests/settings-account-web.test.js`, seen red on the page before it.
+- **The desktop app**: `src/gui/pages/own_name.rs` says "Asking" only after Save, lists only servers it is signed in to, and clears it at the next sign-in, so only a link that goes quiet without dropping could hold it there. Not changed.

@@ -132,6 +132,9 @@ pub(crate) fn load_data_registries(store: &mut DataStore, data_dir: &Path) {
     // CreatureRegistry (v0.751, ladder rung 7): creatures.csv finally gets
     // its loader. Read by the livestock spawn + walk-up collect bridges.
     put(store, data_dir, "creatures.csv", "creature_registry", humanity_systems::livestock::CreatureRegistry::from_csv);
+    // How creatures walk when they are after somebody (alien invasions rung 1, 2026-12-22). Read
+    // by engine/creature_ground.rs.
+    put(store, data_dir, "crowd/creatures.ron", crate::engine::creature_ground::PARAMS_KEY, crate::engine::creature_ground::params_from_ron);
     // What each kept animal eats and drinks, and what going without does
     // (2026-10-12, first-hour audit S6). Read by the livestock tick.
     {

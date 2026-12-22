@@ -133,7 +133,7 @@ impl Session {
     }
 
     /// Step for `s` simulation seconds (rounded to whole steps; none for 0).
-    fn step_for(&mut self, s: f64) -> u64 {
+    pub(crate) fn step_for(&mut self, s: f64) -> u64 {
         let n = (s.clamp(0.0, MAX_STEP_S) / f64::from(STEP_S)).round() as u64;
         for _ in 0..n {
             self.step();

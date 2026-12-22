@@ -73,7 +73,7 @@ function network(answers) {
 /** The ids index.html gives the script, made in the stand-in document (and checked to be in the page). */
 const IDS = ["fd-welcome", "fd-welcome-name", "fd-welcome-join", "fd-welcome-error", "fd-q", "fd-results", "fd-start", "fd-menu", "fd-cards", "fd-cards-note", "start", "fd-back", "fd-back-words", "fd-change", "fd-goals", "fd-answer"];
 const TAGS = { "fd-welcome-name": "input", "fd-q": "input", "fd-welcome-join": "button", "fd-change": "button", "fd-start": "a" };
-const HIDDEN = ["fd-welcome", "fd-results", "fd-cards-note", "fd-back", "fd-answer"];
+const HIDDEN = ["fd-welcome", "fd-results", "fd-cards-note", "fd-back", "fd-answer", "start"];
 
 async function boot(o) {
   o = o || {};
@@ -513,4 +513,17 @@ test("13. Start here opens its question right under the button, not at the page'
   const js = fs.readFileSync(path.join(ROOT, "web", "pages", "index-app.js"), "utf8");
   assert.ok(/function openStart\(\)[\s\S]{0,200}sec\.hidden = false/.test(js), "the button shows it");
   assert.ok(/stored\(GOAL_KEY\);\s*if \(saved\) \{ openStart\(\);/.test(js), "a choice made before shows it at once");
+});
+
+test("13b. an address ending in #start opens the question, even while a feed fails or hangs", async () => {
+  // Red 2026-12-22 on the page before it (BUG-668): it opened only after every feed had answered.
+  const down = await boot({ location: { hash: "#start" }, answers: { "/api/front-door": 500 } });
+  assert.equal(down.doc.getElementById("start").hidden, false, "with the updates down");
+  assert.equal(down.doc.getElementById("fd-start").getAttribute("aria-expanded"), "true");
+  // No feed answers at all: start() never settles, so look without waiting for it.
+  const doc = H.fakeDocument();
+  for (const id of IDS) { const e = doc.createElement(TAGS[id] || "div"); e.setAttribute("id", id); e.hidden = HIDDEN.includes(id); doc.body.appendChild(e); }
+  const env = { document: doc, fetch: () => new Promise(() => {}), storage: H.fakeStorage(), t, hint, icon: () => "", fd: FD, location: { search: "", hash: "#start" }, now: () => 0, widthOf: () => 1068, scrollTo: () => {} };
+  PAGE.createFrontDoor(env).start();
+  assert.equal(doc.getElementById("start").hidden, false, "before any feed answers");
 });

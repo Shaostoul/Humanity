@@ -7,13 +7,15 @@
 //  1. Account shows the account's key and the name THIS SERVER knows, not one kept in a setting.
 //  2. Save asks the server, spaces as dashes; its yes is shown and kept for Chat, its no changes
 //     nothing and says why, and a name that cannot be one is never sent.
-//  3. A connection that is down: the name waits for it. No account in this browser: said.
+//  3. A connection that is down: the name waits for it. No account in this browser: said. A server that
+//     says nothing: said after ten seconds, and its answer still shows when it comes.
 //  4. Replacing the account warns first and does nothing on Cancel; then the new key is in, what was
 //     the old one's is out, and the page comes back showing the new recovery phrase.
 //  5. The reasons the server refuses a name for are the ones the apps have words for.
 //
 // Seen red 2026-12-21: with the page not taking the server's word (1 and 2: "Old-Name" stayed); with onName keeping a
-// refused name (2); with replaceAccount not waiting for the answer (4: "nothing on Cancel").
+// refused name (2); with replaceAccount not waiting for the answer (4: "nothing on Cancel"). Red 2026-12-22 on the page
+// before BUG-669: "Asking the server…" stood for good (3c).
 "use strict";
 const test = require("node:test");
 const assert = require("node:assert");
@@ -42,6 +44,7 @@ async function settings(opts = {}) {
   const ready = [];
   const calls = [];
   const fingerprints = [];
+  const timers = new Map(); // what waits, by id: { f, ms }
   let made = false;
   const ctx = {
     console: { log() {}, warn() {}, error() {} },
@@ -60,7 +63,7 @@ async function settings(opts = {}) {
     },
     getPqIdentity: async () => (opts.noAccount || (opts.firstVisit && !made) ? null : { dilithiumPublicHex: ME, dilithiumSecret: new Uint8Array(4) }),
     pqSignMessage: async () => new Uint8Array([1]),
-    setTimeout: () => 0, clearTimeout() {}, TextEncoder, btoa: globalThis.btoa, crypto: globalThis.crypto,
+    setTimeout: (f, ms) => { timers.set(timers.size + 1, { f, ms }); return timers.size; }, clearTimeout: (id) => { if (id) timers.set(id, null); }, TextEncoder, btoa: globalThis.btoa, crypto: globalThis.crypto,
     i18n: WORDS,
     settingsRefusedWhileProtected: async () => !!opts.isProtected,
     holdConfirm: async (words) => { calls.push("asked: " + words); return !opts.cancel; },
@@ -88,7 +91,9 @@ async function settings(opts = {}) {
   };
   const save = async (typed) => { els["account-name"].value = typed; await els["account-name-save"].on.click(); await settle(); };
   const asked = () => sockets.flatMap((w) => w.sent).filter((m) => m.type === "name_change").map((m) => m.name);
-  return { ctx, els, fingerprints, sockets, calls, signIn, save, asked, said: () => els["account-name-said"].textContent, box: els["account-name"] };
+  /** Ten seconds go by: what was to happen by then does. The next try of a dropped connection is not run. */
+  const tenSeconds = () => { for (const [id, w] of [...timers]) if (w && w.ms === 10000) { timers.set(id, null); w.f(); } };
+  return { ctx, tenSeconds, els, fingerprints, sockets, calls, signIn, save, asked, said: () => els["account-name-said"].textContent, box: els["account-name"] };
 }
 
 test("1. Account shows my key and the name this server knows me by", async () => {
@@ -160,6 +165,26 @@ test("3b. on a first visit the page makes the key as it loads: Account waits for
   assert.deepStrictEqual(page.fingerprints, [true], "the key's fingerprint is shown once, and only when there is a key");
   await page.signIn(null);
   assert.strictEqual(page.said(), WORDS.t("names.none_here"));
+});
+
+test("3c. a server that says nothing: the line says so after ten seconds, and an answer still shows", async () => {
+  const quiet = await settings();
+  assert.strictEqual(quiet.said(), WORDS.t("names.asking"));
+  quiet.tenSeconds();
+  assert.strictEqual(quiet.said(), WORDS.t("names.no_answer"), "it asked and heard nothing");
+  const ws = await quiet.signIn("QA-Tester");
+  assert.strictEqual(quiet.said(), WORDS.t("names.first", { name: "QA-Tester" }), "late is still an answer");
+  quiet.tenSeconds();
+  assert.strictEqual(quiet.said(), WORDS.t("names.first", { name: "QA-Tester" }), "and it stays");
+  await quiet.save("Grok-Bot");
+  quiet.tenSeconds();
+  assert.strictEqual(quiet.said(), WORDS.t("names.no_answer"), "a Save nobody answers");
+  ws.say({ type: "my_name", name: "Grok-Bot", was: "QA-Tester", asked: "Grok-Bot", refused: null });
+  assert.strictEqual(quiet.said(), WORDS.t("names.changed", { name: "Grok-Bot", was: "QA-Tester" }));
+  // A connection that drops says that, and ten seconds later still does.
+  ws.close();
+  quiet.tenSeconds();
+  assert.strictEqual(quiet.said(), WORDS.t("names.reconnecting"));
 });
 
 test("4. replacing the account warns first; then the new key is in and what was the old one's is out", async () => {
