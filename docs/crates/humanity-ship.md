@@ -8,8 +8,8 @@ The home and the ship as places a person stands in. It holds the home's walls, d
 rooms (`home_structure`, `rooms`, `room_types`), the ship's zones, corridors and hull
 (`ship_structure`, `hull`), where a person can stand, see and walk aboard (`standing`, `sight`,
 `wall_collision`, `ship_space`, `moves`), the starts a new player can choose (`starts`), the
-machines a home holds and what they drew over a day (`machines`), the rules, fittings, anchors and
-benders that runs (pipes, hoses, cables) are checked and built by (`run_rules`, `run_fittings`,
+garden plans and which plot is dealt which (`gardens`, `home_variety`), the machines a home holds
+and what they drew over a day (`machines`), the rules, fittings, anchors and benders that runs (pipes, hoses, cables) are checked and built by (`run_rules`, `run_fittings`,
 `run_anchors`, `run_benders`, data/piping/; spline routing rung 0), the homestead station's orbit
 (`station`), and the ship generator, which turns an order in data/ship/orders/ into a plan of named
 parts with zone kinds and the master plan's figures (`ship_gen`; docs/design/ship-generator.md, rung

@@ -29,18 +29,25 @@ owns it (made 2026-12-20).
   backs where their lifts and pods stand.
 - **One roof overhead, 2026-12-19:** the plot stands open under the ring's band roof (BUG-566);
   each greenhouse keeps a glass lid of its own at 5 m.
+- **Gardens and parks, 2026-12-20 and 21** (section 15's rung 9): every plot nobody gardens is
+  drawn planted, on grass and soil. Each homestead is dealt one of three gardens (section 13.1), and
+  a park or commons cell across Main Street from the drawn homes stands as a plot of its own kind:
+  on the steel ship, four parks.
+- **The car at the kerb, 2026-12-20** (section 12.10): a new home's car parks on its street.
 
 **Not built yet:** the underside's floor, lanes and columns as places to walk (the pod's roller
 door stays shut), the spiral stair, the deck's own opening for the shaft, the trunk's lines as pipe
 rows, the electrolyser, printers, mill, kiln and shredder, the odd rows and the cells further round
-(the generator's rung 3), and everything in sections 10 to 13.
+(the generator's rung 3), and everything else in sections 10 to 13.
 
 Checked against the code 2026-12-20: `data/ship/gen_rules.ron` (the grid, the stack, the shared
 cells), `crates/humanity-ship/src/ship_gen/sizing.rs` and `parts.rs`, `ring_plots.rs`,
 `data/ship/shared_places.ron`, `data/homes/homestead.ron`, `data/ship/home_pod.ron`,
 `data/machines/home_cell.ron` and `data/blueprints/structure_types.ron`. Sections 2 and 4 to 6 were
 written for the 21 x 34 m cell; what they size (the needs, the core, the lines, the computer) did
-not change when the plot grew.
+not change when the plot grew. Checked against the code 2026-12-21: the gardens and the parks
+(`crates/humanity-ship/src/gardens.rs`, `home_variety.rs`, `ring_plots.rs`,
+`src/engine/plot_gardens.rs`, `data/homes/gardens/`, `data/homes/shipped/`).
 
 It builds on [minimum-home.md](minimum-home.md) (the one-person homestead and its loops),
 [ship-geometry.md](ship-geometry.md) (real structure) and the
@@ -476,8 +483,9 @@ between blocks:
 That is 2,248 m2 of floor a home, shared places included. The shared cells take turns by the
 generator's weights (commons 2, park 4, stair 2, ramp 1, shaft 1), about 218 commons, 436 parks,
 218 stairs, 109 ramps and 109 shafts a ring, spread evenly over the grid (`RingGrid::cell_kind`;
-section 10.1). Today the Maps page draws them; the plots placed in the world stand in column 0
-only (ship-generator.md section 9, rung 3).
+section 10.1). Today the Maps page draws them all. In the world, the homes stand in column 0 only
+(ship-generator.md section 9, rung 3), and a park or commons cell across Main Street from them, in
+the last column round, stands as a plot of its own (section 15's rung 9).
 
 **Which way the paths run.** Plots stand in pairs back to back along the ring, so every plot's 34 m
 front faces a **street** that runs round the ring; streets curve up ahead of the walker and meet
@@ -533,8 +541,8 @@ never a lorry or a craft (section 8's "paths, not streets for lorries"); everyth
 | What | Share of a ring | Each | Where |
 |---|---|---|---|
 | Homes | 17,055 plots, 94% of cells | 34 x 55 m (1,870 m2): the house, its lift, four glass houses, the coop and grass, the 34 x 34 m garden | every row, in pairs back to back |
-| Parks | about 436 cells (weight 4 of the 6% shared) | one plot: lawn, trees, a pond, play; designed 2026-12-20 as `data/homes/shipped/park.ron` (a community orchard round an open lawn, two blocks of allotment beds, low walls; the pond and play equipment wait for a water surface and a play machine) | spread evenly, about one per 39 homes |
-| Neighbourhood commons | about 218 cells (weight 2) | one plot: the mess hall, laundry, parcel lockers, a first-aid room, a tool shed, the notice board; designed 2026-12-20 as `data/homes/shipped/commons.ron` (a 23 x 12 m hall facing Main Street, its mess hall 156 m2 for 78 seated at the IBC's 1.39 m2 a person, on a green of fruit trees and kitchen beds) | spread evenly, about one per 78 homes, each within 420 m (5 minutes) of every home it serves (section 11.2) |
+| Parks | about 436 cells (weight 4 of the 6% shared) | one plot: lawn, trees, a pond, play; designed 2026-12-20 as `data/homes/shipped/park.ron` (a community orchard round an open lawn, two blocks of allotment beds, low walls; the pond and play equipment wait for a water surface and a play machine). Four stand in the world today, across Main Street from the homes | spread evenly, about one per 39 homes |
+| Neighbourhood commons | about 218 cells (weight 2) | one plot: the mess hall, laundry, parcel lockers, a first-aid room, a tool shed, the notice board; designed 2026-12-20 as `data/homes/shipped/commons.ron` (a 23 x 12 m hall facing Main Street, its mess hall 156 m2 for 78 seated at the IBC's 1.39 m2 a person, on a green of fruit trees and kitchen beds). None stands in the world yet: no commons cell falls beside the drawn homes on the steel ship | spread evenly, about one per 78 homes, each within 420 m (5 minutes) of every home it serves (section 11.2) |
 | Stair cells | about 218 cells (weight 2) | one plot: a protected public stair and two lifts down to the underside (section 12.3) | 210 of them over the tram stops (section 12.6), the rest spread evenly |
 | Ramp cells | about 109 cells (weight 1) | one plot: a helix ramp 33 m across to the underside, for carts, small vehicles and animals (section 12.3) | spread evenly |
 | Shaft cells | about 109 cells (weight 1) | one plot: the ring's air intakes and returns, a small park over them | spread evenly |
@@ -1004,7 +1012,8 @@ The time and the price are shown before the sale, as for every shipment (5.6).
 The operator, 2026-12-20: "For now we can just copy the first homestead design to others but, we
 eventually want to have them all look different instead of the same cookie cutter."
 
-**Now: copies.** Every plot of the ring holds the one homestead design. Copying it to every plot,
+**Now: copies, but for their gardens.** Every homestead plot holds the one homestead design, and
+each draws the garden it was dealt (13.1). Copying the design to every plot of the ring,
 the odd rows' mirrored copy included, is the ship generator's rung 3 (its 3b bakes each plot's
 design top-down, its 3d gives the odd rows the mirrored design and each plot a tone of its own);
 this lane builds none of that. The player's own home is already their own: a home built in the
@@ -1190,7 +1199,8 @@ working before many"):
    trees (dwarf figs, oranges, lemons, bananas) and six raspberries along the street; the park's
    (`data/homes/shipped/park.ron`, a community orchard round an open lawn with two blocks of
    allotments) and the commons' (`data/homes/shipped/commons.ron`, a green of fruit trees and kitchen
-   beds before its hall) wait for the generator to place their cells, their doors on Main Street.
+   beds before its hall) stand where the generator places their cells (below), their doors on Main
+   Street.
    Every plot nobody gardens draws its plan, the player's own until they place a soil bed in its
    garden, one merged mesh a garden and a level, two draws a plot (since the variety rung a plot
    draws the garden it was dealt, 13.1). The fig and the banana got
@@ -1211,8 +1221,14 @@ working before many"):
    each reach the outgoing level dissolves out and the incoming one in, the two splitting the screen
    pixel by pixel through the Bayer threshold (`plot_gardens::levels_at`, `FADE_SHARE`), so a plot
    is never drawn twice over nor thinned; the beds fade with the far level only.
-   Still to do: the parks planted on the
-   ring (the generator's placement), the far plots past 72 m (rung 3b), and the trees as procedural
+   **The parks and commons on the ring: built 2026-12-20.** A shared cell whose kind names a design
+   (`gen_rules.ron`'s `shared_cells`, `design`) and that falls across Main Street from the drawn
+   homes, in the last column round on their rows, stands as a plot of that design's kind
+   (`ring_plots.rs`). Its id says its kind and row (`park-r23`). It has no pod and nobody can claim
+   it: no start offers its kind. Its front walk crosses a 1 m verge on Main Street's far side. On the
+   steel ship those are four parks, on rows 23, 31, 39 and 47; no commons falls there. They are
+   drawn and planted as the neighbours' homes are, through the same garden drawing.
+   Still to do: the verges planted, the far plots past 72 m (rung 3b), and the trees as procedural
    trees, a real banana form among them.
 
 ## 16. Open questions for the operator

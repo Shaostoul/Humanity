@@ -9,7 +9,7 @@ on 2026-09-26, built off the main thread from 2026-09-27; the ship's reactor fee
 screen walls on 2026-11-27; owner-set machine settings (companion play rung 2) on 2026-11-29; one
 machine catalog with furniture apart, hand items moved into storage and home rows measured from the
 design's trunk on 2026-12-12 ([minimum-home.md](minimum-home.md) rung 1). Checked against the code
-2026-12-12 (sections 2.2, 2.3, 2.10, 3.1, 3.3, 3.5 and 5). Checked against the code 2026-12-20: section 2.1's table (`data/homes/starts.ron`). Planned: runs that replace straight connections and are checked on their routed length
+2026-12-12 (sections 2.2, 2.3, 2.10, 3.1, 3.3, 3.5 and 5). Checked against the code 2026-12-20: section 2.1's table (`data/homes/starts.ron`). Checked against the code 2026-12-21: how a grow medium matches a machine (section 2.8, `data/garden/grow_media.ron`). Planned: runs that replace straight connections and are checked on their routed length
 ([spline-routing.md](spline-routing.md) rung 1), and the closed-loop test engine
 ([closed-loop-test.md](closed-loop-test.md), phase 2). Nothing here is dormant.
 **Code:** `crates/humanity-ship/src/machines.rs` and `crates/humanity-ship/src/machines/`
@@ -225,8 +225,10 @@ readings the systems publish instead.
 ### 2.8 Grow machines and their plants
 
 A **grow machine** is one whose catalog id a grow medium in `data/garden/grow_media.ron` matches
-(exact, prefix or suffix). `home_meshes::publish_grow_plots` (`home_meshes.rs:1230`) publishes
-them to the farming system: where each stands, its plots, the floor area of one plot.
+(exact, prefix or suffix). Every shipped medium names its machine exactly but the aeroponic towers
+(a prefix): until 2026-12-20 the soil bed took every id ending in "_bed", so the catalog's hospital
+bed counted as a potato bed (BUG-573). `home_meshes::publish_grow_plots` (`home_meshes.rs`)
+publishes them to the farming system: where each stands, its plots, the floor area of one plot.
 
 `grow_machines.rs` computes each type's food from what the shipped home plants in it (the
 showcase, `data/world/showcase.ron`, else the medium's `default_crop`): each plot's plants at the
@@ -385,8 +387,9 @@ north, -z), `zone` (default "home"), and for a screen `screen_source` and `scree
    an `offset` from the trunk (in the home's zone) and a `rotation`. For a grid, add an `arrays` row.
 3. **Wire it.** Add `connections` from a source to it ("power", "water", ...). Leave `spec` out to
    let the report pick the cable.
-4. **If it grows food**, add or extend a medium in `data/garden/grow_media.ron` whose match covers
-   its id. **If players should place it in Normal mode**, add a `<type>_0` item to `data/items.csv`.
+4. **If it grows food**, add or extend a medium in `data/garden/grow_media.ron` that names its id
+   (`match_exact`; a suffix also catches machines that grow nothing). **If players should place it in
+   Normal mode**, add a `<type>_0` item to `data/items.csv`.
 5. **Restart** the game (the file is not hot-reloaded), open the build editor (B) and read the
    buildability report and meters. Run `just validate-data`: it runs the machine tests whose names
    hold "parses" or "shipped".

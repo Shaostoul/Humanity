@@ -129,7 +129,7 @@ What it does, in order:
    something will not work, such as a missing graphics driver.
 2. Asks its questions, all at once, so you can leave it running.
 3. Installs the system packages the game needs, plus the development tools if you chose them
-   (among them Node.js 24 and the GitHub CLI, `gh`). This is the only part that uses your
+   (among them Node.js 26 and the GitHub CLI, `gh`). This is the only part that uses your
    password.
 4. Downloads the newest HumanityOS (about 630 MB) from the project's own server and installs it in
    a folder named `Games/HumanityOS` in your Home folder. Then it adds HumanityOS to your menu.

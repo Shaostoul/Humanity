@@ -1,12 +1,13 @@
 # Setting up a Linux computer to build HumanityOS
 
-**Checked against the code 2026-12-16** (the one-step way: `scripts/install-linux.sh`). Step 1 of the contributor path
+**Checked against the code 2026-12-16** (the one-step way: `scripts/install-linux.sh`), and step 3
+(Node.js) 2026-12-21. Step 1 of the contributor path
 ([README.md](README.md)) for Linux, with a short note on macOS at the end: the tools, the code and
 the one-time setup. Next: [first-build-and-run.md](first-build-and-run.md). On Windows, read
 [setup-windows.md](setup-windows.md) instead.
 
 When you finish you will have the compilers and the two system libraries the desktop app links,
-Rust at the exact version the project pins, Node.js 24, `just` (the project's command runner), a
+Rust at the exact version the project pins, Node.js 26, `just` (the project's command runner), a
 copy of the code, and the build slot that makes compiles take turns for memory.
 
 ## What you need first
@@ -80,19 +81,25 @@ themselves.
 **What you should see:** `rustup --version` prints a version. (`rustc` does not work yet: step 4
 installs the pinned version.)
 
-## Step 3. Install Node.js 24
+## Step 3. Install Node.js 26
 
-The project's tools, checks and test rigs are Node scripts. Version 24 is the one CI uses for the rig
-tests and the install script installs, from NodeSource's package source:
+The project's tools, checks and test rigs are Node scripts. The project pins one Node version, in the
+file `.node-version`: 26.15.1 on 2026-12-21, the version CI runs the rig tests with. The install
+script installs the newest Node 26 from NodeSource's package source, and so does this:
 
 ```bash
-curl -fsSL https://deb.nodesource.com/setup_24.x | sudo -E bash -
+curl -fsSL https://deb.nodesource.com/setup_26.x | sudo -E bash -
 sudo apt-get install -y nodejs
 ```
 
-Any other way to get Node 24 works as well.
+Any other way to get Node 26.15.1 or a newer 26 works as well.
 
-**What you should see:** `node -v` prints `v24.` and more.
+**What you should see:** `node -v` prints `v26.15.1` or a newer `v26`.
+
+**If you already have Node 24,** everything still runs on it, but install Node 26 anyway. Node 24, and
+Node 26 before 26.15.1, can now and then hang at the very end of a script, after its last words,
+mostly while the computer is busy. The fault is in Node itself
+([nodejs/node#64274](https://github.com/nodejs/node/issues/64274)).
 
 ## Step 4. Get the code and the pinned Rust
 
@@ -198,7 +205,7 @@ macOS yet, so compiles never wait and each one says so in its output ("memory is
 OS yet"). Your data lives in `~/Library/Application Support/HumanityOS`, while the logs go to
 `~/.local/share/HumanityOS/logs` (`src/log_files.rs` uses the Linux path there). The tools are the
 same list as above: Apple's compilers (the Xcode Command Line Tools, a suggestion from general
-knowledge, not something the repo checks), rustup, Node 24 and `just`.
+knowledge, not something the repo checks), rustup, Node 26 (26.15.1 or newer) and `just`.
 
 ## Two facts that bite newcomers
 

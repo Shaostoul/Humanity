@@ -27,7 +27,9 @@ All known bugs and their resolution status. Check here BEFORE fixing any bug to 
 - **Never renumber an entry already on main.** `just lints` and GitHub's Verify fail when main holds
   a placeholder or when two entries here share a number (`node scripts/bug-numbers.js --check`).
 - **To mention the placeholder without it being numbered,** as this passage does, put the passage
-  between two comment lines that start with `bug-numbers:off` and `bug-numbers:on`.
+  between two comment lines that start with `bug-numbers:off` and `bug-numbers:on`. That does not
+  work in a document the in-app Library ships (`data/library/catalog.json`): the Library's search
+  index holds its words without those lines, so the check fails. Point such a document here instead.
 
 Why: on 2026-12-20 seven sessions each took "the next free number" from main when they started a
 fix and landed hours later, so in one afternoon BUG-570 was claimed twice, 571 three times and 578

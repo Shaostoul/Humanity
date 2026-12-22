@@ -1,6 +1,6 @@
 # Setting up a Windows computer to build HumanityOS
 
-**Checked against the code 2026-12-11.** Step 1 of the contributor path
+**Checked against the code 2026-12-11; step 4 (Node.js) 2026-12-21.** Step 1 of the contributor path
 ([README.md](https://github.com/Shaostoul/Humanity/blob/main/docs/contributor/README.md)): the tools, the code and the one-time setup. Next:
 [first-build-and-run.md](/library#first-build-and-run). On Linux or macOS, read
 [setup-linux.md](/library#setup-linux) instead.
@@ -67,17 +67,22 @@ compilers, which fails with `E0514` ([../ai/builds.md](https://github.com/Shaost
 
 **What you should see:** in a new terminal, `rustup --version` prints a version.
 
-## Step 4. Install Node.js 24
+## Step 4. Install Node.js 26
 
-The project's tools, checks and test rigs are Node scripts. Version 24 is the one CI uses for the rig
-tests and the Linux setup script installs.
+The project's tools, checks and test rigs are Node scripts. The project pins one Node version, in the
+file `.node-version`: 26.15.1 on 2026-12-21, the version CI runs the rig tests with. If that file
+names a newer one when you read this, put its number in the command:
 
 ```bash
-winget install --id OpenJS.NodeJS.24 -e
+winget install --id OpenJS.NodeJS.LTS -e --version 26.15.1
 ```
 
-**What you should see:** `node -v` prints `v24.` and more. (The winget package named
-`OpenJS.NodeJS.LTS` was already Node 26 on 2026-12-11, which the project has not tested.)
+**What you should see:** in a new terminal, `node -v` prints `v26.15.1`.
+
+**If you already have Node 24,** everything still runs on it, but install the pinned version anyway.
+Node 24, and Node 26 before 26.15.1, can now and then hang at the very end of a script, after its
+last words, mostly while the computer is busy. The fault is in Node itself
+([nodejs/node#64274](https://github.com/nodejs/node/issues/64274)).
 
 ## Step 5. Install just
 

@@ -6,7 +6,7 @@ operator's PC (his own sessions and the AI agents they dispatch), where several 
 files at once and the rules are stricter. **Checked against the repo 2026-12-11** (`LICENSING.md`,
 `CONTRIBUTING.md`, `.github/`, the Justfile's `mine`, `ship` and `_commit` recipes, the `merge-agent`
 skill). The CI section and the Rust checks were checked again against `.github/workflows/verify.yml`
-on 2026-12-16.
+on 2026-12-16, and how a bug gets its number on 2026-12-21 (`scripts/bug-numbers.js`).
 
 Before this page: [dev-loop.md](dev-loop.md) (which checks to run) and
 [words-and-docs.md](words-and-docs.md) (the rules for words and docs).
@@ -139,6 +139,10 @@ Then open the pull request from GitHub's "Compare & pull request" button, or wit
 - A screenshot for anything visual (`just snapshot <page>` writes one).
 - Which docs you updated (`docs/FEATURES.md` for a new feature, `docs/BUGS.md` for a bug fix,
   `docs/PAGES.md` for a page).
+- **Recording a bug fix? Never pick a number for it yourself.** Add your entry at the end of
+  `docs/BUGS.md`, headed with the placeholder that the top of that file shows you, and write the same
+  placeholder everywhere else the number would go. The merge gives it the next free number, so two
+  people's fixes never end up with the same one.
 
 ### 5. What CI runs on your pull request
 
@@ -146,7 +150,9 @@ Two GitHub workflows run on every pull request ([checks-and-lints.md](checks-and
 runs"):
 
 - **Verify**, four jobs: the relay build with its warnings counted (any warning fails), 11 of the
-  lints, encoding, doc links, the Library's freshness and the cryptographic conformance checks; the
+  lints, encoding, doc links, bug numbers (your pull request may carry the placeholder from section
+  4; two entries in `docs/BUGS.md` with one number fail it), the Library's freshness and the
+  cryptographic conformance checks; the
   native build on Linux with two headless simulation runs; every workspace member's lib tests with the
   native features (since 2026-12-12); and every node test on Linux.
 - **Advisories:** known security advisories in the pinned Rust and node packages.
@@ -194,12 +200,13 @@ just ship "Notes: give the New button a plain-language hint"
 - `just mine <paths>` runs `git add -- <paths>`, prints everything staged, and warns when the staged
   set spans three or more lanes (the signature of an accidental sweep).
 - `just ship "msg"` refuses when nothing is staged. Otherwise it regenerates the theme CSS, rebuilds
-  the bundled `app/web/` copy, stages those generated files by name, commits with `git commit -F` and
-  **pushes to main, which deploys**. A push is not a release: since 2026-12-15 `ship` neither bumps the
-  version nor tags it. Only the release skill bumps, and only `just tag` makes the tag, after the
-  release build is delivered ([docs/ai/release.md](../ai/release.md)). It is for sessions entitled to
-  push to main. A dispatched agent does not ship,
-  commit or bump the version: it stages its own files with `just mine` and hands its report back.
+  the bundled `app/web/` copy, stages those generated files by name, commits with `git commit -F`,
+  gives any new bug its number (section 4 above) and **pushes to main, which deploys**. A push is not
+  a release: since 2026-12-15 `ship` neither bumps the version nor tags it. Only the release skill
+  bumps, and only `just tag` makes the tag, after the release build is delivered
+  ([docs/ai/release.md](../ai/release.md)). It is for sessions entitled to push to main. A dispatched
+  agent does not ship, commit or bump the version: it stages its own files with `just mine` and hands
+  its report back.
 - **Never** `git add -A`, `git add .`, `git commit -a`, or `just ship-all` (which stages the whole tree,
   correct only when you are truly alone). On 2026-07-30 a blanket add swept another session's work into
   an unrelated commit three times, losing its author's message each time. The tool guard refuses these

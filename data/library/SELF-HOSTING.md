@@ -1012,7 +1012,7 @@ offers browsers the hybrid post-quantum key exchange X25519MLKEM768 with no sett
 which puts the hybrid first). Debian 12's OpenSSL 3.0 has no ML-KEM, so its visitors get the
 classical X25519 instead; do not name `X25519MLKEM768` in `ssl_ecdh_curve` there, because an
 OpenSSL that does not know the name stops nginx starting. To see which you have, from any computer
-with Node 24 (put your domain in both places):
+with Node 26 (Node 24 works too; put your domain in both places):
 
 ```bash
 node -e "require('tls').connect({host:'your-domain.com',port:443,servername:'your-domain.com',ecdhCurve:'X25519MLKEM768'},function(){console.log('hybrid accepted',this.getProtocol());this.end()}).on('error',e=>console.log('refused',e.message))"

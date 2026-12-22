@@ -27,17 +27,6 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
-### 2026-12-21, "The homesteads' gardens differ plot to plot, and dissolve between their levels" (home-grid.md 13.6 rungs 1 and 3)
-
-What a person sees: the twelve homesteads no longer share one garden. Each is dealt a kitchen
-garden, a market garden (long beds of one crop each) or an orchard (rows of fruit trees with grass
-between), half, a quarter and a quarter, the same on every computer; and walking away from a
-garden it thins smoothly instead of popping at 30 m or vanishing at 72 m. Which garden a plot gets
-is data/homes/variety/homestead.ron (Notepad: a weight a plan). Updated in the commit: home-grid.md
-13.1, 13.5, 13.6 and rung 9, FEATURES.md, the modder guide ship-and-home.md (and its Library
-copy). Out of date: none found (a search of docs/user and docs/design for the garden plans
-and the kitchen garden found no other page that names one fixed layout).
-
 ### 2026-12-21, "A member's signed read of a conversation has its own allowance at the relay, not the writes'" (BUG-593)
 
 What a person sees: one device in a home reading a lot (the desktop app with a private group open)
@@ -88,38 +77,6 @@ the new Play's Market) were updated in the commit. Out of date:
   listings only.
 - Guides that describe Make an offer on a listing: it is gone; a trade starts with Trade with someone.
 - A how-to for trading with another player can follow section 10's "What two people need" list.
-
-### 2026-12-20, "Parks and commons across Main Street" (ship generator, home-grid.md rung 9)
-
-- **What changed:** a park or commons cell that the ship's grid puts across Main Street from the
-  homes (the last column round, on the rows of the drawn homes) now stands as a plot of its own
-  kind: on the steel ship, four parks. Nobody can claim one and none has a home pod. Each is drawn
-  with the park's or the commons' home design (`data/homes/shipped/park.ron` and `commons.ron`,
-  with their garden plans): an orchard round a lawn across the street from the drawn homes.
-  Main Street is 1 m narrower on its far side, the parks' front walks. The design doc, the modder
-  guide and FEATURES.md were fixed in the commit.
-- **Out of date:** none found yet. A help topic or guide that shows the ship's places (Maps,
-  Find) may want the parks named.
-
-### 2026-12-20, "The gardens stand on soil and grass, not the deck" (home-grid.md rung 9's ground)
-
-What a person sees: every homestead's garden and the open grass beside its house, the park's green
-and the commons' green now lie on grass and soil in patches, at any distance, instead of the
-design's white-grey steel floor; the patches run on from plot to plot. A garden plan names its
-`ground` (areas and a look from data/ship/looks.ron), which a person can change in Notepad.
-Updated in the commit: home-grid.md rung 9, FEATURES.md, the modder guide ship-and-home.md (and
-its Library copy). Out of date:
-
-- docs/design/ship-generator.md, where it introduces data/ship/looks.ron ("material looks is
-  `data/ship/looks.ron`, one row a material"): the garden plans' `ground` now draws its rows too,
-  so a new look row is also a ground a garden can name.
-### 2026-12-20, "Numbering a bug keeps a versioned web script's new version true to its bytes" (BUG-591)
-
-What changed: `just bug-numbers` (scripts/bug-numbers.js), when it numbers a bug inside a web
-script a page loads by version, also records the numbered bytes under the version this push added
-in scripts/tests/fixtures/script-versions.json. Nobody using the app sees it; it is contributor
-tooling. The rules at the top of docs/BUGS.md and the versioned-scripts note in
-docs/ai/code-patterns.md were updated in the commit. Nothing else is out of date.
 
 ### 2026-12-20, "The website's chat says when a room could not be read, and a quick switch shows only the room opened" (BUG-590)
 
@@ -206,29 +163,6 @@ FEATURES.md, how-to.md and the Teaching What You Know guide were updated in the 
   the top of `<body>` (`scripts/tests/i18n-before-page-web.test.js` refuses a page that does not).
   The design docs (web-shell.md, words-i18n.md, ui-system.md "Hints") were updated in the change.
 
-### 2026-12-20, "The project pins Node 26.15.1: Node 24's process.exit can deadlock" (BUG-574)
-
-What a person sees: `just brief` names a computer whose Node is not the pinned 26.15.1, and the
-Linux setup installs Node 26. Updated in the commit: docs/BUGS.md (BUG-574), docs/SOP.md (Node
-under "Keeping components up to date"), docs/ai/game-boots.md, docs/ai/linux-dev-box.md. Out of
-date, each still saying Node 24 where the project now pins Node 26 (26.15.1 or newer):
-- docs/contributor/setup-linux.md (lines 9, 83 to 93, 201);
-- docs/contributor/setup-windows.md (Step 4);
-- docs/user/install-linux.md (line 132);
-- docs/admin/SELF-HOSTING.md (line 1014);
-- docs/FEATURES.md (line 7947, the doctor's checks).
-
-All but FEATURES.md are Library copies: run `node scripts/build-library.js`. Node 24 still runs
-everything; only its `process.exit` can hang, rarely and mostly under heavy load.
-
-### 2026-12-20, "A hospital bed grows no food" (BUG-573)
-
-What a person sees: nothing changes in a shipped home. A hospital bed (or any machine whose id
-happens to end in "_bed" or "_field") placed in a home no longer counts as a potato bed or a grain
-field in the home's food a day, its garden card or the planned gardens. Updated in the commit:
-data/garden/grow_media.ron's header, BUGS.md. Out of date: none found (no doc outside BUGS.md
-and the history describes the "_bed" suffix); listed so the cloud project knows the matching changed.
-
 ### 2026-12-20, "The contact request goes by itself" (blocking-and-safe-mode.md 10c, "Changed 2026-12-20")
 
 What a person sees: when someone's "Who can reach me" refuses their Follow or a message they
@@ -242,21 +176,6 @@ of blocking-and-safe-mode.md, FEATURES.md's Safety entry, and the how-to "Send a
 "contact request", "only accepts messages" and "Who can reach me"); a cloud thread may delete this
 entry once it agrees.
 
-### 2026-12-20, "A new home's car parks at its kerb, not in its garden" (BUG-578)
-
-What a person sees: a brand-new homestead's car (the 1975 Nova) stands on the street beside the
-garden, nose along the kerb, a few metres from the garden's gate, instead of among the garden's
-beds. When the home moves to another plot, or away while its player is a guest elsewhere, a car
-parked at its kerb goes with it. A home design names where its vehicles park, its `berth`, which a
-person can move in Notepad. Updated in the commit: home-grid.md 12.10, vehicles-and-flight.md,
-world-load-sequence.md, FEATURES.md, the modder guides ship-and-home.md and vehicle.md (and their
-Library copies). Out of date:
-
-- docs/design/home-and-ship-structure.md and ship-homes-and-logistics.md describe what a home's move
-  carries (pieces and vehicles in the plot's box) without the berth beside it.
-- docs/design/headless-sim-runner.md's list of what `sim_boot` does names `starter_vehicles` but not
-  that the world's build parks them (`park_starters`).
-- docs/STATUS.md, if it lists the starter car.
 ### 2026-12-20, "Skills on Avatar" (top-menu-and-game-pages.md section 10)
 
 What a person sees: the game's skill sheet (every skill by family, its stage in words, what it lets
@@ -286,15 +205,6 @@ Out of date:
 - `docs/user/getting-started.md` (line 125: "Your characters, the worlds, quests, inventory and
   crafting") and `docs/user/ONBOARDING.md` (lines 30 to 31) list Play's contents; Play is now
   Avatar, Your home, and Colony and Play's Market still to come.
-### 2026-12-20, "The freshness gate runs in the rig's own process" (BUG-574)
-
-What a person sees: nothing; this is dev tooling. Every rig judges its exe with the freshness gate
-inside its own process instead of starting the gate as a second program, after a rig on CI waited
-two minutes for that program to end. `node scripts/check-fresh-exe.js` and the `just` recipes
-that run it print the same words as before. docs/ai/game-boots.md and docs/BUGS.md were updated in
-the commit. Out of date: none found (docs/contributor/first-build-and-run.md describes the command
-line, which is unchanged). Delete this entry.
-
 ### 2026-12-20, "A shared room's history holds every linked server's posts" (BUG-580)
 
 What a person sees: a room two servers share holds both servers' posts in its history, the ones
@@ -322,29 +232,6 @@ words slanted there are no buttons, and no list opens beside a corner any more. 
 "Opens everything in Play.", as the other corners' do. The design doc, the modder guide (`docs/user/creating/top-menu.md`),
 `docs/user/getting-started.md`, `docs/design/navigation.md` and FEATURES.md were updated in the
 commit, and the Library's copies rebuilt. Out of date: none found.
-
-### 2026-12-20, BUG numbers are given at the push, not when the work starts (BUG-581)
-
-- **What changed:** a new bug no longer takes a number while its work is in progress. It carries a
-  placeholder until the push (the rules are at the top of `docs/BUGS.md`), and
-  `scripts/bug-numbers.js` then gives it the next free number from main as it is at that moment:
-  `just ship` runs it, `just bug-numbers` by hand, and the orchestrator's merge for an agent's
-  branch or a cloud pull request. `node scripts/bug-numbers.js --check` (in `just lints` and
-  GitHub's Verify) fails when main holds a placeholder or `docs/BUGS.md` gives one number two
-  entries, and the hook on `git push` warns a session about to push one by hand. The commit
-  updated `docs/BUGS.md`, `docs/ai/builds.md`, `docs/ai/orchestrator.md`,
-  `docs/ai/cloud-project.md` and `docs/contributor/checks-and-lints.md`.
-- **Out of date:** `docs/contributor/first-pull-request.md`, section 4's "Which docs you updated":
-  a contributor who records a bug fix in `docs/BUGS.md` should head the entry with the placeholder,
-  never a number of their own (the merge numbers it), and its section 5 could name the new Verify
-  step.
-
-### 2026-12-20, "The ship holds still under a still camera" (BUG-579)
-
-- **What changed:** the generated ship no longer flickers coarse and back when you stop and look
-  at it after flying round. The bug list, the design doc (ship-geometry.md, rung 1) and the code
-  were fixed in the commit.
-- **Out of date:** none found.
 
 ### 2026-12-18, the home and ship design docs: fold the overlaps (the operator's ask)
 
@@ -409,6 +296,10 @@ smallest first, keeps each reviewable.
 ## Coming (still on a branch: leave these docs alone)
 
 - **Bug fixes**: each fix adds its own entry when it lands.
+- **Find names the parks** (the Maps lane): Find and the website's ship plan still call each of the
+  four parks a neighbour's home ("Home 23, Main Street", "A neighbour's home (park-r23)"). When that
+  lands, the Maps help topic's "Find aboard" (`data/help/topics.json`) should list a park among what
+  a person can type.
 - **Four corners, the rest**: the "You are here" line naming a corner's realm, a realm holding one
   page opening it straight from its corner, and the title menu drawn as the four corners for
   people who use them (the four corners lane, in that order). The chat box (13.17) and the top

@@ -16,6 +16,7 @@ road and rail graphs' cars. Planned work is in section 7.
 `room_types.rs`, `starts.rs`, `storey_edits.rs`, `hull.rs`; the engine's `src/engine/home_meshes.rs`,
 `world_sim.rs`, `home_plot.rs`, `save_slot.rs`, `own_home.rs`, `frame_save_editor.rs`.
 
+**Checked against the code 2026-12-21:** the design's fields, the parks and commons on the ring (section 2.1: `ship_structure.rs`, `ring_plots.rs`, `data/homes/shipped/`) and what moves with a home (section 2.2: `src/engine/home_plot.rs`).
 **Checked against the code 2026-12-20:** section 2.1's shipped kinds (`data/homes/shipped/homestead.ron`, `data/homes/starts.ron`, `ring_plots.rs`); section 2.5's character-select avatar (`src/engine/world_load.rs`, `data/rooms.ron`).
 **Checked against the code 2026-12-19:** the world ship is the steel ship on the 34 x 55 m plot.
 **Checked against the code 2026-12-18:** the ship's files. The hand-made seed ship (`data/blueprints/ship_structure.ron` (removed)) and its hull wrap are gone; the ship is generated from `data/ship/` at every load ([ship-generator.md](ship-generator.md)).
@@ -51,12 +52,18 @@ editor and by an AI or a modder in a text editor.
   hand-made seed ship's file is removed). One frame for the whole ship: metres, y up, the origin at
   plot p1's corner (drums.ron's `home_at`). It holds the shared places (the Commons, General
   Services, the South Commons), each row pair's street and Main Street, 12 homestead plots (p1 to
-  p12, one plot each, 34 m along and 55 m round since 2026-12-19), a home pod under every plot, no
-  districts, `default_plot: Some("p1")` and `id: "steel_ship"` (drums.ron's `world_ship`). Homes are not zones of it: each player's home is a design file
-  (data/homes/<kind>.ron) that the loader places at that player's plot as zone "home".
-- **A home design**, `data/homes/<kind>.ron`, read into `HomeDesign { kind, door, body }`. It carries
-  no position: `door` is the (x, z) point on its shell where a plot's corridor arrives, and `body` is
-  the box in home-local metres from its min corner.
+  p12, one plot each, 34 m along and 55 m round since 2026-12-19), a home pod under each of them, the
+  parks and commons across Main Street as plots of their own kind (four parks on the steel ship,
+  `park-r23` to `park-r47`: no pod, and nobody can claim one; `shared_cell_plot`), no districts,
+  `default_plot: Some("p1")` and `id: "steel_ship"` (drums.ron's `world_ship`). Homes are not zones
+  of it: each player's home is a design file (data/homes/<kind>.ron) that the loader places at that
+  player's plot as zone "home".
+- **A home design**, `data/homes/<kind>.ron`, read into
+  `HomeDesign { kind, door, trunk, berth, body }`. It carries no position: `door` is the (x, z) point
+  on its shell where a plot's corridor arrives, `trunk` the shaft its machines are measured from,
+  `berth` (optional) the rectangle outside its box where its vehicles park, at the homestead's kerb
+  ([home-grid.md](home-grid.md) section 12.10), and `body` the box in home-local metres from its min
+  corner.
 - **The shipped copy** of each design, `data/homes/shipped/<kind>.ron`, compiled into the exe
   (`crates/humanity-core/src/embedded_data.rs`, `HOME_*_RON`) and never written by the game. A
   neighbour's plot is drawn as it, a server's save builds its home from it, and a game with no
@@ -68,9 +75,12 @@ The shipped kinds (body width x depth x height, metres, read from each file's `b
 | Kind | Body | Door point | Plots |
 |---|---|---|---|
 | `homestead` | 34 x 55 x 5.0 | (0, 31), the street wall (x = 0): the garden's gate | p1..p12 |
+| `park` | 34 x 55 x 5.0 | (17, 55), the wall on Main Street | park-r23, park-r31, park-r39, park-r47 |
+| `commons` | 34 x 55 x 5.0 | (17, 55), the wall on Main Street | none on the steel ship: no commons cell falls beside the drawn homes |
 
-(Updated 2026-12-20: the cabin and the two-storey homestead of 1.21 acres are gone; the homestead is
-the only kind and the only start.) The homestead is the one-person homestead of
+(Updated 2026-12-21: the cabin and the two-storey homestead of 1.21 acres are gone. The homestead is
+the only home and the only start; the park and the commons are the grid's shared cells, drawn with a
+design as a home is and nobody's to live in.) The homestead is the one-person homestead of
 [minimum-home.md](minimum-home.md) section 5.1 turned onto the 34 x 55 m plot
 ([home-grid.md](home-grid.md) section 3): one storey, open to the ring's band roof (`open_roof`),
 its trunk at (30.65, 39.5). It has 24 walls, 5 floor slabs (the house's roof at 3 m and the four
@@ -106,6 +116,9 @@ Which design and which plot the engine asks for (`src/engine/save_slot.rs`, `hom
 
 A guest (no plot on a server) has the home **put away** (`put_home_away`) at `HOME_AWAY_ORIGIN`,
 (-1000, -200, 0) ship metres, off the plan and out of view, with everything it holds carried along.
+Whatever moves the home (put away, brought back, another plot), the vehicles parked on its berth go
+with it, though the berth is on the street outside the plot's box (`home_plot.rs`
+`carry_berth_vehicles`, and `carry_saved_berth` for a loaded save; BUG-578).
 Saving splits the assembled ship again (`save_assembled`, `ship_file`): the home design is written to
 `data/homes/<kind>.ron`, the ship file only with ship editing on, and the home's origin never.
 
