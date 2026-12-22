@@ -463,7 +463,7 @@
     },
     {
       "name": "Bootstrap the first admin (ADMIN_KEYS)",
-      "what": "Lists the public keys that become admin every time the server starts. It is one of two ways to a first admin; the other is the one-time claim code (Claim a fresh server). Nobody becomes admin just by being the first to sign in.",
+      "what": "Lists the public keys that become admin every time the server starts. The other ways to a first admin are the one-time claim code (Claim a fresh server) and hosting a node from the desktop app, which makes you its admin by itself. Nobody becomes admin just by being the first to sign in.",
       "where": "config-file",
       "audience": "owner",
       "how": "ADMIN_KEYS=<hex_key1>,<hex_key2> in /opt/Humanity/.env (loaded by systemd's EnvironmentFile), then restart the relay (src/relay/mod.rs run_relay; docs/admin/SELF-HOSTING.md, Configuration)."
