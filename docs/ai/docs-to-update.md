@@ -27,22 +27,6 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
-### 2026-12-21, "A channel the desktop could not read says so, and loads by itself after the server's wait" (BUG-613)
-
-What a person sees: when the desktop app cannot read a channel's messages, the top of the channel
-says so, with the server's own words and Try again; when the server asked this address to wait, it
-says for how many seconds and then loads by itself. Until now the channel stood empty.
-docs/design/chat-access.md was updated in the commit. To update: data/help/topics.json, if a topic
-about channels should say what the message means.
-
-### 2026-12-21, "The desktop refreshes an open private group with two reads and waits when the server asks" (BUG-612)
-
-What a person sees: when a private group cannot be read, the desktop app keeps what it showed, and
-a group that could not be read when it was opened says "This group's messages could not be read
-just now. Trying again…". docs/design/p2p-groups.md was updated in the commit. To update:
-docs/design/desktop-network-client.md, if it should name `src/net/read_wait.rs` (the server's
-`Retry-After` on group reads) beside the other waits.
-
 ### 2026-12-18, the home and ship design docs: fold the overlaps (the operator's ask)
 
 Not a code landing: a cleanup the operator asked for. When the home pod landing (3ee6b2c90) had to
