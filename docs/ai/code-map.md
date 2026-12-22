@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-2174 Rust files (1,028,406 lines) under `src/` and `crates/*/src/`; 230 JavaScript files (139,465 lines) under `web/`.
+2174 Rust files (1,028,403 lines) under `src/` and `crates/*/src/`; 230 JavaScript files (139,465 lines) under `web/`.
 
 ## Folders
 
@@ -560,7 +560,7 @@
 - `auto_lines.rs` (119): What each automated machine is doing, as facts rather than a sentence (2026-11-28, companion play rung 1, docs/design/companion-play.md section 11). Main items: AutoState, AutoLine, publish, lines, LINES_KEY.
 - `away.rs` (616): Automated machines through the time the player was away (offline progression, 2026-09-27; docs/design/offline-progression.md). Main items: AwayWork, AwayReport, day_power_balance, meter_away_reactor, hand_over, take, machines_present, notice (+1 more).
 - `home_store.rs` (170): A hand craft draws on the home's storage too (BUG-147, 2026-10-04). Main items: Draw, HomeStore, register, not_here_reason, send_to_storage, HOME_STORAGE_HERE, HAND_MADE_TO_STORAGE.
-- `losses.rs` (61): Where the weight a recipe loses goes (data/recipe_mass_notes.ron, docs/design/ore-to-parts.md section 8, 2026-12-22): steam, smoke, gas, peel, what runs off. Main items: Losses, Loss, FILE, KEY.
+- `losses.rs` (58): Where the weight a recipe loses goes (data/recipe_mass_notes.ron, docs/design/ore-to-parts.md section 8, 2026-12-22): steam, smoke, gas, peel, what runs off. Main items: Losses, Loss, FILE, KEY.
 - `mod.rs` (3682): Crafting system, recipe validation, crafting queue, and output production. Main items: Recipe, RecipeRegistry, CraftSave, ActiveCraft, CraftRequest, CraftingSystem, register.
 - `quality.rs` (225): Quality grades for crafted goods (2026-09-26; crafting depth, the last item of the gameplay arc's step 5, docs/design/gameplay-gaps-2026-09-25.md). Main items: QualityLevel, QualityLevels, skill_factor, score, load, BEGINNER_FACTOR.
 - `tools.rs` (244): Hand tools a craft needs (2026-09-26; crafting depth, rung 1 of the gameplay arc, docs/design/gameplay-gaps-2026-09-25.md). Main items: ToolRule, ToolRules, load.

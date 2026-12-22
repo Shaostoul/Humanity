@@ -4421,16 +4421,11 @@
         {
           "id": "flour_0",
           "label": "Flour",
-          "qty": 2
+          "qty": 3
         },
         {
           "id": "water_purified_0",
           "label": "Purified Water",
-          "qty": 1
-        },
-        {
-          "id": "salt_food_0",
-          "label": "Salt",
           "qty": 1
         }
       ],
@@ -4438,7 +4433,7 @@
         {
           "id": "bread_0",
           "label": "Bread",
-          "qty": 3
+          "qty": 7
         }
       ],
       "craft_time_sec": 10,
@@ -4455,7 +4450,10 @@
           "say": "cooking.safe_dough"
         }
       },
-      "preserve": null
+      "preserve": null,
+      "lost": [
+        "crafting.lost.steam"
+      ]
     },
     {
       "id": "cook_bread_whey",
@@ -4465,16 +4463,11 @@
         {
           "id": "flour_0",
           "label": "Flour",
-          "qty": 2
+          "qty": 3
         },
         {
           "id": "whey_0",
           "label": "Whey",
-          "qty": 1
-        },
-        {
-          "id": "salt_food_0",
-          "label": "Salt",
           "qty": 1
         }
       ],
@@ -4482,7 +4475,7 @@
         {
           "id": "bread_0",
           "label": "Bread",
-          "qty": 3
+          "qty": 7
         }
       ],
       "craft_time_sec": 10,
@@ -4499,7 +4492,10 @@
           "say": "cooking.safe_dough"
         }
       },
-      "preserve": null
+      "preserve": null,
+      "lost": [
+        "crafting.lost.steam"
+      ]
     },
     {
       "id": "cook_jerky",
@@ -4976,7 +4972,7 @@
         {
           "id": "protein_bar_0",
           "label": "Protein Bar",
-          "qty": 4
+          "qty": 13
         }
       ],
       "craft_time_sec": 8,
@@ -5008,16 +5004,11 @@
         {
           "id": "vegetable_carrot_0",
           "label": "Carrot",
-          "qty": 1
+          "qty": 2
         },
         {
           "id": "water_purified_0",
           "label": "Purified Water",
-          "qty": 1
-        },
-        {
-          "id": "salt_food_0",
-          "label": "Salt",
           "qty": 1
         }
       ],
@@ -5025,7 +5016,7 @@
         {
           "id": "soup_vegetable_0",
           "label": "Vegetable Soup",
-          "qty": 2
+          "qty": 3
         }
       ],
       "craft_time_sec": 10,
@@ -5104,11 +5095,6 @@
           "id": "egg_0",
           "label": "Egg",
           "qty": 2
-        },
-        {
-          "id": "cooking_oil_0",
-          "label": "Cooking Oil",
-          "qty": 1
         }
       ],
       "outputs": [
@@ -5132,7 +5118,10 @@
           "say": "cooking.safe_eggs"
         }
       },
-      "preserve": null
+      "preserve": null,
+      "lost": [
+        "crafting.lost.trimmings"
+      ]
     },
     {
       "id": "cook_pancake",
@@ -5159,7 +5148,7 @@
         {
           "id": "pancake_0",
           "label": "Pancake",
-          "qty": 3
+          "qty": 19
         }
       ],
       "craft_time_sec": 8,
@@ -5513,7 +5502,7 @@
         {
           "id": "spice_mix_0",
           "label": "Spice Mix",
-          "qty": 3
+          "qty": 13
         }
       ],
       "craft_time_sec": 5,
@@ -15593,7 +15582,7 @@
         {
           "id": "sandwich_0",
           "label": "Sandwich",
-          "qty": 1
+          "qty": 3
         }
       ],
       "craft_time_sec": 5,
@@ -15623,24 +15612,14 @@
         {
           "id": "egg_0",
           "label": "Egg",
-          "qty": 1
-        },
-        {
-          "id": "salt_food_0",
-          "label": "Salt",
-          "qty": 1
-        },
-        {
-          "id": "water_purified_0",
-          "label": "Purified Water",
-          "qty": 1
+          "qty": 5
         }
       ],
       "outputs": [
         {
           "id": "pasta_cooked_0",
           "label": "Cooked Pasta",
-          "qty": 1
+          "qty": 2
         }
       ],
       "craft_time_sec": 15,
@@ -15711,7 +15690,7 @@
         {
           "id": "egg_0",
           "label": "Egg",
-          "qty": 3
+          "qty": 12
         },
         {
           "id": "cheese_0",
@@ -15728,7 +15707,7 @@
         {
           "id": "omelette_0",
           "label": "Omelette",
-          "qty": 1
+          "qty": 4
         }
       ],
       "craft_time_sec": 8,
@@ -15760,19 +15739,14 @@
         {
           "id": "milk_0",
           "label": "Milk",
-          "qty": 1
-        },
-        {
-          "id": "sugar_0",
-          "label": "Sugar",
-          "qty": 1
+          "qty": 2
         }
       ],
       "outputs": [
         {
           "id": "porridge_0",
           "label": "Porridge",
-          "qty": 1
+          "qty": 6
         }
       ],
       "craft_time_sec": 15,
@@ -15998,12 +15972,12 @@
         {
           "id": "egg_0",
           "label": "Egg",
-          "qty": 2
+          "qty": 4
         },
         {
           "id": "butter_0",
           "label": "Butter",
-          "qty": 1
+          "qty": 2
         },
         {
           "id": "milk_0",
@@ -16015,7 +15989,7 @@
         {
           "id": "cake_0",
           "label": "Cake",
-          "qty": 1
+          "qty": 3
         }
       ],
       "craft_time_sec": 45,
@@ -16042,7 +16016,7 @@
         {
           "id": "flour_0",
           "label": "Flour",
-          "qty": 2
+          "qty": 1
         },
         {
           "id": "butter_0",
@@ -16052,7 +16026,7 @@
         {
           "id": "fruit_apple_0",
           "label": "Apple",
-          "qty": 3
+          "qty": 6
         },
         {
           "id": "sugar_0",
@@ -16064,7 +16038,7 @@
         {
           "id": "pie_0",
           "label": "Pie",
-          "qty": 1
+          "qty": 3
         }
       ],
       "craft_time_sec": 40,
@@ -16118,7 +16092,7 @@
         {
           "id": "cookies_batch_0",
           "label": "Cookies",
-          "qty": 1
+          "qty": 4
         }
       ],
       "craft_time_sec": 20,
@@ -16150,7 +16124,7 @@
         {
           "id": "vegetable_tomato_0",
           "label": "Tomato",
-          "qty": 1
+          "qty": 2
         },
         {
           "id": "vegetable_carrot_0",
@@ -16162,7 +16136,7 @@
         {
           "id": "salad_0",
           "label": "Salad",
-          "qty": 1
+          "qty": 2
         }
       ],
       "craft_time_sec": 5,

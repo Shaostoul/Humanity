@@ -13,9 +13,6 @@ pub const KEY: &str = "recipe_mass_notes";
 #[derive(Debug, Clone, Default, PartialEq, Deserialize)]
 pub struct Losses {
     pub lost: Vec<Loss>,
-    /// Recipes that still take far more than they should, which the test counts.
-    #[serde(default)]
-    pub too_much: Vec<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Deserialize)]

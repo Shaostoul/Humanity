@@ -14,7 +14,7 @@
             "coagulate_latex", "mold_salt_block", "make_glue", "render_tallow", "craft_painting",
             "craft_bandage_sterile", "craft_painkillers", "craft_antivenom", "craft_stim_pack", "craft_healing_potion",
             "dry_apples", "dry_carrots", "cook_jerky", "cook_dried_meat", "cook_fish", "cook_roast_chicken",
-            "cook_soup_vegetable", "cook_stew_meat", "cook_beans", "cook_coffee",
+            "cook_bread", "cook_bread_whey", "cook_soup_vegetable", "cook_stew_meat", "cook_beans", "cook_coffee",
         ]),
         // The fuel burns, and in an ore smelt it takes the ore's oxygen with it.
         (words: "crafting.lost.smoke", recipes: [
@@ -33,18 +33,11 @@
         ]),
         (words: "crafting.lost.trimmings", recipes: [
             "can_applesauce", "can_carrots", "can_potatoes", "dry_apples", "dry_carrots", "cook_coffee", "make_glue", "render_tallow",
+            "cook_fried_egg",
         ]),
         (words: "crafting.lost.drained", recipes: [
             "extract_fiber", "tan_leather", "press_oil_olive", "cook_jerky", "cook_dried_meat",
             "cook_cheese", "cook_butter", "cook_boiled_eggs", "craft_painkillers", "craft_antivenom",
         ]),
-    ],
-
-    // STILL TO BE PUT RIGHT: these take far more than what they make could hold, mostly a whole half
-    // kilogram of salt or sugar or a bottle of oil for one dish. Their cards say nothing about it. The
-    // list only gets shorter (the test counts it).
-    too_much: [
-        "cook_bread", "cook_bread_whey", "cook_protein_bar", "cook_soup", "cook_fried_egg", "cook_pancake", "cook_spice",
-        "cook_sandwich", "cook_pasta", "cook_omelette", "cook_porridge", "bake_cake", "bake_pie", "bake_cookies", "cook_salad",
     ],
 )

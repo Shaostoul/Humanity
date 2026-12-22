@@ -313,8 +313,9 @@ Rules 1 to 4 and the check on every item counted in grams are in the test; rules
 printers' and the refinery's own tests. **As built (rung 4):** 174 of the 378 recipes lost over a tenth. Half of
 them did because cloth, leather and planks were counted in whole pieces, so a T-shirt took 2 kg of cloth: cloth
 and leather are weighed now, and woodwork gives its sawdust and stone its chips. The rest say on their cards
-where it goes: steam, smoke, gas, peel, or what runs off. Fifteen dishes are left that take a half kilogram of
-salt or sugar or a bottle of oil; the test counts them, and the number may only fall. The metals balance too:
+where it goes: steam, smoke, gas, peel, or what runs off. Fifteen dishes took a half kilogram of
+salt or sugar or a bottle of oil each; they are made in honest batches now (half a kilogram of flour and a
+litre of milk is 19 pancakes). The metals balance too:
 zinc and tin are smelted, the refinery catches both, and it melts brass, bronze and stainless steel together in the
 shares of `data/chemistry/alloys.csv`, so a brass tap takes brass.
 
@@ -352,8 +353,8 @@ Each one works in the game and is checked before the next.
 4. **Forms and the recycler.** Wire, rod and strip, powder, fibre; the drawing die and the rolling mill; the
    recycler takes anything back to its material; Full mode's forms; the test's second rule reaches zero.
    **Built 2026-12-22:** the recycler, the rolling mill, the scales, and the glass and ceramic printer with its
-   ceramic powder (sections 4.3, 5 and 8). Their models are still to come (they are plain boxes), and fifteen
-   dishes are still to be weighed. Metal powder and its atomiser are left out until something needs them:
+   ceramic powder (sections 4.3, 5 and 8). Their models are still to come (they are plain boxes). Metal
+   powder and its atomiser are left out until something needs them:
    the printers take beads for everything metal.
 5. **Lines and the freight door.** The bead pipe in the pod, drums and rock through the freight door, the
    district's plant and the pooled leftovers.

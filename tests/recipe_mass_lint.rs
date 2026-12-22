@@ -150,7 +150,6 @@ fn loss_faults(recipes: &str, items: &str, notes: &str, worked_out: &[&str]) -> 
     for (at, _) in notes.match_indices("recipes: [") {
         said.extend(quoted(&notes[at..], "recipes: [", "]"));
     }
-    said.extend(quoted(notes, "too_much: [", "]"));
     let mut faults = Vec::new();
     for r in rows(recipes) {
         let id = r["id"].as_str();
@@ -222,17 +221,12 @@ fn metal_faults(recipes: &str, items: &str, alloys: &str) -> Vec<String> {
     faults
 }
 
-/// How many recipes still take far more than they should: only ever fewer (data/recipe_mass_notes.ron).
-const TOO_MUCH: usize = 15;
-
 #[test]
 fn a_recipe_that_loses_weight_says_where_it_went() {
     let (notes, rock) = (read("data/recipe_mass_notes.ron"), read("data/asteroids/rock.ron"));
     let worked_out: Vec<&str> = rock.split('"').skip(1).step_by(2).filter(|s| s.starts_with("refine_")).collect();
     let faults = loss_faults(&read("data/recipes.csv"), &read("data/items.csv"), &notes, &worked_out);
     assert!(faults.is_empty(), "{} recipes:\n  {}", faults.len(), faults.join("\n  "));
-    let n = quoted(&notes, "too_much: [", "]").len();
-    assert_eq!(n, TOO_MUCH, "{n} recipes still take far too much: put the new one right, or lower TOO_MUCH when one is");
 }
 
 #[test]
@@ -247,7 +241,7 @@ fn the_scales_catch_a_lost_kilogram_and_a_metal_from_nowhere() {
     let items = "id,base_material,weight_kg\ncopper_beads_g,copper,0.001\nzinc_beads_g,zinc,0.001\nbrass_beads_g,brass,0.001\ntap_0,brass,0.6\nlog_0,pine,8\ncoal_0,charcoal,1\n";
     let recipes = "id,inputs,outputs\nburn,log_0:1,coal_0:1\nsaw,log_0:1,coal_0:2\ntap,copper_beads_g:600,tap_0:1\npoor,copper_beads_g:900|zinc_beads_g:100,brass_beads_g:1000\n\
                    good,copper_beads_g:700|zinc_beads_g:300,brass_beads_g:1000\nfrom_air,log_0:1,zinc_beads_g:5\nwhole,copper_beads_g:5,copper_beads_g:5\n";
-    let notes = "(lost: [(words: \"w\", recipes: [\"burn\", \"whole\",\n// \"saw\"\n\"refine_x\", \"gone\"])], too_much: [\"from_air\"])";
+    let notes = "(lost: [(words: \"w\", recipes: [\"burn\", \"whole\",\n// \"saw\"\n\"refine_x\", \"gone\", \"from_air\"])])";
     assert_eq!(
         loss_faults(recipes, items, notes, &["refine_x"]),
         vec!["saw makes 2.00 kg out of 8.00 kg and does not say where the rest went", "whole loses under a tenth and needs no line", "gone is not a recipe"]
