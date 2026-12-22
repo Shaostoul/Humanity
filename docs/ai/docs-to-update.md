@@ -32,10 +32,12 @@ make sure you inform the duet to update docs as you develop them."
 "The Commons and the streets breathe the ring's air" (fleet design lane). The Commons, the streets and the
 neighbours' plots had a fixed good air; they now have the ring's own temperature, humidity and oxygen, worked
 out from its plants, people, animals and machines, and the same for everyone on a server. Your home keeps its
-own air. No page shows it yet: a card on Colony comes next. Out of date:
+own air. **Colony shows it now** (the card "The ship's air", with the mothership chosen): how the air of the
+ring your home is on stands, its readings, and what takes carbon dioxide in and gives it back. Out of date:
 - docs/user/creating/ship-and-home.md: does not name `data/ship/air.ron`, which a modder can now edit to
   change what the ring's air does (its comments explain every number, the card's `lines` included);
-- docs/STATUS.md: the ship's own air is not listed.
+- docs/STATUS.md: the ship's own air is not listed;
+- any guide that lists Colony's cards (where you live, the power, find your way): the air card is new.
 
 ### 2026-12-22, "Real ore amounts, rung 1: materials are counted in grams" (BUG-630)
 

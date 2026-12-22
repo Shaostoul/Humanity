@@ -65,7 +65,7 @@ The colony's id is the file's name (`earth`, `mothership`).
 | Field | What it is |
 |---|---|
 | `name`, `about` | Keys of its name and its one line in `data/i18n/en.json`; the line is also its button's hint. |
-| `kind` | `ship` or `planet` (more as they come). A ship shows the power, captain, crew and hangars cards; a planet the planet card; both show where your home is and the way to the Map, in `data/gui/colony.json`'s order with its pictures. |
+| `kind` | `ship` or `planet` (more as they come). A ship shows the power, air, captain, crew and hangars cards; a planet the planet card; both show where your home is and the way to the Map, in `data/gui/colony.json`'s order with its pictures. |
 | `first_home` | True for the colony new homes start in (one colony): shown first and marked "(your home)". |
 | `planet` | A planet colony's planet file under `data/` (`planets/earth.ron`): the page reads its radius, gravity and day there (`PlanetDef`), never a copy. |
 | `market` | The market file under `data/` it keeps, if it has one (Earth: `market/earth.json`): the market card shows it. |

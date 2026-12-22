@@ -299,7 +299,7 @@ function build() {
 // src/gui/pages/colony.rs (what a widget can draw depends on what it reads). The engine test
 // `the_website_example_fits_as_the_desktop_does` holds the two to the same answers.
 function colonyFits(id, colony) {
-  if (['power', 'captain', 'crew', 'hangars'].includes(id)) return colony.kind === 'ship';
+  if (['power', 'air', 'captain', 'crew', 'hangars'].includes(id)) return colony.kind === 'ship';
   if (id === 'planet') return colony.kind === 'planet';
   if (id === 'market') return Boolean(colony.market);
   return true;

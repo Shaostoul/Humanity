@@ -199,6 +199,9 @@ pub struct WorldArea {
     /// The colony's power plant (data/ship_power.ron, put in the data store at startup), for the
     /// Colony page: copied by engine/frame_cards.rs on the frames that draw it, None before.
     pub colony_plant: Option<humanity_systems::ship_power::ShipPowerData>,
+    /// The air of the ring your home is on, for the Colony page's card: copied with the plant, None
+    /// before its first reading.
+    pub ship_air: Option<humanity_systems::ship_air::ShipAirStatus>,
     /// Live home WATER readout (v0.608), mirrored from PlumbingSystem each frame: production + demand
     /// (L/min), stored + capacity (litres), and days of autonomy at the current demand.
     pub water_production_lpm: f32,
@@ -353,6 +356,7 @@ impl Default for WorldArea {
             power_autonomy_hours: 0.0,
             power_ship: Default::default(),
             colony_plant: None,
+            ship_air: None,
             power_consumption: 0.0,
             power_balance: 0.0,
             water_production_lpm: 0.0,
