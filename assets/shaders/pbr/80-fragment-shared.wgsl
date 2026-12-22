@@ -384,6 +384,10 @@ fn key_light_dir(p: vec3<f32>) -> vec3<f32> {
 // (plant_impostor.wgsl) alike.
 const RING_FAR_SEEN: f32 = 0.7;
 const RING_PLANT_SEEN: f32 = 0.6;
+// How squarely the sunline's light falls on a surface, 0 to 1, where its shade starts to be left
+// unmeasured and where it is no more measured at all (frag_tail).
+const RING_LIT_FROM: f32 = 0.25;
+const RING_LIT_WHOLE: f32 = 0.5;
 fn ring_env(p: vec3<f32>, n: vec3<f32>, seen: vec2<f32>) -> vec3<f32> {
     let above = camera.ring_shade[0];
     if (above.w < 1.0) {
@@ -400,6 +404,17 @@ fn ring_env(p: vec3<f32>, n: vec3<f32>, seen: vec2<f32>) -> vec3<f32> {
     }
     let w = 0.5 + 0.5 * dot(n, up) / r;
     return above.rgb * (w * seen.x) + camera.ring_shade[1].rgb * ((1.0 - w) * seen.y);
+}
+
+// What a coated surface shows of those two lights: a tenth to a thirtieth of them face on and far
+// more at a grazing angle, by the fitted curve for a rough coat (Karis, "Physically Based Shading on
+// Mobile", 2014). It is what gives a dark bronze column its shape in the shade: its paint sends back
+// a fiftieth of the light, its coat a thirtieth, and its edges a sixth.
+fn ring_gloss(p: vec3<f32>, n: vec3<f32>, v: vec3<f32>, f0: vec3<f32>, roughness: f32, seen: vec2<f32>) -> vec3<f32> {
+    let dir = normalize(mix(reflect(-v, n), n, roughness * roughness));
+    let r = roughness * vec4<f32>(-1.0, -0.0275, -0.572, 0.022) + vec4<f32>(1.0, 0.0425, 1.04, -0.04);
+    let a = min(r.x * r.x, exp2(-9.28 * max(dot(n, v), 0.0))) * r.x + r.y;
+    return ring_env(p, dir, seen) * (f0 * (r.z - 1.04 * a) + vec3<f32>(max(r.w + 1.04 * a, 0.0)));
 }
 
 // 1 where the ring's floor shows its homes' pictures (90-fragment-main.wgsl, type 29's pattern 5),
@@ -544,10 +559,16 @@ fn frag_tail(in: VertexOutput, s: FragSetup) -> vec4<f32> {
     // A body in the sky takes its own sun (body_sun above), never the
     // camera's, which is shut at night.
     let bsun = body_sun();
+    // A face turned away from it gets none, whatever its shadow says, so it is not looked up there.
+    var sun_seen = 0.0;
+    g_shadow_tint = vec3<f32>(1.0);
+    if (sun_ndl > 0.0) {
+        sun_seen = sun_shadow_offset(shade_at, sun_ndl, normal);
+    }
     var lo = evaluate_light(
         key_dir, bsun.rgb, bsun.w,
         normal, view_dir, albedo, metallic, roughness, f0)
-        * sun_shadow_offset(shade_at, sun_ndl, normal)
+        * sun_seen
         * sun_gate;
     // Coloured by the glass or film the near sun view found between (the shadow
     // atlas's partial casters, renderer/shadow_transmit.rs; white otherwise).
@@ -786,6 +807,7 @@ fn frag_tail(in: VertexOutput, s: FragSetup) -> vec4<f32> {
     // ON A RING'S DECK (2026-12-22, ring_env above) the open air is no room, and a garden is one
     // that stands open to it: the first takes the deck's light, the second that and its own
     // lamps'. Off the ring both terms are zero and the floor stands, bit for bit.
+    var gloss = vec3<f32>(0.0);
     if (HAS_ROOM_GI && !under_sky && !screen_emitter && (out_alpha >= 0.999 || film_t > 0.0)) {
         let room_light = room_gi_irradiance(in.world_position, normal);
         var room_rgb = room_light.rgb;
@@ -806,11 +828,15 @@ fn frag_tail(in: VertexOutput, s: FragSetup) -> vec4<f32> {
         if (open_air && camera.ring_shade[0].w >= 1.0) {
             var seen = vec2<f32>(RING_PLANT_SEEN);
             if (material_type < 18.5 || material_type >= 23.5) {
-                // The pictures bring their own shade: nothing is looked up where they show alone.
+                // Nothing is looked up where it could not be told: on the pictures, which bring their
+                // own shade, and in the sunline's own light, over ten times all of this together. A
+                // spot it reaches has open air over it, and is taken as open.
+                let unseen = max(g_pictured, smoothstep(RING_LIT_FROM, RING_LIT_WHOLE, sun_seen * sun_ndl));
                 seen = vec2<f32>(1.0);
-                if (g_pictured < 0.999) {
-                    seen = mix(ring_visibility(shade_at, normal, in.clip_position.xy), seen, g_pictured);
+                if (unseen < 0.999) {
+                    seen = mix(ring_visibility(shade_at, normal, in.clip_position.xy), seen, unseen);
                 }
+                gloss = ring_gloss(in.world_position, normal, view_dir, f0, roughness, seen);
             }
             room_rgb = room_rgb + ring_env(in.world_position, normal, seen);
         }
@@ -818,7 +844,7 @@ fn frag_tail(in: VertexOutput, s: FragSetup) -> vec4<f32> {
     }
     let ambient = albedo * indirect * ao;
 
-    var color = ambient + lo;
+    var color = ambient + lo + gloss * ao;
 
     // Emissive: params.w controls emissive strength (0 = none, 1+ = glow)
     // Emissive objects use base_color as their glow color, bypassing lighting.

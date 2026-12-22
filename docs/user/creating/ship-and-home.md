@@ -626,7 +626,7 @@ materials look draws; the zone colours come from `zone_kinds.ron` instead. The f
   toward the ship's open end low over the homes you still see through it. Make it `surfaces: 8,
   coated: false` and low views turn to a mirror-like grey. Left out, 0: the same at every angle.
 
-The roof's steel is the row `dark_bronze_steel` (`pattern: Smooth`, `colour: (46, 42, 38)`,
+The roof's steel is the row `dark_bronze_steel` (`pattern: Smooth`, `colour: (64, 58, 52)`,
 `roughness: 0.5`): dark, as the frames of glasshouses are, so the roof never turns into a bright
 sheet that hides the view out. To paint the ribs, gutters and columns red, change its colour to
 `(180, 40, 30)` and save: about a second later the roof's steel is red. The glass is

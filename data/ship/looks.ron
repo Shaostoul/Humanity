@@ -92,17 +92,22 @@
         // passes 25% at 5 degrees up, 86% at 15 and 93% at 20 (open-view.js), and straight on the
         // panes stop only what their 27 cm of clear glass takes (5%, judgement); the ribs and seams
         // are solid, a fifth of the roof.
-        (material: "glass_laminated", pattern: Grid, colour: (22, 34, 40), second: Some((46, 42, 38)), roughness: 0.05, size_m: (3.0, 2.0), line_mm: (20, 400), variation: 0.05, alpha: 0.05, surfaces: 4, coated: true),
+        (material: "glass_laminated", pattern: Grid, colour: (22, 34, 40), second: Some((64, 58, 52)), roughness: 0.05, size_m: (3.0, 2.0), line_mm: (20, 400), variation: 0.05, alpha: 0.05, surfaces: 4, coated: true),
         // The roof's ribs, gutters, columns and deep arches: steel finished dark bronze, as the frames of
         // glasshouses and glass walls are wherever people look out through them. A light frame
         // catches the light, and ribs 2 m apart over a vault 194 m in radius merge into one bright
         // sheet from any distance; a dark one lets the eye through to what is beyond (the
         // operator, 2026-12-20: "Can we make the railings dark or something? While they're bright
         // they make it almost impossible to see outside the roofs.").
-        (material: "dark_bronze_steel", pattern: Smooth, colour: (46, 42, 38), roughness: 0.5),
+        // As dark as dark bronze is made: AEP Span's colour chart and Steelscape's bulletin give the
+        // painted steel a light reflectance of 8% in all (as a web search quoted them, 2026-12-22; the
+        // files themselves would not open). Its coat's own shine, which the renderer adds, is 3 to 4 of
+        // that, so the paint is 4.4%. It was 2.4% with no shine until then, and a column in the shade
+        // was a black strip with no shape.
+        (material: "dark_bronze_steel", pattern: Smooth, colour: (64, 58, 52), roughness: 0.5),
         // The glass front wall facing the open bow (master plan 1.21): the roof's panes, their lines
         // up the wall 16 cm wide where its 15 cm bars stand, one every 2 m round.
-        (material: "glass_front", pattern: Grid, colour: (22, 34, 40), second: Some((46, 42, 38)), roughness: 0.05, size_m: (3.0, 2.0), line_mm: (20, 160), variation: 0.05, alpha: 0.05, surfaces: 4, coated: true),
+        (material: "glass_front", pattern: Grid, colour: (22, 34, 40), second: Some((64, 58, 52)), roughness: 0.05, size_m: (3.0, 2.0), line_mm: (20, 160), variation: 0.05, alpha: 0.05, surfaces: 4, coated: true),
         // The promenade along it: the streets' concrete, laid as 1 m slabs.
         (material: "paving", pattern: Grid, colour: (164, 163, 158), second: Some((118, 117, 112)), roughness: 0.85, size_m: (1.0, 1.0), line_mm: (8, 8), variation: 0.25),
         // The ground: grass and soil over the deck's plate, in patches up to 30 m.
