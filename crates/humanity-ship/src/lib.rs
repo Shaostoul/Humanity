@@ -127,6 +127,9 @@ pub mod ring_plots;
 pub mod plot_bake;
 /// Which home's picture stands on each cell of the ring's far floor (ship generator rung 3b).
 pub mod plot_floor;
+/// The homes that stand on the plots past the drawn dozen: their pieces, bent to the ring's floor, and
+/// which cells are near enough to stand one (ship generator rung 3c).
+pub mod plot_copies;
 /// Where on a storey of a home a person can stand: a floor with room over it, inside the rooms,
 /// never a glass lid or an opening (ship homes increment 7; the build editor's close).
 pub mod standing;

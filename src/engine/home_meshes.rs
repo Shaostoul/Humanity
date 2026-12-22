@@ -14,7 +14,7 @@ use humanity_ship::ship_structure::{zone_body, ShipStructure};
 /// The glass roof's (metallic, roughness, emissive): the roof, and a glass floor slab drawn like
 /// it (ship homes increment 7). Its colour and shader type are `home_structure::GLASS_ROOF_RGBA`
 /// and `GLASS_ROOF_TYPE`.
-const GLASS_ROOF_LOOK: (f32, f32, f32) = (0.0, 0.05, 0.0);
+pub(crate) const GLASS_ROOF_LOOK: (f32, f32, f32) = (0.0, 0.05, 0.0);
 
 /// The opaque ceiling's (rgba, metallic, roughness, shader type): the roof when it is not glass,
 /// and the same look a solid slab's underside is drawn in (`home_structure::OPAQUE_CEILING_RGBA`,
@@ -286,7 +286,7 @@ pub(crate) fn apply_homestead_meshes(state: &mut EngineState, homestead: humanit
     // Tinted glass (alpha 0.45), transparent pass. NO emissive (v0.780): the old 0.12
     // self-emission bypassed lighting, so windows GLOWED in the dark (operator field report: "the
     // glass texture is emissive"). Glass now only shows light that actually falls on/through it.
-    state.homestead_windows = fill_one(r, &window_s, &homestead.windows, ([0.50, 0.74, 0.92, 0.45], 0.0, 0.08, 1.0, 0.0));
+    state.homestead_windows = fill_one(r, &window_s, &homestead.windows, (humanity_ship::home_structure::WINDOW_RGBA, 0.0, 0.08, 1.0, 0.0));
     state.homestead_mirrors = fill_one(r, &mirror_s, &homestead.mirrors, ([0.30, 0.55, 1.0, 1.0], 0.2, 0.15, 1.0, 0.0));
     // v0.539: a glass roof renders the ceiling TRANSPARENT (you see the stars through the
     // sealed clear roof); otherwise it is the opaque grey ceiling. v0.754 (multi-zone ships):
@@ -316,7 +316,7 @@ pub(crate) fn apply_homestead_meshes(state: &mut EngineState, homestead: humanit
 }
 
 /// The glazing bars' colour: their material's (the glass roof's `glazing.bar_material`), opaque.
-fn roof_frame_rgba() -> [f32; 4] {
+pub(crate) fn roof_frame_rgba() -> [f32; 4] {
     let m = humanity_ship::home_structure::glass_roof_glazing().map_or(5, |g| g.bar_material);
     let c = humanity_ship::home_structure::HomeStructure::material_color(m);
     [c[0], c[1], c[2], 1.0]

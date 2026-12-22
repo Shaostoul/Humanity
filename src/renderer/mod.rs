@@ -141,6 +141,8 @@ pub mod shadow_gpu; pub mod shadow_transmit; pub mod film_blur;
 pub mod mirror;
 /// The far gardens' impostors: lone plants past the far mesh level as pictures lit live (2026-12-21, docs/design/plant-impostors.md).
 pub mod plant_impostors;
+/// One mesh drawn at many places: the homes standing on the ship's far plots (ship generator rung 3c).
+pub mod copies;
 /// Where the stars are (the catalogue's sky turned into the world by the date) and how much of them twilight leaves (2026-10-04, BUG-139).
 pub mod sky_frame;
 pub mod stars;
@@ -403,6 +405,8 @@ pub struct Renderer {
     pub mirror: mirror::MirrorView,
     /// The far gardens' impostors (renderer/plant_impostors.rs): their pipeline, pictures and instances.
     pub plant_impostors: plant_impostors::PlantImpostors,
+    /// This frame's meshes drawn many times (renderer/copies.rs).
+    pub copies: copies::Copies,
     tile_counts_buffer: wgpu::Buffer,
     tile_indices_buffer: wgpu::Buffer,
     /// Tile pixel sizes for the shadow-uniform poke (0 = tiling off).
@@ -1996,7 +2000,7 @@ impl Renderer {
             emission,
             room_gi,
             sun_cascades: Default::default(),
-            local_shadows, film_blur, mirror: Default::default(), plant_impostors,
+            local_shadows, film_blur, mirror: Default::default(), plant_impostors, copies: Default::default(),
             tile_counts_buffer,
             tile_indices_buffer,
             tile_px: (0.0, 0.0),

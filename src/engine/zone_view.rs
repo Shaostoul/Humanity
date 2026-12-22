@@ -42,6 +42,7 @@ use std::time::{Duration, Instant};
 use glam::{DVec3, Quat, Vec3};
 use humanity_core::surface_patches::{PatchCache, PatchKey};
 use humanity_ship::drums::Drums;
+use humanity_ship::plot_copies::Reach;
 use humanity_ship::ring_shade::{lit_by, FarShare, Ring, RoofGlass};
 use humanity_ship::ship_gen::shafts::{tall_walls, TallWall};
 use humanity_ship::ship_gen::shell::{Cutaway, Face, Shell};
@@ -122,6 +123,7 @@ pub(crate) fn probe_json(state: &EngineState) -> serde_json::Value {
         // The far homes seen from above on the ring's floor (rung 3b): how many pictures, their
         // memory, how long the worker took to draw them, and why it could not.
         "far_homes": far_plots::probe_json(&state.zone_view.far.report),
+        "standing_homes": crate::engine::plot_copies::probe_json(&state.zone_view.far.copies),
         "ships": r.ships.iter().map(|(id, axis, radius)| serde_json::json!({ "order": id, "axis_middle": [axis.x, axis.y, axis.z], "radius_m": radius })).collect::<Vec<_>>(),
         // The sunline this frame (rung 3a): null outside the world ship's rings, where the Sun lights;
         // "error" says why data/ship/sunline.ron did not read.
@@ -436,6 +438,14 @@ fn load(data_dir: &std::path::Path, want_ship: Option<&str>, cut: ZoneView, look
 }
 
 impl ZoneViewState {
+    /// The world ship's rings, each the middle of its fore end on its axis (the ship's frame) and its
+    /// floor's radius, and how far from the eye the homes on them stand (engine/plot_copies.rs).
+    pub(crate) fn world_rings(&self) -> Option<(Vec<(DVec3, f64)>, Reach)> {
+        let w = self.loaded.as_ref()?.result.as_ref().ok()?;
+        let far = &w.drums.far_plots;
+        Some((w.rings.iter().map(|r| (DVec3::new(r.x0, r.axis_y, r.axis_z), r.floor_radius_m)).collect(), Reach { whole_m: far.whole_m, plain_m: far.plain_m }))
+    }
+
     /// Let every mesh go (switched off, or the shell changed with reuse off).
     fn release_all(&mut self, renderer: &mut crate::renderer::Renderer) {
         let free = &mut self.free_meshes;
@@ -717,8 +727,9 @@ pub(crate) fn push(state: &mut EngineState, objects: &mut Vec<RenderObject>, tra
     if look == ZoneLook::Materials {
         far_plots::step(state, stamp);
         far_plots::bind(state);
+        state.zone_view.far.copies.ship_drawn = true;
     }
-    humanity_core::frame_costs::set_vram("vram.zone_view", vram);
+    humanity_core::frame_costs::set_vram("vram.zone_view", vram + state.zone_view.far.copies.bytes);
     humanity_core::frame_costs::record_cpu("cpu.zone_view", start.elapsed());
 }
 

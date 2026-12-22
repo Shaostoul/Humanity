@@ -366,6 +366,8 @@ pub mod zone_view;
 /// The homes of the ring too far away to be drawn as themselves, seen from above on its floor
 /// (ship generator rung 3b).
 pub mod far_plots;
+/// The homes that stand on the ship's far plots, over those pictures (ship generator rung 3c).
+pub mod plot_copies;
 pub mod frame_build_ghosts;
 pub mod frame_build_gizmos;
 pub mod frame_build_helpers;

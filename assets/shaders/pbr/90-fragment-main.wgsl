@@ -1353,6 +1353,11 @@ fn fs_surface(in: VertexOutput) -> FragOut {
             normal = normalize(ht * hinv * lean.x + hb * hinv * lean.y + normal * sqrt(max(1.0 - dot(lean, lean), 0.0)));
         }
     }
+    if (in.inst_data.x > 0.0) {
+        // One of many copies of a mesh (renderer/copies.rs), its colours its own shade of the
+        // mesh's; every other draw of this class carries zeros here.
+        albedo = albedo * in.inst_data.xyz;
+    }
     if (material_type >= 24.5 && material_type < 26.5 && material.params2.x > 0.5) {
         // Types 25 and 26 with a CHARACTER PACK (2026-11-09, character animation's "the look";
         // engine/look_textures.rs, renderer/materials.rs): one texture with the garment's colour

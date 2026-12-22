@@ -73,14 +73,18 @@
         // Fewer means more patches each holding fewer members.
         member_side_per_width: 256.0,
     ),
-    // THE FAR HOMES (ship-generator.md rung 3b): a ring holds 18,144 plots and draws about a dozen as
-    // themselves; the floor under every other one shows its home and garden from straight above.
+    // THE FAR HOMES (ship-generator.md rungs 3b and 3c): a ring holds 18,144 plots and draws about a
+    // dozen as themselves. Every other one stands a copy of its home while it is near enough to you,
+    // and the floor under it shows its home and garden from straight above.
     //   px        each picture is this many texels a side, a power of two: 512 is 7 cm along and 11 cm
     //             round. Halving it takes a quarter of the memory (1.1 MB a garden instead of 4.2)
     //             and blurs homes nearer than about 150 m.
     //   from_m    the pictures begin to show this far from your eye, metres, and show fully from
-    //   full_m    here: nearer, a picture lying on the ground would look like a carpet.
-    far_plots: (px: 512, from_m: 60.0, full_m: 120.0),
+    //   full_m    here: nearer, a picture lying on the ground looks like a carpet.
+    //   whole_m   homes this near you, metres, stand with their doors and windows, and
+    //   plain_m   homes this near you with plain walls: further off they are the picture alone. Both
+    //             cost graphics time as they grow: a home is a few pixels tall at 1,500 m.
+    far_plots: (px: 512, from_m: 15.0, full_m: 45.0, whole_m: 300.0, plain_m: 1500.0),
     // MEMBERS (ship-generator.md rung 4): the plan's parts drawn as members, box sections at their
     // real sizes (data/ship/gen_rules.ron's `structure`), each from where it is about split_px pixels
     // wide (a 0.3 m rib within about 230 m of the eye, a 1.5 m column within about 1.1 km); past

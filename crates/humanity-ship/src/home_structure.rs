@@ -1700,12 +1700,20 @@ fn box_filler_into(
     }
 }
 
+/// A window pane's colour and how much of the view it stops (alpha), linear: the home's own windows
+/// (engine/home_meshes.rs) and the far homes' (`plot_copies`).
+pub const WINDOW_RGBA: [f32; 4] = [0.50, 0.74, 0.92, 0.45];
+
 /// A neighbour's shell as `HomeStructure::bake_shell` bakes it, in the body's own metres (min corner
 /// at the origin).
 pub struct ShellBake {
     /// The opaque colour groups, (vertices, indices, rgb): the walls and placed structures, the
     /// floor and the solid slabs, an opaque roof, the trim.
     pub opaque: Vec<(Vec<Vertex>, Vec<u32>, [f32; 3])>,
+    /// The see-through walls and the windows' panes, (vertices, indices, rgba), one a colour (empty
+    /// unless the glass is kept). Drawn by the homes that stand on the far plots (`plot_copies`): a
+    /// glass house without its walls is a lid in the air.
+    pub glass_walls: Vec<(Vec<Vertex>, Vec<u32>, [f32; 4])>,
     /// Every glass slab's faces, each drawn in the glass roof's look at `glass_slab_face_alpha`
     /// (empty unless the glass is kept).
     pub glass_slabs: (Vec<Vertex>, Vec<u32>),
@@ -1774,12 +1782,13 @@ impl HomeStructure {
             rail_edges: Vec::new(), shell_finish: Default::default(),
         };
         let meshes = stub.meshes_with_cuts(cuts, None);
-        let mut groups: Vec<(Vec<Vertex>, Vec<u32>, [f32; 3])> = meshes
-            .material_walls
-            .into_iter()
-            .filter(|(_, _, color)| color[3] >= 0.999)
-            .map(|(v, i, c)| (v, i, [c[0], c[1], c[2]]))
-            .collect();
+        let (solid, mut glass_walls): (Vec<_>, Vec<_>) = meshes.material_walls.into_iter().partition(|(_, _, color)| color[3] >= 0.999);
+        if !keep_glass {
+            glass_walls.clear();
+        } else if !meshes.windows.1.is_empty() {
+            glass_walls.push((meshes.windows.0, meshes.windows.1, WINDOW_RGBA));
+        }
+        let mut groups: Vec<(Vec<Vertex>, Vec<u32>, [f32; 3])> = solid.into_iter().map(|(v, i, c)| (v, i, [c[0], c[1], c[2]])).collect();
         // Floors: per room (vertices, indices, rgba, material_type). The alpha and the material
         // type are dropped: a shell is drawn as flat colour buckets with no per-group material slot.
         // A glass slab's faces (the glass roof's type, alpha under 1: `generate_meshes`) are kept
@@ -1812,7 +1821,7 @@ impl HomeStructure {
         // The trim at low detail, from the whole body (its zones say what each room is for, which
         // the stub leaves out): a neighbour's rooms are seen from afar, through a door or a roof.
         let trim = crate::room_trim::bake_trim(self, cuts, crate::room_trim::TrimDetail::Coarse);
-        ShellBake { opaque: groups, glass_slabs, glass_roof, glass_roof_frame: bars, trim }
+        ShellBake { opaque: groups, glass_walls, glass_slabs, glass_roof, glass_roof_frame: bars, trim }
     }
 
     /// A fresh road-node id (max existing + 1, or 1). (v0.586)

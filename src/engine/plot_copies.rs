@@ -1,0 +1,263 @@
+//! THE HOMES THAT STAND ON THE FAR PLOTS (ship generator rung 3c, 2026-12-22,
+//! docs/design/ship-generator.md section 9): past the dozen homes drawn as themselves, every plot near
+//! enough stands its own home, with walls and a roof, on the picture of it the ring's floor shows
+//! (engine/far_plots.rs).
+//!
+//! WHAT RUNS WHERE. The worker that bakes the pictures also makes each design's pieces, bent to the
+//! floor and turned over for the odd rows (`make`; the geometry is `humanity_ship::plot_copies`). The
+//! frame that finds them ready uploads them, once a bake (`take`). Each frame after that chooses which
+//! cells stand, whole or plain, inside the view, and hands the renderer one list of placements
+//! (`place`, renderer/copies.rs): a few thousand cells looked at, one draw a piece.
+//!
+//! BUDGET (stated before it was built): under 0.25 ms of graphics time a frame (the design's), under
+//! 0.15 ms of processor time (in `cpu.zone_view`, whose ship they stand on), about 5 MB of meshes and
+//! 48 bytes a home; nothing sent, saved or kept across runs.
+
+use std::collections::{BTreeMap, HashMap};
+use std::path::Path;
+
+use glam::{DVec3, Quat, Vec3};
+use humanity_core::vertex::Vertex;
+use humanity_ship::plot_copies::{pieces, tint, Cells, Detail, Piece, Reach, Site, Skin};
+use humanity_ship::plot_floor::{Picture, PlotFloor};
+use humanity_ship::ship_gen::{GenRules, ShipPlan};
+use humanity_ship::ship_structure::HomeDesign;
+
+use crate::engine::home_meshes::{roof_frame_rgba, GLASS_ROOF_LOOK};
+use crate::engine::plot_gardens;
+use crate::engine::state::EngineState;
+use crate::renderer::copies::{CopyDraw, CopyInstance};
+use crate::renderer::mesh::Mesh;
+
+/// How far a home reaches from the middle of its plot's floor, metres, for the view's cull: half the
+/// diagonal of its 34 x 55 m, and its height.
+const HOME_RADIUS_M: f64 = 34.0;
+
+/// Which drawing of a picture's home: the picture, turned over or not, whole or plain.
+fn set_index(picture: usize, turned: bool, detail: Detail) -> usize {
+    picture * 4 + usize::from(turned) * 2 + usize::from(detail == Detail::Plain)
+}
+
+/// What the worker makes: every piece once, which of them each drawing is made of (`set_index`), and
+/// each ring's cells.
+#[derive(Default)]
+pub(crate) struct Made {
+    pieces: Vec<Piece>,
+    sets: Vec<Vec<usize>>,
+    /// A ring's cells and its floor's radius.
+    rings: Vec<(Cells, f64)>,
+}
+
+/// Make the homes `names` (the pictures) stand as, on the rings of `plan` whose tables are `floors`.
+pub(crate) fn make(names: &[Picture], floors: &[PlotFloor], plan: &ShipPlan, rules: &GenRules, data_dir: &Path, media: &[humanity_systems::grow_machines::GrowMedium]) -> Made {
+    let mut made = Made::default();
+    let Some(first) = plan.rings.first() else { return made };
+    let site = Site { along_m: rules.grid.cell_along_m as f32, around_m: rules.grid.cell_around_m as f32, radius_m: first.grid.radius_m };
+    made.sets = vec![Vec::new(); names.len() * 4];
+    let mut stand = |list: &[Piece], turned: bool| -> Vec<usize> {
+        list.iter()
+            .map(|p| {
+                made.pieces.push(site.stand(p, turned));
+                made.pieces.len() - 1
+            })
+            .collect()
+    };
+    // A design's shell is the same under every garden, so it is made once a design.
+    let mut shells: BTreeMap<(&str, bool, Detail), Vec<usize>> = BTreeMap::new();
+    for (n, (kind, garden)) in names.iter().enumerate() {
+        let Some(design) = HomeDesign::built_in_ref(kind) else { continue };
+        let beds = garden.as_deref().map(|id| plot_gardens::design_beds(data_dir, id, &design.body.zones, media)).unwrap_or_default();
+        let (vertices, indices) = plot_gardens::bed_boxes(&beds);
+        let beds = (!indices.is_empty()).then(|| Piece { skin: Skin::Solid(plot_gardens::bed_colour(data_dir, &beds)), vertices, indices });
+        for turned in [false, true] {
+            let beds = stand(beds.as_slice(), turned);
+            for detail in [Detail::Whole, Detail::Plain] {
+                let shell = shells.entry((kind.as_str(), turned, detail)).or_insert_with(|| stand(&pieces(&design.body, detail), turned));
+                let set = &mut made.sets[set_index(n, turned, detail)];
+                set.extend(shell.iter().chain(&beds));
+            }
+        }
+    }
+    // Each ring's cells from its own fore end; one of another radius (no ship has one yet) stands none,
+    // since the pieces are bent to the first ring's.
+    made.rings = plan
+        .rings
+        .iter()
+        .zip(floors)
+        .map(|(r, f)| {
+            let same = (r.grid.radius_m - site.radius_m).abs() < 0.5;
+            (if same { Cells::new(&r.grid, rules, 0.0, f) } else { Cells::default() }, r.grid.radius_m)
+        })
+        .collect();
+    made
+}
+
+/// The homes' memory between frames (`FarPlots::copies`).
+#[derive(Default)]
+pub(crate) struct PlotCopies {
+    // reuse: site: the pieces' meshes and the rings' cells, of the same bake as the pictures they stand
+    // on (`FarPlots::made_from`): made again whenever those are, and with the switch off as often.
+    /// Each piece's mesh, material and whether it is glass.
+    drawn: Vec<(usize, usize, bool)>,
+    sets: Vec<Vec<usize>>,
+    rings: Vec<(Cells, f64)>,
+    /// The meshes' memory, bytes.
+    pub bytes: u64,
+    /// Every mesh slot ever taken, for the next bake to fill again.
+    slots: Vec<usize>,
+    /// A material a skin.
+    materials: HashMap<String, usize>,
+    /// This frame's placements a drawing, its memory kept.
+    groups: Vec<Vec<CopyInstance>>,
+    /// Whether the ship was drawn this frame in its own look, so its homes stand (`zone_view::push`).
+    pub ship_drawn: bool,
+    pub report: CopiesReport,
+}
+
+/// What the last frame stood, for the probe report.
+#[derive(Default, Clone, Copy, PartialEq)]
+pub(crate) struct CopiesReport {
+    pub whole: usize,
+    pub plain: usize,
+    pub draws: usize,
+    pub triangles: usize,
+    pub place_ms: f64,
+}
+
+pub(crate) fn probe_json(c: &PlotCopies) -> serde_json::Value {
+    let r = &c.report;
+    serde_json::json!({ "whole": r.whole, "plain": r.plain, "draws": r.draws, "triangles": r.triangles, "place_ms": r.place_ms, "meshes": c.drawn.len(), "vram_bytes": c.bytes })
+}
+
+/// A skin's look, as the near homes' same part is drawn (engine/home_meshes.rs
+/// `apply_homestead_meshes`): colour, metallic, roughness, material type, emissive.
+fn look(skin: &Skin) -> ([f32; 4], f32, f32, f32, f32) {
+    let (met, rough, glow) = GLASS_ROOF_LOOK;
+    match *skin {
+        Skin::Solid([r, g, b]) => ([r, g, b, 1.0], 0.1, 0.7, 0.0, 0.0),
+        Skin::GlassWall(c) => (c, 0.0, 0.1, 1.0, 0.0),
+        Skin::GlassRoof(c) => (c, met, rough, humanity_ship::home_structure::GLASS_ROOF_TYPE as f32, glow),
+        Skin::RoofBars => (roof_frame_rgba(), 0.0, 0.55, 1.0, 0.0),
+    }
+}
+
+impl PlotCopies {
+    /// Take what the worker made: its meshes uploaded into the slots of the last bake's.
+    pub(crate) fn take(&mut self, renderer: &mut crate::renderer::Renderer, made: Made) {
+        self.bytes = 0;
+        self.drawn.clear();
+        for (n, p) in made.pieces.iter().enumerate() {
+            let mesh = Mesh::from_vertices(&renderer.device, &p.vertices, &p.indices);
+            self.bytes += (p.vertices.len() * std::mem::size_of::<Vertex>() + p.indices.len() * 4) as u64;
+            let slot = match self.slots.get(n) {
+                Some(&s) => {
+                    renderer.replace_mesh(s, mesh);
+                    s
+                }
+                None => {
+                    self.slots.push(renderer.add_mesh(mesh));
+                    self.slots[n]
+                }
+            };
+            let material = *self.materials.entry(format!("{:?}", p.skin)).or_insert_with(|| {
+                let (rgba, metallic, rough, kind, glow) = look(&p.skin);
+                renderer.add_material_full(rgba, metallic, rough, kind, glow)
+            });
+            self.drawn.push((slot, material, p.skin.see_through()));
+        }
+        // The slots this bake has no use for hold nothing.
+        for &s in self.slots.iter().skip(made.pieces.len()) {
+            renderer.replace_mesh(s, Mesh::placeholder(&renderer.device));
+        }
+        self.sets = made.sets;
+        self.rings = made.rings;
+    }
+}
+
+/// Choose what stands this frame and hand it to the renderer (frame_world_passes, before the scene
+/// pass, in render space): nothing while the ship is not drawn, the Maps page looks at it from its
+/// own camera, or the showcase pin `standing_homes` is "0".
+pub(crate) fn place(state: &mut EngineState) {
+    let _cost = humanity_core::frame_costs::stage("cpu.zone_view");
+    let start = std::time::Instant::now();
+    let home = state.home_frame();
+    let (turn, off) = (home.rot.as_dquat(), home.off.as_dvec3());
+    let eye = turn.inverse() * (state.camera.position.as_dvec3() - off);
+    let proj = humanity_terrain::celestial_projection::celestial_projection_f64(state.camera.fov_degrees.max(1.0) as f64, state.camera.aspect.max(0.01) as f64);
+    let view = humanity_terrain::planet_chunks::FrustumPlanes::from_view_proj(&(proj * state.camera.view_matrix().as_dmat4())).into_local(turn, off);
+    let maps = state.gui_state.tools.maps.was_open;
+    let zv = &mut state.zone_view;
+    let drawn = std::mem::take(&mut zv.far.copies.ship_drawn);
+    let renderer = &mut gpu!(state).renderer;
+    let world = zv.world_rings().filter(|_| drawn && !maps && !renderer.copies.off);
+    let Some((rings, reach)) = world else {
+        renderer.set_copies(&[], Vec::new());
+        zv.far.copies.report = CopiesReport::default();
+        return;
+    };
+    let c = &mut zv.far.copies;
+    c.groups.iter_mut().for_each(Vec::clear);
+    c.groups.resize_with(c.sets.len(), Vec::new);
+    let mut report = CopiesReport::default();
+    for (&(ring, floor_m), (cells, radius)) in rings.iter().zip(&c.rings) {
+        if (floor_m - radius).abs() > 0.5 {
+            continue;
+        }
+        cells.near(eye - ring, reach.plain_m, |s| {
+            if !view.sphere_visible(ring + s.middle, HOME_RADIUS_M) {
+                return;
+            }
+            let at = (turn * (ring + s.foot) + off).as_vec3();
+            let turned = home.rot * Quat::from_rotation_x(-s.angle as f32);
+            for (detail, fade) in reach.shown(s.from_eye_m).into_iter().flatten() {
+                if let Some(g) = c.groups.get_mut(set_index(s.picture, s.turned, detail)) {
+                    g.push(CopyInstance::new(at, turned, tint(s.tone), fade));
+                    match detail {
+                        Detail::Whole => report.whole += 1,
+                        Detail::Plain => report.plain += 1,
+                    }
+                }
+            }
+        });
+    }
+    let mut placed = Vec::with_capacity(report.whole + report.plain);
+    let mut draws = Vec::new();
+    for (group, set) in c.groups.iter().zip(&c.sets).filter(|(g, _)| !g.is_empty()) {
+        let first = placed.len() as u32;
+        placed.extend_from_slice(group);
+        for &(mesh, material, see_through) in set.iter().filter_map(|&p| c.drawn.get(p)) {
+            report.triangles += renderer.meshes.get(mesh).map_or(0, |m| m.index_count as usize / 3) * group.len();
+            draws.push(CopyDraw { mesh, material, at: first..placed.len() as u32, see_through });
+        }
+    }
+    report.draws = draws.len();
+    renderer.set_copies(&placed, draws);
+    report.place_ms = start.elapsed().as_secs_f64() * 1000.0;
+    c.report = report;
+}
+
+/// EVERY PICTURE HAS A HOME TO STAND (2026-12-22), checked on the shipped files' one bake by
+/// far_plots.rs's `far_plots_bake_every_garden_the_rings_show`: each picture the rings show stands
+/// something in all four drawings, plain never more than whole; the homesteads, which are most of
+/// the ring, have solid walls and glass; and everything together keeps to its memory.
+#[cfg(test)]
+pub(crate) fn check_made(made: &Made, names: &[Picture], rings: usize) {
+    assert_eq!((made.sets.len(), made.rings.len()), (names.len() * 4, rings));
+    let triangles = |set: &Vec<usize>| set.iter().map(|&p| made.pieces[p].indices.len() / 3).sum::<usize>();
+    for (n, (kind, garden)) in names.iter().enumerate() {
+        for turned in [false, true] {
+            let [whole, plain] = [Detail::Whole, Detail::Plain].map(|d| &made.sets[set_index(n, turned, d)]);
+            eprintln!("{kind}/{garden:?} turned {turned}: {} triangles whole, {} plain", triangles(whole), triangles(plain));
+            assert!(triangles(plain) > 0 && triangles(plain) <= triangles(whole), "{kind}/{garden:?}");
+            if kind == humanity_ship::ring_plots::PLOT_KIND {
+                for set in [whole, plain] {
+                    assert!(set.iter().any(|&p| matches!(made.pieces[p].skin, Skin::Solid(_))), "{kind}/{garden:?} has no wall");
+                    assert!(set.iter().any(|&p| matches!(made.pieces[p].skin, Skin::GlassWall(_))), "{kind}/{garden:?} has no glass wall");
+                }
+            }
+        }
+    }
+    let bytes: usize = made.pieces.iter().map(|p| p.vertices.len() * std::mem::size_of::<Vertex>() + p.indices.len() * 4).sum();
+    eprintln!("{} pieces, {:.1} MB", made.pieces.len(), bytes as f64 / 1e6);
+    assert!(bytes < 12_000_000, "{:.1} MB of standing homes", bytes as f64 / 1e6);
+}

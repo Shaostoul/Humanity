@@ -35,6 +35,7 @@ use humanity_systems::grow_machines::GrowMedium;
 use humanity_terrain::plant_mesh::PlantVisualRegistry;
 
 use crate::assets::GltfCpuMesh;
+use crate::engine::plot_copies::{self, PlotCopies};
 use crate::engine::plot_gardens::{self, Bed};
 use crate::engine::state::EngineState;
 use crate::engine::zone_view::ZoneViewState;
@@ -68,6 +69,8 @@ struct Baked {
     reflects: Vec<[f32; 3]>,
     pictures: Vec<Vec<Level>>,
     names: Vec<Picture>,
+    /// The homes that stand on those pictures (engine/plot_copies.rs).
+    copies: plot_copies::Made,
     ms: f64,
 }
 
@@ -87,6 +90,8 @@ pub(crate) struct FarPlots {
     checked: Option<Instant>,
     /// The floor materials that carry the present pictures.
     bound: BTreeSet<usize>,
+    /// The homes that stand on them near the eye (rung 3c), of the same bake.
+    pub copies: PlotCopies,
     /// For the probe report: how many pictures, their memory, how long the bake took, and why it
     /// failed.
     pub report: FarReport,
@@ -185,6 +190,7 @@ pub(crate) fn step(state: &mut EngineState, ship_stamp: u64) {
         Ok(b) => {
             let levels: Vec<Vec<PictureLevel>> = b.pictures.iter().map(|p| p.iter().map(|l| PictureLevel { px: l.px, layers: [&l.colour, &l.surface, &l.light] }).collect()).collect();
             let uploaded = gpu!(state).renderer.upload_plot_pictures(&levels);
+            state.zone_view.far.copies.take(&mut gpu!(state).renderer, b.copies);
             let far = &mut state.zone_view.far;
             let names: Vec<String> = b.names.iter().map(|(kind, plan)| format!("{kind}/{}", plan.as_deref().unwrap_or("bare"))).collect();
             log::info!("the far homes: {} pictures from above in {:.0} ms on the worker ({})", b.pictures.len(), b.ms, names.join(", "));
@@ -258,7 +264,8 @@ fn bake_all(inputs: &Inputs) -> Result<Baked, String> {
     let pictures: Vec<Vec<Level>> = names.iter().map(|p| picture(p, ground, drums.far_plots.px, &looks, inputs)).collect();
     let grass = look_colour(&looks, GRASS).0;
     let reflects = floors.iter().map(|f| over_all(f, &pictures, grass)).collect();
-    Ok(Baked { floors, reflects, pictures, names, ms: start.elapsed().as_secs_f64() * 1000.0 })
+    let copies = plot_copies::make(&names, &floors, &plan, &data.rules, dir, &inputs.media);
+    Ok(Baked { floors, reflects, pictures, names, copies, ms: start.elapsed().as_secs_f64() * 1000.0 })
 }
 
 /// What a floor reflects over all, linear: each cell its picture's smallest copy (one texel, the square
@@ -414,6 +421,7 @@ mod tests {
         }
         // The share of a picture's texels greener than they are red or blue.
         let green = |l: &Level| l.colour.chunks_exact(4).filter(|c| c[1] as u32 > c[0] as u32 + 4 && c[1] as u32 > c[2] as u32 + 4).count() as f64 / (l.px * l.px) as f64;
+        plot_copies::check_made(&b.copies, &b.names, b.floors.len());
         let mut homes = Vec::new();
         for ((kind, plan), p) in b.names.iter().zip(&b.pictures) {
             assert_eq!(p.last().map(|l| l.px), Some(1), "{kind}: every smaller copy");
