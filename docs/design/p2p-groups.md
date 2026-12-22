@@ -12,7 +12,13 @@
 > `docs/design/blocking-and-safe-mode.md`): a direct channel to every member showed each of
 > them your network address, so direct channels now open only between your own devices and
 > every group message reaches the others through the relay, which the website polls every 4
-> seconds (`web/chat/chat-groups-p2p.js`). Until Phase 4 a group still needs a relay.
+> seconds (`web/chat/chat-groups-p2p.js`) and the desktop app every 2
+> (`src/gui/pages/chat/p2p_groups.rs` `poll_open_group`). Until Phase 4 a group still needs a relay.
+> Checked against the code 2026-12-21: a refresh is two signed reads in both apps, the message log
+> and the latest epoch key; the desktop loads the group in full (roster, every key, the creator's
+> re-key) when it opens, every 30 seconds, when the group list counts other members, and after a
+> new key. A 429's `Retry-After` holds every group read to that server until it is over, and a
+> read that fails leaves the view as it was (BUG-612).
 > Decided 2026-05-27 (operator chose "true P2P groups" over relay-mediated or
 > federated-fallback). This doc is the architecture + phased plan.
 >

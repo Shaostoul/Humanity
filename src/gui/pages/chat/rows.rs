@@ -122,6 +122,8 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, activ
                 ui.add_space(8.0);
                 let words = if state.chat.p2p_group_loading {
                     humanity_core::i18n::t("chat.rows.group_loading")
+                } else if state.chat.p2p_group_read_failed {
+                    humanity_core::i18n::t("chat.rows.group_read_failed")
                 } else if state.chat.p2p_group_chat_epoch_key.is_none() {
                     humanity_core::i18n::t_marked("chat.rows.group_no_key")
                 } else {

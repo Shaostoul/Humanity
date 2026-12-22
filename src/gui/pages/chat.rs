@@ -32,7 +32,7 @@ pub(crate) use p2p_groups::{
     spawn_group_load, spawn_groups_list_refresh,
 };
 use p2p_groups::{
-    disband_p2p_group, mint_and_copy_p2p_invite, send_p2p_group_message,
+    disband_p2p_group, mint_and_copy_p2p_invite, poll_open_group, send_p2p_group_message,
 };
 
 /// The left rail: DMs, Groups, Commons, Servers and the expanded server's
@@ -354,27 +354,7 @@ pub(crate) fn windows(ctx: &egui::Context, theme: &Theme, state: &mut GuiState, 
         }
     }
     if let Some(gid) = state.chat.chat_active_channel.strip_prefix("p2pgroup:").map(|s| s.to_string()) {
-        if state.chat.p2p_group_active_id != gid {
-            // Freshly switched to a group (e.g. via the URL/restore path) —
-            // kick off a loading fetch. The click handler already does this,
-            // but this covers any other way the active channel becomes a group.
-            if state.chat.p2p_group_loader.is_none() {
-                spawn_group_load(state, &gid, true);
-            }
-        } else {
-            // Periodic background reload of the open group (~2s) — picks up new
-            // messages, rekeys, and roster changes without blocking. (Native has
-            // no P2P push yet, so incoming arrives at this cadence; 2s keeps it
-            // from feeling chunky. My own sends echo instantly + are preserved
-            // across reloads, so a tighter poll can't blink them out.)
-            let due = state
-                .chat.p2p_group_last_fetch
-                .map(|t| t.elapsed().as_millis() >= 2000)
-                .unwrap_or(true);
-            if due && state.chat.p2p_group_loader.is_none() {
-                spawn_group_load(state, &gid, false);
-            }
-        }
+        poll_open_group(state, &gid);
         // Repaint so try_recv keeps draining even when the window is idle.
         ctx.request_repaint_after(std::time::Duration::from_millis(400));
     }

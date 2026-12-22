@@ -208,6 +208,15 @@ pub struct ChatArea {
     /// Decapsulated 32-byte AES key for the current epoch. None = we don't have
     /// a copy yet (no epoch issued, or it isn't sealed to us).
     pub p2p_group_chat_epoch_key: Option<Vec<u8>>,
+    /// Every epoch key read for the open group (epoch → key): what a light refresh opens the log
+    /// with (p2p_groups.rs `poll_open_group`). Cleared when another group opens.
+    pub p2p_group_epoch_keys: std::collections::HashMap<u64, Vec<u8>>,
+    /// When the open group was last loaded in full (roster, every key, the creator's re-key), as
+    /// opposed to refreshed.
+    pub p2p_group_last_full: Option<std::time::Instant>,
+    /// The open group's last read gave no messages (the server refused or did not answer): said in
+    /// an empty view, which would otherwise read as "no messages".
+    pub p2p_group_read_failed: bool,
     /// When we last KICKED OFF a background refresh of the open group — drives
     /// the periodic reload cadence.
     pub p2p_group_last_fetch: Option<std::time::Instant>,
@@ -494,6 +503,9 @@ impl Default for ChatArea {
             p2p_group_active_id: String::new(),
             p2p_group_chat_epoch: 0,
             p2p_group_chat_epoch_key: None,
+            p2p_group_epoch_keys: Default::default(),
+            p2p_group_last_full: None,
+            p2p_group_read_failed: false,
             p2p_group_last_fetch: None,
             p2p_group_fp_to_key: std::collections::HashMap::new(),
             p2p_group_fp_to_name: std::collections::HashMap::new(),

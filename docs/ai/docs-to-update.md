@@ -27,6 +27,14 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-21, "The desktop refreshes an open private group with two reads and waits when the server asks" (BUG-612)
+
+What a person sees: when a private group cannot be read, the desktop app keeps what it showed, and
+a group that could not be read when it was opened says "This group's messages could not be read
+just now. Trying again…". docs/design/p2p-groups.md was updated in the commit. To update:
+docs/design/desktop-network-client.md, if it should name `src/net/read_wait.rs` (the server's
+`Retry-After` on group reads) beside the other waits.
+
 ### 2026-12-18, the home and ship design docs: fold the overlaps (the operator's ask)
 
 Not a code landing: a cleanup the operator asked for. When the home pod landing (3ee6b2c90) had to
