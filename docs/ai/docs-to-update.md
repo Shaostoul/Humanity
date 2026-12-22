@@ -44,6 +44,13 @@ Settings, Server settings, Watch and Websites pages and the desktop's tool pages
 in their code. A Library document AI translated says so under its title. Task labels and note tags now split on the Chinese commas
 as well. Out of date by this change: none found (no other guide names the languages).
 
+Second part (2026-12-22): the game's own things are Chinese too: 1,545 items, the recipes, plants,
+creatures, abilities, effects, trade goods, foods and quests, as `data/i18n/zh/items.csv.json` and its
+neighbours (words-i18n.md section 10, "The game's own things"; the modder guide translations.md says how
+to do another language). A new item or recipe needs nothing for this: it shows in English until
+`node scripts/i18n-translate.js batch zh --texts "things in the game"` is run and answered. Big numbers
+are said in a language's own steps (`earth_market.steps`).
+
 Two of the app's own sentences were false about someone's safety and now say what is true, words only,
 each logged in BUGS.md with the fix wanted: the website's "Protect Key" (a readable copy of the key
 stays in the browser) and the Studio's Go Live (it always sends the whole window to the HumanityOS

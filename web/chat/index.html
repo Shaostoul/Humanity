@@ -719,7 +719,7 @@
        rules; kept-files.js keeps an encrypted copy of each private file opened. All before
        chat-dm-store.js, chat-messages.js, chat-dms.js and chat-privacy.js, which use them. -->
   <script src="/shared/strip-metadata.js?v=6"></script>
-  <script src="/shared/upload-clean.js?v=7"></script>
+  <script src="/shared/upload-clean.js?v=8"></script>
   <script src="/shared/files-in-messages.js?v=3"></script>
   <!-- person-controls.js: what a person chose for one other person on their profile card
        (2026-11-03, docs/design/per-person-controls.md): notifications from them and files from
@@ -901,7 +901,7 @@
   <!-- chat-privacy.js: privacy tiers (2026-08-23) — first-connect chooser
        (default: maximum privacy) + tier application. Needs chat-profile.js
        (profile privacy merge) and /shared/privacy-tiers.js loaded first. -->
-  <script src="/chat/chat-privacy.js?v=2026122201"></script>
+  <script src="/chat/chat-privacy.js?v=2026122205"></script>
   <!-- Game Admin: game-world bans (separate from chat moderation), admin-only -->
   <script src="/chat/chat-funding-admin.js?v=1"></script>
   <script src="/chat/chat-game-admin.js?v=6"></script>
@@ -918,7 +918,7 @@
   <!-- Warnings on messages and the recovery-phrase guard (step F, 2026-10-10): warnings under
        received DMs and group messages, the stranger link line, the Safety switch, and the check
        every send path runs before anything I wrote leaves. -->
-  <script src="/chat/chat-warnings.js?v=7"></script>
+  <script src="/chat/chat-warnings.js?v=8"></script>
   <!-- Device-to-device big files (2026-10-11): a file over my private limit in a DM goes straight to
        the other person's device once they say yes; the offer, the question, the rows and the
        connection. Wraps the frame handler, so before chat-protected.js, which stays the last. -->
