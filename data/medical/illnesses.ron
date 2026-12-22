@@ -81,7 +81,7 @@
             // about <the course in this mode>." between `onset` and `helps`,
             // and names the illness before `helps` when a medicine cannot help.
             onset: "Something you ate has made you ill: Food Poisoning. Vomiting and diarrhoea will take water out of you.",
-            helps: "Drink while it lasts. Oral rehydration solution puts back the most (mix a sachet into a litre of water), plain water most of it, and sugary or caffeinated drinks the least. Antibiotics do not help it.",
+            helps: "Drink while it lasts. Oral rehydration solution puts back the most (mix a whole sachet into exactly the amount of water its packet says), plain water most of it, and sugary or caffeinated drinks the least. Antibiotics do not help this one. In life, see a doctor for bloody diarrhoea, a fever over 38.9 C (102 F), vomiting that keeps no drink down, signs of drying out, or diarrhoea for more than 3 days; go to hospital at once for blurred vision, drooping eyelids or trouble swallowing, the signs of botulism (CDC).",
             passed: "The Food Poisoning has passed. Drink until your Hydration is back up.",
             // Made ill again while it still lasts: spoiled food, or a raw food's
             // chance, eaten or drunk before it has passed (2026-10-05). It does
