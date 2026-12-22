@@ -10717,3 +10717,24 @@ does something: optical fibre with the fibre machine (ore-to-parts.md rung 4), e
 - **Now**: whoever may read a channel may be in its voice room and see who is there, and nobody else. Someone who loses that is taken out of the room and told why. A server has this from v0.1596.0 on, so an older one should be updated.
 - **Fix**: `src/relay/handlers/voice_access.rs`, one rule asked on joining, on each signal in a room, before the call port's credentials, for each socket's own copy of the voice list, and again every two seconds for everyone seated. `read_refusal` in `src/relay/chat_access.rs` holds the words, shared with a signed read. Both apps hang up on whoever has been off the room's list for 15 seconds (`web/chat/chat-voice-rooms.js`, `src/engine/voice_roster.rs`). How it works: `docs/design/chat-access.md` section 8.
 - **Tests**, each seen failing without its part: `src/relay/handlers/voice_access_tests.rs`, `each_person_is_sent_only_the_voice_rooms_they_may_join` in `src/relay/features.rs`, `scripts/tests/voice-room-list-web.test.js`, and those in `src/engine/voice_roster.rs`.
+
+## BUG-662: the home pod's trunk shaft stood open on three sides, its walls a metre away (FIXED 2026-12-22)
+
+- **Found by**: the homestead lane, checking where the ore-to-parts lane's two printers could stand in the pod.
+- **Cause**: when the homestead turned on its plot (315a554fe, 2026-12-18), the pod's trunk moved to x 4.3 to 5.0 with its access door's wall, but its other three walls were written at x 3.3 to 4.0. The ship's lines came down beside a stub of wall instead of inside a shaft.
+- **Fix**: the three walls in `data/ship/home_pod.ron` stand round the shaft. The old corner figures in that file's header and in `data/machines/home_cell.ron` were put right too.
+- **Tests**: `the_pod_s_trunk_shaft_is_shut_and_below_the_house_s` (`crates/humanity-ship/src/furniture_fit_tests.rs`), seen failing first: "the pod's trunk shaft is open along its side from (4.3, 1.0) to (5.0, 1.0)".
+
+## BUG-663: every lamp on the ship was billed to the player's own home (FIXED 2026-12-22, found 2026-12-22)
+
+- **Found by**: the homestead lane, about to light the town hall's and the mall's rooms, and asking whose power that would be.
+- **Cause**: `ShipStructure::lighting_watts` summed the switched-on lights of every zone of the ship, and `src/engine/frame_house_power.rs` draws that from the home's batteries. It was right when the ship was one home; since then the Commons, the streets' places and every pod had joined the sum.
+- **Fix**: it sums the home's own zone and its pod. The ship's other lamps are on no home's meter; the ship's reactor feeds the ship's own machines, and no ledger counts its lamps yet.
+- **Tests**: `a_home_pays_for_its_own_lamps_and_nobody_else_s` (`crates/humanity-ship/src/lamps_tests.rs`), seen failing first: "the home's lamps draw 254 W and it is billed 1900 W".
+
+## BUG-661: "Guide me" was hard to see: a hair-thin line, and words under the hotbar and over cards (FIXED 2026-12-22, found 2026-12-22)
+
+- **Found by**: the desktop pages lane, looking at the guide in the game itself (v0.1596.0) for the first time. Its way was right in the studio, the garden, the street and the home pod. But the line on the floor was one pixel wide and nearly gone on the pale street; with the next turn behind you the ring and its words stood on top of the hotbar; and in the pod they lay over the Electronics bench's card, neither readable.
+- **Cause**: the line used the orbit lines' renderer, which is always one pixel. The rings of what you track kept 48 points from every edge of the screen, and the hotbar's top is 60 from the bottom. Nothing kept the machines' cards off the guide's words.
+- **Fix**: the next 40 m of the way are a strip 10 cm wide (`push_strip`, `src/engine/guide.rs`). Every ring keeps over the hotbar, arrow and words too, and a machine's card or name that would touch the guide's words is left out while it would, its dot kept (`room` and `guide_rect`, `src/gui/pages/hud_markers.rs`, moved out of `hud.rs`).
+- **Held by**: `the_strip_lies_along_the_way` (`src/engine/guide.rs`), `a_target_out_of_view_is_pinned_to_the_edge_it_is_toward` (`src/gui/pages/hud_markers.rs`) and `a_machines_card_gives_way_to_the_guides_words` (`src/gui/pages/hud.rs`), each seen red on 2026-12-22. Looked at again in the game at the same five spots: the strip is plain on the pale street, the ring and words stand over the hotbar, and the bench keeps only its dot while the words are there.

@@ -22,7 +22,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const vm = require('node:vm');
-const { execFileSync } = require('node:child_process');
+const { execFileSync, spawnSync } = require('node:child_process');
 
 const ROOT = path.join(__dirname, '..', '..');
 const T = require(path.join(ROOT, 'scripts', 'i18n-translate.js'));
@@ -170,6 +170,9 @@ test('a batch goes out, its answers come back, and a wrong answer is refused by 
     const write = (o) => fs.writeFileSync(path.join(dir, 'en.json'), JSON.stringify(o));
     write({ meta: { language: 'English', code: 'en' }, a: { save: 'Save', kept: 'Kept {{n}} days', two: 'One\nTwo' } });
     fs.writeFileSync(path.join(dir, 'zh.json'), JSON.stringify({ meta: { language: '简体中文', code: 'zh' } }));
+    // `check` reads the longer texts too: this language has none.
+    fs.mkdirSync(path.join(dir, 'translating'));
+    fs.writeFileSync(path.join(dir, 'translating', 'texts.json'), JSON.stringify({ texts: {} }));
     const out = path.join(dir, 'out');
     assert.strictEqual(run('batch', 'zh', '--out', out).code, 0);
     assert.strictEqual(fs.readFileSync(path.join(out, 'batch-01.en.txt'), 'utf8'), '1|a.save|Save\n2|a.kept|Kept {{n}} days\n3|a.two|One\\nTwo\n');
@@ -193,5 +196,40 @@ test('a batch goes out, its answers come back, and a wrong answer is refused by 
     assert.match(fs.readFileSync(path.join(out, 'again-01.en.txt'), 'utf8'), /^1\|a\.save\|Keep\n/);
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('a batch holding a document gives every line in the one form, and is merged only as what it is', () => {
+  // A document's section and "2|..." lines in one file were answered so too (issue 104).
+  const data = fs.mkdtempSync(path.join(os.tmpdir(), 'hos-i18n-'));
+  try {
+    const dir = path.join(data, 'i18n');
+    const put = (file, text) => {
+      fs.mkdirSync(path.dirname(path.join(data, file)), { recursive: true });
+      fs.writeFileSync(path.join(data, file), typeof text === 'string' ? text : JSON.stringify(text));
+    };
+    put('library/w.md', '# Water\n\nBoil it.\n');
+    put('list.json', { a: 'Cover it.' });
+    put('i18n/translating/texts.json', { texts: { library: { documents: ['library/w.md'] }, list: { files: 'list.json', fields: ['a'] } } });
+    put('i18n/en.json', { meta: { language: 'English', code: 'en' }, a: { save: 'Save' } });
+    put('i18n/zh.json', { meta: { language: '简体中文', code: 'zh' } });
+    const run = (...args) => {
+      const r = spawnSync(process.execPath, [path.join(ROOT, 'scripts', 'i18n-translate.js'), ...args], { env: { ...process.env, HOS_I18N_DIR: dir }, encoding: 'utf8' });
+      return { code: r.status, out: r.stdout + r.stderr };
+    };
+    assert.strictEqual(run('batch', 'zh', '--out', path.join(data, 'out'), '--texts', 'all').code, 0);
+    assert.strictEqual(fs.readFileSync(path.join(data, 'out', 'batch-01.en.txt'), 'utf8').replace(/\n+/g, '\n'),
+      '<!-- 1 | library/w.md#top -->\n# Water\nBoil it.\n<!-- 2 | list.json#a -->\nCover it.\n');
+    // Without the `--texts` it was made with, a merge said "2 merged" and wrote nothing (2026-12-22).
+    const answers = path.join(data, 'out', 'batch-01.zh.txt');
+    fs.writeFileSync(answers, '<!-- 1 -->\n# 水\n\n煮开。\n\n<!-- 2 -->\n盖好。\n');
+    const lost = run('merge', 'zh', answers);
+    assert.strictEqual(lost.code, 1, lost.out);
+    assert.match(lost.out, /0 merged, 2 refused[\s\S]*--texts/);
+    assert.strictEqual(run('merge', 'zh', answers, '--texts', 'all').code, 0);
+    assert.match(fs.readFileSync(path.join(dir, 'zh', 'library', 'w.md'), 'utf8'), /煮开。/);
+    assert.match(fs.readFileSync(path.join(dir, 'zh', 'list.json'), 'utf8'), /盖好。/);
+  } finally {
+    fs.rmSync(data, { recursive: true, force: true });
   }
 });

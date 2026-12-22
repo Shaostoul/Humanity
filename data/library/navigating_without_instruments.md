@@ -701,7 +701,7 @@ where each piece lives now.*
   distance label, shown beyond a kilometre from the station
   (`src/lib.rs`), placed by direction and pinned to the screen's edge
   when out of view (`marker_placement` and `marker_distance` in
-  `src/gui/pages/hud.rs`).
+  `src/gui/pages/hud_markers.rs`).
 - [Knowing Which Way Is North](/library#knowing-which-way-is-north), [The Sky
   as an Instrument](/library#the-sky-as-an-instrument),
   [Estimating](/library#estimating), [Reading a Map](/library#reading-a-map),

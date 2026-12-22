@@ -904,7 +904,8 @@ For one home's share of the ring, kg of CO2 a day, at 400 ppm:
 | **Total** | | **41.6** | **41.6** |
 
 - **Areas** come from the garden plans (`data/homes/gardens/`) by their weights (kitchen garden 2,
-  market garden 1, orchard 1), plus the parks and commons shared among the homes. A test holds the
+  market garden 2, orchard 1, lawn and beds 1, wild garden 1 since 2026-12-22, the same bed area a home as
+  before), plus the parks and commons shared among the homes. A test holds the
   data file to the plans.
 - **Grass**: 24.4 g of CO2 a square metre a day, the middle of two measurements:
   - 18.9, European grassland at its best: "6900 g CO2 m−2 year−1 in intensively managed Atlantic

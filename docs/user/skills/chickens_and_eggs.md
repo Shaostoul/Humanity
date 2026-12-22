@@ -479,14 +479,21 @@ eggs.
 
 - **Three hens at home.** Your home starts with three chickens in the
   fenced run of its coop, set in `data/entities/livestock.ron`. Look at one up close and the prompt
-  reads "[E] collect Egg (Chicken)" when she has one, or how many seconds
+  reads "[E] collect Egg (Chicken)" when she has one, or how long
   until the next. Press E to take it.
-- **An egg every five minutes.** Each hen gives one egg, then needs 300
-  seconds on the game clock before the next (`renewable_product` in
-  `data/creatures.csv`). At the default Realistic time speed a game
-  second is a real second, so that is an egg every five minutes from
-  each hen, hundreds a day, where a real hen at her peak lays a little
-  under one. A hen holds one egg until you collect it.
+- **About an egg a day.** Each hen gives one egg, then needs 26 hours on
+  the game clock before the next (`renewable_product` in
+  `data/creatures.csv`, 93,600 seconds), which is about how long a real
+  hen takes to form one. A hen holds one egg until you collect it, so one
+  you leave for a week does not pile up a week's eggs.
+- **She lays only when fed and watered.** Each hen eats about 96 g of
+  grain a day from your home's storage and drinks a quarter of a litre
+  from its water tanks, both by herself. Keep corn, wheat, barley, oats,
+  sorghum or millet in storage. A hen without water lays less after 8
+  hours and stops after a day; without feed she stops after four days
+  (`data/livestock/care.ron`). Settings > Gameplay > Farm animals says
+  what happens then: in Forgiving, the default, she only stops laying,
+  and in Realistic she falls sick and can die.
 - **Eggs spoil.** An egg spoils after 504 game hours (21 days) at room
   temperature, in your pack or in the home's storage, which the game's
   food data describes as the low end of 3 to 5 weeks in a refrigerator.
@@ -520,8 +527,9 @@ eggs.
   an egg each, ready.
 
 What the game leaves out, so you do not learn it from the game: its hens
-need no feed, no water, no house, no light and no cleaning; they never
-fall ill, never moult, never go broody, never age and never stop laying;
+fetch their own feed and water from your stores, and need no light and no
+cleaning; they never catch a disease, never moult, never go broody and
+never age;
 there are no chicks, no roosters and no heat lamps; and nothing you do
 with a hen can make you ill. Real chickens are the other way round, and
 nearly all of this guide is the work the game leaves out.
@@ -706,7 +714,9 @@ where each piece lives now.*
 
 - The homestead's hens: `data/entities/livestock.ron` (three chickens
   in `room-coop`) and the `chicken` row of `data/creatures.csv` (its
-  `renewable_product` of `egg_0:1:300`); the collect prompt and the herd's
+  `renewable_product` of `egg_0:1:93600`); what they eat and drink in
+  `data/livestock/care.ron` and `crates/humanity-systems/src/animal_care.rs`
+  (checked 2026-12-22); the collect prompt and the herd's
   timers in `crates/humanity-systems/src/livestock.rs`, `src/engine/world_load.rs` and
   `src/lib.rs` (the "[E] collect" prompt); predators within 12 metres in
   `crates/humanity-systems/src/livestock.rs`.

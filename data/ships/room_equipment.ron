@@ -55,4 +55,43 @@
         room_type: "medical",
         items: ["medical_bed", "first_aid_kit", "cabinet", "wash_basin"],
     ),
+    // The town centre (docs/design/home-grid.md section 11, rung 6, 2026-12-22): General Services'
+    // hall, now a room of it, with what it had as a place's own floor, and the town hall's rooms.
+    (
+        room_type: "civic_mall",
+        items: ["notice_board", "bench_seating", "vending_unit", "tool_cabinet", "harvest_bin"],
+    ),
+    (
+        room_type: "town_hall",
+        items: ["notice_board", "desk", "bench_seating"],
+    ),
+    (
+        room_type: "library",
+        items: ["bookshelf", "reading_table", "bench_seating"],
+    ),
+    (
+        room_type: "quiet_room",
+        items: ["bench_seating"],
+    ),
+    (
+        room_type: "square",
+        items: ["bench_seating", "notice_board"],
+    ),
+    // The mall (docs/design/home-grid.md section 11, 2026-12-22).
+    (
+        room_type: "food_hall",
+        items: ["bench_seating", "notice_board", "vending_unit"],
+    ),
+    (
+        room_type: "market",
+        items: ["harvest_bin", "notice_board"],
+    ),
+    (
+        room_type: "service_yard",
+        items: ["tool_cabinet"],
+    ),
+    (
+        room_type: "shop",
+        items: ["notice_board"],
+    ),
 ]

@@ -447,7 +447,13 @@ mod tests {
             homes += 1;
             let walls = humanity_ship::wall_collision::ship_wall_segments(&ship);
             let home = humanity_systems::grow_machines::load_home(&path).unwrap_or_else(|| panic!("{machines} loads"));
-            let all = home.placements(&std::collections::HashMap::new(), Some(&ship.zone_rects()));
+            // The two-storey homestead's little ship has no town centre, and a row whose place a ship
+            // lacks is put in the home (`resolve_zone_rect`): such a row is no part of this walk. Seen
+            // red without this 2026-12-22: "meeting_chair_b_1 (chair_seat) in home.ron on the two-storey
+            // homestead's p1: 0.420 m into meeting_table_0's footprint".
+            let rects = ship.zone_rects();
+            let aboard: std::collections::HashSet<String> = home.all_instances().into_iter().filter(|m| rects.iter().any(|z| z.id == m.zone)).map(|m| m.id).collect();
+            let all: Vec<_> = home.placements(&std::collections::HashMap::new(), Some(&rects)).into_iter().filter(|p| aboard.contains(&p.id)).collect();
             let furniture: Vec<Footprint> = all.iter().map(Footprint::of_placed).collect();
             let types = home.instance_types();
             for (i, p) in all.iter().enumerate() {

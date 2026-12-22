@@ -485,17 +485,27 @@ The game has a little of this, mostly in what crafting leaves behind.
   half the gravel in Slag Concrete, and many fires leave Wood Ash, which
   raises the pH of garden soil (`data/recipes.csv`, `data/items.csv`,
   `data/garden/weeds.ron`, `data/garden/soil_ph.ron`).
-- **Scrap Metal has no use yet.** The item list has a salvage category
-  (Scrap Metal, Lens, Crude Weapon and others). Some have a use: a Lens,
-  for instance, is sold by vendors. But no recipe uses Scrap Metal, and
-  the creatures whose loot includes it
+- **Scrap Metal is hard to find.** The item list has a salvage category
+  (Scrap Metal, Lens, Crude Weapon and others). The recycler, below,
+  melts Scrap Metal into Steel Beads, and a Lens is sold by vendors. But
+  the creatures whose loot includes Scrap Metal
   (the robots, and the goblin, in `data/creatures.csv`) never appear in
   the world by themselves; only the Dev page's spawn tool, in the Dev
   play mode, can place one.
-- **No breaking down.** There is no way to take a crafted item apart
-  into its materials, or to melt down scrap. A vendor refuses to buy
-  defective goods, and its message suggests scrapping or recycling
-  them, but the game has no way to do either yet.
+- **The recycler takes things apart.** One stands in the pod below the
+  home you start in. A tool that wears out leaves its metal in your
+  backpack as scrap; put the scrap in home storage and the recycler melts
+  it back into beads by itself. A whole thing goes in only when you ask:
+  on the Avatar page's Crafting section choose the kind Recycling, pick
+  the thing, which has to be in home storage first, and press Recycle. A
+  thing of one material, such as a hammer, comes back as nearly its own
+  weight of that material. A thing put together from parts comes back as
+  the materials and whole parts its recipe took; cloth and glue burn off.
+  You never get out more than went in, and a thing taken apart is gone
+  for good. It takes things up to 64 litres in size. Steel loses about 2
+  percent in the melt, aluminium and copper about 1, and plastic about 7
+  (`data/printing/recycler.ron`, where the sources for those losses are
+  named; checked 2026-12-22).
 
 **Two settings change this.**
 

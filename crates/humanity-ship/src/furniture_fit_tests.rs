@@ -122,8 +122,13 @@ fn placed_in(design: &HomeDesign, home: &MachineHome, zone: &str) -> Vec<PlacedM
 /// against its walls as the home's are against the home's.
 fn pod_design(like: &HomeDesign) -> HomeDesign {
     let pod = crate::ring_plots::HomePod::load(&repo().join("data")).expect("data/ship/home_pod.ron loads");
+    body_design(like, pod.body)
+}
+
+/// A body as a design of its own, its pieces measured from its corner (no trunk).
+fn body_design(like: &HomeDesign, body: crate::home_structure::HomeStructure) -> HomeDesign {
     let mut d = like.clone();
-    d.body = pod.body;
+    d.body = body;
     d.trunk = (0.0, 0.0);
     d
 }
@@ -526,4 +531,58 @@ fn the_home_pods_pieces_are_flush_with_their_walls_and_in_none() {
     }
     assert!(checked >= 9, "the home pod's pieces are checked: {checked}");
     assert!(out.is_empty(), "{} piece(s) off or into a wall of the home pod:\n{}", out.len(), out.join("\n"));
+}
+
+/// THE TOWN CENTRE'S PIECES ARE FLUSH WITH THEIR WALLS, IN NONE, AND IN NO CASING (2026-12-22,
+/// home-grid.md rung 6): every row of data/machines/ship.ron in its two blocks (zones `town-centre` and
+/// `mall`), checked in the place's own body (data/ship/shared_places.ron) by the rules a home's pieces are.
+///
+/// Seen red 2026-12-22 on the first rows, 40 findings: "medbay_screen_0 (box) stands 0.012 m into the
+/// wall", "bunk_gs_5 stands in the casing of the window at (0.20, 26.00)", and couches and shelves off
+/// their walls. Each moved to the centre named; the barracks' windows moved between its bunks.
+#[test]
+fn the_town_centre_s_pieces_are_flush_with_their_walls_and_in_none() {
+    let shared = crate::ring_plots::SharedPlaces::load(&repo().join("data")).expect("data/ship/shared_places.ron");
+    let file = "ship.ron";
+    let rows = MachineHome::load_file(&repo().join("data").join("machines").join(file)).expect("data/machines/ship.ron parses");
+    let homestead = shipped_design("homestead").expect("the shipped homestead");
+    let mut out = Vec::new();
+    for (zone, least) in [("town-centre", 80), ("mall", 300)] {
+        let body = shared.places.iter().find(|p| p.zone.id == zone).unwrap_or_else(|| panic!("no shared place {zone}")).zone.body.clone();
+        let place = body_design(&homestead, body);
+        let checked = placed_in(&place, &rows, zone).len();
+        assert!(checked >= least, "{zone}'s pieces are checked: {checked}");
+        out.extend(fit_problems_in(zone, &place, file, &rows, true, zone));
+        out.extend(casing_problems_in(zone, &place, file, &rows, zone));
+    }
+    assert!(out.is_empty(), "{} piece(s) off or into a wall of the town centre:\n{}", out.len(), out.join("\n"));
+}
+
+/// THE POD'S TRUNK SHAFT IS SHUT ON EVERY SIDE (2026-12-22): a wall runs the whole of each side of
+/// the pod's trunk zone (its access door is in the workshop's side), straight below the house's shaft
+/// (zone `room-trunk`), so the lines come down inside it.
+///
+/// Seen red 2026-12-22 (BUG-662), with three of its four walls 1 m along from the zone since the
+/// homestead turned on its plot: "the pod's trunk shaft is open along its side from (4.3, 1.0) to
+/// (5.0, 1.0)".
+#[test]
+fn the_pod_s_trunk_shaft_is_shut_and_below_the_house_s() {
+    let pod = crate::ring_plots::HomePod::load(&repo().join("data")).expect("data/ship/home_pod.ron loads");
+    let house = shipped_design("homestead").expect("the shipped homestead");
+    let zone = |zones: &[crate::home_structure::Zone], id: &str| zones.iter().find(|z| z.id == id).map(|z| (z.origin.0, z.origin.2, z.size.0, z.size.2)).unwrap_or_else(|| panic!("zone {id}"));
+    let (x, z, w, d) = zone(&pod.body.zones, "pod-trunk");
+    let above = zone(&house.body.zones, "room-trunk");
+    let under = (pod.at.0 + x, pod.at.2 + z, w, d);
+    assert!([under.0 - above.0, under.1 - above.1, under.2 - above.2, under.3 - above.3].iter().all(|o| o.abs() < 0.01), "the pod's shaft at {under:?} stands under the house's at {above:?}");
+    let sides = [((x, z), (x + w, z)), ((x, z + d), (x + w, z + d)), ((x, z), (x, z + d)), ((x + w, z), (x + w, z + d))];
+    for (a, b) in sides {
+        let shut = pod.body.walls.iter().any(|wall| {
+            let on = |p: (f32, f32)| {
+                let (lo, hi) = ((wall.a.0.min(wall.b.0), wall.a.1.min(wall.b.1)), (wall.a.0.max(wall.b.0), wall.a.1.max(wall.b.1)));
+                p.0 >= lo.0 - 0.01 && p.0 <= hi.0 + 0.01 && p.1 >= lo.1 - 0.01 && p.1 <= hi.1 + 0.01
+            };
+            on(a) && on(b)
+        });
+        assert!(shut, "the pod's trunk shaft is open along its side from {a:?} to {b:?}");
+    }
 }

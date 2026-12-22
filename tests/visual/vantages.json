@@ -914,6 +914,90 @@
       "settle_s": 10
     },
     {
+      "id": "town-square-noon",
+      "desc": "The town centre's square from Main Street at eye height, at 12:00 station time (data/ship/shared_places.ron `town-centre`, its trees data/homes/gardens/town_square.ron).",
+      "expect": "Standing on Main Street looking into the square across its open side: paving to the far low wall, six fruit trees (oranges and apples in turn) in three rows of two, each in a square planter with soil inside its low wall, nine lamp posts between them; the town hall's wooden front along one side with its windows and double doors; the next street and a home beyond the open other side.",
+      "_why": "The operator, 2026-12-20: \"We also need to come up with a centralized gathering zone like a mall and town hall.\" The town centre's first cell, docs/design/home-grid.md rung 6.",
+      "regressions": [
+        "the square has its trees",
+        "panics=0"
+      ],
+      "camera": {
+        "station": "home",
+        "pose": "125,1.75,-7,3.05,-0.02",
+        "time": 20.15
+      },
+      "showcase": {
+        "clouds": "1",
+        "cloud_cover": "0.35",
+        "weather": "clear"
+      },
+      "settle_s": 10
+    },
+    {
+      "id": "town-hall-chamber-noon",
+      "desc": "The town hall's council chamber from beside its doors to the foyer, at 12:00 station time (data/ship/shared_places.ron `council-chamber`, its furniture data/machines/ship.ron).",
+      "expect": "A lit wooden room about 10 by 13 m under a flat ceiling: rows of public seats facing the council's long table and its chairs, tall windows and a double door onto the square, where the trees show.",
+      "_why": "The same: the town hall must read as a place people meet in, not an empty box.",
+      "regressions": [
+        "the council chamber is furnished and lit",
+        "panics=0"
+      ],
+      "camera": {
+        "station": "home",
+        "pose": "98.7,1.75,33.2,0.75,-0.06",
+        "time": 20.15
+      },
+      "showcase": {
+        "clouds": "1",
+        "cloud_cover": "0.35",
+        "weather": "clear"
+      },
+      "settle_s": 10
+    },
+    {
+      "id": "town-hall-foyer",
+      "desc": "The town hall's foyer at eye height, at 12:00 station time (data/ship/shared_places.ron `town-centre`, its lamps `hall_panel` in data/lighting/light_types.ron).",
+      "expect": "A wide room lit all the way to its corners by square panels in the ceiling in rows: a pale floor, wooden walls whose colour can be seen, a counter and seats, doors and a window; no part of the room black.",
+      "_why": "The first pictures of the town hall (2026-12-22) had one lamp in each room and showed near-black rooms with a pool of light in the middle. docs/design/home-grid.md rung 6.",
+      "regressions": [
+        "the foyer is lit to its corners",
+        "panics=0"
+      ],
+      "camera": {
+        "station": "home",
+        "pose": "106.5,1.75,35,-2.3,-0.05",
+        "time": 20.15
+      },
+      "showcase": {
+        "clouds": "1",
+        "cloud_cover": "0.35",
+        "weather": "clear"
+      },
+      "settle_s": 10
+    },
+    {
+      "id": "mall-arcade-noon",
+      "desc": "The mall's arcade from Main Street at eye height, at 12:00 station time (data/ship/shared_places.ron `mall`, its trees data/homes/gardens/mall_arcade.ron).",
+      "expect": "Looking down a paved walk 8 m wide between two rows of wooden shopfronts with windows and doors: five small lemon trees in square planters down its middle with lamp posts between them, a clear way on each side, and the far end open; the ring's glass roof overhead.",
+      "_why": "The operator, 2026-12-20: \"We also need to come up with a centralized gathering zone like a mall and town hall.\" The mall's first cell, docs/design/home-grid.md rung 6.",
+      "regressions": [
+        "the arcade has its trees and shopfronts",
+        "panics=0"
+      ],
+      "camera": {
+        "station": "home",
+        "pose": "180,1.75,-7,3.1,-0.02",
+        "time": 20.15
+      },
+      "showcase": {
+        "clouds": "1",
+        "cloud_cover": "0.35",
+        "weather": "clear"
+      },
+      "settle_s": 10
+    },
+    {
       "id": "home-berth-noon",
       "desc": "The one-person homestead's street at 12:00 station time, from 2.2 m up on the street 9 m past the garden's gate, looking back along the kerb: the new home's starter car parked at the home's berth (data/homes/shipped/homestead.ron `berth`, docs/design/home-grid.md section 12.10).",
       "expect": "A street running away from the camera with the homestead's garden fence along its right side and the gate's short walk in it; the 1975 Nova (a long low car) parked along the kerb on the street's near half just beyond the gate, its length along the street; no car among the garden's beds.",

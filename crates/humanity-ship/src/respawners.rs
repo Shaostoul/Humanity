@@ -9,8 +9,8 @@
 //! with the cabins and the seed ship that day):
 //!   - the cell homestead's pod, in the warm glass's corner beside the lift (home_cell.ron); the
 //!     acre's households (home.ron, home_solo.ron) keep theirs in the main bedroom upstairs;
-//!   - the public pod in General Services, beside the Medical Bay (ship.ron, zone
-//!     `general-services-1`).
+//!   - the public pod in General Services' hall, in the town centre (ship.ron, zone
+//!     `town-centre`, room `gs-hall`).
 //!
 //! WHO MAY WAKE WHERE, by the zone a pod stands in (`Access`): a pod in the player's own home is
 //! theirs; a pod in a "residence" zone (a cabin block's hall) belongs to the homes whose door opens
@@ -23,7 +23,7 @@
 //!
 //! PLACE IDS (what `wake_at` in the save and `wake` in a relay join name): "home" for the player's
 //! own pod (or their block's), else the id of the zone a public pod stands in
-//! ("general-services-1"). One pod per zone is a place; a second pod in the same zone is the same
+//! ("town-centre"). One pod per zone is a place; a second pod in the same zone is the same
 //! place.
 //!
 //! Pure: the engine (src/engine/wake.rs) and the relay (`ShipPlots::public_wake`) both read it.
@@ -59,9 +59,10 @@ pub struct Respawner {
     pub machine_id: String,
     /// The zone it stands in.
     pub zone: String,
-    /// The zone's name ("General Services"), for the words a person reads: by key when the
-    /// zone has one (`room_types::zone_words`), else its label.
-    pub zone_label: String,
+    /// The name of where it stands ("General Services"), for the words a person reads: its row's
+    /// room when that is a labelled room of the zone (`room_types::room_words`; General Services is
+    /// a room of the town centre since 2026-12-22), else the zone (`room_types::zone_words`).
+    pub place_name: String,
     pub access: Access,
     /// Where a person wakes at it: the floor just outside its door, ship metres, y the floor of
     /// the pod's own storey.
@@ -133,7 +134,10 @@ pub fn respawners_in(ship: &ShipStructure, home: &MachineHome) -> Vec<Respawner>
         out.push(Respawner {
             machine_id: p.id.clone(),
             zone: zone.id.clone(),
-            zone_label: crate::room_types::zone_words(&zone.id, &zone.label),
+            place_name: match zone.body.zones.iter().find(|r| r.id == inst.room) {
+                Some(room) => crate::room_types::room_words(&zone.id, &room.id, &room.label),
+                None => crate::room_types::zone_words(&zone.id, &zone.label),
+            },
             access,
             floor: wake_floor(pos, p.size.2, p.rotation),
         });

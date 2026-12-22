@@ -163,7 +163,10 @@ One line per field, in plain words:
 - `stats`: little status lines shown on the machine's info card; each has
   a `kind` (what it is), a `value` (the text), and a `status` (like `"ok"`).
 - `power`: electricity use; `None` means it needs no power.
-- `ports`: connection points for pipes or wires; `[]` means none.
+- `ports`: connection points for pipes or wires; `[]` means none. A machine
+  that takes metal beads by pipe, as the printers do, has
+  `[(utility: Beads, dir: In, label: "metal beads")]`; one that gives them has
+  `dir: Out`.
 - `storage`: built-in storage slots; `[]` means none.
 - `auto_recipe`: a recipe it runs by itself; `None` means it does not.
 - `container_type`: what kind of container it counts as; `None` for none.

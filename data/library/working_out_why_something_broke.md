@@ -526,7 +526,8 @@ things that are worth recognising from this guide.
   `data/crafting/tools.ron` and the durabilities in `data/items.csv`.
 
 What the game simplifies, so you do not learn it from the game: a tool
-in the game breaks for one reason, use, and simply breaks; real tools
+in the game breaks for one reason, use, and simply breaks, leaving scrap
+for the recycler; real tools
 and machines fail for many reasons, often give warning, and many of
 them can be repaired once you know why. The game does not model diagnosing a
 broken tool or repairing it, and its Buildability checks are design

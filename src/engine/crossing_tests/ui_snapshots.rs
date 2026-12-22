@@ -305,7 +305,7 @@ fn snapshot_music_stand_ins() {
 
 /// THE HUD IN GENERAL SERVICES' HALL (2026-11-21, the arrival rungs' follow-up), at the operator's
 /// 2560 x 1440: standing beside the public pod, the room card at the bottom left names the place
-/// "General Services", by key (`room_types::zone_words`), where it read "general-services-1:room_3"
+/// "General Services", by key (`room_types::room_words`), where it read "general-services-1:room_3"
 /// before the zone's own floor took the zone's name. The rooms are the shipped ship's, built the
 /// way the world load builds them (`RoomTypeRegistry::room_bounds`), and the card is the HUD's own
 /// pick (`room_card_at`). Drawn over the theme background, not a world.
@@ -320,8 +320,9 @@ fn snapshot_hud_general_services_hall() {
             state.build.ship_structure = Some(ship);
         }
         ctx.root_ui(|root| egui::CentralPanel::default().frame(egui::Frame::NONE.fill(theme.bg_primary())).show(root, |_ui| {}));
-        // In the hall, a step south of the public pod's door (data/machines/ship.ron respawn_pod_gs).
-        crate::gui::pages::hud::draw(ctx, theme, state, 0.0, glam::Mat4::IDENTITY, glam::Vec3::new(191.0, 1.7, 134.0));
+        // In the hall, two steps from the public pod's door (data/machines/ship.ron respawn_pod_gs).
+        let o = state.build.ship_structure.as_ref().and_then(|s| s.zones.iter().find(|z| z.id == "town-centre")).expect("the town centre").origin;
+        crate::gui::pages::hud::draw(ctx, theme, state, 0.0, glam::Mat4::IDENTITY, glam::Vec3::new(o.0 + 3.0, o.1 + 1.7, o.2 + 41.0));
     });
 }
 
@@ -337,7 +338,7 @@ fn snapshot_death_screen_wake() {
         state.world.player_death_cause = Some("dehydration".into());
         state.homes.wake.places = vec![
             crate::gui::wake_view::WakeEntry { place: "home".into(), name: humanity_core::i18n::t("hud.wake_home").into(), usual: true },
-            crate::gui::wake_view::WakeEntry { place: "general-services-1".into(), name: "General Services".into(), usual: false },
+            crate::gui::wake_view::WakeEntry { place: "town-centre".into(), name: "General Services".into(), usual: false },
         ];
         state.homes.wake.filled = true;
         crate::gui::pages::hud::draw_death_screen(ctx, theme, state);

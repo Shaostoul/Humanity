@@ -558,12 +558,12 @@ compass.
   to practise.
 - **The Compass item shows no bearing yet.** There is a Compass in the
   item list, described as a magnetic direction indicator, and a recipe
-  that makes one at a workbench from an iron ingot and a glass pane
-  ("Magnetize a needle in a glass housing"). Crafting one is the first
+  that makes one at a workbench from 50 g of brass, 5 g of iron and 50 g
+  of glass ("Magnetize a needle in a glass housing"). Crafting one is the first
   step of the "Initial Survey" quest, but carrying one shows no
   bearing. Under the default settings, two more things apply: the game
   starts in the Normal play mode (Settings > Gameplay > Play mode), where
-  making one uses up its iron ingot and glass pane (Creative, and Dev if
+  making one uses up its brass, iron and glass (Creative, and Dev if
   you choose it, use up nothing, though the Craft button still wants the
   ingredients in your backpack or your home's storage, and in Dev the
   Cheats page's "Stock all materials" button supplies them); and

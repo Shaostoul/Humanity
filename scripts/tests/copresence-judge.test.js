@@ -831,7 +831,7 @@ test("far places: the farthest shared place every watching walker still has in v
 const COMMONS_BOX = DOORS.places[0];
 // Where a guest wakes after a death since respawners (game-setting-and-intro.md rung 2): General
 // Services' public respawner, a step outside its door (the game's respawners::wake_floor).
-const SERVICES_BOX = DOORS.places.find((p) => p.id === "zone:general-services-1");
+const SERVICES_BOX = DOORS.places.find((p) => p.id === "zone:town-centre");
 const SERVICES_WAKE = [183.6, 1.7, 133];
 // p2's door corridor, found by its place: the report's door order changes as the ship grows
 // (since ship homes increment 6 the street's corridors to the cabin block and the South Commons
