@@ -112,6 +112,12 @@ async function guide(languages, how) {
     protectedCurrent: () => null,
     generateMnemonic: async () => 'abandon '.repeat(23) + 'art',
   });
+  // app.js's own helpers, which the guide's sentences with markup in them use.
+  const app = read('chat/app.js');
+  for (const from of ['\nfunction esc(', '\nfunction wordsWithMarkup(']) {
+    const at = app.indexOf(from);
+    vm.runInContext(app.slice(at, app.indexOf('\n}', at) + 2), p.ctx, { filename: 'app.js' });
+  }
   vm.runInContext(read('chat/chat-onboarding.js'), p.ctx, { filename: 'chat-onboarding.js' });
   if (how === 'reopened') vm.runInContext('reopenOnboardingWizard', p.ctx)();
   else await vm.runInContext('showOnboardingWizard', p.ctx)('abandon '.repeat(23) + 'art');
@@ -150,7 +156,8 @@ test('every language file is listed by its own name, English first', () => {
     assert.ok(entry, f + ' is not listed');
     assert.strictEqual(entry.name, meta.language, f + ' by its own name');
   }
-  assert.deepStrictEqual(JSON.parse(JSON.stringify(ctx.i18n.languages())), JSON.parse(JSON.stringify(listed)), 'i18n.languages() hands the list on');
+  // Each by code and name; the list's `texts` (which longer files a language has) is the loader's own.
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(ctx.i18n.languages())), JSON.parse(JSON.stringify(listed.map((l) => ({ code: l.code, name: l.name })))), 'i18n.languages() hands the list on');
 });
 
 test('the guide opens on the language step; a tap uses the language and keeps it', async () => {

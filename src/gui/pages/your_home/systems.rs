@@ -275,7 +275,7 @@ pub(super) fn power(ui: &mut Ui, theme: &Theme, state: &GuiState, view: &HomeVie
         if g.fuelled {
             words.push(tn("your_home.fuel_units", i64::from(g.fuel_units), &[]));
         }
-        super::line(ui, theme, &format!("{}: {}", machine_name(state, &g.machine), words.join(", ")), theme.text_secondary());
+        super::line(ui, theme, &format!("{}: {}", machine_name(state, &g.machine), words.join(t("common.clause_separator"))), theme.text_secondary());
     }
     for b in &p.batteries {
         let pct = if b.capacity_wh > 0.0 { b.charge_wh / b.capacity_wh * 100.0 } else { 0.0 };

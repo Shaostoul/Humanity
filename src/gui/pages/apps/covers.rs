@@ -14,13 +14,19 @@
 use std::collections::{HashMap, HashSet};
 use std::sync::mpsc::{Receiver, TryRecvError};
 
+use humanity_core::i18n::t;
+
 use crate::games::{epic_covers, Game, Store};
 use crate::gui::GuiState;
 
 /// The switch, in plain words: what it does and what it tells Epic.
-pub const SWITCH: &str = "Get covers for Epic games from Epic's servers (this tells Epic which of your games' pictures were looked up)";
+pub fn switch() -> &'static str {
+    t("apps_shelf.epic_covers")
+}
 /// Its hover words.
-pub const SWITCH_TIP: &str = "Off unless you turn it on. When on, the covers of the Epic games installed here are fetched from Epic's own picture servers, kept in memory while HumanityOS is open, and never saved.";
+pub fn switch_tip() -> &'static str {
+    t("apps_shelf.epic_covers_hint")
+}
 /// The largest side a fetched cover is kept at (it is drawn far smaller).
 const KEEP_SIDE: u32 = 1280;
 

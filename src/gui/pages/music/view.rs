@@ -149,7 +149,7 @@ fn piece_words(sheet: &Sheet, playing: &Playing) -> (String, Option<String>) {
         .get(dominant as usize)
         .map(|g| sheet.leads.iter().enumerate().filter_map(|(k, &i)| g.leads.get(i as usize).map(|e| (k, voice_words(e.part.as_deref().unwrap_or(&e.instrument))))).map(|(k, v)| format!("{} ({})", v, role_words(k))).collect())
         .unwrap_or_default();
-    (words, (!leads.is_empty()).then(|| t("music_page.leads_line").replace("{{leads}}", &leads.join(", "))))
+    (words, (!leads.is_empty()).then(|| t("music_page.leads_line").replace("{{leads}}", &leads.join(t("common.list_separator")))))
 }
 
 /// What plays in words: the kind of music, the piece in words, its section and chord (who chose it is

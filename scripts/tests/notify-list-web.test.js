@@ -202,6 +202,7 @@ test('5. a contact request notifies only when it came live, as its own kind', ()
     reachCurrent: () => ({ message: 'everyone' }),
     reachDisplayName: () => 'Cy',
     reachSay: () => {},
+    i18n: { t: (k) => k },
     renderRequestsEverywhere: () => {},
     notifyNewMessage: (...a) => calls.push(a),
     Number, Date,

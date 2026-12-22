@@ -56,6 +56,7 @@ use egui::{RichText, CornerRadius, Stroke, Vec2};
 use crate::gui::GuiState;
 use crate::gui::theme::Theme;
 use crate::gui::widgets;
+use humanity_core::i18n::t;
 
 // Privacy-tier dot colors moved to theme tokens at the call site (profile_page.rs uses
 // nav_legacy_red / accent / success) so the theme editor can restyle them.
@@ -107,15 +108,13 @@ pub fn section_from_id(id: &str) -> ProfileSection {
 /// Local helper — delegates to the universal form_row widget so all profile
 /// fields share the same label-column alignment as the rest of the app.
 fn field_row(ui: &mut egui::Ui, theme: &Theme, label: &str, value: &mut String) {
-    // Strip a trailing colon if present — form_row owns the visual style.
-    let clean_label = label.trim_end_matches(':');
-    widgets::form_row(ui, theme, clean_label, |ui| {
+    widgets::form_row(ui, theme, label, |ui| {
         crate::gui::visible_area::add_kept(ui, egui::TextEdit::singleline(value).desired_width(220.0));
     });
 }
 
 fn draw_body_measurements(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
-    ui.label(RichText::new("Body & Measurements").size(theme.font_size_title).color(theme.text_primary()));
+    ui.label(RichText::new(t("profile.body_title")).size(theme.font_size_title).color(theme.text_primary()));
     ui.add_space(theme.spacing_sm);
     // Kept on this device, encrypted with the identity's key (BUG-427: until 2026-11-28 nothing
     // kept them, and every measurement was gone at the next start).
@@ -171,40 +170,40 @@ fn private_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, body:
 }
 
 fn body_general_hair(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
-    widgets::card_with_header(ui, theme, "General", |ui| {
-        field_row(ui, theme, "Height:", &mut state.profile.profile_height);
-        field_row(ui, theme, "Weight:", &mut state.profile.profile_weight);
-        field_row(ui, theme, "Eye Color:", &mut state.profile.profile_eye_color);
-        field_row(ui, theme, "Blood Type:", &mut state.profile.profile_blood_type);
+    widgets::card_with_header(ui, theme, t("profile.card_general"), |ui| {
+        field_row(ui, theme, t("profile.height"), &mut state.profile.profile_height);
+        field_row(ui, theme, t("profile.weight"), &mut state.profile.profile_weight);
+        field_row(ui, theme, t("profile.eye_color"), &mut state.profile.profile_eye_color);
+        field_row(ui, theme, t("profile.blood_type"), &mut state.profile.profile_blood_type);
     });
 
     ui.add_space(theme.spacing_md);
 
-    widgets::card_with_header(ui, theme, "Hair", |ui| {
-        field_row(ui, theme, "Color:", &mut state.profile.profile_hair_color);
-        field_row(ui, theme, "Length:", &mut state.profile.profile_hair_length);
-        field_row(ui, theme, "Style:", &mut state.profile.profile_hair_style);
-        field_row(ui, theme, "Texture:", &mut state.profile.profile_hair_texture);
+    widgets::card_with_header(ui, theme, t("characters.hair"), |ui| {
+        field_row(ui, theme, t("profile.hair_color"), &mut state.profile.profile_hair_color);
+        field_row(ui, theme, t("profile.hair_length"), &mut state.profile.profile_hair_length);
+        field_row(ui, theme, t("profile.hair_style"), &mut state.profile.profile_hair_style);
+        field_row(ui, theme, t("profile.hair_texture"), &mut state.profile.profile_hair_texture);
     });
 }
 
 fn body_clothing(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
-    widgets::card_with_header(ui, theme, "Clothing Measurements", |ui| {
-        field_row(ui, theme, "Neck:", &mut state.profile.profile_neck);
-        field_row(ui, theme, "Shoulders:", &mut state.profile.profile_shoulders);
-        field_row(ui, theme, "Chest:", &mut state.profile.profile_chest);
-        field_row(ui, theme, "Waist:", &mut state.profile.profile_waist);
-        field_row(ui, theme, "Hips:", &mut state.profile.profile_hips);
-        field_row(ui, theme, "Thighs:", &mut state.profile.profile_thighs);
-        field_row(ui, theme, "Inseam:", &mut state.profile.profile_inseam);
-        field_row(ui, theme, "Shoe Size:", &mut state.profile.profile_shoe_size);
-        field_row(ui, theme, "Shirt Size:", &mut state.profile.profile_shirt_size);
-        field_row(ui, theme, "Pants Size:", &mut state.profile.profile_pants_size);
+    widgets::card_with_header(ui, theme, t("profile.card_clothing"), |ui| {
+        field_row(ui, theme, t("profile.neck"), &mut state.profile.profile_neck);
+        field_row(ui, theme, t("profile.shoulders"), &mut state.profile.profile_shoulders);
+        field_row(ui, theme, t("profile.chest"), &mut state.profile.profile_chest);
+        field_row(ui, theme, t("profile.waist"), &mut state.profile.profile_waist);
+        field_row(ui, theme, t("profile.hips"), &mut state.profile.profile_hips);
+        field_row(ui, theme, t("profile.thighs"), &mut state.profile.profile_thighs);
+        field_row(ui, theme, t("profile.inseam"), &mut state.profile.profile_inseam);
+        field_row(ui, theme, t("profile.shoe_size"), &mut state.profile.profile_shoe_size);
+        field_row(ui, theme, t("profile.shirt_size"), &mut state.profile.profile_shirt_size);
+        field_row(ui, theme, t("profile.pants_size"), &mut state.profile.profile_pants_size);
     });
 }
 
 fn draw_identity(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
-    ui.label(RichText::new("Identity").size(theme.font_size_title).color(theme.text_primary()));
+    ui.label(RichText::new(t("settings.account.identity")).size(theme.font_size_title).color(theme.text_primary()));
     ui.add_space(theme.spacing_md);
 
     // Who you are to others: your name and your key, both shown to everyone on a server you use.
@@ -226,9 +225,9 @@ fn draw_identity(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         ui.add_space(theme.spacing_sm);
         // Public key display
         ui.horizontal(|ui| {
-            ui.label(RichText::new("Public Key:").color(theme.text_secondary()));
+            ui.label(RichText::new(t("profile.public_key_label")).color(theme.text_secondary()));
             let key_display = if state.profile.profile_public_key.is_empty() {
-                "No key generated".to_string()
+                t("settings.account.no_key").to_string()
             } else if state.profile.profile_public_key.len() > 16 {
                 format!("{}...{}", humanity_core::text::prefix(&state.profile.profile_public_key, 8), humanity_core::text::suffix(&state.profile.profile_public_key, 8))
             } else {
@@ -237,7 +236,7 @@ fn draw_identity(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
             // Monospace: read character by character when verifying an
             // identity against another screen. Matches settings.rs.
             ui.label(RichText::new(&key_display).monospace().color(theme.text_muted()).size(theme.font_size_small));
-            if widgets::secondary_button(ui, theme, "Copy") {
+            if widgets::secondary_button(ui, theme, t("common.copy")) {
                 ui.ctx().copy_text(state.profile.profile_public_key.clone());
             }
         });
@@ -245,7 +244,7 @@ fn draw_identity(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
 }
 
 fn draw_private_notes(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
-    ui.label(RichText::new("Private Notes").size(theme.font_size_title).color(theme.text_primary()));
+    ui.label(RichText::new(t("profile.notes_title")).size(theme.font_size_title).color(theme.text_primary()));
     ui.add_space(theme.spacing_sm);
     // Kept on this device, encrypted with the identity's key (BUG-427: until 2026-11-28 the line here
     // said "stored locally" while nothing stored them, and every note was gone at the next start).
@@ -254,7 +253,7 @@ fn draw_private_notes(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         crate::gui::visible_area::add_kept(ui, egui::TextEdit::multiline(&mut state.profile.profile_private_notes)
             .desired_width(ui.available_width().min(600.0))
             .desired_rows(16)
-            .hint_text("Write private notes here...")
+            .hint_text(t("profile.notes_placeholder"))
             .layouter(&mut widgets::emoji::text_box::lines));
     });
 }
@@ -276,7 +275,7 @@ fn problem_line(ui: &mut egui::Ui, theme: &Theme, field: &str, value: &str) {
 }
 
 fn draw_network_profile(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
-    ui.label(RichText::new("Network Profile").size(theme.font_size_title).color(theme.text_primary()));
+    ui.label(RichText::new(t("profile.network_title")).size(theme.font_size_title).color(theme.text_primary()));
     ui.add_space(theme.spacing_sm);
     // Who sees it, in the website's Profile page's words (BUG-239, 2026-11-03): everyone on a server
     // the person uses, and the linked servers' copy while they are listed.
@@ -297,7 +296,7 @@ fn draw_network_profile(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) 
             .layouter(&mut bio_layout)
             .desired_width(ui.available_width().min(400.0))
             .desired_rows(3)
-            .hint_text("Public bio..."));
+            .hint_text(t("profile.bio_placeholder")));
         let bio_len = state.profile.profile_network_bio.trim().chars().count();
         let (count, count_color) = widgets::over_limit::count(bio_len, bio_max, 40, theme);
         ui.label(RichText::new(count).color(count_color).size(theme.font_size_small));
@@ -364,9 +363,9 @@ fn draw_network_profile(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) 
         // Online status
         ui.add_space(theme.spacing_sm);
         let status_color = if state.servers.server_connected { theme.success() } else { theme.text_muted() };
-        let status_text = if state.servers.server_connected { "Online" } else { "Offline" };
+        let status_text = if state.servers.server_connected { t("title.online") } else { t("title.offline") };
         ui.horizontal(|ui| {
-            ui.label(RichText::new("Status:").color(theme.text_secondary()));
+            ui.label(RichText::new(t("tasks.status_label")).color(theme.text_secondary()));
             let (dot_rect, _) = ui.allocate_exact_size(Vec2::splat(10.0), egui::Sense::hover());
             ui.painter().circle_filled(dot_rect.center(), 5.0, status_color);
             ui.label(RichText::new(status_text).color(status_color));
@@ -382,7 +381,7 @@ fn draw_network_profile(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) 
         ui.add_space(theme.spacing_md);
         ui.horizontal(|ui| {
             let can_save = state.servers.server_connected && state.chat.ws_client.is_some();
-            let saved = can_save && widgets::Button::primary("Save to server").show(ui, theme);
+            let saved = can_save && widgets::Button::primary(t("profile_links.save_to_server")).show(ui, theme);
             // A bio past the limit is never cut and never sent: the page says why.
             let saved = match (saved, bio_refusal(&state.profile.profile_network_bio)) {
                 (true, Some(why)) => {
@@ -393,7 +392,7 @@ fn draw_network_profile(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) 
             };
             if !can_save {
                 ui.label(
-                    RichText::new("Connect to a server to save")
+                    RichText::new(t("profile_links.connect_to_save"))
                         .color(theme.text_muted())
                         .size(theme.font_size_small),
                 );
@@ -404,9 +403,9 @@ fn draw_network_profile(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) 
             if saved {
                 crate::gui::pages::own_profile::want_save(state);
                 state.profile.profile_network_saved_note = if crate::gui::pages::own_profile::current_copy(state).is_some() {
-                    "Saving to the server...".to_string()
+                    t("profile_links.saving").to_string()
                 } else {
-                    "Getting your profile from this server first...".to_string()
+                    t("profile_links.getting_copy").to_string()
                 };
             }
         });
@@ -424,13 +423,16 @@ pub(crate) fn draw_save_note(ui: &mut egui::Ui, theme: &Theme, state: &GuiState)
     if note.is_empty() {
         return;
     }
-    let trouble = !state.profile.own_profile.left_out.is_empty() || note.starts_with("Not saved");
+    // A save turned down says "Not saved": in English for the server's and the recovery phrase's notes,
+    // in the person's own language for a placeholder name (the words before the name it shows).
+    let placeholder = t("profile.placeholder_name").split("{{").next().filter(|p| !p.is_empty()).unwrap_or("Not saved");
+    let trouble = !state.profile.own_profile.left_out.is_empty() || note.starts_with("Not saved") || note.starts_with(placeholder);
     let colour = if trouble { theme.warning() } else { theme.success() };
     ui.add(egui::Label::new(RichText::new(note).color(colour).size(theme.font_size_small)).wrap());
 }
 
 fn draw_interests(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
-    ui.label(RichText::new("Interests").size(theme.font_size_title).color(theme.text_primary()));
+    ui.label(RichText::new(t("profile.interests_title")).size(theme.font_size_title).color(theme.text_primary()));
     ui.add_space(theme.spacing_sm);
     // Kept on this device only, encrypted, as the website keeps its interests on the device
     // (BUG-427, 2026-11-28: until then the tags lived in memory only).
@@ -439,13 +441,13 @@ fn draw_interests(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
 
 fn interests_card(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     widgets::card(ui, theme, |ui| {
-        widgets::form_row(ui, theme, "New interest", |ui| {
+        widgets::form_row(ui, theme, t("profile.new_interest"), |ui| {
             crate::gui::visible_area::add_kept(ui, egui::TextEdit::singleline(&mut state.profile.profile_interest_input)
                 .desired_width(200.0)
-                .hint_text("Add interest...")
+                .hint_text(t("profile.new_interest_placeholder"))
                 .layouter(&mut widgets::emoji::text_box::one_line));
             ui.add_space(theme.spacing_sm);
-            if widgets::Button::primary("Add").show(ui, theme)
+            if widgets::Button::primary(t("chat.modals.add")).show(ui, theme)
                 && !state.profile.profile_interest_input.trim().is_empty()
             {
                 let interest = state.profile.profile_interest_input.trim().to_string();

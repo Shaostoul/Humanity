@@ -176,8 +176,8 @@ fn heading(cat: &str, col: &Column) -> String {
 pub(super) fn cell_words(things: &Things, r: Ref, col: &Column) -> String {
     let cell = things.cell(r, &col.field);
     match col.kind {
-        Kind::Link => things.links(r, col).into_iter().map(|(id, to)| to.map_or(id, |to| things.thing(to).name.clone())).collect::<Vec<_>>().join(", "),
-        Kind::List => col.values(cell).join(", "),
+        Kind::Link => things.links(r, col).into_iter().map(|(id, to)| to.map_or(id, |to| things.thing(to).name.clone())).collect::<Vec<_>>().join(t("common.list_separator")),
+        Kind::List => col.values(cell).join(t("common.list_separator")),
         Kind::Flag => match cell.trim() {
             "true" => t("things.yes").to_string(),
             "false" => t("things.no").to_string(),

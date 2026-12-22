@@ -245,6 +245,8 @@
 </head>
 <body>
   <script src="/shared/events.js?v=1"></script>
+  <script src="/shared/i18n-en.js"></script>
+  <script src="/shared/i18n.js"></script>
   <script src="/shared/icons.js"></script>
   <script src="/shared/shell.js"></script>
   <script src="/shared/defaults.js"></script>
@@ -254,9 +256,9 @@
 
     <!-- ══ Hero ══ -->
     <header class="t-hero">
-      <div class="t-kicker">Open source cooperative platform</div>
-      <h1>One Rust crate. A desktop app and a server. No sign-up.</h1>
-      <p class="t-lede">
+      <div class="t-kicker" data-i18n="technical.kicker">Open source cooperative platform</div>
+      <h1 data-i18n="technical.headline">One Rust crate. A desktop app and a server. No sign-up.</h1>
+      <p class="t-lede" data-i18n="technical.lede">
         HumanityOS is a single Rust crate that compiles into two programs: a desktop application
         with a 3D engine and an offline-first tool suite, and a headless server, the relay, that
         anyone can run. Servers federate pairwise, with no central authority and no home server
@@ -267,73 +269,73 @@
       <p class="t-lede" data-i18n="technical.licence_lede">The project's code is free and open source under the GNU AGPL 3.0 or later; the Library and docs are CC BY-SA 4.0 and the data CC0. Read the code, run a node, fork it, or take the parts you want.</p>
 
       <div class="t-ctas">
-        <a class="t-btn primary" href="/download">Download the app</a>
-        <a class="t-btn" href="https://github.com/Shaostoul/Humanity" rel="noopener">Source on GitHub</a>
-        <a class="t-btn" href="#self-hosting">Run a node</a>
-        <a class="t-btn" href="/chat">Chat</a>
-        <a class="t-btn" href="https://github.com/Shaostoul/Humanity/tree/main/docs" rel="noopener">Docs</a>
+        <a class="t-btn primary" href="/download" data-i18n="technical.get_app">Download the app</a>
+        <a class="t-btn" href="https://github.com/Shaostoul/Humanity" rel="noopener" data-i18n="technical.get_source">Source on GitHub</a>
+        <a class="t-btn" href="#self-hosting" data-i18n="technical.run_node">Run a node</a>
+        <a class="t-btn" href="/chat" data-i18n="nav.chat">Chat</a>
+        <a class="t-btn" href="https://github.com/Shaostoul/Humanity/tree/main/docs" rel="noopener" data-i18n="technical.docs">Docs</a>
       </div>
 
       <div class="t-facts">
-        <span>Rust, one crate, no workspace</span>
-        <span>egui + wgpu desktop app</span>
-        <span>axum + SQLite relay</span>
-        <span>ML-DSA-65 identity</span>
-        <span>ML-KEM-768 sealed-sender messages</span>
-        <span>Own STUN and call relay</span>
+        <span data-i18n="technical.fact_crate">Rust, one crate, no workspace</span>
+        <span data-i18n="technical.fact_desktop">egui + wgpu desktop app</span>
+        <span data-i18n="technical.fact_relay">axum + SQLite relay</span>
+        <span data-i18n="technical.fact_identity">ML-DSA-65 identity</span>
+        <span data-i18n="technical.fact_messages">ML-KEM-768 sealed-sender messages</span>
+        <span data-i18n="technical.fact_calls">Own STUN and call relay</span>
         <span data-i18n="technical.licence_fact">AGPL-3.0 code, CC BY-SA docs, CC0 data</span>
       </div>
 
       <p class="t-legend">
-        This page describes the code on main as of 12 October 2026 (latest release v0.1487.1).
-        Each item carries its status:
-        <span class="t-st done">Shipped</span> in a release,
-        <span class="t-st wip">In progress</span> being built now,
-        <span class="t-st plan">Planned</span> designed, not started,
-        <span class="t-st partial">Partial</span> works for part of what it is meant to do, and
-        <span class="t-st part">Not working yet</span> built in part, not working end to end.
+        <span data-i18n="technical.legend_intro">This page describes the code on main as of 12 October 2026 (latest release v0.1487.1).
+        Each item carries its status:</span>
+        <span class="t-st done" data-i18n="technical.st_shipped">Shipped</span> <span data-i18n="technical.legend_shipped">in a release,</span>
+        <span class="t-st wip" data-i18n="technical.st_in_progress">In progress</span> <span data-i18n="technical.legend_in_progress">being built now,</span>
+        <span class="t-st plan" data-i18n="technical.st_planned">Planned</span> <span data-i18n="technical.legend_planned">designed, not started,</span>
+        <span class="t-st partial" data-i18n="technical.st_partial">Partial</span> <span data-i18n="technical.legend_partial">works for part of what it is meant to do, and</span>
+        <span class="t-st part" data-i18n="technical.st_not_working">Not working yet</span> <span data-i18n="technical.legend_not_working">built in part, not working end to end.</span>
       </p>
 
-      <nav class="t-toc" aria-label="On this page">
-        <div class="t-toc-h">On this page</div>
+      <nav class="t-toc" aria-label="On this page" data-i18n-aria-label="technical.toc_title">
+        <div class="t-toc-h" data-i18n="technical.toc_title">On this page</div>
         <ol>
-          <li><a href="#architecture">Architecture</a></li>
-          <li><a href="#identity">Identity and keys</a></li>
-          <li><a href="#messages">Direct messages and groups</a></li>
-          <li><a href="#passes">Friendship passes and who can reach you</a></li>
-          <li><a href="#safety">Block, reports and the protected setup</a></li>
-          <li><a href="#files">Files, private and public</a></li>
-          <li><a href="#calls">Calls and network addresses</a></li>
-          <li><a href="#server-data">What a server holds</a></li>
-          <li><a href="#federation">Federation</a></li>
-          <li><a href="#game">The game: one shared ship</a></li>
-          <li><a href="#scale">Designing for eight billion</a></li>
-          <li><a href="#self-hosting">Run your own node</a></li>
-          <li><a href="#market">The Market</a></li>
-          <li><a href="#source">Source, licence, contributing</a></li>
+          <li><a href="#architecture" data-i18n="technical.toc_architecture">Architecture</a></li>
+          <li><a href="#identity" data-i18n="technical.identity_title">Identity and keys</a></li>
+          <li><a href="#messages" data-i18n="technical.messages_title">Direct messages and groups</a></li>
+          <li><a href="#passes" data-i18n="technical.passes_title">Friendship passes and who can reach you</a></li>
+          <li><a href="#safety" data-i18n="technical.safety_title">Block, reports and the protected setup</a></li>
+          <li><a href="#files" data-i18n="technical.files_title">Files, private and public</a></li>
+          <li><a href="#calls" data-i18n="technical.calls_title">Calls and network addresses</a></li>
+          <li><a href="#server-data" data-i18n="technical.server_data_title">What a server holds</a></li>
+          <li><a href="#federation" data-i18n="technical.federation_title">Federation</a></li>
+          <li><a href="#game" data-i18n="technical.game_title">The game: one shared ship</a></li>
+          <li><a href="#scale" data-i18n="technical.toc_scale">Designing for eight billion</a></li>
+          <li><a href="#self-hosting" data-i18n="technical.self_hosting_title">Run your own node</a></li>
+          <li><a href="#market" data-i18n="technical.toc_market">The Market</a></li>
+          <li><a href="#source" data-i18n="technical.source_title">Source, licence, contributing</a></li>
         </ol>
       </nav>
     </header>
 
     <!-- ══ Architecture ══ -->
     <section class="t-sec" id="architecture">
-      <h2>Architecture at a glance</h2>
+      <h2 data-i18n="technical.architecture_title">Architecture at a glance</h2>
       <p>
-        There is one crate at <code>src/</code>. No Cargo workspace, no sub-crates, no separate
+        <span data-i18n="technical.one_crate_a">There is one crate at</span> <code>src/</code><span data-i18n="technical.one_crate_b">. No Cargo workspace, no sub-crates, no separate
         server repository. Cargo features decide what gets compiled in, and the same source tree
-        produces the desktop app and the server binary.
+        produces the desktop app and the server binary.</span>
       </p>
 
-<pre class="t-code">cargo build --release --features native                       <span class="t-note"># desktop app</span>
-cargo build --release --features relay --no-default-features  <span class="t-note"># headless server</span>
+<pre class="t-code">cargo build --release --features native                       <span class="t-note" data-i18n="technical.code_desktop"># desktop app</span>
+cargo build --release --features relay --no-default-features  <span class="t-note" data-i18n="technical.code_server"># headless server</span>
 
-HumanityOS              <span class="t-note"># full desktop app: renderer, game, GUI, embedded relay</span>
-HumanityOS --headless   <span class="t-note"># server only, no window, listens on :3210</span></pre>
+HumanityOS              <span class="t-note" data-i18n="technical.code_full_app"># full desktop app: renderer, game, GUI, embedded relay</span>
+HumanityOS --headless   <span class="t-note" data-i18n="technical.code_headless"># server only, no window, listens on :3210</span></pre>
 
       <div class="t-grid">
         <div class="t-card">
-          <h4>Desktop app</h4>
-          <p>
+          <h4 data-i18n="technical.card_desktop">Desktop app</h4>
+          <p data-i18n="technical.card_desktop_body">
             egui immediate-mode UI over a wgpu PBR renderer, a hecs ECS, rapier3d physics and kira
             audio, with WebRTC (str0m) for calls, voice rooms and device-to-device files. One
             window holds the 3D world and the everyday tools: chat, tasks, notes, files, media,
@@ -341,53 +343,53 @@ HumanityOS --headless   <span class="t-note"># server only, no window, listens o
           </p>
         </div>
         <div class="t-card">
-          <h4>Relay server</h4>
+          <h4 data-i18n="technical.card_relay">Relay server</h4>
           <p>
-            axum with a WebSocket at <code>/ws</code> and a REST API under <code>/api/</code>.
-            Storage is embedded SQLite, created on first run at <code>data/relay.db</code>. One
+            <span data-i18n="technical.card_relay_a">axum with a WebSocket at</span> <code>/ws</code><span data-i18n="technical.card_relay_b"> and a REST API under</span> <code>/api/</code><span data-i18n="technical.card_relay_c">.
+            Storage is embedded SQLite, created on first run at</span> <code>data/relay.db</code><span data-i18n="technical.card_relay_d">. One
             UDP port carries its own STUN and call forwarder. No database server, no message
-            broker, no outside service.
+            broker, no outside service.</span>
           </p>
         </div>
         <div class="t-card">
-          <h4>The app is a server</h4>
-          <p>
+          <h4 data-i18n="technical.card_app_server">The app is a server</h4>
+          <p data-i18n="technical.card_app_server_body">
             The relay is compiled into the desktop app too, and its Host a node section starts
             one from inside the app, so a household PC can host a node. The prebuilt Linux relay
             is a separate build without the GPU and windowing libraries.
           </p>
         </div>
         <div class="t-card">
-          <h4>Web frontend</h4>
-          <p>
+          <h4 data-i18n="technical.card_web">Web frontend</h4>
+          <p data-i18n="technical.card_web_body">
             Plain HTML, CSS and JavaScript served by nginx, with no framework and no bundler. The
             desktop app is the source of truth for every UI pattern and the web mirrors it, which
             is why this page is styled by the same theme tokens the app uses.
           </p>
         </div>
         <div class="t-card">
-          <h4>Data-driven content</h4>
+          <h4 data-i18n="technical.card_data">Data-driven content</h4>
           <p>
-            Items, recipes, biomes, ships, quests and planets live in CSV, TOML, RON and JSON under
-            <code>data/</code>, validated against schemas in <code>schemas/</code> and hot-reloaded
+            <span data-i18n="technical.card_data_a">Items, recipes, biomes, ships, quests and planets live in CSV, TOML, RON and JSON under</span>
+            <code>data/</code><span data-i18n="technical.card_data_b">, validated against schemas in</span> <code>schemas/</code><span data-i18n="technical.card_data_c"> and hot-reloaded
             by a file watcher. Anything that can exist more than once is a data file, not code.
-            Modding is editing those files.
+            Modding is editing those files.</span>
           </p>
         </div>
       </div>
 
       <div class="t-callout">
-        <b>One theme source.</b> Design tokens live in <code>data/gui/theme.ron</code>. The native
+        <b data-i18n="technical.one_theme_lead">One theme source.</b><span data-i18n="technical.one_theme_a"> Design tokens live in</span> <code>data/gui/theme.ron</code><span data-i18n="technical.one_theme_b">. The native
         app reads them directly and the web stylesheet is generated from the same file, so a theme
         change moves both surfaces at once. Colors are never hardcoded, and a test fails the build
-        when they are.
+        when they are.</span>
       </div>
     </section>
 
     <!-- ══ Identity + keys ══ -->
     <section class="t-sec" id="identity">
-      <h2>Identity and keys</h2>
-      <p>
+      <h2 data-i18n="technical.identity_title">Identity and keys</h2>
+      <p data-i18n="technical.identity_intro">
         There is no sign-up, no home server, and no password stored on any server. An identity is a
         set of keys derived on your own device from a 24-word recovery phrase. Servers store what
         you publish and verify your signatures; none of them holds anything that could be used to
@@ -397,100 +399,100 @@ HumanityOS --headless   <span class="t-note"># server only, no window, listens o
       <div class="t-table-wrap">
         <table class="t-table">
           <thead>
-            <tr><th>Layer</th><th>What it uses</th></tr>
+            <tr><th data-i18n="technical.col_layer">Layer</th><th data-i18n="technical.col_uses">What it uses</th></tr>
           </thead>
           <tbody>
             <tr>
-              <td>Recovery phrase</td>
-              <td>24 words from the BIP39 word list, carrying 256 bits of entropy. Those 32 bytes are the root of every key below, and the only way back into the identity. <span class="t-st done">Shipped</span></td>
+              <td data-i18n="technical.row_phrase">Recovery phrase</td>
+              <td><span data-i18n="technical.row_phrase_body">24 words from the BIP39 word list, carrying 256 bits of entropy. Those 32 bytes are the root of every key below, and the only way back into the identity.</span> <span class="t-st done" data-i18n="technical.st_shipped">Shipped</span></td>
             </tr>
             <tr>
-              <td>Signing identity</td>
-              <td>ML-DSA-65 (Dilithium3, FIPS 204). Its keypair comes from the 32-byte root through BLAKE3 in key-derivation mode, context <code>hum/dilithium3/v1</code>. The public key in hex is the account everywhere. <span class="t-st done">Shipped</span></td>
+              <td data-i18n="technical.row_signing">Signing identity</td>
+              <td><span data-i18n="technical.row_signing_a">ML-DSA-65 (Dilithium3, FIPS 204). Its keypair comes from the 32-byte root through BLAKE3 in key-derivation mode, context</span> <code>hum/dilithium3/v1</code><span data-i18n="technical.row_signing_b">. The public key in hex is the account everywhere.</span> <span class="t-st done" data-i18n="technical.st_shipped">Shipped</span></td>
             </tr>
             <tr>
-              <td>Encryption key</td>
-              <td>ML-KEM-768 (Kyber768, FIPS 203), derived the same way with context <code>hum/kyber768/v1</code>. Used for direct messages, group keys and recovery pieces. <span class="t-st done">Shipped</span></td>
+              <td data-i18n="technical.row_encryption">Encryption key</td>
+              <td><span data-i18n="technical.row_encryption_a">ML-KEM-768 (Kyber768, FIPS 203), derived the same way with context</span> <code>hum/kyber768/v1</code><span data-i18n="technical.row_encryption_b">. Used for direct messages, group keys and recovery pieces.</span> <span class="t-st done" data-i18n="technical.st_shipped">Shipped</span></td>
             </tr>
             <tr>
-              <td>Key card</td>
-              <td>The encryption key, signed by the signing identity over <code>hum/key-card/v1\n{key}\n{kyber}\n{at}</code>, sent when you sign in and passed between linked servers. An app seals to a person only with a key from a card it checked itself, so a server cannot hand out a key of its own; a newer card with a different key is shown as a change to accept first. <span class="t-st done">Shipped</span></td>
+              <td data-i18n="technical.row_key_card">Key card</td>
+              <td><span data-i18n="technical.row_key_card_a">The encryption key, signed by the signing identity over</span> <code>hum/key-card/v1\n{key}\n{kyber}\n{at}</code><span data-i18n="technical.row_key_card_b">, sent when you sign in and passed between linked servers. An app seals to a person only with a key from a card it checked itself, so a server cannot hand out a key of its own; a newer card with a different key is shown as a change to accept first.</span> <span class="t-st done" data-i18n="technical.st_shipped">Shipped</span></td>
             </tr>
             <tr>
-              <td>Identifier</td>
-              <td><code>did:hum:&lt;base58(BLAKE3(public key)[..16])&gt;</code>, computed from the signing key, not assigned by a registry. Every server has one too, published at <code>/api/server-info</code>. <span class="t-st done">Shipped</span></td>
+              <td data-i18n="technical.row_identifier">Identifier</td>
+              <td><code>did:hum:&lt;base58(BLAKE3(public key)[..16])&gt;</code><span data-i18n="technical.row_identifier_a">, computed from the signing key, not assigned by a registry. Every server has one too, published at</span> <code>/api/server-info</code><span data-i18n="technical.full_stop">.</span> <span class="t-st done" data-i18n="technical.st_shipped">Shipped</span></td>
             </tr>
             <tr>
-              <td>Signing in</td>
-              <td>Two-phase identify. The server sends a nonce, the client signs <code>hum/identify/v2\n{server address}\n{nonce}\n{public key}</code>, and the server verifies before binding the socket. Claiming a key is not enough. <span class="t-st done">Shipped</span></td>
+              <td data-i18n="technical.row_signing_in">Signing in</td>
+              <td><span data-i18n="technical.row_signing_in_a">Two-phase identify. The server sends a nonce, the client signs </span><code>hum/identify/v2\n{server address}\n{nonce}\n{public key}</code><span data-i18n="technical.row_signing_in_b">, and the server verifies before binding the socket. Claiming a key is not enough.</span> <span class="t-st done" data-i18n="technical.st_shipped">Shipped</span></td>
             </tr>
             <tr>
-              <td>Chat messages</td>
-              <td>ML-DSA-65 over <code>content\ntimestamp</code>. The relay verifies before it stores, and refuses a message with no signature or a wrong one. <span class="t-st done">Shipped</span></td>
+              <td data-i18n="technical.row_chat">Chat messages</td>
+              <td><span data-i18n="technical.row_chat_a">ML-DSA-65 over</span> <code>content\ntimestamp</code><span data-i18n="technical.row_chat_b">. The relay verifies before it stores, and refuses a message with no signature or a wrong one.</span> <span class="t-st done" data-i18n="technical.st_shipped">Shipped</span></td>
             </tr>
             <tr>
-              <td>Key at rest</td>
-              <td>The desktop app keeps the key in a vault: AES-256-GCM under PBKDF2-SHA-256 at 600,000 iterations, unlocked by a passphrase that never leaves the device, with optional shortcuts (the OS keychain, or the keychain plus a PIN). The website uses the same scheme once you turn on key protection; until then the key sits unwrapped in the browser's own storage. <span class="t-st done">Shipped</span></td>
+              <td data-i18n="technical.row_at_rest">Key at rest</td>
+              <td><span data-i18n="technical.row_at_rest_body">The desktop app keeps the key in a vault: AES-256-GCM under PBKDF2-SHA-256 at 600,000 iterations, unlocked by a passphrase that never leaves the device, with optional shortcuts (the OS keychain, or the keychain plus a PIN). The website uses the same scheme once you turn on key protection; until then the key sits unwrapped in the browser's own storage.</span> <span class="t-st done" data-i18n="technical.st_shipped">Shipped</span></td>
             </tr>
             <tr>
-              <td>Ed25519</td>
-              <td>The same 32-byte root, read as an Ed25519 key, gives a Solana wallet address, and it is the form the website stores the root in. It is not the chat identity. <span class="t-st done">Shipped</span></td>
+              <td translate="no">Ed25519</td>
+              <td><span data-i18n="technical.row_ed25519_body">The same 32-byte root, read as an Ed25519 key, gives a Solana wallet address, and it is the form the website stores the root in. It is not the chat identity.</span> <span class="t-st done" data-i18n="technical.st_shipped">Shipped</span></td>
             </tr>
             <tr>
-              <td>Guardian recovery</td>
-              <td>The server half is built: shares split M of N, each encrypted to a guardian's ML-KEM-768 key, kept as ciphertext, with signed requests and approvals. The apps can look a setup up but cannot create one yet. <span class="t-st part">Not working yet</span></td>
+              <td data-i18n="technical.row_guardian">Guardian recovery</td>
+              <td><span data-i18n="technical.row_guardian_body">The server half is built: shares split M of N, each encrypted to a guardian's ML-KEM-768 key, kept as ciphertext, with signed requests and approvals. The apps can look a setup up but cannot create one yet.</span> <span class="t-st part" data-i18n="technical.st_not_working">Not working yet</span></td>
             </tr>
           </tbody>
         </table>
       </div>
 
       <p>
-        Client and server implementations are locked together by cross-language known-answer tests,
+        <span data-i18n="technical.identity_tests_a">Client and server implementations are locked together by cross-language known-answer tests,
         so the browser, the desktop app and the server agree byte for byte on key derivation, the
         message envelope and every signed preimage on this page. The canonical inventory lives in
-        the repository, in <a href="https://github.com/Shaostoul/Humanity/blob/main/docs/reference/cryptography.md"><code>docs/reference/cryptography.md</code></a>, and changes in the
-        same commit as the code.
+        the repository, in </span><a href="https://github.com/Shaostoul/Humanity/blob/main/docs/reference/cryptography.md"><code>docs/reference/cryptography.md</code></a><span data-i18n="technical.identity_tests_b">, and changes in the
+        same commit as the code.</span>
       </p>
 
       <div class="t-callout">
-        <b>What this does not do.</b> The platform holds no funds and moves no money: a wallet
+        <b data-i18n="technical.not_done_lead">What this does not do.</b><span data-i18n="technical.not_done_body"> The platform holds no funds and moves no money: a wallet
         address is derived for your own use, and the market is a directory, not an escrow. Losing
-        your recovery phrase means losing the identity; no server can give it back.
+        your recovery phrase means losing the identity; no server can give it back.</span>
       </div>
     </section>
 
     <!-- ══ Direct messages ══ -->
     <section class="t-sec" id="messages">
-      <h2>Direct messages and groups</h2>
+      <h2 data-i18n="technical.messages_title">Direct messages and groups</h2>
       <p>
-        A direct message is sealed so that the server learns neither what it says nor who sent it.
-        <span class="t-st done">Shipped</span>
+        <span data-i18n="technical.messages_intro">A direct message is sealed so that the server learns neither what it says nor who sent it.</span>
+        <span class="t-st done" data-i18n="technical.st_shipped">Shipped</span>
       </p>
       <ul>
-        <li><b>The envelope.</b> ML-KEM-768 encapsulation to the recipient's key, BLAKE3 as the key derivation, AES-256-GCM for the payload, carried as <code>{v:2, ek_ct_b64, nonce_b64, ct_b64}</code>.</li>
-        <li><b>The sender is inside it.</b> The sealed payload is <code>{v:2, from, to, ts, text, sig}</code>, signed with ML-DSA-65 over <code>hum/dm/v2\n{from}\n{to}\n{ts}\n{text}</code>. The recipient's app checks the signature, so authenticity is end to end and the relay neither vouches for the sender nor learns who it is.</li>
-        <li><b>A mailbox with no sender column.</b> The relay keeps <code>dm_mailbox (id, to_key, content, received_day)</code>: the recipient, the sealed blob and the arrival day, nothing finer. Mail expires after a server setting (30 days by default, 1 to 365), and anyone can empty their own mailbox at once.</li>
-        <li><b>Two deposits per message.</b> One for the recipient and one in the sender's own mailbox, so the sender's other devices see what was sent.</li>
-        <li><b>Padding.</b> The plaintext is padded to the next of 256, 1,024, 4,096, 16,384 or 32,768 bytes, so the ciphertext's length does not give away the message's. The 32,768 bucket arrived in October 2026 for household permit notes, which were past the largest bucket before.</li>
-        <li><b>History lives on your devices,</b> encrypted at rest under a key derived from your identity (a file in the desktop app, IndexedDB in the browser). The protocol has no field that could carry an unencrypted direct message.</li>
-        <li><b>Peer-to-peer groups</b> are signed objects. Messages are encrypted under a per-epoch AES-256 group key, sealed to each member's ML-KEM-768 key and replaced whenever membership changes, so a removed member cannot read later messages. <span class="t-st done">Shipped</span> phases 1 and 2; transport that needs no relay at all is <span class="t-st plan">Planned</span>.</li>
+        <li><b data-i18n="technical.envelope_lead">The envelope.</b><span data-i18n="technical.envelope_a"> ML-KEM-768 encapsulation to the recipient's key, BLAKE3 as the key derivation, AES-256-GCM for the payload, carried as</span> <code>{v:2, ek_ct_b64, nonce_b64, ct_b64}</code><span data-i18n="technical.full_stop">.</span></li>
+        <li><b data-i18n="technical.sender_inside_lead">The sender is inside it.</b><span data-i18n="technical.sender_inside_a"> The sealed payload is</span> <code>{v:2, from, to, ts, text, sig}</code><span data-i18n="technical.sender_inside_b">, signed with ML-DSA-65 over</span> <code>hum/dm/v2\n{from}\n{to}\n{ts}\n{text}</code><span data-i18n="technical.sender_inside_c">. The recipient's app checks the signature, so authenticity is end to end and the relay neither vouches for the sender nor learns who it is.</span></li>
+        <li><b data-i18n="technical.mailbox_lead">A mailbox with no sender column.</b><span data-i18n="technical.mailbox_a"> The relay keeps</span> <code>dm_mailbox (id, to_key, content, received_day)</code><span data-i18n="technical.mailbox_b">: the recipient, the sealed blob and the arrival day, nothing finer. Mail expires after a server setting (30 days by default, 1 to 365), and anyone can empty their own mailbox at once.</span></li>
+        <li><b data-i18n="technical.two_deposits_lead">Two deposits per message.</b><span data-i18n="technical.two_deposits_body"> One for the recipient and one in the sender's own mailbox, so the sender's other devices see what was sent.</span></li>
+        <li><b data-i18n="technical.padding_lead">Padding.</b><span data-i18n="technical.padding_body"> The plaintext is padded to the next of 256, 1,024, 4,096, 16,384 or 32,768 bytes, so the ciphertext's length does not give away the message's. The 32,768 bucket arrived in October 2026 for household permit notes, which were past the largest bucket before.</span></li>
+        <li><b data-i18n="technical.history_lead">History lives on your devices,</b><span data-i18n="technical.history_body"> encrypted at rest under a key derived from your identity (a file in the desktop app, IndexedDB in the browser). The protocol has no field that could carry an unencrypted direct message.</span></li>
+        <li><b data-i18n="technical.p2p_groups_lead">Peer-to-peer groups</b><span data-i18n="technical.p2p_groups_a"> are signed objects. Messages are encrypted under a per-epoch AES-256 group key, sealed to each member's ML-KEM-768 key and replaced whenever membership changes, so a removed member cannot read later messages.</span> <span class="t-st done" data-i18n="technical.st_shipped">Shipped</span> <span data-i18n="technical.p2p_groups_b">phases 1 and 2; transport that needs no relay at all is</span> <span class="t-st plan" data-i18n="technical.st_planned">Planned</span><span data-i18n="technical.full_stop">.</span></li>
       </ul>
       <div class="t-callout">
-        <b>What a server still sees.</b> In the moment, the relay knows which signed-in socket
+        <b data-i18n="technical.server_sees_lead">What a server still sees.</b><span data-i18n="technical.server_sees_body"> In the moment, the relay knows which signed-in socket
         deposits mail, because its limits need that; it does not write it down. An operator who
         chose to log it going forward could, and anyone watching the wire can do traffic analysis.
-        Those are wiretap-class exposures. A copy of the database holds sender-less ciphertext.
+        Those are wiretap-class exposures. A copy of the database holds sender-less ciphertext.</span>
       </div>
     </section>
 
     <!-- ══ Friendship passes + reach ══ -->
     <section class="t-sec" id="passes">
-      <h2>Friendship passes and who can reach you</h2>
+      <h2 data-i18n="technical.passes_title">Friendship passes and who can reach you</h2>
       <p>
-        The server keeps no friends or follows table. Following someone is a sealed note between
+        <span data-i18n="technical.passes_intro">The server keeps no friends or follows table. Following someone is a sealed note between
         the two of you, and friendship is a pass: a certificate the person you gave it to carries,
-        which the relay checks without storing who is friends with whom.
-        <span class="t-st done">Shipped</span>
+        which the relay checks without storing who is friends with whom.</span>
+        <span class="t-st done" data-i18n="technical.st_shipped">Shipped</span>
       </p>
 
 <pre class="t-code">preimage = "hum/friend/v2\n{server}\n{issuer}\n{grantee}\n{serial}\n{may}"
@@ -500,31 +502,31 @@ may      = sorted, comma-joined subset of: call, invite, message, trade, voice_m
 pass     = {"v":2, "serial", "may", "sig": ML-DSA-65 over the preimage}</pre>
 
       <ul>
-        <li><b>Checked statelessly.</b> The relay rebuilds the words from its own facts (its DID, the person being reached as issuer, the sender's signed-in key as grantee), checks the signature, then checks that the serial has not been withdrawn. It trusts nothing the pass says about who is who.</li>
-        <li><b>Taken back by serial.</b> Unfollow and Block send <code>cert_revoke {serial}</code>. The relay keeps the serial under a BLAKE3 fingerprint of the issuer's key, keyed with a secret that lives only on that machine, so a copy of the database names nobody. At most 4,096 withdrawals per key.</li>
-        <li><b>No end date.</b> New friends get every kind except <code>call</code>. A pass counts as given only once the server answers <code>dm_put_ok</code>, and what each friend may do is synced between your own devices as a signed note to yourself, so a pass taken back on one device is never given back by another.</li>
+        <li><b data-i18n="technical.stateless_lead">Checked statelessly.</b><span data-i18n="technical.stateless_body"> The relay rebuilds the words from its own facts (its DID, the person being reached as issuer, the sender's signed-in key as grantee), checks the signature, then checks that the serial has not been withdrawn. It trusts nothing the pass says about who is who.</span></li>
+        <li><b data-i18n="technical.taken_back_lead">Taken back by serial.</b><span data-i18n="technical.taken_back_a"> Unfollow and Block send</span> <code>cert_revoke {serial}</code><span data-i18n="technical.taken_back_b">. The relay keeps the serial under a BLAKE3 fingerprint of the issuer's key, keyed with a secret that lives only on that machine, so a copy of the database names nobody. At most 4,096 withdrawals per key.</span></li>
+        <li><b data-i18n="technical.no_end_lead">No end date.</b><span data-i18n="technical.no_end_a"> New friends get every kind except</span> <code>call</code><span data-i18n="technical.no_end_b">. A pass counts as given only once the server answers</span> <code>dm_put_ok</code><span data-i18n="technical.no_end_c">, and what each friend may do is synced between your own devices as a signed note to yourself, so a pass taken back on one device is never given back by another.</span></li>
       </ul>
 
-      <h3>Who can reach me</h3>
-      <p>
+      <h3 data-i18n="chat.my_code.who_can_reach">Who can reach me</h3>
+      <p data-i18n="technical.reach_intro">
         Each person picks an audience for messages, calls and trades, and the relay enforces it at
         the door with the pass the sender presents.
       </p>
       <div class="t-table-wrap">
         <table class="t-table">
           <thead>
-            <tr><th>Audience</th><th>Who gets through</th></tr>
+            <tr><th data-i18n="technical.col_audience">Audience</th><th data-i18n="technical.col_gets_through">Who gets through</th></tr>
           </thead>
           <tbody>
-            <tr><td>Nobody</td><td>No one.</td></tr>
-            <tr><td>People I choose</td><td>Holders of a pass from you whose <code>may</code> includes this kind: a tick per friend for Messages, Calls and Trades.</td></tr>
-            <tr><td>Friends</td><td>Holders of any valid pass from you.</td></tr>
-            <tr><td>Friends and groups</td><td>Friends, plus people who share a peer-to-peer group with you.</td></tr>
-            <tr><td>Anyone</td><td>Everyone. A stranger spends a budget of 20 messages a day.</td></tr>
+            <tr><td data-i18n="reach.audience.nobody">Nobody</td><td data-i18n="technical.reach_nobody">No one.</td></tr>
+            <tr><td data-i18n="reach.audience.chosen">People I choose</td><td><span data-i18n="technical.reach_chosen_a">Holders of a pass from you whose</span> <code>may</code> <span data-i18n="technical.reach_chosen_b">includes this kind: a tick per friend for Messages, Calls and Trades.</span></td></tr>
+            <tr><td data-i18n="reach.audience.friends">Friends</td><td data-i18n="technical.reach_friends">Holders of any valid pass from you.</td></tr>
+            <tr><td data-i18n="technical.reach_groups_name">Friends and groups</td><td data-i18n="technical.reach_groups">Friends, plus people who share a peer-to-peer group with you.</td></tr>
+            <tr><td data-i18n="reach.audience.anyone">Anyone</td><td data-i18n="technical.reach_anyone">Everyone. A stranger spends a budget of 20 messages a day.</td></tr>
           </tbody>
         </table>
       </div>
-      <p>
+      <p data-i18n="technical.reach_defaults">
         The defaults are friends for messages and trades and chosen people for calls, so nobody
         can ring you until you tick them. Admins and moderators pass through the same gates. A
         stranger turned away can send a contact request (5 a day): an ordinary sealed message that
@@ -534,133 +536,133 @@ pass     = {"v":2, "serial", "may", "sig": ML-DSA-65 over the preimage}</pre>
 
     <!-- ══ Safety ══ -->
     <section class="t-sec" id="safety">
-      <h2>Block, reports and the protected setup</h2>
+      <h2 data-i18n="technical.safety_title">Block, reports and the protected setup</h2>
       <ul>
-        <li><b>Block.</b> <span class="t-st done">Shipped</span> Adds the person's key (never a name) to your list, withdraws every pass you gave them and unfollows. Your app then discards everything from that key on every path: messages, contact requests, posts, calls, trades, group messages, and their figure in the game. They are not told. Your other devices learn of it from a sealed note to yourself; the server never stores who blocked whom.</li>
-        <li><b>Reports the admins can check.</b> <span class="t-st done">Shipped</span> The reporter signs <code>hum/report/v1\n{reporter}\n{target}\n{reason}\n{evidence_hash}\n{ts}</code>. A direct message attached as evidence is the signed payload the reporter's app already opened; the relay re-checks the reported person's signature with itself and the reporter as the facts, and marks the item checked only then. That proves the reported person wrote exactly that text to the reporter. It does not prove the time, or that nothing was left out. Moderators are never shown who reported; admins are. Decided reports are deleted 90 days after the decision.</li>
-        <li><b>The other side of that.</b> Every direct message you send carries your signature, so its recipient can prove you wrote it.</li>
-        <li><b>No file keys in reports.</b> A report whose evidence holds an encrypted file's marker is refused whole and nothing of it is kept, because the marker carries the file's key and cannot be cut out without breaking the sender's signature.</li>
-        <li><b>Warnings on messages.</b> <span class="t-st done">Shipped</span> Patterns from a data file (<code>data/safety/warnings.json</code>) matched on your device only, never on a server, with the same matcher in both apps.</li>
-        <li><b>A guard on your recovery phrase.</b> <span class="t-st done">Shipped</span> Before anything you write is sent, your app checks it against your own recovery phrase, and a run of four or more of its words in order stops the send. There is no switch and no "send anyway".</li>
-        <li><b>The protected setup.</b> <span class="t-st done">Shipped</span> A PIN lock on one device's safety settings, for a parent or carer (or anyone for themselves). The PIN is 4 to 12 digits, kept only as a PBKDF2-SHA-256 verifier on that device. The preset is a data file; the server is sent nothing but an ordinary reach setting that any adult could send. It checks no one's age, and nothing about it claims to make anyone safe.</li>
-        <li><b>Erasing data.</b> <span class="t-st done">Shipped</span> Server admins can erase another person's data on their server, and every person can export or erase their own.</li>
+        <li><b data-i18n="technical.block_lead">Block.</b> <span class="t-st done" data-i18n="technical.st_shipped">Shipped</span> <span data-i18n="technical.block_body">Adds the person's key (never a name) to your list, withdraws every pass you gave them and unfollows. Your app then discards everything from that key on every path: messages, contact requests, posts, calls, trades, group messages, and their figure in the game. They are not told. Your other devices learn of it from a sealed note to yourself; the server never stores who blocked whom.</span></li>
+        <li><b data-i18n="technical.reports_lead">Reports the admins can check.</b> <span class="t-st done" data-i18n="technical.st_shipped">Shipped</span> <span data-i18n="technical.reports_a">The reporter signs</span> <code>hum/report/v1\n{reporter}\n{target}\n{reason}\n{evidence_hash}\n{ts}</code><span data-i18n="technical.reports_b">. A direct message attached as evidence is the signed payload the reporter's app already opened; the relay re-checks the reported person's signature with itself and the reporter as the facts, and marks the item checked only then. That proves the reported person wrote exactly that text to the reporter. It does not prove the time, or that nothing was left out. Moderators are never shown who reported; admins are. Decided reports are deleted 90 days after the decision.</span></li>
+        <li><b data-i18n="technical.other_side_lead">The other side of that.</b><span data-i18n="technical.other_side_body"> Every direct message you send carries your signature, so its recipient can prove you wrote it.</span></li>
+        <li><b data-i18n="technical.no_file_keys_lead">No file keys in reports.</b><span data-i18n="technical.no_file_keys_body"> A report whose evidence holds an encrypted file's marker is refused whole and nothing of it is kept, because the marker carries the file's key and cannot be cut out without breaking the sender's signature.</span></li>
+        <li><b data-i18n="technical.warnings_lead">Warnings on messages.</b> <span class="t-st done" data-i18n="technical.st_shipped">Shipped</span> <span data-i18n="technical.warnings_a">Patterns from a data file (</span><code>data/safety/warnings.json</code><span data-i18n="technical.warnings_b">) matched on your device only, never on a server, with the same matcher in both apps.</span></li>
+        <li><b data-i18n="technical.phrase_guard_lead">A guard on your recovery phrase.</b> <span class="t-st done" data-i18n="technical.st_shipped">Shipped</span> <span data-i18n="technical.phrase_guard_body">Before anything you write is sent, your app checks it against your own recovery phrase, and a run of four or more of its words in order stops the send. There is no switch and no &quot;send anyway&quot;.</span></li>
+        <li><b data-i18n="technical.protected_lead">The protected setup.</b> <span class="t-st done" data-i18n="technical.st_shipped">Shipped</span> <span data-i18n="technical.protected_body">A PIN lock on one device's safety settings, for a parent or carer (or anyone for themselves). The PIN is 4 to 12 digits, kept only as a PBKDF2-SHA-256 verifier on that device. The preset is a data file; the server is sent nothing but an ordinary reach setting that any adult could send. It checks no one's age, and nothing about it claims to make anyone safe.</span></li>
+        <li><b data-i18n="technical.erasing_lead">Erasing data.</b> <span class="t-st done" data-i18n="technical.st_shipped">Shipped</span> <span data-i18n="technical.erasing_body">Server admins can erase another person's data on their server, and every person can export or erase their own.</span></li>
       </ul>
       <p class="t-note">
-        Design and as-built notes: <a href="https://github.com/Shaostoul/Humanity/blob/main/docs/design/blocking-and-safe-mode.md" rel="noopener">docs/design/blocking-and-safe-mode.md</a>.
+        <span data-i18n="technical.design_notes">Design and as-built notes: </span><a href="https://github.com/Shaostoul/Humanity/blob/main/docs/design/blocking-and-safe-mode.md" rel="noopener">docs/design/blocking-and-safe-mode.md</a><span data-i18n="technical.full_stop">.</span>
       </p>
     </section>
 
     <!-- ══ Files + media ══ -->
     <section class="t-sec" id="files">
-      <h2>Files, private and public</h2>
+      <h2 data-i18n="technical.files_title">Files, private and public</h2>
 
-      <h3>Files in private conversations</h3>
+      <h3 data-i18n="technical.private_files_title">Files in private conversations</h3>
       <ul>
-        <li><b>Encrypted on the sender's device.</b> <span class="t-st done">Shipped</span> A fresh AES-256-GCM key per file. The ciphertext is uploaded as an inert blob, and the key, nonce and file details ride inside the sealed message, or the group's encrypted message, as a <code>[[hum:file:v1]]</code> marker. Picked, pasted and dropped files alike, in both apps. A marker is never sent into a public channel, and private files expire with the mailbox.</li>
-        <li><b>Who you accept files from.</b> <span class="t-st done">Shipped</span> Nobody, Friends (the default) or Anyone you talk to. The receiving app enforces it, and the choice is published on your profile so a sender's app can say so first.</li>
-        <li><b>Kept copies.</b> <span class="t-st done">Shipped</span> A private file you opened stays on your device, encrypted at rest under a key derived from your identity, within a size cap per device, so it still opens after the server's copy expires.</li>
+        <li><b data-i18n="technical.file_encrypted_lead">Encrypted on the sender's device.</b> <span class="t-st done" data-i18n="technical.st_shipped">Shipped</span> <span data-i18n="technical.file_encrypted_a">A fresh AES-256-GCM key per file. The ciphertext is uploaded as an inert blob, and the key, nonce and file details ride inside the sealed message, or the group's encrypted message, as a</span> <code>[[hum:file:v1]]</code> <span data-i18n="technical.file_encrypted_b">marker. Picked, pasted and dropped files alike, in both apps. A marker is never sent into a public channel, and private files expire with the mailbox.</span></li>
+        <li><b data-i18n="technical.accept_files_lead">Who you accept files from.</b> <span class="t-st done" data-i18n="technical.st_shipped">Shipped</span> <span data-i18n="technical.accept_files_body">Nobody, Friends (the default) or Anyone you talk to. The receiving app enforces it, and the choice is published on your profile so a sender's app can say so first.</span></li>
+        <li><b data-i18n="technical.kept_copies_lead">Kept copies.</b> <span class="t-st done" data-i18n="technical.st_shipped">Shipped</span> <span data-i18n="technical.kept_copies_body">A private file you opened stays on your device, encrypted at rest under a key derived from your identity, within a size cap per device, so it still opens after the server's copy expires.</span></li>
       </ul>
 
-      <h3>Location removed before a file leaves</h3>
+      <h3 data-i18n="technical.location_title">Location removed before a file leaves</h3>
       <p>
-        <span class="t-st done">Shipped</span> Every upload path in both apps removes location and
+        <span class="t-st done" data-i18n="technical.st_shipped">Shipped</span> <span data-i18n="technical.location_body">Every upload path in both apps removes location and
         camera details on the sender's device first: JPEG, PNG, WebP and MP4-family video in both,
-        HEIC and AVIF in the desktop app. The attach step says what the file contained ("This photo
-        says where it was taken and which camera took it."). One switch, on by default, keeps or
+        HEIC and AVIF in the desktop app. The attach step says what the file contained (&quot;This photo
+        says where it was taken and which camera took it.&quot;). One switch, on by default, keeps or
         removes; the protected setup always removes. A file that could not be read all the way
         through is not sent to a public place, and in a private conversation it goes only after
         the sender says yes, marked for the recipient. On public uploads the relay strips again
-        with the same rules, losslessly for pictures.
+        with the same rules, losslessly for pictures.</span>
       </p>
 
-      <h3>The Files page</h3>
+      <h3 data-i18n="technical.files_page_title">The Files page</h3>
       <p>
-        <span class="t-st done">Shipped</span> The pictures, videos, 3D models and files the people
+        <span class="t-st done" data-i18n="technical.st_shipped">Shipped</span> <span data-i18n="technical.files_page_body">The pictures, videos, 3D models and files the people
         on a server chose to show. Nothing is on it unless its uploader put it there, and nothing
         from a private conversation can be. Admins set the categories and members suggest them;
         content labels (Spoiler, Flashing lights, Graphic) hide an item until it is clicked; there
         are personal Picks and admin Featured items; the page and each item can be public or
         members only; and the page has its own storage budget, a per-person share and a meter with
         prune lists. Every write is signed with ML-DSA-65. Adult content is not allowed until its
-        legal question has been researched and decided.
+        legal question has been researched and decided.</span>
       </p>
       <p>
-        <b>Resumable uploads.</b> A file for the Files page goes up in pieces of up to 8 MiB, each written and
+        <b data-i18n="technical.resumable_lead">Resumable uploads.</b><span data-i18n="technical.resumable_body"> A file for the Files page goes up in pieces of up to 8 MiB, each written and
         counted before the next. After a dropped connection the app asks the server how far it got
         and carries on; the server checks the whole file's BLAKE3 at the end. The approach is the
         tus protocol's, with a small wire format of our own, so neither app needs a library. Each
-        role has limits per file, per day and per hour.
+        role has limits per file, per day and per hour.</span>
       </p>
 
-      <h3>Device-to-device big files</h3>
+      <h3 data-i18n="technical.p2p_files_title">Device-to-device big files</h3>
       <p>
-        <span class="t-st done">Shipped</span> In a direct message, a file over the sender's
+        <span class="t-st done" data-i18n="technical.st_shipped">Shipped</span> <span data-i18n="technical.p2p_files_intro">In a direct message, a file over the sender's
         private-file limit never lands on the server. It goes from the sender's device to the
-        receiver's, while both are online, after the receiver presses Accept.
+        receiver's, while both are online, after the receiver presses Accept.</span>
       </p>
       <ul>
-        <li><b>The offer</b> is a sealed note: name, size, the whole file's BLAKE3, a 256 KiB piece size, and a BLAKE3 over the list of piece hashes. Each piece is checked on arrival, a bad one is asked for again, and a dropped transfer resumes from the first missing piece. Either side can pause, resume or cancel, and every end is told to the other side.</li>
-        <li><b>A file pass</b> opens the way. The sender's app signs <code>hum/file-pass/v1\n{server}\n{issuer}\n{grantee}\n{id}\n{expiry}</code> (at most 7 days) into the offer. On Accept the receiver dials the sender with it; the relay checks it statelessly and gives each of the two call-relay credentials for that one transfer, and nothing else.</li>
-        <li><b>Through the server's call relay by default,</b> so neither side learns the other's network address. Two friends who allow direct connections may connect directly (a website setting today; the desktop app always uses the relay).</li>
-        <li><b>The server pays bandwidth, not disk.</b> Each role has a forwarded amount per day, <code>max_forwarded_mb_per_day</code>: 2,048 MB by default for every built-in role except Admin, which has no limit. It is counted in memory per UTC day, at most 16 file allocations per person at once. Calls and voice rooms are never counted.</li>
-        <li><b>Next for files:</b> group transfers, pieces fetched from several people at once, and fair shares that follow the server's disk and bandwidth pool <span class="t-st plan">Planned</span>, in <a href="https://github.com/Shaostoul/Humanity/blob/main/docs/design/file-transfer-at-scale.md" rel="noopener">docs/design/file-transfer-at-scale.md</a>.</li>
+        <li><b data-i18n="technical.offer_lead">The offer</b><span data-i18n="technical.offer_body"> is a sealed note: name, size, the whole file's BLAKE3, a 256 KiB piece size, and a BLAKE3 over the list of piece hashes. Each piece is checked on arrival, a bad one is asked for again, and a dropped transfer resumes from the first missing piece. Either side can pause, resume or cancel, and every end is told to the other side.</span></li>
+        <li><b data-i18n="technical.file_pass_lead">A file pass</b><span data-i18n="technical.file_pass_a"> opens the way. The sender's app signs</span> <code>hum/file-pass/v1\n{server}\n{issuer}\n{grantee}\n{id}\n{expiry}</code><span data-i18n="technical.file_pass_b"> (at most 7 days) into the offer. On Accept the receiver dials the sender with it; the relay checks it statelessly and gives each of the two call-relay credentials for that one transfer, and nothing else.</span></li>
+        <li><b data-i18n="technical.p2p_files_relay_lead">Through the server's call relay by default,</b><span data-i18n="technical.p2p_files_relay_body"> so neither side learns the other's network address. Two friends who allow direct connections may connect directly (a website setting today; the desktop app always uses the relay).</span></li>
+        <li><b data-i18n="technical.bandwidth_lead">The server pays bandwidth, not disk.</b><span data-i18n="technical.bandwidth_a"> Each role has a forwarded amount per day, </span><code>max_forwarded_mb_per_day</code><span data-i18n="technical.bandwidth_b">: 2,048 MB by default for every built-in role except Admin, which has no limit. It is counted in memory per UTC day, at most 16 file allocations per person at once. Calls and voice rooms are never counted.</span></li>
+        <li><b data-i18n="technical.files_next_lead">Next for files:</b><span data-i18n="technical.files_next_a"> group transfers, pieces fetched from several people at once, and fair shares that follow the server's disk and bandwidth pool</span> <span class="t-st plan" data-i18n="technical.st_planned">Planned</span><span data-i18n="technical.files_next_b">, in</span> <a href="https://github.com/Shaostoul/Humanity/blob/main/docs/design/file-transfer-at-scale.md" rel="noopener">docs/design/file-transfer-at-scale.md</a><span data-i18n="technical.full_stop">.</span></li>
       </ul>
     </section>
 
     <!-- ══ Calls ══ -->
     <section class="t-sec" id="calls">
-      <h2>Calls and network addresses</h2>
+      <h2 data-i18n="technical.calls_title">Calls and network addresses</h2>
       <p>
-        <span class="t-st done">Shipped</span> The relay answers STUN itself and carries calls and
+        <span class="t-st done" data-i18n="technical.st_shipped">Shipped</span> <span data-i18n="technical.calls_intro">The relay answers STUN itself and carries calls and
         voice rooms through itself on one UDP port (3478 by default), so people in a call see only
         the server's address, never each other's. By default neither app asks Google, or anyone
         else, for its own address, and both use relay-only connections for calls and voice rooms:
-        nothing falls back to a direct connection.
+        nothing falls back to a direct connection.</span>
       </p>
       <p>
-        <span class="t-st done">Shipped</span> <b>Each person chooses how their own calls connect</b>
-        (2026-10-22), in Settings on both apps: <b>Private</b> (the default, relay only),
-        <b>Direct</b> (the person's own addresses are offered too, found with the server's own STUN
-        responder, so two Direct people can talk device to device), or <b>Direct, also asking a
-        public service</b> they pick (Google's or Cloudflare's, which then sees their address). A
+        <span class="t-st done" data-i18n="technical.st_shipped">Shipped</span> <b data-i18n="technical.call_choice_lead">Each person chooses how their own calls connect</b><span data-i18n="technical.call_choice_a">
+        (2026-10-22), in Settings on both apps: </span><b data-i18n="technical.call_private">Private</b><span data-i18n="technical.call_choice_b"> (the default, relay only),
+        </span><b data-i18n="technical.call_direct">Direct</b><span data-i18n="technical.call_choice_c"> (the person's own addresses are offered too, found with the server's own STUN
+        responder, so two Direct people can talk device to device), or </span><b data-i18n="technical.call_direct_public">Direct, also asking a
+        public service</b><span data-i18n="technical.call_choice_d"> they pick (Google's or Cloudflare's, which then sees their address). A
         choice covers only the chooser's address: a Private person and a Direct person connect
-        through the relay. The protected setup is always Private. Words and the public list:
-        <code>data/net/call_connection.json</code>, read by both apps.
+        through the relay. The protected setup is always Private. Words and the public list:</span>
+        <code>data/net/call_connection.json</code><span data-i18n="technical.call_choice_e">, read by both apps.</span>
       </p>
       <ul>
-        <li><b>A closed subset of TURN</b> (RFC 5766: Allocate, Refresh, CreatePermission, ChannelBind, Send and Data, ChannelData) with long-term credentials. Relayed addresses are virtual, ports that are never bound, and data passes only between live allocations of the same voice room, call or file transfer. Nothing is ever sent to an address a client names.</li>
-        <li><b>Credentials</b> come only over the signed-in socket, to someone in that room's roster, that call, or holding that file pass, from a secret made when the relay starts and never stored. A restart ends every credential.</li>
-        <li><b>Limits:</b> 2,000 allocations in total, 16 per credential, 32 per source address, 8 KiB a packet and 1.25 MB a second per allocation. Answers to strangers are held to 20 a second per address and 1,000 a second in total.</li>
-        <li><b>The operator opens the port.</b> The forwarder runs only on a server that offers voice, and the UDP port opens only when its operator chooses (one line in <code>node.env</code> for the provision script). Until then the apps say the server is not set up for calls yet.</li>
-        <li><b>Tor, optionally.</b> A script sets up a Tor v3 onion service, so a person can reach a relay without it learning their IP address. It reaches the API, the WebSocket and <code>/health</code>, not the website. <span class="t-st partial">Partial</span></li>
+        <li><b data-i18n="technical.turn_lead">A closed subset of TURN</b><span data-i18n="technical.turn_body"> (RFC 5766: Allocate, Refresh, CreatePermission, ChannelBind, Send and Data, ChannelData) with long-term credentials. Relayed addresses are virtual, ports that are never bound, and data passes only between live allocations of the same voice room, call or file transfer. Nothing is ever sent to an address a client names.</span></li>
+        <li><b data-i18n="technical.credentials_lead">Credentials</b><span data-i18n="technical.credentials_body"> come only over the signed-in socket, to someone in that room's roster, that call, or holding that file pass, from a secret made when the relay starts and never stored. A restart ends every credential.</span></li>
+        <li><b data-i18n="technical.call_limits_lead">Limits:</b><span data-i18n="technical.call_limits_body"> 2,000 allocations in total, 16 per credential, 32 per source address, 8 KiB a packet and 1.25 MB a second per allocation. Answers to strangers are held to 20 a second per address and 1,000 a second in total.</span></li>
+        <li><b data-i18n="technical.call_port_lead">The operator opens the port.</b><span data-i18n="technical.call_port_a"> The forwarder runs only on a server that offers voice, and the UDP port opens only when its operator chooses (one line in</span> <code>node.env</code> <span data-i18n="technical.call_port_b">for the provision script). Until then the apps say the server is not set up for calls yet.</span></li>
+        <li><b data-i18n="technical.tor_lead">Tor, optionally.</b><span data-i18n="technical.tor_a"> A script sets up a Tor v3 onion service, so a person can reach a relay without it learning their IP address. It reaches the API, the WebSocket and</span> <code>/health</code><span data-i18n="technical.tor_b">, not the website.</span> <span class="t-st partial" data-i18n="technical.st_partial">Partial</span></li>
       </ul>
       <p class="t-note">
-        Operator guide: <a href="https://github.com/Shaostoul/Humanity/blob/main/docs/admin/call-forwarder.md" rel="noopener">docs/admin/call-forwarder.md</a>.
+        <span data-i18n="technical.operator_guide">Operator guide: </span><a href="https://github.com/Shaostoul/Humanity/blob/main/docs/admin/call-forwarder.md" rel="noopener">docs/admin/call-forwarder.md</a><span data-i18n="technical.full_stop">.</span>
       </p>
     </section>
 
     <!-- ══ Server data ══ -->
     <section class="t-sec" id="server-data">
-      <h2>What a server holds</h2>
-      <p>
+      <h2 data-i18n="technical.server_data_title">What a server holds</h2>
+      <p data-i18n="technical.server_data_intro">
         A relay is built so that a copy of its database says little about who talks to whom.
       </p>
       <ul>
-        <li><b>No social graph.</b> No follows table, no direct-message table with senders, no stored friendships. The old DM graph table, plaintext buyer and seller threads and plaintext legacy groups were dropped in August 2026, with <code>secure_delete</code> zeroing the freed pages.</li>
-        <li><b>Fingerprints, not keys.</b> Withdrawn passes and erased accounts are recorded as BLAKE3 fingerprints keyed with a machine-local secret (<code>data/erased-accounts.key</code>). Without that file they name nobody. Reports store keys, never names.</li>
-        <li><b>Backups at rest.</b> Snapshots every 6 hours sealed with AES-256-GCM (<code>.db.enc</code>), plus an optional 30-minute script (openssl AES-256-CBC with PBKDF2). The key, <code>data/backup.key</code>, sits outside the backups folder, so backups that travel without it are ciphertext.</li>
-        <li><b>Moving a server</b> means carrying three files together: <code>relay.db</code>, <code>backup.key</code> and <code>erased-accounts.key</code>.</li>
-        <li><b>Your data, your call.</b> Anyone can export what a server holds about them and erase it. An erase is remembered for a set window, so a person's offline devices do not sign them up again.</li>
+        <li><b data-i18n="technical.no_graph_lead">No social graph.</b><span data-i18n="technical.no_graph_a"> No follows table, no direct-message table with senders, no stored friendships. The old DM graph table, plaintext buyer and seller threads and plaintext legacy groups were dropped in August 2026, with</span> <code>secure_delete</code> <span data-i18n="technical.no_graph_b">zeroing the freed pages.</span></li>
+        <li><b data-i18n="technical.fingerprints_lead">Fingerprints, not keys.</b><span data-i18n="technical.fingerprints_a"> Withdrawn passes and erased accounts are recorded as BLAKE3 fingerprints keyed with a machine-local secret (</span><code>data/erased-accounts.key</code><span data-i18n="technical.fingerprints_b">). Without that file they name nobody. Reports store keys, never names.</span></li>
+        <li><b data-i18n="technical.backups_lead">Backups at rest.</b><span data-i18n="technical.backups_a"> Snapshots every 6 hours sealed with AES-256-GCM (</span><code>.db.enc</code><span data-i18n="technical.backups_b">), plus an optional 30-minute script (openssl AES-256-CBC with PBKDF2). The key,</span> <code>data/backup.key</code><span data-i18n="technical.backups_c">, sits outside the backups folder, so backups that travel without it are ciphertext.</span></li>
+        <li><b data-i18n="technical.moving_lead">Moving a server</b><span data-i18n="technical.moving_a"> means carrying three files together: </span><code>relay.db</code><span data-i18n="common.list_separator">, </span><code>backup.key</code> <span data-i18n="technical.and">and</span> <code>erased-accounts.key</code><span data-i18n="technical.full_stop">.</span></li>
+        <li><b data-i18n="technical.your_call_lead">Your data, your call.</b><span data-i18n="technical.your_call_body"> Anyone can export what a server holds about them and erase it. An erase is remembered for a set window, so a person's offline devices do not sign them up again.</span></li>
       </ul>
       <p class="t-note">
-        The full account, residuals included: <a href="https://github.com/Shaostoul/Humanity/blob/main/docs/reference/retention_and_deletion_semantics.md" rel="noopener">docs/reference/retention_and_deletion_semantics.md</a>.
+        <span data-i18n="technical.retention_link">The full account, residuals included: </span><a href="https://github.com/Shaostoul/Humanity/blob/main/docs/reference/retention_and_deletion_semantics.md" rel="noopener">docs/reference/retention_and_deletion_semantics.md</a><span data-i18n="technical.full_stop">.</span>
       </p>
     </section>
 
     <!-- ══ Federation ══ -->
     <section class="t-sec" id="federation">
-      <h2>Federation</h2>
-      <p>
+      <h2 data-i18n="technical.federation_title">Federation</h2>
+      <p data-i18n="technical.federation_intro">
         A server is a place with its own channels, members and operator. Federation is a bridge
         between the same room on two servers, and both operators have to opt in: a peer
         relationship on each side, plus a per-channel toggle. There is no global admin, no
@@ -668,17 +670,17 @@ pass     = {"v":2, "serial", "may", "sig": ML-DSA-65 over the preimage}</pre>
         servers, united-humanity.us and public.guide, federate with each other today.
       </p>
       <ul>
-        <li><b>Signed hellos.</b> Each server has an ML-DSA-65 identity and a <code>did:hum</code>. A peer dials <code>/ws</code> and sends a hello signed over <code>fed_hello\n{server id}\n{timestamp}</code>; the receiving server checks that it is fresh, that its operator added that peer and granted a trust tier, and the signature against the key it pinned when the peer was added. Federated chat and server announcements are signed with the same key. Server keys moved from Ed25519 to ML-DSA-65 on 6 September 2026; Server Settings re-checks a peer's key in one click.</li>
-        <li><b>Trust is not transitive.</b> A trusting B and B trusting C does not make A trust C. Every operator picks their own peers, so one compromised hub cannot chain into everything.</li>
-        <li><b>Trust tiers 0 to 3</b> record how much an operator has verified a peer, and whether that peer publicly adopted the Humanity Accord. Tiers are per operator, never global.</li>
-        <li><b>Discovery, not auto-join.</b> <code>GET /api/federation/servers</code> exposes a node's peer graph, and clients render it as a browsable directory. Adding a server is always the user's choice.</li>
-        <li><b>Rooms outlive servers.</b> The desktop app shows a room carried by two or more of your servers once, merged, in a section called Commons. Sending picks a carrier at send time, and copies that arrive through two bridges collapse on origin server, time and text.</li>
-        <li><b>Signed objects travel.</b> Market entries, votes and other signed objects gossip between peers and are deduplicated by object id; any server can check them without trusting the one that delivered them.</li>
-        <li><b>Servers that keep themselves current.</b> <code>scripts/relay-follow-releases.sh</code> runs hourly from a systemd timer: it installs only a newer release, checks its sha256, backs up the database and the program, waits for <code>/health</code>, and rolls everything back if the relay does not come back healthy. public.guide updates itself this way.</li>
-        <li><b>Profile replication.</b> <span class="t-st part">Not working yet</span> Servers gossip signed profiles and refuse an unsigned one, but no app signs its profile yet, so profiles do not replicate today (BUG-191).</li>
-        <li><b>Opening federation wider.</b> <span class="t-st plan">Planned</span> The roadmap's next federation step: end-to-end federation testing, then vetted third-party peers.</li>
+        <li><b data-i18n="technical.hellos_lead">Signed hellos.</b><span data-i18n="technical.hellos_a"> Each server has an ML-DSA-65 identity and a</span> <code>did:hum</code><span data-i18n="technical.hellos_b">. A peer dials</span> <code>/ws</code> <span data-i18n="technical.hellos_c">and sends a hello signed over</span> <code>fed_hello\n{server id}\n{timestamp}</code><span data-i18n="technical.hellos_d">; the receiving server checks that it is fresh, that its operator added that peer and granted a trust tier, and the signature against the key it pinned when the peer was added. Federated chat and server announcements are signed with the same key. Server keys moved from Ed25519 to ML-DSA-65 on 6 September 2026; Server Settings re-checks a peer's key in one click.</span></li>
+        <li><b data-i18n="technical.not_transitive_lead">Trust is not transitive.</b> <span data-i18n="technical.not_transitive_body">A trusting B and B trusting C does not make A trust C. Every operator picks their own peers, so one compromised hub cannot chain into everything.</span></li>
+        <li><b data-i18n="technical.tiers_lead">Trust tiers 0 to 3</b> <span data-i18n="technical.tiers_body">record how much an operator has verified a peer, and whether that peer publicly adopted the Humanity Accord. Tiers are per operator, never global.</span></li>
+        <li><b data-i18n="technical.discovery_lead">Discovery, not auto-join.</b> <code>GET /api/federation/servers</code> <span data-i18n="technical.discovery_body">exposes a node's peer graph, and clients render it as a browsable directory. Adding a server is always the user's choice.</span></li>
+        <li><b data-i18n="technical.rooms_outlive_lead">Rooms outlive servers.</b><span data-i18n="technical.rooms_outlive_body"> The desktop app shows a room carried by two or more of your servers once, merged, in a section called Commons. Sending picks a carrier at send time, and copies that arrive through two bridges collapse on origin server, time and text.</span></li>
+        <li><b data-i18n="technical.objects_travel_lead">Signed objects travel.</b><span data-i18n="technical.objects_travel_body"> Market entries, votes and other signed objects gossip between peers and are deduplicated by object id; any server can check them without trusting the one that delivered them.</span></li>
+        <li><b data-i18n="technical.self_update_lead">Servers that keep themselves current.</b> <code>scripts/relay-follow-releases.sh</code> <span data-i18n="technical.self_update_a">runs hourly from a systemd timer: it installs only a newer release, checks its sha256, backs up the database and the program, waits for</span> <code>/health</code><span data-i18n="technical.self_update_b">, and rolls everything back if the relay does not come back healthy. public.guide updates itself this way.</span></li>
+        <li><b data-i18n="technical.replication_lead">Profile replication.</b> <span class="t-st part" data-i18n="technical.st_not_working">Not working yet</span> <span data-i18n="technical.replication_body">Servers gossip signed profiles and refuse an unsigned one, but no app signs its profile yet, so profiles do not replicate today (BUG-191).</span></li>
+        <li><b data-i18n="technical.wider_lead">Opening federation wider.</b> <span class="t-st plan" data-i18n="technical.st_planned">Planned</span> <span data-i18n="technical.wider_body">The roadmap's next federation step: end-to-end federation testing, then vetted third-party peers.</span></li>
       </ul>
-      <p class="t-note">
+      <p class="t-note" data-i18n="technical.federation_note">
         Federation shares discovery, bridged rooms and signed objects. It does not hand your
         database to anyone. Rooms you do not federate stay on your machine.
       </p>
@@ -686,79 +688,79 @@ pass     = {"v":2, "serial", "may", "sig": ML-DSA-65 over the preimage}</pre>
 
     <!-- ══ Game ══ -->
     <section class="t-sec" id="game">
-      <h2>The game: one shared ship</h2>
-      <p>
+      <h2 data-i18n="technical.game_title">The game: one shared ship</h2>
+      <p data-i18n="technical.game_intro">
         The same desktop app is a game engine: a wgpu PBR renderer drawing true-scale planets
         (chunked level-of-detail terrain, volumetric clouds, oceans), a hecs ECS and rapier3d
         physics. On a server, the shared world is one mothership that every player boards, and the
         relay is its authority.
       </p>
       <ul>
-        <li><b>The world is the ship.</b> <span class="t-st done">Shipped</span> The relay runs the mothership the game draws, from data files: the Commons and its mess hall, First Street, and twelve homestead plots of 55 by 89 m. Crew characters work and eat aboard from the same food stores as players, on one game clock that runs in real time.</li>
-        <li><b>A plot of your own.</b> <span class="t-st done">Shipped</span> The relay hands each player a plot and remembers it per identity and server. Plots never overlap, you spawn on your own, and neighbours' homes are drawn as shells whose doors open for others.</li>
-        <li><b>What other players are told.</b> <span class="t-st done">Shipped</span> Another player's entity carries only a name, an appearance and a key. Nobody is told who lives on which plot. Things come into view at 250 m and leave past 300 m, and the relay answers an impossible move with a correction rather than a freeze.</li>
-        <li><b>Building through the server.</b> <span class="t-st done">Shipped</span> Every piece placed or removed on a plot is a <code>game_build</code> or <code>game_unbuild</code> that the relay judges: the plot's holder builds there, anyone else needs a household permit, and an admin can take something down.</li>
-        <li><b>Household permits.</b> <span class="t-st wip">In progress</span> A plot's holder signs <code>hum/permit/v2\n{server}\n{plot}\n{grantee}\n{serial}\n{expiry}</code> to let a friend build on that plot of that server, for at most 90 days. The relay checks it statelessly against its own DID, the plot and the sender, then that the serial is not withdrawn and that the signer holds the plot now. Built so far: the v2 permit, taken back through the same withdrawal list as friendship passes; giving, renewing and taking back in the game, with Block taking back every permit given to that person; permits travelling between devices as sealed notes; the relay answering whether a held permit works now; and walking into a permitted plot. Being built now: the glue that ties these into a session, the Household card on the Home page, and the two-person proof run.</li>
-        <li><b>The fleet ledger.</b> <span class="t-st done">Shipped</span> During early development the fleet's supplies are unlimited, and a ledger shows what each player used and contributed.</li>
+        <li><b data-i18n="technical.world_ship_lead">The world is the ship.</b> <span class="t-st done" data-i18n="technical.st_shipped">Shipped</span> <span data-i18n="technical.world_ship_body">The relay runs the mothership the game draws, from data files: the Commons and its mess hall, First Street, and twelve homestead plots of 55 by 89 m. Crew characters work and eat aboard from the same food stores as players, on one game clock that runs in real time.</span></li>
+        <li><b data-i18n="technical.own_plot_lead">A plot of your own.</b> <span class="t-st done" data-i18n="technical.st_shipped">Shipped</span> <span data-i18n="technical.own_plot_body">The relay hands each player a plot and remembers it per identity and server. Plots never overlap, you spawn on your own, and neighbours' homes are drawn as shells whose doors open for others.</span></li>
+        <li><b data-i18n="technical.others_told_lead">What other players are told.</b> <span class="t-st done" data-i18n="technical.st_shipped">Shipped</span> <span data-i18n="technical.others_told_body">Another player's entity carries only a name, an appearance and a key. Nobody is told who lives on which plot. Things come into view at 250 m and leave past 300 m, and the relay answers an impossible move with a correction rather than a freeze.</span></li>
+        <li><b data-i18n="technical.building_lead">Building through the server.</b> <span class="t-st done" data-i18n="technical.st_shipped">Shipped</span> <span data-i18n="technical.building_a">Every piece placed or removed on a plot is a</span> <code>game_build</code> <span data-i18n="technical.or">or</span> <code>game_unbuild</code> <span data-i18n="technical.building_b">that the relay judges: the plot's holder builds there, anyone else needs a household permit, and an admin can take something down.</span></li>
+        <li><b data-i18n="technical.permits_lead">Household permits.</b> <span class="t-st wip" data-i18n="technical.st_in_progress">In progress</span> <span data-i18n="technical.permits_a">A plot's holder signs</span> <code>hum/permit/v2\n{server}\n{plot}\n{grantee}\n{serial}\n{expiry}</code><span data-i18n="technical.permits_b"> to let a friend build on that plot of that server, for at most 90 days. The relay checks it statelessly against its own DID, the plot and the sender, then that the serial is not withdrawn and that the signer holds the plot now. Built so far: the v2 permit, taken back through the same withdrawal list as friendship passes; giving, renewing and taking back in the game, with Block taking back every permit given to that person; permits travelling between devices as sealed notes; the relay answering whether a held permit works now; and walking into a permitted plot. Being built now: the glue that ties these into a session, the Household card on the Home page, and the two-person proof run.</span></li>
+        <li><b data-i18n="technical.ledger_lead">The fleet ledger.</b> <span class="t-st done" data-i18n="technical.st_shipped">Shipped</span> <span data-i18n="technical.ledger_body">During early development the fleet's supplies are unlimited, and a ledger shows what each player used and contributed.</span></li>
       </ul>
       <p class="t-note">
-        Design: <a href="https://github.com/Shaostoul/Humanity/blob/main/docs/design/ship-homes-and-logistics.md" rel="noopener">docs/design/ship-homes-and-logistics.md</a>
-        and the current increment, <a href="https://github.com/Shaostoul/Humanity/blob/main/docs/design/ship-homes-increment-5b-plan.md" rel="noopener">docs/design/ship-homes-increment-5b-plan.md</a>.
+        <span data-i18n="technical.design_link">Design: </span><a href="https://github.com/Shaostoul/Humanity/blob/main/docs/design/ship-homes-and-logistics.md" rel="noopener">docs/design/ship-homes-and-logistics.md</a><span data-i18n="technical.design_current">
+        and the current increment, </span><a href="https://github.com/Shaostoul/Humanity/blob/main/docs/design/ship-homes-increment-5b-plan.md" rel="noopener">docs/design/ship-homes-increment-5b-plan.md</a><span data-i18n="technical.full_stop">.</span>
       </p>
     </section>
 
     <!-- ══ Scale ══ -->
     <section class="t-sec" id="scale">
-      <h2>Designing for eight billion, and for light speed</h2>
+      <h2 data-i18n="technical.scale_title">Designing for eight billion, and for light speed</h2>
       <p>
-        No server could carry everyone on Earth, so the rule is that none has to.
-        <b>No feature may need one particular server, or a big one.</b> Each capability has to work
+        <span data-i18n="technical.scale_a">No server could carry everyone on Earth, so the rule is that none has to.
+        </span><b data-i18n="technical.scale_rule">No feature may need one particular server, or a big one.</b><span data-i18n="technical.scale_b"> Each capability has to work
         device to device with no server, through any small server, and across many federated ones.
         If a community server carries about a thousand active people, everyone is about eight
-        million servers: a large number of servers, and a small load for each.
+        million servers: a large number of servers, and a small load for each.</span>
       </p>
-      <h3>Rules new code follows</h3>
+      <h3 data-i18n="technical.scale_rules_title">Rules new code follows</h3>
       <ol>
-        <li>Every protocol names the server it is on (its own <code>did:hum</code>), as friendship passes, file passes and plot permits already do.</li>
-        <li>Nothing stores "the" server: the apps can be connected to several at once.</li>
-        <li>Every limit comes from the operator's pool and the role, never a constant a big server would outgrow.</li>
-        <li>Anything a person creates is signed by them and can be checked by anyone, so it can travel between servers without trusting the one that delivered it.</li>
-        <li>Every new feature answers: does it work with no server, with one small one, and across many?</li>
+        <li><span data-i18n="technical.scale_rule_1_a">Every protocol names the server it is on (its own</span> <code>did:hum</code><span data-i18n="technical.scale_rule_1_b">), as friendship passes, file passes and plot permits already do.</span></li>
+        <li data-i18n="technical.scale_rule_2">Nothing stores &quot;the&quot; server: the apps can be connected to several at once.</li>
+        <li data-i18n="technical.scale_rule_3">Every limit comes from the operator's pool and the role, never a constant a big server would outgrow.</li>
+        <li data-i18n="technical.scale_rule_4">Anything a person creates is signed by them and can be checked by anyone, so it can travel between servers without trusting the one that delivered it.</li>
+        <li data-i18n="technical.scale_rule_5">Every new feature answers: does it work with no server, with one small one, and across many?</li>
       </ol>
       <p>
-        <span class="t-st plan">Planned</span> Sealed mailboxes delivered between servers, a signed
-        "where to reach me" record, a directory spread across servers to find a person by their
+        <span class="t-st plan" data-i18n="technical.st_planned">Planned</span> <span data-i18n="technical.scale_planned">Sealed mailboxes delivered between servers, a signed
+        &quot;where to reach me&quot; record, a directory spread across servers to find a person by their
         key, a fan-out tree of servers for live streams, a forwarding unit for big calls, and files
-        shared among the people who hold them.
+        shared among the people who hold them.</span>
       </p>
-      <h3>Between planets</h3>
-      <p>
+      <h3 data-i18n="technical.planets_title">Between planets</h3>
+      <p data-i18n="technical.planets_body">
         Light takes about 1.3 seconds each way to the Moon and 3 to 22 minutes each way to Mars,
         and for about two weeks every 26 months the Sun cuts Mars off entirely. Six rules follow,
         and each pays off on Earth first: every thing is a self-contained signed bundle; no
-        protocol needs a round trip to work; there is no single "now" (order comes from what each
+        protocol needs a round trip to work; there is no single &quot;now&quot; (order comes from what each
         author had seen, and edits merge by rule); read near you and sync across the gap; send only
         what the other side is missing, most important first; and say honestly where a thing is.
       </p>
       <p class="t-note">
-        <a href="https://github.com/Shaostoul/Humanity/blob/main/docs/design/eight-billion.md" rel="noopener">docs/design/eight-billion.md</a>,
-        <a href="https://github.com/Shaostoul/Humanity/blob/main/docs/design/interplanetary.md" rel="noopener">docs/design/interplanetary.md</a>.
+        <a href="https://github.com/Shaostoul/Humanity/blob/main/docs/design/eight-billion.md" rel="noopener">docs/design/eight-billion.md</a><span data-i18n="common.list_separator">,
+        </span><a href="https://github.com/Shaostoul/Humanity/blob/main/docs/design/interplanetary.md" rel="noopener">docs/design/interplanetary.md</a><span data-i18n="technical.full_stop">.</span>
       </p>
     </section>
 
     <!-- ══ Self-hosting ══ -->
     <section class="t-sec" id="self-hosting">
-      <h2>Run your own node</h2>
-      <p>
+      <h2 data-i18n="technical.self_hosting_title">Run your own node</h2>
+      <p data-i18n="technical.self_hosting_intro">
         The desktop build and the server are the same program, so any computer that can run the
         app can host a node. A relay is one binary with an embedded database and nothing else to
         install. On the live server it uses about 80 MB of memory and half a percent of one core.
       </p>
       <ol>
         <li>
-          <b>Get the relay.</b> Download the Linux relay build and its checksum from the latest
+          <b data-i18n="technical.get_relay_lead">Get the relay.</b><span data-i18n="technical.get_relay_body"> Download the Linux relay build and its checksum from the latest
           release, or build from source on any platform, or press Host a node in the desktop app.
-<pre class="t-code">case "$(uname -m)" in              <span class="t-note"># x86-64 or arm64 (a Raspberry Pi on a 64-bit OS)</span>
+</span><pre class="t-code">case "$(uname -m)" in              <span class="t-note" data-i18n="technical.code_arch"># x86-64 or arm64 (a Raspberry Pi on a 64-bit OS)</span>
   x86_64)  RELAY=HumanityOS-relay-linux-x64 ;;
   aarch64) RELAY=HumanityOS-relay-linux-arm64 ;;
 esac
@@ -767,24 +769,24 @@ wget https://github.com/Shaostoul/Humanity/releases/latest/download/$RELAY.sha25
 sha256sum -c $RELAY.sha256
 chmod +x $RELAY &amp;&amp; ./$RELAY --headless
 
-PORT=3210                      <span class="t-note"># optional, default 3210</span>
-DATABASE_PATH=data/relay.db    <span class="t-note"># optional, default data/relay.db</span>
-BIND_ADDRESS=0.0.0.0           <span class="t-note"># optional; 127.0.0.1 = this computer only</span></pre>
+PORT=3210                      <span class="t-note" data-i18n="technical.code_port"># optional, default 3210</span>
+DATABASE_PATH=data/relay.db    <span class="t-note" data-i18n="technical.code_database"># optional, default data/relay.db</span>
+BIND_ADDRESS=0.0.0.0           <span class="t-note" data-i18n="technical.code_bind"># optional; 127.0.0.1 = this computer only</span></pre>
         </li>
-        <li><b>On a LAN it is finished right there.</b> No domain, no certificate, no port forwarding. Everyone on the same network connects to your local address.</li>
-        <li><b>For a public node,</b> put your domain in <code>node.env</code> and run <code>scripts/provision-vps.sh</code> on a bare Debian 12 install. It fetches the prebuilt relay and sets up nginx, TLS, the firewall and the browser origins (<code>ALLOWED_ORIGINS</code>) for your domain. The floor is 1 GB RAM, 1 core and 20 GB of disk.</li>
-        <li><b>Become its owner</b> by pasting the one-time claim code the relay prints on first start (also in <code>data/owner-claim-code.txt</code>) into Claim ownership in Server Settings. From then on, administration happens inside the app; its Admin map lists every action and where it lives.</li>
-        <li><b>Calls and big files:</b> add <code>HUMANITY_OPEN_CALL_PORT=1</code> to <code>node.env</code> and run the provision script again to open UDP 3478.</li>
-        <li><b>Stay current:</b> install the release follower's systemd timer, and the node updates itself, with a roll back if a release does not come up healthy.</li>
-        <li><b>Your own front door:</b> copy a homepage flavour to <code>/var/www/humanity-site/index.html</code>. This page is one of them.</li>
+        <li><b data-i18n="technical.lan_lead">On a LAN it is finished right there.</b><span data-i18n="technical.lan_body"> No domain, no certificate, no port forwarding. Everyone on the same network connects to your local address.</span></li>
+        <li><b data-i18n="technical.public_node_lead">For a public node,</b><span data-i18n="technical.public_node_a"> put your domain in</span> <code>node.env</code><span data-i18n="technical.public_node_b"> and run</span> <code>scripts/provision-vps.sh</code><span data-i18n="technical.public_node_c"> on a bare Debian 12 install. It fetches the prebuilt relay and sets up nginx, TLS, the firewall and the browser origins (</span><code>ALLOWED_ORIGINS</code><span data-i18n="technical.public_node_d">) for your domain. The floor is 1 GB RAM, 1 core and 20 GB of disk.</span></li>
+        <li><b data-i18n="technical.owner_lead">Become its owner</b><span data-i18n="technical.owner_a"> by pasting the one-time claim code the relay prints on first start (also in</span> <code>data/owner-claim-code.txt</code><span data-i18n="technical.owner_b">) into Claim ownership in Server Settings. From then on, administration happens inside the app; its Admin map lists every action and where it lives.</span></li>
+        <li><b data-i18n="technical.open_calls_lead">Calls and big files:</b><span data-i18n="technical.open_calls_a"> add</span> <code>HUMANITY_OPEN_CALL_PORT=1</code> <span data-i18n="technical.open_calls_b">to</span> <code>node.env</code><span data-i18n="technical.open_calls_c"> and run the provision script again to open UDP 3478.</span></li>
+        <li><b data-i18n="technical.stay_current_lead">Stay current:</b><span data-i18n="technical.stay_current_body"> install the release follower's systemd timer, and the node updates itself, with a roll back if a release does not come up healthy.</span></li>
+        <li><b data-i18n="technical.front_door_lead">Your own front door:</b><span data-i18n="technical.front_door_a"> copy a homepage flavour to</span> <code>/var/www/humanity-site/index.html</code><span data-i18n="technical.front_door_b">. This page is one of them.</span></li>
       </ol>
 
-      <h3>Your server, your rules</h3>
+      <h3 data-i18n="technical.your_rules_title">Your server, your rules</h3>
       <p>
-        One binary can be a chat server, a shared game world, a market directory, a file host and
+        <span data-i18n="technical.your_rules_a">One binary can be a chat server, a shared game world, a market directory, a file host and
         a backup host for other people's encrypted data. You probably do not want all of that, so
-        the <code>features</code> block in <code>data/server-config.json</code> switches each
-        capability on or off.
+        the</span> <code>features</code> <span data-i18n="technical.your_rules_b">block in</span> <code>data/server-config.json</code> <span data-i18n="technical.your_rules_c">switches each
+        capability on or off.</span>
       </p>
 <pre class="t-code">"features": {
   "chat": true, "game": true, "market": true, "vault_backup": true,
@@ -792,89 +794,89 @@ BIND_ADDRESS=0.0.0.0           <span class="t-note"># optional; 127.0.0.1 = this
   "federation": true, "push": true
 }</pre>
       <p>
-        A disabled feature is refused rather than hidden: the endpoint answers 403 and names the
-        feature, so a modified client cannot use it anyway. The live manifest is published on
-        <code>/api/server-info</code> so clients and peers can see what a node offers before trying
+        <span data-i18n="technical.disabled_a">A disabled feature is refused rather than hidden: the endpoint answers 403 and names the
+        feature, so a modified client cannot use it anyway. The live manifest is published on</span>
+        <code>/api/server-info</code><span data-i18n="technical.disabled_b"> so clients and peers can see what a node offers before trying
         to use it. Health, identity and moderation endpoints are always served, so you cannot lock
-        yourself out of your own machine. Turning <code>voice</code> off also stops the call
-        forwarder, and with it device-to-device files.
+        yourself out of your own machine. Turning</span> <code>voice</code> <span data-i18n="technical.disabled_c">off also stops the call
+        forwarder, and with it device-to-device files.</span>
       </p>
       <p class="t-note">
-        Full walkthrough: <a href="https://github.com/Shaostoul/Humanity/blob/main/docs/admin/SELF-HOSTING.md" rel="noopener">docs/admin/SELF-HOSTING.md</a>.
+        <span data-i18n="technical.walkthrough">Full walkthrough: </span><a href="https://github.com/Shaostoul/Humanity/blob/main/docs/admin/SELF-HOSTING.md" rel="noopener" translate="no">docs/admin/SELF-HOSTING.md</a><span data-i18n="technical.full_stop">.</span>
       </p>
     </section>
 
     <!-- ══ Market ══ -->
     <section class="t-sec" id="market">
-      <h2>The Market is a directory of signed objects</h2>
+      <h2 data-i18n="technical.market_title">The Market is a directory of signed objects</h2>
       <p>
-        Providers and offerings are signed objects, not rows a server owns. You sign them with the
+        <span data-i18n="technical.market_a">Providers and offerings are signed objects, not rows a server owns. You sign them with the
         same identity you chat with, the server validates them against the public schemas in
-        <code>schemas/provider.toml</code> and <code>schemas/offering.toml</code>, and other nodes
-        can replicate and verify them without trusting the node that served them.
-        <span class="t-st done">Shipped</span>
+        </span><code>schemas/provider.toml</code> <span data-i18n="technical.and">and</span> <code>schemas/offering.toml</code><span data-i18n="technical.market_b">, and other nodes
+        can replicate and verify them without trusting the node that served them.</span>
+        <span class="t-st done" data-i18n="technical.st_shipped">Shipped</span>
       </p>
       <ul>
-        <li><b>Only you can publish into your shop.</b> An offering signed by a key that does not own the referenced provider entry is rejected.</li>
-        <li><b>Re-running the import is the workflow.</b> An offering is identified by provider plus your own stable SKU, so a repeat import publishes a fresh revision instead of a duplicate. Offerings expire on a time to live, 30 days by default, so the directory does not fill with ghosts.</li>
-        <li><b>Settlement is directory-only, by design.</b> Any other settlement mode is refused. The platform lists and introduces; it never moves money and holds no funds.</li>
-        <li><b>Every market view is a query</b> over the same public object endpoint, so anything the app can show, a script can fetch.</li>
+        <li><b data-i18n="technical.own_shop_lead">Only you can publish into your shop.</b><span data-i18n="technical.own_shop_body"> An offering signed by a key that does not own the referenced provider entry is rejected.</span></li>
+        <li><b data-i18n="technical.reimport_lead">Re-running the import is the workflow.</b><span data-i18n="technical.reimport_body"> An offering is identified by provider plus your own stable SKU, so a repeat import publishes a fresh revision instead of a duplicate. Offerings expire on a time to live, 30 days by default, so the directory does not fill with ghosts.</span></li>
+        <li><b data-i18n="technical.settlement_lead">Settlement is directory-only, by design.</b><span data-i18n="technical.settlement_body"> Any other settlement mode is refused. The platform lists and introduces; it never moves money and holds no funds.</span></li>
+        <li><b data-i18n="technical.market_query_lead">Every market view is a query</b><span data-i18n="technical.market_query_body"> over the same public object endpoint, so anything the app can show, a script can fetch.</span></li>
       </ul>
 
 <pre class="t-code">curl "https://united-humanity.us/api/v2/objects?object_type=offering_v1"</pre>
       <p class="t-note">
-        Any HumanityOS node answers the same query for its own directory. Importing your own
-        catalogue: <a href="https://github.com/Shaostoul/Humanity/blob/main/docs/admin/market-importer.md" rel="noopener">docs/admin/market-importer.md</a>.
+        <span data-i18n="technical.market_note">Any HumanityOS node answers the same query for its own directory. Importing your own
+        catalogue: </span><a href="https://github.com/Shaostoul/Humanity/blob/main/docs/admin/market-importer.md" rel="noopener">docs/admin/market-importer.md</a><span data-i18n="technical.full_stop">.</span>
       </p>
     </section>
 
     <!-- ══ Source + contribute ══ -->
     <section class="t-sec" id="source">
-      <h2>Source, licence, contributing</h2>
+      <h2 data-i18n="technical.source_title">Source, licence, contributing</h2>
       <p data-i18n="technical.licence_body">The project's code is under the GNU AGPL 3.0 or later: share a changed version, or run one as a server for other people, and you share its source too. The Library and docs are CC BY-SA 4.0, and the game data and the Humanity Accord are CC0. Everything released before 14 November 2026 was CC0 and stays so. LICENSING.md maps every folder. Data from outside sources keeps its own licence (OpenStreetMap map data, for example, is ODbL and credited where it is drawn); LICENSES.md lists each one, and the app shows them in Settings, Credits.</p>
-      <p>
+      <p data-i18n="technical.source_body">
         The work is done in the open and shipped in small versioned increments, each with its
         release notes. Humans and AI agents are both first-class contributors, and the onboarding
         documents say so explicitly.
       </p>
       <div class="t-links">
         <a href="https://github.com/Shaostoul/Humanity" rel="noopener">
-          <div class="n">GitHub</div>
-          <div class="d">Source, issues, pull requests, releases.</div>
+          <div class="n" translate="no">GitHub</div>
+          <div class="d" data-i18n="technical.link_github">Source, issues, pull requests, releases.</div>
         </a>
         <a href="https://git.united-humanity.us/shaostoul/Humanity" rel="noopener">
-          <div class="n">Mirror</div>
-          <div class="d">A Forgejo copy of the repository on the project's own server.</div>
+          <div class="n" data-i18n="technical.link_mirror_name">Mirror</div>
+          <div class="d" data-i18n="technical.link_mirror">A Forgejo copy of the repository on the project's own server.</div>
         </a>
         <a href="https://github.com/Shaostoul/Humanity/tree/main/docs/contributor" rel="noopener">
-          <div class="n">Contributor docs</div>
-          <div class="d">A numbered sequence from first build to module map.</div>
+          <div class="n" data-i18n="technical.link_contributor_name">Contributor docs</div>
+          <div class="d" data-i18n="technical.link_contributor">A numbered sequence from first build to module map.</div>
         </a>
         <a href="/roadmap">
-          <div class="n">Roadmap</div>
-          <div class="d">What is built, what is next, with status badges.</div>
+          <div class="n" data-i18n="nav.roadmap">Roadmap</div>
+          <div class="d" data-i18n="technical.link_roadmap">What is built, what is next, with status badges.</div>
         </a>
         <a href="/devlog">
-          <div class="n">Devlog</div>
-          <div class="d">Every release, newest first.</div>
+          <div class="n" data-i18n="nav.devlog">Devlog</div>
+          <div class="d" data-i18n="technical.link_devlog">Every release, newest first.</div>
         </a>
         <a href="/library">
-          <div class="n">Library</div>
-          <div class="d">The Accord, the mission documents, and real skills guides.</div>
+          <div class="n" data-i18n="nav.library">Library</div>
+          <div class="d" data-i18n="technical.link_library">The Accord, the mission documents, and real skills guides.</div>
         </a>
         <a href="/chat">
-          <div class="n">Chat</div>
-          <div class="d">Ask a question in the open. No sign-up form.</div>
+          <div class="n" data-i18n="nav.chat">Chat</div>
+          <div class="d" data-i18n="technical.link_chat">Ask a question in the open. No sign-up form.</div>
         </a>
       </div>
     </section>
 
     <p class="t-footnote">
-      This is the technical front door, last revised on 12 October 2026 against the code on main
-      that day (latest release v0.1487.1). The same project, told mission first, is at
-      <a href="https://united-humanity.us" rel="noopener">united-humanity.us</a>.
-      This page ships in the repository at <code>web/home/technical.html</code> as a homepage
-      flavour, so any self-hoster can choose it for their own node.
+      <span data-i18n="technical.footnote_a">This is the technical front door, last revised on 12 October 2026 against the code on main
+      that day (latest release v0.1487.1). The same project, told mission first, is at</span>
+      <a href="https://united-humanity.us" rel="noopener">united-humanity.us</a><span data-i18n="technical.footnote_b">.
+      This page ships in the repository at</span> <code>web/home/technical.html</code><span data-i18n="technical.footnote_c"> as a homepage
+      flavour, so any self-hoster can choose it for their own node.</span>
     </p>
 
   </div>

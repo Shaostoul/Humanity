@@ -271,7 +271,7 @@ whole upload against a server simulated in memory, `panes_tests.rs`
 
 - **Tiles and Content views are not built.** The operator, 2026-11-29: "Just like for the file
   browser how we should support tiles of different size, the detailed view, and whatever else
-  Windows has." `file_views.rs` has List, Details and Pictures only (`VIEW_NAMES`).
+  Windows has." `file_views.rs` has List, Details and Pictures only (`view_names()`).
 - **The person's own private files kept sealed on a server** belong in the red group but nothing
   of it is built, so nothing is listed (`places.rs` header).
 - **Your folders marks files from a private record** (`media_from_here.json`), not from file

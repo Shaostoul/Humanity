@@ -22,6 +22,7 @@
 //! SystemRunner and the GUI cannot touch it directly.
 
 use egui::{Context, RichText};
+use humanity_core::i18n::{t, tf};
 
 use crate::gui::theme::Theme;
 use crate::gui::GuiState;
@@ -45,12 +46,13 @@ pub fn test_stop_rect(name: &str) -> Option<egui::Rect> {
 /// wind that defines its sea. Wind is the important column - it is what the
 /// ocean spectrum is built from.
 pub struct WeatherPreset {
+    /// The key of its name in data/i18n/.
     pub name: &'static str,
     pub condition: WeatherCondition,
     pub intensity: f32,
     pub wind_speed: f32,
     /// One line on what to look for, so the panel teaches as well as sets
-    /// (the inline-explanation norm: the explanation lives ON the thing).
+    /// (the inline-explanation norm: the explanation lives ON the thing). A key too.
     pub note: &'static str,
 }
 
@@ -59,104 +61,105 @@ pub struct WeatherPreset {
 /// hardcoded to, 25 m/s is a genuine storm sea (8 m+ significant height).
 pub const PRESETS: &[WeatherPreset] = &[
     WeatherPreset {
-        name: "Glassy calm",
+        name: "weather_panel.preset.glassy_calm",
         condition: WeatherCondition::Clear,
         intensity: 0.0,
         wind_speed: 0.5,
-        note: "Near-mirror sea. Watch the sun reflection go from a scattered glitter path to a single hard disc.",
+        note: "weather_panel.preset.glassy_calm_hint",
     },
     WeatherPreset {
-        name: "Light breeze",
+        name: "weather_panel.preset.light_breeze",
         condition: WeatherCondition::Clear,
         intensity: 0.1,
         wind_speed: 3.0,
-        note: "Short capillary chop only, no swell to speak of.",
+        note: "weather_panel.preset.light_breeze_hint",
     },
     WeatherPreset {
-        name: "Moderate",
+        name: "weather_panel.preset.moderate",
         condition: WeatherCondition::Cloudy,
         intensity: 0.3,
         wind_speed: 8.0,
-        note: "The sea the FFT ocean was hardcoded to before v0.1050.",
+        note: "weather_panel.preset.moderate_hint",
     },
     WeatherPreset {
-        name: "Light rain",
+        name: "weather_panel.preset.light_rain",
         condition: WeatherCondition::Rain,
         intensity: 0.4,
         wind_speed: 6.0,
-        note: "Rain emitters plus a wind-built chop.",
+        note: "weather_panel.preset.light_rain_hint",
     },
     WeatherPreset {
-        name: "Heavy rain",
+        name: "weather_panel.preset.heavy_rain",
         condition: WeatherCondition::Rain,
         intensity: 0.9,
         wind_speed: 12.0,
-        note: "Dense precipitation, visibility down, real swell building.",
+        note: "weather_panel.preset.heavy_rain_hint",
     },
     WeatherPreset {
-        name: "Storm",
+        name: "weather.condition.storm",
         condition: WeatherCondition::Storm,
         intensity: 0.8,
         wind_speed: 18.0,
-        note: "Steep seas and whitecaps - the Jacobian foam mask earns its keep here.",
+        note: "weather_panel.preset.storm_hint",
     },
     WeatherPreset {
-        name: "Hurricane",
+        name: "weather_panel.preset.hurricane",
         condition: WeatherCondition::Storm,
         intensity: 1.0,
         wind_speed: 25.0,
-        note: "JONSWAP at 25 m/s is genuinely violent. Expect 8 m+ significant wave height.",
+        note: "weather_panel.preset.hurricane_hint",
     },
     WeatherPreset {
-        name: "Snow",
+        name: "weather.condition.snow",
         condition: WeatherCondition::Snow,
         intensity: 0.6,
         wind_speed: 4.0,
-        note: "Snow emitters; the sea stays a cold light chop.",
+        note: "weather_panel.preset.snow_hint",
     },
     WeatherPreset {
-        name: "Fog",
+        name: "weather.condition.fog",
         condition: WeatherCondition::Fog,
         intensity: 0.7,
         wind_speed: 1.0,
-        note: "Visibility collapse over an almost-still sea.",
+        note: "weather_panel.preset.fog_hint",
     },
     WeatherPreset {
-        name: "Sandstorm",
+        name: "weather.condition.sandstorm",
         condition: WeatherCondition::Sandstorm,
         intensity: 0.8,
         wind_speed: 15.0,
-        note: "Desert event - drive somewhere dry to see it properly.",
+        note: "weather_panel.preset.sandstorm_hint",
     },
 ];
 
+/// Each condition, and the key of its word.
 const CONDITIONS: &[(WeatherCondition, &str)] = &[
-    (WeatherCondition::Clear, "Clear"),
-    (WeatherCondition::Cloudy, "Cloudy"),
-    (WeatherCondition::Rain, "Rain"),
-    (WeatherCondition::Storm, "Storm"),
-    (WeatherCondition::Snow, "Snow"),
-    (WeatherCondition::Fog, "Fog"),
-    (WeatherCondition::Sandstorm, "Sandstorm"),
+    (WeatherCondition::Clear, "weather.condition.clear"),
+    (WeatherCondition::Cloudy, "weather.condition.cloudy"),
+    (WeatherCondition::Rain, "weather.condition.rain"),
+    (WeatherCondition::Storm, "weather.condition.storm"),
+    (WeatherCondition::Snow, "weather.condition.snow"),
+    (WeatherCondition::Fog, "weather.condition.fog"),
+    (WeatherCondition::Sandstorm, "weather.condition.sandstorm"),
 ];
 
 /// Describe a wind speed the way a sailor would, so the slider means
 /// something without needing the Beaufort table memorised.
 pub fn sea_description(wind: f32) -> &'static str {
     if wind < 1.0 {
-        "glass"
+        t("weather_panel.sea_glass")
     } else if wind < 3.5 {
-        "ripples"
+        t("weather_panel.sea_ripples")
     } else if wind < 6.0 {
-        "small wavelets"
+        t("weather_panel.sea_wavelets")
     } else if wind < 10.0 {
-        "moderate waves"
+        t("weather_panel.sea_moderate")
     } else if wind < 14.0 {
-        "fresh, whitecaps"
+        t("weather_panel.sea_fresh")
     } else if wind < 20.0 {
-        "rough, spray"
+        t("weather_panel.sea_rough")
     } else {
-        "storm sea"
+        t("weather_panel.sea_storm")
     }
 }
 
@@ -175,7 +178,7 @@ pub fn draw(ctx: &Context, theme: &Theme, state: &mut GuiState) -> bool {
     let mut changed = false;
     let mut open = true;
     // A dev window over the page or the world (layer 40, gui/layers.rs).
-    crate::gui::layers::window(ctx, egui::Id::unique("Weather and time (F11)"), "Weather and time (F11)", crate::gui::layers::Layer::PageFloat)
+    crate::gui::layers::window(ctx, egui::Id::unique("Weather and time (F11)"), t("weather_panel.title"), crate::gui::layers::Layer::PageFloat)
         .open(&mut open)
         .default_pos([40.0, 80.0])
         .default_width(330.0)
@@ -183,9 +186,7 @@ pub fn draw(ctx: &Context, theme: &Theme, state: &mut GuiState) -> bool {
         .show_fitted(ctx, |ui| {
             ui.label(
                 RichText::new(
-                    "Everything that sets the mood of a scene: the clock, the sky \
-                     and the sea. Wind is the sea - the ocean spectrum is rebuilt \
-                     from wind speed, so these sliders change the waves too.",
+                    t("weather_panel.about"),
                 )
                 .size(theme.font_size_small)
                 .color(theme.text_secondary()),
@@ -207,7 +208,7 @@ pub fn draw(ctx: &Context, theme: &Theme, state: &mut GuiState) -> bool {
             // hour here would re-run the sun-clock incident of 2026-08-18,
             // where a 20:04 readout sat beside a noon sun because the two were
             // lon/15 = 8.2 h apart.
-            ui.label(RichText::new("Time of day").strong().color(theme.accent()));
+            ui.label(RichText::new(t("weather_panel.time_of_day")).strong().color(theme.accent()));
             ui.add_space(2.0);
             let g_hour = state.world.game_time.as_ref().map(|t| t.hour).unwrap_or(0.0);
             // Hours on this clock (the Settings day length, 24 by default).
@@ -228,7 +229,7 @@ pub fn draw(ctx: &Context, theme: &Theme, state: &mut GuiState) -> bool {
             let mm = ((state.world.time_pick_hour - state.world.time_pick_hour.floor()) * 60.0) as u32;
             ui.label(
                 RichText::new(if has_local {
-                    format!("{:02}:{:02} local solar time where you are", hh, mm)
+                    tf("weather_panel.local_time", &[("time", &format!("{hh:02}:{mm:02}"))])
                 } else {
                     format!("{:02}:{:02}", hh, mm)
                 })
@@ -237,7 +238,7 @@ pub fn draw(ctx: &Context, theme: &Theme, state: &mut GuiState) -> bool {
             );
             let scrub = crate::gui::widgets::slider(ui, theme,
                 egui::Slider::new(&mut state.world.time_pick_hour, 0.0..=day_h)
-                    .text("Hour")
+                    .text(t("weather_panel.hour"))
                     .fixed_decimals(2),
             );
             if scrub.changed() {
@@ -253,33 +254,33 @@ pub fn draw(ctx: &Context, theme: &Theme, state: &mut GuiState) -> bool {
             // Named stops: the lighting situations worth returning to. They are
             // only meaningful in LOCAL solar time, which is why the slider is.
             // Written for a 24-hour day and scaled to this one's (noon is the
-            // middle of any day).
+            // middle of any day). Each: the key of its name, the hour, the key of its hint.
             const STOPS: &[(&str, f32, &str)] = &[
-                ("Dawn", 6.0, "Sun on the horizon, longest shadows, warmest light."),
-                ("Morning", 9.0, "Clean side light. The everyday working sky."),
-                ("Noon", 12.0, "Sun overhead. Hardest test for cloud and water shading."),
-                ("Golden", 17.0, "Low warm sun, where the sunset tinting shows."),
-                ("Sunset", 18.4, "Sun at the horizon: the terminator itself."),
-                ("Night", 1.0, "Sun far below the horizon. Everything sunlit should be dark."),
+                ("weather_panel.stop.dawn", 6.0, "weather_panel.stop.dawn_hint"),
+                ("weather_panel.stop.morning", 9.0, "weather_panel.stop.morning_hint"),
+                ("weather_panel.stop.noon", 12.0, "weather_panel.stop.noon_hint"),
+                ("weather_panel.stop.golden", 17.0, "weather_panel.stop.golden_hint"),
+                ("weather_panel.stop.sunset", 18.4, "weather_panel.stop.sunset_hint"),
+                ("weather_panel.stop.night", 1.0, "weather_panel.stop.night_hint"),
             ];
             for row in STOPS.chunks(3) {
                 ui.horizontal(|ui| {
                     for (name, hour, note) in row {
                         let b = ui.add_sized(
                             [98.0, 24.0],
-                            egui::Button::new(RichText::new(*name).size(theme.font_size_small))
+                            egui::Button::new(RichText::new(t(*name)).size(theme.font_size_small))
                                 .fill(theme.bg_tertiary()),
                         );
                         #[cfg(test)]
                         TEST_STOP_RECTS.with(|m| {
-                            m.borrow_mut().insert(*name, b.rect);
+                            m.borrow_mut().insert(t(*name), b.rect);
                         });
                         if b.clicked() {
                             let at = *hour * day_h / 24.0;
                             state.world.time_pick_hour = at;
                             state.world.time_hour_request = Some((at - lon_off).rem_euclid(day_h));
                         }
-                        b.on_hover_text(*note);
+                        b.on_hover_text(t(*note));
                     }
                 });
             }
@@ -289,7 +290,7 @@ pub fn draw(ctx: &Context, theme: &Theme, state: &mut GuiState) -> bool {
             // study one frame, and no two captures of the same scene are
             // comparable. It is a hold over the time speed, not a new speed.
             let mut frozen = state.world.time_frozen;
-            if ui.checkbox(&mut frozen, "Hold the clock still").changed() {
+            if ui.checkbox(&mut frozen, t("weather_panel.hold_clock")).changed() {
                 state.world.time_frozen = frozen;
                 state.world.time_scale_request = Some(if frozen { Some(0.0) } else { None });
             }
@@ -301,7 +302,7 @@ pub fn draw(ctx: &Context, theme: &Theme, state: &mut GuiState) -> bool {
                             &mut state.prefs.settings.time_speed,
                             humanity_systems::time::MIN_TIME_SPEED..=humanity_systems::time::MAX_TIME_SPEED,
                         )
-                            .text("Time speed")
+                            .text(t("weather_panel.time_speed"))
                             .logarithmic(true)
                             .fixed_decimals(0),
                     )
@@ -311,10 +312,12 @@ pub fn draw(ctx: &Context, theme: &Theme, state: &mut GuiState) -> bool {
                     state.prefs.settings_dirty = true;
                 }
                 ui.label(
-                    RichText::new(format!(
-                        "{:.0}x real time. A full day takes {}.",
-                        state.prefs.settings.time_speed,
-                        fmt_day_length(day_h as u32, state.prefs.settings.time_speed)
+                    RichText::new(tf(
+                        "weather_panel.speed_line",
+                        &[
+                            ("speed", &format!("{:.0}", state.prefs.settings.time_speed)),
+                            ("time", &fmt_day_length(day_h as u32, state.prefs.settings.time_speed)),
+                        ],
                     ))
                     .size(theme.font_size_small)
                     .color(theme.text_secondary()),
@@ -334,7 +337,7 @@ pub fn draw(ctx: &Context, theme: &Theme, state: &mut GuiState) -> bool {
             // which is why it sits with the clock and not in Settings.
             // The ship's own name (data/stations/home.ron, through the Maps feed), not a
             // second one for the same thing (Maps increment 1, decision 8).
-            let ship = state.tools.maps.me.as_ref().map_or("Your ship", |m| m.ship_name.as_str()).to_string();
+            let ship = state.tools.maps.me.as_ref().map_or(t("weather_panel.your_ship"), |m| m.ship_name.as_str()).to_string();
             ui.label(RichText::new(ship).strong().color(theme.accent()));
             ui.add_space(2.0);
             if !state.world.station_readout.is_empty() {
@@ -346,7 +349,7 @@ pub fn draw(ctx: &Context, theme: &Theme, state: &mut GuiState) -> bool {
             }
             let mut nadir = state.world.station_nadir;
             if ui
-                .checkbox(&mut nadir, "Point the floor at the planet")
+                .checkbox(&mut nadir, t("weather_panel.floor_at_planet"))
                 .changed()
             {
                 state.world.station_nadir = nadir;
@@ -354,13 +357,9 @@ pub fn draw(ctx: &Context, theme: &Theme, state: &mut GuiState) -> bool {
             }
             ui.label(
                 RichText::new(if state.world.station_nadir {
-                    "Nadir pointing, the way real crewed stations fly: the floor \
-                     faces Earth and the hull turns once per orbit, so the sun \
-                     crosses the deck and the homestead gets a sunrise."
+                    t("weather_panel.floor_at_planet_on")
                 } else {
-                    "Holding a fixed heading against the stars. The sun then never \
-                     moves across the deck, so the lighting stops following the \
-                     clock - this is what the home did before v0.1225."
+                    t("weather_panel.floor_at_planet_off")
                 })
                 .size(theme.font_size_small)
                 .color(theme.text_muted()),
@@ -372,26 +371,26 @@ pub fn draw(ctx: &Context, theme: &Theme, state: &mut GuiState) -> bool {
             let mut trimmed = false;
             trimmed |= crate::gui::widgets::slider(ui, theme,
                     egui::Slider::new(&mut state.world.station_yaw_deg, -180.0..=180.0)
-                        .text("Yaw")
+                        .text(t("weather_panel.yaw"))
                         .fixed_decimals(0),
                 )
                 .changed();
             trimmed |= crate::gui::widgets::slider(ui, theme,
                     egui::Slider::new(&mut state.world.station_pitch_deg, -180.0..=180.0)
-                        .text("Pitch")
+                        .text(t("weather_panel.pitch"))
                         .fixed_decimals(0),
                 )
                 .changed();
             trimmed |= crate::gui::widgets::slider(ui, theme,
                     egui::Slider::new(&mut state.world.station_roll_deg, -180.0..=180.0)
-                        .text("Roll")
+                        .text(t("weather_panel.roll"))
                         .fixed_decimals(0),
                 )
                 .changed();
             if trimmed {
                 state.world.station_attitude_dirty = true;
             }
-            if ui.button("Level the hull").clicked() {
+            if ui.button(t("weather_panel.level_hull")).clicked() {
                 state.world.station_yaw_deg = 0.0;
                 state.world.station_pitch_deg = 0.0;
                 state.world.station_roll_deg = 0.0;
@@ -405,7 +404,7 @@ pub fn draw(ctx: &Context, theme: &Theme, state: &mut GuiState) -> bool {
             // 5-15 minutes, which is why a chosen sky never used to stick.
             let mut manual = state.world.weather_manual;
             if ui
-                .checkbox(&mut manual, "Take control (pause random weather)")
+                .checkbox(&mut manual, t("weather_panel.take_control"))
                 .changed()
             {
                 state.world.weather_manual = manual;
@@ -413,7 +412,7 @@ pub fn draw(ctx: &Context, theme: &Theme, state: &mut GuiState) -> bool {
             }
             if !state.world.weather_manual {
                 ui.label(
-                    RichText::new("Sim is driving. Pick a preset to take over.")
+                    RichText::new(t("weather_panel.sim_driving"))
                         .size(theme.font_size_small)
                         .color(theme.text_muted()),
                 );
@@ -422,7 +421,7 @@ pub fn draw(ctx: &Context, theme: &Theme, state: &mut GuiState) -> bool {
             ui.separator();
             ui.add_space(theme.spacing_sm);
 
-            ui.label(RichText::new("Presets").strong().color(theme.accent()));
+            ui.label(RichText::new(t("graphics.presets")).strong().color(theme.accent()));
             ui.add_space(2.0);
             // Two per row keeps the labels readable at the default width.
             for pair in PRESETS.chunks(2) {
@@ -434,7 +433,7 @@ pub fn draw(ctx: &Context, theme: &Theme, state: &mut GuiState) -> bool {
                         let btn = ui.add_sized(
                             [148.0, 26.0],
                             egui::Button::new(
-                                RichText::new(p.name).size(theme.font_size_small),
+                                RichText::new(t(p.name)).size(theme.font_size_small),
                             )
                             .fill(if active {
                                 theme.accent()
@@ -447,11 +446,11 @@ pub fn draw(ctx: &Context, theme: &Theme, state: &mut GuiState) -> bool {
                             state.world.weather_pick_condition = p.condition;
                             state.world.weather_pick_intensity = p.intensity;
                             state.world.weather_pick_wind = p.wind_speed;
-                            state.world.weather_pick_note = p.note.to_string();
+                            state.world.weather_pick_note = t(p.note).to_string();
                             state.world.weather_retrigger = true;
                             changed = true;
                         }
-                        btn.on_hover_text(p.note);
+                        btn.on_hover_text(t(p.note));
                     }
                 });
             }
@@ -468,7 +467,7 @@ pub fn draw(ctx: &Context, theme: &Theme, state: &mut GuiState) -> bool {
             ui.separator();
             ui.add_space(theme.spacing_sm);
 
-            ui.label(RichText::new("Condition").strong().color(theme.accent()));
+            ui.label(RichText::new(t("weather_panel.condition")).strong().color(theme.accent()));
             ui.add_space(2.0);
             for row in CONDITIONS.chunks(4) {
                 ui.horizontal(|ui| {
@@ -477,7 +476,7 @@ pub fn draw(ctx: &Context, theme: &Theme, state: &mut GuiState) -> bool {
                         if ui
                             .add(
                                 egui::Button::new(
-                                    RichText::new(*label).size(theme.font_size_small),
+                                    RichText::new(t(*label)).size(theme.font_size_small),
                                 )
                                 .fill(if active {
                                     theme.accent()
@@ -500,7 +499,7 @@ pub fn draw(ctx: &Context, theme: &Theme, state: &mut GuiState) -> bool {
             ui.add_space(theme.spacing_sm);
             if crate::gui::widgets::slider(ui, theme,
                     egui::Slider::new(&mut state.world.weather_pick_wind, 0.0..=30.0)
-                        .text("Wind m/s")
+                        .text(t("weather_panel.wind"))
                         .fixed_decimals(1),
                 )
                 .changed()
@@ -509,17 +508,19 @@ pub fn draw(ctx: &Context, theme: &Theme, state: &mut GuiState) -> bool {
                 changed = true;
             }
             ui.label(
-                RichText::new(format!(
-                    "Sea: {} ({:.0} m/s)",
-                    sea_description(state.world.weather_pick_wind),
-                    state.world.weather_pick_wind
+                RichText::new(tf(
+                    "weather_panel.sea_line",
+                    &[
+                        ("sea", &sea_description(state.world.weather_pick_wind)),
+                        ("wind", &format!("{:.0}", state.world.weather_pick_wind)),
+                    ],
                 ))
                 .size(theme.font_size_small)
                 .color(theme.text_secondary()),
             );
             if crate::gui::widgets::slider(ui, theme,
                     egui::Slider::new(&mut state.world.weather_pick_intensity, 0.0..=1.0)
-                        .text("Intensity")
+                        .text(t("weather_panel.intensity"))
                         .fixed_decimals(2),
                 )
                 .changed()
@@ -539,11 +540,11 @@ pub fn draw(ctx: &Context, theme: &Theme, state: &mut GuiState) -> bool {
             // cosmetic multipliers: precipitation density scales the spawn rate
             // AND the emitter population cap, and the fog scale multiplies the
             // extinction the whole aerial term is built on.
-            ui.label(RichText::new("Effect strength").strong().color(theme.accent()));
+            ui.label(RichText::new(t("weather_panel.effect_strength")).strong().color(theme.accent()));
             ui.add_space(2.0);
             if crate::gui::widgets::slider(ui, theme,
                     egui::Slider::new(&mut state.prefs.settings.precip_density, 0.1..=100.0)
-                        .text("Precipitation density")
+                        .text(t("weather_panel.precipitation"))
                         .logarithmic(true)
                         .fixed_decimals(2),
                 )
@@ -552,15 +553,13 @@ pub fn draw(ctx: &Context, theme: &Theme, state: &mut GuiState) -> bool {
                 state.prefs.settings_dirty = true;
             }
             ui.label(
-                RichText::new(
-                    "Rain, snow and hail. Scales spawn rate AND the particle cap -                      the cap is what used to pin heavy rain to light rain, since past                      it a higher rate bought nothing. Goes to 100x on purpose: the                      measured cost is ~17-20 ns per particle per frame on ONE core,                      so 100x rain (160k drops) is about 3 ms of CPU. Past roughly                      50k total particles you are trading frames for density, which                      is a fair trade if you want to see the ceiling.",
-                )
+                RichText::new(t("weather_panel.precipitation_note"))
                 .size(theme.font_size_small)
                 .color(theme.text_muted()),
             );
             if crate::gui::widgets::slider(ui, theme,
                     egui::Slider::new(&mut state.prefs.settings.fog_density, 0.0..=4.0)
-                        .text("Fog / dust density")
+                        .text(t("weather_panel.fog"))
                         .fixed_decimals(2),
                 )
                 .changed()
@@ -568,9 +567,7 @@ pub fn draw(ctx: &Context, theme: &Theme, state: &mut GuiState) -> bool {
                 state.prefs.settings_dirty = true;
             }
             ui.label(
-                RichText::new(
-                    "Multiplies the extinction a Fog, Sandstorm, Snow, Storm or Rain                      condition adds to the air. 0 disables weather fog entirely and                      leaves clear-air aerial perspective.",
-                )
+                RichText::new(t("weather_panel.fog_note"))
                 .size(theme.font_size_small)
                 .color(theme.text_muted()),
             );
@@ -584,11 +581,15 @@ pub fn draw(ctx: &Context, theme: &Theme, state: &mut GuiState) -> bool {
             // the point - it makes the smoothing legible instead of feeling
             // like the panel is ignoring you.
             if let Some(w) = state.world.weather.as_ref() {
-                ui.label(RichText::new("Live").strong().color(theme.accent()));
+                ui.label(RichText::new(t("weather_panel.live")).strong().color(theme.accent()));
                 ui.label(
-                    RichText::new(format!(
-                        "{}  {:.0}C  wind {:.1} m/s",
-                        w.condition, w.temperature, w.wind_speed
+                    RichText::new(tf(
+                        "weather_panel.live_line",
+                        &[
+                            ("condition", &crate::gui::pages::hud::condition_word(&w.condition)),
+                            ("temperature", &format!("{:.0}", w.temperature)),
+                            ("wind", &format!("{:.1}", w.wind_speed)),
+                        ],
                     ))
                     .size(theme.font_size_small)
                     .color(theme.text_primary()),
@@ -597,13 +598,13 @@ pub fn draw(ctx: &Context, theme: &Theme, state: &mut GuiState) -> bool {
                 // HERE decides (a Snow pick over the tropics rains) and the
                 // prevailing wind added to the panel's.
                 ui.label(
-                    RichText::new(format!("At the player: {}", crate::gui::pages::hud::weather_line(w)))
+                    RichText::new(tf("weather_panel.at_player", &[("weather", &crate::gui::pages::hud::weather_line(w))]))
                         .size(theme.font_size_small)
                         .color(theme.text_secondary()),
                 );
                 if !w.event.is_empty() {
                     ui.label(
-                        RichText::new(format!("event: {}", w.event))
+                        RichText::new(tf("weather_panel.event", &[("event", &w.event)]))
                             .size(theme.font_size_small)
                             .color(theme.warning()),
                     );
@@ -611,9 +612,7 @@ pub fn draw(ctx: &Context, theme: &Theme, state: &mut GuiState) -> bool {
             }
             ui.label(
                 RichText::new(
-                    "Ocean spectrum regenerates when the wind moves ~1 m/s; \
-                     the same seed keeps the wave phases, so it reshapes \
-                     instead of jumping.",
+                    t("weather_panel.spectrum_note"),
                 )
                 .size(theme.font_size_small)
                 .color(theme.text_muted()),

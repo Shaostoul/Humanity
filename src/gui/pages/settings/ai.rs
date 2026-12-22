@@ -251,7 +251,7 @@ fn draw_installed_summary(ui: &mut egui::Ui, theme: &Theme, cat: &AiCatalog, hav
             parts.push(fill(t_marked("ai.installed_model"), &[("model", &m.model), ("size", &gb_bytes(*bytes))]));
         }
     }
-    let marked = fill(t_marked("ai.installed_summary"), &[("list", &parts.join(", "))]);
+    let marked = fill(t_marked("ai.installed_summary"), &[("list", &parts.join(t("common.list_separator")))]);
     widgets::glossary_words(ui, theme, &marked, theme.font_size_body, theme.text_primary());
 }
 

@@ -46,8 +46,16 @@
   const SIG_B64_LEN = Math.ceil(SIG_LEN / 3) * 4;
   /** The most cards one key_card_request asks for. */
   const REQUEST_MAX = 16;
-  /** The button under the change notice. */
-  const ACCEPT_LABEL = 'Accept the new key';
+
+  /** A word by its key: the page's own i18n, or the English table where there is none (the tests). */
+  function say(key, vars) {
+    if (root && root.i18n && typeof root.i18n.t === 'function') return root.i18n.t(key, vars);
+    let cur = root && root.HOS_I18N_EN;
+    if (!cur && typeof module === 'object' && module && module.exports) cur = require('../../data/i18n/en.json');
+    for (const part of key.split('.')) cur = cur && typeof cur === 'object' ? cur[part] : undefined;
+    if (typeof cur !== 'string') return key;
+    return cur.replace(/\{\{(\w+)\}\}/g, (m, name) => (vars && vars[name] !== undefined ? String(vars[name]) : m));
+  }
 
   /** The words a card's signature covers (sign their UTF-8 bytes). Byte for byte the relay's `card_text`. */
   function cardText(key, kyber, at) {
@@ -190,18 +198,14 @@
    * `key_card.refusal.*` in data/i18n/en.json): kind 'no_card', 'fetching' or 'changed'.
    */
   function refusalText(kind, name) {
-    if (kind === 'changed') {
-      return `Nothing was sent: ${name}'s encryption key changed. Accept the new key in your conversation with them first.`;
-    }
-    if (kind === 'fetching') {
-      return `Nothing was sent: ${name}'s key card is still on its way from the server. Try again in a moment.`;
-    }
-    return `Nothing was sent: ${name} has no signed key card on this server, so there is no key we can check is really theirs. It appears once they sign in with a current version of the app.`;
+    if (kind === 'changed') return say('key_card.refusal.changed', { name });
+    if (kind === 'fetching') return say('key_card.refusal.fetching', { name });
+    return say('key_card.refusal.no_card', { name });
   }
 
   /** The notice in a conversation with someone whose key changed (the relay's `change_notice`). */
   function changeNotice(name) {
-    return `${name}'s encryption key changed. This happens when someone resets their keys. If you did not expect it, check with ${name} in person or on a call you trust before you accept. Until you do, nothing is sent to them.`;
+    return say('chat.key_change.notice', { name });
   }
 
   /**
@@ -338,7 +342,9 @@
   }
 
   const api = {
-    CARD_TAG, CARD_VERSION, KEY_HEX_LEN, KYBER_LEN, SIG_LEN, KYBER_B64_LEN, SIG_B64_LEN, REQUEST_MAX, ACCEPT_LABEL,
+    CARD_TAG, CARD_VERSION, KEY_HEX_LEN, KYBER_LEN, SIG_LEN, KYBER_B64_LEN, SIG_B64_LEN, REQUEST_MAX,
+    /** The button under the change notice. */
+    get ACCEPT_LABEL() { return say('chat.key_change.accept'); },
     cardText, isKeyText, shapeOk, parseCard, verifyCard, cardFor, compare, take, sealingKey, accept,
     refusalText, changeNotice, signCard, canonicalB64, FINGERPRINT_DOMAIN, fingerprint, CONFIRM_GROUPS, FINGERPRINT_GROUPS, confirmSets, confirmPositions, groupsAt, groupsMatchAt, fingerprintConfirmedAt, judgeAt,
     NAME_MAX, honestName, RESERVED_NAMES, foldName, reservedName,

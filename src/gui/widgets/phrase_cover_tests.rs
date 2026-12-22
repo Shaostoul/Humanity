@@ -94,16 +94,16 @@ fn the_words_are_covered_until_shown_and_cover_themselves_again() {
     let out = pass(&ctx, true, vec![], draw);
     assert_eq!(words_on_screen(&out, &phrase), 0, "nothing of the phrase is drawn at first");
     assert_eq!(texts(&out).iter().filter(|t| t.ends_with(COVERED_WORD)).count(), 24, "24 covered places");
-    assert!(texts(&out).iter().any(|t| t == WARNING), "the line saying when it is safe");
+    assert!(texts(&out).iter().any(|t| t == warning()), "the line saying when it is safe");
 
     // A click never shows them, nor a hold let go early: only the full 3-second hold.
-    let [press, release] = click(at(&out, SHOW));
+    let [press, release] = click(at(&out, show_words()));
     pass(&ctx, true, press, draw);
     pass(&ctx, true, release, draw);
     assert_eq!(shown_after(&ctx, true, vec![]), 0, "a click does not show them");
-    hold_for(&ctx, at(&out, SHOW), 2.0, draw);
+    hold_for(&ctx, at(&out, show_words()), 2.0, draw);
     assert_eq!(shown_after(&ctx, true, vec![]), 0, "nor two seconds of holding");
-    hold_for(&ctx, at(&out, SHOW), HOLD_SECONDS + 0.2, draw);
+    hold_for(&ctx, at(&out, show_words()), HOLD_SECONDS + 0.2, draw);
     assert_eq!(shown_after(&ctx, true, vec![]), 24, "holding for 3 seconds shows all 24");
 
     assert_eq!(shown_after(&ctx, false, vec![]), 0, "switching to another window covers them");
@@ -111,7 +111,7 @@ fn the_words_are_covered_until_shown_and_cover_themselves_again() {
 
     // Shown, then the screen is left for a pass and comes back: covered.
     let out = pass(&ctx, true, vec![], draw);
-    hold_for(&ctx, at(&out, SHOW), HOLD_SECONDS + 0.2, draw);
+    hold_for(&ctx, at(&out, show_words()), HOLD_SECONDS + 0.2, draw);
     assert_eq!(shown_after(&ctx, true, vec![]), 24);
     pass(&ctx, true, vec![], |ctx: &egui::Context| {
         ctx.root_ui(|root| egui::CentralPanel::default().show(root, |ui| ui.label("another screen")));
@@ -120,10 +120,10 @@ fn the_words_are_covered_until_shown_and_cover_themselves_again() {
 
     // Shown, then Hide the words.
     let out = pass(&ctx, true, vec![], draw);
-    hold_for(&ctx, at(&out, SHOW), HOLD_SECONDS + 0.2, draw);
+    hold_for(&ctx, at(&out, show_words()), HOLD_SECONDS + 0.2, draw);
     let out = pass(&ctx, true, vec![], draw);
     assert_eq!(words_on_screen(&out, &phrase), 24);
-    let [press, release] = click(at(&out, HIDE));
+    let [press, release] = click(at(&out, hide_words()));
     pass(&ctx, true, press, draw);
     pass(&ctx, true, release, draw);
     assert_eq!(shown_after(&ctx, true, vec![]), 0, "Hide the words covers them");
@@ -148,7 +148,7 @@ fn a_finger_held_for_three_seconds_shows_the_words() {
     };
     pass(&ctx, true, vec![], draw);
     let out = pass(&ctx, true, vec![], draw);
-    let pos = at(&out, SHOW);
+    let pos = at(&out, show_words());
     let touch = |phase| egui::Event::Touch { device_id: egui::TouchDeviceId(0), id: egui::TouchId(0), phase, pos, force: None };
     let button = |pressed| egui::Event::PointerButton { pos, button: egui::PointerButton::Primary, pressed, modifiers: egui::Modifiers::default() };
     pass(&ctx, true, vec![touch(egui::TouchPhase::Start), egui::Event::PointerMoved(pos), button(true)], draw);
@@ -181,13 +181,13 @@ fn the_device_link_code_is_covered_until_shown() {
     pass(&ctx, true, vec![], draw);
     let out = pass(&ctx, true, vec![], draw);
     assert!(!drawn.get(), "the code is not drawn while covered");
-    assert!(texts(&out).iter().any(|t| t == CODE_HIDDEN) && texts(&out).iter().any(|t| t == CODE_WARNING));
-    let [press, release] = click(at(&out, SHOW_CODE));
+    assert!(texts(&out).iter().any(|t| t == code_hidden()) && texts(&out).iter().any(|t| t == code_warning()));
+    let [press, release] = click(at(&out, show_code()));
     pass(&ctx, true, press, draw);
     pass(&ctx, true, release, draw);
     pass(&ctx, true, vec![], draw);
     assert!(!drawn.get(), "a click does not show it");
-    hold_for(&ctx, at(&out, SHOW_CODE), HOLD_SECONDS + 0.2, draw);
+    hold_for(&ctx, at(&out, show_code()), HOLD_SECONDS + 0.2, draw);
     let out = pass(&ctx, true, vec![], draw);
     assert!(drawn.get() && texts(&out).iter().any(|t| t == "THE CODE"), "holding for 3 seconds shows it");
     drawn.set(false);
@@ -218,11 +218,11 @@ fn first_run_shows_the_backup_card_with_the_words_covered() {
     let out = frame(vec![]);
     assert!(texts(&out).iter().any(|t| t == crate::gui::pages::title::FIRST_RUN_DONE), "the first-run backup card is up");
     assert_eq!(words_on_screen(&out, &phrase), 0, "nothing of the phrase on the first-run screen");
-    let [press, release] = click(at(&out, SHOW));
+    let [press, release] = click(at(&out, show_words()));
     frame(press);
     frame(release);
     assert_eq!(words_on_screen(&frame(vec![]), &phrase), 0, "a click does not show them");
-    let [press, release] = click(at(&out, SHOW));
+    let [press, release] = click(at(&out, show_words()));
     frame(press);
     for _ in 0..((HOLD_SECONDS + 0.2) * 60.0).ceil() as usize {
         frame(vec![]);

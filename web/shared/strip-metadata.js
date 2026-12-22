@@ -131,6 +131,17 @@
 (function (root) {
   'use strict';
 
+  /** A key's words (data/i18n/en.json), its {{name}}s filled: the page's i18n (/shared/i18n.js), or
+      English under Node, where the tests run this file. */
+  function say(key, vars) {
+    if (root.i18n && typeof root.i18n.t === 'function') return root.i18n.t(key, vars);
+    let cur = root.HOS_I18N_EN;
+    if (!cur && typeof module === 'object' && module && module.exports) cur = require('../../data/i18n/en.json');
+    for (const part of key.split('.')) cur = cur && typeof cur === 'object' ? cur[part] : undefined;
+    if (typeof cur !== 'string') return key;
+    return cur.replace(/\{\{(\w+)\}\}/g, (m, name) => (vars && vars[name] !== undefined ? String(vars[name]) : m));
+  }
+
   // ════════════════════════════════════════════════════════════════════════
   // Reading bytes
   // ════════════════════════════════════════════════════════════════════════
@@ -283,15 +294,15 @@
   // ════════════════════════════════════════════════════════════════════════
 
   const SAY = {
-    pictureUnreadable: 'This picture could not be read all the way through, so it was left exactly as it was: where it was taken may still be in it.',
-    videoUnreadable: 'This video could not be read all the way through, so where it was filmed may still be in it.',
-    noMovie: 'No movie index was found in this file (it may have been cut off), so where it was filmed could not be checked.',
-    heif: 'HEIC and AVIF photos cannot be cleaned of where they were taken yet. Save it as a JPEG and send that.',
-    tiffUnreadable: 'This picture could not be read all the way through, so where it was taken may still be in it.',
-    raw: "A camera's raw file cannot be cleaned all the way: the camera's own notes stay, because the picture cannot be shown without them, and they may say which camera took it. Save it as a JPEG and send that.",
-    bmp: 'A BMP picture holds no location or camera details, so it is sent as it is.',
-    other: 'This is not a picture or video this app can clean, so it is sent as it is.',
-    notWhatItSays: (claimed) => `This file is named as ${claimed === 'heif' ? 'a HEIC' : claimed === 'mp4' ? 'a video' : 'a ' + claimed.toUpperCase()} file but its first bytes are not one, so it could not be checked: where it was taken may still be in it.`,
+    get pictureUnreadable() { return say('hidden_details.picture_left'); },
+    get videoUnreadable() { return say('hidden_details.video_unread'); },
+    get noMovie() { return say('hidden_details.no_movie_index'); },
+    get heif() { return say('hidden_details.heif'); },
+    get tiffUnreadable() { return say('hidden_details.picture_unread'); },
+    get raw() { return say('hidden_details.camera_raw'); },
+    get bmp() { return say('hidden_details.bmp'); },
+    get other() { return say('hidden_details.not_media'); },
+    notWhatItSays: (claimed) => (claimed === 'mp4' ? say('hidden_details.misnamed_video') : say('hidden_details.misnamed', { kind: claimed === 'heif' ? 'HEIC' : claimed.toUpperCase() })),
   };
 
   // ════════════════════════════════════════════════════════════════════════
@@ -1500,7 +1511,7 @@
     '©ART': 'person', '©aut': 'person', '©wrt': 'person', '©prf': 'person',
     '©cpy': 'person', auth: 'person', cprt: 'person', perf: 'person',
     '©nam': 'comment', '©cmt': 'comment', '©des': 'comment', '©inf': 'comment',
-    desc: 'comment', dscp: 'comment', titl: 'comment',
+    desc: 'comment', dscp: 'comment', titl: 'comment', // i18n-exempt: the id of a kind of hidden detail
     kywd: 'text', '©key': 'text',
     CAME: 'serial', LENS: 'lens',
   };
@@ -1620,37 +1631,33 @@
   }
 
   function wordsFor(key, medium, f) {
-    const taken = medium === 'photo' ? 'taken' : medium === 'video' ? 'filmed' : 'recorded';
-    const took = medium === 'photo' ? 'took' : medium === 'video' ? 'filmed' : 'recorded';
-    const device = medium === 'recording' ? 'device' : 'camera or phone';
+    // medium: 'photo', 'video' or 'recording', each with its own words (hidden_details.<medium>.*).
     switch (key) {
-      case 'location': return `Where it was ${taken}`;
-      case 'place-name': return 'The name of a place (an address, a city or a country)';
+      case 'location': return say(`hidden_details.${medium}.where`);
+      case 'place-name': return say('hidden_details.place_name');
       case 'camera': {
         const name = cameraName(f);
-        return `Which ${device} ${took} it` + (name ? ` (${name})` : '');
+        const camera = say(`hidden_details.${medium}.camera`);
+        return name ? say('hidden_details.camera_named', { camera, name }) : camera;
       }
-      case 'serial': return "The camera's own serial number";
-      case 'lens': return 'Which lens was used';
-      case 'time': return `When it was ${taken}`;
-      case 'changed-time': return 'When it was last changed';
-      case 'person': return "A person's name (who made it or who owns the camera)";
-      case 'software': return 'Which program or app made or edited it';
-      case 'comment': return 'A title, caption or comment';
-      case 'text': return 'Text notes stored inside the file';
-      case 'unread': return `Packed details this app could not open (they may say where it was ${taken})`;
-      default: return 'Other hidden details';
+      case 'serial': return say('hidden_details.serial');
+      case 'lens': return say('hidden_details.lens');
+      case 'time': return say(`hidden_details.${medium}.when`);
+      case 'changed-time': return say('hidden_details.changed');
+      case 'person': return say('hidden_details.person');
+      case 'software': return say('hidden_details.software');
+      case 'comment': return say('hidden_details.comment');
+      case 'text': return say('hidden_details.text');
+      case 'unread': return say(`hidden_details.${medium}.unread`);
+      default: return say('hidden_details.other');
     }
   }
 
   function summaryFor(medium, hasLocation, hasCamera, anything) {
-    const noun = medium === 'photo' ? 'This photo' : medium === 'video' ? 'This video' : 'This recording';
-    const taken = medium === 'photo' ? 'taken' : medium === 'video' ? 'filmed' : 'recorded';
-    const which = medium === 'photo' ? 'which camera took it' : medium === 'video' ? 'which camera filmed it' : 'which device recorded it';
-    if (hasLocation && hasCamera) return `${noun} says where it was ${taken} and ${which}.`;
-    if (hasLocation) return `${noun} says where it was ${taken}.`;
-    if (hasCamera) return `${noun} says ${which}.`;
-    if (anything) return `${noun} carries other hidden details.`;
+    if (hasLocation && hasCamera) return say(`hidden_details.${medium}.says_where_and_camera`);
+    if (hasLocation) return say(`hidden_details.${medium}.says_where`);
+    if (hasCamera) return say(`hidden_details.${medium}.says_camera`);
+    if (anything) return say(`hidden_details.${medium}.says_other`);
     return null;
   }
 

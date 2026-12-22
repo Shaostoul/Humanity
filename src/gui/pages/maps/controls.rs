@@ -11,6 +11,7 @@
 //! one pose and input shows up in both on the next frame.
 
 use egui::{Pos2, Rect, RichText, Vec2};
+use humanity_core::i18n::t;
 
 use crate::gui::theme::Theme;
 use crate::gui::widgets;
@@ -60,21 +61,21 @@ pub(super) fn draw_follow_row(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiS
     let scene = MapScene::new(me.as_ref(), state.tools.maps.sim_time_seconds, state.tools.maps.live).with_diagram(state.tools.maps.diagram);
     if me.is_some() {
         if state.tools.maps.camera.follows_me() {
-            ui.label(RichText::new("Following you").size(theme.font_size_small).color(theme.accent()).strong());
-            if widgets::Button::secondary("Stop following")
-                .tooltip("Leave the camera where it is while your ship moves on.")
+            ui.label(RichText::new(t("maps.follow.on")).size(theme.font_size_small).color(theme.accent()).strong());
+            if widgets::Button::secondary(t("maps.follow.stop"))
+                .tooltip(t("maps.follow.stop_hint"))
                 .show(&mut ui, theme)
             {
                 state.tools.maps.camera.unfollow(&scene);
             }
-        } else if widgets::Button::primary("Back to me")
-            .tooltip("Fly back to you and follow you again (the Home key does this too).")
+        } else if widgets::Button::primary(t("maps.follow.back"))
+            .tooltip(t("maps.follow.back_hint"))
             .show(&mut ui, theme)
         {
             super::ship_view::back_to_me(&mut state.tools.maps);
         }
     }
-    if widgets::toggle(&mut ui, theme, "Open where I left it", &mut state.prefs.settings.maps_open_where_left) {
+    if widgets::toggle(&mut ui, theme, t("maps.follow.open_where_left"), &mut state.prefs.settings.maps_open_where_left) {
         state.prefs.settings_dirty = true;
     }
 }

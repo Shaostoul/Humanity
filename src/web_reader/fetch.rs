@@ -20,6 +20,7 @@ use std::io::Read;
 use std::sync::mpsc;
 use std::time::Duration;
 
+use humanity_core::i18n::{t, tf};
 use url::Url;
 
 use super::{parse_html, Block, Page, ReadRules, WebError, MAX_BYTES, MAX_REDIRECTS, TIMEOUT_SECS};
@@ -31,7 +32,7 @@ use super::{parse_html, Block, Page, ReadRules, WebError, MAX_BYTES, MAX_REDIREC
 pub fn check_url(raw: &str) -> Result<Url, WebError> {
     let raw = raw.trim();
     if raw.is_empty() {
-        return Err(WebError::BadUrl("empty".to_string()));
+        return Err(WebError::BadUrl(t("web_view.err_address_empty").to_string()));
     }
     let parsed = match Url::parse(raw) {
         Ok(u) => u,
@@ -45,7 +46,7 @@ pub fn check_url(raw: &str) -> Result<Url, WebError> {
     match parsed.scheme() {
         "http" | "https" => {
             if parsed.host_str().map_or(true, str::is_empty) {
-                return Err(WebError::BadUrl(format!("{raw} (no host)")));
+                return Err(WebError::BadUrl(tf("web_view.err_address_no_host", &[("address", &raw)])));
             }
             Ok(parsed)
         }
@@ -83,10 +84,10 @@ pub fn fetch_page(raw_url: &str, rules: &ReadRules) -> Result<Page, WebError> {
         let status = resp.status().as_u16();
         if (300..400).contains(&status) {
             let location = crate::net::http::header(&resp, "Location")
-                .ok_or_else(|| WebError::Network(format!("HTTP {status} redirect without a Location header")))?;
+                .ok_or_else(|| WebError::Network(tf("web_view.err_no_location", &[("status", &status)])))?;
             let next = url
                 .join(location)
-                .map_err(|e| WebError::BadUrl(format!("redirect target {location} ({e})")))?;
+                .map_err(|e| WebError::BadUrl(tf("web_view.err_redirect_target", &[("address", &location), ("why", &e)])))?;
             // The whole point of following by hand: the target is gated
             // like a typed URL, so a page cannot bounce us to file: or data:.
             url = check_url(next.as_str())?;
@@ -114,7 +115,7 @@ pub fn fetch_page(raw_url: &str, rules: &ReadRules) -> Result<Page, WebError> {
         resp.into_body().into_reader()
             .take(MAX_BYTES as u64 + 1)
             .read_to_end(&mut bytes)
-            .map_err(|e| WebError::Network(format!("reading the page: {e}")))?;
+            .map_err(|e| WebError::Network(tf("web_view.err_reading", &[("error", &e)])))?;
         if bytes.len() > MAX_BYTES {
             return Err(WebError::TooLarge { limit: MAX_BYTES });
         }

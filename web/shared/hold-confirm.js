@@ -26,6 +26,9 @@
   'use strict';
   if (window.holdConfirm && window.holdToConfirm) return; // already loaded
 
+  // The two buttons' words by key (data/i18n/en.json), through the page's /shared/i18n.js.
+  function say(key) { return window.i18n && window.i18n.t ? window.i18n.t(key) : key; }
+
   // ---- generic inline hold gate -------------------------------------------
   function holdToConfirm(el, opts) {
     opts = opts || {};
@@ -62,8 +65,8 @@
   function holdConfirm(message, opts) {
     opts = opts || {};
     const seconds = opts.seconds != null ? opts.seconds : 5;
-    const confirmLabel = opts.confirmLabel || 'Hold to confirm';
-    const cancelLabel = opts.cancelLabel || 'Cancel';
+    const confirmLabel = opts.confirmLabel || say('group_report.hold_to_confirm');
+    const cancelLabel = opts.cancelLabel || say('common.cancel');
     return new Promise((resolve) => {
       const overlay = document.createElement('div');
       overlay.className = 'hold-confirm-overlay';
@@ -123,9 +126,7 @@
   // ---- one-time CSS injection ---------------------------------------------
   function injectStyle() {
     if (document.getElementById('hold-confirm-style')) return;
-    const style = document.createElement('style');
-    style.id = 'hold-confirm-style';
-    style.textContent = [
+    const css = [
       '.hold-confirm-overlay{position:fixed;inset:0;z-index:calc(var(--z-popup-controls) + 5);display:flex;',
       'align-items:center;justify-content:center;background:rgba(0,0,0,0.55);',
       'backdrop-filter:blur(2px);padding:20px;}',
@@ -154,6 +155,9 @@
       '.hold-confirm-go.holding .hold-confirm-ring{animation:hos-hold-rgb 0.8s linear infinite;}',
       '@keyframes hos-hold-rgb{to{filter:hue-rotate(360deg);}}',
     ].join('');
+    const style = document.createElement('style');
+    style.id = 'hold-confirm-style';
+    style.textContent = css;
     (document.head || document.documentElement).appendChild(style);
   }
   if (document.readyState === 'loading') {

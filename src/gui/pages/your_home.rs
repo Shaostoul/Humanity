@@ -654,7 +654,7 @@ fn tile_words(d: Domain, view: &HomeView, state: &GuiState) -> String {
         // What needs looking at, without the areas count (the headline counts the plants).
         Domain::Crops => {
             let (_, areas, parts) = crops_parts(state, view);
-            if parts.is_empty() { areas.unwrap_or_default() } else { parts.join(", ") }
+            if parts.is_empty() { areas.unwrap_or_default() } else { parts.join(t("common.clause_separator")) }
         }
         Domain::Loops => {
             let figs = super::homes::loop_figures(state);
@@ -803,7 +803,7 @@ pub fn standing(d: Domain, view: &HomeView, state: &GuiState) -> (Standing, Stri
             if care > 0 {
                 parts.push(tn("home.animals_need_care", care, &[]));
             }
-            (if care > 0 { Standing::Watch } else { Standing::Good }, parts.join(", "))
+            (if care > 0 { Standing::Watch } else { Standing::Good }, parts.join(t("common.clause_separator")))
         }
         Domain::Water => {
             let w = &view.water;
@@ -818,7 +818,7 @@ pub fn standing(d: Domain, view: &HomeView, state: &GuiState) -> (Standing, Stri
             if w.capacity_l > 0.0 && w.using_lpm > 0.0 {
                 parts.push(tf("your_home.days_stored", &[("n", &format!("{:.1}", w.days_left))]));
             }
-            (s, parts.join(", "))
+            (s, parts.join(t("common.clause_separator")))
         }
         Domain::Power => {
             let (s, key) = power_state(view);
@@ -826,7 +826,7 @@ pub fn standing(d: Domain, view: &HomeView, state: &GuiState) -> (Standing, Stri
             if let Some(v) = battery_pct(view) {
                 parts.push(tf("your_home.battery_pct", &[("pct", &format!("{v:.0}"))]));
             }
-            (s, parts.join(", "))
+            (s, parts.join(t("common.clause_separator")))
         }
         Domain::Air => {
             let a = &view.air;
@@ -865,7 +865,7 @@ pub fn standing(d: Domain, view: &HomeView, state: &GuiState) -> (Standing, Stri
 /// (no hand reaches them; the crops widget sums them in a line of their own).
 fn crops_standing(state: &GuiState, view: &HomeView) -> (Standing, String) {
     let (s, areas, parts) = crops_parts(state, view);
-    (s, areas.into_iter().chain(parts).collect::<Vec<_>>().join(", "))
+    (s, areas.into_iter().chain(parts).collect::<Vec<_>>().join(t("common.clause_separator")))
 }
 
 /// The crops' state in parts: how it stands, the grow areas planted (None when there are none) and
@@ -930,7 +930,7 @@ fn machines_standing(view: &HomeView) -> (Standing, String) {
         }
     }
     let s = if waiting > 0 || stopped > 0 { Standing::Watch } else { Standing::Good };
-    (s, parts.join(", "))
+    (s, parts.join(t("common.clause_separator")))
 }
 
 /// The battery's charge in percent, None with no battery.
@@ -960,7 +960,7 @@ pub fn area_lines(a: &GrowArea, view: &HomeView) -> Vec<(String, Option<Standing
             ripe.push(tf("your_home.area_next", &[("when", &when(at, view))]));
         }
         if !ripe.is_empty() {
-            out.push((ripe.join(", "), (a.ripe > 0).then_some(Standing::Good)));
+            out.push((ripe.join(t("common.clause_separator")), (a.ripe > 0).then_some(Standing::Good)));
         }
         let water = if a.by_hand { t("your_home.area_hand") } else { t("your_home.area_irrigated") };
         let health = tf("your_home.area_health", &[("health", &a.health), ("water", &a.water)]);

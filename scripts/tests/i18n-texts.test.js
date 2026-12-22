@@ -1,0 +1,130 @@
+// The longer texts in the reader's language (docs/design/words-i18n.md, section 10): a translation of
+// data/<file> is data/i18n/<code>/<file>, laid over the English as the page reads it. The cases are
+// the desktop app's too (crates/humanity-core/src/i18n_texts.rs), so the two show the same words.
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert');
+const fs = require('fs');
+const path = require('path');
+
+const ROOT = path.resolve(__dirname, '..', '..');
+const i18n = require(path.join(ROOT, 'web', 'shared', 'i18n.js'));
+const tool = require(path.join(ROOT, 'scripts', 'i18n-translate.js'));
+const gen = require(path.join(ROOT, 'scripts', 'gen-i18n.js'));
+const cases = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures', 'i18n-texts.json'), 'utf8'));
+const lines = (a) => a.join('\n');
+
+test('a translated data file is laid over the English, line by line', () => {
+  assert.ok(cases.json.length > 1);
+  for (const c of cases.json) assert.deepStrictEqual(i18n.layJson(c.translated, JSON.parse(JSON.stringify(c.english))), c.shown, c.why);
+});
+
+test('a translated document is laid over the English, section by section', () => {
+  assert.ok(cases.markdown.length > 1);
+  for (const c of cases.markdown) {
+    const laid = i18n.layMarkdown(lines(c.translated), lines(c.english));
+    assert.strictEqual(laid.trim(), lines(c.shown), c.why);
+    // One AI translated says so under its title; one still all in English does not.
+    assert.strictEqual(i18n.withNote(laid, lines(c.english), 'By AI.').trim(), lines(c.noted), 'noted: ' + c.why);
+  }
+});
+
+test('every translated text keeps its placeholders, tags and line breaks', () => {
+  const { en, files } = tool.textsEnglish('all');
+  assert.ok(en.size > 1000 && files.includes('glossary.json'), 'the longer texts are found: ' + en.size);
+  const bad = tool.codes().flatMap((c) => tool.checkLanguage(en, tool.textsLoad(c, files)).map((b) => c + '/' + b.key + ': ' + b.why));
+  assert.deepStrictEqual(bad, [], 'broken translations (node scripts/i18n-translate.js check --texts all):\n' + bad.join('\n'));
+});
+
+test('a document is translated a section at a time, and one that lost a link is refused', () => {
+  const doc = '# Water\n\nBoil it: [how](/library#boil).\n\n## Store\n\n- Cover it.\n';
+  const at = [...tool.docSections(doc)].map(([name, s]) => ({ key: 'library/w.md#' + name, en: s }));
+  assert.deepStrictEqual(at.map((r) => r.key), ['library/w.md#top', 'library/w.md#Store']);
+  const lang = { meta: { code: 'zh' }, words: new Map(), made: new Map(), keepsMade: true };
+  const answers = tool.readAnswers('<!-- 1 -->\n# 水\n\n煮开：[方法](/library#boil)。\n\n<!-- 2 -->\n## 保存\n\n- 盖好。\n');
+  assert.strictEqual(tool.mergeAnswers(lang, at, answers).merged, 2);
+  assert.strictEqual(tool.mergeAnswers(lang, at.slice(0, 1), new Map([[1, '# 水\n\n煮开。']])).refused.length, 1, 'its link is gone');
+  // What the tool writes is what the page lays over the English, and what the tool reads back.
+  const dir = fs.mkdtempSync(path.join(require('os').tmpdir(), 'hos-i18n-'));
+  const en = new Map(at.map((r) => [r.key, r.en]));
+  tool.textsSave('zh', lang, en, ['library/w.md'], dir);
+  const written = fs.readFileSync(path.join(dir, 'zh', 'library', 'w.md'), 'utf8');
+  assert.strictEqual(i18n.layMarkdown(written, doc).trim(), '# 水\n\n煮开：[方法](/library#boil)。\n\n## 保存\n\n- 盖好。');
+  assert.strictEqual(i18n.layMarkdown(written, doc.replace('Cover', 'Always cover')).trim(), '# 水\n\n煮开：[方法](/library#boil)。\n\n## Store\n\n- Always cover it.');
+  assert.deepStrictEqual([...tool.textsLoad('zh', ['library/w.md'], dir).words], [...lang.words]);
+  fs.rmSync(dir, { recursive: true });
+});
+
+test('a line that only moved keeps its translation, and a line that changed does not', () => {
+  const was = ['Boil it.', 'Cover it.', 'Label it.'];
+  const zh = ['煮开。', '盖好。', '贴标签。'];
+  const made = (s) => i18n.fingerprint(s);
+  const lang = { meta: { code: 'zh' }, words: new Map(), made: new Map(), keepsMade: true };
+  was.forEach((s, i) => { lang.words.set('help/w.json#body/' + i, zh[i]); lang.made.set('help/w.json#body/' + i, made(s)); });
+  // A new first line, "Label it." reworded, and the same words in another file.
+  const en = new Map([['help/w.json#body/0', 'Filter it.'], ['help/w.json#body/1', 'Boil it.'], ['help/w.json#body/2', 'Cover it.'], ['help/w.json#body/3', 'Label it well.'], ['help/other.json#body/0', 'Boil it.']]);
+  assert.deepStrictEqual(tool.followMoves(en, lang), ['help/w.json#body/1', 'help/w.json#body/2']);
+  assert.strictEqual(lang.words.get('help/w.json#body/1'), '煮开。');
+  assert.strictEqual(lang.words.get('help/w.json#body/2'), '盖好。');
+  const { sum } = tool.statusOf(en, lang);
+  assert.deepStrictEqual([sum.outdated, sum.missing], [['help/w.json#body/0'], ['help/w.json#body/3', 'help/other.json#body/0']]);
+});
+
+test('a translated text belongs to an English file that is there', () => {
+  // A translation left behind when its English file moved would never show, and no one would know.
+  for (const l of gen.languageList()) {
+    for (const f of l.texts || []) assert.ok(fs.existsSync(path.join(ROOT, 'data', f)), 'data/i18n/' + l.code + '/' + f + ' translates data/' + f + ', which is gone: move or delete it');
+  }
+});
+
+test('a page asks only for a translation that is there, and shows English when it cannot be had', async () => {
+  const asked = [];
+  const answers = { '/data/i18n/zh/a.json': { words: { t: '甲' }, made_from: { t: i18n.fingerprint('A') } } };
+  const en = { meta: { language: 'English' } };
+  const store = { humanity_language: 'zh' };
+  const document = { currentScript: { async: false }, readyState: 'complete', documentElement: { setAttribute() {} }, querySelectorAll: () => [], addEventListener() {}, dispatchEvent() {} };
+  const window = { HOS_I18N_EN: en, HOS_I18N_LANGUAGES: [{ code: 'en', name: 'English' }, { code: 'zh', name: '简体中文', texts: ['a.json', 'broken.json'] }], document };
+  const fetch = (url) => { asked.push(url); return Promise.resolve(answers[url] ? { ok: true, json: async () => answers[url] } : { ok: false, status: 404 }); };
+  class XMLHttpRequest { open() {} send() { this.status = 200; this.responseText = '{"meta":{"language":"简体中文"}}'; } }
+  const localStorage = { getItem: (k) => store[k] || null, setItem() {} };
+  const src = fs.readFileSync(path.join(ROOT, 'web', 'shared', 'i18n.js'), 'utf8');
+  new Function('window', 'document', 'localStorage', 'fetch', 'XMLHttpRequest', 'module', src)(window, document, localStorage, fetch, XMLHttpRequest, undefined);
+  assert.strictEqual(window.i18n.getLanguage(), 'zh');
+  assert.deepStrictEqual(await window.i18n.texts('a.json', { t: 'A' }), { t: '甲' });
+  assert.deepStrictEqual(await window.i18n.texts('none.json', { t: 'A' }), { t: 'A' });
+  assert.deepStrictEqual(asked, ['/data/i18n/zh/a.json'], 'nothing is asked for a file no one translated');
+  assert.deepStrictEqual(await window.i18n.texts('broken.json', { t: 'A' }), { t: 'A' }, 'a failed answer shows the English');
+});
+
+test('the chat command list is drawn in the language chosen, and does what it did', async () => {
+  // The part of chat-ui.js that reads data/commands.json, run with the real file and the real Chinese.
+  const src = fs.readFileSync(path.join(ROOT, 'web', 'chat', 'chat-ui.js'), 'utf8').replace(/\r\n/g, '\n');
+  const from = src.indexOf('let cmdPaletteEnglish');
+  const to = src.indexOf('function getCmdPaletteItems');
+  assert.ok(from > 0 && to > from, 'the part is found');
+  const english = JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'commands.json'), 'utf8'));
+  const chinese = JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'i18n', 'zh', 'commands.json'), 'utf8'));
+  let code = 'zh';
+  let chosen = null;
+  const page = {
+    window: { addEventListener: (name, f) => { if (name === 'languagechange') chosen = f; } },
+    fetch: () => Promise.resolve({ ok: true, json: () => Promise.resolve(JSON.parse(JSON.stringify(english))) }),
+    i18n: { texts: (file, json) => { assert.strictEqual(file, 'commands.json'); return Promise.resolve(code === 'zh' ? i18n.layJson(chinese, json) : json); } },
+  };
+  const vm = require('vm');
+  vm.createContext(page);
+  vm.runInContext('let CMD_PALETTE_DATA = { categories: [] };\n' + src.slice(from, to) + '\nthis.shown = () => CMD_PALETTE_DATA;', page);
+  const drawn = async () => { await new Promise((r) => setImmediate(r)); return JSON.parse(JSON.stringify(page.shown())).categories.flatMap((c) => c.items); };
+  const all = english.categories.flatMap((c) => c.items);
+  const zh = await drawn();
+  assert.strictEqual(zh.length, all.length);
+  zh.forEach((item, i) => {
+    assert.match(item.label, /[\u4e00-\u9fff]/, 'in Chinese: ' + all[i].label);
+    const act = (x) => [x.icon, x.cmd, x.prefill, x.action_id, x.nav_url];
+    assert.deepStrictEqual(act(item), act(all[i]), 'and does what ' + all[i].label + ' did');
+  });
+  code = 'en';
+  chosen();
+  assert.deepStrictEqual((await drawn()).map((x) => x.label), all.map((x) => x.label), 'English again when English is chosen');
+});

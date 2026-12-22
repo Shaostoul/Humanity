@@ -1009,7 +1009,7 @@ fn draw_detail(
         );
         if !o.price_accepts.is_empty() {
             ui.label(
-                RichText::new(tf("market.directory.accepts", &[("list", &o.price_accepts.join(", "))]))
+                RichText::new(tf("market.directory.accepts", &[("list", &o.price_accepts.join(t("common.list_separator")))]))
                     .size(theme.font_size_small)
                     .color(theme.text_secondary()),
             );
@@ -1059,11 +1059,11 @@ fn draw_detail(
             }
             fact(
                 t("market.directory.fact_fulfillment"),
-                o.fulfillment.iter().map(|f| enum_label(f)).collect::<Vec<_>>().join(", "),
+                o.fulfillment.iter().map(|f| enum_label(f)).collect::<Vec<_>>().join(t("common.list_separator")),
             );
             fact(t("market.location_label"), enum_label(&o.location_mode));
             if !o.tags.is_empty() {
-                fact(t("market.directory.fact_tags"), o.tags.join(", "));
+                fact(t("market.directory.fact_tags"), o.tags.join(t("common.list_separator")));
             }
             fact(t("market.directory.fact_updated"), age_line(o.updated_at, now_ms()));
         });

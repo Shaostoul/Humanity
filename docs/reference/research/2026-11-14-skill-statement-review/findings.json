@@ -28,7 +28,7 @@
           "kind": "reworded",
           "key": "skills.first_aid.s3_a",
           "stage": "competent",
-          "text": "I can check whether a person is responding and breathing normally. If they are unresponsive but breathing normally, I put them in the recovery position and keep checking their breathing; if they are not breathing normally (gasps do not count), I call the emergency number and start CPR.",
+          "text": "I can check whether a person is responding and breathing normally. If they are unresponsive but breathing normally, I put them in the recovery position, call the emergency number and keep checking their breathing; if they are unresponsive and not breathing normally (gasps do not count), I call the emergency number and start CPR.",
           "source": {
             "url": "https://www.sja.org.uk/get-advice/first-aid-advice/recovery-position/",
             "date": "clinically reviewed 2025-04-28"

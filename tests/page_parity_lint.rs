@@ -299,7 +299,7 @@ const PARITY_PAIRS: &[ParityPair] = &[
         web: &["web/pages/how-to-app.js"],
         data_file: "how_to/categories.json",
         reads: &[
-            ("src/how_to/library.rs", "std::fs::read(data_dir.join(\"how_to/categories.json\"))"),
+            ("src/how_to/library.rs", "in_language::<CategoriesFile>(data_dir, \"how_to/categories.json\")"),
             ("src/gui/pages/how_to.rs", "Library::load(&data_dir, Some(pages))"),
             ("web/pages/how-to-app.js", "getJson('/data/how_to/categories.json'),"),
         ],
@@ -310,7 +310,7 @@ const PARITY_PAIRS: &[ParityPair] = &[
         web: &["web/pages/how-to-app.js"],
         data_file: "how_to/planned.json",
         reads: &[
-            ("src/how_to/library.rs", "std::fs::read(data_dir.join(\"how_to/planned.json\"))"),
+            ("src/how_to/library.rs", "in_language::<PlannedFile>(data_dir, \"how_to/planned.json\")"),
             ("web/pages/how-to-app.js", "getJson('/data/how_to/planned.json'),"),
         ],
     },

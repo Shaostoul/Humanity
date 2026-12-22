@@ -162,6 +162,7 @@ const reach = require(path.join(WEB, "shared", "reach.js"));
 const fp = require(path.join(WEB, "shared", "friend-pass.js"));
 const W = require(path.join(WEB, "shared", "warnings.js"));
 const report = require(path.join(WEB, "shared", "report.js"));
+const EN = JSON.parse(fs.readFileSync(path.join(ROOT, "data", "i18n", "en.json"), "utf8"));
 const SHIPPED_PRESETS = JSON.parse(fs.readFileSync(path.join(ROOT, "data", "gui", "safety_presets.json"), "utf8"));
 const SHIPPED_WARNINGS = JSON.parse(fs.readFileSync(path.join(ROOT, "data", "safety", "warnings.json"), "utf8"));
 // What kind of file a file is (2026-10-17, /shared/file-risk.js): the shipped list, served to the page, so
@@ -180,6 +181,7 @@ function anything() {
       if (prop === Symbol.toPrimitive) return () => "";
       if (prop === Symbol.iterator) return function* () {};
       if (prop === "then") return undefined;
+      if (prop === "firstChild") return null; // nothing inside: i18n.fill empties an element first
       if (prop === "length") return 0;
       return anything();
     },
@@ -222,6 +224,7 @@ function fakeDom(state) {
     const p = new Proxy(own, {
       get(t, prop) {
         if (prop === "then") return undefined;
+        if (prop === "firstChild") return null; // nothing inside: i18n.fill empties an element first
         if (prop === "innerHTML") return "innerHTML" in t ? t.innerHTML : escapeText(t.textContent);
         if (prop in t) return t[prop];
         return anything();
@@ -454,9 +457,6 @@ async function loadChat(opts = {}) {
   };
   ctx.window = ctx;
   ctx.self = ctx;
-  // The words, by key (web/shared/i18n.js stands here as its key and values): app.js's server
-  // lines and chat-social.js's friend-code lines ask for theirs (the owner branch's seventh review).
-  if (!ctx.i18n) ctx.i18n = { t: (k, v) => k + (v ? ' ' + JSON.stringify(v) : ''), hint() {}, fill(el, k) { el.textContent = k; return el; } };
   const modules = fakeGroupModules();
   ctx.__testImport = async (spec) => {
     if (!modules[spec]) throw new Error("no module " + spec);
@@ -469,7 +469,11 @@ async function loadChat(opts = {}) {
     vm.runInContext(src, ctx, { filename: rel });
   };
   // In index.html's order.
+  run("shared/i18n-en.js");
+  run("shared/i18n.js");
   run("shared/safe-markup.js"); // as the pages load it in their <head> (hosArg, hosNum, hosOn; 2026-11-20)
+  run("shared/i18n-en.js"); // the words, which app.js and the chat's scripts ask for as they load
+  run("shared/i18n.js");
   run("shared/events.js");
   run("shared/roles.js"); // who counts as an admin, as web/chat/index.html loads it before app.js (BUG-332)
   run("chat/bip39-english.js");
@@ -1437,7 +1441,7 @@ test("the setup's state stays on this device: not in the self notes, the account
   const code = settings.slice(start, settings.indexOf("// ── Keyboard Shortcuts", start));
   const ls = fakeStorage();
   const ictx = vm.createContext({
-    localStorage: ls, JSON, holdConfirm: async () => true, alert() {}, loadPrefs() {}, applyPrefs() {},
+    localStorage: ls, JSON, i18n: { t: (k) => k }, holdConfirm: async () => true, alert() {}, loadPrefs() {}, applyPrefs() {},
     FileReader: class { readAsText(f) { this.onload({ target: { result: f.text } }); } },
   });
   vm.runInContext(code + "\n;this.importData = importData;", ictx);
@@ -1560,7 +1564,8 @@ async function reopenGuide(chat) {
   chat.ctx.buildStep = buildStep;
   chat.ctx.generateMnemonic = generateMnemonic;
   assert.ok(built.length > 0, "the guide opened");
-  return { first: built[0], generated, step1: buildStep(1, built[0].mnemonic, built[0].locked) };
+  const phraseStep = chat.fn("onboardSteps")().indexOf(chat.fn("step1")); // after the language, where it is offered
+  return { first: built[0], generated, step1: buildStep(phraseStep, built[0].mnemonic, built[0].locked) };
 }
 
 test("showing the recovery phrase from the chat needs the PIN while it is on, and is free while off", async () => {
@@ -1680,6 +1685,7 @@ function loadSettingsPage(storage, presets) {
     generateMnemonic: async () => { calls.mnemonic++; return PAGE_WORDS.join(" "); },
     exportEncryptedIdentityBackup: async () => { calls.backup++; },
     checkBackupStatus: () => {},
+    i18n: { t: (k) => k, html: (k) => k }, hosEsc: escHtml,
     // The cover (/shared/phrase-cover.js), as a stand-in that keeps what it was handed.
     HosPhraseCover: { words: (host, phrase) => { calls.covered = phrase; } },
     fetch: async (url) => { calls.fetches.push(String(url)); return { ok: true, json: async () => clone(presets || SHIPPED_PRESETS) }; },
@@ -1700,7 +1706,6 @@ test("the settings page refuses the recovery phrase while the setup is on, sayin
   // Its names are protected.js's own.
   const page = loadSettingsPage(fakeStorage());
   assert.equal(page.ctx.SETTINGS_PROTECTED_KEY, P.PROTECTED_STORAGE_KEY, "the same storage key");
-  assert.equal(page.ctx.SETTINGS_PHRASE_NEEDS_PIN, P.PROTECTED_LABELS.phrase_needs_pin, "the same line");
   assert.equal(page.ctx.SETTINGS_PRESETS_URL, P.PROTECTED_PRESETS_URL, "the same preset file");
   // It reads the setup as protected.js does: off only when nothing is kept or it says it is off.
   const raws = [null, "", '{"on":false}', "{}", "null", "[]", "garbage{", '"x"', JSON.stringify(P.protectedStateNew(PRESET, null, [], ME))];
@@ -1747,6 +1752,14 @@ test("the settings page refuses the recovery phrase while the setup is on, sayin
   await ap.ctx.settingsOpenSeed();
   assert.ok(ap.calls.fetches.includes(P.PROTECTED_PRESETS_URL), "the page asked for the preset file");
   assert.deepEqual(ap.lines(), ["Altered words for the PIN line."], "the file's own label wins");
+
+  // A file with no such label: the line is protected.js's own, asked for by its key.
+  const bare = clone(SHIPPED_PRESETS);
+  delete bare.presets[0].labels;
+  const bp = loadSettingsPage(storage, bare);
+  await bp.ctx.settingsOpenSeed();
+  assert.deepEqual(bp.lines(), ["protected.phrase_needs_pin"], "the line's key (this page's i18n here gives the key back)");
+  assert.equal(EN.protected.phrase_needs_pin, P.PROTECTED_LABELS.phrase_needs_pin, "whose words are protected.js's");
 });
 
 // ── 20. Forgot the PIN: only the setup's own identity ────────────────────

@@ -48,28 +48,47 @@
   const PICTURE_CHOICES = Object.freeze(['friends', 'nobody']);
   const DEFAULTS = Object.freeze({ accept: 'friends', pictures: 'friends', attach: true });
 
+  /** A word by its key: the page's own i18n, or the English table where there is none (the tests). */
+  function say(key, vars) {
+    if (root.i18n && typeof root.i18n.t === 'function') return root.i18n.t(key, vars);
+    let cur = root.HOS_I18N_EN;
+    if (!cur && typeof module === 'object' && module && module.exports) cur = require('../../data/i18n/en.json');
+    for (const part of key.split('.')) cur = cur && typeof cur === 'object' ? cur[part] : undefined;
+    if (typeof cur !== 'string') return key;
+    return cur.replace(/\{\{(\w+)\}\}/g, (m, name) => (vars && vars[name] !== undefined ? String(vars[name]) : m));
+  }
+
+  // Each by key (data/i18n/en.json, the desktop app's own where it says the same), read when it is
+  // shown, never once at load, so choosing another language changes it.
   const WORDS = Object.freeze({
-    group: 'Files in messages',
-    intro: 'Files sent to you in direct messages and groups. This device decides what it downloads: the server cannot see which messages carry a file.',
-    accept: 'Accept files from',
-    acceptChoices: Object.freeze({ nobody: 'Nobody', friends: 'Friends', anyone: 'Anyone I talk to' }),
+    get group() { return say('files.in_messages.title'); },
+    get intro() { return say('files.in_messages.web_intro'); },
+    get accept() { return say('files.in_messages.accept_from'); },
+    acceptChoices: Object.freeze({
+      get nobody() { return say('files_policy.accept_from.nobody'); },
+      get friends() { return say('files_policy.accept_from.friends'); },
+      get anyone() { return say('files_policy.accept_from.anyone'); },
+    }),
     acceptExplain: Object.freeze({
-      nobody: 'No file sent to you is downloaded until you press Accept on it, a friend\'s included. You can still send files.',
-      friends: 'Files from your friends open as usual. Anyone else\'s waits until you press Accept on it.',
-      anyone: 'Files from anyone who can message you open as usual.',
+      get nobody() { return say('files.in_messages.web_accept_nobody'); },
+      get friends() { return say('files.in_messages.web_accept_friends'); },
+      get anyone() { return say('files.in_messages.web_accept_anyone'); },
     }),
-    published: 'People who send you a file are told who you accept files from, so they know before they send.',
-    pictures: 'Show pictures without asking from',
-    pictureChoices: Object.freeze({ friends: 'Friends', nobody: 'Nobody' }),
+    get published() { return say('files.in_messages.web_published'); },
+    get pictures() { return say('files.in_messages.show_pictures_from'); },
+    pictureChoices: Object.freeze({
+      get friends() { return say('files.in_messages.friends'); },
+      get nobody() { return say('files.in_messages.nobody'); },
+    }),
     picturesExplain: Object.freeze({
-      friends: 'A friend\'s picture shows at once. Anyone else\'s waits for a click.',
-      nobody: 'Every picture waits for a click, a friend\'s too.',
+      get friends() { return say('files.in_messages.web_pictures_friends'); },
+      get nobody() { return say('files.in_messages.web_pictures_nobody'); },
     }),
-    picturesProtected: 'With the protected setup on, every picture waits for a click.',
-    attach: 'Show the attach button in private conversations',
-    attachOffExplain: 'The attach button is hidden in direct messages and groups, and files pasted or dropped there are not sent. You still receive files as set above.',
-    attachOff: 'Sending files in direct messages and groups is turned off in Safety, under Files in messages.',
-    accepted: 'Accept',
+    get picturesProtected() { return say('files.in_messages.web_pictures_protected'); },
+    get attach() { return say('files.in_messages.attach_button'); },
+    get attachOffExplain() { return say('files.in_messages.web_attach_off_about'); },
+    get attachOff() { return say('files.in_messages.web_attach_off'); },
+    get accepted() { return say('chat.transfer_rows.accept'); },
   });
 
   /** The settings from what was kept: anything missing or not one of the choices is the default. */
@@ -137,9 +156,8 @@
   /** The card's words for a file that was not downloaded: "Ann sent a file. You accept files only from friends. Accept this one?" */
   function askWords(name, settings) {
     const s = settingsFrom(settings);
-    const who = String(name || '').trim() || 'Someone';
-    const rule = s.accept === 'nobody' ? 'You do not accept files in messages.' : 'You accept files only from friends.';
-    return `${who} sent a file. ${rule} Accept this one?`;
+    const sender = String(name || '').trim() || say('chat.incoming.someone');
+    return say(s.accept === 'nobody' ? 'files_policy.not_accepted_nobody' : 'files_policy.not_accepted_friends', { sender });
   }
 
   /** What the profile publishes: "nobody", "friends" or "anyone". */
@@ -262,9 +280,9 @@
    */
   function senderLine(name, theirValue, iAmTheirFriend) {
     const v = acceptsFilesOf(theirValue);
-    const who = String(name || '').trim() || 'They';
-    if (v === 'nobody') return `${who} does not accept files in messages. Their app will ask them before it downloads this one.`;
-    if (v === 'friends' && !iAmTheirFriend) return `${who} accepts files only from friends. Their app will ask them before it downloads this one.`;
+    const who = String(name || '').trim() || say('files.in_messages.this_person');
+    if (v === 'nobody') return say('files_policy.sender_nobody', { name: who });
+    if (v === 'friends' && !iAmTheirFriend) return say('files_policy.sender_friends_only', { name: who });
     return null;
   }
 

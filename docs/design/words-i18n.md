@@ -1,15 +1,17 @@
 # Words (i18n): every word a person reads, by key, from one file for both apps
 
-**Status (2026-12-11):** built. The word system since 2026-10-22 (the ELI5 mandate; the module
+**Status (2026-12-21):** built. The word system since 2026-10-22 (the ELI5 mandate; the module
 moved from `gui::i18n` into the core crate on 2026-10-31), the glossary marks since 2026-10-23,
-hints by key since 2026-10-22, the first run's language step since 2026-12-08. English is complete
-(`data/i18n/en.json`, 10,957 words on 2026-12-11); Spanish, French, Japanese and Chinese files exist
-with 40 keys each (a few menu and common words, the chat's status words and the first run's
-language step), so nearly everything shows in English in those languages today.
-**Code:** `crates/humanity-core/src/i18n.rs` (native), `web/shared/i18n.js` and the generated
+hints by key since 2026-10-22, the first run's language step since 2026-12-08, translations that
+know their English since 2026-12-21 (section 9), the longer texts with them (section 10). English is complete (`data/i18n/en.json`, 15,425
+lines, about 145,000 words on 2026-12-21). Simplified Chinese is being translated since 2026-12-21
+(the operator: "Can we add the mandarin translation?"); Spanish, French and Japanese have 39 lines
+each, so nearly everything shows in English in those three.
+**Code:** `crates/humanity-core/src/i18n.rs` and `i18n_texts.rs` (native), `web/shared/i18n.js` and the generated
 `web/shared/i18n-en.js` (web), `src/gui/widgets/hint.rs`, `src/gui/widgets/glossary_text.rs`,
 `src/gui/glossary.rs`, `web/shared/glossary.js`, `scripts/i18n-add.js`, `scripts/gen-i18n.js`,
-`scripts/i18n-web.js`. **Data:** `data/i18n/<code>.json`, `data/glossary.json`.
+`scripts/i18n-web.js`, `scripts/i18n-translate.js`. **Data:** `data/i18n/<code>.json`,
+`data/i18n/translating/` (what a translator works from), `data/glossary.json`.
 **Related:** [ui-system.md](ui-system.md) sections "Words", "The glossary on every page" and
 "Hints" (the rules for page authors, not repeated here), [gui-architecture.md](gui-architecture.md),
 [web-shell.md](web-shell.md), [typography.md](typography.md) (drawing every writing system).
@@ -32,7 +34,9 @@ in ui-system.md.
 `data/i18n/en.json` is nested JSON; a key is the dotted path to a string
 (`{"calculator": {"title": "Calculator"}}` is `calculator.title`). Keys are `<page>.<thing>`, lower
 case with underscores; shared words live under `common`. Each file has a `meta` object
-(`language`, its own name such as "Español"; `code`; `direction`, `ltr` or `rtl`). Strings may hold
+(`language`, its own name such as "Español"; `code`; `direction`, `ltr` or `rtl`; `made_by`, `ai`
+for a translation AI made, which the language choice then says). A translation may end with
+`made_from` (section 9). Strings may hold
 `{{name}}` placeholders and `[[term]]` or `[[shown|term]]` glossary marks. A count has two keys,
 `key.one` and `key.other`.
 
@@ -50,7 +54,11 @@ case with underscores; shared words live under `common`. Each file has a `meta` 
 3. **Languages that exist only on disk** (a new translation dropped into `data/i18n/`) are added.
 4. **English is moved to index 0**, the fallback every lookup ends at.
 
-Each language keeps two maps: the words with marks removed (what `t` returns) and the words as
+That much says only who each language is. **Its words are read the first time something asks for
+them** (`words`, 2026-12-21): a person reads one language, and a whole translation is as big as
+English, so the others cost nothing at start.
+
+Each language read keeps two maps: the words with marks removed (what `t` returns) and the words as
 written (what `t_marked` returns). The language in use is an index (`CURRENT`);
 `set_language(code)` changes it and returns false for a code no file provides. `config.rs` applies
 the saved `language` field of `config.json` at start (falling back to `en`), Settings > Appearance
@@ -80,9 +88,13 @@ run side by side in one process and most compare English words.
 `web/shared/i18n-en.js` is generated from en.json by `node scripts/gen-i18n.js` and sets
 `window.HOS_I18N_EN` (and `HOS_I18N_LANGUAGES`, every language by its own name), so English is there
 the moment a page loads, without a fetch. `web/shared/i18n.js` keeps English as its fallback and
-fetches another language from `/data/i18n/<code>.json` (the deploy publishes the tracked JSON files,
-[web-shell.md](web-shell.md) 2.6), firing a `languagechange` event when it arrives so a page can
-redraw. The choice is kept in `localStorage` `humanity_language`; the shell calls `i18n.load()` on
+reads another language from `/data/i18n/<code>.json` (the deploy publishes the tracked JSON files,
+[web-shell.md](web-shell.md) 2.6). Someone reading English fetches none of it. For a person who chose
+another language, `i18n.js` reads that one file in step with the page, before the page's own scripts
+run (`preload`, 2026-12-21): most of the site is built by scripts as it loads, and fetched later the
+words arrived after the page was already drawn in English. A choice made in Settings loads the page
+again for the same reason. `location /data/` in `scripts/nginx/humanity.conf` sends the file packed.
+A `languagechange` event fires when a language is loaded, for a page that redraws itself. The choice is kept in `localStorage` `humanity_language`; the shell calls `i18n.load()` on
 every page. Any key a language lacks shows the English; a key English lacks shows the key. A page
 loads both files itself, at the top of `<body>` before its own scripts, since the copies the shell
 adds run too late for a page that builds as it loads ([web-shell.md](web-shell.md) 2.1, BUG-586).
@@ -156,7 +168,7 @@ The full table and the exemptions: ui-system.md, "Hints".
 
 - **Callers:** every page and widget (`t`, `tf`, `tn`, `t_marked`, `.hint`), the systems crate's
   notices (the reason the module sits in the core crate), the menu file (`navigation.json` names
-  word keys, checked when read), the help topics are NOT keyed yet (section 6).
+  word keys, checked when read), the help topics and other longer texts are files of their own (section 10).
 - **Settings key:** `config.json` `language`; the website's `localStorage` `humanity_language`.
 - **The app's own voice in chat** (`src/gui/state_types/app_voice.rs`): a chat line carries the
   app's mark only when it was built from an i18n key written as a literal in the code, so text a
@@ -174,7 +186,8 @@ code, a new control without a hint) and on FEWER (asking for the win to be locke
 | `tests/i18n_lint.rs` `native_ui_literals_only_shrink` | words written into UI calls per Rust file (`I18N_DUMP=<file>` lists them) | `tests/i18n_literal_budget.txt` |
 | `tests/i18n_lint.rs` `every_key_the_code_asks_for_is_in_english` | a key in the source that en.json lacks | none: always zero |
 | `scripts/check-held-i18n-keys.js` (2026-12-15) | a key-shaped literal anywhere in Rust code (a `label_key()` fn, a data array, a key another crate returns) that en.json lacks | none: always zero |
-| `tests/i18n_lint.rs` `every_language_file_is_a_subset_of_english` | a translation holding a key English no longer has | none |
+| `tests/i18n_lint.rs` `every_language_file_is_a_subset_of_english` | a translation with a key English never had, or a placeholder its English lacks (an outdated line is left alone: section 9) | none |
+| `scripts/tests/i18n-translate.test.js` (2026-12-21) | a translation that lost a placeholder, a glossary mark, a tag, a line break or half of a pair; the website showing an outdated line | none |
 | `tests/i18n_lint.rs` `native_hint_coverage_only_grows` | controls without a hint per page (`HINT_REPORT=1`) | `tests/hint_budget.txt` |
 | `scripts/tests/i18n-web.test.js` | `i18n-en.js` is current; words written into each web file | `scripts/tests/fixtures/i18n-web-budget.txt` |
 | `scripts/tests/i18n-before-page-web.test.js` (2026-12-20, BUG-586) | a page script asking for words before the page has loaded `i18n-en.js` then `i18n.js` | none: always zero |
@@ -190,22 +203,20 @@ local helper named like a UI call has its string arguments counted (ui-system.md
 
 ## 6. Limits and known gaps
 
-- **Translations are nearly empty.** The four other languages have about 40 keys each; everything
-  else shows in English. Languages with more than two plural forms will need more keys and a
+- **Three translations are nearly empty.** Spanish, French and Japanese have 39 lines each;
+  everything else shows in English. Languages with more than two plural forms will need more keys and a
   change to `tn` and `i18n.tn` (the module's own note).
 - **No live reload of words** on the desktop: the catalog is built once per run.
-- **Help topics are not keyed.** `data/help/topics.json` carries English titles and paragraphs
-  directly (with inline HTML for the web), outside the word system and its ratchets.
-- `web/shared/i18n.js`'s header still calls itself "the web twin of src/gui/i18n.rs"; the module
-  has been `crates/humanity-core/src/i18n.rs` since 2026-10-31.
+- **Help topics keep their English in their own file**, `data/help/topics.json` (with inline HTML for
+  the web), outside the ratchets; they translate as a longer text (section 10).
 - Budgets are still above zero for many files: words written into code remain across older pages,
   shrinking as pages are touched.
 
 ## 7. What is next
 
-Written: [PRIORITIES.md](../PRIORITIES.md), "TIER 3: UX accessibility (the ELI5 mandate)". Suggestions,
-not written plans: key the help topics into en.json so they translate and fall under the ratchet;
-correct the stale path in `i18n.js`'s header.
+Written: [PRIORITIES.md](../PRIORITIES.md), "TIER 3: UX accessibility (the ELI5 mandate)". For the
+longer texts, section 10's list. Still to do before a translated page reads whole: the words the two
+ratchets of section 5 count, written straight into code, show in English in every language.
 
 ## 8. Where to look
 
@@ -218,5 +229,126 @@ correct the stale path in `i18n.js`'s header.
   `web/shared/glossary.js`, `data/glossary.json`.
 - `src/gui/pages/title_language.rs` (the first-run step), `src/gui/pages/settings.rs`
   `language_picker`.
+- `scripts/i18n-translate.js` and `data/i18n/translating/`: section 9.
 - Tests: `tests/i18n_lint.rs`, `tests/terminology_lint.rs`, `scripts/tests/i18n-web.test.js`,
+  `i18n-translate.test.js`,
   `hints-web.test.js`, `glossary-terms.test.js`, `a11y-web.test.js`, `i18n-add-merge.test.js`.
+
+## 9. Translations: made from a known English, and kept current (2026-12-21)
+
+English changes many times a day, in several lanes at once, and nobody who changes it can write
+Chinese. So a translation has to go stale safely, be easy to find when it has, and never stand in
+the way of the person changing the English.
+
+**A translation remembers its English.** Beside its words, `data/i18n/zh.json` keeps `made_from`: for
+each key, the fingerprint of the English the words were made from (FNV-1a over the UTF-8 bytes,
+folded to six hex digits; `fingerprint` in `i18n.rs` and `i18n.js`, held equal by
+`scripts/tests/fixtures/i18n-fingerprint.json`). When the English has changed since, or is gone, the
+line is **outdated**:
+
+- **Both apps show the English for it.** An old translation can say something no longer true ("kept
+  for 30 days" when it is 7), and a wrong promise about a key, a deletion or money costs more than a
+  line in another language. The same rule already covered a word not translated yet.
+- **No check fails.** Every test leaves an outdated line alone, so changing or deleting English never
+  turns another lane's push red, and nobody edits a language file they cannot read.
+- **`node scripts/i18n-translate.js status` counts them**, for every language; `status zh --list` shows
+  each with the English now and the translation it had.
+
+A line with no fingerprint always shows: a word someone changed on their own computer in Notepad is
+theirs. In the repository every line of a file that keeps `made_from` must have one (`check`).
+
+**Making and refreshing a translation**, the same four steps for ten lines or fifteen thousand:
+
+1. `node scripts/i18n-translate.js batch zh --out <dir>` writes everything missing or outdated into
+   files of about 4,500 words, whole pages together, each line with its number, key and English.
+2. Someone, or an agent, reads `data/i18n/translating/zh-terms.json` (the rules, and the one Chinese
+   word for each concept that repeats) and writes `<name>.zh.txt` beside each file.
+3. `merge zh <files>` checks each line (placeholders, glossary marks, tags, line breaks), refuses a
+   broken one by name, merges the rest with their fingerprints.
+4. A second reader goes through `pairs zh --out <dir>` (English and Chinese side by side) and answers
+   with corrections only, merged with `--partial`. `terms zh` and `labels zh` list the lines that use
+   another word than the terms list's, or name a button by another name than the button's own.
+
+`set zh nav.home "首页"` changes one line, as for a correction a reader sends.
+
+**The careful words get a second check that cannot lean on the English.** `data/i18n/translating/careful.json`
+names the words where a mistake costs someone their account, files, money, safety or health. For
+those (`pairs zh --careful`), someone who sees only the Chinese writes down in English what it tells
+them, and that is compared with the real English.
+
+**It says who made it.** `meta.made_by: "ai"` in the language's file puts one plain line beside the
+language choice, in the first run and in Settings on both apps: AI translated these words, no native
+speaker has checked them all, and the Bugs page takes corrections.
+
+**A new language** needs `data/i18n/<code>.json` with its `meta`, a
+`data/i18n/translating/<code>-terms.json`, and the same four steps. The five languages in `BUILT_IN`
+(`i18n.rs`) also travel inside the exe.
+
+## 10. The longer texts (2026-12-21)
+
+Not every word lives in `en.json`. The dictionary, the help beside each page, the how-tos and the
+Library's documents are data files of their own, read by both apps, and some carry more than words: a
+how-to has a hash of its reviewed text, a glossary entry has links, a document is fetched by name.
+
+**A translation is a file beside the English, never in it.** `data/glossary.json` in Chinese is
+`data/i18n/zh/glossary.json`: the same path, under the language's folder.
+
+- For a JSON file it holds `words` and `made_from`, each by the way to the English string:
+  `terms/sheave/definition`, `steps/heat/text`. A thing in a list goes by its own `id` (or `file`)
+  where it has one, so adding a step above another moves nothing.
+- For a document it holds the translated sections, one for each `## ` heading, each under a comment
+  naming the English section it was made from (`<!-- made_from a1b2c3 Its heading -->`).
+
+**Laid over the English as it is read**, by section 9's rule: a string or section whose English has
+changed shows in English. The desktop app's `humanity_core::i18n_texts` (`json`, `markdown`) and the
+website's `i18n.texts(file, english)` do it, held to the same cases by
+`scripts/tests/fixtures/i18n-texts.json`. The how-to's check and its hash stay those of the English a
+reviewer read, and a translated one says beside its review that the translation was not checked. The
+website asks only for files `scripts/gen-i18n.js` found (`texts` in `HOS_I18N_LANGUAGES`). When a person chooses another language, the desktop app reads them again
+(`gui/texts.rs`, `i18n_texts::PerLanguage`).
+
+**What is translatable is data**: `data/i18n/translating/texts.json` names each file and which of its
+fields are words. Every command of section 9 takes `--texts` with a name from that file
+(`dictionary`, `help`, `how-to`, `library`, ...) or `all`. A document is translated once it is in
+`library`'s list, a section at a time: `batch` writes each section as Markdown under a line with its
+number, and `merge` refuses one that lost a heading, a link, a list item, a table row or a code
+sample. The Library shows the titles of translated documents in the reader's language and the others
+in English, so a reader sees from the shelf which are translated. A document AI translated says so under its
+title, and that the English original is the one that counts (`library.translated_by_ai`).
+
+The chat's command list on the website (`data/commands.json`) is among them: its labels change, what
+each one does never.
+
+A line of such a file is known by its place, so a paragraph added near the top of a help topic moves
+every one below it, and until the next `batch` those show in English. `batch` puts back each line
+that only moved, found by its English's fingerprint, and hands out only what is really new or changed.
+
+**The words that keep a person safe** are among them, and first after the help: the reasons for a
+report, the warnings under messages, the warnings about files, help outside the server and the
+protected setup (`data/safety/`, `data/gui/safety_presets.json`). Only their words change with the
+language; the ids, numbers and rules come from the English file. The desktop app reads them so
+(`src/net/`, `gui/texts.rs`), and the website through `i18n.texts`. The names of the bodies that take
+reports stay as they are, so a person can find them. The phrases a warning looks for are English
+still: a scam written in Chinese raises none.
+
+Another data file with words in it (item, plant and quest names are the ones a player meets most)
+needs a line there and one call where it is read. `loaders.rs` `read_data_json` already makes that
+call for every file it reads.
+
+**The Library: which documents.** It holds 305 documents, 1.6 million words, and most should not be
+translated. The proposal, in order:
+
+1. **What a person agrees to or relies on, and what this is** (12 documents, 22,000 words,
+   translated 2026-12-21): the privacy policy, what is protected, who can read your messages, the
+   content policy, unfinished software, the overview, getting started, the Humanity Accord and its
+   absolute prohibitions, the mission, how HumanityOS helps, what to expect playing.
+2. **Real-life guides that hold anywhere** (about 150,000 words): safe water, first aid, wounds,
+   burns, heat and cold, hygiene, food keeping, growing food. Each needs more than a translation. They
+   name American agencies, telephone numbers and rules, so the Chinese must say which country a rule
+   or number belongs to and give the reader's own (120, 119 and 110 in mainland China), checked
+   against that country's own sources as the English was against its sources.
+3. **Making things for the game, and running a server** (about 75,000 words): the guides in Creating
+   Content and Running Your Own Server, when someone who reads Chinese asks.
+4. **Left in English:** project history, research findings, design and contributor documents (they
+   change daily and their readers work in English), the guides about Silverdale's own land and
+   weather, and the United States Constitution.

@@ -21,6 +21,7 @@ use glam::DVec3;
 use serde::Deserialize;
 
 use humanity_core::cosmos::{body_world_position_3d_au, find_body, SolBody};
+use humanity_core::i18n::t;
 use crate::gui::theme::Theme;
 use crate::gui::widgets::label_placer::LabelPlacer;
 use crate::gui::GuiState;
@@ -158,8 +159,8 @@ pub(super) fn draw_layer_bar(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiSt
     let mut ui = ui.new_child(egui::UiBuilder::new().max_rect(bar).layout(egui::Layout::right_to_left(egui::Align::Center)));
     let mut used = Rect::NOTHING;
     // Right to left: Diagram at the far right, then the layers last to first.
-    let diagram_label = if state.tools.maps.diagram { "Diagram: on" } else { "Diagram: off" };
-    let r = toggle_button(&mut ui, theme, diagram_label, state.tools.maps.diagram, "Diagram: spaces the orbits by the logarithm of their distance and enlarges every body, like a textbook orrery. Not to scale. Off is true scale.");
+    let diagram_label = if state.tools.maps.diagram { t("maps.diagram.on") } else { t("maps.diagram.off") };
+    let r = toggle_button(&mut ui, theme, diagram_label, state.tools.maps.diagram, t("maps.diagram.hint"));
     used = used.union(r.rect);
     if r.clicked() {
         state.tools.maps.diagram = !state.tools.maps.diagram;

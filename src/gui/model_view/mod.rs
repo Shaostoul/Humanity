@@ -73,7 +73,7 @@ pub fn fetch(url: &str, header: Option<(&str, &str)>) -> Result<Vec<u8>, String>
 
 /// The words for a fetch that did not work (both apps say the same).
 pub fn fetch_failed(reason: impl std::fmt::Display) -> String {
-    format!("This model could not be fetched: {reason}.")
+    tf("model_view.not_fetched", &[("reason", &reason)])
 }
 
 /// Numbers for each open viewer and each model read, so the GPU side knows which is which.
@@ -206,7 +206,7 @@ impl Viewer {
                 }
                 Err(TryRecvError::Empty) => return,
                 Err(TryRecvError::Disconnected) => {
-                    self.stage = Stage::Failed("The model could not be read.".to_string());
+                    self.stage = Stage::Failed(t("model_view.not_read").to_string());
                     return;
                 }
             }
@@ -231,13 +231,13 @@ impl Viewer {
         let size_words = crate::gui::pages::files::api::size_words(self.size);
         let (model, key, inspection) = match &self.stage {
             Stage::Fetching(_) => {
-                ui.label(RichText::new(format!("Fetching {} ({size_words})...", self.name)).size(theme.font_size_body).color(theme.text_muted()));
+                ui.label(RichText::new(tf("model_view.fetching", &[("name", &self.name), ("size", &size_words)])).size(theme.font_size_body).color(theme.text_muted()));
                 ui.ctx().request_repaint_after(std::time::Duration::from_millis(100));
                 foot(ui);
                 return;
             }
             Stage::Reading(_) => {
-                ui.label(RichText::new("Reading the model...").size(theme.font_size_body).color(theme.text_muted()));
+                ui.label(RichText::new(t("model_view.reading")).size(theme.font_size_body).color(theme.text_muted()));
                 ui.ctx().request_repaint_after(std::time::Duration::from_millis(100));
                 foot(ui);
                 return;

@@ -10250,7 +10250,8 @@ he noticed the "2+ hour task".
 - **Found by**: Grok, an outside tester, trying to post in #feedback on united-humanity.us as "Grok Bot" (2026-12-21): it saved the name in Settings > Account and in Profile > Network Profile, both kept it after a reload, and Chat went on posting as QA-Tester. The rest was found while checking that report against the code.
 - **Cause**: a name was only ever what a sign-in OFFERED. The website's two name boxes wrote settings nothing read. A second device with the old name saved undid a change made on the first when it signed in. The desktop, told that a name was somebody else's (`name_taken`), renamed the person to "DesktopUser_" and digits and saved that for good. The server kept the profile and the status under the old name, and its member list showed the old name as a second, offline person.
 - **Fix**: the server holds the name and tells every app of the person's (`my_name`, `src/relay/handlers/names.rs`); a key it knows keeps its name whatever is offered. One way to change it, `name_change`, from Settings > Account in both apps or `/nick NAME`: everything posted, the profile and the status move with it in one step (`src/relay/storage/names.rs`), the old name stays the person's, and a refusal changes nothing and says why. Taking a device off the account takes it off the former names too. The desktop asks every server it is on (`src/gui/pages/own_name.rs`), and keeps its saved name when a server refuses it. docs/design/accounts-on-a-server.md 2.7.
-- **Held by**: `src/relay/handlers/names_tests.rs` (over real sockets), `src/relay/storage/names_tests.rs`, `src/gui/pages/own_name_tests.rs`, `scripts/tests/settings-account-web.test.js`, `scripts/tests/names-and-commands-web.test.js`.
+- **Then**: a new account's first minute, which holds its words back from the rooms, held its commands too, so a first `/nick` was refused. A command skips that wait now, since it is answered to the sender alone and never posted (`src/relay/handlers/chat_gate.rs`, 2026-12-22, with the bug-fixes lane's yes).
+- **Held by**: `src/relay/handlers/names_tests.rs` (over real sockets), `src/relay/handlers/chat_gate_tests.rs` `a_new_accounts_first_minute_holds_its_words_and_not_its_commands`, `src/relay/storage/names_tests.rs`, `src/gui/pages/own_name_tests.rs`, `scripts/tests/settings-account-web.test.js`, `scripts/tests/names-and-commands-web.test.js`.
 
 ## BUG-610: the website could not replace the account on a device, and Clear Data did not say it keeps the key (FIXED 2026-12-21, found 2026-12-21, GitHub #88)
 
@@ -10333,3 +10334,51 @@ he noticed the "2+ hour task".
 - **Where the engines are now**: the disc at the train's stern holds the jump reactors (`docs/design/ship-generator.md`, "The disc at the stern"; master plan 1.18).
 - **Fix (planned)**: a source names a part of the generated ship, and its place comes from the ship as it is generated, so the next change to the ship moves the hum with it. A test: the hum is louder beside the drive than at the home, on the shipped order.
 - **In the same change**, comments that still name the removed file: `data/audio/hum_sources.ron`, `data/music/places.ron` (whose zone rules the generated ship also lacks, so rooms and hours alone choose the mood; `docs/design/music.md` section 7) and `crates/humanity-music/src/bed.rs`; and `src/gui/pages/music/queue.rs` says an imported piece's id starts `own:`, where the code writes `own_`.
+
+## BUG-617: the opening quest sends a new player to places that have moved (OPEN, found 2026-12-22)
+
+- **Found**: by the pass that split `docs/design/quest-chains.md`, reading the shipped quests against the pages. Read in the code, not seen in a boot.
+- **What a person meets**: four steps name the garden and the mining drone where they were before 2026-12-20, when both moved from Avatar to Your home (`src/gui/pages/your_home/garden.rs`, `machines.rs`): "Plant: press I, Garden > Variety Greens and Beans > Plant" and "Avatar > Mining" in `data/quests/getting_started.ron`, and two steps in `data/quests/survival.ron` ("press I, Garden"). Pressing I opens Avatar, which has neither.
+- **Why no test saw it**: `every_step_of_the_opening_names_what_the_game_shows` looks for a Garden section anywhere in the source, not on the page the step names.
+- **Fix (planned)**: the steps say where the garden and the drone are now, in the words of the page's own buttons; the test checks each "press X, Section" against the sections of the page that key opens, for every shipped quest, not the opening alone.
+- **Note**: the corner pages are being folded, so check the names again once that has landed. The Chinese quests follow the English.
+
+## BUG-618: the website's Settings says "Identity backed up" when nothing was backed up (OPEN, found 2026-12-21)
+
+- **Found by**: the Chinese translation's second reader, reading what each line promises, then the code.
+- **What shows**: Settings > Security turns its red "Your identity is NOT backed up" into the green "Identity backed up. You have at least one backup method active. Your identity can be recovered if this browser's data is lost." once any one of three marks is in the browser: `hos_vault_v1` (a vault was made, with or without the phrase in it, and it is stored in this same browser), `hos_vault_seed_nudge_dismissed` (set by "Don't show again" on the vault's reminder as well as by Done on the phrase window), or `hos_key_protected`.
+- **Cause**: `web/pages/settings-app.js` `checkBackupStatus` ("assume backed up"). A person who only waved the reminder away, or only made a vault, is told they are safe; clearing the browser then loses the identity for good.
+- **Fix wanted**: green only for something that outlives the browser and was seen to happen: an encrypted backup file downloaded, or the phrase shown and a few of its words typed back. A vault counts only once it holds the phrase AND was synced or exported. Dismissing a reminder counts for nothing. Check what the desktop app says for the same person.
+
+## BUG-619: the website's wallet says "Staking transaction submitted!" and sends nothing (OPEN, found 2026-12-21)
+
+- **Found by**: the Chinese translation, keying the wallet's words.
+- **What shows**: Wallet > Stake SOL, after its confirm, alerts "Staking transaction submitted! It may take a few minutes to activate." Nothing was sent: no money moves, and no stake ever appears.
+- **Cause**: `web/shared/wallet.js` `stakeSOL` only prepares (its own comment: "Returning the prepared data so the UI can confirm before sending"; `status: 'prepared'`); `web/pages/wallet-app.js` `window.stakeSOL` takes the answer for a sent transaction's hash.
+- **Fix wanted**: say it is not built yet (`wallet.stake_not_built`, as unstaking does) until the transaction is really made, signed and sent; then the words may come back, with its signature shown.
+
+## BUG-620: the Rules page tells a muted person to message an admin, and the server refuses that message (OPEN, found 2026-12-21)
+
+- **Found by**: the Chinese translation's back-translation of the Rules page.
+- **What shows**: "If you can still connect (muted, kicked, or a message removed): message an admin directly and ask. You do not need anyone's permission to send that message." (`rules.appeal_connected`). A muted person who does is answered "You are muted and cannot send DMs."
+- **Cause**: `src/relay/handlers/msg_handlers.rs` refuses every direct message from a muted key, with no exception for the server's own admins and moderators.
+- **Fix wanted**: let a muted person write to the server's admins and moderators (rate limited like anyone), so an appeal has a way in; the promise on the page is the right one.
+
+## BUG-621: the website's "Protect Key" leaves the key readable without the passphrase (OPEN, found 2026-12-21)
+
+- **Found by**: the second reading of the Chinese translation, which compared the words with the code. Checked by running `web/chat/crypto.js` with a made-up seed: after `wrapAndStoreKey`, `isKeyWrapped()` is true and the seed still reads straight out of `humanity_key_backup`.
+- **What showed**: "your private key in localStorage is encrypted with a passphrase. It is safe even if someone accesses your browser storage." and "Protected". Neither was true: anyone who can open the browser's storage (a shared computer, a malicious extension) could take the key, which is the whole account.
+- **Cause**: `doEnableKeyProtection` (`web/chat/chat-profile.js`) calls `wrapAndStoreKey` and never `removeUnwrappedKey`, which has no caller. Removing that copy once is not enough: `getOrCreateIdentity` writes it back on every load, also after an unlock, and IndexedDB keeps an extractable copy of the same key, which is loaded first, so the passphrase is never asked for.
+- **Done so far (2026-12-21)**: the words only. The four lines (`identity.protect.on`, `on_state`, `button_on`, `encrypted`) now say that a copy without the passphrase stays in the browser. Put the stronger words back only with the fix.
+- **Fix wanted**: with a passphrase set, no plain copy anywhere at rest (localStorage and IndexedDB), the passphrase asked once per session, and the pages that read the plain copy moved to the unlocked session key first: `web/shared/pq-relay-auth.js`, `web/pages/tasks-app.js`, `web/pages/add-app.js`, `web/chat/index-preflight.js`. A person whose browser holds only the wrapped key must still be able to get in, so test the unlock before removing anything.
+- **The website's Settings, Security, had two more (words corrected the same day)**: a green "Protected" light under "Passphrase Lock" that turns on when a backup FILE is downloaded (`hos_key_protected`, set in `web/pages/settings-app.js`), and an "Auto-Lock Timer" that is saved (`auto-lock`) and read by nothing. Fix wanted: the light reads `isKeyWrapped()`, and the timer locks the key or goes away.
+- **Beside it**: the red "Your identity is not backed up" notice (`identity.backup.missing_notice`, `web/chat/app.js`) looks at three browser settings, not at whether the phrase was written down or a backup file downloaded, so people with a backup see it too.
+
+## BUG-622: the Studio shows a person's secret stream key to everyone as the stream's title (OPEN, found 2026-12-21)
+
+- **Found by**: the second reading of the Chinese translation, which compared the words with the code. Read in the code, not run.
+- **What happens**: on the Studio page, choose a platform other than HumanityOS Server (Twitch, say), type its stream key in the box the page then shows, and press Go Live. The app broadcasts the whole window to the HumanityOS server, with the key as the stream's title, which the server shows to everyone. Whoever has a stream key can stream as that person. The page said "Not broadcasting yet" and "do not send anything yet".
+- **Cause**: the stream key box and the stream title box write the same field, `studio.stream_key` (`src/gui/pages/studio.rs`), `pump_live_broadcast` (`src/engine/ipc.rs`) sends that field as `LiveConfig.title`, and nothing on the way looks at `stream_platform`.
+- **Done so far (2026-12-21)**: the words only. The page, its hints and the help topics now say that Go Live always sends to the HumanityOS server, that the whole window is sent, both Studio sides included, and not to type a stream key there. The help had said "rehearsal-only: nothing is actually sent anywhere yet".
+- **Fix wanted**: take the stream key box away until sending to another platform is built (nothing uses it), give the title a field of its own (`stream_title`), and refuse Go Live for a platform that is not built, with a line that says so. A test that sets a key, chooses another platform and asks to go live must find no publisher started.
+- **Beside it**: Pause and AFK only set a mark; the picture keeps going out. That is worth its own look when this is fixed.

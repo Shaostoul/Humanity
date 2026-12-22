@@ -11,17 +11,17 @@
       async function demoModal(seconds) {
         if (!window.holdConfirm) return;
         var held = await window.holdConfirm(
-          'This is a demo. In the real app this is where an irreversible action would fire. Nothing happens here.',
-          { seconds: seconds, confirmLabel: 'Hold to confirm (demo)' });
-        if (held) say('✓ You held it to the end. In the real app, the action would now run.', true);
-        else say('Cancelled. Nothing happened.', false);
+          i18n.t('widgets_page.hold_demo_question'),
+          { seconds: seconds, confirmLabel: i18n.t('widgets_page.hold_demo_button') });
+        if (held) say(i18n.t('widgets_page.hold_demo_held'), true);
+        else say(i18n.t('widgets_page.hold_demo_cancelled'), false);
       }
       document.getElementById('wg-modal-3').addEventListener('click', function () { demoModal(3); });
       document.getElementById('wg-modal-5').addEventListener('click', function () { demoModal(5); });
       if (window.holdToConfirm) {
         window.holdToConfirm(document.getElementById('wg-inline'), {
           seconds: 3,
-          onConfirm: function () { say('✓ Inline hold complete (demo). Nothing happened.', true); },
+          onConfirm: function () { say(i18n.t('widgets_page.hold_demo_inline'), true); },
         });
       }
     })();

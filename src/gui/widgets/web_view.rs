@@ -22,6 +22,7 @@
 //! rects of drawn links are recorded per frame for the same reason.
 
 use egui::{Frame, Label, RichText, ScrollArea, Sense};
+use humanity_core::i18n::{t, tf};
 use std::sync::mpsc;
 
 use crate::gui::theme::Theme;
@@ -84,7 +85,16 @@ pub struct WebViewState {
     /// The embed gate's line for the current page (review pending, not
     /// listed, or why a navigation was refused), drawn under the status
     /// line. Set by `apply_embed_gate`.
-    embed_note: Option<String>,
+    embed_note: Option<EmbedNote>,
+}
+
+/// The embed gate's line under the status line, and whether it says a navigation was REFUSED.
+/// The flag decides the line's colour and how long it stays; the words only say it to a person,
+/// and are in the language they chose, so nothing may read them back.
+#[derive(Debug, Clone, PartialEq)]
+struct EmbedNote {
+    words: String,
+    refused: bool,
 }
 
 impl Default for WebViewState {
@@ -126,22 +136,25 @@ impl WebViewState {
             let verdict = sites.embed_verdict(&q);
             if matches!(verdict, EmbedVerdict::Forbidden { .. }) {
                 self.refuse_queued();
-                self.embed_note = verdict.note();
+                self.embed_note = verdict.note().map(|words| EmbedNote { words, refused: true });
                 return;
             }
         }
         // A refusal note stays until the next navigation is queued.
-        if self.queued.is_none() && self.embed_note.as_deref().map_or(false, |n| n.starts_with("Not shown inside")) {
+        if self.queued.is_none() && self.embed_note_refuses() {
             return;
         }
         // An allowed page whose licence asks for credit gets its credit line
         // (the condition most "allowed" decisions rest on); anything else
         // gets its review note, if it has one.
-        self.embed_note = self.current_url().and_then(|u| {
-            sites.embed_verdict(u).note().or_else(|| {
-                sites.attribution_for(u).map(|a| format!("From {a}. Original page: {u}"))
+        self.embed_note = self
+            .current_url()
+            .and_then(|u| {
+                sites.embed_verdict(u).note().or_else(|| {
+                    sites.attribution_for(u).map(|a| tf("web_view.credit", &[("source", &a), ("url", &u)]))
+                })
             })
-        });
+            .map(|words| EmbedNote { words, refused: false });
     }
 
     /// Drop the queued navigation without dispatching it and put the view
@@ -172,7 +185,12 @@ impl WebViewState {
 
     /// The embed gate's line for the current page, if any.
     pub fn embed_note(&self) -> Option<&str> {
-        self.embed_note.as_deref()
+        self.embed_note.as_ref().map(|n| n.words.as_str())
+    }
+
+    /// True while that line says a navigation was refused, whatever language it says it in.
+    pub fn embed_note_refuses(&self) -> bool {
+        self.embed_note.as_ref().map_or(false, |n| n.refused)
     }
 
     /// True while the view has something to show.
@@ -298,7 +316,7 @@ impl WebViewState {
                 Ok(result) => Some(result),
                 Err(mpsc::TryRecvError::Empty) => None,
                 Err(mpsc::TryRecvError::Disconnected) => {
-                    Some(Err(WebError::Network("the fetch thread stopped without answering".to_string())))
+                    Some(Err(WebError::Network(t("web_view.no_answer").to_string())))
                 }
             },
             None => None,
@@ -345,26 +363,26 @@ impl WebViewState {
         // ── Toolbar: Sites | < | > | reload | [url] Go | Open in browser ──
         let mut go_to: Option<String> = None;
         ui.horizontal(|ui| {
-            if self.show_sites_button && widgets::compact_button(ui, theme, "Sites", ButtonVariant::Secondary) {
+            if self.show_sites_button && widgets::compact_button(ui, theme, t("web_view.sites"), ButtonVariant::Secondary) {
                 resp.wants_close = true;
             }
-            let back = widgets::Button::secondary("Back")
+            let back = widgets::Button::secondary(t("nav.back"))
                 .size(widgets::ButtonSize::Small)
                 .disabled(!self.can_go_back())
-                .tooltip("Previous page")
+                .tooltip(t("web_view.back_hint"))
                 .show(ui, theme);
             if back {
                 self.back();
             }
-            let fwd = widgets::Button::secondary("Forward")
+            let fwd = widgets::Button::secondary(t("nav.forward"))
                 .size(widgets::ButtonSize::Small)
                 .disabled(!self.can_go_forward())
-                .tooltip("Next page")
+                .tooltip(t("web_view.forward_hint"))
                 .show(ui, theme);
             if fwd {
                 self.forward();
             }
-            if widgets::Button::secondary("Reload")
+            if widgets::Button::secondary(t("web_view.reload"))
                 .size(widgets::ButtonSize::Small)
                 .disabled(self.current_url().is_none())
                 .show(ui, theme)
@@ -381,13 +399,13 @@ impl WebViewState {
                     .font(egui::FontId::monospace(theme.font_size_small)),
             );
             let entered = field.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
-            if widgets::compact_button(ui, theme, "Go", ButtonVariant::Primary) || entered {
+            if widgets::compact_button(ui, theme, t("onboarding.go"), ButtonVariant::Primary) || entered {
                 go_to = Some(self.url_input.clone());
             }
-            if widgets::Button::secondary("Open in browser")
+            if widgets::Button::secondary(t("web_view.open_in_browser"))
                 .size(widgets::ButtonSize::Small)
                 .disabled(self.current_url().is_none())
-                .tooltip("Open this page in your system browser (for pages that need JavaScript)")
+                .tooltip(t("web_view.open_in_browser_hint"))
                 .show(ui, theme)
             {
                 if let Some(u) = self.current_url() {
@@ -401,8 +419,8 @@ impl WebViewState {
 
         // ── Status line ──
         let (status_text, status_color) = match &self.status {
-            ViewStatus::Idle => ("Enter an address or pick a site.".to_string(), theme.text_muted()),
-            ViewStatus::Fetching(u) => (format!("Fetching {u}"), theme.text_secondary()),
+            ViewStatus::Idle => (t("web_view.idle").to_string(), theme.text_muted()),
+            ViewStatus::Fetching(u) => (tf("web_view.fetching", &[("url", u)]), theme.text_secondary()),
             ViewStatus::Ready => {
                 let title = self.page.as_ref().map(|p| p.title.as_str()).unwrap_or("");
                 (title.to_string(), theme.text_secondary())
@@ -416,8 +434,8 @@ impl WebViewState {
         }
         if let Some(n) = &self.embed_note {
             // A refusal reads as a warning; a review note is quieter.
-            let color = if n.starts_with("Not shown inside") { theme.warning() } else { theme.text_muted() };
-            ui.label(RichText::new(n).size(theme.font_size_small).color(color));
+            let color = if n.refused { theme.warning() } else { theme.text_muted() };
+            ui.label(RichText::new(&n.words).size(theme.font_size_small).color(color));
         }
         ui.add_space(theme.spacing_sm);
 
@@ -446,13 +464,9 @@ impl WebViewState {
                 None => {
                     if matches!(self.status, ViewStatus::Idle) {
                         ui.label(
-                            RichText::new(
-                                "The readable web shows the text, links, images and tables of a page. \
-                                 Pages that are only a JavaScript app will look empty here; use \
-                                 \"Open in browser\" for those.",
-                            )
-                            .size(theme.font_size_small)
-                            .color(theme.text_muted()),
+                            RichText::new(t("web_view.about"))
+                                .size(theme.font_size_small)
+                                .color(theme.text_muted()),
                         );
                     }
                 }
@@ -672,12 +686,12 @@ impl<'a> PageDraw<'a> {
                 }
             }
             status @ (ImageStatus::Fetching | ImageStatus::Idle) => {
-                let what = if alt.is_empty() { "image".to_string() } else { alt.to_string() };
+                let words = if alt.is_empty() { t("web_view.image_loading").to_string() } else { tf("web_view.image_loading_named", &[("what", &alt)]) };
                 // The placeholder is laid out first so its rect is known;
                 // that rect against the scroll area's clip rect is the
                 // "has it scrolled into view" test.
                 let placeholder = ui.label(
-                    RichText::new(format!("Loading {what}..."))
+                    RichText::new(words)
                         .size(theme.font_size_small)
                         .italics()
                         .color(theme.text_muted()),
@@ -695,7 +709,7 @@ impl<'a> PageDraw<'a> {
                 }
             }
             ImageStatus::Failed(_) => {
-                let what = if alt.is_empty() { "an image that could not be loaded" } else { alt };
+                let what = if alt.is_empty() { t("web_view.image_failed") } else { alt };
                 ui.label(RichText::new(format!("[{what}]")).size(theme.font_size_small).italics().color(theme.text_muted()));
             }
         }
@@ -803,7 +817,8 @@ mod tests {
         v.status = ViewStatus::Ready;
         v.shown_pos = Some(v.pos);
         v.apply_embed_gate(&db);
-        assert!(v.embed_note().unwrap().starts_with("Review pending"), "{:?}", v.embed_note());
+        assert_eq!(v.embed_note(), Some(tf("web_view.note_pending", &[("name", &"pending")]).as_str()));
+        assert!(!v.embed_note_refuses(), "a page still to be reviewed is shown, not refused");
 
         v.navigate("https://nope.example/article"); // a link click
         v.apply_embed_gate(&db);
@@ -812,13 +827,17 @@ mod tests {
         assert_eq!(v.history_len(), 1, "the refused url is not left in the history");
         assert!(matches!(v.status, ViewStatus::Ready), "{:?}", v.status);
         assert!(v.embed_note().unwrap().contains("the site's rule, not a law"));
+        assert!(v.embed_note_refuses());
         v.apply_embed_gate(&db);
-        assert!(v.embed_note().unwrap().starts_with("Not shown inside"), "the reason stays up until the next navigation");
+        assert!(v.embed_note_refuses(), "the reason stays up until the next navigation");
+        let refusal = tf("web_view.note_forbidden", &[("name", &"nope"), ("basis", &"its terms, section 4")]);
+        assert_eq!(v.embed_note(), Some(refusal.as_str()));
 
         v.navigate("https://ours.example/page");
         v.apply_embed_gate(&db);
         assert_eq!(v.queued_navigation(), Some("https://ours.example/page"), "an allowed navigation goes ahead");
         assert_eq!(v.embed_note(), None, "our own site carries no note");
+        assert!(!v.embed_note_refuses());
     }
 
     /// An allowed site whose licence asks for credit gets its credit line
@@ -852,5 +871,6 @@ mod tests {
         assert_eq!(v.current_url(), None);
         assert!(matches!(v.status, ViewStatus::Idle));
         assert!(v.embed_note().is_some());
+        assert!(v.embed_note_refuses());
     }
 }

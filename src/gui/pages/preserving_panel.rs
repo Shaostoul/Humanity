@@ -90,7 +90,7 @@ fn bands(list: &[Band], unit: &str) -> String {
             }
         })
         .collect::<Vec<_>>()
-        .join(", ")
+        .join(t("common.list_separator"))
 }
 
 /// 1000 -> "1,000".

@@ -58,19 +58,21 @@
 <script src="/shared/safe-markup.js"></script>
 </head>
 <body>
+  <script src="/shared/i18n-en.js"></script>
+  <script src="/shared/i18n.js"></script>
   <script src="/shared/icons.js"></script>
   <script src="/shared/shell.js" data-active="watch"></script>
   <!-- Which server this page is on, held under the nav while the page scrolls (media-round-5-plan.md 3.11). -->
-  <script src="/shared/server-strip.js?v=2026121901"></script>
+  <script src="/shared/server-strip.js?v=2026122201"></script>
 
   <div id="page-app">
     <div class="watch-head">
       <div>
-        <h1 id="w-title" class="watch-title">Watch</h1>
-        <p id="w-sub" class="watch-sub">Live from the HumanityOS desktop app.</p>
+        <h1 id="w-title" class="watch-title" data-i18n="nav.watch">Watch</h1>
+        <p id="w-sub" class="watch-sub" data-i18n="watch.web.from_app">Live from the HumanityOS desktop app.</p>
       </div>
       <div class="watch-badges">
-        <span id="w-status" class="badge badge-off">OFFLINE</span>
+        <span id="w-status" class="badge badge-off" data-i18n="watch.web.offline">OFFLINE</span>
         <span id="w-viewers" class="badge badge-viewers" hidden>0 watching</span>
       </div>
     </div>
@@ -78,26 +80,26 @@
     <div class="stage">
       <canvas id="w-canvas" width="1280" height="720"></canvas>
       <div id="w-msg" class="stage-msg">
-        <strong>Nothing playing</strong>
-        <span id="w-msg-detail">Pick a live stream below, or check back later.</span>
+        <strong data-i18n="watch.web.nothing_playing">Nothing playing</strong>
+        <span id="w-msg-detail" data-i18n="watch.web.pick_below">Pick a live stream below, or check back later.</span>
       </div>
     </div>
 
     <div class="watch-stats" id="w-stats" hidden>
-      <span>Resolution <b id="s-res">-</b></span>
-      <span>Frames <b id="s-frames">0</b></span>
-      <span>Bitrate <b id="s-bitrate">0 kbps</b></span>
+      <span><span data-i18n="watch.web.resolution">Resolution</span> <b id="s-res">-</b></span>
+      <span><span data-i18n="watch.web.frames">Frames</span> <b id="s-frames">0</b></span>
+      <span><span data-i18n="watch.web.bitrate">Bitrate</span> <b id="s-bitrate">0 kbps</b></span>
     </div>
 
     <div class="watch-pick">
-      <h2>Live now</h2>
+      <h2 data-i18n="watch.live_now">Live now</h2>
       <div id="w-list" class="stream-list"></div>
-      <p id="w-list-empty" class="watch-empty" hidden>Nobody is streaming right now.</p>
+      <p id="w-list-empty" class="watch-empty" hidden data-i18n="watch.nobody">Nobody is streaming right now.</p>
     </div>
 
     <p class="watch-note">
-      Streams are broadcast from the Studio page of the <a href="/download">HumanityOS desktop app</a>
-      straight to this server. No third-party platform is involved, and no sign-up is needed to watch.
+      <span data-i18n="watch.web.note_a">Streams are broadcast from the Studio page of the</span>
+      <a href="/download" data-i18n="watch.web.note_app">HumanityOS desktop app</a><span data-i18n="watch.web.note_b"> straight to this server. No third-party platform is involved, and no sign-up is needed to watch.</span>
     </p>
   </div>
 
