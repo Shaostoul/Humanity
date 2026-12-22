@@ -227,6 +227,11 @@ Real-time text chat with channels, threads, and message history.
   is the relay's own word: `my_limits` on sign-in and whenever my role or its definition changes
   (`src/relay/handlers/broadcast.rs` `send_line_limit`), kept per server on the desktop. Web
   `web/chat/chat-ui.js` `showOverLimit`; desktop `line_limit.rs` `layouter`.
+- **A channel's own longest line (GitHub #85, 2026-12-21):** a room may take longer lines than a
+  person's role allows, for everyone posting there: #feedback takes 10,000 characters, so a
+  first-time visitor can send several paragraphs of feedback. Server Settings > Channels' Longest
+  line column in both apps (registry `channels.length`); the composers count against the room's own
+  limit there. `docs/design/chat-channels.md` section 3.
 
 ### Direct Messages (E2E Encrypted)
 Private 1-on-1 conversations encrypted with pure Kyber768 / ML-KEM-768 →

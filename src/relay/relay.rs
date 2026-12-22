@@ -611,6 +611,11 @@ pub struct ChannelInfo {
     /// Federated toggle and can show a "stays on this server" cue.
     #[serde(default)]
     pub local_only: bool,
+    /// The longest line anyone may post here, replacing each poster's role limit (GitHub #85,
+    /// 2026-12-21; Server Settings > Channels); 0: each poster's own role limit. The apps count a
+    /// line against it as they type.
+    #[serde(default)]
+    pub max_chars: u32,
 }
 
 /// Category info sent to clients.
@@ -832,6 +837,10 @@ pub enum RelayMessage {
         reason: String,
         #[serde(skip_serializing_if = "Option::is_none", default)]
         limit: Option<usize>,
+        /// The `limit` is the channel's own (GitHub #85), not the sender's: the apps keep it as
+        /// that room's, never as the sender's limit everywhere.
+        #[serde(skip_serializing_if = "std::ops::Not::not", default)]
+        channel_limit: bool,
     },
 
     /// How long one of this person's chat lines may be here now (2026-10-24): their role's own
@@ -882,6 +891,9 @@ pub enum RelayMessage {
         voice_enabled: Option<bool>,
         #[serde(default)]
         federated: Option<bool>,
+        /// The channel's own longest line (GitHub #85); 0: each poster's role limit.
+        #[serde(default)]
+        max_chars: Option<u32>,
     },
 
     /// Client requests the current server-wide settings (v0.200.0).
@@ -4140,7 +4152,7 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
 
                                 // A new account's wait, the role's and the server's length limits, and the send
                                 // limiter; each refusal is told to the sender (handlers/chat_gate.rs).
-                                if crate::relay::handlers::chat_gate::refused(&state_clone, &my_key_for_recv, &user_role, &content, timestamp).await {
+                                if crate::relay::handlers::chat_gate::refused(&state_clone, &my_key_for_recv, &user_role, &channel, &content, timestamp).await {
                                     continue;
                                 }
 
@@ -4747,10 +4759,14 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
                                             if new_content.is_empty() {
                                                 let private = RelayMessage::Private { to: my_key_for_recv.clone(), message: "Usage: /edit <new message text>".to_string() };
                                                 let _ = state_clone.broadcast_tx.send(private);
-                                            } else if new_content.len() > if is_admin_role(&user_role) { 10_000 } else { 2_000 } {
-                                                let limit = if is_admin_role(&user_role) { 10_000 } else { 2_000 };
-                                                let private = RelayMessage::Private { to: my_key_for_recv.clone(), message: format!("Message too long (max {} chars).", limit) };
-                                                let _ = state_clone.broadcast_tx.send(private);
+                                            } else if crate::relay::handlers::chat_gate::edit_refused(
+                                                &state_clone,
+                                                &my_key_for_recv,
+                                                &user_role,
+                                                if channel.is_empty() { humanity_protocol::chat_access::MAIN_CHANNEL } else { channel.as_str() },
+                                                &new_content,
+                                            ) {
+                                                // Past the room's limit for this person: told why (handlers/chat_gate.rs, GitHub #85).
                                             } else {
                                                 // Find user's last message in this channel.
                                                 let ch = if channel.is_empty() { humanity_protocol::chat_access::MAIN_CHANNEL.to_string() } else { channel.clone() };
@@ -5424,7 +5440,6 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
                             // Edit own message — validate and broadcast.
                             RelayMessage::Edit { timestamp, new_content, channel: edit_channel, .. } => {
                                 let edit_role = state_clone.db.get_role(&my_key_for_recv).unwrap_or_default();
-                                let edit_char_limit: usize = if is_admin_role(&edit_role) { 10_000 } else { 2_000 };
                                 // Only a room of this server: an edit in a DM or a P2P group would carry its private
                                 // text here in the clear (BUG-178); the clients do not offer it there.
                                 let edit_room = if edit_channel.is_empty() { humanity_protocol::chat_access::MAIN_CHANNEL } else { edit_channel.as_str() };
@@ -5434,12 +5449,9 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
                                         message: "Edit failed: only messages in this server's rooms can be edited.".to_string(),
                                     };
                                     let _ = state_clone.broadcast_tx.send(private);
-                                } else if new_content.is_empty() || new_content.len() > edit_char_limit {
-                                    let private = RelayMessage::Private {
-                                        to: my_key_for_recv.clone(),
-                                        message: format!("Edit failed: message must be 1-{} characters.", edit_char_limit),
-                                    };
-                                    let _ = state_clone.broadcast_tx.send(private);
+                                } else if crate::relay::handlers::chat_gate::edit_refused(&state_clone, &my_key_for_recv, &edit_role, edit_room, &new_content) {
+                                    // Empty, or past the room's limit for this person: told why (handlers/chat_gate.rs,
+                                    // GitHub #85: the limit a new line there is held to).
                                 } else {
                                     match crate::relay::handlers::federation_log::edit_own_message(&state_clone, &my_key_for_recv, timestamp, &new_content).await {
                                         Ok(true) => {
@@ -5467,7 +5479,7 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
                             // spreadsheet (v0.192.0). Voice toggle persists
                             // across server restarts because all four flags
                             // live in the SQLite `channels` table.
-                            RelayMessage::ChannelUpdate { channel_id, name, description, read_level, post_level, voice_enabled, federated } => {
+                            RelayMessage::ChannelUpdate { channel_id, name, description, read_level, post_level, voice_enabled, federated, max_chars } => {
                                 let role = state_clone.db.get_role(&my_key_for_recv).unwrap_or_default();
                                 if !is_admin_role(&role) {
                                     let private = RelayMessage::Private {
@@ -5502,6 +5514,9 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
                                     }
                                     if let Some(fed) = federated {
                                         let _ = state_clone.db.set_channel_federated(&channel_id, fed);
+                                    }
+                                    if let Some(n) = max_chars {
+                                        let _ = state_clone.db.set_channel_max_chars(&channel_id, n);
                                     }
                                     // Rebroadcast — every connected client
                                     // gets a fresh channel_list and updates

@@ -27,7 +27,7 @@ fn channel_update_deserializes_with_flags() {
     }"#;
     let msg: RelayMessage = serde_json::from_str(json).expect("channel_update must parse");
     match msg {
-        RelayMessage::ChannelUpdate { channel_id, name, description, read_level, post_level, voice_enabled, federated } => {
+        RelayMessage::ChannelUpdate { channel_id, name, description, read_level, post_level, voice_enabled, federated, max_chars } => {
             assert_eq!(channel_id, "announcements");
             assert_eq!(name.as_deref(), Some("announcements"));
             assert_eq!(description.as_deref(), Some("Project updates and news"));
@@ -36,6 +36,7 @@ fn channel_update_deserializes_with_flags() {
             assert_eq!(voice_enabled, Some(false));
             // Omitted fields stay None so the relay leaves them unchanged.
             assert_eq!(federated, None);
+            assert_eq!(max_chars, None, "a channel's own longest line is left as it is (GitHub #85)");
         }
         other => panic!("expected ChannelUpdate, got {other:?}"),
     }

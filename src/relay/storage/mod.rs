@@ -1415,6 +1415,18 @@ impl Storage {
         if lacks("post_level") {
             steps.push("ALTER TABLE channels ADD COLUMN post_level TEXT NOT NULL DEFAULT 'members';".to_string());
         }
+        // A channel's own longest line (GitHub #85, 2026-12-21; 0: each poster's role limit). A
+        // default channel already made on this server (the live servers' #feedback) takes the
+        // file's limit as the column comes, the one time it comes: a default channel's levels are
+        // set only when it is made (relay/default_channels.rs), and #feedback was made before the
+        // column existed. A channel made later takes it when it is made.
+        if lacks("max_chars") {
+            steps.push("ALTER TABLE channels ADD COLUMN max_chars INTEGER NOT NULL DEFAULT 0;".to_string());
+            for ch in crate::relay::default_channels::all().iter().filter(|c| c.max_chars > 0) {
+                let n = (ch.max_chars as usize).min(humanity_protocol::chat_access::CHANNEL_LINE_CEILING);
+                steps.push(format!("UPDATE channels SET max_chars = {n} WHERE id = '{}';", ch.id.replace('\'', "''")));
+            }
+        }
         if !lacks("read_only") {
             steps.push("UPDATE channels SET post_level = 'mods' WHERE COALESCE(read_only, 0) = 1;".to_string());
             steps.push("ALTER TABLE channels DROP COLUMN read_only;".to_string());

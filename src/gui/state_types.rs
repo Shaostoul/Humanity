@@ -1005,6 +1005,10 @@ pub struct ChatChannel {
     /// A message arrived here while another channel was open — drives the
     /// sidebar unread dot, same pattern as ChatDm/ChatGroup. (v0.718)
     pub unread: bool,
+    /// The longest line anyone may post here, replacing each poster's role limit (GitHub #85,
+    /// 2026-12-21; the relay's `ChannelInfo::max_chars`); 0: each poster's own. The message box
+    /// counts against it in this room (chat/line_limit.rs `limit_here`).
+    pub max_chars: u32,
 }
 
 /// In-flight edit state for one row of the Server Settings → Channels
@@ -1021,6 +1025,8 @@ pub struct ChannelDraft {
     pub post_level: humanity_protocol::chat_access::PostLevel,
     pub federated: bool,
     pub voice_enabled: bool,
+    /// The channel's own longest line (GitHub #85); 0: each poster's role limit.
+    pub max_chars: u32,
 }
 
 /// View mode of the in-world chat panel (unified-chat increment 1c). The

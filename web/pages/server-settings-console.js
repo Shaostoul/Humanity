@@ -469,6 +469,9 @@
     }
     const reads = (view && view.read_levels) || ['anyone', 'members', 'verified'];
     const posts = (view && view.post_levels) || ['members', 'verified', 'mods'];
+    // A channel's own longest line (GitHub #85, 2026-12-21): 0 keeps each poster's role limit; the
+    // relay keeps nothing above the ceiling it names (the desktop app's Longest line column).
+    const ceiling = Number(view && view.max_chars_ceiling) || 10000;
     const save = el('button', { type: 'button', cls: 'channel-access-save', text: t('admin.channels_save') });
     window.i18n.hint(save, 'admin.channels_save_hint');
     const grid = el('div', { cls: 'channel-access-grid', role: 'table' }, [
@@ -476,6 +479,7 @@
         el('span', { cls: 'channel-access-head', role: 'columnheader', text: t('server_settings.page.col_name') }),
         el('span', { cls: 'channel-access-head', role: 'columnheader', text: t('chat.level_read_label') }),
         el('span', { cls: 'channel-access-head', role: 'columnheader', text: t('chat.level_post_label') }),
+        window.i18n.hint(el('span', { cls: 'channel-access-head', role: 'columnheader', text: t('server_settings.page.col_max_chars') }), 'server_settings.page.col_max_chars_hint'),
         el('span', { cls: 'channel-access-head', role: 'columnheader' }, [save]),
       ]),
     ]);
@@ -486,16 +490,28 @@
       const post = levelPicker(posts, c.post_level, 'admin.channels_post_hint');
       read.setAttribute('aria-label', '#' + c.name + ': ' + t('chat.level_read_label'));
       post.setAttribute('aria-label', '#' + c.name + ': ' + t('chat.level_post_label'));
+      const own = Math.max(0, Number(c.max_chars) || 0);
+      const length = el('input', { type: 'number', cls: 'channel-max-chars', min: '0', max: String(ceiling), step: '1', inputmode: 'numeric' });
+      window.i18n.hint(length, 'server_settings.page.channel_max_chars_box_hint');
+      length.setAttribute('aria-label', '#' + c.name + ': ' + t('server_settings.page.col_max_chars'));
+      length.value = String(own);
       const k = kept && kept[c.id];
-      if (k) { read.value = k.read; post.value = k.post; }
-      const row = { c: c, read: read, post: post, changed: function () { return read.value !== c.read_level || post.value !== c.post_level; } };
+      if (k) { read.value = k.read; post.value = k.post; if (k.max != null) length.value = String(k.max); }
+      const maxChars = function () { return Math.max(0, Math.min(ceiling, Math.floor(Number(length.value) || 0))); };
+      const row = {
+        c: c, read: read, post: post, maxChars: maxChars,
+        changed: function () { return read.value !== c.read_level || post.value !== c.post_level || maxChars() !== own; },
+      };
       rows.push(row);
       read.addEventListener('change', refresh);
       post.addEventListener('change', refresh);
+      length.addEventListener('input', refresh);
+      length.addEventListener('change', refresh);
       grid.appendChild(el('div', { cls: 'channel-access-row', role: 'row', 'data-channel': c.id }, [
         el('span', { cls: 'fed-name', role: 'cell', text: '#' + c.name }),
         el('span', { role: 'cell' }, [read]),
         el('span', { role: 'cell' }, [post]),
+        el('span', { role: 'cell' }, [length]),
         el('span', { role: 'cell' }),
       ]));
     });
@@ -516,15 +532,25 @@
     for (const r of changed) {
       const read = r.read.value;
       const post = r.post.value;
+      const max = r.maxChars();
+      const levels = read !== r.c.read_level || post !== r.c.post_level;
+      const length = max !== Math.max(0, Number(r.c.max_chars) || 0);
       const what = [];
       if (read !== r.c.read_level) what.push(t('chat.level_read_label'));
       if (post !== r.c.post_level) what.push(t('chat.level_post_label'));
+      if (length) what.push(t('server_settings.page.col_max_chars'));
       try {
-        const res = await A.adminRun('channels.access', { channel: r.c.id, read: read, post: post });
-        if (res && res.data) latest = res.data;
+        if (levels) {
+          const res = await A.adminRun('channels.access', { channel: r.c.id, read: read, post: post });
+          if (res && res.data) latest = res.data;
+        }
+        if (length) {
+          const res = await A.adminRun('channels.length', { channel: r.c.id, max_chars: max });
+          if (res && res.data) latest = res.data;
+        }
         lines.push({ ok: true, text: t('server_settings.page.channels_saved_row', { name: r.c.name, what: what.join(', ') }) });
       } catch (e) {
-        kept[r.c.id] = { read: read, post: post };
+        kept[r.c.id] = { read: read, post: post, max: max };
         lines.push({ ok: false, text: t('server_settings.page.channels_not_saved_row', { name: r.c.name, why: e && e.message ? e.message : String(e) }) });
       }
     }

@@ -469,6 +469,12 @@ function setMyMaxChars(n) {
   }
 }
 function getMaxMsgLength() {
+  // A room's own longest line (GitHub #85, 2026-12-21: #feedback's is 10,000, so a first-time
+  // visitor can send several paragraphs) replaces my role's there: the channel list names it.
+  const room = (typeof channelList !== 'undefined' && Array.isArray(channelList) && typeof activeChannel !== 'undefined')
+    ? channelList.find(function (c) { return c && c.id === activeChannel; }) : null;
+  const own = room ? Number(room.max_chars) : 0;
+  if (own > 0) return own;
   if (myMaxChars > 0) return myMaxChars;
   const myRole = (peerData[myKey] && peerData[myKey].role) ? peerData[myKey].role : '';
   return HosRoles.isAdminRole(myRole) ? 10000 : 2000;
