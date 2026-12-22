@@ -21,7 +21,7 @@
 //! instead of defining its own; behavior is byte-for-byte identical
 //! (same struct, same fn signatures, same `&'static` caching).
 
-use std::sync::OnceLock;
+use crate::data_words::PerLanguage;
 
 /// Kilometres per astronomical unit (IAU 2012 definition, rounded as the
 /// dataset uses it). Moons store `semi_major_axis_km`; dividing by this
@@ -41,7 +41,10 @@ pub const M_PER_AU: f64 = 149_597_870_700.0;
 #[derive(Debug, Clone)]
 pub struct SolBody {
     pub id: String,
+    /// The catalog's own (English) name, which the code and other data files know the body by.
     pub name: String,
+    /// The name to show a person, in their language (docs/design/words-i18n.md, section 10).
+    pub shown: String,
     pub body_type: String,
     /// Parent body id (e.g. "sun" for planets, "earth" for "moon").
     pub parent: Option<String>,
@@ -308,7 +311,7 @@ pub fn grey_at_albedo(albedo: f64) -> [u8; 3] {
     [g, g, g]
 }
 
-static SOL_BODIES: OnceLock<Vec<SolBody>> = OnceLock::new();
+static SOL_BODIES: PerLanguage<Vec<SolBody>> = PerLanguage::new();
 
 /// Raw JSON text for the Sol system: DISK FIRST, embedded fallback.
 ///
@@ -333,7 +336,7 @@ static SOL_BODIES: OnceLock<Vec<SolBody>> = OnceLock::new();
 /// 4. Otherwise the disk copy wins.
 ///
 /// Future work: live hot-reload of orbital data via the file watcher plus a
-/// cache bust; today the OnceLock in `sol_bodies()` means the file is read
+/// cache bust; today `SOL_BODIES` means the file is read
 /// once per run, so an edit needs a restart (not a rebuild).
 fn load_sol_json(data_dir: &std::path::Path) -> String {
     // Every return of the built-in catalog says so in the log
@@ -409,16 +412,21 @@ fn sol_json_catalog_version(json: &str) -> Result<i64, String> {
 /// point bodies. Cached `&'static` so per-frame UI / render code can call
 /// it freely.
 pub fn sol_bodies() -> &'static [SolBody] {
-    SOL_BODIES.get_or_init(|| {
+    SOL_BODIES.get(|| {
         let json = load_sol_json(&crate::storage::data_dir());
-        let out = parse_sol_bodies(&json);
+        let mut out = parse_sol_bodies(&json);
+        // The same catalog with its words in the person's language: the same bodies in the same order.
+        for (b, said) in out.iter_mut().zip(parse_sol_bodies(&crate::data_words::text("star_systems/sol.json", json))) {
+            b.shown = said.shown;
+            b.description = said.description;
+        }
         log::info!("Cosmos: loaded {} Sol bodies (with parent-child links)", out.len());
         out
     })
 }
 
 /// The pure parse step, split from `sol_bodies()` so tests can feed it an
-/// edited JSON copy without fighting the process-wide OnceLock cache.
+/// edited JSON copy without fighting the copy kept for the whole run.
 fn parse_sol_bodies(json: &str) -> Vec<SolBody> {
     // `load_sol_json` has already validated any disk text before it reaches
     // here, so a parse failure can only come from a test feeding garbage on
@@ -519,7 +527,7 @@ fn parse_sol_bodies(json: &str) -> Vec<SolBody> {
                 })
                 .unwrap_or((0, String::new()));
             out.push(SolBody {
-                id, name, body_type, parent,
+                id, shown: name.clone(), name, body_type, parent,
                 semi_major_axis_au, semi_major_axis_km,
                 eccentricity, inclination_deg,
                 longitude_ascending_node_deg, argument_perihelion_deg,

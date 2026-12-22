@@ -818,6 +818,7 @@ function loadReportFilesWords() {
   const read = (url, list, name) => Promise.resolve()
     .then(() => fetch(url, { cache: 'no-cache' }))
     .then((r) => (r && r.ok ? r.json() : null))
+    .then((j) => (j && window.i18n && window.i18n.texts ? window.i18n.texts(url.replace('/data/', ''), j) : j))
     .then((j) => {
       const out = {};
       for (const x of (j && Array.isArray(j[list]) ? j[list] : [])) if (x && typeof x.id === 'string') out[x.id] = String(x[name] || x.id);

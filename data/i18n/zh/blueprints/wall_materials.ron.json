@@ -1,0 +1,24 @@
+{
+  "words": {
+    "name/Steel": "钢",
+    "note/Strong structural metal; the default mothership allotment. High strength, conducts heat.": "坚固的结构金属；母舰默认配给的材料。强度高，导热。",
+    "name/Concrete": "混凝土",
+    "note/Cheap + fire-resistant; very strong in compression, weak in tension (so it is reinforced).": "便宜 + 耐火；抗压很强，抗拉弱（所以要加钢筋）。",
+    "name/Oak": "橡木",
+    "note/Dense renewable hardwood; warm, workable, good along the grain.": "致密、可再生的硬木；质感温暖，容易加工，顺着纹理的方向强度好。",
+    "name/Tempered glass": "钢化玻璃",
+    "note/Clear safety glass; lets daylight through, shatters into blunt pieces.": "透明的安全玻璃；能透进日光，碎裂时变成钝边的小块。",
+    "name/Aluminum": "铝",
+    "note/Light, corrosion-resistant metal; a third the density of steel.": "轻而耐腐蚀的金属；密度是钢的三分之一。",
+    "name/Pine": "松木",
+    "note/Light, cheap, fast-growing softwood; common framing timber.": "轻巧、便宜、长得快的软木（针叶木）；常见的框架用料。",
+    "name/Granite": "花岗岩",
+    "note/Hard igneous stone; very durable + decorative, heavy to move.": "坚硬的火成岩；非常耐用 + 美观，搬运费力。",
+    "name/HDPE plastic": "HDPE 塑料",
+    "note/Tough, recyclable, food-safe polymer; floats, resists chemicals.": "坚韧、可回收、可安全接触食品的聚合物；能浮在水上，耐化学品。",
+    "name/Steel balustrade": "钢栏杆",
+    "note/A guard, not a solid wall: steel posts, balusters under 100 mm apart and a top rail (the guard structure type). Make the wall as tall as the guard, 1.0 m in the homestead.": "这是护栏，不是实心墙：钢立柱、间距小于 100 mm 的栏杆条，以及顶部横杆（即护栏这种结构类型）。墙要与护栏一样高，家园里为 1.0 m。",
+    "name/Oak balustrade": "橡木栏杆",
+    "note/A guard in oak: posts, balusters under 100 mm apart and a top rail (the guard structure type). Make the wall as tall as the guard, 1.0 m in the homestead.": "橡木护栏：立柱、间距小于 100 mm 的栏杆条，以及顶部横杆（即护栏这种结构类型）。墙要与护栏一样高，家园里为 1.0 m。"
+  }
+}

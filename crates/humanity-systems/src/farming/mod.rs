@@ -60,6 +60,8 @@ use humanity_core::ecs::components::{CropInstance, CropSoil, Npk, DEFAULT_GROWTH
 use humanity_core::ecs::systems::System;
 use humanity_core::hot_reload::data_store::DataStore;
 
+use crate::words;
+
 // Crops grow on the one game clock (2026-09-27, decision-briefs.md Brief 6):
 // a crop takes its plants.csv `growth_days` of 24 game hours each, and the
 // time-speed setting (systems::time) is the only thing that makes it faster.
@@ -545,9 +547,9 @@ fn push_reply(data: &DataStore, msg: String) {
 /// was already taken (`full` says how, for the tower or the bed).
 fn nothing_planted_notice(no_seed: bool, full: &str) -> String {
     if no_seed {
-        "Nothing planted: your backpack holds no seed for what this grows (harvesting most ripe plants gives their seed back).".to_string()
+        words::t("garden.sow.nothing_no_seed").to_string()
     } else {
-        format!("Nothing planted: {full}. Harvest what is ripe to make room.")
+        words::tf("garden.sow.nothing_full", &[("why", &full)])
     }
 }
 
@@ -881,16 +883,8 @@ fn spawn_in_remembered_soil(world: &mut hecs::World, crop: CropInstance) -> hecs
 /// area tag is a machine or tower id ("grow_bed", "ntower_3"); the
 /// empty tag is the hand-planted crops outside any grow area.
 fn short_notice(newly_short: &[(String, soil::Nutrient)]) -> String {
-    let place = |area: &str| {
-        if area.is_empty() {
-            "your hand-planted crops".to_string()
-        } else {
-            format!("the crops in {}", area.replace('_', " "))
-        }
-    };
-    let fix = "Fertilize them: compost adds nitrogen, phosphorus and potassium, and stored urine adds nitrogen fast.";
-    match newly_short {
-        [(area, nutrient)] => format!("{} are short of {}. {fix}", capitalize(&place(area)), nutrient.word()),
+    let short = match newly_short {
+        [(area, nutrient)] => words::tf("garden.short_of", &[("place", &capitalize(&pests::place(area))), ("nutrient", &nutrient.word())]),
         many => {
             let mut counts: HashMap<soil::Nutrient, usize> = HashMap::new();
             for (_, n) in many {
@@ -900,13 +894,10 @@ fn short_notice(newly_short: &[(String, soil::Nutrient)]) -> String {
                 .into_iter()
                 .max_by_key(|(n, c)| (*c, matches!(n, soil::Nutrient::Nitrogen)))
                 .map_or(soil::Nutrient::Nitrogen, |(n, _)| n);
-            format!(
-                "Crops in {} grow areas are short of nutrients, most often {}. {fix}",
-                many.len(),
-                most.word()
-            )
+            words::tf("garden.short_in_areas", &[("n", &many.len()), ("nutrient", &most.word())])
         }
-    }
+    };
+    format!("{short} {}", words::t("garden.feed_them"))
 }
 
 fn capitalize(s: &str) -> String {
@@ -1889,7 +1880,7 @@ impl FarmingSystem {
                 // A press that plants nothing says why (2026-10-04): it was only
                 // in the log, so a Plant button that did nothing was a mystery.
                 if planted == 0 {
-                    push_reply(data, nothing_planted_notice(skipped > 0, "every cup of this tower already has a plant"));
+                    push_reply(data, nothing_planted_notice(skipped > 0, words::t("garden.sow.full_tower")));
                 }
             }
 
@@ -2023,7 +2014,7 @@ impl FarmingSystem {
                     }
                     log::info!("[Farming] bed-planted {planted}x {plant_id} for {area_id}");
                     if planted == 0 {
-                        push_reply(data, nothing_planted_notice(no_seed > 0, "every plot of it is already growing"));
+                        push_reply(data, nothing_planted_notice(no_seed > 0, words::t("garden.sow.full_plots")));
                     }
                 } else {
                     log::warn!("[Farming] no plant def '{plant_id}' for bed {area_id}; not planted");
@@ -2061,7 +2052,7 @@ impl FarmingSystem {
                     // HAND_WATER_L, drawn from the home tanks, and an empty
                     // cistern means there is nothing to water with.
                     if !water_available {
-                        push_reply(data, "The water tanks are empty: nothing to water with.".to_string());
+                        push_reply(data, words::t("garden.no_water").to_string());
                     } else if let Ok(mut crop) = world.get::<&mut CropInstance>(entity) {
                         crop.water_level = 1.0;
                         crop.health = (crop.health + 10.0).min(100.0);
@@ -2172,11 +2163,7 @@ impl FarmingSystem {
                             .map_or(item.clone(), |d| d.name.to_lowercase());
                         push_reply(
                             data,
-                            format!(
-                                "No {what} on this crop: it ripens in under {days:.0} days, and {what} must go on \
-                                 at least that long before a harvest (the WHO advises a month between the last \
-                                 urine and the harvest). Compost is fine."
-                            ),
+                            words::tf("garden.withheld", &[("what", &what), ("days", &format!("{days:.0}"))]),
                         );
                     }
                 }
@@ -2474,10 +2461,7 @@ impl FarmingSystem {
                 .collect();
             push_reply(
                 data,
-                format!(
-                    "Finished bearing and cleared from their plots: {}. Sow again to start a new season.",
-                    names.join(", ")
-                ),
+                words::tf("garden.finished_bearing", &[("names", &names.join(words::t("common.list_separator")))]),
             );
         }
         // Say why a harvest came in light (2026-09-26): the Garden panel
@@ -2486,18 +2470,7 @@ impl FarmingSystem {
         // harvest would look like bad luck.
         if stressed_picked > 0 {
             let pct = (stressed_health_sum / stressed_picked as f32 * 100.0).round();
-            let what = if stressed_picked == 1 {
-                "This crop was".to_string()
-            } else {
-                format!("{stressed_picked} of these crops were")
-            };
-            push_reply(
-                data,
-                format!(
-                    "{what} stressed while growing (thirst, too few nutrients, pests, \
-                     RF or hard acceleration) and gave about {pct}% of a full harvest."
-                ),
-            );
+            push_reply(data, words::tn("garden.stressed", stressed_picked as i64, &[("pct", &pct)]));
         }
 
         // Route harvest surplus into a compatible home vessel (v0.729): a
@@ -3435,13 +3408,10 @@ impl FarmingSystem {
                         .map_or(d.item.clone(), |i| i.name.to_lowercase())
                 })
                 .collect();
-            let name = if names.is_empty() { "fertilizer".to_string() } else { names.join(" and ") };
+            let name = if names.is_empty() { words::t("garden.fertilizer").to_string() } else { words::list_and(&names) };
             push_notice(
                 data,
-                format!(
-                    "The garden feeder has run out of {name} in home storage: fed crops will go \
-                     short until you compost more."
-                ),
+                words::tf("garden.feeder_dry", &[("name", &name)]),
             );
         }
 

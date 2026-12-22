@@ -287,7 +287,7 @@ fn an_echo_of_a_pass_this_device_is_withdrawing_is_ignored() {
 /// drops the send still waiting" failed.
 #[test]
 fn one_send_on_its_way_per_friend_and_unfollow_or_block_drops_it() {
-    use crate::engine::reach::{send_contact_request, STILL_WAITING};
+    use crate::engine::reach::{send_contact_request, still_waiting};
     crate::config::keep_saves_off_disk();
     let (seed, me) = identity(193);
     let (ann, bo, cy) = (identity(194), identity(195), identity(196));
@@ -298,7 +298,7 @@ fn one_send_on_its_way_per_friend_and_unfollow_or_block_drops_it() {
     send_contact_request(&mut gs, &ann.1).unwrap();
     let first = requests(&frames(&sent), &ann.1);
     assert_eq!(first.len(), 1);
-    assert_eq!(send_contact_request(&mut gs, &ann.1), Err(STILL_WAITING.to_string()), "a second request waits");
+    assert_eq!(send_contact_request(&mut gs, &ann.1), Err(still_waiting().to_string()), "a second request waits");
     assert!(frames(&sent).is_empty(), "and sends nothing");
 
     crate::engine::dm::set_follow(&mut gs, &ann.1, false);
@@ -315,7 +315,7 @@ fn one_send_on_its_way_per_friend_and_unfollow_or_block_drops_it() {
     sweep(&mut gs);
     let out = frames(&sent);
     let (to_bo, to_cy) = (puts_to(&out, &bo.1), puts_to(&out, &cy.1));
-    assert_eq!(send_contact_request(&mut gs, &cy.1), Err(STILL_WAITING.to_string()), "a request while a pass to them waits");
+    assert_eq!(send_contact_request(&mut gs, &cy.1), Err(still_waiting().to_string()), "a request while a pass to them waits");
     crate::engine::block::block(&mut gs, &bo.1);
     assert!(!gs.chat.pending_puts.has_peer(&bo.1), "Block drops the send still waiting");
     answer(&mut gs, &to_bo[0], true, "");

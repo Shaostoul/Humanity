@@ -1,0 +1,9 @@
+{
+  "words": {
+    "onset/Something you ate has made you ill: Food Poisoning. Vomiting and diarrhoea will take water out of you.": "你吃的东西让你生病了：食物中毒。呕吐和腹泻会让你不断流失水分。",
+    "helps/Drink while it lasts. Oral rehydration solution puts back the most (mix a whole sachet into exactly the amount of water its packet says), plain water most of it, and sugary or caffeinated drinks the least. Antibiotics do not help this one. In life, see a doctor for bloody diarrhoea, a fever over 38.9 C (102 F), vomiting that keeps no drink down, signs of drying out, or diarrhoea for more than 3 days; go to hospital at once for blurred vision, drooping eyelids or trouble swallowing, the signs of botulism (CDC).": "生病期间要一直补水。口服补液补回的水分最多（把一整袋口服补液盐冲进水里，水量严格按包装上写的），白水能补回大部分，含糖或含咖啡因的饮料补回的最少。抗生素对这种病没有用。在现实生活中，如果腹泻带血、发烧超过 38.9 °C（102 °F）、吐得喝什么都留不住、出现脱水的迹象，或者腹泻超过 3 天，要去看医生；如果看东西模糊、眼皮下垂或吞咽困难，要立刻去医院，这些是肉毒中毒的迹象（CDC）。",
+    "passed/The Food Poisoning has passed. Drink until your Hydration is back up.": "食物中毒已经过去。继续喝水，直到你的水分恢复。",
+    "again/You are already ill with Food Poisoning, so this does not start it over.": "你已经食物中毒了，病程不会因为这次重新开始。",
+    "hud/drink while it lasts": "生病期间要一直补水"
+  }
+}

@@ -349,7 +349,7 @@ impl Refusal {
             | Refusal::HoldUnreadable(d) => {
                 d.clone()
             }
-            Refusal::Mismatch { expected, got } => format!("SHA-256 published {expected}, downloaded {got}"),
+            Refusal::Mismatch { expected, got } => humanity_core::i18n::tf("app_update.why.sums", &[("expected", expected), ("got", got)]),
             Refusal::NotAPhone | Refusal::OnMobileData | Refusal::Held => String::new(),
         }
     }
@@ -412,7 +412,7 @@ pub fn download_apk(apk_urls: &[String], sum_url: &str, folder: &Path, version: 
         .map_err(|e| Refusal::NoChecksum(format!("{sum_url}: {e}")))?;
     let expected = parse_checksum(&text).ok_or_else(|| {
         let start: String = text.chars().take(80).collect();
-        Refusal::NoChecksum(format!("{APK_SUM_NAME} does not hold the APK's SHA-256: {start:?}"))
+        Refusal::NoChecksum(humanity_core::i18n::tf("app_update.why.no_sum", &[("file", &APK_SUM_NAME), ("start", &format!("{start:?}"))]))
     })?;
 
     std::fs::create_dir_all(folder).map_err(|e| Refusal::Download(format!("{}: {e}", folder.display())))?;
@@ -511,24 +511,24 @@ pub fn vet_bytes(manifest: &[u8], signature: &[u8], version: &str) -> Vetted {
 pub fn vet_with(manifest: &[u8], signature: &[u8], version: &str, keys: &humanity_protocol::release_signature::SigningPubkeys) -> Vetted {
     use humanity_protocol::release_signature::{verify_manifest_bytes_with, verify_release_artifact_with, ManifestSignature, ReleaseManifest};
     if !keys.is_provisioned() {
-        return Vetted::Refused("this build carries no release keys to check a release with".into());
+        return Vetted::Refused(humanity_core::i18n::t("app_update.why.no_keys").into());
     }
     let sig: ManifestSignature = match serde_json::from_slice(signature) {
         Ok(sig) => sig,
-        Err(e) => return Vetted::Refused(format!("malformed signature file: {e}")),
+        Err(e) => return Vetted::Refused(humanity_core::i18n::tf("app_update.why.signature_file_malformed", &[("error", &e)])),
     };
     if let Err(e) = verify_manifest_bytes_with(manifest, &sig, keys) {
         return Vetted::Refused(e);
     }
     let listed: ReleaseManifest = match serde_json::from_slice(manifest) {
         Ok(m) => m,
-        Err(e) => return Vetted::Refused(format!("malformed manifest: {e}")),
+        Err(e) => return Vetted::Refused(humanity_core::i18n::tf("app_update.why.manifest_file_malformed", &[("error", &e)])),
     };
     // Its version before what it lists (the batch critic's third look, 2026-11-28): another
     // release's real signed pair copied onto this one says nothing about this release, so it is
     // refused, not read as "does not list the APK" (which would install by asking).
     if listed.version.trim_start_matches('v') != version.trim_start_matches('v') {
-        return Vetted::Refused(format!("manifest version '{}' does not match the release being installed '{version}'", listed.version));
+        return Vetted::Refused(humanity_core::i18n::tf("app_update.why.manifest_version", &[("listed", &listed.version), ("version", &version)]));
     }
     let Some(sha256) = listed.artifacts.iter().find(|a| a.name == APK_NAME).map(|a| a.sha256.to_ascii_lowercase()) else {
         return Vetted::NotListed;
@@ -557,11 +557,11 @@ pub fn vet(version: &str, manifest_url: Option<&str>, sig_url: Option<&str>) -> 
     };
     let manifest = match super::http_get_bytes(manifest_url) {
         Ok(bytes) => bytes,
-        Err(e) => return Vetted::Unreachable(format!("the release manifest: {e}")),
+        Err(e) => return Vetted::Unreachable(humanity_core::i18n::tf("app_update.why.the_manifest", &[("error", &e)])),
     };
     let signature = match super::http_get_bytes(sig_url) {
         Ok(bytes) => bytes,
-        Err(e) => return Vetted::Unreachable(format!("the release signature: {e}")),
+        Err(e) => return Vetted::Unreachable(humanity_core::i18n::tf("app_update.why.the_signature", &[("error", &e)])),
     };
     vet_bytes(&manifest, &signature, version)
 }
@@ -571,7 +571,7 @@ pub fn vet(version: &str, manifest_url: Option<&str>, sig_url: Option<&str>) -> 
 /// verifier found it signed with the installed app's certificate and it is this app: the bytes, when it
 /// is also `version` ([`parse_inspect`]). Off a phone there is no Java, and it is refused.
 pub fn inspect(path: &Path, version: &str) -> Result<Vec<u8>, Refusal> {
-    let name = path.file_name().and_then(|n| n.to_str()).ok_or_else(|| Refusal::UpdateApkRefused(format!("{} is not an update file", path.display())))?;
+    let name = path.file_name().and_then(|n| n.to_str()).ok_or_else(|| Refusal::UpdateApkRefused(humanity_core::i18n::tf("app_update.why.not_update_file", &[("path", &path.display())])))?;
     let answer = android::inspect(name).map_err(Refusal::UpdateApkRefused)?;
     parse_inspect(&answer.unwrap_or_default(), version)
 }
@@ -585,13 +585,13 @@ pub fn parse_inspect(parts: &[String], version: &str) -> Result<Vec<u8>, Refusal
     let part = |i: usize| parts.get(i).map(String::as_str).unwrap_or("");
     match part(0) {
         SAME_KEY if part(1).trim_start_matches('v') != version.trim_start_matches('v') => {
-            refuse(format!("the update APK is version {:?}, not {version}", part(1)))
+            refuse(humanity_core::i18n::tf("app_update.why.apk_version", &[("got", &format!("{:?}", part(1))), ("version", &version)]))
         }
-        SAME_KEY if part(2).is_empty() => refuse(format!("the update APK carries no {}", super::data_sync::DATA_MANIFEST_IN_APK)),
+        SAME_KEY if part(2).is_empty() => refuse(humanity_core::i18n::tf("app_update.why.apk_lacks", &[("file", &super::data_sync::DATA_MANIFEST_IN_APK)])),
         SAME_KEY => Ok(part(2).as_bytes().to_vec()),
-        OTHER_KEY => refuse(format!("the update APK is not signed with the key of the app installed: {}", part(1))),
-        "failed" => refuse(format!("the update APK could not be inspected: {}", part(1))),
-        other => refuse(format!("an answer about the update APK the app does not know: {other:?}")),
+        OTHER_KEY => refuse(humanity_core::i18n::tf("app_update.why.apk_key", &[("why", &part(1))])),
+        "failed" => refuse(humanity_core::i18n::tf("app_update.why.apk_not_inspected", &[("why", &part(1))])),
+        other => refuse(humanity_core::i18n::tf("app_update.why.apk_answer", &[("answer", &format!("{other:?}"))])),
     }
 }
 
@@ -616,7 +616,7 @@ pub fn parse_handoff(java: &str) -> Result<Handoff, Refusal> {
     // second review, 2026-11-28: falling back to asking would have Android install, on one generic
     // confirmation, a file swapped after the manifest was made).
     if let Some(got) = java.strip_prefix(NOT_SIGNED) {
-        return Err(Refusal::NotSigned(format!("the downloaded file's SHA-256 is {got}, not the one the release's signed manifest names")));
+        return Err(Refusal::NotSigned(humanity_core::i18n::tf("app_update.why.apk_other_sum", &[("got", &got)])));
     }
     match java {
         "" => Ok(Handoff::Staged),
@@ -859,14 +859,16 @@ mod android {
 /// Off a phone there is no Java to call: a desktop updates by replacing its exe.
 #[cfg(not(target_os = "android"))]
 mod android {
-    const NOT_A_PHONE: &str = "only the phone app hands an update to Android's installer";
+    fn not_a_phone() -> &'static str {
+        humanity_core::i18n::t("app_update.why.phone_only")
+    }
 
     pub fn stage(_name: &str, _by_itself: bool, _sha256: &str) -> Result<String, String> {
-        Err(NOT_A_PHONE.into())
+        Err(not_a_phone().into())
     }
 
     pub fn commit() -> Result<String, String> {
-        Err(NOT_A_PHONE.into())
+        Err(not_a_phone().into())
     }
 
     pub fn abandon() -> Result<(), String> {
@@ -882,19 +884,19 @@ mod android {
     }
 
     pub fn inspect(_name: &str) -> Result<Option<Vec<String>>, String> {
-        Err(NOT_A_PHONE.into())
+        Err(not_a_phone().into())
     }
 
     pub fn metered() -> Result<bool, String> {
-        Err(NOT_A_PHONE.into())
+        Err(not_a_phone().into())
     }
 
     pub fn screen_on() -> Result<bool, String> {
-        Err(NOT_A_PHONE.into())
+        Err(not_a_phone().into())
     }
 
     pub fn charging() -> Result<bool, String> {
-        Err(NOT_A_PHONE.into())
+        Err(not_a_phone().into())
     }
 
     pub fn notice_updating(_version: &str) -> Result<(), String> {

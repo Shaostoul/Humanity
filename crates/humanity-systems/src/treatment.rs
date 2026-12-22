@@ -26,6 +26,7 @@ use serde::Deserialize;
 use humanity_core::ecs::components::{Health, StatusEffects};
 use humanity_core::hot_reload::data_store::DataStore;
 use crate::status_effects::StatusEffectRegistry;
+use crate::words;
 
 /// The DataStore channel a Use click rides from the inventory to the food system.
 pub const USE_REQUEST_KEY: &str = "use_item_request";
@@ -149,14 +150,16 @@ pub fn apply(
         message.push_str(&wounds.care.given);
     }
     if heal > 0.0 {
-        message.push_str(&format!(" Health {before:.0} to {:.0}.", health.current));
+        message.push(' ');
+        message.push_str(&words::tf("treatment.health_to", &[("from", &format!("{before:.0}")), ("to", &format!("{:.0}", health.current))]));
     }
     if !ended.is_empty() {
         let names: Vec<&str> = ended
             .iter()
             .map(|id| registry.and_then(|r| r.get(id)).map_or(id.as_str(), |d| d.name.as_str()))
             .collect();
-        message.push_str(&format!(" Ended: {}.", names.join(", ")));
+        message.push(' ');
+        message.push_str(&words::tf("treatment.ended", &[("names", &names.join(words::t("common.list_separator")))]));
     }
     Outcome { used: true, message }
 }

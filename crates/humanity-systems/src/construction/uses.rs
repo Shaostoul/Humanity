@@ -38,6 +38,7 @@ use super::site::{in_frame, PlanetSite};
 use super::{doorway, BlueprintRegistry, Construction, DoorOpen, Structure};
 #[cfg(test)]
 use super::placement;
+use crate::words;
 use humanity_ship::sight::ReachBlockers;
 use humanity_core::ecs::components::Transform;
 use glam::Vec3;
@@ -76,14 +77,13 @@ impl StructureUse {
     /// The crosshair prompt for this use of a structure called `name`.
     pub fn prompt(self, name: &str) -> String {
         match self {
-            Self::Sleep => format!("[E] sleep in the {name}"),
-            Self::Store => format!("[E] open the {name}"),
-            Self::Door => format!("[E] open or shut the door in the {name}"),
+            Self::Sleep => words::tf("hud.use_sleep", &[("name", &name)]),
+            Self::Store => words::tf("hud.use_open", &[("name", &name)]),
+            Self::Door => words::tf("hud.use_door", &[("name", &name)]),
             // The crosshair shows `fires::tend_prompt` instead, which names
             // the fuel and how the fire is burning (engine::built_uses).
-            Self::Tend => format!("[E] put fuel on the {name}"),
-            // By key, through the word source the server build can read too (crafting::home_store).
-            Self::Wake => crate::crafting::home_store::words("hud.wake_here_prompt").replace("{{name}}", &name.to_lowercase()),
+            Self::Tend => words::tf("hud.use_fuel", &[("name", &name)]),
+            Self::Wake => words::tf("hud.wake_here_prompt", &[("name", &name.to_lowercase())]),
         }
     }
 }
@@ -380,12 +380,12 @@ impl ShelterCheck {
             String::new()
         } else if self.out_of_the_wind(upwind) {
             if self.sheltered() {
-                "Sheltered".to_string()
+                words::t("inventory.sheltered").to_string()
             } else {
-                "Out of the rain and the wind".to_string()
+                words::t("hud.shelter_roof_and_wind").to_string()
             }
         } else {
-            format!("Out of the rain; {:.0}% of the wind gets in", self.wind_share(upwind) * 100.0)
+            words::tf("hud.shelter_roof_only", &[("percent", &format!("{:.0}", self.wind_share(upwind) * 100.0))])
         }
     }
 }

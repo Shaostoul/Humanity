@@ -66,6 +66,8 @@ use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{mpsc, Arc};
 use std::time::{Duration, Instant};
 
+use humanity_core::i18n;
+
 use crate::gui::GuiState;
 use crate::net::dm_pq::DmInner;
 use crate::net::dm_store::DmStore;
@@ -82,13 +84,19 @@ pub const REDIAL_AFTER: Duration = Duration::from_secs(5);
 pub const RETRY_NOT_SET_UP: Duration = Duration::from_secs(60);
 
 /// The forwarder's words when it is not running (spec part 6).
-pub const NOT_SET_UP: &str = "This server is not set up for that yet";
+pub fn not_set_up() -> &'static str {
+    i18n::t("chat.big_file.not_set_up")
+}
 
 /// The words when an accepted transfer's pass ran out before the file went across.
-pub const RAN_OUT: &str = "This offer ran out before the file went across (an offer lasts 7 days).";
+pub fn ran_out() -> &'static str {
+    i18n::t("chat.transfer_rows.ran_out_midway")
+}
 
 /// The words on a receiver's other device once one of them answered.
-pub const ANSWERED_ELSEWHERE: &str = "Answered on your other device";
+pub fn answered_elsewhere() -> &'static str {
+    i18n::t("chat.big_file.answered_elsewhere")
+}
 
 /// While connected, how long before kept notes that could not go (one that cannot be sealed yet:
 /// no DM key for them) are tried again.
@@ -379,16 +387,16 @@ fn with_record(gs: &mut GuiState, id: &str, f: impl FnOnce(&mut OfferRecord)) ->
 /// Why a file cannot be offered to `peer` now, in words, or None when it can.
 pub fn cannot_offer(gs: &GuiState, peer: &str) -> Option<&'static str> {
     if gs.identity.identity_keys.is_none() {
-        return Some("unlock your identity first.");
+        return Some(i18n::t("chat.transfer_rows.no_unlock"));
     }
     if !connected(gs) {
-        return Some("this server is not connected.");
+        return Some(i18n::t("chat.transfer_rows.no_connection"));
     }
     if gs.chat.dm_store.as_ref().and_then(|s| s.pass_server()).is_none() {
-        return Some("this server has not finished signing you in yet.");
+        return Some(i18n::t("chat.transfer_rows.no_sign_in"));
     }
     if !gs.identity.peer_kyber_keys.contains_key(peer) {
-        return Some("there is no key card for them here that this app could check yet, so nothing can be sealed to them.");
+        return Some(i18n::t("chat.transfer_rows.no_key_card"));
     }
     None
 }
@@ -398,11 +406,11 @@ pub fn cannot_offer(gs: &GuiState, peer: &str) -> Option<&'static str> {
 /// on a worker. The offer goes from [`pump`] once that is done.
 pub fn offer(gs: &mut GuiState, peer: &str, path: &Path, name: &str, mime: &str, clean: bool, allow_unchecked: bool) {
     if let Some(why) = cannot_offer(gs, peer) {
-        gs.shell.pending_notices.push(format!("{name} was not offered: {why}"));
+        gs.shell.pending_notices.push(i18n::tf("chat.transfer_rows.not_offered", &[("file", &name), ("why", &why)]));
         return;
     }
     let Some(id) = fo::new_id() else {
-        gs.shell.pending_notices.push(format!("{name} was not offered: this device could not make a random id."));
+        gs.shell.pending_notices.push(i18n::tf("chat.transfer_rows.not_offered", &[("file", &name), ("why", &i18n::t("chat.transfer_rows.no_random_id"))]));
         return;
     };
     let size = std::fs::metadata(path).map(|m| m.len()).unwrap_or(0);
@@ -426,7 +434,7 @@ fn prepare(path: &Path, name: &str, clean: bool, allow_unchecked: bool, done: &A
                 return Err(crate::gui::pages::chat::attach_send::not_checked().to_string());
             }
             Ok((None, _)) => (path.to_path_buf(), false),
-            Err(e) => return Err(format!("it could not be read ({e}).")),
+            Err(e) => return Err(i18n::tf("chat.transfer_rows.not_read", &[("why", &e)])),
         }
     } else {
         (path.to_path_buf(), false)
@@ -440,11 +448,11 @@ fn prepare(path: &Path, name: &str, clean: bool, allow_unchecked: bool, done: &A
         Ok(hashes) if hashes.size > 0 => Ok(Prepared { path: send_path.clone(), own_copy, hashes }),
         Ok(_) => {
             drop_copy();
-            Err("it is empty.".to_string())
+            Err(i18n::t("chat.transfer_rows.empty").to_string())
         }
         Err(e) => {
             drop_copy();
-            Err(format!("it could not be read ({e})."))
+            Err(i18n::tf("chat.transfer_rows.not_read", &[("why", &e)]))
         }
     }
 }
@@ -463,7 +471,7 @@ pub fn send_offer(gs: &mut GuiState, prep: &Preparing, ready: Prepared) -> bool 
         if ready.own_copy {
             let _ = std::fs::remove_file(&ready.path);
         }
-        gs.shell.pending_notices.push(format!("{} was not offered: {why}", prep.name));
+        gs.shell.pending_notices.push(i18n::tf("chat.transfer_rows.not_offered", &[("file", &prep.name), ("why", &why)]));
         false
     };
     if let Some(why) = cannot_offer(gs, &prep.peer) {
@@ -472,11 +480,11 @@ pub fn send_offer(gs: &mut GuiState, prep: &Preparing, ready: Prepared) -> bool 
     let me = gs.profile.profile_public_key.clone();
     // The pass names the address this app opened (C8), never the server's own word for itself.
     let (Some(keys), Some(audience)) = (gs.identity.identity_keys.clone(), crate::engine::dm::pass_audience(gs)) else {
-        return fail(gs, "this server has not finished signing you in yet.");
+        return fail(gs, i18n::t("chat.transfer_rows.no_sign_in"));
     };
     let now = fo::now_secs();
     let Ok(pass) = fo::mint_file_pass(&keys, &audience, &me, &prep.peer, &prep.id, now + fo::FILE_PASS_MAX_SECS, now) else {
-        return fail(gs, "its pass could not be signed.");
+        return fail(gs, i18n::t("chat.transfer_rows.no_pass"));
     };
     let offer = Offer {
         id: prep.id.clone(),
@@ -490,10 +498,10 @@ pub fn send_offer(gs: &mut GuiState, prep: &Preparing, ready: Prepared) -> bool 
         pass,
     };
     if offer.check().is_err() {
-        return fail(gs, "it is past the size this app sends.");
+        return fail(gs, i18n::t("chat.transfer_rows.over_size"));
     }
     if !send_note(gs, &prep.peer, &offer.text(), None) {
-        return fail(gs, "the offer could not be sent (check the connection and try again).");
+        return fail(gs, i18n::t("chat.transfer_rows.offer_not_sent"));
     }
     let rec = OfferRecord {
         offer,
@@ -533,7 +541,7 @@ pub fn screens_dm(gs: &mut GuiState, inner: &DmInner) -> bool {
             let incoming = record(gs, &id).filter(|r| !r.outgoing).map(|r| (r.peer.clone(), r.offer.name.clone(), r.offer.size));
             if let Some((peer, name, size)) = incoming {
                 let who = crate::engine::dm::dm_display_name(gs, &peer);
-                gs.shell.pending_notices.push(format!("{who} wants to send you {name} ({}). Open your conversation with them to answer.", fo::size_words(size)));
+                gs.shell.pending_notices.push(i18n::tf("chat.transfer_rows.offered_notice", &[("name", &who), ("file", &name), ("size", &fo::size_words(size))]));
                 crate::engine::dm::rebuild_dm_sidebar(gs); // so that conversation is in the list
             }
         }
@@ -615,7 +623,7 @@ pub fn accept(gs: &mut GuiState, id: &str, dir: &Path, safe_name: &str) -> bool 
         return false;
     }
     if !connected(gs) {
-        gs.shell.pending_notices.push("Not connected: accept again once this server is connected.".to_string());
+        gs.shell.pending_notices.push(i18n::t("chat.transfer_rows.accept_offline").to_string());
         return false;
     }
     let part = part_path(dir, safe_name, id);
@@ -624,12 +632,12 @@ pub fn accept(gs: &mut GuiState, id: &str, dir: &Path, safe_name: &str) -> bool 
         .and_then(|f| f.set_len(r.offer.size));
     if let Err(e) = made {
         let _ = std::fs::remove_file(&part);
-        gs.shell.pending_notices.push(format!("{} could not be made ready on this device ({e}).", r.offer.name));
+        gs.shell.pending_notices.push(i18n::tf("chat.transfer_rows.not_ready", &[("file", &r.offer.name), ("why", &e)]));
         return false;
     }
     if !send_note(gs, &r.peer, &OfferAnswer { id: id.to_string(), accept: true }.text(), note_pass(&r)) {
         let _ = std::fs::remove_file(&part);
-        gs.shell.pending_notices.push("The answer could not be sent: try again in a moment.".to_string());
+        gs.shell.pending_notices.push(i18n::t("chat.transfer_rows.answer_not_sent").to_string());
         return false;
     }
     with_record(gs, id, |r| {
@@ -648,7 +656,7 @@ pub fn decline(gs: &mut GuiState, id: &str) -> bool {
         return false;
     }
     if !send_note(gs, &r.peer, &OfferAnswer { id: id.to_string(), accept: false }.text(), note_pass(&r)) {
-        gs.shell.pending_notices.push("The answer could not be sent: try again in a moment.".to_string());
+        gs.shell.pending_notices.push(i18n::t("chat.transfer_rows.answer_not_sent").to_string());
         return false;
     }
     with_record(gs, id, |r| {
@@ -717,7 +725,7 @@ pub fn remove(gs: &mut GuiState, id: &str) {
         flush_record(gs, id); // sent now when it can be (dropped for someone since blocked)
         if let Some(r) = record(gs, id).filter(|r| !r.unsaid.is_empty()).cloned() {
             let name = crate::engine::dm::dm_display_name(gs, &r.peer);
-            gs.shell.pending_notices.push(format!("{} stays on the list until this server is connected again, so {name} hears that it ended.", r.offer.name));
+            gs.shell.pending_notices.push(i18n::tf("chat.transfer_rows.stays_listed", &[("file", &r.offer.name), ("name", &name)]));
             return;
         }
     }
@@ -1013,7 +1021,7 @@ pub fn pump(gs: &mut GuiState) {
             continue;
         }
         if r.offer.pass.expiry <= fo::now_secs() {
-            let stage = if r.stage == Stage::Offered { Stage::Expired } else { Stage::Failed(RAN_OUT.to_string()) };
+            let stage = if r.stage == Stage::Offered { Stage::Expired } else { Stage::Failed(ran_out().to_string()) };
             with_record(gs, &id, |r| r.stage = stage);
             ended(gs, &id);
             continue;
@@ -1091,7 +1099,7 @@ fn pump_preparing(gs: &mut GuiState) {
                     Ok(ready) => {
                         send_offer(gs, &prep, ready);
                     }
-                    Err(why) if !prep.stop.load(Ordering::Relaxed) => gs.shell.pending_notices.push(format!("{} was not offered: {why}", prep.name)),
+                    Err(why) if !prep.stop.load(Ordering::Relaxed) => gs.shell.pending_notices.push(i18n::tf("chat.transfer_rows.not_offered", &[("file", &prep.name), ("why", &why)])),
                     Err(_) => {}
                 }
             }
@@ -1214,39 +1222,39 @@ fn on_end(gs: &mut GuiState, id: &str, end: End) {
 /// `phase` the connection with them and `peer_online` whether they are listed online.
 pub fn status_words(r: &OfferRecord, live: Option<&Live>, phase: Phase, name: &str, peer_online: bool) -> String {
     if !r.outgoing && !r.here && matches!(r.stage, Stage::Accepted | Stage::Declined) {
-        return ANSWERED_ELSEWHERE.to_string(); // a self-copy of this person's own answer
+        return answered_elsewhere().to_string(); // a self-copy of this person's own answer
     }
     match &r.stage {
-        Stage::Done if r.outgoing => "Sent".to_string(),
-        Stage::Done if r.here => format!("Saved to {}", r.path),
-        Stage::Done => "Saved on your other device".to_string(),
-        Stage::Declined if r.outgoing => format!("{name} declined"),
-        Stage::Declined => "You declined".to_string(),
-        Stage::Cancelled { by_me: true } => "Cancelled".to_string(),
-        Stage::Cancelled { by_me: false } => format!("{name} cancelled"),
+        Stage::Done if r.outgoing => i18n::t("chat.big_file.sent").to_string(),
+        Stage::Done if r.here => i18n::tf("files.open.saved_to", &[("path", &r.path)]),
+        Stage::Done => i18n::t("chat.transfer_rows.saved_elsewhere").to_string(),
+        Stage::Declined if r.outgoing => i18n::tf("chat.big_file.declined", &[("name", &name)]),
+        Stage::Declined => i18n::t("chat.big_file.you_declined").to_string(),
+        Stage::Cancelled { by_me: true } => i18n::t("chat.big_file.cancelled").to_string(),
+        Stage::Cancelled { by_me: false } => i18n::tf("chat.transfer_rows.cancelled_by", &[("name", &name)]),
         Stage::Failed(words) => words.clone(),
-        Stage::Expired if r.outgoing => format!("{name} did not answer in time"),
-        Stage::Expired => "This offer ran out".to_string(),
-        Stage::Offered if r.outgoing && !r.here => "Offered from your other device".to_string(),
-        Stage::Offered if r.outgoing => format!("Waiting for {name} to accept"),
+        Stage::Expired if r.outgoing => i18n::tf("chat.big_file.no_answer", &[("name", &name)]),
+        Stage::Expired => i18n::t("chat.transfer_rows.ran_out").to_string(),
+        Stage::Offered if r.outgoing && !r.here => i18n::t("chat.transfer_rows.offered_elsewhere").to_string(),
+        Stage::Offered if r.outgoing => i18n::tf("chat.big_file.waiting_accept", &[("name", &name)]),
         Stage::Offered => String::new(), // the question shows instead
-        Stage::Accepted if !r.here => "Accepted; it goes from your other device".to_string(),
+        Stage::Accepted if !r.here => i18n::t("chat.transfer_rows.goes_from_other").to_string(),
         Stage::Accepted => {
             if r.paused {
-                return "Paused".to_string();
+                return i18n::t("chat.big_file.paused").to_string();
             }
             if live.is_some_and(|l| l.paused_them) {
-                return format!("{name} paused it");
+                return i18n::tf("chat.transfer_rows.paused_by", &[("name", &name)]);
             }
             if live.is_some_and(|l| l.open) {
-                return if r.outgoing { "Sending through the server's call relay".to_string() } else { "Receiving through the server's call relay".to_string() };
+                return if r.outgoing { i18n::t("chat.big_file.sending_relay") } else { i18n::t("chat.big_file.receiving_relay") }.to_string();
             }
             match phase {
-                Phase::NotSetUp(_) => NOT_SET_UP.to_string(),
-                Phase::Asking(_) | Phase::Connecting | Phase::Open => "Connecting through the server's call relay".to_string(),
-                Phase::Idle | Phase::Dropped(_) if !peer_online => format!("Waiting for {name} to come online"),
-                Phase::Idle | Phase::Dropped(_) if r.outgoing => format!("Waiting for {name}'s app to connect"),
-                Phase::Idle | Phase::Dropped(_) => "Connecting through the server's call relay".to_string(),
+                Phase::NotSetUp(_) => not_set_up().to_string(),
+                Phase::Asking(_) | Phase::Connecting | Phase::Open => i18n::t("chat.transfer_rows.connecting_relay").to_string(),
+                Phase::Idle | Phase::Dropped(_) if !peer_online => i18n::tf("chat.big_file.waiting_online", &[("name", &name)]),
+                Phase::Idle | Phase::Dropped(_) if r.outgoing => i18n::tf("chat.transfer_rows.waiting_app", &[("name", &name)]),
+                Phase::Idle | Phase::Dropped(_) => i18n::t("chat.transfer_rows.connecting_relay").to_string(),
             }
         }
     }
@@ -1259,9 +1267,9 @@ pub fn online_line(r: &OfferRecord, name: &str) -> Option<String> {
         return None;
     }
     Some(if r.outgoing {
-        "It goes from this device: keep the app open until it is sent.".to_string()
+        i18n::t("chat.transfer_rows.keep_open").to_string()
     } else {
-        format!("It comes straight from {name}'s device, so their app has to be open.")
+        i18n::tf("chat.transfer_rows.their_app_open", &[("name", &name)])
     })
 }
 

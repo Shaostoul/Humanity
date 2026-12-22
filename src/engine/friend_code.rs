@@ -18,6 +18,7 @@
 //! The message pump reaches this file through the catch-all arm of engine/frame_ws_poll.rs,
 //! which sits at its file-size budget.
 
+use humanity_core::i18n;
 use crate::gui::GuiState;
 use crate::net::protected::ProtectedAction;
 
@@ -71,7 +72,7 @@ fn code_shaped(code: &str) -> bool {
 
 /// The words shown for a code the server made.
 pub(crate) fn code_line(code: &str) -> String {
-    format!("Your friend code: {code}. It works once, for 24 hours. Whoever redeems it (Server Settings, or typing /redeem {code}) follows you, and you are friends once you follow them back.")
+    i18n::tf("friend_code.made_app", &[("code", &code)])
 }
 
 /// The server's friend-code frames: `friend_code_response` (a code we asked for) and
@@ -116,8 +117,8 @@ fn on_result(gs: &mut GuiState, frame: &serde_json::Value) {
     let success = frame.get("success").and_then(|s| s.as_bool()) == Some(true);
     if !success {
         let why = frame.get("message").and_then(|m| m.as_str()).unwrap_or("").trim();
-        let why = if why.is_empty() { "the server did not say why" } else { why };
-        server_line(gs, &format!("The friend code did not work: {why}"));
+        let why = if why.is_empty() { i18n::t("friend_code.no_reason") } else { why };
+        server_line(gs, &i18n::tf("friend_code.failed", &[("why", &why)]));
         return;
     }
     let owner = frame.get("owner_key").and_then(|k| k.as_str()).unwrap_or("").trim().to_string();
@@ -137,7 +138,7 @@ fn on_result(gs: &mut GuiState, frame: &serde_json::Value) {
     let following = gs.chat.dm_store.as_ref().is_some_and(|s| s.is_following(&owner));
     if following {
         // The name is the server's to give: marked as its words.
-        server_line(gs, &format!("Friend code accepted: you now follow {name}. You are friends once they follow you back."));
+        server_line(gs, &i18n::tf("friend_code.accepted_app", &[("name", &name)]));
     }
 }
 

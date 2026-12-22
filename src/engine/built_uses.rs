@@ -76,7 +76,7 @@ pub(crate) fn publish_stations(state: &mut EngineState) {
     let mut unpowered = std::collections::HashSet::new();
     if let Some(frame) = here.frame() {
         for mt in world.query::<&humanity_core::ecs::components::MachineType>().iter() {
-            if humanity_systems::crafting::CraftingSystem::station_unpowered_at(world, &mt.0, frame).is_some() {
+            if humanity_systems::crafting::CraftingSystem::station_unpowered_at(world, &mt.0, frame, None).is_some() {
                 unpowered.insert(mt.0.clone());
             }
         }

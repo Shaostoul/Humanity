@@ -47,6 +47,8 @@ pub(super) struct State {
     // reuse: data read once per run (and again on "Read the files again"), not a copy kept of
     // something that changes under it; a new reading is a new generation.
     pub(super) catalog: Things,
+    /// The language it was read in: another one reads it again.
+    language: &'static str,
     pub(super) query: Query,
     pub(super) view: View,
     /// The open entry: its list's id and its key.
@@ -61,6 +63,7 @@ pub(super) struct State {
 thread_local! {
     static STATE: RefCell<State> = RefCell::new(State {
         catalog: Things::default(),
+        language: "en",
         query: Query::default(),
         view: View::Cards,
         open: None,
@@ -73,10 +76,13 @@ pub(super) fn with<R>(f: impl FnOnce(&mut State) -> R) -> R {
     STATE.with(|s| f(&mut s.borrow_mut()))
 }
 
-/// Read the catalog from the data folder if nothing has been read yet this run.
+/// Read the catalog from the data folder if nothing has been read yet this run, or it was read in
+/// another language than the one in use now.
 fn ensure_read(s: &mut State) {
-    if !s.catalog.read {
+    let language = humanity_core::i18n::language();
+    if !s.catalog.read || s.language != language {
         s.catalog = Things::from_dir(&humanity_core::storage::data_dir());
+        s.language = language;
         s.kept_order = None;
     }
 }
@@ -85,6 +91,7 @@ fn ensure_read(s: &mut State) {
 pub fn use_catalog(things: Things) {
     with(|s| {
         s.catalog = things;
+        s.language = humanity_core::i18n::language();
         s.kept_order = None;
         s.open = None;
         s.query = Query::default();

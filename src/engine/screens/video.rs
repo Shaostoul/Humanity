@@ -972,7 +972,7 @@ impl VideoProvider {
     fn with_disc_hint(&self, mut msg: String) -> String {
         if self.disc_source {
             msg.push('\n');
-            msg.push_str(crate::media::dvd::PROTECTED_HINT);
+            msg.push_str(crate::media::dvd::protected_hint());
         }
         msg
     }
@@ -1785,7 +1785,7 @@ mod tests {
     /// repo-root branch of the path rule) names the codec on the screen.
     /// With ffmpeg on the machine the file is being CONVERTED and the
     /// notice says so with the reason; without it the error names the
-    /// codec and the fix (`FFMPEG_HINT`). Both worlds are honest.
+    /// codec and the fix (`ffmpeg_hint`). Both worlds are honest.
     #[test]
     fn the_screen_names_the_codec_of_an_unsupported_file() {
         // Our own decoder's refusal and the conversion: Windows's own decoders may play VP8
@@ -1808,7 +1808,7 @@ mod tests {
             assert!(resolved.map_or(false, |r| r.ends_with("unsupported-vp8-vorbis.webm")), "ffmpeg reads the file itself: {:?}", p.status());
         } else {
             let err = p.error().expect("no ffmpeg means an error");
-            assert!(err.contains(ffmpeg::FFMPEG_HINT), "the fix is named: {err}");
+            assert!(err.contains(ffmpeg::ffmpeg_hint()), "the fix is named: {err}");
             assert!(drawn.contains("Settings > Media"), "{drawn:?}");
         }
         drop(p);
@@ -2499,7 +2499,7 @@ mod tests {
         q.display_px = Some((1280, 720));
         q.open_path(&protected);
         let err = q.error().expect("a protected disc cannot play").to_string();
-        assert_eq!(err, crate::media::dvd::PROTECTED_MESSAGE);
+        assert_eq!(err, crate::media::dvd::protected_message());
         assert!(!q.opening(), "ffmpeg is never started");
         assert!(q.notice_text().unwrap().contains("does not break disc protection"), "{:?}", q.notice_text());
     }

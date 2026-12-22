@@ -1,0 +1,14 @@
+{
+  "words": {
+    "sources/0/name": "摄像头 1",
+    "sources/1/name": "屏幕捕获",
+    "sources/2/name": "麦克风",
+    "sources/3/name": "聊天叠加"
+  },
+  "made_from": {
+    "sources/0/name": "be0c2d",
+    "sources/1/name": "ea936e",
+    "sources/2/name": "f419ae",
+    "sources/3/name": "3ec2f1"
+  }
+}

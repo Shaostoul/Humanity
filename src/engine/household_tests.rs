@@ -335,20 +335,20 @@ fn giving_needs_the_plot_this_session_and_a_sealable_friend() {
     };
 
     let keys = gs.identity.identity_keys.take();
-    check(&mut gs, "locked", &bo, 30, LOCKED);
+    check(&mut gs, "locked", &bo, 30, locked());
     gs.identity.identity_keys = keys;
     let client = gs.chat.ws_client.take();
-    check(&mut gs, "not connected", &bo, 30, NOT_CONNECTED);
+    check(&mut gs, "not connected", &bo, 30, not_connected());
     gs.chat.ws_client = client;
     gs.homes.household.my_plot = None;
-    assert_eq!(give(&mut gs, &bo, 30), Err(NO_PLOT.to_string()), "no plot this session: refused before anything is minted");
-    check(&mut gs, "no plot", &bo, 30, NO_PLOT);
+    assert_eq!(give(&mut gs, &bo, 30), Err(no_plot().to_string()), "no plot this session: refused before anything is minted");
+    check(&mut gs, "no plot", &bo, 30, no_plot());
     gs.homes.household.my_plot = Some("p2".into());
     gs.identity.peer_kyber_keys.remove(&dee);
     check(&mut gs, "no DM key", &dee, 30, "has not been online on this server since you started the app");
     check(&mut gs, "not a friend", &eve, 30, "is not a friend here");
     for days in [0, 91] {
-        check(&mut gs, &format!("{days} days"), &bo, days, BAD_LENGTH);
+        check(&mut gs, &format!("{days} days"), &bo, days, bad_length());
     }
     gs.chat.block_list.as_mut().unwrap().block(&bo, now_ms());
     check(&mut gs, "blocked", &bo, 30, "You blocked Bo.");
@@ -884,14 +884,14 @@ fn giving_is_refused_under_the_protected_setup() {
 
     let given = gs.chat.dm_store.as_ref().unwrap().permits_given().len();
     let refused = give(&mut gs, &bo, 30);
-    assert_eq!(refused, Err(PROTECTED.to_string()), "with the setup on, Give is refused");
-    assert_eq!(renew(&mut gs, &bo), Err(PROTECTED.to_string()), "and so is Renew");
+    assert_eq!(refused, Err(protected().to_string()), "with the setup on, Give is refused");
+    assert_eq!(renew(&mut gs, &bo), Err(protected().to_string()), "and so is Renew");
     assert!(gs.chat.protected.prompt.is_none(), "no PIN prompt: the PIN does not let it through");
     assert!(frames(&sent).is_empty(), "nothing sent");
     assert_eq!(gs.chat.dm_store.as_ref().unwrap().permits_given().len(), given, "nothing listed");
     assert!(gs.homes.household.on_their_way.is_empty());
     for word in ["certificate", "signature", "key", "token", "revoke", "verify"] {
-        assert!(!PROTECTED.to_lowercase().contains(word), "{word:?} in {PROTECTED:?}");
+        assert!(!protected().to_lowercase().contains(word), "{word:?} in {:?}", protected());
     }
 
     assert_eq!(take_back(&mut gs, &bo), Ok(1), "Take back still works");

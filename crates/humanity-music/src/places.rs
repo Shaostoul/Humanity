@@ -1,7 +1,7 @@
 //! Which mood plays where and when (docs/design/music.md, sections 7 and 8): `data/music/places.ron`.
 //!
 //! A rule matches a zone purpose (residence, commons, street, bay, agriculture, corridor), a room
-//! (by its id or name), and a stretch of the ship's day; the most specific matching rule wins (a
+//! (by its id or type), and a stretch of the ship's day; the most specific matching rule wins (a
 //! room beats a zone beats the hour alone), and the composer moves to its mood at the next phrase.
 //! The same file lists the places that may suggest a livelier GENRE (a gym, a workshop), which the
 //! game uses only if the person allows it in Settings > Music.
@@ -14,7 +14,7 @@ pub struct PlaceRule {
     /// A zone purpose it matches (none: any zone).
     #[serde(default)]
     pub zone: Option<String>,
-    /// A room it matches: a room whose id or name contains this word, any case (none: any room).
+    /// A room it matches: a room whose id or type (a data/rooms.ron key) contains this word, any case (none: any room).
     #[serde(default)]
     pub room: Option<String>,
     /// The ship's hours it holds, (from, to) on a 24-hour dial, wrapping past midnight (none: all day).

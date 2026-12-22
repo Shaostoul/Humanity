@@ -445,7 +445,7 @@
       "outputs": [
         {
           "id": "glass_fiber_0",
-          "label": "Glass Fiber",
+          "label": "Glass Fiber Roving",
           "qty": 1
         },
         {
@@ -470,7 +470,7 @@
       "inputs": [
         {
           "id": "clay_raw_0",
-          "label": "Clay Raw",
+          "label": "Raw Clay",
           "qty": 8
         },
         {
@@ -507,7 +507,7 @@
       "inputs": [
         {
           "id": "clay_raw_0",
-          "label": "Clay Raw",
+          "label": "Raw Clay",
           "qty": 2
         },
         {
@@ -571,7 +571,7 @@
         },
         {
           "id": "bark_0",
-          "label": "Bark",
+          "label": "Tree Bark",
           "qty": 1
         }
       ],
@@ -608,7 +608,7 @@
         },
         {
           "id": "bark_0",
-          "label": "Bark",
+          "label": "Tree Bark",
           "qty": 1
         }
       ],
@@ -628,7 +628,7 @@
       "inputs": [
         {
           "id": "stone_raw_0",
-          "label": "Stone Raw",
+          "label": "Raw Stone",
           "qty": 2
         }
       ],
@@ -660,7 +660,7 @@
       "inputs": [
         {
           "id": "oil_crude_0",
-          "label": "Oil Crude",
+          "label": "Crude Oil",
           "qty": 10
         }
       ],
@@ -692,7 +692,7 @@
       "inputs": [
         {
           "id": "grain_wheat_0",
-          "label": "Grain Wheat",
+          "label": "Wheat Grain",
           "qty": 4
         }
       ],
@@ -704,7 +704,7 @@
         },
         {
           "id": "bran_0",
-          "label": "Bran",
+          "label": "Wheat Bran",
           "qty": 1
         }
       ],
@@ -724,7 +724,7 @@
       "inputs": [
         {
           "id": "grain_rice_0",
-          "label": "Grain Rice",
+          "label": "Paddy Rice",
           "qty": 10
         }
       ],
@@ -761,14 +761,14 @@
       "inputs": [
         {
           "id": "grain_barley_0",
-          "label": "Grain Barley",
+          "label": "Covered Barley",
           "qty": 8
         }
       ],
       "outputs": [
         {
           "id": "barley_dehulled_0",
-          "label": "Barley Dehulled",
+          "label": "Dehulled Barley",
           "qty": 7
         },
         {
@@ -793,7 +793,7 @@
       "inputs": [
         {
           "id": "grain_oat_0",
-          "label": "Grain Oat",
+          "label": "Whole Oats",
           "qty": 4
         }
       ],
@@ -825,14 +825,14 @@
       "inputs": [
         {
           "id": "grain_spelt_0",
-          "label": "Grain Spelt",
+          "label": "Spelt in the Hull",
           "qty": 4
         }
       ],
       "outputs": [
         {
           "id": "spelt_dehulled_0",
-          "label": "Spelt Dehulled",
+          "label": "Dehulled Spelt",
           "qty": 3
         },
         {
@@ -864,7 +864,7 @@
       "outputs": [
         {
           "id": "water_purified_0",
-          "label": "Water Purified",
+          "label": "Purified Water",
           "qty": 2
         }
       ],
@@ -1019,7 +1019,7 @@
       "inputs": [
         {
           "id": "latex_0",
-          "label": "Latex",
+          "label": "Natural Rubber Latex",
           "qty": 3
         }
       ],
@@ -1051,7 +1051,7 @@
         },
         {
           "id": "sulfur_powder_0",
-          "label": "Sulfur Powder",
+          "label": "Rubber Sulfur",
           "qty": 1
         },
         {
@@ -1088,17 +1088,17 @@
       "inputs": [
         {
           "id": "leather_hide_0",
-          "label": "Leather Hide",
+          "label": "Raw Hide",
           "qty": 1
         },
         {
           "id": "salt_food_0",
-          "label": "Salt Food",
+          "label": "Salt",
           "qty": 1
         },
         {
           "id": "bark_0",
-          "label": "Bark",
+          "label": "Tree Bark",
           "qty": 4
         }
       ],
@@ -1125,12 +1125,12 @@
       "inputs": [
         {
           "id": "stone_raw_0",
-          "label": "Stone Raw",
+          "label": "Raw Stone",
           "qty": 2
         },
         {
           "id": "clay_raw_0",
-          "label": "Clay Raw",
+          "label": "Raw Clay",
           "qty": 1
         },
         {
@@ -1177,7 +1177,7 @@
         },
         {
           "id": "water_purified_0",
-          "label": "Water Purified",
+          "label": "Purified Water",
           "qty": 2
         }
       ],
@@ -1224,7 +1224,7 @@
         },
         {
           "id": "water_purified_0",
-          "label": "Water Purified",
+          "label": "Purified Water",
           "qty": 2
         }
       ],
@@ -1251,7 +1251,7 @@
       "inputs": [
         {
           "id": "oil_crude_0",
-          "label": "Oil Crude",
+          "label": "Crude Oil",
           "qty": 1
         }
       ],
@@ -1337,7 +1337,7 @@
         },
         {
           "id": "water_purified_0",
-          "label": "Water Purified",
+          "label": "Purified Water",
           "qty": 1
         }
       ],
@@ -1391,12 +1391,12 @@
       "inputs": [
         {
           "id": "salt_food_0",
-          "label": "Salt Food",
+          "label": "Salt",
           "qty": 4
         },
         {
           "id": "water_purified_0",
-          "label": "Water Purified",
+          "label": "Purified Water",
           "qty": 1
         }
       ],
@@ -1423,7 +1423,7 @@
       "inputs": [
         {
           "id": "fruit_sunflower_0",
-          "label": "Fruit Sunflower",
+          "label": "Sunflower Seed",
           "qty": 6
         }
       ],
@@ -1435,7 +1435,7 @@
         },
         {
           "id": "press_cake_0",
-          "label": "Press Cake",
+          "label": "Seed Press Cake",
           "qty": 4
         }
       ],
@@ -1455,7 +1455,7 @@
       "inputs": [
         {
           "id": "grain_rapeseed_0",
-          "label": "Grain Rapeseed",
+          "label": "Rapeseed",
           "qty": 6
         }
       ],
@@ -1467,7 +1467,7 @@
         },
         {
           "id": "press_cake_0",
-          "label": "Press Cake",
+          "label": "Seed Press Cake",
           "qty": 4
         }
       ],
@@ -1487,7 +1487,7 @@
       "inputs": [
         {
           "id": "grain_camelina_0",
-          "label": "Grain Camelina",
+          "label": "Camelina Seed",
           "qty": 6
         }
       ],
@@ -1499,7 +1499,7 @@
         },
         {
           "id": "press_cake_0",
-          "label": "Press Cake",
+          "label": "Seed Press Cake",
           "qty": 4
         }
       ],
@@ -1519,7 +1519,7 @@
       "inputs": [
         {
           "id": "grain_safflower_0",
-          "label": "Grain Safflower",
+          "label": "Safflower Seed",
           "qty": 6
         }
       ],
@@ -1531,7 +1531,7 @@
         },
         {
           "id": "press_cake_0",
-          "label": "Press Cake",
+          "label": "Seed Press Cake",
           "qty": 4
         }
       ],
@@ -1551,7 +1551,7 @@
       "inputs": [
         {
           "id": "fruit_olive_0",
-          "label": "Fruit Olive",
+          "label": "Olive",
           "qty": 10
         }
       ],
@@ -1583,12 +1583,12 @@
       "inputs": [
         {
           "id": "oil_crude_0",
-          "label": "Oil Crude",
+          "label": "Crude Oil",
           "qty": 1
         },
         {
           "id": "clay_raw_0",
-          "label": "Clay Raw",
+          "label": "Raw Clay",
           "qty": 1
         }
       ],
@@ -1659,7 +1659,7 @@
       "outputs": [
         {
           "id": "screwdriver_flat_0",
-          "label": "Screwdriver Flat",
+          "label": "Flat Screwdriver",
           "qty": 1
         }
       ],
@@ -1691,7 +1691,7 @@
       "outputs": [
         {
           "id": "screwdriver_phillips_0",
-          "label": "Screwdriver Phillips",
+          "label": "Phillips Screwdriver",
           "qty": 1
         }
       ],
@@ -1718,7 +1718,7 @@
       "outputs": [
         {
           "id": "wrench_adjustable_0",
-          "label": "Wrench Adjustable",
+          "label": "Adjustable Wrench",
           "qty": 1
         }
       ],
@@ -1787,7 +1787,7 @@
       "outputs": [
         {
           "id": "saw_hand_0",
-          "label": "Saw Hand",
+          "label": "Hand Saw",
           "qty": 1
         }
       ],
@@ -2073,7 +2073,7 @@
       "outputs": [
         {
           "id": "knife_utility_0",
-          "label": "Knife Utility",
+          "label": "Utility Knife",
           "qty": 1
         }
       ],
@@ -2317,7 +2317,7 @@
       "outputs": [
         {
           "id": "file_metal_0",
-          "label": "File Metal",
+          "label": "Metal File",
           "qty": 1
         }
       ],
@@ -2455,7 +2455,7 @@
       "outputs": [
         {
           "id": "knife_combat_0",
-          "label": "Knife Combat",
+          "label": "Combat Knife",
           "qty": 1
         }
       ],
@@ -2603,7 +2603,7 @@
       "outputs": [
         {
           "id": "bow_recurve_0",
-          "label": "Bow Recurve",
+          "label": "Recurve Bow",
           "qty": 1
         }
       ],
@@ -2615,7 +2615,7 @@
       "tools": [
         {
           "id": "knife_utility_0",
-          "label": "Knife Utility"
+          "label": "Utility Knife"
         }
       ],
       "dish": null,
@@ -2645,7 +2645,7 @@
       "outputs": [
         {
           "id": "bow_compound_0",
-          "label": "Bow Compound",
+          "label": "Compound Bow",
           "qty": 1
         }
       ],
@@ -2773,7 +2773,7 @@
       "outputs": [
         {
           "id": "shield_round_0",
-          "label": "Shield Round",
+          "label": "Round Shield",
           "qty": 1
         }
       ],
@@ -2810,7 +2810,7 @@
       "outputs": [
         {
           "id": "shield_tower_0",
-          "label": "Shield Tower",
+          "label": "Tower Shield",
           "qty": 1
         }
       ],
@@ -2859,7 +2859,7 @@
       "tools": [
         {
           "id": "knife_utility_0",
-          "label": "Knife Utility"
+          "label": "Utility Knife"
         }
       ],
       "dish": null,
@@ -2884,7 +2884,7 @@
       "outputs": [
         {
           "id": "bolt_crossbow_0",
-          "label": "Bolt Crossbow",
+          "label": "Crossbow Bolt",
           "qty": 15
         }
       ],
@@ -2923,7 +2923,7 @@
       "tools": [
         {
           "id": "knife_utility_0",
-          "label": "Knife Utility"
+          "label": "Utility Knife"
         }
       ],
       "dish": null,
@@ -2955,7 +2955,7 @@
       "tools": [
         {
           "id": "knife_utility_0",
-          "label": "Knife Utility"
+          "label": "Utility Knife"
         }
       ],
       "dish": null,
@@ -3028,7 +3028,7 @@
         },
         {
           "id": "saw_hand_0",
-          "label": "Saw Hand"
+          "label": "Hand Saw"
         }
       ],
       "dish": null,
@@ -3053,7 +3053,7 @@
       "outputs": [
         {
           "id": "table_dining_0",
-          "label": "Table Dining",
+          "label": "Dining Table",
           "qty": 1
         }
       ],
@@ -3069,7 +3069,7 @@
         },
         {
           "id": "saw_hand_0",
-          "label": "Saw Hand"
+          "label": "Hand Saw"
         }
       ],
       "dish": null,
@@ -3099,7 +3099,7 @@
       "outputs": [
         {
           "id": "table_work_0",
-          "label": "Table Work",
+          "label": "Work Table",
           "qty": 1
         }
       ],
@@ -3115,7 +3115,7 @@
         },
         {
           "id": "saw_hand_0",
-          "label": "Saw Hand"
+          "label": "Hand Saw"
         }
       ],
       "dish": null,
@@ -3156,7 +3156,7 @@
         },
         {
           "id": "saw_hand_0",
-          "label": "Saw Hand"
+          "label": "Hand Saw"
         }
       ],
       "dish": null,
@@ -3186,7 +3186,7 @@
       "outputs": [
         {
           "id": "bed_single_0",
-          "label": "Bed Single",
+          "label": "Single Bed",
           "qty": 1
         }
       ],
@@ -3202,7 +3202,7 @@
         },
         {
           "id": "saw_hand_0",
-          "label": "Saw Hand"
+          "label": "Hand Saw"
         }
       ],
       "dish": null,
@@ -3232,7 +3232,7 @@
       "outputs": [
         {
           "id": "bed_double_0",
-          "label": "Bed Double",
+          "label": "Double Bed",
           "qty": 1
         }
       ],
@@ -3248,7 +3248,7 @@
         },
         {
           "id": "saw_hand_0",
-          "label": "Saw Hand"
+          "label": "Hand Saw"
         }
       ],
       "dish": null,
@@ -3294,7 +3294,7 @@
         },
         {
           "id": "saw_hand_0",
-          "label": "Saw Hand"
+          "label": "Hand Saw"
         }
       ],
       "dish": null,
@@ -3335,7 +3335,7 @@
         },
         {
           "id": "saw_hand_0",
-          "label": "Saw Hand"
+          "label": "Hand Saw"
         }
       ],
       "dish": null,
@@ -3376,7 +3376,7 @@
         },
         {
           "id": "saw_hand_0",
-          "label": "Saw Hand"
+          "label": "Hand Saw"
         }
       ],
       "dish": null,
@@ -3417,7 +3417,7 @@
         },
         {
           "id": "saw_hand_0",
-          "label": "Saw Hand"
+          "label": "Hand Saw"
         }
       ],
       "dish": null,
@@ -3458,7 +3458,7 @@
         },
         {
           "id": "saw_hand_0",
-          "label": "Saw Hand"
+          "label": "Hand Saw"
         }
       ],
       "dish": null,
@@ -3499,7 +3499,7 @@
         },
         {
           "id": "saw_hand_0",
-          "label": "Saw Hand"
+          "label": "Hand Saw"
         }
       ],
       "dish": null,
@@ -3540,7 +3540,7 @@
         },
         {
           "id": "saw_hand_0",
-          "label": "Saw Hand"
+          "label": "Hand Saw"
         }
       ],
       "dish": null,
@@ -3586,7 +3586,7 @@
         },
         {
           "id": "saw_hand_0",
-          "label": "Saw Hand"
+          "label": "Hand Saw"
         }
       ],
       "dish": null,
@@ -3627,7 +3627,7 @@
         },
         {
           "id": "saw_hand_0",
-          "label": "Saw Hand"
+          "label": "Hand Saw"
         }
       ],
       "dish": null,
@@ -3668,7 +3668,7 @@
         },
         {
           "id": "saw_hand_0",
-          "label": "Saw Hand"
+          "label": "Hand Saw"
         }
       ],
       "dish": null,
@@ -3693,7 +3693,7 @@
       "outputs": [
         {
           "id": "door_wood_0",
-          "label": "Door Wood",
+          "label": "Wood Door",
           "qty": 1
         }
       ],
@@ -3709,7 +3709,7 @@
         },
         {
           "id": "saw_hand_0",
-          "label": "Saw Hand"
+          "label": "Hand Saw"
         }
       ],
       "dish": null,
@@ -3750,7 +3750,7 @@
         },
         {
           "id": "saw_hand_0",
-          "label": "Saw Hand"
+          "label": "Hand Saw"
         }
       ],
       "dish": null,
@@ -3861,7 +3861,7 @@
       "outputs": [
         {
           "id": "chest_wood_0",
-          "label": "Chest Wood",
+          "label": "Wood Chest",
           "qty": 1
         }
       ],
@@ -3877,7 +3877,7 @@
         },
         {
           "id": "saw_hand_0",
-          "label": "Saw Hand"
+          "label": "Hand Saw"
         }
       ],
       "dish": null,
@@ -3918,7 +3918,7 @@
         },
         {
           "id": "saw_hand_0",
-          "label": "Saw Hand"
+          "label": "Hand Saw"
         }
       ],
       "dish": null,
@@ -3959,7 +3959,7 @@
         },
         {
           "id": "saw_hand_0",
-          "label": "Saw Hand"
+          "label": "Hand Saw"
         }
       ],
       "dish": null,
@@ -4000,7 +4000,7 @@
         },
         {
           "id": "saw_hand_0",
-          "label": "Saw Hand"
+          "label": "Hand Saw"
         }
       ],
       "dish": null,
@@ -4018,12 +4018,12 @@
         },
         {
           "id": "water_purified_0",
-          "label": "Water Purified",
+          "label": "Purified Water",
           "qty": 1
         },
         {
           "id": "salt_food_0",
-          "label": "Salt Food",
+          "label": "Salt",
           "qty": 1
         }
       ],
@@ -4067,7 +4067,7 @@
         },
         {
           "id": "salt_food_0",
-          "label": "Salt Food",
+          "label": "Salt",
           "qty": 1
         }
       ],
@@ -4106,7 +4106,7 @@
         },
         {
           "id": "salt_food_0",
-          "label": "Salt Food",
+          "label": "Salt",
           "qty": 1
         },
         {
@@ -4130,7 +4130,7 @@
       "tools": [
         {
           "id": "knife_utility_0",
-          "label": "Knife Utility"
+          "label": "Utility Knife"
         }
       ],
       "dish": null,
@@ -4143,19 +4143,19 @@
       "inputs": [
         {
           "id": "fruit_apple_0",
-          "label": "Fruit Apple",
+          "label": "Apple",
           "qty": 3
         },
         {
           "id": "canning_jar_0",
-          "label": "Canning Jar",
+          "label": "Canning Jar (pint)",
           "qty": 1
         }
       ],
       "outputs": [
         {
           "id": "applesauce_jar_0",
-          "label": "Applesauce Jar",
+          "label": "Applesauce (pint jar)",
           "qty": 1
         }
       ],
@@ -4167,11 +4167,11 @@
       "tools": [
         {
           "id": "knife_utility_0",
-          "label": "Knife Utility"
+          "label": "Utility Knife"
         },
         {
           "id": "water_bath_canner_0",
-          "label": "Water Bath Canner",
+          "label": "Boiling-Water Canner",
           "at_home": true
         }
       ],
@@ -4289,19 +4289,19 @@
       "inputs": [
         {
           "id": "vegetable_carrot_0",
-          "label": "Vegetable Carrot",
+          "label": "Carrot",
           "qty": 4
         },
         {
           "id": "canning_jar_0",
-          "label": "Canning Jar",
+          "label": "Canning Jar (pint)",
           "qty": 1
         }
       ],
       "outputs": [
         {
           "id": "canned_carrots_0",
-          "label": "Canned Carrots",
+          "label": "Carrots (pint jar)",
           "qty": 1
         }
       ],
@@ -4313,11 +4313,11 @@
       "tools": [
         {
           "id": "knife_utility_0",
-          "label": "Knife Utility"
+          "label": "Utility Knife"
         },
         {
           "id": "pressure_canner_0",
-          "label": "Pressure Canner",
+          "label": "Pressure Canner (weighted gauge)",
           "at_home": true
         }
       ],
@@ -4395,19 +4395,19 @@
       "inputs": [
         {
           "id": "vegetable_potato_0",
-          "label": "Vegetable Potato",
+          "label": "Potato",
           "qty": 2
         },
         {
           "id": "canning_jar_0",
-          "label": "Canning Jar",
+          "label": "Canning Jar (pint)",
           "qty": 1
         }
       ],
       "outputs": [
         {
           "id": "canned_potatoes_0",
-          "label": "Canned Potatoes",
+          "label": "Potatoes (pint jar)",
           "qty": 1
         }
       ],
@@ -4419,11 +4419,11 @@
       "tools": [
         {
           "id": "knife_utility_0",
-          "label": "Knife Utility"
+          "label": "Utility Knife"
         },
         {
           "id": "pressure_canner_0",
-          "label": "Pressure Canner",
+          "label": "Pressure Canner (weighted gauge)",
           "at_home": true
         }
       ],
@@ -4518,7 +4518,7 @@
       "outputs": [
         {
           "id": "mre_0",
-          "label": "Mre",
+          "label": "MRE",
           "qty": 2
         }
       ],
@@ -4582,29 +4582,29 @@
       "inputs": [
         {
           "id": "vegetable_potato_0",
-          "label": "Vegetable Potato",
+          "label": "Potato",
           "qty": 2
         },
         {
           "id": "vegetable_carrot_0",
-          "label": "Vegetable Carrot",
+          "label": "Carrot",
           "qty": 1
         },
         {
           "id": "water_purified_0",
-          "label": "Water Purified",
+          "label": "Purified Water",
           "qty": 1
         },
         {
           "id": "salt_food_0",
-          "label": "Salt Food",
+          "label": "Salt",
           "qty": 1
         }
       ],
       "outputs": [
         {
           "id": "soup_vegetable_0",
-          "label": "Soup Vegetable",
+          "label": "Vegetable Soup",
           "qty": 2
         }
       ],
@@ -4616,7 +4616,7 @@
       "tools": [
         {
           "id": "knife_utility_0",
-          "label": "Knife Utility"
+          "label": "Utility Knife"
         }
       ],
       "dish": {
@@ -4632,12 +4632,12 @@
       "inputs": [
         {
           "id": "vegetable_potato_0",
-          "label": "Vegetable Potato",
+          "label": "Potato",
           "qty": 3
         },
         {
           "id": "vegetable_onion_0",
-          "label": "Vegetable Onion",
+          "label": "Onion",
           "qty": 1
         },
         {
@@ -4647,14 +4647,14 @@
         },
         {
           "id": "water_purified_0",
-          "label": "Water Purified",
+          "label": "Purified Water",
           "qty": 1
         }
       ],
       "outputs": [
         {
           "id": "stew_meat_0",
-          "label": "Stew Meat",
+          "label": "Meat Stew",
           "qty": 3
         }
       ],
@@ -4666,7 +4666,7 @@
       "tools": [
         {
           "id": "knife_utility_0",
-          "label": "Knife Utility"
+          "label": "Utility Knife"
         }
       ],
       "dish": {
@@ -4694,7 +4694,7 @@
       "outputs": [
         {
           "id": "egg_fried_0",
-          "label": "Egg Fried",
+          "label": "Fried Egg",
           "qty": 2
         }
       ],
@@ -4770,7 +4770,7 @@
         },
         {
           "id": "salt_food_0",
-          "label": "Salt Food",
+          "label": "Salt",
           "qty": 1
         }
       ],
@@ -4829,7 +4829,7 @@
       "inputs": [
         {
           "id": "fruit_apple_0",
-          "label": "Fruit Apple",
+          "label": "Apple",
           "qty": 5
         }
       ],
@@ -4848,7 +4848,7 @@
       "tools": [
         {
           "id": "knife_utility_0",
-          "label": "Knife Utility"
+          "label": "Utility Knife"
         }
       ],
       "dish": null,
@@ -4866,7 +4866,7 @@
       "inputs": [
         {
           "id": "vegetable_carrot_0",
-          "label": "Vegetable Carrot",
+          "label": "Carrot",
           "qty": 10
         }
       ],
@@ -4885,7 +4885,7 @@
       "tools": [
         {
           "id": "knife_utility_0",
-          "label": "Knife Utility"
+          "label": "Utility Knife"
         }
       ],
       "dish": null,
@@ -4908,7 +4908,7 @@
         },
         {
           "id": "salt_food_0",
-          "label": "Salt Food",
+          "label": "Salt",
           "qty": 1
         }
       ],
@@ -4935,7 +4935,7 @@
       "inputs": [
         {
           "id": "fruit_apple_0",
-          "label": "Fruit Apple",
+          "label": "Apple",
           "qty": 7
         }
       ],
@@ -4967,7 +4967,7 @@
       "inputs": [
         {
           "id": "fruit_coffee_0",
-          "label": "Fruit Coffee",
+          "label": "Coffee",
           "qty": 6
         }
       ],
@@ -4994,7 +4994,7 @@
       "inputs": [
         {
           "id": "vegetable_corn_0",
-          "label": "Vegetable Corn",
+          "label": "Corn",
           "qty": 4
         }
       ],
@@ -5045,7 +5045,7 @@
       "tools": [
         {
           "id": "knife_utility_0",
-          "label": "Knife Utility"
+          "label": "Utility Knife"
         }
       ],
       "dish": null,
@@ -5058,12 +5058,12 @@
       "inputs": [
         {
           "id": "seed_wheat_0",
-          "label": "Seed Wheat",
+          "label": "Wheat Seeds",
           "qty": 2
         },
         {
           "id": "salt_food_0",
-          "label": "Salt Food",
+          "label": "Salt",
           "qty": 1
         }
       ],
@@ -5097,7 +5097,7 @@
       "outputs": [
         {
           "id": "t_shirt_0",
-          "label": "T Shirt",
+          "label": "T-Shirt",
           "qty": 1
         }
       ],
@@ -5124,7 +5124,7 @@
       "outputs": [
         {
           "id": "long_sleeve_0",
-          "label": "Long Sleeve",
+          "label": "Long Sleeve Shirt",
           "qty": 1
         }
       ],
@@ -5355,7 +5355,7 @@
       "outputs": [
         {
           "id": "backpack_small_0",
-          "label": "Backpack Small",
+          "label": "Small Backpack",
           "qty": 1
         }
       ],
@@ -5392,7 +5392,7 @@
       "outputs": [
         {
           "id": "backpack_large_0",
-          "label": "Backpack Large",
+          "label": "Large Backpack",
           "qty": 1
         }
       ],
@@ -5613,7 +5613,7 @@
       "outputs": [
         {
           "id": "hat_beanie_0",
-          "label": "Hat Beanie",
+          "label": "Beanie",
           "qty": 2
         }
       ],
@@ -5640,7 +5640,7 @@
       "outputs": [
         {
           "id": "gloves_work_0",
-          "label": "Gloves Work",
+          "label": "Work Gloves",
           "qty": 1
         }
       ],
@@ -5672,7 +5672,7 @@
       "outputs": [
         {
           "id": "gloves_winter_0",
-          "label": "Gloves Winter",
+          "label": "Winter Gloves",
           "qty": 1
         }
       ],
@@ -5736,7 +5736,7 @@
       "outputs": [
         {
           "id": "boots_work_0",
-          "label": "Boots Work",
+          "label": "Work Boots",
           "qty": 1
         }
       ],
@@ -5768,7 +5768,7 @@
       "outputs": [
         {
           "id": "boots_hiking_0",
-          "label": "Boots Hiking",
+          "label": "Hiking Boots",
           "qty": 1
         }
       ],
@@ -5800,7 +5800,7 @@
       "outputs": [
         {
           "id": "shoes_casual_0",
-          "label": "Shoes Casual",
+          "label": "Casual Shoes",
           "qty": 1
         }
       ],
@@ -5923,7 +5923,7 @@
       "outputs": [
         {
           "id": "helmet_hard_0",
-          "label": "Helmet Hard",
+          "label": "Hard Hat",
           "qty": 1
         }
       ],
@@ -5955,7 +5955,7 @@
       "outputs": [
         {
           "id": "goggles_safety_0",
-          "label": "Goggles Safety",
+          "label": "Safety Goggles",
           "qty": 1
         }
       ],
@@ -5982,7 +5982,7 @@
       "outputs": [
         {
           "id": "hat_baseball_0",
-          "label": "Hat Baseball",
+          "label": "Baseball Cap",
           "qty": 2
         }
       ],
@@ -6115,7 +6115,7 @@
       "outputs": [
         {
           "id": "tape_duct_0",
-          "label": "Tape Duct",
+          "label": "Duct Tape",
           "qty": 6
         }
       ],
@@ -6590,7 +6590,7 @@
       "outputs": [
         {
           "id": "gps_device_0",
-          "label": "Gps Device",
+          "label": "GPS Device",
           "qty": 1
         }
       ],
@@ -6919,7 +6919,7 @@
         },
         {
           "id": "clay_raw_0",
-          "label": "Clay Raw",
+          "label": "Raw Clay",
           "qty": 5
         }
       ],
@@ -6975,11 +6975,11 @@
       "tools": [
         {
           "id": "wrench_adjustable_0",
-          "label": "Wrench Adjustable"
+          "label": "Adjustable Wrench"
         },
         {
           "id": "screwdriver_flat_0",
-          "label": "Screwdriver Flat"
+          "label": "Flat Screwdriver"
         }
       ],
       "dish": null,
@@ -7026,11 +7026,11 @@
       "tools": [
         {
           "id": "wrench_adjustable_0",
-          "label": "Wrench Adjustable"
+          "label": "Adjustable Wrench"
         },
         {
           "id": "screwdriver_flat_0",
-          "label": "Screwdriver Flat"
+          "label": "Flat Screwdriver"
         }
       ],
       "dish": null,
@@ -7072,11 +7072,11 @@
       "tools": [
         {
           "id": "wrench_adjustable_0",
-          "label": "Wrench Adjustable"
+          "label": "Adjustable Wrench"
         },
         {
           "id": "screwdriver_flat_0",
-          "label": "Screwdriver Flat"
+          "label": "Flat Screwdriver"
         }
       ],
       "dish": null,
@@ -7118,11 +7118,11 @@
       "tools": [
         {
           "id": "wrench_adjustable_0",
-          "label": "Wrench Adjustable"
+          "label": "Adjustable Wrench"
         },
         {
           "id": "screwdriver_flat_0",
-          "label": "Screwdriver Flat"
+          "label": "Flat Screwdriver"
         }
       ],
       "dish": null,
@@ -7164,11 +7164,11 @@
       "tools": [
         {
           "id": "wrench_adjustable_0",
-          "label": "Wrench Adjustable"
+          "label": "Adjustable Wrench"
         },
         {
           "id": "screwdriver_flat_0",
-          "label": "Screwdriver Flat"
+          "label": "Flat Screwdriver"
         }
       ],
       "dish": null,
@@ -7210,11 +7210,11 @@
       "tools": [
         {
           "id": "wrench_adjustable_0",
-          "label": "Wrench Adjustable"
+          "label": "Adjustable Wrench"
         },
         {
           "id": "screwdriver_flat_0",
-          "label": "Screwdriver Flat"
+          "label": "Flat Screwdriver"
         }
       ],
       "dish": null,
@@ -7266,11 +7266,11 @@
       "tools": [
         {
           "id": "wrench_adjustable_0",
-          "label": "Wrench Adjustable"
+          "label": "Adjustable Wrench"
         },
         {
           "id": "screwdriver_flat_0",
-          "label": "Screwdriver Flat"
+          "label": "Flat Screwdriver"
         }
       ],
       "dish": null,
@@ -7305,7 +7305,7 @@
       "outputs": [
         {
           "id": "generator_portable_0",
-          "label": "Generator Portable",
+          "label": "Portable Generator",
           "qty": 1
         }
       ],
@@ -7317,11 +7317,11 @@
       "tools": [
         {
           "id": "wrench_adjustable_0",
-          "label": "Wrench Adjustable"
+          "label": "Adjustable Wrench"
         },
         {
           "id": "screwdriver_flat_0",
-          "label": "Screwdriver Flat"
+          "label": "Flat Screwdriver"
         }
       ],
       "dish": null,
@@ -7361,7 +7361,7 @@
       "outputs": [
         {
           "id": "generator_diesel_0",
-          "label": "Generator Diesel",
+          "label": "Diesel Generator",
           "qty": 1
         }
       ],
@@ -7373,11 +7373,11 @@
       "tools": [
         {
           "id": "wrench_adjustable_0",
-          "label": "Wrench Adjustable"
+          "label": "Adjustable Wrench"
         },
         {
           "id": "screwdriver_flat_0",
-          "label": "Screwdriver Flat"
+          "label": "Flat Screwdriver"
         }
       ],
       "dish": null,
@@ -7458,7 +7458,7 @@
       "outputs": [
         {
           "id": "wind_turbine_small_0",
-          "label": "Wind Turbine Small",
+          "label": "Small Wind Turbine",
           "qty": 1
         }
       ],
@@ -7470,11 +7470,11 @@
       "tools": [
         {
           "id": "wrench_adjustable_0",
-          "label": "Wrench Adjustable"
+          "label": "Adjustable Wrench"
         },
         {
           "id": "screwdriver_flat_0",
-          "label": "Screwdriver Flat"
+          "label": "Flat Screwdriver"
         }
       ],
       "dish": null,
@@ -7521,11 +7521,11 @@
       "tools": [
         {
           "id": "wrench_adjustable_0",
-          "label": "Wrench Adjustable"
+          "label": "Adjustable Wrench"
         },
         {
           "id": "screwdriver_flat_0",
-          "label": "Screwdriver Flat"
+          "label": "Flat Screwdriver"
         }
       ],
       "dish": null,
@@ -7567,11 +7567,11 @@
       "tools": [
         {
           "id": "wrench_adjustable_0",
-          "label": "Wrench Adjustable"
+          "label": "Adjustable Wrench"
         },
         {
           "id": "screwdriver_flat_0",
-          "label": "Screwdriver Flat"
+          "label": "Flat Screwdriver"
         }
       ],
       "dish": null,
@@ -7613,11 +7613,11 @@
       "tools": [
         {
           "id": "wrench_adjustable_0",
-          "label": "Wrench Adjustable"
+          "label": "Adjustable Wrench"
         },
         {
           "id": "screwdriver_flat_0",
-          "label": "Screwdriver Flat"
+          "label": "Flat Screwdriver"
         }
       ],
       "dish": null,
@@ -7679,11 +7679,11 @@
       "tools": [
         {
           "id": "wrench_adjustable_0",
-          "label": "Wrench Adjustable"
+          "label": "Adjustable Wrench"
         },
         {
           "id": "screwdriver_flat_0",
-          "label": "Screwdriver Flat"
+          "label": "Flat Screwdriver"
         }
       ],
       "dish": null,
@@ -7735,11 +7735,11 @@
       "tools": [
         {
           "id": "wrench_adjustable_0",
-          "label": "Wrench Adjustable"
+          "label": "Adjustable Wrench"
         },
         {
           "id": "screwdriver_flat_0",
-          "label": "Screwdriver Flat"
+          "label": "Flat Screwdriver"
         }
       ],
       "dish": null,
@@ -7786,11 +7786,11 @@
       "tools": [
         {
           "id": "wrench_adjustable_0",
-          "label": "Wrench Adjustable"
+          "label": "Adjustable Wrench"
         },
         {
           "id": "screwdriver_flat_0",
-          "label": "Screwdriver Flat"
+          "label": "Flat Screwdriver"
         }
       ],
       "dish": null,
@@ -7842,11 +7842,11 @@
       "tools": [
         {
           "id": "wrench_adjustable_0",
-          "label": "Wrench Adjustable"
+          "label": "Adjustable Wrench"
         },
         {
           "id": "screwdriver_flat_0",
-          "label": "Screwdriver Flat"
+          "label": "Flat Screwdriver"
         }
       ],
       "dish": null,
@@ -7893,11 +7893,11 @@
       "tools": [
         {
           "id": "wrench_adjustable_0",
-          "label": "Wrench Adjustable"
+          "label": "Adjustable Wrench"
         },
         {
           "id": "screwdriver_flat_0",
-          "label": "Screwdriver Flat"
+          "label": "Flat Screwdriver"
         }
       ],
       "dish": null,
@@ -7910,7 +7910,7 @@
       "inputs": [
         {
           "id": "stone_raw_0",
-          "label": "Stone Raw",
+          "label": "Raw Stone",
           "qty": 4
         },
         {
@@ -7939,11 +7939,11 @@
       "tools": [
         {
           "id": "wrench_adjustable_0",
-          "label": "Wrench Adjustable"
+          "label": "Adjustable Wrench"
         },
         {
           "id": "screwdriver_flat_0",
-          "label": "Screwdriver Flat"
+          "label": "Flat Screwdriver"
         }
       ],
       "dish": null,
@@ -7990,11 +7990,11 @@
       "tools": [
         {
           "id": "wrench_adjustable_0",
-          "label": "Wrench Adjustable"
+          "label": "Adjustable Wrench"
         },
         {
           "id": "screwdriver_flat_0",
-          "label": "Screwdriver Flat"
+          "label": "Flat Screwdriver"
         }
       ],
       "dish": null,
@@ -8085,7 +8085,7 @@
       "outputs": [
         {
           "id": "printer_3d_0",
-          "label": "Printer 3d",
+          "label": "3D Printer",
           "qty": 1
         }
       ],
@@ -8189,11 +8189,11 @@
       "tools": [
         {
           "id": "wrench_adjustable_0",
-          "label": "Wrench Adjustable"
+          "label": "Adjustable Wrench"
         },
         {
           "id": "screwdriver_flat_0",
-          "label": "Screwdriver Flat"
+          "label": "Flat Screwdriver"
         }
       ],
       "dish": null,
@@ -8235,11 +8235,11 @@
       "tools": [
         {
           "id": "wrench_adjustable_0",
-          "label": "Wrench Adjustable"
+          "label": "Adjustable Wrench"
         },
         {
           "id": "screwdriver_flat_0",
-          "label": "Screwdriver Flat"
+          "label": "Flat Screwdriver"
         }
       ],
       "dish": null,
@@ -8276,11 +8276,11 @@
       "tools": [
         {
           "id": "wrench_adjustable_0",
-          "label": "Wrench Adjustable"
+          "label": "Adjustable Wrench"
         },
         {
           "id": "screwdriver_flat_0",
-          "label": "Screwdriver Flat"
+          "label": "Flat Screwdriver"
         }
       ],
       "dish": null,
@@ -8322,11 +8322,11 @@
       "tools": [
         {
           "id": "wrench_adjustable_0",
-          "label": "Wrench Adjustable"
+          "label": "Adjustable Wrench"
         },
         {
           "id": "screwdriver_flat_0",
-          "label": "Screwdriver Flat"
+          "label": "Flat Screwdriver"
         }
       ],
       "dish": null,
@@ -8368,11 +8368,11 @@
       "tools": [
         {
           "id": "wrench_adjustable_0",
-          "label": "Wrench Adjustable"
+          "label": "Adjustable Wrench"
         },
         {
           "id": "screwdriver_flat_0",
-          "label": "Screwdriver Flat"
+          "label": "Flat Screwdriver"
         }
       ],
       "dish": null,
@@ -8414,11 +8414,11 @@
       "tools": [
         {
           "id": "wrench_adjustable_0",
-          "label": "Wrench Adjustable"
+          "label": "Adjustable Wrench"
         },
         {
           "id": "screwdriver_flat_0",
-          "label": "Screwdriver Flat"
+          "label": "Flat Screwdriver"
         }
       ],
       "dish": null,
@@ -8652,11 +8652,11 @@
       "tools": [
         {
           "id": "wrench_adjustable_0",
-          "label": "Wrench Adjustable"
+          "label": "Adjustable Wrench"
         },
         {
           "id": "screwdriver_flat_0",
-          "label": "Screwdriver Flat"
+          "label": "Flat Screwdriver"
         }
       ],
       "dish": null,
@@ -8686,7 +8686,7 @@
       "outputs": [
         {
           "id": "cart_hand_0",
-          "label": "Cart Hand",
+          "label": "Hand Cart",
           "qty": 1
         }
       ],
@@ -8698,11 +8698,11 @@
       "tools": [
         {
           "id": "wrench_adjustable_0",
-          "label": "Wrench Adjustable"
+          "label": "Adjustable Wrench"
         },
         {
           "id": "screwdriver_flat_0",
-          "label": "Screwdriver Flat"
+          "label": "Flat Screwdriver"
         }
       ],
       "dish": null,
@@ -8747,7 +8747,7 @@
       "outputs": [
         {
           "id": "cart_horse_0",
-          "label": "Cart Horse",
+          "label": "Horse Cart",
           "qty": 1
         }
       ],
@@ -8759,11 +8759,11 @@
       "tools": [
         {
           "id": "wrench_adjustable_0",
-          "label": "Wrench Adjustable"
+          "label": "Adjustable Wrench"
         },
         {
           "id": "screwdriver_flat_0",
-          "label": "Screwdriver Flat"
+          "label": "Flat Screwdriver"
         }
       ],
       "dish": null,
@@ -8805,11 +8805,11 @@
       "tools": [
         {
           "id": "wrench_adjustable_0",
-          "label": "Wrench Adjustable"
+          "label": "Adjustable Wrench"
         },
         {
           "id": "screwdriver_flat_0",
-          "label": "Screwdriver Flat"
+          "label": "Flat Screwdriver"
         }
       ],
       "dish": null,
@@ -8888,11 +8888,11 @@
       "tools": [
         {
           "id": "wrench_adjustable_0",
-          "label": "Wrench Adjustable"
+          "label": "Adjustable Wrench"
         },
         {
           "id": "screwdriver_flat_0",
-          "label": "Screwdriver Flat"
+          "label": "Flat Screwdriver"
         }
       ],
       "dish": null,
@@ -8937,7 +8937,7 @@
       "outputs": [
         {
           "id": "boat_rowboat_0",
-          "label": "Boat Rowboat",
+          "label": "Rowboat",
           "qty": 1
         }
       ],
@@ -8949,11 +8949,11 @@
       "tools": [
         {
           "id": "wrench_adjustable_0",
-          "label": "Wrench Adjustable"
+          "label": "Adjustable Wrench"
         },
         {
           "id": "screwdriver_flat_0",
-          "label": "Screwdriver Flat"
+          "label": "Flat Screwdriver"
         }
       ],
       "dish": null,
@@ -9008,7 +9008,7 @@
       "outputs": [
         {
           "id": "boat_sailboat_0",
-          "label": "Boat Sailboat",
+          "label": "Sailboat",
           "qty": 1
         }
       ],
@@ -9020,11 +9020,11 @@
       "tools": [
         {
           "id": "wrench_adjustable_0",
-          "label": "Wrench Adjustable"
+          "label": "Adjustable Wrench"
         },
         {
           "id": "screwdriver_flat_0",
-          "label": "Screwdriver Flat"
+          "label": "Flat Screwdriver"
         }
       ],
       "dish": null,
@@ -9066,11 +9066,11 @@
       "tools": [
         {
           "id": "wrench_adjustable_0",
-          "label": "Wrench Adjustable"
+          "label": "Adjustable Wrench"
         },
         {
           "id": "screwdriver_flat_0",
-          "label": "Screwdriver Flat"
+          "label": "Flat Screwdriver"
         }
       ],
       "dish": null,
@@ -9107,11 +9107,11 @@
       "tools": [
         {
           "id": "wrench_adjustable_0",
-          "label": "Wrench Adjustable"
+          "label": "Adjustable Wrench"
         },
         {
           "id": "screwdriver_flat_0",
-          "label": "Screwdriver Flat"
+          "label": "Flat Screwdriver"
         }
       ],
       "dish": null,
@@ -9230,12 +9230,12 @@
       "inputs": [
         {
           "id": "water_purified_0",
-          "label": "Water Purified",
+          "label": "Purified Water",
           "qty": 2
         },
         {
           "id": "salt_food_0",
-          "label": "Salt Food",
+          "label": "Salt",
           "qty": 1
         }
       ],
@@ -9262,19 +9262,19 @@
       "inputs": [
         {
           "id": "ors_sachet_0",
-          "label": "Ors Sachet",
+          "label": "Oral Rehydration Salts",
           "qty": 1
         },
         {
           "id": "water_purified_0",
-          "label": "Water Purified",
+          "label": "Purified Water",
           "qty": 1
         }
       ],
       "outputs": [
         {
           "id": "ors_solution_0",
-          "label": "Ors Solution",
+          "label": "Oral Rehydration Solution (1 L)",
           "qty": 1
         }
       ],
@@ -9299,7 +9299,7 @@
         },
         {
           "id": "water_purified_0",
-          "label": "Water Purified",
+          "label": "Purified Water",
           "qty": 2
         }
       ],
@@ -9368,12 +9368,12 @@
         },
         {
           "id": "press_cake_0",
-          "label": "Press Cake",
+          "label": "Seed Press Cake",
           "qty": 2
         },
         {
           "id": "water_purified_0",
-          "label": "Water Purified",
+          "label": "Purified Water",
           "qty": 3
         }
       ],
@@ -9405,12 +9405,12 @@
         },
         {
           "id": "bran_0",
-          "label": "Bran",
+          "label": "Wheat Bran",
           "qty": 4
         },
         {
           "id": "water_purified_0",
-          "label": "Water Purified",
+          "label": "Purified Water",
           "qty": 3
         }
       ],
@@ -9442,7 +9442,7 @@
         },
         {
           "id": "water_purified_0",
-          "label": "Water Purified",
+          "label": "Purified Water",
           "qty": 1
         }
       ],
@@ -9506,7 +9506,7 @@
         },
         {
           "id": "water_purified_0",
-          "label": "Water Purified",
+          "label": "Purified Water",
           "qty": 4
         }
       ],
@@ -9538,12 +9538,12 @@
         },
         {
           "id": "press_cake_0",
-          "label": "Press Cake",
+          "label": "Seed Press Cake",
           "qty": 1
         },
         {
           "id": "water_purified_0",
-          "label": "Water Purified",
+          "label": "Purified Water",
           "qty": 2
         }
       ],
@@ -9619,7 +9619,7 @@
       "outputs": [
         {
           "id": "lamp_floor_0",
-          "label": "Lamp Floor",
+          "label": "Floor Lamp",
           "qty": 1
         }
       ],
@@ -9656,7 +9656,7 @@
       "outputs": [
         {
           "id": "lamp_desk_0",
-          "label": "Lamp Desk",
+          "label": "Desk Lamp",
           "qty": 1
         }
       ],
@@ -9730,7 +9730,7 @@
       "outputs": [
         {
           "id": "clock_wall_0",
-          "label": "Clock Wall",
+          "label": "Wall Clock",
           "qty": 1
         }
       ],
@@ -9742,7 +9742,7 @@
       "tools": [
         {
           "id": "screwdriver_flat_0",
-          "label": "Screwdriver Flat"
+          "label": "Flat Screwdriver"
         }
       ],
       "dish": null,
@@ -9821,11 +9821,11 @@
       "tools": [
         {
           "id": "wrench_adjustable_0",
-          "label": "Wrench Adjustable"
+          "label": "Adjustable Wrench"
         },
         {
           "id": "screwdriver_flat_0",
-          "label": "Screwdriver Flat"
+          "label": "Flat Screwdriver"
         }
       ],
       "dish": null,
@@ -9865,12 +9865,12 @@
       "inputs": [
         {
           "id": "glass_fiber_0",
-          "label": "Glass Fiber",
+          "label": "Glass Fiber Roving",
           "qty": 1
         },
         {
           "id": "oil_crude_0",
-          "label": "Oil Crude",
+          "label": "Crude Oil",
           "qty": 2
         }
       ],
@@ -9897,7 +9897,7 @@
       "inputs": [
         {
           "id": "clay_raw_0",
-          "label": "Clay Raw",
+          "label": "Raw Clay",
           "qty": 3
         },
         {
@@ -9934,17 +9934,17 @@
       "inputs": [
         {
           "id": "seed_corn_0",
-          "label": "Seed Corn",
+          "label": "Corn Seeds",
           "qty": 6
         },
         {
           "id": "water_purified_0",
-          "label": "Water Purified",
+          "label": "Purified Water",
           "qty": 2
         },
         {
           "id": "oil_crude_0",
-          "label": "Oil Crude",
+          "label": "Crude Oil",
           "qty": 1
         }
       ],
@@ -10039,7 +10039,7 @@
       "outputs": [
         {
           "id": "battery_small_0",
-          "label": "Battery Small",
+          "label": "Small Battery",
           "qty": 3
         }
       ],
@@ -10095,7 +10095,7 @@
       "outputs": [
         {
           "id": "battery_large_0",
-          "label": "Battery Large",
+          "label": "Large Battery",
           "qty": 1
         }
       ],
@@ -10284,7 +10284,7 @@
       "outputs": [
         {
           "id": "cpu_0",
-          "label": "Cpu",
+          "label": "CPU",
           "qty": 2
         }
       ],
@@ -10381,7 +10381,7 @@
       "outputs": [
         {
           "id": "led_panel_0",
-          "label": "Led Panel",
+          "label": "LED Panel",
           "qty": 3
         }
       ],
@@ -10466,7 +10466,7 @@
         },
         {
           "id": "water_purified_0",
-          "label": "Water Purified",
+          "label": "Purified Water",
           "qty": 1
         }
       ],
@@ -10572,7 +10572,7 @@
       "inputs": [
         {
           "id": "water_purified_0",
-          "label": "Water Purified",
+          "label": "Purified Water",
           "qty": 2
         },
         {
@@ -10582,7 +10582,7 @@
         },
         {
           "id": "salt_food_0",
-          "label": "Salt Food",
+          "label": "Salt",
           "qty": 1
         }
       ],
@@ -10609,7 +10609,7 @@
       "inputs": [
         {
           "id": "water_purified_0",
-          "label": "Water Purified",
+          "label": "Purified Water",
           "qty": 2
         },
         {
@@ -10619,7 +10619,7 @@
         },
         {
           "id": "salt_food_0",
-          "label": "Salt Food",
+          "label": "Salt",
           "qty": 1
         }
       ],
@@ -10683,7 +10683,7 @@
       "inputs": [
         {
           "id": "water_purified_0",
-          "label": "Water Purified",
+          "label": "Purified Water",
           "qty": 1
         },
         {
@@ -10693,7 +10693,7 @@
         },
         {
           "id": "salt_food_0",
-          "label": "Salt Food",
+          "label": "Salt",
           "qty": 1
         }
       ],
@@ -10732,7 +10732,7 @@
       "outputs": [
         {
           "id": "chest_wood_0",
-          "label": "Chest Wood",
+          "label": "Wood Chest",
           "qty": 1
         }
       ],
@@ -10748,7 +10748,7 @@
         },
         {
           "id": "saw_hand_0",
-          "label": "Saw Hand"
+          "label": "Hand Saw"
         }
       ],
       "dish": null,
@@ -10773,7 +10773,7 @@
       "outputs": [
         {
           "id": "chest_metal_0",
-          "label": "Chest Metal",
+          "label": "Metal Chest",
           "qty": 1
         }
       ],
@@ -10868,7 +10868,7 @@
         },
         {
           "id": "saw_hand_0",
-          "label": "Saw Hand"
+          "label": "Hand Saw"
         }
       ],
       "dish": null,
@@ -10898,7 +10898,7 @@
       "outputs": [
         {
           "id": "backpack_small_0",
-          "label": "Backpack Small",
+          "label": "Small Backpack",
           "qty": 1
         }
       ],
@@ -10940,7 +10940,7 @@
       "outputs": [
         {
           "id": "backpack_large_0",
-          "label": "Backpack Large",
+          "label": "Large Backpack",
           "qty": 1
         }
       ],
@@ -11014,7 +11014,7 @@
       "outputs": [
         {
           "id": "bullet_pistol_0",
-          "label": "Bullet Pistol",
+          "label": "Pistol Ammo",
           "qty": 50
         }
       ],
@@ -11051,7 +11051,7 @@
       "outputs": [
         {
           "id": "bullet_rifle_0",
-          "label": "Bullet Rifle",
+          "label": "Rifle Ammo",
           "qty": 30
         }
       ],
@@ -11071,7 +11071,7 @@
       "inputs": [
         {
           "id": "water_purified_0",
-          "label": "Water Purified",
+          "label": "Purified Water",
           "qty": 2
         },
         {
@@ -11081,7 +11081,7 @@
         },
         {
           "id": "seed_wheat_0",
-          "label": "Seed Wheat",
+          "label": "Wheat Seeds",
           "qty": 2
         }
       ],
@@ -11145,14 +11145,14 @@
       "inputs": [
         {
           "id": "stone_raw_0",
-          "label": "Stone Raw",
+          "label": "Raw Stone",
           "qty": 4
         }
       ],
       "outputs": [
         {
           "id": "statue_small_0",
-          "label": "Statue Small",
+          "label": "Small Statue",
           "qty": 1
         }
       ],
@@ -11181,7 +11181,7 @@
       "inputs": [
         {
           "id": "stone_raw_0",
-          "label": "Stone Raw",
+          "label": "Raw Stone",
           "qty": 41
         },
         {
@@ -11193,7 +11193,7 @@
       "outputs": [
         {
           "id": "statue_large_0",
-          "label": "Statue Large",
+          "label": "Large Statue",
           "qty": 1
         }
       ],
@@ -11259,7 +11259,7 @@
       "inputs": [
         {
           "id": "stone_raw_0",
-          "label": "Stone Raw",
+          "label": "Raw Stone",
           "qty": 30
         },
         {
@@ -11297,7 +11297,7 @@
         },
         {
           "id": "saw_hand_0",
-          "label": "Saw Hand"
+          "label": "Hand Saw"
         }
       ],
       "dish": null,
@@ -11310,7 +11310,7 @@
       "inputs": [
         {
           "id": "clay_raw_0",
-          "label": "Clay Raw",
+          "label": "Raw Clay",
           "qty": 7
         },
         {
@@ -11372,7 +11372,7 @@
         },
         {
           "id": "battery_large_0",
-          "label": "Battery Large",
+          "label": "Large Battery",
           "qty": 90
         },
         {
@@ -11439,7 +11439,7 @@
       "outputs": [
         {
           "id": "car_electric_0",
-          "label": "Car Electric",
+          "label": "Electric Car",
           "qty": 1
         }
       ],
@@ -11451,11 +11451,11 @@
       "tools": [
         {
           "id": "wrench_adjustable_0",
-          "label": "Wrench Adjustable"
+          "label": "Adjustable Wrench"
         },
         {
           "id": "screwdriver_flat_0",
-          "label": "Screwdriver Flat"
+          "label": "Flat Screwdriver"
         }
       ],
       "dish": null,
@@ -11498,7 +11498,7 @@
         },
         {
           "id": "battery_large_0",
-          "label": "Battery Large",
+          "label": "Large Battery",
           "qty": 160
         },
         {
@@ -11565,7 +11565,7 @@
       "outputs": [
         {
           "id": "truck_electric_0",
-          "label": "Truck Electric",
+          "label": "Electric Truck",
           "qty": 1
         }
       ],
@@ -11577,11 +11577,11 @@
       "tools": [
         {
           "id": "wrench_adjustable_0",
-          "label": "Wrench Adjustable"
+          "label": "Adjustable Wrench"
         },
         {
           "id": "screwdriver_flat_0",
-          "label": "Screwdriver Flat"
+          "label": "Flat Screwdriver"
         }
       ],
       "dish": null,
@@ -11599,7 +11599,7 @@
         },
         {
           "id": "battery_small_0",
-          "label": "Battery Small",
+          "label": "Small Battery",
           "qty": 10
         },
         {
@@ -11636,7 +11636,7 @@
       "outputs": [
         {
           "id": "scooter_electric_0",
-          "label": "Scooter Electric",
+          "label": "Electric Scooter",
           "qty": 1
         }
       ],
@@ -11648,11 +11648,11 @@
       "tools": [
         {
           "id": "wrench_adjustable_0",
-          "label": "Wrench Adjustable"
+          "label": "Adjustable Wrench"
         },
         {
           "id": "screwdriver_flat_0",
-          "label": "Screwdriver Flat"
+          "label": "Flat Screwdriver"
         }
       ],
       "dish": null,
@@ -11680,7 +11680,7 @@
         },
         {
           "id": "pipe_metal_0",
-          "label": "Pipe Metal",
+          "label": "Metal Pipe",
           "qty": 300
         },
         {
@@ -11700,7 +11700,7 @@
         },
         {
           "id": "battery_large_0",
-          "label": "Battery Large",
+          "label": "Large Battery",
           "qty": 200
         },
         {
@@ -11794,11 +11794,11 @@
       "tools": [
         {
           "id": "wrench_adjustable_0",
-          "label": "Wrench Adjustable"
+          "label": "Adjustable Wrench"
         },
         {
           "id": "screwdriver_flat_0",
-          "label": "Screwdriver Flat"
+          "label": "Flat Screwdriver"
         }
       ],
       "dish": null,
@@ -11845,11 +11845,11 @@
       "tools": [
         {
           "id": "wrench_adjustable_0",
-          "label": "Wrench Adjustable"
+          "label": "Adjustable Wrench"
         },
         {
           "id": "screwdriver_flat_0",
-          "label": "Screwdriver Flat"
+          "label": "Flat Screwdriver"
         }
       ],
       "dish": null,
@@ -11867,7 +11867,7 @@
         },
         {
           "id": "pipe_metal_0",
-          "label": "Pipe Metal",
+          "label": "Metal Pipe",
           "qty": 6
         },
         {
@@ -11917,7 +11917,7 @@
         },
         {
           "id": "battery_large_0",
-          "label": "Battery Large",
+          "label": "Large Battery",
           "qty": 1
         },
         {
@@ -11951,11 +11951,11 @@
       "tools": [
         {
           "id": "wrench_adjustable_0",
-          "label": "Wrench Adjustable"
+          "label": "Adjustable Wrench"
         },
         {
           "id": "screwdriver_flat_0",
-          "label": "Screwdriver Flat"
+          "label": "Flat Screwdriver"
         }
       ],
       "dish": null,
@@ -11993,7 +11993,7 @@
         },
         {
           "id": "battery_large_0",
-          "label": "Battery Large",
+          "label": "Large Battery",
           "qty": 24
         },
         {
@@ -12057,11 +12057,11 @@
       "tools": [
         {
           "id": "wrench_adjustable_0",
-          "label": "Wrench Adjustable"
+          "label": "Adjustable Wrench"
         },
         {
           "id": "screwdriver_flat_0",
-          "label": "Screwdriver Flat"
+          "label": "Flat Screwdriver"
         }
       ],
       "dish": null,
@@ -12089,7 +12089,7 @@
         },
         {
           "id": "battery_large_0",
-          "label": "Battery Large",
+          "label": "Large Battery",
           "qty": 20
         },
         {
@@ -12183,11 +12183,11 @@
       "tools": [
         {
           "id": "wrench_adjustable_0",
-          "label": "Wrench Adjustable"
+          "label": "Adjustable Wrench"
         },
         {
           "id": "screwdriver_flat_0",
-          "label": "Screwdriver Flat"
+          "label": "Flat Screwdriver"
         }
       ],
       "dish": null,
@@ -12225,7 +12225,7 @@
         },
         {
           "id": "battery_large_0",
-          "label": "Battery Large",
+          "label": "Large Battery",
           "qty": 80
         },
         {
@@ -12290,7 +12290,7 @@
         },
         {
           "id": "pipe_metal_0",
-          "label": "Pipe Metal",
+          "label": "Metal Pipe",
           "qty": 30
         },
         {
@@ -12317,7 +12317,7 @@
       "outputs": [
         {
           "id": "mech_light_0",
-          "label": "Mech Light",
+          "label": "Light Mech",
           "qty": 1
         }
       ],
@@ -12329,11 +12329,11 @@
       "tools": [
         {
           "id": "wrench_adjustable_0",
-          "label": "Wrench Adjustable"
+          "label": "Adjustable Wrench"
         },
         {
           "id": "screwdriver_flat_0",
-          "label": "Screwdriver Flat"
+          "label": "Flat Screwdriver"
         }
       ],
       "dish": null,
@@ -12376,7 +12376,7 @@
         },
         {
           "id": "battery_large_0",
-          "label": "Battery Large",
+          "label": "Large Battery",
           "qty": 160
         },
         {
@@ -12441,7 +12441,7 @@
         },
         {
           "id": "pipe_metal_0",
-          "label": "Pipe Metal",
+          "label": "Metal Pipe",
           "qty": 50
         },
         {
@@ -12468,7 +12468,7 @@
       "outputs": [
         {
           "id": "mech_heavy_0",
-          "label": "Mech Heavy",
+          "label": "Heavy Mech",
           "qty": 1
         }
       ],
@@ -12480,11 +12480,11 @@
       "tools": [
         {
           "id": "wrench_adjustable_0",
-          "label": "Wrench Adjustable"
+          "label": "Adjustable Wrench"
         },
         {
           "id": "screwdriver_flat_0",
-          "label": "Screwdriver Flat"
+          "label": "Flat Screwdriver"
         }
       ],
       "dish": null,
@@ -12517,7 +12517,7 @@
         },
         {
           "id": "pipe_metal_0",
-          "label": "Pipe Metal",
+          "label": "Metal Pipe",
           "qty": 100
         },
         {
@@ -12532,7 +12532,7 @@
         },
         {
           "id": "battery_large_0",
-          "label": "Battery Large",
+          "label": "Large Battery",
           "qty": 160
         },
         {
@@ -12609,7 +12609,7 @@
       "outputs": [
         {
           "id": "mech_construction_0",
-          "label": "Mech Construction",
+          "label": "Construction Mech",
           "qty": 1
         }
       ],
@@ -12621,11 +12621,11 @@
       "tools": [
         {
           "id": "wrench_adjustable_0",
-          "label": "Wrench Adjustable"
+          "label": "Adjustable Wrench"
         },
         {
           "id": "screwdriver_flat_0",
-          "label": "Screwdriver Flat"
+          "label": "Flat Screwdriver"
         }
       ],
       "dish": null,
@@ -12663,7 +12663,7 @@
         },
         {
           "id": "pipe_metal_0",
-          "label": "Pipe Metal",
+          "label": "Metal Pipe",
           "qty": 100
         },
         {
@@ -12678,7 +12678,7 @@
         },
         {
           "id": "battery_large_0",
-          "label": "Battery Large",
+          "label": "Large Battery",
           "qty": 200
         },
         {
@@ -12755,7 +12755,7 @@
       "outputs": [
         {
           "id": "mech_mining_0",
-          "label": "Mech Mining",
+          "label": "Mining Mech",
           "qty": 1
         }
       ],
@@ -12767,11 +12767,11 @@
       "tools": [
         {
           "id": "wrench_adjustable_0",
-          "label": "Wrench Adjustable"
+          "label": "Adjustable Wrench"
         },
         {
           "id": "screwdriver_flat_0",
-          "label": "Screwdriver Flat"
+          "label": "Flat Screwdriver"
         }
       ],
       "dish": null,
@@ -12809,7 +12809,7 @@
         },
         {
           "id": "battery_large_0",
-          "label": "Battery Large",
+          "label": "Large Battery",
           "qty": 60
         },
         {
@@ -12874,7 +12874,7 @@
         },
         {
           "id": "pipe_metal_0",
-          "label": "Pipe Metal",
+          "label": "Metal Pipe",
           "qty": 15
         },
         {
@@ -12896,7 +12896,7 @@
       "outputs": [
         {
           "id": "mech_scout_0",
-          "label": "Mech Scout",
+          "label": "Scout Mech",
           "qty": 1
         }
       ],
@@ -12908,11 +12908,11 @@
       "tools": [
         {
           "id": "wrench_adjustable_0",
-          "label": "Wrench Adjustable"
+          "label": "Adjustable Wrench"
         },
         {
           "id": "screwdriver_flat_0",
-          "label": "Screwdriver Flat"
+          "label": "Flat Screwdriver"
         }
       ],
       "dish": null,
@@ -12945,7 +12945,7 @@
         },
         {
           "id": "pipe_metal_0",
-          "label": "Pipe Metal",
+          "label": "Metal Pipe",
           "qty": 40
         },
         {
@@ -12955,7 +12955,7 @@
         },
         {
           "id": "battery_large_0",
-          "label": "Battery Large",
+          "label": "Large Battery",
           "qty": 60
         },
         {
@@ -13057,7 +13057,7 @@
       "outputs": [
         {
           "id": "spacecraft_fighter_0",
-          "label": "Spacecraft Fighter",
+          "label": "Fighter Ship",
           "qty": 1
         }
       ],
@@ -13069,11 +13069,11 @@
       "tools": [
         {
           "id": "wrench_adjustable_0",
-          "label": "Wrench Adjustable"
+          "label": "Adjustable Wrench"
         },
         {
           "id": "screwdriver_flat_0",
-          "label": "Screwdriver Flat"
+          "label": "Flat Screwdriver"
         }
       ],
       "dish": null,
@@ -13096,7 +13096,7 @@
         },
         {
           "id": "pipe_metal_0",
-          "label": "Pipe Metal",
+          "label": "Metal Pipe",
           "qty": 400
         },
         {
@@ -13121,7 +13121,7 @@
         },
         {
           "id": "battery_large_0",
-          "label": "Battery Large",
+          "label": "Large Battery",
           "qty": 400
         },
         {
@@ -13228,7 +13228,7 @@
       "outputs": [
         {
           "id": "spacecraft_freighter_0",
-          "label": "Spacecraft Freighter",
+          "label": "Freighter",
           "qty": 1
         }
       ],
@@ -13240,11 +13240,11 @@
       "tools": [
         {
           "id": "wrench_adjustable_0",
-          "label": "Wrench Adjustable"
+          "label": "Adjustable Wrench"
         },
         {
           "id": "screwdriver_flat_0",
-          "label": "Screwdriver Flat"
+          "label": "Flat Screwdriver"
         }
       ],
       "dish": null,
@@ -13277,7 +13277,7 @@
         },
         {
           "id": "pipe_metal_0",
-          "label": "Pipe Metal",
+          "label": "Metal Pipe",
           "qty": 80
         },
         {
@@ -13287,7 +13287,7 @@
         },
         {
           "id": "battery_large_0",
-          "label": "Battery Large",
+          "label": "Large Battery",
           "qty": 100
         },
         {
@@ -13404,7 +13404,7 @@
       "outputs": [
         {
           "id": "spacecraft_shuttle_0",
-          "label": "Spacecraft Shuttle",
+          "label": "Shuttle",
           "qty": 1
         }
       ],
@@ -13416,11 +13416,11 @@
       "tools": [
         {
           "id": "wrench_adjustable_0",
-          "label": "Wrench Adjustable"
+          "label": "Adjustable Wrench"
         },
         {
           "id": "screwdriver_flat_0",
-          "label": "Screwdriver Flat"
+          "label": "Flat Screwdriver"
         }
       ],
       "dish": null,
@@ -13448,7 +13448,7 @@
         },
         {
           "id": "pipe_metal_0",
-          "label": "Pipe Metal",
+          "label": "Metal Pipe",
           "qty": 150
         },
         {
@@ -13463,7 +13463,7 @@
         },
         {
           "id": "battery_large_0",
-          "label": "Battery Large",
+          "label": "Large Battery",
           "qty": 240
         },
         {
@@ -13580,7 +13580,7 @@
       "outputs": [
         {
           "id": "spacecraft_corvette_0",
-          "label": "Spacecraft Corvette",
+          "label": "Corvette",
           "qty": 1
         }
       ],
@@ -13592,11 +13592,11 @@
       "tools": [
         {
           "id": "wrench_adjustable_0",
-          "label": "Wrench Adjustable"
+          "label": "Adjustable Wrench"
         },
         {
           "id": "screwdriver_flat_0",
-          "label": "Screwdriver Flat"
+          "label": "Flat Screwdriver"
         }
       ],
       "dish": null,
@@ -13629,7 +13629,7 @@
         },
         {
           "id": "pipe_metal_0",
-          "label": "Pipe Metal",
+          "label": "Metal Pipe",
           "qty": 300
         },
         {
@@ -13649,7 +13649,7 @@
         },
         {
           "id": "battery_large_0",
-          "label": "Battery Large",
+          "label": "Large Battery",
           "qty": 300
         },
         {
@@ -13756,7 +13756,7 @@
       "outputs": [
         {
           "id": "spacecraft_mining_vessel_0",
-          "label": "Spacecraft Mining Vessel",
+          "label": "Mining Vessel",
           "qty": 1
         }
       ],
@@ -13768,11 +13768,11 @@
       "tools": [
         {
           "id": "wrench_adjustable_0",
-          "label": "Wrench Adjustable"
+          "label": "Adjustable Wrench"
         },
         {
           "id": "screwdriver_flat_0",
-          "label": "Screwdriver Flat"
+          "label": "Flat Screwdriver"
         }
       ],
       "dish": null,
@@ -13800,7 +13800,7 @@
         },
         {
           "id": "pipe_metal_0",
-          "label": "Pipe Metal",
+          "label": "Metal Pipe",
           "qty": 100
         },
         {
@@ -13820,7 +13820,7 @@
         },
         {
           "id": "battery_large_0",
-          "label": "Battery Large",
+          "label": "Large Battery",
           "qty": 160
         },
         {
@@ -13932,7 +13932,7 @@
       "outputs": [
         {
           "id": "spacecraft_explorer_0",
-          "label": "Spacecraft Explorer",
+          "label": "Explorer",
           "qty": 1
         }
       ],
@@ -13944,11 +13944,11 @@
       "tools": [
         {
           "id": "wrench_adjustable_0",
-          "label": "Wrench Adjustable"
+          "label": "Adjustable Wrench"
         },
         {
           "id": "screwdriver_flat_0",
-          "label": "Screwdriver Flat"
+          "label": "Flat Screwdriver"
         }
       ],
       "dish": null,
@@ -13981,7 +13981,7 @@
         },
         {
           "id": "pipe_metal_0",
-          "label": "Pipe Metal",
+          "label": "Metal Pipe",
           "qty": 300
         },
         {
@@ -14036,7 +14036,7 @@
         },
         {
           "id": "battery_large_0",
-          "label": "Battery Large",
+          "label": "Large Battery",
           "qty": 200
         },
         {
@@ -14103,7 +14103,7 @@
       "outputs": [
         {
           "id": "spacecraft_station_module_0",
-          "label": "Spacecraft Station Module",
+          "label": "Station Module",
           "qty": 1
         }
       ],
@@ -14115,11 +14115,11 @@
       "tools": [
         {
           "id": "wrench_adjustable_0",
-          "label": "Wrench Adjustable"
+          "label": "Adjustable Wrench"
         },
         {
           "id": "screwdriver_flat_0",
-          "label": "Screwdriver Flat"
+          "label": "Flat Screwdriver"
         }
       ],
       "dish": null,
@@ -14152,12 +14152,12 @@
         },
         {
           "id": "pipe_metal_0",
-          "label": "Pipe Metal",
+          "label": "Metal Pipe",
           "qty": 15
         },
         {
           "id": "battery_large_0",
-          "label": "Battery Large",
+          "label": "Large Battery",
           "qty": 36
         },
         {
@@ -14281,11 +14281,11 @@
       "tools": [
         {
           "id": "wrench_adjustable_0",
-          "label": "Wrench Adjustable"
+          "label": "Adjustable Wrench"
         },
         {
           "id": "screwdriver_flat_0",
-          "label": "Screwdriver Flat"
+          "label": "Flat Screwdriver"
         }
       ],
       "dish": null,
@@ -14310,7 +14310,7 @@
       "outputs": [
         {
           "id": "door_wood_0",
-          "label": "Door Wood",
+          "label": "Wood Door",
           "qty": 1
         }
       ],
@@ -14326,7 +14326,7 @@
         },
         {
           "id": "saw_hand_0",
-          "label": "Saw Hand"
+          "label": "Hand Saw"
         }
       ],
       "dish": null,
@@ -14346,7 +14346,7 @@
       "outputs": [
         {
           "id": "ring_gold_0",
-          "label": "Ring Gold",
+          "label": "Gold Ring",
           "qty": 1
         }
       ],
@@ -14378,7 +14378,7 @@
       "outputs": [
         {
           "id": "ring_silver_0",
-          "label": "Ring Silver",
+          "label": "Silver Ring",
           "qty": 1
         }
       ],
@@ -14410,7 +14410,7 @@
       "outputs": [
         {
           "id": "necklace_gold_0",
-          "label": "Necklace Gold",
+          "label": "Gold Necklace",
           "qty": 1
         }
       ],
@@ -14442,7 +14442,7 @@
       "outputs": [
         {
           "id": "bracelet_silver_0",
-          "label": "Bracelet Silver",
+          "label": "Silver Bracelet",
           "qty": 1
         }
       ],
@@ -14474,7 +14474,7 @@
       "outputs": [
         {
           "id": "amulet_protective_0",
-          "label": "Amulet Protective",
+          "label": "Protective Amulet",
           "qty": 1
         }
       ],
@@ -14516,7 +14516,7 @@
       "outputs": [
         {
           "id": "book_blank_0",
-          "label": "Book Blank",
+          "label": "Blank Book",
           "qty": 1
         }
       ],
@@ -14573,7 +14573,7 @@
         },
         {
           "id": "water_purified_0",
-          "label": "Water Purified",
+          "label": "Purified Water",
           "qty": 1
         }
       ],
@@ -14681,7 +14681,7 @@
       "outputs": [
         {
           "id": "lantern_oil_0",
-          "label": "Lantern Oil",
+          "label": "Oil Lantern",
           "qty": 1
         }
       ],
@@ -14757,29 +14757,29 @@
       "inputs": [
         {
           "id": "vegetable_carrot_0",
-          "label": "Vegetable Carrot",
+          "label": "Carrot",
           "qty": 1
         },
         {
           "id": "vegetable_potato_0",
-          "label": "Vegetable Potato",
+          "label": "Potato",
           "qty": 1
         },
         {
           "id": "vegetable_onion_0",
-          "label": "Vegetable Onion",
+          "label": "Onion",
           "qty": 1
         },
         {
           "id": "water_purified_0",
-          "label": "Water Purified",
+          "label": "Purified Water",
           "qty": 1
         }
       ],
       "outputs": [
         {
           "id": "soup_vegetable_0",
-          "label": "Soup Vegetable",
+          "label": "Vegetable Soup",
           "qty": 1
         }
       ],
@@ -14791,7 +14791,7 @@
       "tools": [
         {
           "id": "knife_utility_0",
-          "label": "Knife Utility"
+          "label": "Utility Knife"
         }
       ],
       "dish": {
@@ -14812,24 +14812,24 @@
         },
         {
           "id": "vegetable_carrot_0",
-          "label": "Vegetable Carrot",
+          "label": "Carrot",
           "qty": 1
         },
         {
           "id": "vegetable_potato_0",
-          "label": "Vegetable Potato",
+          "label": "Potato",
           "qty": 1
         },
         {
           "id": "water_purified_0",
-          "label": "Water Purified",
+          "label": "Purified Water",
           "qty": 1
         }
       ],
       "outputs": [
         {
           "id": "stew_meat_0",
-          "label": "Stew Meat",
+          "label": "Meat Stew",
           "qty": 1
         }
       ],
@@ -14841,7 +14841,7 @@
       "tools": [
         {
           "id": "knife_utility_0",
-          "label": "Knife Utility"
+          "label": "Utility Knife"
         }
       ],
       "dish": {
@@ -14867,7 +14867,7 @@
         },
         {
           "id": "vegetable_lettuce_0",
-          "label": "Vegetable Lettuce",
+          "label": "Lettuce",
           "qty": 1
         }
       ],
@@ -14886,7 +14886,7 @@
       "tools": [
         {
           "id": "knife_utility_0",
-          "label": "Knife Utility"
+          "label": "Utility Knife"
         }
       ],
       "dish": null,
@@ -14909,19 +14909,19 @@
         },
         {
           "id": "salt_food_0",
-          "label": "Salt Food",
+          "label": "Salt",
           "qty": 1
         },
         {
           "id": "water_purified_0",
-          "label": "Water Purified",
+          "label": "Purified Water",
           "qty": 1
         }
       ],
       "outputs": [
         {
           "id": "pasta_cooked_0",
-          "label": "Pasta Cooked",
+          "label": "Cooked Pasta",
           "qty": 1
         }
       ],
@@ -14958,7 +14958,7 @@
         },
         {
           "id": "vegetable_tomato_0",
-          "label": "Vegetable Tomato",
+          "label": "Tomato",
           "qty": 1
         }
       ],
@@ -15081,7 +15081,7 @@
         },
         {
           "id": "water_purified_0",
-          "label": "Water Purified",
+          "label": "Purified Water",
           "qty": 1
         }
       ],
@@ -15116,14 +15116,14 @@
         },
         {
           "id": "water_purified_0",
-          "label": "Water Purified",
+          "label": "Purified Water",
           "qty": 1
         }
       ],
       "outputs": [
         {
           "id": "egg_boiled_0",
-          "label": "Egg Boiled",
+          "label": "Boiled Egg",
           "qty": 2
         }
       ],
@@ -15150,19 +15150,19 @@
       "inputs": [
         {
           "id": "legume_bean_0",
-          "label": "Legume Bean",
+          "label": "Bean",
           "qty": 1
         },
         {
           "id": "water_purified_0",
-          "label": "Water Purified",
+          "label": "Purified Water",
           "qty": 1
         }
       ],
       "outputs": [
         {
           "id": "beans_cooked_0",
-          "label": "Beans Cooked",
+          "label": "Cooked Beans",
           "qty": 4
         }
       ],
@@ -15196,7 +15196,7 @@
       "outputs": [
         {
           "id": "fish_grilled_0",
-          "label": "Fish Grilled",
+          "label": "Grilled Fish",
           "qty": 1
         }
       ],
@@ -15321,7 +15321,7 @@
         },
         {
           "id": "fruit_apple_0",
-          "label": "Fruit Apple",
+          "label": "Apple",
           "qty": 3
         },
         {
@@ -15345,7 +15345,7 @@
       "tools": [
         {
           "id": "knife_utility_0",
-          "label": "Knife Utility"
+          "label": "Utility Knife"
         }
       ],
       "dish": {
@@ -15387,7 +15387,7 @@
       "outputs": [
         {
           "id": "cookies_batch_0",
-          "label": "Cookies Batch",
+          "label": "Cookies",
           "qty": 1
         }
       ],
@@ -15414,17 +15414,17 @@
       "inputs": [
         {
           "id": "vegetable_lettuce_0",
-          "label": "Vegetable Lettuce",
+          "label": "Lettuce",
           "qty": 1
         },
         {
           "id": "vegetable_tomato_0",
-          "label": "Vegetable Tomato",
+          "label": "Tomato",
           "qty": 1
         },
         {
           "id": "vegetable_carrot_0",
-          "label": "Vegetable Carrot",
+          "label": "Carrot",
           "qty": 1
         }
       ],
@@ -15443,7 +15443,7 @@
       "tools": [
         {
           "id": "knife_utility_0",
-          "label": "Knife Utility"
+          "label": "Utility Knife"
         }
       ],
       "dish": null,
@@ -15461,12 +15461,12 @@
         },
         {
           "id": "lye_0",
-          "label": "Lye",
+          "label": "Lye (sodium hydroxide)",
           "qty": 2
         },
         {
           "id": "water_purified_0",
-          "label": "Water Purified",
+          "label": "Purified Water",
           "qty": 1
         }
       ],
@@ -15500,7 +15500,7 @@
       "outputs": [
         {
           "id": "pipe_metal_0",
-          "label": "Pipe Metal",
+          "label": "Metal Pipe",
           "qty": 4
         }
       ],
@@ -15557,12 +15557,12 @@
       "inputs": [
         {
           "id": "clay_raw_0",
-          "label": "Clay Raw",
+          "label": "Raw Clay",
           "qty": 27
         },
         {
           "id": "water_purified_0",
-          "label": "Water Purified",
+          "label": "Purified Water",
           "qty": 1
         }
       ],
@@ -15589,7 +15589,7 @@
       "inputs": [
         {
           "id": "clay_raw_0",
-          "label": "Clay Raw",
+          "label": "Raw Clay",
           "qty": 12
         }
       ],
@@ -15665,7 +15665,7 @@
       "outputs": [
         {
           "id": "canvas_blank_0",
-          "label": "Canvas Blank",
+          "label": "Blank Canvas",
           "qty": 1
         }
       ],
@@ -15713,7 +15713,7 @@
         },
         {
           "id": "saw_hand_0",
-          "label": "Saw Hand"
+          "label": "Hand Saw"
         }
       ],
       "dish": null,
@@ -15743,7 +15743,7 @@
       "outputs": [
         {
           "id": "guitar_acoustic_0",
-          "label": "Guitar Acoustic",
+          "label": "Acoustic Guitar",
           "qty": 1
         }
       ],
@@ -15755,11 +15755,11 @@
       "tools": [
         {
           "id": "saw_hand_0",
-          "label": "Saw Hand"
+          "label": "Hand Saw"
         },
         {
           "id": "knife_utility_0",
-          "label": "Knife Utility"
+          "label": "Utility Knife"
         }
       ],
       "dish": null,
@@ -15801,11 +15801,11 @@
       "tools": [
         {
           "id": "saw_hand_0",
-          "label": "Saw Hand"
+          "label": "Hand Saw"
         },
         {
           "id": "knife_utility_0",
-          "label": "Knife Utility"
+          "label": "Utility Knife"
         }
       ],
       "dish": null,
@@ -15825,7 +15825,7 @@
       "outputs": [
         {
           "id": "flute_wood_0",
-          "label": "Flute Wood",
+          "label": "Wooden Flute",
           "qty": 1
         }
       ],
@@ -15837,7 +15837,7 @@
       "tools": [
         {
           "id": "knife_utility_0",
-          "label": "Knife Utility"
+          "label": "Utility Knife"
         }
       ],
       "dish": null,
@@ -15855,14 +15855,14 @@
         },
         {
           "id": "leather_hide_0",
-          "label": "Leather Hide",
+          "label": "Raw Hide",
           "qty": 1
         }
       ],
       "outputs": [
         {
           "id": "drum_hand_0",
-          "label": "Drum Hand",
+          "label": "Hand Drum",
           "qty": 1
         }
       ],
@@ -15931,7 +15931,7 @@
       "outputs": [
         {
           "id": "tent_2person_0",
-          "label": "Tent 2person",
+          "label": "Two-Person Tent",
           "qty": 1
         }
       ],
@@ -16116,7 +16116,7 @@
       "outputs": [
         {
           "id": "truck_pickup_kit_0",
-          "label": "Truck Pickup Kit",
+          "label": "Pickup Truck Kit",
           "qty": 1
         }
       ],
@@ -16272,7 +16272,7 @@
       "outputs": [
         {
           "id": "truck_pickup_0",
-          "label": "Truck Pickup",
+          "label": "Pickup Truck",
           "qty": 1
         }
       ],
@@ -16435,7 +16435,7 @@
       "outputs": [
         {
           "id": "car_nova_1975_0",
-          "label": "Car Nova 1975",
+          "label": "1975 Chevy Nova",
           "qty": 1
         }
       ],
@@ -16455,7 +16455,7 @@
       "inputs": [
         {
           "id": "fiber_cotton_0",
-          "label": "Fiber Cotton",
+          "label": "Cotton",
           "qty": 4
         }
       ],
@@ -16482,7 +16482,7 @@
       "inputs": [
         {
           "id": "fiber_flax_0",
-          "label": "Fiber Flax",
+          "label": "Flax",
           "qty": 4
         }
       ],
@@ -16509,7 +16509,7 @@
       "inputs": [
         {
           "id": "fiber_hemp_0",
-          "label": "Fiber Hemp",
+          "label": "Hemp",
           "qty": 4
         }
       ],
@@ -16536,7 +16536,7 @@
       "inputs": [
         {
           "id": "fiber_jute_0",
-          "label": "Fiber Jute",
+          "label": "Jute",
           "qty": 4
         }
       ],
@@ -16568,14 +16568,14 @@
         },
         {
           "id": "water_purified_0",
-          "label": "Water Purified",
+          "label": "Purified Water",
           "qty": 5
         }
       ],
       "outputs": [
         {
           "id": "insecticidal_soap_0",
-          "label": "Insecticidal Soap",
+          "label": "Insecticidal Soap Spray",
           "qty": 5
         }
       ],

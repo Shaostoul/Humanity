@@ -12,6 +12,8 @@
 //! key to any wallet tool handed over the root of the chat identity and of every past private
 //! message (docs/reference/research/2026-11-16-pqc-review/, "Checked in the code" item 1).
 
+use humanity_core::i18n::{t, tf};
+
 /// How many words a HumanityOS recovery phrase has (256 bits and an 8-bit check).
 pub const PHRASE_WORDS: usize = 24;
 
@@ -19,13 +21,14 @@ pub const PHRASE_WORDS: usize = 24;
 /// phrase's built-in check (the last 8 bits, from the other 256) does not match, which is what one
 /// mistyped or swapped word does. The website says the same (web/chat/crypto.js
 /// `seedFromMnemonic`).
-pub const PHRASE_DOES_NOT_ADD_UP: &str =
-    "One of the words is not right: the 24 words do not add up. Check each word against your written copy, in order.";
+pub fn phrase_does_not_add_up() -> &'static str {
+    t("chat.key_web.phrase_sum")
+}
 
 /// The 32-byte secret a recovery phrase writes down, read the way the website reads it: any case,
 /// any spacing (`normalizeMnemonicInput`). Refused, with words a person can act on, when it is not
 /// 24 words, when a word is not on the list, or when the words do not add up
-/// (`PHRASE_DOES_NOT_ADD_UP`).
+/// (`phrase_does_not_add_up`).
 ///
 /// Until 2026-10-16 the desktop app fell back to decoding the words WITHOUT their check when the
 /// check failed, so one mistyped word that happened to be another real word restored a different,
@@ -37,17 +40,17 @@ pub fn seed_from_phrase(text: &str) -> Result<[u8; 32], String> {
     let lower = text.to_lowercase();
     let words: Vec<&str> = lower.split_whitespace().collect();
     if words.len() != PHRASE_WORDS {
-        return Err(format!("Expected {PHRASE_WORDS} words, got {}. Check for extra spaces or missing words.", words.len()));
+        return Err(tf("chat.key_web.word_count", &[("expected", &PHRASE_WORDS), ("count", &words.len())]));
     }
     let list = bip39::Language::English;
     if let Some(unknown) = words.iter().find(|w| list.find_word(w).is_none()) {
-        return Err(format!("Unknown word: \"{unknown}\". Check spelling."));
+        return Err(tf("chat.key_web.unknown_word", &[("word", unknown)]));
     }
     let mnemonic = bip39::Mnemonic::parse_in(list, words.join(" ")).map_err(|e| match e {
-        bip39::Error::InvalidChecksum => PHRASE_DOES_NOT_ADD_UP.to_string(),
-        other => format!("This recovery phrase could not be read ({other})."),
+        bip39::Error::InvalidChecksum => phrase_does_not_add_up().to_string(),
+        other => tf("identity.phrase_unreadable", &[("why", &other)]),
     })?;
-    mnemonic.to_entropy().try_into().map_err(|_| "This recovery phrase does not hold a 32-byte key.".to_string())
+    mnemonic.to_entropy().try_into().map_err(|_| t("identity.phrase_not_32").to_string())
 }
 
 // ── The wallet key (Ed25519, the Solana wallet) ─────────────────────────────
@@ -161,10 +164,10 @@ pub fn pq_sign_request(seed32: &[u8], server_url: &str, purpose: &str, timestamp
 /// sign-in) or the URL names no address.
 pub fn identify_response(seed32: &[u8], opened_url: &str, nonce: &str, public_key: &str) -> Result<String, &'static str> {
     if !humanity_protocol::signed_request::is_identify_nonce(nonce) {
-        return Err("The server's sign-in challenge is not one this app signs.");
+        return Err(t("identity.challenge_unknown"));
     }
     let Some(audience) = humanity_protocol::signed_request::audience_of(opened_url) else {
-        return Err("This app cannot tell which address it connected to, so it signs no sign-in there.");
+        return Err(t("identity.no_address"));
     };
     let preimage = humanity_protocol::signed_request::identify_preimage(&audience, nonce, public_key);
     use base64::{engine::general_purpose::STANDARD as B64, Engine};
@@ -525,12 +528,12 @@ mod tests {
         for (at, swap) in [(0, "abandon"), (4, "ability"), (10, "zoo")] {
             let mut words: Vec<&str> = phrase.split(' ').collect();
             words[at] = swap;
-            assert_eq!(seed_from_phrase(&words.join(" ")), Err(PHRASE_DOES_NOT_ADD_UP.to_string()), "one swapped word is refused (word {})", at + 1);
+            assert_eq!(seed_from_phrase(&words.join(" ")), Err(phrase_does_not_add_up().to_string()), "one swapped word is refused (word {})", at + 1);
         }
         // Two words in the wrong order: the same.
         let mut words: Vec<&str> = phrase.split(' ').collect();
         words.swap(0, 1);
-        assert_eq!(seed_from_phrase(&words.join(" ")), Err(PHRASE_DOES_NOT_ADD_UP.to_string()), "two words swapped");
+        assert_eq!(seed_from_phrase(&words.join(" ")), Err(phrase_does_not_add_up().to_string()), "two words swapped");
 
         let shouted = format!("  {}\n", phrase.to_uppercase().replace(' ', "   "));
         assert_eq!(seed_from_phrase(&shouted), Ok(seed), "any case, any spacing, as on the website");

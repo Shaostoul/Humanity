@@ -509,18 +509,43 @@
      *  document's text) in the reader's language, as a promise. Asks the site for a
      *  translation only when gen-i18n.js listed one (`texts` in window.HOS_I18N_LANGUAGES),
      *  so English costs nothing and no page asks for a file that is not there. A document AI
-     *  translated says so under its title, and that the English original is the one that counts. */
+     *  translated says so under its title, and that the English original is the one that counts.
+     *  A language's file with no `words` in it is that language's own list, not a translation of the
+     *  English one (front_door/search_words.json), and stands in its place whole. */
     texts(file, english) {
       if (!english || !this.hasText(file)) return Promise.resolve(english);
       var doc = typeof english === 'string';
       return fetch('/data/i18n/' + currentLang + '/' + file, { cache: 'no-cache' })
         .then(function (r) { if (!r.ok) throw new Error(String(r.status)); return doc ? r.text() : r.json(); })
         .then(function (over) {
-          if (!doc) return layJson(over, english);
+          if (!doc) return over.words ? layJson(over, english) : over;
           var laid = layMarkdown(over, english);
           return i18n.madeBy() === 'ai' ? withNote(laid, english, i18n.t('library.translated_by_ai')) : laid;
         })
         .catch(function () { return english; });
+    },
+
+    /** One of the game's tables ('items.csv') in the reader's language, as a promise of
+     *  (field, English) -> words. A page whose own file repeats the table's names (data/recipes.json)
+     *  asks here, so a name is translated once. The English comes back where there is no translation. */
+    table(file) {
+      var same = function (_field, english) { return english; };
+      if (!this.hasText(file + '.json')) return Promise.resolve(same);
+      return fetch('/data/i18n/' + currentLang + '/' + file + '.json', { cache: 'no-cache' })
+        .then(function (r) { if (!r.ok) throw new Error(String(r.status)); return r.json(); })
+        .then(function (t) { return function (field, english) { return t.words[field + '/' + english] || english; }; })
+        .catch(function () { return same; });
+    },
+
+    /** What someone typed into a search, with a space between its words. Chinese and Japanese are
+     *  written without any, so a search that cuts at spaces would look for the whole sentence as one
+     *  word. The browser knows their words (Intl.Segmenter); where it does not, the text stays as typed. */
+    spaced(text) {
+      if (typeof Intl === 'undefined' || !Intl.Segmenter) return text;
+      var words = new Intl.Segmenter(currentLang, { granularity: 'word' });
+      return String(text).replace(/[\u3040-\u30ff\u3400-\u9fff]+/g, function (run) {
+        return ' ' + Array.from(words.segment(run), function (w) { return w.segment; }).join(' ') + ' ';
+      });
     },
 
     /** Who made the words now showing: the language file's `meta.made_by` ('ai'), or null. */

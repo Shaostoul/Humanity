@@ -315,7 +315,7 @@ impl Things {
     /// Read the catalog from a data folder: each file the data folder's copy, else the copy built
     /// into the exe where there is one (the game's own rule, `read_data_or_embedded`).
     pub fn from_dir(dir: &std::path::Path) -> Things {
-        Things::load(&|rel| humanity_core::embedded_data::read_data_or_embedded(dir, rel))
+        Things::load(&|rel| humanity_core::embedded_data::read_data_or_embedded(dir, rel).map(|t| humanity_core::data_words::text(rel, t)))
     }
 
     /// Read the catalog through `read` (a path under data/ to its text).

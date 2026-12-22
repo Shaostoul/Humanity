@@ -184,7 +184,7 @@ var GameExample = (function () {
       var ol = el('ol', 'game-steps');
       q.steps.forEach(function (s) { ol.appendChild(el('li', null, words(s))); });
       card.appendChild(ol);
-      var gets = q.rewards.map(function (r) { return t('quests.reward_item', { n: Amount.amount(r.id, r.qty), item: r.name }); })
+      var gets = q.rewards.map(function (r) { return t('common.count_item', { n: Amount.amount(r.id, r.qty), item: r.name }); })
         .concat(q.xp.map(function (x) { return t('quests.reward_xp', { n: x.amount, skill: x.skill }); }));
       if (gets.length) card.appendChild(el('p', 'game-note', t('quests.reward_line', { list: gets.join(', ') })));
       b.appendChild(card);
@@ -243,7 +243,8 @@ var GameExample = (function () {
   /** The example, fetched fresh (no-cache: the deploy replaces it with the game's data). */
   function load() {
     return fetch('/data/game_example.json', { cache: 'no-cache' })
-      .then(function (r) { if (!r.ok) throw new Error(String(r.status)); return r.json(); });
+      .then(function (r) { if (!r.ok) throw new Error(String(r.status)); return r.json(); })
+      .then(function (j) { return window.i18n && window.i18n.texts ? window.i18n.texts('game_example.json', j) : j; });
   }
 
   /** Open or shut every section and container under `root`. */

@@ -202,8 +202,8 @@ two machines sharing an input cannot both spend it.
 Each machine's state is decided once per tick as an `auto_lines::AutoLine` (working with a
 percentage, starting, waiting for a named input, resting at its keep target, pad full, inventory
 full, no home, unknown recipe, switched off), published under `auto_lines::LINES_KEY` for the Your
-home page, with the English line made from it in `auto_craft_status` for the Avatar page's factory
-lines. What a person sets on a machine (its recipe, keep target and switch) goes through
+home page and for the Avatar page's factory lines, each making its words from it in the person's
+language. What a person sets on a machine (its recipe, keep target and switch) goes through
 `home_actions` and is saved as `machine_settings` ([companion-play.md](companion-play.md)). What a
 machine's vessel holds is kept across restarts by `machine_levels.rs`, so the refinery's drum is
 still full after a restart.
@@ -296,7 +296,7 @@ fails the economy checks ([game-economy.md](game-economy.md) section 5).
   `cheat_stock_materials`, `placed_machine_types`, `stations_where`, `home_storage_here`, `home_stock`,
   `abort_active_crafts`, `game_time`.
 - **Writes:** `home_stock_outputs` and `home_stock_hand_made` (filed by the engine after the tick),
-  `auto_craft_status` and `auto_craft_lines`, `xp_grants` (through skills), `quest_events`,
+  `auto_craft_lines`, `xp_grants` (through skills), `quest_events`,
   `sfx_events`, `player_notices` and the replies of `crate::notices` (a refusal is a reply shown at
   once; a craft finishing in time is the world's own line, BUG-258).
 - **Engine:** `frame_sim_requests::carry` (the Craft button, the cooking and preserving cards, Dev's

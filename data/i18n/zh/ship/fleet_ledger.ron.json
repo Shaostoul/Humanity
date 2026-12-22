@@ -1,0 +1,10 @@
+{
+  "words": {
+    "label/Meal from the ship's stores": "来自飞船储备的餐食",
+    "label/Given to the fleet": "交给舰队",
+    "label/Given in Creative mode (not counted)": "在创造模式下交出（不计入账目）",
+    "label/Power from the ship's reactor": "飞船反应堆供的电",
+    "label/Power returned to the ship": "送回飞船的电",
+    "label/A new body after a death": "死亡后的新身体"
+  }
+}

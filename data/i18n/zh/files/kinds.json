@@ -1,0 +1,22 @@
+{
+  "words": {
+    "kinds/picture/label": "图片",
+    "kinds/picture/one": "图片",
+    "kinds/video/label": "视频",
+    "kinds/video/one": "视频",
+    "kinds/model/label": "模型",
+    "kinds/model/one": "3D 模型",
+    "kinds/file/label": "文件",
+    "kinds/file/one": "文件"
+  },
+  "made_from": {
+    "kinds/picture/label": "70fea3",
+    "kinds/picture/one": "186b76",
+    "kinds/video/label": "609f8e",
+    "kinds/video/one": "67c857",
+    "kinds/model/label": "cd0faa",
+    "kinds/model/one": "6da7f7",
+    "kinds/file/label": "1d1bd7",
+    "kinds/file/one": "183648"
+  }
+}

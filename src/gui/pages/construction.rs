@@ -1049,7 +1049,7 @@ fn draw_wall_editor(ctx: &Context, theme: &Theme, state: &mut GuiState) {
                         .show_ui(ui, |ui| {
                             for m in mats {
                                 changed |= ui
-                                    .selectable_value(&mut wall.material, m.id, format!("{} ({})", m.name, m.category))
+                                    .selectable_value(&mut wall.material, m.id, format!("{} ({})", m.name, crate::gui::names::kind(&m.category)))
                                     .hint("construction.page.wall_detail_material_option_hint")
                                     .changed();
                             }
@@ -1126,7 +1126,7 @@ fn draw_wall_editor(ctx: &Context, theme: &Theme, state: &mut GuiState) {
                     .selected_text(t("construction.page.wall_detail_add_layer"))
                     .show_ui(ui, |ui| {
                         for m in humanity_ship::home_structure::wall_materials() {
-                            if ui.selectable_label(false, format!("{} ({})", m.name, m.category)).hint("construction.page.wall_detail_add_layer_option_hint").clicked() {
+                            if ui.selectable_label(false, format!("{} ({})", m.name, crate::gui::names::kind(&m.category))).hint("construction.page.wall_detail_add_layer_option_hint").clicked() {
                                 // New coat goes on TOP (index 0) -> it becomes the exposed face.
                                 wall.layers.insert(0, humanity_ship::home_structure::SurfaceLayer {
                                     material: m.id,
@@ -1497,7 +1497,7 @@ fn draw_building_info(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     };
     let name = if def.label.is_empty() { tid.clone() } else { def.label.clone() };
     ui.label(RichText::new(&name).strong().size(theme.font_size_body).color(theme.text_primary()));
-    ui.label(RichText::new(format!("{} -- {:.1} x {:.1} x {:.1} m", def.category, def.size.0, def.size.1, def.size.2))
+    ui.label(RichText::new(format!("{} -- {:.1} x {:.1} x {:.1} m", crate::gui::names::kind(&def.category), def.size.0, def.size.1, def.size.2))
         .size(theme.font_size_small).color(theme.text_muted()));
     ui.add_space(theme.spacing_xs);
     if let Some(power) = &def.power {
@@ -1656,7 +1656,7 @@ fn draw_held_structure_info(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiSta
         return;
     };
     ui.label(RichText::new(&ty.label).strong().size(theme.font_size_body).color(theme.text_primary()));
-    ui.label(RichText::new(format!("{} -- {:.1} x {:.1} x {:.1} m", ty.category, ty.size.0, ty.size.1, ty.size.2))
+    ui.label(RichText::new(format!("{} -- {:.1} x {:.1} x {:.1} m", crate::gui::names::kind(&ty.category), ty.size.0, ty.size.1, ty.size.2))
         .size(theme.font_size_small).color(theme.text_muted()));
     ui.add_space(theme.spacing_xs);
     ui.label(RichText::new(&ty.note).size(theme.font_size_small).color(theme.text_secondary()));
@@ -3777,8 +3777,8 @@ fn draw_palette(ctx: &Context, theme: &Theme, state: &mut GuiState) {
                             for (cat, items) in &categories {
                                 let selected = cat == &state.build.construction_palette_category;
                                 // The Lights category is this page's own (its name is also its id);
-                                // every other category's name comes from the data.
-                                let cat_words = if cat == "Lights" { t("construction.page.palette_lights") } else { cat.as_str() };
+                                // every other category's id comes from the data, its words by key.
+                                let cat_words = if cat == "Lights" { t("construction.page.palette_lights").to_string() } else { crate::gui::names::kind(cat) };
                                 let txt = RichText::new(format!("{cat_words} ({})", items.len()))
                                     .color(if selected { theme.text_on_accent() } else { theme.text_secondary() });
                                 if ui.selectable_label(selected, txt).hint("construction.page.palette_tab_hint").clicked() {

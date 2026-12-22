@@ -964,7 +964,9 @@
         .then((resp) => {
           if (!resp || !resp.ok) throw new Error('HTTP ' + (resp && resp.status));
           return resp.json();
-        });
+        })
+        // In the person's language, where there is a translation (docs/design/words-i18n.md, section 10).
+        .then((json) => (root.i18n && root.i18n.texts ? root.i18n.texts(url.replace('/data/', ''), json) : json));
     }
 
     /** "How this page works" beside the page's title, and its fold after the header's line (at the

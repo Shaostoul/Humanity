@@ -1,8 +1,8 @@
 //! The longer texts the pages keep in memory, read again when the person chooses another language
-//! (2026-12-21, docs/design/words-i18n.md section 10): the help topics and the Library's documents,
-//! which the start reads once into the pages' state. The app's own words need nothing here
+//! (2026-12-21, docs/design/words-i18n.md section 10): the help topics, the Library's documents and
+//! the catalogs the start reads once into the pages' state (engine/engine_boot.rs). The app's own words need nothing here
 //! (`i18n::t` answers in the language in use), nor do the dictionary and the How-to page's words
-//! (`i18n_texts::PerLanguage`) or the how-tos (`pages/how_to.rs` reads them again by itself).
+//! (`data_words::PerLanguage`) or the how-tos (`pages/how_to.rs` reads them again by itself).
 //!
 //! Asked once a frame, where it is one comparison; the reading happens on the frame after a
 //! language is chosen, a moment a person is waiting for anyway.
@@ -22,7 +22,33 @@ pub fn follow_language(state: &mut GuiState) {
     state.tools.library = library.sections;
     state.tools.library_tags = library.tag_groups;
     state.tools.library_default = library.default_doc;
+    follow_catalog_words(state, &data_dir);
     follow_safety_words(state, &data_dir);
+}
+
+/// The catalogs the start fills the pages with: only their words differ from one language to the
+/// next, and no page changes them, so each is simply read again (2026-12-22).
+fn follow_catalog_words(state: &mut GuiState, data_dir: &std::path::Path) {
+    state.tools.external_catalog = super::load_external_catalog(data_dir);
+    state.tools.apps.own_tools = super::pages::apps::own_tools::load(data_dir);
+    state.tools.curriculum = super::load_curriculum(data_dir);
+    state.tools.web_sites = super::load_web_sites(data_dir);
+    state.prefs.keymaps = super::pages::keymap::load_keymaps(data_dir);
+    state.prefs.equipment_slots = super::load_equipment_slots(data_dir);
+    state.prefs.crafting_category_groups = super::load_crafting_category_groups(data_dir);
+    state.prefs.market_categories = super::load_market_categories(data_dir);
+    state.prefs.credits = humanity_core::credits::Credits::load(data_dir);
+    state.homes.homestead_design = super::load_homestead_design(data_dir);
+    state.homes.grow_media = humanity_systems::grow_machines::load_grow_media(data_dir);
+    state.build.tower_configs = super::load_tower_configs(data_dir);
+    state.world_dev.studio_source_presets = super::load_studio_sources(data_dir);
+    state.governance.donate_faq = super::load_donate_faq(data_dir);
+    state.governance.donate_methods = super::load_donate_methods(data_dir);
+    state.governance.donate_charities = super::load_donate_charities(data_dir);
+    state.governance.donate_routes = super::load_donate_routes(data_dir);
+    if let Some(home) = &mut state.homes.home_machines {
+        home.resolve_catalog(&humanity_ship::machines::catalog::MachineCatalog::load(Some(&data_dir.join("machines"))));
+    }
 }
 
 /// The words of the Report dialog, the warnings under messages and the protected setup, where they

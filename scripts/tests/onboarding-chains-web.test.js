@@ -48,7 +48,7 @@ async function page() {
     console, JSON, Promise, String, Object, Array,
     CSS: { escape: (s) => s },
     localStorage: { getItem: () => null, setItem() {}, removeItem() {} },
-    i18n: { t: (k) => k, apply() {} },
+    i18n: { t: (k) => k, apply() {}, texts: (file, data) => data },
     fetch: () => Promise.resolve({ ok: true, json: () => Promise.resolve(quests) }),
     document: {
       getElementById: (id) => (id === 'quest-root' ? root : null),

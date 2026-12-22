@@ -183,5 +183,56 @@
         "Only this."
       ]
     }
+  ],
+  "tables": [
+    {
+      "why": "a CSV: a name and a description by their column and English; ids, numbers, comments and an untranslated cell stay",
+      "file": "items.csv",
+      "english": [
+        "# Items, with \"a quote\" in a comment",
+        "",
+        "id,name,weight,description",
+        "iron_0,Iron Ingot,7.8,\"Heavy, and \"\"pure\"\"\"",
+        "iron_1,iron_0,1,Iron Ingot",
+        "rope_0,Rope,1,"
+      ],
+      "translated": {
+        "words": {
+          "name/Iron Ingot": "铁锭",
+          "description/Heavy, and \"pure\"": "很重，而且“纯”，\"真的\"",
+          "name/Gone": "没了"
+        }
+      },
+      "shown": [
+        "# Items, with \"a quote\" in a comment",
+        "",
+        "id,name,weight,description",
+        "iron_0,\"铁锭\",7.8,\"很重，而且“纯”，\"\"真的\"\"\"",
+        "iron_1,iron_0,1,Iron Ingot",
+        "rope_0,Rope,1,"
+      ]
+    },
+    {
+      "why": "a RON: by the last field named, in a list and inside Some; a key, an id, a comment and an unknown escape stay",
+      "file": "quests/a.ron",
+      "english": [
+        "// name: \"Water\"",
+        "[(id: \"Water\", name: \"Water\", /* name: \"Water\" */ steps: [\"Boil it.\", \"Say \\\"hi\\\"\\nagain\"],",
+        "  hint: Some(\"Boil it.\"), more: { \"Water\": (name: \"Wat\\u{65}r\") })]"
+      ],
+      "translated": {
+        "words": {
+          "name/Water": "水",
+          "steps/Boil it.": "煮\\开。",
+          "steps/Say \"hi\"\nagain": "说\"你好\"\n再说",
+          "hint/Boil it.": "把它煮开。"
+        }
+      },
+      "shown": [
+        "// name: \"Water\"",
+        "[(id: \"Water\", name: \"水\", /* name: \"Water\" */ steps: [\"煮\\\\开。\", \"说\\\"你好\\\"\\n再说\"],",
+        "  hint: Some(\"把它煮开。\"), more: { \"Water\": (name: \"Wat\\u{65}r\") })]"
+      ]
+    }
   ]
 }

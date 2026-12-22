@@ -36,6 +36,7 @@ use std::collections::HashMap;
 use humanity_core::ecs::components::BurnsFuels;
 use humanity_core::ecs::systems::System;
 use humanity_core::hot_reload::data_store::DataStore;
+use crate::words;
 
 // ===========================================================================
 // Data-file schemas
@@ -235,9 +236,9 @@ pub fn clean_container(
     let items = data.get::<ItemRegistry>("item_registry");
     let name_of = |id: &str| items.and_then(|r| r.items.get(id).map(|d| d.name.clone())).unwrap_or_else(|| id.to_string());
     let last = {
-        let c = world.get::<&Container>(e).map_err(|_| "That is not a container.".to_string())?;
+        let c = world.get::<&Container>(e).map_err(|_| words::t("vessel.not_a_container").to_string())?;
         if !c.needs_cleaning() {
-            return Err("There is nothing to clean out.".to_string());
+            return Err(words::t("vessel.nothing_to_clean").to_string());
         }
         c.last_content.clone().unwrap_or_default()
     };
@@ -253,18 +254,14 @@ pub fn clean_container(
     if let Some(a) = &agent {
         let has = player.and_then(|p| world.get::<&Inventory>(p).ok().map(|i| i.count_item(a) > 0)).unwrap_or(false);
         if !has {
-            return Err(format!(
-                "Washing out {} residue takes a {} as well as water: the hot wash needs soap.",
-                name_of(&last),
-                name_of(a)
-            ));
+            return Err(words::tf("vessel.needs_soap", &[("residue", &name_of(&last)), ("soap", &name_of(a))]));
         }
     }
     let litres = world
         .get::<&mut Container>(e)
         .ok()
         .and_then(|mut c| c.clean())
-        .ok_or_else(|| "There is nothing to clean out.".to_string())?;
+        .ok_or_else(|| words::t("vessel.nothing_to_clean").to_string())?;
     if let Some(m) = data.get::<std::sync::Mutex<f32>>("hand_water_draw_l") {
         if let Ok(mut v) = m.lock() {
             *v += litres;
@@ -435,25 +432,19 @@ pub fn refused_note(
     refused.sort();
     refused.dedup();
     let not = if refused.len() > 3 {
-        format!("{}, or anything else", refused[..3].join(", "))
-    } else if refused.len() == 1 {
-        refused[0].clone()
+        words::tf("vessel.or_anything_else", &[("items", &refused[..3].join(words::t("common.list_separator")))])
     } else {
-        format!("{} or {}", refused[..refused.len() - 1].join(", "), refused[refused.len() - 1])
+        words::list_or(&refused)
     };
     let names: Vec<String> = takes.items().iter().map(|i| name_of(i)).collect();
-    let only = match names.len() {
-        0 => None,
-        1 => Some(names[0].clone()),
-        _ => Some(format!("{} and {}", names[..names.len() - 1].join(", "), names[names.len() - 1])),
-    };
+    let only = (!names.is_empty()).then(|| words::list_and(&names));
     Some(match (takes, only) {
-        (VesselTakes::Fuels(_), Some(only)) => format!("Takes only {only}, the fuel its engine burns: not {not}."),
-        (VesselTakes::Fuels(_), None) => format!("Takes nothing: its engine names no fuel. Not {not}."),
-        (VesselTakes::Firewood(_), Some(only)) => format!("Takes only {only}, the wood its fire burns: not {not}."),
-        (VesselTakes::Firewood(_), None) => format!("Takes nothing: its fire names no fuel. Not {not}."),
-        (VesselTakes::Feed { recipe, .. }, Some(only)) => format!("Takes only {only}, which {recipe} runs on: not {not}."),
-        (VesselTakes::Feed { recipe, .. }, None) => format!("Takes nothing: none of what {recipe} runs on fits it. Not {not}."),
+        (VesselTakes::Fuels(_), Some(only)) => words::tf("vessel.only_fuel", &[("only", &only), ("other", &not)]),
+        (VesselTakes::Fuels(_), None) => words::tf("vessel.no_fuel", &[("other", &not)]),
+        (VesselTakes::Firewood(_), Some(only)) => words::tf("vessel.only_wood", &[("only", &only), ("other", &not)]),
+        (VesselTakes::Firewood(_), None) => words::tf("vessel.no_wood", &[("other", &not)]),
+        (VesselTakes::Feed { recipe, .. }, Some(only)) => words::tf("vessel.only_feed", &[("only", &only), ("recipe", recipe), ("other", &not)]),
+        (VesselTakes::Feed { recipe, .. }, None) => words::tf("vessel.no_feed", &[("recipe", recipe), ("other", &not)]),
     })
 }
 

@@ -164,7 +164,7 @@ fn draw_browser_row(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, body
         // Name — clickable to select.
         let selected = state.tools.maps.selected_body.as_deref() == Some(body.id.as_str());
         let label_color = if selected { theme.accent() } else { theme.text_primary() };
-        let resp = widgets::touch::link(ui, RichText::new(&body.name).size(theme.font_size_small).color(label_color));
+        let resp = widgets::touch::link(ui, RichText::new(&body.shown).size(theme.font_size_small).color(label_color));
         if resp.clicked() {
             state.tools.maps.selected_body = Some(body.id.clone());
             // v0.205.0: sidebar clicks also focus the map. The user
@@ -197,7 +197,7 @@ pub(super) fn draw_body_details(ui: &mut egui::Ui, theme: &Theme, state: &mut Gu
 
     ui.horizontal(|ui| {
         ui.label(
-            RichText::new(&body.name)
+            RichText::new(&body.shown)
                 .size(theme.font_size_title)
                 .color(theme.text_primary())
                 .strong(),
@@ -302,7 +302,7 @@ pub(super) fn draw_body_details(ui: &mut egui::Ui, theme: &Theme, state: &mut Gu
             for moon_id in &body.children {
                 if let Some(moon) = find_body(moon_id) {
                     let resp = ui.add(egui::Label::new(
-                        RichText::new(format!("• {}", &moon.name))
+                        RichText::new(format!("• {}", &moon.shown))
                             .size(theme.font_size_small)
                             .color(theme.text_secondary()),
                     ).sense(Sense::click()));

@@ -86,7 +86,7 @@ pub fn parse_reasons(bytes: &[u8]) -> Result<Vec<ReportReason>, String> {
 
 /// Load the reasons from the data folder (`data/safety/report_reasons.json`).
 pub fn load_reasons(data_dir: &std::path::Path) -> Result<Vec<ReportReason>, String> {
-    humanity_core::embedded_data::load_data_or_embedded(data_dir, REASONS_FILE, |bytes| parse_reasons(&humanity_core::i18n_texts::json(REASONS_FILE, bytes)))
+    humanity_core::embedded_data::load_data_or_embedded(data_dir, REASONS_FILE, parse_reasons)
 }
 
 /// Where the report was made from (10e's `context`).

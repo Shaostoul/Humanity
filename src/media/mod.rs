@@ -143,7 +143,7 @@ pub enum MediaError {
 impl fmt::Display for MediaError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            MediaError::Io(e) => write!(f, "could not read the media file: {e}"),
+            MediaError::Io(e) => write!(f, "{}", humanity_core::i18n::tf("video.media_not_read", &[("error", e)])),
             // A reader's own message ("Expected: Ebml Found: Unknown") is for the log, never a person
             // (BUG-228): `{:?}` keeps it.
             MediaError::Demux(_) => write!(f, "{}", humanity_core::i18n::t("video.damaged")),
@@ -155,19 +155,23 @@ impl fmt::Display for MediaError {
                     None => Ok(()),
                 }
             }
-            MediaError::UnsupportedCodec { kind, codec_id } => write!(
-                f,
-                "unsupported {kind} codec {codec_id}: this player decodes AV1 video ({CODEC_AV1}) \
-                 and Opus audio ({CODEC_OPUS}) only; ffmpeg plays every other kind"
-            ),
-            MediaError::Decoder(e) => write!(f, "AV1 decode failed: {e}"),
-            MediaError::Audio(e) => write!(f, "audio failed: {e}"),
+            MediaError::UnsupportedCodec { kind, codec_id } => f.write_str(&humanity_core::i18n::tf(
+                "video.codec_unsupported",
+                &[("kind", &codec_kind(kind)), ("codec", codec_id), ("av1", &CODEC_AV1), ("opus", &CODEC_OPUS)],
+            )),
+            MediaError::Decoder(e) => write!(f, "{}", humanity_core::i18n::tf("video.av1_failed", &[("error", e)])),
+            MediaError::Audio(e) => write!(f, "{}", humanity_core::i18n::tf("video.audio_failed", &[("error", e)])),
             MediaError::System(e) => write!(f, "{e}"),
         }
     }
 }
 
 impl std::error::Error for MediaError {}
+
+/// The word for an `UnsupportedCodec` kind ("video" or "audio"), in the person's language.
+fn codec_kind(kind: &str) -> &'static str {
+    humanity_core::i18n::t(if kind == "audio" { "video.codec_audio" } else { "video.codec_video" })
+}
 
 impl From<std::io::Error> for MediaError {
     fn from(e: std::io::Error) -> Self {
@@ -353,7 +357,7 @@ pub fn probe(path: &Path) -> Result<MediaInfo, MediaError> {
     if system_decoders_on() {
         match system::probe(path) {
             Ok(info) => return Ok(info),
-            Err(MediaError::System(s)) if s == system::NO_DECODERS || s == system::NO_HEVC => reason = Some(s),
+            Err(MediaError::System(s)) if s == system::no_decoders() || s == system::no_hevc() => reason = Some(s),
             Err(e) => log::info!("media: Windows cannot play {} either: {e}", path.display()),
         }
     }

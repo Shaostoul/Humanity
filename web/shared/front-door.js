@@ -45,11 +45,14 @@
       list, the Library's manifest (titles and tags, never its full-text index) and the plain words. */
   function buildIndex(howIndex, planned, library, words) {
     var docs = [];
+    // A tag's words as well as its id ("water"), which is English in every language.
+    var tagWords = {};
+    ((library && library.tags) || []).forEach(function (g) { (g.tags || []).forEach(function (x) { tagWords[x.id] = x.label; }); });
     (function walk(cats, trail) {
       (cats || []).forEach(function (c) {
         var here = trail.concat([c.name || c.title || '']);
         (c.docs || []).forEach(function (d) {
-          docs.push({ title: d.title, slug: slugOf(d.file), where: here.join(' / '), hay: (d.title + ' ' + (d.tags || []).join(' ') + ' ' + here.join(' ')).toLowerCase() });
+          docs.push({ title: d.title, slug: slugOf(d.file), where: here.join(' / '), hay: (d.title + ' ' + (d.tags || []).map(function (x) { return x + ' ' + (tagWords[x] || ''); }).join(' ') + ' ' + here.join(' ')).toLowerCase() });
         });
         walk(c.children, here);
       });
@@ -63,19 +66,25 @@
     };
   }
 
+  /** Chinese and Japanese letters: written without spaces, and one alone can be a word (water, fire). */
+  var UNSPACED = /[\u3040-\u30ff\u3400-\u9fff]/;
+
   /** The query as groups of words, any one of which may match: "throwing up" becomes the vomit row,
-      "diarrhea" the diarrhoea row; the small words are dropped. Every group must match. */
+      "diarrhea" the diarrhoea row; the small words are dropped. Every group must match. `idx.spaced`
+      (i18n.js) puts spaces between the words of a language that writes none. */
   function groupsOf(q, idx) {
     var text = ' ' + String(q).toLowerCase().replace(/[^\p{L}\p{N}'\s-]/gu, ' ').replace(/\s+/g, ' ').trim() + ' ';
     var groups = [];
     var phrases = [];
-    idx.same.forEach(function (row) { row.forEach(function (p) { if (p.indexOf(' ') >= 0) phrases.push({ p: p, row: row }); }); });
+    idx.same.forEach(function (row) { row.forEach(function (p) { if (p.indexOf(' ') >= 0 || UNSPACED.test(p)) phrases.push({ p: p, row: row }); }); });
     phrases.sort(function (a, b) { return b.p.length - a.p.length; });
     phrases.forEach(function (x) {
-      if (text.indexOf(' ' + x.p + ' ') >= 0) { groups.push(x.row); text = text.replace(' ' + x.p + ' ', ' '); }
+      var at = UNSPACED.test(x.p) ? x.p : ' ' + x.p + ' ';
+      if (text.indexOf(at) >= 0) { groups.push(x.row); text = text.replace(at, ' '); }
     });
+    if (idx.spaced) text = idx.spaced(text).replace(/\s+/g, ' ');
     text.trim().split(' ').forEach(function (w) {
-      if (w.length < 2 || idx.ignore.indexOf(w) >= 0) return;
+      if ((w.length < 2 && !UNSPACED.test(w)) || idx.ignore.indexOf(w) >= 0) return;
       var alts = [w];
       idx.same.forEach(function (row) { if (row.indexOf(w) >= 0) alts = alts.concat(row); });
       groups.push(alts);

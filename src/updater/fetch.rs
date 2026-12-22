@@ -163,7 +163,7 @@ pub fn to_part_with(agent: &ureq::Agent, url: &str, part: &Path, expected_size: 
 /// way. Answers the fetch and which address served it, or the last host's error; a stop asked by
 /// `progress` stops at once.
 pub fn to_part_from(urls: &[String], part: &Path, expected_size: u64, progress: &mut dyn FnMut(f32) -> bool) -> Result<(Fetched, usize), String> {
-    let mut last = String::from("no address to download from");
+    let mut last = String::from(humanity_core::i18n::t("app_update.why.no_address"));
     for (i, url) in urls.iter().enumerate() {
         match to_part(url, part, expected_size, progress) {
             Ok(fetched) => {
@@ -207,9 +207,9 @@ fn attempt(agent: &ureq::Agent, url: &str, part: &Path, expected_size: u64, prog
         }
         Err(ureq::Error::StatusCode(code)) => {
             let reason = ureq::http::StatusCode::from_u16(code).ok().and_then(|s| s.canonical_reason()).unwrap_or("");
-            return Attempt::Over(format!("Download error: {url}: status code {code} {reason}"));
+            return Attempt::Over(humanity_core::i18n::tf("app_update.why.download_status", &[("url", &url), ("code", &code), ("reason", &reason)]));
         }
-        Err(e) => return Attempt::Again(format!("Download error: {e}")),
+        Err(e) => return Attempt::Again(humanity_core::i18n::tf("app_update.why.download_error", &[("error", &e)])),
     };
     let length = crate::net::http::header(&response, "Content-Length").and_then(|s| s.parse::<u64>().ok()).unwrap_or(0);
     let continued = have > 0 && response.status() == 206;
@@ -220,7 +220,7 @@ fn attempt(agent: &ureq::Agent, url: &str, part: &Path, expected_size: u64, prog
             other => {
                 log::warn!("Updater: {url} answered a range {other:?} that does not continue the {have} bytes held; starting the file again");
                 let _ = std::fs::remove_file(part);
-                return Attempt::Again("the server answered another range than the one asked for".into());
+                return Attempt::Again(humanity_core::i18n::t("app_update.why.other_range").into());
             }
         }
     } else {
@@ -246,7 +246,7 @@ fn attempt(agent: &ureq::Agent, url: &str, part: &Path, expected_size: u64, prog
             Err(e) => {
                 // Keep what arrived: the next attempt continues from it.
                 let _ = file.sync_all();
-                return Attempt::Again(format!("Read error: {e}"));
+                return Attempt::Again(humanity_core::i18n::tf("app_update.why.read", &[("error", &e)]));
             }
         };
         if n == 0 {
@@ -258,7 +258,7 @@ fn attempt(agent: &ureq::Agent, url: &str, part: &Path, expected_size: u64, prog
         if expected_size > 0 && done + n as u64 > expected_size {
             drop(file);
             let _ = std::fs::remove_file(part);
-            return Attempt::Over(format!("{url} sent more than the {expected_size} bytes the file has; nothing more is taken from it"));
+            return Attempt::Over(humanity_core::i18n::tf("app_update.why.sent_more", &[("url", &url), ("bytes", &expected_size)]));
         }
         if let Err(e) = file.write_all(&buf[..n]) {
             return Attempt::Over(format!("Write error ({}): {e}", part.display()));
@@ -277,7 +277,7 @@ fn attempt(agent: &ureq::Agent, url: &str, part: &Path, expected_size: u64, prog
     // A body that ended early without an error (a server that closed the connection quietly) is a
     // drop, not a whole file, whenever its length was known.
     if total > 0 && done < total {
-        return Attempt::Again(format!("the connection closed after {done} of {total} bytes"));
+        return Attempt::Again(humanity_core::i18n::tf("app_update.why.closed_early", &[("done", &done), ("total", &total)]));
     }
     Attempt::Whole(Fetched { sha256: hex::encode(hasher.finalize()), resumed: continued, size: done })
 }

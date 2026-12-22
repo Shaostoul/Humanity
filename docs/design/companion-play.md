@@ -636,8 +636,9 @@ Built as above, with these differences, each because the plan met the code:
 - **What an automated machine is doing had to become facts.** The crafting tick published one
   English line per machine with no machine named ("auto_craft_status"). It now decides each
   machine's state once as an `AutoLine` (`crafting::auto_lines`: which machine, which recipe,
-  Working, Waiting for an item, Resting at its keep, and so on), publishes those in
-  `auto_craft_lines`, and makes the old English line from the same value, word for word.
+  Working, Waiting for an item, Resting at its keep, and so on) and publishes those in
+  `auto_craft_lines`; each page makes its words from them in the person's language (the English
+  line and its slot went on 2026-12-22).
 - **The view carries no English of its own, with two exceptions**: the display names the data files
   give (a plant's, an item's, a recipe's, a pest's), and the herd's rows, which
   `animal_care::herd_rows` makes in English for the Homes page today; the page reuses those rows as

@@ -30,6 +30,7 @@ use std::collections::HashMap;
 use humanity_core::ecs::components::{CropInstance, STAGE_DEAD};
 use humanity_core::hot_reload::data_store::DataStore;
 
+use crate::words;
 use super::{PlantDef, DEFAULT_AUTO_IRRIGATION, DEHYDRATION_RATE, HEALTH_DECAY_RATE, SECONDS_PER_DAY, WATER_STRESS_THRESHOLD};
 
 /// Where a crop's water comes from this tick: the home's tanks, its
@@ -123,16 +124,16 @@ pub fn ripe_in_game_s(crop: &CropInstance, def: &PlantDef, elapsed_s: f64) -> f6
 /// whole hours from an hour and a half.
 pub fn duration_words(secs: f64) -> String {
     let s = if secs.is_finite() { secs.max(0.0) } else { 0.0 };
-    let (n, unit) = if s >= 1.5 * 86_400.0 {
-        (s / 86_400.0, "days")
+    let span = if s >= 1.5 * 86_400.0 {
+        words::tn("your_home.span_days", (s / 86_400.0).round() as i64, &[])
     } else if s >= 1.5 * 3600.0 {
-        (s / 3600.0, "hours")
+        words::tn("your_home.span_hours", (s / 3600.0).round() as i64, &[])
     } else if s >= 90.0 {
-        (s / 60.0, "minutes")
+        words::tn("your_home.span_minutes", (s / 60.0).round() as i64, &[])
     } else {
-        return "under two minutes".to_string();
+        return words::t("garden.under_two_minutes").to_string();
     };
-    format!("about {:.0} {unit}", n.round())
+    words::tf("time_words.about", &[("time", &span)])
 }
 
 /// The same span for a slot tile, without the "about": "45 days", "6 hours",
@@ -140,13 +141,13 @@ pub fn duration_words(secs: f64) -> String {
 fn short_words(secs: f64) -> String {
     let s = if secs.is_finite() { secs.max(0.0) } else { 0.0 };
     if s >= 1.5 * 86_400.0 {
-        format!("{:.0} days", (s / 86_400.0).round())
+        words::tn("your_home.span_days", (s / 86_400.0).round() as i64, &[])
     } else if s >= 1.5 * 3600.0 {
-        format!("{:.0} hours", (s / 3600.0).round())
+        words::tn("your_home.span_hours", (s / 3600.0).round() as i64, &[])
     } else if s >= 90.0 {
-        format!("{:.0} min", (s / 60.0).round())
+        words::tf("away.span_minutes", &[("m", &(s / 60.0).round())])
     } else {
-        "now".to_string()
+        words::t("garden.now").to_string()
     }
 }
 
@@ -166,17 +167,12 @@ fn speed_words(scale: f64) -> String {
 pub fn wait_words(game_s: f64, time_scale: f32) -> String {
     let scale = f64::from(time_scale);
     if !(scale > 0.0) {
-        return format!("{} of game time, once the clock runs again (it is held still)", duration_words(game_s));
+        return words::tf("garden.wait_held", &[("time", &duration_words(game_s))]);
     }
     if (scale - 1.0).abs() < 0.01 {
-        return format!("{} of real time", duration_words(game_s));
+        return words::tf("garden.wait_real", &[("time", &duration_words(game_s))]);
     }
-    format!(
-        "{} of game time, {} of real time at {}x speed",
-        duration_words(game_s),
-        duration_words(game_s / scale),
-        speed_words(scale)
-    )
+    words::tf("garden.wait_both", &[("game", &duration_words(game_s)), ("real", &duration_words(game_s / scale)), ("speed", &speed_words(scale))])
 }
 
 /// Real time for `game_s` of the game clock, as the water warnings say it
@@ -186,7 +182,7 @@ fn real_words(game_s: f64, time_scale: f32) -> String {
     if scale > 0.0 {
         duration_words(game_s / scale)
     } else {
-        format!("{} of game time", duration_words(game_s))
+        words::tf("garden.wait_game", &[("time", &duration_words(game_s))])
     }
 }
 
@@ -207,38 +203,38 @@ pub fn outlook(
     let mut out = CropOutlook::default();
     if let Some(d) = def {
         if crop.growth_stage == d.last_stage() {
-            out.ripens = "fully grown".to_string();
+            out.ripens = words::t("garden.fully_grown").to_string();
             out.grown = true;
         } else {
             let left = ripe_in_game_s(crop, d, elapsed_s);
             out.ripens = wait_words(left, time_scale);
-            out.tile = if time_scale > 0.0 { short_words(left / f64::from(time_scale)) } else { "held".to_string() };
+            out.tile = if time_scale > 0.0 { short_words(left / f64::from(time_scale)) } else { words::t("garden.clock_held").to_string() };
         }
     }
     // A full hand watering (to 1.0) lasts this long before the crop is thirsty.
     let lasts = real_words(f64::from((1.0 - WATER_STRESS_THRESHOLD) / DEHYDRATION_RATE), time_scale);
     match holds {
         Some(level) if level >= WATER_STRESS_THRESHOLD => {
-            out.water = "The home's irrigation keeps it watered.".to_string();
+            out.water = words::t("garden.water.kept").to_string();
         }
         _ if crop.water_level < WATER_STRESS_THRESHOLD => {
             out.thirsty = true;
-            out.tile = "needs water".to_string();
+            out.tile = words::t("garden.water.needs").to_string();
             let dies_in = real_words(f64::from(crop.health.max(0.0) / HEALTH_DECAY_RATE), time_scale);
             out.water = if water_available {
-                format!("Thirsty: water it now, or it dies in {dies_in}.")
+                words::tf("garden.water.thirsty", &[("time", &dies_in)])
             } else {
-                format!("Thirsty, and the water tanks are empty: it dies in {dies_in} unless they refill.")
+                words::tf("garden.water.thirsty_no_tanks", &[("time", &dies_in)])
             };
         }
         _ => {
             let thirsty_in = real_words(f64::from((crop.water_level - WATER_STRESS_THRESHOLD) / DEHYDRATION_RATE), time_scale);
             out.water = if !water_available {
-                format!("Nothing waters it automatically, and the water tanks are empty: it is thirsty in {thirsty_in}.")
+                words::tf("garden.water.by_hand_no_tanks", &[("time", &thirsty_in)])
             } else if crop.water_level >= 0.999 {
-                format!("Nothing waters it automatically: water it by hand before it dries out (a full watering lasts {lasts}).")
+                words::tf("garden.water.by_hand_full", &[("lasts", &lasts)])
             } else {
-                format!("Nothing waters it automatically: water it by hand within {thirsty_in} (a full watering lasts {lasts}).")
+                words::tf("garden.water.by_hand_within", &[("time", &thirsty_in), ("lasts", &lasts)])
             };
         }
     }
