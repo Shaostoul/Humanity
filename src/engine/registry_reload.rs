@@ -125,6 +125,9 @@ pub(crate) enum Trigger {
     ByHand,
     /// The 3D world opening: an edit made while the game ran without a watcher is read then.
     WorldEntry,
+    /// Another language was chosen (2026-12-22): the names and descriptions are laid over the
+    /// files as they are read (`i18n_texts::table`), so they are read again.
+    Language,
 }
 
 /// What a reload did.
@@ -154,6 +157,7 @@ impl Outcome {
         let changed = if self.changed.is_empty() { "no file".to_string() } else { self.changed.join(", ") };
         match &self.result {
             Did::Unchanged => "nothing to reload: every data file is as the game read it".to_string(),
+            Did::Swapped { keys } if self.changed.is_empty() => format!("read again in the language chosen: {keys} registries swapped in ({:.1} ms)", self.took_ms),
             Did::Swapped { keys } => format!("read again after {changed} changed: {keys} registries swapped in ({:.1} ms)", self.took_ms),
             Did::Refused(problems) => format!(
                 "refused, nothing swapped, the game keeps what it had: {}",
@@ -178,6 +182,8 @@ pub(crate) struct RegistryReload {
     pub last: Option<Outcome>,
     /// A load running on its worker thread (or read and not yet swapped in).
     in_flight: Option<InFlight>,
+    /// The language the registries' names and descriptions were read in.
+    language: &'static str,
 }
 
 /// What a load gives back from its worker thread: the data, its report, and how long it took.
@@ -209,6 +215,7 @@ impl RegistryReload {
             last_reported: None,
             last: None,
             in_flight: None,
+            language: humanity_core::i18n::language(),
         };
         r.take_marks(report, &Marks::default());
         r
@@ -290,7 +297,7 @@ impl RegistryReload {
         out
     }
 
-    /// Start a reload: when a file of the set changed, its load goes to a worker thread and
+    /// Start a reload: when a file of the set changed, or another language was chosen, its load goes to a worker thread and
     /// `finish` decides and swaps when it has arrived (returns None); with nothing changed, the
     /// outcome at once. A save made while it reads is noted again and read by the next one.
     pub(crate) fn begin(&mut self, trigger: Trigger) -> Option<Outcome> {
@@ -301,11 +308,16 @@ impl RegistryReload {
         // check reads it again rather than missing the second save.
         let before = self.marks_now();
         let changed = self.changed_by(&before);
-        if changed.is_empty() {
+        let language = humanity_core::i18n::language();
+        if changed.is_empty() && language == self.language {
             return Some(Outcome { trigger, changed: Vec::new(), result: Did::Unchanged, took_ms: 0.0 });
         }
+        self.language = language;
         let dir = self.data_dir.clone();
         let read = move || {
+            // A test build keeps a language per thread (i18n.rs, `CHOSEN_HERE`): the worker's is this one's.
+            #[cfg(test)]
+            humanity_core::i18n::set_language(language);
             let started = Instant::now();
             let (data, report) = load(&dir);
             (data, report, started.elapsed().as_secs_f64() * 1000.0)
@@ -433,6 +445,8 @@ pub(crate) fn poll(state: &mut EngineState, changes: &[String]) {
         Trigger::ByHand
     } else if state.registry_reload.due(now) {
         Trigger::Saved
+    } else if state.registry_reload.language != humanity_core::i18n::language() {
+        Trigger::Language
     } else {
         return;
     };
@@ -448,6 +462,8 @@ fn tell(gui: &mut crate::gui::GuiState, outcome: &Outcome, watched: usize) {
     gui.world_dev.data_reload.watched = watched;
     let toast = match &outcome.result {
         Did::Unchanged if outcome.trigger != Trigger::ByHand => return,
+        // Only the language changed: the person sees it on the page, and no file was read anew.
+        Did::Swapped { .. } if outcome.changed.is_empty() => return,
         Did::Unchanged => (t("data_reload.unchanged_toast").to_string(), crate::gui::ToastKind::Info),
         Did::Swapped { .. } => (tf("data_reload.swapped_toast", &[("files", &outcome.changed.join(", "))]), crate::gui::ToastKind::Success),
         Did::Refused(problems) => {

@@ -43,7 +43,7 @@ use crate::gui::widgets;
 use crate::gui::widgets::Hint;
 use crate::gui::{GuiItemSlot, GuiState, GuiTrade, GuiTradeItem};
 use humanity_core::i18n::{t, t_marked, tf, tn};
-use humanity_systems::inventory::{Inventory, TradeSettlements, TransferOp};
+use humanity_systems::inventory::{Inventory, ItemRegistry, TradeSettlements, TransferOp};
 use egui::{Color32, RichText, ScrollArea, Vec2};
 
 /// Colour for a relay trade status string.
@@ -63,6 +63,12 @@ fn key_label(key: &str) -> String {
     } else {
         key.to_string()
     }
+}
+
+/// An offered item's name in this game's own words and language: its id's, when this game knows the
+/// item, else what the offer calls it (2026-12-22: the name travels in the sender's language).
+fn item_words<'a>(items: &'a ItemRegistry, item: &'a GuiTradeItem) -> &'a str {
+    item.reference_id.as_ref().and_then(|id| items.items.get(id)).map_or(item.name.as_str(), |known| known.name.as_str())
 }
 
 /// One line of my offer draft (2026-09-29): the carried item it names (its
@@ -971,7 +977,7 @@ pub(crate) fn draw_open_trade(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiS
                     ui.label(RichText::new(t("market.trades.nothing_yet")).color(theme.text_muted()));
                 }
                 for item in their_items {
-                    ui.label(RichText::new(tf("market.trades.item_line", &[("name", &item.name), ("n", &item.quantity)])).color(theme.text_primary()));
+                    ui.label(RichText::new(tf("market.trades.item_line", &[("name", &item_words(&state.prefs.item_registry, item)), ("n", &item.quantity)])).color(theme.text_primary()));
                 }
                 if their_confirmed {
                     ui.label(RichText::new(t("market.trades.they_confirmed")).color(theme.success()).size(theme.font_size_small));
@@ -986,7 +992,7 @@ pub(crate) fn draw_open_trade(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiS
                         ui.label(RichText::new(t("market.trades.nothing_yet")).color(theme.text_muted()));
                     }
                     for item in my_items {
-                        ui.label(RichText::new(tf("market.trades.item_line", &[("name", &item.name), ("n", &item.quantity)])).color(theme.text_primary()));
+                        ui.label(RichText::new(tf("market.trades.item_line", &[("name", &item_words(&state.prefs.item_registry, item)), ("n", &item.quantity)])).color(theme.text_primary()));
                     }
                 }
                 if my_confirmed {
