@@ -79,6 +79,8 @@ the guides for people who want to change the game are [docs/user/creating/](../u
 - [HumanityOS Staged Download + Trusted Seeding Model](staged_download_and_trusted_seeding.md)
 - [Downloadable packs: optional content the person chooses to fetch](downloadable-packs.md)
 - [Platforms: HumanityOS on every device](platforms.md)
+  (each system's free route, the phone app's rungs, the updater's rules and what protects a person;
+  how it was built, the reviews and the measurements: [the build record](../history/2026-11-platforms.md))
 - [The base service: HumanityOS running light in the background, tools opened from the tray (planned, 2026-12-13)](base-service.md)
 - [HumanityOS Linux: HumanityOS as the whole screen of a computer, never a distribution of its own (planned, 2026-12-16)](humanityos-linux.md)
 - [Developing on macOS and Linux: what the dev tooling needs (feasibility, 2026-11-16)](cross-platform-dev.md)
@@ -271,6 +273,8 @@ the guides for people who want to change the game are [docs/user/creating/](../u
 - [HumanityOS UI System](ui-system.md)
 - [Words (i18n): every word a person reads, by key, from one file for both apps](words-i18n.md)
 - [Typography: one typeface, and why the dyslexia font is not it](typography.md)
+  (the rules, the numbers to hold to, what is still open, and how every writing system is drawn; the
+  evaluations, their studies and the measurements: [the record](../history/2026-09-typography.md))
 - [The markdown reader: drawing documents in the app and on the website](markdown-reader.md)
 - [The web shell: how the website's pages load and share one frame](web-shell.md)
 - [Web ⇄ Native Parity: rebuild plan](web-native-parity.md)
@@ -342,6 +346,8 @@ the guides for people who want to change the game are [docs/user/creating/](../u
 - [Roles System (data-driven custom roles + per-role capabilities)](roles-system.md)
 - [A server's gameplay rules](server-rules.md)
 - [Blocking, safety settings, reports and who can see your address](blocking-and-safe-mode.md)
+  (every rule that protects a person, and the messages behind each; the survey, the options and the
+  proofs: [the build record](../history/2026-10-blocking-and-safe-mode.md))
 - [Per-person controls: your settings for one person](per-person-controls.md)
 - [Signed Moderation Logs And Space-Declared Authority](signed_moderation_logs.md)
 - [design/action_log.md](action_log.md)
