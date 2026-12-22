@@ -24,14 +24,16 @@ function rockBook() {
  *  one of an item weighs in grams. Not whole numbers: what is under one is kept until it makes one. */
 function makes(book, kind, grams, weight) {
   const r = book.refinery;
-  const holds = (e) => kind.holds[e] || 0;
+  const named = Object.values(kind.holds).reduce((n, g) => n + g, 0);
+  // Rounded figures may name a few grams over the tonne: every one is then that hair smaller.
+  const fit = Math.min(1, 1e6 / named);
+  const holds = (e) => (kind.holds[e] || 0) * fit;
   const takes = [...r.takes, ...r.takes_light];
   const taken = takes.map((t) => [t.item, holds(t.element) * (t.makes === undefined ? 1 : t.makes)]).filter(([, g]) => g > 0);
   const gone = new Set([...r.gases, ...takes.map((t) => t.element)]);
-  const left = Object.entries(kind.holds).filter(([e]) => !gone.has(e)).reduce((n, [e, g]) => n + g * (1 + (r.slag_oxygen[e] || 0)), 0);
-  const named = Object.values(kind.holds).reduce((n, g) => n + g, 0);
+  const left = Object.entries(kind.holds).filter(([e]) => !gone.has(e)).reduce((n, [e, g]) => n + g * fit * (1 + (r.slag_oxygen[e] || 0)), 0);
   // Three significant figures: the table's own.
-  return [...taken, [r.slag, left + 1e6 - named]].map(([id, g]) => [id, Number(((g * grams) / 1e6 / weight(id)).toPrecision(3))]);
+  return [...taken, [r.slag, left + 1e6 - named * fit]].map(([id, g]) => [id, Number(((g * grams) / 1e6 / weight(id)).toPrecision(3))]);
 }
 
 module.exports = { rockBook, makes };

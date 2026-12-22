@@ -1235,6 +1235,7 @@
         (from: "battery_1", to: "battery_2", kind: "power"),
         (from: "battery_2", to: "pump_1", kind: "power"),
         (from: "battery_2", to: "purifier_1", kind: "power"),
+        (from: "battery_2", to: "refinery_1", kind: "power"),
         (from: "battery_1", to: "irrigation_1", kind: "power"),
         (from: "battery_1", to: "mushhum_0", kind: "power"),
         (from: "battery_1", to: "mushhum_1", kind: "power"),

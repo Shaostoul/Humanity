@@ -36,7 +36,8 @@
             // Its recipes: ids and names. `light` is the second setting, for the light metals too.
             recipe: ("refine_stony", "Refine Stony Rock"),
             light: Some(("refine_stony_light", "Refine Stony Rock and Its Light Metals")),
-            // Grams of each element in a tonne.
+            // Grams of each element in a tonne. Each figure is rounded, so they may add to a few grams
+            // over (the carbon-rich kind's come to 1,000,022): the game shares that hair out of them all.
             holds: {
                 "H": 800.0, "C": 2350.0, "N": 34.0, "O": 337400.0, "Na": 6100.0, "Mg": 139400.0, "Al": 11100.0,
                 "Si": 170400.0, "P": 1190.0, "S": 20000.0, "Cl": 87.0, "K": 760.0, "Ca": 12400.0, "Ti": 630.0,
