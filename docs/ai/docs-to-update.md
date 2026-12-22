@@ -106,6 +106,9 @@ branch, landing after review). The rest is yours, ranked by how often it is read
      code cites the same section numbers in each.
    - `blocking-and-safe-mode.md`: done 2026-12-22 (172 KB to 122 KB; the survey, the options, the
      first plan and every step's proofs are in `docs/history/2026-10-blocking-and-safe-mode.md`).
+   - `platforms.md`: done 2026-12-22 (132 KB to 93 KB; how the phone app and the updater were built,
+     every review and the measurements are in `docs/history/2026-11-platforms.md`). Its updater rules
+     and `updater.md` stay two documents: one says why, the other how, step by step.
 
 Leave alone: `docs/BUGS.md` (1.3 MB), `docs/FEATURES.md` (826 KB) and `docs/ai/code-map.md`
 (453 KB, generated) are only ever searched, so their size costs nothing until a line is read; the
