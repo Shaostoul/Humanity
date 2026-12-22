@@ -628,6 +628,13 @@ here and built in rungs, each checked side by side before the next: the app's sn
      listing, reviews by stars. The app has a form to publish an offering and the website none yet.
      Tests: `scripts/tests/market-look-web.test.js`, six: one seen red on main at b14c3e8c8, five with
      the rule for each taken out.
+   - **Stuff, 2026-12-22, website only.** Its layout was the app's from the start (2026-12-10); its
+     buttons, boxes and notices were its own: grey buttons, bold names, the chosen filter told only by
+     its edge. They are the shared widgets now, a chosen one filled in the accent, Delete in the danger
+     colour, a list kept aside a warning. The list is drawn anew at every press, and the keyboard fell
+     out of the page each time; it stays on what takes the pressed control's place. The notice that
+     names where a list was kept ran 130 px past a phone's edge.
+     Tests: `scripts/tests/stuff-look-web.test.js`, four, each rule seen red with it taken out.
 
 **How each rung is checked:** the node tests of the website's mirrors (`just rig-tests`), the app's
 lib tests and snapshots, and side-by-side screenshots at 2560 x 1440 and 412 x 915. Auto mode refused

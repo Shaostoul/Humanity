@@ -21,37 +21,34 @@
   <link rel="icon" type="image/png" href="/favicon.png">
   <link rel="stylesheet" href="/shared/theme.css">
   <style>
-    /* Stuff, the website's mirror of the desktop page (src/gui/pages/stuff.rs; docs/design/stuff.md).
-       One column, as the desktop draws it. Theme tokens only. */
-    body { background: var(--bg); color: var(--text); line-height: 1.55; margin: 0; }
-    .sf { max-width: 48rem; margin: 0 auto; padding: var(--space-xl) 16px var(--space-3xl); }
-    .sf h1 { margin: 0 0 var(--space-sm); color: var(--text-strong); }
-    .sf h2 { font-size: var(--text-md); margin: var(--space-lg) 0 var(--space-xs); color: var(--text-strong); }
-    .sf .muted { color: var(--text-muted); }
-    .sf .small { font-size: var(--text-sm); }
-    .sf .row { display: flex; gap: var(--space-sm); flex-wrap: wrap; align-items: center; margin: var(--space-sm) 0; }
-    .sf .notice { border: 1px solid var(--border); border-radius: var(--radius); padding: var(--space-sm) var(--space-md); background: var(--bg-card); }
-    .sf .notice.error { border-color: var(--danger); }
-    .sf input[type=text], .sf input[type=search], .sf input[type=number], .sf textarea { box-sizing: border-box; padding: var(--space-sm); background: var(--bg-input); color: var(--text); border: 1px solid var(--border); border-radius: var(--radius); font: inherit; }
-    .sf #sf-new { flex: 1 1 14rem; }
-    .sf #sf-search { width: 100%; }
-    .sf textarea { width: 100%; min-height: 5rem; }
-    .sf button { padding: var(--space-sm) var(--space-md); background: var(--bg-card); color: var(--text); border: 1px solid var(--border); border-radius: var(--radius); cursor: pointer; font: inherit; }
-    .sf button:hover, .sf button:focus-visible { border-color: var(--border-focus); }
-    .sf button.primary { background: var(--accent); color: var(--text-on-accent, var(--bg)); border-color: var(--accent); }
-    .sf button.danger { border-color: var(--danger); color: var(--danger); }
-    .sf button.active { border-color: var(--accent); color: var(--accent); }
-    .sf button:disabled { opacity: 0.5; cursor: default; }
-    .sf .thing { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); padding: var(--space-xs) var(--space-sm); margin: var(--space-xs) 0; }
-    .sf .thing.open { border-color: var(--accent); }
-    .sf .thing .name { background: none; border: none; padding: var(--space-xs); font-weight: 600; color: var(--text-strong); text-align: left; }
-    .sf .tag { font-size: var(--text-sm); color: var(--text-secondary); }
-    .sf .tag.runs-out { color: var(--warning); }
-    .sf .tag.lent { color: var(--info); }
-    .sf .fields label { display: block; margin: var(--space-sm) 0 var(--space-xs); color: var(--text-secondary); }
-    .sf .fields input[type=text] { width: 100%; max-width: 26rem; }
-    .sf .fields input[type=number] { width: 7rem; }
-    .sf [hidden] { display: none !important; }
+    /* Stuff, as the app draws it (src/gui/pages/stuff.rs; docs/design/stuff.md): one column, a thing a
+       card, the open one edged in the accent with its fields in it. Nothing is bold: what egui calls
+       strong is the brighter text colour. */
+    body { background: var(--bg); color: var(--text); margin: 0; }
+    #page-app { font-size: var(--text-base); }
+    #page-app > * { max-width: 760px; }
+    #page-app [hidden] { display: none !important; }
+    #page-app p { margin: 0 0 var(--space-xs); color: var(--text-secondary); }
+    #page-app .quiet { color: var(--text-muted); }
+    #page-app .small { font-size: var(--text-sm); }
+    #page-app .hos-alert { margin: var(--space-sm) 0; color: var(--text); overflow-wrap: anywhere; }
+    .row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-sm); margin-top: var(--space-sm); }
+    #sf-new { flex: 1 1 160px; max-width: 420px; }
+    #sf-search { width: 200px; }
+    #sf-list h2 { margin: var(--space-md) 0 var(--space-xs); font-size: var(--text-base); color: var(--text); overflow-wrap: anywhere; }
+    .thing { padding: 6px 8px; margin-bottom: var(--space-sm); }
+    .thing.open { border-color: var(--accent); }
+    .thing > .row { margin: 0; }
+    .thing .name { min-width: 0; white-space: normal; text-align: left; overflow-wrap: anywhere; }
+    .tag { color: var(--text-secondary); }
+    .tag.runs-out { font-size: var(--text-sm); color: var(--warning); }
+    .tag.lent { font-size: var(--text-sm); color: var(--info); }
+    .fields { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-xs); justify-items: start; margin-top: var(--space-xs); }
+    .fields .row { margin: 0; }
+    .fields .row:last-child { margin-top: var(--space-sm); }
+    .fields label, .fields .label { color: var(--text-secondary); }
+    .fields > .hos-text { width: min(100%, 420px); }
+    .fields input[type=number] { width: 5rem; text-align: center; }
   </style>
 <script src="/shared/safe-markup.js"></script>
 </head>
@@ -67,28 +64,31 @@
 <script src="/chat/pq.js?v=2026121301"></script>
 <script src="/shared/pq-relay-auth.js?v=20261217"></script>
 <script src="/shared/stuff-store.js?v=20261210"></script>
-<main class="sf" id="page-app">
+<main class="hos-page dense" id="page-app">
   <h1 data-i18n="stuff.title">Your stuff</h1>
   <p data-i18n="stuff.intro">What you own, how many, and where each thing is kept.</p>
-  <p class="muted small" data-i18n="stuff.private_note">Kept on this device, locked with your key. No server ever sees it.</p>
-  <p class="notice" id="sf-locked" role="status" hidden data-i18n="stuff.locked">Your stuff is locked. Unlock your key to see and change it.</p>
-  <p class="notice error" id="sf-problem" role="alert" hidden></p>
+  <p class="quiet small" data-i18n="stuff.private_note">Kept on this device, locked with your key. No server ever sees it.</p>
+  <p class="hos-alert" id="sf-locked" role="status" hidden data-i18n="stuff.locked">Your stuff is locked. Unlock your key to see and change it.</p>
+  <p class="hos-alert danger" id="sf-problem" role="alert" hidden></p>
   <div id="sf-open" hidden>
     <div class="row">
-      <input type="text" id="sf-new" maxlength="120" data-i18n-placeholder="stuff.add_placeholder" placeholder="What is it? A drill, a coat, a bag of rice..." data-i18n-tip="stuff.add_field_hint" data-tip-desc="Type the name of something you own, then press Add.">
-      <button type="button" id="sf-add" class="primary" disabled data-i18n="stuff.add" data-i18n-tip="stuff.add_hint" data-tip-desc="Puts this on your list and opens it, so you can say how many you have and where it is kept.">Add</button>
+      <input type="text" class="hos-text" id="sf-new" maxlength="120" data-i18n-placeholder="stuff.add_placeholder" placeholder="What is it? A drill, a coat, a bag of rice..." data-i18n-tip="stuff.add_field_hint" data-tip-desc="Type the name of something you own, then press Add.">
+      <button type="button" id="sf-add" class="hos-button primary" disabled data-i18n="stuff.add" data-i18n-tip="stuff.add_hint" data-tip-desc="Puts this on your list and opens it, so you can say how many you have and where it is kept.">Add</button>
     </div>
-    <input type="search" id="sf-search" data-i18n-placeholder="stuff.search_placeholder" placeholder="Find something" data-i18n-tip="stuff.search_hint" data-tip-desc="Shows only the things whose name, place, notes or borrower have these words in them.">
+    <div class="row">
+      <label for="sf-search" data-i18n="common.search_label">Search:</label>
+      <input type="text" class="hos-text" id="sf-search" data-i18n-placeholder="stuff.search_placeholder" placeholder="Find something" data-i18n-tip="stuff.search_hint" data-tip-desc="Shows only the things whose name, place, notes or borrower have these words in them.">
+    </div>
     <div class="row" id="sf-filters">
-      <button type="button" data-filter="all" class="active" data-i18n="stuff.filter_all" data-i18n-tip="stuff.filter_all_hint" data-tip-desc="Shows everything you own.">All</button>
-      <button type="button" data-filter="lasts" data-i18n="stuff.filter_lasts" data-i18n-tip="stuff.filter_lasts_hint" data-tip-desc="Shows the things that last, like tools, furniture and clothes.">Lasts</button>
-      <button type="button" data-filter="runs_out" data-i18n="stuff.filter_runs_out" data-i18n-tip="stuff.filter_runs_out_hint" data-tip-desc="Shows the things that get used up, like food, fuel and batteries.">Runs out</button>
-      <button type="button" data-filter="lent" data-i18n="stuff.filter_lent" data-i18n-tip="stuff.filter_lent_hint" data-tip-desc="Shows the things you lent to someone, and who has them.">Lent out</button>
-      <span class="muted" id="sf-count" aria-live="polite"></span>
+      <button type="button" class="hos-button secondary active" aria-pressed="true" data-filter="all" data-i18n="stuff.filter_all" data-i18n-tip="stuff.filter_all_hint" data-tip-desc="Shows everything you own.">All</button>
+      <button type="button" class="hos-button secondary" aria-pressed="false" data-filter="lasts" data-i18n="stuff.filter_lasts" data-i18n-tip="stuff.filter_lasts_hint" data-tip-desc="Shows the things that last, like tools, furniture and clothes.">Lasts</button>
+      <button type="button" class="hos-button secondary" aria-pressed="false" data-filter="runs_out" data-i18n="stuff.filter_runs_out" data-i18n-tip="stuff.filter_runs_out_hint" data-tip-desc="Shows the things that get used up, like food, fuel and batteries.">Runs out</button>
+      <button type="button" class="hos-button secondary" aria-pressed="false" data-filter="lent" data-i18n="stuff.filter_lent" data-i18n-tip="stuff.filter_lent_hint" data-tip-desc="Shows the things you lent to someone, and who has them.">Lent out</button>
+      <span class="quiet" id="sf-count" aria-live="polite"></span>
     </div>
     <div id="sf-list"></div>
   </div>
 </main>
-<script src="/pages/stuff-app.js?v=20261210"></script>
+<script src="/pages/stuff-app.js?v=2026122201"></script>
 </body>
 </html>
