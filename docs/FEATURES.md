@@ -3653,7 +3653,13 @@ Each section says where its words go (BUG-427, 2026-11-28: until then two name b
 ### Tasks Page
 The Tasks page in native UI: My tasks and this server's board side by side (2026-11-02,
 docs/design/tasks.md), each kind's line saying who can see it.
+Since 2026-12-21 the website's looks like it (web-native-parity.md rung 4): the header with Hide
+suggestions and + New Task, the kinds as tabs, Project: (My tasks), Search: and Priority: filters,
+the new task form as a card above the columns, cards with the priority badge and View, and the
+details as a side panel with Status: and Priority: and Edit, Save and Cancel.
 - Native: `src/gui/pages/tasks.rs`
+- Web: `web/pages/tasks.html`, `web/pages/tasks-app.js`
+- Tests: `scripts/tests/tasks-mine-web.test.js`, `scripts/tests/tasks-look-web.test.js` (the look)
 
 ### Suggested cards on the Tasks page (2026-10-30)
 The learn-by-doing chains (`data/onboarding/quests.json`) as hollow "Suggested"

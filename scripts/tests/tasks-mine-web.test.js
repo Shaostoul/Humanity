@@ -138,7 +138,7 @@ function fakeDocument() {
   const make = (id) => {
     const el = {
       id,
-      style: {},
+      style: { setProperty() {}, removeProperty() {} },
       value: "",
       className: "",
       disabled: false,
@@ -444,7 +444,8 @@ test("BUG-217: Add to my tasks makes one of my own, which survives the server's 
   await until(() => page.js("suggestionChains.length > 0"), "the suggestions");
   addFromCard(page, "water");
   await settle();
-  assert.equal(page.el("modal-overlay").classList.contains("open"), false, "no server form opens");
+  // The new task form (a card the page shows, 2026-12-21) stays hidden: nothing opened it.
+  assert.notEqual(page.el("new-task-form").hidden, false, "no server form opens");
   const made = page.mine();
   assert.equal(made.length, 1, "Add to my tasks made one of my own");
   assert.equal(made[0].chain, "water");

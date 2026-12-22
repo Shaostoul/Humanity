@@ -218,11 +218,17 @@ desktop is rung 5.
 - **The suggested cards** (the learn-by-doing chains) show on My tasks only. **Add to my tasks**
   makes a Mine task in one click in both apps (the website's used to open the server's New Task
   form, because the board was the server's). Nothing about it reaches a server in readable form.
-- On My tasks the website shows three columns (To do, In progress, Done); the board keeps its
-  four (with Testing, whose test votes belong to the board). The scope tabs, projects, comments,
-  assignee and test votes are the board's and do not show on My tasks.
-- A Mine task can be moved between columns, given a priority and deleted (rung 1); editing its
-  words is rung 3.
+- On My tasks both apps show three columns (To do, In progress, Done); the website's board keeps
+  its four (with Testing, whose test votes belong to the board). The scope tabs, the server's
+  projects, comments, assignee and test votes are the board's and do not show on My tasks. My
+  tasks has the app's "Project:" instead: the names in `data/tasks/default_projects.json`, each a
+  label on the task, picked in the new task form and filtered by above the columns.
+- A Mine task can be moved between columns, given a priority and deleted (rung 1): its card's View
+  opens its details, where Edit turns Status and Priority into lists with Save and Cancel, and
+  Delete removes it. Editing its words is rung 3.
+  **Checked against the code 2026-12-21:** the website's page draws this as the app's
+  (`tasks.rs`, `tasks-app.js` drawDetail); before, the website changed a task the moment a list
+  in its drawer moved, and showed no projects on My tasks.
 
 ## 8. Reminders and notifications
 

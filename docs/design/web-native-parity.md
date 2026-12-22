@@ -394,6 +394,42 @@ here and built in rungs, each checked side by side before the next: the app's sn
      app's search box falls back to egui's own smaller size (the app is the one to change); after a
      delete the website shows no note where the app opens the first. Tests:
      `scripts/tests/notes-look-web.test.js`, five, each seen red on main at 06091c22a.
+   - **Tasks, 2026-12-21.** As the app's (`tasks.rs`): the board in the panel colour with the card
+     padding, "Tasks" at the title size, "Hide suggestions" (the shared secondary button) and "+ New
+     Task" (primary) at its right; the kinds as the shared tab row, who sees them small in the
+     secondary colour; on My tasks "Project:" with the names in `data/tasks/default_projects.json`
+     (each a label, as the app's; read by the website from the same file), then "Search:" before the
+     shared text box and "Priority:" before its list (All, Low, Medium, High, Critical), which shows
+     only the tasks of the one picked and hides the suggestions (they have neither). "+ New Task"
+     shows the app's form as a card above the columns (where the website had a pop-up): the heading
+     in the accent, Title, Description, Priority, Labels with Project, Create and Cancel; a new one of
+     mine starts in Todo. Three columns on My tasks, each its name at the heading size, its count in
+     the app's badge and egui's line under them; a task is the shared card hugging what it holds: its
+     title with the priority as the app's small badge in the priority's colour (low muted, medium
+     info, high warning, critical danger), the description's start small and muted, "Steps: 1 of 4",
+     who does it, the labels as small badges in the info colour, then View (the shared secondary
+     button; the card itself is no longer a button, and says no age), "No tasks" in an empty column.
+     A suggested card is the shared one: the label and the count, the title in the strong colour, the
+     purpose, the 4 px bar, each step the shared check box and its title, the open one its words with
+     "Go there" and "Open the how-to" as small secondary buttons, then "Add to my tasks". View opens
+     the details as the app's side panel beside the board (the website had a drawer over the page):
+     280 to 360 points wide in the side panel colour with a 12 point margin, "Task Detail" at the
+     heading size with X, the title at the title size in the accent, its badge, "Status:" and
+     "Priority:" (and who does it), the description in a card, the steps, the labels, then Edit (and
+     Delete on mine). Edit turns Status and Priority into lists with Save and Cancel, as the app's,
+     where the website changed a task the moment a list moved. The board keeps its own parts in the
+     same widgets: four columns with Testing, the scopes as the shared tab row (each number in its
+     scope's colour, from `data/tasks/scopes.json`), its projects' picker with their colours and
+     icons, the stats, a task's number, when it was made, the test votes (the shared buttons, the one
+     cast active) and the comments with their box; its Edit also changes who does it, in one
+     `task_update` to the relay. Kanban and Quests are the shared tab row, the quests the shared
+     cards, check boxes, badges and buttons (their types' colours are theme colours; the website had
+     its own). On a phone the details sit under the board (the app keeps them beside it
+     and squeezes the columns, BUG-601: the app is the one to change). No bold, no page colour, no style in the
+     markup. Kept apart: the website's eli5 words and page hint stay; the Quests tab, which the app
+     has not; on the board, the projects are the server's (the app's board offers the same names as
+     My tasks), and Created and the test votes are the website's alone. Tests:
+     `scripts/tests/tasks-look-web.test.js`, five, each seen red on main at 7e1b727d7.
 
 **How each rung is checked:** the node tests of the website's mirrors (`just rig-tests`), the app's
 lib tests and snapshots, and side-by-side screenshots at 2560 x 1440 and 412 x 915. Auto mode refused

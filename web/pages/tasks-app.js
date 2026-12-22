@@ -48,6 +48,32 @@ let mineFetchRef = null;    // this page's own mailbox fetch waiting for its pag
 let mineFetchAfter = 0;     // where that fetch started
 let mineQueue = Promise.resolve(); // mail is taken one frame at a time, in the order it came
 
+/* ── My tasks' projects (tasks.rs: TasksPageState.projects): the names in
+ * data/tasks/default_projects.json, each a label on the task; Project: shows only the tasks with
+ * the one picked, and the new task form adds the one picked. The board's projects are its own
+ * (below). ── */
+let mineProjects = [];
+
+/** Put My tasks' project names into Project: and the new task form's list. */
+function fillMineProjects() {
+  for (const id of ['mine-project-filter', 'f-mine-project']) {
+    const sel = document.getElementById(id);
+    if (!sel || typeof document.createElement !== 'function') continue;
+    while (sel.options && sel.options.length > 1) sel.remove(1);
+    for (const name of mineProjects) {
+      const o = document.createElement('option');
+      o.value = name;
+      o.textContent = name;
+      sel.appendChild(o);
+    }
+  }
+}
+
+/** The project picked in My tasks' Project: ('' for All Projects). */
+function mineProjectPicked() {
+  return taskKind === 'mine' ? document.getElementById('mine-project-filter')?.value || '' : '';
+}
+
 /* ── Project state ── */
 let activeProject = null;  // null = all projects, 'default' = uncategorized
 let projects = [];
@@ -87,13 +113,12 @@ function init() {
 
 function buildScopeTabs() {
   const container = document.getElementById('scope-tabs');
+  // Each scope a shared tab (widgets::Button::tab), its number in the scope's own colour.
   container.innerHTML = SCOPES.map(s => `
-    <button class="scope-tab${s.key === activeScope ? ' active' : '' /* i18n-exempt: a class name */}"
-            data-key="${s.key}" ${hosOn.attr('click', `setScope(${hosArg(s.key)})`)}
-            title="${s.desc}" data-i18n-tip="tasks.scope_tab_hint">
+    <button class="hos-button ghost scope-tab" role="tab" aria-selected="${s.key === activeScope}"
+            data-key="${s.key}" ${hosOn.attr('click', `setScope(${hosArg(s.key)})`)} data-i18n-tip="tasks.scope_tab_hint">
       <span class="scope-fib scope-ink" style="--scope-c:${s.color}">${s.n}</span>
       <span class="scope-label">${s.label}</span>
-      <span class="scope-tab-dot" style="background:${s.color}"></span>
     </button>`).join('');
   i18n.apply(container);
 }
@@ -107,7 +132,7 @@ function buildScopeSelect() {
 
 function setScope(key) {
   activeScope = key;
-  document.querySelectorAll('.scope-tab').forEach(t => t.classList.toggle('active', t.dataset.key === key));
+  document.querySelectorAll('.scope-tab').forEach(t => t.setAttribute('aria-selected', String(t.dataset.key === key)));
   renderBoard();
   renderControls();
 }
@@ -156,9 +181,16 @@ function getTaskChain(task) {
   } catch { return null; }
 }
 
+/** The priority picked in Priority: ('' for All), as the app's priority list. */
+function priorityPicked() {
+  return document.getElementById('priority-filter')?.value || '';
+}
+
 function scopedTasks() {
   const q = (document.getElementById('task-search')?.value || '').trim().toLowerCase();
+  const prio = priorityPicked();
   return allTasks.filter(t => {
+    if (prio && t.priority !== prio) return false;
     // Project filter
     if (activeProject !== null) {
       const taskProject = t.project || 'default';
@@ -203,7 +235,7 @@ function renderBoard() {
     const count = document.getElementById('count-' + status);
     const filtered = tasks.filter(t => t.status === status);
     count.textContent = filtered.length;
-    if (!filtered.length) { col.innerHTML = `<div class="empty-col">-</div>`; return; }
+    if (!filtered.length) { col.innerHTML = emptyColumn(); return; }
     try {
       col.innerHTML = filtered.map(renderCard).join('');
       i18n.apply(col);
@@ -228,34 +260,55 @@ function renderControls() {
     `<span class="stat-pill">${i18n.t('tasks.stat_active', { n: `<span>${ip}</span>` })}</span>`;
 }
 
+/** An empty column says so, as the app's ("No tasks"). */
+function emptyColumn() {
+  return `<div class="empty-col">${esc(i18n.t('tasks.no_tasks_column'))}</div>`;
+}
+
+/** The priority's small badge in its colour (tasks.rs: badge_sm and priority_color). */
+function priorityBadge(p) {
+  const known = ['low', 'medium', 'high', 'critical'].includes(p) ? p : 'low';
+  return `<span class="hos-badge sm prio-${known}">${esc(priorityName(p))}</span>`;
+}
+
+/**
+ * A task as the app's card (tasks.rs draw_board, widgets::card): the title wrapping beside the
+ * priority's badge, the description's first 80 letters small and muted, how far along a chain's
+ * steps are, who does it, the labels as small badges, then the board's number and View, the one
+ * way in (the card itself is not a button, as the app's is not). `more` is the board's own
+ * badges (the scope, the test votes); `mineCard` picks which details View opens.
+ */
+function taskCard(task, labels, mineCard, more, number) {
+  const desc = String(task.description || '');
+  const short = [...desc].slice(0, 80).join('') + ([...desc].length > 80 ? '...' : '');
+  const who = task.assignee ? `<div class="card-who">${esc(i18n.t('tasks.card_assignee', { name: task.assignee }))}</div>` : '';
+  const tags = (more || '') + labels.slice(0, 3).map(l => `<span class="hos-badge sm info">${esc(l)}</span>`).join('');
+  return `<div class="hos-card task-card">
+    <div class="card-top"><span class="card-title">${esc(task.title || '')}</span>${priorityBadge(task.priority)}</div>
+    ${desc ? `<div class="card-desc">${esc(short)}</div>` : ''}
+    ${chainStepsLine(getTaskChain(task))}
+    ${who}
+    ${tags ? `<div class="card-tags">${tags}</div>` : ''}
+    <div class="card-foot">${number ? `<span class="card-id">#${esc(number)}</span>` : ''}<button type="button" class="hos-button secondary" ${mineCard ? hosOn.attr('click', `openMineDetail(${hosArg(task.id)})`) : hosOn.attr('click', `openDetail(${hosNum(task.id)})`)} data-i18n-tip="tasks.view_hint">${esc(i18n.t('tasks.view'))}</button></div>
+  </div>`;
+}
+
+/** One of the board's tasks: the card, with its scope and its test votes (the board's own). */
 function renderCard(task) {
   const scope = SCOPES.find(s => s.key === getTaskScope(task)) || defaultScope();
-  const labels = getNonScopeLabels(task);
-  // Test tally for testing-column cards
-  let testTally = '';
+  let tally = '';
   if (task.status === 'testing' || task.status === 'done') {
     const tv = loadVotes()[task.id] || {};
     const passes = (tv.community||[]).filter(v=>v.result==='pass').length + (tv.owner==='pass'?1:0);
     const fails  = (tv.community||[]).filter(v=>v.result==='fail').length + (tv.owner==='fail'?1:0);
     if (passes || fails) {
-      testTally = `<span class="test-tally" title="${i18n.t('tasks.test_tally_title')}">${passes?'✅'+passes:''}${fails?'❌'+fails:''}</span>`;
+      tally = `<span class="test-tally">${esc(i18n.t('tasks.pass_count', { n: passes }))} · ${esc(i18n.t('tasks.fail_count', { n: fails }))}</span>`;
     } else if (task.status === 'testing') {
-      testTally = `<span class="test-tally" style="color:#555" title="${i18n.t('tasks.waiting_testing')}">🧪</span>`;
+      tally = `<span class="test-tally">${esc(i18n.t('tasks.waiting_testing'))}</span>`;
     }
   }
-  return `<div role="button" tabindex="0" class="card priority-${task.priority}" ${hosOn.attr('click', `openDetail(${hosNum(task.id)})`)} data-i18n-tip="tasks.card_hint">
-    <div class="card-title">${esc(task.title)}</div>
-    <div class="card-info">
-      <span class="card-prio" style="color:${priorityColor(task.priority)}">${priorityName(task.priority).toUpperCase()}</span>
-      <span class="card-sep">·</span>
-      <span>${timeAgo(task.created_at)}</span>
-      <span class="card-sep">·</span>
-      <span class="scope-badge scope-ink" style="--scope-c:${scope.color}">${scope.n}·${scope.label}</span>
-      ${labels.slice(0,3).map(l=>`<span class="label-tag">${esc(l)}</span>`).join('')}
-      ${testTally}
-    </div>
-    ${chainStepsLine(getTaskChain(task))}
-  </div>`;
+  const more = `<span class="hos-badge sm scope-badge" style="--scope-c:${scope.color}">${scope.n}·${esc(scope.label)}</span>` + tally;
+  return taskCard(task, getNonScopeLabels(task), false, more, String(task.id));
 }
 
 /* ── Suggested guides (2026-10-30) ──
@@ -302,7 +355,9 @@ async function loadSuggestions() {
 /** The chains to suggest now: on My tasks only, not hidden, not already one of
  *  my tasks, and matching the search box. */
 function visibleSuggestions() {
-  if (!suggestionsShown || taskKind !== 'mine' || mineState !== 'open') return [];
+  // Not while a priority or a project is picked: a suggestion has neither, so it could never
+  // match (tasks.rs).
+  if (!suggestionsShown || taskKind !== 'mine' || mineState !== 'open' || priorityPicked() || mineProjectPicked()) return [];
   const list = mine.store.list;
   const q = (document.getElementById('task-search')?.value || '').trim().toLowerCase();
   return suggestionChains.filter(c => {
@@ -324,8 +379,9 @@ function chainStepsLine(chain) {
   return `<div class="card-steps">${i18n.t('tasks.card_steps', { done, total: chain.steps.length })}</div>`;
 }
 
-/** A chain's steps: a tick box and a title each; the open step also shows its
- *  words and where to do it. Shared by the suggested card and the detail drawer. */
+/** A chain's steps (tasks.rs draw_steps): the shared check box and a title each; the open step
+ *  also shows its words and where to do it, as small secondary buttons. Shared by the suggested
+ *  card and the details panel. */
 function renderChainSteps(chain, progress) {
   const open = suggestionOpen[chain.id];
   return chain.steps.map(s => {
@@ -335,15 +391,15 @@ function renderChainSteps(chain, progress) {
     if (isOpen) {
       const outside = /^https?:/.test(s.link || '');
       const go = s.link
-        ? `<a class="sg-act" href="${esc(s.link)}"${outside ? ' target="_blank" rel="noopener"' /* i18n-exempt: attributes */ : ''} data-i18n-tip="tasks.suggested_go_hint">${i18n.t('tasks.suggested_go')}</a>`
+        ? `<a class="hos-button secondary small" href="${esc(s.link)}"${outside ? ' target="_blank" rel="noopener"' /* i18n-exempt: attributes */ : ''} data-i18n-tip="tasks.suggested_go_hint">${i18n.t('tasks.suggested_go')}</a>`
         : '';
       const howTo = s.how_to
-        ? `<a class="sg-act" href="/how-to#${encodeURIComponent(s.how_to)}" data-i18n-tip="tasks.suggested_how_to_hint">${i18n.t('tasks.suggested_how_to')}</a>`
+        ? `<a class="hos-button secondary small" href="/how-to#${encodeURIComponent(s.how_to)}" data-i18n-tip="tasks.suggested_how_to_hint">${i18n.t('tasks.suggested_how_to')}</a>`
         : '';
       more = `<div class="sg-step-words">${esc(s.description)}</div>` + (go || howTo ? `<div class="sg-acts">${go}${howTo}</div>` : '');
     }
     return `<div class="sg-step${ticked ? ' done' : '' /* i18n-exempt: a class name */}">
-      <button type="button" class="sg-tick" data-chain="${esc(chain.id)}" data-tick="${esc(s.id)}" aria-pressed="${ticked}" aria-label="${esc(s.title)}" data-i18n-tip="tasks.suggested_tick_hint">${ticked ? '✓' : ''}</button>
+      <input type="checkbox" class="hos-check" data-chain="${esc(chain.id)}" data-tick="${esc(s.id)}"${ticked ? ' checked' : '' /* i18n-exempt: an attribute */} aria-label="${esc(s.title)}" data-i18n-tip="tasks.suggested_tick_hint">
       <div class="sg-step-main">
         <button type="button" class="sg-step-title" data-chain="${esc(chain.id)}" data-step="${esc(s.id)}" aria-expanded="${isOpen}" data-i18n-tip="tasks.suggested_step_hint">${esc(s.title)}</button>
         ${more}
@@ -365,11 +421,11 @@ function renderSuggestion(chain, progress) {
       <span class="card-suggested-label">${i18n.t('tasks.suggested')}</span>
       <span class="sg-count${done === total ? ' all-done' : '' /* i18n-exempt: a class name */}">${count}</span>
     </div>
-    <div class="card-title">${esc(chain.title)}</div>
+    <div class="sg-title">${esc(chain.title)}</div>
     <div class="sg-purpose">${esc(chain.purpose || '')}</div>
     <div class="sg-bar"><span style="width:${pct}%"></span></div>
     <div class="sg-steps">${renderChainSteps(chain, progress)}</div>
-    <button type="button" class="sg-add" data-add="${esc(chain.id)}" data-i18n-tip="tasks.suggested_add_hint">${i18n.t('tasks.suggested_add')}</button>
+    <button type="button" class="hos-button secondary" data-add="${esc(chain.id)}" data-i18n-tip="tasks.suggested_add_hint">${i18n.t('tasks.suggested_add')}</button>
   </div>`;
 }
 
@@ -398,7 +454,7 @@ function renderDetailSteps(task) {
   if (!el) return;
   const chain = task ? getTaskChain(task) : null;
   if (!chain) { el.innerHTML = ''; return; }
-  el.innerHTML = `<div class="detail-steps-title">${i18n.t('tasks.detail_steps')}</div>` +
+  el.innerHTML = `<span class="detail-label">${i18n.t('tasks.detail_steps')}</span>` +
     `<div class="sg-steps">${renderChainSteps(chain, suggestionRead(SUGGEST_PROGRESS_KEY))}</div>`;
   i18n.apply(el);
 }
@@ -443,17 +499,20 @@ function toggleSuggestions() {
   renderSuggestions();
 }
 
-/* ── Modal ── */
-function openModal() {
-  document.getElementById('modal-overlay').classList.add('open');
-  document.getElementById('f-title').focus();
+/* ── The new task form: a card above the columns, which + New Task shows and hides, as the
+ * app's (tasks.rs: task_show_new_form). ── */
+function toggleNewTask() {
+  const form = document.getElementById('new-task-form');
+  if (!form.hidden) { closeNewTask(); return; }
+  form.hidden = false;
   document.getElementById('form-msg').innerHTML = '';
   document.getElementById('f-scope').value = activeScope;
   buildProjectSelect();
+  document.getElementById('f-title').focus();
 }
 
-function closeModal() {
-  document.getElementById('modal-overlay').classList.remove('open');
+function closeNewTask() {
+  document.getElementById('new-task-form').hidden = true;
 }
 
 /* ── Relay socket: live board updates + task edits ──
@@ -617,7 +676,7 @@ async function ensureTaskWs() {
         const idx = allTasks.findIndex(t => t.id === m.task.id);
         if (idx >= 0) { allTasks[idx] = { ...allTasks[idx], ...m.task }; } else { allTasks.push(m.task); }
         renderBoard();
-        if (document.getElementById('detail-overlay').classList.contains('open') && openDetailId === m.task.id) openDetail(m.task.id);
+        if (!document.getElementById('detail-panel').hidden && openDetailId === m.task.id) openDetail(m.task.id);
       }
       if (m.type === 'task_moved') {
         const t = allTasks.find(t => t.id === m.id);
@@ -694,12 +753,16 @@ async function submitTask() {
   // devices, nothing to the board (docs/design/tasks.md).
   if (taskKind === 'mine') {
     if (mineState !== 'open') { msg.innerHTML = `<div class="msg-error">${esc(i18n.t('tasks.mine_locked_web'))}</div>`; return; }
-    const status = { backlog: 'todo', testing: 'in_progress' }[document.getElementById('f-status').value] || document.getElementById('f-status').value;
-    mineAdd({ title, description: document.getElementById('f-desc').value.trim(), priority: document.getElementById('f-priority').value, status, labels: labelArr });
+    // A new one of mine starts in Todo, its project (if one is picked) a label, as the app's.
+    const project = document.getElementById('f-mine-project')?.value || '';
+    if (project && !labelArr.includes(project)) labelArr.push(project);
+    mineAdd({ title, description: document.getElementById('f-desc').value.trim(), priority: document.getElementById('f-priority').value, status: 'todo', labels: labelArr });
     document.getElementById('f-title').value = '';
     document.getElementById('f-desc').value = '';
     document.getElementById('f-labels').value = '';
-    closeModal();
+    const projectList = document.getElementById('f-mine-project');
+    if (projectList) projectList.value = '';
+    closeNewTask();
     return;
   }
   labelArr.push('scope:' + document.getElementById('f-scope').value);
@@ -730,12 +793,12 @@ async function submitTask() {
       const data = await res.json();
       if (!res.ok) throw new Error(data.message || 'HTTP ' + res.status);
       msg.innerHTML = `<div class="msg-success">✓ ${i18n.t('tasks.task_created', { id: data.id })}</div>`;
-      setTimeout(() => { closeModal(); loadTasks(); }, 800);
+      setTimeout(() => { closeNewTask(); loadTasks(); }, 800);
     } catch(e) {
       msg.innerHTML = `<div class="msg-error">${i18n.t('tasks.error_message', { message: esc(e.message) })}</div>`;
     } finally {
       btn.disabled = false;
-      setWords(btn, 'tasks.create_task', i18n.t('tasks.create_task'));
+      setWords(btn, 'tasks.create', i18n.t('tasks.create'));
     }
   } else {
     // Relay WebSocket path: the socket must be signed in (see ensureTaskWs),
@@ -743,7 +806,7 @@ async function submitTask() {
     if (!await whenTaskWsBound()) {
       msg.innerHTML = `<div class="msg-error">${esc(taskSignInHelp())}</div>`;
       btn.disabled = false;
-      setWords(btn, 'tasks.create_task', i18n.t('tasks.create_task'));
+      setWords(btn, 'tasks.create', i18n.t('tasks.create'));
       return;
     }
     try {
@@ -753,110 +816,144 @@ async function submitTask() {
         setTimeout(() => { if (taskWsPending) { taskWsPending = null; reject(new Error('Timeout')); } }, 5000);
       });
       msg.innerHTML = `<div class="msg-success">✓ ${i18n.t('tasks.task_created', { id: task?.id || '?' })}</div>`;
-      setTimeout(() => { closeModal(); loadTasks(); }, 800);
+      setTimeout(() => { closeNewTask(); loadTasks(); }, 800);
     } catch(e) {
       msg.innerHTML = `<div class="msg-error">${i18n.t('tasks.error_message', { message: esc(e.message) })}</div>`;
     } finally {
       btn.disabled = false;
-      setWords(btn, 'tasks.create_task', i18n.t('tasks.create_task'));
+      setWords(btn, 'tasks.create', i18n.t('tasks.create'));
     }
   }
 }
 
-function openDetail(id) {
-  openDetailId = id;
-  const task = allTasks.find(t => t.id === id);
-  if (!task) return;
+/* ── A task's details (tasks.rs: the detail panel, egui::Panel::right): beside the board, "Task
+ * Detail" and X, the title at the title size in the accent, the priority's badge, Status: and
+ * Priority: (and who does it), the description in a card, a chain's steps, the labels, then Edit
+ * (and Delete, for a task of mine). Edit turns Status: and Priority: into lists (the board's who
+ * does it into a box) with Save and Cancel, as the app's. The board's own extras: its number, when
+ * it was made, the test votes and the comments. One drawing for both kinds. ── */
+let detailEditing = false;
 
-  const scope = SCOPES.find(s => s.key === getTaskScope(task)) || defaultScope();
-  const labels = getNonScopeLabels(task);
+/** The column names of the kind shown, in order. */
+function detailStatuses() {
+  return taskKind === 'mine' ? ['todo', 'in_progress', 'done'] : ['backlog', 'in_progress', 'testing', 'done'];
+}
 
-  document.getElementById('detail-id').textContent = '#' + task.id;
-  document.getElementById('detail-title').textContent = task.title;
+/** Draw the open task's details into the panel, and show it. */
+function drawDetail() {
+  const t = detailTask();
+  if (!t) { closeDetail(); return; }
+  const isMine = taskKind === 'mine';
+  const put = (id, html) => {
+    const el = document.getElementById(id);
+    if (el) { el.innerHTML = html; i18n.apply(el); }
+  };
+  const statusOf = isMine ? mineStatusName : statusName;
+  const row = (key, value) => `<div class="detail-row"><span>${esc(i18n.t(key))}</span> <span>${value}</span></div>`;
+  // Editing, the row's words name its control (a label for it), for a screen reader too.
+  const pickRow = (key, id, hint, values, nameOf, current) =>
+    `<div class="detail-row"><label for="${id}">${esc(i18n.t(key))}</label> <select id="${id}" class="side-select" data-i18n-tip="${hint}">${values.map(v =>
+      `<option value="${v}"${v === current ? ' selected' : '' /* i18n-exempt: an attribute */}>${esc(nameOf(v))}</option>`).join('')}</select></div>`;
 
-  const scopeBadge = document.getElementById('detail-scope-badge');
-  scopeBadge.textContent = scope.n + '·' + scope.label;
-  scopeBadge.classList.add('scope-ink');
-  scopeBadge.style.setProperty('--scope-c', scope.color);
+  document.getElementById('detail-title').textContent = t.title || '';
+  let badges = priorityBadge(t.priority);
+  if (!isMine) {
+    const scope = SCOPES.find(s => s.key === getTaskScope(t)) || defaultScope();
+    badges += `<span class="hos-badge sm scope-badge" style="--scope-c:${scope.color}">${scope.n}·${esc(scope.label)}</span>`;
+  }
+  put('detail-badges', badges);
 
-  const statusLabel = statusName(task.status);
-  document.getElementById('detail-badges').innerHTML =
-    `<span class="detail-badge badge-status-${task.status}">${statusLabel}</span>` +
-    `<span class="detail-badge badge-priority-${task.priority}">${priorityName(task.priority)}</span>`;
-
-  // Status action buttons, clicking moves the task to that status.
-  const statusSteps = [
-    { key: 'backlog',     icon: 'tasklist' },
-    { key: 'in_progress', icon: 'settings' },
-    { key: 'testing',     icon: 'search' },
-    { key: 'done',        icon: 'check' },
-  ].map(s => ({ key: s.key, name: statusName(s.key), label: (typeof hosIcon==='function'?hosIcon(s.icon,14):'') + ' ' + statusName(s.key) }));
-  // The title names the column in words only: the label carries the icon's markup.
-  const statusBtns = document.getElementById('detail-status-btns');
-  statusBtns.innerHTML =
-    statusSteps.map(s =>
-      s.key === task.status
-        ? `<button class="btn-status current current-${s.key}" disabled title="${i18n.t('tasks.current_status')}" data-i18n-tip="tasks.status_current_hint">${s.label}</button>`
-        : `<button class="btn-status" ${hosOn.attr('click', `changeTaskStatus(${hosNum(task.id)},${hosArg(s.key)})`)} title="${i18n.t('tasks.move_to', { status: s.name })}" data-i18n-tip="tasks.status_button_hint">${s.label}</button>`
-    ).join('') +
-    `<span class="status-move-label">← ${i18n.t('tasks.move_to_label')}</span>`;
-  i18n.apply(statusBtns);
-
-  // Priority change buttons.
-  const priorities = [
-    { key: 'low',      glyph: '▽' },
-    { key: 'medium',   glyph: '◆' },
-    { key: 'high',     glyph: '▲' },
-    { key: 'critical', glyph: '🔥' },
-  ].map(p => ({ key: p.key, label: p.glyph + ' ' + priorityName(p.key) }));
-  const priorityBtns = document.getElementById('detail-priority-btns');
-  priorityBtns.innerHTML =
-    priorities.map(p =>
-      p.key === task.priority
-        ? `<button class="btn-status current current-${p.key}" disabled title="${i18n.t('tasks.current_priority')}" data-i18n-tip="tasks.priority_current_hint">${p.label}</button>`
-        : `<button class="btn-status" ${hosOn.attr('click', `changeTaskPriority(${hosNum(task.id)},${hosArg(p.key)})`)} title="${i18n.t('tasks.set_priority_to', { priority: p.label })}" data-i18n-tip="tasks.priority_button_hint">${p.label}</button>`
-    ).join('') +
-    `<span class="status-move-label">← ${i18n.t('tasks.priority_arrow_label')}</span>`;
-  i18n.apply(priorityBtns);
-
-  // Assignee inline editor.
-  const assigneeRow = document.getElementById('detail-assignee-row');
-  assigneeRow.innerHTML =
-    `<div class="assignee-row">
-       <span style="font-size:0.68rem;color:var(--text-dim);min-width:65px;flex-shrink:0">${i18n.t('tasks.assignee')}</span>
-       <input id="detail-assignee-input" type="text" value="${esc(task.assignee || '')}" placeholder="${i18n.t('tasks.unassigned')}" maxlength="80" data-i18n-tip="tasks.assignee_input_hint">
-       <button ${hosOn.attr('click', `changeTaskAssignee(${hosNum(task.id)})`)} title="${i18n.t('tasks.save_assignee')}" data-i18n-tip="tasks.assignee_save_hint">${i18n.t('common.save')}</button>
-     </div>`;
-  i18n.apply(assigneeRow);
-
-  document.getElementById('detail-desc').textContent = task.description || i18n.t('tasks.no_description');
-  // A task added from a suggested guide shows that guide's steps, tickable here too.
-  renderDetailSteps(task);
-
-  document.getElementById('detail-labels').innerHTML = labels.length
-    ? labels.map(l => `<span class="label-tag">${esc(l)}</span>`).join('')
-    : '';
-
-  const created = task.created_at ? new Date(task.created_at).toLocaleString() : '-';
-  const age = task.created_at ? i18n.t('tasks.time_ago', { time: timeAgo(task.created_at) }) : '';
-  document.getElementById('detail-meta').innerHTML =
-    `<div class="detail-meta-row"><span class="detail-meta-label">${i18n.t('tasks.created')}</span><span>${created}${age ? ' · ' + age : ''}</span></div>` +
-    (task.assignee ? `<div class="detail-meta-row"><span class="detail-meta-label">${i18n.t('tasks.assignee')}</span><span>${esc(task.assignee)}</span></div>` : '') +
-    (task.comment_count > 0 ? `<div class="detail-meta-row"><span class="detail-meta-label">${i18n.t('tasks.comments')}</span><span>${task.comment_count}</span></div>` : '');
-
-  // Test voting panel (shown for testing and done tasks)
-  const testPanelEl = document.getElementById('detail-test-panel');
-  if (task.status === 'testing' || task.status === 'done') {
-    testPanelEl.innerHTML = renderTestPanel(task);
-    i18n.apply(testPanelEl);
+  let rows;
+  if (detailEditing) {
+    rows = pickRow('tasks.status_label', 'detail-status-select', 'tasks.edit_status_hint', detailStatuses(), statusOf, t.status) +
+      pickRow('tasks.priority_label', 'detail-priority-select', 'tasks.edit_priority_hint', ['low', 'medium', 'high', 'critical'], priorityName, t.priority);
+    if (!isMine) {
+      rows += `<div class="detail-row"><label for="detail-assignee-input">${esc(i18n.t('tasks.assignee_label'))}</label> <input id="detail-assignee-input" class="hos-text" type="text" value="${esc(t.assignee || '')}" placeholder="${esc(i18n.t('tasks.unassigned'))}" maxlength="80" data-i18n-tip="tasks.assignee_input_hint"></div>`;
+    }
   } else {
-    testPanelEl.innerHTML = '';
+    rows = row('tasks.status_label', esc(statusOf(t.status))) + row('tasks.priority_label', esc(priorityName(t.priority)));
+    if (t.assignee) rows += row('tasks.assignee_label', esc(t.assignee));
+  }
+  put('detail-rows', rows);
+
+  put('detail-desc', t.description
+    ? `<span class="detail-label">${esc(i18n.t('tasks.description'))}</span><div class="hos-card detail-desc">${esc(t.description)}</div>`
+    : '');
+  renderDetailSteps(t);
+  const labels = isMine ? (t.labels || []) : getNonScopeLabels(t);
+  put('detail-labels', labels.length
+    ? `<span class="detail-label">${esc(i18n.t('tasks.labels'))}</span><div class="detail-labels">${labels.map(l => `<span class="hos-badge sm info">${esc(l)}</span>`).join('')}</div>`
+    : '');
+
+  // The board's number for the task and when it was made (my own tasks' ids mean nothing to read).
+  document.getElementById('detail-id').textContent = isMine ? '' : i18n.t('tasks.task_id_label') + ' #' + t.id;
+  if (isMine) {
+    put('detail-meta', '');
+  } else {
+    const created = t.created_at ? new Date(t.created_at).toLocaleString() : '-';
+    const age = t.created_at ? i18n.t('tasks.time_ago', { time: timeAgo(t.created_at) }) : '';
+    put('detail-meta', `<div class="detail-meta-row"><span>${esc(i18n.t('tasks.created'))}</span><span>${esc(created)}${age ? ' · ' + esc(age) : ''}</span></div>`);
   }
 
-  document.getElementById('detail-overlay').classList.add('open');
+  let actions;
+  if (detailEditing) {
+    actions = `<button class="hos-button primary" ${hosOn.attr('click', 'saveDetailEdit()')} data-i18n-tip="tasks.save_edit_hint">${esc(i18n.t('common.save'))}</button>` +
+      `<button class="hos-button secondary" ${hosOn.attr('click', 'cancelDetailEdit()')} data-i18n-tip="tasks.cancel_edit_hint">${esc(i18n.t('common.cancel'))}</button>`;
+  } else {
+    actions = `<button class="hos-button primary" ${hosOn.attr('click', 'editDetail()')} data-i18n-tip="tasks.edit_hint">${esc(i18n.t('common.edit'))}</button>`;
+    if (isMine) actions += `<button class="hos-button danger" ${hosOn.attr('click', `mineDelete(${hosArg(t.id)})`)} data-i18n-tip="tasks.delete_mine_hint">${esc(i18n.t('common.delete'))}</button>`;
+  }
+  put('detail-actions', actions);
 
-  // Load comments asynchronously
+  put('detail-test-panel', !isMine && (t.status === 'testing' || t.status === 'done') ? renderTestPanel(t) : '');
+  document.getElementById('detail-panel').hidden = false;
+}
+
+/** View on one of the board's cards. */
+function openDetail(id) {
+  openDetailId = id;
+  detailEditing = false;
+  if (!allTasks.some(t => t.id === id)) return;
+  drawDetail();
   loadTaskComments(id);
+}
+
+/** Edit: Status: and Priority: become lists, with Save and Cancel. */
+function editDetail() {
+  detailEditing = true;
+  drawDetail();
+}
+
+/** Cancel: the task stays as it was. */
+function cancelDetailEdit() {
+  detailEditing = false;
+  drawDetail();
+}
+
+/** Save: the task takes what was picked (one of mine at once; the board's through the relay). */
+async function saveDetailEdit() {
+  const t = detailTask();
+  if (!t) { closeDetail(); return; }
+  const status = document.getElementById('detail-status-select')?.value || t.status;
+  const priority = document.getElementById('detail-priority-select')?.value || t.priority;
+  if (taskKind === 'mine') {
+    detailEditing = false;
+    mineChange(t.id, { status, priority });
+    drawDetail();
+    return;
+  }
+  const assignee = (document.getElementById('detail-assignee-input')?.value || '').trim();
+  if (!await whenTaskWsBound()) {
+    alert(taskSignInHelp());
+    return;
+  }
+  // One update for all three (msg_handlers.rs handle_raw_task_update reads each it is given).
+  taskWs.send(JSON.stringify({ type: 'task_update', task_id: t.id, status, priority, assignee }));
+  // Shown at once, the relay's word following (task_updated).
+  Object.assign(t, { status, priority, assignee: assignee || null });
+  detailEditing = false;
+  renderBoard();
+  drawDetail();
 }
 
 async function loadTaskComments(taskId) {
@@ -867,11 +964,11 @@ async function loadTaskComments(taskId) {
     if (!res.ok) { el.innerHTML = ''; return; }
     const data = await res.json();
     const comments = data.comments || [];
-    el.innerHTML = comments.length === 0 ? `<div style="color:var(--text-muted);font-size:0.78rem;padding:var(--space-sm) 0">${i18n.t('tasks.no_comments')}</div>` :
-      comments.map(c => `<div style="border-left:2px solid var(--border);padding:var(--space-sm) var(--space-md);margin-bottom:var(--space-md);">
-        <div style="font-size:0.72rem;color:var(--accent);font-weight:600">${esc(c.author_name)}</div>
-        <div style="font-size:0.8rem;white-space:pre-wrap">${esc(c.content)}</div>
-        <div style="font-size:0.68rem;color:var(--text-muted)">${new Date(c.created_at * 1000).toLocaleString()}</div>
+    el.innerHTML = comments.length === 0 ? `<div class="comments-none">${esc(i18n.t('tasks.no_comments'))}</div>` :
+      comments.map(c => `<div class="comment">
+        <div class="comment-who">${esc(c.author_name)}</div>
+        <div class="comment-words">${esc(c.content)}</div>
+        <div class="comment-when">${esc(new Date(c.created_at * 1000).toLocaleString())}</div>
       </div>`).join('');
   } catch { el.innerHTML = ''; }
 }
@@ -910,8 +1007,9 @@ async function submitComment(taskId) {
 }
 
 function closeDetail() {
-  document.getElementById('detail-overlay').classList.remove('open');
+  document.getElementById('detail-panel').hidden = true;
   openDetailId = null;
+  detailEditing = false;
 }
 
 /* ═══════════════════════════════════════════════════════════════
@@ -921,16 +1019,19 @@ function closeDetail() {
    never touches them.
    ═══════════════════════════════════════════════════════════════ */
 
-/** The task the detail drawer shows: one of mine or one of the board's. */
+/** The task the details panel shows: one of mine or one of the board's. */
 function detailTask() {
   if (openDetailId == null) return null;
   if (taskKind === 'mine') return mine ? mine.store.list.get(openDetailId) : null;
   return allTasks.find(t => t.id === openDetailId) || null;
 }
 
-/** Draw the open drawer again, its task having changed. */
+/** Draw the open details again, their task having changed. */
 function reopenDetail() {
-  if (openDetailId == null || !document.getElementById('detail-overlay').classList.contains('open')) return;
+  if (openDetailId == null || document.getElementById('detail-panel').hidden) return;
+  // Never undo what the person is picking: an edit under way keeps its lists (a task deleted
+  // meanwhile still closes).
+  if (detailEditing && detailTask()) return;
   if (taskKind === 'mine') openMineDetail(openDetailId); else openDetail(openDetailId);
 }
 
@@ -954,7 +1055,6 @@ function applyKind() {
   for (const k of ['mine', 'board']) {
     const tab = document.getElementById('kind-' + k);
     if (!tab) continue;
-    tab.classList.toggle('active', taskKind === k);
     tab.setAttribute('aria-selected', String(taskKind === k));
   }
   const whoKey = isMine ? 'tasks.kind_mine_who' : 'tasks.kind_board_who';
@@ -1193,70 +1293,33 @@ function renderMineBoard() {
     return;
   }
   const q = (document.getElementById('task-search')?.value || '').trim().toLowerCase();
-  const tasks = mine.store.list.tasks().filter(t => !q || [t.title, t.description, ...(t.labels || [])].some(w => String(w || '').toLowerCase().includes(q)));
+  const prio = priorityPicked();
+  const proj = mineProjectPicked();
+  const tasks = mine.store.list.tasks()
+    .filter(t => !prio || t.priority === prio)
+    .filter(t => !proj || (t.labels || []).includes(proj))
+    .filter(t => !q || [t.title, t.description, ...(t.labels || [])].some(w => String(w || '').toLowerCase().includes(q)));
   const none = !tasks.length && !visibleSuggestions().length;
   for (const [status, col] of MINE_COLUMNS) {
     const list = tasks.filter(t => t.status === status);
-    const empty = col === 'backlog' && none ? `<div class="empty-col">${esc(i18n.t('tasks.empty_body'))}</div>` : `<div class="empty-col">-</div>`;
+    const empty = col === 'backlog' && none ? `<div class="empty-col">${esc(i18n.t('tasks.empty_body'))}</div>` : emptyColumn();
     put(col, list.length ? list.map(renderMineCard).join('') : empty, list.length);
   }
   renderSuggestions();
 }
 
-/** One of my tasks as a card (its id is 32 hex, so it is safe in the click). */
+/** One of my tasks as the app's card (its id is 32 hex, so it is safe in View's click). */
 function renderMineCard(t) {
-  const labels = (t.labels || []).slice(0, 3).map(l => `<span class="label-tag">${esc(l)}</span>`).join('');
-  return `<div role="button" tabindex="0" class="card priority-${t.priority}" ${hosOn.attr('click', `openMineDetail(${hosArg(t.id)})`)} data-i18n-tip="tasks.card_hint">
-    <div class="card-title">${esc(t.title || '')}</div>
-    <div class="card-info">
-      <span class="card-prio" style="color:${priorityColor(t.priority)}">${priorityName(t.priority).toUpperCase()}</span>
-      <span class="card-sep">·</span>
-      <span>${timeAgo(t.created_at || Date.now())}</span>
-      ${labels}
-    </div>
-    ${chainStepsLine(getTaskChain(t))}
-  </div>`;
+  return taskCard(t, t.labels || [], true, '', '');
 }
 
-/** The detail drawer for one of my tasks: move it, give it a priority, delete it. */
+/** View on one of my cards: its details (drawDetail). */
 function openMineDetail(id) {
   const t = mine && mine.store.list.get(id);
   if (!t) { closeDetail(); return; }
   openDetailId = id;
-  document.getElementById('detail-id').textContent = '';
-  document.getElementById('detail-title').textContent = t.title || '';
-  document.getElementById('detail-badges').innerHTML =
-    `<span class="detail-badge badge-status-${t.status}">${mineStatusName(t.status)}</span>` +
-    `<span class="detail-badge badge-priority-${t.priority}">${priorityName(t.priority)}</span>`;
-  const statusBtns = document.getElementById('detail-status-btns');
-  const steps = [{ key: 'todo', icon: 'tasklist' }, { key: 'in_progress', icon: 'settings' }, { key: 'done', icon: 'check' }];
-  statusBtns.innerHTML = steps.map(({ key, icon }) => {
-    const label = (typeof hosIcon === 'function' ? hosIcon(icon, 14) : '') + ' ' + mineStatusName(key);
-    return key === t.status
-      ? `<button class="btn-status current current-${key}" disabled title="${i18n.t('tasks.current_status')}" data-i18n-tip="tasks.status_current_hint">${label}</button>`
-      : `<button class="btn-status" ${hosOn.attr('click', `mineChange(${hosArg(id)},{status:${hosArg(key)}})`)} title="${i18n.t('tasks.move_to', { status: mineStatusName(key) })}" data-i18n-tip="tasks.status_button_hint">${label}</button>`;
-  }).join('') + `<span class="status-move-label">← ${i18n.t('tasks.move_to_label')}</span>`;
-  i18n.apply(statusBtns);
-  const priorityBtns = document.getElementById('detail-priority-btns');
-  const levels = [{ key: 'low', glyph: '▽' }, { key: 'medium', glyph: '◆' }, { key: 'high', glyph: '▲' }, { key: 'critical', glyph: '🔥' }];
-  priorityBtns.innerHTML = levels.map(({ key, glyph }) => {
-    const label = glyph + ' ' + priorityName(key);
-    return key === t.priority
-      ? `<button class="btn-status current current-${key}" disabled title="${i18n.t('tasks.current_priority')}" data-i18n-tip="tasks.priority_current_hint">${label}</button>`
-      : `<button class="btn-status" ${hosOn.attr('click', `mineChange(${hosArg(id)},{priority:${hosArg(key)}})`)} title="${i18n.t('tasks.set_priority_to', { priority: label })}" data-i18n-tip="tasks.priority_button_hint">${label}</button>`;
-  }).join('') + `<span class="status-move-label">← ${i18n.t('tasks.priority_arrow_label')}</span>`;
-  i18n.apply(priorityBtns);
-  const row = document.getElementById('detail-assignee-row');
-  row.innerHTML = `<button class="btn-status" ${hosOn.attr('click', `mineDelete(${hosArg(id)})`)} data-i18n-tip="tasks.delete_mine_hint">${i18n.t('common.delete')}</button>`;
-  i18n.apply(row);
-  document.getElementById('detail-desc').textContent = t.description || i18n.t('tasks.no_description');
-  renderDetailSteps(t);
-  document.getElementById('detail-labels').innerHTML = (t.labels || []).map(l => `<span class="label-tag">${esc(l)}</span>`).join('');
-  const created = t.created_at ? new Date(t.created_at).toLocaleString() : '-';
-  document.getElementById('detail-meta').innerHTML =
-    `<div class="detail-meta-row"><span class="detail-meta-label">${i18n.t('tasks.created')}</span><span>${created}</span></div>`;
-  document.getElementById('detail-test-panel').innerHTML = '';
-  document.getElementById('detail-overlay').classList.add('open');
+  detailEditing = false;
+  drawDetail();
 }
 
 /* ── Test votes ──
@@ -1317,105 +1380,45 @@ function renderTestPanel(task) {
   const cFail = community.filter(v=>v.result==='fail').length;
   const totalPass = cPass + (ownerPass?1:0);
   const totalFail = cFail + (ownerFail?1:0);
+  const mineVote = (community.find(v => v.device === '_local') || {}).result;
+  // A vote's button: the shared secondary button, the one cast looking primary (Button::active).
+  const cast = (on) => on ? 'hos-button secondary active' : 'hos-button secondary'; // i18n-exempt: class names
+  const id = task.id;
 
   const communityRows = community.length
     ? community.map(v => `
         <div class="test-vote-item">
-          <span class="test-vote-result">${v.result==='pass'?'✅':'❌'}</span>
-          <span class="test-vote-name">${v.device === '_local' ? i18n.t('tasks.vote_you') : esc(v.name||i18n.t('tasks.vote_anonymous'))}</span>
-          <span class="test-vote-time">${v.time ? i18n.t('tasks.time_ago', { time: timeAgo(v.time) }) : ''}</span>
+          <span class="hos-badge sm ${v.result === 'pass' ? 'success' : 'danger'}">${esc(i18n.t(v.result === 'pass' ? 'tasks.vote_pass' : 'tasks.vote_fail'))}</span>
+          <span>${v.device === '_local' ? esc(i18n.t('tasks.vote_you')) : esc(v.name || i18n.t('tasks.vote_anonymous'))}</span>
+          <span class="test-vote-time">${v.time ? esc(i18n.t('tasks.time_ago', { time: timeAgo(v.time) })) : ''}</span>
         </div>`).join('')
-    : `<div style="font-size:0.72rem;color:#555;padding:var(--space-xs) 0">${i18n.t('tasks.no_votes')}</div>`;
-  const yourVote = ' ← ' + i18n.t('tasks.your_vote_marker');
+    : `<div class="test-note">${esc(i18n.t('tasks.no_votes'))}</div>`;
 
   return `
     <div class="test-panel">
-      <div class="test-panel-title">🧪 ${i18n.t('tasks.test_results')}</div>
-      <div style="font-size:0.68rem;color:var(--text-muted);margin-bottom:var(--space-sm)">${i18n.t('tasks.votes_local_note')}</div>
+      <span class="detail-label">${esc(i18n.t('tasks.test_results'))}</span>
+      <div class="test-note">${esc(i18n.t('tasks.votes_local_note'))}</div>
       ${totalPass || totalFail
         ? `<div class="test-summary">
-             <span class="test-summary-pass">✅ ${i18n.t('tasks.pass_count', { n: totalPass })}</span>
-             <span class="test-summary-fail">❌ ${i18n.t('tasks.fail_count', { n: totalFail })}</span>
+             <span class="test-summary-pass">${esc(i18n.t('tasks.pass_count', { n: totalPass }))}</span>
+             <span class="test-summary-fail">${esc(i18n.t('tasks.fail_count', { n: totalFail }))}</span>
            </div>`
         : ''}
-      <div class="test-owner-label">${i18n.t('tasks.your_vote')}</div>
+      <span class="detail-label">${esc(i18n.t('tasks.your_vote'))}</span>
       <div class="test-vote-row">
-        <button class="btn-test-vote${ownerPass?' vote-pass':''}" ${hosOn.attr('click', `castOwnerVote(${hosNum(task.id)},'pass')`)} data-i18n-tip="tasks.owner_pass_hint">
-          ✅ ${i18n.t('tasks.vote_pass')}${ownerPass?yourVote:''}
-        </button>
-        <button class="btn-test-vote${ownerFail?' vote-fail':''}" ${hosOn.attr('click', `castOwnerVote(${hosNum(task.id)},'fail')`)} data-i18n-tip="tasks.owner_fail_hint">
-          ❌ ${i18n.t('tasks.vote_fail')}${ownerFail?yourVote:''}
-        </button>
+        <button class="${cast(ownerPass)}" ${hosOn.attr('click', `castOwnerVote(${hosNum(id)},'pass')`)} data-i18n-tip="tasks.owner_pass_hint">${esc(i18n.t('tasks.vote_pass'))}</button>
+        <button class="${cast(ownerFail)}" ${hosOn.attr('click', `castOwnerVote(${hosNum(id)},'fail')`)} data-i18n-tip="tasks.owner_fail_hint">${esc(i18n.t('tasks.vote_fail'))}</button>
       </div>
-      <div class="test-community">
-        <div class="test-community-header">
-          <span style="font-size:0.68rem;color:#666;font-weight:700;text-transform:uppercase;letter-spacing:.05em">${i18n.t('tasks.tester_votes')}</span>
-          <span>${i18n.t('tasks.pass_count', { n: cPass })} · ${i18n.t('tasks.fail_count', { n: cFail })}</span>
-        </div>
-        ${communityRows}
-        <div style="margin-top:var(--space-md);display:flex;gap:var(--space-md)">
-          <button class="btn-test-vote${community.find(v=>v.device==='_local')?.result==='pass'?' vote-pass':''}"
-                  style="font-size:.72rem;padding:var(--space-sm) var(--space-md)"
-                  ${hosOn.attr('click', `castCommunityVote(${hosNum(task.id)},'pass')`)} data-i18n-tip="tasks.tester_works_hint">✅ ${i18n.t('tasks.vote_works')}</button>
-          <button class="btn-test-vote${community.find(v=>v.device==='_local')?.result==='fail'?' vote-fail':''}"
-                  style="font-size:.72rem;padding:var(--space-sm) var(--space-md)"
-                  ${hosOn.attr('click', `castCommunityVote(${hosNum(task.id)},'fail')`)} data-i18n-tip="tasks.tester_broken_hint">❌ ${i18n.t('tasks.vote_broken')}</button>
-        </div>
+      <div class="test-community-header">
+        <span>${esc(i18n.t('tasks.tester_votes'))}</span>
+        <span>${esc(i18n.t('tasks.pass_count', { n: cPass }))} · ${esc(i18n.t('tasks.fail_count', { n: cFail }))}</span>
+      </div>
+      ${communityRows}
+      <div class="test-vote-row">
+        <button class="${cast(mineVote === 'pass')}" ${hosOn.attr('click', `castCommunityVote(${hosNum(id)},'pass')`)} data-i18n-tip="tasks.tester_works_hint">${esc(i18n.t('tasks.vote_works'))}</button>
+        <button class="${cast(mineVote === 'fail')}" ${hosOn.attr('click', `castCommunityVote(${hosNum(id)},'fail')`)} data-i18n-tip="tasks.tester_broken_hint">${esc(i18n.t('tasks.vote_broken'))}</button>
       </div>
     </div>`;
-}
-
-/**
- * Move a task to a new status via relay WebSocket (task_update message).
- * Tells the person why if the page cannot sign in, instead of showing a
- * change the server never received.
- */
-async function changeTaskStatus(taskId, newStatus) {
-  if (!await whenTaskWsBound()) {
-    alert(taskSignInHelp());
-    return;
-  }
-  taskWs.send(JSON.stringify({ type: 'task_update', task_id: taskId, status: newStatus }));
-  // Optimistic update so the detail drawer immediately reflects the change.
-  const t = allTasks.find(t => t.id === taskId);
-  if (t) {
-    t.status = newStatus;
-    openDetail(taskId);
-    renderBoard();
-  }
-}
-
-/**
- * Change the priority of a task via relay WebSocket.
- */
-async function changeTaskPriority(taskId, newPriority) {
-  if (!await whenTaskWsBound()) {
-    alert(taskSignInHelp());
-    return;
-  }
-  taskWs.send(JSON.stringify({ type: 'task_update', task_id: taskId, priority: newPriority }));
-  const t = allTasks.find(t => t.id === taskId);
-  if (t) {
-    t.priority = newPriority;
-    openDetail(taskId);
-    renderBoard();
-  }
-}
-
-/**
- * Save the assignee field for a task via relay WebSocket.
- */
-async function changeTaskAssignee(taskId) {
-  const input = document.getElementById('detail-assignee-input');
-  if (!input) return;
-  const assignee = input.value.trim();
-  if (!await whenTaskWsBound()) {
-    alert(taskSignInHelp());
-    return;
-  }
-  taskWs.send(JSON.stringify({ type: 'task_update', task_id: taskId, assignee: assignee || '' }));
-  const t = allTasks.find(t => t.id === taskId);
-  if (t) { t.assignee = assignee || null; renderBoard(); }
 }
 
 /* ═══════════════════════════════════════════════════════════════
@@ -1470,12 +1473,12 @@ function renderProjectSelectorBtn() {
 
   if (activeProject === null) {
     iconEl.textContent = '📋';
-    dotEl.style.background = '#4488ff';
+    dotEl.style.removeProperty('--proj-c');
     setWords(labelEl, 'tasks.all_projects', i18n.t('tasks.all_projects'));
     if (countEl) countEl.textContent = i18n.tn('tasks.task_count', allTasks.length);
   } else if (activeProject === 'default') {
     iconEl.textContent = '📋';
-    dotEl.style.background = '#888';
+    dotEl.style.setProperty('--proj-c', 'var(--text-muted)');
     setWords(labelEl, 'tasks.project_general', i18n.t('tasks.project_general'));
     const cnt = allTasks.filter(t => !t.project || t.project === 'default').length;
     if (countEl) countEl.textContent = i18n.tn('tasks.task_count', cnt);
@@ -1483,7 +1486,7 @@ function renderProjectSelectorBtn() {
     const proj = projects.find(p => p.id === activeProject);
     if (proj) {
       iconEl.textContent = proj.icon || '📋';
-      dotEl.style.background = proj.color || '#4488ff';
+      if (proj.color) dotEl.style.setProperty('--proj-c', proj.color); else dotEl.style.removeProperty('--proj-c');
       // A project's own name is the person's words, not the page's: no key on it.
       labelEl.removeAttribute('data-i18n');
       labelEl.textContent = proj.name;
@@ -1513,7 +1516,7 @@ function renderProjectDropdown() {
   html += `<button class="project-dropdown-item${activeProject === 'default' ? ' active' : ''}"
     ${hosOn.attr('click', `setActiveProject('default')`)} data-i18n-tip="tasks.project_general_hint">
     <span class="proj-icon">📋</span>
-    <span class="proj-dot" style="background:#888"></span>
+    <span class="proj-dot" style="--proj-c:var(--text-muted)"></span>
     <span>${i18n.t('tasks.project_general')}</span>
     <span class="proj-vis">${defaultCount}</span>
   </button>`;
@@ -1521,13 +1524,12 @@ function renderProjectDropdown() {
   // User projects
   projects.forEach(p => {
     const icon = p.icon || '📋';
-    const color = p.color || '#4488ff';
     const vis = p.visibility === 'private' ? '🔒' : p.visibility === 'members-only' ? '👥' : '';
     const cnt = p.task_count != null ? p.task_count : allTasks.filter(t => t.project === p.id).length;
     html += `<button class="project-dropdown-item${activeProject === p.id ? ' active' : ''}"
       ${hosOn.attr('click', `setActiveProject(${hosArg(p.id)})`)} ${hosOn.attr('contextmenu', `event.preventDefault();openProjectSettings(${hosArg(p.id)})`)} data-i18n-tip="tasks.project_item_hint">
       <span class="proj-icon">${icon}</span>
-      <span class="proj-dot" style="background:${color}"></span>
+      <span class="proj-dot"${p.color ? ` style="--proj-c:${esc(p.color)}"` : '' /* i18n-exempt: an attribute */}></span>
       <span>${esc(p.name)}</span>
       <span class="proj-vis">${vis} ${cnt}</span>
     </button>`;
@@ -1592,10 +1594,9 @@ function buildProjectColorPicker() {
   const container = document.getElementById('pf-colors');
   if (!container) return;
   container.innerHTML = PROJECT_COLORS.map((c, i) =>
-    `<div role="button" tabindex="0" class="color-swatch${i === 0 ? ' selected' : ''}" style="background:${c}"
+    `<div role="button" tabindex="0" class="color-swatch${i === 0 ? ' selected' : ''}" style="--swatch-c:${c}"
       data-color="${c}" aria-label="${i18n.t('tasks.color_swatch_label', { n: i + 1 })}" ${hosOn.attr('click', `selectProjectColor(this)`)} data-i18n-tip="tasks.color_swatch_hint"></div>`
-  ).join('') + `<input type="color" value="#4488ff" id="pf-color-custom"
-    style="width:28px;height:28px;border:none;padding:0;cursor:pointer;background:transparent;border-radius:50%;"
+  ).join('') + `<input type="color" value="${PROJECT_COLORS[0]}" id="pf-color-custom" class="color-custom"
     ${hosOn.attr('change', `selectProjectColorCustom(this.value)`)} title="${i18n.t('tasks.custom_color')}" data-i18n-tip="tasks.custom_color_hint">`;
   i18n.apply(container);
 }
@@ -1628,7 +1629,7 @@ function selectProjectIcon(el) {
 function getSelectedProjectColor() {
   const selected = document.querySelector('#pf-colors .color-swatch.selected');
   if (selected) return selected.dataset.color;
-  return document.getElementById('pf-color-custom').value || '#4488ff';
+  return document.getElementById('pf-color-custom').value || PROJECT_COLORS[0];
 }
 
 function getSelectedProjectIcon() {
@@ -1657,7 +1658,7 @@ function openProjectModal(existingId) {
         s.classList.toggle('selected', s.dataset.color === p.color);
       });
       if (!document.querySelector('#pf-colors .color-swatch.selected')) {
-        document.getElementById('pf-color-custom').value = p.color || '#4488ff';
+        document.getElementById('pf-color-custom').value = p.color || PROJECT_COLORS[0];
       }
       // Select icon
       document.querySelectorAll('#pf-icons .icon-option').forEach(s => {
@@ -1781,10 +1782,6 @@ function esc(s) {
   return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 }
 
-function priorityColor(p) {
-  return { critical:'#e53935', high:'#f0a500', medium:'#2196f3', low:'#555' }[p] || '#555';
-}
-
 /** A priority's name in the person's language ('medium' -> "Medium"); an
  *  unknown value from the server shows as it came. */
 function priorityName(p) {
@@ -1825,14 +1822,9 @@ function timeAgo(ms) {
   return i18n.t('tasks.time_days', { n: Math.floor(s/86400) });
 }
 
-/* Close modal on overlay click */
-document.getElementById('modal-overlay').addEventListener('click', e => {
-  if (e.target === e.currentTarget) closeModal();
-});
-
 /* Escape key */
 document.addEventListener('keydown', e => {
-  if (e.key === 'Escape') { closeDetail(); closeModal(); closeProjectModal(); closeProjectDropdown(); quest_closeModal(); }
+  if (e.key === 'Escape') { closeDetail(); closeNewTask(); closeProjectModal(); closeProjectDropdown(); quest_closeModal(); }
   if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') quest_saveQuest();
 });
 
@@ -1849,13 +1841,16 @@ Promise.allSettled([
       XP_BASE = d.base || XP_BASE;
     }
   }),
-]).then(init);
+  fetch('/data/tasks/default_projects.json').then(r => r.ok ? r.json() : null).then(d => {
+    if (d && Array.isArray(d.projects)) mineProjects = d.projects.filter(p => typeof p === 'string' && p);
+  }),
+]).then(() => { fillMineProjects(); init(); });
 
 /* ═══════════════════════════════════════════════════════════════
    View tab switching (Kanban / Quests)
    ═══════════════════════════════════════════════════════════════ */
 function switchView(view) {
-  document.querySelectorAll('.view-tab').forEach(t => t.classList.toggle('active', t.dataset.view === view));
+  document.querySelectorAll('.view-tab').forEach(t => t.setAttribute('aria-selected', String(t.dataset.view === view)));
   document.getElementById('kanban-content').style.display = view === 'kanban' ? 'flex' : 'none';
   document.getElementById('quests-content').style.display = view === 'quests' ? '' : 'none';
   document.getElementById('hint-kanban').style.display = view === 'kanban' ? '' : 'none';
@@ -1942,7 +1937,7 @@ function quest_renderList() {
   if (!visible.length) {
     list.innerHTML = `<div class="quest-empty-state"><div class="empty-icon">${typeof hosIcon==='function'?hosIcon('tasklist',48):''}</div>
       <p>${search ? i18n.t('tasks.quest_none_match') : quest_currentFilter === 'done' ? i18n.t('tasks.quest_none_done') : i18n.t('tasks.quest_none')}</p>
-      ${!search && quest_currentFilter !== 'done' ? `<button class="quest-btn-save" ${hosOn.attr('click', `quest_openModal()`)} style="margin-top:var(--space-md);" data-i18n-tip="tasks.quest_add_hint">${i18n.t('tasks.quest_add_first')}</button>` : ''}</div>`;
+      ${!search && quest_currentFilter !== 'done' ? `<button class="hos-button success" ${hosOn.attr('click', `quest_openModal()`)} data-i18n-tip="tasks.quest_add_hint">${i18n.t('tasks.quest_add_first')}</button>` : ''}</div>`;
     i18n.apply(list);
     return;
   }
@@ -1950,19 +1945,20 @@ function quest_renderList() {
   const today = new Date().toISOString().slice(0, 10);
   list.innerHTML = visible.map(q => {
     const overdue = q.due && q.due < today && !q.done;
-    const badgeClass = 'badge-' + q.type;
-    return `<div role="button" tabindex="0" class="quest-card${q.done ? ' done' : ''}" ${hosOn.attr('click', `quest_openModal(${hosArg(q.id)})`)} data-i18n-tip="tasks.quest_card_hint">
-      <div role="button" tabindex="0" class="quest-check" ${hosOn.attr('click', `event.stopPropagation();quest_toggleDone(${hosArg(q.id)})`)} data-i18n-tip="tasks.quest_check_hint">${q.done ? '✓' : ''}</div>
+    const type = ['daily', 'story', 'side', 'personal'].includes(q.type) ? q.type : 'personal'; // i18n-exempt: quest type ids, not words
+    // The shared card, its tick the shared check box, its type and XP small badges, Delete a ghost button.
+    return `<div role="button" tabindex="0" class="quest-card hos-card${q.done ? ' done' : ''}" ${hosOn.attr('click', `quest_openModal(${hosArg(q.id)})`)} data-i18n-tip="tasks.quest_card_hint">
+      <input type="checkbox" class="hos-check"${q.done ? ' checked' : '' /* i18n-exempt: an attribute */} aria-label="${quest_esc(q.title)}" ${hosOn.attr('click', `event.stopPropagation();quest_toggleDone(${hosArg(q.id)})`)} data-i18n-tip="tasks.quest_check_hint">
       <div class="quest-body">
         <div class="quest-title">${quest_esc(q.title)}</div>
         ${q.desc ? `<div class="quest-desc">${quest_esc(q.desc)}</div>` : ''}
         <div class="quest-meta">
-          <span class="quest-xp">⭐ ${i18n.t('tasks.quest_xp_amount', { n: q.xp || 0 })}</span>
-          <span class="quest-type-badge ${badgeClass}">${quest_typeName(q.type)}</span>
-          ${q.due ? `<span class="quest-due${overdue ? ' overdue' : '' /* i18n-exempt: a class name */}">${overdue ? '⚠ ' : ''}${q.due}</span>` : ''}
+          <span class="hos-badge sm">${esc(i18n.t('tasks.quest_xp_amount', { n: q.xp || 0 }))}</span>
+          <span class="hos-badge sm quest-type" data-type="${type}">${esc(quest_typeName(q.type))}</span>
+          ${q.due ? `<span class="quest-due${overdue ? ' overdue' : '' /* i18n-exempt: a class name */}">${esc(q.due)}</span>` : ''}
         </div>
       </div>
-      <button class="quest-delete" ${hosOn.attr('click', `event.stopPropagation();quest_deleteQuest(${hosArg(q.id)})`)} title="${i18n.t('common.delete')}" data-i18n-tip="tasks.quest_delete_hint">✕</button>
+      <button class="hos-button ghost" ${hosOn.attr('click', `event.stopPropagation();quest_deleteQuest(${hosArg(q.id)})`)} data-i18n-tip="tasks.quest_delete_hint">${esc(i18n.t('common.delete'))}</button>
     </div>`;
   }).join('');
   i18n.apply(list);
@@ -2072,7 +2068,7 @@ function quest_showToast(msg, duration) {
   if (!el) {
     el = document.createElement('div');
     el.id = 'quest-toast';
-    el.style.cssText = 'position:fixed;bottom:calc(3rem + var(--hos-bottom-h, 0px));left:50%;transform:translateX(-50%);background:var(--tk-toast-bg);border:1px solid #f0a500;color:var(--tk-toast-ink);padding:var(--space-lg) 1.2rem;border-radius:8px;font-size:0.82rem;z-index:var(--z-tooltip);max-width:340px;text-align:center;transition:opacity .3s;';
+    el.className = 'hos-card quest-toast';
     document.body.appendChild(el);
   }
   el.textContent = msg;
@@ -2094,7 +2090,7 @@ if (typeof window.addEventListener === 'function') {
     renderProjectSelectorBtn();
     renderProjectDropdown();
     quest_setFilter(quest_currentFilter);
-    if (openDetailId !== null && document.getElementById('detail-overlay').classList.contains('open')) openDetail(openDetailId);
+    if (openDetailId !== null && !document.getElementById('detail-panel').hidden) openDetail(openDetailId);
   });
 }
 document.querySelectorAll('.pg-ico[data-icon]').forEach(function(el) {

@@ -46,6 +46,22 @@ The relay counts signed reads of a room or group apart from writes, 120 at once 
 per address. docs/design/relay-request-checks.md (section 2.7's table), docs/dev/adding-a-relay-route.md
 and docs/admin/SELF-HOSTING.md were updated in the commit. Nothing else is out of date.
 
+### 2026-12-21, "The website's Tasks looks like the app's" (web-native-parity.md rung 4)
+
+The website's Tasks page is drawn as the desktop's: "Tasks" big at the top with "Hide
+suggestions" and "+ New Task" at its right, the kinds as tabs, and on My tasks "Project:" (the
+names in data/tasks/default_projects.json), "Search:" and "Priority:" above the columns. "+ New
+Task" shows the form as a card above the columns instead of a pop-up. A task's card has its
+priority as a small coloured badge beside the title and a "View" button (clicking the card itself
+no longer opens it, and it shows no age). View opens "Task Detail" as a panel at the right of the
+board instead of a drawer over the page; there "Edit" turns Status and Priority into lists with
+"Save" and "Cancel" (a task no longer changes the moment a list moves), and "Delete" removes one
+of mine. docs/design/tasks.md section 7, FEATURES.md and the parity doc were updated in the
+commit. Out of date, found on the way: docs/user/skills/organising_shared_work.md (its paragraph
+"Outside the game, HumanityOS's Tasks page") still says a task added in the desktop app is not
+saved and a server's list replaces it, true only before BUG-217 was fixed on 2026-11-02: My tasks
+are kept on the device and travel sealed between a person's devices (docs/design/tasks.md).
+
 ### 2026-12-21, "The website's Notes looks like the app's" (web-native-parity.md rung 4)
 
 The website's Notes page is drawn as the desktop's: "Notes" big at the top of the list, "+ New Note"

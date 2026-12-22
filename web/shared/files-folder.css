@@ -10,7 +10,7 @@
 .files-folder .breadcrumb-seg { font-size: 0.82rem; color: var(--text-muted); cursor: pointer; background: none; border: none; padding: var(--space-xs) var(--space-sm); border-radius: var(--radius-sm); transition: color 0.12s; }
 .files-folder .breadcrumb-seg:hover { color: var(--text); }
 .files-folder .breadcrumb-seg.active { color: var(--text); cursor: default; }
-.files-folder .breadcrumb-sep { color: var(--text-dim); font-size: 0.75rem; }
+.files-folder .breadcrumb-sep { color: var(--text-muted); font-size: 0.75rem; }
 .files-folder .file-info { font-size: 0.72rem; color: var(--text-muted); white-space: nowrap; }
 .files-folder .btn-save { background: var(--accent); color: var(--text-on-accent); border: none; border-radius: var(--radius-sm); padding: var(--space-sm) var(--space-xl); font-size: 0.78rem; font-weight: 700; cursor: pointer; transition: opacity 0.12s; display: none; }
 .files-folder .btn-save:hover { opacity: 0.85; }
@@ -30,7 +30,7 @@
 .files-folder .tree-item.active { background: var(--bg-hover); color: var(--text); }
 .files-folder .tree-item .icon { width: 16px; text-align: center; flex-shrink: 0; font-size: 0.75rem; }
 .files-folder .tree-item .name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.files-folder .tree-item .size { font-size: 0.68rem; color: var(--text-dim); }
+.files-folder .tree-item .size { font-size: 0.68rem; color: var(--text-muted); }
 .files-folder .tree-item.dir .icon { color: var(--accent); }
 .files-folder .tree-children { display: none; }
 .files-folder .tree-children.open { display: block; }
@@ -39,7 +39,7 @@
 .files-folder .viewer-empty .empty-icon { font-size: 3rem; opacity: 0.3; }
 .files-folder .viewer-empty p { font-size: 0.88rem; }
 .files-folder .editor-wrap { flex: 1; display: flex; overflow: hidden; position: relative; }
-.files-folder .line-numbers { background: var(--bg-panel, #0d0d0d); color: var(--text-dim); font-family: 'JetBrains Mono', 'Fira Code', 'Cascadia Code', monospace; font-size: 0.82rem; line-height: 1.55; padding: var(--space-lg) var(--space-md); text-align: right; user-select: none; overflow: hidden; flex-shrink: 0; min-width: 48px; border-right: 1px solid var(--bg-secondary); }
+.files-folder .line-numbers { background: var(--bg-panel, #0d0d0d); color: var(--text-muted); font-family: 'JetBrains Mono', 'Fira Code', 'Cascadia Code', monospace; font-size: 0.82rem; line-height: 1.55; padding: var(--space-lg) var(--space-md); text-align: right; user-select: none; overflow: hidden; flex-shrink: 0; min-width: 48px; border-right: 1px solid var(--bg-secondary); }
 .files-folder .editor-textarea { flex: 1; background: transparent; color: var(--text); font-family: 'JetBrains Mono', 'Fira Code', 'Cascadia Code', monospace; font-size: 0.82rem; line-height: 1.55; padding: var(--space-lg); border: none; outline: none; resize: none; overflow: auto; tab-size: 4; white-space: pre; }
 .files-folder .editor-textarea.wrap { white-space: pre-wrap; word-wrap: break-word; }
 .files-folder .json-viewer { flex: 1; overflow: auto; padding: var(--space-lg) var(--space-xl); font-family: 'JetBrains Mono', 'Fira Code', monospace; font-size: 0.82rem; line-height: 1.55; }
@@ -53,7 +53,7 @@
 .files-folder .json-num { color: var(--json-num); }
 .files-folder .json-bool { color: var(--json-bool); }
 .files-folder .json-null { color: var(--text-muted); }
-.files-folder .json-toggle { cursor: pointer; color: var(--text-dim); user-select: none; display: inline-block; width: 16px; text-align: center; }
+.files-folder .json-toggle { cursor: pointer; color: var(--text-muted); user-select: none; display: inline-block; width: 16px; text-align: center; }
 .files-folder .json-toggle:hover { color: var(--text); }
 .files-folder .json-collapsed { display: none; }
 .files-folder .csv-viewer { flex: 1; overflow: auto; padding: var(--space-lg); }
@@ -73,10 +73,10 @@
 .files-folder .md-viewer ul, .files-folder .md-viewer ol { padding-left: var(--space-2xl); }
 .files-folder .md-viewer li { margin: var(--space-xs) 0; }
 .files-folder .md-viewer strong { color: var(--text); }
-.files-folder .md-viewer blockquote { border-left: 3px solid var(--accent); padding-left: var(--space-lg); color: var(--text-dim); margin: var(--space-lg) 0; }
+.files-folder .md-viewer blockquote { border-left: 3px solid var(--accent); padding-left: var(--space-lg); color: var(--text-muted); margin: var(--space-lg) 0; }
 .files-folder .unknown-viewer { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-xl); color: var(--text-muted); }
 .files-folder .unknown-viewer .file-icon { font-size: 4rem; opacity: 0.3; }
 .files-folder .unknown-viewer .file-name { font-size: 1.1rem; color: var(--text); }
 .files-folder .unknown-viewer .file-meta { font-size: 0.82rem; }
-.files-folder .unknown-viewer .note { font-size: 0.78rem; color: var(--text-dim); margin-top: var(--space-lg); }
-.files-folder .loading { color: var(--text-dim); font-size: 0.85rem; padding: var(--space-xl); text-align: center; }
+.files-folder .unknown-viewer .note { font-size: 0.78rem; color: var(--text-muted); margin-top: var(--space-lg); }
+.files-folder .loading { color: var(--text-muted); font-size: 0.85rem; padding: var(--space-xl); text-align: center; }
