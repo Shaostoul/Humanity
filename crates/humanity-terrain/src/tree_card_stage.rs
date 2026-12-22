@@ -17,8 +17,11 @@
 //! built, so a budget that runs out first shortens the stage honestly instead of promising cards.
 //! Past the card distance the cap is the planet's own, so base-only ground far away costs nothing
 //! new. Off where no tree can grow (the forest slider at 0, or a body whose data says its air is
-//! not breathable: the planet-level stand-in for "the vegetation pass can grow trees here", since
-//! the bake itself decides per tree from the imagery's colour and only Earth and Agartha grow any).
+//! not breathable: the planet-level stand-in for "the vegetation pass can grow trees here"). The bake
+//! itself asks nothing about air: it decides per tree from the ground's colour (`veg_biome_weight`).
+//! Of the shipped worlds Earth grows trees; Agartha's desert reads barren, so its floor only costs it
+//! patches (`agarthas_desert_grows_no_trees`); and the Moon's grey imagery passes the gate in places,
+//! where it should not (BUG-605).
 //!
 //! THE COUNTER ([`CardTally`]). What a frame's draw list carries: the drawn patches, the ones that
 //! carry cards, how many trees they carry as cards, and how many of those sit in patches that
@@ -250,5 +253,45 @@ mod tests {
         let over = DVec3::new(r + 1_650.0, 0.0, 0.0);
         let t = tally_from(&hill, over, r, 0.0, 1_500.0);
         assert_eq!(t.cards_in_window, 30, "a card patch on high ground counted out of the window");
+    }
+
+    /// AGARTHA'S DESERT GROWS NO TREES (BUG-604). The vegetation gate reads the ground's own
+    /// colour (`veg_biome_weight`), and a sand whose red is less than 1.40 times its green still
+    /// reads part vegetated. This runs the game's own harvest over the heightmap the game
+    /// synthesizes from the shipped file, on low land all round the planet, and then over the same
+    /// ground painted green: that one must grow trees, or finding none here would prove nothing.
+    #[test]
+    fn agarthas_desert_grows_no_trees() {
+        use crate::planet_chunks::{near_tree_instances, DetailNoise, ElevationSource, TREELINE_M};
+        let path = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data/planets/agartha.ron");
+        let text = std::fs::read_to_string(&path).expect("agartha.ron reads");
+        let desert: crate::planet::PlanetDef = ron::from_str(&text).expect("agartha.ron parses");
+        let mut green = desert.clone();
+        green.land_color = [0.18, 0.40, 0.28, 1.0];
+
+        let hm = crate::procedural_heightmap::synthesize(&desert);
+        let range_m = hm.max_meters() - hm.min_meters();
+        let detail = DetailNoise::new(7);
+        let src = ElevationSource::Heightmap { hm: &hm, detail: &detail, tiles: None, ocean: None };
+        let (mut spots, mut sand_trees, mut green_trees) = (0, 0, 0);
+        for lat in (-50..=50).step_by(5) {
+            for lon in (-180..180).step_by(5) {
+                let unit = crate::planet_heightmap::latlon_to_dir(lat as f32, lon as f32);
+                let elev_m = (hm.normalized_at(unit) - desert.sea_level) * range_m;
+                if !(50.0..TREELINE_M - 100.0).contains(&elev_m) {
+                    continue;
+                }
+                spots += 1;
+                let dir = unit.as_dvec3().normalize();
+                sand_trees += near_tree_instances(&desert, &src, None, dir, 200.0, 50).len();
+                green_trees += near_tree_instances(&green, &src, None, dir, 200.0, 50).len();
+            }
+        }
+        assert!(spots >= 10, "only {spots} spots of low land to look at");
+        assert!(green_trees > 0, "the same ground painted green grew no trees at {spots} spots");
+        assert_eq!(
+            sand_trees, 0,
+            "Agartha's desert grew {sand_trees} trees at {spots} spots of low land ({green_trees} on green ground)"
+        );
     }
 }
