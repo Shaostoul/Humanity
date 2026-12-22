@@ -44,12 +44,11 @@ pub fn placed(id: &str) -> String {
     }
 }
 
-#[cfg(test)]
+#[cfg(all(test, feature = "native"))]
 mod tests {
     use super::*;
 
     /// A notice names a garden bed in the person's language, and English keeps the id's words.
-    #[cfg(feature = "native")]
     #[test]
     fn a_bed_is_named_in_the_persons_language() {
         assert_eq!(placed("grow_bed_2"), "grow bed 2");

@@ -215,7 +215,6 @@ pub(super) fn kind_words(things: &Things, r: Ref) -> Vec<String> {
 
 /// "Plants  ·  Vegetable": a thing's list and kind on one line.
 fn where_line(things: &Things, r: Ref, with_list: bool) -> String {
-    let t_ = things.thing(r);
     let mut parts: Vec<String> = Vec::new();
     if with_list {
         parts.push(cat_word(&things.categories[r.cat].id).to_string());

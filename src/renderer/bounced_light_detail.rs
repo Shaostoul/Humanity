@@ -21,7 +21,7 @@
 //! "Ambient", has a cap of 0: no probes, one colour per room from its own
 //! lamps and windows (`room_probes::room_ambient`).
 
-use humanity_core::i18n;
+use humanity_core::words as i18n;
 use super::room_probes::{
     AtlasLayout, ProbeBudget, ATLAS_WIDTH, DEPTH_TILE, IRR_TILE, MAX_PROBE_SPACING_M, MAX_TOTAL_PROBES, PROBE_SPACING_M,
 };
