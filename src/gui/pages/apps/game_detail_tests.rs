@@ -6,7 +6,6 @@
 // records, and a web page asked for is only in egui's output. Each test was seen failing once on
 // purpose; what it saw red is at the test.
 
-use super::game_detail as detail;
 use super::games::{self as g, order_of};
 use super::tests::{at, click, click_at, count, ctx_and_theme, exact, frame, in_row, open_details, page_with, pictures_in, read_in, settled, texts};
 use super::*;
