@@ -27,6 +27,14 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-21, "Opened, a Commons room waits for the server you are on" (BUG-603, GitHub #84)
+
+What a person sees: opening a room under Commons in the desktop app says "Loading this room's
+newest messages from your server…" until the server it is on answers, instead of showing another
+server's old lines for a second and then jumping. docs/design/federation-ux.md and docs/FEATURES.md
+were updated in the commit. To update: data/help/topics.json's "Shared rooms (the Commons)" line
+could say that a room just opened says it is loading until the server you are on answers.
+
 ### 2026-12-21, "The #feedback room takes long feedback from anyone: a channel's own longest line" (BUG-602, GitHub #85)
 
 What a person sees: a first-time visitor can post up to 10,000 characters in #feedback (before,

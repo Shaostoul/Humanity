@@ -282,6 +282,7 @@ window.HOS_I18N_EN = {
     "type_message": "Type a message...",
     "rows": {
       "commons_empty": "No messages here yet. History from your servers loads in the background; new posts appear as they arrive.",
+      "commons_loading": "Loading this room's newest messages from your server…",
       "copy_text_hint": "Copies the words of this message, so you can paste them somewhere else.",
       "delete_admin": "Delete (admin)",
       "delete_admin_hint": "Deletes this message for everyone in the channel, as one of this server's moderators. This cannot be undone.",

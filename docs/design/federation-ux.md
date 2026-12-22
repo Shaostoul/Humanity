@@ -18,6 +18,9 @@ carrier's lines and each parked carrier's from the active carrier's oldest line 
 active carrier has older posts to read (`commons_horizon` in `src/gui/pages/chat/commons.rs`,
 applied in `src/gui/pages/chat/rows.rs` `in_conversation`), and it is read back through the active
 carrier (`src/gui/pages/chat/room_history.rs`, READING BACK).
+**Checked against the code 2026-12-21 (BUG-603, GitHub #84):** until the active carrier's first read
+of the room has come, the view shows none of a parked carrier's lines and says it is loading
+(`first_read_pending` in `src/gui/pages/chat/commons.rs`; the words in `rows.rs` `draw`).
 **Checked against the code 2026-12-20 (BUG-580):** each server's history of a shared room serves the
 copies of linked servers' posts with its own (`load_channel_page` in
 `src/relay/storage/channels.rs`), bots' posts travel (`post_as_bot` in `src/relay/api.rs`), and a
@@ -124,6 +127,17 @@ Rules:
   Watchdog posts of 2026-11-04/05 at its top, united-humanity.us's changelog
   below them out of sight when the list was drawn at its top, and each page
   read back went in below that block, not above ("it keeps clearing").
+- **Opened, a Commons room waits for the active carrier's first read** (BUG-603,
+  GitHub #84, 2026-12-21). Until the server the app is on has answered its
+  read of the room (three requests in a row, about a second), the view shows
+  none of a parked carrier's lines and says it is loading. Before, there was
+  no horizon until that answer, so the view was the parked carrier's kept
+  lines alone, which may be old ones, then swapped for the newest page: the
+  operator, opening Commons #global, "it starts with old messages seen here,
+  then after a second or so it switches to the current but, flickers a bunch
+  as it is doing so." A read that fails, or a server the app is on that is not
+  connected, is not waited for: the parked carriers' lines show, so a room
+  never stands empty because one of its servers did not answer.
 - **A room's history holds every linked server's posts** (BUG-580,
   2026-12-20). Each server's history of a shared room serves the copies of
   its linked servers' posts with its own, a bot's post (Deploy Bot's release

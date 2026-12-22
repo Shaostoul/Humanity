@@ -139,7 +139,10 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, activ
                         .color(theme.text_primary()),
                 );
                 ui.add_space(8.0);
-                let hint = if commons_room_of(&active_channel).is_some() {
+                let hint = if room.is_some_and(|room| super::commons::first_read_pending(state, room)) {
+                    // The active server's first read of the room is on its way (GitHub #84).
+                    humanity_core::i18n::t("chat.rows.commons_loading")
+                } else if commons_room_of(&active_channel).is_some() {
                     humanity_core::i18n::t("chat.rows.commons_empty")
                 } else {
                     humanity_core::i18n::t("chat.rows.room_empty")
