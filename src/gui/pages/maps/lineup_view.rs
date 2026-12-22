@@ -25,7 +25,7 @@ use std::time::{Duration, Instant};
 
 use egui::{Align2, Color32, FontId, Pos2, Rect, RichText, Sense, Stroke, Vec2};
 use humanity_core::i18n::{t, t_dyn, tf};
-use humanity_ship::ship_gen::{self, GenData, Head, Order, Parking, Refusal, RingShape, RingSize, Roof, Shape, Shield, ShipPlan, Tail, VaultLayout, VaultsRun, ZoneKinds};
+use humanity_ship::ship_gen::{self, arch_height, Front, GenData, Head, Order, Parking, Refusal, RingShape, RingSize, Roof, Shape, Shield, ShipPlan, Tail, VaultLayout, VaultsRun, ZoneKinds};
 
 use crate::gui::theme::Theme;
 use crate::gui::widgets;
@@ -270,6 +270,18 @@ fn cut_rects<'a>(plan: &'a ShipPlan, data: &'a GenData, m_per_px: f64) -> Vec<Cu
                     }
                 }
             },
+            // The glass front wall lies in the cut as an arch bowed toward the bow, drawn in steps
+            // as the roof's are. Its bars lie along that line, so the glass shows them.
+            Shape::FrontGlass { x, r_in, r_out, bow_m } => {
+                const STEPS: usize = 24;
+                let step = (r_out - r_in) / STEPS as f64;
+                for k in 0..STEPS {
+                    let (a, b) = (r_in + k as f64 * step, r_in + (k + 1) as f64 * step);
+                    let at = x - arch_height((a + b) / 2.0 - (r_in + r_out) / 2.0, r_out - r_in, bow_m);
+                    layers[0].push(CutRect { x0: at - min_m, x1: at, r0: a, r1: b, kind, part: i, shell: true, shared: None });
+                }
+            }
+            Shape::FrontBars { .. } => {}
             Shape::RingsAlong { x0, pitch_m, count, width_m, r_in, r_out } => {
                 if width_m < min_m || count > MAX_REPEATS {
                     continue;
@@ -684,12 +696,12 @@ fn order_panel(ctx: &egui::Context, theme: &Theme, lineup: &mut LineupState, mat
             if widgets::Button::secondary(t("ship_gen.lineup.shape_band")).active(!drum).hint("ship_gen.lineup.shape_band_hint").show(ui, theme) && drum {
                 // Master plan 3.21.3's vaults, gutters 30 m up, rising 36 m more, turned round the
                 // ring over every third street (1.21).
-                edit.order.shape = RingShape::Band { roof: Roof::Vaults { runs: VaultsRun::Round { streets_per_vault: 3 }, rise_m: 36.0, spring_m: 30.0 } };
+                edit.order.shape = RingShape::Band { roof: Roof::Vaults { runs: VaultsRun::Round { streets_per_vault: 3 }, rise_m: 36.0, spring_m: 30.0 }, front: Front::Glazed };
             }
         });
         // Which way a glass roof's vaults run (master plan 1.21, question 40): both built from the
         // same members, to compare by eye.
-        if let RingShape::Band { roof: Roof::Vaults { runs, .. } } = &mut edit.order.shape {
+        if let RingShape::Band { roof: Roof::Vaults { runs, .. }, front } = &mut edit.order.shape {
             ui.horizontal(|ui| {
                 ui.label(t("ship_gen.lineup.vaults_run"));
                 let along = matches!(runs, VaultsRun::Along { .. });
@@ -700,6 +712,19 @@ fn order_panel(ctx: &egui::Context, theme: &Theme, lineup: &mut LineupState, mat
                 if widgets::Button::secondary(t("ship_gen.lineup.vaults_round")).active(!along).hint("ship_gen.lineup.vaults_round_hint").show(ui, theme) && along {
                     // Valleys over every third street (master plan 1.21).
                     *runs = VaultsRun::Round { streets_per_vault: 3 };
+                }
+            });
+            // What faces the open bow (master plan 1.21, question 40): glass with its promenade, or a
+            // steel wall as every other end of a ring has.
+            ui.horizontal(|ui| {
+                ui.label(t("ship_gen.lineup.front"));
+                for (kind, word, hint) in [
+                    (Front::Glazed, "ship_gen.lineup.front_glazed", "ship_gen.lineup.front_glazed_hint"),
+                    (Front::Steel, "ship_gen.lineup.front_steel", "ship_gen.lineup.front_steel_hint"),
+                ] {
+                    if widgets::Button::secondary(t(word)).active(*front == kind).hint(hint).show(ui, theme) {
+                        *front = kind;
+                    }
                 }
             });
         }

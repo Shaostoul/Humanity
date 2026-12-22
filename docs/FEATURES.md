@@ -3977,6 +3977,12 @@ sized for its 225 m end vaults.
   with no mullions; every glass face coated and three panes bonded into one block, so the glass
   passes 86% of the view at 15 degrees up where four bare panes passed 11%, drawn by the angle it
   is seen at (`looks.ron`'s `surfaces` and `coated`).
+- **A glass front wall and its promenade** (2026-12-22, master plan 1.21, question 40): the first
+  ring's wall facing the ship's open bow is glass from the grass to the roof's edge, 30 m tall and
+  bowed out 4.5 m on 15 cm bars the air pulls straight along, with the end street paved behind it as
+  a promenade: the ring's one view of the planet or star the ship faces. The order's `front`
+  (`Glazed` or `Steel`) and the Maps lineup's two buttons choose it. It cannot be walked to yet: the
+  floor is walked only near the drawn homes, 1.3 km away.
 - **The underside** (2026-12-19): a 55 m hangar under each pair of facing homes, round the ring
   (`gen_rules.ron`'s `stack.hangar_m`), 13 m tall (still a proposal), and between the hangars
   19 m strips under the homes' backs for their lifts and pods. Since 2026-12-22 tram lines run along
@@ -3986,9 +3992,9 @@ sized for its 225 m end vaults.
   ring, 4,682 m across and 30 m off it, the bow open (master plan 1.18: one disc a train, so one side
   of the ship always looks out at the stars, a planet or the Sun). Dry by master plan 1.16 (no
   shield water anywhere on the train): its steel frame alone, with no skirt and no collar
-  (`tail: Disc` in the order; sizes in `gen_rules.ron`'s `discs`). The ship is 5,450 m long and
+  (`tail: Disc` in the order; sizes in `gen_rules.ron`'s `discs`). The ship is 5,455 m long and
   0.89 Gt (0.74 until question 39's heavier roof, 2026-12-21). Raising `water_m` to 10 m gives the
-  disc 3.22.5's water face, skirt and collar back (5,460 m, 1.10 Gt). Compare ships has a "Tail" row: open or the disc.
+  disc 3.22.5's water face, skirt and collar back (5,465 m, 1.10 Gt). Compare ships has a "Tail" row: open or the disc.
 - **The colony orders removed** (2026-12-19): the 10,000, 100,000 and 1,000,000 colony modules'
   order files are gone; the row of every size (Z, F9) shows the sector car, Drum 1 train and the
   steel ship. The generator's tests build the three colony sizes in code, so the master plan's

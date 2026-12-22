@@ -220,7 +220,8 @@ switch on). The three files that decide how your ship is built and drawn, `gen_r
   radius in metres), `rings_per_car`, `cars`, `shape` (a `Drum` with flat end caps, or a `Band`
   with a ribbed glass roof, whose `runs` says which way its vaults run: `Round(streets_per_vault:
   3)`, round the ring over every third street, which the steel ship has, or `Along(blocks_per_vault:
-  1)`, along the ring one block wide), `gravity_g`, `shield` (the water riding each ring, a still shell, or
+  1)`, along the ring one block wide, and whose `front` says what the wall at the ship's open front is:
+  `Glazed`, glass with a promenade along it, which the steel ship has, or `Steel`), `gravity_g`, `shield` (the water riding each ring, a still shell, or
   `Bare`: no water on the rings, which the steel ship has),
   `hull_material`, `head` (a locomotive at the front, or `None`: the front left open, which the
   steel ship has) and `tail` (`Disc`: a still disc past the last ring, which the steel ship has, or
@@ -506,6 +507,10 @@ block of plots, its ribs crossing the view of the ends. Either way the steel is 
 - `roof_arch_width_m` (1), `roof_arch_depth_m` (3) and `roof_arch_wall_m` (0.04): the deep arch
   over each pair of columns, a steel box that holds the roof up when the air is out (before a ring
   is filled, or after a breach). A placeholder size until the ship's structure is worked out.
+- `front_bow_of_height` (0.15): how far a glass front wall bows out at its middle, as a share of its
+  height. The steel ship's is 30 m tall, so it bows out 4.5 m. A flatter wall (a smaller number) needs
+  thicker bars, a rounder one thinner; the ship works out how thick each must be (15 cm as shipped)
+  and draws them so. A front of `Steel` ignores this number.
 
 The roof's weight in the ship's sums comes from these: the glass, the ribs and the deep arches
 (about 1.24 tonnes a square metre of roof as shipped).

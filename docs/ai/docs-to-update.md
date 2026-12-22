@@ -27,6 +27,16 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-22, "The first ring's front wall is glass, with a promenade" (ship generator, master plan 1.21, question 40)
+
+What a person sees: the wall at the steel ship's open front is glass, bowed out, with a paved street
+along it; on the Maps page the ship lineup has a "Front wall" choice, Glass or Steel. Nobody can walk
+there yet (1.3 km from the homes that are drawn). Updated in the commit: ship-generator.md,
+FEATURES.md, the modder guide ship-and-home.md and its Library copy, and a dated line in
+mothership-master-plan.md 1.21. Out of date: that plan's 1.19 and item 3 of 1.21 give the wall's
+figures at 66 m tall (0.38 to 0.76 Mt, 33 degrees up from 100 m back); built, it is 30 m tall
+(0.34 Mt, 17 degrees). A story or guide that lists places worth visiting can name the promenade.
+
 ### 2026-12-22, the ship's shared places breathe the ring's own air
 
 "The Commons and the streets breathe the ring's air" (fleet design lane). The Commons, the streets and the

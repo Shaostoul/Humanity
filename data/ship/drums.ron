@@ -78,7 +78,7 @@
     // wide (a 0.3 m rib within about 230 m of the eye, a 1.5 m column within about 1.1 km); past
     // that the glass's own lines carry the ribs. A role the plan lays out as bars or posts round the
     // axis can be added (the spokes are "spokes"; rings of members, such as the hoop ribs, cannot yet).
-    members: ["roof_ribs", "gutters", "roof_columns", "roof_arches"],
+    members: ["roof_ribs", "gutters", "roof_columns", "roof_arches", "front_bars"],
     materials: [
         // The pressure hull and its walls: the order's own material.
         (role: "hull", material: "hull"),
@@ -101,6 +101,11 @@
         // A band's glass roof: two pressure panes of laminated glass, 100 to 180 kg a square metre of
         // roof (master plan 3.21, glass-roof.js); 150 kg at 2,500 kg a cubic metre is 60 mm.
         (role: "roof", material: "glass_laminated", thickness_m: Some(0.06)),
+        // The glass front wall facing the open bow (master plan 1.21): the roof's panes, and its bars
+        // in the roof's dark bronze. The promenade along it is the end street, paved.
+        (role: "front_glass", material: "glass_front", thickness_m: Some(0.06)),
+        (role: "front_bars", material: "dark_bronze_steel"),
+        (role: "promenade", material: "paving"),
         // Under the grass: soil on the deck's plate, the underside's air, the floor zone's tanks.
         // The deck: grass and soil on top, its steel plate underneath (seen from the underside).
         (role: "deck", material: "soil_on_steel_deck", skin: Some("steel_panel"), shows: [Inner]),

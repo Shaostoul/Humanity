@@ -218,6 +218,16 @@
         roof_arch_width_m: 1.0,
         roof_arch_depth_m: 3.0,
         roof_arch_wall_m: 0.04,
+        // THE GLASS FRONT WALL (an order's `front: Glazed`; master plan 1.19 and 1.21, question 40:
+        // "I definitely want to keep this. Great idea."): the first ring's wall facing the open bow
+        // is the roof's panes between upright round bars, one every roof_rib_every_m round. A flat
+        // glass wall would need girders metres deep against the air, so it bows out: the air then
+        // pulls its bars evenly along their length, as it does the roof's ribs, and they stay
+        // slim. This is how far it bows at its middle over its height: 0.15, the research's 10 m
+        // over 66 m (judgement). Each bar is as thick as that pull needs, to the next centimetre
+        // (sizing::front_wall): 30 m tall on the steel ship it bows 4.5 m, a radius of 27 m, 5.5 MN a
+        // bar, 15 cm across at 313 MPa of the roof steel's 355 (derived).
+        front_bow_of_height: 0.15,
         // So the roof weighs 1,240 kg a square metre of roof (sizing::roof_kg_m2): 675 kg of glass,
         // 445 of ribs and 120 of deep arches, about 1.32 t a square metre of floor under the steel
         // ship's flat vaults (1.07 m2 of roof a m2 of floor). Before question 39 one judgement of

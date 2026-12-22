@@ -96,7 +96,8 @@ An order is a few lines. The steel ship, the world ship (comments shortened):
     size: Radius(2286.0),            // or HomesPerRing(n): the generator finds the smallest radius
     rings_per_car: 2,                // rings come in pairs that spin opposite ways (3.17.2)
     cars: 1,                         // pairs in a train (Drum 1 is 3)
-    shape: Band(roof: Vaults(runs: Round(streets_per_vault: 3), rise_m: 36.0, spring_m: 30.0)),  // or Drum
+    // or Drum; front: what faces the open bow, Glazed or Steel (master plan 1.21)
+    shape: Band(roof: Vaults(runs: Round(streets_per_vault: 3), rise_m: 36.0, spring_m: 30.0), front: Glazed),
     gravity_g: 1.0,
     shield: Bare,                    // or OnRing, or StillShell (master plan questions 18 and 31)
     hull_material: "steel_s690ql",   // an id in gen_rules.ron's hull_materials
@@ -135,7 +136,7 @@ the disc's own pass), and there is no skirt and no collar: the bow and the 80 m 
 rings are open. The disc is where the yard, the docks, the drive, the jump core, the hub and the
 still homes are to stand (1.18), and none of that is designed in the generator yet, so the frame is
 a plain plate until the disc's own pass (section 9, rung 5). It is no air closure, since each ring's
-own edge walls hold its air. The ship is 5,450 m long and 0.89 Gt: the hull 455 Mt, the floor and
+own edge walls hold its air. The ship is 5,455 m long and 0.89 Gt: the hull 455 Mt, the floor and
 soil 305, the roof 101, the disc's frame 26 and the air 5 (measured 2026-12-21). Question 39's
 roof, 2 m panes on round bars over deep arches, weighs 1,240 kg a square metre of roof, 1.32 t a
 square metre of floor where the judgement before it was 0.3, and the hull carries what the roof
@@ -145,7 +146,7 @@ panes at 0.79 to 0.84 Gt counting the thicker glass alone (`rib-view.js`); the g
 the bars and the deep arches as well. Every size is a value in `gen_rules.ron`'s `discs`. Raising `water_m` to 3.22.5's
 10 m gives the disc its water back: a water face outward (`disc_water`), a skirt of water 120 m back
 from the disc over the last ring and a 120 m collar over the gap between the rings, both 45 to 55 m
-past the floor; then the ship is 5,460 m long, the disc, skirt and collar 233 Mt and the whole ship
+past the floor; then the ship is 5,465 m long, the disc, skirt and collar 233 Mt and the whole ship
 1.10 Gt. The Compare ships form's "Head" row picks none or a locomotive, its "Tail" row none or the
 disc. Planned with the disc's design (1.19, the fleet design's): a light still mast on the spine's
 bow end for the collector's turning mirror and the jump field's second pole.
@@ -802,8 +803,31 @@ cells across and along, never one size in code. Rung 2 below waits for the third
      roof (`runs`), both ways drawn from the same members; the Maps page's lineup changes it with
      two buttons. The glass coated and laminated to four surfaces, drawn passing light by the angle
      it is seen at.
-   - **Still to build:** the bow ring's glazed front wall and its promenade (1.21, decided); the
-     observatory dome on the bow mast's tip (1.21, decided, with the mast).
+   - **Built 2026-12-22 (question 40, master plan 1.21): the glass front wall and its promenade.**
+     An order's `front: Glazed` makes the first ring's fore edge wall glass from the grass to the
+     wall's top, steel below. The Maps page's lineup changes it with two buttons.
+     - **Bowed out, not flat:** a flat glass wall 30 m tall would need girders metres deep against
+       the air. Bowed 4.5 m (`gen_rules.ron`'s `front_bow_of_height`, 0.15, the research's 10 m
+       over 66 m), its upright round bars, one every 2 m, are pulled evenly along their length as
+       the roof's ribs are. `sizing::front_wall` makes each as thick as that pull needs: 15 cm.
+     - **What stands with it:** a beam round its top, which the end vault springs from, on a row of
+       columns where the roof's columns stand round; and the end street paved from the glass to
+       the first homes' plots (the part `promenade`). The ring starts 4.71 m farther aft, so
+       the ship still starts at 0.
+     - **Its weight:** 0.34 Mt of glass and bars in place of 2.4 Mt of steel (derived), counted
+       with the roof. Not counted in the spin, where it is under 0.1%.
+     - **Not yet:** walking to it (the bow is 1.3 km from the homes that are drawn, and the floor
+       is walked only near them), the panes darkening when the bow faces the star (1.19), seats and
+       rails, and the light it lets in.
+     - **Checked by:** `ship_gen_the_first_rings_front_wall_is_glass_over_a_promenade` and
+       `ship_shell_front_bars_follow_their_glass`.
+   - **Long thin surfaces split along their length (2026-12-22).** A patch used to split both ways at
+     every level, so an edge wall 30 m tall and 14 km round was cut into slivers, and the front's
+     bars, 4.5 m deep, would have stood 512 patches deep. While a surface's patches are four times
+     longer than wide or more, a split now makes four along the longer way
+     (`ShellSurface::strips`); after that, quarters as before
+     (`ship_shell_long_thin_surfaces_split_along_their_length`).
+   - **Still to build:** the observatory dome on the bow mast's tip (1.21, decided, with the mast).
 5. **Hubs, the locomotive, hangars, reactors, radiators and the stern;** cars that couple and
    uncouple (3.17.5).
    - **Built 2026-12-19:** the hangars under the homes (section 3) and the discs as dry plates.

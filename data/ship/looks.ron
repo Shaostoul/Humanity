@@ -97,6 +97,11 @@
         // operator, 2026-12-20: "Can we make the railings dark or something? While they're bright
         // they make it almost impossible to see outside the roofs.").
         (material: "dark_bronze_steel", pattern: Smooth, colour: (46, 42, 38), roughness: 0.5),
+        // The glass front wall facing the open bow (master plan 1.21): the roof's panes, their lines
+        // up the wall 16 cm wide where its 15 cm bars stand, one every 2 m round.
+        (material: "glass_front", pattern: Grid, colour: (22, 34, 40), second: Some((46, 42, 38)), roughness: 0.05, size_m: (3.0, 2.0), line_mm: (20, 160), variation: 0.05, alpha: 0.05, surfaces: 4, coated: true),
+        // The promenade along it: the streets' concrete, laid as 1 m slabs.
+        (material: "paving", pattern: Grid, colour: (164, 163, 158), second: Some((118, 117, 112)), roughness: 0.85, size_m: (1.0, 1.0), line_mm: (8, 8), variation: 0.25),
         // The ground: grass and soil over the deck's plate, in patches up to 30 m.
         (material: "soil_on_steel_deck", pattern: Mottle, colour: (74, 104, 48), second: Some((104, 84, 60)), roughness: 0.9, size_m: (30.0, 0.0), variation: 0.6),
         // The homes' cells: the homes themselves stand there (goal 3, 2026-12-18: your home and the

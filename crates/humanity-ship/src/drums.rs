@@ -393,7 +393,7 @@ mod tests {
         let keep = drums.patches.cache_params(true);
         let half = atan(tan(fov / 2.0).hypot(tan(fov / 2.0) * 16.0 / 9.0));
         let mut cache: PatchCache<()> = PatchCache::default();
-        let run = |cache: &mut PatchCache<()>, cam: DVec3, look: DVec3| {
+        let run = |cache: &mut PatchCache<()>, keep: &CacheParams, cam: DVec3, look: DVec3| {
             let look = look.normalize();
             // The view as a cone round the look, as wide as the screen's corners.
             let visible = |c: DVec3, r: f64| {
@@ -403,28 +403,34 @@ mod tests {
             };
             // A frame's builds: as many as the selection asks for (the engine's 2 ms build anything
             // from a few to its 48 requests).
-            cache.step(&shell, cam, &visible, &params, &keep, &mut |_| true, &mut |_, _| Some(()), &mut |_| {})
+            cache.step(&shell, cam, &visible, &params, keep, &mut |_| true, &mut |_, _| Some(()), &mut |_| {})
         };
         // The ring's axis runs along x through (at.y, at.z); his home is at the bottom, so up is +y.
         let rp = &plan.rings[0];
         let home = DVec3::new(drums.home_at.0, drums.home_at.1, drums.home_at.2);
-        // Flying round: along the ring and up toward the axis, a few frames at each place.
+        // Flying round: along the ring and up toward the axis, a few frames at each of twelve places.
         for k in 0..12 {
             let turn = k as f64 * 0.5;
             let (s, c) = sin_cos(turn);
-            let lift = 0.15 + 0.06 * k as f64;
-            let cam = DVec3::new(home.x + (k as f64 - 6.0) * (rp.x1 - rp.x0) / 14.0, at.y - rp.radius_m * (1.0 - lift) * c, at.z + rp.radius_m * (1.0 - lift) * s);
+            let lift = 0.15 + 0.06 * (k % 12) as f64;
+            let cam = DVec3::new(home.x + ((k * 5 % 12) as f64 - 6.0) * (rp.x1 - rp.x0) / 14.0, at.y - rp.radius_m * (1.0 - lift) * c, at.z + rp.radius_m * (1.0 - lift) * s);
             for _ in 0..20 {
-                run(&mut cache, cam, DVec3::new(0.3, c, -s) + DVec3::new(0.0, s, c));
+                run(&mut cache, &keep, cam, DVec3::new(0.3, c, -s) + DVec3::new(0.0, s, c));
             }
         }
-        assert!(cache.built.len() > keep.cap, "the flight built past the cache's cap ({} kept, cap {})", cache.built.len(), keep.cap);
+        // Now a cache too small for the flight, which must let go: the shipped cap held it all from
+        // 2026-12-22, when long thin surfaces began to split along their length (until then these
+        // twelve places filled it), and a cache with room to spare never shows the flicker.
+        let full = cache.built.len();
+        let keep = CacheParams { cap: full / 2, ..keep };
+        assert!(full > 1000, "the flight built the ship ({full} patches)");
         // Sitting still 60 m over his home, looking along the ring and a little up at the far side.
         let cam = home + DVec3::new(17.0, 60.0, 27.0);
         let look = DVec3::new(0.0, 0.35, 1.0);
-        let frames: Vec<_> = (0..(3 * keep.idle_frames as usize)).map(|_| run(&mut cache, cam, look)).collect();
+        let frames: Vec<_> = (0..(3 * keep.idle_frames as usize)).map(|_| run(&mut cache, &keep, cam, look)).collect();
         let whole = frames.iter().position(|f| f.builds == 0).expect("the still camera's view is built");
         assert!(whole < keep.idle_frames as usize / 2, "the view was whole in {whole} frames");
+        assert!(frames.iter().any(|f| f.let_go > 0), "the cache was past its cap and let the flight's patches go");
         let first = &frames[whole];
         assert!(first.sel.draws.len() > 100, "the ship is drawn ({} patches)", first.sel.draws.len());
         for (n, f) in frames.iter().enumerate().skip(whole) {
