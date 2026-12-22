@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-2189 Rust files (1,034,098 lines) under `src/` and `crates/*/src/`; 232 JavaScript files (140,255 lines) under `web/`.
+2199 Rust files (1,037,242 lines) under `src/` and `crates/*/src/`; 232 JavaScript files (140,308 lines) under `web/`.
 
 ## Folders
 
@@ -26,13 +26,13 @@
 - `crates/humanity-dm/src/` (4 files)
 - `crates/humanity-music/src/` (52 files)
 - `crates/humanity-protocol/src/` (55 files)
-- `crates/humanity-ship/src/` (61 files)
+- `crates/humanity-ship/src/` (62 files)
 - `crates/humanity-ship/src/crowd_nav/` (7 files): CROWD NAVIGATION (rung 1, 2026-11-13; the whole plan is docs/design/crowd-navigation.md): people who walk somewhere, through doors, round...
 - `crates/humanity-ship/src/machines/` (6 files): Data-driven machine layout for the 3D home (First-Playable groundwork, v0.427).
 - `crates/humanity-ship/src/ship_gen/` (5 files): The SHIP GENERATOR: every size of colony ship from one short order (docs/design/ship-generator.md).
 - `crates/humanity-ship/src/station/` (5 files): Crewed stations: the player's homestead as a real orbiting, pointed object.
-- `crates/humanity-systems/src/` (92 files)
-- `crates/humanity-systems/src/ai/` (1 files): AI system, behavior state machine for NPCs and creatures.
+- `crates/humanity-systems/src/` (97 files)
+- `crates/humanity-systems/src/ai/` (3 files): AI system, behavior state machine for NPCs and creatures.
 - `crates/humanity-systems/src/combat/` (3 files): Combat system, damage processing, hit detection, death, status effects.
 - `crates/humanity-systems/src/construction/` (10 files): Construction system: blueprint placement, building progress, snap grid.
 - `crates/humanity-systems/src/crafting/` (10 files): Crafting system, recipe validation, crafting queue, and output production.
@@ -54,7 +54,7 @@
 - `src/assets/` (4 files): Asset manager, loads and caches game data with hot-reload support.
 - `src/base/` (10 files): The base service: `HumanityOS --background` (docs/design/base-service.md; rung 0, the skeleton, 2026-12-15).
 - `src/config/` (8 files): Persistent configuration for the native desktop app.
-- `src/engine/` (260 files): Satellites of the native app's main module, extracted from lib.rs (v0.932, tiers A+B of docs/dev/code-structure-plan.md).
+- `src/engine/` (261 files): Satellites of the native app's main module, extracted from lib.rs (v0.932, tiers A+B of docs/dev/code-structure-plan.md).
 - `src/engine/crossing_tests/` (26 files): TESTS OF THE CRATES BELOW, TOGETHER WITH THE ENGINE (the crate split, 2026-10-31, docs/design/crate-split.md, "Not counted, and needed be...
 - `src/engine/mcp/` (6 files): The dev MCP endpoint (2026-10-22): the running game serves the Model Context Protocol on 127.0.0.1, so an AI session drives and inspects...
 - `src/engine/screens/` (9 files): In-world screens (rungs 1 and 2 of the screens ladder, docs/design/in-world-screens.md): the engine side of a native egui page shown on a...
@@ -109,7 +109,7 @@
 - `src/relay/handlers/` (82 files): Handler submodules for the relay server.
 - `src/relay/storage/` (94 files): SQLite persistence for relay message history and peers.
 - `src/relay/transport/` (2 files): Transport layer (Phase 7b, LoRa mesh stub).
-- `src/renderer/` (87 files): Renderer, the `Renderer` struct, its construction, and its registries.
+- `src/renderer/` (88 files): Renderer, the `Renderer` struct, its construction, and its registries.
 - `src/renderer/shader_loader/` (1 files): WGSL shader loading with optional hot-reload (native only).
 - `src/software/` (7 files): The readers of the Apps page's "Other programs" (2026-10-19; the operator: "What if we make the tools page like the games page?
 - `src/updater/` (21 files): Auto-updater: checks GitHub Releases for new versions, notifies user, downloads and replaces binary.
@@ -183,8 +183,8 @@
 - `debug.rs` (125): In-app debug console: captures log messages for display in an egui overlay. Main items: push_debug, drain_debug_log, draw_debug_console.
 - `det_math.rs` (296): DETERMINISTIC MATHS: the same bits on every computer (BUG-426, 2026-11-28). Main items: Float, exp, exp2, exp_m1, ln, ln_1p, log2, log10 (+19 more).
 - `dev_travel.rs` (368): Dev travel math (v0.791.x, Dev > Dev > Travel) - pure helpers for the teleport tool that lets the operator inspect any solar body up close. Main items: teleport_viewpoint, look_angles, look_dir, planet_spin_from_time, frame_lock_capture, frame_lock_ship_pos, format_multiplier, VIEW_DISTANCE_RADII.
-- `embedded_data.rs` (1318): Compile-time embedded data files for offline operation. Main items: LoadReport, shipped_home_design, own_home_text, get_embedded, read_data_or_embedded, load_data_or_embedded, load_text_or_embedded, note_builtin_copy (+185 more).
-- `frame_costs.rs` (1403): Live per-system resource measurement (resource budgets, increment 1 - MEASURE; see `docs/design/resource-budgets.md`). Main items: GpuTiming, Entry, Snapshot, Spike, StageTimer, gpu_id_has_cpu_twin, spikes, thread_times (+37 more).
+- `embedded_data.rs` (1338): Compile-time embedded data files for offline operation. Main items: LoadReport, shipped_home_design, own_home_text, get_embedded, read_data_or_embedded, load_data_or_embedded, load_text_or_embedded, note_builtin_copy (+190 more).
+- `frame_costs.rs` (1406): Live per-system resource measurement (resource budgets, increment 1 - MEASURE; see `docs/design/resource-budgets.md`). Main items: GpuTiming, Entry, Snapshot, Spike, StageTimer, gpu_id_has_cpu_twin, spikes, thread_times (+37 more).
 - `i18n_texts.rs` (408): The longer texts in the person's language (2026-12-21, docs/design/words-i18n.md section 10): the dictionary, the help topics, the how-tos, the Library's documents, and any other words that live in... Main items: data, json, said, markdown.
 - `i18n.rs` (827): Every word a person reads in the app, by key, from `data/i18n/<language>.json` (the ELI5 mandate, docs/PRIORITIES.md TIER 3). Main items: Segment, plain, segments, fingerprint, t, t_dyn, t_marked, t_marked_dyn (+13 more).
 - `lib.rs` (153): humanity-core: the bottom of the stack, which every other crate of the workspace uses (the crate split, docs/design/crate-split.md; its card is docs/crates/humanity-core.md).
@@ -231,7 +231,7 @@
 
 ## crates/humanity-core/src/ecs/
 
-- `components.rs` (1898): Core ECS components shared across all game systems. Main items: Transform, Velocity, PhysicsBody, Renderable, Name, Health, Vitals, EnvironmentContext (+98 more).
+- `components.rs` (1916): Core ECS components shared across all game systems. Main items: Transform, Velocity, PhysicsBody, Renderable, Name, Health, Vitals, EnvironmentContext (+101 more).
 - `cosmos.rs` (498): Cosmos position model, Phase 2 of the cosmos architecture (v0.202.0). Main items: VesselId, PocketId, ContainerRef, PositionInUniverse, VesselMeta, VesselRegistry, SystemPositions, world_position_ly (+4 more).
 - `mod.rs` (19): ECS, thin wrapper around hecs::World with system scheduling. Main items: GameWorld.
 - `systems.rs` (183): System runner, executes registered systems each frame. Main items: System, SystemRunner.
@@ -386,12 +386,12 @@
 - `drums.rs` (523): `data/ship/drums.ron`: the generated ship the world shows, where it stands in the ship's frame, and the patch tree's settings for drawing its shell (docs/design/ship-geometry.md section 9, rung 1;... Main items: PatchSettings, FarPlots, Lineup, RoleMaterial, Drums, DRUMS_FILE, PATCH_IDLE_FRAMES.
 - `fibonacci.rs` (2022): Room layout generator. Main items: LayoutStyle, WallKind, WallSet, OpeningKind, Opening, RoomConfig, HomesteadLayout, TrimProfiles (+16 more).
 - `finds.rs` (504): FIND ABOARD (Maps increment 4, rungs 1 and 2, 2026-12-20; docs/design/maps-zoom-to-anything.md, "Increment 4: finding your way aboard"). Main items: FindKind, Find, Thing, Hangar, FindInputs, ship_things, things_of, hangars (+11 more).
-- `gardens.rs` (650): GARDEN PLANS: what fills a home's garden, as data (2026-12-20; docs/design/home-grid.md section 13, "Homes that differ", and its rung 9, "Real plants on the topside"). Main items: GardenPlan, GroundArea, BedBlock, Planting, Placed, GARDENS_DIR, GROUND_ROOM, NEAR_M (+4 more).
+- `gardens.rs` (655): GARDEN PLANS: what fills a home's garden, as data (2026-12-20; docs/design/home-grid.md section 13, "Homes that differ", and its rung 9, "Real plants on the topside"). Main items: GardenPlan, GroundArea, BedBlock, Planting, Placed, GARDENS_DIR, GROUND_ROOMS, NEAR_M (+4 more).
 - `home_structure.rs` (4294): The home as a FIXED outer box + freely-designed INTERIOR WALLS (v0.532, the node/wall redesign). Main items: OpeningKind, ShellCut, OpenSpan, Opening, LockInstance, InteriorWall, SurfaceLayer, FloorSlab (+38 more).
 - `home_variety.rs` (241): HOME VARIETY: every home of a kind its own, picked per plot (2026-12-20; docs/design/home-grid.md section 13, "Homes: copies now, every home its own later"). Main items: Recipe, Choice, Pick, PlotLook, seed_of, shares, plot_looks, VARIETY_DIR (+1 more).
 - `layout.rs` (186): Ship layout, data-driven definitions loaded from RON files. Main items: Direction, RoomType, ShipClass, DoorDef, RoomDef, DeckDef, ShipDef, ShipLayout.
 - `levels.rs` (201): The LEVELS of a ship (Maps increment 3, "into the ship, deck by deck", docs/design/maps-zoom-to-anything.md section 5.7): the floors a person can be on aboard, from the bodies standing in it, so th... Main items: ShipLevel, level_name, standing_bodies, body_on_level, ship_levels, levels_of, level_at, by_ordinal (+3 more).
-- `lib.rs` (166): humanity-ship: the home and the ship as places a person stands in (the crate split, docs/design/crate-split.md; its card is docs/crates/humanity-ship.md).
+- `lib.rs` (169): humanity-ship: the home and the ship as places a person stands in (the crate split, docs/design/crate-split.md; its card is docs/crates/humanity-ship.md).
 - `lifts.rs` (164): The ship's ELEVATORS as plain data (v0.590, ship homes increment 7): each one aboard with its key, its base, its turn, its type and the STOPS its shaft spans, read from the ship's zones. Main items: LiftKey, Lift, lifts, LANDING_DOOR_REACH_M, ELEVATOR_SPEED_M_S.
 - `lock_types.rs` (120): Lock TYPES registry (v0.570): the data-driven catalog of locks a door (or wall) can carry, loaded from `data/blueprints/lock_types.ron`. Main items: LockType, LockInteraction, DefeatMethod, LockState, lock_types, lock_type.
 - `machines.rs` (6342): Data-driven machine layout for the 3D home (First-Playable groundwork, v0.427). Main items: MachineStat, MachinePower, MachineDef, MirrorDef, FuelBurn, CameraPose, ScreenDef, MachineStorage (+53 more).
@@ -403,6 +403,7 @@
 - `plot_floor.rs` (342): WHICH HOME STANDS ON EACH CELL OF THE FAR FLOOR (the ship generator's rung 3b, docs/design/ship-generator.md section 9): a small table the ring's floor reads in its shader, one entry a cell, saying... Main items: Picture, PlotFloor, Deal, Spot, HEAD, MOST_PICTURES.
 - `respawners.rs` (218): RESPAWNERS AS PLACES (docs/design/game-setting-and-intro.md section 5.6, rung 2, 2026-11-21). Main items: Access, Respawner, WakePlace, ShipWake, is_respawner, wake_floor, respawners_in, wake_places (+6 more).
 - `ring_plots.rs` (900): THE WORLD SHIP'S PLACES (the ship generator's goal 3, 2026-12-18; docs/design/ship-generator.md section 9): where homes and the shared places stand on the generated world ship, read from its first... Main items: HomePod, CellDesign, SharedPlaces, SharedPlace, pod_zone_id, pod_plot, shared_cell_plot, drawn_cells (+13 more).
+- `ring_shade.rs` (215): THE LIGHT IN THE SHADE ON A RING'S OPEN DECK (ship generator rung 3f, 2026-12-22, docs/design/ship-generator.md section 9): what a surface turned away from the sunline is lit by. Main items: RoofGlass, Ring, FarShare, far_share, lit_by.
 - `room_casings.rs` (282): DOOR AND WINDOW CASINGS (room finishes rung 2, docs/design/room-finishes.md): the board a joiner fits round every opening on each face that has a room in front of it, as a profile from data/bluepri... Main items: OpeningId, LineOpening, Line, Frame, FitRoom, fit, rip, frame_sweeps (+2 more).
 - `room_finishes.rs` (622): ROOM FINISHES, rungs 1 and 2 (docs/design/room-finishes.md): the catalog of trim profiles (skirting, crown, casing, window sill, chair rail, picture rail) and trim materials (data/blueprints/room_f... Main items: ProfileKind, TrimProfile, TrimFit, TrimLookKind, TrimMaterial, TrimLook, Finish, WallFinish (+10 more).
 - `room_trim.rs` (816): THE TRIM SWEPT ALONG EVERY ROOM'S WALLS (room finishes rungs 1 and 2, docs/design/room-finishes.md): a skirting at the foot of each wall face and a crown where the wall meets the ceiling, and where... Main items: TrimDetail, Src, Piece, Run, Layout, Swept, trim_drawn, set_trim_drawn (+6 more).
@@ -466,10 +467,11 @@
 - `abilities.rs` (818): Abilities system (v0.753, closure ladder rung 8 / progression doc Part 2). Main items: BuildSpot, AbilityDef, AbilityRegistry, AbilitySystem, BUILD_SPOT_SLOT.
 - `aging.rs` (127): Aging system, advances entity age over game-time and transitions life stages at the thresholds defined in `data/aging_fitness.ron`. Main items: AgingData, AgingSystem.
 - `animal_care.rs` (1054): Farm animals need care (2026-10-12, first-hour audit S6). Main items: Mode, Limits, SpeciesCare, AnimalBreath, CareData, AnimalCare, CareSave, LostAnimal (+25 more).
+- `animal_sharing.rs` (202): Which farm animals may share a house or a field (2026-12-22; docs/design/ship-animals.md section 2, rung 1). Main items: May, Pair, Worms, Sharing, left_out, say_left_out, SHARING_FILE, DATA_KEY.
 - `astronomy.rs` (70): Astronomy system, accumulates `Telescope.observation_seconds` while a telescope has a target. Main items: AstronomyData, AstronomySystem.
-- `atmosphere.rs` (661): Atmospheric system -- gas composition, pressure, and breathability simulation. Main items: Atmosphere, EnclosedSpace, InEnclosedSpace, IgnitionSource, HomeAir, AirStatus, AtmosphereSystem, publish_air_status (+1 more).
-- `bad_air.rs` (145): What bad air does to a person (2026-12-22; docs/design/ship-life-support.md 12.6 and part e3 of 12.11): too much carbon dioxide brings a headache and then tiredness, too little oxygen a short breat... Main items: Line, BadAirData, Followed, BadAirSystem, BAD_AIR_FILE, DATA_KEY.
-- `body_environment.rs` (682): Per-body environment: which world the player is on, and what its air, water, and temperature are like at the player's position. Main items: BodyEnvironment, earth_season_c, body_baseline_temp_c, surface_temperature_c, diurnal_swing_c, positional_temp_offset_c, environment_for_frame_lock, sanitize_condition (+9 more).
+- `atmosphere.rs` (370): The home's own air: what it holds, and whether it can be breathed, is poisonous or could burn. Main items: Atmosphere, EnclosedSpace, HomeAir, AirStatus, AtmosphereSystem, publish_air_status.
+- `bad_air.rs` (218): What bad air does to a person (2026-12-22; docs/design/ship-life-support.md 12.6 and part e3 of 12.11): too much carbon dioxide brings a headache and then tiredness, too little oxygen a short breat... Main items: Line, NoOxygen, BadAirData, Followed, BadAirSystem, numbers, breathable, BAD_AIR_FILE (+2 more).
+- `body_environment.rs` (647): Per-body environment: which world the player is on, and what its air, water, and temperature are like at the player's position. Main items: BodyEnvironment, earth_season_c, body_baseline_temp_c, surface_temperature_c, diurnal_swing_c, positional_temp_offset_c, environment_for_frame_lock, sanitize_condition (+8 more).
 - `body_heat.rs` (855): Body heat (2026-09-27): how warm a person stays, from the heat they make and the heat the weather, their clothes and their shelter take away. Main items: Mode, Exposure, BodyHeat, Tracked, HeatOutcome, harm_per_s, activity_met, clear_sky_beam_w_m2 (+23 more).
 - `cooking.rs` (586): COOKING AS A PROCEDURE (cooking rung 1, 2026-11-21; docs/design/cooking.md). Main items: Mode, Heat, CookingMethod, MealQuality, Safe, Keeps, FoodClass, Dish (+21 more).
 - `creative_arts.rs` (86): Creative arts system, drives `CreativeWork` entities (paintings, songs, sculptures, performances) toward completion at a `progress_per_day` rate. Main items: CreativeArtsData, CreativeArtsSystem.
@@ -487,7 +489,8 @@
 - `flight.rs` (505): Fleet flight state and felt gravity. Main items: DriveDef, DampenerDef, GToleranceDef, FlightData, FlightState, FeltGravity, felt_gravity, harm_per_sec (+1 more).
 - `fluids.rs` (370): Fluids are litres (2026-09-26; the containers arc, increment 3d, docs/design/containers.md). Main items: Fillable, FluidTable, FluidAction, tank_litres, draw_from_tanks, tap_units, card_actions, apply_action.
 - `food_fixtures.rs` (220): The helpers other crates' tests share with the food system's wounds and spoilage tests (the engine's and the GUI's crossing tests): apart from the tests so that the crate split can put them behind...
-- `food.rs` (3286): Food system -- nutrition, spoilage, cooking, and meal quality. Main items: NutritionProfile, Vitamins, Minerals, ItemProfiles, TemperatureZone, FoodData, UrineTank, FoodSystem (+10 more).
+- `food.rs` (3275): Food system -- nutrition, spoilage, cooking, and meal quality. Main items: NutritionProfile, Vitamins, Minerals, ItemProfiles, TemperatureZone, FoodData, UrineTank, FoodSystem (+10 more).
+- `gene_vault.rs` (247): The gene vault: how each kind of life in the game is kept asleep, and what it needs to live again (2026-12-22; docs/design/gene-vault.md, rung 2). Main items: Store, Need, Today, Way, Sorting, NotAlive, GeneVault, Kept (+2 more).
 - `genetics.rs` (170): Genetics system, diploid trait inheritance with mutation chance. Main items: GeneticsData, GeneticsSystem.
 - `geology.rs` (111): Geology system, ore vein depletion tracking, soil fertility evolution, and tectonic event triggering. Main items: GeologyData, GeologySystem.
 - `governance.rs` (83): Governance system, resolves active votes when their deadlines expire. Main items: GovernanceData, GovernanceSystem.
@@ -497,7 +500,7 @@
 - `illness.rs` (604): Illness: what an illness does to the body's water, and what helps (BUG-162, 2026-10-05). Main items: Mode, Shares, Illness, DrinksWhileIll, Illnesses, duration_words, mode_hint, MODE_KEY (+1 more).
 - `intake.rs` (141): The intake ledger (2026-11-20, engine piece P3 of docs/design/quest-chains.md, sections 2.10 and 4.2): what the body took in over the last game day, hour by hour. Main items: Intake, IntakeHour, IntakeLedger, hour_of, WINDOW_H.
 - `interaction.rs` (77): Interaction system, raycasts from camera to find interactable entities. Main items: InteractionSystem.
-- `lib.rs` (214): humanity-systems: the simulation, what happens in the world and why (the crate split, docs/design/crate-split.md; its card is docs/crates/humanity-systems.md). Main items: push_game_event, push_sfx_event, GAME_EVENTS_KEY.
+- `lib.rs` (222): humanity-systems: the simulation, what happens in the world and why (the crate split, docs/design/crate-split.md; its card is docs/crates/humanity-systems.md). Main items: push_game_event, push_sfx_event, GAME_EVENTS_KEY.
 - `life_support.rs` (916): Ship life support (2026-09-26): the home's air and the garden's water as closed loops, aboard the station the home is (data/stations/home.ron). Main items: CropGas, Exchange, LifeSupportData, Breath, Mode, Relaxed, Slice, Unit (+19 more).
 - `livestock.rs` (1192): Livestock system (v0.751, closure ladder rung 7 - creatures, passive first). Main items: CreatureDef, RenewableProduct, CreatureRegistry, HerdPlace, LivestockPlacement, LivestockSpawnList, WildSpawn, WildSpawnList (+19 more).
 - `machine_levels.rs` (387): What the home's machines HOLD, kept across a restart and across world entry (2026-09-27): each battery bank's charge, each water tank's litres, and the contents of each machine's vessel (a genset's... Main items: MachineLevels, HeldMachineLevels, levels, apply, restore, land_held, reset_all, take_all (+1 more).
@@ -510,13 +513,15 @@
 - `persistence.rs` (1735): World persistence, save/load game state to JSON files. Main items: WorldSave, SavedHome, BodySave, ShipPlace, ShipMeals, SaveSlot, VehicleSave, ConstructionSave (+27 more).
 - `player.rs` (141): Player controller, translates input into physics-driven movement. Main items: PlayerControllerSystem.
 - `plumbing.rs` (629): Plumbing system -- water production, storage, and demand, PER PLUMBING ISLAND (v0.608). Main items: WaterStatus, PlumbingSystem, WATER_LOW_SHARE.
-- `precipitation.rs` (347): What falls from the sky, and in which phase (2026-09-27). Main items: Falling, snow_share, falling, SEA_LEVEL_KPA.
+- `precipitation.rs` (347): What falls from the sky, and in which phase (2026-09-27). Main items: Falling, snow_share, falling.
 - `preserving.rs` (520): PRESERVING FOOD AS A PROCEDURE (preserving rung 1, 2026-11-21; docs/design/preserving.md). Main items: Mode, DryingMethod, DryingClass, Band, Tested, Kind, Procedure, PreservingData (+19 more).
 - `printing.rs` (258): The home's 3D printers, and how every kind of thing is made (docs/design/ore-to-parts.md sections 5 and 6, 2026-12-22). Main items: Printer, PrintBook, Way, Rule, MadeHow, NoPrint, print_id, PRINTERS_FILE (+4 more).
 - `recycling.rs` (363): The home's recycler: a thing back into what it was made of (docs/design/ore-to-parts.md sections 6 and 7, 2026-12-22). Main items: Row, Recycler, Apart, OffCuts, whole_and_part, off_cuts, recycle_id, worn_out (+4 more).
 - `refining.rs` (576): Rock and the refinery (docs/design/ore-to-parts.md sections 4.1 and 4.2, 2026-12-22). Main items: Kept, RockKind, Take, Refinery, RockBook, Pace, SlagKept, Apart (+17 more).
+- `sealing.rs` (664): What happens when something makes a hole: which part it is in, how fast that part loses its air, and what feeds it (2026-12-22; docs/design/ship-life-support.md section 13, rungs 1 and 2). Main items: Air, Size, Each, Kind, OpeningRow, PartRow, HullData, Part (+17 more).
 - `self_sufficiency.rs` (387): Self-sufficiency data layer (v0.663) -- the per-crop nutrition bridge + the editable component-output / location tables that turn the homestead design from prose into a computable score. Main items: CropNutritionEntry, CropNutrition, ComponentOutput, ComponentOutputs, Location, food_supply_kcal_per_day, crop_is_tabulated, household_energy_balance.
-- `ship_air.rs` (1087): The whole ship's air (2026-12-21): what each ring's plants, soil, people and machines do to the air everyone in it breathes. Main items: PlantCover, StartAir, AnimalRow, Condensers, Scrubbers, Lines, Takes, FailureKind (+29 more).
+- `ship_air.rs` (1097): The whole ship's air (2026-12-21): what each ring's plants, soil, people and machines do to the air everyone in it breathes. Main items: PlantCover, StartAir, AnimalRow, Condensers, Scrubbers, Lines, Takes, FailureKind (+29 more).
+- `ship_herds.rs` (267): The ring's herds, as counts (2026-12-22; docs/design/ship-animals.md sections 3 and 8, rung 2): the ground each section has, what grows on it and what they eat of it, where each flock stands on a d... Main items: Heads, Herd, Section, Sections, Ground, ShipHerds, SECTIONS_FILE.
 - `ship_meals.rs` (236): THE MESS HALL'S COUNTER ON THIS COMPUTER (ship homes increment 6, lane 1D, docs/design/ship-homes-increment-6-plan.md 3.8): a free crew meal, one a meal time, and drinking water, when no server is... Main items: MealRules, Served, Filled, serve, not_yet_sentence, litres_text, fill_vessels, STORES_FILE (+1 more).
 - `ship_power.rs` (254): The ship's reactor as the homes' baseline supply, and the ledger of what each home draws from the ship (2026-09-27, the operator's decision in docs/PRIORITIES.md Blocked 3b: "base power budget on n... Main items: ShipMachine, ShipPowerData, ShipFeed, SupplyTally, ShipSupplyLedger, register, feed_watts, ship_machines_feed_watts (+14 more).
 - `sim_seed.rs` (136): The simulation's seed (the headless sim runner's increment 2, 2026-11-15; docs/design/headless-sim-runner.md section 2, "Safety"): a run that must repeat (the soak, the step ladder, the tests that... Main items: Stream, for_system, SLOT, WEATHER, DISASTERS, FOOD, HARVEST, CRAFTING (+3 more).
@@ -534,11 +539,13 @@
 - `words.rs` (64): The simulation's words by key: `humanity_core::words` (the app's language, or the server's English), with the names a notice gives a machine or a garden bed. Main items: placed.
 - `wounds.rs` (777): Wounds, and how a body heals (first-hour audit S8, 2026-10-12). Main items: Shares, Healing, GoesBad, Wound, BurnStep, Burns, Care, Wounds (+12 more).
 - `yard.rs` (215): THE YARD (docs/design/ore-to-parts.md section 5, rung 7, 2026-12-22): the disc that builds the ship's next ring out of whole asteroids, shown on the Colony page. Main items: Yard, Limit, Shown, register, given_t, set_given_t, give, shown (+2 more).
-- tests: `animal_care_tests.rs`, `bad_air_tests.rs`, `body_heat_tests.rs`, `cooking_tests.rs`, `day_energy_tests.rs`, `env_layer1_tests.rs`, `feedstock_tests.rs`, `food_frame_rate_tests.rs`, `food_spoilage_tests.rs`, `hauler_tests.rs`, `illness_tests.rs`, `mining_costs_tests.rs`, `preserving_tests.rs`, `printing_tests.rs`, `recycling_tests.rs`, `refining_tests.rs`, `ship_air_tests.rs`, `ship_meals_tests.rs`, `ship_power_tests.rs`, `wounds_tests.rs`, `yard_tests.rs`
+- tests: `animal_care_tests.rs`, `bad_air_tests.rs`, `body_heat_tests.rs`, `cooking_tests.rs`, `day_energy_tests.rs`, `env_layer1_tests.rs`, `feedstock_tests.rs`, `food_frame_rate_tests.rs`, `food_spoilage_tests.rs`, `hauler_tests.rs`, `illness_tests.rs`, `mining_costs_tests.rs`, `preserving_tests.rs`, `printing_tests.rs`, `recycling_tests.rs`, `refining_tests.rs`, `sealing_tests.rs`, `ship_air_tests.rs`, `ship_meals_tests.rs`, `ship_power_tests.rs`, `wounds_tests.rs`, `yard_tests.rs`
 
 ## crates/humanity-systems/src/ai/
 
-- `mod.rs` (584): AI system, behavior state machine for NPCs and creatures. Main items: AISystem.
+- `hunt.rs` (287): HOW A CREATURE GETS TO WHAT IT IS AFTER (alien invasions rung 1, 2026-12-22; docs/design/alien-invasions.md, section 10): it walks the crowd's own paths (`humanity_ship::crowd_nav`: the navigation... Main items: CreatureGround.
+- `mod.rs` (733): AI system, behavior state machine for NPCs and creatures. Main items: AISystem, make_attacker, hostile, SHIP_SIDE, PLAYER_FEET_KEY, ATTACKER_SIDE.
+- tests: `attacker_tests.rs`
 
 ## crates/humanity-systems/src/combat/
 
@@ -782,16 +789,17 @@
 - `choice.rs` (161): The choice for each friend syncs as its own note (section 10n of docs/design/blocking-and-safe-mode.md, 2026-10-10): the desktop app's half that touches the app state and the socket. Main items: make, flush, screens_dm, screens_dm_parked, apply_in.
 - `color.rs` (37): HSV-to-RGB conversion for the build editor's rainbow colours: the selected connection's flow markers (`hsv_to_rgb`) and the grabbed gizmo's colour cycle (`hsv_rgb`). Main items: hsv_to_rgb, hsv_rgb.
 - `connection_only.rs` (228): The connection without a window (2026-12-04, BUG-462: after the phone restarted, nothing arrived until HumanityOS was opened once, even with Stay connected on). Main items: Ended, Start, Runner, reconnects_alone, RUNNER.
+- `creature_ground.rs` (196): WHERE CREATURES MAY WALK (alien invasions rung 1, 2026-12-22; docs/design/alien-invasions.md, section 10): once a frame, before the systems tick, what stands in a body's way aboard is put into the... Main items: params_from_ron, player_feet, refresh, PARAMS_KEY.
 - `crowd_walk.rs` (567): THE DEV CROWD WALKING SOMEWHERE (crowd navigation rung 1, 2026-11-13; docs/design/crowd-navigation.md, section 10.1): the `crowd` verb's walking stand-ins on the navigation mesh, through doors, rou... Main items: NavWalker, CrowdWalk, load_params, can_walk_here, make_walkers, door_actors, refresh_furniture, furniture_walls_near (+1 more).
 - `death_pack.rs` (460): The engine's half of the Death setting (2026-10-04; the rules and the arithmetic are `systems::death_pack`, the design docs/design/death-and-your-pack.md). Main items: PackEngine, BodyAt, FallSite, after_tick, dev_die, pack_notice, aboard_landing, room_words (+8 more).
 - `dm.rs` (1063): Native DM glue for the sealed-sender v2 protocol (2026-08-23). Main items: open_verify_dm, ensure_dm_store, dm_preview_text, dm_display_name, rebuild_dm_sidebar, reload_dm_channel, keep_scratch_note, load_scratchpad (+26 more).
-- `doors.rs` (240): The doors' easing, a step of the simulation (the headless sim runner's increment 3, 2026-11-15; docs/design/headless-sim-runner.md, the inversions). Main items: tick.
+- `doors.rs` (268): The doors' easing, a step of the simulation (the headless sim runner's increment 3, 2026-11-15; docs/design/headless-sim-runner.md, the inversions). Main items: tick.
 - `drone.rs` (46): The mining drone's engine half (first-hour audit S5, 2026-10-12): the Settings > Gameplay > Mining drone mode into the DataStore, the Mining panel's Repair and Cancel into the drone system, and wha... Main items: bridge_gui.
 - `editor_storeys.rs` (706): STOREYS in the B editor (ship homes increment 7, docs/design/ship-homes-increment-7-plan.md, "Editor (C2)"), the engine half. Main items: StoreyPlan, StoreyFloorHit, Cuts, edit_storey, storey_floor_hit, storey_plan, storey_pick_band, in_storey_band (+29 more).
 - `editor.rs` (2242): The construction (build) editor's viewport logic: picking, placing, dragging and duplicating rooms, walls, machines, lights and structures under the cursor, plus undo, redo and autosave. Main items: light_ring_under_cursor, editor_snapshot, editor_restore, arms_autosave, construction_history_tick, history_start_from, history_checkpoint, history_undo (+46 more).
 - `engine_boot.rs` (650): `EngineState::boot`: everything the app keeps between frames, built with or without the view's GPU (the headless sim runner, increment 4, 2026-11-15; docs/design/headless-sim-runner.md). Main items: BootOptions.
 - `event_loop.rs` (305): The app's event loop and what wakes it (base service piece 1e, 2026-12-15: split from the tray's window code, notifications rung 2 part 2, when the game stopped hiding in the tray: its close button... Main items: Hidden, Posted, event_loop, event_loop_android, wake, posted, closed_by_another_program, show (+2 more).
-- `far_plots.rs` (414): THE FAR HOMES (ship generator rung 3b, 2026-12-22, docs/design/ship-generator.md section 9): every plot of the world ship too far away to be drawn as itself shows its home and garden from straight... Main items: FarPlots, FarReport, probe_json, ring_floor_id, look_of, step, bind.
+- `far_plots.rs` (447): THE FAR HOMES (ship generator rung 3b, 2026-12-22, docs/design/ship-generator.md section 9): every plot of the world ship too far away to be drawn as itself shows its home and garden from straight... Main items: FarPlots, FarReport, probe_json, ring_floor_id, look_of, step, bind, ground.
 - `feet_ground.rs` (179): THE GROUND UNDER A PERSON'S FEET (character animation rung 2a, 2026-11-09; docs/design/character-animation.md section 4). Main items: ShipGround, PlanetGround, WorldGround, PersonGround, TestGround.
 - `file_transfer.rs` (1279): Device-to-device big files, the app's half (docs/design/files-showcase.md, "Device-to-device big files, exact" and "...: the shapes, exact", parts 3, 4 and 6; the operator's answer 10 of 2026-10-11... Main items: Phase, Pair, Live, Preparing, Prepared, Transfers, not_set_up, ran_out (+29 more).
 - `fleet.rs` (490): The fleet ledger's engine half (2026-10-04): the server's answers into the Avatar page's fleet panel, a give's items out of the backpack, a meal eaten, and the home's reactor power reported while t... Main items: settled_id, home_id, on_game_message, on_meal, feed, meal_sentence, on_give_result, on_gives (+12 more).
@@ -799,7 +807,7 @@
 - `footing.rs` (2169): Where the floor is under a body aboard: the room it stands in, raised to the highest stair tread, ramp, deck, platform, floor slab, built piece or elevator car it can step onto (v0.584, v0.589, v0.... Main items: ElevatorCars, Footing, car_of, elevator_tick, pause_elevators, elevator_gates, lift_landing_open, ladder_gates (+10 more).
 - `frame_audio.rs` (121): The frame's audio (the file-size split, step 1, 2026-11-14), moved out of `window_event` in src/lib.rs as it was: sound previews, the music and effects the GUI asked for, and the click sound for th... Main items: run.
 - `frame_bridges_npc.rs` (180): The GUI's requests into the world, second half (the file-size split, step 1, 2026-11-14), moved out of `window_event` in src/lib.rs as it was: the walk-up creature editor and the NPC dialogue card'... Main items: run.
-- `frame_bridges.rs` (443): The GUI's requests into the world, first half (the file-size split, step 1, 2026-11-14), moved out of `window_event` in src/lib.rs as it was: built beds and chests, the dev teleport, the dev surfac... Main items: run.
+- `frame_bridges.rs` (444): The GUI's requests into the world, first half (the file-size split, step 1, 2026-11-14), moved out of `window_event` in src/lib.rs as it was: built beds and chests, the dev teleport, the dev surfac... Main items: run.
 - `frame_build_ghosts.rs` (335): Build mode's previews (the file-size split, step 1, 2026-11-14), moved out of `window_event` in src/lib.rs as they were: the placement ghost of the held palette item, the wall-drawing tool's previe... Main items: run.
 - `frame_build_gizmos.rs` (470): Build mode's light and door-mouth gizmos (the file-size split, step 1, 2026-11-14), moved out of `window_event` in src/lib.rs as they were: each placed light's centre marker and range rings, and th... Main items: run.
 - `frame_build_helpers.rs` (496): Build mode's helper gizmos (the file-size split, step 1, 2026-11-14), moved out of `window_event` in src/lib.rs as they were: bounds boxes on placed structures and machines, the build-mode avatar a... Main items: run.
@@ -808,7 +816,7 @@
 - `frame_collide_drive.rs` (224): Collision and driving (the file-size split, step 1, 2026-11-14), moved out of `window_event` in src/lib.rs as they were: pushing the player out of the home's walls, driving a vehicle, and the follo... Main items: run.
 - `frame_copresence.rs` (173): Multiplayer co-presence (the file-size split, step 1, 2026-11-14), moved out of `window_event` in src/lib.rs as it was: joining the shared world while in it and connected to a relay, and syncing th... Main items: run.
 - `frame_dev_ipc.rs` (157): The dev control link's frame stage (the file-size split, step 1, 2026-11-14), moved out of `window_event` in src/lib.rs as it was: the dev autopilot's zero-click world entry, the dev IPC requests,... Main items: run.
-- `frame_ecs.rs` (51): The ECS tick (the file-size split, step 1, 2026-11-14), moved out of `window_event` in src/lib.rs as it was. Main items: run.
+- `frame_ecs.rs` (53): The ECS tick (the file-size split, step 1, 2026-11-14), moved out of `window_event` in src/lib.rs as it was. Main items: run.
 - `frame_env_publish.rs` (174): Publishing the environment (the file-size split, step 1, 2026-11-14), moved out of `window_event` in src/lib.rs as it was: the FFT ocean's upkeep and the ocean disaster pin. Main items: run.
 - `frame_house_power.rs` (173): The home's power and world-scale flight (the file-size split, step 1, 2026-11-14), moved out of `window_event` in src/lib.rs as they were: switched-on lights drawing their wattage through one power... Main items: run.
 - `frame_hud_voice.rs` (154): The performance counters, voice keys and the updater (the file-size split, step 1, 2026-11-14), moved out of `window_event` in src/lib.rs as they were: the FPS counter and the F2 overlay's frame-ti... Main items: run.
@@ -835,7 +843,7 @@
 - `frame_sim_requests.rs` (351): The GUI's requests carried into the systems' channels (the headless sim runner's increment 3, 2026-11-15; docs/design/headless-sim-runner.md). Main items: carry.
 - `frame_sim.rs` (197): One step of the world from the simulation's parts (the headless sim runner, increments 2 and 3, 2026-11-15; docs/design/headless-sim-runner.md). Main items: FrameClock, BodyPlace, SimParts, real_step_for, bridges_slice, systems_slice.
 - `frame_sky_body.rs` (1811): One body of the solar system (the file-size split, step 1, 2026-11-14), moved out of `window_event` in src/lib.rs (the loop over the bodies in the solar system block, now `frame_sky`) as it was: th... Main items: run.
-- `frame_sky_light.rs` (533): The sun's light and shadows (the file-size split, step 1, 2026-11-14), moved out of `window_event` in src/lib.rs (the solar system block, now `frame_sky`) as it was: the sun's direction into the hu... Main items: run.
+- `frame_sky_light.rs` (536): The sun's light and shadows (the file-size split, step 1, 2026-11-14), moved out of `window_event` in src/lib.rs (the solar system block, now `frame_sky`) as it was: the sun's direction into the hu... Main items: run.
 - `frame_sky_orbits.rs` (134): Orbit lines (the file-size split, step 1, 2026-11-14), moved out of `window_event` in src/lib.rs (the solar system block, now `frame_sky`) as it was: each body's orbit drawn as a line in the theme'... Main items: run.
 - `frame_sky.rs` (151): The real solar system around the home (the file-size split, step 1, 2026-11-14), moved out of `window_event` in src/lib.rs as it was: the sky's clock and the values every body shares, each body of... Main items: SkyBodies, run.
 - `frame_station.rs` (306): The orbital home station's frame stage (the file-size split, step 1, 2026-11-14), moved out of `window_event` in src/lib.rs as it was: the station card's attitude edits, the station's orbit propaga... Main items: run, save_home_pose, camera_world.
@@ -874,7 +882,7 @@
 - `interact.rs` (833): INTERACTIONS IN THE WORLD (character animation rung 2b, 2026-11-10; docs/design/character-animation.md sections 3.3 and 17; the anchors and their poses are `humanity_animation::interact`). Main items: Placed, ObjectRef, SeatPlan, Engaged, InteractRuntime, ChairSlide, Handle, plan_seat (+17 more).
 - `ipc_gate.rs` (236): Which games answer dev request FILES (2026-12-12, a security fix: BUG-524, docs/ai/mcp.md, "Safety"). Main items: FileRequests, decide, now, now, set_for_this_thread, ENV_SWITCH.
 - `ipc_parse.rs` (310): Parsers and formatters lifted out of the dev IPC and the socket pump so they can be tested alone: screenshot request and done file, screen status, notification prefs, planet tooltip. Main items: ScreenshotSize, parse_screenshot_request, parse_screenshot_find, screenshot_output_path, screenshot_done_json, merge_provider_status, planet_tooltip_info, parse_pose5.
-- `ipc.rs` (6979): The dev IPC: file-drop requests under `debug/` (screenshot, showcase, camera, autopilot, screens, UI, cloud dumps, remote players, door points), each answered with a done file. Main items: ShowcasePin, PlaceSpec, RequestWatch, ViewPasses, UiIpcStage, UiIpc, StationPark, showcase_value (+69 more).
+- `ipc.rs` (6990): The dev IPC: file-drop requests under `debug/` (screenshot, showcase, camera, autopilot, screens, UI, cloud dumps, remote players, door points), each answered with a done file. Main items: ShowcasePin, PlaceSpec, RequestWatch, ViewPasses, UiIpcStage, UiIpc, StationPark, showcase_value (+69 more).
 - `key_cards.rs` (412): Key cards in the desktop app (2026-10-22, docs/design/key-cards.md): signing our own card, asking servers for other people's, checking every one, pinning, and the change notice. Main items: KeyCardsState, sign_own_card, on_identity, ensure_pins, want, want_people, note_listed, on_signed_in (+10 more).
 - `keybind_capture.rs` (213): Keybind CAPTURE step (Settings > Controls, 2026-08-12), extracted from lib.rs's raw winit keyboard arm per the monolith ratchet. Main items: handle_keybind_capture.
 - `launch_focus.rs` (440): Launch-focus policy: does this boot deserve the foreground? Main items: launch_audio, open_audio_on_click, launch_in_background, launch_show, quiet_asked, show_window_behind, show_window_behind_as, show_window_behind.
@@ -894,7 +902,7 @@
 - `mess_hall.rs` (216): THE MESS HALL SERVES (ship homes increment 6, lane 1D, docs/design/ship-homes-increment-6-plan.md 3.8): E at the mess hall's serving counter opens its card, which offers a free crew meal and drinki... Main items: Counter, Meal, walk_to_counter, card_offers_meal, nearest_counter_m, take_meal, fill_bottles, take_meal_at (+3 more).
 - `mine_tasks.rs` (153): Tasks of my own: the desktop's half that touches the app and the sockets (docs/design/tasks.md rung 1, 2026-11-02, fixing BUG-217). Main items: ensure, add, change, delete, flush, screens_dm.
 - `mirrors.rs` (406): MIRRORS: the engine's side of the planar reflection (2026-11-21, docs/design/mirrors.md). Main items: MirrorQuad, Active, Mirrors, Probe, start_probe, glass_box, eye_home, glass_vertices (+11 more).
-- `mod.rs` (504): Satellites of the native app's main module, extracted from lib.rs (v0.932, tiers A+B of docs/dev/code-structure-plan.md).
+- `mod.rs` (507): Satellites of the native app's main module, extracted from lib.rs (v0.932, tiers A+B of docs/dev/code-structure-plan.md).
 - `move_check.rs` (728): The game's half of the relay's speed check (increment 4 of docs/design/ship-homes-and-logistics.md, "getting around at ship scale"; the relay's half is src/relay/handlers/move_check.rs). Main items: Correction, ScriptedWalk, WalkPose, ClientMoves, declare, teleport_rearm, teleporter_tick, teleport_landing (+13 more).
 - `movie.rs` (863): MOVIE MODE: record the live view to a video file, frame-exact (2026-09-30, the clip maker, `scripts/make-clips.js`). Main items: Key, RecordSpec, Recorder, Incoming, ease, pose_at, descend_mps, ffmpeg_args (+12 more).
 - `music_tests_back.rs` (166): BACK TO COMPOSED MUSIC (BUG-343, the operator on v0.1568.0: "I can't seem to play the procedural music any more.
@@ -917,7 +925,7 @@
 - `plant_layout.rs` (585): Where a grow machine's plants stand (2026-09-26). Main items: PlotRect, PlotPlants, plot_rects, plot_plants, plot_draw_cap, bake_copy, shelf_rack_geometry, SHELF_POST_R (+1 more).
 - `plant_pass.rs` (778): The garden's plant geometry, built off the main thread (2026-09-27). Main items: Helix, GroupLayout, CropDraw, GroupJob, BuiltGroup, WorkerMsg, Job, spawn (+6 more).
 - `play_journal_frame.rs` (112): The play journal's frame half (docs/design/play-journal.md): what only the running game can give it. Main items: take_mark, note_frame.
-- `plot_gardens.rs` (1484): PLOT GARDENS DRAWN: every plot's garden from its garden plan, wherever nobody gardens it (2026-12-20, docs/design/home-grid.md section 13 and its rung 9, "Real plants on the topside"; the neighbour... Main items: Garden, Bed, Level, Pictured, LonePlant, key, design_beds, garden_job (+21 more).
+- `plot_gardens.rs` (1485): PLOT GARDENS DRAWN: every plot's garden from its garden plan, wherever nobody gardens it (2026-12-20, docs/design/home-grid.md section 13 and its rung 9, "Real plants on the topside"; the neighbour... Main items: Garden, Bed, Level, Pictured, LonePlant, key, design_beds, garden_job (+21 more).
 - `practice_view.rs` (144): Practice quality between the skills and the screen (skills rung 2, 2026-11-15, docs/design/skills.md section 3, points 3 and 4). Main items: run.
 - `protected.rs` (572): The protected setup (step G of docs/design/blocking-and-safe-mode.md, section 10h, 2026-10-10): the native client's half that touches the app state and the socket. Main items: now_secs, ensure_preset, is_on, allows, allows_typed, forget, pass_allowed, try_pin (+21 more).
 - `put_answer.rs` (179): The server's answers to the `dm_put`s that change friendship state (section 10l of docs/design/blocking-and-safe-mode.md, "A pass counts as given only once the server took it", 2026-10-10): `dm_put... Main items: request_not_confirmed, on_frame, unanswered_now, expire.
@@ -926,14 +934,14 @@
 - `quit.rs` (90): Leaving the app: what is written before it closes (first-hour audit 2026-10-04, docs/design/first-hour-audit-2026-10-04.md, Blocker 5). Main items: save_before_exit, save_game.
 - `reach.rs` (879): "Who can reach me" (step B of docs/design/blocking-and-safe-mode.md, section 10c), the native client's half that touches the socket and the app state: the relay's `reach_settings` (the only source... Main items: Arrival, on_frame, ask, current, shares_group, file_if_refused, file_if_refused_in, takes_gifts (+16 more).
 - `redraw.rs` (361): Drawing a frame only when something changed, for the app's pages on a phone (Android rung A1, 2026-11-20; docs/design/platforms.md, "The phone's GPU against the game renderer"). Main items: Redraw, reactive, install, dev_request_seen, note_event, after_ui, shown, net_fingerprint.
-- `registries.rs` (517): The game's small data registries (items, recipes, plants, status effects, skills, quests, containers), loaded into the DataStore at startup, before any world loads, and again whenever one of their... Main items: load_data_registries, seed_registry_state.
+- `registries.rs` (540): The game's small data registries (items, recipes, plants, status effects, skills, quests, containers), loaded into the DataStore at startup, before any world loads, and again whenever one of their... Main items: load_data_registries, seed_registry_state.
 - `registry_reload.rs` (510): The registries live (hot reload rung 1, 2026-12-11; docs/design/hot-reload.md, section 2 "The registries live"). Main items: GameData, Trigger, Did, Outcome, RegistryReload, load, mirror, reload (+2 more).
 - `reminders.rs` (164): The Calendar's reminders on the desktop (organisations rung 3f, 2026-12-14, docs/design/ organisations.md section 8c.4): once a minute, every reminder due is rung through THE notification rule as a... Main items: Due, due_now, step, pump, EVERY, KIND.
 - `renderer_slot.rs` (411): The renderer the engine holds: the pages' GPU always, the 3D world's renderer once something needs it (Android rung A1, 2026-11-20; docs/design/platforms.md). Main items: RendererSlot, PipelineCounts, pipeline_counts.
 - `report.rs` (468): Reports the admins can check (step D of docs/design/blocking-and-safe-mode.md, section 10e, 2026-10-09): the native client's half that touches the app state and the socket. Main items: received_line, ensure_reasons, ensure_outside_help, open_for_message, open_for_dm, open_for_media, open_for_person, draft_of (+5 more).
 - `rig_walk.rs` (208): The rig's held movement keys: arriving somewhere the way a player does (BUG-156, 2026-10-05). Main items: RigHold, parse_keys, hold, tick, MAX_HOLD_S.
 - `rig_window.rs` (345): A developer's script boot is HIDDEN from the operator's screen (2026-11-14). Main items: WindowState, decide, hide_from_screen, hidden_ex_style, hide_before_show, fit_client, read_state, unhide_before_show (+7 more).
-- `room_gi.rs` (808): Room GI glue (rung 1, 2026-09-27, docs/design/room-gi.md). Main items: rooms_changed, occluder_slabs, before_scene, room_boxes, room_box_in, GLASS_SLAB_MATERIAL, DEFAULT_REFL, MAX_REFL (+1 more).
+- `room_gi.rs` (847): Room GI glue (rung 1, 2026-09-27, docs/design/room-gi.md). Main items: rooms_changed, occluder_slabs, before_scene, room_boxes, room_box_in, GLASS_SLAB_MATERIAL, DEFAULT_REFL, MAX_REFL (+1 more).
 - `save_slot.rs` (994): Which save is live, and the home it builds (ship homes increment 6, docs/design/ship-homes-increment-6-plan.md sections 3.6 and 3.7). Main items: Look, Boot, TakenUp, AfterChoice, wanted, boot_slot, boot, slot_ready (+32 more).
 - `screens.rs` (1634): In-world screens (rungs 1 and 2 of the screens ladder, docs/design/in-world-screens.md): the engine side of a native egui page shown on a flat display placed in the 3D world. Main items: QuadGeom, ScreenQuad, ScreenIpc, IpcStage, Screens, Aimed, quad_from_placement, ray_hit_uv (+27 more).
 - `server_rules.rs` (118): A server's gameplay rules into the game (2026-11-21; docs/design/server-rules.md). Main items: on_welcome, on_game_message, forget.
@@ -941,7 +949,7 @@
 - `shared_build.rs` (1373): The pieces the server keeps, the game's side (ship homes increment 5, "building only on your own plot", 2026-10-05; docs/design/ship-homes-increment-5-plan.md sections 3.4 and 3.5). Main items: Gate, GateInput, Unbuild, SharedBuild, Ctx, ScreenView, zone_edge, not_in_a_corridor (+22 more).
 - `ship_air_events.rs` (120): What has failed in the shared world's air, into the game (2026-12-22; docs/design/ship-life-support.md 12.11). Main items: on_welcome, on_game_message, forget.
 - `shore_probe.rs` (241): THE SHORE PROBE: the ground along a transect across a coast, read out for the rig (whole-Earth maps, rung 1, 2026-11-09; docs/design/whole-earth-maps.md section 5.5). Main items: parse_ends, transect, report, write_report, REPORT_PATH, STEP_M_DEFAULT.
-- `sim_boot.rs` (663): The world's simulation, built without the GPU (headless sim runner increment 1, 2026-11-15, docs/design/headless-sim-runner.md section 5). Main items: SimBootOptions, SimBoot, boot, starter_vehicles, park_arrivals, seed_home_storage, apply_home_save.
+- `sim_boot.rs` (665): The world's simulation, built without the GPU (headless sim runner increment 1, 2026-11-15, docs/design/headless-sim-runner.md section 5). Main items: SimBootOptions, SimBoot, boot, starter_vehicles, park_arrivals, seed_home_storage, apply_home_save.
 - `sim_home.rs` (397): The homestead's simulation with no GPU, entered and stepped (the headless sim runner's increment 2, 2026-11-15; docs/design/headless-sim-runner.md). Main items: Homestead, Reading, Observable, enter, OBSERVABLES.
 - `sim_routine.rs` (628): A person's daily routine for the soak (the headless sim runner's increment 3, 2026-11-15; docs/design/headless-sim-runner.md). Main items: ActKind, Act, Routine, RoutineLog, PracticeTry, RoutineRun, practice_since, local_hours (+5 more).
 - `sim_soak.rs` (689): `HumanityOS --sim soak` and `--sim ladder`: the homestead's systems stepped as fast as the CPU allows, with no window, no GPU and no listener (the headless sim runner's increment 2, 2026-11-15; doc... Main items: StepTolerances, Tolerance, Obs, Span, Verdict, Rung, SoakAsk, SoakReport (+10 more).
@@ -952,12 +960,12 @@
 - `state.rs` (1419): `EngineState`, everything the native app keeps between frames (renderer, camera, ECS world, GUI state, audio, planets, home meshes), plus the build editor's grab, hover and undo types. Main items: GrowSpot, ConstructionGrab, GizmoRole, HoverGizmo, ObjectGrab, ConstructionGizmoGrab, Gpu, EngineState (+5 more).
 - `stock_piles.rs` (1022): Visible storage (2026-09-26; the gameplay arc's step 4). Main items: kind_for_class, stored_volumes, unit_counts, assign_kinds, pile_positions, rack_slots, crate_footprint, in_storage_room (+21 more).
 - `storey_probe.rs` (226): What the dev IPC reports of the walk between storeys (ship homes increment 7, 2026-10-21). Main items: room_json, lifts_json, cars_now, frame_json, done_json, parse_face.
-- `survival_env.rs` (1081): The survival environment context, published once a frame (moved out of lib.rs 2026-09-27, when it grew the body heat inputs). Main items: ExposedAir, Whereabouts, upwind_from, outside_context, warmed_by_fires, publish_levels, publish, whereabouts (+6 more).
+- `survival_env.rs` (1078): The survival environment context, published once a frame (moved out of lib.rs 2026-09-27, when it grew the body heat inputs). Main items: ExposedAir, Whereabouts, upwind_from, outside_context, warmed_by_fires, publish_levels, publish, whereabouts (+6 more).
 - `synced_folders.rs` (801): Synced folders: the desktop's half that touches the folders on disk and the sockets (docs/design/synced-folders.md, rung 1, 2026-12-10). Main items: SyncedFolders, FolderDisk, home, ensure, pump, on_mailbox_read, screens_dm, checked_root (+3 more).
 - `talk.rs` (180): The talk card each frame (rung 3 of docs/design/embeddable-ai.md, 2026-11-12): Main items: frame.
 - `tree_card_stage.rs` (219): The tree card stage in the frame loop (BUG-301, 2026-11-14; the terrain half is `humanity_terrain::tree_card_stage`). Main items: set_floor_on, floor_on, floor_for, note, done_json, set_hull_pin, hull_rebuilds, hull_pending.
 - `tree_ground.rs` (241): THE GROUND UNDER THE NEAR TREES, read out for the rig (BUG-156, 2026-10-05). Main items: report, write_report, REPORT_PATH, FLOAT_TOLERANCE_M.
-- `verbs.rs` (378): The rigs' verbs as one table (the headless sim runner, increment 5, 2026-11-20; docs/design/headless-sim-runner.md, section 2 "Inputs, one verb table, two transports"). Main items: Verb, Refusal, Applied, set_gameplay_level, take, apply_request, KEYS, COMPANIONS.
+- `verbs.rs` (420): The rigs' verbs as one table (the headless sim runner, increment 5, 2026-11-20; docs/design/headless-sim-runner.md, section 2 "Inputs, one verb table, two transports"). Main items: Verb, Refusal, Applied, set_gameplay_level, take, apply_request, KEYS, COMPANIONS.
 - `voice_roster.rs` (358): The voice room follows the server's list of who is in it (2026-12-22). Main items: on_list, on_connected, on_closed, dial_the_lost, hang_up_on_the_gone, GONE_FOR.
 - `wake.rs` (235): WAKING AT A RESPAWNER: the engine's half of respawners as places (docs/design/game-setting-and-intro.md 5.5 and 5.6, rung 2, 2026-11-21). Main items: places, places_for, entries, places_on, name_of, usual, put_usual, set_usual (+9 more).
 - `walk_pace.rs` (120): HOW FAST A PERSON WALKS AND RUNS, by the walking pace mode (2026-11-09). Main items: Pace, pace_for, apply.
@@ -965,8 +973,8 @@
 - `world_hold.rs` (48): The world's systems held still and quiet until the person enters a world (BUG-253, 2026-11-06; the rule and its why are in gui/world_entry.rs). Main items: tick, take_notices.
 - `world_load.rs` (1009): Entering the 3D world: `load_world` builds the player's home on its plot with what its start carries, and the star sky, planets, sun and home station. Main items: place_avatar, build_star_sky, load_world, place_decorations, build_hologram, clear_hologram, hologram_spot, refresh_home_content (+5 more).
 - `world_prep.rs` (540): When the 3D world is prepared: the desktop starts PAGES-FIRST, and builds the world when Play is pressed (the default) or beside the pages, gradually (2026-11-20; docs/design/platforms.md A1, rende... Main items: Frames, WorldPrep, View, after_first_frame, drawn, at_boot, ready_to_enter, frame (+4 more).
-- `world_sim.rs` (638): The home's simulation at world entry, built without the GPU (headless sim runner increment 1, 2026-11-15, docs/design/headless-sim-runner.md section 5): the ship assembled with this player's home o... Main items: Parts, Spawn, MachinesPlaced, WorldSim, build, herd_place, spawn_herd, spawn_wilds.
-- `zone_view.rs` (672): The ship generator's ZONE VIEW in the world (docs/design/ship-generator.md sections 6 and 9, rung 1): the generated ship's shell, every surface flat in its zone kind's colour and unlit, so what is... Main items: ZoneViewState, ZoneReport, RingSpace, RingLight, aboard_bounds, probe_json, ring_light, push (+2 more).
+- `world_sim.rs` (649): The home's simulation at world entry, built without the GPU (headless sim runner increment 1, 2026-11-15, docs/design/headless-sim-runner.md section 5): the ship assembled with this player's home o... Main items: Parts, Spawn, MachinesPlaced, WorldSim, build, herd_place, spawn_herd, spawn_wilds.
+- `zone_view.rs` (716): The ship generator's ZONE VIEW in the world (docs/design/ship-generator.md sections 6 and 9, rung 1): the generated ship's shell, every surface flat in its zone kind's colour and unlit, so what is... Main items: ZoneViewState, ZoneReport, RingSpace, RingLight, aboard_bounds, probe_json, ring_light, push (+2 more).
 - tests: `animation_feet_tests.rs`, `animation_interact_tests.rs`, `animation_look_tests.rs`, `animation_tests.rs`, `app_voice_sweep_tests.rs`, `calendar_notes_tests.rs`, `choice_tests.rs`, `connection_only_tests.rs`, `death_pack_tests.rs`, `dm_pace_tests.rs`, `editor_storeys_tests.rs`, `file_transfer_tests.rs`, `fleet_tests.rs`, `frame_keys_tests.rs`, `frame_settles_tests.rs`, `frame_sim_tests.rs`, `frame_water_tests.rs`, `friend_code_tests.rs`, `fruiting_tent_tests.rs`, `garden_mirror_tests.rs`, `group_report_tests.rs`, `home_meshes_tests.rs`, `home_probe_page_tests.rs`, `home_reload_tests.rs`, `home_view_tests.rs`, `household_tests.rs`, `key_cards_tests.rs`, `map_feed_tests.rs`, `map_rig_tests.rs`, `map_tiles_tests.rs`, `map_view_tests.rs`, `mess_hall_tests.rs`, `mine_tasks_tests.rs`, `mirrors_tests.rs`, `music_tests.rs`, `org_chat_tests.rs`, `org_mail_tests.rs`, `owner_tests.rs`, `planet_floor_tests.rs`, `protected_tests.rs`, `put_answer_devices_tests.rs`, `put_answer_tests.rs`, `registry_reload_tests.rs`, `reminders_tests.rs`, `room_history_tests.rs`, `save_slot_home_tests.rs`, `save_slot_tests.rs`, `screens_sound_tests.rs`, `sfx_tests.rs`, `shared_build_tests.rs`, `skills_mirror_tests.rs`, `synced_folders_tests.rs`, `wake_tests.rs`, `world_hold_tests.rs`, `world_load_tests.rs`, `world_sim_tests.rs`
 
 ## src/engine/crossing_tests/
@@ -1098,7 +1106,7 @@
 
 ## src/gui/areas/
 
-- `acting.rs` (242): Acting in the world: the requests the frame takes: one area of `GuiState`, the game's (docs/design/base-service.md, prep B). Main items: ActingArea.
+- `acting.rs` (253): Acting in the world: the requests the frame takes: one area of `GuiState`, the game's (docs/design/base-service.md, prep B). Main items: SpawnAsk, ActingArea.
 - `build.rs` (446): Building and the construction editor: one area of `GuiState`, the game's (docs/design/base-service.md, prep B). Main items: BuildArea.
 - `calls.rs` (138): Calls and voice: one area of `GuiState`, the base service's (docs/design/base-service.md, prep B). Main items: CallsArea.
 - `chat.rs` (554): Chat, messages, groups and organisations: one area of `GuiState`, the base service's (docs/design/base-service.md, prep B). Main items: ChatArea.
@@ -1114,7 +1122,7 @@
 - `shell.rs` (168): Navigation, the page shell and help: one area of `GuiState`, shared by both programs (docs/design/base-service.md, prep B). Main items: ShellArea.
 - `tools.rs` (190): Tool pages: tasks, calendar, notes, calculator, files, websites, library, maps, Watch, music and Testing: one area of `GuiState`, the base service's (docs/design/base-service.md, prep B). Main items: ToolsArea.
 - `updates.rs` (28): Updates and notices: one area of `GuiState`, the base service's (docs/design/base-service.md, prep B). Main items: UpdatesArea.
-- `world_dev.rs` (366): Dev tools and cheats for the world: one area of `GuiState`, the game's (docs/design/base-service.md, prep B). Main items: WorldDevArea.
+- `world_dev.rs` (369): Dev tools and cheats for the world: one area of `GuiState`, the game's (docs/design/base-service.md, prep B). Main items: WorldDevArea.
 - `world_people.rs` (106): People, creatures and talk in the world: one area of `GuiState`, the game's (docs/design/base-service.md, prep B). Main items: WorldPeopleArea.
 - `world.rs` (443): The world's state mirrored each frame: one area of `GuiState`, the game's (docs/design/base-service.md, prep B). Main items: ZoneView, ZoneLook, WorldArea, SkyDownload.
 
@@ -1174,7 +1182,7 @@
 - `calendar.rs` (1052): Calendar (`GuiPage::Calendar`): a month of days, the picked day's events, and the form that adds or changes one. Main items: org_remind_default, unsent_event, reset_form_for_tests, zone_offset, date_short, when_line, draw, set_today_for_tests (+3 more).
 - `chat_text.rs` (464): A chat message's text, parsed (moved out of chat.rs on 2026-09-27 to keep that file inside its line budget, tests/file_size_ratchet.rs): the one fence scanner, the code blocks the Chat page draws a... Main items: CodeBlock, extract_code_blocks, one_line_formatted, draw_code_blocks, bulletize_list_lines.
 - `chat.rs` (2815): 3-panel chat page matching the website layout. Main items: follow_volume_settings_link, draw, before, windows, hold_to_confirm_button, channel_display_label, dm_recency_order, draw_ingame_chat (+16 more).
-- `cheats.rs` (549): The Cheats page (2026-12-11, docs/design/cheats.md): every cheat in one place. Main items: GuiSpecies, mode_words, unavailable_reason, draw, species_of, draw_creature_editor.
+- `cheats.rs` (553): The Cheats page (2026-12-11, docs/design/cheats.md): every cheat in one place. Main items: GuiSpecies, mode_words, unavailable_reason, draw, species_of, draw_creature_editor.
 - `cloud_dev.rs` (1013): F10 cloud dev panel (v0.1254.4, operator request). Main items: DevTest, dev_tests, test_mark, draw.
 - `colony.rs` (805): COLONY (2026-12-20, docs/design/top-menu-and-game-pages.md section 10, the third of Play's four pages): the place your home stands in, and the other colonies there are. Main items: Colony, Kind, Layout, Slot, fits, ordered, refused, choose (+2 more).
 - `construction.rs` (4104): Construction editor (v0.455+). Main items: draw, sync_ship_machine_lock, exec_construction_command.
@@ -2070,7 +2078,7 @@
 - `billboard_bake.rs` (4910): Automated billboard sprite baker (v0.959, operator call 2026-07-25: "bake our own... Main items: BakeMode, BakePart, BakeCpuModel, ClusterSpriteImage, BakeReport, CpuSprite, proc_key, crown_depth_extinction (+15 more).
 - `bloom.rs` (394): Bloom post-process effect. Main items: BloomPass.
 - `bounced_light_detail.rs` (557): BOUNCED LIGHT DETAIL (2026-10-20): Settings > Graphics > Light and sky. Main items: DetailLevel, AdapterMemory, probe_memory_bytes, memory_words, mb_words, atlas_max_probes, parse_detail_levels, detail_levels (+12 more).
-- `camera.rs` (2195): Three-mode camera system: FirstPerson, ThirdPerson, Orbit. Main items: Underfoot, FloorAt, CameraUniforms, CameraMode, Projection, OffAxis, Camera, CameraController (+9 more).
+- `camera.rs` (2201): Three-mode camera system: FirstPerson, ThirdPerson, Orbit. Main items: Underfoot, FloorAt, CameraUniforms, CameraMode, Projection, OffAxis, Camera, CameraController (+9 more).
 - `capture.rs` (300): Frame + texture CAPTURE: getting pixels back off the GPU and onto disk.
 - `celestial_order.rs` (159): The compositing order of the celestial TRANSPARENT list (2026-09-18). Main items: is_planet_layer, celestial_transparent_key, key_for, list_key.
 - `celestial.rs` (1946): The CELESTIAL pass: the far world at planet scale.
@@ -2096,13 +2104,13 @@
 - `light_tiles.rs` (219): Screen-tile light binning (light clustering L1, v0.951): CPU-side Forward+ first rung. Main items: BinLight, bin_lights, TILE_COLS, TILE_ROWS, TILE_COUNT, TILE_CAP.
 - `light.rs` (589): Light TYPES registry (v0.571): the data-driven catalog of placeable lights, loaded from `data/lighting/light_types.ron`. Main items: LightKind, LightType, RoomLight, light_types, light_type, sample_strip_path, strip_emission_segments, gpu_packed (+6 more).
 - `line.rs` (252): World-space thin-line renderer (v0.262.20). Main items: LineVertex, push_circle, push_circle_3d, push_polyline, build_line_pipeline.
-- `local_shadows.rs` (2475): SHADOWS FROM ROOM LIGHTS AND THE SUN NEAR YOU, RUNG 1 (2026-11-10; docs/design/local-light-shadows.md, the plan of record). Main items: ShadowLevel, FaceTest, AtlasView, ShadowStats, FastRun, CasterList, LocalShadows, parse_levels (+43 more).
+- `local_shadows.rs` (2559): SHADOWS FROM ROOM LIGHTS AND THE SUN NEAR YOU, RUNG 1 (2026-11-10; docs/design/local-light-shadows.md, the plan of record). Main items: ShadowLevel, FaceTest, AtlasView, ShadowStats, FastRun, CasterList, LocalShadows, parse_levels (+45 more).
 - `material_bind_groups.rs` (242): GROUP 3 BIND GROUPS: the entry lists that hand the shader its albedo and the engine-global texture set, and the ONE place a binding may be added.
 - `materials.rs` (500): Material registry: everything that creates, textures or rewrites the `Material` slots the render passes bind at group 2 (uniforms) and group 3 (albedo + the engine-global texture set). Main items: MATERIAL_TYPE_SCREEN, MATERIAL_TYPE_CHARACTER, MATERIAL_TYPE_HAIR, HAIR_CUTOFF.
 - `mesh_pool.rs` (506): THE OWN-MESH POOL (2026-11-10, the look's follow-up; docs/design/character-animation.md section 16): each near person's own shaped and dressed mesh lives in ranges of a few GPU buffers allocated ON... Main items: MeshClass, Held, Refusal, Side, Step, MeshPool, VERTEX_BYTES, INDEX_BYTES.
 - `mesh.rs` (1190): Mesh primitives, vertex/index buffers for renderable geometry. Main items: GrassInstance, Mesh, vertex_layout, prev_position_layout, instance_layout, bounding_sphere, triangles_facing_against_their_normals, INSTANCE_STRIDE (+1 more).
 - `mirror.rs` (405): THE MIRROR VIEW: a planar reflection (2026-11-21, docs/design/mirrors.md). Main items: MirrorLevel, MirrorView, parse_levels, levels, is_level, level, picture_size, reflection_bytes (+11 more).
-- `mod.rs` (2720): Renderer, the `Renderer` struct, its construction, and its registries. Main items: PatchDraw, RenderObject, AlbedoBindGroup, Material, Renderer, SUN_SHADOW_MAP_SIZE, SUN_SHADOW_EXTENT_M, WEATHER_MAP_MIPS.
+- `mod.rs` (2741): Renderer, the `Renderer` struct, its construction, and its registries. Main items: PatchDraw, RenderObject, AlbedoBindGroup, Material, Renderer, SUN_SHADOW_MAP_SIZE, SUN_SHADOW_EXTENT_M, WEATHER_MAP_MIPS.
 - `overlay_draw.rs` (391): POST-PASSES: thin lines and particle billboards drawn ON TOP of a frame that has already been rendered.
 - `pages_gpu.rs` (419): What the app's PAGES need from the GPU, and nothing more (Android rung A1, 2026-11-20, docs/design/platforms.md): the adapter, the device and its queue, and the window's surface configured to draw on. Main items: CloudChains, Bakes, PagesGpu, acquire_cleared, start_bakes.
 - `particles_gpu.rs` (378): GPU particle simulation (v0.1068). Main items: SimParams, GpuParticles.
@@ -2111,8 +2119,9 @@
 - `pipeline.rs` (4553): Render pipeline management, creates and caches wgpu render pipelines. Main items: ObjectUniforms, MaterialUniforms, Pipeline, RebuiltPipelines, CloudPsos, CloudsReady, AtlasStep, ShaderClass (+23 more).
 - `plant_impostors.rs` (1379): THE PLANT IMPOSTORS (docs/design/plant-impostors.md, rung 1, 2026-12-21): a garden's lone plants past the far mesh level, out to 600 m, as pictures lit live. Main items: PicturePart, PictureFrame, ImpostorInstance, PlantImpostors, hemi_oct_encode, hemi_oct_decode, frame_dir, frame_basis (+7 more).
 - `plot_pictures.rs` (95): THE FAR HOMES' PICTURES ON THE GPU (ship generator rung 3b, 2026-12-22, docs/design/ship-generator.md section 9): each garden seen from above (`humanity_ship::plot_bake`) as three layers of one arr... Main items: PictureLevel, PlotPictures.
+- `ring_shade.rs` (68): THE LIGHT IN THE SHADE ON A RING'S OPEN DECK, the renderer's side (ship generator rung 3f, 2026-12-22, docs/design/ship-generator.md section 9; the light itself: `humanity_ship::ring_shade`). Main items: RingShade.
 - `room_probes_gpu.rs` (1537): ROOM GI, RUNG 1, the GPU half (docs/design/room-gi.md; the what and the why are in `room_probes.rs`, whose CPU twin this mirrors). Main items: RoomGi, PassWork, scratch_slots, MAX_UPDATES_PER_FRAME, MAX_SLAB_RUN_ROWS, UPDATE_REACH_M, UPDATE_SHADER.
-- `room_probes.rs` (3644): ROOM GI, RUNG 1: per-room irradiance probes (docs/design/room-gi.md). Main items: ProbeBudget, RoomBox, Lattice, AtlasLayout, Sun, OccluderSlab, PlotRun, Resident (+103 more).
+- `room_probes.rs` (3656): ROOM GI, RUNG 1: per-room irradiance probes (docs/design/room-gi.md). Main items: ProbeBudget, RoomBox, Lattice, AtlasLayout, Sun, OccluderSlab, PlotRun, Resident (+104 more).
 - `scene_draw.rs` (666): The SCENE passes: the draw loops that put the near world (the ship, the home, props, vegetation, water, holograms) on a target, plus the two screen-space passes that finish that image.
 - `scene_format_ab.rs` (88): THE SCENE FORMAT A/B SWITCH (HDR scene target, increment 3, 2026-09-27; docs/design/hdr-scene-target.md).
 - `scene_target.rs` (541): THE SCENE TARGET and THE PRESENT PASS (HDR scene target; the plan of record is docs/design/hdr-scene-target.md). Main items: SceneTarget, PresentPass, scene_format_for, dither_levels.
@@ -2126,7 +2135,7 @@
 - `sky_frame.rs` (406): Where the stars are, and how much of them a person can see (2026-10-04). Main items: SkyFades, TwilightRamps, sun_right_ascension, equatorial_to_world, twilight_fades, fades_with, DRAWN_SKY, NAKED_EYE.
 - `sky_view.rs` (199): Sky-view LUT pass (sky arc stage 3b-2, v0.947): the 200x100 offscreen target holding the full distant-sky radiance for the CURRENT camera altitude + sun elevation, re-rendered each frame the camera... Main items: SkyViewUniform, SkyViewPass, SKY_VIEW_W, SKY_VIEW_H.
 - `ssao.rs` (214): Screen-space ambient occlusion (v0.901; estimator rebuilt v0.1100): depth-only INPUT, normal-aware contact shading in the celestial slot, runs right after the god-ray pass while depth still holds t... Main items: SsaoPass.
-- `stars.rs` (3566): Star skybox renderer, draws the real star catalog as colored points. Main items: StarRenderer, StarCatalogTier, StarCatalog, dir_to_equirect_uv, equirect_uv_to_dir, ci_to_rgb, GALAXY_GLOW_ULTRA_FILE, GALAXY_GLOW_ULTRA_URL (+2 more).
+- `stars.rs` (3567): Star skybox renderer, draws the real star catalog as colored points. Main items: StarRenderer, StarCatalogTier, StarCatalog, dir_to_equirect_uv, equirect_uv_to_dir, ci_to_rgb, GALAXY_GLOW_ULTRA_FILE, GALAXY_GLOW_ULTRA_URL (+2 more).
 - `stream_capture.rs` (323): Non-blocking swapchain readback for live streaming (v0.853.0). Main items: StreamCapture.
 - `sun_cascades.rs` (24): Near sun cascades: the home and the planet build sites as sun casters. Main items: SunCascades.
 - `sun_disc.rs` (634): THE SUN AS A BODY (2026-10-21): its disc at its true size, its photosphere, its brightness, and the glare a camera sees round it. Main items: aperture_from_setting_mm, angular_radius, disc_angular_radius, mesh_angular_radius, camera_pads, disc_energy_scale, limb_darkening, disc_mean_over_centre (+23 more).
@@ -2278,7 +2287,7 @@
 - `home-app.js` (113): Moved out of web/pages/home.html (2026-11-20) so the site's Content-Security-Policy can refuse Main items: esc, reqRow, card, table, draw.
 - `how-to-app.js` (779): How-to page (web): the web mirror of the desktop app's How-to page (src/gui/pages/how_to.rs and Main items: createHowToPage, say, labelled, twoSentences, W, WF, getKept, keep (+41 more).
 - `humanity-app.js` (65): The Humanity page (web/pages/humanity.html, 2026-12-17): one card per page of the Humanity row, Main items: fillCards, bootInBrowser.
-- `index-app.js` (441): The front door (web/pages/index.html, docs/design/front-door.md, adopted by the operator on Main items: createFrontDoor, bootInBrowser.
+- `index-app.js` (452): The front door (web/pages/index.html, docs/design/front-door.md, adopted by the operator on Main items: createFrontDoor, bootInBrowser.
 - `join-app.js` (94): ── join-app.js ───────────────────────────────────────────────────────────── Main items: T, serverOf, linkFor, intentFor, shareFor, wire.
 - `laws-app.js` (193): Moved out of web/pages/laws.html (2026-11-20) so the site's Content-Security-Policy can refuse
 - `library-app.js` (1333): Library page: the web mirror of the native Library (src/gui/pages/library.rs). Main items: setSuggestedOrder, currentCat, catIsOpen, secIsOpen, esc, md, contentEl, libWord (+52 more).
@@ -2301,7 +2310,7 @@
 - `roadmap-app.js` (238): The Roadmap page (web/pages/roadmap.html). Renders data/roadmap.json, which Main items: createRoadmap, bootInBrowser.
 - `server-settings-app.js` (164): HumanityOS Server settings (the website's page, named Admin until 2026-12-11): the sign-in, and what Main items: el, when, fetchStats, gate, renderHealth, renderActivity, renderList, render (+2 more).
 - `server-settings-console.js` (739): The Server settings page's console on the server's action registry (2026-10-22; Main items: el, btn, box, askFirst, small, status, run, kindWords (+23 more).
-- `settings-account.js` (222): settings-account.js: Settings > Account on the website (2026-12-21, GitHub #87, #88 and #90; Main items: asName, wellFormed, answerWords, createAccountSection, pageIdentity, pageSession, forgetOldAccount, replaceAccount.
+- `settings-account.js` (235): settings-account.js: Settings > Account on the website (2026-12-21, GitHub #87, #88 and #90; Main items: asName, wellFormed, answerWords, createAccountSection, pageIdentity, pageSession, forgetOldAccount, replaceAccount.
 - `settings-app.js` (2751): The web Settings page's script (pages/settings.html): preferences, theme, accessibility, keybinds, devices, notifications, wallet, Vault and backup. Main items: settingsIdentity, loadPrefs, saveEli5Pref, savePref, applyPrefs, showSection, showSectionFromAddress, applyA11yPrefs (+130 more).
 - `settings-privacy.js` (262): ── settings-privacy.js ─────────────────────────────────────────────────── Main items: createPrivacySection, mountInBrowser.
 - `shared-files-upload.js` (455): ── shared-files-upload.js ──────────────────────────────────────────────── Main items: word, mbOf, overLimitWords, tooLargeWords, uploadingWords, uploadedWords, failedWords, refusalWords (+2 more).
@@ -2353,7 +2362,7 @@
 - `hold-confirm.js` (172): hold-confirm.js, press-and-HOLD confirmation for destructive actions. Main items: say, holdToConfirm, holdConfirm, injectStyle.
 - `how-it-works.js` (158): ── how-it-works.js ─────────────────────────────────────────────────────── Main items: say, readOpen, writeOpen, createFold.
 - `how-to-logic.js` (523): How-to rules, shared by the website's How-to page (web/pages/how-to-app.js) and the build Main items: rank, isGrave, inShort, visibleSteps, shown, isDone, currentStep, position (+34 more).
-- `i18n-en.js` (24629): GENERATED from data/i18n/en.json by scripts/gen-i18n.js. Do not edit by hand:
+- `i18n-en.js` (24658): GENERATED from data/i18n/en.json by scripts/gen-i18n.js. Do not edit by hand:
 - `i18n.js` (597): HumanityOS words, by key, from /data/i18n/{lang}.json (the ELI5 mandate, Main items: resolve, fingerprint, current, places, layJson, sections, layMarkdown, withNote (+16 more).
 - `icons.js` (183): HumanityOS Shared Icon System
 - `kept-files.js` (375): ── kept-files.js ───────────────────────────────────────────────────────── Main items: say, cryptoOf, mbWords, sizeWords, capMb, capBytes, setCapMb, req (+16 more).

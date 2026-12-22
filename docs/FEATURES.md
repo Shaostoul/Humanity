@@ -4046,6 +4046,12 @@ sized for its 225 m end vaults.
   drawn at start by a worker thread from the same walls, beds, plants and lamps a near plot is drawn
   from, so at night the far side is a town of small lights and glowing greenhouses
   (`drums.ron`'s `far_plots`, `plot_bake.rs`, `plot_floor.rs`, `src/engine/far_plots.rs`).
+- **Light in the shade on the deck** (2026-12-22, rung 3f): house fronts, garden walls and the
+  undersides of eaves are lit by the sunlit grass below them and the far side overhead, following the
+  hour, where they were near black at noon. A wall under a deep eave is darker than one in the open,
+  and the sunline's shadows reach 128 m (Settings > Graphics > Room light shadows at Full; Simplified
+  has the light without either). `crates/humanity-ship/src/ring_shade.rs`,
+  `src/renderer/ring_shade.rs`.
 - **The underside** (2026-12-19): a 55 m hangar under each pair of facing homes, round the ring
   (`gen_rules.ron`'s `stack.hangar_m`), 13 m tall (still a proposal), and between the hangars
   19 m strips under the homes' backs for their lifts and pods. Since 2026-12-22 tram lines run along
@@ -5783,7 +5789,7 @@ by key. Tests: `showroom_tests.rs` (`the_picker_reads_evenly_at_the_operators_si
 - Tests: `gardens::tests::every_homestead_garden_is_planted`, `gardens::tests::a_plan_s_beds_are_sown_in_turn`, `gardens::tests::every_garden_plan_fits_its_designs`, `plot_gardens::tests::a_design_s_garden_plan_is_its_garden`, `plot_gardens::tests::a_lone_plant_is_one_plant`, `plot_gardens::tests::the_own_plot_shows_its_plan_until_gardened`, `plot_gardens::tests::a_plot_s_garden_draws`
 - Vantage: `home-garden-noon` (tests/visual/vantages.json)
 
-**The gardens stand on soil and grass, not the deck (2026-12-20, docs/design/home-grid.md rung 9's ground).** In the first rig picture of the planted gardens the orchard and beds stood on a white-grey floor, the design's own floor in its shell's steel, so a garden read as a pavement. A garden plan now names its `ground`: areas of the design's floor, each drawn in a look of `data/ship/looks.ron` (every shipped plan uses `soil_on_steel_deck`, grass and soil in patches up to 30 m), so a person changes the colours in the ship's one looks file. An area may cover only an open garden of its design (room type `garden`), never a house's rooms, its greenhouses or its coop; on the player's own home, a room built where the garden was keeps its own floor. Every planted plot's ground, the player's own included whether or not they garden it, is one quad an area a centimetre over the floor, merged into one mesh a look and drawn at every distance (the floor under it is), its texture coordinates its ship metres so the patches run on from plot to plot instead of repeating at each. The homestead's ground covers its garden and the open grass beside the house; the park's its whole green; the commons' its green before the hall.
+**The gardens stand on soil and grass, not the deck (2026-12-20, docs/design/home-grid.md rung 9's ground).** In the first rig picture of the planted gardens the orchard and beds stood on a white-grey floor, the design's own floor in its shell's steel, so a garden read as a pavement. A garden plan now names its `ground`: areas of the design's floor, each drawn in a look of `data/ship/looks.ron` (mostly `soil_on_steel_deck`, grass and soil in patches up to 30 m; the hens' run is `straw_and_earth`, straw over scratched earth, since 2026-12-22), so a person changes the colours in the ship's one looks file. An area may cover only an open garden of its design or an animals' run (room types `garden` and `ranch`), never a house's rooms or its greenhouses; on the player's own home, a room built where the garden was keeps its own floor. Every planted plot's ground, the player's own included whether or not they garden it, is one quad an area a centimetre over the floor, merged into one mesh a look and drawn at every distance (the floor under it is), its texture coordinates its ship metres so the patches run on from plot to plot instead of repeating at each. The homestead's ground covers its garden, the open grass beside the house and the hens' run; the park's its whole green; the commons' its green before the hall.
 - Native: `crates/humanity-ship/src/gardens.rs` (`GroundArea`, `GardenPlan::ground_on`, `problems`), `src/engine/plot_gardens.rs` (`ground_meshes`, `prepare_planted`, `push_draws`)
 - Data: `ground` in every plan in `data/homes/gardens/`
 - Tests: `gardens::tests::a_garden_s_ground_stands_only_in_an_open_garden`, `gardens::tests::every_garden_plan_fits_its_designs`, `plot_gardens::tests::every_planted_plot_stands_on_its_ground`
@@ -5968,10 +5974,17 @@ double speed (v0.762). Kills train melee (kinetic) / ranged (else) via
 xp_grants. Melee (v0.765): F swings the worn hands-slot weapon (tool/blade
 equipment rows: axe 14, spear 15 at 3m, pickaxe 12...) or bare hands (3 dmg);
 offensive abilities cast at the faced creature (v0.760). Wild spawns are data.
+**Attackers that respect walls (2026-12-22, alien invasions rung 1):** aboard, a creature after
+something walks the crowd's paths to it, round walls and furniture and through open doors; a shut
+door keeps it out until somebody opens it, and nothing is bitten through a wall. It moves at its
+species' own speed, never faster than the player runs, and bites about 1.3 m away (it was 5 m). An
+attacker is one because it was put on the attackers' side, never for its species: the Cheats page's
+"Spawn as an attacker", or a rig's `{"spawn_creature":"hive_drone,6,attacker"}`. Solo only.
 - Native: `crates/humanity-systems/src/combat/` (system, `player_swing`, damage types),
-  `crates/humanity-systems/src/ai/mod.rs` (behavior machine + bites), lib.rs bridges (swing,
-  loot settle, armor rebuild, cast targeting)
-- Data: `data/entities/wild_spawns.ron`, `data/creatures.csv` loot tables,
+  `crates/humanity-systems/src/ai/mod.rs` (behavior machine + bites, `make_attacker`),
+  `crates/humanity-systems/src/ai/hunt.rs` (the way to a target), `src/engine/creature_ground.rs`
+  (where the walls and shut doors are), lib.rs bridges (swing, loot settle, armor rebuild, cast targeting)
+- Data: `data/crowd/creatures.ron`, `data/entities/wild_spawns.ron`, `data/creatures.csv` loot tables,
   `data/equipment.csv` damage/armor columns, 128 generated loot items in
   `data/items.csv` (`scripts/gen-loot-items.js`)
 
@@ -7040,7 +7053,7 @@ Before rung 1: 20 skills across 5 categories, XP curves, level-up notifications.
 - Data: `data/skills/skills.csv`, `data/skills/families.json`, `data/skills/stages.json`, `data/skills/practice.json`, `data/skills/xp_curve.json`, `data/skills/practice_quality.json`, `data/skills/guides.json`
 
 ### AI Behaviors
-5 behavior types (passive, aggressive, herd, predator, guard) with state machines. **⚠️ Native `AISystem` NOT registered, never ticks (the relay drives ambient NPCs separately, server-side). See the lint.**
+5 behavior types (passive, aggressive, herd, predator, guard) with state machines, registered and ticking since v0.761: see Combat above. (The relay drives its ambient NPCs separately, server-side.)
 - Native: `crates/humanity-systems/src/ai/mod.rs`
 
 ### Vehicles/Mechs
@@ -8498,7 +8511,7 @@ maths in the simulation".
 ### The rigs' verbs as one table, and the storeys rig with no window or GPU (2026-11-20)
 The headless sim runner's increment 5 (`docs/design/headless-sim-runner.md`, "Built so far"). The
 rig verbs that change the simulation (walk, illness, gameplay, face, hold, console, time,
-time_scale, weather, enter, cam) are one table, `src/engine/verbs.rs` (`Verb::parse`,
+time_scale, weather, enter, cam, and spawn_creature since 2026-12-22) are one table, `src/engine/verbs.rs` (`Verb::parse`,
 `Verb::apply`), which the windowed `debug/showcase_request.json` drop takes each verb through in its
 old order and the headless transport runs too. `HumanityOS --sim verbs [-|FILE] [--data DIR]`
 (`src/engine/sim_verbs.rs`) boots with no GPU, enters the homestead and answers JSON lines (verbs,
@@ -8837,7 +8850,7 @@ out of the Dev page and the pages they were scattered over:
   for or nothing planted.
 - Spawn creatures and people: the searchable list of every creatures.csv species, Spawn drops one
   ~2 m ahead (passive species keep the anchored livestock graze - no AIBehavior; hunt species spawn as
-  predators), Despawn all and the live count. Walk-up editor: look at any creature, press G - rename,
+  predators; with "Spawn as an attacker" on, any species comes after you), Despawn all and the live count. Walk-up editor: look at any creature, press G - rename,
   health (0 = kill via the real Dead marker), Hostile toggle (maps to "predator", the behavior that
   actually hunts the player), size, tint, despawn; the AI is only touched if the toggle is actually
   flipped.

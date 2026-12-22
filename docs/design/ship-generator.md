@@ -785,6 +785,50 @@ cells across and along, never one size in code. Rung 2 below waits for the third
      measured by `|dx| + |dy|`, not each axis alone): a box filter one pixel wide still let 27 to 40%
      of the grid's contrast through there, and that beat against the pixels as bands (the moiré seen
      in `roof-floor-up`).
+   - **3f, the light in the shade, built 2026-12-22.** What the sunline does not reach had one fixed
+     amount of light, 0.005, the floor meant for a hull in space, so at noon every house front, garden
+     wall and column outside a room of the player's own was near black. Two lights are now worked out
+     each frame for the hour (`humanity_ship::ring_shade`): the sunlit ground's from below, and the
+     ring's far side's from overhead, seen through both roofs (its share, about a fifth at mid-ring,
+     is a fixed sum over the plan's own radius, length and roof glass at load; what the floor
+     reflects is the mean of 3b's pictures). A surface gets each by how far it faces it and by how
+     much of it it can see (`ring_env`, `ring_visibility`, 80-fragment-shared.wgsl).
+     - **What it can see** is one more view in the shadow atlas, looking down from just under the
+       roof, 128 m either side of the eye at 25 cm a texel (`shadow_levels.json`'s `wide_tile` and
+       `wide_extent_m`; renderer/local_shadows.rs): eight spots on a 4 m disc over the point for the
+       overhead, eight 3 m out along the ground for the ground. The same view carries the sunline's
+       shadows on past the near view's 16 m. Past it, and on Simplified, one figure (0.7) stands for
+       it; a plant takes 0.6, its mesh and its far picture alike.
+     - **Rooms:** a room with a lid keeps its own light alone. One with no lid (the gardens of a home
+       with `open_roof`) has its lamps' light from its probes and the deck's from this, so its lid
+       passes and reflects nothing in the probes (`RoomBox::open`). It is judged room by room: one body
+       can hold a roofed hall and an open square, and a slab over half of a room or more closes it.
+     - **Dark on purpose:** the beams, columns and gutters are dark bronze, and stay so by their
+       material; night's light is a twelfth of the day's.
+     - **The roof's shade is counted once.** The sunline's strength already has the roof's ribs and
+       glass taken out of it, so both views from above start under the roof: before, the ribs near
+       the eye threw black stripes on the ground too, which walked along with it.
+     - **The slot under a raised edge.** The streets and plots stand level while the floor curves up
+       under them, so their edges stand up to 1.06 m over it at Main Street, open. The painted floor
+       looks its light up 1.25 m over itself (`RING_SLABS_M`), above those slabs, or the strip of deck
+       seen under an edge is a black slot; walls down to the deck come with the places round the ring.
+     - **Measured** (`street-shade-noon`, the light on the screen before the tone curve):
+       at noon a garden wall in the shade went from 0.0022 to 0.0249, a
+       neighbour's house front from 0.0036 to 0.0259 and a hall's concrete wall from 0.0029 to 0.0336,
+       a ninth of the sunlit paving beside it (0.304); in the evening the house front from 0.0025 to
+       0.0043; at midnight nothing moved. The bronze columns stay at 0.0016.
+     - **Cost** (RTX 4070, 2560 x 1387, one boot, on against off): 1.3 to 2.4 ms of a
+       frame's 11.1 to 29.5 ms, over eight views of the deck at noon, 1.2 in a kitchen that looks out
+       on it and none to speak of in closed rooms; Simplified 0.3 ms at the most.
+       The goal was 1 ms; what is left to try is the wide view's own draws (0.2 to 0.7 ms) and fewer
+       than eight spots (four saved about 0.2 ms more, with a slightly coarser grain on some walls).
+     - **Seen red** (2026-12-22): a roofed hall counted as open to the sky ("assertion `left == right`
+       failed: hall, square, yard"), and the far side's light dimmed by one roof instead of two
+       ("mid-ring 0.32400963, the tracer's 0.24").
+     - **Not yet:** the ground's own colours in that view (a wall over paving is as lit as one over
+       grass), a glossy reflection of the two lights, the light through leaves; and whether the
+       sunline is a point overhead or a line that shines on walls facing fore and aft too, which is
+       the operator's to choose.
    - **Acceptance:** `far-side-up` shows every plot round the ring, about 7 x 11 pixels each, a
      green garden with a pale strip of house and greenhouses, thin streets, neighbouring plots
      differing in tone, faint gutter lines; crisp, never black, no moiré, no visible tiling; window

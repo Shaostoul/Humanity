@@ -613,6 +613,11 @@ world with 0 panics.
 
 ## 5. Known limits of rung 1
 
+- **A room with no lid, since 2026-12-22.** A garden or a stretch of street on the world ship stands
+  open to the deck's air (`RoomBox::open`, `GI_ROOM_OPEN`): its probes and its colour hold its lamps
+  alone, and the shader adds the deck's own light (`ring_env`, ship-generator.md section 9, 3f).
+  Before that the ring's glass stood in for its lid, as this file's older figures have it.
+
 - **The room's contents are not traced.** A probe sees the six faces of its box
   and nothing in the room: racks, shelves, furniture and machines neither block
   nor bounce probe rays, and a probe inside a rack is as lit as one in the open.
@@ -621,12 +626,11 @@ world with 0 panics.
   update lets the sun in through the glass lid only where the box's walls do not block it. When
   this was written the fragment's direct sun had no such test, because the home never cast into
   the sun shadow map. Since 2026-11-10 the shadow atlas holds a near sun view drawn from the scene
-  lists, the home included (`near_sun_view`, `src/renderer/local_shadows.rs` ~:391, used at
-  ~:1245; [sun-cascades.md](sun-cascades.md)), so walls now shade the on-screen floor too. What
+  lists, the home included (`view_from_above`, `src/renderer/local_shadows.rs`;
+  [sun-cascades.md](sun-cascades.md)), so walls now shade the on-screen floor too. What
   is left: that view covers only `sun_extent_m` either side of the camera (16 m on Full, 12 m on
   Simplified, `data/gui/shadow_levels.json`) and is off when Room light shadows or Sun shadows is
-Off, so beyond
-  it, or with it off, the old disagreement returns.
+  Off, so beyond it (on a ring's deck, beyond the wide view's 128 m on Full), or with it off, the old disagreement returns.
 - **Glass walls are opaque to the probes.** A glass partition reflects its
   `alpha * colour` and passes nothing to the room behind it; light through
   glass walls and open doorways between rooms is a portal problem for a later

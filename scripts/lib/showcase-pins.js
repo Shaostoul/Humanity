@@ -47,6 +47,9 @@ const STICKY_PIN_RESETS = Object.freeze({
   // shadow can reach the view (no shadow-caster cull), and atlas_code "1" keeps the atlas lookups
   // compiled into the shading at Off: the two red twins.
   shadow_cull: "1",
+  // The light in the shade on a ring's deck (2026-12-22, renderer/ring_shade.rs): "0" is the old fixed
+  // floor (the red twin), "flat" the light with no wide view; "1" is whole.
+  ring_env: "1",
   atlas_code: "0",
   // Temporal anti-aliasing (2026-11-13, renderer/taa.rs): {"taa":"off"} is its red twin (the
   // picture must equal the pre-TAA one), "auto" hands it back to Settings > Graphics; taa_view "0"

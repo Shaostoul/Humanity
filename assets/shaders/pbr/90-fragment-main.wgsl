@@ -1338,6 +1338,8 @@ fn fs_surface(in: VertexOutput) -> FragOut {
             albedo = mix(albedo, home.albedo, home.shown);
             roughness = mix(roughness, home.rough, home.shown);
             ao = ao * mix(1.0, home.sky, home.shown);
+            g_pictured = home.shown;
+            g_floor_lift = RING_SLABS_M;
             // Its lamps burn day and night, as the near homes' do; by day the sunline drowns them.
             proc_emissive = proc_emissive + home.light * home.shown;
             // Its roofs lean as they do, on the floor's own two ways: uv.x runs round it and uv.y

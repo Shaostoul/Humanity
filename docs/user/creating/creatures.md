@@ -63,7 +63,7 @@ Only some of them do anything yet:
 | `type` | `animal`, `plant`, `mineral`, `alien`, `monster` and so on. Killing a `passive` or `neutral` **animal** that is not one of your own herd counts as hunting (it trains the hunting skill). |
 | `health_base` | Its health: how many hits it takes. A predator's bite does 15% of the predator's own health, at most 25. |
 | `weight_kg` | Its size on screen (the box grows with the weight). |
-| `movement_speed` | How fast a farm animal ambles (about a third of this, in metres a second). Wild creatures move at speeds set in the game's code. |
+| `movement_speed` | How fast it chases and flees, in metres a second, but never faster than you can run. A farm animal ambles at about a third of it. |
 | `hostility` | Shown on the Cheats page's list, and part of the hunting rule above. |
 | `loot_table` | What it drops when killed: `item:chance:min:max`, joined by `|`. The chance is a percentage. `raw_beef_0:100:2:4` always drops 2 to 4 raw beef. |
 | `ai_behavior` | How it behaves; see the table below. |
@@ -80,8 +80,8 @@ yet. Fill them in sensibly anyway: they are there for the systems still to come.
 | `wander`, `flee`, `follow` | Passive. Farm animals amble around their spot and run from danger; wild ones wander nearby. |
 | `stationary` | Stands still forever. Use this for plants, logs and rocks you gather from. |
 | `hunt` | A predator. It chases and bites the player and passive creatures within 30 m. Placed in the wilds only when Hostile wildlife is turned on (below). |
-| `ambush`, `swarm` | "Aggressive". Placed in the wilds only when Hostile wildlife is on; it attacks creatures of another faction, and since nothing has a faction yet, it just wanders. |
-| `guard`, `patrol` | "Guard". Also waits for factions, so today it stands where it is. |
+| `ambush`, `swarm` | "Aggressive". Placed in the wilds only when Hostile wildlife is on; it attacks whoever is on another side, and only a creature spawned as an attacker (below) is on one, so otherwise it just wanders. |
+| `guard`, `patrol` | "Guard". Also fights only another side, so today it stands where it is. |
 
 Any other word is treated like `wander`.
 
@@ -187,6 +187,10 @@ To try a creature without editing a spawn file, use the Cheats page:
    you spawned. A restart brings the shipped ones back.
 3. Look at any creature and press G to open its editor: rename it, change its health, size and
    colour, or despawn it. The editor changes that one creature, not the file.
+
+Turn on **Spawn as an attacker** above the list and the next creature you spawn comes after you,
+whatever its kind. It walks round walls and furniture and through open doors. A shut door keeps it
+out. How it starts, stops and turns is `crowd/creatures.ron`.
 
 The list and **Spawn** both use the creature list the game read last, so a species you add appears
 in the list a moment after you save, and a number you change is used by the next one you spawn. A creature placed this way ignores the Hostile wildlife setting, so this is

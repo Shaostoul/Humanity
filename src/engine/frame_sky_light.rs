@@ -242,6 +242,9 @@ pub(crate) fn run(state: &mut EngineState, sun_rel_earth_m: glam::DVec3, moon_re
         .unwrap_or(12.0);
     let ring = if construction_sun { None } else { crate::engine::zone_view::ring_light(state, hour) };
     gpu!(state).renderer.ring_light = ring.map(|r| r.rows).unwrap_or([[0.0; 4]; 2]);
+    // The shade on its deck, lit by the ground and the far side (rung 3f, renderer/ring_shade.rs),
+    // with the lighting switched off as the sunline is.
+    gpu!(state).renderer.ring_shade = ring.filter(|_| gi).map(|r| r.shade);
     state.zone_view.sunline_now = ring.map(|r| r.light);
     let (light_dir, light_color, strength) = match ring {
         Some(r) => (r.up_at_camera, r.light.colour, r.light.strength),

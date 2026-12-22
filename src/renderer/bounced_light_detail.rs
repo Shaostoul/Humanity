@@ -361,7 +361,7 @@ pub(crate) mod tests {
 
     /// A room box with mid-grey faces.
     pub(crate) fn room(min: Vec3, max: Vec3) -> RoomBox {
-        RoomBox { min, max, refl: [[0.5; 3]; 6], lid_transmittance: 0.0 }
+        RoomBox { min, max, refl: [[0.5; 3]; 6], lid_transmittance: 0.0, open: false }
     }
 
     /// Six 10 x 3 x 10 m rooms of a home beside eight 40 x 3 x 40 m rooms of

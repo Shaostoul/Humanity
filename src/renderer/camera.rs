@@ -174,6 +174,11 @@ pub struct CameraUniforms {
     /// the light loop out (80-fragment-shared.wgsl `frag_tail`). The camera fills zeros (never
     /// skip); the renderer stamps `Renderer::lamp_reach` wherever it stamps the light count.
     pub lamp_reach: [[f32; 4]; 2],
+    /// THE LIGHT IN THE SHADE on a ring's open deck (ship generator rung 3f, 2026-12-22;
+    /// renderer/ring_shade.rs `RingShade::rows`): row 0 = from overhead, w = the deck's radius from
+    /// the axis (0 while there is none); row 1 = from the ground; row 2 = the ring's two ends along
+    /// the axis from `ring_light`'s point. The camera fills zeros; `Renderer::lit_uniform` stamps it.
+    pub ring_shade: [[f32; 4]; 3],
 }
 
 // ── Camera mode enum ─────────────────────────────────────────
@@ -651,6 +656,7 @@ impl Camera {
             taa_hash: [0.0; 4],
             ring_light: [[0.0; 4]; 2],
             lamp_reach: [[0.0; 4]; 2],
+            ring_shade: [[0.0; 4]; 3],
         }
     }
 
@@ -1875,8 +1881,8 @@ mod uniform_layout_tests {
         assert_eq!(std::mem::offset_of!(CameraUniforms, ocean_event), 672);
         // + the TAA tail (2026-11-13): the previous view-projection (64), the jitter row (16) and
         // the hashed-alpha row (16, rung 1b); + the sunline's two rows (32, 2026-12-19); + the
-        // lamps' reach (32, 2026-12-22).
-        assert_eq!(std::mem::size_of::<CameraUniforms>(), 672 + 14 * 16 + 64 + 16 + 16 + 32 + 32);
+        // lamps' reach (32, 2026-12-22); + the ring's shade (48, 2026-12-22).
+        assert_eq!(std::mem::size_of::<CameraUniforms>(), 672 + 14 * 16 + 64 + 16 + 16 + 32 + 32 + 48);
     }
 }
 

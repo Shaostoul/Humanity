@@ -38,6 +38,7 @@
         "gpu.shadow_near": "graphics.pass.shadow_near",
         "gpu.shadow_local": "graphics.pass.shadow_local",
         "gpu.shadow_partial": "graphics.pass.shadow_partial",
+        "gpu.shadow_wide": "graphics.pass.shadow_wide",
         "cpu.shadow_local": "graphics.pass.shadow_local_cpu",
         "cpu.shadow_near": "graphics.pass.shadow_near_cpu",
         "vram.shadow_atlas": "graphics.pass.shadow_atlas",
@@ -132,7 +133,7 @@
         // this window's size worked out beside the control.
         (id: "film_blur", cost: [Gpu(["gpu.film_blur", "gpu.film_far"]), Shares(["gpu.transparent"]), Memory(["vram.film_blur"]), Computed]),
         // ── Light and sky ──
-        (id: "sun_shadows", cost: [Gpu(["gpu.shadow", "gpu.shadow_near"])]),
+        (id: "sun_shadows", cost: [Gpu(["gpu.shadow", "gpu.shadow_near", "gpu.shadow_wide"])]),
         // Room light shadows (2026-11-10, renderer/local_shadows.rs): the atlas passes, choosing and
         // drawing the casters, the atlas memory, and each level's own memory worked out beside it.
         // Since shadows rung 1b (2026-11-12) also the scene pass, where the lookups run: Off compiles
@@ -140,7 +141,7 @@
         // shading is still being rebuilt), Simplified and Full sample the atlas inside it.
         // Since 2026-11-13 also the partial casters (renderer/shadow_transmit.rs): glass and frosted
         // film drawn into the transmittance atlas (gpu.shadow_partial), whose memory is in the atlas's.
-        (id: "local_shadows", cost: [Gpu(["gpu.shadow_local", "gpu.shadow_near", "gpu.shadow_partial"]), Cpu(["cpu.shadow_local", "cpu.shadow_near"]), Memory(["vram.shadow_atlas"]), Shares(["gpu.scene"]), Computed]),
+        (id: "local_shadows", cost: [Gpu(["gpu.shadow_local", "gpu.shadow_near", "gpu.shadow_partial", "gpu.shadow_wide"]), Cpu(["cpu.shadow_local", "cpu.shadow_near"]), Memory(["vram.shadow_atlas"]), Shares(["gpu.scene"]), Computed]),
         (id: "lights_tiled", cost: [Cpu(["cpu.light_tiles"]), Shares(["gpu.scene"])]),
         (id: "bounced_light_detail", cost: [Computed, Gpu(["gpu.room_probes"])]),
         // Mirror reflections (2026-11-21, renderer/mirror.rs, docs/design/mirrors.md): the room drawn

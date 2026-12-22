@@ -224,7 +224,9 @@ Off.
   reach the view cannot see left out), each light's SHADOW REACH (`shadow_reach`: where its falloff
   is a twentieth of its value a metre away, 5.2 m for the homestead's 15 m panels, 3.1 m for a 4 m
   lamp; casters past it are not drawn and the shader fades the shadow out over its last fifth, since
-  the light there is a twentieth of what it is close up), the views (`cube_face_view`, `spot_view`, `near_sun_view`, each face a little over 90 degrees
+  the light there is a twentieth of what it is close up), the views (`cube_face_view`, `spot_view`, `view_from_above` for the near sun view
+  and, since 2026-12-22, for a wide one over a ring's deck, 128 m either side at 25 cm a texel, which
+  the light in the shade there reads too: ship-generator.md section 9, 3f; each face a little over 90 degrees
   so its filter never leaves it), the Morton packing (`pack_tiles`), the per-view culling, the table
   (`pack_table`) and the draw (`render_shadow_atlas`), called from lib.rs before the celestial pass
   with the scene lists and the celestial build pieces.

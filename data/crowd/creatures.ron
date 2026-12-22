@@ -1,0 +1,27 @@
+// How creatures walk when they are after somebody: attackers aboard a ship, and any hunting animal
+// (docs/design/alien-invasions.md, rung 1; read into humanity_ship::crowd_nav::CrowdParams, live:
+// save this file and the running game reads it again). Any number left out takes the code's
+// default. How FAST each kind moves is its own `movement_speed` in creatures.csv, never faster
+// than you can run.
+//
+// These are the crowd's numbers (walking.ron beside this file says what each one is) with the
+// manners taken out: a hunting animal starts, stops and turns faster than a person out walking,
+// and keeps less room round itself. They are tuned by eye, not measured from an animal.
+(
+    tau: 1.0,
+    tau_obs: 0.4,
+    neighbour_m: 4.0,
+    max_neighbours: 10,
+    personal_m: 0.0,
+    // How fast it changes velocity (m/s2) and turns to face the way it goes (rad/s).
+    accel: 14.0,
+    turn_rate: 10.0,
+    arrive_m: 0.2,
+    corner_m: 0.3,
+    // How often it plans its way again after others push it off, seconds.
+    replan_s: 0.5,
+    // Not used by a hunter: it keeps trying while its target is in reach.
+    stuck_s: 4.0,
+    stuck_m: 0.3,
+    wander: false,
+)

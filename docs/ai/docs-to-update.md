@@ -27,7 +27,53 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-22, "Holes in a hull, and air judged by its oxygen's own pressure" (ship-life-support.md section 13, rungs 1 and 2)
 
+What a person sees: nothing new yet, because nothing in the game makes a hole. Behind it, a hall with a hole
+loses its air as fast as the real sums say while its ring's air feeds it, and whoever stands there breathes
+that air. Thin air now harms by how much oxygen reaches the lungs: in a vacuum a person can think for 5 seconds
+in the Realistic level and 20 in the simplified one. New for modders: `data/ship/parts.ron`, and more in
+`data/medical/bad_air.ron`. Updated in the commit: ship-life-support.md, artificial-planet.md,
+construction-architecture.md, headless-sim-runner.md, FEATURES.md, and the modder guides modding-basics.md,
+tuning-numbers.md and ship-and-home.md with their Library copies. Out of date: the glossary has no card for
+"flap" or "refuge" in this sense.
+
+### 2026-12-22, "Which farm animals can live together, and the ring's herds as counts" (ship-animals.md, rungs 1 and 2)
+
+What a person sees: starting animals a modder writes into one room are left out, with the reason said in
+the game, when the two kinds may not share it. The ring's air now counts 440 sheep, 60 goats and 40 cows a
+ring; nobody can see them yet. New for modders: `data/livestock/sharing.ron` and `data/ship/animal_sections.ron`.
+Updated in the commit: ship-animals.md, ship-life-support.md, FEATURES.md, and the modder guides creatures.md,
+modding-basics.md and tuning-numbers.md with their Library copies. Out of date: the skill guide
+`docs/user/skills/chickens_and_eggs.md` could say which animals not to keep with hens, from the same table.
+
+### 2026-12-22, "The gene vault's data" (gene-vault.md rung 2)
+
+What a person sees: nothing yet. Every plant and animal in the game's files now has an answer to how it is kept
+asleep and what it needs to live again (`data/ship/gene_vault.ron`). Updated in the commit: gene-vault.md,
+FEATURES.md, modding-basics.md, tuning-numbers.md. Out of date: nothing known.
+
+### 2026-12-22, "The light in the shade on the ship's deck" (ship generator rung 3f)
+
+What a person sees: at noon the neighbours' house fronts, garden walls and the undersides of their
+eaves are lit by the grass below them and the ring's far side overhead, where they were near black;
+at Full the ship's light casts shadows out to 128 m instead of 16. Updated in the commit:
+ship-generator.md section 9 (3f), room-gi.md section 5, FEATURES.md, the Settings hint for Room light
+shadows. The new pass has a name on the Performance page and under the shadow settings. Out of date: any
+picture of the ship's deck taken before today, and the Chinese of the Room light shadows hint
+(`graphics.local_shadows_hint`) with the new `graphics.pass.shadow_wide`.
+
+### 2026-12-22, "One attacker that behaves" (alien invasions rung 1, alien-invasions.md section 10)
+
+What a person sees: on the Cheats page, above the list of creatures, a new switch "Spawn as an
+attacker". A creature spawned with it on comes after you, round walls and furniture and through open
+doors; a shut door keeps it out, and the home's automatic doors do not open for it. Every hunting
+creature stops in front of who it bites, moves at its species' own speed, never faster than you can run, and bites from about
+1.3 m away, not 5 m, and never through a wall. No attack happens by itself yet. Updated in the
+commit: alien-invasions.md, creatures-and-combat.md, dev-ipc.md, FEATURES.md, STATUS.md, the modder
+guide creatures.md and its Library copy. Out of date: the help topic for the Cheats page may want the
+switch, and the note in `data/entities/wild_spawns.ron` saying the
+wolves wait for walls (they now wait only for the home being a safe zone).
 
 ### 2026-12-22, voice rooms: who may be in one, and a lost connection made again (BUG-659, BUG-660)
 
