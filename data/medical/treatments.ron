@@ -54,7 +54,7 @@
             heals: 50.0,
             ends: ["bleeding"],
             cares: true,
-            used: "You close and dress your wounds with the kit's sutures and sterile dressings.",
+            used: "You clean and dress your injuries from the advanced kit, with stitches only where a cut needs them.",
             no_help: "The advanced kit is for wounds beyond first aid, and you are not hurt, so you keep it.",
         ),
 
@@ -75,7 +75,7 @@
         // Oral rehydration salts are drunk, not used: mixed first.
         (
             item: "ors_sachet_0",
-            no_help: "Oral rehydration salts are drunk mixed: one sachet in one litre of clean drinking water (Crafting, Chemistry: Mix Oral Rehydration Solution). You keep the sachet.",
+            no_help: "Oral rehydration salts are drunk mixed: one whole sachet in exactly the amount of clean drinking water its packet says, one litre for this one (Crafting, Chemistry: Mix Oral Rehydration Solution). You keep the sachet.",
         ),
 
         // Items the game has no use for yet: each says why, and is kept.

@@ -27,6 +27,16 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-22, the ship's shared places breathe the ring's own air
+
+"The Commons and the streets breathe the ring's air" (fleet design lane). The Commons, the streets and the
+neighbours' plots had a fixed good air; they now have the ring's own temperature, humidity and oxygen, worked
+out from its plants, people, animals and machines, and the same for everyone on a server. Your home keeps its
+own air. No page shows it yet: a card on Colony comes next. Out of date:
+- docs/user/creating/ship-and-home.md: does not name `data/ship/air.ron`, which a modder can now edit to
+  change what the ring's air does (its comments explain every number, the card's `lines` included);
+- docs/STATUS.md: the ship's own air is not listed.
+
 ### 2026-12-22, stale lines the safety, platforms and typography split turned up
 
 Not a code landing. Check each against the code, then correct it. The comments in code files go with the
@@ -49,12 +59,8 @@ next change to that file, never alone:
 ### 2026-12-22, stale lines the story and quest docs' split turned up
 
 Not a code landing. Check each against the code or the setting, then correct it:
-- docs/user/story/coming_back_as_yourself.md, lines 60 to 62: main bedroom pod, cabin block, Medical Bay (the hand-made ship's places).
-- docs/FEATURES.md, 6796 to 6825 (First Street, Cabin Block A) and 6908 (the opening's old steps).
+- docs/FEATURES.md, "The opening: the first ten minutes": the opening's old steps (with BUG-617's fix).
 - docs/BUGS.md, BUG-216: says the game has no pressure canner; it has had one since 2026-11-21 (add a dated note, leave the entry).
-- docs/game/turret-defense-minigame.md, line 33: "raiders" (attackers are never human, alien-invasions.md).
-- docs/design/gravity-and-movement.md, 324 and 401: "no FTL" (the jump was agreed 2026-11-03).
-- docs/design/respawn-and-revival.md, 3.6 and Appendix C item 7: cite the setting's 4.2, now in its record.
 - docs/design/mothership-master-plan.md: cites the setting by old line numbers (1045, 1091, 1215, 1218, 1221, 3657) and still puts Hangar Bay 1 in the bow (76 to 79, 963, 1043 to 1046, 1199, 1260, 3848). The Mothership session has this doc open: ask it first.
 
 ### 2026-12-21, "Simplified Chinese: a translation that knows its English" (words-i18n.md section 9)

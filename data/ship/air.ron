@@ -104,4 +104,14 @@
     // THE METHANE BURNER: how much of the ring's air passes it an hour. None while no herd gives off
     // any; 600 sheep would add about 4 ppm a year, so even then it can wait.
     methane_burner_air_changes_h: 0.0,
+
+    // THE LINES the Colony page's card goes by: past a `watch` one the air is worth knowing about,
+    // past an `act` one it is harming people.
+    //   watch_co2_ppm    where the scrubbers switch on.
+    //   act_co2_ppm      where headaches start: "Headaches at levels between 2.8-4.5 mmHg" (NASA 2026).
+    //   act_o2_pct       under this air is "oxygen-deficient" by law (OSHA 2007).
+    //   watch_humidity   where mould can start: "Most species of fungi cannot grow unless the relative
+    //                    humidity exceeds 60%" (Arundel et al. 1986, minimum-home.md 6.1).
+    //   act_humidity     full air: fog, and water running down the roof's panes.
+    lines: (watch_co2_ppm: 1000.0, act_co2_ppm: 3700.0, act_o2_pct: 19.5, watch_humidity: 0.60, act_humidity: 0.99),
 )

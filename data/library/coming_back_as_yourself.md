@@ -57,10 +57,9 @@ writes down every meal. Nobody is ever refused a body.
 
 ## Where you wake
 
-Every home has its respawner: in a Homestead, a pod beside the main bedroom; in a cabin block, one
-pod the block shares, beside its washroom. The ship has a public one too, in General Services, the
-hall beside the Medical Bay, with bunks you can sleep in. Anyone can wake there, and it is where you
-wake if you have no home of your own aboard.
+Every home has its respawner: a pod in the warm greenhouse. The ship has a public one too, in General
+Services, a hall about halfway along the ring, with bunks you can sleep in. Anyone can wake there, and
+it is where you wake if you have no home of your own aboard.
 
 When you die, the screen shows the places you can wake, your usual place first. To change your
 usual place, walk up to a respawner and press E.

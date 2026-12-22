@@ -6824,6 +6824,9 @@ fell for a while, to go back for."). Either way you wake in the respawner with f
 - Design: `docs/design/death-and-your-pack.md`
 
 ### Respawners as places, and General Services (2026-11-21)
+**Since then:** the hand-made ship is gone, and the places below with it (First Street, Cabin Block A, the Medical
+Bay, the upstairs bedroom). The home's respawner stands in its warm greenhouse (`data/machines/home_cell.ron`), and
+General Services is its own place about halfway along the ring (`data/ship/shared_places.ron`).
 Rung 2 of `docs/design/game-setting-and-intro.md` (rung 1 is the Library shelf "The Game's Story": The Fleet,
 Coming Back as Yourself, What Is Made Up in This Game, and the glossary's lifeline, field lifeline, beacon, respawner,
 general services and frontier). Where you wake after a death is a place, in data:
@@ -7624,12 +7627,16 @@ ledger"; designed in docs/design/ship-life-support.md section 8).
 Each ring of the ship keeps its own carbon dioxide, oxygen and humidity, worked out on the game clock from
 what grows, burns, rots and is eaten there, with condensers for the water and scrubbers as the backup.
 Everything is counted by area and by head, never plant by plant. It is saved with the game and starts a new
-one settled. The ring's animals are in it by count, three hens a home, with their methane. Rungs a and b:
-nothing on the ship reads it yet (its places still have ordinary air) and no page shows it; those are rungs c
-and d of docs/design/ship-life-support.md section 12.
+one settled. The ring's animals are in it by count, three hens a home, with their methane. Since 2026-12-22
+the ship's shared places (the Commons, the streets, the other plots) breathe it: its temperature, humidity
+and oxygen are what a person there feels. Two players on one server read the same air with nothing sent,
+because every game steps it on the same quarter hours of the shared clock. Its reading for the Colony page's
+card (`ShipAirStatus`: good, watch or act, why, and what comes next) is published; the card is still to come.
+docs/design/ship-life-support.md section 12.
 - Native: `crates/humanity-systems/src/ship_air.rs` (`ShipAirModel`, `ShipAir`, `ShipAirSystem`, `world_ship_rings`), `src/engine/registries.rs` (loads it with the registries, so saving the file in a running game reads it again)
 - Data: `data/ship/air.ron`
-- Tests: `crates/humanity-systems/src/ship_air_tests.rs`
+- Who breathes it: `src/engine/survival_env.rs` (`in_ship_context`)
+- Tests: `crates/humanity-systems/src/ship_air_tests.rs`, `src/engine/world_sim_tests.rs` (`a_person_in_the_commons_breathes_the_rings_air`)
 
 ### Home Machine Layout
 The data-driven machine layout for the 3D home: a catalog of machine types, placed instances + arrays
