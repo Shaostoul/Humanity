@@ -492,6 +492,19 @@ here and built in rungs, each checked side by side before the next: the app's sn
      stations, the clock's controls, sky events, Lagrange points and Diagram; the Earth up close is
      still drawn by hand and the stars are 30 where the app has the real catalogue. Tests:
      `scripts/tests/maps-look-web.test.js`, five, each seen red on main at b14c3e8c8.
+   - **Library, 2026-12-21.** As the app's (`library.rs`, `library/things_view.rs`,
+     `things_entry.rs`, `widgets/markdown.rs`): the whole width, one lead, the tree's sections and
+     shelves as egui's folds with the line down what they hold, a document's text small under its
+     title and section sizes, the shared buttons and boxes, no bold and no capitals. A phone shows
+     Shelves or Reading, as the app does (`widgets/one_pane.rs`), where the whole tree used to stand
+     above the document. New here because the app has them: Define words over a document, the
+     dictionary's subjects as chips with its count and Clear. Every word is by key, every control has
+     a hint. Kept apart: one scrollbar, the page's, with the shelves travelling beside it (operator,
+     2026-09-25) where the app scrolls each pane; the document's words at the body size on a phone,
+     where a small size is hard to read; the galaxy behind; a search result's line of context; bold
+     in a document shown as the brighter colour (the app leaves the marks out and shows nothing).
+     Tests: `scripts/tests/library-look-web.test.js`, five: two seen red on main at b14c3e8c8,
+     three with the page's rule for each taken out.
 
 **How each rung is checked:** the node tests of the website's mirrors (`just rig-tests`), the app's
 lib tests and snapshots, and side-by-side screenshots at 2560 x 1440 and 412 x 915. Auto mode refused

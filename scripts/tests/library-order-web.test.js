@@ -265,7 +265,7 @@ async function bootPage(manifest, ls, search) {
 /** The documents the rail drew, in order, as "Shelf: Title". */
 function railTitles(rail, manifest) {
   const out = [];
-  const re = /data-ci="(\d+)" data-di="(\d+)">([^<]*)</g;
+  const re = /data-ci="(\d+)" data-di="(\d+)"[^>]*>([^<]*)</g;
   let m;
   while ((m = re.exec(rail.innerHTML))) out.push(manifest.categories[+m[1]].name + ": " + m[3]);
   return out;
@@ -291,7 +291,7 @@ test("4a. the page draws A to Z by default, and Suggested is kept once chosen", 
   assert.deepStrictEqual(railTitles(rail, SAMPLE), AZ_TITLES);
   assert.deepStrictEqual(pressed(rail), [["az", "true"], ["suggested", "false"]]);
   const sug = rail.querySelector('[data-order="suggested"]');
-  assert.strictEqual(sug.getAttribute("title"), order.ORDER_TIP_SUGGESTED, "the chip says what Suggested is");
+  assert.strictEqual(sug.getAttribute("data-tip-desc"), order.ORDER_TIP_SUGGESTED, "the chip says what Suggested is");
 
   sug.click();
   assert.deepStrictEqual(railTitles(rail, SAMPLE), CATALOG_TITLES);

@@ -27,6 +27,15 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-21, "The website's Library looks like the app's" (web-native-parity.md rung 4)
+
+What a person sees on united-humanity.us/library: the page fills the window; on a phone two buttons,
+Shelves and Reading, show the tree or the document, never both; a document has a Define words button
+that underlines the words the dictionary explains; the Dictionary has its subjects as buttons.
+
+Check: guides that tell someone where to find a document on the website from a phone ("scroll past
+the list"), or how to look a word up: grep "Library" and "dictionary" in `docs/user/` and `data/help/`.
+
 ### 2026-12-21, "The website's Maps looks like the app's" (web-native-parity.md rung 4)
 
 What a person sees on united-humanity.us/maps: it opens on the solar system instead of a drawn
