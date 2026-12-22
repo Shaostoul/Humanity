@@ -39,7 +39,8 @@ fn store(spec: DroneSpec, realistic: bool, unit: DroneUnit) -> DataStore {
     crate::notices::register(&mut data);
     data.insert(HANGAR_KEY, Mutex::new(Hangar::with(&spec, unit)));
     let mut all = all_craft();
-    *all.drones.iter_mut().find(|s| s.id == spec.id).expect("a craft of the file") = spec;
+    let slot = all.drones.iter().position(|s| s.id == spec.id).expect("a craft of the file");
+    all.drones[slot] = spec;
     data.insert(CRAFT_KEY, all);
     data.insert(REQUEST_KEY, Mutex::new(Option::<DroneRequest>::None));
     data.insert(READOUT_KEY, Mutex::new(Option::<DroneReadout>::None));
