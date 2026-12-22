@@ -11,8 +11,8 @@ fail2ban, secrets), listed in [in-app-ops.md](in-app-ops.md).
 **Code:** `src/gui/pages/server_settings.rs` (164 KB) and `src/gui/pages/server_settings/` (14
 files), plus sections drawn from `src/gui/pages/game_admin.rs`, `gameplay_rules_admin.rs`,
 `world_clock_admin.rs`, `fleet_ledger.rs`, `funding_admin.rs`; the website's
-`web/pages/server-settings.html` with `server-settings-app.js`, `server-settings-console.js`, `backups-admin.js`,
-`ops-admin-map.js`. **Data:** `data/admin/ops_registry.json` (the Admin map),
+`web/pages/server-settings.html` with `server-settings-app.js`, `server-settings-console.js`, `backups-admin.js`
+(its Admin map is on Ops, `ops-app.js`). **Data:** `data/admin/ops_registry.json` (the Admin map),
 `data/admin/actions.json` (the server's action registry, read by the relay). **Related:**
 [in-app-ops.md](in-app-ops.md), [hide-and-keep.md](hide-and-keep.md),
 [blocking-and-safe-mode.md](blocking-and-safe-mode.md), [flood-defense.md](flood-defense.md),
@@ -137,19 +137,25 @@ back; a line starting "Error" or "Failed" is shown as an error.
 ### 2.5 The website's mirror
 
 `/server-settings` (`web/pages/server-settings.html`) asks for an admin's Dilithium3-signed authentication
-(`server-settings-app.js`), then shows the server's statistics (messages per hour, top channels, recent
-joins), the same registry panels (`server-settings-console.js`: Federation, Alert channels, Flood defense,
-Every admin action and the Admin log), channel permissions, System Health, Backups and continuous
-backup (`backups-admin.js`), a Reports pointer, the Files page's admin part and the Admin map
-(`ops-admin-map.js`). It is an admins' page: the USER and MODERATOR tiers have no website twin
-here, and a moderator's reports are reached from the web chat's command palette.
+(`server-settings-app.js`; anyone else sees why not, and Chat to sign in), then shows, in the order of the
+ADMIN section and in its words: System health with the last day's activity (messages each hour, busiest
+channels, newest members), Alert channels, Flood defense, Backups and continuous backup
+(`backups-admin.js`), Channels (who can read, who can post, the longest line), the Files page's pointer,
+Reports (a pointer: they are reviewed in Chat), Federation, Every admin action and the Admin log
+(`server-settings-console.js`, over the server's registry). Remove, Pause and Stop keeping ask on the
+button itself, as here. The Admin map is on Ops (`/ops`). It is an admins' page: the USER and MODERATOR
+tiers have no website twin here, and a moderator's reports are reached from the web chat's command
+palette.
+
+Checked against the code 2026-12-22 (the page moved into the app's look that day, web-native-parity.md
+rung 4; the Admin map had not been on it since Ops took it).
 
 ## 3. Data and modding
 
 | File | Format | What it holds | Who reads it |
 |---|---|---|---|
 | `data/admin/actions.json` | JSON | The server's action registry: each action's id, group, role needed, danger, inputs | The relay (`src/relay/admin/`), served to both apps by `GET /api/admin/actions`; a new entry appears on the page with no code change |
-| `data/admin/ops_registry.json` | JSON | The Admin map: every server-owner action, what it does, how, and on which surface | `src/gui/ops_registry.rs`, the website's `ops-admin-map.js` |
+| `data/admin/ops_registry.json` | JSON | The Admin map: every server-owner action, what it does, how, and on which surface | `src/gui/ops_registry.rs`, the website's Ops page (`ops-app.js`) |
 
 A server's own settings (policy, roles, channels, rules) are rows in its database, edited here,
 not files a modder edits. The relay side is described in [in-app-ops.md](in-app-ops.md) and the
@@ -219,5 +225,5 @@ the action registry (its "Build order").
 - `src/gui/pages/game_admin.rs`, `funding_admin.rs`: the game and funding parts.
 - `src/gui/ops_registry.rs`, `data/admin/ops_registry.json`: the Admin map.
 - `src/relay/admin/`, `data/admin/actions.json`: the registry on the server.
-- `web/pages/server-settings.html`, `server-settings-app.js`, `server-settings-console.js`, `backups-admin.js`,
-  `ops-admin-map.js`: the website's page.
+- `web/pages/server-settings.html`, `server-settings-app.js`, `server-settings-console.js`, `backups-admin.js`:
+  the website's page.

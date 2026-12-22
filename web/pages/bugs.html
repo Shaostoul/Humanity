@@ -19,113 +19,31 @@
   <!-- /page-meta -->
   <link rel="stylesheet" href="/shared/theme.css">
   <style>
-    /* Colours this page uses that have no theme token. The dark values are
-       exactly the page's look before the light theme reached its text
-       (2026-10-20); the light ones are the theme's own danger and success. */
-    :root {
-      --pg-error-ink: #e55;
-      --pg-ok-ink: #4a9;
-    }
-    :root[data-theme="light"] {
-      --pg-error-ink: var(--danger);
-      --pg-ok-ink: var(--success);
-    }
-    body { background: var(--bg); color: var(--text); min-height: 100vh; display: flex; flex-direction: column; }
-    #page-app { flex: 1; max-width: 900px; margin: 0 auto; padding: 1.5rem 1rem; width: 100%; box-sizing: border-box; }
-
-    .page-header { margin-bottom: 1.5rem; }
-    .page-header h1 { font-size: 1.4rem; font-weight: 700; margin: 0 0 0.3rem; }
-    .page-header p { color: var(--text-muted); font-size: 0.85rem; margin: 0; }
-
-    /* ---- Form ---- */
-    .bug-form { background: var(--bg-card, #131313); border: 1px solid var(--border); border-radius: 8px; padding: 1.25rem; margin-bottom: 2rem; }
-    .bug-form h2 { font-size: 1rem; font-weight: 600; margin: 0 0 1rem; }
-    .form-row { display: flex; gap: 0.75rem; margin-bottom: 0.75rem; }
-    .form-row.full { flex-direction: column; }
-    .form-group { display: flex; flex-direction: column; flex: 1; }
-    .form-group label { font-size: 0.75rem; font-weight: 600; color: var(--text-muted); margin-bottom: 0.3rem; text-transform: uppercase; letter-spacing: 0.05em; }
-    .form-group label .req { color: var(--pg-error-ink); }
-    .form-group input, .form-group textarea, .form-group select {
-      background: var(--bg); border: 1px solid var(--border); color: var(--text);
-      padding: 0.5rem 0.65rem; border-radius: 6px; font: inherit; font-size: 0.85rem;
-      outline: none; transition: border-color 0.15s;
-    }
-    .form-group input:focus, .form-group textarea:focus, .form-group select:focus {
-      border-color: var(--accent, #ed8c24);
-    }
-    .form-group textarea { resize: vertical; min-height: 70px; }
-    .form-group select { appearance: auto; }
-
-    .form-actions { display: flex; gap: 0.75rem; align-items: center; margin-top: 0.25rem; }
-    .btn-submit {
-      background: var(--accent, #ed8c24); color: var(--text-on-accent); border: none; padding: 0.55rem 1.5rem;
-      border-radius: 6px; font-weight: 600; cursor: pointer; font-size: 0.85rem;
-      transition: opacity 0.15s;
-    }
-    .btn-submit:hover { opacity: 0.85; }
-    .btn-submit:disabled { opacity: 0.4; cursor: not-allowed; }
-    .form-status { font-size: 0.8rem; color: var(--text-muted); }
-    .form-status.error { color: var(--pg-error-ink); }
-    .form-status.success { color: var(--pg-ok-ink); }
-
-    .auto-captured { font-size: 0.72rem; color: var(--text-dim, #555); margin-top: 0.5rem; padding-top: 0.5rem; border-top: 1px solid var(--border); }
-
-    .info-box { background: var(--bg-card, #131313); border: 1px solid var(--border); border-radius: 8px; padding: 0.75rem 1rem; margin-bottom: 1rem; font-size: 0.82rem; }
-    .info-box a { color: var(--accent, #ed8c24); }
-
-    /* ---- Bug list ---- */
-    .bug-list-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.75rem; flex-wrap: wrap; gap: 0.5rem; }
-    .bug-list-header h2 { font-size: 1rem; font-weight: 600; margin: 0; }
-    .filters { display: flex; gap: 0.5rem; flex-wrap: wrap; }
-    .details-btn {
-      background: var(--bg); border: 1px solid var(--border); color: var(--text);
-      padding: 0.3rem 0.5rem; border-radius: 4px; font-size: 0.78rem; cursor: pointer;
-    }
-    .bug-card-from { font-size: 0.75rem; color: var(--text-muted); margin-top: 0.25rem; overflow-wrap: anywhere; }
-    .filters select {
-      background: var(--bg); border: 1px solid var(--border); color: var(--text);
-      padding: 0.3rem 0.5rem; border-radius: 4px; font-size: 0.78rem;
-    }
-
-    .bug-card {
-      background: var(--bg-card, #131313); border: 1px solid var(--border); border-radius: 8px;
-      padding: 0.85rem 1rem; margin-bottom: 0.5rem;
-      transition: border-color 0.15s;
-    }
-    .bug-card:hover { border-color: var(--border-bright, #2a2a2a); }
-    .bug-card-top { display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.3rem; flex-wrap: wrap; }
-    .bug-card-title { font-weight: 600; font-size: 0.9rem; flex: 1; min-width: 0; }
-
-    .badge { display: inline-block; padding: 0.15rem 0.5rem; border-radius: 10px; font-size: 0.68rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; }
-    .badge-critical { background: #7f1d1d; color: #fca5a5; }
-    .badge-high { background: #78350f; color: #fbbf24; }
-    .badge-medium { background: #1e3a5f; color: #93c5fd; }
-    .badge-low { background: #14532d; color: #86efac; }
-    .badge-cosmetic { background: #3b0764; color: #d8b4fe; } /* theme-exempt: a solid badge, its colour and ink a pair that reads on either ground */
-    .badge-open { background: #064e3b; color: #6ee7b7; }
-    .badge-in_progress { background: #78350f; color: #fde68a; }
-    .badge-fixed { background: #1e3a5f; color: #93c5fd; }
-    .badge-wont_fix { background: #333; color: #aaa; } /* theme-exempt: a solid badge, its colour and ink a pair that reads on either ground */
-    .badge-duplicate { background: #333; color: #aaa; } /* theme-exempt: a solid badge, its colour and ink a pair that reads on either ground */
-
-    .bug-card-meta { font-size: 0.75rem; color: var(--text-muted); display: flex; gap: 0.75rem; align-items: center; flex-wrap: wrap; }
-
-    .vote-btn {
-      display: inline-flex; align-items: center; gap: 0.3rem;
-      background: transparent; border: 1px solid var(--border); color: var(--text-muted);
-      padding: 0.2rem 0.5rem; border-radius: 4px; cursor: pointer; font-size: 0.75rem;
-      transition: border-color 0.15s, color 0.15s;
-    }
-    .vote-btn:hover { border-color: var(--accent, #ed8c24); color: var(--accent, #ed8c24); }
-    .vote-btn.voted { border-color: var(--accent, #ed8c24); color: var(--accent, #ed8c24); }
-
-    .empty-state { text-align: center; padding: 2rem; color: var(--text-muted); font-size: 0.85rem; }
-
-    .bug-card-desc { font-size: 0.8rem; color: var(--text-muted); margin-top: 0.3rem; max-height: 2.4em; overflow: hidden; text-overflow: ellipsis; }
-
-    @media (max-width: 600px) {
-      .form-row { flex-direction: column; }
-    }
+    /* The website's Bugs in the app's look (2026-12-21, docs/design/web-native-parity.md rung 4;
+       src/gui/pages/bugs.rs): the page's name with its two buttons, the form in a card, what this
+       server holds in cards. The frame, buttons, boxes, cards, badges and notices are the shared
+       widgets (theme.css). */
+    body { background: var(--bg); color: var(--text); min-height: 100vh; }
+    #page-app h1 { flex: 1; min-width: min(240px, 100%); margin: 0; font-size: var(--text-3xl); font-weight: 400; }
+    #page-app h2 { margin: var(--space-md) 0 var(--space-xs); color: var(--text-secondary); font-size: var(--text-base); font-weight: 400; }
+    .bug-line { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-sm); }
+    .bug-pair { white-space: nowrap; }
+    .bug-small { margin: 0 0 var(--space-sm); color: var(--text-muted); font-size: var(--text-sm); }
+    .bug-small a { color: var(--accent); }
+    #bug-form label { color: var(--text-secondary); }
+    #bug-form > .hos-text { display: block; box-sizing: border-box; width: 100%; margin-bottom: var(--space-sm); }
+    #bug-form > .bug-line { margin-bottom: var(--space-sm); }
+    #bug-description { min-height: 6em; resize: vertical; }
+    #bug-filters { margin-bottom: var(--space-sm); }
+    .bug-card { margin-bottom: var(--space-xs); overflow-wrap: anywhere; }
+    .bug-card .bug-small { margin: 0; }
+    .bug-title { color: var(--text-strong); }
+    .bug-words { margin: 0; color: var(--text-secondary); font-size: var(--text-sm); white-space: pre-wrap; }
+    /* A badge's colour, as bugs.rs severity_color and status_color. */
+    .hos-badge.high { background: var(--badge-live); }
+    .hos-badge.low, .hos-badge.cosmetic { background: var(--text-secondary); }
+    .hos-badge.wont_fix, .hos-badge.duplicate { background: var(--text-muted); }
+    #bug-said[hidden] { display: none; }
   </style>
 <script src="/shared/safe-markup.js"></script>
 </head>
@@ -134,101 +52,52 @@
 <script src="/shared/i18n.js"></script>
 <script src="/shared/icons.js"></script>
 <script src="/shared/shell.js" data-active="dev"></script>
-<div id="page-app">
-  <div class="page-header">
-    <h1 data-i18n="bugs.heading">Bug Reports</h1>
-    <p data-i18n="bugs.intro">Report issues or vote on existing bugs to help prioritize fixes.</p>
+<main id="page-app" class="hos-page">
+  <div class="bug-line">
+    <h1 data-i18n="bugs.report_a_bug">Report a Bug</h1>
+    <button type="button" class="hos-button secondary" id="btn-details" data-i18n="bugs.show_details" data-i18n-tip="bugs.show_details_hint" data-tip-desc="For admins and moderators: signs with your key and shows who sent each report, from which browser and page.">Show who sent each report</button>
+    <button type="button" class="hos-button secondary" id="btn-refresh" data-i18n="common.refresh" data-i18n-tip="bugs.refresh_hint" data-tip-desc="Loads the list of reports again from the server.">Refresh</button>
   </div>
+  <p class="bug-small" id="bug-version"></p>
+  <p class="bug-small"><span data-i18n="bugs.also_github">You can also report bugs on</span> <a href="https://github.com/Shaostoul/Humanity/issues" target="_blank" rel="noopener" data-i18n="bugs.github_issues" data-i18n-tip="bugs.github_hint" data-tip-desc="Opens the HumanityOS issue list on GitHub in a new tab, a public place to report problems.">GitHub Issues</a> <span data-i18n="bugs.also_github_after">for public tracking.</span></p>
 
-  <div class="info-box">
-    <span data-i18n="bugs.also_github">You can also report bugs on</span> <a href="https://github.com/Shaostoul/Humanity/issues" target="_blank" rel="noopener" data-i18n="bugs.github_issues" data-i18n-tip="bugs.github_hint" data-tip-desc="Opens the HumanityOS issue list on GitHub in a new tab, a public place to report problems.">GitHub Issues</a> <span data-i18n="bugs.also_github_after">for public tracking.</span>
-  </div>
-
-  <!-- Report form -->
-  <div class="bug-form">
-    <h2 data-i18n="bugs.report_a_bug">Report a Bug</h2>
-    <form id="bug-form" autocomplete="off">
-      <div class="form-row">
-        <div class="form-group">
-          <label><span data-i18n="bugs.title_label">Title</span> <span class="req">*</span></label>
-          <input type="text" id="bug-title" required maxlength="500" placeholder="Short summary of the issue" data-i18n-placeholder="bugs.title_placeholder_web" data-i18n-tip="bugs.title_hint" data-tip-desc="A short line that says what went wrong.">
-        </div>
-      </div>
-      <div class="form-row full">
-        <div class="form-group">
-          <label><span data-i18n="bugs.description">Description</span> <span class="req">*</span></label>
-          <textarea id="bug-description" required maxlength="10000" placeholder="What happened? Provide as much detail as possible." data-i18n-placeholder="bugs.description_placeholder_web" data-i18n-tip="bugs.description_hint" data-tip-desc="Say what you were doing, what you expected, and what happened instead."></textarea>
-        </div>
-      </div>
-      <div class="form-row full">
-        <div class="form-group">
-          <label data-i18n="bugs.steps">Steps to Reproduce</label>
-          <textarea id="bug-steps" placeholder="1. Go to ...&#10;2. Click on ...&#10;3. See error" data-i18n-placeholder="bugs.steps_placeholder" data-i18n-tip="bugs.steps_hint" data-tip-desc="List what you did, one step per line, so someone else can make the same thing happen."></textarea>
-        </div>
-      </div>
-      <div class="form-row">
-        <div class="form-group">
-          <label data-i18n="bugs.expected">Expected Behavior</label>
-          <input type="text" id="bug-expected" placeholder="What should have happened" data-i18n-placeholder="bugs.expected_placeholder" data-i18n-tip="bugs.expected_hint" data-tip-desc="Say what you thought would happen.">
-        </div>
-        <div class="form-group">
-          <label data-i18n="bugs.actual">Actual Behavior</label>
-          <input type="text" id="bug-actual" placeholder="What actually happened" data-i18n-placeholder="bugs.actual_placeholder" data-i18n-tip="bugs.actual_hint" data-tip-desc="Say what happened instead.">
-        </div>
-      </div>
-      <div class="form-row">
-        <div class="form-group">
-          <label for="bug-severity" data-i18n="bugs.severity">Severity</label>
-          <select id="bug-severity" data-i18n-tip="bugs.severity_hint_web" data-tip-desc="Choose how badly this gets in the way, from Critical (the app cannot be used) down to Cosmetic (it only looks wrong).">
-          </select>
-        </div>
-        <div class="form-group">
-          <label for="bug-category" data-i18n="bugs.category">Category</label>
-          <select id="bug-category" data-i18n-tip="bugs.category_hint" data-tip-desc="Choose which part of the app the problem is in.">
-          </select>
-        </div>
-      </div>
-      <div class="auto-captured" id="auto-captured" data-i18n="bugs.auto_captured">
-        Sent with your report: your browser's name and window size, this page's address, the app version, and your name and key if you are signed in. Everyone can read your report; who sent it and from where go only to this server's admins and moderators.
-      </div>
-      <div class="auto-captured" id="screenshot-note" data-i18n="bugs.screenshot_note">A report carries words only for now. To show what you saw, take a <span data-term="screenshot">screenshot</span>, then post it in the chat with the report's number (Bug #12, say): the chat's attach button sends pictures, from a phone too.</div>
-      <div class="form-actions">
-        <button type="submit" class="btn-submit" id="btn-submit" data-i18n="bugs.submit_web" data-i18n-tip="bugs.submit_web_hint" data-tip-desc="Sends this report to the server, where other members and the maintainers can read it. The details listed just above go with it.">Submit Bug Report</button>
-        <span class="form-status" id="form-status"></span>
-      </div>
-    </form>
-  </div>
-
-  <!-- Bug list -->
-  <div class="bug-list-header">
-    <h2 data-i18n="bugs.known">Known Bugs</h2>
-    <div class="filters">
-      <button type="button" class="details-btn" id="btn-details" data-i18n="bugs.show_details" data-i18n-tip="bugs.show_details_hint" data-tip-desc="For admins and moderators: signs with your key and shows who sent each report, from which browser and page.">Show who sent each report</button>
-      <select data-i18n-aria-label="bugs.filter_status_label" aria-label="Show reports with this status" id="filter-status" data-i18n-tip="bugs.filter_status_hint" data-tip-desc="Shows only the reports with the status you choose.">
-        <option value="" data-i18n="bugs.all_statuses">All Statuses</option>
-        <option value="open" data-i18n="bugs.status_open">Open</option>
-        <option value="in_progress" data-i18n="bugs.status_in_progress">In Progress</option>
-        <option value="fixed" data-i18n="bugs.status_fixed">Fixed</option>
-        <option value="wont_fix" data-i18n="bugs.status_wont_fix">Won't Fix</option>
-        <option value="duplicate" data-i18n="bugs.status_duplicate">Duplicate</option>
-      </select>
-      <select data-i18n-aria-label="bugs.filter_severity_label" aria-label="Show reports this serious" id="filter-severity" data-i18n-tip="bugs.filter_severity_hint" data-tip-desc="Shows only the reports as serious as you choose.">
-        <option value="" data-i18n="bugs.all_severities">All Severities</option>
-      </select>
-      <select data-i18n-aria-label="bugs.filter_category_label" aria-label="Show reports about this part of the app" id="filter-category" data-i18n-tip="bugs.filter_category_hint" data-tip-desc="Shows only the reports about the part of the app you choose.">
-        <option value="" data-i18n="bugs.all_categories">All Categories</option>
-      </select>
+  <form id="bug-form" class="hos-card" autocomplete="off">
+    <label for="bug-title" data-i18n="bugs.title_label">Title</label>
+    <input type="text" class="hos-text" id="bug-title" maxlength="500" placeholder="Brief summary of the bug" data-i18n-placeholder="bugs.title_placeholder" data-i18n-tip="bugs.title_hint" data-tip-desc="A short line that says what went wrong.">
+    <label for="bug-description" data-i18n="bugs.description">Description</label>
+    <textarea class="hos-text" id="bug-description" rows="4" maxlength="10000" placeholder="Steps to reproduce, expected vs actual behavior..." data-i18n-placeholder="bugs.description_placeholder" data-i18n-tip="bugs.description_hint" data-tip-desc="Say what you were doing, what you expected, and what happened instead."></textarea>
+    <div class="bug-line">
+      <span class="bug-pair"><label for="bug-severity" data-i18n="bugs.severity_label">Severity:</label> <select class="hos-select" id="bug-severity" data-i18n-tip="bugs.severity_hint" data-tip-desc="Choose how badly this gets in the way, from Low to Critical."></select></span>
+      <span class="bug-pair"><label for="bug-category" data-i18n="bugs.category_label">Category:</label> <select class="hos-select" id="bug-category" data-i18n-tip="bugs.category_hint" data-tip-desc="Choose which part of the app the problem is in."></select></span>
     </div>
-  </div>
-  <div id="bug-list"></div>
-</div>
+    <p class="bug-small" data-i18n="bugs.auto_captured">Sent with your report: your browser's name and window size, this page's address, the app version, and your name and key if you are signed in. Everyone can read your report; who sent it and from where go only to this server's admins and moderators.</p>
+    <p class="bug-small" id="screenshot-note" data-i18n="bugs.screenshot_note">A report carries words only for now. To show what you saw, take a <span data-term="screenshot">screenshot</span>, then post it in the chat with the report's number (Bug #12, say): the chat's attach button sends pictures, from a phone too.</p>
+    <div class="bug-line">
+      <button type="submit" class="hos-button primary" id="btn-submit" data-i18n="bugs.submit" data-i18n-tip="bugs.send_hint" data-tip-desc="Sends this report to the server, where other members and the maintainers can read it. What goes with it is listed just above.">Submit Report</button>
+      <span class="bug-small" id="form-status" role="status"></span>
+    </div>
+  </form>
 
+  <h2 data-i18n="bugs.on_this_server">Reports on this server</h2>
+  <div class="bug-line" id="bug-filters">
+    <select class="hos-select" id="filter-status" data-i18n-aria-label="bugs.filter_status_label" aria-label="Show reports with this status" data-i18n-tip="bugs.filter_status_hint" data-tip-desc="Shows only the reports with the status you choose."><option value="" data-i18n="bugs.all_statuses">All Statuses</option><option value="open" data-i18n="bugs.status_open">Open</option><option value="in_progress" data-i18n="bugs.status_in_progress">In Progress</option><option value="fixed" data-i18n="bugs.status_fixed">Fixed</option><option value="wont_fix" data-i18n="bugs.status_wont_fix">Won't Fix</option><option value="duplicate" data-i18n="bugs.status_duplicate">Duplicate</option></select>
+    <select class="hos-select" id="filter-severity" data-i18n-aria-label="bugs.filter_severity_label" aria-label="Show reports this serious" data-i18n-tip="bugs.filter_severity_hint" data-tip-desc="Shows only the reports as serious as you choose."><option value="" data-i18n="bugs.all_severities">All Severities</option></select>
+    <select class="hos-select" id="filter-category" data-i18n-aria-label="bugs.filter_category_label" aria-label="Show reports about this part of the app" data-i18n-tip="bugs.filter_category_hint" data-tip-desc="Shows only the reports about the part of the app you choose."><option value="" data-i18n="bugs.all_categories">All Categories</option></select>
+  </div>
+  <p class="hos-alert warning" id="bug-said" role="status" hidden></p>
+  <div id="bug-list"></div>
+</main>
+
+<!-- The phrase guard's word list and matcher (pq-relay-auth.js pqRecoveryPhraseIn, as files.html): a
+     report is public, so one holding this person's recovery phrase is never sent. -->
+<script src="/chat/bip39-english.js?v=1"></script>
+<script src="/shared/warnings.js?v=4"></script>
 <!-- Dilithium identity bridge for the signed bug vote (POST /api/bugs/{id}/vote). -->
 <!-- `pq.js` installs window.pqDeriveIdentity + window.pqSignMessage; -->
 <!-- `pq-relay-auth.js` installs window.getPqSignedAuth, which reads the seed -->
 <!-- from the localStorage backup Chat writes (no WebCrypto Ed25519 needed). -->
 <script src="/chat/pq.js?v=2026121301"></script>
 <script src="/shared/pq-relay-auth.js?v=20261217"></script>
-<script src="/pages/bugs-app.js?v=20261221"></script>
+<script src="/pages/bugs-app.js?v=2026122202"></script>
 </body>
 </html>

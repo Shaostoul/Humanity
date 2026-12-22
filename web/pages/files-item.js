@@ -585,7 +585,7 @@
       }, [
         h('div', { className: 'files-model-head', attrs: { style: 'display:flex;flex-wrap:wrap;gap:var(--space-sm);align-items:center;justify-content:space-between;margin-bottom:var(--space-sm)' } }, [
           h('span', { className: 'files-viewer-name', text: name }),
-          h('button', { type: 'button', id: 'files-model-close', className: 'files-btn files-btn-small', text: MV.WORDS.close, on: { click: () => closeModel() } }),
+          h('button', { type: 'button', id: 'files-model-close', className: 'hos-button secondary sm', text: MV.WORDS.close, on: { click: () => closeModel() } }),
         ]),
         host,
       ]);
@@ -726,7 +726,7 @@
       if (!page.asking) return;
       const now = st.viewer ? current(st.viewer.id) || st.viewer : null;
       const title = now ? lib.itemName(now, st.kinds) : '';
-      const keep = h('button', { type: 'button', id: 'files-discard-keep', className: 'files-btn', text: WORDS.keepEditing, on: { click: () => answer(false) } });
+      const keep = h('button', { type: 'button', id: 'files-discard-keep', className: 'hos-button secondary', text: WORDS.keepEditing, on: { click: () => answer(false) } });
       const overlay = h('div', {
         id: 'files-discard', className: 'files-viewer',
         attrs: { role: 'alertdialog', 'aria-modal': 'true', 'aria-labelledby': 'files-discard-title', 'aria-describedby': 'files-discard-words' },
@@ -735,7 +735,7 @@
           h('h2', { id: 'files-discard-title', className: 'files-ask-title', text: WORDS.discardTitle }),
           h('p', { id: 'files-discard-words', className: 'files-ask-words', text: discardWords(title) }),
           h('div', { className: 'files-form-buttons' }, [
-            h('button', { type: 'button', id: 'files-discard-yes', className: 'files-btn files-btn-danger', text: WORDS.discardThem, on: { click: () => answer(true) } }),
+            h('button', { type: 'button', id: 'files-discard-yes', className: 'hos-button danger', text: WORDS.discardThem, on: { click: () => answer(true) } }),
             keep,
           ]),
         ]),
@@ -859,7 +859,7 @@
           return [
             h('img', { className: 'files-viewer-img files-face-fit', src, alt: name }),
             h('div', { className: 'files-face-buttons' }, [h('a', {
-              href: src, target: '_blank', rel: 'noopener', id: 'files-view-full', className: 'files-btn files-btn-small',
+              href: src, target: '_blank', rel: 'noopener', id: 'files-view-full', className: 'hos-button secondary sm',
               text: WORDS.viewFull, title: WORDS.viewFullTip,
             })]),
           ];
@@ -891,13 +891,13 @@
       const buttons = [];
       if (as && !ownAt.why) {
         buttons.push(h('button', {
-          type: 'button', id: 'files-face-view3d', className: 'files-btn files-btn-primary',
+          type: 'button', id: 'files-face-view3d', className: 'hos-button primary',
           title: MV.fill(MV.WORDS.viewTip, { size: lib.sizeWords(own.size_bytes) }), text: MV.WORDS.view,
           disabled: !!ownAt.members && !c.token(), on: { click: () => openModel(item, own, as) },
         }));
       }
       buttons.push(h('button', {
-        type: 'button', id: 'files-face-download', className: 'files-btn', title: WORDS.downloadTip, text: WORDS.download,
+        type: 'button', id: 'files-face-download', className: 'hos-button secondary', title: WORDS.downloadTip, text: WORDS.download,
         disabled: !!route.members && !c.token(), on: { click: () => download(item, own) },
       }));
       return [h('div', { className: 'files-viewer-file files-face-file' }, [
@@ -957,7 +957,7 @@
       // The right pane: Close, then everything about it, or its Edit form in its place.
       page.detailsPane = h('div', { id: 'files-details', className: 'files-pane files-details-pane', attrs: { role: 'region', 'aria-label': WORDS.detailsLabel } }, [
         h('div', { className: 'files-details-head' }, [
-          h('button', { type: 'button', id: 'files-viewer-close', className: 'files-btn files-btn-small files-viewer-close', text: WORDS.close, title: WORDS.closeTip, on: { click: () => close() } }),
+          h('button', { type: 'button', id: 'files-viewer-close', className: 'hos-button secondary sm files-viewer-close', text: WORDS.close, title: WORDS.closeTip, on: { click: () => close() } }),
         ]),
         page.infoBox,
         page.editBox,
@@ -982,7 +982,7 @@
       const badges = lib.labelsOf(item, st.labels).map((l) => h('span', { className: 'files-badge files-badge-label', text: l.label }));
       if (item.kept) badges.push(h('span', { className: 'files-badge files-badge-kept', text: W.keptBadge }));
       if (item.visibility === 'members') badges.push(h('span', { className: 'files-badge', text: words('files.tiles.members_only') }));
-      if (item.featured === 'main' || item.featured === 'category') badges.push(h('span', { className: 'files-badge files-badge-kept', text: item.featured === 'main' ? words('files.filters.featured') : words('files.filters.featured_in_category') }));
+      if (item.featured === 'main' || item.featured === 'category') badges.push(h('span', { className: 'files-badge files-badge-featured', text: item.featured === 'main' ? words('files.filters.featured') : words('files.filters.featured_in_category') }));
       const kids = [
         h('h2', { className: 'files-viewer-title', text: lib.itemName(item, st.kinds) }),
         h('p', { className: 'files-viewer-meta', id: 'files-item-by', text: byLine(item) }),
@@ -990,9 +990,20 @@
         h('p', { className: 'files-viewer-meta', id: 'files-item-counts', text: countsLine(item) }),
         // The day it was put on the page (the desktop's since_line), when the server said.
         sinceLine(item) ? h('p', { className: 'files-viewer-meta', id: 'files-item-since', text: sinceLine(item) }) : null,
-        // The whole description, as plain text: its own line breaks are kept (white-space: pre-wrap).
-        item.description && item.description.trim() ? h('p', { className: 'files-viewer-desc', id: 'files-item-description', text: item.description.trim() }) : null,
       ];
+      // Edit and Copy link, then the tile's own actions and Report a copyright problem.
+      const buttons = [h('button', { type: 'button', id: 'files-copy-link', className: 'hos-button secondary', text: WORDS.copyLink, title: WORDS.copyTip, on: { click: () => copyLink(item) } })];
+      if (mayEdit(item)) buttons.unshift(h('button', { type: 'button', id: 'files-item-edit-open', className: 'hos-button primary', text: WORDS.edit, title: WORDS.editTip, on: { click: () => openEdit(item) } }));
+      // "Report a copyright problem" (2026-10-13, files-takedown.js): for anyone, signed in or not.
+      const takedown = typeof c.openTakedown === 'function' ? h('button', {
+        type: 'button', id: 'files-item-takedown', className: 'hos-button ghost sm', text: WORDS.takedown,
+        title: WORDS.takedownTip, on: { click: () => c.openTakedown(item) },
+      }) : null;
+      kids.push(h('div', { className: 'files-form-buttons files-item-buttons' }, buttons.concat([c.actions(item), takedown])));
+      if (page.copied) kids.push(h('p', { className: 'files-hint', id: 'files-copied', text: page.copied }));
+      if (page.status) kids.push(h('p', { className: 'files-hint', id: 'files-item-status', text: page.status }));
+      // The whole description, as plain text: its own line breaks are kept (white-space: pre-wrap).
+      if (item.description && item.description.trim()) kids.push(h('p', { className: 'files-viewer-desc', id: 'files-item-description', text: item.description.trim() }));
       // The licence by name (linked to its deed), the server's own line for it, and the game's line.
       const id = item.licence || L.default || 'all_rights_reserved';
       const known = ED.offeredLicence(L, id);
@@ -1029,12 +1040,12 @@
           ED.fileBadge(h, env.document, named),
           h('span', { className: 'files-item-file-name', text: words(cover ? 'files.item_view.cover_line' : 'files.web.name_size', { name: named, size: lib.sizeWords(f.size_bytes) }) }),
           may ? h('button', {
-            type: 'button', className: 'files-btn files-btn-small files-btn-primary', id: f.file ? 'files-download-' + f.file : 'files-download',
+            type: 'button', className: 'hos-button secondary sm', id: f.file ? 'files-download-' + f.file : 'files-download',
             dataset: { download: f.file }, title: WORDS.downloadTip, text: busy ? W.loadingFile : WORDS.download,
             disabled: busy || (!!route.members && !c.token()), on: { click: () => download(item, f) },
           }) : null,
           fileAt && !fileAt.why ? h('button', {
-            type: 'button', className: 'files-btn files-btn-small', id: f.file ? 'files-view3d-' + f.file : 'files-view3d',
+            type: 'button', className: 'hos-button secondary sm', id: f.file ? 'files-view3d-' + f.file : 'files-view3d',
             dataset: { view3d: f.file }, title: MV.fill(MV.WORDS.viewTip, { size: lib.sizeWords(f.size_bytes) }),
             text: MV.WORDS.view, disabled: !!fileAt.members && !c.token(), on: { click: () => openModel(item, f, as) },
           }) : null,
@@ -1051,19 +1062,6 @@
       }
       if (mayEdit(item) && (files.length > 1 || item.cover)) list.appendChild(h('p', { className: 'files-hint', text: WORDS.editHint }));
       kids.push(list);
-      // Copy link and Edit, then the tile's own actions.
-      const buttons = [h('button', { type: 'button', id: 'files-copy-link', className: 'files-btn', text: WORDS.copyLink, title: WORDS.copyTip, on: { click: () => copyLink(item) } })];
-      if (mayEdit(item)) buttons.push(h('button', { type: 'button', id: 'files-item-edit-open', className: 'files-btn files-btn-primary', text: WORDS.edit, title: WORDS.editTip, on: { click: () => openEdit(item) } }));
-      kids.push(h('div', { className: 'files-form-buttons files-item-buttons' }, buttons.concat([c.actions(item)])));
-      // "Report a copyright problem" (2026-10-13, files-takedown.js): for anyone, signed in or not.
-      if (typeof c.openTakedown === 'function') {
-        kids.push(h('p', { className: 'files-hint files-item-takedown' }, [h('button', {
-          type: 'button', id: 'files-item-takedown', className: 'files-btn files-btn-small', text: WORDS.takedown,
-          title: WORDS.takedownTip, on: { click: () => c.openTakedown(item) },
-        })]));
-      }
-      if (page.copied) kids.push(h('p', { className: 'files-hint', id: 'files-copied', text: page.copied }));
-      if (page.status) kids.push(h('p', { className: 'files-hint', id: 'files-item-status', text: page.status }));
       box.replaceChildren(...kids.filter(Boolean));
     }
 

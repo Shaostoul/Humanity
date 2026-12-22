@@ -22,10 +22,13 @@
 //!   Forward alone, each [`ARROW_WIDE`] times as wide as it is tall: no Menu button and no path (13.19,
 //!   the operator, 2026-12-18: "the life menu is still showing redundant buttons"; his screen showed
 //!   Life's house and word, the Menu button and the path's H and Menu, each saying a thing twice).
-//!   Life's corner says which realm you are in and opens its pages, the page names itself, and the
-//!   Menu's Help and How buttons show close System's table of contents. The clock stands just after
-//!   Forward (on the band outside Life's slanted end, clock.rs, 13.14), the WIP badge before
-//!   System's corner.
+//!   Life's corner says which realm you are in and opens its page, the page names itself, and the
+//!   Menu's Help and How buttons show close System's table of contents (More, at the end of System's
+//!   buttons). Since 2026-12-21 (13.22) every page of the top two realms is a button in their sections
+//!   (corners.rs, realm_buttons.rs), so the bar is as many rows tall as the taller of the two; Back and
+//!   Forward stand after Life's buttons, in the middle of Life's section's height. The clock stands
+//!   just after Forward (on the band outside Life's slanted end, clock.rs, 13.14), the WIP badge
+//!   before System's section.
 //!
 //! Tab order: Back, Forward, Menu, the breadcrumb's buttons, the chat button (a11y_tests.rs walks it);
 //! with the corners Life's corner, Back, Forward, the clock (corners_tests.rs
@@ -60,6 +63,14 @@ const BUTTON_ROOM: f32 = 8.0;
 /// With the corners, how many times its height Back and Forward are wide, standing alone in Life's
 /// section (13.19; the website's shell.js says the same).
 pub(crate) const ARROW_WIDE: f32 = 1.5;
+/// Between Back and Forward.
+const BETWEEN_ARROWS: f32 = 3.0;
+
+/// With the corners, the width Back and Forward take in Life's section after its buttons: a gap,
+/// both, and the gap before its slanted end ([`draw`]; corners.rs `layout` keeps it free).
+pub(crate) fn arrows_width(ctx: &egui::Context, theme: &Theme) -> f32 {
+    GAP + 2.0 * em::primary_button_height(ctx, theme) * ARROW_WIDE + BETWEEN_ARROWS + GAP
+}
 
 /// Draw the bar (escape_menu.rs `draw_nav_bar` calls it when [`em::menu_bar`] says so). With the
 /// corners, returns where the top-left corner's section ends, just after Forward: the page's tint
@@ -75,7 +86,8 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) -> Option<
     let fill = if corners { theme.bg_primary() } else { theme.bg_card() };
     let mut top_left_end = None;
     ctx.root_ui(|root| egui::Panel::top("nav_menu_bar")
-        .exact_size(em::primary_height(ctx, theme))
+        // With the corners, as many rows as the taller of the top two sections (corners.rs `layout`).
+        .exact_size(if corners { super::corners::top_height(ctx, theme) } else { em::primary_height(ctx, theme) })
         .frame(Frame::NONE.fill(fill).inner_margin(egui::Margin::symmetric(8, 0)))
         // The RGB line under the bar is the divider (the sections' edges with the corners); the
         // panel's own grey line would double it.
@@ -89,18 +101,20 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) -> Option<
             let p = ui.painter().with_clip_rect(Rect::from_x_y_ranges(screen.x_range(), full.y_range()));
             let under = corners.then(|| p.add(egui::Shape::Noop));
             let bh = em::primary_button_height(ctx, theme);
-            let top = full.center().y - bh / 2.0;
+            // With the corners, in the middle of Life's section, however many rows it is.
+            let middle = if corners { screen.top() + super::corners::section_height(ctx, theme, &menu, crate::gui::navigation::Corner::TopLeft) / 2.0 } else { full.center().y };
+            let top = middle - bh / 2.0;
             let mut x = if left_room > 0.0 { (screen.left() + left_room + GAP).max(full.left()) } else { full.left() };
             // With the corners Back and Forward stand alone in Life's section, wider (13.19).
             let w = if corners { bh * ARROW_WIDE } else { bh };
             for back in [true, false] {
                 let r = Rect::from_min_size(egui::pos2(x, top), Vec2::new(w, bh));
                 em::arrow_button(ui, theme, state, r, back);
-                x = r.right() + 3.0;
+                x = r.right() + BETWEEN_ARROWS;
             }
             let end = if corners {
                 // Life's section ends just after Forward.
-                x - 3.0
+                x - BETWEEN_ARROWS
             } else {
                 x += GAP;
                 let r = menu_button(ui, theme, state, egui::pos2(x, top), bh);

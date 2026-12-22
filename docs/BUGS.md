@@ -10215,7 +10215,7 @@ he noticed the "2+ hour task".
 - **What shows**: with a task's details open, "Task Detail" (`egui::Panel::right`, 280 to 360 points) keeps about two thirds of the 412-point screen; the board's three columns (`ui.columns(3)`) get the rest, about 85 points each, so "In Progress" and "Done" are drawn over each other, the header's "Tasks" and "Hide suggestions" are cut off at the left, and card titles break mid-word ("Networ" / "k"). Without the details the three columns still share 412 points.
 - **Cause**: `src/gui/pages/tasks.rs` has no phone layout. Chat shows one column at a time on a phone (`src/gui/pages/chat/phone.rs`, Android rung A1); Tasks draws the desktop's panel and columns at any width.
 - **Meanwhile on the website**: at 600 px and narrower the details sit under the board and the columns stack one above another (`web/pages/tasks.html`'s media rules), since 2026-12-21.
-- **Fix**: in a window narrower than `window_fit::SMALL` (600 points, the width Settings goes by) the columns stand one under another at the page's width and the whole page scrolls as one, so the title and filters move out of the cards' way; a task's details take the board's place until X or the phone's own Back (`phone_back`, `src/gui/pages/menu/mod.rs`). The website already stacked the columns; its details still sit under the board, for the lane that has its Tasks page open to change the same way.
+- **Fix**: in a window narrower than `window_fit::SMALL` (600 points, the width Settings goes by) the columns stand one under another at the page's width and the whole page scrolls as one, so the title and filters move out of the cards' way; a task's details take the board's place until X or the phone's own Back (`phone_back`, `src/gui/pages/menu/mod.rs`). The website already stacked the columns; its details, which sat under the board, take the board's place the same way since later the same day (`web/pages/tasks-app.js` `showDetailPanel`, held by `scripts/tests/tasks-look-web.test.js`).
 - **Held by**: `src/gui/pages/tasks_click_tests.rs` `bug_601_a_phone_shows_the_columns_or_a_tasks_details`. Seen red with the old page and with the old Back. Looked at in the pictures `snapshot_tasks_phone` (a task open) and `snapshot_tasks_phone_board`, 412 x 915 points; not on a phone. Those pictures also showed each step's tick box standing 14 points below its words, its finger-sized square starting level with them: the words come down to the middle of the square now (`bug_601_a_steps_tick_box_is_level_with_its_words`).
 
 ## BUG-602: #feedback cut a first-time visitor off at 280 characters, so long feedback could not be posted (FIXED 2026-12-21, found 2026-12-21)
@@ -10462,7 +10462,78 @@ he noticed the "2+ hour task".
 - **Left**: a pixel inside the box still asks every lamp. The lasting answer is the light grid with depth (docs/design/frame-cost-arc.md, item 5 of its order).
 - **Held by**: `the_lamps_reach_holds_every_point_a_light_touches` (`src/renderer/light.rs`), seen red 2026-12-22 on two broken copies compiled on their own outside the engine: with a strip light's far end left out of the box, "[-24, 2, 9] toward [1, 0, 0] is lit and must not be skipped", and with the check for a number that is not one left out, the rows holding (left 1.0, right 0.0).
 
-## BUG-632: 21 recipes gave something else than their name, and 53 made more than went in (FIXED 2026-12-22, found 2026-12-22)
+## BUG-640: a bug report from the website never carried the version, the name or the key, and three of its boxes were shown to nobody (FIXED 2026-12-21, found 2026-12-21)
+
+- **Found by**: the four-corners lane, moving the page into the app's look (web-native-parity.md rung 4). The page says "Sent with your report: ... the app version, and your name and key if you are signed in"; it sent none of the three.
+- **Cause**: `web/pages/bugs-app.js` read the version from page parts that have not held one since the footer changed (`.site-footer .version`), and the name and key from `localStorage` names nothing writes (`displayName`, `publicKeyHex`) or from Chat's own `myIdentity`, which this page never had. Steps, expected and actual were stored (`src/relay/api.rs`) and drawn by neither app.
+- **Fix**: the version is the site's own (`__HOS_WEB_VERSION`), the key is the one Chat keeps here (`getPqIdentity`), the name the one the person goes by (`humanity_name`). The three boxes went; the description asks for all of it. No report had been lost: this server held none on 2026-12-21.
+- **Held by**: `scripts/tests/bugs-look-web.test.js`, "a report carries the version, the name and the key, and never the recovery phrase", seen red with each of the two put back as it was.
+
+## BUG-641: the website's Ops page always said "0 online", and offered commands that were gone (FIXED 2026-12-21, found 2026-12-21)
+
+- **Found by**: the four-corners lane, moving the page into the app's look (web-native-parity.md rung 4).
+- **Cause**: `web/pages/ops-app.js` read `online_users` from `/api/stats`, which answers `connected_peers` (`src/relay/api.rs`). Its typed list of commands kept `just build`, `just dev-desktop` and `just build-desktop` after the justfile lost them, and a path in a folder only the old Tauri app had.
+- **Fix**: the right field; the commands are `data/admin/dev_commands.json`, without `just db` and `just sql`, which open the live server's database (never done since 2026-11-22). The Widget Playground's numerals also drew 0 for a number past 2147483647 (`n | 0`); they draw it now.
+- **Held by**: `scripts/tests/ops-look-web.test.js`, each part seen red.
+
+## BUG-632: a Calculator that could not be read, and one that could not be believed (FIXED 2026-12-22, found 2026-12-22)
+
+- **Found by**: the four-corners lane, moving the website's page into the app's look (web-native-parity.md rung 4), by reading both.
+- **Cause**: in the app, the keys + - * / were drawn in the ink made for the accent (#0d0d0d) on the secondary fill (#010101), 1.07 to 1 (`src/gui/pages/calculator.rs`). On the website, the hints of sin, cos and tan still said radians two months after the sums became degrees (2026-10-24), the pow key typed `pow(`, which needs a comma no key gave, and the Currency tab promised "Live exchange rates coming soon".
+- **Fix**: a key's ink and fill come from one place (`key_colours`), those four in the accent (8.3 to 1). The hints say degrees with a worked example; pow is the app's, the square; Currency says it looks up no rates.
+- **Held by**: `calculator::tests::every_key_can_be_read`; `scripts/tests/calculator-look-web.test.js`, "every key works" and "no hint says radians", seen red.
+
+## BUG-633: the website's Organisations page could show everything twice (FIXED 2026-12-22, found 2026-12-22)
+
+- **Found by**: the four-corners lane, a check of the page's new look that failed now and then.
+- **Cause**: `render()` in `web/pages/orgs-app.js` emptied the page, then waited for the identity and the kept organisations before filling it. A second one starting in that wait (a press while the page was still opening, or a change arriving from another member) emptied the same page, and both filled it: two forms, or every member listed twice.
+- **Fix**: each draws into a part of its own, shown whole once done, and only if nothing newer began. The page no longer goes blank while it waits, either.
+- **Held by**: `scripts/tests/forms-look-web.test.js`, "Organisations has its buttons beside the title", which presses twice at once; seen red with the old way put back.
+
+## BUG-634: the website's Download page gave a Mac with an Apple chip the Intel program, and steps that no longer open it (FIXED 2026-12-22, found 2026-12-22)
+
+- **Found by**: the four-corners lane, reading the page before moving it into the app's look.
+- **Seen**: Chrome and Edge on a Mac answer "arm" when asked for the processor, and the page looked for "arm64", so the big button was the Intel zip. Safari and Firefox cannot be asked and always say "Intel", so they got it too. An iPad, which calls itself a Macintosh, was offered a Mac program. The steps said to right-click the program and choose Open, which macOS stopped allowing with Sequoia (macOS 15); `docs/design/platforms.md` had said so since the phone work, and the page did not. It also said the download is about 380 MB (it is 640).
+- **Fix**: `deviceOf` in `web/pages/download-app.js`. A Mac that will not say its chip is offered the Apple file with a second button for an Intel chip, an iPad and a Linux computer with an Arm processor get the website, and the Mac steps go through System Settings, Privacy & Security. Sizes come from the release list, never typed.
+- **Held by**: `scripts/tests/download-web.test.js`, "each kind of device gets its own card"; seen red with the old rule put back.
+
+## BUG-635: the welcome step's name box covered its own Join button on a phone, and a card's hint ran its lines together (FIXED 2026-12-22, found 2026-12-22)
+
+- **Found by**: the four-corners lane, in pictures of the front door before and after its new look.
+- **Cause**: two rules of the shared hints in `web/shared/shell.js`. A hint opened on any focus not given by a press, so a box the page itself puts the cursor in opened one at once, over Join the community. And a control with no name of its own was titled by its `textContent`, which runs a card's lines together ("Grow foodOn a balcony or a doorstep").
+- **Fix**: focus opens a hint only once a key has been pressed; the title is the first line on the screen with a word in it.
+- **Held by**: `scripts/tests/hints-web.test.js`, "a box the page itself puts the cursor in"; `scripts/tests/front-door-look-web.test.js`. Both seen red.
+
+## BUG-636: the website's Wallet can reach nothing: no balance, history or tokens, and no payment, trade or stake can go out (OPEN, found 2026-12-22)
+
+- **Found by**: the four-corners lane, reading the page before moving it into the app's look (web-native-parity.md rung 4). Measured from a page on the live site.
+- **Seen**: only the address and the SOL price can appear. The desktop's send card (`wallet.send_not_built`) sends people to this page to pay.
+- **Cause**, seven parts in `web/shared/wallet.js`, `web/pages/wallet-app.js` and `wallet-qrcode-loader.js`: (1) `api.mainnet-beta.solana.com` answers 403 "Access forbidden" to any request with an `Origin` header, which every browser sends (the same request without one answers 200). (2) `quote-api.jup.ag/v6` no longer answers. (3) `simulateTransaction` hands over the message without its signature slots, and Solana answers "failed to deserialize transaction"; `sendSOL` and `sendSPLToken` run it first, so no payment ever got past it. (4) the QR script is asked for at `/chat/qrcode.js`, a 404; the site's own is `/shared/qrcode.js`. (5) "Transaction confirmed!" shows when a transaction has only been handed over: `confirmTransaction` is never called. (6) "Staking transaction submitted!" shows though `stakeSOL` only prepares one. (7) the desktop's words above.
+- **Nobody lost money by it**: nothing could be sent.
+- **Not fixed here**: it needs the relay to pass a fixed list of read and send calls to Solana (`src/relay/api_v2_solana.rs` already answers `/api/v2/solana/balance/{address}`, which works and which nobody calls), and a payment path is tested against a stand-in before anything else. The page keeps its old look until then.
+
+## BUG-637: the website's Files page hung its empty middle and right panes a third of the way down the page (FIXED 2026-12-21, found 2026-12-21)
+
+- **Found by**: the four-corners lane, picturing the page beside the app's for web-native-parity.md rung 4 (Files): at 1600 wide the list began at 235 px, the empty middle pane at 429 and the empty details at 373. Until an item was chosen, and so on opening the page, the three never started level.
+- **Cause**: `web/shared/files-places.css` (2026-10-19) gave `.files-pane-empty` a `margin-top: 30%`, meant for a line of words in an empty pane of Shared files (`files-shared.js`). The panes themselves wear the same class while nothing is chosen (`files-item.js`, `files.css`), and a margin in percent is of the width, so each moved down by a third of its own.
+- **Fix**: the rule names the line alone, `.files-hint.files-pane-empty`.
+- **Held by**: `scripts/tests/files-look-web.test.js`, "the three panes start level", seen red on main at b14c3e8c8 ("files-places.css .files-pane-empty moves a pane: margin-top: 30%"). In a browser the three now begin at the same height with nothing chosen, an item open, its Edit open, and in Shared files.
+
+## BUG-638: the website's Dev page could not show a single file: "Could not load asset manifest. Is the server running?" (FIXED 2026-12-21, found 2026-12-21)
+
+- **Found by**: the four-corners lane, moving the page into the app's look (web-native-parity.md rung 4). The live server answers with 235 files; the page said the server might be down.
+- **Cause**: `web/pages/dev-app.js` read short names (`n`, `p`, `s`, `c`) from a list typed into the page long ago; the server's answer (`src/relay/api.rs` `AssetEntry`) says `filename`, `path`, `size_bytes`, `category`. The first file threw, and the catch blamed the server. Two more under it: the website's own icons are listed as `/web/shared/icons/...`, an address that is not served (the website's root is `web/`), and the kinds' names were read from what is their counts.
+- **Fix**: the page reads the answer's own names, opens a file at its served address, names each kind by key, and a refusal shows what the server said. Upload and Delete went: both were refused every time (no session token since 2026-10-11), and neither acts on these files.
+- **Held by**: `scripts/tests/dev-look-web.test.js`, "Files shows the server's own list", whose stand-in must have exactly the fields `AssetEntry` declares; seen red with the page reading `f.n` again.
+
+## BUG-639: the website's Governance could keep Submit off for someone signed in (FIXED 2026-12-22, found 2026-12-22)
+
+- **Found by**: the four-corners lane, a check of the page that failed now and then on a busy machine.
+- **Cause**: opening the proposal form looks for your key. Opened again while the first look was still under way, it shared that look, and its "no key" (true when it began) stood for good: the form went on asking you to sign in, with Submit off.
+- **Fix**: a look's "no key" is never handed to a later asker, who looks again, and only the latest opening of the form writes its answer (`web/pages/governance-app.js`).
+- **Held by**: `scripts/tests/governance-look-web.test.js`, "no key: words where the vote buttons go", which lets the first look answer last; seen red before the fix.
+
+## BUG-642: 21 recipes gave something else than their name, and 53 made more than went in (FIXED 2026-12-22, found 2026-12-22)
 
 **What a player met.** "Draw Optical Fiber" gave copper wire, "Synthesize Aerogel" plastic sheets,
 "Assemble Grenade" flares, "Build Reinforced Wall" two of the four concrete blocks it had just taken, and
@@ -10485,7 +10556,7 @@ and the ceramic composite now give ceramic plates. A real one comes back when it
 does something: optical fibre with the fibre machine (ore-to-parts.md rung 4), enchanting with
 `data/enchantments.csv`, which nothing reads yet.
 
-## BUG-633: the trading post pays next to nothing for good work on small things (FIXED 2026-12-22)
+## BUG-643: the trading post pays next to nothing for good work on small things (FIXED 2026-12-22)
 
 - **Found**: by GitHub's check of the real ore amounts (rung 1 of `docs/design/ore-to-parts.md`): `a_masterwork_still_fetches_more_than_a_standard_good` counted 46 goods that pay for skill where it wanted 75. Then measured over the two versions of the data.
 - **What a person meets**: selling a masterwork hammer brings 3 credits, the same as a plain one. 38 of the 90 lasting goods the trading post buys pay no premium for skill any more, and a processor or a circuit board brings 0.

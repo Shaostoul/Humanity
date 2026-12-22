@@ -15,7 +15,6 @@
     { "path": "/laws", "what": "the rules that apply where you live" },
     { "path": "/accord", "what": "the Humanity Accord" },
     { "path": "/rules", "what": "this server's rules and appeals" },
-    { "path": "/onboarding", "what": "the learn-by-doing chains" },
     { "path": "/home", "what": "the ideal homestead outline" },
     { "path": "/hi", "what": "first contact, from a business card" },
     { "path": "/donate", "what": "how to support the project" },

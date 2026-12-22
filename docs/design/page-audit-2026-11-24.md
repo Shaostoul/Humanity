@@ -141,6 +141,11 @@ Quests page.
 
 ## 5. Two pages, one job (the fewer-pages list)
 
+(2026-12-21: rows 2, 3, 5, 7 and 8 have their first step. With the four corners each group shares one
+button and a strip across its pages: Studio in Watch, Servers, Mission in Humanity, Planner, Laws in
+Rules and Devlog in Roadmap. The operator: "Fold them all". Built and next steps:
+[navigation-redesign.md](navigation-redesign.md) 13.23.)
+
 | # | Group | Why they are one job | Recommendation |
 |---|---|---|---|
 | 1 | Market and Trade | Listings and escrowed peer trades are both "swap things with another person" | Merge into one page, Market, with two parts: Listings and Trades. Both apps. Saves a page and a row. **Done 2026-11-27**, by the flow rather than as two parts (the operator, 2026-11-27, about another merge: "How do you propose combining it without just adding 3 tabs?"): the listings are the page, your trades in progress sit at its top, a trade starts from a listing (Make an offer) or with a person (Trade with someone), a finished one drops into your trade history; `/trade` and the Trade page are gone |

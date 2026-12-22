@@ -806,25 +806,6 @@ pub fn paint_hammer(painter: &egui::Painter, rect: Rect, color: Color32) {
     );
 }
 
-/// Building / city — Civilization.
-pub fn paint_building(painter: &egui::Painter, rect: Rect, color: Color32) {
-    let c = rect.center();
-    let w = rect.width().min(rect.height());
-    let stroke = Stroke::new((w * 0.08).max(1.0), color);
-    // Three vertical bars of varying height (skyline)
-    let bar_w = w * 0.18;
-    let positions = [-0.3, 0.0, 0.3];
-    let heights = [0.5, 0.7, 0.55];
-    for (i, &dx) in positions.iter().enumerate() {
-        let h = w * heights[i];
-        let bar = Rect::from_min_size(
-            Pos2::new(c.x + dx * w - bar_w * 0.5, c.y + w * 0.35 - h),
-            Vec2::new(bar_w, h),
-        );
-        painter.rect_stroke(bar, egui::CornerRadius::same(1), stroke, egui::StrokeKind::Inside);
-    }
-}
-
 /// Palette — Studio.
 pub fn paint_palette(painter: &egui::Painter, rect: Rect, color: Color32) {
     let c = rect.center();
@@ -1018,8 +999,7 @@ pub fn nav_icon(page: crate::gui::GuiPage) -> Option<fn(&egui::Painter, Rect, Co
         P::Market      => paint_bag,
         // 2026-12-19: the Crafting page became Avatar's Crafting column; paint_hammer stays for
         // the website's "crafting" icon name below.
-        // v0.1147: Civilization variant merged into Humanity (paint_building
-        // stays for future use).
+        // v0.1147: Civilization variant merged into Humanity.
         P::Studio      => paint_palette,
         // Watch had no arm, so its nav button was an empty square in the
         // icon-only bar and a gap before the label in the others (2026-09-27
@@ -1139,6 +1119,13 @@ pub fn named(name: &str) -> Option<fn(&egui::Painter, Rect, Color32)> {
         "star" => paint_star,
         "info" => paint_info,
         "refresh" => paint_refresh,
+        // Organisations (2026-12-21): with the icons alone it and People showed the same two heads.
+        "building" => paint_building,
+        // Servers, one button for the ones you run and their settings: the website's `network` is two
+        // speech bubbles, Chat's sign, so the button names this one.
+        "server" => paint_server,
+        // Home plans: Your home, Life's corner and it were three of the same house.
+        "plan" => paint_plan,
         _ => return None,
     })
 }
@@ -1364,6 +1351,23 @@ pub fn paint_market(painter: &egui::Painter, rect: Rect, color: Color32) {
     quad48(&g, (38.0, 12.0), (42.0, 16.0), (42.0, 22.0), &mut awning);
     painter.add(egui::epaint::PathShape::line(awning, stroke48(rect, color)));
     rect48(painter, rect, color, (18.0, 30.0, 12.0, 14.0), 1.0);
+}
+
+/// A house drawn on a sheet: the `plan` name (Home plans), from the website's SVG on the same 48 grid.
+pub fn paint_plan(painter: &egui::Painter, rect: Rect, color: Color32) {
+    rect48(painter, rect, color, (4.0, 7.0, 40.0, 34.0), 3.0);
+    line48(painter, rect, color, &[(13.0, 25.0), (24.0, 14.0), (35.0, 25.0)]);
+    line48(painter, rect, color, &[(17.0, 22.0), (17.0, 34.0), (31.0, 34.0), (31.0, 22.0)]);
+}
+
+/// A tall building with lit floors and a lower wing: the `building` name (Organisations), from the
+/// website's SVG on the same 48 grid.
+pub fn paint_building(painter: &egui::Painter, rect: Rect, color: Color32) {
+    rect48(painter, rect, color, (8.0, 6.0, 22.0, 38.0), 2.0);
+    line48(painter, rect, color, &[(30.0, 20.0), (40.0, 20.0), (40.0, 44.0), (30.0, 44.0)]);
+    for y in [14.0, 22.0, 30.0] {
+        line48(painter, rect, color, &[(15.0, y), (23.0, y)]);
+    }
 }
 
 /// A pencil on a slant, its tip at the lower left: the `edit` name (Notes).

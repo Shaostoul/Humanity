@@ -141,7 +141,9 @@ review state so the review backlog is visible where the sites are.
 `web/pages/websites.html` is the web mirror: the same cards from the same file,
 opening in a new window (a website cannot host the reader). The parity lint
 (`tests/page_parity_lint.rs`) fails if either side stops reading
-`data/web/sites.json`.
+`data/web/sites.json`. Both ask for the same words by key (`websites_page` in
+`data/i18n/en.json`). The website alone has a search box and keeps websites a person
+adds, in that browser. Checked against the code 2026-12-22.
 
 ## The websites database
 

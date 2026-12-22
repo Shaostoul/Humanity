@@ -315,7 +315,7 @@ test("5. the Server settings page's Channels panel: one Save at the end of the t
   selects(rowOf("news"))[1].value = "verified";
   selects(rowOf("news"))[1].dispatch("change");
   // A channel's own longest line (GitHub #85, BUG-602): its number box, saved by channels.length.
-  const lengthBox = (row) => all(row).find((e) => e.tagName === "INPUT" && e.className.includes("channel-max-chars"));
+  const lengthBox = (row) => all(row).find((e) => e.tagName === "INPUT" && e.className.includes("srv-number"));
   assert.ok(lengthBox(lounge), "each row has its Longest line box");
   assert.strictEqual(lengthBox(lounge).value, "0", "0: each poster's role limit");
   assert.strictEqual(lengthBox(lounge).getAttribute("data-i18n-tip"), "server_settings.page.channel_max_chars_box_hint", "with its hint");

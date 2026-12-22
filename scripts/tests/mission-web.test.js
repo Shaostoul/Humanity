@@ -77,12 +77,12 @@ test('2. its links open what the desktop\'s buttons open; the words load first',
   };
   assert.strictEqual(href('mission.essay'), '/library#humanitys-mission', 'the essay, in the Library (no copy here)');
   assert.ok(RS.includes('ESSAY: &str = "humanitys-mission"'), 'the desktop opens the same Library page');
-  assert.strictEqual(href('mission.read_accord'), '/accord#humanity-accord');
+  assert.strictEqual(href('mission.read_accord'), '/library#humanity-accord');
   assert.ok(RS.includes('ACCORD: &str = "humanity-accord"'));
   assert.strictEqual(href('mission.see_laws'), '/laws');
   assert.strictEqual(href('mission.fund_work'), '/donate');
   assert.strictEqual(href('mission.shape_rules'), '/governance');
-  assert.strictEqual(href('mission.get_oriented'), '/onboarding', 'the website\'s learn-by-doing page, where the desktop opens Quests');
+  assert.strictEqual(href('mission.get_oriented'), '/tasks', 'the learn-by-doing cards, where the desktop opens Quests');
   assert.ok(!/http-equiv="refresh"/.test(HTML) && !HTML.includes('mission-redirect.js'), 'no longer a forward to the Library');
   const at = (s) => HTML.indexOf(s);
   assert.ok(at('src="/shared/i18n.js"') > 0 && at('src="/shared/i18n.js"') < at('src="/pages/mission-app.js"'), 'the words load before the page');
@@ -121,7 +121,7 @@ test('3. the live numbers are the desktop\'s tiles, from the same answer; Refres
   const texts = all(box).map((e) => e.textContent);
   assert.ok(texts.includes('#<b>welcome</b>'), 'a channel\'s name is shown as text, never markup');
   assert.ok(texts.includes(t('civilization.activity')) && texts.includes('31'), 'the activity lines');
-  assert.strictEqual(all(box).filter((e) => e.className === 'ms-tile').length, 8);
+  assert.strictEqual(all(box).filter((e) => /\bms-tile\b/.test(e.className) && !/ms-tile-/.test(e.className)).length, 8);
   down = true;
   doc.getElementById('mission-refresh').click();
   await H.settle();

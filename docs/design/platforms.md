@@ -207,18 +207,17 @@ world follows with its own lighter settings.
    rule? And do the CC0 data and the CC BY-SA docs in the download count as "components" under its
    "OSI-approved ... for all components" rule
    ([`2026-11-14-licence-change.md`](../reference/findings/2026-11-14-licence-change.md))?
-3. **W3, the download page says what each state means. Part built.** `web/pages/download.html` shows
-   how to choose "Run anyway" and says neither desktop build carries a paid certificate. It should
-   also say that Smart App Control may block an unsigned build with no way round it for one app, and
-   what changes once signing lands.
+3. **W3, the download page says what each state means.** Built 2026-12-22 (`web/pages/download.html`, the
+   Windows steps): "Run anyway", why the warning appears, and that Smart App Control blocks the program with
+   no way past. What changes once signing lands is written then.
 
 ### macOS
 
 1. **M1, a proper app bundle.** CI ships a bare executable today; a `.app` bundle with an icon and an
    Info.plist is what macOS users expect. Free.
 2. **M2, the Privacy & Security steps on the download page**, in plain words, with the reason (an
-   Apple rule, the notarization fee). Free. **Built 2026-12-22**, in the words of `download.mac_arm_body`,
-   `mac_intel_body` and `warn_mac_a` to `warn_mac_c` (data/i18n/en.json); not tried on a Mac.
+   Apple rule, the notarization fee). Free. **Built 2026-12-22**, as numbered steps on the Mac's own card:
+   `download.mac_step_extract`, `mac_step_open` and `mac_step_allow` (data/i18n/en.json); not tried on a Mac.
 3. **Needs money: notarization** (99 USD a year).
 
 ### Linux

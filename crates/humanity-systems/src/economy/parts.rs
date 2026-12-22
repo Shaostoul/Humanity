@@ -1,5 +1,5 @@
 //! What the trading post pays for a better grade, and the parts price that
-//! limits it (BUG-146, 2026-10-05), the work in it included (BUG-633, 2026-12-22).
+//! limits it (BUG-146, 2026-10-05), the work in it included (BUG-643, 2026-12-22).
 //!
 //! THE LOOP. The trading post sells goods at 1.25 times their base value and
 //! buys them back at 0.5 times (`TradeGoodsRegistry::vendor_sell_price` and
@@ -9,7 +9,7 @@
 //! post for 16.50, make a masterwork hammer and sell it back for 35, as often as
 //! they liked. BUG-145 had closed the same loop for standard goods only.
 //!
-//! THE WORK COUNTS (BUG-633). Until 2026-12-22 the rule below counted the parts
+//! THE WORK COUNTS (BUG-643). Until 2026-12-22 the rule below counted the parts
 //! alone, and since the recipes take the materials' real weight a hammer's parts
 //! cost 3 credits: a masterwork hammer fetched 3, the same as a plain one, and a
 //! processor fetched nothing, because a thing that is mostly work was priced as
@@ -123,7 +123,7 @@ pub fn tap_water(fluids: &FluidTable) -> Vec<String> {
     tap
 }
 
-/// What the work of making things is worth at the post, and which work nobody has to do (BUG-633).
+/// What the work of making things is worth at the post, and which work nobody has to do (BUG-643).
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct Work {
     /// Credits a second of a recipe's making time (data/manufacturing.ron `making_pays_per_second`).
@@ -512,7 +512,7 @@ mod tests {
                 graded += 1;
             }
             for &q in &grades {
-                // Above standard only a hand makes it, and its time counts (BUG-633).
+                // Above standard only a hand makes it, and its time counts (BUG-643).
                 let above = levels.price_multiplier(q) > 1.0;
                 if above && r.by_machine {
                     continue;
@@ -620,7 +620,7 @@ mod tests {
         }
         assert!(wrong.is_empty(), "{} goods break the grade ladder:\n  {}", wrong.len(), wrong.join("\n  "));
         // Proof the ladder was walked over the real goods, and that skill pays
-        // on nearly all of them: BUG-633 left a premium on 46 of the 90.
+        // on nearly all of them: BUG-643 left a premium on 46 of the 90.
         assert!(with_room >= 75 && with_premium >= 75, "only {with_room} goods leave room, {with_premium} fetch a premium");
         // The bug's own two: a masterwork hammer is worth its maker's time, and
         // a processor, which no machine of the home makes, is worth something.
@@ -689,7 +689,7 @@ mod tests {
         assert_eq!(graded_pay(50, both(20.0), 5.0), Some(20));
         assert_eq!(graded_pay(50, both(20.0), 0.4), Some(8));
         assert_eq!(graded_pay(50, both(-3.0), 1.0), Some(0), "by-products worth more than the inputs: free, never negative");
-        // A hammer now (BUG-633): 3.30 of iron and wood at the least, since a machine makes it too, and
+        // A hammer now (BUG-643): 3.30 of iron and wood at the least, since a machine makes it too, and
         // 13.30 with a person's ten seconds in it. A plain one fetches its materials, and a masterwork
         // min(35, 13.3 - 10 / 5 = 11.3).
         let hammer = Some(Making { least: 3.3, by_hand: Some(13.3) });

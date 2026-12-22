@@ -46,7 +46,9 @@ pub mod corners;
 pub mod crumbs;
 pub mod door;
 pub mod prefs;
-// A corner's pages as buttons, for a realm holding few (13.18, 2026-12-18).
+// The strip across a page other pages are folded into (13.23, 2026-12-21).
+pub mod parts_strip;
+// A corner's pages as buttons (13.22, 2026-12-21).
 pub mod realm_buttons;
 pub mod wip_badge;
 
@@ -498,7 +500,7 @@ fn radio(ui: &mut egui::Ui, theme: &Theme, id: &str, on: bool, name: &str, hint:
 }
 
 /// HOW BUTTONS SHOW (the Menu's last chapter; also Settings > Appearance): the three styles of the
-/// bar's and the pages' buttons, the breadcrumb's separator (from data/gui/navigation.json), and
+/// bar's and the pages' buttons (the corners' own while the corners are on, 13.23), the breadcrumb's separator (from data/gui/navigation.json), and
 /// which top bar. True when a choice changed (the caller marks the settings to be saved).
 pub fn bar_choices(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) -> bool {
     let mut changed = false;
@@ -506,11 +508,18 @@ pub fn bar_choices(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) -> bo
         ui.add_space(theme.spacing_md);
         ui.label(RichText::new(t(key)).size(theme.font_size_body).strong().color(theme.text_primary()));
     };
+    // The corners have a choice of their own (their icons alone unless chosen); the other bars' keeps theirs.
+    let corners = corners::on(state);
+    let shown = if corners { prefs::corner_display(state.shell.nav.corner_display) } else { state.shell.nav.display };
     sub(ui, "nav.display_mode");
     for (mode, id) in [(NavDisplayMode::Both, "both"), (NavDisplayMode::IconOnly, "icon"), (NavDisplayMode::TextOnly, "text")] {
         let name = format!("nav.display_{id}");
-        if radio(ui, theme, &name, state.shell.nav.display == mode, &name, &format!("{name}_hint")) {
-            state.shell.nav.display = mode;
+        if radio(ui, theme, &name, shown == mode, &name, &format!("{name}_hint")) {
+            if corners {
+                state.shell.nav.corner_display = Some(mode);
+            } else {
+                state.shell.nav.display = mode;
+            }
             changed = true;
         }
     }

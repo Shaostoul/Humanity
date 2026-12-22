@@ -16,7 +16,8 @@
 //
 // A classic script in the browser (window.HosAdminActions), a CommonJS
 // module under Node. Needs /shared/blake3.js (HosBlake3) in the browser, and
-// /shared/pq-relay-auth.js (getPqSignedAuth) to run anything.
+// /shared/pq-relay-auth.js (getPqSignedAuth) to run anything. The words are the desktop app's, by key
+// (/shared/i18n.js, asked when a rule is used).
 // ──────────────────────────────────────────────────────────────────────────
 (function (root) {
   'use strict';

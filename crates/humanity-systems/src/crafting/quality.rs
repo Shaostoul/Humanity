@@ -50,7 +50,7 @@ fn yes() -> bool {
 #[derive(Debug, Clone, Default)]
 pub struct QualityLevels {
     pub levels: Vec<QualityLevel>,
-    /// What the trading post counts a second of making as, credits (BUG-633, `economy::parts::Work`).
+    /// What the trading post counts a second of making as, credits (BUG-643, `economy::parts::Work`).
     pub making_pays_per_second: f64,
 }
 
