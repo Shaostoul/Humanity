@@ -49,7 +49,7 @@ mod tests {
         let notes = Losses::load(&std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data"));
         assert!(notes.lost.len() >= 5, "{notes:?}");
         for l in &notes.lost {
-            assert_ne!(humanity_core::i18n::t_dyn(&l.words), l.words, "words for {}", l.words);
+            assert_ne!(crate::words::t_dyn(&l.words), l.words, "words for {}", l.words);
         }
         assert_eq!(notes.of("fire_brick"), ["crafting.lost.steam", "crafting.lost.smoke"]);
         assert!(notes.of("craft_ring_gold").is_empty());
