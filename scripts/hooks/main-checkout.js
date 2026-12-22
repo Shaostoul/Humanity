@@ -92,7 +92,7 @@ function launched(input, { env = process.env, list = LIST } = {}) {
 /** Git subcommands that only read, or that make the worktree (`worktree`, `fetch`). */
 const GIT_LOOKS = new Set(['status', 'log', 'show', 'diff', 'grep', 'blame', 'ls-files', 'ls-tree', 'ls-remote', 'rev-parse', 'rev-list', 'cat-file', 'merge-base', 'describe', 'shortlog', 'for-each-ref', 'show-ref', 'name-rev', 'reflog', 'help', 'version', 'fetch', 'worktree']);
 /** Commands that only read, whatever their arguments (sed, find and git are looked at further). */
-const LOOKS = new Set(['cd', 'ls', 'dir', 'cat', 'head', 'tail', 'grep', 'rg', 'egrep', 'wc', 'stat', 'file', 'du', 'df', 'sort', 'uniq', 'cut', 'tr', 'nl', 'diff', 'cmp', 'echo', 'printf', 'pwd', 'date', 'true', 'test', '[', 'which', 'env', 'basename', 'dirname', 'realpath', 'jq', 'tasklist', 'sleep', 'sed', 'find', 'git', 'get-content', 'get-childitem', 'select-string', 'select-object', 'where-object', 'measure-object', 'test-path', 'get-location', 'set-location', 'get-date', 'for', 'done', 'fi', 'esac']);
+const LOOKS = new Set(['cd', 'ls', 'dir', 'cat', 'head', 'tail', 'grep', 'rg', 'egrep', 'wc', 'stat', 'file', 'du', 'df', 'sort', 'uniq', 'cut', 'tr', 'nl', 'diff', 'cmp', 'echo', 'printf', 'pwd', 'date', 'true', 'test', '[', 'which', 'env', 'basename', 'dirname', 'realpath', 'jq', 'sleep', 'sed', 'find', 'git', 'get-content', 'get-childitem', 'select-string', 'select-object', 'where-object', 'measure-object', 'test-path', 'get-location', 'set-location', 'get-date', 'for', 'done', 'fi', 'esac']);
 const SHELL_WORDS = /^(do|then|else|elif|if|while|until|!|\{|\(|\}|\))$/;
 
 /** The words of a simple command, its leading VAR=x and shell words (`do`, `if`) taken off. */
