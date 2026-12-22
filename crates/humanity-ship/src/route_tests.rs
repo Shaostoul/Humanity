@@ -195,7 +195,9 @@ fn every_way_up_in_a_two_storey_home_is_a_way() {
 ///
 /// Seen red 2026-12-20 with `add_point` joining the new node to nothing: "assertion failed:
 /// from_street.walk_s() > 0.0 && ..."; and with `place_near` looking no further than the boxes:
-/// "in the doorway you are at your plot or your street: None". SEEN_RED_DOOR
+/// "in the doorway you are at your plot or your street: None". And 2026-12-22 with `add_point` joining no
+/// door: "from Vec3(0.39999998, 0.0, 31.0) in the doorway to zone:commons, straight on: [...]", its
+/// second point (1.0, 0.0, 31.0), back inside.
 #[test]
 fn where_you_stand_joins_the_ways() {
     let ship = shipped();
@@ -234,7 +236,8 @@ fn where_you_stand_joins_the_ways() {
 /// turn is over or under it, comes from your front door to every machine of your household in the
 /// house and the pod, to the Commons, and back to your door from the pod.
 ///
-/// Seen red SEEN_RED_FOLLOW
+/// Seen red 2026-12-22 with `next_turn` going on to the corner past the reach, and no door joined: "22 of
+/// 80 not reached: composter_1: still at Vec3(31.14008, 0.0, 34.40365) after 595 m, heading for ...".
 #[cfg(feature = "native")]
 #[test]
 fn heading_only_for_the_next_turn_gets_you_there() {
@@ -333,7 +336,8 @@ fn every_machine_in_a_shared_place_is_walked_to() {
 /// at its door; the way's end when nothing is that far; nowhere for no way. And what they are told of
 /// next: the ride after the walk they are on, the ride they are at, nothing on the last walk.
 ///
-/// Seen red SEEN_RED_TURN
+/// Seen red 2026-12-22 with `next_turn` going on to the corner past the reach: "0.4 m from a corner, just
+/// round it: Some(Vec3(0.4, 0.0, 5.0))".
 #[test]
 fn a_person_going_along_a_way_heads_for_its_next_turn_and_hears_of_its_next_ride() {
     let p = |x: f32, y: f32, z: f32| Vec3::new(x, y, z);

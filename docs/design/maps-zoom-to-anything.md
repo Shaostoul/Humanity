@@ -1106,10 +1106,12 @@ working before the next:
   `src/engine/sim_walk.rs`), run by GitHub on every push. The body only ever faces the ring and
   walks at it, and presses the lift's key when the ring is over or under it: from your front door
   to the Commons, down your lift to the pod's workbench, and back up to your home.
-  GUIDED_FIGURES Its first run stuck twice, and both were faults a person would have met: in your
-  own doorway the ring stood behind you, and past a corner nearer than 0.6 m it stood beyond the wall.
-  `route_tests.rs` `heading_only_for_the_next_turn_gets_you_there` now walks a body the same way to
-  every machine of your household in the house and the pod, to the Commons and back up. Also
+  All three arrive (GitHub, 2026-12-22): 346 m through the garden, up Street 17, along Main Street and
+  Street 14 into the Commons, and 18 m down the lift and up again. Its first run stuck twice, and both
+  were faults a person would have met: in your own doorway the ring stood behind you, and past a corner
+  nearer than 0.6 m it stood beyond the wall. `route_tests.rs`
+  `heading_only_for_the_next_turn_gets_you_there` now walks a body the same way to every machine of
+  your household in the house and the pod, to the Commons and back up. Also there
   (`a_person_going_along_a_way_heads_for_its_next_turn_and_hears_of_its_next_ride`,
   `between_two_floors_a_person_goes_on_along_the_way_they_had`), `search_tests.rs`
   (`guide_me_leads_into_the_world_and_one_button_stops_it`) and `hud.rs`
