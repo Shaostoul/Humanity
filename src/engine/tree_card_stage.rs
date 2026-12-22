@@ -36,14 +36,14 @@ pub(crate) fn floor_on() -> bool {
 }
 
 /// The floor for this planet this frame: the card depth out to the requested "Tree silhouette
-/// distance" (`veg_tree_card_m`, with the same clamp the renderer's cutoff takes), on a body whose
-/// air is breathable with the forest slider above zero.
+/// distance" (`veg_tree_card_m`, with the same clamp the renderer's cutoff takes), on a world that
+/// grows plants with the forest slider above zero.
 pub(crate) fn floor_for(def: &PlanetDef, settings: &crate::gui::SettingsState) -> CardFloor {
     if !floor_on() {
         return CardFloor::default();
     }
     CardFloor::for_stage(
-        def.breathable,
+        def.grows_plants(),
         settings.tree_density,
         settings.veg_tree_card_m.clamp(100.0, crate::config::TREE_CARD_MAX_M),
     )

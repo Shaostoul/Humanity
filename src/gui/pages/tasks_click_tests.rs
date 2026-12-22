@@ -9,10 +9,14 @@ use crate::gui::mine_tasks::MineTasks;
 
 fn frame(ctx: &egui::Context, theme: &Theme, state: &mut GuiState, events: Vec<egui::Event>) -> egui::FullOutput {
     let time = Some(ctx.input(|i| i.time) + 0.5);
-    let size = egui::vec2(1400.0, 1100.0);
+    // The window: a computer's, unless a test set its own (`WINDOW`).
+    let size = ctx.data(|d| d.get_temp(egui::Id::unique(WINDOW))).unwrap_or(egui::vec2(1400.0, 1100.0));
     let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, size)), time, events, ..Default::default() };
     ctx.run_pass(input, |ctx| draw(ctx, theme, state))
 }
+
+/// Where a test keeps the size of the window it draws the page in.
+const WINDOW: &str = "tasks_test_window";
 
 fn settled(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) -> egui::FullOutput {
     frame(ctx, theme, state, Vec::new());
@@ -103,4 +107,89 @@ fn the_page_says_when_my_saved_tasks_did_not_open() {
     assert!(drawn(&ctx, &theme, &mut state, t("tasks.mine_unreadable")), "and that it could not be read");
     assert!(!drawn(&ctx, &theme, &mut state, t("tasks.mine_kept_aside")), "each with its own words");
     let _ = std::fs::remove_dir_all(&folder);
+}
+
+/// ON A PHONE, ONE THING AT A TIME (BUG-601, found 2026-12-21): at the operator's phone's 412 x 915
+/// points the three columns shared the width a task's details left them, so "In Progress" and "Done"
+/// were drawn over each other. Now the columns stand one under another at the page's width, and the
+/// details take the board's place until X or the phone's own Back ([`close_details`]); in a wide
+/// window they still stand side by side. Seen red 2026-12-22 with the page drawn the old way at any
+/// width ("one under another on a phone": Todo, In Progress and Done all at the height of 226), and
+/// with Back not asking the page ("Back closes the details and stays in Tasks", left Notes).
+#[test]
+fn bug_601_a_phone_shows_the_columns_or_a_tasks_details() {
+    let card = |id: u32, title: &str, status: &str| task_from_server(&serde_json::json!({ "id": id, "title": title, "status": status }));
+    let mut state = GuiState::default();
+    state.tools.board_tasks = vec![card(1, "Plant the hedge", "todo"), card(2, "Fix the gate", "in_progress"), card(3, "Ship the page", "done")];
+    let (ctx, theme) = crate::gui::pages::apps::tests::ctx_and_theme();
+    let heads = [t("tasks.status_todo"), t("tasks.status_in_progress"), t("tasks.status_done")];
+    let titles = ["Plant the hedge", "Fix the gate", "Ship the page"];
+    let at = |state: &mut GuiState, words: [&str; 3]| {
+        let out = settled(&ctx, &theme, state);
+        words.map(|w| find_text_in_shapes(&out.shapes, w).unwrap_or_else(|| panic!("{w:?} is drawn")).rect)
+    };
+
+    set_for_snapshot(Kind::Board, None, &[]);
+    let wide = at(&mut state, heads);
+    assert!(wide.windows(2).all(|w| w[1].left() > w[0].right()), "side by side in a wide window: {wide:?}");
+
+    ctx.data_mut(|d| d.insert_temp(egui::Id::unique(WINDOW), egui::vec2(412.0, 915.0)));
+    let narrow = at(&mut state, heads);
+    assert!(narrow.windows(2).all(|w| w[1].top() > w[0].bottom()), "one under another on a phone: {narrow:?}");
+    assert!(narrow.iter().all(|r| (r.left() - narrow[0].left()).abs() < 1.0), "from the same edge: {narrow:?}");
+    let cards = at(&mut state, titles);
+    assert!(cards.iter().all(|r| r.height() < 2.0 * theme.font_size_body), "each title on one line: {cards:?}");
+
+    click(&ctx, &theme, &mut state, t("tasks.view"));
+    assert!(drawn(&ctx, &theme, &mut state, t("tasks.detail_title")), "View opens the details");
+    assert!(drawn(&ctx, &theme, &mut state, titles[0]), "of that task");
+    assert!(!drawn(&ctx, &theme, &mut state, titles[1]), "in the board's place");
+    click(&ctx, &theme, &mut state, "X");
+    at(&mut state, titles);
+    assert!(!drawn(&ctx, &theme, &mut state, t("tasks.detail_title")), "X comes back to the board");
+
+    // The phone's own Back (pages/menu/mod.rs `phone_back`), Tasks having been opened from Notes.
+    state.shell.active_page = GuiPage::Notes;
+    state.go(GuiPage::Tasks, crate::gui::How::Beside);
+    click(&ctx, &theme, &mut state, t("tasks.view"));
+    assert!(crate::gui::pages::menu::phone_back(&ctx, &mut state));
+    assert_eq!(state.shell.active_page, GuiPage::Tasks, "Back closes the details and stays in Tasks");
+    at(&mut state, titles);
+    assert!(crate::gui::pages::menu::phone_back(&ctx, &mut state));
+    assert_eq!(state.shell.active_page, GuiPage::Notes, "then Back goes back");
+    set_for_snapshot(Kind::Mine, None, &[]);
+}
+
+/// A STEP'S TICK BOX AND ITS WORDS STAND LEVEL (BUG-601, seen in the phone's pictures 2026-12-22): on
+/// a phone the box stands in the middle of a finger's square and its words stood at the square's top,
+/// some 14 points above it. Seen red 2026-12-22 without
+/// the space above the words: "the nearest box is 14 points off the words at [87.9 428.0]".
+#[test]
+fn bug_601_a_steps_tick_box_is_level_with_its_words() {
+    /// The middles of the squares `side` across that were drawn: the tick boxes.
+    fn squares(shape: &egui::Shape, side: f32, found: &mut Vec<egui::Pos2>) {
+        match shape {
+            egui::Shape::Vec(all) => all.iter().for_each(|s| squares(s, side, found)),
+            egui::Shape::Rect(r) if (r.rect.width() - side).abs() < 0.1 && (r.rect.height() - side).abs() < 0.1 => found.push(r.rect.center()),
+            _ => {}
+        }
+    }
+    set_for_snapshot(Kind::Mine, None, &[]);
+    let mut state = GuiState::default();
+    state.profile.profile_public_key = "me".into();
+    state.homes.mine_tasks = Some(MineTasks::in_memory("me"));
+    let (ctx, theme) = crate::gui::pages::apps::tests::ctx_and_theme();
+    let chains = load_chains(&std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data"));
+    let step = chains[0].steps[0].title.as_str();
+    for (window, finger) in [(egui::vec2(1400.0, 1100.0), None), (egui::vec2(412.0, 915.0), Some(44.0))] {
+        ctx.data_mut(|d| d.insert_temp(egui::Id::unique(WINDOW), window));
+        widgets::touch::set(&ctx, finger);
+        let out = settled(&ctx, &theme, &mut state);
+        let words = find_text_in_shapes(&out.shapes, step).unwrap_or_else(|| panic!("{step:?} is drawn")).rect.center();
+        let mut boxes = Vec::new();
+        out.shapes.iter().for_each(|s| squares(&s.shape, theme.checkbox_size, &mut boxes));
+        let off = boxes.iter().map(|b| (b.y - words.y).abs()).fold(f32::INFINITY, f32::min);
+        assert!(off < 4.0, "level at {window:?}: the nearest box is {off} points off the words at {words:?}");
+    }
+    widgets::touch::set(&ctx, None);
 }
