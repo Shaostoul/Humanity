@@ -1,0 +1,144 @@
+# The Calculator's sums (2026-12-22, BUG-655). The app and the website must both give these answers:
+# src/gui/pages/calculator/sums.rs (just test-lib sums) and web/shared/sums.js
+# (node --test scripts/tests/calculator-sums-web.test.js) read this one file. Add a line and both hold it.
+#
+#   sum  | what is typed | the answer shown
+#   bad  | a sum that cannot be worked out: the page says so
+#   zero | a sum that divides by zero
+#   keys | the keys pressed, a space between | the small line over the answer | the big line
+#          (a big line of ERROR or ZERO is the page's words for a bad sum or one that divides by zero)
+
+# The order: brackets, then powers, then times and divide, then plus and minus, each from the left.
+sum | 2+3*4 | 14
+sum | 2*3+4 | 10
+sum | 10-6/2 | 7
+sum | 10-4-3 | 3
+sum | 24/4/2 | 3
+sum | 24/4*2 | 12
+sum | (2+3)*4 | 20
+sum | 2*(3+4*(5-1)) | 38
+sum | ((7)) | 7
+sum | 2*3^2 | 18
+sum | 2^3^2 | 512
+sum | -2^2 | -4
+sum | (-2)^2 | 4
+sum | 2^-1 | 0.5
+sum | 2*-3 | -6
+sum | 5--3 | 8
+sum | 7/2 | 3.5
+sum | 0^0 | 1
+
+# Written against each other means times.
+sum | 2pi | 6.28318530718
+sum | 3(4+1) | 15
+sum | (2)3 | 6
+sum | (2+1)(4-1) | 9
+sum | 2sqrt(9) | 6
+sum | pie | 8.53973422267
+sum | 6/2(1+2) | 9
+
+# A percent is a hundredth.
+sum | 50% | 0.5
+sum | 200*10% | 20
+sum | 50%^2 | 0.25
+
+# The functions. Angles are in degrees.
+sum | sin(30) | 0.5
+sum | cos(60) | 0.5
+sum | tan(45) | 1
+sum | sin(180) | 0
+sum | sin(-90) | -1
+sum | cos(90) | 0
+sum | cos(270) | 0
+sum | sin(750) | 0.5
+sum | tan(180) | 0
+sum | sin(90)+cos(0) | 2
+sum | log(1000)+ln(1) | 3
+sum | ln(e) | 1
+sum | sqrt(16)+2*3 | 10
+sum | sqrt(9)^2 | 9
+sum | fact(5) | 120
+sum | fact(0) | 1
+
+# The answer as it is written: twelve digits, and no leftover of the computer's own rounding.
+sum | 0.1+0.2 | 0.3
+sum | 0.1+0.2-0.3 | 0
+sum | 1/3 | 0.333333333333
+sum | 2/3 | 0.666666666667
+sum | -1/3 | -0.333333333333
+sum | 1.10 | 1.1
+sum | .5+5. | 5.5
+sum | 0-0 | 0
+sum | -0 | 0
+sum | 123456789012345+0 | 123456789012345
+sum | 1/1000000 | 0.000001
+sum | 1/80000000 | 1.25*10^-8
+sum | 10^15 | 1*10^15
+sum | 999999*999999 | 999998000001
+sum | 1234567890*9876543210 | 1.21932631113*10^19
+sum | 1.5*10^21 | 1.5*10^21
+
+# What cannot be worked out.
+bad | 2+
+bad | *3
+bad | 2+*3
+bad | sin(30
+bad | 2)(
+bad | ()
+bad | 1.2.3
+bad | .
+bad | 5%3
+bad | 2e3
+bad | foo(2)
+bad | sin30
+bad | constructor(1)
+bad | 1;2
+bad | sqrt(-1)
+bad | log(0)
+bad | tan(90)
+bad | fact(4.5)
+bad | fact(-1)
+bad | fact(171)
+bad | 10^400
+bad | 1/10^400
+zero | 1/0
+zero | 0/0
+zero | 5/(2-2)
+zero | 1/(0.3-0.1-0.2)
+
+# The keys. DEL takes back the last thing typed; after = it gives the sum back to be changed.
+keys | 2 + 3 * 4 | | 2+3*4
+keys | 2 + 3 * 4 = | 2+3*4 = | 14
+keys | ( 2 + 3 ) * 4 = | (2+3)*4 = | 20
+keys | | | 0
+keys | = | | 0
+keys | 1 2 DEL | | 1
+keys | 1 DEL DEL | | 0
+keys | 3 sin( DEL | | 3
+keys | 2 pi DEL | | 2
+keys | 2 pi = | 2pi = | 6.28318530718
+keys | 2 e = | 2e = | 5.43656365692
+keys | 2 + 3 * 4 = DEL DEL 5 = | 2+3*5 = | 17
+keys | 7 = = | 7 = | 7
+keys | 7 C | | 0
+# Brackets left open are closed.
+keys | sqrt( 9 = | sqrt(9) = | 3
+keys | 2 * ( 3 + 4 = | 2*(3+4) = | 14
+# After an answer + - * / ^ % go on from it, and anything else starts a new sum.
+keys | 2 + 3 * 4 = * 2 = | 14*2 = | 28
+keys | 2 + 3 * 4 = 5 | | 5
+keys | 2 + 3 = sqrt( 4 = | sqrt(4) = | 2
+keys | 1 / 3 = * 3 = | 0.333333333333333*3 = | 1
+keys | 2 - 5 = ^2 = | (-3)^2 = | 9
+keys | 2 - 5 = - 1 = | -3-1 = | -4
+keys | 1 0 ^ 2 0 = ^2 = | (1*10^20)^2 = | 1*10^40
+keys | 1 0 ^ 2 0 = / 1 0 = | 1*10^20/10 = | 1*10^19
+# With nothing typed they go on from the 0 on the display; a minus starts a number below zero.
+keys | * 3 = | 0*3 = | 0
+keys | - 3 + 5 = | -3+5 = | 2
+# A sum that cannot be worked out says so, and DEL gives it back.
+keys | 2 + = | 2+ = | ERROR
+keys | 2 + = DEL 3 = | 2+3 = | 5
+keys | 2 + = 9 | | 9
+keys | 5 / 0 = | 5/0 = | ZERO
+keys | 5 / 0 = + 1 = | 0+1 = | 1

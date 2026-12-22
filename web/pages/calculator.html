@@ -24,7 +24,8 @@
     .calc-mode { margin-top: var(--space-sm); max-width: 720px; }
     .calc-mode[hidden] { display: none; }
     .calc-small { margin: 0; font-size: var(--text-sm); color: var(--text-muted); }
-    /* The pad 320 across, as the app's, the history beside it; on a phone under it, the pad the width. */
+    /* The display has room for a long sum's second line, so the keys stay where they are.
+       The pad 320 across, as the app's, the history beside it; on a phone under it, the pad the width. */
     .calc-sides { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--space-md); }
     .calc-pad { flex: none; width: 320px; display: grid; gap: var(--space-sm); }
     .calc-past { flex: 1 1 220px; display: grid; gap: var(--space-sm); justify-items: start; }
@@ -32,7 +33,8 @@
     .calc-display { position: relative; text-align: right; }
     .calc-display .hos-button { position: absolute; left: var(--space-xs); top: var(--space-xs); }
     .calc-sum { min-height: 1.4em; padding-left: 4em; overflow-wrap: anywhere; }
-    .calc-answer { font-size: 32px; line-height: 1.25; color: var(--text); overflow-wrap: anywhere; }
+    .calc-answer { min-height: calc(var(--text-xl) * 2.5); font-size: 32px; line-height: 1.25; color: var(--text); overflow-wrap: anywhere; }
+    .calc-answer.long { font-size: var(--text-xl); }
     .calc-functions, .calc-keys { display: grid; gap: var(--space-xs); }
     .calc-functions { grid-template-columns: repeat(6, 1fr); }
     .calc-keys { grid-template-columns: repeat(4, 1fr); }
@@ -87,40 +89,40 @@
           <div class="calc-answer" id="calc-result" role="status">0</div>
         </div>
         <div class="calc-functions" role="group" data-i18n-aria-label="calculator.functions_label" aria-label="Functions">
-          <button type="button" class="calc-key fn" data-on-click="inputFn('sin(')" translate="no" data-i18n-tip="calculator.sin_fn_hint" data-tip-desc="sin: types sin( into the sum, for the sine of an angle in degrees. sin(30) is 0.5. Close it with ).">sin</button>
-          <button type="button" class="calc-key fn" data-on-click="inputFn('cos(')" translate="no" data-i18n-tip="calculator.cos_fn_hint" data-tip-desc="cos: types cos( into the sum, for the cosine of an angle in degrees. cos(60) is 0.5. Close it with ).">cos</button>
-          <button type="button" class="calc-key fn" data-on-click="inputFn('tan(')" translate="no" data-i18n-tip="calculator.tan_fn_hint" data-tip-desc="tan: types tan( into the sum, for the tangent of an angle in degrees: how steep a slope at that angle is. Close it with ).">tan</button>
-          <button type="button" class="calc-key fn" data-on-click="inputFn('log(')" translate="no" data-i18n-tip="calculator.log_fn_hint" data-tip-desc="log: types log( into the sum: how many times 10 is multiplied by itself to make a number. log(100) is 2.">log</button>
-          <button type="button" class="calc-key fn" data-on-click="inputFn('sqrt(')" translate="no" data-i18n-tip="calculator.sqrt_fn_hint" data-tip-desc="sqrt: types sqrt( into the sum: the square root, the number that times itself gives this one. sqrt(9) is 3.">sqrt</button>
-          <button type="button" class="calc-key fn" data-on-click="inputOp('^2')" translate="no" data-i18n-tip="calculator.square_hint" data-tip-desc="pow: multiplies the number on the display by itself. 3 becomes 9.">pow</button>
-          <button type="button" class="calc-key fn" data-on-click="inputConst('PI')" translate="no" data-i18n-tip="calculator.pi_fn_hint" data-tip-desc="pi: types pi into the sum, about 3.14159: how many times a circle's width fits around its edge.">pi</button>
-          <button type="button" class="calc-key fn" data-on-click="inputFn('ln(')" translate="no" data-i18n-tip="calculator.ln_fn_hint" data-tip-desc="ln: types ln( into the sum: the natural log, like log but counting in e (about 2.718) instead of 10.">ln</button>
-          <button type="button" class="calc-key fn" data-on-click="inputConst('E')" translate="no" data-i18n-tip="calculator.e_fn_hint" data-tip-desc="e: types the number e into the sum, about 2.718, used for growth and interest.">e</button>
-          <button type="button" class="calc-key fn" data-on-click="inputFn('fact(')" translate="no" data-i18n-tip="calculator.fact_fn_hint" data-tip-desc="n!: types fact( into the sum: a whole number times every whole number below it. fact(4) is 4 x 3 x 2 x 1, which makes 24.">n!</button>
-          <button type="button" class="calc-key fn" data-on-click="inputOp('^')" translate="no" data-i18n-tip="calculator.power_hint" data-tip-desc="To the power of: 2 ^ 3 means 2 times 2 times 2, which makes 8.">^</button>
-          <button type="button" class="calc-key fn" data-on-click="inputOp('%')" translate="no" data-i18n-tip="calculator.percent_hint" data-tip-desc="Percent: out of a hundred. 50% is worked out as 0.5.">%</button>
+          <button type="button" class="calc-key fn" data-on-click="press('sin(')" translate="no" data-i18n-tip="calculator.sin_fn_hint" data-tip-desc="sin: types sin( into the sum, for the sine of an angle in degrees. sin(30) is 0.5. Close it with ).">sin</button>
+          <button type="button" class="calc-key fn" data-on-click="press('cos(')" translate="no" data-i18n-tip="calculator.cos_fn_hint" data-tip-desc="cos: types cos( into the sum, for the cosine of an angle in degrees. cos(60) is 0.5. Close it with ).">cos</button>
+          <button type="button" class="calc-key fn" data-on-click="press('tan(')" translate="no" data-i18n-tip="calculator.tan_fn_hint" data-tip-desc="tan: types tan( into the sum, for the tangent of an angle in degrees: how steep a slope at that angle is. Close it with ).">tan</button>
+          <button type="button" class="calc-key fn" data-on-click="press('log(')" translate="no" data-i18n-tip="calculator.log_fn_hint" data-tip-desc="log: types log( into the sum: how many times 10 is multiplied by itself to make a number. log(100) is 2.">log</button>
+          <button type="button" class="calc-key fn" data-on-click="press('sqrt(')" translate="no" data-i18n-tip="calculator.sqrt_fn_hint" data-tip-desc="sqrt: types sqrt( into the sum: the square root, the number that times itself gives this one. sqrt(9) is 3.">sqrt</button>
+          <button type="button" class="calc-key fn" data-on-click="press('^2')" translate="no" data-i18n-tip="calculator.square_hint" data-tip-desc="pow: types ^2 into the sum, which multiplies the number before it by itself. 3^2 is 9.">pow</button>
+          <button type="button" class="calc-key fn" data-on-click="press('pi')" translate="no" data-i18n-tip="calculator.pi_fn_hint" data-tip-desc="pi: types pi into the sum, about 3.14159: how many times a circle's width fits around its edge.">pi</button>
+          <button type="button" class="calc-key fn" data-on-click="press('ln(')" translate="no" data-i18n-tip="calculator.ln_fn_hint" data-tip-desc="ln: types ln( into the sum: the natural log, like log but counting in e (about 2.718) instead of 10.">ln</button>
+          <button type="button" class="calc-key fn" data-on-click="press('e')" translate="no" data-i18n-tip="calculator.e_fn_hint" data-tip-desc="e: types the number e into the sum, about 2.718, used for growth and interest.">e</button>
+          <button type="button" class="calc-key fn" data-on-click="press('fact(')" translate="no" data-i18n-tip="calculator.fact_fn_hint" data-tip-desc="n!: types fact( into the sum: a whole number times every whole number below it. fact(4) is 4 x 3 x 2 x 1, which makes 24.">n!</button>
+          <button type="button" class="calc-key fn" data-on-click="press('^')" translate="no" data-i18n-tip="calculator.power_hint" data-tip-desc="To the power of: 2 ^ 3 means 2 times 2 times 2, which makes 8.">^</button>
+          <button type="button" class="calc-key fn" data-on-click="press('%')" translate="no" data-i18n-tip="calculator.percent_hint" data-tip-desc="Percent: out of a hundred. 50% is worked out as 0.5.">%</button>
         </div>
         <div class="calc-keys" role="group" data-i18n-aria-label="calculator.keys_label" aria-label="Keys">
-          <button type="button" class="calc-key red" data-on-click="clearCalc()" translate="no" data-i18n-tip="calculator.clear_hint" data-tip-desc="Empties the display so you can start again.">C</button>
-          <button type="button" class="calc-key op" data-on-click="inputOp('(')" translate="no" data-i18n-tip="calculator.paren_open_hint" data-tip-desc="Opens a bracket. The part of the sum inside brackets is worked out first.">(</button>
-          <button type="button" class="calc-key op" data-on-click="inputOp(')')" translate="no" data-i18n-tip="calculator.paren_close_hint" data-tip-desc="Closes the bracket you opened.">)</button>
-          <button type="button" class="calc-key op" data-on-click="inputOp('/')" translate="no" data-i18n-tip="calculator.divide_hint" data-tip-desc="Divide: the slash shares a number into equal parts. 6 / 3 makes 2.">/</button>
-          <button type="button" class="calc-key" data-on-click="inputNum('7')" translate="no" data-i18n-tip="calculator.digit_hint" data-tip-desc="Types this number into the sum.">7</button>
-          <button type="button" class="calc-key" data-on-click="inputNum('8')" translate="no" data-i18n-tip="calculator.digit_hint" data-tip-desc="Types this number into the sum.">8</button>
-          <button type="button" class="calc-key" data-on-click="inputNum('9')" translate="no" data-i18n-tip="calculator.digit_hint" data-tip-desc="Types this number into the sum.">9</button>
-          <button type="button" class="calc-key op" data-on-click="inputOp('*')" translate="no" data-i18n-tip="calculator.multiply_hint" data-tip-desc="Times: the star multiplies. 2 * 3 makes 6.">*</button>
-          <button type="button" class="calc-key" data-on-click="inputNum('4')" translate="no" data-i18n-tip="calculator.digit_hint" data-tip-desc="Types this number into the sum.">4</button>
-          <button type="button" class="calc-key" data-on-click="inputNum('5')" translate="no" data-i18n-tip="calculator.digit_hint" data-tip-desc="Types this number into the sum.">5</button>
-          <button type="button" class="calc-key" data-on-click="inputNum('6')" translate="no" data-i18n-tip="calculator.digit_hint" data-tip-desc="Types this number into the sum.">6</button>
-          <button type="button" class="calc-key op" data-on-click="inputOp('-')" translate="no" data-i18n-tip="calculator.subtract_hint" data-tip-desc="Minus: takes the next number away. 5 - 2 makes 3.">-</button>
-          <button type="button" class="calc-key" data-on-click="inputNum('1')" translate="no" data-i18n-tip="calculator.digit_hint" data-tip-desc="Types this number into the sum.">1</button>
-          <button type="button" class="calc-key" data-on-click="inputNum('2')" translate="no" data-i18n-tip="calculator.digit_hint" data-tip-desc="Types this number into the sum.">2</button>
-          <button type="button" class="calc-key" data-on-click="inputNum('3')" translate="no" data-i18n-tip="calculator.digit_hint" data-tip-desc="Types this number into the sum.">3</button>
-          <button type="button" class="calc-key op" data-on-click="inputOp('+')" translate="no" data-i18n-tip="calculator.add_hint" data-tip-desc="Plus: adds the next number. 2 + 3 makes 5.">+</button>
-          <button type="button" class="calc-key" data-on-click="inputNum('0')" translate="no" data-i18n-tip="calculator.digit_hint" data-tip-desc="Types this number into the sum.">0</button>
-          <button type="button" class="calc-key" data-on-click="inputNum('.')" translate="no" data-i18n-tip="calculator.point_hint" data-tip-desc="Types a decimal point, for part of a whole number, like the .5 in 2.5.">.</button>
-          <button type="button" class="calc-key red" data-on-click="backspace()" data-i18n="calculator.del" data-i18n-tip="calculator.backspace_hint" data-tip-desc="Removes the last thing you typed.">DEL</button>
-          <button type="button" class="calc-key equals" data-on-click="evaluate()" translate="no" data-i18n-tip="calculator.equals_hint" data-tip-desc="Works out the answer and adds the sum to the history.">=</button>
+          <button type="button" class="calc-key red" data-on-click="press('C')" translate="no" data-i18n-tip="calculator.clear_hint" data-tip-desc="Empties the display so you can start again.">C</button>
+          <button type="button" class="calc-key op" data-on-click="press('(')" translate="no" data-i18n-tip="calculator.paren_open_hint" data-tip-desc="Opens a bracket. The part of the sum inside brackets is worked out first.">(</button>
+          <button type="button" class="calc-key op" data-on-click="press(')')" translate="no" data-i18n-tip="calculator.paren_close_hint" data-tip-desc="Closes the bracket you opened.">)</button>
+          <button type="button" class="calc-key op" data-on-click="press('/')" translate="no" data-i18n-tip="calculator.divide_hint" data-tip-desc="Divide: the slash shares a number into equal parts. 6 / 3 makes 2.">/</button>
+          <button type="button" class="calc-key" data-on-click="press('7')" translate="no" data-i18n-tip="calculator.digit_hint" data-tip-desc="Types this number into the sum.">7</button>
+          <button type="button" class="calc-key" data-on-click="press('8')" translate="no" data-i18n-tip="calculator.digit_hint" data-tip-desc="Types this number into the sum.">8</button>
+          <button type="button" class="calc-key" data-on-click="press('9')" translate="no" data-i18n-tip="calculator.digit_hint" data-tip-desc="Types this number into the sum.">9</button>
+          <button type="button" class="calc-key op" data-on-click="press('*')" translate="no" data-i18n-tip="calculator.multiply_hint" data-tip-desc="Times: the star multiplies. 2 * 3 makes 6.">*</button>
+          <button type="button" class="calc-key" data-on-click="press('4')" translate="no" data-i18n-tip="calculator.digit_hint" data-tip-desc="Types this number into the sum.">4</button>
+          <button type="button" class="calc-key" data-on-click="press('5')" translate="no" data-i18n-tip="calculator.digit_hint" data-tip-desc="Types this number into the sum.">5</button>
+          <button type="button" class="calc-key" data-on-click="press('6')" translate="no" data-i18n-tip="calculator.digit_hint" data-tip-desc="Types this number into the sum.">6</button>
+          <button type="button" class="calc-key op" data-on-click="press('-')" translate="no" data-i18n-tip="calculator.subtract_hint" data-tip-desc="Minus: takes the next number away. 5 - 2 makes 3.">-</button>
+          <button type="button" class="calc-key" data-on-click="press('1')" translate="no" data-i18n-tip="calculator.digit_hint" data-tip-desc="Types this number into the sum.">1</button>
+          <button type="button" class="calc-key" data-on-click="press('2')" translate="no" data-i18n-tip="calculator.digit_hint" data-tip-desc="Types this number into the sum.">2</button>
+          <button type="button" class="calc-key" data-on-click="press('3')" translate="no" data-i18n-tip="calculator.digit_hint" data-tip-desc="Types this number into the sum.">3</button>
+          <button type="button" class="calc-key op" data-on-click="press('+')" translate="no" data-i18n-tip="calculator.add_hint" data-tip-desc="Plus: adds the next number. 2 + 3 makes 5.">+</button>
+          <button type="button" class="calc-key" data-on-click="press('0')" translate="no" data-i18n-tip="calculator.digit_hint" data-tip-desc="Types this number into the sum.">0</button>
+          <button type="button" class="calc-key" data-on-click="press('.')" translate="no" data-i18n-tip="calculator.point_hint" data-tip-desc="Types a decimal point, for part of a whole number, like the .5 in 2.5.">.</button>
+          <button type="button" class="calc-key red" data-on-click="press('DEL')" data-i18n="calculator.del" data-i18n-tip="calculator.backspace_hint" data-tip-desc="Removes the last thing you typed. After an answer it gives you the sum back, so you can change it.">DEL</button>
+          <button type="button" class="calc-key equals" data-on-click="press('=')" translate="no" data-i18n-tip="calculator.equals_hint" data-tip-desc="Works out the answer and adds the sum to the history. Brackets come first, then powers, then times and divide, then plus and minus.">=</button>
         </div>
         <p class="calc-small calc-phone-not" data-i18n="calculator.keyboard_tip">Tip: Type numbers and operators with your keyboard</p>
       </div>
@@ -169,6 +171,7 @@
   </section>
 </main>
 
-<script src="/pages/calculator-app.js?v=2026122230"></script>
+<script src="/shared/sums.js?v=2026122220"></script>
+<script src="/pages/calculator-app.js?v=2026122231"></script>
 </body>
 </html>

@@ -1,15 +1,18 @@
 //! Calculator page — full calculator with expression display, result line,
-//! button grid with scientific functions, history panel, keyboard input.
+//! button grid with scientific functions, history panel, keyboard input. What a key does to the sum,
+//! and the answer, are `sums`'s, the same as the website's.
 
 use egui::{Color32, Frame, RichText, CornerRadius, ScrollArea, Stroke, Vec2};
 use crate::gui::GuiState;
 use crate::gui::theme::Theme;
 use crate::gui::widgets;
-use humanity_core::i18n::t;
+use humanity_core::i18n::{t, tf};
 use crate::gui::widgets::Hint;
 
 /// The block-and-tackle designer, the page's Pulleys mode (docs/design/pulleys.md).
 pub mod pulleys;
+/// The sums themselves: what the keys type, the order they are worked out in, the answer.
+pub mod sums;
 
 /// Which calculator the page shows.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -29,21 +32,15 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
         for event in i.events.iter().filter(|_| typing) {
             match event {
                 egui::Event::Text(text) => {
-                    for ch in text.chars() {
-                        match ch {
-                            '0'..='9' | '.' => handle_calc_input(state, &ch.to_string()),
-                            '+' | '-' | '*' | '/' => handle_calc_input(state, &ch.to_string()),
-                            '(' | ')' => handle_calc_input(state, &ch.to_string()),
-                            _ => {}
-                        }
+                    for ch in text.chars().filter(|c| "0123456789.+-*/()^%=".contains(*c)) {
+                        state.tools.calc.press(&ch.to_string());
                     }
                 }
                 egui::Event::Key { key, pressed: true, .. } => {
                     match key {
-                        egui::Key::Enter => handle_calc_input(state, "="),
-                        egui::Key::Backspace => handle_calc_input(state, "BS"),
-                        egui::Key::Escape => handle_calc_input(state, "C"),
-                        egui::Key::Delete => handle_calc_input(state, "C"),
+                        egui::Key::Enter => state.tools.calc.press("="),
+                        egui::Key::Backspace => state.tools.calc.press("DEL"),
+                        egui::Key::Escape | egui::Key::Delete => state.tools.calc.press("C"),
                         _ => {}
                     }
                 }
@@ -75,166 +72,212 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                 return;
             }
 
-            ui.horizontal(|ui| {
-                // Left: calculator pad
-                ui.vertical(|ui| {
-                    ui.set_min_width(320.0);
-                    ui.set_max_width(320.0);
-
-                    // Display: expression + result
-                    widgets::card(ui, theme, |ui| {
-                        ui.with_layout(egui::Layout::right_to_left(egui::Align::Min), |ui| {
-                            ui.label(
-                                RichText::new(&state.tools.calc_expression)
-                                    .size(theme.font_size_small)
-                                    .color(theme.text_muted()),
-                            );
+            // The history beside the pad; under it where there is no room for both (a phone held
+            // upright), and there the pad has the whole width, as on the website.
+            let reduce_motion = state.prefs.settings.reduce_motion;
+            widgets::fling::vertical(ui, "calc_scroll", reduce_motion, ScrollArea::vertical().id_salt("calc_scroll"), |ui| {
+                let calc = &mut state.tools.calc;
+                let room = ui.available_width();
+                if room < PAD_WIDTH + HISTORY_WIDTH + theme.spacing_md * 3.0 {
+                    draw_pad(ui, theme, calc, room);
+                    ui.add_space(theme.spacing_md);
+                    draw_history(ui, theme, calc);
+                } else {
+                    ui.horizontal_top(|ui| {
+                        ui.vertical(|ui| {
+                            ui.set_max_width(PAD_WIDTH);
+                            draw_pad(ui, theme, calc, PAD_WIDTH);
                         });
-                        ui.with_layout(egui::Layout::right_to_left(egui::Align::Min), |ui| {
-                            ui.label(
-                                RichText::new(&state.tools.calc_display)
-                                    .size(32.0)
-                                    .color(theme.text_primary()),
-                            );
-                        });
+                        ui.add_space(theme.spacing_md);
+                        ui.vertical(|ui| draw_history(ui, theme, calc));
                     });
-
-                    ui.add_space(theme.spacing_sm);
-
-                    // Scientific row
-                    let sci_btns: &[&str] = &["sin", "cos", "tan", "log", "sqrt", "pow", "pi"];
-                    ui.horizontal(|ui| {
-                        for &label in sci_btns {
-                            let resp = ui.add(
-                                egui::Button::new(
-                                    RichText::new(label).size(theme.font_size_small).color(Theme::c32(&theme.info)),
-                                )
-                                .fill(theme.bg_card())
-                                .min_size(Vec2::new(42.0, 32.0)),
-                            )
-                            .hint(key_hint(label));
-                            if resp.clicked() {
-                                handle_calc_input(state, label);
-                            }
-                        }
-                    });
-
-                    ui.add_space(theme.spacing_xs);
-
-                    // Main button grid: 4 columns
-                    let btn_size = Vec2::new(68.0, 48.0);
-                    let rows: &[&[&str]] = &[
-                        &["C", "(", ")", "/"],
-                        &["7", "8", "9", "*"],
-                        &["4", "5", "6", "-"],
-                        &["1", "2", "3", "+"],
-                        &["0", ".", "BS", "="],
-                    ];
-
-                    for row in rows {
-                        ui.horizontal(|ui| {
-                            for &label in *row {
-                                let (text_color, fill) = key_colours(theme, label);
-                                let display_label = if label == "BS" { "<-" } else { label };
-                                let resp = ui.add(
-                                    egui::Button::new(
-                                        RichText::new(display_label)
-                                            .size(theme.font_size_heading)
-                                            .color(text_color),
-                                    )
-                                    .fill(fill)
-                                    .corner_radius(CornerRadius::same(6))
-                                    .min_size(btn_size),
-                                )
-                                .hint(key_hint(label));
-                                if resp.clicked() {
-                                    handle_calc_input(state, label);
-                                }
-                            }
-                        });
-                    }
-
-                    ui.add_space(theme.spacing_sm);
-                    ui.label(
-                        RichText::new(t("calculator.keyboard_tip"))
-                            .size(theme.font_size_small)
-                            .color(theme.text_muted()),
-                    );
-                });
-
-                ui.add_space(theme.spacing_md);
-
-                // Right: history panel
-                ui.vertical(|ui| {
-                    ui.set_min_width(220.0);
-
-                    widgets::card_with_header(ui, theme, t("calculator.history"), |ui| {
-                        if state.tools.calc_history.is_empty() {
-                            ui.label(
-                                RichText::new(t("calculator.no_history"))
-                                    .color(theme.text_muted()),
-                            );
-                        } else {
-                            ScrollArea::vertical()
-                                .id_salt("calc_history")
-                                .max_height(350.0)
-                                .show(ui, |ui| {
-                                    for entry in state.tools.calc_history.iter().rev() {
-                                        let frame = egui::Frame::NONE
-                                            .fill(Color32::TRANSPARENT)
-                                            .corner_radius(CornerRadius::same(4))
-                                            .inner_margin(4.0);
-                                        frame.show(ui, |ui| {
-                                            let resp = ui.label(
-                                                RichText::new(entry)
-                                                    .size(theme.font_size_small)
-                                                    .color(theme.text_secondary()),
-                                            );
-                                            // Click to reuse result
-                                            let resp = resp
-                                                .interact(egui::Sense::click())
-                                                .hint("calculator.history_item_hint");
-                                            if resp.clicked() {
-                                                if let Some(result) = entry.split('=').last() {
-                                                    let result = result.trim();
-                                                    state.tools.calc_display = result.to_string();
-                                                    state.tools.calc_expression.clear();
-                                                }
-                                            }
-                                            if resp.hovered() {
-                                                ui.painter().rect_stroke(
-                                                    resp.rect,
-                                                    CornerRadius::same(4),
-                                                    Stroke::new(1.0_f32, theme.accent()),
-                                                    egui::StrokeKind::Outside,
-                                                );
-                                            }
-                                        });
-                                    }
-                                });
-                        }
-                    });
-
-                    if !state.tools.calc_history.is_empty() {
-                        ui.add_space(theme.spacing_sm);
-                        if widgets::Button::danger(t("calculator.clear_history"))
-                            .hint("calculator.clear_history_hint")
-                            .show(ui, theme)
-                        {
-                            state.tools.calc_history.clear();
-                        }
-                    }
-                });
+                }
             });
         }));
 }
 
-/// A keypad key's ink and its fill: = the accent, C and backspace the danger colour, each in the ink
+/// The pad beside the history, and the least the history is given there.
+const PAD_WIDTH: f32 = 320.0;
+const HISTORY_WIDTH: f32 = 220.0;
+
+/// The display, the functions and the keys, `wide` across.
+fn draw_pad(ui: &mut egui::Ui, theme: &Theme, calc: &mut sums::Pad, wide: f32) {
+    ui.set_min_width(wide);
+    // The display: the sum being typed; once worked out, its answer with the sum over it.
+    widgets::card(ui, theme, |ui| {
+        ui.with_layout(egui::Layout::top_down(egui::Align::Max), |ui| {
+            ui.label(
+                RichText::new(calc.small())
+                    .size(theme.font_size_small)
+                    .color(theme.text_muted()),
+            );
+            let big = big_line(calc);
+            // A long sum is smaller, and goes on under itself. There is room for its second line from
+            // the start, so the keys stay where they are.
+            ui.set_min_height(theme.font_size_small * 1.4 + theme.font_size_heading * 2.8);
+            let size = if big.chars().count() > 16 { theme.font_size_heading } else { 32.0 };
+            ui.add(egui::Label::new(RichText::new(big).size(size).color(theme.text_primary())).wrap_mode(egui::TextWrapMode::Wrap));
+        });
+    });
+
+    ui.add_space(theme.spacing_sm);
+
+    // The functions, two rows of six, and under them the keys, four across; each row the pad's whole
+    // width.
+    let gap = ui.spacing().item_spacing.x;
+    let across = |n: f32| ((wide - gap * (n - 1.0)) / n).floor();
+    for row in FUNCTION_KEYS.chunks(6) {
+        ui.horizontal(|ui| {
+            for &(label, types, hint) in row {
+                let resp = ui.add(
+                    egui::Button::new(
+                        RichText::new(label).size(theme.font_size_small).color(Theme::c32(&theme.info)),
+                    )
+                    .fill(theme.bg_card())
+                    .min_size(Vec2::new(across(6.0), 32.0)),
+                )
+                .hint(hint);
+                if resp.clicked() {
+                    calc.press(types);
+                }
+            }
+        });
+    }
+
+    ui.add_space(theme.spacing_xs);
+
+    let btn_size = Vec2::new(across(4.0), 48.0);
+    let rows: &[&[&str]] = &[
+        &["C", "(", ")", "/"],
+        &["7", "8", "9", "*"],
+        &["4", "5", "6", "-"],
+        &["1", "2", "3", "+"],
+        &["0", ".", "DEL", "="],
+    ];
+
+    for row in rows {
+        ui.horizontal(|ui| {
+            for &label in *row {
+                let (text_color, fill) = key_colours(theme, label);
+                let display_label = if label == "DEL" { t("calculator.del") } else { label };
+                let resp = ui.add(
+                    egui::Button::new(
+                        RichText::new(display_label)
+                            .size(theme.font_size_heading)
+                            .color(text_color),
+                    )
+                    .fill(fill)
+                    .corner_radius(CornerRadius::same(6))
+                    .min_size(btn_size),
+                )
+                .hint(key_hint(label));
+                if resp.clicked() {
+                    calc.press(label);
+                }
+            }
+        });
+    }
+
+    ui.add_space(theme.spacing_sm);
+    ui.label(
+        RichText::new(t("calculator.keyboard_tip"))
+            .size(theme.font_size_small)
+            .color(theme.text_muted()),
+    );
+}
+
+/// The past sums, newest first; a click puts one back.
+fn draw_history(ui: &mut egui::Ui, theme: &Theme, calc: &mut sums::Pad) {
+    ui.set_min_width(HISTORY_WIDTH);
+    widgets::card_with_header(ui, theme, t("calculator.history"), |ui| {
+        if calc.history.is_empty() {
+            ui.label(
+                RichText::new(t("calculator.no_history"))
+                    .color(theme.text_muted()),
+            );
+        } else {
+            ScrollArea::vertical()
+                .id_salt("calc_history")
+                .max_height(350.0)
+                .show(ui, |ui| {
+                    let mut back = None;
+                    for (which, past) in calc.history.iter().enumerate() {
+                        let frame = egui::Frame::NONE
+                            .fill(Color32::TRANSPARENT)
+                            .corner_radius(CornerRadius::same(4))
+                            .inner_margin(4.0);
+                        frame.show(ui, |ui| {
+                            // A click puts the sum and its answer back; on a phone the line is as tall
+                            // as a finger needs.
+                            let resp = widgets::touch::link(
+                                ui,
+                                RichText::new(tf("calculator.answer_is", &[("sum", &past.sum), ("answer", &sums::shown(past.answer))]))
+                                    .size(theme.font_size_small)
+                                    .color(theme.text_secondary()),
+                            )
+                            .hint("calculator.history_reuse_hint");
+                            if resp.clicked() {
+                                back = Some(which);
+                            }
+                            if resp.hovered() {
+                                ui.painter().rect_stroke(
+                                    resp.rect,
+                                    CornerRadius::same(4),
+                                    Stroke::new(1.0_f32, theme.accent()),
+                                    egui::StrokeKind::Outside,
+                                );
+                            }
+                        });
+                    }
+                    if let Some(which) = back {
+                        calc.put_back(which);
+                    }
+                });
+        }
+    });
+
+    if !calc.history.is_empty() {
+        ui.add_space(theme.spacing_sm);
+        if widgets::Button::danger(t("calculator.clear_history"))
+            .hint("calculator.clear_history_hint")
+            .show(ui, theme)
+        {
+            calc.history.clear();
+        }
+    }
+}
+
+/// The big line in words: the sum or its answer, or why there is none.
+fn big_line(pad: &sums::Pad) -> String {
+    pad.big().unwrap_or_else(|fault| match fault {
+        sums::Fault::DivideByZero => t("calculator.error_div_zero").to_string(),
+        sums::Fault::Unreadable => t("calculator.error").to_string(),
+    })
+}
+
+/// The function keys: what each says, what it types into the sum, and its hint. The names are the
+/// same in every language; the hint says in words what each one is.
+const FUNCTION_KEYS: [(&str, &str, &str); 12] = [
+    ("sin", "sin(", "calculator.sin_fn_hint"),
+    ("cos", "cos(", "calculator.cos_fn_hint"),
+    ("tan", "tan(", "calculator.tan_fn_hint"),
+    ("log", "log(", "calculator.log_fn_hint"),
+    ("sqrt", "sqrt(", "calculator.sqrt_fn_hint"),
+    ("pow", "^2", "calculator.square_hint"),
+    ("pi", "pi", "calculator.pi_fn_hint"),
+    ("ln", "ln(", "calculator.ln_fn_hint"),
+    ("e", "e", "calculator.e_fn_hint"),
+    ("n!", "fact(", "calculator.fact_fn_hint"),
+    ("^", "^", "calculator.power_hint"),
+    ("%", "%", "calculator.percent_hint"),
+];
+
+/// A keypad key's ink and its fill: = the accent, C and DEL the danger colour, each in the ink
 /// made for it; + - * / the accent on the secondary fill; the rest plain.
 fn key_colours(theme: &Theme, label: &str) -> (Color32, Color32) {
     match label {
         "=" => (theme.text_on_accent(), theme.accent()),
-        "C" | "BS" => (theme.text_on_accent(), theme.danger()),
+        "C" | "DEL" => (theme.text_on_accent(), theme.danger()),
         "+" | "-" | "*" | "/" => (theme.accent(), theme.bg_secondary()),
         _ => (theme.text_primary(), theme.bg_card()),
     }
@@ -246,7 +289,7 @@ fn key_colours(theme: &Theme, label: &str) -> (Color32, Color32) {
 fn key_hint(label: &str) -> &'static str {
     match label {
         "C" => "calculator.clear_hint",
-        "BS" => "calculator.backspace_hint",
+        "DEL" => "calculator.backspace_hint",
         "=" => "calculator.equals_hint",
         "+" => "calculator.add_hint",
         "-" => "calculator.subtract_hint",
@@ -255,155 +298,8 @@ fn key_hint(label: &str) -> &'static str {
         "(" => "calculator.paren_open_hint",
         ")" => "calculator.paren_close_hint",
         "." => "calculator.point_hint",
-        "sin" => "calculator.sin_hint",
-        "cos" => "calculator.cos_hint",
-        "tan" => "calculator.tan_hint",
-        "log" => "calculator.log_hint",
-        "sqrt" => "calculator.sqrt_hint",
-        "pow" => "calculator.square_hint",
-        "pi" => "calculator.pi_hint",
         _ => "calculator.digit_hint",
     }
-}
-
-fn handle_calc_input(state: &mut GuiState, input: &str) {
-    match input {
-        "C" => {
-            state.tools.calc_display = "0".to_string();
-            state.tools.calc_expression.clear();
-        }
-        "BS" => {
-            if state.tools.calc_display.len() > 1 {
-                state.tools.calc_display.pop();
-            } else {
-                state.tools.calc_display = "0".to_string();
-            }
-        }
-        "=" => {
-            let expr = if state.tools.calc_expression.is_empty() {
-                state.tools.calc_display.clone()
-            } else {
-                format!("{}{}", state.tools.calc_expression, state.tools.calc_display)
-            };
-            let result = evaluate_expression(&expr);
-            let history_entry = format!("{} = {}", expr, result);
-            state.tools.calc_history.push(history_entry);
-            if state.tools.calc_history.len() > 20 {
-                state.tools.calc_history.remove(0);
-            }
-            state.tools.calc_display = result;
-            state.tools.calc_expression.clear();
-        }
-        "+" | "-" | "*" | "/" => {
-            state.tools.calc_expression = format!("{}{} {} ", state.tools.calc_expression, state.tools.calc_display, input);
-            state.tools.calc_display = "0".to_string();
-        }
-        "(" | ")" => {
-            state.tools.calc_expression.push_str(input);
-        }
-        // Scientific functions
-        "sin" => {
-            if let Ok(val) = state.tools.calc_display.parse::<f64>() {
-                state.tools.calc_display = format_result(val.to_radians().sin());
-            }
-        }
-        "cos" => {
-            if let Ok(val) = state.tools.calc_display.parse::<f64>() {
-                state.tools.calc_display = format_result(val.to_radians().cos());
-            }
-        }
-        "tan" => {
-            if let Ok(val) = state.tools.calc_display.parse::<f64>() {
-                state.tools.calc_display = format_result(val.to_radians().tan());
-            }
-        }
-        "log" => {
-            if let Ok(val) = state.tools.calc_display.parse::<f64>() {
-                if val > 0.0 {
-                    state.tools.calc_display = format_result(val.log10());
-                } else {
-                    state.tools.calc_display = t("calculator.error").to_string();
-                }
-            }
-        }
-        "sqrt" => {
-            if let Ok(val) = state.tools.calc_display.parse::<f64>() {
-                if val >= 0.0 {
-                    state.tools.calc_display = format_result(val.sqrt());
-                } else {
-                    state.tools.calc_display = t("calculator.error").to_string();
-                }
-            }
-        }
-        "pow" => {
-            // x^2
-            if let Ok(val) = state.tools.calc_display.parse::<f64>() {
-                state.tools.calc_display = format_result(val * val);
-            }
-        }
-        "pi" => {
-            state.tools.calc_display = format_result(std::f64::consts::PI);
-        }
-        _ => {
-            // Number or dot
-            if state.tools.calc_display == "0" && input != "." {
-                state.tools.calc_display = input.to_string();
-            } else {
-                state.tools.calc_display.push_str(input);
-            }
-        }
-    }
-}
-
-fn format_result(val: f64) -> String {
-    if val.is_nan() || val.is_infinite() {
-        return t("calculator.error").to_string();
-    }
-    if val.fract() == 0.0 && val.abs() < 1e15 {
-        format!("{}", val as i64)
-    } else {
-        format!("{:.8}", val)
-            .trim_end_matches('0')
-            .trim_end_matches('.')
-            .to_string()
-    }
-}
-
-/// Simple left-to-right expression evaluator for basic arithmetic.
-fn evaluate_expression(expr: &str) -> String {
-    let tokens: Vec<&str> = expr.split_whitespace().collect();
-    if tokens.is_empty() {
-        return "0".to_string();
-    }
-
-    let mut result: f64 = match tokens[0].parse() {
-        Ok(n) => n,
-        Err(_) => return t("calculator.error").to_string(),
-    };
-
-    let mut i = 1;
-    while i + 1 < tokens.len() {
-        let op = tokens[i];
-        let operand: f64 = match tokens[i + 1].parse() {
-            Ok(n) => n,
-            Err(_) => return t("calculator.error").to_string(),
-        };
-        result = match op {
-            "+" => result + operand,
-            "-" => result - operand,
-            "*" => result * operand,
-            "/" => {
-                if operand == 0.0 {
-                    return t("calculator.error_div_zero").to_string();
-                }
-                result / operand
-            }
-            _ => return t("calculator.error").to_string(),
-        };
-        i += 2;
-    }
-
-    format_result(result)
 }
 
 #[cfg(test)]
@@ -415,7 +311,7 @@ mod tests {
     #[test]
     fn every_key_can_be_read() {
         let theme = crate::gui::theme::load_theme();
-        for label in ["0", ".", "(", ")", "+", "-", "*", "/", "=", "C", "BS"] {
+        for label in ["0", ".", "(", ")", "+", "-", "*", "/", "=", "C", "DEL"] {
             let (ink, fill) = key_colours(&theme, label);
             let ratio = Theme::contrast(ink, fill);
             assert!(ratio >= 4.5, "{label}: {ratio:.2} to 1");

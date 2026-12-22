@@ -633,6 +633,12 @@ pub(super) fn scenes() -> Vec<Scene> {
                     if page == GuiPage::Files {
                         seed_files(s);
                     }
+                    // The Calculator with a long sum on its display and a past one to tap.
+                    if page == GuiPage::Calculator {
+                        for key in "2 + 3 * 4 = C 1 2 3 4 5 * ( 6 7 8 9 + sqrt( 1 6 ) ) - 2 5 0 0 0 / 7 8 9".split(' ') {
+                            s.tools.calc.press(key);
+                        }
+                    }
                     // The Notes page shows the notes only for an unlocked identity (kept encrypted
                     // per identity since BUG-533; locked, it is one notice): unlock one, so the sweep
                     // measures the notes and their editor (under a test the page reads no file).

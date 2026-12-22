@@ -41,8 +41,8 @@ just test-lib --crate humanity-core
 
 | Item | References | From |
 |---|---:|---|
-| `i18n::t` | 407 | gui 348, engine 40, net 10, ship 5, base 4 |
-| `i18n` | 320 | gui 280, engine 24, net 15, renderer 1 |
+| `i18n::t` | 406 | gui 347, engine 40, net 10, ship 5, base 4 |
+| `i18n` | 321 | gui 281, engine 24, net 15, renderer 1 |
 | `i18n::tf` | 248 | gui 200, engine 29, ship 11, net 7, renderer 1 |
 | `hot_reload::data_store::DataStore` | 164 | systems 95, engine 64, gui 3, net 1, ship 1 |
 | `storage::data_dir` | 138 | gui 83, systems 25, engine 15, relay 6, ship 5, net 3, base 1 |

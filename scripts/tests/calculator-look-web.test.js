@@ -72,13 +72,17 @@ test('every key works, and the history has each sum and puts one back', { skip }
     const rows = document.querySelectorAll('.calc-sum-row'); rows[rows.length - 1].click();
     const back = [document.getElementById('calc-expr').textContent, document.getElementById('calc-result').textContent];
     document.getElementById('hist-clear').click();
-    return { s, past, back, beside: side.left > pad.right && Math.abs(side.top - pad.top) < 2, after: document.getElementById('hist-list').textContent, clear: document.getElementById('hist-clear').hidden };
+    // A sum too long for one line leaves the keys where they were.
+    const gone = () => !document.getElementById('hist-clear').offsetHeight, top = () => document.querySelector('.calc-keys').getBoundingClientRect().top;
+    p(['C']); const short = top(); p([...'12345*(6789+987)-25000']); const long = top();
+    return { moved: long - short, s, past, back, beside: side.left > pad.right && Math.abs(side.top - pad.top) < 2, after: document.getElementById('hist-list').textContent, clear: gone() };
   });
   assert.equal(d.s[1], '9', 'pow squares');
   assert.deepEqual(d.s, ['24', '9', '0.5', '9', '3', '0.5', '7.5', '4', '3.14159265359', EN.error]);
   assert.equal(d.past.length, 9, 'a sum that cannot be worked out is not kept');
   assert.equal(d.past[8], '12+3*4 = 24', 'the oldest last');
-  assert.deepEqual(d.back, ['12+3*4', '24'], 'a line puts its sum back');
+  assert.deepEqual(d.back, ['12+3*4 =', '24'], 'a line puts its sum back');
+  assert.equal(d.moved, 0, 'a long sum does not move the keys');
   assert.ok(d.beside, 'the history is beside the pad');
   assert.deepEqual([d.after, d.clear], [EN.no_history, true], 'Clear History empties it and goes');
 });
