@@ -27,11 +27,15 @@
 //! So buying the parts, making the good and selling it back never makes money,
 //! however many times it is done, and wherever the parts cost more than a
 //! standard one fetches, every grade fetches more than the grade below it and
-//! none reaches the parts price. Where the parts cost far more than the good
+//! none goes past the parts price. Where the parts cost far more than the good
 //! sells for (most hand tools), the grade's own multiple is the smaller of the
-//! two and is paid in full. Where they cost no more than a standard one fetches
-//! (the BUG-145 limit, which the large backpack sits on), no grade fetches more
-//! than standard. A good that no recipe makes from goods the post sells has no
+//! two and is paid in full. Where they cost LESS than a standard one would
+//! fetch, the post pays what the parts cost and no more, at every grade
+//! (2026-12-22, ore-to-parts.md rung 1). Before that a standard good was always
+//! paid half its base value, so every recipe had to be priced by hand to keep
+//! BUG-145's loop shut: weighing the recipes truly moved most of their parts
+//! costs at once, and a mod's recipe could open the loop again. Now no recipe
+//! and no price in the data can. A good that no recipe makes from goods the post sells has no
 //! parts price: nothing bought there can be turned into it, so there is no
 //! loop to stop, and its grade is paid in full. Below standard nothing
 //! changes: a poor good fetches 0.4 of the standard price and a defective one
@@ -108,15 +112,22 @@ pub fn tap_water(fluids: &FluidTable) -> Vec<String> {
 /// falling by then mean a cycle of recipes makes goods from nothing.
 const MAX_ROUNDS: usize = 100;
 
-/// What the post charges for an item it stocks: a trade good that is also an
-/// items.csv item, which is what its catalog offers (src/lib.rs builds the
-/// catalog with the same filter). None when it does not stock it.
+/// What the post charges for each one of an item it stocks, each GRAM of a
+/// material (its price is per kilogram): a trade good that is also an items.csv
+/// item, which is what its catalog offers (src/lib.rs builds the catalog with
+/// the same filter). None when it does not stock it.
 pub fn vendor_charge(items: &ItemRegistry, goods: &TradeGoodsRegistry, id: &str) -> Option<f64> {
     if items.items.contains_key(id) {
-        goods.vendor_sell_price(id).map(|p| p as f64)
+        goods.vendor_sell_price(id).map(|p| p as f64 / f64::from(humanity_core::amount::price_unit(id)))
     } else {
         None
     }
+}
+
+/// What the post pays for each one of an item (each gram of a material) at the
+/// standard price, before the parts limit.
+pub fn standard_each(goods: &TradeGoodsRegistry, id: &str) -> f64 {
+    goods.vendor_buy_price(id).unwrap_or(0) as f64 / f64::from(humanity_core::amount::price_unit(id))
 }
 
 /// The recipes that take inputs, sorted by id so a walk over them, and its
@@ -216,7 +227,7 @@ pub fn parts_prices(
     recipes: &RecipeRegistry,
     tap: &[String],
 ) -> HashMap<String, f64> {
-    let standard = |id: &str| goods.vendor_buy_price(id).unwrap_or(0) as f64;
+    let standard = |id: &str| standard_each(goods, id);
     let walk = cheapest_costs(items, goods, recipes, tap, &standard);
     if !walk.settled {
         log::warn!(
@@ -261,7 +272,8 @@ pub fn graded_pay(standard: i64, parts: Option<f64>, multiplier: f32) -> Option<
     if !(multiplier > 0.0) {
         return None;
     }
-    let s = standard.max(0) as f64;
+    // Never more than the parts cost, whatever the base value says (the module notes).
+    let s = (standard.max(0) as f64).min(parts.map_or(f64::INFINITY, |p| p.max(0.0)));
     let m = f64::from(multiplier);
     let pay = if m <= 1.0 {
         // Standard, ungraded and the grades below: the multiple, as before.
@@ -271,8 +283,8 @@ pub fn graded_pay(standard: i64, parts: Option<f64>, multiplier: f32) -> Option<
             // The grade's multiple, or the parts price less the standard
             // shortfall divided by the multiple, whichever is less.
             Some(p) if p > s => (s * m).min(p - (p - s) / m),
-            // The parts already cost no more than a standard one fetches (the
-            // BUG-145 limit): no room above the standard price.
+            // The parts cost no more than a standard one would fetch, so the
+            // post pays what they cost: no room above it.
             Some(_) => s,
             // Nothing the post sells makes it: no loop to stop.
             None => s * m,
@@ -318,12 +330,13 @@ mod tests {
         }
     }
 
-    /// The most the post pays for one `id` at any grade a craft can give it.
+    /// The most the post pays for each `id` (each gram of a material) at any grade a craft can give it.
     fn best_pay(goods: &TradeGoodsRegistry, levels: &QualityLevels, items: &ItemRegistry, id: &str) -> f64 {
         (0..=levels.levels.len() as u8)
             .filter_map(|q| goods.vendor_buy_price_graded(id, grade_of(items, id, q), Some(levels)))
             .max()
             .unwrap_or(0) as f64
+            / f64::from(humanity_core::amount::price_unit(id))
     }
 
     /// Sell everything one craft of `r` at grade `q` makes back to the post,
@@ -569,7 +582,13 @@ mod tests {
         assert_eq!(graded_pay(25, Some(250.0), 5.0), Some(125));
         // Parts that cost what a standard one fetches (the BUG-145 limit): no room above it.
         assert_eq!(graded_pay(20, Some(20.0), 5.0), Some(20));
-        // An ungraded good: the standard price, whatever its parts.
         assert_eq!(graded_pay(20, Some(20.0), 1.0), Some(20));
+        // Parts that cost LESS than a standard one would fetch (a recipe whose materials were put
+        // right, or a mod's): the post pays the parts and no more, at every grade, so nobody is paid
+        // to carry its own goods round in a circle.
+        assert_eq!(graded_pay(50, Some(20.0), 1.0), Some(20));
+        assert_eq!(graded_pay(50, Some(20.0), 5.0), Some(20));
+        assert_eq!(graded_pay(50, Some(20.0), 0.4), Some(8));
+        assert_eq!(graded_pay(50, Some(-3.0), 1.0), Some(0), "by-products worth more than the inputs: free, never negative");
     }
 }

@@ -21,7 +21,7 @@
 //!   4. no recipe hands back more of an item than it takes of that same item
 //!      (tan_leather turned one hide into two of the same hide, so hides
 //!      multiplied forever). No recipe does this any more: vulcanize_rubber, the
-//!      last, now cures raw_rubber_0 into rubber_sheet_0 (2026-09-26), so
+//!      last, now cures raw_rubber_0 into rubber_pellets_g (2026-09-26), so
 //!      KNOWN_MULTIPLIERS is empty and a new multiplier fails;
 //!   5. (2026-09-27) a fire that burns charcoal as fuel leaves its ash, at the
 //!      FAO ash share of the charcoal, and an ore smelt does not (its ash goes

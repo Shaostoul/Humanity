@@ -570,11 +570,16 @@ impl Weeds {
                     if !took {
                         super::push_reply(
                             store,
-                            format!("{} for {name} ({m2:.1} m2) takes {need} x {}; you have {have}.", control.name, item_name(&control.item)),
+                            format!(
+                                "{} for {name} ({m2:.1} m2) takes {}; you have {}.",
+                                control.name,
+                                humanity_core::amount::named(&control.item, need, &item_name(&control.item)),
+                                humanity_core::amount::amount(&control.item, have)
+                            ),
                         );
                         return;
                     }
-                    spent = format!(" It took {need} x {}.", item_name(&control.item));
+                    spent = format!(" It took {}.", humanity_core::amount::named(&control.item, need, &item_name(&control.item)));
                 }
             }
         }

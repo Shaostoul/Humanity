@@ -69,7 +69,9 @@ pub fn stored_volumes(
     let mut out = [0.0_f32; 3];
     for p in pool {
         let v = volume_of(&p.key);
-        let v = if v > 0.0 { v } else { UNKNOWN_ITEM_VOLUME_L };
+        // An unknown material counted in grams is taken for a loose heap twice as dense as water.
+        let unknown = if humanity_core::amount::in_grams(&p.key) { 0.0005 } else { UNKNOWN_ITEM_VOLUME_L };
+        let v = if v > 0.0 { v } else { unknown };
         out[kind_for_class(&class_of(&p.key))] += v * p.qty as f32;
     }
     out
@@ -750,18 +752,18 @@ mod tests {
         assert!(pool.iter().any(|p| p.key == "grain_wheat_0" && p.container == barn));
     }
 
-    /// THE STARTING BARN HOLDS COAL FOR THE FIRST QUEST'S INGOT, AND A LITTLE
-    /// MORE (first-hour audit 2026-10-04, Friction 4). First Steps asks for an
-    /// iron ingot from the smelter, whose recipe burns coal, and a new home had
+    /// THE STARTING BARN HOLDS COAL FOR THE FIRST QUEST'S IRON, AND A LITTLE
+    /// MORE (first-hour audit 2026-10-04, Friction 4). First Steps asks for
+    /// iron from the smelter, whose recipe burns coal, and a new home had
     /// neither coal nor graphite: the smelter just waited, with nothing in the
     /// game saying where fuel comes from. The need is computed from the data
     /// (the smelter's own recipe, the quest's own count), so a change to either
     /// keeps this honest.
     ///
     /// Seen red 2026-10-04 on the seed before the coal: "the barn's 0 coal
-    /// covers the first quest's 1 ingot and a little more".
+    /// covers the first quest's iron and a little more".
     #[test]
-    fn the_starting_barn_holds_coal_for_the_first_ingot() {
+    fn the_starting_barn_holds_coal_for_the_first_iron() {
         use humanity_systems::quests::objectives::QuestObjective;
         let root = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
         let home = humanity_systems::grow_machines::load_home(&humanity_systems::persistence::live_save::active_home_machines_path(&root)).expect("home.ron");
@@ -769,18 +771,18 @@ mod tests {
         let recipes = humanity_systems::crafting::RecipeRegistry::from_csv(&std::fs::read(root.join("recipes.csv")).unwrap()).unwrap();
         let smelt = recipes.recipes.get(&recipe_id).expect("the smelter's recipe");
         let coal_per_batch = smelt.inputs.iter().find(|(id, _)| id == "coal_0").map(|(_, q)| *q).expect("it burns coal");
-        let ingots_per_batch = smelt.outputs.iter().find(|(id, _)| id == "iron_ingot_0").map(|(_, q)| *q).expect("it makes iron");
+        let iron_per_batch = smelt.outputs.iter().find(|(id, _)| id == "iron_beads_g").map(|(_, q)| *q).expect("it makes iron");
         let quests = humanity_systems::quests::QuestRegistry::from_ron_dir(&root.join("quests"));
         let first_steps = quests.get("gs_first_steps").expect("First Steps");
-        let ingots: u32 = first_steps
+        let iron: u32 = first_steps
             .steps
             .iter()
             .find_map(|s: &humanity_systems::quests::QuestStep| match &s.objective {
-                QuestObjective::Make { item_id, quantity } if item_id == "iron_ingot_0" => Some(*quantity),
+                QuestObjective::Make { item_id, quantity } if item_id == "iron_beads_g" => Some(*quantity),
                 _ => None,
             })
-            .expect("First Steps makes an iron ingot");
-        let need = ingots.div_ceil(ingots_per_batch) * coal_per_batch;
+            .expect("First Steps makes iron");
+        let need = iron.div_ceil(iron_per_batch) * coal_per_batch;
 
         let places = crate::gui::load_places(&root);
         let pool = crate::gui::flatten_placed_items(&places);
@@ -790,7 +792,7 @@ mod tests {
             .filter(|p| p.key == "coal_0" && in_storage_room(&places, &p.container, &rooms))
             .map(|p| p.qty)
             .sum();
-        assert!(coal > need, "the barn's {coal} coal covers the first quest's {ingots} ingot and a little more");
+        assert!(coal > need, "the barn's {coal} coal covers the first quest's {iron} g of iron and a little more");
     }
 
     /// The Barn's crates sit ON the rack decks the mesh bake builds: every

@@ -410,9 +410,10 @@ pub fn collect_notice(
     match outcome {
         CollectOutcome::NotReady => format!("{source_name} has nothing to collect yet"),
         CollectOutcome::Took { item, taken, left, .. } if *left > 0 => {
-            format!("+{taken} {} from {source_name} ({left} left there: your pack is full)", name(item))
+            let (took, stays) = (humanity_core::amount::named(item, *taken, &name(item)), humanity_core::amount::amount(item, *left));
+            format!("+{took} from {source_name} ({stays} left there: your pack is full)")
         }
-        CollectOutcome::Took { item, taken, .. } => format!("+{taken} {} from {source_name}", name(item)),
+        CollectOutcome::Took { item, taken, .. } => format!("+{} from {source_name}", humanity_core::amount::named(item, *taken, &name(item))),
         CollectOutcome::PackFull { item, unit_l, free_l } if *unit_l > 0.0 => {
             format!("Your pack is full: one {} takes {unit_l:.1} L and {free_l:.1} L is free", name(item))
         }

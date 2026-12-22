@@ -2399,8 +2399,8 @@
             ports: [],
             storage: [],
             auto_recipe: Some("assemble_rover"),
-            // One rover on hand, then it stops (2026-10-12): unlimited, it turned every steel and
-            // iron ingot and rubber sheet in the home into rovers, 6 + 4 + 4 at a time.
+            // One rover on hand, then it stops (2026-10-12): unlimited, it turned all the
+            // metal and rubber in the home into rovers, one after another.
             auto_keep: Some(1),
             container_type: None,
             model: None,

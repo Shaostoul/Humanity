@@ -79,7 +79,8 @@
 //
 //   max_give_quantity
 //               the most of one item one give may carry: one full stack of the item
-//               that stacks highest in data/items.csv (200, on 2026-10-04).
+//               that stacks highest in data/items.csv (200, on 2026-10-04), or that
+//               many kilograms of a material counted in grams.
 //   recent_entries
 //               how many of a player's latest lines the ledger shows them.
 //   power_report_min_interval_s

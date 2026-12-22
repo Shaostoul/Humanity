@@ -68,6 +68,7 @@ pub struct FleetLine {
     pub label: String,
     pub unit: String,
     pub direction: String,
+    pub item_id: String,
     pub item_name: Option<String>,
     pub quantity: f64,
     pub value: f64,
@@ -112,6 +113,7 @@ impl FleetLedger {
                     label: s(l, "label"),
                     unit: s(l, "unit"),
                     direction: s(l, "direction"),
+                    item_id: s(l, "item_id"),
                     item_name: l.get("item_name").and_then(|x| x.as_str()).map(str::to_string),
                     quantity: f(l, "quantity"),
                     value: f(l, "value"),
@@ -372,7 +374,7 @@ pub fn draw_stock(ui: &mut egui::Ui, theme: &Theme, kinds: &[StockKind], ledger:
             ui.label(RichText::new(has).size(theme.font_size_heading).color(theme.text_primary())).hint(has_hint);
             match line.filter(|x| x.quantity > 0.0) {
                 Some(x) => {
-                    let amount = amount_text(x.quantity, unit, None);
+                    let amount = amount_text(x.quantity, unit, "", None);
                     let (key, color) = if used { ("inventory.stock_used", theme.danger()) } else { ("inventory.stock_gave", theme.success()) };
                     ui.label(RichText::new(tf(key, &[("amount", &amount), ("worth", &credits(x.value))])).color(color));
                 }
@@ -385,8 +387,11 @@ pub fn draw_stock(ui: &mut egui::Ui, theme: &Theme, kinds: &[StockKind], ledger:
     });
 }
 
-/// How many of a thing: "3 meals", "2.25 kWh", "2 Bread".
-pub fn amount_text(quantity: f64, unit: &str, item_name: Option<&str>) -> String {
+/// How much of a thing: "3 meals", "2.25 kWh", "2 Bread", "3 kg of Steel Beads".
+pub fn amount_text(quantity: f64, unit: &str, item_id: &str, item_name: Option<&str>) -> String {
+    if let (Some(name), true) = (item_name, humanity_core::amount::in_grams(item_id)) {
+        return humanity_core::amount::named(item_id, quantity.round().max(0.0) as u64, name);
+    }
     let n = if (quantity - quantity.round()).abs() < 1e-6 { format!("{}", quantity.round()) } else { format!("{:.2}", quantity) };
     match (item_name, unit) {
         (Some(name), _) => format!("{n} {name}"),
@@ -452,10 +457,10 @@ pub fn free_to_give(state: &GuiState, item_id: &str) -> u32 {
 /// 13: a double click sent two gives within the relay's 200 ms).
 pub fn waiting_give(state: &GuiState) -> Option<String> {
     if let Some(g) = state.homes.fleet.outbox.first() {
-        return Some(format!("{} {}", g.qty, g.name));
+        return Some(humanity_core::amount::named(&g.item_id, g.qty, &g.name));
     }
     let server = &state.chat.connected_server_url;
-    state.homes.fleet.held.iter().find(|h| &h.server == server).map(|h| format!("{} {}", h.qty, h.name))
+    state.homes.fleet.held.iter().find(|h| &h.server == server).map(|h| humanity_core::amount::named(&h.item_id, h.qty, &h.name))
 }
 
 /// Send a message on the open connection; false when there is none.
@@ -539,7 +544,7 @@ pub fn start_give(state: &mut GuiState, item_id: &str, qty: u32) -> String {
         wear: slot.wear,
         quality: slot.quality,
     });
-    format!("Giving {qty} {} to the fleet...", slot.name)
+    format!("Giving {} to the fleet...", humanity_core::amount::named(item_id, qty, &slot.name))
 }
 
 /// The `game_fleet_give` message for a held give, from the home `home` (sent again with the
@@ -630,7 +635,7 @@ fn draw_ledger(ui: &mut egui::Ui, theme: &Theme, l: &FleetLedger, supply: &str) 
                 let used = line.direction == "used";
                 ui.label(RichText::new(when_text(line.game_time, line.real_day)).size(theme.font_size_small).color(theme.text_muted()));
                 ui.label(RichText::new(&line.label).size(theme.font_size_small).color(theme.text_primary()));
-                ui.label(RichText::new(amount_text(line.quantity, &line.unit, line.item_name.as_deref())).size(theme.font_size_small).color(theme.text_secondary()));
+                ui.label(RichText::new(amount_text(line.quantity, &line.unit, &line.item_id, line.item_name.as_deref())).size(theme.font_size_small).color(theme.text_secondary()));
                 let v = if used { format!("-{}", credits(line.value)) } else { format!("+{}", credits(line.value)) };
                 ui.label(RichText::new(v).size(theme.font_size_small).color(if used { theme.danger() } else { theme.success() }));
                 ui.end_row();
@@ -648,11 +653,12 @@ fn draw_held(ui: &mut egui::Ui, theme: &Theme, state: &GuiState) {
     let here = &state.chat.connected_server_url;
     for h in &state.homes.fleet.held {
         let text = if &h.server == here {
-            format!("Waiting for the server to record {} {}. They are out of your backpack; if the fleet refuses them, they come back.", h.qty, h.name)
+            format!("Waiting for the server to record {}. They are out of your backpack; if the fleet refuses them, they come back.", humanity_core::amount::named(&h.item_id, h.qty, &h.name))
         } else {
             format!(
-                "{} {} are held for the fleet of the server at {}. They are sent there when you next join its shared world, and come back to your backpack if it refuses them.",
-                h.qty, h.name, h.server
+                "{} are held for the fleet of the server at {}. They are sent there when you next join its shared world, and come back to your backpack if it refuses them.",
+                humanity_core::amount::named(&h.item_id, h.qty, &h.name),
+                h.server
             )
         };
         ui.label(RichText::new(text).size(theme.font_size_small).color(theme.text_muted()));
@@ -711,7 +717,6 @@ fn draw_actions(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         state.homes.fleet.give_item = givable[0].0.clone();
     }
     let free = free_to_give(state, &state.homes.fleet.give_item.clone());
-    state.homes.fleet.give_qty = state.homes.fleet.give_qty.clamp(1, free.max(1));
     let picked = givable.iter().find(|(id, _, _)| *id == state.homes.fleet.give_item).cloned().unwrap_or_default();
     ui.horizontal_wrapped(|ui| {
         ui.label(RichText::new("Give").color(theme.text_primary()));
@@ -720,10 +725,22 @@ fn draw_actions(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                 ui.selectable_value(&mut state.homes.fleet.give_item, id.clone(), name);
             }
         });
-        ui.add(egui::DragValue::new(&mut state.homes.fleet.give_qty).range(1..=free.max(1)));
-        ui.label(RichText::new(format!("of {free}")).color(theme.text_secondary()));
+        let picked_id = state.homes.fleet.give_item.clone();
+        widgets::amount_field(ui, &picked_id, &mut state.homes.fleet.give_qty, free);
+        ui.label(RichText::new(format!("of {}", humanity_core::amount::amount(&picked_id, free))).color(theme.text_secondary()));
     });
-    widgets::body_hint(ui, theme, &format!("The fleet values {} at {} each: {} for {}.", picked.1, credits(picked.2), credits(picked.2 * f64::from(state.homes.fleet.give_qty)), state.homes.fleet.give_qty));
+    widgets::body_hint(ui, theme, &{
+        // A material is valued by the kilogram, everything else each.
+        let unit = humanity_core::amount::price_unit(&picked.0);
+        format!(
+            "The fleet values {} at {} {}: {} for {}.",
+            picked.1,
+            credits(picked.2 * f64::from(unit)),
+            if unit == 1 { "each" } else { "a kilogram" },
+            credits(picked.2 * f64::from(state.homes.fleet.give_qty)),
+            humanity_core::amount::amount(&picked.0, state.homes.fleet.give_qty)
+        )
+    });
     if state.player.creative_mode {
         widgets::body_hint(
             ui,

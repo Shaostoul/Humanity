@@ -80,7 +80,7 @@ pub(crate) fn mirror(store: &DataStore, gui: &mut crate::gui::GuiState) {
     gui.acting.vendor_goods.clear();
     gui.homes.fleet.prices = store
         .get::<humanity_systems::economy::TradeGoodsRegistry>("trade_goods_registry")
-        .map(|reg| reg.goods.iter().map(|(id, g)| (id.clone(), f64::from(g.base_value))).collect())
+        .map(|reg| reg.goods.iter().map(|(id, g)| (id.clone(), f64::from(g.base_value) / f64::from(humanity_core::amount::price_unit(id)))).collect())
         .unwrap_or_default();
 }
 

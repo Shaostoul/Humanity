@@ -16,10 +16,11 @@ const lines = raw.split(/\r?\n/).filter((l) => l.trim() && !l.trim().startsWith(
 const header = lines.shift().split(',').map((h) => h.trim());
 const col = Object.fromEntries(header.map((h, i) => [h, i]));
 
-// Prettify an item id like "iron_ore_0" -> "Iron Ore" for display.
+// Prettify an item id like "iron_ore_0" -> "Iron Ore" for display ("steel_beads_g", a material
+// counted in grams, -> "Steel Beads").
 function pretty(id) {
   return id
-    .replace(/_\d+$/, '')
+    .replace(/_(\d+|g)$/, '')
     .split('_')
     .filter(Boolean)
     .map((w) => w.charAt(0).toUpperCase() + w.slice(1))

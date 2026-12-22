@@ -1398,7 +1398,7 @@ mod shared_world_tests {
         data.insert("item_registry", ItemRegistry::from_csv(include_bytes!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/items.csv"))).unwrap());
         data.insert("build_request", Mutex::new(Vec::<BuildRequest>::new()));
         data.insert("build_status", Mutex::new(String::new()));
-        data.insert("quest_events", Mutex::new(Vec::<String>::new()));
+        data.insert("quest_events", humanity_systems::quests::QuestEvents::default());
         data.insert("inventory_transfer_ops", Mutex::new(Vec::<TransferOp>::new()));
         data.insert(contract::OUT_CHANNEL, contract::OutQueue::default());
         data

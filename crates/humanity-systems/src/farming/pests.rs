@@ -949,7 +949,13 @@ pub(super) fn handle_request(
             };
             super::push_reply(
                 data,
-                format!("{} needs {need} x {item_name} for {what} in {}; you have {have}.", control.name, area.replace('_', " ")),
+                format!(
+                    "{} needs {} for {what} in {}; you have {}.",
+                    control.name,
+                    humanity_core::amount::named(&control.item, need, &item_name),
+                    area.replace('_', " "),
+                    humanity_core::amount::amount(&control.item, have)
+                ),
             );
             return;
         }

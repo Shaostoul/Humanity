@@ -1272,7 +1272,7 @@ mod tests {
         data.insert("blueprint_registry", reg);
         data.insert("build_request", std::sync::Mutex::new(request));
         data.insert("build_status", std::sync::Mutex::new(String::new()));
-        data.insert("quest_events", std::sync::Mutex::new(Vec::<String>::new()));
+        data.insert("quest_events", crate::quests::QuestEvents::default());
         data
     }
 
@@ -1315,14 +1315,9 @@ mod tests {
         sys.tick(&mut world, wall.build_time + 1.0, &data);
         assert_eq!(world.query::<&Structure>().iter().count(), 1, "structure completed");
         assert_eq!(world.query::<&Construction>().iter().count(), 0);
-        let events = data
-            .get::<std::sync::Mutex<Vec<String>>>("quest_events")
-            .unwrap()
-            .lock()
-            .unwrap()
-            .clone();
+        let events = crate::quests::take_events(&data);
         assert!(
-            events.iter().any(|e| e == "build_wood_wall"),
+            events.iter().any(|(e, _)| e == "build_wood_wall"),
             "build quest event fired, got {events:?}"
         );
     }
@@ -1518,7 +1513,7 @@ mod tests {
         assert_eq!(pieces_in(&world), 0);
         assert_eq!((pack_planks(&world), stored_of(&data, &plank)), (0, 8), "spent once");
         assert_eq!(queued(&data).len(), 1, "the engine takes it from the queue, not the system");
-        let events = data.get::<std::sync::Mutex<Vec<String>>>("quest_events").unwrap().lock().unwrap().clone();
+        let events = crate::quests::take_events(&data);
         assert!(events.is_empty(), "nothing is built yet, so no quest step: {events:?}");
     }
 
@@ -1595,7 +1590,7 @@ mod tests {
         let pose = |x: f32| placement::placement_pose(&found, Vec3::new(x, 0.0, 140.0), 0, &hecs::World::new(), &reg, None);
         let kept = |piece_id: u64, mine: bool| shared::SharedPiece { piece_id, frame: "plot:p2".into(), mine };
         let rewards = |d: &DataStore| {
-            let events = d.get::<std::sync::Mutex<Vec<String>>>("quest_events").unwrap().lock().unwrap().clone();
+            let events: Vec<String> = d.get::<crate::quests::QuestEvents>("quest_events").unwrap().lock().unwrap().iter().map(|(k, _)| k.clone()).collect();
             let xp = d.get::<std::sync::Mutex<Vec<crate::skills::SkillXPEvent>>>("xp_grants").unwrap().lock().unwrap().len();
             let sfx = d.get::<std::sync::Mutex<Vec<(String, String)>>>("sfx_events").unwrap().lock().unwrap().len();
             (events, xp, sfx, status_of(d))

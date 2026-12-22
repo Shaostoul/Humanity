@@ -64,7 +64,7 @@ const GAME_KEY = "a1".repeat(40);
 const WALKER_KEY = "b2".repeat(40);
 
 /** What the Dev stock adds: things no Cabin carries, and more of the homestead's own. */
-const STOCK = { iron_ingot_0: 99, wood_plank_0: 99, copper_wire_0: 50, ration_basic_0: 99 };
+const STOCK = { iron_beads_g: 99, wood_plank_0: 99, copper_wire_g: 50, ration_basic_0: 99 };
 const MARK = (() => {
   const b = { ...DEF.kit };
   for (const [k, n] of Object.entries(STOCK)) b[k] = (b[k] || 0) + n;
@@ -364,12 +364,12 @@ const CASES = [
   ["the walker never asked where it lives", (r) => (r.walker.home_line = null), "walker_home_answer"],
   // 4: fresh on the server. The plan's red: save_slot::follow doing nothing leaves OFFLINE_MARK in
   // the backpack. Red in the judge 2026-10-12 with fresh_on_server comparing only the kit's own
-  // items (so anything MORE passed): "7 gold ingots from home in the cabin should fail
+  // items (so anything MORE passed): "7 g of gold from home in the cabin should fail
   // fresh_on_server (only); failed: nothing". (The whole OFFLINE_MARK still failed that broken
   // judge, by the homestead kit's larger count of a water item the Cabin's kit also has: a whole
   // backpack is the weaker case.)
   ["the offline backpack came into the server's save", (r) => (r.server.session.backpack = { ...MARK }), "fresh_on_server"],
-  ["7 gold ingots from home in the cabin", (r) => (r.server.session.backpack.gold_ingot_0 = 7), "fresh_on_server"],
+  ["7 g of gold from home in the cabin", (r) => (r.server.session.backpack.gold_beads_g = 7), "fresh_on_server"],
   ["a kit bottle missing", (r) => (r.server.session.backpack.water_bottle_empty_0 = 1), "fresh_on_server"],
   ["the skills came along", (r) => (r.server.session.skills = 3), "fresh_on_server"],
   ["the home's credits came along", (r) => (r.server.session.credits = 50000), "fresh_on_server"],

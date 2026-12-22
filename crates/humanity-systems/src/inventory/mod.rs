@@ -1312,7 +1312,8 @@ impl System for InventorySystem {
                         if let Some(n) = data.get::<std::sync::Mutex<Vec<String>>>("player_notices") {
                             if let Ok(mut n) = n.lock() {
                                 n.push(format!(
-                                    "Trade: {short} x {name} had already left your backpack, so it could not be taken; the other player still receives it."
+                                    "Trade: {} had already left your backpack, so it could not be taken; the other player still receives it.",
+                                    humanity_core::amount::named(&op.item_id, short, name)
                                 ));
                             }
                         }

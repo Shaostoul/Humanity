@@ -2585,26 +2585,26 @@ mod nutrition_tests {
     #[test]
     fn a_drink_is_reported_as_a_drink_and_eating_is_not() {
         let mut data = make_store();
-        data.insert("quest_events", std::sync::Mutex::new(Vec::<String>::new()));
+        data.insert("quest_events", crate::quests::QuestEvents::default());
         let mut sys = FoodSystem::new(data_dir());
         let mut world = hecs::World::new();
         let mut inv = Inventory::new(8);
         inv.add_item("water_purified_0", 1, 99);
         inv.add_item("ration_basic_0", 1, 99);
         world.spawn((inv, vitals(50.0, 40.0), StatusEffects::default(), Health::default()));
-        let events = |data: &DataStore| std::mem::take(&mut *data.get::<std::sync::Mutex<Vec<String>>>("quest_events").unwrap().lock().unwrap());
+        let events = crate::quests::take_events;
         let ask = |data: &DataStore, slot: &str, item: &str| {
             *data.get::<std::sync::Mutex<Option<String>>>(slot).unwrap().lock().unwrap() = Some(item.to_string());
         };
         ask(&data, "drink_request", "water_purified_0");
         sys.tick(&mut world, 0.0, &data);
-        assert_eq!(events(&data), vec!["drink_water_purified_0".to_string()], "the drink is reported");
+        assert_eq!(events(&data), vec![("drink_water_purified_0".to_string(), 1)], "the drink is reported");
         ask(&data, "drink_request", "water_purified_0");
         sys.tick(&mut world, 0.0, &data);
         assert!(events(&data).is_empty(), "a drink asked for and not carried is not reported");
         ask(&data, "consume_request", "ration_basic_0");
         sys.tick(&mut world, 0.0, &data);
-        assert_eq!(events(&data), vec!["eat_ration_basic_0".to_string()], "eating reports a meal, never a drink");
+        assert_eq!(events(&data), vec![("eat_ration_basic_0".to_string(), 1)], "eating reports a meal, never a drink");
     }
 
     // ── Which items are food: data/food/item_profiles.ron (2026-09-25) ──

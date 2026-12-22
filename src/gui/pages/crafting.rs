@@ -337,7 +337,7 @@ fn draw_recipes(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, list_h: 
                             .iter()
                             .map(|(id, qty)| {
                                 let have = count_in_inventory(state, id);
-                                format!("{} {}/{}", id, have, qty)
+                                format!("{} {}/{}", pretty_id(id), humanity_core::amount::amount(id, have), humanity_core::amount::amount(id, *qty))
                             })
                             .collect::<Vec<_>>()
                             .join(", ");
@@ -499,11 +499,11 @@ fn station_and_skill(recipe: &GuiRecipe) -> (String, String) {
 fn materials_line(state: &GuiState, recipe: &GuiRecipe) -> String {
     let mats = recipe.inputs.iter().map(|(id, qty)| {
         let have = count_in_inventory(state, id);
-        format!("{} {}/{}", pretty_id(id), have, qty)
+        format!("{} {}/{}", pretty_id(id), humanity_core::amount::amount(id, have), humanity_core::amount::amount(id, *qty))
     }).collect::<Vec<_>>().join(", ");
     let outs = recipe.outputs.iter().map(|(id, qty)| {
         if *qty > 1 {
-            tf("crafting.item_count", &[("item", &pretty_id(id)), ("n", qty)])
+            tf("crafting.item_count", &[("item", &pretty_id(id)), ("n", &humanity_core::amount::badge(id, *qty))])
         } else {
             pretty_id(id)
         }
@@ -564,28 +564,28 @@ fn draw_recipe_detail(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, re
             ui.horizontal(|ui| {
                 ui.label(RichText::new(pretty_id(item_id)).size(theme.font_size_body).color(theme.text_primary()));
                 ui.label(small(
-                    tf("crafting.in_backpack_count", &[("n", &in_backpack(state, item_id))]),
+                    tf("crafting.in_backpack_count", &[("n", &humanity_core::amount::amount(item_id, in_backpack(state, item_id)))]),
                     theme.text_secondary(),
                 ));
                 if not_here.is_none() {
                     ui.label(small(
-                        tf("crafting.in_home_storage_count", &[("n", &in_home_storage(state, item_id))]),
+                        tf("crafting.in_home_storage_count", &[("n", &humanity_core::amount::amount(item_id, in_home_storage(state, item_id)))]),
                         theme.text_secondary(),
                     ));
                 }
                 if d.tap > 0 {
-                    ui.label(small(tf("crafting.from_tanks", &[("n", &d.tap)]), theme.text_secondary()));
+                    ui.label(small(tf("crafting.from_tanks", &[("n", &humanity_core::amount::amount(item_id, d.tap))]), theme.text_secondary()));
                 }
-                ui.label(small(tf("crafting.needs_qty", &[("n", qty)]), if ok { theme.success() } else { theme.danger() }));
+                ui.label(small(tf("crafting.needs_qty", &[("n", &humanity_core::amount::amount(item_id, *qty))]), if ok { theme.success() } else { theme.danger() }));
                 if !ok {
-                    ui.label(small(tf("crafting.short_count", &[("n", &d.short)]), theme.danger()));
+                    ui.label(small(tf("crafting.short_count", &[("n", &humanity_core::amount::amount(item_id, d.short))]), theme.danger()));
                 }
             });
         }
         let short: Vec<String> = draws
             .iter()
             .filter(|(_, _, d)| d.short > 0)
-            .map(|(id, _, d)| tf("crafting.more_item", &[("n", &d.short), ("item", &pretty_id(id))]))
+            .map(|(id, _, d)| tf("crafting.more_item", &[("n", &humanity_core::amount::amount(id, d.short)), ("item", &pretty_id(id))]))
             .collect();
         if !short.is_empty() {
             ui.add_space(theme.spacing_xs);
@@ -637,7 +637,7 @@ fn draw_recipe_detail(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, re
         for (item_id, qty) in &recipe.outputs {
             ui.horizontal(|ui| {
                 ui.label(
-                    RichText::new(tf("crafting.item_count", &[("item", &pretty_id(item_id)), ("n", qty)]))
+                    RichText::new(tf("crafting.item_count", &[("item", &pretty_id(item_id)), ("n", &humanity_core::amount::badge(item_id, *qty))]))
                         .size(theme.font_size_body)
                         .color(theme.text_primary()),
                 );

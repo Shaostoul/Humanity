@@ -129,7 +129,7 @@ pub(crate) fn run(state: &mut EngineState) {
                         .and_then(|r| r.items.get(item))
                         .map(|d| d.name.clone())
                         .unwrap_or_else(|| item.clone());
-                    (format!("{}x {}", c.current_qty, name), "ok")
+                    (humanity_core::amount::named(item, c.current_qty, &name), "ok")
                 } else {
                     ("empty".to_string(), "off")
                 };

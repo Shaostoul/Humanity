@@ -222,13 +222,14 @@ pub(crate) fn on_give_result(gs: &mut GuiState, world: &mut hecs::World, v: &ser
         }
         held
     };
-    if let Some(h) = held {
+    if let Some(h) = &held {
+        let what = humanity_core::amount::named(&h.item_id, h.qty, &h.name);
         gs.homes.fleet.status = if !ok {
-            format!("The fleet did not take {} {}: {}. They are going back into your backpack.", h.qty, h.name, refusal_words(why))
+            format!("The fleet did not take {}: {}. They are going back into your backpack.", what, refusal_words(why))
         } else if h.creative || v.get("kind").and_then(|k| k.as_str()) == Some("item_creative") {
-            format!("The fleet recorded {} {} from Creative mode. Gifts made in Creative mode are not counted, because it makes things from nothing.", h.qty, h.name)
+            format!("The fleet recorded {} from Creative mode. Gifts made in Creative mode are not counted, because it makes things from nothing.", what)
         } else {
-            format!("You gave the fleet {} {}.", h.qty, h.name)
+            format!("You gave the fleet {}.", what)
         };
     }
     mirror_held(gs, world);

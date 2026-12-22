@@ -314,14 +314,14 @@ fn a_botulism_jar_gives_botulism_and_a_safe_one_never_does() {
 
 /// A hand craft of `recipe` on the real crafting system with the shipped tables, at no station, in
 /// `mode` with the card's `pick`: (the stacks of what it makes, (count, byte)), the quest events).
-fn craft(recipe: &str, inputs: &str, makes: &str, mode: Mode, pick: Option<Choice>) -> (Vec<(u32, u8)>, Vec<String>) {
+fn craft(recipe: &str, inputs: &str, makes: &str, mode: Mode, pick: Option<Choice>) -> (Vec<(u32, u8)>, Vec<(String, u32)>) {
     let csv = format!("id,name,category,inputs,outputs,craft_time_sec,station_required,skill_required,skill_level,description\n{recipe},Test,cooking,{inputs},{makes}:1,0,,preserving,0,test\n");
     let mut data = DataStore::new();
     data.insert("recipe_registry", RecipeRegistry::from_csv(csv.as_bytes()).unwrap());
     data.insert("item_registry", ItemRegistry::from_csv(&std::fs::read(data_dir().join("items.csv")).unwrap()).unwrap());
     data.insert("cheat_stock_materials", std::sync::Mutex::new(false));
     data.insert("craft_request", std::sync::Mutex::new(Option::<String>::None));
-    data.insert("quest_events", std::sync::Mutex::new(Vec::<String>::new()));
+    data.insert("quest_events", crate::quests::QuestEvents::default());
     crate::notices::register(&mut data);
     data.insert(DATA_KEY, shipped());
     data.insert(MODE_KEY, mode);
@@ -338,7 +338,7 @@ fn craft(recipe: &str, inputs: &str, makes: &str, mode: Mode, pick: Option<Choic
     sys.tick(&mut world, 1.0, &data);
     let inv = world.get::<&Inventory>(player).unwrap();
     let stacks = inv.slots.iter().flatten().filter(|s| s.item_id == makes).map(|s| (s.quantity, s.quality)).collect();
-    let events = data.get::<std::sync::Mutex<Vec<String>>>("quest_events").unwrap().lock().unwrap().clone();
+    let events = crate::quests::take_events(&data);
     (stacks, events)
 }
 
@@ -350,9 +350,9 @@ fn craft(recipe: &str, inputs: &str, makes: &str, mode: Mode, pick: Option<Choic
 fn a_crafted_jar_comes_out_as_its_method_says() {
     let (stacks, events) = craft("can_carrots", "vegetable_carrot_0:4|canning_jar_0:1", "canned_carrots_0", Mode::Simplified, Some(choice("can_carrots", "boiling_water", 90.0, 0.0, false)));
     assert_eq!(stacks, vec![(1, PreserveState::Safe.to_byte())], "Simplified ignores the card: safe");
-    assert!(events.contains(&preserved_event_key("canned_carrots_0")), "a safe jar counts for a Preserve step: {events:?}");
+    assert!(events.contains(&(preserved_event_key("canned_carrots_0"), 1)), "a safe jar counts for a Preserve step: {events:?}");
     let (stacks, events) = craft("can_carrots", "vegetable_carrot_0:4|canning_jar_0:1", "canned_carrots_0", Mode::Realistic, Some(choice("can_carrots", "boiling_water", 90.0, 0.0, false)));
     let byte = stacks.first().map_or(0, |s| s.1);
     assert_eq!(byte, PreserveState::Botulism.to_byte(), "a water-bath jar of carrots came out with byte {byte}, not the botulism risk");
-    assert!(!events.iter().any(|e| e.starts_with(PRESERVED_EVENT)), "a botulism jar counts for nothing: {events:?}");
+    assert!(!events.iter().any(|(e, _)| e.starts_with(PRESERVED_EVENT)), "a botulism jar counts for nothing: {events:?}");
 }

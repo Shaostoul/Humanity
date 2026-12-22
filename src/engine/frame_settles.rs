@@ -67,13 +67,7 @@ pub(crate) fn run(state: &mut EngineState) {
                     // berries foraging, a log forestry, stone mining: data/skills/practice.json),
                     // where every yield, stone included, used to train farming.
                     humanity_systems::skills::practice(&state.data_store, &format!("collect.{item}"), None);
-                    if let Some(events) =
-                        state.data_store.get::<std::sync::Mutex<Vec<String>>>("quest_events")
-                    {
-                        if let Ok(mut ev) = events.lock() {
-                            ev.push(format!("harvest_{creature_id}"));
-                        }
-                    }
+                    humanity_systems::quests::push_quest_event(&state.data_store, format!("harvest_{creature_id}"));
                 }
             }
             notice = humanity_systems::livestock::collect_notice(&outcome, &animal_name, items);
@@ -189,7 +183,7 @@ pub(crate) fn run(state: &mut EngineState) {
                             .and_then(|r| r.items.get(item))
                             .map(|d| d.name.clone())
                             .unwrap_or_else(|| item.clone());
-                        gained.push(format!("+{kept} {name}"));
+                        gained.push(format!("+{}", humanity_core::amount::named(item, kept, &name)));
                     }
                 }
             }

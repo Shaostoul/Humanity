@@ -526,7 +526,7 @@ fn item_tile(
                 );
                 if qty > 1 {
                     ui.label(
-                        RichText::new(format!("x{qty}"))
+                        RichText::new(humanity_core::amount::badge(item_id, qty))
                             .size(theme.font_size_small)
                             .color(theme.text_muted()),
                     );
@@ -545,9 +545,9 @@ fn item_tile(
 
 /// Floating "Moving Nx Name" label at the pointer while a tile drag is in flight,
 /// plus the grabbing cursor — the drag's visual feedback (v0.736).
-fn drag_feedback(ui: &egui::Ui, theme: &Theme, name: &str, qty: u32) {
+fn drag_feedback(ui: &egui::Ui, theme: &Theme, item_id: &str, name: &str, qty: u32) {
     ui.ctx().set_cursor_icon(egui::CursorIcon::Grabbing);
-    let text = if qty > 1 { format!("Moving {qty}x {name}") } else { format!("Moving {name}") };
+    let text = if qty > 1 { format!("Moving {}", humanity_core::amount::named(item_id, qty, name)) } else { format!("Moving {name}") };
     egui::Tooltip::always_open(ui.ctx().clone(), ui.layer_id(), egui::Id::unique("inv_drag_feedback"), egui::PopupAnchor::Pointer)
         .gap(12.0)
         .show(|ui| {
@@ -757,7 +757,7 @@ fn draw_container(
                                         egui::DragAndDrop::set_payload(ui.ctx(), InvDragPayload::Slot(i));
                                     }
                                     if resp.dragged() {
-                                        drag_feedback(ui, theme, &it.name, it.quantity);
+                                        drag_feedback(ui, theme, &it.item_id, &it.name, it.quantity);
                                     }
                                     // Right-click = transfer AT the tile: stash the whole
                                     // stack into any container without scrolling to the
@@ -796,7 +796,7 @@ fn draw_container(
                                     egui::DragAndDrop::set_payload(ui.ctx(), InvDragPayload::Placed(idx));
                                 }
                                 if resp.dragged() {
-                                    drag_feedback(ui, theme, &pi.name, pi.qty);
+                                    drag_feedback(ui, theme, &pi.key, &pi.name, pi.qty);
                                 }
                                 // Right-click on a stored item: pull it back into the
                                 // backpack or shift it to another container, in place.
@@ -910,7 +910,7 @@ fn draw_item_card(
     // Details grid.
     widgets::card(ui, theme, |ui| {
         widgets::detail_row(ui, theme, "ID", &item.item_id);
-        widgets::detail_row(ui, theme, "Quantity", &item.quantity.to_string());
+        widgets::detail_row(ui, theme, "Quantity", &humanity_core::amount::amount(&item.item_id, item.quantity));
         if let Some(d) = &details {
             widgets::detail_row(ui, theme, "Category", &d.category);
             widgets::detail_row(ui, theme, "Subcategory", &d.subcategory);
@@ -1386,7 +1386,7 @@ fn drone_cost_rows(ui: &mut egui::Ui, theme: &Theme, r: &humanity_systems::minin
             if r.trips_left == 1 { "trip" } else { "trips" }
         ),
     );
-    let parts: Vec<String> = r.service_parts.iter().map(|p| format!("{} {} (you have {})", p.need, p.name, p.have)).collect();
+    let parts: Vec<String> = r.service_parts.iter().map(|p| format!("{} (you have {})", humanity_core::amount::named(&p.id, p.need, &p.name), humanity_core::amount::amount(&p.id, p.have))).collect();
     widgets::detail_row(ui, theme, "Service takes", &parts.join(", "));
 }
 
@@ -2862,7 +2862,7 @@ mod drone_row_tests {
             trips_left: 63,
             service_parts: vec![
                 ServicePart { id: "carbon_fiber_sheet_0".into(), name: "Carbon Fiber Sheet".into(), need: 2, have: 3 },
-                ServicePart { id: "rubber_sheet_0".into(), name: "Rubber Sheet".into(), need: 1, have: 1 },
+                ServicePart { id: "rubber_pellets_g".into(), name: "Rubber Pellets".into(), need: 1000, have: 1000 },
             ],
             can_service: true,
             held_target: None,
@@ -2875,7 +2875,7 @@ mod drone_row_tests {
             "Not charging: the home has no power to spare",
             "Its battery holds 1.2 kWh",
             "63%: 63 trips to its next service",
-            "2 Carbon Fiber Sheet (you have 3), 1 Rubber Sheet (you have 1)",
+            "2 Carbon Fiber Sheet (you have 3), 1 kg of Rubber Pellets (you have 1 kg)",
         ] {
             assert!(find_text_in_shapes(&out.shapes, text).is_some(), "the energy a trip takes is drawn: {text}");
         }
@@ -3628,7 +3628,7 @@ fn vehicles_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, tree
             ui.add_space(theme.spacing_xs);
             // Live production lines (v0.681): what every auto machine is
             // doing RIGHT NOW and, when idle, exactly why ("waiting for
-            // Steel Ingot x6") -- the operator's "no idea on percentages
+            // Steel Beads 170 kg") -- the operator's "no idea on percentages
             // or stages" feedback (2026-07-03).
             for line in &state.acting.factory_status {
                 ui.label(

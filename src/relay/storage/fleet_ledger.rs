@@ -328,7 +328,9 @@ impl Storage {
         })
     }
 
-    /// `key`'s balance, its totals per kind, and its newest `recent` lines (newest first).
+    /// `key`'s balance, its totals per kind, and its newest `recent` lines (newest first). A kind's
+    /// quantity counts THINGS (`humanity_core::amount::things`): a material is counted in grams, so 3 kg
+    /// of steel given is one thing in "14 items", not 3,000.
     /// Only ever `key`'s own: there is no way here to read another player's.
     pub fn fleet_ledger_of(
         &self,
@@ -339,7 +341,10 @@ impl Storage {
             let mut kinds = Vec::new();
             {
                 let mut stmt = conn.prepare(
-                    "SELECT kind, direction, SUM(quantity), SUM(value) FROM fleet_ledger
+                    "SELECT kind, direction,
+                            SUM(CASE WHEN substr(item_id, -2) = '_g' THEN MIN(quantity, 1.0) ELSE quantity END),
+                            SUM(value)
+                     FROM fleet_ledger
                      WHERE public_key = ?1 GROUP BY kind, direction ORDER BY MIN(id)",
                 )?;
                 let rows = stmt.query_map(params![key], |r| {
@@ -438,6 +443,19 @@ mod tests {
         assert_eq!(FleetBalance { used: 10.0, contributed: 9.98 }.standing(), "even");
         assert_eq!(FleetBalance { used: 10.0, contributed: 10.1 }.standing(), "black");
         assert_eq!(FleetBalance { used: 10.1, contributed: 10.0 }.standing(), "red");
+    }
+
+    /// A MATERIAL IS ONE THING IN A KIND'S TOTAL (2026-12-22): it is counted in grams, and "you gave
+    /// 3,002 items" for two loaves and 3 kg of steel says nothing true. Its own line keeps the grams.
+    #[test]
+    fn a_kinds_total_counts_a_material_as_one_thing() {
+        let db = temp_db("grams");
+        let give = |item: &str, quantity: f64| NewFleetEntry { item_id: item.into(), quantity, ..line("item", "contributed", 5.0) };
+        db.record_fleet_entry("aaaa", &give("bread_0", 2.0)).unwrap();
+        db.record_fleet_entry("aaaa", &give("steel_beads_g", 3_000.0)).unwrap();
+        let (_, kinds, lines) = db.fleet_ledger_of("aaaa", 20).unwrap();
+        assert_eq!((kinds.len(), kinds[0].quantity), (1, 3.0), "two loaves and one lot of steel");
+        assert_eq!(lines[0].quantity, 3_000.0, "the line keeps every gram");
     }
 
     /// ONE PLAYER'S LINES ARE ONLY THEIRS: two players' lines in one table, and each one's

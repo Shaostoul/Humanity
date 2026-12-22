@@ -45,7 +45,7 @@ fn summed(kit: &[(String, u32)]) -> Vec<(String, u32)> {
 }
 
 /// A SERVER WORLD STARTS EVERY PLAYER FRESH; ONLY THE LOOK CROSSES (the operator, 2026-10-04).
-/// Your own home after a long time playing: a backpack with seven gold ingots in it, a farming
+/// Your own home after a long time playing: a backpack with 7 g of gold in it, a farming
 /// skill, 50,000 CR, First Steps done, a home of your own, a crop growing, a truck parked, the
 /// drone out with ore in its hold, an asteroid mined down, a charged battery bank, a hurt body, a
 /// barn of gold. Taking up a server's save that does not exist yet (`take_up_before_home` and
@@ -60,7 +60,7 @@ fn summed(kit: &[(String, u32)]) -> Vec<(String, u32)> {
 ///
 /// Seen red 2026-10-12 with `take_up_before_home` carrying the live backpack into the fresh save
 /// (`applied.inventory = save_load::extract_world_save(world).inventory` before the apply): "the
-/// offline backpack's 7 gold ingots came into the server's save: [(\"gold_ingot_0\", 7), ...]".
+/// offline backpack's 7 g of gold came into the server's save: [(\"gold_beads_g\", 7), ...]".
 ///
 /// The start asked for was the Cabin until the seed ship's cabins were deleted on 2026-12-18; since,
 /// a second kind of home made for the test (`second_kind`: a start with its own kit and no
@@ -78,7 +78,7 @@ fn a_fresh_server_save_carries_only_the_look() {
     // ── Your own home, well lived in ──
     let mut world = hecs::World::new();
     let player = crate::save_load::spawn_fresh_player(&mut world, &data_dir, "homestead");
-    world.get::<&mut Inventory>(player).unwrap().add_item("gold_ingot_0", 7, 99);
+    world.get::<&mut Inventory>(player).unwrap().add_item("gold_beads_g", 7, 99);
     world.get::<&mut PlayerSkills>(player).unwrap().skills.insert("farming".into(), SkillProgress { level: 5, xp: 40 });
     world.get::<&mut Wallet>(player).unwrap().credits = 50_000;
     {
@@ -129,8 +129,8 @@ fn a_fresh_server_save_carries_only_the_look() {
         machines: Default::default(),
     });
     gui.build.placed_items = vec![humanity_systems::inventory::placed::PlacedItem {
-        key: "gold_ingot_0".into(),
-        name: "Gold ingot".into(),
+        key: "gold_beads_g".into(),
+        name: "Gold Beads".into(),
         qty: 50,
         container: "1/0".into(),
         ..Default::default()
@@ -148,8 +148,8 @@ fn a_fresh_server_save_carries_only_the_look() {
     let kit = summed(&cabin.kit);
     let carried = backpack(&world);
     assert!(
-        !carried.iter().any(|(id, _)| id == "gold_ingot_0"),
-        "the offline backpack's 7 gold ingots came into the server's save: {carried:?}"
+        !carried.iter().any(|(id, _)| id == "gold_beads_g"),
+        "the offline backpack's 7 g of gold came into the server's save: {carried:?}"
     );
     assert_eq!(carried, kit, "the start's kit and nothing else");
     assert!(world.get::<&PlayerSkills>(player).unwrap().skills.is_empty(), "no skills");
@@ -170,7 +170,7 @@ fn a_fresh_server_save_carries_only_the_look() {
     assert_eq!(world.get::<&Health>(player).unwrap().current, Health::default().current, "a fresh body");
     let bank: Vec<f32> = world.query::<&Battery>().iter().map(|b| b.charge_wh).collect();
     assert_eq!(bank, vec![5_000.0], "the bank at its spawn charge, not your home's 9.0 kWh");
-    assert!(!gui.build.placed_items.iter().any(|p| p.key == "gold_ingot_0"), "your barn's gold stays home: {:?}", gui.build.placed_items);
+    assert!(!gui.build.placed_items.iter().any(|p| p.key == "gold_beads_g"), "your barn's gold stays home: {:?}", gui.build.placed_items);
     let cabin_pool = crate::gui::flatten_placed_items(&crate::save_load::start_places(&data_dir, kind));
     assert_eq!(
         gui.build.placed_items.iter().map(|p| p.key.clone()).collect::<Vec<_>>(),
@@ -257,7 +257,7 @@ fn your_own_home_with_a_fresh_start_each_session_comes_back_as_the_default_home(
     let data_dir = data_dir();
     let starts = Starts::load(&data_dir);
     let mut saved = WorldSave::new_offline("My Homestead", "homestead");
-    saved.inventory = vec![("gold_ingot_0".into(), 7)];
+    saved.inventory = vec![("gold_beads_g".into(), 7)];
     saved.character_name = "Ann".into();
     saved.settled_trades = vec!["t1".into()];
     let applied = what_to_apply(&data_dir, &starts, &saved, true);

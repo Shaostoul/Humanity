@@ -24,8 +24,8 @@ pub struct GuiQuest {
     pub chain_name: String,
     /// Where it stands in that chain, counting from 1 at the top.
     pub chain_pos: usize,
-    /// Item rewards by name, and how many.
-    pub rewards: Vec<(String, u32)>,
+    /// Item rewards by name, and how much in words ("3", "6 kg").
+    pub rewards: Vec<(String, String)>,
     /// Skill XP rewards by skill name, and how much.
     pub xp_rewards: Vec<(String, u32)>,
     /// The one the HUD shows (P2: the tracked quest, else the most recently accepted;

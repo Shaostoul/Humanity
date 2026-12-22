@@ -97,7 +97,7 @@ leave 169 to 299 million tonnes of rock (computed). Water from ice-rich bodies l
 sit in H-chondrite metal and 72 ppm in LL metal (A26), so a well-separated slag carries almost none.
 "Mining the slag for trace metals" is therefore a small use; the metal product is where the value is.
 
-**The current game** already makes slag: `smelt_iron` turns 2 iron ore and 1 coal into 1 iron ingot
+**The current game** already makes slag: `smelt_iron` turns 2 iron ore and 1 coal into 5 kg of iron
 and 1 slag, `smelt_copper` leaves 6 slag (data/recipes.csv, with worldsteel's and Gorai's ratios in
 its comments), `slag_0` is a 1 kg item (data/items.csv), `make_concrete_slag` uses it in place of
 half the gravel, and `tests/byproduct_use_lint.rs` keeps every byproduct used (docs/FEATURES.md,
@@ -349,7 +349,7 @@ vote absorb it (a deep armour, heavy ship).
 
 ### 4.2 What a player sees and does
 
-- **At the smelter:** the slag pours out with each ingot as today. In realistic mode the player
+- **At the smelter:** the slag pours out with each batch as today. In realistic mode the player
   picks the tap: quench (grains), cool (stone) or cast (a mould: block, paver, tile); in simplified
   mode it is plain `slag_0`.
 - **At the slag intake:** "Deliver slag to the hull" takes slag from the home's storage (the Barn,

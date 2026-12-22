@@ -739,6 +739,15 @@ const EAT_EVENT: &str = "eat_";
 pub const PLANT_EVENT: &str = "plant_";
 const DRINK_EVENT: &str = "drink_";
 
+/// The `"quest_events"` channel: what happened this tick, each with how many of it.
+pub type QuestEvents = std::sync::Mutex<Vec<(String, u32)>>;
+
+/// Everything on the channel, taken off it, for the tests of the systems that write to it.
+#[cfg(test)]
+pub fn take_events(data: &DataStore) -> Vec<(String, u32)> {
+    std::mem::take(&mut *data.get::<QuestEvents>("quest_events").expect("the quest channel").lock().unwrap())
+}
+
 /// How many events a count step has seen: of `prefix` + `id` when it names
 /// one, else of every event with that prefix (any food, any crop).
 pub fn counted(progress: &HashMap<String, u32>, prefix: &str, id: Option<&str>) -> u32 {
@@ -754,9 +763,19 @@ pub fn counted(progress: &HashMap<String, u32>, prefix: &str, id: Option<&str>) 
 /// counters so count-based objectives (Craft/Harvest/…) advance. No-ops cleanly if
 /// the channel is absent (e.g. a headless/test world that never registered it).
 pub fn push_quest_event(data: &DataStore, key: String) {
-    if let Some(lock) = data.get::<std::sync::Mutex<Vec<String>>>("quest_events") {
+    push_quest_events(data, key, 1);
+}
+
+/// The same for `count` of it at once: a batch of 30 arrows, or 3,000 g of steel, is ONE event
+/// that counts 30 or 3,000, never that many events (ore-to-parts.md rung 1: one event a gram made
+/// a smelt send thousands, and a night away millions).
+pub fn push_quest_events(data: &DataStore, key: String, count: u32) {
+    if count == 0 {
+        return;
+    }
+    if let Some(lock) = data.get::<QuestEvents>("quest_events") {
         if let Ok(mut events) = lock.lock() {
-            events.push(key);
+            events.push((key, count));
         }
     }
 }
@@ -767,7 +786,7 @@ pub fn push_quest_event(data: &DataStore, key: String) {
 // next quest began with nothing on screen. These lines go on "player_notices",
 // the channel the main loop shows as a toast that stays up long enough to read.
 
-/// "Quest complete: First Steps. You received 2 Iron Ingot and 30 Metalworking
+/// "Quest complete: First Steps. You received 6 kg of Iron Beads and 30 Metalworking
 /// XP." Names come from the item and skill registries, falling back to the id.
 /// `stored` is the part of the item rewards the backpack had no room for, which went to home
 /// storage (2026-11-21): the line says so in words, so a reward is never silently somewhere else.
@@ -781,7 +800,7 @@ pub fn completion_notice(
 ) -> String {
     let item = |id: &str| items.and_then(|r| r.items.get(id)).map(|d| d.name.clone()).unwrap_or_else(|| id.to_string());
     let skill = |id: &str| skills.and_then(|r| r.get(id)).map(|d| d.name()).unwrap_or_else(|| id.replace('_', " "));
-    let mut got: Vec<String> = rewards.iter().map(|(id, q)| format!("{q} {}", item(id))).collect();
+    let mut got: Vec<String> = rewards.iter().map(|(id, q)| humanity_core::amount::named(id, *q, &item(id))).collect();
     got.extend(xp_rewards.iter().map(|(id, xp)| format!("{xp} {} XP", skill(id))));
     let line = if got.is_empty() {
         format!("Quest complete: {name}.")
@@ -791,7 +810,7 @@ pub fn completion_notice(
     if stored.is_empty() {
         return line;
     }
-    let kept: Vec<String> = stored.iter().map(|(id, q)| format!("{q} {}", item(id))).collect();
+    let kept: Vec<String> = stored.iter().map(|(id, q)| humanity_core::amount::named(id, *q, &item(id))).collect();
     let words = crate::crafting::home_store::words("quests.reward_to_storage");
     format!("{line} {}", words.replace("{{items}}", &crate::crafting::away::join_list(&kept)))
 }
@@ -1076,8 +1095,8 @@ impl System for QuestSystem {
         // ("craft_<recipe>", "harvest_<crop>", ...). Applied to every active
         // quest's progress map below so count-based objectives advance. (Gather
         // objectives are checked against live inventory and need no events.)
-        let events: Vec<String> = data
-            .get::<std::sync::Mutex<Vec<String>>>("quest_events")
+        let events: Vec<(String, u32)> = data
+            .get::<QuestEvents>("quest_events")
             .and_then(|m| m.lock().ok().map(|mut e| e.drain(..).collect()))
             .unwrap_or_default();
 
@@ -1126,8 +1145,9 @@ impl System for QuestSystem {
             let events_applied = !events.is_empty() && !tracker.active_quests.is_empty();
             if events_applied {
                 for active in tracker.active_quests.iter_mut() {
-                    for key in &events {
-                        *active.progress.entry(key.clone()).or_insert(0) += 1;
+                    for (key, count) in &events {
+                        let seen = active.progress.entry(key.clone()).or_insert(0);
+                        *seen = seen.saturating_add(*count);
                     }
                 }
             }
@@ -1793,7 +1813,7 @@ mod quest_tests {
             quest(
                 "q_gather",
                 QuestObjective::Gather { item_id: "iron_ore_0".into(), quantity: 3 },
-                vec![("iron_ingot_0".into(), 2)],
+                vec![("iron_beads_g".into(), 6_000)],
                 None,
             ),
         );
@@ -1819,8 +1839,8 @@ mod quest_tests {
         let t = world.get::<&QuestTracker>(player).unwrap();
         assert!(t.is_completed("q_gather"), "3 ore → quest completes");
         assert_eq!(
-            world.get::<&Inventory>(player).unwrap().count_item("iron_ingot_0"),
-            2,
+            world.get::<&Inventory>(player).unwrap().count_item("iron_beads_g"),
+            6_000,
             "completion granted the reward"
         );
     }
@@ -1870,8 +1890,8 @@ mod quest_tests {
 
     /// MAKE COUNTS EVERY ROUTE TO THE ITEM (2026-10-02). The first quest's
     /// iron step named `smelt_iron` (coal), so a player who smelted with
-    /// graphite made the ingot and the quest did not move. A Make step counts
-    /// units of the item from any recipe. Red check, run: with the starter
+    /// graphite made the iron and the quest did not move. A Make step counts
+    /// how much of the item was made, by any recipe. Red check, run: with the starter
     /// quest's step as `Craft(smelt_iron)`, the graphite event below left it
     /// incomplete.
     #[test]
@@ -1879,11 +1899,11 @@ mod quest_tests {
         let mut reg = QuestRegistry::default();
         reg.quests.insert(
             "q_make".into(),
-            quest("q_make", QuestObjective::Make { item_id: "iron_ingot_0".into(), quantity: 2 }, vec![], None),
+            quest("q_make", QuestObjective::Make { item_id: "iron_beads_g".into(), quantity: 10_000 }, vec![], None),
         );
         let mut data = DataStore::new();
         data.insert("quest_registry", reg);
-        data.insert("quest_events", std::sync::Mutex::new(Vec::<String>::new()));
+        data.insert("quest_events", QuestEvents::default());
         let mut world = hecs::World::new();
         let mut tracker = QuestTracker::default();
         tracker.accept_quest("q_make");
@@ -1892,12 +1912,12 @@ mod quest_tests {
 
         // Slag is made alongside; it must not count toward iron.
         push_quest_event(&data, make_event_key("slag_0"));
-        push_quest_event(&data, make_event_key("iron_ingot_0"));
+        push_quest_events(&data, make_event_key("iron_beads_g"), 5_000);
         sys.tick(&mut world, 0.0, &data);
-        assert!(!world.get::<&QuestTracker>(player).unwrap().is_completed("q_make"), "1 of 2 ingots");
-        push_quest_event(&data, make_event_key("iron_ingot_0"));
+        assert!(!world.get::<&QuestTracker>(player).unwrap().is_completed("q_make"), "5 of 10 kg");
+        push_quest_events(&data, make_event_key("iron_beads_g"), 5_000);
         sys.tick(&mut world, 0.0, &data);
-        assert!(world.get::<&QuestTracker>(player).unwrap().is_completed("q_make"), "2 of 2 ingots");
+        assert!(world.get::<&QuestTracker>(player).unwrap().is_completed("q_make"), "10 of 10 kg");
 
         // The shipped starter quest's smelting step takes the graphite route
         // (since 2026-10-04 it is the sixth of the opening's eight steps).
@@ -1908,11 +1928,11 @@ mod quest_tests {
             .expect("gs_first_steps ships")
             .steps
             .iter()
-            .position(|s| matches!(&s.objective, QuestObjective::Make { item_id, .. } if item_id == "iron_ingot_0"))
-            .expect("First Steps smelts an iron ingot");
+            .position(|s| matches!(&s.objective, QuestObjective::Make { item_id, .. } if item_id == "iron_beads_g"))
+            .expect("First Steps smelts iron");
         let mut data = DataStore::new();
         data.insert("quest_registry", shipped);
-        data.insert("quest_events", std::sync::Mutex::new(Vec::<String>::new()));
+        data.insert("quest_events", QuestEvents::default());
         let mut world = hecs::World::new();
         let mut tracker = QuestTracker::default();
         tracker.accept_quest("gs_first_steps");
@@ -1921,7 +1941,7 @@ mod quest_tests {
         sys.tick(&mut world, 0.0, &data);
         // What crafting reports for one smelt_iron_graphite batch.
         push_quest_event(&data, "craft_smelt_iron_graphite".to_string());
-        push_quest_event(&data, make_event_key("iron_ingot_0"));
+        push_quest_events(&data, make_event_key("iron_beads_g"), 5_000);
         push_quest_event(&data, make_event_key("slag_0"));
         sys.tick(&mut world, 0.0, &data);
         assert_eq!(
@@ -1947,14 +1967,14 @@ mod quest_tests {
             "q_next".into(),
             quest(
                 "q_next",
-                QuestObjective::Gather { item_id: "iron_ingot_0".into(), quantity: 1 },
+                QuestObjective::Gather { item_id: "iron_beads_g".into(), quantity: 1 },
                 vec![],
                 Some("q_craft"),
             ),
         );
         let mut data = DataStore::new();
         data.insert("quest_registry", reg);
-        data.insert("quest_events", std::sync::Mutex::new(Vec::<String>::new()));
+        data.insert("quest_events", QuestEvents::default());
 
         let mut world = hecs::World::new();
         let mut tracker = QuestTracker::default();
@@ -2000,7 +2020,7 @@ mod quest_tests {
         reg.quests.insert("q_there".into(), quest("q_there", keep(30.0, 0.0, Some("outdoor_fields")), vec![], None));
         let mut data = DataStore::new();
         data.insert("quest_registry", reg);
-        data.insert("quest_events", std::sync::Mutex::new(Vec::<String>::new()));
+        data.insert("quest_events", QuestEvents::default());
         data.insert("game_time", std::sync::Mutex::new(crate::time::GameTime::default()));
         let mut world = hecs::World::new();
         let mut tracker = QuestTracker::default();
@@ -2043,7 +2063,7 @@ mod quest_tests {
         reg.quests.insert("a".into(), quest("a", QuestObjective::View { view: "a".into() }, vec![], None));
         let mut data = DataStore::new();
         data.insert("quest_registry", reg);
-        data.insert("quest_events", std::sync::Mutex::new(Vec::<String>::new()));
+        data.insert("quest_events", QuestEvents::default());
         let mut world = hecs::World::new();
         let p = world.spawn((t,));
         push_quest_event(&data, view_event_key("a"));
@@ -2076,7 +2096,7 @@ mod quest_tests {
             reg.quests.insert("q_both".into(), both);
             let mut data = DataStore::new();
             data.insert("quest_registry", reg);
-            data.insert("quest_events", std::sync::Mutex::new(Vec::<String>::new()));
+            data.insert("quest_events", QuestEvents::default());
             let mut world = hecs::World::new();
             let mut tracker = QuestTracker::default();
             tracker.accept_quest(finish_first);
@@ -2136,7 +2156,7 @@ mod quest_tests {
         let mut data = DataStore::new();
         data.insert("quest_registry", reg);
         data.insert("quest_destinations", dests);
-        data.insert("quest_events", std::sync::Mutex::new(Vec::<String>::new()));
+        data.insert("quest_events", QuestEvents::default());
 
         let door = Vec3::new(53.5, 1.7, 40.5);
         let mut tracker = QuestTracker::default();
@@ -2247,7 +2267,7 @@ mod quest_tests {
             "skill_registry",
             crate::skills::SkillRegistry::from_csv(&std::fs::read(root.join("data/skills/skills.csv")).unwrap()).unwrap(),
         );
-        data.insert("quest_events", std::sync::Mutex::new(Vec::<String>::new()));
+        data.insert("quest_events", QuestEvents::default());
         crate::notices::register(&mut data);
         data
     }
@@ -2297,7 +2317,7 @@ mod quest_tests {
     }
 
     /// A FINISHED QUEST TELLS THE PLAYER. Completion was written only to the
-    /// log, so First Steps finished, its two ingots arrived and Toolsmith began
+    /// log, so First Steps finished, its reward arrived and Toolsmith began
     /// with nothing on screen to say so. It now posts on "player_notices", the
     /// channel the main loop shows as a toast: what finished and what it gave,
     /// then the quest the data says comes next. Since 2026-10-04 a step done
@@ -2314,14 +2334,14 @@ mod quest_tests {
         let last = steps.len() - 1;
         let smelt = steps
             .iter()
-            .position(|s| matches!(&s.objective, QuestObjective::Make { item_id, .. } if item_id == "iron_ingot_0"))
-            .expect("First Steps smelts an iron ingot");
+            .position(|s| matches!(&s.objective, QuestObjective::Make { item_id, .. } if item_id == "iron_beads_g"))
+            .expect("First Steps smelts iron");
         tracker.active_quests[0].current_step = smelt;
         let mut world = hecs::World::new();
         world.spawn((tracker, Inventory::new(16)));
         let mut sys = QuestSystem::new();
-        push_quest_event(&data, make_event_key("iron_ingot_0"));
-        sys.tick(&mut world, 0.0, &data); // the ingot: a step done, the quest goes on
+        push_quest_events(&data, make_event_key("iron_beads_g"), 5_000);
+        sys.tick(&mut world, 0.0, &data); // the iron: a step done, the quest goes on
         let said = notices(&data);
         assert_eq!(said.len(), 1, "a step done says so once: {said:?}");
         assert!(said[0].starts_with(&format!("First Steps: step {} of {} done. Next: ", smelt + 1, last + 1)), "{said:?}");
@@ -2346,7 +2366,7 @@ mod quest_tests {
         assert_eq!(
             notices(&data),
             vec![
-                format!("Quest complete: First Steps. You received 2 Iron Ingot and 30 {skill} XP."),
+                format!("Quest complete: First Steps. You received 6 kg of Iron Beads and 30 {skill} XP."),
                 "New quest: Toolsmith. Forge a hammer: I > Crafting > Craft Hammer > Craft.".to_string(),
             ],
             "finishing First Steps tells the player"

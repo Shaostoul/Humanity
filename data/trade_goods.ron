@@ -10,6 +10,9 @@
 //   NPC sell price = base_value * 1.25 (25% markup)
 //   NPC buy price  = base_value * 0.50 (50% of base, they need margin)
 //
+// A material counted in grams (its id ends in _g, docs/design/ore-to-parts.md) is priced BY THE
+// KILOGRAM: steel_beads_g at 6 is 6 CR a kilogram, and the shop rounds once for the whole amount.
+//
 // Every id MUST be an item in data/items.csv. The vendor offers only goods
 // that are both, so a trade good that is not an item is silently never
 // sold; 140 of 300 were until 2026-10-04 (BUG-143). The economy test
@@ -125,18 +128,19 @@
     (id: "stone_brick_0",     name: "Stone Brick",        category: "processed",       base_value: 3,    weight_kg: 3.0,   description: "Rectangular block for masonry walls and foundations"),
     (id: "concrete_block_0",  name: "Concrete Block",     category: "processed",       base_value: 4,    weight_kg: 12.0,  description: "Poured and cured cement block"),
     (id: "glass_pane_0",      name: "Glass Pane",         category: "processed",       base_value: 8,    weight_kg: 2.0,   description: "Transparent silica sheet for windows and optics"),
-    (id: "copper_ingot_0",    name: "Copper Ingot",       category: "processed",       base_value: 10,   weight_kg: 2.0,   description: "Smelted copper bar for wiring and alloys"),
-    (id: "tin_ingot_0",       name: "Tin Ingot",          category: "processed",       base_value: 10,   weight_kg: 2.0,   description: "Smelted tin bar for bronze and solder"),
-    (id: "bronze_ingot_0",    name: "Bronze Ingot",       category: "processed",       base_value: 14,   weight_kg: 2.5,   description: "Copper-tin alloy, durable and corrosion-resistant"),
-    (id: "iron_ingot_0",      name: "Iron Ingot",         category: "processed",       base_value: 12,   weight_kg: 3.0,   description: "Smelted iron bar, backbone of industry"),
-    (id: "steel_ingot_0",     name: "Steel Ingot",        category: "processed",       base_value: 20,   weight_kg: 3.0,   description: "Iron-carbon alloy, superior strength"),
-    (id: "aluminum_ingot_0",  name: "Aluminum Ingot",     category: "processed",       base_value: 15,   weight_kg: 1.0,   description: "Lightweight refined aluminum bar"),
-    (id: "titanium_ingot_0",  name: "Titanium Ingot",     category: "processed",       base_value: 75,   weight_kg: 1.5,   description: "High-strength lightweight metal bar"),
-    (id: "silver_ingot_0",    name: "Silver Ingot",       category: "processed",       base_value: 50,   weight_kg: 2.5,   description: "Refined silver bar for electronics and jewelry"),
-    (id: "gold_ingot_0",      name: "Gold Ingot",         category: "processed",       base_value: 120,  weight_kg: 3.0,   description: "Refined gold bar, excellent conductor"),
-    (id: "platinum_ingot_0",  name: "Platinum Ingot",     category: "processed",       base_value: 200,  weight_kg: 3.5,   description: "Refined platinum bar for catalysts and high-end components"),
-    (id: "rubber_sheet_0",    name: "Rubber Sheet",       category: "processed",       base_value: 8,    weight_kg: 1.0,   description: "Vulcanized rubber for seals, tires, and insulation"),
-    (id: "plastic_sheet_0",   name: "Plastic Sheet",      category: "processed",       base_value: 6,    weight_kg: 0.5,   description: "Molded polymer for lightweight parts"),
+    (id: "copper_beads_g",    name: "Copper Beads",       category: "processed",       base_value: 4,    weight_kg: 0.001, description: "Small copper balls, by the kilogram, for wiring and alloys"),
+    (id: "tin_beads_g",       name: "Tin Beads",          category: "processed",       base_value: 5,    weight_kg: 0.001, description: "Small tin balls, by the kilogram, for bronze and solder"),
+    (id: "bronze_beads_g",    name: "Bronze Beads",       category: "processed",       base_value: 6,    weight_kg: 0.001, description: "Copper-tin alloy, by the kilogram, durable and slow to corrode"),
+    (id: "iron_beads_g",      name: "Iron Beads",         category: "processed",       base_value: 4,    weight_kg: 0.001, description: "Small iron balls, by the kilogram, the backbone of industry"),
+    (id: "steel_beads_g",     name: "Steel Beads",        category: "processed",       base_value: 6,    weight_kg: 0.001, description: "Small steel balls, by the kilogram, for strong parts"),
+    (id: "aluminum_beads_g",  name: "Aluminum Beads",     category: "processed",       base_value: 15,   weight_kg: 0.001, description: "Small aluminum balls, by the kilogram, for light parts"),
+    (id: "titanium_beads_g",  name: "Titanium Beads",     category: "processed",       base_value: 37,   weight_kg: 0.001, description: "Small titanium balls, by the kilogram, strong and light"),
+    (id: "silver_beads_g",    name: "Silver Beads",       category: "processed",       base_value: 17,   weight_kg: 0.001, description: "Small silver balls, by the kilogram, for electronics and jewelry"),
+    (id: "gold_beads_g",      name: "Gold Beads",         category: "processed",       base_value: 24,   weight_kg: 0.001, description: "Small gold balls, by the kilogram, an excellent conductor"),
+    (id: "platinum_beads_g",  name: "Platinum Beads",     category: "processed",       base_value: 31,   weight_kg: 0.001, description: "Small platinum balls, by the kilogram, for catalysts"),
+    (id: "rubber_pellets_g",  name: "Rubber Pellets",     category: "processed",       base_value: 8,    weight_kg: 0.001, description: "Rubber grains, by the kilogram, for seals, tires and soles"),
+    (id: "plastic_pellets_g", name: "Plastic Pellets",    category: "processed",       base_value: 12,   weight_kg: 0.001, description: "Plastic grains, by the kilogram, for lightweight parts"),
+    (id: "glass_beads_g",     name: "Glass Beads",        category: "processed",       base_value: 3,    weight_kg: 0.001, description: "Clear glass beads, by the kilogram, for lenses and small glass parts"),
     (id: "cloth_bolt_0",      name: "Cloth Bolt",         category: "processed",       base_value: 5,    weight_kg: 1.0,   description: "Rolled length of woven cotton fabric"),
     (id: "linen_cloth_0",     name: "Linen Cloth",        category: "processed",       base_value: 6,    weight_kg: 0.3,   description: "Woven flax fabric, breathable"),
     (id: "leather_0",         name: "Leather",            category: "processed",       base_value: 12,   weight_kg: 1.0,   description: "Tanned hide, durable and flexible"),
@@ -145,7 +149,7 @@
     (id: "cement_0",          name: "Cement",             category: "processed",       base_value: 5,    weight_kg: 5.0,   description: "Powdered calcium silicate binding agent"),
     (id: "gasoline_0",        name: "Gasoline",           category: "processed",       base_value: 10,   weight_kg: 0.745, description: "A litre of petrol for spark-ignition engines and generators"),
     (id: "diesel_0",          name: "Diesel",             category: "processed",       base_value: 11,   weight_kg: 0.847, description: "A litre of diesel fuel for compression-ignition engines"),
-    (id: "wire_0",            name: "Copper Wire",        category: "processed",       base_value: 5,    weight_kg: 0.2,   description: "Drawn copper wire for electrical connections"),
+    (id: "copper_wire_g",     name: "Copper Wire",        category: "processed",       base_value: 17,   weight_kg: 0.001, description: "Drawn copper wire, by the kilogram, for electrical connections"),
     (id: "nail_box_0",        name: "Nail Box",           category: "processed",       base_value: 2,    weight_kg: 0.5,   description: "Steel fasteners, box of 100"),
     (id: "bolt_box_0",        name: "Bolts",              category: "processed",       base_value: 3,    weight_kg: 0.3,   description: "Steel bolt and nut sets, box of 50"),
     (id: "pipe_metal_0",      name: "Metal Pipe",         category: "processed",       base_value: 10,   weight_kg: 3.0,   description: "Hollow steel tube for plumbing and structure"),

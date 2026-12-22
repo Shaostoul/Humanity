@@ -83,7 +83,7 @@ fn vehicles(world: &hecs::World) -> Vec<String> {
 /// big for the backpack, is filed in home storage with the crafter's grade.
 /// Seen red before the fix: "the craft started: []" (left: 0, right: 1):
 /// refused, because the backpack alone was short. And against a split that
-/// took storage first: "titanium_ingot_0: the backpack is used first"
+/// took storage first: "titanium_beads_g: the backpack is used first"
 /// (left: 7, right: 2).
 #[test]
 fn a_vehicle_built_from_the_backpack_and_home_storage_uses_exactly_its_parts() {
@@ -93,7 +93,7 @@ fn a_vehicle_built_from_the_backpack_and_home_storage_uses_exactly_its_parts() {
     let split = |i: usize, need: u32| if i == 0 { (need + 2, 5) } else { (need / 2, need - need / 2 + 3) };
     for (i, (id, need)) in bill.iter().enumerate() {
         let (pack, home) = split(i, *need);
-        world.get::<&mut Inventory>(player).unwrap().add_item(id, pack, 999);
+        world.get::<&mut Inventory>(player).unwrap().add_item(id, pack, 1_000_000);
         put_in_storage(&data, id, home);
     }
     let mut sys = CraftingSystem::new();
@@ -129,7 +129,7 @@ fn a_craft_short_in_both_places_is_refused_and_spends_nothing() {
     let last = bill.len() - 1;
     for (i, (id, need)) in bill.iter().enumerate() {
         let (pack, home) = if i == last { (0, need - 1) } else { (need / 2, need - need / 2) };
-        world.get::<&mut Inventory>(player).unwrap().add_item(id, pack, 999);
+        world.get::<&mut Inventory>(player).unwrap().add_item(id, pack, 1_000_000);
         put_in_storage(&data, id, home);
     }
     let mut sys = CraftingSystem::new();

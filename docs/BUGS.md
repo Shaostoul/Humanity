@@ -10325,3 +10325,26 @@ he noticed the "2+ hour task".
 - **Cause**: a home design or ship file that does not load is moved aside at once (`quarantine`, `crates/humanity-ship/src/ship_structure.rs`), so that a Save of the default never takes the place of a player's only copy. Many tests load the home design straight from the checkout's `data/`, and so do dev runs, so a file caught half-written was renamed under the person writing it.
 - **Fix**: inside a git checkout (the nearest folder above holding `.git`, a folder in a clone or a file in a worktree) a file that does not load stays where it is, and the log says so. A player's install folder is no checkout and moves the file aside as before. What the rename protected is now held by the Save itself, everywhere: `save_assembled` refuses to write over a design file that does not load, naming the file and the line, which also covers a file that stopped loading after the game had read it (the rename never did). `docs/design/home-and-ship-structure.md` 2.9.
 - **Held by**: `crates/humanity-ship/src/ship_structure.rs` `bug_615_a_broken_file_in_a_checkout_is_left_where_it_is` (a clone and a worktree in scratch folders, and the repository's own `data/` counted as in a checkout; seen red, 2026-12-20: "the checkout's broken home design was renamed (clone)") and `bug_615_a_save_never_writes_over_a_design_that_does_not_load` (seen red, 2026-12-22, without the check: it answered "Saved your home."). A scratch folder that is no checkout still moves the file aside: `an_unparseable_file_is_quarantined_not_left_to_be_clobbered`.
+
+## BUG-NEW: 21 recipes gave something else than their name, and 53 made more than went in (FIXED 2026-12-22, found 2026-12-22)
+
+**What a player met.** "Draw Optical Fiber" gave copper wire, "Synthesize Aerogel" plastic sheets,
+"Assemble Grenade" flares, "Build Reinforced Wall" two of the four concrete blocks it had just taken, and
+each of the eight "Enchant" recipes ate platinum or gold and handed back some of the plain metal it was
+fed, with nothing enchanted. Beside them, 53 recipes made matter: 64 kg of parts became a 2,000 kg pickup
+truck, 37 kg a 500 kg rover, and a water purifier made 2 kg of water out of 1.
+
+**Why.** Every item was a count, so no check ever weighed a recipe, and a recipe whose product had no item
+was pointed at the nearest item there was.
+
+**Fixed.** Metals, plastic, rubber, glass and wire are counted in grams
+(docs/design/ore-to-parts.md rung 1), every recipe's amounts come to what it makes, and
+`tests/recipe_mass_lint.rs` weighs all of them with no exceptions (seen red on the old files: "53 recipes
+cannot be weighed or make more than goes in"). The 21 that gave something else are gone:
+`assemble_circuit_board`, `craft_optical_fiber`, `craft_superconductor`, `craft_aerogel`, `craft_graphene`,
+`craft_aramid_sheet`, `craft_wall_reinforced`, `craft_roof_panel`, `craft_floor_tile`, `craft_grenade`,
+`craft_smoke_bomb`, `craft_fuel_cell`, `craft_flashlight` (a second one; `assemble_flashlight` stays) and the
+eight `enchant_` rows. Two that lost their item's name kept their work under the right one: firing porcelain
+and the ceramic composite now give ceramic plates. A real one comes back when its thing is an item that
+does something: optical fibre with the fibre machine (ore-to-parts.md rung 4), enchanting with
+`data/enchantments.csv`, which nothing reads yet.

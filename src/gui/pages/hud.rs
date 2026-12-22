@@ -2064,10 +2064,10 @@ pub fn draw_machine_recipe_selector(ctx: &egui::Context, theme: &Theme, state: &
                 home_acts::draw_card_controls(ui, theme, state);
                 // Container contents + Take (v0.731): deposits can be automatic
                 // (harvest surplus routes in), this is the withdraw path.
-                if let Some((_, name, qty)) = state.build.machine_card_container.clone() {
+                if let Some((id, name, qty)) = state.build.machine_card_container.clone() {
                     ui.horizontal(|ui| {
                         ui.label(
-                            RichText::new(format!("Holds: {}x {}", qty, name))
+                            RichText::new(format!("Holds: {}", humanity_core::amount::named(&id, qty, &name)))
                                 .size(theme.font_size_small)
                                 .color(theme.text_primary()),
                         );
@@ -2116,7 +2116,7 @@ pub fn draw_machine_recipe_selector(ctx: &egui::Context, theme: &Theme, state: &
                 let storable = state.build.machine_card_storable.clone();
                 for (id, name, qty) in storable {
                     ui.horizontal(|ui| {
-                        if crate::gui::widgets::Button::secondary(&format!("Store {}x {}", qty, name))
+                        if crate::gui::widgets::Button::secondary(&format!("Store {}", humanity_core::amount::named(&id, qty, &name)))
                             .tooltip("Pour this from your backpack into the vessel \
                                       (as much as fits).")
                             .show(ui, theme)

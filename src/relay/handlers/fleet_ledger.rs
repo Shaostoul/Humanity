@@ -246,11 +246,13 @@ impl LedgerData {
 
     /// What one unit of `kind` (about `item_id`, for an item) is worth now, CR; None when it
     /// has no price (an item that is no trade good, or a good the file names that is gone).
+    /// A material is counted in grams and its value is per kilogram (humanity_core::amount).
     pub fn unit_price(&self, kind: &KindDef, item_id: &str) -> Option<f64> {
+        let each = |id: &str, base: f64| base / f64::from(humanity_core::amount::price_unit(id));
         match &kind.price {
             Price::Fixed(v) => Some(*v),
-            Price::OfGood(id) => self.goods.get(id).map(|g| g.base_value),
-            Price::OfItem => self.goods.get(item_id).map(|g| g.base_value),
+            Price::OfGood(id) => self.goods.get(id).map(|g| each(id, g.base_value)),
+            Price::OfItem => self.goods.get(item_id).map(|g| each(item_id, g.base_value)),
         }
     }
 
@@ -397,7 +399,8 @@ pub fn give(world: &GameWorld, db: &Storage, key: &str, raw: &serde_json::Value)
     if item_id.is_empty() || item_id.len() > 64 {
         return fail("bad_item");
     }
-    let max = world.fleet_ledger.file.max_give_quantity;
+    // The most at once is a count of things, or that many kilograms of a material counted in grams.
+    let max = world.fleet_ledger.file.max_give_quantity.saturating_mul(humanity_core::amount::price_unit(&item_id));
     let quantity = raw.get("quantity").and_then(|v| v.as_u64()).unwrap_or(0);
     if quantity == 0 || quantity > u64::from(max) {
         let mut r = fail("bad_quantity");

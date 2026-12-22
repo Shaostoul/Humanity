@@ -109,7 +109,7 @@ it is a word every player already knows. Both pages read the same how-to files.
 
 The project's terminology already defines a **Recipe** as "a deterministic transformation of
 inputs into outputs that declares time, requirements, and byproducts" (docs/design/terminology.md).
-That is an *outcome*: two iron ore and one coal become one ingot in ten seconds at a smelter. A
+That is an *outcome*: two iron ore and one coal become 5 kg of iron in ten seconds at a smelter. A
 how-to is a *method*: the steps a person follows. The two fit together without either being
 stretched:
 

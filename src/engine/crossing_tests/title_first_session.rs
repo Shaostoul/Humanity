@@ -182,7 +182,7 @@ fn a_relaunch_after_a_server_or_no_pairing_keeps_the_shared_world() {
 ///
 /// Seen red 2026-10-12 with `boot` reading offline_home.json for the server pairing too (its
 /// `open_slot` given your own home's slot, as the boot before increment 6 always read): "a
-/// relaunch on a server pairing loaded your own home's save: [(\"gold_ingot_0\", 7)]".
+/// relaunch on a server pairing loaded your own home's save: [(\"gold_beads_g\", 7)]".
 #[test]
 fn a_relaunch_on_a_server_pairing_loads_that_servers_save() {
     use humanity_systems::persistence::{save_world, slot_path, SaveSlot, WorldSave};
@@ -198,7 +198,7 @@ fn a_relaunch_on_a_server_pairing_loads_that_servers_save() {
     let config = as_loaded(&state);
     // Your own home, with its gold; the server's save, a Cabin with its water.
     let mut own = WorldSave::new_offline("My Homestead", "homestead");
-    own.inventory = vec![("gold_ingot_0".into(), 7)];
+    own.inventory = vec![("gold_beads_g".into(), 7)];
     own.progress_saved = true;
     save_world(&slot_path(&saves, &SaveSlot::Offline), &own).unwrap();
     let slot = SaveSlot::Server { server: "https://server.example".into(), identity: "ab".repeat(32) };

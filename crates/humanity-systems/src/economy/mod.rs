@@ -20,7 +20,9 @@ use std::collections::HashMap;
 
 /// One tradeable good's base value (a data/trade_goods.ron row). NPC prices
 /// derive from base_value per the file's own formulas: vendors SELL at 1.25x
-/// (25 percent markup) and BUY at 0.5x (they need margin).
+/// (25 percent markup) and BUY at 0.5x (they need margin). A price is for one of
+/// a thing counted each and for one KILOGRAM of a material counted in grams
+/// (`humanity_core::amount`), so a gram of steel never costs a whole credit.
 #[derive(Debug, Clone, Deserialize)]
 pub struct TradeGood {
     pub id: String,
@@ -87,33 +89,37 @@ impl TradeGoodsRegistry {
         self
     }
 
-    /// The least the parts of one `id` cost at the post, bought or made from
-    /// goods bought there; None when nothing it sells can be made into `id`.
+    /// The least the parts of one `id` cost at the post (of one kilogram, for a
+    /// material), bought or made from goods bought there; None when nothing it
+    /// sells can be made into `id`.
     pub fn parts_price(&self, id: &str) -> Option<f64> {
-        self.parts.get(id).copied()
+        self.parts.get(id).map(|each| each * f64::from(humanity_core::amount::price_unit(id)))
     }
 
     pub fn get(&self, id: &str) -> Option<&TradeGood> {
         self.goods.get(id)
     }
 
-    /// What an NPC vendor CHARGES the player (base x 1.25, rounded up, min 1).
+    /// What an NPC vendor CHARGES the player for one, or for one kilogram of a
+    /// material (base x 1.25, rounded up, min 1).
     pub fn vendor_sell_price(&self, id: &str) -> Option<i64> {
         self.get(id).map(|g| ((g.base_value as f64 * 1.25).ceil() as i64).max(1))
     }
 
-    /// What an NPC vendor PAYS the player (base x 0.5, rounded down): the
-    /// price of an ungraded or standard good.
+    /// What an NPC vendor PAYS the player for one, or for one kilogram of a
+    /// material (base x 0.5, rounded down): the price of an ungraded or
+    /// standard good, before the parts limit (`vendor_buy_price_graded`).
     pub fn vendor_buy_price(&self, id: &str) -> Option<i64> {
         self.get(id).map(|g| (g.base_value as f64 * 0.5).floor() as i64)
     }
 
-    /// What an NPC vendor PAYS for one `id` of craft grade `quality` (0 =
-    /// ungraded), by `parts::graded_pay`: the standard price for ungraded and
-    /// standard goods, a lower grade's multiple of it below standard, and above
-    /// standard the grade's multiple up to a ceiling set by the parts price
-    /// (BUG-146). None when the vendor does not trade `id`, or does not buy
-    /// that grade at all (defective). `levels` None: everything is ungraded.
+    /// What an NPC vendor PAYS for one `id` (one kilogram of a material) of
+    /// craft grade `quality` (0 = ungraded), by `parts::graded_pay`: the
+    /// standard price for ungraded and standard goods, a lower grade's multiple
+    /// of it below standard, the grade's multiple above, and never more than
+    /// the parts cost (BUG-146). None when the vendor does not trade `id`, or
+    /// does not buy that grade at all (defective). `levels` None: everything is
+    /// ungraded.
     pub fn vendor_buy_price_graded(
         &self,
         id: &str,
@@ -125,6 +131,24 @@ impl TradeGoodsRegistry {
         let quality = crate::cooking::craft_grade(id, quality);
         let m = levels.map_or(1.0, |l| l.price_multiplier(quality));
         parts::graded_pay(standard, self.parts_price(id), m)
+    }
+
+    /// The credits `qty` of `id` come to at `unit_price` for one of them (one
+    /// kilogram of a material), rounded in the post's favour: up when it
+    /// charges, down when it pays, once for the whole sale.
+    fn total(id: &str, unit_price: i64, qty: u32, charging: bool) -> i64 {
+        let (gross, unit) = (unit_price * i64::from(qty), i64::from(humanity_core::amount::price_unit(id)));
+        if charging { (gross + unit - 1) / unit } else { gross / unit }
+    }
+
+    /// What the post charges for `qty` of `id`.
+    pub fn charge(&self, id: &str, qty: u32) -> Option<i64> {
+        self.vendor_sell_price(id).map(|p| Self::total(id, p, qty, true))
+    }
+
+    /// What the post pays for `qty` of `id` at grade `quality`.
+    pub fn pay(&self, id: &str, qty: u32, quality: u8, levels: Option<&crate::crafting::quality::QualityLevels>) -> Option<i64> {
+        self.vendor_buy_price_graded(id, quality, levels).map(|p| Self::total(id, p, qty, false))
     }
 
     pub fn len(&self) -> usize {
@@ -300,10 +324,7 @@ pub fn vendor_buy(
     item_id: &str,
     qty: u32,
 ) -> Result<String, String> {
-    let price = goods
-        .vendor_sell_price(item_id)
-        .ok_or_else(|| format!("{item_id} is not traded here"))?;
-    let total = price * qty as i64;
+    let total = goods.charge(item_id, qty).ok_or_else(|| format!("{item_id} is not traded here"))?;
     if *credits < total {
         return Err(format!("Not enough credits ({total} CR needed)"));
     }
@@ -317,12 +338,17 @@ pub fn vendor_buy(
         return Err("Not enough room in your pack".to_string());
     }
     *credits -= total;
-    Ok(format!("Bought {qty}x {item_id} for {total} CR"))
+    Ok(format!("Bought {} for {total} CR", receipt_words(goods, item_id, qty)))
 }
 
-/// Sell `qty` of `item_id` to an NPC vendor: removes the items, pays 0.5x base
-/// for an ungraded or standard good, and for a graded one what
-/// `TradeGoodsRegistry::vendor_buy_price_graded` says (BUG-146).
+/// What a receipt says was sold: "2 Iron Ore", "3.5 kg Steel Beads".
+fn receipt_words(goods: &TradeGoodsRegistry, item_id: &str, qty: u32) -> String {
+    humanity_core::amount::named(item_id, qty, goods.get(item_id).map_or(item_id, |g| &g.name))
+}
+
+/// Sell `qty` of `item_id` to an NPC vendor: removes the items and pays what
+/// `TradeGoodsRegistry::pay` says (0.5x base, a grade's multiple of it, and
+/// never more than the parts cost).
 pub fn vendor_sell(
     inv: &mut crate::inventory::Inventory,
     credits: &mut i64,
@@ -338,7 +364,7 @@ pub fn vendor_sell(
     // One grade at a time, at that grade's price (2026-09-26): a good hammer
     // fetches more than a poor one, and defective goods are not bought. Above
     // standard, never more than the parts cost at the post (BUG-146).
-    let Some(price) = goods.vendor_buy_price_graded(item_id, quality, levels) else {
+    let Some(total) = goods.pay(item_id, qty, quality, levels) else {
         return Err("The vendor will not buy defective goods: scrap or recycle them.".to_string());
     };
     let have: u32 = inv
@@ -349,12 +375,11 @@ pub fn vendor_sell(
         .map(|s| s.quantity)
         .sum();
     if have < qty {
-        return Err(format!("You only have {have}x {item_id}"));
+        return Err(format!("You only have {}", receipt_words(goods, item_id, have)));
     }
     inv.remove_graded(item_id, qty, quality);
-    let total = price * qty as i64;
     *credits += total;
-    Ok(format!("Sold {qty}x {item_id} for {total} CR"))
+    Ok(format!("Sold {} for {total} CR", receipt_words(goods, item_id, qty)))
 }
 
 /// Economy system: manages credits, passive income, and market pricing.
@@ -492,7 +517,7 @@ mod tests {
 
     /// What the vendor pays for a trade good (nothing for anything else).
     fn vendor_pays(goods: &TradeGoodsRegistry, id: &str) -> f64 {
-        goods.vendor_buy_price(id).unwrap_or(0) as f64
+        parts::standard_each(goods, id)
     }
 
     /// The cheapest credits-to-item cost of every item a player can get for
@@ -577,8 +602,8 @@ mod tests {
     /// BUG-145 (2026-10-04): no recipe turns goods the vendor sells into goods
     /// it buys back for more, which would be an endless money loop at any
     /// trading post. The vendor charges `vendor_sell_price` (1.25x base,
-    /// rounded up) and pays `vendor_buy_price` (0.5x base, rounded down), the
-    /// same two functions `vendor_buy` and `vendor_sell` settle with, and it
+    /// rounded up) and pays `pay` (0.5x base, rounded down, and never more than
+    /// the parts cost), what `vendor_buy` and `vendor_sell` settle with, and it
     /// stocks the goods src/lib.rs puts in its catalog: trade goods that are
     /// also items.csv items. Recipes are read by RecipeRegistry::from_csv,
     /// the runtime's own loader.
@@ -616,8 +641,9 @@ mod tests {
     #[test]
     fn no_recipe_resells_for_more_than_its_inputs_cost() {
         let items = shipped_items();
-        let goods = shipped_goods();
         let recipes = shipped_recipes();
+        // As the game loads it: with the parts prices, past which the post never pays (2026-12-22).
+        let goods = shipped_goods().with_parts_prices(&items, &recipes);
         assert!(recipes.recipes.len() >= 300, "expected the full recipe book, got {}", recipes.recipes.len());
         let (book, cheapest) = cheapest_costs(&items, &goods, &recipes);
 
@@ -626,7 +652,7 @@ mod tests {
         for r in &book {
             let Some(cost) = inputs_cost(r, &cheapest) else { continue };
             checked += 1;
-            let sells: f64 = r.outputs.iter().map(|(id, q)| vendor_pays(&goods, id) * *q as f64).sum();
+            let sells = r.outputs.iter().filter_map(|(id, q)| goods.pay(id, *q, 0, None)).sum::<i64>() as f64;
             if sells > cost + 1e-9 {
                 let bought: Option<f64> =
                     r.inputs.iter().map(|(id, q)| vendor_charge(&items, &goods, id).map(|c| c * *q as f64)).sum();
@@ -812,6 +838,27 @@ mod tests {
         assert!(credits > graded(4), "a masterwork fetches more than a good one");
         let left: Vec<u8> = inv.slots.iter().flatten().map(|s| s.quality).collect();
         assert_eq!(left, vec![1], "the defective one is still in the pack");
+    }
+
+    /// A MATERIAL IS PRICED BY THE KILOGRAM and paid for by the gram (ore-to-parts.md rung 1): the
+    /// whole sale is rounded once, up when the post charges and down when it pays, so 20 g is never
+    /// free to buy, never worth a whole credit to sell, and many small sales never beat one big one.
+    #[test]
+    fn a_material_is_priced_by_the_kilogram_and_paid_for_by_the_gram() {
+        use crate::inventory::Inventory;
+        let ron = r#"[(id: "steel_beads_g", name: "Steel Beads", base_value: 8), (id: "hammer_0", name: "Hammer", base_value: 15)]"#;
+        let goods = TradeGoodsRegistry::from_ron(ron.as_bytes()).unwrap();
+        assert_eq!((goods.vendor_sell_price("steel_beads_g"), goods.vendor_buy_price("steel_beads_g")), (Some(10), Some(4)), "a kilogram");
+        assert_eq!([20, 1_000, 1_050, 3_500].map(|g| goods.charge("steel_beads_g", g).unwrap()), [1, 10, 11, 35]);
+        assert_eq!([20, 249, 250, 3_500].map(|g| goods.pay("steel_beads_g", g, 0, None).unwrap()), [0, 0, 1, 14]);
+        assert_eq!((goods.charge("hammer_0", 2), goods.pay("hammer_0", 2, 0, None)), (Some(38), Some(14)), "a thing counted each, as ever");
+
+        let (mut inv, mut credits) = (Inventory::new(4), 100i64);
+        let said = vendor_buy(&mut inv, &mut credits, &goods, None, "steel_beads_g", 3_500).unwrap();
+        assert_eq!((said.as_str(), credits), ("Bought 3.5 kg Steel Beads for 35 CR", 65));
+        assert_eq!(vendor_sell(&mut inv, &mut credits, &goods, "steel_beads_g", 4_000, 0, None), Err("You only have 3.5 kg Steel Beads".to_string()));
+        assert_eq!(vendor_sell(&mut inv, &mut credits, &goods, "steel_beads_g", 3_500, 0, None).unwrap(), "Sold 3.5 kg Steel Beads for 14 CR");
+        assert_eq!((credits, inv.count_item("steel_beads_g")), (79, 0));
     }
 
     /// Buying charges the wallet + lands the items; refusals (broke, full pack)

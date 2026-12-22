@@ -66,11 +66,11 @@ impl AutoLine {
         match &self.state {
             AutoState::Working { pct } => format!("{name} — {pct}%"),
             AutoState::Starting => format!("{name} — starting"),
-            AutoState::Waiting { name: item, short, in_drum, .. } => {
+            AutoState::Waiting { item: id, name: item, short, in_drum } => {
                 let where_ = if *in_drum { "in its drum or home storage" } else { "in home storage" };
-                format!("{name} — waiting for {item} x{short} {where_}")
+                format!("{name} — waiting for {item} {} {where_}", humanity_core::amount::badge(id, *short))
             }
-            AutoState::Resting { name: item, keep, .. } => format!("{name} — {keep} {item} on hand, resting"),
+            AutoState::Resting { item: id, name: item, keep } => format!("{name} — {} on hand, resting", humanity_core::amount::named(id, *keep, item)),
             AutoState::PadFull => format!("{name} — pad full, line paused"),
             AutoState::InventoryFull => format!("{name} — inventory full"),
             AutoState::NoHome => format!("{name} — no home inventory"),
@@ -118,8 +118,8 @@ mod tests {
         assert_eq!(line(wait).words(), "Smelt Iron — waiting for Iron Ore x2 in home storage");
         let drum = AutoState::Waiting { item: "crude_oil_0".into(), name: "Crude Oil".into(), short: 1, in_drum: true };
         assert_eq!(line(drum).words(), "Smelt Iron — waiting for Crude Oil x1 in its drum or home storage");
-        let rest = AutoState::Resting { item: "iron_ingot_0".into(), name: "Iron Ingot".into(), keep: 20 };
-        assert_eq!(line(rest).words(), "Smelt Iron — 20 Iron Ingot on hand, resting");
+        let rest = AutoState::Resting { item: "iron_beads_g".into(), name: "Iron Beads".into(), keep: 20_000 };
+        assert_eq!(line(rest).words(), "Smelt Iron — 20 kg of Iron Beads on hand, resting");
         assert_eq!(line(AutoState::PadFull).words(), "Smelt Iron — pad full, line paused");
         assert_eq!(line(AutoState::InventoryFull).words(), "Smelt Iron — inventory full");
         assert_eq!(line(AutoState::NoHome).words(), "Smelt Iron — no home inventory");

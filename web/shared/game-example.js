@@ -24,7 +24,8 @@ var GameExample = (function () {
 
   // Kilograms to a tenth, or to a hundredth under 0.1 kg, so a spoon never reads 0.0 kg.
   function kg(n) { return n > 0 && n < 0.1 ? n.toFixed(2) : (Math.round(n * 10) / 10).toFixed(1); }
-  function count(label, n) { return n > 1 ? t('crafting.item_count', { item: label, n: n }) : label; }
+  // A thing and how much of it there is, in amount.js's words: "Iron Beads 3.2 kg", "Bench x2", "Bench".
+  function count(label, n, id) { return n > 1 ? t('crafting.item_count', { item: label, n: Amount.badge(id, n) }) : label; }
 
   /** A tinted section with a heading that opens and closes it. */
   function section(id, titleKey, tint, fill) {
@@ -63,6 +64,7 @@ var GameExample = (function () {
   }
 
   function itemMeta(it) {
+    if (Amount.inGrams(it.id)) return Amount.amount(it.id, it.qty);
     return it.kg != null ? t('game_example.qty_kg', { n: it.qty, kg: kg(it.kg) }) : t('game_example.qty', { n: it.qty });
   }
 
@@ -153,7 +155,7 @@ var GameExample = (function () {
       data.asteroids.forEach(function (a) {
         var room = el('div', 'game-room');
         room.appendChild(el('div', 'game-room-name', a.name));
-        chips(room, a.ores.map(function (o) { return count(o.name, o.qty); }));
+        chips(room, a.ores.map(function (o) { return count(o.name, o.qty, o.id); }));
         b.appendChild(room);
       });
     }],
@@ -182,7 +184,7 @@ var GameExample = (function () {
       var ol = el('ol', 'game-steps');
       q.steps.forEach(function (s) { ol.appendChild(el('li', null, words(s))); });
       card.appendChild(ol);
-      var gets = q.rewards.map(function (r) { return t('quests.reward_item', { n: r.qty, item: r.name }); })
+      var gets = q.rewards.map(function (r) { return t('quests.reward_item', { n: Amount.amount(r.id, r.qty), item: r.name }); })
         .concat(q.xp.map(function (x) { return t('quests.reward_xp', { n: x.amount, skill: x.skill }); }));
       if (gets.length) card.appendChild(el('p', 'game-note', t('quests.reward_line', { list: gets.join(', ') })));
       b.appendChild(card);

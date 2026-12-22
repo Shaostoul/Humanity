@@ -47,7 +47,7 @@ valid_values = [
     "weapon",      # Held in hand, deals damage
     "furniture",   # Placed in the world, may have interaction (sit, sleep, store)
     "food",        # Consumable, restores hunger/health/buffs
-    "material",    # Raw or processed crafting ingredient (ore, ingot, plank)
+    "material",    # Raw or processed crafting ingredient (ore, metal beads, plank)
     "machine",     # Placed in the world, performs crafting/processing/power
     "vehicle",     # Drivable/pilotable transport
     "container",   # Stores other items (chest, barrel, locker)
@@ -75,7 +75,7 @@ examples = [
     "seed",         # plantable food items
     "grain",        # harvested grain crops
     "ore",          # raw mined material
-    "ingot",        # smelted metal
+    "feedstock",    # metal, plastic, rubber or glass as beads or pellets, counted in grams
 ]
 
 [fields.base_material]
@@ -93,7 +93,7 @@ examples = ["cotton", "steel", "oak", "glass", "rubber"]
 type = "float"
 required = true
 default = 1.0
-description = "Mass of one unit of this item in kilograms. Affects carry capacity and physics."
+description = "Mass of one unit of this item in kilograms. Affects carry capacity and physics. An item whose id ends in _g is counted in grams, so its weight is 0.001."
 constraints = "Must be > 0"
 examples = [0.2, 1.5, 25.0, 500.0]
 
@@ -193,7 +193,7 @@ how the item behaves in the physics engine and how durable it is over time."""
 
 recipes = """
 Items appear in recipes.csv as both inputs and outputs.
-  - As input:  the recipe consumes this item (e.g., iron_ingot_0 to craft a hammer)
+  - As input:  the recipe consumes this item (e.g., iron_beads_g to craft a hammer)
   - As output: the recipe produces this item (e.g., hammer_0 from a crafting recipe)
 An item can appear in many recipes. Check recipes.csv to see all uses."""
 

@@ -304,7 +304,7 @@ pub(crate) fn boot(opts: SimBootOptions) -> SimBoot {
     );
     // Live production status (v0.681): CraftingSystem writes one honest
     // line per auto machine each tick ("Assemble Rover — 42%", "waiting
-    // for Steel Ingot x6", "pad full, line paused"); the GUI shows them.
+    // for Steel Beads 170 kg", "pad full, line paused"); the GUI shows them.
     data_store.insert("auto_craft_status", std::sync::Mutex::new(Vec::<String>::new()));
     // The same lines as facts, by machine, for the Your home page (crafting::auto_lines, 2026-11-28).
     data_store.insert(humanity_systems::crafting::auto_lines::LINES_KEY, std::sync::Mutex::new(Vec::<humanity_systems::crafting::auto_lines::AutoLine>::new()));
@@ -349,7 +349,7 @@ pub(crate) fn boot(opts: SimBootOptions) -> SimBoot {
     // Quest progress events: action systems push "craft_<recipe>" /
     // "harvest_<crop>" keys; QuestSystem (registered after them) drains them
     // each frame to advance count-based Craft/Harvest objectives.
-    data_store.insert("quest_events", std::sync::Mutex::new(Vec::<String>::new()));
+    data_store.insert("quest_events", humanity_systems::quests::QuestEvents::default());
     // One-shot SFX channel for ECS systems (v0.985): construction /
     // crafting completions ding through here; see audio::sounds::
     // push_sfx_event + the drain in the audio frame-sync block.

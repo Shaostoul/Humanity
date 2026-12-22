@@ -4,6 +4,7 @@
 //! functions below (`primary_button`, `secondary_button`, `danger_button`)
 //! are kept as thin wrappers for existing call sites.
 
+pub mod amount_field; // One control for picking an amount: a count, or a weight of a material.
 pub mod button;
 pub mod row;
 // The app's own voice in the chat: its mark, which no network row can carry (2026-11-21).
@@ -163,6 +164,7 @@ use super::theme::Theme;
 
 // Re-export the universal button builder + variant enums so call sites only
 // need `use crate::gui::widgets;` and then write `widgets::Button::primary(…)`.
+pub use amount_field::amount_field;
 pub use button::{Button, ButtonSize, ButtonVariant};
 
 // Legacy free-function aliases now delegate to the universal Button builder.

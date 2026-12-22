@@ -2,13 +2,15 @@
 # All items available in the game world with volumetric physics data
 #
 # Column definitions:
-#   id                - Unique item identifier (snake_case, _0 suffix = default style)
+#   id                - Unique item identifier (snake_case, _0 suffix = default style). An id that ends in _g
+#                       is a material counted in GRAMS (steel_beads_g): weight_kg 0.001, and volume_l the
+#                       litres one gram takes (docs/design/ore-to-parts.md)
 #   name              - Display name shown to player
 #   category          - clothing, tool, weapon, furniture, food, material, machine, vehicle
 #   subcategory       - More specific grouping within category
 #   base_material     - Primary material_id this item is made from
 #   weight_kg         - Physical mass in kilograms
-#   stack_size        - Max stack count (1 = not stackable)
+#   stack_size        - Max stack count (1 = not stackable; grams for a material)
 #   durability        - Max durability points (0 = indestructible consumable)
 #   description       - Short description of the item
 #
@@ -240,8 +242,10 @@ wood_plank_0,Wood Plank,material,processed_wood,pine,2.5,20,0,Sawn flat lumber b
 stone_raw_0,Raw Stone,material,raw_stone,granite,5.0,10,0,Uncut natural rock chunk,solid,3.09
 stone_brick_0,Stone Brick,material,processed_stone,granite,3.0,20,0,Cut rectangular building block,solid,1.85
 iron_ore_0,Iron Ore,material,ore,iron,4.5,20,0,Unrefined ferrous mineral,solid,0.95
-iron_ingot_0,Iron Ingot,material,ingot,iron,3.0,20,0,Smelted iron bar,solid,0.64
-steel_ingot_0,Steel Ingot,material,ingot,steel,3.5,20,0,Forged steel bar,solid,0.74
+iron_beads_g,Iron Beads,material,feedstock,iron,0.001,1000000,0,Small iron balls counted by weight: they pour like sand and are melted into parts,solid,0.000212
+steel_beads_g,Steel Beads,material,feedstock,steel,0.001,1000000,0,Small steel balls counted by weight: what most strong parts are made from,solid,0.000212
+tin_beads_g,Tin Beads,material,feedstock,tin,0.001,1000000,0,Small tin balls counted by weight: for bronze and solder and plating,solid,0.000229
+bronze_beads_g,Bronze Beads,material,feedstock,bronze,0.001,1000000,0,Small copper-tin balls counted by weight: hard and slow to corrode,solid,0.00019
 copper_ore_0,Copper Ore,material,ore,copper,4.2,20,0,Unrefined cupric mineral,solid,0.78
 nickel_ore_0,Nickel Ore,material,ore,nickel,4.8,20,0,Unrefined nickel mineral,solid,0.90
 platinum_ore_0,Platinum Ore,material,ore,platinum,8.0,20,0,Unrefined platinum-group mineral,solid,0.62
@@ -249,14 +253,14 @@ gold_ore_0,Gold Ore,material,ore,gold,7.5,20,0,Gold-bearing mineral rock,solid,0
 silver_ore_0,Silver Ore,material,ore,silver,6.5,20,0,Argentite silver-bearing mineral,solid,1.03
 bauxite_0,Bauxite,material,ore,aluminum,3.8,20,0,The primary aluminum ore worldwide,solid,2.35
 rutile_0,Rutile,material,ore,titanium,5.2,20,0,Titanium dioxide mineral and the main titanium ore,solid,1.93
-nickel_ingot_0,Nickel Ingot,material,ingot,nickel,3.2,20,0,Smelted nickel bar,solid,0.60
-platinum_ingot_0,Platinum Ingot,material,ingot,platinum,6.5,20,0,Refined platinum bar,solid,0.51
-stainless_steel_ingot_0,Stainless Steel Ingot,material,ingot,stainless_steel,3.4,20,0,Corrosion-resistant steel alloy bar,solid,0.72
-copper_ingot_0,Copper Ingot,material,ingot,copper,2.8,20,0,Smelted copper bar,solid,0.52
-aluminum_ingot_0,Aluminum Ingot,material,ingot,aluminum,1.0,20,0,Smelted aluminum bar,solid,0.62
-titanium_ingot_0,Titanium Ingot,material,ingot,titanium,2.0,10,0,Smelted titanium bar,solid,0.74
-gold_ingot_0,Gold Ingot,material,ingot,gold,5.0,10,0,Refined gold bar,solid,0.43
-silver_ingot_0,Silver Ingot,material,ingot,silver,3.0,10,0,Refined silver bar,solid,0.48
+nickel_beads_g,Nickel Beads,material,feedstock,nickel,0.001,1000000,0,Small nickel balls counted by weight: for stainless steel,solid,0.000187
+platinum_beads_g,Platinum Beads,material,feedstock,platinum,0.001,1000000,0,Small platinum balls counted by weight: a rare metal that does not rust,solid,0.0000777
+stainless_steel_beads_g,Stainless Steel Beads,material,feedstock,stainless_steel,0.001,1000000,0,Small balls of rust-resistant steel counted by weight,solid,0.000211
+copper_beads_g,Copper Beads,material,feedstock,copper,0.001,1000000,0,Small copper balls counted by weight: for wire and motors and pipes,solid,0.000186
+aluminum_beads_g,Aluminum Beads,material,feedstock,aluminum,0.001,1000000,0,Small aluminum balls counted by weight: for light parts,solid,0.000617
+titanium_beads_g,Titanium Beads,material,feedstock,titanium,0.001,1000000,0,Small titanium balls counted by weight: strong and light,solid,0.00037
+gold_beads_g,Gold Beads,material,feedstock,gold,0.001,1000000,0,Small gold balls counted by weight: for contacts and jewelry,solid,0.0000864
+silver_beads_g,Silver Beads,material,feedstock,silver,0.001,1000000,0,Small silver balls counted by weight: for contacts and mirrors and jewelry,solid,0.000159
 coal_0,Coal,material,fuel,charcoal,1.3,30,0,Combustible carbon lump,dry_goods,5.42
 graphite_0,Graphite,material,fuel,carbon,1.1,30,0,Crystalline carbon from carbonaceous asteroids. Works as a smelting reducing agent like coal,dry_goods,0.87
 # Crude oil (2026-10-20): 1.25 L a unit (volume_l, what a vessel holds and what the refinery's recipe
@@ -288,7 +292,7 @@ cement_0,Cement,material,processed_stone,concrete,2.4,10,0,Portland cement powde
 concrete_block_0,Concrete Block,material,processed_stone,concrete,12.0,5,0,Cured modular building block,solid,8.33
 glass_pane_0,Glass Pane,material,processed,glass,2.5,10,0,Flat transparent glass sheet,solid,1.67
 rope_0,Rope,material,cordage,hemp,0.5,20,0,Braided hemp line 10m,solid,0.56
-wire_0,Wire,material,electrical,copper,0.3,30,0,Insulated copper wire spool,solid,0.06
+copper_wire_g,Copper Wire,material,electrical,copper,0.001,1000000,0,Copper wire off a spool and counted by weight,solid,0.000186
 nail_box_0,Nail Box,material,fastener,steel,0.5,20,0,Box of 100 steel nails,solid,0.11
 screw_box_0,Screw Box,material,fastener,steel,0.5,20,0,Box of 100 steel screws,solid,0.11
 bolt_box_0,Bolt Box,material,fastener,steel,0.8,20,0,Box of 50 steel bolts,solid,0.17
@@ -313,11 +317,12 @@ soil_bag_0,Soil Bag,material,agricultural,clay,5.0,5,0,Nutrient-enriched potting
 water_purified_0,Purified Water,material,liquid,ice,1.0,10,0,Filtered clean water jug,water,1.82
 ice_block_0,Ice Block,material,frozen,ice,10.0,5,0,Solid frozen water block,solid,18.2
 fiber_bundle_0,Fiber Bundle,material,raw,plant_fiber,0.5,20,0,Raw plant fiber bundle,solid,0.69
-rubber_sheet_0,Rubber Sheet,material,processed,rubber,1.0,10,0,Flat vulcanized rubber panel,solid,1.52
+rubber_pellets_g,Rubber Pellets,material,feedstock,rubber,0.001,1000000,0,Rubber grains counted by weight: pressed or printed into soles and seals and tires,solid,0.00152
+glass_beads_g,Glass Beads,material,feedstock,glass,0.001,1000000,0,Clear glass beads counted by weight: for lenses and small glass parts,solid,0.000667
 latex_0,Natural Rubber Latex,material,raw,rubber,1.0,10,0,Field latex tapped from a rubber tree; about a third of it by weight is rubber and the rest mostly water,liquid,1.02
 raw_rubber_0,Raw Rubber,material,processed,rubber,1.0,10,0,A sheet of set latex; soft and sticky until it is cured with sulfur and heat,solid,1.09
 sulfur_powder_0,Rubber Sulfur,material,chemical,hdpe,0.1,20,0,100 g of powdered sulfur for curing (vulcanizing) rubber,dry_goods,0.09
-plastic_sheet_0,Plastic Sheet,material,processed,hdpe,0.5,20,0,Flat polyethylene panel,solid,0.87
+plastic_pellets_g,Plastic Pellets,material,feedstock,hdpe,0.001,1000000,0,Plastic grains counted by weight: melted and molded or printed into parts,solid,0.00174
 carbon_fiber_sheet_0,Carbon Fiber Sheet,material,processed,carbon_fiber_mat,0.3,10,0,Woven carbon composite panel,solid,0.31
 glass_fiber_0,Glass Fiber Roving,material,processed,glass,2.4,10,0,Spool of continuous drawn glass filament,solid,2.00
 fiberglass_sheet_0,Fiberglass Sheet,material,processed,fiberglass,1.8,10,0,Rigid glass-reinforced polyester laminate panel,solid,1.00
@@ -399,7 +404,7 @@ radio_0,Radio,machine,communication,abs_plastic,1.5,1,120,Two-way voice transcei
 computer_terminal_0,Computer Terminal,machine,computing,aluminum,8.0,1,200,Networked computing workstation,solid,7.41
 printer_3d_0,3D Printer,machine,fabrication,steel,15.0,1,200,Additive manufacturing device,solid,4.78
 sawmill_0,Sawmill,machine,processing,steel,80.0,1,400,Powered lumber cutting station,solid,25.5
-smelter_0,Smelter,machine,processing,brick,70.0,1,400,Ore-to-ingot melting furnace,solid,92.1
+smelter_0,Smelter,machine,processing,brick,70.0,1,400,Furnace that melts metal out of ore,solid,92.1
 grain_mill_0,Grain Mill,machine,processing,granite,30.0,1,300,Seed-to-flour grinding mill,solid,27.8
 water_purifier_0,Water Purifier,machine,fluid,steel,10.0,1,200,Filtration water treatment unit,solid,3.18
 fuel_refinery_0,Fuel Refinery,machine,processing,steel,100.0,1,500,Crude oil distillation unit,solid,31.8
@@ -1236,7 +1241,7 @@ potassium_bicarbonate_0,Potassium Bicarbonate,material,agricultural,hdpe,0.454,1
 # Trade goods made into items (2026-10-04, BUG-143). data/trade_goods.ron listed these but they were not
 # items, and the vendor offers only goods that are both, so it never sold them. Each mass is the trade row's
 # own figure and the same order as a comparable row above (the ores beside iron_ore_0 and bauxite_0, the
-# ingots beside copper_ingot_0, the cloth beside cloth_bolt_0, the medkit beside medkit_0): game estimates,
+# cloth beside cloth_bolt_0, the medkit beside medkit_0): game estimates,
 # as are the stack sizes and the lockpick's and sextant's durability. The ores take their metal as
 # base_material as the ores above do, except uranium_ore_0, which is mostly rock. volume_l follows
 # scripts/gen-item-volumes.js with each base material's density from data/materials.csv: sulfur, saltpeter,
@@ -1259,8 +1264,6 @@ emerald_raw_0,Raw Emerald,material,gem,beryl,0.02,20,0,Uncut emerald: green bery
 # Organic and processed materials
 resin_0,Resin,material,raw,resin,0.5,20,0,Hardened tree sap: melted with charcoal into pitch glue and used to seal seams,solid,0.76
 plywood_0,Plywood,material,processed_wood,plywood,3.5,10,0,A panel of thin wood veneers glued crosswise under pressure for sheathing and furniture,solid,9.72
-tin_ingot_0,Tin Ingot,material,ingot,tin,2.0,20,0,Smelted tin bar for bronze and solder and plating,solid,0.46
-bronze_ingot_0,Bronze Ingot,material,ingot,bronze,2.5,20,0,Copper-tin alloy bar: hard and slow to corrode,solid,0.47
 steel_plate_0,Steel Plate,material,processed,steel,5.0,10,0,Flat rolled steel sheet for hulls and armor and construction,solid,1.06
 ceramic_plate_0,Ceramic Plate,material,processed,ceramic,1.5,10,0,Fired ceramic tile that resists heat: for heat shields and insulation and armor,solid,1.04
 linen_cloth_0,Linen Cloth,material,processed,linen,0.3,10,0,A length of fabric woven from flax fiber: cool and strong,solid,0.33

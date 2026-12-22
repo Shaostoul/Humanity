@@ -224,10 +224,15 @@ pub struct LeftPack {
 }
 
 impl LeftPack {
-    /// How many items it holds.
+    /// How many items it holds (a pile of one material is one).
     pub fn count(&self) -> u32 {
-        self.items.iter().map(|s| s.quantity).sum()
+        things(&self.items)
     }
+}
+
+/// How many things a list of stacks is.
+fn things(stacks: &[crate::inventory::ItemStack]) -> u32 {
+    stacks.iter().map(|s| humanity_core::amount::things(&s.item_id, s.quantity)).sum()
 }
 
 /// Where a death leaves the pack, worked out by the engine from where the player fell.
@@ -350,7 +355,7 @@ pub fn take_back(world: &mut hecs::World, pack: hecs::Entity, items: Option<&Ite
         let mut inv = world.get::<&mut Inventory>(p).ok()?;
         put_back(&mut inv, &mut contents, items)
     };
-    let left: u32 = contents.iter().map(|s| s.quantity).sum();
+    let left = things(&contents);
     if left == 0 {
         let _ = world.despawn(pack);
     } else if let Ok(mut lp) = world.get::<&mut LeftPack>(pack) {
@@ -367,7 +372,7 @@ fn put_back(inv: &mut Inventory, contents: &mut Vec<ItemStack>, items: Option<&I
         let max_stack = items.map_or(st.max_stack.max(1), |r| r.max_stack_for(&st.item_id));
         let volume = items.map_or(0.0, |r| r.volume_for(&st.item_id));
         let left = inv.add_item_worn(&st.item_id, st.quantity, max_stack, volume, st.wear, st.quality, st.age_s);
-        taken += st.quantity - left;
+        taken += humanity_core::amount::things(&st.item_id, st.quantity - left);
         st.quantity = left;
     }
     contents.retain(|s| s.quantity > 0);
