@@ -198,8 +198,9 @@ fn the_strip_shows_only_where_the_realms_do() {
     let shown = part_id(&testing.id);
     let at = ctx.read_response(shown).expect("Testing has its button").rect;
     assert!(at.left() >= -0.5 && at.right() <= PHONE.x + 0.5, "the page on screen is in view: {at:?}");
-    let word = place_of(&out, humanity_core::i18n::t_dyn(&testing.label));
-    assert!(word.is_some_and(|p| at.contains(p)), "their names shown: {word:?} in {at:?}");
+    // The bar at the top names the page too, so any of them may be the strip's.
+    let words = places_of(&out, humanity_core::i18n::t_dyn(&testing.label));
+    assert!(words.iter().any(|p| at.contains(*p)), "their names shown: {words:?} in {at:?}");
     for (beside, buttons) in [(false, 3), (true, 0)] {
         let (ctx, theme, _p) = app(false);
         let mut state = on(TopBar::Corners, &calendar);
@@ -249,12 +250,19 @@ fn how_buttons_show_sets_the_bar_in_force() {
 
 /// The middle of the first text reading `words` in the frame.
 fn place_of(out: &egui::FullOutput, words: &str) -> Option<egui::Pos2> {
-    fn find(s: &egui::Shape, words: &str) -> Option<egui::Pos2> {
+    places_of(out, words).first().copied()
+}
+
+/// The middle of every text reading `words` in the frame, in the order they were drawn.
+fn places_of(out: &egui::FullOutput, words: &str) -> Vec<egui::Pos2> {
+    fn find(s: &egui::Shape, words: &str, found: &mut Vec<egui::Pos2>) {
         match s {
-            egui::Shape::Vec(v) => v.iter().find_map(|s| find(s, words)),
-            egui::Shape::Text(t) if t.galley.text() == words => Some(t.visual_bounding_rect().center()),
-            _ => None,
+            egui::Shape::Vec(v) => v.iter().for_each(|s| find(s, words, found)),
+            egui::Shape::Text(t) if t.galley.text() == words => found.push(t.visual_bounding_rect().center()),
+            _ => {}
         }
     }
-    out.shapes.iter().find_map(|s| find(&s.shape, words))
+    let mut found = Vec::new();
+    out.shapes.iter().for_each(|s| find(&s.shape, words, &mut found));
+    found
 }
