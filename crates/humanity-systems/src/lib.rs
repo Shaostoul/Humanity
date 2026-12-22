@@ -152,6 +152,8 @@ pub mod self_sufficiency;
 pub mod grow_machines;
 /// Ship life support: the home's air and the garden's water as closed loops (2026-09-26).
 pub mod life_support;
+/// The whole ship's air: each ring's plants, soil, people and machines in one balance (2026-12-21).
+pub mod ship_air;
 pub mod ship_power;
 /// The mess hall's counter away from a server: a free crew meal one a meal time, and drinking
 /// water, counted on the save (ship homes increment 6; the shared world's are the server's).

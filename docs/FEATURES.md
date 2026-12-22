@@ -6139,7 +6139,8 @@ Placeholder block bodies sized from real species mass.
   Short of either it makes less, then nothing; Settings > Gameplay > Farm animals: Realistic
   (it then sickens and dies, and stays dead across restarts: `WorldSave::herd_lost`) or
   Forgiving (production only). Yields are per real day at 1x (a hen every 26 h, a goat 3 L a
-  day, a sheep's fleece a year), timed in f64. The walk-up prompt says how the animal is and
+  day, a sheep's fleece a year), timed in f64. Each living animal breathes the home's air, its
+  carbon dioxide and oxygen by its weight (2026-12-22, `herd_breath`). The walk-up prompt says how the animal is and
   what it needs; Home > Animals lists the herd. Feed is drawn while the player is away, and
   nothing sickens then. Native: `crates/humanity-systems/src/animal_care.rs` (+ `_tests.rs`),
   `src/gui/pages/herd.rs`; data: `data/livestock/care.ron`, `hay_0` (items.csv, trade_goods.ron,
@@ -7614,6 +7615,17 @@ ledger"; designed in docs/design/ship-life-support.md section 8).
 - Native: `crates/humanity-systems/src/ship_power.rs` (`ShipFeed`, `ShipSupplyLedger`, `feed_watts`, `site_island`), `crates/humanity-systems/src/electrical.rs` (`ShipFeedReading`), `crates/humanity-systems/src/construction/mod.rs` (`wire_built_generators`), `src/engine/home_spawn.rs` (`spawn_home_feed_taps`), `crates/humanity-systems/src/crafting/away.rs` (`meter_away_reactor`)
 - Data: `data/ship_power.ron`, `data/blueprints/basic.ron` (`solar_panel`)
 - Tests: `crates/humanity-systems/src/ship_power_tests.rs`
+
+### The ship's own air: each ring's plants, people and machines in one balance (2026-12-21)
+Each ring of the ship keeps its own carbon dioxide, oxygen and humidity, worked out on the game clock from
+what grows, burns, rots and is eaten there, with condensers for the water and scrubbers as the backup.
+Everything is counted by area and by head, never plant by plant. It is saved with the game and starts a new
+one settled. The ring's animals are in it by count, three hens a home, with their methane. Rungs a and b:
+nothing on the ship reads it yet (its places still have ordinary air) and no page shows it; those are rungs c
+and d of docs/design/ship-life-support.md section 12.
+- Native: `crates/humanity-systems/src/ship_air.rs` (`ShipAirModel`, `ShipAir`, `ShipAirSystem`, `world_ship_rings`), `src/engine/registries.rs` (loads it with the registries, so saving the file in a running game reads it again)
+- Data: `data/ship/air.ron`
+- Tests: `crates/humanity-systems/src/ship_air_tests.rs`
 
 ### Home Machine Layout
 The data-driven machine layout for the 3D home: a catalog of machine types, placed instances + arrays

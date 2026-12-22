@@ -134,6 +134,8 @@ pub(crate) fn boot(opts: SimBootOptions) -> SimBoot {
     // like for now (Stage 1); occupancy + powered scrubbers + the power -> air -> Vitals
     // consequence are Stage 2.
     system_runner.register(humanity_systems::atmosphere::AtmosphereSystem::new());
+    // The ship's own air round the home, each ring's (2026-12-21, ship-life-support.md section 12).
+    system_runner.register(humanity_systems::ship_air::ShipAirSystem);
     system_runner.register(PlayerControllerSystem);
     data_store.insert("interaction_prompt", std::sync::Mutex::new(String::new()));
     // GUI -> ECS command channels (interior-mutable; the main loop writes
@@ -232,6 +234,7 @@ pub(crate) fn boot(opts: SimBootOptions) -> SimBoot {
     humanity_systems::farming::picking::register(&mut data_store); // harvest windows, Settings picking mode, Clear
     humanity_systems::farming::humidity::register(&mut data_store); // greenhouse air: its data and the home's room boxes
     humanity_systems::life_support::register(&mut data_store); // ship life support: the home's air and water loops
+    humanity_systems::ship_air::register(&mut data_store); // the whole ship's air, each ring's; its model comes with the registries
     humanity_systems::mining::register(&mut data_store); // the mining drone's running costs: its data, its state, the Mining panel's requests (first-hour audit S5)
     humanity_systems::farming::weeds::register(&mut data_store); // weeds: their data and the Hoe / Mulch request
     // Backpack <-> container transfers (organize-layer inventory): the GUI pushes

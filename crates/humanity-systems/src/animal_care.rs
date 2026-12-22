@@ -137,6 +137,59 @@ pub struct SpeciesCare {
     pub water: Limits,
     /// Hours short made up for every hour it is cared for (Realistic).
     pub recovery: f64,
+    /// What it breathes.
+    #[serde(default)]
+    pub breath: AnimalBreath,
+}
+
+/// What one animal of a species breathes a day, as it was measured (care.ron, THEIR BREATH).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AnimalBreath {
+    pub co2_l_day: f64,
+    pub at_kg: f64,
+    pub rq: f64,
+    pub methane_kg_year: f64,
+}
+
+/// Grams in a litre of carbon dioxide and of oxygen at 0 C and one atmosphere: their molar masses
+/// over the 22.414 L a mole of gas fills there.
+const CO2_G_L: f64 = 44.0095 / 22.414;
+const O2_G_L: f64 = 31.9988 / 22.414;
+
+impl AnimalBreath {
+    /// A day's breath of an animal weighing `kg`: grams of carbon dioxide out and of oxygen in. No
+    /// water: at most what it drinks (`water_l_day`), beside what a garden breathes out in an hour.
+    pub fn day(&self, kg: f64) -> crate::life_support::Breath {
+        if !(self.at_kg > 0.0 && kg > 0.0 && self.rq > 0.0) {
+            return Default::default();
+        }
+        let litres = self.co2_l_day * crate::det_math::powf(kg / self.at_kg, 0.75);
+        crate::life_support::Breath { co2_g_day: litres * CO2_G_L, o2_g_day: litres / self.rq * O2_G_L, water_g_day: 0.0 }
+    }
+
+    /// The methane its gut gives off, grams a day.
+    pub fn methane_g_day(&self) -> f64 {
+        self.methane_kg_year * 1000.0 / 365.0
+    }
+}
+
+/// What every living animal at the home breathes a day, together: the herd's part in the home's air
+/// (`life_support::HomeInputs::animals`). Nothing with no care data or no creatures loaded.
+pub fn herd_breath(world: &hecs::World, data: &DataStore) -> crate::life_support::Breath {
+    let (Some(cd), Some(creatures)) = (data.get::<CareData>(DATA_KEY), data.get::<crate::livestock::CreatureRegistry>("creature_registry")) else {
+        return Default::default();
+    };
+    let mut all = crate::life_support::Breath::default();
+    for (c, dead) in world.query::<(&Creature, Option<&Dead>)>().iter() {
+        if dead.is_some() {
+            continue;
+        }
+        if let (Some(sp), Some(def)) = (cd.species.get(&c.def_id), creatures.get(&c.def_id)) {
+            all = all.plus(sp.breath.day(f64::from(def.weight_kg)));
+        }
+    }
+    all
 }
 
 /// data/livestock/care.ron.

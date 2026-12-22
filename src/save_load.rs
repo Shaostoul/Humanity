@@ -1093,6 +1093,8 @@ pub(crate) fn save_home_at(
     save.machine_settings = humanity_systems::home_actions::settings_for_save(data);
     // So does the ship supply ledger (systems::ship_power): the reactor's kWh.
     save.ship_supply = humanity_systems::ship_power::ledger(data);
+    // And the ship's own air (systems::ship_air).
+    save.ship_air = humanity_systems::ship_air::for_save(data);
     // And the record of what each machine drew over its last game day (2026-10-22,
     // systems::day_energy), which the meters and the time away read.
     save.machine_day_energy = humanity_ship::machines::day_energy::for_save(world, data);
@@ -1564,6 +1566,8 @@ pub fn resume_home(
     // THE SHIP SUPPLY LEDGER comes back as saved; the time away adds to it
     // when the machines take it (crafting::away::meter_away_reactor).
     humanity_systems::ship_power::restore(data, &save.ship_supply);
+    // THE SHIP'S AIR comes back as saved, and catches up with the clock at its next step.
+    humanity_systems::ship_air::restore(data, &save.ship_air);
     // THE MESS HALL'S METER (ship homes increment 6) comes back as saved: meals are not taken
     // while you are away.
     restore_ship_meals(data, &save.ship_meals);
