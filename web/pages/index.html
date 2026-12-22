@@ -50,7 +50,7 @@
         "name": "HumanityOS",
         "url": "https://united-humanity.us",
         "applicationCategory": "UtilitiesApplication",
-        "operatingSystem": "Windows, macOS, Linux, Web",
+        "operatingSystem": "Windows, macOS, Linux, Android, Web",
         "license": "https://spdx.org/licenses/AGPL-3.0-or-later.html",
         "hasPart": [
           {
@@ -176,6 +176,9 @@
     .fd-note { color: var(--text-muted); font-size: var(--text-sm); margin: var(--space-xs) 0 0; }
 
     /* Start here */
+    /* A link ending in #start makes the browser focus the whole section: no ring round it. What can be
+       pressed inside it keeps its own. */
+    #start:focus { outline: none; }
     .fd-start-intro { color: var(--text-secondary); max-width: 52rem; margin: 0; }
     .fd-goals { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: var(--fd-gap); margin-top: var(--space-md); }
     .fd-tile[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-dim); }
@@ -247,7 +250,7 @@
     <p class="fd-mission" data-i18n="humanity.mission">End poverty. Unite humanity.</p>
     <p class="fd-what" data-i18n="front_door.what">One free app with two halves: everyday tools for real life (private chat, tasks, notes, a marketplace, votes, and a library of practical guides on food, water, power and first aid), and a 3D space game that teaches the same skills.</p>
     <p class="fd-facts" data-i18n="front_door.facts">No sign-up, no ads, nothing to buy. <span data-term="open_source">Open source</span>, built in the open since 2019.</p>
-    <p class="fd-facts fd-runs" data-i18n="front_door.runs">Use the tools here in your browser, or get the desktop app for Windows, Mac or Linux, which also holds the 3D game. Both are still being built.</p>
+    <p class="fd-facts fd-runs" data-i18n="front_door.runs">Use the everyday tools here in your browser, or as an app on your Android phone. The 3D game is only in the desktop app for Windows, Mac and Linux, which has the tools too. It is all still being built.</p>
 
     <div class="fd-search" role="search">
       <label class="fd-search-label" for="fd-q" data-i18n="front_door.search_label">What do you need?</label>

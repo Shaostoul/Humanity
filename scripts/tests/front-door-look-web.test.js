@@ -9,9 +9,10 @@
 //  2. Start here, once pressed, shows its question right under the button with every goal, and a goal its answer.
 //  3. A phone holds the page and the welcome step, whose name box does not cover its own Join button.
 //  4. A tile's hint is titled by the tile's name, not its two lines run together.
+//  5. The address united-humanity.us/#start opens the question, loaded fresh or typed with the page already open.
 //
 // Seen red 2026-12-22 on the front door before it (HOS_WEB_DIR): 1 "the name comes first", 3 "the hint covers Join",
-// 4 "Grow foodOn a balcony or a doorstep".
+// 4 "Grow foodOn a balcony or a doorstep", 5 (BUG-668) "typed with the page open: the question is open".
 
 'use strict';
 const test = require('node:test');
@@ -94,6 +95,26 @@ test('Start here shows its question under the button, and a goal its answer; a t
   assert.ok(d.order, 'under the button, over the menu');
   assert.equal(d.tip, word(goals[0].name), 'the hint is titled by the name');
   assert.ok(d.shown && d.open && d.chosen === 1, JSON.stringify(d));
+});
+
+test('the address /#start opens the question, its heading clear of the menu', { skip }, async () => {
+  const look = async () => {
+    await new Promise((r) => setTimeout(r, 1200)); // the smooth scroll
+    const sec = document.getElementById('start'), nav = document.querySelector('.hub-nav').getBoundingClientRect(), h = document.getElementById('fd-start-h').getBoundingClientRect();
+    return { open: !sec.hidden && h.height > 0, clear: h.top >= nav.bottom && h.bottom <= innerHeight, goals: sec.querySelectorAll('.fd-goal').length, ring: getComputedStyle(sec).outlineStyle };
+  };
+  for (const [w, tall] of [[1280, 900], [412, 915]]) {
+    await (await open(w, tall))(() => localStorage.clear()); // a goal another test chose would open it by itself
+    const fresh = await (await open(w, tall, '/#start'))(look);
+    assert.ok(fresh.open && fresh.clear && fresh.goals === goals.length, w + ' loaded fresh: ' + JSON.stringify(fresh));
+    assert.equal(fresh.ring, 'none', w + ': no focus ring round the whole question');
+    const run = await open(w, tall);
+    assert.ok(!(await run(() => !document.getElementById('start').hidden)), w + ': shut until asked for');
+    await run(() => { location.hash = '#start'; });
+    const typed = await run(look);
+    assert.ok(typed.open, w + ' typed with the page open: the question is open');
+    assert.ok(typed.clear, w + ' typed with the page open: ' + JSON.stringify(typed));
+  }
 });
 
 test('a phone holds the page and the welcome step, and its Join button can be seen', { skip }, async () => {
