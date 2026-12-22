@@ -378,6 +378,7 @@ pub(crate) fn removal_done(gs: &mut GuiState, id: &str, result: Result<(u64, Vec
             }
             if gs.chat.p2p_group_active_id == rec.group_id {
                 gs.chat.p2p_group_chat_epoch = epoch;
+                gs.chat.p2p_group_epoch_keys.insert(epoch, key.clone());
                 gs.chat.p2p_group_chat_epoch_key = Some(key);
             }
             gs.shell.pending_notices.push(gr::removed_line(&name, &rec.group_name));

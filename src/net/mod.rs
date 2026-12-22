@@ -39,6 +39,11 @@ pub mod keys;
 /// docs/design/chat-access.md): a channel not open to Anyone is served only that way.
 #[cfg(feature = "native")]
 pub mod chat_read;
+
+/// How long each server has asked this app to wait before it reads a conversation again (its 429's
+/// `Retry-After`): a room's and a private group's reads alike.
+#[cfg(feature = "native")]
+pub mod read_wait;
 /// What a received file is, said before it is opened (data/safety/file_risks.json, 2026-10-17).
 #[cfg(feature = "native")]
 pub mod file_risk;

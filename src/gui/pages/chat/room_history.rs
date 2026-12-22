@@ -41,6 +41,13 @@
 //! than its oldest line wait until reading back reaches their time (`commons_horizon`, BUG-570), so
 //! each page goes in above the top like any room's.
 //!
+//! A READ THAT FAILS IS SAID (BUG-613, 2026-12-21): the pump used to log it and leave the room as it
+//! was, empty when it had just been opened, which read as a room without messages. Now the top of the
+//! list says so ([`RoomFailed`], [`draw_top`]): refused for too many requests (429), the room is read
+//! again by itself once the server's wait is over (net/read_wait.rs), with no button, since asking
+//! during the wait makes it longer; any other failure is said with the server's own words, when it
+//! gave any, and Try again. The website's words and rules (BUG-590, `roomOpenFailed`).
+//!
 //! The website does the same (web/chat/chat-room-history.js `catchUpRoom` and `roomReadBack`; the
 //! visitor's read view, web/chat/read.js `loadOlder`).
 
@@ -82,6 +89,39 @@ pub(crate) struct ReadBack {
     /// list's scroll state, so a room opened just after the reader was at the top of another is drawn
     /// at its top: reading back answers the reader's own scroll up there, never that.
     pub(crate) seen_bottom: bool,
+}
+
+/// The open room's newest read failed (the module docs, A READ THAT FAILS IS SAID).
+pub(crate) struct RoomFailed {
+    /// The server room, and the server it is on (`norm_server_url`), as [`ReadBack`] names them.
+    channel: String,
+    server: String,
+    /// The server asked this app to wait: the room is read again when that is over.
+    busy: bool,
+    /// The server's own words for any other refusal ("" when it gave none, or was not reached).
+    why: String,
+}
+
+/// Note that the newest read of room `channel` failed with `e` (net/chat_read.rs's error), when that
+/// room is still the open one.
+fn note_failed(gs: &mut GuiState, channel: &str, e: &str) {
+    if history_channel(gs).as_deref() != Some(channel) {
+        return;
+    }
+    let busy = crate::net::read_wait::held(&gs.servers.server_url).is_some();
+    let why = e.strip_prefix("HTTP ").and_then(|rest| rest.split_once(": ")).map(|(_, words)| words.to_string()).unwrap_or_default();
+    gs.chat.room_failed = Some(RoomFailed { channel: channel.to_string(), server: crate::gui::pages::chat::norm_server_url(&gs.servers.server_url), busy, why });
+}
+
+/// Before the pump asks for anything: a failure of a room no longer open is dropped, and one the
+/// server asked to wait for is read again once the wait is over.
+fn read_failed_again(gs: &mut GuiState) {
+    let Some(f) = gs.chat.room_failed.as_ref() else { return };
+    if history_channel(gs).as_deref() != Some(f.channel.as_str()) || f.server != crate::gui::pages::chat::norm_server_url(&gs.servers.server_url) {
+        gs.chat.room_failed = None;
+    } else if f.busy && gs.chat.history_rx.is_none() && crate::net::read_wait::held(&gs.servers.server_url).is_none() {
+        gs.chat.history_fetched = false;
+    }
 }
 
 impl ReadBack {
@@ -140,6 +180,7 @@ pub(crate) const REACTIONS: usize = 500;
 /// service run the same fetch (moved from engine/net_route.rs `chat_history_pump`, base service rung
 /// 1 piece 1d, 2026-12-15).
 pub(crate) fn pump(gs: &mut GuiState) {
+    read_failed_again(gs);
     if !gs.chat.history_fetched
         && gs.chat.ws_client.as_ref().map_or(false, |c| c.is_connected())
         && !gs.servers.server_url.is_empty()
@@ -184,8 +225,14 @@ pub(crate) fn pump(gs: &mut GuiState) {
         match result {
             // Merged into what is shown: each line once, in its place, edits, reactions and pins
             // taken, a gap longer than one read marked (gui/pages/chat/room_history.rs).
-            Ok(body) => take_room(gs, &channel, &body),
-            Err(e) => log::warn!("Failed to fetch message history: {}", e),
+            Ok(body) => {
+                gs.chat.room_failed = None;
+                take_room(gs, &channel, &body);
+            }
+            Err(e) => {
+                log::warn!("Failed to fetch message history: {}", e);
+                note_failed(gs, &channel, &e);
+            }
         }
     }
     // Reset history_fetched when not connected so a NEW connection re-fetches.
@@ -344,6 +391,9 @@ pub(crate) fn trim(chat: &mut crate::gui::areas::chat::ChatArea, most: usize) {
 /// its way, one that could not be read (with Try again), or the room's first post reached. Nothing
 /// while more can be read and none is asked for yet, nor for a room not read back here.
 pub(crate) fn draw_top(ui: &mut egui::Ui, theme: &crate::gui::theme::Theme, gs: &mut GuiState) {
+    if draw_failed(ui, theme, gs) {
+        return;
+    }
     let Some(r) = gs.chat.read_back.as_ref() else { return };
     if history_channel(gs).as_deref() != Some(r.channel.as_str()) {
         return;
@@ -372,6 +422,36 @@ pub(crate) fn draw_top(ui: &mut egui::Ui, theme: &crate::gui::theme::Theme, gs: 
         }
     });
     ui.add_space(6.0);
+}
+
+/// The open room's newest read failed: why, at the top of its list, and Try again unless it is read
+/// again by itself. True when it was drawn.
+fn draw_failed(ui: &mut egui::Ui, theme: &crate::gui::theme::Theme, gs: &mut GuiState) -> bool {
+    use crate::gui::widgets::hint::Hint;
+    let Some(f) = gs.chat.room_failed.as_ref() else { return false };
+    if history_channel(gs).as_deref() != Some(f.channel.as_str()) {
+        return false;
+    }
+    let wait = f.busy.then(|| crate::net::read_wait::held(&gs.servers.server_url)).flatten();
+    let reading = gs.chat.history_rx.is_some() || (f.busy && wait.is_none());
+    let words = match wait {
+        Some(left) => {
+            ui.ctx().request_repaint_after(left.min(std::time::Duration::from_secs(1))); // the seconds, then the read
+            humanity_core::i18n::tf("chat.room_read_busy", &[("seconds", &left.as_secs_f32().ceil())])
+        }
+        None if reading => humanity_core::i18n::t("chat.rows.commons_loading").to_string(),
+        None => format!("{} {}", humanity_core::i18n::t("chat.room_read_failed"), f.why).trim_end().to_string(),
+    };
+    ui.add_space(6.0);
+    let again = ui.vertical_centered(|ui| {
+        ui.label(egui::RichText::new(words).size(theme.font_size_small).color(theme.text_muted()));
+        wait.is_none() && !reading && ui.button(humanity_core::i18n::t("chat.room_read_retry")).hint("chat.room_read_retry_hint").clicked()
+    });
+    if again.inner {
+        gs.chat.history_fetched = false; // the pump reads it
+    }
+    ui.add_space(6.0);
+    true
 }
 
 /// Chat history fetch + drain, one call per frame (extracted from the
@@ -715,3 +795,6 @@ pub(crate) fn take_pins(gs: &mut GuiState, channel: &str, list: &[Value]) {
 #[cfg(test)]
 #[path = "read_back_tests.rs"]
 pub(crate) mod read_back_tests; // its harness serves the Commons view's tests too (chat/commons_view_tests.rs)
+#[cfg(test)]
+#[path = "room_failed_tests.rs"]
+mod room_failed_tests;

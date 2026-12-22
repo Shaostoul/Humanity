@@ -20,6 +20,9 @@ third-party servers (Phase 4; only the operator's two servers federate).
 itself (two more places than the client doors); `RelayMessage` has 170 variants; account export is
 always on over HTTP, not the socket; the start's housekeeping order; the three `data/` folders that
 never restart the relay; the PRIORITIES citations name their block.
+**Checked against the code 2026-12-20 (BUG-614):** `RelayState` keeps no list of recent messages:
+the database is a message's one copy, every client reads a room from it (`load_channel_page`), and
+data/server-config.json has no `max_history`.
 
 ## 1. What it is for
 
@@ -263,7 +266,7 @@ of Rust must also pass `cargo check --features relay --no-default-features`
 
 | File | Format | Read | What it holds |
 |---|---|---|---|
-| `data/server-config.json` | JSON | once at start (restart to change) | `server_name`, `server_description`, `owner_key`, `max_connections` (default 500), `max_history` (messages kept in memory, default 500), `broadcast_capacity` (default 256), `reconnect_grace_secs` (a dropped player keeps their place, default 90), `features` (3.2), `funding` |
+| `data/server-config.json` | JSON | once at start (restart to change) | `server_name`, `server_description`, `owner_key`, `max_connections` (default 500), `broadcast_capacity` (default 256), `reconnect_grace_secs` (a dropped player keeps their place, default 90), `features` (3.2), `funding` |
 | `data/admin/actions.json` | JSON | compiled in (`include_str!`) | the admin action registry (section 4.2) |
 | `data/admin/ops_registry.json` | JSON | read by the apps | the Admin map: every owner task, in the app or not |
 | `data/server/default_channels.json` | JSON | compiled in | the channels every server makes (#global, #local, #announcements, #feedback) |

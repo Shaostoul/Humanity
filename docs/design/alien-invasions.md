@@ -32,6 +32,8 @@ section 6 (damage), [detection-sensing.md](detection-sensing.md) (the senses),
 
 > "what about interdimensional or extradimensional creatures? Other forms existence?" (2026-12-22, on what "demon-like" means)
 
+> "Oh, kind of like the aliens from the movie Titan AE." (2026-12-22, on beings made of energy)
+
 > "Just to specify there will be a PvP arena. However the lore of the story is humanity is united in peaceful harmony. We don't want humans doing anything reckless on the fleet ships but, by all means blow holes in the derelict alien station they're raiding." (2026-12-22)
 
 And on derelicts before the trap: "We could even do mock exploration missions of derelict stations to
@@ -240,13 +242,25 @@ Each has **one rule of its own**, which the crew learn by meeting it, and then i
 
 **Field-like: made of energy.** A glow that runs along cables, or wraps itself round a piece of metal
 and wears it.
+- *The feel he has in mind:* "Oh, kind of like the aliens from the movie Titan AE." What the plan takes
+  from that is an idea: **their craft and their bodies are the same stuff.** A craft can come apart into
+  a boarding party, and the party can flow back together into a craft. The film's people belong to its
+  studio, so ours share nothing else with them: not the name (it goes on `names_never.txt`), not the
+  blue see-through figures, not their ships' shapes, their ruler or their quarrel with humanity.
+- *Ours:* the colours of hot metal and polar lights, no faces, always moving, wrapped round something
+  solid and plain to see: a ring, a girder, a dead machine. They come from storms and stars, and they
+  follow current as moths follow a lamp.
 - *Its rule:* it cannot hold itself together, so it always rides on something. Take that away and it
-  goes out.
+  goes out. A craft of theirs is held by one large solid piece at its heart, and every body that leaves
+  it carries a small piece away.
 - *It notices* live current and radio. It does not see or hear you.
 - *It gets in* along cables and antennas. The warning: lamps dim and brighten slowly, radios hiss,
   compasses turn.
-- *What works:* clip an earthed cable to what it rides on, or cut the power. Lead it off with a live
-  cable somewhere else. If it came from a storm, show it the way back. Blows do nothing to it.
+- *What works:* blows and bullets go straight through the glow, and the game says so in words at the
+  first one: "Straight through. Hit what it rides on." The solid piece can be hit and broken with
+  anything, and then the glow goes out. Or clip an earthed cable to the piece, or cut the power. Lead it
+  off with a live cable somewhere else. If it came from a storm, show it the way back. So all four kinds
+  of answer (2.4) are there, and nobody is left holding a weapon that does nothing.
 - *Hostile?* Mostly it is a moth at a lamp. Some may live in Agartha's storm as neighbours (J).
 
 **Slice-like: only partly here.** Shapes that appear from nowhere, swell, shrink and are gone. Two
@@ -324,7 +338,7 @@ kinds. The other nine keep the variety.
 
 ```ron
 here: InSlices(stay_s: (2.0, 6.0), within_m: 30.0),  // or Always, or OnlyInCopies
-touched_by: [Blows, Pins],                           // or [Earthing], or []
+touched_by: [Blows, Pins],                           // or [Earthing, ItsCarrier], or []
 minds: OneEach,                                      // or OneForAll
 pace: 1.0,                                           // 2.0 is twice ours
 ```

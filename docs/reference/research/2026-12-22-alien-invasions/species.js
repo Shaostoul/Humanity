@@ -314,7 +314,7 @@ function answers(t) {
   if (t.has('m_one')) { a.fight.push('thin them out: fewer bodies, duller mind'); a.end.push('persuade one and you persuade all'); }
   if (t.has('sees_as_one')) a.hide.push('fool one and you fool them all');
   if (t.has('link')) a.place.push('jam the link, or shut doors between its bodies');
-  if (t.has('charged')) a.place.push('an earthed cable drains it');
+  if (t.has('charged')) { a.fight.push('break the solid piece it rides on'); a.place.push('an earthed cable drains it'); }
   if (t.has('feels_current')) a.hide.push('a live cable elsewhere as a lure');
   if (t.has('slice')) { a.fight.push('strike only while a piece is here'); a.place.push('pin a piece while it is here'); }
   if (t.has('feels_weight')) a.hide.push('keep still; swing a heavy load as a lure');
