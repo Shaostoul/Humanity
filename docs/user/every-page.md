@@ -12,8 +12,11 @@ button and the second row shows its pages instead, so you can look before you go
 The **Menu** button opens one list of every page. After the pages it has **Help**, the guidance for
 the page you were on (the same words as the sections below this guide links to), and **How buttons
 show**, where you choose pictures, names or both on the buttons and which top bar you use. With the
-four corners (on a computer; the website starts with them) there is no Menu button: each corner opens its own pages, and
-Help and How buttons show are at the end of System's corner, top right.
+four corners (on a computer; the website starts with them) there is no Menu button. Each corner opens
+a page of its own: Life your Profile, System Settings, Play Avatar and Society Humanity. Its other
+pages are the buttons beside it, and pages that belong together share one button, with a row across
+the top of the page to go between them (Planner, then Notes; Profile, then Wallet). Help and How
+buttons show are under **More**, the last button beside System, top right.
 
 Rest the pointer on any button or box and a short hint says what it does. On the website, reaching
 it with the Tab key shows the hint too, and a click or a tap closes it. A word underlined in colour
@@ -148,10 +151,10 @@ Pages you reach another way than the two rows.
 
 ## More help
 
-- **Help on each page**: the Menu's Help chapter (with the four corners, at the end of System's
-  corner), or the help button on the website. Each page's
+- **Help on each page**: the Menu's Help chapter (with the four corners, under **More**, the last
+  button beside System), or, on the website with the two rows, the help button. Each page's
   guidance is in `data/help/topics.json`, one file both apps read.
 - **New here?** [Getting started](getting-started.md) answers who, what, when, where, why and how.
 - **Your privacy on calls**: [privacy.md](privacy.md).
-- **Something not working?** The Bugs page, under Dev, sends a report to the people building
-  HumanityOS.
+- **Something not working?** The Bugs page, under Dev (with the four corners, a button of its own
+  beside System), sends a report to the people building HumanityOS.

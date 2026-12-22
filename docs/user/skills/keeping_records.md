@@ -389,7 +389,7 @@ The game keeps two records of its own, and both are worth looking at
 for what they teach.
 
 - **A meter, not a diary.** In the default ship life support mode,
-  Station-supplied, the Live power card on the Homes page shows how much
+  Station-supplied, the Live power card on the Home plans page shows how much
   electricity your home has drawn from the ship's reactor and returned
   to it, under "Metered from the ship"; the Colony page, under Play, shows
   the same totals in The colony's power, to one decimal place. It is a
@@ -536,7 +536,7 @@ the current text if it matters to you.
 
 ### Inside this project
 
-- The Live power card on the Homes page (`src/gui/pages/homes.rs`) and
+- The Live power card on the Home plans page (`src/gui/pages/homes.rs`) and
   the ship supply ledger it reads (`crates/humanity-systems/src/ship_power.rs`).
 - Settings > Data > Save snapshots (`src/gui/pages/settings.rs`) and the
   snapshot rules in `crates/humanity-systems/src/persistence.rs`.

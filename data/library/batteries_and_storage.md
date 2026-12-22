@@ -568,7 +568,7 @@ The homes in this project run on real battery banks, and since 27 September
   Gasoline for the homes' generator, and nothing else runs it); an empty
   drum means no power. That is the hybrid system DOE's small wind guidebook
   describes.
-- **What you see.** The Homes page's Live power card shows the batteries'
+- **What you see.** The Home plans page's Live power card shows the batteries'
   charge as a percentage and in kWh, and roughly how many hours it would run
   the present load with no generation. The Construction editor's Buildability
   check asks whether the batteries can carry the night: the home's average load
