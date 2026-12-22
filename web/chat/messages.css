@@ -247,6 +247,8 @@
   margin-top: 2px;
   word-wrap: break-word;
   white-space: pre-wrap;
+  /* Each line runs the way its own first letter does: Arabic and Hebrew from the right. */
+  unicode-bidi: plaintext;
 }
 
 .message.system {

@@ -32,7 +32,8 @@ make sure you inform the duet to update docs as you develop them."
 What a person sees: a name may be written in any alphabet (小明, محمد, Ада), one alphabet a name, up to 24
 characters. One that mixes two, or only looks like a name somebody else has on that server, is refused with the
 reason, on both apps. `@name` works for names holding a `-`, in push messages too, and beside Chinese or Japanese
-words written with no spaces. In the game a character's own name shows unless it passes for somebody else's.
+words written with no spaces. In the game a character's own name shows unless it passes for somebody else's. On the website an Arabic
+or Hebrew message now reads from the right.
 Updated in the commit: FEATURES.md, names.md, accounts-on-a-server.md, hide-and-keep.md, onboarding.md. Out of
 date: any user guide or help text that says a name is A to Z (none found by a search for it).
 

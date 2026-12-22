@@ -98,7 +98,9 @@ goes on with the next; its log says why. Nothing stalls, and the name works ther
 
 **Right-to-left names** are kept from turning the text round them: the website isolates each name
 (CSS `unicode-bidi: isolate`), and the desktop already lays such text out properly
-([typography.md](typography.md)).
+([typography.md](typography.md)). A message's lines each run the way their own first letter does, so an
+Arabic line with an `@name` in it reads from the right (`unicode-bidi: plaintext`, held by
+`scripts/tests/chat-direction-web.test.js`).
 
 ## 5. What it adds
 
