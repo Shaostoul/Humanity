@@ -468,8 +468,8 @@ body) keeps it honest. D3 is the realistic version for later. Question 6.
 
 ### 3.6 Simplified and Realistic beyond the lifeline
 
-- **Simplified loses nothing anywhere,** beyond the lifeline included. The setting design's 4.2
-  charged a Simplified death beyond the link "what a Realistic death costs today" (the pack). That
+- **Simplified loses nothing anywhere,** beyond the lifeline included. The setting design's 4.2 (now in
+  [its record](../history/2026-11-game-setting-and-intro.md)) charged a Simplified death beyond the link "what a Realistic death costs today" (the pack). That
   contradicts his 2026-10-04 rule for Simplified, "Nothing was lost". Recommended: his rule
   (question 5).
 - **Realistic beyond the lifeline** costs what Realistic costs at home (the pack where you fell, worn
@@ -906,7 +906,7 @@ build that quotes a number from them should check the paper itself.
 6. **The death mode is per install** (`AppConfig::death_realistic`), while Hardcore is per character.
    A person with two characters cannot have one Realistic and one Simplified. Recommended with rung 5:
    the death mode moves into the character's save, and Settings shows the current character's.
-7. **The setting design's 4.2** charged a Simplified death beyond the link the pack, against his
+7. **The setting design's 4.2** (now in its record, as in 3.6) charged a Simplified death beyond the link the pack, against his
    Simplified rule (3.6); its 4.3 option 3 rejected any experience penalty, which his (b) reopens
    (section 3); its recorder lines are listed in 2.11.
 8. **data/aging_fitness.ron** authors fitness levels and exercises that nothing reads (AgingSystem is
