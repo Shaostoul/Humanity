@@ -1,0 +1,382 @@
+//! Alien invasions rung 2 (docs/design/alien-invasions.md, section 10): one attack at one gate.
+//! "Off gives none. Few gives one, with its warning first. It ends by itself, held or not."
+//!
+//! A yard (z 0 to 5) and a shop (z 5 to 10), 10 m wide, with a wall between them and a door 1 m wide
+//! at x 7 to 8. They come out at the yard's far corner, and what they want is in the shop. The door
+//! is a wall to them until it is forced, as the engine makes it (src/engine/attacks.rs).
+
+use super::*;
+use crate::ai::{AISystem, CreatureGround, PLAYER_FEET_KEY};
+use crate::combat::damage::DamageEvent;
+use humanity_ship::crowd_nav::{CrowdParams, FloorRect};
+use humanity_ship::wall_collision::WallSegment;
+
+const DT: f32 = 1.0 / 20.0;
+const WALL_Z: f32 = 5.0;
+const HOUR: f64 = 3600.0;
+
+fn wall(a: (f32, f32), b: (f32, f32)) -> WallSegment {
+    WallSegment { y0: 0.0, y1: 3.0, ..WallSegment::at_every_height(a, b, 0.05) }
+}
+
+fn schedule() -> Schedule {
+    Schedule::from_ron(
+        br#"(
+        first_after_h: 10.0,
+        levels: { few: (share: 0.5, every_h: (16.0, 28.0)), normal: (share: 0.9, every_h: (5.0, 10.0)) },
+        attacks: [(
+            id: "test", species: "hive_drone", way: "shop", weight: 1.0, most: 6, sign: "attack.sign.yard_crate", wants: "attack.wants.food",
+            warning_s: 20.0, approach_s: 30.0, breach_s: 60.0, inside_s: 60.0, take_s: 5.0, retreat_s: 30.0, notice_m: 8.0,
+        )],
+    )"#,
+    )
+    .expect("the test's schedule reads")
+}
+
+fn ways(strength: f32) -> Ways {
+    Ways {
+        ways: vec![Way {
+            id: "shop".into(),
+            zone: "mall".into(),
+            place: "attack.place.mall_goods_door".into(),
+            door: (7.5, WALL_Z),
+            also_shut: vec![],
+            outside: (7.5, 4.3),
+            from: (1.0, 1.0),
+            goal: (2.0, 8.5),
+            strength,
+            mend_min: 30.0,
+        }],
+    }
+}
+
+struct Scene {
+    world: hecs::World,
+    data: DataStore,
+    attacks: AttackSystem,
+    ai: AISystem,
+}
+
+impl Scene {
+    /// Nobody is at the yard: the person is aboard, far off.
+    fn new(strength: f32, level: Level) -> Scene {
+        let mut data = DataStore::new();
+        notices::register(&mut data);
+        data.insert("damage_events", Mutex::new(Vec::<(u64, DamageEvent)>::new()));
+        let csv = std::fs::read(std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data/creatures.csv")).expect("creatures.csv reads");
+        data.insert("creature_registry", CreatureRegistry::from_csv(&csv).expect("creatures.csv parses"));
+        data.insert(sim_seed::SLOT, 7u64);
+        data.insert(SCHEDULE_KEY, schedule());
+        data.insert(WAYS_KEY, ways(strength));
+        data.insert(AttackGround::KEY, AttackGround { level, aboard: true, places: BTreeMap::from([("mall".to_string(), Vec3::ZERO)]) });
+        data.insert(PLAYER_FEET_KEY, Vec3::new(500.0, 0.0, 500.0));
+        register(&mut data);
+        let mut world = hecs::World::new();
+        // Strong, so several come.
+        world.spawn((Controllable, Transform::default(), Health { current: 2500.0, max: 2500.0 }));
+        Scene { world, data, attacks: AttackSystem::default(), ai: AISystem::new() }
+    }
+
+    fn ground(&mut self, f: impl FnOnce(&mut AttackGround)) {
+        let mut g = self.data.get::<AttackGround>(AttackGround::KEY).unwrap().clone();
+        f(&mut g);
+        self.data.insert(AttackGround::KEY, g);
+    }
+
+    /// One step of the game: the yard with its door as the attack has it, the attack, the bodies.
+    fn tick(&mut self) {
+        let mut walls = vec![
+            wall((0.0, 0.0), (10.0, 0.0)),
+            wall((10.0, 0.0), (10.0, 10.0)),
+            wall((10.0, 10.0), (0.0, 10.0)),
+            wall((0.0, 10.0), (0.0, 0.0)),
+            wall((0.0, WALL_Z), (7.0, WALL_Z)),
+            wall((8.0, WALL_Z), (10.0, WALL_Z)),
+        ];
+        let w = self.data.get::<Ways>(WAYS_KEY).unwrap();
+        if !self.now(|a| a.doors(w).iter().any(|(.., h)| *h == DoorHold::Forced)) {
+            walls.push(wall((7.0, WALL_Z), (8.0, WALL_Z)));
+        }
+        self.data.insert(
+            CreatureGround::KEY,
+            CreatureGround {
+                walls,
+                floors: vec![(0.0, vec![FloorRect { min: (0.0, 0.0), max: (10.0, 10.0) }])],
+                params: CrowdParams { accel: 20.0, turn_rate: 12.0, ..Default::default() },
+                ..Default::default()
+            },
+        );
+        self.attacks.tick(&mut self.world, DT, &self.data);
+        self.ai.tick(&mut self.world, DT, &self.data);
+    }
+
+    /// Time played with nothing under way: the attack's own clock alone, a minute at a time.
+    fn play_h(&mut self, hours: f64) {
+        for _ in 0..(hours * 60.0) as usize {
+            self.attacks.tick(&mut self.world, 60.0, &self.data);
+        }
+    }
+
+    fn now<R>(&self, f: impl FnOnce(&mut Attacks) -> R) -> R {
+        with(&self.data, f).unwrap()
+    }
+
+    fn stage(&self) -> Option<Stage> {
+        self.now(|a| a.now.as_ref().map(|n| n.stage))
+    }
+
+    fn start(&mut self) {
+        self.now(|a| a.ask = Some(Ask::Start));
+        self.tick();
+        assert_eq!(self.stage(), Some(Stage::Warning), "one starts when it is asked for");
+    }
+
+    /// Step until `stage`, or fail after `most_s`.
+    fn until(&mut self, stage: Option<Stage>, most_s: f32) -> f32 {
+        let mut t = 0.0;
+        while self.stage() != stage {
+            assert!(t < most_s, "not {stage:?} after {most_s} s, still {:?}: {:?}", self.stage(), self.now(|a| a.clone()));
+            self.tick();
+            t += DT;
+        }
+        t
+    }
+
+    fn creatures(&self) -> usize {
+        self.world.query::<&humanity_core::ecs::components::Creature>().iter().count()
+    }
+}
+
+/// OFF GIVES NONE, however long you play; and turning it Off ends one under way, takes its bodies out
+/// of the world and leaves no door broken.
+///
+/// RED 2026-12-22 with one under way left alone by Off: still Inside, all six of them.
+#[test]
+fn off_gives_none_and_ends_one_under_way() {
+    let mut s = Scene::new(60.0, Level::Off);
+    for _ in 0..200 {
+        s.play_h(1.0);
+        assert_eq!(s.stage(), None, "an attack came with Attacks Off");
+    }
+    s.now(|a| a.ask = Some(Ask::Start));
+    s.tick();
+    assert_eq!(s.stage(), None, "Off means none, even asked for");
+
+    let mut s = Scene::new(60.0, Level::Few);
+    s.start();
+    s.until(Some(Stage::Inside), 60.0);
+    assert!(s.creatures() > 0);
+    s.ground(|g| g.level = Level::Off);
+    s.tick();
+    assert_eq!((s.stage(), s.creatures()), (None, 0));
+    let w = s.data.get::<Ways>(WAYS_KEY).unwrap();
+    assert!(s.now(|a| a.doors(w).is_empty()), "no door stays held or broken");
+}
+
+/// FEW GIVES ONE, WITH ITS WARNING FIRST, and none in a new character's first ten hours: the warning
+/// is said, and nothing is out while it lasts.
+///
+/// RED 2026-12-22, twice: the first time it ran, because the warning's end ended the approach in the
+/// same step, so they broke a door from across the yard; and with the first hours' wait left out,
+/// because the first then came by the level's own clock ("none came").
+#[test]
+fn few_gives_one_with_its_warning_first() {
+    let mut s = Scene::new(60.0, Level::Few);
+    let mut hours = 0.0;
+    while s.stage().is_none() {
+        s.play_h(0.1);
+        hours += 0.1;
+        assert!(hours < 11.0, "none came");
+    }
+    assert!(hours > 9.8, "one came after {hours:.1} h");
+    assert_eq!(s.stage(), Some(Stage::Warning));
+    let said = notices::take(&s.data, notices::WORLD);
+    assert_eq!(said.len(), 1, "the warning is said once: {said:?}");
+    let left = s.now(|a| a.now.as_ref().unwrap().left_s);
+    assert_eq!(left, 20.0, "the whole of the warning is ahead");
+    for _ in 0..(19.0 / DT) as usize {
+        s.tick();
+        assert_eq!((s.stage(), s.creatures()), (Some(Stage::Warning), 0), "nothing is out while the warning lasts");
+    }
+    s.until(Some(Stage::Approach), 2.0);
+    assert!(s.creatures() > 0, "then they are out");
+}
+
+/// LEFT ALONE, IT ENDS BY ITSELF: they break the door, take what they came for and go, all of them,
+/// before the sum of its lengths. The door is broken, and the crew have mended it half an hour on.
+/// The next one is at least sixteen hours off.
+///
+/// RED 2026-12-22 with a body that is back where it came from never counted as gone: still in the
+/// retreat after 60 s.
+#[test]
+fn left_alone_they_break_in_take_what_they_want_and_leave() {
+    let mut s = Scene::new(60.0, Level::Few);
+    s.start();
+    s.until(Some(Stage::Breach), 40.0);
+    let broke = s.until(Some(Stage::Inside), 30.0);
+    assert!(broke > 2.0, "the door took {broke} s to break");
+    let inside = s.until(None, 60.0);
+    assert!((5.0..25.0).contains(&inside), "left after {inside} s inside");
+    assert_eq!(s.creatures(), 0, "nothing is left behind");
+    let w = s.data.get::<Ways>(WAYS_KEY).unwrap().clone();
+    let (last, fought, next) = s.now(|a| (a.last, a.fought, a.next_in_s.unwrap()));
+    assert_eq!((last, fought), (Some(Outcome::Took), 1));
+    assert!((16.0 * HOUR..=28.0 * HOUR).contains(&next), "the next one in {:.1} h", next / HOUR);
+    assert_eq!(s.now(|a| a.doors(&w).iter().map(|d| d.2).collect::<Vec<_>>()), [DoorHold::Forced]);
+    s.play_h(0.55);
+    assert!(s.now(|a| a.doors(&w).is_empty()), "the crew have mended it");
+    assert_eq!(notices::take(&s.data, notices::WORLD).len(), 3, "the warning, the end, the door mended");
+}
+
+/// A DOOR THAT HOLDS LONG ENOUGH IS HELD: they give up when the breach's time is over, and leave.
+///
+/// RED 2026-12-22 with the breach's own length left out: still at the door after 61 s.
+#[test]
+fn a_door_that_holds_long_enough_is_held() {
+    let mut s = Scene::new(1.0e6, Level::Few);
+    s.start();
+    s.until(Some(Stage::Breach), 40.0);
+    let at_it = s.until(Some(Stage::Retreat), 61.0);
+    assert!(at_it > 59.0, "they tried for {at_it} s");
+    s.until(None, 31.0);
+    assert_eq!((s.now(|a| a.last), s.creatures()), (Some(Outcome::Held), 0));
+    assert!(s.now(|a| a.broken.is_empty()));
+}
+
+/// EVERY ONE DOWN AT THE DOOR IS HELD TOO, there and then. The dead stay where they fell, to be
+/// looted, as anything the person kills does.
+///
+/// RED 2026-12-22 with the dead still counted as about: the breach went on.
+#[test]
+fn it_is_over_when_none_is_left_standing() {
+    let mut s = Scene::new(1.0e6, Level::Normal);
+    s.start();
+    s.until(Some(Stage::Breach), 40.0);
+    let all: Vec<hecs::Entity> = s.now(|a| a.now.as_ref().unwrap().bodies.iter().filter_map(|b| b.entity).collect());
+    for e in &all {
+        s.world.get::<&mut Health>(*e).unwrap().current = 0.0;
+        s.world.insert_one(*e, Dead::default()).unwrap();
+    }
+    s.tick();
+    assert_eq!((s.stage(), s.now(|a| a.last)), (None, Some(Outcome::Held)));
+    assert!(all.iter().all(|e| s.world.contains(*e)), "the dead lie where they fell");
+}
+
+/// NOBODY HAS TO BE THERE: with the person off the ship when they come out, or while they are about,
+/// the crew deal with it, and nothing is broken.
+///
+/// RED 2026-12-22 with the check left out: they came out all the same.
+#[test]
+fn off_the_ship_the_crew_deal_with_it() {
+    for away_from in [Stage::Warning, Stage::Breach] {
+        let mut s = Scene::new(1.0e6, Level::Few);
+        s.start();
+        s.until(Some(away_from), 40.0);
+        s.ground(|g| g.aboard = false);
+        s.until(None, 21.0);
+        assert_eq!((s.now(|a| a.last), s.creatures()), (Some(Outcome::Crew), 0), "from the {away_from:?}");
+        assert!(s.now(|a| a.broken.is_empty()));
+        let clock = s.now(|a| a.next_in_s);
+        s.play_h(40.0);
+        assert_eq!(s.stage(), None, "none starts while the person is away (next was {clock:?})");
+    }
+}
+
+/// CLOSED IN THE MIDDLE, IT GOES ON WHERE IT WAS: saved at the door and read back into a new world,
+/// it is the same step, the same door, and as many of them, as hurt as they were.
+///
+/// RED 2026-12-22 with the bodies' health left out of the save's way back: 45 for 20.
+#[test]
+fn a_saved_attack_goes_on_where_it_was() {
+    let mut s = Scene::new(500.0, Level::Normal);
+    s.start();
+    s.until(Some(Stage::Breach), 40.0);
+    for _ in 0..40 {
+        s.tick();
+    }
+    let hurt = s.now(|a| a.now.as_ref().unwrap().bodies[0].entity.unwrap());
+    s.world.get::<&mut Health>(hurt).unwrap().current = 20.0;
+    s.tick();
+    let saved = serde_json::to_string(&for_save(&s.data)).unwrap();
+    let before = s.now(|a| a.clone());
+
+    let mut t = Scene::new(500.0, Level::Normal);
+    restore(&t.data, &serde_json::from_str(&saved).expect("it reads back"));
+    t.tick();
+    let (was, is) = (before.now.unwrap(), t.now(|a| a.now.clone().unwrap()));
+    assert_eq!((is.stage, is.count, is.here()), (Stage::Breach, was.count, was.here()));
+    assert!((is.door - was.door).abs() < 1.0 && (is.left_s - was.left_s).abs() < 0.2, "{is:?} for {was:?}");
+    assert_eq!(t.creatures(), was.here());
+    let e = is.bodies[0].entity.expect("it is in the world");
+    assert_eq!(t.world.get::<&Health>(e).unwrap().current, 20.0);
+    assert!(t.world.get::<&Transform>(e).unwrap().position.distance(Vec3::from_array(was.bodies[0].at)) < 0.5, "where it stood");
+    t.until(None, 200.0);
+}
+
+/// THEY COME OUT ON THIS SIDE OF THE WALLS, clear of each other, however many they are: in a row from
+/// where they come out towards the door.
+///
+/// RED 2026-12-22 with the line they had first, across the way instead of along it: the first of six
+/// started at z -1.25, past the wall.
+#[test]
+fn six_come_out_inside_the_yard_and_clear_of_each_other() {
+    let mut s = Scene::new(1.0e6, Level::Normal);
+    s.start();
+    s.now(|a| a.ask = Some(Ask::Next));
+    s.attacks.tick(&mut s.world, DT, &s.data);
+    let at: Vec<Vec3> = s.now(|a| a.now.as_ref().unwrap().bodies.iter().map(|b| Vec3::from_array(b.at)).collect());
+    assert_eq!(at.len(), 6);
+    for (i, p) in at.iter().enumerate() {
+        assert!((0.3..9.7).contains(&p.x) && (0.3..WALL_Z - 0.3).contains(&p.z), "one starts in a wall or past it, at {p:?}: {at:?}");
+        assert!(at[..i].iter().all(|q| q.distance(*p) > 0.8), "two start in one place: {at:?}");
+    }
+}
+
+/// HOW MANY COME follows how strong the defender is, at least one and never past the row's most.
+///
+/// RED 2026-12-22 with the share left out of `how_many`: 4 for 2.
+#[test]
+fn how_many_come_follows_the_defender() {
+    let drone = points(45.0, ai::bite_dps(45.0));
+    let bare = points(100.0, crate::combat::UNARMED_DAMAGE / crate::combat::SWING_S);
+    let armed = points(100.0, 25.0 / crate::combat::SWING_S);
+    assert_eq!(how_many(0.5, bare, drone, 6), 1);
+    assert_eq!(how_many(0.5, armed, drone, 6), 2);
+    assert_eq!(how_many(0.9, armed, drone, 6), 4);
+    assert_eq!(how_many(0.9, armed * 100.0, drone, 6), 6);
+}
+
+/// THE SHIPPED FILES: they read, every attack's species, way in and words are there, and the built-in
+/// copies are the same files.
+///
+/// RED 2026-12-22 with the way's `place` naming a word that is not there: "attack.place.nowhere has no
+/// words".
+#[test]
+fn the_shipped_attacks_name_what_there_is() {
+    let data = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
+    let read = |f: &str| std::fs::read(data.join(f)).unwrap_or_else(|e| panic!("data/{f}: {e}"));
+    let s = Schedule::from_ron(&read(SCHEDULE_FILE)).expect("the schedule reads");
+    let w = Ways::from_ron(&read(WAYS_FILE)).expect("the ways in read");
+    let species = CreatureRegistry::from_csv(&read("creatures.csv")).unwrap();
+    let en: serde_json::Value = serde_json::from_slice(&read("i18n/en.json")).unwrap();
+    let said = |key: &str| key.split('.').try_fold(&en, |v, k| v.get(k)).is_some_and(|v| v.as_str().is_some_and(|w| !w.is_empty()));
+    assert!(!s.attacks.is_empty());
+    for r in &s.attacks {
+        assert!(species.get(&r.species).is_some(), "{}: no species {}", r.id, r.species);
+        assert!(w.get(&r.way).is_some(), "{}: no way in {}", r.id, r.way);
+        assert!(said(&r.sign) && said(&r.wants), "{}: {} or {} has no words", r.id, r.sign, r.wants);
+    }
+    for way in &w.ways {
+        assert!(said(&way.place), "{}: {} has no words", way.id, way.place);
+    }
+    // The setting says the hours the file holds.
+    for (level, key) in [(Level::Few, "attacks_few"), (Level::Normal, "attacks_normal")] {
+        let (from, to) = s.levels[&level].every_h;
+        let words = en["gameplay"][key].as_str().expect("the level has its words");
+        assert!(words.contains(&format!("{from} to {to} hours")), "gameplay.{key} does not say {from} to {to} hours: {words}");
+    }
+    for (file, bytes) in [(SCHEDULE_FILE, read(SCHEDULE_FILE)), (WAYS_FILE, read(WAYS_FILE))] {
+        let built_in = humanity_core::embedded_data::get_embedded(file).unwrap_or_else(|| panic!("{file} is not built in"));
+        assert_eq!(built_in.as_bytes(), bytes, "{file}");
+    }
+}

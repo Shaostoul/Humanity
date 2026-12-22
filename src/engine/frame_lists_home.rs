@@ -512,6 +512,8 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
         // The way you are guided along: a strip on the floor near you, a thin line to its end (engine/guide.rs).
         crate::engine::guide::push_strip(state, &mut f.transparent_objects);
         crate::engine::guide::push_line(state, &mut f.ring_lines);
+        // The lamps over a door under attack (engine/attacks.rs).
+        crate::engine::attacks::push_lamps(state, &mut f.all_objects);
 
         // Elevator CARS (v0.590): a moving floor slab per elevator at its animated
         // height, so you see + stand on the lift. Cached unit box, scaled/posed per car.

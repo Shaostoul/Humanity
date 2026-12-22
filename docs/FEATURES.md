@@ -6006,6 +6006,13 @@ door keeps it out until somebody opens it, and nothing is bitten through a wall,
 species' own speed, never faster than the player runs, and bites about 1.3 m away (it was 5 m). An
 attacker is one because it was put on the attackers' side, never for its species: the Cheats page's
 "Spawn as an attacker", or a rig's `{"spawn_creature":"hive_drone,6,attacker"}`. Solo only.
+**An attack on the ship (2026-12-22, alien invasions rung 2):** now and then something tries to get
+into the provisions market by the mall's goods door: a warning ten minutes ahead in words, light and
+sound, then they cross the yard, break the door, eat and leave. It ends by itself, held or not; nobody
+has to go, a home is never the target, and the crew mend the door. Settings > Gameplay > Attacks: Off,
+Few (default), Normal; none in a character's first ten hours. Cheats > Attacks starts one now. Data:
+`data/attacks/schedule.ron` and `ways_in.ron`; code: `crates/humanity-systems/src/attacks.rs`,
+`src/engine/attacks.rs`, `src/gui/pages/hud_attack.rs`. Your own world only, for now.
 - Native: `crates/humanity-systems/src/combat/` (system, `player_swing`, damage types),
   `crates/humanity-systems/src/ai/mod.rs` (behavior machine + bites, `make_attacker`),
   `crates/humanity-systems/src/ai/hunt.rs` (the way to a target), `src/engine/creature_ground.rs`
@@ -8554,7 +8561,7 @@ maths in the simulation".
 ### The rigs' verbs as one table, and the storeys rig with no window or GPU (2026-11-20)
 The headless sim runner's increment 5 (`docs/design/headless-sim-runner.md`, "Built so far"). The
 rig verbs that change the simulation (walk, illness, gameplay, face, hold, console, time,
-time_scale, weather, enter, cam, and spawn_creature since 2026-12-22) are one table, `src/engine/verbs.rs` (`Verb::parse`,
+time_scale, weather, enter, cam, and since 2026-12-22 spawn_creature and attack) are one table, `src/engine/verbs.rs` (`Verb::parse`,
 `Verb::apply`), which the windowed `debug/showcase_request.json` drop takes each verb through in its
 old order and the headless transport runs too. `HumanityOS --sim verbs [-|FILE] [--data DIR]`
 (`src/engine/sim_verbs.rs`) boots with no GPU, enters the homestead and answers JSON lines (verbs,

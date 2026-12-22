@@ -205,9 +205,24 @@ the game builds your home's world (after a restart, or when you switch to anothe
 Off removes the hostile creatures at once. To bring the wolves back yourself, the shipped file keeps their line, commented out with `//`
 at the front.
 
+## Attacks on the ship
+
+Now and then something tries to get into a shared part of the ship. Two files say when and where, and
+each explains its own numbers at the top:
+
+- `attacks/schedule.ron`: how many hours of play lie between attacks and how strong they are at each
+  level of **Settings > Gameplay > Attacks**, and one entry for each attack that can come: the
+  creature, by its id in `creatures.csv`, the most that can come, and how many seconds each step may last.
+- `attacks/ways_in.ron`: the doors they try. Its points are metres in that place's own plan, as in
+  `ship/shared_places.ron`.
+
+To send something else through the same door, copy the `yard_crate` entry, give it a new `id`, and
+change `species`. To try it at once, open **Cheats**, find **Attacks** and press **Start an attack**,
+then **Next step** to skip the warning. An attack only comes in your own world, not on a server.
+
 ## When your change shows up
 
-**The three files are read again a moment after you save** them: they are among the game's lists
+**These files are read again a moment after you save** them: they are among the game's lists
 ([Modding basics](modding-basics.md), section 3), and a message at the corner of the screen says
 "Data files read again:" with the file names. But a creature copies what it needs from
 `creatures.csv` when it appears (its name, health, speed, size, loot, yield and behaviour), and the

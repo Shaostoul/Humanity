@@ -189,7 +189,7 @@ mod tests {
                 events.push(egui::Event::PointerButton { pos: p, button: egui::PointerButton::Primary, pressed: true, modifiers: Default::default() });
                 events.push(egui::Event::PointerButton { pos: p, button: egui::PointerButton::Primary, pressed: false, modifiers: Default::default() });
             }
-            let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1600.0, 2400.0))), time: Some(i as f64 / 60.0), events, ..Default::default() };
+            let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1600.0, 2800.0))), time: Some(i as f64 / 60.0), events, ..Default::default() };
             out = Some(ctx.run_pass(input, |ctx| {
                 ctx.root_ui(|root| egui::CentralPanel::default().show(root, |ui| draw(ui, &theme, state, HintDisplay::Full)));
             }));

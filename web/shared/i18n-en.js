@@ -6659,6 +6659,17 @@ window.HOS_I18N_EN = {
     "get_oriented_web_hint": "Opens Tasks, whose first cards are short chains of steps toward clean water, food and power."
   },
   "cheats": {
+    "attack_heading": "Attacks",
+    "attack_intro": "Start an attack now instead of waiting for one, and step through it. It is the same attack that comes by itself, at the level in Settings > Gameplay > Attacks.",
+    "attack_next": "Next step",
+    "attack_next_hint": "Ends the step the attack is in: the warning, the way to the door, the door (it gives), inside, the way back.",
+    "attack_none": "No attack is on.",
+    "attack_off": "Attacks are Off in Settings > Gameplay, so none can start.",
+    "attack_on": "An attack is on.",
+    "attack_start": "Start an attack",
+    "attack_start_hint": "The warning starts now. You see it at the top of the screen in the world.",
+    "attack_stop": "Call it off",
+    "attack_stop_hint": "Ends the attack at once, with nothing broken.",
     "away": "You are away from home. Your vitals are safe while fly mode is on.",
     "bookmark_category": "Category for new F6 saves:",
     "bookmark_category_hint": "The group the next spots you save with F6 go into.",
@@ -16019,6 +16030,33 @@ window.HOS_I18N_EN = {
     "hint": "Each word you typed, numbered, to check against your paper. Put a space between words.",
     "unknown": "Not a recovery phrase word: number {{list}}. Check its spelling against your paper."
   },
+  "attack": {
+    "card_approach": "{{who}} x {{n}}, out and heading for {{place}}.",
+    "card_breach": "{{who}} x {{n}}, breaking down {{place}}. It still stands at {{percent}}%.",
+    "card_choice": "You do not have to go: your home is never the target. Fewer or none: Settings > Gameplay > Attacks.",
+    "card_inside": "{{who}} x {{n}}, inside, {{wants}}.",
+    "card_retreat": "{{who}} x {{n}}, leaving.",
+    "card_warning": "{{sign}} They will be out in about {{time}}.",
+    "mended": "The crew have mended {{place}}.",
+    "minutes": "{{n}} min",
+    "over_crew": "The crew dealt with the attack on {{place}} while you were away.",
+    "over_held": "The attack is over: {{place}} held.",
+    "over_stopped": "The attack is over: they got in, and were stopped before they took anything. The crew will mend {{place}}.",
+    "over_took": "The attack is over: they got in and had what they came for. The crew will mend {{place}}.",
+    "place": {
+      "mall_goods_door": "the mall's goods door"
+    },
+    "seconds": "{{n}} s",
+    "sign": {
+      "yard_crate": "Something is moving inside a crate in the mall's yard."
+    },
+    "title": "Attack: {{place}}",
+    "title_warning": "Attack warning: {{place}}",
+    "wants": {
+      "food": "after the food"
+    },
+    "warned": "Attack warning. {{sign}} The alarm will shut {{place}}."
+  },
   "avatar": {
     "abilities": "Abilities",
     "abilities_empty": "Enter the world to see your abilities.",
@@ -22975,6 +23013,11 @@ window.HOS_I18N_EN = {
     "vitals_drain_real_time": "Real time: thirst comes in about two days and hunger in about a week, as for a real person.",
     "vitals_drain_fast": "Fast: twice the real rate.",
     "vitals_drain_between": "{{rate}} times the real rate.",
+    "attacks": "Attacks",
+    "attacks_few": "Few: seldom, about once in 16 to 28 hours played, at about half your own strength. Always with a warning first, about ten minutes.",
+    "attacks_normal": "Normal: now and then, about once in 5 to 10 hours played, at nearly your own strength.",
+    "attacks_note": "Something tries to get into a shared part of the ship, never your home. You do not have to go, and it ends by itself. A new character's first comes after ten hours played. For now attacks come only in your own world, not on a server. Turning them off ends one that is under way.",
+    "attacks_off": "Off: no attacks at all. Nothing in the game needs one.",
     "body_heat": "Body heat",
     "body_heat_off": "Off: temperature never touches you. Your body stays at its normal temperature whatever the weather: no shivering, no sweat, no harm from cold or heat.",
     "body_heat_forgiving": "Forgiving: the same weather, clothes and shelter, but your temperature moves half as far from normal and cold or heat harms at half the rate.",

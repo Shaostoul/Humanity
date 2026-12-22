@@ -72,6 +72,32 @@ const BITE_COOLDOWN_S: f32 = 1.5;
 const BITE_DAMAGE_FRACTION: f32 = 0.15;
 const BITE_DAMAGE_CAP: f32 = 25.0;
 
+/// What a creature on an errand is doing once it is there (`AIBehavior::state`).
+pub const WORKING: &str = "working";
+
+/// WHERE A CREATURE HAS BEEN SENT (alien invasions rung 2, 2026-12-22; `crate::attacks`): an attacker
+/// goes there and works, and turns on somebody only when they come near. One with no errand goes for
+/// whoever it notices, as before.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Errand {
+    /// The spot it goes to, and what it faces while it works there.
+    pub to: Vec3,
+    pub facing: Vec3,
+    /// How near the spot is near enough, metres.
+    pub near_m: f32,
+    /// How near somebody comes, with nothing between, before it turns on them, metres. 0: never.
+    pub notice_m: f32,
+}
+
+/// The damage a creature of this health does in a second, bite after bite.
+pub fn bite_dps(max_health: f32) -> f32 {
+    bite_damage(max_health) / BITE_COOLDOWN_S
+}
+
+fn bite_damage(max_health: f32) -> f32 {
+    (max_health * BITE_DAMAGE_FRACTION).min(BITE_DAMAGE_CAP)
+}
+
 /// Behavior state machine runner for all AI-controlled entities.
 pub struct AISystem {
     /// Per-entity timers keyed by entity id bits. Used for wander cooldowns,
@@ -138,9 +164,10 @@ impl System for AISystem {
                 Option<&Controllable>,
                 Option<&humanity_core::ecs::components::Name>,
                 Option<&humanity_core::ecs::components::Creature>,
+                Option<&Errand>,
             ))>()
             .iter()
-            .map(|(entity, (tf, hp, faction, ai, player, name, creature))| EntitySnapshot {
+            .map(|(entity, (tf, hp, faction, ai, player, name, creature, errand))| EntitySnapshot {
                 id: entity.to_bits().into(),
                 // Everyone by their feet. With nothing published (the web build), the player's are
                 // under where their eye last was.
@@ -162,6 +189,7 @@ impl System for AISystem {
                     .map(|d| d.movement_speed)
                     .filter(|v| v.is_finite() && *v > 0.0)
                     .map(|v| v.min(run_cap)),
+                errand: errand.copied(),
             })
             .collect();
         // A query's order is not stable (docs/ai/code-patterns.md): the same tick from the same
@@ -195,11 +223,15 @@ impl System for AISystem {
             .iter()
             .filter(|(_, state, _, vel)| match state.as_str() {
                 "patrolling" | "hunting" => *vel != Vec3::ZERO,
-                other => other == "attacking",
+                other => other == "attacking" || other == WORKING,
             })
             .filter_map(|(id, _, target, vel)| {
-                let (me, them) = (of(*id)?, of((*target)?)?);
-                Some(hunt::Chase { id: *id, target_id: them.id, from: me.position, target: them.position, radius: me.radius(), speed: vel.length(), reach: me.reach() })
+                let me = of(*id)?;
+                let (target_id, target, reach) = match target {
+                    Some(t) => of(*t).map(|them| (them.id, them.position, me.reach()))?,
+                    None => me.errand.map(|e| (errand_id(e.to), e.to, e.near_m))?,
+                };
+                Some(hunt::Chase { id: *id, target_id, from: me.position, target, radius: me.radius(), speed: vel.length(), reach })
             })
             .collect();
         let steps = ground.map(|g| self.hunts.step(g, &chases, dt)).unwrap_or_default();
@@ -216,6 +248,11 @@ impl System for AISystem {
 
             let attacking = new_state == "attacking";
             let me = of(id);
+            // What it stands and faces: whom it bites, or what it works at.
+            let faces = match target.and_then(of) {
+                Some(them) => attacking.then_some(them.position),
+                None => me.and_then(|m| m.errand).filter(|_| new_state == WORKING).map(|e| e.facing),
+            };
             if let Ok(mut ai) = world.get::<&mut AIBehavior>(entity) {
                 // An attacker's change of mind is said in the log: what a rig and a bug report read.
                 if ai.state != new_state && me.is_some_and(|m| m.faction.as_deref() == Some(ATTACKER_SIDE)) {
@@ -236,7 +273,7 @@ impl System for AISystem {
             if let Some(step) = step {
                 if let Ok(mut tf) = world.get::<&mut Transform>(entity) {
                     tf.position = step.at;
-                    if !attacking {
+                    if faces.is_none() {
                         tf.rotation = glam::Quat::from_rotation_y(step.facing);
                     }
                 }
@@ -252,9 +289,8 @@ impl System for AISystem {
                         glam::Quat::from_rotation_y(crate::det_math::atan2(desired_vel.x, desired_vel.z));
                 }
             }
-            if let (true, Some(m), Some(them)) = (attacking, me, target.and_then(of)) {
-                // It faces what it bites.
-                let d = them.position - m.position;
+            if let (Some(m), Some(at)) = (me, faces) {
+                let d = at - m.position;
                 if d.x * d.x + d.z * d.z > 1e-4 {
                     if let Ok(mut tf) = world.get::<&mut Transform>(entity) {
                         tf.rotation = glam::Quat::from_rotation_y(crate::det_math::atan2(d.x, d.z));
@@ -270,10 +306,7 @@ impl System for AISystem {
                         self.bite_timers.insert(id, BITE_COOLDOWN_S);
                         let (damage, my_name) = me
                             .map(|s| {
-                                (
-                                    (s.max_health * BITE_DAMAGE_FRACTION).min(BITE_DAMAGE_CAP),
-                                    s.name.clone(),
-                                )
+                                (bite_damage(s.max_health), s.name.clone())
                             })
                             .unwrap_or((5.0, None));
                         if let Some(chan) = data.get::<std::sync::Mutex<
@@ -319,6 +352,8 @@ struct EntitySnapshot {
     half_body: f32,
     /// Its species' speed, never faster than the player can run; None where nothing gives one.
     top_speed: Option<f32>,
+    /// Where it has been sent, if anywhere.
+    errand: Option<Errand>,
 }
 
 impl EntitySnapshot {
@@ -355,9 +390,15 @@ impl EntitySnapshot {
 
 /// The way to `target` over the floor (a creature does not fly up at somebody on a table), a unit
 /// vector; zero right under or over it, where there is no way to go.
-fn toward(me: &EntitySnapshot, target: &EntitySnapshot) -> Vec3 {
-    let d = target.position - me.position;
+fn toward(me: &EntitySnapshot, target: Vec3) -> Vec3 {
+    let d = target - me.position;
     Vec3::new(d.x, 0.0, d.z).normalize_or_zero()
+}
+
+/// One number for all who are sent to the same spot, so they share one path mesh, as those after the
+/// same person do. The top bit is set, which no entity's id has.
+fn errand_id(to: Vec3) -> u64 {
+    (1 << 63) | (((to.x.to_bits() as u64) << 32 | to.z.to_bits() as u64) >> 1)
 }
 
 impl AISystem {
@@ -390,14 +431,24 @@ impl AISystem {
         ground: Option<&CreatureGround>,
         dt: f32,
     ) -> (String, Option<u64>, Vec3) {
-        // Look for nearest different-faction entity
-        if let Some(target) = nearest_different_faction(me, others, DETECT_RANGE) {
+        // Look for nearest different-faction entity. One on an errand notices only who comes near, and
+        // not through a wall.
+        let notices = me.errand.map_or(DETECT_RANGE, |e| e.notice_m);
+        let seen = |t: &&EntitySnapshot| me.errand.is_none() || !ground.is_some_and(|g| g.between(me.position, t.position));
+        if let Some(target) = nearest_different_faction(me, others, notices).filter(seen) {
             if me.can_bite(target, ground) {
                 // Close enough — attack (face target, zero velocity)
                 return ("attacking".to_string(), Some(target.id), Vec3::ZERO);
             }
             // Move toward target
-            return ("patrolling".to_string(), Some(target.id), toward(me, target) * me.chase_speed());
+            return ("patrolling".to_string(), Some(target.id), toward(me, target.position) * me.chase_speed());
+        }
+        if let Some(e) = me.errand {
+            let d = e.to - me.position;
+            if glam::Vec2::new(d.x, d.z).length() <= e.near_m {
+                return (WORKING.to_string(), None, Vec3::ZERO);
+            }
+            return ("patrolling".to_string(), None, toward(me, e.to) * me.chase_speed());
         }
 
         // No targets — wander/patrol
@@ -486,7 +537,7 @@ impl AISystem {
                 return ("attacking".to_string(), Some(target.id), Vec3::ZERO);
             }
             // Chase
-            return ("hunting".to_string(), Some(target.id), toward(me, target) * me.chase_speed());
+            return ("hunting".to_string(), Some(target.id), toward(me, target.position) * me.chase_speed());
         }
 
         self.wander(me, dt)
@@ -506,7 +557,7 @@ impl AISystem {
                 return ("attacking".to_string(), Some(target.id), Vec3::ZERO);
             }
             // Move toward threat but stay close to guard position
-            return ("patrolling".to_string(), Some(target.id), toward(me, target) * me.chase_speed() * 0.8);
+            return ("patrolling".to_string(), Some(target.id), toward(me, target.position) * me.chase_speed() * 0.8);
         }
 
         // Stand ground

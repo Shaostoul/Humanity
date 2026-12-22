@@ -95,7 +95,7 @@ pub(crate) fn run(state: &mut EngineState) {
     // damage pipeline, so armor/death/loot/kill-XP all apply.
     if std::mem::take(&mut state.gui_state.acting.pending_swing) {
         if now_s >= state.gui_state.acting.swing_ready_at {
-            state.gui_state.acting.swing_ready_at = now_s + 0.8;
+            state.gui_state.acting.swing_ready_at = now_s + f64::from(humanity_systems::combat::SWING_S);
             // What is in the hands? A tool row wins; bare
             // hands are the honest fallback.
             let hands_item: Option<String> = state
@@ -129,7 +129,7 @@ pub(crate) fn run(state: &mut EngineState) {
                     let skill = if def.skill.is_empty() { "unarmed".to_string() } else { def.skill.clone() };
                     Some((name, skill, def.damage, def.range_m.max(1.5)))
                 })
-                .unwrap_or((humanity_core::i18n::t("hud.bare_hands").to_string(), "unarmed".to_string(), 3.0, 1.5));
+                .unwrap_or((humanity_core::i18n::t("hud.bare_hands").to_string(), "unarmed".to_string(), humanity_systems::combat::UNARMED_DAMAGE, 1.5));
             let feet = crate::engine::creature_ground::player_feet(state);
             let status = match state.targeted_livestock {
                 Some(target) => humanity_systems::combat::player_swing(
@@ -721,6 +721,8 @@ pub(crate) fn run(state: &mut EngineState) {
 
     // What you are guided to, from where you now stand (engine/guide.rs).
     crate::engine::guide::tick(state);
+    // An attack: what was heard of it, and what the HUD says (engine/attacks.rs).
+    crate::engine::attacks::settle(state);
 }
 
 /// The player's health into the GUI, once a frame. Any DROP raises the attack alert (v0.745;

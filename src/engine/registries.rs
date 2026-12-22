@@ -135,6 +135,12 @@ pub(crate) fn load_data_registries(store: &mut DataStore, data_dir: &Path) {
     // How creatures walk when they are after somebody (alien invasions rung 1, 2026-12-22). Read
     // by engine/creature_ground.rs.
     put(store, data_dir, "crowd/creatures.ron", crate::engine::creature_ground::PARAMS_KEY, crate::engine::creature_ground::params_from_ron);
+    // When the ship is attacked, by what and where (alien invasions rung 2, 2026-12-22).
+    {
+        use humanity_systems::attacks::{Schedule, Ways, SCHEDULE_FILE, SCHEDULE_KEY, WAYS_FILE, WAYS_KEY};
+        put(store, data_dir, SCHEDULE_FILE, SCHEDULE_KEY, Schedule::from_ron);
+        put(store, data_dir, WAYS_FILE, WAYS_KEY, Ways::from_ron);
+    }
     // What each kept animal eats and drinks, and what going without does
     // (2026-10-12, first-hour audit S6). Read by the livestock tick.
     {

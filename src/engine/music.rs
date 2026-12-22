@@ -1217,6 +1217,8 @@ pub(crate) fn frame(state: &mut EngineState) {
             Err(why) => crate::gui::pages::music::ExportStatus::Failed { why },
         };
     }
+    // An attack on the ship plays into the music and sounds the ship's klaxon (engine/attacks.rs).
+    let (danger, klaxon) = crate::engine::attacks::danger(state);
     let inputs = Inputs {
         settings: state.gui_state.prefs.settings.music.clone(),
         master: state.gui_state.prefs.settings.master_volume,
@@ -1226,8 +1228,8 @@ pub(crate) fn frame(state: &mut EngineState) {
         video_sound: chat_video_sound(state),
         voice_live: voice_live(&state.gui_state),
         place: here(state),
-        intensity: state.gui_state.tools.music_dev.intensity,
-        breach: state.gui_state.tools.music_dev.breach,
+        intensity: state.gui_state.tools.music_dev.intensity.max(danger),
+        breach: state.gui_state.tools.music_dev.breach || klaxon,
         data_dir: state.data_dir.clone(),
         dt,
         reuse: humanity_core::reuse::enabled(),

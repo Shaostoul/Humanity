@@ -1,0 +1,55 @@
+// WHEN THE SHIP IS ATTACKED, AND BY WHAT (alien invasions rung 2, 2026-12-22;
+// docs/design/alien-invasions.md, sections 3 and 10). Read by
+// crates/humanity-systems/src/attacks.rs, from this file first and else from the copy in the program.
+// Change it with a text editor: the game reads it again while it runs.
+//
+// How often, how many and whether at all is each person's own: Settings > Gameplay > Attacks. Every
+// time here is time PLAYED, in the world, so nothing starts or goes on while the game is closed.
+//
+//   first_after_h   hours a new character plays before the first attack can come.
+//   levels          for each level of the setting (Off has none):
+//     share           how strong the attackers are, against the people who defend: 0.5 is half their
+//                     strength. One body's strength is the square root of its health times the damage
+//                     it does in a second (Lanchester's square law, section 12 of the design).
+//     every_h         hours played from the end of one attack to the next, drawn between the two.
+//   attacks         one row for each attack that can come; a draw picks one, `weight` says how often:
+//     species         who: an id in data/creatures.csv.
+//     way             where they try to get in: an id in data/attacks/ways_in.ron.
+//     most            the most bodies, however strong the defenders are.
+//     sign, wants     words (data/i18n/en.json): what is noticed first, and what they are after.
+//     warning_s       seconds from the first sign until they are out.
+//     approach_s      the longest they take to reach the door.
+//     breach_s        the longest they try to break it; if it still holds then, they give up.
+//     inside_s        the longest they stay inside.
+//     take_s          how long one of them needs with what it came for.
+//     retreat_s       the longest they take to leave.
+//     notice_m        how near somebody comes before one turns on them, metres.
+//
+// Every length ends by itself, so an attack is always over after the sum of them at the latest.
+// The numbers are judgement, not measurements.
+(
+    first_after_h: 10.0,
+    levels: {
+        few: (share: 0.5, every_h: (16.0, 28.0)),
+        normal: (share: 0.9, every_h: (5.0, 10.0)),
+    },
+    attacks: [
+        // Something came aboard in a crate of salvage, and it is hungry.
+        (
+            id: "yard_crate",
+            species: "hive_drone",
+            way: "mall_goods_door",
+            weight: 1.0,
+            most: 6,
+            sign: "attack.sign.yard_crate",
+            wants: "attack.wants.food",
+            warning_s: 600.0,
+            approach_s: 120.0,
+            breach_s: 300.0,
+            inside_s: 300.0,
+            take_s: 60.0,
+            retreat_s: 120.0,
+            notice_m: 8.0,
+        ),
+    ],
+)

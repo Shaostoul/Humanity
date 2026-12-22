@@ -1,6 +1,6 @@
 # Alien invasions: endless attackers from data, and an attack from first warning to clean-up
 
-<!-- planned files: data/species/families/ data/species/parts/ data/species/parts/fears.ron data/species/named/ data/species/names_never.txt data/species/sizes.ron data/attacks/ways_in.ron data/attacks/schedule.ron data/attacks/jobs.ron data/colonies/attacks.ron data/gameplay/aboard.ron data/derelicts/ data/derelicts/practice_wreck.ron -->
+<!-- planned files: data/species/families/ data/species/parts/ data/species/parts/fears.ron data/species/named/ data/species/names_never.txt data/species/sizes.ron data/attacks/jobs.ron data/colonies/attacks.ron data/gameplay/aboard.ron data/derelicts/ data/derelicts/practice_wreck.ron -->
 
 **Status: direction decided 2026-12-22.** The operator took all seven recommendations of section 11
 the same day ("Yes, all seven"). Section 10 says which rungs are built. What works today is in
@@ -734,6 +734,9 @@ And three rules about being away:
 
   Built 2026-12-22, checked against the code (`sealing.rs`): all of it but the list of gases. Air is oxygen, carbon
   dioxide and the rest, and smoke joins it with whatever makes smoke. A match is a hull of its own under another name.
+  Three things to plan around: two rooms at the same pressure do not mix their air; a narrow place gives the
+  wind there but does not slow the flow, so a real bottleneck is an opening between two rooms; and the ship's
+  own halls have no doors in that data until the shutters are built, so derelicts, bases and the Arena go first.
 - **Damage and repair** as records: [ship-geometry.md](ship-geometry.md) section 6.
 - **Walls and doors that bodies respect:** [crowd-navigation.md](crowd-navigation.md) rung 1 is
   built, for people. Attackers use the same since rung 1 (2026-12-22).
@@ -746,10 +749,25 @@ And three rules about being away:
 
 Each works by itself and is checked before the next. The first five use one attacker kind.
 
-**Built so far: rung 1 (2026-12-22).** How it works is
-[creatures-and-combat.md](creatures-and-combat.md) section 2.4. Any species can be the attacker, from
-the Cheats page's "Spawn as an attacker"; no attack happens by itself yet. Two things building it
-showed, for the rungs after it:
+**Built so far: rungs 1 and 2 (2026-12-22).** How they work is
+[creatures-and-combat.md](creatures-and-combat.md) sections 2.4 and 2.7.
+
+**Rung 2, the first attack.** Something came aboard in a crate of salvage in the mall's service yard.
+Ten minutes after the first noises, hive drones come out, cross the yard to the provisions market's
+goods door, break it, go in after the food and leave the way they came. It runs in your own world only,
+by itself, and nobody has to go. When it comes, how strong and how long are
+`data/attacks/schedule.ron`; where is `data/attacks/ways_in.ron`. What it leaves for later:
+
+- **The market holds no goods in the game yet**, so nothing is counted as lost. The tenth of 3.4 waits
+  for a stock to take it from.
+- **"Drills only" is not a level yet.** Rung 3 builds the drill and adds it. Until then "never before
+  you have been offered a drill" is only "not in the first ten hours played".
+- **The crate stays whole** when they come out from behind it.
+- **The crew mend the door** an hour of play later. Rung 3 makes that a job a person can take.
+- **No crew stand guard**, so an attack is sized by you alone, and one with you off the ship is over at
+  once: the crew dealt with it.
+
+Two things building rung 1 showed, for the rungs after it:
 
 - **The home's automatic doors opened for every animal**, so the hens could use the coop's door. An
   attacker would have opened the front door by walking up to it. Doors now stay shut to anything

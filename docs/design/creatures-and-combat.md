@@ -185,6 +185,10 @@ meets. `ai/hunt.rs` then does the rest:
 - **Off the ship** there is no ground and creatures go straight, as before.
 - **Not solid to you yet.** Creatures keep off each other, but you can walk through one.
 
+- **On an errand** (`ai::Errand`, rung 2): a creature that was sent somewhere walks the same paths to
+  that spot and works there (`ai::WORKING`), and turns on somebody only when they come within the
+  errand's own distance with nothing between them. An attack sends its bodies this way (2.7).
+
 How they start, stop and turn is `data/crowd/creatures.ron`, read live.
 
 ### 2.5 Status effects in a fight
@@ -205,6 +209,30 @@ but which nothing fills.
   with its cause.
 - Settings > Gameplay > Hostile wildlife; the Dev page's spawn tool and creature editor.
 
+### 2.7 An attack on the ship (2026-12-22, [alien-invasions.md](alien-invasions.md) rung 2)
+
+`crates/humanity-systems/src/attacks.rs` decides what happens; `src/engine/attacks.rs` is where it
+meets the ship. Solo only: in a server's world the engine publishes no `AttackGround` and nothing runs.
+
+| Step | What happens | It ends when |
+|---|---|---|
+| Warning | A notice and the card on the HUD say what was noticed and how long is left; an amber lamp over the door; the ship's klaxon for 12 s | the time is up |
+| Approach | They come out and walk to the door. The alarm shuts it and the doors beside it | the first is at the door, or the time is up |
+| Breach | They strike it, each as hard as it bites (`ai::bite_dps`). It gives a little at each blow. The lamp is red | the door has nothing left, or the time is up and it held |
+| Inside | The door is stuck open. They go to what they want, one after another | each has had its fill, or the time is up |
+| Retreat | They leave the way they came, and turn on nobody | the last is back where it came from, or the time is up |
+
+- **It always ends**, since every step has a longest length, and it only runs in played time. It is
+  saved with the world and goes on where it was.
+- **How many come** is worked out once, when the warning starts: a share of the person's own strength
+  (the square root of health times damage a second), in bodies of the species' strength.
+- **Off the ship** when they come out or while they are about, the crew deal with it.
+- **A home is never a way in.** The ways in are places of the ship.
+- **On the screen:** `pages/hud_attack.rs` (the card) and a ring on the door with its distance. The
+  alarm is in words, light and sound together, and nothing flashes. The music's danger rises with it.
+- **To try it:** Cheats > Attacks (start, next step, call it off), or a rig's `{"attack":"start"}`,
+  `"next"` or `"stop"`. A recording's frames carry an `attack` block.
+
 ## 3. Data and modding
 
 `creatures.csv`, `wild_spawns.ron`, `equipment.csv` and `abilities.csv` all load through
@@ -223,13 +251,25 @@ the world first opens is used when it opens, and otherwise needs a restart.
 - **`data/abilities.csv`**: an offensive row has `damage_base` above 0 and no healing or `builds`.
 - **`data/keybinds.toml`**: `attack_swing = ["F"]`.
 - **`data/crowd/creatures.ron`**: how creatures walk when they are after somebody (2.4.1).
-- **Hardcoded today** (`ai/mod.rs`, `combat/mod.rs`, `frame_settles.rs`): how far a creature notices and
+- **`data/attacks/schedule.ron`** and **`data/attacks/ways_in.ron`**: when the ship is attacked, by
+  what, how strong and for how long; and where. Each file says what its numbers are.
+- **Hardcoded today** (`ai/mod.rs`, `combat/mod.rs`): how far a creature notices and
   reaches, bite damage and cooldown, corpse decay, bare hands' 3 damage and 1.5 m, the 0.8 s swing.
   [loadouts.md](loadouts.md) rung 8 moves the strike numbers to data.
 
 **Safe to change:** any creature's numbers, loot or behaviour column; a new creature is a CSV row; a
 new den is a `wild_spawns.ron` row (a predator row stays dormant at the default Off). **Needs code:**
 a new behaviour, a new damage type, ranged weapons, anything aimed.
+
+### Levels (Settings > Gameplay > Attacks, `attacks`)
+
+| Level | What it does |
+|---|---|
+| Off | no attacks; one under way ends at once and leaves nothing broken |
+| **Few** (default) | one in 16 to 28 hours played, at half your strength; the first after ten hours |
+| Normal | one in 5 to 10 hours played, at nine tenths of it |
+
+The hours and shares are `data/attacks/schedule.ron`'s.
 
 ### Levels (Settings > Gameplay > Hostile wildlife, `hostile_wildlife`)
 
@@ -247,14 +287,14 @@ combat: see [body-and-health.md](body-and-health.md) section 3.
 
 - **DataStore channels:** `damage_events` (`Vec<(u64, DamageEvent)>`, in), `loot_drops`
   (`Vec<(String, u32)>`, out), `player_death` (the cause), `death_mode`, `creature_registry`,
-  `wild_spawn_list`, `creature_ground` and `creature_walk` (2.4.1), `player_feet` (2.4), `equipment_registry`, `item_registry`, `ability_request`, `ability_status`.
+  `wild_spawn_list`, `creature_ground` and `creature_walk` (2.4.1), `player_feet` (2.4), `attack_schedule`, `attack_ways`, `attack_ground` and `attacks` (2.7), `equipment_registry`, `item_registry`, `ability_request`, `ability_status`.
 - **Components:** `Health`, `Armor`, `Dead`, `LootTable`, `Creature`, `AIBehavior`, `Velocity`,
   `Transform`, `Name`, `Controllable` (the player), `StatusEffects` (a body that can be wounded),
   `HerdSlot` (excludes the herd from hunting practice), `Faction` (a side: only an attacker carries one).
 - **Functions:** `combat::player_swing`, `wounds::injure`, `livestock::spawn_creature_at`,
   `behavior_type_for`, `skills::practice_with(data, "landed_strike", skill, None)`,
   `skills::practice(data, "hunt_kill", None)`.
-- **Order:** `AbilitySystem`, then `CombatSystem`, then `AISystem` (`sim_boot.rs:417-435`), so a bite
+- **Order:** `AbilitySystem`, then `CombatSystem`, then `AttackSystem`, then `AISystem` (`sim_boot.rs`), so a bite
   pushed this frame is resolved next frame.
 - **Network:** neither the relay nor the network protocol carries creatures or hits (no match in
   `src/net/`, `src/relay/` or `crates/humanity-protocol/`): combat runs only in each player's local
