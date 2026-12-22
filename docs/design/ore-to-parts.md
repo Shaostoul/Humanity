@@ -1,9 +1,8 @@
 # Ore to parts: real rock, feedstock, and 3D printing as the way most things are made
 
-<!-- planned files: data/mining/drones.ron -->
-
-**Status (2026-12-22): rungs 1 to 3 are built** (true weights in grams; real rock and the refinery; the
-home's metal and plastic printers), and of rung 4 the recycler, the rolling mill, the scales and the glass and ceramic printer; the rest is the plan. Section 9 lists the rungs in order. **Owns:** how rock becomes material, how material moves, what prints it, and the rule that no
+**Status (2026-12-22): rungs 1 to 6 are built**: true weights in grams, real rock and the refinery, the home's
+printers, the recycler and the scales, the bead pipe and the freight door, and the tug, the dock's printer and
+the shared hauler. The yard (rung 7) is the plan. Section 9 lists the rungs in order. **Owns:** how rock becomes material, how material moves, what prints it, and the rule that no
 recipe makes matter from nothing. **Beside it:** [crafting.md](crafting.md) (recipes, hand tools,
 grades, the queue), [drone-mining.md](drone-mining.md) (the trip to the rock), [slag.md](slag.md)
 (what is left), [minimum-home.md](minimum-home.md) section 7 and [home-grid.md](home-grid.md) section 3
@@ -219,11 +218,26 @@ by the rocket sums of [drone-mining.md](drone-mining.md) section 4 (computed, 30
 | Hauler | Brings home a trip | Whose |
 |---|---|---|
 | Drone (today's) | 85 kg | yours, with the home |
-| Tug: 300 kg, 200 kg of propellant | 9.7 t near by, 4.4 t further out | yours, built from printed parts |
-| Hauler: 30 t, 45 t of propellant | 1,000 t (its hold is the limit) | a district's; your share is what you book |
+| Tug: 300 kg, 200 kg of propellant | 9.7 t from 60 km, 5.5 t from 100 km | yours, printed at the dock |
+| Hauler: 30 t, 45 t of propellant | 1,000 t (its hold is the limit) | the ship's; a hundred homes share a load |
 | Harvester | 100,000 t | the fleet's |
 
 A sector of a mothership is 2.6 million tonnes: 2,600 hauler loads or 26 harvester loads.
+
+**As built (rung 6).** The tug is a row beside the drone in `drones.ron`: a mod adds a third with a text editor.
+What it brings is worked out for the trip, from the rocket equation: out empty, back full, a tenth of its
+propellant held back. Its propellant is made from the home's own water with the dock's power (Realistic takes
+the water; Simplified does not), and it has a service of its own every 100 trips. It is printed at the dock as a thing you
+carry home, and one press puts it into service. One craft flies at a time, and each keeps its own charge and wear.
+
+**The hauler is a share, not a craft of yours.** A home's refinery works through 10 kg of rock an hour, so
+9 t of rock is already five weeks of its work (computed, at the real speed), and 1,000 t would be eleven years of it.
+So a home does not get the rock. It picks a kind of rock on the Mining panel, and 10 t of every load is its own:
+the district's plant takes that apart as the refinery does, light metals and all, and what was in it comes by the
+freight door, each 200 hours at the real speed, or 3 hours 20 minutes at the simplified one. Ten tonnes of metallic
+rock is 9.1 t of iron and 0.8 t of nickel. It costs the home nothing, because nothing here is about price, and it stops
+when the home has 1,000 t of what it gets most of, so nobody's storage fills for ever while they are away. Its numbers are in
+`data/mining/hauler.ron` and are this plan's guesses.
 
 ## 5. The printers
 
@@ -236,7 +250,6 @@ source beside the game's**, so the card can show both. All proposed:
 | **Metal printer** | the pod | beads, powder | 5 kg | 0.4 m cube | 5 kW | 10 times a fine printer (0.5 kg), as fine; 1.0 kWh a kg, where coarse arc printing measured 5.4 and fine titanium 17 to 104. Melting alone needs 0.37 |
 | **Plastic printer** | the pod | pellets, fibre | 5 kg | 0.4 m cube | 2 kW | today's big pellet machine does 13.6 kg, a filament one 0.9 |
 | **Ceramic and glass printer** | the pod | powder, paste, pellets | 1 kg | 0.3 m cube, fired inside | 1 kW | about today's |
-| **Workshop printer** | shared, one a district hall | beads, wire | 100 kg | 2 x 2 x 1 m | 100 kW | 20 times the one real machine that size (5.2 kg) |
 | **Dock printer** | the docks and hangars | wire, melt | 5 t | 30 x 12 x 12 m | 5 MW | about 275 times the fastest real head (18 kg), by using many |
 | **Yard head** | the disc that builds rings | melt | 10 t a head | no limit: it travels | from the yard's 57 GW | 550 times |
 
@@ -245,11 +258,11 @@ source beside the game's**, so the card can show both. All proposed:
   master plan's energy for it, 1.44 kWh a kilogram from rock to ring, still holds.
 - **People and ship on the same rules:** the 34,110 homes of the steel ship, each with its refinery
   running, work through 3.0 Mt of rock a year, a little more than one sector's 2.6 Mt.
-- **Each size prints the next.** Pod printers make the workshop printer's parts, and so on up. Vehicles
-  are printed at the docks, because a truck does not fit in a pod.
+- **No printer between the home's and the dock's.** The plan had a workshop printer in every district. Left out
+  2026-12-22: everything of one material that a recipe asks for fits the home's own printers, and what does not is a
+  vehicle, which belongs at the dock. One more shared machine would have had nothing to do.
 - **A part bigger than the printer** is refused with the reason and the printer that can.
-- **As built (rungs 3 and 4):** `printers.ron` holds the metal, the plastic, and the glass and ceramic printer; the
-  bigger ones come with their rungs. The glass and ceramic printer fires its parts in its own oven, so nothing
+- **As built (rungs 3 and 4):** `printers.ron` holds the metal, the plastic, the glass and ceramic, and the dock printer. The glass and ceramic printer fires its parts in its own oven, so nothing
   goes to a kiln after it; a toilet or a sink is bigger than it and is still shaped from clay by hand. Its
   ceramic powder is ground from the slag the refinery leaves (the oxides of silicon, magnesium, aluminium and
   calcium, which is what ceramics are made of), or milled from clay and sand. Window panes and mirrors are
@@ -274,6 +287,11 @@ source beside the game's**, so the card can show both. All proposed:
   is done first, in order; an entry whose material is short is passed over until there is some; then the
   machine goes back to what it keeps in stock. A print is made by a machine and never by hand
   (`Recipe::by_machine`), and one thing at a time.
+
+- **As built (rung 6): the dock's printer** makes the 21 vehicles that are not kits and the tug, 5 t an hour, taking the same
+  bill of materials the vehicle factory did. It is the ship's: it stands at the dock, on nobody's plot, and it is in the list
+  of machines on the Crafting page like the home's own, its power the ship's. A pickup is 24 minutes at the real speed. What it finishes parks at the
+  home's berth; when the berth is full it waits, saved, and takes the next free place. The vehicle factory on the home's plot is gone.
 
 ## 6. What is not printed, and why
 
@@ -373,8 +391,9 @@ Each one works in the game and is checked before the next.
 5. **Lines and the freight door.** The bead pipe in the pod, drums and rock through the freight door, the
    district's plant and the pooled leftovers. **Built 2026-12-22** (sections 4.2 and 4.4). The district's plant
    is a rule, not yet a place to walk to: its hall comes with the ring's working decks.
-6. **Volume.** The tug and the shared hauler, the workshop and dock printers, the largest part, vehicles
-   printed at the dock.
+6. **Volume.** The tug and the shared hauler, the dock printer, the largest part, vehicles printed at the dock.
+   **Built 2026-12-22** (sections 4.5 and 5). The workshop printer was left out, for want of anything to print.
+   Still to come: the tug's and the dock printer's own models, and the hauler as a ship a person can see.
 7. **The yard.** The harvesters, melt heads, a sector and then a ring built from real tonnes, shown on
    Colony beside what the ship makes and uses.
 

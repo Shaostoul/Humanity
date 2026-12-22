@@ -276,6 +276,19 @@ ring your home is on stands, its readings, and what takes carbon dioxide in and 
 - docs/STATUS.md: the ship's own air is not listed;
 - any guide that lists Colony's cards (where you live, the power, find your way): the air card is new.
 
+### 2026-12-22, "Real ore amounts, rung 6: the tug, the dock's printer and the ship's hauler"
+
+What a person sees now: the Mining panel chooses which craft flies, the drone (85 kg a trip) or a **mining tug**
+(about 8 t), which is printed at the dock and put into service with one press. Under it, **Your share of the
+ship's hauler**: pick a kind of rock, and what was in 10 t of it comes to home storage by the freight door with
+every load, away or not. Vehicles are made by the **Dock printer**, which is the ship's and is listed on the
+Crafting page; the Vehicle assembler that stood in the older family home's yard is gone. What it finishes parks by the home. Out of
+date:
+- docs/user guides on mining, on getting a vehicle, or on what a home's machines are;
+- docs/ROADMAP.md's vehicle pipeline line (the Vehicle Assembler machine), then `node scripts/roadmap-to-json.js`;
+- the Chinese names of the new machine, item and recipe (`data/i18n/zh/machines/catalog.ron.json`, `items.csv.json`,
+  recipes): the Chinese lane's.
+
 ### 2026-12-22, "Real ore amounts, rung 5: the bead pipe, the freight door and the district's plant"
 
 What a person sees now: the Construction page has a new kind of line, **Beads**, from the refinery and the

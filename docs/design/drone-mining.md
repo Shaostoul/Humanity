@@ -1,11 +1,13 @@
 # Drone mining: distant asteroids are the ship's ore, drones fetch it, and anyone may fly one
 
-<!-- planned files: data/mining/drones.ron data/asteroids/fields.ron data/mining/hazards.ron data/fleet/upgrades.ron -->
+<!-- planned files: data/asteroids/fields.ron data/mining/hazards.ron data/fleet/upgrades.ron -->
 
 **What the rock holds, the bigger haulers and what becomes of the load** are
 [ore-to-parts.md](ore-to-parts.md)'s (2026-12-22, his yes to real amounts); this document keeps the
 flight. **Since 2026-12-22 a drone brings home rock**, 85 kg of it by weight, not units of ore, and there
-is nothing to choose but the asteroid: where this plan says manifest or ore, read rock by weight.
+is nothing to choose but the asteroid: where this plan says manifest or ore, read rock by weight. A home can
+also print a tug, whose load is this document's rocket sums worked for the trip, and book a share of the
+ship's hauler ([ore-to-parts.md](ore-to-parts.md) section 4.5).
 
 Status: a DESIGN, written 2026-11-06. Nothing new in it is built. The operator's words are quoted
 with their date; everything else is a **Proposal**, this document's reasoning, never his. It is
@@ -65,7 +67,7 @@ is kept (question 3) was not answered; its recommendation, the bow's drone bay, 
 |---|---|---|
 | The drone loop | crates/humanity-systems/src/mining.rs (`DroneSystem`, 1,842 lines) | One drone per player. A commission names one asteroid; the hold fills with its rock, `payload_kg` of it (`mining::load_g`), or what is left. Phases Outbound, Mining, Returning, Done. The rock is taken from that one finite asteroid (`AsteroidBody::take`); a mined-out asteroid is deleted. The load lands in home storage, where the refinery takes it. (Checked 2026-12-22.) |
 | Trip times | `Drone::phase_duration` (crates/humanity-core/src/ecs/components.rs) | Corrected 2026-12-11: each leg out and back takes 2 s plus 0.05 s per km between `home_pos` and `target_pos` (asteroid positions are in km, data/asteroids/belt.ron), so 3.5 to 6.5 s to the starting rocks; mining takes a flat 5 s. Written in code, not data. (The unused `OUTBOUND_SECS`, `MINING_SECS` and `RETURNING_SECS` this row once named were removed in the KISS pass, 2026-11-29.) |
-| Running costs | data/mining/drone.ron (`DroneSpec`) | Sized as a DJI FlyCart 100, a rotor cargo drone: 85 kg payload, a 4,264 Wh battery charge a trip from the home's grid at 3 kW, a service every 100 trips (two carbon fibre sheets and 1 kg of rubber). Its own comment: "A drone in vacuum would fly on thrusters, not rotors; when the game's drone gets its own design these numbers change with it." |
+| Running costs | data/mining/drones.ron (`Drones`, one `DroneSpec` a craft: the drone, and since 2026-12-22 the tug) | Sized as a DJI FlyCart 100, a rotor cargo drone: 85 kg payload, a 4,264 Wh battery charge a trip from the home's grid at 3 kW, a service every 100 trips (two carbon fibre sheets and 1 kg of rubber). Its own comment: "A drone in vacuum would fly on thrusters, not rotors; when the game's drone gets its own design these numbers change with it." |
 | Two modes, and Off | Settings > Gameplay > Mining drone (`MODE_KEY`) | Realistic: no charge, no launch. Simplified (the default): the dock charges anyway, half the wear. Off (added 2026-11-11 with the gameplay levels): the battery is always full, trips take no charge and add no wear. |
 | Standing order | "Keep mining" (`auto_mine_order`) | Relaunches the same trip after each delivery until the asteroid is mined out. |
 | Time away | `mining::advance_away` | The drone keeps flying its standing order while the player is offline, bounded by the asteroid's real stock (docs/design/offline-progression.md). |
@@ -279,12 +281,12 @@ rim's speed, so question 3 below has a second answer to weigh against the bow's 
 
 | Data | What a row is | Change |
 |---|---|---|
-| `data/mining/drones.ron` (replacing data/mining/drone.ron) | a drone class: dry mass, propellant capacity, specific impulse, thrust, hold kg and volume, cutter rate, battery and charger, service parts, jump reach (AU) and jump charge (MWh a tonne an AU) | new shape; the FlyCart row retired, no compatibility code (none before v1.0) |
+| `data/mining/drones.ron` (built 2026-12-22 with the drone and the tug; the rest of this row is the plan) | a drone class: dry mass, propellant capacity, specific impulse, thrust, hold kg and volume, cutter rate, battery and charger, service parts, jump reach (AU) and jump charge (MWh a tonne an AU) | new shape; the FlyCart row retired, no compatibility code (none before v1.0) |
 | `data/asteroids/*.ron` | a rock: id, name, class, mass and size, spin period, frame (`Fleet`, `Orbit { elements }`, `Field`), position and velocity in that frame, its kind (rock.ron) and size, hazards, survey level (undiscovered rocks cannot be jump targets) | adds fields; belt.ron's three become `Fleet` rows |
 | `data/asteroids/fields.ron` | an interstellar or belt field: density per cubic AU, class mix, size distribution, seed | new: rocks generated near the fleet as it moves |
 | `data/mining/hazards.ron` | a hazard kind: what triggers it, its effect, its severity in each mode | new |
 | `data/fleet/upgrades.ron` (proposed in game-setting-and-intro.md 3.4) | upgrade rows on drone lines: `drone_tank`, `drone_hold`, `drone_engine`, `drone_cutter`, `drone_anchor`, `drone_sensor`, `drone_autonomy`, `drone_shield`, `drone_jump` | rows only |
-| The save (`WorldSave::mining_drone`) | the drone's state: charge, wear, propellant, the trip in flight | adds propellant and the trip's plan; old saves start a fresh drone (as today when the field is missing) |
+| The save (`WorldSave::mining_craft`) | which craft flies, and each one's charge and wear | adds propellant and the trip's plan; old saves start a fresh drone (as today when the field is missing) |
 
 Every drone, rock, field and hazard is a row: a server can run a thousand rocks and a hundred
 drone classes with no code (CLAUDE.md, infinite-of-x).

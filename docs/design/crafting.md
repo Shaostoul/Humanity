@@ -268,8 +268,7 @@ entry.
 
 **`data/machines/*.ron`**: a machine's `auto_recipe` (a recipe id) and `auto_keep` (how many of its
 first output to keep on hand). Shipped: the fuel refinery (`refine_crude`), grain mill
-(`grind_flour`, keep 20), sawmill (`saw_planks`, keep 40), refinery (`refine_rock`), vehicle assembler
-(`assemble_rover`, keep 1) and workbench (`craft_hammer`, keep 2) in `home.ron`; the refinery and
+(`grind_flour`, keep 20), sawmill (`saw_planks`, keep 40), refinery (`refine_rock`) and workbench (`craft_hammer`, keep 2) in `home.ron`; the refinery and
 workbench in `home_solo.ron`. A machine whose row says `works_as: ["smelter"]` runs that station's
 recipes too, which is how the refinery took the smelter's place.
 

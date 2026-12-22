@@ -7100,6 +7100,14 @@ Rung 5 of docs/design/ore-to-parts.md.
 - Native: `crates/humanity-ship/src/machines.rs` (`off_the_bead_pipe`), `crates/humanity-systems/src/refining.rs` (`SlagKept`), `crates/humanity-systems/src/economy/mod.rs` (`vendor_sell_from_home`), `src/engine/stock_piles.rs` (`sell_from_storage`), `src/gui/pages/vendor.rs`
 - Tests: `at_the_real_speed_a_printer_waits_for_its_bead_pipe`, `what_a_pack_cannot_take_goes_home_by_the_freight_door`, `a_tonne_sold_from_home_storage_leaves_the_containers`, `slag_over_what_the_home_keeps_comes_back_as_light_metals`
 
+### The tug, the dock's printer and the ship's hauler (2026-12-22)
+Rung 6 of docs/design/ore-to-parts.md: tonnes instead of kilograms.
+- **The mining tug**: a 300 kg craft printed at the dock that brings home about 8 t of rock a trip, less from further out, where the drone brings 85 kg. The Mining panel chooses which one flies. Its propellant is your home's own water, on Realistic. `data/mining/drones.ron`.
+- **The dock's printer** makes whole vehicles from their materials, 5 t an hour, asked for on the Crafting page. It is the ship's, so it takes no room at home, and what it finishes parks by your home or waits for a free place there.
+- **Your share of the ship's hauler**: choose a kind of rock on the Mining panel, and what was in 10 t of it comes to your home storage by the freight door with every load, while you are away too, until you hold 1,000 t. `data/mining/hauler.ron`.
+- Native: `crates/humanity-systems/src/mining.rs`, `crates/humanity-systems/src/hauler.rs`, `crates/humanity-systems/src/crafting/mod.rs`, `src/engine/sim_boot.rs` (`park_arrivals`), `src/engine/home_spawn.rs` (`spawn_shared_machines`), `src/gui/pages/inventory.rs`
+- Tests: `mining_costs_tests.rs`, `hauler_tests.rs`, `the_docks_printer_builds_vehicles_by_itself_by_their_weight`, `what_the_docks_printer_finished_parks_beside_what_stands_there`
+
 ### Economy Automation Phase 2, Stage 1: Vehicle Kits (v0.677)
 The operator's staged vehicle pipeline (decision 2026-07-02: BOTH item and world-spawn
 models, staged). Stage 1 makes big end-products CRAFTABLE as an oversized flat-pack
@@ -7124,10 +7132,8 @@ Next: Stage 3 (physical transport the player can follow or take over).
 
 ### Economy Automation Phase 2, Stage 2: Factory World-Spawn (v0.679)
 Factories now END the production chain in a vehicle standing on the lot, not an item
-on a shelf. The new `vehicle_assembler` machine (data/machines/home.ron, placeable
-from the build palette) auto-runs `assemble_rover`: steel/iron ingots + rubber in the
-home stock become a REAL rover that rolls out onto the pad 3 m in front of the
-machine -- so drone -> smelter -> assembler is now mine-ore-to-vehicle, untouched.
+on a shelf. (Its machine, a vehicle factory on the home's plot, was retired on 2026-12-22 for the
+ship's printer at the dock, above; the rest stands.)
 - **Vehicle-class outputs**: any recipe output the kit registry resolves as an
   assembled vehicle world-spawns at the factory pad instead of the inventory
   (`CraftingSystem::deliver_outputs`, shared by timed + instant completion). A full
@@ -7141,7 +7147,7 @@ machine -- so drone -> smelter -> assembler is now mine-ore-to-vehicle, untouche
   (rendered by the same pass, saved in `WorldSave.deployed_vehicles`).
 Locked by 5 tests incl. the full-backpack line, mid-batch despawn, and a data lint.
 - Native: `crates/humanity-systems/src/crafting/mod.rs` (`deliver_outputs`, `ActiveCraft::pad`), `src/lib.rs` (machine Transform)
-- Data: `data/machines/home.ron` (`vehicle_assembler`), `data/recipes.csv` (`assemble_rover`/`assemble_truck`)
+- Data: `data/recipes.csv` (`assemble_truck` and the rest at `dock_printer_0`)
 
 ### The home's berth: where its vehicles park (2026-12-20, BUG-578)
 A home design names its berth (`berth` in `data/homes/homestead.ron`, `HomeBerth`), a rectangle in
@@ -7150,7 +7156,7 @@ street beside the garden, clear of the gate's walk, until the hangar under the h
 (docs/design/home-grid.md section 12.10). A brand-new home's starter vehicles (the Nova) park there
 once the home stands on its plot, instead of in the garden, and a vehicle on the berth goes with the
 home when it moves to another plot or is put away, saves included.
-- Native: `crates/humanity-ship/src/ship_structure.rs` (`HomeBerth`, `home_berth_spots`), `src/engine/sim_boot.rs` (`park_starters`), `src/engine/home_plot.rs` (`carry_berth_vehicles`, `carry_saved_berth`)
+- Native: `crates/humanity-ship/src/ship_structure.rs` (`HomeBerth`, `home_berth_spots`), `src/engine/sim_boot.rs` (`park_arrivals`), `src/engine/home_plot.rs` (`carry_berth_vehicles`, `carry_saved_berth`)
 - Data: `data/homes/shipped/homestead.ron`, `data/homes/homestead.ron`
 
 ### Economy Automation Phase 2, Stage 3 slice 1: Vehicles Move (v0.680-v0.682)

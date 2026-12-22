@@ -87,7 +87,7 @@ names are `WorldSave`'s):
 | Making things | `crafts` (batches in flight, from `active_crafts_export`: [crafting.md](crafting.md)), `machine_parts_kept` (the parts of a gram the machines hold until they make a whole one, 2026-12-22) |
 | The garden and animals | `crops` with the parallel `crop_soil`, `crop_pollination` and `crop_picking`, `soil_memory`, `farm_owed` ([farm-clock.md](farm-clock.md)), `herd`, `herd_care`, `herd_lost` |
 | The ship | `ship_air` (each ring's air and the day it stands at, 2026-12-22, [ship-life-support.md](ship-life-support.md) section 12) |
-| Mining | `asteroids` (each one's kind, size and tonnes left), `drone`, `keep_mining` (the asteroid of the standing order), `mining_drone` |
+| Mining | `asteroids` (each one's kind, size and tonnes left), `drone`, `keep_mining` (the asteroid of the standing order), `mining_craft` (which craft flies, each one's charge and wear), `hauler_share` (the rock the home asked the ship's hauler for, and how far the next load has come) |
 | The clock | `game_time` (game seconds) |
 
 Required fields, which a file must have to load: `name`, `timestamp`, `game_time`,
