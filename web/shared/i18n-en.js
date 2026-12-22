@@ -5121,6 +5121,7 @@ window.HOS_I18N_EN = {
     "fastener": "Fastener",
     "fastening": "Fastening",
     "feed": "Feed",
+    "feedstock": "Feedstock",
     "feet": "Feet",
     "fiber": "Fiber",
     "fiberglass": "Fiberglass",
