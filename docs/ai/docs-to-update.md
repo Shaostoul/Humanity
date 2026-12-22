@@ -43,6 +43,12 @@ garden, grass and coop breathe the ring's. No page shows it yet: a card on Colon
   change what the ring's air does (its comments explain every number, the card's `lines` included);
 - docs/STATUS.md: the ship's own air is not listed.
 
+"What has failed in the ring's air is kept by the server, and an owner can start a drill" (the same day): a
+world's owner can stop a ring's lamps, condensers, scrubbers, garden crop or hens for everyone aboard, and
+mend them, from Every admin action. Out of date:
+- docs/admin/: the guide that lists what an owner can do in the app does not name the ship's air drills
+  (`air.list`, `air.fail`, `air.mend` in data/admin/actions.json).
+
 ### 2026-12-22, stale lines the safety, platforms and typography split turned up
 
 Not a code landing. Check each against the code, then correct it. The comments in code files go with the

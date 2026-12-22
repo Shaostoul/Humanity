@@ -391,8 +391,9 @@ pub struct ShipAir {
     pub at_day: f64,
     pub rings: Vec<RingAir>,
     /// What has failed on them, and what has been mended lately. Changed only through
-    /// `set_events`: the air is worked out from it.
-    #[serde(default)]
+    /// `set_events`: the air is worked out from it. The shared world's server keeps it, so it is
+    /// never in a game's own save.
+    #[serde(skip)]
     pub events: Vec<AirEvent>,
 }
 
@@ -1016,9 +1017,20 @@ pub fn register(data_store: &mut DataStore) {
     data_store.insert(STATUS_KEY, Mutex::new(None::<ShipAirStatus>));
 }
 
-/// The air as it stands, for the save.
+/// The air as it stands, for the save. Air something has failed in is the shared world's, whose
+/// server keeps what failed: the game's own starts settled again.
 pub fn for_save(data: &DataStore) -> ShipAir {
-    data.get::<Mutex<ShipAir>>(STATE_KEY).and_then(|m| m.lock().ok().map(|a| a.clone())).unwrap_or_default()
+    data.get::<Mutex<ShipAir>>(STATE_KEY)
+        .and_then(|m| m.lock().ok().map(|a| a.clone()))
+        .filter(|a| a.events.is_empty())
+        .unwrap_or_default()
+}
+
+/// Take `events` as what has failed in the ship's air (`ShipAir::set_events`).
+pub fn set_events(data: &DataStore, events: Vec<AirEvent>) {
+    if let Some(Ok(mut a)) = data.get::<Mutex<ShipAir>>(STATE_KEY).map(|m| m.lock()) {
+        a.set_events(events);
+    }
 }
 
 /// Put a saved air back. An empty one (a new game) starts settled at the next step.

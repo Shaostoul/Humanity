@@ -820,8 +820,9 @@ have since section 7 (`life_support::pull_share`, `a_pull_machine_lands_its_air_
 
 **Status: rungs a, b and c are built (2026-12-22), and d's data: each ring's air runs on the game clock
 with its animals counted, and is saved. The ship's shared places breathe it, and so do the open garden
-and grass of a home that stands under the ring's roof; its house airs into it. Rung e, the failures
-that move it, is to come.** The rungs are at the end of this section; each says when it is built.
+and grass of a home that stands under the ring's roof; its house airs into it. Things can fail in it, by
+a drill the world's owner starts (12.11, e1 and e2). What bad air does to a person (e3) and a hole in the
+hull (e4) are to come.** The rungs are at the end of this section; each says when it is built.
 
 The operator, 2026-12-21, asked "Is the game setup to use the plants to scrub carbon dioxide?" His
 home's plants do; the ship's did nothing. Offered a lane for the ship's air: "Yes, give it to a
@@ -1051,8 +1052,8 @@ player lives on, every word a key in `data/i18n/en.json` (`ship_air::words` in t
   (`game_time_sync`). Every game steps the air on the day's own quarter hours, never on the moment its
   frame falls, and starts it settled a month before it is first asked for, so whoever joins when reads
   the same figures (`two_players_on_one_clock_agree`). Nothing is sent.
-- **Rung e must send the failures.** A lamp or a herd lost is the one thing a game cannot work out from
-  the clock. The relay will hold each failure's start, what it took and when it was mended, and send
+- **Only the failures are sent** (12.11). A lamp or a herd lost is the one thing a game cannot work out
+  from the clock. The relay holds each failure's start, what it took and when it was mended, and sends
   them when a player joins and when one changes.
 
 ### 12.9 A home that stands open under the ring's roof
@@ -1088,7 +1089,7 @@ has air of its own only under its own lids, the slabs in its design's `floors`:
 | c1, **built 2026-12-22** | The ship's shared places (the Commons, the streets, the other plots) breathe the ring's temperature, humidity and oxygen (`engine/survival_env.rs`); every game on one clock works out the same air | a person in the Commons breathes the ring's figure, and foul air on the ring is not the home's (`a_person_in_the_commons_breathes_the_rings_air`); two players agree |
 | c2, **built 2026-12-22** | The player's own open garden and grass read the ring's air; the house airs into it (12.9) | the home's own air is its house and greenhouses, not its garden (`each_home_breathes_its_own_air`); the house settles above the ring by one person's breath, and the water adds up (`a_home_open_to_the_ring_airs_into_it`, `the_cell_home_holds_every_air_and_returns_its_water`) |
 | d, **its data built 2026-12-22** | The figures on Colony: `ShipAirStatus` is published; the card is the Colony page's lane's | the reading's own tests; the card with the lane that owns the page |
-| e | Failures that move it: lamps, condensers, a crop, a herd, and a hole in the hull, which needs the air's own pressure kept as a stock | each runs to the times in 12.1 |
+| e | Failures that move it: lamps, condensers, a crop, a herd, and a hole in the hull, which needs the air's own pressure kept as a stock. In four parts, two of them built: 12.11 | each runs to the times in 12.1 |
 
 **Two questions were the operator's, and he answered both on 2026-12-22:**
 
@@ -1114,7 +1115,7 @@ calls the same thing:
 
 | Cause | When |
 |---|---|
-| A drill the world's owner starts and ends, from the admin window that already sets the world's clock | with rung e |
+| A drill the world's owner starts and ends: `air.fail` and `air.mend` in the owner's list of actions (`data/admin/actions.json`), which the app and the website both draw under "Every admin action" and an AI can run | **built 2026-12-22** |
 | An attack ([alien-invasions.md](alien-invasions.md)), which can take a ring's lamps, its condensers or a herd | with that plan's own rungs |
 | A hole in the hull (section 13) | after section 13's first rung, since the air then needs its own pressure kept |
 
@@ -1124,8 +1125,9 @@ calls the same thing:
 - When the list changes, a game works its ring out again from a month before the first event in it. So a
   player who was there from the start and one who joins on day 40 of a dark ring read the same air.
 - An event mended more than a year ago is dropped: the air has long forgotten it.
-- A game played alone keeps the list in its save. In a shared world the server holds it and the game takes
-  the server's.
+- The shared world's server keeps the list, saved with the world, and a game takes it for as long as it is
+  there. A game played alone has nothing that can start one yet, so its list is empty; the first cause that
+  can happen there (an attack, a hole) brings its own list in the save.
 
 **What is sent:** the whole list when a player joins and when it changes, about 100 bytes an event.
 Nothing otherwise.
@@ -1135,8 +1137,8 @@ and how long until the next line.
 
 | Part | What | Checked by |
 |---|---|---|
-| e1 | The kinds and the events, in the ring's air | each kind runs to the times in 12.1; a player who joins late agrees with one who stayed; a crop and a flock come back slowly |
-| e2 | The server holds the events and sends them; the owner's drill, in the app and on the web | two games on one server read the same air through a failure; only an admin can start one |
+| e1, **built 2026-12-22** | The kinds and the events, in the ring's air | each kind runs to the times in 12.1; a player who joins late agrees with one who stayed; a crop and a flock come back slowly |
+| e2, **built 2026-12-22** | The server holds the events (`src/relay/handlers/ship_air_events.rs`) and sends them; the game takes them (`src/engine/ship_air_events.rs`); the owner's drill, in the app and on the web | two games on one server read the same air through a failure (`two_games_on_one_server_read_the_same_air_through_a_failure`); only an admin can start one |
 | e3 | Headache, tiredness and short breath come on slowly in the realistic mode, and only a warning in the other | the lines of 12.6, each reached and each going away in good air |
 | e4 | A hole in the hull | with section 13 |
 

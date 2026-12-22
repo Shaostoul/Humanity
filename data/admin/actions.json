@@ -33,6 +33,7 @@
   ],
 
   "categories": [
+    { "id": "air", "label": "The ship's air", "description": "Drills in the shared world: something that keeps a ring's air good fails on purpose, and everyone aboard sees the air change until it is mended." },
     { "id": "alerts", "label": "Alert channels", "description": "Where this server sends a warning when something goes wrong, such as the relay going down or the disk filling up: a phone notification through ntfy, a Discord or Slack channel, a Telegram chat, or any web address that takes a message." },
     { "id": "federation", "label": "Federation", "description": "The other servers this one links with, which channels travel between them, and how much each is trusted." },
     { "id": "channels", "label": "Channels", "description": "The chat rooms on this server and how they are grouped." },
@@ -48,6 +49,78 @@
   ],
 
   "actions": [
+    {
+      "id": "air.list",
+      "label": "See what has failed in the ship's air",
+      "description": "Every failure on each ring of the mothership, when it began and when it was mended.",
+      "category": "air",
+      "role": "admin",
+      "danger": "read",
+      "inputs": [],
+      "run": "here"
+    },
+    {
+      "id": "air.fail",
+      "label": "Start an air drill",
+      "description": "One thing that keeps a ring's air good stops now, for everyone in the shared world: its lamps, its condensers, its scrubbers, its garden beds' crop or its hens. The air then changes over hours, days or weeks until you mend it (docs/design/ship-life-support.md 12.1 says how fast).",
+      "category": "air",
+      "role": "admin",
+      "danger": "caution",
+      "inputs": [
+        {
+          "name": "kind",
+          "label": "What",
+          "kind": "choice",
+          "required": true,
+          "choices": [
+            "lamps_out",
+            "condensers_down",
+            "scrubbers_down",
+            "crop_failure",
+            "flock_lost"
+          ]
+        },
+        {
+          "name": "ring",
+          "label": "Which ring, counted from 1 at the bow",
+          "kind": "number",
+          "required": true,
+          "min": 1
+        }
+      ],
+      "run": "here"
+    },
+    {
+      "id": "air.mend",
+      "label": "End an air drill",
+      "description": "What failed on a ring is mended now. Machines work again at once; a crop takes about 80 days to grow back, and a flock about 19 weeks.",
+      "category": "air",
+      "role": "admin",
+      "danger": "safe",
+      "inputs": [
+        {
+          "name": "kind",
+          "label": "What",
+          "kind": "choice",
+          "required": true,
+          "choices": [
+            "lamps_out",
+            "condensers_down",
+            "scrubbers_down",
+            "crop_failure",
+            "flock_lost"
+          ]
+        },
+        {
+          "name": "ring",
+          "label": "Which ring, counted from 1 at the bow",
+          "kind": "number",
+          "required": true,
+          "min": 1
+        }
+      ],
+      "run": "here"
+    },
     {
       "id": "alerts.list",
       "label": "List alert channels",

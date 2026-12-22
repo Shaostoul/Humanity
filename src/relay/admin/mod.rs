@@ -41,6 +41,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::relay::relay::RelayState;
 
+pub mod air;
 pub mod alerts;
 pub mod channels;
 pub mod federation;
@@ -351,6 +352,9 @@ fn boxed<F: Future<Output = Result<Ran, Refusal>> + Send + 'static>(f: F) -> Run
 /// Every action that runs here, and what runs it. `tests.rs` checks this against the registry in
 /// both directions. A `backups.` action moved off `POST /api/admin/backups` gets its line here.
 pub const RUNNERS: &[(&str, Runner)] = &[
+    ("air.list", |s, c, i| boxed(air::list(s, c, i))),
+    ("air.fail", |s, c, i| boxed(air::change(s, c, i, true))),
+    ("air.mend", |s, c, i| boxed(air::change(s, c, i, false))),
     ("alerts.list", |s, c, i| boxed(alerts::list(s, c, i))),
     ("alerts.add", |s, c, i| boxed(alerts::add(s, c, i))),
     ("alerts.update", |s, c, i| boxed(alerts::update(s, c, i))),
