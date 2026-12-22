@@ -1,11 +1,10 @@
 // The Calculator (web/pages/calculator.html): the web mirror of the app's (src/gui/pages/calculator.rs),
-// one pad with the functions over it and the history beside it. The unit converter and the currency
-// are the website's own; the app's Pulleys is not here.
+// one pad with the functions over it and the history beside it. What a key does to the sum, and the
+// answer, are web/shared/sums.js's, the same as the app's. The unit converter and the currency are the
+// website's own; the app's Pulleys is not here.
 
 const CALC_HISTORY_KEY = 'hos_calc_history_v1';
-let expression = '';
-let lastResult = '0';
-let history = [];
+const pad = Sums.createPad(pastSums());
 let currentMode = 'arithmetic';
 const at = (id) => document.getElementById(id);
 /** An element with its class and its words, as text. */
@@ -24,176 +23,28 @@ function setMode(mode) {
   document.querySelectorAll('.calc-mode').forEach((p) => { p.hidden = p.id !== 'panel-' + mode; });
 }
 
-// ── Display helpers ──
+// ── The pad ──
 
-function updateDisplay() {
-  at('calc-expr').textContent = expression;
-  at('calc-result').textContent = lastResult;
+/** One key of the pad, or its like on the keyboard: 'C', 'DEL', '=', or what it types into the sum. */
+function press(key) {
+  const kept = pad.history;
+  pad.press(key);
+  showPad();
+  if (pad.history !== kept) { keepHistory(); renderHistory(); }
 }
 
-// ── Input ──
-
-function inputNum(n) {
-  expression += n;
-  updateDisplay();
+/** The small line, and the big one: the sum being typed, its answer, or why it has none. */
+function showPad() {
+  const big = pad.big(), small = pad.small(), line = at('calc-result');
+  at('calc-expr').textContent = small;
+  // A screen reader says the answer, not the whole sum again at every key.
+  line.setAttribute('aria-live', small ? 'polite' : 'off');
+  line.textContent = big.fault ? i18n.t(big.fault === Sums.DIVIDE_BY_ZERO ? 'calculator.error_div_zero' : 'calculator.error') : big.text;
+  // A long sum is smaller, and goes on under itself.
+  line.classList.toggle('long', line.textContent.length > 16);
 }
 
-// The pi and e keys (their handlers named Math and String, which a data-on handler may not reach
-// since BUG-331).
-var CALC_CONSTANTS = { PI: Math.PI, E: Math.E };
-function inputConst(name) {
-  if (Object.prototype.hasOwnProperty.call(CALC_CONSTANTS, name)) inputNum(String(CALC_CONSTANTS[name]));
-}
-
-function inputOp(op) {
-  expression += op;
-  updateDisplay();
-}
-
-function inputFn(fn) {
-  expression += fn;
-  updateDisplay();
-}
-
-function backspace() {
-  expression = expression.slice(0, -1);
-  updateDisplay();
-}
-
-function clearCalc() {
-  expression = '';
-  lastResult = '0';
-  updateDisplay();
-}
-
-// ── Evaluation ──
-
-function factorial(n) {
-  n = Math.round(n);
-  if (n < 0) return NaN;
-  if (n === 0 || n === 1) return 1;
-  if (n > 170) return Infinity;
-  let result = 1;
-  for (let i = 2; i <= n; i++) result *= i;
-  return result;
-}
-
-// Angles are in DEGREES, as on the desktop calculator (src/gui/pages/calculator.rs takes
-// to_radians() before sin, cos and tan); the website worked in radians until 2026-10-24, so the
-// same keys gave different answers on the two (sin 30 was -0.988 here and 0.5 there).
-const DEG = Math.PI / 180;
-function sinDeg(x) { return Math.sin(x * DEG); }
-function cosDeg(x) { return Math.cos(x * DEG); }
-function tanDeg(x) { return Math.tan(x * DEG); }
-
-// The calculator's own reader of what was typed (2026-11-20). It replaced a `new Function` that the
-// site's Content-Security-Policy has refused all along (it never allowed 'unsafe-eval'), so on the
-// live site every sum answered Error; a string is never run as code here. It reads numbers, pi,
-// + - * /, ^ (a power, right to left: 2^3^2 is 2^9; -2^2 is -4), % after a value (a hundredth of
-// it: 50% is 0.5, 200*10% is 20), brackets, a value written against a bracket, a name or a number
-// (2pi, 3(4+1), (2)3: times), and sin cos tan (in degrees), log, ln, sqrt, pow(a, b), fact.
-// Anything else is NaN, which the page shows as its error word.
-function safeEval(expr) {
-  const src = String(expr);
-  let i = 0;
-  const FNS = {
-    sin: sinDeg, cos: cosDeg, tan: tanDeg, log: Math.log10, ln: Math.log,
-    sqrt: Math.sqrt, pow: Math.pow, fact: factorial,
-  };
-  const fail = () => { throw new SyntaxError('calc'); };
-  const peek = () => { while (i < src.length && /\s/.test(src[i])) i++; return src[i] || ''; };
-  // sum := term (('+' | '-') term)*
-  function sum() {
-    let v = term();
-    for (;;) {
-      const c = peek();
-      if (c === '+') { i++; v += term(); }
-      else if (c === '-') { i++; v -= term(); }
-      else return v;
-    }
-  }
-  // term := unary (('*' | '/') unary | unary written straight after)*
-  function term() {
-    let v = unary();
-    for (;;) {
-      const c = peek();
-      if (c === '*') { i++; v *= unary(); }
-      else if (c === '/') { i++; v /= unary(); }
-      else if (c === '(' || /[a-z0-9.]/i.test(c)) v *= unary();
-      else return v;
-    }
-  }
-  // unary := ('-' | '+') unary | power
-  function unary() {
-    const c = peek();
-    if (c === '-') { i++; return -unary(); }
-    if (c === '+') { i++; return unary(); }
-    return power();
-  }
-  // power := percent ('^' unary)?
-  function power() {
-    const base = percent();
-    if (peek() === '^') { i++; return Math.pow(base, unary()); }
-    return base;
-  }
-  // percent := primary '%'*
-  function percent() {
-    let v = primary();
-    while (peek() === '%') { i++; v /= 100; }
-    return v;
-  }
-  // primary := number | 'pi' | name '(' sum (',' sum)* ')' | '(' sum ')'
-  function primary() {
-    const c = peek();
-    if (c === '(') {
-      i++;
-      const v = sum();
-      if (peek() !== ')') fail();
-      i++;
-      return v;
-    }
-    const num = /^(\d+\.?\d*|\.\d+)(e[+-]?\d+)?/i.exec(src.slice(i));
-    if (num) { i += num[0].length; return parseFloat(num[0]); }
-    const word = /^[a-z]+/i.exec(src.slice(i));
-    if (!word) return fail();
-    const name = word[0].toLowerCase();
-    i += word[0].length;
-    if (name === 'pi') return Math.PI;
-    const fn = Object.prototype.hasOwnProperty.call(FNS, name) ? FNS[name] : null;
-    if (!fn || peek() !== '(') return fail();
-    i++;
-    const args = [];
-    if (peek() !== ')') {
-      args.push(sum());
-      while (peek() === ',') { i++; args.push(sum()); }
-    }
-    if (peek() !== ')') fail();
-    i++;
-    return fn(...args);
-  }
-  try {
-    const v = sum();
-    return peek() === '' ? v : NaN;
-  } catch (err) {
-    return NaN;
-  }
-}
-
-function evaluate() {
-  if (!expression.trim()) return;
-  const result = safeEval(expression);
-  const resultStr = isNaN(result) ? i18n.t('calculator.error') : formatNumber(result);
-
-  // Add to history
-  if (!isNaN(result)) {
-    addHistory(expression, resultStr);
-  }
-
-  at('calc-expr').textContent = expression + ' =';
-  lastResult = resultStr;
-  at('calc-result').textContent = resultStr;
-  expression = isNaN(result) ? '' : String(result);
-}
+// ── The units' and the money's answers ──
 
 function formatNumber(n) {
   if (Number.isInteger(n) && Math.abs(n) < 1e15) return n.toString();
@@ -216,47 +67,33 @@ function copyResult() {
 
 // ── History ──
 
-function loadHistory() {
-  try { history = JSON.parse(localStorage.getItem(CALC_HISTORY_KEY)) || []; }
-  catch (e) { history = []; }
+/** The past sums kept in this browser: [{ sum, answer }], newest first. */
+function pastSums() {
+  try { return (JSON.parse(localStorage.getItem(CALC_HISTORY_KEY)) || []).filter((h) => typeof h.sum === 'string' && Number.isFinite(h.answer)); }
+  catch (e) { return []; }
 }
 
-function saveHistory() {
-  localStorage.setItem(CALC_HISTORY_KEY, JSON.stringify(history));
-}
-
-function addHistory(expr, result) {
-  history.unshift({ expr, result, time: Date.now() });
-  if (history.length > 20) history = history.slice(0, 20);
-  saveHistory();
-  renderHistory();
+function keepHistory() {
+  localStorage.setItem(CALC_HISTORY_KEY, JSON.stringify(pad.history));
 }
 
 function clearHistory() {
-  history = [];
-  saveHistory();
+  pad.history = [];
+  keepHistory();
   renderHistory();
 }
 
 function renderHistory() {
   const list = at('hist-list');
-  at('hist-clear').hidden = !history.length;
-  if (!history.length) { list.replaceChildren(make('p', 'calc-small', i18n.t('calculator.no_history'))); return; }
-  list.replaceChildren(...history.map((h, i) => {
-    const row = make('button', 'calc-sum-row', i18n.t('calculator.answer_is', { sum: h.expr, answer: h.result }));
+  at('hist-clear').hidden = !pad.history.length;
+  if (!pad.history.length) { list.replaceChildren(make('p', 'calc-small', i18n.t('calculator.no_history'))); return; }
+  list.replaceChildren(...pad.history.map((h, i) => {
+    const row = make('button', 'calc-sum-row', i18n.t('calculator.answer_is', { sum: h.sum, answer: Sums.shown(h.answer) }));
     row.type = 'button';
     i18n.hint(row, 'calculator.history_reuse_hint');
-    row.addEventListener('click', () => useHistory(i));
+    row.addEventListener('click', () => { pad.putBack(i); showPad(); });
     return row;
   }));
-}
-
-function useHistory(idx) {
-  const h = history[idx];
-  if (!h) return;
-  expression = h.expr;
-  lastResult = h.result;
-  updateDisplay();
 }
 
 // ── Unit Converter ──
@@ -357,7 +194,7 @@ function setConvCategory(cat) {
 function populateUnitSelects() {
   const units = UNITS[convCategory].units, keys = Object.keys(units);
   for (const id of ['conv-from-unit', 'conv-to-unit']) {
-    at(id).replaceChildren(...keys.map((k) => { const o = make('option', '', units[k].name === k ? k : k + ' (' + units[k].name + ')'); o.value = k; return o; }));
+    at(id).replaceChildren(...keys.map((k) => { const o = make('option', '', units[k].name === k ? k : i18n.t('common.aside', { words: k, aside: units[k].name })); o.value = k; return o; }));
   }
   if (keys.length > 1) at('conv-to-unit').value = keys[1];
 }
@@ -434,39 +271,15 @@ document.addEventListener('keydown', function(e) {
   // Enter on a button other than a pad key presses that button (a past sum, Copy, a tab).
   if (e.key === 'Enter' && e.target.closest('button, a') && !e.target.closest('.calc-key')) return;
 
-  const key = e.key;
-
-  if ('0123456789'.includes(key)) {
-    e.preventDefault();
-    inputNum(key);
-  } else if ('+-*/%'.includes(key)) {
-    e.preventDefault();
-    inputOp(key);
-  } else if (key === '.') {
-    e.preventDefault();
-    inputNum('.');
-  } else if (key === '(' || key === ')') {
-    e.preventDefault();
-    inputOp(key);
-  } else if (key === 'Enter' || key === '=') {
-    e.preventDefault();
-    evaluate();
-  } else if (key === 'Escape') {
-    e.preventDefault();
-    clearCalc();
-  } else if (key === 'Backspace') {
-    e.preventDefault();
-    backspace();
-  } else if (key === '^') {
-    e.preventDefault();
-    inputOp('^');
-  }
+  const key = { Enter: '=', Backspace: 'DEL', Delete: 'C', Escape: 'C' }[e.key] || (e.key.length === 1 && '0123456789.+-*/()^%='.includes(e.key) ? e.key : '');
+  if (!key) return;
+  e.preventDefault();
+  press(key);
 });
 
 // ── Init ──
 
-loadHistory();
 renderHistory();
 buildConverterUI();
-updateDisplay();
+showPad();
 doCurrConvert();

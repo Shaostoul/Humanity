@@ -532,11 +532,11 @@
       "how": "WEB_ROOT=/opt/Humanity in /opt/Humanity/.env, restart (src/relay/api.rs:2838, 2957)."
     },
     {
-      "name": "Point the Solana balance proxy elsewhere (SOLANA_RPC_URL)",
-      "what": "Which Solana network the read-only wallet-balance lookup uses (default mainnet; set devnet for testing).",
+      "name": "Ask another Solana server (SOLANA_RPC_URL)",
+      "what": "Which server the Wallet page's questions about the real Solana network go to (default Solana's own public one). The practice networks keep their own.",
       "where": "config-file",
       "audience": "owner",
-      "how": "SOLANA_RPC_URL=https://api.devnet.solana.com in /opt/Humanity/.env, restart (src/relay/api_v2_solana.rs:20-26)."
+      "how": "SOLANA_RPC_URL=https://... in /opt/Humanity/.env, restart (src/relay/api_v2_solana.rs, Nodes)."
     },
     {
       "name": "Choose which websites may call this server (ALLOWED_ORIGINS)",

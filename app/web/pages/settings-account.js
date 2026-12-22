@@ -12,6 +12,9 @@
 (function (root) {
   'use strict';
 
+  /** How long "Asking the server" may stand before the line says no answer has come (BUG-669). */
+  const ANSWER_WAIT_MS = 10000;
+
   /** A typed name as one the server takes: the spaces around it gone, those inside it dashes. */
   function asName(typed) {
     return String(typed == null ? '' : typed).trim().replace(/\s+/g, '-');
@@ -37,13 +40,23 @@
    */
   function createAccountSection(d) {
     const el = (id) => d.doc.getElementById(id);
-    const state = { opened: false, sending: null };
+    const state = { opened: false, sending: null, waiting: null };
 
+    /** Every word but "Asking" ends the wait: it is an answer, or why there is none. */
     function say(key, vars, no) {
+      root.clearTimeout(state.waiting);
+      state.waiting = null;
       const line = el('account-name-said');
       if (!line) return;
       line.textContent = key ? d.t(key, vars) : '';
       line.style.color = no ? 'var(--danger)' : 'var(--text-muted)';
+    }
+
+    /** "Asking the server", for as long as an answer may take: a connection can go quiet without closing,
+     *  and then nothing else would ever change the line. A later answer still shows. */
+    function asking() {
+      say('names.asking');
+      state.waiting = root.setTimeout(() => say('names.no_answer', null, true), ANSWER_WAIT_MS);
     }
 
     function saved() {
@@ -81,8 +94,7 @@
       state.opened = true;
       const box = el('account-name');
       if (box && !box.value) box.value = saved();
-      say('names.asking');
-      const key = await d.key();
+      const key = await d.key(); // a locked key waits here for its passphrase: the server is not asked yet
       const shown = el('pubkey-display');
       if (shown) shown.textContent = key ? key.slice(0, 16) + '…' + key.slice(-8) : d.t('settings.account.no_key');
       const copy = el('pubkey-copy');
@@ -90,6 +102,7 @@
       state.key = key;
       state.session = key ? await d.session() : null;
       if (!state.session) { say('names.no_account', null, true); return; }
+      asking();
       state.session.subscribe(onEvent);
       if (state.session.state.status === 'bound') onName({ name: state.session.state.name });
       else await state.session.start();
@@ -102,7 +115,7 @@
       box.value = name;
       if (!wellFormed(name)) { say('names.refused.form', null, true); return; }
       if (!state.session) return;
-      say('names.asking');
+      asking();
       if (state.session.send({ type: 'name_change', name })) return;
       state.sending = name;
       await state.session.retry(name);
@@ -126,7 +139,7 @@
   /** This browser's account, once settings-app.js has it: on a first visit it makes the key as the
       page loads, and asked before that, Account said there was none. */
   async function pageIdentity() {
-    await root.settingsIdentityReady;
+    await root.settingsIdentity();
     return typeof root.getPqIdentity === 'function' ? root.getPqIdentity().catch(() => null) : null;
   }
 
@@ -152,11 +165,11 @@
   /**
    * What this browser keeps that says who the account is: its name, its public profile and who each
    * field is shown to, who it wrote to, how open it was, its passphrase copy, and that its phrase was
-   * written down. The person's own things (notes, garden, settings) stay: they are theirs, not the
+   * written down or saved. The person's own things (notes, garden, settings) stay: they are theirs, not the
    * account's.
    */
   const OLD_ACCOUNT_KEYS = [
-    'hos_dm_recent', 'hos_vault_seed_nudge_dismissed', 'humanity_hide_presence', 'humanity_key_wrapped', 'humanity_name',
+    'hos_backup_saved', 'hos_dm_recent', 'hos_vault_seed_nudge_dismissed', 'humanity_hide_presence', 'humanity_key_wrapped', 'humanity_name',
     'humanity_privacy_tier', 'humanity_profile', 'humanity_profile_changes', 'humanity_profile_privacy',
   ];
   /** The Profile page's own store, and which of its fields go out to servers. The rest (sizes, medical

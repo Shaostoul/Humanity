@@ -309,6 +309,8 @@ pub struct RelayState {
     /// WS guard below — so no endpoint can be forgotten. See
     /// `src/relay/features.rs`.
     pub features: crate::relay::features::Features,
+    /// The Solana servers the Wallet page's questions go to (api_v2_solana.rs).
+    pub solana: crate::relay::api_v2_solana::Nodes,
     /// Server-authoritative game world state.
     pub game_world: RwLock<GameWorld>,
     /// Maximum concurrent WebSocket connections (from config or default).
@@ -389,7 +391,7 @@ impl RelayState {
         } else {
             let names: Vec<&str> = off.iter().map(|f| f.key()).collect();
             info!(
-                "Features: DISABLED by the server owner -> {} (their endpoints will answer 403). \
+                "Features: OFF on this server -> {} (their endpoints will answer 403). \
                  Edit the `features` block in data/server-config.json to change this.",
                 names.join(", ")
             );
@@ -494,6 +496,7 @@ impl RelayState {
             vapid_key: None,
             server_config,
             features,
+            solana: crate::relay::api_v2_solana::Nodes::from_env(),
             game_world: RwLock::new(game_world),
             live: crate::relay::live::LiveRegistry::new(),
             max_connections,

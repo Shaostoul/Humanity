@@ -77,7 +77,7 @@
   const readable = (id) => String(id || '').replace(/_/g, ' ');
   const scoreWords = (s) => [words(s.words, s.name, readable(s.id)), words(s.composer_words, s.composer, '')];
   const eraWords = (s) => words(s.era_words, s.era, '');
-  const instrumentWords = (keys) => keys.map((k) => words(k, '', readable(k.split('.').pop()))).filter((w, i, a) => a.indexOf(w) === i).join(', ');
+  const instrumentWords = (keys) => keys.map((k) => words(k, '', readable(k.split('.').pop()))).filter((w, i, a) => a.indexOf(w) === i).join(tr('common.list_separator'));
   const lengthWords = (sec) => { const s = Math.round(Math.max(0, sec)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
   function tempoWords(r) {
     if (!r) return '';
@@ -312,7 +312,7 @@
         b.type = 'button';
         b.addEventListener('click', () => { state.selected = s.id; noteOpened(s.id); renderWritten(); });
         li.appendChild(b);
-        li.appendChild(el('span', 'line', [composer, eraWords(s), s.length_s ? lengthWords(s.length_s) : ''].filter(Boolean).join(', ')));
+        li.appendChild(el('span', 'line', [composer, eraWords(s), s.length_s ? lengthWords(s.length_s) : ''].filter(Boolean).join(tr('common.clause_separator'))));
         ul.appendChild(li);
       }
       const d = $('mp-w-detail');

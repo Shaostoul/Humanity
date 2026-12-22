@@ -274,6 +274,36 @@
       "date": "2026-12-22",
       "decision": "Names may use any language's letters, but never two alphabets mixed in one name; scripts one language uses together (Japanese, Korean, Chinese with Bopomofo) count as one, and lookalikes of a taken name are refused. No filter on what a name says. The Chinese lane writes the design, then builds it for the server and both apps.",
       "why": "The operator: \"I guess we'll do that.\" Only A to Z worked, so nobody could take a Chinese name; mixing alphabets is how people fake someone else's name."
+    },
+    {
+      "date": "2026-12-22",
+      "decision": "The fleet designs' open questions are answered as recommended: a holed hall stays open and the deck's flaps let the ring's air down, a refuge at the foot of every home's lift, 1% spare air a ring (ship-life-support.md 13.10); one pasture belt a ring, hens, sheep, goats, cows and bees first, pigs last (ship-animals.md 10); two gene vaults a ring and one in the disc, about 100,000 kinds at the start (gene-vault.md 9). The Fleet design lane builds sealing rungs 1 and 2 first, then the herds as counts, then the vault as data.",
+      "why": "The operator: \"I like your suggestions, let's go with that.\""
+    },
+    {
+      "date": "2026-12-22",
+      "decision": "Arena combat is a simulation, so the Arena is not split: it stays in the town, every weapon can be used, and nothing in it touches the ship, its air, a home or a person. Raids and invasions stay real.",
+      "why": "The operator, in place of the recommended split: \"We'd treat any arena combat as simulation, not \"real-world\" combat. Like a holodeck or VR sim so it can appear a gorey/destructive as it would normally but, \"not real\" to the fleet.\""
+    },
+    {
+      "date": "2026-12-22",
+      "decision": "Whole vehicles are printed at the ship's dock and ordered from home, not printed at home.",
+      "why": "The operator: \"We'll start with the dock.\""
+    },
+    {
+      "date": "2026-12-22",
+      "decision": "The discs jump, the rings do not. A disc is like a tow truck with habitats on it for its crew, and it carries the rings with it. A crossing is several jumps of some set distance, with a stop between stars after each one to gather material while the jump recharges. This settles question 10b and the open part of question 26 of docs/design/mothership-master-plan.md; the fleet-design lane writes it there.",
+      "why": "The operator: \"The discs were what allowed the jumping. The rings don't have jump ability themselves. The discs are kinda like tow trucks with habitats on them for the crew. They wouldn't make the full jump in one go. It'd be some arbitrary distance so that we have stops between stars for gathering material and a recharge time for the jump.\""
+    },
+    {
+      "date": "2026-12-22",
+      "decision": "The opening's transport is one 72-seat ferry from the ground to the ship, the same seat the whole way (docs/design/intro-departure.md question 9).",
+      "why": "The operator, to that recommendation: \"Yeah, let's do that.\""
+    },
+    {
+      "date": "2026-12-22",
+      "decision": "The 0.9 m street fence in front of each homestead comes down: open green along the street, a fence only for owners who add one, and the fences that hold the hens stay (docs/design/home-grid.md question 14). The Homesteads lane builds it after the day's second release.",
+      "why": "The operator, to that recommendation: \"Agreed.\" It matches his 2026-11-13 choice of open green for the row houses."
     }
   ],
   "active_scopes_to_avoid": [

@@ -127,7 +127,7 @@
     const m = msg || {};
     const name = adminEraseShownName(m.name);
     const rows = adminEraseReceiptRows(m.receipt);
-    const summary = rows.length ? rows.map(([label, n]) => label + ': ' + n).join(', ') : say('chat.admin_erase.nothing_stored');
+    const summary = rows.length ? rows.map(([label, n]) => say('common.label_value', { label, value: n })).join(say('common.clause_separator')) : say('chat.admin_erase.nothing_stored');
     return say(adminErasePartial(m) ? 'chat.admin_erase.receipt_partial' : 'chat.admin_erase.receipt', { name, summary });
   }
 

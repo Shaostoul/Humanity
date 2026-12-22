@@ -77,7 +77,7 @@ test('the wallet key for the frozen test phrase matches the desktop app', async 
   const wallet = await W.walletKeyFromSeed(KAT_SEED, b3);
   assert.strictEqual(wallet.publicKeyHex, KAT_PUBKEY);
   assert.strictEqual(wallet.address, KAT_ADDRESS);
-  assert.strictEqual(W.publicKeyToSolanaAddress(wallet.publicKeyHex), KAT_ADDRESS, 'the address is the public key in base58');
+  assert.strictEqual(W.base58Encode(Buffer.from(wallet.publicKeyHex, 'hex')), KAT_ADDRESS, 'the address is the public key in base58');
   // The key really signs as that public key (what a Solana transfer needs).
   const msg = new TextEncoder().encode('a transfer message');
   const sig = await crypto.subtle.sign('Ed25519', wallet.privateKey, msg);

@@ -132,7 +132,7 @@ Bob's client
 | Scenario | What happens |
 |---|---|
 | **1 user, offline** | Native client. Identity in `%APPDATA%`, world in `saves/`. Zero network. Works on a plane. |
-| **1 user, online** | Native or web client connects to ONE relay for chat + lookups. Optional Solana balance proxied through `/api/v2/solana/balance`. |
+| **1 user, online** | Native or web client connects to ONE relay for chat + lookups. The optional Wallet asks Solana through `/api/v2/solana/read`. |
 | **A few hundred users on one server** | One SQLite file handles it easily. WAL mode = concurrent reads. |
 | **Many servers, many users** | Federation: each server is independent, gossips signed_objects, maintains its OWN per-issuer trust matrix from its OWN observations. No global view required. |
 | **Disaster / no-internet zone** | Phase 7b LoRa transport: high-priority objects (vouch, vote, proposal) propagate over radio at ~50kbps. Mesh syncs to internet when it returns. |

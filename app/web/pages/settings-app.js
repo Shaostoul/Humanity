@@ -7,20 +7,27 @@ const STORAGE_KEY = window.HOS_STORAGE_KEY || 'humanity_settings';
 let prefs = Object.assign({}, DEFAULTS);
 
 // crypto.js functions reference myIdentity/myName globals (set by app.js on the chat page).
-// Settings loads crypto.js but not app.js, so we initialize them here from stored keys.
+// Settings loads crypto.js but not app.js, so settingsIdentity sets it from the key kept here.
 var myIdentity = null;
 var myName = localStorage.getItem('humanity_name') || 'identity';
-// Kept so settingsOpenSeed() can wait for the identity to finish loading: a
-// click right after the page opens would otherwise find myIdentity still null.
-var settingsIdentityReady = (async function initSettingsIdentity() {
-  if (typeof getOrCreateIdentity === 'function') {
-    try {
-      myIdentity = await getOrCreateIdentity();
-    } catch(e) {
+// The identity, asked for when the page opens and again by each control that needs it: a click right
+// after the page opens waits for it, and one after "Not now" asks for the passphrase again.
+// One at a time, so a first visit never makes two.
+var settingsIdentityAsked = null;
+function settingsIdentity() {
+  if (!settingsIdentityAsked) {
+    settingsIdentityAsked = getOrCreateIdentity().catch(function(e) {
       console.warn('Settings: could not load identity:', e);
-    }
+      return null;
+    }).then(function(id) {
+      myIdentity = id;
+      if (!id) settingsIdentityAsked = null;
+      return id;
+    });
   }
-})();
+  return settingsIdentityAsked;
+}
+settingsIdentity();
 
 function loadPrefs() {
   try {
@@ -771,24 +778,22 @@ async function toggleCameraPreview() {
 function checkKeyProtection() {
   const el = document.getElementById('key-protection-status');
   if (!el) return;
-  const hasProtected = !!localStorage.getItem('hos_key_protected');
+  const hasProtected = HosKey.isProtected();
   el.textContent = hasProtected ? '🟢 ' + i18n.t('settings.web.security.protected') : '🔴 ' + i18n.t('settings.web.security.not_protected');
   el.style.color = hasProtected ? 'var(--set-prot-ink)' : 'var(--set-err-ink-2)';
 }
 
 function checkBackupStatus() {
-  // Check signals that user has backed up their identity
-  var hasPassphrase = !!localStorage.getItem('hos_key_protected');
-  var hasVault = !!localStorage.getItem('hos_vault_v1');
-  var hasSeedDismissed = !!localStorage.getItem('hos_vault_seed_nudge_dismissed');
-  var hasOnboarded = !!localStorage.getItem('humanity_onboarding_done');
-  // If they completed onboarding AND have passphrase protection or vault, assume backed up
-  var isBackedUp = hasPassphrase || hasVault || hasSeedDismissed;
-  var warn = document.getElementById('backup-warning');
-  var ok = document.getElementById('backup-ok');
-  if (warn) warn.style.display = isBackedUp ? 'none' : 'block';
-  if (ok) ok.style.display = isBackedUp ? 'block' : 'none';
+  // What outlives this browser, as far as it has seen (HosKey.backups, /shared/key-store.js), and
+  // the card says which, so nobody takes one for the other.
+  var ways = HosKey.backups();
+  document.getElementById('backup-warning').style.display = ways.length ? 'none' : 'block';
+  document.getElementById('backup-ok').style.display = ways.length ? 'block' : 'none';
+  ['file', 'phrase'].forEach(function(way) {
+    document.getElementById('backup-ok-' + way).style.display = ways.includes(way) ? 'block' : 'none';
+  });
 }
+window.addEventListener('hos-backed-up', checkBackupStatus);
 
 // ── Storage ──
 function calculateStorage() {
@@ -867,7 +872,7 @@ savePref = function() { _origSavePref(); updateRangeLabels(); };
 // Version tag
 try {
   const vEl = document.getElementById('version-tag');
-  if (vEl) vEl.textContent = 'HumanityOS, v0.1596.0 · ' + new Date().getFullYear(); // i18n-exempt: the name and the version, which scripts/bump-version.js stamps here
+  if (vEl) vEl.textContent = 'HumanityOS, v0.1597.0 · ' + new Date().getFullYear(); // i18n-exempt: the name and the version, which scripts/bump-version.js stamps here
 } catch(e) {}
 
 // Inject hosIcon SVGs into action bar buttons
@@ -1594,14 +1599,6 @@ loadPushPrefs();
   var networkEl = document.getElementById('wallet-network');
   if (networkEl) networkEl.value = network;
 
-  // Show/hide custom RPC row
-  var customRow = document.getElementById('wallet-custom-rpc-row');
-  if (customRow) customRow.style.display = network === 'custom' ? '' : 'none';
-
-  // Load custom RPC URL
-  var rpcEl = document.getElementById('wallet-custom-rpc');
-  if (rpcEl) rpcEl.value = localStorage.getItem('hos_solana_rpc') || '';
-
   // Load nav balance toggle
   var navBalEl = document.getElementById('wallet-show-nav-balance');
   if (navBalEl) navBalEl.checked = localStorage.getItem('hos_wallet_show_nav_balance') === 'true';
@@ -1651,17 +1648,7 @@ async function walletDisplayAddress() {
 function walletNetworkChanged() {
   var networkEl = document.getElementById('wallet-network');
   if (!networkEl) return;
-  var network = networkEl.value;
-  localStorage.setItem('hos_solana_network', network);
-
-  var customRow = document.getElementById('wallet-custom-rpc-row');
-  if (customRow) customRow.style.display = network === 'custom' ? '' : 'none';
-}
-
-/** Save custom RPC URL */
-function walletSaveRpc() {
-  var rpcEl = document.getElementById('wallet-custom-rpc');
-  if (rpcEl) localStorage.setItem('hos_solana_rpc', rpcEl.value.trim());
+  localStorage.setItem('hos_solana_network', networkEl.value);
 }
 
 /** Save nav balance toggle */
@@ -1681,28 +1668,28 @@ document.querySelectorAll('#sec-server-info .info-section h2').forEach(h2 => {
   });
 });
 
-// Fetch server stats (ki_ prefix to avoid conflicts)
+/** What GET /api/server-info and GET /health answered, as the cards' words. /health says how long the
+ *  server has run; the lengths are the app's (server_settings.rs humanize_uptime). A figure the server
+ *  did not send keeps its dash. */
+function serverFigures(info, health) {
+  const figures = {}, up = health && health.uptime_seconds;
+  if (info && Number.isFinite(info.users_online)) figures['ki-info-connected'] = String(info.users_online);
+  if (info && Number.isFinite(info.member_count)) figures['ki-info-directory'] = String(info.member_count);
+  if (info && info.version) figures['ki-info-version'] = info.version;
+  if (Number.isFinite(up)) {
+    const d = Math.floor(up / 86400), h = Math.floor((up % 86400) / 3600), m = Math.floor((up % 3600) / 60);
+    figures['ki-info-uptime'] = window.i18n.t('server_settings.page.uptime_' + (d ? 'days' : h ? 'hours' : 'minutes'), { d, h, m, s: up % 60 });
+  }
+  return figures;
+}
+
+// Server Info's cards (ki_ prefix to avoid conflicts). /health answers in words even when it is not well (503).
 (async function ki_loadInfoStats() {
-  try {
-    const [statsRes, infoRes] = await Promise.all([
-      fetch('/api/stats').then(r => r.ok ? r.json() : null).catch(() => null),
-      fetch('/api/server-info').then(r => r.ok ? r.json() : null).catch(() => null)
-    ]);
-    if (statsRes) {
-      if (statsRes.online !== undefined) document.getElementById('ki-info-online').textContent = statsRes.online;
-      if (statsRes.registered !== undefined) document.getElementById('ki-info-registered').textContent = statsRes.registered;
-      if (statsRes.uptime) {
-        const s = statsRes.uptime;
-        const h = Math.floor(s / 3600);
-        const m = Math.floor((s % 3600) / 60);
-        document.getElementById('ki-info-uptime').textContent = h + 'h ' + m + 'm';
-      }
-    }
-    if (infoRes) {
-      if (infoRes.version) document.getElementById('ki-info-version').textContent = infoRes.version;
-      else if (infoRes.name) document.getElementById('ki-info-version').textContent = infoRes.name;
-    }
-  } catch(e) { console.warn('Server info stats fetch failed:', e); }
+  const ask = (address) => fetch(address).then(r => r.json()).catch(() => null);
+  const [info, health] = await Promise.all([ask('/api/server-info'), ask('/health')]);
+  const draw = () => { for (const [id, words] of Object.entries(serverFigures(info, health))) document.getElementById(id).textContent = words; };
+  draw();
+  window.addEventListener('languagechange', draw);
 })();
 
 // ══════════════════════════════════════════════════════════════════════════════
@@ -1921,7 +1908,7 @@ document.querySelectorAll('#sec-server-info .info-section h2').forEach(h2 => {
     const banner = document.getElementById('vault-sec-seed-nudge-banner');
     if (!banner) return;
     if (localStorage.getItem('hos_vault_seed_nudge_dismissed')) { banner.style.display = 'none'; return; }
-    if (!localStorage.getItem('humanity_key_backup')) { banner.style.display = 'none'; return; }
+    if (!HosKey.has()) { banner.style.display = 'none'; return; }
     const hasSeed = vault && vault.entries.some(e => e.type === 'seed_phrase');
     if (hasSeed) { banner.style.display = 'none'; return; }
     banner.style.display = 'flex';
@@ -2520,6 +2507,7 @@ function settingsAlert(msg, ms) {
 async function settingsOpenBackup() {
   // The file holds the identity the recovery phrase comes from (see above).
   if (await settingsRefusedWhileProtected()) return;
+  if (!await settingsIdentity()) return; // its key stays locked: "Not now"
   var overlay = document.createElement('div');
   overlay.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.85);z-index:var(--z-shade);display:flex;align-items:center;justify-content:center;padding:var(--space-xl);box-sizing:border-box;';
   overlay.innerHTML = '<div style="background:var(--set-card-bg);border:1px solid var(--set-line);border-radius:14px;padding:1.75rem;width:100%;max-width:480px;color:var(--set-card-ink);">' +
@@ -2544,8 +2532,6 @@ async function settingsOpenBackup() {
       await exportEncryptedIdentityBackup(pass);
       msg.innerHTML = '<span style="color:var(--set-ok-ink)">✓ ' + i18n.html('settings.web.backup.downloaded') + '</span>';
       this.textContent = i18n.t('settings.web.backup.downloaded_button');
-      localStorage.setItem('hos_key_protected', '1');
-      checkBackupStatus();
     } catch(e) {
       msg.innerHTML = '<span style="color:var(--set-err-ink)">' + hosEsc(e.message) + '</span>';
       this.disabled = false; this.textContent = i18n.t('files.item_view.download');
@@ -2584,8 +2570,8 @@ function settingsOpenRestore() {
       if (data.encrypted && !pass) { msg.innerHTML = '<span style="color:var(--set-err-ink)">' + i18n.html('settings.web.backup.passphrase_needed') + '</span>'; this.disabled = false; this.textContent = i18n.t('settings.data.restore'); return; }
       if (typeof importIdentityBackup === 'function') {
         var result = await importIdentityBackup(data, pass || undefined);
+        HosKey.backedUp('file');
         localStorage.setItem('humanity_name', result.name);
-        localStorage.setItem('humanity_pubkey', result.publicKeyHex);
         msg.innerHTML = '<span style="color:var(--set-ok-ink)">✓ ' + i18n.html('settings.web.backup.restored_name', { name: result.name }) + '</span>';
         setTimeout(function() { location.reload(); }, 1500);
       } else {
@@ -2602,7 +2588,7 @@ function settingsOpenRestore() {
 async function settingsOpenSeed() {
   // With the protected setup on, the phrase is shown only in the chat, after the PIN (see above).
   if (await settingsRefusedWhileProtected()) return;
-  try { await settingsIdentityReady; } catch(e) {}
+  if (!await settingsIdentity() && HosKey.isProtected()) return; // its key stays locked: "Not now"
   var mnemonic;
   try { mnemonic = await generateMnemonic(); } catch(e) { mnemonic = null; }
   if (!mnemonic) {
@@ -2631,7 +2617,7 @@ async function settingsOpenSeed() {
   document.body.appendChild(overlay);
   if (typeof HosPhraseCover !== 'undefined') HosPhraseCover.words(overlay.querySelector('#set-seed-cover'), words.join(' '));
   overlay.addEventListener('click', function(e) { if (e.target === overlay) overlay.remove(); });
-  overlay.querySelector('#set-seed-done').addEventListener('click', function() { overlay.remove(); localStorage.setItem('hos_vault_seed_nudge_dismissed', '1'); checkBackupStatus(); });
+  overlay.querySelector('#set-seed-done').addEventListener('click', function() { overlay.remove(); });
   overlay.querySelector('#set-seed-copy').addEventListener('click', function() {
     navigator.clipboard.writeText(mnemonic).then(function() {
       overlay.querySelector('#set-seed-msg').textContent = '✓ ' + i18n.t('settings.web.backup.phrase_copied');

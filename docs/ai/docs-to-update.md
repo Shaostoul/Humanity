@@ -75,6 +75,18 @@ guide creatures.md and its Library copy. Out of date: the help topic for the Che
 switch, and the note in `data/entities/wild_spawns.ron` saying the
 wolves wait for walls (they now wait only for the home being a safe zone).
 
+### 2026-12-22, "The website's Wallet reaches Solana" (BUG-636)
+
+What a person sees on united-humanity.us/wallet: balances, history (Sent or Received, how much, with whom),
+stakes, NFT names and a QR code, none of which worked before. The Send tab sends SOL and USDC only where the
+server's owner has turned payments on (`wallet_payments`, off at first), and otherwise says why not. The Swap
+form is gone, with the reason (Jupiter's terms). A payment left behind by a closed page is looked for when it is
+opened again. A server's owner sees two new switches in
+`data/server-config.json`, `wallet` and `wallet_payments`. Updated in the commit: BUGS.md, wallet.md, FEATURES.md,
+privacy-notice.md, SELF-HOSTING.md, in-app-ops.md, the two findings, the Wallet Guide (data/wallet/guide.json:
+its section 7 is now about tokens, and its Chinese is gone until it is translated again). Out of date: nothing
+known.
+
 ### 2026-12-22, voice rooms: who may be in one, and a lost connection made again (BUG-659, BUG-660)
 
 What a person sees: whoever may read a channel may be in its voice room, and someone who loses that is taken out

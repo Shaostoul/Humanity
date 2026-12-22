@@ -623,7 +623,7 @@ The departure from Earth that plays before these beats, ending in beat 1, is in
   leverage the-mothership.md names ("A bad building experience for player or dev means we don't get
   as good as looking spaceships"). Its look is our own (Appendix A). The departure recommends his
   later "large human transport" instead, one 72-seat craft the whole way
-  ([intro-departure.md](intro-departure.md), question 9, his answer pending).
+  ([intro-departure.md](intro-departure.md), question 9, decided 2026-12-22).
 - **Out the window, by where the fleet is** (question 2):
   - *Between the stars:* the real stars as seen from the fleet's own position (the HYG catalogue in
     data/stars-map.bin, drawn by src/renderer/stars.rs; a few light-years out the near stars have

@@ -1104,15 +1104,7 @@
             <option value="mainnet" data-i18n="wallet.network_mainnet">Mainnet</option>
             <option value="devnet" data-i18n="wallet.network_devnet">Devnet</option>
             <option value="testnet" data-i18n="wallet.network_testnet">Testnet</option>
-            <option value="custom" data-i18n="wallet.slippage_custom">Custom</option>
           </select>
-        </div>
-        <div class="setting-row" id="wallet-custom-rpc-row" style="display:none;">
-          <div class="setting-label">
-            <strong data-i18n="settings.web.wallet.rpc">Custom RPC URL</strong>
-            <span data-i18n="settings.web.wallet.rpc_hint">Enter a custom Solana RPC endpoint</span>
-          </div>
-          <input type="text" id="wallet-custom-rpc" placeholder="https://..." style="flex:1;max-width:320px;background:var(--bg-input);border:1px solid var(--border);border-radius:var(--radius);padding:var(--space-sm) var(--space-md);color:var(--text);font-size:0.82rem;" data-on-change="walletSaveRpc()">
         </div>
       </div>
 
@@ -1395,11 +1387,11 @@
         <div class="setting-row">
           <div class="setting-label">
             <label for="account-name" data-i18n="settings.account.display_name">Display name</label>
-            <span data-i18n="names.settings_note">The name people see on this server, on what you post now and on what you posted before. Letters, numbers, - and _, up to 24; a space becomes a dash.</span>
+            <span data-i18n="names.settings_note">The name people see on this server, on what you post now and on what you posted before. Letters A to Z, numbers, - and _, up to 24; a space becomes a dash.</span>
             <span id="account-name-said" role="status" aria-live="polite"></span>
           </div>
           <div style="display:flex;gap:var(--space-md);align-items:center;flex-wrap:wrap;">
-            <input type="text" class="hos-text" id="account-name" maxlength="40" autocomplete="off" data-i18n-tip="settings.account.display_name_hint" data-tip-desc="The name other people see beside your messages. Letters, numbers, - and _, up to 24; a space becomes a dash. Press Enter or Save to ask for it.">
+            <input type="text" class="hos-text" id="account-name" maxlength="40" autocomplete="off" data-i18n-tip="settings.account.display_name_hint" data-tip-desc="The name other people see beside your messages. Letters A to Z, numbers, - and _, up to 24; a space becomes a dash. Press Enter or Save to ask for it.">
             <button class="hos-button primary" id="account-name-save" data-i18n="common.save" data-i18n-tip="settings.account.display_name_save_hint" data-tip-desc="Keeps the name you typed and tells the server, so other people see it from now on.">Save</button>
           </div>
         </div>
@@ -1782,9 +1774,8 @@
           <span style="font-size:1.4rem;">✅</span>
           <div>
             <strong style="color:var(--success);font-size:0.95rem;" data-i18n="settings.web.security.backed_up">Identity backed up</strong>
-            <p style="color:var(--text-muted);font-size:0.82rem;margin:var(--space-sm) 0 0;" data-i18n="settings.web.security.backed_up_note">
-              You have at least one backup method active. Your identity can be recovered if this browser's data is lost.
-            </p>
+            <p id="backup-ok-file" style="color:var(--text-muted);font-size:0.82rem;margin:var(--space-sm) 0 0;" data-i18n="settings.web.security.backed_up_file">A backup file was downloaded here, or this account was restored from one. It brings your account back on any device, with its passphrase if it has one. This page cannot see whether you still have the file.</p>
+            <p id="backup-ok-phrase" style="color:var(--text-muted);font-size:0.82rem;margin:var(--space-sm) 0 0;" data-i18n="settings.web.security.backed_up_phrase">You said your 24 words are saved, or typed them in here. They bring your account back on any device. This page cannot see whether you still have them.</p>
           </div>
         </div>
       </div>
@@ -1793,15 +1784,15 @@
         <div class="settings-group hos-card">
         <div class="setting-row">
           <div class="setting-label">
-            <strong data-i18n="settings.web.security.passphrase_lock">Passphrase and backup</strong>
-            <span data-i18n="settings.web.security.passphrase_lock_hint">To set a passphrase for the key in this browser, open Chat, then your account menu, then Protect Key. The light here shows only whether you downloaded an encrypted backup from this page.</span>
+            <strong data-i18n="settings.web.security.passphrase_lock">Passphrase</strong>
+            <span data-i18n="settings.web.security.passphrase_lock_hint">Locks the key in this browser with a passphrase. To set, change or remove it, open Chat, then your account menu, then Protect Key.</span>
           </div>
           <span id="key-protection-status" style="font-size:0.8rem;color:var(--text-muted);"><span data-i18n="settings.web.security.checking">Checking…</span></span>
         </div>
         <div class="setting-row">
           <div class="setting-label">
             <strong data-i18n="settings.web.security.auto_lock">Auto-Lock Timer</strong>
-            <span data-i18n="settings.web.security.auto_lock_hint">This choice is saved but does nothing yet: the key in this browser does not lock itself. On a computer you share, clear this site's data when you leave, once your recovery phrase is written down.</span>
+            <span data-i18n="settings.web.security.auto_lock_hint">With a passphrase set, your key locks after this long without use, and this site's open pages start over. It never locks during a call.</span>
           </div>
           <select class="hos-select" id="pref-auto-lock" data-on-change="savePref()">
             <option value="0" data-i18n="music_page.new_piece_never">Never</option>
@@ -1928,8 +1919,8 @@
         <h2>🖥️ <span data-i18n="settings.web.server.stats">Server Stats</span></h2>
         <div class="info-body">
           <div class="stat-grid" id="ki-info-stats">
-            <div class="stat-card"><div class="stat-val" id="ki-info-online">-</div><div class="stat-label" data-i18n="chat.modals.status_online">Online</div></div>
-            <div class="stat-card"><div class="stat-val" id="ki-info-registered">-</div><div class="stat-label" data-i18n="settings.web.server.registered">Registered</div></div>
+            <div class="stat-card" data-i18n-tip="people.count_connected_hint" data-tip-desc="How many apps and browsers are connected to this server right now."><div class="stat-val" id="ki-info-connected">-</div><div class="stat-label" data-i18n="people.count_connected">Connected now</div></div>
+            <div class="stat-card" data-i18n-tip="people.count_directory_hint" data-tip-desc="Members who chose to be listed in the public member directory. Members who did not choose it are members too, and are not counted here."><div class="stat-val" id="ki-info-directory">-</div><div class="stat-label" data-i18n="people.count_directory">In the member directory</div></div>
             <div class="stat-card"><div class="stat-val" id="ki-info-uptime">-</div><div class="stat-label" data-i18n="diagnostics.uptime">Uptime</div></div>
             <div class="stat-card"><div class="stat-val" id="ki-info-version">-</div><div class="stat-label" data-i18n="diagnostics.version">Version</div></div>
           </div>
@@ -2286,16 +2277,18 @@
   <button class="hos-button primary" id="settings-save" data-on-click="showSaved()"><span id="save-icon"></span> <span data-i18n="settings.web.page.save">Save Settings</span></button>
 </div>
 
-<script src="/shared/phrase-cover.js?v=3"></script>
+<script src="/shared/phrase-cover.js?v=4"></script>
 <script src="/chat/bip39-english.js?v=1"></script>
 <!-- strict-json.js: the strict readers of signed JSON both apps share (BUG-517). -->
 <script src="/shared/strict-json.js?v=2026121301"></script>
-<script src="/chat/crypto.js?v=2026122154"></script>
+<!-- key-store.js: the account's key in this browser, and the passphrase it can be locked with. -->
+<script src="/shared/key-store.js?v=2"></script>
+<script src="/chat/crypto.js?v=2026122241"></script>
 <!-- Dilithium identity bridge for relay REST auth (Inc5c-tail, v0.277.2). -->
 <!-- `pq.js` installs window.pqDeriveIdentity + window.pqSignMessage; -->
 <!-- `pq-relay-auth.js` installs window.getPqSignedAuth used by vault sync. -->
 <script src="/chat/pq.js?v=2026121301"></script>
-<script src="/shared/pq-relay-auth.js?v=20261217"></script>
+<script src="/shared/pq-relay-auth.js?v=2026122240"></script>
 <!-- Your notes and log, sealed, which Export / Import carries as they are (2026-12-18). -->
 <script src="/shared/notes-store.js?v=2026121801"></script>
 <script src="/shared/key-card.js?v=2026122201"></script>
@@ -2313,17 +2306,17 @@
 <script src="/shared/puzzle.js?v=2"></script>
 <script src="/shared/relay-session.js?v=2026122201"></script>
 <script src="/shared/privacy-tiers.js?v=1"></script>
-<script src="/pages/settings-account.js?v=2"></script>
+<script src="/pages/settings-account.js?v=2026122241"></script>
 <script src="/pages/settings-privacy.js?v=20261221"></script>
 <script src="/shared/chat-commands.js?v=1"></script>
 <script src="/shared/defaults.js"></script>
-<script src="/shared/hold-confirm.js?v=2"></script>
+<script src="/shared/hold-confirm.js?v=2026122247"></script>
 <!-- Files kept from messages: the encrypted copies the chat keeps of private files opened. -->
 <script src="/shared/kept-files.js?v=2"></script>
 <script src="/shared/notify-rules.js"></script>
 <!-- Audio & Video > Sound levels (2026-11-06): each notification sound's level, kept in this browser. -->
 <script src="/shared/sound-levels.js?v=2"></script>
 <script src="/shared/widgets.js?v=1"></script>
-<script src="/pages/settings-app.js?v=2026122221"></script>
+<script src="/pages/settings-app.js?v=2026122244"></script>
 </body>
 </html>

@@ -215,7 +215,7 @@ address's allowance for the class:
 | Class | What | At once | Then a minute |
 |---|---|---:|---:|
 | `bot` | `POST /api/send`, the GitHub webhook, task and project writes (shared-secret routes) | 20 | 60 |
-| `costly` | search, skills search, a Solana balance, a zk proof check, a release signature, trust scores, proposal tallies | 20 | 60 |
+| `costly` | search, skills search, the Wallet's questions to Solana (`/api/v2/solana/read`), a zk proof check, a release signature, trust scores, proposal tallies | 20 | 60 |
 | `write` | any other POST, PUT, PATCH or DELETE under `/api/` | 30 | 120 |
 | `chat_read` | a member's signed read of a conversation, a POST only because a key and a signature are too long for an address: `/api/messages`, `/api/pins`, `/api/reactions`, `/api/v2/groups`, a group's `members`, `messages`, `epoch` and `epochs`, `/api/v2/objects/{id}` | 120 | 600 |
 | `upload` | uploads, resumable pieces, another server's backup pieces | 60 | 600 |

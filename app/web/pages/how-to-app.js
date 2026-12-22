@@ -37,6 +37,11 @@
   var announceEl = env.announce || null;
 
   var WORDS = {};
+  /** Words joined as the reader's language joins them (i18n's `common.*`; the app's words.rs), or the
+   *  English joining where the page has no words table. */
+  function say(key, vars, english) { return env.i18n && env.i18n.t ? env.i18n.t(key, vars) : english; }
+  function labelled(label, value) { return say('common.label_value', { label: label, value: value }, label + ': ' + value); }
+  function twoSentences(first, second) { return say('common.two_sentences', { first: first, second: second }, first + ' ' + second); }
   function W(k) { return Object.prototype.hasOwnProperty.call(WORDS, k) ? WORDS[k] : k; }
   function WF(k, fill) { var s = W(k); Object.keys(fill).forEach(function (n) { s = s.split('{' + n + '}').join(String(fill[n])); }); return s; }
 
@@ -222,7 +227,7 @@
       else if (body) {
         var at = L.position(body, r);
         var cur = L.currentStep(body, r);
-        line = !at ? WF('all_done', { total: L.visibleSteps(body, r).length }) : WF('step_of', { n: at[0], total: at[1] }) + (cur ? ': ' + cur.text : '');
+        line = !at ? WF('all_done', { total: L.visibleSteps(body, r).length }) : cur ? labelled(WF('step_of', { n: at[0], total: at[1] }), cur.text) : WF('step_of', { n: at[0], total: at[1] });
       } else line = '';
       var name = button('ghost sm howto-doing', e.title, function () { open(e.id); });
       if (st.open === e.id) { name.className += ' active'; name.setAttribute('aria-current', 'true'); }
@@ -303,7 +308,7 @@
         box.appendChild(h('button', { type: 'button', className: 'howto-card', attrs: { 'aria-current': String(st.open === e.id) }, on: { click: function () { open(e.id); } } }, [
           h('span', { className: 'howto-name', text: e.title }),
           h('span', { className: 'howto-second', text: e.summary }),
-          h('span', { className: 'howto-meta' }, [timeWords(e.time) + ' · ' + difficultyWord(e.difficulty), hazardBadge(e.hazard), reviewWords(e)])
+          h('span', { className: 'howto-meta' }, [h('span', { text: timeWords(e.time) + ' · ' + difficultyWord(e.difficulty) }), hazardBadge(e.hazard), h('span', { text: reviewWords(e) })])
         ]));
       } else {
         var p = x.planned;
@@ -424,7 +429,7 @@
 
     box.appendChild(h('h2', { text: body.title }));
     box.appendChild(h('p', { className: 'howto-about', text: body.summary }));
-    box.appendChild(h('p', { className: 'howto-muted', text: W('for') + ': ' + body['for'] })); // i18n-exempt: 'for' is a key and a field
+    box.appendChild(h('p', { className: 'howto-muted', text: labelled(W('for'), body['for']) }));
     box.appendChild(h('div', { className: 'howto-meta' }, [h('span', { className: 'howto-time', text: timeWords(body.time) + ' · ' + difficultyWord(body.difficulty) }), hazardBadge(body.hazard)]));
     var who = body.written_by === 'person' ? W('written_person') : W('written_ai');
     var meta2 = [entry.current === false ? h('span', { className: 'howto-warn', text: reviewWords(entry) }) : reviewWords(entry), '· ' + who];
@@ -475,7 +480,8 @@
           var q = n.qty, amount = '';
           if (q) amount = q.value != null ? String(q.value) : (q.min != null && q.max != null ? WF('qty_range', { a: q.min, b: q.max }) : String(q.min != null ? q.min : q.max != null ? q.max : ''));
           var unit = q && q.unit && q.unit !== 'each' ? ' ' + q.unit : '';
-          var line = (amount ? amount + unit + ' ' : '') + name + (n.optional ? ' (' + W('only_sometimes') + ')' : '');
+          var line = (amount ? amount + unit + ' ' : '') + name;
+          if (n.optional) line = say('common.aside', { words: line, aside: W('only_sometimes') }, line + ' (' + W('only_sometimes') + ')'); // i18n-exempt: the page's English, where no words table loaded
           ul.appendChild(h('li', {}, [line, n.note ? h('div', { className: 'howto-muted howto-in', text: n.note }) : null]));
         });
         box.appendChild(ul);
@@ -518,8 +524,8 @@
       if (run) Object.keys(run.steps || {}).forEach(function (k) { var g = run.steps[k].went_to; if (g) pointed[g] = true; });
       body.problems.forEach(function (p) {
         var pb = h('div', { className: 'howto-problem' + (pointed[p.id] ? ' howto-problem-lit' : ''), id: 'problem-' + p.id }, [h('div', { className: 'howto-sign', text: p.sign })]);
-        if (p.why) pb.appendChild(h('p', { className: 'howto-second', text: W('problem_why') + ' ' + p.why }));
-        pb.appendChild(h('p', { className: 'howto-fix', text: W('problem_fix') + ' ' + p.fix }));
+        if (p.why) pb.appendChild(h('p', { className: 'howto-second', text: twoSentences(W('problem_why'), p.why) }));
+        pb.appendChild(h('p', { className: 'howto-fix', text: twoSentences(W('problem_fix'), p.fix) }));
         if (p.stop) pb.appendChild(h('p', { className: 'howto-help', text: W('get_help') }));
         box.appendChild(pb);
       });
@@ -538,7 +544,7 @@
     past.forEach(function (r) {
       var day = (r.started || '').slice(0, 10);
       var line = !r.outcome ? WF('history_open', { date: day }) : WF('ended', { date: day, outcome: W(r.outcome === 'worked' ? 'outcome_worked' : r.outcome === 'did_not_work' ? 'outcome_did_not_work' : 'outcome_stopped') });
-      var values = (body.steps || []).filter(function (s) { return r.steps && r.steps[s.id] && r.steps[s.id].value; }).map(function (s) { return (s.record ? s.record.label : s.id) + ': ' + r.steps[s.id].value; });
+      var values = (body.steps || []).filter(function (s) { return r.steps && r.steps[s.id] && r.steps[s.id].value; }).map(function (s) { return labelled(s.record ? s.record.label : s.id, r.steps[s.id].value); });
       box.appendChild(h('p', { className: 'howto-second', text: values.length ? line + ' · ' + values.join(' · ') : line }));
     });
 
@@ -573,6 +579,9 @@
   function draw() {
     var scroll = [].map.call(rootEl.querySelectorAll('.files-pane'), function (p) { return p.scrollTop; });
     rootEl.replaceChildren();
+    // The page's words come in a file of their own: until it is here there is nothing to say but an error
+    // (on a slow connection the page stood there as "title", "line", "loading").
+    if (!st.words) { if (st.error) rootEl.appendChild(h('p', { className: 'howto-error', text: st.error })); return; }
     var head = h('div', { className: 'howto-head' }, [h('h1', { text: W('title') })]);
     if (HOW && !how) {
       how = HOW.createFold({ document: doc, storage: storage, key: HOW_KEY, id: 'howto-how', fill: function (f) {
@@ -651,15 +660,16 @@
 
   /** Read everything and draw the page. Resolves once the page is drawn with its data. */
   function start() {
-    render();
-    return Promise.all([
+    var files = [
       getJson('/data/how_to/words.json'),
       getJson('/data/how_to/categories.json'),
       getJson('/data/how_to/planned.json'),
       getJson('/data/how_to/index.json'),
       Promise.resolve(env.runs.load()).catch(function () { return []; })
-    ]).then(function (got) {
-      WORDS = got[0].words || {};
+    ];
+    // The words draw the page as soon as they come; a failed read is said below, with the others'.
+    files[0].then(function (j) { WORDS = j.words || {}; st.words = true; render(); }, function () {});
+    return Promise.all(files).then(function (got) {
       st.categories = (got[1].categories || []).slice().sort(function (a, b) { return (a.order || 0) - (b.order || 0); });
       (function sortKids(nodes) { nodes.forEach(function (n) { n.children = (n.children || []).slice().sort(function (a, b) { return (a.order || 0) - (b.order || 0); }); sortKids(n.children); }); })(st.categories);
       st.planned = got[2].planned || [];

@@ -118,7 +118,7 @@ size (section 8).
 | Beats 6 to 8: the Arrivals desk, the way home, your door | Kept unchanged |
 | The Captain, once, over the transport's address system (10.3, "Agreed.") | Kept, and still once. The address moves to the gantry before the strike (3.4); the pilot gives short callouts after it |
 | The pilot's lines naming the mothership (5.2) | Kept, at the gateway |
-| The craft: "A small transport with a dozen seats or more" (5.2) | Changed to his "large human transport". Recommended: an M-class ferry (72 seats, the class decided 2026-11-13 in [mothership-master-plan.md](mothership-master-plan.md) 1.5) built to fly from the ground on a reusable booster (question 9) |
+| The craft: "A small transport with a dozen seats or more" (5.2) | Changed to his "large human transport". Decided 2026-12-22: an M-class ferry (72 seats, the class decided 2026-11-13 in [mothership-master-plan.md](mothership-master-plan.md) 1.5) built to fly from the ground on a reusable booster (question 9) |
 | Fellow passengers are new volunteers of Project Universe (10.3) | Kept. They are evacuees who chose the fleet (2.2) |
 | The UHS Kintsugi and its motto Ne Obliviscaris (10.3) | Kept. The motto, "forget not", now has a morning to remember |
 | Loading hidden, no loading bar (5.2) | Kept, with far more room |
@@ -1099,7 +1099,8 @@ marked "his answer pending": nothing in it is decided.
    would cost a second cabin and break the "same seat the whole way" feeling. **Recommend one
    M-class craft.** The M bay was sized for an ATR 72-class craft, so its clearance gets rechecked
    against the transport's design.
-   **His answer pending:** this is the working assumption, not a decision.
+   **Decided 2026-12-22:** one 72-seat ferry from the ground to the ship, the same seat the whole
+   way ("Yeah, let's do that.").
 10. **Length and skipping.** About 9 minutes to the hangar the first time, about 3 minutes after.
     Hold-to-skip after the first time (setting 5.7), plus "Skip to the arrival" in the pause menu
     even on the first play, which accessibility asks for. **Recommend both.**

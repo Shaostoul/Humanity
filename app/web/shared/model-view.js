@@ -1693,7 +1693,7 @@ void main() {
       const ins = inspection;
       const node = (tag, className, textValue, css) => { const e = el(tag, className, css); if (textValue !== undefined) e.textContent = textValue; return e; };
       const heading = (key) => node('h4', 'model-view-inspect-heading', inspectWords(key), 'margin:var(--space-sm) 0 var(--space-xs);font-size:var(--text-xs);color:var(--text-secondary);text-transform:uppercase;letter-spacing:0.04em;');
-      const lineOf = (textValue, colour) => node('p', 'model-view-inspect-line', textValue, 'margin:0 0 var(--space-xs);color:' + (colour || 'var(--text-primary)') + ';');
+      const lineOf = (textValue, colour) => node('p', 'model-view-inspect-line', textValue, 'margin:0 0 var(--space-xs);color:' + (colour || 'var(--text)') + ';');
       const parts = [];
       parts.push(heading('model_inspect.report'));
       const count = (lv) => ins.findings.filter((f) => f.level === lv).length;
@@ -1711,7 +1711,7 @@ void main() {
       if (ins.catalog.length) toggles.push(['boxes', 'show_box']);
       if (ins.colliders.length) toggles.push(['collision', 'show_collision']);
       for (const [k, key] of toggles) {
-        const lab = node('label', 'model-view-inspect-toggle', undefined, 'display:block;margin:0 0 var(--space-xs);color:var(--text-primary);');
+        const lab = node('label', 'model-view-inspect-toggle', undefined, 'display:block;margin:0 0 var(--space-xs);color:var(--text);');
         lab.title = inspectWords('model_inspect.' + key + '_hint');
         const box = el('input', 'model-view-inspect-check');
         box.type = 'checkbox';
@@ -1731,8 +1731,8 @@ void main() {
         ins.nodes.forEach((n, slot) => {
           const kind = n.kind === 'empty' ? (n.convention ? inspectWords('model_inspect.kind_empty', { kind: n.convention }) : inspectWords('model_inspect.kind_empty_none'))
             : n.kind === 'lod' ? inspectWords('model_inspect.kind_lod', { n: n.convention }) : inspectWords('model_inspect.kind_' + n.kind);
-          const b = node('button', 'model-view-node' + (look.selected === slot ? ' selected' : ''), (n.name || inspectWords('model_inspect.unnamed')) + ' (' + kind + ')',
-            'display:block;background:' + (look.selected === slot ? 'var(--bg-tertiary)' : 'none') + ';border:0;padding:1px 4px;margin-left:' + Math.min(n.depth, 12) * 10 + 'px;cursor:pointer;font-size:var(--text-xs);text-align:left;color:' + (n.kind === 'empty' ? 'var(--accent)' : 'var(--text-primary)') + ';');
+          const b = node('button', 'model-view-node' + (look.selected === slot ? ' selected' : ''), inspectWords('common.aside', { words: n.name || inspectWords('model_inspect.unnamed'), aside: kind }),
+            'display:block;background:' + (look.selected === slot ? 'var(--bg-tertiary)' : 'none') + ';border:0;padding:1px 4px;margin-left:' + Math.min(n.depth, 12) * 10 + 'px;cursor:pointer;font-size:var(--text-xs);text-align:left;color:' + (n.kind === 'empty' ? 'var(--accent)' : 'var(--text)') + ';');
           b.type = 'button';
           b.title = inspectWords('model_inspect.node_hint');
           b.addEventListener('click', () => { look.selected = look.selected === slot ? null : slot; renderPanel(); drawOverlay(); });

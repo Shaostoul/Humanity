@@ -83,7 +83,7 @@
 
     /* QR code container */
     .qr-container{display:flex;flex-direction:column;align-items:center;gap:var(--space-md);margin:var(--space-xl) 0}
-    .qr-container canvas,.qr-container img{border-radius:var(--radius-lg);background:#fff;padding:12px}
+    .qr-container img{border-radius:var(--radius-lg);background:#fff;padding:12px}
 
     /* Send form */
     .send-form{max-width:480px}
@@ -102,24 +102,6 @@
     .btn-confirm:disabled{opacity:0.5;cursor:not-allowed}
 
     /* Swap card */
-    .swap-card{max-width:480px;margin:0 auto;background:var(--bg-card);border:1px solid var(--border);border-radius:16px;padding:var(--space-2xl)}
-    .swap-box{background:var(--bg-input);border:1px solid var(--border);border-radius:12px;padding:var(--space-lg)}
-    .swap-box label{font-size:0.75rem;color:var(--text-muted);display:block;margin-bottom:var(--space-sm)}
-    .swap-box .input-row{margin-top:var(--space-sm)}
-    .swap-box input{font-size:1.2rem;font-weight:600;background:none;border:none;flex:1;padding:var(--space-sm);min-width:0}
-    .swap-box input:focus{outline:none}
-    .swap-box select{font-size:0.9rem;font-weight:600;background:var(--bg-card);min-width:90px}
-    .swap-flip{display:flex;justify-content:center;margin:calc(var(--space-md) * -1) 0;position:relative;z-index:calc(var(--z-page) + 1)}
-    .swap-flip button{background:var(--bg-card);border:2px solid var(--border);border-radius:50%;width:36px;height:36px;font-size:1.1rem;display:flex;align-items:center;justify-content:center;color:var(--text)}
-    .swap-flip button:hover{border-color:var(--accent);color:var(--accent)}
-    .swap-rate{text-align:center;font-size:0.8rem;color:var(--text-muted);margin:var(--space-md) 0}
-    .swap-slippage{display:flex;gap:var(--space-sm);align-items:center;font-size:0.8rem;color:var(--text-muted);margin:var(--space-md) 0;flex-wrap:wrap}
-    .swap-slippage button{background:none;border:1px solid var(--border);color:var(--text-muted);padding:var(--space-xs) var(--space-md);border-radius:var(--radius);font-size:0.75rem}
-    .swap-slippage button.active{border-color:var(--accent);color:var(--accent)}
-    .swap-slippage button:hover{border-color:var(--accent);color:var(--accent)}
-    .swap-slippage input{width:60px;font-size:0.75rem;text-align:center}
-    .price-impact-warn{color:var(--warning);font-size:0.8rem;margin:var(--space-sm) 0}
-    .swap-attribution{text-align:center;font-size:0.7rem;color:var(--text-muted);margin-top:var(--space-lg)}
 
     /* Stake section */
     .stake-summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:var(--space-lg);margin-bottom:var(--space-xl)}
@@ -145,7 +127,6 @@
     .nft-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:var(--space-lg)}
     .nft-card{background:var(--bg-card);border:1px solid var(--border);border-radius:12px;overflow:hidden;cursor:pointer;transition:border-color 0.2s}
     .nft-card:hover{border-color:var(--accent)}
-    .nft-card img{width:100%;aspect-ratio:1;object-fit:cover;display:block}
     .nft-card .nft-name{padding:var(--space-md);font-size:0.85rem;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
     .nft-empty{text-align:center;padding:3rem var(--space-xl);color:var(--text-muted);font-style:italic}
 
@@ -157,7 +138,7 @@
     .modal-row{display:flex;justify-content:space-between;padding:var(--space-sm) 0;font-size:0.85rem;border-bottom:1px solid var(--border)}
     .modal-row:last-of-type{border-bottom:none}
     .modal-row .label{color:var(--text-muted)}
-    .modal-row .value{font-weight:600;text-align:right;word-break:break-all;max-width:60%}
+    .modal-row .value{font-weight:600;text-align:right;overflow-wrap:anywhere;max-width:60%}
     .modal-actions{display:flex;gap:var(--space-md);margin-top:var(--space-xl)}
     .modal-actions button{flex:1;padding:var(--space-md);border-radius:var(--radius-lg);font-size:0.85rem;font-weight:600}
     .btn-cancel{background:var(--bg-input);border:1px solid var(--border);color:var(--text)}
@@ -180,7 +161,6 @@
       .balance-main{font-size:1.5rem}
       .stake-summary{grid-template-columns:1fr}
       .nft-grid{grid-template-columns:repeat(auto-fill,minmax(140px,1fr))}
-      .swap-card{padding:var(--space-lg)}
       .action-row{flex-direction:column}
       .btn-action{width:100%;text-align:center}
     }
@@ -198,9 +178,9 @@
 <script src="/shared/eli5.js"></script>
 <div class="eli5-block">
   <div class="eli5-simple" data-i18n="wallet.eli5_simple">Your digital <span data-term="wallet">wallet</span> for sending, receiving, and managing crypto on <span data-term="Solana">Solana</span>.</div>
-  <div class="eli5-expert" data-i18n="wallet.eli5_expert">Self-custody Solana wallet. Its Ed25519 key is derived from your recovery phrase under its own label (BLAKE3 derive_key, hum/ed25519-wallet/v1), separate from your Dilithium3 identity key, so exporting the wallet key exposes nothing else. Supports SOL, SPL tokens (USDC), swaps via Jupiter, native staking, and NFTs. All signing happens client-side; private keys never leave the device.</div>
+  <div class="eli5-expert" data-i18n="wallet.eli5_expert">Self-custody Solana wallet. Its Ed25519 key is derived from your recovery phrase under its own label (BLAKE3 derive_key, hum/ed25519-wallet/v1), separate from your Dilithium3 identity key, so exporting the wallet key exposes nothing else. Shows SOL, SPL tokens (USDC), stakes and NFTs, and sends SOL, USDC and NFTs on a server whose owner turned payments on. Your server asks Solana for the page, since Solana refuses browsers. All signing happens client-side; private keys never leave the device.</div>
 </div>
-<p class="page-hint" data-i18n="wallet.page_hint">Manage your Solana wallet. Send and receive SOL and tokens, swap between assets, stake for rewards, and view your NFTs.</p>
+<p class="page-hint" data-i18n="wallet.page_hint">Manage your Solana wallet. Receive SOL and tokens, send them where this server allows it, and see your stakes and NFTs.</p>
 
 <div id="page-app">
   <!-- No identity state -->
@@ -218,15 +198,20 @@
       <button class="dismiss-btn" data-on-click="dismissWarning()" data-i18n="wallet.dismiss" data-i18n-tip="wallet.dismiss_hint" data-tip-desc="Hides this warning until you open the page again.">Dismiss</button>
     </div>
 
+    <div class="wallet-warning" id="wallet-practice" style="display:none"></div>
+
     <!-- Tabs -->
     <div class="wallet-tabs" id="wallet-tabs">
       <button class="wallet-tab active" data-tab="overview" data-on-click="switchTab('overview')" data-i18n="wallet.tab_overview" data-i18n-tip="wallet.tab_overview_hint" data-tip-desc="Shows your address, your balances and your recent transactions.">Overview</button>
       <a href="/wallet-guide" class="wallet-help-link" title="Wallet Guide, learn how to use your wallet" data-i18n-title="wallet.guide_title" data-i18n-tip="wallet.guide_hint" data-tip-desc="Opens the Wallet Guide, which explains step by step how to use your wallet." style="margin-left:auto;display:inline-flex;align-items:center;gap:4px;color:var(--text-muted);font-size:0.8rem;text-decoration:none;padding:var(--space-sm) var(--space-md);border-radius:6px;transition:color 0.2s" data-on-mouseover="hosOn.set(this.style, 'color', 'var(--accent)')" data-on-mouseout="hosOn.set(this.style, 'color', 'var(--text-muted)')"><span style="display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border:1.5px solid currentColor;border-radius:50%;font-weight:700;font-size:0.75rem" aria-hidden="true">?</span> <span data-i18n="wallet.guide">Guide</span></a>
-      <button class="wallet-tab" data-tab="send" data-on-click="switchTab('send')" data-i18n="wallet.send" data-i18n-tip="wallet.tab_send_hint" data-tip-desc="Shows the form for sending SOL or USDC to someone.">Send</button>
-      <button class="wallet-tab" data-tab="swap" data-on-click="switchTab('swap')" data-i18n="wallet.swap" data-i18n-tip="wallet.tab_swap_hint" data-tip-desc="Shows the form for trading one coin for another.">Swap</button>
+      <button class="wallet-tab" data-tab="send" data-on-click="switchTab('send')" data-i18n="wallet.send" data-i18n-tip="wallet.tab_send_hint" data-tip-desc="Shows the form for sending SOL or USDC to someone, or says why this server does not send.">Send</button>
+      <button class="wallet-tab" data-tab="swap" data-on-click="switchTab('swap')" data-i18n="wallet.swap" data-i18n-tip="wallet.tab_swap_hint" data-tip-desc="Says why coins cannot be traded for one another here.">Swap</button>
       <button class="wallet-tab" data-tab="stake" data-on-click="switchTab('stake')" data-i18n="wallet.stake" data-i18n-tip="wallet.tab_stake_hint" data-tip-desc="Shows staking: lending your SOL to a validator, a computer that helps run the Solana network, for a small reward.">Stake</button>
       <button class="wallet-tab" data-tab="nfts" data-on-click="switchTab('nfts')" data-i18n="wallet.nfts" data-i18n-tip="wallet.tab_nfts_hint" data-tip-desc="Shows the NFTs this wallet holds.">NFTs</button>
     </div>
+
+    <!-- What becomes of a payment, seen from every tab: it goes on whichever is open -->
+    <div id="pay-status" class="tx-status" role="status" style="display:none"></div>
 
     <!-- ═══════════════════ OVERVIEW TAB ═══════════════════ -->
     <div id="tab-overview" class="tab-panel active">
@@ -276,7 +261,8 @@
 
     <!-- ═══════════════════ SEND TAB ═══════════════════ -->
     <div id="tab-send" class="tab-panel">
-      <div class="panel">
+      <div class="panel" id="send-off" style="display:none" data-i18n="wallet.pay_off">This server does not pass payments on to <span data-term="Solana">Solana</span>, so nothing can be sent from this page. Its owner decides that, because in some places passing payments on for other people may need a licence. What you hold stays yours: your <span data-term="recovery phrase">recovery phrase</span> opens this same wallet on a server that does.</div>
+      <div class="panel" id="send-form-panel" style="display:none">
         <h3 style="font-size:0.9rem;margin:0 0 var(--space-lg)" data-i18n="wallet.send_tokens">Send Tokens</h3>
         <div class="send-form">
           <label for="send-to" data-i18n="wallet.recipient_address">Recipient Address</label>
@@ -295,64 +281,18 @@
             <button class="btn-small" data-on-click="fillMaxBalance()" data-i18n="wallet.max_send" data-i18n-tip="wallet.max_send_hint" data-tip-desc="Fills in the most you can send: all your USDC, or all your SOL except a little kept back for the fee.">Max</button>
           </div>
           <div class="send-estimate" id="send-estimate"></div>
-          <div class="send-fee" data-i18n="wallet.fee_estimate">Estimated fee: ~$0.00025 (5000 lamports)</div>
+          <div class="send-fee" data-i18n="wallet.fee_estimate">Fee: about 0.000005 SOL, which the Solana network keeps.</div>
 
           <button class="btn-confirm" id="btn-review-send" data-on-click="prepareSend()" data-i18n="wallet.review_send" data-i18n-tip="wallet.review_send_hint" data-tip-desc="Checks the address and the amount, then shows everything for you to look over. Nothing is sent until you press Confirm Send.">Review Send</button>
         </div>
       </div>
 
-      <div id="send-status" class="tx-status" style="display:none"></div>
     </div>
 
     <!-- ═══════════════════ SWAP TAB ═══════════════════ -->
+    <!-- No trade form: Jupiter's terms (docs/reference/findings/2026-12-22-jupiter-trades.md). -->
     <div id="tab-swap" class="tab-panel">
-      <div class="swap-card">
-        <h3 style="font-size:0.9rem;margin:0 0 var(--space-lg);text-align:center" data-i18n="wallet.swap_tokens">Swap Tokens</h3>
-
-        <div class="swap-box" id="swap-input-box">
-          <label for="swap-input-amount" data-i18n="wallet.you_pay">You pay</label>
-          <div class="input-row">
-            <input type="number" id="swap-input-amount" placeholder="0.00" min="0" step="any" data-on-input="onSwapInputChange()" data-i18n-tip="wallet.swap_amount_hint" data-tip-desc="How much of the coin chosen beside it you want to trade away.">
-            <select data-i18n-aria-label="wallet.swap_from_label" aria-label="Coin you pay with" id="swap-input-token" data-on-change="onSwapInputChange()" translate="no" data-i18n-tip="wallet.swap_from_hint" data-tip-desc="Chooses the coin you pay with.">
-              <option value="SOL">SOL</option>
-              <option value="USDC">USDC</option>
-              <option value="USDT">USDT</option>
-            </select>
-          </div>
-        </div>
-
-        <div class="swap-flip">
-          <button data-on-click="flipSwapDirection()" title="Reverse swap direction" aria-label="Reverse swap direction" data-i18n-title="wallet.swap_reverse" data-i18n-aria-label="wallet.swap_reverse" data-i18n-tip="wallet.swap_reverse_hint" data-tip-desc="Turns the trade around, so you pay with the coin you were going to receive.">&#8597;</button>
-        </div>
-
-        <div class="swap-box" id="swap-output-box">
-          <label for="swap-output-amount" data-i18n="wallet.you_receive">You receive</label>
-          <div class="input-row">
-            <input type="text" id="swap-output-amount" placeholder="0.00" readonly data-i18n-tip="wallet.swap_out_hint" data-tip-desc="How much you would get back at the current price. It fills itself in; you cannot type here.">
-            <select data-i18n-aria-label="wallet.swap_to_label" aria-label="Coin you get" id="swap-output-token" data-on-change="onSwapInputChange()" translate="no" data-i18n-tip="wallet.swap_to_hint" data-tip-desc="Chooses the coin you want to get.">
-              <option value="USDC">USDC</option>
-              <option value="SOL">SOL</option>
-              <option value="USDT">USDT</option>
-            </select>
-          </div>
-        </div>
-
-        <div class="swap-rate" id="swap-rate"></div>
-        <div class="price-impact-warn" id="swap-impact" style="display:none"></div>
-
-        <div class="swap-slippage">
-          <span data-i18n="wallet.slippage_label">Slippage:</span>
-          <button class="active" data-on-click="setSlippage(0.5,this)" data-i18n-tip="wallet.slippage_hint" data-tip-desc="Sets how far the price may move before the trade goes through. If it moves more than this, the trade is stopped.">0.5%</button>
-          <button data-on-click="setSlippage(1,this)" data-i18n-tip="wallet.slippage_hint" data-tip-desc="Sets how far the price may move before the trade goes through. If it moves more than this, the trade is stopped.">1%</button>
-          <button data-on-click="setSlippage(2,this)" data-i18n-tip="wallet.slippage_hint" data-tip-desc="Sets how far the price may move before the trade goes through. If it moves more than this, the trade is stopped.">2%</button>
-          <input type="number" id="swap-custom-slippage" placeholder="Custom" data-i18n-placeholder="wallet.slippage_custom" data-i18n-tip="wallet.slippage_custom_hint" data-tip-desc="Type your own slippage, as a percent." min="0.01" max="50" step="0.01" data-on-change="setSlippageFromBox(this)">
-        </div>
-
-        <button class="btn-confirm" id="btn-swap" data-on-click="prepareSwap()" disabled data-i18n="wallet.swap" data-i18n-tip="wallet.swap_hint" data-tip-desc="Shows the trade for you to look over. Nothing is traded until you press Confirm Swap.">Swap</button>
-        <div class="swap-attribution" data-i18n="wallet.powered_by_jupiter">Powered by Jupiter</div>
-      </div>
-
-      <div id="swap-status" class="tx-status" style="display:none"></div>
+      <div class="panel" data-i18n="wallet.swap_not_offered">Trading one coin for another is not offered here. This page was built on Jupiter, a trading service outside HumanityOS, whose terms leave out wallets in the United States and some other countries and ask every app to check the wallets that use it. That is Jupiter's rule, not a law.</div>
     </div>
 
     <!-- ═══════════════════ STAKE TAB ═══════════════════ -->
@@ -362,18 +302,11 @@
           <div class="label" data-i18n="wallet.staked_sol">Staked SOL</div>
           <div class="value" id="staked-amount">-</div>
         </div>
-        <div class="stake-stat">
-          <div class="label" data-i18n="wallet.rewards">Rewards Earned</div>
-          <div class="value" id="staked-rewards">-</div>
-        </div>
-        <div class="stake-stat">
-          <div class="label" data-i18n="wallet.apy">Estimated APY</div>
-          <div class="value">~7%</div>
-        </div>
       </div>
 
       <div class="panel">
         <h3 style="font-size:0.9rem;margin:0 0 var(--space-lg)" data-i18n="wallet.stake_sol">Stake SOL</h3>
+        <p style="margin:0 0 var(--space-lg);color:var(--text-secondary)" data-i18n="wallet.stake_not_built">Staking from this page is not built yet. Nothing is sent, and no SOL leaves your wallet.</p>
         <div class="send-form">
           <label for="stake-amount" data-i18n="wallet.stake_amount">Amount to Stake</label>
           <div class="input-row">
@@ -386,7 +319,7 @@
             <option value="" data-i18n="wallet.loading_validators">Loading validators...</option>
           </select>
 
-          <button class="btn-confirm" data-on-click="stakeSOL()" style="margin-top:var(--space-lg)" data-i18n="wallet.stake_sol" data-i18n-tip="wallet.stake_hint" data-tip-desc="Asks you to confirm first. Staking from this page is still being built: it gets the stake ready but does not send it yet.">Stake SOL</button>
+          <button class="btn-confirm" data-on-click="stakeSOL()" style="margin-top:var(--space-lg)" data-i18n="wallet.stake_sol" data-i18n-tip="wallet.stake_hint" data-tip-desc="Tells you that staking from this page is not built yet. Nothing is sent.">Stake SOL</button>
         </div>
       </div>
 
@@ -445,8 +378,10 @@
     <h3 data-i18n="wallet.confirm_send">Confirm Send</h3>
     <div class="modal-row"><span class="label" data-i18n="wallet.from">From</span><span class="value" id="confirm-from">-</span></div>
     <div class="modal-row"><span class="label" data-i18n="wallet.to">To</span><span class="value" id="confirm-to">-</span></div>
+    <div class="modal-row"><span class="label" data-i18n="wallet.network">Network</span><span class="value" id="confirm-network">-</span></div>
     <div class="modal-row"><span class="label" data-i18n="wallet.amount">Amount</span><span class="value" id="confirm-amount">-</span></div>
     <div class="modal-row"><span class="label" data-i18n="wallet.fee">Fee</span><span class="value" id="confirm-fee" translate="no">~0.000005 SOL</span></div>
+    <div id="confirm-opens" style="display:none;font-size:0.8rem;color:var(--text-secondary);margin:var(--space-sm) 0" data-i18n="wallet.opens_account">This is their first USDC, so the payment also opens their account for it. That costs you about 0.002 SOL, once.</div>
     <div class="modal-row"><span class="label" data-i18n="wallet.usd_value">USD Value</span><span class="value" id="confirm-usd">-</span></div>
     <div id="send-high-value-warn" role="alert" style="display:none;color:var(--warning);font-size:0.8rem;margin-top:var(--space-md);text-align:center">
       <span aria-hidden="true">&#9888;</span> <span data-i18n="wallet.large_tx_warn">Large transaction. Please double-check the recipient address.</span>
@@ -458,37 +393,24 @@
   </div>
 </div>
 
-<!-- Swap Confirmation Modal -->
-<div class="wallet-modal-overlay" id="swap-confirm-modal" data-on-click="hosOn.ifSelf(event, closeSwapModal)" data-i18n-tip="wallet.backdrop_hint" data-tip-desc="Pressing outside the box closes it.">
-  <div class="wallet-modal">
-    <h3 data-i18n="wallet.confirm_swap">Confirm Swap</h3>
-    <div class="modal-row"><span class="label" data-i18n="wallet.you_pay">You pay</span><span class="value" id="confirm-swap-input">-</span></div>
-    <div class="modal-row"><span class="label" data-i18n="wallet.you_receive">You receive</span><span class="value" id="confirm-swap-output">-</span></div>
-    <div class="modal-row"><span class="label" data-i18n="wallet.rate">Rate</span><span class="value" id="confirm-swap-rate">-</span></div>
-    <div class="modal-row"><span class="label" data-i18n="wallet.slippage">Slippage</span><span class="value" id="confirm-swap-slippage">-</span></div>
-    <div class="modal-actions">
-      <button class="btn-cancel" data-on-click="closeSwapModal()" data-i18n="common.cancel" data-i18n-tip="wallet.cancel_swap_hint" data-tip-desc="Closes this box without trading anything.">Cancel</button>
-      <button class="btn-confirm" data-on-click="confirmSwap()" style="margin-top:0;width:auto;flex:1" data-i18n="wallet.confirm_swap" data-i18n-tip="wallet.confirm_swap_hint" data-tip-desc="Signs the trade with your key and sends it through Jupiter, a trading service outside HumanityOS. A trade cannot be undone.">Confirm Swap</button>
-    </div>
-  </div>
-</div>
-
 <!-- NFT Detail Modal -->
 <div class="wallet-modal-overlay" id="nft-detail-modal" data-on-click="hosOn.ifSelf(event, closeNFTModal)" data-i18n-tip="wallet.backdrop_hint" data-tip-desc="Pressing outside the box closes it.">
   <div class="wallet-modal" style="max-width:550px">
     <div id="nft-detail-content"></div>
     <div class="modal-actions">
       <button class="btn-cancel" data-on-click="closeNFTModal()" data-i18n="common.close" data-i18n-tip="wallet.close_hint" data-tip-desc="Closes this box.">Close</button>
-      <button class="btn-confirm" id="btn-send-nft" data-on-click="promptSendNFT()" style="margin-top:0;width:auto;flex:1" data-i18n="wallet.send_nft" data-i18n-tip="wallet.send_nft_hint" data-tip-desc="Asks for the address to send this NFT to, then asks you to hold to confirm. Sending NFTs from this page is not finished yet, and it will tell you so.">Send NFT</button>
+      <button class="btn-confirm" id="btn-send-nft" data-on-click="promptSendNFT()" style="margin-top:0;width:auto;flex:1" data-i18n="wallet.send_nft" data-i18n-tip="wallet.send_nft_hint" data-tip-desc="Asks for the address to send this NFT to, then asks you to hold to confirm.">Send NFT</button>
     </div>
   </div>
 </div>
 
 <script src="/shared/wallet.js"></script>
-<script src="/pages/wallet-qrcode-loader.js"></script>
-<script src="/shared/hold-confirm.js?v=2"></script>
+<script src="/shared/qrcode.js"></script>
+<script src="/shared/hold-confirm.js?v=2026122247"></script>
 <!-- The identity seed the wallet key is derived from (getPqRecoverySeed) -->
-<script src="/shared/pq-relay-auth.js?v=20261217"></script>
+<!-- key-store.js: the account's key in this browser, and the passphrase it can be locked with. -->
+<script src="/shared/key-store.js?v=2"></script>
+<script src="/shared/pq-relay-auth.js?v=2026122240"></script>
 <script src="/pages/wallet-app.js"></script>
 </body>
 </html>

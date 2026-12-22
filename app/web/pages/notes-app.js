@@ -168,7 +168,7 @@ function showNotePanel(show) {
 /** The formatting row's counts and when the note changed, in the app's words. */
 function updateWordCount() {
   const text = document.getElementById('note-content').value;
-  const words = text.trim() ? text.trim().split(/\s+/).length : 0;
+  const words = i18n.wordCount(text);
   document.getElementById('word-count').textContent = i18n.t('notes.word_char_count', { words: words, chars: text.length });
   const note = activeId ? getNote(activeId) : null;
   document.getElementById('note-modified').textContent = i18n.t('notes.modified', { when: whenChanged(note && note.updatedAt) });
@@ -600,7 +600,7 @@ function log_scheduleSave() {
 
 function log_updateWordCount() {
   const txt = document.getElementById('log-textarea').value;
-  const words = txt.trim() ? txt.trim().split(/\s+/).length : 0;
+  const words = i18n.wordCount(txt);
   const chars = txt.length;
   const lines = txt ? txt.split('\n').length : 0;
   document.getElementById('wc-words').textContent = i18n.tn('notes.words', words);

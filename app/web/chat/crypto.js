@@ -1,41 +1,8 @@
 /**
  * Humanity Network, client-side identity cryptography (inlined).
- * Uses Web Crypto API. The identity's 32-byte seed is persisted in IndexedDB, inside an Ed25519
- * CryptoKey used purely as its storage container (see SEED-ONLY IDENTITY below): every key is
- * derived from the seed under its own label, the wallet's included (web/shared/wallet.js).
+ * The identity is one 32-byte seed, which /shared/key-store.js (window.HosKey) keeps: every key is
+ * derived from it under its own label, the wallet's included (web/shared/wallet.js).
  */
-const DB_NAME = 'humanity-keys';
-const DB_VERSION = 1;
-const STORE_NAME = 'identity';
-const KEY_ID = 'primary';
-
-function openKeyDB() {
-  return new Promise((resolve, reject) => {
-    const req = indexedDB.open(DB_NAME, DB_VERSION);
-    req.onupgradeneeded = () => { req.result.createObjectStore(STORE_NAME, { keyPath: 'id' }); };
-    req.onsuccess = () => resolve(req.result);
-    req.onerror = () => reject(req.error);
-  });
-}
-
-async function storeKeypair(db, publicKeyHex, keypair) {
-  return new Promise((resolve, reject) => {
-    const tx = db.transaction(STORE_NAME, 'readwrite');
-    tx.objectStore(STORE_NAME).put({ id: KEY_ID, publicKeyHex, privateKey: keypair.privateKey, publicKey: keypair.publicKey });
-    tx.oncomplete = () => resolve();
-    tx.onerror = () => reject(tx.error);
-  });
-}
-
-async function loadKeypair(db) {
-  return new Promise((resolve, reject) => {
-    const tx = db.transaction(STORE_NAME, 'readonly');
-    const req = tx.objectStore(STORE_NAME).get(KEY_ID);
-    req.onsuccess = () => resolve(req.result || null);
-    req.onerror = () => reject(req.error);
-  });
-}
-
 function bufToHex(buf) {
   return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
 }
@@ -44,20 +11,6 @@ function hexToBuf(hex) {
   const bytes = new Uint8Array(hex.length / 2);
   for (let i = 0; i < hex.length; i += 2) bytes[i / 2] = parseInt(hex.substr(i, 2), 16);
   return bytes;
-}
-
-let _ed25519Support = null;
-async function supportsEd25519() {
-  if (_ed25519Support === null) {
-    try { await crypto.subtle.generateKey('Ed25519', true, ['sign', 'verify']); _ed25519Support = true; } catch (e) { _ed25519Support = false; }
-  }
-  return _ed25519Support;
-}
-
-async function generateKeypair() {
-  const keypair = await crypto.subtle.generateKey('Ed25519', true, ['sign', 'verify']);
-  const rawPub = await crypto.subtle.exportKey('raw', keypair.publicKey);
-  return { publicKeyHex: bufToHex(rawPub), privateKey: keypair.privateKey, publicKey: keypair.publicKey, isNew: true };
 }
 
 async function requestPersistentStorage() {
@@ -75,134 +28,22 @@ async function requestPersistentStorage() {
   return granted;
 }
 
-/** Save key backup to localStorage as redundancy (IndexedDB can be evicted). */
-async function saveKeyBackupToLocalStorage(publicKeyHex, privateKey) {
-  try {
-    if (!privateKey) return;
-    const exported = await crypto.subtle.exportKey('pkcs8', privateKey);
-    const b64 = btoa(String.fromCharCode(...new Uint8Array(exported)));
-    localStorage.setItem('humanity_key_backup', JSON.stringify({ publicKeyHex, privateKeyPkcs8: b64 }));
-    console.log('Key backup saved to localStorage');
-  } catch (e) { console.warn('Key backup to localStorage failed:', e); }
-}
-
-/** Try to restore key from localStorage backup. */
-async function restoreKeyFromLocalStorage() {
-  try {
-    const raw = localStorage.getItem('humanity_key_backup');
-    if (!raw) return null;
-    const parsed = JSON.parse(raw);
-    const privateKeyPkcs8 = parsed.privateKeyPkcs8;
-    if (!privateKeyPkcs8) return null;
-    const pkcs8Buf = Uint8Array.from(atob(privateKeyPkcs8), c => c.charCodeAt(0));
-    // A backup the SEED-ONLY path wrote (a browser that had no Ed25519 then)
-    // carries no public key; derive it, so the identity survives the update.
-    const k = parsed.publicKeyHex
-      ? { privateKey: await crypto.subtle.importKey('pkcs8', pkcs8Buf, 'Ed25519', true, ['sign']),
-          publicKey: await crypto.subtle.importKey('raw', hexToBuf(parsed.publicKeyHex), 'Ed25519', true, ['verify']),
-          publicKeyHex: parsed.publicKeyHex }
-      : await ed25519FromSeed(pkcs8Buf.slice(16, 48));
-    const { publicKeyHex, privateKey, publicKey } = k;
-    console.log('Restored identity from localStorage backup:', publicKeyHex.substring(0, 16) + '…');
-    // Re-save to IndexedDB
-    try {
-      const db = await openKeyDB();
-      await storeKeypair(db, publicKeyHex, { privateKey, publicKey });
-      console.log('Re-saved restored key to IndexedDB');
-    } catch (e) { console.warn('Could not re-save to IndexedDB:', e); }
-    return { publicKeyHex, privateKey, publicKey, canSign: true, isNew: false, restored: true };
-  } catch (e) { console.warn('localStorage key restore failed:', e); return null; }
-}
-
 /**
- * A passphrase-protected identity in this browser, asked for until it opens, or until the person
- * chooses, after being told what it costs, to make a new one instead (the web twin of BUG-213,
- * 2026-10-24). A cancelled prompt or a wrong passphrase used to make and save a new identity by
- * itself, after which the protected one was never asked for again: on a browser without Ed25519
- * that was any visit. `open(passphrase)` returns the identity (or seed), or throws.
- * @returns {Promise<any|null>} what `open` returned, or null when the person chose a new identity.
+ * This browser's identity: the key it keeps, or a new one when it keeps none. A key protected by a
+ * passphrase is asked for first (HosKey.load); null when it stays locked because the person said
+ * "Not now". Nothing but the person's own choice ever makes a new identity beside a protected one
+ * (the web twin of BUG-213, 2026-10-24).
  */
-async function unlockProtectedIdentity(open) {
-  const words = (key) => (window.i18n ? window.i18n.t(key) : key);
-  for (;;) {
-    const pp = window.prompt(words('chat.identity_locked_prompt'));
-    if (pp) {
-      try {
-        const got = await open(pp);
-        if (got) return got;
-      } catch (e) {
-        window.alert(words('chat.identity_not_unlocked') + '\n' + e.message);
-        continue;
-      }
-    }
-    // OK, the default, asks again; only Cancel, after these words, makes a new identity.
-    if (!window.confirm(words('chat.identity_locked_choice'))) return null;
-  }
-}
-
 async function getOrCreateIdentity() {
-  const hasEd25519 = await supportsEd25519();
-  if (!hasEd25519) {
-    console.warn('This browser has no Ed25519 in WebCrypto: holding the identity seed directly');
-    return seedOnlyFromStorage();
-  }
-  try {
-    const db = await openKeyDB();
-    const stored = await loadKeypair(db);
-    if (stored && stored.privateKey && stored.publicKeyHex) {
-      console.log('Loaded existing identity:', stored.publicKeyHex.substring(0, 16) + '…');
-      // Ensure localStorage backup exists
-      saveKeyBackupToLocalStorage(stored.publicKeyHex, stored.privateKey);
-      return { publicKeyHex: stored.publicKeyHex, privateKey: stored.privateKey, publicKey: stored.publicKey, canSign: true, isNew: false };
-    }
-    // IndexedDB empty, try localStorage backup before generating new key
-    const restored = await restoreKeyFromLocalStorage();
-    if (restored) return restored;
-    // No plaintext backup, check for passphrase-wrapped key
-    if (isKeyWrapped()) {
-      const wrapped = await unlockProtectedIdentity((pp) => loadWrappedKey(pp));
-      if (wrapped) {
-        const db2 = await openKeyDB();
-        await storeKeypair(db2, wrapped.publicKeyHex, wrapped);
-        await saveKeyBackupToLocalStorage(wrapped.publicKeyHex, wrapped.privateKey);
-        console.log('Unlocked identity from wrapped key:', wrapped.publicKeyHex.substring(0, 16) + '…');
-        return wrapped;
-      }
-    }
-    // Generate new identity
-    const kp = await generateKeypair();
-    await storeKeypair(db, kp.publicKeyHex, kp);
-    // Request persistent storage for new identities
+  let seed = await HosKey.load();
+  if (!seed && HosKey.isProtected()) return null;
+  if (!seed) {
     await requestPersistentStorage();
-    // Save backup to localStorage
-    await saveKeyBackupToLocalStorage(kp.publicKeyHex, kp.privateKey);
-    console.log('Generated new identity:', kp.publicKeyHex.substring(0, 16) + '…');
-    return { publicKeyHex: kp.publicKeyHex, privateKey: kp.privateKey, publicKey: kp.publicKey, canSign: true, isNew: true };
-  } catch (e) {
-    console.error('Identity setup failed:', e);
-    // Try localStorage backup as last resort
-    const restored = await restoreKeyFromLocalStorage();
-    if (restored) return restored;
-    // IndexedDB and the Ed25519 restore both failed: the seed still works.
-    return seedOnlyFromStorage();
+    seed = HosKey.make();
   }
-}
-
-async function signMessage(privateKey, content, timestamp) {
-  if (!privateKey) return null;
-  try {
-    const payload = `${content}\n${timestamp}`;
-    const sig = await crypto.subtle.sign('Ed25519', privateKey, new TextEncoder().encode(payload));
-    return bufToHex(sig);
-  } catch (e) { console.error('Signing failed:', e); return null; }
-}
-
-async function verifyMessage(publicKeyHex, signatureHex, content, timestamp) {
-  try {
-    const pubKey = await crypto.subtle.importKey('raw', hexToBuf(publicKeyHex), 'Ed25519', true, ['verify']);
-    const payload = `${content}\n${timestamp}`;
-    return await crypto.subtle.verify('Ed25519', pubKey, hexToBuf(signatureHex), new TextEncoder().encode(payload));
-  } catch (e) { console.error('Verification failed:', e); return false; }
+  const isNew = HosKey.isNew;
+  HosKey.isNew = false; // told once: a second connect on this page is no first run
+  return identityOf(seed, { isNew });
 }
 
 // ── The Solana wallet key ──
@@ -214,111 +55,36 @@ async function verifyMessage(publicKeyHex, signatureHex, content, timestamp) {
 
 // ── Identity Export/Import ──
 
-/** Extract the 32-byte Ed25519 seed from a PKCS8 export. */
-function extractSeedFromPkcs8(pkcs8Buf) {
-  // PKCS8 for Ed25519: 48 bytes total. The 32-byte seed starts at offset 16.
-  const bytes = new Uint8Array(pkcs8Buf);
-  if (bytes.length === 48) {
-    return bytes.slice(16, 48);
-  }
-  // Fallback: try last 32 bytes
-  return bytes.slice(bytes.length - 32);
+// The identity IS the 32-byte seed: Dilithium3 and Kyber768 derive from it (pq.js), and so, since
+// 2026-11-19, does the Solana wallet's Ed25519 key, under its own label (web/shared/wallet.js
+// walletKeyFromSeed). Until 2026-12-22 a browser with Ed25519 in WebCrypto kept a second copy of the
+// seed inside an Ed25519 key in IndexedDB, which "Protect Key" left readable (BUG-621).
+
+/** The standard 48-byte Ed25519 PKCS8 around a 32-byte seed, as the seed has always been kept and hashed. */
+function pkcs8FromSeed(seed) { return HosKey.pkcs8(seed); }
+
+/** An identity on this page. `publicKeyHex` is filled in by attachPqIdentity. */
+function identityOf(seed, extra) {
+  return Object.assign({ publicKeyHex: '', seed32: seed, canSign: true }, extra || {});
 }
 
-// ── SEED-ONLY IDENTITY (2026-09-30) ──
-// The identity IS the 32-byte seed: Dilithium3 and Kyber768 derive from it
-// (pq.js), and so, since 2026-11-19, does the Solana wallet's Ed25519 key, under
-// its own label (web/shared/wallet.js walletKeyFromSeed). The Ed25519 CryptoKey
-// here is only the seed's storage container: its public half is not the wallet
-// address and has no other role. WebCrypto Ed25519 is recent (on by default from Chrome 137, 2025),
-// so on the many phones running an older Chrome or a Chromium browser built on
-// one, the old fallback made a key with no private half and attachPqIdentity
-// refused to connect: "Post-quantum identity could not be initialized" (a
-// report from a user in Nigeria, 2026-09-30). There the seed is held directly.
-// It is saved in the SAME backup the Ed25519 path reads (humanity_key_backup,
-// PKCS8), so a browser that later gains Ed25519 restores the same seed and the
-// person keeps the same identity. Lost without Ed25519: the Solana wallet only
-// (WebCrypto makes its key; chat signing is Dilithium3 since the PQ cutover).
-const ED25519_PKCS8_PREFIX = new Uint8Array([
-  0x30, 0x2e, 0x02, 0x01, 0x00, 0x30, 0x05, 0x06,
-  0x03, 0x2b, 0x65, 0x70, 0x04, 0x22, 0x04, 0x20
-]);
-
-/** The standard 48-byte Ed25519 PKCS8 around a 32-byte seed (what WebCrypto exports). */
-function pkcs8FromSeed(seed) {
-  const p = new Uint8Array(48);
-  p.set(ED25519_PKCS8_PREFIX, 0);
-  p.set(seed, 16);
-  return p;
+/** The identity key (Dilithium3, hex) a seed gives; '' on a page without pq.js. */
+async function publicKeyOf(seed) {
+  const id = typeof window.pqDeriveIdentity === 'function' ? await window.pqDeriveIdentity(seed) : null;
+  return id && id.dilithiumPublicHex ? id.dilithiumPublicHex : '';
 }
 
-/** An identity that holds its seed rather than an Ed25519 CryptoKey. */
-function seedOnlyIdentity(seed, extra) {
-  return Object.assign({ publicKeyHex: '', privateKey: null, publicKey: null, seed32: seed,
-    canSign: true, seedOnly: true }, extra || {});
-}
+/** The identity's 32-byte seed; null without one. */
+async function identitySeed() { return (myIdentity && myIdentity.seed32) || HosKey.load(); }
 
-/** Save the seed as the standard localStorage backup (no public key: see restoreKeyFromLocalStorage). */
-function saveSeedBackup(seed) {
-  try {
-    const b64 = btoa(String.fromCharCode(...pkcs8FromSeed(seed)));
-    localStorage.setItem('humanity_key_backup', JSON.stringify({ publicKeyHex: '', privateKeyPkcs8: b64 }));
-  } catch (e) { console.warn('Seed backup to localStorage failed:', e); }
-}
-
-/** The seed in the localStorage backup, read without WebCrypto; null if none. */
-function loadSeedBackup() {
-  try {
-    const raw = localStorage.getItem('humanity_key_backup');
-    if (!raw) return null;
-    const b = JSON.parse(raw);
-    if (!b.privateKeyPkcs8) return null;
-    const bytes = Uint8Array.from(atob(b.privateKeyPkcs8), c => c.charCodeAt(0));
-    return bytes.length === 48 ? bytes.slice(16, 48) : null;
-  } catch (e) { return null; }
-}
-
-/** The seed-only identity from storage: the backup's seed, the passphrase-wrapped one, or a new one. */
-async function seedOnlyFromStorage() {
-  let seed = loadSeedBackup();
-  if (!seed && isKeyWrapped()) {
-    seed = await unlockProtectedIdentity((pp) => loadWrappedSeed(pp));
-  }
-  const isNew = !seed;
-  if (!seed) {
-    seed = crypto.getRandomValues(new Uint8Array(32));
-    await requestPersistentStorage();
-  }
-  saveSeedBackup(seed);
-  return seedOnlyIdentity(seed, { isNew });
-}
-
-/** An Ed25519 keypair from a seed, with the public key worked out through JWK. */
-async function ed25519FromSeed(seed) {
-  const privateKey = await crypto.subtle.importKey('pkcs8', pkcs8FromSeed(seed), 'Ed25519', true, ['sign']);
-  const jwk = await crypto.subtle.exportKey('jwk', privateKey);
-  if (!jwk.x) throw new Error('JWK missing public key field');
-  const pubBytes = Uint8Array.from(atob(jwk.x.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
-  const publicKey = await crypto.subtle.importKey('raw', pubBytes, 'Ed25519', true, ['verify']);
-  return { privateKey, publicKey, publicKeyHex: bufToHex(pubBytes) };
-}
-
-/** The identity's 32-byte seed, from whichever it holds; null without one. */
-async function identitySeed() {
-  if (!myIdentity) return null;
-  if (myIdentity.seed32) return myIdentity.seed32;
-  if (!myIdentity.privateKey) return null;
-  return extractSeedFromPkcs8(await crypto.subtle.exportKey('pkcs8', myIdentity.privateKey));
-}
-
-/** Export the current identity as a JSON backup object. Returns null if non-extractable. */
+/** Export the current identity as a JSON backup object. Returns null without one. */
 async function exportIdentityJSON(name) {
   try {
     const seed = await identitySeed();
     if (!seed) return null;
     const exportData = {
       name: name || myName,
-      publicKey: myIdentity.publicKeyHex,
+      publicKey: await publicKeyOf(seed),
       privateKey: bufToHex(seed),
       exportedAt: new Date().toISOString(),
       note: i18n.t('chat.key_web.file_note')
@@ -328,7 +94,7 @@ async function exportIdentityJSON(name) {
     // Kyber768 (DM). No separate DM key is exported or needed anymore.
     return exportData;
   } catch (e) {
-    console.error('Export failed (key may be non-extractable):', e);
+    console.error('Export failed:', e);
     return null;
   }
 }
@@ -387,7 +153,7 @@ async function openLinkDeviceModal() {
   const name = (typeof myName !== 'undefined' && myName) || localStorage.getItem('humanity_name') || 'user';
   const data = await exportIdentityJSON(name);
   if (!data) {
-    alert(i18n.t('chat.key_web.export_no_backup'));
+    alert(i18n.t('identity.unlock.needed'));
     return;
   }
   const json = JSON.stringify(data, null, 2);
@@ -484,7 +250,7 @@ async function revokeDevice(keyPrefix) {
 async function downloadIdentityBackup(name) {
   const data = await exportIdentityJSON(name);
   if (!data) {
-    addSystemMessage('⚠️ ' + i18n.t('chat.key_web.no_backup_support'));
+    addSystemMessage('⚠️ ' + i18n.t('identity.unlock.needed'));
     return false;
   }
   const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
@@ -496,74 +262,30 @@ async function downloadIdentityBackup(name) {
   a.click();
   document.body.removeChild(a);
   URL.revokeObjectURL(url);
+  HosKey.backedUp('file');
   return true;
 }
 
-/** Import an identity from a JSON backup file. Returns { publicKeyHex, privateKey, publicKey, name } or throws. */
+/** Import an identity from a JSON backup file, and keep it as this browser's. Returns it, or throws. */
 async function importIdentityFromJSON(jsonData) {
   // Validate required fields
   if (!jsonData.privateKey || !jsonData.name) {
     throw new Error(i18n.t('chat.key_web.backup_missing_fields'));
   }
-  if (jsonData.privateKey.length !== 64) {
+  if (!/^[0-9a-f]{64}$/i.test(jsonData.privateKey)) {
     throw new Error(i18n.t('chat.key_web.backup_bad_key'));
   }
-
-  // Reconstruct the Ed25519 keypair from the seed
-  const seedBytes = hexToBuf(jsonData.privateKey);
-  // No Ed25519 here, or a backup from a seed-only browser (no public key):
-  // the seed is the whole identity.
-  if (!(await supportsEd25519())) {
-    saveSeedBackup(seedBytes);
-    localStorage.setItem('humanity_name', jsonData.name);
-    return seedOnlyIdentity(seedBytes, { name: jsonData.name });
-  }
-  if (!jsonData.publicKey || jsonData.publicKey.length !== 64) {
-    const k = await ed25519FromSeed(seedBytes);
-    jsonData = Object.assign({}, jsonData, { publicKey: k.publicKeyHex });
-  }
-
-  // Build PKCS8 wrapper around the 32-byte seed
-  const pkcs8Prefix = new Uint8Array([
-    0x30, 0x2e, 0x02, 0x01, 0x00, 0x30, 0x05, 0x06,
-    0x03, 0x2b, 0x65, 0x70, 0x04, 0x22, 0x04, 0x20
-  ]);
-  const pkcs8 = new Uint8Array(48);
-  pkcs8.set(pkcs8Prefix, 0);
-  pkcs8.set(seedBytes, 16);
-
-  const privateKey = await crypto.subtle.importKey(
-    'pkcs8', pkcs8, 'Ed25519', true, ['sign']
-  );
-
-  // Import the public key
-  const pubBytes = hexToBuf(jsonData.publicKey);
-  const publicKey = await crypto.subtle.importKey(
-    'raw', pubBytes, 'Ed25519', true, ['verify']
-  );
-
-  // Verify the imported keypair works by signing and verifying a test message
-  const testMsg = new TextEncoder().encode('test');
-  const testSig = await crypto.subtle.sign('Ed25519', privateKey, testMsg);
-  const valid = await crypto.subtle.verify('Ed25519', publicKey, testSig, testMsg);
-  if (!valid) {
+  const seed = hexToBuf(jsonData.privateKey);
+  const publicKeyHex = await publicKeyOf(seed);
+  // The key the file names must be the one its seed gives, or the file is damaged. (Files saved
+  // before 2026-12-22 on some pages name the 64-digit Ed25519 key, which says nothing here.)
+  const named = String(jsonData.publicKey || '');
+  if (publicKeyHex && named.length === publicKeyHex.length && named.toLowerCase() !== publicKeyHex) {
     throw new Error(i18n.t('chat.key_web.keys_no_match'));
   }
-
-  // Store in IndexedDB
-  const db = await openKeyDB();
-  await storeKeypair(db, jsonData.publicKey, { privateKey, publicKey });
-
-  // Set name in localStorage
+  HosKey.store(seed);
   localStorage.setItem('humanity_name', jsonData.name);
-
-  return {
-    publicKeyHex: jsonData.publicKey,
-    privateKey,
-    publicKey,
-    canSign: true,
-    name: jsonData.name
-  };
+  return identityOf(seed, { publicKeyHex, name: jsonData.name });
 }
 
 // ── Recovery Phrase Display (paper backup) ──
@@ -592,27 +314,6 @@ async function getSeedPhrase() {
 // losing the file to an attacker doesn't compromise their identity.
 
 /**
- * Derive an AES-256-GCM key from a user passphrase + random salt using PBKDF2.
- * Uses 600,000 iterations (OWASP 2023 recommendation for SHA-256).
- * @param {string} passphrase
- * @param {Uint8Array} salt
- * @returns {Promise<CryptoKey>}
- */
-async function deriveKeyFromPassphrase(passphrase, salt) {
-  const enc = new TextEncoder();
-  const keyMaterial = await crypto.subtle.importKey(
-    'raw', enc.encode(passphrase), 'PBKDF2', false, ['deriveKey']
-  );
-  return crypto.subtle.deriveKey(
-    { name: 'PBKDF2', salt, iterations: 600000, hash: 'SHA-256' },
-    keyMaterial,
-    { name: 'AES-GCM', length: 256 },
-    false,
-    ['encrypt', 'decrypt']
-  );
-}
-
-/**
  * Export the current identity as a passphrase-encrypted JSON file download.
  * The file is safe to store in cloud drives, it's useless without the passphrase.
  * @param {string} passphrase - User-chosen passphrase to protect the backup.
@@ -622,11 +323,11 @@ async function exportEncryptedIdentityBackup(passphrase) {
   if (!seed) throw new Error(i18n.t('chat.key_web.no_identity'));
   if (!passphrase || passphrase.length < 8) throw new Error(i18n.t('chat.key_web.passphrase_short'));
 
-  const plain = JSON.stringify({ v: 1, name: myName, publicKey: myIdentity.publicKeyHex, privateKey: bufToHex(seed) });
+  const plain = JSON.stringify({ v: 1, name: myName, publicKey: await publicKeyOf(seed), privateKey: bufToHex(seed) });
 
   const salt = crypto.getRandomValues(new Uint8Array(16));
   const iv   = crypto.getRandomValues(new Uint8Array(12));
-  const wrapKey = await deriveKeyFromPassphrase(passphrase, salt);
+  const wrapKey = await HosKey.passphraseKey(passphrase, salt);
   const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, wrapKey, new TextEncoder().encode(plain));
 
   const bundle = {
@@ -648,6 +349,7 @@ async function exportEncryptedIdentityBackup(passphrase) {
   a.click();
   document.body.removeChild(a);
   URL.revokeObjectURL(url);
+  HosKey.backedUp('file');
   return true;
 }
 
@@ -665,7 +367,7 @@ async function importIdentityBackup(parsed, passphrase) {
     const salt = hexToBuf(parsed.salt);
     const iv   = hexToBuf(parsed.iv);
     const ct   = Uint8Array.from(atob(parsed.ct), c => c.charCodeAt(0));
-    const wrapKey = await deriveKeyFromPassphrase(passphrase, salt);
+    const wrapKey = await HosKey.passphraseKey(passphrase, salt);
     let plainBuf;
     try {
       plainBuf = await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, wrapKey, ct);
@@ -680,101 +382,11 @@ async function importIdentityBackup(parsed, passphrase) {
 }
 
 // ══════════════════════════════════════════════════════════════════════════════
-// Passphrase-Protected Key Storage (keys at rest)
-// ══════════════════════════════════════════════════════════════════════════════
-
-const WRAPPED_KEY_LS   = 'humanity_key_wrapped';
-
-/**
- * Encrypt the current Ed25519 (BIP39 seed) private key with a
- * passphrase and persist it in localStorage as an AES-256-GCM blob.
- * Wrapped keys are safe to leave in localStorage even if DevTools are open -
- * they are useless without the passphrase.
- * @param {string} passphrase - User-chosen passphrase (≥ 8 chars)
- */
-async function wrapAndStoreKey(passphrase) {
-  const seed = await identitySeed();
-  if (!seed) throw new Error(i18n.t('chat.key_web.no_identity'));
-  if (!passphrase || passphrase.length < 8)  throw new Error(i18n.t('chat.key_web.passphrase_short'));
-
-  // Wrap the seed, in the Ed25519 PKCS8 it has always been stored as
-  const pkcs8    = pkcs8FromSeed(seed);
-  const salt     = crypto.getRandomValues(new Uint8Array(16));
-  const iv       = crypto.getRandomValues(new Uint8Array(12));
-  const wrapKey  = await deriveKeyFromPassphrase(passphrase, salt);
-  const ct       = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, wrapKey, pkcs8);
-  localStorage.setItem(WRAPPED_KEY_LS, JSON.stringify({
-    v: 1, publicKeyHex: myIdentity.publicKeyHex,
-    salt: bufToHex(salt), iv: bufToHex(iv),
-    ct: btoa(String.fromCharCode(...new Uint8Array(ct))),
-    wrappedAt: new Date().toISOString(),
-  }));
-  // Full-PQ: only the Ed25519/BIP39 seed is wrapped. Dilithium3 + Kyber768
-  // re-derive from it deterministically on unlock, nothing else to store.
-  return true;
-}
-
-/**
- * Decrypt a wrapped Ed25519 keypair from localStorage.
- * Throws 'Wrong passphrase.' if the passphrase is incorrect.
- * @param {string} passphrase
- * @returns {Promise<object|null>} Identity object or null if no wrapped key exists.
- */
-/** The seed inside the passphrase-wrapped key, without WebCrypto Ed25519. */
-async function loadWrappedSeed(passphrase) {
-  const raw = localStorage.getItem(WRAPPED_KEY_LS);
-  if (!raw) return null;
-  const b = JSON.parse(raw);
-  const wrapKey = await deriveKeyFromPassphrase(passphrase, hexToBuf(b.salt));
-  let pkcs8;
-  try {
-    pkcs8 = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: hexToBuf(b.iv) }, wrapKey,
-      Uint8Array.from(atob(b.ct), c => c.charCodeAt(0)));
-  } catch { throw new Error(i18n.t('notes.wrong_passphrase')); }
-  return extractSeedFromPkcs8(pkcs8);
-}
-
-async function loadWrappedKey(passphrase) {
-  const raw = localStorage.getItem(WRAPPED_KEY_LS);
-  if (!raw) return null;
-  const b = JSON.parse(raw);
-  const wrapKey = await deriveKeyFromPassphrase(passphrase, hexToBuf(b.salt));
-  let pkcs8;
-  try {
-    pkcs8 = await crypto.subtle.decrypt(
-      { name: 'AES-GCM', iv: hexToBuf(b.iv) },
-      wrapKey,
-      Uint8Array.from(atob(b.ct), c => c.charCodeAt(0))
-    );
-  } catch { throw new Error(i18n.t('notes.wrong_passphrase')); }
-  const privateKey = await crypto.subtle.importKey('pkcs8', pkcs8, 'Ed25519', true, ['sign']);
-  const publicKey  = await crypto.subtle.importKey('raw', hexToBuf(b.publicKeyHex), 'Ed25519', true, ['verify']);
-  // Full-PQ: no separate DM key to restore. attachPqIdentity() re-derives
-  // Dilithium3 + Kyber768 from this seed after unlock.
-  return { publicKeyHex: b.publicKeyHex, privateKey, publicKey, canSign: true, isNew: false };
-}
-
-/** Returns true if the identity is currently protected by a passphrase. */
-function isKeyWrapped() { return !!localStorage.getItem(WRAPPED_KEY_LS); }
-
-/**
- * Remove the plaintext localStorage backup after confirming the wrapped copy
- * exists. Call only after wrapAndStoreKey() succeeds.
- */
-function removeUnwrappedKey() {
-  if (!isKeyWrapped()) throw new Error(i18n.t('chat.key_web.protect_first'));
-  localStorage.removeItem('humanity_key_backup');
-}
-
-// ══════════════════════════════════════════════════════════════════════════════
 // Full-PQ identity (Dilithium3 id+signing, Kyber768 DM)
 // ══════════════════════════════════════════════════════════════════════════════
-// Both keys derive deterministically from the SAME 32-byte BIP39 seed as
-// the Ed25519 key (see pq.js), byte-identical to the relay/native
-// (KAT-locked). The Ed25519 CryptoKey is kept ONLY as the seed's storage
-// container; the Solana wallet's key is derived from the seed under its own
-// label (web/shared/wallet.js). The legacy ECDH-P256 DM keypair has been fully removed
-//, DMs are pure ML-KEM-768 (see "Full-PQ DM" below).
+// Both keys derive deterministically from the SAME 32-byte BIP39 seed (see pq.js),
+// byte-identical to the relay/native (KAT-locked). The Solana wallet's key is derived from the
+// seed under its own label (web/shared/wallet.js). DMs are pure ML-KEM-768 (see "Full-PQ DM" below).
 let myDilithiumPublicHex = null;   // hex of the 1952-byte ML-DSA-65 public key, THE chat identity (full-PQ)
 let myDilithiumSecret = null;      // Uint8Array secret key (in-memory only)
 // Full-PQ DM: Kyber768 (ML-KEM-768), derived from the SAME seed.
@@ -790,9 +402,9 @@ let _dmStoreKeyPromise = null;     // cached CryptoKey derivation for the local 
 /**
  * At-rest key for the LOCAL DM history store (sealed-sender cutover:
  * long-term history lives in IndexedDB, not on the relay). Derived from
- * the seed via HKDF so a copied IndexedDB is unreadable without it —
- * this genuinely protects wrapped-key users, whose seed never sits in
- * localStorage. Non-extractable AES-GCM CryptoKey; null until identity
+ * the seed via HKDF so a copied IndexedDB is unreadable without it: with a
+ * passphrase set, the seed is nowhere readable beside it (/shared/key-store.js).
+ * Non-extractable AES-GCM CryptoKey; null until identity
  * is ready.
  */
 function getDmStoreKey() {
@@ -815,10 +427,8 @@ window.getDmStoreKey = getDmStoreKey;
  * seed derive Dilithium3 (THE chat identity + signing) AND Kyber768
  * (DM). Both are byte-identical to the relay/native (KAT-locked:
  * pq_crypto.rs::{dilithium,kyber}_cross_language_kat + pq-kat.mjs).
- * The Ed25519 CryptoKey is kept ONLY as the seed's storage container, it is
- * NO LONGER the chat identity, nor the wallet (derived under its own label).
  *
- * PQ is MANDATORY now (no Ed25519 fallback). Returns true on success;
+ * PQ is MANDATORY (no fallback). Returns true on success;
  * false means the caller MUST NOT connect (PQ unavailable). Awaited
  * before connect so `public_key` IS the Dilithium key at identify.
  */
@@ -843,9 +453,7 @@ async function attachPqIdentity() {
     myKyberPublicBase64 = btoa(String.fromCharCode(...kp.kyberPublicBytes));
     mySeed32 = seed;             // keys the local DM history store
     _dmStoreKeyPromise = null;   // re-derive if the identity changed
-    // Promote Dilithium to THE chat identity: `publicKeyHex` is now Dilithium.
-    // (The storage container's Ed25519 hex used to be stashed here as the
-    // wallet's; the wallet has its own derived key since 2026-11-19.)
+    // The chat identity is the Dilithium key.
     myIdentity.publicKeyHex = myDilithiumPublicHex;
     myIdentity.dilithiumPublicHex = myDilithiumPublicHex;
     myIdentity.kyberPublicBase64 = myKyberPublicBase64;
@@ -1385,7 +993,7 @@ function getPeerKyberPublic(peerKey) { return getPeerEcdhPublic(peerKey); }
 // ══════════════════════════════════════════════════════════════════════════════
 
 // ══════════════════════════════════════════════════════════════════════════════
-// BIP39 Recovery Phrase, 24-word paper backup for the Ed25519 identity key
+// BIP39 Recovery Phrase, 24-word paper backup of the identity seed
 // ══════════════════════════════════════════════════════════════════════════════
 // Goal: let users write 24 words on paper and fully restore their identity
 // on a new device with no cloud, no server, no QR code required.
@@ -1502,96 +1110,21 @@ function normalizeMnemonicInput(text) {
  * @returns {Promise<string|null>} Mnemonic string or null if unavailable.
  */
 async function generateMnemonic() {
-  // Try 1: the in-memory identity (its CryptoKey, or its seed on a seed-only browser)
-  if (myIdentity && (myIdentity.privateKey || myIdentity.seed32)) {
-    try {
-      const seed = await identitySeed();
-      return await mnemonicFromSeed(seed);
-    } catch (e) { console.warn('generateMnemonic: in-memory export failed, trying localStorage backup'); }
-  }
-  // Try 2: fall back to localStorage PKCS8 backup (survives IndexedDB extractable flag loss)
-  try {
-    const raw = localStorage.getItem('humanity_key_backup');
-    if (raw) {
-      const backup = JSON.parse(raw);
-      if (backup.privateKeyPkcs8) {
-        const pkcs8Buf = Uint8Array.from(atob(backup.privateKeyPkcs8), c => c.charCodeAt(0));
-        const seed = extractSeedFromPkcs8(pkcs8Buf.buffer);
-        // Also fix the in-memory key and IndexedDB for future use
-        try {
-          const fixedKey = await crypto.subtle.importKey('pkcs8', pkcs8Buf, 'Ed25519', true, ['sign']);
-          const pubBuf = hexToBuf(backup.publicKeyHex);
-          const fixedPub = await crypto.subtle.importKey('raw', pubBuf, 'Ed25519', true, ['verify']);
-          if (myIdentity) { myIdentity.privateKey = fixedKey; myIdentity.publicKey = fixedPub; }
-          const db = await openKeyDB();
-          await storeKeypair(db, backup.publicKeyHex, { privateKey: fixedKey, publicKey: fixedPub });
-          console.log('generateMnemonic: fixed extractable key from localStorage backup');
-        } catch (fixErr) { console.warn('Could not fix key in IndexedDB:', fixErr); }
-        return await mnemonicFromSeed(seed);
-      }
-    }
-  } catch (e2) { console.error('generateMnemonic: localStorage fallback also failed:', e2); }
-  return null;
+  const seed = await identitySeed();
+  return seed ? mnemonicFromSeed(seed) : null;
 }
 
 /**
- * Restore identity from a 24-word BIP39 mnemonic.
- * Derives the Ed25519 keypair, stores it to IndexedDB + localStorage,
- * and returns an identity object ready to pass to reconnect().
+ * Restore identity from a 24-word BIP39 mnemonic, and keep it as this browser's.
  * @param {string} mnemonic - 24-word recovery phrase.
- * @returns {Promise<object>} Identity: { publicKeyHex, privateKey, publicKey, canSign }
- * @throws {Error} If the mnemonic is invalid or the browser lacks Ed25519 support.
+ * @returns {Promise<object>} the identity, ready to pass to reconnect().
+ * @throws {Error} If the mnemonic is invalid.
  */
 async function restoreIdentityFromMnemonic(mnemonic) {
-  // Decode + checksum-validate the 24 words → 32-byte seed
-  const seed = await seedFromMnemonic(mnemonic);
-
-  // Wrap in Ed25519 PKCS8 structure (same prefix used by importIdentityFromJSON)
-  const pkcs8Prefix = new Uint8Array([
-    0x30, 0x2e, 0x02, 0x01, 0x00, 0x30, 0x05, 0x06,
-    0x03, 0x2b, 0x65, 0x70, 0x04, 0x22, 0x04, 0x20
-  ]);
-  const pkcs8 = new Uint8Array(48);
-  pkcs8.set(pkcs8Prefix, 0);
-  pkcs8.set(seed, 16);
-
-  // No Ed25519 in this browser: the seed is the whole identity.
-  if (!(await supportsEd25519())) {
-    saveSeedBackup(seed);
-    console.log('Identity restored from mnemonic (seed-only browser)');
-    return seedOnlyIdentity(seed, { isNew: false, restored: true });
-  }
-
-  // Import private key
-  const privateKey = await crypto.subtle.importKey('pkcs8', pkcs8, 'Ed25519', true, ['sign']);
-
-  // Derive public key via JWK export (Chrome 80+/Firefox 79+: JWK includes `x` = public key)
-  let publicKeyHex;
-  let publicKey;
-  try {
-    const jwk = await crypto.subtle.exportKey('jwk', privateKey);
-    if (!jwk.x) throw new Error('JWK missing public key field');
-    // base64url → bytes → hex
-    const pubBytes = Uint8Array.from(atob(jwk.x.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
-    publicKeyHex = bufToHex(pubBytes);
-    publicKey = await crypto.subtle.importKey('raw', pubBytes, 'Ed25519', true, ['verify']);
-  } catch (e) {
-    throw new Error(i18n.t('chat.key_web.derive_failed', { error: e.message }));
-  }
-
-  // Sanity-check: sign + verify a test message
-  const test = new TextEncoder().encode('humanity-identity-verify');
-  const sig = await crypto.subtle.sign('Ed25519', privateKey, test);
-  const ok  = await crypto.subtle.verify('Ed25519', publicKey, sig, test);
-  if (!ok) throw new Error(i18n.t('chat.key_web.phrase_may_be_wrong'));
-
-  // Persist to IndexedDB and localStorage backup
-  const db = await openKeyDB();
-  await storeKeypair(db, publicKeyHex, { privateKey, publicKey });
-  await saveKeyBackupToLocalStorage(publicKeyHex, privateKey);
-
-  console.log('Identity restored from mnemonic:', publicKeyHex.substring(0, 16) + '…');
-  return { publicKeyHex, privateKey, publicKey, canSign: true, isNew: false, restored: true };
+  const seed = await seedFromMnemonic(mnemonic); // checks the words and their checksum
+  HosKey.store(seed);
+  HosKey.backedUp('phrase'); // they have the words
+  return identityOf(seed, { publicKeyHex: await publicKeyOf(seed) });
 }
 
 /**
@@ -1606,7 +1139,7 @@ async function restoreIdentityFromMnemonic(mnemonic) {
 async function encryptMnemonic(mnemonic, passphrase) {
   const salt = crypto.getRandomValues(new Uint8Array(16));
   const iv   = crypto.getRandomValues(new Uint8Array(12));
-  const key  = await deriveKeyFromPassphrase(passphrase, salt);
+  const key  = await HosKey.passphraseKey(passphrase, salt);
   const data = new TextEncoder().encode(mnemonic);
   const encBuf = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, data);
   const b64 = buf => btoa(String.fromCharCode(...new Uint8Array(buf)));
@@ -1632,7 +1165,7 @@ async function decryptMnemonic(blob, passphrase) {
   const salt = b64dec(blob.salt);
   const iv   = b64dec(blob.iv);
   const enc  = b64dec(blob.enc);
-  const key  = await deriveKeyFromPassphrase(passphrase, salt);
+  const key  = await HosKey.passphraseKey(passphrase, salt);
   let plain;
   try {
     plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, key, enc);
@@ -1651,11 +1184,12 @@ async function decryptMnemonic(blob, passphrase) {
  */
 async function downloadEncryptedMnemonic(mnemonic, passphrase) {
   if (!mnemonic) mnemonic = await generateMnemonic();
-  if (!mnemonic) throw new Error(i18n.t('chat.key_web.not_extractable'));
+  if (!mnemonic) throw new Error(i18n.t('identity.unlock.needed'));
   const blob = await encryptMnemonic(mnemonic, passphrase);
   const json = JSON.stringify(blob, null, 2);
   const a = document.createElement('a');
   a.href = 'data:application/json;charset=utf-8,' + encodeURIComponent(json);
   a.download = 'humanity-phrase-backup.json';
   a.click();
+  HosKey.backedUp('file');
 }
