@@ -11427,7 +11427,7 @@
       "one": "It has finished {{n}} ring since your world began.",
       "other": "It has finished {{n}} rings since your world began."
     },
-    "example": "In the app this card shows how far the ship's next ring has come, and your home can give it metal.",
+    "example": "In the desktop app this card shows how far the ship's next ring has come, and your home can give it metal.",
     "gave": "{{n}} of metal has gone to the yard, for the ship's next ring.",
     "give": "Give {{n}}",
     "give_hint": "Sends this much iron, steel or nickel from your home storage to the yard, by the freight door. You do not get it back. Greyed out when your home storage has less, or when you are not aboard.",
