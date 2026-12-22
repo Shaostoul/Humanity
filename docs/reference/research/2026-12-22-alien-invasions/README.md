@@ -3,12 +3,15 @@
 The arithmetic behind [the plan for alien invasions](../../../design/alien-invasions.md). Two scripts,
 neither of them game code:
 
-- `species.js`: 117 test parts in twelve slots and five families, drawn from a seed by tags. It
+- `species.js`: 117 test parts in twelve slots and five families, drawn from a seed by tags. A second
+  set of 144 parts makes the plan's five other forms of existence (its section 2.8), kept apart so that
+  the first five draw exactly what they drew before. It
   checks that no seed gets stuck, that every species has at least two kinds of answer, counts every
   legal part list, and tries 5,000 attacks in a row under the "not like the last five" rule.
-  `node species.js 100000 3,17,21,26,41` prints the plan's five examples.
+  `node species.js 100000 3,17,21,26,41 1,2,6,8,11` prints the plan's five examples, then one of each
+  other form.
 - `figures.js`: how fast air leaves through a hole, the spinning hull, bytes for each player, two
-  crews fighting, and the size of a species sheet.
+  crews fighting, the size of a species sheet, and what a hole does to raiders on a dead station.
 
 Results on 2026-12-22:
 
@@ -21,6 +24,19 @@ Results on 2026-12-22:
 | Draws thrown away by the "not like the last five" rule | 0.19 an attack, 4 at worst |
 | A species sheet as JSON | 1,154 bytes in the middle, 1,272 the largest |
 | Air through a hole at 20 C and one atmosphere | 239 kg a second a square metre, 119 m3 with 0.6 for a rough edge |
+
+The other forms of existence, by the same tests:
+
+| What | The five other forms | All ten together |
+|---|---|---|
+| Seeds that got stuck, of 100,000 | 0 | 0 |
+| Kinds of answer: two, three, all four | 8.3%, 41.4%, 50.3% | 5.5%, 35.3%, 59.2% |
+| Every legal part list | 94,804 | 71,752,362 |
+| Different at a glance in 100,000 seeds | 296 | 7,294 |
+| Draws thrown away by the "not like the last five" rule | 0.53 an attack, 10 at worst | 0.14, 4 at worst |
+
+So the other forms add rules, not numbers, and the plan makes them rare. "All ten together" draws every
+family equally often, which is why it shows fewer looks than the five bodies alone.
 
 What the test does not show: whether a species looks right, moves right or is any fun. Its parts,
 weights and the shares taken off speed are this note's own judgement.

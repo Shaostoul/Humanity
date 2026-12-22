@@ -179,6 +179,31 @@
       "date": "2026-12-22",
       "decision": "Lanes run the engine's full tests on GitHub when this PC's build line is long: docs/ai/builds.md, \"When the build line is long\". First used by the Grok lane, then for the orchestrator's own push (run 51008800296).",
       "why": "One 20 GB test compile fits on the PC at a time, and four sessions were waiting for it."
+    },
+    {
+      "date": "2026-12-22",
+      "decision": "The invasion plan's seven questions are decided (operator, in the invasion session: \"Yes, all seven\"): docs/design/alien-invasions.md section 11. Added the same night: beings from other dimensions and other forms of existence (\"what about interdimensional or extradimensional creatures? Other forms existence?\"), and raids on derelict alien stations, which break freely, while no player ever holes a fleet ship (\"the lore of the story is humanity is united in peaceful harmony. We don't want humans doing anything reckless on the fleet ships but, by all means blow holes in the derelict alien station they're raiding.\"). The session writes both into the plan; rung 1 (one attacker that respects a shut door) is being built.",
+      "why": "PvP stays in the Arena and drills."
+    },
+    {
+      "date": "2026-12-22",
+      "decision": "The roof's vaults run round the ring (74140a8e6). The operator has the before and after pictures and judges it later (\"I'll think about the roof tomorrow.\"). Recommendation given: keep it. The switch is `runs` in data/ship/orders/steel_ship.ron.",
+      "why": "It opens the view toward the bow; the view round the ring toward the far side's homes gets a little worse."
+    },
+    {
+      "date": "2026-12-22",
+      "decision": "Asked, not answered: the rich ores. Real grades (platinum 2 to 6 g a ton, gold 1.3 open pit and 4.2 underground, silver about 430 at a rich mine) only work if the ores, the recipes (a 20 g ring uses a 5 kg bar today) and the belt's size change together; with all three a gold ring is about four days of one drone. Making the ores poor alone, my first advice, would break crafting. docs/design/colonies.md section 5; the Play pages lane has it once he answers.",
+      "why": "He asked \"Elaborate\" to the first advice and was going to bed."
+    },
+    {
+      "date": "2026-12-22",
+      "decision": "Main's lib tests on GitHub finish once started (a10f0eac9): the newest push waits instead of cancelling the running one. Eight in a row had been cancelled that night.",
+      "why": "Nothing on main was being tested whole while pushes came every few minutes."
+    },
+    {
+      "date": "2026-12-22",
+      "decision": "At 02:20 on 2026-12-22 the week's usage stood at 96%, resetting 2026-12-24 at 19:00 Pacific. The lanes were told to commit, land what is finished and start nothing new first. After the reset: his exe is 7c760070b (delivered 01:59, C:\\Humanity's tree held there because the roof changed looks.ron's shape), so pull and build together; the release waits for the corner buttons (four-corners lane) and brings public.guide and the desktop the name fixes; food-safety doubts from the Chinese lane's readers are in the shared notes folder, to be checked against their sources and fixed.",
+      "why": "A cutoff can land any moment; this is where to pick up."
     }
   ],
   "active_scopes_to_avoid": [
