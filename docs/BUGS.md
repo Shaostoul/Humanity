@@ -10680,3 +10680,10 @@ does something: optical fibre with the fibre machine (ore-to-parts.md rung 4), e
 - **Cause**: both carried the time they were made (the list in `generated_at`, the archive in every file's date), so a second making is never the same file. All 7,418 files inside were identical. Had the release's manifest been signed in between, its SHA-256 for the list would have stopped matching too.
 - **Fix**: both take the commit's date (`scripts/gen-data-manifest.js`, and `--mtime` with `gzip -n` in build-desktop.yml), so making them again gives the same bytes. `docs/ai/release.md` says how to repair a server copy without taking the downloads offline.
 - **Tests**: `scripts/tests/data-manifest.test.js` and `release-files.test.js`, both seen red against the old lines.
+
+## BUG-657: the website's Organisations could go on saying "Unlock your identity in Chat first" to someone signed in (FIXED 2026-12-22, found 2026-12-22)
+
+- **Found by**: the bug lane, `scripts/tests/forms-look-web.test.js` "a phone holds each page" failing now and then on a busy computer.
+- **Cause**: the organisation engine (`web/shared/org-engine.js` `me()`, for Organisations, Calendar and Chat) looks for the key once and shares a look under way. A press while the page's first look was still running got that look's "nobody", which was true when it began, and nothing drew the page again. BUG-639 was the same fault in Governance.
+- **Fix**: whoever joined a look late and hears "nobody" takes the word of the look after it. One such look serves everybody who waited, and a key once found is kept as before.
+- **Held by**: `scripts/tests/org-engine-web.test.js`, "a look for the key that began too early never says nobody is signed in", seen red on the engine as it was.
