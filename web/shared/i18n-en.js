@@ -11526,8 +11526,8 @@ window.HOS_I18N_EN = {
       "other": "{{n}} switched off"
     },
     "machines_resting": {
-      "one": "{{n}} resting, enough on hand",
-      "other": "{{n}} resting, enough on hand"
+      "one": "{{n}} resting",
+      "other": "{{n}} resting"
     },
     "machines_stopped": {
       "one": "{{n}} stopped",
