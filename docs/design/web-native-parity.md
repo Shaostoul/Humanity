@@ -529,6 +529,17 @@ here and built in rungs, each checked side by side before the next: the app's sn
      hint; what became of a vote is said on its own row (the app says it above the list). Tests:
      `scripts/tests/governance-look-web.test.js`, four: one seen red on main at b14c3e8c8, three with
      the page's rule for each taken out.
+   - **Watch, 2026-12-21.** As the app's (`watch.rs`): the page's name and one line; the stream being
+     watched, with LIVE, its name and Stop watching over the picture, only while there is one (the
+     website had an empty black box with nothing in it); what is live as rows with a Watch button; and
+     Watch by name, new here. The list is asked for every 5 seconds, as the app's is. A stream that is
+     not live keeps saying so (its closing used to replace the reason with "The stream ended").
+     Every word is by key, in the group `watch`, whose words are the ones `watch.rs` has written in
+     it, so the app's page can take the same keys. Kept apart: a stream has its own address
+     (/watch?s=name), which Watch opens and people share; its size and rate beside the frames; a link
+     to the app, whose Studio sends the streams; the strip that says which server this is. Tests:
+     `scripts/tests/watch-look-web.test.js`, four: one seen red on main at b14c3e8c8, three with the
+     page's rule for each taken out.
 
 **How each rung is checked:** the node tests of the website's mirrors (`just rig-tests`), the app's
 lib tests and snapshots, and side-by-side screenshots at 2560 x 1440 and 412 x 915. Auto mode refused

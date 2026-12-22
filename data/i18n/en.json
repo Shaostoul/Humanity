@@ -8665,6 +8665,42 @@
     "q_how_line": "Step-by-step how-tos for real life and for this app",
     "privacy_link": "Privacy: what this server keeps about you"
   },
+  "watch": {
+    "by_name": "Watch by name",
+    "by_name_hint": "Type a streamer's name to watch them, even before they show in the list.",
+    "by_name_placeholder": "stream name",
+    "chat": "chat {{room}}",
+    "connecting": "Connecting...",
+    "ended": "The stream ended.",
+    "frames": {
+      "one": "{{n}} frame received",
+      "other": "{{n}} frames received"
+    },
+    "get_app": "Stream from the app",
+    "get_app_hint": "Opens the page for downloading HumanityOS for your computer, whose Studio page sends the streams.",
+    "lead": "Live streams broadcast from the Studio page, on this server. Pick one below to watch it here. No sign-up needed.",
+    "live": "LIVE",
+    "live_now": "Live now",
+    "no_connection": "Could not connect to the stream.",
+    "nobody": "Nobody is streaming right now.",
+    "not_live": "{{name}} is not streaming right now.",
+    "rate": "{{n}} kbps",
+    "size": "{{w}} x {{h}}",
+    "stop": "Stop watching",
+    "stop_hint": "Disconnects from this stream and goes back to the list.",
+    "title": "Watch",
+    "unavailable": "This stream cannot be watched right now.",
+    "waiting": "Waiting for video...",
+    "watch": "Watch",
+    "watch_hint": "Opens this stream here.",
+    "watch_name_hint": "Opens this person's stream here.",
+    "watching": {
+      "one": "{{n}} watching",
+      "other": "{{n}} watching"
+    },
+    "watching_now": "Watching",
+    "watching_now_hint": "This is the stream you are watching, above."
+  },
   "where_you_live": {
     "title": "Choose where you live",
     "hint": "Where you live sets how much space you hold and how much looking after it needs. It never changes how deep the world runs or how hard it is: that is your play mode.",

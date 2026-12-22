@@ -27,6 +27,14 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-21, "The website's Watch looks like the app's" (web-native-parity.md rung 4)
+
+What a person sees on united-humanity.us/watch: the list of live streams first, with a Watch button on
+each, and Watch by name under it; the video box is there only while watching, with Stop watching.
+
+Check: `docs/design/streaming.md` and `docs/design/studio-watch.md` where they describe the website's
+page as cards or with a box always shown; guides that name it: grep "/watch" in `docs/user/`.
+
 ### 2026-12-21, "The website's Governance looks like the app's" (web-native-parity.md rung 4)
 
 What a person sees on united-humanity.us/governance: proposals are rows that open, each saying how

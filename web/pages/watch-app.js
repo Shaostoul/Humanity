@@ -14,6 +14,7 @@
       const $ = (id) => document.getElementById(id);
       const canvas = $('w-canvas');
       const ctx = canvas.getContext('2d');
+      const t = (key, vars) => window.i18n.t('watch.' + key, vars);
 
       const params = new URLSearchParams(location.search);
       // Accept ?s=name (canonical), ?u=name (the per-user spelling people
@@ -34,13 +35,12 @@
       // builds an unbounded backlog of pending decodes and the tab dies.
       let decoding = false;
 
-      function setStatus(live, detail) {
-        const badge = $('w-status');
-        badge.textContent = live ? 'LIVE' : 'OFFLINE';
-        badge.className = 'badge ' + (live ? 'badge-live' : 'badge-off');
-        $('w-msg').classList.toggle('hidden', live);
-        $('w-stats').hidden = !live;
-        if (detail) $('w-msg-detail').textContent = detail;
+      /** Live, or what is said instead of the video (on its box too, as the desktop does). */
+      function setStatus(live, words, stopped) {
+        $('w-status').textContent = live ? t('live') : words;
+        $('w-status').className = 'watch-status' + (live ? ' live' : stopped ? ' stopped' : '');
+        $('w-msg').hidden = live;
+        if (stopped) $('w-msg').textContent = words;
       }
 
       function paint(blob) {
@@ -50,7 +50,7 @@
           if (canvas.width !== bmp.width || canvas.height !== bmp.height) {
             canvas.width = bmp.width;
             canvas.height = bmp.height;
-            $('s-res').textContent = bmp.width + 'x' + bmp.height;
+            $('s-res').textContent = t('size', { w: bmp.width, h: bmp.height });
           }
           ctx.drawImage(bmp, 0, 0);
           // Release the bitmap's memory immediately. Skipping this is the classic
@@ -61,14 +61,17 @@
       }
 
       function updateStats() {
-        $('s-frames').textContent = frames;
+        $('s-frames').textContent = window.i18n.tn('watch.frames', frames);
         const secs = Math.max(1, (Date.now() - startedAt) / 1000);
-        $('s-bitrate').textContent = Math.round(bytes * 8 / secs / 1000) + ' kbps';
+        $('s-bitrate').textContent = t('rate', { n: Math.round(bytes * 8 / secs / 1000) });
       }
 
       function connect(id) {
         if (socket) { socket.close(); socket = null; }
         frames = 0; bytes = 0; startedAt = Date.now();
+        // The first reason stays: the closing that follows it would say less.
+        let said = false;
+        const stop = (words) => { if (!said) setStatus(false, words, true); said = true; };
 
         const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
         socket = new WebSocket(proto + '//' + location.host + '/ws/live/sub/' + encodeURIComponent(id));
@@ -79,9 +82,7 @@
           if (typeof ev.data === 'string') {
             try {
               const v = JSON.parse(ev.data);
-              if (v.ok === false) setStatus(false, v.error === 'not live'
-                ? id + ' is not streaming right now.'
-                : String(v.error || 'Stream unavailable.'));
+              if (v.ok === false) stop(v.error === 'not live' ? t('not_live', { name: id }) : String(v.error || t('unavailable')));
             } catch (_) { /* ignore anything unparseable */ }
             return;
           }
@@ -104,11 +105,11 @@
           }
         };
 
-        socket.onclose = () => setStatus(false, 'The stream ended.');
-        socket.onerror = () => setStatus(false, 'Could not connect to the stream.');
+        socket.onclose = () => stop(t('ended'));
+        socket.onerror = () => stop(t('no_connection'));
       }
 
-      // ── Directory of what is live, refreshed every 10s ──
+      // ── Directory of what is live, refreshed every 5 s ──
       async function refreshList() {
         let streams = [];
         try {
@@ -116,49 +117,38 @@
           if (r.ok) streams = (await r.json()).streams || [];
         } catch (_) { /* offline: fall through to the empty state */ }
 
-        const list = $('w-list');
-        list.innerHTML = '';
-        $('w-list-empty').hidden = streams.length > 0;
+        const list = $('w-list'), rows = streams.map((s) => row(s));
+        if (!rows.length) rows.push(el('p', 'watch-small', t('nobody')));
+        list.replaceChildren(...rows);
+      }
 
-        for (const s of streams) {
-          const a = document.createElement('a');
-          a.className = 'stream-card';
-          a.href = '/watch.html?s=' + encodeURIComponent(s.id);
-          const n = document.createElement('div'); n.className = 'n'; n.textContent = s.id;
-          const t = document.createElement('div'); t.className = 't'; t.textContent = s.title || '';
-          const v = document.createElement('div'); v.className = 'v';
-          v.textContent = s.viewers + ' watching';
-          // The stream's bound chat room (v0.1151): declared at go-live,
-          // default #live-<name>. Shown so a viewer knows where the
-          // conversation lives; the chat page is one tab away.
-          if (s.chat) {
-            const c = document.createElement('div'); c.className = 'v';
-            c.textContent = 'chat: ' + s.chat;
-            v.append(document.createTextNode(' '));
-            a.append(n, t, v, c);
-          } else {
-            a.append(n, t, v);
-          }
-          list.appendChild(a);
-        }
+      function el(tag, cls, words) {
+        const e = document.createElement(tag);
+        e.className = cls;
+        e.textContent = words;
+        return e;
+      }
 
-        // Keep the viewer count on the badge honest for the stream we are watching.
-        if (streamId) {
-          const mine = streams.find((s) => s.id === streamId);
-          const badge = $('w-viewers');
-          badge.hidden = !mine;
-          if (mine) {
-            badge.textContent = mine.viewers + ' watching';
-            $('w-sub').textContent = mine.title || ('Live from ' + streamId);
-          }
-        }
+      /** One live stream: its title, else its name; how many watch and the room it talks in; Watch. */
+      function row(s) {
+        const line = el('div', 'watch-line', ''), watching = s.id === streamId;
+        const said = window.i18n.tn('watch.watching', Number(s.viewers) || 0) + (s.chat ? ', ' + t('chat', { room: s.chat }) : '');
+        const go = el(watching ? 'button' : 'a', 'hos-button ' + (watching ? 'secondary' : 'primary'), t(watching ? 'watching_now' : 'watch'));
+        if (watching) go.disabled = true;
+        else go.href = '/watch?s=' + encodeURIComponent(s.id);
+        window.i18n.hint(go, watching ? 'watch.watching_now_hint' : 'watch.watch_hint');
+        line.append(el('span', 'watch-name', s.title || s.id), el('span', 'watch-small', said), go);
+        return line;
       }
 
       if (streamId) {
-        $('w-title').textContent = streamId;
-        setStatus(false, 'Connecting...');
+        $('w-player').hidden = false;
+        $('w-name').textContent = streamId;
+        setStatus(false, t('connecting'));
         connect(streamId);
       }
       refreshList();
-      setInterval(refreshList, 10000);
+      setInterval(refreshList, 5000); // the desktop's DIRECTORY_REFRESH_SECS
+
+      $('w-by').addEventListener('input', () => { $('w-by-name').querySelector('button').disabled = !$('w-by').value.trim(); });
     })();
