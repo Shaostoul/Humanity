@@ -713,7 +713,7 @@ mod tests {
         assert!(same(&picker.current_dir, &models), "its button is in the Favorites row, and opens it");
 
         // Pick the file there.
-        click_text(&ctx, &theme, &mut picker, "part.blend  (1 B)");
+        click_text(&ctx, &theme, &mut picker, "part.blend (1 B)");
         let picked = click_text(&ctx, &theme, &mut picker, "Add part.blend");
         assert_eq!(picked, FilePickerResult::Picked(vec![models.join("part.blend")]), "the file is picked");
         let next = FilePickerState::new(&[], 0);
@@ -878,10 +878,10 @@ mod tests {
         picker.current_dir = parts.clone();
         click_text(&ctx, &theme, &mut picker, t("file_picker.choose_all"));
         assert_eq!(names(&picker), ["one.stl", "two.stl"], "Choose all here ticks every file that fits");
-        click_text(&ctx, &theme, &mut picker, "one.stl  (3 B)");
+        click_text(&ctx, &theme, &mut picker, "one.stl (3 B)");
         assert_eq!(names(&picker), ["two.stl"], "a click unticks a ticked file");
         picker.current_dir = pictures.clone();
-        click_text(&ctx, &theme, &mut picker, "cover.png  (2 B)");
+        click_text(&ctx, &theme, &mut picker, "cover.png (2 B)");
         assert_eq!(names(&picker), ["two.stl", "cover.png"], "ticks stay from folder to folder");
         let (out, _) = picker_frame(&ctx, &theme, &mut picker, vec![]);
         assert!(text_at(&out, "Chosen: 2 files, 6 B: two.stl, cover.png").is_some(), "the line says what is ticked");
@@ -902,7 +902,7 @@ mod tests {
         single.current_dir = parts.clone();
         let (out, _) = picker_frame(&ctx, &theme, &mut single, vec![]);
         assert!(text_at(&out, t("file_picker.choose_all")).is_none(), "a one-file picker has no Choose all here");
-        click_text(&ctx, &theme, &mut single, "one.stl  (3 B)");
+        click_text(&ctx, &theme, &mut single, "one.stl (3 B)");
         assert_eq!(click_text(&ctx, &theme, &mut single, "Add one.stl"), FilePickerResult::Picked(vec![parts.join("one.stl")]));
     }
 

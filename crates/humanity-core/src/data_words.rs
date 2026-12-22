@@ -97,33 +97,48 @@ mod tests {
         crate::i18n::set_language("en");
     }
 
+    /// An item's name and its Chinese, whichever the shipped file holds: a test that wrote one down
+    /// ("Iron Ingot") failed when that item was replaced.
+    fn a_translated_name() -> (String, String) {
+        let at = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data/i18n/zh/items.csv.json");
+        let file: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(at).expect("the Chinese items")).expect("JSON");
+        let plain = |s: &str| s.contains(' ') && s.chars().all(|c| c.is_ascii_alphabetic() || c == ' ');
+        file["words"].as_object().expect("words").iter()
+            .filter_map(|(k, v)| Some((k.strip_prefix("name/")?, v.as_str()?)))
+            .find(|(en, zh)| plain(en) && !zh.is_ascii())
+            .map(|(en, zh)| (en.to_string(), zh.to_string()))
+            .expect("an item with a Chinese name")
+    }
+
     /// A file read by hand has its words in the person's language, and in English it is untouched.
     #[test]
     fn a_file_read_by_hand_speaks_the_language() {
-        let file = "id,name,description\niron_ingot,Iron Ingot,x\n";
-        assert_eq!(text("items.csv", file), file);
+        let (en, zh) = a_translated_name();
+        let file = &format!("id,name,description\nthing,{en},x\n");
+        assert_eq!(&text("items.csv", file), file);
         assert!(crate::i18n::set_language("zh"));
         let laid = text("items.csv", file);
         crate::i18n::set_language("en");
-        assert!(laid.contains("iron_ingot,\"铁锭\",x"), "{laid}");
+        assert!(laid.contains(&format!("thing,\"{zh}\",x")), "{laid}");
     }
 
     /// A string a server sent, or a home's file kept in English, is said in the person's language
     /// from the file that holds it; what no file holds, a person's own words included, stays as it is.
     #[test]
     fn a_string_that_came_another_way_is_said_too() {
-        assert_eq!(said(&["items.csv"], "Iron Ingot"), "Iron Ingot");
+        let (en, zh) = a_translated_name();
+        assert_eq!(said(&["items.csv"], &en), en);
         assert!(crate::i18n::set_language("zh"));
         let answers = [
-            said(&["items.csv"], "Iron Ingot"),
-            said(&["recipes.csv", "items.csv"], "Iron Ingot"),
+            said(&["items.csv"], &en),
+            said(&["recipes.csv", "items.csv"], &en),
             said(&["items.csv"], "My own ingot"),
-            said(&["no_such_file.ron"], "Iron Ingot"),
+            said(&["no_such_file.ron"], &en),
         ];
         crate::i18n::set_language("en");
-        assert_eq!(answers[0], "铁锭");
-        assert_ne!(answers[1], "Iron Ingot", "a later file is asked too: {answers:?}");
+        assert_eq!(answers[0], zh);
+        assert_ne!(answers[1], en, "a later file is asked too: {answers:?}");
         assert_eq!(answers[2], "My own ingot");
-        assert_eq!(answers[3], "Iron Ingot");
+        assert_eq!(answers[3], en);
     }
 }

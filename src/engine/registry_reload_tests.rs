@@ -77,9 +77,16 @@ fn a_saved_file_is_read_again_and_swapped_in() {
 /// thread, with no file changed; choosing English again brings the English back.
 #[test]
 fn choosing_a_language_reads_the_names_in_it() {
-    let (mut store, mut reload, _root) = start(&[("items.csv", &items_csv("Iron Ingot"))]);
-    assert_eq!(widget_name(&store), "Iron Ingot");
-    for (code, name) in [("zh", "铁锭"), ("en", "Iron Ingot")] {
+    // Any item's name the shipped Chinese holds: one written down here failed when that item went.
+    let at = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data/i18n/zh/items.csv.json");
+    let words: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(at).expect("the Chinese items")).expect("JSON");
+    let (en, zh) = words["words"].as_object().expect("words").iter()
+        .filter_map(|(k, v)| Some((k.strip_prefix("name/")?, v.as_str()?)))
+        .find(|(en, zh)| en.chars().all(|c| c.is_ascii_alphabetic()) && !zh.is_ascii())
+        .expect("an item with a Chinese name");
+    let (mut store, mut reload, _root) = start(&[("items.csv", &items_csv(en))]);
+    assert_eq!(widget_name(&store), en);
+    for (code, name) in [("zh", zh), ("en", en)] {
         assert!(humanity_core::i18n::set_language(code));
         let (outcome, recipes) = reload.reload_into(&mut store, Trigger::Language);
         assert!(matches!(outcome.result, Did::Swapped { .. }), "{}", outcome.sentence());

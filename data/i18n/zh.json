@@ -16255,7 +16255,8 @@
         "one": "{{n}} 个词条",
         "other": "{{n}} 个词条"
       }
-    }
+    },
+    "word_hint": "显示这个词的意思。"
   },
   "layers": {
     "shade_hint": "在框外任意位置按一下就能关闭它，也可以按 Escape 或“返回”。",
@@ -40678,7 +40679,8 @@
           "one": "0c5dd1",
           "other": "76f47b"
         }
-      }
+      },
+      "word_hint": "fd5176"
     },
     "layers": {
       "shade_hint": "bcbe88",

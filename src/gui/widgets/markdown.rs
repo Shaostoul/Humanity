@@ -20,6 +20,7 @@
 
 use egui::{Frame, Label, RichText};
 use crate::gui::theme::Theme;
+use crate::gui::widgets::hint::Hint;
 
 /// One heading found in a document: its level (1, 2 or 3), its visible text,
 /// its slug, and the source line it sits on.
@@ -642,7 +643,7 @@ fn defining_words(
                     continue;
                 }
                 let rt = RichText::new(piece).size(size).color(theme.accent()).underline();
-                let resp = ui.add(egui::Label::new(rt).sense(egui::Sense::click()));
+                let resp = ui.add(egui::Label::new(rt).sense(egui::Sense::click())).hint("library.word_hint");
                 if resp.on_hover_cursor(egui::CursorIcon::PointingHand).clicked() {
                     if let Some(slot) = clicked.as_deref_mut() {
                         *slot = Some(piece.to_string());
@@ -661,7 +662,7 @@ fn defining_words(
             } else {
                 RichText::new(word).size(size).color(theme.text_secondary())
             };
-            let resp = ui.add(egui::Label::new(rt).sense(egui::Sense::click()));
+            let resp = ui.add(egui::Label::new(rt).sense(egui::Sense::click())).hint("library.word_hint");
             if resp.on_hover_cursor(egui::CursorIcon::PointingHand).clicked() {
                 if let Some(slot) = clicked.as_deref_mut() {
                     *slot = Some(word.to_string());

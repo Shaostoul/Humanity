@@ -16258,7 +16258,8 @@ window.HOS_I18N_EN = {
         "one": "{{n}} term",
         "other": "{{n}} terms"
       }
-    }
+    },
+    "word_hint": "Shows what this word means."
   },
   "layers": {
     "shade_hint": "Press anywhere outside the box to close it, or press Escape or Back.",
