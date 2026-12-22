@@ -38,8 +38,8 @@ function takes(book, item, grams, lost) {
 
 const byName = (a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0);
 
-/** Every print, by name: { id, item, qty, name, about, station, feed, grams, hours }. `hours` is the real
- *  machine's. */
+/** Every print, by name: { id, item, qty, name, template, about, station, feed, grams, hours }. `hours` is the
+ *  real machine's, and `template` the name before the item's own went in ("Print {item}"). */
 function prints(book, items) {
   const out = [];
   for (const item of items) {
@@ -47,7 +47,7 @@ function prints(book, items) {
     const p = book.printers.find((q) => q.takes[item.base_material]);
     if (!p || Number(item.volume_l) > p.largest_l) continue;
     const grams = takes(book, item, Number(item.weight_kg) * 1000, p.lost);
-    out.push({ id: `print_${item.id}`, item: item.id, qty: 1, name: book.name.replace('{item}', item.name), about: p.about, station: p.station, feed: p.takes[item.base_material], grams, hours: grams / 1000 / p.kg_an_hour });
+    out.push({ id: `print_${item.id}`, item: item.id, qty: 1, name: book.name.replace('{item}', item.name), template: book.name, about: p.about, station: p.station, feed: p.takes[item.base_material], grams, hours: grams / 1000 / p.kg_an_hour });
   }
   return out.sort(byName);
 }
@@ -58,7 +58,7 @@ function rolled(book, items) {
   const out = f.materials.flatMap((m) => Object.values(m.forms).filter((form) => f.both.includes(form)).map((form) => {
     const item = items.find((i) => i.id === form);
     const grams = takes(book, item, f.batch_g, f.lost);
-    return { id: `roll_${form}`, item: form, qty: f.batch_g, name: f.name.replace('{item}', item.name), about: f.about, station: f.station, feed: m.beads, grams, hours: grams / 1000 / f.kg_an_hour };
+    return { id: `roll_${form}`, item: form, qty: f.batch_g, name: f.name.replace('{item}', item.name), template: f.name, about: f.about, station: f.station, feed: m.beads, grams, hours: grams / 1000 / f.kg_an_hour };
   }));
   return out.sort(byName);
 }

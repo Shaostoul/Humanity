@@ -1,0 +1,8 @@
+{
+  "words": {
+    "name/Recycle {item}": "回收{item}",
+    "scrap/Recycle Scrap": "回收废料",
+    "about/The recycler takes it apart, melts each material by itself and pours it back into beads. Parts that are still whole come out whole.": "回收机把东西拆开，把每种材料分别熔化，再倒成料珠。还完好的零件会完整地拿出来。",
+    "about_scrap/Broken and worn-out pieces of one material, melted and poured back into beads.": "同一种材料的碎块和磨坏的零件，熔化后再倒成料珠。"
+  }
+}

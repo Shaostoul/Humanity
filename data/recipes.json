@@ -17433,6 +17433,7 @@
     {
       "id": "print_wrench_adjustable_0",
       "name": "Print Adjustable Wrench",
+      "named": "Print {item}",
       "category": "printing",
       "inputs": [
         {
@@ -17444,7 +17445,7 @@
       "outputs": [
         {
           "id": "wrench_adjustable_0",
-          "label": "Wrench Adjustable",
+          "label": "Adjustable Wrench",
           "qty": 1
         }
       ],
@@ -17461,6 +17462,7 @@
     {
       "id": "print_storage_canister_0",
       "name": "Print Airtight Canister",
+      "named": "Print {item}",
       "category": "printing",
       "inputs": [
         {
@@ -17472,12 +17474,12 @@
       "outputs": [
         {
           "id": "storage_canister_0",
-          "label": "Storage Canister",
+          "label": "Airtight Canister",
           "qty": 1
         }
       ],
       "craft_time_sec": 54,
-      "station": "Ceramic Printer",
+      "station": "Glass and Ceramic Printer",
       "by_machine": true,
       "skill": "",
       "skill_level": 1,
@@ -17489,6 +17491,7 @@
     {
       "id": "print_anvil_0",
       "name": "Print Anvil",
+      "named": "Print {item}",
       "category": "printing",
       "inputs": [
         {
@@ -17517,6 +17520,7 @@
     {
       "id": "print_axe_0",
       "name": "Print Axe",
+      "named": "Print {item}",
       "category": "printing",
       "inputs": [
         {
@@ -17545,6 +17549,7 @@
     {
       "id": "print_whisk_0",
       "name": "Print Balloon Whisk",
+      "named": "Print {item}",
       "category": "printing",
       "inputs": [
         {
@@ -17556,7 +17561,7 @@
       "outputs": [
         {
           "id": "whisk_0",
-          "label": "Whisk",
+          "label": "Balloon Whisk",
           "qty": 1
         }
       ],
@@ -17573,6 +17578,7 @@
     {
       "id": "print_bench_scraper_0",
       "name": "Print Bench Scraper",
+      "named": "Print {item}",
       "category": "printing",
       "inputs": [
         {
@@ -17601,6 +17607,7 @@
     {
       "id": "print_billy_can_0",
       "name": "Print Billy Can",
+      "named": "Print {item}",
       "category": "printing",
       "inputs": [
         {
@@ -17629,6 +17636,7 @@
     {
       "id": "print_biscuit_cutters_0",
       "name": "Print Biscuit Cutters",
+      "named": "Print {item}",
       "category": "printing",
       "inputs": [
         {
@@ -17657,6 +17665,7 @@
     {
       "id": "print_water_bath_canner_0",
       "name": "Print Boiling-Water Canner",
+      "named": "Print {item}",
       "category": "printing",
       "inputs": [
         {
@@ -17668,7 +17677,7 @@
       "outputs": [
         {
           "id": "water_bath_canner_0",
-          "label": "Water Bath Canner",
+          "label": "Boiling-Water Canner",
           "qty": 1
         }
       ],
@@ -17685,6 +17694,7 @@
     {
       "id": "print_bolt_box_0",
       "name": "Print Bolt Box",
+      "named": "Print {item}",
       "category": "printing",
       "inputs": [
         {
@@ -17713,6 +17723,7 @@
     {
       "id": "print_bolt_cutter_0",
       "name": "Print Bolt Cutter",
+      "named": "Print {item}",
       "category": "printing",
       "inputs": [
         {
@@ -17741,6 +17752,7 @@
     {
       "id": "print_boning_knife_0",
       "name": "Print Boning Knife",
+      "named": "Print {item}",
       "category": "printing",
       "inputs": [
         {
@@ -17769,6 +17781,7 @@
     {
       "id": "print_bowl_0",
       "name": "Print Bowl",
+      "named": "Print {item}",
       "category": "printing",
       "inputs": [
         {
@@ -17785,7 +17798,7 @@
         }
       ],
       "craft_time_sec": 27,
-      "station": "Ceramic Printer",
+      "station": "Glass and Ceramic Printer",
       "by_machine": true,
       "skill": "",
       "skill_level": 1,
@@ -17797,6 +17810,7 @@
     {
       "id": "print_box_grater_0",
       "name": "Print Box Grater",
+      "named": "Print {item}",
       "category": "printing",
       "inputs": [
         {
@@ -17825,6 +17839,7 @@
     {
       "id": "print_bread_knife_0",
       "name": "Print Bread Knife",
+      "named": "Print {item}",
       "category": "printing",
       "inputs": [
         {
@@ -17853,6 +17868,7 @@
     {
       "id": "print_bread_lame_0",
       "name": "Print Bread Lame",
+      "named": "Print {item}",
       "category": "printing",
       "inputs": [
         {
@@ -17881,6 +17897,7 @@
     {
       "id": "print_brooch_0",
       "name": "Print Brooch",
+      "named": "Print {item}",
       "category": "printing",
       "inputs": [
         {
@@ -17909,6 +17926,7 @@
     {
       "id": "print_bucket_0",
       "name": "Print Bucket",
+      "named": "Print {item}",
       "category": "printing",
       "inputs": [
         {
@@ -17937,6 +17955,7 @@
     {
       "id": "print_bump_cap_0",
       "name": "Print Bump Cap",
+      "named": "Print {item}",
       "category": "printing",
       "inputs": [
         {
@@ -17965,6 +17984,7 @@
     {
       "id": "print_butter_churn_0",
       "name": "Print Butter Churn",
+      "named": "Print {item}",
       "category": "printing",
       "inputs": [
         {
@@ -17981,7 +18001,7 @@
         }
       ],
       "craft_time_sec": 120,
-      "station": "Ceramic Printer",
+      "station": "Glass and Ceramic Printer",
       "by_machine": true,
       "skill": "",
       "skill_level": 1,
@@ -17993,6 +18013,7 @@
     {
       "id": "print_camp_grill_grate_0",
       "name": "Print Campfire Grill Grate",
+      "named": "Print {item}",
       "category": "printing",
       "inputs": [
         {
@@ -18004,7 +18025,7 @@
       "outputs": [
         {
           "id": "camp_grill_grate_0",
-          "label": "Camp Grill Grate",
+          "label": "Campfire Grill Grate",
           "qty": 1
         }
       ],
@@ -18021,6 +18042,7 @@
     {
       "id": "print_campfire_kit_0",
       "name": "Print Campfire Kit",
+      "named": "Print {item}",
       "category": "printing",
       "inputs": [
         {
@@ -18049,6 +18071,7 @@
     {
       "id": "print_can_opener_0",
       "name": "Print Can Opener",
+      "named": "Print {item}",
       "category": "printing",
       "inputs": [
         {
@@ -18077,6 +18100,7 @@
     {
       "id": "print_canning_funnel_0",
       "name": "Print Canning Funnel",
+      "named": "Print {item}",
       "category": "printing",
       "inputs": [
         {
@@ -18105,6 +18129,7 @@
     {
       "id": "print_canning_jar_half_pint_0",
       "name": "Print Canning Jar (half-pint)",
+      "named": "Print {item}",
       "category": "printing",
       "inputs": [
         {
@@ -18116,12 +18141,12 @@
       "outputs": [
         {
           "id": "canning_jar_half_pint_0",
-          "label": "Canning Jar Half Pint",
+          "label": "Canning Jar (half-pint)",
           "qty": 1
         }
       ],
       "craft_time_sec": 13,
-      "station": "Ceramic Printer",
+      "station": "Glass and Ceramic Printer",
       "by_machine": true,
       "skill": "",
       "skill_level": 1,
@@ -18133,6 +18158,7 @@
     {
       "id": "print_canning_jar_0",
       "name": "Print Canning Jar (pint)",
+      "named": "Print {item}",
       "category": "printing",
       "inputs": [
         {
@@ -18144,12 +18170,12 @@
       "outputs": [
         {
           "id": "canning_jar_0",
-          "label": "Canning Jar",
+          "label": "Canning Jar (pint)",
           "qty": 1
         }
       ],
       "craft_time_sec": 21,
-      "station": "Ceramic Printer",
+      "station": "Glass and Ceramic Printer",
       "by_machine": true,
       "skill": "",
       "skill_level": 1,
@@ -18161,6 +18187,7 @@
     {
       "id": "print_canning_jar_quart_0",
       "name": "Print Canning Jar (quart)",
+      "named": "Print {item}",
       "category": "printing",
       "inputs": [
         {
@@ -18172,12 +18199,12 @@
       "outputs": [
         {
           "id": "canning_jar_quart_0",
-          "label": "Canning Jar Quart",
+          "label": "Canning Jar (quart)",
           "qty": 1
         }
       ],
       "craft_time_sec": 24,
-      "station": "Ceramic Printer",
+      "station": "Glass and Ceramic Printer",
       "by_machine": true,
       "skill": "",
       "skill_level": 1,
@@ -18189,6 +18216,7 @@
     {
       "id": "print_frying_pan_carbon_steel_0",
       "name": "Print Carbon Steel Pan",
+      "named": "Print {item}",
       "category": "printing",
       "inputs": [
         {
@@ -18200,7 +18228,7 @@
       "outputs": [
         {
           "id": "frying_pan_carbon_steel_0",
-          "label": "Frying Pan Carbon Steel",
+          "label": "Carbon Steel Pan",
           "qty": 1
         }
       ],
@@ -18217,6 +18245,7 @@
     {
       "id": "print_square_0",
       "name": "Print Carpenter Square",
+      "named": "Print {item}",
       "category": "printing",
       "inputs": [
         {
@@ -18228,7 +18257,7 @@
       "outputs": [
         {
           "id": "square_0",
-          "label": "Square",
+          "label": "Carpenter Square",
           "qty": 1
         }
       ],
@@ -18245,6 +18274,7 @@
     {
       "id": "print_chisel_set_carving_0",
       "name": "Print Carving Chisel Set",
+      "named": "Print {item}",
       "category": "printing",
       "inputs": [
         {
@@ -18256,7 +18286,7 @@
       "outputs": [
         {
           "id": "chisel_set_carving_0",
-          "label": "Chisel Set Carving",
+          "label": "Carving Chisel Set",
           "qty": 1
         }
       ],
@@ -18273,6 +18303,7 @@
     {
       "id": "print_carving_knife_0",
       "name": "Print Carving Knife",
+      "named": "Print {item}",
       "category": "printing",
       "inputs": [
         {
@@ -18301,6 +18332,7 @@
     {
       "id": "print_ceramic_plate_0",
       "name": "Print Ceramic Plate",
+      "named": "Print {item}",
       "category": "printing",
       "inputs": [
         {
@@ -18317,7 +18349,7 @@
         }
       ],
       "craft_time_sec": 90,
-      "station": "Ceramic Printer",
+      "station": "Glass and Ceramic Printer",
       "by_machine": true,
       "skill": "",
       "skill_level": 1,
@@ -18329,6 +18361,7 @@
     {
       "id": "print_chair_leg_0",
       "name": "Print Chair Leg",
+      "named": "Print {item}",
       "category": "printing",
       "inputs": [
         {
@@ -18357,6 +18390,7 @@
     {
       "id": "print_chakmak_0",
       "name": "Print Chakmak",
+      "named": "Print {item}",
       "category": "printing",
       "inputs": [
         {
@@ -18385,6 +18419,7 @@
     {
       "id": "print_chef_knife_0",
       "name": "Print Chef's Knife",
+      "named": "Print {item}",
       "category": "printing",
       "inputs": [
         {
@@ -18396,7 +18431,7 @@
       "outputs": [
         {
           "id": "chef_knife_0",
-          "label": "Chef Knife",
+          "label": "Chef's Knife",
           "qty": 1
         }
       ],
@@ -18413,6 +18448,7 @@
     {
       "id": "print_chisel_0",
       "name": "Print Chisel",
+      "named": "Print {item}",
       "category": "printing",
       "inputs": [
         {
@@ -18441,6 +18477,7 @@
     {
       "id": "print_citrus_squeezer_0",
       "name": "Print Citrus Squeezer",
+      "named": "Print {item}",
       "category": "printing",
       "inputs": [
         {
@@ -18469,6 +18506,7 @@
     {
       "id": "print_clamp_0",
       "name": "Print Clamp",
+      "named": "Print {item}",
       "category": "printing",
       "inputs": [
         {
@@ -18497,6 +18535,7 @@
     {
       "id": "print_percolator_0",
       "name": "Print Coffee Percolator",
+      "named": "Print {item}",
       "category": "printing",
       "inputs": [
         {
@@ -18508,7 +18547,7 @@
       "outputs": [
         {
           "id": "percolator_0",
-          "label": "Percolator",
+          "label": "Coffee Percolator",
           "qty": 1
         }
       ],
@@ -18525,6 +18564,7 @@
     {
       "id": "print_colander_0",
       "name": "Print Colander",
+      "named": "Print {item}",
       "category": "printing",
       "inputs": [
         {
@@ -18553,6 +18593,7 @@
     {
       "id": "print_cooking_pot_0",
       "name": "Print Cooking Pot",
+      "named": "Print {item}",
       "category": "printing",
       "inputs": [
         {
@@ -18581,6 +18622,7 @@
     {
       "id": "print_cooling_rack_0",
       "name": "Print Cooling Rack",
+      "named": "Print {item}",
       "category": "printing",
       "inputs": [
         {
@@ -18609,6 +18651,7 @@
     {
       "id": "print_crimping_tool_0",
       "name": "Print Crimping Tool",
+      "named": "Print {item}",
       "category": "printing",
       "inputs": [
         {
@@ -18637,6 +18680,7 @@
     {
       "id": "print_crock_weights_0",
       "name": "Print Crock Weights",
+      "named": "Print {item}",
       "category": "printing",
       "inputs": [
         {
@@ -18653,7 +18697,7 @@
         }
       ],
       "craft_time_sec": 105,
-      "station": "Ceramic Printer",
+      "station": "Glass and Ceramic Printer",
       "by_machine": true,
       "skill": "",
       "skill_level": 1,
@@ -18665,6 +18709,7 @@
     {
       "id": "print_crowbar_0",
       "name": "Print Crowbar",
+      "named": "Print {item}",
       "category": "printing",
       "inputs": [
         {
@@ -18693,6 +18738,7 @@
     {
       "id": "print_cup_0",
       "name": "Print Cup",
+      "named": "Print {item}",
       "category": "printing",
       "inputs": [
         {
@@ -18709,7 +18755,7 @@
         }
       ],
       "craft_time_sec": 18,
-      "station": "Ceramic Printer",
+      "station": "Glass and Ceramic Printer",
       "by_machine": true,
       "skill": "",
       "skill_level": 1,
@@ -18721,6 +18767,7 @@
     {
       "id": "print_dinner_fork_0",
       "name": "Print Dinner Fork",
+      "named": "Print {item}",
       "category": "printing",
       "inputs": [
         {
@@ -18749,6 +18796,7 @@
     {
       "id": "print_dinner_plate_0",
       "name": "Print Dinner Plate",
+      "named": "Print {item}",
       "category": "printing",
       "inputs": [
         {
@@ -18765,7 +18813,7 @@
         }
       ],
       "craft_time_sec": 54,
-      "station": "Ceramic Printer",
+      "station": "Glass and Ceramic Printer",
       "by_machine": true,
       "skill": "",
       "skill_level": 1,
@@ -18777,6 +18825,7 @@
     {
       "id": "print_dish_basin_0",
       "name": "Print Dish Basin",
+      "named": "Print {item}",
       "category": "printing",
       "inputs": [
         {
@@ -18805,6 +18854,7 @@
     {
       "id": "print_drinking_glass_0",
       "name": "Print Drinking Glass",
+      "named": "Print {item}",
       "category": "printing",
       "inputs": [
         {
@@ -18821,7 +18871,7 @@
         }
       ],
       "craft_time_sec": 18,
-      "station": "Ceramic Printer",
+      "station": "Glass and Ceramic Printer",
       "by_machine": true,
       "skill": "",
       "skill_level": 1,
@@ -18833,6 +18883,7 @@
     {
       "id": "print_fermentation_crock_0",
       "name": "Print Fermentation Crock",
+      "named": "Print {item}",
       "category": "printing",
       "inputs": [
         {
@@ -18849,7 +18900,7 @@
         }
       ],
       "craft_time_sec": 270,
-      "station": "Ceramic Printer",
+      "station": "Glass and Ceramic Printer",
       "by_machine": true,
       "skill": "",
       "skill_level": 1,
@@ -18861,6 +18912,7 @@
     {
       "id": "print_fillet_knife_0",
       "name": "Print Fillet Knife",
+      "named": "Print {item}",
       "category": "printing",
       "inputs": [
         {
@@ -18889,6 +18941,7 @@
     {
       "id": "print_fine_mesh_sieve_0",
       "name": "Print Fine-Mesh Sieve",
+      "named": "Print {item}",
       "category": "printing",
       "inputs": [
         {
@@ -18900,7 +18953,7 @@
       "outputs": [
         {
           "id": "fine_mesh_sieve_0",
-          "label": "Fine Mesh Sieve",
+          "label": "Fine-Mesh Sieve",
           "qty": 1
         }
       ],
@@ -18917,6 +18970,7 @@
     {
       "id": "print_fish_spatula_0",
       "name": "Print Fish Spatula",
+      "named": "Print {item}",
       "category": "printing",
       "inputs": [
         {
@@ -18945,6 +18999,7 @@
     {
       "id": "print_screwdriver_flat_0",
       "name": "Print Flat Screwdriver",
+      "named": "Print {item}",
       "category": "printing",
       "inputs": [
         {
@@ -18956,7 +19011,7 @@
       "outputs": [
         {
           "id": "screwdriver_flat_0",
-          "label": "Screwdriver Flat",
+          "label": "Flat Screwdriver",
           "qty": 1
         }
       ],
@@ -18973,6 +19028,7 @@
     {
       "id": "print_flour_sifter_0",
       "name": "Print Flour Sifter",
+      "named": "Print {item}",
       "category": "printing",
       "inputs": [
         {
@@ -19001,6 +19057,7 @@
     {
       "id": "print_food_mill_0",
       "name": "Print Food Mill",
+      "named": "Print {item}",
       "category": "printing",
       "inputs": [
         {
@@ -19029,6 +19086,7 @@
     {
       "id": "print_food_grade_bucket_0",
       "name": "Print Food-Grade Bucket",
+      "named": "Print {item}",
       "category": "printing",
       "inputs": [
         {
@@ -19040,7 +19098,7 @@
       "outputs": [
         {
           "id": "food_grade_bucket_0",
-          "label": "Food Grade Bucket",
+          "label": "Food-Grade Bucket",
           "qty": 1
         }
       ],
@@ -19057,6 +19115,7 @@
     {
       "id": "print_forge_hammer_0",
       "name": "Print Forge Hammer",
+      "named": "Print {item}",
       "category": "printing",
       "inputs": [
         {
@@ -19085,6 +19144,7 @@
     {
       "id": "print_garlic_press_0",
       "name": "Print Garlic Press",
+      "named": "Print {item}",
       "category": "printing",
       "inputs": [
         {
@@ -19113,6 +19173,7 @@
     {
       "id": "print_baking_dish_0",
       "name": "Print Glass Baking Dish",
+      "named": "Print {item}",
       "category": "printing",
       "inputs": [
         {
@@ -19124,12 +19185,12 @@
       "outputs": [
         {
           "id": "baking_dish_0",
-          "label": "Baking Dish",
+          "label": "Glass Baking Dish",
           "qty": 1
         }
       ],
       "craft_time_sec": 114,
-      "station": "Ceramic Printer",
+      "station": "Glass and Ceramic Printer",
       "by_machine": true,
       "skill": "",
       "skill_level": 1,
@@ -19141,6 +19202,7 @@
     {
       "id": "print_flask_0",
       "name": "Print Glass Flask",
+      "named": "Print {item}",
       "category": "printing",
       "inputs": [
         {
@@ -19152,12 +19214,12 @@
       "outputs": [
         {
           "id": "flask_0",
-          "label": "Flask",
+          "label": "Glass Flask",
           "qty": 1
         }
       ],
       "craft_time_sec": 12,
-      "station": "Ceramic Printer",
+      "station": "Glass and Ceramic Printer",
       "by_machine": true,
       "skill": "",
       "skill_level": 1,
@@ -19169,6 +19231,7 @@
     {
       "id": "print_food_storage_container_0",
       "name": "Print Glass Food Storage Container",
+      "named": "Print {item}",
       "category": "printing",
       "inputs": [
         {
@@ -19180,12 +19243,12 @@
       "outputs": [
         {
           "id": "food_storage_container_0",
-          "label": "Food Storage Container",
+          "label": "Glass Food Storage Container",
           "qty": 1
         }
       ],
       "craft_time_sec": 36,
-      "station": "Ceramic Printer",
+      "station": "Glass and Ceramic Printer",
       "by_machine": true,
       "skill": "",
       "skill_level": 1,
@@ -19197,6 +19260,7 @@
     {
       "id": "print_pie_plate_0",
       "name": "Print Glass Pie Plate",
+      "named": "Print {item}",
       "category": "printing",
       "inputs": [
         {
@@ -19208,12 +19272,12 @@
       "outputs": [
         {
           "id": "pie_plate_0",
-          "label": "Pie Plate",
+          "label": "Glass Pie Plate",
           "qty": 1
         }
       ],
       "craft_time_sec": 42,
-      "station": "Ceramic Printer",
+      "station": "Glass and Ceramic Printer",
       "by_machine": true,
       "skill": "",
       "skill_level": 1,
@@ -19225,6 +19289,7 @@
     {
       "id": "print_necklace_gold_0",
       "name": "Print Gold Necklace",
+      "named": "Print {item}",
       "category": "printing",
       "inputs": [
         {
@@ -19236,7 +19301,7 @@
       "outputs": [
         {
           "id": "necklace_gold_0",
-          "label": "Necklace Gold",
+          "label": "Gold Necklace",
           "qty": 1
         }
       ],
@@ -19253,6 +19318,7 @@
     {
       "id": "print_ring_gold_0",
       "name": "Print Gold Ring",
+      "named": "Print {item}",
       "category": "printing",
       "inputs": [
         {
@@ -19264,7 +19330,7 @@
       "outputs": [
         {
           "id": "ring_gold_0",
-          "label": "Ring Gold",
+          "label": "Gold Ring",
           "qty": 1
         }
       ],
@@ -19281,6 +19347,7 @@
     {
       "id": "print_sheet_pan_0",
       "name": "Print Half Sheet Pan",
+      "named": "Print {item}",
       "category": "printing",
       "inputs": [
         {
@@ -19292,7 +19359,7 @@
       "outputs": [
         {
           "id": "sheet_pan_0",
-          "label": "Sheet Pan",
+          "label": "Half Sheet Pan",
           "qty": 1
         }
       ],
@@ -19309,6 +19376,7 @@
     {
       "id": "print_hammer_0",
       "name": "Print Hammer",
+      "named": "Print {item}",
       "category": "printing",
       "inputs": [
         {
@@ -19337,6 +19405,7 @@
     {
       "id": "print_drill_manual_0",
       "name": "Print Hand Drill",
+      "named": "Print {item}",
       "category": "printing",
       "inputs": [
         {
@@ -19348,7 +19417,7 @@
       "outputs": [
         {
           "id": "drill_manual_0",
-          "label": "Drill Manual",
+          "label": "Hand Drill",
           "qty": 1
         }
       ],
@@ -19365,6 +19434,7 @@
     {
       "id": "print_saw_hand_0",
       "name": "Print Hand Saw",
+      "named": "Print {item}",
       "category": "printing",
       "inputs": [
         {
@@ -19376,7 +19446,7 @@
       "outputs": [
         {
           "id": "saw_hand_0",
-          "label": "Saw Hand",
+          "label": "Hand Saw",
           "qty": 1
         }
       ],
@@ -19393,6 +19463,7 @@
     {
       "id": "print_helmet_hard_0",
       "name": "Print Hard Hat",
+      "named": "Print {item}",
       "category": "printing",
       "inputs": [
         {
@@ -19404,7 +19475,7 @@
       "outputs": [
         {
           "id": "helmet_hard_0",
-          "label": "Helmet Hard",
+          "label": "Hard Hat",
           "qty": 1
         }
       ],
@@ -19421,6 +19492,7 @@
     {
       "id": "print_hatchet_0",
       "name": "Print Hatchet",
+      "named": "Print {item}",
       "category": "printing",
       "inputs": [
         {
@@ -19449,6 +19521,7 @@
     {
       "id": "print_headspace_tool_0",
       "name": "Print Headspace Tool",
+      "named": "Print {item}",
       "category": "printing",
       "inputs": [
         {
@@ -19477,6 +19550,7 @@
     {
       "id": "print_hoe_0",
       "name": "Print Hoe",
+      "named": "Print {item}",
       "category": "printing",
       "inputs": [
         {
@@ -19505,6 +19579,7 @@
     {
       "id": "print_honing_steel_0",
       "name": "Print Honing Steel",
+      "named": "Print {item}",
       "category": "printing",
       "inputs": [
         {
@@ -19533,6 +19608,7 @@
     {
       "id": "print_jar_lifter_0",
       "name": "Print Jar Lifter",
+      "named": "Print {item}",
       "category": "printing",
       "inputs": [
         {
@@ -19561,6 +19637,7 @@
     {
       "id": "print_karda_0",
       "name": "Print Karda",
+      "named": "Print {item}",
       "category": "printing",
       "inputs": [
         {
@@ -19589,6 +19666,7 @@
     {
       "id": "print_funnel_0",
       "name": "Print Kitchen Funnel",
+      "named": "Print {item}",
       "category": "printing",
       "inputs": [
         {
@@ -19600,7 +19678,7 @@
       "outputs": [
         {
           "id": "funnel_0",
-          "label": "Funnel",
+          "label": "Kitchen Funnel",
           "qty": 1
         }
       ],
@@ -19617,6 +19695,7 @@
     {
       "id": "print_kitchen_shears_0",
       "name": "Print Kitchen Shears",
+      "named": "Print {item}",
       "category": "printing",
       "inputs": [
         {
@@ -19645,6 +19724,7 @@
     {
       "id": "print_tongs_0",
       "name": "Print Kitchen Tongs",
+      "named": "Print {item}",
       "category": "printing",
       "inputs": [
         {
@@ -19656,7 +19736,7 @@
       "outputs": [
         {
           "id": "tongs_0",
-          "label": "Tongs",
+          "label": "Kitchen Tongs",
           "qty": 1
         }
       ],
@@ -19673,6 +19753,7 @@
     {
       "id": "print_kitchen_utility_knife_0",
       "name": "Print Kitchen Utility Knife",
+      "named": "Print {item}",
       "category": "printing",
       "inputs": [
         {
@@ -19701,6 +19782,7 @@
     {
       "id": "print_ladle_0",
       "name": "Print Ladle",
+      "named": "Print {item}",
       "category": "printing",
       "inputs": [
         {
@@ -19729,6 +19811,7 @@
     {
       "id": "print_lockpick_0",
       "name": "Print Lockpick",
+      "named": "Print {item}",
       "category": "printing",
       "inputs": [
         {
@@ -19757,6 +19840,7 @@
     {
       "id": "print_mandoline_0",
       "name": "Print Mandoline Slicer",
+      "named": "Print {item}",
       "category": "printing",
       "inputs": [
         {
@@ -19768,7 +19852,7 @@
       "outputs": [
         {
           "id": "mandoline_0",
-          "label": "Mandoline",
+          "label": "Mandoline Slicer",
           "qty": 1
         }
       ],
@@ -19785,6 +19869,7 @@
     {
       "id": "print_measuring_cups_0",
       "name": "Print Measuring Cups",
+      "named": "Print {item}",
       "category": "printing",
       "inputs": [
         {
@@ -19813,6 +19898,7 @@
     {
       "id": "print_measuring_jug_0",
       "name": "Print Measuring Jug (1 L)",
+      "named": "Print {item}",
       "category": "printing",
       "inputs": [
         {
@@ -19824,7 +19910,7 @@
       "outputs": [
         {
           "id": "measuring_jug_0",
-          "label": "Measuring Jug",
+          "label": "Measuring Jug (1 L)",
           "qty": 1
         }
       ],
@@ -19841,6 +19927,7 @@
     {
       "id": "print_measuring_spoons_0",
       "name": "Print Measuring Spoons",
+      "named": "Print {item}",
       "category": "printing",
       "inputs": [
         {
@@ -19869,6 +19956,7 @@
     {
       "id": "print_meat_cleaver_0",
       "name": "Print Meat Cleaver",
+      "named": "Print {item}",
       "category": "printing",
       "inputs": [
         {
@@ -19897,6 +19985,7 @@
     {
       "id": "print_meat_mallet_0",
       "name": "Print Meat Mallet",
+      "named": "Print {item}",
       "category": "printing",
       "inputs": [
         {
@@ -19925,6 +20014,7 @@
     {
       "id": "print_mess_kit_0",
       "name": "Print Mess Kit",
+      "named": "Print {item}",
       "category": "printing",
       "inputs": [
         {
@@ -19953,6 +20043,7 @@
     {
       "id": "print_file_metal_0",
       "name": "Print Metal File",
+      "named": "Print {item}",
       "category": "printing",
       "inputs": [
         {
@@ -19964,7 +20055,7 @@
       "outputs": [
         {
           "id": "file_metal_0",
-          "label": "File Metal",
+          "label": "Metal File",
           "qty": 1
         }
       ],
@@ -19981,6 +20072,7 @@
     {
       "id": "print_mixing_bowl_0",
       "name": "Print Mixing Bowl",
+      "named": "Print {item}",
       "category": "printing",
       "inputs": [
         {
@@ -20009,6 +20101,7 @@
     {
       "id": "print_nail_box_0",
       "name": "Print Nail Box",
+      "named": "Print {item}",
       "category": "printing",
       "inputs": [
         {
@@ -20037,6 +20130,7 @@
     {
       "id": "print_nakiri_knife_0",
       "name": "Print Nakiri Knife",
+      "named": "Print {item}",
       "category": "printing",
       "inputs": [
         {
@@ -20065,6 +20159,7 @@
     {
       "id": "print_paring_knife_0",
       "name": "Print Paring Knife",
+      "named": "Print {item}",
       "category": "printing",
       "inputs": [
         {
@@ -20093,6 +20188,7 @@
     {
       "id": "print_pastry_blender_0",
       "name": "Print Pastry Blender",
+      "named": "Print {item}",
       "category": "printing",
       "inputs": [
         {
@@ -20121,6 +20217,7 @@
     {
       "id": "print_screwdriver_phillips_0",
       "name": "Print Phillips Screwdriver",
+      "named": "Print {item}",
       "category": "printing",
       "inputs": [
         {
@@ -20132,7 +20229,7 @@
       "outputs": [
         {
           "id": "screwdriver_phillips_0",
-          "label": "Screwdriver Phillips",
+          "label": "Phillips Screwdriver",
           "qty": 1
         }
       ],
@@ -20149,6 +20246,7 @@
     {
       "id": "print_pickaxe_0",
       "name": "Print Pickaxe",
+      "named": "Print {item}",
       "category": "printing",
       "inputs": [
         {
@@ -20177,6 +20275,7 @@
     {
       "id": "print_pipe_wrench_0",
       "name": "Print Pipe Wrench",
+      "named": "Print {item}",
       "category": "printing",
       "inputs": [
         {
@@ -20205,6 +20304,7 @@
     {
       "id": "print_pitcher_0",
       "name": "Print Pitcher",
+      "named": "Print {item}",
       "category": "printing",
       "inputs": [
         {
@@ -20221,7 +20321,7 @@
         }
       ],
       "craft_time_sec": 54,
-      "station": "Ceramic Printer",
+      "station": "Glass and Ceramic Printer",
       "by_machine": true,
       "skill": "",
       "skill_level": 1,
@@ -20233,6 +20333,7 @@
     {
       "id": "print_pizza_stone_0",
       "name": "Print Pizza Stone",
+      "named": "Print {item}",
       "category": "printing",
       "inputs": [
         {
@@ -20249,7 +20350,7 @@
         }
       ],
       "craft_time_sec": 222,
-      "station": "Ceramic Printer",
+      "station": "Glass and Ceramic Printer",
       "by_machine": true,
       "skill": "",
       "skill_level": 1,
@@ -20261,6 +20362,7 @@
     {
       "id": "print_planter_0",
       "name": "Print Planter",
+      "named": "Print {item}",
       "category": "printing",
       "inputs": [
         {
@@ -20277,7 +20379,7 @@
         }
       ],
       "craft_time_sec": 300,
-      "station": "Ceramic Printer",
+      "station": "Glass and Ceramic Printer",
       "by_machine": true,
       "skill": "",
       "skill_level": 1,
@@ -20289,6 +20391,7 @@
     {
       "id": "print_cutting_board_plastic_0",
       "name": "Print Plastic Cutting Board",
+      "named": "Print {item}",
       "category": "printing",
       "inputs": [
         {
@@ -20300,7 +20403,7 @@
       "outputs": [
         {
           "id": "cutting_board_plastic_0",
-          "label": "Cutting Board Plastic",
+          "label": "Plastic Cutting Board",
           "qty": 1
         }
       ],
@@ -20317,6 +20420,7 @@
     {
       "id": "print_pliers_0",
       "name": "Print Pliers",
+      "named": "Print {item}",
       "category": "printing",
       "inputs": [
         {
@@ -20345,6 +20449,7 @@
     {
       "id": "print_potato_masher_0",
       "name": "Print Potato Masher",
+      "named": "Print {item}",
       "category": "printing",
       "inputs": [
         {
@@ -20373,6 +20478,7 @@
     {
       "id": "print_amulet_protective_0",
       "name": "Print Protective Amulet",
+      "named": "Print {item}",
       "category": "printing",
       "inputs": [
         {
@@ -20384,7 +20490,7 @@
       "outputs": [
         {
           "id": "amulet_protective_0",
-          "label": "Amulet Protective",
+          "label": "Protective Amulet",
           "qty": 1
         }
       ],
@@ -20401,6 +20507,7 @@
     {
       "id": "print_pruning_shears_0",
       "name": "Print Pruning Shears",
+      "named": "Print {item}",
       "category": "printing",
       "inputs": [
         {
@@ -20429,6 +20536,7 @@
     {
       "id": "print_rake_0",
       "name": "Print Rake",
+      "named": "Print {item}",
       "category": "printing",
       "inputs": [
         {
@@ -20457,6 +20565,7 @@
     {
       "id": "print_rasp_grater_0",
       "name": "Print Rasp Grater",
+      "named": "Print {item}",
       "category": "printing",
       "inputs": [
         {
@@ -20485,6 +20594,7 @@
     {
       "id": "print_roasting_pan_0",
       "name": "Print Roasting Pan",
+      "named": "Print {item}",
       "category": "printing",
       "inputs": [
         {
@@ -20513,6 +20623,7 @@
     {
       "id": "print_egg_beater_0",
       "name": "Print Rotary Egg Beater",
+      "named": "Print {item}",
       "category": "printing",
       "inputs": [
         {
@@ -20524,7 +20635,7 @@
       "outputs": [
         {
           "id": "egg_beater_0",
-          "label": "Egg Beater",
+          "label": "Rotary Egg Beater",
           "qty": 1
         }
       ],
@@ -20541,6 +20652,7 @@
     {
       "id": "print_cake_pan_0",
       "name": "Print Round Cake Pan",
+      "named": "Print {item}",
       "category": "printing",
       "inputs": [
         {
@@ -20552,7 +20664,7 @@
       "outputs": [
         {
           "id": "cake_pan_0",
-          "label": "Cake Pan",
+          "label": "Round Cake Pan",
           "qty": 1
         }
       ],
@@ -20569,6 +20681,7 @@
     {
       "id": "print_salad_spinner_0",
       "name": "Print Salad Spinner",
+      "named": "Print {item}",
       "category": "printing",
       "inputs": [
         {
@@ -20597,6 +20710,7 @@
     {
       "id": "print_santoku_knife_0",
       "name": "Print Santoku Knife",
+      "named": "Print {item}",
       "category": "printing",
       "inputs": [
         {
@@ -20625,6 +20739,7 @@
     {
       "id": "print_saucepan_0",
       "name": "Print Saucepan",
+      "named": "Print {item}",
       "category": "printing",
       "inputs": [
         {
@@ -20653,6 +20768,7 @@
     {
       "id": "print_saute_pan_0",
       "name": "Print Saute Pan",
+      "named": "Print {item}",
       "category": "printing",
       "inputs": [
         {
@@ -20681,6 +20797,7 @@
     {
       "id": "print_screw_box_0",
       "name": "Print Screw Box",
+      "named": "Print {item}",
       "category": "printing",
       "inputs": [
         {
@@ -20709,6 +20826,7 @@
     {
       "id": "print_scythe_0",
       "name": "Print Scythe",
+      "named": "Print {item}",
       "category": "printing",
       "inputs": [
         {
@@ -20737,6 +20855,7 @@
     {
       "id": "print_serving_bowl_0",
       "name": "Print Serving Bowl",
+      "named": "Print {item}",
       "category": "printing",
       "inputs": [
         {
@@ -20753,7 +20872,7 @@
         }
       ],
       "craft_time_sec": 72,
-      "station": "Ceramic Printer",
+      "station": "Glass and Ceramic Printer",
       "by_machine": true,
       "skill": "",
       "skill_level": 1,
@@ -20765,6 +20884,7 @@
     {
       "id": "print_serving_platter_0",
       "name": "Print Serving Platter",
+      "named": "Print {item}",
       "category": "printing",
       "inputs": [
         {
@@ -20781,7 +20901,7 @@
         }
       ],
       "craft_time_sec": 78,
-      "station": "Ceramic Printer",
+      "station": "Glass and Ceramic Printer",
       "by_machine": true,
       "skill": "",
       "skill_level": 1,
@@ -20793,6 +20913,7 @@
     {
       "id": "print_shovel_0",
       "name": "Print Shovel",
+      "named": "Print {item}",
       "category": "printing",
       "inputs": [
         {
@@ -20821,6 +20942,7 @@
     {
       "id": "print_side_plate_0",
       "name": "Print Side Plate",
+      "named": "Print {item}",
       "category": "printing",
       "inputs": [
         {
@@ -20837,7 +20959,7 @@
         }
       ],
       "craft_time_sec": 30,
-      "station": "Ceramic Printer",
+      "station": "Glass and Ceramic Printer",
       "by_machine": true,
       "skill": "",
       "skill_level": 1,
@@ -20849,6 +20971,7 @@
     {
       "id": "print_bracelet_silver_0",
       "name": "Print Silver Bracelet",
+      "named": "Print {item}",
       "category": "printing",
       "inputs": [
         {
@@ -20860,7 +20983,7 @@
       "outputs": [
         {
           "id": "bracelet_silver_0",
-          "label": "Bracelet Silver",
+          "label": "Silver Bracelet",
           "qty": 1
         }
       ],
@@ -20877,6 +21000,7 @@
     {
       "id": "print_ring_silver_0",
       "name": "Print Silver Ring",
+      "named": "Print {item}",
       "category": "printing",
       "inputs": [
         {
@@ -20888,7 +21012,7 @@
       "outputs": [
         {
           "id": "ring_silver_0",
-          "label": "Ring Silver",
+          "label": "Silver Ring",
           "qty": 1
         }
       ],
@@ -20905,6 +21029,7 @@
     {
       "id": "print_crown_simple_0",
       "name": "Print Simple Crown",
+      "named": "Print {item}",
       "category": "printing",
       "inputs": [
         {
@@ -20916,7 +21041,7 @@
       "outputs": [
         {
           "id": "crown_simple_0",
-          "label": "Crown Simple",
+          "label": "Simple Crown",
           "qty": 1
         }
       ],
@@ -20933,6 +21058,7 @@
     {
       "id": "print_slotted_spoon_0",
       "name": "Print Slotted Spoon",
+      "named": "Print {item}",
       "category": "printing",
       "inputs": [
         {
@@ -20961,6 +21087,7 @@
     {
       "id": "print_wrench_socket_set_0",
       "name": "Print Socket Wrench Set",
+      "named": "Print {item}",
       "category": "printing",
       "inputs": [
         {
@@ -20972,7 +21099,7 @@
       "outputs": [
         {
           "id": "wrench_socket_set_0",
-          "label": "Wrench Socket Set",
+          "label": "Socket Wrench Set",
           "qty": 1
         }
       ],
@@ -20989,6 +21116,7 @@
     {
       "id": "print_soup_spoon_0",
       "name": "Print Soup Spoon",
+      "named": "Print {item}",
       "category": "printing",
       "inputs": [
         {
@@ -21017,6 +21145,7 @@
     {
       "id": "print_spider_strainer_0",
       "name": "Print Spider Strainer",
+      "named": "Print {item}",
       "category": "printing",
       "inputs": [
         {
@@ -21045,6 +21174,7 @@
     {
       "id": "print_frying_pan_0",
       "name": "Print Stainless Frying Pan",
+      "named": "Print {item}",
       "category": "printing",
       "inputs": [
         {
@@ -21056,7 +21186,7 @@
       "outputs": [
         {
           "id": "frying_pan_0",
-          "label": "Frying Pan",
+          "label": "Stainless Frying Pan",
           "qty": 1
         }
       ],
@@ -21073,6 +21203,7 @@
     {
       "id": "print_steak_knife_0",
       "name": "Print Steak Knife",
+      "named": "Print {item}",
       "category": "printing",
       "inputs": [
         {
@@ -21101,6 +21232,7 @@
     {
       "id": "print_steamer_basket_0",
       "name": "Print Steamer Basket",
+      "named": "Print {item}",
       "category": "printing",
       "inputs": [
         {
@@ -21129,6 +21261,7 @@
     {
       "id": "print_stockpot_0",
       "name": "Print Stockpot",
+      "named": "Print {item}",
       "category": "printing",
       "inputs": [
         {
@@ -21157,6 +21290,7 @@
     {
       "id": "print_stovetop_kettle_0",
       "name": "Print Stovetop Kettle",
+      "named": "Print {item}",
       "category": "printing",
       "inputs": [
         {
@@ -21185,6 +21319,7 @@
     {
       "id": "print_table_knife_0",
       "name": "Print Table Knife",
+      "named": "Print {item}",
       "category": "printing",
       "inputs": [
         {
@@ -21213,6 +21348,7 @@
     {
       "id": "print_tackle_box_0",
       "name": "Print Tackle Box",
+      "named": "Print {item}",
       "category": "printing",
       "inputs": [
         {
@@ -21241,6 +21377,7 @@
     {
       "id": "print_teapot_0",
       "name": "Print Teapot",
+      "named": "Print {item}",
       "category": "printing",
       "inputs": [
         {
@@ -21257,7 +21394,7 @@
         }
       ],
       "craft_time_sec": 42,
-      "station": "Ceramic Printer",
+      "station": "Glass and Ceramic Printer",
       "by_machine": true,
       "skill": "",
       "skill_level": 1,
@@ -21269,6 +21406,7 @@
     {
       "id": "print_spoon_0",
       "name": "Print Teaspoon",
+      "named": "Print {item}",
       "category": "printing",
       "inputs": [
         {
@@ -21280,7 +21418,7 @@
       "outputs": [
         {
           "id": "spoon_0",
-          "label": "Spoon",
+          "label": "Teaspoon",
           "qty": 1
         }
       ],
@@ -21297,6 +21435,7 @@
     {
       "id": "print_spork_0",
       "name": "Print Titanium Spork",
+      "named": "Print {item}",
       "category": "printing",
       "inputs": [
         {
@@ -21308,7 +21447,7 @@
       "outputs": [
         {
           "id": "spork_0",
-          "label": "Spork",
+          "label": "Titanium Spork",
           "qty": 1
         }
       ],
@@ -21325,6 +21464,7 @@
     {
       "id": "print_toolbox_0",
       "name": "Print Toolbox",
+      "named": "Print {item}",
       "category": "printing",
       "inputs": [
         {
@@ -21353,6 +21493,7 @@
     {
       "id": "print_toothbrush_0",
       "name": "Print Toothbrush",
+      "named": "Print {item}",
       "category": "printing",
       "inputs": [
         {
@@ -21381,6 +21522,7 @@
     {
       "id": "print_trophy_0",
       "name": "Print Trophy",
+      "named": "Print {item}",
       "category": "printing",
       "inputs": [
         {
@@ -21409,6 +21551,7 @@
     {
       "id": "print_trowel_0",
       "name": "Print Trowel",
+      "named": "Print {item}",
       "category": "printing",
       "inputs": [
         {
@@ -21437,6 +21580,7 @@
     {
       "id": "print_turner_0",
       "name": "Print Turner",
+      "named": "Print {item}",
       "category": "printing",
       "inputs": [
         {
@@ -21465,6 +21609,7 @@
     {
       "id": "print_vegetable_peeler_0",
       "name": "Print Vegetable Peeler",
+      "named": "Print {item}",
       "category": "printing",
       "inputs": [
         {
@@ -21493,6 +21638,7 @@
     {
       "id": "print_vise_0",
       "name": "Print Vise",
+      "named": "Print {item}",
       "category": "printing",
       "inputs": [
         {
@@ -21521,6 +21667,7 @@
     {
       "id": "print_water_bottle_empty_0",
       "name": "Print Water Bottle (empty)",
+      "named": "Print {item}",
       "category": "printing",
       "inputs": [
         {
@@ -21532,7 +21679,7 @@
       "outputs": [
         {
           "id": "water_bottle_empty_0",
-          "label": "Water Bottle Empty",
+          "label": "Water Bottle (empty)",
           "qty": 1
         }
       ],
@@ -21549,6 +21696,7 @@
     {
       "id": "print_water_jerrycan_empty_0",
       "name": "Print Water Jerrycan (empty)",
+      "named": "Print {item}",
       "category": "printing",
       "inputs": [
         {
@@ -21560,7 +21708,7 @@
       "outputs": [
         {
           "id": "water_jerrycan_empty_0",
-          "label": "Water Jerrycan Empty",
+          "label": "Water Jerrycan (empty)",
           "qty": 1
         }
       ],
@@ -21577,6 +21725,7 @@
     {
       "id": "print_watering_can_0",
       "name": "Print Watering Can",
+      "named": "Print {item}",
       "category": "printing",
       "inputs": [
         {
@@ -21605,6 +21754,7 @@
     {
       "id": "print_wire_stripper_0",
       "name": "Print Wire Stripper",
+      "named": "Print {item}",
       "category": "printing",
       "inputs": [
         {
@@ -21633,6 +21783,7 @@
     {
       "id": "print_wok_0",
       "name": "Print Wok",
+      "named": "Print {item}",
       "category": "printing",
       "inputs": [
         {
@@ -21661,6 +21812,7 @@
     {
       "id": "roll_aluminum_wire_g",
       "name": "Make Aluminum Wire",
+      "named": "Make {item}",
       "category": "rolling",
       "inputs": [
         {
@@ -21689,6 +21841,7 @@
     {
       "id": "roll_copper_wire_g",
       "name": "Make Copper Wire",
+      "named": "Make {item}",
       "category": "rolling",
       "inputs": [
         {

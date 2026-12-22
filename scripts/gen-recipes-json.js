@@ -183,11 +183,13 @@ for (const [category, p] of machineMade) {
   recipes.push({
     id: p.id,
     name: p.name,
+    // The website names it in the reader's language from these words and what it makes.
+    named: p.template,
     category,
-    inputs: [{ id: p.feed, label: pretty(p.feed), qty: p.grams }],
-    outputs: [{ id: p.item, label: pretty(p.item), qty: p.qty }],
+    inputs: [{ id: p.feed, label: nameOf(p.feed), qty: p.grams }],
+    outputs: [{ id: p.item, label: nameOf(p.item), qty: p.qty }],
     craft_time_sec: Math.max(1, Math.round((p.hours * 3600) / book.faster)),
-    station: pretty(p.station),
+    station: stationName(p.station),
     by_machine: true,
     skill: '',
     skill_level: 1,

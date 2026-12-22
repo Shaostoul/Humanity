@@ -1,0 +1,10 @@
+{
+  "words": {
+    "name/Print {item}": "打印{item}",
+    "list/Print to Order": "按清单打印",
+    "about/The metal printer melts beads with a laser and mills the part true. It makes a sound standard part from the part's own weight of metal. Anything longer than 40 cm comes out in pieces that lock together.": "金属打印机用激光熔化料珠，再把零件铣到准确的尺寸。它用和零件一样重的金属，做出结实的标准零件。长过 40 cm 的会分成几块打印，再互相扣在一起。",
+    "about/The plastic printer melts pellets and lays them down in a thin bead. It makes a sound standard part from the part's own weight of plastic. Anything longer than 40 cm comes out in pieces that lock together.": "塑料打印机把塑料颗粒熔化，一条条细细地铺上去。它用和零件一样重的塑料，做出结实的标准零件。长过 40 cm 的会分成几块打印，再互相扣在一起。",
+    "about/The glass and ceramic printer lays down melted glass, or ceramic powder in a thin paste, and fires or cools the part slowly in its own oven. It makes a sound standard part from the part's own weight. Anything longer than 30 cm comes out in pieces that lock together.": "玻璃和陶瓷打印机铺上熔化的玻璃，或者调成稀浆的陶瓷粉，再在自己的炉子里慢慢烧制或冷却。它用和零件一样重的材料，做出结实的标准零件。长过 30 cm 的会分成几块打印，再互相扣在一起。",
+    "about/The dock printer builds whole vehicles at the ship's docks, out of the materials in your home's storage.": "停泊区的打印机在飞船的停泊区造整辆的载具，用的是你家储藏里的材料。"
+  }
+}
