@@ -1588,7 +1588,7 @@ window.HOS_I18N_EN = {
       "channels_title": "Channels",
       "clean_names": "Clean up names",
       "clean_names_hint": "Frees names nobody has used for 90 days or more, so new people can take them. Active members are not affected.",
-      "codes_intro": "Link code: a one-time code (good for 5 minutes) to sign this identity in on another device. Friend code: a code you share that makes you and whoever redeems it follow each other. Results appear as private messages in Chat.",
+      "codes_intro": "Link code: a one-time code (good for 5 minutes) to sign this identity in on another device. Friend code: a code you share so someone can ask to be your friend: whoever redeems it follows you, and once you add them back you are friends. Results appear as private messages in Chat.",
       "codes_title": "Device & friend codes",
       "col_description": "Description",
       "col_description_hint": "One-line summary shown next to the channel name in the chat header.",
@@ -1734,7 +1734,7 @@ window.HOS_I18N_EN = {
       "promote_mod_hint": "Makes this person a moderator: they can mute, kick, pin messages and see the reports. Remove mod undoes it.",
       "redeem": "Redeem",
       "redeem_box_hint": "Type or paste the friend code someone shared with you, then press Redeem.",
-      "redeem_hint": "Redeems the friend code in the box: you and the person who shared it follow each other.",
+      "redeem_hint": "Redeems the friend code in the box: you follow the person who shared it, and once they add you back you are friends.",
       "redeem_label": "Redeem friend code:",
       "redeem_placeholder": "8-char code",
       "refresh_status": "Refresh status",
@@ -16783,4 +16783,4 @@ window.HOS_I18N_EN = {
   }
 };
 // The languages there are, each by its own name, English first (data/i18n/*.json).
-window.HOS_I18N_LANGUAGES = [{"code":"en","name":"English"},{"code":"es","name":"Español"},{"code":"fr","name":"Français"},{"code":"ja","name":"日本語"},{"code":"zh","name":"简体中文"}];
+window.HOS_I18N_LANGUAGES = [{"code":"en","name":"English"},{"code":"es","name":"Español"},{"code":"fr","name":"Français"},{"code":"ja","name":"日本語"},{"code":"zh","name":"简体中文","texts":["glossary.json"]}];

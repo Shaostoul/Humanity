@@ -214,7 +214,7 @@
     "sidereal period": {
       "term": "Sidereal Period",
       "category": "space",
-      "definition": "The time for a celestial object to complete one orbit relative to the fixed stars. Earth's sidereal day is about 23 hours 56 minutes.",
+      "definition": "The time for a celestial object to complete one orbit relative to the fixed stars. For Earth's trip around the Sun it is about 365.26 days. The sidereal day is the same idea for one turn on its axis: about 23 hours 56 minutes.",
       "link": "https://en.wikipedia.org/wiki/Sidereal_time"
     },
     "retrograde": {
@@ -280,7 +280,7 @@
     "gear ratio": {
       "term": "Gear Ratio",
       "category": "engineering",
-      "definition": "The ratio of teeth between two meshing gears, determining the trade-off between speed and torque. A 3:1 ratio triples torque but reduces speed by a third.",
+      "definition": "The ratio of teeth between two meshing gears, determining the trade-off between speed and torque. A 3:1 ratio triples torque but reduces speed to a third.",
       "link": "https://en.wikipedia.org/wiki/Gear_ratio"
     },
     "hydraulic": {
@@ -664,7 +664,7 @@
     "purification": {
       "term": "Purification",
       "category": "survival",
-      "definition": "The process of removing or killing pathogens in water. Methods include boiling (1 minute at a rolling boil), chemical treatment (iodine, chlorine), and UV light exposure.",
+      "definition": "The process of removing or killing pathogens in water. Methods include boiling (1 minute at a rolling boil, 3 minutes above about 2,000 m), chemical treatment (iodine, chlorine), and UV light exposure.",
       "link": "https://en.wikipedia.org/wiki/Water_purification"
     },
     "tinder": {
@@ -730,7 +730,7 @@
     "first aid": {
       "term": "First Aid",
       "category": "survival",
-      "definition": "Initial emergency care given to an injured or ill person before professional medical treatment. Priorities: airway, breathing, circulation (ABCs), then bleeding control.",
+      "definition": "Initial emergency care given to an injured or ill person before professional medical treatment. First make sure you are safe yourself and call the emergency number. Then stop severe bleeding, and check the airway, breathing and circulation.",
       "link": "https://en.wikipedia.org/wiki/First_aid"
     },
     "tourniquet": {
@@ -820,7 +820,7 @@
     "r-value": {
       "term": "R-Value",
       "category": "building",
-      "definition": "A measure of thermal resistance in insulation. Higher R-value means better insulating ability. Recommended values vary by climate zone: R-13 to R-60 for attics in cold climates.",
+      "definition": "A measure of thermal resistance in insulation. Higher R-value means better insulating ability. Recommended values vary by climate zone: R-49 to R-60 for attics in cold climates.",
       "link": "https://en.wikipedia.org/wiki/R-value_(insulation)"
     },
     "btu": {
@@ -1077,7 +1077,7 @@
     "private key": {
       "term": "Private Key",
       "category": "crypto",
-      "definition": "The secret half of a cryptographic key pair. Used to create signatures and decrypt messages. Must never be shared. Loss means permanent loss of access to the identity.",
+      "definition": "The secret half of a cryptographic key pair. Used to create signatures and decrypt messages. Must never be shared. If it is lost, only the recovery phrase it was made from can bring it back; without that phrase the identity is gone for good.",
       "link": "https://en.wikipedia.org/wiki/Public-key_cryptography"
     },
     "trusted people": {
@@ -1396,7 +1396,7 @@
     "watchdog": {
       "term": "Watchdog",
       "category": "platform",
-      "definition": "A supervisor that keeps an eye on the server and restarts it automatically if it dies. Its state (up, suspect, healing, or down) shows on the Servers you run page's Health tab."
+      "definition": "A supervisor that keeps an eye on the server and restarts it automatically if it dies. Its state (up, suspect, healing, or down) shows on the Servers you run page's Health section."
     },
     "daemon": {
       "term": "Daemon",
@@ -1599,7 +1599,7 @@
     "uptime": {
       "term": "Uptime",
       "category": "platform",
-      "definition": "How long something has been running since it last started. The Servers you run page's Health tab shows the server's uptime, and the Studio page shows how long the current session has been live."
+      "definition": "How long something has been running since it last started. The Servers you run page's Health section shows the server's uptime, and the Studio page shows how long the current session has been live."
     },
     "bandwidth": {
       "term": "Bandwidth",
@@ -1660,7 +1660,7 @@
     "friend_code": {
       "term": "Friend Code",
       "category": "platform",
-      "definition": "A short code you generate and hand to someone so you can connect without either of you typing a long key. It works once, expires after 24 hours, and redeeming it makes the two of you follow each other."
+      "definition": "A short code you generate and hand to someone so you can connect without either of you typing a long key. It works once, expires after 24 hours, and whoever redeems it follows you and says hello: add them back, and you are friends."
     },
     "friendship pass": {
       "term": "Friendship Pass",
@@ -1959,12 +1959,12 @@
     "homestead": {
       "term": "Homestead",
       "category": "homestead",
-      "definition": "A home built to supply as much of its own water, food, power, and air as it can. In HumanityOS your homestead is the place you build and live, and the Home page scores how many of its loops actually close."
+      "definition": "A home built to supply as much of its own water, food, power, and air as it can. In HumanityOS your homestead is the place you build and live, and the Your home page scores how many of its loops actually close."
     },
     "closed_loop": {
       "term": "Closed Loop",
       "category": "homestead",
-      "definition": "A system that feeds its own outputs back into its inputs, so little or nothing has to be brought in from outside. The Home page tracks seven of them (power, water, food, air, climate, nutrients, shelter), and you are only as self-sufficient as the weakest one."
+      "definition": "A system that feeds its own outputs back into its inputs, so little or nothing has to be brought in from outside. The Your home page tracks seven of them (power, water, food, air, climate, nutrients, shelter), and you are only as self-sufficient as the weakest one."
     },
     "self_sufficiency": {
       "term": "Self-Sufficiency",
@@ -2062,7 +2062,7 @@
     "bill_of_materials": {
       "term": "Bill of Materials",
       "category": "homestead",
-      "definition": "The complete list of every part needed to build something, with quantities. The Home page generates one for a homestead design so you can price, print, or trade for each piece.",
+      "definition": "The complete list of every part needed to build something, with quantities. The Your home page generates one for a homestead design so you can price, print, or trade for each piece.",
       "link": "https://en.wikipedia.org/wiki/Bill_of_materials"
     },
     "tool_library": {
@@ -2080,7 +2080,7 @@
     "reservoir": {
       "term": "Reservoir (growing)",
       "category": "homestead",
-      "definition": "The tank of water and dissolved nutrients a soil-free growing system pumps around its plants. Everything sharing one reservoir has to accept the same water, so the Home page checks whether your chosen plants agree on acidity, temperature, and humidity before you plant them together."
+      "definition": "The tank of water and dissolved nutrients a soil-free growing system pumps around its plants. Everything sharing one reservoir has to accept the same water, so the Your home page checks whether your chosen plants agree on acidity, temperature, and humidity before you plant them together."
     },
     "ph": {
       "term": "pH",
@@ -2163,7 +2163,7 @@
     "atm": {
       "term": "atm (Atmosphere)",
       "category": "engineering",
-      "definition": "A unit of air pressure: 1 atm is the ordinary pressure of the air at sea level on Earth, 101,325 pascals. The Ship status page shows your home's air pressure in atm, so a reading near 1.00 is normal Earth air, and the simulation counts air at 0.3 atm or less as not breathable however much oxygen it holds.",
+      "definition": "A unit of air pressure: 1 atm is the ordinary pressure of the air at sea level on Earth, 101,325 pascals. The Your home page shows your home's air pressure in atm, so a reading near 1.00 is normal Earth air, and the simulation counts air at 0.3 atm or less as not breathable however much oxygen it holds.",
       "link": "https://en.wikipedia.org/wiki/Standard_atmosphere_(unit)"
     },
     "kelvin": {
@@ -2697,7 +2697,7 @@
     "hybrid seed": {
       "term": "Hybrid Seed (F1)",
       "category": "homestead",
-      "definition": "Seed from a deliberate cross between two parent lines. The plant is often excellent, but its own seed does not come true: the next generation is a scattered mix. Saving seed from a hybrid means buying that variety again every year.",
+      "definition": "Seed from a deliberate cross between two parent lines. The plant is often excellent, but its own seed does not come true: the next generation is a scattered mix. To grow the same variety again, you buy its seed again every year.",
       "link": "https://en.wikipedia.org/wiki/F1_hybrid"
     },
     "heirloom": {
@@ -2895,7 +2895,7 @@
     "ship_reactor": {
       "term": "Ship's Reactor",
       "category": "gaming",
-      "definition": "The mothership's nuclear power plant, which every home aboard is tied to in the default Station-supplied life support mode. Your home uses its own panels and batteries first, the reactor covers whatever is still needed, and power your home makes beyond what its batteries can hold goes back to the ship, both metered on the Home and Ship status pages. In the Realistic mode the tie is off and your home lives on what it makes and stores."
+      "definition": "The mothership's nuclear power plant, which every home aboard is tied to in the default Station-supplied life support mode. Your home uses its own panels and batteries first, the reactor covers whatever is still needed, and power your home makes beyond what its batteries can hold goes back to the ship, both metered on the Your home page. In the Realistic mode the tie is off and your home lives on what it makes and stores."
     },
     "frontier": {
       "term": "Frontier",
