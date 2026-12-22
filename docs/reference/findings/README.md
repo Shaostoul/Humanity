@@ -1106,6 +1106,10 @@ what we will say about it.
   90 g of copper, 0.22 g of gold and 0.06 g of silver (Lodders 2021); fine metal printing is 0.1 to 0.5
   kg an hour, wire 2 to 18, coarse steel grain 5.2 in a real three-day run. Names the sources that
   refused this reader.
+- [`2026-12-22-unicode-security-licence.md`](2026-12-22-unicode-security-licence.md),
+  the crate that knows which letters look alike, for names in any alphabet. Its code is MIT or Apache-2.0
+  and the Unicode table inside it is under the Unicode License v3; both ask only for their notice, and the
+  website's generated list must carry it at its top.
 - [`2026-12-22-wallet-laws-and-sky-wording.md`](2026-12-22-wallet-laws-and-sky-wording.md),
   whether the app's lines about crypto wallets, some laws, the night sky, eight garden plants and its
   own licences are true. The wallet guide had the most to fix: Circle and Tether can freeze USDC and

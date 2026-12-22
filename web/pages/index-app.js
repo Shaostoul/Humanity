@@ -28,7 +28,6 @@
   var NODE = typeof module === 'object' && module && module.exports;
   var GOAL_KEY = 'hos_front_door_goal';
   var QUEST_KEY = 'humanity_quest_progress';
-  var NAME_RE = /^[A-Za-z0-9_-]{1,24}$/;
 
   /** env = { document, fetch, storage, t, hint, icon, fd (web/shared/front-door.js), location,
       history, scrollTo(el), now(), onWidth(el, f) }. */
@@ -100,8 +99,10 @@
       if (saved) input.value = saved;
       if (input.focus) input.focus();
       function go() {
-        var name = String(input.value || '').trim();
-        if (!NAME_RE.test(name)) { err.textContent = T('front_door.welcome_error_name'); return; }
+        var name = env.names.tidy(input.value);
+        var refused = env.names.check(name);
+        input.value = name;
+        if (refused) { err.textContent = T('names.refused.' + refused); return; }
         err.textContent = '';
         join.disabled = true;
         join.textContent = T('front_door.welcome_joining');
@@ -419,7 +420,7 @@
         texts: function (file, j) { return i18n ? i18n.texts(file, j) : j; },
         spaced: function (q) { return i18n ? i18n.spaced(q) : q; },
         icon: win.hosIcon ? function (n, s) { return win.hosIcon(n, s); } : null,
-        fd: win.HosFrontDoor, location: win.location, history: win.history,
+        fd: win.HosFrontDoor, names: win.HosNames, location: win.location, history: win.history,
         now: function () { return Date.now(); },
         setTimeout: function (f, ms) { return win.setTimeout(f, ms); }, clearTimeout: function (t) { win.clearTimeout(t); },
         // Stops just under the fixed top menu, measured (it is taller when its rows wrap), so a

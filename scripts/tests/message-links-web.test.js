@@ -67,7 +67,7 @@ function loadChat() {
   ctx.self = ctx;
   vm.createContext(ctx);
   for (const rel of ["shared/i18n-en.js", "shared/i18n.js", "shared/safe-markup.js", "shared/events.js", "shared/chat-access.js",
-    "shared/message-links.js", "shared/chat-commands.js", "shared/key-store.js", "chat/app.js", "chat/chat-my-name.js", "chat/chat-messages.js"]) {
+    "shared/message-links.js", "shared/names.js", "shared/chat-commands.js", "shared/key-store.js", "chat/app.js", "chat/chat-my-name.js", "chat/chat-messages.js"]) {
     vm.runInContext(fs.readFileSync(path.join(WEB, rel), "utf8"), ctx, { filename: rel });
   }
   ctx.hosIcon = () => "";
@@ -192,4 +192,19 @@ test("6. a private view shows nothing of the room left behind", async () => {
     const at = js.indexOf(opened);
     assert.ok(at > 0 && js.indexOf("leaveRoomForPrivateView()", at) > at, file + " takes the room's parts away after its view opens");
   }
+});
+
+// The @names in a line (2026-12-22, docs/design/names.md, /shared/names.js mentions): somebody here,
+// in any alphabet and any capitals, a bot's space written as a dash; nobody else, and nothing inside
+// an address. Seen red on the picture's address, which the highlight's markup broke in two.
+test("7. an @name lights up when somebody here goes by it, and never inside an address", () => {
+  const chat = loadChat();
+  chat.set("myName = 'Ada'; peerData = { me: { display_name: 'Ada' }, a: { display_name: '小明' }, b: { display_name: 'Deploy Bot' }, vic: { display_name: 'Vic', role: 'verified' } };");
+  const lit = (text) => [...chat.body(text, VIC).matchAll(/<span class="([^"]*)" data-mention="([^"]*)">@([^<]*)<\/span>/g)].map((m) => (m[1].includes("mention-me") ? "me:" : "") + m[2]);
+  assert.deepStrictEqual(lit("@ADA, @小明你好 and @deploy-bot; not @nobody, @Adam or ada@vic"), ["me:ADA", "小明", "deploy-bot"]);
+  assert.strictEqual(wordsOf(chat.body("Hi @小明, <b>", VIC)), "Hi @小明, <b>");
+  const html = chat.body("https://pics.example/@vic/__a__.png", VIC);
+  assert.ok(html.includes('data-img-url="https://pics.example/@vic/__a__.png"'), html);
+  chat.set("peerData = {};");
+  assert.deepStrictEqual(lit("@anybody here"), ["anybody"], "before the list of people has come");
 });

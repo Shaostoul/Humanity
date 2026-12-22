@@ -223,10 +223,10 @@
     <p data-i18n="front_door.welcome_intro">One free app where anyone can learn to provide for themselves, share what they know, trade and build together. No ads, no email or password, no owner. Pick a name and go straight into the community.</p>
     <p class="fd-welcome-note" data-i18n="front_door.welcome_name_note">Your name is just a label other members see: no password, no email, no profile to fill in. Your computer makes a private signing key so your messages prove they are yours, and the key never leaves this device. Next you are shown a 24-word recovery phrase: that phrase is your account. Until you set up another way back in, such as trusted friends, it is the only one if you lose this device, so write it down when it appears.</p>
     <div class="fd-welcome-form">
-      <input id="fd-welcome-name" class="hos-text" type="text" maxlength="24" autocomplete="nickname"
+      <input id="fd-welcome-name" class="hos-text" type="text" maxlength="160" autocomplete="nickname"
              data-i18n-placeholder="front_door.welcome_name_placeholder" placeholder="Your chosen name (letters, numbers, _ -)"
              data-i18n-aria-label="front_door.welcome_name_label" aria-label="Your chosen name"
-             data-i18n-tip="front_door.welcome_name_hint" data-tip-desc="The name other members see. 1 to 24 letters, numbers, underscores or dashes.">
+             data-i18n-tip="front_door.welcome_name_hint" data-tip-desc="The name other members see. 1 to 24 characters: letters of any one alphabet, numbers, underscores or dashes.">
       <button type="button" class="hos-button primary" id="fd-welcome-join"
               data-i18n-tip="front_door.welcome_join_hint" data-tip-desc="Saves the name on this device and opens the chat, which makes your key and shows your recovery phrase."
               data-i18n="front_door.welcome_join">Join the community</button>
@@ -306,6 +306,7 @@
 </main>
 
 <script src="/shared/front-door.js"></script>
+<script src="/shared/names.js"></script>
 <script src="/pages/index-app.js"></script>
 </body>
 </html>

@@ -20,7 +20,7 @@
 //!   owner's screen until the typed groups matched (the fifth review's H1). A typed set that does
 //!   not match is a warning in words, logged, and that key is refused on that server until the app
 //!   restarts ([`OwnerUi::refused`], per server and key: the sixth review's L1). A name an honest relay could not list is shown as a refused name (core
-//!   `key_card::honest_name`, the third review's M2). No key is exempt (the fourth review's finding
+//!   `names::check`, the third review's M2). No key is exempt (the fourth review's finding
 //!   1): not a friend given a pass (a mutual follow is one click on a name the relay listed), not a
 //!   pinned card, not a key confirmed before;
 //! - every recipient's Kyber768 key comes only from a key card this device checked (signed by that
@@ -539,10 +539,10 @@ pub fn judge(key: &str, asked: Option<key_card::Asked>, typed: &str) -> key_card
 }
 
 /// The name the picker shows for a member the relay listed as `name`: the name itself when an
-/// honest relay could have listed it (core `key_card::honest_name`), else a refused name in words,
+/// honest relay could have listed it (core `names::check`), else a refused name in words,
 /// never the relay's text (it could carry a fingerprint: the third review's M2).
 pub fn shown_name(name: &str) -> String {
-    if key_card::honest_name(name) {
+    if humanity_protocol::names::check(name).is_ok() {
         name.to_string()
     } else {
         t("owner.name_refused").to_string()

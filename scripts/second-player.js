@@ -170,9 +170,8 @@ const APPROACH_SECONDS = 4;
 // A plain walking pace for a person, metres per second.
 const DEFAULT_SPEED = 1.4;
 const DEFAULT_RADIUS = 4;
-// Names the relay accepts (relay.rs: letters, numbers, underscore, dash, at
-// most 24). Checked here so a bad name fails before connecting.
-const NAME_RULE = /^[A-Za-z0-9_-]{1,24}$/;
+// Names the relay accepts, checked here so a bad name fails before connecting.
+const NAMES = require("../web/shared/names.js");
 // The relay adds everyone who signs in to the server's member list for good,
 // EXCEPT names starting AISampleBot, TestBot or SampleBot (relay.rs, the
 // Identify arm, "is_test_bot_name"), which also get purged from the name
@@ -335,7 +334,7 @@ function parseOptions(argv) {
   };
 
   const name = String(raw["--name"] ?? DEFAULT_NAME).trim();
-  if (!NAME_RULE.test(name)) {
+  if (NAMES.check(name) !== "") {
     throw new Error("--name may only hold letters, numbers, _ and -, at most 24 characters");
   }
   const pathKind = String(raw["--path"] ?? "circle").toLowerCase();
@@ -2334,7 +2333,6 @@ module.exports = {
   MAX_SPEED_MPS,
   DEFAULT_NAME,
   TEST_BOT_PREFIX,
-  NAME_RULE,
   parseOptions,
   nameFor,
   makeWalk,

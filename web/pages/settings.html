@@ -1387,11 +1387,11 @@
         <div class="setting-row">
           <div class="setting-label">
             <label for="account-name" data-i18n="settings.account.display_name">Display name</label>
-            <span data-i18n="names.settings_note">The name people see on this server, on what you post now and on what you posted before. Letters A to Z, numbers, - and _, up to 24; a space becomes a dash.</span>
+            <span data-i18n="names.settings_note">The name people see on this server, on what you post now and on what you posted before. Up to 24 characters: letters of any one alphabet, numbers, - and _; a space becomes a dash.</span>
             <span id="account-name-said" role="status" aria-live="polite"></span>
           </div>
           <div style="display:flex;gap:var(--space-md);align-items:center;flex-wrap:wrap;">
-            <input type="text" class="hos-text" id="account-name" maxlength="40" autocomplete="off" data-i18n-tip="settings.account.display_name_hint" data-tip-desc="The name other people see beside your messages. Letters A to Z, numbers, - and _, up to 24; a space becomes a dash. Press Enter or Save to ask for it.">
+            <input type="text" class="hos-text" id="account-name" maxlength="160" autocomplete="off" data-i18n-tip="settings.account.display_name_hint" data-tip-desc="The name other people see beside your messages. Up to 24 characters: letters of any one alphabet, numbers, - and _; a space becomes a dash. Press Enter or Save to ask for it.">
             <button class="hos-button primary" id="account-name-save" data-i18n="common.save" data-i18n-tip="settings.account.display_name_save_hint" data-tip-desc="Keeps the name you typed and tells the server, so other people see it from now on.">Save</button>
           </div>
         </div>
@@ -2291,8 +2291,10 @@
 <script src="/shared/pq-relay-auth.js?v=2026122240"></script>
 <!-- Your notes and log, sealed, which Export / Import carries as they are (2026-12-18). -->
 <script src="/shared/notes-store.js?v=2026121801"></script>
-<script src="/shared/key-card.js?v=2026122201"></script>
+<script src="/shared/key-card.js?v=2026122251"></script>
 <script src="/shared/own-fingerprint.js?v=2"></script>
+<!-- What a name may be, in any alphabet: Account, and the mentions rule (notify-rules.js). -->
+<script src="/shared/names.js"></script>
 <!-- The wallet key, derived from the identity seed under its own label (Wallet section) -->
 <script src="/shared/wallet.js"></script>
 <!-- Settings > Privacy (BUG-237, 2026-11-03): the levels and how a choice is kept
@@ -2306,7 +2308,7 @@
 <script src="/shared/puzzle.js?v=2"></script>
 <script src="/shared/relay-session.js?v=2026122201"></script>
 <script src="/shared/privacy-tiers.js?v=1"></script>
-<script src="/pages/settings-account.js?v=2026122241"></script>
+<script src="/pages/settings-account.js?v=2026122251"></script>
 <script src="/pages/settings-privacy.js?v=20261221"></script>
 <script src="/shared/chat-commands.js?v=1"></script>
 <script src="/shared/defaults.js"></script>

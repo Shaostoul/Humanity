@@ -261,7 +261,23 @@ Each line is written the way a player would hear it; the release notes and
 - The words about canning, dried beans, cassava, rehydration salts and wounds were checked against official sources and corrected.
 - Voice rooms follow their channel's reading rule.
 
+### v0.1597.0 (22 December 2026)
+
+- Mining is real: drones bring home rock, the refinery takes it apart, and 3D printers in the home turn the metal, plastic, glass and ceramic into 128 tools, pots, knives, buckets and parts. Everything adds up by weight.
+- Any machine takes a list and works through it, also while you are away. A mining tug brings about 8 tonnes a trip, and the ship's dock prints whole vehicles.
+- A town centre on Main Street with a town hall and a square, the first covered walk of shops, and two more gardens for homes.
+- House fronts and garden walls are lit by day, where they were black at noon under the roof.
+- Colony shows the air of your home's ring, and your garden breathes the same air.
+- The first alien attacker can be tried from the Cheats page: it runs in and bites, and a shut door keeps it out. Nothing attacks by itself yet.
+- The website's Wallet shows a Solana balance, history and tokens again. Sending is off until a server's owner turns it on, and trading is gone from the page, with the reason written there.
+- The website's menu, the Library's documents and the first run speak Simplified Chinese too.
+- Every poison in the chemistry tables says to get medical help at once, checked against official sources.
+- Protect Key on the website leaves no readable copy of your key in the browser.
+
 ### Next release
+
+- A name can be written in any alphabet, one alphabet a name, and cannot pass for somebody else's.
+- Arabic and Hebrew messages read from the right.
 
 
 ### Outreach

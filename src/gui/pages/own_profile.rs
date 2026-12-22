@@ -192,7 +192,7 @@ pub(crate) fn current_server(state: &GuiState) -> String {
 /// without regard to case, as the server holds them.
 pub(crate) fn names_socket(val: &serde_json::Value, socket_name: &str) -> bool {
     !socket_name.is_empty()
-        && val.get("name").and_then(|v| v.as_str()).is_some_and(|n| n.to_lowercase() == socket_name.to_lowercase())
+        && val.get("name").and_then(|v| v.as_str()).is_some_and(|n| humanity_protocol::names::same(n, socket_name))
 }
 
 /// This person's own complete copy, from a `profile_data` frame that is one: it names them and

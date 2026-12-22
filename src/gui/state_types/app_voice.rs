@@ -9,7 +9,7 @@
 //! (widgets/app_line.rs, the HUD's chat feed) takes the `AppVoice`, never words.
 //!
 //! An argument that came from the network is a [`Relayed`], and a `Relayed` is never written out
-//! raw (it has no accessor for its text): a name goes through `honest_name` (a name an honest relay
+//! raw (it has no accessor for its text): a name goes through `names::check` (a name an honest relay
 //! could list, else the refused-name words), any other text becomes one short line in quotation
 //! marks, marked as the server's words. The only other arguments are a number this device counted
 //! and another key's words, and a frame can choose neither.
@@ -72,11 +72,11 @@ impl Relayed {
     }
 
     /// As a name in the app's words: itself when an honest relay could have listed it
-    /// (humanity_protocol::key_card::honest_name: 1 to 24 letters, digits, `_` or `-`, none of the
-    /// app's or the server's own names), else the refused-name words. The website's twin is app.js
+    /// (humanity_protocol::names::check: 1 to 24 letters of one alphabet, digits, `_` or `-`, none of
+    /// the app's or the server's own names), else the refused-name words. The website's twin is app.js
     /// `shownName`.
     pub fn as_name(&self) -> String {
-        if key_card::honest_name(&self.0) {
+        if humanity_protocol::names::check(&self.0).is_ok() {
             self.0.clone()
         } else {
             t("owner.name_refused").to_string()

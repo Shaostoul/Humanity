@@ -575,6 +575,7 @@ impl Storage {
             return Ok(Revoked::PrefixTooShort);
         }
         self.with_conn(|conn| {
+            let name = &super::names::as_held(conn, name)?;
             if !super::messages::holds_name_on(conn, name, caller)? {
                 return Ok(Revoked::NotHolder);
             }
@@ -608,6 +609,7 @@ impl Storage {
     pub fn release_name(&self, name: &str) -> Result<usize, rusqlite::Error> {
         let until = super::now_millis() as i64 + RELEASE_HOLD_MS;
         self.with_conn(|conn| {
+            let name = &super::names::as_held(conn, name)?;
             conn.execute(
                 "INSERT OR REPLACE INTO name_release_holds (name, public_key, until_ms)
                  SELECT ?1, public_key, ?2 FROM registered_names WHERE name = ?1 COLLATE NOCASE",
@@ -630,8 +632,14 @@ impl Storage {
     pub fn lift_release_holds(&self, name: &str) -> Result<usize, rusqlite::Error> {
         let now = super::now_millis() as i64;
         self.with_conn(|conn| {
-            conn.execute("DELETE FROM name_release_holds WHERE name = ?1 COLLATE NOCASE AND until_ms <= ?2", params![name, now])?;
-            conn.execute("DELETE FROM name_release_holds WHERE name = ?1 COLLATE NOCASE", params![name])
+            conn.execute("DELETE FROM name_release_holds WHERE until_ms <= ?1", params![now])?;
+            let mut stmt = conn.prepare("SELECT DISTINCT name FROM name_release_holds")?;
+            let held: Vec<String> = stmt.query_map([], |r| r.get(0))?.collect::<Result<_, _>>()?;
+            let mut lifted = 0;
+            for held in held.iter().filter(|h| humanity_protocol::names::same(h, name)) {
+                lifted += conn.execute("DELETE FROM name_release_holds WHERE name = ?1", params![held])?;
+            }
+            Ok(lifted)
         })
     }
 
@@ -639,6 +647,7 @@ impl Storage {
     pub fn keys_for_name(&self, name: &str) -> Result<Vec<String>, rusqlite::Error> {
         // Read-only: SELECT + query_map. Read pool.
         self.with_read_conn(|conn| {
+            let name = super::names::as_held(conn, name)?;
             let mut stmt = conn.prepare(
                 "SELECT public_key FROM registered_names WHERE name = ?1 COLLATE NOCASE"
             )?;
@@ -654,6 +663,7 @@ impl Storage {
     pub fn keys_for_name_detailed(&self, name: &str) -> Result<Vec<(String, Option<String>, i64)>, rusqlite::Error> {
         // Read-only: SELECT + query_map. Read pool.
         self.with_read_conn(|conn| {
+            let name = super::names::as_held(conn, name)?;
             let mut stmt = conn.prepare(
                 "SELECT public_key, label, (SELECT MIN(f.registered_at) FROM registered_names f WHERE f.public_key = rn.public_key) AS since
                  FROM registered_names rn WHERE name = ?1 COLLATE NOCASE ORDER BY since, rowid"
@@ -669,6 +679,7 @@ impl Storage {
     pub fn label_key(&self, name: &str, public_key: &str, label: &str) -> Result<bool, rusqlite::Error> {
         self.with_conn(|conn| {
             let label_val = if label.is_empty() { None } else { Some(label) };
+            let name = super::names::as_held(conn, name)?;
             let count = conn.execute(
                 "UPDATE registered_names SET label = ?1 WHERE name = ?2 COLLATE NOCASE AND public_key = ?3",
                 params![label_val, name, public_key],

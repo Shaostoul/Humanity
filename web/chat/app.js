@@ -555,19 +555,22 @@ function showLinkPreviewPicture(btn) {
 }
 
 // Event delegation: handle clicks on image placeholders (data-img-url).
-// Resolve a mention name to a known peer's public key (case-insensitive match
-// on either display_name or name). Returns null if no user is known by that
-// name, so a mention of a stranger simply does nothing on click.
+/** A person's name as a mention writes it, folded (/shared/names.js): a bot's spaces are dashes. */
+function mentionName(p) {
+  return HosNames.folded(String((p && (p.display_name || p.name)) || '').replace(/ /g, '-'));
+}
+
+/** The key of the person a mention names, in any capitals; null when nobody here goes by it, so a
+ *  mention of a stranger does nothing on click. */
 function resolveMentionKey(name) {
-  if (!name || typeof peerData === 'undefined' || !peerData) return null;
-  const target = name.toLowerCase();
-  for (const key in peerData) {
-    const p = peerData[key];
-    if (!p) continue;
-    const dn = (p.display_name || p.name || '').toLowerCase();
-    if (dn && dn === target) return key;
-  }
-  return null;
+  const target = name ? HosNames.folded(name) : '';
+  if (!target) return null;
+  return Object.keys(peerData).find((key) => mentionName(peerData[key]) === target) || null;
+}
+
+/** Whether somebody here goes by `name`, given folded. */
+function goesByHere(name) {
+  return resolveMentionKey(name) !== null;
 }
 
 // On mobile data with Tap to load, a room picture's placeholder says its name and size
@@ -606,14 +609,15 @@ document.getElementById('messages').addEventListener('click', function(e) {
 // `how` is 'enter' only from the login screen's Enter (index.html, chat-ui.js); see
 // signUpAgainChoice.
 async function connect(how) {
-  myName = document.getElementById('name-input').value.trim() || 'Anonymous';
+  myName = HosNames.tidy(document.getElementById('name-input').value) || 'Anonymous';
   pendingLinkCode = document.getElementById('link-code-input').value.trim() || null;
   pendingInviteCode = document.getElementById('invite-code-input').value.trim() || null;
 
-  // Validate name: only ASCII letters, numbers, underscores, dashes. Max 24 chars.
-  if (!/^[A-Za-z0-9_-]{1,24}$/.test(myName)) {
+  // What the name itself can say is said here (/shared/names.js); who holds it, the server says.
+  const refused = HosNames.check(myName);
+  if (refused) {
     const errEl = document.getElementById('login-error');
-    errEl.textContent = i18n.t('chat.login.name_rule');
+    errEl.textContent = i18n.t('names.refused.' + refused);
     errEl.style.display = 'block';
     return;
   }
@@ -1931,7 +1935,7 @@ async function handleMessage(msg) {
         // my devices) is taken into the stored profile while no change of mine waits here
         // (chat-profile.js adoptOwnProfile, BUG-195; it used to fill only an empty store, and
         // every connect pushed the store back over a newer change made elsewhere).
-        if (msg.name.toLowerCase() === myName.toLowerCase()) {
+        if (HosNames.same(msg.name, myName)) {
           if (typeof adoptOwnProfile === 'function') adoptOwnProfile(msg);
           // "Accept files from" (Files in messages): sent if a choice here is waiting, taken if
           // another device chose (chat-profile.js).
@@ -3096,13 +3100,13 @@ function addServerMessage(text) {
 
 /**
  * A name from the network, for the app's own words ("Ada hung up"): shown as sent only when an
- * honest relay could have listed it (/shared/key-card.js honestName: 1 to 24 letters, digits, _ or
+ * honest relay could have listed it (/shared/names.js check: letters of one alphabet, digits, _ or
  * -, and none of the app's or the server's own names), else the refused-name words, so no relay can
  * write a sentence into the app's voice through a name (the owner branch's seventh review, H1 (c)).
  */
 function shownName(name) {
-  const K = window.HosKeyCard;
-  return K && typeof K.honestName === 'function' && K.honestName(name) ? String(name) : i18n.t('owner.name_refused');
+  const N = window.HosNames;
+  return N && N.check(name) === '' ? String(name) : i18n.t('owner.name_refused');
 }
 
 /** Text the server wrote, as one line: every run of white space (a line break included) one space. */
@@ -4120,11 +4124,10 @@ function formatBody(text, fromKey) {
     return FILE_CARD_PLACEHOLDER + (fileCards.length - 1) + FILE_CARD_PLACEHOLDER;
   });
 
-  // Image URLs → collapsed image placeholders.
-  if (!plainLinks) safe = safe.replace(
-    IMAGE_LINK_RE,
-    '<span class="img-placeholder" data-img-url="$1">' + hosIcon('image', 14) + ' ' + lineWord(() => i18n.t('chat.message.image_click')) + '</span>'
-  );
+  // Image URLs → collapsed image placeholders, set aside like the links: `__` or `@name` in a
+  // picture's address broke it in two until 2026-12-22, and the picture never loaded.
+  if (!plainLinks) safe = safe.replace(IMAGE_LINK_RE, (match, url) => holdLink(
+    '<span class="img-placeholder" data-img-url="' + url + '">' + hosIcon('image', 14) + ' ' + lineWord(() => i18n.t('chat.message.image_click')) + '</span>'));
 
   // Step 4: Markdown formatting.
   // __bold__ or **bold**
@@ -4140,11 +4143,13 @@ function formatBody(text, fromKey) {
   // @mentions, highlight usernames. The data-mention carries the raw name so a
   // delegated click handler (see the #messages listener) can open that user,
   // matching native (native opens the user's modal on mention click).
-  safe = safe.replace(/@([A-Za-z0-9_-]+)/g, (match, name) => {
-    const isMe = myName && name.toLowerCase() === myName.toLowerCase();
-    const cls = isMe ? 'mention mention-me' : 'mention';
-    return `<span class="${cls}" data-mention="${esc(name)}">@${esc(name)}</span>`;
-  });
+  // Before the list of people has come, each is taken at its longest.
+  const me = HosNames.folded(myName || '');
+  const listed = Object.keys(peerData).length > 0;
+  for (const m of HosNames.mentions(safe, (n) => !listed || n === me || goesByHere(n)).reverse()) {
+    const cls = HosNames.folded(m.name) === me ? 'mention mention-me' : 'mention';
+    safe = safe.slice(0, m.start) + `<span class="${cls}" data-mention="${esc(m.name)}">@${esc(m.name)}</span>` + safe.slice(m.end);
+  }
 
   // Step 5: Process line-level formatting (quotes, lists).
   const lines = safe.split('\n');

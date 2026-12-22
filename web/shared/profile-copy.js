@@ -54,8 +54,6 @@
   const COPY_TAG = 'hum/profile/v1';
   /** The longest bio, in characters. */
   const BIO_MAX_CHARS = 280;
-  /** The longest name, in bytes (names are ASCII: letters, digits, `_` and `-`). */
-  const NAME_MAX_BYTES = 24;
   /** Each link set (a JSON object, /shared/profile-links.js), in bytes. 1,024 until 2026-11-29. */
   const LINKS_MAX_BYTES = 2048;
   /** An avatar or banner link, in bytes. */
@@ -220,6 +218,13 @@
     return null;
   }
 
+  /** The name rules (/shared/names.js): the page's, loaded before this script, or the file beside it
+   *  under Node. */
+  function nameRules() {
+    if (root && root.HosNames) return root.HosNames;
+    return typeof require === 'function' ? require('./names.js') : null;
+  }
+
   /**
    * Is the text one link set a save keeps (2026-11-29, profile_copy.rs fields_refusal; until then
    * any JSON object). Without the rules nothing passes, so nothing over the relay's rules is signed.
@@ -238,7 +243,8 @@
       const w = withdrawal();
       return keys.every((k) => c[k] === w[k]);
     }
-    const nameOk = utf8Bytes(c.name) <= NAME_MAX_BYTES && /^[A-Za-z0-9_-]*$/.test(c.name);
+    const N = nameRules();
+    const nameOk = !!N && N.check(c.name) === '';
     const bioOk = chars(c.bio) <= BIO_MAX_CHARS && !/[<>]/.test(c.bio);
     const socialsOk = linksOk(c.socials);
     const linkOk = (s, max) => utf8Bytes(s) <= max && (s === '' || s.startsWith('https://'));
@@ -257,7 +263,7 @@
   }
 
   const api = {
-    FIELDS_FOR_FRIENDS, COPY_TAG, BIO_MAX_CHARS, NAME_MAX_BYTES, LINKS_MAX_BYTES, PICTURE_LINK_MAX_BYTES,
+    FIELDS_FOR_FRIENDS, COPY_TAG, BIO_MAX_CHARS, LINKS_MAX_BYTES, PICTURE_LINK_MAX_BYTES,
     WEBSITE_MAX_BYTES, PRONOUNS_MAX_CHARS, LOCATION_MAX_CHARS, KEY_HEX_LEN, SIGNATURE_HEX_LEN, MAX_AHEAD_MS,
     DIRECTORY_LISTED, DIRECTORY_UNLISTED, listed, unlisted, keptForFriends, withdrawal, isWithdrawal, publicCopy, copyText, nextCopyTime,
     chars, utf8Bytes, isKeyText, isSignatureText, fieldsWithinLimits, withinLimits,

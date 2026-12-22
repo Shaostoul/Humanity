@@ -53,6 +53,16 @@ What a person sees: nothing yet. Every plant and animal in the game's files now 
 asleep and what it needs to live again (`data/ship/gene_vault.ron`). Updated in the commit: gene-vault.md,
 FEATURES.md, modding-basics.md, tuning-numbers.md. Out of date: nothing known.
 
+### 2026-12-22, names in any alphabet
+
+What a person sees: a name may be written in any alphabet (小明, محمد, Ада), one alphabet a name, up to 24
+characters. One that mixes two, or only looks like a name somebody else has on that server, is refused with the
+reason, on both apps. `@name` works for names holding a `-`, in push messages too, and beside Chinese or Japanese
+words written with no spaces. In the game a character's own name shows unless it passes for somebody else's. On the website an Arabic
+or Hebrew message now reads from the right.
+Updated in the commit: FEATURES.md, names.md, accounts-on-a-server.md, hide-and-keep.md, onboarding.md. Out of
+date: any user guide or help text that says a name is A to Z (none found by a search for it).
+
 ### 2026-12-22, "The light in the shade on the ship's deck" (ship generator rung 3f)
 
 What a person sees: at noon the neighbours' house fronts, garden walls and the undersides of their

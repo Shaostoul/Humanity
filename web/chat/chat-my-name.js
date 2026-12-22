@@ -31,7 +31,7 @@ function takeMyName(msg) {
     appLine('names.changed', { name: appArg.name(msg.name), was: appArg.name(msg.was) });
   } else if (msg.asked && asked) {
     appLine('names.same', { name: appArg.name(msg.name) });
-  } else if (!msg.asked && msg.name && entered && entered.toLowerCase() !== msg.name.toLowerCase()) {
+  } else if (!msg.asked && msg.name && entered && !HosNames.same(entered, msg.name)) {
     appLine('names.known_as', { name: appArg.name(msg.name) });
   }
 }
@@ -39,9 +39,11 @@ function takeMyName(msg) {
 /** Why a name was refused, in the app's words (each key written out: app-line-key-web.test.js). */
 function sayRefused(why) {
   switch (why) {
+    case 'alike': appLine('names.refused.alike'); break;
     case 'form': appLine('names.refused.form'); break;
     case 'held': appLine('names.refused.held'); break;
     case 'locked': appLine('names.refused.locked'); break;
+    case 'mixed': appLine('names.refused.mixed'); break;
     case 'reserved': appLine('names.refused.reserved'); break;
     case 'taken': appLine('names.refused.taken'); break;
     case 'too_many': appLine('names.refused.too_many'); break;

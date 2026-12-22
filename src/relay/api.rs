@@ -96,27 +96,23 @@ pub struct MessagesResponse {
 }
 
 /// What a bot whose name breaks the bot-name rule is told.
-pub const BOT_NAME_REFUSED: &str = "A bot's name must be 1 to 24 plain letters, digits, _ or -, with single spaces between words. Nothing was sent.";
+pub const BOT_NAME_REFUSED: &str = "A bot's name must be 1 to 24 letters of one alphabet, digits, _ or -, with single spaces between words. Nothing was sent.";
 
-/// Why the bot route refuses `name`, or None when it is taken: none of the app's or the server's own
-/// names in any lookalike, spaces ignored for that comparison ("S y s t e m"), and only plain ASCII
-/// letters, digits, `_`, `-` and single spaces between words (the eighth review: a Cyrillic
-/// "S\u{0443}stem" passed as itself). Bots keep the space a person's name does not allow, because
-/// bots are registered only by whoever holds the server's bot secret and the existing ones have one
-/// ("Deploy Bot" posts every release to #announcements, the front door's cards are read from its key
-/// `bot_deploy_bot`, and "Disk Guard" sends the server's disk alerts; the ninth review found round 9's
-/// person-name rule would refuse both, silently, since their senders ignore an HTTP 400).
+/// Why the bot route refuses `name`, or None when it is taken: a person's name (core
+/// `names::check`), with single spaces between words, each counting as the `-` a person would
+/// write. Bots keep the space a person's name does not allow, because bots are registered only by
+/// whoever holds the server's bot secret and the existing ones have one ("Deploy Bot" posts every
+/// release to #announcements, the front door's cards are read from its key `bot_deploy_bot`, and
+/// "Disk Guard" sends the server's disk alerts; the ninth review found round 9's person-name rule
+/// would refuse both, silently, since their senders ignore an HTTP 400).
 pub fn bot_name_refusal(name: &str) -> Option<&'static str> {
-    if humanity_protocol::key_card::reserved_name(name) || humanity_protocol::key_card::reserved_name(&name.replace(' ', "")) {
-        return Some(crate::relay::handlers::live_conns::RESERVED_NAME_REFUSED);
-    }
-    let len = name.chars().count();
-    let plain = name.chars().all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '-' || c == ' ');
+    use humanity_protocol::names::{check, Refusal};
     let spaced = !name.starts_with(' ') && !name.ends_with(' ') && !name.contains("  ");
-    if !(1..=24).contains(&len) || !plain || !spaced {
-        return Some(BOT_NAME_REFUSED);
+    match check(&name.replace(' ', "-")) {
+        Err(Refusal::Reserved) => Some(crate::relay::handlers::live_conns::RESERVED_NAME_REFUSED),
+        Ok(()) if spaced => None,
+        _ => Some(BOT_NAME_REFUSED),
     }
-    None
 }
 
 /// A bot's key from its name, spaces as `_` ("Deploy Bot" is `bot_deploy_bot`): what the bot route
@@ -159,8 +155,8 @@ pub async fn post_as_bot(state: &Arc<RelayState>, channel: &str, from_name: &str
     // This allows bots (e.g., Heron) to post to read-only channels like #todo.
 
     // The app's and the server's own names are nobody's, a bot's included (the owner branch's
-    // seventh review, H1 (b)), and a bot's name is plain ASCII letters, digits, _ or - with single
-    // spaces between words ([`bot_name_refusal`]; the eighth review: only the ASCII letters were
+    // seventh review, H1 (b)), and a bot's name is held to a person's rule, with single spaces
+    // between words ([`bot_name_refusal`]; the eighth review: only the ASCII letters were
     // checked while the whole name was registered, so a Cyrillic "S\u{0443}stem" passed as itself).
     if let Some(why) = bot_name_refusal(from_name) {
         return Err((StatusCode::BAD_REQUEST, why.to_string()));

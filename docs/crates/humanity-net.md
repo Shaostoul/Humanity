@@ -18,7 +18,7 @@ the relay rather than on top of it.
   - `feature = "native"`: `net/`
 - **Size:** 43,260 lines in 82 files, 7,230 of them in 25 test files.
 - **Gates inside its files** (`#[cfg]` attributes in non-test code, by the feature they name): `native` 58.
-- **May use** (the plan): core, protocol. **Uses today** (references in non-test code): core 118, protocol 78.
+- **May use** (the plan): core, protocol. **Uses today** (references in non-test code): core 118, protocol 79.
 - **May be used by** (the plan): gui, engine, base, app. **Used today by:** gui 697, engine 73, base 12.
 - **Wrong-way references:** 0 in code; 0 in test code. `node scripts/check-crate-layers.js` fails on any that appears.
 - **Its lib tests:** 408 tests, and this runs exactly them, checked against every test's name (a libtest filter matches anywhere in a test's name, so each `--skip` drops another crate's module whose name holds a filter):

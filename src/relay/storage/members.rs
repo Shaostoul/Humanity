@@ -35,6 +35,18 @@ pub struct MemberRecord {
 const MEMBER_DIR_JOIN: &str = " FROM server_members m LEFT JOIN profiles p ON m.name = p.name COLLATE NOCASE \
      AND EXISTS (SELECT 1 FROM registered_names r WHERE r.public_key = m.public_key AND r.name = m.name COLLATE NOCASE) ";
 const MEMBER_DIR_VISIBLE: &str = "(json_extract(p.privacy, '$.directory') = 'listed')";
+/// A member a search finds, by a part of their name or key; ?1 and ?2 are [`search_patterns`].
+const MEMBER_DIR_MATCHES: &str = "(m.name LIKE ?1 OR m.public_key LIKE ?1 OR EXISTS (SELECT 1 FROM registered_names r \
+     WHERE r.public_key = m.public_key AND r.name = m.name COLLATE NOCASE AND r.look_small LIKE ?2))";
+
+/// What a search for `q` compares with: `q` itself, in any capitals from A to Z, which are all the
+/// database knows; and, when it holds other letters, its look in small letters, which finds "Ада"
+/// by "ада" (storage/names.rs).
+fn search_patterns(q: &str) -> [String; 2] {
+    let typed = format!("%{q}%");
+    let look = if q.is_ascii() { typed.clone() } else { format!("%{}%", humanity_protocol::names::looks(q)[1]) };
+    [typed, look]
+}
 /// A directory member's role, as the relay enforces it (2026-12-19): the role table
 /// (`user_roles`, what `set_role` writes and `get_role` reads) first, and the member row's own
 /// `role` only for a key the role table has nothing for. The member row's `role` is written once,
@@ -207,6 +219,7 @@ impl Storage {
     /// empty key in `registered_names` so key-based kick no-op'd.
     pub fn delete_registered_names_by_name(&self, name: &str) -> Result<usize, rusqlite::Error> {
         self.with_conn(|conn| {
+            let name = &super::names::as_held(conn, name)?;
             let changed = conn.execute(
                 "DELETE FROM registered_names WHERE name = ?1 COLLATE NOCASE",
                 params![name],
@@ -228,14 +241,14 @@ impl Storage {
         // query_map + collect). Member listing is a hot read; use the pool.
         self.with_read_conn(|conn| {
             if let Some(q) = search {
-                let pattern = format!("%{}%", q);
                 let sql = format!(
                     "SELECT m.public_key, m.name, {MEMBER_DIR_ROLE}, m.joined_at, m.last_seen{MEMBER_DIR_JOIN}\
-                     WHERE (m.name LIKE ?1 OR m.public_key LIKE ?1) AND {MEMBER_DIR_VISIBLE} \
-                     ORDER BY m.joined_at DESC LIMIT ?2 OFFSET ?3"
+                     WHERE {MEMBER_DIR_MATCHES} AND {MEMBER_DIR_VISIBLE} \
+                     ORDER BY m.joined_at DESC LIMIT ?3 OFFSET ?4"
                 );
+                let [typed, look] = search_patterns(q);
                 let mut stmt = conn.prepare(&sql)?;
-                let rows = stmt.query_map(params![pattern, limit as i64, offset as i64], |row| {
+                let rows = stmt.query_map(params![typed, look, limit as i64, offset as i64], |row| {
                     Ok(MemberRecord {
                         public_key: row.get(0)?,
                         name: row.get(1)?,
@@ -337,12 +350,9 @@ impl Storage {
         // get_members so the total matches the listed rows (no phantom pages).
         self.with_read_conn(|conn| {
             if let Some(q) = search {
-                let pattern = format!("%{}%", q);
-                let sql = format!(
-                    "SELECT COUNT(*){MEMBER_DIR_JOIN}\
-                     WHERE (m.name LIKE ?1 OR m.public_key LIKE ?1) AND {MEMBER_DIR_VISIBLE}"
-                );
-                conn.query_row(&sql, params![pattern], |row| row.get(0))
+                let sql = format!("SELECT COUNT(*){MEMBER_DIR_JOIN}WHERE {MEMBER_DIR_MATCHES} AND {MEMBER_DIR_VISIBLE}");
+                let [typed, look] = search_patterns(q);
+                conn.query_row(&sql, params![typed, look], |row| row.get(0))
             } else {
                 let sql = format!("SELECT COUNT(*){MEMBER_DIR_JOIN}WHERE {MEMBER_DIR_VISIBLE}");
                 conn.query_row(&sql, [], |row| row.get(0))

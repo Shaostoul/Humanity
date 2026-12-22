@@ -356,7 +356,7 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, place
                         if let Some(at_pos) = text.rfind('@') {
                             let after_at = &text[at_pos + 1..];
                             // No whitespace after the @ means we're still typing the mention.
-                            if !after_at.contains(char::is_whitespace) && after_at.len() < 32 {
+                            if !after_at.contains(char::is_whitespace) && after_at.len() <= humanity_protocol::names::BYTES_MAX {
                                 Some(after_at.to_string())
                             } else {
                                 None
@@ -371,11 +371,13 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, place
                     let mut mention_took_enter = false;
 
                     if let Some(partial) = mention_partial {
-                        let partial_lower = partial.to_lowercase();
+                        // A bot's name may hold spaces; a mention writes each as `-`.
+                        let folded = humanity_protocol::names::folded;
+                        let typed = folded(&partial);
                         let matches: Vec<String> = state.chat.chat_users.iter()
-                            .filter(|u| u.name.to_lowercase().starts_with(&partial_lower))
+                            .map(|u| u.name.replace(' ', "-"))
+                            .filter(|name| folded(name).starts_with(&typed))
                             .take(8)
-                            .map(|u| u.name.clone())
                             .collect();
 
                         // NOTE: no `response.has_focus()` gate — clicking a

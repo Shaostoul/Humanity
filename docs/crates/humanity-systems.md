@@ -19,13 +19,13 @@ core, ship and terrain, draws nothing, and the server compiles it too.
 - **Owns** all of `crates/humanity-systems/`, a crate of its own since the crate split cut it (`scripts/crate-layers.json` gives its `dir`; the rung is in `docs/design/crate-split.md`); the modules its `lib.rs` declares, by the gate each compiles under:
   - no gate (every build): `crates/humanity-systems/src/surface_walk.rs`, `crates/humanity-systems/src/surface_move.rs`, `crates/humanity-systems/src/persistence.rs` + `crates/humanity-systems/src/persistence/`, `crates/humanity-systems/src/time.rs`, `crates/humanity-systems/src/sim_seed.rs`, `crates/humanity-systems/src/notices.rs`, `crates/humanity-systems/src/farming/`, `crates/humanity-systems/src/construction/`, `crates/humanity-systems/src/door_anim.rs`, `crates/humanity-systems/src/inventory/`, `crates/humanity-systems/src/encumbrance.rs`, `crates/humanity-systems/src/machine_levels.rs`, `crates/humanity-systems/src/combat/`, `crates/humanity-systems/src/quests/`, `crates/humanity-systems/src/crafting/`, `crates/humanity-systems/src/pulley/`, `crates/humanity-systems/src/vehicles/`, `crates/humanity-systems/src/livestock.rs`, `crates/humanity-systems/src/animal_care.rs`, `crates/humanity-systems/src/home_view/`, `crates/humanity-systems/src/home_actions/`, `crates/humanity-systems/src/abilities.rs`, `crates/humanity-systems/src/ai/`, `crates/humanity-systems/src/skills/`, `crates/humanity-systems/src/ecology.rs`, `crates/humanity-systems/src/economy/`, `crates/humanity-systems/src/player.rs`, `crates/humanity-systems/src/interaction.rs`, `crates/humanity-systems/src/weather.rs`, `crates/humanity-systems/src/weather_events.rs`, `crates/humanity-systems/src/hydrology.rs`, `crates/humanity-systems/src/atmosphere.rs`, `crates/humanity-systems/src/body_environment.rs`, `crates/humanity-systems/src/env_layer1.rs`, `crates/humanity-systems/src/precipitation.rs`, `crates/humanity-systems/src/disasters.rs`, `crates/humanity-systems/src/electrical.rs`, `crates/humanity-systems/src/plumbing.rs`, `crates/humanity-systems/src/solar.rs`, `crates/humanity-systems/src/fire.rs`, `crates/humanity-systems/src/status_effects.rs`, `crates/humanity-systems/src/flight.rs`, `crates/humanity-systems/src/food.rs`, `crates/humanity-systems/src/cooking.rs`, `crates/humanity-systems/src/preserving.rs`, `crates/humanity-systems/src/intake.rs`, `crates/humanity-systems/src/body_heat.rs`, `crates/humanity-systems/src/illness.rs`, `crates/humanity-systems/src/treatment.rs`, `crates/humanity-systems/src/medbay.rs`, `crates/humanity-systems/src/wounds.rs`, `crates/humanity-systems/src/falls.rs`, `crates/humanity-systems/src/sleep.rs`, `crates/humanity-systems/src/death_pack.rs`, `crates/humanity-systems/src/fluids.rs`, `crates/humanity-systems/src/words.rs`, `crates/humanity-systems/src/mining.rs`, `crates/humanity-systems/src/hauler.rs`, `crates/humanity-systems/src/yard.rs`, `crates/humanity-systems/src/printing.rs`, `crates/humanity-systems/src/feedstock.rs`, `crates/humanity-systems/src/recycling.rs`, `crates/humanity-systems/src/refining.rs`, `crates/humanity-systems/src/governance.rs`, `crates/humanity-systems/src/docking.rs`, `crates/humanity-systems/src/aging.rs`, `crates/humanity-systems/src/creative_arts.rs`, `crates/humanity-systems/src/geology.rs`, `crates/humanity-systems/src/oceanography.rs`, `crates/humanity-systems/src/astronomy.rs`, `crates/humanity-systems/src/manufacturing.rs`, `crates/humanity-systems/src/waste.rs`, `crates/humanity-systems/src/genetics.rs`, `crates/humanity-systems/src/transportation.rs`, `crates/humanity-systems/src/offline.rs`, `crates/humanity-systems/src/self_sufficiency.rs`, `crates/humanity-systems/src/grow_machines.rs`, `crates/humanity-systems/src/life_support.rs`, `crates/humanity-systems/src/ship_air.rs`, `crates/humanity-systems/src/bad_air.rs`, `crates/humanity-systems/src/ship_power.rs`, `crates/humanity-systems/src/ship_meals.rs`
   - test builds only: `crates/humanity-systems/src/day_energy_tests.rs`, `crates/humanity-systems/src/crossing_tests/`
-- **Size:** 97,921 lines in 185 files, 17,873 of them in 52 test files.
+- **Size:** 98,639 lines in 187 files, 18,155 of them in 53 test files.
 - **Line budgets** (`tests/file_size_ratchet.rs`, in `just lints`; lines now of the budget, closest first): `crates/humanity-systems/src/surface_walk.rs` 462 of 474.
 - **Gates inside its files** (`#[cfg]` attributes in non-test code, by the feature they name): `native` 9, `test-support` 8.
-- **May use** (the plan): core, ship, terrain. **Uses today** (references in non-test code): core 592, ship 38, terrain 7.
-- **May be used by** (the plan): relay, gui, engine, base, app. **Used today by:** engine 748, gui 255, relay 16.
+- **May use** (the plan): core, ship, terrain. **Uses today** (references in non-test code): core 594, ship 42, terrain 7.
+- **May be used by** (the plan): relay, gui, engine, base, app. **Used today by:** engine 752, gui 255, relay 16.
 - **Wrong-way references:** 0 in code; 0 in test code. `node scripts/check-crate-layers.js` fails on any that appears.
-- **Its lib tests:** 1,043 tests, and this runs exactly them, checked against every test's name:
+- **Its lib tests:** 1,052 tests, and this runs exactly them, checked against every test's name:
 
 ```
 just test-lib --crate humanity-systems
@@ -38,8 +38,8 @@ just test-lib --crate humanity-systems
 | `inventory::ItemRegistry` | 36 | engine 28, gui 8 |
 | `inventory::placed::PlacedItem` | 25 | engine 17, gui 8 |
 | `persistence::live_save::active_home` | 16 | engine 12, gui 4 |
+| `construction::BlueprintRegistry` | 12 | engine 11, relay 1 |
 | `construction` | 11 | engine 11 |
-| `construction::BlueprintRegistry` | 11 | engine 10, relay 1 |
 | `inventory::Inventory` | 11 | engine 11 |
 | `persistence::saves_dir` | 11 | engine 6, gui 4, relay 1 |
 | `inventory::TransferOp` | 9 | gui 5, engine 4 |
@@ -51,7 +51,7 @@ just test-lib --crate humanity-systems
 | `grow_machines::GrowMedium` | 8 | engine 5, gui 3 |
 | `inventory::stack_limit` | 8 | engine 8 |
 
-And 484 more items, 830 references (`node scripts/crate-cards.js --interface humanity-systems` lists them all).
+And 487 more items, 833 references (`node scripts/crate-cards.js --interface humanity-systems` lists them all).
 <!-- end generated -->
 
 ## Rules

@@ -31,7 +31,7 @@
   <link rel="stylesheet" href="/chat/base.css?v=5">
   <link rel="stylesheet" href="/chat/layout.css?v=13">
   <link rel="stylesheet" href="/chat/sidebar.css?v=11">
-  <link rel="stylesheet" href="/chat/messages.css?v=2026122201">
+  <link rel="stylesheet" href="/chat/messages.css?v=2026122252">
   <!-- A file's type, always shown just before its name (2026-10-17): the badge /shared/file-risk.js draws. -->
   <link rel="stylesheet" href="/shared/file-badge.css?v=2026122102">
   <!-- The attach step's parts in the chat sidebar's colours, darker (2026-10-17). -->
@@ -676,9 +676,12 @@
   <!-- friend-pass.js: the words a friendship pass signs (passes v2, 2026-10-09),
        shared with Node tests that pin it to the relay. Before crypto.js, which uses it. -->
   <script src="/shared/friend-pass.js?v=20261122"></script>
+  <!-- names.js: what a name may be, in any alphabet, when two are the same, and the @names in a
+       line (docs/design/names.md), the twin of names.rs. Before every script that reads a name. -->
+  <script src="/shared/names.js"></script>
   <!-- reach.js: "who can reach me" words, defaults and rules (step B, 2026-10-09),
        shared with Node tests. Before crypto.js (contact requests) and chat-privacy.js (Safety). -->
-  <script src="/shared/reach.js?v=2026122152"></script>
+  <script src="/shared/reach.js?v=2026122251"></script>
   <!-- block.js: Block's note markers and words (step C, 2026-10-09), shared with Node
        tests that pin them to the desktop app. Before chat-privacy.js, which keeps the list. -->
   <script src="/shared/block.js?v=3"></script>
@@ -707,7 +710,7 @@
   <!-- admin-erase.js: an admin erases another person's data (10i, 2026-10-10): who is offered
        it, the name check, the frame, the receipt and the erased person's words, shared with Node
        tests. Before app.js (account_erased) and chat-ui.js (the member menu and its confirm). -->
-  <script src="/shared/admin-erase.js?v=2026122230"></script>
+  <script src="/shared/admin-erase.js?v=2026122251"></script>
   <!-- roles.js: who counts as an admin or a moderator (BUG-332's sweep, 2026-11-20); the owner
        is an admin everywhere. Every chat script's role gate asks it: before app.js. -->
   <script src="/shared/roles.js?v=1"></script>
@@ -763,7 +766,7 @@
        share (BUG-517), the twin of strict_json.rs and dm_pq.rs. Before profile-copy.js (the privacy
        map) and crypto.js (every DM opened). -->
   <script src="/shared/strict-json.js?v=2026121301"></script>
-  <script src="/shared/profile-copy.js?v=2026121301"></script>
+  <script src="/shared/profile-copy.js?v=2026122251"></script>
   <!-- privacy-tiers.js: the privacy levels (BUG-237, 2026-11-03): what each sets and how a choice
        is kept, shared with Settings > Privacy. Before chat-privacy.js, which draws the first-connect
        chooser and tells each server the presence choice. -->
@@ -771,7 +774,7 @@
   <!-- key-card.js: key cards (2026-10-22): a person's Kyber768 key signed by their own identity,
        the words signed, the check, and the pin rule, held to the relay's builder. Before crypto.js,
        which signs my own card, and chat-key-cards.js, which checks everyone else's. -->
-  <script src="/shared/key-card.js?v=2026122201"></script>
+  <script src="/shared/key-card.js?v=2026122251"></script>
   <!-- own-fingerprint.js: my own key's fingerprint in words (2026-11-21), for the Account and
        Identity menu and the owner change's check prompt. -->
   <script src="/shared/own-fingerprint.js?v=2"></script>
@@ -849,15 +852,15 @@
   <script src="/shared/ogg-opus.js?v=1"></script>
   <script src="/chat/chat-voice-notes.js?v=3"></script>
   <script src="/shared/chat-commands.js?v=1"></script>
-  <script src="/chat/app.js?v=2026122241"></script>
+  <script src="/chat/app.js?v=2026122251"></script>
   <!-- Who I am here, and what a typed command does (2026-12-21), sharing app.js's name and socket. -->
-  <script src="/chat/chat-my-name.js?v=1"></script>
+  <script src="/chat/chat-my-name.js?v=2026122251"></script>
   <script src="/chat/chat-messages.js?v=2026122201"></script>
   <!-- The open room read again when the relay says this socket fell behind, or on a new socket
        (BUG-466, 2026-12-08). After app.js and chat-messages.js, whose functions it calls. -->
   <script src="/chat/chat-room-history.js?v=2026122002"></script>
   <script src="/chat/chat-dms.js?v=2026122201"></script>
-  <script src="/chat/chat-social.js?v=2026122242"></script>
+  <script src="/chat/chat-social.js?v=2026122251"></script>
   <script src="/chat/chat-groups-p2p.js?v=2026122201"></script>
   <!-- Organisations rung 3g: each organisation's chat and announcements in this Chat. The engine
        (/shared/org-engine.js, on its own relay session, as on the Organisations and Calendar pages)
@@ -872,7 +875,7 @@
        src/notifications/decide.rs (2026-10-30, docs/design/notifications.md); chat-notify.js: the
        chat's use of it and the server row's Mute bell. Both before chat-ui.js, whose
        notifyNewMessage and renderServerList ask them. -->
-  <script src="/shared/notify-rules.js?v=4"></script>
+  <script src="/shared/notify-rules.js?v=2026122251"></script>
   <!-- sound-levels.js (2026-11-06): each notification sound at the person's level for it, set in
        Settings > Audio & Video > Sound levels; chat-notify.js plays through it. -->
   <!-- widgets.js (2026-12-20): the shared sliders' filled part (the sound levels' sliders). -->
@@ -893,7 +896,7 @@
        calls them. -->
   <script src="/shared/text-find.js?v=1"></script>
   <script src="/chat/chat-local-search.js?v=1"></script>
-  <script src="/chat/chat-ui.js?v=2026122241"></script>
+  <script src="/chat/chat-ui.js?v=2026122251"></script>
   <script src="/chat/chat-voice-rooms.js?v=2026122242"></script>
   <script src="/chat/chat-voice-calls.js?v=2026122154"></script>
   <script src="/chat/chat-voice-webrtc.js?v=3"></script>
@@ -902,11 +905,11 @@
        live streams are listed on /watch, and Go Live is the desktop Studio page's.) -->
   <!-- Per-user voice control modal: volume/mute/squelch + role-tiered actions -->
   <script src="/chat/chat-voice-modal.js?v=6"></script>
-  <script src="/chat/chat-profile.js?v=2026122241"></script>
+  <script src="/chat/chat-profile.js?v=2026122251"></script>
   <!-- chat-privacy.js: privacy tiers (2026-08-23) — first-connect chooser
        (default: maximum privacy) + tier application. Needs chat-profile.js
        (profile privacy merge) and /shared/privacy-tiers.js loaded first. -->
-  <script src="/chat/chat-privacy.js?v=2026122240"></script>
+  <script src="/chat/chat-privacy.js?v=2026122251"></script>
   <!-- Game Admin: game-world bans (separate from chat moderation), admin-only -->
   <script src="/chat/chat-funding-admin.js?v=1"></script>
   <script src="/chat/chat-game-admin.js?v=6"></script>
@@ -919,7 +922,7 @@
   <!-- The server owner (2026-11-20): Claim ownership while the server has none, and in Held copies
        who the owner and the successor are and the owner log, read only (owner changes happen only
        in the desktop app), built as DOM. After chat-held.js, whose view it draws into. -->
-  <script src="/chat/chat-owner.js?v=20261127"></script>
+  <script src="/chat/chat-owner.js?v=2026122251"></script>
   <!-- Warnings on messages and the recovery-phrase guard (step F, 2026-10-10): warnings under
        received DMs and group messages, the stranger link line, the Safety switch, and the check
        every send path runs before anything I wrote leaves. -->

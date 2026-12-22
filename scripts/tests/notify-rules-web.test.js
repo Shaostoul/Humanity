@@ -38,7 +38,8 @@ test('every shared case gets the same answer as on the desktop', () => {
 });
 
 test('mentions, clocks and quiet windows as the desktop reads them', () => {
-  for (const m of fx.mentions) assert.strictEqual(rules.isMention(m.text, m.name), m.mentioned, `${JSON.stringify(m.text)} for ${JSON.stringify(m.name)}`);
+  const N = require("../../web/shared/names.js");
+  for (const m of fx.mentions) assert.strictEqual(rules.isMention(m.text, m.name, (n) => (m.others || []).some((o) => N.folded(o) === n)), m.mentioned, `${JSON.stringify(m.text)} for ${JSON.stringify(m.name)}`);
   for (const c of fx.clocks) assert.strictEqual(rules.parseClock(c.text), c.minutes, JSON.stringify(c.text));
   for (const q of fx.quiet) assert.strictEqual(rules.inQuiet(q.start, q.end, q.minute), q.quiet, `${q.start}..${q.end} at ${q.minute}`);
   assert.strictEqual(rules.formatClock(1320), '22:00');

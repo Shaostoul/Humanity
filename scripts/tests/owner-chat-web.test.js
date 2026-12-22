@@ -147,7 +147,7 @@ async function loadPage({ role, me, peers, host }) {
     handleMessage: () => {},
     fetch: (url) => { fetched.push(String(url)); return Promise.reject(new Error('no network in tests')); },
     peerData: peers || {},
-    HosKeyCard: K,
+    HosKeyCard: K, HosNames: require(path.join(REPO, 'web', 'shared', 'names.js')),
     HosRoles: require(path.join(WEB, 'shared', 'roles.js')),
     location: { host: host || 'server-a.test' },
   };

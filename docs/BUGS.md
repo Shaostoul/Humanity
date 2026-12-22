@@ -10799,3 +10799,17 @@ does something: optical fibre with the fibre machine (ore-to-parts.md rung 4), e
 - **Fix**: after ten seconds the line says the server has not answered yet (`names.no_answer`), and an answer that comes later still shows. "Asking" is said only once there is a key to ask with.
 - **Tests**: "3c" in `scripts/tests/settings-account-web.test.js`, seen red on the page before it.
 - **The desktop app**: `src/gui/pages/own_name.rs` says "Asking" only after Save, lists only servers it is signed in to, and clears it at the next sign-in, so only a link that goes quiet without dropping could hold it there. Not changed.
+
+## BUG-670: nobody with a dash in their name was ever told they were mentioned (FIXED 2026-12-22, found 2026-12-22)
+
+- **Found by**: the Chinese lane, listing every place that reads a name before letting names be written in any alphabet.
+- **Cause**: the server's own reading of `@name`, for the push message to somebody who is away, stopped at the first character that is not a letter, a digit or `_`. "@Grok-Bot" was read as "Grok", so Grok-Bot got nothing, and somebody named Grok would have been told instead.
+- **Fix**: the server and both apps read an `@name` with one function now, `names::mentions` (`crates/humanity-protocol/src/names.rs`, web `web/shared/names.js`): the longest name somebody here goes by.
+- **Tests**: the `mentions` cases of `scripts/tests/fixtures/names-v1.json`, read by both languages, and `a_name_may_be_in_any_alphabet` (`src/relay/handlers/names_tests.rs`).
+
+## BUG-671: a picture whose address holds `__` or `@name` never loaded in the website's chat (FIXED 2026-12-22, found 2026-12-22)
+
+- **Found by**: the new test that an `@name` never lights up inside an address.
+- **Cause**: `formatBody` (`web/chat/app.js`) wrote a picture's click-to-load box, its address in an attribute, before it turned `__bold__` and `@name` into markup, so their tags landed inside the address. Links and file cards were already set aside first.
+- **Fix**: the picture's box is set aside with them.
+- **Tests**: "7. an @name lights up when somebody here goes by it, and never inside an address" (`scripts/tests/message-links-web.test.js`), seen failing first on `https://pics.example/@vic/__a__.png`.

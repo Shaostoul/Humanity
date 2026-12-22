@@ -26,6 +26,7 @@ const { test } = require("node:test");
 const assert = require("node:assert");
 
 const sp = require("../second-player.js");
+const NAMES = require("../../web/shared/names.js");
 const { bankedAllowanceM } = require("../lib/copresence-judge.js");
 const fs = require("fs");
 const path = require("path");
@@ -195,7 +196,7 @@ test("names: TestBot by default, and a random identity gets a name of its own", 
   assert.notEqual(a, b, `two random identities get two different names (${a} and ${b})`);
   assert.equal(a, `${def.name}-3fa9c1`);
   assert.ok(a.startsWith(sp.TEST_BOT_PREFIX), "and keep the TestBot prefix");
-  assert.ok(sp.NAME_RULE.test(a), `a name the relay accepts (${a})`);
+  assert.ok(NAMES.check(a) === "", `a name the relay accepts (${a})`);
 
   // A name asked for is used as asked.
   assert.equal(sp.nameFor(sp.parseOptions(["--seed", "random", "--name", "Bob"]), keyA), "Bob");
@@ -203,7 +204,7 @@ test("names: TestBot by default, and a random identity gets a name of its own", 
   // A long default still fits the relay's 24 characters with its suffix.
   const long = sp.nameFor({ name: `${sp.TEST_BOT_PREFIX}${"x".repeat(17)}`, nameGiven: false, seed: "random" }, keyA);
   assert.equal(long.length, 24, `trimmed to 24 characters (${long})`);
-  assert.ok(sp.NAME_RULE.test(long) && long.endsWith("-3fa9c1"));
+  assert.ok(NAMES.check(long) === "" && long.endsWith("-3fa9c1"));
 });
 
 // Increment 1b (docs/design/ship-homes-and-logistics.md): the relay hands

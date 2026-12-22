@@ -23,7 +23,7 @@ pub(crate) fn kept_across_full_list(old: Vec<ChatUser>, listed: &[(&str, &str)])
     let mut kept: Vec<ChatUser> = Vec::new();
     for u in old {
         let key_listed = listed.iter().any(|(k, _)| *k == u.public_key);
-        let name_listed = listed.iter().any(|(_, n)| n.eq_ignore_ascii_case(&u.name));
+        let name_listed = listed.iter().any(|(_, n)| humanity_protocol::names::same(n, &u.name));
         // `peer_list` appends on every sign-in, so a key can sit here twice: kept once.
         if !key_listed && name_listed && u.status != "offline" && !kept.iter().any(|k| k.public_key == u.public_key) {
             kept.push(u);

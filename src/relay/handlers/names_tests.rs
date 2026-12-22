@@ -8,7 +8,7 @@ use futures::{SinkExt, StreamExt};
 use serde_json::{json, Value};
 use tokio_tungstenite::tungstenite::Message as WsMsg;
 
-use super::{at_sign_in, change, once_listed, well_formed, NAME_CHANGES_PER_DAY};
+use super::{at_sign_in, change, in_the_game, mentioned, once_listed, NAME_CHANGES_PER_DAY};
 use crate::relay::relay::RelayState;
 
 type Sock = tokio_tungstenite::WebSocketStream<tokio_tungstenite::MaybeTlsStream<tokio::net::TcpStream>>;
@@ -110,7 +110,7 @@ async fn a_name_is_changed_by_asking_and_never_by_signing_in() {
     assert_eq!(mine["name"], "Grok-Bot", "an old name saved on another device undoes nothing");
     assert_eq!(state.db.current_name_for_key(&key).unwrap().as_deref(), Some("Grok-Bot"));
     // Nor does one offering a name that could not even be a name.
-    let (_odd, _, mine) = sign_in(port, 1, Some("Grok Bot")).await;
+    let (_odd, _, mine) = sign_in(port, 1, Some("Grok.Bot")).await;
     assert_eq!(mine["name"], "Grok-Bot", "a bad name saved in an app does not lock its owner out");
 
     assert_eq!(state.db.keys_for_name("QA-Tester").unwrap(), [key.clone()], "the old name is still theirs");
@@ -122,7 +122,7 @@ async fn a_refused_name_changes_nothing_and_says_why() {
     let (state, port) = spawn_relay("refused").await;
     let (mut ada, key, _) = sign_in(port, 3, Some("Ada")).await;
     let (_bob, _, _) = sign_in(port, 4, Some("Bob")).await;
-    for (asked, why) in [("bob", "taken"), ("Grok Bot", "form"), ("", "form"), ("System", "reserved"), ("DesktopUser_1234", "reserved")] {
+    for (asked, why) in [("bob", "taken"), ("Grok.Bot", "form"), ("", "form"), ("System", "reserved"), ("系统", "reserved"), ("DesktopUser_1234", "reserved"), ("Аda", "mixed"), ("B0b", "alike")] {
         say(&mut ada, json!({ "type": "name_change", "name": asked })).await;
         let told = next_of(&mut ada, "my_name").await;
         assert_eq!((told["name"].as_str(), told["refused"].as_str(), told["asked"].as_str()), (Some("Ada"), Some(why), Some(asked)), "{told}");
@@ -219,10 +219,45 @@ async fn a_change_asks_for_the_profile_copy_under_the_new_name() {
     }
 }
 
-#[test]
-fn what_a_name_may_be() {
-    assert!(well_formed("Grok-Bot") && well_formed("a") && well_formed("Ada_1815"));
-    for bad in ["", "Grok Bot", "Adа", "a.b", "abcdefghijklmnopqrstuvwxy"] {
-        assert!(!well_formed(bad), "{bad:?}");
+/// A name in any alphabet (2026-12-22, docs/design/names.md): signed up with, changed to, called on in
+/// a room; and one that mixes two, or looks like somebody else's, is not signed up with. A character may
+/// have a name of its own in the game, never one that passes for somebody else's.
+#[tokio::test]
+async fn a_name_may_be_in_any_alphabet() {
+    let (state, port) = spawn_relay("alphabets").await;
+    let (mut ming, ming_key, mine) = sign_in(port, 21, Some("小明")).await;
+    assert_eq!(mine["name"], "小明", "{mine}");
+    say(&mut ming, json!({ "type": "name_change", "name": " Ада Лавлейс " })).await;
+    let told = next_of(&mut ming, "my_name").await;
+    assert_eq!((told["name"].as_str(), told["was"].as_str()), (Some("Ада-Лавлейс"), Some("小明")), "{told}");
+
+    let (_bob, bob_key, _) = sign_in(port, 22, Some("Cope")).await;
+    for (character, shown) in [("Astra  Vex", "Astra Vex"), ("\u{202E}Astra \u{200B} Vex", "Astra Vex"), ("星 星", "星 星"), ("ада лавлейс", "ада лавлейс"), ("System", "Ада-Лавлейс"), ("Соре", "Ада-Лавлейс"), ("<b>", "Ада-Лавлейс"), ("", "Ада-Лавлейс")] {
+        assert_eq!(in_the_game(&state, &ming_key, character).await, shown, "a character called {character:?}");
     }
+    assert_eq!(mentioned(&state, "@АДА-ЛАВЛЕЙС, @小明你好 and @cope. @everyone @nobody a@cope.com"), sorted([&ming_key, &bob_key]), "in any capitals, by a former name, beside words with no space");
+    assert_eq!(mentioned(&state, "a@cope.com @everyone"), Vec::<String>::new());
+
+    for (seed, name, words) in [(23, "Соре", "looks"), (24, "Cоpe", "mixes two alphabets"), (25, "ада-лавлейс", "")] {
+        let refused = refused_sign_in(port, seed, name).await;
+        assert!(refused.contains(words) && !refused.is_empty(), "{name}: {refused:?}");
+    }
+}
+
+fn sorted(keys: [&String; 2]) -> Vec<String> {
+    let mut all: Vec<String> = keys.into_iter().cloned().collect();
+    all.sort();
+    all
+}
+
+/// The words a sign-in with the key of `seed` offering `name` is refused with; empty when it is not.
+async fn refused_sign_in(port: u16, seed: u8, name: &str) -> String {
+    let dil = humanity_protocol::pq_crypto::DilithiumKeypair::from_seed(&humanity_protocol::pq_crypto::derive_dilithium_seed(&[seed; 32]));
+    let key = hex::encode(dil.public_key());
+    let (mut sock, _) = tokio_tungstenite::connect_async(format!("ws://127.0.0.1:{port}/ws")).await.expect("connects");
+    say(&mut sock, json!({ "type": "identify", "public_key": key, "display_name": name })).await;
+    let challenge = next_of(&mut sock, "identify_challenge").await;
+    let proof = crate::relay::audience::test_identify_response(&dil, &format!("127.0.0.1:{port}"), challenge["nonce"].as_str().unwrap(), &key);
+    say(&mut sock, proof).await;
+    next_of(&mut sock, "name_taken").await["message"].as_str().unwrap_or_default().to_string()
 }

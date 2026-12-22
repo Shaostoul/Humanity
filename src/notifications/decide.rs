@@ -288,22 +288,13 @@ fn muted(m: &Mutes, scope: Scope, c: &Candidate, now: i64) -> Option<Why> {
     }
 }
 
-/// Is `text` a mention of `name`: `@` and the name, any case, not followed by a letter, a digit,
-/// `_` or `-` (so `@Al` is not `@Alice`)? An empty name is never mentioned.
-pub fn is_mention(text: &str, name: &str) -> bool {
-    let name = name.trim();
-    if name.is_empty() {
-        return false;
-    }
-    let hay: Vec<char> = text.chars().flat_map(char::to_lowercase).collect();
-    let needle: Vec<char> = std::iter::once('@').chain(name.chars().flat_map(char::to_lowercase)).collect();
-    if needle.len() > hay.len() {
-        return false;
-    }
-    (0..=hay.len() - needle.len()).any(|i| {
-        hay[i..i + needle.len()] == needle[..]
-            && hay.get(i + needle.len()).is_none_or(|&ch| !(ch.is_alphanumeric() || ch == '_' || ch == '-'))
-    })
+/// Does `text` call on `name` by `@name` (core `names::mentions`, the one reading)? `others` says
+/// whether somebody else goes by a name, given folded: "@小明明" calls on them and not on 小明. An
+/// empty name is never called on.
+pub fn is_mention(text: &str, name: &str, others: impl Fn(&str) -> bool) -> bool {
+    use humanity_protocol::names::{folded, mentions};
+    let me = folded(name.trim());
+    !me.is_empty() && mentions(text, |n| n == me || others(n)).iter().any(|(_, n)| folded(n) == me)
 }
 
 /// A notice's title and body for `c`, as `show` allows: nothing about the sender, who and where,
