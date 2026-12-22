@@ -583,7 +583,7 @@ warnings, protected setup"; `docs/design/blocking-and-safe-mode.md`, sections 6 
   the United States, NCMEC's CyberTipline (`data/safety/outside_help.json`).
 - Moderation, with the real powers listed on the server's rules page
   (https://united-humanity.us/rules): a moderator can delete a message, with the pictures and files
-  its author posted only in it; "Delete the post" on a report removes the post and keeps the report's
+  its author posted only in it; "Delete post" on a report removes the post and keeps the report's
   copy of its words; kick, mute and ban run through a signed admin action registry with an admin log
   (`docs/FEATURES.md`, "Admin action registry"); admins and the owner can erase another person's
   data, and that person is told an admin did it. A public copyright takedown log.

@@ -440,7 +440,7 @@ anything (general practice).
 The game has soap, lye, animal fat, and a recipe that joins them.
 
 - **Making soap.** Make Soap Bar, at a Chemistry Set, takes 3 Animal
-  Fat, 2 Lye and 1 Purified Water and makes 15 Soap Bars, and needs
+  Fat, 2 Lye and 1 Purified Water and makes 25 Soap Bars, and needs
   Chemistry level 2 (`data/recipes.csv`). The fat is 0.5 kg a piece and
   the lye 100 g, so that is 1.5 kg of fat and 200 g of lye
   (`data/items.csv`). The recipe's own note in the data file explains

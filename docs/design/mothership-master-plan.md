@@ -902,7 +902,9 @@ percentage is the share of the view that comes through.
      and from a ring the only view of the planet, the star or anything else dead on the axis:
      the whole planet from within about 10 m of the wall, its upper half from farther back, a
      slit from the ring's middle (the wall spans 33 degrees up from 100 m back and 2.8 from
-     1,335 m). About 0.38 to 0.76 Mt of glass, 0.05 to 0.1% of the ship.
+     1,335 m). About 0.38 to 0.76 Mt of glass, 0.05 to 0.1% of the ship. (Those figures are for a
+     wall 66 m tall. Built 2026-12-22 it is 30 m tall, spans 17 degrees up from 100 m back and
+     weighs 0.34 Mt: the last bullet of this section.)
   4. **An observatory on the mast's tip,** ahead of its turning mirror: a glass dome (25 m in
      radius, a judgement) showing the whole sky ahead, every line through its glass straight on
      (81% coated). The mast is still, so the dome is weightless; it is reached by the spine's

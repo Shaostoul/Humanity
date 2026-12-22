@@ -9,7 +9,7 @@ included, and Part 4's keys and server check corrected against the code. **And a
 the world's ship is now the steel ship (`data/ship/orders/steel_ship.ron`), a home's plot is 34 m
 along and 55 m round, a ship's rings are as long as their whole row pairs, and an order's shield can
 be `Bare`. **Checked against the code 2026-12-22:** the homesteads' five gardens and the parks across
-Main Street.
+Main Street, the files behind the ship's air and its yard, and the bead pipe.
 
 This guide shows you how to change your own home in HumanityOS (move a wall, add a door or a window,
 name a room) and explains how the ship around it works. You do not need any programming experience.
@@ -49,7 +49,16 @@ Everyone in HumanityOS lives aboard one big ship. The game keeps the two apart:
   stores) are a separate file per household, `data/machines/home_cell.ron`. Rows with
   `zone: "home"` stand in the house and its grounds; rows with `zone: "home-pod"` furnish the pod
   under your home, measured from the pod's corner. That is covered in [Creating
-  Furniture](/library#furniture) and [Adding a 3D Model](/library#3d-model).
+  Furniture](/library#furniture) and [Adding a 3D Model](/library#3d-model). The same file's `connections` are
+  the lines between machines, one row each: `(from: "pod_refinery", to: "pod_metal_printer",
+  kind: "beads", spec: None)` is a pipe that carries metal beads from the refinery to a printer. The
+  kinds are `power`, `water` and `beads` among others; copy a row that is there. In the game the
+  Construction page draws the same lines.
+- **What the ship's air does and what its yard builds** are two files with every number explained in
+  notes at the top: `data/ship/air.ron` (the plants, people, animals and machines that change the
+  air of the streets, the Commons and your garden) and `data/ship/yard.ron` (the disc that builds the
+  ship's next ring). The Colony page shows both. When a change to each shows is in [Tuning
+  numbers](/library#tuning-numbers).
 
 The full technical description, for the curious, is
 [Home and ship structure](https://github.com/Shaostoul/Humanity/blob/main/docs/design/home-and-ship-structure.md).

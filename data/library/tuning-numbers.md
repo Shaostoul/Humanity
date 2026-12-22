@@ -4,7 +4,8 @@
 `manufacturing.ron`, `garden/nutrients.ron`, `environment/climate.ron` and the cooking and preserving
 parts of `food_system.ron` are now read again a moment after you save them; again 2026-12-19 (version
 0.1593.0): `gui/your_home.ron` added; again 2026-12-19: its graph spans
-(`src/gui/pages/your_home/layout.rs`).** Read
+(`src/gui/pages/your_home/layout.rs`); again 2026-12-22: the ship's air, the yard, mining, the
+printers and the recycler.** Read
 [modding-basics.md](/library#modding-basics) first: it says where the data folder is and how to edit a file
 safely.
 
@@ -111,7 +112,14 @@ Each of these explains its own numbers in notes at its top. Open it and read tho
 | `environment/climate.ron` | each world's temperature, air pressure and wind | a moment after you save ([weather-and-climate.md](/library#weather-and-climate)) |
 | `world/death.ron` | what dying costs in the Realistic death mode: how long your pack stays, how close you must be to take it back | restart |
 | `gui/your_home.ron` | the Your home page: `tile_size` (a crop place's tile), `card_width` and `stat_width` (the least widths of a widget card and a status tile), in points, and `air`, each reading's scale and the band where it is good (oxygen and carbon dioxide from OSHA, pressure and temperature from the International Space Station's cabin range, each source named in the file), `graph_minutes` (the spans the power, water and air graphs offer, in game minutes, 1 to 1440, in the order their toggle lists them) and `graph_start` (the one they show first; it must be one of `graph_minutes`) | on the next frame (the page's Arrange control writes the same file) |
-| `ship/air.ron` | the air of the ship's rings: how much the plants take in, how many people and animals breathe, the machines that dry and clean it. Nothing in the game reads that air yet, so for now a change shows nowhere | a moment after you save |
+| `ship/air.ron` | the air of the ship's rings: how much the plants take in, how many people and animals breathe, the machines that dry and clean it. The Commons, the streets and your garden have this air, and Colony's card "The ship's air" shows it (its `lines` say when the card warns) | a moment after you save |
+| `ship/yard.ron` | the yard that builds the ship's next ring, on Colony's card "The yard": how heavy the ring is, how many ships bring rock and what each carries, and what a home can give | restart |
+| `mining/drones.ron` | the craft that mine for a home (the drone and the mining tug): what each brings back, the power a trip takes, how many trips before a service | restart |
+| `mining/hauler.ron` | your share of the ship's hauler: how much rock it brings, how many homes share it, how long a load takes | restart |
+| `asteroids/rock.ron` | what each kind of asteroid is made of, in grams a tonne, and so what the refinery makes of it | a moment after you save |
+| `printing/printers.ron` | the home's 3D printers: what each melts, how many kilograms it lays an hour, how big a part it takes, how much is lost | a moment after you save |
+| `printing/recycler.ron` | the recycler: what comes back from each material and how much the melt loses | a moment after you save |
+| `feedstock/forms.ron` | rod, strip and wire: what the rolling mill makes, and which things a smith makes from each on Realistic | a moment after you save |
 | `ship/shared_world.ron` | a server's rules for moving aboard: the fastest walk it allows, who counts as in view | when the server starts (for people who run a server) |
 
 "A moment after you save" means these files are among the game's lists, which the running game
@@ -119,8 +127,9 @@ reads again about a third of a second after you save one, with a message at the 
 ("Data files read again:" and the file names). A save it cannot read is refused, and the game keeps
 what it had (modding-basics.md, section 3).
 
-In `manufacturing.ron`, only `quality_levels` is used today, and of each grade only the fields named
-above: the other lists in the file (`production_stages`, `assembly_configs`, `waste_products`,
+In `manufacturing.ron`, two things are used today: `making_pays_per_second`, how many credits a second
+of making by hand is worth when you sell what you made at a trading post (1 as shipped), and
+`quality_levels`, of which each grade uses only the fields named above: the other lists in the file (`production_stages`, `assembly_configs`, `waste_products`,
 `pipelines`) and the grades' `description`, `appearance_modifier` and `recyclable` are read by
 nothing yet.
 

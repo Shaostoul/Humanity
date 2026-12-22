@@ -527,19 +527,24 @@ The game has fasteners as materials you make and use up.
 
 - **Three kinds, by the box.** A Nail Box holds 100 nails, a Screw
   Box 100 screws, and a Bolt Box 50 bolts (`data/items.csv`).
-- **You forge them.** At a forge, Forge Nails turns one iron ingot into
-  four boxes of nails, and Forge Screws and Forge Bolts each turn one
-  steel ingot into three boxes of screws or two boxes of bolts
-  (`data/recipes.csv`). Making them trains Metalworking.
+- **You forge them.** At a forge, Forge Nails turns 2.1 kg of iron into
+  four boxes of nails, Forge Screws turns about 1.6 kg of steel into
+  three boxes of screws, and Forge Bolts turns about 1.7 kg of steel into
+  two boxes of bolts (`data/recipes.csv`). Making them trains Smithing.
+- **Or your home's metal printer makes them.** Pick Print Nail Box, Print
+  Screw Box or Print Bolt Box on the Avatar page's Crafting section and
+  press Print. It makes each box from the box's own weight of Steel
+  Beads and trains nothing (`data/printing/printers.ron`). Real nails are
+  drawn and headed from wire, not printed.
 - **Woodwork uses nails; some machines use bolts.** Furniture, doors,
   crates and other woodwork at the workbench take boxes of nails: a
-  chair, for example, takes four planks and one box of nails. A few of
+  chair, for example, takes two planks and one box of nails. A few of
   the machines you assemble take bolts: the sawmill takes three boxes,
   and the workbench, anvil station, grain mill and grain silo take them
   too. So do some metal goods, such as a vise, clamps and safes. The
-  sawmill recipe trains the Engineering skill.
-- **Screws are not used yet.** Boxes of screws can be forged, but no
-  recipe in the game uses them.
+  sawmill recipe trains Mechanics.
+- **Screws are not used yet.** Boxes of screws can be forged or printed,
+  but no recipe in the game uses them.
 - **The right tools.** Woodwork at the workbench needs a hammer and a
   hand saw in your backpack, and assembling machines there needs an
   adjustable wrench and a flat screwdriver, as set out in
