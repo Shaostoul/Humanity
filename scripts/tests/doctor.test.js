@@ -40,6 +40,7 @@ function fakeSys(over = {}) {
   };
   const files = {
     '/r/rust-toolchain.toml': '[toolchain]\nchannel = "1.100.1"\n',
+    '/r/.node-version': '26.15.1\n',
     '/r/.git/hooks/pre-commit': '# Auto-installed by: node scripts/install-git-hooks.js\n',
     '/h/AppData/Local/HumanityOS/disk-guard-last.json': JSON.stringify({ at: new Date(NOW - 3600000).toISOString(), actions: [] }),
     '/r/data/stars-athyg.bin': 'x',
@@ -57,7 +58,7 @@ function fakeSys(over = {}) {
     repo: '/r',
     home: '/h',
     env: {},
-    nodeVersion: 'v24.13.1',
+    nodeVersion: 'v26.15.1',
     totalmem: 32 * 1073741824,
     now: () => NOW,
     run(cmd, args) {
@@ -90,6 +91,16 @@ test('a ready Linux laptop has nothing missing', () => {
   assert.strictEqual(byName(r, 'Graphics').detail, 'NVIDIA GeForce GTX 1080, driver 580.95');
   assert.strictEqual(byName(r, 'Share guard').level, 'info', 'a dedicated box needs no share guard');
   assert.ok(!r.some((x) => x.name === 'Laptop alias'), 'the laptop alias is a Windows PC question');
+});
+
+test('Node older than .node-version is a warning naming the pinned version; the pin or newer is ok', () => {
+  const at = (nodeVersion) => byName(D.runAll(fakeSys({ sys: { nodeVersion } })), 'Node.js');
+  for (const v of ['v24.13.1', 'v26.14.0']) {
+    assert.strictEqual(at(v).level, 'warn', v);
+    assert.match(at(v).detail, /26\.15\.1.*can hang/, v);
+    assert.match(at(v).fix, /26\.15\.1/, v);
+  }
+  for (const v of ['v26.15.1', 'v26.16.0', 'v28.0.0']) assert.strictEqual(at(v).level, 'ok', v);
 });
 
 test('not signed in to GitHub is MISSING, and gh not installed too', () => {

@@ -1974,7 +1974,7 @@
     "fibonacci_homestead": {
       "term": "Fibonacci Homestead",
       "category": "homestead",
-      "definition": "The homestead design that ships with HumanityOS: square rooms whose sides follow the Fibonacci sequence, spiraling out from a one meter workstation to 233 meter ranch land. The F number on a room is its size in meters per side, so the Solo, Family, and Community scales simply stop the spiral at F8, F13, and F55."
+      "definition": "An early homestead design for HumanityOS: square rooms whose sides follow the Fibonacci sequence, spiraling out from a one meter workstation to 233 meter ranch land. The home you start with today is a different design. What it kept is the plot's size: 34 by 55 meters, two neighbors in the sequence."
     },
     "fibonacci_sequence": {
       "term": "Fibonacci Sequence",

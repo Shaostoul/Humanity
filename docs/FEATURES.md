@@ -3875,7 +3875,8 @@ ring's floor, in a homestead built round its lift. The hand-made seed ship (moth
 Street, the 55 x 89 m homesteads, the cabins and the hull wrap) is gone, on the operator's yes. The
 ship is drawn round you in its materials, always: the floor's soil running away up the curve of the
 ring on both sides, the glass roof's panes letting the sky and the sun through, the hull beyond.
-- **The home** (data/homes/homestead.ron): one person on one 21 x 34 m cell. A 5 x 8 m house of
+- **The home** (data/homes/homestead.ron): one person on one plot, 34 x 55 m since 2026-12-19
+  (built on a 21 x 34 m cell, then turned, with a 34 x 34 m garden to the street). A 5 x 8 m house of
   wood round the pillar (the trunk of utility lines, the spiral stair and a 1,600 kg lift's shaft
   in one column at the eye of the Fibonacci spiral), four greenhouses (cool, warm, temperate,
   tropical), a hens' coop and open grass. Its furniture and growing beds are
@@ -8014,8 +8015,8 @@ restart.
 ### `just doctor`, and the work only on this computer (2026-12-16)
 `just doctor` (`scripts/doctor.js`, `scripts/lib/doctor-checks.js`) answers "is this computer ready
 to develop HumanityOS?" in one read-only run: one line per check, the fix under each one that needs
-it, exit 1 when anything is MISSING. It checks the git identity, Rust at the pinned version, Node (24 or
-newer; `just brief` is what names a computer not on the pinned 26.15.1, `.node-version`), just, gh
+it, exit 1 when anything is MISSING. It checks the git identity, Rust and Node at the
+pinned versions (`rust-toolchain.toml`, `.node-version`), just, gh
 installed and signed in (by exit code: no token, email or key is ever printed), GitHub reachable, Claude Code, the build slot, the git hooks, the disk guard scheduled and recent (Task
 Scheduler, or the laptop's crontab), the share guard running (Windows), free disk, memory, the
 graphics driver (a GTX 10 card on NVIDIA's 590 Linux series is MISSING), the optional game downloads,

@@ -1,12 +1,12 @@
 // HumanityOS HOME VARIETY: the homestead's recipe (docs/design/home-grid.md section 13.1). Every
-// homestead plot of the ship picks one option of each choice by a hash of the ship's id, the plot's
-// id and the choice (crates/humanity-ship/src/home_variety.rs, `plot_look`): a plot keeps its picks
-// from run to run, and every computer picks the same for it. One file a home kind, named after the
+// homestead plot of the ship is dealt one option of each choice by its share of the weights, in an
+// order set by the ship's id, the plot's id and the choice (crates/humanity-ship/src/home_variety.rs,
+// `plot_looks`): a plot keeps its picks from run to run, and every computer deals it the same. One file a home kind, named after the
 // kind (data/homes/<kind>.ron's).
 //
 // Edit it in Notepad. An option's weight is how often it is picked against the others in its
 // choice: 2 is twice as often as 1, 0 never. Add an option or change a weight, and on the next run
-// the plots pick again.
+// the plots are dealt again.
 //
 // The choices so far (section 13.6's rungs add the rest: hand, glass, cladding, roof, fence, tint):
 // - garden: which plan of data/homes/gardens/ fills the plot's 34 x 34 m garden. The kitchen garden
