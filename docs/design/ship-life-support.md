@@ -789,24 +789,31 @@ and one over the living room for the home's own air.
 
 `the_cell_home_holds_every_air_and_returns_its_water` measures it as section 10 measures the
 acre's homes: the household's machines (the surface's and the pod's) on p1 of the world ship, every
-bed and tower sown, a day to settle and a day measured.
+bed and tower sown, a day to settle and a day measured. The figures are 2026-12-22's, since the home
+stands open under the ring's roof (12.9): its garden, grass and coop are the ring's air, and its own is
+the house and the four greenhouses.
 
 | | One-person homestead |
 |---|---|
-| The home's own air | 7,640 m3 (`own_home_air_m3`), 11 rooms counted for the leak, 0.22 kg a day leaked overboard |
-| Grow rooms, m3: humidity held | warm 720, temperate 262.5, cool 245, tropical 245: each 75.0%; the pod's workshop 147: 50.5% |
+| The house's own air | 442.5 m3 (`own_home_air_m3`), airing into the ring at 47 m3 an hour; nothing leaked overboard |
+| Grow rooms, m3: humidity held | warm 720, temperate 262.5, cool 245, tropical 245: each 75.0%; the pod's workshop 147, in the house's air: 54.0% over the day |
 | The home's own air | 50.0% |
-| Breathed into the air, L a day | 363.8: the tropical towers 236.0, the warm beds 64.9, the cool and temperate beds 30.0 each, the person 1.8, the mushroom tent 1.2 |
-| Returned by the coils | 363.7 L a day of the 363.8 put in the air (at the day's end the tropical pair handing back 226.9 L a day, the warm one 38.1, the cool 20.8, the temperate 20.2, the home's the rest); none condensed on a wall |
+| Breathed into its air, L a day | 363.8: the tropical towers 236.0, the warm beds 64.9, the cool and temperate beds 30.0 each, the person 1.8, the mushroom tent 1.2 |
+| Returned by the coils | 283.3 L a day of the 363.8 (at the day's end the tropical pair handing back 221.0 L a day, the warm one 20.8, the cool 15.0, the temperate 13.9, the house's the rest); none condensed on a wall |
+| Gone into the ring's air | 80.5 L a day, through the greenhouses' glass and the house's airing; the ring's own condensers take it from there |
 | Drawn by the irrigation / kept by the crops | 381.8 / 19.9 L a day |
-| Air handlers | 595 W together over the day, 99.1 W a unit (`average_watts` in home_cell.ron); at the day's end the tropical pair at 37% of their airflow, the warm one at 12%, the cool and temperate at 7% |
-| Home air CO2 over the day | 376 to 411 ppm; the crops took up 1.51 kg, the person and the tent breathed out 1.37 (the person about 0.78); oxygen 1.08 kg made, 1.08 used; the scrubber idle |
+| Air handlers | 327 W together over the day, 54.6 W a unit (`average_watts` in home_cell.ron); at the day's end the tropical pair at 36% of their airflow, the warm one at 7%, the cool and temperate at 5% |
+| House air CO2 over the day | 737 to 781 ppm, 366 above the ring's 401: one person's breath in 47 m3 an hour. The crops took up 1.81 kg, the person and the tent breathed out 1.37 (the person about 0.78); oxygen 1.30 kg made, 1.08 used; the scrubber idle |
+
+Until 2026-12-22 the whole plot was one sealed air of 7,640 m3, measured 2026-12-20: the coils returned
+363.7 L a day, the handlers drew 595 W together (99.1 a unit), and the home's CO2 kept to 376 to 411 ppm,
+because the garden's open beds breathed the same air as the person.
 
 Since 2026-12-20 the figures count the household's own breath (BUG-568): the home's air takes it from
 the household's Food loop (`food_demand_kcal`, section 2), and home_cell.ron's one person eats
 2,200 kcal a day, so 1.8 L of water and about 0.78 kg of carbon dioxide go into the home's air.
 Measured again that day; before it, without the person, the home's air held 302 to 354 ppm and the
-handlers drew 589 W together.
+handlers drew 589 W together. (These are the sealed plot's, before 2026-12-22.)
 
 **The controller (BUG-567).** The tropical greenhouse first showed what the acre's larger
 greenhouses never had: a handler strong for its room (two, 15 changes of its air an hour through
@@ -821,8 +828,8 @@ have since section 7 (`life_support::pull_share`, `a_pull_machine_lands_its_air_
 **Status: rungs a, b and c are built (2026-12-22), and d's data: each ring's air runs on the game clock
 with its animals counted, and is saved. The ship's shared places breathe it, and so do the open garden
 and grass of a home that stands under the ring's roof; its house airs into it. Things can fail in it, by
-a drill the world's owner starts (12.11, e1 and e2). What bad air does to a person (e3) and a hole in the
-hull (e4) are to come.** The rungs are at the end of this section; each says when it is built.
+a drill the world's owner starts (12.11, e1 and e2), and bad air is felt by a person in it (e3). A hole in
+the hull (e4) is to come.** The rungs are at the end of this section; each says when it is built.
 
 The operator, 2026-12-21, asked "Is the game setup to use the plants to scrub carbon dioxide?" His
 home's plants do; the ship's did nothing. Offered a lane for the ship's air: "Yes, give it to a
@@ -1026,6 +1033,20 @@ later studies found no clear effect.
 - **Station-supplied, the default**: the same air, the same figures on the page and a plain warning,
   and no harm to the person before today's danger lines.
 
+**Built 2026-12-22** (`bad_air.rs`). A body follows the air it is in: two thirds of the way in a day for
+carbon dioxide and in a quarter of an hour for oxygen, both assumed (the sources give days and "rapidly").
+Four lines, each a status effect with its own words:
+
+| Line | Effect | What it does |
+|---|---|---|
+| over 3,700 ppm | headache | shown and said; it slows nothing |
+| over 5,900 ppm | tired | energy runs down a quarter faster (assumed) |
+| under 19.5% oxygen | short of breath | walking 15% slower (assumed) |
+| under 16% oxygen | light-headed | walking 30% slower (assumed) |
+
+So with the ring's lamps all out (about 5 weeks to the headache line, 12.1), a person has weeks of
+warning on the card first. Nothing is sent: each game works out its own person's body.
+
 ### 12.7 What the player sees, and where
 
 On **Colony**, with the mothership chosen, never a new page (corrected 2026-12-22: this said Ship status,
@@ -1139,7 +1160,7 @@ and how long until the next line.
 |---|---|---|
 | e1, **built 2026-12-22** | The kinds and the events, in the ring's air | each kind runs to the times in 12.1; a player who joins late agrees with one who stayed; a crop and a flock come back slowly |
 | e2, **built 2026-12-22** | The server holds the events (`src/relay/handlers/ship_air_events.rs`) and sends them; the game takes them (`src/engine/ship_air_events.rs`); the owner's drill, in the app and on the web | two games on one server read the same air through a failure (`two_games_on_one_server_read_the_same_air_through_a_failure`); only an admin can start one |
-| e3 | Headache, tiredness and short breath come on slowly in the realistic mode, and only a warning in the other | the lines of 12.6, each reached and each going away in good air |
+| e3, **built 2026-12-22** | Headache, tiredness and short breath come on slowly in the realistic mode, and only a warning in the other (`crates/humanity-systems/src/bad_air.rs`; the lines and how fast a body follows the air in `data/medical/bad_air.ron`) | the lines of 12.6, each reached and each going away in good air (`bad_air_tests.rs`) |
 | e4 | A hole in the hull | with section 13 |
 
 ### 12.12 Sources, all read 2026-12-21

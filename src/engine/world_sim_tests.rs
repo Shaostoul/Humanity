@@ -137,7 +137,8 @@ fn the_ships_air_follows_the_worlds_clock() {
 /// THE COMMONS BREATHES THE RING'S AIR (2026-12-22, docs/design/ship-life-support.md 12.10, rung c):
 /// the survival context there is the first ring's own temperature, humidity and oxygen, as the
 /// ship's air stands; it reads the ring the home is on and not the other; and foul air on the ring is
-/// not the home's, which keeps its own.
+/// not the home's, which keeps its own. Seen red 2026-12-22 with the shared places given the fixed
+/// good air they had until then: "left: (21.0, 0.4, true), right: (20.0, 0.5, true)".
 #[test]
 fn a_person_in_the_commons_breathes_the_rings_air() {
     use humanity_core::ecs::components::EnvironmentContext;
@@ -154,6 +155,7 @@ fn a_person_in_the_commons_breathes_the_rings_air() {
     };
     let (env, ring) = breathe(commons);
     assert_eq!((env.ambient_temp_c, env.relative_humidity, env.oxygenated), (ring.temp_c, ring.humidity, true));
+    assert_eq!((env.co2_ppm, env.o2_pct), (ring.co2_ppm, ring.o2_pct), "the gases a person breathes there");
     assert!(env.sealed && env.pressure_kpa > 100.0, "{env:?}");
     drop(breathe);
     // The first ring's oxygen halved and its water doubled; the second left alone.
@@ -169,8 +171,10 @@ fn a_person_in_the_commons_breathes_the_rings_air() {
     };
     let foul = breathe(commons);
     assert!(!foul.oxygenated && foul.relative_humidity > 1.5 * env.relative_humidity, "the Commons, on a ring short of oxygen: {foul:?}");
+    assert!(foul.o2_pct < 13.0, "half the oxygen: {foul:?}");
     let home_air = breathe(at_home);
     assert!(home_air.oxygenated && home_air.relative_humidity < foul.relative_humidity, "the home keeps its own air: {home_air:?}");
+    assert!(home_air.o2_pct > 20.0 && (100.0..3000.0).contains(&home_air.co2_ppm), "and its own gases: {home_air:?}");
 }
 
 /// BUG-578: THE STARTER CAR PARKS ON ITS HOME'S STREET, at the berth its design names

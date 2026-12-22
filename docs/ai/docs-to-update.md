@@ -49,6 +49,14 @@ mend them, from Every admin action. Out of date:
 - docs/admin/: the guide that lists what an owner can do in the app does not name the ship's air drills
   (`air.list`, `air.fail`, `air.mend` in data/admin/actions.json).
 
+"Hours in stuffy or thin air tell on a person" (the same day): a headache, tiredness, a short breath and a
+light head, slowly, in the Realistic level of Settings > Gameplay > Ship life support; only a warning in
+Station-supplied, the default. Out of date:
+- docs/design/body-and-health.md: its list of what the body can feel lacks the four new effects
+  (`air_headache`, `air_tiredness`, `short_of_breath`, `thin_air` in data/status_effects.csv);
+- docs/user/: no guide says what too much carbon dioxide or too little oxygen does to a person. The sources
+  are in docs/design/ship-life-support.md 12.6 and 12.12.
+
 ### 2026-12-22, stale lines the safety, platforms and typography split turned up
 
 Not a code landing. Check each against the code, then correct it. The comments in code files go with the

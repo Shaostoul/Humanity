@@ -19,7 +19,8 @@
 #                       one again refreshes its timer
 #   max_stacks        - Maximum stack count (1 if not stackable). Read but not acted on yet
 #   tick_interval_s   - How often effect applies (0 = continuous)
-#   stat_modifier     - stat:value:operation (e.g. speed:0.5:multiply)
+#   stat_modifier     - stat:value:operation (e.g. speed:0.5:multiply). speed is walking;
+#                       energy_use is how fast energy runs down while awake
 #   damage_per_tick   - Damage applied each tick (0 = no damage)
 #   damage_type       - Damage type (none if no damage). Read but not acted on yet: there are no
 #                       resistances, so all damage counts alike
@@ -86,6 +87,10 @@ infected_wound,Infected Wound,wound,864000,false,1,0,none:0:none,0,none,0,injury
 sleep_deprived,Sleep Deprived,condition,0,false,1,0,xp_gain:0.5:multiply,0,none,0,survival|fatigue,Halves experience gain and reduces accuracy by 20%
 fatigued,Fatigued,condition,0,false,1,0,speed:0.85:multiply,0,physical,0,survival|fatigue,Low energy slows your movement by 15% until you rest
 hypoxia,Hypoxia,condition,0,false,1,0,speed:0.7:multiply,0,none,0,survival|oxygen,Low blood oxygen; movement slowed 30% until you reach breathable air
+air_headache,Headache from stuffy air,condition,0,false,1,0,none:0:none,0,none,0,survival|air,Too much carbon dioxide in the air for hours. It goes slowly in good air
+air_tiredness,Tired from stuffy air,condition,0,false,1,0,energy_use:1.25:multiply,0,none,0,survival|air|fatigue,So much carbon dioxide in the air that your energy runs down a quarter faster until you have been in good air for hours
+short_of_breath,Short of breath,condition,0,false,1,0,speed:0.85:multiply,0,none,0,survival|air|oxygen,Too little oxygen in the air to work hard: walking is 15% slower until you reach better air
+thin_air,Light-headed,condition,0,false,1,0,speed:0.7:multiply,0,none,0,survival|air|oxygen,So little oxygen that your heart races and it is hard to think: walking is 30% slower until you reach better air
 suffocation,Suffocation,condition,0,false,1,0,speed:0.5:multiply,0,none,0,survival|oxygen,No oxygen; severe health loss until you reach breathable air
 heat_exhaustion,Heat Exhaustion,condition,0,false,1,0,speed:0.8:multiply,0,none,0,survival|temperature,Core above 39 C: overheating slows you. Above 40 C it is heatstroke. Stop working and get into shade and cooler air
 heat_stroke,Heatstroke,condition,0,false,1,0,speed:0.5:multiply,0,none,0,survival|temperature|heat,Core above 40 C: heatstroke does lasting harm for as long as it lasts. Cool down now

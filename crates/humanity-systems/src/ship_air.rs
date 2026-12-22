@@ -813,6 +813,7 @@ impl ShipAirModel {
             temp_c: self.data.temp_c as f32,
             humidity: self.humidity(air).clamp(0.0, 1.0) as f32,
             o2_pct: self.o2_pct(air) as f32,
+            co2_ppm: self.co2_ppm(air) as f32,
         }
     }
 }
@@ -828,6 +829,8 @@ pub struct BreathedAir {
     pub humidity: f32,
     /// Oxygen, percent of the mix.
     pub o2_pct: f32,
+    /// Carbon dioxide, parts per million.
+    pub co2_ppm: f32,
 }
 
 impl BreathedAir {

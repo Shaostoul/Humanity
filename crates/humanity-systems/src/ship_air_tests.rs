@@ -291,7 +291,8 @@ fn the_system_follows_the_game_clock_and_the_save_keeps_it() {
 /// Two games on one clock read the same air with nothing sent between them: one there for two
 /// months, stepped at whatever moments its frames fell and nudged back a little by each word of the
 /// server's clock; one that joins at the end; and one whose own clock stood at the start of its first
-/// day until the server's moved it.
+/// day until the server's moved it. Seen red 2026-12-22 with every small step back starting the ring
+/// over (`NUDGE_BACK_D` 0): "the one who joined: 386.30 and 387.62 ppm".
 #[test]
 fn two_players_on_one_clock_agree() {
     let m = model();
@@ -416,7 +417,8 @@ fn a_crop_failure_and_a_lost_flock_move_the_air() {
 
 /// What the Colony page's card is told: a ring with nothing wrong is good, and what its plants take
 /// in is what the rest give back; one in the dark is worth watching at once, says why and when the
-/// next line comes, and is harming people when it passes that one.
+/// next line comes, and is harming people when it passes that one. Seen red 2026-12-22 with a failing
+/// ring never worth watching: "left: (good, lights), right: (watch, lights)".
 #[test]
 fn the_status_says_how_the_ring_stands_and_what_comes_next() {
     let r = Run::new(Working::default());
@@ -457,7 +459,8 @@ fn the_status_says_how_the_ring_stands_and_what_comes_next() {
 }
 
 /// Every key the card can be sent has its words. (Read from the file: the server's build has no
-/// `humanity_core::i18n`.)
+/// `humanity_core::i18n`.) Seen red 2026-12-22 with one key misspelled: "data/i18n/en.json has no
+/// ship_air.reason.damp_unwritten".
 #[test]
 fn every_key_the_status_can_carry_has_words() {
     let text = std::fs::read_to_string(data_dir().join("i18n/en.json")).expect("data/i18n/en.json");
@@ -468,7 +471,8 @@ fn every_key_the_status_can_carry_has_words() {
     }
 }
 
-/// In the game: no reading before the first step, then one that moves with the air.
+/// In the game: no reading before the first step, then one that moves with the air. Seen red
+/// 2026-12-22 with nothing published: "the first step reads the air".
 #[test]
 fn the_status_is_there_once_the_air_is() {
     let mut data = DataStore::new();

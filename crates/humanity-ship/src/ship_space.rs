@@ -511,7 +511,8 @@ mod tests {
     /// 3.7): a start that says `own_air: false` (data/homes/starts.ron; the cabin's, a berth on the
     /// ship's ventilation, until the cabins went on 2026-12-18) is no sealed space of its own:
     /// standing in it is the ship's air, as in the street outside, and the game simulates no box
-    /// its people would use up. The homestead, whose start says `own_air: true`, keeps its own.
+    /// its people would use up. The homestead, whose start says `own_air: true`, keeps its own in
+    /// its house; its garden, open under the ring's roof, is the ship's air since 2026-12-22.
     ///
     /// Seen red 2026-10-12 with `air_spaces_for` ignoring `own_air` (the home zone always the
     /// home's own): "a cabin has 20.474998 m3 of its own air: Some((Vec3(80.5, 0.0, 88.0),
@@ -530,6 +531,7 @@ mod tests {
         // The homestead keeps its own air.
         let own = starts.get("homestead").expect("the homestead start").own_air;
         assert!(own, "the homestead's start breathes its own air");
-        assert_eq!(ship.air_spaces_for(own).at(middle), AirAt::OwnHome, "a homestead breathes its own air");
+        assert_eq!(ship.air_spaces_for(own).at(door), AirAt::OwnHome, "a homestead breathes its own air in its house");
+        assert_eq!(ship.air_spaces_for(own).at(middle), AirAt::Ship, "and the ring's in its open garden");
     }
 }

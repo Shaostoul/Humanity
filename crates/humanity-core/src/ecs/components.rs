@@ -201,6 +201,11 @@ pub struct EnvironmentContext {
     pub radiant_temp_c: Option<f32>,
     /// Air pressure, kPa (101.325 at sea level; about 0 in vacuum).
     pub pressure_kpa: f32,
+    /// Carbon dioxide in the air they breathe, parts per million, and oxygen, percent of the mix.
+    /// Ordinary outdoor air where nothing works them out: a vacuum is `oxygenated: false`. What too
+    /// much or too little does: `systems::bad_air`.
+    pub co2_ppm: f32,
+    pub o2_pct: f32,
     /// What the player is doing, in met (`MET_*` below): standing,
     /// walking, sprinting. The heat a body makes.
     pub activity_met: f32,
@@ -228,6 +233,8 @@ impl Default for EnvironmentContext {
             sheltered: false,
             radiant_temp_c: None,
             pressure_kpa: 101.325,
+            co2_ppm: 420.0,
+            o2_pct: 20.95,
             activity_met: MET_STANDING,
             g_load: 1.0,
         }

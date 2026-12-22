@@ -1400,7 +1400,10 @@ impl System for FoodSystem {
             // Not while asleep in a bed (BUG-337, 2026-11-20): the night's game seconds drained it
             // too, 37.5 points at the night's speed, so every sleeper went under the fatigue
             // line asleep and was put back at waking; a quest holding Energy over a day saw it.
-            let tiring = if sleeping { 0.0 } else { f64::from(ENERGY_DECAY_PER_SEC) * drain * game_s };
+            // An effect that tires (`energy_use` in data/status_effects.csv: stuffy air, systems::bad_air)
+            // runs it down faster.
+            let energy_use = registry.map_or(1.0, |r| r.net_stat_multiplier(effects.active.iter().map(|a| a.id.as_str()), "energy_use"));
+            let tiring = if sleeping { 0.0 } else { f64::from(ENERGY_DECAY_PER_SEC) * f64::from(energy_use) * drain * game_s };
             change_exactly(&mut vitals.energy, &mut carry.energy, -tiring, 0.0, f32::INFINITY);
             if vitals.energy < FATIGUED_THRESHOLD && !crate::sleep::nap_holds_off_fatigue(vitals.energy, effects) {
                 effects.apply("fatigued", CONDITION_LINGER);

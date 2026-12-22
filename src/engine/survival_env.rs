@@ -121,6 +121,9 @@ pub(crate) fn outside_context(
             None
         },
         pressure_kpa: air.pressure_kpa,
+        // Ordinary outdoor air; where there is none, `oxygenated` says so.
+        co2_ppm: EnvironmentContext::default().co2_ppm,
+        o2_pct: EnvironmentContext::default().o2_pct,
         activity_met,
         // The drive does not care which side of the hull you are on: a burn
         // is felt everywhere aboard.
@@ -248,11 +251,10 @@ pub(crate) fn publish(world: &hecs::World, data: &mut DataStore, gui: &mut crate
                 // air is ship life support's real balance (systems::life_support):
                 // the household uses about 2 kg of oxygen a day out of tonnes,
                 // so losing the air machines costs months, not minutes.
-                let breathable = data
+                let status = data
                     .get::<std::sync::Mutex<humanity_systems::atmosphere::AirStatus>>("air_status")
-                    .and_then(|m| m.lock().ok())
-                    .map(|a| a.breathable)
-                    .unwrap_or(true);
+                    .and_then(|m| m.lock().ok().map(|a| *a));
+                let breathable = status.as_ref().is_none_or(|a| a.breathable);
                 let home = home_air(world);
                 // The air where they stand (2026-10-05, BUG-155): a grow room's
                 // own when they stand in one (its heaters' warmth and its damp
@@ -261,7 +263,12 @@ pub(crate) fn publish(world: &hecs::World, data: &mut DataStore, gui: &mut crate
                 // none aboard today (`fire_warmth`), on top of that air
                 // (`inside_home_context`).
                 let grow_room = humanity_systems::farming::humidity::grow_room_air_at(world, data, pos.to_array());
-                inside_home_context(home, grow_room, breathable, activity, felt_g_now, fire_warmth(world, data, place))
+                let inside = inside_home_context(home, grow_room, breathable, activity, felt_g_now, fire_warmth(world, data, place));
+                match &status {
+                    // What the home's air holds, for what stuffy air does to a person (`bad_air`).
+                    Some(a) => EnvironmentContext { co2_ppm: a.co2_pct * 1.0e4, o2_pct: a.o2_pct, ..inside },
+                    None => inside,
+                }
             }
             // The ship's shared spaces (the Commons, First Street, the corridors, a neighbour's
             // plot): the air of the ring they stand on, as its plants, people and machines have
@@ -437,7 +444,14 @@ pub(crate) fn inside_home_context(
 pub(crate) fn in_ship_context(ring: Option<humanity_systems::ship_air::BreathedAir>, activity_met: f32, g_load: f32) -> EnvironmentContext {
     let base = EnvironmentContext { activity_met, g_load, ..EnvironmentContext::default() };
     match ring {
-        Some(a) => EnvironmentContext { oxygenated: a.breathable(), ambient_temp_c: a.temp_c, relative_humidity: a.humidity, ..base },
+        Some(a) => EnvironmentContext {
+            oxygenated: a.breathable(),
+            ambient_temp_c: a.temp_c,
+            relative_humidity: a.humidity,
+            co2_ppm: a.co2_ppm,
+            o2_pct: a.o2_pct,
+            ..base
+        },
         None => base,
     }
 }
