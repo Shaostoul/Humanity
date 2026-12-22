@@ -113,6 +113,9 @@ pub struct ChatArea {
     /// unreachable it stalled every frame loop ~21 s per reconnect cycle
     /// (the 2026-08-13 "app froze in chat" report).
     pub history_rx: Option<std::sync::mpsc::Receiver<(String, Result<String, String>)>>,
+    /// The open room's newest read failed (gui/pages/chat/room_history.rs `RoomFailed`): said at the
+    /// top of its list, until it is read or another room is opened.
+    pub(crate) room_failed: Option<crate::gui::pages::chat::room_history::RoomFailed>,
     /// Reading the open room back, page by page, to its first post (BUG-552,
     /// gui/pages/chat/room_history.rs `ReadBack`): None until the room's newest read says what lies
     /// before it, and again once another room is opened.
@@ -427,6 +430,7 @@ impl Default for ChatArea {
             upload_limits: Default::default(),
             upload_token: None,
             history_rx: None,
+            room_failed: None,
             read_back: None,
             chat_box: Default::default(),
             reveal_held: false,

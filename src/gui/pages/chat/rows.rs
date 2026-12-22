@@ -149,11 +149,15 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, activ
                 } else {
                     humanity_core::i18n::t("chat.rows.room_empty")
                 };
-                ui.label(
-                    RichText::new(hint)
-                        .size(theme.font_size_body)
-                        .color(theme.text_muted()),
-                );
+                // A room whose read failed says so above (room_history.rs `draw_top`), not that it
+                // has no messages.
+                if state.chat.room_failed.is_none() {
+                    ui.label(
+                        RichText::new(hint)
+                            .size(theme.font_size_body)
+                            .color(theme.text_muted()),
+                    );
+                }
             }
         });
     }
