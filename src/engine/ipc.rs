@@ -462,15 +462,17 @@ pub(crate) fn poll_screenshot_request(
     // file then says where the CAPTURED frame drew it. This frame's answer is taken here, once per
     // frame, so a capture can only carry the answer of its own frame.
     let answer = crate::engine::capture_find::frame_answer();
-    static HELD: std::sync::Mutex<Option<ScreenshotSize>> = std::sync::Mutex::new(None);
-    let hold = |s: ScreenshotSize| {
+    // Held with the moment it was first held: the wait ends ([`capture_still_waits`]), so one request
+    // can never keep every later one waiting behind it (BUG-583).
+    static HELD: std::sync::Mutex<Option<(ScreenshotSize, std::time::Instant)>> = std::sync::Mutex::new(None);
+    let hold = |s: ScreenshotSize, since: std::time::Instant| {
         if let Ok(mut h) = HELD.lock() {
-            *h = Some(s);
+            *h = Some((s, since));
         }
     };
     let held = HELD.lock().ok().and_then(|mut h| h.take());
-    let size = match held {
-        Some(s) => s,
+    let (size, since) = match held {
+        Some(h) => h,
         None => {
             let Some((s, find)) = take_screenshot_request(std::path::Path::new(REQUEST_PATH), std::time::Instant::now()) else {
                 return;
@@ -484,24 +486,24 @@ pub(crate) fn poll_screenshot_request(
                 gpu!(state).renderer.taa_reset();
             }
             if waits || asks_find {
-                hold(s);
+                hold(s, std::time::Instant::now());
                 return;
             }
-            s
+            (s, std::time::Instant::now())
         }
     };
     if matches!(size, ScreenshotSize::Window)
         && capture_waits_for_taa(gpu!(state).renderer.taa_on(), humanity_core::reuse::enabled())
-        && !gpu!(state).renderer.taa_settled()
+        && capture_still_waits(gpu!(state).renderer.taa_settled(), since.elapsed())
     {
-        hold(size);
+        hold(size, since);
         return;
     }
     let find = match answer {
         crate::engine::capture_find::FrameAnswer::Ready(a) => a,
         // A find is pending and this frame's shapes were not scanned: the next frame's are.
         crate::engine::capture_find::FrameAnswer::NotScanned => {
-            hold(size);
+            hold(size, since);
             return;
         }
     };
@@ -517,6 +519,19 @@ pub(crate) fn poll_screenshot_request(
 /// HUMANITY_NO_REUSE=1 (BUG-300, found by the reuse switch's part B sweep, 2026-11-14).
 pub(crate) fn capture_waits_for_taa(taa_on: bool, reuse: bool) -> bool {
     taa_on && reuse
+}
+
+/// The longest a window capture waits for the history to settle: a camera that never stops jumping
+/// (flying at 3 km a second or more) starts it over every frame. The wait is `taa::SETTLE_FRAMES`
+/// (16) frames, so this leaves room for a frame rate under one a second, and it is well inside the
+/// 60 s the rigs wait for a done file.
+pub(crate) const CAPTURE_SETTLE_LONGEST: std::time::Duration = std::time::Duration::from_secs(20);
+
+/// Does a held window capture go on waiting? Until the history settles, and never longer than
+/// [`CAPTURE_SETTLE_LONGEST`]: then the frame is taken as it is, and the done file says
+/// `"settled": false`.
+pub(crate) fn capture_still_waits(settled: bool, held_for: std::time::Duration) -> bool {
+    !settled && held_for < CAPTURE_SETTLE_LONGEST
 }
 
 /// The screenshot request, if one is ready to take this frame, as the size it asks for. Any
@@ -2732,6 +2747,10 @@ pub(crate) fn execute_screenshot_capture(
     const DONE_PATH: &str = "debug/screenshot_done.json";
     state.screenshot_counter += 1;
     let out_path = screenshot_output_path(state.screenshot_counter);
+    // Whether a window capture's picture is of a settled history (the wait in `poll_screenshot_request`):
+    // false when that wait ran out, or for a Testing page button pressed mid-motion.
+    let settled = matches!(size, ScreenshotSize::Window)
+        .then(|| gpu!(state).renderer.taa_settled() || !capture_waits_for_taa(gpu!(state).renderer.taa_on(), humanity_core::reuse::enabled()));
     // Ok(None) = window capture (size implicit); Ok(Some((w,h))) = hi-res
     // capture at the ACTUAL rendered size (post-clamp), reported in done.json.
     let result: Result<Option<(u32, u32)>, String> = match size {
@@ -2780,6 +2799,9 @@ pub(crate) fn execute_screenshot_capture(
         obj.insert("aboard_station".to_string(), serde_json::json!(state.aboard_station));
         // The tree card stage at this frame (BUG-301): probe-sweep's `min_tree_cards` gate reads it.
         obj.insert("tree_cards".to_string(), crate::engine::tree_card_stage::done_json());
+        if let Some(settled) = settled {
+            obj.insert("settled".to_string(), serde_json::json!(settled));
+        }
         // Where THIS picture's frame drew the text the request named (engine/capture_find.rs).
         if let Some(find) = find {
             obj.insert("find".to_string(), find);
@@ -6974,5 +6996,17 @@ mod capture_reuse_tests {
         assert!(super::capture_waits_for_taa(true, true), "TAA and reuse on: wait for the settle");
         assert!(!super::capture_waits_for_taa(true, false), "reuse off: no history, take it at once");
         assert!(!super::capture_waits_for_taa(false, true), "TAA off: nothing to wait for");
+    }
+
+    /// BUG-583: a window capture whose history never settles is taken after
+    /// [`super::CAPTURE_SETTLE_LONGEST`], so the requests behind it are answered too. Seen
+    /// red 2026-12-22 with no end to the wait: "it never settles: take it as it is".
+    #[test]
+    fn bug_583_a_capture_never_waits_for_ever() {
+        use super::{capture_still_waits, CAPTURE_SETTLE_LONGEST};
+        assert!(capture_still_waits(false, std::time::Duration::from_secs(1)), "not settled yet: wait");
+        assert!(!capture_still_waits(true, std::time::Duration::ZERO), "settled: take it");
+        assert!(!capture_still_waits(false, CAPTURE_SETTLE_LONGEST), "it never settles: take it as it is");
+        assert!(CAPTURE_SETTLE_LONGEST.as_secs() < 60, "inside the rigs' own wait for the done file");
     }
 }

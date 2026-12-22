@@ -73,8 +73,8 @@ pub const DEFAULT_SHARPENING: f32 = 0.35;
 /// The smallest share of the new frame in the blend: with eight jitter phases the history
 /// averages about sixteen frames.
 pub const BLEND_FLOOR: f32 = 1.0 / 16.0;
-/// A camera that moves farther than this in one frame cut: the history is thrown away (a
-/// teleport, a vantage jump, world entry).
+/// A camera that moves farther than this in one frame cut ([`camera_cut`]): the history is thrown
+/// away (a teleport, a vantage jump, world entry).
 pub const CUT_JUMP_M: f32 = 50.0;
 /// Resolved frames a deterministic capture waits for after its reset: two full jitter cycles.
 pub const SETTLE_FRAMES: u32 = 16;
@@ -141,6 +141,18 @@ pub fn motion_uv(cur_clip: Vec4, prev_clip: Vec4) -> Vec2 {
 /// discards it; the reuse switch off discards it every frame (CLAUDE.md, 2026-10-30).
 pub fn history_kept(reuse_on: bool, had_history: bool, same_size: bool, reset_asked: bool, jumped: bool, was_on: bool) -> bool {
     reuse_on && had_history && same_size && !reset_asked && !jumped && was_on
+}
+
+/// Did the camera cut: jump farther than [`CUT_JUMP_M`] against everything it might stand on? The
+/// home it may be aboard (`home_moved`, last frame's render space to this one's by how the home
+/// moved) and the body it is locked to, if any (`body_moved`). Parked over a planet far from the home
+/// it stands still against the planet while the home flies off by a kilometre a frame, which counted
+/// as a cut every frame: no history was ever kept there, and a window capture waited for one for ever
+/// (BUG-583, 2026-12-22).
+pub fn camera_cut(eye: Vec3, eye_then: Vec3, home_moved: Mat4, body_moved: Option<Mat4>) -> bool {
+    let jump = |moved: Mat4| (eye - moved.transform_point3(eye_then)).length();
+    let least = body_moved.map_or(f32::INFINITY, jump).min(jump(home_moved));
+    least > CUT_JUMP_M
 }
 
 /// The transform that takes a point in THIS frame's render space to LAST frame's, for a world
@@ -429,8 +441,7 @@ impl Renderer {
         let cur_cel = camera.celestial_projection() * camera.view_matrix();
         let eye = camera.effective_position();
         let jumped = self.taa.last.is_some_and(|l| {
-            let eye_then = scene_old_from_new.inverse().transform_point3(l.eye);
-            (eye - eye_then).length() > CUT_JUMP_M
+            camera_cut(eye, l.eye, scene_old_from_new.inverse(), delta.map(|d| d.inverse()))
         }) || body_changed;
         let kept = history_kept(
             reuse,
@@ -756,6 +767,27 @@ mod tests {
         // In NDC: a whole pixel to the right on a 2560-wide target is 2/2560; a pixel DOWN is negative y.
         let n = jitter_ndc(Vec2::new(1.0, 1.0), 2560, 1440);
         assert!((n.x - 2.0 / 2560.0).abs() < 1e-9 && (n.y + 2.0 / 1440.0).abs() < 1e-9, "{n:?}");
+    }
+
+    /// PARKED OVER A FAR PLANET IS NO CUT (BUG-583, 2026-12-22): a camera locked 48,000 km over a
+    /// turning planet keeps its place over the ground while the home, 57 AU away, moves 993 m a
+    /// frame against it. A jump against both (a teleport) is a cut still, and so is one against the
+    /// home with no planet about. Seen red 2026-12-22 with the jump measured against the home alone:
+    /// "parked over the planet".
+    #[test]
+    fn bug_583_parked_over_a_far_planet_is_no_cut() {
+        // The planet's placement that keeps its point `p` under a camera at `eye`, turned by `a`.
+        let eye = Vec3::new(0.0, 50.0, 0.0);
+        let p = DVec3::new(3.0e7, 6.1e7, 1.2e7);
+        let placed = |p: DVec3, a: f64| (eye.as_dvec3() - DQuat::from_rotation_y(a) * p, DQuat::from_rotation_y(a));
+        let body_moved = |to: DVec3| Some(frame_delta(placed(p, 1.0), placed(to, 1.000_001)).inverse());
+        let home_flies = Mat4::from_translation(Vec3::new(993.255, 0.0, 0.0));
+        assert!(!camera_cut(eye, eye, home_flies, body_moved(p)), "parked over the planet");
+        assert!(camera_cut(eye, eye, home_flies, body_moved(p + DVec3::X * 1_000.0)), "a jump over the ground");
+        assert!(camera_cut(eye, eye, home_flies, None), "a jump with no planet about");
+        // Aboard, over a planet turning under the ship: still against the home, so no cut either.
+        assert!(!camera_cut(eye, eye, Mat4::IDENTITY, body_moved(p + DVec3::X * 1_000.0)), "riding the home");
+        assert!(!camera_cut(eye, eye - Vec3::X * 49.0, Mat4::IDENTITY, None), "a fast move is no cut");
     }
 
     /// A known moved object: a point 1 m to the right of where it stood last frame, seen by a
