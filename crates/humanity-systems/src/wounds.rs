@@ -58,6 +58,7 @@ use serde::Deserialize;
 use humanity_core::ecs::components::StatusEffects;
 use crate::illness::{duration_words, Illnesses, Mode};
 use crate::status_effects::StatusEffectRegistry;
+use crate::words;
 
 /// The `type` of status effect that is a wound: it runs on the game clock.
 pub const WOUND: &str = "wound";
@@ -372,7 +373,7 @@ impl Wounds {
                 Injury::Bite => {
                     let told: Vec<String> = self.bite.iter().filter_map(|e| self.wound(effects, e, registry, mode)).collect();
                     if !told.is_empty() {
-                        out.notices.push(format!("You are bitten. {}", told.join(" ")));
+                        out.notices.push(words::tf("wounds.bitten", &[("wounds", &told.join(" "))]));
                     }
                 }
                 Injury::Heat { dose_s } => {
@@ -528,7 +529,7 @@ impl Wounds {
             let name = registry.and_then(|r| r.get(&from)).map_or(from.as_str(), |d| d.name.as_str());
             log::info!("[Wounds] {from} went bad: {becomes}");
             if let Some(told) = self.wound(effects, &becomes, registry, mode) {
-                out.notices.push(format!("Your {} has gone bad. {told}", name.to_lowercase()));
+                out.notices.push(words::tf("wounds.gone_bad", &[("name", &name.to_lowercase()), ("now", &told)]));
             }
         }
     }
@@ -664,7 +665,7 @@ pub fn illness_lines(ill: &Illnesses, effects: &StatusEffects, registry: Option<
             let i = ill.get(&e.id)?;
             let name = registry.and_then(|r| r.get(&e.id)).map_or(e.id.clone(), |d| d.name.clone());
             let line = if i.words.is_empty() {
-                format!("It passes on its own in about {}. {}", time_words(e.remaining), i.helps)
+                format!("{} {}", words::tf("illness.passes_in", &[("time", &time_words(e.remaining))]), i.helps)
             } else {
                 format!("{} {}", i.course_words(mode, e.remaining as f32), i.helps_words())
             };
@@ -678,8 +679,8 @@ pub fn illness_lines(ill: &Illnesses, effects: &StatusEffects, registry: Option<
 /// system's copies, BUG-163's rule for the status effects), for the GUI bridge and the Settings
 /// hint, which have no FoodSystem to ask.
 fn shipped() -> &'static (Wounds, Illnesses, Option<StatusEffectRegistry>) {
-    static SHIPPED: std::sync::OnceLock<(Wounds, Illnesses, Option<StatusEffectRegistry>)> = std::sync::OnceLock::new();
-    SHIPPED.get_or_init(|| {
+    static SHIPPED: humanity_core::data_words::PerLanguage<(Wounds, Illnesses, Option<StatusEffectRegistry>)> = humanity_core::data_words::PerLanguage::new();
+    SHIPPED.get(|| {
         let dir = humanity_core::storage::data_dir();
         let effects = humanity_core::embedded_data::load_data_or_embedded(&dir, "status_effects.csv", StatusEffectRegistry::from_csv)
             .map_err(|e| log::warn!("{e}; the injury hint has no courses to name"))
@@ -694,9 +695,9 @@ pub fn time_words(s: f64) -> String {
     if s < 3600.0 {
         let m = (s / 60.0).round().max(1.0);
         if m <= 1.0 {
-            "a minute".to_string()
+            words::t("time_words.a_minute").to_string()
         } else {
-            format!("{m:.0} minutes")
+            words::tn("your_home.span_minutes", m as i64, &[])
         }
     } else {
         duration_words(s as f32)
@@ -713,24 +714,22 @@ pub fn mode_hint() -> String {
 /// The hint's words.
 fn hint_text(w: &Wounds, reg: Option<&StatusEffectRegistry>) -> String {
     if w.wounds.is_empty() {
-        return "No wound data is loaded, so nothing leaves a wound and nothing heals by itself.".to_string();
+        return words::t("wounds.hint_no_data").to_string();
     }
     let course = |id: &str| reg.map_or(0.0, |r| f64::from(r.duration(id)));
     let bleed = w.bite.first().map_or(0.0, |id| course(id));
-    let mut hint = format!(
-        "Injuries: a bite bleeds for about {} unless a Bandage or a Medkit stops it, and a burn \
-         takes days or weeks to heal by its depth. A wound left uncleaned and uncovered can go \
-         bad, and Antibiotics end an infected wound. A body that is fed, watered and unhurt heals \
-         by itself, {:.1} times as fast asleep, and not while bleeding, infected or ill. \
-         Realistic: from nearly dead to whole in about {:.0} days. Forgiving: about {:.0} days, \
-         and wounds last {:.0}% as long, do {:.0}% of the harm and go bad {:.0}% as often.",
-        time_words(bleed),
-        w.healing.asleep,
-        w.healing.realistic_days,
-        w.healing.forgiving_days,
-        w.forgiving.course_share * 100.0,
-        w.forgiving.harm_share * 100.0,
-        w.forgiving.goes_bad_share * 100.0,
+    let pct = |share: f32| format!("{:.0}", share * 100.0);
+    let mut hint = words::tf(
+        "wounds.hint",
+        &[
+            ("bleed", &time_words(bleed)),
+            ("asleep", &format!("{:.1}", w.healing.asleep)),
+            ("days", &format!("{:.0}", w.healing.realistic_days)),
+            ("easy_days", &format!("{:.0}", w.healing.forgiving_days)),
+            ("course", &pct(w.forgiving.course_share)),
+            ("harm", &pct(w.forgiving.harm_share)),
+            ("bad", &pct(w.forgiving.goes_bad_share)),
+        ],
     );
     if let Some(falls) = fall_hint(&w.falls, reg) {
         hint.push(' ');
@@ -748,27 +747,31 @@ fn fall_hint(f: &crate::falls::Falls, reg: Option<&StatusEffectRegistry>) -> Opt
         return None;
     }
     let name = |id: &str| reg.and_then(|r| r.get(id)).map_or(id.to_string(), |d| d.name.clone());
-    let steps: Vec<String> = f
+    let whole = |v: f32| format!("{v:.0}");
+    let mut drops: Vec<String> = f
         .steps
         .iter()
         .enumerate()
         .map(|(i, s)| {
-            let verb = if i == 0 { "leaves " } else { "" };
-            format!("about {:.0} m {verb}a {}", drop_height_m(s.from_m_s, EARTH_G), name(&s.effect))
+            let (m, injury) = (whole(drop_height_m(s.from_m_s, EARTH_G)), name(&s.effect));
+            if i == 0 {
+                words::tf("wounds.fall_first", &[("m", &m), ("injury", &injury)])
+            } else {
+                words::tf("wounds.fall_next", &[("m", &m), ("injury", &injury)])
+            }
         })
         .collect();
-    let kills = f
-        .speed_taking(100.0)
-        .map(|v| format!(", and from full health about {:.0} m kills", drop_height_m(v, EARTH_G)))
-        .unwrap_or_default();
+    if let Some(v) = f.speed_taking(100.0) {
+        drops.push(words::tf("wounds.fall_kills", &[("m", &whole(drop_height_m(v, EARTH_G)))]));
+    }
     let share = f.forgiving.speed_share.clamp(0.0, 1.0);
-    Some(format!(
-        "Falls hurt by how fast you land, so a drop is gentler where gravity is weaker: in Earth's \
-         gravity a drop of {}{kills}. A broken bone or a sprain slows your walking while it heals. \
-         Forgiving reads every fall at {:.0}% of its speed, as if from {:.0}% of the height.",
-        steps.join(", "),
-        share * 100.0,
-        share * share * 100.0,
+    Some(words::tf(
+        "wounds.hint_falls",
+        &[
+            ("drops", &drops.join(words::t("common.list_separator"))),
+            ("speed", &whole(share * 100.0)),
+            ("height", &whole(share * share * 100.0)),
+        ],
     ))
 }
 

@@ -2615,15 +2615,13 @@ pub(crate) fn pump_live_broadcast(state: &mut EngineState, frame_texture: &wgpu:
         Some(true) => {
             let Some(keys) = state.gui_state.identity.identity_keys.clone() else {
                 state.gui_state.world_dev.studio.broadcast_error =
-                    "No identity loaded. Sign in first, then go live.".to_string();
+                    humanity_core::i18n::t("studio.sign_in_first").to_string();
                 state.gui_state.world_dev.studio.is_live = false;
                 return;
             };
             if !gpu!(state).renderer.supports_frame_capture() {
                 state.gui_state.world_dev.studio.broadcast_error =
-                    "This graphics backend cannot capture the window, so there is nothing to \
-                     broadcast."
-                        .to_string();
+                    humanity_core::i18n::t("studio.cannot_capture").to_string();
                 state.gui_state.world_dev.studio.is_live = false;
                 return;
             }
@@ -2857,9 +2855,9 @@ pub(crate) fn execute_screenshot_capture(
         let _ = std::fs::write("debug/cloud_ref_dump.json", dump);
     }
     state.gui_state.world_dev.screenshot_last_result = Some(match &result {
-        Ok(None) => format!("Saved {out_path} (window size)"),
-        Ok(Some((w, h))) => format!("Saved {out_path} ({w}x{h})"),
-        Err(e) => format!("Capture failed: {e}"),
+        Ok(None) => Ok(humanity_core::i18n::tf("testing.shot_saved_window", &[("path", &out_path)])),
+        Ok(Some((w, h))) => Ok(humanity_core::i18n::tf("testing.shot_saved", &[("path", &out_path), ("width", w), ("height", h)])),
+        Err(e) => Err(humanity_core::i18n::tf("testing.shot_failed", &[("why", e)])),
     });
 }
 

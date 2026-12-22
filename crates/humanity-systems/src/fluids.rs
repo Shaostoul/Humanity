@@ -22,6 +22,7 @@ use serde::Deserialize;
 
 use humanity_core::ecs::components::{MachineInstanceId, WaterTank};
 use crate::inventory::{Inventory, ItemRegistry};
+use crate::words;
 
 /// One carryable vessel: the empty item, the same vessel full, what it holds
 /// and how much.
@@ -160,8 +161,8 @@ pub fn card_actions(
         if n > 0 {
             out.push(FluidAction {
                 key: format!("fill:{}", f.empty),
-                label: format!("Fill {n} x {} ({:.1} L)", vessel_name(reg, f), n as f32 * f.litres),
-                tip: format!("Fill the empty {} you carry from this tank.", vessel_name(reg, f)),
+                label: words::tf("tank.fill", &[("n", &n), ("name", &vessel_name(reg, f)), ("litres", &format!("{:.1}", n as f32 * f.litres))]),
+                tip: words::tf("tank.fill_hint", &[("name", &vessel_name(reg, f))]),
             });
         }
         let room = (tank.capacity_l - tank.liters).max(0.0);
@@ -169,8 +170,8 @@ pub fn card_actions(
         if m > 0 {
             out.push(FluidAction {
                 key: format!("pour:{}", f.full),
-                label: format!("Pour back {m} x {} ({:.1} L)", vessel_name(reg, f), m as f32 * f.litres),
-                tip: "Empty them into this tank; you keep the empty vessels.".to_string(),
+                label: words::tf("tank.pour", &[("n", &m), ("name", &vessel_name(reg, f)), ("litres", &format!("{:.1}", m as f32 * f.litres))]),
+                tip: words::t("tank.pour_hint").to_string(),
             });
         }
     }
@@ -204,9 +205,9 @@ pub fn apply_action(
     };
     if n == 0 {
         return Err(if verb == "fill" {
-            "The tank does not have enough water.".to_string()
+            words::t("tank.not_enough").to_string()
         } else {
-            "The tank is full.".to_string()
+            words::t("tank.full").to_string()
         });
     }
     let max_stack = crate::inventory::stack_limit(reg, &give);
@@ -233,7 +234,7 @@ pub fn apply_action(
         break;
     }
     if done == 0 {
-        return Err("No room in your backpack.".to_string());
+        return Err(words::t("tank.no_room").to_string());
     }
     let litres = done as f32 * f.litres;
     if let Ok(mut t) = world.get::<&mut WaterTank>(tank_e) {
@@ -244,9 +245,9 @@ pub fn apply_action(
         }
     }
     Ok(if verb == "fill" {
-        format!("Filled {done} x {} ({litres:.1} L).", vessel_name(reg, &f))
+        words::tf("tank.filled", &[("n", &done), ("name", &vessel_name(reg, &f)), ("litres", &format!("{litres:.1}"))])
     } else {
-        format!("Poured {litres:.1} L back into the tank.")
+        words::tf("tank.poured", &[("litres", &format!("{litres:.1}"))])
     })
 }
 

@@ -4,6 +4,8 @@
 //! `EngineState::draw_bufs` for the next frame, and the settings applied when they changed.
 
 use crate::engine::frame_prelude::*;
+use crate::gui::areas::world::SkyDownload;
+use humanity_core::i18n;
 
 /// Captures, presents `surface_texture` and finishes the frame.
 pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars, surface_texture: wgpu::SurfaceTexture) {
@@ -178,14 +180,14 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars, surface_texture: w
             .gui_state
             .world.star_catalog_dl
             .as_ref()
-            .and_then(|(_, p)| p.lock().ok().map(|g| g.2.starts_with("FAILED")))
+            .and_then(|(_, p)| p.lock().ok().map(|g| g.2.failed()))
             .unwrap_or(false);
         if failed {
             state.gui_state.world.star_catalog_dl = None;
         }
         if state.gui_state.world.star_catalog_dl.is_none() {
             let prog = std::sync::Arc::new(std::sync::Mutex::new(
-                (0u64, 0u64, "Connecting...".to_string()),
+                (0u64, 0u64, SkyDownload::Connecting),
             ));
             state.gui_state.world.star_catalog_dl = Some((tier, prog.clone()));
             let dest = state.data_dir.join(tier.filename());
@@ -201,13 +203,13 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars, surface_texture: w
                     let resp = crate::net::http::get(url)
                         .header("User-Agent", "HumanityOS")
                         .call()
-                        .map_err(|e| format!("HTTP error: {e}"))?;
+                        .map_err(|e| i18n::tf("app_update.why.http", &[("error", &e)]))?;
                     let total = crate::net::http::header(&resp, "Content-Length")
                         .and_then(|v| v.parse::<u64>().ok())
                         .unwrap_or(0);
                     if let Ok(mut g) = prog.lock() {
                         g.1 = total;
-                        g.2 = "Downloading".to_string();
+                        g.2 = SkyDownload::Downloading;
                     }
                     // Stream to a .tmp sibling; only a complete,
                     // magic-verified file is renamed into place, so a
@@ -216,17 +218,17 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars, surface_texture: w
                     let tmp = dest.with_extension("bin.tmp");
                     let mut reader = resp.into_body().into_reader();
                     let mut file = std::fs::File::create(&tmp)
-                        .map_err(|e| format!("create failed: {e}"))?;
+                        .map_err(|e| i18n::tf("graphics.sky_download.why_create", &[("error", &e)]))?;
                     let mut buf = [0u8; 65536];
                     let mut done: u64 = 0;
                     loop {
                         let n = std::io::Read::read(&mut reader, &mut buf)
-                            .map_err(|e| format!("read failed: {e}"))?;
+                            .map_err(|e| i18n::tf("graphics.sky_download.why_read", &[("error", &e)]))?;
                         if n == 0 {
                             break;
                         }
                         std::io::Write::write_all(&mut file, &buf[..n])
-                            .map_err(|e| format!("write failed: {e}"))?;
+                            .map_err(|e| i18n::tf("graphics.sky_download.why_write", &[("error", &e)]))?;
                         done += n as u64;
                         if let Ok(mut g) = prog.lock() {
                             g.0 = done;
@@ -236,19 +238,19 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars, surface_texture: w
                     let mut head = [0u8; 8];
                     std::fs::File::open(&tmp)
                         .and_then(|mut f| std::io::Read::read_exact(&mut f, &mut head))
-                        .map_err(|e| format!("verify failed: {e}"))?;
+                        .map_err(|e| i18n::tf("graphics.sky_download.why_verify", &[("error", &e)]))?;
                     if &head != b"HOSSTAR1" {
                         let _ = std::fs::remove_file(&tmp);
-                        return Err("downloaded file is not a star catalog".to_string());
+                        return Err(i18n::t("graphics.sky_download.why_not_catalog").to_string());
                     }
                     std::fs::rename(&tmp, &dest)
-                        .map_err(|e| format!("install failed: {e}"))?;
+                        .map_err(|e| i18n::tf("graphics.sky_download.why_install", &[("error", &e)]))?;
                     Ok(())
                 })();
                 if let Ok(mut g) = prog.lock() {
                     g.2 = match result {
-                        Ok(()) => "Done".to_string(),
-                        Err(e) => format!("FAILED: {e}"),
+                        Ok(()) => SkyDownload::Done,
+                        Err(e) => SkyDownload::Failed(e),
                     };
                 }
             });
@@ -275,7 +277,7 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars, surface_texture: w
         .world.star_catalog_dl
         .as_ref()
         .and_then(|(t, p)| {
-            p.lock().ok().and_then(|g| if g.2 == "Done" { Some(*t) } else { None })
+            p.lock().ok().and_then(|g| if g.2 == SkyDownload::Done { Some(*t) } else { None })
         });
     if let Some(tier) = dl_done_tier {
         state.gui_state.world.star_catalog_dl = None;
@@ -313,14 +315,14 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars, surface_texture: w
             .gui_state
             .world.galaxy_glow_dl
             .as_ref()
-            .and_then(|p| p.lock().ok().map(|g| g.2.starts_with("FAILED")))
+            .and_then(|p| p.lock().ok().map(|g| g.2.failed()))
             .unwrap_or(false);
         if failed {
             state.gui_state.world.galaxy_glow_dl = None;
         }
         if state.gui_state.world.galaxy_glow_dl.is_none() {
             let prog = std::sync::Arc::new(std::sync::Mutex::new(
-                (0u64, 0u64, "Connecting...".to_string()),
+                (0u64, 0u64, SkyDownload::Connecting),
             ));
             state.gui_state.world.galaxy_glow_dl = Some(prog.clone());
             let dest = state
@@ -332,28 +334,28 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars, surface_texture: w
                     let resp = crate::net::http::get(url)
                         .header("User-Agent", "HumanityOS")
                         .call()
-                        .map_err(|e| format!("HTTP error: {e}"))?;
+                        .map_err(|e| i18n::tf("app_update.why.http", &[("error", &e)]))?;
                     let total = crate::net::http::header(&resp, "Content-Length")
                         .and_then(|v| v.parse::<u64>().ok())
                         .unwrap_or(0);
                     if let Ok(mut g) = prog.lock() {
                         g.1 = total;
-                        g.2 = "Downloading".to_string();
+                        g.2 = SkyDownload::Downloading;
                     }
                     let tmp = dest.with_extension("png.tmp");
                     let mut reader = resp.into_body().into_reader();
                     let mut file = std::fs::File::create(&tmp)
-                        .map_err(|e| format!("create failed: {e}"))?;
+                        .map_err(|e| i18n::tf("graphics.sky_download.why_create", &[("error", &e)]))?;
                     let mut buf = [0u8; 65536];
                     let mut done: u64 = 0;
                     loop {
                         let n = std::io::Read::read(&mut reader, &mut buf)
-                            .map_err(|e| format!("read failed: {e}"))?;
+                            .map_err(|e| i18n::tf("graphics.sky_download.why_read", &[("error", &e)]))?;
                         if n == 0 {
                             break;
                         }
                         std::io::Write::write_all(&mut file, &buf[..n])
-                            .map_err(|e| format!("write failed: {e}"))?;
+                            .map_err(|e| i18n::tf("graphics.sky_download.why_write", &[("error", &e)]))?;
                         done += n as u64;
                         if let Ok(mut g) = prog.lock() {
                             g.0 = done;
@@ -361,7 +363,7 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars, surface_texture: w
                     }
                     drop(file);
                     if let Ok(mut g) = prog.lock() {
-                        g.2 = "Verifying".to_string();
+                        g.2 = SkyDownload::Verifying;
                     }
                     let want =
                         crate::renderer::stars::GALAXY_GLOW_ULTRA_DIMS;
@@ -373,16 +375,16 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars, surface_texture: w
                     // format". with_guessed_format() sniffs the magic
                     // bytes instead. (bugfix v0.860)
                     let dims = image::ImageReader::open(&tmp)
-                        .map_err(|e| format!("verify failed: {e}"))?
+                        .map_err(|e| i18n::tf("graphics.sky_download.why_verify", &[("error", &e)]))?
                         .with_guessed_format()
-                        .map_err(|e| format!("verify failed: {e}"))?
+                        .map_err(|e| i18n::tf("graphics.sky_download.why_verify", &[("error", &e)]))?
                         .into_dimensions()
-                        .map_err(|e| format!("verify failed: {e}"))?;
+                        .map_err(|e| i18n::tf("graphics.sky_download.why_verify", &[("error", &e)]))?;
                     if dims != want {
                         let _ = std::fs::remove_file(&tmp);
-                        return Err(format!(
-                            "downloaded file is {}x{}, expected {}x{}",
-                            dims.0, dims.1, want.0, want.1
+                        return Err(i18n::tf(
+                            "graphics.sky_download.why_size",
+                            &[("width", &dims.0), ("height", &dims.1), ("want_width", &want.0), ("want_height", &want.1)],
                         ));
                     }
                     // Full decode (~30s of CPU in this background
@@ -392,24 +394,24 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars, surface_texture: w
                     // `.tmp` extension must not defeat the format sniff.
                     let decode_result = image::ImageReader::open(&tmp)
                         .and_then(|r| r.with_guessed_format())
-                        .map_err(|e| format!("decode check failed: {e}"))
+                        .map_err(|e| i18n::tf("graphics.sky_download.why_decode", &[("error", &e)]))
                         .and_then(|r| {
                             r.decode()
                                 .map(|_| ())
-                                .map_err(|e| format!("decode check failed: {e}"))
+                                .map_err(|e| i18n::tf("graphics.sky_download.why_decode", &[("error", &e)]))
                         });
                     if let Err(e) = decode_result {
                         let _ = std::fs::remove_file(&tmp);
                         return Err(e);
                     }
                     std::fs::rename(&tmp, &dest)
-                        .map_err(|e| format!("install failed: {e}"))?;
+                        .map_err(|e| i18n::tf("graphics.sky_download.why_install", &[("error", &e)]))?;
                     Ok(())
                 })();
                 if let Ok(mut g) = prog.lock() {
                     g.2 = match result {
-                        Ok(()) => "Done".to_string(),
-                        Err(e) => format!("FAILED: {e}"),
+                        Ok(()) => SkyDownload::Done,
+                        Err(e) => SkyDownload::Failed(e),
                     };
                 }
             });
@@ -447,7 +449,7 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars, surface_texture: w
         .gui_state
         .world.galaxy_glow_dl
         .as_ref()
-        .and_then(|p| p.lock().ok().map(|g| g.2 == "Done"))
+        .and_then(|p| p.lock().ok().map(|g| g.2 == SkyDownload::Done))
         .unwrap_or(false);
     if glow_dl_done {
         state.gui_state.world.galaxy_glow_dl = None;

@@ -32,12 +32,14 @@
     return String(Number(n.toFixed(n >= 99.95 ? 0 : n >= 9.995 ? 1 : 2)));
   }
 
-  // A number to three figures, in words from a million up.
+  // A number to three figures, in words from a million up. Which powers of ten have a word is the
+  // language's own (earth_market.steps, largest first): English 12, 9 and 6, Chinese 12, 8 and 4.
   function big(n) {
-    var words = [[1e12, 'earth_market.trillion'], [1e9, 'earth_market.billion'], [1e6, 'earth_market.million']];
-    for (var i = 0; i < words.length; i++) {
+    var steps = i18n.t('earth_market.steps').split(' ').map(Number);
+    for (var i = 0; i < steps.length; i++) {
+      var at = Math.pow(10, steps[i]);
       // From the point where three figures round up to the word, so nothing says "1000 million".
-      if (n >= words[i][0] * 0.9995) return i18n.t(words[i][1], { n: figures(n / words[i][0]) });
+      if (n >= at * 0.9995) return i18n.t('earth_market.step.' + steps[i], { n: figures(n / at) });
     }
     return figures(n);
   }

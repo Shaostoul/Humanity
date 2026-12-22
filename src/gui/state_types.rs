@@ -1438,7 +1438,7 @@ impl StudioState {
         let idx = self.scenes.len();
         let vis = self.sources.iter().map(|s| s.visible).collect();
         self.scenes.push(StudioScene {
-            name: format!("Custom {}", idx + 1),
+            name: humanity_core::i18n::tf("studio.scene_custom", &[("n", &(idx + 1))]),
             is_default: false,
             source_visibility: vis,
         });

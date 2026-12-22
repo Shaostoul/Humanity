@@ -25,7 +25,7 @@ pub struct Backdrop {
 pub fn load_backdrops(data_dir: &Path) -> Vec<Backdrop> {
     let path = data_dir.join("showroom").join("backdrops.ron");
     match std::fs::read_to_string(&path) {
-        Ok(text) => match ron::from_str::<Vec<Backdrop>>(&text) {
+        Ok(text) => match ron::from_str::<Vec<Backdrop>>(&crate::data_words::text("showroom/backdrops.ron", text)) {
             Ok(v) if !v.is_empty() => v,
             Ok(_) => fallback(),
             Err(e) => {

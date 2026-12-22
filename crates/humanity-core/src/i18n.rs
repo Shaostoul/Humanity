@@ -50,7 +50,7 @@
 //!
 //! WHY IT LIVES IN THE CORE (the crate split's rung 0, 2026-10-31,
 //! docs/design/crate-split.md): it was `gui::i18n`, and the simulation's crafting notices
-//! (`systems::crafting::home_store::words`) reached up into the GUI for their words. It is the one
+//! reached up into the GUI for their words (they ask through `humanity_systems::words` now). It is the one
 //! word source for every part of the app (std, serde_json and the built-in copies of the language
 //! files), so it sits at the bottom where every crate may read it.
 

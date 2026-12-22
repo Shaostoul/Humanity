@@ -320,7 +320,7 @@ function showPhraseGuardStop(what) {
     // One sentence, then the other, joined as the language joins them; the guard's own words are
     // in it whatever happens to the page's.
     let both = '';
-    try { both = i18n.t('files.web.two_sentences', { first: what, second: guard }); } catch (e) { both = ''; }
+    try { both = i18n.t('common.two_sentences', { first: what, second: guard }); } catch (e) { both = ''; }
     text = typeof both === 'string' && both.includes(guard) ? both : what + ' ' + guard;
   }
   if (typeof document === 'undefined' || typeof document.createElement !== 'function') return text;

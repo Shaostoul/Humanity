@@ -146,9 +146,9 @@ pub struct ActingArea {
     /// any WASD input or arrival breaks the follow (Stage 3, v0.690).
     pub pending_follow_vehicle: Option<u64>,
     /// Live production status lines (v0.681), one per auto machine, synced from
-    /// CraftingSystem's "auto_craft_status" channel each frame -- e.g.
-    /// "Assemble Rover — 42%" or "Smelt Iron — waiting for Iron Ore x2".
-    pub factory_status: Vec<String>,
+    /// the crafting tick each frame (`crafting::auto_lines`): which machine, which recipe and what it
+    /// is doing. The pages make the words.
+    pub factory_status: Vec<humanity_systems::crafting::auto_lines::AutoLine>,
     /// Dev: max all skills next frame (testing affordance under #8b skill-gating).
     pub pending_cheat_max_skills: bool,
     /// Quest id the player clicked Accept on; the frame bridge applies it to

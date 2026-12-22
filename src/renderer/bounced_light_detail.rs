@@ -206,9 +206,9 @@ pub fn parse_detail_levels(text: Option<&str>) -> Vec<DetailLevel> {
 /// Every level, read once from `DETAIL_LEVELS_PATH` (a change to the file
 /// takes effect at the next start).
 pub fn detail_levels() -> &'static [DetailLevel] {
-    static LEVELS: std::sync::OnceLock<Vec<DetailLevel>> = std::sync::OnceLock::new();
-    LEVELS.get_or_init(|| {
-        let text = std::fs::read_to_string(DETAIL_LEVELS_PATH).ok();
+    static LEVELS: humanity_core::data_words::PerLanguage<Vec<DetailLevel>> = humanity_core::data_words::PerLanguage::new();
+    LEVELS.get(|| {
+        let text = std::fs::read_to_string(DETAIL_LEVELS_PATH).ok().map(|t| humanity_core::data_words::text("gui/bounced_light_detail.json", t));
         if text.is_none() {
             log::warn!("[RoomGI] {DETAIL_LEVELS_PATH} not found; Bounced light detail offers High only");
         }

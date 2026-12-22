@@ -12,15 +12,14 @@
 //!
 //! Each file is read from the data folder first and from the copy built into
 //! the exe when the folder has none or this version cannot read it
-//! (`embedded_data::load_text_or_embedded`), once per run.
-
-use std::sync::OnceLock;
+//! (`embedded_data::load_text_or_embedded`), once per run and language.
 
 use egui::{Align2, Pos2, Rect, RichText, Stroke, Vec2};
 use glam::DVec3;
 use serde::Deserialize;
 
 use humanity_core::cosmos::{body_world_position_3d_au, find_body, SolBody};
+use humanity_core::data_words::PerLanguage;
 use humanity_core::i18n::t;
 use crate::gui::theme::Theme;
 use crate::gui::widgets::label_placer::LabelPlacer;
@@ -124,8 +123,8 @@ fn load<T: for<'de> Deserialize<'de>>(rel: &str) -> Option<T> {
 
 /// Every layer, in the file's order (the order of the buttons).
 pub fn layers() -> &'static [MapLayer] {
-    static L: OnceLock<Vec<MapLayer>> = OnceLock::new();
-    L.get_or_init(|| load::<LayersFile>("maps/layers.ron").map(|f| f.layers).unwrap_or_default())
+    static L: PerLanguage<Vec<MapLayer>> = PerLanguage::new();
+    L.get(|| load::<LayersFile>("maps/layers.ron").map(|f| f.layers).unwrap_or_default())
 }
 
 /// A layer's default, or off for an id the file does not know.
@@ -135,14 +134,14 @@ pub fn layer_default(id: &str) -> bool {
 
 /// Every reference orbit.
 pub fn reference_orbits() -> &'static [ReferenceOrbit] {
-    static R: OnceLock<Vec<ReferenceOrbit>> = OnceLock::new();
-    R.get_or_init(|| load::<ReferenceFile>("maps/reference_orbits.ron").map(|f| f.orbits).unwrap_or_default())
+    static R: PerLanguage<Vec<ReferenceOrbit>> = PerLanguage::new();
+    R.get(|| load::<ReferenceFile>("maps/reference_orbits.ron").map(|f| f.orbits).unwrap_or_default())
 }
 
 /// The Lagrange pairs.
 pub fn lagrange() -> &'static LagrangeFile {
-    static P: OnceLock<LagrangeFile> = OnceLock::new();
-    P.get_or_init(|| load::<LagrangeFile>("maps/lagrange_pairs.ron").unwrap_or_default())
+    static P: PerLanguage<LagrangeFile> = PerLanguage::new();
+    P.get(|| load::<LagrangeFile>("maps/lagrange_pairs.ron").unwrap_or_default())
 }
 
 /// Whether layer `id` draws this frame: switched on, and the band is one of

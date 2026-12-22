@@ -15,7 +15,7 @@
 
 use std::collections::HashMap;
 
-use humanity_core::i18n_texts::PerLanguage;
+use humanity_core::data_words::PerLanguage;
 
 /// One glossary entry. Mirrors the shape of `data/glossary.json::terms[*]`.
 #[derive(Debug, Clone, serde::Deserialize)]

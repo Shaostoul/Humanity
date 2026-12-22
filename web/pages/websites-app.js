@@ -44,6 +44,7 @@ function embedLabel(embed) {
 function loadSites() {
   return fetch(SITES_URL, { cache: 'no-cache' })
     .then(function(r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+    .then(function(db) { return i18n.texts('web/sites.json', db); })
     .then(function(db) {
       SITE_CATEGORIES = (db.categories || []).map(function(c) {
         return { id: c.id, name: c.name, color: c.color || 'accent' };

@@ -15,6 +15,8 @@ pub mod parts;
 
 use humanity_core::hot_reload::data_store::DataStore;
 use humanity_core::ecs::systems::System;
+use crate::words;
+use humanity_core::amount::amount;
 use serde::Deserialize;
 use std::collections::HashMap;
 
@@ -324,9 +326,9 @@ pub fn vendor_buy(
     item_id: &str,
     qty: u32,
 ) -> Result<String, String> {
-    let total = goods.charge(item_id, qty).ok_or_else(|| format!("{item_id} is not traded here"))?;
+    let total = goods.charge(item_id, qty).ok_or_else(|| words::tf("vendor.not_traded", &[("item", &trade_name(goods, item_id))]))?;
     if *credits < total {
-        return Err(format!("Not enough credits ({total} CR needed)"));
+        return Err(words::tf("vendor.short_of_credits", &[("total", &total)]));
     }
     let max_stack = crate::inventory::stack_limit(items, item_id);
     let unit_vol = items.map(|r| r.volume_for(item_id)).unwrap_or(0.0);
@@ -335,15 +337,15 @@ pub fn vendor_buy(
     if lost > 0 {
         // Roll back what did fit.
         inv.remove_item(item_id, qty - lost);
-        return Err("Not enough room in your pack".to_string());
+        return Err(words::t("vendor.no_room").to_string());
     }
     *credits -= total;
-    Ok(format!("Bought {} for {total} CR", receipt_words(goods, item_id, qty)))
+    Ok(words::tf("vendor.bought", &[("n", &amount(item_id, qty)), ("item", &trade_name(goods, item_id)), ("total", &total)]))
 }
 
-/// What a receipt says was sold: "2 Iron Ore", "3.5 kg Steel Beads".
-fn receipt_words(goods: &TradeGoodsRegistry, item_id: &str, qty: u32) -> String {
-    humanity_core::amount::named(item_id, qty, goods.get(item_id).map_or(item_id, |g| &g.name))
+/// What a receipt calls a good: its own name, the id when the post does not know it.
+fn trade_name<'a>(goods: &'a TradeGoodsRegistry, item_id: &'a str) -> &'a str {
+    goods.get(item_id).map_or(item_id, |g| &g.name)
 }
 
 /// Sell `qty` of `item_id` to an NPC vendor: removes the items and pays what
@@ -359,13 +361,13 @@ pub fn vendor_sell(
     levels: Option<&crate::crafting::quality::QualityLevels>,
 ) -> Result<String, String> {
     if goods.vendor_buy_price(item_id).is_none() {
-        return Err(format!("{item_id} is not traded here"));
+        return Err(words::tf("vendor.not_traded", &[("item", &item_id)]));
     }
     // One grade at a time, at that grade's price (2026-09-26): a good hammer
     // fetches more than a poor one, and defective goods are not bought. Above
     // standard, never more than the parts cost at the post (BUG-146).
     let Some(total) = goods.pay(item_id, qty, quality, levels) else {
-        return Err("The vendor will not buy defective goods: scrap or recycle them.".to_string());
+        return Err(words::t("vendor.no_defective").to_string());
     };
     let have: u32 = inv
         .slots
@@ -375,11 +377,11 @@ pub fn vendor_sell(
         .map(|s| s.quantity)
         .sum();
     if have < qty {
-        return Err(format!("You only have {}", receipt_words(goods, item_id, have)));
+        return Err(words::tf("vendor.only_have", &[("n", &amount(item_id, have)), ("item", &trade_name(goods, item_id))]));
     }
     inv.remove_graded(item_id, qty, quality);
     *credits += total;
-    Ok(format!("Sold {} for {total} CR", receipt_words(goods, item_id, qty)))
+    Ok(words::tf("vendor.sold", &[("n", &amount(item_id, qty)), ("item", &trade_name(goods, item_id)), ("total", &total)]))
 }
 
 /// Economy system: manages credits, passive income, and market pricing.

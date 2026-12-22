@@ -1338,7 +1338,7 @@ function judgeReboot(reboot) {
 // finding 1.
 
 /** The start of the sentence a guest reads when it presses B
- *  (engine/home_plot.rs GUEST_NO_EDITOR; a Rust test keeps the two equal). */
+ *  (engine/home_plot.rs guest_no_editor(); a Rust test keeps the two equal). */
 const GUEST_NO_EDITOR_START = "You are a guest on this ship, with no plot of your own";
 
 /** The start of the sentence a guest reads on arriving (engine/home_plot.rs

@@ -55,6 +55,7 @@ use serde::Deserialize;
 use super::lighting::GrowPlot;
 use humanity_core::ecs::components::{CropInstance, CropPollination, HiveColony, SoilMemory, STAGE_DEAD};
 use humanity_core::hot_reload::data_store::DataStore;
+use crate::words;
 
 /// The shipped copy, so a bare exe with no data folder still has it.
 pub const POLLINATION_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/garden/pollination.ron"));
@@ -251,7 +252,7 @@ impl PollinationData {
         // parse, and then the log says so (embedded_data::note_builtin_copy: a rig
         // refuses a run that served a built-in copy, BUG-133).
         let why = match std::fs::read_to_string(&path) {
-            Ok(text) => match Self::parse(&text) {
+            Ok(text) => match Self::parse(&humanity_core::data_words::text("garden/pollination.ron", text)) {
                 Ok(d) => return d,
                 Err(e) => format!("{} does not parse ({e})", path.display()),
             },
@@ -728,7 +729,7 @@ fn step_crops(
 /// gains nothing: the cover wears off before its flowers open).
 fn hand_pollinate(world: &mut hecs::World, data: &DataStore, d: &PollinationData, area: &str) {
     if open_field(area, &covered_fields(world, data)) {
-        super::push_reply(data, "Outdoor fields are pollinated by the wind and wild insects.".to_string());
+        super::push_reply(data, words::t("garden.pollen.outdoors").to_string());
         return;
     }
     let mut done: BTreeMap<String, bool> = BTreeMap::new();
@@ -750,28 +751,28 @@ fn hand_pollinate(world: &mut hecs::World, data: &DataStore, d: &PollinationData
     }
     let place = super::pests::place(area);
     if done.is_empty() {
-        super::push_reply(data, format!("Nothing among {place} needs pollinating by hand."));
+        super::push_reply(data, words::tf("garden.pollen.nothing", &[("place", &place)]));
         return;
     }
     let parts: Vec<String> = done
         .keys()
         .filter_map(|id| d.crop(id))
-        .map(|c| format!("{} for {} ({})", plant_name(data, &c.id), days_words(c.hand_every_days), c.how))
+        .map(|c| words::tf("garden.pollen.done_part", &[("plant", &plant_name(data, &c.id)), ("days", &days_words(c.hand_every_days)), ("how", &c.how)]))
         .collect();
-    let mut s = format!("You hand-pollinated {place}: {}. Repeat while they flower.", parts.join("; "));
+    let mut said = vec![words::tf("garden.pollen.done", &[("place", &place), ("list", &parts.join(words::t("garden.air.join")))])];
     if !done.values().any(|f| *f) {
-        s.push_str(" Nothing there is in flower yet, so this does nothing until it is.");
+        said.push(words::t("garden.pollen.not_yet").to_string());
     }
-    super::push_reply(data, s);
+    super::push_reply(data, said.join(" "));
 }
 
 /// What to call a hive in a notice or a row: "bumblebee hive 1" for
 /// "bumblebee_hive_1".
 fn hive_name(id: &str) -> String {
     if id.is_empty() {
-        "the bumblebee hive".to_string()
+        words::t("garden.pollen.the_hive").to_string()
     } else {
-        id.replace('_', " ")
+        words::placed(id)
     }
 }
 
@@ -799,14 +800,7 @@ fn age_colonies(world: &mut hecs::World, data: &DataStore, d: &PollinationData, 
     for id in spent {
         super::push_notice(
             data,
-            format!(
-                "The bumblebee colony in {} has come to the end of its working life after {}: its bees no longer \
-                 pollinate. Koppert: \"Remove bumblebee hives the latest 10 weeks after introduction\". Introduce \
-                 a new colony from the Garden panel (a {} from the vendor), or pollinate by hand.",
-                hive_name(&id),
-                days_words(d.colony_life_days),
-                item_name(data, &d.colony_item).to_lowercase()
-            ),
+            words::tf("garden.pollen.spent", &[("hive", &hive_name(&id)), ("days", &days_words(d.colony_life_days)), ("item", &item_name(data, &d.colony_item).to_lowercase())]),
         );
     }
 }
@@ -824,18 +818,14 @@ fn item_name(data: &DataStore, id: &str) -> String {
 /// which a new one would waste.
 fn introduce_colony(world: &mut hecs::World, data: &DataStore, d: &PollinationData, hive: &str) {
     if !hives(world).iter().any(|(id, _)| id == hive) {
-        super::push_reply(data, format!("There is no bumblebee hive called {} in the home.", hive_name(hive)));
+        super::push_reply(data, words::tf("garden.pollen.no_hive", &[("hive", &hive_name(hive))]));
         return;
     }
     let kept = colonies(world);
     if let Colony::Working { left_days } = Colony::of(kept.get(hive), d.colony_life_days) {
         super::push_reply(
             data,
-            format!(
-                "The colony in {} is still working, with {} left; a new one now would waste it.",
-                hive_name(hive),
-                days_words(left_days)
-            ),
+            words::tf("garden.pollen.still_working", &[("hive", &hive_name(hive)), ("days", &days_words(left_days))]),
         );
         return;
     }
@@ -858,11 +848,7 @@ fn introduce_colony(world: &mut hecs::World, data: &DataStore, d: &PollinationDa
         if !took {
             super::push_reply(
                 data,
-                format!(
-                    "Introducing a colony in {} takes a {} (bought from the vendor), and you have none.",
-                    hive_name(hive),
-                    name.to_lowercase()
-                ),
+                words::tf("garden.pollen.needs_colony", &[("hive", &hive_name(hive)), ("item", &name.to_lowercase())]),
             );
             return;
         }
@@ -875,13 +861,14 @@ fn introduce_colony(world: &mut hecs::World, data: &DataStore, d: &PollinationDa
     crate::skills::practice(data, "introduce_colony", None);
     super::push_reply(
         data,
-        format!(
-            "You introduced a {} in {}. Its bees work the flowers of the indoor crops within {:.0} m for {}, and \
-             then the colony is spent and must be replaced.",
-            name.to_lowercase(),
-            hive_name(hive),
-            d.hive_reach_m(),
-            days_words(d.colony_life_days)
+        words::tf(
+            "garden.pollen.introduced",
+            &[
+                ("item", &name.to_lowercase()),
+                ("hive", &hive_name(hive)),
+                ("reach", &format!("{:.0}", d.hive_reach_m())),
+                ("days", &days_words(d.colony_life_days)),
+            ],
         ),
     );
 }
@@ -889,8 +876,8 @@ fn introduce_colony(world: &mut hecs::World, data: &DataStore, d: &PollinationDa
 /// "2.5 garden days", "1 garden day".
 fn days_words(days: f64) -> String {
     match trim(days).as_str() {
-        "1" => "1 garden day".to_string(),
-        t => format!("{t} garden days"),
+        "1" => words::t("garden.days_one").to_string(),
+        t => words::tf("garden.days_many", &[("n", &t)]),
     }
 }
 
@@ -910,9 +897,9 @@ fn plant_name(data: &DataStore, id: &str) -> String {
 /// "about 49% of a full crop", "no fruit".
 fn share_words(share: f64) -> String {
     if share < 0.005 {
-        "no fruit".to_string()
+        words::t("garden.pollen.share_none").to_string()
     } else {
-        format!("about {:.0}% of a full crop", share * 100.0)
+        words::tf("garden.pollen.share", &[("pct", &format!("{:.0}", share * 100.0))])
     }
 }
 
@@ -925,48 +912,37 @@ pub fn flowering_notice(data: &DataStore, d: &PollinationData, area: &str, plant
     let names: Vec<String> = defs.iter().map(|c| plant_name(data, &c.id)).collect();
     let alone: Vec<String> = defs
         .iter()
-        .map(|c| format!("{} sets {}", plant_name(data, &c.id), share_words(kept(c.no_help, sev))))
+        .map(|c| words::tf("garden.pollen.sets", &[("plant", &plant_name(data, &c.id)), ("share", &share_words(kept(c.no_help, sev)))]))
         .collect();
     let how: Vec<String> = defs
         .iter()
-        .map(|c| format!("{}: {}, every {}", plant_name(data, &c.id), c.how, days_words(c.hand_every_days)))
+        .map(|c| words::tf("garden.pollen.how", &[("plant", &plant_name(data, &c.id)), ("how", &c.how), ("days", &days_words(c.hand_every_days))]))
         .collect();
-    let where_ = if area.is_empty() { "your hand-planted crops".to_string() } else { area.replace('_', " ") };
+    let where_ = if area.is_empty() { words::t("garden.hand_planted").to_string() } else { words::placed(area) };
+    let join = words::t("garden.air.join");
+    let (plants, alone, how) = (words::list_and(&names), alone.join(join), how.join(join));
     // Under a row cover the fabric keeps the insects, the wind, a hive's bees
     // and a fan's draught off the flowers, so only two things help: taking
     // the cover off, or pollinating by hand.
     if covered {
-        return format!(
-            "The {} plants in {where_} are flowering under a row cover, which keeps insects and the wind off \
-             them. Left alone, {}. Take the cover off, or hand-pollinate them from the Garden panel while they \
-             flower ({}).",
-            names.join(" and "),
-            alone.join("; "),
-            how.join("; ")
-        );
+        return words::tf("garden.pollen.flowering_covered", &[("plants", &plants), ("place", &where_), ("alone", &alone), ("how", &how)]);
     }
-    let mut s = format!(
-        "The {} plants in {where_} are flowering, and indoors nothing carries their pollen. Left alone, {}. \
-         Hand-pollinate them from the Garden panel while they flower ({})",
-        names.join(" and "),
-        alone.join("; "),
-        how.join("; ")
-    );
+    let mut ways = vec![words::tf("garden.pollen.way_hand", &[("how", &how)])];
     if defs.iter().any(|c| c.by.hive_helps()) {
-        s.push_str(", or keep a bumblebee colony in a hive near them");
+        ways.push(words::t("garden.pollen.way_hive").to_string());
     }
     // A device that serves any of them (pollination.ron `devices`).
     for dv in &d.devices {
         let served: Vec<String> = defs
             .iter()
-            .filter_map(|c| dv.sets.get(&c.id).map(|v| format!("{} sets {}", plant_name(data, &c.id), share_words(kept(*v, sev)))))
+            .filter_map(|c| dv.sets.get(&c.id).map(|v| words::tf("garden.pollen.sets", &[("plant", &plant_name(data, &c.id)), ("share", &share_words(kept(*v, sev)))])))
             .collect();
         if !served.is_empty() {
-            s.push_str(&format!(", or run a {} over them ({} under one)", dv.name, served.join("; ")));
+            ways.push(words::tf("garden.pollen.way_device", &[("name", &dv.name), ("list", &served.join(join))]));
         }
     }
-    s.push('.');
-    s
+    let ways = ways.join(words::t("common.clause_separator"));
+    words::tf("garden.pollen.flowering", &[("plants", &plants), ("place", &where_), ("alone", &alone), ("ways", &ways)])
 }
 
 // -- What the Garden panel shows ----------------------------------------------------
@@ -991,36 +967,43 @@ pub fn card_row(
     phase: Phase,
 ) -> String {
     if !def.needs_help() {
-        return "pollinates itself: needs no help".to_string();
+        return words::t("garden.pollen.row_self").to_string();
     }
     if outdoors {
-        let who = if def.by == PollinatedBy::Wind { "the wind" } else { "wild bees and other insects" };
-        return format!("outdoors: {who}");
+        return if def.by == PollinatedBy::Wind {
+            words::t("garden.pollen.row_wind").to_string()
+        } else {
+            words::t("garden.pollen.row_insects").to_string()
+        };
     }
     let hive = hive_here && def.by.hive_helps();
     let hand = rec.map_or(0.0, |r| r.hand_days_left);
     match phase {
-        Phase::Before if hive => "the bumblebee hive will pollinate it when it flowers".to_string(),
+        Phase::Before if hive => words::t("garden.pollen.row_hive_later").to_string(),
         Phase::Before => match device {
-            Some((name, sets)) => format!("the {name} will pollinate it when it flowers ({})", share_words(sets)),
+            Some((name, sets)) => words::tf("garden.pollen.row_device_later", &[("name", &name), ("share", &share_words(sets))]),
             None => {
-                let who = if def.by.hive_helps() { "a hand or a bumblebee hive" } else { "a hand" };
-                format!("indoors: will need {who} when it flowers ({} without)", share_words(def.no_help))
+                let share = share_words(def.no_help);
+                if def.by.hive_helps() {
+                    words::tf("garden.pollen.row_needs_hand_or_hive", &[("share", &share)])
+                } else {
+                    words::tf("garden.pollen.row_needs_hand", &[("share", &share)])
+                }
             }
         },
-        Phase::Flowering if hive => "a bumblebee hive is working the flowers".to_string(),
-        Phase::Flowering if hand > 0.0 => format!("hand-pollinated, {} left", days_words(hand)),
+        Phase::Flowering if hive => words::t("garden.pollen.row_hive_now").to_string(),
+        Phase::Flowering if hand > 0.0 => words::tf("garden.pollen.row_hand_now", &[("days", &days_words(hand))]),
         Phase::Flowering => match device {
-            Some((name, sets)) => format!("a {name} is working the flowers: {} under it", share_words(sets)),
+            Some((name, sets)) => words::tf("garden.pollen.row_device_now", &[("name", &name), ("share", &share_words(sets))]),
             None => {
                 let expect = match rec {
                     Some(r) if r.flowering_days > 0.0 => fruit_set(def, rec, false),
                     _ => def.no_help,
                 };
-                format!("not pollinated: expect {}", share_words(expect))
+                words::tf("garden.pollen.row_none", &[("share", &share_words(expect))])
             }
         },
-        Phase::After => format!("set {}", share_words(fruit_set(def, rec, false))),
+        Phase::After => words::tf("garden.pollen.row_set", &[("share", &share_words(fruit_set(def, rec, false)))]),
     }
 }
 
@@ -1057,18 +1040,11 @@ pub fn hive_line(id: &str, colony: Colony, d: &PollinationData, item: &str) -> S
     let name = hive_name(id);
     let mut name_cap: String = name.chars().take(1).flat_map(char::to_uppercase).collect();
     name_cap.push_str(&name.chars().skip(1).collect::<String>());
+    let days = days_words(d.colony_life_days);
     match colony {
-        Colony::None => format!(
-            "{name_cap}: no colony (a {} is bought, and works {})",
-            item.to_lowercase(),
-            days_words(d.colony_life_days)
-        ),
-        Colony::Working { left_days } => format!(
-            "{name_cap}: colony working, {} of {} left",
-            trim(left_days),
-            days_words(d.colony_life_days)
-        ),
-        Colony::Spent => format!("{name_cap}: colony spent after {}; its bees no longer pollinate", days_words(d.colony_life_days)),
+        Colony::None => words::tf("garden.pollen.hive_empty", &[("hive", &name_cap), ("item", &item.to_lowercase()), ("days", &days)]),
+        Colony::Working { left_days } => words::tf("garden.pollen.hive_working", &[("hive", &name_cap), ("left", &trim(left_days)), ("days", &days)]),
+        Colony::Spent => words::tf("garden.pollen.hive_spent", &[("hive", &name_cap), ("days", &days)]),
     }
 }
 
@@ -1161,9 +1137,9 @@ pub fn hive_rows(world: &hecs::World, data: &DataStore) -> Vec<(HashSet<String>,
 /// has nothing to say (every flower pollinated, and no hive listed under it).
 pub fn area_row(area: &str, flags: AreaFlags, hives: &[(HashSet<String>, HiveRow)]) -> Option<AreaRow> {
     let waiting = if flags.none {
-        "Flowering, nothing to pollinate it".to_string()
+        words::t("garden.pollen.waiting").to_string()
     } else if flags.partly {
-        "Flowering, only partly pollinated".to_string()
+        words::t("garden.pollen.waiting_partly").to_string()
     } else {
         String::new()
     };

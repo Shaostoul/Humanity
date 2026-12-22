@@ -110,6 +110,31 @@ Settings, Server settings, Watch and Websites pages and the desktop's tool pages
 in their code. A Library document AI translated says so under its title. Task labels and note tags now split on the Chinese commas
 as well. Out of date by this change: none found (no other guide names the languages).
 
+Second part (2026-12-22): the game's own things are Chinese too: 1,545 items, the recipes, plants,
+creatures, abilities, effects, trade goods, foods and quests, then every other list with words in it
+(gear, chemistry, medicine, garden, machines, rooms, the crew, the maps, the sky, donations, laws, the
+operator's map), as `data/i18n/zh/items.csv.json` and its
+neighbours (words-i18n.md section 10, "The game's own things"; the modder guide translations.md says how
+to do another language). A new item or recipe needs nothing for this: it shows in English until
+`node scripts/i18n-translate.js batch zh --texts "things in the game"` is run and answered. Big numbers
+are said in a language's own steps (`earth_market.steps`). In English too, the Crafting, Inventory,
+trading post and home pages now call a thing by its own name ("Raw Clay", "Processed food") where they
+showed an id ("Clay Raw", "food_processed"), through `src/gui/names.rs`. The desktop Market's units,
+conditions and ways to deliver are words by key too (`market.words.*`: "sq ft" now reads "square foot",
+"used good" reads "used, good"); the website's Market still shows the ids. To update: a guide with an
+old name in a picture or a sentence, if any. The translators' list of English lines in the data that
+look wrong (food safety, chemistry, growing, recipe products) goes to the operator in their report.
+
+Third part (2026-12-22): the website's pages that still showed English lists in Chinese no longer do
+(the Laws page's 188 summaries, in the app too; the front page's search, How-to, Library, Maps, Files, Avatar, Your home, Colony, the wallet guide). In
+English too, the website's recipe book now names things as the item table does ("Raw Clay", not "Clay
+Raw"). To update: none found. The wallet guide's English (`data/wallet/guide.json`) has claims its second
+reader found untrue or misleading, not changed here: "worth exactly $1" and "nobody can freeze it" (the
+companies behind USDC and USDT can freeze an address, and USDC fell to about $0.88 in March 2023);
+"slightly higher fees" for card services; "any Solana-based tokens" (the Send tab offers SOL and USDC); the
+24 words "double as a Solana wallet" (another wallet app would show a different, empty one); and no word that
+buying is not allowed in some countries, which needs a dated finding first.
+
 Two of the app's own sentences were false about someone's safety and now say what is true, words only,
 each logged in BUGS.md with the fix wanted: the website's "Protect Key" (a readable copy of the key
 stays in the browser) and the Studio's Go Live (it always sends the whole window to the HumanityOS

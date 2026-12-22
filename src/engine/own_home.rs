@@ -41,6 +41,7 @@
 use crate::config::{Capability, PlayMode};
 use crate::engine::state::EngineState;
 use crate::gui::GuiState;
+use humanity_core::i18n;
 use humanity_ship::machines::MachineHome;
 use humanity_systems::persistence::SavedHome;
 use humanity_ship::ship_structure::{HomeDesign, ShipStructure};
@@ -119,7 +120,7 @@ pub(crate) fn write_data_files(gui: &GuiState, data_dir: &Path, machines_path: &
                         match machines.save_ship_part(machines_path) {
                             Ok(Some(p)) => log::info!("Ship machines written to {}", p.display()),
                             Ok(None) => {}
-                            Err(e) => errors.push(format!("The ship's machines were NOT saved: {e}")),
+                            Err(e) => errors.push(i18n::tf("construction.keep.ship_machines_failed", &[("error", &e)])),
                         }
                     }
                 }
@@ -132,10 +133,10 @@ pub(crate) fn write_data_files(gui: &GuiState, data_dir: &Path, machines_path: &
             Ok(()) => {
                 log::info!("Machine layout written to {}", machines_path.display());
                 if note.is_empty() {
-                    note = "Saved the machines.".to_string();
+                    note = i18n::t("construction.keep.machines").to_string();
                 }
             }
-            Err(e) => errors.push(format!("The machines were NOT saved: {e}")),
+            Err(e) => errors.push(i18n::tf("construction.keep.machines_failed", &[("error", &e)])),
         }
     }
     if errors.is_empty() {
@@ -150,20 +151,11 @@ pub(crate) fn write_data_files(gui: &GuiState, data_dir: &Path, machines_path: &
 /// where it went, and that it is kept for this session only while "Start every session from the
 /// default home" is on.
 pub(crate) fn keep_own_home(gui: &mut GuiState) -> Result<String, String> {
-    let own = capture(gui.build.ship_structure.as_ref(), gui.homes.home_machines.as_ref()).ok_or_else(|| {
-        "Not kept: your home did not load from its design (the fallback layout is showing), so \
-         outside the Dev mode there is no home of yours to keep these changes in."
-            .to_string()
-    })?;
+    let own = capture(gui.build.ship_structure.as_ref(), gui.homes.home_machines.as_ref()).ok_or_else(|| i18n::t("construction.keep.not_kept").to_string())?;
     gui.world.own_home = Some(own);
     gui.world.own_home_live = true;
-    Ok(if gui.prefs.settings.fresh_world_each_launch {
-        "Kept for this session only: \"Start every session from the default home\" is on \
-         (Settings > Gameplay), so your next session starts from the default home."
-            .to_string()
-    } else {
-        "Saved your home in your character's save.".to_string()
-    })
+    let key = if gui.prefs.settings.fresh_world_each_launch { "construction.keep.this_session" } else { "construction.keep.in_save" };
+    Ok(i18n::t(key).to_string())
 }
 
 /// Before a save that keeps progress: while the live home is the character's own (it came from
@@ -286,8 +278,8 @@ pub(crate) fn refund_removed_machines(state: &mut EngineState) {
 fn give_back_with_line(state: &mut EngineState, item: &str) -> String {
     let name = item_name(state.data_store.get::<humanity_systems::inventory::ItemRegistry>("item_registry"), item);
     match give_back(&mut state.game_world.world, &state.data_store, item) {
-        GaveBack::Backpack => format!("Your {name} is back in your backpack."),
-        GaveBack::Storage => format!("Your {name} went back to your home's storage: the backpack had no room."),
+        GaveBack::Backpack => i18n::tf("construction.pay.back_in_pack", &[("item", &name)]),
+        GaveBack::Storage => i18n::tf("construction.pay.back_in_storage", &[("item", &name)]),
     }
 }
 
@@ -357,17 +349,16 @@ pub(crate) fn settle_restore(state: &mut EngineState, target: Option<&MachineHom
             let have = crate::engine::editor::count_available(&state.game_world.world, &state.gui_state.build.placed_items, storage, item);
             if have < *n {
                 let items = state.data_store.get::<humanity_systems::inventory::ItemRegistry>("item_registry");
-                return Err(format!(
-                    "Cannot put that back: it takes {n} {} and you have {have}{}.",
-                    item_name(items, item),
-                    if storage { "" } else { " in your backpack (your home storage is out of reach here)" }
+                return Err(i18n::tf(
+                    if storage { "construction.pay.cannot_put_back" } else { "construction.pay.cannot_put_back_pack" },
+                    &[("n", n), ("item", &item_name(items, item)), ("have", &have)],
                 ));
             }
         }
         for (_, item) in &charges {
             crate::engine::editor::take_one(&mut state.game_world.world, &mut state.gui_state.build.placed_items, storage, item);
             let name = item_name(state.data_store.get::<humanity_systems::inventory::ItemRegistry>("item_registry"), item);
-            state.gui_state.shell.pending_notices.push(format!("Putting it back took your {name} again."));
+            state.gui_state.shell.pending_notices.push(i18n::tf("construction.pay.taken_again", &[("item", &name)]));
         }
     }
     for (_, item) in refunds {

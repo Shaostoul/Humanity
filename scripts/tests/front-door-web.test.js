@@ -90,6 +90,7 @@ async function boot(o) {
   let clock = 1_792_800_000_000;
   let width = o.width == null ? 1068 : o.width;
   const page = PAGE.createFrontDoor({
+    texts: o.texts, spaced: o.spaced,
     document: doc, fetch: net.fetch, storage, t, hint, icon: () => "", fd: FD,
     location: Object.assign({ search: o.search || "", hash: "", replace: (u) => replaced.push(u) }, o.location || {}),
     history: null, now: () => clock, widthOf: () => width, scrollTo: () => {},
@@ -226,6 +227,30 @@ test("7. the search reads plain words: the design's table (section 7.4)", async 
   }
   await page.typeQuery("xyzzy");
   assert.ok(doc.getElementById("fd-results").textContent.includes('Nothing yet for "xyzzy"'));
+});
+
+test("7b. a language with its own search words finds a guide for every example its search box gives", async () => {
+  const I18N = require(path.join(WEB, "shared", "i18n.js"));
+  const own = fs.readdirSync(path.join(ROOT, "data", "i18n"), { withFileTypes: true })
+    .filter((d) => d.isDirectory() && fs.existsSync(path.join(ROOT, "data", "i18n", d.name, "front_door", "search_words.json"))).map((d) => d.name);
+  assert.ok(own.includes("zh"), "Chinese has its own list");
+  for (const code of own) {
+    // Each file as web/shared/i18n.js `texts` hands it over in that language.
+    const texts = (file, j) => {
+      const at = path.join(ROOT, "data", "i18n", code, file);
+      if (!fs.existsSync(at)) return j;
+      const over = JSON.parse(fs.readFileSync(at, "utf8"));
+      return over.words ? I18N.layJson(over, j) : over;
+    };
+    const { doc, page } = await boot({ texts, spaced: (q) => I18N.spaced(q) });
+    const examples = data("i18n/" + code + ".json").front_door.search_placeholder.replace(/^[^:：]*[:：]/, "").split(/[,，、]/).map((s) => s.trim()).filter(Boolean);
+    assert.ok(examples.length >= 3, code + ": the box gives examples: " + examples);
+    for (const q of examples) {
+      await page.typeQuery(q);
+      const found = all(doc.getElementById("fd-results")).filter((e) => e.tagName === "A" && !e.className.includes("fd-r-more"));
+      assert.ok(found.length > 0, code + ": \"" + q + "\" finds nothing");
+    }
+  }
 });
 
 test("8. Start here: each answer opens its first thing, and its steps share the Onboarding page's ticks", async () => {

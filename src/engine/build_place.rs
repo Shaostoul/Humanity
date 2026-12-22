@@ -39,6 +39,7 @@ use crate::engine::shared_build::{self, Gate};
 use crate::engine::state::EngineState;
 use crate::gui::{BuildPlacing, GuiPage, GuiState};
 use humanity_core::hot_reload::data_store::DataStore;
+use humanity_core::i18n;
 use humanity_core::input::bindings::{pretty_key_name, GameAction};
 use humanity_core::ecs::components::Transform;
 use humanity_ship::build_frames::{plot_frame_id, BuildFrames};
@@ -144,7 +145,7 @@ pub(crate) fn press_build_on(gui: &mut GuiState, world: &hecs::World, data: &Dat
     let registry = data.get::<BlueprintRegistry>("blueprint_registry");
     let frame = match shared_build::gate_here(gui, registry, sb.ranks, registry.and_then(|r| r.get(&blueprint_id)), &pose, site.as_ref()) {
         Gate::Refused(words) => {
-            let line = format!("{name} not built: {words}.");
+            let line = i18n::tf("building.not_built", &[("name", &name), ("why", &words)]);
             gui.shell.pending_notices.push(line.clone());
             return Press::Refused(line);
         }
@@ -283,12 +284,12 @@ pub(crate) fn place_refusal_hint(
     where_refused: Option<&str>,
 ) -> Option<String> {
     if let Some(why) = not_outdoors {
-        return Some(format!("Placing {name}: {}   [Esc] done", why.reason()));
+        return Some(i18n::tf("building.refused_here", &[("name", &name), ("why", &why.reason())]));
     }
     if let Some(fire) = roofs_over {
-        return Some(format!("Placing {name}: {}   [Esc] done", humanity_systems::construction::roof_over_fire_reason(fire)));
+        return Some(i18n::tf("building.refused_here", &[("name", &name), ("why", &humanity_systems::construction::roof_over_fire_reason(fire))]));
     }
-    where_refused.map(|words| format!("Placing {name}: {words}   [Esc] done"))
+    where_refused.map(|words| i18n::tf("building.refused_here", &[("name", &name), ("why", &words)]))
 }
 
 /// Once a frame: pick up what Build was clicked on, drop it when the player
@@ -364,7 +365,7 @@ pub(crate) fn frame(state: &mut EngineState) {
     let kept = match (&gate, &placed) {
         // On a plot this game builds on with a household permit, the hint says so (ship homes 5b).
         (Gate::Shared(frame), _) => Some(shared_build::kept_words(frame, &state.gui_state.homes.household)),
-        (Gate::Private, Ok(g)) if state.gui_state.world_people.copresence_active && g.site.is_none() => Some(contract::ONLY_IN_YOUR_HOME),
+        (Gate::Private, Ok(g)) if state.gui_state.world_people.copresence_active && g.site.is_none() => Some(contract::only_in_your_home()),
         _ => None,
     };
     // On a planet only the pack counts (the home's storage is in orbit).
@@ -375,7 +376,7 @@ pub(crate) fn frame(state: &mut EngineState) {
     let keys = &state.gui_state.prefs.keybinds;
     let hint = match (&placed, &short) {
         _ if refusal.is_some() => refusal.clone().unwrap_or_default(),
-        (Ok(_), Some((item, more))) => short_hint(&name, item, *more),
+        (Ok(_), Some((item, more))) => short_hint(&name, item, more),
         (Ok(g), None) => placing_hint(
             &name,
             turns,
@@ -451,24 +452,20 @@ pub(crate) fn outside_own_plot(ship: Option<&humanity_ship::ship_structure::Ship
 /// tests spell it out whole.
 #[cfg(test)]
 pub(crate) fn off_plot_hint(name: &str, guest: bool) -> String {
-    format!("Placing {name}: {}   [Esc] done", off_plot_reason(guest))
+    i18n::tf("building.refused_here", &[("name", &name), ("why", &off_plot_reason(guest))])
 }
 
 /// Why a piece is not built aboard outside your plot, in the words after "Placing X: " and after
 /// a building ability's name (`cast_spot`). `guest`: the player has no plot of this ship.
 pub(crate) fn off_plot_reason(guest: bool) -> &'static str {
-    if guest {
-        "you are a guest on this ship, with no plot of your own to build on"
-    } else {
-        "you can build only inside your own plot (your home)"
-    }
+    i18n::t(if guest { "building.off_plot_guest" } else { "building.off_plot" })
 }
 
 /// What the player's pack is short of for `blueprint_id`: the item's name
-/// and how many more, or None when they carry enough
+/// and how much more, in words, or None when they carry enough
 /// (`construction::materials_short` with no home storage, the rule the
 /// ConstructionSystem applies to a planet build).
-fn carried_short(state: &EngineState, blueprint_id: &str) -> Option<(String, u32)> {
+fn carried_short(state: &EngineState, blueprint_id: &str) -> Option<(String, String)> {
     use humanity_core::ecs::components::Controllable;
     use humanity_systems::inventory::{Inventory, ItemRegistry};
     let bp = state.data_store.get::<BlueprintRegistry>("blueprint_registry")?.get(blueprint_id)?;
@@ -480,8 +477,8 @@ fn carried_short(state: &EngineState, blueprint_id: &str) -> Option<(String, u32
         .data_store
         .get::<ItemRegistry>("item_registry")
         .and_then(|r| r.items.get(&id).map(|d| d.name.clone()))
-        .unwrap_or(id);
-    Some((name, more))
+        .unwrap_or_else(|| id.clone());
+    Some((name, humanity_core::amount::amount(&id, more)))
 }
 
 /// Why Interact will not build `blueprint_id` where the player stands, as the
@@ -516,18 +513,18 @@ pub(crate) fn build_refusal(
     // Worded as the build's own refusal words it (`construction::missing_list`).
     let list = humanity_systems::construction::missing_list(&missing, data.get::<ItemRegistry>("item_registry"));
     Some(if on_planet {
-        format!("Not enough to build the {} here: carry {list} (on a planet you build from what you carry)", bp.name)
+        i18n::tf("building.short_planet", &[("name", &bp.name), ("items", &list)])
     } else if let Some(why) = away {
-        format!("Not enough to build the {}: carry {list} ({why})", bp.name)
+        i18n::tf("building.short_away", &[("name", &bp.name), ("items", &list), ("why", &why)])
     } else {
-        format!("Not enough to build the {}: {list}, counting your backpack and home storage", bp.name)
+        i18n::tf("building.short_home", &[("name", &bp.name), ("items", &list)])
     })
 }
 
 /// The line under the crosshair on a planet when the pack holds too little:
 /// what is missing, and why the home's storage does not count.
-pub(crate) fn short_hint(name: &str, item: &str, more: u32) -> String {
-    format!("Placing {name}: carry {more} more {item} to build it here (on a planet you build from what you carry)   [Esc] done")
+pub(crate) fn short_hint(name: &str, item: &str, more: &str) -> String {
+    i18n::tf("building.short_hint", &[("name", &name), ("n", &more), ("item", &item)])
 }
 
 /// The line under the crosshair while placing. `above_floor` is how high the
@@ -550,16 +547,27 @@ pub(crate) fn placing_hint(
 ) -> String {
     let turned = match quarter_turns % 4 {
         0 => String::new(),
-        q => format!(", turned {} degrees", u32::from(q) * 90),
+        q => i18n::tf("building.turned", &[("degrees", &(u32::from(q) * 90))]),
     };
-    let on_top = if above_floor > 0.01 { format!(", on top at {above_floor:.1} m") } else { String::new() };
+    let on_top = if above_floor > 0.01 { i18n::tf("building.on_top", &[("height", &format!("{above_floor:.1}"))]) } else { String::new() };
     if occupied {
-        return format!(
-            "Placing {name}{turned}{on_top}: already built here   [{turn_key}] turn   [{take_down_key}] take down   [Esc] done"
+        return i18n::tf(
+            "building.already_here",
+            &[("name", &name), ("turned", &turned), ("on_top", &on_top), ("turn_key", &turn_key), ("take_down_key", &take_down_key)],
         );
     }
-    let kept = kept.map(|k| format!(" ({k})")).unwrap_or_default();
-    format!("Placing {name}{turned}{on_top}   [{build_key}] build here{kept}   [{turn_key}] turn   [{take_down_key}] take down   [Esc] done")
+    i18n::tf(
+        if kept.is_some() { "building.place_here_kept" } else { "building.place_here" },
+        &[
+            ("name", &name),
+            ("turned", &turned),
+            ("on_top", &on_top),
+            ("build_key", &build_key),
+            ("kept", &kept.unwrap_or_default()),
+            ("turn_key", &turn_key),
+            ("take_down_key", &take_down_key),
+        ],
+    )
 }
 
 /// How far away a piece can be taken down from, metres: the reach a piece is
@@ -580,17 +588,17 @@ pub(crate) fn take_down_plan(
     blockers: humanity_ship::sight::ReachBlockers<'_>,
 ) -> Result<(hecs::Entity, String, Vec<(String, u32)>), String> {
     let Some(e) = humanity_systems::construction::uses::first_in_view(world, registry, eye, forward, TAKE_DOWN_REACH_M, frame, blockers) else {
-        return Err("Nothing built in reach to take down".to_string());
+        return Err(i18n::t("building.nothing_in_reach").to_string());
     };
     let (id, uid) = match world.get::<&Structure>(e) {
         Ok(s) => (s.blueprint_id.clone(), s.uid),
-        Err(_) => return Err("Nothing built in reach to take down".to_string()),
+        Err(_) => return Err(i18n::t("building.nothing_in_reach").to_string()),
     };
     let bp = registry.and_then(|r| r.get(&id));
     let name = bp.map_or_else(|| id.clone(), |b| b.name.clone());
     let path = humanity_systems::construction::uses::storage_path(uid);
     if uid != 0 && placed.iter().any(|it| it.container == path && it.qty > 0) {
-        return Err(format!("Empty the {name} before taking it down"));
+        return Err(i18n::tf("building.empty_it_first", &[("name", &name)]));
     }
     // A fire gives back its stones and only the logs it has not burned
     // (BUG-153), so burning logs and taking the ring down cannot make logs.
@@ -609,7 +617,7 @@ pub(crate) fn take_down_plan(
 /// `fires::materials_back`): only its stones and the logs still whole.
 fn take_down(state: &mut EngineState) {
     let Some(f) = planet_build::player_frame(state) else {
-        set_placing_note(state, "Nothing built in reach to take down".to_string());
+        set_placing_note(state, i18n::t("building.nothing_in_reach").to_string());
         return;
     };
     let plan = take_down_plan(
@@ -720,13 +728,13 @@ pub(crate) fn apply_take_down(
         .iter()
         .map(|(id, q)| {
             let item = items.and_then(|r| r.items.get(id).map(|d| d.name.clone())).unwrap_or_else(|| id.clone());
-            format!("{q} {item}")
+            humanity_core::amount::named(id, *q, &item)
         })
         .collect();
     if got.is_empty() {
-        format!("Took down the {name}")
+        i18n::tf("building.took_down", &[("name", &name)])
     } else {
-        format!("Took down the {name}: {} back", got.join(", "))
+        i18n::tf("building.took_down_back", &[("name", &name), ("items", &got.join(i18n::t("common.list_separator")))])
     }
 }
 
@@ -1089,10 +1097,10 @@ mod tests {
         let twice = placing_hint("Wood Wall", 0, 0.0, true, "E", "R", "F", None);
         assert!(twice.contains("already built here") && !twice.contains("[E]"), "{twice}");
         assert_eq!(
-            placing_hint("Wood Wall", 0, 0.0, false, "E", "R", "F", Some(contract::KEPT_BY_THE_SERVER)),
+            placing_hint("Wood Wall", 0, 0.0, false, "E", "R", "F", Some(contract::kept_by_the_server())),
             "Placing Wood Wall   [E] build here (kept by the server: anyone near sees it)   [R] turn   [F] take down   [Esc] done"
         );
-        let own = placing_hint("Bed", 0, 0.0, false, "E", "R", "F", Some(contract::ONLY_IN_YOUR_HOME));
+        let own = placing_hint("Bed", 0, 0.0, false, "E", "R", "F", Some(contract::only_in_your_home()));
         assert!(own.contains("[E] build here (only in your own home)"), "{own}");
         use planet_build::{cannot_build_hint, CannotBuild};
         assert!(cannot_build_hint("Bed", CannotBuild::NotFirstPerson).contains("first person"));
@@ -1100,7 +1108,7 @@ mod tests {
         assert!(cannot_build_hint("Bed", CannotBuild::OpenSpace).contains("open space"));
         assert!(cannot_build_hint("Bed", CannotBuild::NotOnGround).contains("stand on the ground"));
         assert!(cannot_build_hint("Bed", CannotBuild::OnWater).contains("water"));
-        let short = short_hint("Wood Wall", "Wood Plank", 4);
+        let short = short_hint("Wood Wall", "Wood Plank", "4");
         assert!(short.contains("carry 4 more Wood Plank") && short.contains("what you carry") && !short.contains("build here"), "{short}");
     }
 
@@ -1274,6 +1282,7 @@ mod collision_tests {
         assert!(chest > crate::engine::footing::STEP_UP_M, "the chest's top is {chest}");
         let room = humanity_ship::room_types::RoomBounds {
             id: "room".into(),
+            room_type: String::new(),
             min: Vec3::new(-10.0, 0.0, -10.0),
             max: Vec3::new(10.0, 3.0, 10.0),
             display_name: String::new(),

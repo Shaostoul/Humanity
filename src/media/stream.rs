@@ -36,6 +36,7 @@ use std::sync::{Arc, Mutex};
 use std::thread::JoinHandle;
 use std::time::Duration;
 
+use humanity_core::i18n;
 use kira::Frame;
 
 use super::ffmpeg::{ffmpeg_command, parse_duration_s, Ready};
@@ -310,13 +311,13 @@ pub fn look(ffmpeg: &Path, input: &Path) -> Result<StreamSource, String> {
         .arg(input)
         .stdout(Stdio::null())
         .output()
-        .map_err(|e| format!("could not run ffmpeg at {}: {e}", ffmpeg.display()))?;
+        .map_err(|e| i18n::tf("video.look.not_run", &[("path", &ffmpeg.display()), ("error", &e)]))?;
     let text = String::from_utf8_lossy(&out.stderr);
     match parse_summary(&text) {
         Some(summary) => Ok(StreamSource::from_summary(ffmpeg.to_path_buf(), input.to_path_buf(), summary)),
         None => {
             let tail: Vec<&str> = text.lines().filter(|l| !l.trim().is_empty()).rev().take(2).collect::<Vec<_>>().into_iter().rev().collect();
-            Err(format!("ffmpeg found no picture in it ({})", tail.join(" | ").trim()))
+            Err(i18n::tf("video.look.no_picture", &[("words", &tail.join(" | ").trim())]))
         }
     }
 }
@@ -364,7 +365,7 @@ impl Opening {
         });
         if let Err(e) = spawned {
             let (tx, rx2) = std::sync::mpsc::channel();
-            let _ = tx.send(Ready::Failed(format!("could not start a worker to look at the file: {e}")));
+            let _ = tx.send(Ready::Failed(i18n::tf("video.look.no_worker", &[("error", &e)])));
             return Self { rx: rx2 };
         }
         Self { rx }
@@ -375,13 +376,13 @@ impl Opening {
         match self.rx.try_recv() {
             Ok(r) => Some(r),
             Err(TryRecvError::Empty) => None,
-            Err(TryRecvError::Disconnected) => Some(Ready::Failed("the look at the file stopped without an answer".into())),
+            Err(TryRecvError::Disconnected) => Some(Ready::Failed(i18n::t("video.look.stopped").into())),
         }
     }
 
     /// Wait for the answer (a worker's road: the chat's video view decides on its fetch worker).
     pub fn wait(self, timeout: Duration) -> Ready {
-        self.rx.recv_timeout(timeout).unwrap_or_else(|_| Ready::Failed(format!("ffmpeg did not answer within {} s", timeout.as_secs())))
+        self.rx.recv_timeout(timeout).unwrap_or_else(|_| Ready::Failed(i18n::tf("video.look.no_answer", &[("seconds", &timeout.as_secs())])))
     }
 }
 
@@ -469,7 +470,7 @@ impl Running {
             .stdout(Stdio::piped())
             .stderr(Stdio::piped())
             .spawn()
-            .map_err(|e| MediaError::Decoder(format!("could not start ffmpeg at {}: {e}", ffmpeg.display())))?;
+            .map_err(|e| MediaError::Decoder(i18n::tf("video.look.not_started", &[("path", &ffmpeg.display()), ("error", &e)])))?;
         let stdout = child.stdout.take().ok_or_else(|| MediaError::Decoder("ffmpeg has no output pipe".into()))?;
         let stderr = child.stderr.take().map(|mut e| {
             std::thread::spawn(move || {
@@ -610,7 +611,7 @@ fn decode_pass(src: &StreamSource, kill: &KillSwitch, shared: &Shared, generatio
         Ok((PassEnd::Eof, pictures)) => {
             let (status, tail) = running.finish();
             if pictures == 0 && !status.is_some_and(|s| s.success()) {
-                return Err(MediaError::Decoder(format!("ffmpeg gave no pictures: {tail}")));
+                return Err(MediaError::Decoder(i18n::tf("video.look.no_pictures", &[("words", &tail)])));
             }
             if !status.is_some_and(|s| s.success()) {
                 log::warn!("media: ffmpeg ended the film early after {pictures} pictures: {tail}");

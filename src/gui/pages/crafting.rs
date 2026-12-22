@@ -5,7 +5,7 @@
 //! kind picker over the recipe list, the chosen recipe under it, then the queue.
 
 use egui::{Color32, RichText, CornerRadius, ScrollArea, Stroke};
-use crate::gui::{GuiState, GuiRecipe};
+use crate::gui::{names, GuiState, GuiRecipe};
 use humanity_core::i18n::{t, tf};
 use crate::gui::theme::Theme;
 use crate::gui::widgets::{self, with_hint, Hint};
@@ -20,19 +20,9 @@ fn category_matches(filter: &str, recipe_cat: &str) -> bool {
     filter.eq_ignore_ascii_case(recipe_cat)
 }
 
-/// Prettify a raw item/station id like "iron_ore_0" into "Iron Ore" for display.
-pub(crate) fn pretty_id(id: &str) -> String {
-    id.trim_end_matches(|c: char| c == '_' || c.is_ascii_digit())
-        .split('_')
-        .filter(|s| !s.is_empty())
-        .map(|w| {
-            let mut ch = w.chars();
-            ch.next()
-                .map(|f| f.to_uppercase().collect::<String>() + ch.as_str())
-                .unwrap_or_default()
-        })
-        .collect::<Vec<_>>()
-        .join(" ")
+/// An item's name as this page shows it, from its id in a recipe (gui/names.rs).
+pub(crate) fn item_name(state: &GuiState, id: &str) -> String {
+    names::item(&state.prefs.item_registry, id)
 }
 
 /// Fixed-width column cell for the recipe-list table, so columns line up row to
@@ -172,7 +162,7 @@ fn kind_picker(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                     ui.separator();
                     ui.label(RichText::new(&group.name).size(theme.font_size_small).color(theme.text_muted()));
                     for cat in &group.categories {
-                        if ui.selectable_label(current.as_deref() == Some(cat.as_str()), cat).hint("crafting.category_hint").clicked() {
+                        if ui.selectable_label(current.as_deref() == Some(cat.as_str()), names::kind(cat)).hint("crafting.category_hint").clicked() {
                             picked = Some(Some(cat.clone()));
                         }
                     }
@@ -289,13 +279,13 @@ fn draw_recipes(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, list_h: 
                                     .color(theme.text_primary()),
                             );
                             ui.label(
-                                RichText::new(format!("· {}", bp.category))
+                                RichText::new(format!("· {}", names::kind(&bp.category)))
                                     .size(theme.font_size_small)
                                     .color(theme.text_muted()),
                             );
                             if !bp.provides.is_empty() {
                                 ui.label(
-                                    RichText::new(tf("crafting.provides", &[("what", &bp.provides)]))
+                                    RichText::new(tf("crafting.provides", &[("what", &names::kind(&bp.provides).to_lowercase())]))
                                         .size(theme.font_size_small)
                                         .color(theme.accent()),
                                 );
@@ -306,7 +296,7 @@ fn draw_recipes(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, list_h: 
                                 ui.label(
                                     RichText::new(tf(
                                         "crafting.works_as",
-                                        &[("stations", &bp.stations.join(t("crafting.and_separator")))],
+                                        &[("stations", &bp.stations.iter().map(|s| names::station(state, s).to_lowercase()).collect::<Vec<_>>().join(t("crafting.and_separator")))],
                                     ))
                                         .size(theme.font_size_small)
                                         .color(theme.text_secondary()),
@@ -337,7 +327,7 @@ fn draw_recipes(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, list_h: 
                             .iter()
                             .map(|(id, qty)| {
                                 let have = count_in_inventory(state, id);
-                                format!("{} {}/{}", pretty_id(id), humanity_core::amount::amount(id, have), humanity_core::amount::amount(id, *qty))
+                                format!("{} {}/{}", item_name(state, id), humanity_core::amount::amount(id, have), humanity_core::amount::amount(id, *qty))
                             })
                             .collect::<Vec<_>>()
                             .join(t("common.list_separator"));
@@ -437,7 +427,7 @@ fn draw_recipes(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, list_h: 
                     ui.set_width(ui.available_width());
                     if !wide {
                         ui.add(egui::Label::new(RichText::new(&recipe.name).size(theme.font_size_body).color(theme.text_primary())).truncate());
-                        let (station, skill) = station_and_skill(recipe);
+                        let (station, skill) = station_and_skill(state, recipe);
                         let mut facts = vec![time_words(recipe.craft_time_sec)];
                         facts.extend([station, skill].into_iter().filter(|w| w != "-"));
                         ui.add(egui::Label::new(RichText::new(facts.join(" · ")).size(theme.font_size_small).color(theme.text_secondary())).truncate());
@@ -457,7 +447,7 @@ fn draw_recipes(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, list_h: 
                                     .color(theme.text_muted()),
                             );
                         });
-                        let (station, skill) = station_and_skill(recipe);
+                        let (station, skill) = station_and_skill(state, recipe);
                         col(ui, CRAFT_STATION_W, |ui| {
                             ui.add(egui::Label::new(
                                 RichText::new(station).size(theme.font_size_small).color(theme.text_secondary()),
@@ -495,14 +485,14 @@ fn time_words(secs: f32) -> String {
 }
 
 /// A recipe's station and skill as the list shows them, "-" for none.
-fn station_and_skill(recipe: &GuiRecipe) -> (String, String) {
+fn station_and_skill(state: &GuiState, recipe: &GuiRecipe) -> (String, String) {
     let station = if recipe.station_required.is_empty() || recipe.station_required == "none" {
         "-".to_string()
     } else {
-        pretty_id(&recipe.station_required)
+        names::station(state, &recipe.station_required)
     };
     let skill = match &recipe.skill_required {
-        Some(s) if recipe.skill_level > 0 => format!("{} {}", pretty_id(s), recipe.skill_level),
+        Some(s) if recipe.skill_level > 0 => format!("{} {}", skill_display_name(state, s), recipe.skill_level),
         _ => "-".to_string(),
     };
     (station, skill)
@@ -512,13 +502,13 @@ fn station_and_skill(recipe: &GuiRecipe) -> (String, String) {
 fn materials_line(state: &GuiState, recipe: &GuiRecipe) -> String {
     let mats = recipe.inputs.iter().map(|(id, qty)| {
         let have = count_in_inventory(state, id);
-        format!("{} {}/{}", pretty_id(id), humanity_core::amount::amount(id, have), humanity_core::amount::amount(id, *qty))
+        format!("{} {}/{}", item_name(state, id), humanity_core::amount::amount(id, have), humanity_core::amount::amount(id, *qty))
     }).collect::<Vec<_>>().join(t("common.list_separator"));
     let outs = recipe.makes().iter().map(|(id, qty)| {
         if *qty != 1.0 {
-            tf("crafting.item_count", &[("item", &pretty_id(id)), ("n", &humanity_core::amount::badge_part(id, *qty))])
+            tf("crafting.item_count", &[("item", &item_name(state, id)), ("n", &humanity_core::amount::badge_part(id, *qty))])
         } else {
-            pretty_id(id)
+            item_name(state, id)
         }
     }).collect::<Vec<_>>().join(t("common.list_separator"));
     match (mats.is_empty(), outs.is_empty()) {
@@ -575,7 +565,7 @@ fn draw_recipe_detail(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, re
         for (item_id, qty, d) in &draws {
             let ok = d.short == 0;
             ui.horizontal(|ui| {
-                ui.label(RichText::new(pretty_id(item_id)).size(theme.font_size_body).color(theme.text_primary()));
+                ui.label(RichText::new(item_name(state, item_id)).size(theme.font_size_body).color(theme.text_primary()));
                 ui.label(small(
                     tf("crafting.in_backpack_count", &[("n", &humanity_core::amount::amount(item_id, in_backpack(state, item_id)))]),
                     theme.text_secondary(),
@@ -598,7 +588,7 @@ fn draw_recipe_detail(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, re
         let short: Vec<String> = draws
             .iter()
             .filter(|(_, _, d)| d.short > 0)
-            .map(|(id, _, d)| tf("crafting.more_item", &[("n", &humanity_core::amount::amount(id, d.short)), ("item", &pretty_id(id))]))
+            .map(|(id, _, d)| tf("crafting.more_item", &[("n", &humanity_core::amount::amount(id, d.short)), ("item", &item_name(state, id))]))
             .collect();
         if !short.is_empty() {
             ui.add_space(theme.spacing_xs);
@@ -620,7 +610,7 @@ fn draw_recipe_detail(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, re
             for tool in &recipe.tools {
                 let (have, words) = tool_place(state, recipe, tool);
                 ui.horizontal(|ui| {
-                    ui.label(RichText::new(pretty_id(tool)).size(theme.font_size_body).color(theme.text_primary()));
+                    ui.label(RichText::new(item_name(state, tool)).size(theme.font_size_body).color(theme.text_primary()));
                     ui.label(RichText::new(t(words)).size(theme.font_size_small).color(if have { theme.success() } else { theme.danger() }));
                 });
             }
@@ -650,7 +640,7 @@ fn draw_recipe_detail(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, re
         for (item_id, qty) in &recipe.makes() {
             ui.horizontal(|ui| {
                 ui.label(
-                    RichText::new(tf("crafting.item_count", &[("item", &pretty_id(item_id)), ("n", &humanity_core::amount::badge_part(item_id, *qty))]))
+                    RichText::new(tf("crafting.item_count", &[("item", &item_name(state, item_id)), ("n", &humanity_core::amount::badge_part(item_id, *qty))]))
                         .size(theme.font_size_body)
                         .color(theme.text_primary()),
                 );
@@ -784,9 +774,9 @@ fn draw_recipe_detail(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, re
             tf("crafting.no_room", &[("why", &not_here.unwrap_or(t("crafting.make_room")))])
         } else if let Some(tool) = &missing_tool {
             let key = if recipe.tools_at_home.contains(tool) { "crafting.needs_tool_at_home" } else { "crafting.needs_tool" };
-            tf(key, &[("tool", &pretty_id(tool))])
+            tf(key, &[("tool", &item_name(state, tool))])
         } else if unpowered {
-            let station = recipe.station_required.trim_end_matches("_0").replace('_', " ");
+            let station = names::station(state, &recipe.station_required).to_lowercase();
             match &state.world.stations_where {
                 // A station built on a planet is not on the home's grid
                 // (construction::wire_built_stations), so say so.
@@ -806,7 +796,7 @@ fn draw_recipe_detail(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, re
                 .iter()
                 .find(|b| b.stations.iter().any(|s| s == machine_type))
                 .map(|b| b.name.clone());
-            let station = machine_type.replace('_', " ");
+            let station = names::station(state, machine_type).to_lowercase();
             use humanity_systems::construction::StationsWhere;
             match (&state.world.stations_where, buildable) {
                 (StationsWhere::Site(_), Some(name)) => {
@@ -840,16 +830,13 @@ fn player_skill_level(state: &GuiState, skill_id: &str) -> u32 {
 }
 
 /// Display name for a skill id — the live skill's name if the player has it,
-/// else a capitalised fallback of the id (so under-level requirements still read).
+/// else its name by key, else a readable form of the id (so under-level requirements still read).
 fn skill_display_name(state: &GuiState, skill_id: &str) -> String {
     if let Some(s) = state.player.skills.iter().find(|s| s.id == skill_id) {
         return s.name.clone();
     }
-    let mut chars = skill_id.chars();
-    match chars.next() {
-        Some(first) => first.to_uppercase().collect::<String>() + chars.as_str(),
-        None => String::new(),
-    }
+    let key = format!("skills.{skill_id}.name");
+    if humanity_core::i18n::has(&key) { humanity_core::i18n::t_dyn(&key).to_string() } else { names::readable(skill_id) }
 }
 
 /// How many of an item the backpack holds.
@@ -918,6 +905,6 @@ fn count_in_inventory(state: &GuiState, item_id: &str) -> u32 {
 
 /// Why home storage does not count where the player is, or None.
 fn storage_not_here(state: &GuiState) -> Option<&'static str> {
-    use humanity_systems::crafting::home_store::{not_here_reason, words};
-    not_here_reason(&state.world.stations_where, state.homes.home_storage_here).map(words)
+    use humanity_systems::crafting::home_store::not_here_reason;
+    not_here_reason(&state.world.stations_where, state.homes.home_storage_here).map(t)
 }

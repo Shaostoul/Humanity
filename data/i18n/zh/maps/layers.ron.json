@@ -1,0 +1,16 @@
+{
+  "words": {
+    "label/Orbits": "轨道",
+    "help/Each body's path round what it orbits, bright where the body is and fading behind it, so you can see which way everything moves.": "每个天体环绕运行的路径：天体所在的地方最亮，身后的轨迹渐渐变暗，让你看出一切在朝哪个方向移动。",
+    "label/Names": "名称",
+    "help/Names beside the bodies, placed so no two overlap: the most important first (you, what you are looking at, the Sun, the planets by size, then dwarf planets and moons as you come closer).": "天体旁边的名称，摆放时互不重叠，最重要的优先：你自己、你正在看的东西、太阳、从大到小的行星；靠近后，再显示矮行星和卫星。",
+    "label/Belts": "小天体带",
+    "help/The asteroid belt, the Hildas, Jupiter's trojans and the Kuiper belt, drawn from the real orbits of 20,000 real minor planets (Minor Planet Center data).": "小行星带、希尔达群小行星、木星的特洛伊小行星和柯伊伯带，按 20,000 颗真实小行星的真实轨道绘制（数据来自小行星中心）。",
+    "label/Reference orbits": "参考轨道",
+    "help/Named orbits round a planet: LEO, MEO, GEO and the rest round Earth, their kin round Mars, Jupiter and the Moon. Shown when the planet is big enough on screen to tell them apart.": "行星周围有专门名称的轨道：地球周围的近地轨道（LEO）、中地球轨道（MEO）、地球静止轨道（GEO）等，以及火星、木星和月球周围的同类轨道。行星在屏幕上大到能把它们分清时才显示。",
+    "label/Ship zones": "飞船区域",
+    "help/Every size of generated colony ship, side by side at full size past the far end of your ship (data/ship/drums.ron's lineup), every surface flat in its zone kind's colour: homes, structure, water, power, ways. The Z key shows them in the world too, whole or cut open; F9 flies you round them.": "各种大小的自动生成的聚居飞船，以实际大小并排在你飞船的远端之外（船型清单见 data/ship/drums.ron），每个表面都用所属区域类别的颜色平涂：住家、结构、水、电力、通道。按 Z 键也能在世界里显示它们，可以是完整的，也可以是剖开的；按 F9 可以环绕它们飞行。",
+    "label/Lagrange points": "拉格朗日点",
+    "help/The five balance points L1 to L5 of a pair such as the Sun and Earth, where a spacecraft or an asteroid can keep pace with the smaller body. Hover a marker for what is parked there.": "一对天体（例如太阳和地球）的五个平衡点 L1 到 L5，航天器或小行星在那里能与较小的天体保持同步。把指针停在标记上，可以看到那里停着什么。"
+  }
+}

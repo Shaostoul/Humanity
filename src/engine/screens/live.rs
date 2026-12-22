@@ -51,6 +51,7 @@ use crate::gui::screen_surface::{ScreenCore, ScreenProvider, ScreenSurface};
 use crate::gui::theme::Theme;
 use crate::gui::GuiState;
 use crate::net::live_viewer::{EndReason, LiveViewer};
+use humanity_core::i18n::{t, tf};
 use std::time::{Duration, Instant};
 
 /// How long a screen waits after its stream ended (or never connected)
@@ -231,12 +232,8 @@ pub fn live_status(server: &str, stream: &str, last: &LastError) -> LiveStatus {
     // where the answer is "do not even try".
     if !server_has_host(server) {
         return LiveStatus {
-            heading: "No server set".to_string(),
-            detail: format!(
-                "This screen would show the stream published as \"{stream}\", \
-                 but no server is set to look on. Open Chat and put a server \
-                 address in the Server field of the connection panel."
-            ),
+            heading: t("screen_live.no_server_title").to_string(),
+            detail: tf("screen_live.no_server", &[("stream", &stream)]),
             connect: false,
         };
     }
@@ -252,36 +249,33 @@ pub fn live_status(server: &str, stream: &str, last: &LastError) -> LiveStatus {
     match last.reason {
         // Case 0: no fault yet. A viewer is on its way, or about to be.
         EndReason::None => LiveStatus {
-            heading: format!("Connecting to {stream}"),
-            detail: "This screen shows the live stream published under that name.".to_string(),
+            heading: tf("screen_live.connecting", &[("stream", &stream)]),
+            detail: t("screen_live.shows").to_string(),
             connect: true,
         },
         // Case 2: the relay answered, and nobody is publishing that name.
         EndReason::NotLive => LiveStatus {
-            heading: "Stream offline".to_string(),
-            detail: format!("No one is streaming as \"{stream}\" right now. Trying again shortly."),
+            heading: t("screen_live.offline").to_string(),
+            detail: tf("screen_live.nobody", &[("stream", &stream)]),
             connect: true,
         },
         // Case 2, the other way in: the publisher was there and stopped.
         EndReason::Ended => LiveStatus {
-            heading: "Stream offline".to_string(),
-            detail: format!("{} Trying again shortly.", words("The stream ended.")),
+            heading: t("screen_live.offline").to_string(),
+            detail: tf("screen_live.again", &[("why", &words(t("watch.web.ended")))]),
             connect: true,
         },
         // Case 3a: the relay is fine, the stream is simply full.
         EndReason::AtCapacity => LiveStatus {
-            heading: "Stream full".to_string(),
-            detail: format!(
-                "{} Trying again shortly.",
-                words("This stream is at viewer capacity.")
-            ),
+            heading: t("screen_live.full").to_string(),
+            detail: tf("screen_live.again", &[("why", &words(t("watch.at_capacity")))]),
             connect: true,
         },
         // Case 3b: the socket itself. The reason is the useful part, so it
         // leads; the heading says which layer failed.
         EndReason::Connection => LiveStatus {
-            heading: "Cannot reach the server".to_string(),
-            detail: format!("{} Trying again shortly.", words("The connection failed.")),
+            heading: t("screen_live.unreachable").to_string(),
+            detail: tf("screen_live.again", &[("why", &words(t("screen_live.failed")))]),
             connect: true,
         },
     }

@@ -2696,6 +2696,20 @@ key, and ratchets keep the hardcoded words shrinking (`tests/i18n_lint.rs`,
   reasons, warnings about scams and files, help outside the server, the protected setup) in
   both apps. Which files:
   `data/i18n/translating/texts.json`. Tests `i18n_texts.rs`, `scripts/tests/i18n-texts.test.js`.
+- The game's own things (2026-12-22): names and descriptions of items, recipes, plants, creatures,
+  effects and quests, and every other list with words in it (gear, chemistry, medicine, garden, machines,
+  rooms, the crew, the maps, the sky, donations, laws, the operator's map), `data/i18n/<code>/items.csv.json` and the like, each line under its field and its
+  own English, laid over by the one data loader (`load_data_or_embedded`), so every registry and page
+  has them; choosing a language reads the registries again. A traded item is named by its id, in the
+  reader's own words. `scripts/lib/data-tables.js`, `registry_reload_tests.rs`.
+- The website's own data files translate too (2026-12-22): the front page's search answers in Chinese
+  from that language's own list of search words, the How-to, Library, Maps, Files, Avatar, Your home,
+  Colony and wallet guide pages read their lists in the reader's language, and the recipe book names
+  things as the item table does. A search typed without spaces is cut into words (`i18n.spaced`).
+  `i18n.texts`, `i18n.table`, `howToIndex` in `scripts/gen-i18n.js`; words-i18n.md section 10.
+- Chinese brackets, question and exclamation marks are drawn by the Chinese font, not egui's icon font
+  (`src/gui/fonts/mod.rs` `hide_cjk_forms`).
+- Big numbers are said in a language's own steps (`earth_market.steps`: 19 亿, 1.9 billion).
 - Task labels and note tags split on the Chinese and Japanese commas as well (2026-12-21).
 - A language AI translated says so beside the choice (`meta.made_by`), in the first run and in
   Settings on both apps, with a button to the Bugs page for corrections.
@@ -7088,7 +7102,7 @@ pad lanes automatically reuse the slot a summoned vehicle vacates.
   web client does not render.
 Remaining Stage 3: follow-cam, take-over driving (VehicleSystem's dormant
 enter/exit arms), the buy-side order flow (gated on the wallet/currency decision).
-- Native: `crates/humanity-systems/src/vehicles/mod.rs` (summon + `tick_routes`), `crates/humanity-systems/src/crafting/mod.rs` (`auto_craft_status`), `src/gui/pages/inventory.rs` (Vehicles section), `src/net/sync.rs` (crew grounding, v0.681), `src/lib.rs` (sync + bridges + `drone_dock_anim`)
+- Native: `crates/humanity-systems/src/vehicles/mod.rs` (summon + `tick_routes`), `crates/humanity-systems/src/crafting/auto_lines.rs` (`auto_craft_lines`), `src/gui/pages/inventory.rs` (Vehicles section), `src/net/sync.rs` (crew grounding, v0.681), `src/lib.rs` (sync + bridges + `drone_dock_anim`)
 - Native: `crates/humanity-systems/src/vehicles/mod.rs` (registry + deploy arm), `crates/humanity-core/src/ecs/components.rs` (`Vehicle`), `src/lib.rs` (registry load + channel + bridge + render pass), `src/gui/pages/inventory.rs` (Deploy button), `crates/humanity-systems/src/persistence.rs` + `src/save_load.rs` (`deployed_vehicles`)
 - Data: `data/vehicles/kits.ron`, `data/items.csv` (kit rows), `data/recipes.csv` (kit recipes)
 

@@ -1067,7 +1067,13 @@ fn hands(ui: &mut Ui, theme: &Theme, key: &'static str) {
 
 /// What an automated machine is doing, in words, and how that stands.
 pub fn auto_words(m: &AutoMachine) -> (Standing, String) {
-    match &m.state {
+    auto_state_words(m.state.as_ref())
+}
+
+/// The same from the state alone, for the factory lines among the vehicles; None is a machine the
+/// crafting tick has not reported.
+pub fn auto_state_words(state: Option<&AutoState>) -> (Standing, String) {
+    match state {
         Some(AutoState::Working { pct }) => (Standing::Good, tf("your_home.auto_working", &[("pct", pct)])),
         Some(AutoState::Starting) => (Standing::Good, t("your_home.auto_starting").to_string()),
         Some(AutoState::Waiting { name, short, in_drum, .. }) => {

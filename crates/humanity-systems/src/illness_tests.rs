@@ -698,7 +698,7 @@ fn botulism_treated_at_a_medbay_is_survived() {
     let died = run_ill(&mut sys, &mut world, &mut data, p, course / 3600.0, |_, _| {});
     assert!(died.is_none(), "treated at a medbay on the second day, the body still died: health {:.1}", health(&world, p));
     let said = notices(&data).join(" | ");
-    assert!(said.contains(&crate::illness::word("medbay.go_there")), "asked away from a medbay, the player is told where to go: {said}");
+    assert!(said.contains(crate::words::t("medbay.go_there")), "asked away from a medbay, the player is told where to go: {said}");
     assert!(said.contains("treated your Botulism"), "the medbay says what it treated: {said}");
     assert!(health(&world, p) > 50.0, "a day and a quarter of harm, then healing: {:.1}", health(&world, p));
 }

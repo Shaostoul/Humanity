@@ -54,6 +54,7 @@ use std::collections::BTreeSet;
 
 use serde::{Deserialize, Serialize};
 
+use humanity_core::i18n;
 use crate::gui::GuiState;
 use crate::net::dm_pq::{DmInner, CTL_PERMIT};
 use crate::net::dm_store::DmStore;
@@ -73,22 +74,34 @@ const ROWS_PER_NOTE: usize = 4;
 // Plain words only: never certificate, signature, key, token, revoke or verify (plan 3.9).
 
 /// Give and Take back while the identity is locked.
-pub const LOCKED: &str = "Unlock your identity to give or take back household permits.";
+pub fn locked() -> &'static str {
+    i18n::t("household.act_locked")
+}
 /// Give while not connected.
-pub const NOT_CONNECTED: &str = "Connect to a server to give a household permit.";
+pub fn not_connected() -> &'static str {
+    i18n::t("household.give_offline")
+}
 /// Give before the server said who it is (its `identify_challenge`; not seen in practice).
-pub const NO_SERVER_YET: &str = "The server has not said who it is yet; try again in a moment.";
+pub fn no_server_yet() -> &'static str {
+    i18n::t("household.no_server_yet")
+}
 /// Give before this session's welcome named my plot, or as a guest.
-pub const NO_PLOT: &str =
-    "Step into this server's shared world first: the server says which plot is yours when you arrive.";
+pub fn no_plot() -> &'static str {
+    i18n::t("household.no_plot_yet")
+}
 /// Give for a length outside 1 to 90 days.
-pub const BAD_LENGTH: &str = "A household permit lasts 1 to 90 days.";
+pub fn bad_length() -> &'static str {
+    i18n::t("household.bad_length")
+}
 /// The permit could not be made or sealed (no randomness, a malformed plot id).
-pub const NOT_MADE: &str = "The permit could not be made; try again.";
+pub fn not_made() -> &'static str {
+    i18n::t("household.not_made")
+}
 /// Give and Renew while the protected setup is on (net/protected.rs `permit_allowed`): refused
 /// outright, the PIN does not let it through.
-pub const PROTECTED: &str =
-    "The protected setup is on, so this device does not give household permits: a permit lets someone into your home. You can still take one back.";
+pub fn protected() -> &'static str {
+    i18n::t("household.protected")
+}
 
 fn now_ms() -> u64 {
     std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_millis() as u64).unwrap_or(0)
@@ -273,10 +286,9 @@ pub fn ingest(gs: &mut GuiState, inner: &DmInner) -> bool {
     match arrived {
         Arrived::Held(h, _) => {
             let name = crate::engine::dm::dm_display_name(gs, &h.from);
-            gs.shell.pending_notices.push(format!(
-                "{name} gave you a household permit for plot {} until {}. Home > Household lists it.",
-                h.permit.plot,
-                hh::date_words(h.permit.expiry)
+            gs.shell.pending_notices.push(i18n::tf(
+                "household.came",
+                &[("name", &name), ("plot", &h.permit.plot), ("date", &hh::date_words(h.permit.expiry))],
             ));
             // Ask the server about it at once when in the shared world (plan 3.4, lane 2A's checks).
             gs.homes.household.next_check_at = 0.0;
@@ -313,7 +325,7 @@ pub fn screens_dm_parked(gs: &mut GuiState, store: &mut DmStore, inner: &DmInner
 /// it counts as given only on the server's `dm_put_ok` ([`on_answer`]).
 pub fn give(gs: &mut GuiState, peer: &str, days: u64) -> Result<(), String> {
     if !gs.chat.protected.setup.permit_allowed() {
-        return Err(PROTECTED.into());
+        return Err(protected().into());
     }
     let expiry = now_s() + days.saturating_mul(DAY);
     give_until(gs, peer, days, expiry)
@@ -324,53 +336,51 @@ pub fn give(gs: &mut GuiState, peer: &str, days: u64) -> Result<(), String> {
 fn give_until(gs: &mut GuiState, peer: &str, days: u64, expiry: u64) -> Result<(), String> {
     let name = crate::engine::dm::dm_display_name(gs, peer);
     if gs.identity.identity_keys.is_none() || gs.profile.profile_public_key.is_empty() {
-        return Err(LOCKED.into());
+        return Err(locked().into());
     }
     if !gs.chat.ws_client.as_ref().is_some_and(|c| c.is_connected()) || !crate::engine::dm::ensure_dm_store(gs) {
-        return Err(NOT_CONNECTED.into());
+        return Err(not_connected().into());
     }
     // The permit names the address this app opened (C8, engine/dm.rs `pass_audience`), given once
     // the server has signed this app in and said who it is (a changed identity voids permits).
     if gs.chat.dm_store.as_ref().and_then(|s| s.pass_server()).is_none() {
-        return Err(NO_SERVER_YET.into());
+        return Err(no_server_yet().into());
     }
-    let Some(aud) = crate::engine::dm::pass_audience(gs) else { return Err(NO_SERVER_YET.into()) };
-    let Some(plot) = gs.homes.household.my_plot.clone() else { return Err(NO_PLOT.into()) };
+    let Some(aud) = crate::engine::dm::pass_audience(gs) else { return Err(no_server_yet().into()) };
+    let Some(plot) = gs.homes.household.my_plot.clone() else { return Err(no_plot().into()) };
     if crate::engine::block::is_blocked(gs, peer) {
-        return Err(format!("You blocked {name}. Unblock them first, in Settings > Safety > Blocked people."));
+        return Err(i18n::tf("household.you_blocked", &[("name", &name)]));
     }
     if !gs.chat.dm_store.as_ref().is_some_and(|s| s.is_friend(peer)) {
-        return Err(format!("{name} is not a friend here: a permit goes only to people you follow who follow you back."));
+        return Err(i18n::tf("household.not_a_friend", &[("name", &name)]));
     }
     if !gs.identity.peer_kyber_keys.contains_key(peer) {
-        return Err(format!(
-            "{name} has not been online on this server since you started the app, so a permit cannot be sealed for them yet."
-        ));
+        return Err(i18n::tf("household.not_online", &[("name", &name)]));
     }
     if gs.homes.household.on_their_way.iter().any(|p| p.peer == peer) {
-        return Err(format!("A permit for {name} is still on its way; wait for the server's answer."));
+        return Err(i18n::tf("household.still_on_its_way", &[("name", &name)]));
     }
     if !(1..=PERMIT_MAX_DAYS).contains(&days) {
-        return Err(BAD_LENGTH.into());
+        return Err(bad_length().into());
     }
     let at = now_ms();
     let now = at / 1000;
-    let Some(keys) = gs.identity.identity_keys.clone() else { return Err(NOT_MADE.into()) };
-    let Some(serial) = humanity_protocol::pq_crypto::new_friend_cert_serial() else { return Err(NOT_MADE.into()) };
+    let Some(keys) = gs.identity.identity_keys.clone() else { return Err(not_made().into()) };
+    let Some(serial) = humanity_protocol::pq_crypto::new_friend_cert_serial() else { return Err(not_made().into()) };
     let grantee = plot_owner_id(peer);
     let sig = keys.lend_secret(crate::net::keys::Signing::Pass, |s| humanity_protocol::pq_crypto::build_plot_permit(s, &aud, &plot, &grantee, &serial, expiry, now)).map_err(|e| {
         log::warn!("Household: a permit for {plot} was not made ({e:?})");
-        NOT_MADE.to_string()
+        not_made().to_string()
     })?;
     let permit = Permit { issuer: gs.profile.profile_public_key.clone(), aud, plot: plot.clone(), grantee, serial: serial.clone(), expiry, sig };
     // Theirs carries the pass they gave me, so it rides the friend lane past their gate; ours,
     // the self-copy, waits for the server's answer.
     let Some((mut theirs, ours)) = crate::engine::dm::control_puts_at(gs, peer, &hh::note_text(&permit), None, at) else {
-        return Err(NOT_MADE.into());
+        return Err(not_made().into());
     };
-    let Some(reference) = crate::net::put_answers::new_ref() else { return Err(NOT_MADE.into()) };
+    let Some(reference) = crate::net::put_answers::new_ref() else { return Err(not_made().into()) };
     theirs["ref"] = serde_json::Value::String(reference.clone());
-    let Some(client) = gs.chat.ws_client.as_ref().filter(|c| c.is_connected()) else { return Err(NOT_CONNECTED.into()) };
+    let Some(client) = gs.chat.ws_client.as_ref().filter(|c| c.is_connected()) else { return Err(not_connected().into()) };
     client.send(&theirs.to_string());
     if let Some(store) = gs.chat.dm_store.as_mut() {
         let row = GivenPermit { to: peer.to_string(), plot: plot.clone(), serial: serial.clone(), expiry, at, state: GivenState::OnItsWay { reference: reference.clone() } };
@@ -387,7 +397,7 @@ fn give_until(gs: &mut GuiState, peer: &str, days: u64, expiry: u64) -> Result<(
         self_copy: ours,
         at: std::time::Instant::now(),
     });
-    gs.homes.household.line = format!("Sending {name} a permit for your plot {plot} until {}...", hh::date_words(expiry));
+    gs.homes.household.line = i18n::tf("household.sending_line", &[("name", &name), ("plot", &plot), ("date", &hh::date_words(expiry))]);
     Ok(())
 }
 
@@ -397,7 +407,7 @@ fn give_until(gs: &mut GuiState, peer: &str, days: u64, expiry: u64) -> Result<(
 /// nothing was given to them, or when it was for a plot that is no longer mine here.
 pub fn renew(gs: &mut GuiState, peer: &str) -> Result<(), String> {
     if !gs.chat.protected.setup.permit_allowed() {
-        return Err(PROTECTED.into());
+        return Err(protected().into());
     }
     let name = crate::engine::dm::dm_display_name(gs, peer);
     // In a session, the latest given for THIS plot: a later row for another plot (the plot changed
@@ -410,14 +420,11 @@ pub fn renew(gs: &mut GuiState, peer: &str) -> Result<(), String> {
         to_peer().filter(for_mine).max_by_key(|g| g.at).or_else(|| to_peer().max_by_key(|g| g.at)).cloned()
     };
     let Some(row) = gs.chat.dm_store.as_ref().and_then(given) else {
-        return Err(format!("You have not given {name} a permit here yet."));
+        return Err(i18n::tf("household.none_given_yet", &[("name", &name)]));
     };
     if let Some(mine) = gs.homes.household.my_plot.as_deref() {
         if row.plot != mine {
-            return Err(format!(
-                "{name}'s permit is for plot {}, which is no longer yours here, so it cannot be renewed. Give a new one for {mine}.",
-                row.plot
-            ));
+            return Err(i18n::tf("household.renew_old_plot", &[("name", &name), ("plot", &row.plot), ("mine", &mine)]));
         }
     }
     let days = length_days(&row);
@@ -448,7 +455,7 @@ pub fn on_answer(gs: &mut GuiState, answer: &Answer) -> bool {
             if let Some(client) = gs.chat.ws_client.as_ref().filter(|c| c.is_connected()) {
                 client.send(&put.self_copy.to_string());
             }
-            gs.homes.household.line = format!("{name} has a permit for your plot {} until {}.", put.plot, hh::date_words(put.expiry));
+            gs.homes.household.line = i18n::tf("household.given_line", &[("name", &name), ("plot", &put.plot), ("date", &hh::date_words(put.expiry))]);
             let older = take_back_rows(gs, &put.peer, |g| g.serial == put.serial || g.plot != put.plot);
             if !older.is_empty() {
                 tell_my_devices(gs, &older);
@@ -467,9 +474,9 @@ pub fn on_answer(gs: &mut GuiState, answer: &Answer) -> bool {
 /// What the card says of a permit the server did not take, by its reason (plan 3.9).
 pub fn refused_words(name: &str, reason: &str) -> String {
     match reason {
-        "reach" => format!("{name}'s settings do not take messages from you right now."),
-        "rate" => "The server is busy; try again in a moment.".to_string(),
-        _ => "The server did not take it; try again.".to_string(),
+        "reach" => i18n::tf("household.refused_reach", &[("name", &name)]),
+        "rate" => i18n::t("household.refused_rate").to_string(),
+        _ => i18n::t("household.refused_other").to_string(),
     }
 }
 
@@ -491,7 +498,7 @@ pub fn expire(gs: &mut GuiState, now: std::time::Instant) {
         save_pruned(store);
     }
     if let Some(name) = names.last() {
-        gs.homes.household.line = format!("The server did not say whether {name} got the permit. Give it again to be sure.");
+        gs.homes.household.line = i18n::tf("household.unconfirmed", &[("name", &name)]);
     }
 }
 
@@ -532,16 +539,16 @@ fn tell_my_devices(gs: &GuiState, rows: &[GivenPermit]) {
 pub fn take_back(gs: &mut GuiState, peer: &str) -> Result<usize, String> {
     let name = crate::engine::dm::dm_display_name(gs, peer);
     if gs.identity.identity_keys.is_none() || !crate::engine::dm::ensure_dm_store(gs) {
-        return Err(LOCKED.into());
+        return Err(locked().into());
     }
     gs.homes.household.on_their_way.retain(|p| p.peer != peer);
     let rows = take_back_rows(gs, peer, |_| false);
     if rows.is_empty() {
-        return Err(format!("{name} holds no permit from you to take back."));
+        return Err(i18n::tf("household.holds_none", &[("name", &name)]));
     }
     tell_my_devices(gs, &rows);
     crate::engine::dm::send_pending_withdrawals(gs);
-    gs.homes.household.line = format!("Taking back {name}'s permit...");
+    gs.homes.household.line = i18n::tf("household.taking_back_line", &[("name", &name)]);
     Ok(rows.len())
 }
 
@@ -763,7 +770,9 @@ pub const CHECK_GAP_S: f64 = humanity_systems::construction::shared::SEND_INTERV
 
 /// The crosshair's words while a held permit for the plot aimed at is still being checked with the
 /// server (plan 3.8), after "Placing Wood Wall: ".
-pub const CHECKING_WORDS: &str = "your household permit for this plot is being checked with the server; try again in a moment";
+pub fn checking_words() -> &'static str {
+    i18n::t("household.build_checking")
+}
 
 /// A welcome to a server's shared world (engine/shared_build.rs `welcome`): this session's plot is
 /// the welcome's `home_plot` (None for a guest), and every held permit is asked about afresh
@@ -924,13 +933,12 @@ pub(crate) fn refused_by_server(gs: &mut GuiState, key: hh::PermitKey, why: Why,
 fn no_longer_works(gs: &GuiState, key: &hh::PermitKey, why: Why) -> String {
     use humanity_systems::construction::shared::{why_words, Action, Reason};
     let name = crate::engine::dm::dm_display_name(gs, &key.from);
-    let reason = match why {
-        Why::PermitNotFromHolder => format!("{name} does not hold that plot any more"),
-        Why::PermitWithdrawn => format!("{name} took it back"),
-        Why::PermitExpired => "it ran out".to_string(),
-        w => why_words(Action::Build, Reason::NotAllowed, Some(w)),
-    };
-    format!("Your household permit for plot {} no longer works: {reason}.", key.plot)
+    match why {
+        Why::PermitNotFromHolder => i18n::tf("household.stopped_not_holder", &[("plot", &key.plot), ("name", &name)]),
+        Why::PermitWithdrawn => i18n::tf("household.stopped_withdrawn", &[("plot", &key.plot), ("name", &name)]),
+        Why::PermitExpired => i18n::tf("household.stopped_ran_out", &[("plot", &key.plot)]),
+        w => i18n::tf("household.stopped_other", &[("plot", &key.plot), ("why", &why_words(Action::Build, Reason::NotAllowed, Some(w)))]),
+    }
 }
 
 /// What this game's permits say of building on `plot` now (the build gate, engine/shared_build.rs

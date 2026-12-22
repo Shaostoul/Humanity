@@ -1,0 +1,33 @@
+{
+  "words": {
+    "label/Aeroponic tower - sun-lit, soil-less": "气雾栽培塔：阳光照射，无土",
+    "note/Roots hang in air, misted with nutrient water; the canopy lives under the skylight. Light, not floor area, is the cap.": "根悬在空气中，由营养液喷雾滋润；茎叶长在天窗下面。限制产量的是光照，不是占地面积。",
+    "label/Mist water": "喷雾水量",
+    "label/Nutrient feed (half is enough)": "养分供给（一半就够）",
+    "label/Grain tray - shallow staple tray": "谷物种植盘：种主粮的浅盘",
+    "note/Shallow trays for cereals. Cereal is the worst per-m2 indoor crop, so these are deliberately few.": "种谷物的浅盘。按每平方米算，谷物是室内产出最差的作物，所以特意只设了很少几个。",
+    "label/Grain": "谷物",
+    "label/Soil moisture": "土壤湿度",
+    "label/Oilseed bed - oil crops": "油料种植床：油料作物",
+    "note/Sunflower and other oil crops. Cooking fat is the hardest calorie to grow indoors.": "向日葵和其他油料作物。食用油脂是室内最难种出来的热量。",
+    "label/Oil crop": "油料作物",
+    "label/Soil bed - deep in-ground substrate": "土壤种植床：地里的深厚土层",
+    "note/A deep bed for root + bulk crops. Carries the real calories the towers cannot.": "种根类作物和大宗作物的深床。提供栽培塔提供不了的、实实在在的热量。",
+    "label/Primary crop": "主要作物",
+    "label/Compost amendment": "加堆肥改良土壤",
+    "label/Mushroom rack - no light needed": "蘑菇架：不需要光",
+    "note/Uses the dark vertical space the canopy cannot. Substrate + humidity, no sun.": "利用茎叶用不上的阴暗竖向空间。只要培养料和湿度，不要阳光。",
+    "label/Species": "种类",
+    "label/Aquaponic tank - fish + plants": "鱼菜共生鱼缸：鱼 + 植物",
+    "note/Fish waste fertilizes the plants; the plants clean the water. Its fish give about half of one person's B12 at this yield, and omega-3: the gaps no plant fills.": "鱼的排泄物给植物施肥，植物把水净化。按这个产量，它的鱼大约能提供一个人所需维生素 B12 的一半，还有 Omega-3：这些缺口没有植物能填补。",
+    "label/Fish": "养的鱼",
+    "label/Feed rate": "投喂量",
+    "label/Legume field - outdoor pulses, fixes its own nitrogen": "豆类田：露天种植食用豆，自己固氮",
+    "note/Carries the bulk calories no indoor canopy can. The silo buffers the winter.": "提供室内种植提供不了的大量热量。筒仓里的存粮用来过冬。",
+    "label/Crop": "作物",
+    "label/Irrigation": "灌溉",
+    "label/Tuber field - outdoor potatoes and roots": "薯类田：露天种植土豆和根类作物",
+    "label/Oilseed field - outdoor oil crops": "油料田：露天种植油料作物",
+    "label/Field crop - outdoor sun-lit, large scale": "大田作物：露天日照，大规模种植"
+  }
+}

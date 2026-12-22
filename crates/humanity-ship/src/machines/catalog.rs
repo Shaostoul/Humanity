@@ -67,7 +67,7 @@ impl MachineCatalog {
                 }
             },
         };
-        match Self::parse(&text) {
+        match Self::parse(&humanity_core::data_words::text(&rel, text)) {
             Ok(c) => c,
             Err(e) => {
                 log::warn!("machines: failed to parse {from}: {e}; every machine type is unknown until it parses");

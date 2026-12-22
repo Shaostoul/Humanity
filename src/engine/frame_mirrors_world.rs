@@ -115,19 +115,13 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
         {
             state.gui_state.homes.vehicles.push(crate::gui::GuiVehicle {
                 bits: e.to_bits().into(),
-                name: name.map(|n| n.0.clone()).unwrap_or_else(|| "Vehicle".into()),
+                name: name.map(|n| n.0.clone()).unwrap_or_else(|| humanity_core::i18n::t("inventory.a_vehicle").into()),
                 distance: (tf.position - cam_pos).length(),
                 in_transit: route.is_some(),
             });
         }
         // Live production status lines (v0.681) for the same section.
-        if let Some(status) = state
-            .data_store
-            .get::<std::sync::Mutex<Vec<String>>>("auto_craft_status")
-            .and_then(|m| m.lock().ok().map(|s| s.clone()))
-        {
-            state.gui_state.acting.factory_status = status;
-        }
+        state.gui_state.acting.factory_status = humanity_systems::crafting::auto_lines::lines(&state.data_store);
     }
     humanity_core::frame_costs::span("cpu.span.mirror_drone");
     // Mining drone, DOCKED at the hangar (v0.639): the operator's "the homestead

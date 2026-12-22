@@ -30,10 +30,10 @@ pub struct LodCategory {
 
 /// The category table, parsed once from the embedded RON.
 pub fn categories() -> &'static [LodCategory] {
-    static REG: std::sync::OnceLock<Vec<LodCategory>> = std::sync::OnceLock::new();
-    REG.get_or_init(|| {
+    static REG: crate::data_words::PerLanguage<Vec<LodCategory>> = crate::data_words::PerLanguage::new();
+    REG.get(|| {
         const SRC: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/lod/categories.ron"));
-        match ron::from_str::<Vec<LodCategory>>(SRC) {
+        match ron::from_str::<Vec<LodCategory>>(&crate::data_words::text("lod/categories.ron", SRC)) {
             Ok(v) if !v.is_empty() => v,
             Ok(_) | Err(_) => {
                 log::error!("data/lod/categories.ron missing/invalid; using a tree-only fallback");

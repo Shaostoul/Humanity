@@ -45,6 +45,8 @@ pub mod raw_frame;
 pub mod i18n;
 #[cfg(feature = "native")]
 pub mod i18n_texts;
+/// A data file's words in the person's language, for both builds (2026-12-22).
+pub mod data_words;
 /// The household permit and a refused build's codes (was in `systems::construction::shared`).
 pub mod build_permission;
 pub mod chat_commands; // The commands a person can type in the chat (data/chat_commands.json).

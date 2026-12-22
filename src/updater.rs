@@ -764,7 +764,7 @@ impl Updater {
         let (url, size, manifest_url, sig_url) = match &release {
             Some(release) => {
                 let Some(asset) = find_platform_asset(&release.assets) else {
-                    self.state = UpdateState::Error("No binary for this platform".to_string());
+                    self.state = UpdateState::Error(humanity_core::i18n::t("app_update.why.no_binary").to_string());
                     return;
                 };
                 // The signed manifest and its signature ride as release assets.
@@ -775,7 +775,7 @@ impl Updater {
             None => match &self.state {
                 UpdateState::Available { version: av, download_url, asset_size, .. } if av == version => (download_url.clone(), *asset_size, None, None),
                 _ => {
-                    self.state = UpdateState::Error(format!("Version {} not found", version));
+                    self.state = UpdateState::Error(humanity_core::i18n::tf("app_update.why.version_not_found", &[("version", &version)]));
                     return;
                 }
             },
@@ -826,11 +826,11 @@ impl Updater {
         self.downloading_by_itself = by_itself;
         let fail = |r: phone::Refusal| UpdateState::Failed { version: version.to_string(), key: r.words_key(), detail: r.detail() };
         let Some(release) = self.available_releases.iter().find(|r| r.tag_name == version) else {
-            self.state = fail(phone::Refusal::Download(format!("{version} is not in the release list")));
+            self.state = fail(phone::Refusal::Download(humanity_core::i18n::tf("app_update.why.not_in_list", &[("version", &version)])));
             return;
         };
         let Some((apk, sum)) = phone::apk_assets(&release.assets) else {
-            self.state = fail(phone::Refusal::NoChecksum(format!("{version} carries no {} and {}", phone::APK_NAME, phone::APK_SUM_NAME)));
+            self.state = fail(phone::Refusal::NoChecksum(humanity_core::i18n::tf("app_update.why.no_apk", &[("version", &version), ("apk", &phone::APK_NAME), ("sum", &phone::APK_SUM_NAME)])));
             return;
         };
         let Some(folder) = phone::folder() else {
@@ -1251,9 +1251,9 @@ impl Updater {
                 let suspect = self.signed_seen;
                 if first {
                     let which = if vetted == phone::Vetted::NoManifest {
-                        "this release carries no signed release manifest".to_string()
+                        humanity_core::i18n::t("app_update.why.no_manifest").to_string()
                     } else {
-                        format!("this release's signed manifest does not list {}", phone::APK_NAME)
+                        humanity_core::i18n::tf("app_update.why.not_listed", &[("file", &phone::APK_NAME)])
                     };
                     log::warn!("Updater: {version}: {which}; it can only be installed by asking{}", if suspect { " (suspect: this phone has seen signed releases)" } else { "" });
                     let key = match (suspect, offered) {
@@ -1436,7 +1436,7 @@ impl Updater {
             // No entry for this version in the release list (the batch critic's third look,
             // 2026-11-28): whether it carries a signed manifest is unknown, not "none", so it is
             // tried again in a minute and nothing installs without the hash on a guess.
-            let why = format!("{version} is not in the release list read from GitHub");
+            let why = humanity_core::i18n::tf("app_update.why.not_in_github", &[("version", &version)]);
             self.reply().send(UpdateMsg::Checked(version.to_string(), phone::Vetted::Unreachable(why)));
             return;
         };
@@ -1584,7 +1584,7 @@ impl Updater {
         self.left_out_closed = false;
         let target = self.left_out_target(&lo);
         let Some(job) = self.files_job(&target, true) else {
-            self.left_out_step = LeftOutStep::Failed("this computer's data folder is not one an update may change".into());
+            self.left_out_step = LeftOutStep::Failed(humanity_core::i18n::t("app_update.why.folder_not_ours").into());
             return;
         };
         let tag = job.tag.clone();
@@ -2325,10 +2325,10 @@ impl Updater {
                     asset_size: asset.size,
                 };
             } else {
-                self.state = UpdateState::Error("No binary for this platform".to_string());
+                self.state = UpdateState::Error(humanity_core::i18n::t("app_update.why.no_binary").to_string());
             }
         } else {
-            self.state = UpdateState::Error(format!("Version {} not found in releases", target));
+            self.state = UpdateState::Error(humanity_core::i18n::tf("app_update.why.not_in_releases", &[("version", &target)]));
         }
     }
 
@@ -2431,7 +2431,7 @@ fn phone_download(d: PhoneDownload, reply: &Reply) {
     match gate_on_thread(gate_fn, &ver, reply) {
         hold::Gate::Go => {}
         hold::Gate::Held(_) => return reply.send(UpdateMsg::Withdrawn(ver)),
-        hold::Gate::Wait(why) => return reply.send(UpdateMsg::Failed("app_update.failed_download", format!("whether the project held this version back could not be read: {why}"))),
+        hold::Gate::Wait(why) => return reply.send(UpdateMsg::Failed("app_update.failed_download", humanity_core::i18n::tf("app_update.why.hold_unread", &[("why", &why)]))),
     }
     let smaller = planned.or_else(|| {
         let job = job?;
@@ -2535,11 +2535,11 @@ fn fetch_releases() -> Result<Vec<ReleaseInfo>, String> {
         .header("User-Agent", "HumanityOS-Updater")
         .header("Accept", "application/vnd.github.v3+json")
         .call()
-        .map_err(|e| format!("HTTP error: {}", e))?;
+        .map_err(|e| humanity_core::i18n::tf("app_update.why.http", &[("error", &e)]))?;
 
     let body = response
         .into_body().read_to_string()
-        .map_err(|e| format!("Read error: {}", e))?;
+        .map_err(|e| humanity_core::i18n::tf("app_update.why.read", &[("error", &e)]))?;
 
     parse_feed(&body)
 }
@@ -2547,7 +2547,7 @@ fn fetch_releases() -> Result<Vec<ReleaseInfo>, String> {
 /// GitHub's release list (the JSON the feed answers with) as releases.
 #[cfg(feature = "native")]
 fn parse_feed(body: &str) -> Result<Vec<ReleaseInfo>, String> {
-    serde_json::from_str(body).map_err(|e| format!("Parse error: {}", e))
+    serde_json::from_str(body).map_err(|e| humanity_core::i18n::tf("app_update.why.parse", &[("error", &e)]))
 }
 
 /// The desktop binary this build updates itself with, by its exact published name
@@ -2611,15 +2611,15 @@ fn http_get_bytes(url: &str) -> Result<Vec<u8>, String> {
     let resp = fetch::agent().get(url)
         .header("User-Agent", "HumanityOS-Updater")
         .call()
-        .map_err(|e| format!("HTTP error: {e}"))?;
+        .map_err(|e| humanity_core::i18n::tf("app_update.why.http", &[("error", &e)]))?;
     // At most a mebibyte, one byte more to tell (the batch critic's third look, 2026-11-28): a
     // manifest or its signature is a few kilobytes, and an answer of any size was read whole into
     // memory, as the phone's checksum read is capped (phone.rs `SUM_MAX_BYTES`).
     let mut buf = Vec::new();
     std::io::Read::read_to_end(&mut std::io::Read::take(resp.into_body().into_reader(), SMALL_ASSET_MAX_BYTES + 1), &mut buf)
-        .map_err(|e| format!("read error: {e}"))?;
+        .map_err(|e| humanity_core::i18n::tf("app_update.why.read_small", &[("error", &e)]))?;
     if buf.len() as u64 > SMALL_ASSET_MAX_BYTES {
-        return Err(format!("{url} is larger than {SMALL_ASSET_MAX_BYTES} bytes, too large for a release manifest or its signature"));
+        return Err(humanity_core::i18n::tf("app_update.why.too_large", &[("url", &url), ("bytes", &SMALL_ASSET_MAX_BYTES)]));
     }
     Ok(buf)
 }
@@ -2697,7 +2697,7 @@ fn download_and_apply(d: &DesktopDownload, reply: &Reply) -> Result<(), Fail> {
     match gate_on_thread(d.gate, version, reply) {
         hold::Gate::Go => {}
         hold::Gate::Held(_) => return Err(HELD_BACK.to_string().into()),
-        hold::Gate::Wait(why) => return Err(format!("whether the project held this version back could not be read: {why}").into()),
+        hold::Gate::Wait(why) => return Err(humanity_core::i18n::tf("app_update.why.hold_unread", &[("why", &why)]).into()),
     }
     humanity_core::debug::push_debug(format!("Updater: starting download of {} from {:?}", d.asset_name, d.urls));
     let exe_path = d.exe_path.as_path();
@@ -2722,19 +2722,19 @@ fn download_and_apply(d: &DesktopDownload, reply: &Reply) -> Result<(), Fail> {
     // is final for the release, and the size it names caps what any server may send.
     let signed: Option<rs::ReleaseManifest> = if d.keys.is_provisioned() {
         let (Some(murl), Some(surl)) = (d.manifest_url.as_deref(), d.sig_url.as_deref()) else {
-            return Err(Fail::new("app_update.release_record_invalid", format!("{version} has no signed release manifest beside it")));
+            return Err(Fail::new("app_update.release_record_invalid", humanity_core::i18n::tf("app_update.why.no_signed_beside", &[("version", &version)])));
         };
-        let manifest_bytes = http_get_bytes(murl).map_err(|e| format!("Could not fetch the release manifest: {e}"))?;
-        let sig_bytes = http_get_bytes(surl).map_err(|e| format!("Could not fetch the release signature: {e}"))?;
+        let manifest_bytes = http_get_bytes(murl).map_err(|e| humanity_core::i18n::tf("app_update.why.manifest_not_fetched", &[("error", &e)]))?;
+        let sig_bytes = http_get_bytes(surl).map_err(|e| humanity_core::i18n::tf("app_update.why.signature_not_fetched", &[("error", &e)]))?;
         let invalid = |e: String| Fail::new("app_update.release_record_invalid", e);
-        let sig: rs::ManifestSignature = serde_json::from_slice(&sig_bytes).map_err(|e| invalid(format!("malformed release signature: {e}")))?;
-        rs::verify_manifest_bytes_with(&manifest_bytes, &sig, &d.keys).map_err(|e| invalid(format!("the release manifest does not check out: {e}")))?;
-        let listed: rs::ReleaseManifest = serde_json::from_slice(&manifest_bytes).map_err(|e| invalid(format!("malformed release manifest: {e}")))?;
+        let sig: rs::ManifestSignature = serde_json::from_slice(&sig_bytes).map_err(|e| invalid(humanity_core::i18n::tf("app_update.why.signature_malformed", &[("error", &e)])))?;
+        rs::verify_manifest_bytes_with(&manifest_bytes, &sig, &d.keys).map_err(|e| invalid(humanity_core::i18n::tf("app_update.why.manifest_invalid", &[("error", &e)])))?;
+        let listed: rs::ReleaseManifest = serde_json::from_slice(&manifest_bytes).map_err(|e| invalid(humanity_core::i18n::tf("app_update.why.manifest_malformed", &[("error", &e)])))?;
         if listed.version.trim_start_matches('v') != version.trim_start_matches('v') {
-            return Err(invalid(format!("its manifest is of {}, not {version}", listed.version)));
+            return Err(invalid(humanity_core::i18n::tf("app_update.why.manifest_other", &[("listed", &listed.version), ("version", &version)])));
         }
         if !listed.artifacts.iter().any(|a| a.name == d.asset_name) {
-            return Err(Fail::new("app_update.release_not_listed", format!("the signed manifest of {version} does not list {}", d.asset_name)));
+            return Err(Fail::new("app_update.release_not_listed", humanity_core::i18n::tf("app_update.why.manifest_lacks", &[("version", &version), ("file", &d.asset_name)])));
         }
         Some(listed)
     } else {
@@ -2790,7 +2790,7 @@ fn download_and_apply(d: &DesktopDownload, reply: &Reply) -> Result<(), Fail> {
             desktop::Synced::Skipped { .. } if unplugged.get() => return Err(stopped()),
             desktop::Synced::Skipped { why, again: true } if d.files_must_come => {
                 desktop::note_files_try(&job.updates, version);
-                return Err(format!("the release's changed files could not be fetched ({why}); they are tried again").into());
+                return Err(humanity_core::i18n::tf("app_update.why.files_not_fetched", &[("why", &why)]).into());
             }
             desktop::Synced::Skipped { why, .. } => {
                 log::warn!("Updater: the changed files of {version} are not staged ({why}); its program updates anyway");
@@ -2814,11 +2814,11 @@ fn download_and_apply(d: &DesktopDownload, reply: &Reply) -> Result<(), Fail> {
         let _ = std::fs::remove_file(&update_path);
         if let Err(e) = std::fs::rename(&part_path, &update_path) {
             let _ = std::fs::remove_file(&part_path);
-            return Err(format!("Could not move the download into place: {e}").into());
+            return Err(humanity_core::i18n::tf("app_update.why.not_moved", &[("error", &e)]).into());
         }
         humanity_core::debug::push_debug(format!("Updater: download complete, file size = {} bytes", fetched.size));
         if fetched.size < MIN_BINARY_SIZE {
-            let msg = format!("Downloaded file too small ({} bytes, expected > {} bytes). Aborting update.", fetched.size, MIN_BINARY_SIZE);
+            let msg = humanity_core::i18n::tf("app_update.why.too_small", &[("bytes", &fetched.size), ("least", &MIN_BINARY_SIZE)]);
             humanity_core::debug::push_debug(format!("Updater: {}", msg));
             let _ = std::fs::remove_file(&update_path);
             return Err(msg.into());
@@ -2829,7 +2829,7 @@ fn download_and_apply(d: &DesktopDownload, reply: &Reply) -> Result<(), Fail> {
             humanity_core::debug::push_debug("Updater: release signature VERIFIED.".to_string());
             break;
         }
-        let e = format!("{} hash mismatch: downloaded {}, the signed manifest says {}", d.asset_name, fetched.sha256, artifact.sha256);
+        let e = humanity_core::i18n::tf("app_update.why.hash_mismatch", &[("file", &d.asset_name), ("got", &fetched.sha256), ("listed", &artifact.sha256)]);
         let _ = std::fs::remove_file(&update_path);
         // Bytes left by an earlier try took part: they may be the fault (a file replaced on the server
         // meanwhile), so the file is fetched whole once before it is refused.
@@ -2845,7 +2845,7 @@ fn download_and_apply(d: &DesktopDownload, reply: &Reply) -> Result<(), Fail> {
             continue;
         }
         humanity_core::debug::push_debug(format!("Updater: VERIFICATION FAILED: {e}"));
-        return Err(Fail::new("app_update.not_signed_release", format!("Release verification FAILED: refusing to install. {e}")));
+        return Err(Fail::new("app_update.not_signed_release", humanity_core::i18n::tf("app_update.why.verify_failed", &[("why", &e)])));
     }
 
     // The hold once more, right before the swap: the download may have taken minutes.
@@ -2938,7 +2938,7 @@ fn swap_gate(gate: HoldGate, version: &str, reply: &Reply, update: &std::path::P
         }
         hold::Gate::Wait(why) => {
             let _ = std::fs::rename(update, part);
-            Err(format!("whether the project held this version back could not be read ({why}); the download is kept, and the next try goes on from it"))
+            Err(humanity_core::i18n::tf("app_update.why.hold_unread_kept", &[("why", &why)]))
         }
     }
 }
@@ -2950,15 +2950,15 @@ fn swap_gate(gate: HoldGate, version: &str, reply: &Reply, update: &std::path::P
 fn left_out_download(job: &desktop::Job, manifest_url: &str, sig_url: &str, keys: &humanity_protocol::release_signature::SigningPubkeys, reply: &Reply) -> Result<(), String> {
     use humanity_protocol::release_signature as rs;
     if !keys.is_provisioned() {
-        return Err("this build carries no release keys, so the files could not be checked".into());
+        return Err(humanity_core::i18n::t("app_update.why.no_keys_files").into());
     }
-    let manifest = http_get_bytes(manifest_url).map_err(|e| format!("its signed record could not be fetched ({e})"))?;
-    let sig_bytes = http_get_bytes(sig_url).map_err(|e| format!("its signature could not be fetched ({e})"))?;
-    let sig: rs::ManifestSignature = serde_json::from_slice(&sig_bytes).map_err(|e| format!("malformed release signature: {e}"))?;
-    rs::verify_manifest_bytes_with(&manifest, &sig, keys).map_err(|e| format!("its signed record does not check out: {e}"))?;
-    let listed: rs::ReleaseManifest = serde_json::from_slice(&manifest).map_err(|e| format!("malformed release manifest: {e}"))?;
+    let manifest = http_get_bytes(manifest_url).map_err(|e| humanity_core::i18n::tf("app_update.why.record_not_fetched", &[("error", &e)]))?;
+    let sig_bytes = http_get_bytes(sig_url).map_err(|e| humanity_core::i18n::tf("app_update.why.record_signature_not_fetched", &[("error", &e)]))?;
+    let sig: rs::ManifestSignature = serde_json::from_slice(&sig_bytes).map_err(|e| humanity_core::i18n::tf("app_update.why.signature_malformed", &[("error", &e)]))?;
+    rs::verify_manifest_bytes_with(&manifest, &sig, keys).map_err(|e| humanity_core::i18n::tf("app_update.why.record_invalid", &[("error", &e)]))?;
+    let listed: rs::ReleaseManifest = serde_json::from_slice(&manifest).map_err(|e| humanity_core::i18n::tf("app_update.why.manifest_malformed", &[("error", &e)]))?;
     if listed.version.trim_start_matches('v') != job.tag.trim_start_matches('v') {
-        return Err(format!("its signed record is of {}, not {}", listed.version, job.tag));
+        return Err(humanity_core::i18n::tf("app_update.why.record_other", &[("listed", &listed.version), ("version", &job.tag)]));
     }
     let mut shown = -1i32;
     let mut progress = |p: f32| {
@@ -3036,7 +3036,7 @@ fn apply_update(exe_path: &std::path::Path, update_path: &std::path::Path) -> Re
     log::info!("Updater: renaming running exe to .old");
     std::fs::rename(exe_path, &old_path)
         .map_err(|e| {
-            let msg = format!("Failed to rename current exe to .old: {}", e);
+            let msg = humanity_core::i18n::tf("app_update.why.not_renamed", &[("error", &e)]);
             humanity_core::debug::push_debug(format!("Updater: {}", msg));
             msg
         })?;
@@ -3045,7 +3045,7 @@ fn apply_update(exe_path: &std::path::Path, update_path: &std::path::Path) -> Re
     log::info!("Updater: renaming .update to exe path");
     if let Err(e) = std::fs::rename(update_path, exe_path) {
         // Try to restore the original if the swap failed
-        let msg = format!("Failed to install update binary: {}", e);
+        let msg = humanity_core::i18n::tf("app_update.why.not_installed", &[("error", &e)]);
         humanity_core::debug::push_debug(format!("Updater: swap failed, restoring original: {}", e));
         log::error!("Updater: swap failed, restoring original: {}", e);
         let _ = std::fs::rename(&old_path, exe_path);
@@ -3072,10 +3072,7 @@ fn apply_update(exe_path: &std::path::Path, update_path: &std::path::Path) -> Re
         let _ = std::fs::remove_file(exe_path);
         let _ = std::fs::rename(&old_path, exe_path);
         let _ = std::fs::remove_file(&restart_target_path);
-        return Err(format!(
-            "Update verification failed: new binary is {} bytes (expected > {} bytes). Rolled back.",
-            new_size, MIN_BINARY_SIZE
-        ));
+        return Err(humanity_core::i18n::tf("app_update.why.small_rolled_back", &[("bytes", &new_size), ("least", &MIN_BINARY_SIZE)]));
     }
 
     humanity_core::debug::push_debug(format!(
@@ -3173,7 +3170,7 @@ fn apply_update(exe_path: &std::path::Path, update_path: &std::path::Path) -> Re
         .map_err(|e| {
             humanity_core::debug::push_debug(format!("Updater: Unix rename failed: {}", e));
             let _ = std::fs::rename(&old_path, exe_path);
-            format!("Failed to replace executable: {}", e)
+            humanity_core::i18n::tf("app_update.why.not_replaced", &[("error", &e)])
         })?;
 
     // Post-swap verification
@@ -3184,10 +3181,7 @@ fn apply_update(exe_path: &std::path::Path, update_path: &std::path::Path) -> Re
     ));
 
     if new_size < MIN_BINARY_SIZE {
-        let msg = format!(
-            "Update verification failed: new binary is {} bytes (expected > {} bytes)",
-            new_size, MIN_BINARY_SIZE
-        );
+        let msg = humanity_core::i18n::tf("app_update.why.small", &[("bytes", &new_size), ("least", &MIN_BINARY_SIZE)]);
         humanity_core::debug::push_debug(format!("Updater: {}", msg));
         return Err(msg);
     }

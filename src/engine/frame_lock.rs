@@ -631,9 +631,9 @@ pub(crate) fn publish_planet_tuner_readout(state: &mut EngineState) {
     let up = state.frame_lock_anchor.normalize_or_zero();
     t.readout.locked = true;
     t.readout.body_id = body_id.clone();
-    t.readout.body_name = def
-        .map(|d| d.name.clone())
-        .or_else(|| humanity_core::cosmos::find_body(&body_id).map(|b| b.name.clone()))
+    t.readout.body_name = humanity_core::cosmos::find_body(&body_id)
+        .map(|b| b.shown.clone())
+        .or_else(|| def.map(|d| d.name.clone()))
         .unwrap_or_else(|| body_id.clone());
     t.readout.has_def = def.is_some();
     t.readout.altitude_m = altitude_m;

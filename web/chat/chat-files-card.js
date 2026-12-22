@@ -441,6 +441,7 @@
         kindsAsked = Promise.resolve()
           .then(() => env.fetch(KINDS_URL))
           .then((res) => (res && res.ok ? res.json() : null))
+          .then((data) => (data && typeof window !== 'undefined' && window.i18n && window.i18n.texts ? window.i18n.texts('files/kinds.json', data) : data))
           .then((data) => { kinds = parseKinds(data); }, () => { kinds = []; })
           .then(() => { if (kinds === null) kinds = []; });
       }
