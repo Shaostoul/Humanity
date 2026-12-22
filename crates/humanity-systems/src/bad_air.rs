@@ -121,7 +121,7 @@ impl System for BadAirSystem {
                 let (is, told) = (body.past(line), self.told.contains(&line.effect));
                 if is != told {
                     let what = if told { "off" } else if realistic { "on" } else { "warn" };
-                    crate::sleep::notice(data, crate::illness::word(&format!("bad_air.{}.{what}", line.effect)));
+                    crate::sleep::notice(data, crate::words::t_dyn(&format!("bad_air.{}.{what}", line.effect)));
                     if is {
                         self.told.insert(line.effect.clone());
                     } else {

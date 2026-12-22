@@ -126,11 +126,11 @@ fn each_line_is_reached_and_left_again() {
         assert!(!body.has(&line.effect), "{} at once", line.effect);
         body.breathe(past, 5.0 * follow_h);
         assert!(body.has(&line.effect), "{} never came", line.effect);
-        let on = crate::illness::word(&format!("bad_air.{}.on", line.effect));
+        let on = crate::words::t_dyn(&format!("bad_air.{}.on", line.effect));
         assert_eq!(body.told().iter().filter(|m| **m == on).count(), 1, "{}: told once", line.effect);
         body.breathe(GOOD, 5.0 * follow_h);
         assert!(!body.has(&line.effect), "{} never went", line.effect);
-        let off = crate::illness::word(&format!("bad_air.{}.off", line.effect));
+        let off = crate::words::t_dyn(&format!("bad_air.{}.off", line.effect));
         assert_eq!(body.told().iter().filter(|m| **m == off).count(), 1, "{}: told once that it is over", line.effect);
     }
 }
@@ -144,7 +144,7 @@ fn station_supplied_only_warns() {
         let mut body = Body::new(false);
         body.breathe(past, 5.0 * d.co2_follow_h);
         assert!(!body.has(&line.effect), "{} on the body", line.effect);
-        let warn = crate::illness::word(&format!("bad_air.{}.warn", line.effect));
+        let warn = crate::words::t_dyn(&format!("bad_air.{}.warn", line.effect));
         assert_eq!(body.told().iter().filter(|m| **m == warn).count(), 1, "{}: warned once", line.effect);
     }
 }
