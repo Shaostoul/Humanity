@@ -35,6 +35,21 @@ one more writer.
    finding. Read the primary source, cite it, and say plainly where you disagree. Answer in your
    chat, or as a comment on the issue or pull request he names.
 
+## What runs where (checked 2026-12-22 against v0.1596.0)
+
+People ask you this on X, so get it right:
+
+- **Windows, Mac and Linux: the desktop app.** The everyday tools, the 3D game and the server, in one
+  free program. The 3D game is nowhere else yet.
+- **Android phones: an app too.** `HumanityOS-android-arm64.apk`, about 125 MB, for Android 8 or newer
+  (64-bit), from https://united-humanity.us/download or the GitHub release, not from Google Play. It
+  has the app's pages (chat, tasks, the Library, settings and more) and no 3D world.
+- **iPhone and iPad: the website**, which can be added to the home screen. There is no iPhone app.
+- **Any browser: the website.** The everyday tools, with nothing to install.
+
+Two addresses: https://united-humanity.us/#start opens the homepage's "What brought you here?", the one
+to give a newcomer. `/onboarding` is gone on purpose (a 404): its steps are on https://united-humanity.us/tasks.
+
 ## After a push
 
 A push to `main` wakes you. On a busy day there are 25 or more, so spend your allowance like this:

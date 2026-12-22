@@ -151,10 +151,11 @@ Laws, Market, Trade, Wallet and Watch all use it), with a 16 px gutter.
   guides and the Library, which its hints match, and Start here reaches both halves (four guide
   answers, the game, Meet people for chat and trade, Just looking). **Under the facts, where each
   half runs** (2026-12-20, issue 75, Grok's own filing of the same newcomer test, which also said
-  it could not tell the website from a desktop program): `front_door.runs`, "Use the tools here in
-  your browser, or get the desktop app for Windows, Mac or Linux, which also holds the 3D game. Both
-  are still being built." Three lines on his phone with Start here still above the warning band;
-  two on his screen, the page still one screen. The first-visit welcome card's "A free platform"
+  it could not tell the website from a desktop program): `front_door.runs`. Since 2026-12-22 it
+  names the Android app too, because Grok read the line and told the operator that phones are web
+  only: "Use the everyday tools here in your browser, or as an app on your Android phone. The 3D
+  game is only in the desktop app for Windows, Mac and Linux, which has the tools too. It is all
+  still being built." The first-visit welcome card's "A free platform"
   became "One free app" (`front_door.welcome_intro`), the lead's word. Then the search, then "New
   here? Start here", then the
   buttons. Like a game's title screen, everything a person can do is on the first screen; unlike

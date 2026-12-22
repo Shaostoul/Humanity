@@ -10757,3 +10757,10 @@ does something: optical fibre with the fibre machine (ore-to-parts.md rung 4), e
 - **Found**: looking at the first attacker in the game. With the front door shut between them, the game still offered "Hive Drone - 1-9 casts, F swings". The swing itself is read in the code, not tried.
 - **Cause**: the creature you face (`src/engine/frame_look_env.rs`, `targeted_livestock`) and `combat::player_swing` ask only how far away it is, never what stands between. The distance is also from your eye to its feet, so standing next to a small creature already uses up most of a bare hand's reach.
 - **Fix (planned)**: with BUG-665, measure both from the player's feet and ask `CreatureGround::between`, as a creature's bite does.
+
+## BUG-668: going to united-humanity.us/#start left "What brought you here?" shut (FIXED 2026-12-22, found 2026-12-22)
+
+- **Found by**: the orchestrator, checking the address before the operator shares it.
+- **Cause**: two in `web/pages/index-app.js`. With the homepage already open in the tab, going to `/#start` loads nothing, only the address's end changes, and nothing listened for that. On a fresh load it opened only once every feed had answered, so a slow one kept it shut and a failed data file kept it shut for good.
+- **Fix**: `startByAddress` opens it before anything is fetched, scrolls to it again once its choices are drawn, and answers the browser's `hashchange`.
+- **Tests**: "13b" in `scripts/tests/front-door-web.test.js` (a feed down, and no feed answering) and "the address /#start opens the question" in `scripts/tests/front-door-look-web.test.js` (loaded fresh and typed with the page open, on a desktop window and a phone's), each seen red on the page before it.
