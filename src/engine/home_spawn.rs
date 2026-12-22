@@ -552,7 +552,7 @@ mod tests {
     /// THE BEAD PIPE FOLLOWS THE LINES (2026-12-22): in the shipped homes every printer is on it; cut the
     /// plastic printer's line and it alone of the two is marked off the pipe, join it and the mark goes.
     ///
-    /// Seen red with `mark_the_bead_pipe` leaving old marks: "joined again".
+    /// Seen red 2026-12-22 with `mark_the_bead_pipe` leaving old marks: "joined again".
     #[test]
     fn a_printer_is_marked_off_the_bead_pipe_when_its_line_is_cut() {
         use humanity_core::ecs::components::{MachineInstanceId, OffTheBeadPipe};

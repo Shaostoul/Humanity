@@ -720,7 +720,7 @@ mod tests {
     /// of the containers themselves, so the next frame's count of them does not bring them back; a chest on
     /// a planet is not at home.
     ///
-    /// Seen red without the take: "out of the containers for good".
+    /// Seen red 2026-12-22 without the take: "out of the containers for good".
     #[test]
     fn a_tonne_sold_from_home_storage_leaves_the_containers() {
         use humanity_core::ecs::components::{Controllable, Wallet};
