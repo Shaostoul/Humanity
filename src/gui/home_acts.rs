@@ -346,8 +346,12 @@ pub fn order_control(ui: &mut Ui, theme: &Theme, machine: &str, recipe: &str, li
             n = count_step(n, true);
         }
         // The one way to make a print; beside the Craft button for what a person can make too.
-        let button = if by_machine { widgets::Button::primary(t("home_acts.order_print")) } else { widgets::Button::secondary(t("home_acts.order")) };
-        if button.hint("home_acts.order_hint").show(ui, theme) {
+        let pressed = if by_machine {
+            widgets::Button::primary(t("home_acts.order_print")).hint("home_acts.order_hint").show(ui, theme)
+        } else {
+            widgets::Button::secondary(t("home_acts.order")).hint("home_acts.order_hint").show(ui, theme)
+        };
+        if pressed {
             send = Some(Act::Order { machine: machine.to_string(), recipe: recipe.to_string(), count: listed.saturating_add(n).min(MAX_KEEP) });
             n = 1;
         }

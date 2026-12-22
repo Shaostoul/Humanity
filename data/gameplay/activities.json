@@ -444,7 +444,7 @@
     {
       "id": "fabrication_printing", "family": "materials", "name": "Fabrication and 3D printing", "skills": ["machining", "drafting"], "status": "partial",
       "evidence": ["data/printing/printers.ron", "crates/humanity-systems/src/printing.rs"],
-      "features_heading": "The home's 3D printers",
+      "features_heading": "The home's 3D printers (2026-12-22)",
       "design_doc": "docs/design/ore-to-parts.md", "levels_setting": null, "tier": "T2",
       "real_life_twin": "The Files page can hold 3D models; printing is not linked",
       "real_life_twin_path": null,
