@@ -225,7 +225,8 @@ the guides for people who want to change the game are [docs/user/creating/](../u
 
 ## Characters, crowds and AI
 
-- [Character animation: one body, from the player to a ship of crew](character-animation.md)
+- [Character animation: one body, from the player to a ship of crew](character-animation.md) (how each
+  rung was built and measured: [the build record](../history/2026-11-character-animation.md))
 - [Play and Characters: the WHO/WHERE restructure](play-characters.md)
 - [Play's pages: your character, your worlds and their settings, the save editor, the aim upgrade](play-pages.md)
 - [Characters, profiles, and save custody](character-and-save-custody.md)
@@ -241,8 +242,10 @@ the guides for people who want to change the game are [docs/user/creating/](../u
 
 ## Media, music and screens
 
-- [Music and the ship's hum: a calm score composed live, tuned to A = 432 Hz](music.md)
-- [The Music page: listen, explore, written music, your music, the orchestra](music-page.md)
+- [Music and the ship's hum: a calm score composed live, tuned to A = 432 Hz](music.md) (the plans,
+  measurements and rungs behind it: [the build record](../history/2026-11-music.md))
+- [The Music page: listen, explore, written music, your music, the orchestra](music-page.md) (the
+  earlier layouts and how each rung was built: [the build record](../history/2026-11-music-page.md))
 - [The score player: written music stored as MEI, played on our own instruments](score-player.md)
 - [Loudness: every sound at the loudness of its kind, and the volume a video starts at](loudness.md)
 - [The media player core (in-world screens ladder, rung 5)](media-player.md)
