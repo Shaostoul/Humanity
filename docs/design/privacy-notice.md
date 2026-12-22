@@ -105,9 +105,14 @@ copy (the scripts copy only the database).
 |---|---|---|
 | github.com (Releases) | Download | Only when a download button is pressed: the button is the release file's own address there (`web/pages/download-app.js`). The newest version, its files and their sizes come from this server's `/releases/manifest.json`; no page asks api.github.com (BUG-281, `scripts/tests/no-github-web.test.js`) |
 | cdn.jsdelivr.net | Chat | On load: emoji pictures |
-| A Solana server, api.coingecko.com | Wallet | On load when the browser holds an identity |
-| quote-api.jup.ag; arweave, nftstorage | Wallet | Only on a swap; only when the pictures tab is opened |
+| api.coingecko.com | Wallet | On load when the browser holds an identity: SOL's price, asked without the address. Not on a practice network |
 | The browser maker's push service | Any page where the person turned notifications on | Each push (sealed; it sees size and time) |
+
+**The Wallet page's questions go through this server** (since 2026-12-22, BUG-636; before, the browser asked
+Solana itself and was refused). So this server is told the wallet address being looked at, and the Solana
+server it asks sees this server's network address, not the person's. Neither is written down here
+(`src/relay/api_v2_solana.rs`). A payment, where the owner lets them through, becomes public on Solana for
+good, as every payment there does.
 
 No cookies are set by the website, nginx or the relay. The browser keeps the person's own data in
 its storage: the identity (`humanity_key_backup`, in plain form until a passphrase is set, and only

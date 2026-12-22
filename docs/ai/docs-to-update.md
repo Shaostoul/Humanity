@@ -44,6 +44,18 @@ the same way; "Delete post" is the button's one name; Settings is pointed to as 
 there. Updated in the commit: BUGS.md, content-policy.md, hide-and-keep.md. Out of date:
 docs/outreach/dpg-application.md still says "Delete the post".
 
+### 2026-12-22, "The website's Wallet reaches Solana" (BUG-636)
+
+What a person sees on united-humanity.us/wallet: balances, history (Sent or Received, how much, with whom),
+stakes, NFT names and a QR code, none of which worked before. The Send tab sends SOL and USDC only where the
+server's owner has turned payments on (`wallet_payments`, off at first), and otherwise says why not. The Swap
+form is gone, with the reason (Jupiter's terms). A payment left behind by a closed page is looked for when it is
+opened again. A server's owner sees two new switches in
+`data/server-config.json`, `wallet` and `wallet_payments`. Updated in the commit: BUGS.md, wallet.md, FEATURES.md,
+privacy-notice.md, SELF-HOSTING.md, in-app-ops.md, the two findings, the Wallet Guide (data/wallet/guide.json:
+its section 7 is now about tokens, and its Chinese is gone until it is translated again). Out of date: nothing
+known.
+
 ### 2026-12-22, "Identity backed up" only when it is (BUG-618)
 
 What a person sees: the website's Settings, Security says which backup there is (a file, the 24 words)

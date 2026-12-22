@@ -63,6 +63,8 @@ pub mod api_v2_liveness;
 pub mod api_v2_objects;
 pub mod api_v2_recovery;
 pub mod api_v2_solana;
+#[cfg(test)]
+mod api_v2_solana_tests;
 pub mod api_v2_trust;
 pub mod api_v2_zk;
 pub mod storage;
@@ -178,7 +180,7 @@ async fn feature_gate(
                     "error": "feature_disabled",
                     "feature": feature.key(),
                     "message": format!(
-                        "This server does not offer {} — the server owner disabled the '{}' feature.",
+                        "This server does not offer {}: '{}' is off in its settings.",
                         feature.summary(),
                         feature.key()
                     ),
@@ -1640,8 +1642,9 @@ pub fn build_router(state: Arc<RelayState>) -> Router {
         .route("/api/v2/recovery/answer", post(api_v2_recovery::answer))
         .route("/api/v2/recovery/close", post(api_v2_recovery::close))
         .route("/api/v2/recovery/not-me", post(api_v2_recovery::not_me))
-        // === API v2: Solana balance proxy (Phase 6a) ===
-        .route("/api/v2/solana/balance/{address}", get(api_v2_solana::get_solana_balance))
+        // === API v2: the Wallet page's questions to Solana, and a signed payment (BUG-636) ===
+        .route("/api/v2/solana/read", post(api_v2_solana::read).layer(axum::extract::DefaultBodyLimit::max(api_v2_solana::LARGEST_QUESTION)))
+        .route("/api/v2/solana/pay", post(api_v2_solana::pay).layer(axum::extract::DefaultBodyLimit::max(api_v2_solana::LARGEST_QUESTION)))
         // === API v2: Liveness / anti-deepfake schema docs (Phase 6c) ===
         .route("/api/v2/liveness/schema", get(api_v2_liveness::get_liveness_schema))
         // === API v2: zk-STARK selective disclosure (Phase 6b) ===
