@@ -27,6 +27,25 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-22, "Real ore amounts, rung 2: the drone brings home rock, and the refinery takes it apart"
+
+What a person sees now: an asteroid is a lump of one kind of rock (metallic, stony or carbon-rich) that
+weighs millions of tonnes. You pick one and press Launch drone; there is nothing to share out any more. It
+brings home 85 kg of rock, and the **refinery** (it stands where the smelter did) makes iron, nickel, water,
+carbon, sulfur, slag and a trace of copper, gold and platinum of it, by itself. The asteroid's window says
+what a trip makes. Settings > Gameplay has **Machine speed** (Simplified, 60 times faster, or Realistic). The
+opening quest asks for rock and a kilogram of iron. Iron ore, copper ore and the rest are Earth's ores now:
+the trading post sells them and the hand recipes smelt them, at real grades.
+
+Docs it leaves out of date (`docs/design/ore-to-parts.md` section 4 has the facts):
+
+- `docs/user/skills/stone_clay_and_earth.md` (what the drones bring; "the test asteroids' ores in src/lib.rs")
+- `docs/user/skills/the_ground_under_you.md` (the mining section: ores, and one experience point an ore unit,
+  which a machine working alone no longer gives)
+- `docs/user/skills/making_and_controlling_fire.md` (the home's smelter runs Smelt Iron: it is the refinery,
+  which burns nothing)
+- any other guide in `docs/user/` or `data/help/` that sends a person to a drone for ore, graphite or coal
+
 ### 2026-12-22, "Real ore amounts, rung 1: materials are counted in grams" (BUG-627)
 
 What a person sees now: metal, plastic, rubber, glass and copper wire are weighed, not counted. The

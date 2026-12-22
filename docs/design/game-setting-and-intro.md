@@ -749,7 +749,7 @@ changes the same settings. The receptionist's lines and the desk's cards are dat
 ### 5.8 How it fits the first ten minutes and the first-hour audit
 
 - **The opening quests start at home today** (docs/FEATURES.md, "The opening: the first ten
-  minutes"): First Steps is check your vitals, eat, plant, craft a tool, get iron ore, smelt it,
+  minutes"): First Steps is check your vitals, eat, plant, craft a tool, get rock with the drone, refine iron out of it,
   build a storage chest, step out of your own front door. The intro adds one step in front, "Go home"
   (Travel to `OwnFrontDoor`, an objective kind that exists), handed over by the receptionist. Nothing
   else in it changes. The opening then begins and ends at your door: you reach it from outside, and

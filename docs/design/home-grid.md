@@ -239,7 +239,7 @@ and industry. Hanging the pod from the deck instead, to keep the floor clear, is
 **Built 2026-12-18** (`data/ship/home_pod.ron`, `crates/humanity-ship/src/ring_plots.rs`
 `HomePod`): the 8 x 8 x 3 m concrete pod, its corner 4 m along and 20 m round from its plot's, so
 its lift stands straight under the lift's tower. Along its fore wall the workshop (workbench,
-smelter, electronics bench, mushroom cabinet), on its west wall the battery and the CO2 scrubber,
+refinery, which took the smelter's place on 2026-12-22, electronics bench, mushroom cabinet), on its west wall the battery and the CO2 scrubber,
 beside the shaft the greywater recycler and the composter, and along its far wall the cistern's
 corner and the stores (the Barn, where the household's stock is filed); the roller door, 2.5 x
 2.6 m, shut and locked. The ship builds one under every plot whoever lives there; only the one

@@ -140,10 +140,10 @@ Each is checked working before the next.
    the website's `.data-table tr.row-opens`) and `KeptJsonAt`. One list of cases
    (`scripts/tests/fixtures/market/shown.json`) holds the app and the website to the same words for a
    number. **Built 2026-12-21.** Checked against the code 2026-12-21.
-4. **The drone note**: section 5, a drone's year beside the real world's. **Written 2026-12-21**; the choice
-   it sets out is the operator's.
+4. **The drone note**: section 5, a drone's year beside the real world's. **Written 2026-12-21**; he chose real
+   amounts on 2026-12-22, and it was worked out again.
 5. Later, each its own rung: the mothership's market (item 6 above); the in-app refresh; more
-   colonies; and, if he chooses, game prices or yields that follow real ones.
+   colonies.
 
 ## 5. The drone question (rung 4): the numbers
 
@@ -151,46 +151,41 @@ The operator, of the real market data: "That might help us understand how much r
 generate in game via players mining with drones? I'm not sure." These are the numbers side by side.
 Nothing in the game was changed, and whether anything should be is his call.
 
-**One drone today.** It carries 10 units of ore a trip (`DRONE_CAPACITY`), and a trip takes a full
+**His answer, 2026-12-22**, asked whether to make the ores as poor as real ones: "Yeah, let's do that. [...]
+We're not really concerned about dollar value. We need sheer volume." So the ores, the recipes and the
+asteroids changed together ([ore-to-parts.md](ore-to-parts.md)), and this section was worked out again.
+
+**One drone today.** It brings home 85 kg of rock a trip, and a trip takes a full
 charge: 4,264 watt-hours at 3,000 watts, 1 hour 25 minutes (`data/mining/drone.ron`); the flight itself
 takes about 16 seconds. A game day is a real day by default, so a drone sent out again the moment it is
-charged makes about 17 trips a day, some 6,100 a year. In the table each drone hauls one ore all year.
-The metals are counted after smelting (`data/recipes.csv`, the weights in `data/items.csv`), because
-the USGS counts the metal in the ore; the prices and the world's year are Earth's, from
-`data/market/earth.json`.
+charged makes about 17 trips a day, some 6,100 a year: 520 t of rock. In the table it flies all year to
+the kind of asteroid that holds the most of that metal, and everything it brings goes through the
+refinery (`data/asteroids/rock.ron`). The prices and the world's year are Earth's, from
+`data/market/earth.json`; the iron is priced as imported steel, the nearest it has.
 
-| Hauled | A trip brings | Worth on Earth | A drone's year | The world's year | Drones to match the world |
-|---|---|---|---|---|---|
-| Iron ore | 45 kg of ore | $4 | 280 t | 2.6 billion t | 9.4 million |
-| Bauxite, as aluminum | 3.3 kg | $13 | 20 t | 74 million t | 3.6 million |
-| Copper | 14 kg | $151 | 86 t | 23 million t | 270,000 |
-| Nickel | 16 kg | $240 | 98 t | 3.9 million t | 40,000 |
-| Silver | 7.5 kg | $9,200 | 46 t | 26,000 t | 560 |
-| Gold | 10 kg | $1.06 million | 61 t | 3,300 t | 54 |
-| Platinum | 33 kg | $1.25 million | 200 t | 170 t | 0.9 |
+| Metal | From | A trip brings | Worth on Earth | A drone's year | The world's year | Drones to match the world |
+|---|---|---|---|---|---|---|
+| Iron | metallic | 77 kg | $84 | 473 t | 1.9 billion t of steel | 4.0 million |
+| Nickel | metallic | 6.7 kg | $101 | 41 t | 3.9 million t | 95,000 |
+| Aluminum | carbonaceous | 970 g | $4 | 6.0 t | 74 million t | 12 million |
+| Copper | metallic | 13 g | $0.14 | 78 kg | 23 million t | 290 million |
+| Silver | carbonaceous | 0.011 g | $0.01 | 68 g | 26,000 t | 380 million |
+| Gold | metallic | 0.05 g | $5 | 310 g | 3,300 t | 11 million |
+| Platinum | metallic | 2.4 g | $94 | 15 kg | 170 t | 11,000 |
 
 **What they say.**
 
-- For iron, aluminum, copper and nickel a drone is a household's tool: it feeds a home's smelter and
-  is nothing beside a world's mines. A trip's iron ore is worth about $4 on Earth and its charge costs
-  about $0.74 at what homes in the United States pay for electricity.
-- For gold, silver and platinum it is the other way round. One drone hauling only platinum would bring
-  home more than all of Earth's mines do, because the game's ore is so rich: smelting turns 41% of the
-  platinum ore's weight into metal, 13% of the gold ore's and 12% of the silver ore's.
-- What holds a drone back today is the belt, not the drone: a fresh world's three asteroids hold 520
-  units in all (`data/asteroids/belt.ron`), 52 trips, about three days of one drone: 20 units of platinum
-  ore, 15 of gold and 25 of silver among them.
+- **Volume is iron and nickel.** One drone brings home 473 t of iron in a year, and a trip to a metallic
+  asteroid is worth about $285 on Earth, about a third each of iron, nickel and platinum.
+- **No rare metal is easy riches any more.** Before this, one drone hauling platinum ore beat all of Earth's
+  mines. Now it takes 11,000 of them, and gold and silver come by the gram. Platinum is still the easiest
+  precious metal to come by, because a metallic asteroid here holds what rich real ones do.
+- **Copper is the one to be careful with**, which is why the plan makes house wiring of aluminum.
+- **The refinery is slower than the drone.** At its real speed it gets through 10 kg an hour, 88 t a year, a
+  sixth of what one drone can carry; at the Simplified speed, 60 times that, it is never the one waited for.
+- **The asteroids do not run out.** M-12 alone is 2.2 million tonnes, 26 million trips.
 
-**What he could choose** (each a data edit, none started):
-
-1. Leave it. Rare metals are easy riches for a little while, and the small belt limits them.
-2. Make the rich ores as poor as real ones, so a drone brings home a little gold with a lot of rock.
-   The recipes' amounts are one place to do it.
-3. Let the trading post's prices follow Earth's for the goods both have, so what is worth hauling in the
-   game is what is worth hauling in life. Today its base prices are credits of their own
-   (`data/trade_goods.ron`: iron ore 5, silver ore 20, gold ore 50, platinum ore 80).
-
-Checked against the code 2026-12-21.
+Checked against the code 2026-12-22.
 
 ## 6. Rules that must stay true
 

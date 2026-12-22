@@ -80,7 +80,7 @@ required = false
 default = ""
 description = "Pipe-separated item_id:quantity:chance entries for optional secondary outputs. Each byproduct is rolled independently on craft completion."
 constraints = "chance is 0.0-1.0. item_id must exist in items.csv."
-example = "slag_0:1:0.3"
+example = "slag_g:1400:0.3"
 
 [fields.craft_time_sec]
 type = "float"
@@ -159,7 +159,7 @@ name = "Smelt Iron"
 category = "smelting"
 inputs = "iron_ore_0:2|coal_0:1"
 outputs = "iron_beads_g:5000"
-byproducts = "slag_0:1:0.3"
+byproducts = "slag_g:1400:0.3"
 craft_time_sec = 10.0
 station_required = "smelter_0"
 skill_required = "smithing"
