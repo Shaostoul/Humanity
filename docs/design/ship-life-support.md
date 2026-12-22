@@ -315,11 +315,11 @@ mushrooms' CO2 fans (section 7); a figure that moved shows what it was.
   per molecule of carbon dioxide they fix, but people burning fat and protein
   breathe in more oxygen than the carbon dioxide they breathe out (respiratory
   quotient 0.87), and the leak takes a little. Once the carbon settles the
-  family home loses about 0.4 kg of oxygen a day and the solo home about 0.2,
+  family home loses about 0.39 kg of oxygen a day and the solo home about 0.22,
   out of about 3,100 kg of oxygen in the home's own air (11,160 m3 since
   2026-10-21, section 9; it was quoted as 2,900): years before it matters, but not
-  closed. An electrolyser would make it back for about 6.5 kWh per kg (2.6 and
-  1.3 kWh a day); neither home carries one yet.
+  closed. An electrolyser would make it back for about 6.5 kWh per kg (2.5 and
+  1.4 kWh a day); neither home carries one yet.
 - **The mushroom tents' carbon dioxide.** FIXED on a game's first days
   (2026-09-27, section 7): a CO2 fan in each tent and one for the mushroom room
   hold every tent at 900 ppm and 90%, and stale air now costs a mushroom its

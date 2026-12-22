@@ -33,7 +33,7 @@ people connected at once need more memory):
   desktop app (below).
 - **Memory:** 512 MB at the least, 1 GB comfortable. The relay itself held about 80 MB after 40
   minutes on united-humanity.us; the operating system, nginx and fail2ban take the rest.
-- **Disk:** the program alone is about 46 MB. A node set up with `scripts/provision-vps.sh` or the
+- **Disk:** the program alone is about 50 MB. A node set up with `scripts/provision-vps.sh` or the
   Production Setup below keeps a copy of the repository (2.8 GB on united-humanity.us: the
   website, the game's data and the project's history) and the website's own folder (about
   0.7 GB), so plan on about 4 GB for HumanityOS on top of the operating system (and 4 GB more
@@ -376,8 +376,9 @@ reports, continuous backup, who runs this server (the privacy page's first
 section), and more. The complete map - every admin action, what it does, and whether it
 lives in the app, a /chat-command, a config file, or the server shell - is in
 `data/admin/ops_registry.json`, rendered in the app as **Server Settings >
-Admin map**. If the Admin map says an action is `vps-shell`, only then do you
-need to SSH in; everything else never requires a terminal.
+Admin map**. Only the actions it lists under **Server config file** and **VPS
+shell** are done on the server machine itself; the others never require a
+terminal.
 
 ## Your server's gameplay rules (Forgiving, Realistic or Custom)
 
@@ -396,9 +397,9 @@ it shows your rules, greyed, marked "this server's rules", and leaving gives the
   shared world**. Only an admin or the owner can change it. It reaches every player in the world
   at once, with no restart, and is kept across restarts.
 - The rules are stored in your relay's database (`server_settings.gameplay_preset`, and
-  `gameplay_levels` for Custom). To read them from the shell:
-  `sqlite3 <your relay.db> "SELECT gameplay_preset, gameplay_levels FROM server_settings"`
-  (`forgiving|{}` on a new server).
+  `gameplay_levels` for Custom). That same panel says which rules the server plays now. Never open
+  a running server's `relay.db` with `sqlite3`, not even to read: on 2026-11-22 that deleted the
+  database's log files, and every save failed until the server restarted.
 - The presets themselves are data: `data/gameplay/presets.json`. A server owner who wants another
   preset (a "Hardcore", a "Classroom") can add one there; it then shows in the panel.
 

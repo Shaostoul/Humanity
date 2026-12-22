@@ -112,6 +112,14 @@ test("1. the page reads the same four files as the desktop, and lists every how-
   for (const c of data("how_to/categories.json").categories) assert.ok(t.includes(c.title), "the tree has " + c.title);
 });
 
+// Seen red 2026-12-22 on the list before it: "5 min · EasySourced, not reviewed yet" on every card without a hazard (BUG-647).
+test("a card's time, hazard and review are each in a piece of their own, so the gap stands between them", async () => {
+  const { root } = await boot();
+  const lines = all(root).filter((e) => e.tagName === "SPAN" && e.className === "howto-meta");
+  assert.ok(lines.length >= INDEX.how_tos.length && lines.some((l) => l.children.length === 2), "cards with and without a hazard: " + lines.length);
+  for (const l of lines) assert.equal(l.children.map((c) => c.textContent).join(""), l.textContent, "no words loose in the line: " + l.textContent);
+});
+
 test("2. a lethal how-to: Stop and call first, the lethal line in Short and in Full, the reasons in Full only", async () => {
   for (const view of ["short", "full"]) {
     const { root, page } = await boot();

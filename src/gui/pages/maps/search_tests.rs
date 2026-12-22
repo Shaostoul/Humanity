@@ -304,6 +304,52 @@ fn guide_me_leads_into_the_world_and_one_button_stops_it() {
     assert_eq!(state.world.guide, None, "and stopped here");
 }
 
+/// THE CARD HOLDS ALL OF WHAT IT SAYS, on a wide map and on a narrow one: the list of what was found, and
+/// the way to each (on foot, by lift, and where no way goes), its last line and "Guide me" and Clear among
+/// them.
+///
+/// Seen red 2026-12-22 with the card 165 points tall whatever is in it: "what "commons" finds, on a map
+/// 1400 wide", five results of two lines each below its foot ("Mushroom rack  ·  Machine, The Commons" at
+/// 326 to 370 points down, the card ending at 203).
+#[test]
+fn every_line_and_button_of_the_find_box_is_inside_it() {
+    let (ship, rooms, _, _) = shipped();
+    let door = front_door(&ship);
+    let mut state = crate::gui::GuiState::default();
+    let mut me = feed_at(3600.0, DVec3::ZERO);
+    me.you_ship_m = DVec3::new(door.x as f64, door.y as f64 + 1.7, door.z as f64);
+    me.level = Some(0);
+    state.tools.maps.me = Some(me);
+    state.build.ship_structure = Some(ship);
+    state.world.room_bounds = rooms;
+    state.homes.home_machines = Some(household());
+    let theme = crate::gui::theme::load_theme();
+    for width in [1400.0, 697.0, 420.0] {
+        let ctx = crate::gui::headless::context();
+        crate::gui::fonts::install_font_fallbacks(&ctx);
+        theme.apply_to_egui(&ctx);
+        let screen = Rect::from_min_size(Pos2::ZERO, Vec2::new(width, 900.0));
+        let whole = |state: &mut GuiState, what: &str| {
+            let out = ctx.run_pass(egui::RawInput { screen_rect: Some(screen), ..Default::default() }, |ctx| {
+                ctx.root_ui(|ui| draw_panel(ui, &theme, state, screen));
+            });
+            assert_eq!(floating_card::not_whole(&ctx, &out, CARD), Vec::<String>::new(), "{what}, on a map {width} wide");
+        };
+        for query in ["commons", "workbench", "hangar"] {
+            state.tools.maps.find.query = query.into();
+            search(&mut state);
+            whole(&mut state, &format!("what {query:?} finds"));
+            let first = state.tools.maps.find.results.first().cloned().unwrap_or_else(|| panic!("{query:?} finds nothing"));
+            choose(&mut state, first);
+            whole(&mut state, &format!("the way to {query:?}"));
+            state.world.guide = Some(Guide::to(GuideTo::Place("mess_hall".into()), "the mess hall".into()));
+            whole(&mut state, &format!("the way to {query:?}, led elsewhere"));
+            state.world.guide = None;
+            clear(&mut state.tools.maps);
+        }
+    }
+}
+
 /// WHAT THE WEBSITE'S FIND AND DIRECTIONS READ (web/shared/ship-find.js): every find aboard, the
 /// ways built with a node at every find a way reaches (so a walk can start from any of them: the
 /// web cannot know where you stand), and the app's own answers for the website's test to match

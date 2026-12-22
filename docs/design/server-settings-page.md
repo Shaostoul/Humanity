@@ -99,7 +99,7 @@ alone gets Legal hold, Destroy now, Export and Restore.
 | Game world | Game bans (which never touch chat: the operator, 2026-06-16, "Bans for characters shouldn't ban users from chat"), plot release, the shared world clock, the fleet ledger, gameplay rules | `pages/game_admin.rs` and the files it calls |
 | Funding figures | What donations bring in against what the project costs | `pages/funding_admin.rs` |
 | Every admin action, and the log | Drawn wholly from the server's own registry: every action an admin or moderator can take, grouped, with the role it needs, its danger and a form for its inputs | `server_settings/all_actions.rs` |
-| Admin map | Every server-owner action grouped by where it is done ("If it is not under 'VPS shell', you never need a terminal for it") | `draw_admin_map`, from `data/admin/ops_registry.json` |
+| Admin map | Every server-owner action grouped by where it is done (the groups Server config file and VPS shell are done on the server machine itself; the others never need a terminal) | `draw_admin_map`, from `data/admin/ops_registry.json` |
 
 **Members** (`draw_members_tab`, line 2854): the server's roster with each role and actions, a
 search, and for admins **Erase their data** (`server_settings/admin_erase.rs`): nothing is sent

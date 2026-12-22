@@ -12,7 +12,7 @@
             label: "Sun-Earth",
             notable: [
                 ("L1", "SOHO solar observatory"),
-                ("L2", "JWST + Gaia + Euclid + Planck"),
+                ("L2", "JWST + Euclid"),
                 ("L4", "Trojan asteroid 2010 TK7"),
             ],
         ),

@@ -43,7 +43,7 @@
     "name/Release Encarsia wasps": "释放丽蚜小蜂",
     "note/Tiny wasps lay their eggs in whitefly nymphs, which turn black and die. They work slowly, over weeks, so release them when the first whiteflies appear. They are for greenhouses: outdoors they do not survive. Take the yellow cards down first, or they catch the wasps.": "微小的蜂把卵产进粉虱若虫体内，若虫会变黑死去。它们见效慢，要几周时间，所以第一批粉虱一出现就要释放。它们只适合温室：在室外活不下来。要先取下黄色粘虫板，否则会粘住这些蜂。",
     "name/Release cucumeris mites": "释放胡瓜新小绥螨",
-    "note/Sachets of predatory mites that eat young thrips larvae for weeks, living on the bran in the sachet and on pollen while there are none. They cannot kill adult thrips, so hang them early, before the thrips build up. They are for greenhouses, and a soap spray kills them.": "一袋袋捕食螨，连续几周捕食蓟马的低龄若虫；没有若虫可吃时，靠袋里的麦麸和花粉存活。它们杀不死蓟马成虫，所以要趁蓟马还没多起来，尽早挂上。它们只适合温室，杀虫皂喷雾会杀死它们。",
+    "note/Sachets of predatory mites that eat young thrips larvae for weeks, living on the food in the sachet and on pollen while there are none. They cannot kill adult thrips, so hang them early, before the thrips build up. They are for greenhouses, and a soap spray kills them.": "一袋袋捕食螨，连续几周捕食蓟马的低龄若虫；没有若虫可吃时，靠袋里的食物和花粉存活。它们杀不死蓟马成虫，所以要趁蓟马还没多起来，尽早挂上。它们适合在温室里使用，杀虫皂喷雾会杀死它们。",
     "name/Ventilate": "通风",
     "note/Heat and vent: the humid air goes out and the home's drier air comes in. It kills nothing, it takes away the damp the diseases need, and the crops breathe it back within an hour or two. An exhaust fan does it all the time.": "先加热再通风：潮湿的空气排出去，家里较干的空气进来。它杀不死任何东西，只是带走病害需要的湿气，而作物在一两个小时内又会把湿气呼出来。装一台排风扇，就能一直做这件事。",
     "name/Remove infected leaves": "摘除病叶",
@@ -51,6 +51,6 @@
     "name/Sulfur": "硫磺",
     "note/Sulfur stops powdery mildew from starting for about a week but does not cure what is already there, so it goes on before the mildew spreads. Never on cucumbers, squash or melons, which it burns, and not in heat near 32 C.": "硫磺能在大约一周内阻止白粉病发生，但治不了已经有的白粉病，所以要在白粉病蔓延之前使用。绝不要用在黄瓜、南瓜类（包括西葫芦）、甜瓜或西瓜上，硫磺会灼伤它们；接近 32 °C 的高温下也不要用。",
     "name/Potassium bicarbonate": "碳酸氢钾",
-    "note/A tablespoon to a gallon of water kills the powdery mildew it wets and guards the leaves against gray mold and downy mildew for about a week. Use it early: on badly mildewed leaves it burns them.": "每加仑水兑一汤匙，能杀灭被它喷湿的白粉病，并在大约一周内保护叶片不受灰霉病和霜霉病侵害。要尽早使用：叶片上的白粉病已经很严重时，它会灼伤叶片。"
+    "note/A tablespoon (15 ml) to a US gallon (3.8 litres) of water kills the powdery mildew it wets and guards the leaves against gray mold and downy mildew for about a week. Use it early: on badly mildewed leaves it burns them.": "每美制加仑（3.8 升）水兑一汤匙（15 毫升），能杀灭被它喷湿的白粉病，并在大约一周内保护叶片不受灰霉病和霜霉病侵害。要尽早使用：叶片上的白粉病已经很严重时，它会灼伤叶片。"
   }
 }

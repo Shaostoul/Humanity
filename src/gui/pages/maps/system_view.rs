@@ -26,6 +26,7 @@ use humanity_core::cosmos::{body_world_position_3d_au, eccentric_anomaly_at, fin
 use humanity_core::i18n::{t, tf};
 use crate::gui::theme::Theme;
 use crate::gui::widgets::label_placer::{LabelPlacer, LABEL_GAP};
+use crate::gui::widgets::{floating_card, level_picker};
 use crate::gui::GuiState;
 
 use super::bodies;
@@ -147,7 +148,8 @@ pub(super) fn draw_system_view(ui: &mut egui::Ui, theme: &Theme, state: &mut Gui
     let mut placer = LabelPlacer::new(rect.shrink(2.0), LABEL_GAP);
     placer.reserve(Rect::from_min_max(rect.min, Pos2::new(rect.right(), rect.top() + 64.0)));
     let hud = Hud::layout(ui, theme, state, rect, &proj, (sim_time, &conjunctions, eclipse.as_ref()));
-    for r in hud.rects().into_iter().chain(super::ship_view::picker_rect(theme, state, rect)).chain(super::search::panel_rect(theme, state, rect)) {
+    let cards = [level_picker::CARD, super::search::CARD];
+    for r in hud.rects().into_iter().chain(cards.into_iter().filter_map(|c| floating_card::drawn_rect(ui.ctx(), c))) {
         placer.reserve(r);
     }
 
@@ -395,7 +397,7 @@ pub(super) fn draw_system_view(ui: &mut egui::Ui, theme: &Theme, state: &mut Gui
     if world != WorldDrawn::Everything && you_layer::near_the_ship(&state.tools.maps) {
         if let Some(why) = you_layer::world_layer_want(&state.tools.maps).reason() {
             let font = egui::FontId::proportional(12.0);
-            match super::search::panel_rect(theme, state, rect) {
+            match floating_card::drawn_rect(ui.ctx(), super::search::CARD) {
                 // Under the Find panel while it shows (Maps increment 4), wrapped to its width: centred
                 // at the top it ran under the panel on a narrow window.
                 Some(p) => paint.galley(p.left_bottom() + Vec2::new(0.0, 8.0), paint.layout(why.to_string(), font, theme.text_secondary(), p.width()), theme.text_secondary()),
