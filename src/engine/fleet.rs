@@ -379,7 +379,7 @@ pub(crate) fn process_outbox(gs: &mut GuiState, world: &mut hecs::World) {
         let queued: u32 = ts.pending.iter().flat_map(|(_, m)| m.iter()).filter(|o| !o.add && o.item_id == give.item_id).map(|o| o.qty).sum();
         let free = inv.count_item(&give.item_id).saturating_sub(promised + to_storage + queued);
         if free < give.qty {
-            gs.homes.fleet.status = i18n::tf("fleet.give_not_free", &[("free", &free), ("item", &give.name)]);
+            gs.homes.fleet.status = i18n::tf("fleet.give_not_free", &[("free", &humanity_core::amount::amount(&give.item_id, free)), ("item", &give.name)]);
             continue;
         }
         // Held at the age they had, so a refused give comes back as old as it left (S6).

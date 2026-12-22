@@ -670,3 +670,17 @@ fn the_power_chart_counts_the_ships_power_once() {
     assert_eq!(ink(power_view(0.0, 300.0, (1_000.0, 3_000.0), None)), theme.warning(), "nothing covers it");
     assert_eq!(ink(power_view(500.0, 300.0, (3_000.0, 3_000.0), None)), theme.success(), "made more than used");
 }
+
+/// A MACHINE'S LINE SAYS A WEIGHT AS A WEIGHT: a material is counted in grams, so a machine short of
+/// 170 kg of steel read "Waiting for 170000 more Steel Beads", and one with enough "20000 Iron Beads on
+/// hand", on this page only (its card in the world was right; found 2026-12-22 merging the Chinese
+/// words, by reading the templates that hold a number and an item).
+#[test]
+fn a_machines_line_says_how_much_it_waits_for_as_a_person_would() {
+    use humanity_systems::crafting::auto_lines::AutoState;
+    let said = |s: AutoState| auto_state_words(Some(&s)).1;
+    let short = |item: &str, name: &str, short: u32, in_drum: bool| AutoState::Waiting { item: item.into(), name: name.into(), short, in_drum };
+    assert_eq!(said(short("steel_beads_g", "Steel Beads", 170_000, false)), "Waiting for 170 kg more Steel Beads in home storage");
+    assert_eq!(said(short("crude_oil_0", "Crude Oil", 2, true)), "Waiting for 2 more Crude Oil in its drum or home storage");
+    assert_eq!(said(AutoState::Resting { item: "iron_beads_g".into(), name: "Iron Beads".into(), keep: 20_000 }), "Resting: 20 kg Iron Beads on hand");
+}
