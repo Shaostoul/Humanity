@@ -22,38 +22,29 @@
   <link rel="icon" type="image/png" href="/favicon.png">
   <link rel="icon" type="image/x-icon" href="/favicon.ico">
   <link rel="stylesheet" href="/shared/theme.css">
+  <link rel="stylesheet" href="/shared/document.css">
   <style>
     /* The privacy policy (2026-11-07, docs/design/privacy-notice.md). Native first: the text is the
        desktop Library's "Privacy: What This Server Keeps About You" (docs/outreach/privacy_policy.md,
        copied to data/library/ by scripts/build-library.js), and this page draws the SAME file with
        the website Library's renderer, so there is one text to keep true. Theme tokens only. */
-    body { background: var(--bg); color: var(--text); line-height: 1.6; margin: 0; }
-    .pp { max-width: 50rem; margin: 0 auto; padding: var(--space-xl) 16px var(--space-3xl); }
-    .pp h1 { font-size: clamp(1.6rem, 5vw, 2.2rem); line-height: 1.2; color: var(--text-strong); margin: 0 0 var(--space-md); }
-    .pp h2 { font-size: var(--text-xl); color: var(--accent); margin: var(--space-2xl) 0 var(--space-sm); }
-    .pp h3 { font-size: var(--text-lg); margin: var(--space-lg) 0 var(--space-sm); }
-    .pp p { margin: var(--space-md) 0; }
-    .pp a { color: var(--accent); }
-    .pp ul, .pp ol { padding-left: var(--space-2xl); }
-    .pp li { margin: var(--space-xs) 0; }
-    .pp code { background: var(--bg-secondary); padding: 2px 6px; border-radius: var(--radius-sm); font-size: 0.88em; }
-    .pp table { border-collapse: collapse; width: 100%; margin: var(--space-md) 0; font-size: var(--text-sm); display: block; overflow-x: auto; }
-    .pp th, .pp td { border: 1px solid var(--border); padding: var(--space-sm) var(--space-md); text-align: left; vertical-align: top; }
-    .pp th { background: var(--bg-secondary); }
-    .pp hr { border: 0; border-top: 1px solid var(--border); margin: var(--space-2xl) 0; }
-    .pp .pp-note { color: var(--text-secondary); }
+    body { background: var(--bg); color: var(--text); margin: 0; }
+    .pp-note { color: var(--text-secondary); font-size: var(--text-sm); }
     /* This server's own section (2026-11-30, /shared/server-operator.js): who runs it and what it
-       keeps, from GET /api/server-operator, above the project's full page. */
-    .pp-op { border: 1px solid var(--border); border-radius: var(--radius); padding: var(--space-md) var(--space-lg); margin: 0 0 var(--space-2xl); background: var(--bg-secondary); overflow-wrap: anywhere; }
-    .pp-op h2 { margin-top: 0; }
-    .pp-op .pp-op-unsaid { color: var(--warning); font-weight: 600; }
-    .pp-op .pp-op-fields { margin: var(--space-sm) 0; }
-    .pp-op .pp-op-fields dt { color: var(--text-secondary); font-size: var(--text-sm); margin-top: var(--space-sm); }
-    .pp-op .pp-op-fields dd { margin: 0; color: var(--text-strong); }
-    .pp-op .pp-op-label { margin-bottom: 0; color: var(--text-secondary); font-size: var(--text-sm); }
-    .pp-op .pp-op-regs { margin-top: var(--space-xs); }
-    .pp-op .pp-op-note { border-left: 3px solid var(--accent); padding-left: var(--space-md); }
-    .pp-op a { display: inline-flex; align-items: center; min-height: 44px; }
+       keeps, from GET /api/server-operator, above the project's full page. A document's sizes. */
+    #server-operator { margin-bottom: var(--space-md); font-size: var(--text-sm); color: var(--text-secondary); overflow-wrap: anywhere; }
+    #server-operator h2 { margin: 0 0 var(--space-sm); font-size: var(--text-xl); color: var(--text); }
+    #server-operator h3 { margin: var(--space-md) 0 var(--space-xs); font-size: var(--text-base); color: var(--accent); }
+    #server-operator p, #server-operator ul { margin: var(--space-sm) 0; }
+    #server-operator ul { padding-left: var(--space-xl); }
+    #server-operator li { margin: 4px 0; }
+    #server-operator a { color: var(--accent); display: inline-flex; align-items: center; }
+    @media (pointer: coarse) { #server-operator a { min-height: var(--touch-target); } }
+    .pp-op-unsaid { color: var(--warning); }
+    .pp-op-fields { margin: var(--space-sm) 0; }
+    .pp-op-fields dt, .pp-op-label { color: var(--text-muted); }
+    .pp-op-fields dd { margin: 0 0 var(--space-xs); color: var(--text); }
+    @media (max-width: 820px) { .pp-note, #server-operator { font-size: var(--text-base); } }
   </style>
 <script src="/shared/safe-markup.js"></script>
 </head>
@@ -66,18 +57,18 @@
 <script src="/shared/defaults.js"></script>
 <script src="/shared/settings.js"></script>
 <script src="/shared/markdown.js"></script>
-<main class="pp" id="page-app">
-  <section class="pp-op" id="server-operator" aria-live="polite">
+<main class="hos-page dense" id="page-app">
+  <section class="hos-card" id="server-operator" aria-live="polite">
     <p class="pp-note" data-i18n="server_operator.loading">Asking the server who runs it...</p>
   </section>
-  <div id="privacy-text">
+  <div id="privacy-text" class="md-viewer">
     <p class="pp-note" data-i18n="privacy_page.loading">Loading the privacy page...</p>
   </div>
   <noscript>
     <p class="pp-note"><span data-i18n="privacy_page.no_script">This page needs JavaScript to show its formatting. The same words are here as plain text:</span> <a href="/data/library/privacy_policy.md" data-i18n="privacy_page.plain_text" data-i18n-tip="privacy_page.plain_text_hint" data-tip-desc="Opens the privacy page as a plain text file, which any browser can show.">the privacy page as plain text</a></p>
   </noscript>
 </main>
-<script src="/shared/server-operator.js?v=2"></script>
+<script src="/shared/server-operator.js?v=3"></script>
 <script src="/pages/privacy-app.js"></script>
 </body>
 </html>

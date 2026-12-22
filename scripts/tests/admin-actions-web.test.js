@@ -30,6 +30,10 @@ const path = require('node:path');
 
 const WEB = process.env.HOS_WEB_DIR || path.join(__dirname, '..', '..', 'web');
 const ROOT = path.join(__dirname, '..', '..');
+// The words the page's scripts ask for by key, as the page loads them.
+globalThis.window = globalThis;
+globalThis.HOS_I18N_EN = JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'i18n', 'en.json'), 'utf8'));
+require(path.join(ROOT, 'web', 'shared', 'i18n.js'));
 const A = require(path.join(WEB, 'shared', 'admin-actions.js'));
 const registry = JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'admin', 'actions.json'), 'utf8'));
 const find = (id) => registry.actions.find((a) => a.id === id);

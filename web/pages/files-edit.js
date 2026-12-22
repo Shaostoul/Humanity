@@ -372,7 +372,7 @@
     if (o.ownerOnly) {
       control = h('span', { className: 'files-licence-name', dataset: { licenceName: '' }, text: nameOf(choice.licence) });
     } else {
-      control = h('select', { className: 'files-select', dataset: { licence: '' }, attrs: { 'aria-label': words('files.edit.licence') } },
+      control = h('select', { className: 'hos-text files-select', dataset: { licence: '' }, attrs: { 'aria-label': words('files.edit.licence') } },
         listed.map((l) => h('option', {
           value: l.id, text: l.name || l.id, selected: l.id === choice.licence,
           title: (l.official_name ? l.official_name + '. ' : '') + (l.line || ''),
@@ -396,7 +396,7 @@
       if (!game) choice.project_use = false;
       const offer = (L.game_offer && typeof L.game_offer === 'object') ? L.game_offer : {};
       if (game && offer.label) {
-        const tick = h('input', { type: 'checkbox', dataset: { gameOffer: '' }, checked: !!choice.project_use, disabled: !!o.ownerOnly });
+        const tick = h('input', { type: 'checkbox', className: 'hos-check', dataset: { gameOffer: '' }, checked: !!choice.project_use, disabled: !!o.ownerOnly });
         tick.addEventListener('change', () => { if (!o.ownerOnly) choice.project_use = !!tick.checked; });
         more.appendChild(h('label', { className: 'files-check', title: offer.line || '' }, [tick, ' ' + offer.label]));
       }
@@ -462,9 +462,9 @@
 
     function draw() {
       const L = c.st.licences || {};
-      const title = h('input', { type: 'text', id: 'files-edit-title', className: 'files-input', maxLength: 120, value: f.title });
+      const title = h('input', { type: 'text', id: 'files-edit-title', className: 'hos-text files-input', maxLength: 120, value: f.title });
       title.addEventListener('input', () => { f.title = title.value; });
-      const category = h('select', { id: 'files-edit-category', className: 'files-select' },
+      const category = h('select', { id: 'files-edit-category', className: 'hos-text files-select' },
         c.st.categories.map((cat) => h('option', { value: String(cat.id), text: cat.name, selected: String(cat.id) === String(f.category) })));
       const about = h('p', { id: 'files-edit-category-desc', className: 'files-hint' });
       const drawAbout = () => {
@@ -474,7 +474,7 @@
       };
       category.addEventListener('change', () => { f.category = Number(category.value); drawAbout(); });
       drawAbout();
-      const description = h('textarea', { id: 'files-edit-description', className: 'files-input', maxLength: 2000, rows: 4, value: f.description });
+      const description = h('textarea', { id: 'files-edit-description', className: 'hos-text files-input', maxLength: 2000, rows: 4, value: f.description });
       description.addEventListener('input', () => { f.description = description.value; });
       // Three parts in the chat sidebar's colours, darker (2026-10-17, tintSection; the desktop's
       // Edit window): what it is (red), who can see it (green), its files (blue). Save and Cancel
@@ -488,7 +488,7 @@
       if (c.st.labels.length) {
         const ticks = h('fieldset', { className: 'files-field files-labels', id: 'files-edit-labels' }, [h('legend', { text: WORDS.labelsLegend })]);
         for (const l of c.st.labels) {
-          const tick = h('input', { type: 'checkbox', value: l.id, dataset: { label: l.id }, checked: f.labels.has(l.id) });
+          const tick = h('input', { type: 'checkbox', className: 'hos-check', value: l.id, dataset: { label: l.id }, checked: f.labels.has(l.id) });
           tick.addEventListener('change', () => { if (tick.checked) f.labels.add(l.id); else f.labels.delete(l.id); });
           ticks.appendChild(h('label', { className: 'files-check', title: l.desc || '' }, [tick, ' ' + l.label]));
         }
@@ -503,8 +503,8 @@
         who.push(h('p', { className: 'files-hint', text: W.serverMembersOnly }));
       } else {
         const group = 'files-edit-visibility-' + item.id;
-        const pub = h('input', { type: 'radio', name: group, value: 'public', id: 'files-edit-vis-public', checked: !f.members });
-        const mem = h('input', { type: 'radio', name: group, value: 'members', id: 'files-edit-vis-members', checked: f.members });
+        const pub = h('input', { type: 'radio', className: 'hos-radio', name: group, value: 'public', id: 'files-edit-vis-public', checked: !f.members });
+        const mem = h('input', { type: 'radio', className: 'hos-radio', name: group, value: 'members', id: 'files-edit-vis-members', checked: f.members });
         pub.addEventListener('change', () => { if (pub.checked) { f.members = false; if (picker) picker.refresh(); } });
         mem.addEventListener('change', () => { if (mem.checked) { f.members = true; if (picker) picker.refresh(); } });
         who.push(h('fieldset', { className: 'files-field', id: 'files-edit-visibility' }, [
@@ -527,14 +527,14 @@
         tintSection(h, 'blue', WORDS.files, [els.files]),
       ];
       els.problem = h('p', { id: 'files-edit-problem', className: 'files-warn' });
-      els.save = h('button', { type: 'button', id: 'files-edit-save', className: 'files-btn files-btn-primary', text: WORDS.save, on: { click: save } });
+      els.save = h('button', { type: 'button', id: 'files-edit-save', className: 'hos-button primary', text: WORDS.save, on: { click: save } });
       // The foot: why the last Save did not go, then Save and Cancel, kept in view at the pane's foot
       // while the parts scroll above it (files.css .files-edit-foot).
       kids.push(h('div', { className: 'files-edit-foot' }, [els.problem, h('div', { className: 'files-form-buttons' }, [
         els.save,
-        h('button', { type: 'button', id: 'files-edit-cancel', className: 'files-btn', text: WORDS.cancel, title: WORDS.cancelTip, on: { click: () => view.cancelEdit() } }),
+        h('button', { type: 'button', id: 'files-edit-cancel', className: 'hos-button secondary', text: WORDS.cancel, title: WORDS.cancelTip, on: { click: () => view.cancelEdit() } }),
       ])]));
-      const form = h('div', { id: 'files-edit', className: 'files-panel files-edit' }, kids);
+      const form = h('div', { id: 'files-edit', className: 'hos-card files-panel files-edit' }, kids);
       // Typing anywhere in it: the item window tells the chat whether it holds changes (they bubble here).
       const typed = () => { if (typeof view.edited === 'function') view.edited(); };
       form.addEventListener('input', typed);
@@ -581,7 +581,7 @@
       const doc = c.env.document;
       const ending = storedEnding(storedOf(now, x));
       const box = h('input', {
-        type: 'text', className: 'files-input', maxLength: 120, value: f.renaming.typed,
+        type: 'text', className: 'hos-text files-input', maxLength: 120, value: f.renaming.typed,
         dataset: { renameInput: x.file }, attrs: { 'aria-label': words('files.web.rename_label', { name }) },
       });
       box.addEventListener('input', () => { if (f.renaming) f.renaming.typed = box.value; });
@@ -594,8 +594,8 @@
         fileBadge(h, doc, name),
         box,
         ending ? h('span', { className: 'files-hint', dataset: { renameEnding: '' }, text: '.' + ending }) : null,
-        h('button', { type: 'button', className: 'files-btn files-btn-small files-btn-primary', dataset: { saveName: x.file }, text: WORDS.saveName, disabled: f.fileBusy, on: { click: () => saveName(now, x) } }),
-        h('button', { type: 'button', className: 'files-btn files-btn-small', dataset: { cancelRename: x.file }, text: WORDS.cancel, on: { click: () => { f.renaming = null; drawFiles(); } } }),
+        h('button', { type: 'button', className: 'hos-button primary sm', dataset: { saveName: x.file }, text: WORDS.saveName, disabled: f.fileBusy, on: { click: () => saveName(now, x) } }),
+        h('button', { type: 'button', className: 'hos-button secondary sm', dataset: { cancelRename: x.file }, text: WORDS.cancel, on: { click: () => { f.renaming = null; drawFiles(); } } }),
       ]);
       return { row, box };
     }
@@ -622,7 +622,7 @@
         ? [els.renameBox.selectionStart, els.renameBox.selectionEnd] : null;
       els.renameBox = null;
       const renameButton = (x) => h('button', {
-        type: 'button', className: 'files-btn files-btn-small', dataset: { renameFile: x.file }, text: WORDS.rename, title: WORDS.renameTip,
+        type: 'button', className: 'hos-button secondary sm', dataset: { renameFile: x.file }, text: WORDS.rename, title: WORDS.renameTip,
         on: { click: () => {
           const stem = stemOf(view.shownName(now, x), storedEnding(storedOf(now, x)));
           f.renaming = { file: x.file, typed: stem, fresh: true, was: stem };
@@ -645,7 +645,7 @@
             fileBadge(h, doc, name),
             h('span', { className: 'files-item-file-name', text: mainFileWords(name, c.lib.sizeWords(x.size_bytes)) }),
             renameButton(x),
-            only ? null : h('button', { type: 'button', className: 'files-btn files-btn-small files-btn-danger', dataset: { removeFile: x.file }, text: WORDS.remove, title: removeMainTip(), on: { click: () => removeFile(now, x) } }),
+            only ? null : h('button', { type: 'button', className: 'hos-button danger sm', dataset: { removeFile: x.file }, text: WORDS.remove, title: removeMainTip(), on: { click: () => removeFile(now, x) } }),
           ]));
           // Why the only file has no Remove, said where it is (the relay refuses it in its words too).
           if (only) kids.push(h('p', { className: 'files-hint', dataset: { onlyFile: '' }, text: onlyFileWords(name) }));
@@ -657,9 +657,9 @@
           renameButton(x),
           // A picture already on the item can be its cover: the uploader's, as adding a cover is.
           own && !cover && x.kind === 'picture'
-            ? h('button', { type: 'button', className: 'files-btn files-btn-small', dataset: { useAsCover: x.file }, text: WORDS.useAsCover, title: WORDS.useAsCoverTip, disabled: f.fileBusy, on: { click: () => useAsCover(now, x) } })
+            ? h('button', { type: 'button', className: 'hos-button secondary sm', dataset: { useAsCover: x.file }, text: WORDS.useAsCover, title: WORDS.useAsCoverTip, disabled: f.fileBusy, on: { click: () => useAsCover(now, x) } })
             : null,
-          h('button', { type: 'button', className: 'files-btn files-btn-small files-btn-danger', dataset: { removeFile: x.file }, text: WORDS.remove, title: WORDS.removeTip, on: { click: () => removeFile(now, x) } }),
+          h('button', { type: 'button', className: 'hos-button danger sm', dataset: { removeFile: x.file }, text: WORDS.remove, title: WORDS.removeTip, on: { click: () => removeFile(now, x) } }),
         ]));
       }
       for (const u of c.uploadsFor(item.id)) kids.push(h('p', { className: 'files-hint', dataset: { attachRow: '' }, text: words('files.web.named_line', { name: u.heading, words: u.words }) }));
@@ -681,8 +681,8 @@
         const fileInput = pick('file');
         const coverInput = pick('cover');
         kids.push(h('div', { className: 'files-form-buttons' }, [
-          h('button', { type: 'button', id: 'files-edit-add-file', className: 'files-btn', text: WORDS.addFile, title: words('files.edit.add_file_hint'), on: { click: () => fileInput.click() } }),
-          h('button', { type: 'button', id: 'files-edit-cover', className: 'files-btn', text: now.cover ? WORDS.replaceCover : WORDS.coverPicture, title: words('files.edit.cover_hint'), on: { click: () => coverInput.click() } }),
+          h('button', { type: 'button', id: 'files-edit-add-file', className: 'hos-button secondary', text: WORDS.addFile, title: words('files.edit.add_file_hint'), on: { click: () => fileInput.click() } }),
+          h('button', { type: 'button', id: 'files-edit-cover', className: 'hos-button secondary', text: now.cover ? WORDS.replaceCover : WORDS.coverPicture, title: words('files.edit.cover_hint'), on: { click: () => coverInput.click() } }),
           fileInput, coverInput,
         ]));
         kids.push(h('p', { className: 'files-hint', text: WORDS.uploadsHint }));

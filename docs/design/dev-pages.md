@@ -101,13 +101,18 @@ Show skeletons is `skeletons`.
 
 ### 2.5 The website's mirror
 
-`web/pages/dev.html` (the Dev Workbench: icons, assets, components, theme tokens) carries the same
-Dev list, linking the parts a website has. Its Claude tab (`dev-claude.js`) shows what a website can
-reach (GitHub and the journal the site serves) and says plainly what it cannot; the same words keys
+`web/pages/dev.html` (Dev) holds the website's own tools in the app's look since 2026-12-21
+(web-native-parity.md rung 4), a tab each with its own address: every icon and its thickness
+(`#icons`), every file the server lists (`#files`, `GET /api/asset-manifest`), the gaps, corners and
+letter sizes (`#pieces`), every colour and size of theme.css and whether Settings changes it
+(`#colours`), and Claude (`#claude`). Its lists are read, never typed in `dev-app.js`. The Dev strip
+(navigation-redesign.md 13.23) lists the other parts; a bar without one gets a row of links. The Claude
+tab (`dev-claude.js`) shows what a website can reach (this server's releases, main as of the last
+deploy, the journal the site serves) and says plainly what it cannot; the same words keys
 (`dev_claude.*`) serve both apps. The website also has `widgets.html` (a widget sandbox and
-reference; on the desktop the test bench is Settings > Widgets), `ops.html` (operations and
-monitoring, an admin page; navigation.json names its desktop twin as the planned Servers page's
-part for servers you run, today the Relay Control page) and
+reference; on the desktop the test bench is Settings > Widgets), `ops.html` (what the server and this browser are, the admin map of the app's Server settings, and
+the developers' commands, `data/admin/dev_commands.json`; navigation.json names its desktop twin as
+the planned Servers page's part for servers you run, today the Relay Control page) and
 `bugs.html`. Testing, Performance, Planet Tuner, Journal and AI are desktop only (navigation.json
 marks them `desktop_only`).
 
@@ -118,6 +123,7 @@ marks them `desktop_only`).
 | `data/gui/navigation.json` | JSON | The Dev row's items, each with its page or Dev `section` | Read at start and built into the exe |
 | `data/gui/dev_tests.json` | JSON | F10's "please test this" requests: `label` (a prefix of a row's label), `note` (what to do and expect) | Re-read when the file changes (an AI edits it during a session); a missing or broken file means nothing to test |
 | `data/testing/qa_tasks.json` | JSON | The Testing page's checklist | Read by `testing.rs` |
+| `data/admin/dev_commands.json` | JSON | The commands the website's Ops page lists, each a recipe of the justfile (`scripts/tests/ops-look-web.test.js` holds them to it) | Read when the page opens |
 | `data/bugs/taxonomy.json` | JSON | Bug severities and categories | Read by `bugs.rs` |
 | `data/dev/journal_kinds.json` | JSON | The journal's kinds; their words are `dev_journal.kind_<id>` in `data/i18n/en.json` | A new kind is a data row, a words key and a `record()` call |
 | `data/planets/<id>.ron` | RON | A planet's physics; the Planet Tuner writes single fields | Hot reload within a frame |

@@ -125,9 +125,6 @@ for (const cat of categories) {
   // document) rather than two, because a flat 17-category rail was already a
   // long scroll and the syllabus commits us to far more.
   if (cat.section) entry.section = cat.section;
-  // The Accord subset is flagged so /accord can render exactly those
-  // categories from THIS manifest instead of a separate relay endpoint.
-  if (cat.accord) entry.accord = true;
 
   for (const d of cat.docs || []) {
     if (!fs.existsSync(d.src)) { missing.push(d.src); continue; }

@@ -295,7 +295,7 @@
         if (ctx.protectedOn) {
           if (something) kids.push(mk('p', { className: 'sf-step-protected', text: W.protectedLine }));
         } else if (something) {
-          box = mk('input', { type: 'checkbox', id: 'sf-upload-remove', checked: remove });
+          box = mk('input', { type: 'checkbox', className: 'hos-check', id: 'sf-upload-remove', checked: remove });
           kids.push(mk('label', { className: 'sf-step-switch' }, [box, doc.createTextNode(' ' + W.switchLabel)]));
         }
         const off = mk('p', { id: 'sf-upload-off', className: 'sf-step-off' });

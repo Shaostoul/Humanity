@@ -105,7 +105,7 @@ test("1. the h1 and the tab's title name the host", async () => {
 // shares (files-web-places.test.js 7).
 test("2. the Admin place is an admin's alone; Admin holds the section, /files#admin opens it", async () => {
   const mounted = [];
-  const placeNames = (doc) => byId(doc, "files-places").children.filter((c) => c.tagName === "BUTTON").map((t) => t.textContent);
+  const placeNames = (doc) => byId(doc, "files-places").children.flatMap((g) => g.children).filter((c) => c.tagName === "BUTTON").map((t) => t.textContent);
   const member = await openPage({ hash: "#admin", mountAdmin: (c) => mounted.push(c), routes: listRoutes(listAnswer([])) });
   assert.deepEqual(placeNames(member.doc), ["Yours on united-humanity.us", "Your shared files", "Shared on united-humanity.us", "Shared files"], "a member's places, what you share then what everyone shares: no data folder, no Admin");
   assert.equal(byId(member.doc, "files-place-admin"), null, "and no Admin place, even at /files#admin");

@@ -25,7 +25,8 @@
  *
  * Usage:
  *   node scripts/phone-web.js                 every page, both ways held, faults listed
- *   node scripts/phone-web.js --pages bugs,settings
+ *   node scripts/phone-web.js --pages bugs,laws   these alone, each held; a page the list lacks is
+ *                                             opened at its own address
  *   node scripts/phone-web.js --shots <dir>   also a screenshot of each page each way (PNG)
  *   node scripts/phone-web.js --json <file>   the faults as JSON
  * Exit 0 when no held page has a fault, 1 when one does, 2 when the browser could not run.
@@ -50,6 +51,7 @@ const VIEWS = [
   { name: 'sideways', width: 915, height: 412, keyboardHeight: 412 - 190 },
 ];
 const TOUCH = 44;
+const TABS = 4; // pages measured at once
 
 /**
  * The measurement, run inside the page (as a function's source, so the test can run it on its own
@@ -229,6 +231,8 @@ async function COVER() {
     for (let p = el; p && p !== document.body && p.nodeType === 1; p = p.parentElement) {
       const s = getComputedStyle(p);
       if (s.display === 'none' || s.visibility === 'hidden' || Number(s.opacity) === 0) { shown = false; break; }
+      // What a shut fold holds still has a box in Chromium (2026-12-22: Laws, Ops and Home plans failed on it).
+      if (p.tagName === 'DETAILS' && !p.open && p !== el && !el.closest('summary')) { shown = false; break; }
       if (s.position === 'fixed') { fixed = true; break; }
       if (p !== el && !/visible/.test(s.overflowY)) {
         const c = p.getBoundingClientRect();
@@ -249,20 +253,32 @@ async function COVER() {
 
 /** A static server for web/ laid out as nginx serves it (scripts/nginx/humanity.conf, scripts/sync-web-root.sh).
  *  `answers.current` (set before each page) maps a route to the repo file it answers with. */
+// HOS_SLOW=<ms> makes the browser tests meet a slow machine here instead of on GitHub: every file and
+// answer comes a random while late, up to that long (a data file at least half of it), and the page
+// runs at a quarter of the speed. A test that reads the page before its last file has come fails with it.
+// Try it on any test that opens a page: HOS_SLOW=1500 node --test scripts/tests/<name>.test.js
+const SLOW = Math.max(0, Number(process.env.HOS_SLOW) || 0);
+
 function serve(answers = { current: null }) {
   const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.ico': 'image/x-icon', '.woff2': 'font/woff2', '.ttf': 'font/ttf', '.txt': 'text/plain', '.md': 'text/markdown', '.webp': 'image/webp', '.jpg': 'image/jpeg' };
+  // HOS_WEB_DIR serves another copy of web/, to see a test red on it.
+  const WEB = process.env.HOS_WEB_DIR || path.join(ROOT, 'web');
   const candidates = (p) => {
-    if (p === '/chat' || p === '/chat/') return [path.join(ROOT, 'web', 'chat', 'index.html')];
-    if (p.startsWith('/chat/')) return [path.join(ROOT, 'web', p), path.join(ROOT, 'web', p + '.html')];
-    if (p === '/') return [path.join(ROOT, 'web', 'pages', 'index.html')];
-    if (p.startsWith('/shared/')) return [path.join(ROOT, 'web', p)];
+    if (p === '/chat' || p === '/chat/') return [path.join(WEB, 'chat', 'index.html')];
+    if (p.startsWith('/chat/')) return [path.join(WEB, p), path.join(WEB, p + '.html')];
+    if (p === '/') return [path.join(WEB, 'pages', 'index.html')];
+    if (p.startsWith('/shared/')) return [path.join(WEB, p)];
     if (p.startsWith('/assets/')) return [path.join(ROOT, p)];
     if (p.startsWith('/data/')) return [path.join(ROOT, p)];
-    if (p.startsWith('/pages/')) return [path.join(ROOT, 'web', p)];
+    if (p.startsWith('/pages/')) return [path.join(WEB, p)];
     const base = p.replace(/^\/+/, '');
-    return [path.join(ROOT, 'web', 'pages', base), path.join(ROOT, 'web', 'pages', base + '.html'), path.join(ROOT, 'web', base)];
+    return [path.join(WEB, 'pages', base), path.join(WEB, 'pages', base + '.html'), path.join(WEB, base)];
   };
   const server = http.createServer((req, res) => {
+    const late = !SLOW ? 0 : /\.json|^\/api\//.test(req.url || '') ? SLOW * (0.5 + Math.random() / 2) : Math.random() * SLOW * 0.2;
+    if (late) setTimeout(() => answer(req, res), late); else answer(req, res);
+  });
+  function answer(req, res) {
     const p = decodeURIComponent((req.url || '/').split('?')[0].split('#')[0]);
     // A page's own stand-in answers (phone-path.json `api`: a route and a JSON file in the repo),
     // so a page is measured as a real server's answer lays it out (2026-11-30: the privacy page's
@@ -287,7 +303,7 @@ function serve(answers = { current: null }) {
     }
     res.writeHead(404, { 'content-type': 'text/plain' });
     res.end('not found');
-  });
+  }
   return new Promise((resolve) => server.listen(0, '127.0.0.1', () => resolve(server)));
 }
 
@@ -330,7 +346,12 @@ async function openBrowser() {
       events.push(msg);
     }
   }));
-  function cdp(method, params = {}, sessionId) {
+  async function cdp(method, params = {}, sessionId) {
+    const result = await send(method, params, sessionId);
+    if (SLOW && method === 'Target.attachToTarget') await send('Emulation.setCPUThrottlingRate', { rate: 4 }, result.sessionId);
+    return result;
+  }
+  function send(method, params, sessionId) {
     const id = nextId++;
     const msg = { id, method, params };
     if (sessionId) msg.sessionId = sessionId;
@@ -420,6 +441,21 @@ async function THEN(kind) {
 }
 
 /** Measure `page` on `view`: its faults, and a screenshot written to `shots` when asked. */
+/** Wait until the page is loaded with its fonts, then two seconds for what its scripts draw and move.
+ *  A flat three seconds from the navigation measured a page still loading on a busy computer. */
+async function settled(cdp, sessionId) {
+  for (let i = 0; i < 100; i++) {
+    const done = await run(cdp, sessionId, async () => {
+      if (location.href === 'about:blank' || document.readyState !== 'complete') return false;
+      await document.fonts.ready;
+      return true;
+    }).catch(() => false); // the page between two addresses has nothing to run in
+    if (done === true) break;
+    await sleep(100);
+  }
+  await sleep(2000);
+}
+
 async function measurePage(cdp, sessionId, origin, page, view, shots) {
   await emulate(cdp, sessionId, view.width, view.height);
   if (page.setup) {
@@ -432,7 +468,7 @@ async function measurePage(cdp, sessionId, origin, page, view, shots) {
   // A fresh page each time: the same address with only its #part changed would not load again.
   await cdp('Page.navigate', { url: 'about:blank' }, sessionId);
   await cdp('Page.navigate', { url: origin + page.url }, sessionId);
-  await sleep(3000);
+  await settled(cdp, sessionId);
   if (page.then) {
     const opened = await run(cdp, sessionId, THEN, page.then);
     if (opened !== true) return [`SETUP: could not open "${page.then}", ${opened} (the page was not measured where it should be)`];
@@ -456,29 +492,46 @@ async function measurePage(cdp, sessionId, origin, page, view, shots) {
   return faults;
 }
 
+/** The pages to open: the whole list, or the `names` asked for. A page asked for by name is held, on
+ *  the list or not: until 2026-12-22 a name the list lacked was dropped without a word, so
+ *  `--pages laws` passed having looked at nothing. A name that is no page of the website throws. */
+function pagesOf(all, names) {
+  if (!names) return all;
+  return names.map((name) => {
+    const known = all.find((p) => p.name === name);
+    if (known) return { ...known, held: true };
+    if (!/^[\w-]+$/.test(name) || !fs.existsSync(path.join(ROOT, 'web', 'pages', name + '.html'))) throw new Error('the website has no page "' + name + '"');
+    return { name, url: '/' + name, held: true };
+  });
+}
+
 async function main() {
   const opts = parseArgs(process.argv.slice(2));
-  const list = JSON.parse(fs.readFileSync(PATH_FILE, 'utf8')).pages.filter((p) => !opts.pages || opts.pages.includes(p.name));
+  const list = pagesOf(JSON.parse(fs.readFileSync(PATH_FILE, 'utf8')).pages, opts.pages);
   if (opts.shots) fs.mkdirSync(opts.shots, { recursive: true });
-  const answers = { current: null };
-  const server = await serve(answers);
-  const origin = `http://127.0.0.1:${server.address().port}`;
   const browser = await openBrowser();
   if (!browser) {
     console.log('[phone-web] FAILED: no Chromium browser found (Chrome or Edge); set HOS_BROWSER to one');
-    server.close();
     process.exit(2);
   }
   const results = [];
   let failed = false;
-  try {
-    const { targetInfos } = await browser.cdp('Target.getTargets');
-    const target = targetInfos.find((t) => t.type === 'page');
-    const { sessionId } = await browser.cdp('Target.attachToTarget', { targetId: target.targetId, flatten: true });
+  // TABS pages at a time, each tab with a server of its own (a page's stand-in answers are its server's),
+  // and each page's lines printed together as it finishes.
+  const servers = [];
+  const waiting = [...list];
+  const tab = async () => {
+    const answers = { current: null };
+    const server = await serve(answers);
+    servers.push(server);
+    const origin = `http://127.0.0.1:${server.address().port}`;
+    const { targetId } = await browser.cdp('Target.createTarget', { url: 'about:blank' });
+    const { sessionId } = await browser.cdp('Target.attachToTarget', { targetId, flatten: true });
     await browser.cdp('Page.enable', {}, sessionId);
     await browser.cdp('Runtime.enable', {}, sessionId);
-    for (const page of list) {
+    for (let page = waiting.shift(); page; page = waiting.shift()) {
       answers.current = page.api || null;
+      const lines = [];
       for (const view of VIEWS) {
         let faults;
         try {
@@ -488,14 +541,17 @@ async function main() {
         }
         results.push({ page: page.name, held: !!page.held, view: view.name, faults });
         const mark = faults.length ? (page.held ? 'FAIL' : 'list') : 'ok  ';
-        console.log(`[phone-web] ${mark} ${page.name} ${view.name}: ${faults.length} fault(s)`);
-        for (const f of faults) console.log(`    ${f}`);
+        lines.push(`[phone-web] ${mark} ${page.name} ${view.name}: ${faults.length} fault(s)`, ...faults.map((f) => `    ${f}`));
         if (page.held && faults.length) failed = true;
       }
+      console.log(lines.join('\n'));
     }
+  };
+  try {
+    await Promise.all(Array.from({ length: Math.min(TABS, list.length) }, tab));
   } finally {
     await browser.close();
-    server.close();
+    servers.forEach((s) => s.close());
   }
   if (opts.json) fs.writeFileSync(opts.json, JSON.stringify(results, null, 2));
   const total = results.reduce((n, r) => n + r.faults.length, 0);
@@ -503,7 +559,7 @@ async function main() {
   process.exit(failed ? 1 : 0);
 }
 
-module.exports = { MEASURE, KEYBOARD, COVER, VIEWS, TOUCH, serve, openBrowser, run, emulate, parseArgs };
+module.exports = { MEASURE, KEYBOARD, COVER, VIEWS, TOUCH, serve, openBrowser, run, emulate, parseArgs, pagesOf };
 
 if (require.main === module) {
   main().catch((e) => {

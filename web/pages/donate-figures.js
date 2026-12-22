@@ -66,7 +66,7 @@
     line.appendChild(node(doc, 'span', 'figures-amount', t('donate.figures_per_month', { amount: money(r.monthly_usd) })));
     if (r.as_of) line.appendChild(node(doc, 'span', 'figures-asof', t('donate.figures_as_of', { date: r.as_of })));
     if (withLink && r.link) {
-      var a = node(doc, 'a', 'figures-open', t('donate.open'));
+      var a = node(doc, 'a', 'hos-button secondary', t('donate.open'));
       a.setAttribute('href', r.link);
       a.setAttribute('target', '_blank');
       a.setAttribute('rel', 'noopener noreferrer');
@@ -83,8 +83,8 @@
   function render(section, funding, t, doc) {
     var f = read(funding);
     while (section.firstChild) section.removeChild(section.firstChild);
-    if (!f.channels.length && !f.costs.length) { section.style.display = 'none'; return false; }
-    section.appendChild(node(doc, 'h3', 'figures-title', t('donate.figures_title')));
+    if (!f.channels.length && !f.costs.length) { section.hidden = true; return false; }
+    section.appendChild(node(doc, 'h3', '', t('donate.figures_title')));
     section.appendChild(node(doc, 'p', 'figures-sentence', sentence(f, t)));
     if (f.channels.length) {
       section.appendChild(node(doc, 'div', 'figures-heading', t('donate.figures_channels')));
@@ -95,7 +95,7 @@
       f.costs.forEach(function (c) { section.appendChild(row(doc, t, c, false)); });
     }
     section.appendChild(node(doc, 'p', 'figures-note', t('donate.figures_note')));
-    section.style.display = '';
+    section.hidden = false;
     return true;
   }
 

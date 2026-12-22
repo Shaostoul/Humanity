@@ -91,10 +91,12 @@ test("2. items show as tiles with names and picks, the featured strip leads, Mor
   const tiles = byId(doc, "files-grid").querySelectorAll(".files-tile");
   assert.equal(tiles.length, 2);
   assert.equal(text(tiles[0].querySelector(".files-tile-title")), "Contact staff");
-  assert.equal(text(tiles[0].querySelector(".files-tile-meta")), "by Ann · 3 picks");
+  assert.equal(text(tiles[0].querySelector(".files-tile-by")), "by Ann", "by whom on its own line, as the desktop's tile (2026-12-21)");
+  assert.equal(text(tiles[0].querySelector(".files-tile-meta")), "3 picks · 2 MB");
   assert.equal(tiles[0].querySelector("img").src, "/uploads/1_a.png", "a picture tile shows the picture from /uploads/");
   assert.equal(text(tiles[1].querySelector(".files-tile-title")), "8_clip.mp4", "an untitled item is called by its file name");
-  assert.equal(text(tiles[1].querySelector(".files-tile-meta")), "by Me · 1 pick");
+  assert.equal(text(tiles[1].querySelector(".files-tile-by")), "by Me");
+  assert.equal(text(tiles[1].querySelector(".files-tile-meta")), "1 pick · 2 MB");
   assert.equal(text(tiles[1].querySelector(".files-mark-word")), "Video", "a kind's name for one, from the kinds file");
   assert.ok(tiles[1].querySelector(".files-mark-play"), "and its mark");
   const strip = byId(doc, "files-featured-row");
@@ -409,7 +411,7 @@ test("8. pick, unpick, remove and feature are each signed over their own item, n
   assert.equal(last().body.sig, "sig:media_pick:5", "pick is signed over its item");
   assert.equal(last().body.id, 5);
   assert.equal(last().body.filename, "1_a.png", "every write names the item's file too");
-  assert.equal(text(tileOf(5).querySelector(".files-tile-meta")), "by Ann · 1 pick");
+  assert.equal(text(tileOf(5).querySelector(".files-tile-meta")), "1 pick · 2 MB");
   tileOf(5).querySelector('[data-action="unpick"]').click();
   await settle();
   assert.equal(last().url, "/api/files/unpick");
@@ -525,7 +527,7 @@ test("9b. the admins' writes are each signed over their own target", async () =>
   assert.equal(decide.body.id, 3);
   assert.equal(decide.body.accept, true);
   // Remove an upload waiting to be published: by its file name.
-  byId(doc, "files-admin-waiting").querySelector(".files-btn-danger").click();
+  byId(doc, "files-admin-waiting").querySelector(".danger").click();
   await settle();
   assert.equal(confirms.at(-1), '"1760_wait.mp4"\n\nRemove this upload and delete the file.');
   const rm = net.calls.find((c) => c.url === "/api/files/remove");
