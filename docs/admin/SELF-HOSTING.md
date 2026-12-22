@@ -484,8 +484,9 @@ sudo ln -sfn /var/www/humanity/home/technical.html /var/www/humanity-site/index.
 **Link, do not copy, a stock flavor.** A copy is frozen at the day it was made:
 deploys never touch `/var/www/humanity-site/`, which is what keeps a custom page
 safe, so a copied flavor never gets the release's fixes. public.guide ran an
-August 15 copy of `technical.html` until 2026-10-12, still saying "seed phrase"
-and "no accounts" two months after the page itself was corrected. nginx follows
+August 15 copy of `technical.html` until 2026-12-21, still saying "seed phrase"
+and "no accounts" months after the page itself was corrected, and giving search
+engines CC0 as the licence (GitHub #77); it is a link now. nginx follows
 the link by default. There is no in-app control for the front page yet: it is
 logged in `docs/design/in-app-ops.md`.
 
