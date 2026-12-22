@@ -950,8 +950,9 @@ counts its litres at 0 C: its hen's 43 L, ratio of 0.88 and 1,012 kJ of heat agr
 **Where it is in the code (rung b, 2026-12-22).** Each animal's `breath` is a row of
 `data/livestock/care.ron`. `animal_care::herd_breath` adds up the living animals of the home, and
 `life_support::step_home` puts them in the home's air beside the people. `data/ship/air.ron`'s
-`animals` list counts the ring's by the head: three hens a home, and a `sheep`, a `goat` and a `cow`
-row at 0 until the operator decides. **The ring homestead's three hens stand in its coop's run** since
+`animals` list counts three hens a home, and `data/ship/animal_sections.ron` the ring's own herds: 440 sheep, 60
+goats and 40 cows with their young, breathed into the ring's air by the head since 2026-12-22
+([ship-animals.md](ship-animals.md), rung 2). **The ring homestead's three hens stand in its coop's run** since
 2026-12-22 (`data/entities/livestock.ron`, `at: Room("room-coop")`; until then the flock stood by the old
 acre's fields, which this home does not have). The run is open to the ring, so they breathe the ring's air,
 which already counted them (12.9). A home sealed off from the ring breathes with its own animals.
@@ -1037,7 +1038,7 @@ later studies found no clear effect.
 - **Realistic**: the headache, the tiredness and the short breath come on as above, slowly, and go
   away in good air.
 - **Station-supplied, the default**: the same air, the same figures on the page and a plain warning,
-  and no harm to the person before today's danger lines.
+  and no harm to the person until there is too little oxygen to stay awake on, which comes four times slower.
 
 **Built 2026-12-22** (`bad_air.rs`). A body follows the air it is in: two thirds of the way in a day for
 carbon dioxide and in a quarter of an hour for oxygen, both assumed (the sources give days and "rapidly").
@@ -1047,8 +1048,20 @@ Four lines, each a status effect with its own words:
 |---|---|---|
 | over 3,700 ppm | headache | shown and said; it slows nothing |
 | over 5,900 ppm | tired | energy runs down a quarter faster (assumed) |
-| under 19.5% oxygen | short of breath | walking 15% slower (assumed) |
-| under 16% oxygen | light-headed | walking 30% slower (assumed) |
+| under 15.7 kPa of oxygen | short of breath | walking 15% slower (assumed) |
+| under 13.9 kPa of oxygen | light-headed | walking 30% slower (assumed) |
+
+**Oxygen is told by its own pressure, not its percent** (changed the same day; the lines were 19.5% and 16%). A room
+losing its air keeps 21% oxygen to the last, and so does a mountain top. What a person breathes is the oxygen's
+pressure once the air is warm and wet in the lungs: 21% of what the air presses, less 6.27 kPa of water vapour
+(NASA's sum). That is 19.9 kPa at sea level. The two lines are heights that brief gives from the US Army:
+1,830 m (6,000 ft), above which people work and think less well, and 2,740 m (9,000 ft), where mood and reaction
+time suffer. At sea level's pressure they are 17% and 15% oxygen.
+
+**Without enough to stay awake** the oxygen meter runs down (`food.rs`). It starts under 10.0 kPa, a height of
+5,000 m, and how fast is set by how long people think clearly after a fast drop: 5 minutes at 6,700 m, 45
+seconds at 9,100 m, 10 at 12,200 m. Under 6.1 kPa, at about 8,000 m, nobody lives however slowly they climbed; above
+it the meter settles at a quarter and stays. In good air it is full again in about eight seconds.
 
 So with the ring's lamps all out (about 5 weeks to the headache line, 12.1), a person has weeks of
 warning on the card first. Nothing is sent: each game works out its own person's body.
@@ -1282,13 +1295,15 @@ difference of 36 kPa. On the first plane, "Only the rearmost portion of the cabi
 was that portion that failed". Makers were then ordered "to strengthen the structure or install vent
 flaps". Our deck is that floor, 55 m wide between its columns, with homes on it.
 
-**So the deck gets flaps (proposed):**
+**So the deck gets flaps** (decided 2026-12-22; they are in the air's sums and nothing is drawn yet):
 
 - one flap of 0.5 x 0.5 m by each home's lift, under a street grating, 473 over each hall;
 - each held shut by a spring and pushed open by the air at 2 kPa. It needs no power and no signal,
   and opens downward only, so smoke below never comes up;
 - together 118 m2 a hall, which holds the difference under 5 kPa for a hole of up to 54 m2. With the
   hall's three helix ramps open too it is 187 m2, and a 100 m2 hole costs 7 kPa;
+- **the works strips need them too** (found building it, 2026-12-22): the strips between two halls also lie under
+  the homes, and no ramp opens into them;
 - 5 kPa is 16% more than the deck carries, and 1.4 t on a lift door. The deck and the lift doors are
   designed for that much (the structural solver confirms it).
 
@@ -1297,7 +1312,7 @@ flaps". Our deck is that floor, 55 m wide between its columns, with homes on it.
 | Layer | What shuts | How fast, and on what power | Someone in the doorway | Getting through after |
 |---|---|---|---|---|
 | **The house** | its windows and vents, against smoke and gas. Its walls cannot hold a vacuum, and need not: it stands inside the ring | by hand, or the vent fan's own flap | nothing heavy moves | open it |
-| **The refuge** (new): a steel room of 25 m3 at the foot of each home's lift. It is also the storm refuge of master plan 1.16 | one door that opens inward | by hand, a few seconds | they hold the handle | a small valve beside the door evens the pressure first |
+| **The refuge** (decided 2026-12-22): a steel room of 25 m3 at the foot of each home's lift. It is also the storm refuge of master plan 1.16 | one door that opens inward | by hand, a few seconds | they hold the handle | a small valve beside the door evens the pressure first |
 | **The hall and the works strip** | the fire walls' shutters (home-grid.md 12.5), and a steel shutter across the hall every 228 m, for smoke and intruders. Not airtight | a warning of 5 to 10 s, then 20 to 40 s, as a ship's doors; a stored charge or falling weight for three moves | a safety edge stops and lifts it once | a small door in every shutter |
 | **The craft locks** | two doors, each lifting **inward** | minutes, on tanks and pumps | the chamber is searched before it is emptied | the lock's own cycle |
 | **The ring** | its edge walls and its roof, always shut | nothing moves | | the way to the other ring goes through a lock |
@@ -1357,9 +1372,9 @@ would:
 | 1 m2, a day | 12,400 t, half a percent of the ring |
 | 16 m2, an hour | 8,300 t |
 
-**No plan holds spare air for a ring yet.** One percent of a ring's air is 25,000 t, about 29,000 m3 as
-liquid nitrogen and oxygen. That would fill one 47 x 47 m tank room on the underside. It needs a place
-in the ship's volumes.
+**Each ring carries 1% of its air to spare** (decided 2026-12-22). That is 25,000 t, about 29,000 m3 as
+liquid nitrogen and oxygen. That would fill one 47 x 47 m tank room on the underside. The generator
+does not hold that room yet.
 
 ### 13.7 Against intruders, and what the invasion plan can use
 
@@ -1394,7 +1409,7 @@ charges too. (An earlier draft of this section split it in two, with the heavy h
 
 - **Nothing fired there reaches the ship.** No shot, blast or fire in a match touches the hull, the ring's air,
   a home, or a person's real body. In the code that means a match has walls, air and wounds of its own: a hole
-  in the Arena is never a hole of 13.9's list, and a test holds that.
+  in the Arena is never a hole of 13.9's list. The Arena is not built yet; a test must hold this from its first rung.
 - **A match is the only thing that keeps its damage,** and the damage is gone when it ends.
 - **It can look exactly as it would for real.** Blood and wreckage at full strength exist, by the two-modes rule,
   and a softer look is what a new player starts with.
@@ -1411,11 +1426,16 @@ is found there is the raid plan's (alien-invasions.md section 13).
 
 ### 13.8 What the code has today, and must change
 
-- `atmosphere.rs` empties any unsealed room by 5% a second, whatever the size of the hole or the room.
-  It must use the hole's area and the space's volume (13.2).
-- It judges oxygen by **percent**, which stays at 21 while a room empties. What a person breathes is the
-  oxygen's own pressure. Today air counts as breathable down to 30 kPa, where a person has under a minute
-  of clear thinking. The player's own oxygen (`food.rs`) then drains or fills on that yes or no alone.
+**Both of these are done, 2026-12-22 (13.9 rungs 1 and 2):**
+
+- `atmosphere.rs` emptied any unsealed room by 5% a second, whatever the size of the hole or the room. That rule
+  is gone. `sealing.rs` works from the hole's area, the room's volume and the pressure on both sides.
+- It judged oxygen by **percent**, which stays at 21 while a room empties, so air counted as breathable down to
+  30 kPa, where a person has under a minute of clear thinking. Now everything goes by the oxygen's own
+  pressure (12.6).
+
+**Still to do:**
+
 - The ring's air (`ship_air.rs`) keeps grams a cubic metre at a steady pressure. A hole takes a share of
   every gas alike, so it needs nitrogen as a stock too. That is rung e of 12.10.
 - **Two modes.** Realistic: the times above, and thin air clouds thinking before it hurts. Softened, the
@@ -1425,12 +1445,53 @@ is found there is the raid plan's (alien-invasions.md section 13).
 
 | Rung | What | Checked by |
 |---|---|---|
-| 1 | A hole as data: its area, which part, what it opens to, what made it, when it opened. The times of 13.2 in `atmosphere.rs`, oxygen by its own pressure | the table comes out of the code; the old 5% rule fails it |
-| 2 | Parts as data (`data/ship/parts.ron` (planned): volume, what feeds it, what shuts it, and whether each door still works, so a derelict can use it) and the deck's flaps | a 16 m2 hole leaves a hall within 5 kPa of the ring; the same part with nothing feeding it empties by 13.2 |
+| 1, **built 2026-12-22** | A hole as data: its area, which part, what it opens to, what made it, when it opened. The times of 13.2 in `atmosphere.rs`, oxygen by its own pressure | the table comes out of the code; the old 5% rule fails it |
+| 2, **built 2026-12-22** | Parts as data (`data/ship/parts.ron`: volume, what feeds it, what shuts it, and whether each door still works, so a derelict can use it) and the deck's flaps | a 16 m2 hole leaves a hall within 5 kPa of the ring; the same part with nothing feeding it empties by 13.2 |
 | 3 | The ring loses the air (rung e of 12.10), the server keeps the parts' states | two players agree |
 | 4 | Patching: the plates of 13.6, by hand and by tug | a hole mended in an hour costs what the table says |
 | 5 | The shutters and the refuge as things in the world | with ship-gen and homestead-decks, whose files those are |
 | 6 | The craft lock's cycle | master plan 3.22.16, rung 3 |
+
+**How rungs 1 and 2 work** (`crates/humanity-systems/src/sealing.rs`, `data/ship/parts.ron`):
+
+- **A hull is parts joined by openings.** An opening is one that nothing shuts (a ramp), a flap the air pushes
+  open from its own side, or a door. The ship's halls and strips take their size from its generator; a
+  derelict's file writes every size out, with `Door(open, works)` for doors that may be dead.
+- **A hole** is a few dozen bytes: its number, the hull, the part it is in, what it opens to, its area, what made it
+  (an attack, debris, an accident, a raid), when it opened and when it was mended. Its shape and place are the
+  damage record's ([ship-geometry.md](ship-geometry.md) section 6), by the same number.
+- **One function makes a hole, and it refuses one that people of the fleet would make in a fleet ship.** The Arena
+  never calls it: a match keeps its own damage.
+- **Air goes through by the pressure's own law:** 119 m3 a second for each m2 until the far side holds 53% of the
+  near side's pressure, then less until they are even. Every gas goes by its share, and what leaves one part
+  arrives in the other.
+- **Real seconds, whatever the game clock's speed,** because a person has to get out of it.
+- **A person breathes the hall they stand in** (`survival_env.rs`), and in the Realistic level gets a short breath,
+  then a light head, as 12.6 says.
+- **Not yet:** nothing in the game makes a hole. A hole is not saved or sent, and the ring does not run down: that
+  is rung 3. A hall is even all through, so the wind near a hole is known (`wind_m_s`) and nothing is pushed.
+
+**Rung 3, planned before it is built** (this session's choices, 2026-12-22; nothing here is in the code):
+
+- **A hole joins the list of what has failed (12.11).** The server keeps the holes with the failures, saves them
+  with the world, and sends the list when a player joins and when it changes: about 60 bytes a hole. A game played
+  alone keeps its own list in its save.
+- **The ring gets nitrogen as a stock,** beside its oxygen and carbon dioxide. Its pressure is what they add up to.
+  A hole takes the same share of each.
+- **What a ring loses is what goes out of the hall's hole,** so the air adds up between the two. A hall settles in
+  minutes and the ring over days, so each quarter hour takes the hall as settled: one short sum a hole.
+- **Whose seconds?** The hall empties in real seconds, and the ring's air runs on the world's clock. So a ring
+  loses, for each second of the world's clock, a real second's loss divided by the world's time speed. An hour spent
+  patching costs what the table in 13.6 says, whatever the speed. A night slept through at a faster clock costs
+  more, because the hole is open all night.
+- **Spare air goes in by itself** while a ring is under ordinary pressure, from its own 25,000 t, until that is
+  gone. How fast it can be warmed from a liquid is a number still to work out.
+- **The card on Colony says it:** which part is holed, tonnes lost an hour, the spare left, and how long until the
+  next line. Words only, on a card that is already there.
+- **The first cause is a drill,** as with 12.11: the world's owner opens a hole and mends it from the same list of
+  actions. An attacker's comes with that plan.
+- **Checked by:** 13.2's times for a whole ring; the air lost by 13.6's table; a player who joins late reading the
+  same air as one who stayed; nothing changing in a ring with no hole.
 
 ### 13.10 The operator's answers, 2026-12-22
 
@@ -1439,7 +1500,7 @@ is found there is the raid plan's (alien-invasions.md section 13).
 1. **The halls stay open and the deck breathes,** instead of shutters that seal them airtight. Yes. (The
    other way was a deck about four times as strong everywhere.)
 2. **A refuge at the foot of every home's lift,** one room for both storms and lost air. Yes.
-3. **Spare air for each ring,** 1% to begin with. Yes. It still needs its place in the ship's volumes (13.6).
+3. **Spare air for each ring,** 1% to begin with. Yes. Its room is still to be drawn into the ship (13.6).
 4. **The Arena:** not split. It is a simulation, his words in 13.7. What a loss there costs a player is still
    open; nothing at all is recommended.
 
@@ -1463,6 +1524,8 @@ is found there is the raid plan's (alien-invasions.md section 13).
   https://en.wikipedia.org/wiki/Uncontrolled_decompression
 - Clear thinking by height, "rapid decompression" column:
   https://en.wikipedia.org/wiki/Time_of_useful_consciousness
+- Oxygen by its own pressure, water vapour and the Army's heights: NASA OCHMO-TB-003 Rev A, Habitable Atmosphere
+  (2023-11-30), "(PB - PH2O) x (FiO2)".
 - The Beaufort scale: https://www.weather.gov/mfl/beaufort
 - Air through a hole: NASA Glenn's choked-flow equation, as alien-invasions.md section 12 cites it.
 - Mir, 1997, from Wikipedia (NASA's own pages on it moved or were gone): "the crew had to remove the cables

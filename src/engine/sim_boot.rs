@@ -136,6 +136,8 @@ pub(crate) fn boot(opts: SimBootOptions) -> SimBoot {
     system_runner.register(humanity_systems::atmosphere::AtmosphereSystem::new());
     // The ship's own air round the home, each ring's (2026-12-21, ship-life-support.md section 12).
     system_runner.register(humanity_systems::ship_air::ShipAirSystem);
+    // Air going out through a hole in a hull, or between two rooms of one (2026-12-22, its section 13).
+    system_runner.register(humanity_systems::sealing::SealingSystem);
     system_runner.register(PlayerControllerSystem);
     data_store.insert("interaction_prompt", std::sync::Mutex::new(String::new()));
     // GUI -> ECS command channels (interior-mutable; the main loop writes

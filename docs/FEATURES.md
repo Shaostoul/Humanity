@@ -7804,6 +7804,19 @@ docs/design/ship-life-support.md section 12.
 - Who breathes it: `src/engine/survival_env.rs` (`in_ship_context`), `crates/humanity-ship/src/ship_space.rs` (`AirSpaces`), `crates/humanity-systems/src/farming/humidity.rs` (`AirMap::ring`), `crates/humanity-systems/src/life_support.rs` (`HomeInputs::ring`)
 - Tests: `crates/humanity-systems/src/ship_air_tests.rs`, `crates/humanity-systems/src/bad_air_tests.rs`, `src/engine/world_sim_tests.rs` (`a_person_in_the_commons_breathes_the_rings_air`)
 
+### Holes in a Hull, and the Air That Goes Through Them (2026-12-22)
+What happens when something opens a hole in the ship: the hangar hall or works strip it is in loses air by the hole's
+area and the pressure on both sides, in real seconds, and the ring's air comes down to it through the ramps and through
+flaps in the deck that open by themselves. A 16 m2 hole leaves a hall within 5 kPa of the ring; the same hall with
+nothing to feed it would be down to thin air in 33 minutes. A person breathes the hall they stand in. A derelict
+station uses the same thing with a file of its own: rooms by size, and doors that may no longer work. One function
+makes a hole, and it refuses one that people of the fleet would make in a fleet ship. **Nothing in the game makes a
+hole yet**, a hole is not saved or sent, and the ring itself does not run down (rung 3).
+docs/design/ship-life-support.md section 13.
+- Native: `crates/humanity-systems/src/sealing.rs` (`Sealing`, `Hull`, `Hole`, `SealingSystem`, `air_at`, `wind_m_s`), `src/engine/registries.rs` (loads the ship's parts), `src/engine/survival_env.rs` (who breathes it)
+- Data: `data/ship/parts.ron`
+- Tests: `crates/humanity-systems/src/sealing_tests.rs`
+
 ### Home Machine Layout
 The data-driven machine layout for the 3D home: a catalog of machine types, placed instances + arrays
 (row x col grids), connections, conduit nodes/edges, and self-sufficiency loops. Machines carry a power
@@ -8012,9 +8025,11 @@ home's sealed air space (a HomeAir + HomeMachine tagged `EnclosedSpace`), publis
 (O2/CO2/pressure/temp/breathable) to a "Live air" Home-page card beside power + water. **Stage 2 (v0.618):**
 occupancy (a ~3-person household) steadily drains O2 + raises CO2; a powered `air_recycler` (an `AirScrubber`
 derived from an Air-OUT port, gated on its PowerConsumer) offsets it. Cut the grid -> the recycler sheds ->
-O2 falls -> unbreathable -> the inside-homestead `EnvironmentContext.oxygenated` flips off -> the FoodSystem
-drains the player's `Vitals.oxygen` -> hypoxia. So **power -> air -> Vitals** runs end to end.
-- Native: `crates/humanity-systems/src/atmosphere.rs` (`AtmosphereSystem`, `AirStatus`, `HomeAir`, `AirScrubber`, the occupancy/scrubber dynamics), `src/lib.rs` (`spawn_home_air_space`, the AirScrubber spawn from an Air-OUT port, `EnvironmentContext.oxygenated = breathable`), `src/gui/pages/homes.rs` (Live air card)
+O2 falls -> the FoodSystem drains the player's `Vitals.oxygen` -> hypoxia. So **power -> air -> Vitals** runs end
+to end. Since 2026-12-22 everything judges air by the pressure of its oxygen, never its percent, so a room with a
+hole in it and a mountain top count right, and how fast the meter falls follows how long people really stay
+clear-headed (`data/medical/bad_air.ron`, `no_oxygen`).
+- Native: `crates/humanity-systems/src/atmosphere.rs` (`AtmosphereSystem`, `AirStatus`, `HomeAir`, `AirScrubber`, the occupancy/scrubber dynamics), `src/lib.rs` (`spawn_home_air_space`, the AirScrubber spawn from an Air-OUT port), `crates/humanity-core/src/ecs/components.rs` (`EnvironmentContext::o2_kpa`), `src/gui/pages/homes.rs` (Live air card)
 - Data: `data/machines/home.ron` (`air_recycler`: a critical-priority power consumer + an Air-OUT port, wired to the battery bus)
 
 ### Water to Food Coupling (v0.611)

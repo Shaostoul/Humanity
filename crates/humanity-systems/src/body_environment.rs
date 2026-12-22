@@ -4,17 +4,16 @@
 //! This is increment 4 of the artificial-planet ladder
 //! (docs/design/artificial-planet.md): before it, the environment was
 //! Earth-global. WeatherSystem could rain on the Moon, Mars breathed like
-//! Earth (the alien-world hook `AtmosphereSystem::set_outside_atmosphere`
-//! had no production caller), and one hardcoded Earth season table fed
-//! temperature to vitals, farming, and hydrology on every body.
+//! Earth, and one hardcoded Earth season table fed temperature to vitals,
+//! farming, and hydrology on every body.
 //!
 //! The flow: once per frame the native main loop (lib.rs, right before the
 //! survival environment block) publishes a `BodyEnvironment` snapshot of
 //! the frame-locked body into the DataStore under key `"body_environment"`
 //! (a plain value, the `environment_context` pattern: systems only read it).
 //! WeatherSystem gates precipitation and retunes its temperature baseline
-//! from it; AtmosphereSystem sets the outside air from it; the survival
-//! context reads outside-the-hull breathability from it.
+//! from it; the survival context reads whether the open air holds oxygen
+//! from it (how much is the weather's pressure at the player).
 //!
 //! Everything in this file is PURE data + math (no ECS, no engine state),
 //! so it unit-tests directly and compiles in every feature set (the relay
@@ -22,7 +21,6 @@
 
 use serde::{Deserialize, Serialize};
 
-use crate::atmosphere::Atmosphere;
 use crate::time::Season;
 use crate::weather::WeatherCondition;
 use humanity_terrain::planet::PlanetDef;
@@ -64,8 +62,10 @@ pub const THIN_AIR_DIURNAL_SWING_C: f32 = 30.0;
 pub const DIURNAL_PEAK_HOUR: f32 = 14.0;
 
 /// Ceiling (meters above the surface) for unsuited breathing on a
-/// breathable body. Earth's death zone starts near 8 km; above it the
-/// vacuum/suit rules apply even though the body itself is breathable.
+/// breathable body. Earth's death zone starts near 8 km. A person's own
+/// breathing goes by the oxygen's pressure there (`bad_air::NoOxygen`, whose
+/// `lives_kpa` is this height's); this is the plain yes or no for what else
+/// needs open air, such as a campfire.
 pub const BREATHABLE_CEILING_M: f32 = 8_000.0;
 
 /// Snapshot of the frame-locked body's environment at the player's
@@ -180,16 +180,19 @@ impl BodyEnvironment {
         }
     }
 
+    /// Is there open air with oxygen in it here, however thin? Requires
+    /// actually standing at a body whose air a person can use.
+    pub fn open_air(&self) -> bool {
+        self.locked && self.has_atmosphere && self.breathable
+    }
+
     /// Can an unsuited human breathe OUTSIDE the hull right here?
     /// Requires actually standing at a body (locked), that body having
     /// breathable air, and being below the breathable ceiling. Open space
     /// (the home-orbit default has `locked: false`) is always a no, which
     /// preserves the vacuum drain when floating outside the station.
     pub fn breathable_outside(&self) -> bool {
-        self.locked
-            && self.has_atmosphere
-            && self.breathable
-            && self.altitude_m < BREATHABLE_CEILING_M
+        self.open_air() && self.altitude_m < BREATHABLE_CEILING_M
     }
 }
 
@@ -404,22 +407,6 @@ pub fn sanitize_condition(cond: WeatherCondition, env: &BodyEnvironment) -> Weat
     cond
 }
 
-/// What is outside the hull on this body, for
-/// `AtmosphereSystem::set_outside_atmosphere` (the alien-world hook this
-/// increment finally gives a production caller). Open space and airless
-/// bodies are vacuum; a breathable body is Earth-like air; an atmosphere
-/// that is not breathable is a thin unbreathable CO2 mix (Mars-like; per
-/// body gas composition becomes data in a later increment).
-pub fn outside_atmosphere_for(env: &BodyEnvironment) -> Atmosphere {
-    if !env.locked || !env.has_atmosphere {
-        return Atmosphere::vacuum();
-    }
-    if env.breathable {
-        return Atmosphere::default();
-    }
-    Atmosphere::thin_unbreathable()
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -550,28 +537,6 @@ mod tests {
         assert_eq!(sanitize_condition(WC::Snow, &earth), WC::Snow);
     }
 
-    /// The outside-air mapping: space and airless = vacuum, breathable =
-    /// Earth-like, unbreathable atmosphere = thin toxic CO2.
-    #[test]
-    fn outside_atmosphere_mapping() {
-        // Home orbit default: locked false = open space = vacuum.
-        let home = BodyEnvironment::default();
-        assert_eq!(outside_atmosphere_for(&home).pressure_atm, 0.0);
-        // Standing on Earth: full breathable air.
-        let earth = earth_at(21.0, 3.0);
-        let a = outside_atmosphere_for(&earth);
-        assert!(a.pressure_atm > 0.9);
-        assert!(a.gas_percent("O2") > 20.0);
-        // The Moon: vacuum.
-        let moon = BodyEnvironment::airless("moon", 220.0);
-        assert_eq!(outside_atmosphere_for(&moon).pressure_atm, 0.0);
-        // Mars: thin, oxygen-free.
-        let mars = BodyEnvironment::dry_atmosphere("mars", 210.0);
-        let m = outside_atmosphere_for(&mars);
-        assert!(m.pressure_atm < 0.1);
-        assert!(m.gas_percent("O2") < 1.0);
-    }
-
     /// Review fix: the frame-lock -> environment mapping. A def-less
     /// catalog body publishes as an airless rock, never as the Earth
     /// default (the "it can rain on Venus" hole), and the catalog's 0.0
@@ -674,7 +639,7 @@ mod tests {
         assert!(earth_at(45.0, 0.0).breathable_outside(), "Earth sea level");
         let mut high = earth_at(45.0, 0.0);
         high.altitude_m = BREATHABLE_CEILING_M + 1.0;
-        assert!(!high.breathable_outside(), "above the death zone");
+        assert!(!high.breathable_outside() && high.open_air(), "above the death zone, in air all the same");
         assert!(!BodyEnvironment::airless("moon", 220.0).breathable_outside());
         assert!(!BodyEnvironment::dry_atmosphere("mars", 210.0).breathable_outside());
     }

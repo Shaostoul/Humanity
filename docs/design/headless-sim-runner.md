@@ -356,7 +356,7 @@ the windowed game and the soak step the same sim the same way:
   worth (`sim_routine::practice_since`, `sim_soak::practice_text`, docs/design/skills.md section 10).
   Today's daily routine harvests nothing before its first lettuce ripens, about 20 game days in.
 - The bridges' quantities are observables with tolerance rows: the environment around the body
-  (`env.air_c`, `env.humidity`, `env.oxygenated`, `env.g_load`) and the backpack (`pack.items`,
+  (`env.air_c`, `env.humidity`, `env.o2_kpa`, `env.g_load`) and the backpack (`pack.items`,
   `pack.water_l`).
 
 The order audit (each move's read-after-write check is written where it moved: frame_bridges.rs,

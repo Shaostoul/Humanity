@@ -388,12 +388,8 @@ pub(crate) const ENERGY_DECAY_PER_SEC: f32 = 75.0 / (17.0 * 3600.0);
 /// Below this energy the `fatigued` speed debuff applies; resting refills to full.
 const FATIGUED_THRESHOLD: f32 = 25.0;
 // ── Environment vitals (oxygen + body temperature; driven by EnvironmentContext). ──
-/// Blood-oxygen lost per second in vacuum / unbreathable air (~40s of reserve).
-const OXYGEN_DRAIN_PER_SEC: f32 = 2.5;
-/// Blood-oxygen regained per second while breathing (catch your breath fast).
-const OXYGEN_RECOVER_PER_SEC: f32 = 12.0;
-/// Below this oxygen the `hypoxia` debuff applies; at 0 it's `suffocation` + damage.
-const HYPOXIA_THRESHOLD: f32 = 50.0;
+// How fast the oxygen runs down and comes back: data/medical/bad_air.ron (`bad_air::NoOxygen`).
+/// Health lost a second once the oxygen is all gone.
 const SUFFOCATION_DAMAGE_PER_SEC: f32 = 8.0;
 // Body temperature is `systems::body_heat` (2026-09-27): a heat balance of
 // the body, its clothes and the weather, not a drift toward the air.
@@ -1218,7 +1214,7 @@ impl System for FoodSystem {
             .unwrap_or(FALLBACK_RESTED_S);
         crate::sleep::tick(&mut self.asleep, world, data, rested_s);
 
-        // Player environment context (sealed / oxygenated, the air, the wind,
+        // Player environment context (sealed, the air and its oxygen, the wind,
         // what the player is doing) for the oxygen + body heat vitals, computed
         // in the main loop (engine::survival_env). Absent = safe defaults: a
         // sealed, comfortable room.
@@ -1226,7 +1222,8 @@ impl System for FoodSystem {
             .get::<humanity_core::ecs::components::EnvironmentContext>("environment_context")
             .cloned()
             .unwrap_or_default();
-        let (env_oxygenated, env_g_load) = (env.oxygenated, env.g_load);
+        let (env_o2_kpa, env_g_load) = (f64::from(env.o2_kpa()), env.g_load);
+        let (no_oxygen, realistic_air) = (&crate::bad_air::numbers(data).no_oxygen, crate::life_support::is_realistic(data));
         let exposure = crate::body_heat::Exposure::from_context(&env);
         let heat_mode = crate::body_heat::Mode::from_store(data);
         // Asleep in a bed the body makes the least heat (ASHRAE: 0.7 met).
@@ -1426,14 +1423,10 @@ impl System for FoodSystem {
                 effects.remove("fatigued");
             }
 
-            // Oxygen: recover when breathing, drain in vacuum -> hypoxia then suffocation.
-            if env_oxygenated {
-                let breath = f64::from(OXYGEN_RECOVER_PER_SEC) * real_s;
-                change_exactly(&mut vitals.oxygen, &mut carry.oxygen, breath, f32::NEG_INFINITY, vitals.oxygen_max);
-            } else {
-                let lost = f64::from(OXYGEN_DRAIN_PER_SEC) * real_s;
-                change_exactly(&mut vitals.oxygen, &mut carry.oxygen, -lost, 0.0, f32::INFINITY);
-            }
+            // Oxygen: it comes back where there is enough, and runs down the faster the less there is
+            // -> hypoxia then suffocation.
+            let (delta, lo, hi) = no_oxygen.change(env_o2_kpa, realistic_air, f64::from(vitals.oxygen), f64::from(vitals.oxygen_max), real_s);
+            change_exactly(&mut vitals.oxygen, &mut carry.oxygen, delta, lo as f32, hi as f32);
             if vitals.oxygen <= 0.0 {
                 effects.remove("hypoxia");
                 effects.apply("suffocation", CONDITION_LINGER);
@@ -1442,7 +1435,7 @@ impl System for FoodSystem {
                 if amt > worst.1 {
                     worst = ("suffocation", amt);
                 }
-            } else if vitals.oxygen < HYPOXIA_THRESHOLD {
+            } else if f64::from(vitals.oxygen) < crate::bad_air::CLEAR_ABOVE {
                 effects.remove("suffocation");
                 effects.apply("hypoxia", CONDITION_LINGER);
             } else {
@@ -1877,7 +1870,6 @@ mod nutrition_tests {
             "environment_context",
             EnvironmentContext {
                 sealed: false,
-                oxygenated: true,
                 ambient_temp_c: -20.0,
                 relative_humidity: 0.7,
                 wind_m_s: 5.0,
@@ -1920,7 +1912,6 @@ mod nutrition_tests {
                 "environment_context",
                 EnvironmentContext {
                     sealed: false,
-                    oxygenated: true,
                     ambient_temp_c: air_c,
                     relative_humidity: 0.3,
                     wind_m_s: 1.0,
@@ -2284,7 +2275,7 @@ mod nutrition_tests {
         let mut sys = FoodSystem::new(data_dir());
         let mut data = make_store();
         data.insert(crate::GAME_EVENTS_KEY, std::sync::Mutex::new(Vec::<(String, String)>::new()));
-        data.insert("environment_context", EnvironmentContext { sealed: false, oxygenated: false, pressure_kpa: 0.0, ..Default::default() });
+        data.insert("environment_context", EnvironmentContext { sealed: false, pressure_kpa: 0.0, ..Default::default() });
         let mut world = hecs::World::new();
         world.spawn((Inventory::new(4), vitals(80.0, 80.0), StatusEffects::default(), Health::default(), Controllable));
         world.spawn((Inventory::new(4), vitals(80.0, 80.0), StatusEffects::default(), Health::default()));
@@ -2311,7 +2302,6 @@ mod nutrition_tests {
             "environment_context",
             EnvironmentContext {
                 sealed: false,
-                oxygenated: false,
                 ambient_temp_c: -40.0,
                 pressure_kpa: 0.0,
                 ..Default::default()
@@ -2375,7 +2365,6 @@ mod nutrition_tests {
                 "environment_context",
                 EnvironmentContext {
                     sealed: false,
-                    oxygenated: true,
                     ambient_temp_c: 15.0,
                     relative_humidity: 0.6,
                     wind_m_s: 0.0,

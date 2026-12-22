@@ -284,6 +284,8 @@ pub const SHIP_GEN_RULES_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_RO
 pub const SHIP_ZONE_KINDS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/ship/zone_kinds.ron"));
 /// The ship's air: its plants, people and machines (2026-12-21, systems::ship_air).
 pub const SHIP_AIR_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/ship/air.ron"));
+/// The ship's parts under the homes, and what joins them (2026-12-22, systems::sealing).
+pub const SHIP_PARTS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/ship/parts.ron"));
 pub const SHIP_SPACE_PROGRAM_TOML: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/ship/space_program.toml"));
 pub const SHIP_SHARED_PLACES_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/ship/shared_places.ron"));
 /// The home pod the ship builds under every plot (ring_plots.rs `HomePod`, 2026-12-18).
@@ -445,6 +447,7 @@ pub fn get_embedded(path: &str) -> Option<&'static str> {
         "food/ship_stores.ron" => Some(SHIP_STORES_RON),
         "ship/fleet_ledger.ron" => Some(FLEET_LEDGER_RON),
         "ship/air.ron" => Some(SHIP_AIR_RON),
+        "ship/parts.ron" => Some(SHIP_PARTS_RON),
         "creatures.csv" => Some(CREATURES_CSV),
         "entities/livestock.ron" => Some(LIVESTOCK_RON),
         "livestock/care.ron" => Some(LIVESTOCK_CARE_RON),
@@ -1104,6 +1107,7 @@ pub const EMBEDDED_KEYS: &[&str] = &[
     "entities/livestock.ron",
     "livestock/care.ron",
     "ship/air.ron",
+    "ship/parts.ron",
     "entities/wild_spawns.ron",
     "weather/events.ron",
     "environment/climate.ron",

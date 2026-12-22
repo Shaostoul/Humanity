@@ -154,14 +154,14 @@ fn a_person_in_the_commons_breathes_the_rings_air() {
         (env, ship_air::ring_air(&home.sim.data_store, ship_air::HOME_RING).expect("the ring has air"))
     };
     let (env, ring) = breathe(commons);
-    assert_eq!((env.ambient_temp_c, env.relative_humidity, env.oxygenated), (ring.temp_c, ring.humidity, true));
+    assert_eq!((env.ambient_temp_c, env.relative_humidity), (ring.temp_c, ring.humidity));
     assert_eq!((env.co2_ppm, env.o2_pct), (ring.co2_ppm, ring.o2_pct), "the gases a person breathes there");
-    assert!(env.sealed && env.pressure_kpa > 100.0, "{env:?}");
+    assert!(env.sealed && env.pressure_kpa > 100.0 && env.o2_kpa() > 19.0, "{env:?}");
     drop(breathe);
-    // The first ring's oxygen halved and its water doubled; the second left alone.
+    // The first ring's oxygen down to a third and its water up by half; the second left alone.
     {
         let mut ship = home.sim.data_store.get::<std::sync::Mutex<ShipAir>>(ship_air::STATE_KEY).expect("registered").lock().unwrap();
-        ship.rings[0].o2_g_m3 *= 0.5;
+        ship.rings[0].o2_g_m3 *= 0.35;
         ship.rings[0].vapour_g_m3 *= 1.6;
     }
     let mut breathe = |eye: glam::Vec3| {
@@ -170,10 +170,11 @@ fn a_person_in_the_commons_breathes_the_rings_air() {
         home.sim.data_store.get::<EnvironmentContext>("environment_context").expect("published").clone()
     };
     let foul = breathe(commons);
-    assert!(!foul.oxygenated && foul.relative_humidity > 1.5 * env.relative_humidity, "the Commons, on a ring short of oxygen: {foul:?}");
-    assert!(foul.o2_pct < 13.0, "half the oxygen: {foul:?}");
     let home_air = breathe(at_home);
-    assert!(home_air.oxygenated && home_air.relative_humidity < foul.relative_humidity, "the home keeps its own air: {home_air:?}");
+    let enough = humanity_systems::bad_air::numbers(&home.sim.data_store).no_oxygen.enough_kpa as f32;
+    assert!(foul.o2_kpa() < enough && foul.relative_humidity > 1.5 * env.relative_humidity, "the Commons, on a ring short of oxygen: {foul:?}");
+    assert!(foul.o2_pct < 10.0, "a third of the oxygen: {foul:?}");
+    assert!(home_air.o2_kpa() > 19.0 && home_air.relative_humidity < foul.relative_humidity, "the home keeps its own air: {home_air:?}");
     assert!(home_air.o2_pct > 20.0 && (100.0..3000.0).contains(&home_air.co2_ppm), "and its own gases: {home_air:?}");
 }
 

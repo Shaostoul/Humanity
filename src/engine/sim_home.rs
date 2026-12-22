@@ -365,10 +365,10 @@ pub(crate) const OBSERVABLES: &[Observable] = &[
         read: |r| env(r, |e| f64::from(e.relative_humidity)),
     },
     Observable {
-        id: "env.oxygenated",
+        id: "env.o2_kpa",
         system: "the bridges (survival_env)",
-        what: "whether the air around the body is breathable, 1 or 0",
-        read: |r| env(r, |e| if e.oxygenated { 1.0 } else { 0.0 }),
+        what: "the oxygen each breath brings to the lungs, kPa (19.9 in good air)",
+        read: |r| env(r, |e| f64::from(e.o2_kpa())),
     },
     Observable {
         id: "env.g_load",

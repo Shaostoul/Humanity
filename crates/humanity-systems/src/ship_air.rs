@@ -55,6 +55,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::farming::humidity::HumidityData;
 use crate::life_support::{self, LifeSupportData, Slice};
+use humanity_core::ecs::components::SEA_LEVEL_KPA;
 use humanity_core::ecs::systems::System;
 use humanity_core::hot_reload::data_store::DataStore;
 
@@ -812,6 +813,7 @@ impl ShipAirModel {
         BreathedAir {
             temp_c: self.data.temp_c as f32,
             humidity: self.humidity(air).clamp(0.0, 1.0) as f32,
+            pressure_kpa: SEA_LEVEL_KPA,
             o2_pct: self.o2_pct(air) as f32,
             co2_ppm: self.co2_ppm(air) as f32,
         }
@@ -820,24 +822,18 @@ impl ShipAirModel {
 
 // -- What a person breathes, and what the page shows -----------------------------------
 
-/// The air at a place on the ring, as the survival context wants it. Its pressure is
-/// ordinary: nothing lets the air out yet (rung e).
+/// The air at a place on the ring, as the survival context wants it. A ring's own pressure is
+/// ordinary: nothing lets its air out yet (rung e). A holed hall's is less (`sealing`).
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct BreathedAir {
     pub temp_c: f32,
     /// Relative humidity, 0 to 1.
     pub humidity: f32,
+    pub pressure_kpa: f32,
     /// Oxygen, percent of the mix.
     pub o2_pct: f32,
     /// Carbon dioxide, parts per million.
     pub co2_ppm: f32,
-}
-
-impl BreathedAir {
-    /// Enough oxygen to breathe, by the home's own line (`atmosphere`).
-    pub fn breathable(&self) -> bool {
-        self.o2_pct >= crate::atmosphere::O2_WARNING_THRESHOLD
-    }
 }
 
 /// Let `grams` of oxygen into the home ring's air: what a refinery frees from rock. Nothing with no ship, or

@@ -493,7 +493,7 @@ fn the_status_is_there_once_the_air_is() {
     let s = status(&data).expect("the first step reads the air");
     assert_eq!((s.ring, s.state), (1, words::GOOD));
     let a = ring_air(&data, HOME_RING).expect("and it can be breathed");
-    assert!(a.breathable() && a.humidity == s.humidity && a.o2_pct == s.o2_pct, "{a:?} and {s:?}");
+    assert!(a.o2_pct > 20.0 && a.humidity == s.humidity && a.o2_pct == s.o2_pct, "{a:?} and {s:?}");
     assert_eq!(ring_air(&data, 7), None, "a ring the ship has not got");
 }
 

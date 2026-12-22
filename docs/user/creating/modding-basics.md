@@ -181,7 +181,8 @@ after the save, with no restart and no rebuild:
 `environment/region_kinds.ron`, `asteroids/rock.ron` (what rock is made of), `printing/printers.ron`,
 `printing/made_how.ron` and `printing/recycler.ron` (the home's printers and recycler),
 `feedstock/forms.ron` (rod, strip and wire), `recipe_mass_notes.ron` (where a recipe's lost weight
-goes) and `ship/air.ron` (the air of the ship's rings).
+goes), `ship/air.ron` (the air of the ship's rings), `medical/bad_air.ron` (what bad or thin air does to a
+person) and `ship/parts.ron` (the parts under the homes, for when something makes a hole in the ship).
 
 Two more files are read here only in part, and the rest of each only when the game starts:
 

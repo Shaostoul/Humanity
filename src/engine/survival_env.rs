@@ -1,7 +1,7 @@
 //! The survival environment context, published once a frame (moved out of
 //! lib.rs 2026-09-27, when it grew the body heat inputs).
 //!
-//! Is the player inside the sealed home (oxygenated, the home's own air) or
+//! Is the player inside the sealed home (the home's own air) or
 //! outside (the weather, or vacuum)? Outside, are they under a shelter they
 //! built (`construction::uses::shelter_at`, 2026-09-27)? And what does the body heat model
 //! (`systems::body_heat`) need to know about where they stand: the air's
@@ -12,7 +12,7 @@
 //! Settings > Gameplay > Body heat mode rides beside it (`body_heat::MODE_KEY`),
 //! as does the Illness mode (`illness::MODE_KEY`, BUG-162).
 
-use humanity_core::ecs::components::EnvironmentContext;
+use humanity_core::ecs::components::{EnvironmentContext, SEA_LEVEL_KPA};
 use crate::engine::frame_sim::BodyPlace;
 use crate::engine::state::EngineState;
 use humanity_core::hot_reload::data_store::DataStore;
@@ -20,9 +20,6 @@ use humanity_systems::body_heat;
 use humanity_systems::construction::uses;
 use humanity_systems::weather::Weather;
 use glam::Vec3;
-
-/// Sea-level air pressure, kPa (the home air's pressure is kept in atm).
-const SEA_LEVEL_KPA: f32 = 101.325;
 
 /// The outside air where the player stands, as the weather exports it
 /// (environment Layer 1 plus the weather's deviation: `systems::weather`,
@@ -82,10 +79,10 @@ pub(crate) fn upwind_from(east: f32, north: f32) -> Vec3 {
 }
 
 /// The context OUTSIDE the hull: unsealed, in the live weather, under what
-/// the player has built over themselves (`uses::shelter_at`). Breathable
-/// ONLY when standing on a body whose open air supports it (Earth below the
-/// death zone); space, the Moon, and Mars keep the vacuum oxygen drain
-/// (artificial-planet increment 4). A roof keeps the rain and snow off even
+/// the player has built over themselves (`uses::shelter_at`). It holds oxygen
+/// ONLY on a body whose open air does (`open_air`), at the pressure of the
+/// height they stand at, so a mountain's air is thin; space, the Moon, and
+/// Mars give none (artificial-planet increment 4). A roof keeps the rain and snow off even
 /// with walls missing. The wind that reaches the body under it is the share
 /// that comes in through the open sides facing into it
 /// (`uses::ShelterCheck::wind_share`, 2026-09-28): a wall on the windward side
@@ -96,14 +93,13 @@ pub(crate) fn upwind_from(east: f32, north: f32) -> Vec3 {
 /// chain can be tested.
 pub(crate) fn outside_context(
     air: ExposedAir,
-    breathable: bool,
+    open_air: bool,
     shelter: uses::ShelterCheck,
     activity_met: f32,
     g_load: f32,
 ) -> EnvironmentContext {
     EnvironmentContext {
         sealed: false,
-        oxygenated: breathable,
         ambient_temp_c: air.temp_c,
         relative_humidity: air.relative_humidity,
         wind_m_s: air.wind_m_s * shelter.wind_share(air.upwind),
@@ -115,15 +111,15 @@ pub(crate) fn outside_context(
         // coldest part (the zenith) and shades the body, so under one the
         // surroundings are the air's: a shelter's radiant warmth by night and
         // its shade by day. Walls alone leave the sky overhead.
-        radiant_temp_c: if breathable && !shelter.roofed {
+        radiant_temp_c: if open_air && !shelter.roofed {
             air.sun_sin.map(|s| body_heat::open_sky_radiant_c(air.temp_c, air.cloud, s))
         } else {
             None
         },
         pressure_kpa: air.pressure_kpa,
-        // Ordinary outdoor air; where there is none, `oxygenated` says so.
+        // Ordinary outdoor air's share of each, or no oxygen in it.
         co2_ppm: EnvironmentContext::default().co2_ppm,
-        o2_pct: EnvironmentContext::default().o2_pct,
+        o2_pct: if open_air { EnvironmentContext::default().o2_pct } else { 0.0 },
         activity_met,
         // The drive does not care which side of the hull you are on: a burn
         // is felt everywhere aboard.
@@ -206,14 +202,12 @@ pub(crate) fn publish(world: &hecs::World, data: &mut DataStore, gui: &mut crate
         .and_then(|m| m.lock().ok())
         .map(|w| ExposedAir::from_weather(&w))
         .unwrap_or(ExposedAir::UNKNOWN);
-    // Outside the hull: breathable only when standing on a frame-locked body
-    // whose air is breathable at this altitude (increment 4). Open space and
-    // airless or unbreathable worlds keep the vacuum drain (the existing suit
-    // rules).
-    let outside_breathable = data
+    // Outside the hull: oxygen only when standing on a frame-locked body whose
+    // air holds it (increment 4), as much of it as its pressure at this height
+    // brings. Open space and airless or unbreathable worlds hold none.
+    let open_air = data
         .get::<humanity_systems::body_environment::BodyEnvironment>("body_environment")
-        .map(|e| e.breathable_outside())
-        .unwrap_or(false);
+        .is_some_and(|e| e.open_air());
     // What the body is doing (ASHRAE met values, ecs::components::MET_*).
     let activity = if place.driving {
         humanity_core::ecs::components::MET_DRIVING
@@ -246,15 +240,14 @@ pub(crate) fn publish(world: &hecs::World, data: &mut DataStore, gui: &mut crate
         match whereabouts(place.air.as_ref(), place.view.aboard, pos) {
             Whereabouts::InsideHome => {
                 // Inside the homestead: sealed, still air at the home's own
-                // temperature and humidity, and OXYGENATED only while the
-                // life-support air is breathable (v0.618). Since 2026-09-26 that
+                // temperature and humidity, holding the oxygen the life support
+                // leaves in it (v0.618). Since 2026-09-26 that
                 // air is ship life support's real balance (systems::life_support):
                 // the household uses about 2 kg of oxygen a day out of tonnes,
                 // so losing the air machines costs months, not minutes.
                 let status = data
                     .get::<std::sync::Mutex<humanity_systems::atmosphere::AirStatus>>("air_status")
                     .and_then(|m| m.lock().ok().map(|a| *a));
-                let breathable = status.as_ref().is_none_or(|a| a.breathable);
                 let home = home_air(world);
                 // The air where they stand (2026-10-05, BUG-155): a grow room's
                 // own when they stand in one (its heaters' warmth and its damp
@@ -263,19 +256,18 @@ pub(crate) fn publish(world: &hecs::World, data: &mut DataStore, gui: &mut crate
                 // none aboard today (`fire_warmth`), on top of that air
                 // (`inside_home_context`).
                 let grow_room = humanity_systems::farming::humidity::grow_room_air_at(world, data, pos.to_array());
-                let inside = inside_home_context(home, grow_room, breathable, activity, felt_g_now, fire_warmth(world, data, place));
+                let inside = inside_home_context(home, grow_room, activity, felt_g_now, fire_warmth(world, data, place));
                 match &status {
-                    // What the home's air holds, for what stuffy air does to a person (`bad_air`).
+                    // What the home's air holds, for what bad air does to a person (`bad_air`).
                     Some(a) => EnvironmentContext { co2_ppm: a.co2_pct * 1.0e4, o2_pct: a.o2_pct, ..inside },
                     None => inside,
                 }
             }
             // The ship's shared spaces (the Commons, First Street, the corridors, a neighbour's
-            // plot): the air of the ring they stand on, as its plants, people and machines have
+            // plot, the hangar halls): the air of the ring they stand on, or of the hall with a hole in it, as its plants, people and machines have
             // made it (`systems::ship_air`, 2026-12-22; until then a fixed good air).
             Whereabouts::InShip => {
-                use humanity_systems::ship_air;
-                in_ship_context(ship_air::ring_air(data, ship_air::HOME_RING), activity, felt_g_now)
+                in_ship_context(humanity_systems::sealing::air_at(data, pos.as_dvec3()), activity, felt_g_now)
             }
             Whereabouts::Outside => {
                 // Outside the hull, under whatever the player has built over
@@ -315,7 +307,7 @@ pub(crate) fn publish(world: &hecs::World, data: &mut DataStore, gui: &mut crate
                 sheltered_air = air;
                 // A campfire's warmth (BUG-153): the fires burning near
                 // the player, on top of the open sky's.
-                warmed_by_fires(outside_context(air, outside_breathable, shelter, activity, felt_g_now), fire_warmth(world, data, place))
+                warmed_by_fires(outside_context(air, open_air, shelter, activity, felt_g_now), fire_warmth(world, data, place))
             }
             Whereabouts::NoHome => EnvironmentContext::default(),
         }
@@ -407,8 +399,8 @@ pub(crate) fn indoor_air(home: Option<(f32, f32, f32)>, grow_room: Option<(f64, 
 
 /// The context INSIDE the player's own home, as `publish` builds it: sealed,
 /// still air at the air where they stand (`indoor_air`: a grow room's own,
-/// else the home's own, each with any heater's warmth in it), oxygenated
-/// while the life-support air is breathable, felt at the drive's g-load, with
+/// else the home's own, each with any heater's warmth in it), felt at the
+/// drive's g-load (the caller adds the gases the home's air holds), with
 /// the warmth of the fires they can see (`warmed_by_fires`, W per m2 their
 /// body takes) on top of that air: a heater warms the AIR, a fire the
 /// SURROUNDINGS, so the two add up and neither replaces the other. No fire
@@ -418,7 +410,6 @@ pub(crate) fn indoor_air(home: Option<(f32, f32, f32)>, grow_room: Option<(f64, 
 pub(crate) fn inside_home_context(
     home: Option<(f32, f32, f32)>,
     grow_room: Option<(f64, f64)>,
-    breathable: bool,
     activity_met: f32,
     g_load: f32,
     fire_w_m2: f64,
@@ -426,7 +417,6 @@ pub(crate) fn inside_home_context(
     let base = EnvironmentContext::default();
     let (air_c, rh, kpa) = indoor_air(home, grow_room, &base);
     let inside = EnvironmentContext {
-        oxygenated: breathable,
         ambient_temp_c: air_c,
         relative_humidity: rh,
         pressure_kpa: kpa,
@@ -439,15 +429,15 @@ pub(crate) fn inside_home_context(
 }
 
 /// The context in the ship's SHARED places, as `publish` builds it: sealed, still air at the
-/// ring's own temperature and humidity, breathable while the ring has oxygen enough. With no
+/// ring's own temperature and humidity, holding the gases the ring's does, at its pressure. With no
 /// reading (no ship generated, or before its air's first step) the ordinary air of the defaults.
 pub(crate) fn in_ship_context(ring: Option<humanity_systems::ship_air::BreathedAir>, activity_met: f32, g_load: f32) -> EnvironmentContext {
     let base = EnvironmentContext { activity_met, g_load, ..EnvironmentContext::default() };
     match ring {
         Some(a) => EnvironmentContext {
-            oxygenated: a.breathable(),
             ambient_temp_c: a.temp_c,
             relative_humidity: a.humidity,
+            pressure_kpa: a.pressure_kpa,
             co2_ppm: a.co2_ppm,
             o2_pct: a.o2_pct,
             ..base
@@ -521,7 +511,7 @@ mod tests {
     fn a_heaters_warm_air_and_a_fires_warmth_add_up() {
         let home = Some((19.85_f32, 0.5_f32, 101.3_f32));
         let inside = |grow_room: Option<(f64, f64)>, fire_w_m2: f64| {
-            inside_home_context(home, grow_room, true, humanity_core::ecs::components::MET_STANDING, 1.0, fire_w_m2)
+            inside_home_context(home, grow_room, humanity_core::ecs::components::MET_STANDING, 1.0, fire_w_m2)
         };
         let flux = 130.0;
         let neither = inside(None, 0.0);
@@ -531,7 +521,7 @@ mod tests {
         // The sealed home's context, whatever warms it: still, dry, out of the
         // weather, at the home's pressure, breathing its air.
         for c in [&neither, &heater, &fire, &both] {
-            assert!(c.sealed && c.oxygenated, "sealed and breathable: {c:?}");
+            assert!(c.sealed && c.o2_kpa() > 19.0, "sealed and breathable: {c:?}");
             assert_eq!((c.wind_m_s, c.precipitation, c.pressure_kpa, c.g_load), (0.0, 0.0, 101.3, 1.0), "{c:?}");
         }
         assert_eq!(neither.radiant_temp_c, None, "with no fire the surroundings are the air's");
@@ -695,6 +685,13 @@ mod tests {
         assert!((drop - 19.49).abs() < 0.05, "3 km of lapse: {drop} C (shore {shore:?}, summit {summit:?})");
         assert!(summit.pressure_kpa < 0.72 * shore.pressure_kpa, "summit air is thin: {summit:?}");
         assert!(shore.pressure_kpa > 100.0, "the shore is at sea level: {shore:?}");
+        // The summit's air holds as much oxygen as the shore's, and brings a third less of it to the lungs
+        // (2026-12-22): enough to go on for good, and less than thinking stays sharp on. In space there is none.
+        let o2 = |air: ExposedAir, open_air: bool| outside_context(air, open_air, uses::ShelterCheck::default(), 1.0, 1.0).o2_kpa();
+        let none = DataStore::new();
+        let numbers = humanity_systems::bad_air::numbers(&none);
+        assert!((o2(shore, true) - 19.9).abs() < 0.1 && (o2(summit, true) - 13.4).abs() < 0.2, "{} and {}", o2(shore, true), o2(summit, true));
+        assert!(f64::from(o2(summit, true)) > numbers.no_oxygen.enough_kpa && o2(ExposedAir::UNKNOWN, false) == 0.0);
 
         // And the body feels it: an hour standing in each, same clothes.
         let body_after_an_hour = |air: ExposedAir| {

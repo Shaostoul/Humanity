@@ -176,6 +176,11 @@ pub(crate) fn load_data_registries(store: &mut DataStore, data_dir: &Path) {
         }
         Err(e) => log::warn!("the ship's air: {e}; the ship's shared places keep ordinary air"),
     }
+    // The parts under the ship's homes, for when something makes a hole in one (2026-12-22, its section 13).
+    match humanity_systems::sealing::load_ship(store, data_dir) {
+        Ok(n) => log::info!("The ship's parts: {n} under its homes"),
+        Err(e) => log::warn!("the ship's parts: {e}; a hole in the ship does nothing"),
+    }
     // What too much carbon dioxide or too little oxygen does to a person (2026-12-22, its 12.6).
     match humanity_systems::bad_air::BadAirData::load(data_dir) {
         Ok(d) => {
