@@ -446,6 +446,12 @@ fn the_shipped_homes_hold_their_air_and_return_their_water() {
 /// breathes the home's air, at 100% too); and with eight placed but the controller flat out over a
 /// whole slice as it was (BUG-567): "288.79086991399527 L returned of 362.00800220668214 L put in
 /// the air", the tropical pair running full and off by turns.
+///
+/// Measured again 2026-12-22, with the garden open to the ring: 283.3 L handed back and 80.5 gone into
+/// the ring's air of 363.8 put in, the six handlers 327 W together, the house 366 ppm above the ring.
+/// Seen red that day with the open home counted as sealed again: "it leaks nothing overboard itself,
+/// left: 0.22, right: 0.0"; and with home_cell.ron's old figure: "home_cell.ron's air handlers average
+/// 54.6 W a unit over the day, its catalog says 99.1".
 #[test]
 fn the_cell_home_holds_every_air_and_returns_its_water() {
     let ld = life();

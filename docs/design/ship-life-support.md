@@ -1095,8 +1095,9 @@ has air of its own only under its own lids, the slabs in its design's `floors`:
   hundred ppm of carbon dioxide above the ring's. With the airing stopped it would climb by the hour,
   which is where air becomes something a player acts on: a rung e matter, when an air handler fails.
 - **Nothing of it leaks overboard by itself.** The ring's hull does that, for the whole ring.
-- **The water it airs away is counted** (`AirWaterLedger::aired_l`) and the ship's main makes it up. The
-  ring counts its gardens by area already (12.4), so a home hands the ring nothing: it would be counted
+- **The water it airs away is counted** (`AirWaterLedger::aired_l`) and the ship's main makes it up: with
+  every bed and tower sown, 80 L a day (section 11). The purifier's 240 L and the coils' 283 still pass
+  the 382 the garden drinks and the 85 or so the household uses, with about 55 to spare. The ring counts its gardens by area already (12.4), so a home hands the ring nothing: it would be counted
   twice.
 - **A home's animals breathe the ring's air**, since they live in its open rooms, and the ring counts
   them by the head. In a sealed home they still breathe the home's.

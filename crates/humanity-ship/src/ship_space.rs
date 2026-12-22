@@ -406,7 +406,9 @@ mod tests {
     /// shipped cabin: plot 'c1' takes a cabin home, not a homestead".
     /// (This is the own-air answer, `air_spaces`, for every plot: whether a home breathes its own
     /// air is its start's `own_air` in data/homes/starts.ron,
-    /// `a_home_on_the_ships_ventilation_breathes_the_ships_air` below.)
+    /// `a_home_on_the_ships_ventilation_breathes_the_ships_air` below.) Its garden, open under the ring's
+    /// roof, is the ship's air since 2026-12-22: seen red that day with the home counted as sealed, "p1:
+    /// its garden, [15, 1.7, 15], left: OwnHome, right: Ship".
     #[test]
     fn every_plot_is_aboard_and_breathes_its_own_air() {
         let file = ShipStructure::load_ship_file(&data()).expect("the ship file loads");

@@ -580,7 +580,8 @@ mod tests {
     /// The places are read off the ship since it is generated (2026-12-18): the Commons where a
     /// guest arrives, a spot inside the home on p1 and 30 m over it. (On the seed ship they were
     /// (80, 1.7, 60), (26, 1.7, 40) and (26, 30, 40).) Since 2026-12-22 the home's garden, under no
-    /// roof of its own, is the ship's air too.
+    /// roof of its own, is the ship's air too: seen red that day with the home counted as sealed, "the open
+    /// garden, left: InsideHome, right: InShip".
     #[test]
     fn the_commons_breathes_the_ships_air_not_the_homes() {
         use glam::Vec3;

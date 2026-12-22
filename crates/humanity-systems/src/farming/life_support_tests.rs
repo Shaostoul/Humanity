@@ -374,7 +374,9 @@ fn the_household_breathes_and_the_scrubber_answers() {
 /// lids of their own, and a garden under none. The house settles at the ring's carbon dioxide and
 /// oxygen, plus and less what the person's breath puts in 47 m3 an hour; nothing leaks overboard;
 /// the garden is the ring's air, so its lettuce puts nothing in the home's; and the home's water
-/// adds up: what its greenhouse and its person breathe out, its coils take or the ring gets.
+/// adds up: what its greenhouse and its person breathe out, its coils take or the ring gets. Seen red
+/// 2026-12-22 with the airing stopped: "the airing carries 26093.697332422842 g of carbon dioxide a day,
+/// the person breathes out 777.1903891708969" (its house had climbed that far over the ring).
 #[test]
 fn a_home_open_to_the_ring_airs_into_it() {
     use crate::ship_air::{RingAir, ShipAir, STATE_KEY};
