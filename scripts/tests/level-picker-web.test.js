@@ -119,3 +119,13 @@ test("the home pods are on Basement 1 and on no other level, and no house is on 
   assert.deepStrictEqual(Plan.wallsAt(alone(home), -1), [], "the home's walls are drawn on Basement 1");
   assert.ok(Plan.wallsAt(alone(home), 0).length > 0 && Plan.wallsAt(alone(home), 1).length > 0, "the home's walls are on the ground and Storey 2");
 });
+
+// The plan names ROOMS; a place is named by Find (data/maps/ship_find.json, the app's
+// `place_words`), the one source of those words. Until 2026-12-21 every body also carried a label
+// nothing drew, and it called the four parks "A neighbour's home (park-r23)" when they were built in.
+// Seen red 2026-12-21 against that file: "Expected values to be strictly deep-equal", listing every
+// body from "home: Your home" to "plot:park-r47: A neighbour's home (park-r47)".
+test("a body on the plan carries no name of its own: Find names the places", () => {
+  const labelled = plan.bodies.filter((b) => "label" in b).map((b) => `${b.id}: ${b.label}`);
+  assert.deepStrictEqual(labelled, []);
+});

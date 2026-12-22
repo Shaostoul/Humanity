@@ -90,10 +90,6 @@ smallest first, keeps each reviewable.
 ## Coming (still on a branch: leave these docs alone)
 
 - **Bug fixes**: each fix adds its own entry when it lands.
-- **Find names the parks** (the Maps lane): Find and the website's ship plan still call each of the
-  four parks a neighbour's home ("Home 23, Main Street", "A neighbour's home (park-r23)"). When that
-  lands, the Maps help topic's "Find aboard" (`data/help/topics.json`) should list a park among what
-  a person can type.
 - **Four corners, the rest**: the "You are here" line naming a corner's realm, a realm holding one
   page opening it straight from its corner, and the title menu drawn as the four corners for
   people who use them (the four corners lane, in that order). The chat box (13.17) and the top

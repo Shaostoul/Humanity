@@ -6,7 +6,9 @@
 //! (the infinite-of-x rule: nothing here is a list of places):
 //! - PLACES: every shared zone (the Commons, General Services, ...), every street and Main Street,
 //!   from the generated ring (`ring_plots`); every home by its address ("Home 3, Street 16", from
-//!   its plot and the street its door opens on), yours named as yours.
+//!   its plot and the street its door opens on), yours named as yours; every park and commons across
+//!   Main Street by its kind ("Park 1, Main Street", `ring_plots::shared_cell_plot`: never a home),
+//!   which a walk goes into, as it does any shared place.
 //! - ROOMS of the shared places and of your own home (the HUD's rooms, `RoomBounds`, passed in).
 //! - YOUR home pod and YOUR home's lift (a neighbour's are inside their home: private), and every
 //!   lift standing in a shared place.
@@ -101,8 +103,9 @@ impl Find {
 /// One thing a person can find aboard (see the module doc).
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct Find {
-    /// Stable for the ship as it stands: "zone:commons", "home:p3", "room:<room id>", "lift:<zone>/<id>",
-    /// "pod:p1", "hangar:1-17", "thing:<machine id>".
+    /// Stable for the ship as it stands: "zone:commons", "home:p3", "plot:park-r23" (a park or a
+    /// commons, by its place's id), "room:<room id>", "lift:<zone>/<id>", "pod:p1", "hangar:1-17",
+    /// "thing:<machine id>".
     pub id: String,
     pub kind: FindKind,
     /// What a person reads for it.
@@ -245,18 +248,41 @@ fn plot_number(id: &str) -> u64 {
     id.trim_start_matches(|c: char| !c.is_ascii_digit()).parse().unwrap_or(0)
 }
 
+/// The words of the street a plot's door opens on.
+fn door_street(ship: &ShipStructure, plot: &crate::ship_structure::Plot) -> String {
+    ship.zones.iter().find(|z| z.id == plot.door.zone).map(|z| zone_words(&z.id, &z.label)).unwrap_or_default()
+}
+
 /// A home's address: its number and the words of the street its door opens on ("Home 3, Street 16").
 pub fn address(ship: &ShipStructure, plot: &crate::ship_structure::Plot) -> String {
-    let street = ship.zones.iter().find(|z| z.id == plot.door.zone).map(|z| zone_words(&z.id, &z.label)).unwrap_or_default();
-    humanity_core::i18n::tf("maps.find.home_n", &[("n", &plot_number(&plot.id)), ("street", &street)])
+    humanity_core::i18n::tf("maps.find.home_n", &[("n", &plot_number(&plot.id)), ("street", &door_street(ship, plot))])
+}
+
+/// A park's or a commons' name, for a plot that stands on a shared cell across Main Street
+/// (`ring_plots::shared_cell_plot`; None for a home's): its kind's words, the generator's
+/// (`ship_gen.shared.<kind>`, which ship_gen's tests hold present for every kind), its number among
+/// the plots of its kind in the ship's order (fore first), and the street its door opens on ("Park
+/// 1, Main Street"). Its id names a row of the grid, which means nothing to a person, so it is never
+/// read as a home's number ("Home 23").
+pub fn shared_words(ship: &ShipStructure, plot: &crate::ship_structure::Plot) -> Option<String> {
+    let (kind, _) = ring_plots::shared_cell_plot(&plot.id)?;
+    let same_kind = |p: &&crate::ship_structure::Plot| ring_plots::shared_cell_plot(&p.id).is_some_and(|(k, _)| k == kind);
+    let n = ship.plots.iter().take_while(|p| p.id != plot.id).filter(same_kind).count() + 1;
+    let words = humanity_core::i18n::t_dyn(&format!("ship_gen.shared.{kind}"));
+    Some(humanity_core::i18n::tf("maps.find.shared_n", &[("kind", &words), ("n", &n), ("street", &door_street(ship, plot))]))
+}
+
+/// What a person reads for a plot: a park's or a commons' name by its kind, a home's address.
+pub fn plot_words(ship: &ShipStructure, plot: &crate::ship_structure::Plot) -> String {
+    shared_words(ship, plot).unwrap_or_else(|| address(ship, plot))
 }
 
 /// The words a person reads for a place of the ways (`door_points`'s id): a shared zone's or a
-/// street's own, "Your home" for your plot, a neighbour's home by its address.
+/// street's own, "Your home" for your plot, a neighbour's home by its address, a park by its kind.
 pub fn place_words(ship: &ShipStructure, place: &str) -> String {
     match place.split_once(':') {
         Some(("plot", id)) if ship.home_plot().is_some_and(|p| p.id == id) => humanity_core::i18n::t("maps.find.your_home").to_string(),
-        Some(("plot", id)) => ship.plots.iter().find(|p| p.id == id).map(|p| address(ship, p)).unwrap_or_default(),
+        Some(("plot", id)) => ship.plots.iter().find(|p| p.id == id).map(|p| plot_words(ship, p)).unwrap_or_default(),
         Some(("zone", id)) => ship.zones.iter().find(|z| z.id == id).map(|z| zone_words(&z.id, &z.label)).unwrap_or_default(),
         _ => String::new(),
     }
@@ -278,11 +304,11 @@ pub fn finds(i: &FindInputs) -> Vec<Find> {
             .min_by(|a, b| ((a.max[0] - a.min[0]) * (a.max[2] - a.min[2])).total_cmp(&((b.max[0] - b.min[0]) * (b.max[2] - b.min[2]))))
             .map(|pl| pl.id.clone())
     };
-    // Whose place a find in it may be: a shared zone's, or your own plot's and pod's (never a
-    // neighbour's home).
+    // Whose place a find in it may be: a shared zone's, a park's or a commons', or your own plot's
+    // and pod's (never a neighbour's home).
     let public_or_yours = |place: &str| -> bool {
         match place.split_once(':') {
-            Some(("plot", id)) => own_plot.as_deref() == Some(id),
+            Some(("plot", id)) => own_plot.as_deref() == Some(id) || ring_plots::shared_cell_plot(id).is_some(),
             Some(("zone", id)) => pod_plot(id).is_none_or(|p| own_plot.as_deref() == Some(p)),
             _ => false,
         }
@@ -306,12 +332,21 @@ pub fn finds(i: &FindInputs) -> Vec<Find> {
     }
 
     // Every home by its address: its number and the street its door opens on. A walk to a
-    // neighbour's home ends at its gate, on the street; to yours, at your front door.
+    // neighbour's home ends at its gate, on the street; to yours, at your front door. A park or a
+    // commons across Main Street is a place everyone may walk into: found by its kind, its walk
+    // goes in at its door and arrives anywhere in it.
     for p in &ship.plots {
         let (lo, hi) = p.aabb();
         let centre = Vec3::new((lo.x + hi.x) / 2.0, lo.y, (lo.z + hi.z) / 2.0);
-        let address = address(ship, p);
         let place = format!("plot:{}", p.id);
+        if let Some(name) = shared_words(ship, p) {
+            let door = report.places.iter().find(|pl| pl.id == place).and_then(|pl| pl.door).map(|d| Vec3::new(d[0], lo.y, d[2]));
+            let kind = ring_plots::shared_cell_plot(&p.id).map(|(k, _)| humanity_core::i18n::t_dyn(&format!("ship_gen.shared.{k}"))).unwrap_or_default();
+            let also = format!("{} {kind}", FindKind::Place.word());
+            out.push(Find { id: place.clone(), kind: FindKind::Place, name, also, place: String::new(), at: centre, goal: Some((place, door.unwrap_or(centre))), whole_place: true });
+            continue;
+        }
+        let address = address(ship, p);
         let own = own_plot.as_deref() == Some(p.id.as_str());
         let goal = if own {
             report.places.iter().find(|pl| pl.id == place).and_then(|pl| pl.door).map(|d| (place.clone(), Vec3::new(d[0], lo.y, d[2])))
