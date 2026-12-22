@@ -3537,8 +3537,8 @@
       ],
       "data": [
         "data/places/seed.json",
-        "data/maps/regions/silverdale.bin",
-        "data/maps/regions/seattle-center.bin"
+        "data/maps/packs/f00-320212.hmpack",
+        "data/maps/packs/f00-320230.hmpack"
       ],
       "sources": [
         "noaa",
@@ -3566,7 +3566,8 @@
       ],
       "data": [
         "data/sounds.toml",
-        "data/maps/regions/silverdale.bin",
+        "data/maps/packs/f00-320212.hmpack",
+        "data/maps/packs/f00-320230.hmpack",
         "data/stars.csv",
         "data/constellations.json",
         "data/world/spawn.ron",
