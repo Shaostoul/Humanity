@@ -286,7 +286,8 @@ pub(crate) fn build(data_dir: &Path, a4: f32, with_score: bool, bank: &mut Sampl
 /// section 9, rung 2).
 pub(crate) fn build_with(data_dir: &Path, a4: f32, with_score: bool, bank: &mut SampleBank, genres: &[String], written_parts: &[(String, String, i32)]) -> Result<Built, String> {
     let t0 = Instant::now();
-    let lib = MusicLibrary::load(data_dir)?;
+    let mut lib = MusicLibrary::load(data_dir)?;
+    place_hum(data_dir, &mut lib.hum);
     let stand_ins = genre_stand_ins(data_dir, &lib);
     if !with_score {
         return Ok(Built { lib: Arc::new(lib), score: None, plays: Vec::new(), problems: Vec::new(), stand_ins, recorded: Vec::new(), took_ms: t0.elapsed().as_secs_f32() * 1000.0 });
@@ -309,6 +310,24 @@ pub(crate) fn build_with(data_dir: &Path, a4: f32, with_score: bool, bank: &mut 
     attached.problems.extend(stream_problem);
     let res = Resolved::new(&with_parts, &attached.samples)?;
     Ok(Built { lib: Arc::new(lib), score: Some(res), plays: attached.plays, problems: attached.problems, stand_ins, recorded: attached.recorded, took_ms: t0.elapsed().as_secs_f32() * 1000.0 })
+}
+
+/// Put each hum source at its part of the world ship, as the ship is generated from `data_dir` now
+/// (BUG-616). A part this ship does not have, or a ship that does not load, leaves its source silent and
+/// says so in the log: the ship's everywhere-hum plays on.
+fn place_hum(data_dir: &Path, hum: &mut humanity_music::HumSources) {
+    let ship = humanity_ship::ring_plots::world_plan(data_dir);
+    if let Err(e) = &ship {
+        log::warn!("[Music] the ship's hum has no place near its engines: {e}");
+    }
+    let at = |id: &str| {
+        let (plan, _, frame) = ship.as_ref().ok()?;
+        humanity_ship::ring_plots::part_centre(plan, *frame, id).map(|p| (p.x, p.y, p.z))
+    };
+    let missing = hum.place(at);
+    if ship.is_ok() && !missing.is_empty() {
+        log::warn!("[Music] data/audio/hum_sources.ron names parts this ship does not have, so they are silent: {}", missing.join(", "));
+    }
 }
 
 /// Settings > Music's genre choices: each genre's id and words, with its stand-ins (`stand_ins`, per
@@ -1281,15 +1300,31 @@ mod tests {
         assert_eq!(zone_purpose_at(None, glam::Vec3::ZERO), "");
     }
 
-    /// The shipped hum sources stand at today's stern, past p12 and the end of First Street (the
-    /// mothership master plan's section 6.6), so the hum rises toward the stern and the Commons is
-    /// the everywhere-hum.
+    /// THE HUM COMES FROM THE SHIP'S OWN STERN (BUG-616, 2026-12-22): on the shipped ship every hum
+    /// source stands behind all its places, so the hum is loud beside the drive and the Commons has only
+    /// the everywhere-hum; and a part the ship does not have leaves its source silent. Until then the
+    /// sources stood where the removed seed ship had its stern, 1.2 km from the home, where nothing is.
+    /// Seen red (2026-12-22, on GitHub, run 51083793620) with the old hand-placed spot: "main_drive at
+    /// (42.0, 3.0, 1215.0) is behind every place aboard (the last ends at x 660)".
     #[test]
-    fn the_shipped_hum_rises_toward_the_stern() {
-        let lib = MusicLibrary::load(&std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data")).unwrap();
-        let at = |z: f64| hum_place(&lib.hum, (60.0, 1.7, z), 0, None).level_db;
-        assert!(at(50.0) < 0.1, "the Commons: {}", at(50.0));
-        assert!(at(1000.0) < at(1120.0) && at(1120.0) < at(1185.0), "rising toward the stern: {} {} {}", at(1000.0), at(1120.0), at(1185.0));
-        assert!(at(1185.0) > 6.0, "loud at the street's end: {}", at(1185.0));
+    fn bug_616_the_hum_rises_toward_the_ships_own_stern() {
+        let data = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
+        let mut lib = MusicLibrary::load(&data).unwrap();
+        place_hum(&data, &mut lib.hum);
+        let ship = humanity_ship::ship_structure::ShipStructure::load_ship_file(&data).expect("the world ship's places");
+        let aft = ship.zones.iter().map(|z| f64::from(z.origin.0 + z.body.width)).fold(f64::MIN, f64::max);
+        for s in &lib.hum.sources {
+            let at = s.position.unwrap_or_else(|| panic!("{} stands at {}, a part of the ship", s.id, s.part));
+            assert!(at.0 > aft, "{} at {at:?} is behind every place aboard (the last ends at x {aft})", s.id);
+            let beside = hum_place(&lib.hum, (at.0 - 20.0, at.1, at.2), 0, None).level_db;
+            assert!(beside > 6.0, "loud beside {}: {beside} dB", s.id);
+        }
+        let commons = ship.guest_spawn().expect("the ship has a Commons");
+        let there = hum_place(&lib.hum, (commons.x as f64, commons.y as f64, commons.z as f64), 0, None).level_db;
+        assert!(there.abs() < 0.1, "the Commons has only the everywhere-hum: {there} dB");
+
+        lib.hum.sources[0].part = "no_such_part".into();
+        place_hum(&data, &mut lib.hum);
+        assert_eq!(lib.hum.sources[0].position, None, "a part the ship does not have has no place");
     }
 }

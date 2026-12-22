@@ -25,14 +25,20 @@ use crate::dsp::{db_to_amp, Lfo, Phasor, Smoother, Svf, SvfCoefs};
 use crate::rng::Rng;
 use crate::tuning::note_hz_f64;
 
-/// One hum source: a drive, a reactor pair, life support fans. Positions are SHIP metres (the frame
-/// of data/blueprints/ship_structure.ron: y up, the origin at plot p1's corner).
+/// One hum source: a drive, a reactor pair, life support fans. It names a PART of the ship, never a
+/// place, so the hum moves with the ship (BUG-616, 2026-12-22: places written by hand stayed at the
+/// stern of a ship that was gone).
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct HumSource {
     pub id: String,
     /// What it is ("drive", "reactor", "fans"), for people reading the file and the Dev page.
     pub kind: String,
-    pub position: (f64, f64, f64),
+    /// The part's id in the world ship's plan (`humanity_ship::ship_gen::Part::id`).
+    pub part: String,
+    /// Where that part stands, in ship metres (y up, the frame the ship's places are in): put here by
+    /// [`HumSources::place`], never by the file. A source with none is silent.
+    #[serde(skip)]
+    pub position: Option<(f64, f64, f64)>,
     /// How loud it is at 4 m, as power over the ship's everywhere-hum (16 is +12 dB there).
     pub strength: f32,
     /// How much it darkens the hum and lifts its lowest resonances near it, 0..1.
@@ -100,6 +106,17 @@ impl Default for HumSources {
     }
 }
 
+impl HumSources {
+    /// Put each source where its part stands (`at`: a part's id to ship metres). The parts nobody
+    /// knows come back, and their sources are silent.
+    pub fn place(&mut self, at: impl Fn(&str) -> Option<(f64, f64, f64)>) -> Vec<String> {
+        for s in &mut self.sources {
+            s.position = at(&s.part);
+        }
+        self.sources.iter().filter(|s| s.position.is_none()).map(|s| s.part.clone()).collect()
+    }
+}
+
 /// The hum's shape at a place: its level against the ship's everywhere-hum (dB) and how near a
 /// source it is (0 far .. 1 right beside one; it darkens the hum).
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -118,7 +135,8 @@ pub fn hum_place(sources: &HumSources, listener: (f64, f64, f64), walls: u32, ro
     let mut power = 0.0f32;
     let mut dark = 0.0f32;
     for s in &sources.sources {
-        let (dx, dy, dz) = (s.position.0 - listener.0, s.position.1 - listener.1, s.position.2 - listener.2);
+        let Some((x, y, z)) = s.position else { continue };
+        let (dx, dy, dz) = (x - listener.0, y - listener.1, z - listener.2);
         let d = (dx * dx + dy * dy + dz * dz).sqrt().max(4.0) as f32;
         let p = s.strength.max(0.0) * (4.0 / d).powi(2) * wall;
         power += p;

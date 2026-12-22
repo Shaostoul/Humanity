@@ -1,7 +1,6 @@
 // Which mood plays where and when aboard (docs/design/music.md, sections 7 and 8). The most specific
 // matching rule wins: a room (4) beats a zone (2) beats the hours alone (1); a rule with both adds
-// them. Zone purposes are data/blueprints/ship_structure.ron's (residence, commons, street, bay,
-// agriculture, corridor); a room matches when its id or its type (a data/rooms.ron key) contains the word. Hours are the ship's
+// them. Zone purposes are the generated ship's places' (`ShipZone::purpose`, crates/humanity-ship); a room matches when its id or its type (a data/rooms.ron key) contains the word. Hours are the ship's
 // day on a 24-hour dial and wrap past midnight.
 Places(
     default_mood: "mothership_calm",

@@ -37,7 +37,7 @@ pub const HISTORY_MOST: usize = 50;
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum Item {
-    /// A written piece: its id in `data/music/scores/index.ron`, or an imported file's (`own:`).
+    /// A written piece: its id in `data/music/scores/index.ron`, or an imported file's (`own_`).
     Written { id: String },
     /// One composed piece: fixed and reproducible, `minutes` long.
     Composed {

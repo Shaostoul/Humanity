@@ -357,6 +357,15 @@ fn the_score_ducks_quickly_and_comes_back_slowly() {
     assert!((six + 6.0).abs() < 0.2, "the world behind a page: -6 dB ({six:.2} dB)");
 }
 
+/// The shipped music with every hum source standing at `DRIVE` (the game puts them at their parts
+/// of the ship, src/engine/music.rs `place_hum`).
+fn with_a_drive() -> crate::MusicLibrary {
+    let mut lib = shipped();
+    assert!(lib.hum.place(|_| Some(DRIVE)).is_empty());
+    lib
+}
+const DRIVE: (f64, f64, f64) = (42.0, 3.0, 1215.0);
+
 /// THE HUM: silent off the ship (it fades out), at the ambient category's loudness in an open space
 /// at gain 1, softer in a cabin than in the Commons, louder and darker near the drive at the stern
 /// (data/audio/hum_sources.ron), with its resonances on the key's root and fifth at A = 432 (D2 72.08
@@ -368,7 +377,7 @@ fn the_score_ducks_quickly_and_comes_back_slowly() {
 #[test]
 fn the_hum_is_silent_off_ship_and_louder_near_the_drive() {
     let _heavy = heavy();
-    let lib = shipped();
+    let lib = with_a_drive();
     let targets = LoudnessTargets::load(&data_dir()).unwrap();
     let commons = hum_place(&lib.hum, (90.0, 1.7, 50.0), 0, Some(2000.0));
     let cabin = hum_place(&lib.hum, (82.0, 1.7, 100.0), 1, Some(25.0));
@@ -376,6 +385,10 @@ fn the_hum_is_silent_off_ship_and_louder_near_the_drive() {
     assert!(commons.level_db.abs() < 0.1, "the Commons is the reference: {:?}", commons);
     assert!(cabin.level_db < commons.level_db - 3.0, "a cabin is softer: {:?}", cabin);
     assert!(stern.level_db > commons.level_db + 6.0 && stern.nearness > 0.5, "the stern is louder and darker: {:?}", stern);
+    // A part the ship does not have is named, and its source is silent where it stood.
+    let mut none = lib.hum.clone();
+    assert_eq!(none.place(|_| None).len(), lib.hum.sources.len(), "every part without a place is named");
+    assert_eq!(hum_place(&none, (42.0, 1.7, 1190.0), 0, None).level_db, 0.0, "a source with no place is silent");
 
     let bed = |place: HumPlace, aboard: bool, secs: f64| {
         let mut b = BedEngine::new(RATE, 3, BedContext { aboard, place, ..Default::default() });
