@@ -162,6 +162,7 @@ const reach = require(path.join(WEB, "shared", "reach.js"));
 const fp = require(path.join(WEB, "shared", "friend-pass.js"));
 const W = require(path.join(WEB, "shared", "warnings.js"));
 const report = require(path.join(WEB, "shared", "report.js"));
+const EN = JSON.parse(fs.readFileSync(path.join(ROOT, "data", "i18n", "en.json"), "utf8"));
 const SHIPPED_PRESETS = JSON.parse(fs.readFileSync(path.join(ROOT, "data", "gui", "safety_presets.json"), "utf8"));
 const SHIPPED_WARNINGS = JSON.parse(fs.readFileSync(path.join(ROOT, "data", "safety", "warnings.json"), "utf8"));
 // What kind of file a file is (2026-10-17, /shared/file-risk.js): the shipped list, served to the page, so
@@ -1703,7 +1704,6 @@ test("the settings page refuses the recovery phrase while the setup is on, sayin
   // Its names are protected.js's own.
   const page = loadSettingsPage(fakeStorage());
   assert.equal(page.ctx.SETTINGS_PROTECTED_KEY, P.PROTECTED_STORAGE_KEY, "the same storage key");
-  assert.equal(page.ctx.SETTINGS_PHRASE_NEEDS_PIN, P.PROTECTED_LABELS.phrase_needs_pin, "the same line");
   assert.equal(page.ctx.SETTINGS_PRESETS_URL, P.PROTECTED_PRESETS_URL, "the same preset file");
   // It reads the setup as protected.js does: off only when nothing is kept or it says it is off.
   const raws = [null, "", '{"on":false}', "{}", "null", "[]", "garbage{", '"x"', JSON.stringify(P.protectedStateNew(PRESET, null, [], ME))];
@@ -1750,6 +1750,14 @@ test("the settings page refuses the recovery phrase while the setup is on, sayin
   await ap.ctx.settingsOpenSeed();
   assert.ok(ap.calls.fetches.includes(P.PROTECTED_PRESETS_URL), "the page asked for the preset file");
   assert.deepEqual(ap.lines(), ["Altered words for the PIN line."], "the file's own label wins");
+
+  // A file with no such label: the line is protected.js's own, asked for by its key.
+  const bare = clone(SHIPPED_PRESETS);
+  delete bare.presets[0].labels;
+  const bp = loadSettingsPage(storage, bare);
+  await bp.ctx.settingsOpenSeed();
+  assert.deepEqual(bp.lines(), ["protected.phrase_needs_pin"], "the line's key (this page's i18n here gives the key back)");
+  assert.equal(EN.protected.phrase_needs_pin, P.PROTECTED_LABELS.phrase_needs_pin, "whose words are protected.js's");
 });
 
 // ── 20. Forgot the PIN: only the setup's own identity ────────────────────

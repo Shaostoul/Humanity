@@ -22,7 +22,8 @@
   // The recovery-phrase guard's words (/shared/warnings.js), said when "Also post in chat" is held
   // back by it, as the chat says them for anything it holds back.
   const WARN = typeof module === 'object' && module && module.exports ? require('../shared/warnings.js') : root;
-  const PHRASE_HELD = (WARN && WARN.PHRASE_GUARD_SENTENCE) || 'it holds your recovery phrase.';
+  /** Read when it is shown, in the person's language. */
+  const phraseHeld = () => (WARN && WARN.PHRASE_GUARD_SENTENCE) || wordsOf('chat.warnings.guard_line');
   /** A word by its key (data/i18n/en.json), or the key where no words are loaded. */
   const T = (k) => (root && root.i18n && typeof root.i18n.t === 'function' ? root.i18n.t(k) : k);
   // The rest of the page's words, by key too, English where no words are loaded (files-edit.js).
@@ -402,7 +403,7 @@
       const content = postText(item, env.origin);
       let held = null;
       try { held = typeof env.phraseIn === 'function' ? await env.phraseIn([content]) : null; } catch (e) { held = null; }
-      if (held === true) return not(PHRASE_HELD);
+      if (held === true) return not(phraseHeld());
       if (held !== false) return not(POST_WORDS.cannotCheck);
       const timestamp = nextPostTimestamp();
       let sig = null;

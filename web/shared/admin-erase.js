@@ -30,17 +30,15 @@
   // never offered it.
   const ADMIN_ERASE_ROLES = ['admin', 'owner'];
 
-  // The action's name in the member menu and the voice modal, and the
-  // confirm's button.
-  const ADMIN_ERASE_LABEL = 'Erase their data';
-  const ADMIN_ERASE_BUTTON = 'Erase';
-  const ADMIN_ERASE_TYPE_LABEL = 'Type their name exactly to confirm';
-
-  // What the erased person's client says instead of the self-erase words (10i).
-  const ERASED_BY_ADMIN_WORDS = 'A server admin erased your data from this server. Local data on your own devices is untouched.';
-  // The login screen's note after it: the same words, then what pressing Enter
-  // does there, which is what the self-erase note says too (BUG-135).
-  const ERASED_BY_ADMIN_NOTE = ERASED_BY_ADMIN_WORDS + ' Pressing Enter signs you up again as a new account on this server.';
+  /** A word by its key: the page's own i18n, or the English table where there is none (the tests). */
+  function say(key, vars) {
+    if (root.i18n && typeof root.i18n.t === 'function') return root.i18n.t(key, vars);
+    let cur = root.HOS_I18N_EN;
+    if (!cur && typeof module === 'object' && module && module.exports) cur = require('../../data/i18n/en.json');
+    for (const part of key.split('.')) cur = cur && typeof cur === 'object' ? cur[part] : undefined;
+    if (typeof cur !== 'string') return key;
+    return cur.replace(/\{\{(\w+)\}\}/g, (m, name) => (vars && vars[name] !== undefined ? String(vars[name]) : m));
+  }
 
   function adminEraseRoleNorm(role) {
     return String(role == null ? '' : role).trim().toLowerCase();
@@ -76,13 +74,7 @@
    * sign the withdrawal their own erase carries.
    */
   function adminEraseConfirmText(name) {
-    return 'This deletes everything this server stores about ' + String(name == null ? '' : name)
-      + ': their messages, profile, uploads, membership and settings. Reports, bans and mutes about'
-      + ' them are kept, as when someone erases their own account. It cannot be undone. Their profile'
-      + ' stays on the servers this one is linked with, because only their own app can take it off'
-      + ' there. It does'
-      + ' not touch anything on their own devices, and it does not stop them joining again (ban them'
-      + ' too for that).';
+    return say('chat.admin_erase.confirm', { name: String(name == null ? '' : name) });
   }
 
   /** Does the typed name, trimmed, match their registered name exactly (letter case too)? */
@@ -117,7 +109,7 @@
   function adminEraseShownName(name) {
     const n = typeof name === 'string' ? name.trim() : '';
     const K = (typeof globalThis !== 'undefined' && globalThis.HosKeyCard) || (typeof require === 'function' ? (() => { try { return require('./key-card.js'); } catch (_) { return null; } })() : null);
-    return n && K && typeof K.honestName === 'function' && K.honestName(n) ? n : 'this person';
+    return n && K && typeof K.honestName === 'function' && K.honestName(n) ? n : say('chat.admin_erase.this_person');
   }
 
   /** Did part of the erase fail? `partial`, or a `<table>_FAILED` row. */
@@ -135,13 +127,8 @@
     const m = msg || {};
     const name = adminEraseShownName(m.name);
     const rows = adminEraseReceiptRows(m.receipt);
-    const summary = rows.length ? rows.map(([label, n]) => label + ': ' + n).join(', ') : 'nothing was stored';
-    if (adminErasePartial(m)) {
-      return 'The erase of ' + name + "'s data did not finish: part of it failed (" + summary + '). '
-        + 'Use ' + ADMIN_ERASE_LABEL + ' again to finish it.';
-    }
-    return 'Erased ' + name + "'s data from this server (" + summary + '). '
-      + 'Anything on their own devices is untouched.';
+    const summary = rows.length ? rows.map(([label, n]) => label + ': ' + n).join(', ') : say('chat.admin_erase.nothing_stored');
+    return say(adminErasePartial(m) ? 'chat.admin_erase.receipt_partial' : 'chat.admin_erase.receipt', { name, summary });
   }
 
   /**
@@ -157,11 +144,22 @@
   }
 
   const api = {
-    ADMIN_ERASE_ROLES, ADMIN_ERASE_LABEL, ADMIN_ERASE_BUTTON, ADMIN_ERASE_TYPE_LABEL,
-    ERASED_BY_ADMIN_WORDS, ERASED_BY_ADMIN_NOTE,
+    ADMIN_ERASE_ROLES,
+    // The words, by key (data/i18n/en.json), each read when it is shown, never once at load, so
+    // choosing another language changes them.
+    // The action's name in the member menu and the voice modal, and the confirm's button.
+    get ADMIN_ERASE_LABEL() { return say('chat.admin_erase.action'); },
+    get ADMIN_ERASE_BUTTON() { return say('server_settings.admin_erase.erase'); },
+    get ADMIN_ERASE_TYPE_LABEL() { return say('owner.confirm'); },
+    // What the erased person's client says instead of the self-erase words (10i).
+    get ERASED_BY_ADMIN_WORDS() { return say('chat.admin_erase.by_admin'); },
+    // The login screen's note after it: the same words, then what pressing Enter
+    // does there, which is what the self-erase note says too (BUG-135).
+    get ERASED_BY_ADMIN_NOTE() { return say('chat.admin_erase.by_admin_note'); },
     adminEraseIsAdminRole, adminEraseOffered, adminEraseConfirmText, adminEraseNameMatches,
     adminEraseFrame, adminEraseReceiptRows, adminErasePartial, adminEraseReceiptText, erasedKindOf,
   };
   if (typeof module === 'object' && module && module.exports) module.exports = api;
-  else Object.assign(root, api);
+  // The getters themselves go on window (Object.assign would read each word once, now).
+  else Object.defineProperties(root, Object.getOwnPropertyDescriptors(api));
 })(typeof globalThis !== 'undefined' ? globalThis : this);

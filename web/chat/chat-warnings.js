@@ -314,7 +314,15 @@ async function recoveryPhraseIn(texts) {
 
 /** Say that a send was stopped, in the message area. `what` names it when it was not the composer (e.g. "Your profile was not sent."). */
 function showPhraseGuardStop(what) {
-  const text = (what ? what + ' ' : '') + PHRASE_GUARD_SENTENCE;
+  const guard = PHRASE_GUARD_SENTENCE;
+  let text = guard;
+  if (what) {
+    // One sentence, then the other, joined as the language joins them; the guard's own words are
+    // in it whatever happens to the page's.
+    let both = '';
+    try { both = i18n.t('files.web.two_sentences', { first: what, second: guard }); } catch (e) { both = ''; }
+    text = typeof both === 'string' && both.includes(guard) ? both : what + ' ' + guard;
+  }
   if (typeof document === 'undefined' || typeof document.createElement !== 'function') return text;
   const el = document.createElement('div');
   el.className = 'message system phrase-guard-stop';

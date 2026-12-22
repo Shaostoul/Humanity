@@ -101,33 +101,51 @@
   // button and field labels the steps need that the file has no field for
   // (reported to the coordinator, 10h); a `labels` object in the preset, if
   // one is added, takes over each of them without a code change.
+  // Each is read by key (data/i18n/en.json) when it is shown, never once at
+  // load, so choosing another language changes it.
+
+  /** A word by its key: the page's own i18n, or the English table where there is none (the tests). */
+  function say(key, vars) {
+    if (root.i18n && typeof root.i18n.t === 'function') return root.i18n.t(key, vars);
+    let cur = root.HOS_I18N_EN;
+    if (!cur && typeof module === 'object' && module && module.exports) cur = require('../../data/i18n/en.json');
+    for (const part of key.split('.')) cur = cur && typeof cur === 'object' ? cur[part] : undefined;
+    if (typeof cur !== 'string') return key;
+    return cur.replace(/\{\{(\w+)\}\}/g, (m, name) => (vars && vars[name] !== undefined ? String(vars[name]) : m));
+  }
+
+  /** A label with its blanks left as the preset file writes them, "{min}", for protectedLabel to fill. */
+  function sayBlanks(key) {
+    return say(key, { min: '{min}', max: '{max}', seconds: '{seconds}' });
+  }
+
   const PROTECTED_LABELS = Object.freeze({
-    continue: 'Continue',
-    cancel: 'Cancel',
-    remove: 'Remove',
-    forgot: 'Forgot the PIN?',
-    pin: 'PIN',
-    pin_again: 'The same PIN again',
-    pin_rule: 'Use {min} to {max} digits, the same both times.',
-    pin_wrong: 'That PIN is not right.',
-    pin_wait: 'Too many wrong tries. Try again in {seconds} seconds.',
-    friends: 'Friends',
-    groups: 'Groups',
-    rooms: 'Voice rooms',
-    none: 'None.',
-    turn_off: 'Turn off the protected setup',
-    change_pin: 'Change the PIN',
-    show_rooms: 'Show public rooms',
-    hide_rooms: 'Hide public rooms',
-    pictures: 'Pictures and files from people who are not friends',
-    pictures_never: 'Not shown',
-    pictures_click: 'Shown after a click',
-    phrase: 'Recovery phrase',
-    phrase_wrong: 'That is not the recovery phrase of this identity.',
-    show_phrase: 'Show the recovery phrase',
-    phrase_needs_pin: 'While the protected setup is on, showing the recovery phrase or saving a backup of this identity needs the PIN. In the chat, open Safety and choose Show the recovery phrase.',
-    waiting_store: 'Waiting for your settings on this device to load.',
-    not_connected: 'Not connected, so the setting was not changed.',
+    get continue() { return say('onboarding.language_continue'); },
+    get cancel() { return say('common.cancel'); },
+    get remove() { return say('chat.transfer_rows.remove'); },
+    get forgot() { return say('protected.forgot'); },
+    get pin() { return say('protected.pin'); },
+    get pin_again() { return say('protected.pin_again'); },
+    get pin_rule() { return sayBlanks('protected.pin_rule'); },
+    get pin_wrong() { return say('protected.pin_wrong'); },
+    get pin_wait() { return sayBlanks('protected.pin_wait'); },
+    get friends() { return say('chat.people.friends'); },
+    get groups() { return say('chat.page.mode_groups'); },
+    get rooms() { return say('protected.rooms'); },
+    get none() { return say('protected.none'); },
+    get turn_off() { return say('protected.turn_off'); },
+    get change_pin() { return say('protected.change_pin'); },
+    get show_rooms() { return say('protected.show_rooms'); },
+    get hide_rooms() { return say('protected.hide_rooms'); },
+    get pictures() { return say('protected.pictures'); },
+    get pictures_never() { return say('protected.pictures_never'); },
+    get pictures_click() { return say('protected.pictures_click'); },
+    get phrase() { return say('identity.restore.tab_phrase'); },
+    get phrase_wrong() { return say('protected.phrase_wrong'); },
+    get show_phrase() { return say('protected.show_phrase'); },
+    get phrase_needs_pin() { return say('protected.phrase_needs_pin'); },
+    get waiting_store() { return say('chat.safety.warnings_waiting'); },
+    get not_connected() { return say('chat.safety.not_changed'); },
   });
 
   // ── The preset ──
