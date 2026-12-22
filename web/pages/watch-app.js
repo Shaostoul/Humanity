@@ -12,6 +12,12 @@
       const HEADER_BYTES = 9;
 
       const $ = (id) => document.getElementById(id);
+      /** Put words this script chose in `id`, in place of the page's own (its data-i18n key goes, or the
+       *  page's translation would put the page's words back over them). */
+      function put(id, words) {
+        $(id).removeAttribute('data-i18n');
+        $(id).textContent = words;
+      }
       const canvas = $('w-canvas');
       const ctx = canvas.getContext('2d');
 
@@ -35,12 +41,11 @@
       let decoding = false;
 
       function setStatus(live, detail) {
-        const badge = $('w-status');
-        badge.textContent = live ? 'LIVE' : 'OFFLINE';
-        badge.className = 'badge ' + (live ? 'badge-live' : 'badge-off');
+        put('w-status', live ? i18n.t('profile_links.badge') : i18n.t('watch.web.offline'));
+        $('w-status').className = 'badge ' + (live ? 'badge-live' : 'badge-off');
         $('w-msg').classList.toggle('hidden', live);
         $('w-stats').hidden = !live;
-        if (detail) $('w-msg-detail').textContent = detail;
+        if (detail) put('w-msg-detail', detail);
       }
 
       function paint(blob) {
@@ -63,7 +68,7 @@
       function updateStats() {
         $('s-frames').textContent = frames;
         const secs = Math.max(1, (Date.now() - startedAt) / 1000);
-        $('s-bitrate').textContent = Math.round(bytes * 8 / secs / 1000) + ' kbps';
+        $('s-bitrate').textContent = Math.round(bytes * 8 / secs / 1000) + ' kbps'; // i18n-exempt: a unit
       }
 
       function connect(id) {
@@ -80,8 +85,8 @@
             try {
               const v = JSON.parse(ev.data);
               if (v.ok === false) setStatus(false, v.error === 'not live'
-                ? id + ' is not streaming right now.'
-                : String(v.error || 'Stream unavailable.'));
+                ? i18n.t('watch.web.not_streaming', { name: id })
+                : String(v.error || i18n.t('watch.web.unavailable')));
             } catch (_) { /* ignore anything unparseable */ }
             return;
           }
@@ -104,8 +109,8 @@
           }
         };
 
-        socket.onclose = () => setStatus(false, 'The stream ended.');
-        socket.onerror = () => setStatus(false, 'Could not connect to the stream.');
+        socket.onclose = () => setStatus(false, i18n.t('watch.web.ended'));
+        socket.onerror = () => setStatus(false, i18n.t('watch.web.connect_failed'));
       }
 
       // ── Directory of what is live, refreshed every 10s ──
@@ -127,13 +132,13 @@
           const n = document.createElement('div'); n.className = 'n'; n.textContent = s.id;
           const t = document.createElement('div'); t.className = 't'; t.textContent = s.title || '';
           const v = document.createElement('div'); v.className = 'v';
-          v.textContent = s.viewers + ' watching';
+          v.textContent = i18n.t('watch.viewers', { n: s.viewers });
           // The stream's bound chat room (v0.1151): declared at go-live,
           // default #live-<name>. Shown so a viewer knows where the
           // conversation lives; the chat page is one tab away.
           if (s.chat) {
             const c = document.createElement('div'); c.className = 'v';
-            c.textContent = 'chat: ' + s.chat;
+            c.textContent = i18n.t('watch.web.chat_room', { channel: s.chat });
             v.append(document.createTextNode(' '));
             a.append(n, t, v, c);
           } else {
@@ -148,15 +153,15 @@
           const badge = $('w-viewers');
           badge.hidden = !mine;
           if (mine) {
-            badge.textContent = mine.viewers + ' watching';
-            $('w-sub').textContent = mine.title || ('Live from ' + streamId);
+            badge.textContent = i18n.t('watch.viewers', { n: mine.viewers });
+            put('w-sub', mine.title || i18n.t('watch.web.live_from', { name: streamId }));
           }
         }
       }
 
       if (streamId) {
-        $('w-title').textContent = streamId;
-        setStatus(false, 'Connecting...');
+        put('w-title', streamId);
+        setStatus(false, i18n.t('chat.left_panel.connecting'));
         connect(streamId);
       }
       refreshList();
