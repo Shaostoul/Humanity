@@ -23,16 +23,22 @@ use humanity_core::i18n::{t, tf};
 // before the move, and the `pub(crate)` half keeps
 // `crate::gui::pages::chat::NAME` resolving for callers outside this page.
 
-/// Group list, load, post, invite, leave, disband, and the peer-to-peer
+/// The open private group: loaded, refreshed and put on the screen. See
+/// `chat/p2p_group_load.rs`.
+mod p2p_group_load;
+pub(crate) use p2p_group_load::spawn_group_load;
+use p2p_group_load::poll_open_group;
+
+/// Group list, post, invite, leave, disband, and the peer-to-peer
 /// signed-object traffic. See `chat/p2p_groups.rs`.
 mod p2p_groups;
 pub(crate) use p2p_groups::{
     drain_p2p_loaders, handle_p2p_group_obj,
     invite_to_group, join_group_with_ticket, leave_p2p_group, refresh_p2p_groups,
-    spawn_group_load, spawn_groups_list_refresh,
+    spawn_groups_list_refresh,
 };
 use p2p_groups::{
-    disband_p2p_group, mint_and_copy_p2p_invite, poll_open_group, send_p2p_group_message,
+    disband_p2p_group, mint_and_copy_p2p_invite, send_p2p_group_message,
 };
 
 /// The left rail: DMs, Groups, Commons, Servers and the expanded server's

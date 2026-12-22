@@ -212,7 +212,7 @@ pub struct ChatArea {
     /// a copy yet (no epoch issued, or it isn't sealed to us).
     pub p2p_group_chat_epoch_key: Option<Vec<u8>>,
     /// Every epoch key read for the open group (epoch → key): what a light refresh opens the log
-    /// with (p2p_groups.rs `poll_open_group`). Cleared when another group opens.
+    /// with (p2p_group_load.rs `poll_open_group`). Cleared when another group opens.
     pub p2p_group_epoch_keys: std::collections::HashMap<u64, Vec<u8>>,
     /// When the open group was last loaded in full (roster, every key, the creator's re-key), as
     /// opposed to refreshed.

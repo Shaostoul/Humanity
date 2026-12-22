@@ -1,4 +1,4 @@
-//! BUG-NEW, 2026-12-21: the desktop's open group against a server on this machine's loopback
+//! BUG-612, 2026-12-21: the desktop's open group against a server on this machine's loopback
 //! address that answers a member's signed reads as the relay does. Every 2 seconds the app loaded
 //! the open group from nothing (four to six reads and every epoch key opened again), went on asking
 //! at that rate after the server had answered 429 with a time to wait, and drew an empty group when
@@ -164,7 +164,7 @@ impl Room {
 /// An open group is refreshed with two reads, and a whole load comes when someone joined or the
 /// half minute is over.
 #[test]
-fn bug_new_an_open_group_is_refreshed_with_two_reads() {
+fn bug_612_an_open_group_is_refreshed_with_two_reads() {
     let mut r = Room::open();
     assert_eq!(r.tick(), ["epochs", "group", "members", "messages"], "opened: loaded in full");
     assert_eq!(r.said(), ["Chapter one is up"]);
@@ -184,7 +184,7 @@ fn bug_new_an_open_group_is_refreshed_with_two_reads() {
 /// A new key issued while the group is open is taken up by the next refresh: what is said under it
 /// is read, what was said before stays readable, and this person's next message goes out under it.
 #[test]
-fn bug_new_a_refresh_takes_up_a_new_group_key() {
+fn bug_612_a_refresh_takes_up_a_new_group_key() {
     let mut r = Room::open();
     r.tick();
     r.new_key();
@@ -205,7 +205,7 @@ fn bug_new_a_refresh_takes_up_a_new_group_key() {
 /// The creator removes someone while a full load is on its way: the load's older key does not come
 /// back in place of the new one, which the person removed does not hold.
 #[test]
-fn bug_new_a_load_on_its_way_never_brings_an_older_group_key_back() {
+fn bug_612_a_load_on_its_way_never_brings_an_older_group_key_back() {
     let mut r = Room::open();
     r.tick();
     let gid = r.gid.clone();
@@ -225,7 +225,7 @@ fn bug_new_a_load_on_its_way_never_brings_an_older_group_key_back() {
 
 /// A server that answers 429 is asked nothing more until the time it gave is over.
 #[test]
-fn bug_new_the_open_group_waits_as_long_as_the_server_asks() {
+fn bug_612_the_open_group_waits_as_long_as_the_server_asks() {
     let mut r = Room::open();
     r.tick();
     r.held.lock().unwrap().refuse = Some((429, Some(50)));
@@ -246,7 +246,7 @@ fn bug_new_the_open_group_waits_as_long_as_the_server_asks() {
 /// A failed read never empties an open group, and a group that could not be read when it was opened
 /// says so instead of "no messages".
 #[test]
-fn bug_new_a_failed_read_keeps_the_open_group() {
+fn bug_612_a_failed_read_keeps_the_open_group() {
     let mut r = Room::open();
     r.tick();
     r.held.lock().unwrap().refuse = Some((500, None));
