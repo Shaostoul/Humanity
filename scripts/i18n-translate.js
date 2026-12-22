@@ -282,6 +282,30 @@ function checkLanguage(en, lang) {
   return bad;
 }
 
+/**
+ * A line of a longer text is known by its place ("topics/identity/body/2"), so one new paragraph
+ * moves every line after it. Give each line that only moved the translation its English had before,
+ * found by the English's fingerprint in the same file; returns the keys it filled.
+ */
+function followMoves(en, lang) {
+  const were = new Map();
+  for (const [key, made] of lang.made) {
+    const at = groupOf(key) + '#' + made;
+    if (lang.words.has(key) && !were.has(at)) were.set(at, lang.words.get(key));
+  }
+  const moved = [];
+  for (const [key, english] of en) {
+    if (lang.words.has(key) && state(key, en, lang) !== 'outdated') continue;
+    const made = fingerprint(english);
+    const text = were.get(groupOf(key) + '#' + made);
+    if (text === undefined) continue;
+    lang.words.set(key, text);
+    lang.made.set(key, made);
+    moved.push(key);
+  }
+  return moved;
+}
+
 /** Counts per group: { total, current, outdated, missing } and the keys of the last two. */
 function statusOf(en, lang) {
   const groups = new Map();
@@ -487,6 +511,11 @@ function main() {
   if (cmd === 'batch' || cmd === 'pairs') {
     if (!o.out) throw new Error('--out <dir> says where the files go');
     fs.mkdirSync(o.out, { recursive: true });
+    const moved = texts && cmd === 'batch' ? followMoves(en, lang) : [];
+    if (moved.length) {
+      save();
+      console.log(moved.length + ' line(s) had only moved within their file: their translation moved with them');
+    }
     const wanted = cmd === 'batch'
       ? [...en.keys()].filter((k) => !lang.words.has(k) || state(k, en, lang) === 'outdated')
       : (o.careful ? carefulKeys(en) : [...en.keys()]).filter((k) => lang.words.has(k) && state(k, en, lang) !== 'outdated');
@@ -555,4 +584,4 @@ function main() {
 if (require.main === module) {
   try { process.exitCode = main(); } catch (e) { console.error(e.message); process.exitCode = 2; }
 }
-module.exports = { textsEnglish, textsLoad, textsSave, docSections, flatten, load, serialize, problems, state, checkLanguage, statusOf, split, readAnswers, mergeAnswers, termReport, labelReport, inside, codes, DIR };
+module.exports = { followMoves, textsEnglish, textsLoad, textsSave, docSections, flatten, load, serialize, problems, state, checkLanguage, statusOf, split, readAnswers, mergeAnswers, termReport, labelReport, inside, codes, DIR };

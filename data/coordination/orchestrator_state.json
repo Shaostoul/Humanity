@@ -154,6 +154,31 @@
       "date": "2026-12-21",
       "decision": "scripts/verify-changed.js runs the two warnings ratchets only when Rust, a manifest, the toolchain or a cargo setting changed, or a file is gone. A docs-only push had waited about 40 minutes in the build queue for two compiles that could not have said anything new.",
       "why": "Fewer needless compiles for seven sessions sharing one PC; the ratchets still run for every change that can alter what rustc says, and GitHub's Verify runs them all."
+    },
+    {
+      "date": "2026-12-22",
+      "decision": "Animals on the mothership live in sections by kind (operator: \"Maybe we should grid the drum and assign sections to various animals? What livestock animals can share a living area and which can't?\"). The fleet-design lane sources a table of which kinds can share and plans the sections on the home grid's cells, as data. Its first size: three hens a home, about 500 sheep and goats a ring on the parks' grass, cattle later on their own pasture. Headline answers go to him before anything is built.",
+      "why": "Livestock is the resilience plants alone can't give (master plan 1.3), and some kinds make each other ill."
+    },
+    {
+      "date": "2026-12-22",
+      "decision": "A gene vault in every ring and every disc (operator: \"We should add a genetic vault to ever mothership ring and disc containing the DNA of all the creatures of Earth. Heavily shielded from radiation and damage. Top tier materials\"). Same lane, design first: DNA alone does not bring a species back, so the plan says what else is stored (seeds, spores, cells), sizes the shield for centuries of dose, and uses solids, because shield water is ruled out (master plan 1.16).",
+      "why": "Any one ring or disc lost must not lose a species."
+    },
+    {
+      "date": "2026-12-22",
+      "decision": "The ship's air fails only from a cause, never by itself (settles question 2 of ship-life-support.md 12.10), and the ship is designed to seal (operator: \"Like shutters or something that can seal the area in the event of decompression?\"): home, underside halls, a section of a ring, the ring, the disc. Same lane, design first.",
+      "why": "On a server a random failure would hit everyone at once. A ring holds so much air that small rooms, not whole rings, are what a hole empties quickly."
+    },
+    {
+      "date": "2026-12-22",
+      "decision": "Alien invasions will happen, by endlessly varied species (operator: \"An alien invasion is an event that'll happen. Including of infinite different alien species. From techy to animalistic to demons to whatever else we can dream up.\"). A session for its plan is offered to him as a card (task_67e2f3c9); nothing starts until he starts it. Species are data built from parts, never one fixed race.",
+      "why": "It follows his 2026-11-14 combat direction: humans together against non-humans."
+    },
+    {
+      "date": "2026-12-22",
+      "decision": "Lanes run the engine's full tests on GitHub when this PC's build line is long: docs/ai/builds.md, \"When the build line is long\". First used by the Grok lane, then for the orchestrator's own push (run 51008800296).",
+      "why": "One 20 GB test compile fits on the PC at a time, and four sessions were waiting for it."
     }
   ],
   "active_scopes_to_avoid": [
@@ -197,6 +222,6 @@
     "2026-12-16 BUG-525 (operator's call): bring increment 4 of docs/design/files-showcase.md forward (smaller copies) so public visitors can really be limited to previews, or leave the tick removed until then."
   ],
   "how_to_resume": "1. `just brief` (version/CI/signing). 2. docs/PRIORITIES.md \"Active focus\" - the top item is fully specified, start implementing rather than investigating. 3. This file for WHY. Note the ONE-GPU rule: `tasklist //FI \"IMAGENAME eq HumanityOS.exe\"` before booting any rig, and never boot beside the operator instance.",
-  "last_updated": "2026-12-21",
+  "last_updated": "2026-12-22",
   "serialization_convention": "Write this file with JSON.stringify(state, null, 2) - two-space indent, the file's actual format (this note said one-space until 2026-10-12, while the file had two; a one-space write re-indented 640 lines). Two sessions serializing with different indents re-churned 800-line diffs against each other (2026-08-29); match this or the diff noise returns."
 }

@@ -319,6 +319,10 @@ title, and that the English original is the one that counts (`library.translated
 The chat's command list on the website (`data/commands.json`) is among them: its labels change, what
 each one does never.
 
+A line of such a file is known by its place, so a paragraph added near the top of a help topic moves
+every one below it, and until the next `batch` those show in English. `batch` puts back each line
+that only moved, found by its English's fingerprint, and hands out only what is really new or changed.
+
 **The words that keep a person safe** are among them, and first after the help: the reasons for a
 report, the warnings under messages, the warnings about files, help outside the server and the
 protected setup (`data/safety/`, `data/gui/safety_presets.json`). Only their words change with the

@@ -94,39 +94,6 @@ put right (its Chinese then shows as outdated until it is translated again):
 - The Accord's closing line ends in a stray ", Michael Boisson" (check how the Accord is versioned
   and hashed before touching it).
 
-### 2026-12-21, "Colony shows two colonies, Earth and the mothership, each a file in data/colonies/" (colonies.md rung 1)
-
-What a person sees: buttons at the top of Colony (under Play) name the colonies, the mothership
-first and marked (your home), then Earth. The mothership's cards are as before; Earth's are where
-your home is (not here), the planet (12,742 km across, gravity 1.00 times Earth's, a 24-hour day,
-read from the game's own data/planets/earth.ron) and the way to the Map. On a phone the page now
-shows what reads only data files instead of a notice alone. The website's /colony has the same
-buttons. A new colony is a new file in data/colonies/ and its words (Notepad). Updated in the
-commit: docs/design/colonies.md (new), top-menu-and-game-pages.md section 10, in-app-ops.md, the
-design README, FEATURES.md, the in-app help's Colony topic and docs/user/every-page.md (with its
-Library copy). Out of date: none found (a search of docs/user, docs/admin, data/help and
-docs/OVERVIEW.md for the Colony page found no other page that describes it). Rungs 2 and 3 (the same
-day): with Earth chosen, a wide card, "What things really cost", lists 38 goods by kind with their real
-prices and what the world and the United States produce in a year; pressing a row shows what each number
-counts and where it comes from (`data/market/earth.json`, read again by `node scripts/market-data.js`).
-
-### 2026-12-21, "The server holds your name, both apps show and change it, and a command is never a message" (BUG-606 to BUG-610, GitHub #87 to #91)
-
-What a person sees, in both apps: in a room the empty message box says the name a line goes out
-under ("Post as Ada in #general"). Settings > Account changes the name on the server at once
-(letters, numbers, - and _, up to 24; a space becomes a dash), or `/nick NAME` typed in a room does;
-the old name stays theirs and their old messages show the new one; a refusal says why and changes
-nothing. The desktop asks every server it is connected to and shows each one's answer. On the
-website: the account button at the top of Chat shows the name; Settings > Account shows the real
-public key and has Replace Identity (the desktop's "Generate New Identity"); Clear Data and Erase say
-the key stays on the device. A typed command is no longer drawn as a message; one that does not exist
-is not sent; and in a direct message, a group or an organisation's chat a command is stopped instead
-of being sent to the people there. The help window, the website's Settings and `/help` all list the
-same commands, from data/chat_commands.json. docs/design/accounts-on-a-server.md (2.2, 2.7, 3 and 4)
-and docs/FEATURES.md and docs/ai/onboarding.md were updated in the commit. To update:
-data/help/topics.json's Chat and Settings topics, if they should say where the name is changed and
-what `/nick` does; a glossary or how-to that says a name is chosen once, when you connect.
-
 ### 2026-12-18, the home and ship design docs: fold the overlaps (the operator's ask)
 
 Not a code landing: a cleanup the operator asked for. When the home pod landing (3ee6b2c90) had to
