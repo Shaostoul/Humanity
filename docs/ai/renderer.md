@@ -9,7 +9,7 @@ version of each rule.
 
 **What the renderer lacks and the order to build it** (anti-aliasing and upscaling first, then
 reflections, then skin and cloth): `docs/design/renderer-roadmap.md`. Its section 1 lists the limits
-every new pass lives in: 15 of the 16 sampled textures a stage already bound (recounted 2026-12-11) in the megashader, 6 of
+every new pass lives in: 14 of the 16 sampled textures a stage already bound (recounted 2026-12-22) in the megashader, 6 of
 8 storage buffers, 32 bytes of colour targets a pass, no sampler LOD bias in wgpu, ray queries
 only behind wgpu's experimental feature (wgpu 30 offers `EXPERIMENTAL_RAY_QUERY` on DirectX 12 too,
 given ray tracing tier 1.1 and shader model 6.5: wgpu-hal 30.0.2 `dx12/adapter.rs`; wgpu 24 had it
@@ -201,8 +201,9 @@ just merge chores (`docs/ai/orchestrator.md`, section 4).
 
 ## The plant impostors: a scene pipeline of its own beside the megashader (2026-12-21)
 
-- **The megashader binds 15 of its 16 sampled textures** (group 0 holds 4, group 3 holds 11); the
-  ship generator's rung 3b takes the sixteenth. The far gardens' pictures (`renderer/plant_impostors.rs`,
+- **The megashader bound 15 of its 16 sampled textures when this was built** (14 since 2026-12-22:
+  the ship generator's rung 3b, expected to take the sixteenth, dropped two unread tables and added
+  one). The far gardens' pictures (`renderer/plant_impostors.rs`,
   design `docs/design/plant-impostors.md`) therefore have their own pipeline, layout
   `[camera group 0, their group 1]`, drawn in a pass of their own straight after `render_scene_onto`
   (`gpu.impostors`). The next step for the megashader's ceiling is texture binding arrays.

@@ -80,6 +80,18 @@ pub enum VaultsRun {
     Round { streets_per_vault: u32 },
 }
 
+/// What faces the open bow above the grass: the fore edge wall of the train's first ring (written
+/// `front: Glazed`; master plan 1.19 and 1.21, question 40).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum Front {
+    /// A steel edge wall, as every other end of a ring has.
+    Steel,
+    /// Glazed like the roof, with a promenade along it: from a ring, the only view of whatever the
+    /// open bow faces (a planet, a star). The operator, 2026-12-20: "I definitely want to keep
+    /// this. Great idea."
+    Glazed,
+}
+
 /// What a band's roof is made of (written
 /// `Vaults(runs: Round(streets_per_vault: 3), rise_m: 36.0, spring_m: 30.0)`).
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
@@ -93,7 +105,7 @@ pub enum RingShape {
     /// Flat end caps held like a wheel; the air reaches the axis.
     Drum,
     /// A ribbed glass roof close to the floor; the ring's ends open (master plan 3.21).
-    Band { roof: Roof },
+    Band { roof: Roof, front: Front },
 }
 
 impl RingShape {
@@ -101,8 +113,13 @@ impl RingShape {
     pub fn vaults(&self) -> Option<Vaults> {
         match self {
             RingShape::Drum => None,
-            RingShape::Band { roof: Roof::Vaults { runs, rise_m, spring_m } } => Some(Vaults { runs: *runs, rise_m: *rise_m, spring_m: *spring_m }),
+            RingShape::Band { roof: Roof::Vaults { runs, rise_m, spring_m }, .. } => Some(Vaults { runs: *runs, rise_m: *rise_m, spring_m: *spring_m }),
         }
+    }
+
+    /// Whether the first ring's front wall is glazed.
+    pub fn glazed_front(&self) -> bool {
+        matches!(self, RingShape::Band { front: Front::Glazed, .. })
     }
 }
 
@@ -211,7 +228,7 @@ impl Order {
 }
 
 /// RON for one field's value on one line, as an order file writes it: `Radius(250.0)`,
-/// `Band(roof: Vaults(runs: Round(streets_per_vault: 3), rise_m: 36.0, spring_m: 30.0))`.
+/// `Band(roof: Vaults(runs: Round(streets_per_vault: 3), rise_m: 36.0, spring_m: 30.0), front: Glazed)`.
 fn one_line<T: Serialize>(v: &T) -> Result<String, String> {
     let s = ron::to_string(v).map_err(|e| e.to_string())?;
     // ron's compact form writes `a:1,b:2`; space it the way the files are written. It also writes
@@ -366,6 +383,10 @@ pub struct StructureRules {
     pub roof_arch_width_m: f64,
     pub roof_arch_depth_m: f64,
     pub roof_arch_wall_m: f64,
+    /// How far a glazed front wall (`Front::Glazed`) bows out at its middle, over its height: its
+    /// upright bars bend with the air's push, so it stretches them as it does the roof's ribs, and
+    /// they stay slim (`sizing::front_wall` sizes them).
+    pub front_bow_of_height: f64,
 }
 
 /// The tram's lines along the big rings, under the floor (home-grid.md section 12.6).
@@ -383,6 +404,26 @@ pub struct TramRules {
     pub stop_every_pairs: u64,
     /// A line's width, both tracks.
     pub width_m: f64,
+}
+
+/// The underside's other ways on the rings with trams (home-grid.md sections 12.5 to 12.9). The
+/// data's comments say where each number comes from.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct UndersideWays {
+    /// The fire walls along both edges of every hangar hall.
+    pub fire_wall_m: f64,
+    /// The strip of the middle hall the round tram line takes.
+    pub round_line_m: f64,
+    /// The road along the edge of every hall, both its lanes, and its speed limit.
+    pub hall_road_m: f64,
+    pub hall_road_kmh: f64,
+    /// A lane under a cross path without a tram, the footway beside it, and its speed limit.
+    pub axis_lane_m: f64,
+    pub axis_footway_m: f64,
+    pub axis_lane_kmh: f64,
+    /// The shafts up the edge wall to the lifts to the axis.
+    pub edge_lift_m: f64,
 }
 
 /// Power and heat per sector ring.
@@ -472,6 +513,7 @@ pub struct GenRules {
     pub hull_materials: Vec<HullMaterial>,
     pub structure: StructureRules,
     pub trams: TramRules,
+    pub underside_ways: UndersideWays,
     pub power: PowerRules,
     pub air: AirRules,
     pub discs: DiscRules,
@@ -642,6 +684,9 @@ pub enum Shape {
     /// `count` bars spaced evenly round the axis, each running `x0` to `x1` along it and `r_in` to
     /// `r_out` out from it, `width_m` across: stringers, cross paths, tram lines, spokes, spoke lifts.
     BarsAround { x0: f64, x1: f64, r_in: f64, r_out: f64, count: u64, width_m: f64 },
+    /// Bars under some of a ring's `of` cross paths, `paths` counted round from the lowest (0), each
+    /// `x0` to `x1` along the axis: the underside's lanes, between the tram's lines.
+    UnderPaths { x0: f64, x1: f64, r_in: f64, r_out: f64, width_m: f64, of: u64, paths: Vec<u64> },
     /// Posts `width_m` square from `r_in` to `r_out`, `count_around` evenly round the axis (the
     /// first `phase` radians round from the cut plane, the way the floor's cells are counted) and
     /// `count_along` along it, `pitch_m` apart, the first centred on `x0`: a band roof's columns.
@@ -660,6 +705,13 @@ pub enum Shape {
     /// `spring_r` and each rising `rise_m` toward the axis at its middle, meeting where `layout`
     /// says (which also says which way they run).
     Vaults { x0: f64, x1: f64, spring_r: f64, rise_m: f64, layout: VaultLayout },
+    /// The first ring's glass front wall (`Front::Glazed`): panes from `r_in` to `r_out` out from
+    /// the axis all the way round, meeting the ring at `x` top and bottom and bowed `bow_m` toward
+    /// the bow (-x) at their middle, a circular arch.
+    FrontGlass { x: f64, r_in: f64, r_out: f64, bow_m: f64 },
+    /// Its bars: `count` round bars `width_m` across, upright, one every `pitch_m` round at `r_out`
+    /// (the grass) from straight down, each following the glass `gap_m` outside it.
+    FrontBars { x: f64, r_in: f64, r_out: f64, bow_m: f64, pitch_m: f64, count: u64, width_m: f64, gap_m: f64 },
     /// A band roof's ribs or deep arches: `count` arches `width_m` across and `depth_m` deep,
     /// `pitch_m` apart from `first_m` (the first's near side), each arching over every vault of a
     /// roof laid out as `layout` (springing at `spring_r`, rising `rise_m`) on the axis side of
@@ -793,6 +845,11 @@ pub struct ShipPlan {
 }
 
 impl ShipPlan {
+    /// Which of the ship's rings a part belongs to (its id is the ring's, a dot and its own).
+    pub fn ring_of(&self, part_id: &str) -> Option<usize> {
+        self.rings.iter().position(|r| part_id.strip_prefix(r.id.as_str()).is_some_and(|rest| rest.starts_with('.')))
+    }
+
     /// Every part's extent along the axis and out from it: (x0, x1, r_max).
     pub fn extent(&self) -> (f64, f64, f64) {
         let mut x0 = f64::MAX;

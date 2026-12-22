@@ -9,7 +9,7 @@
 //! REGISTERS and REWRITES material slots (add_material*, update_material*,
 //! bark_material - short functions that push or patch a `Material`), and it
 //! BUILDS the group-3 bind groups those slots carry. The second is where all
-//! the length is: three functions, each an entry list of sixteen bindings,
+//! the length is: three functions, each an entry list of fifteen bindings,
 //! and every caller reaches them through the same two names. Nothing else in
 //! materials.rs builds a bind group, and nothing here registers a material.
 //!
@@ -43,7 +43,7 @@ impl Renderer {
     /// sRGB render target.
     ///
     /// Nothing here changes the bind group LAYOUT - the entry list below is
-    /// still every binding 0..15, which is the invariant the v0.1029-v0.1038
+    /// still every binding of the layout, which is the invariant the v0.1029-v0.1038
     /// incident was about. Level count and sampler are texture/bind-group
     /// state, not layout state.
     ///
@@ -129,14 +129,28 @@ impl Renderer {
     /// (perf increment 4, the far rung) rides here for every cloud-side
     /// group - the march, the shell, the Low sheet, the bake's calibration
     /// source and the mip passes - so the profile needed NO bind-group-
-    /// layout change (16 entries at every site, the v0.1029 rule). Every
+    /// layout change (every entry at every site, the v0.1029 rule). Every
     /// other caller goes through `build_albedo_group_from_view`, which
-    /// passes the tree atlas, so this is still the ONE entry list.
+    /// passes the tree atlas.
     pub(super) fn build_albedo_group_from_view_b14(
         &self,
         view: &wgpu::TextureView,
         sampler: &wgpu::Sampler,
         b14: &wgpu::TextureView,
+    ) -> AlbedoBindGroup {
+        // Binding 11 is the far homes' pictures, which only the ring floors' materials have: the
+        // ground array stands in, unread.
+        self.build_albedo_group_with(view, sampler, b14, &self.ground_textures.view)
+    }
+
+    /// THE ONE ENTRY LIST, with the two bindings a caller may set: `b14` (above) and `pictures`, the
+    /// far homes' picture array at binding 11 (renderer/plot_pictures.rs, 2026-12-22).
+    pub(super) fn build_albedo_group_with(
+        &self,
+        view: &wgpu::TextureView,
+        sampler: &wgpu::Sampler,
+        b14: &wgpu::TextureView,
+        pictures: &wgpu::TextureView,
     ) -> AlbedoBindGroup {
         let build = |depth6: &wgpu::TextureView, label: &str| {
             self.device.create_bind_group(&wgpu::BindGroupDescriptor {
@@ -191,11 +205,7 @@ impl Renderer {
                     },
                     wgpu::BindGroupEntry {
                         binding: 11,
-                        resource: wgpu::BindingResource::TextureView(&self.atmo_trans_view),
-                    },
-                    wgpu::BindGroupEntry {
-                        binding: 12,
-                        resource: wgpu::BindingResource::TextureView(&self.atmo_ms_view),
+                        resource: wgpu::BindingResource::TextureView(pictures),
                     },
                     wgpu::BindGroupEntry {
                         binding: 13,
