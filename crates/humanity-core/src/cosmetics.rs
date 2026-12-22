@@ -53,7 +53,7 @@ pub fn load_cosmetics(data_dir: &Path) -> Vec<Cosmetic> {
             id: f[0].trim().to_string(),
             name: f[1].trim().to_string(),
             slot: f[2].trim().to_string(),
-            color: [parse(f[3]), parse(f[4]), parse(f[5])],
+            color: [parse(&f[3]), parse(&f[4]), parse(&f[5])],
             description: f[6].trim().to_string(),
             model,
             covers,
