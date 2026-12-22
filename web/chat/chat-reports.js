@@ -755,7 +755,7 @@ const REPORT_CONTEXT_KEYS = {
 };
 const REPORT_DECISION_KEYS = {
   dismiss: 'report.decision.dismiss', warn: 'report.decision.warn', mute: 'report.decision.mute', kick: 'report.decision.kick',
-  ban: 'report.decision.ban', delete_post: 'chat.report_web.delete_the_post', hide_and_keep: 'held.decide_label',
+  ban: 'report.decision.ban', delete_post: 'report.decision.delete_post', hide_and_keep: 'held.decide_label',
 };
 /** An id's words by such a table; an id it does not list is shown as the relay sent it. */
 function repKeyed(keys, id) {

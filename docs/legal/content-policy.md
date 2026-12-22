@@ -176,7 +176,7 @@ We would rather say it than have an operator find out at the wrong moment:
   open is kept.
 - So, on a server whose owner has not claimed it yet: first move any uploaded file, without opening it, out of
   the server's uploads folder (`data/uploads/`) into a folder only the operator can reach. Then use
-  "Delete the post" on the report, not the ordinary Delete on the message, which also deletes the
+  "Delete post" on the report, not the ordinary Delete on the message, which also deletes the
   files only that post linked. If you reported it to the CyberTipline, copy the post's words from
   the report beside the file and keep both for the year. When in doubt, ask a lawyer or the
   CyberTipline's provider team.

@@ -117,7 +117,10 @@ a screen capture. They cover themselves again when the window stops being the on
 whenever they come back on screen. The operator, 2026-10-16: "livestreamers may accidentally reveal
 their seed phrase while showing people what it looks like on first run". The words are drawn in a
 monospace face with extra letter spacing, because they are copied by hand. The website's twin is
-`web/shared/phrase-cover.js`, in the same words.
+`web/shared/phrase-cover.js`, in the same words. On the website a button under the shown words, "I
+have saved these words", notes in the browser that the account is backed up; so does a backup file
+downloaded or restored from, and Settings, Security and Chat's reminder go by that note alone
+(`HosKey.backups`, `web/shared/key-store.js`; 2026-12-22, BUG-618).
 
 **On first run** (`pages/title.rs`, the identity step): Generate New Identity makes the seed,
 derives the identity, shows the 24 words right there ("Identity created. Your 24 recovery words are
@@ -206,8 +209,8 @@ Tests: `src/gui/widgets/passphrase_modal_tests.rs`, `phrase_cover_tests.rs`,
   no-backwards-compatibility rule it may be a candidate for removal (a question for the operator,
   not decided here).
 - **The website keeps a plain copy of the key in the browser** by default (`humanity_key_backup` in
-  localStorage) until a passphrase wraps it; [cryptography.md](../reference/cryptography.md) records
-  this.
+  localStorage). Setting a passphrase in Chat takes that copy away (2026-12-22, BUG-621): "In a
+  browser" in [client_side_identity_keys.md](client_side_identity_keys.md).
 
 ## 7. What is next
 

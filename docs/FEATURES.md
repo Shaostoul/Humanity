@@ -1732,7 +1732,7 @@ and Delete; the board's list never replaces them. A task note from anyone else i
 neither chat ever shows one as a message. Saved tasks that do not open are kept aside (the
 desktop renames the file to `<name>.unreadable-<seconds>`, the website copies the record to its own
 key), never written over, and the page says so. The website needs the identity Chat keeps in the
-browser (a passphrase-protected one cannot be opened from the Tasks page yet). Each page's kind
+browser (one locked with a passphrase is asked for there as in Chat). Each page's kind
 switch says who can see what it shows.
 - Native: `src/gui/mine_tasks.rs` (records, merge, notes, file), `src/engine/mine_tasks.rs`
   (add, change, delete, flush, the arrival rule), `src/gui/pages/tasks.rs` (the switch,
@@ -2092,8 +2092,9 @@ The wallet's Ed25519 key is derived from the identity seed under its own label (
 Swap tokens via Jupiter aggregator API.
 - Web: `web/shared/wallet.js`
 
-### Staking
-Stake SOL with validators.
+### Staking (shown, not built)
+The website's Wallet page lists a wallet's stakes and the validators. Staking and unstaking from it are
+not built, and the page says so (2026-12-22, BUG-619).
 - Web: `web/shared/wallet.js`
 
 ### NFT Support
@@ -2306,8 +2307,9 @@ Tree navigator for data/ directory. Built-in viewers for text, JSON, CSV, markdo
 - Server: `src/relay/storage/files.rs`, `src/relay/api.rs`
 
 ### Calculator
-Basic, scientific, unit converter modes with keyboard support and history.
-- Web: `web/pages/calculator.html`, `web/pages/calculator-app.js`
+Arithmetic (the functions over the keys, with keyboard support and history), a unit converter and a
+currency tab. Sums follow the app's own rules (Calculator Page, below).
+- Web: `web/pages/calculator.html`, `web/pages/calculator-app.js`; the sums: `web/shared/sums.js`
 
 ### Calendar/Planner
 Month, week and day views of MY OWN EVENTS (since 2026-12-10, organisations rung 3a, docs/design/organisations.md
@@ -4595,8 +4597,12 @@ The Mission Dashboard and the server's live numbers (the Civilization page's, fo
 
 ### Calculator Page
 Calculator in native UI. Two modes since 2026-11-13: Arithmetic (the keypad and history) and
-Pulleys (below).
-- Native: `src/gui/pages/calculator.rs`
+Pulleys (below). Since 2026-12-22 a whole sum is typed and shown, then worked out in the order taught at
+school (brackets, powers, times and divide, plus and minus: 2 + 3 * 4 is 14), with twelve functions
+(sin cos tan in degrees, log ln sqrt, pow, pi e, n!, ^ and %). A past sum goes back on the display with a
+click, and DEL after an answer gives the sum back to change.
+- Native: `src/gui/pages/calculator.rs`; the sums: `src/gui/pages/calculator/sums.rs`, the same rules as
+  the website's, both held to `tests/fixtures/calculator_sums.txt`; snapshot `just snapshot calculator`
 
 ### Pulleys: the block-and-tackle designer (native, rung 1, 2026-11-13)
 The Calculator page's Pulleys mode (docs/design/pulleys.md). Give it the load, the lift height,

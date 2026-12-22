@@ -39,7 +39,7 @@
 //     message's menu sends the words seen, unproven.
 //  5. The Reports view (admins and mods, in the chat app): reports_list for open and decided, the
 //     checked and unproven badges, what a checked signature does not prove, "a member" when the
-//     relay leaves the reporter out, Delete the post only for a post, and report_decide sent exactly;
+//     relay leaves the reporter out, Delete post only for a post, and report_decide sent exactly;
 //     a plain member cannot open it.
 //  6. The privacy explanation carries 10e's sentence.
 //  7. A message with a file (its text carries the key that opens the file, and the signature covers
@@ -352,6 +352,7 @@ async function loadChat(opts = {}) {
   run("shared/report.js");
   run("shared/key-card.js");
   run("shared/strict-json.js");
+  run("shared/key-store.js");
   run("chat/crypto.js");
   run("chat/chat-dm-store.js");
   run("chat/chat-key-cards.js");
@@ -842,7 +843,9 @@ test("the Reports view: open and decided, the badges, and report_decide", async 
   assert.ok(card(6).includes("reported by a member"), "a member, when the relay leaves the reporter out");
   assert.ok(card(5).includes("He keeps at it."));
   for (const d of ["dismiss", "warn", "mute", "kick", "ban"]) assert.ok(card(5).includes(`data-report-decide="5" data-decision="${d}"`), d);
-  assert.ok(!card(5).includes('data-decision="delete_post"') && card(6).includes('data-report-decide="6" data-decision="delete_post"'), "Delete the post, only for a post");
+  assert.ok(!card(5).includes('data-decision="delete_post"') && card(6).includes('data-report-decide="6" data-decision="delete_post"'), "Delete post, only for a post");
+  // One name for the button in both apps: the server's sentence about keeping nothing names it (BUG-658).
+  assert.match(card(6), /data-decision="delete_post"[^>]*>Delete post</, "the button's name");
 
   // A decision, with its note.
   sock.sent.length = 0;

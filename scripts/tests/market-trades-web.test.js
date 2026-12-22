@@ -248,7 +248,7 @@ async function settle() {
 
 // ── Chat, in this browser: saves the seed and keeps a pass ──────────────
 
-// Chat's own code (crypto.js saveSeedBackup + getDmStoreKey, chat-dm-store.js) writes the seed
+// Chat's own code (key-store.js store + crypto.js getDmStoreKey, chat-dm-store.js) writes the seed
 // backup and, when given, the passes into the shared localStorage and IndexedDB.
 async function chatKeeps({ storage, idb, me, passes }) {
   const ctx = {
@@ -281,9 +281,10 @@ async function chatKeeps({ storage, idb, me, passes }) {
   const run = (rel) => vm.runInContext(fs.readFileSync(path.join(WEB, rel), "utf8"), ctx, { filename: rel });
   run("shared/friend-pass.js");
   run("shared/strict-json.js");
+  run("shared/key-store.js");
   run("chat/crypto.js");
   run("chat/chat-dm-store.js");
-  vm.runInContext("(s) => { saveSeedBackup(s); mySeed32 = s; }", ctx)(me.seed);
+  vm.runInContext("(s) => { HosKey.store(s); mySeed32 = s; }", ctx)(me.seed);
   if (passes) {
     const store = vm.runInContext("hosDmStore", ctx);
     assert.ok(await store.init(me.key, HOST), "Chat's store loads");
@@ -372,6 +373,7 @@ async function loadMarketPage({ storage, idb, members }) {
   run("shared/i18n-en.js");
   run("shared/i18n.js");
   run("chat/pq.js", (s) => s.replace(/\bimport\(/g, "__testImport("));
+  run("shared/key-store.js");
   run("shared/pq-relay-auth.js");
   run("shared/relay-session.js");
   run("shared/reach.js");
@@ -842,6 +844,21 @@ test("buying from a sell order says the sale is only recorded and nothing change
   assert.equal(said, words, "the words say the sale is only recorded");
   assert.match(said, /Nothing has changed hands/, "it says nothing moved");
   assert.match(said, /bought 3 /, "it names how many");
+});
+
+// WHAT WAS BOUGHT IS COUNTED UNDER "How many", NOT "Left" (BUG-658): the history's table borrowed the
+// open orders' heading, where the count is what is still for sale. Seen red 2026-12-22 on the page as
+// it was: [Date, Item, Left, ...].
+test("BUG-658: the history of sell orders counts what was bought, not what is left", async () => {
+  const me = await person(11);
+  const storage = fakeStorage();
+  const idb = fakeIndexedDB();
+  await chatKeeps({ storage, idb, me });
+  const page = await signedInPage({ storage, idb });
+  page.call("renderOrderHistory", [{ timestamp: 1, item_type: "Flour", quantity: 3, price_per_unit: 2, total_price: 6, buyer_key: "a" }]);
+  const texts = (el) => (el.children && el.children.length ? el.children.flatMap(texts) : [el.textContent]);
+  const heads = texts(page.el("ob-history-container")).slice(0, 6);
+  assert.deepEqual(heads.slice(0, 3), ["Date", "Item", "How many"], "the headings over the first three columns");
 });
 
 // CANCELLING A SELL ORDER SENDS ITS SIGNATURE IN THE BODY, NEVER THE ADDRESS (BUG-518, 2026-12-11): a

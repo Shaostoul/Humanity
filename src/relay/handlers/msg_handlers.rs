@@ -519,12 +519,18 @@ async fn deposit_dm(
     // DM, which is the harassment case mute exists for. Public chat has always
     // called is_muted (relay.rs); this path never did. The legacy role is kept
     // in the check because old rows may still carry it.
+    // An appeal keeps its way in (BUG-620; the Rules page promises it): a muted person can still
+    // write to this server's admins and moderators, by the same gates and limits as anyone below,
+    // and keep their own copy of it. Never through the door, whose notes no person reads.
     if user_role == "muted" || state.db.is_muted(my_key).unwrap_or(false) {
-        let _ = state.broadcast_tx.send(RelayMessage::Private {
-            to: my_key.to_string(),
-            message: "You are muted and cannot send DMs.".to_string(),
-        });
-        return Err(DmPutRefusal::Other);
+        let to_staff = is_self_copy || is_staff_role(&state.db.get_role(&to).unwrap_or_default());
+        if !to_staff || door.org_pass.is_some() || door.door.is_some() {
+            let _ = state.broadcast_tx.send(RelayMessage::Private {
+                to: my_key.to_string(),
+                message: "You are muted: only this server's admins and moderators can get your messages. Write to one of them to ask about it.".to_string(),
+            });
+            return Err(DmPutRefusal::Other);
+        }
     }
 
     // Who can reach me (step B, 2026-10-09, handlers/reach.rs): the recipient's message audience,
@@ -1519,7 +1525,7 @@ async fn mod_action_carry_out(state: &Arc<RelayState>, my_key: &str, action: &st
             let (actor_msg, target_msg) = if muting {
                 (
                     format!("✓ Muted {display_name}. They can read but not post until unmuted."),
-                    "You have been muted — you can read but not send messages.".to_string(),
+                    "You have been muted: you can read, but not post. You can still message this server's admins and moderators.".to_string(),
                 )
             } else {
                 (
@@ -4169,6 +4175,31 @@ mod dm_mailbox_tests {
             1,
             "unmute must restore DMs"
         );
+    }
+
+    /// BUG-620: the Rules page tells a muted person to message an admin, and the relay refused that
+    /// too. It lets them write to the admins and moderators, and keep their own copy; to nobody else.
+    /// Seen red (2026-12-22, GitHub) with the old refusal (Ada gets nothing), with anyone let through
+    /// (Vera, only verified, gets it), without their own copy, and through the door, which no person reads.
+    #[test]
+    fn bug_620_a_muted_person_can_still_write_to_the_admins() {
+        let st = fresh_state();
+        for (name, role) in [("Loud", ""), ("Ada", "admin"), ("Mo", "mod"), ("Vera", "verified")] {
+            st.db.register_name(name, &name.to_lowercase()).unwrap();
+            st.db.set_reach_settings(&name.to_lowercase(), &[("message", "anyone")]).unwrap();
+            if !role.is_empty() { st.db.set_role(&name.to_lowercase(), role).unwrap(); }
+        }
+        st.db.mute_user("loud", "Loud").unwrap();
+        let got = |to: &str, door: super::super::door::DoorPut| {
+            let before = st.db.mailbox_fetch(to, 0, 10).unwrap().len();
+            block(handle_dm_put(&st, "loud", to.to_string(), envelope(), None, reach::DmAsk::Ordinary, None, None, door));
+            st.db.mailbox_fetch(to, 0, 10).unwrap().len() - before
+        };
+        for (to, lands) in [("ada", 1), ("mo", 1), ("loud", 1), ("vera", 0)] {
+            assert_eq!(got(to, Default::default()), lands, "a muted person's message to {to}");
+        }
+        let through = super::super::door::DoorPut { door: Some("org".into()), ..Default::default() };
+        assert_eq!(got("ada", through), 0, "never through the door, not even to an admin");
     }
 
     /// No-gatekeeper default (2026-09-06): a brand-new member with NO role

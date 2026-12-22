@@ -154,7 +154,7 @@ pub(crate) fn pump(state: &mut EngineState, dt: f32) {
                         }
                     }
                     crate::net::webrtc::WebrtcEvent::Closed { peer } => {
-                        state.gui_state.calls.voice_connected_peers.remove(&peer);
+                        crate::engine::voice_roster::on_closed(&mut state.gui_state, &peer, std::time::Instant::now());
                         // If this peer was our 1:1 call, the call is over
                         // (covers the web side closing its RTCPeerConnection
                         // without us seeing a hangup message, e.g. tab close).

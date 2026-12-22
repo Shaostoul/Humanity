@@ -157,9 +157,8 @@ book closes both.
   word "tasks" is in the clear), the body AES-256-GCM under HKDF-SHA-256 of the seed with info
   `hum/tasks-mine-web/v1` (the DM store's own scheme, its own key). The chat page never opens it.
   A write reads the record again and merges first, so two open Tasks pages lose nothing.
-  **Limit:** the page needs the identity Chat saved in this browser (`humanity_key_backup`); a
-  passphrase-protected identity cannot be opened from a page other than Chat yet (the board's
-  writes and Settings' vault sync have the same limit). The page says so.
+  The page needs an identity kept in this browser, and says so when there is none. One locked with a
+  passphrase is asked for here as in Chat (`web/shared/key-store.js`, 2026-12-22).
 
 **Saved tasks that do not open are never written over** (both apps, 2026-11-02, from the review of
 rung 1, which found that the first build started empty and overwrote them). Only a file or record

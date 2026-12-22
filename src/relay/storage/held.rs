@@ -4,7 +4,7 @@
 //!
 //! WHY. In the United States a provider that reports child sexual abuse material to the
 //! CyberTipline must keep what it reported for a year, securely, with as few people able to reach
-//! it as possible (18 U.S.C. 2258A(h)). "Delete the post" keeps nothing, and the ordinary Delete
+//! it as possible (18 U.S.C. 2258A(h)). "Delete post" keeps nothing, and the ordinary Delete
 //! destroys the files the post linked. Hide and keep takes a reported post out of every view at
 //! once and keeps it where only the server's OWNER can ever open it.
 //!
@@ -283,13 +283,13 @@ pub fn held_dir_beside(folders: Folders) -> PathBuf {
 }
 
 /// The words an admin is told when keeping is refused because there is no owner.
-pub const NO_OWNER: &str = "This server has no owner set, so there is nobody a copy could be sealed to. Nothing was kept. \"Delete the post\" takes it out of view without keeping anything.";
+pub const NO_OWNER: &str = "This server has no owner set, so there is nobody a copy could be sealed to. Nothing was kept. \"Delete post\" takes it out of view without keeping anything.";
 /// ... because more than one key holds the owner role.
-pub const MANY_OWNERS: &str = "More than one key holds this server's owner role, so a copy could not be sealed to one owner. Nothing was kept. \"Delete the post\" takes it out of view without keeping anything.";
+pub const MANY_OWNERS: &str = "More than one key holds this server's owner role, so a copy could not be sealed to one owner. Nothing was kept. \"Delete post\" takes it out of view without keeping anything.";
 /// ... because the owner has no key card here (the design's sentence, then what works instead).
-pub const NO_CARD: &str = "This server's owner has no key card here, so a copy could not be kept sealed. Nothing was kept. \"Delete the post\" takes it out of view without keeping anything. The owner's key card arrives the next time the owner signs in with the app.";
+pub const NO_CARD: &str = "This server's owner has no key card here, so a copy could not be kept sealed. Nothing was kept. \"Delete post\" takes it out of view without keeping anything. The owner's key card arrives the next time the owner signs in with the app.";
 /// ... because the card held for the owner does not check out.
-pub const BAD_CARD: &str = "The key card held for this server's owner does not check out, so a copy could not be kept sealed. Nothing was kept. \"Delete the post\" takes it out of view without keeping anything.";
+pub const BAD_CARD: &str = "The key card held for this server's owner does not check out, so a copy could not be kept sealed. Nothing was kept. \"Delete post\" takes it out of view without keeping anything.";
 
 /// Whom a held copy can be sealed to: the server owner's checked key card, or why not.
 #[derive(Debug, Clone, PartialEq, Eq)]

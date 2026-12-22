@@ -1102,7 +1102,8 @@ working before the next:
   a one-pixel line, hardly seen on a pale street: it got its strip. A guide behind you was pinned on
   top of the hotbar, and its words lay over a machine's card: markers now keep over the hotbar
   (`src/gui/pages/hud_markers.rs`, `room`), and a machine's card or name that would touch the guide's
-  words is left out while it would, its dot kept (`guide_rect`).
+  words is left out while it would, its dot kept (`guide_rect`). Looked at again the same day, at the same
+  five spots, and all three are right.
 - **Worked out again as you walk**: at every step of 0.25 m, from your feet, over the ways Directions
   use (`directions::way_to`). So leaving the way finds a new one, and a turn is never behind you: in a doorway the way goes
   straight on through it (`Ways::add_point`), not back to the step inside first. On a

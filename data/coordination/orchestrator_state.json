@@ -239,6 +239,21 @@
       "date": "2026-12-22",
       "decision": "git.united-humanity.us limits pages of old commits and old releases' blame for everyone together (BUG-650). A scraper on about 14,000 addresses had held Forgejo at a steady 136 to 159% of a core; now about 52%. A 429 on an old commit's page there is this limit, not a fault. If a new kind of page takes over, look at which pages are slow in /var/lib/forgejo/log/gitea.log, not at which are most asked for: the first limit turned away nine requests in ten and changed nothing.",
       "why": "The live site runs on the same 4 cores, and no limit per address sees a scraper that sends one or two pages from each."
+    },
+    {
+      "date": "2026-12-22",
+      "decision": "v0.1596.0 is whole: the Intel Mac files are on it, on GitHub and on united-humanity.us",
+      "why": "Retrying the release run made the data archive again with a new time in it, so the server refused its copy (exit 7). A whole copy was built beside the live one and swapped in, so no download went offline. The archive and its list now carry the commit's date, so a retry makes the same bytes (BUG-656); the repair is in docs/ai/release.md."
+    },
+    {
+      "date": "2026-12-22",
+      "decision": "A helper took the 20 website and corner entries off the docs queue, because the cloud project last delivered on 2026-12-20",
+      "why": "A later rebase (5f488b396) brought all 20 back when it settled a conflict in docs/ai/docs-to-update.md with the older side; they are gone again. After a rebase that conflicts in the queue, keep main's side and add only your own entry. Nothing else of the day's work was undone (480 files compared)."
+    },
+    {
+      "date": "2026-12-22",
+      "decision": "Poison rows in toxins.csv say what to do in the first minutes",
+      "why": "Four more passes of the Chinese lane's second reader. Sources and what was not checked: docs/reference/findings/2026-12-22-chemistry-and-medical-wording.md, 55 to 65. Open there: whether cobra and mamba bites get a pressure bandage."
     }
   ],
   "active_scopes_to_avoid": [

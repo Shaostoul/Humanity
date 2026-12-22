@@ -798,13 +798,7 @@ fn draw_center_panel(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
             .hint("studio.go_live_hint")
             .show(ui, theme)
         {
-            state.world_dev.studio.is_live = true;
-            state.world_dev.studio.is_paused = false;
-            state.world_dev.studio.live_start_time = ui.ctx().input(|i| i.time);
-            state.world_dev.studio.broadcast_error.clear();
-            // The engine loop owns the publisher (it sits next to the renderer); the
-            // page can only ask. It picks this up on the next frame.
-            state.world_dev.studio.broadcast_request = Some(true);
+            state.world_dev.studio.go_live(ui.ctx().input(|i| i.time));
         }
 
         // Pause / Resume — Secondary that flips to accent fill via .active() when paused.
@@ -1183,9 +1177,9 @@ fn draw_right_panel(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         );
         ui.add_space(theme.section_gap);
 
-        // Platform selector. Only the HumanityOS Server path actually broadcasts today;
-        // the others are placeholders, and saying so is better than letting someone
-        // pick Twitch, press Go Live, and quietly stream to nobody.
+        // Platform selector. Only the HumanityOS Server path actually broadcasts today; the others
+        // are placeholders, and the page and Go Live both say so. No box for their stream keys until
+        // one of them is built: nothing would use the key, and it is a secret (BUG-622).
         ui.label(RichText::new(t("studio.platform")).size(theme.font_size_small).color(theme.text_secondary()))
             .hint("studio.platform_hint");
         egui::ComboBox::from_id_salt("studio_platform")
@@ -1199,8 +1193,7 @@ fn draw_right_panel(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
             .response
             .hint("studio.platform_hint");
 
-        // Stream key (hidden for HumanityOS)
-        if state.world_dev.studio.stream_platform != "HumanityOS Server" {
+        if state.world_dev.studio.stream_platform != crate::gui::pages::studio_live::SENDS_TO {
             ui.add_space(theme.section_gap);
             ui.label(
                 RichText::new(t("studio.not_broadcasting"))
@@ -1208,17 +1201,7 @@ fn draw_right_panel(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                     .color(theme.warning()),
             )
             .hint("studio.not_broadcasting_hint");
-            ui.add_space(theme.section_gap);
-            ui.label(RichText::new(t("profile.streaming.key")).size(theme.font_size_small).color(theme.text_secondary()));
-            // The Show / Hide eye beside it (widgets/secret_field.rs, 2026-11-22).
-            widgets::secret_field::SecretField::new("studio.stream_key", &mut state.world_dev.studio.stream_key)
-                .desired_width(230.0)
-                .hint_text(t("studio.key_placeholder"))
-                .show(ui, theme);
-        }
-
-        // Server URL (for HumanityOS)
-        if state.world_dev.studio.stream_platform == "HumanityOS Server" {
+        } else {
             ui.add_space(theme.section_gap);
             ui.label(RichText::new(t("chat.modals.server_url")).size(theme.font_size_small).color(theme.text_secondary()))
                 .hint("studio.server_url_hint");
@@ -1232,7 +1215,7 @@ fn draw_right_panel(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
             ui.add_space(theme.section_gap);
             ui.label(RichText::new(t("studio.stream_title")).size(theme.font_size_small).color(theme.text_secondary()));
             ui.add(
-                egui::TextEdit::singleline(&mut state.world_dev.studio.stream_key)
+                egui::TextEdit::singleline(&mut state.world_dev.studio.stream_title)
                     .desired_width(190.0)
                     .hint_text(t("studio.stream_title_placeholder")),
             )

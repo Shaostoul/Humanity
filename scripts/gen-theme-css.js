@@ -246,6 +246,10 @@ function buildCss(tokens) {
   // egui lays Noto Sans at the font's own 1.362 of the size (its hhea ascender 1069, descender 293
   // and line gap 0 per 1000 units): there the app is the one to change (web-native-parity.md, rung 3).
   lines.push(`  --line-height: 1.6;`);
+  // The fixed-width face, for what is read or compared letter by letter: keys, fingerprints, the
+  // recovery words (docs/design/typography.md, rule 4). The computer's own, so nothing is downloaded;
+  // the app's is Hack.
+  lines.push(`  --font-mono: ui-monospace, Consolas, Menlo, 'DejaVu Sans Mono', 'Liberation Mono', monospace;`);
   lines.push('');
   lines.push('  /* Icons */');
   lines.push(`  --icon-size: ${n(t.icon_size, 14)}px;`);

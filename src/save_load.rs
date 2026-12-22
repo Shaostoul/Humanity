@@ -23,6 +23,7 @@
 //! offline catch-up are `resume_home` below.
 
 use humanity_core::ecs::components::Controllable;
+use humanity_systems::refining::asteroid_belt;
 use humanity_systems::persistence::live_save::{self, active_home, active_home_path, release_restore_hold, restored_save_waiting};
 // The save-slot tests below reach these through `use super::*`.
 #[cfg(test)]
@@ -891,52 +892,7 @@ pub fn spawn_player_of_start(world: &mut hecs::World, start: &humanity_ship::sta
     ))
 }
 
-/// Where the asteroids a new world starts with are listed, under data/.
-pub const ASTEROID_BELT_FILE: &str = "asteroids/belt.ron";
-
-/// The asteroids a NEW world starts with (data/asteroids/belt.ron, disk first, else the copy built
-/// into the exe; ship homes increment 6 moved them there from lib.rs's startup, so a server's
-/// fresh save starts with the same belt). None at all when neither copy reads, which is logged:
-/// the world then has nothing to mine, and everything else goes on. Each says which kind of rock it is
-/// (data/asteroids/rock.ron) and how many metres across; its tonnes follow from the kind's density.
-pub fn asteroid_belt(data_dir: &std::path::Path) -> Vec<humanity_core::ecs::components::AsteroidBody> {
-    #[derive(serde::Deserialize)]
-    #[serde(deny_unknown_fields)]
-    struct Row {
-        id: String,
-        name: String,
-        kind: String,
-        diameter_m: f64,
-        position: [f32; 3],
-    }
-    #[derive(serde::Deserialize)]
-    #[serde(deny_unknown_fields)]
-    struct Belt {
-        asteroids: Vec<Row>,
-    }
-    let Some(book) = humanity_systems::refining::RockBook::load(data_dir) else { return Vec::new() };
-    humanity_core::embedded_data::load_data_or_embedded(data_dir, ASTEROID_BELT_FILE, |bytes| {
-        let belt: Belt = humanity_core::data_parse::parse_ron(bytes)?;
-        let mut ids = std::collections::HashSet::new();
-        if let Some(a) = belt.asteroids.iter().find(|a| a.id.trim().is_empty() || !ids.insert(a.id.as_str())) {
-            return Err(format!("the asteroid '{}' has an empty or repeated id", a.name));
-        }
-        belt.asteroids
-            .into_iter()
-            .map(|a| {
-                let kind = book.kind(&a.kind).ok_or_else(|| format!("the asteroid '{}' is made of '{}', which asteroids/rock.ron does not have", a.name, a.kind))?;
-                let rock_t = kind.tonnes(a.diameter_m);
-                Ok(humanity_core::ecs::components::AsteroidBody { id: a.id, name: a.name, kind: a.kind, diameter_m: a.diameter_m, rock_t, position: a.position })
-            })
-            .collect()
-    })
-    .unwrap_or_else(|e| {
-        log::warn!("{e}; a new world starts with no asteroids to mine");
-        Vec::new()
-    })
-}
-
-/// Spawn the asteroids a new world starts with (`asteroid_belt`) into `world`.
+/// Spawn the asteroids a new world starts with (`humanity_systems::refining::asteroid_belt`) into `world`.
 pub fn fresh_asteroids(world: &mut hecs::World, data_dir: &std::path::Path) {
     for a in asteroid_belt(data_dir) {
         world.spawn((a,));

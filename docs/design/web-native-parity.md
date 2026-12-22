@@ -587,7 +587,10 @@ here and built in rungs, each checked side by side before the next: the app's sn
      without. Its Converter and Currency are only here, and the app's Pulleys only there: Converter would
      serve the app too. Its hints said radians, its pow key could not be finished, and the app's + - * /
      could not be read (BUG-632). Tests: `scripts/tests/calculator-look-web.test.js`, five: one seen red
-     on main at b14c3e8c8, four with the rule for each taken out.
+     on main at b14c3e8c8, four with the rule for each taken out. Later the same day both came to one set
+     of rules (BUG-655): the app worked from the left, so 2 + 3 * 4 was 20. The app's keys are now the
+     website's twelve functions; `web/shared/sums.js` is the twin of `calculator/sums.rs`, and both are
+     held to `tests/fixtures/calculator_sums.txt`: a new rule goes there first, then in both.
    - **Music, 2026-12-22.** The app's look (`src/gui/pages/music/`): the keys folded over the tabs, the
      group titles in Apps' colour with their tick, each card named at the heading size, and the written
      pieces in one box beside the details. The first piece's details showed with no piece marked in the
