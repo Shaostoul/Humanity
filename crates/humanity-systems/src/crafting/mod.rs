@@ -340,7 +340,7 @@ mod crafting_end_to_end_tests {
         );
         assert_eq!(
             recipe.outputs,
-            vec![("iron_beads_g".to_string(), 5000), ("slag_g".to_string(), 5000)],
+            vec![("iron_beads_g".to_string(), 5000), ("slag_g".to_string(), 1400)],
             "5 kg of iron and its slag (2026-09-26, in grams since 2026-12-22)"
         );
         assert!(recipe.craft_time > 0.0, "smelt_iron should be a timed craft");
@@ -2014,9 +2014,9 @@ mod refining_chain_tests {
     use super::*;
     use crate::inventory::ItemRegistry;
 
-    /// The ores mined by drones (#5) must be refineable: smelt recipes exist for
-    /// nickel + platinum, and a 2-tier alloy (stainless = iron + nickel)
-    /// proves the ore → metal → alloy chain — with every input/output a real item.
+    /// The rock a drone brings (#5) must come to something: the refinery takes nickel and platinum out
+    /// of every kind of it, and a 2-tier alloy (stainless = iron + nickel) proves the rock → metal →
+    /// alloy chain, with every input and output a real item.
     #[test]
     fn nickel_platinum_refining_chain_is_wired() {
         let recipes = RecipeRegistry::from_csv(include_bytes!(concat!(
@@ -2032,11 +2032,14 @@ mod refining_chain_tests {
 
         let valid = |id: &str| items.items.contains_key(id);
 
-        for (recipe_id, want_out) in [
-            ("smelt_nickel", "nickel_beads_g"),
-            ("smelt_platinum", "platinum_beads_g"),
-            ("smelt_stainless", "stainless_steel_beads_g"),
-        ] {
+        let rock = crate::refining::RockBook::from_ron(include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/asteroids/rock.ron"))).expect("rock.ron");
+        for kind in &rock.kinds {
+            let taken = rock.apart(kind, false).taken;
+            for metal in ["nickel_beads_g", "platinum_beads_g"] {
+                assert!(valid(metal) && taken.iter().any(|(id, g)| id == metal && *g > 0.0), "{} rock holds {metal}", kind.id);
+            }
+        }
+        for (recipe_id, want_out) in [("smelt_platinum", "platinum_beads_g"), ("smelt_stainless", "stainless_steel_beads_g")] {
             let r = recipes
                 .recipes
                 .get(recipe_id)
@@ -2048,13 +2051,13 @@ mod refining_chain_tests {
                 assert!(valid(id), "{recipe_id} output {id} is not a real item");
             }
             assert!(
-                r.outputs.iter().any(|(id, _)| id == want_out),
+                r.outputs.iter().map(|(id, _)| id).chain(r.parts.iter().map(|(id, _)| id)).any(|id| id == want_out),
                 "{recipe_id} should produce {want_out}"
             );
         }
 
-        // Multi-tier depth: stainless consumes nickel_beads_g, which is itself
-        // smelt_nickel's output — ore → metal → alloy, not a flat one-step tree.
+        // Multi-tier depth: stainless consumes nickel_beads_g, which the refinery takes out of rock:
+        // rock → metal → alloy, not a flat one-step tree.
         let stainless = recipes.recipes.get("smelt_stainless").unwrap();
         assert!(
             stainless.inputs.iter().any(|(id, _)| id == "nickel_beads_g"),

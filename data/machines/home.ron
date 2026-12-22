@@ -2105,6 +2105,12 @@
             spec: None,
         ),
         (
+            from: "battery_8",
+            to: "refinery_1",
+            kind: "power",
+            spec: None,
+        ),
+        (
             from: "uplink_1",
             to: "server_1",
             kind: "data",

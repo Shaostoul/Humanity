@@ -30,6 +30,8 @@ use crate::farming::basket::HarvestBasket;
 
 /// The rock table, relative to the data directory.
 pub const FILE: &str = "asteroids/rock.ron";
+/// How far over a tonne a kind's figures may add, grams: a published table rounds each of them.
+const ROUNDING_G: f64 = 1_000.0;
 /// DataStore key of the table (`RockBook`).
 pub const BOOK_KEY: &str = "rock_book";
 /// DataStore key of the parts of a whole item the home's machines have made so far (`Mutex<Kept>`).
@@ -167,7 +169,7 @@ impl RockBook {
                 return Err(format!("the rock {:?} needs a density above 0", k.id));
             }
             let sum: f64 = k.holds.values().sum();
-            if k.holds.values().any(|g| !g.is_finite() || *g < 0.0) || sum > 1_000_000.0 {
+            if k.holds.values().any(|g| !g.is_finite() || *g < 0.0) || sum > 1_000_000.0 + ROUNDING_G {
                 return Err(format!("the rock {:?} holds {sum:.0} g in a tonne", k.id));
             }
             for light in [false, true] {
@@ -199,7 +201,10 @@ impl RockBook {
     /// A tonne of `kind` taken apart, with the light metals too when `light`.
     pub fn apart(&self, kind: &RockKind, light: bool) -> Apart {
         let r = &self.refinery;
-        let holds = |e: &str| kind.holds.get(e).copied().unwrap_or(0.0);
+        // Rounded figures may name a few grams over the tonne: every one is then that hair smaller.
+        let named: f64 = kind.holds.values().sum();
+        let fit = (1_000_000.0 / named).min(1.0);
+        let holds = |e: &str| kind.holds.get(e).copied().unwrap_or(0.0) * fit;
         let takes: Vec<&Take> = r.takes.iter().chain(r.takes_light.iter().filter(|_| light)).collect();
         let taken: Vec<(String, f64)> = takes.iter().map(|t| (t.item.clone(), holds(&t.element) * t.makes)).filter(|(_, g)| *g > 0.0).collect();
         // What is neither taken nor a gas stays in the slag with the oxygen it is bound to; the rock's
@@ -208,11 +213,11 @@ impl RockBook {
             .holds
             .iter()
             .filter(|(e, _)| !r.gases.contains(e) && !takes.iter().any(|t| t.element == **e))
-            .map(|(e, g)| g * (1.0 + r.slag_oxygen.get(e).copied().unwrap_or(0.0)))
+            .map(|(e, g)| g * fit * (1.0 + r.slag_oxygen.get(e).copied().unwrap_or(0.0)))
             .sum();
         let out: f64 = taken.iter().map(|(_, g)| g).sum();
-        // The table's elements rarely add to the whole tonne: what it does not name is in the slag.
-        let named: f64 = kind.holds.values().sum();
+        // Where the table names less than the tonne, what it does not name is in the slag.
+        let named = named * fit;
         Apart { taken, slag_g: left + (1_000_000.0 - named), gas_g: named - out - left }
     }
 
