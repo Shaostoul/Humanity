@@ -24,7 +24,8 @@ var GameExample = (function () {
 
   // Kilograms to a tenth, or to a hundredth under 0.1 kg, so a spoon never reads 0.0 kg.
   function kg(n) { return n > 0 && n < 0.1 ? n.toFixed(2) : (Math.round(n * 10) / 10).toFixed(1); }
-  function count(label, n) { return n > 1 ? t('crafting.item_count', { item: label, n: n }) : label; }
+  // A thing and how much of it there is, in amount.js's words: "Iron Beads 3.2 kg", "Bench x2", "Bench".
+  function count(label, n, id) { return n > 1 ? t('crafting.item_count', { item: label, n: Amount.badge(id, n) }) : label; }
 
   /** A tinted section with a heading that opens and closes it. */
   function section(id, titleKey, tint, fill) {
@@ -63,6 +64,7 @@ var GameExample = (function () {
   }
 
   function itemMeta(it) {
+    if (Amount.inGrams(it.id)) return Amount.amount(it.id, it.qty);
     return it.kg != null ? t('game_example.qty_kg', { n: it.qty, kg: kg(it.kg) }) : t('game_example.qty', { n: it.qty });
   }
 
@@ -153,7 +155,7 @@ var GameExample = (function () {
       data.asteroids.forEach(function (a) {
         var room = el('div', 'game-room');
         room.appendChild(el('div', 'game-room-name', a.name));
-        chips(room, a.ores.map(function (o) { return count(o.name, o.qty); }));
+        chips(room, a.ores.map(function (o) { return count(o.name, o.qty, o.id); }));
         b.appendChild(room);
       });
     }],
@@ -182,7 +184,7 @@ var GameExample = (function () {
       var ol = el('ol', 'game-steps');
       q.steps.forEach(function (s) { ol.appendChild(el('li', null, words(s))); });
       card.appendChild(ol);
-      var gets = q.rewards.map(function (r) { return t('quests.reward_item', { n: r.qty, item: r.name }); })
+      var gets = q.rewards.map(function (r) { return t('common.count_item', { n: Amount.amount(r.id, r.qty), item: r.name }); })
         .concat(q.xp.map(function (x) { return t('quests.reward_xp', { n: x.amount, skill: x.skill }); }));
       if (gets.length) card.appendChild(el('p', 'game-note', t('quests.reward_line', { list: gets.join(', ') })));
       b.appendChild(card);
@@ -201,6 +203,26 @@ var GameExample = (function () {
         table.appendChild(tr);
       });
       b.appendChild(table);
+    }],
+    // The skill sheet (the desktop's pages/avatar/skills.rs): a new character's, every skill
+    // Untrained, each family a fold with its skills in it, sorted by name.
+    skills: ['skills_page.title', 'magenta', function (b, data) {
+      b.appendChild(el('p', 'game-note', t('skills_page.intro')));
+      b.appendChild(el('p', 'game-note', t('avatar.example_skills')));
+      var untrained = t('skill_stages.untrained.name');
+      data.skills.forEach(function (f) {
+        var d = el('details', 'game-place');
+        var s = el('summary', null, t('skills_page.family_row', { family: t('skill_families.' + f.family + '.name'), practised: 0, total: f.skills.length }));
+        d.appendChild(i18n.hint(s, 'skills_page.family_hint'));
+        d.appendChild(el('p', 'game-note', t('skill_families.' + f.family + '.desc')));
+        f.skills
+          .map(function (id) { return t('skills.' + id + '.name'); })
+          .sort(function (a, z) { return a.localeCompare(z); })
+          .forEach(function (name) { d.appendChild(el('p', null, t('skills_page.skill_row', { skill: name, stage: untrained, level: 0 }))); });
+        b.appendChild(d);
+      });
+      b.appendChild(i18n.hint(el('div', 'game-sub', t('avatar.abilities')), 'avatar.abilities_hint'));
+      b.appendChild(el('p', 'game-note', t('avatar.abilities_empty')));
     }],
     // The recipe book (crafting-app.js), moved into the section: only Avatar's page carries it.
     crafting: ['crafting.title', 'cyan', function (b) {
@@ -221,7 +243,8 @@ var GameExample = (function () {
   /** The example, fetched fresh (no-cache: the deploy replaces it with the game's data). */
   function load() {
     return fetch('/data/game_example.json', { cache: 'no-cache' })
-      .then(function (r) { if (!r.ok) throw new Error(String(r.status)); return r.json(); });
+      .then(function (r) { if (!r.ok) throw new Error(String(r.status)); return r.json(); })
+      .then(function (j) { return window.i18n && window.i18n.texts ? window.i18n.texts('game_example.json', j) : j; });
   }
 
   /** Open or shut every section and container under `root`. */

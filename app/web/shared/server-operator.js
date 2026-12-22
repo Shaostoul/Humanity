@@ -200,10 +200,10 @@
     box.textContent = '';
     var op = operatorOf(data);
     if (!isSaid(op)) {
-      box.appendChild(el('strong', null, t('server_operator.not_said')));
+      box.appendChild(el('span', null, t('server_operator.not_said')));
       return;
     }
-    box.appendChild(el('strong', null, t('server_operator.notices_to', { responsible: op.responsible, contact: op.contact })));
+    box.appendChild(el('span', null, t('server_operator.notices_to', { responsible: op.responsible, contact: op.contact })));
   }
 
   function start() {
@@ -218,7 +218,7 @@
       if (section) renderFailed(section, why);
       if (notices) {
         notices.textContent = '';
-        notices.appendChild(el('strong', null, t('server_operator.not_said')));
+        notices.appendChild(el('span', null, t('server_operator.not_said')));
       }
     });
   }

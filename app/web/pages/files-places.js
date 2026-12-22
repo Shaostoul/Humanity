@@ -35,7 +35,7 @@
 // The places are at the top of the left pane: in the list's pane while Shared
 // on <server> or Yours on <server> is shown in the panes, at the top of the
 // place's own left pane for the two shared files places and the server's data
-// folder, and above the page otherwise (the Gallery, Admin). Each has its own
+// folder, and in a card beside the page otherwise (the Gallery, Admin). Each has its own
 // address, so Back and a link name it: /files, /files#yours,
 // /files#your-shared-files, /files#shared-files, /files#folder, /files#admin.
 //
@@ -99,6 +99,8 @@
     Object.freeze({ id: 'you-share', tint: 'green', heading: 'files.places.you_share', places: Object.freeze(['yours', 'your-shared-files']) }),
     Object.freeze({ id: 'everyone-shares', tint: 'blue', heading: 'files.places.everyone_shares', places: Object.freeze(['shared', 'shared-files', 'admin', 'folder']) }),
   ]);
+  /** Each group's colour in the shared side list (theme.css .hos-section-nav). */
+  const TINTS = Object.freeze({ red: 'danger', green: 'success', blue: 'info' });
   /** The places an admin of the server alone has (the server serves its data folder to its admins alone, BUG-206). */
   const ADMINS = Object.freeze(['admin', 'folder']);
   /** Each place's hint, by its key. */
@@ -203,10 +205,10 @@
 
     function render(current, admin) {
       const host = typeof env.host === 'function' ? env.host() : '';
-      const item = (place, tint) => {
+      const item = (place) => {
         const b = h('button', {
           type: 'button', id: 'files-place-' + place,
-          className: 'files-place files-place-' + tint + (place === current ? ' files-place-active' : ''),
+          className: place === current ? 'active' : '',
           text: labelOf(place, host),
           attrs: place === current ? { 'aria-current': 'page' } : {},
           on: { click: () => { if (place !== current && typeof env.pick === 'function') env.pick(place); } },
@@ -218,9 +220,12 @@
       const kids = [];
       for (const g of GROUPS) {
         const here = g.places.filter((p) => listed(admin).includes(p));
-        kids.push(h('p', { className: 'files-places-group files-places-' + g.tint, dataset: { group: g.id }, text: words(g.heading) }));
-        if (!here.length) kids.push(h('p', { className: 'files-places-none files-hint', text: WORDS.privateLine }));
-        for (const p of here) kids.push(item(p, g.tint));
+        // The shared side list (theme.css .hos-section-nav), in the group's colour.
+        kids.push(h('div', { className: 'hos-section-nav ' + TINTS[g.tint], dataset: { group: g.id } }, [
+          h('div', { className: 'hos-section-nav-group', text: words(g.heading) }),
+          here.length ? null : h('p', { className: 'files-places-none files-hint', text: WORDS.privateLine }),
+          ...here.map(item),
+        ]));
       }
       el.replaceChildren(...kids);
     }

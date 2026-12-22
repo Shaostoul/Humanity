@@ -70,24 +70,36 @@
 
   const SAY = (S && S.SAY) || {};
 
+  /** A word by its key: the page's own i18n, or the English table where there is none (the tests). */
+  function say(key, vars) {
+    if (root.i18n && typeof root.i18n.t === 'function') return root.i18n.t(key, vars);
+    let cur = root.HOS_I18N_EN;
+    if (!cur && typeof module === 'object' && module && module.exports) cur = require('../../data/i18n/en.json');
+    for (const part of key.split('.')) cur = cur && typeof cur === 'object' ? cur[part] : undefined;
+    if (typeof cur !== 'string') return key;
+    return cur.replace(/\{\{(\w+)\}\}/g, (m, name) => (vars && vars[name] !== undefined ? String(vars[name]) : m));
+  }
+
+  // Each by key (data/i18n/en.json, the desktop app's own where it says the same), read when it is
+  // shown, never once at load, so choosing another language changes it.
   const WORDS = Object.freeze({
-    switchLabel: 'Remove location and camera details',
-    switchOffLine: 'Everything hidden in it will be sent, where it was taken included.',
-    protectedLine: 'The protected setup removes location and camera details from every file sent from this device.',
+    get switchLabel() { return say('files_policy.switch_label'); },
+    get switchOffLine() { return say('files_policy.switch_off_line'); },
+    get protectedLine() { return say('files_policy.protected_every_file'); },
     // Answer 5's question, in a DM or a group.
-    askPrivate: 'This file could not be read all the way through, so where it was taken may still be in it. Send it anyway?',
-    askPrivateHeif: 'This app cannot clean HEIC and AVIF photos of where they were taken yet, so where it was taken may still be in it. Send it anyway?',
-    protectedRefused: 'With the protected setup on, only files this app could check are sent, so it was not sent.',
+    get askPrivate() { return say('files_policy.send_anyway'); },
+    get askPrivateHeif() { return say('files_policy.send_anyway_heif'); },
+    get protectedRefused() { return say('files_policy.protected_refused'); },
     // The line under a file whose marker says `"unchecked": true`, for whoever opens it.
-    recipientLine: "The sender's app could not check this file for hidden location.",
-    tooLarge: 'This picture is too large to check on this device, so where it was taken may still be in it.',
-    boxTooLarge: 'Part of this video that can hold where it was filmed is too large to check on this device, so where it was filmed may still be in it.',
-    videoTooLarge: 'This video is too large to check on this device, so where it was filmed may still be in it.',
-    unreadable: 'This file could not be read on this device, so it could not be checked.',
-    checkerMissing: 'The file was not sent: this page could not load its file checker. Reload the page and try again.',
-    send: 'Send',
-    sendAnyway: 'Send anyway',
-    cancel: 'Cancel',
+    get recipientLine() { return say('files_policy.unchecked_line'); },
+    get tooLarge() { return say('files_policy.picture_too_large'); },
+    get boxTooLarge() { return say('files_policy.video_part_too_large'); },
+    get videoTooLarge() { return say('files_policy.video_too_large'); },
+    get unreadable() { return say('files_policy.unreadable'); },
+    get checkerMissing() { return say('chat.upload_web.no_checker'); },
+    get send() { return say('chat.send'); },
+    get sendAnyway() { return say('upload_keep.send_anyway'); },
+    get cancel() { return say('common.cancel'); },
   });
 
   // ── The switch and the protected setup ─────────────────────────────────
@@ -409,7 +421,7 @@
     if (!remove) return { action: 'send', file: c.original, keepMetadata: true, unchecked: false, words: null };
     if (!c.unchecked) return { action: 'send', file: c.cleaned, keepMetadata: false, unchecked: false, words: null };
     const why = c.reason || WORDS.unreadable;
-    if (protectedOn) return { action: 'refuse', file: null, keepMetadata: false, unchecked: false, words: why + ' ' + WORDS.protectedRefused };
+    if (protectedOn) return { action: 'refuse', file: null, keepMetadata: false, unchecked: false, words: say('common.two_sentences', { first: why, second: WORDS.protectedRefused }) };
     // A file for a public place that could not be cleaned is the person's to decide (2026-11-06,
     // BUG-260; the operator: "can we have an option to send or refuse?"), "Don't send" first: in
     // the chat since then, and on the Files pages since 2026-11-07 (BUG-264; "Let's do that."),

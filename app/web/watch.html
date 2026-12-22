@@ -19,87 +19,73 @@
   <!-- /page-meta -->
   <link rel="stylesheet" href="/shared/theme.css">
   <style>
-    body{background:var(--bg);color:var(--text);min-height:100vh;display:flex;flex-direction:column}
-    #page-app{flex:1;overflow-y:auto;padding:var(--space-xl) var(--space-2xl);max-width:1100px;width:100%;margin:0 auto;box-sizing:border-box}
-
-    .watch-head{display:flex;align-items:center;justify-content:space-between;gap:var(--space-md);flex-wrap:wrap;margin-bottom:var(--space-md)}
-    .watch-title{margin:0;font-size:var(--text-2xl)}
-    .watch-sub{color:var(--text-muted);font-size:var(--text-sm);margin:2px 0 0}
-    .watch-badges{display:flex;align-items:center;gap:var(--space-sm)}
-    .badge{font-size:var(--text-xs);font-weight:700;border-radius:var(--badge-radius);padding:3px var(--space-sm);letter-spacing:.04em}
-    .badge-live{background:var(--danger);color:#fff}
-    .badge-off{background:var(--bg-tertiary);color:var(--text-muted)}
-    .badge-viewers{background:var(--bg-tertiary);color:var(--text-secondary)}
-
-    /* The stage keeps a 16:9 box even before the first frame lands, so the page
-       does not jump when video starts. It is black in both themes, as a video
-       player is, so the words on it keep the dark theme's inks. */
-    .stage{position:relative;width:100%;aspect-ratio:16/9;background:#000;border:1px solid var(--border);border-radius:var(--radius-lg);overflow:hidden;display:flex;align-items:center;justify-content:center} /* theme-exempt: a video player is black in both themes */
-    .stage canvas{width:100%;height:100%;object-fit:contain;display:block}
-    .stage-msg{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:var(--space-sm);color:#94949f;font-size:var(--text-base);text-align:center;padding:var(--space-xl)} /* theme-exempt: words on the video stage, black in both themes */
-    .stage-msg strong{color:#e8e8ea;font-size:var(--text-lg)} /* theme-exempt: words on the video stage, black in both themes */
-    .stage-msg.hidden{display:none}
-
-    .watch-stats{display:flex;flex-wrap:wrap;gap:var(--space-lg);font-size:var(--text-xs);color:var(--text-muted);margin-top:var(--space-md)}
-    .watch-stats span b{color:var(--text-secondary);font-weight:600}
-
-    .watch-pick{margin-top:var(--space-2xl)}
-    .watch-pick h2{font-size:var(--text-lg);margin:0 0 var(--space-sm)}
-    .stream-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:var(--space-md)}
-    .stream-card{background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius-lg);padding:var(--space-lg);display:flex;flex-direction:column;gap:4px;text-decoration:none;color:inherit;transition:border-color .15s}
-    .stream-card:hover,.stream-card:focus-visible{border-color:var(--accent);outline:none}
-    .stream-card .n{font-weight:600}
-    .stream-card .t{font-size:var(--text-sm);color:var(--text-muted)}
-    .stream-card .v{font-size:var(--text-xs);color:var(--accent)}
-    .watch-empty{color:var(--text-muted);font-size:var(--text-sm)}
-    .watch-note{margin-top:var(--space-2xl);font-size:var(--text-sm);color:var(--text-muted);border-top:1px solid var(--border);padding-top:var(--space-lg)}
-    .watch-note a{color:var(--accent)}
+    /* The desktop's Watch (src/gui/pages/watch.rs): the page's name and one line, the stream being
+       watched, what is live now, and Watch by name. The frame, the buttons and the box are the shared
+       widgets (theme.css). */
+    body { background: var(--bg); color: var(--text); min-height: 100vh; }
+    #page-app h1 { margin: 0; font-size: var(--text-3xl); font-weight: 400; }
+    .watch-small { margin: 0; font-size: var(--text-sm); color: var(--text-muted); }
+    .watch-small a { color: var(--accent); }
+    .watch-player { margin-top: var(--space-md); }
+    .watch-line { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-sm); font-size: var(--text-sm); }
+    .watch-player .hos-button, .watch-list .hos-button { margin-left: auto; }
+    .watch-status { color: var(--text-muted); }
+    .watch-status.live { color: var(--danger); }
+    .watch-status.stopped { color: var(--warning); }
+    /* A 16:9 box before the first frame, so the page does not jump when the video starts; black in both
+       themes, as a video player is, so the words on it keep the dark theme's ink. */
+    .stage { position: relative; width: 100%; max-width: 960px; aspect-ratio: 16/9; margin: var(--space-sm) 0; border-radius: var(--radius-lg); overflow: hidden; background: #000; } /* theme-exempt: a video player is black round its picture in both themes */
+    .stage canvas { width: 100%; height: 100%; object-fit: contain; display: block; }
+    .stage-msg { position: absolute; inset: 0; display: grid; place-items: center; padding: var(--space-md); text-align: center; color: #94949f; } /* theme-exempt: words on the video stage, black in both themes */
+    .stage-msg[hidden] { display: none; }
+    .watch-stats { display: flex; flex-wrap: wrap; gap: 0 var(--space-lg); }
+    #page-app h2 { margin: var(--space-md) 0 var(--space-sm); font-size: var(--text-xl); font-weight: 400; }
+    .watch-list { display: flex; flex-direction: column; gap: var(--space-xs); }
+    .watch-name { color: var(--text); }
+    .watch-by { margin-top: var(--space-md); padding-top: var(--space-sm); border-top: 1px solid var(--border); }
+    .watch-by label { display: block; margin-bottom: var(--space-xs); font-size: var(--text-sm); color: var(--text-secondary); }
+    .watch-by .hos-text { width: 200px; font-size: var(--text-sm); }
+    @media (pointer: coarse) { .watch-by .hos-text { font-size: var(--text-base); } }
   </style>
 <script src="/shared/safe-markup.js"></script>
 </head>
 <body>
+  <script src="/shared/i18n-en.js"></script>
+  <script src="/shared/i18n.js"></script>
   <script src="/shared/icons.js"></script>
   <script src="/shared/shell.js" data-active="watch"></script>
   <!-- Which server this page is on, held under the nav while the page scrolls (media-round-5-plan.md 3.11). -->
-  <script src="/shared/server-strip.js?v=2026121901"></script>
+  <script src="/shared/server-strip.js?v=2026122220"></script>
 
-  <div id="page-app">
-    <div class="watch-head">
-      <div>
-        <h1 id="w-title" class="watch-title">Watch</h1>
-        <p id="w-sub" class="watch-sub">Live from the HumanityOS desktop app.</p>
+  <main id="page-app" class="hos-page">
+    <h1 data-i18n="watch.title">Watch</h1>
+    <p class="watch-small"><span data-i18n="watch.lead">Live streams broadcast from the Studio page, on this server. Pick one below to watch it here. No sign-up needed.</span> <a href="/download" data-i18n="watch.get_app" data-i18n-tip="watch.get_app_hint" data-tip-desc="Opens the page for downloading HumanityOS for your computer, whose Studio page sends the streams.">Stream from the app</a></p>
+
+    <section class="watch-player" id="w-player" hidden>
+      <div class="watch-line">
+        <span id="w-status" class="watch-status" aria-live="polite"></span>
+        <span id="w-name" class="watch-name"></span>
+        <a class="hos-button danger" href="/watch" data-i18n="watch.stop" data-i18n-tip="watch.stop_hint" data-tip-desc="Disconnect from this stream and return to the list.">Stop watching</a>
       </div>
-      <div class="watch-badges">
-        <span id="w-status" class="badge badge-off">OFFLINE</span>
-        <span id="w-viewers" class="badge badge-viewers" hidden>0 watching</span>
+      <div class="stage">
+        <canvas id="w-canvas" width="1280" height="720"></canvas>
+        <div id="w-msg" class="stage-msg" data-i18n="watch.waiting">Waiting for video...</div>
       </div>
-    </div>
+      <p class="watch-small watch-stats"><span id="s-frames"></span><span id="s-res"></span><span id="s-bitrate"></span></p>
+    </section>
 
-    <div class="stage">
-      <canvas id="w-canvas" width="1280" height="720"></canvas>
-      <div id="w-msg" class="stage-msg">
-        <strong>Nothing playing</strong>
-        <span id="w-msg-detail">Pick a live stream below, or check back later.</span>
+    <h2 data-i18n="watch.live_now">Live now</h2>
+    <div id="w-list" class="watch-list" aria-live="polite"></div>
+
+    <!-- A press goes to /watch?s=<name>, the address a list row opens and people share. -->
+    <form class="watch-by" id="w-by-name" action="/watch" method="get">
+      <label for="w-by" data-i18n="watch.by_name">Watch by name</label>
+      <div class="watch-line">
+        <input type="text" id="w-by" name="s" class="hos-text" autocomplete="off" spellcheck="false" placeholder="stream name" data-i18n-placeholder="watch.by_name_placeholder" data-i18n-tip="watch.by_name_hint" data-tip-desc="Type a streamer's name to watch them, even before they show in the list.">
+        <button type="submit" class="hos-button secondary" disabled data-i18n="watch.watch" data-i18n-tip="watch.watch_name_hint" data-tip-desc="Opens this person's stream here.">Watch</button>
       </div>
-    </div>
-
-    <div class="watch-stats" id="w-stats" hidden>
-      <span>Resolution <b id="s-res">-</b></span>
-      <span>Frames <b id="s-frames">0</b></span>
-      <span>Bitrate <b id="s-bitrate">0 kbps</b></span>
-    </div>
-
-    <div class="watch-pick">
-      <h2>Live now</h2>
-      <div id="w-list" class="stream-list"></div>
-      <p id="w-list-empty" class="watch-empty" hidden>Nobody is streaming right now.</p>
-    </div>
-
-    <p class="watch-note">
-      Streams are broadcast from the Studio page of the <a href="/download">HumanityOS desktop app</a>
-      straight to this server. No third-party platform is involved, and no sign-up is needed to watch.
-    </p>
-  </div>
+    </form>
+  </main>
 
   <script src="/pages/watch-app.js"></script>
 </body>

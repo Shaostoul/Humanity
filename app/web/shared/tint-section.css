@@ -21,7 +21,6 @@
 .tint-section.tint-blue { --tint: var(--server-bg); }
 .tint-section-title {
   font-size: var(--text-sm);
-  font-weight: 700;
   color: var(--text-secondary);
   margin: 0 0 var(--space-xs);
 }

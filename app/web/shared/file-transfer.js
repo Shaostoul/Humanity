@@ -910,6 +910,22 @@
 
   // ── Words (section 6) ──
 
+  /** A word by its key: the page's own i18n, or the English table where there is none (the tests). */
+  function say(key, vars) {
+    if (root.i18n && typeof root.i18n.t === 'function') return root.i18n.t(key, vars);
+    let cur = root.HOS_I18N_EN;
+    if (!cur && typeof module === 'object' && module && module.exports) cur = require('../../data/i18n/en.json');
+    for (const part of key.split('.')) cur = cur && typeof cur === 'object' ? cur[part] : undefined;
+    if (typeof cur !== 'string') return key;
+    return cur.replace(/\{\{(\w+)\}\}/g, (m, name) => (vars && vars[name] !== undefined ? String(vars[name]) : m));
+  }
+
+  /** A counted line by its key: `.one` for exactly one, else `.other`. */
+  function sayN(key, n, vars) {
+    if (root.i18n && typeof root.i18n.tn === 'function') return root.i18n.tn(key, n, vars);
+    return say(key + (n === 1 ? '.one' : '.other'), Object.assign({ n }, vars));
+  }
+
   /** A size in plain words: "2.3 GB", "6 MB", "512 KB", "40 bytes". */
   function sizeWords(bytes) {
     const n = Number(bytes) || 0;
@@ -917,7 +933,7 @@
       const s = x.toFixed(1);
       return s.endsWith('.0') ? s.slice(0, -2) : s;
     };
-    if (n < 1024) return `${n} bytes`;
+    if (n < 1024) return sayN('files.api.size_bytes', n);
     if (n < 1024 * 1024) return `${Math.round(n / 1024)} KB`;
     if (n < 1024 * 1024 * 1024) return `${one(n / 1024 / 1024)} MB`;
     return `${one(n / 1024 / 1024 / 1024)} GB`;
@@ -928,81 +944,80 @@
     return `${Math.round((Number(bytes) || 0) / 1024 / 1024)} MB`;
   }
 
-  const who = (name) => String(name || '').trim() || 'They';
+  const who = (name) => String(name || '').trim() || say('files.in_messages.this_person');
 
+  // Each by key (data/i18n/en.json, the desktop app's own where it says the same), read when it is
+  // shown, never once at load, so choosing another language changes it.
   const WORDS = Object.freeze({
     /** The sender's attach step: why the file goes this way. */
-    directLine: (limitBytes, name) => `Files over ${limitWords(limitBytes)} go straight to ${who(name)}'s device instead of through the server.`,
+    directLine: (limitBytes, name) => say('chat.big_file.over_limit_line', { limit: limitWords(limitBytes), name: who(name) }),
     /** The sender's attach step: the page must stay open. */
-    keepOpen: 'Keep this page open until it is sent: the file goes from this device, not from the server.',
+    get keepOpen() { return say('chat.big_file.keep_open'); },
     /** The receiver's question. */
-    question: (name, fileName, size) => `${who(name)} wants to send you ${fileName} (${sizeWords(size)}). Accept?`,
-    accept: 'Accept',
-    decline: 'Decline',
-    pause: 'Pause',
-    resume: 'Resume',
-    cancel: 'Cancel',
-    chooseAgain: 'Choose the file again',
-    saveAgain: 'Save again',
+    question: (name, fileName, size) => say('chat.big_file.question', { name: who(name), file: fileName, size: sizeWords(size) }),
+    get accept() { return say('chat.transfer_rows.accept'); },
+    get decline() { return say('chat.transfer_rows.decline'); },
+    get pause() { return say('chat.transfer_rows.pause'); },
+    get resume() { return say('chat.transfer_rows.resume'); },
+    get cancel() { return say('common.cancel'); },
+    get chooseAgain() { return say('chat.big_file.choose_again'); },
+    get saveAgain() { return say('chat.big_file.save_again'); },
     // What each button does, in the hint shown over it (shell.js's rich tooltip reads data-tip-desc;
     // without one it said only "Tap or click to use this control.").
-    tipAccept: (name) => `Say yes. The file comes straight from ${who(name)}'s device, and you can choose where to save it.`,
-    tipDecline: (name) => `Say no. ${who(name)} is told you declined.`,
-    tipPause: 'Hold the transfer here. Nothing more goes until you press Resume.',
-    tipResume: 'Carry on from where it stopped.',
-    tipCancel: (name) => `Stop this transfer for good. ${who(name)} is told.`,
-    tipChoose: 'This page no longer has the file. Choose the same file again to keep sending.',
-    tipSaveAgain: 'Save the same file once more, while this browser still holds it.',
+    tipAccept: (name) => say('chat.big_file.accept_hint', { name: who(name) }),
+    tipDecline: (name) => say('chat.big_file.decline_hint', { name: who(name) }),
+    get tipPause() { return say('chat.big_file.pause_hint'); },
+    get tipResume() { return say('chat.big_file.resume_hint'); },
+    tipCancel: (name) => say('chat.big_file.cancel_hint', { name: who(name) }),
+    get tipChoose() { return say('chat.big_file.choose_again_hint'); },
+    get tipSaveAgain() { return say('chat.big_file.save_again_hint'); },
     // The states (section 6), and the few this page adds.
-    preparing: 'Getting the file ready',
-    waitingAccept: (name) => `Waiting for ${who(name)} to accept`,
-    waitingOnline: (name) => `Waiting for ${who(name)} to come online`,
-    connecting: 'Connecting',
-    throughRelay: 'Sending through the server\'s call relay',
-    receivingThroughRelay: 'Receiving through the server\'s call relay',
-    direct: 'Sending straight to their device',
-    receivingDirect: 'Receiving straight from their device',
-    paused: 'Paused',
-    pausedThere: (name) => `Paused by ${who(name)}`,
-    checking: 'Checking the file',
-    choosePlace: 'Choose where to save it',
-    notSaved: 'It arrived whole, but this browser could not save it',
-    trySaveAgain: 'Try saving again',
-    tipTrySaveAgain: 'Save the file again from the copy this page still holds.',
-    sent: 'Sent',
-    saved: 'Saved',
-    declined: (name) => `${who(name)} declined`,
-    youDeclined: 'You declined',
-    cancelled: 'Cancelled',
-    notSetUp: 'This server is not set up for that yet',
-    noAnswer: (name) => `${who(name)} did not answer in time`,
-    ranOut: 'This offer ran out. Ask for it to be sent again.',
-    ranOutSender: 'The offer ran out before the file went. Send it again.',
-    notSigned: 'The offer could not be signed: this page has not finished signing in. Try again in a moment.',
-    mismatch: (name) => `The file ${who(name)} offered does not match its description`,
-    damaged: 'Part of the file arrived damaged three times, so the transfer stopped.',
-    storage: 'This browser could not keep part of the file (its storage may be full), so the transfer stopped.',
+    get preparing() { return say('chat.big_file.preparing'); },
+    waitingAccept: (name) => say('chat.big_file.waiting_accept', { name: who(name) }),
+    waitingOnline: (name) => say('chat.big_file.waiting_online', { name: who(name) }),
+    get connecting() { return say('chat.big_file.connecting'); },
+    get throughRelay() { return say('chat.big_file.sending_relay'); },
+    get receivingThroughRelay() { return say('chat.big_file.receiving_relay'); },
+    get direct() { return say('chat.big_file.sending_direct'); },
+    get receivingDirect() { return say('chat.big_file.receiving_direct'); },
+    get paused() { return say('chat.big_file.paused'); },
+    pausedThere: (name) => say('chat.big_file.paused_by', { name: who(name) }),
+    get checking() { return say('chat.big_file.checking'); },
+    get choosePlace() { return say('chat.big_file.choose_place'); },
+    get notSaved() { return say('chat.big_file.not_saved'); },
+    get trySaveAgain() { return say('chat.big_file.try_saving_again'); },
+    get tipTrySaveAgain() { return say('chat.big_file.try_saving_again_hint'); },
+    get sent() { return say('chat.big_file.sent'); },
+    get saved() { return say('chat.big_file.saved'); },
+    declined: (name) => say('chat.big_file.declined', { name: who(name) }),
+    get youDeclined() { return say('chat.big_file.you_declined'); },
+    get cancelled() { return say('chat.big_file.cancelled'); },
+    get notSetUp() { return say('chat.big_file.not_set_up'); },
+    noAnswer: (name) => say('chat.big_file.no_answer', { name: who(name) }),
+    get ranOut() { return say('chat.big_file.ran_out'); },
+    get ranOutSender() { return say('chat.big_file.ran_out_sender'); },
+    get notSigned() { return say('chat.big_file.not_signed'); },
+    mismatch: (name) => say('chat.big_file.mismatch', { name: who(name) }),
+    get damaged() { return say('chat.big_file.damaged'); },
+    get storage() { return say('chat.big_file.storage'); },
     /** The sender's row when the receiver's side closed the transfer's channel before the end (rule 8). */
-    stoppedThere: (name) => `${who(name)}'s side stopped it`,
-    failed: 'The transfer stopped because something went wrong on this page.',
-    unreadable: 'This device could not read the file any more. Choose it again to keep sending.',
-    noFile: 'This page was closed or reloaded, so it no longer has the file.',
-    wrongFile: 'That is not the same file. Choose the one you offered.',
-    sendKeepOpen: 'The file goes from this device: keep this page open until it is sent.',
-    notDelivered: 'The offer was not delivered.',
-    notDeliveredReach: (name) => `The offer was not delivered: ${who(name)}'s settings do not let you reach them.`,
-    notDeliveredRate: 'The offer was not delivered: too many messages at once. Try again in a minute.',
-    answeredElsewhere: 'Answered on your other device',
-    refused: (name, fileName, size, accept) => `${who(name)} offered you ${fileName} (${sizeWords(size)}). `
-      + (accept === 'nobody' ? 'You do not accept files in messages' : 'You accept files only from friends')
-      + ', so you were not asked.',
-    refusedBefore: (name, accept) => (accept === 'nobody'
-      ? `${who(name)} does not accept files in messages, so their app will not ask them about this one.`
-      : `${who(name)} accepts files only from friends, so their app will not ask them about this one.`),
-    directSetting: 'Let files from friends go straight between devices',
-    directSettingOn: 'A file you send a friend, or a friend sends you, may go straight from one device to the other, which is faster, but each of you can then see the other\'s network address, which shows roughly where you are.',
-    directSettingOff: 'Big files go through the server\'s call relay, so only the server sees your network address. Nothing is kept on the server.',
-    directProtected: 'With the protected setup on, big files always go through the server\'s call relay.',
+    stoppedThere: (name) => say('chat.big_file.stopped_there', { name: who(name) }),
+    get failed() { return say('chat.big_file.failed'); },
+    get unreadable() { return say('chat.big_file.unreadable'); },
+    get noFile() { return say('chat.big_file.no_file'); },
+    get wrongFile() { return say('chat.big_file.wrong_file'); },
+    get sendKeepOpen() { return say('chat.big_file.send_keep_open'); },
+    get notDelivered() { return say('chat.big_file.not_delivered'); },
+    notDeliveredReach: (name) => say('chat.big_file.not_delivered_reach', { name: who(name) }),
+    get notDeliveredRate() { return say('chat.big_file.not_delivered_rate'); },
+    get answeredElsewhere() { return say('chat.big_file.answered_elsewhere'); },
+    refused: (name, fileName, size, accept) => say(accept === 'nobody' ? 'chat.big_file.refused_nobody' : 'chat.big_file.refused_friends',
+      { name: who(name), file: fileName, size: sizeWords(size) }),
+    refusedBefore: (name, accept) => say(accept === 'nobody' ? 'chat.big_file.they_refuse_nobody' : 'chat.big_file.they_refuse_friends', { name: who(name) }),
+    get directSetting() { return say('chat.big_file.direct_setting'); },
+    get directSettingOn() { return say('chat.big_file.direct_setting_on'); },
+    get directSettingOff() { return say('chat.big_file.direct_setting_off'); },
+    get directProtected() { return say('chat.big_file.direct_protected'); },
   });
 
   const api = {
