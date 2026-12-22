@@ -72,6 +72,7 @@
       "where",
       "planet",
       "power",
+      "air",
       "ways",
       "captain",
       "crew",
@@ -82,6 +83,7 @@
       "where": "📍",
       "planet": "🌍",
       "power": "⚡",
+      "air": "🍃",
       "ways": "🧭",
       "captain": "⭐",
       "crew": "👥",
@@ -105,6 +107,7 @@
       "widgets": [
         "where",
         "power",
+        "air",
         "ways",
         "captain",
         "crew",

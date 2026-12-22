@@ -3502,6 +3502,12 @@ totals: these rows left Your home's power widget), Find your way (opens the Map,
 Directions), and spaces for the captain, the crew and the hangars. The website's `/colony`
 (`colony.html`, `colony-app.js`) is a read-only example from `data/game_example.json`.
 
+**The ship's air (2026-12-22, docs/design/ship-life-support.md section 12.7, rung d).** A card of the
+mothership's, beside its power: the ring your home is on, one word and one sentence for how its air stands,
+what comes next if something has failed, carbon dioxide now and over the last day, oxygen, humidity and
+methane, and what takes carbon dioxide in and gives it back, each with its mass a day. It draws what
+`ship_air::ShipAirStatus` publishes (copied by `engine/frame_cards.rs` while the page shows).
+
 **Two colonies, as data (2026-12-21, docs/design/colonies.md rung 1).** The operator: "let's start
 with 2 colonies. The first one is Earth and the other is the mothership." Each colony is a file in
 `data/colonies/` (`mothership.json`, `earth.json`: name and line by key, kind `ship` or `planet`,
