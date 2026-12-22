@@ -126,7 +126,7 @@ pub(crate) enum Trigger {
     /// The 3D world opening: an edit made while the game ran without a watcher is read then.
     WorldEntry,
     /// Another language was chosen (2026-12-22): the names and descriptions are laid over the
-    /// files as they are read (`i18n_texts::table`), so they are read again.
+    /// files as they are read (`humanity_core::i18n_texts`), so they are read again.
     Language,
 }
 

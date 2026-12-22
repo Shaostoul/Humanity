@@ -38,9 +38,20 @@ fn read(file: &str) -> Option<String> {
     std::fs::read_to_string(crate::storage::data_dir().join("i18n").join(code).join(file)).ok()
 }
 
+/// A data file's text in the person's language, by the kind of file it is. The one loader of such
+/// files, `embedded_data::load_data_or_embedded`, calls it between reading a file and parsing it;
+/// only a file read some other way needs a call of its own ([`json`]).
+pub(crate) fn data<'a>(file: &str, english: &'a [u8]) -> Cow<'a, [u8]> {
+    match file.rsplit_once('.').map(|(_, kind)| kind) {
+        Some("json") => json(file, english),
+        Some("csv" | "ron") => table(file, english),
+        _ => Cow::Borrowed(english),
+    }
+}
+
 /// A JSON data file's text in the person's language: `english` as it is when there is nothing to
-/// lay over it. Call it between reading the file and parsing it, so whatever parses it, and
-/// whatever it says when the English does not parse, stays as it was.
+/// lay over it, so whatever parses it, and whatever it says when the English does not parse, stays
+/// as it was.
 pub fn json<'a>(file: &str, english: &'a [u8]) -> Cow<'a, [u8]> {
     let Some(text) = read(file) else { return Cow::Borrowed(english) };
     let Ok(mut value) = serde_json::from_slice::<serde_json::Value>(english) else { return Cow::Borrowed(english) };
@@ -52,15 +63,11 @@ pub fn json<'a>(file: &str, english: &'a [u8]) -> Cow<'a, [u8]> {
 }
 
 /// A CSV or RON data file in the person's language (2026-12-22): the items', recipes', plants' and
-/// quests' names and descriptions. `embedded_data::load_data_or_embedded`, the one loader of such
-/// files, calls it, so every registry reads its words already in the person's language and no page
-/// asks for a translation. The words are `data/i18n/<code>/<file>.json`, each under its field and its
+/// quests' names and descriptions. Every registry reads its words already in the person's language,
+/// and no page asks for a translation. The words are `data/i18n/<code>/<file>.json`, each under its field and its
 /// own English (`"name/Iron Ingot": "铁锭"`), so a row keeps its translation wherever it moves, and one
 /// whose English changes shows the English. Ids, numbers and every other field stay as they are.
-pub fn table<'a>(file: &str, english: &'a [u8]) -> Cow<'a, [u8]> {
-    if !(file.ends_with(".csv") || file.ends_with(".ron")) {
-        return Cow::Borrowed(english);
-    }
+fn table<'a>(file: &str, english: &'a [u8]) -> Cow<'a, [u8]> {
     let Some(translated) = read(&format!("{file}.json")) else { return Cow::Borrowed(english) };
     let Ok(text) = std::str::from_utf8(english) else { return Cow::Borrowed(english) };
     match serde_json::from_str::<Overlay>(&translated) {

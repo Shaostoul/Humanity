@@ -150,6 +150,22 @@ Each line's name is the way to the English words: the group, the entry, the fiel
 entry's own `id` where it has one, and otherwise its place, counting from 0. What you leave out shows in
 English. On the desktop the longer texts are read again when you change the language.
 
+The game's own things (items, recipes, plants, creatures, quests) are tables, and theirs is the
+shortest file of all. For `items.csv` in Portuguese it is `i18n/pt/items.csv.json`, each line named by
+its column and the exact English words:
+
+```json
+{
+  "words": {
+    "name/Iron Ingot": "Lingote de ferro",
+    "description/A sturdy rope": "Uma corda resistente"
+  }
+}
+```
+
+Only names and descriptions belong here, never an `id`. The desktop app shows them wherever the thing
+appears, as soon as you choose the language.
+
 A Library document is translated a section at a time, in `i18n/pt/library/` under the document's own file
 name. The easiest way to start one is the project's tool (below) with `--texts`.
 

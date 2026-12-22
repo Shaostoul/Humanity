@@ -155,9 +155,7 @@ fn read_data_json<T: serde::de::DeserializeOwned>(
     data_dir: &std::path::Path,
     relative: &str,
 ) -> Option<T> {
-    // In the person's language where the file is translated (humanity_core::i18n_texts).
-    let parse = |bytes: &[u8]| humanity_core::data_parse::parse_json::<T>(&humanity_core::i18n_texts::json(relative, bytes));
-    humanity_core::embedded_data::load_data_or_embedded(data_dir, relative, parse)
+    humanity_core::embedded_data::load_data_or_embedded(data_dir, relative, humanity_core::data_parse::parse_json::<T>)
         .map_err(|e| log::warn!("{e}"))
         .ok()
 }

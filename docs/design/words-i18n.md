@@ -331,9 +331,27 @@ language; the ids, numbers and rules come from the English file. The desktop app
 reports stay as they are, so a person can find them. The phrases a warning looks for are English
 still: a scam written in Chinese raises none.
 
-Another data file with words in it (item, plant and quest names are the ones a player meets most)
-needs a line there and one call where it is read. `loaders.rs` `read_data_json` already makes that
-call for every file it reads.
+**The game's own things (2026-12-22).** The names and descriptions of items, recipes, plants,
+creatures, effects and quests live in CSV and RON files. `data/items.csv` in Chinese is
+`data/i18n/zh/items.csv.json`, each line under its field and its own English, so it can be read and
+corrected in Notepad and stays right wherever a row moves:
+
+```
+"name/Iron Ingot": "铁锭"
+```
+
+`embedded_data::load_data_or_embedded`, the one loader of data files, lays a translation over every
+file it reads (JSON too), so a registry holds its words already in the person's language and no page
+asks for one. Ids, numbers and every field `texts.json` does not list stay English, so a rule that
+compares an id never meets a translation. Choosing another language reads the registries again
+(`engine/registry_reload.rs`). The website and the server read these files in English; a name that
+comes from another player (a trade) is shown by its id, in the reader's own words. The same English
+name in two files (an item and the recipe that makes it) is translated once: `batch` hands it out
+once and gives the others the same words.
+
+Another data file with words in it needs a line in `texts.json`: `files` for JSON, `tables` for CSV
+and RON. A file read some other way than through the loader needs a call of its own
+(`i18n_texts::json`).
 
 **The Library: which documents.** It holds 305 documents, 1.6 million words, and most should not be
 translated. The proposal, in order:

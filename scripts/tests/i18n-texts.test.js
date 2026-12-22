@@ -74,7 +74,10 @@ test('a line that only moved keeps its translation, and a line that changed does
 test('a translated text belongs to an English file that is there', () => {
   // A translation left behind when its English file moved would never show, and no one would know.
   for (const l of gen.languageList()) {
-    for (const f of l.texts || []) assert.ok(fs.existsSync(path.join(ROOT, 'data', f)), 'data/i18n/' + l.code + '/' + f + ' translates data/' + f + ', which is gone: move or delete it');
+    for (const f of gen.textsOf(path.join(ROOT, 'data', 'i18n', l.code))) {
+      const english = f.replace(/\.(csv|ron)\.json$/, '.$1');
+      assert.ok(fs.existsSync(path.join(ROOT, 'data', english)), 'data/i18n/' + l.code + '/' + f + ' translates data/' + english + ', which is gone: move or delete it');
+    }
   }
 });
 
@@ -127,4 +130,25 @@ test('the chat command list is drawn in the language chosen, and does what it di
   code = 'en';
   chosen();
   assert.deepStrictEqual((await drawn()).map((x) => x.label), all.map((x) => x.label), 'English again when English is chosen');
+});
+
+test("a data table's words are laid over by their field and English, as the desktop app lays them", () => {
+  const { layTable } = require(path.join(ROOT, 'scripts', 'lib', 'data-tables.js'));
+  assert.ok(cases.tables.length > 1);
+  for (const c of cases.tables) assert.strictEqual(layTable(c.file, lines(c.english), (field, s) => c.translated.words[field + '/' + s]), lines(c.shown), c.why);
+});
+
+test('one English name in the tables is translated once', () => {
+  const key = (file, field, s) => file + '#' + field + '/' + s;
+  const en = new Map([['items.csv', 'Bread'], ['recipes.csv', 'Bread'], ['items.csv', 'Rope'], ['trade_goods.ron', 'Rope']].map(([f, s]) => [key(f, 'name', s), s]));
+  const lang = { meta: { code: 'zh' }, words: new Map([[key('items.csv', 'name', 'Bread'), '面包']]), made: new Map([[key('items.csv', 'name', 'Bread'), i18n.fingerprint('Bread')]]), keepsMade: true };
+  const missing = [...en.keys()].filter((k) => !lang.words.has(k));
+  assert.deepStrictEqual(tool.sameEnglish(missing, en, lang), { left: [key('items.csv', 'name', 'Rope')], filled: [key('recipes.csv', 'name', 'Bread')] });
+  assert.strictEqual(lang.words.get(key('recipes.csv', 'name', 'Bread')), '面包');
+  // Written, a table keeps no fingerprints: the key is the English, and reads back as current.
+  const dir = fs.mkdtempSync(path.join(require('os').tmpdir(), 'hos-i18n-'));
+  tool.textsSave('zh', lang, en, ['items.csv', 'recipes.csv'], dir);
+  assert.deepStrictEqual(JSON.parse(fs.readFileSync(path.join(dir, 'zh', 'items.csv.json'), 'utf8')), { words: { 'name/Bread': '面包' } });
+  assert.deepStrictEqual([...tool.textsLoad('zh', ['items.csv', 'recipes.csv'], dir).made], [...lang.made]);
+  fs.rmSync(dir, { recursive: true });
 });

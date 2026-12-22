@@ -19,7 +19,7 @@
 //! by name, but a private file is encrypted before it is uploaded, so the server never sees its
 //! real name or contents, and a device-to-device file never passes the server at all.
 
-use humanity_core::i18n_texts::{self, PerLanguage};
+use humanity_core::i18n_texts::PerLanguage;
 use serde::Deserialize;
 use std::sync::OnceLock;
 
@@ -136,7 +136,7 @@ const FILE: &str = "safety/file_risks.json";
 fn data() -> &'static Data {
     static DATA: PerLanguage<Data> = PerLanguage::new();
     DATA.get(|| {
-        humanity_core::embedded_data::load_data_or_embedded(&humanity_core::storage::data_dir(), FILE, |bytes| serde_json::from_slice::<Data>(&i18n_texts::json(FILE, bytes)).map_err(|e| e.to_string())).unwrap_or_else(|e| {
+        humanity_core::embedded_data::load_data_or_embedded(&humanity_core::storage::data_dir(), FILE, |bytes| serde_json::from_slice::<Data>(bytes).map_err(|e| e.to_string())).unwrap_or_else(|e| {
             humanity_core::embedded_data::note_builtin_copy(FILE, format_args!("neither copy could be read ({e}); no file gets a word of caution"));
             Data::default()
         })

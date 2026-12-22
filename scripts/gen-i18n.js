@@ -46,7 +46,8 @@ function languageList(dir) {
     try { meta = JSON.parse(fs.readFileSync(path.join(dir, file), 'utf8')).meta || {}; } catch (_) { continue; }
     const code = file.slice(0, -'.json'.length);
     const row = { code, name: meta.language || code };
-    const texts = textsOf(path.join(dir, code));
+    // The game's own tables (items.csv.json) are the desktop app's: the website reads none of them.
+    const texts = textsOf(path.join(dir, code)).filter((f) => !/\.(csv|ron)\.json$/.test(f));
     if (texts.length) row.texts = texts;
     out.push(row);
   }
@@ -83,4 +84,4 @@ function main() {
 }
 
 if (require.main === module) main();
-module.exports = { build, languageList, EN_PATH, OUT_PATH };
+module.exports = { build, languageList, textsOf, EN_PATH, OUT_PATH };
