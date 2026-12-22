@@ -117,6 +117,10 @@ fn the_cheats_are_greyed_until_dev_mode_and_the_switch_then_each_does_what_it_sa
     state.world_people.creature_species = species_of(&creatures);
     assert!(drawn(&ctx, &mut theme, &mut state, t("cheats.spawn")), "a Spawn button stands beside each species");
     click(&ctx, &mut theme, &mut state, t("cheats.spawn"));
-    assert!(state.acting.pending_cheat_spawn.is_some(), "Spawn asks for the species it stands beside");
+    let asked = state.acting.pending_cheat_spawn.take().expect("Spawn asks for the species it stands beside");
+    assert!(!asked.attacker, "a creature is no attacker unless you say so");
+    click_switch(&ctx, &mut theme, &mut state, t("cheats.spawn_attacker"));
+    click(&ctx, &mut theme, &mut state, t("cheats.spawn"));
+    assert!(state.acting.pending_cheat_spawn.as_ref().is_some_and(|a| a.attacker), "Spawn as an attacker says so of the next one");
     assert!(drawn(&ctx, &mut theme, &mut state, t("cheats.shared_world_rule")), "the shared world's travel rule is said in words");
 }

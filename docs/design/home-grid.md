@@ -1258,6 +1258,9 @@ working before many"):
    over the floor, its texture in ship metres so the patches do not repeat plot by plot
    (`plot_gardens::ground_meshes`). Looks of its own for a garden (a bed's tilled soil, a mown lawn,
    a gravel walk) are rows to add to looks.ron, the ship generator's file.
+   **The hens' run: 2026-12-22.** It still stood on that bare floor. An area may now lie in an
+   animals' run too (room type `ranch`), and the five homestead gardens lay straw over scratched
+   earth there (`straw_and_earth`, patches of 1.5 m).
    **The hand-offs dissolve: built 2026-12-21.** The near level swapped for the far at 30 m and
    the far vanished at 72 m in one frame (the fidelity review of 2026-12-20). Over the last 12% of
    each reach the outgoing level dissolves out and the incoming one in, the two splitting the screen

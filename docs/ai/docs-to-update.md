@@ -27,7 +27,17 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-22, "One attacker that behaves" (alien invasions rung 1, alien-invasions.md section 10)
 
+What a person sees: on the Cheats page, above the list of creatures, a new switch "Spawn as an
+attacker". A creature spawned with it on comes after you, round walls and furniture and through open
+doors; a shut door keeps it out, and the home's automatic doors do not open for it. Every hunting
+creature stops in front of who it bites, moves at its species' own speed, never faster than you can run, and bites from about
+1.3 m away, not 5 m, and never through a wall. No attack happens by itself yet. Updated in the
+commit: alien-invasions.md, creatures-and-combat.md, dev-ipc.md, FEATURES.md, STATUS.md, the modder
+guide creatures.md and its Library copy. Out of date: the help topic for the Cheats page may want the
+switch, and the note in `data/entities/wild_spawns.ron` saying the
+wolves wait for walls (they now wait only for the home being a safe zone).
 
 ### 2026-12-22, "The website's Wallet reaches Solana" (BUG-636)
 

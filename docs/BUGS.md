@@ -10759,9 +10759,28 @@ does something: optical fibre with the fibre machine (ore-to-parts.md rung 4), e
 - **Fix**: the next 40 m of the way are a strip 10 cm wide (`push_strip`, `src/engine/guide.rs`). Every ring keeps over the hotbar, arrow and words too, and a machine's card or name that would touch the guide's words is left out while it would, its dot kept (`room` and `guide_rect`, `src/gui/pages/hud_markers.rs`, moved out of `hud.rs`).
 - **Held by**: `the_strip_lies_along_the_way` (`src/engine/guide.rs`), `a_target_out_of_view_is_pinned_to_the_edge_it_is_toward` (`src/gui/pages/hud_markers.rs`) and `a_machines_card_gives_way_to_the_guides_words` (`src/gui/pages/hud.rs`), each seen red on 2026-12-22. Looked at again in the game at the same five spots: the strip is plain on the pale street, the ring and words stand over the hotbar, and the bench keeps only its dot while the words are there.
 
+## BUG-664: a hunting creature went to where you last appeared, not to where you are (FIXED 2026-12-22, found 2026-12-22)
+
+- **Found by**: the first run of the test that puts one attacker at the real home's front door (alien invasions rung 1). The player walked out past it, and it stood 1.5 m away and never bit.
+- **Cause**: creatures read the player entity's `Transform`. Only spawning, a teleport and driving write it; walking moves the camera, which is the player in first person. It is also their eye, not their feet, so a creature standing on the floor was never nearer than 1.7 m. The old 5 m bite hid both. The quests had the same fault (2026-10-04, the Travel steps). The Cheats page used the same height, so every creature it spawned hung 1.7 m up.
+- **Fix**: the engine publishes where the player's feet are every frame (`creature_ground::player_feet`), creatures hunt and bite that, and the Cheats page stands a creature on the floor.
+- **Tests**: every test in `ai/attacker_tests.rs` now keeps the player entity where it last appeared, in the attacker's own room; `an_attacker_stays_outside_the_home_until_a_door_opens` (`src/engine/creature_ground.rs`) checks both in the real home.
+
+## BUG-665: an ability's range is measured from where you last appeared (OPEN, found 2026-12-22)
+
+- **Found**: with BUG-664. Read in the code, not tried in the game.
+- **Cause**: `crates/humanity-systems/src/abilities.rs`, about line 280, measures from the player entity's `Transform`, which walking does not move. After a walk, an ability refuses a target beside you as out of range, or reaches one beside where you appeared.
+- **Fix (planned)**: measure from the player's feet that BUG-664 publishes (`ai::PLAYER_FEET_KEY`), with a test that leaves the entity behind.
+
 ## BUG-666: the Moon's test spot is called sunlit, and is in the dark half of every month (OPEN, found 2026-12-22)
 
 - **Found**: by the bug lane, booting for BUG-583. `moon-surface-200m` came back with black ground under the stars. Not reported by a person.
 - **Cause**: the Moon turns by the real date (since the work after BUG-211, 2026-10-21), so a fixed longitude has two weeks of day and two of night. On 2026-12-22, near full Moon, longitudes -150 (the vantage's) and 120 were black, and 30 was lit and looked right; all at the same `"time": 10.2`, which sets the game clock and so turns the Earth, not the Moon (`src/engine/ipc.rs`, "Optional \"time\"").
 - **What it costs**: for half of each month the sweep's picture shows nothing of the Moon's ground, and its frame cost is a night's. No player sees a fault: the night is right.
 - **Where to look**: `tests/visual/vantages.json` and `camera_request` in `src/engine/ipc.rs`. Either let a vantage name the date it is taken on, for the Sun and the Moon alike, or let `"time"` on a body other than the Earth move to the longitude where it is that hour now (other ground each day, so its costs could not be compared).
+
+## BUG-667: your own swing reaches a creature through a wall or a shut door (OPEN, found 2026-12-22)
+
+- **Found**: looking at the first attacker in the game. With the front door shut between them, the game still offered "Hive Drone - 1-9 casts, F swings". The swing itself is read in the code, not tried.
+- **Cause**: the creature you face (`src/engine/frame_look_env.rs`, `targeted_livestock`) and `combat::player_swing` ask only how far away it is, never what stands between. The distance is also from your eye to its feet, so standing next to a small creature already uses up most of a bare hand's reach.
+- **Fix (planned)**: with BUG-665, measure both from the player's feet and ask `CreatureGround::between`, as a creature's bite does.

@@ -417,6 +417,10 @@ fn draw_spawn_card(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, why: 
             });
         });
         ui.add_space(theme.spacing_xs);
+        with_hint(ui, "cheats.spawn_attacker_hint", |ui| {
+            widgets::toggle(ui, theme, t("cheats.spawn_attacker"), &mut state.world_dev.cheat_spawn_attacker)
+        });
+        ui.add_space(theme.spacing_xs);
         with_hint(ui, "cheats.search_hint", |ui| {
             widgets::search_bar(ui, theme, &mut state.world_dev.cheat_spawn_filter, t("cheats.search_placeholder"))
         });
@@ -462,7 +466,7 @@ fn draw_spawn_card(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, why: 
             }
         });
         if let Some(id) = spawn {
-            state.acting.pending_cheat_spawn = Some(id);
+            state.acting.pending_cheat_spawn = Some(crate::gui::areas::acting::SpawnAsk { species: id, attacker: state.world_dev.cheat_spawn_attacker, ahead_m: 2.0 });
         }
     });
 }

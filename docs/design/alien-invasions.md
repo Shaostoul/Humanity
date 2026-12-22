@@ -710,7 +710,7 @@ And three rules about being away:
   - nobody has to be anywhere in the first 8 seconds, because the hall stays open.
 - **Damage and repair** as records: [ship-geometry.md](ship-geometry.md) section 6.
 - **Walls and doors that bodies respect:** [crowd-navigation.md](crowd-navigation.md) rung 1 is
-  built, for people. Attackers use the same.
+  built, for people. Attackers use the same since rung 1 (2026-12-22).
 - **Weapons that reach, and hit places:** [loadouts.md](loadouts.md) rungs 7 and 8.
 - **Arenas first.** The operator put player arenas before this kind of fighting, to get combat and
   gear right. Rungs 1 to 5 below use what combat can do today and need not wait. Rung 6, where
@@ -719,6 +719,17 @@ And three rules about being away:
 ## 10. The rungs
 
 Each works by itself and is checked before the next. The first five use one attacker kind.
+
+**Built so far: rung 1 (2026-12-22).** How it works is
+[creatures-and-combat.md](creatures-and-combat.md) section 2.4. Any species can be the attacker, from
+the Cheats page's "Spawn as an attacker"; no attack happens by itself yet. Two things building it
+showed, for the rungs after it:
+
+- **The home's automatic doors opened for every animal**, so the hens could use the coop's door. An
+  attacker would have opened the front door by walking up to it. Doors now stay shut to anything
+  hostile. A hen can still open a door that an attacker then comes in by.
+- **An attacker stays on its own floor.** It does not climb stairs or ladders or ride a lift yet, so a
+  person upstairs is safe from it. Rung 2's gate is on one level and does not need it.
 
 | # | What is built | How we know it works |
 |---|---|---|

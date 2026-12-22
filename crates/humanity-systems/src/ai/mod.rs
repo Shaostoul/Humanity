@@ -1,8 +1,14 @@
 //! AI system — behavior state machine for NPCs and creatures.
 //!
 //! Queries entities with `AIBehavior + Transform + Health` and runs a simple
-//! state machine driven by `behavior_type`. No pathfinding yet — movement is
-//! direct toward/away from targets.
+//! state machine driven by `behavior_type`.
+//!
+//! Since 2026-12-22 (alien invasions rung 1, docs/design/alien-invasions.md section 10) a creature
+//! after something walks the crowd's paths to it (`hunt`), cannot pass a wall or a shut door, bites
+//! only what it can reach with nothing between, and moves at its own species' speed, never faster
+//! than the player can run. `aggressive` and `guard` creatures fight whoever is on another SIDE
+//! (`Faction`): the player and the crew are the ship's (`SHIP_SIDE`), and an attacker is one
+//! because it was put on the attackers' side (`make_attacker`), never because of its species.
 //!
 //! Registered live in v0.761 (combat arc increment 2). Predators now count
 //! the PLAYER as prey, the `attacking` state lands real bites through the
@@ -17,12 +23,34 @@
 use glam::Vec3;
 use rand::RngExt;
 
+mod hunt;
+#[cfg(test)]
+mod attacker_tests;
+
+pub use hunt::CreatureGround;
+
 use humanity_core::ecs::components::{AIBehavior, Controllable, Faction, Health, Transform, Velocity};
 use humanity_core::ecs::systems::System;
 use humanity_core::hot_reload::data_store::DataStore;
+use humanity_ship::wall_collision::EYE_HEIGHT_M;
 
-/// How close an entity must be to a target to count as "in range" (meters).
-const ATTACK_RANGE: f32 = 5.0;
+/// The side the player and the ship's crew are on (`Faction::id`). The player has it without
+/// carrying the component.
+pub const SHIP_SIDE: &str = "ship";
+/// Where the player's feet are, a `Vec3` in the home's metres, put in the `DataStore` every frame by
+/// the engine (src/engine/creature_ground.rs). The player entity's own `Transform` cannot say: it is
+/// their EYE, and only spawning, a teleport and driving write it, so while they walk it stays where
+/// they last appeared (BUG-664).
+pub const PLAYER_FEET_KEY: &str = "player_feet";
+/// The side of whoever is attacking the ship or a base.
+pub const ATTACKER_SIDE: &str = "attackers";
+
+/// How far a creature's bite reaches past its own body, metres: a neck's or an arm's length and
+/// the body it bites. (Until 2026-12-22 every bite reached 5 m.)
+const REACH_M: f32 = 1.2;
+/// A walking creature's radius stays between these, metres: the smallest is the crowd's own body,
+/// the largest still fits a wide door.
+const RADIUS_M: (f32, f32) = (humanity_ship::crowd_nav::BODY_RADIUS_M, 0.8);
 /// Detection radius for finding targets (meters).
 const DETECT_RANGE: f32 = 30.0;
 /// Wander radius from the entity's idle origin (meters).
@@ -33,8 +61,9 @@ const FLEE_THRESHOLD: f32 = 0.3;
 const HERD_RADIUS: f32 = 15.0;
 /// Movement speed multiplier for normal movement (units/s).
 const MOVE_SPEED: f32 = 4.0;
-/// Movement speed multiplier for fleeing (units/s).
+/// Speed fleeing and chasing (m/s) of a creature whose species gives no speed of its own.
 const FLEE_SPEED: f32 = 6.0;
+const CHASE_SPEED: f32 = 5.2;
 /// Rest duration after a predator makes a kill (seconds).
 const REST_DURATION: f32 = 5.0;
 /// Seconds between bites while in the attacking state. (v0.761)
@@ -55,6 +84,23 @@ pub struct AISystem {
     /// Where a creature wanders next and for how long, drawn from the run's seed when it set one
     /// (BUG-333, `sim_seed::Stream`; primed at the top of each tick, drawn in `wander`).
     draws: crate::sim_seed::Stream,
+    /// The creatures on their way to something, and the path meshes they share.
+    hunts: hunt::Hunts,
+}
+
+/// Put creature `e` on the attackers' side: it goes for the ship's people. Being an attacker is
+/// what a creature is doing, not what it is, so this is said of one creature, never of a species.
+pub fn make_attacker(world: &mut hecs::World, e: hecs::Entity) {
+    let ai = AIBehavior { behavior_type: "aggressive".to_string(), state: "idle".to_string(), target: None };
+    if world.insert(e, (Faction { id: ATTACKER_SIDE.to_string() }, ai)).is_err() {
+        log::warn!("make_attacker: {e:?} is gone");
+    }
+}
+
+/// True of a creature that goes for others: a predator, an attacker or a guard. The home's automatic
+/// doors do not open for one (src/engine/doors.rs).
+pub fn hostile(ai: &AIBehavior) -> bool {
+    matches!(ai.behavior_type.as_str(), "predator" | "aggressive" | "guard")
 }
 
 impl AISystem {
@@ -64,6 +110,7 @@ impl AISystem {
             wander_targets: std::collections::HashMap::new(),
             bite_timers: std::collections::HashMap::new(),
             draws: crate::sim_seed::Stream::new(crate::sim_seed::CREATURES),
+            hunts: hunt::Hunts::default(),
         }
     }
 }
@@ -75,10 +122,14 @@ impl System for AISystem {
 
     fn tick(&mut self, world: &mut hecs::World, dt: f32, data: &DataStore) {
         self.draws.prime(data);
+        let ground = data.get::<CreatureGround>(CreatureGround::KEY);
+        let species = data.get::<crate::livestock::CreatureRegistry>("creature_registry");
+        let run_cap = ground.and_then(|g| g.player_run_mps).unwrap_or(f32::INFINITY);
+        let player_feet = data.get::<Vec3>(PLAYER_FEET_KEY).copied();
         // ── 1. Snapshot all positions, factions, health, and AI state ────
         // We need to read other entities' data while deciding what to do,
         // so collect everything up front to avoid borrow conflicts.
-        let snapshots: Vec<EntitySnapshot> = world
+        let mut snapshots: Vec<EntitySnapshot> = world
             .query::<(hecs::Entity, (
                 &Transform,
                 &Health,
@@ -86,21 +137,36 @@ impl System for AISystem {
                 Option<&AIBehavior>,
                 Option<&Controllable>,
                 Option<&humanity_core::ecs::components::Name>,
+                Option<&humanity_core::ecs::components::Creature>,
             ))>()
             .iter()
-            .map(|(entity, (tf, hp, faction, ai, player, name))| EntitySnapshot {
+            .map(|(entity, (tf, hp, faction, ai, player, name, creature))| EntitySnapshot {
                 id: entity.to_bits().into(),
-                position: tf.position,
+                // Everyone by their feet. With nothing published (the web build), the player's are
+                // under where their eye last was.
+                position: match player {
+                    Some(_) => player_feet.unwrap_or(tf.position - Vec3::Y * EYE_HEIGHT_M),
+                    None => tf.position,
+                },
                 health_frac: if hp.max > 0.0 { hp.current / hp.max } else { 0.0 },
                 max_health: hp.max,
-                faction: faction.map(|f| f.id.clone()),
+                faction: faction.map(|f| f.id.clone()).or_else(|| player.map(|_| SHIP_SIDE.to_string())),
                 behavior_type: ai.map(|a| a.behavior_type.clone()),
                 state: ai.map(|a| a.state.clone()),
                 alive: hp.current > 0.0,
                 is_player: player.is_some(),
                 name: name.map(|n| n.0.clone()),
+                half_body: creature.map_or(0.0, |c| c.body_side * 0.5),
+                top_speed: creature
+                    .and_then(|c| species?.get(&c.def_id))
+                    .map(|d| d.movement_speed)
+                    .filter(|v| v.is_finite() && *v > 0.0)
+                    .map(|v| v.min(run_cap)),
             })
             .collect();
+        // A query's order is not stable (docs/ai/code-patterns.md): the same tick from the same
+        // world must come out the same.
+        snapshots.sort_by_key(|s| s.id);
 
         // ── 2. Decide new state + velocity for each AI entity ───────────
         let mut decisions: Vec<(u64, String, Option<u64>, Vec3)> = Vec::new();
@@ -111,15 +177,32 @@ impl System for AISystem {
 
             let (new_state, target, desired_vel) = match btype.as_str() {
                 "passive" => self.tick_passive(snap, &snapshots, dt),
-                "aggressive" => self.tick_aggressive(snap, &snapshots, dt),
+                "aggressive" => self.tick_aggressive(snap, &snapshots, ground, dt),
                 "herd" => self.tick_herd(snap, &snapshots, dt),
-                "predator" => self.tick_predator(snap, &snapshots, dt),
-                "guard" => self.tick_guard(snap, &snapshots, dt),
+                "predator" => self.tick_predator(snap, &snapshots, ground, dt),
+                "guard" => self.tick_guard(snap, &snapshots, ground),
                 _ => ("idle".to_string(), None, Vec3::ZERO),
             };
 
             decisions.push((snap.id, new_state, target, desired_vel));
         }
+
+        // Everyone on their way to something walks there on the crowd's paths, where the ground is
+        // known. Sorted by id, so a target is found by a binary search.
+        let of = |id: u64| snapshots.binary_search_by_key(&id, |s| s.id).ok().map(|i| &snapshots[i]);
+        // One that has stopped to bite is among them, standing, so the next does not walk into it.
+        let chases: Vec<hunt::Chase> = decisions
+            .iter()
+            .filter(|(_, state, _, vel)| match state.as_str() {
+                "patrolling" | "hunting" => *vel != Vec3::ZERO,
+                other => other == "attacking",
+            })
+            .filter_map(|(id, _, target, vel)| {
+                let (me, them) = (of(*id)?, of((*target)?)?);
+                Some(hunt::Chase { id: *id, target_id: them.id, from: me.position, target: them.position, radius: me.radius(), speed: vel.length(), reach: me.reach() })
+            })
+            .collect();
+        let steps = ground.map(|g| self.hunts.step(g, &chases, dt)).unwrap_or_default();
 
         // ── 3. Apply decisions back to components ───────────────────────
         // Bite bookkeeping: cooldowns tick down for everyone. (v0.761)
@@ -132,22 +215,50 @@ impl System for AISystem {
             let entity = hecs::Entity::from_bits(id).expect("valid entity bits");
 
             let attacking = new_state == "attacking";
+            let me = of(id);
             if let Ok(mut ai) = world.get::<&mut AIBehavior>(entity) {
+                // An attacker's change of mind is said in the log: what a rig and a bug report read.
+                if ai.state != new_state && me.is_some_and(|m| m.faction.as_deref() == Some(ATTACKER_SIDE)) {
+                    let at = me.map(|m| m.position).unwrap_or_default();
+                    log::info!("Attacker {id:x}: {} -> {new_state} at ({:.1}, {:.1}, {:.1})", ai.state, at.x, at.y, at.z);
+                }
                 ai.state = new_state;
                 ai.target = target;
             }
 
+            let step = steps.get(&id).copied();
             if let Ok(mut vel) = world.get::<&mut Velocity>(entity) {
-                vel.linear = desired_vel;
+                vel.linear = step.map_or(desired_vel, |s| s.velocity);
             }
 
             // Integrate movement + face travel direction: nothing else moves
             // AI entities, so the system owns its own locomotion. (v0.761)
-            if desired_vel.length_squared() > 0.001 {
+            if let Some(step) = step {
                 if let Ok(mut tf) = world.get::<&mut Transform>(entity) {
-                    tf.position += desired_vel * dt;
+                    tf.position = step.at;
+                    if !attacking {
+                        tf.rotation = glam::Quat::from_rotation_y(step.facing);
+                    }
+                }
+            } else if desired_vel.length_squared() > 0.001 {
+                if let Ok(mut tf) = world.get::<&mut Transform>(entity) {
+                    let to = tf.position + desired_vel * dt;
+                    // Straight there, held by the walls and the furniture where they are known.
+                    tf.position = match (ground, me) {
+                        (Some(g), Some(m)) => g.held(tf.position, to, m.radius()),
+                        _ => to,
+                    };
                     tf.rotation =
                         glam::Quat::from_rotation_y(crate::det_math::atan2(desired_vel.x, desired_vel.z));
+                }
+            }
+            if let (true, Some(m), Some(them)) = (attacking, me, target.and_then(of)) {
+                // It faces what it bites.
+                let d = them.position - m.position;
+                if d.x * d.x + d.z * d.z > 1e-4 {
+                    if let Ok(mut tf) = world.get::<&mut Transform>(entity) {
+                        tf.rotation = glam::Quat::from_rotation_y(crate::det_math::atan2(d.x, d.z));
+                    }
                 }
             }
 
@@ -157,9 +268,7 @@ impl System for AISystem {
                     let cooling = self.bite_timers.contains_key(&id);
                     if !cooling {
                         self.bite_timers.insert(id, BITE_COOLDOWN_S);
-                        let (damage, my_name) = snapshots
-                            .iter()
-                            .find(|s| s.id == id)
+                        let (damage, my_name) = me
                             .map(|s| {
                                 (
                                     (s.max_health * BITE_DAMAGE_FRACTION).min(BITE_DAMAGE_CAP),
@@ -206,6 +315,49 @@ struct EntitySnapshot {
     /// The player (Controllable) - predators count them as prey. (v0.761)
     is_player: bool,
     name: Option<String>,
+    /// Half its body's width, metres; 0 for whatever is no creature.
+    half_body: f32,
+    /// Its species' speed, never faster than the player can run; None where nothing gives one.
+    top_speed: Option<f32>,
+}
+
+impl EntitySnapshot {
+    /// The radius it walks with.
+    fn radius(&self) -> f32 {
+        self.half_body.clamp(RADIUS_M.0, RADIUS_M.1)
+    }
+
+    /// How near somebody's feet it bites from, metres.
+    fn reach(&self) -> f32 {
+        self.half_body + REACH_M
+    }
+
+    /// Its speed after something, and running from something.
+    fn chase_speed(&self) -> f32 {
+        self.top_speed.unwrap_or(CHASE_SPEED)
+    }
+
+    fn flee_speed(&self) -> f32 {
+        self.top_speed.unwrap_or(FLEE_SPEED)
+    }
+
+    /// Its unhurried pace.
+    fn amble(&self) -> f32 {
+        self.top_speed.map_or(MOVE_SPEED, |v| v.min(MOVE_SPEED))
+    }
+
+    /// True when it can bite `target` from where it stands: near enough, and no wall, shut door or
+    /// built piece between them.
+    fn can_bite(&self, target: &EntitySnapshot, ground: Option<&CreatureGround>) -> bool {
+        self.position.distance(target.position) <= self.reach() && !ground.is_some_and(|g| g.between(self.position, target.position))
+    }
+}
+
+/// The way to `target` over the floor (a creature does not fly up at somebody on a table), a unit
+/// vector; zero right under or over it, where there is no way to go.
+fn toward(me: &EntitySnapshot, target: &EntitySnapshot) -> Vec3 {
+    let d = target.position - me.position;
+    Vec3::new(d.x, 0.0, d.z).normalize_or_zero()
 }
 
 impl AISystem {
@@ -221,7 +373,7 @@ impl AISystem {
         if me.health_frac < FLEE_THRESHOLD {
             if let Some(threat) = nearest_hostile(me, others, DETECT_RANGE) {
                 let away = flee_direction(me.position, threat.position);
-                return ("fleeing".to_string(), Some(threat.id), away * FLEE_SPEED);
+                return ("fleeing".to_string(), Some(threat.id), away * me.flee_speed());
             }
         }
 
@@ -235,18 +387,17 @@ impl AISystem {
         &mut self,
         me: &EntitySnapshot,
         others: &[EntitySnapshot],
+        ground: Option<&CreatureGround>,
         dt: f32,
     ) -> (String, Option<u64>, Vec3) {
         // Look for nearest different-faction entity
         if let Some(target) = nearest_different_faction(me, others, DETECT_RANGE) {
-            let dist = me.position.distance(target.position);
-            if dist <= ATTACK_RANGE {
+            if me.can_bite(target, ground) {
                 // Close enough — attack (face target, zero velocity)
                 return ("attacking".to_string(), Some(target.id), Vec3::ZERO);
             }
             // Move toward target
-            let dir = (target.position - me.position).normalize_or_zero();
-            return ("patrolling".to_string(), Some(target.id), dir * MOVE_SPEED);
+            return ("patrolling".to_string(), Some(target.id), toward(me, target) * me.chase_speed());
         }
 
         // No targets — wander/patrol
@@ -264,11 +415,11 @@ impl AISystem {
         // Flee from nearby aggressive entities
         if let Some(threat) = nearest_with_behavior(me, others, "aggressive", DETECT_RANGE) {
             let away = flee_direction(me.position, threat.position);
-            return ("fleeing".to_string(), Some(threat.id), away * FLEE_SPEED);
+            return ("fleeing".to_string(), Some(threat.id), away * me.flee_speed());
         }
         if let Some(threat) = nearest_with_behavior(me, others, "predator", DETECT_RANGE) {
             let away = flee_direction(me.position, threat.position);
-            return ("fleeing".to_string(), Some(threat.id), away * FLEE_SPEED);
+            return ("fleeing".to_string(), Some(threat.id), away * me.flee_speed());
         }
 
         // Move toward herd center if too far
@@ -277,7 +428,7 @@ impl AISystem {
             let to_center = center - me.position;
             if to_center.length() > HERD_RADIUS {
                 let dir = to_center.normalize_or_zero();
-                return ("wandering".to_string(), None, dir * MOVE_SPEED * 0.6);
+                return ("wandering".to_string(), None, dir * me.amble() * 0.6);
             }
         }
 
@@ -291,6 +442,7 @@ impl AISystem {
         &mut self,
         me: &EntitySnapshot,
         others: &[EntitySnapshot],
+        ground: Option<&CreatureGround>,
         dt: f32,
     ) -> (String, Option<u64>, Vec3) {
         let timer = self.timers.entry(me.id).or_insert(0.0);
@@ -325,7 +477,7 @@ impl AISystem {
                 // Too far, idle
                 return self.wander(me, dt);
             }
-            if dist <= ATTACK_RANGE {
+            if me.can_bite(target, ground) {
                 // Check if prey is dead — if so, rest
                 if !target.alive {
                     *timer = REST_DURATION;
@@ -334,8 +486,7 @@ impl AISystem {
                 return ("attacking".to_string(), Some(target.id), Vec3::ZERO);
             }
             // Chase
-            let dir = (target.position - me.position).normalize_or_zero();
-            return ("hunting".to_string(), Some(target.id), dir * MOVE_SPEED * 1.3);
+            return ("hunting".to_string(), Some(target.id), toward(me, target) * me.chase_speed());
         }
 
         self.wander(me, dt)
@@ -347,17 +498,15 @@ impl AISystem {
         &mut self,
         me: &EntitySnapshot,
         others: &[EntitySnapshot],
-        _dt: f32,
+        ground: Option<&CreatureGround>,
     ) -> (String, Option<u64>, Vec3) {
         // Attack nearest hostile-faction entity within detect range
         if let Some(target) = nearest_different_faction(me, others, DETECT_RANGE) {
-            let dist = me.position.distance(target.position);
-            if dist <= ATTACK_RANGE {
+            if me.can_bite(target, ground) {
                 return ("attacking".to_string(), Some(target.id), Vec3::ZERO);
             }
             // Move toward threat but stay close to guard position
-            let dir = (target.position - me.position).normalize_or_zero();
-            return ("patrolling".to_string(), Some(target.id), dir * MOVE_SPEED * 0.8);
+            return ("patrolling".to_string(), Some(target.id), toward(me, target) * me.chase_speed() * 0.8);
         }
 
         // Stand ground
@@ -388,7 +537,7 @@ impl AISystem {
             let to_target = target_pos - me.position;
             if to_target.length() > 0.5 {
                 let dir = to_target.normalize_or_zero();
-                return ("wandering".to_string(), None, dir * MOVE_SPEED * 0.4);
+                return ("wandering".to_string(), None, dir * me.amble() * 0.4);
             }
         }
 
@@ -520,7 +669,7 @@ mod tests {
         let player = world.spawn((
             Controllable,
             Transform {
-                position: Vec3::ZERO,
+                position: Vec3::Y * EYE_HEIGHT_M, // the player's Transform is their eye
                 ..Default::default()
             },
             Health { current: 100.0, max: 100.0 },
