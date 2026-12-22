@@ -75,92 +75,57 @@
   /** The desktop app's download page. */
   const DOWNLOAD_URL = '/download';
 
-  /** The words on the page. The desktop app's (src/gui/pages/apps.rs and its parts) unless
-      marked "web": those say what only a web page has to say. */
-  const WORDS = {
-    searchHint: 'Search your apps and help',
-    sort: 'Sort',
-    show: 'Show',
-    all: 'All',
-    open: 'Open',
-    download: 'Download',
-    openWebsite: 'Open website',
-    website: 'Website',
-    downloadPage: 'Download page',
-    close: 'Close',
-    about: 'About',
-    inBrowser: 'In browser',
-    comesFrom: "It comes from its own project: Download page and Website open the project's own pages in your browser.",
-    // web: the app's "No Install here." names the button it leaves out; a web page has none.
-    noInstall: 'The desktop app has no Install for it. ',
-    // web: the app's NOT_IN_WINGET, said of the desktop app.
-    notInWinget: "The desktop app has no Install for it: it is not in winget, Windows' own package manager, so Download opens its maker's own page.",
-    nothingMatches: 'Nothing here matches the filters.',
-    loading: 'Loading...',
-    // web
-    loadFailed: 'Could not load this part. Reload the page, or report it on the Bugs page.',
-    inDesktopApp: 'In the desktop app',
-    getDesktopApp: 'Get the desktop app',
-    gamesLine: 'The desktop app lists the games installed through Steam, the Epic Games Store and GOG, and starts them through each store\'s own app.',
-    addedLine: 'In the desktop app, you can add any game or program on your computer by its program, such as one downloaded from its maker\'s own website.',
-    programsDesktop: 'The desktop app can also find the programs on your computer, start them, and install them after you agree to their licence.',
-    // The app's WHERE_FROM up to its Install, which a web page does not have (the line above says
-    // what the desktop app does).
-    whereFrom: "Each program comes from its maker: Download and Website open the maker's own pages in your browser.",
-    toolOpensHere: 'Part of HumanityOS: it opens its page on this website.',
-    toolDesktopOnly: 'This website has no page for it: it is in the desktop app.',
-    tipOpen: 'Opens its page.',
-    tipDesktopOnly: 'This website has no page for it. Opens the page where you can get the desktop app.',
-    tipDownload: "Opens the project's own download page in your browser.",
-    tipWebsite: 'Opens its website in your browser.',
-    tipClose: 'Close its details.',
-    tipSortBy: 'Sort by this',
-    tipAll: 'Every part.',
-  };
+  /** The page's words, by key (data/i18n/en.json, apps_page). They are the desktop app's
+      (src/gui/pages/apps.rs and its parts; scripts/tests/apps-web.test.js reads them out of the
+      Rust), but for those that say what only a web page has to say: no_install and not_in_winget
+      (the app says these of itself, under its Install), games_line, added_line, programs_desktop
+      and in_desktop_app (what only the desktop app does), and where_from, which stops before the
+      app's Install. */
+  const t = (key, vars) => root.i18n.t('apps_page.' + key, vars);
+  /** `names` as an object whose every field is the word of its key in `group`, read when used. */
+  function said(group, names) {
+    const out = {};
+    for (const n of names) {
+      const key = group + '.' + n.replace(/([a-z])([A-Z])/g, '$1_$2').toLowerCase();
+      Object.defineProperty(out, n, { enumerable: true, get: () => t(key) });
+    }
+    return out;
+  }
+  const WORDS = said('word', ['searchHint', 'sort', 'show', 'all', 'open', 'download', 'openWebsite', 'website',
+    'downloadPage', 'close', 'about', 'inBrowser', 'comesFrom', 'noInstall', 'notInWinget',
+    'nothingMatches', 'loading', 'loadFailed', 'inDesktopApp', 'getDesktopApp', 'gamesLine',
+    'addedLine', 'programsDesktop', 'whereFrom', 'toolOpensHere', 'toolDesktopOnly', 'tipOpen',
+    'tipDesktopOnly', 'tipDownload', 'tipWebsite', 'tipClose', 'tipSortBy', 'tipAll']);
+  const LINES = said('line', ['safety', 'notAffiliated', 'gamesNotAffiliated', 'help', 'services']);
 
-  /** The app's lines, word for word (scripts/tests/apps-web.test.js reads them out of the Rust). */
-  const LINES = {
-    safety: "Get programs from their makers, never from an advert, even a top search result. The programs here are free from their makers' own sites; some makers also sell store copies to fund their work, and anyone else asking you to pay for one is not the maker.",
-    notAffiliated: 'HumanityOS is not made by, or affiliated with, the makers of these programs.',
-    gamesNotAffiliated: 'HumanityOS is not affiliated with Valve, Epic Games or GOG.',
-    help: 'Help when it is urgent or you need protecting: crisis lines, health, emergencies and legal aid. Each opens its own website in your browser; in danger, call your local emergency number first.',
-    services: 'Services for everyday needs: water, food, housing, money, work and learning. Each opens its own website in your browser. Everything here is external: we point, you choose.',
-  };
+  /** The Why after where the programs come from: the dated finding in the Library. */
+  const WHY = Object.assign(said('word', []), { slug: '2026-10-19-tools-page-install-launch-and-icons' });
+  Object.defineProperties(WHY, { words: { get: () => t('word.why') }, tip: { get: () => t('word.why_hint') } });
 
-  /** The Why after where the programs come from: the dated finding in the Library, and its hover
-      words (the app's). */
-  const WHY = {
-    words: 'Why',
-    slug: '2026-10-19-tools-page-install-launch-and-icons',
-    tip: 'What Microsoft, the makers and the law say about finding, installing and starting programs, their licences and their logos, as researched on 19 October 2026, in the Library.',
-  };
+  /** Each of `list` with its name and its hover words by its id, from `group` and `group`_hint. */
+  const named = (group, list) => list.map((o) => Object.defineProperties(o, {
+    words: { enumerable: true, get: () => t(group + '.' + o.id) }, tip: { enumerable: true, get: () => t(group + '_hint.' + o.id) },
+  }));
 
   /** The page's six parts, in the app's order (its `Section`): each one's id (the app's), its
-      name, its colour, its chip's hover words, and for a catalog part which entries it shows (the
-      catalog's kind, and for a help service its category's "section"). `desktop`: the website
-      cannot list it. */
-  const SECTIONS = [
-    { id: 'games', words: 'Games', tint: 'red', desktop: true, tip: 'Only the games from Steam, the Epic Games Store and GOG.' },
-    { id: 'tools', words: 'HumanityOS tools', tint: 'green', tip: "Only HumanityOS's own tools: each opens its page here." },
-    { id: 'programs', words: 'Other programs', tint: 'blue', kind: 'software', part: null, tip: 'Only the other programs: free programs from their makers.' },
-    { id: 'help', words: 'Help', tint: 'cyan', kind: 'service', part: 'help', tip: 'Only help for urgent and protective needs: crisis lines, health, emergencies, legal aid.' },
-    { id: 'services', words: 'Services', tint: 'magenta', kind: 'service', part: 'services', tip: 'Only services for everyday needs: water, food, housing, money, work, learning.' },
-    { id: 'added', words: 'Added by you', tint: 'yellow', desktop: true, tip: 'Only what you added yourself, games or any other program.' },
-  ];
+      colour, and for a catalog part which entries it shows (the catalog's kind, and for a help
+      service its category's "section"). `desktop`: the website cannot list it. */
+  const SECTIONS = named('part', [
+    { id: 'games', tint: 'red', desktop: true },
+    { id: 'tools', tint: 'green' },
+    { id: 'programs', tint: 'blue', kind: 'software', part: null },
+    { id: 'help', tint: 'cyan', kind: 'service', part: 'help' },
+    { id: 'services', tint: 'magenta', kind: 'service', part: 'services' },
+    { id: 'added', tint: 'yellow', desktop: true },
+  ]);
   const sectionOf = (id) => SECTIONS.find((s) => s.id === id) || null;
   const isCatalogPart = (s) => !!(s && s.kind);
 
   /** The orders the parts are shown in (the app's SortBy that mean something on a web page:
       "Installed first" and the games' sorts need the computer). Category orders a catalog part. */
-  const SORTS = [
-    { id: 'name', words: 'Name', tip: 'A to Z.' },
-    { id: 'category', words: 'Category', tip: 'By category, each under its name.' },
-  ];
+  const SORTS = named('sort', [{ id: 'name' }, { id: 'category' }]);
   /** Grid or List (the app's shelf::Layout), with their hover words. */
-  const LAYOUTS = [
-    { id: 'grid', words: 'Grid', tip: 'A tile for each.' },
-    { id: 'list', words: 'List', tip: 'A row for each, its facts in columns.' },
-  ];
+  const LAYOUTS = named('show', [{ id: 'grid' }, { id: 'list' }]);
 
   /** The website's page for each of HumanityOS's own tools, by the page id the data file gives it
       (data/gui/humanityos_tools.json "page", the id the app's gui/dispatch.rs gives the page), and
@@ -261,7 +226,7 @@
   }
 
   function platformWords(p) {
-    return ({ windows: 'Windows', mac: 'Mac', linux: 'Linux', web: 'Web browser' })[p] || p;
+    return ({ windows: 'Windows', mac: 'Mac', linux: 'Linux', web: t('word.web_browser') })[p] || p;
   }
   const platformsWords = (e) => e.platforms.map(platformWords).join(', ');
 
@@ -361,14 +326,14 @@
       links.push({ words: WORDS.downloadPage, url: downloadPage(e), tip: WORDS.tipDownload });
     }
     let note = null;
-    if (e.websiteOnly) note = WORDS.noInstall + e.websiteOnly;
+    if (e.websiteOnly) note = WORDS.noInstall + ' ' + e.websiteOnly;
     else if (sw && !webOnly(e) && !e.winget) note = WORDS.notInWinget;
     const rows = [];
-    if (e.license) rows.push(['Licence', e.license]);
-    if (e.platforms.length) rows.push(['Runs on', platformsWords(e)]);
-    if (e.size && !webOnly(e)) rows.push(['Download size', e.size]);
-    if (sw && e.extensions.length) rows.push(['Opens', e.extensions.join(', ')]);
-    rows.push(['Website', hostOf(e)]);
+    if (e.license) rows.push([t('word.licence'), e.license]);
+    if (e.platforms.length) rows.push([t('word.runs_on'), platformsWords(e)]);
+    if (e.size && !webOnly(e)) rows.push([t('word.download_size'), e.size]);
+    if (sw && e.extensions.length) rows.push([t('word.opens'), e.extensions.join(', ')]);
+    rows.push([WORDS.website, hostOf(e)]);
     return {
       name: e.name,
       category: e.category,
@@ -529,7 +494,7 @@
 
     // The parts that stay for the page's life (the search field keeps its focus and its words).
     const search = el('input', {
-      type: 'search', id: 'apps-search', class: 'apps-search', placeholder: WORDS.searchHint,
+      type: 'search', id: 'apps-search', class: 'apps-search hos-text', placeholder: WORDS.searchHint,
       'aria-label': WORDS.searchHint, autocomplete: 'off', spellcheck: 'false',
     });
     const sortGroup = el('div', { class: 'apps-pills', role: 'group', 'aria-labelledby': 'apps-sort-label' });
@@ -539,7 +504,7 @@
       el('span', { class: 'apps-label', id: 'apps-sort-label', text: WORDS.sort }), sortGroup,
       el('span', { class: 'apps-label', id: 'apps-show-label', text: WORDS.show }), layoutGroup,
     ]);
-    const chipsRow = el('div', { class: 'apps-pills apps-chips', id: 'apps-chips', role: 'group', 'aria-label': 'Parts' });
+    const chipsRow = el('div', { class: 'apps-pills apps-chips', id: 'apps-chips', role: 'group', 'aria-label': t('word.parts') });
     const status = el('p', { class: 'sr-only', id: 'apps-status', role: 'status' });
     const parts = el('div', { class: 'apps-parts', id: 'apps-parts' });
     const main = el('div', { class: 'apps-main' }, [toolbar, chipsRow, status, parts]);
@@ -650,17 +615,17 @@
       const url = safeUrl(m.url);
       if (!url) return null;
       return el('a', {
-        class: 'app-btn ' + size, href: url, target: '_blank', rel: 'noopener noreferrer',
+        class: 'app-btn hos-button secondary' + size, href: url, target: '_blank', rel: 'noopener noreferrer',
         title: m.tip, 'aria-label': m.words + ' ' + e.name, 'data-go': e.i, text: m.words,
       });
     }
 
     /** A tool's Open (its page on this website), or "In the desktop app" (a link to /download). */
-    function toolButton(t, size) {
-      if (t.href) {
-        return el('a', { class: 'app-btn primary ' + size, href: t.href, title: WORDS.tipOpen, 'aria-label': WORDS.open + ' ' + t.name, 'data-go': 't' + t.i, text: WORDS.open });
+    function toolButton(tool, size) {
+      if (tool.href) {
+        return el('a', { class: 'app-btn hos-button primary' + size, href: tool.href, title: WORDS.tipOpen, 'aria-label': WORDS.open + ' ' + tool.name, 'data-go': 't' + tool.i, text: WORDS.open });
       }
-      return el('a', { class: 'app-desktop-only', href: DOWNLOAD_URL, title: WORDS.tipDesktopOnly, 'aria-label': t.name + ': ' + WORDS.inDesktopApp, 'data-go': 't' + t.i, text: WORDS.inDesktopApp });
+      return el('a', { class: 'app-desktop-only', href: DOWNLOAD_URL, title: WORDS.tipDesktopOnly, 'aria-label': tool.name + ': ' + WORDS.inDesktopApp, 'data-go': 't' + tool.i, text: WORDS.inDesktopApp });
     }
 
     /** A tile: its cover, a button that opens the details (named by its name, then its line); its
@@ -680,11 +645,11 @@
     }
 
     function entryTile(e) {
-      return tile('e' + e.i, e.name, e.categoryId, metaLine(e), null, entryButton(e, 'small'), entryFact(e));
+      return tile('e' + e.i, e.name, e.categoryId, metaLine(e), null, entryButton(e, ' sm'), entryFact(e));
     }
 
-    function toolTile(t) {
-      return tile('t' + t.i, t.name, t.page, t.line, t.icon, toolButton(t, 'small'), null);
+    function toolTile(tool) {
+      return tile('t' + tool.i, tool.name, tool.page, tool.line, tool.icon, toolButton(tool, ' sm'), null);
     }
 
     function grid(nodes) {
@@ -709,7 +674,7 @@
         b.addEventListener('click', () => setView({ sort: sortId }));
         return el('th', { scope: 'col', class: cls, 'aria-sort': on ? 'ascending' : null }, [b]);
       };
-      const thead = el('thead', null, [el('tr', null, [el('th', { scope: 'col', class: 'col-act' }, [el('span', { class: 'sr-only', text: 'Link' })])]
+      const thead = el('thead', null, [el('tr', null, [el('th', { scope: 'col', class: 'col-act' }, [el('span', { class: 'sr-only', text: t('word.link') })])]
         .concat(cols.map((c) => head(c[0], c[1], c[2]))))]);
       return el('div', { class: 'apps-table-wrap' }, [
         el('table', { class: 'apps-table' }, [el('caption', { class: 'sr-only', text: caption }), thead, el('tbody', null, rows)]),
@@ -737,17 +702,17 @@
       const order = toolsOrder(st.tools, st.search);
       shown.n += order.length;
       shown.of += st.tools.length;
-      if (!order.length) return out.concat(line('No HumanityOS tool holds "' + st.search.trim() + '".', 'apps-muted'));
+      if (!order.length) return out.concat(line(t('word.no_tool', { words: st.search.trim() }), 'apps-muted'));
       if (st.view.layout === 'list') {
         const rows = order.map((i) => {
-          const t = st.tools[i];
+          const tool = st.tools[i];
           return row('t' + i, [
-            el('td', { class: 'col-act' }, [toolButton(t, 'medium')]),
-            el('td', { class: 'col-name' }, [rowName('t' + i, t.name)]),
-            el('td', { class: 'col-line', text: t.line }),
+            el('td', { class: 'col-act' }, [toolButton(tool, '')]),
+            el('td', { class: 'col-name' }, [rowName('t' + i, tool.name)]),
+            el('td', { class: 'col-line', text: tool.line }),
           ]);
         });
-        return out.concat(table(section.words, [['Name', 'col-name'], ['What it is', 'col-line']], rows));
+        return out.concat(table(section.words, [[t('word.name'), 'col-name'], [t('word.what_it_is'), 'col-line']], rows));
       }
       return out.concat(grid(order.map((i) => toolTile(st.tools[i]))));
     }
@@ -760,7 +725,7 @@
       const key = CATEGORY_KEYS[section.id];
       const cats = categoriesOf(st.entries, section);
       if (cats.length > 1) {
-        const group = el('div', { class: 'apps-pills apps-cats', role: 'group', 'aria-label': section.words + ': category', 'data-cats': section.id });
+        const group = el('div', { class: 'apps-pills apps-cats', role: 'group', 'aria-label': t('word.part_category', { part: section.words }), 'data-cats': section.id });
         const options = [{ id: null, words: WORDS.all }].concat(cats.map((c) => ({ id: c.id, words: c.name })));
         const chosen = Math.max(0, options.findIndex((o) => o.id === v[key]));
         options.forEach((o, n) => {
@@ -776,15 +741,15 @@
       shown.of += countOf(st, section);
       if (!order.length) {
         const q = st.search.trim();
-        out.push(line(q ? 'Nothing here matches "' + q + '".' : WORDS.nothingMatches, 'apps-muted'));
+        out.push(line(q ? t('word.nothing_matches_words', { words: q }) : WORDS.nothingMatches, 'apps-muted'));
       } else if (v.layout === 'list') {
         const programs = section.id === 'programs';
         const cols = programs
-          ? [['Name', 'col-name', 'name'], ['Category', 'col-cat', 'category'], ['Licence', 'col-lic'], ['Runs on', 'col-plat'], ['Size', 'col-size']]
-          : [['Name', 'col-name', 'name'], ['Category', 'col-cat', 'category'], ['Website', 'col-web']];
+          ? [[t('word.name'), 'col-name', 'name'], [t('word.category'), 'col-cat', 'category'], [t('word.licence'), 'col-lic'], [t('word.runs_on'), 'col-plat'], [t('word.size'), 'col-size']]
+          : [[t('word.name'), 'col-name', 'name'], [t('word.category'), 'col-cat', 'category'], [WORDS.website, 'col-web']];
         const rows = order.map((i) => {
           const e = st.entries[i];
-          const cells = [el('td', { class: 'col-act' }, [entryButton(e, 'medium')]), el('td', { class: 'col-name' }, [rowName('e' + i, e.name)]), el('td', { class: 'col-cat', text: e.category })];
+          const cells = [el('td', { class: 'col-act' }, [entryButton(e, '')]), el('td', { class: 'col-name' }, [rowName('e' + i, e.name)]), el('td', { class: 'col-cat', text: e.category })];
           if (programs) cells.push(el('td', { class: 'col-lic', text: e.license }), el('td', { class: 'col-plat', text: platformsWords(e) }), el('td', { class: 'col-size', text: webOnly(e) ? '' : e.size }));
           else cells.push(el('td', { class: 'col-web', text: hostOf(e) }));
           return row('e' + i, cells);
@@ -832,7 +797,7 @@
         nodes.push(el('section', { class: 'apps-part', 'data-part': s.id, 'aria-labelledby': 'apps-band-' + s.id }, kids));
       }
       parts.replaceChildren(...nodes);
-      status.textContent = st.entries || st.tools ? 'Showing ' + shown.n + ' of ' + shown.of + '.' : '';
+      status.textContent = st.entries || st.tools ? t('word.showing', { shown: shown.n, of: shown.of }) : '';
       if (had) {
         const again = parts.querySelector('[data-focus="' + had + '"]');
         if (again) again.focus();
@@ -851,7 +816,7 @@
       ]);
       setVar(banner, '--app-hue', hueOf(seed));
       if (img) setVar(banner.firstChild, '--app-icon', img);
-      const closeBtn = el('button', { type: 'button', class: 'app-close', title: WORDS.tipClose, 'aria-label': WORDS.close + ' ' + name, text: WORDS.close });
+      const closeBtn = el('button', { type: 'button', class: 'app-close hos-button ghost sm', title: WORDS.tipClose, 'aria-label': WORDS.close + ' ' + name, text: WORDS.close });
       closeBtn.addEventListener('click', close);
       return [banner, el('div', { class: 'app-detail-cat' }, [labelSeed ? dot(labelSeed) : null, el('span', { class: 'app-detail-cat-name', text: label }), closeBtn])];
     }
@@ -859,7 +824,7 @@
     function entryDetails(e) {
       const d = detailsOf(e);
       const links = el('div', { class: 'app-links' }, d.links.map((l) => el('a', {
-        class: 'app-btn medium', href: safeUrl(l.url), target: '_blank', rel: 'noopener noreferrer', title: l.tip, 'data-link': l.words, text: l.words,
+        class: 'app-btn hos-button secondary', href: safeUrl(l.url), target: '_blank', rel: 'noopener noreferrer', title: l.tip, 'data-link': l.words, text: l.words,
       })));
       const facts = el('dl', { class: 'app-facts' });
       for (const [label, value] of d.rows) facts.append(el('dt', { text: label }), el('dd', { text: value }));
@@ -873,14 +838,14 @@
       ]);
     }
 
-    function toolDetails(t) {
+    function toolDetails(tool) {
       const tools = sectionOf('tools');
-      return detailsHead(t.name, t.page, t.icon, tools.words, null).concat([
-        el('p', { class: 'app-desc', text: t.line }),
-        el('div', { class: 'app-links' }, [t.href
-          ? el('a', { class: 'app-btn primary large', href: t.href, title: WORDS.tipOpen, 'data-link': WORDS.open, text: WORDS.open })
-          : el('a', { class: 'app-btn large', href: DOWNLOAD_URL, title: WORDS.tipDesktopOnly, 'data-link': WORDS.getDesktopApp, text: WORDS.getDesktopApp })]),
-        el('p', { class: 'app-comes-from', text: t.href ? WORDS.toolOpensHere : WORDS.toolDesktopOnly }),
+      return detailsHead(tool.name, tool.page, tool.icon, tools.words, null).concat([
+        el('p', { class: 'app-desc', text: tool.line }),
+        el('div', { class: 'app-links' }, [tool.href
+          ? el('a', { class: 'app-btn hos-button primary app-large', href: tool.href, title: WORDS.tipOpen, 'data-link': WORDS.open, text: WORDS.open })
+          : el('a', { class: 'app-btn hos-button secondary app-large', href: DOWNLOAD_URL, title: WORDS.tipDesktopOnly, 'data-link': WORDS.getDesktopApp, text: WORDS.getDesktopApp })]),
+        el('p', { class: 'app-comes-from', text: tool.href ? WORDS.toolOpensHere : WORDS.toolDesktopOnly }),
       ]);
     }
 

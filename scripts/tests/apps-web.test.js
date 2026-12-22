@@ -64,6 +64,10 @@ const path = require("node:path");
 
 const ROOT = path.join(__dirname, "..", "..");
 const WEB = process.env.HOS_WEB_DIR || path.join(ROOT, "web");
+// The words are by key (data/i18n/en.json, apps_page) since 2026-12-22.
+globalThis.window = globalThis;
+globalThis.HOS_I18N_EN = JSON.parse(fs.readFileSync(path.join(ROOT, "data", "i18n", "en.json"), "utf8"));
+require(path.join(ROOT, "web", "shared", "i18n.js"));
 const apps = require(path.join(WEB, "pages", "apps-app.js"));
 
 const CATALOG = JSON.parse(fs.readFileSync(path.join(ROOT, "data", "external", "catalog.json"), "utf8"));
@@ -868,7 +872,7 @@ test("9. the page's lines are the app's, word for word, and it says what only th
   // The page's head: the app's title and intro.
   const text = (s) => s.replace(/<[^>]+>/g, "").replace(/&#39;/g, "'").replace(/\s+/g, " ");
   assert.ok(text(HTML).includes(rustConst("INTRO", APPS_RS)), "apps.html says the app's INTRO");
-  assert.match(HTML, /<h1>Apps<\/h1>/);
+  assert.match(HTML, /<h1 data-i18n="nav\.apps">Apps<\/h1>/);
   // The title carries its key since 2026-11-07 (page_titles.apps), so the share preview is by key too.
   assert.match(HTML, /<title[^>]*>Apps, HumanityOS<\/title>/);
   assert.ok(HTML.includes('<script src="/pages/apps-app.js'), "apps.html loads apps-app.js");
@@ -1109,7 +1113,7 @@ test("12c. the fold follows the parts shown; its styles are linked, loaded befor
   assert.match(HTML, /<link rel="stylesheet" href="\/shared\/how-it-works\.css\?v=\d+">/, "apps.html links how-it-works.css");
   const s = HTML.indexOf('<script src="/shared/how-it-works.js'), a = HTML.indexOf('<script src="/pages/apps-app.js');
   assert.ok(s > 0 && s < a, "how-it-works.js loads before apps-app.js");
-  assert.match(HTML, /<header class="apps-head" id="apps-head">\s*<div class="apps-title"><h1>Apps<\/h1><\/div>/, "the header the toggle goes beside");
+  assert.match(HTML, /<header class="apps-head" id="apps-head">\s*<div class="apps-title"><h1 data-i18n="nav\.apps">Apps<\/h1><\/div>/, "the header the toggle goes beside");
   // Theme variables only: no hand-written colour; a hidden fold takes no room; a visible focus ring.
   assert.ok(!/#[0-9a-f]{3,8}\b|rgba?\(|hsla?\(/i.test(HOW_CSS), "no hand-written colour in how-it-works.css");
   assert.match(HOW_CSS, /\.how-panel\[hidden\]\s*\{\s*display:\s*none;/);

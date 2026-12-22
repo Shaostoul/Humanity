@@ -576,6 +576,12 @@ here and built in rungs, each checked side by side before the next: the app's sn
      as a peer. Only the website has the suggested peers and what a server goes without when it has none:
      kept, and the app could take them. Tests: `scripts/tests/server-settings-look-web.test.js`,
      five: one seen red on main at b14c3e8c8, four with the rule for each taken out.
+   - **Apps, 2026-12-22.** Its parts, tiles and words were already the app's (`apps.rs`); now its frame,
+     search box, buttons and weights are too, the hint bar over its title is gone, and its words are by
+     key (`apps_page`), held to the app's own in the Rust. The app reads its words from the code still:
+     those keys are ready for it. The fold of "How this page works" lost its bold on every page that has
+     one. Tests: `scripts/tests/apps-look-web.test.js`, three: one seen red on main at b14c3e8c8, two with
+     the rule for each taken out.
 
 **How each rung is checked:** the node tests of the website's mirrors (`just rig-tests`), the app's
 lib tests and snapshots, and side-by-side screenshots at 2560 x 1440 and 412 x 915. Auto mode refused

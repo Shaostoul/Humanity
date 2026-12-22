@@ -6542,6 +6542,101 @@ window.HOS_I18N_EN = {
     "whole_refused": "Part of the smaller download did not check out, so the whole app downloads this time. It is checked on its own.",
     "whole_unplanned": "What changed in this version could not be worked out, so the whole app downloads instead."
   },
+  "apps_page": {
+    "line": {
+      "games_not_affiliated": "HumanityOS is not affiliated with Valve, Epic Games or GOG.",
+      "help": "Help when it is urgent or you need protecting: crisis lines, health, emergencies and legal aid. Each opens its own website in your browser; in danger, call your local emergency number first.",
+      "not_affiliated": "HumanityOS is not made by, or affiliated with, the makers of these programs.",
+      "safety": "Get programs from their makers, never from an advert, even a top search result. The programs here are free from their makers' own sites; some makers also sell store copies to fund their work, and anyone else asking you to pay for one is not the maker.",
+      "services": "Services for everyday needs: water, food, housing, money, work and learning. Each opens its own website in your browser. Everything here is external: we point, you choose."
+    },
+    "part": {
+      "added": "Added by you",
+      "games": "Games",
+      "help": "Help",
+      "programs": "Other programs",
+      "services": "Services",
+      "tools": "HumanityOS tools"
+    },
+    "part_hint": {
+      "added": "Only what you added yourself, games or any other program.",
+      "games": "Only the games from Steam, the Epic Games Store and GOG.",
+      "help": "Only help for urgent and protective needs: crisis lines, health, emergencies, legal aid.",
+      "programs": "Only the other programs: free programs from their makers.",
+      "services": "Only services for everyday needs: water, food, housing, money, work, learning.",
+      "tools": "Only HumanityOS's own tools: each opens its page here."
+    },
+    "show": {
+      "grid": "Grid",
+      "list": "List"
+    },
+    "show_hint": {
+      "grid": "A tile for each.",
+      "list": "A row for each, its facts in columns."
+    },
+    "sort": {
+      "category": "Category",
+      "name": "Name"
+    },
+    "sort_hint": {
+      "category": "By category, each under its name.",
+      "name": "A to Z."
+    },
+    "word": {
+      "about": "About",
+      "added_line": "In the desktop app, you can add any game or program on your computer by its program, such as one downloaded from its maker's own website.",
+      "all": "All",
+      "category": "Category",
+      "close": "Close",
+      "comes_from": "It comes from its own project: Download page and Website open the project's own pages in your browser.",
+      "download": "Download",
+      "download_page": "Download page",
+      "download_size": "Download size",
+      "games_line": "The desktop app lists the games installed through Steam, the Epic Games Store and GOG, and starts them through each store's own app.",
+      "get_desktop_app": "Get the desktop app",
+      "in_browser": "In browser",
+      "in_desktop_app": "In the desktop app",
+      "intro": "Your games, HumanityOS's own tools, other programs, and real-world help, in one place.",
+      "licence": "Licence",
+      "link": "Link",
+      "load_failed": "Could not load this part. Reload the page, or report it on the Bugs page.",
+      "loading": "Loading...",
+      "name": "Name",
+      "no_install": "The desktop app has no Install for it.",
+      "no_script": "This page lists HumanityOS's own tools, the free programs and the help services with JavaScript. The same lists are in the desktop app's Apps page.",
+      "no_tool": "No HumanityOS tool holds \"{{words}}\".",
+      "not_in_winget": "The desktop app has no Install for it: it is not in winget, Windows' own package manager, so Download opens its maker's own page.",
+      "nothing_matches": "Nothing here matches the filters.",
+      "nothing_matches_words": "Nothing here matches \"{{words}}\".",
+      "open": "Open",
+      "open_website": "Open website",
+      "opens": "Opens",
+      "part_category": "{{part}}: category",
+      "parts": "Parts",
+      "programs_desktop": "The desktop app can also find the programs on your computer, start them, and install them after you agree to their licence.",
+      "runs_on": "Runs on",
+      "search_hint": "Search your apps and help",
+      "show": "Show",
+      "showing": "Showing {{shown}} of {{of}}.",
+      "size": "Size",
+      "sort": "Sort",
+      "tip_all": "Every part.",
+      "tip_close": "Close its details.",
+      "tip_desktop_only": "This website has no page for it. Opens the page where you can get the desktop app.",
+      "tip_download": "Opens the project's own download page in your browser.",
+      "tip_open": "Opens its page.",
+      "tip_sort_by": "Sort by this",
+      "tip_website": "Opens its website in your browser.",
+      "tool_desktop_only": "This website has no page for it: it is in the desktop app.",
+      "tool_opens_here": "Part of HumanityOS: it opens its page on this website.",
+      "web_browser": "Web browser",
+      "website": "Website",
+      "what_it_is": "What it is",
+      "where_from": "Each program comes from its maker: Download and Website open the maker's own pages in your browser.",
+      "why": "Why",
+      "why_hint": "What Microsoft, the makers and the law say about finding, installing and starting programs, their licences and their logos, as researched on 19 October 2026, in the Library."
+    }
+  },
   "attach_shrink": {
     "details_gone": "At phone size a new picture is made, so none of its hidden details go with it.",
     "original_too_big": "The original is {{size}}, over your limit of {{limit}} here, so it can only go at phone size.",

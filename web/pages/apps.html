@@ -1,8 +1,8 @@
 <!DOCTYPE html>
-<html lang=en>
+<html lang="en">
 <head>
-  <meta charset=UTF-8>
-  <meta name=viewport content=width=device-width,initial-scale=1.0>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1.0">
   <title data-i18n="page_titles.apps">Apps, HumanityOS</title>
   <!-- page-meta: written by scripts/gen-page-meta.js from data/site/page_meta.json and data/i18n/en.json; edit those, not these lines -->
   <meta name="description" data-i18n-content="page_meta.apps" content="HumanityOS's own tools, free programs from their makers, and real-world help services, gathered in one place.">
@@ -19,7 +19,7 @@
   <!-- /page-meta -->
   <link rel="stylesheet" href="/shared/theme.css">
   <!-- "How this page works" (2026-10-20, /shared/how-it-works.js): the toggle by the heading and its fold. -->
-  <link rel="stylesheet" href="/shared/how-it-works.css?v=1">
+  <link rel="stylesheet" href="/shared/how-it-works.css?v=2">
   <!-- The web mirror of the desktop app's Apps page (src/gui/pages/apps.rs and apps/, 2026-10-19):
        six parts, each under a band in its colour and its name, one toolbar, short tiles, and the
        details at the right (under the parts on a phone). Every colour is a theme token from
@@ -29,15 +29,13 @@
        computed colour is a plain cover's hue, worked out from its seed in apps-app.js exactly as
        the app's widgets::swatch_color does (55% saturation, 42% lightness). -->
   <style>
-    body { background:var(--bg); color:var(--text); min-height:100vh; display:flex; flex-direction:column; }
-    #page-app { flex:1; padding:var(--space-xl) var(--space-2xl); max-width:1560px; width:100%; margin:0 auto; }
     .sr-only { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0; }
 
     /* The head: the title with "How this page works" beside it, the page's line, and the fold
        while it is open (the app's draw_head; the fold's own styles: /shared/how-it-works.css). */
     .apps-head { margin-bottom:var(--space-md); }
     .apps-title { display:flex; flex-wrap:wrap; align-items:center; gap:var(--space-xs) var(--space-md); margin-bottom:var(--space-xs); }
-    .apps-head h1 { font-size:var(--text-2xl); font-weight:700; margin:0; }
+    .apps-head h1 { font-size:var(--text-3xl); font-weight:400; margin:0; color:var(--text); }
     .apps-intro { font-size:var(--text-sm); line-height:1.5; color:var(--text-secondary); max-width:110ch; }
 
     /* The parts and the details beside them. */
@@ -47,9 +45,7 @@
 
     /* The toolbar: search, Sort, Show; then a chip per part (the app's library::toolbar). */
     .apps-toolbar { display:flex; flex-wrap:wrap; align-items:center; gap:var(--space-sm) var(--space-md); margin-bottom:var(--space-sm); }
-    .apps-search { width:min(100%,280px); padding:5px 12px; background:var(--bg-input); border:1px solid var(--border); border-radius:var(--radius); color:var(--text); font:inherit; font-size:var(--text-sm); }
-    .apps-search:focus { outline:none; border-color:var(--accent); }
-    .apps-search::placeholder { color:var(--text-muted); }
+    .apps-search { width:min(100%,280px); }
     .apps-label { font-size:var(--text-sm); color:var(--text-secondary); }
     .apps-label + .apps-pills { margin-left:calc(-1 * var(--space-sm)); }
     .apps-pills { display:flex; flex-wrap:wrap; gap:var(--space-xs); }
@@ -60,7 +56,7 @@
     /* A part's chip: edged in its colour; pressed, filled in it (the app's chip()). */
     .apps-chip[class*="apps-tint-"] { border-color:color-mix(in srgb,var(--band-edge) 60%,transparent); }
     .apps-chip[class*="apps-tint-"][aria-pressed="true"] { background:var(--band-fill); border-color:var(--band-edge); color:var(--text-strong); }
-    .apps-pill:focus-visible, .apps-chip:focus-visible, .app-open:focus-visible, .app-btn:focus-visible, .app-desktop-only:focus-visible, .app-close:focus-visible, .app-row-name:focus-visible, .apps-sort:focus-visible, .apps-why:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+    .apps-pill:focus-visible, .apps-chip:focus-visible, .app-open:focus-visible, .app-desktop-only:focus-visible, .app-row-name:focus-visible, .apps-sort:focus-visible, .apps-why:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
 
     /* The six colours: a band's fill and its edge (widgets/tint_section.rs color and edge). */
     .apps-tint-red     { --band-fill:var(--dm-bg);              --band-edge:var(--nav-red); }
@@ -73,20 +69,20 @@
     /* A part: its band (its name and how many, never the colour alone), then what it holds and
        its lines (the app's library::band). */
     .apps-part { margin-top:var(--space-md); }
-    .apps-band { display:flex; align-items:baseline; gap:var(--space-sm); margin:0 0 var(--space-sm); padding:var(--space-xs) var(--space-md); background:var(--band-fill); border:1px solid var(--band-edge); border-radius:var(--radius); color:var(--text-strong); font-size:var(--text-xl); font-weight:700; line-height:1.3; }
+    .apps-band { display:flex; align-items:baseline; gap:var(--space-sm); margin:0 0 var(--space-sm); padding:var(--space-xs) var(--space-md); background:var(--band-fill); border:1px solid var(--band-edge); border-radius:var(--radius); color:var(--text-strong); font-size:var(--text-xl); font-weight:400; line-height:1.3; }
     .apps-band-count { font-size:var(--text-base); font-weight:400; color:var(--text-secondary); }
     .apps-cats { margin-bottom:var(--space-sm); }
     .apps-line { font-size:var(--text-sm); line-height:1.5; color:var(--text-secondary); margin:var(--space-xs) 0 0; max-width:130ch; }
     .apps-line.apps-safety { color:var(--text); }
     .apps-line.apps-muted { color:var(--text-muted); }
     .apps-line.apps-desktop { padding:var(--space-xs) var(--space-md); background:var(--bg-secondary); border-left:3px solid var(--accent); border-radius:var(--radius-sm); }
-    .apps-line.apps-desktop a { font-weight:600; white-space:nowrap; }
+    .apps-line.apps-desktop a { white-space:nowrap; }
     .apps-why { display:inline-block; margin-left:var(--space-sm); padding:0 var(--space-sm); border:1px solid var(--text-muted); border-radius:var(--radius-sm); background:var(--bg-tertiary); color:var(--text); font-size:var(--text-xs); line-height:1.6; }
     .apps-why:hover { border-color:var(--accent-hover); color:var(--text-strong); }
 
     /* The Grid: as many tiles to a row as fit at 168px or wider, stretched to fill (shelf::grid). */
     .apps-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(168px,1fr)); gap:var(--space-sm); margin-bottom:var(--space-xs); }
-    .apps-group { display:flex; align-items:center; gap:var(--space-sm); font-size:var(--text-base); font-weight:700; margin:var(--space-sm) 0 var(--space-xs); }
+    .apps-group { display:flex; align-items:center; gap:var(--space-sm); font-size:var(--text-base); font-weight:400; color:var(--text); margin:var(--space-sm) 0 var(--space-xs); }
     .apps-group-count { font-size:var(--text-sm); font-weight:400; color:var(--text-muted); }
 
     /* A tile is short (the app's, 2026-10-19: "The titles are stated twice, we don't need that"):
@@ -112,18 +108,13 @@
     .app-cover-icon { position:absolute; top:4.2cqw; right:4.2cqw; width:15.9cqw; height:15.9cqw; background:color-mix(in srgb,var(--text-strong) 85%,transparent); -webkit-mask:var(--app-icon) center/contain no-repeat; mask:var(--app-icon) center/contain no-repeat; pointer-events:none; }
     .app-banner .app-cover-icon { top:2.9cqw; right:2.9cqw; width:11cqw; height:11cqw; }
     .app-cover-band { position:absolute; left:0; right:0; bottom:0; margin:0; padding:var(--space-xs) var(--space-sm); background:color-mix(in srgb,var(--bg-card) 60%,transparent); color:var(--text-strong); font-size:var(--text-base); font-weight:400; line-height:1.25; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; overflow-wrap:anywhere; }
-    .app-banner .app-cover-band { font-size:var(--text-2xl); padding:var(--space-sm) var(--space-md); }
+    .app-banner .app-cover-band { font-size:var(--text-3xl); padding:var(--space-sm) var(--space-md); }
     .app-dot { flex:none; display:inline-block; width:0.6em; height:0.6em; border-radius:50%; background:color-mix(in srgb,var(--text-secondary) 30%,hsl(var(--app-hue,210) 55% 42%)); }
 
-    /* The buttons: the app's secondary button (Download, Open website, the details' links) and
-       its primary one (a tool's Open), small on a tile, medium in a row, large in the details. */
-    .app-btn { display:inline-block; background:var(--bg-tertiary); border:1px solid var(--text-muted); border-radius:var(--radius); color:var(--text); text-decoration:none; white-space:nowrap; }
-    .app-btn:hover { border-color:var(--accent-hover); color:var(--text-strong); }
-    .app-btn.primary { background:var(--accent); border-color:var(--accent); color:var(--text-on-accent); }
-    .app-btn.primary:hover { background:var(--accent-hover); border-color:var(--accent-hover); color:var(--text-on-accent); }
-    .app-btn.small { font-size:var(--text-sm); padding:0 8px; line-height:1.6; }
-    .app-btn.medium { font-size:var(--text-base); padding:2px 10px; }
-    .app-btn.large { font-size:var(--text-base); padding:4px 16px; font-weight:600; }
+    /* The buttons are the shared .hos-button (theme.css): small on a tile, the body size in a row and
+       in the details, where a tool's Open is the app's large one, the heading size. */
+    .app-btn { text-decoration:none; }
+    .app-large { font-size:var(--text-xl); }
     .app-desktop-only { font-size:var(--text-sm); color:var(--text-muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
     .app-desktop-only:hover { color:var(--accent-hover); }
 
@@ -141,7 +132,7 @@
     .apps-table .col-act { width:8.5rem; }
     .apps-sort, .app-row-name { background:none; border:0; padding:0; font:inherit; color:inherit; cursor:pointer; text-align:left; }
     .apps-sort.on { color:var(--accent); }
-    .app-row-name { font-size:var(--text-base); font-weight:700; color:var(--text); }
+    .app-row-name { font-size:var(--text-base); color:var(--text-strong); }
     .app-row-name:hover { color:var(--accent-hover); }
     /* The columns give way when the room does: Size first, then Runs on, then Licence, a help
        service's Website, Category last (the app's columns_for). */
@@ -160,8 +151,6 @@
     .apps-details:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
     .app-detail-cat { display:flex; align-items:center; gap:var(--space-sm); margin:var(--space-sm) 0; font-size:var(--text-sm); color:var(--text-secondary); }
     .app-detail-cat-name { flex:1; min-width:0; }
-    .app-close { background:none; border:0; color:var(--text-secondary); font:inherit; font-size:var(--text-sm); cursor:pointer; padding:2px 6px; border-radius:var(--radius-sm); }
-    .app-close:hover { color:var(--text); background:var(--bg-hover); }
     .app-links { display:flex; flex-wrap:wrap; gap:var(--space-sm); margin-bottom:var(--space-sm); }
     .app-note { font-size:var(--text-sm); color:var(--text-secondary); line-height:1.5; margin-bottom:var(--space-sm); }
     .app-desc { font-size:var(--text-base); line-height:1.5; margin:var(--space-sm) 0; }
@@ -177,7 +166,6 @@
       .apps-details { position:static; max-height:none; }
     }
     @media (max-width:600px) {
-      #page-app { padding:var(--space-lg) 16px; }
       .apps-search { width:100%; }
       .apps-grid { grid-template-columns:repeat(auto-fill,minmax(140px,1fr)); }
     }
@@ -187,25 +175,25 @@
 <body>
 <script src="/shared/events.js?v=1"></script>
 <script src="/shared/icons.js"></script>
-<script src=/shared/shell.js data-active=apps></script>
+<script src="/shared/i18n-en.js"></script>
+<script src="/shared/i18n.js"></script>
+<script src="/shared/shell.js" data-active="apps"></script>
 <script src="/shared/defaults.js"></script>
 <script src="/shared/settings.js"></script>
-<p class="page-hint">HumanityOS's own tools, free programs from their makers, and real-world help, in one place.</p>
-
-<div id="page-app">
+<main id="page-app" class="hos-page dense">
   <!-- The app's head (src/gui/pages/apps.rs draw_head): the title and the page's line. Its
        Refresh looks again at what is installed on the computer, which a web page cannot see.
        apps-app.js puts "How this page works" beside the title and its fold under the line. -->
   <header class="apps-head" id="apps-head">
-    <div class="apps-title"><h1>Apps</h1></div>
-    <p class="apps-intro">Your games, HumanityOS's own tools, other programs, and real-world help, in one place.</p>
+    <div class="apps-title"><h1 data-i18n="nav.apps">Apps</h1></div>
+    <p class="apps-intro" data-i18n="apps_page.word.intro">Your games, HumanityOS's own tools, other programs, and real-world help, in one place.</p>
   </header>
   <div id="apps-app">
-    <noscript><p class="apps-line">This page lists HumanityOS's own tools, the free programs and the help services with JavaScript. The same lists are in the desktop app's Apps page.</p></noscript>
+    <noscript><p class="apps-line" data-i18n="apps_page.word.no_script">This page lists HumanityOS's own tools, the free programs and the help services with JavaScript. The same lists are in the desktop app's Apps page.</p></noscript>
   </div>
-</div>
+</main>
 
 <script src="/shared/how-it-works.js?v=1"></script>
-<script src="/pages/apps-app.js?v=2026122001"></script>
+<script src="/pages/apps-app.js?v=2026122201"></script>
 </body>
 </html>
