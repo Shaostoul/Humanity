@@ -141,7 +141,9 @@
       if (ago) return say('server_settings.federation.linked_heard', { ago });
       return say('server_settings.federation.linked');
     }
-    const status = p.status || say('server_settings.federation.status_unknown');
+    // The relay's own word for the link; one with no words here is shown as it came.
+    const known = { online: 'server_settings.federation.status_online', unreachable: 'server_settings.federation.status_unreachable', unknown: 'server_settings.federation.status_unknown' }[p.status || 'unknown'];
+    const status = known ? say(known) : p.status;
     if ((p.trust_tier || 0) < 2) {
       return ago ? say('server_settings.federation.not_linked_since_low_trust', { status, ago })
         : say('server_settings.federation.not_linked_low_trust', { status });
@@ -166,7 +168,7 @@
     if (flow.set_aside > 0) parts.push(say('server_settings.federation.set_aside', { n: flow.set_aside }));
     const seq = p.link.cursor && p.link.cursor.seq;
     if (typeof seq === 'number') parts.push(say('server_settings.federation.read_log', { seq }));
-    return say('server_settings.federation.link_line', { parts: parts.join('; ') });
+    return say('server_settings.federation.link_line', { parts: parts.join(say('common.long_list_separator')) });
   }
 
   /** GET /api/admin/actions. */

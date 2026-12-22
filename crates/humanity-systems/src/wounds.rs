@@ -338,11 +338,10 @@ impl Wounds {
             return None;
         }
         effects.apply(effect, course);
-        let mut told = format!("{} {} {}", w.onset, w.course.replace("{time}", &time_words(course)), w.helps);
+        let mut told = words::sentences(&[&w.onset, &w.course.replace("{time}", &time_words(course)), &w.helps]);
         if w.goes_bad.is_some() && effects.has(&self.care.effect) {
             effects.remove(&self.care.effect);
-            told.push(' ');
-            told.push_str(&self.care.new_wound);
+            words::add_sentence(&mut told, &self.care.new_wound);
         }
         Some(told.trim().to_string())
     }
@@ -373,7 +372,7 @@ impl Wounds {
                 Injury::Bite => {
                     let told: Vec<String> = self.bite.iter().filter_map(|e| self.wound(effects, e, registry, mode)).collect();
                     if !told.is_empty() {
-                        out.notices.push(words::tf("wounds.bitten", &[("wounds", &told.join(" "))]));
+                        out.notices.push(words::tf("wounds.bitten", &[("wounds", &words::sentences_of(&told))]));
                     }
                 }
                 Injury::Heat { dose_s } => {
@@ -603,11 +602,10 @@ impl Wounds {
             .filter_map(|e| {
                 let w = self.get(&e.id)?;
                 let name = registry.and_then(|r| r.get(&e.id)).map_or(e.id.clone(), |d| d.name.clone());
-                let mut line = format!("{} {}", w.course.replace("{time}", &time_words(e.remaining)), w.helps);
+                let mut line = words::sentences(&[&w.course.replace("{time}", &time_words(e.remaining)), &w.helps]);
                 let mut short: Vec<&str> = vec![w.hud.as_str()];
                 if w.goes_bad.is_some() {
-                    line.push(' ');
-                    line.push_str(if cared { &self.care.cared } else { &self.care.uncared });
+                    words::add_sentence(&mut line, if cared { &self.care.cared } else { &self.care.uncared });
                     short.push(if cared { &self.care.cared_hud } else { &self.care.uncared_hud });
                 }
                 let short: Vec<&str> = short.into_iter().filter(|s| !s.is_empty()).collect();
@@ -665,9 +663,9 @@ pub fn illness_lines(ill: &Illnesses, effects: &StatusEffects, registry: Option<
             let i = ill.get(&e.id)?;
             let name = registry.and_then(|r| r.get(&e.id)).map_or(e.id.clone(), |d| d.name.clone());
             let line = if i.words.is_empty() {
-                format!("{} {}", words::tf("illness.passes_in", &[("time", &time_words(e.remaining))]), i.helps)
+                words::sentences(&[&words::tf("illness.passes_in", &[("time", &time_words(e.remaining))]), &i.helps])
             } else {
-                format!("{} {}", i.course_words(mode, e.remaining as f32), i.helps_words())
+                words::sentences(&[&i.course_words(mode, e.remaining as f32), &i.helps_words()])
             };
             let severity = if i.health_per_h > 0.0 && mode == Mode::Realistic { 2 } else { 1 };
             Some(CareLine { kind: "Ill", name, short: i.hud_words(), line, severity })
@@ -732,8 +730,7 @@ fn hint_text(w: &Wounds, reg: Option<&StatusEffectRegistry>) -> String {
         ],
     );
     if let Some(falls) = fall_hint(&w.falls, reg) {
-        hint.push(' ');
-        hint.push_str(&falls);
+        words::add_sentence(&mut hint, &falls);
     }
     hint
 }

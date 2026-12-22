@@ -80,6 +80,7 @@ use std::sync::mpsc::{self, Receiver, Sender, TryRecvError};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
+use humanity_core::i18n::tf;
 use serde_json::{json, Value};
 use str0m::change::{SdpAnswer, SdpOffer, SdpPendingOffer};
 use str0m::channel::ChannelId;
@@ -664,8 +665,8 @@ impl Link {
             Ok(f) => Disk::File(f),
             Err(e) => {
                 let words = match &t.side {
-                    Side::Receive { name, .. } => format!("{name} could not be written on this device ({e})."),
-                    Side::Send { proto, .. } => format!("{} could not be read on this device any more ({e}).", proto.offer.name),
+                    Side::Receive { name, .. } => tf("chat.transfer_rows.not_written", &[("file", name), ("why", &e)]),
+                    Side::Send { proto, .. } => tf("chat.transfer_rows.not_readable", &[("file", &proto.offer.name), ("why", &e)]),
                 };
                 self.emit(LinkEvent::Ended(t.id.clone(), End::Failed(words)));
                 return;
@@ -1225,7 +1226,7 @@ impl Link {
                             }
                             Err(TryRecvError::Disconnected) => {
                                 leg.finishing = None;
-                                steps.push(proto.finished(Err("The file could not be checked.".to_string())));
+                                steps.push(proto.finished(Err(humanity_core::i18n::t("chat.transfer_rows.not_checked").to_string())));
                             }
                             Err(TryRecvError::Empty) => {}
                         }
@@ -1249,7 +1250,7 @@ impl Link {
                             }
                             Ok(Err(e)) => {
                                 leg.hashing = None;
-                                let words = format!("{} could not be read on this device any more ({e}).", proto.offer.name);
+                                let words = tf("chat.transfer_rows.not_readable", &[("file", &proto.offer.name), ("why", &e)]);
                                 let mut s = proto.cancel();
                                 s.events = vec![Event::Ended(End::Failed(words))];
                                 steps.push(s);

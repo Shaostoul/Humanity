@@ -257,7 +257,7 @@ pub fn panel(ui: &mut Ui, theme: &Theme, insp: &Inspection, look: &mut Look, hei
             }
             for (slot, n) in insp.nodes.iter().enumerate() {
                 let name = if n.name.is_empty() { t("model_inspect.unnamed") } else { n.name.as_str() };
-                let words = format!("{name} ({})", kind_words(&n.kind));
+                let words = humanity_core::i18n::aside(name, kind_words(&n.kind));
                 let colour = if matches!(n.kind, NodeKind::Empty(_)) { theme.accent() } else { theme.text_primary() };
                 ui.horizontal(|ui| {
                     ui.add_space(theme.spacing_md * n.depth.min(12) as f32);

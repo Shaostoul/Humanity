@@ -17,7 +17,7 @@ use std::cell::RefCell;
 use egui::{Align, Color32, Layout, Pos2, Rect, RichText, Sense, Stroke, TextEdit, Ui, UiBuilder, Vec2};
 use humanity_core::i18n::{has, t, t_dyn, t_marked, tf, tn};
 
-use super::things::{Column, Kind, Query, Ref, SortBy, Things};
+use super::things::{value_word, Column, Kind, Query, Ref, SortBy, Things};
 use crate::gui::theme::Theme;
 use crate::gui::widgets::{self, cards, data_table, view_toggle, Hint};
 
@@ -179,18 +179,20 @@ fn heading(cat: &str, col: &Column) -> String {
 }
 
 /// A cell as words: a link's names (its id where no list holds it), a list's words, a flag's yes
-/// or no, else the cell as the file writes it (never reformatted: these are the data's numbers).
+/// or no, an id's words (`value_word`), else the cell as the file writes it (never reformatted: these
+/// are the data's numbers).
 pub(super) fn cell_words(things: &Things, r: Ref, col: &Column) -> String {
     let cell = things.cell(r, &col.field);
     match col.kind {
         Kind::Link => things.links(r, col).into_iter().map(|(id, to)| to.map_or(id, |to| things.thing(to).name.clone())).collect::<Vec<_>>().join(t("common.list_separator")),
-        Kind::List => col.values(cell).join(t("common.list_separator")),
+        Kind::List => col.values(cell).iter().map(|v| value_word(&col.field, v)).collect::<Vec<_>>().join(t("common.list_separator")),
         Kind::Flag => match cell.trim() {
             "true" => t("things.yes").to_string(),
             "false" => t("things.no").to_string(),
             other => other.to_string(),
         },
-        _ => cell.trim().to_string(),
+        Kind::Text => value_word(&col.field, cell.trim()),
+        Kind::Number => cell.trim().to_string(),
     }
 }
 
@@ -205,18 +207,19 @@ fn fact(things: &Things, r: Ref, col: &Column) -> Option<String> {
     Some(tf("things.fact", &[("label", &field_word(cat, &col.field)), ("value", &value)]))
 }
 
-/// "Plants  ·  vegetable": a thing's list and kind on one line.
+/// A thing's kind within its list and its narrower kind, as words; what it has none of is left out.
+pub(super) fn kind_words(things: &Things, r: Ref) -> Vec<String> {
+    let (cat, t_) = (&things.categories[r.cat], things.thing(r));
+    [(&cat.group, &t_.group), (&cat.sub, &t_.sub)].into_iter().filter(|(_, k)| !k.is_empty()).map(|(field, k)| value_word(field, k)).collect()
+}
+
+/// "Plants  ·  Vegetable": a thing's list and kind on one line.
 fn where_line(things: &Things, r: Ref, with_list: bool) -> String {
-    let t_ = things.thing(r);
     let mut parts: Vec<String> = Vec::new();
     if with_list {
         parts.push(cat_word(&things.categories[r.cat].id).to_string());
     }
-    for k in [&t_.group, &t_.sub] {
-        if !k.is_empty() {
-            parts.push(k.clone());
-        }
-    }
+    parts.extend(kind_words(things, r));
     parts.join("  \u{00b7}  ")
 }
 
@@ -340,7 +343,7 @@ fn list(ui: &mut Ui, theme: &Theme, reduce: bool, s: &mut State) {
                 }
                 for (g, n) in &groups {
                     let on = s.query.group.as_deref() == Some(g.as_str());
-                    let label = tf("things.cat_count", &[("name", g), ("n", n)]);
+                    let label = tf("things.cat_count", &[("name", &value_word(&s.catalog.categories[ci].group, g)), ("n", n)]);
                     if super::tag_chip_resp(ui, theme, &label, on).hint("things.kind_hint").clicked() {
                         s.query.group = if on { None } else { Some(g.clone()) };
                     }
@@ -653,7 +656,7 @@ fn table(ui: &mut Ui, theme: &Theme, reduce: bool, s: &mut State, order: &[Ref],
                             if k == 1 {
                                 (cat_word(&things.categories[r.cat].id).to_string(), false, theme.text_secondary())
                             } else {
-                                (t_.group.clone(), false, theme.text_secondary())
+                                (value_word(&things.categories[r.cat].group, &t_.group), false, theme.text_secondary())
                             }
                         }
                         _ => (cell_words(things, r, &cols[k - 1]), false, theme.text_secondary()),

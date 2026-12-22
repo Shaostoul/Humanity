@@ -707,7 +707,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                                                 .map(|x| x.title.as_str())
                                                 .unwrap_or(t.subject.as_str());
                                             ui.label(
-                                                RichText::new(format!("{} ({subject})", t.title))
+                                                RichText::new(humanity_core::i18n::aside(&t.title, subject))
                                                     .size(theme.font_size_small)
                                                     .color(theme.text_secondary()),
                                             );
@@ -1284,7 +1284,7 @@ fn note_read(ui: &egui::Ui, s: &mut LibState, slug: &str, body: &str, reading: O
     if s.read_noted || !ui.is_rect_visible(end) {
         return false;
     }
-    if ((now - since) as f32) < reading.seconds_for(body.split_whitespace().count()) {
+    if ((now - since) as f32) < reading.seconds_for(humanity_core::text::word_count(body)) {
         return false;
     }
     s.read_noted = true;

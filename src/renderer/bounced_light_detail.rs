@@ -21,6 +21,7 @@
 //! "Ambient", has a cap of 0: no probes, one colour per room from its own
 //! lamps and windows (`room_probes::room_ambient`).
 
+use humanity_core::words as i18n;
 use super::room_probes::{
     AtlasLayout, ProbeBudget, ATLAS_WIDTH, DEPTH_TILE, IRR_TILE, MAX_PROBE_SPACING_M, MAX_TOTAL_PROBES, PROBE_SPACING_M,
 };
@@ -113,15 +114,13 @@ impl DetailLevel {
     /// What the Settings page says beside the level: its cap and its memory,
     /// both from the level's own numbers, then its note.
     pub fn words(&self) -> String {
-        let note = if self.note.is_empty() { String::new() } else { format!(" {}", self.note) };
-        if self.max_probes == 0 {
-            return format!("no probes, about {} of video memory.{note}", memory_words(self.memory_bytes()));
-        }
-        format!(
-            "up to {} probes near you, about {} of video memory.{note}",
-            grouped(self.max_probes as u64),
-            memory_words(self.memory_bytes())
-        )
+        let memory = memory_words(self.memory_bytes());
+        let what = if self.max_probes == 0 {
+            i18n::tf("graphics.bounced_level.no_probes", &[("memory", &memory)])
+        } else {
+            i18n::tf("graphics.bounced_level.probes", &[("n", &grouped(self.max_probes as u64)), ("memory", &memory)])
+        };
+        i18n::sentences(&[&what, &self.note])
     }
 }
 
@@ -273,27 +272,22 @@ pub const MEMORY_WARN_SHARE: f64 = 0.05;
 /// more than `MEMORY_WARN_SHARE` of the card's own memory.
 pub fn memory_check(level: &DetailLevel, adapter: Option<&AdapterMemory>) -> (String, Option<String>) {
     let Some(a) = adapter else {
-        return ("The graphics card has not reported its memory yet, so no level is checked against it.".to_string(), None);
+        return (i18n::t("furniture_detail.card_unknown").to_string(), None);
     };
     if a.integrated {
-        return (
-            format!("{} shares your computer's main memory, so there is no fixed amount to check a level against.", a.name),
-            None,
-        );
+        return (i18n::tf("furniture_detail.card_integrated", &[("card", &a.name)]), None);
     }
     let Some(card) = a.dedicated_bytes.filter(|b| *b > 0) else {
-        return (format!("{} has not reported how much memory it has, so no level is checked against it.", a.name), None);
+        return (i18n::tf("furniture_detail.card_unreported", &[("card", &a.name)]), None);
     };
     let used = level.memory_bytes();
     let share = used as f64 / card as f64;
-    let line = format!("{}: {} of its own memory; {} uses {:.1}% of it.", a.name, mb_words(card), level.name, share * 100.0);
+    let line = i18n::tf(
+        "graphics.bounced_level.card_share",
+        &[("card", &a.name), ("memory", &mb_words(card)), ("level", &level.name), ("percent", &format!("{:.1}", share * 100.0))],
+    );
     let warn = (share > MEMORY_WARN_SHARE).then(|| {
-        format!(
-            "{} would use {}, more than a twentieth of this card's {}. The rest of the world needs that memory, and the game may stutter when the card runs short: a lower level gives it back.",
-            level.name,
-            mb_words(used),
-            mb_words(card)
-        )
+        i18n::tf("graphics.bounced_level.too_much", &[("level", &level.name), ("needs", &mb_words(used)), ("memory", &mb_words(card))])
     });
     (line, warn)
 }

@@ -1,13 +1,13 @@
 {
   "words": {
     "name/Carbon Steel": "碳钢",
-    "description/General-purpose structural steel with 0.5-1.5% carbon": "通用结构钢，含碳 0.5-1.5%",
+    "description/High-carbon steel with 0.5-1.5% carbon; hard and wear resistant; springs and blades and tools; cracks easily when welded; buildings use low-carbon steel instead": "高碳钢，含碳 0.5-1.5%；硬而耐磨；用来做弹簧、刀片和工具；焊接时容易开裂；建筑用的是低碳钢",
     "name/Mild Steel": "低碳钢",
     "description/Low-carbon steel used in construction and automotive; easily weldable": "含碳量低的钢，用于建筑和汽车；容易焊接",
     "name/Stainless Steel 304": "304 不锈钢",
-    "description/Most common stainless steel; food-grade; corrosion-resistant in ordinary service but pits in salt water where 316 does not": "最常见的不锈钢；食品级；在一般使用环境中耐腐蚀，但在盐水中会出现点蚀，而 316 不会",
+    "description/Most common stainless steel; food-grade; corrosion-resistant in ordinary service but pits in salt water; 316 resists that better": "最常见的不锈钢；食品级；在一般使用环境中耐腐蚀，但在盐水中会出现点蚀；316 在这方面更耐受",
     "name/Stainless Steel 316": "316 不锈钢",
-    "description/Marine-grade stainless; molybdenum adds pitting resistance": "船用级不锈钢；其中的钼提高了抗点蚀能力",
+    "description/Marine-grade stainless; molybdenum adds pitting resistance but in seawater it can still rust in tight gaps such as under bolts": "船用级不锈钢；钼增强了抗点蚀能力，但在海水中，螺栓下面这类狭窄的缝隙里仍可能生锈",
     "name/Stainless Steel 440C": "440C 不锈钢",
     "description/High-carbon martensitic stainless; used for knife blades and bearings": "高碳马氏体不锈钢；用于刀身和轴承",
     "name/Tool Steel D2": "D2 工具钢",
@@ -45,7 +45,7 @@
     "name/Aluminum Bronze": "铝青铜",
     "description/High-strength copper alloy; used in marine propellers and bearings": "高强度铜合金；用于船用螺旋桨和轴承",
     "name/Beryllium Copper": "铍铜",
-    "description/Non-sparking tools; springs; highest strength copper alloy": "用于不产生火花的工具和弹簧；强度最高的铜合金",
+    "description/Non-sparking tools; springs; highest strength copper alloy; never grind or file or weld it: breathing its dust or fume can cause lung disease and lung cancer": "用于不产生火花的工具和弹簧；强度最高的铜合金；绝不要磨削、锉削或焊接它：吸入它的粉尘或烟气可能导致肺病和肺癌",
     "name/Inconel 625": "Inconel 625 合金",
     "description/Superalloy for extreme environments; jet engines and chemical processing": "适用于极端环境的高温合金；用于喷气发动机和化工",
     "name/Inconel 718": "Inconel 718 合金",
@@ -147,6 +147,6 @@
     "name/Red Brass (C230)": "C230 红黄铜",
     "description/Plumbing and decorative hardware; better corrosion resistance than yellow brass": "用于水管和装饰五金；耐腐蚀性比普通黄铜好",
     "name/Tin Bronze (C510)": "C510 锡青铜",
-    "description/Load-bearing bushings and gears; good fatigue resistance; traditional bell metal": "用于承重衬套和齿轮；抗疲劳性好；传统的铸钟金属"
+    "description/Also called phosphor bronze; bushings and springs and electrical connectors; good fatigue resistance; bell metal is a different bronze with about 22% tin": "也叫磷青铜；用于衬套、弹簧和电连接器；抗疲劳性好；钟青铜是另一种青铜，含锡约 22%"
   }
 }

@@ -70,9 +70,88 @@ pub fn ends<'a>(s: &'a str, head: usize, tail: usize, sep: &str) -> std::borrow:
     }
 }
 
+/// Chinese characters and Japanese kana: scripts written with no space between words, so a line may
+/// break between any two of them and a word is not found by looking for spaces.
+pub fn unspaced(c: char) -> bool {
+    matches!(c, '\u{3040}'..='\u{30FF}' | '\u{3400}'..='\u{9FFF}' | '\u{F900}'..='\u{FAFF}' | '\u{20000}'..='\u{3FFFF}')
+}
+
+/// Drawn twice as wide as a Latin letter: `unspaced` text and the punctuation that goes with it.
+fn wide(c: char) -> bool {
+    unspaced(c) || matches!(c, '\u{3000}'..='\u{303F}' | '\u{FF00}'..='\u{FF60}')
+}
+
+/// How many words `s` has: the runs between spaces, and in Chinese and Japanese each character
+/// (the count a Chinese word processor gives), with a Latin word or a number among them as one.
+pub fn word_count(s: &str) -> usize {
+    s.split_whitespace()
+        .map(|word| {
+            if !word.contains(unspaced) {
+                return 1;
+            }
+            let others = word.split(|c: char| unspaced(c) || !c.is_alphanumeric()).filter(|run| !run.is_empty()).count();
+            word.chars().filter(|c| unspaced(*c)).count() + others
+        })
+        .sum()
+}
+
+/// `s` in lines of at most `max` columns, for text painted line by line: broken at spaces (a word
+/// longer than `max` gets a line of its own) and, in Chinese and Japanese, between two characters,
+/// where a character is two columns wide. No line starts with a closing mark or ends with an
+/// opening one.
+pub fn wrap(s: &str, max: usize) -> Vec<String> {
+    const CLOSING: &str = "、。，．；：？！）】》〉」』”’…";
+    const OPENING: &str = "（【《〈「『“‘";
+    let columns = |t: &str| t.chars().map(|c| if wide(c) { 2 } else { 1 }).sum::<usize>();
+    let mut lines: Vec<String> = Vec::new();
+    for word in s.split_whitespace() {
+        // The word's pieces: all of it, or in unspaced text a piece for each place a line may break.
+        let mut pieces: Vec<String> = Vec::new();
+        let mut before: Option<char> = None;
+        for c in word.chars() {
+            let breaks = before.is_none_or(|b| (wide(b) || wide(c)) && !CLOSING.contains(c) && !OPENING.contains(b));
+            match pieces.last_mut() {
+                Some(piece) if !breaks => piece.push(c),
+                _ => pieces.push(c.to_string()),
+            }
+            before = Some(c);
+        }
+        for (i, piece) in pieces.iter().enumerate() {
+            // Only the word's first piece had a space before it.
+            let space = if i == 0 { " " } else { "" };
+            match lines.last_mut() {
+                Some(line) if columns(line) + space.len() + columns(piece) <= max => {
+                    line.push_str(space);
+                    line.push_str(piece);
+                }
+                _ => lines.push(piece.clone()),
+            }
+        }
+    }
+    lines
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn words_are_counted_with_and_without_spaces() {
+        assert_eq!(word_count("Water the beans - twice."), 5, "as split_whitespace counts them");
+        assert_eq!(word_count("给豆子浇水。"), 5, "a character each, and the full stop is no word");
+        assert_eq!(word_count("用 HumanityOS 0.1595 版浇水"), 6);
+        assert_eq!(word_count("把pH调到6"), 5, "a Latin run inside the sentence is one word");
+        assert_eq!(word_count("  \n"), 0);
+    }
+
+    #[test]
+    fn lines_break_at_spaces_and_between_chinese_characters() {
+        assert_eq!(wrap("the ship keeps its own air", 10), ["the ship", "keeps its", "own air"]);
+        assert_eq!(wrap("a incomprehensible b", 6), ["a", "incomprehensible", "b"], "a long word has its own line");
+        assert_eq!(wrap("飞船有自己的空气。", 8), ["飞船有自", "己的空", "气。"], "no line starts with the full stop");
+        assert_eq!(wrap("请看“设置”页面", 6), ["请看", "“设置”", "页面"], "no line ends with an opening mark");
+        assert_eq!(wrap("服务器 v0.2 太旧", 11), ["服务器 v0.2", "太旧"], "a space stays a space");
+    }
 
     /// Text with characters of 1, 2, 3 and 4 bytes, so a cut lands on every kind of boundary and
     /// inside every kind of character.

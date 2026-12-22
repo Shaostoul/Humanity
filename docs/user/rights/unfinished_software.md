@@ -14,7 +14,7 @@ line every time you open HumanityOS.
 
 *Checked against the app 2026-12-16: the line's words, the WIP mark and the three mute
 choices (`wip` in `data/i18n/en.json`), and the 30-day default for waiting messages
-(`dm_mailbox_ttl_days` in the relay's server settings).*
+(`dm_mailbox_ttl_days` in the relay's server settings). Again 2026-12-22: where the Bugs page is.*
 
 This page says what that line means for you: what "unfinished" means here, what
 can go wrong, what stays yours all the same, what is not promised, why the line
@@ -213,10 +213,11 @@ not, will be said plainly when it comes.
 
 ## How to tell us about a problem
 
-The **Bugs** page, under Dev in the app and on the website, files a report on the
-server you use; reports filed on united-humanity.us reach the people building
-HumanityOS. Say what you did, what you expected and what happened instead. A
-wrong fact about food, water, health or safety is the most useful report of all.
+The **Bugs** page files a report on the server you use. It is under Dev, or, with
+the four corners (the website starts with them), a button of its own beside
+System. Reports filed on united-humanity.us reach the people building HumanityOS.
+Say what you did, what you expected and what happened instead. A wrong fact
+about food, water, health or safety is the most useful report of all.
 
 ## What comes next, and the road to 1.0
 

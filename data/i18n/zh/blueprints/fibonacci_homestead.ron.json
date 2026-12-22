@@ -1,7 +1,7 @@
 {
   "words": {
     "name/Fibonacci Homestead": "斐波那契家园",
-    "description/Spiral homestead following the Fibonacci sequence. Rooms scale from 1x1 personal space to 233+ ranch land.": "依照斐波那契数列螺旋展开的家园。房间从 1x1 的个人空间一直放大到 233 以上的牧场。",
+    "description/Spiral homestead following the Fibonacci sequence. Rooms grow from a 1 by 1 m personal space to ranch land 233 m and more on a side.": "依照斐波那契数列螺旋展开的家园。房间从 1 x 1 m 的个人空间一直放大到边长 233 m 及以上的牧场。",
     "name/Computer": "电脑",
     "purpose/Personal workstation": "个人工作站",
     "environment_notes/Must be climate controlled. Radiation shielded in space or nuclear scenarios.": "必须控制温度和湿度。在太空或核灾难情形下要有辐射防护。",

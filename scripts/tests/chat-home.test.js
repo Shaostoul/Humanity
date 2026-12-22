@@ -463,10 +463,37 @@ test("each refusal shows the server's own sentence, word for word", () => {
   assert.equal(page.status(), "This server's ship did not load, so there is no home to choose.");
   // A refusal that came without words still says something.
   page.answer(answer({ refused: "full" }));
-  assert.equal(page.status(), "The server did not give you that home.");
+  assert.equal(page.status(), "No home of that kind is free on this ship right now.");
   // The next plain answer clears it.
   page.answer(answer({ starts: offers }));
   assert.equal(page.status(), "");
+});
+
+// Red (2026-12-22): inThisLanguage's call taken out ("the start's name in Chinese": "Homestead"); the
+// status showing shown.message in every language ("full in Chinese": the server's English).
+test("in Chinese the window says the refusals and this ship's own starts in Chinese", async () => {
+  const zh = (rel) => JSON.parse(fs.readFileSync(path.join(ROOT, "data", "i18n", rel), "utf8"));
+  const page = loadPage({ open: false });
+  const { ctx } = page;
+  ctx.fetch = async (url) => ({ ok: true, json: async () => zh(url.replace("/data/i18n/", "")) });
+  ctx.dispatchEvent = () => true;
+  ctx.CustomEvent = function (type) { this.type = type; };
+  ctx.document.documentElement = ctx.document.documentElement || { setAttribute() {} };
+  ctx.document.querySelectorAll = ctx.document.querySelectorAll || (() => []);
+  await ctx.i18n.setLanguage("zh");
+  assert.equal(ctx.i18n.getLanguage(), "zh");
+  ctx.openWhereYouLive();
+  const starts = REAL.map((s) => ({ id: s.id, name: s.name, sentence: s.sentence, offered: s.offered, why_not: s.why, free: 3 }));
+  starts.push({ id: "own", name: "Our own hall", sentence: "The operator wrote this.", offered: true, why_not: "", free: 1 });
+  for (const refused of REFUSALS) {
+    page.answer(answer({ starts, refused, message: "The server's English." }));
+    assert.equal(page.status(), zh("zh.json").where_you_live["refused_" + refused], refused + " in Chinese");
+  }
+  await new Promise((r) => setTimeout(r, 0));
+  const words = zh("zh/homes/starts.ron.json").words;
+  assert.ok(page.text().includes(words["name/" + REAL[0].name]), "the start's name in Chinese");
+  assert.ok(page.text().includes(words["sentence/" + REAL[0].sentence]), "its sentence too");
+  assert.ok(page.text().includes("Our own hall"), "a start the server's operator wrote stays in their words");
 });
 
 // ── 6. Nothing of anyone else ──────────────────────────────────────────────

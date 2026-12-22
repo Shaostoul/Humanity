@@ -18,7 +18,7 @@ use egui::{RichText, Ui, Vec2};
 use humanity_core::i18n::{has, t, t_dyn, tf};
 
 use super::things::{BackLink, Column, Kind, Ref, Side, Things};
-use super::things_view::{cat_word, cell_words, field_hint, field_word, made_up_mark, Act, State};
+use super::things_view::{cat_word, cell_words, field_hint, field_word, kind_words, made_up_mark, Act, State};
 use crate::gui::theme::Theme;
 use crate::gui::widgets::{self, cards, cover_tile, Hint};
 
@@ -47,7 +47,7 @@ pub(super) fn draw(ui: &mut Ui, theme: &Theme, reduce: bool, s: &mut State, r: R
                 }
             });
             let mut kinds = vec![cat_word(&cat.id).to_string()];
-            kinds.extend([t_.group.clone(), t_.sub.clone()].into_iter().filter(|k| !k.is_empty()));
+            kinds.extend(kind_words(things, r));
             ui.label(RichText::new(kinds.join("  \u{00b7}  ")).size(theme.font_size_small).color(theme.accent()));
             if t_.made_up {
                 ui.label(RichText::new(t("things.made_up_note")).size(theme.font_size_small).color(theme.warning()));
@@ -267,8 +267,16 @@ fn grouped(things: &Things, links: &[BackLink]) -> Vec<(String, Vec<Ref>)> {
 /// up in data/glossary.json; each term once, in the order found.
 fn glossary_words_in(text: &str) -> Vec<String> {
     let gl = crate::gui::glossary::glossary();
-    let words: Vec<&str> = text.split(|c: char| !(c.is_alphanumeric() || c == '-' || c == '\'')).filter(|w| w.len() > 1).collect();
     let mut out: Vec<String> = Vec::new();
+    // Text written without spaces: the terms' own names in it.
+    for (name, _) in gl.cut(text).into_iter().filter(|(_, known)| *known) {
+        if let Some(e) = gl.lookup(name) {
+            if !out.contains(&e.term) {
+                out.push(e.term.clone());
+            }
+        }
+    }
+    let words: Vec<&str> = text.split(|c: char| !(c.is_alphanumeric() || c == '-' || c == '\'')).filter(|w| w.len() > 1).collect();
     for n in [3usize, 2, 1] {
         for w in words.windows(n) {
             let candidate = w.join(" ");

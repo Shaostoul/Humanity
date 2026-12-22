@@ -809,11 +809,11 @@ impl ScreenCore {
                 // this screen drops its player.
                 draw_screen_full_views(ctx, theme, state);
             }
-            ScreenSource::Unknown(_) => notice(ctx, &format!("No source named \"{source_id}\"")),
+            ScreenSource::Unknown(_) => notice(ctx, &humanity_core::i18n::tf("screens.no_source", &[("source", &source_id)])),
             // A provider normally draws these before this path is reached
             // (see `ScreenSurface::frame`); reaching it means no provider
             // exists for the kind yet, which is a wiring gap, not an error.
-            other => notice(ctx, &format!("{} source \"{source_id}\" is not wired yet", other.kind())),
+            other => notice(ctx, &humanity_core::i18n::tf("screens.not_wired", &[("kind", &other.kind()), ("source", &source_id)])),
         })
     }
 

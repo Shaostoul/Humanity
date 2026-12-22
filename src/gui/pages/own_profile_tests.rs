@@ -273,9 +273,9 @@ fn a_save_the_server_does_not_take_says_so() {
     assert_eq!(gs.profile.profile_network_saved_note, "Saving to the server...");
     gs.profile.own_profile.awaiting_echo = Some((current_server(&gs), Instant::now() - Duration::from_secs(20)));
     pump(&mut gs);
-    assert_eq!(gs.profile.profile_network_saved_note, NOT_TAKEN, "not taken");
+    assert_eq!(gs.profile.profile_network_saved_note, not_taken(), "not taken");
     keep_copy(&mut gs, ONE, own_copy(&anns_own_copy(), "Ann").unwrap()); // a later copy
-    assert_eq!(gs.profile.profile_network_saved_note, NOT_TAKEN, "a later copy does not say Saved");
+    assert_eq!(gs.profile.profile_network_saved_note, not_taken(), "a later copy does not say Saved");
 }
 
 // ── The copy other servers keep (BUG-191, 2026-10-12, plan 3.10) ──

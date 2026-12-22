@@ -84,7 +84,7 @@ fn draw_doing_now(ui: &mut Ui, theme: &Theme, state: &mut GuiState, lib: &Librar
                         None => wf("all_done", &[("total", &crate::how_to::view::visible_steps(&l.how_to, Some(r)).len().to_string())]),
                         Some((n, total)) => {
                             let next = crate::how_to::view::current_step(&l.how_to, r).map(|s| s.text.clone()).unwrap_or_default();
-                            format!("{}: {next}", wf("step_of", &[("n", &n.to_string()), ("total", &total.to_string())]))
+                            humanity_core::i18n::labelled(wf("step_of", &[("n", &n.to_string()), ("total", &total.to_string())]), &next)
                         }
                     }
                 }

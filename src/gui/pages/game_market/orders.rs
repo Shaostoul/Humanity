@@ -475,8 +475,8 @@ fn order_rows(ui: &mut Ui, theme: &Theme, state: &GuiState, orders: &[Order], me
         for o in orders {
             let mine = !me.is_empty() && o.seller_key == me;
             let seller = humanity_core::text::prefix(&o.seller_key, 12).to_string();
-            ui.label(if mine { format!("{seller} ({})", t("market.orders.you")) } else { seller });
-            ui.label(if o.item_id.is_empty() { o.item_type.clone() } else { format!("{} ({})", o.item_type, o.item_id) });
+            ui.label(if mine { humanity_core::i18n::aside(&seller, t("market.orders.you")) } else { seller });
+            ui.label(if o.item_id.is_empty() { o.item_type.clone() } else { humanity_core::i18n::aside(&o.item_type, &o.item_id) });
             ui.label(format!("{}/{}", o.remaining, o.quantity));
             ui.label(format!("{:.2}", o.price));
             ui.label(&o.currency);

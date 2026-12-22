@@ -101,7 +101,7 @@ fn replace_p2p_messages(
                 .unwrap_or_else(|| m.author_fp.clone())
         };
         let sender_name = if is_me {
-            if !state.profile.user_name.is_empty() { state.profile.user_name.clone() } else { "You".to_string() }
+            if !state.profile.user_name.is_empty() { state.profile.user_name.clone() } else { humanity_core::i18n::t("chat_find.you").to_string() }
         } else {
             state
                 .chat.p2p_group_fp_to_name

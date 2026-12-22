@@ -188,6 +188,29 @@ test('the glossary checks can fail', () => {
   assert.deepStrictEqual(hints.filter((r) => r.how).map((r) => [r.key, r.how]), [['p.download_hint', 'hint'], ['q.r', 'hint_dyn'], ['s.t', 'hint_below'], ['u.v', 'hint_dyn_below'], ['w.x', 'with_hint'], ['y.download_hint', 'a (words, hint) pair']]);
 });
 
+test('Define words finds a term inside Chinese text, as the desktop app does', async () => {
+  // The same terms and lines as src/gui/glossary.rs terms_are_found_in_text_written_without_spaces.
+  const terms = Object.fromEntries([['lever', '杠杆'], ['lever arm', '杠杆臂'], ['au', '天文单位（AU）'], ['iron', '铁'], ['system (ecs)', '系统（ECS）'], ['spawn', '抬起（在世界里出现）'], ['relay', 'relay']]
+    .map(([key, term]) => [key, { term, definition: 'd' }]));
+  const none = () => {};
+  const window = { addEventListener: none };
+  const document = { readyState: 'complete', head: { appendChild: none }, body: {}, createElement: () => ({}), querySelectorAll: () => [], addEventListener: none };
+  class XMLHttpRequest {
+    open() {}
+    send() { Object.assign(this, { readyState: 4, status: 200, responseText: JSON.stringify({ terms }) }); this.onreadystatechange(); }
+  }
+  class MutationObserver { observe() {} }
+  new Function('window', 'document', 'XMLHttpRequest', 'MutationObserver', fs.readFileSync(path.join(ROOT, 'web', 'shared', 'glossary.js'), 'utf8'))(window, document, XMLHttpRequest, MutationObserver);
+  const g = window.glossary;
+  const cut = (text) => g.cut(text).map((p) => (p.term ? '[' + p.text + ']' : p.text)).join('');
+  assert.strictEqual(cut('用杠杆臂抬起铁路系统，再用杠杆。'), '用[杠杆臂]抬起铁路系统，再用[杠杆]。');
+  assert.strictEqual(cut('一天文单位'), '一[天文单位]');
+  assert.strictEqual(cut('a relay and a lever'), 'a relay and a lever');
+  assert.strictEqual(g.getEntry('杠杆臂').term, '杠杆臂');
+  assert.strictEqual(g.getEntry('Relay').term, 'relay');
+  assert.strictEqual(g.getEntry('铁路'), null);
+});
+
 test('marks per page (GLOSSARY_REPORT=1 prints them)', () => {
   const native = {};
   for (const f of walk(path.join(ROOT, 'src', 'gui', 'pages'), /\.rs$/)) {

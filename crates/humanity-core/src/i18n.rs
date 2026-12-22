@@ -50,7 +50,7 @@
 //!
 //! WHY IT LIVES IN THE CORE (the crate split's rung 0, 2026-10-31,
 //! docs/design/crate-split.md): it was `gui::i18n`, and the simulation's crafting notices
-//! reached up into the GUI for their words (they ask through `humanity_systems::words` now). It is the one
+//! reached up into the GUI for their words (they ask through `words` now). It is the one
 //! word source for every part of the app (std, serde_json and the built-in copies of the language
 //! files), so it sits at the bottom where every crate may read it.
 
@@ -447,6 +447,9 @@ pub fn list_and<S: AsRef<str>>(words: &[S]) -> String {
         }
     }
 }
+
+// Pieces and sentences joined as the language joins them, shared with the server's build.
+pub use crate::words::{add_sentence, aside, clauses, known, labelled, sentences, sentences_of};
 
 /// Choose the language by code ("es"). False (and no change) for a code no
 /// file provides. The choice is the person's; `config.rs` keeps it.

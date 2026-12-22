@@ -74,7 +74,7 @@ fn draw_report(ui: &mut egui::Ui, theme: &Theme, state: &GuiState, r: &KeptRepor
     let name = |key: &str| crate::engine::dm::dm_display_name(state, key);
     let target = name(&r.target);
     let reason = state.chat.reports.reasons.iter().find(|x| x.id == r.reason).map(|x| x.label.clone()).unwrap_or_else(|| r.reason.clone());
-    ui.label(RichText::new(format!("{target}: {reason}")).size(theme.font_size_body).color(theme.text_primary()).strong());
+    ui.label(RichText::new(humanity_core::i18n::labelled(&target, &reason)).size(theme.font_size_body).color(theme.text_primary()).strong());
     let when = crate::gui::pages::game_admin::format_ban_date(r.ts as i64);
     widgets::body_hint(ui, theme, &tf("group_report.report_line", &[("group", &r.group_name), ("name", &name(&r.from)), ("when", &when)]));
     if !r.note.is_empty() {

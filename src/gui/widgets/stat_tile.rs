@@ -67,7 +67,7 @@ pub fn show(ui: &mut Ui, theme: &Theme, id_salt: impl std::hash::Hash + std::fmt
     let top = egui::Rect::from_min_size(rect.min, Vec2::new(rect.width(), 4.0));
     ui.painter().with_clip_rect(top).rect_filled(rect, CornerRadius::same(theme.border_radius as u8), stat.colour);
     let resp = ui.interact(rect, id, Sense::click()).hint(hint);
-    resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, format!("{}: {}, {}", stat.name, stat.headline, stat.words)));
+    resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, humanity_core::i18n::labelled(&stat.name, humanity_core::i18n::clauses(&[&stat.headline, &stat.words]))));
     if resp.hovered() {
         ui.painter().rect(rect, CornerRadius::same(theme.border_radius as u8), Color32::TRANSPARENT, theme.hover_stroke(), StrokeKind::Outside);
         ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);

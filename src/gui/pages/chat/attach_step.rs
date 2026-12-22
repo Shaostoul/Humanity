@@ -387,7 +387,7 @@ pub(crate) fn take_profile_answer(state: &mut GuiState, answer: &serde_json::Val
 /// The sender's line for a DM to `peer`, from what their server said, when it applies.
 pub(crate) fn sender_line_for(state: &GuiState, peer: &str) -> Option<String> {
     let (name, word) = state.tools.files_flow.accepts.get(&(norm_server_url(&state.servers.server_url), peer.to_string()))?;
-    let name = if name.is_empty() { "They" } else { name.as_str() };
+    let name = if name.is_empty() { humanity_core::i18n::t("files_policy.they") } else { name.as_str() };
     policy::sender_line(name, word, crate::engine::protected::picture_friend(state, peer))
 }
 

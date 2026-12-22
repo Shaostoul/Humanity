@@ -583,6 +583,137 @@ get another kind of omega-3, ALA, in some oils, nuts, and plants."
 - Now, the tank: "...and the omega-3s EPA and DHA: plants make neither, and seeds like flax give only the
   shorter omega-3 ALA."
 
+## Third pass: who to call, peeling, and the antiseptic (the same day)
+
+A second reader of the Chinese put 74 risky lines back into English and found these. Each page below was
+read on 2026-12-22.
+
+**47. Oleander, methanol and carbofuran** (`toxins.csv`). Right: the Treatment cells said "call poison
+control" or named nobody, for poisons that stop the heart or the breathing. MedlinePlus says "Seek immediate
+medical help" for oleander (https://medlineplus.gov/ency/article/002884.htm) and methanol
+(https://medlineplus.gov/ency/article/002680.htm), and "Get medical help right away" for insecticides,
+carbamates among them (https://medlineplus.gov/ency/article/002832.htm). That page also says to flush skin or
+eyes "with lots of water for at least 15 minutes". Poison Control (https://www.poison.org/) says when to call
+911: "If the individual collapses, has a seizure, has trouble breathing or can't be awakened". The three cells
+now start "Get medical help at once" and name those four signs; carbofuran's has the rinsing too.
+
+**48. Every cassava root is peeled** (`items.csv`, `plants.csv`, `food_system.ron`). Right: "peel" was said of the
+sweet kinds only. Food Standards Australia New Zealand (number 43's page) says cassava is sold with a statement
+that it "must be fully cooked (and peeled in the case of cassava) before eating", with no exception for a kind.
+The lines now say to always peel it.
+
+**49. Antiseptic** (`items.csv`, `recipes.csv`). Right: "Wound disinfectant solution" went against this finding's own
+corrected line, which keeps antiseptic out of the wound. The item now says it cleans the skin around a wound.
+
+## Fourth pass: rinse first, go before you feel ill, and a real antiseptic (the same day)
+
+The same reader again. Each page below was read on 2026-12-22.
+
+**50. Every poison's Treatment** (`en.json`, `things.field.antidote`). Found while checking the next two: 57 of the
+78 rows name a drug and nobody to call. The label beside every row now reads "Treatment (get medical help
+at once)" (first written "first", see number 55), and its hint gives the signs that mean an ambulance (number 47's source). One label, so no row can miss it.
+
+**51. Insecticides that go in through the skin** (`toxins.csv`: carbofuran, parathion, chlorpyrifos, malathion).
+Right: rinsing came third, and clothes were not named. The EPA
+(https://www.epa.gov/pesticide-incidents/first-aid-case-pesticide-exposure): "drench area with water and remove
+contaminated clothing". The safety card for carbofuran (https://www.inchem.org/documents/icsc/icsc/eics0122.htm):
+"Remove contaminated clothes. Rinse and then wash skin with water and soap." Its 15 minutes is MedlinePlus's
+(number 47). Clothes and rinsing now come first, with getting help, in all four rows.
+
+**52. Feeling well after methanol or oleander** (`toxins.csv`). Right for both. Methanol: the UK's toxicology overview
+(https://www.gov.uk/government/publications/methanol-properties-incident-management-and-toxicology/methanol-toxicological-overview)
+gives a "latent period of varying duration from 12 to 24 hours and occasionally up to 48 hours", in which patients
+"describe no overt signs or symptoms". Oleander: no official page read gives a time; a published case had its first
+signs four hours after drinking an oleander infusion (Toxicology Reports 2023, PubMed 37885923). Both rows now
+say to go even if the person feels well.
+
+**53. The defibrillator** (`treatments.ron`). Wording only: "it would do nothing" could be read as "a shock to a beating
+heart does no harm". It now says you do not need one.
+
+**54. The antiseptic recipe** (`recipes.csv`, `craft_antiseptic`). Right that salt water is not an antiseptic. An electric
+current through salt water does make one: weak sodium hypochlorite, which is bleach, and Dakin's solution, a
+dilute bleach, is "a long-standing topical antiseptic" (International Wound Journal 2020, PubMed 31721437). So the
+ingredients stay and the line says what is done to them. It also says to buy it ready made, because the same current
+makes chlorine and hydrogen (EPA, https://www.epa.gov/sites/default/files/2020-09/documents/8.11_chlor-alkali.pdf:
+"used in the manufacture of chlorine, hydrogen, and sodium hydroxide").
+
+## Fifth pass: the poisons that act within minutes (the same day)
+
+**55. "First" became "at once"** (`en.json`, `things.field.antidote`). Right: "get medical help first" argued with rows where
+rinsing, fresh air or CPR cannot wait for a phone call.
+
+**56. The fast poisons say what to do now** (`toxins.csv`, 33 rows: every one whose own onset is 30 minutes or less and
+that named nobody to call, and yew's taxine, which kills without warning; slow lead, asbestos and aflatoxin, and
+ordinary food poisoning, are left as they were). Right. When it is an ambulance:
+"Call 911 for emergency medical help immediately if someone stops breathing, collapses, or has a seizure" (New York
+State, https://www.health.ny.gov/environmental/emergency/chemical_terrorism/nerve_agents.htm). By group:
+
+- Nerve agents: the same page (fresh air, "quickly wash", soap and water) and https://www.ready.gov/chemical: "Cut off
+  clothing normally removed over the head".
+- Cyanide: NIOSH, https://www.cdc.gov/niosh/ershdb/emergencyresponsecard_29750038.html: "Avoid mouth-to-mouth
+  resuscitation regardless of route of exposure".
+- Lewisite: NIOSH, https://www.cdc.gov/niosh/ershdb/emergencyresponsecard_29750006.html: washing "within minutes of
+  exposure" is "the only way to limit injury". Chlorine: https://medlineplus.gov/ency/article/002772.htm.
+- Blue-ringed octopus, cone snails, sea snakes: https://healthdirect.gov.au/sea-creature-stings (ambulance, pressure
+  bandage, keep still) and https://www.poisonsinfo.nsw.gov.au/bites-and-stings/blue-ringed-octopus-cone-snails (CPR).
+  Funnel-web spider: https://healthdirect.gov.au/spider-bites (an ambulance and the same bandage).
+- Cobras, mambas and pit vipers: https://medlineplus.gov/ency/article/000031.htm and
+  https://www.nhs.uk/conditions/snake-bites/ (still, loose splint, rings off, no cutting, sucking or tying). The
+  pressure bandage is not given for these, because neither page gives it.
+- Shellfish and pufferfish: https://medlineplus.gov/ency/article/002851.htm. Nicotine: 002510 there ("wash with soap
+  and lots of water for at least 15 minutes"). Widow spiders: 002858. Strychnine: NIOSH card 29750018.
+- Radiation: https://www.cdc.gov/radiation-emergencies/about/index.html (get inside) and https://www.ready.gov/radiation
+  ("Removing your outer layer of clothing can remove up to 90% of radioactive material").
+- No page of its own was read for batrachotoxin, curare, aconitine, hemlock, yew, manchineel, muscarine, palytoxin,
+  nightshade, formaldehyde or the deathstalker: their rows carry the general rule above and the drug they already had.
+
+**57. "Clothes it got on"** (the four insecticides), wider than "soaked" and the EPA's own "contaminated clothing". And the
+antiseptic recipe now says to buy "a ready made skin antiseptic", so nobody reads it as household bleach.
+
+## Sixth pass: eyes, fresh air for coral poison, and harm that comes before the signs (the same day)
+
+**58. Palytoxin** (`toxins.csv`). Right: the row never said to leave the room. The CDC's report on aquariums in Alaska
+(https://www.cdc.gov/mmwr/preview/mmwrhtml/mm6431a4.htm): most cases "appear to be related to inhalation or to skin
+exposures through cuts on the hands and fingers", some after hot water was poured on the coral.
+
+**59. Eyes** (the four nerve agents, lewisite). Right: only soap and water was named. New York State's page (number 56)
+says to "flush your eyes with large amounts of water"; NIOSH's lewisite card, "for at least 15 minutes".
+
+**60. Cyanide.** Right: "no mouth-to-mouth" alone could leave a helper doing nothing. Two first-aid sheets of Monash
+University (https://www.monash.edu/hsw/info-docs/chemical-management/first-aid-for-cyanide-poisoning) say to start chest
+compressions and never mouth-to-mouth; the site refuses this reader, so they were read through a search summary.
+
+**61. Manchineel.** Right, and number 56 was wrong that the row had the ambulance rule: it does now. Of 97 people who ate
+the fruit, one had a swollen larynx (Toxicon 2019, PubMed 30826471).
+
+**62. Mustard gas and paraquat.** Right: both do their harm while the person feels fine. NIOSH on mustard
+(https://www.cdc.gov/niosh/ershdb/emergencyresponsecard_29750008.html): it "damages cells within minutes of contact;
+however, the onset of pain and other health effects is delayed until hours after exposure". Paraquat: "If you were
+exposed, get medical care immediately", with signs "within several days to several weeks"
+(https://www.cdc.gov/chemical-emergencies/chemical-fact-sheets/paraquat.html); washing without scrubbing, 15 minutes for
+the eyes, and charcoal quickly are UF Health's (https://ufhealth.org/conditions-and-treatments/paraquat-poisoning).
+
+**63. Smaller ones.** Formaldehyde: rinsing moved up beside fresh air. Widow spiders: "antivenom (rare)" read as if it
+hardly existed; MedlinePlus (002858) says it "must be used carefully" because of allergic reactions, so the row says
+"sometimes". Every MedlinePlus page used here says not to make a person vomit unless told to, so the hint beside every
+poison says it once. Nightshade is unchanged: no source was read on when physostigmine is used.
+
+**64. The order of two rows** (lewisite, paraquat; a seventh pass). Right: lewisite's ambulance came after a quarter of an
+hour of rinsing, and now comes with the fresh air. Paraquat's charcoal could be read as something to do before going.
+The CDC does allow it on the way ("Actions you can take before going to the hospital may include swallowing activated
+charcoal or Fuller's earth") and also says to "Get medical care as quickly as possible" (number 62's page), so the row
+says it can help and never to delay the hospital for it.
+
+**65. Who must not be given charcoal** (paraquat; an eighth pass). Right, and a gap in number 64's own line. The
+toxicologists' position paper: "Unless a patient has an intact or protected airway, the administration of charcoal is
+contraindicated" (Clinical Toxicology 2005, PubMed 15822758). Poison Control goes further
+(https://www.poison.org/articles/activated-charcoal): "It is not recommended to use these products at home to treat a
+poisoning." The CDC's paraquat page allows it before the hospital. The row takes the careful reading of the three: only
+when a poison centre or a doctor says so, and only for someone fully awake who can swallow.
+
+**Open question:** the reader recalls guidance, the WHO's for South-East Asia among it, that does advise a pressure bandage
+for snakes whose venom mainly paralyses. It was not read; the cobra and mamba rows keep number 56's sources.
+
 ## Checked, and left alone
 
 - **Corrected already by the finding above**, and read again here: potassium iodide (only the thyroid,

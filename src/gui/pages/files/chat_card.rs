@@ -333,7 +333,7 @@ fn draw_card(ui: &mut egui::Ui, theme: &Theme, view: &View, acts: &mut Vec<Act>)
         let cover = item.cover.as_ref() == Some(f);
         ui.horizontal_wrapped(|ui| {
             widgets::file_badge::show(ui, theme, &crate::net::file_risk::file_type(&name, None));
-            let line = if cover { tf("files.item_view.cover_line", &[("name", &name), ("size", &api::size_words(f.size_bytes))]) } else { format!("{name}, {}", api::size_words(f.size_bytes)) };
+            let line = if cover { tf("files.item_view.cover_line", &[("name", &name), ("size", &api::size_words(f.size_bytes))]) } else { humanity_core::i18n::clauses(&[&name, &api::size_words(f.size_bytes)]) };
             ui.label(small(&line).color(theme.text_primary()));
         });
     }

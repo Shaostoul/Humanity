@@ -746,7 +746,7 @@ where each piece lives now.*
   kilometre (`src/lib.rs`), placed by direction rather than through the
   camera's depth range, and pinned to the screen's edge with an arrow
   when the station is out of view (`marker_placement` and
-  `marker_distance` in `src/gui/pages/hud.rs`). The Dev play mode and the
+  `marker_distance` in `src/gui/pages/hud_markers.rs`). The Dev play mode and the
   Dev page's travel, Land on surface and Return home buttons
   (`src/config.rs`, `src/gui/pages/dev.rs`); the travel and landing
   code that turns fly mode on (`src/lib.rs`), F9 and the Fly mode box

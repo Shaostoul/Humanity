@@ -9326,7 +9326,7 @@
       "station": "Chemistry Set",
       "skill": "Medicine",
       "skill_level": 1,
-      "description": "Distill wound disinfectant solution",
+      "description": "An electric current through salt water makes a weak bleach that kills germs on skin: in life buy a ready made skin antiseptic because the current also gives off chlorine gas which is poisonous and hydrogen which can explode",
       "tools": [],
       "dish": null,
       "preserve": null
@@ -16296,7 +16296,7 @@
         }
       ],
       "craft_time_sec": 120,
-      "station": "Vehicle Assembler",
+      "station": "Vehicle assembler",
       "skill": "Mechanics",
       "skill_level": 2,
       "description": "Assemble a complete rover on the factory pad",
@@ -16353,7 +16353,7 @@
         }
       ],
       "craft_time_sec": 180,
-      "station": "Vehicle Assembler",
+      "station": "Vehicle assembler",
       "skill": "Mechanics",
       "skill_level": 2,
       "description": "Assemble a complete pickup truck on the factory pad",
@@ -16484,7 +16484,7 @@
         }
       ],
       "craft_time_sec": 240,
-      "station": "Vehicle Assembler",
+      "station": "Vehicle assembler",
       "skill": "Mechanics",
       "skill_level": 3,
       "description": "Assemble a complete 1975 Chevy Nova on the factory pad",
@@ -16639,7 +16639,7 @@
       "inputs": [
         {
           "id": "rock_stony_g",
-          "label": "Rock Stony",
+          "label": "Stony Rock",
           "qty": 5000
         }
       ],
@@ -16656,7 +16656,7 @@
         },
         {
           "id": "water_purified_0",
-          "label": "Water Purified",
+          "label": "Purified Water",
           "qty": 0.0357
         },
         {
@@ -16732,7 +16732,7 @@
       "inputs": [
         {
           "id": "rock_carbon_g",
-          "label": "Rock Carbon",
+          "label": "Carbon-Rich Rock",
           "qty": 5000
         }
       ],
@@ -16749,7 +16749,7 @@
         },
         {
           "id": "water_purified_0",
-          "label": "Water Purified",
+          "label": "Purified Water",
           "qty": 0.514
         },
         {
@@ -16825,7 +16825,7 @@
       "inputs": [
         {
           "id": "rock_metal_g",
-          "label": "Rock Metal",
+          "label": "Metallic Rock",
           "qty": 5000
         }
       ],

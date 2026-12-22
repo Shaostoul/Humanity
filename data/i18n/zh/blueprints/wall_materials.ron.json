@@ -1,7 +1,7 @@
 {
   "words": {
     "name/Steel": "钢",
-    "note/Strong structural metal; the default mothership allotment. High strength, conducts heat.": "坚固的结构金属；母舰默认配给的材料。强度高，导热。",
+    "note/Strong structural metal, the usual choice aboard the ship. High strength, conducts heat.": "坚固的结构金属，飞船上通常选用的材料。强度高，导热。",
     "name/Concrete": "混凝土",
     "note/Cheap + fire-resistant; very strong in compression, weak in tension (so it is reinforced).": "便宜 + 耐火；抗压很强，抗拉弱（所以要加钢筋）。",
     "name/Oak": "橡木",

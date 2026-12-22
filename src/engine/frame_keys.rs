@@ -550,9 +550,7 @@ pub(crate) fn run(state: &mut EngineState, event: winit::event::KeyEvent, egui_c
                         .map(|d| u64::from(d.subsec_nanos()))
                         .unwrap_or(0);
                     state.gui_state.world_people.npc_talk_line =
-                        crate::net::sync::pick_greeting(&npc.greetings, seed)
-                            .unwrap_or_default()
-                            .to_string();
+                        crate::gui::talk::crew_said(crate::net::sync::pick_greeting(&npc.greetings, seed).unwrap_or_default());
                     opened = true;
                     break;
                 }

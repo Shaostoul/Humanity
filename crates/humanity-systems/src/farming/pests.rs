@@ -747,7 +747,7 @@ pub fn appeared_notice(data: &PestData, pest: &PestDef, areas: &[String], soil: 
     if !controls.is_empty() {
         said.push(words::tf("garden.pests.ladder", &[("list", &controls.join(words::t("garden.pests.ladder_step")))]));
     }
-    said.join(" ")
+    words::sentences_of(&said)
 }
 
 /// The line said after a control is applied.
@@ -817,7 +817,7 @@ pub fn outcome_notice(
             said.push(words::tf("garden.pests.took_down", &[("names", &names(taken_down.as_slice()))]));
         }
     }
-    said.join(" ")
+    words::sentences_of(&said)
 }
 
 // -- The control request, from the "pest_control_request" channel ------------------
@@ -1113,7 +1113,7 @@ fn cover_notice(
     if !bees.is_empty() {
         said.push(words::tf("garden.cover.needs_bees", &[("names", &words::list_and(bees))]));
     }
-    said.join(" ")
+    words::sentences_of(&said)
 }
 
 /// Take `off.takes_off` off `area` and put its pieces back in the backpack

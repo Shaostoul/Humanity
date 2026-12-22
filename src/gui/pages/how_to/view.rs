@@ -5,6 +5,7 @@
 //! Sources with the date each was read.
 
 use egui::{RichText, Ui};
+use humanity_core::i18n::{aside, labelled, sentences};
 
 use super::{difficulty_word, hazard_badge, item_name, review_words, steps, time_words, w, wf};
 use crate::gui::theme::Theme;
@@ -47,7 +48,7 @@ pub fn draw(ui: &mut Ui, theme: &Theme, state: &mut GuiState, lib: &Library) {
     // ── What it is, and how dangerous ──
     ui.label(RichText::new(&h.title).strong().size(theme.font_size_heading).color(theme.text_primary()));
     ui.add(egui::Label::new(RichText::new(&h.summary).color(theme.text_secondary())).wrap());
-    small(ui, theme, &format!("{}: {}", w("for"), h.for_whom), theme.text_muted());
+    small(ui, theme, &labelled(w("for"), &h.for_whom), theme.text_muted());
     ui.add_space(theme.spacing_xs);
     ui.horizontal_wrapped(|ui| {
         ui.label(RichText::new(format!("{} · {}", time_words(&h.time), difficulty_word(h.difficulty))).color(theme.text_secondary()).size(theme.font_size_small));
@@ -208,9 +209,9 @@ pub fn draw(ui: &mut Ui, theme: &Theme, state: &mut GuiState, lib: &Library) {
                     ui.set_width(ui.available_width());
                     ui.add(egui::Label::new(RichText::new(&p.sign).strong().color(theme.text_primary())).wrap());
                     if let Some(why) = &p.why {
-                        small(ui, theme, &format!("{} {why}", w("problem_why")), theme.text_secondary());
+                        small(ui, theme, &sentences(&[w("problem_why"), why]), theme.text_secondary());
                     }
-                    small(ui, theme, &format!("{} {}", w("problem_fix"), p.fix), theme.text_primary());
+                    small(ui, theme, &sentences(&[w("problem_fix"), &p.fix]), theme.text_primary());
                     if p.stop {
                         small(ui, theme, w("get_help"), theme.danger());
                     }
@@ -266,7 +267,7 @@ pub fn draw(ui: &mut Ui, theme: &Theme, state: &mut GuiState, lib: &Library) {
                 wf("ended", &[("date", &day), ("outcome", w(key))])
             }
         };
-        let values: Vec<String> = h.steps.iter().filter_map(|s| r.steps.get(&s.id).and_then(|st| st.value.as_ref()).map(|v| format!("{}: {v}", s.record.as_ref().map(|rc| rc.label.as_str()).unwrap_or(&s.id)))).collect();
+        let values: Vec<String> = h.steps.iter().filter_map(|s| r.steps.get(&s.id).and_then(|st| st.value.as_ref()).map(|v| labelled(s.record.as_ref().map(|rc| rc.label.as_str()).unwrap_or(&s.id), v))).collect();
         let line = if values.is_empty() { line } else { format!("{line} · {}", values.join(" · ")) };
         small(ui, theme, &line, theme.text_secondary());
     }
@@ -323,7 +324,7 @@ fn need_row(ui: &mut Ui, theme: &Theme, lib: &Library, n: &Need) {
         }
     }
     if n.optional {
-        line = format!("{line} ({})", w("only_sometimes"));
+        line = aside(&line, w("only_sometimes"));
     }
     ui.horizontal_wrapped(|ui| {
         ui.label(RichText::new(format!("· {line}")).color(theme.text_primary()));

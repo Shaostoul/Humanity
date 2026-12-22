@@ -15,7 +15,7 @@
 
 use egui::RichText;
 use humanity_core::credits::Contribution;
-use humanity_core::i18n::{t, tf};
+use humanity_core::i18n::{add_sentence, t, tf};
 
 use crate::gui::theme::Theme;
 
@@ -23,11 +23,9 @@ use crate::gui::theme::Theme;
 pub(crate) fn detail_line(c: &Contribution) -> String {
     let mut line = tf("credits.contributors_when", &[("date", &c.taken_in)]);
     if !c.release.is_empty() {
-        line.push(' ');
-        line.push_str(&tf("credits.contributors_release", &[("version", &c.release.trim_start_matches('v'))]));
+        add_sentence(&mut line, &tf("credits.contributors_release", &[("version", &c.release.trim_start_matches('v'))]));
     }
-    line.push(' ');
-    line.push_str(if c.via == "github" { t("credits.contributors_from_github") } else { t("credits.contributors_from_app") });
+    add_sentence(&mut line, if c.via == "github" { t("credits.contributors_from_github") } else { t("credits.contributors_from_app") });
     line
 }
 

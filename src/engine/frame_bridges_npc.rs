@@ -168,7 +168,7 @@ pub(crate) fn run(state: &mut EngineState) {
             }
             if (tf.position - cam).length() <= 4.0 {
                 still_near = true;
-                state.gui_state.world_people.npc_talk_activity = npc.activity.clone();
+                state.gui_state.world_people.npc_talk_activity = crate::gui::talk::crew_said(&npc.activity);
             }
             break;
         }

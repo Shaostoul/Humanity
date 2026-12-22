@@ -2142,7 +2142,7 @@ seven-screen picture-book page: the mission in a line, what HumanityOS is (the t
 search box that reads plain words, "New here? Start here", eight buttons to the in-depth areas, one row
 of update cards (as many as fit at 220 px, at most nine; a swipe row on a phone), and Start here's one
 question, "What brought you here?", with one first thing to open for each answer and its quest chain
-sharing the Onboarding page's ticks. The standard 1,100 px column. No chat on the page (the operator:
+sharing the ticks of the Tasks page's suggested cards. The standard 1,100 px column. No chat on the page (the operator:
 "Let's exclude it from the front page"); the Chat button opens the chat. The welcome step for a
 visitor the chat sent here (`?welcome=1`) is part of it, and follows only a `?return=` of this site
 (BUG-227).
@@ -2638,7 +2638,7 @@ A short guided tour on both apps (2026-10-23): the recovery phrase written down,
 message, the first steps in the world, and where help lives. A small card in the corner, never
 over the page; skippable, resumable (Hide for now keeps the place), steps that tick themselves
 when the app sees them done. Starts by itself after the desktop first-run setup; Settings >
-Appearance > Guided tour on the desktop, Take Tour or the help button on the website.
+Appearance > Guided tour on the desktop, "Take the tour" at the bottom of a page or the help button on the website.
 - Steps: `data/onboarding/tour.json` (words are keys in `data/i18n/`), checked by
   `scripts/tests/first-minutes.test.js`
 - Native: `src/gui/first_minutes.rs` (state in `config.json` `first_minutes`)
@@ -2676,8 +2676,8 @@ system"; the website's side: `docs/design/ui-system.md`, "Every writing system o
 5 languages (one file each in `data/i18n/`): English complete, Simplified Chinese (简体中文) translated
 by AI since 2026-12-21, Spanish, French and Japanese only started. Every word of a page (both apps)
 comes from `data/i18n/en.json` by key (about 20,000 lines; since 2026-12-21 the pages that still held
-words in the code have them there too, but for the menu, the title screen and the Tasks pages), a missing word falls back to English then to the
-key, and ratchets keep the hardcoded words shrinking (`tests/i18n_lint.rs`,
+words in the code have them there too, and since 2026-12-22 the menu, the first run, the sentences the
+simulation makes and the kinds, units and stages in the Library's Things lists), a missing word falls back to English then to the key, and ratchets keep the hardcoded words shrinking (`tests/i18n_lint.rs`,
 `scripts/tests/i18n-web.test.js`). The language picker is in Settings.
 - Translations that stay true (2026-12-21, docs/design/words-i18n.md section 9): each line of
   `data/i18n/zh.json` remembers the English it was made from (`made_from`), both apps show the
@@ -2691,7 +2691,8 @@ key, and ratchets keep the hardcoded words shrinking (`tests/i18n_lint.rs`,
   `data/i18n/<code>/<the English file's path>`, laid over the English as it is read
   (`humanity_core::i18n_texts`, `src/gui/texts.rs`; web `i18n.texts`). A document goes section by
   section, and one AI translated says so under its title, and that the English original counts
-  (`library.translated_by_ai`). A translated how-to says its translation was not checked. The chat's
+  (`library.translated_by_ai`). One shown in English says there that it is not translated yet, or
+  that its translation could not be loaded. A translated how-to says its translation was not checked. The chat's
   command list (`data/commands.json`) is one of them. The safety words translate too (report
   reasons, warnings about scams and files, help outside the server, the protected setup) in
   both apps. Which files:
@@ -2709,6 +2710,12 @@ key, and ratchets keep the hardcoded words shrinking (`tests/i18n_lint.rs`,
   `i18n.texts`, `i18n.table`, `howToIndex` in `scripts/gen-i18n.js`; words-i18n.md section 10.
 - Chinese brackets, question and exclamation marks are drawn by the Chinese font, not egui's icon font
   (`src/gui/fonts/mod.rs` `hide_cjk_forms`).
+- Text written without spaces is handled as such (2026-12-22): sentences and lists join as the
+  language joins them (`i18n::sentences`, `clauses`, `list_and`; the simulation's through
+  `humanity_core::words`), the Library's Define words finds a dictionary term inside a Chinese line
+  (`Glossary::cut`, web `glossary.cut`), a note's words are counted by character
+  (`text::word_count`, web `i18n.wordCount`), and the HUD's long notes break between characters
+  (`text::wrap`).
 - Big numbers are said in a language's own steps (`earth_market.steps`: 19 亿, 1.9 billion).
 - Task labels and note tags split on the Chinese and Japanese commas as well (2026-12-21).
 - A language AI translated says so beside the choice (`meta.made_by`), in the first run and in
@@ -4497,7 +4504,7 @@ Quests = gameplay (sim quests, auto-tracked, native-only). Tasks = real
 life: the kanban plus the learn-by-doing tutorial chains, since 2026-10-30
 as suggested cards at the top of the Todo column (see "Suggested cards on
 the Tasks page"; until then a collapsible guide panel beside the board). Web
-nav entry renamed Onboarding; /quests redirects to /onboarding.
+nav entry renamed Onboarding, then folded into Tasks on 2026-12-22; /quests redirects to /tasks.
 - Native: src/gui/pages/quests.rs, tasks.rs (draw_suggestion). `onboarding.rs` (the chains' old
   drawing and loading) was removed 2026-10-30: the Tasks page reads the chains itself.
 

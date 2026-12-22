@@ -65,7 +65,9 @@ const ASK_AGAIN: Duration = Duration::from_secs(30);
 /// How long a sent save waits for its echo before the Profile page says it was not taken.
 const ECHO_WAIT: Duration = Duration::from_secs(15);
 /// The Profile page's note for a save the server did not take.
-pub(crate) const NOT_TAKEN: &str = "Not saved: the server turned it down (the chat says why).";
+pub(crate) fn not_taken() -> &'static str {
+    humanity_core::i18n::t("profile.not_taken")
+}
 
 /// Everything this app keeps about the person's own profile (`GuiState.profile.own_profile`).
 #[derive(Default)]
@@ -231,7 +233,7 @@ pub(crate) fn keep_copy(state: &mut GuiState, server: &str, copy: ServerProfile)
         if server == current_server(state) {
             state.profile.profile_network_saved_note = match left_out_words(&state.profile.own_profile.left_out) {
                 Some(fields) => humanity_core::i18n::tf("profile.saved_without", &[("fields", &fields)]),
-                None => "Saved to server.".to_string(),
+                None => humanity_core::i18n::t("profile.saved_to_server").to_string(),
             };
         }
     }
@@ -658,7 +660,7 @@ pub(crate) fn pump(state: &mut GuiState) {
     // A sent save never answered: the server turned it down.
     if state.profile.own_profile.awaiting_echo.as_ref().is_some_and(|(_, at)| at.elapsed() >= ECHO_WAIT) {
         state.profile.own_profile.awaiting_echo = None;
-        state.profile.profile_network_saved_note = NOT_TAKEN.to_string();
+        state.profile.profile_network_saved_note = not_taken().to_string();
     }
     // A wanted save for a server the app has left is dropped (the person was looking at that one).
     if state.profile.own_profile.wanted.as_ref().is_some_and(|w| *w != server) {
@@ -700,7 +702,7 @@ pub(crate) fn pump(state: &mut GuiState) {
     let field_refs: Vec<&str> = fields.iter().map(String::as_str).collect();
     if crate::engine::warnings::guard_stops(state, &field_refs) {
         state.profile.own_profile.wanted = None;
-        state.profile.profile_network_saved_note = "Not saved: a profile field holds your recovery phrase.".to_string();
+        state.profile.profile_network_saved_note = humanity_core::i18n::t("profile.phrase_in_field").to_string();
         return;
     }
     let frame = save_frame(state, &copy).to_string();
@@ -714,7 +716,7 @@ pub(crate) fn pump(state: &mut GuiState) {
     // Said on the Profile page and on the Privacy page, wherever the save was asked for.
     state.profile.profile_network_saved_note = match left_out_words(&left_out) {
         Some(fields) => humanity_core::i18n::tf("profile.saving_without", &[("fields", &fields)]),
-        None => "Saving to the server...".to_string(),
+        None => humanity_core::i18n::t("profile_links.saving").to_string(),
     };
     state.profile.own_profile.left_out = left_out;
 }

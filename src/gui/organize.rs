@@ -27,7 +27,7 @@ pub fn built_store_place(path: &str, label: &str) -> Place {
         id: path.to_string(),
         label: label.to_string(),
         kind: "chest".to_string(),
-        location: Some("you built it".to_string()),
+        location: Some(humanity_core::i18n::t("inventory.built_by_you").to_string()),
         coordinate: None,
         items: Vec::new(),
         children: Vec::new(),
@@ -129,9 +129,9 @@ pub fn return_to_storage(
         pool.push(PlacedItem { key: key.to_string(), name: name.clone(), qty, container: container.clone(), wear, quality, age_s });
     }
     if origin.is_some() {
-        format!("Backpack full: {} stayed in {container}", humanity_core::amount::named(key, qty, &name))
+        humanity_core::i18n::tf("inventory.stayed_in", &[("item", &humanity_core::amount::named(key, qty, &name)), ("container", &container)])
     } else {
-        format!("Backpack full: {} went to home storage", humanity_core::amount::named(key, qty, &name))
+        humanity_core::i18n::tf("inventory.went_to_storage", &[("item", &humanity_core::amount::named(key, qty, &name))])
     }
 }
 

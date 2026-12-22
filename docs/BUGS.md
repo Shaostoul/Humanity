@@ -10511,7 +10511,7 @@ he noticed the "2+ hour task".
 - **Cause**, seven parts in `web/shared/wallet.js`, `web/pages/wallet-app.js` and `wallet-qrcode-loader.js`: (1) `api.mainnet-beta.solana.com` answers 403 "Access forbidden" to any request with an `Origin` header, which every browser sends (the same request without one answers 200). (2) `quote-api.jup.ag/v6` no longer answers. (3) `simulateTransaction` hands over the message without its signature slots, and Solana answers "failed to deserialize transaction"; `sendSOL` and `sendSPLToken` run it first, so no payment ever got past it. (4) the QR script is asked for at `/chat/qrcode.js`, a 404; the site's own is `/shared/qrcode.js`. (5) "Transaction confirmed!" shows when a transaction has only been handed over: `confirmTransaction` is never called. (6) "Staking transaction submitted!" shows though `stakeSOL` only prepares one. (7) the desktop's words above.
 - **Nobody lost money by it**: nothing could be sent.
 - **Not fixed here**: it needs the relay to pass a fixed list of read and send calls to Solana (`src/relay/api_v2_solana.rs` already answers `/api/v2/solana/balance/{address}`, which works and which nobody calls), and a payment path is tested against a stand-in before anything else. The page keeps its old look until then.
-- **When it is fixed**, take two notes out of `data/wallet/guide.json`: the "Not working yet (22 December 2026)" box in `your-hos-wallet` and the sentence pointing to section 2 in `how-to-buy`.
+- **When it is fixed**, take six notes out of `data/wallet/guide.json`: the "Not working yet (22 December 2026)" box in `your-hos-wallet`, the "Not working yet" boxes in `how-to-receive`, `how-to-send`, `how-to-convert-to-usd` and `how-to-swap`, and the sentence pointing to section 2 in `how-to-buy`.
 
 ## BUG-637: the website's Files page hung its empty middle and right panes a third of the way down the page (FIXED 2026-12-21, found 2026-12-21)
 
@@ -10604,6 +10604,52 @@ does something: optical fibre with the fibre machine (ore-to-parts.md rung 4), e
 - **Cause**: both cards worked their height out before drawing, as so many pixels a row (`rows` in `src/gui/pages/maps/search.rs`, `rect_for` in `src/gui/widgets/level_picker.rs`). A line that wrapped or a button taller than the guess was cut off or ran out.
 - **Fix**: one widget for both, `src/gui/widgets/floating_card.rs`: a card is as tall as what is in it, and says where it stood a frame ago for the names that keep off it. The guesses are gone.
 - **Held by**: `every_line_and_button_of_the_find_box_is_inside_it` (`src/gui/pages/maps/search_tests.rs`, on three widths of map) and `every_level_and_whole_are_inside_the_card` (`src/gui/widgets/level_picker.rs`). Seen red, 2026-12-22, with the card held at the old 165 points: five results below its foot.
+
+## BUG-650: a scraper on 14,000 addresses kept the git mirror at more than a whole core for days (FIXED 2026-12-22, found 2026-12-22)
+
+- **Found by**: the hourly check, reading the VPS's process list while a deploy was being looked at.
+- **Seen**: Forgejo at 136 to 159% of a core and 3.4 GB of the VPS's 5.9 GB, load 4 to 5 on 4 cores, 7 days
+  of processor time in the 5 since it started (and 19 days' worth before the restart on 17 December).
+- **Cause**: a scraper posing as Chrome on a Mac, 14,272 addresses in the last 20,000 requests with a page or
+  two from each, up to 37,000 pages an hour, all of them pages of old commits on git.united-humanity.us. The
+  dearest were single commits asked for in every display style (`/commit/<sha>?style=split&whitespace=...`),
+  each a fresh git diff. BUG-169's limit covers source archives only.
+- **Fix**: `scripts/nginx/git.united-humanity.us.conf` limits, for everyone together, old commits' files, blame
+  and history, and the blame of an old release, to one a second (burst ten) and commit pages with display options to six a minute (burst five);
+  past that, 429. The current code, a plain commit page and cloning are not limited. The first limit alone
+  turned away nine requests in ten and changed nothing, because the costly pages were the second kind.
+- **Checked on the server**: Forgejo from a steady 136 to 159% of a core to between 12 and 78% (52% averaged over
+  a minute), load from 4.05 to about 1. What is left is the scraper's share of the limit and its pages of old
+  releases, a few of which take seconds each.
+  The file before the change is `/root/nginx-git.before-old-commits-2026-12-22` there.
+
+## BUG-654: the website showed the Library's Chinese documents in English, without a word (FIXED 2026-12-22, found 2026-12-22)
+
+- **Found by**: Grok (GitHub #95), on the live site the morning the translations landed. All twelve translated documents answered 404 there, and the page showed the English.
+- **Cause**: `scripts/sync-web-root.sh` publishes only the data files the repo tracks, and of `data/i18n/` only the JSON ones. The documents are Markdown. On a developer's own computer the whole folder is served, so they worked there. `i18n.texts` fell back to the English and told nobody.
+- **Fix**: the script publishes `data/i18n/<language>/library/*.md` too. A document shown in English to a reader of another language now says why under its title, in both apps: it is not translated yet, or (the website) its translation could not be loaded.
+- **Held by**: `scripts/tests/web-root-retired.test.js`, "the data step publishes every translated file the pages ask for": the list the pages ask by (`window.HOS_I18N_LANGUAGES`) against the list the script publishes. Seen red with the old line, naming the twelve files. `scripts/tests/i18n-texts.test.js` holds the two notes.
+
+## BUG-651: the website's menu headings, footer and help panel stayed in English in every language (FIXED 2026-12-22, found 2026-12-22)
+
+- **Found by**: Grok (GitHub #96), on the live site after the Chinese landed: "Main (mirrors the app)", "Community and trade", "Tools and system" and "Take Tour".
+- **Cause**: `web/shared/shell.js` wrote these, and about forty more words of the menu, the footer, the mirror note and the keyboard help panel, straight into the page. The count of words written into the code (`scripts/tests/fixtures/i18n-web-budget.txt`) held them at 55, so nothing new was added, but nothing said they were the words on every page.
+- **Fix**: they are read by key, in the English built into `shell.js` until the chosen language is in (`BAR_KEYS` in `scripts/gen-navigation.js`). The link is now "Take the tour", the name Settings gives the same tour. The count is 22: marks, names and the developer's own notes.
+- **Held by**: the lowered count, and "shell.js carries the English of every word it draws before i18n.js" in `scripts/tests/i18n-web.test.js`.
+
+## BUG-652: about 160 lines the desktop app says stayed in English in every language (FIXED 2026-12-22, found 2026-12-22)
+
+- **Found by**: reading every string literal the app can show, after the pages were done: `tests/i18n_lint.rs` counts only what a page writes into a label, not a sentence made in the simulation, the engine or a data loader and handed to the page.
+- **What**: wounds and illness notices, a machine's faults, storage and structure notes, the first-run screens, file pages, the save notes. Where two sentences met they were glued with a space, which Chinese does not have, and the HUD broke long notes only at spaces, so a Chinese one ran off the screen.
+- **Fix**: each is said by key through `humanity_core::words` (the app in the person's language, a server in English); joins go through `sentences` and `list_and`; `text::wrap` breaks between characters.
+- **Held by**: the first run's count in `tests/i18n_literal_budget.txt`, `text.rs`'s and `words.rs`'s tests. Nothing yet stops a new English sentence outside `src/gui`: docs/design/words-i18n.md, "What a new loader must do", is the rule.
+
+## BUG-653: pages showed ids where a name belongs, in every language (FIXED 2026-12-22, found 2026-12-22)
+
+- **Found by**: looking at every page's picture in Chinese (`HUMANITY_SNAPSHOT_LANG=zh just snapshot`), where an English id stands out.
+- **What**: the craft panel named the station a recipe needs "stove_0"; a garden tile named a plant's stage by its id; the build editor offered door styles "swing" and "nanowall"; the Library's Things lists showed "root_fill", "temperate_forest" and a toxin's sources joined by "|"; on the website the Things lists kept their English names in Chinese, and the map found no orbit for a moon or a dwarf planet, because it looked the body up by its translated name.
+- **Fix**: `names::station` for the station; `things.value.<column>.<id>` for a list's ids and the garden's stages; `construction.door_style.<id>`; `toxins.source` is a list in `data/things/columns.csv`; `scripts/gen-i18n.js` lists the Things tables for the website; the web map asks by the body's id (`solId`).
+- **Held by**: `picking_tests.rs` (a stage's words), `words.rs` (`known`), `scripts/tests/i18n-texts.test.js` (the website is told of every table).
 
 ## BUG-661: "Guide me" was hard to see: a hair-thin line, and words under the hotbar and over cards (FIXED 2026-12-22, found 2026-12-22)
 

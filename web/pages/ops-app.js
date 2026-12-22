@@ -50,7 +50,7 @@
   }
   $('ops-refresh').addEventListener('click', ask);
   $('ops-copy').addEventListener('click', function () {
-    var words = facts.map(function (f) { return f[0] + ': ' + f[1]; }).join('\n');
+    var words = facts.map(function (f) { return window.i18n.t('common.label_value', { label: f[0], value: f[1] }); }).join('\n');
     navigator.clipboard.writeText(words).then(function () { $('ops-said').textContent = T('copied'); }, function () { $('ops-said').textContent = T('copy_failed'); });
   });
   ask();
@@ -73,7 +73,7 @@
     box.textContent = '';
     Object.keys(reg.surfaces).forEach(function (where) {
       var acts = reg.actions.filter(function (a) { return a.where === where; });
-      fold(box, MAP('where_' + where.replace(/-/g, '_')) + ' (' + acts.length + ')', reg.surfaces[where], acts.map(function (a) {
+      fold(box, window.i18n.t('common.aside', { words: MAP('where_' + where.replace(/-/g, '_')), aside: acts.length }), reg.surfaces[where], acts.map(function (a) {
         return { name: a.name, lines: [[a.what], [MAP('how', { how: a.how }), 'how']].concat((a.also_available || []).map(function (alt) { return [MAP('also', { alt: alt })]; })) };
       }));
     });
@@ -84,7 +84,7 @@
   }).catch(function (e) { $('ops-map').textContent = T('map_failed', { error: e.message }); });
 
   // ── The repository's commands ──
-  read('/data/admin/dev_commands.json').then(function (list) {
+  read('/data/admin/dev_commands.json').then(function (list) { return window.i18n.texts('admin/dev_commands.json', list); }).then(function (list) {
     list.groups.forEach(function (g) {
       var part = el('div'), dl = el('dl');
       g.commands.forEach(function (c) { dl.append(el('dt', '', c.run), el('dd', '', c.what)); });

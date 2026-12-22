@@ -548,7 +548,7 @@ mod tests {
     #[test]
     fn the_save_note_shows_beside_the_directory_switch() {
         let mut gs = GuiState::default();
-        gs.profile.profile_network_saved_note = crate::gui::pages::own_profile::NOT_TAKEN.to_string();
+        gs.profile.profile_network_saved_note = crate::gui::pages::own_profile::not_taken().to_string();
         let ctx = crate::gui::headless::context();
         crate::gui::fonts::install_font_fallbacks(&ctx);
         let theme = crate::gui::theme::load_theme();
@@ -562,7 +562,7 @@ mod tests {
         }
         let shapes = out.expect("a frame").shapes;
         assert!(
-            crate::gui::screen_surface::find_text_in_shapes(&shapes, crate::gui::pages::own_profile::NOT_TAKEN).is_some(),
+            crate::gui::screen_surface::find_text_in_shapes(&shapes, crate::gui::pages::own_profile::not_taken()).is_some(),
             "the save's note is drawn on the Privacy page"
         );
     }

@@ -98,7 +98,7 @@
         detail.appendChild(make('p', 'law-small', checked
           ? i18n.t(r.verified.human_reviewed ? 'laws.checked_reviewed' : 'laws.checked_not_reviewed', { date: r.verified.on })
           : i18n.t('laws.never_checked')));
-        if (r.tags && r.tags.length) detail.appendChild(make('p', 'law-small', i18n.t('laws.tags', { tags: r.tags.join(', ') })));
+        if (r.tags && r.tags.length) detail.appendChild(make('p', 'law-small', i18n.t('laws.tags', { tags: r.tags.join(i18n.t('common.list_separator')) })));
         row.appendChild(detail);
         return row;
       }

@@ -127,7 +127,7 @@
         ),
         (
             item: "defibrillator_0",
-            no_help: "A defibrillator is for cardiac arrest: the heart has stopped pumping blood, and the person has collapsed and is not breathing normally. Yours is beating, so it would do nothing, and you keep it.",
+            no_help: "A defibrillator is for cardiac arrest: the heart has stopped pumping blood, and the person has collapsed and is not breathing normally. Yours is beating, so you do not need one, and you keep it.",
         ),
     ],
 )

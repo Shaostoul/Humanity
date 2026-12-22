@@ -621,8 +621,8 @@ function renderOrderBook(orders, itemType, marketPrice) {
   orders.forEach(function(o) {
     var mine = !!marketMyKey && o.seller_key === marketMyKey;
     var row = mtEl('tr');
-    row.appendChild(mtEl('td', null, mtShort(o.seller_key, 12) + (mine ? ' (' + i18n.t('market.orders.you') + ')' : '')));
-    row.appendChild(mtEl('td', null, o.item_type + (o.item_id ? ' (' + o.item_id + ')' : '')));
+    row.appendChild(mtEl('td', null, mine ? i18n.t('common.aside', { words: mtShort(o.seller_key, 12), aside: i18n.t('market.orders.you') }) : mtShort(o.seller_key, 12)));
+    row.appendChild(mtEl('td', null, o.item_id ? i18n.t('common.aside', { words: o.item_type, aside: o.item_id }) : o.item_type));
     row.appendChild(mtEl('td', null, o.remaining_qty + '/' + o.quantity));
     row.appendChild(mtEl('td', null, Number(o.price_per_unit).toFixed(2)));
     row.appendChild(mtEl('td', null, o.currency));

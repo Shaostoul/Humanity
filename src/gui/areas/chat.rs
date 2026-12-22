@@ -420,7 +420,7 @@ impl Default for ChatArea {
             chat_followers: std::collections::HashSet::new(),
             ws_client: None,
             connections: Vec::new(),
-            ws_status: "Not connected".to_string(),
+            ws_status: humanity_core::i18n::t("chat.left_panel.not_connected").to_string(),
             ws_manually_disconnected: false,
             ws_reconnect_timer: 0.0,
             ws_reconnect_delay: crate::net::ws_client::RECONNECT_DELAY_INITIAL_SECS,

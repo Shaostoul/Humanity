@@ -516,7 +516,7 @@ pub(crate) fn handle_p2p_group_obj(state: &mut GuiState, _peer: &str, frame_text
             .unwrap_or_else(|| verified.author_pubkey_hex.clone())
     };
     let sender_name = if is_me {
-        if !state.profile.user_name.is_empty() { state.profile.user_name.clone() } else { "You".to_string() }
+        if !state.profile.user_name.is_empty() { state.profile.user_name.clone() } else { humanity_core::i18n::t("chat_find.you").to_string() }
     } else {
         state
             .chat.p2p_group_fp_to_name
