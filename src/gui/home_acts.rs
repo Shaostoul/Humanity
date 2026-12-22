@@ -142,8 +142,8 @@ pub fn act_words(act: &Act, state: &GuiState) -> String {
         Act::Power { machines, on } => format!("{}: {}", machines_words(state, machines), t(if *on { "home_acts.on" } else { "home_acts.off" })),
         Act::Setpoint { machines, celsius } => format!("{}: {}", machines_words(state, machines), tf("home_acts.set_to", &[("n", &format!("{celsius:.0}"))])),
         Act::DroneTrip { target, .. } => tf("home_acts.drone_trip", &[("target", &asteroid_name(state, target))]),
-        Act::KeepMining { order: Some((target, _)) } => tf("home_acts.keep_mining", &[("target", &asteroid_name(state, target))]),
-        Act::KeepMining { order: None } => t("home_acts.keep_mining_off").to_string(),
+        Act::KeepMining { target: Some(target) } => tf("home_acts.keep_mining", &[("target", &asteroid_name(state, target))]),
+        Act::KeepMining { target: None } => t("home_acts.keep_mining_off").to_string(),
     }
 }
 

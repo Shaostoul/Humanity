@@ -1,9 +1,10 @@
-//! Mining system — autonomous drones that fly to asteroids, extract ore over time,
-//! return home, and drop the raw material into the player's inventory.
+//! Mining system — autonomous drones that fly to asteroids, fill their hold with rock,
+//! return home, and unload it into the home's storage.
 //!
-//! The operator's core acquisition loop: commission a drone for an ore → it spends
-//! time travelling + mining a FINITE asteroid → returns the raw ore. When an asteroid
-//! is fully consumed its entity is deleted. (The MMO swarm + abandoned-deletion is the
+//! The operator's core acquisition loop: send the drone to an asteroid → it spends
+//! time travelling + breaking a FINITE asteroid → returns its rock, by weight, for the
+//! refinery (`crate::refining`; until 2026-12-22 it brought ten units of a chosen ore).
+//! When an asteroid is fully consumed its entity is deleted. (The MMO swarm + abandoned-deletion is the
 //! server-authoritative #5b follow-up; this is the single-player loop.)
 //!
 //! RUNNING COSTS (first-hour audit S5, 2026-10-12). The drone used to fly for nothing
@@ -37,6 +38,7 @@ use humanity_core::ecs::components::{AsteroidBody, Controllable, Drone, DronePha
 use humanity_core::ecs::systems::System;
 use humanity_core::hot_reload::data_store::DataStore;
 use crate::inventory::{Inventory, ItemRegistry};
+use crate::refining::{RockBook, BOOK_KEY};
 use std::sync::Mutex;
 
 /// DataStore key of the drone's data (`DroneSpec`), registered at startup by `register`.
@@ -91,8 +93,7 @@ impl Mode {
 pub struct DroneSpec {
     /// The real machine the numbers come from, for the panel and the log.
     pub model: String,
-    /// Kilograms it lifts at its most: the hold's heaviest load must fit (a test holds
-    /// `DRONE_CAPACITY` units of the heaviest ore in items.csv to it).
+    /// Kilograms it lifts at its most: the rock a trip brings home.
     pub payload_kg: f32,
     /// Watt-hours one round trip takes out of its battery.
     pub trip_wh: f32,
@@ -120,6 +121,9 @@ impl DroneSpec {
         let s: Self = ron::from_str(text).map_err(|e| e.to_string())?;
         if !(s.trip_wh > 0.0 && s.trip_wh <= s.pack_wh) {
             return Err(format!("trip_wh {} must be above 0 and no more than pack_wh {}", s.trip_wh, s.pack_wh));
+        }
+        if !(s.payload_kg > 0.0 && s.payload_kg < 1.0e6) {
+            return Err(format!("payload_kg {} must be above 0 and under a million", s.payload_kg));
         }
         if !(s.charger_w > 0.0) {
             return Err(format!("charger_w {} must be above 0", s.charger_w));
@@ -167,10 +171,10 @@ pub struct DroneUnit {
     /// Wear since its last service, in trips.
     #[serde(default)]
     pub wear_trips: f32,
-    /// A Launch waiting for the battery to charge (the Simplified mode): (asteroid id,
-    /// manifest). It takes off by itself once the battery holds a trip.
+    /// The asteroid a Launch waiting for the battery is for (the Simplified mode). It takes
+    /// off by itself once the battery holds a trip.
     #[serde(default)]
-    pub held: Option<(String, Vec<(String, u32)>)>,
+    pub waiting_for: Option<String>,
     /// The player has been told it is due for its service (said once per wear-out).
     #[serde(default)]
     pub told_worn: bool,
@@ -179,7 +183,7 @@ pub struct DroneUnit {
 impl DroneUnit {
     /// A new drone: a full battery, no wear.
     pub fn new(spec: &DroneSpec) -> Self {
-        DroneUnit { pack_wh: spec.pack_wh, wear_trips: 0.0, held: None, told_worn: false }
+        DroneUnit { pack_wh: spec.pack_wh, wear_trips: 0.0, waiting_for: None, told_worn: false }
     }
 
     /// Due for its service: it does not take off until it has one.
@@ -351,30 +355,25 @@ pub fn duration_words(secs: f64) -> String {
     }
 }
 
-/// Total ore units a drone's hold carries per trip (a manifest's units sum to this).
-/// Exposed so the Mining UI can cap the allocation.
-pub const DRONE_CAPACITY: u32 = 10;
+/// Grams of rock a trip brings home where the drone's own data is missing: data/mining/drone.ron's
+/// 85 kg.
+const DEFAULT_LOAD_G: u32 = 85_000;
+
+/// Grams of rock the drone's hold carries.
+pub fn load_g(spec: Option<&DroneSpec>) -> u32 {
+    spec.map_or(DEFAULT_LOAD_G, |s| (s.payload_kg * 1000.0).round() as u32)
+}
 
 /// What a drone needs done to OTHER entities this tick — computed while iterating
 /// drones (a `&mut Drone` query) and applied afterwards, so the cross-entity
 /// `&mut World` borrows never overlap the drone query.
 enum DroneIntent {
-    /// Fill the drone's hold per its `manifest`, pulling each ore from its ONE target
-    /// asteroid (bounded by what that asteroid holds; no cross-asteroid spillover).
-    Mine {
-        drone: hecs::Entity,
-        target: String,
-        manifest: Vec<(String, u32)>,
-    },
+    /// Fill the drone's hold with rock from its ONE target asteroid (bounded by what that
+    /// asteroid holds; no cross-asteroid spillover).
+    Mine { drone: hecs::Entity, target: String },
     /// Deliver the drone's whole `cargo` into `home`'s inventory, then despawn it.
-    /// `target` and `manifest` are the trip's, for when it comes back empty.
-    Deliver {
-        drone: hecs::Entity,
-        home: u64,
-        target: String,
-        manifest: Vec<(String, u32)>,
-        cargo: Vec<(String, u32)>,
-    },
+    /// `target` is the trip's, for when it comes back empty.
+    Deliver { drone: hecs::Entity, home: u64, target: String, cargo: Vec<(String, u32)> },
 }
 
 pub struct DroneSystem;
@@ -410,7 +409,7 @@ impl System for DroneSystem {
             match req {
                 Some(DroneRequest::Repair) => service(world, data, spec, u, item_registry),
                 Some(DroneRequest::CancelHeld) => {
-                    if u.held.take().is_some() {
+                    if u.waiting_for.take().is_some() {
                         reply(data, "The drone's waiting launch is cancelled.".to_string());
                     }
                 }
@@ -424,30 +423,25 @@ impl System for DroneSystem {
             charge = charge_at_dock(world, spec, mode, u, sdt);
         }
 
-        // ── COMMISSION: drain the channel (the Mining panel writes a TARGET asteroid id
-        //    + a manifest) and launch ONE drone — home = the player, target = that asteroid.
-        let order: Option<(String, Vec<(String, u32)>)> = data
-            .get::<std::sync::Mutex<Option<(String, Vec<(String, u32)>)>>>("commission_drone")
-            .and_then(|m| m.lock().ok().and_then(|mut s| s.take()));
-        if let Some((target, manifest)) = order {
+        // ── COMMISSION: drain the channel (the Mining panel writes a TARGET asteroid id)
+        //    and launch ONE drone — home = the player, target = that asteroid.
+        let order: Option<String> =
+            data.get::<Mutex<Option<String>>>("commission_drone").and_then(|m| m.lock().ok().and_then(|mut s| s.take()));
+        if let Some(target) = order {
             // ONE drone per player: skip a new launch if one is already in flight.
             let already_flying = world.query::<&Drone>().iter().next().is_some();
-            let manifest: Vec<(String, u32)> =
-                manifest.into_iter().filter(|(_, u)| *u > 0).collect();
             if already_flying {
                 log::info!("[Mining] a drone is already in flight (one per player)");
-            } else if manifest.is_empty() {
-                log::info!("[Mining] empty manifest; drone not launched");
             } else {
                 match (spec.as_ref(), unit.as_mut()) {
                     // Only launch if the TARGET asteroid still exists — a depleted/stale id
                     // shouldn't burn the player's single drone slot on a dud trip. Its
                     // position scales the travel time + the map dot.
                     (None, _) | (_, None) => {
-                        launch(world, data, &target, &manifest);
+                        launch(world, data, &target);
                     }
                     (Some(spec), Some(u)) => {
-                        commission_with_costs(world, data, spec, mode, u, &charge, &target, &manifest);
+                        commission_with_costs(world, data, spec, mode, u, &charge, &target);
                     }
                 }
             }
@@ -457,8 +451,8 @@ impl System for DroneSystem {
         if let (Some(spec), Some(u)) = (spec.as_ref(), unit.as_mut()) {
             let docked = world.query::<&Drone>().iter().next().is_none();
             if docked && u.charged(spec) && !u.stays_docked(spec, mode) {
-                if let Some((target, manifest)) = u.held.take() {
-                    if launch(world, data, &target, &manifest) {
+                if let Some(target) = u.waiting_for.take() {
+                    if launch(world, data, &target) {
                         pay_for_trip(spec, mode, u);
                     }
                 }
@@ -477,27 +471,16 @@ impl System for DroneSystem {
         {
             let any_drone = world.query::<&Drone>().iter().next().is_some();
             let ready = match (spec.as_ref(), unit.as_ref()) {
-                (Some(spec), Some(u)) => u.held.is_none() && u.charged(spec) && !u.stays_docked(spec, mode),
+                (Some(spec), Some(u)) => u.waiting_for.is_none() && u.charged(spec) && !u.stays_docked(spec, mode),
                 _ => true,
             };
             if !any_drone && ready {
-                let standing: Option<(String, Vec<(String, u32)>)> = data
-                    .get::<std::sync::Mutex<Option<(String, Vec<(String, u32)>)>>>(
-                        "auto_mine_order",
-                    )
-                    .and_then(|m| m.lock().ok().and_then(|s| s.clone()));
-                if let Some(order) = standing {
-                    if let Some(slot) = data
-                        .get::<std::sync::Mutex<Option<(String, Vec<(String, u32)>)>>>(
-                            "commission_drone",
-                        )
-                    {
-                        if let Ok(mut s) = slot.lock() {
-                            if s.is_none() {
-                                log::info!("[Mining] standing order: re-commissioning {}", order.0);
-                                *s = Some(order);
-                            }
-                        }
+                if let (Some(target), Some(Ok(mut s))) =
+                    (standing_order(data), data.get::<Mutex<Option<String>>>("commission_drone").map(|m| m.lock()))
+                {
+                    if s.is_none() {
+                        log::info!("[Mining] standing order: re-commissioning {target}");
+                        *s = Some(target);
                     }
                 }
             }
@@ -514,11 +497,7 @@ impl System for DroneSystem {
                 DronePhase::Outbound if drone.phase_time >= dur => {
                     drone.phase = DronePhase::Mining;
                     drone.phase_time = 0.0;
-                    intents.push(DroneIntent::Mine {
-                        drone: entity,
-                        target: drone.target.clone(),
-                        manifest: drone.manifest.clone(),
-                    });
+                    intents.push(DroneIntent::Mine { drone: entity, target: drone.target.clone() });
                 }
                 DronePhase::Mining if drone.phase_time >= dur => {
                     drone.phase = DronePhase::Returning;
@@ -531,7 +510,6 @@ impl System for DroneSystem {
                         drone: entity,
                         home: drone.home,
                         target: drone.target.clone(),
-                        manifest: drone.manifest.clone(),
                         cargo: drone.cargo.clone(),
                     });
                 }
@@ -543,19 +521,19 @@ impl System for DroneSystem {
         //    query borrow is released now, so these &mut World gets are conflict-free).
         for intent in intents {
             match intent {
-                DroneIntent::Mine { drone, target, manifest } => {
-                    let collected = mine(world, &target, &manifest);
+                DroneIntent::Mine { drone, target } => {
+                    let collected = mine(world, data, &target, load_g(spec.as_ref()));
                     if let Ok(mut d) = world.get::<&mut Drone>(drone) {
                         d.cargo = collected;
                     }
                 }
-                DroneIntent::Deliver { drone, home, target, manifest, cargo } => {
+                DroneIntent::Deliver { drone, home, target, cargo } => {
                     deliver_haul(world, data, item_registry, home, &cargo);
                     let _ = world.despawn(drone);
                     // (Standing-order relaunch happens at TICK level above, not
                     // here -- see the refire block after the commission drain.)
                     if !cargo.iter().any(|(_, q)| *q > 0) {
-                        came_back_empty(world, data, item_registry, &target, &manifest);
+                        came_back_empty(world, data, &target);
                     }
                     if let (Some(spec), Some(u)) = (spec.as_ref(), unit.as_mut()) {
                         tell_if_worn(data, spec, mode, u, item_registry);
@@ -739,7 +717,6 @@ fn commission_with_costs(
     u: &mut DroneUnit,
     charge: &Charging,
     target: &str,
-    manifest: &[(String, u32)],
 ) {
     let item_registry = data.get::<ItemRegistry>("item_registry");
     if u.stays_docked(spec, mode) {
@@ -763,7 +740,7 @@ fn commission_with_costs(
         let when = wait.map(|w| duration_words(w / scale));
         match mode {
             Mode::Simplified | Mode::Off => {
-                u.held = Some((target.to_string(), manifest.to_vec()));
+                u.waiting_for = Some(target.to_string());
                 reply(
                     data,
                     format!(
@@ -774,7 +751,7 @@ fn commission_with_costs(
                 );
             }
             Mode::Realistic => {
-                let keep = standing_order(data).is_some_and(|(t, _)| t == target);
+                let keep = standing_order(data).is_some_and(|t| t == target);
                 let why = match when {
                     Some(w) => format!("its battery is charging and holds a trip's {} in {w}", kwh(spec.trip_wh)),
                     None => format!(
@@ -789,9 +766,9 @@ fn commission_with_costs(
         }
         return;
     }
-    if launch(world, data, target, manifest) {
+    if launch(world, data, target) {
         pay_for_trip(spec, mode, u);
-        u.held = None;
+        u.waiting_for = None;
     }
 }
 
@@ -925,7 +902,7 @@ fn build_readout(
     } else {
         None
     };
-    let held_target = u.held.as_ref().map(|(t, _)| {
+    let held_target = u.waiting_for.as_ref().map(|t| {
         world.query::<&AsteroidBody>().iter().find(|a| a.id == *t).map(|a| a.name.clone()).unwrap_or_else(|| t.clone())
     });
     DroneReadout {
@@ -946,12 +923,11 @@ fn build_readout(
     }
 }
 
-/// Launch the drone at `target` with `manifest`, home = the player, when that
-/// asteroid still exists. A standing order aimed at an asteroid that is gone
+/// Launch the drone at `target`, home = the player, when that asteroid still exists. A standing order aimed at an asteroid that is gone
 /// (mined out and deleted) is ended here, or it would refire a dead
 /// commission every trip forever (v0.663). Shared by the tick's commission
 /// and the time away (`advance_away`). Returns whether a drone launched.
-fn launch(world: &mut hecs::World, data: &DataStore, target: &str, manifest: &[(String, u32)]) -> bool {
+fn launch(world: &mut hecs::World, data: &DataStore, target: &str) -> bool {
     // Only launch if the TARGET asteroid still exists: a depleted or stale id
     // shouldn't burn the player's single drone slot on a dud trip. Its
     // position scales the travel time + the map dot.
@@ -970,27 +946,19 @@ fn launch(world: &mut hecs::World, data: &DataStore, target: &str, manifest: &[(
             world.spawn((Drone {
                 home,
                 target: target.to_string(),
-                manifest: manifest.to_vec(),
                 phase: DronePhase::Outbound,
                 phase_time: 0.0,
                 cargo: Vec::new(),
                 home_pos: [0.0, 0.0, 0.0],
                 target_pos,
             },));
-            log::info!("[Mining] commissioned a drone for {target}: {manifest:?}");
+            log::info!("[Mining] commissioned a drone for {target}");
             true
         }
         (None, _) => {
             log::info!("[Mining] target asteroid '{target}' not found; not launching");
-            if let Some(slot) =
-                data.get::<std::sync::Mutex<Option<(String, Vec<(String, u32)>)>>>("auto_mine_order")
-            {
-                if let Ok(mut s) = slot.lock() {
-                    if s.as_ref().map_or(false, |(t, _)| *t == target) {
-                        log::info!("[Mining] standing order for '{target}' ended (target gone)");
-                        *s = None;
-                    }
-                }
+            if end_standing_order(data, target) {
+                log::info!("[Mining] standing order for '{target}' ended (target gone)");
             }
             false
         }
@@ -998,23 +966,21 @@ fn launch(world: &mut hecs::World, data: &DataStore, target: &str, manifest: &[(
     }
 }
 
-/// Pull each requested ore from the ONE target asteroid, bounded by what it
-/// holds. No spillover to other asteroids: one run mines one asteroid, so the
-/// haul is capped by that asteroid's stock.
-fn mine(world: &mut hecs::World, target: &str, manifest: &[(String, u32)]) -> Vec<(String, u32)> {
+/// Fill a hold of `grams` with rock from the ONE target asteroid, bounded by what it
+/// holds. No spillover to other asteroids: one run mines one asteroid.
+fn mine(world: &mut hecs::World, data: &DataStore, target: &str, grams: u32) -> Vec<(String, u32)> {
     let target_e = world
         .query::<(hecs::Entity, &AsteroidBody)>()
         .iter()
         .find(|(_, a)| a.id == target)
         .map(|(e, _)| e);
     let mut collected: Vec<(String, u32)> = Vec::new();
-    if let Some(aid) = target_e {
-        for (ore, units) in manifest {
-            if let Ok(mut body) = world.get::<&mut AsteroidBody>(aid) {
-                let took = body.take(ore, *units as f32);
-                if took > 0 {
-                    collected.push((ore.clone(), took));
-                }
+    if let Some(Ok(mut body)) = target_e.map(|e| world.get::<&mut AsteroidBody>(e)) {
+        // A kind the rock table does not list is no rock anybody can name: nothing is taken.
+        if let Some(kind) = data.get::<RockBook>(BOOK_KEY).and_then(|b| b.kind(&body.kind)) {
+            let took = body.take(grams);
+            if took > 0 {
+                collected.push((kind.item.clone(), took));
             }
         }
     }
@@ -1087,45 +1053,21 @@ fn deliver_haul(
     total
 }
 
-/// A trip came home with nothing: its asteroid holds none of what the trip
-/// asked for, so every trip after it would come home empty too. A standing
-/// order for that asteroid ends here, and the player is told either way
-/// (first-hour audit 2026-10-04, Friction 5: an asteroid outlives one of its
-/// ores, since it is deleted only when every ore is gone, and Keep mining used
-/// to relaunch empty trips forever, with the drone never home). The order is
-/// matched by its asteroid, as `launch` ends one whose asteroid is gone.
-fn came_back_empty(
-    world: &hecs::World,
-    data: &DataStore,
-    item_registry: Option<&ItemRegistry>,
-    target: &str,
-    manifest: &[(String, u32)],
-) {
-    let mut ended = false;
-    if let Some(slot) = data.get::<std::sync::Mutex<Option<(String, Vec<(String, u32)>)>>>("auto_mine_order") {
-        if let Ok(mut s) = slot.lock() {
-            if s.as_ref().is_some_and(|(t, _)| t == target) {
-                *s = None;
-                ended = true;
-            }
-        }
-    }
+/// A trip came home with nothing: there was no rock left to take, so every trip
+/// after it would come home empty too. A standing order for that asteroid ends
+/// here, and the player is told either way (first-hour audit 2026-10-04,
+/// Friction 5: Keep mining used to relaunch empty trips forever, with the drone
+/// never home). The order is matched by its asteroid, as `launch` ends one whose
+/// asteroid is gone.
+fn came_back_empty(world: &hecs::World, data: &DataStore, target: &str) {
+    let ended = end_standing_order(data, target);
     let rock = world
         .query::<&AsteroidBody>()
         .iter()
         .find(|a| a.id == target)
         .map(|a| a.name.clone())
         .unwrap_or_else(|| target.to_string());
-    let ores: Vec<String> = manifest
-        .iter()
-        .map(|(ore, _)| item_registry.and_then(|r| r.items.get(ore)).map(|d| d.name.clone()).unwrap_or_else(|| ore.clone()))
-        .collect();
-    let what = match ores.as_slice() {
-        [] => "ore of the kind it was sent for".to_string(),
-        [one] => one.clone(),
-        [rest @ .., last] => format!("{} or {last}", rest.join(", ")),
-    };
-    let mut line = format!("The drone came back empty from {rock}: it holds no more {what}.");
+    let mut line = format!("The drone came back empty from {rock}: there is no rock left there.");
     if ended {
         line.push_str(" Keep mining is off.");
     }
@@ -1142,7 +1084,7 @@ fn remove_mined_out(world: &mut hecs::World) {
     let depleted: Vec<hecs::Entity> = world
         .query::<(hecs::Entity, &AsteroidBody)>()
         .iter()
-        .filter(|(_, a)| a.total_remaining() < 1.0)
+        .filter(|(_, a)| a.mined_out())
         .map(|(e, _)| e)
         .collect();
     for e in depleted {
@@ -1153,32 +1095,38 @@ fn remove_mined_out(world: &mut hecs::World) {
 
 // ── The time away (offline progression, 2026-09-27) ─────────────────
 
-/// The drone's standing order ("Keep mining"), as the save stores it.
-pub fn standing_order(data: &DataStore) -> Option<(String, Vec<(String, u32)>)> {
-    data.get::<std::sync::Mutex<Option<(String, Vec<(String, u32)>)>>>("auto_mine_order")
-        .and_then(|m| m.lock().ok().and_then(|s| s.clone()))
+/// The drone's standing order ("Keep mining"): the asteroid it goes back to, as the save stores it.
+pub fn standing_order(data: &DataStore) -> Option<String> {
+    data.get::<Mutex<Option<String>>>("auto_mine_order").and_then(|m| m.lock().ok().and_then(|s| s.clone()))
+}
+
+/// End the standing order if it is for `target`; whether it was.
+fn end_standing_order(data: &DataStore, target: &str) -> bool {
+    let ends = standing_order(data).is_some_and(|t| t == target);
+    if ends {
+        set_standing_order(data, None);
+    }
+    ends
 }
 
 /// Put back the standing order a save carried (save_load::resume_home). It is
 /// the player's own setting, like a craft batch they started, so it returns
 /// whether or not the time away counts.
-pub fn set_standing_order(data: &DataStore, order: Option<(String, Vec<(String, u32)>)>) {
-    if let Some(slot) = data.get::<std::sync::Mutex<Option<(String, Vec<(String, u32)>)>>>("auto_mine_order") {
-        if let Ok(mut s) = slot.lock() {
-            *s = order;
-        }
+pub fn set_standing_order(data: &DataStore, target: Option<String>) {
+    if let Some(Ok(mut s)) = data.get::<Mutex<Option<String>>>("auto_mine_order").map(|m| m.lock()) {
+        *s = target;
     }
 }
 
 /// Most trips one return may catch up. A trip is at least nine seconds and
-/// every one that brings ore home takes it from a finite asteroid, so a real
+/// every one that brings rock home takes it from a finite asteroid, so a real
 /// home never comes near this; it only bounds a pathological save.
 const MAX_AWAY_TRIPS: usize = 100_000;
 
 /// Fly the drone through `secs` of time the player was away (offline
 /// progression, docs/design/offline-progression.md), with exactly the
 /// session's rules: the trip in flight finishes, and while a standing order
-/// is set it keeps flying the same trip until its asteroid is mined out. Ore
+/// is set it keeps flying the same trip until its asteroid is mined out. Rock
 /// comes only out of the asteroid, so a haul is bounded by what is really
 /// there, and it lands where a session haul does (home storage, BUG-150).
 /// A trip still in the air when the time runs out is left mid-flight, where
@@ -1186,7 +1134,7 @@ const MAX_AWAY_TRIPS: usize = 100_000;
 ///
 /// Returns each haul as (seconds into the time away, cargo), so the
 /// automated machines, which run through the same hours afterwards
-/// (crafting::away), use ore only from the moment it arrived.
+/// (crafting::away), use rock only from the moment it arrived.
 ///
 /// RUNNING COSTS (first-hour audit S5, 2026-10-12), with the drone's data
 /// registered: while it is docked its battery charges, at its dock's watts
@@ -1238,8 +1186,8 @@ pub fn advance_away(world: &mut hecs::World, data: &DataStore, secs: f64, spare_
                 // In a session the standing order relaunches the trip on the
                 // next frame; here, at once. A Launch waiting for the battery
                 // goes first.
-                let held = unit.as_ref().and_then(|u| u.held.clone());
-                let Some((target, manifest)) = held.or_else(|| standing_order(data)) else { break };
+                let held = unit.as_ref().and_then(|u| u.waiting_for.clone());
+                let Some(target) = held.or_else(|| standing_order(data)) else { break };
                 if let (Some(spec), Some(u)) = (spec.as_ref(), unit.as_mut()) {
                     if u.stays_docked(spec, mode) {
                         break;
@@ -1261,15 +1209,15 @@ pub fn advance_away(world: &mut hecs::World, data: &DataStore, secs: f64, spare_
                         t += wait;
                     }
                 }
-                if !launch(world, data, &target, &manifest) {
+                if !launch(world, data, &target) {
                     if let Some(u) = unit.as_mut() {
-                        u.held = None;
+                        u.waiting_for = None;
                     }
                     break;
                 }
                 if let (Some(spec), Some(u)) = (spec.as_ref(), unit.as_mut()) {
                     pay_for_trip(spec, mode, u);
-                    u.held = None;
+                    u.waiting_for = None;
                 }
                 match first_drone(world) {
                     Some(e) => e,
@@ -1291,7 +1239,7 @@ pub fn advance_away(world: &mut hecs::World, data: &DataStore, secs: f64, spare_
             t += left;
             match d.phase {
                 DronePhase::Outbound => {
-                    let cargo = mine(world, &d.target, &d.manifest);
+                    let cargo = mine(world, data, &d.target, load_g(spec.as_ref()));
                     if let Ok(mut live) = world.get::<&mut Drone>(drone_e) {
                         live.phase = DronePhase::Mining;
                         live.phase_time = 0.0;
@@ -1319,11 +1267,11 @@ pub fn advance_away(world: &mut hecs::World, data: &DataStore, secs: f64, spare_
             tell_if_worn(data, spec, mode, u, item_registry);
         }
         if !d.cargo.iter().any(|(_, q)| *q > 0) {
-            // An empty trip: the asteroid holds none of what the order asks
-            // for, so every further trip would come home empty too. It ends
+            // An empty trip: the asteroid has no rock left, so every further
+            // trip would come home empty too. It ends
             // the order, as in a session, rather than leaving the session one
             // more empty trip to fly on its first frame back.
-            came_back_empty(world, data, item_registry, &d.target, &d.manifest);
+            came_back_empty(world, data, &d.target);
             remove_mined_out(world);
             break;
         }

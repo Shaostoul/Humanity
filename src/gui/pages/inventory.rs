@@ -61,38 +61,41 @@ fn category_color(category: &str) -> Color32 {
     }
 }
 
-/// Short, capitalized ore name for display: "iron_ore_0" -> "Iron".
-fn ore_short(item_id: &str) -> String {
-    let base = item_id.strip_suffix("_0").unwrap_or(item_id);
-    let base = base.strip_suffix("_ore").unwrap_or(base);
-    let mut chars = base.chars();
-    match chars.next() {
-        Some(first) => first.to_uppercase().collect::<String>() + chars.as_str(),
-        None => base.to_string(),
+/// Tonnes of rock as people say them: "850 kg", "4,200 t", "2.2 million t".
+fn rock_words(tonnes: f64) -> String {
+    if tonnes < 1e6 {
+        humanity_core::amount::mass_words(tonnes * 1e6)
+    } else {
+        tf("inventory.rock_million_t", &[("n", &format!("{:.1}", tonnes / 1e6))])
     }
 }
 
-/// A segmented capacity bar for the drone manifest: a track sized to `cap`, with one
-/// coloured segment per ore in the draft (width ∝ its allocated units). Lets the
-/// player see the allocation fill the hold as they build it.
-fn manifest_bar(ui: &mut egui::Ui, theme: &Theme, draft: &[(String, u32)], cap: u32) {
-    let w = ui.available_width().max(80.0);
-    let (rect, _) = ui.allocate_exact_size(egui::vec2(w, 12.0), egui::Sense::hover());
-    let painter = ui.painter();
-    painter.rect_filled(rect, egui::CornerRadius::same(2), theme.border());
-    let palette = [
-        theme.accent(),
-        theme.warning(),
-        theme.danger(),
-        theme.text_secondary(),
-    ];
-    let capf = cap.max(1) as f32;
-    let mut x = rect.left();
-    for (i, (_ore, units)) in draft.iter().enumerate() {
-        let seg_w = (*units as f32 / capf) * w;
-        let seg = egui::Rect::from_min_size(egui::pos2(x, rect.top()), egui::vec2(seg_w, 12.0));
-        painter.rect_filled(seg, egui::CornerRadius::same(2), palette[i % palette.len()]);
-        x += seg_w;
+/// What one load of an asteroid's rock comes apart into at the refinery: a bar for each product that
+/// is a real share of it, and the traces in one line under them.
+fn load_table(ui: &mut egui::Ui, theme: &Theme, ast: &GuiAsteroid) {
+    let grams = |id: &str, n: f64| if humanity_core::amount::in_grams(id) { n } else { 0.0 };
+    let most = ast.load_makes.iter().map(|(id, n)| grams(id, *n)).fold(1.0, f64::max);
+    let name = |id: &str| crate::gui::pages::crafting::pretty_id(id);
+    let (shares, traces): (Vec<_>, Vec<_>) = ast.load_makes.iter().partition(|(id, n)| grams(id, *n) >= 100.0 || (grams(id, *n) == 0.0 && *n >= 0.01));
+    for (id, n) in shares {
+        ui.horizontal(|ui| {
+            widgets::row_cell(ui, theme.cell_name_width, |ui| {
+                ui.label(RichText::new(name(id)).size(theme.font_size_small).color(theme.text_primary()));
+            });
+            widgets::row_cell(ui, 70.0, |ui| {
+                ui.label(RichText::new(humanity_core::amount::badge_part(id, *n)).size(theme.font_size_small).color(theme.text_secondary()));
+            });
+            let share = grams(id, *n) / most;
+            if share > 0.0 {
+                let (r, _) = ui.allocate_exact_size(Vec2::new(ui.available_width().max(20.0), 8.0), egui::Sense::hover());
+                let fill = egui::Rect::from_min_size(r.min, Vec2::new((r.width() * share as f32).max(1.0), r.height()));
+                ui.painter().rect_filled(fill, CornerRadius::same(2), theme.accent());
+            }
+        });
+    }
+    if !traces.is_empty() {
+        let list: Vec<String> = traces.iter().map(|(id, n)| tf("crafting.item_count", &[("item", &name(id)), ("n", &humanity_core::amount::badge_part(id, *n))])).collect();
+        ui.add(egui::Label::new(RichText::new(tf("inventory.load_traces", &[("list", &list.join(t("common.list_separator")))])).size(theme.font_size_small).color(theme.text_muted())).wrap());
     }
 }
 
@@ -1012,15 +1015,9 @@ fn draw_item_card(
     });
 }
 
-/// One asteroid as a clickable CARD: swatch by class + name, class + distance, the ore
-/// summary, and a "Mine" hint. Returns true when clicked (to open its mining modal).
+/// One asteroid as a clickable CARD: swatch by class + name, its kind of rock and size, how much is
+/// left and how far it is, and a "Mine" hint. Returns true when clicked (to open its mining modal).
 fn asteroid_card(ui: &mut egui::Ui, theme: &Theme, ast: &GuiAsteroid) -> bool {
-    let summary: Vec<String> = ast
-        .ores
-        .iter()
-        .filter(|(_, q)| *q >= 1.0)
-        .map(|(id, q)| format!("{} {:.0}", ore_short(id), q))
-        .collect();
     let inner = Frame::NONE
         .fill(theme.bg_card())
         .corner_radius(CornerRadius::same(theme.border_radius_lg as u8))
@@ -1030,16 +1027,16 @@ fn asteroid_card(ui: &mut egui::Ui, theme: &Theme, ast: &GuiAsteroid) -> bool {
             ui.set_width(ui.available_width());
             ui.horizontal(|ui| {
                 let (r, _) = ui.allocate_exact_size(Vec2::splat(10.0), egui::Sense::hover());
-                ui.painter().circle_filled(r.center(), 5.0, widgets::swatch_color(&ast.classification));
+                ui.painter().circle_filled(r.center(), 5.0, widgets::swatch_color(&ast.class));
                 ui.add(egui::Label::new(RichText::new(&ast.name).strong().color(theme.text_primary()).size(theme.font_size_small)).wrap());
             });
             ui.label(
-                RichText::new(tf("inventory.asteroid_class", &[("class", &ast.classification), ("km", &format!("{:.0}", ast.distance))]))
+                RichText::new(tf("inventory.asteroid_kind", &[("kind", &t_dyn(&ast.words)), ("across", &format!("{:.0}", ast.diameter_m))]))
                     .size(theme.font_size_small)
                     .color(theme.text_muted()),
             );
             ui.label(
-                RichText::new(if summary.is_empty() { t("inventory.asteroid_depleted").to_string() } else { summary.join(t("common.list_separator")) })
+                RichText::new(tf("inventory.asteroid_left", &[("left", &rock_words(ast.rock_t)), ("km", &format!("{:.0}", ast.distance))]))
                     .size(theme.font_size_small)
                     .color(theme.text_secondary()),
             );
@@ -1052,11 +1049,10 @@ fn asteroid_card(ui: &mut egui::Ui, theme: &Theme, ast: &GuiAsteroid) -> bool {
     resp.clicked()
 }
 
-/// Which asteroid's mining modal is open + the per-asteroid hold draft (until launch).
+/// Which asteroid's mining modal is open.
 #[derive(Default)]
 struct MiningEditState {
     open: Option<String>,
-    draft: std::collections::HashMap<String, Vec<(String, u32)>>,
 }
 
 fn with_mining_edit<R>(f: impl FnOnce(&mut MiningEditState) -> R) -> R {
@@ -1143,19 +1139,8 @@ pub(crate) fn draw_mining_map_for_test(
     draw_mining_map(ui, theme, asteroids, drones);
 }
 
-/// Set an ore's allocation in a manifest draft (insert/update/remove-at-zero).
-fn set_draft_units(draft: &mut Vec<(String, u32)>, ore: &str, units: u32) {
-    if units == 0 {
-        draft.retain(|(o, _)| o != ore);
-    } else if let Some(slot) = draft.iter_mut().find(|(o, _)| o == ore) {
-        slot.1 = units;
-    } else {
-        draft.push((ore.to_string(), units));
-    }
-}
-
-/// The per-asteroid mining modal: allocate the drone hold across THIS asteroid's ores
-/// (bounded by each ore's stock + the hold capacity), then launch the drone to mine it.
+/// The per-asteroid mining modal: how much rock is there, what a load of it comes apart into at the
+/// refinery, and Launch to send the drone for one.
 fn mining_modal(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     let Some(ast_id) = with_mining_edit(|m| m.open.clone()) else {
         return;
@@ -1164,9 +1149,7 @@ fn mining_modal(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
         with_mining_edit(|m| m.open = None);
         return;
     };
-    let cap = humanity_systems::mining::DRONE_CAPACITY;
     let drone_active = state.homes.drone_active;
-    let mut draft = with_mining_edit(|m| m.draft.entry(ast_id.clone()).or_default().clone());
     let mut launch = false;
     let mut cancel = false;
     let modal = egui::Modal::new(egui::Id::unique(("mining_edit", &ast_id)))
@@ -1175,41 +1158,26 @@ fn mining_modal(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
             ui.set_min_width(440.0);
             ui.horizontal(|ui| {
                 let (r, _) = ui.allocate_exact_size(Vec2::splat(12.0), egui::Sense::hover());
-                ui.painter().circle_filled(r.center(), 6.0, widgets::swatch_color(&ast.classification));
+                ui.painter().circle_filled(r.center(), 6.0, widgets::swatch_color(&ast.class));
                 ui.label(RichText::new(&ast.name).size(theme.font_size_heading).strong().color(theme.text_primary()));
             });
             ui.label(
-                RichText::new(tf("inventory.asteroid_class_away", &[("class", &ast.classification), ("km", &format!("{:.0}", ast.distance))]))
+                RichText::new(tf("inventory.asteroid_kind", &[("kind", &t_dyn(&ast.words)), ("across", &format!("{:.0}", ast.diameter_m))]))
                     .color(theme.text_secondary())
                     .size(theme.font_size_small),
             );
-            let total: u32 = draft.iter().map(|(_, u)| u).sum();
             ui.label(
-                RichText::new(tf("inventory.drone_hold", &[("total", &total), ("cap", &cap)]))
-                    .color(theme.text_muted())
+                RichText::new(tf("inventory.asteroid_left", &[("left", &rock_words(ast.rock_t)), ("km", &format!("{:.0}", ast.distance))]))
+                    .color(theme.text_secondary())
                     .size(theme.font_size_small),
             );
-            manifest_bar(ui, theme, &draft, cap);
             ui.separator();
-            for (ore, avail) in ast.ores.iter().filter(|(_, q)| *q >= 1.0) {
-                let cur = draft.iter().find(|(o, _)| o == ore).map(|(_, u)| *u).unwrap_or(0);
-                let ore_cap = (*avail as u32).min(cap);
-                ui.horizontal(|ui| {
-                    widgets::row_cell(ui, 150.0, |ui| {
-                        ui.label(RichText::new(ore_short(ore)).size(theme.font_size_small).color(theme.text_primary()));
-                    });
-                    ui.label(RichText::new(tf("inventory.ore_left", &[("n", &format!("{:.0}", avail))])).size(theme.font_size_small).color(theme.text_muted()));
-                    ui.spacing_mut().item_spacing.x = 4.0;
-                    if widgets::stepper_button(ui, theme, "-", cur > 0, false) {
-                        set_draft_units(&mut draft, ore, cur.saturating_sub(1));
-                    }
-                    ui.label(RichText::new(format!("{cur}")).color(theme.text_primary()));
-                    let can_inc = total < cap && cur < ore_cap;
-                    if widgets::stepper_button(ui, theme, "+", can_inc, true) {
-                        set_draft_units(&mut draft, ore, cur + 1);
-                    }
-                });
-            }
+            ui.label(
+                RichText::new(tf("inventory.load_brings", &[("load", &humanity_core::amount::mass_words(f64::from(ast.load_g)))]))
+                    .color(theme.text_primary())
+                    .size(theme.font_size_small),
+            );
+            load_table(ui, theme, &ast);
             ui.add_space(theme.spacing_sm);
             // Standing order (economy automation, v0.663): with this checked, the
             // drone re-launches the same trip automatically after every delivery
@@ -1225,8 +1193,7 @@ fn mining_modal(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
             // cannot be launched, and one without a trip's charge says when it can.
             let worn = state.homes.drone_readout.as_ref().is_some_and(|r| r.wear_trips >= r.service_trips && r.service_trips > 0.0);
             ui.horizontal(|ui| {
-                let any = draft.iter().any(|(_, u)| *u > 0);
-                ui.add_enabled_ui(any && !drone_active && !worn, |ui| {
+                ui.add_enabled_ui(!drone_active && !worn, |ui| {
                     if widgets::primary_button(ui, theme, t("inventory.launch_drone")) {
                         launch = true;
                     }
@@ -1258,36 +1225,20 @@ fn mining_modal(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
             }
         });
     if launch {
-        let manifest: Vec<(String, u32)> = draft.into_iter().filter(|(_, u)| *u > 0).collect();
-        if !manifest.is_empty() {
-            // Through the one judge (companion play rung 2, engine/home_acts.rs), with Keep mining as
-            // the box reads; the trip is remembered so ticking the box later keeps mining it.
-            state.homes.last_drone_order = Some((ast_id.clone(), manifest.clone()));
-            let act = humanity_systems::home_actions::Act::DroneTrip { target: ast_id.clone(), manifest, keep: state.homes.auto_mine_enabled };
-            state.homes.home_acts.send(crate::gui::home_acts::Surface::Mining, act, None);
-        }
-        with_mining_edit(|m| {
-            m.open = None;
-            m.draft.remove(&ast_id);
-        });
-    } else if cancel || modal.should_close() {
-        // Cancel / backdrop / Escape: drop the in-progress draft so a reopen starts
-        // clean + stock-consistent (no stale, now-impossible allocation).
-        with_mining_edit(|m| {
-            m.open = None;
-            m.draft.remove(&ast_id);
-        });
-    } else {
-        // Still open: persist the in-progress allocation between frames.
-        with_mining_edit(|m| {
-            m.draft.insert(ast_id.clone(), draft.clone());
-        });
+        // Through the one judge (companion play rung 2, engine/home_acts.rs), with Keep mining as
+        // the box reads; the trip is remembered so ticking the box later keeps mining it.
+        state.homes.last_drone_order = Some(ast_id.clone());
+        let act = humanity_systems::home_actions::Act::DroneTrip { target: ast_id, keep: state.homes.auto_mine_enabled };
+        state.homes.home_acts.send(crate::gui::home_acts::Surface::Mining, act, None);
+    }
+    if launch || cancel || modal.should_close() {
+        with_mining_edit(|m| m.open = None);
     }
 }
 
 /// The Mining section's drone rows: the active drone (one per player) as an
 /// aligned EXPANDABLE row (v0.414): Stage | status | progress bar in the title
-/// row; expand for the manifest it's fetching + cargo on board. Its own
+/// row; expand for the rock on board. Its own
 /// function so the row is tested without the whole page.
 ///
 /// While Keep mining is on the row carries a Stop button (first-hour audit
@@ -1295,7 +1246,7 @@ fn mining_modal(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
 /// so it is never home, the asteroid cards above ignore clicks while a drone
 /// is out, and the Keep mining box lived only in the asteroid's window, which
 /// only Maps could open. Stop turns Keep mining off (the main loop clears the
-/// standing order); the trip in the air still brings its ore home.
+/// standing order); the trip in the air still brings its rock home.
 ///
 /// Its running costs (first-hour audit S5, 2026-10-12, systems::mining): with
 /// the drone's data loaded, the docked drone has a row too, with the energy a
@@ -1339,22 +1290,11 @@ pub(crate) fn draw_drone_rows(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiS
                 }
             },
             |ui| {
-                let fetching: Vec<String> = drone
-                    .manifest
-                    .iter()
-                    .map(|(o, u)| format!("{}x {}", u, ore_short(o)))
-                    .collect();
-                ui.horizontal(|ui| {
-                    widgets::row_cell(ui, theme.cell_name_width, |ui| {
-                        ui.label(RichText::new(t("inventory.drone_fetching")).size(theme.font_size_small).color(theme.text_muted()));
-                    });
-                    ui.label(RichText::new(fetching.join(t("common.list_separator"))).size(theme.font_size_small).color(theme.text_secondary()));
-                });
                 ui.horizontal(|ui| {
                     widgets::row_cell(ui, theme.cell_name_width, |ui| {
                         ui.label(RichText::new(t("inventory.drone_cargo")).size(theme.font_size_small).color(theme.text_muted()));
                     });
-                    ui.label(RichText::new(tn("inventory.units_count", drone.cargo_total as i64, &[])).size(theme.font_size_small).color(theme.text_secondary()));
+                    ui.label(RichText::new(tf("inventory.drone_cargo_rock", &[("n", &humanity_core::amount::mass_words(f64::from(drone.cargo_total)))])).size(theme.font_size_small).color(theme.text_secondary()));
                 });
             },
         );
@@ -2749,7 +2689,7 @@ pub(crate) fn after(ctx: &egui::Context, theme: &Theme, state: &mut GuiState, ac
     if let Some(bits) = acts.garden.clear_crop {
         state.homes.garden_pests.clear_pending = Some(bits);
     }
-    // (The drone manifest is built + launched in the per-asteroid mining modal, which
+    // (The drone is launched in the per-asteroid mining modal, which
     // sends the trip to the one judge, `GuiState.homes.home_acts`, companion play rung 2.)
     // Bridge the Short rest button to FoodSystem (a ten-minute nap).
     if acts.rest {
@@ -2829,7 +2769,6 @@ mod drone_row_tests {
             distance: 68.1,
         }];
         state.homes.drones = vec![GuiDrone {
-            manifest: vec![("iron_ore_0".into(), 10)],
             phase: "Outbound".into(),
             cargo_total: 0,
             phase_progress: 0.4,
@@ -2844,7 +2783,7 @@ mod drone_row_tests {
     /// never home, the asteroid cards ignore clicks while a drone is out, and
     /// the Keep mining box was reachable only through Maps. Stop turns Keep
     /// mining off (the main loop then clears the standing order), the trip in
-    /// the air still brings its ore home, and the row says so. Without Keep
+    /// the air still brings its rock home, and the row says so. Without Keep
     /// mining there is nothing to stop and no button.
     ///
     /// Seen red 2026-10-04 on the code before the button: "Stop is drawn".
@@ -2919,7 +2858,7 @@ mod drone_row_tests {
     /// unticked when the drone ended the order".
     #[test]
     fn keep_mining_unticks_when_the_drone_ends_the_order() {
-        let order = Some(("m12".to_string(), vec![("iron_ore_0".to_string(), 10)]));
+        let order = Some("m12".to_string());
         let mut gs = GuiState::default();
         gs.homes.auto_mine_enabled = true;
         gs.homes.prev_auto_mine_enabled = true;
@@ -3611,7 +3550,7 @@ fn mining_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, tree_f
             .color(theme.text_muted()),
         );
         ui.add_space(theme.spacing_xs);
-        // Asteroid CARDS: class swatch + name + distance + ore summary; click
+        // Asteroid CARDS: class swatch + name + kind + what is left; click
         // one to open its per-asteroid mining modal (matching the garden tiles).
         // As many across as fit at ASTEROID_CARD_LEAST points each, three at most (a fixed three
         // ran past a narrow column, 2026-12-19).

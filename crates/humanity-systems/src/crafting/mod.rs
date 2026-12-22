@@ -25,8 +25,8 @@ use humanity_core::hot_reload::data_store::DataStore;
 use crate::inventory::containers;
 use crate::inventory::Inventory;
 
-/// A crafting recipe parsed from CSV.
-#[derive(Debug, Clone, Serialize, Deserialize)]
+/// A crafting recipe: a row of recipes.csv, or one the refinery's table makes (`crate::refining`).
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
 pub struct Recipe {
     /// Unique recipe ID.
     pub id: String,
@@ -36,6 +36,10 @@ pub struct Recipe {
     pub inputs: Vec<(String, u32)>,
     /// Produced outputs: (item_id, quantity).
     pub outputs: Vec<(String, u32)>,
+    /// Parts of a whole item it also makes, each under 1: the 0.16 g of gold in five lumps of ore. They
+    /// are kept until they make a whole one (`refining::goods_of`).
+    #[serde(default)]
+    pub parts: Vec<(String, f64)>,
     /// Seconds to complete crafting.
     pub craft_time: f32,
     /// Required workstation type (None = hand-craftable).
@@ -57,9 +61,42 @@ pub struct Recipe {
     /// home's storage too, where that storage counts (tools.ron `at_home`).
     #[serde(default)]
     pub tools_at_home: Vec<String>,
+    /// What it does, in a line (recipes.csv `description`).
+    #[serde(default)]
+    pub description: String,
+    /// Not a craft of its own but a machine's choice of these: it runs the first whose inputs are on
+    /// hand (the refinery takes whichever rock there is). Empty for every ordinary recipe.
+    #[serde(default)]
+    pub one_of: Vec<String>,
+    /// What a machine on `one_of` says it waits for ("Asteroid Rock").
+    #[serde(default)]
+    pub one_of_words: String,
 }
 
 impl Recipe {
+    /// What a recipe makes, from the same pipe-separated list as its ingredients: whole things, and the
+    /// part under one of any amount written with decimals ("gold_beads_g:0.16").
+    pub fn parse_outputs(s: &str) -> (Vec<(String, u32)>, Vec<(String, f64)>) {
+        let (mut whole, mut parts) = (Vec::new(), Vec::new());
+        for pair in s.split('|') {
+            let (id, qty) = pair.split_once(':').map_or((pair.trim(), "1"), |(i, q)| (i.trim(), q.trim()));
+            if id.is_empty() {
+                continue;
+            }
+            let n = qty.parse::<f64>().ok().filter(|n| *n > 0.0 && *n <= f64::from(u32::MAX)).unwrap_or_else(|| {
+                log::warn!("recipes: {id}'s amount {qty:?} is not a number above 0, so 1 is used");
+                1.0
+            });
+            if n >= 1.0 {
+                whole.push((id.to_string(), n.floor() as u32));
+            }
+            if n.fract() > 0.0 {
+                parts.push((id.to_string(), n.fract()));
+            }
+        }
+        (whole, parts)
+    }
+
     /// Parse pipe-separated ingredient string like "iron_ore:2|coal:1".
     pub fn parse_ingredients(s: &str) -> Vec<(String, u32)> {
         if s.is_empty() {
@@ -90,9 +127,26 @@ impl Recipe {
 #[derive(Debug, Clone, Default)]
 pub struct RecipeRegistry {
     pub recipes: HashMap<String, Recipe>,
+    /// Recipes a changed setting took away, and the one a batch already under way finishes as
+    /// (`refining::RockBook::put_in`).
+    pub became: HashMap<String, String>,
 }
 
 impl RecipeRegistry {
+    /// The recipe a batch under way (or a machine's setting) is on, or the one it became.
+    pub fn running(&self, id: &str) -> Option<&Recipe> {
+        self.recipes.get(id).or_else(|| self.recipes.get(self.became.get(id)?))
+    }
+
+    /// What a machine set to the recipe `id` may start: the recipe, or each of a choice's in order.
+    pub fn choices(&self, id: &str) -> Vec<&Recipe> {
+        match self.running(id) {
+            Some(r) if !r.one_of.is_empty() => r.one_of.iter().filter_map(|o| self.recipes.get(o)).collect(),
+            Some(r) => vec![r],
+            None => Vec::new(),
+        }
+    }
+
     /// Find all recipes that can produce a given item.
     pub fn recipes_producing(&self, item_id: &str) -> Vec<&Recipe> {
         self.recipes
@@ -130,13 +184,15 @@ impl RecipeRegistry {
         let mut recipes = HashMap::new();
         for row in rows {
             let station = row.station_required.trim();
+            let (outputs, parts) = Recipe::parse_outputs(&row.outputs);
             recipes.insert(
                 row.id.clone(),
                 Recipe {
                     id: row.id,
                     name: row.name,
                     inputs: Recipe::parse_ingredients(&row.inputs),
-                    outputs: Recipe::parse_ingredients(&row.outputs),
+                    outputs,
+                    parts,
                     craft_time: row.craft_time_sec,
                     required_station: if station.is_empty() {
                         None
@@ -153,12 +209,12 @@ impl RecipeRegistry {
                     },
                     skill_level: row.skill_level,
                     category: row.category,
-                    tools: Vec::new(),
-                    tools_at_home: Vec::new(),
+                    description: row.description,
+                    ..Recipe::default()
                 },
             );
         }
-        Ok(Self { recipes })
+        Ok(Self { recipes, became: HashMap::new() })
     }
 
     /// Give every recipe the hand tools `rules` say it needs.
@@ -172,9 +228,7 @@ impl RecipeRegistry {
     }
 }
 
-/// One row of `recipes.csv` — the columns `RecipeRegistry` consumes (the
-/// category/description columns are still ignored; skill_required + skill_level
-/// are now parsed to drive skill XP + tech-unlock gating).
+/// One row of `recipes.csv`.
 #[derive(Debug, Deserialize)]
 struct RecipeRow {
     id: String,
@@ -193,6 +247,8 @@ struct RecipeRow {
     skill_required: String,
     #[serde(default)]
     skill_level: u32,
+    #[serde(default)]
+    description: String,
 }
 
 #[cfg(test)]
@@ -1117,7 +1173,7 @@ impl System for CraftingSystem {
                         || (inst_id.is_some() && c.machine_id.as_deref() == inst_id)
                 }) {
                     // Mid-batch: report real progress.
-                    if let Some(r) = recipes.recipes.get(&craft.recipe_id) {
+                    if let Some(r) = recipes.running(&craft.recipe_id) {
                         let pct = if r.craft_time > 0.0 {
                             ((1.0 - craft.time_remaining / r.craft_time) * 100.0).clamp(0.0, 99.0)
                         } else {
@@ -1131,12 +1187,12 @@ impl System for CraftingSystem {
                 // Switched off by its owner (companion play rung 2): a batch already under way
                 // finishes above (its inputs are spent), and no new one starts.
                 if off.is_some() {
-                    let recipe_name = recipes.recipes.get(&auto.recipe_id).map(|r| r.name.clone()).unwrap_or_default();
+                    let recipe_name = recipes.running(&auto.recipe_id).map(|r| r.name.clone()).unwrap_or_default();
                     let state = AutoState::SwitchedOff;
                     statuses.push(AutoLine { machine: inst_id.map(str::to_string), recipe: auto.recipe_id.clone(), recipe_name, state });
                     continue;
                 }
-                if recipes.recipes.contains_key(&auto.recipe_id) {
+                if recipes.running(&auto.recipe_id).is_some() {
                     auto_starts.push((machine, auto.recipe_id.clone(), auto.keep, inst_id.map(str::to_string)));
                 } else {
                     let state = AutoState::UnknownRecipe;
@@ -1144,11 +1200,20 @@ impl System for CraftingSystem {
                 }
             }
             for (machine, recipe_id, keep, inst_id) in auto_starts {
-                let recipe = recipes.recipes.get(&recipe_id).cloned();
-                let Some(recipe) = recipe else { continue };
+                // A machine with a choice (the refinery, and whichever rock there is) takes the first
+                // it has everything for.
+                let feed = containers::vessel_takes(world, data, machine);
+                let have = |id: &str| {
+                    containers::vessel_units(world, machine, id) + home_count(id) + fluids.map_or(0, |t| crate::fluids::tap_units(t, world, id))
+                };
+                let choices = recipes.choices(&recipe_id);
+                let ready = choices.iter().find(|r| r.inputs.iter().all(|(id, qty)| have(id) >= *qty));
+                let Some(recipe) = ready.or(choices.first()).map(|r| (*r).clone()) else { continue };
+                // Waiting, a choice speaks for all of it: "Refine Rock", waiting for "Asteroid Rock".
+                let choice = recipes.recipes.get(&recipe_id).filter(|r| !r.one_of.is_empty() && ready.is_none()).cloned();
                 // Authoritative check at consume time (not a stale snapshot):
                 // inputs present AND output space available. Failures report WHY.
-                let line = |state: AutoState| AutoLine { machine: inst_id.clone(), recipe: recipe.id.clone(), recipe_name: recipe.name.clone(), state };
+                let line = |state: AutoState| AutoLine { machine: inst_id.clone(), recipe: recipe.id.clone(), recipe_name: choice.as_ref().map_or_else(|| recipe.name.clone(), |c| c.name.clone()), state };
                 let blocked: Option<AutoState> = match world.get::<&Inventory>(player_e) {
                     Ok(inv) => {
                         // First missing input, by name, with the shortfall.
@@ -1157,14 +1222,13 @@ impl System for CraftingSystem {
                         // tap water, the tanks: never the backpack (BUG-150),
                         // and the line says where the machine looks, so logs in
                         // the backpack beside an idle sawmill are never a mystery.
-                        let feed = containers::vessel_takes(world, data, machine);
                         let missing = recipe.inputs.iter().find_map(|(id, qty)| {
-                            let have = containers::vessel_units(world, machine, id)
-                                + home_count(id)
-                                + fluids.map_or(0, |t| crate::fluids::tap_units(t, world, id));
+                            let have = have(id);
                             (have < *qty).then(|| {
-                                let name = item_registry
-                                    .and_then(|r| r.items.get(id).map(|d| d.name.clone()))
+                                let name = choice
+                                    .as_ref()
+                                    .map(|c| c.one_of_words.clone())
+                                    .or_else(|| item_registry.and_then(|r| r.items.get(id).map(|d| d.name.clone())))
                                     .unwrap_or_else(|| id.clone());
                                 let in_drum = feed.as_ref().is_some_and(|f| f.takes(id));
                                 AutoState::Waiting { item: id.clone(), name, short: qty - have, in_drum }
@@ -1248,7 +1312,7 @@ impl System for CraftingSystem {
                     .ok()
                     .map(|i| i.0.clone());
                 self.active_crafts.push(ActiveCraft {
-                    recipe_id,
+                    recipe_id: recipe.id.clone(),
                     time_remaining: recipe.craft_time.max(0.01),
                     crafter: machine,
                     auto: true,
@@ -1267,7 +1331,7 @@ impl System for CraftingSystem {
         if let Some(recipes) = recipe_registry {
             let requests: Vec<_> = self.pending_requests.drain(..).collect();
             for request in requests {
-                let recipe = match recipes.recipes.get(&request.recipe_id) {
+                let recipe = match recipes.recipes.get(&request.recipe_id).filter(|r| r.one_of.is_empty()) {
                     Some(r) => r.clone(),
                     None => {
                         log::warn!("Unknown recipe: {}", request.recipe_id);
@@ -1564,6 +1628,12 @@ impl System for CraftingSystem {
                 continue;
             }
             craft.pause_notified = false;
+            // A machine set faster (Settings > Gameplay > Machine speed) finishes at its new speed.
+            // A dish's or a preserve's time is its procedure's own, never cut.
+            let own_time = craft.cook.is_some() || craft.preserve.is_some();
+            if let Some(r) = recipe_registry.and_then(|r| r.running(&craft.recipe_id)).filter(|_| !own_time) {
+                craft.time_remaining = craft.time_remaining.min(r.craft_time.max(0.01));
+            }
             craft.time_remaining -= sdt;
             if craft.time_remaining <= 0.0 {
                 completed.push(i);
@@ -1576,7 +1646,7 @@ impl System for CraftingSystem {
             let mut craft = self.active_crafts.remove(i);
 
             if let Some(recipes) = recipe_registry {
-                if let Some(recipe) = recipes.recipes.get(&craft.recipe_id) {
+                if let Some(recipe) = recipes.running(&craft.recipe_id) {
                     // NOTHING IS LOST (2026-09-25). A finished craft whose
                     // outputs will not fit the backpack WAITS for room, with
                     // one notice, instead of being added with the overflow
@@ -1768,6 +1838,9 @@ impl CraftingSystem {
         // How a preserving procedure came out (preserving rung 1); None for every other craft.
         preserve: Option<&crate::preserving::PreserveResult>,
     ) {
+        // Its whole goods, and a whole one of anything its parts have now come to.
+        let full = crate::refining::goods_of(data, recipe);
+        let recipe = full.as_ref();
         let graded = Self::deliver_goods(world, data, recipe, target, pad, item_registry, vehicle_kits, to_storage, overflow_home, say, rng, cook, preserve);
         match cook {
             // A burnt dish made nothing: no quest counts it, but the cook still practised.

@@ -1,0 +1,125 @@
+// WHAT ROCK IS MADE OF, and what the refinery makes of it (docs/design/ore-to-parts.md sections 4.1
+// and 4.2). Read by crates/humanity-systems/src/refining.rs, disk first, else the copy built into the
+// exe. Edit it here; no code.
+//
+// An asteroid is not ore: it is rock, and every tonne of a kind holds the same small share of
+// everything. A drone brings home that rock by weight (data/asteroids/belt.ron says which asteroid is
+// which kind), and the refinery turns it into metals, water, carbon, sulfur and slag.
+//
+// WHERE THE GRAMS COME FROM. The stony and carbonaceous kinds: Lodders 2021, Table 1 (Space Science
+// Reviews 217:44; the accepted manuscript, https://par.nsf.gov/servlets/purl/10642789, read
+// 2026-12-22), columns H (the richest common stony kind) and CM. Its figures are parts per million by
+// mass, which is grams in a tonne. The metallic kind: an average iron meteorite (Sanchez et al. 2021,
+// Table 5; docs/reference/research/2026-11-13-slag/A-composition-and-extraction.md, entry A5). The
+// whole table, with the other kinds: docs/reference/research/2026-12-22-ore-and-printing/.
+//
+// WHERE THE DENSITIES COME FROM. Carry 2012, "Density of asteroids" (Planetary and Space Science 73;
+// https://arxiv.org/pdf/1203.4336, read 2026-12-22), Table 3, the column of densities known to better
+// than 20%: S 2.72, C 1.33, and for the metallic kind Xk 4.22, which the paper sets beside stony-iron
+// and iron meteorites. They are for a whole asteroid with the gaps in it, so they are lower than the
+// rock's own (data/materials.csv, the same paper's Table 2).
+//
+// An icy kind waits until a source for what icy rock holds has been read.
+(
+    kinds: [
+        (
+            id: "stony",
+            // The spectral class astronomers give an asteroid of this kind.
+            class: "S",
+            // What it is called on the map and in the Mining panel (data/i18n/en.json).
+            words: "mining.rock.stony",
+            // The rock itself, counted in grams (data/items.csv).
+            item: "rock_stony_g",
+            // Tonnes in a cubic metre of the asteroid.
+            density_t_m3: 2.72,
+            // Its recipes: ids and names. `light` is the second setting, for the light metals too.
+            recipe: ("refine_stony", "Refine Stony Rock"),
+            light: Some(("refine_stony_light", "Refine Stony Rock and Its Light Metals")),
+            // Grams of each element in a tonne.
+            holds: {
+                "H": 800.0, "C": 2350.0, "N": 34.0, "O": 337400.0, "Na": 6100.0, "Mg": 139400.0, "Al": 11100.0,
+                "Si": 170400.0, "P": 1190.0, "S": 20000.0, "Cl": 87.0, "K": 760.0, "Ca": 12400.0, "Ti": 630.0,
+                "V": 72.0, "Cr": 3500.0, "Mn": 2340.0, "Fe": 271500.0, "Co": 805.0, "Ni": 17100.0, "Cu": 90.0,
+                "Zn": 47.0, "Ag": 0.06, "Sn": 0.39, "Pt": 1.58, "Au": 0.22, "Pd": 0.845, "Ir": 0.76,
+            },
+        ),
+        (
+            id: "carbonaceous",
+            class: "C",
+            words: "mining.rock.carbonaceous",
+            item: "rock_carbon_g",
+            density_t_m3: 1.33,
+            recipe: ("refine_carbon", "Refine Carbonaceous Rock"),
+            light: Some(("refine_carbon_light", "Refine Carbonaceous Rock and Its Light Metals")),
+            holds: {
+                "H": 11500.0, "C": 23200.0, "N": 1120.0, "O": 424100.0, "Na": 4000.0, "Mg": 119000.0, "Al": 11400.0,
+                "Si": 132000.0, "P": 980.0, "S": 30000.0, "Cl": 470.0, "K": 410.0, "Ca": 12000.0, "Ti": 610.0,
+                "V": 72.0, "Cr": 3090.0, "Mn": 1700.0, "Fe": 211000.0, "Co": 560.0, "Ni": 12500.0, "Cu": 129.0,
+                "Zn": 177.0, "Ag": 0.13, "Sn": 0.93, "Pt": 1.1, "Au": 0.152, "Pd": 0.63, "Ir": 0.59,
+            },
+        ),
+        (
+            id: "metallic",
+            class: "M",
+            words: "mining.rock.metallic",
+            item: "rock_metal_g",
+            density_t_m3: 4.22,
+            recipe: ("refine_metal", "Refine Metallic Rock"),
+            // No light setting: there is no aluminium, titanium or chromium in it to take.
+            light: None,
+            holds: {
+                "Fe": 906000.0, "Co": 5000.0, "Ni": 79000.0, "Cu": 150.0, "Pt": 28.8, "Au": 0.6, "Pd": 2.6, "Ir": 14.0,
+            },
+        ),
+    ],
+    refinery: (
+        // The machine (data/machines/catalog.ron `refinery`), and what it runs by itself: whichever
+        // rock is on hand.
+        station: "refinery_0",
+        any_rock: ("refine_rock", "Refine Rock"),
+        any_rock_words: "Asteroid Rock",
+        about: "Takes rock apart: water, carbon and sulfur first, then the metals; what is left is slag.",
+        about_light: "The same, and then the oxygen is taken out of the slag with electricity, which frees the aluminium, titanium and chromium.",
+        skill: "metallurgy",
+        skill_level: 1,
+        // One batch, and what the machine really gets through in an hour (section 4.2, proposed: 1 MWh a
+        // tonne at the machine's 10 kW). The Realistic level of Settings > Gameplay > Machine speed runs
+        // it at that; the Simplified one runs it as many times faster as data/gameplay/levels.json says,
+        // and gives the light metals too, in the same time.
+        batch_kg: 5.0,
+        kg_an_hour: 10.0,
+        // The light metals' own hours: taking all the oxygen out of a tonne of rock is about 34 MWh with
+        // the best measured cell (docs/reference/findings/2026-12-22-real-ore-and-printing.md), at 10 kW.
+        light_kg_an_hour: 0.294,
+        // What comes out: an element, the item it is poured or packed as, and how many grams of that item
+        // one gram of the element makes. Hydrogen leaves as water: one gram binds 7.936 of oxygen
+        // (computed from the atomic weights).
+        takes: [
+            (element: "Fe", item: "iron_beads_g"),
+            (element: "Ni", item: "nickel_beads_g"),
+            (element: "H", item: "water_purified_0", makes: 8.936),
+            (element: "C", item: "graphite_g"),
+            (element: "S", item: "sulfur_0"),
+            (element: "Cu", item: "copper_beads_g"),
+            (element: "Sn", item: "tin_beads_g"),
+            (element: "Pt", item: "platinum_beads_g"),
+            (element: "Au", item: "gold_beads_g"),
+            (element: "Ag", item: "silver_beads_g"),
+        ],
+        takes_light: [
+            (element: "Al", item: "aluminum_beads_g"),
+            (element: "Cr", item: "chromium_beads_g"),
+            (element: "Ti", item: "titanium_beads_g"),
+        ],
+        // Everything the refinery does not take stays in the slag, as an oxide where it is one: grams of
+        // oxygen each gram of the element holds there (computed from the atomic weights: SiO2, MgO, Al2O3,
+        // CaO, Na2O, K2O, TiO2, Cr2O3, MnO, P2O5). The rest of the rock's oxygen goes to the ship's air,
+        // with the nitrogen.
+        slag: "slag_g",
+        slag_oxygen: {
+            "Si": 1.1393, "Mg": 0.6583, "Al": 0.8894, "Ca": 0.3992, "Na": 0.3480, "K": 0.2046, "Ti": 0.6685,
+            "Cr": 0.4615, "Mn": 0.2912, "P": 1.2913,
+        },
+        gases: ["N", "O"],
+    ),
+)

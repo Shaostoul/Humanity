@@ -122,11 +122,12 @@ pub(super) fn drone(ui: &mut Ui, theme: &Theme, view: &HomeView, sends: &mut Vec
     });
     ui.add_space(theme.spacing_xs);
     let back = d.back_at.map(|at| when(at, view)).unwrap_or_default();
+    let kg = |grams: u32| humanity_core::amount::mass_words(f64::from(grams));
     let place = match d.phase {
         DronePhaseView::Docked => tf("your_home.drone_docked", &[("pct", &format!("{:.0}", d.pack_pct))]),
         DronePhaseView::Outbound => tf("your_home.drone_outbound", &[("target", &d.target), ("when", &back)]),
         DronePhaseView::Mining => tf("your_home.drone_mining", &[("target", &d.target), ("when", &back)]),
-        DronePhaseView::Returning => tf("your_home.drone_returning", &[("cargo", &d.cargo), ("cap", &d.capacity), ("when", &back)]),
+        DronePhaseView::Returning => tf("your_home.drone_returning", &[("cargo", &kg(d.cargo)), ("cap", &kg(d.capacity)), ("when", &back)]),
     };
     ui.horizontal(|ui| {
         level::show(ui, theme, Shape::Battery, Vec2::new(theme.touch_target * 1.4, theme.touch_target * 0.6), d.pack_pct, 100.0, theme.success());
@@ -139,7 +140,7 @@ pub(super) fn drone(ui: &mut Ui, theme: &Theme, view: &HomeView, sends: &mut Vec
             // Keep mining off, through the one judge as the Mining panel's Stop. A new trip is the
             // Mining panel's for now: it needs the asteroids, which the view does not carry.
             if widgets::Button::secondary(t("your_home.keep_mining_stop")).hint("your_home.keep_mining_stop_hint").show(ui, theme) {
-                sends.push(Act::KeepMining { order: None });
+                sends.push(Act::KeepMining { target: None });
             }
         });
     }

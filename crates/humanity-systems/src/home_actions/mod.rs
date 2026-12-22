@@ -50,7 +50,7 @@
 //! 3. **What.** Every machine named is this home's ([`home_machine`]: the ship's machines merged into
 //!    every household's layout are not) and takes this control, and the target makes sense: a recipe of
 //!    the machine's own station, a keep within [`MAX_KEEP`], a setpoint within the type's range, a known
-//!    asteroid and a manifest the hold carries. The same checks decide what [`enforce`] may put back.
+//!    asteroid. The same checks decide what [`enforce`] may put back.
 //! 4. **Already true?** Then it is done and nothing changes (section 4.6: "never a refusal").
 //! 5. **Fresh.** Refused ONCE when another device changed the same target since the view the press was
 //!    made on (`seen_v`), saying what it is now and when; pressing again applies it (section 4.6).
@@ -117,15 +117,10 @@ pub const MAX_BUCKETS: usize = 1024;
 /// The most answers kept for resends at once. The owner's bucket already holds them to about 610 in
 /// ten minutes; this bounds them whatever the bucket says.
 pub const MAX_ANSWERS: usize = 1024;
-/// The most ores one trip's manifest lists.
-pub const MAX_MANIFEST: usize = 16;
 
 /// Whoever is at this computer: on the desktop the home and every sender are the person at it. Rung 4
 /// gives a server's home its plot's owner, and rung 6 each socket its signed-in key.
 pub const THIS_COMPUTER: &str = "this_computer";
-
-/// A drone trip: (asteroid id, manifest of (ore item id, units)).
-pub type Order = (String, Vec<(String, u32)>);
 
 // ── The actions ─────────────────────────────────────────────────────────────────────────────
 
@@ -150,11 +145,11 @@ pub enum Act {
     Power { machines: Machines, on: bool },
     /// The heaters' thermostats at `celsius`.
     Setpoint { machines: Machines, celsius: f32 },
-    /// The drone out on this trip (or waiting at its dock for a trip's charge for it), and Keep mining
-    /// it after each delivery or not.
-    DroneTrip { target: String, manifest: Vec<(String, u32)>, keep: bool },
-    /// The drone's standing order: this trip again after each delivery, or none.
-    KeepMining { order: Option<Order> },
+    /// The drone out to this asteroid for a load of its rock (or waiting at its dock for a trip's
+    /// charge for it), and back there after each delivery or not.
+    DroneTrip { target: String, keep: bool },
+    /// The drone's standing order: back to this asteroid after each delivery, or none.
+    KeepMining { target: Option<String> },
 }
 
 /// One press (section 4.3): its id, the view version it was pressed on and what it sets. `seen_v`
@@ -213,8 +208,8 @@ pub enum Reason {
     NoSuchAsteroid { target: String },
     /// The drone is out on another trip (one drone per home).
     DroneBusy { target: String },
-    /// The action is malformed: nothing named, a field past its cap, a number that is not one, a
-    /// manifest the hold or the asteroid cannot carry. The pages never send one.
+    /// The action is malformed: nothing named, a field past its cap, a number that is not one.
+    /// The pages never send one.
     BadShape,
     /// Too many actions too fast; it goes again in a moment.
     RateLimited,
@@ -459,8 +454,8 @@ fn makes_ok(world: &hecs::World, recipes: Option<&RecipeRegistry>, e: hecs::Enti
     if recipe.is_empty() || recipe.len() > MAX_ID_LEN {
         return Err(Reason::BadShape);
     }
-    // The keep watches the recipe's first output (crafting::auto_lines).
-    let item = recipes.and_then(|r| r.recipes.get(recipe)?.outputs.first()).map_or("", |(id, _)| id.as_str());
+    // The keep watches the recipe's first output (crafting::auto_lines), a choice's by its first.
+    let item = recipes.and_then(|r| r.choices(recipe).first()?.outputs.first()).map_or("", |(id, _)| id.as_str());
     let max = max_keep(item);
     if keep.is_some_and(|k| k == 0 || k > max) {
         return Err(Reason::KeepOutOfRange { item: item.to_string(), max });
@@ -670,19 +665,19 @@ fn what(world: &hecs::World, data: &DataStore, act: &Act) -> Result<Plan, Reason
             let targets = ms.iter().map(|(_, id)| format!("setpoint/{id}")).collect();
             Ok(Plan { machines: ms, targets })
         }
-        Act::DroneTrip { target, manifest, .. } => {
-            trip_makes_sense(world, target, manifest)?;
+        Act::DroneTrip { target, .. } => {
+            known_asteroid(world, target)?;
             // One drone per home: out on another trip, it cannot take this one.
             if let Some((_, d)) = world.query::<(hecs::Entity, &Drone)>().iter().next() {
-                if d.target != *target || d.manifest != *manifest {
+                if d.target != *target {
                     return Err(Reason::DroneBusy { target: d.target.clone() });
                 }
             }
             Ok(Plan { machines: Vec::new(), targets: vec!["drone/trip".into(), "drone/keep".into()] })
         }
-        Act::KeepMining { order } => {
-            if let Some((target, manifest)) = order {
-                trip_makes_sense(world, target, manifest)?;
+        Act::KeepMining { target } => {
+            if let Some(target) = target {
+                known_asteroid(world, target)?;
             }
             Ok(Plan { machines: Vec::new(), targets: vec!["drone/keep".into()] })
         }
@@ -735,27 +730,20 @@ fn no_control(world: &hecs::World, e: hecs::Entity) -> Reason {
     Reason::NoSuchControl { machine: world.get::<&MachineType>(e).map(|m| m.0.clone()).unwrap_or_default() }
 }
 
-/// A trip the drone can fly: a known asteroid, and a manifest of its ores the hold carries.
-fn trip_makes_sense(world: &hecs::World, target: &str, manifest: &[(String, u32)]) -> Result<(), Reason> {
-    if target.is_empty() || target.len() > MAX_ID_LEN || manifest.is_empty() || manifest.len() > MAX_MANIFEST {
+/// A trip the drone can fly: one to an asteroid that is there.
+fn known_asteroid(world: &hecs::World, target: &str) -> Result<(), Reason> {
+    if target.is_empty() || target.len() > MAX_ID_LEN {
         return Err(Reason::BadShape);
     }
-    let total: u64 = manifest.iter().map(|(_, n)| u64::from(*n)).sum();
-    if manifest.iter().any(|(ore, n)| *n == 0 || ore.is_empty() || ore.len() > MAX_ID_LEN) || total > u64::from(crate::mining::DRONE_CAPACITY) {
-        return Err(Reason::BadShape);
-    }
-    let Some((_, rock)) = world.query::<(hecs::Entity, &AsteroidBody)>().iter().find(|(_, a)| a.id == target).map(|(e, a)| (e, a.clone())) else {
+    if !world.query::<&AsteroidBody>().iter().any(|a| a.id == target) {
         return Err(Reason::NoSuchAsteroid { target: target.to_string() });
-    };
-    if manifest.iter().any(|(ore, _)| !rock.ores.iter().any(|(o, _)| o == ore)) {
-        return Err(Reason::BadShape);
     }
     Ok(())
 }
 
-/// The drone's commission waiting for its next tick.
-fn commission(data: &DataStore) -> Option<Order> {
-    data.get::<Mutex<Option<Order>>>("commission_drone").and_then(|m| m.lock().ok().and_then(|s| s.clone()))
+/// The asteroid the drone is commissioned to, waiting for its next tick.
+fn commission(data: &DataStore) -> Option<String> {
+    data.get::<Mutex<Option<String>>>("commission_drone").and_then(|m| m.lock().ok().and_then(|s| s.clone()))
 }
 
 /// Step 4: is the target already what the action asks?
@@ -765,14 +753,13 @@ fn already_true(world: &hecs::World, data: &DataStore, act: &Act, plan: &Plan) -
         Act::Makes { .. } => each(|c, a| matches!(a, Act::Makes { recipe, keep, .. } if c.makes.as_ref().is_some_and(|(r, k)| r == recipe && k == keep))),
         Act::Power { .. } => each(|c, a| matches!(a, Act::Power { on, .. } if c.on == Some(*on))),
         Act::Setpoint { .. } => each(|c, a| matches!(a, Act::Setpoint { celsius, .. } if c.setpoint.is_some_and(|(s, _, _)| s == *celsius))),
-        Act::DroneTrip { target, manifest, keep } => {
-            let order: Order = (target.clone(), manifest.clone());
-            let flying = world.query::<(hecs::Entity, &Drone)>().iter().next().is_some_and(|(_, d)| d.target == *target && d.manifest == *manifest);
-            let held = crate::mining::unit(data).and_then(|u| u.held).as_ref() == Some(&order);
-            let out = flying || held || commission(data).as_ref() == Some(&order);
-            out && crate::mining::standing_order(data) == keep.then_some(order)
+        Act::DroneTrip { target, keep } => {
+            let flying = world.query::<&Drone>().iter().next().is_some_and(|d| d.target == *target);
+            let waiting = crate::mining::unit(data).and_then(|u| u.waiting_for).as_ref() == Some(target);
+            let out = flying || waiting || commission(data).as_ref() == Some(target);
+            out && crate::mining::standing_order(data) == keep.then(|| target.clone())
         }
-        Act::KeepMining { order } => crate::mining::standing_order(data) == *order,
+        Act::KeepMining { target } => crate::mining::standing_order(data) == *target,
     }
 }
 
@@ -802,14 +789,13 @@ fn apply(host: &mut Host, world: &mut hecs::World, data: &DataStore, act: &Act, 
         }
     }
     match act {
-        Act::DroneTrip { target, manifest, keep } => {
-            let order: Order = (target.clone(), manifest.clone());
-            if let Some(Ok(mut slot)) = data.get::<Mutex<Option<Order>>>("commission_drone").map(|m| m.lock()) {
-                *slot = Some(order.clone());
+        Act::DroneTrip { target, keep } => {
+            if let Some(Ok(mut slot)) = data.get::<Mutex<Option<String>>>("commission_drone").map(|m| m.lock()) {
+                *slot = Some(target.clone());
             }
-            crate::mining::set_standing_order(data, keep.then_some(order));
+            crate::mining::set_standing_order(data, keep.then(|| target.clone()));
         }
-        Act::KeepMining { order } => crate::mining::set_standing_order(data, order.clone()),
+        Act::KeepMining { target } => crate::mining::set_standing_order(data, target.clone()),
         _ => {}
     }
 }

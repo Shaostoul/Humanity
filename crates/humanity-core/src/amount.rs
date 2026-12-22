@@ -46,6 +46,16 @@ pub fn amount(item_id: &str, n: impl Into<u64>) -> String {
     if in_grams(item_id) { mass_words(n as f64) } else { grouped(n) }
 }
 
+/// An amount that may hold a part of one, beside its name: "1.4 kg", "0.8 mg", "x1.25" (a batch of the
+/// refinery makes a thousandth of a gram of gold).
+pub fn badge_part(item_id: &str, n: f64) -> String {
+    if in_grams(item_id) {
+        return mass_words(n);
+    }
+    let hundredths = (n.max(0.0) * 100.0).round() / 100.0;
+    if hundredths.fract() == 0.0 { badge(item_id, hundredths as u64) } else { format!("x{hundredths}") }
+}
+
 /// An amount in a box a person can edit: the same words when they say it exactly, else every gram
 /// ("3,540 g", where the words would round it to 3.5 kg), so an amount left alone is unchanged.
 pub fn exact(item_id: &str, n: u32) -> String {
