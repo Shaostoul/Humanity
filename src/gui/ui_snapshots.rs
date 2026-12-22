@@ -8947,10 +8947,10 @@ fn corners_frame_on(ctx: &egui::Context, theme: &mut Theme, state: &mut GuiState
     crate::gui::dispatch::draw_tool_page(ctx, page, theme, state);
 }
 
-/// The four corners on the TV over Notes: Life lit top left with the clock on its end, System top
-/// right with the WIP badge, Play bottom left with its pages as buttons in its section and the door on
-/// its end (navigation-redesign.md 13.18, 2026-12-20), Society and the chat button bottom right, the
-/// one-row bar between the top two.
+/// The four corners on the TV over Notes, every page of each realm a button in its section
+/// (navigation-redesign.md 13.22, 2026-12-21): Life lit top left, Notes marked, with Back, Forward and
+/// the clock on its end; System top right ending in More, with the WIP badge; Play bottom left with the
+/// door; Society bottom right with the chat button.
 #[test]
 #[ignore = "GPU snapshot; run via `just snapshots`"]
 fn snapshot_corners() {
@@ -8985,30 +8985,34 @@ fn snapshot_corners_wip() {
     });
 }
 
+/// The Dev page with the pages folded into it (navigation-redesign.md 13.23, 2026-12-21, the operator:
+/// "Fold them all"): the strip under the top bar with a button for each, Dev marked in System's grey.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots`"]
+fn snapshot_corners_dev() {
+    render_page_png("corners_dev", 1280, 720, |ctx, theme, state| corners_frame_on(ctx, theme, state, crate::gui::GuiPage::Dev, None));
+}
+
+/// The four corners on the TV with "Icon and text" chosen for their buttons (13.23; the icons alone
+/// are the look with nothing chosen, `corners.png`).
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots`"]
+fn snapshot_corners_names() {
+    render_page_png("corners_names", 2560, 1440, |ctx, theme, state| {
+        state.shell.nav.corner_display = Some(crate::gui::NavDisplayMode::Both);
+        corners_frame(ctx, theme, state, None);
+    });
+}
+
 /// Play's corner and its pages as buttons in its section (navigation-redesign.md 13.18), over the
 /// first of them on the TV: Play's corner the same button as Life's, its triangle and word (the
 /// operator, 2026-12-20: "Play should probably still be a button, like life, system, and society"),
-/// then its pages in the file's order, the page on screen marked in Play's green, then the door.
-/// (In a list beside its corner until the morning of 2026-12-20, then in place of its word until
-/// that evening.) Play holds four on the snapshot's thread (`play_holding`), and its number takes
-/// them in whatever the file says (realm_buttons.rs `set_up_to_here`); at 16 it takes in Life's
-/// and Society's too, their icons alone for want of room, so the picture shows a right-hand
-/// corner's row standing before its corner as well.
+/// then its pages in the file's order, the page on screen (Avatar, Play's own page, which its corner
+/// opens) marked in Play's green, then the door.
 #[test]
 #[ignore = "GPU snapshot; run via `just snapshots`"]
 fn snapshot_corners_play_buttons() {
-    use crate::gui::navigation::{self, Corner};
-    use crate::gui::pages::menu::realm_buttons;
-    // Play holding four (the file's number as it comes), its own pages first: Play's lane folds them
-    // into one page, which opens at once and shows no buttons (realm_buttons.rs `play_holding`).
-    let held = realm_buttons::play_holding(4);
-    let play = held.realms.iter().find(|r| r.corner == Corner::BottomLeft).expect("Play");
-    let under = play.groups[0].items[0].page;
-    navigation::set_menu_here(Some(std::sync::Arc::new(held)));
-    realm_buttons::set_up_to_here(Some(16));
-    render_page_png("corners_play_buttons", 2560, 1440, |ctx, theme, state| corners_frame_on(ctx, theme, state, under, None));
-    realm_buttons::set_up_to_here(None);
-    navigation::set_menu_here(None);
+    render_page_png("corners_play_buttons", 2560, 1440, |ctx, theme, state| corners_frame_on(ctx, theme, state, crate::gui::GuiPage::Avatar, None));
 }
 
 /// The four corners with their words slanted at 45 degrees (`"label_style": "diagonal"`, question 1

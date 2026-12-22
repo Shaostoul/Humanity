@@ -90,6 +90,10 @@ struct CameraUniforms {
     // point of a ring's axis nearest the camera (render frame), w = 1 while the camera is inside a
     // ring of the world ship; row 1 = the axis's direction. 80-fragment-shared.wgsl `key_light_dir`.
     ring_light: array<vec4<f32>, 2>,
+    // THE LAMPS' REACH (2026-12-22; renderer/light.rs `reach_rows`): one box round every scene
+    // light's range, row 0 = its centre, w = 1 while it holds, row 1 = its half size. A fragment
+    // outside it leaves the light loop out (80-fragment-shared.wgsl `frag_tail`).
+    lamp_reach: array<vec4<f32>, 2>,
 };
 
 @group(0) @binding(0) var<uniform> camera: CameraUniforms;

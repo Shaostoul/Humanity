@@ -1,0 +1,412 @@
+//! THE FAR HOMES (ship generator rung 3b, 2026-12-22, docs/design/ship-generator.md section 9): every
+//! plot of the world ship too far away to be drawn as itself shows its home and garden from straight
+//! above, on the ring's floor. A steel ship's ring has 18,144 cells and stands about a dozen homes;
+//! until this rung the rest of it was grass.
+//!
+//! WHAT RUNS WHERE. A worker thread reads the ship's files, deals every cell its garden
+//! (`humanity_ship::plot_floor`) and draws each garden once from above (`humanity_ship::plot_bake`)
+//! out of the same parts the near plots are drawn from: the design's shell as a neighbour's, its
+//! garden plan's ground, beds and plants (`plot_gardens`, `plant_pass::build_group`). The frame that
+//! finds it done uploads the pictures and binds each ring floor's table; until then the floor is
+//! grass. Each frame after that costs nothing here: the shader reads three layers of one picture at
+//! each pixel of the floor (`ship_homes`, 90-fragment-main.wgsl).
+//!
+//! BUDGET (stated before it was built): 4.2 MB of video memory a garden at 512 texels a side, six or
+//! so gardens; under 0.15 ms a frame of shading; nothing sent, saved or kept across runs.
+
+use std::collections::{BTreeMap, BTreeSet, HashMap};
+use std::path::{Path, PathBuf};
+use std::sync::{mpsc, Arc};
+use std::time::{Duration, Instant};
+
+use glam::Vec3;
+use humanity_core::vertex::Vertex;
+use humanity_ship::drums::Drums;
+use humanity_ship::gardens::GardenPlan;
+use humanity_ship::home_structure::{glass_roof_glazing, HomeStructure, GLASS_ROOF_RGBA};
+use humanity_ship::home_variety::Recipe;
+use humanity_ship::plot_bake::{bake, srgb_to_linear, Ground, Lamp, Level, Paint, Sheet};
+use humanity_ship::plot_floor::{Deal, Picture, PlotFloor};
+use humanity_ship::ring_plots;
+use humanity_ship::ship_gen::{self, GenData};
+use humanity_ship::ship_looks::{Pattern, ShipLooks};
+use humanity_ship::ship_structure::HomeDesign;
+use humanity_systems::grow_machines::GrowMedium;
+use humanity_terrain::plant_mesh::PlantVisualRegistry;
+
+use crate::assets::GltfCpuMesh;
+use crate::engine::plot_gardens::{self, Bed};
+use crate::engine::state::EngineState;
+use crate::engine::zone_view::ZoneViewState;
+use crate::renderer::plot_pictures::PlotPictures;
+
+/// How often, at most, the pictures are drawn again: after a file they come from changes, and all
+/// the time with reuse switched off (a bake takes a worker a few seconds).
+const AGAIN: Duration = Duration::from_secs(10);
+
+/// The look of the bare ground inside a cell, which is the ring floor's own (looks.ron).
+const GRASS: &str = "soil_on_steel_deck";
+/// How much of a mottled look its second colour covers, seen from far away.
+const SECOND_SHARE: f32 = 0.3;
+/// How rough a wall or a roof, a glass pane and a leaf are from above.
+const WALL_ROUGH: f32 = 0.7;
+const GLASS_ROUGH: f32 = 0.08;
+const LEAF_ROUGH: f32 = 0.85;
+
+/// What the worker makes them from, besides the files.
+struct Inputs {
+    data_dir: PathBuf,
+    /// Each crop's own ground per plant, m2 (data/plants.csv).
+    ground_each: HashMap<String, Option<f32>>,
+    media: Vec<GrowMedium>,
+}
+
+/// What it makes: each ring's table and every garden's picture, smaller copies included.
+struct Baked {
+    floors: Vec<PlotFloor>,
+    pictures: Vec<Vec<Level>>,
+    names: Vec<Picture>,
+    ms: f64,
+}
+
+/// The far homes' memory between frames (`ZoneViewState::far`).
+#[derive(Default)]
+pub(crate) struct FarPlots {
+    working: Option<mpsc::Receiver<Result<Baked, String>>>,
+    // reuse: site: the far homes' pictures and tables, tagged with the stamp of every file they come
+    // from (`files_stamp`); with the switch off they are baked again on the worker as soon as the
+    // last bake is `AGAIN` old, the rule's schedule form.
+    ready: Option<(Vec<PlotFloor>, PlotPictures)>,
+    /// The files' stamp the pictures (or the bake at work) were made from, and when it started.
+    made_from: Option<(u64, Instant)>,
+    checked: Option<Instant>,
+    /// The floor materials that carry the present pictures.
+    bound: BTreeSet<usize>,
+    /// For the probe report: how many pictures, their memory, how long the bake took, and why it
+    /// failed.
+    pub report: FarReport,
+}
+
+#[derive(Default, Clone)]
+pub(crate) struct FarReport {
+    pub pictures: usize,
+    pub bytes: u64,
+    pub bake_ms: f64,
+    pub error: Option<String>,
+}
+
+/// The probe report's line (`zone_view::probe_json`).
+pub(crate) fn probe_json(r: &FarReport) -> serde_json::Value {
+    serde_json::json!({ "pictures": r.pictures, "vram_bytes": r.bytes, "bake_ms": r.bake_ms, "error": r.error })
+}
+
+/// The look-material id of ring \`i\`'s floor, whose material carries that ring's table: the look's own
+/// id, a '#', and the ring. \`look_of\` takes it off again.
+pub(crate) fn ring_floor_id(material: &str, ring: usize) -> String {
+    format!("{material}#{ring}")
+}
+
+/// The look a look-material id names.
+pub(crate) fn look_of(id: &str) -> &str {
+    id.split('#').next().unwrap_or(id)
+}
+
+fn ring_of(id: &str) -> Option<usize> {
+    id.split_once('#')?.1.parse().ok()
+}
+
+/// A stamp of the files the pictures are made from: the ship's own (`ship`, the zone view's stamp)
+/// and every garden, recipe and catalog beside them.
+fn files_stamp(data_dir: &Path, ship: u64) -> u64 {
+    use std::hash::{Hash, Hasher};
+    let mut h = std::collections::hash_map::DefaultHasher::new();
+    ship.hash(&mut h);
+    let mut paths: Vec<PathBuf> = ["plants_visual.ron", "plants.csv", "garden/grow_media.ron", "world/showcase.ron"].iter().map(|p| data_dir.join(p)).collect();
+    for dir in ["homes/gardens", "homes/variety"] {
+        let mut here: Vec<PathBuf> = std::fs::read_dir(data_dir.join(dir)).into_iter().flatten().flatten().map(|e| e.path()).collect();
+        here.sort();
+        paths.extend(here);
+    }
+    for p in paths {
+        p.hash(&mut h);
+        if let Ok(m) = std::fs::metadata(&p) {
+            m.len().hash(&mut h);
+            m.modified().ok().hash(&mut h);
+        }
+    }
+    h.finish()
+}
+
+/// The frame's step, while the world ship is drawn in its materials look (`ship_stamp` its files'):
+/// start a bake when there is none or its files changed, and take a finished one.
+pub(crate) fn step(state: &mut EngineState, ship_stamp: u64) {
+    let far = &state.zone_view.far;
+    let due = far.checked.is_none_or(|t| t.elapsed() >= Duration::from_secs(1));
+    if far.working.is_none() && due {
+        let data_dir = humanity_core::storage::data_dir();
+        let stamp = files_stamp(&data_dir, ship_stamp);
+        let stale = match far.made_from {
+            None => true,
+            Some((from, at)) => at.elapsed() >= AGAIN && (from != stamp || !humanity_core::reuse::enabled()),
+        };
+        state.zone_view.far.checked = Some(Instant::now());
+        if stale {
+            let crops = state.data_store.get::<humanity_systems::farming::PlantRegistry>("plant_registry");
+            let inputs = Inputs {
+                data_dir,
+                ground_each: crops.map(|r| r.plants.iter().map(|(id, d)| (id.clone(), d.area_per_plant_m2)).collect()).unwrap_or_default(),
+                media: state.gui_state.homes.grow_media.clone(),
+            };
+            // The plants' data is read a little after the world starts; the pictures wait for it.
+            if !inputs.ground_each.is_empty() {
+                state.zone_view.far.made_from = Some((stamp, Instant::now()));
+                state.zone_view.far.working = start(inputs);
+            }
+        }
+    }
+    let Some(done) = state.zone_view.far.working.as_ref().map(|rx| rx.try_recv()) else { return };
+    let result = match done {
+        Err(mpsc::TryRecvError::Empty) => return,
+        Err(mpsc::TryRecvError::Disconnected) => Err("the worker stopped without an answer".to_string()),
+        Ok(r) => r,
+    };
+    let far = &mut state.zone_view.far;
+    far.working = None;
+    match result {
+        Err(why) => {
+            log::warn!("the far homes are not drawn: {why}");
+            far.report.error = Some(why);
+        }
+        Ok(b) => {
+            let uploaded = gpu!(state).renderer.upload_plot_pictures(&b.pictures);
+            let far = &mut state.zone_view.far;
+            let names: Vec<String> = b.names.iter().map(|(kind, plan)| format!("{kind}/{}", plan.as_deref().unwrap_or("bare"))).collect();
+            log::info!("the far homes: {} pictures from above in {:.0} ms on the worker ({})", b.pictures.len(), b.ms, names.join(", "));
+            far.report = FarReport { pictures: b.pictures.len(), bytes: uploaded.as_ref().map_or(0, |p| p.bytes), bake_ms: b.ms, error: None };
+            far.ready = uploaded.map(|p| (b.floors, p));
+            far.bound.clear();
+        }
+    }
+}
+
+/// Give each ring floor's material its table and the pictures, once each bake (`look_materials`, the
+/// zone view's, made as its patches are first built).
+pub(crate) fn bind(state: &mut EngineState) {
+    let ZoneViewState { far, look_materials, .. } = &mut state.zone_view;
+    let renderer = &mut gpu!(state).renderer;
+    let Some((floors, pictures)) = &far.ready else { return };
+    for (id, &m) in look_materials.iter() {
+        let Some(floor) = ring_of(id).and_then(|i| floors.get(i)) else { continue };
+        if far.bound.insert(m) {
+            renderer.set_plot_floor(m, floor, pictures);
+        }
+    }
+}
+
+/// Start the bake on a thread of its own (not rayon's pool, which the frame's own work borrows).
+fn start(inputs: Inputs) -> Option<mpsc::Receiver<Result<Baked, String>>> {
+    let (tx, rx) = mpsc::channel();
+    let spawned = std::thread::Builder::new().name("far-homes".into()).spawn(move || {
+        let _ = tx.send(bake_all(&inputs));
+    });
+    match spawned {
+        Ok(_) => Some(rx),
+        Err(e) => {
+            log::warn!("the far homes are not drawn: no thread to bake them on ({e})");
+            None
+        }
+    }
+}
+
+/// Every ring's table and every picture they name.
+fn bake_all(inputs: &Inputs) -> Result<Baked, String> {
+    let start = Instant::now();
+    let dir = &inputs.data_dir;
+    let drums = Drums::load(dir)?;
+    let data = GenData::load(dir)?;
+    let looks = ShipLooks::load(dir)?;
+    let order = &data.orders.iter().find(|(id, _)| *id == drums.world_ship).ok_or_else(|| format!("no order {}", drums.world_ship))?.1;
+    let plan = ship_gen::generate(&drums.world_ship, order, &data.rules, &data.bow);
+    let ship = ring_plots::world_ship(dir)?;
+    let designs = ring_plots::cell_designs(&data.rules);
+    let mut names: Vec<Picture> = Vec::new();
+    let mut floors = Vec::new();
+    for (i, ring) in plan.rings.iter().enumerate() {
+        // The homes stand on the first ring alone.
+        let drawn = if i == 0 { ring_plots::drawn_cells(&ship, &data.rules, ring.grid.cells_around) } else { BTreeSet::new() };
+        let deal = Deal {
+            rules: &data.rules,
+            ship: &plan.order_id,
+            ring: &ring.id,
+            designs: &designs,
+            drawn: &drawn,
+            recipe: &|kind| Recipe::load(dir, kind),
+            plan: &|kind| GardenPlan::for_design(dir, kind).map(|(id, _)| id),
+            far: drums.far_plots,
+        };
+        floors.push(PlotFloor::new(&ring.grid, ring.x0, &deal, &mut names));
+    }
+    let g = &data.rules.grid;
+    let ground = Ground { along_m: g.cell_along_m as f32, around_m: g.cell_around_m as f32 };
+    let pictures = names.iter().map(|p| picture(p, ground, drums.far_plots.px, &looks, inputs)).collect();
+    Ok(Baked { floors, pictures, names, ms: start.elapsed().as_secs_f64() * 1000.0 })
+}
+
+/// A look's own colour from far away, linear, and its roughness: a mottled one's two colours in
+/// about the shares its patches cover (the shader's third of the second).
+fn look_colour(looks: &ShipLooks, material: &str) -> ([f32; 3], f32) {
+    let look = looks.of(material);
+    let lin = |c: (u8, u8, u8)| [c.0, c.1, c.2].map(srgb_to_linear);
+    let (a, b) = (lin(look.colour), lin(look.second.unwrap_or(look.colour)));
+    let share = if matches!(look.pattern, Pattern::Mottle | Pattern::Homes) { SECOND_SHARE } else { 0.0 };
+    ([0, 1, 2].map(|k| a[k] + (b[k] - a[k]) * share), look.roughness)
+}
+
+/// One garden on its design, from straight above: the design's shell as a neighbour's is drawn, its
+/// glass kept, then its plan's ground, beds and plants, lit by the design's own lamps, all in the
+/// design's own metres.
+fn picture((kind, plan_id): &Picture, ground: Ground, px: u32, looks: &ShipLooks, inputs: &Inputs) -> Vec<Level> {
+    let dir = &inputs.data_dir;
+    let floor = look_colour(looks, GRASS);
+    let Some(design) = HomeDesign::built_in_ref(kind) else { return bake(&[], &[], ground, floor, px) };
+    let flat = |rgb: [f32; 3], rough: f32| Paint::Flat { rgb, rough };
+    let shell = design.body.bake_shell(&[], true);
+    let mut sheets: Vec<Sheet> = Vec::new();
+    for (v, i, rgb) in &shell.opaque {
+        sheets.push(Sheet { vertices: v, indices: i, paint: flat(*rgb, WALL_ROUGH), at: Vec3::ZERO });
+    }
+    // The roof's bars hang over a lamp's light as the glass does, so they are drawn with it.
+    let bar = HomeStructure::material_color(glass_roof_glazing().map_or(5, |g| g.bar_material));
+    let (v, i) = &shell.glass_roof_frame;
+    sheets.push(Sheet { vertices: v, indices: i, paint: Paint::Glass { rgb: [bar[0], bar[1], bar[2]], cover: 1.0, rough: 0.55 }, at: Vec3::ZERO });
+    let [r, g, b, cover] = GLASS_ROOF_RGBA;
+    for (v, i) in [&shell.glass_slabs, &shell.glass_roof] {
+        sheets.push(Sheet { vertices: v, indices: i, paint: Paint::Glass { rgb: [r, g, b], cover, rough: GLASS_ROUGH }, at: Vec3::ZERO });
+    }
+
+    // The garden: its ground, a mesh a look; its beds; its plants, as many as the near garden's.
+    let plan = plan_id.as_deref().and_then(|id| GardenPlan::load(dir, id));
+    let mut soil: BTreeMap<&str, (Vec<Vertex>, Vec<u32>)> = BTreeMap::new();
+    for (area, y) in plan.iter().flat_map(|p| p.ground_on(&design.body.zones)) {
+        plot_gardens::lay_ground(soil.entry(&area.look).or_default(), area, (0.0, 0.0, 0.0), y);
+    }
+    for (look, (v, i)) in &soil {
+        let (rgb, rough) = look_colour(looks, look);
+        sheets.push(Sheet { vertices: v, indices: i, paint: flat(rgb, rough), at: Vec3::ZERO });
+    }
+    let beds = plan_id.as_deref().map(|id| plot_gardens::design_beds(dir, id, design, &inputs.media)).unwrap_or_default();
+    let (bed_v, bed_i) = plot_gardens::bed_boxes(&beds);
+    sheets.push(Sheet { vertices: &bed_v, indices: &bed_i, paint: flat(plot_gardens::bed_colour(dir, &beds), 0.9), at: Vec3::ZERO });
+
+    let showcase = humanity_systems::grow_machines::load_showcase(dir);
+    let crop_of = |bed: &Bed| {
+        let crop = plot_gardens::sown(bed, showcase.as_ref())?;
+        let each = *inputs.ground_each.get(&crop)?;
+        Some((crop, each))
+    };
+    let garden = (kind.clone(), plan_id.clone().unwrap_or_default());
+    let job = plot_gardens::garden_job(&garden, &beds, &crop_of, &|m| plot_gardens::plots_in(&inputs.media, m), false);
+    let visuals = std::fs::read_to_string(dir.join("plants_visual.ron")).ok().and_then(|t| PlantVisualRegistry::from_ron(&t).ok()).unwrap_or_default();
+    let assets = crate::assets::AssetManager::new(dir.clone());
+    let mut known: HashMap<String, Option<(Arc<GltfCpuMesh>, Option<(Vec<u8>, u32, u32)>)>> = HashMap::new();
+    let mut lookup = |name: &str| {
+        known
+            .entry(name.to_string())
+            .or_insert_with(|| assets.parse_gltf_mesh_with_texture(&format!("assets/models/plants/{name}/{name}.gltf")).ok().map(|(m, t)| (Arc::new(m), t)))
+            .as_ref()
+            .map(|(m, _)| m.clone())
+    };
+    let built = job.map(|j| crate::engine::plant_pass::build_group(&j, &visuals, &mut lookup));
+    if let Some(b) = &built {
+        for m in [&b.procedural, &b.rigid] {
+            sheets.push(Sheet { vertices: &m.vertices, indices: &m.indices, paint: Paint::Packed { rough: LEAF_ROUGH }, at: Vec3::ZERO });
+        }
+        for (name, m) in &b.models {
+            let paint = match known.get(name).and_then(|k| k.as_ref()).and_then(|(_, t)| t.as_ref()) {
+                Some((rgba, w, h)) => Paint::Picture { rgba, w: *w, h: *h, rough: LEAF_ROUGH },
+                None => flat([0.08, 0.16, 0.05], LEAF_ROUGH),
+            };
+            sheets.push(Sheet { vertices: &m.vertices, indices: &m.indices, paint, at: Vec3::ZERO });
+        }
+    }
+    let lamps: Vec<Lamp> = crate::engine::home_meshes::placed_room_lights(&design.body.lights, Vec3::ZERO).iter().map(lamp).collect();
+    bake(&sheets, &lamps, ground, floor, px)
+}
+
+/// A lamp the near homes are lit by, as the bake reads it (`RoomLight`'s own sentinels: under -1.5 a
+/// line whose far end rides `dir`, -1 a point, above it a spotlight's cone).
+fn lamp(l: &crate::renderer::light::RoomLight) -> Lamp {
+    Lamp {
+        from: l.pos,
+        to: if l.cos_outer < -1.5 { l.dir } else { l.pos },
+        colour: l.color,
+        strength: l.intensity,
+        reach_m: l.range,
+        cone: (l.cos_outer > -1.0).then_some((l.dir, l.cos_inner, l.cos_outer)),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn data_dir() -> PathBuf {
+        Path::new(env!("HUMANITY_REPO_ROOT")).join("data")
+    }
+
+    fn inputs() -> Inputs {
+        let dir = data_dir();
+        let crops = humanity_systems::farming::PlantRegistry::from_csv(&std::fs::read(dir.join("plants.csv")).expect("data/plants.csv")).expect("data/plants.csv parses");
+        Inputs {
+            ground_each: crops.plants.iter().map(|(id, d)| (id.clone(), d.area_per_plant_m2)).collect(),
+            media: humanity_systems::grow_machines::load_grow_media(&dir),
+            data_dir: dir,
+        }
+    }
+
+    /// THE WHOLE FAR FLOOR BAKES FROM THE SHIPPED FILES (2026-12-22): a table for each ring; every
+    /// picture any of them names, no more than there is room for; every homestead's garden green in
+    /// the middle and its home not, so neither is missing; its lamps lighting some of it and most of
+    /// it dark (rung 3d); and gardens that differ from one another.
+    #[test]
+    fn far_plots_bake_every_garden_the_rings_show() {
+        let b = bake_all(&inputs()).expect("the shipped files bake");
+        assert!(b.floors.len() >= 2, "a table a ring");
+        assert_eq!(b.pictures.len(), b.names.len());
+        assert!(b.names.len() >= 4 && b.names.len() <= humanity_ship::plot_floor::MOST_PICTURES, "{:?}", b.names);
+        for f in &b.floors {
+            let most = f.texels.iter().skip(f.width as usize).map(|t| t[0]).max();
+            assert!(most.is_some_and(|m| m as usize <= b.names.len()), "a table names a picture there is not");
+        }
+        // The share of a picture's texels greener than they are red or blue.
+        let green = |l: &Level| l.colour.chunks_exact(4).filter(|c| c[1] as u32 > c[0] as u32 + 4 && c[1] as u32 > c[2] as u32 + 4).count() as f64 / (l.px * l.px) as f64;
+        let mut homes = Vec::new();
+        for ((kind, plan), p) in b.names.iter().zip(&b.pictures) {
+            assert_eq!(p.last().map(|l| l.px), Some(1), "{kind}: every smaller copy");
+            let g = green(&p[0]);
+            eprintln!("{kind}/{plan:?}: {:.0}% green", g * 100.0);
+            if kind == ring_plots::PLOT_KIND {
+                // Lamplight in some of it, by its greenhouses and its walk, and most of it dark at night.
+                let lit = p[0].light.chunks_exact(4).filter(|c| c[0].max(c[2]) > 20).count() as f64 / (p[0].px * p[0].px) as f64;
+                assert!((0.02..0.6).contains(&lit), "{plan:?}: {:.0}% lit at night", lit * 100.0);
+                assert!((0.10..0.95).contains(&g), "{plan:?}: {:.0}% green: its garden or its home is missing", g * 100.0);
+                homes.push(&p[0]);
+            }
+        }
+        assert!(homes.len() >= 3, "three gardens a homestead is dealt");
+        for (i, a) in homes.iter().enumerate() {
+            for c in &homes[..i] {
+                let apart = a.colour.iter().zip(&c.colour).filter(|(x, y)| x.abs_diff(**y) > 12).count() as f64 / a.colour.len() as f64;
+                assert!(apart > 0.05, "two gardens look the same: {:.1}% of them differs", apart * 100.0);
+            }
+        }
+    }
+
+    /// A ring floor's material id names its look and its ring, and any other id is its own look.
+    #[test]
+    fn far_plots_ring_floor_ids_read_back() {
+        assert_eq!((look_of("homes_from_above#1"), ring_of("homes_from_above#1")), ("homes_from_above", Some(1)));
+        assert_eq!((look_of("steel_panel"), ring_of("steel_panel")), ("steel_panel", None));
+        assert_eq!(ring_floor_id("homes_from_above", 0), "homes_from_above#0");
+    }
+}

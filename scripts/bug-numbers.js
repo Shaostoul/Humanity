@@ -532,6 +532,19 @@ function number(o, log) {
   // Rewrite the chain, oldest first.
   const rewritten = new Map(); // old sha -> new sha
   const touched = new Set();
+  // Which lines are the session's is a `git diff`, so it is asked only for a text that holds a number
+  // being moved, and once per version of a file: asking for every file that names any bug, in every
+  // commit, took 18 minutes for 43 commits (2026-12-22).
+  const holdsMoved = (t) => {
+    for (const m of t.matchAll(new RegExp(NUMBER_SRC, 'g'))) if (renum.has(parseInt(m[1], 10))) return true;
+    return false;
+  };
+  const wrote = new Map(); // file + its version -> the lines the session wrote
+  const linesWritten = (commit, file, sha) => {
+    const key = sha + ' ' + file;
+    if (!wrote.has(key)) wrote.set(key, addedLines(git, base, commit, file));
+    return wrote.get(key);
+  };
   for (const c of commits) {
     const tree = trees.get(c.sha);
     const changes = new Map();
@@ -540,7 +553,7 @@ function number(o, log) {
       const t = asText(blobs.get(e.sha));
       if (t === null) continue;
       let u = t;
-      if (renum.size && new RegExp(NUMBER_SRC).test(t)) u = renumber(u, renum, addedLines(git, base, c.sha, f));
+      if (renum.size && holdsMoved(t)) u = renumber(u, renum, linesWritten(c.sha, f, e.sha));
       u = replacePlaceholders(u, map);
       if (u !== t) {
         changes.set(f, { mode: e.mode, sha: hashBlob(git, u) });

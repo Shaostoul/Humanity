@@ -41,6 +41,10 @@ enum Press {
     Refresh,
 }
 
+/// The widest the page's words run: a longer line is hard to read, and this page is mostly prose
+/// (People's page keeps the same column; web/pages/mission.html too).
+const COLUMN: f32 = 860.0;
+
 pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     // The live numbers' fetch is pumped from here (it needs the Context; the body gets a Ui).
     poll_stats(ctx, state);
@@ -50,7 +54,10 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
         egui::CentralPanel::default()
             .frame(Frame::NONE.fill(theme.bg_panel()).inner_margin(theme.card_padding))
             .show(root, |ui| {
-                widgets::fling::vertical(ui, "mission_page", reduce, ScrollArea::vertical().auto_shrink([false, false]), |ui| body(ui, theme, state, &mut press));
+                widgets::fling::vertical(ui, "mission_page", reduce, ScrollArea::vertical().auto_shrink([false, false]), |ui| {
+                    ui.set_max_width(COLUMN.min(ui.available_width()));
+                    body(ui, theme, state, &mut press);
+                });
             })
     });
     match press {

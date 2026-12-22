@@ -98,27 +98,11 @@ if (fs.existsSync(swPath)) {
 // 4. web/pages/settings-app.js (comma separator; the em-dash here was removed in the v0.364 app-wide sweep)
 replaceInFile('web/pages/settings-app.js', `HumanityOS, v${oldVersion}`, `HumanityOS, v${newVersion}`);
 
-// 5. web/pages/ops-app.js (the Ops page's script, out of ops.html since 2026-11-20: the site's
-// policy runs no inline script; scripts/tests/version-stamps-web.test.js checks every stamp)
-replaceInFile('web/pages/ops-app.js', `'v${oldVersion}'`, `'v${newVersion}'`);
-
-// 6. web/shared/shell.js
+// 5. web/shared/shell.js, which every page reads it from (window.__HOS_WEB_VERSION)
 replaceInFile('web/shared/shell.js', `var CURRENT_VERSION = '${oldVersion}'`, `var CURRENT_VERSION = '${newVersion}'`);
 
-// 7. web/pages/download.html (its markup) and web/pages/download-app.js (its script, out of the
-// page since 2026-11-20 for the same reason as step 5): every copy of the version in each.
-for (const rel of ['web/pages/download.html', 'web/pages/download-app.js']) {
-  const dlPath = path.join(ROOT, rel);
-  if (!fs.existsSync(dlPath)) continue;
-  const dl = fs.readFileSync(dlPath, 'utf8');
-  let updated = dl.split(`v${oldVersion}`).join(`v${newVersion}`);
-  updated = updated.split(`'${oldVersion}'`).join(`'${newVersion}'`);
-  if (updated !== dl) {
-    fs.writeFileSync(dlPath, updated, 'utf8');
-    noteChanged(rel);
-    console.log(`  updated ${rel}`);
-  }
-}
+// (Step 6 went 2026-12-22: the download page names no version of its own any more. Its buttons go to the
+// newest release on GitHub, and its sizes come from this server's release list.)
 
 // (Removed 2026-11-02, step 7b: the front page's "updates shipped" proof tile. The front door that
 // replaced the page (docs/design/front-door.md) shows the releases themselves, from the server's
@@ -129,7 +113,7 @@ for (const rel of ['web/pages/download.html', 'web/pages/download-app.js']) {
 // stamping BOTH copies, hiding the drift -- the fork froze at v0.36 framing
 // anyway. /download now points at the maintained web/pages/download.html.)
 
-// 8. A fresh ?v= for every script this bump stamped, recorded (2026-11-21, signed requests round 5).
+// 7. A fresh ?v= for every script this bump stamped, recorded (2026-11-21, signed requests round 5).
 // A page loads a script as `<script src="/shared/shell.js?v=N">`, and a browser holding ?v=N keeps
 // those bytes, so a version means one set of bytes for ever (scripts/record-script-versions.js and
 // its table, scripts/tests/fixtures/script-versions.json). The steps above change the bytes of

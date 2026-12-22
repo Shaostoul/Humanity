@@ -58,6 +58,19 @@ impl PatchSettings {
     }
 }
 
+/// The homes too far away to be drawn as themselves, shown from above on the floor they stand on
+/// (the file's `far_plots`; `plot_floor` and `plot_bake`).
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct FarPlots {
+    /// How many texels a side each home's picture is, a power of two.
+    pub px: u32,
+    /// They begin to show this far from the eye, metres, and show fully from `full_m`: nearer, a
+    /// picture lying flat on the ground would read as a carpet.
+    pub from_m: f64,
+    pub full_m: f64,
+}
+
 /// Where every size stands side by side (the file's `lineup`).
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -94,6 +107,7 @@ pub struct Drums {
     pub home_at: (f64, f64, f64),
     pub lineup: Lineup,
     pub patches: PatchSettings,
+    pub far_plots: FarPlots,
     /// The roles drawn as members (`ship_gen::shell`'s MEMBERS): a band roof's ribs, gutters and
     /// columns.
     pub members: Vec<String>,
@@ -106,6 +120,10 @@ impl Drums {
         let d: Self = ron::from_str(text).map_err(|e| format!("{DRUMS_FILE}: {e}"))?;
         if d.patches.grid < 2 || d.patches.grid > 64 {
             return Err(format!("{DRUMS_FILE}: patches.grid {} is not 2 to 64", d.patches.grid));
+        }
+        let f = &d.far_plots;
+        if !f.px.is_power_of_two() || !(64..=2048).contains(&f.px) || !(f.from_m >= 0.0 && f.full_m > f.from_m) {
+            return Err(format!("{DRUMS_FILE}: far_plots needs a px that is a power of two, 64 to 2048, and a full_m above its from_m"));
         }
         if d.patches.max_leaves == 0 || d.patches.split_px <= 0.0 || d.patches.max_angle_deg <= 0.0 || d.patches.member_side_per_width < 1.0 {
             return Err(format!("{DRUMS_FILE}: patches needs max_leaves, split_px and max_angle_deg above 0, and member_side_per_width of 1 or more"));
@@ -192,6 +210,12 @@ impl Drums {
         let void = |role: &str| materials_look && looks.of(&self.material_of(role, 1.0, hull).0).pattern == Pattern::Void;
         let members = |role: &str| self.members.iter().any(|m| m == role);
         let mut one = Shell::of_drawn(plan, cut, self.patches.grid, &void, &members, self.patches.member_side_per_width);
+        if materials_look {
+            // The floor that shows its homes must know where on it each spot is (`plot_floor`).
+            for s in &mut one.surfaces {
+                s.whole_uv = looks.of(&self.face_material(plan.parts[s.part].role, s.own_depth_m, hull, s.face).0).pattern == Pattern::Homes;
+            }
+        }
         one.place(at);
         one
     }
@@ -393,7 +417,7 @@ mod tests {
         let keep = drums.patches.cache_params(true);
         let half = atan(tan(fov / 2.0).hypot(tan(fov / 2.0) * 16.0 / 9.0));
         let mut cache: PatchCache<()> = PatchCache::default();
-        let run = |cache: &mut PatchCache<()>, cam: DVec3, look: DVec3| {
+        let run = |cache: &mut PatchCache<()>, keep: &CacheParams, cam: DVec3, look: DVec3| {
             let look = look.normalize();
             // The view as a cone round the look, as wide as the screen's corners.
             let visible = |c: DVec3, r: f64| {
@@ -403,28 +427,34 @@ mod tests {
             };
             // A frame's builds: as many as the selection asks for (the engine's 2 ms build anything
             // from a few to its 48 requests).
-            cache.step(&shell, cam, &visible, &params, &keep, &mut |_| true, &mut |_, _| Some(()), &mut |_| {})
+            cache.step(&shell, cam, &visible, &params, keep, &mut |_| true, &mut |_, _| Some(()), &mut |_| {})
         };
         // The ring's axis runs along x through (at.y, at.z); his home is at the bottom, so up is +y.
         let rp = &plan.rings[0];
         let home = DVec3::new(drums.home_at.0, drums.home_at.1, drums.home_at.2);
-        // Flying round: along the ring and up toward the axis, a few frames at each place.
+        // Flying round: along the ring and up toward the axis, a few frames at each of twelve places.
         for k in 0..12 {
             let turn = k as f64 * 0.5;
             let (s, c) = sin_cos(turn);
-            let lift = 0.15 + 0.06 * k as f64;
-            let cam = DVec3::new(home.x + (k as f64 - 6.0) * (rp.x1 - rp.x0) / 14.0, at.y - rp.radius_m * (1.0 - lift) * c, at.z + rp.radius_m * (1.0 - lift) * s);
+            let lift = 0.15 + 0.06 * (k % 12) as f64;
+            let cam = DVec3::new(home.x + ((k * 5 % 12) as f64 - 6.0) * (rp.x1 - rp.x0) / 14.0, at.y - rp.radius_m * (1.0 - lift) * c, at.z + rp.radius_m * (1.0 - lift) * s);
             for _ in 0..20 {
-                run(&mut cache, cam, DVec3::new(0.3, c, -s) + DVec3::new(0.0, s, c));
+                run(&mut cache, &keep, cam, DVec3::new(0.3, c, -s) + DVec3::new(0.0, s, c));
             }
         }
-        assert!(cache.built.len() > keep.cap, "the flight built past the cache's cap ({} kept, cap {})", cache.built.len(), keep.cap);
+        // Now a cache too small for the flight, which must let go: the shipped cap held it all from
+        // 2026-12-22, when long thin surfaces began to split along their length (until then these
+        // twelve places filled it), and a cache with room to spare never shows the flicker.
+        let full = cache.built.len();
+        let keep = CacheParams { cap: full / 2, ..keep };
+        assert!(full > 1000, "the flight built the ship ({full} patches)");
         // Sitting still 60 m over his home, looking along the ring and a little up at the far side.
         let cam = home + DVec3::new(17.0, 60.0, 27.0);
         let look = DVec3::new(0.0, 0.35, 1.0);
-        let frames: Vec<_> = (0..(3 * keep.idle_frames as usize)).map(|_| run(&mut cache, cam, look)).collect();
+        let frames: Vec<_> = (0..(3 * keep.idle_frames as usize)).map(|_| run(&mut cache, &keep, cam, look)).collect();
         let whole = frames.iter().position(|f| f.builds == 0).expect("the still camera's view is built");
         assert!(whole < keep.idle_frames as usize / 2, "the view was whole in {whole} frames");
+        assert!(frames.iter().any(|f| f.let_go > 0), "the cache was past its cap and let the flight's patches go");
         let first = &frames[whole];
         assert!(first.sel.draws.len() > 100, "the ship is drawn ({} patches)", first.sel.draws.len());
         for (n, f) in frames.iter().enumerate().skip(whole) {

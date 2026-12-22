@@ -129,7 +129,7 @@ Your home, Worlds and Servers have no website address yet); Chat `/chat` (`/watc
 `/calculator`, `/music`, `/websites`); Library `/library` (`/how-to`); Dev `/dev` (`/bugs`,
 `/dev#claude`, and the website-only `/ops` and `/widgets`); Cheats none (desktop only: `/menu` lists
 it dimmed with "In the desktop app", opening `/download`); Settings `/settings` (`/server-settings`, Server
-settings). Outside the rows: `/menu`, `/`, `/onboarding`, `/accord`,
+settings). Outside the rows: `/menu`, `/`, `/accord`,
 `/wallet-guide`, `/recovery`, `/hi`, `/join`, `/add`, `/privacy`, `/404`.
 
 **The drawer** (`#mobile-hub-drawer`, the old row's overflow): still a hand-written list in

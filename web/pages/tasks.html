@@ -51,22 +51,20 @@
     /* What belongs to one kind only (tasks-app.js applyKind puts kind-mine on the body). */
     body.kind-mine .board-only { display: none !important; }
     body:not(.kind-mine) .mine-only { display: none !important; }
+    /* My tasks not open (no identity here, or still opening): the app draws the title, the kinds,
+       who sees them and its locked words, nothing else (tasks.rs returns there), so the header's
+       buttons, the filters, the form and the columns wait. */
+    body.kind-mine.mine-closed .mine-gate { display: none !important; }
+    .mine-locked { margin: var(--space-lg) 0 0; color: var(--text-muted); }
+    .mine-locked[hidden], .mine-start[hidden] { display: none; }
+    .mine-start { margin-top: var(--space-lg); color: var(--text-secondary); }
+    .mine-start .suggested-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); align-items: start; gap: var(--space-sm); margin-top: var(--space-sm); }
 
     /* A row of a label in the secondary colour and its control (ui.horizontal). */
     .tasks-row { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-sm); }
     .tasks-row > label, .row-label { color: var(--text-secondary); }
     .tasks-row .hos-text { width: 180px; max-width: 100%; }
     /* egui's ComboBox: the widget outline and corner, the small size. */
-    .side-select {
-      padding: 2px 6px;
-      border: 1px solid var(--text-muted);
-      border-radius: var(--widget-radius);
-      background: var(--bg-card);
-      color: var(--text);
-      font: inherit;
-      font-size: var(--text-sm);
-      cursor: pointer;
-    }
     #priority-filter { min-width: 100px; }
 
     /* The board's own parts (the website's): the projects and the scopes (data/tasks/scopes.json). */
@@ -231,7 +229,7 @@
     .project-modal h2, .quest-modal h2 { margin: 0; font-size: var(--text-xl); font-weight: 400; color: var(--accent); }
     .form-group { display: flex; flex-direction: column; gap: var(--space-xs); }
     .form-group > label { color: var(--text-secondary); }
-    .form-group .hos-text, .form-group .side-select { width: 100%; box-sizing: border-box; }
+    .form-group .hos-text, .form-group .hos-select { width: 100%; box-sizing: border-box; }
     .form-group textarea.hos-text { min-height: 60px; resize: vertical; font: inherit; }
     .form-pair { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-sm); }
     .modal-footer { display: flex; justify-content: flex-end; gap: var(--space-sm); }
@@ -286,14 +284,16 @@
       z-index: var(--z-tooltip); max-width: 340px; text-align: center; border-color: var(--accent); transition: opacity 0.3s;
     }
 
-    /* Narrow windows: the columns two, then one, under each other; the details take the width. */
+    /* Narrow windows: the columns two, then one, under each other; the details take the board's place
+       (tasks.rs, BUG-601: tasks-app.js showDetailPanel). */
     @media (max-width: 800px) {
       .kanban, body.kind-mine .kanban { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     }
     @media (max-width: 600px) {
       #kanban-content { flex-direction: column; overflow-y: auto; }
       #board-area { overflow: visible; }
-      #detail-panel { flex: 0 0 auto; max-width: none; min-width: 0; border-left: 0; border-top: 1px solid var(--border); }
+      #detail-panel { flex: 1 0 auto; max-width: none; min-width: 0; border-left: 0; }
+      body.task-open :is(.eli5-block, .page-hint, .view-tabs, #board-area) { display: none; }
       .kanban, body.kind-mine .kanban { grid-template-columns: minmax(0, 1fr); }
       #quests-app { flex-direction: column; overflow-y: auto; }
       #quest-sidebar { width: auto; border-right: 0; border-bottom: 1px solid var(--border); }
@@ -331,9 +331,9 @@
   <div class="tasks-head">
     <h1 id="tasks-heading" class="tasks-title" data-i18n="tasks.title">Tasks</h1>
     <div class="tasks-head-tools">
-      <button class="hos-button secondary mine-only" id="btn-suggestions" data-on-click="toggleSuggestions()" data-i18n="tasks.hide_suggestions" data-i18n-tip="tasks.suggestions_hint" data-tip-desc="Shows or hides the suggestions at the top of the first column: step-by-step goals you can make your own. Your own tasks stay where they are.">Hide suggestions</button>
+      <button class="hos-button secondary mine-only mine-gate" id="btn-suggestions" data-on-click="toggleSuggestions()" data-i18n="tasks.hide_suggestions" data-i18n-tip="tasks.suggestions_hint" data-tip-desc="Shows or hides the suggestions at the top of the first column: step-by-step goals you can make your own. Your own tasks stay where they are.">Hide suggestions</button>
       <button class="hos-button secondary board-only" id="btn-refresh" data-on-click="loadTasks()" data-i18n="common.refresh" data-i18n-tip="tasks.refresh_hint" data-tip-desc="Loads the list of tasks again from the server.">Refresh</button>
-      <button class="hos-button primary" id="btn-new-task" data-on-click="toggleNewTask()" data-i18n="tasks.new_task" data-i18n-tip="tasks.new_task_hint" data-tip-desc="Opens the form for adding a new task to the board.">+ New Task</button>
+      <button class="hos-button primary mine-gate" id="btn-new-task" data-on-click="toggleNewTask()" data-i18n="tasks.new_task" data-i18n-tip="tasks.new_task_hint" data-tip-desc="Opens the form for adding a new task to the board.">+ New Task</button>
     </div>
   </div>
 
@@ -345,12 +345,16 @@
   <p class="kind-who" id="kind-who" data-i18n="tasks.kind_mine_who">Only you can see these, on your own devices. They travel between your devices sealed, and no server can read them.</p>
   <!-- Said only when my saved tasks did not open as they were (tasks-app.js renderMineNotice) -->
   <p class="kind-who mine-notice" id="mine-notice" role="status" style="display:none"></p>
+  <!-- My tasks cannot open here, or are opening (tasks-app.js renderMineBoard) -->
+  <p class="mine-locked" id="mine-locked" role="status" hidden></p>
+  <!-- With no identity here the learn-by-doing cards still show: ticking a step needs none -->
+  <section class="mine-start mine-only" id="mine-start" hidden><p data-i18n="tasks.start_without">You can start with one of these without it. What you tick stays in this browser.</p></section>
 
   <!-- The board's projects -->
   <div class="tasks-row board-only" id="project-bar">
     <span class="row-label" data-i18n="tasks.project_label">Project:</span>
     <div class="project-selector" id="project-selector">
-      <button class="side-select project-selector-btn" id="project-selector-btn" data-on-click="toggleProjectDropdown()" data-i18n-tip="tasks.project_selector_hint" data-tip-desc="Opens the list of projects, so you can see the tasks of just one.">
+      <button class="hos-select project-selector-btn" id="project-selector-btn" data-on-click="toggleProjectDropdown()" data-i18n-tip="tasks.project_selector_hint" data-tip-desc="Opens the list of projects, so you can see the tasks of just one.">
         <span class="proj-icon" id="proj-btn-icon"></span>
         <span class="proj-dot" id="proj-btn-dot"></span>
         <span id="proj-btn-label" data-i18n="tasks.all_projects">All Projects</span>
@@ -363,9 +367,9 @@
   </div>
 
   <!-- My tasks' projects (tasks.rs): the names in data/tasks/default_projects.json, each a label -->
-  <div class="tasks-row mine-only">
+  <div class="tasks-row mine-only mine-gate">
     <label for="mine-project-filter" data-i18n="tasks.project_label">Project:</label>
-    <select id="mine-project-filter" class="side-select" data-on-change="renderBoard()" data-i18n-tip="tasks.project_filter_hint" data-tip-desc="Shows only the tasks in the project you pick."><option value="" data-i18n="tasks.all_projects">All Projects</option></select>
+    <select id="mine-project-filter" class="hos-select" data-on-change="renderBoard()" data-i18n-tip="tasks.project_filter_hint" data-tip-desc="Shows only the tasks in the project you pick."><option value="" data-i18n="tasks.all_projects">All Projects</option></select>
   </div>
 
   <!-- The board's scopes (data/tasks/scopes.json), from self to cosmos -->
@@ -382,13 +386,13 @@
   </div>
 
   <!-- Search: and Priority: (widgets::search_bar, then the app's priority list) -->
-  <div class="tasks-row">
+  <div class="tasks-row mine-gate">
     <label for="task-search" data-i18n="common.search_label">Search:</label>
     <input id="task-search" class="hos-text" type="search" placeholder="Filter tasks..." data-i18n-placeholder="tasks.filter_tasks" data-i18n-tip="tasks.filter_tasks_web_hint" data-tip-desc="Type a word to show only the tasks that have it in their title, their description or the name of who does them." data-on-input="renderBoard()">
   </div>
-  <div class="tasks-row">
+  <div class="tasks-row mine-gate">
     <label for="priority-filter" data-i18n="tasks.priority_label">Priority:</label>
-    <select id="priority-filter" class="side-select" data-on-change="renderBoard()" data-i18n-tip="tasks.priority_filter_hint" data-tip-desc="Shows only the tasks of the importance you pick.">
+    <select id="priority-filter" class="hos-select" data-on-change="renderBoard()" data-i18n-tip="tasks.priority_filter_hint" data-tip-desc="Shows only the tasks of the importance you pick.">
       <option value="" data-i18n="tasks.all">All</option>
       <option value="low" data-i18n="tasks.priority_low">Low</option>
       <option value="medium" data-i18n="tasks.priority_medium">Medium</option>
@@ -402,7 +406,7 @@
   </div>
 
   <!-- The new task form: a card above the columns, as the app's (its rows the board's too) -->
-  <div class="hos-card new-task-form" id="new-task-form" hidden>
+  <div class="hos-card new-task-form mine-gate" id="new-task-form" hidden>
     <h2 class="form-heading" data-i18n="tasks.new_task_heading">New Task</h2>
     <div class="tasks-row">
       <label for="f-title" data-i18n="tasks.title_label">Title:</label>
@@ -414,7 +418,7 @@
     </div>
     <div class="tasks-row">
       <label for="f-priority" data-i18n="tasks.priority_label">Priority:</label>
-      <select id="f-priority" class="side-select" data-i18n-tip="tasks.new_priority_hint" data-tip-desc="Picks how important the new task is.">
+      <select id="f-priority" class="hos-select" data-i18n-tip="tasks.new_priority_hint" data-tip-desc="Picks how important the new task is.">
         <option value="low" data-i18n="tasks.priority_low">Low</option>
         <option value="medium" selected data-i18n="tasks.priority_medium">Medium</option>
         <option value="high" data-i18n="tasks.priority_high">High</option>
@@ -423,15 +427,15 @@
     </div>
     <div class="tasks-row board-only">
       <label for="f-scope" data-i18n="tasks.scope_label">Scope:</label>
-      <select id="f-scope" class="side-select" data-i18n-tip="tasks.form_scope_hint" data-tip-desc="Picks how far the task reaches, from your own self out to the whole cosmos."></select>
+      <select id="f-scope" class="hos-select" data-i18n-tip="tasks.form_scope_hint" data-tip-desc="Picks how far the task reaches, from your own self out to the whole cosmos."></select>
     </div>
     <div class="tasks-row board-only">
       <label for="f-project" data-i18n="tasks.project_label">Project:</label>
-      <select id="f-project" class="side-select" data-i18n-tip="tasks.new_project_hint" data-tip-desc="Picks which project the new task belongs to."></select>
+      <select id="f-project" class="hos-select" data-i18n-tip="tasks.new_project_hint" data-tip-desc="Picks which project the new task belongs to."></select>
     </div>
     <div class="tasks-row board-only">
       <label for="f-status" data-i18n="tasks.status_label">Status:</label>
-      <select id="f-status" class="side-select" data-i18n-tip="tasks.form_status_hint" data-tip-desc="Picks which column the new task starts in.">
+      <select id="f-status" class="hos-select" data-i18n-tip="tasks.form_status_hint" data-tip-desc="Picks which column the new task starts in.">
         <option value="backlog" selected data-i18n="tasks.status_backlog">Backlog</option>
         <option value="in_progress" data-i18n="tasks.status_in_progress">In Progress</option>
         <option value="testing" data-i18n="tasks.status_testing">Testing</option>
@@ -446,7 +450,7 @@
       <label for="f-labels" data-i18n="tasks.labels_label">Labels:</label>
       <input id="f-labels" class="hos-text" type="text" placeholder="comma-separated" data-i18n-placeholder="tasks.labels_placeholder" data-i18n-tip="tasks.new_labels_hint" data-tip-desc="Short words that help you find the task later. Put a comma between them.">
       <label class="mine-only" for="f-mine-project" data-i18n="tasks.project_label">Project:</label>
-      <select id="f-mine-project" class="side-select mine-only" data-i18n-tip="tasks.new_project_hint" data-tip-desc="Picks which project the new task belongs to."><option value="" data-i18n="tasks.project_none">None</option></select>
+      <select id="f-mine-project" class="hos-select mine-only" data-i18n-tip="tasks.new_project_hint" data-tip-desc="Picks which project the new task belongs to."><option value="" data-i18n="tasks.project_none">None</option></select>
     </div>
     <div class="tasks-row board-only">
       <label for="f-apikey"><span data-i18n="tasks.form_apikey">Admin API Key</span> <span class="form-note" data-i18n="tasks.form_apikey_optional">(optional, or sign in at /chat)</span></label>
@@ -461,7 +465,7 @@
   </div>
 
   <!-- The columns (tasks.rs draw_board); Testing is the board's own -->
-  <div class="kanban">
+  <div class="kanban mine-gate">
     <div class="col" data-status="backlog">
       <div class="col-header"><span id="col-backlog-label" data-i18n="tasks.status_backlog">Backlog</span> <span class="col-count" id="count-backlog">0</span></div>
       <div class="col-body" id="col-backlog"><div class="empty-col" data-i18n="common.loading">Loading...</div></div>
@@ -572,7 +576,7 @@
     <div class="form-pair">
       <div class="form-group">
         <label for="q-type" data-i18n="tasks.quest_type">Type</label>
-        <select id="q-type" class="side-select" data-i18n-tip="tasks.quest_type_hint" data-tip-desc="Picks what kind of quest this is, so it shows in that list.">
+        <select id="q-type" class="hos-select" data-i18n-tip="tasks.quest_type_hint" data-tip-desc="Picks what kind of quest this is, so it shows in that list.">
           <option value="personal" data-i18n="tasks.quest_cat_personal">Personal</option>
           <option value="daily" data-i18n="tasks.quest_cat_daily">Daily</option>
           <option value="story" data-i18n="tasks.quest_cat_story">Story</option>
@@ -661,6 +665,6 @@
 <!-- The sign-in puzzle a busy server may ask a newcomer for (docs/design/flood-defense.md). -->
 <script src="/shared/blake3.js?v=3"></script>
 <script src="/shared/puzzle.js?v=2"></script>
-<script src="/pages/tasks-app.js?v=2026122206"></script>
+<script src="/pages/tasks-app.js?v=2026122220"></script>
 </body>
 </html>

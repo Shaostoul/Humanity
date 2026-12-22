@@ -30,16 +30,18 @@
     if (text != null) e.textContent = text;
     return e;
   }
+  /** A button of the shared kind: `cls` is its look (secondary when none is given, as the app's). */
   function btn(labelKey, hintKey, onClick, cls, labelText) {
-    const b = el('button', cls || '', labelText != null ? labelText : t(labelKey));
+    const b = el('button', 'hos-button ' + (!cls || cls === 'active' ? 'secondary ' + (cls || '') : cls).trim(), labelText != null ? labelText : t(labelKey));
     b.type = 'button';
     b.setAttribute('data-i18n-tip', hintKey);
     b.setAttribute('data-tip-desc', t(hintKey));
     b.addEventListener('click', onClick);
     return b;
   }
+  /** A form's row (widgets::form_row): its words, then the control. */
   function field(labelKey, hintKey, input) {
-    const wrap = el('div');
+    const wrap = el('div', 'hos-form-row' + (input.tagName === 'TEXTAREA' ? ' tall' : ''));
     const id = 'og-f-' + labelKey.replace(/\W/g, '_');
     const l = el('label', '', t(labelKey));
     l.htmlFor = id;
@@ -49,10 +51,12 @@
     wrap.append(l, input);
     return wrap;
   }
-  function check(labelKey, hintKey, checked, onChange, labelText) {
-    const wrap = el('label', 'row');
-    const i = el('input');
-    i.type = 'checkbox';
+  /** A tick box or, with `group`, one of a set of round ones, and its words. */
+  function check(labelKey, hintKey, checked, onChange, labelText, group) {
+    const wrap = el('label', group ? 'hos-radio-row' : 'hos-check-row');
+    const i = el('input', group ? 'hos-radio' : 'hos-check');
+    i.type = group ? 'radio' : 'checkbox';
+    if (group) i.name = group;
     i.checked = !!checked;
     i.setAttribute('data-i18n-tip', hintKey);
     i.setAttribute('data-tip-desc', t(hintKey));
@@ -60,8 +64,21 @@
     wrap.append(i, el('span', '', labelText != null ? labelText : t(labelKey)));
     return wrap;
   }
+  /** A form's row of round choices (the app's radio_value): `ids` under `prefix`, each with its hint. */
+  function choose(labelKey, prefix, ids, current, onPick) {
+    const wrap = el('div', 'hos-form-row tall');
+    const words = el('span', 'hos-form-words', t(labelKey));
+    const name = 'og-c-' + labelKey.replace(/\W/g, '_');
+    words.id = name;
+    const set = el('div', 'og-choices');
+    set.setAttribute('role', 'radiogroup');
+    set.setAttribute('aria-labelledby', name);
+    for (const id of ids) set.append(check(prefix + id, prefix + id + '_hint', id === current, () => onPick(id), null, name));
+    wrap.append(words, set);
+    return wrap;
+  }
   function textInput(value, max) {
-    const i = el('input');
+    const i = el('input', 'hos-text');
     i.type = 'text';
     i.value = value || '';
     if (max) i.maxLength = max;
@@ -92,15 +109,17 @@
     const { org, door: dr } = mods;
     const orgId = st.orgId;
     const nameOf = (key) => { const x = org.memberOf(st, key); return (x && x.name) || shortDid(st.did(key)); };
-    const card = el('div', 'card');
-    card.append(el('div', 'name', t('orgs.door.title')), el('p', 'muted small', t('orgs.door.intro')));
+    const card = body;
+    card.append(el('h2', '', t('orgs.door.title')), el('p', 'og-muted', t('orgs.door.intro')));
     const whole = !door.rec.off.has(dr.pairKey(orgId, dr.ALL));
     card.append(check('orgs.door.whole', 'orgs.door.whole_hint', whole, async (on) => { await setSwitch(orgId, dr.ALL, !on); pump(); render(); }));
     if (whole) {
+      const each = el('div', 'og-indent');
+      card.append(each);
       for (const x of st.members.values()) {
         const w = org.hex(x.key);
         if (w === m.hex) continue;
-        card.append(check(null, 'orgs.door.member_hint', !door.rec.off.has(dr.pairKey(orgId, w)), async (on) => { await setSwitch(orgId, w, !on); pump(); render(); }, nameOf(x.key)));
+        each.append(check(null, 'orgs.door.member_hint', !door.rec.off.has(dr.pairKey(orgId, w)), async (on) => { await setSwitch(orgId, w, !on); pump(); render(); }, nameOf(x.key)));
       }
     }
     const former = door.today == null ? [] : [...door.rec.given].filter(([k, g]) => {
@@ -110,30 +129,29 @@
       return o === orgId && g.until >= door.today && !dr.isOff(door.rec, o, w) && !door.removalRows.has(g.serial) && dr.isLost(st, hexToBytes(w));
     }).map(([k, g]) => [k.slice(k.indexOf('|') + 1), g.until]);
     if (former.length) {
-      card.append(el('p', '', t('orgs.door.former_title', { when: dayWord(Math.max(...former.map((f) => f[1]))) })), el('p', 'muted small', t('orgs.door.former_intro')));
+      card.append(el('p', '', t('orgs.door.former_title', { when: dayWord(Math.max(...former.map((f) => f[1]))) })), el('p', 'og-muted', t('orgs.door.former_intro')));
       for (const [w, until] of former) {
-        const row = el('div', 'row');
+        const row = el('div', 'og-row');
         row.append(el('span', '', nameOf(hexToBytes(w)) + ' (' + dayWord(until) + ')'), btn('orgs.door.former_off', 'orgs.door.former_off_hint', async () => { await setSwitch(orgId, w, true); pump(); render(); }));
         card.append(row);
       }
     }
-    if (door.full) card.append(el('p', 'muted small', t('orgs.door.full')));
-    if (door.today != null && door.budgetOut === door.today) card.append(el('p', 'muted small', t('orgs.door.budget')));
-    body.append(card);
+    if (door.full) card.append(el('p', 'og-warn', t('orgs.door.full')));
+    if (door.today != null && door.budgetOut === door.today) card.append(el('p', 'og-warn', t('orgs.door.budget')));
   }
 
   /** How delivery stands for one organisation, in words (the desktop's draw_delivery). */
   function deliveryLines(view, st) {
-    view.append(el('p', 'muted small', t('orgs.mail.how')));
+    view.append(el('p', 'og-muted', t('orgs.mail.how')));
     const waiting = E.waiting(st.orgId);
-    if (waiting) view.append(el('p', 'small', tn('orgs.mail.waiting', waiting)));
+    if (waiting) view.append(el('p', 'og-second', tn('orgs.mail.waiting', waiting)));
     const names = E.unreachable(st.orgId).map((w) => {
       const key = hexToBytes(w);
       const mem = mods.org.memberOf(st, key);
       return (mem && mem.name) || shortDid(st.did(key));
     });
-    if (names.length) view.append(el('p', 'small warn', t('orgs.mail.unreachable', { names: names.join(t('common.list_separator')) })));
-    if (st.held) view.append(el('p', 'muted small', tn('orgs.held', st.held)));
+    if (names.length) view.append(el('p', 'og-warn', t('orgs.mail.unreachable', { names: names.join(t('common.list_separator')) })));
+    if (st.held) view.append(el('p', 'og-muted', tn('orgs.held', st.held)));
   }
 
   /** Handing the organisation on (the desktop's draw_handover). */
@@ -143,7 +161,7 @@
     const open = org.openTransfer(st, now);
     const nameOf = (key) => { const mem = org.memberOf(st, key); return (mem && mem.name) || shortDid(st.did(key)); };
     if (open && org.hex(open.who) === m.hex) {
-      const c = el('div', 'card');
+      const c = el('div', 'hos-card');
       c.append(el('p', '', t('orgs.handover.offered_you', { who: nameOf(open.by), when: when(open.until) })));
       c.append(btn('orgs.handover.take', 'orgs.handover.take_hint', async () => { await act({ act: 'accept_transfer', transfer: open.id }); render(); }, 'primary'));
       view.append(c);
@@ -151,13 +169,13 @@
     }
     const mine = org.memberOf(st, m.pub);
     if (!mine || mine.role !== org.OWNER) return;
-    view.append(el('h2', '', t('orgs.handover.title')), el('p', 'muted', t('orgs.handover.intro')));
+    view.append(el('h2', '', t('orgs.handover.title')), el('p', 'og-muted', t('orgs.handover.intro')));
     if (open) {
-      view.append(el('p', 'muted', t('orgs.handover.offered', { who: nameOf(open.who), when: when(open.until) })));
+      view.append(el('p', 'og-second', t('orgs.handover.offered', { who: nameOf(open.who), when: when(open.until) })));
       view.append(btn('orgs.handover.withdraw', 'orgs.handover.withdraw_hint', async () => { await act({ act: 'withdraw', invite: open.id }); render(); }));
       return;
     }
-    const pick = el('select');
+    const pick = el('select', 'hos-select');
     pick.append(new Option(t('orgs.handover.pick'), ''));
     for (const x of st.members.values()) if (org.hex(x.key) !== m.hex) pick.append(new Option(nameOf(x.key), org.hex(x.key)));
     view.append(field('orgs.handover.member', 'orgs.handover.member_hint', pick));
@@ -169,40 +187,45 @@
   }
 
   // ── Views ──
+  /** Draws the page: into a part of its own, shown whole once done, and only if nothing newer began
+   *  meanwhile. (Two at once, a press while the engine said something had changed, each emptied the page and
+   *  then both filled it: every line stood there twice.) */
+  let drawing = 0;
   async function render() {
-    const view = $('og-view');
-    view.textContent = '';
+    const turn = ++drawing, view = el('div');
+    await draw(view);
+    if (turn === drawing) $('og-view').replaceChildren(...view.childNodes);
+  }
+  async function draw(view) {
     const m = await me();
-    if (!m) { view.append(el('p', 'muted', t('orgs.web_identity'))); return; }
+    if (!m) { view.append(el('p', 'og-muted', t('orgs.web_identity'))); return; }
     await deps();
     if (!(await E.keepsHere(m.did))) {
-      const c = el('div', 'card');
+      const c = el('div', 'hos-card');
       c.append(el('p', '', t('orgs.store.other_tab')));
-      if (writer.waiting) c.append(el('p', 'muted small', t('orgs.store.waiting')));
+      if (writer.waiting) c.append(el('p', 'og-muted', t('orgs.store.waiting')));
       else c.append(btn('orgs.store.move_here', 'orgs.store.move_here_hint', () => moveHere(m.did), 'primary'));
       view.append(c);
       return;
     }
     const logs = await E.logs(m.did);
     const unreadable = E.unreadable();
-    if (unreadable) view.append(el('p', 'muted', t('orgs.store.unreadable', { why: unreadable })));
-    if (E.persist() === 'denied') view.append(el('p', 'muted small', t('orgs.store.persist_denied')));
+    if (unreadable) view.append(el('p', 'og-muted', t('orgs.store.unreadable', { why: unreadable })));
+    if (E.persist() === 'denied') view.append(el('p', 'og-muted', t('orgs.store.persist_denied')));
     if (ui.view === 'found') return renderFound(view);
     if (ui.view === 'open') return renderOpen(view, m, logs);
     if (ui.view === 'org' && ui.selected) return renderOrg(view, m, logs);
     if (ui.pending) await renderPending(view, m, logs);
     outCard(view);
     const ids = Object.keys(logs);
-    if (!ids.length) { view.append(el('p', 'muted', t('orgs.none_yet'))); return; }
+    if (!ids.length) { view.append(el('p', 'og-muted', t('orgs.none_yet'))); return; }
     for (const id of ids) {
       const st = await stateOf(logs, id);
       if (!st) continue;
       const mine = mods.org.memberOf(st, m.pub);
       const role = mine ? t('orgs.my_role', { role: roleWord(st, mine.role) }) : t('orgs.not_member');
       const b = btn(null, 'orgs.list_hint', () => { ui.view = 'org'; ui.selected = id; ui.tab = 'members'; ui.out = null; render(); }, '', st.name + '  (' + tn('orgs.members_count', st.members.size) + ', ' + role + ')');
-      const row = el('div', 'row');
-      row.append(b);
-      view.append(row);
+      view.append(b);
     }
   }
 
@@ -212,7 +235,7 @@
 
   function outCard(view) {
     if (!ui.out) return;
-    const c = el('div', 'card');
+    const c = el('div', 'hos-card');
     if (ui.outNote) c.append(el('p', '', t(ui.outNote)));
     c.append(btn('orgs.copy', 'orgs.copy_hint', async () => {
       try { await navigator.clipboard.writeText(ui.out); say(t('orgs.copied')); } catch (_e) { say(t('orgs.copy_hint')); }
@@ -220,25 +243,29 @@
     view.append(c);
   }
 
-  function directoryRadios(current, onPick) {
-    const wrap = el('div', 'card');
-    wrap.append(el('div', 'name', t('orgs.directory')));
-    for (const d of ['members', 'organisers', 'public']) {
-      const b = btn('orgs.dir.' + d, 'orgs.dir.' + d + '_hint', () => { onPick(d); [...wrap.querySelectorAll('button')].forEach((x) => x.classList.toggle('active', x === b)); }, d === current ? 'active' : '');
-      wrap.append(b);
-    }
-    return wrap;
+  const directoryRadios = (current, onPick) => choose('orgs.directory', 'orgs.dir.', ['members', 'organisers', 'public'], current, onPick);
+
+  /** The button `b` waits for `ready()`, looked at again whenever something in `form` changes. */
+  function waitFor(b, form, ready) {
+    const look = () => { b.disabled = !ready(); };
+    form.addEventListener('input', look);
+    form.addEventListener('change', look);
+    look();
+    return b;
   }
 
   function renderFound(view) {
     view.append(backButton(), el('h2', '', t('orgs.found_title')));
     const name = textInput('', 80);
     name.placeholder = t('orgs.name_placeholder');
-    const about = el('textarea');
+    const about = el('textarea', 'hos-text');
     about.maxLength = 500;
+    about.rows = 3;
     let directory = 'members';
-    view.append(field('orgs.name', 'orgs.name_hint', name), field('orgs.about', 'orgs.about_hint', about), directoryRadios(directory, (d) => { directory = d; }));
-    view.append(btn('orgs.found_submit', 'orgs.found_submit_hint', async () => {
+    const form = el('div', 'hos-card');
+    form.append(field('orgs.name', 'orgs.name_hint', name), field('orgs.about', 'orgs.about_hint', about), directoryRadios(directory, (d) => { directory = d; }));
+    view.append(form);
+    view.append(waitFor(btn('orgs.found_submit', 'orgs.found_submit_hint', async () => {
       if (!name.value.trim()) return;
       try {
         const { org } = await deps();
@@ -248,13 +275,17 @@
         say(t('orgs.signed'));
         render();
       } catch (e) { say(t('orgs.sign_failed', { why: String(e && e.message) })); }
-    }, 'primary'));
+    }, 'primary'), form, () => !!name.value.trim()));
   }
 
   function renderOpen(view, m, logs) {
     view.append(backButton(), el('h2', '', t('orgs.open_title')));
-    const ta = el('textarea');
-    view.append(field('orgs.paste', 'orgs.paste_hint', ta));
+    const ta = el('textarea', 'hos-text og-paste');
+    ta.setAttribute('data-i18n-tip', 'orgs.paste_hint');
+    ta.setAttribute('data-tip-desc', t('orgs.paste_hint'));
+    ta.setAttribute('aria-label', t('orgs.paste'));
+    ta.placeholder = t('orgs.paste');
+    view.append(ta);
     view.append(btn('orgs.open_submit', 'orgs.open_submit_hint', async () => {
       const { org } = await deps();
       const parsed = org.parseBundle(ta.value);
@@ -278,14 +309,14 @@
     if (!inv) return;
     const by = mods.org.memberOf(st, inv.by);
     const inviter = (by && by.name) || shortDid(st.did(inv.by));
-    const c = el('div', 'card');
+    const c = el('div', 'hos-card');
     c.append(el('p', '', t('orgs.invited', { inviter, org: st.name, role: roleWord(st, inv.role) })));
-    c.append(el('p', 'muted small', t('orgs.invited_until', { when: when(inv.until) })));
+    c.append(el('p', 'og-muted', t('orgs.invited_until', { when: when(inv.until) })));
     // The accept card's box (D4), ticked by default, and the day the inviter's pass ends.
     c.append(check('orgs.door.box', 'orgs.door.box_hint', door.box, (on) => { door.box = on; }));
     const held = door.today != null && door.rec ? mods.door.heldFor(door.rec, orgId, mods.org.hex(inv.by), door.today) : null;
-    if (held) c.append(el('p', 'muted small', t('orgs.door.box_until', { inviter, when: dayWord(held.until) })));
-    const row = el('div', 'row');
+    if (held) c.append(el('p', 'og-muted', t('orgs.door.box_until', { inviter, when: dayWord(held.until) })));
+    const row = el('div', 'og-row');
     row.append(btn('orgs.accept', 'orgs.accept_hint', async () => {
       const r = await E.sign(orgId, { act: 'accept', invite: inviteId });
       if (r.refused) { say(refusedWords(r.refused)); return; }
@@ -307,10 +338,10 @@
     const CAL = window.HosCalendarEvent;
     const CORG = window.HosCalendarOrgs;
     if (!CAL || !CORG) return;
-    const c = el('div', 'card');
-    c.append(el('strong', '', t('orgs.coming_up')));
+    const c = el('div', 'hos-card wide');
+    c.append(el('h3', '', t('orgs.coming_up')));
     const next = CORG.comingUp([...st.events.values()].map((r) => r.event), Date.now(), 3);
-    if (!next.length) c.append(el('p', 'muted small', t('orgs.coming_up_none')));
+    if (!next.length) c.append(el('p', 'og-muted', t('orgs.coming_up_none')));
     const pad = (n) => String(n).padStart(2, '0');
     const clock = (ms) => { const d = new Date(ms); return pad(d.getHours()) + ':' + pad(d.getMinutes()); };
     const dateWords = (day) => { const [, mo, d] = CAL.civilFromDays(day); return t('calendar.date_short', { month: t('calendar.month_' + mo), day: d }); };
@@ -326,12 +357,12 @@
       return t('calendar.all_day');
     };
     for (const { e, o } of next) {
-      const title = el('div', e.cancelled ? 'name cancelled' : 'name', e.title);
+      const title = el('div', e.cancelled ? 'og-name cancelled' : 'og-name', e.title);
       const when = o.start === undefined && o.last_day > o.first_day ? whenLine(o) : t('orgs.coming_up_when', { day: dateWords(o.first_day), when: whenLine(o) });
-      const line = el('div', 'row');
-      line.append(el('span', 'muted small', when));
-      if (e.cancelled) line.append(el('span', 'muted small', t('calendar.cancelled')));
-      const a = el('a', '', t('orgs.open_in_calendar'));
+      const line = el('div', 'og-row');
+      line.append(el('span', 'og-muted', when));
+      if (e.cancelled) line.append(el('span', 'og-warn', t('calendar.cancelled')));
+      const a = el('a', 'hos-button secondary', t('orgs.open_in_calendar'));
       a.href = CORG.link(orgId, CAL.dateString(o.first_day));
       a.setAttribute('data-i18n-tip', 'orgs.open_in_calendar_hint');
       a.setAttribute('data-tip-desc', t('orgs.open_in_calendar_hint'));
@@ -345,20 +376,18 @@
    *  the chat, which opens this organisation's conversation in the one Chat (/chat#org:<id>, the
    *  fragment never sent to a server). The desktop's twin is src/gui/pages/orgs_latest.rs. */
   function drawLatest(view, orgId, st, m) {
-    const c = el('div', 'card');
-    c.append(el('strong', '', t('orgs.latest')));
+    const c = el('div', 'hos-card wide');
+    c.append(el('h3', '', t('orgs.latest')));
     const newest = [...st.announcements.values()].filter((a) => !a.withdrawn).sort((a, b) => (b.firstAt || 0) - (a.firstAt || 0) || (a.id < b.id ? 1 : -1))[0];
-    if (!newest) c.append(el('p', 'muted small', t('orgs.latest_none')));
+    if (!newest) c.append(el('p', 'og-muted', t('orgs.latest_none')));
     else {
       const lines = newest.text.split('\n');
       let text = lines.slice(0, 3).join('\n');
       const cut = lines.length > 3 || [...text].length > 280;
       if ([...text].length > 280) text = [...text].slice(0, 280).join('');
-      const p = el('p', '', cut ? text + '\u2026' : text);
-      p.style.whiteSpace = 'pre-wrap';
-      c.append(p, el('p', 'muted small', t('orgs.latest_by', { name: shownWord(mods.ch.writer(st, m.pub, st.did(newest.by))), when: when(newest.firstAt || newest.at) })));
+      c.append(el('p', 'og-words', cut ? text + '\u2026' : text), el('p', 'og-muted', t('orgs.latest_by', { name: shownWord(mods.ch.writer(st, m.pub, st.did(newest.by))), when: when(newest.firstAt || newest.at) })));
     }
-    const a = el('a', 'btn', t('orgs.open_chat'));
+    const a = el('a', 'hos-button secondary', t('orgs.open_chat'));
     a.href = '/chat#org:' + orgId;
     a.setAttribute('data-i18n-tip', 'orgs.open_chat_hint');
     a.setAttribute('data-tip-desc', t('orgs.open_chat_hint'));
@@ -371,19 +400,19 @@
     const { org } = mods;
     const st = await stateOf(logs, orgId);
     view.append(backButton());
-    if (!st) { view.append(el('p', 'muted', t('orgs.bad.no_founding'))); return; }
+    if (!st) { view.append(el('p', 'og-muted', t('orgs.bad.no_founding'))); return; }
     view.append(el('h2', '', st.name));
-    if (st.about) view.append(el('p', 'muted', st.about));
+    if (st.about) view.append(el('p', 'og-muted', st.about));
     const mine = org.memberOf(st, m.pub);
-    const head = el('div', 'row');
-    head.append(el('span', 'muted', mine ? t('orgs.my_role', { role: roleWord(st, mine.role) }) : t('orgs.not_member')));
+    const head = el('div', 'og-row');
+    head.append(el('span', 'og-second', mine ? t('orgs.my_role', { role: roleWord(st, mine.role) }) : t('orgs.not_member')));
     if (mine) head.append(btn('orgs.share_latest', 'orgs.share_latest_hint', () => { ui.out = org.bundleText(orgId, logs[orgId]); ui.outNote = 'orgs.share_latest_note'; render(); }));
     view.append(head);
-    if (st.waiting) view.append(el('p', 'muted small', tn('orgs.waiting', st.waiting)));
+    if (st.waiting) view.append(el('p', 'og-muted', tn('orgs.waiting', st.waiting)));
     deliveryLines(view, st);
     outCard(view);
     if (mine) { drawComingUp(view, orgId, st); drawLatest(view, orgId, st, m); }
-    const tabs = el('div', 'row');
+    const tabs = el('div', 'og-row');
     tabs.setAttribute('role', 'group');
     tabs.setAttribute('aria-label', t('orgs.tab_label'));
     for (const tab of ['members', 'invite', 'roles', 'log', 'settings', 'me']) {
@@ -396,21 +425,21 @@
       say(t('orgs.signed'));
       return r;
     };
-    const body = el('div');
+    const body = el('div', 'og-body');
     view.append(body);
     const rank = org.rankOf(st, m.pub) ?? 0;
     if (ui.tab === 'members') {
       const d = org.directoryFor(st, m.pub);
-      if (d.refused) { body.append(el('p', 'muted', t('orgs.refused_read.' + d.refused))); return; }
+      if (d.refused) { body.append(el('p', 'og-muted', t('orgs.refused_read.' + d.refused))); return; }
       for (const s of d.named) {
         const mem = st.members.get(s.did);
-        const c = el('div', 'card');
-        const line = el('div', 'row');
-        line.append(el('span', 'name', (s.name || t('orgs.no_name')) + (s.did === m.did ? '  (' + t('orgs.you') + ')' : '')), el('span', 'muted', roleWord(st, s.role)), el('span', 'muted small', shortDid(s.did)));
+        const c = el('div', 'hos-card');
+        const line = el('div', 'og-row');
+        line.append(el('span', 'og-name', (s.name || t('orgs.no_name')) + (s.did === m.did ? '  (' + t('orgs.you') + ')' : '')), el('span', 'og-second', roleWord(st, s.role)), el('span', 'og-muted', shortDid(s.did)));
         c.append(line);
         const theirs = org.roleOf(st, mem.role);
         if (s.did !== m.did && mem.role !== org.OWNER && theirs && theirs.rank < rank) {
-          const acts = el('div', 'row');
+          const acts = el('div', 'og-row');
           if (org.can(st, m.pub, org.PERM.ASSIGN)) {
             for (const r of st.roles.filter((r) => r.rank < rank && r.id !== mem.role)) {
               acts.append(btn(null, 'orgs.change_role_hint', async () => { await act({ act: 'assign', who: mem.key, role: r.id }); render(); }, '', roleWord(st, r.id)));
@@ -421,7 +450,7 @@
         }
         // D4 (v16, the restored install): my pass for this member again, in its own note at once.
         if (s.did !== m.did && door.rec) {
-          const again = el('div', 'row');
+          const again = el('div', 'og-row');
           again.append(btn('orgs.door.send_again', 'orgs.door.send_again_hint', async () => { await sendPassAgain(st.orgId, org.hex(mem.key)); render(); }));
           c.append(again);
         }
@@ -431,28 +460,36 @@
       // the latest, their renewal reaches it (D4, LV14; BUG-508).
       const unreached = door.rec ? mods.door.unreachedUntil(door.rec, st.orgId) : [];
       if (unreached.length) {
-        const c = el('div', 'card');
-        c.append(el('div', 'name', t('orgs.door.unreached_title')), el('p', 'muted small', t('orgs.door.unreached_intro')));
+        const c = el('div', 'hos-card');
+        c.append(el('div', 'og-name', t('orgs.door.unreached_title')), el('p', 'og-muted', t('orgs.door.unreached_intro')));
         for (const [w, day] of unreached) {
           const named = d.named.find((s) => s.did === st.did(hexToBytes(w)));
-          c.append(el('p', 'small', t('orgs.door.unreached_line', { who: named ? (named.name || shortDid(named.did)) : t('orgs.private_person'), when: dayWord(day) })));
+          c.append(el('p', 'og-second', t('orgs.door.unreached_line', { who: named ? (named.name || shortDid(named.did)) : t('orgs.private_person'), when: dayWord(day) })));
         }
         body.append(c);
       }
-      if (d.private) body.append(el('p', 'muted', tn('orgs.private_count', d.private)));
-      body.append(el('p', 'muted small', t('orgs.privacy_note')));
+      if (d.private) body.append(el('p', 'og-muted', tn('orgs.private_count', d.private)));
+      body.append(el('p', 'og-muted', t('orgs.privacy_note')));
     } else if (ui.tab === 'invite') {
-      if (!org.can(st, m.pub, org.PERM.INVITE)) { body.append(el('p', 'muted', t('orgs.invite_needs'))); return; }
+      if (!org.can(st, m.pub, org.PERM.INVITE)) { body.append(el('p', 'og-muted', t('orgs.invite_needs'))); return; }
       const key = textInput('');
       let role = 'member';
-      const days = el('input');
+      const days = el('input', 'hos-text');
       days.type = 'number'; days.min = '1'; days.max = '60'; days.value = '7';
-      const roles = el('div', 'row');
+      const roles = el('div', 'og-row');
       for (const r of st.roles.filter((r) => r.rank < rank)) {
         const b = btn(null, 'orgs.invite_role_hint', () => { role = r.id; [...roles.children].forEach((x) => x.classList.toggle('active', x === b)); }, r.id === role ? 'active' : '', roleWord(st, r.id));
         roles.append(b);
       }
-      body.append(field('orgs.invite_key', 'orgs.invite_key_hint', key), el('label', '', t('orgs.invite_role')), roles, field('orgs.invite_days', 'orgs.invite_days_hint', days));
+      const pick = el('div', 'hos-form-row');
+      const pickWords = el('span', 'hos-form-words', t('orgs.invite_role'));
+      pickWords.id = 'og-invite-role';
+      roles.setAttribute('role', 'group');
+      roles.setAttribute('aria-labelledby', pickWords.id);
+      pick.append(pickWords, roles);
+      const form = el('div', 'hos-card');
+      form.append(field('orgs.invite_key', 'orgs.invite_key_hint', key), pick, field('orgs.invite_days', 'orgs.invite_days_hint', days));
+      body.append(form);
       body.append(btn('orgs.invite_submit', 'orgs.invite_submit_hint', async () => {
         const hex = key.value.trim();
         if (!/^[0-9a-fA-F]{3904}$/.test(hex)) { say(t('orgs.invite_key_bad')); return; }
@@ -466,39 +503,37 @@
       }, 'primary'));
       body.append(el('h2', '', t('orgs.open_invites')));
       const open = org.openInvites(st, Date.now());
-      if (!open.length) body.append(el('p', 'muted', t('orgs.no_open_invites')));
+      if (!open.length) body.append(el('p', 'og-muted', t('orgs.no_open_invites')));
       for (const inv of open) {
-        const row = el('div', 'row');
-        row.append(el('span', 'muted', shortDid(inv.whoDid) + '  ' + roleWord(st, inv.role) + '  ' + when(inv.until)));
+        const row = el('div', 'og-row');
+        row.append(el('span', 'og-second', shortDid(inv.whoDid) + '  ' + roleWord(st, inv.role) + '  ' + when(inv.until)));
         row.append(btn('orgs.copy', 'orgs.copy_hint', async () => { try { await navigator.clipboard.writeText(org.inviteBundle(st, logs[orgId], inv.id, mods.blake3)); say(t('orgs.copied')); } catch (_e) { /* the browser refused the clipboard */ } }));
         row.append(btn('orgs.withdraw', 'orgs.withdraw_hint', async () => { await act({ act: 'withdraw', invite: inv.id }); render(); }, 'danger'));
         body.append(row);
       }
     } else if (ui.tab === 'roles') {
-      body.append(el('p', 'muted', t('orgs.roles_intro')));
+      body.append(el('p', 'og-muted', t('orgs.roles_intro')));
       for (const r of st.roles.slice().sort((a, b) => b.rank - a.rank)) {
-        const c = el('div', 'card');
-        const line = el('div', 'row');
-        line.append(el('span', 'name', roleWord(st, r.id)), el('span', 'muted small', t('orgs.rank', { n: r.rank })));
+        const c = el('div', 'hos-card');
+        const line = el('div', 'og-row');
+        line.append(el('span', 'og-name', roleWord(st, r.id)), el('span', 'og-muted', t('orgs.rank', { n: r.rank })));
         if (!org.isBuiltIn(r.id) && r.rank < rank && org.can(st, m.pub, org.PERM.DEFINE)) line.append(btn('orgs.role_drop', 'orgs.role_drop_hint', async () => { await act({ act: 'role_drop', role: r.id }); render(); }, 'danger'));
         c.append(line);
-        if (!r.perms.length) c.append(el('div', 'muted small', t('orgs.no_perms')));
-        for (const p of r.perms) c.append(el('div', 'small', permWord(p)));
+        if (!r.perms.length) c.append(el('div', 'og-muted', t('orgs.no_perms')));
+        for (const p of r.perms) c.append(el('div', 'og-second', permWord(p)));
         body.append(c);
       }
       body.append(el('h2', '', t('orgs.new_role')));
-      if (!org.can(st, m.pub, org.PERM.DEFINE)) { body.append(el('p', 'muted', t('orgs.role_needs'))); return; }
+      if (!org.can(st, m.pub, org.PERM.DEFINE)) { body.append(el('p', 'og-muted', t('orgs.role_needs'))); return; }
       const name = textInput('', 40);
-      const rk = el('input');
+      const rk = el('input', 'hos-text');
       rk.type = 'number'; rk.min = '0'; rk.max = String(Math.max(0, rank - 1)); rk.value = String(Math.min(20, rank - 1));
       const myPerms = org.roleOf(st, mine.role).perms;
       const picked = new Set();
-      const perms = el('div', 'row');
-      for (const p of myPerms) {
-        const b = btn(null, 'orgs.role_perm_hint', () => { if (picked.has(p)) picked.delete(p); else picked.add(p); b.classList.toggle('active', picked.has(p)); }, '', permWord(p));
-        perms.append(b);
-      }
-      body.append(field('orgs.role_name', 'orgs.role_name_hint', name), field('orgs.role_rank', 'orgs.role_rank_hint', rk), perms);
+      const form = el('div', 'hos-card');
+      form.append(field('orgs.role_name', 'orgs.role_name_hint', name), field('orgs.role_rank', 'orgs.role_rank_hint', rk));
+      for (const p of myPerms) form.append(check(null, 'orgs.role_perm_hint', false, (on) => { if (on) picked.add(p); else picked.delete(p); }, permWord(p)));
+      body.append(form);
       body.append(btn('orgs.role_submit', 'orgs.role_submit_hint', async () => {
         const id = name.value.trim().toLowerCase().replace(/[^a-z0-9]/g, '_').slice(0, 32);
         if (!id.replace(/_/g, '') || org.isBuiltIn(id)) return;
@@ -508,8 +543,8 @@
       }, 'primary'));
     } else if (ui.tab === 'log') {
       const a = org.auditLogFor(st, m.pub);
-      if (a.refused) { body.append(el('p', 'muted', t('orgs.refused_read.log_not_a_member'))); return; }
-      body.append(el('p', 'muted', t('orgs.log_intro')));
+      if (a.refused) { body.append(el('p', 'og-muted', t('orgs.refused_read.log_not_a_member'))); return; }
+      body.append(el('p', 'og-muted', t('orgs.log_intro')));
       for (const { line, actor, subject } of a.lines.slice(0, 500)) {
         let what;
         if (line.entryId === st.orgId) what = t('orgs.act.founding');
@@ -521,41 +556,40 @@
         }
         let text = when(line.at) + '  ' + shownWord(actor) + ': ' + what;
         if (line.refused) text += '  ' + refusedWords(line.refused);
-        body.append(el('div', 'log-line' + (line.refused ? ' refused' : ''), text));
+        body.append(el('div', line.refused ? 'og-muted' : 'og-second', text));
       }
     } else if (ui.tab === 'settings') {
       // Rung 3c (section 8c.1): the log's cap, used so far, shown to every member (desktop draw_settings).
-      const used = el('p', 'muted', t('orgs.changes_used', { used: org.changesUsed(st).toLocaleString('en-US'), max: org.MAX_ENTRIES.toLocaleString('en-US') }));
+      const used = el('p', 'og-second', t('orgs.changes_used', { used: org.changesUsed(st).toLocaleString('en-US'), max: org.MAX_ENTRIES.toLocaleString('en-US') }));
       used.setAttribute('data-i18n-tip', 'orgs.changes_used_hint'); used.setAttribute('data-tip-desc', t('orgs.changes_used_hint'));
       body.append(used);
-      if (!org.can(st, m.pub, org.PERM.SETTINGS)) { body.append(el('p', 'muted', t('orgs.settings_needs'))); return; }
+      if (!org.can(st, m.pub, org.PERM.SETTINGS)) { body.append(el('p', 'og-muted', t('orgs.settings_needs'))); return; }
       const name = textInput(st.name, 80);
-      const about = el('textarea');
-      about.value = st.about; about.maxLength = 500;
+      const about = el('textarea', 'hos-text');
+      about.value = st.about; about.maxLength = 500; about.rows = 3;
       let directory = st.directory;
-      body.append(field('orgs.name', 'orgs.name_hint', name), field('orgs.about', 'orgs.about_hint', about), directoryRadios(directory, (d) => { directory = d; }));
-      body.append(btn('orgs.settings_submit', 'orgs.settings_submit_hint', async () => {
+      const form = el('div', 'hos-card');
+      form.append(field('orgs.name', 'orgs.name_hint', name), field('orgs.about', 'orgs.about_hint', about), directoryRadios(directory, (d) => { directory = d; }));
+      body.append(form);
+      const changed = () => !!name.value.trim() && (name.value.trim() !== st.name || about.value !== st.about || directory !== st.directory);
+      body.append(waitFor(btn('orgs.settings_submit', 'orgs.settings_submit_hint', async () => {
         const a = { act: 'settings', name: name.value.trim() !== st.name ? name.value.trim() : null, about: about.value !== st.about ? about.value : null, directory: directory !== st.directory ? directory : null };
         if (a.name == null && a.about == null && a.directory == null) return;
         await act(a);
         render();
-      }, 'primary'));
+      }, 'primary'), form, changed));
     } else if (ui.tab === 'me') {
       if (!mine) {
-        body.append(el('p', 'muted', t('orgs.not_member')));
+        body.append(el('p', 'og-muted', t('orgs.not_member')));
       } else {
         const name = textInput(mine.name || '', 60);
         let level = mine.listing;
-        const levels = el('div', 'card');
-        levels.append(el('div', 'name', t('orgs.me_level')));
-        for (const l of ['members', 'organisers']) {
-          const b = btn('orgs.listing.' + l, 'orgs.listing.' + l + '_hint', () => { level = l; [...levels.querySelectorAll('button')].forEach((x) => x.classList.toggle('active', x === b)); }, l === level ? 'active' : '');
-          levels.append(b);
-        }
-        body.append(field('orgs.me_name', 'orgs.me_name_hint', name), levels);
+        const form = el('div', 'hos-card');
+        form.append(field('orgs.me_name', 'orgs.me_name_hint', name), choose('orgs.me_level', 'orgs.listing.', ['members', 'organisers'], level, (l) => { level = l; }));
+        body.append(form);
         body.append(btn('orgs.me_submit', 'orgs.me_submit_hint', async () => { await act({ act: 'listing', name: name.value.trim(), level }); render(); }, 'primary'));
         doorSection(body, st, m);
-        if (mine.role === org.OWNER) body.append(el('p', 'muted small', t('orgs.leave_owner')));
+        if (mine.role === org.OWNER) body.append(el('p', 'og-muted', t('orgs.leave_owner')));
         else body.append(btn('orgs.leave', 'orgs.leave_hint', async () => { await act({ act: 'leave' }); render(); }, 'danger'));
       }
       handover(body, st, m, act);

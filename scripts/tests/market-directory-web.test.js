@@ -42,6 +42,7 @@ function el(id) {
     innerHTML: "",
     value: "",
     disabled: false,
+    hidden: false,
     style: {},
     classList: { toggle() {}, add() {}, remove() {} },
     querySelectorAll: () => [],
@@ -53,7 +54,7 @@ function el(id) {
 
 function loadPage() {
   const ids = ["dir-grid", "dir-empty", "dir-status", "dir-error", "dir-filters", "dir-breadcrumb",
-    "dir-refresh-btn", "dir-search", "dir-category-filter", "dir-sub-offerings", "dir-sub-providers"];
+    "dir-refresh-btn", "dir-search", "dir-sub-offerings", "dir-sub-providers"];
   const els = Object.fromEntries(ids.map((id) => [id, el(id)]));
   const document = {
     getElementById: (id) => els[id] || null,
@@ -119,14 +120,14 @@ test("1. withdrawn and expired offerings and a provider with nothing on offer ar
     ],
   );
   assert.match(page.els["dir-status"].textContent, /^1 offering from 1 provider\./, "the one on offer, from the one who offers it");
-  assert.notEqual(page.els["dir-status"].style.display, "none");
+  assert.equal(page.els["dir-status"].hidden, false);
 });
 
 test("2. with nothing on offer the line says nothing and the list says so in plain words", () => {
   const page = loadPage();
   page.show([provider("p1", "Hen House")], [offering("p1", "gone", { status: "withdrawn" })]);
   assert.equal(page.els["dir-status"].textContent, "", "no count over an empty list");
-  assert.equal(page.els["dir-status"].style.display, "none");
+  assert.equal(page.els["dir-status"].hidden, true);
   const empty = page.els["dir-empty"].textContent;
   assert.match(empty, /^No offerings here yet\./, "the list says there are none");
   assert.match(empty, /desktop app/, "and where people put theirs up");

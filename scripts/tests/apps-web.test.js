@@ -64,6 +64,10 @@ const path = require("node:path");
 
 const ROOT = path.join(__dirname, "..", "..");
 const WEB = process.env.HOS_WEB_DIR || path.join(ROOT, "web");
+// The words are by key (data/i18n/en.json, apps_page) since 2026-12-22.
+globalThis.window = globalThis;
+globalThis.HOS_I18N_EN = JSON.parse(fs.readFileSync(path.join(ROOT, "data", "i18n", "en.json"), "utf8"));
+require(path.join(ROOT, "web", "shared", "i18n.js"));
 const apps = require(path.join(WEB, "pages", "apps-app.js"));
 
 const CATALOG = JSON.parse(fs.readFileSync(path.join(ROOT, "data", "external", "catalog.json"), "utf8"));
@@ -951,7 +955,7 @@ test("10. the nav: Apps beside Play with the four squares, in the phone menu, li
   // The Library page points people here. (So did the Platform page, until it was retired with
   // the app's Platform tab on 2026-10-20.)
   for (const f of ["library.html"]) {
-    assert.match(readText(path.join(WEB, "pages", f)), /<a href="\/apps" data-i18n="nav\.apps">Apps<\/a> <span[^>]*>page/, f + " links to the Apps page");
+    assert.match(readText(path.join(WEB, "pages", f)), /<a href="\/apps" data-i18n="library\.lead_apps"[^>]*>Apps/, f + " links to the Apps page");
   }
   // rig-tests DISCOVERS its files since 2026-11-14 (scripts/rig-tests.js): ask it, not the Justfile.
   const D = require(path.join(ROOT, "scripts", "lib", "test-discovery.js"));

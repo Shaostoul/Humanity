@@ -42,7 +42,7 @@ different shapes, none of which can be followed, ticked, timed, scheduled or sha
 |---|---|---|---|
 | `data/recipes.csv` (386 recipes), `data/crafting/tools.ron`, `data/crafting/categories.json` | crafting recipes, their hand tools, the Crafting sidebar | CSV rows plus two overlays | become how-tos with a `makes` block (increment 4); the Avatar page's Crafting section reads how-tos |
 | `docs/user/skills/*.md` (75 of 128 guides have a numbered list of four or more bold-led steps; copied to `data/library/` by `scripts/build-library.js`) | the "Step by step" sections of Library guides | Markdown lists | the steps move into how-tos and the guide embeds them, so they exist once (increment 2) |
-| `data/onboarding/quests.json` (6 chains, 26 steps) | suggested cards at the top of the Tasks page's Todo column (a "Learn by doing" side panel until 2026-10-30) and the website's onboarding page, progress in localStorage and the desktop's config.json | JSON chains | become how-tos (increment 6) |
+| `data/onboarding/quests.json` (6 chains, 26 steps) | suggested cards at the top of the Tasks page's Todo column (a "Learn by doing" side panel until 2026-10-30) (the website's Onboarding page showed them too until 2026-12-22), progress in localStorage and the desktop's config.json | JSON chains | become how-tos (increment 6) |
 | `data/onboarding/sim_guides.json` (27 entries, 20 unwritten) | an index of game guides whose `_comment` says it "needs a render surface" | JSON | retired: its checklists become how-tos, its references become Library documents (increment 6) |
 | `data/admin/ops_registry.json` (78 actions, no ids) | every admin action, with a free-text `how` | JSON | gains ids, so a how-to step can be one of its actions (increment 6) |
 | `.claude/skills/{release,merge-agent,game-checks}/SKILL.md`, `docs/SOP.md` | the developers' procedures, for people and for AI | Markdown | the procedures become how-tos; the skills are generated from them (increment 6) |
@@ -813,8 +813,7 @@ shows, not what the data is.
 6. **The platform's own how-tos.** Ids, `danger` and handlers in the admin registry; action and
    command steps; the command-step gap report; the release, merge, game checks, host, back up,
    restore and move how-tos; the generated skills with their freshness check; the SOP linking
-   them; the onboarding chains as how-tos, read by the Tasks page's suggested cards and the web
-   onboarding page; `sim_guides.json` retired.
+   them; the onboarding chains as how-tos, read by the Tasks page's suggested cards; `sim_guides.json` retired.
    *Proves:* one source for the procedures people read and agents follow; the app's command-line
    gaps are counted from data.
 7. **Writing how-tos in the app.** An editor (GUI-first) for your own how-tos, kept in
@@ -838,10 +837,13 @@ What is where: `schemas/how_to.toml` (every field, and the shape check itself: t
 `src/how_to/` (model, checker, canonical hash, loader, runs, view rules, compiled into the relay
 too), `scripts/build-how-to.js` (the JS checker run over every file, every fixture, the index; in
 `just lints` and `just validate-data`), `web/shared/how-to-logic.js` (the rules both the website and
-the build use), `data/how_to/` (the tree, six how-tos, 48 planned, the page's words, the generated
+the build use), `data/how_to/` (the tree, the how-tos, the planned ones, the page's words, the generated
 index), the desktop page `src/gui/pages/how_to.rs` + `how_to/`, the website's `web/pages/how-to.html`
 + `how-to-app.js`. Every gate is shown red by `tests/fixtures/how_to/broken.json`, in both checkers,
-on every run.
+on every run. (Checked against the code 2026-12-22: 15 how-tos are written and 46 planned, and the
+website's page takes the app's look, its category pictures included, drawn in `web/shared/icons.js`
+under the names `categories.json` gives them. Neither app's page has hints on its controls beyond
+Short or Full and Start.)
 
 What building it changed in this plan, each with its reason, so the next increment builds on what
 is true:

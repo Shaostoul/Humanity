@@ -37,33 +37,14 @@ fn app() -> (egui::Context, Theme, Preview) {
     (ctx, theme, Preview)
 }
 
-/// A test's own `buttons_up_to` on its thread until dropped (realm_buttons.rs): 0 keeps every
-/// realm's table of contents, whatever the file says and however few pages Play keeps.
-struct UpTo;
-impl UpTo {
-    fn at(n: usize) -> Self {
-        super::super::realm_buttons::set_up_to_here(Some(n));
-        UpTo
-    }
-}
-impl Drop for UpTo {
-    fn drop(&mut self) {
-        super::super::realm_buttons::set_up_to_here(None);
-    }
-}
-
 /// Play holding `n` pages on this thread until dropped (realm_buttons.rs `play_holding`, put on the
 /// thread by navigation.rs `set_menu_here`): its own pages first, then Life's, so a test of a corner
 /// holding several pages stands whatever Play's lane leaves in it (one page, once Play holds all of
 /// Play).
 struct PlayHolding;
 impl PlayHolding {
-    fn at(n: usize) -> Self {
-        navigation::set_menu_here(Some(std::sync::Arc::new(super::super::realm_buttons::play_holding(n))));
-        PlayHolding
-    }
-    /// As [`PlayHolding::at`], its pages in the other order (Z to A: no alphabet's, as the
-    /// operator's "Avatar · Home · Colony · Market" is none).
+    /// `n` pages in the other order (Z to A: no alphabet's, as the operator's "Avatar · Home ·
+    /// Colony · Market" is none).
     fn reversed(n: usize) -> Self {
         let mut m = super::super::realm_buttons::play_holding(n);
         let play = m.realms.iter_mut().find(|r| r.corner == Corner::BottomLeft).expect("a realm in the bottom left");
@@ -74,7 +55,7 @@ impl PlayHolding {
         navigation::set_menu_here(Some(std::sync::Arc::new(m)));
         PlayHolding
     }
-    /// As [`PlayHolding::at`], with the words slanted (the file's `realms.label_style` "diagonal").
+    /// `n` pages, with the words slanted (the file's `realms.label_style` "diagonal").
     fn slanted(n: usize) -> Self {
         let mut m = super::super::realm_buttons::play_holding(n);
         m.file.realms.label_style = LabelStyle::Diagonal;
@@ -132,6 +113,19 @@ fn corner_id(realm: &str) -> Id {
     Id::unique(("nav_corner_part", realm, 0_usize))
 }
 
+/// Where `realm`'s corner and its buttons stand this pass ([`layout`]).
+fn placed(ctx: &egui::Context, theme: &Theme, realm: &str) -> Placed {
+    let menu = navigation::menu();
+    layout(ctx, theme, &menu).placed[menu.realm_index(realm).expect("a realm")].clone()
+}
+
+/// Where the inner side of corner `c`'s section meets the window's edge: as far in as the section is
+/// tall (its own rows, 13.22), on the TV.
+fn inner_edge(ctx: &egui::Context, theme: &Theme, c: Corner) -> Pos2 {
+    let h = section_height(ctx, theme, &navigation::menu(), c);
+    Pos2::new(if c.left() { 0.0 } else { TV.x }, if c.top() { h } else { TV.y - h })
+}
+
 /// The shipped file's text.
 fn shipped_text() -> String {
     std::fs::read_to_string(std::path::Path::new("data").join(FILE)).expect("data/gui/navigation.json is there")
@@ -174,7 +168,7 @@ fn every_page_sits_in_one_realm_and_each_realm_in_its_corner() {
     assert_eq!(realm(GuiPage::Chat, ""), Some("society"));
     assert_eq!(realm(GuiPage::Governance, ""), Some("society"));
     let (_, claude) = menu.realm_button(GuiPage::Dev, "claude").expect("a Dev part has a realm");
-    assert_eq!(claude.id, "claude", "a Dev part listed in a group is that part");
+    assert_eq!(claude.id, "dev", "a page folded into another is that one's button (13.23)");
     let (ri, dev) = menu.realm_button(GuiPage::Dev, "no_such_part").expect("an unlisted Dev part has a realm");
     assert_eq!((menu.realms[ri].id.as_str(), dev.id.as_str()), ("system", "dev"), "an unlisted Dev part is the Dev page's");
     assert_eq!(menu.realm_of(GuiPage::Menu, ""), None, "the Menu is no realm's page");
@@ -188,13 +182,24 @@ fn every_page_sits_in_one_realm_and_each_realm_in_its_corner() {
 fn a_file_that_loses_or_doubles_a_page_or_a_corner_is_refused() {
     let text = shipped_text();
     assert!(parse(&text).is_ok(), "the shipped file reads");
-    let lost = text.replacen(r#""items": ["files", "market", "stuff", "wallet"]"#, r#""items": ["files", "market", "stuff"]"#, 1);
+    let lost = text.replacen(r#""parts": ["wallet"]"#, r#""parts": []"#, 1);
     assert_ne!(lost, text, "the test's edit applies");
     let e = parse(&lost).err().unwrap_or_else(|| panic!("a page in no group is refused: Ok(..)"));
     assert!(e.contains("`wallet`") && e.contains("no realm"), "it names the page: {e}");
     let twice = text.replacen(r#""items": ["chat"]"#, r#""items": ["chat", "wallet"]"#, 1);
     let e = parse(&twice).err().expect("a page in two groups is refused");
     assert!(e.contains("`wallet`") && e.contains("already"), "it names the page and its first place: {e}");
+    // 13.23: a page folded into another keeps the same rules, and a button's own icon has a picture.
+    // Seen red 2026-12-22 with the parts left out of `check_realms`: "a page folded in twice is refused".
+    let folded_twice = text.replacen(r#""parts": ["wallet"]"#, r#""parts": ["wallet", "calendar"]"#, 1);
+    assert_ne!(folded_twice, text, "the test's edit applies");
+    let e = parse(&folded_twice).err().expect("a page folded in twice is refused");
+    assert!(e.contains("`calendar`") && e.contains("already"), "it names the page and its first place: {e}");
+    let no_part = text.replacen(r#""parts": ["wallet"]"#, r#""parts": ["wallet", "no_such_page"]"#, 1);
+    assert!(parse(&no_part).err().is_some_and(|e| e.contains("no_such_page")), "a part that is no entry is refused");
+    let picture = text.replacen(r#""icon": "plan""#, r#""icon": "no_such_picture""#, 1);
+    assert_ne!(picture, text, "the test's edit applies");
+    assert!(parse(&picture).err().is_some_and(|e| e.contains("no_such_picture")), "an icon with no picture is refused");
     let corner = text.replacen(r#""corner": "top_right""#, r#""corner": "top_left""#, 1);
     let e = parse(&corner).err().expect("two realms in one corner are refused");
     assert!(e.contains("corner"), "{e}");
@@ -203,6 +208,19 @@ fn a_file_that_loses_or_doubles_a_page_or_a_corner_is_refused() {
     assert!(e.contains("realm_purple"), "{e}");
     let nobody = text.replacen(r#""items": ["chat"]"#, r#""items": ["chat", "no_such_page"]"#, 1);
     assert!(parse(&nobody).err().is_some_and(|e| e.contains("no_such_page")), "an id that is no entry is refused");
+    // 13.22: a corner's own page is one of its realm's own, its hint is a key, and its buttons have a
+    // row to stand in. Seen red 2026-12-21, each check taken out: "a page of another realm's is
+    // refused", "words in place of a key are refused", "no row at all is refused".
+    let elsewhere = text.replacen(r#""page": "profile", "corner_hint""#, r#""page": "settings", "corner_hint""#, 1);
+    assert_ne!(elsewhere, text, "the test's edit applies");
+    let e = parse(&elsewhere).err().expect("a page of another realm's is refused");
+    assert!(e.contains("life") && e.contains("settings"), "it names the realm and the page: {e}");
+    let words = text.replacen(r#""corner_hint": "realm.life_corner_hint""#, r#""corner_hint": "Opens your Profile""#, 1);
+    assert_ne!(words, text, "the test's edit applies");
+    assert!(parse(&words).err().expect("words in place of a key are refused").contains("Opens your Profile"));
+    let no_row = text.replacen(r#""rows_up_to": 2"#, r#""rows_up_to": 0"#, 1);
+    assert_ne!(no_row, text, "the test's edit applies");
+    assert!(parse(&no_row).err().expect("no row at all is refused").contains("rows_up_to"));
     let style = text.replacen(r#""label_style": "level""#, r#""label_style": "diagonal""#, 1);
     assert_eq!(parse(&style).map(|m| m.file.realms.label_style), Ok(LabelStyle::Diagonal), "the slanted words are one word away");
 }
@@ -256,21 +274,21 @@ fn repeats_its_corner(menu: &crate::gui::navigation::Menu) -> Vec<String> {
         .collect()
 }
 
-/// THE CORNERS STAND IN THE WINDOW'S FOUR CORNERS, THE BAR RUNS BETWEEN THE TOP TWO, AND A CORNER
-/// OPENS ITS REALM'S TABLE OF CONTENTS, WHERE A ROW OPENS ITS PAGE AND BACK RETURNS (13.8 rung 1).
+/// THE CORNERS STAND IN THE WINDOW'S FOUR CORNERS, THE BAR'S PIECES BETWEEN THE TOP TWO, AND A CORNER
+/// OPENS ITS REALM'S OWN PAGE, NEVER A SUBMENU (13.8 rung 1; 13.22, the operator, 2026-12-21: "Instead
+/// of clicking on life and going to a submenu, just go to the life page with its data and what not.
+/// Life could be a combination of things, including profile."): Life's Profile, System's Settings,
+/// Play's Avatar, Society's Humanity, by a click and by Enter, its hint saying so; Back returns to the
+/// page it was pressed over. System's More, the last of its buttons, opens System's table of contents
+/// (Help and How buttons show close it), where a row opens its page.
 /// Seen red 2026-12-14 with the bar's left room left at nothing: "Back stands clear of Life's corner:
-/// Back [[8.0 6.0] - [44.0 42.0]], Life [[0.0 0.0] - [80.9 48.0]]".
+/// Back [[8.0 6.0] - [44.0 42.0]], Life [[0.0 0.0] - [80.9 48.0]]"; 2026-12-21 with `own_page` giving
+/// none: "life's corner opens its own page, never a submenu", left: (Menu, Some("life")).
 #[test]
-fn the_corners_stand_in_the_corners_and_open_their_realm() {
-    // No row of pages in any section (they stand after a corner holding few: the tests after the
-    // next), Play holding three pages so it has a table of contents to open.
-    let _contents = UpTo::at(0);
-    let _play = PlayHolding::at(3);
-    let (held, other) = {
-        let menu = navigation::menu();
-        (page_ids(&menu, Corner::BottomLeft), page_ids(&menu, Corner::TopLeft).into_iter().next().expect("Life keeps a page"))
-    };
+fn the_corners_stand_in_the_corners_and_open_their_realms_own_page() {
+    use super::super::realm_buttons as rb;
     let (ctx, mut theme, _p) = app();
+    let menu = navigation::menu();
     let mut state = on(GuiPage::Notes);
     settle(&ctx, &mut theme, &mut state);
     let r = |id: &str| drawn(&ctx, corner_id(id)).unwrap_or_else(|| panic!("the {id} corner is drawn"));
@@ -279,24 +297,84 @@ fn the_corners_stand_in_the_corners_and_open_their_realm() {
     assert_eq!((system.right(), system.top()), (TV.x, 0.0), "System is top right: {system:?}");
     assert_eq!((play.left(), play.bottom()), (0.0, TV.y), "Play is bottom left: {play:?}");
     assert_eq!((society.right(), society.bottom()), (TV.x, TV.y), "Society is bottom right: {society:?}");
-    let bar = em::primary_height(&ctx, &theme);
+    let row = row_height(&ctx, &theme);
     for (id, c) in [("life", life), ("system", system), ("play", play), ("society", society)] {
-        assert!((c.height() - bar).abs() < 0.5, "{id}'s level corner is the bar's height: {c:?}");
+        assert!((c.height() - row).abs() < 0.5, "{id}'s level corner is one row tall: {c:?}");
     }
     let back = drawn(&ctx, Id::unique("nav_back")).expect("Back is drawn");
-    assert!(back.left() >= life.right(), "Back stands clear of Life's corner: Back {back:?}, Life {life:?}");
+    assert!(back.left() >= placed(&ctx, &theme, "life").cell.right(), "Back stands clear of Life's corner and its buttons: Back {back:?}, Life {life:?}");
     let forward = drawn(&ctx, Id::unique("nav_forward")).expect("Forward is drawn");
-    assert!(forward.right() < system.left(), "the bar's pieces end before System's corner");
-    // A click on Play opens Play's table of contents over Notes.
-    click(&ctx, &mut theme, &mut state, play.center());
-    assert_eq!((state.shell.active_page, state.shell.nav.realm.as_deref()), (GuiPage::Menu, Some("play")), "Play's corner opens its realm");
+    assert!(forward.right() < placed(&ctx, &theme, "system").cell.left(), "the bar's pieces end before System's");
+    // Each corner opens its realm's own page, no table of contents; Back returns.
+    let enter = |pressed| egui::Event::Key { key: egui::Key::Enter, physical_key: None, pressed, repeat: false, modifiers: egui::Modifiers::NONE };
+    for (id, at, want) in [("life", life, GuiPage::Profile), ("system", system, GuiPage::Settings), ("play", play, GuiPage::Avatar), ("society", society, GuiPage::Humanity)] {
+        click(&ctx, &mut theme, &mut state, at.center());
+        assert_eq!((state.shell.active_page, state.shell.nav.realm.as_deref()), (want, None), "{id}'s corner opens its own page, never a submenu");
+        assert!(state.back());
+        assert_eq!(state.shell.active_page, GuiPage::Notes, "Back returns to the page the corner was pressed over");
+        settle(&ctx, &mut theme, &mut state);
+        ctx.memory_mut(|m| m.request_focus(corner_id(id)));
+        settle(&ctx, &mut theme, &mut state);
+        frame(&ctx, &mut theme, &mut state, vec![enter(true), enter(false)]);
+        assert_eq!((state.shell.active_page, state.shell.nav.realm.as_deref()), (want, None), "Enter on {id}'s corner opens it too");
+        assert!(state.back());
+        settle(&ctx, &mut theme, &mut state);
+        let r = &menu.realms[menu.realm_index(id).expect("a realm")];
+        assert_eq!(rb::hint(&menu, r), r.corner_hint, "{id}: its hint says what it opens");
+    }
+    // System's More: its table of contents, over Notes; a row opens its page.
+    let more = drawn(&ctx, rb::more_id("system")).expect("System's buttons end in More");
+    click(&ctx, &mut theme, &mut state, more.center());
+    assert_eq!((state.shell.active_page, state.shell.nav.realm.as_deref()), (GuiPage::Menu, Some("system")), "More opens System's table of contents");
     settle(&ctx, &mut theme, &mut state);
-    for id in &held {
-        assert!(drawn(&ctx, Id::unique(("menu_page_row", id.as_str()))).is_some(), "the Avatar page {id} is listed");
+    for id in page_ids(&menu, Corner::TopRight) {
+        assert!(drawn(&ctx, Id::unique(("menu_page_row", id.as_str()))).is_some(), "{id} is listed");
+    }
+    assert!(drawn(&ctx, Id::unique(("menu_page_row", "notes"))).is_none(), "and no other realm's");
+    let row = drawn(&ctx, Id::unique(("menu_page_row", "settings"))).expect("System lists Settings");
+    click(&ctx, &mut theme, &mut state, row.center());
+    assert_eq!(state.shell.active_page, GuiPage::Settings, "a row opens its page");
+    assert!(state.back());
+    assert_eq!(state.shell.active_page, GuiPage::Notes, "Back returns to the page the corner was pressed over");
+}
+
+/// WITH THE WORDS SLANTED A CORNER OPENS ITS TABLE OF CONTENTS, OR ITS ONE PAGE (13.18; 2026-12-20): a
+/// triangle leaves no room in the bar for buttons, so its pages are listed on the Menu page (13.22 kept
+/// it so). With Play holding three pages (`PlayHolding`) a press on Play's corner opens Play's table of
+/// contents, its pages and no other realm's listed; nothing opens beside it; another corner switches
+/// the realm in place, a row opens its page and Back returns to the page the first was pressed over.
+/// One page opens at once; none the table of contents.
+/// Seen red 2026-12-20 on the corners as they stood (a press showed Play's pages in a list beside the
+/// corner): "the press opens Play's table of contents, as Life's", left: (Settings, None), right:
+/// (Menu, Some("play")).
+#[test]
+fn a_slanted_corner_opens_its_table_of_contents_or_its_one_page() {
+    use super::super::realm_buttons::{self as rb, Opens};
+    let (ctx, mut theme, _p) = app();
+    let _play = PlayHolding::slanted(3);
+    let menu = navigation::menu();
+    let play = menu.realms.iter().find(|r| r.corner == Corner::BottomLeft).expect("a realm in the bottom left");
+    let other = page_ids(&menu, Corner::TopLeft).into_iter().next().expect("Life keeps a page");
+    let pages = rb::pages(play);
+    assert_eq!(pages.len(), 3, "Play holds the three it was given");
+    for r in &menu.realms {
+        assert_eq!((rb::in_section(&menu, r), rb::own_page(&menu, r)), (None, None), "{}: with the words slanted, no buttons in the bar and no page of its own", r.id);
+        assert_eq!(rb::hint(&menu, r), r.hint, "{}: its hint says it opens its pages", r.id);
+    }
+    let mut state = on(GuiPage::Settings);
+    settle(&ctx, &mut theme, &mut state);
+    let corner = drawn(&ctx, corner_id("play")).expect("Play's corner");
+    click(&ctx, &mut theme, &mut state, corner.center());
+    assert_eq!((state.shell.active_page, state.shell.nav.realm.as_deref()), (GuiPage::Menu, Some("play")), "the press opens Play's table of contents, as Life's");
+    settle(&ctx, &mut theme, &mut state);
+    for b in &pages {
+        assert!(drawn(&ctx, rb::button_id(&b.id)).is_none(), "{}: no button beside the corner", b.id);
+        assert!(drawn(&ctx, Id::unique(("menu_page_row", b.id.as_str()))).is_some(), "{} is listed in Play's table of contents", b.id);
     }
     assert!(drawn(&ctx, Id::unique(("menu_page_row", other.as_str()))).is_none(), "and no other realm's ({other})");
     assert!(drawn(&ctx, Id::unique("nav_back")).is_some(), "the bar stays over the Menu, its Back the Menu's");
-    // Another corner switches the realm in place: Back still returns to Notes.
+    // Another corner switches the realm in place: Back still returns to Settings.
+    let society = drawn(&ctx, corner_id("society")).expect("Society's corner");
     click(&ctx, &mut theme, &mut state, society.center());
     assert_eq!(state.shell.nav.realm.as_deref(), Some("society"));
     settle(&ctx, &mut theme, &mut state);
@@ -317,39 +395,7 @@ fn the_corners_stand_in_the_corners_and_open_their_realm() {
     click(&ctx, &mut theme, &mut state, chat.center());
     assert_eq!(state.shell.active_page, GuiPage::Chat, "a row opens its page");
     assert!(state.back());
-    assert_eq!(state.shell.active_page, GuiPage::Notes, "Back returns to the page the corner was pressed over");
-}
-
-/// A CORNER OPENS ITS TABLE OF CONTENTS, OR ITS ONE PAGE, AS LIFE'S DOES (13.18; 2026-12-20, the
-/// operator: "Life is still a button that takes me to a list of other buttons. Play should probably
-/// still be a button, like life, system, and society"). With the words slanted (no room in the bar
-/// for a row) and Play holding three pages (`PlayHolding`) and a number that takes them in, a press
-/// on Play's corner opens Play's table of contents, as a press on Life's opens Life's; nothing opens
-/// beside it. One page opens at once, whatever the number; none, two or more the table of contents.
-/// Seen red 2026-12-20 on the corners as they stood (a press showed Play's pages in a list beside the
-/// corner): "the press opens Play's table of contents, as Life's", left: (Settings, None), right:
-/// (Menu, Some("play")).
-#[test]
-fn a_corner_opens_its_table_of_contents_or_its_one_page() {
-    use super::super::realm_buttons::{self as rb, Opens};
-    let (ctx, mut theme, _p) = app();
-    let _play = PlayHolding::slanted(3);
-    let menu = navigation::menu();
-    let play = menu.realms.iter().find(|r| r.corner == Corner::BottomLeft).expect("a realm in the bottom left");
-    let pages = rb::pages(play);
-    assert_eq!(pages.len(), 3, "Play holds the three it was given");
-    let _few = UpTo::at(pages.len());
-    assert_eq!(rb::in_section(&menu, play), None, "with the words slanted, no row in the bar");
-    let mut state = on(GuiPage::Settings);
-    settle(&ctx, &mut theme, &mut state);
-    let corner = drawn(&ctx, corner_id("play")).expect("Play's corner");
-    click(&ctx, &mut theme, &mut state, corner.center());
-    assert_eq!((state.shell.active_page, state.shell.nav.realm.as_deref()), (GuiPage::Menu, Some("play")), "the press opens Play's table of contents, as Life's");
-    settle(&ctx, &mut theme, &mut state);
-    for b in &pages {
-        assert!(drawn(&ctx, rb::button_id(&b.id)).is_none(), "{}: no button beside the corner", b.id);
-        assert!(drawn(&ctx, Id::unique(("menu_page_row", b.id.as_str()))).is_some(), "{} is listed in Play's table of contents", b.id);
-    }
+    assert_eq!(state.shell.active_page, GuiPage::Settings, "Back returns to the page the corner was pressed over");
     // From the keyboard: Enter on the corner does the same.
     let mut state = on(GuiPage::Settings);
     settle(&ctx, &mut theme, &mut state);
@@ -358,42 +404,143 @@ fn a_corner_opens_its_table_of_contents_or_its_one_page() {
     let enter = |pressed| egui::Event::Key { key: egui::Key::Enter, physical_key: None, pressed, repeat: false, modifiers: egui::Modifiers::NONE };
     frame(&ctx, &mut theme, &mut state, vec![enter(true), enter(false)]);
     assert_eq!((state.shell.active_page, state.shell.nav.realm.as_deref()), (GuiPage::Menu, Some("play")), "Enter on the corner opens Play's table of contents");
-    // One page opens at once, whatever the number; none, or more than one, the table of contents.
+    // One page opens at once (2026-12-19: a table of contents of one would be a step for nothing);
+    // none, or more than one, the table of contents.
     let one = NavRealm { groups: vec![navigation::NavGroup { id: "one".into(), label: String::new(), items: vec![pages[0].clone()] }], ..play.clone() };
     assert_eq!(rb::opens(&menu, &one), Opens::Page(pages[0]), "one page: at once");
-    assert_eq!(rb::in_section(&menu, &one), None, "one page: no row (its corner opens it)");
-    {
-        // Whatever the number says (2026-12-19): a table of contents of one would be a step for nothing.
-        let _off = UpTo::at(0);
-        assert_eq!(rb::opens(&menu, &one), Opens::Page(pages[0]), "one page: at once, the number 0");
-    }
     let none = NavRealm { groups: Vec::new(), ..play.clone() };
     assert_eq!(rb::opens(&menu, &none), Opens::Contents, "none: the table of contents");
-    assert_eq!(rb::opens(&menu, play), Opens::Contents, "three, within the number: the table of contents, as Life's");
-    let _less = UpTo::at(pages.len() - 1);
-    assert_eq!(rb::opens(&menu, play), Opens::Contents, "more than the number: the table of contents");
+    assert_eq!(rb::opens(&menu, play), Opens::Contents, "three: the table of contents");
 }
 
-/// A REALM HOLDING FEW PAGES HAS ITS CORNER, THEN ITS PAGES AS BUTTONS IN ITS SECTION (2026-12-20,
+/// A CORNER'S BUTTONS TAKE THE FEWEST ROWS, THEN THE ICONS ALONE, THEN MORE (13.22), in the same
+/// numbers as the website's test (scripts/tests/corners-web.test.js): names in one row where they
+/// fit, else in two, the first the fuller; else the icons in one row, then two; else every row full,
+/// the last place More. Where the realm holds the Menu's chapters, More is the last button always.
+/// Seen red 2026-12-21 with the names' second row left out of `block`: "sixteen names in two rows of
+/// eight", left: the icons in one row.
+#[test]
+fn a_corners_buttons_take_the_fewest_rows_then_the_icons_alone_then_more() {
+    use super::super::realm_buttons::{block, Block, Slot, Widths};
+    let corner = |n: usize, chapters: bool| Widths { names: true, name: vec![100.0; n], icon: vec![40.0; n], more_name: 90.0, more_icon: 40.0, chapters };
+    // As the website writes them: a page's place, -1 for More.
+    let rows = |rows: &[&[i32]]| -> Vec<Vec<Slot>> { rows.iter().map(|r| r.iter().map(|&i| usize::try_from(i).map_or(Slot::More, Slot::Page)).collect()).collect() };
+    let all: Vec<i32> = (0..16).collect();
+    assert_eq!(block(&corner(4, false), 400.0, 2), Block { icons: false, rows: rows(&[&[0, 1, 2, 3]]), width: 400.0 }, "four names in one row");
+    assert_eq!(block(&corner(16, false), 800.0, 2), Block { icons: false, rows: rows(&[&all[..8], &all[8..]]), width: 800.0 }, "sixteen names in two rows of eight");
+    assert_eq!(block(&corner(5, false), 300.0, 2).rows, rows(&[&[0, 1, 2], &[3, 4]]), "five in two rows, the first the fuller");
+    assert_eq!(block(&corner(16, false), 700.0, 2), Block { icons: true, rows: rows(&[&all]), width: 640.0 }, "no room for the names in two rows: the icons alone, one row");
+    assert_eq!(block(&corner(16, false), 320.0, 2).rows, rows(&[&all[..8], &all[8..]]), "the icons in two rows");
+    assert_eq!(block(&corner(16, false), 200.0, 2), Block { icons: true, rows: rows(&[&[0, 1, 2, 3, 4], &[5, 6, 7, 8, -1]]), width: 200.0 }, "not even the icons: every row full, the last place More");
+    assert_eq!(block(&corner(14, true), 800.0, 2).rows, rows(&[&all[..8], &[8, 9, 10, 11, 12, 13, -1]]), "More counts as a button where the realm holds the chapters, last");
+    assert!(block(&corner(16, false), 800.0, 1).icons, "one row at most: the icons sooner");
+    let icons_chosen = Widths { names: false, ..corner(4, false) };
+    assert_eq!(block(&icons_chosen, 400.0, 2), Block { icons: true, rows: rows(&[&[0, 1, 2, 3]]), width: 160.0 }, "the icons alone chosen (13.23): no names, whatever the room");
+    let none = block(&corner(3, false), 0.0, 2);
+    assert_eq!(none.rows, rows(&[&[0], &[-1]]), "no room at all: a button a row, More the last, so every page is still a press away");
+}
+
+/// A BAR'S TWO CORNERS SHARE ITS WIDTH SO NEITHER IS SPOILED FOR THE OTHER (13.22), in the same numbers
+/// as the website's test: names for both where they fit; the corner that gives way is the one that
+/// costs least; the clock keeps its room while the buttons can leave it (13.14), and gives way before a
+/// page does; where no pair of looks fits, both end in More.
+/// Seen red 2026-12-21 with the clock's room left out of `share`: "the clock keeps its room: both in
+/// two rows", left: ((false, [4]), (false, [6, 6])).
+#[test]
+fn a_bars_two_corners_share_its_width() {
+    use super::super::realm_buttons::{share, Slot, Widths};
+    let corner = |n: usize| Widths { names: true, name: vec![100.0; n], icon: vec![40.0; n], more_name: 90.0, more_icon: 40.0, chapters: false };
+    let shapes = |a: usize, b: usize, free: f32, clock: f32| {
+        let (x, y) = share(Some(&corner(a)), Some(&corner(b)), free, clock, 2);
+        let (x, y) = (x.expect("the left one"), y.expect("the right one"));
+        assert!(x.width + y.width <= free, "the two fit in {free}: {} and {}", x.width, y.width);
+        let of = |b: &super::super::realm_buttons::Block| (b.icons, b.rows.iter().map(Vec::len).collect::<Vec<_>>());
+        (of(&x), of(&y))
+    };
+    assert_eq!(shapes(4, 12, 1600.0, 0.0), ((false, vec![4]), (false, vec![12])), "both in one row of names");
+    assert_eq!(shapes(4, 12, 1000.0, 0.0), ((false, vec![4]), (false, vec![6, 6])), "the longer one takes the second row");
+    assert_eq!(shapes(4, 12, 700.0, 0.0), ((false, vec![2, 2]), (true, vec![12])), "four names in two rows, the twelve in icons");
+    assert_eq!(shapes(4, 12, 1000.0, 200.0), ((false, vec![2, 2]), (false, vec![6, 6])), "the clock keeps its room: both in two rows");
+    assert_eq!(shapes(4, 12, 320.0, 200.0), ((true, vec![2, 2]), (true, vec![6, 6])), "it gives way before a page does");
+    let (a, b) = share(Some(&corner(4)), Some(&corner(12)), 200.0, 0.0, 2);
+    for x in [a, b] {
+        let last = x.expect("both corners").rows.last().and_then(|r| r.last().copied());
+        assert_eq!(last, Some(Slot::More), "no pair fits: each ends in More");
+    }
+    let (a, b) = share(Some(&corner(4)), None, 400.0, 0.0, 2);
+    assert_eq!((a.map(|b| b.width), b), (Some(400.0), None), "a bar holding one corner gives it all");
+}
+
+/// EVERY PAGE OF EVERY REALM IS A BUTTON IN ITS CORNER'S SECTION (13.22, the operator, 2026-12-21:
+/// "Let's add all the buttons for the four corners menus to their respective spot"): on his TV every
+/// page stands in one row of icons (13.23, his pick of the two pictures: "I actually like the one with
+/// the with small texture"), or with "Icon and text" chosen by name too, in the file's order row by
+/// row, each in its own section, each row one after another, and only System ends in More (Help and
+/// How buttons show close its table of contents). At every size a computer's window takes, a page with no button of its own has More at
+/// its corner's end, so no page is out of reach.
+/// Seen red 2026-12-21 with `in_section` leaving out a realm of more than ten pages, as the old number
+/// did: "life has its buttons".
+#[test]
+fn every_page_is_a_button_in_its_corners_section() {
+    use super::super::realm_buttons as rb;
+    let menu = navigation::menu();
+    let sizes = [(2560.0, 1440.0), (1920.0, 1080.0), (1280.0, 720.0), (1024.0, 768.0), (800.0, 600.0), (640.0, 480.0)];
+    for (w, h, chosen) in sizes.into_iter().flat_map(|(w, h)| [(w, h, None), (w, h, Some(crate::gui::NavDisplayMode::Both))]) {
+        let (ctx, mut theme, _p) = app();
+        let mut state = on(GuiPage::Notes);
+        state.shell.nav.corner_display = chosen;
+        for _ in 0..3 {
+            frame_at(&ctx, &mut theme, &mut state, egui::vec2(w, h), Vec::new());
+        }
+        let l = layout(&ctx, &theme, &menu);
+        // How each corner's buttons stand, for the design's figures (13.22 item 4): `--nocapture`.
+        for (r, p) in menu.realms.iter().zip(&l.placed) {
+            let (b, _) = p.buttons.as_ref().unwrap_or_else(|| panic!("{} has its buttons", r.id));
+            println!("{w}x{h} {}: {} {:?}, clock {}", r.id, if b.icons { "icons" } else { "names" }, b.rows.iter().map(Vec::len).collect::<Vec<_>>(), drawn(&ctx, Id::unique("nav_clock")).is_some());
+        }
+        for (r, p) in menu.realms.iter().zip(&l.placed) {
+            let pages = rb::pages(r);
+            let at: Vec<(&str, Rect)> = pages.iter().filter_map(|b| drawn(&ctx, rb::button_id(&b.id)).map(|at| (b.id.as_str(), at))).collect();
+            let more = drawn(&ctx, rb::more_id(&r.id));
+            assert!(at.len() == pages.len() || more.is_some(), "{w}x{h}: {}: {} pages, {} buttons, no More", r.id, pages.len(), at.len());
+            let order: Vec<&str> = pages.iter().map(|b| b.id.as_str()).take(at.len()).collect();
+            assert_eq!(at.iter().map(|(id, _)| *id).collect::<Vec<_>>(), order, "{w}x{h}: {}: the first pages have the buttons", r.id);
+            for pair in at.windows(2) {
+                let (a, b) = (pair[0].1, pair[1].1);
+                let beside = (b.top() - a.top()).abs() < 0.5 && b.left() >= a.right() - 0.5;
+                assert!(beside || b.top() >= a.bottom() - 0.5, "{w}x{h}: {}: {} then {}, row by row", r.id, pair[0].0, pair[1].0);
+            }
+            for (id, at) in at.iter().map(|(id, at)| (*id, *at)).chain(more.map(|m| ("more", m))) {
+                assert!(p.cell.expand(0.5).contains_rect(at), "{w}x{h}: {}: {id} stands in its section: {at:?}, {:?}", r.id, p.cell);
+            }
+            if w == TV.x {
+                let block = &p.buttons.as_ref().unwrap_or_else(|| panic!("{} has its buttons", r.id)).0;
+                assert_eq!(block.icons, chosen.is_none(), "{}: on the TV the icons alone, or every button with its name where that is chosen", r.id);
+                assert!(chosen.is_some() || block.rows.len() == 1, "{}: on the TV the icons stand in one row", r.id);
+                assert_eq!(at.len(), pages.len(), "{}: on the TV every page has its button", r.id);
+                assert_eq!(more.is_some(), r.corner == Corner::TopRight, "{}: only System ends in More", r.id);
+            }
+        }
+    }
+}
+
+/// PLAY'S CORNER, THEN ITS PAGES AS BUTTONS IN ITS SECTION, AS EVERY REALM'S (13.22; 2026-12-20,
 /// the operator on Play's corner: "Let's have that green section just have all the buttons to pages
 /// there", then that evening: "Play should probably still be a button, like life, system, and
 /// society"). With the words level (the shipped style) and Play holding three pages in an order no
-/// alphabet gives (`PlayHolding::reversed`) and a number that takes them in: Play's corner is the
-/// same button as Life's, its triangle, icon and word, the bar's height, its hint where the pointer
-/// rests, and a press opens Play's table of contents; after its word its section holds a button for
-/// each page in the file's order, the bar's height, each clear of the next, the last ending before
-/// the door's band (on the section's slanted end). A press on a page opens it, and its button is then
-/// marked (selected for a screen reader); Tab goes from System's corner to Play's, along the row in
-/// the file's order, then to the door. On a narrow window the names give way to the icons, and the
-/// corner and the row stay within half of it.
+/// alphabet gives (`PlayHolding::reversed`): Play's corner is the same button as Life's, its triangle,
+/// icon and word, a row tall, its hint where the pointer rests, and a press opens Play's own page;
+/// after its word its section holds a button for each page in the file's order, a row tall, each clear
+/// of the next, the last ending before the door's band (on the section's slanted end). A press on a
+/// page opens it, and its button is then marked (selected for a screen reader); Tab goes from
+/// System's last button to Play's corner, along the row in the file's order, then to the door.
 /// Seen red 2026-12-20 on the corners as they stood (the triangle Play's mark, its word left out, its
 /// pages A to Z): "Play's corner is drawn, a button as Life's".
 #[test]
-fn a_realm_holding_few_pages_has_its_corner_then_its_pages_in_its_section() {
+fn plays_corner_has_its_pages_as_buttons_after_it() {
     use super::super::realm_buttons as rb;
     let (ctx, mut theme, _p) = app();
     let _play = PlayHolding::reversed(3);
-    let _few = UpTo::at(3);
     let menu = navigation::menu();
     let play = menu.realms.iter().find(|r| r.corner == Corner::BottomLeft).expect("a realm in the bottom left");
     let pages = rb::pages(play);
@@ -457,7 +604,7 @@ fn a_realm_holding_few_pages_has_its_corner_then_its_pages_in_its_section() {
     // Tab: from System's corner to Play's, along the row in the file's order, to the door; each page
     // said selected only while its page shows.
     ctx.enable_accesskit();
-    ctx.memory_mut(|m| m.request_focus(corner_id("system")));
+    ctx.memory_mut(|m| m.request_focus(rb::more_id("system")));
     settle(&ctx, &mut theme, &mut state);
     let tab = || {
         vec![
@@ -466,7 +613,7 @@ fn a_realm_holding_few_pages_has_its_corner_then_its_pages_in_its_section() {
         ]
     };
     frame(&ctx, &mut theme, &mut state, tab());
-    assert_eq!(ctx.memory(|m| m.focused()), Some(corner_id("play")), "Tab reaches Play's corner after System's");
+    assert_eq!(ctx.memory(|m| m.focused()), Some(corner_id("play")), "Tab reaches Play's corner after System's More");
     for b in &pages {
         let out = frame(&ctx, &mut theme, &mut state, tab());
         assert_eq!(ctx.memory(|m| m.focused()), Some(rb::button_id(&b.id)), "Tab reaches {} next", b.id);
@@ -478,20 +625,10 @@ fn a_realm_holding_few_pages_has_its_corner_then_its_pages_in_its_section() {
     }
     frame(&ctx, &mut theme, &mut state, tab());
     assert_eq!(ctx.memory(|m| m.focused()), Some(Id::unique("nav_door")), "then the door");
-    // The corner's press: Play's table of contents, as Life's.
+    // The corner's press: Play's own page.
     let corner = drawn(&ctx, corner_id("play")).expect("Play's corner");
     click(&ctx, &mut theme, &mut state, corner.center());
-    assert_eq!((state.shell.active_page, state.shell.nav.realm.as_deref()), (GuiPage::Menu, Some("play")), "Play's corner opens Play's table of contents");
-    // A narrow window: the icons alone, the corner and the row within half of it.
-    let narrow = egui::vec2(640.0, 480.0);
-    for _ in 0..3 {
-        frame_at(&ctx, &mut theme, &mut state, narrow, Vec::new());
-    }
-    let buttons = row(&ctx);
-    for (w, r) in &buttons {
-        assert!(r.width() <= theme.nav_icon_size + 2.0 * 10.0 + 0.5, "{w}: 640 wide, its icon alone: {r:?}");
-    }
-    assert!(buttons[buttons.len() - 1].1.right() <= narrow.x * 0.5, "the row stays within half the window");
+    assert_eq!((Some(state.shell.active_page), state.shell.nav.realm.as_deref()), (rb::own_page(&menu, play).map(|b| b.page), None), "Play's corner opens Play's own page");
 }
 
 /// THE TOP LEFT SAYS EACH THING ONCE (13.19, the operator, 2026-12-18: "It also seems like the life
@@ -499,17 +636,18 @@ fn a_realm_holding_few_pages_has_its_corner_then_its_pages_in_its_section() {
 /// the Menu button and the path "H · Menu"): with the corners the top bar holds Back and Forward
 /// alone, each half as wide again as it is tall, on a page and on a realm's table of contents; no
 /// Menu button and no path. Help and How buttons show close System's table of contents and no other
-/// realm's, and a realm holding them keeps its table of contents however few pages it holds. Closed
-/// while the keyboard was in it, a table of contents gives the keyboard back to its corner, and the
-/// corner never takes it while the table of contents still shows. A realm's table of contents draws
+/// realm's, so System's buttons end in More, which opens it (13.22). Closed while the keyboard was in
+/// it, a table of contents gives the keyboard back to what opened it (More), which never takes it
+/// while the table of contents still shows. A realm's table of contents draws
 /// no "You are here" line (2026-12-19: its heading names the realm; the line named the page it was
 /// opened over), and the two rows' and the one-row bar's Menu page still do.
 /// Seen red 2026-12-18 with bar.rs drawing the Menu button and the path with the corners again:
 /// "None: no nav_menu_button with the corners"; 2026-12-19 with mod.rs drawing the line with the
-/// corners: "Some(\"life\"): no \"You are here:\" line on a realm's table of contents".
+/// corners: "Some(\"life\"): no \"You are here:\" line on a realm's table of contents"; 2026-12-21 with
+/// the keyboard given back to the corner: "closed, the keyboard goes back to System's More".
 #[test]
 fn the_top_left_says_each_thing_once() {
-    use super::super::realm_buttons::{self as rb, Opens};
+    use super::super::realm_buttons as rb;
     let (ctx, mut theme, _p) = app();
     let menu = navigation::menu();
     let bh = em::primary_button_height(&ctx, &theme);
@@ -543,23 +681,18 @@ fn the_top_left_says_each_thing_once() {
     settle(&ctx, &mut theme, &mut state);
     assert!(drawn(&ctx, help).is_some(), "Help closes System's table of contents");
     assert!(drawn(&ctx, choices).is_some(), "and How buttons show");
-    let system = menu.realms.iter().find(|r| r.id == "system").expect("System is a realm");
-    let life = menu.realms.iter().find(|r| r.id == "life").expect("Life is a realm");
-    {
-        let _many = UpTo::at(1000);
-        assert_eq!(rb::opens(&menu, system), Opens::Contents, "System holds them: it keeps its table of contents");
-        assert!(rb::in_section(&menu, life).is_some(), "Life holds none: with room for its pages, they stand in its section");
-        assert_eq!(rb::in_section(&menu, system), None, "and System none");
+    for r in &menu.realms {
+        assert_eq!(rb::holds_chapters(&menu, r), r.id == "system", "{}: More always ends System's buttons, no other's", r.id);
     }
-    // The keyboard: in System's table of contents, it stays there; Back gives it to System's corner.
+    // The keyboard: in System's table of contents, it stays there; Back gives it to System's More.
     let row = Id::unique(("menu_page_row", "settings"));
     ctx.memory_mut(|m| m.request_focus(row));
     settle(&ctx, &mut theme, &mut state);
-    assert_eq!(ctx.memory(|m| m.focused()), Some(row), "the corner does not take the keyboard while its table of contents shows");
+    assert_eq!(ctx.memory(|m| m.focused()), Some(row), "nothing takes the keyboard while its table of contents shows");
     assert!(state.back());
     settle(&ctx, &mut theme, &mut state);
     assert_eq!(state.shell.active_page, GuiPage::Notes);
-    assert_eq!(ctx.memory(|m| m.focused()), Some(corner_id("system")), "closed, the keyboard goes back to System's corner");
+    assert_eq!(ctx.memory(|m| m.focused()), Some(rb::more_id("system")), "closed, the keyboard goes back to System's More");
     // Without the corners the Menu page keeps the line: it is the one place the two rows and the
     // one-row bar's Menu say where you were.
     for bar in [prefs::TopBar::Rows, prefs::TopBar::Menu] {
@@ -610,7 +743,7 @@ fn the_chat_button_stands_on_its_band_at_societys_end() {
     let (ctx, mut theme, _p) = app();
     let mut state = on(GuiPage::Notes);
     let out = settle(&ctx, &mut theme, &mut state);
-    let society = drawn(&ctx, corner_id("society")).expect("Society's corner");
+    let society = placed(&ctx, &theme, "society").cell;
     let button = ctx.memory(|m| m.area_rect(Id::unique("hos_chat_button"))).expect("the chat button is drawn");
     let bar = bottom_height(&ctx, &theme);
     assert!(button.top() >= TV.y - bar && button.bottom() <= TV.y, "the chat button is in the bottom bar: {button:?}");
@@ -833,11 +966,12 @@ fn the_corners_ask_for_one_frame_a_second_and_cost_little() {
     ms.sort_by(f64::total_cmp);
     let (best, median) = (ms[0], ms[ms.len() / 2]);
     println!("the four corners, 2560x1440: fastest {best:.3} ms a frame, median {median:.3} (test build)");
-    // 4 ms: a blow-up is several times the frame (a file read or a parse each frame), while a test
+    // 6 ms: a blow-up is several times the frame (a file read or a parse each frame), while a test
     // build beside other sessions' compiles runs up to half again slower than alone (alone 1.08 ms,
     // 2026-12-17; beside them 1.571 in v0.1591.0's release run and 1.648 the day before, both over
-    // the old 1.5 and both passing run alone, recorded FLAKY).
-    assert!(best < 4.0, "the corners took {best:.3} ms on their fastest frame of 200 (median {median:.3}): a blow-up");
+    // the old 1.5 and both passing run alone, recorded FLAKY). Since 2026-12-21 every page is a
+    // button there (13.22: about fifty, not five): 2.198 alone, 3.181 beside them.
+    assert!(best < 6.0, "the corners took {best:.3} ms on their fastest frame of 200 (median {median:.3}): a blow-up");
     // Held to a whole second, the clock's next one is a second away.
     assert!(idle <= std::time::Duration::from_secs(1) && idle > std::time::Duration::from_millis(900), "an idle frame with the corners asks for one frame, at the clock's next second: {idle:?}");
     // The tint's mesh alone (13.13), round the shapes the corners stand on over Notes.
@@ -853,8 +987,9 @@ fn the_corners_ask_for_one_frame_a_second_and_cost_little() {
     tint.sort_by(f64::total_cmp);
     let m = vignette_mesh(screen, &shapes, theme.realm_life(), theme.realm_area_alpha, TV.y * theme.realm_area_depth);
     println!("the tint's mesh: fastest {:.3} ms, median {:.3}, {} points, {} triangles (test build)", tint[0], tint[100], m.vertices.len(), m.indices.len() / 3);
-    // 0.31 ms when written (2026-12-15, a busy machine): the ceiling catches a blow-up, not noise.
-    assert!(tint[0] < 0.75, "the tint's mesh took {:.3} ms on its fastest of 200: a blow-up", tint[0]);
+    // 0.31 ms when written (2026-12-15, a busy machine). With two rows in the top sections (13.22) it
+    // has twice as much edge to run along: 0.793 alone, 1.1 to 1.3 beside other sessions' compiles. The ceiling catches a blow-up, not noise.
+    assert!(tint[0] < 2.0, "the tint's mesh took {:.3} ms on its fastest of 200: a blow-up", tint[0]);
 }
 
 // ── 13.11: the operator's colours, the sections, the WIP badge (2026-12-14) ─────────────────────
@@ -874,10 +1009,11 @@ fn shapes(out: &egui::FullOutput) -> Vec<Shape> {
     all
 }
 
-/// The sections' edges in a pass: open lines of three points that start on a window's side at a
-/// bar's inner edge (a chevron of an arrow button starts nowhere near one).
-fn edges(out: &egui::FullOutput, bar: f32) -> Vec<(Vec<Pos2>, egui::epaint::PathStroke)> {
-    let on_edge = |p: Pos2| (p.x == 0.0 || p.x == TV.x) && ((p.y - bar).abs() < 0.01 || (p.y - (TV.y - bar)).abs() < 0.01);
+/// The sections' edges in a pass: open lines of three points that start where a section's inner side
+/// meets the window's edge ([`inner_edge`]; a chevron of an arrow button starts nowhere near one).
+fn edges(ctx: &egui::Context, theme: &Theme, out: &egui::FullOutput) -> Vec<(Vec<Pos2>, egui::epaint::PathStroke)> {
+    let starts = Corner::ALL.map(|c| inner_edge(ctx, theme, c));
+    let on_edge = |p: Pos2| starts.iter().any(|s| (p - *s).length() < 0.01);
     shapes(out)
         .into_iter()
         .filter_map(|s| match s {
@@ -958,7 +1094,7 @@ fn each_corners_section_ends_at_45_degrees() {
 /// line and instead added slanted end caps to the life/play/etc. sections"): nothing runs the width
 /// of either bar, both are the page's own colour, the top-left section ends just after Forward (the
 /// breadcrumb's last word until 13.19), on Notes and on Wallet alike, the bottom-right one
-/// ends at its corner's word, and every section's edge is its realm's full colour at the active width,
+/// ends at the first of its buttons (its corner's word until 13.22), and every section's edge is its realm's full colour at the active width,
 /// lit or not (13.13: "The corner widgets should all have active borders where the vignette runs
 /// along"; "In a couple shots the play button has no border just showing the text"). Seen red
 /// 2026-12-15 with Play's edge dimmed again: "Notes: play's edge is its full colour at the active
@@ -974,34 +1110,33 @@ fn the_bars_hold_sections_not_a_line_across() {
     for page in [GuiPage::Notes, GuiPage::Wallet] {
         let mut state = on(page);
         let out = settle(&ctx, &mut theme, &mut state);
-        let bar = em::primary_height(&ctx, &theme);
+        let (top, bottom) = (top_height(&ctx, &theme), bottom_height(&ctx, &theme));
         for s in shapes(&out) {
             let r = s.visual_bounding_rect();
-            let in_a_bar = r.center().y <= bar + 4.0 || r.center().y >= TV.y - bar - 4.0;
+            let in_a_bar = r.center().y <= top + 4.0 || r.center().y >= TV.y - bottom - 4.0;
             assert!(!(in_a_bar && r.width() >= TV.x * 0.9 && r.height() <= 4.0), "a line runs across a bar: {r:?}");
             if let Shape::Rect(rs) = &s {
-                if rs.rect.width() >= TV.x * 0.9 && (rs.rect.top() == 0.0 || rs.rect.bottom() == TV.y) && rs.rect.height() <= bar + 0.5 {
+                if rs.rect.width() >= TV.x * 0.9 && (rs.rect.top() == 0.0 || rs.rect.bottom() == TV.y) && rs.rect.height() <= top.max(bottom) + 0.5 {
                     assert_eq!(rs.fill, theme.bg_primary(), "the bars are the page's own colour: {:?}", rs.rect);
                 }
             }
         }
-        let edges = edges(&out, bar);
+        let edges = edges(&ctx, &theme, &out);
+        let start = |c: Corner| inner_edge(&ctx, &theme, c);
         let points: Vec<&Vec<Pos2>> = edges.iter().map(|(e, _)| e).collect();
         assert_eq!(edges.len(), 4, "{page:?}: each corner's section has its edge: {points:?}");
         let last = drawn(&ctx, Id::unique("nav_forward")).expect("Forward");
-        let life = edges.iter().find(|(e, _)| e[0] == Pos2::new(0.0, bar)).expect("the top-left section's edge");
+        let life = edges.iter().find(|(e, _)| e[0] == start(Corner::TopLeft)).expect("the top-left section's edge");
         let turn = life.0[1].x - last.right();
         assert!(turn > 0.0 && turn <= 12.0, "{page:?}: the top-left section ends just after Forward: {:?}, Forward {last:?}", life.0);
-        assert_eq!(life.0[2], Pos2::new(life.0[1].x + bar, 0.0), "{page:?}: and turns up at 45 degrees to the window's top");
-        let society = edges.iter().find(|(e, _)| e[0] == Pos2::new(TV.x, TV.y - bar)).expect("the bottom-right section's edge");
-        let corner = drawn(&ctx, corner_id("society")).expect("Society's corner");
-        assert_eq!(society.0[1].x, corner.left(), "{page:?}: the bottom-right section ends at its corner's word (the bell has a band of its own): {:?}", society.0);
+        assert_eq!(life.0[2], Pos2::new(life.0[1].x + start(Corner::TopLeft).y, 0.0), "{page:?}: and turns up at 45 degrees to the window's top");
+        let society = edges.iter().find(|(e, _)| e[0] == start(Corner::BottomRight)).expect("the bottom-right section's edge");
+        let cell = placed(&ctx, &theme, "society").cell;
+        assert_eq!(society.0[1].x, cell.left(), "{page:?}: the bottom-right section ends at the first of its buttons (the chat button has a band of its own): {:?}", society.0);
         // Every edge, the lit realm's and the rest: its realm's full colour at the active width.
         let lit = lit(&menu, &state);
         for (i, r) in menu.realms.iter().enumerate() {
-            let p = corner_point(Rect::from_min_size(Pos2::ZERO, TV), r.corner);
-            let start = Pos2::new(p.x, if r.corner.top() { bar } else { TV.y - bar });
-            let (_, stroke) = edges.iter().find(|(e, _)| e[0] == start).unwrap_or_else(|| panic!("{}'s edge", r.id));
+            let (_, stroke) = edges.iter().find(|(e, _)| e[0] == start(r.corner)).unwrap_or_else(|| panic!("{}'s edge", r.id));
             let colour = match &stroke.color {
                 egui::epaint::ColorMode::Solid(c) => *c,
                 _ => panic!("{}'s edge is one colour", r.id),
@@ -1032,10 +1167,10 @@ fn the_wip_badge_stands_on_systems_end_and_opens_the_warning() {
     let badge = drawn(&ctx, Id::unique("nav_wip_badge"));
     assert_eq!(badge.is_some(), crate::gui::bottom_strip::wip_shown(crate::gui::VERSION), "the badge shows exactly when the warning does");
     let Some(badge) = badge else { return };
-    let system = drawn(&ctx, corner_id("system")).expect("System's corner");
-    let bar = em::primary_height(&ctx, &theme);
-    assert!(badge.right() <= system.left() && badge.right() > system.left() - bar, "on the slanted end left of System's corner: {badge:?}, System {system:?}");
-    assert!(badge.top() == 0.0 && (badge.bottom() - bar).abs() < 0.5, "the bar's height: {badge:?}");
+    let system = placed(&ctx, &theme, "system").cell;
+    let bar = section_height(&ctx, &theme, &navigation::menu(), Corner::TopRight);
+    assert!(badge.right() <= system.left() && badge.right() > system.left() - bar, "on the slanted end left of System's section: {badge:?}, System {system:?}");
+    assert!(badge.top() == 0.0 && (badge.bottom() - bar).abs() < 0.5, "its section's height: {badge:?}");
     let letters = humanity_core::i18n::t("wip.badge");
     assert!(texts(&out).iter().any(|(s, r)| s == letters && badge.contains(r.center())), "the letters {letters:?} are on it");
     let turned = shapes(&out).into_iter().find_map(|s| match s {
@@ -1149,7 +1284,6 @@ fn the_tint_runs_to_the_windows_edges_and_round_the_corners() {
     use super::super::wip_badge;
     let (ctx, mut theme, _p) = app();
     let menu = crate::gui::navigation::menu();
-    let bar = em::primary_height(&ctx, &theme);
     let full = theme.realm_area_alpha;
     let depth = TV.x.min(TV.y) * theme.realm_area_depth;
     for (page_id, realm) in [(GuiPage::Notes, "life"), (GuiPage::Settings, "system")] {
@@ -1165,14 +1299,12 @@ fn the_tint_runs_to_the_windows_edges_and_round_the_corners() {
             assert!(got.is_some_and(|g| (g - want).abs() < 0.012), "{page_id:?}: {what}: strength {got:?} at {p:?}, wanted {want:.3}");
         };
         let clear = |p: Pos2, what: &str| assert!(strength_at(m, p).is_none(), "{page_id:?}: nothing on {what}, at {p:?}");
-        let mid = TV.x / 2.0;
-        near(Pos2::new(mid, 1.0), full, "full at the window's top, in the top bar between the sections");
-        near(Pos2::new(mid, TV.y - 1.0), full, "full at the window's bottom, in the bottom bar");
         near(Pos2::new(1.0, TV.y / 2.0), full, "full at the window's left edge");
-        near(Pos2::new(mid, depth / 2.0), full / 2.0, "half half its depth below the window's top");
-        assert!(strength_at(m, Pos2::new(mid, TV.y / 2.0)).is_none_or(|g| g == 0.0), "{page_id:?}: clear in the window's middle");
+        near(Pos2::new(depth / 2.0, TV.y / 2.0), full / 2.0, "half half its depth in from the window's left edge");
+        assert!(strength_at(m, Pos2::new(TV.x / 2.0, TV.y / 2.0)).is_none_or(|g| g == 0.0), "{page_id:?}: clear in the window's middle");
         // Each section: full just off its inner side and its bare slant, nothing on it.
-        let edges = edges(&out, bar);
+        let edges = edges(&ctx, &theme, &out);
+        let edge_of = |c: Corner| edges.iter().find(|(e, _)| e[0] == inner_edge(&ctx, &theme, c)).unwrap_or_else(|| panic!("the {c:?} section's edge"));
         assert_eq!(edges.len(), 4, "{page_id:?}: four sections' edges");
         for (e, _) in &edges {
             let top = e[0].y < TV.y / 2.0;
@@ -1186,13 +1318,12 @@ fn the_tint_runs_to_the_windows_edges_and_round_the_corners() {
         // inner side, where the section is plainly nearer than the window's left edge (the mesh's cells,
         // half the depth across, blend the two where they are about as near: at the middle, 0.105 for
         // 0.090).
-        let life = edges.iter().find(|(e, _)| e[0] == Pos2::new(0.0, bar)).expect("Life's section's edge");
-        let under = Pos2::new(life.0[0].x + (life.0[1].x - life.0[0].x) * 0.75, bar + depth / 2.0);
+        let life = edge_of(Corner::TopLeft);
+        let under = Pos2::new(life.0[0].x + (life.0[1].x - life.0[0].x) * 0.75, life.0[0].y + depth / 2.0);
         assert!(under.x > depth / 2.0, "{page_id:?}: the section is nearer than the left edge at {under:?}");
         near(under, full / 2.0, "half half its depth below Life's section");
         // The bands: full just beyond the far side, nothing on them.
-        let system = edges.iter().find(|(e, _)| e[0] == Pos2::new(TV.x, bar)).expect("System's section's edge");
-        let play = edges.iter().find(|(e, _)| e[0] == Pos2::new(0.0, TV.y - bottom_height(&ctx, &theme))).expect("Play's section's edge");
+        let (system, play) = (edge_of(Corner::TopRight), edge_of(Corner::BottomLeft));
         let mut bands = vec![
             chat_band(&ctx, &theme).expect("the chat button's band"),
             super::super::clock::band(&ctx, &theme, &[Pos2::ZERO, life.0[2], life.0[1], life.0[0]]),
@@ -1200,6 +1331,13 @@ fn the_tint_runs_to_the_windows_edges_and_round_the_corners() {
         ];
         if wip_badge::shown() {
             bands.push(wip_badge::band(&ctx, &theme, &[Pos2::new(TV.x, 0.0), system.0[2], system.0[1], system.0[0]]));
+        }
+        // Between the two sections of each bar, their bands past: full to the window's edge.
+        for (top, y) in [(true, 1.0), (false, TV.y - 1.0)] {
+            let xs = |left: bool| bands.iter().filter(move |b| (b[0].y < TV.y / 2.0) == top && (b[0].x < b[1].x) == left).flat_map(|b| b.iter().map(|p| p.x));
+            let (from, to) = (xs(true).fold(0.0_f32, f32::max), xs(false).fold(TV.x, f32::min));
+            assert!(to - from >= 8.0, "{page_id:?}: the bar shows between its sections: {from} to {to}");
+            near(Pos2::new((from + to) / 2.0, y), full, "full at the window's edge, in the bar between the sections");
         }
         for b in bands {
             let (near_mid, far_mid) = (b[0] + (b[3] - b[0]) * 0.5, b[1] + (b[2] - b[1]) * 0.5);
@@ -1337,8 +1475,7 @@ fn the_clock_stands_after_forward_and_opens_the_calendar() {
     let mut state = on(GuiPage::Notes);
     let out = settle(&ctx, &mut theme, &mut state);
     let at = drawn(&ctx, Id::unique("nav_clock")).expect("the clock is drawn");
-    let bar = em::primary_height(&ctx, &theme);
-    let life = edges(&out, bar).into_iter().find(|(e, _)| e[0] == Pos2::new(0.0, bar)).expect("Life's section's edge").0;
+    let life = edges(&ctx, &theme, &out).into_iter().find(|(e, _)| e[0] == inner_edge(&ctx, &theme, Corner::TopLeft)).expect("Life's section's edge").0;
     let band = clock::band(&ctx, &theme, &[Pos2::ZERO, life[2], life[1], life[0]]);
     assert_eq!((band[0], band[3]), (life[2], life[1]), "the band lies along Life's slanted end: {band:?}");
     assert!(band_rect(&band).contains(at.center()), "the clock takes clicks on its band: {at:?}, band {band:?}");
@@ -1359,7 +1496,7 @@ fn the_clock_stands_after_forward_and_opens_the_calendar() {
 /// THE DOOR GOES STRAIGHT INTO THE WORLD (13.14, the operator: "for play I like the idea of the door
 /// for immediate entry on the sliver"): a light pear band (`realm_door`) along the slanted end of
 /// Play's section, a door in its middle; a press goes into the world (pages/avatar.rs `enter_world`),
-/// with nothing played yet through the character picker; Play's corner still opens Play's pages.
+/// with nothing played yet through the character picker; Play's corner still opens Play's own page.
 /// Seen red 2026-12-15 with a press doing nothing: "a press goes into the world", left: Notes; and
 /// with the band painted in the bell's colour: "the band is the theme's realm_door".
 #[test]
@@ -1369,13 +1506,9 @@ fn the_door_goes_straight_into_the_world() {
     let mut state = on(GuiPage::Notes);
     let out = settle(&ctx, &mut theme, &mut state);
     let at = drawn(&ctx, Id::unique("nav_door")).expect("the door is drawn");
-    // Play's cell: its corner and word, or its triangle and its pages' row where they stand in its section.
-    let play = {
-        let menu = navigation::menu();
-        let r = menu.realms.iter().find(|r| r.corner == Corner::BottomLeft).expect("a realm in the bottom left");
-        cell_of(&ctx, &theme, &menu, r)
-    };
-    let bar = bottom_height(&ctx, &theme);
+    // Play's corner and its buttons.
+    let play = placed(&ctx, &theme, "play").cell;
+    let bar = section_height(&ctx, &theme, &navigation::menu(), Corner::BottomLeft);
     let band = door::band(&ctx, &theme, &section(Rect::from_min_size(Pos2::ZERO, TV), Corner::BottomLeft, bar, play.width()));
     assert_eq!((band[3], band[0]), (Pos2::new(play.right(), TV.y - bar), Pos2::new(play.right() + bar, TV.y)), "the band lies along Play's slanted end: {band:?}");
     assert!(band_rect(&band).contains(at.center()), "the door takes clicks on its band: {at:?}, band {band:?}");
@@ -1387,15 +1520,11 @@ fn the_door_goes_straight_into_the_world() {
     click(&ctx, &mut theme, &mut state, at.center());
     assert_eq!(state.shell.active_page, GuiPage::None, "a press goes into the world");
     assert!(state.player.launcher_open_select, "with nothing played yet, through the character picker");
-    // Play's corner still opens Play's pages: its table of contents, as Life's, whether its pages
-    // stand in its section or not (a_corner_opens_its_table_of_contents_or_its_one_page).
-    let _contents = UpTo::at(0);
-    let _play = PlayHolding::at(3);
     let mut state = on(GuiPage::Notes);
     settle(&ctx, &mut theme, &mut state);
     let play = drawn(&ctx, corner_id("play")).expect("Play's corner");
     click(&ctx, &mut theme, &mut state, play.center());
-    assert_eq!((state.shell.active_page, state.shell.nav.realm.as_deref()), (GuiPage::Menu, Some("play")), "Play's corner opens Play's pages");
+    assert_eq!(state.shell.active_page, GuiPage::Avatar, "Play's corner opens Play's own page");
 }
 
 // ── 2026-12-17, the corners at 100% (the operator: "I really want to get that working 100%") ──
@@ -1415,16 +1544,19 @@ fn frame_at(ctx: &egui::Context, theme: &mut Theme, state: &mut GuiState, size: 
 /// Every control in the bars by name, with the id it takes clicks and the keyboard by: the four
 /// corners, the top bar's (Back and Forward: no Menu button and no path with the corners, 13.19), the
 /// bands' (the clock, the WIP badge, the door) and the chat button.
-fn bar_controls() -> Vec<(String, Id)> {
+fn bar_controls(ctx: &egui::Context, theme: &Theme) -> Vec<(String, Id)> {
     use super::super::realm_buttons as rb;
     let menu = navigation::menu();
-    // A realm whose pages stand in its section (realm_buttons.rs `in_section`): its corner, then each
-    // page's button, "<realm>:<page>", in the file's order.
+    // A realm's corner, then its buttons as they stand this pass, row by row: each page's,
+    // "<realm>:<page>", and More's, "<realm>:more" (realm_buttons.rs `rows`).
     let corner = |id: &str| -> Vec<(String, Id)> {
         let mut out = vec![(id.to_string(), corner_id(id))];
-        if let Some(pages) = menu.realms.iter().find(|r| r.id == id).and_then(|r| rb::in_section(&menu, r)) {
-            out.extend(pages.iter().map(|b| (format!("{id}:{}", b.id), rb::button_id(&b.id))));
-        }
+        let r = menu.realms.iter().find(|r| r.id == id).expect("a realm");
+        let (pages, slots) = (rb::pages(r), placed(ctx, theme, id).buttons.map(|(b, _)| b.rows.concat()).unwrap_or_default());
+        out.extend(slots.iter().map(|s| match s {
+            rb::Slot::Page(i) => (format!("{id}:{}", pages[*i].id), rb::button_id(&pages[*i].id)),
+            rb::Slot::More => (format!("{id}:more"), rb::more_id(id)),
+        }));
         out
     };
     let named = |n: &str, id: &str| (n.to_string(), Id::unique(id));
@@ -1438,8 +1570,8 @@ fn bar_controls() -> Vec<(String, Id)> {
 }
 
 /// Where each control in the bars stands this frame, the chat button's band included.
-fn bar_rects(ctx: &egui::Context) -> Vec<(String, Rect)> {
-    let mut out: Vec<(String, Rect)> = bar_controls().into_iter().filter_map(|(n, id)| drawn(ctx, id).map(|r| (n, r))).collect();
+fn bar_rects(ctx: &egui::Context, theme: &Theme) -> Vec<(String, Rect)> {
+    let mut out: Vec<(String, Rect)> = bar_controls(ctx, theme).into_iter().filter_map(|(n, id)| drawn(ctx, id).map(|r| (n, r))).collect();
     out.extend(ctx.memory(|m| m.area_rect(Id::unique("hos_chat_button"))).map(|r| ("chat".to_string(), r)));
     out
 }
@@ -1462,9 +1594,9 @@ fn on_notes_from_apps() -> GuiState {
 /// and the chat button (the bell until 2026-12-18), and then the page; each with its name for a screen reader, the corners "selected"
 /// when lit, and each showing its hint while it holds the keyboard. Seen red 2026-12-17 (the audit
 /// before corners.rs `draw_first`): the four corners after the door, "back, menu, crumb_home,
-/// crumb_parent, clock, wip, door, life, system, play, society, bell". Since 2026-12-20 a realm whose
-/// pages stand in its section has them after its corner (the shipped Play: its corner, then its pages
-/// in the file's order; in place of its corner, A to Z, for the morning of 2026-12-20).
+/// crumb_parent, clock, wip, door, life, system, play, society, bell". Since 2026-12-21 each realm's
+/// corner is followed by its buttons, row by row in the file's order (Play's alone since 2026-12-20),
+/// System's ending in More.
 #[test]
 fn tab_reads_the_bars_left_to_right() {
     let _pin = Pinned::at(PINNED);
@@ -1482,9 +1614,9 @@ fn tab_reads_the_bars_left_to_right() {
             egui::Event::Key { key: egui::Key::Tab, physical_key: None, pressed: false, repeat: false, modifiers: egui::Modifiers::NONE },
         ]
     };
-    let controls = bar_controls();
+    let controls = bar_controls(&ctx, &theme);
     let mut walk: Vec<String> = Vec::new();
-    for _ in 0..24 {
+    for _ in 0..controls.len() + 4 {
         let out = frame(&ctx, &mut theme, &mut state, tab());
         let id = ctx.memory(|m| m.focused()).expect("Tab gives something the keyboard");
         let info = out.platform_output.events.iter().find_map(|e| match e {
@@ -1501,7 +1633,7 @@ fn tab_reads_the_bars_left_to_right() {
         if ["life", "system", "play", "society"].contains(&name.as_str()) {
             assert_eq!(info.selected, Some(name == "life"), "{name}: selected for a screen reader only while lit (Notes is Life's)");
         } else if name.contains(':') {
-            assert_eq!(info.selected, Some(false), "{name}: a page's button, selected only while its page shows");
+            assert_eq!(info.selected, Some(name == "life:tasks"), "{name}: a page's button, selected only while its page shows (Notes is folded into Planner, 13.23)");
         }
         frame(&ctx, &mut theme, &mut state, Vec::new());
         let hinted = ctx.memory(|m| m.areas().visible_layer_ids().iter().any(|l| l.order == egui::Order::Tooltip));
@@ -1510,7 +1642,7 @@ fn tab_reads_the_bars_left_to_right() {
     }
     // Forward is greyed with nothing to go forward to: no keyboard stop.
     let want: Vec<String> = controls.iter().map(|(n, _)| n.clone()).filter(|n| n != "forward").chain(["chat".to_string()]).collect();
-    assert!(want.iter().any(|n| n.starts_with("play:")), "the shipped Play holds few pages: they stand in its section");
+    assert!(want.len() >= 35 && want.iter().any(|n| n == "system:more"), "every realm's buttons are in the walk: {want:?}");
     assert_eq!(walk, want, "Tab reads the top bar left to right, then the bottom bar, then the page");
 }
 
@@ -1531,12 +1663,10 @@ fn nothing_in_the_bars_overlaps_at_any_width() {
             for _ in 0..3 {
                 frame_at(&ctx, &mut theme, &mut state, size, Vec::new());
             }
-            let rects = bar_rects(&ctx);
+            let rects = bar_rects(&ctx, &theme);
             let names: Vec<&str> = rects.iter().map(|(n, _)| n.as_str()).collect();
             for must in ["life", "system", "play", "society", "back", "forward", "wip", "door", "chat"] {
-                // A realm's corner, or its pages' buttons where they stand in its section.
-                let drawn = names.iter().any(|n| *n == must || n.strip_prefix(must).is_some_and(|rest| rest.starts_with(':')));
-                assert!(drawn, "{w}x{h}: {must} is drawn: {names:?}");
+                assert!(names.contains(&must), "{w}x{h}: {must} is drawn: {names:?}");
             }
             for (i, (a, ra)) in rects.iter().enumerate() {
                 assert!(ra.left() >= -0.5 && ra.right() <= w + 0.5 && ra.top() >= -0.5 && ra.bottom() <= h + 0.5, "{w}x{h}: {a} stays in the window: {ra:?}");
@@ -1545,9 +1675,11 @@ fn nothing_in_the_bars_overlaps_at_any_width() {
                     assert!(o.width() <= 0.5 || o.height() <= 0.5, "{w}x{h}: {a} and {b} overlap {:.1} x {:.1}", o.width(), o.height());
                 }
             }
-            // The clock shows wherever it fits: on the TV, a full HD screen and 1280 wide.
+            // The clock shows wherever it fits: down to 1280 wide since the pages folded together and
+            // the buttons became their icons (13.23), every page still having its button there.
             if w >= 1280.0 {
                 assert!(names.contains(&"clock"), "{w}x{h}: the clock shows");
+                assert!(!names.iter().any(|n| *n == "life:more"), "{w}x{h}: every one of Life's pages has its button: {names:?}");
             }
         }
     }
@@ -1570,8 +1702,8 @@ fn every_control_in_the_bars_answers_the_pointer() {
     });
     let mut state = on_notes_from_apps();
     settle(&ctx, &mut theme, &mut state);
-    let controls = bar_controls();
-    let rects = bar_rects(&ctx);
+    let controls = bar_controls(&ctx, &theme);
+    let rects = bar_rects(&ctx, &theme);
     assert!(rects.len() >= 10, "the bars' controls are drawn: {rects:?}");
     for (name, r) in rects {
         for _ in 0..3 {
@@ -1628,8 +1760,8 @@ fn every_control_in_the_bars_is_plain_under_the_pointer() {
     let mut state = on_notes_from_apps();
     settle(&ctx, &mut theme, &mut state);
     let hover = theme.hover_stroke();
-    let controls = bar_controls();
-    for (name, r) in bar_rects(&ctx) {
+    let controls = bar_controls(&ctx, &theme);
+    for (name, r) in bar_rects(&ctx, &theme) {
         let mut out = frame(&ctx, &mut theme, &mut state, vec![egui::Event::PointerMoved(r.center())]);
         for _ in 0..2 {
             out = frame(&ctx, &mut theme, &mut state, vec![egui::Event::PointerMoved(r.center())]);

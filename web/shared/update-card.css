@@ -11,17 +11,17 @@
   background: var(--bg-card); border: 1px solid var(--border); border-top: 3px solid var(--accent);
   border-radius: var(--radius-lg); min-width: 0;
 }
-.update-card-head { display: flex; justify-content: space-between; gap: 8px; font-size: 0.85rem; }
-.update-card-ver { color: var(--accent); font-weight: 800; font-variant-numeric: tabular-nums; }
+.update-card-head { display: flex; justify-content: space-between; gap: 8px; font-size: var(--text-sm); }
+.update-card-ver { color: var(--accent); font-variant-numeric: tabular-nums; }
 .update-card-date { color: var(--text-muted); white-space: nowrap; }
 .update-card-title {
-  flex: 1; margin: 0; font-size: 0.98rem; line-height: 1.45; color: var(--text);
+  flex: 1; margin: 0; font-size: var(--text-base); line-height: 1.45; color: var(--text);
   display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 5; line-clamp: 5; overflow: hidden;
   min-height: calc(3 * 1.45em);
 }
 .update-card-title::first-letter { text-transform: uppercase; }
-.update-card-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
-.update-card-link { font-size: 0.85rem; color: var(--accent); text-decoration: none; font-weight: 700; }
+.update-card-foot { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.update-card-link { font-size: var(--text-sm); color: var(--accent); text-decoration: none; }
 .update-card-link:hover, .update-card-link:focus-visible { text-decoration: underline; }
 
 /* A signed release (section 3.1): the operator, 2026-11-02, "when I sign its widget dressing is
@@ -37,7 +37,7 @@
 .update-card-signed-mark {
   display: inline-flex; align-items: center; gap: 4px;
   padding: 1px 8px 1px 6px; border: 1px solid var(--badge-verified); border-radius: var(--pill-radius);
-  color: var(--badge-verified); font-size: 0.75rem; font-weight: 800; cursor: help;
+  color: var(--badge-verified); font-size: calc(var(--text-sm) * 0.9); cursor: help;
 }
 .update-card-signed-mark:focus-visible { outline: 2px solid var(--border-focus); outline-offset: 2px; }
 .update-card-signed-mark .pg-ico { display: flex; }

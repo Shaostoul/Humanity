@@ -138,7 +138,7 @@ test("2. the card shows the first line and the file count", async () => {
   const { doc } = await openPage({ routes: listRoutes(answerOf([fxItem()])) });
   const card = tileOf(doc, 1);
   assert.equal(text(card.querySelector(".files-tile-line")), "First line", "the second line stays on the page");
-  assert.equal(text(card.querySelector(".files-tile-meta")), "by Ann · 1 pick, 3 downloads · 2 files");
+  assert.equal(text(card.querySelector(".files-tile-meta")), "1 pick, 3 downloads · 2 files · 10 KB");
   assert.equal(card.querySelector("img").src, "/uploads/1762_c.jpg", "the cover first");
 });
 

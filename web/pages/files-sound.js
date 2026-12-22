@@ -205,7 +205,7 @@
 
     function drawIdle() {
       const play = h('button', {
-        type: 'button', id: 'files-sound-play', className: 'files-btn files-btn-primary', text: WORDS.playHere,
+        type: 'button', id: 'files-sound-play', className: 'hos-button primary', text: WORDS.playHere,
         title: WORDS.playHereTip, on: { click: () => start() },
       });
       el.replaceChildren(

@@ -1,303 +1,163 @@
 /**
- * HumanityOS Server settings (the website's page, named Admin until 2026-12-11)
- * Requires admin role, authenticates via Dilithium3 signature (was Ed25519
- * pre-v0.266.0; the relay's identity-keyed endpoints all verify Dilithium
- * now, so an Ed25519 sig here silently fails). Inc5c-tail (v0.277.2).
+ * HumanityOS Server settings (the website's page, named Admin until 2026-12-11): the sign-in, and what
+ * the server is doing (System health and the last day's activity). The panels under them are
+ * server-settings-console.js and backups-admin.js. The words are the desktop app's, by key
+ * (src/gui/pages/server_settings.rs), and the page's own under server_admin_page.
  *
- * Requires `/chat/pq.js` and `/shared/pq-relay-auth.js` to be loaded
- * before this script, they install the `window.getPqSignedAuth` and
- * `window.pqDeriveIdentity` globals we delegate to.
+ * Admins only: POST /api/admin/stats, signed with this browser's Dilithium3 key (/chat/pq.js and
+ * /shared/pq-relay-auth.js, loaded before this script).
  */
-(function() {
+(function () {
   'use strict';
 
-  const authGate = document.getElementById('auth-gate');
-  const dashboard = document.getElementById('dashboard');
-  const authStatus = document.getElementById('auth-status');
+  const t = function (key, vars) { return window.i18n.t(key, vars); };
+  const byId = function (id) { return document.getElementById(id); };
 
-  // ── Identity helpers ──
-
-  // Thin wrapper around the shared Dilithium-signed-auth helper so call
-  // sites read the same as the pre-cutover code. Returns null when
-  // there's no plaintext identity backup in localStorage (wrapped-only
-  // users have to use the chat client; standalone pages cannot re-derive
-  // the seed without re-prompting for the vault passphrase, which is a
-  // separate scope).
-  async function getSignedAuth(purpose) {
-    if (typeof window.getPqSignedAuth !== 'function') {
-      console.warn('Admin auth: pq-relay-auth.js not loaded');
-      return null;
-    }
-    return await window.getPqSignedAuth(purpose);
+  /** An element with a class and words. Everything from the server goes in as text, never as markup. */
+  function el(tag, cls, words) {
+    const n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (words != null) n.textContent = words;
+    return n;
   }
 
-  // ── Formatting helpers ──
+  // ── Words for numbers ──
 
-  function formatBytes(bytes) {
-    if (bytes < 1024) return bytes + ' B';
-    if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
-    if (bytes < 1024 * 1024 * 1024) return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
-    return (bytes / (1024 * 1024 * 1024)).toFixed(2) + ' GB';
+  const bytes = function (n) { return window.HosBackupsAdmin.bytes(n); };
+  const count = function (n) { return Number(n || 0).toLocaleString(); };
+
+  /** A server's time ("2026-12-21 20:14:03", in UTC) as this browser says dates; anything else as it came. */
+  function when(text) {
+    const d = new Date(String(text || '').replace(' ', 'T') + 'Z');
+    return isNaN(d) ? String(text || '') : d.toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' });
   }
 
-  function formatUptime(seconds) {
-    const d = Math.floor(seconds / 86400);
-    const h = Math.floor((seconds % 86400) / 3600);
-    const m = Math.floor((seconds % 3600) / 60);
-    if (d > 0) return i18n.t('server_settings.web.uptime_days', { d: d, h: h });
-    if (h > 0) return i18n.t('server_settings.page.uptime_hours', { h: h, m: m });
-    return i18n.t('tasks.time_minutes', { n: m });
-  }
+  // ── The numbers, signed for ──
 
-  function formatNumber(n) {
-    if (n >= 1000000) return (n / 1000000).toFixed(1) + 'M';
-    if (n >= 1000) return (n / 1000).toFixed(1) + 'K';
-    return String(n);
-  }
-
-  // The server's own roles by key; a role a server made itself shows as the server wrote it.
-  const ROLE_WORDS = {
-    admin: 'server_settings.page.prefill_admin', mod: 'server_settings.page.prefill_mod', verified: 'server_settings.page.prefill_verified',
-    member: 'server_settings.web.role_member', donor: 'server_settings.web.role_donor', owner: 'server_settings.web.role_owner',
-  };
-  /** A word of the server's by key where `keys` has it, else as the server sent it. */
-  const wordOf = (keys, id) => (keys[id] ? i18n.t(keys[id]) : id);
-
-  function roleBadge(role) {
-    const cls = role === 'admin' ? 'badge-admin'
-      : role === 'mod' ? 'badge-mod'
-      : role === 'verified' ? 'badge-verified'
-      : 'badge-member';
-    return `<span class="badge ${cls}">${escapeHtml(wordOf(ROLE_WORDS, role || 'member'))}</span>`;
-  }
-
-  function escapeHtml(str) {
-    const el = document.createElement('span');
-    el.textContent = str || '';
-    return el.innerHTML.replace(/"/g, '&quot;').replace(/'/g, '&#39;');
-  }
-
-  // ── Fetch admin stats ──
-
+  /** The stats, or null with the reason shown in the gate. */
   async function fetchStats() {
-    const auth = await getSignedAuth('admin_stats');
-    if (!auth) {
-      showAuthGate(i18n.t('server_settings.web.auth_no_identity'));
-      return null;
-    }
-
-    // POST, not a query string: the Dilithium key + signature are ~10KB together,
-    // which as URL params exceeded nginx's default header buffer and returned
-    // HTTP 414 URI Too Long. The relay accepts the same signed auth in the body.
+    if (typeof window.getPqSignedAuth !== 'function') return gate(t('server_admin_page.no_signing'));
+    const auth = await window.getPqSignedAuth('admin_stats');
+    if (!auth) return gate(t('server_admin_page.gate_no_identity'));
     try {
+      // POST, not a query string: the key and signature are about 10 KB together, more than nginx takes in an address.
       const res = await fetch('/api/admin/stats', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          key: auth.key,
-          timestamp: auth.timestamp,
-          sig: auth.sig,
-        }),
+        body: JSON.stringify({ key: auth.key, timestamp: auth.timestamp, sig: auth.sig }),
       });
-      if (res.status === 403) {
-        showAuthGate(i18n.t('server_settings.web.auth_not_admin'));
-        return null;
-      }
-      if (res.status === 401) {
-        showAuthGate(i18n.t('server_settings.web.auth_failed'));
-        return null;
-      }
-      if (!res.ok) {
-        const text = await res.text();
-        console.error('Admin stats error:', text);
-        showAuthGate(i18n.t('server_settings.web.auth_stats_failed', { error: text }));
-        return null;
-      }
+      if (res.status === 403) return gate(t('server_admin_page.gate_not_admin'));
+      if (res.status === 401) return gate(t('server_admin_page.gate_refused'));
+      if (!res.ok) return gate(t('server_admin_page.gate_failed', { error: (await res.text()) || res.status }));
       return await res.json();
     } catch (e) {
-      console.error('Admin stats fetch error:', e);
-      showAuthGate(i18n.t('server_settings.web.auth_network'));
-      return null;
+      return gate(t('server_admin_page.gate_failed', { error: e && e.message ? e.message : e }));
     }
   }
 
-  function showAuthGate(msg) {
-    authGate.style.display = '';
-    dashboard.style.display = 'none';
-    authStatus.textContent = msg;
+  function gate(why) {
+    byId('auth-gate').hidden = false;
+    byId('dashboard').hidden = true;
+    byId('auth-status').textContent = why;
+    return null;
   }
 
-  // ── Render dashboard ──
+  // ── System health ──
 
-  function renderDashboard(data) {
-    authGate.style.display = 'none';
-    dashboard.style.display = '';
+  function renderHealth(data) {
+    const sys = data.system || {}, unknown = t('server_settings.page.health_unknown');
+    const rows = [];
+    const row = function (key, words, tone) { rows.push([t(key), words, tone]); };
+    row('server_settings.page.health_build', sys.version || unknown);
+    row('server_settings.page.health_uptime', window.HosAdminActions.adminSpan(data.uptime_seconds || 0));
+    row('server_settings.page.health_connected', count(data.online_count));
+    row('server_admin_page.row_members', count(data.user_count));
+    row('server_admin_page.row_day', count(data.message_count_24h));
+    row('server_settings.page.health_messages', count(data.total_messages));
+    const db = data.db_size_bytes || 0, uploads = data.upload_size_bytes || 0;
+    row('server_admin_page.row_space', t('server_admin_page.space_value', { total: bytes(db + uploads), db: bytes(db), uploads: bytes(uploads) }));
+    const d = sys.disk;
+    const pct = d && d.used_pct != null ? d.used_pct : null;
+    row('server_admin_page.row_disk', d ? t('server_admin_page.disk_value', { pct: pct === null ? unknown : pct, free: bytes(d.avail_bytes), total: bytes(d.total_bytes) }) : unknown, pct === null ? '' : pct >= 90 ? 'err' : pct >= 80 ? 'warn' : 'ok');
+    const wd = sys.watchdog_state;
+    row('server_admin_page.row_watchdog', wd === 'up' ? t('server_admin_page.watchdog_up') : (!wd || wd === 'unknown' ? unknown : wd), wd === 'up' ? 'ok' : (!wd || wd === 'unknown' ? '' : 'warn'));
+    const bk = sys.backup, now = Date.now();
+    // Backups run every 30 minutes: an hour old is late.
+    row('server_admin_page.row_backup', bk ? t('server_admin_page.backup_value', { ago: window.HosBackupsAdmin.ago(now, now - (bk.newest_age_secs || 0) * 1000 - 1), size: bytes(bk.newest_size_bytes), n: bk.count }) : t('server_admin_page.backup_none'), bk && (bk.newest_age_secs || 0) <= 3600 ? 'ok' : 'warn');
+    const cb = data.continuous_backup;
+    if (cb) {
+      const off = !cb.state || cb.state === 'off';
+      row('server_settings.continuous_backup.title', off ? t('server_settings.continuous_backup.state_off') : (cb.words || cb.state), off ? '' : (cb.state === 'up_to_date' || cb.state === 'catching_up' ? 'ok' : 'err'));
+    }
+    row('server_admin_page.row_world', t('server_admin_page.world_value', { players: count(data.game_players), things: count(data.game_entities), scale: data.game_time_scale || 1 }));
+    const list = byId('system-health');
+    list.textContent = '';
+    rows.forEach(function (r) { list.append(el('dt', '', r[0]), el('dd', r[2] || '', r[1])); });
+  }
 
-    // Overview cards
-    document.getElementById('stat-users').textContent = formatNumber(data.user_count);
-    document.getElementById('stat-online').textContent = data.online_count;
-    document.getElementById('stat-messages-24h').textContent = formatNumber(data.message_count_24h);
-    document.getElementById('stat-messages-total').textContent = i18n.t('server_settings.web.messages_total', { n: formatNumber(data.total_messages) });
-    document.getElementById('stat-storage').textContent = formatBytes(data.db_size_bytes + (data.upload_size_bytes || 0));
-    document.getElementById('stat-storage-detail').textContent =
-      i18n.t('server_settings.web.storage_detail', { db: formatBytes(data.db_size_bytes), uploads: formatBytes(data.upload_size_bytes || 0) });
-    document.getElementById('stat-uptime').textContent = formatUptime(data.uptime_seconds);
+  // ── The last day ──
 
-    // Game world
-    document.getElementById('stat-game').textContent = i18n.tn('server_settings.web.game_players', data.game_players);
-    const world = { entities: data.game_entities, time: (data.game_time || 0).toFixed(0), scale: data.game_time_scale };
-    document.getElementById('stat-game-detail').textContent = data.game_time_scale
-      ? i18n.t('server_settings.web.game_detail_clock', world)
-      : i18n.t('server_settings.web.game_detail', world);
+  function renderActivity(hourly) {
+    const buckets = new Array(24).fill(0);
+    hourly.forEach(function (e) { const h = Math.floor(e.hour); if (h >= 0 && h < 24) buckets[h] = e.count; });
+    const most = Math.max(1, ...buckets);
+    const chart = byId('activity-chart');
+    chart.textContent = '';
+    chart.setAttribute('aria-label', t('server_admin_page.activity_label', { n: count(buckets.reduce(function (a, n) { return a + n; }, 0)), most: count(Math.max(...buckets)) }));
+    buckets.forEach(function (n) {
+      const bar = el('div', 'srv-bar');
+      bar.style.height = Math.max(2, (n / most) * 100) + '%';
+      bar.setAttribute('data-count', window.i18n.tn('server_admin_page.activity_bar', n));
+      chart.append(bar);
+    });
+  }
 
-    // Activity chart (24 bars, one per hour)
-    renderActivityChart(data.hourly_messages || []);
+  /** A list of name and facts, or the line for an empty one. */
+  function renderList(id, items, none, parts) {
+    const list = byId(id);
+    list.textContent = '';
+    if (!items.length) { list.append(el('li', 'srv-small', none)); return; }
+    items.forEach(function (it) {
+      const li = el('li', 'srv-row');
+      parts(it).forEach(function (words, i) { if (words) li.append(el('span', i ? 'srv-small' : '', words)); });
+      list.append(li);
+    });
+  }
 
-    // Top channels
-    renderTopChannels(data.top_channels || []);
+  const ROLES = { owner: 'server_settings.page.role_owner', admin: 'server_settings.page.role_admin', mod: 'server_settings.page.role_moderator', moderator: 'server_settings.page.role_moderator', member: 'server_settings.page.role_member' };
 
-    // Recent joins
-    renderRecentJoins(data.recent_joins || []);
+  let consoleStarted = false;
 
-    // Federation, alert channels, every admin action and the log: server-settings-console.js,
-    // started once, the first time the dashboard is shown.
+  function render(data) {
+    byId('auth-gate').hidden = true;
+    byId('dashboard').hidden = false;
+    renderHealth(data);
+    renderActivity(data.hourly_messages || []);
+    renderList('top-channels', data.top_channels || [], t('server_admin_page.channels_none'), function (c) { return ['#' + c.channel, window.i18n.tn('server_admin_page.activity_bar', c.count)]; });
+    renderList('recent-joins', data.recent_joins || [], t('server_admin_page.joins_none'), function (j) {
+      return [j.name || t('server_admin_page.joins_no_name'), ROLES[j.role || 'member'] ? t(ROLES[j.role || 'member']) : j.role, when(j.joined_at)];
+    });
+    // The panels start once, when the dashboard is first shown, so a visitor who is not an admin is
+    // never asked to sign twice.
     if (!consoleStarted && typeof window.hosAdminConsoleStart === 'function') {
       consoleStarted = true;
       window.hosAdminConsoleStart();
     }
-
-    // System health (in-app-ops first slice)
-    renderSystem(data.system || null, data.continuous_backup || null);
   }
 
-  // The watchdog's states (src/relay/api.rs `watchdog_state`) by key.
-  const WATCHDOG_WORDS = {
-    up: 'server_settings.web.watchdog_up', suspect: 'server_settings.web.watchdog_suspect', healing: 'server_settings.web.watchdog_healing',
-    'down-critical': 'server_settings.web.watchdog_down', unknown: 'server_settings.page.health_unknown',
-  };
-
-  // Render the System Health panel from the admin-stats `system` object.
-  // Replaces the operator's SSH for disk / version / watchdog / backup.
-  function renderSystem(sys, cb) {
-    const el = document.getElementById('system-health');
-    if (!el) return;
-    if (!sys) { el.innerHTML = '<p style="color:#666">' + escapeHtml(i18n.t('server_settings.web.system_none')) + '</p>'; return; }
-    const rows = [];
-    rows.push([i18n.t('server_settings.web.relay_version'), sys.version || '?']);
-    // Watchdog state with a color cue.
-    const wd = sys.watchdog_state || 'unknown';
-    const wdColor = wd === 'up' ? '#2ecc71' : (wd === 'unknown' ? '#888' : '#e67e22');
-    rows.push([i18n.t('server_settings.web.watchdog'), '<span style="color:' + wdColor + '">' + escapeHtml(wordOf(WATCHDOG_WORDS, wd)) + '</span>']);
-    // Disk.
-    if (sys.disk) {
-      const d = sys.disk;
-      const pct = d.used_pct != null ? d.used_pct : '?';
-      const pctColor = pct >= 90 ? '#e74c3c' : (pct >= 80 ? '#e67e22' : '#2ecc71');
-      rows.push([i18n.t('server_settings.web.disk'), '<span style="color:' + pctColor + '">' + escapeHtml(i18n.t('server_settings.web.disk_used', { pct: pct })) + '</span> ' +
-        escapeHtml(i18n.t('server_settings.web.disk_detail', { used: formatBytes(d.used_bytes), total: formatBytes(d.total_bytes), free: formatBytes(d.avail_bytes) }))]);
-    } else {
-      rows.push([i18n.t('server_settings.web.disk'), '<span style="color:#888">' + escapeHtml(i18n.t('server_settings.web.disk_unavailable')) + '</span>']);
-    }
-    // Backup freshness.
-    if (sys.backup) {
-      const b = sys.backup;
-      const ageMin = Math.floor((b.newest_age_secs || 0) / 60);
-      const ageStr = ageMin < 60 ? i18n.t('notes.minutes_ago', { n: ageMin }) : i18n.t('notes.hours_ago', { n: Math.floor(ageMin / 60) });
-      // Backups run every 30 min; flag if the newest is much older.
-      const stale = (b.newest_age_secs || 0) > 3600;
-      const ageColor = stale ? '#e67e22' : '#2ecc71';
-      rows.push([i18n.t('server_settings.web.newest_backup'), '<span style="color:' + ageColor + '">' + escapeHtml(ageStr) + '</span> ' +
-        escapeHtml(i18n.t('server_settings.web.newest_backup_detail', { size: formatBytes(b.newest_size_bytes), n: b.count }))]);
-    } else {
-      rows.push([i18n.t('server_settings.page.backups_title'), '<span style="color:#e67e22">' + escapeHtml(i18n.t('server_settings.web.backups_none_found')) + '</span>']);
-    }
-    // Continuous backup (2026-10-22): its state in one row; the Backups panel below has the rest.
-    if (cb && cb.state && cb.state !== 'off') {
-      const good = cb.state === 'up_to_date' || cb.state === 'catching_up';
-      rows.push([i18n.t('server_settings.continuous_backup.title'), '<span style="color:' + (good ? 'var(--success)' : 'var(--danger)') + '">' + escapeHtml(cb.words || cb.state) + '</span>']);
-    } else if (cb) {
-      rows.push([i18n.t('server_settings.continuous_backup.title'), '<span style="color:var(--text-muted)">' + escapeHtml(i18n.t('server_settings.web.continuous_off')) + '</span>']);
-    }
-    el.innerHTML = '<table style="width:100%;border-collapse:collapse">' +
-      rows.map(r => '<tr><td style="padding:4px 12px 4px 0;color:#888;white-space:nowrap">' +
-        escapeHtml(r[0]) + '</td><td style="padding:4px 0">' + r[1] + '</td></tr>').join('') +
-      '</table>';
-  }
-
-  function renderActivityChart(hourlyData) {
-    const chart = document.getElementById('activity-chart');
-    chart.innerHTML = '';
-
-    // Build 24-hour buckets
-    const buckets = new Array(24).fill(0);
-    for (const entry of hourlyData) {
-      const h = Math.floor(entry.hour);
-      if (h >= 0 && h < 24) {
-        buckets[h] = entry.count;
-      }
-    }
-
-    const max = Math.max(1, ...buckets);
-    for (let i = 0; i < 24; i++) {
-      const bar = document.createElement('div');
-      bar.className = 'chart-bar';
-      const pct = (buckets[i] / max) * 100;
-      bar.style.height = Math.max(2, pct) + '%';
-      bar.setAttribute('data-count', i18n.tn('server_settings.web.chart_messages', buckets[i]));
-      chart.appendChild(bar);
-    }
-  }
-
-  function renderTopChannels(channels) {
-    const tbody = document.getElementById('top-channels');
-    if (!channels.length) {
-      tbody.innerHTML = '<tr><td colspan="2" style="color:#666">' + escapeHtml(i18n.t('server_settings.web.no_data')) + '</td></tr>';
-      return;
-    }
-    tbody.innerHTML = channels.map(ch =>
-      `<tr><td>#${escapeHtml(ch.channel)}</td><td>${formatNumber(ch.count)}</td></tr>`
-    ).join('');
-  }
-
-  function renderRecentJoins(joins) {
-    const tbody = document.getElementById('recent-joins');
-    if (!joins.length) {
-      tbody.innerHTML = '<tr><td colspan="3" style="color:#666">' + escapeHtml(i18n.t('server_settings.web.no_data')) + '</td></tr>';
-      return;
-    }
-    tbody.innerHTML = joins.map(j =>
-      `<tr><td>${escapeHtml(j.name || i18n.t('market.anonymous'))}</td><td>${roleBadge(j.role)}</td><td style="color:#888;font-size:0.75rem">${escapeHtml(j.joined_at)}</td></tr>`
-    ).join('');
-  }
-
-  // ── Federation, alert channels, every admin action, the admin log ──
-  //
-  // Moved to /pages/server-settings-console.js (2026-10-22), rebuilt on the server's
-  // action registry (POST /api/admin/actions/run). It starts once this page
-  // has shown the dashboard, so a visitor who is not an admin is never asked
-  // to sign twice.
-
-  // ── Init ──
-
-  let consoleStarted = false;
-
-  async function init() {
+  async function load() {
     const data = await fetchStats();
-    if (data) {
-      renderDashboard(data);
-    }
-
-    // Auto-refresh every 30 seconds
-    setInterval(async () => {
-      const fresh = await fetchStats();
-      if (fresh) renderDashboard(fresh);
-    }, 30000);
+    if (data) render(data);
   }
 
-  // Wait for DOM
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', init);
-  } else {
-    init();
+  function init() {
+    byId('health-intro').textContent = t('server_admin_page.health_intro', { server: location.host });
+    [24, 12].forEach(function (n) { byId('hours-' + n).textContent = t('server_settings.admin_api.hours_ago', { n: n }); });
+    byId('health-refresh').addEventListener('click', load);
+    load();
+    setInterval(load, 30000);
   }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
 })();

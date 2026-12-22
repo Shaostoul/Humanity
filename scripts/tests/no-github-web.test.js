@@ -16,7 +16,6 @@ const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('fs');
 const path = require('path');
-const vm = require('vm');
 const { spawnSync } = require('child_process');
 
 const ROOT = path.join(__dirname, '..', '..');
@@ -49,38 +48,7 @@ test("every page's update check reads this server's release list", () => {
   assert.ok(shell.includes("fetch('/releases/manifest.json')"), "shell.js asks /releases/manifest.json");
 });
 
-test("the download page takes the platform's file from this server's list and links its own address on GitHub", async () => {
-  const html = read('web/pages/download-app.js'); // the page's script, moved out of download.html (2026-11-20)
-  const start = html.indexOf('function newestRelease()');
-  const end = html.indexOf('detectPlatform();', start);
-  assert.ok(start > 0 && end > start, 'the release helpers are where the test expects them');
-  const manifest = {
-    releases: [
-      { tag: 'v0.1549.0', assets: [
-        { name: 'HumanityOS-windows-x64.exe', size: 90e6 },
-        { name: 'HumanityOS-windows-x64.zip', size: 398e6 },
-        { name: 'HumanityOS-linux-x64.zip', size: 397e6 },
-      ] },
-      { tag: 'v0.1548.0', assets: [{ name: 'HumanityOS-windows-x64.zip', size: 1 }] },
-    ],
-  };
-  const asked = [];
-  const ctx = vm.createContext({
-    fetch: (u) => { asked.push(u); return Promise.resolve({ json: () => Promise.resolve(manifest) }); },
-    Math, encodeURIComponent,
-  });
-  ctx.window = ctx;
-  for (const f of ['i18n-en.js', 'i18n.js']) vm.runInContext(read('web/shared/' + f), ctx); // the button's words, by key
-  vm.runInContext(html.slice(start, end) + '\n;globalThis.__d = { newestRelease, releaseFileUrl, fetchDirectDownload };', ctx);
-  const btn = { href: '' };
-  const sub = { textContent: '' };
-  ctx.__d.fetchDirectDownload('windows', 'x64', btn, sub);
-  for (let i = 0; i < 5; i++) await new Promise((r) => setImmediate(r));
-  assert.deepStrictEqual(asked, ['/releases/manifest.json'], 'only this server is asked');
-  assert.strictEqual(btn.href, 'https://github.com/Shaostoul/Humanity/releases/download/v0.1549.0/HumanityOS-windows-x64.zip', 'the full game, newest release');
-  assert.match(sub.textContent, /398 MB/, 'with its size');
-  assert.match(sub.textContent, /v0\.1549\.0/, 'and its version');
-});
+// The download page's own requests: scripts/tests/download-web.test.js ("only this server is asked").
 
 // Git for Windows' bash, not the WSL launcher a bare "bash" can resolve to.
 function bashPath() {

@@ -1525,8 +1525,8 @@ pub fn load_web_read_rules(data_dir: &std::path::Path) -> crate::web_reader::Rea
 }
 
 // v0.415.0: OnboardingConcept / OnboardingCorePage + their loaders removed with
-// the standalone onboarding page. The JSON files stay (the web /onboarding page
-// reads them); the native consumers are gone.
+// the standalone onboarding page (the website's went 2026-12-22, into Tasks). The
+// JSON files stay, read by nothing (gui/mod.rs says why).
 
 // v0.197.0: AiUsageFilters and load_ai_usage_filters removed (AI Usage
 // page deleted along with its data/ai_usage/filters.json loader).

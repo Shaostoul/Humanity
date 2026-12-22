@@ -25,7 +25,8 @@
    * fetch, storage (localStorage, or null), runs ({ load() -> Promise<runs>, save(run) -> Promise }),
    * now() (ms), location ({ hash }), history (or null), setInterval, logic (how-to-logic.js), i18n (or null),
    * panes (files-panes.js, or null: the panes then stack as plain blocks), how (how-it-works.js, or
-   * null), win (the window, for the panes' height; or null). Returns { start, state, render, open }.
+   * null), win (the window, for the panes' height; or null), icon(el, name) (draws a picture of
+   * /shared/icons.js in el, or null). Returns { start, state, render, open }.
    */
   function createHowToPage(env) {
   var L = env.logic;
@@ -91,13 +92,25 @@
       if (k === 'text') el.textContent = String(v);
       else if (k === 'on') Object.keys(v).forEach(function (ev) { el.addEventListener(ev, v[ev]); });
       else if (k === 'dataset') Object.keys(v).forEach(function (d) { el.dataset[d] = String(v[d]); });
-      else if (k === 'attrs') Object.keys(v).forEach(function (a) { el.setAttribute(a, String(v[a])); });
+      else if (k === 'attrs') Object.keys(v).forEach(function (a) { if (v[a] !== undefined && v[a] !== null) el.setAttribute(a, String(v[a])); });
       else el[k] = v;
     });
     [].concat(kids == null ? [] : kids).forEach(function (c) {
       if (c == null || c === false) return;
       el.appendChild(typeof c === 'string' ? doc.createTextNode(c) : c);
     });
+    return el;
+  }
+  /** A shared button (/shared/theme.css): `kind` is primary, secondary, ghost or success, with sm for
+      the app's small one; `on` marks a choice made, or is left out when the button makes none. */
+  function button(kind, text, click, on) {
+    var pressed = on === undefined ? undefined : String(!!on);
+    return h('button', { type: 'button', className: 'hos-button ' + kind + (on ? ' active' : ''), text: text, attrs: { 'aria-pressed': pressed }, on: { click: click } });
+  }
+  /** A picture from the website's own set (/shared/icons.js), or nothing where there is none (the tests). */
+  function icon(cls, name) {
+    var el = h('span', { className: cls, attrs: { 'aria-hidden': 'true' } });
+    if (env.icon && name) env.icon(el, name);
     return el;
   }
   function minutes(n) { return n < 60 ? WF('minutes', { n: n }) : WF('hours', { h: Math.floor(n / 60), m: n % 60 }); }
@@ -107,8 +120,8 @@
     function p2(n) { return (n < 10 ? '0' : '') + n; }
     return hh > 0 ? hh + ':' + p2(mm) + ':' + p2(ss) : mm + ':' + p2(ss);
   }
-  function hazardBadge(hz) {
-    if (!hz || hz === 'none') return null;
+  /** The hazard's triangle: filled for one that can kill, an outline for the rest. */
+  function hazardMark(hz) {
     var svg = doc.createElementNS('http://www.w3.org/2000/svg', 'svg');
     svg.setAttribute('viewBox', '0 0 24 24'); svg.setAttribute('aria-hidden', 'true');
     var tri = doc.createElementNS('http://www.w3.org/2000/svg', 'path');
@@ -119,7 +132,11 @@
     mark.setAttribute('d', 'M12 9 V14 M12 17 V17.5'); mark.setAttribute('stroke', hz === 'lethal' ? 'var(--bg-card)' : 'currentColor');
     mark.setAttribute('stroke-width', '2.4'); mark.setAttribute('stroke-linecap', 'round');
     svg.appendChild(tri); svg.appendChild(mark);
-    return h('span', { className: 'howto-hazard howto-hazard-' + hz }, [svg, W(HAZARD_WORDS[hz])]);
+    return svg;
+  }
+  function hazardBadge(hz) {
+    if (!hz || hz === 'none') return null;
+    return h('span', { className: 'howto-hazard howto-hazard-' + hz }, [hazardMark(hz), W(HAZARD_WORDS[hz])]);
   }
   function difficultyWord(d) { return W(DIFFICULTY_WORDS[Math.min(5, Math.max(1, d)) - 1]); }
   /** The review state in words, and that a translation AI made has not been checked itself: a
@@ -188,7 +205,7 @@
   /* ── The rail ── */
   function drawRail() {
     var box = h('div', { className: 'howto-rail' });
-    var search = h('input', { type: 'search', className: 'howto-search', value: st.search, placeholder: W('search_hint'), attrs: { 'aria-label': W('search_hint') } });
+    var search = h('input', { type: 'search', className: 'hos-text howto-search', value: st.search, placeholder: W('search_hint'), attrs: { 'aria-label': W('search_hint') } });
     search.addEventListener('input', function () { st.search = search.value; if (st.search.trim()) st.branch = null; render(); var s = rootEl.querySelector('.howto-search'); if (s) { s.focus(); if (s.setSelectionRange) s.setSelectionRange(s.value.length, s.value.length); } });
     box.appendChild(search);
 
@@ -207,19 +224,21 @@
         var cur = L.currentStep(body, r);
         line = !at ? WF('all_done', { total: L.visibleSteps(body, r).length }) : WF('step_of', { n: at[0], total: at[1] }) + (cur ? ': ' + cur.text : '');
       } else line = '';
-      return h('button', { type: 'button', className: 'howto-doing', on: { click: function () { open(e.id); } } }, [e.title, line ? h('small', { text: line }) : null]);
+      var name = button('ghost sm howto-doing', e.title, function () { open(e.id); });
+      if (st.open === e.id) { name.className += ' active'; name.setAttribute('aria-current', 'true'); }
+      return h('div', {}, [name, line ? h('div', { className: 'howto-muted howto-doing-line', text: line }) : null]);
     }).filter(Boolean);
     if (doing.length) { box.appendChild(h('div', { className: 'howto-label', text: W('doing_now') })); doing.forEach(function (d) { box.appendChild(d); }); }
 
     box.appendChild(h('div', { className: 'howto-label', text: W('categories') }));
     var allOn = !st.branch && !st.search.trim();
-    box.appendChild(row(0, null, W('all'), WF('counts', { written: st.index.length, planned: st.planned.length }), allOn, function () { st.branch = null; st.search = ''; render(); }));
+    box.appendChild(row(0, null, null, W('all'), WF('counts', { written: st.index.length, planned: st.planned.length }), allOn, function () { st.branch = null; st.search = ''; render(); }));
     (function nodes(list, depth) {
       list.forEach(function (c) {
         var cn = counts(c.id), hasKids = (c.children || []).length > 0, openNode = !!st.expanded[c.id];
         var label = cn[1] > 0 ? cn[0] + ' / ' + (cn[0] + cn[1]) : String(cn[0]);
         var on = st.branch === c.id && !st.search.trim();
-        box.appendChild(row(depth, hasKids ? openNode : null, c.title, label, on, function (ev) {
+        box.appendChild(row(depth, hasKids ? openNode : null, c.icon, c.title, label, on, function (ev) {
           if (hasKids && ev && ev.target && ev.target.classList && ev.target.classList.contains('howto-fold')) { st.expanded[c.id] = !openNode; render(); return; }
           st.branch = c.id; st.search = ''; st.expanded[c.id] = true; render();
         }));
@@ -228,10 +247,10 @@
     })(st.categories, 0);
     return box;
   }
-  function row(depth, openNode, title, count, on, click) {
-    var fold = openNode === null ? '' : (openNode ? '▾' : '▸');
-    return h('button', { type: 'button', className: 'howto-row', attrs: { 'aria-current': on ? 'true' : 'false', 'aria-expanded': openNode === null ? undefined : String(openNode) }, style: 'padding-left:calc(var(--space-sm) + ' + depth + ' * var(--space-md))', on: { click: click } }, [
-      h('span', { className: 'howto-fold', text: fold, attrs: { 'aria-hidden': 'true' } }),
+  function row(depth, openNode, picture, title, count, on, click) {
+    return h('button', { type: 'button', className: 'howto-row', attrs: { 'aria-current': on ? 'true' : 'false', 'aria-expanded': openNode === null ? undefined : String(openNode) }, style: 'padding-left:calc(var(--space-xs) + ' + depth + ' * var(--space-md))', on: { click: click } }, [
+      h('span', { className: 'howto-fold', attrs: { 'aria-hidden': 'true' } }),
+      picture ? icon('howto-icon', picture) : null,
       h('span', { className: 'howto-title', text: title }),
       h('span', { className: 'howto-count', text: count })
     ]);
@@ -267,14 +286,14 @@
   function drawList() {
     var box = h('div', { className: 'howto-list' });
     var q = st.search.trim(), cat = st.branch ? findCat(st.branch) : null;
-    box.appendChild(h('h2', { text: q ? WF('results_for', { q: q }) : cat ? cat.title : W('all'), style: 'font-size:var(--text-lg);margin:0' }));
+    box.appendChild(h('h2', { text: q ? WF('results_for', { q: q }) : cat ? cat.title : W('all') }));
     if (!q && cat) box.appendChild(h('p', { className: 'howto-muted', text: cat.line }));
-    var tabs = h('div', { className: 'howto-tabs', attrs: { role: 'group' } });
+    var tabs = h('div', { className: 'hos-tabs howto-tabs', attrs: { role: 'group' } });
     [['suggested', 'sort_suggested'], ['az', 'sort_az'], ['quickest', 'sort_quickest']].forEach(function (s) {
-      tabs.appendChild(h('button', { type: 'button', className: 'howto-tab', text: W(s[1]), attrs: { 'aria-pressed': String(st.sort === s[0]) }, on: { click: function () { st.sort = s[0]; render(); } } }));
+      tabs.appendChild(button('ghost', W(s[1]), function () { st.sort = s[0]; render(); }, st.sort === s[0]));
     });
-    tabs.appendChild(h('button', { type: 'button', className: 'howto-tab', text: W('chip_easy'), attrs: { 'aria-pressed': String(st.easy) }, on: { click: function () { st.easy = !st.easy; render(); } } }));
-    tabs.appendChild(h('button', { type: 'button', className: 'howto-tab', text: W('chip_quick'), attrs: { 'aria-pressed': String(st.quick) }, on: { click: function () { st.quick = !st.quick; render(); } } }));
+    tabs.appendChild(button('ghost', W('chip_easy'), function () { st.easy = !st.easy; render(); }, st.easy));
+    tabs.appendChild(button('ghost', W('chip_quick'), function () { st.quick = !st.quick; render(); }, st.quick));
     box.appendChild(tabs);
     var list = entries();
     if (!list.length) { box.appendChild(h('p', { className: 'howto-muted', text: W('list_empty') })); return box; }
@@ -282,13 +301,13 @@
       if (x.written) {
         var e = x.written;
         box.appendChild(h('button', { type: 'button', className: 'howto-card', attrs: { 'aria-current': String(st.open === e.id) }, on: { click: function () { open(e.id); } } }, [
-          h('strong', { text: e.title }),
-          h('span', { className: 'howto-summary', text: e.summary }),
+          h('span', { className: 'howto-name', text: e.title }),
+          h('span', { className: 'howto-second', text: e.summary }),
           h('span', { className: 'howto-meta' }, [timeWords(e.time) + ' · ' + difficultyWord(e.difficulty), hazardBadge(e.hazard), reviewWords(e)])
         ]));
       } else {
         var p = x.planned;
-        box.appendChild(h('button', { type: 'button', className: 'howto-card howto-planned', attrs: { 'aria-current': String(st.open === p.id) }, on: { click: function () { open(p.id); } } }, [h('strong', { text: p.title }), h('em', { text: W('not_written') })]));
+        box.appendChild(h('button', { type: 'button', className: 'howto-card howto-planned', attrs: { 'aria-current': String(st.open === p.id) }, on: { click: function () { open(p.id); } } }, [h('span', { className: 'howto-name', text: p.title }), h('em', { text: W('not_written') })]));
       }
     });
     return box;
@@ -297,7 +316,8 @@
   /* ── The how-to ── */
   function safetyNote(safety) {
     var box = h('div', { className: 'howto-safety howto-hazard-' + safety.level }, [hazardBadge(safety.level)]);
-    box.appendChild(h('p', {}, [h('strong', { text: safety.short || W(HAZARD_WORDS[safety.level]) })]));
+    if (safety.short) box.appendChild(h('p', { className: 'howto-short', text: safety.short }));
+    else box.appendChild(h('p', { text: W(HAZARD_WORDS[safety.level]) }));
     if (st.view === 'full') (safety.full || []).forEach(function (t) { box.appendChild(h('p', { className: 'howto-second', text: t })); });
     return box;
   }
@@ -322,64 +342,64 @@
       if (st.view === 'short' && !L.inShort(s)) return;
       var done = L.isDone(run, s.id), isCur = current && current.id === s.id;
       var li = h('li', { className: 'howto-step' + (done ? ' howto-step-done' : '') + (isCur ? ' howto-step-current' : ''), id: 'step-' + s.id });
-      var line = h('div', { className: 'howto-step-line' }, [h('span', { className: 'howto-marker', text: isCur ? '→' : '', attrs: { 'aria-hidden': 'true' } })]);
+      var line = h('div', { className: 'howto-step-line' }, [icon('howto-marker', isCur ? 'arrow-right' : null)]);
       var tickable = ['check', 'choose', 'measure', 'action'].indexOf(s.kind) < 0;
       var cbId = 'tick-' + s.id;
       if (tickable) {
-        var cb = h('input', { type: 'checkbox', id: cbId, checked: done });
+        var cb = h('input', { type: 'checkbox', className: 'hos-check', id: cbId, checked: done });
         cb.addEventListener('change', function () { var r = ensureRun(body, entry); L.setDone(r, s.id, cb.checked, env.now()); saveRun(r); render(); });
         line.appendChild(cb);
       }
       line.appendChild(h('span', { className: 'howto-num', text: (i + 1) + '.' }));
       line.appendChild(tickable ? h('label', { className: 'howto-text', attrs: { for: cbId }, text: s.text }) : h('span', { className: 'howto-text', text: s.text }));
-      if (isCur) line.appendChild(h('span', { className: 'sr-only', style: 'position:absolute;left:-10000px', text: WF('step_of', { n: i + 1, total: visible.length }) }));
+      if (isCur) line.appendChild(h('span', { className: 'howto-sr', text: WF('step_of', { n: i + 1, total: visible.length }) }));
       li.appendChild(line);
-      var bodyEl = h('div', { className: 'howto-step-body' });
+      var bodyEl = h('div', { className: 'howto-in' });
       var cond = s['if'] || {};
       if (cond.place) bodyEl.appendChild(h('p', { className: 'howto-muted', text: WF('only_in', { place: nameOf('places', cond.place) }) }));
       var ctl = h('div', { className: 'howto-controls' });
       if (s.kind === 'wait' && !done) {
         var left = run ? L.waitLeftMs(run, s.id, env.now()) : null;
-        if (left === null) ctl.appendChild(h('button', { type: 'button', text: W('wait_start'), on: { click: function () { var r = ensureRun(body, entry); L.startWait(r, s.id, (s.wait && s.wait.min_s) || 0, env.now()); saveRun(r); render(); } } }));
-        else if (left === 0) ctl.appendChild(h('strong', { text: W('wait_up') }));
+        if (left === null) ctl.appendChild(button('secondary sm', W('wait_start'), function () { var r = ensureRun(body, entry); L.startWait(r, s.id, (s.wait && s.wait.min_s) || 0, env.now()); saveRun(r); render(); }));
+        else if (left === 0) ctl.appendChild(h('span', { className: 'howto-up', text: W('wait_up') }));
         else ctl.appendChild(h('span', { className: 'howto-timer', dataset: { timer: s.id }, text: WF('wait_left', { time: clock(left) }) }));
       } else if (s.kind === 'check') {
         var ans = run && run.steps && run.steps[s.id] ? run.steps[s.id].answer : null;
         [['yes', true], ['no', false]].forEach(function (a) {
-          ctl.appendChild(h('button', { type: 'button', text: W(a[0]), attrs: { 'aria-pressed': String(ans === a[0]) }, on: { click: function () { var r = ensureRun(body, entry); L.answer(body, r, s.id, a[1], env.now()); saveRun(r); render(); } } }));
+          ctl.appendChild(button('ghost', W(a[0]), function () { var r = ensureRun(body, entry); L.answer(body, r, s.id, a[1], env.now()); saveRun(r); render(); }, ans === a[0]));
         });
-        if (ans === 'no') ctl.appendChild(h('span', { className: 'howto-muted', text: W('answered_no') }));
+        if (ans === 'no') ctl.appendChild(h('span', { className: 'howto-warn', text: W('answered_no') }));
       } else if (s.kind === 'measure' && s.record) {
         var saved = run && run.steps && run.steps[s.id] ? run.steps[s.id].value : '';
         if (!(s.id in st.typing)) st.typing[s.id] = saved || '';
-        var input = h('input', { type: 'text', value: st.typing[s.id], attrs: { 'aria-label': s.record.label } });
+        var input = h('input', { type: 'text', className: 'hos-text', value: st.typing[s.id], attrs: { 'aria-label': s.record.label } });
         input.addEventListener('input', function () { st.typing[s.id] = input.value; });
         ctl.appendChild(h('span', { className: 'howto-second', text: s.record.label }));
         ctl.appendChild(input);
         if (s.record.unit) ctl.appendChild(h('span', { className: 'howto-muted', text: s.record.unit }));
-        ctl.appendChild(h('button', { type: 'button', text: W('record_save'), on: { click: function () { var r = ensureRun(body, entry); L.record(r, s.id, st.typing[s.id], env.now()); saveRun(r); render(); } } }));
+        ctl.appendChild(button('secondary sm', W('record_save'), function () { var r = ensureRun(body, entry); L.record(r, s.id, st.typing[s.id], env.now()); saveRun(r); render(); }));
         if (s.record.remember) { var lv = lastValue(body.id, s.id); if (lv) bodyEl.appendChild(h('p', { className: 'howto-muted', text: WF('last_time', { value: lv }) })); }
       } else if (s.kind === 'choose') {
         var chosen = run && run.choices ? run.choices[s.id] : null;
         (s.options || []).forEach(function (o) {
-          ctl.appendChild(h('button', { type: 'button', text: o.label, attrs: { 'aria-pressed': String(chosen === o.id) }, on: { click: function () { var r = ensureRun(body, entry); L.choose(r, s.id, o.id, env.now()); saveRun(r); render(); } } }));
+          ctl.appendChild(button('ghost', o.label, function () { var r = ensureRun(body, entry); L.choose(r, s.id, o.id, env.now()); saveRun(r); render(); }, chosen === o.id));
         });
       } else if (s.kind === 'call' && s.how_to) {
-        ctl.appendChild(h('button', { type: 'button', text: W('call_open'), on: { click: function () { open(s.how_to); } } }));
+        ctl.appendChild(button('secondary sm', W('call_open'), function () { open(s.how_to); }));
       } else if (s.kind === 'go' && s.page) {
         var href = WEB_PAGES[s.page];
-        if (href && !desktopOnly) ctl.appendChild(h('a', { href: href, text: W('open') }));
+        if (href && !desktopOnly) ctl.appendChild(h('a', { className: 'hos-button secondary sm', href: href, text: W('open') }));
         else ctl.appendChild(h('span', { className: 'howto-muted', text: W('desktop_only') }));
       } else if (s.kind === 'action') {
         ctl.appendChild(h('span', { className: 'howto-muted', text: W('action_later') }));
       } else if (s.kind === 'command' && s.command) {
         ctl.appendChild(h('code', { className: 'howto-command', text: s.command }));
-        ctl.appendChild(h('button', { type: 'button', text: W('copy'), on: { click: function () { try { env.copy(s.command); announce(W('copied')); } catch (e) { /* the command is on the page */ } } } }));
+        ctl.appendChild(button('secondary sm', W('copy'), function () { try { env.copy(s.command); announce(W('copied')); } catch (e) { /* the command is on the page */ } }));
       }
       if (ctl.childNodes.length) bodyEl.appendChild(ctl);
       if (s.safety) bodyEl.appendChild(safetyNote(s.safety));
       if (st.view === 'full') (s.why || []).concat(s.detail || []).forEach(function (t) { bodyEl.appendChild(h('p', { className: 'howto-second', text: t })); });
-      li.appendChild(bodyEl);
+      if (bodyEl.childNodes.length) li.appendChild(bodyEl);
       ol.appendChild(li);
     });
     return ol;
@@ -391,7 +411,7 @@
     if (!id) { box.appendChild(h('p', { className: 'howto-muted', text: W('choose_one') })); return box; }
     var planned = st.planned.filter(function (p) { return p.id === id; })[0];
     if (planned) {
-      box.appendChild(h('h2', { text: planned.title, style: 'color:var(--text-muted)' }));
+      box.appendChild(h('h2', { className: 'howto-planned-title', text: planned.title }));
       box.appendChild(h('p', { className: 'howto-muted', text: W('not_written') }));
       box.appendChild(h('p', { className: 'howto-second', text: W('planned_line') }));
       box.appendChild(h('p', { text: planned.summary }));
@@ -403,23 +423,25 @@
     if (!body) { box.appendChild(h('p', { className: 'howto-muted', text: W('loading') })); return box; }
 
     box.appendChild(h('h2', { text: body.title }));
-    box.appendChild(h('p', { className: 'howto-second', text: body.summary }));
+    box.appendChild(h('p', { className: 'howto-about', text: body.summary }));
     box.appendChild(h('p', { className: 'howto-muted', text: W('for') + ': ' + body['for'] })); // i18n-exempt: 'for' is a key and a field
-    box.appendChild(h('div', { className: 'howto-meta' }, [timeWords(body.time) + ' · ' + difficultyWord(body.difficulty), hazardBadge(body.hazard)]));
+    box.appendChild(h('div', { className: 'howto-meta' }, [h('span', { className: 'howto-time', text: timeWords(body.time) + ' · ' + difficultyWord(body.difficulty) }), hazardBadge(body.hazard)]));
     var who = body.written_by === 'person' ? W('written_person') : W('written_ai');
-    var meta2 = [reviewWords(entry), '· ' + who];
+    var meta2 = [entry.current === false ? h('span', { className: 'howto-warn', text: reviewWords(entry) }) : reviewWords(entry), '· ' + who];
     if ((body.realities || []).indexOf('sim') >= 0) meta2.push('· ' + W('also_in_game'));
     if ((body.apps || []).length && body.apps.indexOf('website') < 0) meta2.push('· ' + W('desktop_only'));
-    box.appendChild(h('div', { className: 'howto-meta' }, meta2));
+    box.appendChild(h('div', { className: 'howto-meta' }, meta2.map(function (m) { return typeof m === 'string' ? h('span', { text: m }) : m; })));
 
-    var tabs = h('div', { className: 'howto-tabs', attrs: { role: 'group', title: W('view_tip') } });
+    var tabs = h('div', { className: 'hos-tabs howto-tabs', attrs: { role: 'group' } });
     [['short', 'view_short'], ['full', 'view_full']].forEach(function (v) {
-      tabs.appendChild(h('button', { type: 'button', className: 'howto-tab', text: W(v[1]), title: W('view_tip'), attrs: { 'aria-pressed': String(st.view === v[0]) }, on: { click: function () { st.view = v[0]; keep(VIEW_KEY, v[0]); render(); } } }));
+      var one = button('ghost', W(v[1]), function () { st.view = v[0]; keep(VIEW_KEY, v[0]); render(); }, st.view === v[0]);
+      one.title = W('view_tip');
+      tabs.appendChild(one);
     });
     box.appendChild(tabs);
 
     if ((body.stop_and_call || []).length) {
-      var stop = h('section', { className: 'howto-stop', attrs: { 'aria-label': W('stop_title') } }, [h('h3', {}, [hazardBadge('lethal'), W('stop_title')])]);
+      var stop = h('section', { className: 'howto-stop', attrs: { 'aria-label': W('stop_title') } }, [h('h3', {}, [hazardMark('lethal'), W('stop_title')])]);
       var dl = h('dl');
       body.stop_and_call.forEach(function (c) {
         dl.appendChild(h('dt', { text: c.when }));
@@ -454,7 +476,7 @@
           if (q) amount = q.value != null ? String(q.value) : (q.min != null && q.max != null ? WF('qty_range', { a: q.min, b: q.max }) : String(q.min != null ? q.min : q.max != null ? q.max : ''));
           var unit = q && q.unit && q.unit !== 'each' ? ' ' + q.unit : '';
           var line = (amount ? amount + unit + ' ' : '') + name + (n.optional ? ' (' + W('only_sometimes') + ')' : '');
-          ul.appendChild(h('li', {}, [line, n.note ? h('div', { className: 'howto-muted', text: n.note }) : null]));
+          ul.appendChild(h('li', {}, [line, n.note ? h('div', { className: 'howto-muted howto-in', text: n.note }) : null]));
         });
         box.appendChild(ul);
       });
@@ -463,11 +485,13 @@
     var run = openRun(id);
     if (!run) {
       var ever = st.runs.some(function (r) { return r.how_to === id; });
-      box.appendChild(h('p', {}, [h('button', { type: 'button', className: 'howto-start', title: W('start_tip'), text: ever ? W('start_again') : W('start'), on: { click: function () { saveRun(L.startRun(body, entry.hash, env.now())); render(); } } })]));
+      var start = button('primary', ever ? W('start_again') : W('start'), function () { saveRun(L.startRun(body, entry.hash, env.now())); render(); });
+      start.title = W('start_tip');
+      box.appendChild(h('p', {}, [start]));
     } else {
       var at = L.position(body, run);
       box.appendChild(h('p', { className: 'howto-progress', text: !at ? WF('all_done', { total: L.visibleSteps(body, run).length }) : WF('step_of', { n: at[0], total: at[1] }) }));
-      if (run.hash && run.hash !== entry.hash) box.appendChild(h('p', { className: 'howto-muted', text: W('changed_since_start') }));
+      if (run.hash && run.hash !== entry.hash) box.appendChild(h('p', { className: 'howto-warn', text: W('changed_since_start') }));
     }
 
     box.appendChild(h('h3', { text: W('steps_title') }));
@@ -477,13 +501,13 @@
     if ((body.worked_if || []).length) {
       box.appendChild(h('h3', { text: W('worked_if') }));
       var wl = h('ul', { className: 'howto-need' });
-      body.worked_if.forEach(function (t) { wl.appendChild(h('li', { text: t })); });
+      body.worked_if.forEach(function (t) { wl.appendChild(h('li', { className: 'howto-second', text: t })); });
       box.appendChild(wl);
     }
     if (run) {
       var ends = h('div', { className: 'howto-ends' });
-      [['worked', 'worked', 'howto-worked'], ['did_not_work', 'did_not_work', ''], ['stopped', 'stop_run', '']].forEach(function (o) {
-        ends.appendChild(h('button', { type: 'button', className: o[2], text: W(o[1]), on: { click: function () { var r = JSON.parse(JSON.stringify(run)); L.finish(r, o[0], env.now()); saveRun(r); render(); } } }));
+      [['worked', 'worked', 'success'], ['did_not_work', 'did_not_work', 'secondary'], ['stopped', 'stop_run', 'ghost']].forEach(function (o) {
+        ends.appendChild(button(o[2], W(o[1]), function () { var r = JSON.parse(JSON.stringify(run)); L.finish(r, o[0], env.now()); saveRun(r); render(); }));
       });
       box.appendChild(ends);
     }
@@ -493,17 +517,17 @@
       var pointed = {};
       if (run) Object.keys(run.steps || {}).forEach(function (k) { var g = run.steps[k].went_to; if (g) pointed[g] = true; });
       body.problems.forEach(function (p) {
-        var pb = h('div', { className: 'howto-problem' + (pointed[p.id] ? ' howto-problem-lit' : ''), id: 'problem-' + p.id }, [h('strong', { text: p.sign })]);
+        var pb = h('div', { className: 'howto-problem' + (pointed[p.id] ? ' howto-problem-lit' : ''), id: 'problem-' + p.id }, [h('div', { className: 'howto-sign', text: p.sign })]);
         if (p.why) pb.appendChild(h('p', { className: 'howto-second', text: W('problem_why') + ' ' + p.why }));
-        pb.appendChild(h('p', { text: W('problem_fix') + ' ' + p.fix }));
-        if (p.stop) pb.appendChild(h('p', { style: 'color:var(--danger)', text: W('get_help') }));
+        pb.appendChild(h('p', { className: 'howto-fix', text: W('problem_fix') + ' ' + p.fix }));
+        if (p.stop) pb.appendChild(h('p', { className: 'howto-help', text: W('get_help') }));
         box.appendChild(pb);
       });
     }
 
     if ((body.reading || []).length || (body.topics || []).length || (body.skills || []).length) {
       box.appendChild(h('h3', { text: W('learn_more') }));
-      (body.reading || []).forEach(function (slug) { box.appendChild(h('p', {}, [nameOf('reading', slug) + ' ', h('a', { href: '/library#' + slug, text: W('read_library') })])); });
+      (body.reading || []).forEach(function (slug) { box.appendChild(h('div', { className: 'howto-controls' }, [h('span', { className: 'howto-reading', text: nameOf('reading', slug) }), h('a', { className: 'hos-button secondary sm', href: '/library#' + slug, text: W('read_library') })])); });
       (body.topics || []).forEach(function (t) { box.appendChild(h('p', { className: 'howto-second', text: WF('curriculum_topic', { title: nameOf('topics', t) }) })); });
       (body.skills || []).forEach(function (s) { box.appendChild(h('p', { className: 'howto-second', text: WF('skill', { name: nameOf('skills', s) }) })); });
     }
@@ -535,7 +559,18 @@
 
   /* ── The page ── */
   var how = null, panes = null;
+  /** The page is drawn afresh on every press, so what the keyboard is on is found again by what it is:
+      its id, or its words and which of the controls with those words it was. */
+  function controls() { return [].slice.call(rootEl.querySelectorAll('button, a, input')); }
+  function sameAs(one) { return controls().filter(function (e) { return e.tagName === one.tagName && e.id === one.id && e.textContent === one.textContent; }); }
   function render() {
+    var on = env.win && rootEl.contains(doc.activeElement) && doc.activeElement !== rootEl ? doc.activeElement : null;
+    var nth = on ? sameAs(on).indexOf(on) : -1;
+    draw();
+    var again = on && !rootEl.contains(on) ? sameAs(on)[nth] : null;
+    if (again) again.focus({ preventScroll: true });
+  }
+  function draw() {
     var scroll = [].map.call(rootEl.querySelectorAll('.files-pane'), function (p) { return p.scrollTop; });
     rootEl.replaceChildren();
     var head = h('div', { className: 'howto-head' }, [h('h1', { text: W('title') })]);
@@ -716,7 +751,8 @@
         now: function () { return Date.now(); }, location: win.location, history: win.history,
         setInterval: function (f, ms) { return win.setInterval(f, ms); }, logic: win.HowToLogic,
         panes: win.FilesPanes, how: win.HosHowItWorks, win: win, i18n: win.i18n,
-        copy: function (text) { return win.navigator.clipboard.writeText(text); }
+        copy: function (text) { return win.navigator.clipboard.writeText(text); },
+        icon: win.hosIcon ? function (el, name) { var hosIcon = win.hosIcon; el.insertAdjacentHTML('beforeend', hosIcon(name, 16)); } : null
       });
       win.addEventListener('resize', page.relayout);
       win.addEventListener('hashchange', page.follow);

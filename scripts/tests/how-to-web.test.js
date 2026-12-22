@@ -153,12 +153,12 @@ test("4. a timer runs from its stored end, and says so when it is up", async () 
 
 test("5. search finds a how-to by what you see when something goes wrong", async () => {
   const b = await boot();
-  const box = all(b.root).find((e) => e.tagName === "INPUT" && e.className === "howto-search");
+  const box = all(b.root).find((e) => e.tagName === "INPUT" && e.className.split(" ").includes("howto-search"));
   box.value = "springs up";
   box.dispatch("input");
   await settle();
   const cards = all(b.root).filter((e) => e.className && e.className.split(/\s+/).includes("howto-card"));
-  assert.deepStrictEqual(cards.map((c) => c.querySelector("strong").textContent), ["Test the seals on home-canned jars"]);
+  assert.deepStrictEqual(cards.map((c) => c.querySelector(".howto-name").textContent), ["Test the seals on home-canned jars"]);
 });
 
 test("6. a deep link opens the how-to and its step", async () => {

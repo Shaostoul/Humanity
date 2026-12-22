@@ -9,7 +9,6 @@
         { "id": "nav-home",      "label": "Go to Home",           "default": "", "href": "/home" },
         { "id": "nav-skills",    "label": "Go to Skills (Profile)", "default": "", "href": "/profile" },
         { "id": "nav-play",      "label": "Go to Play",           "default": "", "href": "/avatar" },
-        { "id": "nav-quests",    "label": "Go to Quests",         "default": "", "href": "/onboarding" },
         { "id": "nav-calendar",  "label": "Go to Calendar",       "default": "", "href": "/calendar" },
         { "id": "nav-notes",     "label": "Go to Notes",          "default": "", "href": "/notes" },
         { "id": "nav-tasks",     "label": "Go to Tasks",          "default": "", "href": "/tasks" },

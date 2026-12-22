@@ -87,6 +87,8 @@ pub mod group_report;
 /// for a call or voice room's `call_credentials`, handing them to the WebRTC manager, and the line
 /// the call UI shows when the server cannot carry the call.
 pub mod call_relay;
+/// The voice room follows the server's list of who is in it: engine/voice_roster.rs.
+pub mod voice_roster;
 /// Device-to-device big files (docs/design/files-showcase.md, answer 10, 2026-10-11): offering a
 /// file, the offer notes as they arrive, Accept and Decline, each transfer's connection through
 /// the server's call forwarder, Pause, Resume and Cancel.
@@ -353,6 +355,9 @@ pub mod frame_save_editor;
 pub mod frame_lists_home;
 /// The ship generator's zone view in the world (docs/design/ship-generator.md, rung 1).
 pub mod zone_view;
+/// The homes of the ring too far away to be drawn as themselves, seen from above on its floor
+/// (ship generator rung 3b).
+pub mod far_plots;
 pub mod frame_build_ghosts;
 pub mod frame_build_gizmos;
 pub mod frame_build_helpers;
