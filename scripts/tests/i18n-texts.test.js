@@ -195,6 +195,16 @@ test("the website is told of every table the Library's things are named from", (
   }
 });
 
+// Red, 2026-12-22, with "finds/*/name": "Lift, Your home pod, Lift, Your home" (their ids hold slashes, and
+// * is one step of the way; ** is any number of them). Found by a reader of the website, GitHub #99.
+test('the ship\'s list to find a place in is offered for translation whole, whatever its ids hold', () => {
+  const { finds } = JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'maps', 'ship_find.json'), 'utf8'));
+  const offered = new Set(tool.textsEnglish('lists in files').en.keys());
+  const left = finds.filter((f) => /\p{L}/u.test(f.name) && !offered.has('maps/ship_find.json#finds/' + f.id + '/name'));
+  assert.ok(finds.length > 100);
+  assert.deepStrictEqual(left.map((f) => f.name).join(', '), '');
+});
+
 test('one English name in the tables is translated once', () => {
   const key = (file, field, s) => file + '#' + field + '/' + s;
   const en = new Map([['items.csv', 'Bread'], ['recipes.csv', 'Bread'], ['items.csv', 'Rope'], ['trade_goods.ron', 'Rope']].map(([f, s]) => [key(f, 'name', s), s]));

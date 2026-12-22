@@ -390,7 +390,9 @@ the characters round them are: egui's icon font also holds them, narrow and heav
 **What a new loader must do:**
 
 - A file read through `embedded_data::load_data_or_embedded` needs only its line in `texts.json`
-  (`tables`, or `files` for JSON of one shape).
+  (`tables`, or `files` for JSON of one shape). In a field's path `*` is one step and never crosses a
+  slash: where ids hold slashes (`lift:pod-p1/lift/0`) write `**`, or those lines are missed without a
+  word, as `status` cannot count what the list does not name.
 - A loader that reads its file by hand calls `humanity_core::data_words::text("garden/pests.ron", text)`
   on what it read, before parsing it. The call compiles into the server too, where it changes nothing.
 - A static that keeps what it read for the whole run is a `data_words::PerLanguage`, not a `OnceLock`, so
