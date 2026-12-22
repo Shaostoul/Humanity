@@ -1235,8 +1235,8 @@ mod tests {
     /// THE FAR GARDENS WANT FEW PICTURES (2026-12-21, docs/design/plant-impostors.md section 4): a
     /// picture is what it shows (`picture_look`): a stage model's is the model its growth's quartile
     /// draws, a recipe plant's is its crop at its growth, whatever garden or plot. So the steel ship's
-    /// lone trees and bushes, in the twelve homes' gardens (dealt three plans between them), the four
-    /// parks' and the town centre's square, want few: at most 16 (about 45 MB of video memory at 2.8 MB a picture, the
+    /// lone trees and bushes, in the twelve homes' gardens (dealt five plans between them), the four
+    /// parks' and the town centre's square, want few: at most 20 (about 56 MB of video memory at 2.8 MB a picture, the
     /// design's budget). Every lone plant stands in the pictures' set once (`pictures_of`), its layer
     /// the place of its own picture in the keys' order, which is the order they are baked in; and the
     /// growths one model draws share its picture while a recipe plant's grows with it. Whether a stage model exists is
@@ -1275,7 +1275,7 @@ mod tests {
         let set = pictures_of(&lone_of, &gardens, &visuals, &has_model).expect("every model is known");
         let pictures: Vec<&String> = set.wanted.keys().collect();
         assert!(plants >= 12, "the gardens have lone plants to picture: {plants}");
-        assert!(pictures.len() <= 16, "{} pictures for {plants} lone plants", pictures.len());
+        assert!(pictures.len() <= 20, "{} pictures for {plants} lone plants", pictures.len());
         for (garden, lone) in &lone_of {
             let stands = set.stands.get(garden).map_or(&[][..], Vec::as_slice);
             assert_eq!(stands.len(), lone.len(), "{garden:?}: every lone plant stands once");
@@ -1291,7 +1291,7 @@ mod tests {
         assert_ne!(look("apple", 0.75), look("apple", 0.9), "the next quartile's model is another picture");
         assert_ne!(look("fig", 0.55), look("fig", 0.75), "a recipe plant's picture grows with it");
         let mb = pictures.len() as f64 * crate::renderer::plant_impostors::picture_bytes(1) as f64 / 1.0e6;
-        assert!(mb < 50.0, "the pictures take {mb:.0} MB");
+        assert!(mb < 60.0, "the pictures take {mb:.0} MB");
     }
 
     /// A TREE'S PICTURE STANDS AS ITS FAR MESH (2026-12-21): a stage model's far mesh, as the plant
@@ -1415,7 +1415,7 @@ mod tests {
 
     /// EVERY PLANTED PLOT STANDS ON ITS GROUND (2026-12-20). With the home on p1, every homestead
     /// plot of the ring, the neighbours' and p1's own, has its plan's ground: its garden's 34 x 34 m
-    /// and its open grass in data/ship/looks.ron's "soil_on_steel_deck", one quad each a centimetre
+    /// and its open grass covered whole, whatever looks its plan names (soil, a lawn), a centimetre
     /// over its floor, its uv its ship metres; every vertex of the ground lies inside some plot, or in
     /// the town centre's square. A
     /// room built where the own garden was (the own design's garden zone no longer a garden) takes
@@ -1428,30 +1428,37 @@ mod tests {
         let plans = GardenPlan::load_all(&data());
         let dealt = plot_plans(&ship, &data());
         let quads = |ship: &ShipStructure| -> Vec<(f32, f32, f32, f32, f32)> {
-            let meshes = ground_meshes(ship, &plans, &dealt);
-            let Some((vs, is)) = meshes.get("soil_on_steel_deck") else { return Vec::new() };
-            assert_eq!(is.len() * 4, vs.len() * 6, "two triangles a quad");
-            vs.chunks(4)
-                .map(|q| {
+            let mut out = Vec::new();
+            for (vs, is) in ground_meshes(ship, &plans, &dealt).values() {
+                assert_eq!(is.len() * 4, vs.len() * 6, "two triangles a quad");
+                out.extend(vs.chunks(4).map(|q| {
                     for v in q {
                         assert_eq!(v.uv, [v.position[0], v.position[2]], "the ground's uv is its ship metres");
                         assert_eq!(v.normal, [0.0, 1.0, 0.0]);
                     }
                     (q[0].position[0], q[0].position[2], q[2].position[0], q[2].position[2], q[0].position[1])
-                })
-                .collect()
+                }));
+            }
+            out
         };
         let homesteads: Vec<Plot> = ship.plots.iter().filter(|p| p.kind == "homestead").cloned().collect();
         assert!(homesteads.len() >= 2, "the ring has homestead plots");
-        let has = |qs: &[(f32, f32, f32, f32, f32)], p: &Plot, rect: (f32, f32, f32, f32)| {
+        // How much of `rect`, in p's metres, the ground at its floor covers (no plan's areas overlap):
+        // its share, 1 the whole of it.
+        let covered = |qs: &[(f32, f32, f32, f32, f32)], p: &Plot, rect: (f32, f32, f32, f32)| -> f32 {
             let (ox, oy, oz) = p.origin;
-            let want = (ox + rect.0, oz + rect.1, ox + rect.2, oz + rect.3, oy + SLAB_DRAW_LIFT_M);
-            qs.iter().any(|q| [q.0 - want.0, q.1 - want.1, q.2 - want.2, q.3 - want.3, q.4 - want.4].iter().all(|d| d.abs() < 1e-3))
+            let on = |lo: f32, hi: f32, from: f32, to: f32| (hi.min(to) - lo.max(from)).max(0.0);
+            let level = qs.iter().filter(|q| (q.4 - oy - SLAB_DRAW_LIFT_M).abs() < 1e-3);
+            let area: f32 = level.map(|q| on(q.0, q.2, ox + rect.0, ox + rect.2) * on(q.1, q.3, oz + rect.1, oz + rect.3)).sum();
+            area / ((rect.2 - rect.0) * (rect.3 - rect.1))
         };
+        let whole = |share: f32| (share - 1.0).abs() < 1e-3;
+        let (garden, grass) = ((0.0, 0.0, 34.0, 34.0), (0.0, 34.0, 13.0, 55.0));
         let all = quads(&ship);
         for p in &homesteads {
-            assert!(has(&all, p, (0.0, 0.0, 34.0, 34.0)), "plot {}'s garden stands on the bare deck", p.id);
-            assert!(has(&all, p, (0.0, 34.0, 13.0, 55.0)), "plot {}'s open grass stands on the bare deck", p.id);
+            let (g, o) = (covered(&all, p, garden), covered(&all, p, grass));
+            assert!(whole(g), "plot {}'s garden stands on the bare deck: {g} of it is covered", p.id);
+            assert!(whole(o), "plot {}'s open grass stands on the bare deck: {o} of it is covered", p.id);
         }
         let rooms = [("town-centre", "town-square"), ("mall", "mall-arcade")].map(|(place, room)| {
             let place = ship.zones.iter().find(|z| z.id == place).unwrap_or_else(|| panic!("no shared place {place}"));
@@ -1468,9 +1475,9 @@ mod tests {
         home.body.zones.iter_mut().filter(|z| z.id == "room-garden").for_each(|z| z.room_type = Some("studio".into()));
         let p1 = ship.home_plot().cloned().expect("the home stands on p1");
         let built_over = quads(&ship);
-        assert!(!has(&built_over, &p1, (0.0, 0.0, 34.0, 34.0)), "the own garden, built over, keeps its ground");
-        assert!(has(&built_over, &p1, (0.0, 34.0, 13.0, 55.0)), "the own open grass, still a garden, loses its ground");
+        assert!(covered(&built_over, &p1, garden) < 1e-3, "the own garden, built over, keeps its ground");
+        assert!(whole(covered(&built_over, &p1, grass)), "the own open grass, still a garden, loses its ground");
         let other = homesteads.iter().find(|p| p.id != p1.id).expect("a neighbour's homestead");
-        assert!(has(&built_over, other, (0.0, 0.0, 34.0, 34.0)), "{}'s garden lost its ground to p1's room", other.id);
+        assert!(whole(covered(&built_over, other, garden)), "{}'s garden lost its ground to p1's room", other.id);
     }
 }

@@ -11,8 +11,8 @@
 //! grass. Each frame after that costs nothing here: the shader reads three layers of one picture at
 //! each pixel of the floor (`ship_homes`, 90-fragment-main.wgsl).
 //!
-//! BUDGET (stated before it was built): 4.2 MB of video memory a garden at 512 texels a side, six or
-//! so gardens; under 0.15 ms a frame of shading; nothing sent, saved or kept across runs.
+//! BUDGET (stated before it was built): 4.2 MB of video memory a garden at 512 texels a side, seven
+//! gardens since 2026-12-22 (the homestead's five, the park's and the commons'), about 29 MB; under 0.15 ms a frame of shading; nothing sent, saved or kept across runs.
 
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::path::{Path, PathBuf};
@@ -394,7 +394,7 @@ mod tests {
                 homes.push(&p[0]);
             }
         }
-        assert!(homes.len() >= 3, "three gardens a homestead is dealt");
+        assert!(homes.len() >= 5, "a homestead is dealt five gardens, {} have a picture", homes.len());
         for (i, a) in homes.iter().enumerate() {
             for c in &homes[..i] {
                 let apart = a.colour.iter().zip(&c.colour).filter(|(x, y)| x.abs_diff(**y) > 12).count() as f64 / a.colour.len() as f64;

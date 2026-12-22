@@ -103,7 +103,7 @@ straight after the scene pass, so its cost has its own line (`gpu.impostors`, `c
 | Draws a frame | 1 | 1 |
 | GPU a frame | under 0.1 ms (each quad under 33 px tall); measured 0.012 to 0.029 ms (2026-12-22, RTX 4070, 2560 x 1440) | under 0.3 ms, measured as `gpu.impostors` before the ring grows |
 | CPU a frame | under 0.5 ms; measured 0.22 to 0.42 ms, worst frame 1.6 ms, beside other programs' compiles (2026-12-22): the plots in reach, their fades, a 48 byte instance each, and a pass and submit of its own | under 0.5 ms, or a compute cull |
-| Video memory | 2.8 MB a picture (two 512 px layers and their mips); at most 15 pictures (apple, orange and raspberry, stage models, at two quartiles; fig, lemon and banana, recipes, at three growths), about 42 MB; the test `the_far_gardens_want_few_pictures` holds it to 16 | the same: pictures are a model or a recipe at a growth, not a plot |
+| Video memory | 2.8 MB a picture (two 512 px layers and their mips); at most 19 pictures (apple, orange and the berry bush, stage models, at two quartiles; the palm and the cactus at one; fig, lemon and banana, recipes, at three growths; the sunflower and the dandelion at one, the last four plants the wild garden's, 2026-12-22), about 53 MB; the test `the_far_gardens_want_few_pictures` holds it to 20 | the same: pictures are a model or a recipe at a growth, not a plot |
 | The bake | about 1 ms of GPU a picture (64 views of one plant), one at a time after world entry, the readback never waited on; its mips a few ms of CPU on the frame it lands, inside `cpu.impostors` | the same |
 | Network | none: cosmetic, drawn on each computer from the plans it already has | none |
 

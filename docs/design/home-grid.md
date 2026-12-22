@@ -30,7 +30,7 @@ owns it (made 2026-12-20).
 - **One roof overhead, 2026-12-19:** the plot stands open under the ring's band roof (BUG-566);
   each greenhouse keeps a glass lid of its own at 5 m.
 - **Gardens and parks, 2026-12-20 and 21** (section 15's rung 9): every plot nobody gardens is
-  drawn planted, on grass and soil. Each homestead is dealt one of three gardens (section 13.1), and
+  drawn planted, on grass and soil. Each homestead is dealt one of five gardens (section 13.1), and
   a park or commons cell across Main Street from the drawn homes stands as a plot of its own kind:
   on the steel ship, four parks.
 - **The car at the kerb, 2026-12-20** (section 12.10): a new home's car parks on its street.
@@ -1049,6 +1049,11 @@ again; nothing is saved from it.
 three gardens dealt 2 : 1 : 1, the kitchen garden, the market garden (fourteen long beds of one crop
 each) and the orchard (five rows of the minimum home's trees with grass between), so the twelve
 homesteads show six, three and three.
+**Two more on 2026-12-22**: the lawn and beds (a mown lawn, looks.ron's `mown_lawn`, 24 m by 21 m between two borders two beds
+deep, the trees along the far fence and two on the grass) and the wild garden (a copse of palms and
+bananas with coffee under it, a bramble, loose fruit trees round two glades, two short rows of
+kitchen beds). The deal is 2 : 2 : 1 : 1 : 1, the market garden as often as the kitchen garden, so
+the homes keep the 144 m2 of beds each that the ring's air balance counts on.
 
 | Choice | Options (first set; each is data) | What changes |
 |---|---|---|
@@ -1116,8 +1121,8 @@ Checked against the code 2026-12-21.
    request to the generator). Checked by walking a flipped plot of each kind.
 3. Gardens: the garden plans as data, the near plots planted from them. **Built 2026-12-21**: each
    plot draws the garden it was dealt (`plot_gardens::plot_plans`), one bake a garden whatever the
-   plot count; the meadow and pond, the lawn and beds, and the wild garden are plans still to write
-   (a pond waits for water a garden can hold).
+   plot count. **The lawn and beds and the wild garden: written 2026-12-22.** The meadow and pond is still to
+   write (a pond waits for water a garden can hold).
 4. Cladding, roof and trees: materials and pieces per pick.
 5. The person's own picks on the Homes page (native first, then the web mirror).
 6. More designs (13.3), one at a time, each walked and its air and water balanced like the first.
