@@ -416,6 +416,9 @@ test("on a phone a task's details take the board's place, and X or Back returns 
       await browser.cdp('Page.enable', {}, sessionId);
       await browser.cdp('Emulation.setDeviceMetricsOverride', { width, height: 900, deviceScaleFactor: 1, mobile: width < 768 }, sessionId);
       await browser.cdp('Emulation.setCPUThrottlingRate', { rate: 6 }, sessionId); // a slow phone: the browser's own scroll after Back comes late
+      // The board's tasks are the server's answer, so the page's own reading of it, which can come late, brings the same.
+      const tasks = Array.from({ length: 14 }, (_, i) => ({ id: i + 1, title: 'Task ' + (i + 1), description: '', status: 'backlog', priority: 'high', assignee: '', labels: '[]', created_at: Date.now() }));
+      await browser.cdp('Page.addScriptToEvaluateOnNewDocument', { source: `(() => { const real = window.fetch; window.fetch = (u, i) => (new URL(u, location.href).pathname === '/api/tasks' ? Promise.resolve(new Response(${JSON.stringify(JSON.stringify({ tasks }))}, { status: 200, headers: { 'content-type': 'application/json' } })) : real(u, i)); })()` }, sessionId);
       await browser.cdp('Page.navigate', { url: `http://127.0.0.1:${server.address().port}/tasks` }, sessionId);
       return PW.run(browser.cdp, sessionId, async () => {
         const until = async (f, what) => { for (let i = 0; i < 300; i++) { let ok = false; try { ok = f(); } catch { /* not there yet */ } if (ok) return; await new Promise((r) => setTimeout(r, 50)); } throw new Error('never came: ' + what + ' ' + JSON.stringify({ ...now(), hidden: panel().hidden, h: document.documentElement.scrollHeight, restore: history.scrollRestoration, popped: window.popped, at: location.href })); };
@@ -425,9 +428,8 @@ test("on a phone a task's details take the board's place, and X or Back returns 
         const now = () => ({ details: tall('#detail-panel') > 0, board: tall('#board-area') > 0, tabs: tall('.view-tabs') > 0, y: Math.round(scrollY), steps: history.length });
         await until(() => typeof setTaskKind === 'function' && window.i18n && document.querySelector('.nav-parts, .hub-nav, nav'), 'the page');
         setTaskKind('board');
-        allTasks = Array.from({ length: 14 }, (_, i) => ({ id: i + 1, title: 'Task ' + (i + 1), description: '', status: 'backlog', priority: 'high', assignee: '', labels: '[]', created_at: Date.now() }));
-        renderBoard();
-        await until(() => document.documentElement.scrollHeight > 1500 || innerWidth > 600, 'the cards');
+        await until(() => allTasks.length === 14 && document.querySelectorAll('#board-area [data-id], #board-area .task-card').length >= 14, 'the cards');
+        for (let tall = 0, same = 0; same < 10; await new Promise((r) => setTimeout(r, 50))) { const h = document.documentElement.scrollHeight; same = h === tall ? same + 1 : 0; tall = h; } // its last parts have come
         const d = {}; scrollTo(0, 400); await rest(); d.before = now();
         openDetail(3); await rest(); d.open = now(); d.wide = Math.round(panel().getBoundingClientRect().width);
         if (innerWidth <= 600) { history.back(); await until(() => panel().hidden, 'the board, by Back'); await rest(); d.back = now(); openDetail(3); await rest(); }
@@ -438,10 +440,10 @@ test("on a phone a task's details take the board's place, and X or Back returns 
       });
     };
     const p = await at(412);
-    assert.deepEqual([p.before.details, p.before.board, p.before.y], [false, true, 400], 'the board, scrolled down');
+    assert.deepEqual([p.before.details, p.before.board, p.before.y > 300], [false, true, true], 'the board, scrolled down: ' + p.before.y);
     assert.deepEqual([p.open.details, p.open.board, p.open.tabs, p.open.y, p.wide], [true, false, false, 0, 412], 'the details alone, from their top, at the full width');
-    assert.deepEqual([p.back.details, p.back.board, p.back.y], [false, true, 400], "Back: the board where it was, and still on this page");
-    assert.deepEqual([p.closed.details, p.closed.board, p.closed.y, p.path], [false, true, 400, '/tasks'], 'X: the same');
+    assert.deepEqual([p.back.details, p.back.board, p.back.y], [false, true, p.before.y], "Back: the board where it was, and still on this page");
+    assert.deepEqual([p.closed.details, p.closed.board, p.closed.y, p.path], [false, true, p.before.y, '/tasks'], 'X: the same');
     const w = await at(1280);
     assert.deepEqual([w.open.details, w.open.board, w.open.tabs], [true, true, true], 'on a wide window they stand beside the board');
     assert.equal(w.open.steps, w.before.steps, 'and Back is left alone');

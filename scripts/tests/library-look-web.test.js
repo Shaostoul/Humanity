@@ -78,7 +78,7 @@ async function open(width, hash) {
   await browser.cdp('Page.enable', {}, sessionId);
   await browser.cdp('Emulation.setDeviceMetricsOverride', { width, height: 900, deviceScaleFactor: 1, mobile: width < 768 }, sessionId);
   await browser.cdp('Page.navigate', { url: `http://127.0.0.1:${server.address().port}/library${hash || ''}` }, sessionId);
-  await PW.run(browser.cdp, sessionId, async () => { for (let i = 0; i < 60 && !document.querySelector('.lib-doc.active'); i++) await new Promise((r) => setTimeout(r, 100)); });
+  await PW.run(browser.cdp, sessionId, async () => { for (let i = 0; i < 300 && !(document.querySelector('.lib-doc.active') && document.querySelector('.md-viewer, .dict-term') && window.glossary); i++) await new Promise((r) => setTimeout(r, 100)); });
   return (fn, ...args) => PW.run(browser.cdp, sessionId, fn, ...args);
 }
 const skip = Browser ? false : 'no browser found here';

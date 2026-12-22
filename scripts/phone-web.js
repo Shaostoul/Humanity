@@ -253,6 +253,12 @@ async function COVER() {
 
 /** A static server for web/ laid out as nginx serves it (scripts/nginx/humanity.conf, scripts/sync-web-root.sh).
  *  `answers.current` (set before each page) maps a route to the repo file it answers with. */
+// HOS_SLOW=<ms> makes the browser tests meet a slow machine here instead of on GitHub: every file and
+// answer comes a random while late, up to that long (a data file at least half of it), and the page
+// runs at a quarter of the speed. A test that reads the page before its last file has come fails with it.
+// Try it on any test that opens a page: HOS_SLOW=1500 node --test scripts/tests/<name>.test.js
+const SLOW = Math.max(0, Number(process.env.HOS_SLOW) || 0);
+
 function serve(answers = { current: null }) {
   const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.ico': 'image/x-icon', '.woff2': 'font/woff2', '.ttf': 'font/ttf', '.txt': 'text/plain', '.md': 'text/markdown', '.webp': 'image/webp', '.jpg': 'image/jpeg' };
   // HOS_WEB_DIR serves another copy of web/, to see a test red on it.
@@ -269,6 +275,10 @@ function serve(answers = { current: null }) {
     return [path.join(WEB, 'pages', base), path.join(WEB, 'pages', base + '.html'), path.join(WEB, base)];
   };
   const server = http.createServer((req, res) => {
+    const late = !SLOW ? 0 : /\.json|^\/api\//.test(req.url || '') ? SLOW * (0.5 + Math.random() / 2) : Math.random() * SLOW * 0.2;
+    if (late) setTimeout(() => answer(req, res), late); else answer(req, res);
+  });
+  function answer(req, res) {
     const p = decodeURIComponent((req.url || '/').split('?')[0].split('#')[0]);
     // A page's own stand-in answers (phone-path.json `api`: a route and a JSON file in the repo),
     // so a page is measured as a real server's answer lays it out (2026-11-30: the privacy page's
@@ -293,7 +303,7 @@ function serve(answers = { current: null }) {
     }
     res.writeHead(404, { 'content-type': 'text/plain' });
     res.end('not found');
-  });
+  }
   return new Promise((resolve) => server.listen(0, '127.0.0.1', () => resolve(server)));
 }
 
@@ -336,7 +346,12 @@ async function openBrowser() {
       events.push(msg);
     }
   }));
-  function cdp(method, params = {}, sessionId) {
+  async function cdp(method, params = {}, sessionId) {
+    const result = await send(method, params, sessionId);
+    if (SLOW && method === 'Target.attachToTarget') await send('Emulation.setCPUThrottlingRate', { rate: 4 }, result.sessionId);
+    return result;
+  }
+  function send(method, params, sessionId) {
     const id = nextId++;
     const msg = { id, method, params };
     if (sessionId) msg.sessionId = sessionId;

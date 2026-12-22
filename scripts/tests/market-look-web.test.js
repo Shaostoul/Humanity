@@ -152,8 +152,9 @@ test('the listings: signed out, signed in, sorted, yours, and one opened', { ski
     set('market-mine', true); r.mine = names(); set('market-mine', false);
     document.getElementById('market-create-btn').click(); r.form = [document.getElementById('listing-form').offsetHeight > 0, document.activeElement.id, document.getElementById('listing-category').options.length];
     closeListingForm();
-    document.querySelector('[data-open="a"]').click(); await new Promise((f) => setTimeout(f, 400));
-    const box = document.getElementById('listing-detail');
+    document.querySelector('[data-open="a"]').click();
+    const box = document.getElementById('listing-detail'); // its reviews come with a second answer
+    for (let i = 0; i < 100 && ![...box.querySelectorAll('button')].some((b) => b.textContent === 'Submit review'); i++) await new Promise((f) => setTimeout(f, 100));
     r.open = [document.getElementById('listing-list').offsetHeight, box.querySelector('h1').textContent, [...box.querySelectorAll('h2')].map((h) => h.textContent), [...box.querySelectorAll('button')].map((b) => b.textContent)];
     handleMarketMessage({ type: 'listing_deleted', id: 'a' }); r.gone = [document.getElementById('listing-list').offsetHeight > 0, names().includes('Oak table')];
     return r;
