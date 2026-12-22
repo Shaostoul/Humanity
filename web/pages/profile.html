@@ -60,15 +60,10 @@
       .prof-column { flex: 1; min-width: 0; }
     }
 
-    /* widgets::form_row: the words at the body size in a column 140 wide, the box after them; the words
-       above the box where both do not fit. */
-    .prof-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-xs) 16px; margin-bottom: var(--space-md); }
-    .prof-row > label:first-child, .prof-row > .prof-words { flex: 0 0 140px; font-size: var(--text-base); color: var(--text); }
-    .prof-row.tall { align-items: flex-start; }
-    .prof-row > .hos-text { width: 220px; max-width: 100%; }
-    .prof-row.tall > .hos-text, .prof-box { width: 100%; max-width: 600px; resize: vertical; }
-    .prof-row.tall > .hos-text { flex: 1 1 220px; }
-    #tab-streaming .prof-row > .hos-text { width: 400px; }
+    .hos-form-row > .hos-text { width: 220px; max-width: 100%; }
+    .hos-form-row.tall > .hos-text, .prof-box { width: 100%; max-width: 600px; resize: vertical; }
+    .hos-form-row.tall > .hos-text { flex: 1 1 220px; }
+    #tab-streaming .hos-form-row > .hos-text { width: 400px; }
     .prof-check { display: inline-flex; align-items: center; gap: var(--space-sm); font-size: var(--text-base); color: var(--text); cursor: pointer; }
     .prof-buttons { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-sm); margin-top: var(--space-sm); }
 
@@ -182,19 +177,19 @@
           <div class="prof-column">
           <section class="hos-card">
             <h3 class="hos-card-title" data-i18n="profile_form.general">General</h3>
-            <div class="prof-row">
+            <div class="hos-form-row">
               <label for="f-height" data-i18n="profile_form.height">Height</label>
               <input type="text" class="hos-text" id="f-height" placeholder="e.g. 5'10&quot; or 178 cm" data-i18n-placeholder="profile_form.height_example" data-i18n-tip="profile_form.height_hint" data-tip-desc="How tall you are, in feet and inches or in centimetres, whichever you use. Kept on this device only.">
             </div>
-            <div class="prof-row">
+            <div class="hos-form-row">
               <label for="f-weight" data-i18n="profile_form.weight">Weight</label>
               <input type="text" class="hos-text" id="f-weight" placeholder="e.g. 170 lbs or 77 kg" data-i18n-placeholder="profile_form.weight_example" data-i18n-tip="profile_form.weight_hint" data-tip-desc="What you weigh, in pounds or kilograms, whichever you use. Kept on this device only.">
             </div>
-            <div class="prof-row">
+            <div class="hos-form-row">
               <label for="f-eye-color" data-i18n="profile_form.eye_color">Eye Color</label>
               <input type="text" class="hos-text" id="f-eye-color" placeholder="e.g. Brown" data-i18n-placeholder="profile_form.eye_color_example" data-i18n-tip="profile_form.eye_color_hint" data-tip-desc="The colour of your eyes. Kept on this device only.">
             </div>
-            <div class="prof-row">
+            <div class="hos-form-row">
               <label for="f-blood-type" data-i18n="profile_form.blood_type">Blood Type</label>
               <select class="hos-text" id="f-blood-type" data-i18n-tip="profile_form.blood_type_hint" data-tip-desc="Your blood type, if you know it. A note for yourself: a hospital always tests for its own. Kept on this device only.">
                 <option value="" data-i18n="profile_form.option_unknown">Unknown</option>
@@ -204,22 +199,22 @@
           </section>
           <section class="hos-card">
             <h3 class="hos-card-title" data-i18n="profile_form.hair">Hair</h3>
-            <div class="prof-row">
+            <div class="hos-form-row">
               <label for="f-hair-color" data-i18n="profile_form.hair_color">Color</label>
               <input type="text" class="hos-text" id="f-hair-color" placeholder="e.g. Dark brown" data-i18n-placeholder="profile_form.hair_color_example" data-i18n-tip="profile_form.hair_color_hint" data-tip-desc="The colour of your hair now. Kept on this device only.">
             </div>
-            <div class="prof-row">
+            <div class="hos-form-row">
               <label for="f-hair-length" data-i18n="profile_form.hair_length">Length</label>
               <select class="hos-text" id="f-hair-length" data-i18n-tip="profile_form.hair_length_hint" data-tip-desc="About how long your hair is, from the scalp to its tips. Kept on this device only.">
                 <option value="" data-i18n="profile_form.option_select">- select -</option>
                 <option value="Buzz / Shaved" data-i18n="profile_form.option_buzz_shaved">Buzz / Shaved</option><option value="Very Short (&lt;2 in)" data-i18n="profile_form.option_very_short">Very Short (&lt;2 in)</option><option value="Short (2 to 4 in)" data-i18n="profile_form.option_short">Short (2 to 4 in)</option><option value="Medium (4 to 8 in)" data-i18n="profile_form.option_medium">Medium (4 to 8 in)</option><option value="Long (8 to 16 in)" data-i18n="profile_form.option_long">Long (8 to 16 in)</option><option value="Very Long (&gt;16 in)" data-i18n="profile_form.option_very_long">Very Long (&gt;16 in)</option>
               </select>
             </div>
-            <div class="prof-row">
+            <div class="hos-form-row">
               <label for="f-hair-style" data-i18n="profile_form.hair_style">Style</label>
               <input type="text" class="hos-text" id="f-hair-style" placeholder="e.g. Wavy, side-part" data-i18n-placeholder="profile_form.hair_style_example" data-i18n-tip="profile_form.hair_style_hint" data-tip-desc="How you wear your hair, in your own words. Kept on this device only.">
             </div>
-            <div class="prof-row">
+            <div class="hos-form-row">
               <label for="f-hair-texture" data-i18n="profile_form.hair_texture">Texture</label>
               <select class="hos-text" id="f-hair-texture" data-i18n-tip="profile_form.hair_texture_hint" data-tip-desc="How your hair falls when you do nothing to it. Kept on this device only.">
                 <option value="" data-i18n="profile_form.option_select">- select -</option>
@@ -231,46 +226,46 @@
           <div class="prof-column">
           <section class="hos-card">
             <h3 class="hos-card-title" data-i18n="profile_form.clothing_measurements">Clothing Measurements</h3>
-            <div class="prof-row">
+            <div class="hos-form-row">
               <label for="f-neck" data-i18n="profile_form.neck">Neck</label>
               <input type="text" class="hos-text" id="f-neck" placeholder="e.g. 15.5&quot;" data-i18n-tip="profile_form.neck_hint" data-tip-desc="Around the base of your neck, where a collar sits, with a finger under the tape. Kept on this device only.">
             </div>
-            <div class="prof-row">
+            <div class="hos-form-row">
               <label for="f-shoulders" data-i18n="profile_form.shoulders">Shoulders</label>
               <input type="text" class="hos-text" id="f-shoulders" placeholder="e.g. 18&quot;" data-i18n-tip="profile_form.shoulders_hint" data-tip-desc="Across your back, from the outer edge of one shoulder to the other. Kept on this device only.">
             </div>
-            <div class="prof-row">
+            <div class="hos-form-row">
               <label for="f-chest" data-i18n="profile_form.chest">Chest / Bust</label>
               <input type="text" class="hos-text" id="f-chest" placeholder="e.g. 40&quot;" data-i18n-tip="profile_form.chest_hint" data-tip-desc="Around the fullest part of your chest, the tape level and not tight. Kept on this device only.">
             </div>
-            <div class="prof-row">
+            <div class="hos-form-row">
               <label for="f-waist" data-i18n="profile_form.waist">Waist</label>
               <input type="text" class="hos-text" id="f-waist" placeholder="e.g. 32&quot;" data-i18n-tip="profile_form.waist_hint" data-tip-desc="Around your waist where your trousers sit. Kept on this device only.">
             </div>
-            <div class="prof-row">
+            <div class="hos-form-row">
               <label for="f-hips" data-i18n="profile_form.hips">Hips</label>
               <input type="text" class="hos-text" id="f-hips" placeholder="e.g. 38&quot;" data-i18n-tip="profile_form.hips_hint" data-tip-desc="Around the widest part of your hips. Kept on this device only.">
             </div>
-            <div class="prof-row">
+            <div class="hos-form-row">
               <label for="f-thighs" data-i18n="profile_form.thighs">Thighs</label>
               <input type="text" class="hos-text" id="f-thighs" placeholder="e.g. 22&quot;" data-i18n-tip="profile_form.thighs_hint" data-tip-desc="Around the widest part of one thigh. Kept on this device only.">
             </div>
-            <div class="prof-row">
+            <div class="hos-form-row">
               <label for="f-inseam" data-i18n="profile_form.inseam">Inseam</label>
               <input type="text" class="hos-text" id="f-inseam" placeholder="e.g. 32&quot;" data-i18n-tip="profile_form.inseam_hint" data-tip-desc="From the top of the inside of your leg down to your ankle: the leg length of trousers. Kept on this device only.">
             </div>
-            <div class="prof-row">
+            <div class="hos-form-row">
               <label for="f-shoe-size" data-i18n="profile_form.shoe_size">Shoe Size</label>
               <input type="text" class="hos-text" id="f-shoe-size" placeholder="e.g. US 10 / EU 44" data-i18n-placeholder="profile_form.shoe_size_example" data-i18n-tip="profile_form.shoe_size_hint" data-tip-desc="Your shoe size, with the country whose sizes it is in, such as US 10 or EU 44. Kept on this device only.">
             </div>
-            <div class="prof-row">
+            <div class="hos-form-row">
               <label for="f-shirt-size" data-i18n="profile_form.shirt_size">Shirt Size</label>
               <select class="hos-text" id="f-shirt-size" data-i18n-tip="profile_form.shirt_size_hint" data-tip-desc="The shirt size that usually fits you. Kept on this device only.">
                 <option value="" data-i18n="profile_form.option_select">- select -</option>
                 <option value="XS" data-i18n="profile_form.option_xs">XS</option><option>S</option><option>M</option><option>L</option><option value="XL" data-i18n="profile_form.option_xl">XL</option><option value="2XL" data-i18n="profile_form.option_2xl">2XL</option><option value="3XL+" data-i18n="profile_form.option_3xl_plus">3XL+</option>
               </select>
             </div>
-            <div class="prof-row">
+            <div class="hos-form-row">
               <label for="f-pants-size" data-i18n="profile_form.pants_size">Pants Size</label>
               <input type="text" class="hos-text" id="f-pants-size" placeholder="e.g. 32×30" data-i18n-tip="profile_form.pants_size_hint" data-tip-desc="Your trouser size, the waist then the leg, such as 32×30. Kept on this device only.">
             </div>
@@ -287,27 +282,27 @@
           <div class="prof-column">
           <section class="hos-card">
             <h3 class="hos-card-title" data-i18n="profile.name_birth_place">Name, birth and place</h3>
-            <div class="prof-row">
+            <div class="hos-form-row">
               <label for="f-first-name" data-i18n="profile_form.first_name">Legal First Name</label>
               <input type="text" class="hos-text" id="f-first-name" placeholder="Optional" data-i18n-placeholder="profile_form.first_name_example" data-i18n-tip="profile_form.first_name_hint" data-tip-desc="Your first name as it is on your official papers. Leave it empty if you like. Kept on this device only.">
             </div>
-            <div class="prof-row">
+            <div class="hos-form-row">
               <label for="f-last-name" data-i18n="profile_form.last_name">Legal Last Name</label>
               <input type="text" class="hos-text" id="f-last-name" placeholder="Optional" data-i18n-placeholder="profile_form.first_name_example" data-i18n-tip="profile_form.last_name_hint" data-tip-desc="Your family name as it is on your official papers. Leave it empty if you like. Kept on this device only.">
             </div>
-            <div class="prof-row">
+            <div class="hos-form-row">
               <label for="f-dob" data-i18n="profile_form.dob">Date of Birth</label>
               <input type="date" class="hos-text" id="f-dob" data-i18n-tip="profile_form.dob_hint" data-tip-desc="The day you were born. Kept on this device only.">
             </div>
-            <div class="prof-row">
+            <div class="hos-form-row">
               <label for="f-timezone" data-i18n="profile_form.timezone">Timezone</label>
               <input type="text" class="hos-text" id="f-timezone" placeholder="e.g. America/New_York" data-i18n-placeholder="profile_form.timezone_example" data-i18n-tip="profile_form.timezone_hint" data-tip-desc="The clock you live by, as a computer names it, such as America/New_York. Kept on this device only.">
             </div>
-            <div class="prof-row">
+            <div class="hos-form-row">
               <label for="f-city" data-i18n="profile_form.city">City / Region</label>
               <input type="text" class="hos-text" id="f-city" placeholder="Private location" data-i18n-placeholder="profile_form.city_example" data-i18n-tip="profile_form.city_hint" data-tip-desc="The town or area you live in. This is not the Location on your network profile. Kept on this device only.">
             </div>
-            <div class="prof-row">
+            <div class="hos-form-row">
               <label for="f-country" data-i18n="profile_form.country">Country</label>
               <input type="text" class="hos-text" id="f-country" placeholder="e.g. United States" data-i18n-placeholder="profile_form.country_example" data-i18n-tip="profile_form.country_hint" data-tip-desc="The country you live in. Kept on this device only.">
             </div>
@@ -316,26 +311,26 @@
           <div class="prof-column">
           <section class="hos-card">
             <h3 class="hos-card-title" data-i18n="profile_form.emergency_contact">Emergency Contact</h3>
-            <div class="prof-row">
+            <div class="hos-form-row">
               <label for="f-emergency-name" data-i18n="profile_form.emergency_name">Contact Name</label>
               <input type="text" class="hos-text" id="f-emergency-name" placeholder="Name" data-i18n-placeholder="profile_form.emergency_name_example" data-i18n-tip="profile_form.emergency_name_hint" data-tip-desc="Who should be called if something happens to you. Nobody is told or called from here: it is a note for you. Kept on this device only.">
             </div>
-            <div class="prof-row">
+            <div class="hos-form-row">
               <label for="f-emergency-rel" data-i18n="profile_form.emergency_rel">Relationship</label>
               <input type="text" class="hos-text" id="f-emergency-rel" placeholder="e.g. Spouse, Parent" data-i18n-placeholder="profile_form.emergency_rel_example" data-i18n-tip="profile_form.emergency_rel_hint" data-tip-desc="Who that person is to you, such as a parent or a partner. Kept on this device only.">
             </div>
-            <div class="prof-row">
+            <div class="hos-form-row">
               <label for="f-emergency-phone" data-i18n="profile_form.emergency_phone">Phone</label>
               <input type="tel" class="hos-text" id="f-emergency-phone" placeholder="+1 555-000-0000" data-i18n-tip="profile_form.emergency_phone_hint" data-tip-desc="The number to reach that person on, with its country code. Kept on this device only.">
             </div>
           </section>
           <section class="hos-card">
             <h3 class="hos-card-title" data-i18n="profile_form.medical_notes">Medical Notes (Private)</h3>
-            <div class="prof-row tall">
+            <div class="hos-form-row tall">
               <label for="f-allergies" data-i18n="profile_form.allergies">Allergies</label>
               <textarea class="hos-text" id="f-allergies" rows="2" placeholder="Food, medication, environmental..." data-i18n-placeholder="profile_form.allergies_example" data-i18n-tip="profile_form.allergies_hint" data-tip-desc="What you are allergic to, as a note for yourself. Nobody else can read it here, so tell the people around you too. Kept on this device only."></textarea>
             </div>
-            <div class="prof-row tall">
+            <div class="hos-form-row tall">
               <label for="f-medical" data-i18n="profile_form.medical">Medications / Conditions</label>
               <textarea class="hos-text" id="f-medical" rows="3" placeholder="Personal notes only, never transmitted" data-i18n-placeholder="profile_form.medical_example" data-i18n-tip="profile_form.medical_hint" data-tip-desc="Medicines you take and conditions you live with, as a note for yourself. Kept on this device only."></textarea>
             </div>
@@ -366,13 +361,13 @@
         <p class="prof-small" data-i18n="profile.network_seen_by">Everyone on a server you use can see this profile. While you are in the public member directory, the servers it is linked with keep a copy too, without what you keep for friends.</p>
           <section class="hos-card" id="sync-card">
             <!-- Shown, never kept here: the server holds the name and Settings changes it (2026-12-21, GitHub #87). -->
-            <div class="prof-row">
-              <span class="prof-words" data-i18n="profile.name_label">Name</span>
+            <div class="hos-form-row">
+              <span class="hos-form-words" data-i18n="profile.name_label">Name</span>
               <span id="network-name"></span>
               <a class="hos-button secondary" href="/settings#account" data-i18n="profile.change_name" data-i18n-tip="profile.change_name_hint" data-tip-desc="Opens Settings at Account, where you change the name people see.">Change name</a>
             </div>
             <p class="prof-small" data-i18n="profile.name_where">Everyone on a server you use sees your name and your key. You change your name in Settings, under Account.</p>
-            <div class="prof-row tall">
+            <div class="hos-form-row tall">
               <label for="f-bio" data-i18n="profile.bio_label">Bio</label>
               <textarea class="hos-text" id="f-bio" rows="3" placeholder="Tell people about yourself..." data-i18n-placeholder="profile_form.bio_example" aria-describedby="bio-count" data-i18n-tip="profile_form.bio_hint" data-tip-desc="A few words about you, up to 280 letters. Everyone on a server you use can read them."></textarea>
             </div>
@@ -385,26 +380,26 @@
             <p class="prof-small" data-i18n="profile.lock_defaults">A location starts as friends only; pronouns and a website start as public. Choose each once and the choice is kept.</p>
             <p class="prof-small" data-i18n="profile.lock_public_note">Public: everyone on this server can see it, and the servers this one is linked with too while you are in the public member directory.</p>
             <p class="prof-small"><span data-i18n="privacy.kept_for_friends">Kept for friends: only someone holding a <span data-term="friendship pass">friendship pass</span> from you sees it, on the server where you gave the pass. Your app gives one to each person you follow who follows you back, and with each contact request you send. Unfollow and Block take it back.</span></p>
-            <div class="prof-row">
+            <div class="hos-form-row">
               <label for="f-pronouns" data-i18n="profile.pronouns_label">Pronouns</label>
               <input type="text" class="hos-text" id="f-pronouns" placeholder="e.g. he/him, she/her, they/them" data-i18n-placeholder="profile_form.pronouns_example" maxlength="64" data-i18n-tip="profile_form.pronouns_hint" data-tip-desc="How people should refer to you, such as she/her or they/them. Tick Friends only to keep them for friends.">
               <label class="prof-check"><input type="checkbox" class="hos-check" id="privacy-pronouns" data-on-change="togglePrivacy('pronouns')" data-i18n-tip="profile.friends_field_hint" data-tip-desc="Ticked: only people holding a friendship pass from you see this. Unticked: everyone on the server sees it."><span data-i18n="profile.friends_only">Friends only</span></label>
             </div>
-            <div class="prof-row">
+            <div class="hos-form-row">
               <label for="f-location" data-i18n="profile.location_label">Location</label>
               <input type="text" class="hos-text" id="f-location" placeholder="e.g. Pacific Northwest, USA" data-i18n-placeholder="profile_form.location_example" maxlength="128" data-i18n-tip="profile_form.location_hint" data-tip-desc="Roughly where you are, as much as you want people to know. It starts as friends only.">
               <label class="prof-check"><input type="checkbox" class="hos-check" id="privacy-location" data-on-change="togglePrivacy('location')" data-i18n-tip="profile.friends_field_hint" data-tip-desc="Ticked: only people holding a friendship pass from you see this. Unticked: everyone on the server sees it."><span data-i18n="profile.friends_only">Friends only</span></label>
             </div>
-            <div class="prof-row">
+            <div class="hos-form-row">
               <label for="f-website" data-i18n="profile.website_label">Website</label>
               <input type="url" class="hos-text" id="f-website" placeholder="https://yoursite.com" maxlength="256" data-i18n-tip="profile_form.website_hint" data-tip-desc="The address of a page of yours, starting with https://.">
               <label class="prof-check"><input type="checkbox" class="hos-check" id="privacy-website" data-on-change="togglePrivacy('website')" data-i18n-tip="profile.friends_field_hint" data-tip-desc="Ticked: only people holding a friendship pass from you see this. Unticked: everyone on the server sees it."><span data-i18n="profile.friends_only">Friends only</span></label>
             </div>
-            <div class="prof-row">
+            <div class="hos-form-row">
               <label for="f-avatar-url" data-i18n="profile.avatar_label">Avatar URL</label>
               <input type="url" class="hos-text" id="f-avatar-url" placeholder="https://..." maxlength="512" data-i18n-tip="profile_form.avatar_url_hint" data-tip-desc="The web address of a picture for your profile, starting with https://. Everyone who sees your profile sees it.">
             </div>
-            <div class="prof-row">
+            <div class="hos-form-row">
               <label for="f-banner-url" data-i18n="profile_form.banner_url">Banner URL</label>
               <input type="url" class="hos-text" id="f-banner-url" placeholder="https://..." maxlength="512" data-i18n-tip="profile_form.banner_url_hint" data-tip-desc="The web address of a wide picture for the top of your profile, starting with https://. Everyone who sees your profile sees it.">
             </div>
@@ -432,15 +427,15 @@
         <h2 class="prof-title" data-i18n="profile_form.interests">Interests</h2>
         <p class="prof-small" data-i18n="profile.interests_kept_here">Kept on this device only: nothing on this tab is sent to any server.</p>
           <section class="hos-card">
-            <div class="prof-row tall">
+            <div class="hos-form-row tall">
               <label for="f-interests" data-i18n="profile_form.interests_topics">Topics you're passionate about (comma-separated)</label>
               <textarea class="hos-text" id="f-interests" rows="3" placeholder="e.g. sustainable farming, open source, space exploration, music production..." data-i18n-placeholder="profile_form.interests_example" data-i18n-tip="profile_form.interests_hint" data-tip-desc="What you like, with a comma between each. Kept on this device only."></textarea>
             </div>
-            <div class="prof-row tall">
+            <div class="hos-form-row tall">
               <label for="f-skills" data-i18n="profile_form.can_teach">Things you can teach or help with (comma-separated)</label>
               <textarea class="hos-text" id="f-skills" rows="3" placeholder="e.g. Python, carpentry, cooking, graphic design..." data-i18n-placeholder="profile_form.can_teach_example" data-i18n-tip="profile_form.skills_hint" data-tip-desc="What you could show someone or help them with, with a comma between each. Kept on this device only."></textarea>
             </div>
-            <div class="prof-row tall">
+            <div class="hos-form-row tall">
               <label for="f-looking-for" data-i18n="profile_form.looking_for">Things you want to learn or collaborate on</label>
               <textarea class="hos-text" id="f-looking-for" rows="3" placeholder="e.g. learning Rust, finding a hiking buddy, collaborators for a music project..." data-i18n-placeholder="profile_form.looking_for_example" data-i18n-tip="profile_form.looking_for_hint" data-tip-desc="What you would like to learn, or do together with others. Kept on this device only."></textarea>
             </div>
@@ -489,14 +484,14 @@
         <p class="prof-small" data-i18n="profile_links.friends_default">A new link starts as friends only, safe by default: untick Friends only on a link to show it to everyone.</p>
           <section class="hos-card">
             <h3 class="hos-card-title" data-i18n="profile_links.add_heading">Add a link</h3>
-            <div class="prof-row">
+            <div class="hos-form-row">
               <label for="links-site" data-i18n="profile_links.site_label">Site</label>
               <select id="links-site" class="hos-text"
                 data-i18n-tip="profile_links.site_hint" data-tip-desc="Choose the site the account is on, so you can type only your name there. Any other site takes a whole link.">
                 <option value="" data-i18n="profile_links.any_site">Any other site</option>
               </select>
             </div>
-            <div class="prof-row">
+            <div class="hos-form-row">
               <label for="links-input" data-i18n="profile_links.input_label">Your name there, or the whole link</label>
               <input type="text" class="hos-text" id="links-input" maxlength="300" autocomplete="off"
                 placeholder="yourname, or https://..." data-i18n-placeholder="profile_links.input_placeholder"
@@ -529,16 +524,16 @@
             <label class="prof-check" for="f-live"><input type="checkbox" class="hos-check" id="f-live" data-on-change="toggleLive(this.checked)" aria-describedby="live-note"
               data-i18n-tip="profile_links.live_switch_hint" data-tip-desc="Turn it on when you start streaming: your profile and the member list show Streaming live now, with a link to watch. It goes off by itself after 12 hours; turn it off when you stop."><span data-i18n="profile_links.live_switch">I'm live</span></label>
             <p class="prof-small" id="live-note" role="status"></p>
-            <p class="prof-words" data-i18n="profile_links.your_streams">Your stream links</p>
+            <p class="hos-form-words" data-i18n="profile_links.your_streams">Your stream links</p>
             <div id="live-streams"></div>
           </section>
           <section class="hos-card">
             <h3 class="hos-card-title" data-i18n="profile.stream_title_category">Stream title and category</h3>
-            <div class="prof-row">
+            <div class="hos-form-row">
               <label for="f-stream-title" data-i18n="profile_form.stream_title">Stream Title Template</label>
               <input type="text" class="hos-text" id="f-stream-title" placeholder="Humanity Dev Stream | [date]" data-i18n-placeholder="profile_form.stream_title_example" data-i18n-tip="profile_form.stream_title_hint" data-tip-desc="The title you usually give a stream, with [date] where you will write the day. Kept on this device only.">
             </div>
-            <div class="prof-row">
+            <div class="hos-form-row">
               <label for="f-stream-category" data-i18n="profile_form.stream_category">Default Category / Game</label>
               <input type="text" class="hos-text" id="f-stream-category" placeholder="e.g. Software &amp; Game Development" data-i18n-placeholder="profile_form.stream_category_example" data-i18n-tip="profile_form.stream_category_hint" data-tip-desc="The category or game you usually stream in. Kept on this device only.">
             </div>
@@ -557,44 +552,44 @@
           <div class="prof-column">
           <section class="hos-card">
             <label class="prof-check" for="f-yt-enabled"><input type="checkbox" class="hos-check" id="f-yt-enabled" data-i18n-tip="profile_form.stream_enabled_hint" data-tip-desc="Ticked: this place goes in the setup you copy with Copy OBS Multistream Config. It does not start a stream."><span data-i18n="profile_form.youtube_live">YouTube Live</span></label>
-            <div class="prof-row">
+            <div class="hos-form-row">
               <label for="f-yt-key" data-i18n="profile_form.stream_key">Stream Key</label>
               <input type="password" class="hos-text" id="f-yt-key" placeholder="xxxx-xxxx-xxxx-xxxx" autocomplete="off" data-i18n-tip="profile_form.stream_key_hint" data-tip-desc="The secret this place gives you for streaming. Anyone who has it can stream as you: never show it on screen. Kept on this device only.">
             </div>
-            <div class="prof-row">
+            <div class="hos-form-row">
               <label for="f-yt-rtmp" data-i18n="profile_form.rtmp_server">RTMP Server</label>
               <input type="text" class="hos-text" id="f-yt-rtmp" value="rtmp://a.rtmp.youtube.com/live2" readonly data-i18n-tip="profile_form.rtmp_server_hint" data-tip-desc="The address your streaming program sends the video to for this place. It is filled in for the places whose address is always the same.">
             </div>
           </section>
           <section class="hos-card">
             <label class="prof-check" for="f-twitch-enabled"><input type="checkbox" class="hos-check" id="f-twitch-enabled" data-i18n-tip="profile_form.stream_enabled_hint" data-tip-desc="Ticked: this place goes in the setup you copy with Copy OBS Multistream Config. It does not start a stream."><span data-i18n="profile_form.twitch">Twitch</span></label>
-            <div class="prof-row">
+            <div class="hos-form-row">
               <label for="f-twitch-key" data-i18n="profile_form.stream_key">Stream Key</label>
               <input type="password" class="hos-text" id="f-twitch-key" placeholder="live_xxxxxxxxxxxx" autocomplete="off" data-i18n-tip="profile_form.stream_key_hint" data-tip-desc="The secret this place gives you for streaming. Anyone who has it can stream as you: never show it on screen. Kept on this device only.">
             </div>
-            <div class="prof-row">
+            <div class="hos-form-row">
               <label for="f-twitch-rtmp" data-i18n="profile_form.rtmp_server">RTMP Server</label>
               <input type="text" class="hos-text" id="f-twitch-rtmp" value="rtmp://live.twitch.tv/live" readonly data-i18n-tip="profile_form.rtmp_server_hint" data-tip-desc="The address your streaming program sends the video to for this place. It is filled in for the places whose address is always the same.">
             </div>
           </section>
           <section class="hos-card">
             <label class="prof-check" for="f-rumble-enabled"><input type="checkbox" class="hos-check" id="f-rumble-enabled" checked data-i18n-tip="profile_form.stream_enabled_hint" data-tip-desc="Ticked: this place goes in the setup you copy with Copy OBS Multistream Config. It does not start a stream."><span data-i18n="profile_form.rumble">Rumble</span></label>
-            <div class="prof-row">
+            <div class="hos-form-row">
               <label for="f-rumble-key" data-i18n="profile_form.stream_key">Stream Key</label>
               <input type="password" class="hos-text" id="f-rumble-key" placeholder="Your Rumble stream key" data-i18n-placeholder="profile_form.rumble_key_example" autocomplete="off" data-i18n-tip="profile_form.stream_key_hint" data-tip-desc="The secret this place gives you for streaming. Anyone who has it can stream as you: never show it on screen. Kept on this device only.">
             </div>
-            <div class="prof-row">
+            <div class="hos-form-row">
               <label for="f-rumble-rtmp" data-i18n="profile_form.rtmp_server">RTMP Server</label>
               <input type="text" class="hos-text" id="f-rumble-rtmp" value="rtmp://live.rumble.com/live" readonly data-i18n-tip="profile_form.rtmp_server_hint" data-tip-desc="The address your streaming program sends the video to for this place. It is filled in for the places whose address is always the same.">
             </div>
           </section>
           <section class="hos-card">
             <label class="prof-check" for="f-facebook-enabled"><input type="checkbox" class="hos-check" id="f-facebook-enabled" data-i18n-tip="profile_form.stream_enabled_hint" data-tip-desc="Ticked: this place goes in the setup you copy with Copy OBS Multistream Config. It does not start a stream."><span data-i18n="profile_form.facebook_instagram_live">Facebook / Instagram Live</span></label>
-            <div class="prof-row">
+            <div class="hos-form-row">
               <label for="f-facebook-key" data-i18n="profile_form.stream_key">Stream Key</label>
               <input type="password" class="hos-text" id="f-facebook-key" placeholder="Persistent stream key from Meta" data-i18n-placeholder="profile_form.facebook_key_example" autocomplete="off" data-i18n-tip="profile_form.stream_key_hint" data-tip-desc="The secret this place gives you for streaming. Anyone who has it can stream as you: never show it on screen. Kept on this device only.">
             </div>
-            <div class="prof-row">
+            <div class="hos-form-row">
               <label for="f-facebook-rtmp" data-i18n="profile_form.rtmp_server">RTMP Server</label>
               <input type="text" class="hos-text" id="f-facebook-rtmp" value="rtmps://live-api-s.facebook.com:443/rtmp/" readonly data-i18n-tip="profile_form.rtmp_server_hint" data-tip-desc="The address your streaming program sends the video to for this place. It is filled in for the places whose address is always the same.">
             </div>
@@ -602,11 +597,11 @@
           </section>
           <section class="hos-card">
             <label class="prof-check" for="f-x-enabled"><input type="checkbox" class="hos-check" id="f-x-enabled" data-i18n-tip="profile_form.stream_enabled_hint" data-tip-desc="Ticked: this place goes in the setup you copy with Copy OBS Multistream Config. It does not start a stream."><span data-i18n="profile_form.x_twitter">X (Twitter)</span></label>
-            <div class="prof-row">
+            <div class="hos-form-row">
               <label for="f-x-key" data-i18n="profile_form.stream_key">Stream Key</label>
               <input type="password" class="hos-text" id="f-x-key" placeholder="Stream key from X Media Studio" data-i18n-placeholder="profile_form.x_key_example" autocomplete="off" data-i18n-tip="profile_form.stream_key_hint" data-tip-desc="The secret this place gives you for streaming. Anyone who has it can stream as you: never show it on screen. Kept on this device only.">
             </div>
-            <div class="prof-row">
+            <div class="hos-form-row">
               <label for="f-x-rtmp" data-i18n="profile_form.rtmp_server">RTMP Server</label>
               <input type="text" class="hos-text" id="f-x-rtmp" value="rtmps://ingest.pscp.tv:443/x/" readonly data-i18n-tip="profile_form.rtmp_server_hint" data-tip-desc="The address your streaming program sends the video to for this place. It is filled in for the places whose address is always the same.">
             </div>
@@ -616,22 +611,22 @@
           <div class="prof-column">
           <section class="hos-card">
             <label class="prof-check" for="f-kick-enabled"><input type="checkbox" class="hos-check" id="f-kick-enabled" data-i18n-tip="profile_form.stream_enabled_hint" data-tip-desc="Ticked: this place goes in the setup you copy with Copy OBS Multistream Config. It does not start a stream."><span data-i18n="profile_form.kick">Kick</span></label>
-            <div class="prof-row">
+            <div class="hos-form-row">
               <label for="f-kick-key" data-i18n="profile_form.stream_key">Stream Key</label>
               <input type="password" class="hos-text" id="f-kick-key" placeholder="Your Kick stream key" data-i18n-placeholder="profile_form.kick_key_example" autocomplete="off" data-i18n-tip="profile_form.stream_key_hint" data-tip-desc="The secret this place gives you for streaming. Anyone who has it can stream as you: never show it on screen. Kept on this device only.">
             </div>
-            <div class="prof-row">
+            <div class="hos-form-row">
               <label for="f-kick-rtmp" data-i18n="profile_form.rtmp_server">RTMP Server</label>
               <input type="text" class="hos-text" id="f-kick-rtmp" value="rtmps://fa723fc1b171.global-contribute.live-video.net:443/app/" readonly data-i18n-tip="profile_form.rtmp_server_hint" data-tip-desc="The address your streaming program sends the video to for this place. It is filled in for the places whose address is always the same.">
             </div>
           </section>
           <section class="hos-card">
             <label class="prof-check" for="f-tiktok-enabled"><input type="checkbox" class="hos-check" id="f-tiktok-enabled" data-i18n-tip="profile_form.stream_enabled_hint" data-tip-desc="Ticked: this place goes in the setup you copy with Copy OBS Multistream Config. It does not start a stream."><span data-i18n="profile_form.tiktok_live">TikTok Live</span></label>
-            <div class="prof-row">
+            <div class="hos-form-row">
               <label for="f-tiktok-key" data-i18n="profile_form.stream_key">Stream Key</label>
               <input type="password" class="hos-text" id="f-tiktok-key" placeholder="TikTok stream key" data-i18n-placeholder="profile_form.tiktok_key_example" autocomplete="off" data-i18n-tip="profile_form.stream_key_hint" data-tip-desc="The secret this place gives you for streaming. Anyone who has it can stream as you: never show it on screen. Kept on this device only.">
             </div>
-            <div class="prof-row">
+            <div class="hos-form-row">
               <label for="f-tiktok-rtmp" data-i18n="profile_form.rtmp_server">RTMP Server</label>
               <input type="text" class="hos-text" id="f-tiktok-rtmp" placeholder="rtmp:// (varies by region)" autocomplete="off" data-i18n-tip="profile_form.rtmp_server_hint" data-tip-desc="The address your streaming program sends the video to for this place. It is filled in for the places whose address is always the same.">
             </div>
@@ -639,22 +634,22 @@
           </section>
           <section class="hos-card">
             <label class="prof-check" for="f-linkedin-enabled"><input type="checkbox" class="hos-check" id="f-linkedin-enabled" data-i18n-tip="profile_form.stream_enabled_hint" data-tip-desc="Ticked: this place goes in the setup you copy with Copy OBS Multistream Config. It does not start a stream."><span data-i18n="profile_form.linkedin_live">LinkedIn Live</span></label>
-            <div class="prof-row">
+            <div class="hos-form-row">
               <label for="f-linkedin-key" data-i18n="profile_form.stream_key">Stream Key</label>
               <input type="password" class="hos-text" id="f-linkedin-key" placeholder="LinkedIn stream key" data-i18n-placeholder="profile_form.linkedin_key_example" autocomplete="off" data-i18n-tip="profile_form.stream_key_hint" data-tip-desc="The secret this place gives you for streaming. Anyone who has it can stream as you: never show it on screen. Kept on this device only.">
             </div>
-            <div class="prof-row">
+            <div class="hos-form-row">
               <label for="f-linkedin-rtmp" data-i18n="profile_form.rtmp_server">RTMP Server</label>
               <input type="text" class="hos-text" id="f-linkedin-rtmp" value="rtmps://seamless.linkedin.com:443/live/" readonly data-i18n-tip="profile_form.rtmp_server_hint" data-tip-desc="The address your streaming program sends the video to for this place. It is filled in for the places whose address is always the same.">
             </div>
           </section>
           <section class="hos-card">
             <label class="prof-check" for="f-custom-enabled"><input type="checkbox" class="hos-check" id="f-custom-enabled" data-i18n-tip="profile_form.stream_enabled_hint" data-tip-desc="Ticked: this place goes in the setup you copy with Copy OBS Multistream Config. It does not start a stream."><span data-i18n="profile_form.custom_rtmp">Custom RTMP</span></label>
-            <div class="prof-row">
+            <div class="hos-form-row">
               <label for="f-custom-key" data-i18n="profile_form.stream_key">Stream Key</label>
               <input type="password" class="hos-text" id="f-custom-key" placeholder="Stream key" data-i18n-placeholder="profile_form.custom_key_example" autocomplete="off" data-i18n-tip="profile_form.stream_key_hint" data-tip-desc="The secret this place gives you for streaming. Anyone who has it can stream as you: never show it on screen. Kept on this device only.">
             </div>
-            <div class="prof-row">
+            <div class="hos-form-row">
               <label for="f-custom-rtmp" data-i18n="profile_form.rtmp_server">RTMP Server</label>
               <input type="text" class="hos-text" id="f-custom-rtmp" placeholder="rtmp://your-server/live" autocomplete="off" data-i18n-tip="profile_form.rtmp_server_hint" data-tip-desc="The address your streaming program sends the video to for this place. It is filled in for the places whose address is always the same.">
             </div>

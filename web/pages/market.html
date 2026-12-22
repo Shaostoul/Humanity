@@ -72,14 +72,11 @@
     /* A shop's key is 3904 letters: shown only where the browser would not copy it. */
     .market-key { box-sizing:border-box; width:100%; max-height:5.5em; overflow-y:auto; padding:var(--space-sm); border:1px solid var(--border); border-radius:var(--radius); font-family:monospace; font-size:var(--text-sm); color:var(--text-muted); word-break:break-all; }
 
-    /* The form: a label's column and its control (widgets::form_row), one under the other where narrow. */
     .market-form { max-width:640px; margin-bottom:var(--space-sm); }
     .market-form h2 { margin:0 0 var(--space-sm); font-size:var(--text-xl); }
-    .market-field { display:grid; grid-template-columns:140px minmax(0,1fr); gap:var(--space-xs) var(--space-sm); align-items:center; margin-bottom:var(--space-md); }
-    .market-field > .hos-text { width:100%; max-width:280px; }
+    .market-form .hos-text { width:280px; max-width:100%; }
+    .market-price { display:flex; flex-direction:column; gap:var(--space-xs); min-width:0; max-width:100%; }
     #page-app .hos-select { font-size:var(--text-base); }
-    .market-field > .hos-select { justify-self:start; }
-    .market-field > .market-line { grid-column:2; }
     .market-wrong { border-color:var(--danger); }
 
     /* Stars: a rating, and the five to press in a review. */
@@ -94,8 +91,6 @@
       .market-main { width:100%; }
       .market-rail { flex:none; width:100%; padding:0 0 var(--space-sm); border-right:0; border-bottom:1px solid var(--border); align-self:auto; }
       .market-rail h2 { display:none; }
-      .market-field { grid-template-columns:minmax(0,1fr); }
-      .market-field > .market-line { grid-column:1; }
     }
     /* A finger's size on a touch screen: the page's own controls take the theme's touch token. */
     @media (pointer:coarse) { button.star { min-height:var(--touch-target); min-width:var(--touch-target); } }
@@ -188,28 +183,30 @@
     <div class="hos-card market-form" id="listing-form" hidden>
      <h2 id="listing-form-title" data-i18n="market.create_listing">Create Listing</h2>
      <input type="hidden" id="listing-edit-id" value="">
-     <div class="market-field">
+     <div class="hos-form-row">
       <label for="listing-title" data-i18n="market.form_title">Title</label>
       <input type="text" class="hos-text" id="listing-title" maxlength="100" data-i18n-tip="market.form_title_hint" data-tip-desc="Type a short name for what you are offering.">
      </div>
-     <div class="market-field">
+     <div class="hos-form-row">
       <label for="listing-description" data-i18n="market.description">Description</label>
       <textarea class="hos-text" id="listing-description" rows="3" maxlength="2000" data-i18n-tip="market.form_description_hint" data-tip-desc="Type more about it: what it is, what state it is in, and anything a person should know."></textarea>
      </div>
-     <div class="market-field">
+     <div class="hos-form-row">
       <label for="listing-price" data-i18n="market.form_price">Price</label>
+      <div class="market-price">
       <input type="text" class="hos-text" id="listing-price" maxlength="50" data-i18n-placeholder="market.price_placeholder_web" placeholder="$50, Trade, Free, Best offer…" data-i18n-tip="market.form_price_hint" data-tip-desc="Type what you want for it, in your own words. Leave it empty to say the price is on request.">
       <div class="market-line">
        <button type="button" class="hos-button secondary sm" data-on-click="setListingPrice('market.price_value_free')" data-i18n="market.price_quick_free" data-i18n-tip="market.price_quick_free_hint" data-tip-desc="Fills the price box with the word Free.">Free</button>
        <button type="button" class="hos-button secondary sm" data-on-click="setListingPrice('market.price_value_donations')" data-i18n="market.price_quick_donations" data-i18n-tip="market.price_quick_donations_hint" data-tip-desc="Fills the price box to say it is free, with donations welcome.">Donations Welcome</button>
        <button type="button" class="hos-button secondary sm" data-on-click="setListingPrice('market.price_value_pwyw')" data-i18n="market.price_quick_pwyw" data-i18n-tip="market.price_quick_pwyw_hint" data-tip-desc="Fills the price box to say people may pay what they want.">Pay What You Want</button>
       </div>
+      </div>
      </div>
-     <div class="market-field">
+     <div class="hos-form-row">
       <label for="listing-category" data-i18n="market.form_category">Category</label>
       <select class="hos-select" id="listing-category" data-i18n-tip="market.form_category_hint" data-tip-desc="Chooses the group your listing shows under, so people can find it."></select>
      </div>
-     <div class="market-field">
+     <div class="hos-form-row">
       <label for="listing-condition" data-i18n="market.form_condition">Condition</label>
       <select class="hos-select" id="listing-condition" data-i18n-tip="market.form_condition_hint" data-tip-desc="Chooses what state the thing is in.">
        <option value="New" data-i18n="market.condition_new">New</option>
@@ -220,11 +217,11 @@
        <option value="N/A" data-i18n="market.condition_na" selected>N/A</option>
       </select>
      </div>
-     <div class="market-field">
+     <div class="hos-form-row">
       <label for="listing-payment" data-i18n="market.form_payment">Payment Methods</label>
       <input type="text" class="hos-text" id="listing-payment" maxlength="100" data-i18n-placeholder="market.payment_placeholder" placeholder="Venmo, Cash, Crypto, Trade…" data-i18n-tip="market.form_payment_hint" data-tip-desc="Type the ways you take payment, such as cash or a trade.">
      </div>
-     <div class="market-field">
+     <div class="hos-form-row">
       <label for="listing-location" data-i18n="market.form_location">Location</label>
       <input type="text" class="hos-text" id="listing-location" maxlength="100" data-i18n-placeholder="market.location_placeholder" placeholder="Seattle area, Ships worldwide…" data-i18n-tip="market.form_location_hint" data-tip-desc="Type roughly where you are, or whether you can send it far away.">
      </div>

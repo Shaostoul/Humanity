@@ -137,7 +137,7 @@
     { "id": "front_door", "web": "/", "why": "The website's front door: shell.js draws it itself at the row's left end (section 3: it becomes the site's name)." },
     { "id": "onboarding", "label": "nav.onboarding", "hint": "nav.onboarding_hint", "icon": "compass", "web": "/onboarding", "why": "The learn-by-doing chains; Start here on the front door opens it (section 9). Today's website row shows it where the desktop shows Quests." },
     { "id": "download", "label": "nav.download", "hint": "nav.download_hint", "icon": "download", "web": "/download", "why": "The desktop app's download: the website's Avatar page, the corner's door and each desktop-only page open it. It was the website's Play tab until that tab opened /play (2026-12-19; /avatar since 2026-12-20), so it is never a row of its own." },
-    { "id": "accord", "web": "/accord", "why": "The Library's Accord shelf on a permalink of its own, an address to share (section 9)." },
+    { "id": "accord", "web": "/accord", "why": "An address to share: it opens the Library at the Humanity Accord (section 9)." },
     { "id": "wallet_guide", "web": "/wallet-guide", "why": "The Wallet's help page, to move into the help system on both apps (section 9)." },
     { "id": "recovery", "web": "/recovery", "why": "Recovery through trusted people: a part of Settings > Account on the desktop (section 9)." },
     { "id": "hi", "web": "/hi", "why": "The printed card's QR address, never in a menu (section 9)." },

@@ -447,38 +447,26 @@ fn parity_data_files_exist() {
     );
 }
 
-/// The constitution must have exactly ONE document pipeline. /accord is a
-/// focused public permalink over the same `data/library/` manifest that
-/// /library and the native Library read (the Accord subset is flagged
-/// `accord: true` by scripts/build-library.js). It used to fetch a separate
-/// relay endpoint, which gave the constitution two independent sources that
-/// could drift and made a static document unreadable whenever the relay was
-/// down.
+/// The Accord has one reader on the website, the Library, as in the app. `/accord`
+/// is an address to share that opens it there (2026-12-22). It was a page of its
+/// own twice: over a relay endpoint, a second source that could drift, then over
+/// the Library's own manifest, the same shelf drawn a second way.
 #[test]
-fn accord_page_reads_the_shared_library_manifest() {
+fn accord_address_opens_the_library() {
     let js = read("web/pages/accord-app.js");
     assert!(
-        js.contains("library/index.json"),
-        "\n\nweb/pages/accord-app.js must read the shared data/library manifest, \
-         not a separate document source.\n"
+        js.contains("location.replace('/library' + (location.hash || '#humanity-accord'))"),
+        "\n\nweb/pages/accord-app.js must open the Library at the Humanity Accord, \
+         or at the document its address names.\n"
     );
-    // Match a STRING LITERAL, not prose: the header comment legitimately names
-    // the retired endpoint to explain why it is retired, and a bare substring
-    // check flags that comment as a violation.
     assert!(
-        !js.contains("'/api/docs/accord") && !js.contains("\"/api/docs/accord"),
-        "\n\nweb/pages/accord-app.js is back on the relay endpoint /api/docs/accord. \
-         That is a SECOND source for the constitution; it can drift from \
-         data/library/ and it breaks when the relay is down. Read the manifest \
-         instead.\n"
+        !js.contains("fetch("),
+        "\n\nweb/pages/accord-app.js reads documents again: the Library is the one reader.\n"
     );
-    // The flag the page filters on must actually exist in the generated data,
-    // otherwise the page renders an empty Accord.
     let manifest = read("data/library/index.json");
     assert!(
-        manifest.contains("\"accord\""),
-        "\n\ndata/library/index.json has no `accord` flag, so /accord would show \
-         nothing. Re-run `node scripts/build-library.js`.\n"
+        manifest.contains("\"humanity_accord.md\""),
+        "\n\ndata/library/index.json has no humanity_accord.md for /accord to open.\n"
     );
 }
 

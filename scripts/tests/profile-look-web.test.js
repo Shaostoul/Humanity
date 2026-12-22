@@ -110,9 +110,8 @@ test("a part is the app's: the title at the title size, cards of rows, two colum
   assert.equal((part('body').match(/class="prof-column"/g) || []).length, 2, 'in two columns');
   assert.match(CSS, /@container \(min-width: 760px\) \{\s*\.prof-columns \{ flex-direction: row;/, 'from 760 wide, as the app\'s');
 
-  // form_row: the words in a column 140 wide, a box 220 wide.
-  assert.match(rule(CSS, '.prof-row > label:first-child, .prof-row > .prof-words'), /flex:\s*0 0 140px/, 'the words\' column');
-  assert.match(rule(CSS, '.prof-row > .hos-text'), /width:\s*220px/, 'the box');
+  // form_row (.hos-form-row, shared-widgets-web): a box 220 wide.
+  assert.match(rule(CSS, '.hos-form-row > .hos-text'), /width:\s*220px/, 'the box');
 
   // Every box is a shared widget, and every one but the add row's has words that name it.
   const boxes = [...BODY.matchAll(/<(?:input|select|textarea)\b[^>]*>/g)].map((m) => m[0]);

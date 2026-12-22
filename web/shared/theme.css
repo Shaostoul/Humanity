@@ -927,10 +927,19 @@ input[type="range"]:focus-visible {
    secondary text colour (a click on them flips the box, as there), the box after them. Where the
    column does not fit beside the box, the words take what is left and wrap.
    <label class="hos-toggle"><span>words</span><input type="checkbox" class="hos-check"></label>
-   .hos-radio-row is a radio and its words, egui's 4 px icon spacing between. */
+   .hos-radio-row is a radio and its words, egui's 4 px icon spacing between; .hos-check-row the same
+   for a check box (ui.checkbox). */
 .hos-toggle { display: flex; align-items: center; gap: var(--space-sm); color: var(--text-secondary); cursor: pointer; }
 .hos-toggle > span { flex: 0 1 var(--settings-label-width); min-width: 40px; }
-.hos-radio-row { display: flex; align-items: center; gap: 4px; color: var(--text); cursor: pointer; }
+.hos-radio-row, .hos-check-row { display: flex; align-items: center; gap: 4px; color: var(--text); cursor: pointer; }
+
+/* .hos-form-row: widgets::form_row, a form's row: its words at the body size in a column 140 wide,
+   16 px, then the control. Where both do not fit the control goes under its words.
+   <div class="hos-form-row"><label for="…">words</label><input class="hos-text" …></div>
+   Words over a group of choices are a <span class="hos-form-words">; .tall lines them up with its top. */
+.hos-form-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-xs) 16px; margin-bottom: var(--space-md); }
+.hos-form-row > label:first-child, .hos-form-row > .hos-form-words { flex: 0 0 140px; font-size: var(--text-base); color: var(--text); }
+.hos-form-row.tall { align-items: flex-start; }
 
 /* .hos-slider: settings.rs styled_slider, a track the slider track's height, the part before the knob
    in the accent and the rest in the slider track colour, a knob the thumb radius in the accent (its

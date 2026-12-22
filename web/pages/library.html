@@ -18,6 +18,7 @@
   <meta name="twitter:card" content="summary_large_image">
   <!-- /page-meta -->
   <link rel="stylesheet" href="/shared/theme.css">
+  <link rel="stylesheet" href="/shared/document.css">
   <link rel="stylesheet" href="/shared/list-views.css">
   <style>
     /* The Library, as the app draws it (src/gui/pages/library.rs): the tag filter across the top,
@@ -154,32 +155,7 @@
     .lib-nextprev { display:flex; flex-wrap:wrap; gap:var(--space-sm) var(--space-md); align-items:center; margin-top:var(--space-md); padding-top:var(--space-md); border-top:1px solid var(--border); }
     .lib-nextprev .hos-button { white-space:normal; text-align:left; }
 
-    /* The document itself (src/gui/widgets/markdown.rs): its text small, its title the title size,
-       its sections the heading size, theirs the body size in the accent. */
-    .md-viewer { line-height:1.4; font-size:var(--text-sm); color:var(--text-secondary); }
-    .md-viewer h1, .md-viewer h2, .md-viewer h3, .md-viewer h4, .md-viewer h5, .md-viewer h6 { font-weight:400; color:var(--text); }
-    .md-viewer h1 { font-size:var(--text-3xl); margin:var(--space-md) 0 var(--space-sm); }
-    .md-viewer h2 { font-size:var(--text-xl); margin:var(--space-xl) 0 var(--space-sm); }
-    .md-viewer h3 { font-size:var(--text-base); margin:var(--space-lg) 0 var(--space-xs); color:var(--accent); }
-    .md-viewer h4, .md-viewer h5, .md-viewer h6 { font-size:var(--text-sm); margin:var(--space-md) 0 var(--space-xs); }
-    .md-viewer strong, .md-viewer b, .md-viewer .md-table-wrap th, .things .data-table th, .things-entry .data-table th { font-weight:400; color:var(--text); }
-    .md-viewer p { margin:var(--space-md) 0; }
-    .md-viewer ul, .md-viewer ol { margin:var(--space-md) 0; padding-left:var(--space-xl); }
-    .md-viewer li { margin:4px 0; }
-    .md-viewer a { color:var(--accent); }
-    /* Long unbroken strings (source URLs, file paths, inline code) wrap instead
-       of widening the column, which is what put a sideways scrollbar under the
-       reader. Ordinary words only break when a single word cannot fit. Tables
-       and code blocks keep their own sideways scroll below. */
-    .md-viewer p, .md-viewer li, .md-viewer blockquote, .md-viewer td, .md-viewer th { overflow-wrap:break-word; }
-    .md-viewer a, .md-viewer code { overflow-wrap:anywhere; }
-    .md-viewer img { max-width:100%; height:auto; }
-    .md-viewer code { background:var(--bg-secondary); padding:1px 5px; border-radius:3px; font-size:1em; }
-    .md-viewer pre { background:var(--bg-secondary); padding:var(--space-md); border-radius:var(--radius); overflow-x:auto; }
-    .md-viewer pre code { background:none; padding:0; }
-    .md-viewer blockquote { border-left:3px solid var(--accent); padding-left:var(--space-md); margin:var(--space-md) 0; color:var(--text-muted); }
-    .md-viewer table { border-collapse:collapse; margin:var(--space-md) 0; display:block; overflow-x:auto; }
-    .md-viewer th, .md-viewer td { border:1px solid var(--border); padding:6px 10px; text-align:left; }
+    .things .data-table th, .things-entry .data-table th { font-weight:400; color:var(--text); }
 
     /* ── Dictionary view ── */
     .dict-bar { display:flex; flex-wrap:wrap; align-items:center; gap:var(--space-sm); margin-bottom:var(--space-sm); }
@@ -227,10 +203,7 @@
       .lib-rail { flex:none; width:100%; position:static; padding-right:0; }
       .lib-content { width:100%; padding-left:0; border-left:none; }
       #page-app[data-pane="reading"] :is(.lib-rail, .lib-tags), #page-app[data-pane="shelves"] .lib-content { display:none; }
-      /* The app draws a phone's text a third larger than a desktop's; a document reads at the body size. */
-      .md-viewer { font-size:var(--text-base); }
     }
-    @media (pointer:coarse) { .md-viewer td > a:only-child, .md-viewer p > a:only-child { display:inline-flex; align-items:center; min-height:var(--touch-target); } }
     @media (pointer:coarse) { .lib-section, .lib-cat-head, .lib-doc, .lib-tag, .lib-toc summary, .cur-subject > summary { min-height:var(--touch-target); } }
     @media (prefers-reduced-motion: reduce) { .lib-cat-arrow { transition:none; } }
 

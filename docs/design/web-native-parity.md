@@ -152,8 +152,8 @@ coloured by hand), was folded in and deleted. What differs, and why:
 - Get oriented opens Quests on the desktop and `/onboarding` on the website: the learn-by-doing
   chains are the website's Onboarding page and the desktop's Quests (`navigation.json`'s `outside`
   entry for `onboarding` says so), so each button has the hint for its own page.
-- The Humanity Accord opens in the desktop's Library and at `/accord` on the website, the Library's
-  Accord shelf on a permalink of its own: the same document.
+- The Humanity Accord opens in the Library on both. `/accord` is an address to share that opens it
+  there (2026-12-22; it was a page of its own until then).
 - Until 2026-12-17 the desktop's Read the Humanity Accord opened its own copy in a popup (built into
   the exe); it opens the Library's now, one copy of the document.
 - Follows left the numbers on both: the server keeps no follow graph, so the tile was always 0.
@@ -650,6 +650,20 @@ here and built in rungs, each checked side by side before the next: the app's sn
      (`widgets::progress_bar`), both on the Widget Playground.
      Tests: `scripts/tests/society-look-web.test.js`, six: two seen red on the website before it, the
      others with a rule for each taken out.
+   - **Donate, Organisations and Recovery, 2026-12-22, website only.** Each had cards, buttons, rows and bold
+     letters of its own. Donate's cards are as wide as their words, with the app's 44-pixel circles;
+     Organisations has its buttons beside the title and its choices as round ones; Recovery's words, all
+     typed into the page before, are the app's (`settings.recovery.*`), and taking the pieces back asks on a
+     line of the page, as the app does, not in a browser box. A form's row is a shared widget now
+     (`.hos-form-row`, `widgets::form_row`'s 140-wide words), and so is a box to tick with its words
+     (`.hos-check-row`): Profile, Market and Organisations each had their own. Held by
+     `scripts/tests/forms-look-web.test.js`.
+   - **Privacy and the small pages, 2026-12-22, website only.** A document is drawn by one stylesheet,
+     `web/shared/document.css` (the app's `widgets/markdown.rs`), in the Library, Files and Privacy; there
+     were four. `/accord` was the Library's shelf drawn a second way: it is an address to share that opens
+     the Library there now, and its links go straight to it. The add, join, hi and not-found pages, which
+     the app has no twin of, use the shared buttons and sizes, and hi's words come from the word list. Held
+     by `scripts/tests/small-pages-look-web.test.js`.
 
 **How each rung is checked:** the node tests of the website's mirrors (`just rig-tests`), the app's
 lib tests and snapshots, and side-by-side screenshots at 2560 x 1440 and 412 x 915. Auto mode refused

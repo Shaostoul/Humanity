@@ -10377,3 +10377,10 @@ he noticed the "2+ hour task".
 - **Where the engines are now**: the disc at the train's stern holds the jump reactors (`docs/design/ship-generator.md`, "The disc at the stern"; master plan 1.18).
 - **Fix (planned)**: a source names a part of the generated ship, and its place comes from the ship as it is generated, so the next change to the ship moves the hum with it. A test: the hum is louder beside the drive than at the home, on the shipped order.
 - **In the same change**, comments that still name the removed file: `data/audio/hum_sources.ron`, `data/music/places.ron` (whose zone rules the generated ship also lacks, so rooms and hours alone choose the mood; `docs/design/music.md` section 7) and `crates/humanity-music/src/bed.rs`; and `src/gui/pages/music/queue.rs` says an imported piece's id starts `own:`, where the code writes `own_`.
+
+## BUG-633: the website's Organisations page could show everything twice (FIXED 2026-12-22, found 2026-12-22)
+
+- **Found by**: the four-corners lane, a check of the page's new look that failed now and then.
+- **Cause**: `render()` in `web/pages/orgs-app.js` emptied the page, then waited for the identity and the kept organisations before filling it. A second one starting in that wait (a press while the page was still opening, or a change arriving from another member) emptied the same page, and both filled it: two forms, or every member listed twice.
+- **Fix**: each draws into a part of its own, shown whole once done, and only if nothing newer began. The page no longer goes blank while it waits, either.
+- **Held by**: `scripts/tests/forms-look-web.test.js`, "Organisations has its buttons beside the title", which presses twice at once; seen red with the old way put back.

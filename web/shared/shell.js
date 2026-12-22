@@ -500,11 +500,8 @@
     else if (p.startsWith('/roadmap'))   active = 'roadmap';
     else if (p.startsWith('/donate'))    active = 'donate';
     else if (p.startsWith('/mission'))   active = 'mission';
-    // Library = everything you READ. /library is the full document tree plus the
-    // dictionary; /accord is the Accord on its own public permalink. Both light
-    // up the Library tab.
+    // Library = everything you READ: the full document tree plus the dictionary.
     else if (p.startsWith('/library'))   active = 'library';
-    else if (p.startsWith('/accord'))    active = 'library';
     // How-to (2026-10-23, docs/design/how-to.md): what you DO, beside the Library, what you read.
     else if (p.startsWith('/how-to'))    active = 'how_to';
     // Bugs is a section of the Dev tab in the app (2026-10-20), so its page lights up Dev.
@@ -3091,7 +3088,7 @@
       mobileLink('/dev',       'Dev') +
       mobileLink('/library',   'Library') +
       mobileLink('/how-to',    'How-to') +
-      mobileLink('/accord',    'Humanity Accord') +
+      mobileLink('/library#humanity-accord', 'Humanity Accord') +
       mobileLink('/settings',  'Settings') +
     '</div>' +
     '<div class="mobile-hub-group group-green"><h4>Community and trade</h4>' +

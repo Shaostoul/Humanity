@@ -77,7 +77,7 @@ test('2. its links open what the desktop\'s buttons open; the words load first',
   };
   assert.strictEqual(href('mission.essay'), '/library#humanitys-mission', 'the essay, in the Library (no copy here)');
   assert.ok(RS.includes('ESSAY: &str = "humanitys-mission"'), 'the desktop opens the same Library page');
-  assert.strictEqual(href('mission.read_accord'), '/accord#humanity-accord');
+  assert.strictEqual(href('mission.read_accord'), '/library#humanity-accord');
   assert.ok(RS.includes('ACCORD: &str = "humanity-accord"'));
   assert.strictEqual(href('mission.see_laws'), '/laws');
   assert.strictEqual(href('mission.fund_work'), '/donate');

@@ -24,29 +24,35 @@
     /* Organisations, the website's mirror of the desktop page (src/gui/pages/orgs.rs;
        docs/design/organisations.md). The rules are web/shared/org-log.js, the twin of
        crates/humanity-protocol/src/org.rs. Theme tokens only. */
-    body { background: var(--bg); color: var(--text); line-height: 1.55; margin: 0; }
-    .og { max-width: 52rem; margin: 0 auto; padding: var(--space-xl) 16px var(--space-3xl); }
-    .og h1 { margin: 0 0 var(--space-sm); color: var(--text-strong); }
-    .og h2 { font-size: var(--text-lg); margin: var(--space-lg) 0 var(--space-sm); color: var(--accent); }
-    .og .muted { color: var(--text-muted); }
-    .og .small { font-size: var(--text-sm); }
-    .og .row { display: flex; gap: var(--space-sm); flex-wrap: wrap; align-items: center; }
-    .og .card { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); padding: var(--space-md) var(--space-lg); margin: var(--space-sm) 0; }
-    .og label { display: block; margin: var(--space-sm) 0 var(--space-xs); color: var(--text-secondary); }
-    .og input[type=text], .og input[type=number], .og textarea { width: 100%; box-sizing: border-box; padding: var(--space-sm); background: var(--bg-input); color: var(--text); border: 1px solid var(--border); border-radius: var(--radius); font: inherit; }
-    .og textarea { min-height: 7rem; font-family: var(--font-mono, monospace); font-size: var(--text-sm); }
-    .og button { padding: var(--space-sm) var(--space-md); background: var(--bg-card); color: var(--text); border: 1px solid var(--border); border-radius: var(--radius); cursor: pointer; }
-    .og button:hover, .og button:focus-visible { border-color: var(--border-focus); }
-    .og button.primary { background: var(--accent); color: var(--text-on-accent, var(--bg)); border-color: var(--accent); }
-    .og button.danger { border-color: var(--danger); color: var(--danger); }
-    .og button.active { border-color: var(--accent); color: var(--accent); }
-    .og button:disabled { opacity: 0.5; cursor: default; }
-    .og .msg { color: var(--text-secondary); font-size: var(--text-sm); min-height: 1.4em; }
-    .og .log-line { font-size: var(--text-sm); color: var(--text-secondary); border-bottom: 1px solid var(--border); padding: var(--space-xs) 0; }
-    .og .log-line.refused { color: var(--text-muted); }
-    .og .name { font-weight: 600; color: var(--text-strong); }
-    .og .name.cancelled { text-decoration: line-through; opacity: 0.75; } /* Coming up: a called-off event (rung 3d) */
-    .og [hidden] { display: none !important; }
+    body { background: var(--bg); color: var(--text); margin: 0; }
+    /* The frame, cards, buttons, boxes and form rows are the shared widgets (theme.css). egui's own small
+       words here are the small size; nothing is bold. */
+    #page-app { font-size: var(--text-sm); }
+    #page-app p, #page-app h2, #page-app h3 { margin: 0; }
+    #page-app h2 { font-size: var(--text-xl); color: var(--accent); }
+    #page-app h3 { font-size: var(--text-base); color: var(--text); }
+    .og-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-sm); margin-bottom: var(--space-sm); }
+    .og-head > h1 { margin: 0; color: var(--text); }
+    .og-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-xs) var(--space-sm); }
+    .og-muted { color: var(--text-muted); }
+    .og-second { color: var(--text-secondary); }
+    .og-warn { color: var(--warning); }
+    .og-msg { min-height: 1.4em; color: var(--text-secondary); }
+    #og-view, #og-view > .og-body { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-sm); min-width: 0; }
+    #og-view > .og-body, #og-view > .hos-card.wide { align-self: stretch; }
+    .og-body > h2 { margin-top: var(--space-md); }
+    #page-app .hos-card { max-width: 100%; box-sizing: border-box; display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-xs); overflow-wrap: anywhere; }
+    .hos-form-row { margin-bottom: var(--space-sm); }
+    .hos-form-row .hos-text { width: 320px; max-width: 100%; }
+    .hos-form-row .hos-text[type=number] { width: 80px; }
+    .og-choices { display: flex; flex-direction: column; gap: var(--space-xs); }
+    .og-paste { width: 100%; max-width: 640px; min-height: 7rem; font-family: var(--font-mono, monospace); }
+    .og-indent { display: flex; flex-direction: column; gap: var(--space-xs); padding-left: 18px; }
+    .og-name { color: var(--text); }
+    .og-name.cancelled { text-decoration: line-through; } /* Coming up: a called-off event (rung 3d) */
+    .og-words { white-space: pre-wrap; }
+    @media (pointer: coarse) { .hos-radio-row, .hos-check-row { min-height: var(--touch-target); } }
+    #page-app [hidden] { display: none !important; }
   </style>
 <script src="/shared/safe-markup.js"></script>
 </head>
@@ -67,16 +73,18 @@
 <script src="/shared/puzzle.js?v=2"></script>
 <script src="/shared/relay-session.js?v=2026122101"></script>
 <script src="/shared/key-card.js?v=2026121501"></script>
-<main class="og" id="page-app">
-  <h1 data-i18n="orgs.title">Organisations</h1>
-  <p data-i18n="orgs.intro">A group that runs itself: members, roles, invitations, a member list and a record of every change. Kept on your members' devices, never on a server; every change reaches the members as a sealed message.</p>
-  <p class="muted small" data-i18n="orgs.store.web">On the website your organisations are kept in this browser only.</p>
-  <div class="row">
-    <button type="button" id="og-found" class="primary" data-i18n="orgs.found_button" data-i18n-tip="orgs.found_button_hint" data-tip-desc="Make a new organisation with you as its owner.">Start an organisation</button>
-    <button type="button" id="og-open" data-i18n="orgs.open_button" data-i18n-tip="orgs.open_button_hint" data-tip-desc="Paste an invitation, an acceptance or an update someone sent you.">Open a text</button>
-    <button type="button" id="og-mykey" data-i18n="orgs.web_your_key" data-i18n-tip="orgs.web_your_key_hint" data-tip-desc="Copies your public key so an organiser can invite you.">Your key, for someone who wants to invite you</button>
+<main class="hos-page" id="page-app">
+  <div class="og-head">
+    <h1 data-i18n="orgs.title">Organisations</h1>
+    <div class="og-row">
+      <button type="button" id="og-found" class="hos-button primary" data-i18n="orgs.found_button" data-i18n-tip="orgs.found_button_hint" data-tip-desc="Make a new organisation with you as its owner.">Start an organisation</button>
+      <button type="button" id="og-open" class="hos-button secondary" data-i18n="orgs.open_button" data-i18n-tip="orgs.open_button_hint" data-tip-desc="Paste an invitation, an acceptance or an update someone sent you.">Open a text</button>
+      <button type="button" id="og-mykey" class="hos-button secondary" data-i18n="orgs.web_your_key" data-i18n-tip="orgs.web_your_key_hint" data-tip-desc="Copies your public key so an organiser can invite you.">Your key, for someone who wants to invite you</button>
+    </div>
   </div>
-  <p class="msg" id="og-msg" role="status"></p>
+  <p class="og-muted" data-i18n="orgs.intro">A group that runs itself: members, roles, invitations, a member list and a record of every change. Kept on your members' devices, never on a server; every change reaches the members as a sealed message.</p>
+  <p class="og-muted" data-i18n="orgs.store.web">On the website your organisations are kept in this browser only.</p>
+  <p class="og-msg" id="og-msg" role="status"></p>
   <div id="og-view"></div>
 </main>
 <!-- The organisation engine (rung 3w, docs/design/organisations.md 8c.8): the kept copy, the writer
@@ -87,6 +95,6 @@
 <!-- An organisation's Coming up card (rung 3d): the Calendar's event rules and its link. -->
 <script src="/shared/calendar-event.js?v=2026121001"></script>
 <script src="/shared/calendar-orgs.js?v=2026121002"></script>
-<script src="/pages/orgs-app.js?v=2026121420"></script>
+<script src="/pages/orgs-app.js?v=2026122201"></script>
 </body>
 </html>

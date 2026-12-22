@@ -28,6 +28,7 @@ const WEB = process.env.HOS_WEB_DIR || path.join(ROOT, 'web');
 const PW = require(path.join(ROOT, 'scripts', 'phone-web.js'));
 const read = (...p) => fs.readFileSync(path.join(...p), 'utf8').replace(/\r\n/g, '\n');
 const HTML = read(WEB, 'pages', 'library.html'), APP = read(WEB, 'pages', 'library-app.js');
+const DOC = read(WEB, 'shared', 'document.css'); // how a document is drawn, here, in Files and on Privacy
 const CSS = (HTML.match(/<style>([\s\S]*?)<\/style>/) || [, ''])[1].replace(/\/\*[\s\S]*?\*\//g, '');
 const EN = JSON.parse(read(ROOT, 'data', 'i18n', 'en.json')).library;
 const RUST = read(ROOT, 'src', 'gui', 'pages', 'library.rs');
@@ -37,11 +38,11 @@ test("the frame, the sizes and the columns are the app's, and nothing is bold", 
   assert.doesNotMatch(HTML, /page-hint/, 'one lead, as the app');
   assert.doesNotMatch(CSS, /#page-app \{[^}]*max-width/, 'the whole width');
   assert.doesNotMatch(CSS + APP, /font-weight:\s*(500|600|700|800|bold)|text-transform/, 'no bold, no capitals');
-  const rule = (sel) => (CSS.split('\n').find((l) => l.trim().startsWith(sel + ' {')) || '').trim();
-  assert.match(rule('.md-viewer'), /font-size:var\(--text-sm\)/, "a document's text: font_size_small");
-  assert.match(rule('.md-viewer h1'), /font-size:var\(--text-3xl\)/, 'font_size_title');
-  assert.match(rule('.md-viewer h2'), /font-size:var\(--text-xl\)/, 'font_size_heading');
-  assert.match(rule('.md-viewer h3'), /font-size:var\(--text-base\).*color:var\(--accent\)/, 'font_size_body, in the accent');
+  const rule = (sel, css = CSS) => (css.split('\n').find((l) => l.trim().startsWith(sel + ' {')) || '').trim();
+  assert.match(rule('.md-viewer', DOC), /font-size:var\(--text-sm\)/, "a document's text: font_size_small");
+  assert.match(rule('.md-viewer h1', DOC), /font-size:var\(--text-3xl\)/, 'font_size_title');
+  assert.match(rule('.md-viewer h2', DOC), /font-size:var\(--text-xl\)/, 'font_size_heading');
+  assert.match(rule('.md-viewer h3', DOC), /font-size:var\(--text-base\).*color:var\(--accent\)/, 'font_size_body, in the accent');
   assert.match(rule('.lib-section'), /font-size:var\(--text-base\); color:var\(--text\)/, 'a section: the body size');
   assert.match(CSS, /\.lib-sec-body, \.lib-cat-docs \{[^}]*border-left:1px solid var\(--border\)/, "the line down what a shelf holds");
   const own = CSS.replace(/--lib-cycle-[a-z]+: #[0-9a-f]{6};/g, '');

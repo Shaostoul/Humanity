@@ -27,6 +27,17 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-22, "Donate, Organisations, Recovery and the small pages look like the app's" (web-native-parity.md rung 4)
+
+What a person sees on united-humanity.us: those pages, Privacy, and the add, join, hi and not-found pages in
+the app's look. On Recovery, Take all pieces back asks on the page (Take them all back / Keep them) instead of
+in a browser box, and Look again is a button. The Humanity Accord has no page of its own any more: `/accord`
+opens the Library at it. PAGES.md, web-native-parity.md and BUGS.md are updated.
+
+Check: words that call the Accord page a page: grep "/accord" and "accord.html" in `docs/user/`,
+`docs/contributor/`, `docs/admin/`, `docs/ai/onboarding.md`, `data/help/` and `docs/FEATURES.md`; and guides to
+recovery through trusted people or organisations on the website: grep "/recovery" and "/orgs".
+
 ### 2026-12-22, "Six more of the website's pages look like the app's" (web-native-parity.md rung 4)
 
 What a person sees on united-humanity.us: Humanity, Mission, Roadmap, Devlog, Rules and Laws in the app's

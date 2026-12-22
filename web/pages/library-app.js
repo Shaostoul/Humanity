@@ -104,9 +104,9 @@
   }
 
   /* Deep links: /library#the-five-adversaries opens that doc directly.
-     Slugs match the /accord convention (filename minus .md, _ -> -), so the
-     two pages share one link grammar. Native needs no equivalent: it has no
-     URLs, and its rail already navigates directly. */
+     A slug is the filename minus .md, _ -> -. /accord#<slug> is the same address
+     to share (accord-app.js opens it here). Native needs no equivalent: it has
+     no URLs, and its rail already navigates directly. */
   function slugOf(file) {
     return String(file).replace(/\.md$/i, '').replace(/_/g, '-').toLowerCase();
   }
