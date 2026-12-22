@@ -10286,3 +10286,43 @@ he noticed the "2+ hour task".
 - **Cause**: the server's "This server has no owner yet" line went out before the peer list, which is what tells a page it is signed in, and a page takes a line from the server before that for a refusal. So on every newly set up server the pages that sign in by themselves stopped at it.
 - **Fix**: `src/relay/relay.rs` sends the line after the peer list and the name.
 - **Held by**: `src/relay/features.rs` `the_unclaimed_notice_goes_to_the_signing_in_socket_only`.
+
+## BUG-612: the website's Settings says "Identity backed up" when nothing was backed up (OPEN, found 2026-12-21)
+
+- **Found by**: the Chinese translation's second reader, reading what each line promises, then the code.
+- **What shows**: Settings > Security turns its red "Your identity is NOT backed up" into the green "Identity backed up. You have at least one backup method active. Your identity can be recovered if this browser's data is lost." once any one of three marks is in the browser: `hos_vault_v1` (a vault was made, with or without the phrase in it, and it is stored in this same browser), `hos_vault_seed_nudge_dismissed` (set by "Don't show again" on the vault's reminder as well as by Done on the phrase window), or `hos_key_protected`.
+- **Cause**: `web/pages/settings-app.js` `checkBackupStatus` ("assume backed up"). A person who only waved the reminder away, or only made a vault, is told they are safe; clearing the browser then loses the identity for good.
+- **Fix wanted**: green only for something that outlives the browser and was seen to happen: an encrypted backup file downloaded, or the phrase shown and a few of its words typed back. A vault counts only once it holds the phrase AND was synced or exported. Dismissing a reminder counts for nothing. Check what the desktop app says for the same person.
+
+## BUG-613: the website's wallet says "Staking transaction submitted!" and sends nothing (OPEN, found 2026-12-21)
+
+- **Found by**: the Chinese translation, keying the wallet's words.
+- **What shows**: Wallet > Stake SOL, after its confirm, alerts "Staking transaction submitted! It may take a few minutes to activate." Nothing was sent: no money moves, and no stake ever appears.
+- **Cause**: `web/shared/wallet.js` `stakeSOL` only prepares (its own comment: "Returning the prepared data so the UI can confirm before sending"; `status: 'prepared'`); `web/pages/wallet-app.js` `window.stakeSOL` takes the answer for a sent transaction's hash.
+- **Fix wanted**: say it is not built yet (`wallet.stake_not_built`, as unstaking does) until the transaction is really made, signed and sent; then the words may come back, with its signature shown.
+
+## BUG-614: the Rules page tells a muted person to message an admin, and the server refuses that message (OPEN, found 2026-12-21)
+
+- **Found by**: the Chinese translation's back-translation of the Rules page.
+- **What shows**: "If you can still connect (muted, kicked, or a message removed): message an admin directly and ask. You do not need anyone's permission to send that message." (`rules.appeal_connected`). A muted person who does is answered "You are muted and cannot send DMs."
+- **Cause**: `src/relay/handlers/msg_handlers.rs` refuses every direct message from a muted key, with no exception for the server's own admins and moderators.
+- **Fix wanted**: let a muted person write to the server's admins and moderators (rate limited like anyone), so an appeal has a way in; the promise on the page is the right one.
+
+## BUG-615: the website's "Protect Key" leaves the key readable without the passphrase (OPEN, found 2026-12-21)
+
+- **Found by**: the second reading of the Chinese translation, which compared the words with the code. Checked by running `web/chat/crypto.js` with a made-up seed: after `wrapAndStoreKey`, `isKeyWrapped()` is true and the seed still reads straight out of `humanity_key_backup`.
+- **What showed**: "your private key in localStorage is encrypted with a passphrase. It is safe even if someone accesses your browser storage." and "Protected". Neither was true: anyone who can open the browser's storage (a shared computer, a malicious extension) could take the key, which is the whole account.
+- **Cause**: `doEnableKeyProtection` (`web/chat/chat-profile.js`) calls `wrapAndStoreKey` and never `removeUnwrappedKey`, which has no caller. Removing that copy once is not enough: `getOrCreateIdentity` writes it back on every load, also after an unlock, and IndexedDB keeps an extractable copy of the same key, which is loaded first, so the passphrase is never asked for.
+- **Done so far (2026-12-21)**: the words only. The four lines (`identity.protect.on`, `on_state`, `button_on`, `encrypted`) now say that a copy without the passphrase stays in the browser. Put the stronger words back only with the fix.
+- **Fix wanted**: with a passphrase set, no plain copy anywhere at rest (localStorage and IndexedDB), the passphrase asked once per session, and the pages that read the plain copy moved to the unlocked session key first: `web/shared/pq-relay-auth.js`, `web/pages/tasks-app.js`, `web/pages/add-app.js`, `web/chat/index-preflight.js`. A person whose browser holds only the wrapped key must still be able to get in, so test the unlock before removing anything.
+- **The website's Settings, Security, had two more (words corrected the same day)**: a green "Protected" light under "Passphrase Lock" that turns on when a backup FILE is downloaded (`hos_key_protected`, set in `web/pages/settings-app.js`), and an "Auto-Lock Timer" that is saved (`auto-lock`) and read by nothing. Fix wanted: the light reads `isKeyWrapped()`, and the timer locks the key or goes away.
+- **Beside it**: the red "Your identity is not backed up" notice (`identity.backup.missing_notice`, `web/chat/app.js`) looks at three browser settings, not at whether the phrase was written down or a backup file downloaded, so people with a backup see it too.
+
+## BUG-616: the Studio shows a person's secret stream key to everyone as the stream's title (OPEN, found 2026-12-21)
+
+- **Found by**: the second reading of the Chinese translation, which compared the words with the code. Read in the code, not run.
+- **What happens**: on the Studio page, choose a platform other than HumanityOS Server (Twitch, say), type its stream key in the box the page then shows, and press Go Live. The app broadcasts the whole window to the HumanityOS server, with the key as the stream's title, which the server shows to everyone. Whoever has a stream key can stream as that person. The page said "Not broadcasting yet" and "do not send anything yet".
+- **Cause**: the stream key box and the stream title box write the same field, `studio.stream_key` (`src/gui/pages/studio.rs`), `pump_live_broadcast` (`src/engine/ipc.rs`) sends that field as `LiveConfig.title`, and nothing on the way looks at `stream_platform`.
+- **Done so far (2026-12-21)**: the words only. The page, its hints and the help topics now say that Go Live always sends to the HumanityOS server, that the whole window is sent, both Studio sides included, and not to type a stream key there. The help had said "rehearsal-only: nothing is actually sent anywhere yet".
+- **Fix wanted**: take the stream key box away until sending to another platform is built (nothing uses it), give the title a field of its own (`stream_title`), and refuse Go Live for a platform that is not built, with a line that says so. A test that sets a key, chooses another platform and asks to go live must find no publisher started.
+- **Beside it**: Pause and AFK only set a mark; the picture keeps going out. That is worth its own look when this is fixed.
