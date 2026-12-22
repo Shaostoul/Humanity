@@ -50,7 +50,9 @@ mod tests {
 
     /// TWO GAMES ON ONE SERVER READ THE SAME AIR THROUGH A FAILURE (the design's 12.11, part e2): one
     /// there when the lamps went out and when they came back, one welcomed ten days after; both hear
-    /// only what the server sends. A chat-only socket's game ignores it, and leaving forgets it.
+    /// only what the server sends. A chat-only socket's game ignores it, and leaving forgets it. Seen
+    /// red 2026-12-22 with the air kept when the list changes: "leaving kept the server's failure:
+    /// 1654 ppm".
     #[test]
     fn two_games_on_one_server_read_the_same_air_through_a_failure() {
         let model = ShipAirModel::load(&humanity_core::storage::data_dir()).expect("the ring's air loads");
@@ -103,7 +105,8 @@ mod tests {
     }
 
     /// THE ROUTER AND THE LEAVING USE THIS MODULE (read from the source, as server_rules.rs's own
-    /// test does: an EngineState is too heavy to build in a lib test).
+    /// test does: an EngineState is too heavy to build in a lib test). Seen red 2026-12-22 with the
+    /// line in home_plot.rs taken out: "leaving the shared world keeps its failures".
     #[test]
     fn the_router_and_the_leaving_tell_the_ships_air() {
         let root = std::path::Path::new(env!("HUMANITY_REPO_ROOT"));

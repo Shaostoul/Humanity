@@ -327,7 +327,8 @@ fn event(kind: &str, began: f64, mended: Option<f64>) -> AirEvent {
 
 /// WHAT CAN FAIL IS THE DATA'S (the design's 12.11): every kind of failure in air.ron takes what it
 /// says from the moment it begins, only on its own ring, and gives it back once mended: at once, or
-/// a little each day.
+/// a little each day. Seen red 2026-12-22 with a mended crop back at once: "crop_failure half way
+/// back: 1".
 #[test]
 fn every_kind_of_failure_takes_what_it_says_and_gives_it_back() {
     let m = model();
@@ -358,7 +359,8 @@ fn every_kind_of_failure_takes_what_it_says_and_gives_it_back() {
 }
 
 /// ONE WHO JOINS LATE AGREES WITH ONE WHO STAYED, through a failure and its mending, and the other
-/// ring never knew of it.
+/// ring never knew of it. Seen red 2026-12-22 with the one who joins starting a month back, whatever
+/// failed before that: "ring 0: 1049.88 and 455.70 ppm".
 #[test]
 fn a_failure_is_the_same_for_one_who_stayed_and_one_who_joined() {
     let m = model();
@@ -388,7 +390,8 @@ fn a_failure_is_the_same_for_one_who_stayed_and_one_who_joined() {
 
 /// A CROP FAILURE AND A LOST FLOCK MOVE THE AIR, against the ring where nothing failed: dead beds
 /// catch nothing, so the carbon dioxide rises until the new crop is up; dead hens breathe nothing,
-/// so it falls. Long after, the event is dropped and the air goes on from where it was.
+/// so it falls. Long after, the event is dropped and the air goes on from where it was. Seen red
+/// 2026-12-22 with the crop back at once when mended: "[0.0, 7.8, 2.0]" ppm over the untouched ring.
 #[test]
 fn a_crop_failure_and_a_lost_flock_move_the_air() {
     let m = model();

@@ -82,7 +82,8 @@ fn either_side(line: &Line) -> ((f32, f32), (f32, f32)) {
 }
 
 /// THE LINES OF THE DESIGN'S 12.6, and today's danger lines left alone: the first and the last are
-/// far short of carbon dioxide 5% and oxygen 10%, and every effect has its row and its words.
+/// far short of carbon dioxide 5% and oxygen 10%, and every effect has its row and its words. Seen
+/// red 2026-12-22 with the short breath's line written 19.0.
 #[test]
 fn the_shipped_lines_are_the_designs() {
     let d = shipped();
@@ -110,7 +111,8 @@ fn the_shipped_lines_are_the_designs() {
 
 /// EACH LINE IS REACHED, SLOWLY, AND LEFT AGAIN IN GOOD AIR, in the realistic mode: nothing on
 /// walking in, nothing ever in air just short of the line, the effect after a few of the times the
-/// body takes to follow, once said, and gone in good air, once said.
+/// body takes to follow, once said, and gone in good air, once said. Seen red 2026-12-22 with what was
+/// told never noted: "air_headache: told once, left: 3135, right: 1".
 #[test]
 fn each_line_is_reached_and_left_again() {
     let d = shipped();
@@ -136,6 +138,7 @@ fn each_line_is_reached_and_left_again() {
 }
 
 /// THE OTHER MODE ONLY WARNS: the same air for as long says so once, and puts nothing on the body.
+/// Seen red 2026-12-22 with the effects given in both modes: "air_headache on the body".
 #[test]
 fn station_supplied_only_warns() {
     let d = shipped();
@@ -150,7 +153,8 @@ fn station_supplied_only_warns() {
 }
 
 /// WHAT THEY COST, through the systems the game runs: a tired body spends a quarter more energy, and
-/// a short breath slows walking (`frame_move_setup` reads the same multiplier).
+/// a short breath slows walking (`frame_move_setup` reads the same multiplier). Seen red 2026-12-22 with
+/// the food system deaf to the extra energy: "8.823532 and 8.823532".
 #[test]
 fn stuffy_air_tires_and_thin_air_slows() {
     let spent = |co2_ppm: f32| {
@@ -173,7 +177,8 @@ fn stuffy_air_tires_and_thin_air_slows() {
     assert!(speed < 0.7, "{speed} with {effects:?}");
 }
 
-/// A NIGHT ASLEEP AND MANY FRAMES AGREE, and a dead body forgets the air it was in.
+/// A NIGHT ASLEEP AND MANY FRAMES AGREE, and a dead body forgets the air it was in. Seen red 2026-12-22
+/// with the body following in straight lines: 2280 ppm in one step, 2002 in many.
 #[test]
 fn the_step_does_not_matter_and_a_new_life_starts_clean() {
     let d = shipped();

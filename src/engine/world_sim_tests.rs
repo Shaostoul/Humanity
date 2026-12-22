@@ -184,7 +184,8 @@ fn a_person_in_the_commons_breathes_the_rings_air() {
 /// the home. Until then the flock stood by the old acre's grain field, which this home does not have,
 /// so the coop was empty.
 ///
-/// Seen red 2026-12-22 with `home_content` empty: "the homestead keeps 0 hens".
+/// Seen red 2026-12-22 with `home_content` empty: "the homestead keeps 0 hens"; and with a spread of
+/// 3 m: "after 0 s a hen stands at Vec3(17.512276, 0.0, 33.511486), at or through the fence".
 #[test]
 fn the_homesteads_three_hens_live_in_their_run() {
     use humanity_core::ecs::components::{Creature, Transform};

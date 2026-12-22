@@ -17,7 +17,10 @@
 //!
 //! When a change is MEANT to alter the garden's behaviour, rerun with HUMANITY_WRITE_GOLDEN=1 and
 //! say in the commit why the state moved. A speed change must never need that. It moved last on
-//! 2026-12-22: the home's water ledger gained `aired_l`, 0 in this sealed garden.
+//! 2026-12-22, for two reasons: the home's water ledger gained `aired_l`, 0 in this sealed garden, and
+//! the home's oxygen is worked out by `life_support::relax` as its water and carbon dioxide are, so
+//! what the crops add in a tick leaks during it too (383.972371 g/m3 at the end, 383.972383 before).
+//! With the old oxygen sum and without `aired_l` the digest was the old one, b7e5f068.
 //!
 //! The digest is the same on every computer (BUG-426, 2026-11-28): the farm's exp, ln and powf are
 //! `humanity_core::det_math`'s, not the operating system's, whose last bits differ (the golden

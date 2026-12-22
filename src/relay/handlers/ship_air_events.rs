@@ -95,7 +95,8 @@ mod tests {
     use super::*;
 
     /// The world keeps what failed at the shared clock's own day, once each, mends it, and carries it
-    /// over a restart.
+    /// over a restart. Seen red 2026-12-22 with the saved list not read: "a restart forgot what had
+    /// failed".
     #[test]
     fn the_world_keeps_what_failed_through_a_restart() {
         let db = crate::relay::storage::Storage::open_temp("ship_air_events");
@@ -118,7 +119,8 @@ mod tests {
     }
 
     /// The list never grows past its limit: the one mended longest ago goes first, and one still
-    /// under way never does.
+    /// under way never does. Seen red 2026-12-22 with the first in the list going instead: "the one
+    /// under way was dropped".
     #[test]
     fn the_list_of_failures_never_outgrows_its_limit() {
         let mut world = GameWorld::new();

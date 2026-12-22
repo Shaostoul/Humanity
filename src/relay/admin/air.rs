@@ -63,7 +63,8 @@ mod tests {
     use crate::relay::relay::RelayMessage;
     use crate::relay::storage::Storage;
 
-    /// The drills an owner can pick are exactly the failures data/ship/air.ron describes.
+    /// The drills an owner can pick are exactly the failures data/ship/air.ron describes. Seen red
+    /// 2026-12-22 with "flock_lost" left out of data/admin/actions.json.
     #[test]
     fn the_drills_offered_are_the_failures_in_the_data() {
         let ids: Vec<String> = kinds().into_iter().map(|k| k.id).collect();
@@ -77,7 +78,7 @@ mod tests {
 
     /// A drill the whole way: it begins at the shared clock's day and every game is told; the same one
     /// again, a kind nobody knows and a ring the ship has not are refused in words and tell nobody;
-    /// mended, every game is told again.
+    /// mended, every game is told again. Seen red 2026-12-22 with nobody told: "left: []".
     #[tokio::test]
     async fn a_drill_begins_ends_and_reaches_every_game() {
         let state = Arc::new(RelayState::new(Storage::open_temp("air_drill")));
