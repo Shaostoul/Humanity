@@ -43,6 +43,8 @@ const ROOT = path.join(__dirname, "..", "..");
 const WEB = process.env.HOS_WEB_DIR || path.join(ROOT, "web");
 const read = (rel) => fs.readFileSync(path.join(WEB, rel), "utf8").replace(/\r\n/g, "\n");
 const has = (rel) => fs.existsSync(path.join(WEB, rel));
+/** The page's words, as the pages load them before anything that asks for one (window.i18n). */
+const loadWords = (ctx) => { for (const rel of ["shared/i18n-en.js", "shared/i18n.js"]) vm.runInContext(read(rel), ctx, { filename: rel }); };
 
 const ME = "a1".repeat(32);
 const ANN = "b2".repeat(32);
@@ -152,6 +154,7 @@ function standIn(view = { w: 1280, h: 900 }) {
   };
   win.window = win;
   vm.createContext(win);
+  loadWords(win);
   const run = (rel) => vm.runInContext(read(rel), win, { filename: rel });
   // Run what is waiting on a timer (the close after the pointer left, the focus check).
   const flush = () => { for (const t of timers.splice(0)) if (t.f) t.f(); };
@@ -190,8 +193,10 @@ const labels = (els) => els.map((b) => b.getAttribute("aria-label") || b.textCon
 // ── 1. The pill ─────────────────────────────────────────────────────────
 
 test("the pill holds the time, the Þ as a button, then the reactions, in that order", () => {
-  const ctx = { window: {} };
+  const ctx = {};
+  ctx.window = ctx;
   vm.createContext(ctx);
+  loadWords(ctx);
   vm.runInContext(read("chat/view/timestampPill.js"), ctx);
   const html = ctx.window.timestampPillHTML({
     time: "20:55", iso: "2026-10-22T20:55:03.000Z", thorn: true,
@@ -208,8 +213,10 @@ test("the pill holds the time, the Þ as a button, then the reactions, in that o
 });
 
 test("each reaction reads as the desktop pill paints it: emoji then count, sorted, mine marked, blocked people not counted", () => {
-  const ctx = { window: {} };
+  const ctx = {};
+  ctx.window = ctx;
   vm.createContext(ctx);
+  loadWords(ctx);
   vm.runInContext(read("chat/view/timestampPill.js"), ctx);
   assert.equal(typeof ctx.window.reactionBadgesHTML, "function", "reactionBadgesHTML exists");
   const html = ctx.window.reactionBadgesHTML(
@@ -220,6 +227,7 @@ test("each reaction reads as the desktop pill paints it: emoji then count, sorte
   assert.ok(!html.includes("👍"), "a reaction nobody shown is left out");
   assert.ok(html.includes('class="reaction-badge mine"') && html.includes('aria-pressed="true"'), "mine marked");
   assert.ok(html.includes('❤<span class="count">1</span>'), "emoji then count, the blocked reactor not counted");
+  assert.ok(html.includes('aria-label="❤ 1, yours"') && html.includes('aria-label="🔥 1"'), "read out: the emoji, the count, and yours");
   assert.ok(html.includes('<button type="button" class="reaction-badge"'), "a button: a keyboard reaches it");
   assert.ok(html.includes(`data-target-from="${ANN}" data-target-ts="5" data-emoji="🔥"`), "it names what it toggles");
 });
@@ -358,11 +366,7 @@ test("its buttons do what they say; ∞ shows every reaction; a press elsewhere 
 // links (docs/reference/findings/2026-11-20-openmoji.md). Seen red 2026-11-20 against pillPopup.js
 // as it was (HOS_WEB_DIR): "the panel has the credit line".
 test("∞'s panel ends with OpenMoji's credit: its requested words, verbatim, and its two links, each with a hint", () => {
-  // The words come from en.json through i18n.t and i18n.hint; this stand-in reads the real file.
-  const en = JSON.parse(fs.readFileSync(path.join(ROOT, "data", "i18n", "en.json"), "utf8"));
   const p = popupPage();
-  const t = (key) => key.split(".").reduce((o, k) => (o ? o[k] : undefined), en) ?? key;
-  p.win.i18n = { t, hint: (el, key) => { el.setAttribute("data-i18n-tip", key); el.setAttribute("data-tip-desc", t(key)); } };
   const { row, thorn } = rowIn(p.doc);
   wire(p, row);
   thorn.click();
@@ -509,6 +513,7 @@ function anything() {
       if (prop === Symbol.toPrimitive) return () => "";
       if (prop === Symbol.iterator) return function* () {};
       if (prop === "then") return undefined;
+      if (prop === "firstChild") return null; // nothing inside: i18n.fill empties an element first
       if (prop === "length") return 0;
       return anything();
     },
@@ -527,6 +532,7 @@ function absorbing(tag) {
   return new Proxy(own, {
     get(t, prop) {
       if (prop === "then") return undefined;
+      if (prop === "firstChild") return null; // nothing inside: i18n.fill empties an element first
       if (prop === "innerHTML") return "innerHTML" in t ? t.innerHTML : escapeText(t.textContent);
       if (prop in t) return t[prop];
       return anything();
@@ -569,6 +575,8 @@ function loadChat() {
   ctx.self = ctx;
   vm.createContext(ctx);
   const run = (rel) => vm.runInContext(read(rel), ctx, { filename: rel });
+  run("shared/i18n-en.js");
+  run("shared/i18n.js");
   run("shared/safe-markup.js"); // as the pages load it in their <head> (hosArg, hosNum, hosOn; 2026-11-20)
   run("shared/events.js");
   run("shared/roles.js"); // who counts as an admin, as web/chat/index.html loads it before app.js (BUG-332)

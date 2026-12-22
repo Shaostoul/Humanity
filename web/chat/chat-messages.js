@@ -178,13 +178,13 @@ function startEditMode(msgEl, originalBody, fromKey, timestamp) {
 
   const saveBtn = document.createElement('button');
   saveBtn.className = 'edit-save';
-  saveBtn.textContent = 'Save';
+  saveBtn.textContent = i18n.t('common.save');
   saveBtn.onclick = async (e) => {
     e.stopPropagation();
     const newContent = textarea.value.trim();
     if (!newContent || newContent.length > getMaxMsgLength()) return;
     // Never my recovery phrase (step F, chat-warnings.js): the edit stays open to fix.
-    if (typeof recoveryPhraseGuardStops === 'function' && await recoveryPhraseGuardStops(newContent, 'Your edit was not saved.')) return;
+    if (typeof recoveryPhraseGuardStops === 'function' && await recoveryPhraseGuardStops(newContent, i18n.t('chat.message_web.edit_not_saved'))) return;
     // An edit that is a /claim line never reaches the room: the claim goes to the server alone, or
     // the claim help shows, and the message stays as it was (the second review, W5).
     if (typeof takeTypedClaim === 'function' && takeTypedClaim(newContent)) return;
@@ -207,7 +207,7 @@ function startEditMode(msgEl, originalBody, fromKey, timestamp) {
     if (!bodyEl.querySelector('.edited-marker')) {
       const marker = document.createElement('span');
       marker.className = 'edited-marker';
-      marker.textContent = '(edited)';
+      marker.textContent = i18n.t('chat.message_web.edited');
       bodyEl.appendChild(marker);
     }
     if (window.hosEmoji) hosEmoji.parse(bodyEl);
@@ -215,7 +215,7 @@ function startEditMode(msgEl, originalBody, fromKey, timestamp) {
 
   const cancelBtn = document.createElement('button');
   cancelBtn.className = 'edit-cancel';
-  cancelBtn.textContent = 'Cancel';
+  cancelBtn.textContent = i18n.t('common.cancel');
   cancelBtn.onclick = (e) => {
     e.stopPropagation();
     bodyEl.innerHTML = savedHtml;
@@ -252,7 +252,7 @@ function applyEditToDOM(fromKey, timestamp, newContent) {
   if (!bodyEl.querySelector('.edited-marker')) {
     const marker = document.createElement('span');
     marker.className = 'edited-marker';
-    marker.textContent = '(edited)';
+    marker.textContent = i18n.t('chat.message_web.edited');
     bodyEl.appendChild(marker);
   }
   if (window.hosEmoji) hosEmoji.parse(bodyEl);
@@ -327,13 +327,13 @@ function renderPinBar() {
     currentPins.forEach((pin, i) => {
       const time = formatTime(pin.original_timestamp);
       const unpinBtn = isStaff
-        ? `<button class="pin-unpin" ${hosOn.attr('click', `event.stopPropagation();unpinServer(${hosNum(i + 1)})`)} title="Unpin">✕</button>`
+        ? `<button class="pin-unpin" ${hosOn.attr('click', `event.stopPropagation();unpinServer(${hosNum(i + 1)})`)} title="${esc(i18n.t('chat.modals.unpin'))}">✕</button>`
         : '';
       html += `<div class="pin-card" ${hosOn.attr('click', `this.classList.toggle('expanded')`)}>${unpinBtn}
         <div class="pin-card-author">${esc(pin.from_name)}</div>
         <div class="pin-card-body">${esc(pin.content)}</div>
-        <div class="pin-expand-hint"><span class="hint-expand">▸ Click to expand</span><span class="hint-collapse">▴ Click to collapse</span></div>
-        <div class="pin-card-meta">Pinned by ${esc(pin.pinned_by)} · ${time}</div>
+        <div class="pin-expand-hint"><span class="hint-expand">▸ ${esc(i18n.t('chat.message_web.expand'))}</span><span class="hint-collapse">▴ ${esc(i18n.t('chat.message_web.collapse'))}</span></div>
+        <div class="pin-card-meta">${esc(i18n.t('chat.message_web.pinned_by', { name: pin.pinned_by || '', time }))}</div>
       </div>`;
     });
     serverContainer.innerHTML = html;
@@ -348,10 +348,10 @@ function renderPinBar() {
     let html = '';
     myPins.forEach((pin, i) => {
       const time = formatTime(pin.original_timestamp);
-      html += `<div class="pin-card" ${hosOn.attr('click', `this.classList.toggle('expanded')`)}><button class="pin-unpin" ${hosOn.attr('click', `event.stopPropagation();removeMyPin(${hosNum(i)})`)} title="Remove">✕</button>
+      html += `<div class="pin-card" ${hosOn.attr('click', `this.classList.toggle('expanded')`)}><button class="pin-unpin" ${hosOn.attr('click', `event.stopPropagation();removeMyPin(${hosNum(i)})`)} title="${esc(i18n.t('chat.transfer_rows.remove'))}">✕</button>
         <div class="pin-card-author">${esc(pin.from_name)}</div>
         <div class="pin-card-body">${esc(pin.content)}</div>
-        <div class="pin-expand-hint"><span class="hint-expand">▸ Click to expand</span><span class="hint-collapse">▴ Click to collapse</span></div>
+        <div class="pin-expand-hint"><span class="hint-expand">▸ ${esc(i18n.t('chat.message_web.expand'))}</span><span class="hint-collapse">▴ ${esc(i18n.t('chat.message_web.collapse'))}</span></div>
         <div class="pin-card-meta">${time}</div>
       </div>`;
     });
@@ -453,11 +453,11 @@ function renderTypingIndicator() {
   if (names.length === 0) {
     el.textContent = '';
   } else if (names.length === 1) {
-    el.textContent = names[0] + ' is typing…';
+    el.textContent = i18n.t('chat.composer.typing_one', { name: names[0] });
   } else if (names.length === 2) {
-    el.textContent = names[0] + ' and ' + names[1] + ' are typing…';
+    el.textContent = i18n.t('chat.composer.typing_two', { first: names[0], second: names[1] });
   } else {
-    el.textContent = 'Several people are typing…';
+    el.textContent = i18n.t('chat.message_web.typing_several');
   }
 }
 
@@ -467,14 +467,14 @@ function loadImage(placeholder, url) {
   const img = document.createElement('img');
   img.className = 'img-loaded';
   img.src = url;
-  img.alt = 'Image';
-  img.title = 'Click to collapse · Right-click to open full size';
+  img.alt = i18n.t('server_settings.page.role_col_image');
+  img.title = i18n.t('chat.message_web.picture_hint');
   img.onclick = (e) => {
     e.preventDefault();
     // Collapse back to placeholder.
     const newPlaceholder = document.createElement('span');
     newPlaceholder.className = 'img-placeholder';
-    newPlaceholder.innerHTML = hosIcon('image', 14) + ' Image (click to load)';
+    newPlaceholder.innerHTML = hosIcon('image', 14) + ' ' + esc(i18n.t('chat.dm_web.picture_load'));
     newPlaceholder.onclick = () => loadImage(newPlaceholder, url);
     img.replaceWith(newPlaceholder);
     if (window.hosEmoji) hosEmoji.parse(newPlaceholder);
@@ -524,8 +524,8 @@ function uploadPost(url, body, onProgress) {
       const text = xhr.responseText || '';
       resolve({ ok: xhr.status >= 200 && xhr.status < 300, status: xhr.status, text: async () => text, json: async () => JSON.parse(text) });
     };
-    xhr.onerror = () => reject(new Error('the connection was lost'));
-    xhr.onabort = () => reject(new Error('the upload was stopped'));
+    xhr.onerror = () => reject(new Error(i18n.t('chat.upload_web.connection_lost')));
+    xhr.onabort = () => reject(new Error(i18n.t('chat.upload_web.stopped')));
     xhr.send(body);
   });
 }
@@ -533,14 +533,14 @@ function uploadPost(url, body, onProgress) {
 /** The upload line's words with how much has gone: "Uploading clip.mp4… 42%". */
 function uploadingWords(name, fraction) {
   const pct = Math.max(0, Math.min(100, Math.floor((fraction || 0) * 100)));
-  return `Uploading ${name}… ${pct}%`;
+  return i18n.t('chat.upload_web.uploading_percent', { file: name, percent: pct });
 }
 
 /** The upload address with this session's token, or null before the server has sent one: a bare
  *  key proves nothing about the sender and the server no longer takes it (2026-10-11). */
 function uploadBaseUrl() {
   if (!myUploadToken) {
-    addSystemMessage('The file was not sent: this server has not finished signing you in yet. Try again in a moment.');
+    addSystemMessage(i18n.t('chat.attach_send.not_signed_in_yet'));
     return null;
   }
   return `/api/upload?token=${encodeURIComponent(myUploadToken)}`;
@@ -551,9 +551,8 @@ function attachmentTooLarge(file) {
   if (file && file.size > limit) {
     const sizeMB = (file.size / 1024 / 1024).toFixed(1);
     const limitMB = Math.round(limit / 1024 / 1024);
-    addSystemMessage(privateConversationNow()
-      ? `"${file.name}" is ${sizeMB} MB. Files in a private conversation can be up to ${limitMB} MB for your role on this server. An admin can change that in Server Settings > Roles.`
-      : `"${file.name}" is ${sizeMB} MB, over your ${limitMB} MB limit on this server. An admin can raise it in Server Settings > Roles.`);
+    addSystemMessage(i18n.t(privateConversationNow() ? 'chat.upload_web.too_large_private' : 'chat.upload_web.too_large',
+      { file: file.name, size: sizeMB, limit: limitMB }));
     return true;
   }
   return false;
@@ -667,12 +666,6 @@ function acceptsFilesKnown(key) {
   return { value: known.accepts_files, friend, shown };
 }
 
-// The attach step's title and its two parts' titles (the desktop app's "Send a file",
-// src/gui/pages/chat/attach_step.rs).
-const ATTACH_STEP_TITLE = 'Send a file';
-const ATTACH_STEP_FILE = 'The file';
-const ATTACH_STEP_DETAILS = 'Hidden details';
-
 /**
  * The attach step: the file (its type's badge, its name and size: "The file", blue), what is hidden
  * in it, the switch and its lines ("Hidden details", green), then the lines about the person it
@@ -697,8 +690,9 @@ function showAttachStep(o) {
     overlay.style.zIndex = 'var(--z-shade)';
     const card = mk('div', 'profile-modal attach-step');
     card.setAttribute('role', 'dialog');
-    card.setAttribute('aria-label', ATTACH_STEP_TITLE);
-    card.appendChild(mk('h3', 'attach-step-heading', ATTACH_STEP_TITLE));
+    // The step's title and its two parts' titles are the desktop app's (src/gui/pages/chat/attach_step.rs).
+    card.setAttribute('aria-label', keepT('chat.attach_step.title'));
+    card.appendChild(mk('h3', 'attach-step-heading', keepT('chat.attach_step.title')));
     // Two parts in the chat sidebar's colours, darker (/shared/tint-section.css, 2026-10-17; the
     // desktop app's "Send a file", gui/widgets/tint_section.rs): the file, and what is hidden in it.
     const section = (tint, title) => {
@@ -707,7 +701,7 @@ function showAttachStep(o) {
       card.appendChild(s);
       return s;
     };
-    const fileSection = section('blue', ATTACH_STEP_FILE);
+    const fileSection = section('blue', keepT('chat.attach_step.the_file'));
     const sizeMB = (Number(o.file.size) || 0) / 1024 / 1024;
     const fileRow = mk('div', 'attach-step-file');
     // Its type, just before its name, always (app.js fileBadgeFill): by its name now, then from its
@@ -748,7 +742,7 @@ function showAttachStep(o) {
         }
       } catch (e) { /* not readable: its name's badge stays */ }
     }
-    const details = section('green', ATTACH_STEP_DETAILS);
+    const details = section('green', keepT('chat.attach_step.hidden_details'));
     // At phone size a new picture is made: none of its hidden details go with it.
     const goneLine = o.pic ? details.appendChild(mk('p', 'attach-step-gone', keepT('attach_shrink.details_gone'))) : null;
     if (o.clean.summary) {
@@ -845,7 +839,7 @@ function showAttachStep(o) {
 async function prepareAttachment(file, where, opts) {
   const C = window.HosUploadClean;
   if (!C) {
-    addSystemMessage('The file was not sent: this page could not load its file checker. Reload the page and try again.');
+    addSystemMessage(i18n.t('chat.upload_web.no_checker'));
     return null;
   }
   const storage = attachStorage();
@@ -937,7 +931,7 @@ async function uploadImage(file) {
   if (attachmentTooLarge(pic ? pic.file : file)) return null;
   // The file's name goes to the server with it: never my recovery phrase
   // (step F, chat-warnings.js).
-  if (typeof recoveryPhraseGuardStops === 'function' && await recoveryPhraseGuardStops(file && file.name, 'The file was not sent.')) return null;
+  if (typeof recoveryPhraseGuardStops === 'function' && await recoveryPhraseGuardStops(file && file.name, i18n.t('upload_keep.not_sent'))) return null;
   // Cleaned on this device first (part 1); a file that could not be checked goes to a room only
   // on the person's "Send anyway", as it is, with their signed choice (BUG-260).
   const ready = await prepareAttachment(file, '', { pic });
@@ -949,7 +943,7 @@ async function uploadImage(file) {
 /** Upload `ready` (prepareAttachment's answer for `file`) to the room; its URL, or null. */
 async function uploadPrepared(file, ready) {
   const indicator = document.getElementById('upload-indicator');
-  indicator.textContent = `Uploading ${file.name}…`;
+  indicator.textContent = i18n.t('chat.upload_web.uploading', { file: file.name });
   indicator.style.display = 'block';
 
   try {
@@ -1003,19 +997,19 @@ async function uploadPrepared(file, ready) {
         // The server says the person's own limit in its words (2026-10-10);
         // a refusal from in front of it (an HTML page) gets plain words here.
         const sizeMB = (file.size / 1024 / 1024).toFixed(1);
-        friendly = text.includes('your limit on this server') ? null : `"${file.name}" (${sizeMB} MB) is too large for this server.`;
+        friendly = text.includes('your limit on this server') ? null : i18n.t('chat.upload_web.too_large_server', { file: file.name, size: sizeMB });
       } else if (text.includes('Unsupported')) {
-        friendly = `File type not allowed. Supported: images (png, jpg, gif, webp), documents (pdf, txt), audio (mp3, ogg, wav), video (mp4, webm).`;
+        friendly = i18n.t('chat.upload_web.type_not_allowed');
       }
-      if (friendly === null) addServerMessage(`Upload failed: ${text}`);
-      else addSystemMessage(`Upload failed: ${friendly}`);
+      if (friendly === null) addServerMessage(i18n.t('chat.upload_web.failed', { why: text }));
+      else addSystemMessage(i18n.t('chat.upload_web.failed', { why: friendly }));
       return null;
     }
 
     const data = await resp.json();
     return data.url;
   } catch (e) {
-    addSystemMessage(`Upload failed: ${e.message}`);
+    addSystemMessage(i18n.t('chat.upload_web.failed', { why: e.message }));
     return null;
   } finally {
     indicator.style.display = 'none';
@@ -1055,9 +1049,7 @@ function conversationNow() {
 
 /** What is said when the person leaves a conversation while files chosen for it are still to go. */
 function leftBeforeTheRest(n) {
-  return n === 1
-    ? 'The last file you chose was not sent, because you left the conversation it was for.'
-    : 'The last ' + n + ' files you chose were not sent, because you left the conversation they were for.';
+  return i18n.tn('chat.attach_send.left_before_the_rest', n);
 }
 
 /**
@@ -1120,7 +1112,7 @@ async function sendEncryptedAttachment(file) {
   if (attachmentTooLarge(pic ? pic.file : file)) return;
   // The file's name rides in the sealed message: never my recovery phrase
   // (step F, chat-warnings.js).
-  if (typeof recoveryPhraseGuardStops === 'function' && await recoveryPhraseGuardStops(file && file.name, 'The file was not sent.')) return;
+  if (typeof recoveryPhraseGuardStops === 'function' && await recoveryPhraseGuardStops(file && file.name, i18n.t('upload_keep.not_sent'))) return;
   // A group without its key yet cannot take the message: upload nothing.
   if (target.startsWith('group:') && !(typeof window.p2pGroupCanSend === 'function' && window.p2pGroupCanSend())) return;
   // The scratch pad keeps the marker (the file's key) in the encrypted DM
@@ -1138,13 +1130,13 @@ async function sendEncryptedAttachment(file) {
   const ready = await prepareAttachment(file, target, { pic });
   if (!ready) return;
   if (privateConversationNow() !== target) {
-    addSystemMessage('The file was not sent because another conversation was opened while it was being prepared.');
+    addSystemMessage(i18n.t('chat.upload_web.left_while_preparing'));
     return;
   }
   const sending = ready.file;
   const indicator = document.getElementById('upload-indicator');
   try {
-    if (indicator) { indicator.textContent = `Encrypting ${file.name}…`; indicator.style.display = 'block'; }
+    if (indicator) { indicator.textContent = i18n.t('chat.upload_web.encrypting', { file: file.name }); indicator.style.display = 'block'; }
     // WebCrypto's AES-GCM takes the whole file and gives the whole ciphertext, so while it
     // encrypts the page holds both. After that only one copy is kept at a time (round 3,
     // review 7): the plain bytes are let go before the upload, and the ciphertext once the
@@ -1152,14 +1144,14 @@ async function sendEncryptedAttachment(file) {
     let bytes = new Uint8Array(await sending.arrayBuffer());
     const enc = await pqEncryptFile(bytes);
     bytes = null;
-    if (indicator) indicator.textContent = `Uploading ${file.name}…`;
+    if (indicator) indicator.textContent = i18n.t('chat.upload_web.uploading', { file: file.name });
     const uploadBase = `${uploadBase0}&encrypted=1`;
     const sealed = new Blob([enc.cipherBytes], { type: 'application/octet-stream' });
     enc.cipherBytes = null;
     const fd = new FormData();
     fd.append('file', sealed, 'attachment.enc');
     const resp = await uploadPost(uploadBase, fd, (f) => { if (indicator) indicator.textContent = uploadingWords(file.name, f); });
-    if (!resp.ok) { addServerMessage(`Upload failed: ${await resp.text()}`); return; } // the server's words, marked (H1 (c))
+    if (!resp.ok) { addServerMessage(i18n.t('chat.upload_web.failed', { why: await resp.text() })); return; } // the server's words, marked (H1 (c))
     const data = await resp.json();
     // The fields in the desktop app's order (src/net/dm_pq.rs DmAttachment), so both apps build
     // the same marker; `unchecked` only when its sender's app could not check it and the person
@@ -1177,7 +1169,7 @@ async function sendEncryptedAttachment(file) {
     const marker = pqBuildFileMarker(meta);
     // Another conversation opened while it uploaded: it is not sent there.
     if (privateConversationNow() !== target) {
-      addSystemMessage('The file was not sent because another conversation was opened while it uploaded.');
+      addSystemMessage(i18n.t('chat.upload_web.left_while_uploading'));
       return;
     }
     // The scratch pad keeps the marker here and sends nothing.
@@ -1189,7 +1181,7 @@ async function sendEncryptedAttachment(file) {
     // group's encrypted message (chat-ui.js sendComposedContent).
     await window.sendComposedContent(marker);
   } catch (e) {
-    addSystemMessage(`Encrypted upload failed: ${e && e.message}`);
+    addSystemMessage(i18n.t('chat.upload_web.failed_encrypted', { why: e && e.message }));
   } finally {
     if (indicator) indicator.style.display = 'none';
   }
@@ -1232,8 +1224,6 @@ document.getElementById('msg-input').addEventListener('paste', async (e) => {
 // Where a drop would do nothing, the overlay says "Files cannot be dropped here." and why, and the
 // drop does nothing. A dragged link or text is left to the browser.
 
-/** Why a file cannot be dropped while this server has not signed you in (or the connection is down). */
-const DROP_NOT_SIGNED_IN = 'This server has not finished signing you in yet. Try again in a moment.';
 
 /**
  * The channel a drop now would upload for and post in: {id, name, postable} when one of this
@@ -1282,11 +1272,12 @@ function chatDropDecision() {
   const channel = dropChannelNow();
   if (channel && window.HosUploadWindow) {
     // The upload window signs in to this server itself; it needs the identity this browser keeps.
-    if (!myKey) return { take: false, reason: DROP_NOT_SIGNED_IN };
+    // This server has not signed you in (or the connection is down).
+    if (!myKey) return { take: false, reason: i18n.t('chat.upload_web.drop_not_signed_in') };
     return { take: true, line: channel.postable ? D.uploadAndPostIn(channel.name) : D.WORDS.uploadToFiles };
   }
   const signedIn = identityConfirmed && !!myUploadToken && typeof ws !== 'undefined' && ws && ws.readyState === 1;
-  if (!signedIn) return { take: false, reason: DROP_NOT_SIGNED_IN };
+  if (!signedIn) return { take: false, reason: i18n.t('chat.upload_web.drop_not_signed_in') };
   const where = privateConversationNow();
   // "Show the attach button in private conversations" turned off: its own words (Files in messages).
   if ((where.startsWith('dm:') || where.startsWith('group:')) && !attachInPrivateAllowed()) {
@@ -1385,7 +1376,7 @@ function openThreadPanel(fromKey, timestamp, author, body) {
   const messagesDiv = document.getElementById('thread-panel-messages');
   messagesDiv.innerHTML = '';
   putThreadMessage(messagesDiv, { from: fromKey, author, timestamp: currentThread.timestamp, body, parent: true });
-  threadNote(messagesDiv, 'Loading replies...', 'font-size:0.72rem;color:var(--text-muted);margin-bottom:var(--space-md);');
+  threadNote(messagesDiv, i18n.t('chat.thread_web.loading'), 'font-size:0.72rem;color:var(--text-muted);margin-bottom:var(--space-md);');
   // Request thread from server.
   if (ws && ws.readyState === WebSocket.OPEN) {
     ws.send(JSON.stringify({ type: 'thread_request', from: fromKey, timestamp: Number(timestamp) }));
@@ -1408,10 +1399,10 @@ function renderThreadMessages(messages) {
   const t = currentThread;
   putThreadMessage(messagesDiv, { from: t.from, author: t.author, timestamp: t.timestamp, body: t.body, parent: true });
   if (messages.length === 0) {
-    threadNote(messagesDiv, 'No replies yet. Be the first!', 'font-size:0.8rem;color:var(--text-muted);padding:var(--space-md);', 'thread-none');
+    threadNote(messagesDiv, i18n.t('chat.thread_web.none'), 'font-size:0.8rem;color:var(--text-muted);padding:var(--space-md);', 'thread-none');
   } else {
     for (const m of messages) {
-      putThreadMessage(messagesDiv, { from: m.from, author: m.from_name || 'Unknown', timestamp: m.timestamp, body: m.content });
+      putThreadMessage(messagesDiv, { from: m.from, author: m.from_name || i18n.t('chat.thread_web.unknown'), timestamp: m.timestamp, body: m.content });
     }
   }
   messagesDiv.scrollTop = messagesDiv.scrollHeight;
@@ -1491,14 +1482,14 @@ function updateThreadBadge(parentFrom, parentTimestamp) {
     const text = badge.textContent;
     const match = text.match(/(\d+)/);
     const count = match ? parseInt(match[1]) + 1 : 1;
-    badge.innerHTML = `${hosIcon('chat', 16)} ${count} ${count === 1 ? 'reply' : 'replies'}`;
+    badge.innerHTML = hosIcon('chat', 16) + ' ' + esc(i18n.tn('chat.thread_web.replies', count));
   } else {
     // Create new badge.
     badge = document.createElement('div');
     badge.className = 'thread-badge';
     badge.dataset.threadFrom = parentFrom;
     badge.dataset.threadTs = parentTimestamp;
-    badge.innerHTML = hosIcon('chat', 16) + ' 1 reply';
+    badge.innerHTML = hosIcon('chat', 16) + ' ' + esc(i18n.tn('chat.thread_web.replies', 1));
     badge.addEventListener('click', (e) => {
       e.stopPropagation();
       // Find parent message content: the words it was drawn from (a Media item's address
@@ -1506,7 +1497,7 @@ function updateThreadBadge(parentFrom, parentTimestamp) {
       const bodyEl = parentEl.querySelector('.body');
       const authorEl = parentEl.querySelector('.author');
       const written = threadParentWords.get(parentEl);
-      openThreadPanel(parentFrom, parentTimestamp, authorEl ? authorEl.textContent : 'Unknown', typeof written === 'string' ? written : (bodyEl ? bodyEl.textContent : ''));
+      openThreadPanel(parentFrom, parentTimestamp, authorEl ? authorEl.textContent : i18n.t('chat.thread_web.unknown'), typeof written === 'string' ? written : (bodyEl ? bodyEl.textContent : ''));
     });
     const actions = parentEl.querySelector('.msg-actions');
     if (actions) parentEl.insertBefore(badge, actions);

@@ -21,8 +21,10 @@ function timestampPillHTML(opts) {
   opts = opts || {};
   const time = opts.time || '';
   const when = opts.iso ? ' datetime="' + opts.iso + '"' : '';
+  // A line is drawn even where the page's words have not loaded (BUG-590): the button then has only its Þ.
+  const thornName = window.i18n ? i18n.html('chat.message_menu.reply_or_react') : '';
   const thorn = opts.thorn
-    ? '<button type="button" class="ts-thorn" aria-haspopup="true" aria-expanded="false" aria-label="Reply or react" data-no-tip>Þ</button>'
+    ? '<button type="button" class="ts-thorn" aria-haspopup="true" aria-expanded="false" aria-label="' + thornName + '" data-no-tip>Þ</button>'
     : '';
   const extra = opts.extra || '';
   return '<span class="ts-pill"><time class="ts-time"' + when + '>' + time + '</time>' + thorn + extra + (opts.reactionsHtml || '') + '</span>';
@@ -95,9 +97,10 @@ function reactionBadgesHTML(reactions, o) {
     const shown = keys.filter((k) => !(o.hidden && o.hidden(k))).length;
     if (shown === 0) return '';
     const mine = keys.includes(o.myKey);
+    const label = mine && window.i18n ? i18n.t('chat.message_menu.reaction_yours', { emoji, n: shown }) : emoji + ' ' + shown;
     return '<button type="button" class="reaction-badge' + (mine ? ' mine' : '') + '"'
       + ' data-target-from="' + esc(o.from) + '" data-target-ts="' + o.ts + '" data-emoji="' + esc(emoji) + '"'
-      + ' aria-pressed="' + mine + '" aria-label="' + esc(emoji) + ' ' + shown + (mine ? ', yours' : '') + '" data-no-tip>'
+      + ' aria-pressed="' + mine + '" aria-label="' + esc(label) + '" data-no-tip>'
       + esc(emoji) + '<span class="count">' + shown + '</span></button>';
   }).join('');
 }

@@ -278,6 +278,7 @@ function anything() {
       if (prop === Symbol.toPrimitive) return () => "";
       if (prop === Symbol.iterator) return function* () {};
       if (prop === "then") return undefined;
+      if (prop === "firstChild") return null; // nothing inside: i18n.fill empties an element first
       if (prop === "length") return 0;
       return anything();
     },
@@ -379,6 +380,7 @@ function fakeDom(state) {
     const p = new Proxy(own, {
       get(t, prop) {
         if (prop === "then") return undefined;
+        if (prop === "firstChild") return null; // nothing inside: i18n.fill empties an element first
         if (prop === "innerHTML") return "innerHTML" in t ? t.innerHTML : escapeText(t.textContent);
         if (prop in t) return t[prop];
         return anything();
@@ -715,6 +717,8 @@ async function loadChat(me, opts = {}) {
     vm.runInContext(src, ctx, { filename: rel });
   };
   // In index.html's order.
+  run("shared/i18n-en.js");
+  run("shared/i18n.js");
   run("shared/safe-markup.js"); // as the pages load it in their <head> (hosArg, hosNum, hosOn; 2026-11-20)
   run("shared/events.js");
   run("shared/roles.js"); // who counts as an admin, as web/chat/index.html loads it before app.js (BUG-332)
@@ -891,6 +895,9 @@ function opened(put) {
   return { sealedTo: unb64(env.ek_ct_b64), inner: JSON.parse(unb64(env.ct_b64)) };
 }
 
+/** The page's own words for a key (web/shared/i18n.js over the English of data/i18n/en.json). */
+const wordsOf = (page, key, vars) => page.ctx.i18n.t(key, vars);
+
 /** No frame on the socket and nothing posted carries this address in the clear. */
 function addressNowhereInTheClear(page, url) {
   assert.ok(!page.sock.raw.some((r) => r.includes(url)), "the upload's address is in no frame on the socket");
@@ -922,7 +929,7 @@ test("the failure line and the marker are 10k's", async () => {
   assert.ok(TEN_K.includes("`[[hum:file:v1]]` marker"), "and the marker");
   assert.ok(TEN_K.includes("`encrypted=1`"), "and the upload's flag");
   const page = await loadChat((await fixture()).ann);
-  assert.equal(page.fn("PRIVATE_FILE_FAILED"), FAILED, "the page says 10k's line");
+  assert.equal(wordsOf(page, "chat.attach_view.cannot_open"), FAILED, "the page says 10k's line");
   assert.equal(page.fn("FILE_MARKER"), FILE_MARKER, "and builds 10k's marker");
 });
 
@@ -2553,8 +2560,8 @@ test("files: a video cut before its movie is asked about in a room (\"Don't send
   let p = stepParts(attachStep(page));
   assert.equal(p.send.disabled, false, "Send anyway is offered");
   assert.equal(p.send.textContent, UC.WORDS.sendAnyway);
-  assert.equal(p.said.textContent, UC.askWords("mp4"), "the question: " + p.said.textContent);
-  assert.equal(p.cancel.textContent, "upload_keep.dont_send", "and \"Don't send\"");
+  assert.equal(p.said.textContent, wordsOf(page, "upload_keep.question_video"), "the question: " + p.said.textContent);
+  assert.equal(p.cancel.textContent, wordsOf(page, "upload_keep.dont_send"), "and \"Don't send\"");
   const buttons = everyUnder(attachStep(page)).filter((e) => e.dataset && (e.dataset.attachStep === "send" || e.dataset.attachStep === "cancel"));
   assert.deepEqual(buttons.map((b) => b.dataset.attachStep), ["cancel", "send"], "\"Don't send\" first");
   await press(page, going, "cancel");
@@ -2622,7 +2629,7 @@ test("files: a HEIC photo, which the website cannot clean yet: to a room it is a
   const page = await loadChat(fx.ann);
   const room = await pickToStep(page, heicPhoto());
   const r = stepParts(attachStep(page));
-  assert.equal(r.said.textContent, "upload_keep.question_heif", "in a room, its own question first, by key");
+  assert.equal(r.said.textContent, wordsOf(page, "upload_keep.question_heif"), "in a room, its own question first, by key");
   assert.equal(page.uploads.length, 0, "nothing sent before the answer");
   await press(page, room.going, "send");
   assert.equal(page.uploads.length, 1, "Send anyway: sent to the room's server, which cleans HEIC photos itself");
@@ -2985,13 +2992,15 @@ test("profile: a card shows every link, the friends-only ones marked, and Stream
   for (const url of ["https://www.twitch.tv/ben", "https://example.org/ben", "https://www.facebook.com/ben"]) {
     assert.ok(html.includes('href="' + url + '" target="_blank" rel="noopener noreferrer"'), "the link to " + url + " opens in a new tab");
   }
-  assert.ok(html.includes("profile_links.kept_for_friends"), "a friends-only link is marked kept for friends");
-  assert.ok(html.includes("profile_links.live_now") && html.includes("profile_links.watch_on"), "Streaming live now, with Watch on");
-  assert.equal((html.match(/profile_links\.watch_on/g) || []).length, 1, "one Watch on per stream link");
-  assert.ok(html.indexOf("profile_links.kept_for_friends") > html.indexOf("https://example.org/ben"), "public links first");
+  const [friendsOnly, liveNow, badge] = ["kept_for_friends", "live_now", "badge"].map((k) => escHtml(wordsOf(page, "profile_links." + k)));
+  const watchOn = escHtml(wordsOf(page, "profile_links.watch_on", { site: "" })).trim();
+  assert.ok(html.includes(friendsOnly), "a friends-only link is marked kept for friends");
+  assert.ok(html.includes(liveNow) && html.includes(watchOn), "Streaming live now, with Watch on");
+  assert.equal(html.split(watchOn).length - 1, 1, "one Watch on per stream link");
+  assert.ok(html.indexOf(friendsOnly) > html.indexOf("https://example.org/ben"), "public links first");
 
   show("Ben", fx.ben.key, { socials: JSON.stringify({ links: [{ url: "https://www.twitch.tv/ben", stream: true }], live: now - 13 * 3600 * 1000 }) });
-  assert.ok(!page.el("view-profile-content").innerHTML.includes("profile_links.live_now"), "a live time 13 hours old shows no badge");
+  assert.ok(!page.el("view-profile-content").innerHTML.includes(liveNow), "a live time 13 hours old shows no badge");
 
   show("Cy", fx.cy.key, { bio: "hi", socials: '{"github":"cy","twitter":"cy"}' });
   assert.ok(!/github|twitter/.test(page.el("view-profile-content").innerHTML), "a set in the old shape shows nothing");
@@ -3005,7 +3014,7 @@ test("profile: a card shows every link, the friends-only ones marked, and Stream
   ]);
   assert.equal(page.fn("peerData")[fx.ben.key].streaming_live, true, "Ben is live");
   assert.equal(page.fn("peerData")[fx.cy.key].streaming_live, false, "Cy's live time is over 12 hours old");
-  assert.ok(page.fn("streamingBadge")(true).includes("profile_links.badge"), "the LIVE badge in en.json's word");
+  assert.ok(page.fn("streamingBadge")(true).includes(">" + badge + "<"), "the LIVE badge in en.json's word");
 });
 
 test("files: a DM to someone who accepts files only from friends says so in the attach step; their profile is asked for once", async () => {
@@ -4153,14 +4162,6 @@ test("voice messages: held and let go in a DM, the browser's own packets go encr
 test("voice messages: a friend's is a player that fetches nothing until Play, then plays the very file; one not accepted asks first", async () => {
   const fx = await fixture();
   const page = await loadChat(fx.ann, { playsOgg: true });
-  // The words, from data/i18n/en.json (this page loads no i18n.js): the player names its sender.
-  const words = JSON.parse(fs.readFileSync(path.join(ROOT, "data", "i18n", "en.json"), "utf8"));
-  const word = (key) => key.split(".").reduce((o, p) => (o && typeof o === "object" ? o[p] : undefined), words);
-  page.ctx.i18n = {
-    t: (key, vars) => (typeof word(key) === "string" ? word(key).replace(/\{\{(\w+)\}\}/g, (m, v) => (vars && v in vars ? String(vars[v]) : m)) : key),
-    has: (key) => typeof word(key) === "string",
-    hint() {},
-  };
   befriend(page, fx.ben.key);
   const s = await seal(VOICE_OGG);
   page.files.set("/uploads/voice-ben.enc", s.ct);
@@ -4181,7 +4182,7 @@ test("voice messages: a friend's is a player that fetches nothing until Play, th
   assert.equal(gets(page, "/uploads/voice-ben.enc"), 1, "Play fetched it once");
   const blob = [...page.blobs.values()].find((b) => b.type === "audio/ogg");
   assert.ok(sameBytes(new Uint8Array(await blob.arrayBuffer()), VOICE_OGG), "the very file, opened with the marker's key");
-  assert.equal(page.fn("dmSafePreview")(marker), word("chat.preview_voice_message"), "a DM list preview says a voice message, never the marker");
+  assert.equal(page.fn("dmSafePreview")(marker), wordsOf(page, "chat.preview_voice_message"), "a DM list preview says a voice message, never the marker");
 
   // Cy is no friend: under the default "friends" it asks first and fetches nothing.
   const s2 = await seal(VOICE_OGG);

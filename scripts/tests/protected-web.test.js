@@ -180,6 +180,7 @@ function anything() {
       if (prop === Symbol.toPrimitive) return () => "";
       if (prop === Symbol.iterator) return function* () {};
       if (prop === "then") return undefined;
+      if (prop === "firstChild") return null; // nothing inside: i18n.fill empties an element first
       if (prop === "length") return 0;
       return anything();
     },
@@ -222,6 +223,7 @@ function fakeDom(state) {
     const p = new Proxy(own, {
       get(t, prop) {
         if (prop === "then") return undefined;
+        if (prop === "firstChild") return null; // nothing inside: i18n.fill empties an element first
         if (prop === "innerHTML") return "innerHTML" in t ? t.innerHTML : escapeText(t.textContent);
         if (prop in t) return t[prop];
         return anything();
@@ -454,9 +456,6 @@ async function loadChat(opts = {}) {
   };
   ctx.window = ctx;
   ctx.self = ctx;
-  // The words, by key (web/shared/i18n.js stands here as its key and values): app.js's server
-  // lines and chat-social.js's friend-code lines ask for theirs (the owner branch's seventh review).
-  if (!ctx.i18n) ctx.i18n = { t: (k, v) => k + (v ? ' ' + JSON.stringify(v) : ''), hint() {}, fill(el, k) { el.textContent = k; return el; } };
   const modules = fakeGroupModules();
   ctx.__testImport = async (spec) => {
     if (!modules[spec]) throw new Error("no module " + spec);
@@ -469,6 +468,8 @@ async function loadChat(opts = {}) {
     vm.runInContext(src, ctx, { filename: rel });
   };
   // In index.html's order.
+  run("shared/i18n-en.js");
+  run("shared/i18n.js");
   run("shared/safe-markup.js"); // as the pages load it in their <head> (hosArg, hosNum, hosOn; 2026-11-20)
   run("shared/events.js");
   run("shared/roles.js"); // who counts as an admin, as web/chat/index.html loads it before app.js (BUG-332)
@@ -1558,7 +1559,8 @@ async function reopenGuide(chat) {
   chat.ctx.buildStep = buildStep;
   chat.ctx.generateMnemonic = generateMnemonic;
   assert.ok(built.length > 0, "the guide opened");
-  return { first: built[0], generated, step1: buildStep(1, built[0].mnemonic, built[0].locked) };
+  const phraseStep = chat.fn("onboardSteps")().indexOf(chat.fn("step1")); // after the language, where it is offered
+  return { first: built[0], generated, step1: buildStep(phraseStep, built[0].mnemonic, built[0].locked) };
 }
 
 test("showing the recovery phrase from the chat needs the PIN while it is on, and is free while off", async () => {
