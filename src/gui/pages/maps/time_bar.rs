@@ -12,10 +12,6 @@ use crate::gui::GuiState;
 
 // ─────────────────────── Time controls (v0.208.0) ───────────────────────────
 
-/// J2000.0 epoch in seconds since the UNIX epoch (1970-01-01 00:00 UTC).
-/// J2000 = 2000-01-01 12:00:00 UTC = UNIX time 946,728,000.
-const J2000_UNIX_SECONDS: f64 = 946_728_000.0;
-
 #[cfg(test)]
 thread_local! {
     /// Test-only stand-in for the wall clock. The page opens on TODAY's sky,
@@ -39,18 +35,14 @@ pub(crate) fn current_real_time_seconds_since_j2000() -> f64 {
     if let Some(t) = TEST_NOW_SINCE_J2000.with(|c| c.get()) {
         return t;
     }
-    let unix = std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map(|d| d.as_secs_f64())
-        .unwrap_or(0.0);
-    unix - J2000_UNIX_SECONDS
+    humanity_core::cosmos::real_sky_seconds()
 }
 
 /// Format a sim_time (seconds since J2000) as "YYYY-MM-DD HH:MM UTC".
 /// Uses Howard Hinnant's days-from-civil algorithm — works for any
 /// proleptic-Gregorian year, no external date library required.
 pub(super) fn format_sim_time(sim_time_seconds: f64) -> String {
-    let unix = sim_time_seconds + J2000_UNIX_SECONDS;
+    let unix = sim_time_seconds + humanity_core::cosmos::J2000_UNIX_S;
     let unix_i = unix.floor() as i64;
     let days = unix_i.div_euclid(86_400);
     let secs_in_day = unix_i.rem_euclid(86_400);

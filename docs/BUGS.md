@@ -10773,12 +10773,13 @@ does something: optical fibre with the fibre machine (ore-to-parts.md rung 4), e
 - **Fix**: it measures from the player's feet that BUG-664 publishes (`ai::PLAYER_FEET_KEY`), to the creature's feet.
 - **Test**: `an_ability_reaches_from_where_the_player_is`, red with the old measure.
 
-## BUG-666: the Moon's test spot is called sunlit, and is in the dark half of every month (OPEN, found 2026-12-22)
+## BUG-666: the Moon's test spot is called sunlit, and is in the dark half of every month (FIXED 2026-12-22, found 2026-12-22)
 
 - **Found**: by the bug lane, booting for BUG-583. `moon-surface-200m` came back with black ground under the stars. Not reported by a person.
 - **Cause**: the Moon turns by the real date (since the work after BUG-211, 2026-10-21), so a fixed longitude has two weeks of day and two of night. On 2026-12-22, near full Moon, longitudes -150 (the vantage's) and 120 were black, and 30 was lit and looked right; all at the same `"time": 10.2`, which sets the game clock and so turns the Earth, not the Moon (`src/engine/ipc.rs`, "Optional \"time\"").
-- **What it costs**: for half of each month the sweep's picture shows nothing of the Moon's ground, and its frame cost is a night's. No player sees a fault: the night is right.
-- **Where to look**: `tests/visual/vantages.json` and `camera_request` in `src/engine/ipc.rs`. Either let a vantage name the date it is taken on, for the Sun and the Moon alike, or let `"time"` on a body other than the Earth move to the longitude where it is that hour now (other ground each day, so its costs could not be compared).
+- **What it cost**: for half of each month the sweep's picture showed nothing of the Moon's ground, and its frame cost was a night's. No player saw a fault: the night is right.
+- **Fix**: a view can name its day: showcase `"sky_date":"2026-12-02"` holds the Sun, the Moon and the planets as they stand at midnight UTC of that day, `"auto"` is the real date, and the rigs release it between views (`scripts/lib/showcase-pins.js`). `moon-surface-200m` names a day when the Sun stands about 40 degrees up. The pin is read in one place, `frame_clock`, because nothing else reads the computer's clock for the sky any more: eight places in the engine each worked out "seconds since 2000" again, a few milliseconds after the frame had, and now read the frame's own clock.
+- **Tests**: `a_view_of_another_worlds_ground_is_taken_by_day` and `a_sky_date_is_read_as_midnight_utc` (`src/engine/planet_build.rs`), and "the sky's date is released to the real one" (`scripts/tests/showcase-pins.test.js`).
 
 ## BUG-667: your own swing reached a creature through a wall or a shut door (FIXED 2026-12-22, found 2026-12-22)
 

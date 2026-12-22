@@ -27,6 +27,12 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-22, a view of the Moon's ground names its day (BUG-666)
+
+For developers only: showcase `sky_date` (`YYYY-MM-DD` or `auto`) holds the sky at a day, and a vantage of the ground on
+another world must name one. Updated in the commit: BUGS.md, frame-loop.md, visual-and-perf-sweeps.md. Out of date:
+nothing known.
+
 ### 2026-12-22, weapons, armor and ammunition are made at home
 
 What a person sees: every weapon, piece of armor and round has a recipe. One of a single metal or plastic is on a

@@ -323,11 +323,7 @@ pub(crate) fn sun_occlusion_factor(state: &EngineState) -> f32 {
             state.camera.position.y as f64,
             state.camera.position.z as f64,
         );
-    let sim_t = std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map(|d| d.as_secs_f64())
-        .unwrap_or(0.0)
-        - 946_728_000.0;
+    let sim_t = state.clock.sim_epoch_s; // the frame's clock (frame_sim::FrameClock)
     let earth_helio = humanity_core::cosmos::find_body("earth")
         .map(|e| humanity_core::cosmos::body_world_position_3d_au(e, sim_t))
         .unwrap_or(glam::DVec3::ZERO);
@@ -702,11 +698,7 @@ pub(crate) fn save_location_bookmark(state: &mut EngineState) {
     let vantage = state.ship_world_pos + cam_local;
     let f = state.camera.forward();
     let fwd_world = glam::DVec3::new(f.x as f64, f.y as f64, f.z as f64);
-    let sim_t = std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map(|d| d.as_secs_f64())
-        .unwrap_or(0.0)
-        - 946_728_000.0;
+    let sim_t = state.clock.sim_epoch_s; // the frame's clock (frame_sim::FrameClock)
     let earth_helio_au = humanity_core::cosmos::find_body("earth")
         .map(|e| humanity_core::cosmos::body_world_position_3d_au(e, sim_t))
         .unwrap_or(glam::DVec3::ZERO);
@@ -830,11 +822,7 @@ pub(crate) fn restore_location_bookmark(state: &mut EngineState, v: &serde_json:
         fail(format!("bookmark {want} has malformed anchor/fwd"));
         return true;
     };
-    let sim_t = std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map(|d| d.as_secs_f64())
-        .unwrap_or(0.0)
-        - 946_728_000.0;
+    let sim_t = state.clock.sim_epoch_s; // the frame's clock (frame_sim::FrameClock)
     let earth_helio_au = humanity_core::cosmos::find_body("earth")
         .map(|e| humanity_core::cosmos::body_world_position_3d_au(e, sim_t))
         .unwrap_or(glam::DVec3::ZERO);

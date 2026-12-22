@@ -218,6 +218,16 @@ pub(crate) fn parse_showcase_pin(raw: &str) -> Option<ShowcasePin> {
     t.parse::<f32>().ok().filter(|v| v.is_finite()).map(ShowcasePin::Value)
 }
 
+/// What a showcase `sky_date` pin holds: `auto` releases it (`Some(None)`), a date is midnight UTC of
+/// that day in seconds since J2000.0. None for anything else.
+pub(crate) fn parse_sky_date(raw: &str) -> Option<Option<f64>> {
+    let t = raw.trim();
+    if t.eq_ignore_ascii_case("auto") {
+        return Some(None);
+    }
+    humanity_protocol::calendar::parse_date(t).map(|day| Some(day as f64 * 86_400.0 - humanity_core::cosmos::J2000_UNIX_S))
+}
+
 /// What a showcase `fov` pin holds: `auto` releases it (None), a number is
 /// the lens in vertical degrees, held between 10 (below that the frame is a
 /// telescope, and nothing in the world is built to be seen through one) and
@@ -1717,6 +1727,21 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
             None => log::warn!("Showcase: anim_clock \"{c}\" is not a number or \"auto\" - pin unchanged"),
         }
     }
+    // Optional "sky_date":"2026-12-08" holds the sky at midnight UTC of that day; "auto" hands it back
+    // to the real date (BUG-666). Every body but Earth is placed and turned by the real date, so a view
+    // of the Moon's ground at a fixed place has two weeks of day and two of night, and "time" (Earth's
+    // own turn) does not reach it. It holds the Sun's place on the star map and the season with it.
+    if let Some(d) = grab("sky_date") {
+        match parse_sky_date(&d) {
+            Some(pin) => {
+                state.sky_date_pin = pin;
+                // Now, not at the next frame: a camera request read in this same frame parks by it.
+                state.clock.sim_epoch_s = pin.unwrap_or_else(humanity_core::cosmos::real_sky_seconds);
+                log::info!("Showcase: sky_date -> {d}");
+            }
+            None => log::warn!("Showcase: sky_date \"{d}\" is not a date (2026-12-08) or \"auto\" - pin unchanged"),
+        }
+    }
     // Optional "sea":"0.8" pins the ocean sea state (0 = glassy calm,
     // 0.5 = ripples, 1 = storm chop + breaking crests) for dev shots;
     // "sea":"auto" returns control to the game weather's wind.
@@ -3048,12 +3073,7 @@ pub(crate) fn star_fades(state: &EngineState) -> crate::renderer::sky_frame::Sky
 /// rule for the live frame and every off-screen view, so a camera screen and
 /// the player can never see two different skies.
 pub(crate) fn sky_rotation(state: &EngineState) -> glam::Quat {
-    let days_since_j2000 = (std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map(|d| d.as_secs_f64())
-        .unwrap_or(0.0)
-        - 946_728_000.0)
-        / 86_400.0;
+    let days_since_j2000 = state.clock.sim_epoch_s / 86_400.0; // the frame's clock (frame_sim::FrameClock)
     let to_catalogue = crate::renderer::sky_frame::equatorial_to_world(state.sun_world_pos, days_since_j2000).inverse();
     (to_catalogue * humanity_ship::station::render_to_world_rot(state.station_ride, state.station_world_rot)).as_quat()
 }
@@ -4646,11 +4666,7 @@ pub(crate) fn poll_camera_request(state: &mut EngineState) {
     };
     // Same live sim time + Earth-relative frame as the Travel tool, so the
     // vantage matches where the body is drawn this frame.
-    let sim_t = std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map(|d| d.as_secs_f64())
-        .unwrap_or(0.0)
-        - 946_728_000.0;
+    let sim_t = state.clock.sim_epoch_s; // the frame's clock (frame_sim::FrameClock)
     let earth_helio_au = humanity_core::cosmos::find_body("earth")
         .map(|e| humanity_core::cosmos::body_world_position_3d_au(e, sim_t))
         .unwrap_or(glam::DVec3::ZERO);

@@ -98,7 +98,9 @@ The `RedrawRequested` arm (lib.rs, from line 1146 on 2026-12-11) does nothing wh
 hidden (a phone in the background). Otherwise it makes the frame's hand-off values (`frame_vars::FrameVars`), then
 calls the stages below in this order. The first stage, `frame_clock`, turns the wall clock into the
 frame's clock (`state.clock`, a `frame_sim::FrameClock`: `dt` capped at 0.1 s so a hitch cannot
-spiral, `clock_dt` uncapped, `raw_dt` for the counters only). Then `frame_step::run` runs the
+spiral, `clock_dt` uncapped, `raw_dt` for the counters only, and `sim_epoch_s`, the real date the Sun,
+the Moon and the planets are placed by: read here once a frame and nowhere else in the engine since
+2026-12-22, so a rig can hold it at a day with showcase `sky_date`). Then `frame_step::run` runs the
 simulation's step, whole. Everything after it draws the result or brings input for the next step.
 
 **The stage table.** One row per entry of `STAGES` in

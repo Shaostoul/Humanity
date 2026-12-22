@@ -1258,8 +1258,7 @@ mod body_rot_tests {
     fn the_moon_keeps_one_face_to_earth_whatever_the_hour() {
         let moon = humanity_core::cosmos::find_body("moon").expect("moon in sol.json");
         let earth = humanity_core::cosmos::find_body("earth").expect("earth in sol.json");
-        // 2026-10-21 00:00 UTC, seconds from J2000.
-        let t0 = 1_792_540_800.0 - 946_728_000.0;
+        let t0 = crate::engine::ipc::parse_sky_date("2026-10-21").flatten().expect("a date");
         let wrap = |d: f64| (d + 180.0).rem_euclid(360.0) - 180.0;
         let mut lon_sum = 0.0;
         let mut n = 0.0;
@@ -1289,6 +1288,54 @@ mod body_rot_tests {
         for spin in [0.0_f64, 1.0, 4.0] {
             let r = body_world_rot("earth", spin, t0 + 12_345.0);
             assert!((r * DVec3::X - DQuat::from_rotation_y(spin) * DVec3::X).length() < 1e-12, "Earth turns by its spin");
+        }
+    }
+}
+
+#[cfg(test)]
+mod view_day_tests {
+    use super::*;
+
+    /// A sweep's view of the ground on another world names the day it is taken on, and the Sun is up
+    /// there on that day (BUG-666): by the real date alone the Moon's view was black for half of each
+    /// month. The date is read by the pin's own reader, and the place turned as `camera_request` does.
+    ///
+    /// Seen red 2026-12-22 with the view's date taken out ("names no day (showcase sky_date), so it is dark
+    /// for half of each month") and with that day's own date ("the Sun stands -83 degrees up").
+    #[test]
+    fn a_view_of_another_worlds_ground_is_taken_by_day() {
+        let text = std::fs::read_to_string(concat!(env!("HUMANITY_REPO_ROOT"), "/tests/visual/vantages.json")).unwrap();
+        let all: serde_json::Value = serde_json::from_str(&text).unwrap();
+        let mut seen = 0;
+        for v in all["vantages"].as_array().unwrap() {
+            let cam = &v["camera"];
+            let (Some(body), Some(lat), Some(lon)) = (cam["body"].as_str(), cam["lat"].as_f64(), cam["lon"].as_f64()) else { continue };
+            if body == "earth" {
+                continue; // Earth's day is the game clock's, the view's own "time"
+            }
+            seen += 1;
+            let id = &v["id"];
+            let day = v["showcase"]["sky_date"].as_str().and_then(crate::engine::ipc::parse_sky_date).flatten();
+            let t = day.unwrap_or_else(|| panic!("{id} names no day (showcase sky_date), so it is dark for half of each month"));
+            let to_sun = -humanity_core::cosmos::body_world_position_3d_au(humanity_core::cosmos::find_body(body).unwrap(), t).normalize();
+            let up = body_world_rot(body, 0.0, t) * humanity_terrain::planet_heightmap::latlon_to_dir(lat as f32, lon as f32).as_dvec3();
+            let high = up.normalize().dot(to_sun).asin().to_degrees();
+            assert!((15.0..75.0).contains(&high), "{id}: the Sun stands {high:.0} degrees up, too low to light the ground or too high to shade a crater");
+        }
+        assert!(seen > 0, "the Moon's view is still in the list");
+    }
+
+    /// The pin's words: a date is midnight UTC of that day, "auto" lets go, and anything else changes nothing.
+    ///
+    /// Seen red 2026-12-22 with days counted from J2000's midnight: "J2000 is that day's noon".
+    #[test]
+    fn a_sky_date_is_read_as_midnight_utc() {
+        use crate::engine::ipc::parse_sky_date;
+        assert_eq!(parse_sky_date("2000-01-01"), Some(Some(-43_200.0)), "J2000 is that day's noon");
+        assert_eq!(parse_sky_date(" 2026-10-21 "), Some(Some(1_792_540_800.0 - 946_728_000.0)));
+        assert_eq!(parse_sky_date("auto"), Some(None));
+        for wrong in ["", "today", "2026-02-30", "2026-12", "10.2"] {
+            assert_eq!(parse_sky_date(wrong), None, "{wrong:?}");
         }
     }
 }

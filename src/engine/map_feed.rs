@@ -149,7 +149,7 @@ pub(crate) fn publish(state: &mut EngineState, vel: DVec3) {
         ship_world_pos: state.ship_world_pos,
         game_seconds,
         game_day_s,
-        sky_seconds: crate::gui::pages::maps::current_real_time_seconds_since_j2000(),
+        sky_seconds: state.clock.sim_epoch_s,
         world_loaded: state.world_loaded,
         level,
         room,

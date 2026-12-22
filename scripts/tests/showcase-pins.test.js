@@ -42,6 +42,12 @@ test("the bounced light detail pin is released to High", () => {
   assert.strictEqual(holdsStickyPin({ bounced_light_detail: "low" }), true, "a vantage on Low holds a sticky pin");
   assert.strictEqual(holdsStickyPin({ bounced_light_detail: "high" }), false, "high is the release, not a pin");
 });
+// The sky's date (2026-12-22, BUG-666): {"sky_date":"2026-12-08"} holds the Moon where it stood that day.
+// Unreleased, every view after it in a sweep would be taken under that day's Sun.
+test("the sky's date is released to the real one", () => {
+  assert.strictEqual(STICKY_PIN_RESETS.sky_date, "auto", `sky_date resets to auto: ${STICKY_PIN_RESETS.sky_date}`);
+  assert.strictEqual(holdsStickyPin({ sky_date: "2026-12-08" }), true, "a view that names a date holds a sticky pin");
+});
 // The HUD pin (2026-10-21): {"hud":"0"} hides the HUD and its crosshair dot for a sky capture
 // (the dot sat on the Moon in BUG-212's night frame and read as a point drawn on its face).
 // Unreleased, every vantage after it in a sweep would be captured with no HUD. Seen red
