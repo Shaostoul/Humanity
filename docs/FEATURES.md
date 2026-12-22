@@ -3747,8 +3747,17 @@ orbits, v0.647.0).
   the same Find and Directions, with a "From" choice since the web cannot know where you stand
   (`web/shared/ship-find.js`, from `data/maps/ship_find.json`, which the app writes:
   `the_web_ship_plan_finds_are_current`; `scripts/tests/ship-find-web.test.js` holds it to the
-  app's answers). Next rungs (Guide me, people, the rest of the ship, rail):
+  app's answers). Next rungs (people, the rest of the ship, rail):
   `docs/design/maps-zoom-to-anything.md`, increment 4.
+- **Guide me (Maps increment 4, rung 3, 2026-12-22).** A button on the Directions card that takes you
+  into the world and leads you there. A ring on the HUD stands on the way's next turn, with the
+  place's name, the metres left and what comes next ("Next: Lift down to Your home pod, 18 s"), and
+  the way lies on the floor as a thin line. It is worked out again at every step, so wandering off
+  finds a new way, and it ends with a notice when you are there. A crew member's "Show me the way"
+  is the same guide; the newest replaces the last, and "Stop showing the way" ends either. Code:
+  `src/engine/guide.rs`, `Guide` in `src/gui/state_types/maps.rs`, `crates/humanity-ship/src/route.rs`
+  (`next_turn`, `next_leg`, `go_on`); words `maps.find.guide*`, `talk.guide_*`. Proven on every push by
+  the headless walk's guided legs. The website has no world to be guided in, so it has none.
 
 ### Profile Page
 Your own page: a section_nav over the profile's privacy-tiered sections plus Wallet, Market and
@@ -5559,8 +5568,8 @@ The card the operator approved on 2026-11-11 (`docs/design/embeddable-ai.md`, se
 built). Walk up to a crew member, look, press E: their name, job and what they are doing; their line;
 and WRITTEN choices from data per role and person: Talk about (the ship, their job, the cause,
 directions), Work (the quests they offer, with their state, and Take it on), Trade (only someone who
-trades), Show me the way (the HUD's tracked-marker ring on the place, with its name and distance,
-until you arrive), Goodbye. Works whole with no AI installed. With a brain installed (Granite or
+trades), Show me the way (the game guides you there, the Map's Guide me: a ring on the next turn,
+with the place's name and the metres left, until you arrive), Goodbye. Works whole with no AI installed. With a brain installed (Granite or
 Ministral) and "Written lines and Say anything" chosen in Settings > AI, a "Say anything" box: the
 character answers in its persona from the project's own prompt, in the fixed shape (the line and at
 most one action the card grants, offered as a button the player clicks), through the filter on every

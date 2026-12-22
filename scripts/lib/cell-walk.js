@@ -245,6 +245,7 @@ function buildCellPlan(tree, route = CELL_ROUTE) {
 function routeLegs(P) {
   const walk = (to) => ({ do: "walk", to });
   const hold = (keys, s, after) => ({ do: "hold", keys, s, after });
+  const guide = (to, s) => ({ do: "guide", to, s });
   const back = [...P.pod_walk].reverse();
   return [
     { id: "in_at_the_front_door", place: P.front, floor: 0, yaw: SJ.yawTo(P.front, P.studio_walk[1]), steps: [walk(P.studio_walk.slice(1))] },
@@ -260,6 +261,11 @@ function routeLegs(P) {
     { id: "pod_back_to_the_lift", steps: [walk(back.slice(1))] },
     { id: "lift_up", steps: [walk([P.car]), hold("jump", 0.15, P.ride_wait_s)] },
     { id: "lift_out_at_home", steps: [walk([P.landing])] },
+    // "Guide me" (Maps increment 4, rung 3), followed blind from the front door: out to the Commons, and
+    // down the home lift to the pod's workbench and back up. The walk heads only for the guide's ring.
+    { id: "guided_to_the_commons", place: P.front, floor: 0, yaw: 0, steps: [guide("zone:commons", 90)] },
+    { id: "guided_down_to_the_pod", place: P.front, floor: 0, yaw: 0, steps: [guide("thing:pod_workbench", 90)] },
+    { id: "guided_back_up", steps: [guide("home:p1", 90)] },
   ];
 }
 

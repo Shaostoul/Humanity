@@ -190,7 +190,7 @@ left out entirely.
 - `atmosphere_color`: color of the air glow, or `None` for airless worlds.
 - `atmosphere_scale`: thickness of the air layer as a fraction of the radius (Earth is about 0.015).
 - `has_water`: `true` if the world has liquid water, `false` if not.
-- `breathable` (optional): `true` if a person without a suit can breathe the open air. Leave it out for `false` (Earth and the made world Agartha say `true`).
+- `breathable` (optional): `true` if a person without a suit can breathe the open air. Leave it out for `false` (Earth and the made world Agartha say `true`). Trees and grass grow only on a world where it is `true`.
 - `sea_level`: how high the water sits, from 0.0 (none) to 1.0 (highest peaks).
 - `land_color`: base color of low land (red, green, blue, opacity, each 0.0 to 1.0). The game also grows trees and grass on low land where this color looks green enough. To keep a desert bare, make red at least 1.4 times green, as in `(0.81, 0.57, 0.37, 1.0)`.
 - `water_color`: color of the oceans.

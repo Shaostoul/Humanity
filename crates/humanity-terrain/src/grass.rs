@@ -640,7 +640,7 @@ pub fn near_grass_instances_at_cover(
     let lat_c = crate::det_math::asin(center.y.clamp(-1.0, 1.0));
     // No grass on the caps (mirrors the tree harvest's polar gate; lon cells
     // degenerate there and the biome gate would reject the ice anyway).
-    if lat_c.abs() > 1.5 {
+    if lat_c.abs() > 1.5 || !def.grows_plants() {
         return out;
     }
     let lon_c = crate::det_math::atan2(-center.z, center.x);

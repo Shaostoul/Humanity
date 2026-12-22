@@ -6267,7 +6267,7 @@ page_snapshot!(snapshot_tasks, "tasks", tasks, 1280, 900);
 #[test]
 #[ignore = "GPU snapshot; run via `just snapshots` (single-threaded)"]
 fn snapshot_tasks_suggested() {
-    tasks_suggested_still("tasks_suggested", 1280, 1300, None);
+    tasks_suggested_still("tasks_suggested", 1280, 1300, None, true);
 }
 
 /// The same on the operator's TV (2560 x 1440), the website's Tasks beside it in
@@ -6275,7 +6275,7 @@ fn snapshot_tasks_suggested() {
 #[test]
 #[ignore = "GPU snapshot; run via `just snapshots` (single-threaded)"]
 fn snapshot_tasks_tv() {
-    tasks_suggested_still("tasks_tv", 2560, 1440, None);
+    tasks_suggested_still("tasks_tv", 2560, 1440, None, true);
 }
 
 /// The same on the operator's phone held upright (412 x 915 points, drawn at 200%), the website's
@@ -6285,17 +6285,27 @@ fn snapshot_tasks_tv() {
 fn snapshot_tasks_phone() {
     humanity_core::platform::device::set_phone_preview(true);
     let _off = NavPhonePreviewOff;
-    tasks_suggested_still("tasks_phone", PHONE_UPRIGHT.0, PHONE_UPRIGHT.1, Some(200.0));
+    tasks_suggested_still("tasks_phone", PHONE_UPRIGHT.0, PHONE_UPRIGHT.1, Some(200.0), true);
+}
+
+/// The board on the same phone with no details open: the columns one under another (BUG-601).
+/// `just snapshot tasks_phone_board`.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots` (single-threaded)"]
+fn snapshot_tasks_phone_board() {
+    humanity_core::platform::device::set_phone_preview(true);
+    let _off = NavPhonePreviewOff;
+    tasks_suggested_still("tasks_phone_board", PHONE_UPRIGHT.0, PHONE_UPRIGHT.1, Some(200.0), false);
 }
 
 /// [`snapshot_tasks_suggested`]'s sample drawn at `w` x `h`, at a Font Size on a phone (`percent`,
-/// with the phone's bars) or at the designed size.
-fn tasks_suggested_still(name: &str, w: u32, h: u32, percent: Option<f32>) {
+/// with the phone's bars) or at the designed size, with First Steps' details open or not.
+fn tasks_suggested_still(name: &str, w: u32, h: u32, percent: Option<f32>, details: bool) {
     use crate::gui::pages::tasks::{set_for_snapshot, Kind};
     use crate::gui::mine_tasks::Record;
     // Fixed ids, so the still can open First Steps' detail panel.
     let first_steps = "00000000000000000000000000000004";
-    set_for_snapshot(Kind::Mine, Some(first_steps), &[("water", "filtration"), ("first-steps", "backup")]);
+    set_for_snapshot(Kind::Mine, details.then_some(first_steps), &[("water", "filtration"), ("first-steps", "backup")]);
     let frame = |ctx: &egui::Context, theme: &mut Theme, state: &mut GuiState| {
         let mine = state.homes.mine_tasks.as_mut().expect("the sample identity has its tasks");
         if !mine.tasks().iter().any(|t| t.chain.is_some()) {

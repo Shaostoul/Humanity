@@ -516,14 +516,14 @@ mod tests {
             }
         }
         assert!(wrong.is_empty(), "{} goods break the grade ladder:\n  {}", wrong.len(), wrong.join("\n  "));
-        // Proof the ladder was walked over the real goods: 81 of the durable
+        // Proof the ladder was walked over the real goods: 46 of the 90 durable
         // goods the post trades leave room for a premium and fetch one
-        // (measured on the data after the review of 2026-10-05, which took out
-        // the home-made antibiotics; 80 before it). For the rest the parts
-        // cost under a credit and a quarter more than a standard one fetches
-        // (the large backpack's no more at all), or a standard one fetches
-        // nothing.
-        assert!(with_room >= 75 && with_premium >= 75, "only {with_room} goods leave room, {with_premium} fetch a premium");
+        // (measured 2026-12-22, when the recipes took the materials' real
+        // weights; 84 before that). For the rest the parts cost under a credit
+        // and a quarter more than a standard one fetches, or less than it: a
+        // hammer's 560 g of iron and its plank cost 3 credits, where an ingot
+        // and a plank cost 16 (BUG-631: the post is to pay for the work too).
+        assert!(with_room >= 40 && with_premium >= 40, "only {with_room} goods leave room, {with_premium} fetch a premium");
     }
 
     /// The game's own parts prices count tap water the way a craft gets it

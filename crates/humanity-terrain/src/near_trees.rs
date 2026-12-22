@@ -848,6 +848,9 @@ pub fn near_tree_instances_at_density(
     max_n: usize,
 ) -> Vec<NearTree> {
     let mut out = Vec::new();
+    if !def.grows_plants() {
+        return out;
+    }
     let center = center_dir.normalize();
     let lat_c = crate::det_math::asin(center.y.clamp(-1.0, 1.0));
     // No trees on the caps (mirrors the bake's polar gate).

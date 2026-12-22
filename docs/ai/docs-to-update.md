@@ -27,7 +27,7 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
-### 2026-12-22, "Real ore amounts, rung 1: materials are counted in grams" (BUG-627)
+### 2026-12-22, "Real ore amounts, rung 1: materials are counted in grams" (BUG-630)
 
 What a person sees now: metal, plastic, rubber, glass and copper wire are weighed, not counted. The
 smelter gives 5 kg of Iron Beads instead of an ingot; a gold ring takes 21 g of gold; a pickup truck
