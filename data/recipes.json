@@ -1,5 +1,5 @@
 {
-  "count": 511,
+  "count": 540,
   "categories": [
     "assembly",
     "chemistry",
@@ -49,7 +49,10 @@
       "description": "Reduce iron ore into iron and pour it into water as beads",
       "tools": [],
       "dish": null,
-      "preserve": null
+      "preserve": null,
+      "lost": [
+        "crafting.lost.smoke"
+      ]
     },
     {
       "id": "smelt_copper",
@@ -89,6 +92,246 @@
       "preserve": null
     },
     {
+      "id": "smelt_tin",
+      "name": "Smelt Tin",
+      "category": "smelting",
+      "inputs": [
+        {
+          "id": "tin_ore_0",
+          "label": "Tin Ore",
+          "qty": 2
+        },
+        {
+          "id": "coal_0",
+          "label": "Coal",
+          "qty": 1
+        }
+      ],
+      "outputs": [
+        {
+          "id": "tin_beads_g",
+          "label": "Tin Beads",
+          "qty": 4500
+        },
+        {
+          "id": "slag_g",
+          "label": "Slag",
+          "qty": 200
+        }
+      ],
+      "craft_time_sec": 10,
+      "station": "Smelter",
+      "skill": "Metallurgy",
+      "skill_level": 2,
+      "description": "Reduce tin ore into tin beads",
+      "tools": [],
+      "dish": null,
+      "preserve": null,
+      "lost": [
+        "crafting.lost.smoke"
+      ]
+    },
+    {
+      "id": "smelt_zinc",
+      "name": "Smelt Zinc",
+      "category": "smelting",
+      "inputs": [
+        {
+          "id": "zinc_ore_0",
+          "label": "Zinc Ore",
+          "qty": 2
+        },
+        {
+          "id": "coal_0",
+          "label": "Coal",
+          "qty": 1
+        }
+      ],
+      "outputs": [
+        {
+          "id": "zinc_beads_g",
+          "label": "Zinc Beads",
+          "qty": 3800
+        },
+        {
+          "id": "slag_g",
+          "label": "Slag",
+          "qty": 200
+        }
+      ],
+      "craft_time_sec": 14,
+      "station": "Smelter",
+      "skill": "Metallurgy",
+      "skill_level": 2,
+      "description": "Roast zinc ore and catch the zinc as it boils off",
+      "tools": [],
+      "dish": null,
+      "preserve": null,
+      "lost": [
+        "crafting.lost.smoke"
+      ]
+    },
+    {
+      "id": "melt_brass",
+      "name": "Make Brass",
+      "category": "smelting",
+      "inputs": [
+        {
+          "id": "copper_beads_g",
+          "label": "Copper Beads",
+          "qty": 3500
+        },
+        {
+          "id": "zinc_beads_g",
+          "label": "Zinc Beads",
+          "qty": 1500
+        }
+      ],
+      "outputs": [
+        {
+          "id": "brass_beads_g",
+          "label": "Brass Beads",
+          "qty": 4900
+        }
+      ],
+      "craft_time_sec": 15,
+      "station": "Refinery",
+      "skill": "Metallurgy",
+      "skill_level": 2,
+      "description": "Melt copper and zinc together into brass",
+      "tools": [],
+      "dish": null,
+      "preserve": null
+    },
+    {
+      "id": "melt_bronze",
+      "name": "Make Bronze",
+      "category": "smelting",
+      "inputs": [
+        {
+          "id": "copper_beads_g",
+          "label": "Copper Beads",
+          "qty": 4750
+        },
+        {
+          "id": "tin_beads_g",
+          "label": "Tin Beads",
+          "qty": 250
+        }
+      ],
+      "outputs": [
+        {
+          "id": "bronze_beads_g",
+          "label": "Bronze Beads",
+          "qty": 4900
+        }
+      ],
+      "craft_time_sec": 15,
+      "station": "Refinery",
+      "skill": "Metallurgy",
+      "skill_level": 2,
+      "description": "Melt copper with a little tin into bronze",
+      "tools": [],
+      "dish": null,
+      "preserve": null
+    },
+    {
+      "id": "melt_stainless",
+      "name": "Make Stainless Steel",
+      "category": "smelting",
+      "inputs": [
+        {
+          "id": "iron_beads_g",
+          "label": "Iron Beads",
+          "qty": 3700
+        },
+        {
+          "id": "chromium_beads_g",
+          "label": "Chromium Beads",
+          "qty": 900
+        },
+        {
+          "id": "nickel_beads_g",
+          "label": "Nickel Beads",
+          "qty": 400
+        }
+      ],
+      "outputs": [
+        {
+          "id": "stainless_steel_beads_g",
+          "label": "Stainless Steel Beads",
+          "qty": 4900
+        }
+      ],
+      "craft_time_sec": 15,
+      "station": "Refinery",
+      "skill": "Metallurgy",
+      "skill_level": 3,
+      "description": "Melt iron with chromium and nickel into steel that does not rust",
+      "tools": [],
+      "dish": null,
+      "preserve": null
+    },
+    {
+      "id": "grind_slag",
+      "name": "Grind Slag to Ceramic Powder",
+      "category": "smelting",
+      "inputs": [
+        {
+          "id": "slag_g",
+          "label": "Slag",
+          "qty": 1000
+        }
+      ],
+      "outputs": [
+        {
+          "id": "ceramic_powder_g",
+          "label": "Ceramic Powder",
+          "qty": 950
+        }
+      ],
+      "craft_time_sec": 8,
+      "station": "Refinery",
+      "skill": "Masonry",
+      "skill_level": 1,
+      "description": "Grind slag into the fine powder the ceramic printer takes",
+      "tools": [],
+      "dish": null,
+      "preserve": null
+    },
+    {
+      "id": "mill_ceramic_powder",
+      "name": "Mill Ceramic Powder",
+      "category": "smelting",
+      "inputs": [
+        {
+          "id": "clay_raw_0",
+          "label": "Raw Clay",
+          "qty": 2
+        },
+        {
+          "id": "sand_0",
+          "label": "Sand",
+          "qty": 1
+        }
+      ],
+      "outputs": [
+        {
+          "id": "ceramic_powder_g",
+          "label": "Ceramic Powder",
+          "qty": 4900
+        }
+      ],
+      "craft_time_sec": 12,
+      "station": "Kiln",
+      "skill": "Masonry",
+      "skill_level": 1,
+      "description": "Dry clay and sand and mill them into fine powder",
+      "tools": [],
+      "dish": null,
+      "preserve": null
+    },
+    {
       "id": "smelt_platinum",
       "name": "Smelt Platinum",
       "category": "smelting",
@@ -123,7 +366,10 @@
       "description": "Refine platinum-group ore into platinum beads",
       "tools": [],
       "dish": null,
-      "preserve": null
+      "preserve": null,
+      "lost": [
+        "crafting.lost.smoke"
+      ]
     },
     {
       "id": "smelt_stainless",
@@ -170,7 +416,10 @@
       "description": "Alloy iron with chromium and nickel into steel that does not rust",
       "tools": [],
       "dish": null,
-      "preserve": null
+      "preserve": null,
+      "lost": [
+        "crafting.lost.smoke"
+      ]
     },
     {
       "id": "melt_steel",
@@ -239,7 +488,10 @@
       "description": "Alloy iron with carbon to form steel",
       "tools": [],
       "dish": null,
-      "preserve": null
+      "preserve": null,
+      "lost": [
+        "crafting.lost.smoke"
+      ]
     },
     {
       "id": "smelt_aluminum",
@@ -276,7 +528,10 @@
       "description": "Electrolytic reduction of alumina ore",
       "tools": [],
       "dish": null,
-      "preserve": null
+      "preserve": null,
+      "lost": [
+        "crafting.lost.smoke"
+      ]
     },
     {
       "id": "smelt_titanium",
@@ -299,6 +554,11 @@
           "id": "titanium_beads_g",
           "label": "Titanium Beads",
           "qty": 10000
+        },
+        {
+          "id": "slag_g",
+          "label": "Slag",
+          "qty": 4100
         }
       ],
       "craft_time_sec": 30,
@@ -308,7 +568,10 @@
       "description": "High-temperature titanium extraction",
       "tools": [],
       "dish": null,
-      "preserve": null
+      "preserve": null,
+      "lost": [
+        "crafting.lost.smoke"
+      ]
     },
     {
       "id": "smelt_gold",
@@ -409,7 +672,10 @@
       "description": "Melt silica sand into clear glass",
       "tools": [],
       "dish": null,
-      "preserve": null
+      "preserve": null,
+      "lost": [
+        "crafting.lost.smoke"
+      ]
     },
     {
       "id": "smelt_glass_beads",
@@ -446,7 +712,10 @@
       "description": "Melt silica sand and drip it into water as clear glass beads",
       "tools": [],
       "dish": null,
-      "preserve": null
+      "preserve": null,
+      "lost": [
+        "crafting.lost.smoke"
+      ]
     },
     {
       "id": "draw_glass_fiber",
@@ -466,9 +735,9 @@
       ],
       "outputs": [
         {
-          "id": "glass_fiber_0",
-          "label": "Glass Fiber Roving",
-          "qty": 1
+          "id": "glass_fiber_g",
+          "label": "Glass Fiber",
+          "qty": 2400
         },
         {
           "id": "wood_ash_0",
@@ -483,7 +752,10 @@
       "description": "Remelt glass and draw it through a bushing into continuous fiber",
       "tools": [],
       "dish": null,
-      "preserve": null
+      "preserve": null,
+      "lost": [
+        "crafting.lost.smoke"
+      ]
     },
     {
       "id": "fire_brick",
@@ -520,7 +792,11 @@
       "description": "Fire clay into durable bricks",
       "tools": [],
       "dish": null,
-      "preserve": null
+      "preserve": null,
+      "lost": [
+        "crafting.lost.steam",
+        "crafting.lost.smoke"
+      ]
     },
     {
       "id": "fire_porcelain",
@@ -562,7 +838,11 @@
       "description": "Fire fine porcelain ceramic",
       "tools": [],
       "dish": null,
-      "preserve": null
+      "preserve": null,
+      "lost": [
+        "crafting.lost.steam",
+        "crafting.lost.smoke"
+      ]
     },
     {
       "id": "saw_planks",
@@ -626,7 +906,7 @@
         {
           "id": "sawdust_0",
           "label": "Sawdust",
-          "qty": 1
+          "qty": 1.9
         },
         {
           "id": "bark_0",
@@ -705,7 +985,10 @@
       "description": "Distill crude oil into gasoline and diesel",
       "tools": [],
       "dish": null,
-      "preserve": null
+      "preserve": null,
+      "lost": [
+        "crafting.lost.gas"
+      ]
     },
     {
       "id": "grind_flour",
@@ -924,7 +1207,10 @@
       "description": "Carbonize wood into charcoal",
       "tools": [],
       "dish": null,
-      "preserve": null
+      "preserve": null,
+      "lost": [
+        "crafting.lost.smoke"
+      ]
     },
     {
       "id": "make_charcoal_slabs",
@@ -951,7 +1237,10 @@
       "description": "Carbonize sawmill slabs into charcoal at the same yield as logs",
       "tools": [],
       "dish": null,
-      "preserve": null
+      "preserve": null,
+      "lost": [
+        "crafting.lost.smoke"
+      ]
     },
     {
       "id": "extract_fiber",
@@ -978,7 +1267,10 @@
       "description": "Strip plant matter into raw fibers",
       "tools": [],
       "dish": null,
-      "preserve": null
+      "preserve": null,
+      "lost": [
+        "crafting.lost.drained"
+      ]
     },
     {
       "id": "make_rope",
@@ -988,7 +1280,7 @@
         {
           "id": "fiber_bundle_0",
           "label": "Fiber Bundle",
-          "qty": 3
+          "qty": 1
         }
       ],
       "outputs": [
@@ -1059,7 +1351,10 @@
       "description": "Let fresh latex stand in a pan until it sets and press it into a sheet",
       "tools": [],
       "dish": null,
-      "preserve": null
+      "preserve": null,
+      "lost": [
+        "crafting.lost.steam"
+      ]
     },
     {
       "id": "vulcanize_rubber",
@@ -1101,7 +1396,10 @@
       "description": "Cure raw rubber with sulfur and heat and cut it into tough elastic pellets",
       "tools": [],
       "dish": null,
-      "preserve": null
+      "preserve": null,
+      "lost": [
+        "crafting.lost.smoke"
+      ]
     },
     {
       "id": "tan_leather",
@@ -1126,9 +1424,9 @@
       ],
       "outputs": [
         {
-          "id": "leather_0",
+          "id": "leather_g",
           "label": "Leather",
-          "qty": 1
+          "qty": 700
         }
       ],
       "craft_time_sec": 20,
@@ -1138,7 +1436,10 @@
       "description": "Salt-cure a raw hide and tan it in bark liquor into leather",
       "tools": [],
       "dish": null,
-      "preserve": null
+      "preserve": null,
+      "lost": [
+        "crafting.lost.drained"
+      ]
     },
     {
       "id": "make_cement",
@@ -1165,7 +1466,7 @@
         {
           "id": "cement_0",
           "label": "Cement",
-          "qty": 2
+          "qty": 3
         }
       ],
       "craft_time_sec": 10,
@@ -1175,7 +1476,10 @@
       "description": "Blend mineral powder for concrete",
       "tools": [],
       "dish": null,
-      "preserve": null
+      "preserve": null,
+      "lost": [
+        "crafting.lost.gas"
+      ]
     },
     {
       "id": "make_concrete",
@@ -1291,7 +1595,10 @@
       "description": "Polymerize crude oil into HDPE pellets",
       "tools": [],
       "dish": null,
-      "preserve": null
+      "preserve": null,
+      "lost": [
+        "crafting.lost.gas"
+      ]
     },
     {
       "id": "make_plastic_from_rock",
@@ -1323,7 +1630,10 @@
       "description": "Join the carbon out of rock with the hydrogen out of water into polyethylene; the oxygen goes to the air",
       "tools": [],
       "dish": null,
-      "preserve": null
+      "preserve": null,
+      "lost": [
+        "crafting.lost.gas"
+      ]
     },
     {
       "id": "weave_cloth",
@@ -1338,9 +1648,9 @@
       ],
       "outputs": [
         {
-          "id": "cloth_bolt_0",
-          "label": "Cloth Bolt",
-          "qty": 1
+          "id": "cloth_g",
+          "label": "Cloth",
+          "qty": 1900
         }
       ],
       "craft_time_sec": 15,
@@ -1365,9 +1675,9 @@
       ],
       "outputs": [
         {
-          "id": "cloth_bolt_0",
-          "label": "Cloth Bolt",
-          "qty": 1
+          "id": "cloth_g",
+          "label": "Cloth",
+          "qty": 950
         }
       ],
       "craft_time_sec": 20,
@@ -1409,7 +1719,11 @@
       "description": "Boil bones into adhesive glue",
       "tools": [],
       "dish": null,
-      "preserve": null
+      "preserve": null,
+      "lost": [
+        "crafting.lost.steam",
+        "crafting.lost.trimmings"
+      ]
     },
     {
       "id": "render_tallow",
@@ -1436,7 +1750,11 @@
       "description": "Slowly melt the fat out of mutton trimmings and strain it to set as tallow",
       "tools": [],
       "dish": null,
-      "preserve": null
+      "preserve": null,
+      "lost": [
+        "crafting.lost.steam",
+        "crafting.lost.trimmings"
+      ]
     },
     {
       "id": "mold_salt_block",
@@ -1468,7 +1786,10 @@
       "description": "Pack damp salt into a mold and dry it hard over low heat into a solid block",
       "tools": [],
       "dish": null,
-      "preserve": null
+      "preserve": null,
+      "lost": [
+        "crafting.lost.steam"
+      ]
     },
     {
       "id": "press_oil_sunflower",
@@ -1628,7 +1949,10 @@
       "description": "Crush and press olives and skim the oil off the fruit water",
       "tools": [],
       "dish": null,
-      "preserve": null
+      "preserve": null,
+      "lost": [
+        "crafting.lost.drained"
+      ]
     },
     {
       "id": "make_paint",
@@ -1660,7 +1984,10 @@
       "description": "Mix pigment with binder for paint",
       "tools": [],
       "dish": null,
-      "preserve": null
+      "preserve": null,
+      "lost": [
+        "crafting.lost.gas"
+      ]
     },
     {
       "id": "craft_hammer",
@@ -2071,12 +2398,7 @@
         {
           "id": "steel_beads_g",
           "label": "Steel Beads",
-          "qty": 120
-        },
-        {
-          "id": "wood_plank_0",
-          "label": "Wood Plank",
-          "qty": 1
+          "qty": 210
         }
       ],
       "outputs": [
@@ -2441,9 +2763,9 @@
           "qty": 320
         },
         {
-          "id": "leather_0",
+          "id": "leather_g",
           "label": "Leather",
-          "qty": 1
+          "qty": 110
         }
       ],
       "outputs": [
@@ -2475,12 +2797,12 @@
         {
           "id": "steel_beads_g",
           "label": "Steel Beads",
-          "qty": 1250
+          "qty": 1400
         },
         {
-          "id": "leather_0",
+          "id": "leather_g",
           "label": "Leather",
-          "qty": 1
+          "qty": 200
         }
       ],
       "outputs": [
@@ -2525,6 +2847,11 @@
           "id": "spear_0",
           "label": "Spear",
           "qty": 1
+        },
+        {
+          "id": "sawdust_0",
+          "label": "Sawdust",
+          "qty": 0.9
         }
       ],
       "craft_time_sec": 12,
@@ -2562,6 +2889,11 @@
           "id": "mace_0",
           "label": "Mace",
           "qty": 1
+        },
+        {
+          "id": "sawdust_0",
+          "label": "Sawdust",
+          "qty": 1.4
         }
       ],
       "craft_time_sec": 20,
@@ -2586,7 +2918,7 @@
         {
           "id": "wood_plank_0",
           "label": "Wood Plank",
-          "qty": 3
+          "qty": 1
         },
         {
           "id": "rope_0",
@@ -2599,6 +2931,11 @@
           "id": "bow_recurve_0",
           "label": "Recurve Bow",
           "qty": 1
+        },
+        {
+          "id": "sawdust_0",
+          "label": "Sawdust",
+          "qty": 1.9
         }
       ],
       "craft_time_sec": 20,
@@ -2678,6 +3015,11 @@
           "id": "crossbow_0",
           "label": "Crossbow",
           "qty": 1
+        },
+        {
+          "id": "sawdust_0",
+          "label": "Sawdust",
+          "qty": 0.6
         }
       ],
       "craft_time_sec": 30,
@@ -2695,14 +3037,9 @@
       "category": "crafting",
       "inputs": [
         {
-          "id": "leather_0",
+          "id": "leather_g",
           "label": "Leather",
-          "qty": 1
-        },
-        {
-          "id": "rope_0",
-          "label": "Rope",
-          "qty": 1
+          "qty": 105
         }
       ],
       "outputs": [
@@ -2729,7 +3066,7 @@
         {
           "id": "wood_plank_0",
           "label": "Wood Plank",
-          "qty": 3
+          "qty": 1
         }
       ],
       "outputs": [
@@ -2737,6 +3074,11 @@
           "id": "staff_0",
           "label": "Staff",
           "qty": 1
+        },
+        {
+          "id": "sawdust_0",
+          "label": "Sawdust",
+          "qty": 0.9
         }
       ],
       "craft_time_sec": 8,
@@ -2759,9 +3101,9 @@
           "qty": 2600
         },
         {
-          "id": "leather_0",
+          "id": "leather_g",
           "label": "Leather",
-          "qty": 1
+          "qty": 700
         }
       ],
       "outputs": [
@@ -2796,9 +3138,9 @@
           "qty": 7200
         },
         {
-          "id": "leather_0",
+          "id": "leather_g",
           "label": "Leather",
-          "qty": 2
+          "qty": 1400
         }
       ],
       "outputs": [
@@ -2843,6 +3185,11 @@
           "id": "arrow_0",
           "label": "Arrow",
           "qty": 20
+        },
+        {
+          "id": "sawdust_0",
+          "label": "Sawdust",
+          "qty": 1.7
         }
       ],
       "craft_time_sec": 10,
@@ -2880,6 +3227,11 @@
           "id": "bolt_crossbow_0",
           "label": "Crossbow Bolt",
           "qty": 15
+        },
+        {
+          "id": "sawdust_0",
+          "label": "Sawdust",
+          "qty": 1.5
         }
       ],
       "craft_time_sec": 10,
@@ -2897,9 +3249,9 @@
       "category": "crafting",
       "inputs": [
         {
-          "id": "leather_0",
+          "id": "leather_g",
           "label": "Leather",
-          "qty": 2
+          "qty": 430
         }
       ],
       "outputs": [
@@ -2929,9 +3281,9 @@
       "category": "crafting",
       "inputs": [
         {
-          "id": "leather_0",
+          "id": "leather_g",
           "label": "Leather",
-          "qty": 2
+          "qty": 320
         }
       ],
       "outputs": [
@@ -2961,14 +3313,14 @@
       "category": "crafting",
       "inputs": [
         {
-          "id": "cloth_bolt_0",
-          "label": "Cloth Bolt",
-          "qty": 1
+          "id": "cloth_g",
+          "label": "Cloth",
+          "qty": 100
         },
         {
-          "id": "leather_0",
+          "id": "leather_g",
           "label": "Leather",
-          "qty": 1
+          "qty": 115
         }
       ],
       "outputs": [
@@ -2995,7 +3347,7 @@
         {
           "id": "wood_plank_0",
           "label": "Wood Plank",
-          "qty": 4
+          "qty": 2
         },
         {
           "id": "nail_box_0",
@@ -3054,6 +3406,11 @@
           "id": "chair_0",
           "label": "Chair",
           "qty": 1
+        },
+        {
+          "id": "sawdust_0",
+          "label": "Sawdust",
+          "qty": 1.9
         }
       ],
       "craft_time_sec": 10,
@@ -3128,7 +3485,7 @@
         {
           "id": "nail_box_0",
           "label": "Nail Box",
-          "qty": 2
+          "qty": 1
         },
         {
           "id": "bolt_box_0",
@@ -3218,9 +3575,9 @@
           "qty": 2
         },
         {
-          "id": "cloth_bolt_0",
-          "label": "Cloth Bolt",
-          "qty": 3
+          "id": "cloth_g",
+          "label": "Cloth",
+          "qty": 3000
         }
       ],
       "outputs": [
@@ -3264,9 +3621,9 @@
           "qty": 3
         },
         {
-          "id": "cloth_bolt_0",
-          "label": "Cloth Bolt",
-          "qty": 4
+          "id": "cloth_g",
+          "label": "Cloth",
+          "qty": 4000
         }
       ],
       "outputs": [
@@ -3348,7 +3705,7 @@
         {
           "id": "wood_plank_0",
           "label": "Wood Plank",
-          "qty": 2
+          "qty": 1
         },
         {
           "id": "nail_box_0",
@@ -3597,9 +3954,9 @@
           "qty": 11
         },
         {
-          "id": "cloth_bolt_0",
-          "label": "Cloth Bolt",
-          "qty": 8
+          "id": "cloth_g",
+          "label": "Cloth",
+          "qty": 8000
         },
         {
           "id": "nail_box_0",
@@ -3681,7 +4038,7 @@
         {
           "id": "wood_plank_0",
           "label": "Wood Plank",
-          "qty": 2
+          "qty": 1
         },
         {
           "id": "nail_box_0",
@@ -3776,6 +4133,11 @@
           "id": "window_frame_0",
           "label": "Window Frame",
           "qty": 1
+        },
+        {
+          "id": "sawdust_0",
+          "label": "Sawdust",
+          "qty": 1.8
         }
       ],
       "craft_time_sec": 15,
@@ -3802,9 +4164,9 @@
       "category": "construction",
       "inputs": [
         {
-          "id": "cloth_bolt_0",
-          "label": "Cloth Bolt",
-          "qty": 3
+          "id": "cloth_g",
+          "label": "Cloth",
+          "qty": 1150
         },
         {
           "id": "rope_0",
@@ -3834,9 +4196,9 @@
       "category": "textile",
       "inputs": [
         {
-          "id": "cloth_bolt_0",
-          "label": "Cloth Bolt",
-          "qty": 4
+          "id": "cloth_g",
+          "label": "Cloth",
+          "qty": 3200
         }
       ],
       "outputs": [
@@ -3861,9 +4223,9 @@
       "category": "textile",
       "inputs": [
         {
-          "id": "cloth_bolt_0",
-          "label": "Cloth Bolt",
-          "qty": 2
+          "id": "cloth_g",
+          "label": "Cloth",
+          "qty": 2000
         }
       ],
       "outputs": [
@@ -3890,12 +4252,12 @@
         {
           "id": "wood_plank_0",
           "label": "Wood Plank",
-          "qty": 6
+          "qty": 4
         },
         {
           "id": "nail_box_0",
           "label": "Nail Box",
-          "qty": 2
+          "qty": 1
         }
       ],
       "outputs": [
@@ -4026,6 +4388,11 @@
           "id": "picture_frame_0",
           "label": "Picture Frame",
           "qty": 2
+        },
+        {
+          "id": "sawdust_0",
+          "label": "Sawdust",
+          "qty": 1.8
         }
       ],
       "craft_time_sec": 8,
@@ -4174,7 +4541,11 @@
         }
       ],
       "dish": null,
-      "preserve": null
+      "preserve": null,
+      "lost": [
+        "crafting.lost.steam",
+        "crafting.lost.drained"
+      ]
     },
     {
       "id": "can_applesauce",
@@ -4320,7 +4691,10 @@
             ]
           }
         ]
-      }
+      },
+      "lost": [
+        "crafting.lost.trimmings"
+      ]
     },
     {
       "id": "can_carrots",
@@ -4426,7 +4800,10 @@
             ]
           }
         ]
-      }
+      },
+      "lost": [
+        "crafting.lost.trimmings"
+      ]
     },
     {
       "id": "can_potatoes",
@@ -4532,7 +4909,10 @@
             ]
           }
         ]
-      }
+      },
+      "lost": [
+        "crafting.lost.trimmings"
+      ]
     },
     {
       "id": "cook_mre",
@@ -4833,7 +5213,10 @@
       "description": "Culture and press milk into cheese",
       "tools": [],
       "dish": null,
-      "preserve": null
+      "preserve": null,
+      "lost": [
+        "crafting.lost.drained"
+      ]
     },
     {
       "id": "cook_butter",
@@ -4860,7 +5243,10 @@
       "description": "Agitate cream into solid butter",
       "tools": [],
       "dish": null,
-      "preserve": null
+      "preserve": null,
+      "lost": [
+        "crafting.lost.drained"
+      ]
     },
     {
       "id": "dry_apples",
@@ -4897,7 +5283,11 @@
         "acid": false,
         "class": "fruit",
         "tested": []
-      }
+      },
+      "lost": [
+        "crafting.lost.steam",
+        "crafting.lost.trimmings"
+      ]
     },
     {
       "id": "dry_carrots",
@@ -4934,7 +5324,11 @@
         "acid": false,
         "class": "vegetables",
         "tested": []
-      }
+      },
+      "lost": [
+        "crafting.lost.steam",
+        "crafting.lost.trimmings"
+      ]
     },
     {
       "id": "cook_dried_meat",
@@ -4966,7 +5360,11 @@
       "description": "Heat thin meat strips to 160 F (71 C) or poultry to 165 F (74 C) then salt and dry them at 140 F (60 C) (USDA FSIS; CDC; NCHFP)",
       "tools": [],
       "dish": null,
-      "preserve": null
+      "preserve": null,
+      "lost": [
+        "crafting.lost.steam",
+        "crafting.lost.drained"
+      ]
     },
     {
       "id": "cook_juice",
@@ -5025,7 +5423,11 @@
       "description": "Pulp dry and roast coffee cherries into beans",
       "tools": [],
       "dish": null,
-      "preserve": null
+      "preserve": null,
+      "lost": [
+        "crafting.lost.steam",
+        "crafting.lost.trimmings"
+      ]
     },
     {
       "id": "cook_sugar",
@@ -5129,9 +5531,9 @@
       "category": "textile",
       "inputs": [
         {
-          "id": "cloth_bolt_0",
-          "label": "Cloth Bolt",
-          "qty": 2
+          "id": "cloth_g",
+          "label": "Cloth",
+          "qty": 215
         }
       ],
       "outputs": [
@@ -5156,9 +5558,9 @@
       "category": "textile",
       "inputs": [
         {
-          "id": "cloth_bolt_0",
-          "label": "Cloth Bolt",
-          "qty": 3
+          "id": "cloth_g",
+          "label": "Cloth",
+          "qty": 325
         }
       ],
       "outputs": [
@@ -5183,14 +5585,9 @@
       "category": "textile",
       "inputs": [
         {
-          "id": "cloth_bolt_0",
-          "label": "Cloth Bolt",
-          "qty": 4
-        },
-        {
-          "id": "rope_0",
-          "label": "Rope",
-          "qty": 1
+          "id": "cloth_g",
+          "label": "Cloth",
+          "qty": 650
         }
       ],
       "outputs": [
@@ -5215,9 +5612,9 @@
       "category": "textile",
       "inputs": [
         {
-          "id": "cloth_bolt_0",
-          "label": "Cloth Bolt",
-          "qty": 3
+          "id": "cloth_g",
+          "label": "Cloth",
+          "qty": 540
         }
       ],
       "outputs": [
@@ -5242,9 +5639,9 @@
       "category": "textile",
       "inputs": [
         {
-          "id": "cloth_bolt_0",
-          "label": "Cloth Bolt",
-          "qty": 2
+          "id": "cloth_g",
+          "label": "Cloth",
+          "qty": 325
         }
       ],
       "outputs": [
@@ -5269,9 +5666,9 @@
       "category": "textile",
       "inputs": [
         {
-          "id": "cloth_bolt_0",
-          "label": "Cloth Bolt",
-          "qty": 3
+          "id": "cloth_g",
+          "label": "Cloth",
+          "qty": 430
         }
       ],
       "outputs": [
@@ -5296,14 +5693,14 @@
       "category": "textile",
       "inputs": [
         {
-          "id": "cloth_bolt_0",
-          "label": "Cloth Bolt",
-          "qty": 4
+          "id": "cloth_g",
+          "label": "Cloth",
+          "qty": 940
         },
         {
-          "id": "bolt_box_0",
-          "label": "Bolt Box",
-          "qty": 1
+          "id": "iron_beads_g",
+          "label": "Iron Beads",
+          "qty": 30
         }
       ],
       "outputs": [
@@ -5328,9 +5725,9 @@
       "category": "textile",
       "inputs": [
         {
-          "id": "cloth_bolt_0",
-          "label": "Cloth Bolt",
-          "qty": 1
+          "id": "cloth_g",
+          "label": "Cloth",
+          "qty": 325
         }
       ],
       "outputs": [
@@ -5355,9 +5752,9 @@
       "category": "textile",
       "inputs": [
         {
-          "id": "cloth_bolt_0",
-          "label": "Cloth Bolt",
-          "qty": 1
+          "id": "cloth_g",
+          "label": "Cloth",
+          "qty": 345
         }
       ],
       "outputs": [
@@ -5382,14 +5779,14 @@
       "category": "textile",
       "inputs": [
         {
-          "id": "cloth_bolt_0",
-          "label": "Cloth Bolt",
-          "qty": 3
+          "id": "cloth_g",
+          "label": "Cloth",
+          "qty": 510
         },
         {
-          "id": "rope_0",
-          "label": "Rope",
-          "qty": 1
+          "id": "iron_beads_g",
+          "label": "Iron Beads",
+          "qty": 30
         }
       ],
       "outputs": [
@@ -5414,19 +5811,14 @@
       "category": "textile",
       "inputs": [
         {
-          "id": "cloth_bolt_0",
-          "label": "Cloth Bolt",
-          "qty": 5
+          "id": "cloth_g",
+          "label": "Cloth",
+          "qty": 1220
         },
         {
-          "id": "rope_0",
-          "label": "Rope",
-          "qty": 2
-        },
-        {
-          "id": "bolt_box_0",
-          "label": "Bolt Box",
-          "qty": 1
+          "id": "iron_beads_g",
+          "label": "Iron Beads",
+          "qty": 80
         }
       ],
       "outputs": [
@@ -5451,9 +5843,9 @@
       "category": "textile",
       "inputs": [
         {
-          "id": "cloth_bolt_0",
-          "label": "Cloth Bolt",
-          "qty": 2
+          "id": "cloth_g",
+          "label": "Cloth",
+          "qty": 430
         }
       ],
       "outputs": [
@@ -5478,9 +5870,9 @@
       "category": "textile",
       "inputs": [
         {
-          "id": "cloth_bolt_0",
-          "label": "Cloth Bolt",
-          "qty": 1
+          "id": "cloth_g",
+          "label": "Cloth",
+          "qty": 325
         }
       ],
       "outputs": [
@@ -5505,9 +5897,9 @@
       "category": "textile",
       "inputs": [
         {
-          "id": "cloth_bolt_0",
-          "label": "Cloth Bolt",
-          "qty": 2
+          "id": "cloth_g",
+          "label": "Cloth",
+          "qty": 325
         }
       ],
       "outputs": [
@@ -5532,9 +5924,9 @@
       "category": "textile",
       "inputs": [
         {
-          "id": "cloth_bolt_0",
-          "label": "Cloth Bolt",
-          "qty": 2
+          "id": "cloth_g",
+          "label": "Cloth",
+          "qty": 325
         }
       ],
       "outputs": [
@@ -5559,9 +5951,9 @@
       "category": "textile",
       "inputs": [
         {
-          "id": "cloth_bolt_0",
-          "label": "Cloth Bolt",
-          "qty": 5
+          "id": "cloth_g",
+          "label": "Cloth",
+          "qty": 755
         }
       ],
       "outputs": [
@@ -5586,9 +5978,9 @@
       "category": "textile",
       "inputs": [
         {
-          "id": "cloth_bolt_0",
-          "label": "Cloth Bolt",
-          "qty": 4
+          "id": "cloth_g",
+          "label": "Cloth",
+          "qty": 860
         }
       ],
       "outputs": [
@@ -5613,9 +6005,9 @@
       "category": "textile",
       "inputs": [
         {
-          "id": "cloth_bolt_0",
-          "label": "Cloth Bolt",
-          "qty": 1
+          "id": "cloth_g",
+          "label": "Cloth",
+          "qty": 310
         },
         {
           "id": "rubber_pellets_g",
@@ -5645,9 +6037,9 @@
       "category": "textile",
       "inputs": [
         {
-          "id": "cloth_bolt_0",
-          "label": "Cloth Bolt",
-          "qty": 1
+          "id": "cloth_g",
+          "label": "Cloth",
+          "qty": 215
         }
       ],
       "outputs": [
@@ -5672,9 +6064,9 @@
       "category": "textile",
       "inputs": [
         {
-          "id": "leather_0",
+          "id": "leather_g",
           "label": "Leather",
-          "qty": 1
+          "qty": 325
         }
       ],
       "outputs": [
@@ -5699,14 +6091,14 @@
       "category": "textile",
       "inputs": [
         {
-          "id": "cloth_bolt_0",
-          "label": "Cloth Bolt",
-          "qty": 1
+          "id": "cloth_g",
+          "label": "Cloth",
+          "qty": 115
         },
         {
-          "id": "leather_0",
+          "id": "leather_g",
           "label": "Leather",
-          "qty": 1
+          "qty": 100
         }
       ],
       "outputs": [
@@ -5731,9 +6123,14 @@
       "category": "textile",
       "inputs": [
         {
-          "id": "leather_0",
+          "id": "leather_g",
           "label": "Leather",
-          "qty": 1
+          "qty": 625
+        },
+        {
+          "id": "iron_beads_g",
+          "label": "Iron Beads",
+          "qty": 25
         }
       ],
       "outputs": [
@@ -5758,9 +6155,9 @@
       "category": "textile",
       "inputs": [
         {
-          "id": "leather_0",
+          "id": "leather_g",
           "label": "Leather",
-          "qty": 1
+          "qty": 700
         },
         {
           "id": "rubber_pellets_g",
@@ -5795,9 +6192,9 @@
       "category": "textile",
       "inputs": [
         {
-          "id": "leather_0",
+          "id": "leather_g",
           "label": "Leather",
-          "qty": 1
+          "qty": 700
         },
         {
           "id": "rubber_pellets_g",
@@ -5827,9 +6224,9 @@
       "category": "textile",
       "inputs": [
         {
-          "id": "leather_0",
+          "id": "leather_g",
           "label": "Leather",
-          "qty": 1
+          "qty": 400
         },
         {
           "id": "rubber_pellets_g",
@@ -5864,9 +6261,9 @@
           "qty": 250
         },
         {
-          "id": "rope_0",
-          "label": "Rope",
-          "qty": 1
+          "id": "cloth_g",
+          "label": "Cloth",
+          "qty": 70
         }
       ],
       "outputs": [
@@ -5891,9 +6288,9 @@
       "category": "textile",
       "inputs": [
         {
-          "id": "cloth_bolt_0",
-          "label": "Cloth Bolt",
-          "qty": 1
+          "id": "cloth_g",
+          "label": "Cloth",
+          "qty": 500
         },
         {
           "id": "rubber_pellets_g",
@@ -5928,9 +6325,9 @@
           "qty": 1100
         },
         {
-          "id": "cloth_bolt_0",
-          "label": "Cloth Bolt",
-          "qty": 1
+          "id": "cloth_g",
+          "label": "Cloth",
+          "qty": 1000
         }
       ],
       "outputs": [
@@ -6014,9 +6411,9 @@
       "category": "textile",
       "inputs": [
         {
-          "id": "cloth_bolt_0",
-          "label": "Cloth Bolt",
-          "qty": 1
+          "id": "cloth_g",
+          "label": "Cloth",
+          "qty": 325
         }
       ],
       "outputs": [
@@ -6137,9 +6534,9 @@
       "category": "crafting",
       "inputs": [
         {
-          "id": "cloth_bolt_0",
-          "label": "Cloth Bolt",
-          "qty": 1
+          "id": "cloth_g",
+          "label": "Cloth",
+          "qty": 900
         },
         {
           "id": "rubber_pellets_g",
@@ -6188,7 +6585,7 @@
         {
           "id": "sandpaper_0",
           "label": "Sandpaper",
-          "qty": 10
+          "qty": 35
         }
       ],
       "craft_time_sec": 5,
@@ -6709,8 +7106,8 @@
       "category": "electronics",
       "inputs": [
         {
-          "id": "steel_beads_g",
-          "label": "Steel Beads",
+          "id": "aluminum_beads_g",
+          "label": "Aluminum Beads",
           "qty": 3500
         },
         {
@@ -8260,6 +8657,62 @@
       "preserve": null
     },
     {
+      "id": "build_ceramic_printer",
+      "name": "Build Glass and Ceramic Printer",
+      "category": "assembly",
+      "inputs": [
+        {
+          "id": "steel_beads_g",
+          "label": "Steel Beads",
+          "qty": 62000
+        },
+        {
+          "id": "aluminum_beads_g",
+          "label": "Aluminum Beads",
+          "qty": 9000
+        },
+        {
+          "id": "copper_wire_g",
+          "label": "Copper Wire",
+          "qty": 6000
+        },
+        {
+          "id": "stone_brick_0",
+          "label": "Stone Brick",
+          "qty": 5
+        },
+        {
+          "id": "circuit_board_0",
+          "label": "Circuit Board",
+          "qty": 2
+        }
+      ],
+      "outputs": [
+        {
+          "id": "ceramic_printer_0",
+          "label": "Glass and Ceramic Printer",
+          "qty": 1
+        }
+      ],
+      "craft_time_sec": 75,
+      "station": "Workbench",
+      "skill": "Electronics",
+      "skill_level": 3,
+      "description": "Build the machine that prints glass and ceramic and fires them",
+      "tools": [
+        {
+          "id": "wrench_adjustable_0",
+          "label": "Adjustable Wrench"
+        },
+        {
+          "id": "screwdriver_flat_0",
+          "label": "Flat Screwdriver"
+        }
+      ],
+      "dish": null,
+      "preserve": null
+    },
+    {
       "id": "build_recycler",
       "name": "Build Recycler",
       "category": "assembly",
@@ -8512,12 +8965,12 @@
         {
           "id": "wood_plank_0",
           "label": "Wood Plank",
-          "qty": 6
+          "qty": 4
         },
         {
           "id": "nail_box_0",
           "label": "Nail Box",
-          "qty": 2
+          "qty": 1
         }
       ],
       "outputs": [
@@ -8648,9 +9101,9 @@
           "qty": 2950
         },
         {
-          "id": "cloth_bolt_0",
-          "label": "Cloth Bolt",
-          "qty": 2
+          "id": "cloth_g",
+          "label": "Cloth",
+          "qty": 2000
         },
         {
           "id": "copper_wire_g",
@@ -8851,7 +9304,7 @@
         {
           "id": "wood_plank_0",
           "label": "Wood Plank",
-          "qty": 4
+          "qty": 3
         },
         {
           "id": "nail_box_0",
@@ -9039,11 +9492,6 @@
           "qty": 2
         },
         {
-          "id": "nail_box_0",
-          "label": "Nail Box",
-          "qty": 1
-        },
-        {
           "id": "rope_0",
           "label": "Rope",
           "qty": 1
@@ -9082,12 +9530,12 @@
         {
           "id": "wood_log_0",
           "label": "Wood Log",
-          "qty": 6
+          "qty": 3
         },
         {
           "id": "rope_0",
           "label": "Rope",
-          "qty": 4
+          "qty": 2
         }
       ],
       "outputs": [
@@ -9095,6 +9543,11 @@
           "id": "raft_0",
           "label": "Raft",
           "qty": 1
+        },
+        {
+          "id": "bark_0",
+          "label": "Tree Bark",
+          "qty": 3
         }
       ],
       "craft_time_sec": 20,
@@ -9124,7 +9577,7 @@
         {
           "id": "rope_0",
           "label": "Rope",
-          "qty": 2
+          "qty": 1
         },
         {
           "id": "paint_0",
@@ -9170,7 +9623,7 @@
         {
           "id": "nail_box_0",
           "label": "Nail Box",
-          "qty": 2
+          "qty": 1
         },
         {
           "id": "glue_0",
@@ -9229,9 +9682,9 @@
           "qty": 72
         },
         {
-          "id": "cloth_bolt_0",
-          "label": "Cloth Bolt",
-          "qty": 8
+          "id": "cloth_g",
+          "label": "Cloth",
+          "qty": 8000
         },
         {
           "id": "rope_0",
@@ -9382,9 +9835,9 @@
       "category": "chemistry",
       "inputs": [
         {
-          "id": "cloth_bolt_0",
-          "label": "Cloth Bolt",
-          "qty": 1
+          "id": "cloth_g",
+          "label": "Cloth",
+          "qty": 270
         }
       ],
       "outputs": [
@@ -9461,9 +9914,9 @@
           "qty": 200
         },
         {
-          "id": "cloth_bolt_0",
-          "label": "Cloth Bolt",
-          "qty": 1
+          "id": "cloth_g",
+          "label": "Cloth",
+          "qty": 450
         }
       ],
       "outputs": [
@@ -9502,7 +9955,7 @@
         {
           "id": "antiseptic_0",
           "label": "Antiseptic",
-          "qty": 3
+          "qty": 24
         }
       ],
       "craft_time_sec": 10,
@@ -9603,7 +10056,7 @@
         {
           "id": "flare_0",
           "label": "Flare",
-          "qty": 5
+          "qty": 8
         }
       ],
       "craft_time_sec": 10,
@@ -9650,7 +10103,10 @@
       "description": "Compost sawdust with seed press cake into plant food",
       "tools": [],
       "dish": null,
-      "preserve": null
+      "preserve": null,
+      "lost": [
+        "crafting.lost.gas"
+      ]
     },
     {
       "id": "compost_bran",
@@ -9687,7 +10143,10 @@
       "description": "Compost sawdust with wheat bran into plant food",
       "tools": [],
       "dish": null,
-      "preserve": null
+      "preserve": null,
+      "lost": [
+        "crafting.lost.gas"
+      ]
     },
     {
       "id": "compost_pomace",
@@ -9719,7 +10178,10 @@
       "description": "Compost pressed olive pomace into plant food",
       "tools": [],
       "dish": null,
-      "preserve": null
+      "preserve": null,
+      "lost": [
+        "crafting.lost.gas"
+      ]
     },
     {
       "id": "compost_apple_pomace",
@@ -9746,7 +10208,10 @@
       "description": "Compost the pulp left from pressing apples into plant food",
       "tools": [],
       "dish": null,
-      "preserve": null
+      "preserve": null,
+      "lost": [
+        "crafting.lost.gas"
+      ]
     },
     {
       "id": "compost_rice_hulls",
@@ -9783,7 +10248,10 @@
       "description": "Compost rice hulls with rice bran into plant food",
       "tools": [],
       "dish": null,
-      "preserve": null
+      "preserve": null,
+      "lost": [
+        "crafting.lost.gas"
+      ]
     },
     {
       "id": "compost_cereal_hulls",
@@ -9820,7 +10288,10 @@
       "description": "Compost barley or oat or spelt hulls with seed press cake into plant food",
       "tools": [],
       "dish": null,
-      "preserve": null
+      "preserve": null,
+      "lost": [
+        "crafting.lost.gas"
+      ]
     },
     {
       "id": "craft_compass",
@@ -9828,9 +10299,14 @@
       "category": "crafting",
       "inputs": [
         {
+          "id": "brass_beads_g",
+          "label": "Brass Beads",
+          "qty": 50
+        },
+        {
           "id": "iron_beads_g",
           "label": "Iron Beads",
-          "qty": 55
+          "qty": 5
         },
         {
           "id": "glass_beads_g",
@@ -9934,8 +10410,8 @@
       "category": "crafting",
       "inputs": [
         {
-          "id": "steel_beads_g",
-          "label": "Steel Beads",
+          "id": "brass_beads_g",
+          "label": "Brass Beads",
           "qty": 4400
         },
         {
@@ -9991,6 +10467,11 @@
           "id": "clock_wall_0",
           "label": "Wall Clock",
           "qty": 1
+        },
+        {
+          "id": "sawdust_0",
+          "label": "Sawdust",
+          "qty": 1.6
         }
       ],
       "craft_time_sec": 12,
@@ -10033,6 +10514,11 @@
           "id": "mirror_0",
           "label": "Mirror",
           "qty": 1
+        },
+        {
+          "id": "sawdust_0",
+          "label": "Sawdust",
+          "qty": 1.6
         }
       ],
       "craft_time_sec": 10,
@@ -10115,7 +10601,10 @@
       "description": "Pyrolyze polymer precursor into carbon composite",
       "tools": [],
       "dish": null,
-      "preserve": null
+      "preserve": null,
+      "lost": [
+        "crafting.lost.gas"
+      ]
     },
     {
       "id": "craft_fiberglass",
@@ -10123,9 +10612,9 @@
       "category": "chemistry",
       "inputs": [
         {
-          "id": "glass_fiber_0",
-          "label": "Glass Fiber Roving",
-          "qty": 1
+          "id": "glass_fiber_g",
+          "label": "Glass Fiber",
+          "qty": 2400
         },
         {
           "id": "oil_crude_0",
@@ -10147,7 +10636,10 @@
       "description": "Wet glass fiber with polyester resin made from crude oil and cure it into rigid sheet",
       "tools": [],
       "dish": null,
-      "preserve": null
+      "preserve": null,
+      "lost": [
+        "crafting.lost.gas"
+      ]
     },
     {
       "id": "craft_ceramic_composite",
@@ -10184,7 +10676,10 @@
       "description": "Sinter ceramic matrix with carbon reinforcement",
       "tools": [],
       "dish": null,
-      "preserve": null
+      "preserve": null,
+      "lost": [
+        "crafting.lost.steam"
+      ]
     },
     {
       "id": "craft_bioplastic",
@@ -10221,7 +10716,10 @@
       "description": "Polymerize plant starch into biodegradable plastic",
       "tools": [],
       "dish": null,
-      "preserve": null
+      "preserve": null,
+      "lost": [
+        "crafting.lost.gas"
+      ]
     },
     {
       "id": "manufacture_circuit_board",
@@ -10668,9 +11166,14 @@
       "category": "electronics",
       "inputs": [
         {
+          "id": "aluminum_beads_g",
+          "label": "Aluminum Beads",
+          "qty": 140
+        },
+        {
           "id": "glass_beads_g",
           "label": "Glass Beads",
-          "qty": 80
+          "qty": 60
         },
         {
           "id": "copper_wire_g",
@@ -10685,7 +11188,7 @@
         {
           "id": "plastic_pellets_g",
           "label": "Plastic Pellets",
-          "qty": 220
+          "qty": 100
         }
       ],
       "outputs": [
@@ -10719,9 +11222,9 @@
       "category": "chemistry",
       "inputs": [
         {
-          "id": "cloth_bolt_0",
-          "label": "Cloth Bolt",
-          "qty": 1
+          "id": "cloth_g",
+          "label": "Cloth",
+          "qty": 430
         },
         {
           "id": "water_purified_0",
@@ -10743,7 +11246,10 @@
       "description": "Cut and sterilize wound dressing strips",
       "tools": [],
       "dish": null,
-      "preserve": null
+      "preserve": null,
+      "lost": [
+        "crafting.lost.steam"
+      ]
     },
     {
       "id": "craft_medkit_full",
@@ -10803,9 +11309,9 @@
           "qty": 250
         },
         {
-          "id": "cloth_bolt_0",
-          "label": "Cloth Bolt",
-          "qty": 1
+          "id": "cloth_g",
+          "label": "Cloth",
+          "qty": 610
         }
       ],
       "outputs": [
@@ -10859,7 +11365,11 @@
       "description": "Extract and tablet analgesic compounds",
       "tools": [],
       "dish": null,
-      "preserve": null
+      "preserve": null,
+      "lost": [
+        "crafting.lost.steam",
+        "crafting.lost.drained"
+      ]
     },
     {
       "id": "craft_antivenom",
@@ -10896,7 +11406,11 @@
       "description": "Prepare venom neutralization serum",
       "tools": [],
       "dish": null,
-      "preserve": null
+      "preserve": null,
+      "lost": [
+        "crafting.lost.steam",
+        "crafting.lost.drained"
+      ]
     },
     {
       "id": "craft_surgical_kit",
@@ -10909,9 +11423,9 @@
           "qty": 800
         },
         {
-          "id": "cloth_bolt_0",
-          "label": "Cloth Bolt",
-          "qty": 1
+          "id": "cloth_g",
+          "label": "Cloth",
+          "qty": 1000
         },
         {
           "id": "antiseptic_0",
@@ -10970,7 +11484,10 @@
       "description": "Mix fast-acting combat stimulant formula",
       "tools": [],
       "dish": null,
-      "preserve": null
+      "preserve": null,
+      "lost": [
+        "crafting.lost.steam"
+      ]
     },
     {
       "id": "craft_chest_wood",
@@ -10980,12 +11497,12 @@
         {
           "id": "wood_plank_0",
           "label": "Wood Plank",
-          "qty": 6
+          "qty": 4
         },
         {
           "id": "nail_box_0",
           "label": "Nail Box",
-          "qty": 2
+          "qty": 1
         }
       ],
       "outputs": [
@@ -11134,85 +11651,6 @@
       "preserve": null
     },
     {
-      "id": "craft_backpack_small",
-      "name": "Sew Small Backpack",
-      "category": "textile",
-      "inputs": [
-        {
-          "id": "cloth_bolt_0",
-          "label": "Cloth Bolt",
-          "qty": 3
-        },
-        {
-          "id": "rope_0",
-          "label": "Rope",
-          "qty": 1
-        },
-        {
-          "id": "bolt_box_0",
-          "label": "Bolt Box",
-          "qty": 1
-        }
-      ],
-      "outputs": [
-        {
-          "id": "backpack_small_0",
-          "label": "Small Backpack",
-          "qty": 1
-        }
-      ],
-      "craft_time_sec": 15,
-      "station": "Sewing Machine",
-      "skill": "Tailoring",
-      "skill_level": 2,
-      "description": "Construct a 20L carry pack",
-      "tools": [],
-      "dish": null,
-      "preserve": null
-    },
-    {
-      "id": "craft_backpack_large",
-      "name": "Sew Large Backpack",
-      "category": "textile",
-      "inputs": [
-        {
-          "id": "cloth_bolt_0",
-          "label": "Cloth Bolt",
-          "qty": 5
-        },
-        {
-          "id": "rope_0",
-          "label": "Rope",
-          "qty": 2
-        },
-        {
-          "id": "leather_0",
-          "label": "Leather",
-          "qty": 1
-        },
-        {
-          "id": "bolt_box_0",
-          "label": "Bolt Box",
-          "qty": 1
-        }
-      ],
-      "outputs": [
-        {
-          "id": "backpack_large_0",
-          "label": "Large Backpack",
-          "qty": 1
-        }
-      ],
-      "craft_time_sec": 25,
-      "station": "Sewing Machine",
-      "skill": "Tailoring",
-      "skill_level": 3,
-      "description": "Construct a 65L expedition rucksack",
-      "tools": [],
-      "dish": null,
-      "preserve": null
-    },
-    {
       "id": "craft_arrows_batch",
       "name": "Fletch Arrow Batch",
       "category": "crafting",
@@ -11238,6 +11676,11 @@
           "id": "arrow_0",
           "label": "Arrow",
           "qty": 30
+        },
+        {
+          "id": "sawdust_0",
+          "label": "Sawdust",
+          "qty": 1.8
         }
       ],
       "craft_time_sec": 15,
@@ -11255,14 +11698,14 @@
       "category": "crafting",
       "inputs": [
         {
+          "id": "brass_beads_g",
+          "label": "Brass Beads",
+          "qty": 300
+        },
+        {
           "id": "copper_beads_g",
           "label": "Copper Beads",
           "qty": 200
-        },
-        {
-          "id": "iron_beads_g",
-          "label": "Iron Beads",
-          "qty": 300
         },
         {
           "id": "coal_0",
@@ -11284,7 +11727,10 @@
       "description": "Press brass casings and seat projectiles",
       "tools": [],
       "dish": null,
-      "preserve": null
+      "preserve": null,
+      "lost": [
+        "crafting.lost.smoke"
+      ]
     },
     {
       "id": "craft_bullets_rifle",
@@ -11292,8 +11738,8 @@
       "category": "crafting",
       "inputs": [
         {
-          "id": "copper_beads_g",
-          "label": "Copper Beads",
+          "id": "brass_beads_g",
+          "label": "Brass Beads",
           "qty": 300
         },
         {
@@ -11321,7 +11767,10 @@
       "description": "Press long casings and seat heavy projectiles",
       "tools": [],
       "dish": null,
-      "preserve": null
+      "preserve": null,
+      "lost": [
+        "crafting.lost.smoke"
+      ]
     },
     {
       "id": "craft_healing_potion",
@@ -11358,7 +11807,10 @@
       "description": "Distill restorative herbal tincture",
       "tools": [],
       "dish": null,
-      "preserve": null
+      "preserve": null,
+      "lost": [
+        "crafting.lost.steam"
+      ]
     },
     {
       "id": "craft_painting",
@@ -11366,19 +11818,14 @@
       "category": "crafting",
       "inputs": [
         {
-          "id": "cloth_bolt_0",
-          "label": "Cloth Bolt",
-          "qty": 1
-        },
-        {
-          "id": "wood_plank_0",
-          "label": "Wood Plank",
+          "id": "canvas_blank_0",
+          "label": "Blank Canvas",
           "qty": 1
         },
         {
           "id": "paint_0",
           "label": "Paint",
-          "qty": 2
+          "qty": 1
         }
       ],
       "outputs": [
@@ -11395,7 +11842,10 @@
       "description": "Stretch and paint a framed canvas",
       "tools": [],
       "dish": null,
-      "preserve": null
+      "preserve": null,
+      "lost": [
+        "crafting.lost.steam"
+      ]
     },
     {
       "id": "craft_statue_small",
@@ -11405,7 +11855,7 @@
         {
           "id": "stone_raw_0",
           "label": "Raw Stone",
-          "qty": 4
+          "qty": 3
         }
       ],
       "outputs": [
@@ -11413,6 +11863,11 @@
           "id": "statue_small_0",
           "label": "Small Statue",
           "qty": 1
+        },
+        {
+          "id": "gravel_0",
+          "label": "Gravel",
+          "qty": 2.5
         }
       ],
       "craft_time_sec": 30,
@@ -11480,19 +11935,9 @@
       "category": "textile",
       "inputs": [
         {
-          "id": "cloth_bolt_0",
-          "label": "Cloth Bolt",
-          "qty": 2
-        },
-        {
-          "id": "wood_plank_0",
-          "label": "Wood Plank",
-          "qty": 1
-        },
-        {
-          "id": "paint_0",
-          "label": "Paint",
-          "qty": 1
+          "id": "cloth_g",
+          "label": "Cloth",
+          "qty": 640
         }
       ],
       "outputs": [
@@ -11592,7 +12037,10 @@
       "description": "Fire and glaze ornamental plant pots",
       "tools": [],
       "dish": null,
-      "preserve": null
+      "preserve": null,
+      "lost": [
+        "crafting.lost.steam"
+      ]
     },
     {
       "id": "build_electric_car",
@@ -11650,14 +12098,14 @@
           "qty": 18
         },
         {
-          "id": "cloth_bolt_0",
-          "label": "Cloth Bolt",
-          "qty": 20
+          "id": "cloth_g",
+          "label": "Cloth",
+          "qty": 20000
         },
         {
-          "id": "leather_0",
+          "id": "leather_g",
           "label": "Leather",
-          "qty": 10
+          "qty": 7000
         },
         {
           "id": "circuit_board_0",
@@ -11776,14 +12224,14 @@
           "qty": 20
         },
         {
-          "id": "cloth_bolt_0",
-          "label": "Cloth Bolt",
-          "qty": 20
+          "id": "cloth_g",
+          "label": "Cloth",
+          "qty": 20000
         },
         {
-          "id": "leather_0",
+          "id": "leather_g",
           "label": "Leather",
-          "qty": 10
+          "qty": 7000
         },
         {
           "id": "circuit_board_0",
@@ -12008,9 +12456,9 @@
           "qty": 200000
         },
         {
-          "id": "cloth_bolt_0",
-          "label": "Cloth Bolt",
-          "qty": 30
+          "id": "cloth_g",
+          "label": "Cloth",
+          "qty": 30000
         },
         {
           "id": "heater_0",
@@ -12165,9 +12613,9 @@
           "qty": 8000
         },
         {
-          "id": "leather_0",
+          "id": "leather_g",
           "label": "Leather",
-          "qty": 2
+          "qty": 1400
         },
         {
           "id": "glass_pane_0",
@@ -12271,9 +12719,9 @@
           "qty": 40000
         },
         {
-          "id": "cloth_bolt_0",
-          "label": "Cloth Bolt",
-          "qty": 10
+          "id": "cloth_g",
+          "label": "Cloth",
+          "qty": 10000
         },
         {
           "id": "carbon_fiber_sheet_0",
@@ -13625,9 +14073,9 @@
           "qty": 350000
         },
         {
-          "id": "cloth_bolt_0",
-          "label": "Cloth Bolt",
-          "qty": 120
+          "id": "cloth_g",
+          "label": "Cloth",
+          "qty": 120000
         },
         {
           "id": "rope_0",
@@ -13821,9 +14269,9 @@
           "qty": 400000
         },
         {
-          "id": "cloth_bolt_0",
-          "label": "Cloth Bolt",
-          "qty": 40
+          "id": "cloth_g",
+          "label": "Cloth",
+          "qty": 40000
         },
         {
           "id": "bolt_box_0",
@@ -14173,9 +14621,9 @@
           "qty": 300000
         },
         {
-          "id": "cloth_bolt_0",
-          "label": "Cloth Bolt",
-          "qty": 50
+          "id": "cloth_g",
+          "label": "Cloth",
+          "qty": 50000
         },
         {
           "id": "bolt_box_0",
@@ -14244,9 +14692,9 @@
           "qty": 300
         },
         {
-          "id": "cloth_bolt_0",
-          "label": "Cloth Bolt",
-          "qty": 300
+          "id": "cloth_g",
+          "label": "Cloth",
+          "qty": 300000
         },
         {
           "id": "plastic_pellets_g",
@@ -14490,9 +14938,9 @@
           "qty": 30000
         },
         {
-          "id": "cloth_bolt_0",
-          "label": "Cloth Bolt",
-          "qty": 30
+          "id": "cloth_g",
+          "label": "Cloth",
+          "qty": 30000
         },
         {
           "id": "rope_0",
@@ -14759,12 +15207,12 @@
         {
           "id": "fiber_bundle_0",
           "label": "Fiber Bundle",
-          "qty": 5
+          "qty": 1
         },
         {
-          "id": "leather_0",
+          "id": "leather_g",
           "label": "Leather",
-          "qty": 1
+          "qty": 80
         },
         {
           "id": "glue_0",
@@ -14776,7 +15224,7 @@
         {
           "id": "book_blank_0",
           "label": "Blank Book",
-          "qty": 1
+          "qty": 2
         }
       ],
       "craft_time_sec": 60,
@@ -14799,16 +15247,21 @@
           "qty": 1
         },
         {
-          "id": "coal_0",
-          "label": "Coal",
-          "qty": 1
+          "id": "graphite_g",
+          "label": "Graphite",
+          "qty": 200
         }
       ],
       "outputs": [
         {
           "id": "pencil_0",
           "label": "Pencil",
-          "qty": 5
+          "qty": 100
+        },
+        {
+          "id": "sawdust_0",
+          "label": "Sawdust",
+          "qty": 1.6
         }
       ],
       "craft_time_sec": 15,
@@ -14840,7 +15293,7 @@
         {
           "id": "ink_bottle_0",
           "label": "Ink Bottle",
-          "qty": 1
+          "qty": 11
         }
       ],
       "craft_time_sec": 30,
@@ -14860,19 +15313,19 @@
         {
           "id": "fiber_bundle_0",
           "label": "Fiber Bundle",
-          "qty": 1
+          "qty": 3
         },
         {
           "id": "copper_wire_g",
           "label": "Copper Wire",
-          "qty": 10
+          "qty": 50
         }
       ],
       "outputs": [
         {
           "id": "notebook_0",
           "label": "Notebook",
-          "qty": 1
+          "qty": 5
         }
       ],
       "craft_time_sec": 30,
@@ -14892,19 +15345,19 @@
         {
           "id": "beeswax_0",
           "label": "Beeswax",
-          "qty": 1
+          "qty": 2
         },
         {
-          "id": "cloth_bolt_0",
-          "label": "Cloth Bolt",
-          "qty": 1
+          "id": "cloth_g",
+          "label": "Cloth",
+          "qty": 20
         }
       ],
       "outputs": [
         {
           "id": "candle_0",
           "label": "Candle",
-          "qty": 5
+          "qty": 6
         }
       ],
       "craft_time_sec": 20,
@@ -14922,9 +15375,9 @@
       "category": "crafting",
       "inputs": [
         {
-          "id": "copper_beads_g",
-          "label": "Copper Beads",
-          "qty": 500
+          "id": "brass_beads_g",
+          "label": "Brass Beads",
+          "qty": 700
         },
         {
           "id": "glass_beads_g",
@@ -14932,9 +15385,9 @@
           "qty": 350
         },
         {
-          "id": "cloth_bolt_0",
-          "label": "Cloth Bolt",
-          "qty": 1
+          "id": "cloth_g",
+          "label": "Cloth",
+          "qty": 20
         }
       ],
       "outputs": [
@@ -15057,7 +15510,10 @@
         "method": "boiled",
         "safe": null
       },
-      "preserve": null
+      "preserve": null,
+      "lost": [
+        "crafting.lost.steam"
+      ]
     },
     {
       "id": "cook_stew_meat",
@@ -15107,7 +15563,10 @@
         "method": "boiled",
         "safe": null
       },
-      "preserve": null
+      "preserve": null,
+      "lost": [
+        "crafting.lost.steam"
+      ]
     },
     {
       "id": "cook_sandwich",
@@ -15400,7 +15859,10 @@
           "say": "cooking.safe_eggs"
         }
       },
-      "preserve": null
+      "preserve": null,
+      "lost": [
+        "crafting.lost.drained"
+      ]
     },
     {
       "id": "cook_beans",
@@ -15439,7 +15901,10 @@
           "say": null
         }
       },
-      "preserve": null
+      "preserve": null,
+      "lost": [
+        "crafting.lost.steam"
+      ]
     },
     {
       "id": "cook_fish",
@@ -15473,7 +15938,10 @@
           "say": null
         }
       },
-      "preserve": null
+      "preserve": null,
+      "lost": [
+        "crafting.lost.steam"
+      ]
     },
     {
       "id": "cook_roast_chicken",
@@ -15507,7 +15975,10 @@
           "say": null
         }
       },
-      "preserve": null
+      "preserve": null,
+      "lost": [
+        "crafting.lost.steam"
+      ]
     },
     {
       "id": "bake_cake",
@@ -15733,7 +16204,7 @@
         {
           "id": "soap_bar_0",
           "label": "Soap Bar",
-          "qty": 15
+          "qty": 25
         }
       ],
       "craft_time_sec": 30,
@@ -15783,8 +16254,8 @@
       "category": "crafting",
       "inputs": [
         {
-          "id": "copper_beads_g",
-          "label": "Copper Beads",
+          "id": "brass_beads_g",
+          "label": "Brass Beads",
           "qty": 600
         },
         {
@@ -15839,7 +16310,10 @@
       "description": "Fire a porcelain waste fixture",
       "tools": [],
       "dish": null,
-      "preserve": null
+      "preserve": null,
+      "lost": [
+        "crafting.lost.steam"
+      ]
     },
     {
       "id": "craft_sink",
@@ -15866,7 +16340,10 @@
       "description": "Fire a porcelain wash basin",
       "tools": [],
       "dish": null,
-      "preserve": null
+      "preserve": null,
+      "lost": [
+        "crafting.lost.steam"
+      ]
     },
     {
       "id": "craft_paintbrush_set",
@@ -15879,11 +16356,6 @@
           "qty": 1
         },
         {
-          "id": "cloth_bolt_0",
-          "label": "Cloth Bolt",
-          "qty": 1
-        },
-        {
           "id": "fiber_bundle_0",
           "label": "Fiber Bundle",
           "qty": 1
@@ -15893,7 +16365,12 @@
         {
           "id": "paintbrush_set_0",
           "label": "Paintbrush Set",
-          "qty": 1
+          "qty": 4
+        },
+        {
+          "id": "sawdust_0",
+          "label": "Sawdust",
+          "qty": 1.6
         }
       ],
       "craft_time_sec": 20,
@@ -15911,9 +16388,9 @@
       "category": "textile",
       "inputs": [
         {
-          "id": "cloth_bolt_0",
-          "label": "Cloth Bolt",
-          "qty": 2
+          "id": "cloth_g",
+          "label": "Cloth",
+          "qty": 800
         },
         {
           "id": "wood_plank_0",
@@ -15925,7 +16402,12 @@
         {
           "id": "canvas_blank_0",
           "label": "Blank Canvas",
-          "qty": 1
+          "qty": 4
+        },
+        {
+          "id": "sawdust_0",
+          "label": "Sawdust",
+          "qty": 0.7
         }
       ],
       "craft_time_sec": 25,
@@ -15945,7 +16427,7 @@
         {
           "id": "wood_plank_0",
           "label": "Wood Plank",
-          "qty": 4
+          "qty": 2
         },
         {
           "id": "nail_box_0",
@@ -16004,6 +16486,11 @@
           "id": "guitar_acoustic_0",
           "label": "Acoustic Guitar",
           "qty": 1
+        },
+        {
+          "id": "sawdust_0",
+          "label": "Sawdust",
+          "qty": 0.7
         }
       ],
       "craft_time_sec": 300,
@@ -16050,6 +16537,11 @@
           "id": "violin_0",
           "label": "Violin",
           "qty": 1
+        },
+        {
+          "id": "sawdust_0",
+          "label": "Sawdust",
+          "qty": 2.2
         }
       ],
       "craft_time_sec": 360,
@@ -16086,6 +16578,11 @@
           "id": "flute_wood_0",
           "label": "Wooden Flute",
           "qty": 1
+        },
+        {
+          "id": "sawdust_0",
+          "label": "Sawdust",
+          "qty": 2.1
         }
       ],
       "craft_time_sec": 90,
@@ -16110,12 +16607,12 @@
         {
           "id": "wood_plank_0",
           "label": "Wood Plank",
-          "qty": 2
+          "qty": 1
         },
         {
-          "id": "leather_hide_0",
-          "label": "Raw Hide",
-          "qty": 1
+          "id": "leather_g",
+          "label": "Leather",
+          "qty": 300
         }
       ],
       "outputs": [
@@ -16123,6 +16620,11 @@
           "id": "drum_hand_0",
           "label": "Hand Drum",
           "qty": 1
+        },
+        {
+          "id": "sawdust_0",
+          "label": "Sawdust",
+          "qty": 1.2
         }
       ],
       "craft_time_sec": 60,
@@ -16140,8 +16642,8 @@
       "category": "crafting",
       "inputs": [
         {
-          "id": "copper_beads_g",
-          "label": "Copper Beads",
+          "id": "brass_beads_g",
+          "label": "Brass Beads",
           "qty": 75
         },
         {
@@ -16172,9 +16674,9 @@
       "category": "textile",
       "inputs": [
         {
-          "id": "cloth_bolt_0",
-          "label": "Cloth Bolt",
-          "qty": 2
+          "id": "cloth_g",
+          "label": "Cloth",
+          "qty": 2000
         },
         {
           "id": "rope_0",
@@ -16209,9 +16711,9 @@
       "category": "textile",
       "inputs": [
         {
-          "id": "cloth_bolt_0",
-          "label": "Cloth Bolt",
-          "qty": 3
+          "id": "cloth_g",
+          "label": "Cloth",
+          "qty": 1150
         },
         {
           "id": "fiber_bundle_0",
@@ -16256,6 +16758,11 @@
           "id": "fishing_rod_0",
           "label": "Fishing Rod",
           "qty": 1
+        },
+        {
+          "id": "sawdust_0",
+          "label": "Sawdust",
+          "qty": 1.8
         }
       ],
       "craft_time_sec": 30,
@@ -16273,14 +16780,9 @@
       "category": "textile",
       "inputs": [
         {
-          "id": "cloth_bolt_0",
-          "label": "Cloth Bolt",
-          "qty": 3
-        },
-        {
           "id": "rope_0",
           "label": "Rope",
-          "qty": 1
+          "qty": 4
         }
       ],
       "outputs": [
@@ -16579,7 +17081,10 @@
       "description": "Reduce iron ore using asteroid graphite as the carbon source",
       "tools": [],
       "dish": null,
-      "preserve": null
+      "preserve": null,
+      "lost": [
+        "crafting.lost.smoke"
+      ]
     },
     {
       "id": "smelt_copper_graphite",
@@ -16690,7 +17195,7 @@
         {
           "id": "fiber_bundle_0",
           "label": "Fiber Bundle",
-          "qty": 2
+          "qty": 2.2
         }
       ],
       "craft_time_sec": 10,
@@ -16717,7 +17222,7 @@
         {
           "id": "fiber_bundle_0",
           "label": "Fiber Bundle",
-          "qty": 2
+          "qty": 2.2
         }
       ],
       "craft_time_sec": 10,
@@ -16744,7 +17249,7 @@
         {
           "id": "fiber_bundle_0",
           "label": "Fiber Bundle",
-          "qty": 2
+          "qty": 2.2
         }
       ],
       "craft_time_sec": 10,
@@ -16771,7 +17276,7 @@
         {
           "id": "fiber_bundle_0",
           "label": "Fiber Bundle",
-          "qty": 2
+          "qty": 2.2
         }
       ],
       "craft_time_sec": 10,
@@ -16863,6 +17368,11 @@
           "qty": 0.00195
         },
         {
+          "id": "zinc_beads_g",
+          "label": "Zinc Beads",
+          "qty": 0.235
+        },
+        {
           "id": "platinum_beads_g",
           "label": "Platinum Beads",
           "qty": 0.0079
@@ -16906,7 +17416,10 @@
       "tools": [],
       "dish": null,
       "preserve": null,
-      "kept": true
+      "kept": true,
+      "lost": [
+        "crafting.lost.gas"
+      ]
     },
     {
       "id": "refine_carbon",
@@ -16956,6 +17469,11 @@
           "qty": 0.00465
         },
         {
+          "id": "zinc_beads_g",
+          "label": "Zinc Beads",
+          "qty": 0.885
+        },
+        {
           "id": "platinum_beads_g",
           "label": "Platinum Beads",
           "qty": 0.0055
@@ -16999,7 +17517,10 @@
       "tools": [],
       "dish": null,
       "preserve": null,
-      "kept": true
+      "kept": true,
+      "lost": [
+        "crafting.lost.gas"
+      ]
     },
     {
       "id": "refine_metal",
@@ -17078,6 +17599,34 @@
       "skill": "",
       "skill_level": 1,
       "description": "The metal printer melts beads with a laser and mills the part true. It makes a sound standard part from the part's own weight of metal. Anything longer than 40 cm comes out in pieces that lock together.",
+      "tools": [],
+      "dish": null,
+      "preserve": null
+    },
+    {
+      "id": "print_storage_canister_0",
+      "name": "Print Airtight Canister",
+      "category": "printing",
+      "inputs": [
+        {
+          "id": "glass_beads_g",
+          "label": "Glass Beads",
+          "qty": 901
+        }
+      ],
+      "outputs": [
+        {
+          "id": "storage_canister_0",
+          "label": "Storage Canister",
+          "qty": 1
+        }
+      ],
+      "craft_time_sec": 54,
+      "station": "Ceramic Printer",
+      "by_machine": true,
+      "skill": "",
+      "skill_level": 1,
+      "description": "The glass and ceramic printer lays down melted glass, or ceramic powder in a thin paste, and fires or cools the part slowly in its own oven. It makes a sound standard part from the part's own weight. Anything longer than 30 cm comes out in pieces that lock together.",
       "tools": [],
       "dish": null,
       "preserve": null
@@ -17363,6 +17912,34 @@
       "preserve": null
     },
     {
+      "id": "print_bowl_0",
+      "name": "Print Bowl",
+      "category": "printing",
+      "inputs": [
+        {
+          "id": "ceramic_powder_g",
+          "label": "Ceramic Powder",
+          "qty": 451
+        }
+      ],
+      "outputs": [
+        {
+          "id": "bowl_0",
+          "label": "Bowl",
+          "qty": 1
+        }
+      ],
+      "craft_time_sec": 27,
+      "station": "Ceramic Printer",
+      "by_machine": true,
+      "skill": "",
+      "skill_level": 1,
+      "description": "The glass and ceramic printer lays down melted glass, or ceramic powder in a thin paste, and fires or cools the part slowly in its own oven. It makes a sound standard part from the part's own weight. Anything longer than 30 cm comes out in pieces that lock together.",
+      "tools": [],
+      "dish": null,
+      "preserve": null
+    },
+    {
       "id": "print_box_grater_0",
       "name": "Print Box Grater",
       "category": "printing",
@@ -17531,6 +18108,34 @@
       "preserve": null
     },
     {
+      "id": "print_butter_churn_0",
+      "name": "Print Butter Churn",
+      "category": "printing",
+      "inputs": [
+        {
+          "id": "glass_beads_g",
+          "label": "Glass Beads",
+          "qty": 2002
+        }
+      ],
+      "outputs": [
+        {
+          "id": "butter_churn_0",
+          "label": "Butter Churn",
+          "qty": 1
+        }
+      ],
+      "craft_time_sec": 120,
+      "station": "Ceramic Printer",
+      "by_machine": true,
+      "skill": "",
+      "skill_level": 1,
+      "description": "The glass and ceramic printer lays down melted glass, or ceramic powder in a thin paste, and fires or cools the part slowly in its own oven. It makes a sound standard part from the part's own weight. Anything longer than 30 cm comes out in pieces that lock together.",
+      "tools": [],
+      "dish": null,
+      "preserve": null
+    },
+    {
       "id": "print_camp_grill_grate_0",
       "name": "Print Campfire Grill Grate",
       "category": "printing",
@@ -17643,6 +18248,90 @@
       "preserve": null
     },
     {
+      "id": "print_canning_jar_half_pint_0",
+      "name": "Print Canning Jar (half-pint)",
+      "category": "printing",
+      "inputs": [
+        {
+          "id": "glass_beads_g",
+          "label": "Glass Beads",
+          "qty": 221
+        }
+      ],
+      "outputs": [
+        {
+          "id": "canning_jar_half_pint_0",
+          "label": "Canning Jar Half Pint",
+          "qty": 1
+        }
+      ],
+      "craft_time_sec": 13,
+      "station": "Ceramic Printer",
+      "by_machine": true,
+      "skill": "",
+      "skill_level": 1,
+      "description": "The glass and ceramic printer lays down melted glass, or ceramic powder in a thin paste, and fires or cools the part slowly in its own oven. It makes a sound standard part from the part's own weight. Anything longer than 30 cm comes out in pieces that lock together.",
+      "tools": [],
+      "dish": null,
+      "preserve": null
+    },
+    {
+      "id": "print_canning_jar_0",
+      "name": "Print Canning Jar (pint)",
+      "category": "printing",
+      "inputs": [
+        {
+          "id": "glass_beads_g",
+          "label": "Glass Beads",
+          "qty": 351
+        }
+      ],
+      "outputs": [
+        {
+          "id": "canning_jar_0",
+          "label": "Canning Jar",
+          "qty": 1
+        }
+      ],
+      "craft_time_sec": 21,
+      "station": "Ceramic Printer",
+      "by_machine": true,
+      "skill": "",
+      "skill_level": 1,
+      "description": "The glass and ceramic printer lays down melted glass, or ceramic powder in a thin paste, and fires or cools the part slowly in its own oven. It makes a sound standard part from the part's own weight. Anything longer than 30 cm comes out in pieces that lock together.",
+      "tools": [],
+      "dish": null,
+      "preserve": null
+    },
+    {
+      "id": "print_canning_jar_quart_0",
+      "name": "Print Canning Jar (quart)",
+      "category": "printing",
+      "inputs": [
+        {
+          "id": "glass_beads_g",
+          "label": "Glass Beads",
+          "qty": 401
+        }
+      ],
+      "outputs": [
+        {
+          "id": "canning_jar_quart_0",
+          "label": "Canning Jar Quart",
+          "qty": 1
+        }
+      ],
+      "craft_time_sec": 24,
+      "station": "Ceramic Printer",
+      "by_machine": true,
+      "skill": "",
+      "skill_level": 1,
+      "description": "The glass and ceramic printer lays down melted glass, or ceramic powder in a thin paste, and fires or cools the part slowly in its own oven. It makes a sound standard part from the part's own weight. Anything longer than 30 cm comes out in pieces that lock together.",
+      "tools": [],
+      "dish": null,
+      "preserve": null
+    },
+    {
       "id": "print_frying_pan_carbon_steel_0",
       "name": "Print Carbon Steel Pan",
       "category": "printing",
@@ -17750,6 +18439,34 @@
       "skill": "",
       "skill_level": 1,
       "description": "The metal printer melts beads with a laser and mills the part true. It makes a sound standard part from the part's own weight of metal. Anything longer than 40 cm comes out in pieces that lock together.",
+      "tools": [],
+      "dish": null,
+      "preserve": null
+    },
+    {
+      "id": "print_ceramic_plate_0",
+      "name": "Print Ceramic Plate",
+      "category": "printing",
+      "inputs": [
+        {
+          "id": "ceramic_powder_g",
+          "label": "Ceramic Powder",
+          "qty": 1501
+        }
+      ],
+      "outputs": [
+        {
+          "id": "ceramic_plate_0",
+          "label": "Ceramic Plate",
+          "qty": 1
+        }
+      ],
+      "craft_time_sec": 90,
+      "station": "Ceramic Printer",
+      "by_machine": true,
+      "skill": "",
+      "skill_level": 1,
+      "description": "The glass and ceramic printer lays down melted glass, or ceramic powder in a thin paste, and fires or cools the part slowly in its own oven. It makes a sound standard part from the part's own weight. Anything longer than 30 cm comes out in pieces that lock together.",
       "tools": [],
       "dish": null,
       "preserve": null
@@ -18063,6 +18780,34 @@
       "preserve": null
     },
     {
+      "id": "print_crock_weights_0",
+      "name": "Print Crock Weights",
+      "category": "printing",
+      "inputs": [
+        {
+          "id": "ceramic_powder_g",
+          "label": "Ceramic Powder",
+          "qty": 1752
+        }
+      ],
+      "outputs": [
+        {
+          "id": "crock_weights_0",
+          "label": "Crock Weights",
+          "qty": 1
+        }
+      ],
+      "craft_time_sec": 105,
+      "station": "Ceramic Printer",
+      "by_machine": true,
+      "skill": "",
+      "skill_level": 1,
+      "description": "The glass and ceramic printer lays down melted glass, or ceramic powder in a thin paste, and fires or cools the part slowly in its own oven. It makes a sound standard part from the part's own weight. Anything longer than 30 cm comes out in pieces that lock together.",
+      "tools": [],
+      "dish": null,
+      "preserve": null
+    },
+    {
       "id": "print_crowbar_0",
       "name": "Print Crowbar",
       "category": "printing",
@@ -18086,6 +18831,34 @@
       "skill": "",
       "skill_level": 1,
       "description": "The metal printer melts beads with a laser and mills the part true. It makes a sound standard part from the part's own weight of metal. Anything longer than 40 cm comes out in pieces that lock together.",
+      "tools": [],
+      "dish": null,
+      "preserve": null
+    },
+    {
+      "id": "print_cup_0",
+      "name": "Print Cup",
+      "category": "printing",
+      "inputs": [
+        {
+          "id": "ceramic_powder_g",
+          "label": "Ceramic Powder",
+          "qty": 301
+        }
+      ],
+      "outputs": [
+        {
+          "id": "cup_0",
+          "label": "Cup",
+          "qty": 1
+        }
+      ],
+      "craft_time_sec": 18,
+      "station": "Ceramic Printer",
+      "by_machine": true,
+      "skill": "",
+      "skill_level": 1,
+      "description": "The glass and ceramic printer lays down melted glass, or ceramic powder in a thin paste, and fires or cools the part slowly in its own oven. It makes a sound standard part from the part's own weight. Anything longer than 30 cm comes out in pieces that lock together.",
       "tools": [],
       "dish": null,
       "preserve": null
@@ -18119,6 +18892,34 @@
       "preserve": null
     },
     {
+      "id": "print_dinner_plate_0",
+      "name": "Print Dinner Plate",
+      "category": "printing",
+      "inputs": [
+        {
+          "id": "ceramic_powder_g",
+          "label": "Ceramic Powder",
+          "qty": 901
+        }
+      ],
+      "outputs": [
+        {
+          "id": "dinner_plate_0",
+          "label": "Dinner Plate",
+          "qty": 1
+        }
+      ],
+      "craft_time_sec": 54,
+      "station": "Ceramic Printer",
+      "by_machine": true,
+      "skill": "",
+      "skill_level": 1,
+      "description": "The glass and ceramic printer lays down melted glass, or ceramic powder in a thin paste, and fires or cools the part slowly in its own oven. It makes a sound standard part from the part's own weight. Anything longer than 30 cm comes out in pieces that lock together.",
+      "tools": [],
+      "dish": null,
+      "preserve": null
+    },
+    {
       "id": "print_dish_basin_0",
       "name": "Print Dish Basin",
       "category": "printing",
@@ -18142,6 +18943,62 @@
       "skill": "",
       "skill_level": 1,
       "description": "The plastic printer melts pellets and lays them down in a thin bead. It makes a sound standard part from the part's own weight of plastic. Anything longer than 40 cm comes out in pieces that lock together.",
+      "tools": [],
+      "dish": null,
+      "preserve": null
+    },
+    {
+      "id": "print_drinking_glass_0",
+      "name": "Print Drinking Glass",
+      "category": "printing",
+      "inputs": [
+        {
+          "id": "glass_beads_g",
+          "label": "Glass Beads",
+          "qty": 301
+        }
+      ],
+      "outputs": [
+        {
+          "id": "drinking_glass_0",
+          "label": "Drinking Glass",
+          "qty": 1
+        }
+      ],
+      "craft_time_sec": 18,
+      "station": "Ceramic Printer",
+      "by_machine": true,
+      "skill": "",
+      "skill_level": 1,
+      "description": "The glass and ceramic printer lays down melted glass, or ceramic powder in a thin paste, and fires or cools the part slowly in its own oven. It makes a sound standard part from the part's own weight. Anything longer than 30 cm comes out in pieces that lock together.",
+      "tools": [],
+      "dish": null,
+      "preserve": null
+    },
+    {
+      "id": "print_fermentation_crock_0",
+      "name": "Print Fermentation Crock",
+      "category": "printing",
+      "inputs": [
+        {
+          "id": "ceramic_powder_g",
+          "label": "Ceramic Powder",
+          "qty": 4503
+        }
+      ],
+      "outputs": [
+        {
+          "id": "fermentation_crock_0",
+          "label": "Fermentation Crock",
+          "qty": 1
+        }
+      ],
+      "craft_time_sec": 270,
+      "station": "Ceramic Printer",
+      "by_machine": true,
+      "skill": "",
+      "skill_level": 1,
+      "description": "The glass and ceramic printer lays down melted glass, or ceramic powder in a thin paste, and fires or cools the part slowly in its own oven. It makes a sound standard part from the part's own weight. Anything longer than 30 cm comes out in pieces that lock together.",
       "tools": [],
       "dish": null,
       "preserve": null
@@ -18394,6 +19251,118 @@
       "skill": "",
       "skill_level": 1,
       "description": "The metal printer melts beads with a laser and mills the part true. It makes a sound standard part from the part's own weight of metal. Anything longer than 40 cm comes out in pieces that lock together.",
+      "tools": [],
+      "dish": null,
+      "preserve": null
+    },
+    {
+      "id": "print_baking_dish_0",
+      "name": "Print Glass Baking Dish",
+      "category": "printing",
+      "inputs": [
+        {
+          "id": "glass_beads_g",
+          "label": "Glass Beads",
+          "qty": 1902
+        }
+      ],
+      "outputs": [
+        {
+          "id": "baking_dish_0",
+          "label": "Baking Dish",
+          "qty": 1
+        }
+      ],
+      "craft_time_sec": 114,
+      "station": "Ceramic Printer",
+      "by_machine": true,
+      "skill": "",
+      "skill_level": 1,
+      "description": "The glass and ceramic printer lays down melted glass, or ceramic powder in a thin paste, and fires or cools the part slowly in its own oven. It makes a sound standard part from the part's own weight. Anything longer than 30 cm comes out in pieces that lock together.",
+      "tools": [],
+      "dish": null,
+      "preserve": null
+    },
+    {
+      "id": "print_flask_0",
+      "name": "Print Glass Flask",
+      "category": "printing",
+      "inputs": [
+        {
+          "id": "glass_beads_g",
+          "label": "Glass Beads",
+          "qty": 201
+        }
+      ],
+      "outputs": [
+        {
+          "id": "flask_0",
+          "label": "Flask",
+          "qty": 1
+        }
+      ],
+      "craft_time_sec": 12,
+      "station": "Ceramic Printer",
+      "by_machine": true,
+      "skill": "",
+      "skill_level": 1,
+      "description": "The glass and ceramic printer lays down melted glass, or ceramic powder in a thin paste, and fires or cools the part slowly in its own oven. It makes a sound standard part from the part's own weight. Anything longer than 30 cm comes out in pieces that lock together.",
+      "tools": [],
+      "dish": null,
+      "preserve": null
+    },
+    {
+      "id": "print_food_storage_container_0",
+      "name": "Print Glass Food Storage Container",
+      "category": "printing",
+      "inputs": [
+        {
+          "id": "glass_beads_g",
+          "label": "Glass Beads",
+          "qty": 601
+        }
+      ],
+      "outputs": [
+        {
+          "id": "food_storage_container_0",
+          "label": "Food Storage Container",
+          "qty": 1
+        }
+      ],
+      "craft_time_sec": 36,
+      "station": "Ceramic Printer",
+      "by_machine": true,
+      "skill": "",
+      "skill_level": 1,
+      "description": "The glass and ceramic printer lays down melted glass, or ceramic powder in a thin paste, and fires or cools the part slowly in its own oven. It makes a sound standard part from the part's own weight. Anything longer than 30 cm comes out in pieces that lock together.",
+      "tools": [],
+      "dish": null,
+      "preserve": null
+    },
+    {
+      "id": "print_pie_plate_0",
+      "name": "Print Glass Pie Plate",
+      "category": "printing",
+      "inputs": [
+        {
+          "id": "glass_beads_g",
+          "label": "Glass Beads",
+          "qty": 701
+        }
+      ],
+      "outputs": [
+        {
+          "id": "pie_plate_0",
+          "label": "Pie Plate",
+          "qty": 1
+        }
+      ],
+      "craft_time_sec": 42,
+      "station": "Ceramic Printer",
+      "by_machine": true,
+      "skill": "",
+      "skill_level": 1,
+      "description": "The glass and ceramic printer lays down melted glass, or ceramic powder in a thin paste, and fires or cools the part slowly in its own oven. It makes a sound standard part from the part's own weight. Anything longer than 30 cm comes out in pieces that lock together.",
       "tools": [],
       "dish": null,
       "preserve": null
@@ -19379,6 +20348,90 @@
       "preserve": null
     },
     {
+      "id": "print_pitcher_0",
+      "name": "Print Pitcher",
+      "category": "printing",
+      "inputs": [
+        {
+          "id": "glass_beads_g",
+          "label": "Glass Beads",
+          "qty": 901
+        }
+      ],
+      "outputs": [
+        {
+          "id": "pitcher_0",
+          "label": "Pitcher",
+          "qty": 1
+        }
+      ],
+      "craft_time_sec": 54,
+      "station": "Ceramic Printer",
+      "by_machine": true,
+      "skill": "",
+      "skill_level": 1,
+      "description": "The glass and ceramic printer lays down melted glass, or ceramic powder in a thin paste, and fires or cools the part slowly in its own oven. It makes a sound standard part from the part's own weight. Anything longer than 30 cm comes out in pieces that lock together.",
+      "tools": [],
+      "dish": null,
+      "preserve": null
+    },
+    {
+      "id": "print_pizza_stone_0",
+      "name": "Print Pizza Stone",
+      "category": "printing",
+      "inputs": [
+        {
+          "id": "ceramic_powder_g",
+          "label": "Ceramic Powder",
+          "qty": 3703
+        }
+      ],
+      "outputs": [
+        {
+          "id": "pizza_stone_0",
+          "label": "Pizza Stone",
+          "qty": 1
+        }
+      ],
+      "craft_time_sec": 222,
+      "station": "Ceramic Printer",
+      "by_machine": true,
+      "skill": "",
+      "skill_level": 1,
+      "description": "The glass and ceramic printer lays down melted glass, or ceramic powder in a thin paste, and fires or cools the part slowly in its own oven. It makes a sound standard part from the part's own weight. Anything longer than 30 cm comes out in pieces that lock together.",
+      "tools": [],
+      "dish": null,
+      "preserve": null
+    },
+    {
+      "id": "print_planter_0",
+      "name": "Print Planter",
+      "category": "printing",
+      "inputs": [
+        {
+          "id": "ceramic_powder_g",
+          "label": "Ceramic Powder",
+          "qty": 5003
+        }
+      ],
+      "outputs": [
+        {
+          "id": "planter_0",
+          "label": "Planter",
+          "qty": 1
+        }
+      ],
+      "craft_time_sec": 300,
+      "station": "Ceramic Printer",
+      "by_machine": true,
+      "skill": "",
+      "skill_level": 1,
+      "description": "The glass and ceramic printer lays down melted glass, or ceramic powder in a thin paste, and fires or cools the part slowly in its own oven. It makes a sound standard part from the part's own weight. Anything longer than 30 cm comes out in pieces that lock together.",
+      "tools": [],
+      "dish": null,
+      "preserve": null
+    },
+    {
       "id": "print_cutting_board_plastic_0",
       "name": "Print Plastic Cutting Board",
       "category": "printing",
@@ -19827,6 +20880,62 @@
       "preserve": null
     },
     {
+      "id": "print_serving_bowl_0",
+      "name": "Print Serving Bowl",
+      "category": "printing",
+      "inputs": [
+        {
+          "id": "ceramic_powder_g",
+          "label": "Ceramic Powder",
+          "qty": 1201
+        }
+      ],
+      "outputs": [
+        {
+          "id": "serving_bowl_0",
+          "label": "Serving Bowl",
+          "qty": 1
+        }
+      ],
+      "craft_time_sec": 72,
+      "station": "Ceramic Printer",
+      "by_machine": true,
+      "skill": "",
+      "skill_level": 1,
+      "description": "The glass and ceramic printer lays down melted glass, or ceramic powder in a thin paste, and fires or cools the part slowly in its own oven. It makes a sound standard part from the part's own weight. Anything longer than 30 cm comes out in pieces that lock together.",
+      "tools": [],
+      "dish": null,
+      "preserve": null
+    },
+    {
+      "id": "print_serving_platter_0",
+      "name": "Print Serving Platter",
+      "category": "printing",
+      "inputs": [
+        {
+          "id": "ceramic_powder_g",
+          "label": "Ceramic Powder",
+          "qty": 1301
+        }
+      ],
+      "outputs": [
+        {
+          "id": "serving_platter_0",
+          "label": "Serving Platter",
+          "qty": 1
+        }
+      ],
+      "craft_time_sec": 78,
+      "station": "Ceramic Printer",
+      "by_machine": true,
+      "skill": "",
+      "skill_level": 1,
+      "description": "The glass and ceramic printer lays down melted glass, or ceramic powder in a thin paste, and fires or cools the part slowly in its own oven. It makes a sound standard part from the part's own weight. Anything longer than 30 cm comes out in pieces that lock together.",
+      "tools": [],
+      "dish": null,
+      "preserve": null
+    },
+    {
       "id": "print_shovel_0",
       "name": "Print Shovel",
       "category": "printing",
@@ -19850,6 +20959,34 @@
       "skill": "",
       "skill_level": 1,
       "description": "The metal printer melts beads with a laser and mills the part true. It makes a sound standard part from the part's own weight of metal. Anything longer than 40 cm comes out in pieces that lock together.",
+      "tools": [],
+      "dish": null,
+      "preserve": null
+    },
+    {
+      "id": "print_side_plate_0",
+      "name": "Print Side Plate",
+      "category": "printing",
+      "inputs": [
+        {
+          "id": "ceramic_powder_g",
+          "label": "Ceramic Powder",
+          "qty": 501
+        }
+      ],
+      "outputs": [
+        {
+          "id": "side_plate_0",
+          "label": "Side Plate",
+          "qty": 1
+        }
+      ],
+      "craft_time_sec": 30,
+      "station": "Ceramic Printer",
+      "by_machine": true,
+      "skill": "",
+      "skill_level": 1,
+      "description": "The glass and ceramic printer lays down melted glass, or ceramic powder in a thin paste, and fires or cools the part slowly in its own oven. It makes a sound standard part from the part's own weight. Anything longer than 30 cm comes out in pieces that lock together.",
       "tools": [],
       "dish": null,
       "preserve": null
@@ -20242,6 +21379,34 @@
       "skill": "",
       "skill_level": 1,
       "description": "The plastic printer melts pellets and lays them down in a thin bead. It makes a sound standard part from the part's own weight of plastic. Anything longer than 40 cm comes out in pieces that lock together.",
+      "tools": [],
+      "dish": null,
+      "preserve": null
+    },
+    {
+      "id": "print_teapot_0",
+      "name": "Print Teapot",
+      "category": "printing",
+      "inputs": [
+        {
+          "id": "ceramic_powder_g",
+          "label": "Ceramic Powder",
+          "qty": 701
+        }
+      ],
+      "outputs": [
+        {
+          "id": "teapot_0",
+          "label": "Teapot",
+          "qty": 1
+        }
+      ],
+      "craft_time_sec": 42,
+      "station": "Ceramic Printer",
+      "by_machine": true,
+      "skill": "",
+      "skill_level": 1,
+      "description": "The glass and ceramic printer lays down melted glass, or ceramic powder in a thin paste, and fires or cools the part slowly in its own oven. It makes a sound standard part from the part's own weight. Anything longer than 30 cm comes out in pieces that lock together.",
       "tools": [],
       "dish": null,
       "preserve": null

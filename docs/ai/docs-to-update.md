@@ -70,7 +70,7 @@ own air. No page shows it yet: a card on Colony comes next. Out of date:
   change what the ring's air does (its comments explain every number, the card's `lines` included);
 - docs/STATUS.md: the ship's own air is not listed.
 
-### 2026-12-22, "Real ore amounts, rung 4: the recycler"
+### 2026-12-22, "Real ore amounts, rung 4: the recycler, the rolling mill, the glass printer and the scales"
 
 The home has a recycler, beside its printers. By itself it melts scrap back into beads; a whole thing goes in
 only from the recipe book's new Recycling kind, with a Recycle button. A tool that wears out now leaves its
@@ -81,7 +81,15 @@ and the app lists only the ones a person has. Out of date:
 - docs/user guides that name the home's machines, or say a worn-out tool is gone, or list the hammer's plank;
 - docs/user/creating/: no guide names `data/printing/recycler.ron`, which a modder can edit (its comments
   explain every line);
-- docs/FEATURES.md and docs/STATUS.md: the recycler is not listed.
+
+Beside it now stand a rolling mill (rod, strip and wire: with Machine speed on Realistic a smith's recipes ask
+for the form they would really use) and a glass and ceramic printer (cups, jars, plates and tiles, from glass
+beads or a powder ground from the refinery's slag). The home's own wiring is aluminium. Cloth and leather are
+counted by weight, woodwork leaves sawdust, brass things take brass, and a recipe's card says where the
+weight it loses went. Out of date as well:
+- docs/user guides that count cloth in bolts or leather in pieces, or make brass things from copper;
+- docs/user/creating/: no guide names `data/feedstock/forms.ron` or `data/recipe_mass_notes.ron` (a modder who
+  adds a recipe that loses over a tenth of its weight adds its line there, or `tests/recipe_mass_lint.rs` says so).
 
 ### 2026-12-22, "Real ore amounts, rung 3: the home's metal and plastic printers"
 

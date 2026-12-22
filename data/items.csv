@@ -337,12 +337,13 @@ ice_block_0,Ice Block,material,frozen,ice,10.0,5,0,Solid frozen water block,soli
 fiber_bundle_0,Fiber Bundle,material,raw,plant_fiber,0.5,20,0,Raw plant fiber bundle,solid,0.69
 rubber_pellets_g,Rubber Pellets,material,feedstock,rubber,0.001,1000000,0,Rubber grains counted by weight: pressed or printed into soles and seals and tires,solid,0.00152
 glass_beads_g,Glass Beads,material,feedstock,glass,0.001,1000000,0,Clear glass beads counted by weight: for lenses and small glass parts,solid,0.000667
+ceramic_powder_g,Ceramic Powder,material,feedstock,ceramic,0.001,1000000,0,Fine mineral powder counted by weight: for plates and pots and heat shields,solid,0.000833
 latex_0,Natural Rubber Latex,material,raw,rubber,1.0,10,0,Field latex tapped from a rubber tree; about a third of it by weight is rubber and the rest mostly water,liquid,1.02
 raw_rubber_0,Raw Rubber,material,processed,rubber,1.0,10,0,A sheet of set latex; soft and sticky until it is cured with sulfur and heat,solid,1.09
 sulfur_powder_0,Rubber Sulfur,material,chemical,hdpe,0.1,20,0,100 g of powdered sulfur for curing (vulcanizing) rubber,dry_goods,0.09
 plastic_pellets_g,Plastic Pellets,material,feedstock,hdpe,0.001,1000000,0,Plastic grains counted by weight: melted and molded or printed into parts,solid,0.00174
 carbon_fiber_sheet_0,Carbon Fiber Sheet,material,processed,carbon_fiber_mat,0.3,10,0,Woven carbon composite panel,solid,0.31
-glass_fiber_0,Glass Fiber Roving,material,processed,glass,2.4,10,0,Spool of continuous drawn glass filament,solid,2.00
+glass_fiber_g,Glass Fiber,material,processed,glass,0.001,1000000,0,Continuous drawn glass filament off a spool and counted by weight,solid,0.00083
 fiberglass_sheet_0,Fiberglass Sheet,material,processed,fiberglass,1.8,10,0,Rigid glass-reinforced polyester laminate panel,solid,1.00
 leather_hide_0,Raw Hide,material,raw,leather,2.0,5,0,Untanned animal skin; salt and tan it into leather before it spoils,solid,3.88
 cloth_g,Cloth,material,processed,cotton,0.001,1000000,0,Woven cotton off the roll and counted by weight,solid,0.00108
@@ -363,6 +364,7 @@ gold_scrap_g,Gold Scrap,material,scrap,gold,0.001,1000000,0,Worn-out and broken 
 silver_scrap_g,Silver Scrap,material,scrap,silver,0.001,1000000,0,Worn-out and broken pieces of silver counted by weight: the recycler melts them back into beads,solid,0.000381
 platinum_scrap_g,Platinum Scrap,material,scrap,platinum,0.001,1000000,0,Worn-out and broken pieces of platinum counted by weight: the recycler melts them back into beads,solid,0.000186
 glass_scrap_g,Glass Scrap,material,scrap,glass,0.001,1000000,0,Worn-out and broken pieces of glass counted by weight: the recycler melts them back into beads,solid,0.0016
+ceramic_scrap_g,Ceramic Scrap,material,scrap,ceramic,0.001,1000000,0,Broken pots and tiles counted by weight: the recycler grinds them back into powder,solid,0.00167
 plastic_scrap_g,Plastic Scrap,material,scrap,hdpe,0.001,1000000,0,Worn-out and broken pieces of plastic counted by weight: the recycler melts them back into pellets,solid,0.00417
 rubber_scrap_g,Rubber Scrap,material,scrap,rubber,0.001,1000000,0,Worn-out and broken pieces of rubber counted by weight: the recycler melts them back into pellets,solid,0.00364
 slag_g,Slag,material,byproduct,stone,0.001,1000000,0,The glassy stone left when the metal is out of ore or rock: it can stand in for gravel,solid,0.000641
@@ -437,6 +439,7 @@ radio_0,Radio,machine,communication,abs_plastic,1.5,1,120,Two-way voice transcei
 computer_terminal_0,Computer Terminal,machine,computing,aluminum,8.0,1,200,Networked computing workstation,solid,7.41
 metal_printer_0,Metal Printer,machine,fabrication,steel,205.0,1,500,Melts metal beads with a laser and mills the part true: tools and pots and brackets,solid,65.3
 plastic_printer_0,Plastic Printer,machine,fabrication,steel,120.0,1,500,Melts plastic pellets and lays them down in a thin bead: boxes and handles and buckets,solid,38.2
+ceramic_printer_0,Glass and Ceramic Printer,machine,fabrication,steel,90.0,1,500,Prints glass and ceramic and fires them in its own oven: cups and jars and plates and tiles,solid,75.0
 recycler_0,Recycler,machine,fabrication,steel,180.0,1,500,Melts scrap and worn-out things back into beads: each material by itself,solid,57.3
 rolling_mill_0,Rolling Mill,machine,fabrication,steel,240.0,1,500,Rolls beads into rod and strip and draws wire,solid,94.0
 sawmill_0,Sawmill,machine,processing,steel,80.0,1,400,Powered lumber cutting station,solid,25.5

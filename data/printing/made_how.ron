@@ -52,7 +52,7 @@
         (way: "worked", materials: ["polycarbonate"], kinds: ["clothing/headwear", "clothing/eyewear"]),
         (way: "worked", kinds: ["material/form"]),
         // Pipe is drawn through a die, sheet and plate are rolled, a coated pan is dipped and baked.
-        (way: "worked", items: ["pipe_metal_0", "pipe_pvc_0", "steel_plate_0", "copper_wire_g", "aluminum_wire_g", "glass_fiber_0", "carbon_fiber_sheet_0", "fiberglass_sheet_0", "frying_pan_nonstick_0"]),
+        (way: "worked", items: ["pipe_metal_0", "pipe_pvc_0", "steel_plate_0", "copper_wire_g", "aluminum_wire_g", "glass_fiber_g", "glass_pane_0", "mirror_0", "carbon_fiber_sheet_0", "fiberglass_sheet_0", "frying_pan_nonstick_0"]),
         (way: "worked", materials: ["cast_iron", "brass", "enameled_steel", "aluminized_steel", "silicone"], kinds: ["tool/kitchen", "tool/container", "decoration/*", "furniture/plumbing"]),
         // More than one material, a motor, a gauge, a seal, or bigger than the printer: put together from parts.
         (way: "assembled", items: [
@@ -91,11 +91,11 @@
         // The ship's clean factory: chips, screens and cells (docs/design/home-grid.md).
         (way: "fab", kinds: ["electronics/computing", "electronics/power", "electronics/detection", "electronics/display"]),
 
-        // ── Glass and clay, shaped and fired.
-        (way: "fired", materials: ["glass", "ceramic", "cordierite", "stoneware", "porcelain"]),
-        (way: "fired", items: ["stone_brick_0"]),
-
         (way: "refined", kinds: ["material/feedstock", "material/fuel"]),
+
+        // ── Glass and clay: printed, or shaped by hand and fired when it is bigger than the printer.
+        (way: "fired", items: ["stone_brick_0", "toilet_0", "sink_0"]),
+        (way: "printed", materials: ["glass", "ceramic", "cordierite", "stoneware", "porcelain"]),
 
         // ── Stone, wood, paper and leather, by hand at a bench.
         (way: "by_hand", kinds: ["furniture/*", "decoration/*", "tool/reference", "tool/writing", "tool/art", "tool/fishing", "tool/kitchen", "material/processed_wood"]),

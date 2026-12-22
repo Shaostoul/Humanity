@@ -51,6 +51,10 @@ smelt_zinc,Smelt Zinc,smelting,zinc_ore_0:2|coal_0:1,zinc_beads_g:3800|slag_g:20
 melt_brass,Make Brass,smelting,copper_beads_g:3500|zinc_beads_g:1500,brass_beads_g:4900,15,refinery_0,metallurgy,2,Melt copper and zinc together into brass
 melt_bronze,Make Bronze,smelting,copper_beads_g:4750|tin_beads_g:250,bronze_beads_g:4900,15,refinery_0,metallurgy,2,Melt copper with a little tin into bronze
 melt_stainless,Make Stainless Steel,smelting,iron_beads_g:3700|chromium_beads_g:900|nickel_beads_g:400,stainless_steel_beads_g:4900,15,refinery_0,metallurgy,3,Melt iron with chromium and nickel into steel that does not rust
+# Slag is what a rock's silicon, magnesium, aluminium and calcium make with oxygen, which is what ceramics are
+# made of; ground fine it is the glass and ceramic printer's powder. Clay with sand does as well.
+grind_slag,Grind Slag to Ceramic Powder,smelting,slag_g:1000,ceramic_powder_g:950,8,refinery_0,masonry,1,Grind slag into the fine powder the ceramic printer takes
+mill_ceramic_powder,Mill Ceramic Powder,smelting,clay_raw_0:2|sand_0:1,ceramic_powder_g:4900,12,kiln_0,masonry,1,Dry clay and sand and mill them into fine powder
 smelt_platinum,Smelt Platinum,smelting,platinum_ore_0:2|coal_0:2,platinum_beads_g:0.096|slag_g:15500,18,smelter_0,metallurgy,4,Refine platinum-group ore into platinum beads
 # Wood ash (2026-09-27). coal_0 is charcoal, and "Good quality lump charcoal typically has ash content of
 # about 3%" (FAO Forestry Paper 41, "Simple technologies for charcoal making", 1987, section 10.1.4,
@@ -73,7 +77,7 @@ smelt_gold,Smelt Gold,smelting,gold_ore_0:5,gold_beads_g:0.16|slag_g:37000,25,sm
 smelt_silver,Smelt Silver,smelting,silver_ore_0:4,silver_beads_g:11|slag_g:25500,20,smelter_0,metallurgy,3,Refine silver from raw ore
 smelt_glass,Smelt Glass,smelting,sand_0:3|coal_0:1,glass_pane_0:2|wood_ash_0:1,12,smelter_0,glassmaking,2,Melt silica sand into clear glass
 smelt_glass_beads,Smelt Glass Beads,smelting,sand_0:3|coal_0:1,glass_beads_g:5000|wood_ash_0:1,12,smelter_0,glassmaking,2,Melt silica sand and drip it into water as clear glass beads
-draw_glass_fiber,Draw Glass Fiber,smelting,glass_beads_g:2500|coal_0:1,glass_fiber_0:1|wood_ash_0:1,15,smelter_0,glassmaking,3,Remelt glass and draw it through a bushing into continuous fiber
+draw_glass_fiber,Draw Glass Fiber,smelting,glass_beads_g:2500|coal_0:1,glass_fiber_g:2400|wood_ash_0:1,15,smelter_0,glassmaking,3,Remelt glass and draw it through a bushing into continuous fiber
 # Bricks (2026-09-27): fire_brick made four 3 kg bricks (12 kg) out of four 1.8 kg lumps of wet clay (7.2 kg),
 # which the byproduct lint refuses once the recipe leaves its ash. It now takes eight (14.4 kg): the brick is
 # 83% of the wet clay, and the rest leaves as water, since brick clay is worked wet ("the clay is mixed with
@@ -440,6 +444,7 @@ build_fuel_refinery,Build Fuel Refinery,assembly,steel_beads_g:90000|copper_bead
 build_battery_bank,Build Battery Bank,assembly,iron_beads_g:26000|steel_beads_g:14000|copper_beads_g:8000|copper_wire_g:3000|battery_pack_0:5,battery_bank_0:1,60,electronics_bench_0,electrical,4,Wire a large-scale energy storage array
 build_metal_printer,Build Metal Printer,assembly,steel_beads_g:160000|aluminum_beads_g:27000|copper_wire_g:14000|circuit_board_0:4|glass_beads_g:3600,metal_printer_0:1,90,workbench_0,electronics,4,Build the printer that melts metal beads with a laser
 build_plastic_printer,Build Plastic Printer,assembly,steel_beads_g:94000|aluminum_beads_g:18000|copper_wire_g:7800|circuit_board_0:2,plastic_printer_0:1,60,workbench_0,electronics,3,Build the printer that lays down melted plastic
+build_ceramic_printer,Build Glass and Ceramic Printer,assembly,steel_beads_g:62000|aluminum_beads_g:9000|copper_wire_g:6000|stone_brick_0:5|circuit_board_0:2,ceramic_printer_0:1,75,workbench_0,electronics,3,Build the machine that prints glass and ceramic and fires them
 build_recycler,Build Recycler,assembly,steel_beads_g:148000|copper_beads_g:14000|copper_wire_g:12000|stone_brick_0:4|circuit_board_0:2,recycler_0:1,75,workbench_0,electronics,3,Build the machine that melts scrap back into beads
 build_rolling_mill,Build Rolling Mill,assembly,steel_beads_g:231000|copper_beads_g:9000|copper_wire_g:7000|circuit_board_0:1,rolling_mill_0:1,75,workbench_0,electronics,3,Build the machine that rolls rod and strip and draws wire
 build_microscope,Build Microscope,assembly,steel_beads_g:1850|aluminum_beads_g:1000|glass_beads_g:300,microscope_0:1,25,electronics_bench_0,machining,3,Assemble an optical magnification instrument
@@ -545,7 +550,7 @@ craft_grain_silo,Build Grain Silo,assembly,steel_beads_g:11800|bolt_box_0:4|conc
 #
 # === ADVANCED MATERIALS ===
 craft_carbon_fiber,Synthesize Carbon Fiber,chemistry,plastic_pellets_g:1400,carbon_fiber_sheet_0:2,60,chemistry_set_0,chemistry,4,Pyrolyze polymer precursor into carbon composite
-craft_fiberglass,Lay Up Fiberglass,chemistry,glass_fiber_0:1|oil_crude_0:2,fiberglass_sheet_0:2,45,chemistry_set_0,chemistry,3,Wet glass fiber with polyester resin made from crude oil and cure it into rigid sheet
+craft_fiberglass,Lay Up Fiberglass,chemistry,glass_fiber_g:2400|oil_crude_0:2,fiberglass_sheet_0:2,45,chemistry_set_0,chemistry,3,Wet glass fiber with polyester resin made from crude oil and cure it into rigid sheet
 craft_ceramic_composite,Fire Ceramic Composite,smelting,clay_raw_0:3|sand_0:1|carbon_fiber_sheet_0:1,ceramic_plate_0:4,40,kiln_0,ceramics,4,Sinter ceramic matrix with carbon reinforcement
 craft_bioplastic,Mold Bioplastic,refining,seed_corn_0:6|water_purified_0:2|oil_crude_0:1,plastic_pellets_g:3000,30,fuel_refinery_0,chemistry,3,Polymerize plant starch into biodegradable plastic
 #

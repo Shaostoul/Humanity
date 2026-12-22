@@ -493,13 +493,14 @@
         // too wide for the 1.18 m between the shaft and the aft wall) and its stores (the Barn: the household's stock is filed there,
         // data/places/seed.json). home-grid.md section 2's machines, those the catalog has: the
         // workbench, the refinery (minimum-home.md section 7 row 11, since 2026-12-22; the smelter stood
-        // in for it until then), the metal and the plastic printer, the recycler (row 14), the rolling
+        // in for it until then), the metal, the plastic, and the glass and ceramic printer (row 13), the recycler (row 14), the rolling
         // mill, the electronics bench, the mushroom cabinet, the battery, the CO2 scrubber, the 1,000 L
         // reserve tank, the greywater recycler and the composter.
         (id: "pod_workbench", machine: "workbench", room: "pod-works", offset: (7.48, 0.0, 1.0), rotation: 270.0, zone: "home-pod"),
         (id: "pod_refinery", machine: "refinery", room: "pod-works", offset: (7.435, 0.0, 2.35), rotation: 270.0, zone: "home-pod"),
         (id: "pod_electronics", machine: "electronics_bench", room: "pod-works", offset: (7.436, 0.0, 3.8), rotation: 270.0, zone: "home-pod"),
         (id: "pod_mushrooms", machine: "mushroom_rack", room: "pod-works", offset: (7.48, 0.0, 5.75), rotation: 270.0, zone: "home-pod"),
+        (id: "pod_ceramic_printer", machine: "ceramic_printer", room: "pod-works", offset: (7.5, 0.0, 6.9), rotation: 270.0, zone: "home-pod"),
         (id: "pod_battery", machine: "battery_bank", room: "pod-works", offset: (6.3, 0.0, 0.47), rotation: 0.0, zone: "home-pod"),
         // The two 3D printers (2026-12-22), side by side on the wall by the reserve tank: in reach of
         // the refinery that feeds them, and clear of the roller door their rock comes in by.

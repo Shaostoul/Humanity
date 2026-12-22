@@ -321,6 +321,13 @@
             description: "Prints boxes and handles from plastic pellets",
         ),
         (
+            id: "ceramic_printer",
+            name: "Glass and ceramic printer",
+            category: "machines",
+            power_draw_watts: 1000,
+            description: "Prints glass and ceramic and fires them in its own oven",
+        ),
+        (
             id: "recycler",
             name: "Recycler",
             category: "machines",

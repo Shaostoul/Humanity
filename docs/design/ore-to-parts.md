@@ -3,7 +3,7 @@
 <!-- planned files: data/mining/drones.ron -->
 
 **Status (2026-12-22): rungs 1 to 3 are built** (true weights in grams; real rock and the refinery; the
-home's metal and plastic printers), and of rung 4 the recycler, the rolling mill and the scales; the rest is the plan. Section 9 lists the rungs in order. **Owns:** how rock becomes material, how material moves, what prints it, and the rule that no
+home's metal and plastic printers), and of rung 4 the recycler, the rolling mill, the scales and the glass and ceramic printer; the rest is the plan. Section 9 lists the rungs in order. **Owns:** how rock becomes material, how material moves, what prints it, and the rule that no
 recipe makes matter from nothing. **Beside it:** [crafting.md](crafting.md) (recipes, hand tools,
 grades, the queue), [drone-mining.md](drone-mining.md) (the trip to the rock), [slag.md](slag.md)
 (what is left), [minimum-home.md](minimum-home.md) section 7 and [home-grid.md](home-grid.md) section 3
@@ -221,7 +221,7 @@ source beside the game's**, so the card can show both. All proposed:
 |---|---|---|---|---|---|---|
 | **Metal printer** | the pod | beads, powder | 5 kg | 0.4 m cube | 5 kW | 10 times a fine printer (0.5 kg), as fine; 1.0 kWh a kg, where coarse arc printing measured 5.4 and fine titanium 17 to 104. Melting alone needs 0.37 |
 | **Plastic printer** | the pod | pellets, fibre | 5 kg | 0.4 m cube | 2 kW | today's big pellet machine does 13.6 kg, a filament one 0.9 |
-| **Ceramic and glass printer** | the pod | powder, paste, pellets | 1 kg | 0.3 m cube, then the kiln | 1 kW | about today's |
+| **Ceramic and glass printer** | the pod | powder, paste, pellets | 1 kg | 0.3 m cube, fired inside | 1 kW | about today's |
 | **Workshop printer** | shared, one a district hall | beads, wire | 100 kg | 2 x 2 x 1 m | 100 kW | 20 times the one real machine that size (5.2 kg) |
 | **Dock printer** | the docks and hangars | wire, melt | 5 t | 30 x 12 x 12 m | 5 MW | about 275 times the fastest real head (18 kg), by using many |
 | **Yard head** | the disc that builds rings | melt | 10 t a head | no limit: it travels | from the yard's 57 GW | 550 times |
@@ -234,8 +234,12 @@ source beside the game's**, so the card can show both. All proposed:
 - **Each size prints the next.** Pod printers make the workshop printer's parts, and so on up. Vehicles
   are printed at the docks, because a truck does not fit in a pod.
 - **A part bigger than the printer** is refused with the reason and the printer that can.
-- **As built (rung 3):** `printers.ron` holds the metal and the plastic printer; the others come with their
-  rungs. The metal printer smooths its own parts in the same frame, which no real machine this small does:
+- **As built (rungs 3 and 4):** `printers.ron` holds the metal, the plastic, and the glass and ceramic printer; the
+  bigger ones come with their rungs. The glass and ceramic printer fires its parts in its own oven, so nothing
+  goes to a kiln after it; a toilet or a sink is bigger than it and is still shaped from clay by hand. Its
+  ceramic powder is ground from the slag the refinery leaves (the oxides of silicon, magnesium, aluminium and
+  calcium, which is what ceramics are made of), or milled from clay and sand. Window panes and mirrors are
+  not printed, because layers scatter the light. The metal printer smooths its own parts in the same frame, which no real machine this small does:
   the one real printer that mills is 3.2 x 4.65 m ([minimum-home.md](minimum-home.md) section 7). The plan's
   guess is that the ship's day has shrunk it; the frame, 0.61 x 0.61 x 1.3 m, is a real powder printer's.
 
@@ -347,8 +351,10 @@ Each one works in the game and is checked before the next.
    Still to come: the printers' own models (they are plain boxes).
 4. **Forms and the recycler.** Wire, rod and strip, powder, fibre; the drawing die and the rolling mill; the
    recycler takes anything back to its material; Full mode's forms; the test's second rule reaches zero.
-   **The recycler, the rolling mill and the scales were built 2026-12-22** (sections 4.3 and 8); their models are
-   still to come (they are plain boxes), and fifteen dishes are still to be weighed.
+   **Built 2026-12-22:** the recycler, the rolling mill, the scales, and the glass and ceramic printer with its
+   ceramic powder (sections 4.3, 5 and 8). Their models are still to come (they are plain boxes), and fifteen
+   dishes are still to be weighed. Metal powder and its atomiser are left out until something needs them:
+   the printers take beads for everything metal.
 5. **Lines and the freight door.** The bead pipe in the pod, drums and rock through the freight door, the
    district's plant and the pooled leftovers.
 6. **Volume.** The tug and the shared hauler, the workshop and dock printers, the largest part, vehicles
@@ -356,7 +362,7 @@ Each one works in the game and is checked before the next.
 7. **The yard.** The harvesters, melt heads, a sector and then a ring built from real tonnes, shown on
    Colony beside what the ship makes and uses.
 
-The ceramic printer comes with rung 4. The look and place of every machine belong to Homesteads and
+The look and place of every machine belong to Homesteads and
 the Mothership lane; this plan gives them the rows.
 
 **The budget:** nothing here draws or ticks per bead. A machine is one timer; the pipe's flow is one

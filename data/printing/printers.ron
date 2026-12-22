@@ -17,6 +17,7 @@
 //   the plan's guess at a printer of the ship's day, 10 times today's. A powder bed with one strong laser
 //   printed 5.2 kg an hour for three days, coarsely, from grains (F9).
 // - Loss: arc printing wasted 1.3% of its wire before machining (F7). 3% leaves room for the milling.
+// - Glass and ceramic: 1 kg an hour with its own slow oven, the plan's guess at a machine this small.
 // - Plastic, today: a pellet printer lays up to 13.6 kg an hour, one fed from a spool 0.9 (F11).
 (
     // What a print is called in the recipe book; {item} is the thing's own name.
@@ -54,6 +55,21 @@
             },
             kg_an_hour: 5.0,
             largest_l: 64.0,
+            lost: 0.03,
+        ),
+        (
+            station: "ceramic_printer_0",
+            list: ("ceramic_prints", "Print to Order"),
+            about: "The glass and ceramic printer lays down melted glass, or ceramic powder in a thin paste, and fires or cools the part slowly in its own oven. It makes a sound standard part from the part's own weight. Anything longer than 30 cm comes out in pieces that lock together.",
+            takes: {
+                "glass": "glass_beads_g",
+                "ceramic": "ceramic_powder_g",
+                "porcelain": "ceramic_powder_g",
+                "stoneware": "ceramic_powder_g",
+                "cordierite": "ceramic_powder_g",
+            },
+            kg_an_hour: 1.0,
+            largest_l: 27.0,
             lost: 0.03,
         ),
     ],

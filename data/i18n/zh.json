@@ -21581,6 +21581,10 @@
     "passphrase": "口令",
     "wrong": "口令错误"
   },
+  "made_how": {
+    "fired": "用黏土成形，然后烧制。",
+    "printed": "打印而成，用料与成品等重：金属、塑料、玻璃或陶瓷。"
+  },
   "map_packs": {
     "about": "“地图”页面的行星视图用地图包来绘制街道、建筑和水域。手机应用不自带地图包，这样首次下载较小，等你需要时再下载。电脑版下载时已经包含它们。",
     "continue_on_data": "用移动数据继续",
@@ -45516,6 +45520,10 @@
       "lock": "b42d13",
       "passphrase": "3fc8c1",
       "wrong": "65795b"
+    },
+    "made_how": {
+      "fired": "70cce0",
+      "printed": "f12eb7"
     },
     "map_packs": {
       "about": "fa1458",

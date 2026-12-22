@@ -19,7 +19,7 @@
 // - Steel 2% (F1), used for iron, stainless steel and nickel as well, which is this plan's guess.
 // - Aluminium 1% in thick pieces; foil loses about 4% (F2).
 // - Copper 1% (F3), used for bronze and brass as well, which is this plan's guess.
-// - Glass 2% (F4), titanium 4% (F5), plastic 7% with the washing (F6).
+// - Glass 2% (F4); ceramic, ground and not melted, the same, which is this plan's guess; titanium 4% (F5), plastic 7% with the washing (F6).
 // - Gold a hundredth and silver a tenth of a percent, a refiner's guide figures (F7); platinum as gold,
 //   which is this plan's guess.
 // - Rubber 10%, this plan's guess: it is ground up, not melted, and the cords and wire are taken out.
@@ -56,6 +56,7 @@
         (of: ["silver"], into: "silver_beads_g", scrap: "silver_scrap_g", lost: 0.001, left: "slag_g"),
         (of: ["platinum"], into: "platinum_beads_g", scrap: "platinum_scrap_g", lost: 0.0001, left: "slag_g"),
         (of: ["glass"], into: "glass_beads_g", scrap: "glass_scrap_g", lost: 0.02, left: "slag_g"),
+        (of: ["ceramic", "porcelain", "stoneware", "cordierite"], into: "ceramic_powder_g", scrap: "ceramic_scrap_g", lost: 0.02, left: "slag_g"),
         (of: ["plastic", "hdpe", "abs_plastic"], into: "plastic_pellets_g", scrap: "plastic_scrap_g", lost: 0.07),
         (of: ["rubber"], into: "rubber_pellets_g", scrap: "rubber_scrap_g", lost: 0.1),
     ],
