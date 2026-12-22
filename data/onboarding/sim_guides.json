@@ -10,7 +10,7 @@
       "guides": [
         {
           "name": "Tutorial Walkthrough",
-          "url": "/onboarding",
+          "url": "/tasks",
           "description": "Step-by-step guide through the opening tutorial quests."
         },
         {
@@ -129,7 +129,7 @@
         },
         {
           "name": "Quest Guide",
-          "url": "/onboarding",
+          "url": null,
           "description": "Main quest chains, side quests, objectives, and rewards."
         }
       ]

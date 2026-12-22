@@ -1400,7 +1400,7 @@ void main() {
     const MI = o.inspector || root.HosModelInspect || null;
     const overlay = el('canvas', 'model-view-overlay', 'position:absolute;inset:0;width:100%;height:100%;pointer-events:none;display:none;');
     const bar = el('div', 'model-view-inspect-bar', 'display:none;margin-top:var(--space-sm);gap:var(--space-sm);');
-    const inspectButton = el('button', o.buttonClass || 'files-btn files-btn-small');
+    const inspectButton = el('button', o.buttonClass || 'hos-button secondary sm');
     inspectButton.type = 'button';
     inspectButton.id = 'model-view-inspect';
     bar.append(inspectButton);

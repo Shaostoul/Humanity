@@ -132,7 +132,7 @@ Study these to understand the target architecture:
 - **Ships**: `data/ships/*.ron` → ship layout parser.
 - **Chemistry**: `data/chemistry/*` → 396 entries (elements, alloys, compounds, gases, toxins).
 - **External catalog**: `data/external/catalog.json` → the Tools page on both clients (replaced `data/tools/` (removed) + `data/resources/` in 2026-07).
-- **Onboarding quests**: `data/onboarding/quests.json` → loaded by `/onboarding` web page.
+- **Onboarding quests**: `data/onboarding/quests.json` → the Tasks page's suggested cards, on both apps.
 - **AI onboarding steps**: `data/ai/onboarding.json` → structured flow for AI agents.
 - **Theme tokens**: `data/gui/theme.ron` → loaded by `src/gui/theme.rs`.
 - **i18n**: `data/i18n/*.json` → 5 language files loaded at runtime.

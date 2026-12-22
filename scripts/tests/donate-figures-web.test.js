@@ -56,9 +56,9 @@ const served = {
 test('the page shows the channels, the costs and the covered sentence', () => {
   const doc = fakeDoc();
   const section = doc.createElement('div');
-  section.style.display = 'none';
+  section.hidden = true;
   assert.strictEqual(F.render(section, served, t, doc), true);
-  assert.strictEqual(section.style.display, '');
+  assert.strictEqual(section.hidden, false);
   const text = allText(section);
   for (const want of [
     'This month', 'Donations cover $20 of $241 a month.', 'Patreon', '$20 a month', 'as of 2026-11-22',
@@ -79,10 +79,10 @@ test('nothing is shown when none are published', () => {
   const doc = fakeDoc();
   const section = doc.createElement('div');
   for (const funding of [null, undefined, {}, { enabled: true, goal_usd: 100 }, { channels: [], costs: [] }]) {
-    section.style.display = '';
+    section.hidden = false;
     section.appendChild(doc.createElement('p'));
     assert.strictEqual(F.render(section, funding, t, doc), false);
-    assert.strictEqual(section.style.display, 'none', 'the card is shown with no figures');
+    assert.strictEqual(section.hidden, true, 'the card is shown with no figures');
     assert.strictEqual(section.children.length, 0, 'old rows are cleared');
   }
 });

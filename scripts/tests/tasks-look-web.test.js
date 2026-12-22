@@ -28,6 +28,8 @@
 //  5. The website's own parts (Kanban and Quests, the scope tabs, the project picker, the new task
 //     form, the quests) wear the same shared widgets, and the page has no bold, no colour of its
 //     own and no style written into its markup.
+//  6. On a phone the details take the board's place, as the app's (BUG-601), and X or the browser's
+//     Back brings the board back where it was scrolled to; on a wide window Back is left alone.
 //
 // HOS_WEB_DIR points the web checks at another copy of web/ (used to see each one red).
 
@@ -230,6 +232,28 @@ test("the columns and cards are the app's, and Priority: shows only the tasks of
   assert.match(page.el('col-backlog').innerHTML, /Plant the spring greens/, 'the garden task stays');
   assert.doesNotMatch(page.el('col-backlog').innerHTML, /First Steps/, 'the others go');
   assert.equal(page.run('visibleSuggestions().length'), 0, 'no suggestions while a project is picked');
+
+  // My tasks not open (no identity here): the locked words alone, as the app's (tasks.rs returns
+  // after them): the header's buttons, the filters, the form and the columns wait.
+  page.run("mineState = 'none'; renderBoard()");
+  assert.ok(page.el('_body').classList.contains('mine-closed'), 'the page says My tasks are closed');
+  assert.equal(page.el('mine-locked').hidden, false, 'the locked words show');
+  assert.equal(page.el('mine-locked').textContent, word('tasks.mine_locked_web'), 'in the page\'s words');
+  assert.equal(page.el('col-backlog').innerHTML, '', 'not in a column');
+  // The one difference (2026-12-22): the app always has an identity, a visitor here may not, so the
+  // learn-by-doing cards show under the words (learn-by-doing-web.test.js sees them on the screen).
+  assert.equal(page.el('mine-start').hidden, false, 'the learn-by-doing cards show');
+  assert.match(CSS, /body\.kind-mine\.mine-closed \.mine-gate\s*\{\s*display:\s*none/, 'closed, what waits is hidden');
+  for (const id of ['btn-suggestions', 'btn-new-task', 'mine-project-filter', 'task-search', 'priority-filter']) {
+    const at = BODY.indexOf('id="' + id + '"');
+    const holder = id.startsWith('btn-') ? tag(id) : BODY.slice(BODY.lastIndexOf('<div', at), at);
+    assert.ok(classes(id.startsWith('btn-') ? holder : (/<div [^>]*>/.exec(holder) || [''])[0]).includes('mine-gate'), id + ' waits while My tasks are closed');
+  }
+  assert.ok(classes(tag('new-task-form')).includes('mine-gate'), 'and the form');
+  assert.match(BODY, /<div class="kanban mine-gate">/, 'and the columns');
+  page.run("mineState = 'open'; renderBoard()");
+  assert.ok(!page.el('_body').classList.contains('mine-closed'), 'open, they come back');
+  assert.equal(page.el('mine-locked').hidden, true, 'and the locked words go');
 });
 
 test("a suggested card is the app's: the label and count, the title, the purpose, the thin bar, the shared check boxes, Add to my tasks", async () => {
@@ -291,8 +315,8 @@ test("the details are the app's: a side panel beside the board, Task Detail and 
   // Edit: two lists, then Save and Cancel; Save keeps what was picked.
   page.run('editDetail()');
   const editing = page.el('detail-rows').innerHTML;
-  assert.match(editing, /<select id="detail-status-select" class="side-select"[^>]*data-i18n-tip="tasks\.edit_status_hint"/, 'Status: becomes a list');
-  assert.match(editing, /<select id="detail-priority-select" class="side-select"[^>]*data-i18n-tip="tasks\.edit_priority_hint"/, 'and Priority:');
+  assert.match(editing, /<select id="detail-status-select" class="hos-select"[^>]*data-i18n-tip="tasks\.edit_status_hint"/, 'Status: becomes a list');
+  assert.match(editing, /<select id="detail-priority-select" class="hos-select"[^>]*data-i18n-tip="tasks\.edit_priority_hint"/, 'and Priority:');
   const saving = page.el('detail-actions').innerHTML;
   assert.match(saving, /<button class="hos-button primary"[^>]*data-on-click="saveDetailEdit\(\)"[^>]*>Save<\/button>/, 'Save, primary');
   assert.match(saving, /<button class="hos-button secondary"[^>]*data-on-click="cancelDetailEdit\(\)"[^>]*>Cancel<\/button>/, 'Cancel, secondary');
@@ -350,12 +374,12 @@ test("the website's own parts wear the shared widgets, and the page has no bold,
   assert.ok(classes(tag('scope-tabs')).includes('hos-tabs'), 'the scope tabs are the shared tab row');
   assert.match(APP, /class="hos-button ghost scope-tab"[^`]*role="tab"/, 'each scope a shared tab');
   // The project picker is the app's list box; + New Project the secondary button.
-  assert.ok(classes(tag('project-selector-btn')).includes('side-select'), 'the project picker looks like the app\'s list');
+  assert.ok(classes(tag('project-selector-btn')).includes('hos-select'), 'the project picker looks like the app\'s list');
   assert.match(BODY, /class="hos-button secondary"[^>]*data-on-click="openProjectModal\(\)"/, '+ New Project the shared secondary button');
   // The new task form: a card in the page above the columns, as the app's, not a pop-up.
   const form = tag('new-task-form');
   assert.ok(classes(form).includes('hos-card'), 'the new task form is the shared card: ' + form);
-  assert.ok(BODY.indexOf('id="new-task-form"') < BODY.indexOf('class="kanban"'), 'above the columns');
+  assert.ok(BODY.indexOf('id="new-task-form"') < BODY.search(/class="kanban\b/), 'above the columns');
   assert.doesNotMatch(BODY, /class="modal-overlay"/, 'no pop-up for it');
   assert.ok(isButton(tag('btn-submit'), 'primary'), 'Create is the shared primary button');
   assert.match(tag('btn-submit'), /data-i18n="tasks\.create"/, 'its words the app\'s "Create"');
@@ -378,6 +402,53 @@ test("the website's own parts wear the shared widgets, and the page has no bold,
   // or the data's, carried as a custom property), and the old priority colours are gone.
   assert.doesNotMatch(APP, /style="[^"]*#[0-9a-fA-F]{3,6}|\.style\.(background|color|borderColor)\s*=|cssText|priorityColor/, 'the script writes no colours of its own');
   assert.doesNotMatch(APP, /font-weight|text-transform/, 'and draws no bold or capitals');
+});
+
+const PW = require(path.join(ROOT, 'scripts', 'phone-web.js'));
+const skip = require(path.join(ROOT, 'scripts', 'browser-webrtc.js')).findBrowser() ? false : 'no browser found here';
+
+test("on a phone a task's details take the board's place, and X or Back returns to it where it was", { skip }, async () => {
+  const server = await PW.serve(), browser = await PW.openBrowser();
+  try {
+    const at = async (width) => {
+      const { targetId } = await browser.cdp('Target.createTarget', { url: 'about:blank' });
+      const { sessionId } = await browser.cdp('Target.attachToTarget', { targetId, flatten: true });
+      await browser.cdp('Page.enable', {}, sessionId);
+      await browser.cdp('Emulation.setDeviceMetricsOverride', { width, height: 900, deviceScaleFactor: 1, mobile: width < 768 }, sessionId);
+      await browser.cdp('Emulation.setCPUThrottlingRate', { rate: 6 }, sessionId); // a slow phone: the browser's own scroll after Back comes late
+      // The board's tasks are the server's answer, so the page's own reading of it, which can come late, brings the same.
+      const tasks = Array.from({ length: 14 }, (_, i) => ({ id: i + 1, title: 'Task ' + (i + 1), description: '', status: 'backlog', priority: 'high', assignee: '', labels: '[]', created_at: Date.now() }));
+      await browser.cdp('Page.addScriptToEvaluateOnNewDocument', { source: `(() => { const real = window.fetch; window.fetch = (u, i) => (new URL(u, location.href).pathname === '/api/tasks' ? Promise.resolve(new Response(${JSON.stringify(JSON.stringify({ tasks }))}, { status: 200, headers: { 'content-type': 'application/json' } })) : real(u, i)); })()` }, sessionId);
+      await browser.cdp('Page.navigate', { url: `http://127.0.0.1:${server.address().port}/tasks` }, sessionId);
+      return PW.run(browser.cdp, sessionId, async () => {
+        const until = async (f, what) => { for (let i = 0; i < 300; i++) { let ok = false; try { ok = f(); } catch { /* not there yet */ } if (ok) return; await new Promise((r) => setTimeout(r, 50)); } throw new Error('never came: ' + what + ' ' + JSON.stringify({ ...now(), hidden: panel().hidden, h: document.documentElement.scrollHeight, restore: history.scrollRestoration, popped: window.popped, at: location.href })); };
+        const rest = () => new Promise((r) => setTimeout(r, 600)); // a person's moment, and time for the browser's own late scroll
+        window.popped = 0; addEventListener('popstate', () => { window.popped += 1; });
+        const panel = () => document.getElementById('detail-panel'), tall = (q) => document.querySelector(q).offsetHeight;
+        const now = () => ({ details: tall('#detail-panel') > 0, board: tall('#board-area') > 0, tabs: tall('.view-tabs') > 0, y: Math.round(scrollY), steps: history.length });
+        await until(() => typeof setTaskKind === 'function' && window.i18n && document.querySelector('.nav-parts, .hub-nav, nav'), 'the page');
+        setTaskKind('board');
+        await until(() => allTasks.length === 14 && document.querySelectorAll('#board-area [data-id], #board-area .task-card').length >= 14, 'the cards');
+        for (let tall = 0, same = 0; same < 10; await new Promise((r) => setTimeout(r, 50))) { const h = document.documentElement.scrollHeight; same = h === tall ? same + 1 : 0; tall = h; } // its last parts have come
+        const d = {}; scrollTo(0, 400); await rest(); d.before = now();
+        openDetail(3); await rest(); d.open = now(); d.wide = Math.round(panel().getBoundingClientRect().width);
+        if (innerWidth <= 600) { history.back(); await until(() => panel().hidden, 'the board, by Back'); await rest(); d.back = now(); openDetail(3); await rest(); }
+        document.getElementById('detail-close').click();
+        await until(() => panel().hidden, 'the board, by X'); await rest();
+        d.closed = now(); d.path = location.pathname;
+        return d;
+      });
+    };
+    const p = await at(412);
+    assert.deepEqual([p.before.details, p.before.board, p.before.y > 300], [false, true, true], 'the board, scrolled down: ' + p.before.y);
+    assert.deepEqual([p.open.details, p.open.board, p.open.tabs, p.open.y, p.wide], [true, false, false, 0, 412], 'the details alone, from their top, at the full width');
+    assert.deepEqual([p.back.details, p.back.board, p.back.y], [false, true, p.before.y], "Back: the board where it was, and still on this page");
+    assert.deepEqual([p.closed.details, p.closed.board, p.closed.y, p.path], [false, true, p.before.y, '/tasks'], 'X: the same');
+    const w = await at(1280);
+    assert.deepEqual([w.open.details, w.open.board, w.open.tabs], [true, true, true], 'on a wide window they stand beside the board');
+    assert.equal(w.open.steps, w.before.steps, 'and Back is left alone');
+    assert.ok(w.closed.board && !w.closed.details, 'X closes them');
+  } finally { await browser.close(); server.close(); }
 });
 
 test('the checks can fail', () => {

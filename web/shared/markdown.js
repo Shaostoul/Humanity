@@ -133,11 +133,8 @@
     return s.split('|').map(function (c) { return c.trim(); });
   }
 
-  /* Table styling ships with the renderer rather than with each page. The
-     .md-viewer rules are already duplicated across accord.html, library.html
-     and files.html; adding a fourth copy of table CSS to each would guarantee
-     drift, and any page that renders markdown needs these the moment the
-     document contains a table. Uses theme variables, so it themes normally. */
+  /* Table styling ships with the renderer, for a page that renders markdown outside a
+     document (shared/document.css has a document's look). Theme variables only. */
   let stylesInjected = false;
   function injectTableStyles() {
     if (stylesInjected || typeof document === 'undefined') return;

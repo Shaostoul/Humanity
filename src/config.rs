@@ -386,6 +386,10 @@ pub struct AppConfig {
     /// restart. Absent in old configs => `Both`, the default.
     #[serde(default)]
     pub nav_display_mode: crate::gui::NavDisplayMode,
+    /// The same for the four corners' buttons (2026-12-21, navigation-redesign.md 13.23); absent is
+    /// their default, the icons alone (pages/menu/prefs.rs `corner_display`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub corner_display_mode: Option<crate::gui::NavDisplayMode>,
     /// The breadcrumb's separator (2026-11-30, pages/menu/prefs.rs), by its id in
     /// data/gui/navigation.json; empty (and absent) is the file's default, the middle dot.
     #[serde(default)]
@@ -1748,6 +1752,7 @@ impl AppConfig {
             fullscreen: state.prefs.settings.fullscreen,
             window_mode: state.prefs.settings.window_mode,
             nav_display_mode: state.shell.nav.display,
+            corner_display_mode: state.shell.nav.corner_display,
             nav_separator: state.shell.nav.separator.clone(),
             nav_top_bar: state.shell.nav.top_bar,
             chat_last_rooms: state.shell.nav.last_rooms.clone(),
@@ -2015,6 +2020,7 @@ impl AppConfig {
         state.prefs.settings.fullscreen = self.fullscreen;
         state.prefs.settings.window_mode = self.window_mode;
         state.shell.nav.display = self.nav_display_mode;
+        state.shell.nav.corner_display = self.corner_display_mode;
         state.shell.nav.separator = self.nav_separator.clone();
         state.shell.nav.top_bar = self.nav_top_bar;
         state.shell.nav.last_rooms = self.chat_last_rooms.clone();
@@ -2892,6 +2898,20 @@ mod play_mode_tests {
         let minimal = r#"{"server_url":"","user_name":"","public_key_hex":"","completed_onboarding":false}"#;
         let cfg: AppConfig = serde_json::from_str(minimal).unwrap();
         assert_eq!(cfg.nav_display_mode, NavDisplayMode::Both);
+        // The corners' own choice (13.23): absent is their default, the icons alone, whatever the
+        // other bars show; a choice is kept.
+        use crate::gui::pages::menu::prefs::corner_display;
+        assert_eq!((cfg.corner_display_mode, corner_display(None)), (None, NavDisplayMode::IconOnly));
+        use crate::gui::GuiState;
+        let mut state = GuiState::default();
+        for mode in [NavDisplayMode::Both, NavDisplayMode::IconOnly, NavDisplayMode::TextOnly] {
+            state.shell.nav.corner_display = Some(mode);
+            let json = serde_json::to_string(&AppConfig::from_gui_state(&state)).unwrap();
+            let back: AppConfig = serde_json::from_str(&json).unwrap();
+            let mut fresh = GuiState::default();
+            back.apply_to_gui_state(&mut fresh);
+            assert_eq!(fresh.shell.nav.corner_display, Some(mode));
+        }
     }
 
     #[test]

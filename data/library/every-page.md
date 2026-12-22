@@ -51,7 +51,7 @@ so it always matches the app. (Contributors: `node scripts/gen-every-page.js` af
 | **Stuff** (the category's own page) | Your stuff: what you own and where each thing is kept, your files, your money and the market. | Desktop and website | `/stuff` |
 | Files | What people share on this server, the app's own folder, and your folders. | Desktop and website | `/files` |
 | Wallet | Your wallet: its balance, its address and sending. | Desktop and website | `/wallet` |
-| Market | Offer things, find what others offer, and trade with one person. | Desktop and website | `/market` |
+| Market | Buy, sell or give away real things: look through what people have listed, and message the seller. | Desktop and website | `/market` |
 
 ### Chat
 
@@ -142,7 +142,6 @@ Pages you reach another way than the two rows.
 | Title screen | The first screen: every page in one table of contents, and Play. | Desktop only |  |
 | Servers you run | The servers running on this computer: start them, stop them and look after them. | Desktop only |  |
 | Menu | Opens the list of every page, with help for this page and how the buttons show. | Desktop and website | `/menu` |
-| Onboarding | Getting started by doing: short chains of steps toward clean water, food and power. | Website only | `/onboarding` |
 | Download | Opens the Download page: the HumanityOS app for a computer or an Android phone, where the game and every tool work. | Website only |  |
 
 <!-- END GENERATED PAGE LIST -->

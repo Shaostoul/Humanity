@@ -52,7 +52,7 @@
 // A hand-made good of a better grade (data/manufacturing.ron) fetches its
 // grade's multiple of the 0.5x price, but never more than its parts and the
 // work in it cost (the work: data/manufacturing.ron making_pays_per_second;
-// BUG-146, 2026-10-05, and BUG-633, crates/humanity-systems/src/economy/parts.rs), so no grade
+// BUG-146, 2026-10-05, and BUG-643, crates/humanity-systems/src/economy/parts.rs), so no grade
 // loops either; the test no_grade_sells_back_for_more_than_its_parts_cost
 // checks every recipe at every grade. A base value here can therefore rise to
 // the BUG-145 limit without opening a loop at any grade.

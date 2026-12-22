@@ -131,10 +131,10 @@ test('the page: tabs, cards, the list and the details', async () => {
   els['mp-tab-explore'].fire('click');
   assert.deepStrictEqual(visible(), ['explore']);
   assert.strictEqual(els['mp-tab-explore'].getAttribute('aria-selected'), 'true');
-  const cards = els['mp-genres'].all('mp-card');
+  const cards = els['mp-genres'].all('hos-card');
   assert.strictEqual(cards.length, CAT.genres.length, 'a card per genre');
   for (const g of CAT.genres) assert.ok(els['mp-genres'].textContent.includes(word(g.plain_words)), `the ${g.id} card's sentence is on the page`);
-  assert.strictEqual(els['mp-moods'].all('mp-card').length, CAT.moods.length, 'a card per mood');
+  assert.strictEqual(els['mp-moods'].all('hos-card').length, CAT.moods.length, 'a card per mood');
   // Written music.
   els['mp-tab-written'].fire('click');
   const rows = () => els['mp-w-list'].find('button').map((b) => b.textContent);
@@ -234,7 +234,7 @@ test('a card for every sound style, As written first, each with its plain senten
     assert.strictEqual(c.plain, word(s.plain_words), `the ${c.name} card shows its plain sentence`);
   }
   const { els } = await page();
-  assert.strictEqual(els['mp-styles'].all('mp-card').length, CAT.styles.length + 1, 'a card per style, and As written');
+  assert.strictEqual(els['mp-styles'].all('hos-card').length, CAT.styles.length + 1, 'a card per style, and As written');
   assert.ok(els['mp-styles'].textContent.includes(word('music.style.retro_fm_plain')), 'the retro FM sentence is on the page');
   assert.ok(HTML.includes('data-i18n="music_page.web_tune"') && word('music_page.web_tune').includes('432'), 'Listen names the tuning, A = 432 by default');
   const community = { styles: [{ id: 'chiptune', name: 'Chiptune', plain: 'Square waves and a noise channel.' }] };

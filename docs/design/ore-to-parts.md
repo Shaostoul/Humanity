@@ -299,7 +299,7 @@ Each one works in the game and is checked before the next.
    ores by true weight; **every recipe that takes a whole bar takes grams**, and every recipe that makes
    matter from nothing is corrected. *Done when:* the ring takes 21 g, the truck 2,000 kg, and the
    test's first rule holds for every recipe with no exceptions. **Built 2026-12-22**, for all 373: 21 of
-   the 393 were removed because they gave something else than their name (BUG-632), and one was added
+   the 393 were removed because they gave something else than their name (BUG-642), and one was added
    (glass beads, from sand). What it left for later: gold, silver and platinum still pour far too much for
    real ore (rung 2), stainless steel has no chromium until the refinery gives some (rung 2), and 113
    recipes still lose over half without saying where it went (the test's second rule, rung 4).
@@ -319,7 +319,7 @@ Each one works in the game and is checked before the next.
    printers offer 128 things (computed), stand in the pod and in both older homes, and a test takes 85 kg of
    stony rock through the refinery and the printer to those three, both ways. The chair leg goes into a
    chair at the workbench. Plastic can be made from rock now, from its carbon and water. The trading post
-   counts a maker's time as well as the material (BUG-633), so hand work still pays beside a printer.
+   counts a maker's time as well as the material (BUG-643), so hand work still pays beside a printer.
    Still to come: the printers' own models (they are plain boxes).
 4. **Forms and the recycler.** Wire, rod and strip, powder, fibre; the drawing die and the rolling mill; the
    recycler takes anything back to its material; Full mode's forms; the test's second rule reaches zero.

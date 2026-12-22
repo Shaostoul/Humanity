@@ -579,14 +579,16 @@ fn a_phone_with_the_corners_opens_the_menu_on_the_four_realms() {
     assert!(near(bl.1.top(), br.1.top()) && bl.1.right() < br.1.left(), "Play and Society side by side on the second: {:?} {:?}", bl.1, br.1);
     assert!(bl.1.top() > tl.1.bottom() && near(bl.1.left(), tl.1.left()) && near(br.1.left(), tr.1.left()), "Play under Life, Society under System");
     let row = |id: &str| drawn(&ctx, Id::unique(("menu_page_row", id)));
-    assert!(row("notes").is_some_and(|r| r.top() > bl.1.bottom()), "Life's pages are listed under the buttons");
+    // Notes is folded into Planner (13.23): the Menu lists that one, and Planner's strip lists Notes.
+    assert!(row("tasks").is_some_and(|r| r.top() > bl.1.bottom()), "Life's pages are listed under the buttons");
+    assert!(row("notes").is_none(), "a page folded into another has no row of its own");
     assert!(row("your_home").is_none(), "Play's pages are not, with Life listed");
     click(&ctx, &mut theme, &mut state, PHONE, bl.1.center());
     for _ in 0..2 {
         frame(&ctx, &mut theme, &mut state, PHONE, Vec::new());
     }
     assert_eq!((state.shell.active_page, state.shell.nav.realm.as_deref()), (GuiPage::Menu, Some("play")), "a tap on Play lists Play in place");
-    assert!(row("notes").is_none(), "Life's pages are gone with Play listed");
+    assert!(row("tasks").is_none(), "Life's pages are gone with Play listed");
     // Play's first row as the Menu lists it (its groups and pages A to Z, corners.rs `sorted`), read
     // from the data so a new page or group needs no edit here: with Colony and Play's Market added on
     // 2026-12-20, Your home became the last of Play's rows, under a phone's fold, and a tap on it

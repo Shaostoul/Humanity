@@ -357,9 +357,9 @@ Each widget below must exist in both native (`src/gui/widgets/`) and web (CSS cl
 
 | Widget | Native fn | Web class | Tokens consumed |
 |--------|-----------|-----------|-----------------|
-| **Universal button** (preferred) | `widgets::Button::new(...)` builder | `.hos-button` with `.primary`, `.secondary`, `.ghost`, `.danger`, `.success`, `.active` (`web/shared/theme.css`, 2026-12-19; the chat page, `/widgets`); page-local still: `.btn` / `.btn-primary` in `download.html`, `onboarding.html`, `ops.html`; `.btn-clickable` in the Market and Ops pages | `accent`, `text_on_accent`, `text_primary`, `text_secondary`, `border`, `border_radius`, `button_height`, `font_size_*`, `danger`, `success` |
+| **Universal button** (preferred) | `widgets::Button::new(...)` builder | `.hos-button` with `.primary`, `.secondary`, `.ghost`, `.danger`, `.success`, `.active` (`web/shared/theme.css`, 2026-12-19; the chat page, `/widgets`); page-local still: none in the pages; `.btn-clickable` in the Market and Ops pages | `accent`, `text_on_accent`, `text_primary`, `text_secondary`, `border`, `border_radius`, `button_height`, `font_size_*`, `danger`, `success` |
 | Primary button (legacy fn) | `primary_button` → wraps `Button::primary` | page-local `.btn-primary` (as above) | tokens above |
-| Secondary button (legacy fn) | `secondary_button` → wraps `Button::secondary` | page-local `.btn-secondary` (`download.html`) | tokens above |
+| Secondary button (legacy fn) | `secondary_button` → wraps `Button::secondary` | `.hos-button.secondary` | tokens above |
 | Danger button (legacy fn) | `danger_button` → wraps `Button::danger` | `.hos-button.danger` (Settings since 2026-12-20); page-local `.btn-danger` still in the Files pages (`web/shared/files.css`) | tokens above |
 | Card | `card`, `card_clickable` | `.hos-card`, `.hos-card.clickable` (`web/shared/theme.css`, 2026-12-19; shown on `/widgets`); page-local `.card` still in several pages | `bg_card`, `border`, `border_radius`, `card_padding`, `accent` |
 | Card with header | `card_with_header` | `.hos-card` with `.hos-card-title` (`web/shared/theme.css`, 2026-12-19; shown on `/widgets`) | as above + `font_size_heading` |
@@ -377,11 +377,13 @@ Each widget below must exist in both native (`src/gui/widgets/`) and web (CSS cl
 | Role badge | `role_badge` | `.role-badge.role-admin\|role-mod\|role-verified\|role-donor` (`web/chat/sidebar.css`, built by `web/chat/chat-ui.js`) | `badge_admin|mod|verified|donor`, `badge_radius`, `small_size` |
 | Badge | `badge` | `.hos-badge` (the accent; `.success`, `.danger`, `.warning`, `.info`) (`web/shared/theme.css`, 2026-12-19; shown on `/widgets`); page-local `.badge` still in four pages | passed color + `badge_padding`, `badge_radius`, `small_size`, the ink on it |
 | Badge small | `badge_sm` | `.hos-badge.sm` (`web/shared/theme.css`, 2026-12-19; shown on `/widgets`) | tighter padding |
+| Notice | `alert` (`src/gui/widgets/alert.rs`) | `.hos-alert` (the accent; `.success`, `.warning`, `.danger`) (`web/shared/theme.css`, 2026-12-21; shown on `/widgets`) | the kind's colour, `card_padding`, `border_radius`, `heading_size`, `small_size` |
+| Row that opens | `expandable_row` | `details.hos-fold` (`web/shared/theme.css`, 2026-12-21; shown on `/widgets`) | `text_muted`, `border`, `border_radius` |
 | Detail row | `detail_row` | page-local `.detail-row` (`dev.html`) | `text_secondary`, `text_primary`, `small_size` |
 | Detail row bold | `detail_row_bold` | page-local `.detail-row` (`dev.html`) | above + `.strong` |
 | Search bar | `search_bar` | *none* as a shared class (the chat's message search is the element `#search-bar`, `web/chat/modals.css`) | `text_secondary`, `body_size` |
 | Words with glossary terms | `glossary_words` / `glossary_text` / `glossary_note` (`glossary_text.rs`) | `[data-term]` + `.glossary-tooltip` (`web/shared/glossary.js`) | `accent`, `text_primary`, `text_muted`, `font_size_body`, `font_size_small`, `spacing_xs` |
-| Sidebar nav | `sidebar_nav` | *none* | `accent`, `text_secondary`, `body_size` |
+| Sidebar nav | `sidebar_nav` | `.hos-side-nav` of `.hos-button.ghost` buttons, the one open `aria-current="true"` (`web/shared/theme.css`, 2026-12-22; the Market's categories); one sliding row on a phone | `accent`, `text_secondary`, `body_size` |
 | Category filter | `category_filter` (no caller today) | *none* | `accent`, `bg_card`, `text_on_accent`, `badge_radius`, `small_size` |
 | Stat card | `stat_card` | page-local `.stat-card` (`settings.html`) | card tokens + `success`, `danger`, `small_size`, `heading_size` |
 | Page frame | `page_frame` (the card padding); most pages' own `CentralPanel` frame with a 16-point margin (Notes, Tasks, Calendar) | `.hos-page` (16 px, `--page-margin`) and `.hos-page.dense` (the card padding) (`web/shared/theme.css`, 2026-12-20; the Widget Playground); page-local `.container` still in several pages. It paints no ground: the website keeps its own | `bg_panel` (app only), `card_padding` |
@@ -394,7 +396,7 @@ Each widget below must exist in both native (`src/gui/widgets/`) and web (CSS cl
 | Press-and-hold button (2026-12-19) | `chat.rs` `hold_to_confirm_button` (the icon-sized pinwheel: `widgets::hold_to_confirm`) | `.hos-hold` with `.hold-ring`, `.hold-idle`, `.hold-held` (`web/shared/theme.css`), driven by `holdToConfirm` (`web/shared/hold-confirm.js`) | `bg_card`, `border`, `danger`, `text_primary`, `font_size_small`, `border_radius` |
 | Help button (`?`) | `widgets::help_modal::help_button` (see below) | `.hos-help-btn` | `border`, `text_muted`, `accent` |
 | Help modal | `widgets::help_modal::draw`, drawn over every page each frame | the help modal in `web/shared/shell.js` (`window.hosHelp`) | same as modal |
-| Quest card and chain window (2026-10-30) | `pages/quests.rs` (`active_card`, `step_meter`, `now_block`) and `pages/quests/chain_window.rs` on `widgets::dialog::dialog_scrolling` | `.chain-card` / `.chain-meter` / `.chain-now` and `.chain-backdrop` / `.chain-modal` / `.quest-step` (`onboarding.html`, the learn-by-doing chains) | `bg_card`, `border`, `accent` (and its faint tint), `success`, `slider_track`, `text_muted` for what is not reached, `border_radius(_lg)`, spacing. On the desktop the learn-by-doing chains are the Tasks page's suggested cards in Todo (2026-10-30), a pattern of their own; the website shows them in TWO places, its Tasks page's suggested cards (the desktop's mirror) and `/onboarding` as these quest cards, both with the chain's `purpose` line and, on a step with a written how-to, Open the how-to (`tasks.suggested_how_to`). The second place is a known difference, kept until the chains become how-tos (`docs/design/how-to.md`, increment 6) |
+| Quest card and chain window (2026-10-30) | `pages/quests.rs` (`active_card`, `step_meter`, `now_block`) and `pages/quests/chain_window.rs` on `widgets::dialog::dialog_scrolling` | none: the website has no quests | `bg_card`, `border`, `accent` (and its faint tint), `success`, `slider_track`, `text_muted` for what is not reached, `border_radius(_lg)`, spacing. The learn-by-doing chains are the Tasks page's suggested cards on both apps, a pattern of their own, each with its `purpose` line and, on a step with a written how-to, Open the how-to (`tasks.suggested_how_to`) |
 | Panes (2026-10-19) | `widgets::panes::{arrange_for, show}` | the website's Files page (`web/pages/files-panes.js`), its places too (2026-10-19) | `bg_card`, `border`, `border_radius`, `accent`, `spacing_sm/md/lg` |
 | Waveform and sound player (2026-10-19) | `widgets::waveform::show`, `widgets::sound_view::SoundView` | the browser's `<audio>` | `bg_tertiary`, `accent`, `text_muted`, `text_primary`, `border`, `border_radius`, `spacing_xs/sm`, `font_size_small`, `button_height` |
 | Video in a chat message, and its place and volume bar (2026-11-06) | `pages/chat/inline_video.rs` (`draw_in_card`: the picture box with a drawn Play mark, the seek bar, Play or Pause, the time, Mute, the volume, Full window) on `widgets::video_view::{VideoView, track_bar}` (a plain bar: no gradient and no animated ring, so a paused row asks for no repaint) | the browser's own `<video controls>` in the chat's file card (`web/chat/app.js` `fileCardHtml`) | `bg_primary` (the picture box), `bg_card`, `border`, `text_primary`, `text_secondary`, `text_muted`, `danger`, `accent`, `slider_track`, `slider_track_height`, `slider_thumb_radius`, `spacing_xs/sm/md`, `font_size_small`, `button_height` |
@@ -579,10 +581,8 @@ a violation shows in the preview's console before it reaches the site.
 - [x] Web colour palette aligned with native (one source, regenerated by `just theme`).
 - [x] Universal help modal (web).
 - [x] Universal help modal (native), `src/gui/widgets/help_modal.rs`.
-- [x] Onboarding (web, `/onboarding`).
-- [x] Onboarding (native). The standalone page was folded into Tasks/Quests in
-      v0.415.0; since 2026-10-30 its chains are the Tasks page's suggested cards, which read
-      `data/onboarding/quests.json` themselves (`onboarding.rs` was removed).
+- [x] Onboarding: no page of its own on either app. Its chains (`data/onboarding/quests.json`) are the
+      Tasks page's suggested cards, on the desktop since 2026-10-30 and the website since 2026-12-22.
 - [x] Toast notifications (native, `widgets::draw_toasts`).
 - [ ] Confirmation dialog (both).
 - [ ] Context menu with role-coloured sections (both).

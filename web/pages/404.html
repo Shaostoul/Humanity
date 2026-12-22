@@ -28,21 +28,13 @@
        page, which named the server's version. It is served AT whatever address was asked for
        (/a/b/c included), so every address in it is root-absolute: a relative link or stylesheet
        would point somewhere else. Plain words for someone new, and a way on. Theme tokens only. */
-    body { background: var(--bg); color: var(--text); line-height: 1.55; margin: 0; }
-    .nf { max-width: 40rem; margin: 0 auto; padding: var(--space-2xl) 16px var(--space-3xl); }
-    .nf h1 { font-size: clamp(1.8rem, 6vw, 2.6rem); line-height: 1.15; margin: 0 0 var(--space-md); color: var(--text-strong); }
-    .nf .lede { font-size: var(--text-lg); margin: 0 0 var(--space-md); }
-    .nf .why { color: var(--text-secondary); margin: 0 0 var(--space-xl); }
-    .nf h2 { font-size: var(--text-base); margin: 0 0 var(--space-md); }
-    .nf ul { list-style: none; padding: 0; margin: 0 0 var(--space-xl); display: grid; gap: var(--space-sm); }
-    .nf ul a {
-      display: block; padding: var(--space-md) var(--space-lg); border: 1px solid var(--border);
-      border-radius: var(--radius); background: var(--bg-card); color: var(--accent);
-      text-decoration: none; font-weight: 600;
-    }
-    .nf ul a:hover, .nf ul a:focus-visible { background: var(--bg-card-hover); border-color: var(--border-focus); }
-    .nf .report { color: var(--text-secondary); font-size: var(--text-sm); margin: 0; }
-    .nf .report a { color: var(--accent); }
+    body { background: var(--bg); color: var(--text); margin: 0; }
+    #page-app p, #page-app h2 { margin: 0 0 var(--space-sm); }
+    #page-app h2 { margin-top: var(--space-lg); font-size: var(--text-xl); }
+    #page-app .nf-why, #page-app .nf-report { color: var(--text-secondary); font-size: var(--text-sm); }
+    #page-app .nf-report { margin-top: var(--space-lg); }
+    .nf-report a { color: var(--accent); }
+    .nf-ways { display: flex; flex-wrap: wrap; gap: var(--space-sm); }
   </style>
 <script src="/shared/safe-markup.js"></script>
 </head>
@@ -54,18 +46,18 @@
 <script src="/shared/shell.js"></script>
 <script src="/shared/defaults.js"></script>
 <script src="/shared/settings.js"></script>
-<main class="nf" id="page-app">
+<main class="hos-page" id="page-app">
   <h1 data-i18n="not_found.heading">This page is not here</h1>
-  <p class="lede" data-i18n="not_found.lede">Nothing on this site lives at the address you typed or followed.</p>
-  <p class="why" data-i18n="not_found.why">The address may have a typing mistake in it, or the page may have moved or been retired. Nothing is broken on your side.</p>
+  <p data-i18n="not_found.lede">Nothing on this site lives at the address you typed or followed.</p>
+  <p class="nf-why" data-i18n="not_found.why">The address may have a typing mistake in it, or the page may have moved or been retired. Nothing is broken on your side.</p>
   <h2 data-i18n="not_found.ways_on">Where would you like to go?</h2>
-  <ul>
-    <li><a href="/" data-i18n="not_found.front_door" data-i18n-tip="not_found.front_door_hint" data-tip-desc="Opens the main page of HumanityOS, where everything on the site starts.">The front door</a></li>
-    <li><a href="/library" data-i18n="not_found.library" data-i18n-tip="not_found.library_hint" data-tip-desc="Opens the Library: free guides for food, water, power and more, with a search box to find one.">The Library</a></li>
-    <li><a href="/how-to" data-i18n="not_found.how_to" data-i18n-tip="not_found.how_to_hint" data-tip-desc="Opens the How-to page: short guides that walk you through one job at a time.">Step-by-step guides</a></li>
-    <li><a href="/chat" data-i18n="not_found.chat" data-i18n-tip="not_found.chat_hint" data-tip-desc="Opens the chat, where you can ask people for help.">Chat</a></li>
-  </ul>
-  <p class="report"><span data-i18n="not_found.report">If a link on this site brought you here, please tell us so we can fix it:</span> <a href="/bugs" data-i18n="not_found.report_link" data-i18n-tip="not_found.report_link_hint" data-tip-desc="Opens the Bugs page, where you can say which link led here.">report a broken link</a></p>
+  <div class="nf-ways">
+    <a class="hos-button primary" href="/" data-i18n="not_found.front_door" data-i18n-tip="not_found.front_door_hint" data-tip-desc="Opens the main page of HumanityOS, where everything on the site starts.">The front door</a>
+    <a class="hos-button secondary" href="/library" data-i18n="not_found.library" data-i18n-tip="not_found.library_hint" data-tip-desc="Opens the Library: free guides for food, water, power and more, with a search box to find one.">The Library</a>
+    <a class="hos-button secondary" href="/how-to" data-i18n="not_found.how_to" data-i18n-tip="not_found.how_to_hint" data-tip-desc="Opens the How-to page: short guides that walk you through one job at a time.">Step-by-step guides</a>
+    <a class="hos-button secondary" href="/chat" data-i18n="not_found.chat" data-i18n-tip="not_found.chat_hint" data-tip-desc="Opens the chat, where you can ask people for help.">Chat</a>
+  </div>
+  <p class="nf-report"><span data-i18n="not_found.report">If a link on this site brought you here, please tell us so we can fix it:</span> <a href="/bugs" data-i18n="not_found.report_link" data-i18n-tip="not_found.report_link_hint" data-tip-desc="Opens the Bugs page, where you can say which link led here.">report a broken link</a></p>
 </main>
 </body>
 </html>

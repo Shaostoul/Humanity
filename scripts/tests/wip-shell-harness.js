@@ -75,7 +75,7 @@ function storage(blocked) {
  *   opts.local / opts.session   { key: value } put in localStorage / sessionStorage first
  *   opts.blocked   both storages throw
  *   opts.edit      a function given shell.js's text and returning the text to run (a test's own
- *                  number in place of a generated one, such as NAV_REALM_BUTTONS_UP_TO)
+ *                  number in place of a generated one, such as NAV_REALM_ROWS_UP_TO)
  * Returns { ctx, rootStyle, strip, mute, menu, local, session, timers, events, readDone, fire, settle }.
  */
 function loadShell(opts = {}) {
