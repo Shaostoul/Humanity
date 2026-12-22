@@ -13,19 +13,19 @@
 //! stand on it are read from the ship generator's plan (`RingSize`), never
 //! written down again.
 //!
-//! WHERE THE CARBON IS. Three places, all counted in grams of carbon dioxide a
+//! WHERE THE CARBON IS. Five places, all counted in grams of carbon dioxide a
 //! cubic metre of the ring's air, so they add up as they stand:
 //!
 //! ```text
 //! the air  --caught by the plants-->  fresh sugar  --grown-->  what rots or is eaten
 //!    ^------ burned within days ----------'                          |
-//!    ^------ rotted over years, breathed out by people --------------'
+//!    ^------ rotted over years, breathed out by people and animals --'
 //! ```
 //!
-//! and a fourth, what the scrubbers are holding. Nothing leaves the four: a test
-//! adds them up over a year (`the_carbon_only_moves`). Without the middle two the
-//! crops would empty the air in weeks, because the ring's air holds only a few
-//! days of what they catch.
+//! The other two are the methane the animals give off and what the scrubbers are
+//! holding. Nothing leaves the five: a test adds them up over a year
+//! (`the_carbon_only_moves`). Without the sugar and the soil the crops would empty
+//! the air in weeks, because the ring's air holds only a few days of what they catch.
 //!
 //! OXYGEN goes the other way, 32 grams for every 44 of carbon dioxide, in every
 //! one of those steps (a person's breath too, which really takes a little more:
@@ -70,9 +70,17 @@ const MIN_STEP_D: f64 = 0.05 / 24.0;
 /// alone is steady, so a longer time away ends where this one does.
 const MAX_CATCH_UP_D: f64 = 90.0;
 
-/// Grams of oxygen for every gram of carbon dioxide, caught or given back (their
-/// molar masses, one molecule each).
-const O2_PER_CO2: f64 = 31.9988 / 44.0095;
+/// Molar masses, g: a mole of each gas.
+const CO2_MOL: f64 = 44.0095;
+const O2_MOL: f64 = 31.9988;
+const CH4_MOL: f64 = 16.0425;
+
+/// Grams of oxygen for every gram of carbon dioxide, caught or given back: one
+/// molecule each.
+const O2_PER_CO2: f64 = O2_MOL / CO2_MOL;
+
+/// Grams of carbon dioxide holding the carbon of a gram of methane.
+const CO2_PER_CH4: f64 = CO2_MOL / CH4_MOL;
 
 // -- Data: data/ship/air.ron -----------------------------------------------------
 
@@ -95,6 +103,16 @@ pub struct StartAir {
     pub co2_ppm: f64,
     pub o2_pct: f64,
     pub humidity: f64,
+}
+
+/// One kind of animal the ring keeps (air.ron, THE ANIMALS).
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AnimalRow {
+    /// Its data/creatures.csv and data/livestock/care.ron id.
+    pub creature: String,
+    pub per_home: f64,
+    pub a_ring: f64,
 }
 
 /// The ring's condensers.
@@ -123,10 +141,12 @@ pub struct ShipAirData {
     pub people_per_home: f64,
     pub kcal_per_person_day: f64,
     pub plants: Vec<PlantCover>,
+    pub animals: Vec<AnimalRow>,
     pub fresh_days: f64,
     pub rot_years: f64,
     pub condensers: Condensers,
     pub scrubbers: Scrubbers,
+    pub methane_burner_air_changes_h: f64,
 }
 
 impl ShipAirData {
@@ -192,11 +212,14 @@ pub struct Working {
     /// The share of each kind of plant standing (air.ron's ids); one not named is whole.
     #[serde(default)]
     pub plants: BTreeMap<String, f64>,
+    /// The share of each kind of animal living, the same way.
+    #[serde(default)]
+    pub animals: BTreeMap<String, f64>,
 }
 
 impl Default for Working {
     fn default() -> Self {
-        Self { lights: 1.0, condensers: 1.0, scrubbers: 1.0, plants: BTreeMap::new() }
+        Self { lights: 1.0, condensers: 1.0, scrubbers: 1.0, plants: BTreeMap::new(), animals: BTreeMap::new() }
     }
 }
 
@@ -209,6 +232,11 @@ pub struct Day {
     pub burned: f64,
     pub rotted: f64,
     pub people: f64,
+    #[serde(default)]
+    pub animals: f64,
+    /// Methane the animals gave off, g of methane a cubic metre.
+    #[serde(default)]
+    pub methane: f64,
     pub scrubbed: f64,
     pub given_back: f64,
     pub water_in: f64,
@@ -227,6 +255,9 @@ pub struct RingAir {
     pub co2_g_m3: f64,
     pub o2_g_m3: f64,
     pub vapour_g_m3: f64,
+    /// Methane, g of methane a cubic metre.
+    #[serde(default)]
+    pub ch4_g_m3: f64,
     /// The sugar each kind of plant has caught and not yet used, by air.ron's id.
     pub fresh: BTreeMap<String, f64>,
     /// Everything grown and not yet rotted or eaten: soil, litter, stores of food.
@@ -245,7 +276,7 @@ pub struct RingAir {
 impl RingAir {
     /// All the carbon there is, as carbon dioxide, g a cubic metre of the ring.
     pub fn carbon(&self) -> f64 {
-        self.co2_g_m3 + self.fresh.values().sum::<f64>() + self.rot + self.held
+        self.co2_g_m3 + self.ch4_g_m3 * CO2_PER_CH4 + self.fresh.values().sum::<f64>() + self.rot + self.held
     }
 }
 
@@ -264,12 +295,43 @@ impl ShipAir {
     }
 }
 
+/// One kind of animal on a ring: how many, and what one breathes a day.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Herd {
+    pub creature: String,
+    pub heads: f64,
+    pub co2_g_day: f64,
+    pub methane_g_day: f64,
+}
+
+/// `data`'s animals on a ring of `size`, each kind's breath from data/livestock/care.ron at its
+/// weight in data/creatures.csv. A kind either file does not know is said in the log and left out.
+pub fn herds(data: &ShipAirData, size: RingSize, data_dir: &Path) -> Result<Vec<Herd>, String> {
+    let care = crate::animal_care::CareData::load(data_dir);
+    let creatures = humanity_core::embedded_data::load_data_or_embedded(data_dir, "creatures.csv", crate::livestock::CreatureRegistry::from_csv)?;
+    let mut out = Vec::new();
+    for a in &data.animals {
+        let (Some(sp), Some(def)) = (care.species.get(&a.creature), creatures.get(&a.creature)) else {
+            log::warn!("{SHIP_AIR_FILE}: animals names '{}', which data/livestock/care.ron and data/creatures.csv do not both hold; it breathes nothing", a.creature);
+            continue;
+        };
+        out.push(Herd {
+            creature: a.creature.clone(),
+            heads: a.per_home.max(0.0) * size.homes + a.a_ring.max(0.0),
+            co2_g_day: sp.breath.day(f64::from(def.weight_kg)).co2_g_day,
+            methane_g_day: sp.breath.methane_g_day(),
+        });
+    }
+    Ok(out)
+}
+
 /// Everything the balance needs that does not change while the game runs.
 #[derive(Debug, Clone)]
 pub struct ShipAirModel {
     pub data: ShipAirData,
     pub size: RingSize,
     pub rings: usize,
+    pub herds: Vec<Herd>,
     life: LifeSupportData,
     gases: HumidityData,
     /// The sunline's day as shares of a whole one: when it lights the plants and
@@ -278,18 +340,21 @@ pub struct ShipAirModel {
 }
 
 impl ShipAirModel {
-    pub fn new(data: ShipAirData, size: RingSize, rings: usize, life: LifeSupportData, gases: HumidityData, sunline_h: (f64, f64)) -> Self {
-        Self { data, size, rings, life, gases, day: (sunline_h.0 / 24.0, sunline_h.1 / 24.0) }
+    pub fn new(data: ShipAirData, size: RingSize, rings: usize, herds: Vec<Herd>, life: LifeSupportData, gases: HumidityData, sunline_h: (f64, f64)) -> Self {
+        Self { data, size, rings, herds, life, gases, day: (sunline_h.0 / 24.0, sunline_h.1 / 24.0) }
     }
 
     /// The world ship's, from the data folder. Err says why there is none.
     pub fn load(data_dir: &Path) -> Result<Self, String> {
         let (size, rings) = world_ship_rings(data_dir)?;
         let sun = humanity_ship::sunline::Sunline::load(data_dir)?;
+        let data = ShipAirData::load(data_dir)?;
+        let herds = herds(&data, size, data_dir)?;
         Ok(Self::new(
-            ShipAirData::load(data_dir)?,
+            data,
             size,
             rings,
+            herds,
             LifeSupportData::load(),
             HumidityData::load(),
             (f64::from(sun.dawn_h), f64::from(sun.dusk_h)),
@@ -315,6 +380,11 @@ impl ShipAirModel {
         air.o2_g_m3 / life_support::pure_g_m3(&self.gases, self.life.o2_molar_mass, self.data.temp_c) * 100.0
     }
 
+    /// Parts of methane in a million by volume.
+    pub fn methane_ppm(&self, air: &RingAir) -> f64 {
+        air.ch4_g_m3 / life_support::pure_g_m3(&self.gases, CH4_MOL, self.data.temp_c) * 1e6
+    }
+
     /// Relative humidity, 0 to 1.
     pub fn humidity(&self, air: &RingAir) -> f64 {
         self.gases.rh_of(air.vapour_g_m3, self.data.temp_c)
@@ -333,6 +403,18 @@ impl ShipAirModel {
     /// What the ring's people breathe out a day, g of carbon dioxide a cubic metre.
     fn people_g_m3_day(&self) -> f64 {
         self.life.breath(self.data.kcal_per_person_day).co2_g_day * self.data.people_per_home / self.m3_per_home()
+    }
+
+    /// What the ring's animals give off a day, each kind at the share of it living: grams of carbon
+    /// dioxide and of methane a cubic metre.
+    fn animals_g_m3_day(&self, living: &BTreeMap<String, f64>) -> (f64, f64) {
+        let mut sum = (0.0, 0.0);
+        for h in &self.herds {
+            let heads = h.heads * living.get(&h.creature).copied().unwrap_or(1.0).clamp(0.0, 1.0);
+            sum.0 += heads * h.co2_g_day;
+            sum.1 += heads * h.methane_g_day;
+        }
+        (sum.0 / self.size.volume_m3, sum.1 / self.size.volume_m3)
     }
 
     /// The water people breathe out a day, g a cubic metre.
@@ -358,7 +440,8 @@ impl ShipAirModel {
             air.fresh.insert(p.id.clone(), day * d.fresh_days);
             grown += day * (1.0 - p.burned);
         }
-        air.rot = (grown - self.people_g_m3_day()).max(0.0) * d.rot_years * 365.0;
+        let (co2, methane) = self.animals_g_m3_day(&BTreeMap::new());
+        air.rot = (grown - self.people_g_m3_day() - co2 - methane * CO2_PER_CH4).max(0.0) * d.rot_years * 365.0;
         air
     }
 
@@ -424,8 +507,18 @@ impl ShipAirModel {
         }
         // WHAT ROTS AND WHAT IS EATEN comes out of what grew.
         let rotted = air.rot * (1.0 - crate::det_math::exp(-days / (d.rot_years * 365.0)));
-        let people = (self.people_g_m3_day() * days).min((air.rot - rotted).max(0.0));
-        air.rot += grown - rotted - people;
+        let (animals, methane) = self.animals_g_m3_day(&air.working.animals);
+        let wanted = (self.people_g_m3_day() + animals + methane * CO2_PER_CH4) * days;
+        // With nothing left to eat, nobody breathes: the same share short for all.
+        let fed = if wanted > 0.0 { ((air.rot - rotted).max(0.0) / wanted).min(1.0) } else { 0.0 };
+        let (people, animals, methane) = (self.people_g_m3_day() * days * fed, animals * days * fed, methane * days * fed);
+        air.rot += grown - rotted - people - animals - methane * CO2_PER_CH4;
+
+        // THE METHANE, and the burner that turns it into carbon dioxide.
+        let changes = self.data.methane_burner_air_changes_h.max(0.0);
+        let r = life_support::relax(air.ch4_g_m3, methane / hours, &[(changes, 0.0)], hours, f64::INFINITY);
+        air.ch4_g_m3 = r.x;
+        let flared = r.to_sink(changes, 0.0, hours) * CO2_PER_CH4;
 
         // THE SCRUBBERS: a pull on the air above their line, and their store given
         // back below the other.
@@ -440,7 +533,7 @@ impl ShipAirModel {
         };
 
         // THE CARBON DIOXIDE.
-        let source = (burned + rotted + people + given_back - reach) / hours;
+        let source = (burned + rotted + people + animals + flared + given_back - reach) / hours;
         let slice = Slice { source, sinks: &[], hours, ceiling: f64::INFINITY };
         let share = life_support::pull_share(air.co2_g_m3, d.scrubbers.on_above_ppm * pure, gain, 0.0, &slice);
         let r = life_support::relax(air.co2_g_m3, source, &[(share * gain, 0.0)], hours, f64::INFINITY);
@@ -455,8 +548,10 @@ impl ShipAirModel {
             }
         }
 
-        // THE OXYGEN, the same steps the other way.
-        air.o2_g_m3 = (air.o2_g_m3 + (caught - burned - rotted - people) * O2_PER_CO2).max(0.0);
+        // THE OXYGEN, the same steps the other way. A gut makes its methane without any, so that much
+        // less is breathed in; burning it takes two molecules for each.
+        let made_without = methane * CO2_PER_CH4;
+        air.o2_g_m3 = (air.o2_g_m3 + (caught - burned - rotted - people - (animals - made_without) - 2.0 * flared) * O2_PER_CO2).max(0.0);
 
         // THE WATER: breathed out by the plants and the people, taken by the cold
         // coils, and past saturation it is fog and dew.
@@ -481,6 +576,8 @@ impl ShipAirModel {
         day.burned += burned;
         day.rotted += rotted;
         day.people += people;
+        day.animals += animals;
+        day.methane += methane;
         day.scrubbed += scrubbed;
         day.given_back += given_back;
         day.water_in += water_in;

@@ -129,9 +129,13 @@ fn the_planted_areas_are_the_garden_plans() {
 /// lights, the plants and the scrubbers failing and coming back.
 #[test]
 fn the_carbon_only_moves() {
-    let m = model();
+    let mut m = model();
+    // A herd that gives off methane and a burner that takes some of it, so both are in the sum.
+    m.herds.push(Herd { creature: "cow".into(), heads: 5_000.0, co2_g_day: 13_772.0, methane_g_day: 411.0 });
+    m.data.methane_burner_air_changes_h = 0.001;
     let mut air = m.settled();
-    let oxygen_with_carbon = |a: &RingAir| a.o2_g_m3 + (a.co2_g_m3 + a.held) * O2_PER_CO2;
+    // Moles: a molecule of oxygen goes with each of carbon dioxide, and one is owed for each of methane.
+    let oxygen_with_carbon = |a: &RingAir| a.o2_g_m3 / O2_MOL + (a.co2_g_m3 + a.held) / CO2_MOL - a.ch4_g_m3 / CH4_MOL;
     let (carbon, oxygen) = (air.carbon(), oxygen_with_carbon(&air));
     let mut from = 0.0;
     for (day, working) in [
@@ -148,6 +152,7 @@ fn the_carbon_only_moves() {
         assert!((oxygen_with_carbon(&air) / oxygen - 1.0).abs() < 1e-9, "day {day}: oxygen and carbon came apart");
     }
     assert!(air.held > 0.0, "the scrubbers never ran, so their store was not tested");
+    assert!(air.ch4_g_m3 > 0.0, "the herd gave off no methane");
 }
 
 /// With nothing wrong the ring stays as it started, for a year.
@@ -298,6 +303,41 @@ fn a_step_is_cheap() {
     assert!(ms < 400.0, "a month took {ms:.0} ms");
 }
 
+/// The ring's animals are counted by the head: three hens a home, and nothing else until the
+/// operator decides on herds. What they do to the air is what the design says: hardly anything.
+#[test]
+fn the_ring_counts_its_animals_by_the_head() {
+    let m = model();
+    let hens = m.herds.iter().find(|h| h.creature == "chicken").expect("hens");
+    assert_eq!(hens.heads, 51_165.0);
+    assert!((hens.co2_g_day / 112.0 - 1.0).abs() < 0.02, "a hen breathes out {:.1} g a day", hens.co2_g_day);
+    assert!(m.herds.iter().filter(|h| h.creature != "chicken").all(|h| h.heads == 0.0), "a herd nobody has decided on");
+    // Every hen lost: the air a year later, against the same ring with them.
+    let mut with = Run::new(Working::default());
+    let mut without = Run::new(Working { animals: BTreeMap::from([("chicken".to_string(), 0.0)]), ..Working::default() });
+    with.to(365.0);
+    without.to(365.0);
+    let less = with.ppm() - without.ppm();
+    assert!((3.0..30.0).contains(&less), "without the hens the air holds {less:.1} ppm less");
+}
+
+/// 600 sheep, the design's example: their methane builds up by about 4 ppm a year with nothing
+/// taking it out, and a burner holds it.
+#[test]
+fn a_flocks_methane_builds_up_slowly_and_a_burner_holds_it() {
+    let mut m = model();
+    let sheep = m.herds.iter_mut().find(|h| h.creature == "sheep").expect("a sheep row");
+    sheep.heads = 600.0;
+    assert!((sheep.methane_g_day - 9_000.0 / 365.0).abs() < 1e-9);
+    let mut air = m.settled();
+    m.step(&mut air, 0.0, 73.0);
+    let a_year = m.methane_ppm(&air) * 5.0;
+    assert!((3.0..5.0).contains(&a_year), "{a_year:.2} ppm of methane a year");
+    m.data.methane_burner_air_changes_h = 0.01;
+    m.step(&mut air, 73.0, 146.0);
+    assert!(m.methane_ppm(&air) < 0.1, "the burner left {:.3} ppm", m.methane_ppm(&air));
+}
+
 /// The design's tables, printed from the shipped numbers:
 /// `node scripts/lib-tests.js --crate humanity-systems print_the_rings_air -- --ignored --nocapture`.
 #[test]
@@ -317,7 +357,7 @@ fn print_the_rings_air() {
         ("every food crop", Working { plants: crops, ..Working::default() }),
     ] {
         let mut r = Run::new(w.clone());
-        let mut line = |ppm: f64| Run::new(w.clone()).day_when(0.1, 720.0, |r| r.ppm() >= ppm).map_or("never".to_string(), |d| format!("day {d:.1}"));
+        let line = |ppm: f64| Run::new(w.clone()).day_when(0.1, 720.0, |r| r.ppm() >= ppm).map_or("never".to_string(), |d| format!("day {d:.1}"));
         println!("{name}: 1,000 ppm {}, 3,700 {}, 5,000 {}", line(1_000.0), line(3_700.0), line(5_000.0));
         print!("   ");
         for day in [1.0, 7.0, 30.0, 90.0, 180.0, 365.0, 720.0] {

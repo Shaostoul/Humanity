@@ -128,6 +128,43 @@ fn the_shipped_care_data_holds_together() {
     }
 }
 
+/// No animal breathes and belches out more carbon than it eats: a kilogram of dry feed is about 45%
+/// carbon, and what is left over goes into the egg, the milk, the wool and the dung. The floor only
+/// catches an animal that hardly breathes: the goat's 24% is lowest, its feed being a milking doe's
+/// and its breath scaled from a resting sheep.
+#[test]
+fn every_animal_gives_off_less_carbon_than_it_eats() {
+    const CARBON_IN_DRY_FEED: f64 = 0.45;
+    let creatures = shipped_creatures();
+    for (id, sp) in &shipped_care().species {
+        let b = sp.breath.day(f64::from(creatures.get(id).unwrap().weight_kg));
+        assert!(b.co2_g_day > 0.0 && b.o2_g_day > 0.0, "{id} does not breathe");
+        let out_g = b.co2_g_day * 12.011 / 44.0095 + sp.breath.methane_g_day() * 12.011 / 16.0425;
+        let share = out_g / (sp.dry_matter_kg_day * 1000.0 * CARBON_IN_DRY_FEED);
+        assert!((0.20..0.95).contains(&share), "{id} gives off {:.0}% of the carbon it eats", share * 100.0);
+    }
+}
+
+/// What the herd breathes is each living animal's, at its own size: two hens and a goat, then one
+/// hen dead; a species with no care row breathes nothing.
+#[test]
+fn the_herds_breath_is_the_living_animals() {
+    let data = store(&[], Mode::Realistic);
+    let mut world = hecs::World::new();
+    assert_eq!(herd_breath(&world, &data), Default::default());
+    let hen = herd_animal(&mut world, "chicken", "chicken_0");
+    herd_animal(&mut world, "chicken", "chicken_1");
+    herd_animal(&mut world, "goat", "goat_0");
+    let all = herd_breath(&world, &data);
+    // By hand: 43 L at 2.4 kg and 471 L at 77.8 kg, each by weight to the power 0.75, 1.9635 g a litre.
+    assert!((all.co2_g_day - (2.0 * 112.0 + 761.0)).abs() < 2.0, "{all:?}");
+    world.insert_one(hen, Dead::default()).unwrap();
+    let fewer = herd_breath(&world, &data);
+    assert!((all.co2_g_day - fewer.co2_g_day - 112.0).abs() < 0.5, "the dead hen still breathes: {fewer:?}");
+    world.spawn((Creature { def_id: "deer".into(), anchor: Vec3::ZERO, range: 2.0, phase: 0.0, speed: 0.5, tint: [1.0; 3], body_side: 0.2 },));
+    assert_eq!(herd_breath(&world, &data), fewer);
+}
+
 /// What the seeded home's Barn holds (data/places/seed.json), by item.
 fn barn_stock() -> HashMap<String, u32> {
     fn find(v: &serde_json::Value) -> Option<&serde_json::Value> {

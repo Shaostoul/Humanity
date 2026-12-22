@@ -818,8 +818,9 @@ have since section 7 (`life_support::pull_share`, `a_pull_machine_lands_its_air_
 
 ## 12. The whole ship's air (the plan, 2026-12-21)
 
-**Status: rung a is built (2026-12-22): each ring's air runs on the game clock and is saved. Nothing
-reads it yet, so the ship's places still have ordinary air.** The rungs are at the end of this
+**Status: rungs a and b are built (2026-12-22): each ring's air runs on the game clock with its
+animals counted, and is saved, and a home's own animals breathe the home's air. Nothing reads the
+ring's air yet, so the ship's places still have ordinary air.** The rungs are at the end of this
 section; each says when it is built.
 
 The operator, 2026-12-21, asked "Is the game setup to use the plants to scrub carbon dioxide?" His
@@ -841,12 +842,19 @@ Each figure is worked out in 12.4 and 12.5 for one ring of the steel ship, from 
 | Every food crop on the ring | nothing in the air: CO2 levels off near 900 ppm. Hunger comes first | a year to level off |
 | Every hen on the ring | nothing: the day's average CO2 settles about 18 ppm lower | about 3 months |
 | Oxygen, with no light at all | the first safety line, 19.5% | about 6 months |
+| A hole of 1 m2 through the hull, nobody patching it | air as thin as on a 3,000 m mountain (70 kPa) | 75 days; 20 years for a hand's breadth (0.01 m2), 5 days for 16 m2 |
 
 **The dull part, said plainly: the ring is so big that people and animals barely move its air.** Each
 home has 122,000 m3 of it, about 150 tonnes. One person would need nearly half a year to take that
 from 400 to 1,000 ppm, and ten years to use the oxygen down to the first safety line. What moves the
 air is the plants and the soil, which trade about fifty times one person's breath every day. The air
 is steady only while the two match.
+
+The hole's times are for air leaving as fast as it can through a rough edge: 119 m3 a second through
+each square metre at first, falling with the pressure ([alien-invasions.md](alien-invasions.md)
+section 3.3 works it out, and it was worked again here on 2026-12-22 with the same answer). A smaller
+space empties far sooner: the same 1 m2 takes one shut hangar there in two minutes. So the ring's air is
+never the emergency; the part beside the hole is.
 
 ### 12.2 What each ring holds
 
@@ -929,6 +937,14 @@ For one home's share of the ring, kg of CO2 a day, at 400 ppm:
 Sizes between are scaled by weight to the power 0.75, the usual rule for how animals burn food. A
 test checks every animal's CO2 against the carbon in its feed (`data/livestock/care.ron`). The paper
 counts its litres at 0 C: its hen's 43 L, ratio of 0.88 and 1,012 kJ of heat agree only there.
+
+**Where it is in the code (rung b, 2026-12-22).** Each animal's `breath` is a row of
+`data/livestock/care.ron`. `animal_care::herd_breath` adds up the living animals of the home, and
+`life_support::step_home` puts them in the home's air beside the people. `data/ship/air.ron`'s
+`animals` list counts the ring's by the head: three hens a home, and a `sheep`, a `goat` and a `cow`
+row at 0 until the operator decides. **The ring homestead keeps no hens yet**: the shipped flock
+stands by the old acre's fields (`data/entities/livestock.ron`), which this home does not have, so
+the home's part shows only once the coop has its birds.
 
 **What animals do to the ring's air: almost nothing.** The ring's 51,165 hens breathe out 5.7 t a day
 against the plants' and soil's 710 t. Methane is duller still:
@@ -1045,10 +1061,10 @@ roof since 2026-12-19 (BUG-566). So:
 | Rung | What | Checked by |
 |---|---|---|
 | a, **built 2026-12-22** | The ring's air as a balance: `crates/humanity-systems/src/ship_air.rs`, `data/ship/air.ron`, reusing `life_support::relax` | carbon adds up; steady for a year with nothing wrong; the table in 12.1 comes out of the code (`ship_air_tests.rs`), and a second program written apart from it gives the same numbers |
-| b | Animals breathe: the home's own hens into the home's air, then the ring's herds by count | carbon out stays under carbon eaten; losing them changes what it should |
+| b, **built 2026-12-22** | Animals breathe: the home's own hens into the home's air, then the ring's herds by count | carbon out stays under carbon eaten (24% for the goat to 71% for the hen); three hens add 336 g a day to a home's air; losing all of the ring's hens takes about 18 ppm off its average |
 | c | The ship's shared places, gardens and grass read the ring's air; the house airs into it; the relay holds the shared copy | a person in the Commons breathes the ring's figure; two players agree |
 | d | The figures on Ship status | with the lane that owns the page |
-| e | Failures that move it: lamps, condensers, a crop, a herd | each runs to the times in 12.1 |
+| e | Failures that move it: lamps, condensers, a crop, a herd, and a hole in the hull, which needs the air's own pressure kept as a stock | each runs to the times in 12.1 |
 
 **Two questions only the operator can answer** (rungs a to c do not wait on them):
 

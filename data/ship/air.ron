@@ -62,6 +62,20 @@
         (id: "greenhouses", m2_per_home: 77.4, co2_g_m2_day: 56.5, at_ppm: 1100.0, burned: 0.5, water_l_m2_day: 0.0),
     ],
 
+    // THE ANIMALS, one row a kind of data/livestock/care.ron (its `breath` says what one breathes, for
+    // its weight in data/creatures.csv).
+    //   per_home   kept at every home: three hens (home-grid.md section 3).
+    //   a_ring     the ring's own herd, heads. None yet: which herds graze the ring is the
+    //              operator's to decide (ship-life-support.md 12.4 recommends about 500 sheep and
+    //              goats on the parks' grass). Write a number here and the air counts them; nothing
+    //              is placed in the world.
+    animals: [
+        (creature: "chicken", per_home: 3.0, a_ring: 0.0),
+        (creature: "sheep", per_home: 0.0, a_ring: 0.0),
+        (creature: "goat", per_home: 0.0, a_ring: 0.0),
+        (creature: "cow", per_home: 0.0, a_ring: 0.0),
+    ],
+
     // How many days, on average, a plant holds the sugar it goes on to burn. When the sugar was cut
     // off from a forest's roots, "decreases of up to 37% were detected within 5 days", heading for
     // "about 54%" (Hogberg et al. 2001): 5 / ln(0.54 / 0.17) = 4.3.
@@ -86,4 +100,8 @@
     //   give_back_below_ppm  under this they let what they caught out again, so the crops never go
     //                    short and no carbon is thrown away.
     scrubbers: (rated_kg_day: 19000.0, on_above_ppm: 1000.0, give_back_below_ppm: 300.0),
+
+    // THE METHANE BURNER: how much of the ring's air passes it an hour. None while no herd gives off
+    // any; 600 sheep would add about 4 ppm a year, so even then it can wait.
+    methane_burner_air_changes_h: 0.0,
 )
