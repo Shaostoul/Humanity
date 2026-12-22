@@ -29,6 +29,8 @@ const vm = require('node:vm');
 const ROOT = path.join(__dirname, '..', '..');
 const HTML = fs.readFileSync(path.join(ROOT, 'web', 'pages', 'download.html'), 'utf8');
 const SCRIPT = fs.readFileSync(path.join(ROOT, 'web', 'pages', 'download-app.js'), 'utf8');
+// The words the script asks for by key, loaded as the page loads them: the English, then i18n.js.
+const WORDS = ['i18n-en.js', 'i18n.js'].map((f) => fs.readFileSync(path.join(ROOT, 'web', 'shared', f), 'utf8'));
 
 const NONE_IDS = ['android-arch-none', 'android-detail-none', 'android-use-web'];
 const APK_IDS = ['android-arch-apk', 'android-detail-apk', 'android-apk-link', 'android-steps-link', 'android-install'];
@@ -72,6 +74,7 @@ async function run(manifest, ua) {
   };
   ctx.window = ctx;
   vm.createContext(ctx);
+  for (const words of WORDS) vm.runInContext(words, ctx);
   vm.runInContext(SCRIPT, ctx);
   for (let i = 0; i < 10; i++) await new Promise((r) => setImmediate(r));
   return el;
