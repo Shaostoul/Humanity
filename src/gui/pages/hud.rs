@@ -577,10 +577,14 @@ pub fn draw(
             // deck, the ground included. `marker_placement` ignores depth;
             // when the target is off screen or behind, the ring is pinned to
             // the screen's edge on the side to turn toward, with an arrow.
-            // The talk card's "Show me the way" (rung 3, 2026-11-12) is one more tracked marker while
-            // it resolves (src/engine/talk.rs works out where and how far each tick).
-            let guide = state.world_people.talk.guide.as_ref().and_then(|g| g.mark.map(|(p, d)| (g.label.clone(), p, d)));
-            for (name, pos, dist_m) in state.world.target_markers.iter().chain(guide.iter()) {
+            // What the game guides you to ("Guide me" on the Map, a crew member's "Show me the way") is
+            // one more tracked marker, on the next turn of the way there, with the metres left; under
+            // its name, what comes next (src/engine/guide.rs works both out as you move).
+            let guide = state.world.guide.as_ref();
+            let guided = guide.and_then(|g| g.mark.map(|(p, d)| (g.label.clone(), p, d)));
+            let next = guide.and_then(|g| g.way.as_ref()).and_then(|w| w.next.clone());
+            let marks = state.world.target_markers.iter().map(|m| (m, None)).chain(guided.iter().map(|m| (m, next.as_deref())));
+            for ((name, pos, dist_m), next) in marks {
                 let Some(mark) = marker_placement(*pos, view_proj, screen, TARGET_MARKER_MARGIN) else { continue };
                 let sp = mark.pos;
                 let to_target = (*pos - cam_pos).normalize_or_zero();
@@ -623,6 +627,9 @@ pub fn draw(
                     12.0,
                     if focus > 0.5 { theme.accent() } else { Color32::WHITE },
                 );
+                if let Some(leg) = next {
+                    text_shadowed(painter, label_at + Vec2::new(0.0, 16.0), align, &humanity_core::i18n::tf("maps.find.guide_next", &[("leg", &leg)]), 12.0, theme.text_secondary());
+                }
             }
             for label in &state.world.crew_labels {
                 let cam_dist = (label.pos - cam_pos).length();
@@ -2992,6 +2999,32 @@ mod marker_and_mode_tests {
             "the marker is at the middle of the screen: label at {:?}",
             found.rect
         );
+    }
+
+    /// GUIDE ME ON THE SCREEN (Maps increment 4, rung 3): the guide's ring stands on the next turn, named
+    /// for where it leads with the metres left along the way, and under that what comes next; on the last
+    /// walk nothing comes next and nothing is said of it.
+    ///
+    /// Seen red 2026-12-22 with the leg not drawn: "what comes next is said".
+    #[test]
+    fn the_guide_marks_the_next_turn_and_says_what_comes_next() {
+        use crate::gui::{Guide, GuideTo, GuideWay};
+        let cam = ground_camera();
+        let mut state = GuiState::default();
+        let turn = cam.position + cam.forward() * 6.0;
+        let way = |next: Option<&str>| Some(GuideWay { line: vec![cam.position, turn], left_m: 15.0, next: next.map(String::from) });
+        let mut guide = Guide::to(GuideTo::Place("bench".into()), "Workbench".into());
+        guide.mark = Some((turn, 15.0));
+        guide.way = way(Some("Lift down to Your home pod, 18 s"));
+        state.world.guide = Some(guide.clone());
+        let shapes = hud_shapes(&state, &cam);
+        let name = find_text_in_shapes(&shapes, "Workbench").expect("the guide's ring is named");
+        assert_eq!(name.text, "Workbench · 15 m", "with the metres left along the way");
+        let next = find_text_in_shapes(&shapes, "Next: Lift down to Your home pod, 18 s").expect("what comes next is said");
+        assert!(next.rect.top() >= name.rect.bottom() - 2.0 && (next.rect.left() - name.rect.left()).abs() < 2.0, "under the name: {:?} under {:?}", next.rect, name.rect);
+        guide.way = way(None);
+        state.world.guide = Some(guide);
+        assert!(find_text_in_shapes(&hud_shapes(&state, &cam), "Next:").is_none(), "nothing comes after the last walk");
     }
 
     /// BUG-148: behind the player the marker is not lost. It is pinned to

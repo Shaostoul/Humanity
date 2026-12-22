@@ -60,7 +60,8 @@ fn directions_walk_from_your_front_door_and_say_why_when_there_is_none() {
     assert_eq!((ways.nodes.len(), ways.edges.len()), before, "a request leaves the kept ways as it found them");
     assert_eq!(directions(&ship, &mut ways, door, commons), first, "the same walk again over the kept ways");
     match first {
-        MapDirections::Walk { line, length_m, time_s, rides, legs } => {
+        MapDirections::Walk { line, length_m, time_s, rides, legs, next } => {
+            assert_eq!(next, Some(1), "after your home comes the street: {legs:?}");
             assert!(line.len() >= 3 && length_m > 50.0, "a walk of {length_m} m in {} points", line.len());
             assert!(legs.first().is_some_and(|l| l.starts_with(t("maps.find.your_home"))), "it starts in your home: {legs:?}");
             assert!(legs.last().is_some_and(|l| l.starts_with(&commons.name)), "it ends in the Commons: {legs:?}");
@@ -88,7 +89,7 @@ fn directions_ride_your_lift_down_to_your_pod_and_say_so() {
     let (ship, _, prints, list) = shipped();
     let (mut ways, _) = Ways::build(&ship, &prints, &[]);
     let bench = list.iter().find(|f| f.name.starts_with("Workbench") && f.goal.as_ref().is_some_and(|g| g.0 == "zone:pod-p1")).expect("your pod's workbench is found");
-    let MapDirections::Walk { line, length_m, time_s, rides, legs } = directions(&ship, &mut ways, front_door(&ship), bench) else { panic!("no way to the workbench") };
+    let MapDirections::Walk { line, length_m, time_s, rides, legs, next: Some(1) } = directions(&ship, &mut ways, front_door(&ship), bench) else { panic!("no way to the workbench") };
     let (home, pod) = (t("maps.find.your_home"), t("maps.find.your_pod"));
     let down = tf("maps.find.lift_down", &[("place", &pod), ("seconds", &18)]);
     assert!(legs.len() == 3 && legs[0].starts_with(home) && legs[1] == down && legs[2].starts_with(pod), "home, the lift, the pod: {legs:?}");
@@ -142,6 +143,46 @@ fn moving_one_of_your_machines_makes_the_list_and_the_ways_again() {
     let moved = freezer(&state).distance(before);
     assert!(moved > 0.1, "the freezer is found where it now stands, {moved} m from where it was");
     assert_ne!(state.tools.maps.find.ways_of, ways_before, "the ways go round it where it now stands");
+}
+
+/// BUG-627: A WALL BUILT AT HOME IS GONE ROUND BY THE NEXT WAY: with a wall 3 m long built across the way
+/// out of your home to the Commons, the next way there is longer, round its end. The ways were kept by
+/// the ship's hash, which is the shared ship file's and says nothing of your home.
+///
+/// Seen red 2026-12-22 with `ship_rev` not looked at: "the way goes round the new wall: 346.38803 m,
+/// 346.38803 m before it was built".
+#[test]
+fn bug_627_a_wall_built_at_home_is_gone_round_by_the_next_way() {
+    let (ship, rooms, _, list) = shipped();
+    let door = front_door(&ship);
+    let commons = by_id(&list, "zone:commons").clone();
+    let mut state = crate::gui::GuiState::default();
+    state.build.ship_structure = Some(ship);
+    state.world.room_bounds = rooms;
+    state.homes.home_machines = Some(household());
+    let way = |state: &mut GuiState| {
+        refresh_ways(state);
+        match directions(state.build.ship_structure.as_ref().unwrap(), state.tools.maps.find.ways.as_mut().unwrap(), door, &commons) {
+            MapDirections::Walk { line, length_m, .. } => (line, length_m),
+            other => panic!("no way to the Commons: {other:?}"),
+        }
+    };
+    let (line, before) = way(&mut state);
+    let ship = state.build.ship_structure.as_mut().unwrap();
+    let plot = ship.home_plot().unwrap().clone();
+    let home = ship.zones.iter_mut().find(|z| z.id == "home").expect("your home is aboard");
+    // Across the middle of the longest stretch of the way inside your home.
+    let inside = |p: &Vec3| p.x >= plot.origin.0 && p.x <= plot.origin.0 + home.body.width && p.z >= plot.origin.2 && p.z <= plot.origin.2 + home.body.depth;
+    let (a, b) = line.windows(2).map(|w| (w[0].0, w[1].0)).filter(|(a, b)| inside(a) && inside(b)).max_by(|p, q| p.0.distance(p.1).total_cmp(&q.0.distance(q.1))).expect("the way starts at home");
+    let (mid, along) = ((a + b) * 0.5 - home.origin_vec(), (b - a).normalize());
+    let mut wall = home.body.walls[0].clone();
+    (wall.a, wall.b) = ((mid.x - along.z * 1.5, mid.z + along.x * 1.5), (mid.x + along.z * 1.5, mid.z - along.x * 1.5));
+    (wall.base, wall.height) = (0.0, 3.0);
+    wall.openings.clear();
+    home.body.walls.push(wall);
+    state.build.ship_rev += 1; // what the game does with the walls it sets (home_meshes::set_walls)
+    let (_, after) = way(&mut state);
+    assert!(after > before + 0.1, "the way goes round the new wall: {after} m, {before} m before it was built");
 }
 
 /// DISTANCES AND MINUTES READ PLAINLY: metres to a whole metre under a kilometre, kilometres to one
@@ -199,6 +240,65 @@ fn choosing_a_find_flies_the_map_to_it_shows_its_level_and_draws_the_way() {
     clear(&mut state.tools.maps);
     let f = &state.tools.maps.find;
     assert!(f.query.is_empty() && f.results.is_empty() && f.chosen.is_none() && f.directions.is_none());
+}
+
+/// GUIDE ME LEADS INTO THE WORLD TO THE FIND CHOSEN, AND ONE BUTTON STOPS IT: on the Directions card,
+/// "Guide me" makes the find what the game guides you to and leaves the page for the world; back on
+/// the page the same card's button stops it, and nothing guides you. What a crew member guides you to is
+/// named above the card, with its own way to stop.
+///
+/// Seen red 2026-12-22 with `guide_me` setting no guide: "led to the Commons: None".
+#[test]
+fn guide_me_leads_into_the_world_and_one_button_stops_it() {
+    use crate::gui::GuiPage;
+    let (ship, rooms, _, _) = shipped();
+    let door = front_door(&ship);
+    let mut state = crate::gui::GuiState::default();
+    let mut me = feed_at(3600.0, DVec3::ZERO);
+    me.you_ship_m = DVec3::new(door.x as f64, door.y as f64 + 1.7, door.z as f64);
+    me.level = Some(0);
+    state.tools.maps.me = Some(me);
+    state.build.ship_structure = Some(ship);
+    state.world.room_bounds = rooms;
+    state.shell.active_page = GuiPage::Maps;
+    state.tools.maps.find.query = "commons".into();
+    search(&mut state);
+    let commons = state.tools.maps.find.results[0].clone();
+    choose(&mut state, commons.clone());
+
+    let ctx = crate::gui::headless::context();
+    crate::gui::fonts::install_font_fallbacks(&ctx);
+    let theme = crate::gui::theme::load_theme();
+    theme.apply_to_egui(&ctx);
+    let screen = Rect::from_min_size(Pos2::ZERO, Vec2::new(1280.0, 900.0));
+    let frame = |state: &mut GuiState, events: Vec<egui::Event>| {
+        ctx.run_pass(egui::RawInput { screen_rect: Some(screen), events, ..Default::default() }, |ctx| {
+            ctx.root_ui(|ui| draw_panel(ui, &theme, state, screen));
+        })
+    };
+    let click = |state: &mut GuiState, words: &str| {
+        let out = frame(state, Vec::new());
+        let pos = crate::gui::screen_surface::find_text_in_shapes(&out.shapes, words).unwrap_or_else(|| panic!("{words:?} is drawn")).rect.center();
+        let modifiers = egui::Modifiers::default();
+        frame(state, vec![egui::Event::PointerMoved(pos)]);
+        for pressed in [true, false] {
+            frame(state, vec![egui::Event::PointerButton { pos, button: egui::PointerButton::Primary, pressed, modifiers }]);
+        }
+    };
+    click(&mut state, t("maps.find.guide"));
+    assert!(state.world.guide.as_ref().is_some_and(|g| g.is_find(&commons) && g.label == commons.name), "led to the Commons: {:?}", state.world.guide);
+    assert_eq!(state.shell.active_page, GuiPage::None, "and into the world");
+
+    state.shell.active_page = GuiPage::Maps;
+    click(&mut state, t("talk.guide_clear"));
+    assert_eq!(state.world.guide, None, "stopped");
+
+    state.world.guide = Some(Guide::to(GuideTo::Place("mess_hall".into()), "the mess hall".into()));
+    let out = frame(&mut state, Vec::new());
+    let named = tf("talk.guide_on", &[("place", &"the mess hall")]);
+    assert!(crate::gui::screen_surface::find_text_in_shapes(&out.shapes, &named).is_some(), "what a crew member leads to is named here");
+    click(&mut state, t("talk.guide_clear"));
+    assert_eq!(state.world.guide, None, "and stopped here");
 }
 
 /// WHAT THE WEBSITE'S FIND AND DIRECTIONS READ (web/shared/ship-find.js): every find aboard, the

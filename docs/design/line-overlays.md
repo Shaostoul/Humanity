@@ -43,6 +43,8 @@ use this. When you want a filled/extruded surface, use a mesh.
 - Solar-system **orbit paths** on the Maps/skybox (the original use, v0.262.20).
 - **Constellation lines**.
 - A door's **auto-open radius ring** (`render_door_panels`, v0.565).
+- **The way you are guided along**, a thin line on the floor aboard (`src/engine/guide.rs`
+  `push_line`, 2026-12-22).
 - **Corner angle-circles** + the **selected-machine highlight ring** in the construction editor
   (v0.568) -- these replaced their `flat_ring` polygon meshes.
 
@@ -56,7 +58,7 @@ Reach for `push_circle` / `push_polyline` (not a new mesh) for any of these when
   point (or a fixed length).
 - **Area-of-effect / range markers** -- blast radius, sensor range, turret reach, build-snap radius
   (`push_circle`).
-- **Planned travel routes / waypoint paths**, patrol loops, conduit centerline previews.
+- **Planned travel routes in space**, patrol loops, conduit centerline previews.
 - Any **gizmo bound** that today is (or would be) a scaled ring mesh -- convert it.
 
 ## How to add a new overlay
