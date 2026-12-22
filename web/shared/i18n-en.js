@@ -10157,7 +10157,7 @@ window.HOS_I18N_EN = {
       "manager_free": "Bitwarden is free and open source.",
       "manager_note": "Secure Note",
       "means_everywhere": "Your identity is the same on every device, as long as you back it up (we'll show you how).",
-      "means_no_ban": "You can't be banned, shadowbanned, or deplatformed.",
+      "means_no_ban": "No one can take your account away. A server can ban you from itself, but your account still works on every other one.",
       "means_no_company": "No company holds your account, not us, not anyone.",
       "means_title": "What this means for you",
       "no_feed": "No algorithm. No ads. No engagement bait.",
