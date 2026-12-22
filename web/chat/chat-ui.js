@@ -2701,10 +2701,20 @@ const CMD_PALETTE_ACTIONS = {
   // Claim ownership (chat-owner.js): the claim code from the server's own log, while it has no owner.
   openOwnerClaim:        function() { if (typeof window.openOwnerClaim === 'function') window.openOwnerClaim(); },
 };
+let cmdPaletteEnglish = null;
 fetch('/data/commands.json', { cache: 'no-cache' })
   .then(function(r) { return r.ok ? r.json() : null; })
-  .then(function(j) { if (j && Array.isArray(j.categories)) CMD_PALETTE_DATA = j; })
+  .then(function(j) { if (j && Array.isArray(j.categories)) { cmdPaletteEnglish = j; return cmdPaletteInLanguage(); } })
   .catch(function() { /* silent, palette will be empty on first open */ });
+
+/** The palette's words in the person's language (data/i18n/<code>/commands.json, laid over the
+ *  English): read once the file is here, and again when another language is chosen. */
+function cmdPaletteInLanguage() {
+  if (!cmdPaletteEnglish) return Promise.resolve();
+  return i18n.texts('commands.json', JSON.parse(JSON.stringify(cmdPaletteEnglish)))
+    .then(function(j) { CMD_PALETTE_DATA = j; });
+}
+if (typeof window.addEventListener === 'function') window.addEventListener('languagechange', cmdPaletteInLanguage);
 
 function getCmdPaletteItems() {
 const myRole = (typeof peerData !== 'undefined' && typeof myKey !== 'undefined' && peerData[myKey] && peerData[myKey].role) ? peerData[myKey].role : '';
@@ -2741,12 +2751,12 @@ const el = document.getElementById('cmd-palette');
 const cats = getCmdPaletteItems();
 let html = '';
 cats.forEach(function(cat) {
-  html += '<div class="cp-category">' + cat.name + '</div>';
+  html += '<div class="cp-category">' + esc(cat.name) + '</div>';
   cat.items.forEach(function(item, i) {
-    html += '<div class="cp-item" data-cat="' + cat.name + '" data-idx="' + i + '">' +
+    html += '<div class="cp-item" data-cat="' + esc(cat.name) + '" data-idx="' + i + '">' +
       '<span class="cp-icon">' + item.icon + '</span>' +
-      '<span class="cp-label">' + item.label + '</span>' +
-      '<span class="cp-desc">' + item.desc + '</span></div>';
+      '<span class="cp-label">' + esc(item.label) + '</span>' +
+      '<span class="cp-desc">' + esc(item.desc) + '</span></div>';
   });
 });
 el.innerHTML = html;

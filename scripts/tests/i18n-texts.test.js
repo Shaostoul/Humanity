@@ -81,3 +81,35 @@ test('a page asks only for a translation that is there, and shows English when i
   assert.deepStrictEqual(asked, ['/data/i18n/zh/a.json'], 'nothing is asked for a file no one translated');
   assert.deepStrictEqual(await window.i18n.texts('broken.json', { t: 'A' }), { t: 'A' }, 'a failed answer shows the English');
 });
+
+test('the chat command list is drawn in the language chosen, and does what it did', async () => {
+  // The part of chat-ui.js that reads data/commands.json, run with the real file and the real Chinese.
+  const src = fs.readFileSync(path.join(ROOT, 'web', 'chat', 'chat-ui.js'), 'utf8').replace(/\r\n/g, '\n');
+  const from = src.indexOf('let cmdPaletteEnglish');
+  const to = src.indexOf('function getCmdPaletteItems');
+  assert.ok(from > 0 && to > from, 'the part is found');
+  const english = JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'commands.json'), 'utf8'));
+  const chinese = JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'i18n', 'zh', 'commands.json'), 'utf8'));
+  let code = 'zh';
+  let chosen = null;
+  const page = {
+    window: { addEventListener: (name, f) => { if (name === 'languagechange') chosen = f; } },
+    fetch: () => Promise.resolve({ ok: true, json: () => Promise.resolve(JSON.parse(JSON.stringify(english))) }),
+    i18n: { texts: (file, json) => { assert.strictEqual(file, 'commands.json'); return Promise.resolve(code === 'zh' ? i18n.layJson(chinese, json) : json); } },
+  };
+  const vm = require('vm');
+  vm.createContext(page);
+  vm.runInContext('let CMD_PALETTE_DATA = { categories: [] };\n' + src.slice(from, to) + '\nthis.shown = () => CMD_PALETTE_DATA;', page);
+  const drawn = async () => { await new Promise((r) => setImmediate(r)); return JSON.parse(JSON.stringify(page.shown())).categories.flatMap((c) => c.items); };
+  const all = english.categories.flatMap((c) => c.items);
+  const zh = await drawn();
+  assert.strictEqual(zh.length, all.length);
+  zh.forEach((item, i) => {
+    assert.match(item.label, /[\u4e00-\u9fff]/, 'in Chinese: ' + all[i].label);
+    const act = (x) => [x.icon, x.cmd, x.prefill, x.action_id, x.nav_url];
+    assert.deepStrictEqual(act(item), act(all[i]), 'and does what ' + all[i].label + ' did');
+  });
+  code = 'en';
+  chosen();
+  assert.deepStrictEqual((await drawn()).map((x) => x.label), all.map((x) => x.label), 'English again when English is chosen');
+});
