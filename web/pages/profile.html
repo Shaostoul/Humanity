@@ -496,18 +496,18 @@
   <script src="/shared/i18n.js"></script>
   <script src="/shared/over-limit.js?v=1"></script>
   <div class="eli5-block">
-    <div class="eli5-simple">This is you! Set your name, picture, bio, and show off your skills.</div>
-    <div class="eli5-expert">Dilithium3 (ML-DSA-65) identity, derived from your 24-word recovery phrase, with profile data synced over WebSocket. Skills tab has 9 domains with 49 skills tracked by XP/level (10 pips per level, 50 max). Endorsements from other users. Profile data broadcasts to connected peers on save.</div>
+    <div class="eli5-simple" data-i18n="profile.eli5_simple">This is you! Set your name, picture, bio, and show off your skills.</div>
+    <div class="eli5-expert" data-i18n="profile.eli5_expert">Dilithium3 (ML-DSA-65) identity, derived from your 24-word recovery phrase, with profile data synced over WebSocket. Skills tab has 9 domains with 49 skills tracked by XP/level (10 pips per level, 50 max). Endorsements from other users. Profile data broadcasts to connected peers on save.</div>
   </div>
-  <p class="page-hint">Your profile. Tell the world about yourself, your name, bio, skills, and how to reach you. Choose what's public and what stays private.</p>
+  <p class="page-hint" data-i18n="profile.page_intro">Your profile. Tell the world about yourself, your name, bio, skills, and how to reach you. Choose what's public and what stays private.</p>
   <div id="profile-app">
     <!-- ── Left sidebar ── -->
     <div id="profile-sidebar">
-      <div class="sidebar-label">My Profile</div>
+      <div class="sidebar-label" data-i18n="profile.my_profile">My Profile</div>
 
-      <div class="sidebar-label" style="color:#c44;"><span data-icon="dot-red" data-size="12"></span> Private</div>
+      <div class="sidebar-label" style="color:#c44;"><span data-icon="dot-red" data-size="12"></span> <span data-i18n="tasks.vis_private">Private</span></div>
       <button class="prof-section-btn active" data-on-click="showTab('body')" data-tab="body">
-        <span class="dot dot-private"></span>Body & Measurements
+        <span class="dot dot-private"></span><span data-i18n="profile.body.title">Body &amp; Measurements</span>
       </button>
       <!-- Personal details (was "Identity" until 2026-11-29): in the app, Identity is your name and
            your key; these are real-world details kept on this device (operator, 2026-11-29). -->
@@ -516,32 +516,32 @@
         <span class="dot dot-private"></span><span data-i18n="profile.personal_details">Personal details</span>
       </button>
       <button class="prof-section-btn" data-on-click="showTab('notes')" data-tab="notes">
-        <span class="dot dot-private"></span>Private Notes
+        <span class="dot dot-private"></span><span data-i18n="profile.private_notes.title">Private Notes</span>
       </button>
 
       <div class="sidebar-divider"></div>
-      <div class="sidebar-label" style="color:#4a9;"><span data-icon="dot-green" data-size="12"></span> Personal</div>
+      <div class="sidebar-label" style="color:#4a9;"><span data-icon="dot-green" data-size="12"></span> <span data-i18n="profile.group_personal">Personal</span></div>
       <button class="prof-section-btn" data-on-click="showTab('profile')" data-tab="profile">
-        <span class="dot dot-personal"></span>Network Profile
+        <span class="dot dot-personal"></span><span data-i18n="profile.network.title">Network Profile</span>
       </button>
       <button class="prof-section-btn" data-on-click="showTab('interests')" data-tab="interests">
-        <span class="dot dot-personal"></span>Interests
+        <span class="dot dot-personal"></span><span data-i18n="profile.interests.title">Interests</span>
       </button>
       <button class="prof-section-btn" data-on-click="showTab('skills')" data-tab="skills">
-        <span class="dot dot-personal"></span>Skills
+        <span class="dot dot-personal"></span><span data-i18n="skills_page.title">Skills</span>
       </button>
 
       <div class="sidebar-divider"></div>
-      <div class="sidebar-label" style="color:#48f;">🔵 Public</div>
+      <div class="sidebar-label" style="color:#48f;">🔵 <span data-i18n="tasks.vis_public">Public</span></div>
       <button class="prof-section-btn" data-on-click="showTab('social')" data-tab="social">
         <span class="dot dot-public"></span><span data-i18n="profile_links.title">Social links</span>
       </button>
       <button class="prof-section-btn" data-on-click="showTab('streaming')" data-tab="streaming">
-        <span class="dot dot-public"></span>Streaming
+        <span class="dot dot-public"></span><span data-i18n="profile_links.streaming_title">Streaming</span>
       </button>
 
       <div class="sidebar-divider"></div>
-      <button class="save-btn" data-on-click="saveAll()" style="width:100%;margin-top:var(--space-sm);"><span data-icon="save" data-size="16"></span> Save All</button>
+      <button class="save-btn" data-on-click="saveAll()" style="width:100%;margin-top:var(--space-sm);"><span data-icon="save" data-size="16"></span> <span data-i18n="profile.save_all">Save All</span></button>
       <div id="save-status"></div>
     </div>
 
@@ -552,124 +552,125 @@
       <div class="prof-tab active" id="tab-body">
         <div class="section-header private">
           <div>
-            <h2><span data-icon="dot-red" data-size="16"></span> Body &amp; Measurements</h2>
-            <p>Stored locally only, never transmitted without your explicit consent.</p>
+            <h2><span data-icon="dot-red" data-size="16"></span> <span data-i18n="profile.body.title">Body &amp; Measurements</span></h2>
+            <p data-i18n="profile.body.where">Stored locally only, never transmitted without your explicit consent.</p>
           </div>
         </div>
 
         <div class="prof-card">
-          <h3>Physical</h3>
+          <h3 data-i18n="profile.body.physical">Physical</h3>
           <div class="field-grid">
             <div class="field-group private-field">
-              <label>Height</label>
-              <input type="text" id="f-height" placeholder='e.g. 5\'10" or 178 cm'>
+              <label data-i18n="characters.height">Height</label>
+              <input type="text" id="f-height" data-i18n-placeholder="profile.body.height_example" placeholder="e.g. 5'10&quot; or 178 cm" data-i18n-tip="profile.private_field_hint" data-tip-desc="What you put here stays on this device. It is never sent to any server.">
             </div>
             <div class="field-group private-field">
-              <label>Weight</label>
-              <input type="text" id="f-weight" placeholder="e.g. 170 lbs or 77 kg">
+              <label data-i18n="profile.body.weight">Weight</label>
+              <input type="text" id="f-weight" data-i18n-placeholder="profile.body.weight_example" placeholder="e.g. 170 lbs or 77 kg" data-i18n-tip="profile.private_field_hint" data-tip-desc="What you put here stays on this device. It is never sent to any server.">
             </div>
             <div class="field-group private-field">
-              <label>Eye Color</label>
-              <input type="text" id="f-eye-color" placeholder="e.g. Brown">
+              <label data-i18n="profile.body.eye_color">Eye Color</label>
+              <input type="text" id="f-eye-color" data-i18n-placeholder="profile.body.eye_color_example" placeholder="e.g. Brown" data-i18n-tip="profile.private_field_hint" data-tip-desc="What you put here stays on this device. It is never sent to any server.">
             </div>
             <div class="field-group private-field">
-              <label>Blood Type</label>
-              <select id="f-blood-type">
-                <option value="">Unknown</option>
-                <option>A+</option><option>A−</option>
-                <option>B+</option><option>B−</option>
-                <option>AB+</option><option>AB−</option>
-                <option>O+</option><option>O−</option>
-              </select>
-            </div>
-          </div>
-        </div>
-
-        <div class="prof-card">
-          <h3>Hair</h3>
-          <div class="field-grid">
-            <div class="field-group private-field">
-              <label>Color</label>
-              <input type="text" id="f-hair-color" placeholder="e.g. Dark brown">
-            </div>
-            <div class="field-group private-field">
-              <label>Length</label>
-              <select id="f-hair-length">
-                <option value="">- select -</option>
-                <option>Buzz / Shaved</option>
-                <option>Very Short (&lt;2 in)</option>
-                <option>Short (2 to 4 in)</option>
-                <option>Medium (4 to 8 in)</option>
-                <option>Long (8 to 16 in)</option>
-                <option>Very Long (&gt;16 in)</option>
-              </select>
-            </div>
-            <div class="field-group private-field">
-              <label>Style</label>
-              <input type="text" id="f-hair-style" placeholder="e.g. Wavy, side-part">
-            </div>
-            <div class="field-group private-field">
-              <label>Texture</label>
-              <select id="f-hair-texture">
-                <option value="">- select -</option>
-                <option>Straight</option>
-                <option>Wavy</option>
-                <option>Curly</option>
-                <option>Coily / Kinky</option>
+              <label data-i18n="profile.body.blood_type">Blood Type</label>
+              <select id="f-blood-type" data-i18n-tip="profile.private_field_hint" data-tip-desc="What you put here stays on this device. It is never sent to any server.">
+                <option value="" data-i18n="profile.body.blood_unknown">Unknown</option>
+                <option translate="no">A+</option><option translate="no">A−</option>
+                <option translate="no">B+</option><option translate="no">B−</option>
+                <option translate="no">AB+</option><option translate="no">AB−</option>
+                <option translate="no">O+</option><option translate="no">O−</option>
               </select>
             </div>
           </div>
         </div>
 
         <div class="prof-card">
-          <h3>Clothing Measurements</h3>
+          <h3 data-i18n="characters.hair">Hair</h3>
           <div class="field-grid">
             <div class="field-group private-field">
-              <label>Neck</label>
-              <input type="text" id="f-neck" placeholder='e.g. 15.5"'>
+              <label data-i18n="calendar.color">Color</label>
+              <input type="text" id="f-hair-color" data-i18n-placeholder="profile.body.hair_color_example" placeholder="e.g. Dark brown" data-i18n-tip="profile.private_field_hint" data-tip-desc="What you put here stays on this device. It is never sent to any server.">
             </div>
             <div class="field-group private-field">
-              <label>Shoulders</label>
-              <input type="text" id="f-shoulders" placeholder='e.g. 18"'>
-            </div>
-            <div class="field-group private-field">
-              <label>Chest / Bust</label>
-              <input type="text" id="f-chest" placeholder='e.g. 40"'>
-            </div>
-            <div class="field-group private-field">
-              <label>Waist</label>
-              <input type="text" id="f-waist" placeholder='e.g. 32"'>
-            </div>
-            <div class="field-group private-field">
-              <label>Hips</label>
-              <input type="text" id="f-hips" placeholder='e.g. 38"'>
-            </div>
-            <div class="field-group private-field">
-              <label>Thighs</label>
-              <input type="text" id="f-thighs" placeholder='e.g. 22"'>
-            </div>
-            <div class="field-group private-field">
-              <label>Inseam</label>
-              <input type="text" id="f-inseam" placeholder='e.g. 32"'>
-            </div>
-            <div class="field-group private-field">
-              <label>Shoe Size</label>
-              <input type="text" id="f-shoe-size" placeholder="e.g. US 10 / EU 44">
-            </div>
-            <div class="field-group private-field">
-              <label>Shirt Size</label>
-              <select id="f-shirt-size">
-                <option value="">- select -</option>
-                <option>XS</option><option>S</option><option>M</option>
-                <option>L</option><option>XL</option><option>2XL</option><option>3XL+</option>
+              <label data-i18n="profile.body.hair_length">Length</label>
+              <!-- Each choice's value is the English it has always been saved as; its words are by key. -->
+              <select id="f-hair-length" data-i18n-tip="profile.private_field_hint" data-tip-desc="What you put here stays on this device. It is never sent to any server.">
+                <option value="" data-i18n="profile.select_none">- select -</option>
+                <option value="Buzz / Shaved" data-i18n="profile.body.hair_buzz">Buzz / Shaved</option>
+                <option value="Very Short (&lt;2 in)" data-i18n="profile.body.hair_very_short">Very Short (&lt;2 in)</option>
+                <option value="Short (2 to 4 in)" data-i18n="profile.body.hair_short">Short (2 to 4 in)</option>
+                <option value="Medium (4 to 8 in)" data-i18n="profile.body.hair_medium">Medium (4 to 8 in)</option>
+                <option value="Long (8 to 16 in)" data-i18n="profile.body.hair_long">Long (8 to 16 in)</option>
+                <option value="Very Long (&gt;16 in)" data-i18n="profile.body.hair_very_long">Very Long (&gt;16 in)</option>
               </select>
             </div>
             <div class="field-group private-field">
-              <label>Pants Size</label>
-              <input type="text" id="f-pants-size" placeholder="e.g. 32×30">
+              <label data-i18n="profile.body.hair_style">Style</label>
+              <input type="text" id="f-hair-style" data-i18n-placeholder="profile.body.hair_style_example" placeholder="e.g. Wavy, side-part" data-i18n-tip="profile.private_field_hint" data-tip-desc="What you put here stays on this device. It is never sent to any server.">
+            </div>
+            <div class="field-group private-field">
+              <label data-i18n="profile.body.hair_texture">Texture</label>
+              <select id="f-hair-texture" data-i18n-tip="profile.private_field_hint" data-tip-desc="What you put here stays on this device. It is never sent to any server.">
+                <option value="" data-i18n="profile.select_none">- select -</option>
+                <option value="Straight" data-i18n="profile.body.hair_straight">Straight</option>
+                <option value="Wavy" data-i18n="profile.body.hair_wavy">Wavy</option>
+                <option value="Curly" data-i18n="profile.body.hair_curly">Curly</option>
+                <option value="Coily / Kinky" data-i18n="profile.body.hair_coily">Coily / Kinky</option>
+              </select>
             </div>
           </div>
-          <p class="privacy-note"><span data-icon="lock" data-size="14"></span> These measurements are stored only on your device and never shared without your consent.</p>
+        </div>
+
+        <div class="prof-card">
+          <h3 data-i18n="profile.body.clothing">Clothing Measurements</h3>
+          <div class="field-grid">
+            <div class="field-group private-field">
+              <label data-i18n="profile.body.neck">Neck</label>
+              <input type="text" id="f-neck" data-i18n-placeholder="profile.body.neck_example" placeholder="e.g. 15.5&quot;" data-i18n-tip="profile.private_field_hint" data-tip-desc="What you put here stays on this device. It is never sent to any server.">
+            </div>
+            <div class="field-group private-field">
+              <label data-i18n="profile.body.shoulders">Shoulders</label>
+              <input type="text" id="f-shoulders" data-i18n-placeholder="profile.body.shoulders_example" placeholder="e.g. 18&quot;" data-i18n-tip="profile.private_field_hint" data-tip-desc="What you put here stays on this device. It is never sent to any server.">
+            </div>
+            <div class="field-group private-field">
+              <label data-i18n="profile.body.chest">Chest / Bust</label>
+              <input type="text" id="f-chest" data-i18n-placeholder="profile.body.chest_example" placeholder="e.g. 40&quot;" data-i18n-tip="profile.private_field_hint" data-tip-desc="What you put here stays on this device. It is never sent to any server.">
+            </div>
+            <div class="field-group private-field">
+              <label data-i18n="profile.body.waist">Waist</label>
+              <input type="text" id="f-waist" data-i18n-placeholder="profile.body.waist_example" placeholder="e.g. 32&quot;" data-i18n-tip="profile.private_field_hint" data-tip-desc="What you put here stays on this device. It is never sent to any server.">
+            </div>
+            <div class="field-group private-field">
+              <label data-i18n="profile.body.hips">Hips</label>
+              <input type="text" id="f-hips" data-i18n-placeholder="profile.body.hips_example" placeholder="e.g. 38&quot;" data-i18n-tip="profile.private_field_hint" data-tip-desc="What you put here stays on this device. It is never sent to any server.">
+            </div>
+            <div class="field-group private-field">
+              <label data-i18n="profile.body.thighs">Thighs</label>
+              <input type="text" id="f-thighs" data-i18n-placeholder="profile.body.thighs_example" placeholder="e.g. 22&quot;" data-i18n-tip="profile.private_field_hint" data-tip-desc="What you put here stays on this device. It is never sent to any server.">
+            </div>
+            <div class="field-group private-field">
+              <label data-i18n="profile.body.inseam">Inseam</label>
+              <input type="text" id="f-inseam" data-i18n-placeholder="profile.body.waist_example" placeholder="e.g. 32&quot;" data-i18n-tip="profile.private_field_hint" data-tip-desc="What you put here stays on this device. It is never sent to any server.">
+            </div>
+            <div class="field-group private-field">
+              <label data-i18n="profile.body.shoe_size">Shoe Size</label>
+              <input type="text" id="f-shoe-size" data-i18n-placeholder="profile.body.shoe_size_example" placeholder="e.g. US 10 / EU 44" data-i18n-tip="profile.private_field_hint" data-tip-desc="What you put here stays on this device. It is never sent to any server.">
+            </div>
+            <div class="field-group private-field">
+              <label data-i18n="profile.body.shirt_size">Shirt Size</label>
+              <select id="f-shirt-size" data-i18n-tip="profile.private_field_hint" data-tip-desc="What you put here stays on this device. It is never sent to any server.">
+                <option value="" data-i18n="profile.select_none">- select -</option>
+                <option translate="no">XS</option><option translate="no">S</option><option translate="no">M</option>
+                <option translate="no">L</option><option translate="no">XL</option><option translate="no">2XL</option><option translate="no">3XL+</option>
+              </select>
+            </div>
+            <div class="field-group private-field">
+              <label data-i18n="profile.body.pants_size">Pants Size</label>
+              <input type="text" id="f-pants-size" data-i18n-placeholder="profile.body.pants_size_example" placeholder="e.g. 32×30" data-i18n-tip="profile.private_field_hint" data-tip-desc="What you put here stays on this device. It is never sent to any server.">
+            </div>
+          </div>
+          <p class="privacy-note"><span data-icon="lock" data-size="14"></span> <span data-i18n="profile.body.device_only">These measurements are stored only on your device and never shared without your consent.</span></p>
         </div>
       </div>
 
@@ -686,60 +687,60 @@
           <h3 data-i18n="profile.name_birth_place">Name, birth and place</h3>
           <div class="field-grid">
             <div class="field-group private-field">
-              <label>Legal First Name</label>
-              <input type="text" id="f-first-name" placeholder="Optional">
+              <label data-i18n="profile.details.first_name">Legal First Name</label>
+              <input type="text" id="f-first-name" data-i18n-placeholder="profile.details.optional" placeholder="Optional" data-i18n-tip="profile.private_field_hint" data-tip-desc="What you put here stays on this device. It is never sent to any server.">
             </div>
             <div class="field-group private-field">
-              <label>Legal Last Name</label>
-              <input type="text" id="f-last-name" placeholder="Optional">
+              <label data-i18n="profile.details.last_name">Legal Last Name</label>
+              <input type="text" id="f-last-name" data-i18n-placeholder="profile.details.optional" placeholder="Optional" data-i18n-tip="profile.private_field_hint" data-tip-desc="What you put here stays on this device. It is never sent to any server.">
             </div>
             <div class="field-group private-field">
-              <label>Date of Birth</label>
-              <input type="date" id="f-dob">
+              <label data-i18n="profile.details.birth_date">Date of Birth</label>
+              <input type="date" id="f-dob" data-i18n-tip="profile.private_field_hint" data-tip-desc="What you put here stays on this device. It is never sent to any server.">
             </div>
             <div class="field-group private-field">
-              <label>Timezone</label>
-              <input type="text" id="f-timezone" placeholder="e.g. America/New_York">
+              <label data-i18n="profile.details.timezone">Timezone</label>
+              <input type="text" id="f-timezone" data-i18n-placeholder="profile.details.timezone_example" placeholder="e.g. America/New_York" data-i18n-tip="profile.private_field_hint" data-tip-desc="What you put here stays on this device. It is never sent to any server.">
             </div>
             <div class="field-group private-field">
-              <label>City / Region</label>
-              <input type="text" id="f-city" placeholder="Private location">
+              <label data-i18n="profile.details.city">City / Region</label>
+              <input type="text" id="f-city" data-i18n-placeholder="profile.details.city_placeholder" placeholder="Private location" data-i18n-tip="profile.private_field_hint" data-tip-desc="What you put here stays on this device. It is never sent to any server.">
             </div>
             <div class="field-group private-field">
-              <label>Country</label>
-              <input type="text" id="f-country" placeholder="e.g. United States">
+              <label data-i18n="profile.details.country">Country</label>
+              <input type="text" id="f-country" data-i18n-placeholder="profile.details.country_example" placeholder="e.g. United States" data-i18n-tip="profile.private_field_hint" data-tip-desc="What you put here stays on this device. It is never sent to any server.">
             </div>
           </div>
         </div>
 
         <div class="prof-card">
-          <h3>Emergency Contact</h3>
+          <h3 data-i18n="profile.details.emergency">Emergency Contact</h3>
           <div class="field-grid">
             <div class="field-group private-field">
-              <label>Contact Name</label>
-              <input type="text" id="f-emergency-name" placeholder="Name">
+              <label data-i18n="profile.details.emergency_name">Contact Name</label>
+              <input type="text" id="f-emergency-name" data-i18n-placeholder="profile.details.emergency_name_placeholder" placeholder="Name" data-i18n-tip="profile.private_field_hint" data-tip-desc="What you put here stays on this device. It is never sent to any server.">
             </div>
             <div class="field-group private-field">
-              <label>Relationship</label>
-              <input type="text" id="f-emergency-rel" placeholder="e.g. Spouse, Parent">
+              <label data-i18n="profile.details.emergency_relationship">Relationship</label>
+              <input type="text" id="f-emergency-rel" data-i18n-placeholder="profile.details.emergency_relationship_example" placeholder="e.g. Spouse, Parent" data-i18n-tip="profile.private_field_hint" data-tip-desc="What you put here stays on this device. It is never sent to any server.">
             </div>
             <div class="field-group private-field">
-              <label>Phone</label>
-              <input type="tel" id="f-emergency-phone" placeholder="+1 555-000-0000">
+              <label data-i18n="profile.details.emergency_phone">Phone</label>
+              <input type="tel" id="f-emergency-phone" placeholder="+1 555-000-0000" data-i18n-tip="profile.private_field_hint" data-tip-desc="What you put here stays on this device. It is never sent to any server.">
             </div>
           </div>
-          <p class="privacy-note"><span data-icon="lock" data-size="14"></span> Emergency contact is never transmitted or shared.</p>
+          <p class="privacy-note"><span data-icon="lock" data-size="14"></span> <span data-i18n="profile.details.emergency_device_only">Emergency contact is never transmitted or shared.</span></p>
         </div>
 
         <div class="prof-card">
-          <h3>Medical Notes (Private)</h3>
+          <h3 data-i18n="profile.details.medical">Medical Notes (Private)</h3>
           <div class="field-group private-field">
-            <label>Allergies</label>
-            <textarea id="f-allergies" rows="2" placeholder="Food, medication, environmental..."></textarea>
+            <label data-i18n="profile.details.allergies">Allergies</label>
+            <textarea id="f-allergies" rows="2" data-i18n-placeholder="profile.details.allergies_placeholder" placeholder="Food, medication, environmental..." data-i18n-tip="profile.private_field_hint" data-tip-desc="What you put here stays on this device. It is never sent to any server."></textarea>
           </div>
           <div class="field-group private-field" style="margin-top:var(--space-md);">
-            <label>Medications / Conditions</label>
-            <textarea id="f-medical" rows="3" placeholder="Personal notes only, never transmitted"></textarea>
+            <label data-i18n="profile.details.medications">Medications / Conditions</label>
+            <textarea id="f-medical" rows="3" data-i18n-placeholder="profile.details.medications_placeholder" placeholder="Personal notes only, never transmitted" data-i18n-tip="profile.private_field_hint" data-tip-desc="What you put here stays on this device. It is never sent to any server."></textarea>
           </div>
         </div>
       </div>
@@ -748,14 +749,14 @@
       <div class="prof-tab" id="tab-notes">
         <div class="section-header private">
           <div>
-            <h2><span data-icon="dot-red" data-size="16"></span> Private Notes</h2>
-            <p>Freeform notes stored locally. Never transmitted.</p>
+            <h2><span data-icon="dot-red" data-size="16"></span> <span data-i18n="profile.private_notes.title">Private Notes</span></h2>
+            <p data-i18n="profile.private_notes.where">Freeform notes stored locally. Never transmitted.</p>
           </div>
         </div>
         <div class="prof-card">
           <div class="field-group private-field">
-            <label>Notes</label>
-            <textarea id="f-private-notes" rows="18" placeholder="Anything you want to remember..."></textarea>
+            <label data-i18n="nav.notes">Notes</label>
+            <textarea id="f-private-notes" rows="18" data-i18n-placeholder="profile.private_notes.placeholder" placeholder="Anything you want to remember..." data-i18n-tip="profile.private_field_hint" data-tip-desc="What you put here stays on this device. It is never sent to any server."></textarea>
           </div>
         </div>
       </div>
@@ -769,7 +770,7 @@
       <div class="prof-tab" id="tab-profile">
         <div class="section-header personal">
           <div>
-            <h2><span data-icon="dot-green" data-size="16"></span> Network Profile</h2>
+            <h2><span data-icon="dot-green" data-size="16"></span> <span data-i18n="profile.network.title">Network Profile</span></h2>
             <!-- BUG-239 (2026-11-03): this said "Visible to people you follow and who follow you back
                  (friends)". The profile is seen by everyone on a server the person uses (the relay's
                  get_public_profile); only the fields locked below are kept for friends. -->
@@ -778,43 +779,46 @@
         </div>
 
         <div class="prof-card">
-          <h3>Identity on the Network</h3>
+          <h3 data-i18n="profile.network.identity">Identity on the Network</h3>
           <div class="field-grid">
             <div class="field-group personal-field">
-              <label for="f-display-name">Display Name</label>
-              <input type="text" id="f-display-name" maxlength="24" placeholder="How others see you" aria-describedby="display-name-hint">
-              <p class="field-hint" id="display-name-hint">Your network name is bound to your identity key and is set when you connect in Chat. This copy is kept on this device.</p>
+              <label for="f-display-name" data-i18n="profile.network.display_name">Display Name</label>
+              <input type="text" id="f-display-name" maxlength="24" data-i18n-placeholder="profile.network.display_name_placeholder" placeholder="How others see you" aria-describedby="display-name-hint">
+              <p class="field-hint" id="display-name-hint" data-i18n="profile.network.display_name_note">Your network name is bound to your identity key and is set when you connect in Chat. This copy is kept on this device.</p>
             </div>
             <div class="field-group personal-field">
               <div class="field-label-row">
-                <label for="f-pronouns">Pronouns</label>
+                <label for="f-pronouns" data-i18n="profile.pronouns_label">Pronouns</label>
                 <button type="button" class="privacy-lock" id="privacy-pronouns"
                   data-on-click="togglePrivacy('pronouns')" aria-pressed="false"
+                  data-i18n="profile.lock.public" data-i18n-title="profile.lock.public_title" data-i18n-aria-label="profile.lock.pronouns_public"
                   aria-label="Pronouns visibility: public. Activate to make it visible to friends only."
                   title="Visible to everyone, click to make it friends only">🌐 Public</button>
               </div>
-              <input type="text" id="f-pronouns" maxlength="64" placeholder="e.g. he/him, she/her, they/them">
+              <input type="text" id="f-pronouns" maxlength="64" data-i18n-placeholder="profile.network.pronouns_example" placeholder="e.g. he/him, she/her, they/them">
             </div>
             <div class="field-group personal-field" style="grid-column: 1/-1;">
-              <label for="f-bio">Bio</label>
-              <textarea id="f-bio" rows="4" placeholder="Tell people about yourself..." aria-describedby="bio-count"></textarea>
+              <label for="f-bio" data-i18n="profile.bio_label">Bio</label>
+              <textarea id="f-bio" rows="4" data-i18n-placeholder="profile.network.bio_placeholder" placeholder="Tell people about yourself..." aria-describedby="bio-count"></textarea>
               <div class="bio-count" id="bio-count">0 / 280</div>
             </div>
             <div class="field-group personal-field">
               <div class="field-label-row">
-                <label for="f-location">Public Location</label>
+                <label for="f-location" data-i18n="profile.network.public_location">Public Location</label>
                 <button type="button" class="privacy-lock" id="privacy-location"
                   data-on-click="togglePrivacy('location')" aria-pressed="false"
+                  data-i18n="profile.lock.public" data-i18n-title="profile.lock.public_title" data-i18n-aria-label="profile.lock.location_public"
                   aria-label="Location visibility: public. Activate to make it visible to friends only."
                   title="Visible to everyone, click to make it friends only">🌐 Public</button>
               </div>
-              <input type="text" id="f-location" maxlength="128" placeholder="e.g. Pacific Northwest, USA">
+              <input type="text" id="f-location" maxlength="128" data-i18n-placeholder="profile.network.location_example" placeholder="e.g. Pacific Northwest, USA">
             </div>
             <div class="field-group personal-field">
               <div class="field-label-row">
-                <label for="f-website">Website</label>
+                <label for="f-website" data-i18n="profile.website_label">Website</label>
                 <button type="button" class="privacy-lock" id="privacy-website"
                   data-on-click="togglePrivacy('website')" aria-pressed="false"
+                  data-i18n="profile.lock.public" data-i18n-title="profile.lock.public_title" data-i18n-aria-label="profile.lock.website_public"
                   aria-label="Website visibility: public. Activate to make it visible to friends only."
                   title="Visible to everyone, click to make it friends only">🌐 Public</button>
               </div>
@@ -831,7 +835,7 @@
         </div>
 
         <div class="prof-card">
-          <h3>Member Directory</h3>
+          <h3 data-i18n="profile.network.directory">Member Directory</h3>
           <label class="check-row" for="f-directory-listed">
             <!-- Unticked until the person ticks it (BUG-241, 2026-11-03): a server lists only a
                  profile whose privacy map says "directory": "listed", which nobody has until they
@@ -846,27 +850,24 @@
         </div>
 
         <div class="prof-card">
-          <h3>Avatar &amp; Banner</h3>
+          <h3 data-i18n="profile.network.pictures">Avatar &amp; Banner</h3>
           <div class="field-grid two-col">
             <div class="field-group personal-field">
-              <label for="f-avatar-url">Avatar URL</label>
+              <label for="f-avatar-url" data-i18n="profile.avatar_label">Avatar URL</label>
               <input type="url" id="f-avatar-url" maxlength="512" placeholder="https://...">
             </div>
             <div class="field-group personal-field">
-              <label for="f-banner-url">Banner URL</label>
+              <label for="f-banner-url" data-i18n="profile.network.banner_label">Banner URL</label>
               <input type="url" id="f-banner-url" maxlength="512" placeholder="https://...">
             </div>
           </div>
-          <p class="privacy-note" style="margin-top:var(--space-md);"><span data-icon="dot-green" data-size="14"></span> Avatar and banner are shared with friends and visible on your public profile card.</p>
+          <p class="privacy-note" style="margin-top:var(--space-md);"><span data-icon="dot-green" data-size="14"></span> <span data-i18n="profile.network.pictures_note">Avatar and banner are shared with friends and visible on your public profile card.</span></p>
         </div>
 
         <div class="prof-card" id="sync-card">
-          <h3>Sync to Network</h3>
-          <p style="font-size:0.82rem;color:var(--text-muted);margin-bottom:var(--space-lg);">
-            Your network profile (bio, pronouns, location, website, avatar, banner, social links, and the privacy choices above) is saved on this device and pushed to the relay by the Chat client.
-            If a Chat tab is open it goes out immediately, otherwise it syncs the next time you connect.
-          </p>
-          <button class="save-btn" data-on-click="syncNetworkProfile()">🔄 Save &amp; Sync to Network</button>
+          <h3 data-i18n="profile.network.sync">Sync to Network</h3>
+          <p style="font-size:0.82rem;color:var(--text-muted);margin-bottom:var(--space-lg);" data-i18n="profile.network.sync_about">Your network profile (bio, pronouns, location, website, avatar, banner, social links, and the privacy choices above) is saved on this device and pushed to the relay by the Chat client. If a Chat tab is open it goes out immediately, otherwise it syncs the next time you connect.</p>
+          <button class="save-btn" data-on-click="syncNetworkProfile()">🔄 <span data-i18n="profile.network.sync_button">Save &amp; Sync to Network</span></button>
           <span id="sync-status" style="font-size:0.78rem;color:var(--text-muted);margin-left:var(--space-lg);"></span>
         </div>
       </div>
@@ -875,7 +876,7 @@
       <div class="prof-tab" id="tab-interests">
         <div class="section-header personal">
           <div>
-            <h2><span data-icon="dot-green" data-size="16"></span> Interests</h2>
+            <h2><span data-icon="dot-green" data-size="16"></span> <span data-i18n="profile.interests.title">Interests</span></h2>
             <!-- This said "Shared with friends to help match you"; nothing on this tab leaves the
                  browser (saveAll keeps it in this page's own store; the chat sends none of it). -->
             <p data-i18n="profile.interests_kept_here">Kept on this device only: nothing on this tab is sent to any server.</p>
@@ -883,26 +884,26 @@
         </div>
 
         <div class="prof-card">
-          <h3>Interests</h3>
+          <h3 data-i18n="profile.interests.title">Interests</h3>
           <div class="field-group personal-field">
-            <label>Topics you're passionate about (comma-separated)</label>
-            <textarea id="f-interests" rows="3" placeholder="e.g. sustainable farming, open source, space exploration, music production..."></textarea>
+            <label data-i18n="profile.interests.topics">Topics you're passionate about (comma-separated)</label>
+            <textarea id="f-interests" rows="3" data-i18n-placeholder="profile.interests.topics_example" placeholder="e.g. sustainable farming, open source, space exploration, music production..."></textarea>
           </div>
         </div>
 
         <div class="prof-card">
-          <h3>Skills</h3>
+          <h3 data-i18n="skills_page.title">Skills</h3>
           <div class="field-group personal-field">
-            <label>Things you can teach or help with (comma-separated)</label>
-            <textarea id="f-skills" rows="3" placeholder="e.g. Python, carpentry, cooking, graphic design..."></textarea>
+            <label data-i18n="profile.interests.teach">Things you can teach or help with (comma-separated)</label>
+            <textarea id="f-skills" rows="3" data-i18n-placeholder="profile.interests.teach_example" placeholder="e.g. Python, carpentry, cooking, graphic design..."></textarea>
           </div>
         </div>
 
         <div class="prof-card">
-          <h3>Looking For</h3>
+          <h3 data-i18n="profile.interests.looking_for">Looking For</h3>
           <div class="field-group personal-field">
-            <label>Things you want to learn or collaborate on</label>
-            <textarea id="f-looking-for" rows="3" placeholder="e.g. learning Rust, finding a hiking buddy, collaborators for a music project..."></textarea>
+            <label data-i18n="profile.interests.learn">Things you want to learn or collaborate on</label>
+            <textarea id="f-looking-for" rows="3" data-i18n-placeholder="profile.interests.learn_example" placeholder="e.g. learning Rust, finding a hiking buddy, collaborators for a music project..."></textarea>
           </div>
         </div>
       </div>
@@ -996,8 +997,8 @@
       <div class="prof-tab" id="tab-streaming">
         <div class="section-header public">
           <div>
-            <h2>🔵 Streaming Configuration</h2>
-            <p>Configure multistream destinations for broadcasting via OBS or similar software.</p>
+            <h2>🔵 <span data-i18n="profile.streaming.config">Streaming Configuration</span></h2>
+            <p data-i18n="profile.streaming.config_about">Configure multistream destinations for broadcasting via OBS or similar software.</p>
           </div>
         </div>
 
@@ -1015,23 +1016,20 @@
         </div>
 
         <div class="prof-card">
-          <h3>OBS / Multistream Setup</h3>
-          <p style="font-size:0.82rem;color:var(--text-muted);margin-bottom:var(--space-lg);">
-            Enter your RTMP stream keys for each platform. Stored locally only, never synced to the relay.
-            Enable the toggle to include a platform in your multistream output.
-          </p>
+          <h3 data-i18n="profile.streaming.obs">OBS / Multistream Setup</h3>
+          <p style="font-size:0.82rem;color:var(--text-muted);margin-bottom:var(--space-lg);" data-i18n="profile.streaming.obs_about">Enter your RTMP stream keys for each platform. Stored locally only, never synced to the relay. Enable the toggle to include a platform in your multistream output.</p>
 
           <div class="stream-platform">
             <h4><label style="display:flex;align-items:center;gap:var(--space-md);cursor:pointer;font-weight:600;">
-              <input type="checkbox" id="f-yt-enabled" style="width:auto;"> ▶️ YouTube Live
+              <input type="checkbox" id="f-yt-enabled" style="width:auto;"> <span translate="no">▶️ YouTube Live</span>
             </label></h4>
             <div class="field-grid two-col">
               <div class="field-group private-field">
-                <label>Stream Key</label>
+                <label data-i18n="profile.streaming.key">Stream Key</label>
                 <input type="password" id="f-yt-key" placeholder="xxxx-xxxx-xxxx-xxxx" autocomplete="off">
               </div>
               <div class="field-group private-field">
-                <label>RTMP Server</label>
+                <label data-i18n="profile.streaming.server">RTMP Server</label>
                 <input type="text" id="f-yt-rtmp" value="rtmp://a.rtmp.youtube.com/live2" readonly style="opacity:0.6;">
               </div>
             </div>
@@ -1039,15 +1037,15 @@
 
           <div class="stream-platform">
             <h4><label style="display:flex;align-items:center;gap:var(--space-md);cursor:pointer;font-weight:600;">
-              <input type="checkbox" id="f-twitch-enabled" style="width:auto;"> 🎮 Twitch
+              <input type="checkbox" id="f-twitch-enabled" style="width:auto;"> <span translate="no">🎮 Twitch</span>
             </label></h4>
             <div class="field-grid two-col">
               <div class="field-group private-field">
-                <label>Stream Key</label>
+                <label data-i18n="profile.streaming.key">Stream Key</label>
                 <input type="password" id="f-twitch-key" placeholder="live_xxxxxxxxxxxx" autocomplete="off">
               </div>
               <div class="field-group private-field">
-                <label>RTMP Server</label>
+                <label data-i18n="profile.streaming.server">RTMP Server</label>
                 <input type="text" id="f-twitch-rtmp" value="rtmp://live.twitch.tv/live" readonly style="opacity:0.6;">
               </div>
             </div>
@@ -1055,15 +1053,15 @@
 
           <div class="stream-platform">
             <h4><label style="display:flex;align-items:center;gap:var(--space-md);cursor:pointer;font-weight:600;">
-              <input type="checkbox" id="f-rumble-enabled" checked style="width:auto;"> 🟠 Rumble
+              <input type="checkbox" id="f-rumble-enabled" checked style="width:auto;"> <span translate="no">🟠 Rumble</span>
             </label></h4>
             <div class="field-grid two-col">
               <div class="field-group private-field">
-                <label>Stream Key</label>
-                <input type="password" id="f-rumble-key" placeholder="Your Rumble stream key" autocomplete="off">
+                <label data-i18n="profile.streaming.key">Stream Key</label>
+                <input type="password" id="f-rumble-key" data-i18n-placeholder="profile.streaming.key_rumble" placeholder="Your Rumble stream key" autocomplete="off">
               </div>
               <div class="field-group private-field">
-                <label>RTMP Server</label>
+                <label data-i18n="profile.streaming.server">RTMP Server</label>
                 <input type="text" id="f-rumble-rtmp" value="rtmp://live.rumble.com/live" readonly style="opacity:0.6;">
               </div>
             </div>
@@ -1071,49 +1069,49 @@
 
           <div class="stream-platform">
             <h4><label style="display:flex;align-items:center;gap:var(--space-md);cursor:pointer;font-weight:600;">
-              <input type="checkbox" id="f-facebook-enabled" style="width:auto;"> 📘 Facebook / Instagram Live
+              <input type="checkbox" id="f-facebook-enabled" style="width:auto;"> <span translate="no">📘 Facebook / Instagram Live</span>
             </label></h4>
             <div class="field-grid two-col">
               <div class="field-group private-field">
-                <label>Stream Key</label>
-                <input type="password" id="f-facebook-key" placeholder="Persistent stream key from Meta" autocomplete="off">
+                <label data-i18n="profile.streaming.key">Stream Key</label>
+                <input type="password" id="f-facebook-key" data-i18n-placeholder="profile.streaming.key_facebook" placeholder="Persistent stream key from Meta" autocomplete="off">
               </div>
               <div class="field-group private-field">
-                <label>RTMP Server</label>
+                <label data-i18n="profile.streaming.server">RTMP Server</label>
                 <input type="text" id="f-facebook-rtmp" value="rtmps://live-api-s.facebook.com:443/rtmp/" readonly style="opacity:0.6;">
               </div>
             </div>
-            <p style="font-size:0.72rem;color:var(--text-muted);margin-top:var(--space-sm);">Get your key from Meta Business Suite → Live → Create Live Video.</p>
+            <p style="font-size:0.72rem;color:var(--text-muted);margin-top:var(--space-sm);" data-i18n="profile.streaming.where_facebook">Get your key from Meta Business Suite → Live → Create Live Video.</p>
           </div>
 
           <div class="stream-platform">
             <h4><label style="display:flex;align-items:center;gap:var(--space-md);cursor:pointer;font-weight:600;">
-              <input type="checkbox" id="f-x-enabled" style="width:auto;"> 🐦 X (Twitter)
+              <input type="checkbox" id="f-x-enabled" style="width:auto;"> <span translate="no">🐦 X (Twitter)</span>
             </label></h4>
             <div class="field-grid two-col">
               <div class="field-group private-field">
-                <label>Stream Key</label>
-                <input type="password" id="f-x-key" placeholder="Stream key from X Media Studio" autocomplete="off">
+                <label data-i18n="profile.streaming.key">Stream Key</label>
+                <input type="password" id="f-x-key" data-i18n-placeholder="profile.streaming.key_x" placeholder="Stream key from X Media Studio" autocomplete="off">
               </div>
               <div class="field-group private-field">
-                <label>RTMP Server</label>
+                <label data-i18n="profile.streaming.server">RTMP Server</label>
                 <input type="text" id="f-x-rtmp" value="rtmps://ingest.pscp.tv:443/x/" readonly style="opacity:0.6;">
               </div>
             </div>
-            <p style="font-size:0.72rem;color:var(--text-muted);margin-top:var(--space-sm);">Get your key from X Media Studio → Producer → Broadcast.</p>
+            <p style="font-size:0.72rem;color:var(--text-muted);margin-top:var(--space-sm);" data-i18n="profile.streaming.where_x">Get your key from X Media Studio → Producer → Broadcast.</p>
           </div>
 
           <div class="stream-platform">
             <h4><label style="display:flex;align-items:center;gap:var(--space-md);cursor:pointer;font-weight:600;">
-              <input type="checkbox" id="f-kick-enabled" style="width:auto;"> 🟩 Kick
+              <input type="checkbox" id="f-kick-enabled" style="width:auto;"> <span translate="no">🟩 Kick</span>
             </label></h4>
             <div class="field-grid two-col">
               <div class="field-group private-field">
-                <label>Stream Key</label>
-                <input type="password" id="f-kick-key" placeholder="Your Kick stream key" autocomplete="off">
+                <label data-i18n="profile.streaming.key">Stream Key</label>
+                <input type="password" id="f-kick-key" data-i18n-placeholder="profile.streaming.key_kick" placeholder="Your Kick stream key" autocomplete="off">
               </div>
               <div class="field-group private-field">
-                <label>RTMP Server</label>
+                <label data-i18n="profile.streaming.server">RTMP Server</label>
                 <input type="text" id="f-kick-rtmp" value="rtmps://fa723fc1b171.global-contribute.live-video.net:443/app/" readonly style="opacity:0.6;">
               </div>
             </div>
@@ -1121,32 +1119,32 @@
 
           <div class="stream-platform">
             <h4><label style="display:flex;align-items:center;gap:var(--space-md);cursor:pointer;font-weight:600;">
-              <input type="checkbox" id="f-tiktok-enabled" style="width:auto;"> 🎵 TikTok Live
+              <input type="checkbox" id="f-tiktok-enabled" style="width:auto;"> <span translate="no">🎵 TikTok Live</span>
             </label></h4>
             <div class="field-grid two-col">
               <div class="field-group private-field">
-                <label>Stream Key</label>
-                <input type="password" id="f-tiktok-key" placeholder="TikTok stream key" autocomplete="off">
+                <label data-i18n="profile.streaming.key">Stream Key</label>
+                <input type="password" id="f-tiktok-key" data-i18n-placeholder="profile.streaming.key_tiktok" placeholder="TikTok stream key" autocomplete="off">
               </div>
               <div class="field-group private-field">
-                <label>RTMP Server</label>
-                <input type="text" id="f-tiktok-rtmp" placeholder="rtmp:// (varies by region)" autocomplete="off">
+                <label data-i18n="profile.streaming.server">RTMP Server</label>
+                <input type="text" id="f-tiktok-rtmp" data-i18n-placeholder="profile.streaming.server_tiktok" placeholder="rtmp:// (varies by region)" autocomplete="off">
               </div>
             </div>
-            <p style="font-size:0.72rem;color:var(--text-muted);margin-top:var(--space-sm);">TikTok RTMP server varies, get it from TikTok LIVE Studio.</p>
+            <p style="font-size:0.72rem;color:var(--text-muted);margin-top:var(--space-sm);" data-i18n="profile.streaming.where_tiktok">TikTok RTMP server varies, get it from TikTok LIVE Studio.</p>
           </div>
 
           <div class="stream-platform">
             <h4><label style="display:flex;align-items:center;gap:var(--space-md);cursor:pointer;font-weight:600;">
-              <input type="checkbox" id="f-linkedin-enabled" style="width:auto;"> 💼 LinkedIn Live
+              <input type="checkbox" id="f-linkedin-enabled" style="width:auto;"> <span translate="no">💼 LinkedIn Live</span>
             </label></h4>
             <div class="field-grid two-col">
               <div class="field-group private-field">
-                <label>Stream Key</label>
-                <input type="password" id="f-linkedin-key" placeholder="LinkedIn stream key" autocomplete="off">
+                <label data-i18n="profile.streaming.key">Stream Key</label>
+                <input type="password" id="f-linkedin-key" data-i18n-placeholder="profile.streaming.key_linkedin" placeholder="LinkedIn stream key" autocomplete="off">
               </div>
               <div class="field-group private-field">
-                <label>RTMP Server</label>
+                <label data-i18n="profile.streaming.server">RTMP Server</label>
                 <input type="text" id="f-linkedin-rtmp" value="rtmps://seamless.linkedin.com:443/live/" readonly style="opacity:0.6;">
               </div>
             </div>
@@ -1154,26 +1152,26 @@
 
           <div class="stream-platform">
             <h4><label style="display:flex;align-items:center;gap:var(--space-md);cursor:pointer;font-weight:600;">
-              <input type="checkbox" id="f-custom-enabled" style="width:auto;"> 🌐 Custom RTMP
+              <input type="checkbox" id="f-custom-enabled" style="width:auto;"> <span>🌐 <span data-i18n="profile.streaming.custom">Custom RTMP</span></span>
             </label></h4>
             <div class="field-grid two-col">
               <div class="field-group private-field">
-                <label>Stream Key</label>
-                <input type="password" id="f-custom-key" placeholder="Stream key" autocomplete="off">
+                <label data-i18n="profile.streaming.key">Stream Key</label>
+                <input type="password" id="f-custom-key" data-i18n-placeholder="profile.streaming.key_placeholder" placeholder="Stream key" autocomplete="off">
               </div>
               <div class="field-group private-field">
-                <label>RTMP Server</label>
+                <label data-i18n="profile.streaming.server">RTMP Server</label>
                 <input type="text" id="f-custom-rtmp" placeholder="rtmp://your-server/live" autocomplete="off">
               </div>
             </div>
           </div>
 
           <div style="margin-top:var(--space-lg);">
-            <button class="save-btn" data-on-click="copyObsConfig()"><span data-icon="copy" data-size="16"></span> Copy OBS Multistream Config</button>
+            <button class="save-btn" data-on-click="copyObsConfig()"><span data-icon="copy" data-size="16"></span> <span data-i18n="profile.streaming.copy">Copy OBS Multistream Config</span></button>
             <p style="font-size:0.75rem;color:var(--text-muted);margin-top:var(--space-sm);">
-              Copies config for all enabled platforms. Paste into the
-              <a href="https://obsproject.com/forum/resources/obs-multi-rtmp.964/" target="_blank">obs-multi-rtmp</a> plugin
-              or use with a multistream service like Restream.
+              <span data-i18n="profile.streaming.copy_about">Copies config for all enabled platforms. Paste into the</span>
+              <a href="https://obsproject.com/forum/resources/obs-multi-rtmp.964/" target="_blank" translate="no">obs-multi-rtmp</a>
+              <span data-i18n="profile.streaming.copy_about_end">plugin or use with a multistream service like Restream.</span>
             </p>
           </div>
         </div>
@@ -1182,12 +1180,12 @@
           <h3 data-i18n="profile.stream_title_category">Stream title and category</h3>
           <div class="field-grid">
             <div class="field-group public-field">
-              <label>Stream Title Template</label>
-              <input type="text" id="f-stream-title" placeholder="Humanity Dev Stream | {date}">
+              <label data-i18n="profile.streaming.title_template">Stream Title Template</label>
+              <input type="text" id="f-stream-title" data-i18n-placeholder="profile.streaming.title_example" placeholder="Humanity Dev Stream | {date}">
             </div>
             <div class="field-group public-field">
-              <label>Default Category / Game</label>
-              <input type="text" id="f-stream-category" placeholder="e.g. Software &amp; Game Development">
+              <label data-i18n="profile.streaming.category">Default Category / Game</label>
+              <input type="text" id="f-stream-category" data-i18n-placeholder="profile.streaming.category_example" placeholder="e.g. Software &amp; Game Development">
             </div>
           </div>
         </div>
