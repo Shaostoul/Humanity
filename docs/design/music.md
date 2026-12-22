@@ -309,7 +309,7 @@ improvises in. Its fields (`Mood` in `crates/humanity-music/src/mood.rs`):
 | `tension` | danger from 0.35 (section 7b) | D Phrygian, sometimes A Phrygian | 84 to 100, rising | section 7b |
 | `action` | danger from 0.7 (section 7b) | D Phrygian | 118 to 132, rising | section 7b |
 
-**Places.** `data/music/places.ron` maps a zone's purpose, a word in a room's id or name, and the
+**Places.** `data/music/places.ron` maps a zone's purpose, a word in a room's id or type, and the
 ship's hours to a mood. The most specific rule wins (a room 4, a zone 2, the hours 1, added), so a
 greenhouse by day is the garden morning whatever its zone. A room is matched by a word because
 `RoomBounds` carries no type key; one there would be cleaner. The file still has rules for the old

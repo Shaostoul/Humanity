@@ -2697,7 +2697,8 @@ key, and ratchets keep the hardcoded words shrinking (`tests/i18n_lint.rs`,
   both apps. Which files:
   `data/i18n/translating/texts.json`. Tests `i18n_texts.rs`, `scripts/tests/i18n-texts.test.js`.
 - The game's own things (2026-12-22): names and descriptions of items, recipes, plants, creatures,
-  effects and quests, `data/i18n/<code>/items.csv.json` and the like, each line under its field and its
+  effects and quests, and every other list with words in it (gear, chemistry, medicine, garden, machines,
+  rooms, the crew, the maps, the sky, donations, laws, the operator's map), `data/i18n/<code>/items.csv.json` and the like, each line under its field and its
   own English, laid over by the one data loader (`load_data_or_embedded`), so every registry and page
   has them; choosing a language reads the registries again. A traded item is named by its id, in the
   reader's own words. `scripts/lib/data-tables.js`, `registry_reload_tests.rs`.

@@ -45,11 +45,17 @@ in their code. A Library document AI translated says so under its title. Task la
 as well. Out of date by this change: none found (no other guide names the languages).
 
 Second part (2026-12-22): the game's own things are Chinese too: 1,545 items, the recipes, plants,
-creatures, abilities, effects, trade goods, foods and quests, as `data/i18n/zh/items.csv.json` and its
+creatures, abilities, effects, trade goods, foods and quests, then every other list with words in it
+(gear, chemistry, medicine, garden, machines, rooms, the crew, the maps, the sky, donations, laws, the
+operator's map), as `data/i18n/zh/items.csv.json` and its
 neighbours (words-i18n.md section 10, "The game's own things"; the modder guide translations.md says how
 to do another language). A new item or recipe needs nothing for this: it shows in English until
 `node scripts/i18n-translate.js batch zh --texts "things in the game"` is run and answered. Big numbers
-are said in a language's own steps (`earth_market.steps`).
+are said in a language's own steps (`earth_market.steps`). In English too, the Crafting, Inventory,
+trading post and home pages now call a thing by its own name ("Raw Clay", "Processed food") where they
+showed an id ("Clay Raw", "food_processed"), through `src/gui/names.rs`. To update: a guide with an
+old name in a picture or a sentence, if any. The translators' list of English lines in the data that
+look wrong (food safety, chemistry, growing, recipe products) goes to the operator in their report.
 
 Two of the app's own sentences were false about someone's safety and now say what is true, words only,
 each logged in BUGS.md with the fix wanted: the website's "Protect Key" (a readable copy of the key

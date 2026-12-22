@@ -163,6 +163,11 @@ its column and the exact English words:
 }
 ```
 
+The other lists work the same way: gear, materials, chemistry, wounds and treatments, garden pests,
+machines, building pieces, rooms, the crew, the maps' layers. Which columns of which file are words is
+listed in `i18n/translating/texts.json`. The planets, the constellations, the lessons, the donation
+answers and the laws are JSON files, and theirs name each line by the way to it, as the help's above does.
+
 Only names and descriptions belong here, never an `id`. The desktop app shows them wherever the thing
 appears, as soon as you choose the language.
 
