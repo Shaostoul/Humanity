@@ -114,9 +114,6 @@ pub struct Peer {
     pub conn_id: u64,
 }
 
-/// Default maximum message history to keep in memory (overridden by server-config.json "max_history").
-const DEFAULT_MAX_HISTORY: usize = 500;
-
 /// How long a player keeps their place in the world after their socket dies,
 /// in seconds (overridden by server-config.json "reconnect_grace_secs").
 ///
@@ -160,8 +157,6 @@ pub struct RelayState {
     pub peers: RwLock<HashMap<String, Peer>>,
     /// Broadcast channel for messages.
     pub broadcast_tx: broadcast::Sender<RelayMessage>,
-    /// In-memory recent history (fast access for WebSocket clients).
-    pub history: RwLock<Vec<RelayMessage>>,
     /// Persistent storage (SQLite).
     pub db: Storage,
     /// Server start time (for uptime reporting).
@@ -318,8 +313,6 @@ pub struct RelayState {
     pub game_world: RwLock<GameWorld>,
     /// Maximum concurrent WebSocket connections (from config or default).
     pub max_connections: usize,
-    /// Maximum message history kept in memory (from config or default).
-    pub max_history: usize,
     /// How long a disconnected player keeps their place in the world before
     /// being despawned (`reconnect_grace_secs` in server-config.json). Zero
     /// restores the pre-v0.1313 behaviour of dropping them immediately.
@@ -371,7 +364,6 @@ impl RelayState {
         }
 
         // Load server config from data/server-config.json (or use defaults).
-        // Must happen before history load so max_history is available.
         let server_config = std::fs::read_to_string("data/server-config.json")
             .ok()
             .and_then(|contents| serde_json::from_str::<serde_json::Value>(&contents).ok())
@@ -407,23 +399,13 @@ impl RelayState {
         let max_connections = server_config.get("max_connections")
             .and_then(|v| v.as_u64()).map(|v| v as usize)
             .unwrap_or(DEFAULT_MAX_CONNECTIONS);
-        let max_history = server_config.get("max_history")
-            .and_then(|v| v.as_u64()).map(|v| v as usize)
-            .unwrap_or(DEFAULT_MAX_HISTORY);
         let broadcast_capacity = server_config.get("broadcast_capacity")
             .and_then(|v| v.as_u64()).map(|v| v as usize)
             .unwrap_or(DEFAULT_BROADCAST_CAPACITY);
         let reconnect_grace_secs = server_config.get("reconnect_grace_secs")
             .and_then(|v| v.as_u64())
             .unwrap_or(DEFAULT_RECONNECT_GRACE_SECS);
-        info!("Limits: max_connections={max_connections}, max_history={max_history}, broadcast_capacity={broadcast_capacity}, reconnect_grace_secs={reconnect_grace_secs}");
-
-        // Load recent history from database.
-        let history = db.load_recent_messages(max_history).unwrap_or_default();
-        let history_count = history.len();
-        if history_count > 0 {
-            info!("Loaded {history_count} messages from database");
-        }
+        info!("Limits: max_connections={max_connections}, broadcast_capacity={broadcast_capacity}, reconnect_grace_secs={reconnect_grace_secs}");
 
         // L-4: Restore lockdown state from DB.
         let persisted_lockdown = db.get_state("lockdown")
@@ -462,7 +444,6 @@ impl RelayState {
             peers: RwLock::new(HashMap::new()),
             live_conns: RwLock::new(Default::default()),
             broadcast_tx,
-            history: RwLock::new(history),
             db,
             start_time: std::time::Instant::now(),
             webhook,
@@ -516,7 +497,6 @@ impl RelayState {
             game_world: RwLock::new(game_world),
             live: crate::relay::live::LiveRegistry::new(),
             max_connections,
-            max_history,
             reconnect_grace: std::time::Duration::from_secs(reconnect_grace_secs),
             link_dead: RwLock::new(HashMap::new()),
         }
@@ -528,22 +508,13 @@ impl RelayState {
         self.vapid_key = crate::relay::web_push::load_or_create_key(std::path::Path::new("data/vapid_private.key"));
     }
 
-    /// Add a message to history, persist to DB, and broadcast it.
+    /// Store a message in the database and broadcast it. The database is its one copy: every
+    /// client reads a room from it (storage/channels.rs `load_channel_page`), so the relay keeps
+    /// no list of recent messages in memory (BUG-614: it kept one, the last 500, that nothing read).
     pub async fn broadcast_and_store(&self, msg: RelayMessage) {
         // Persist to SQLite.
         if let Err(e) = self.db.store_message(&msg) {
             tracing::error!("Failed to persist message: {e}");
-        }
-
-        // Store in memory.
-        {
-            let mut history = self.history.write().await;
-            history.push(msg.clone());
-            // Trim if too long.
-            if history.len() > self.max_history {
-                let excess = history.len() - self.max_history;
-                history.drain(..excess);
-            }
         }
         // Broadcast to WebSocket clients.
         let _ = self.broadcast_tx.send(msg);
@@ -4448,17 +4419,6 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
                                                 let wipe_ch = if channel.is_empty() { humanity_protocol::chat_access::MAIN_CHANNEL.to_string() } else { channel.clone() };
                                                 match state_clone.db.wipe_channel_messages_in(&wipe_ch, crate::relay::storage::files::Folders::live()) {
                                                     Ok(count) => {
-                                                        // Clear in-memory history for this channel.
-                                                        {
-                                                            let mut history = state_clone.history.write().await;
-                                                            history.retain(|m| {
-                                                                if let RelayMessage::Chat { channel: ch, .. } = m {
-                                                                    ch != &wipe_ch
-                                                                } else {
-                                                                    true
-                                                                }
-                                                            });
-                                                        }
                                                         let sys = RelayMessage::System {
                                                             message: format!("💥 #{} history cleared by admin ({} messages).", wipe_ch, count),
                                                         };
@@ -4482,7 +4442,6 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
                                             } else {
                                                 match state_clone.db.wipe_messages_in(crate::relay::storage::files::Folders::live()) {
                                                     Ok(count) => {
-                                                        state_clone.history.write().await.clear();
                                                         let sys = RelayMessage::System {
                                                             message: format!("💥 All chat history cleared by admin ({} messages).", count),
                                                         };

@@ -10287,28 +10287,67 @@ he noticed the "2+ hour task".
 - **Fix**: `src/relay/relay.rs` sends the line after the peer list and the name.
 - **Held by**: `src/relay/features.rs` `the_unclaimed_notice_goes_to_the_signing_in_socket_only`.
 
-## BUG-612: the website's Settings says "Identity backed up" when nothing was backed up (OPEN, found 2026-12-21)
+## BUG-612: the desktop app loaded an open private group from nothing every 2 seconds, went on asking after the server said to wait, and emptied the group when a read failed (FIXED 2026-12-21, found 2026-12-20)
+
+- **Found by**: the bug lane, looking into the operator's empty website chat (BUG-590): in the minute before it, his desktop app at the same address had sent 153 signed group reads, 77 of them refused, which spent the address's allowance for the website too.
+- **Cause, four parts** (`src/gui/pages/chat.rs`, `src/gui/pages/chat/p2p_groups.rs`, whose loading half is `p2p_group_load.rs` since 2026-12-22, `src/net/api_v2.rs`):
+  1. **Every refresh was a full load.** `load_group_blocking` reads the message log, the roster, every epoch key and, for the creator's re-key, the group object (then the latest key and the roster again when this person is the creator): four to six signed reads every 2 seconds, with every epoch key opened again each time. The website reads two (`_p2pRefresh`).
+  2. **A 429 was an error like any other.** Its `Retry-After` was not read, so the app asked again 2 seconds later; the relay makes a held address's wait longer for each request sent during it (`src/relay/ip_limit.rs`).
+  3. **A failed read was taken as "nothing there".** `load_group_blocking` answered an empty log, an empty roster and no key for whatever it could not read, and `apply_group_load` put those in place of what the view had: the messages went, the names went, and sending said there was no key yet.
+  4. **An older key could come back.** A load on its way when the creator removed someone (`src/engine/group_report.rs` `removal_done`) put the key it had read in place of the new one, so until the next load the creator's messages went out under the key the person removed holds.
+- **Fix**: `api_v2::refresh_group_blocking`, two reads: the log, and the latest epoch key, which is opened and added when it is newer than those held (the website's `_adoptNewerEpoch`). `poll_open_group` does that every 2 seconds and a full load every 30, or at the next tick when the group list counts other members than the roster read, or after a new key. `GroupLoad`'s parts are `Option`s: what was not read is None and the view keeps what it has. A 429 holds every group read to that server until its `Retry-After` is over (`src/net/read_wait.rs`, 1 to 60 seconds, 5 without the header), the list of groups included, and nothing is sent meanwhile. A group that could not be read when it was opened says so (`chat.rows.group_read_failed`), where it read as a group without messages or without a key. Keys read are added to those held while the group is open, so an older one never takes a newer one's place. `docs/design/p2p-groups.md`, the status at the top.
+- **Held by**: `src/gui/pages/chat/p2p_group_load_tests.rs`, against a server on this machine's loopback address with really signed and sealed objects: `bug_612_an_open_group_is_refreshed_with_two_reads`, `bug_612_a_refresh_takes_up_a_new_group_key` (a key not sealed to this person changes nothing and does not make every refresh a full load), `bug_612_a_load_on_its_way_never_brings_an_older_group_key_back`, `bug_612_the_open_group_waits_as_long_as_the_server_asks` and `bug_612_a_failed_read_keeps_the_open_group`. Seen red, 2026-12-21, with each part of the fix switched off in turn: every refresh a full load ("then the log, and whether there is a newer key": epochs, group, members and messages asked), a newer key not taken up ("both keys open the log"), keys put in place of those held ("the next message is sent under the new key": 1, not 2), the 429 not noted ("the wait is kept") and an unread log taken as empty ("a failed refresh keeps the messages": none left).
+
+## BUG-613: in the desktop app a channel whose messages could not be read stood empty without a word (FIXED 2026-12-21, found 2026-12-20)
+
+- **Found by**: the bug lane, porting BUG-590 (the website's half of the same fault) to the desktop app, as that entry's last note says.
+- **Cause**: `src/gui/pages/chat/room_history.rs` `pump` wrote a failed read of the open room to the log and did nothing more. A room just opened then showed its welcome and "no messages yet" words, though it had messages; and a read refused with 429 was not made again until the room was opened again or the app reconnected.
+- **Fix**: the failure is kept for the open room (`RoomFailed`) and said at the top of its list, with the website's words and rules: refused for too many requests, how long the server asked to wait, no button, nothing sent to that server's conversation reads meanwhile (`src/net/read_wait.rs`, shared with private groups, BUG-612), and the room is read again by itself when the wait is over; any other failure with the server's own words, when it gave any, and Try again. A room that could not be read no longer says it has no messages.
+- **Held by**: `src/gui/pages/chat/room_failed_tests.rs`, through the real Chat page and pump against a server on this machine's loopback address: `bug_613_a_room_that_could_not_be_read_says_so` and `bug_613_a_room_refused_for_too_many_requests_loads_by_itself_after_the_wait`. Seen red, 2026-12-21, with the failure not kept ("the top says why", "it says the server asked to wait"), and with the read after the wait switched off (the room's post never came).
+
+## BUG-614: the relay kept the last 500 chat messages in memory and nothing ever read them, while its setting, max_history, told a server owner it limited something (FIXED 2026-12-21, found 2026-12-20)
+
+- **Found by**: the bug lane, reading `RelayState` while fixing BUG-580: a field written on every message and never read. The orchestrator queued it ("Either read it or remove it (KISS)"), and the operator chose: "Remove it here".
+- **Cause**: `RelayState.history` (src/relay/relay.rs) held the last `max_history` (500) chat messages. It was loaded from the database at start (`load_recent_messages`), pushed and trimmed on every message (`broadcast_and_store`), and emptied by /wipe and /wipe-all.
+  - **Nothing read it.** Every client reads a room from the database (`load_channel_page`, storage/channels.rs), and the live feed goes out through the broadcast channel.
+  - **It cost something.** A write lock on every message, up to 500 messages of memory, and a load of them at every start.
+  - **Its setting misled.** `max_history` in data/server-config.json, listed in the Admin map as a capacity setting, changed nothing a person could see.
+- **Fix (2026-12-21)**: the ring is gone. That covers the field, the setting and its default, the start-up load and `load_recent_messages`, the push in `broadcast_and_store`, and the two /wipe clears.
+  - The database is a message's one copy.
+  - The loader's only other users, two federation tests in src/relay/handlers/federation_phase3_tests.rs and tests/federation_two_relays.rs, now read each room through `load_channel_page`.
+  - The Admin map's capacity entries (data/admin/ops_registry.json) and docs/design/relay-architecture.md no longer name `max_history`.
+  - A server-config.json that still has the key is read as before: the relay reads its settings by name, and no longer asks for that one.
+- **Held by**: `relay::relay::wire_tests::bug_614_the_relay_keeps_no_second_copy_of_chat_in_memory` (src/relay/relay_wire_tests.rs). It checks that `RelayState` has no `history` field and the shipped config offers no `max_history`. A list nothing reads has no behaviour to test, so the test holds its absence. Red before the removal: "RelayState holds an in-memory copy of chat again". The two federation tests that read through the removed loader pass reading each room.
+
+## BUG-615: a test run renamed the repository's own home design while someone was editing it (FIXED 2026-12-21, found 2026-12-20)
+
+- **Found by**: the homestead lane, 2026-12-20: `data/homes/homestead.ron` in its worktree became `homestead.invalid-<time>.ron` while the file was mid-edit, during a test run. git then showed a tracked file deleted.
+- **Cause**: a home design or ship file that does not load is moved aside at once (`quarantine`, `crates/humanity-ship/src/ship_structure.rs`), so that a Save of the default never takes the place of a player's only copy. Many tests load the home design straight from the checkout's `data/`, and so do dev runs, so a file caught half-written was renamed under the person writing it.
+- **Fix**: inside a git checkout (the nearest folder above holding `.git`, a folder in a clone or a file in a worktree) a file that does not load stays where it is, and the log says so. A player's install folder is no checkout and moves the file aside as before. What the rename protected is now held by the Save itself, everywhere: `save_assembled` refuses to write over a design file that does not load, naming the file and the line, which also covers a file that stopped loading after the game had read it (the rename never did). `docs/design/home-and-ship-structure.md` 2.9.
+- **Held by**: `crates/humanity-ship/src/ship_structure.rs` `bug_615_a_broken_file_in_a_checkout_is_left_where_it_is` (a clone and a worktree in scratch folders, and the repository's own `data/` counted as in a checkout; seen red, 2026-12-20: "the checkout's broken home design was renamed (clone)") and `bug_615_a_save_never_writes_over_a_design_that_does_not_load` (seen red, 2026-12-22, without the check: it answered "Saved your home."). A scratch folder that is no checkout still moves the file aside: `an_unparseable_file_is_quarantined_not_left_to_be_clobbered`.
+
+## BUG-616: the website's Settings says "Identity backed up" when nothing was backed up (OPEN, found 2026-12-21)
 
 - **Found by**: the Chinese translation's second reader, reading what each line promises, then the code.
 - **What shows**: Settings > Security turns its red "Your identity is NOT backed up" into the green "Identity backed up. You have at least one backup method active. Your identity can be recovered if this browser's data is lost." once any one of three marks is in the browser: `hos_vault_v1` (a vault was made, with or without the phrase in it, and it is stored in this same browser), `hos_vault_seed_nudge_dismissed` (set by "Don't show again" on the vault's reminder as well as by Done on the phrase window), or `hos_key_protected`.
 - **Cause**: `web/pages/settings-app.js` `checkBackupStatus` ("assume backed up"). A person who only waved the reminder away, or only made a vault, is told they are safe; clearing the browser then loses the identity for good.
 - **Fix wanted**: green only for something that outlives the browser and was seen to happen: an encrypted backup file downloaded, or the phrase shown and a few of its words typed back. A vault counts only once it holds the phrase AND was synced or exported. Dismissing a reminder counts for nothing. Check what the desktop app says for the same person.
 
-## BUG-613: the website's wallet says "Staking transaction submitted!" and sends nothing (OPEN, found 2026-12-21)
+## BUG-617: the website's wallet says "Staking transaction submitted!" and sends nothing (OPEN, found 2026-12-21)
 
 - **Found by**: the Chinese translation, keying the wallet's words.
 - **What shows**: Wallet > Stake SOL, after its confirm, alerts "Staking transaction submitted! It may take a few minutes to activate." Nothing was sent: no money moves, and no stake ever appears.
 - **Cause**: `web/shared/wallet.js` `stakeSOL` only prepares (its own comment: "Returning the prepared data so the UI can confirm before sending"; `status: 'prepared'`); `web/pages/wallet-app.js` `window.stakeSOL` takes the answer for a sent transaction's hash.
 - **Fix wanted**: say it is not built yet (`wallet.stake_not_built`, as unstaking does) until the transaction is really made, signed and sent; then the words may come back, with its signature shown.
 
-## BUG-614: the Rules page tells a muted person to message an admin, and the server refuses that message (OPEN, found 2026-12-21)
+## BUG-618: the Rules page tells a muted person to message an admin, and the server refuses that message (OPEN, found 2026-12-21)
 
 - **Found by**: the Chinese translation's back-translation of the Rules page.
 - **What shows**: "If you can still connect (muted, kicked, or a message removed): message an admin directly and ask. You do not need anyone's permission to send that message." (`rules.appeal_connected`). A muted person who does is answered "You are muted and cannot send DMs."
 - **Cause**: `src/relay/handlers/msg_handlers.rs` refuses every direct message from a muted key, with no exception for the server's own admins and moderators.
 - **Fix wanted**: let a muted person write to the server's admins and moderators (rate limited like anyone), so an appeal has a way in; the promise on the page is the right one.
 
-## BUG-615: the website's "Protect Key" leaves the key readable without the passphrase (OPEN, found 2026-12-21)
+## BUG-619: the website's "Protect Key" leaves the key readable without the passphrase (OPEN, found 2026-12-21)
 
 - **Found by**: the second reading of the Chinese translation, which compared the words with the code. Checked by running `web/chat/crypto.js` with a made-up seed: after `wrapAndStoreKey`, `isKeyWrapped()` is true and the seed still reads straight out of `humanity_key_backup`.
 - **What showed**: "your private key in localStorage is encrypted with a passphrase. It is safe even if someone accesses your browser storage." and "Protected". Neither was true: anyone who can open the browser's storage (a shared computer, a malicious extension) could take the key, which is the whole account.
@@ -10318,7 +10357,7 @@ he noticed the "2+ hour task".
 - **The website's Settings, Security, had two more (words corrected the same day)**: a green "Protected" light under "Passphrase Lock" that turns on when a backup FILE is downloaded (`hos_key_protected`, set in `web/pages/settings-app.js`), and an "Auto-Lock Timer" that is saved (`auto-lock`) and read by nothing. Fix wanted: the light reads `isKeyWrapped()`, and the timer locks the key or goes away.
 - **Beside it**: the red "Your identity is not backed up" notice (`identity.backup.missing_notice`, `web/chat/app.js`) looks at three browser settings, not at whether the phrase was written down or a backup file downloaded, so people with a backup see it too.
 
-## BUG-616: the Studio shows a person's secret stream key to everyone as the stream's title (OPEN, found 2026-12-21)
+## BUG-620: the Studio shows a person's secret stream key to everyone as the stream's title (OPEN, found 2026-12-21)
 
 - **Found by**: the second reading of the Chinese translation, which compared the words with the code. Read in the code, not run.
 - **What happens**: on the Studio page, choose a platform other than HumanityOS Server (Twitch, say), type its stream key in the box the page then shows, and press Go Live. The app broadcasts the whole window to the HumanityOS server, with the key as the stream's title, which the server shows to everyone. Whoever has a stream key can stream as that person. The page said "Not broadcasting yet" and "do not send anything yet".

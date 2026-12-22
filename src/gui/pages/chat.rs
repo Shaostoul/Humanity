@@ -23,13 +23,19 @@ use humanity_core::i18n::{t, tf};
 // before the move, and the `pub(crate)` half keeps
 // `crate::gui::pages::chat::NAME` resolving for callers outside this page.
 
-/// Group list, load, post, invite, leave, disband, and the peer-to-peer
+/// The open private group: loaded, refreshed and put on the screen. See
+/// `chat/p2p_group_load.rs`.
+mod p2p_group_load;
+pub(crate) use p2p_group_load::spawn_group_load;
+use p2p_group_load::poll_open_group;
+
+/// Group list, post, invite, leave, disband, and the peer-to-peer
 /// signed-object traffic. See `chat/p2p_groups.rs`.
 mod p2p_groups;
 pub(crate) use p2p_groups::{
     drain_p2p_loaders, handle_p2p_group_obj,
     invite_to_group, join_group_with_ticket, leave_p2p_group, refresh_p2p_groups,
-    spawn_group_load, spawn_groups_list_refresh,
+    spawn_groups_list_refresh,
 };
 use p2p_groups::{
     disband_p2p_group, mint_and_copy_p2p_invite, send_p2p_group_message,
@@ -354,27 +360,7 @@ pub(crate) fn windows(ctx: &egui::Context, theme: &Theme, state: &mut GuiState, 
         }
     }
     if let Some(gid) = state.chat.chat_active_channel.strip_prefix("p2pgroup:").map(|s| s.to_string()) {
-        if state.chat.p2p_group_active_id != gid {
-            // Freshly switched to a group (e.g. via the URL/restore path) —
-            // kick off a loading fetch. The click handler already does this,
-            // but this covers any other way the active channel becomes a group.
-            if state.chat.p2p_group_loader.is_none() {
-                spawn_group_load(state, &gid, true);
-            }
-        } else {
-            // Periodic background reload of the open group (~2s) — picks up new
-            // messages, rekeys, and roster changes without blocking. (Native has
-            // no P2P push yet, so incoming arrives at this cadence; 2s keeps it
-            // from feeling chunky. My own sends echo instantly + are preserved
-            // across reloads, so a tighter poll can't blink them out.)
-            let due = state
-                .chat.p2p_group_last_fetch
-                .map(|t| t.elapsed().as_millis() >= 2000)
-                .unwrap_or(true);
-            if due && state.chat.p2p_group_loader.is_none() {
-                spawn_group_load(state, &gid, false);
-            }
-        }
+        poll_open_group(state, &gid);
         // Repaint so try_recv keeps draining even when the window is idle.
         ctx.request_repaint_after(std::time::Duration::from_millis(400));
     }

@@ -122,6 +122,8 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, activ
                 ui.add_space(8.0);
                 let words = if state.chat.p2p_group_loading {
                     humanity_core::i18n::t("chat.rows.group_loading")
+                } else if state.chat.p2p_group_read_failed {
+                    humanity_core::i18n::t("chat.rows.group_read_failed")
                 } else if state.chat.p2p_group_chat_epoch_key.is_none() {
                     humanity_core::i18n::t_marked("chat.rows.group_no_key")
                 } else {
@@ -147,11 +149,15 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, activ
                 } else {
                     humanity_core::i18n::t("chat.rows.room_empty")
                 };
-                ui.label(
-                    RichText::new(hint)
-                        .size(theme.font_size_body)
-                        .color(theme.text_muted()),
-                );
+                // A room whose read failed says so above (room_history.rs `draw_top`), not that it
+                // has no messages.
+                if state.chat.room_failed.is_none() {
+                    ui.label(
+                        RichText::new(hint)
+                            .size(theme.font_size_body)
+                            .color(theme.text_muted()),
+                    );
+                }
             }
         });
     }

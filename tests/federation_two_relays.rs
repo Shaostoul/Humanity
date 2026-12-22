@@ -115,9 +115,9 @@ async fn two_relays_handshake_chat_and_gossip() {
 
     let b_for_chat = b.clone();
     eventually("B persists the federated chat line", || {
-        b_for_chat.db.load_recent_messages(50)
-            .map(|msgs| {
-                msgs.iter().any(|m| matches!(m,
+        b_for_chat.db.load_channel_page("global", humanity_engine::relay::storage::Page::Newest, 50, 0)
+            .map(|page| {
+                page.messages.iter().any(|m| matches!(m,
                     humanity_engine::relay::relay::RelayMessage::FederatedChat { content, .. }
                         if content == "hello across servers"))
             })
@@ -134,9 +134,9 @@ async fn two_relays_handshake_chat_and_gossip() {
     federation::forward_to_federation(&b, "global", "bela-key", "Bela", "hello back the other way", now_ms + 5).await;
     let a_for_chat = a.clone();
     eventually("A persists the federated chat line from B (outbound-socket leg)", || {
-        a_for_chat.db.load_recent_messages(50)
-            .map(|msgs| {
-                msgs.iter().any(|m| matches!(m,
+        a_for_chat.db.load_channel_page("global", humanity_engine::relay::storage::Page::Newest, 50, 0)
+            .map(|page| {
+                page.messages.iter().any(|m| matches!(m,
                     humanity_engine::relay::relay::RelayMessage::FederatedChat { content, .. }
                         if content == "hello back the other way"))
             })

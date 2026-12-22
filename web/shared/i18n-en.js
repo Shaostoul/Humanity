@@ -486,6 +486,7 @@ window.HOS_I18N_EN = {
       "group_empty": "No messages yet. Your messages here are [[end-to-end encrypted|e2ee]] under the group key.",
       "group_loading": "Loading…",
       "group_no_key": "No [[epoch key|epoch_key]] yet. The group creator must open this group once to issue the first key, after that, everyone with an invite can read and write.",
+      "group_read_failed": "This group's messages could not be read just now. Trying again…",
       "picture_hint": "Opens this picture larger.",
       "pin_message_hint": "Pins this message, so it can be found again in this channel's pinned messages.",
       "quote_reply_hint": "Starts your reply to this message, with a short quote of it above your words.",
