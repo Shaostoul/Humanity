@@ -291,7 +291,8 @@ fn the_system_follows_the_game_clock_and_the_save_keeps_it() {
 /// Two games on one clock read the same air with nothing sent between them: one there for two
 /// months, stepped at whatever moments its frames fell and nudged back a little by each word of the
 /// server's clock; one that joins at the end; and one whose own clock stood at the start of its first
-/// day until the server's moved it.
+/// day until the server's moved it. Seen red 2026-12-22 with every small step back starting the ring
+/// over (`NUDGE_BACK_D` 0): "the one who joined: 386.30 and 387.62 ppm".
 #[test]
 fn two_players_on_one_clock_agree() {
     let m = model();
@@ -320,9 +321,107 @@ fn two_players_on_one_clock_agree() {
     }
 }
 
+fn event(kind: &str, began: f64, mended: Option<f64>) -> AirEvent {
+    AirEvent { kind: kind.to_string(), ring: HOME_RING, began, mended }
+}
+
+/// WHAT CAN FAIL IS THE DATA'S (the design's 12.11): every kind of failure in air.ron takes what it
+/// says from the moment it begins, only on its own ring, and gives it back once mended: at once, or
+/// a little each day. Seen red 2026-12-22 with a mended crop back at once: "crop_failure half way
+/// back: 1".
+#[test]
+fn every_kind_of_failure_takes_what_it_says_and_gives_it_back() {
+    let m = model();
+    assert!(m.data.failures.len() >= 5, "{:?}", m.data.failures);
+    for kind in &m.data.failures {
+        let left = |w: &Working| match &kind.takes {
+            Takes::Lamps => w.lights,
+            Takes::Condensers => w.condensers,
+            Takes::Scrubbers => w.scrubbers,
+            Takes::Plants(id) => w.plants.get(id).copied().unwrap_or(1.0),
+            Takes::Animals(id) => w.animals.get(id).copied().unwrap_or(1.0),
+        };
+        let events = [event(&kind.id, 10.0, Some(20.0))];
+        let at = |day: f64| left(&m.working_at(&events, HOME_RING, day));
+        assert_eq!(at(9.99), 1.0, "{} before it begins", kind.id);
+        for day in [10.0, 19.99] {
+            assert!((at(day) - (1.0 - kind.lost)).abs() < 1e-9, "{} on day {day}: {}", kind.id, at(day));
+        }
+        let half = at(20.0 + kind.back_days / 2.0);
+        let should = if kind.back_days > 0.0 { 1.0 - kind.lost / 2.0 } else { 1.0 };
+        assert!((half - should).abs() < 1e-9, "{} half way back: {half}", kind.id);
+        assert_eq!(m.working_at(&events, HOME_RING, 20.0 + kind.back_days), Working::default(), "{} all back", kind.id);
+        assert_eq!(m.working_at(&events, HOME_RING + 1, 15.0), Working::default(), "{}: another ring's", kind.id);
+    }
+    // Of two failures of one thing the worse counts.
+    let two = [event("crop_failure", 0.0, Some(0.0)), event("crop_failure", 30.0, None)];
+    assert_eq!(m.working_at(&two, HOME_RING, 40.0).plants["garden_beds"], 0.0);
+}
+
+/// ONE WHO JOINS LATE AGREES WITH ONE WHO STAYED, through a failure and its mending, and the other
+/// ring never knew of it. Seen red 2026-12-22 with the one who joins starting a month back, whatever
+/// failed before that: "ring 0: 1049.88 and 455.70 ppm".
+#[test]
+fn a_failure_is_the_same_for_one_who_stayed_and_one_who_joined() {
+    let m = model();
+    let (mut stayed, mut joined) = (ShipAir::default(), ShipAir::default());
+    let mut now = 100.3;
+    while now < 160.0 {
+        if now >= 110.4 {
+            stayed.set_events(vec![event("lamps_out", 110.4, (now >= 135.2).then_some(135.2))]);
+        }
+        m.advance(&mut stayed, now);
+        now += 0.0137;
+    }
+    joined.set_events(stayed.events.clone());
+    for ship in [&mut stayed, &mut joined] {
+        m.advance(ship, 160.0);
+    }
+    assert_eq!(stayed.at_day, joined.at_day);
+    for (i, (a, b)) in stayed.rings.iter().zip(&joined.rings).enumerate() {
+        let (pa, pb) = (m.co2_ppm(a), m.co2_ppm(b));
+        println!("ring {i}: {pa:.2} and {pb:.2} ppm");
+        assert!((pa / pb - 1.0).abs() < 1e-3, "ring {i}: {pa:.2} and {pb:.2} ppm");
+        assert!((m.o2_pct(a) - m.o2_pct(b)).abs() < 1e-3, "ring {i}: {:.4} and {:.4}% oxygen", m.o2_pct(a), m.o2_pct(b));
+    }
+    let (dark, other) = (m.co2_ppm(&stayed.rings[HOME_RING]), m.co2_ppm(&stayed.rings[HOME_RING + 1]));
+    assert!(dark > other + 200.0, "25 dark days leave {dark:.0} ppm where the other ring has {other:.0}");
+}
+
+/// A CROP FAILURE AND A LOST FLOCK MOVE THE AIR, against the ring where nothing failed: dead beds
+/// catch nothing, so the carbon dioxide rises until the new crop is up; dead hens breathe nothing,
+/// so it falls. Long after, the event is dropped and the air goes on from where it was. Seen red
+/// 2026-12-22 with the crop back at once when mended: "[0.0, 7.8, 2.0]" ppm over the untouched ring.
+#[test]
+fn a_crop_failure_and_a_lost_flock_move_the_air() {
+    let m = model();
+    let over = |kind: &str, days: &[f64]| {
+        let mut ship = ShipAir::default();
+        ship.set_events(vec![event(kind, 40.0, Some(41.0))]);
+        let gaps: Vec<f64> = days
+            .iter()
+            .map(|d| {
+                m.advance(&mut ship, 40.0 + d);
+                m.co2_ppm(&ship.rings[HOME_RING]) - m.co2_ppm(&ship.rings[HOME_RING + 1])
+            })
+            .collect();
+        println!("{kind}: {gaps:.1?} ppm over the other ring, {days:?} days on");
+        (gaps, ship.events.len())
+    };
+    let (crop, _) = over("crop_failure", &[0.0, 5.0, 20.0]);
+    assert!(crop[0].abs() < 0.01 && crop[1] > 5.0 && crop[2] > crop[1], "{crop:.1?}");
+    let (flock, _) = over("flock_lost", &[0.0, 30.0, 100.0]);
+    assert!(flock[0].abs() < 0.01 && flock[1] < -1.0 && flock[2] < 0.0, "{flock:.1?}");
+    // Mended on day 41 and all back 80 days later: a year after that it is gone from the list.
+    let (gaps, left) = over("crop_failure", &[1.0 + 80.0 + 364.9, 1.0 + 80.0 + 365.1]);
+    assert_eq!(left, 0, "the event is still kept");
+    assert!((gaps[0] - gaps[1]).abs() < 0.5, "the air jumped when the event was dropped: {gaps:.2?}");
+}
+
 /// What the Colony page's card is told: a ring with nothing wrong is good, and what its plants take
 /// in is what the rest give back; one in the dark is worth watching at once, says why and when the
-/// next line comes, and is harming people when it passes that one.
+/// next line comes, and is harming people when it passes that one. Seen red 2026-12-22 with a failing
+/// ring never worth watching: "left: (good, lights), right: (watch, lights)".
 #[test]
 fn the_status_says_how_the_ring_stands_and_what_comes_next() {
     let r = Run::new(Working::default());
@@ -363,7 +462,8 @@ fn the_status_says_how_the_ring_stands_and_what_comes_next() {
 }
 
 /// Every key the card can be sent has its words. (Read from the file: the server's build has no
-/// `humanity_core::i18n`.)
+/// `humanity_core::i18n`.) Seen red 2026-12-22 with one key misspelled: "data/i18n/en.json has no
+/// ship_air.reason.damp_unwritten".
 #[test]
 fn every_key_the_status_can_carry_has_words() {
     let text = std::fs::read_to_string(data_dir().join("i18n/en.json")).expect("data/i18n/en.json");
@@ -374,7 +474,8 @@ fn every_key_the_status_can_carry_has_words() {
     }
 }
 
-/// In the game: no reading before the first step, then one that moves with the air.
+/// In the game: no reading before the first step, then one that moves with the air. Seen red
+/// 2026-12-22 with nothing published: "the first step reads the air".
 #[test]
 fn the_status_is_there_once_the_air_is() {
     let mut data = DataStore::new();

@@ -131,6 +131,9 @@ pub struct LifeSupportData {
     pub scrubber_setpoint_ppm: f64,
     pub scrubber_rated_ppm: f64,
     pub leak_kg_per_day_per_module: f64,
+    /// The house's steady airing into the ring, m3 an hour, in a home that stands open under the
+    /// ship's roof.
+    pub airing_m3_h: f64,
     /// Every listed plant's exchange and the median for the rest, worked out
     /// once when the data is read (`parse`): the crop loop asks for one per
     /// growing crop, twice a tick, a few thousand times in a full garden.
@@ -612,6 +615,9 @@ pub struct HomeInputs {
     pub animals: Breath,
     /// The home's modules for the leak (its rooms).
     pub modules: f64,
+    /// The ring's air, when the home stands open under the ship's roof (2026-12-22): it airs into
+    /// that, and leaks nothing overboard, and what the grow rooms gave off went there and not here.
+    pub ring: Option<crate::ship_air::RingGases>,
     /// Grams of vapour and of carbon dioxide the grow rooms passed to it over
     /// the step (their leakage and fans), and litres a day breathed out by
     /// crops standing in its own air, with their uptake at the reference
@@ -633,7 +639,7 @@ pub struct HomeInputs {
 }
 
 /// Step the home's own air `hours` game hours: vapour (sources: the rooms'
-/// exhaust, its crops, the people; sinks: its air handlers, the leak), carbon
+/// exhaust, its crops, the people; sinks: its air handlers, the leak, the airing), carbon
 /// dioxide (sources: the rooms, the people, the animals; sinks: its crops, its
 /// scrubbers, the leak) and oxygen (the crops' out, the people's, the animals'
 /// and the mushrooms' in, the leak). Sets its machines' draw and returns their condensate. Its water goes
@@ -654,9 +660,12 @@ pub fn step_home(
     let t = inp.temp_c;
     let sat = hd.vapour_at(1.0, t);
     let breath = ld.breath(inp.kcal_per_day).plus(inp.animals);
-    // The leak overboard, a share of the air an hour.
-    let leak_kg_day = ld.leak_kg_per_day_per_module.max(0.0) * inp.modules.max(0.0);
+    // The leak overboard, a share of the air an hour. A home open to the ring has none of its
+    // own (the ring round it leaks); it airs into the ring instead, swapping air for air.
+    let leak_kg_day = if inp.ring.is_some() { 0.0 } else { ld.leak_kg_per_day_per_module.max(0.0) * inp.modules.max(0.0) };
     let f_leak = leak_kg_day / (air_kg_m3(hd, t) * v) / 24.0;
+    let f_air = if inp.ring.is_some() { ld.airing_m3_h.max(0.0) / v } else { 0.0 };
+    let ring = inp.ring.unwrap_or_default();
     // What each source adds an hour, per m3.
     let h = hours.max(0.0);
     let per_h = |g_day: f64| g_day / 24.0 / v;
@@ -666,21 +675,22 @@ pub fn step_home(
     let hq: f64 = handlers.iter().filter(|u| u.powered).map(|u| u.capacity).sum();
     let a_max = hq / v;
     let set_v = ld.home_setpoint_rh.clamp(0.0, 1.0) * sat;
-    let leak = [(f_leak, 0.0)];
-    let slice_v = Slice { source: s_v, sinks: &leak, hours: h, ceiling: sat };
+    let outs_v = [(f_leak, 0.0), (f_air, ring.vapour_g_m3)];
+    let slice_v = Slice { source: s_v, sinks: &outs_v, hours: h, ceiling: sat };
     let share_v = pull_share(state.vapour_g_m3, set_v, a_max, v_coil, &slice_v);
     // What a handler the electrical sim has shed would run at with power:
     // its request (2026-09-27), the controller's share with every unit.
     let a_all = handlers.iter().map(|u| u.capacity).sum::<f64>() / v;
     let share_v_req = pull_share(state.vapour_g_m3, set_v, a_all, v_coil, &slice_v);
     let a = share_v * a_max;
-    let rv = relax(state.vapour_g_m3, s_v, &[(a, v_coil), (f_leak, 0.0)], h, sat);
+    let rv = relax(state.vapour_g_m3, s_v, &[(a, v_coil), (f_leak, 0.0), (f_air, ring.vapour_g_m3)], h, sat);
     let condensed_g = rv.to_sink(a, v_coil, h) * v;
     let leaked_v_g = rv.to_sink(f_leak, 0.0, h) * v;
     state.ledger.breathed_l += inp.breathed_l_day * h / 24.0;
     state.ledger.people_l += breath.water_g_day * h / 24.0 / 1000.0;
     state.ledger.condensed_l += condensed_g / 1000.0;
     state.ledger.leaked_l += leaked_v_g / 1000.0;
+    state.ledger.aired_l += rv.to_sink(f_air, ring.vapour_g_m3, h) * v / 1000.0;
     state.ledger.surface_l += rv.over * v / 1000.0;
     // A negative share of the source cannot occur for vapour; `short` is only
     // a start below zero.
@@ -714,12 +724,13 @@ pub fn step_home(
     let sc_g_h: f64 = scrubbers.iter().filter(|u| u.powered).map(|u| u.capacity * 1000.0 / 24.0).sum();
     let b_max = sc_g_h / rated_g_m3 / v;
     let set_c = co2_g_m3(hd, ld.scrubber_setpoint_ppm, t);
-    let slice_c = Slice { source: s_c, sinks: &leak, hours: h, ceiling: f64::INFINITY };
+    let outs_c = [(f_leak, 0.0), (f_air, ring.co2_g_m3)];
+    let slice_c = Slice { source: s_c, sinks: &outs_c, hours: h, ceiling: f64::INFINITY };
     let share_c = pull_share(state.co2_g_m3, set_c, b_max, 0.0, &slice_c);
     let b_all = scrubbers.iter().map(|u| u.capacity * 1000.0 / 24.0).sum::<f64>() / rated_g_m3 / v;
     let share_c_req = pull_share(state.co2_g_m3, set_c, b_all, 0.0, &slice_c);
     let b = share_c * b_max;
-    let rc = relax(state.co2_g_m3, s_c, &[(b, 0.0), (f_leak, 0.0)], h, f64::INFINITY);
+    let rc = relax(state.co2_g_m3, s_c, &[(b, 0.0), (f_leak, 0.0), (f_air, ring.co2_g_m3)], h, f64::INFINITY);
     let taken_home_g = uptake_g_h * h - rc.short * v;
     state.co2_g_m3 = rc.x;
     state.scrubber = share_c;
@@ -735,12 +746,12 @@ pub fn step_home(
     }
 
     // Oxygen: the crops' own (its share of what they could fix that they did)
-    // and the rooms', less the people's and the mushrooms', less the leak.
+    // and the rooms', less the people's and the mushrooms', less the leak and the airing.
     let fixed_share = if uptake_g_h * h > 0.0 { (taken_home_g / (uptake_g_h * h)).clamp(0.0, 1.0) } else { 0.0 };
     let o2_home_g = inp.photo_o2_g_day / 24.0 * ld.co2_factor(ppm0) * h * fixed_share;
-    let o2_in = o2_home_g + inp.o2_made_g - inp.o2_used_g - breath.o2_g_day / 24.0 * h;
-    let o2_leak = state.o2_g_m3 * (1.0 - crate::det_math::exp(-f_leak * h));
-    state.o2_g_m3 = (state.o2_g_m3 + o2_in / v - o2_leak).max(0.0);
+    let rooms_o2 = if inp.ring.is_some() { 0.0 } else { inp.o2_made_g - inp.o2_used_g };
+    let s_o = from_rooms(o2_home_g + rooms_o2) - breath.o2_g_day / 24.0 / v;
+    state.o2_g_m3 = relax(state.o2_g_m3, s_o, &[(f_leak, 0.0), (f_air, ring.o2_g_m3)], h, f64::INFINITY).x;
 
     // The day's loops, for the panel.
     if h > 0.0 {

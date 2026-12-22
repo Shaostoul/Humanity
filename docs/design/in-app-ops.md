@@ -267,7 +267,9 @@ every member's app checks it against the organisation's own roles; the run endpo
 (`runs_here()` is false) and both apps' "Every admin action" lists say where they run. Held by
 `every_organisation_change_is_a_registry_action_that_runs_on_the_device`.
 
-**Runs here today (24):** `alerts.list/add/update/set_enabled/remove/test`,
+**Runs here today (35, counted 2026-12-22):** `air.list/fail/mend` (drills in the ship's air,
+ship-life-support.md 12.11), `alerts.list/add/update/set_enabled/remove/test`,
+`channels.list/access/length`, `flood.status/attack/limits/allowance`, `operator.set`,
 `federation.list/add/add_key/trust/pause/resume/recheck/remove/connect/channel`,
 `log.recent`, and `members.kick/mute/unmute/ban/unban/mod/unmod` (the very
 function the chat commands run, `handle_mod_command`, so its own checks hold).

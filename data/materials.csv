@@ -45,7 +45,7 @@ aluminum,Aluminum,metal,2700,300,237.0,2.8,0.30,4,false,Lightweight nonferrous m
 copper,Copper,metal,8960,220,401.0,3.0,0.35,5,false,Conductive reddish metal
 brass,Brass,metal,8500,350,109.0,3.5,0.25,7,false,Copper-zinc alloy
 bronze,Bronze,metal,8800,310,26.0,3.5,0.20,8,false,Copper-tin alloy
-titanium,Titanium,metal,4500,900,22.0,6.0,0.15,25,false,Strong lightweight refractory metal
+titanium,Titanium,metal,4500,900,22.0,6.0,0.15,25,false,Strong light metal that resists corrosion
 nickel,Nickel,metal,8900,380,91.0,4.0,0.20,12,false,Corrosion-resistant ferromagnetic metal
 cobalt,Cobalt,metal,8900,760,100.0,5.0,0.15,30,false,Hard magnetic transition metal
 tungsten,Tungsten,metal,19300,1500,173.0,9.0,0.05,20,false,Extremely hard refractory metal
@@ -67,7 +67,7 @@ enameled_steel,Enameled Steel,metal,7800,300,50.0,5.5,0.10,5,false,Steel fused w
 oak,Oak,wood,750,100,0.17,4.0,0.30,4,true,Dense hardwood for furniture
 pine,Pine,wood,510,40,0.12,2.0,0.40,2,true,Common softwood for construction
 maple,Maple,wood,700,110,0.16,4.0,0.30,5,true,Hard fine-grained deciduous wood
-birch,Birch,wood,650,85,0.14,3.5,0.35,3,true,Light hardwood with smooth bark
+birch,Birch,wood,650,85,0.14,3.5,0.35,3,true,Pale hardwood with smooth bark
 walnut,Walnut,wood,670,120,0.13,4.0,0.25,8,true,Dark decorative hardwood
 cedar,Cedar,wood,380,50,0.11,2.0,0.35,6,true,Aromatic rot-resistant softwood
 mahogany,Mahogany,wood,550,80,0.13,3.5,0.30,12,true,Premium tropical hardwood

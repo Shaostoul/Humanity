@@ -38,7 +38,7 @@
         (action: "Open / close chat", keys: "{open_chat}"),
         (action: "Talk in a call (push to talk; Settings > Audio)", keys: "{push_to_talk} (hold)"),
         (action: "Menu / back", keys: "{menu_back}"),
-        (action: "Peek through walls (hold)", keys: "{reveal_peek} (hold)"),
+        (action: "Reveal labels (hold)", keys: "{reveal_peek} (hold)"),
         (action: "Free the cursor (hold)", keys: "{free_cursor} (hold)"),
         (action: "Change these keys", keys: "Settings > Controls, or your key file"),
         (action: "Font size larger / smaller / back to 100% (Settings > Appearance)", keys: "{font_larger} / {font_smaller} / {font_reset}"),

@@ -246,6 +246,21 @@ Each line is written the way a player would hear it; the release notes and
 - Agartha, the story's planet, is built at its decided size: 4 Earth widths at 1.5 g, with a desert.
 - Settings' attack test pulse works, and an attack seen while a page is open glows the screen's edges.
 
+### v0.1596.0 (22 December 2026)
+
+- HumanityOS speaks Simplified Chinese in both apps: the chat, Settings, the tools, the safety screens, and every item, recipe, plant, creature and quest in the game. An AI translated it and other AI readers checked it; where the two disagree, the English counts.
+- With the four corners (the website's own bar on a computer, and a choice under Settings, Top bar, in the desktop app), every page is a button in its corner, and a corner opens its own page: Life opens Profile, System opens Settings, Play opens Avatar and Society opens Humanity. Pages that belong together share a button, 27 instead of 45.
+- Nearly every page of the website now looks like the desktop app, and its Download page starts with your own device.
+- The ship runs much faster on foot: looking up from the grass, a frame took 11 ms of the graphics card's time where it took 35, measured on one PC.
+- Across the ring you see its homes, gardens and streets, with their lamps lit at night, and the trees of every garden down the row stand up to 600 m away.
+- The homes have a new roof of glass vaults, and the first ring's front wall is glass with a promenade along it.
+- Each ring keeps a real balance of oxygen and carbon dioxide between its plants, soil, people, animals and machines.
+- The Map takes you by lift and by stair, and Guide me leads you there with a ring and a thin line on the floor.
+- Colony starts with Earth and the mothership, and shows 38 goods with their real prices and yearly production, each read at its source.
+- Metal, plastic, rubber, glass and wire are counted by weight, and every recipe takes in at least what it makes.
+- The words about canning, dried beans, cassava, rehydration salts and wounds were checked against official sources and corrected.
+- Voice rooms follow their channel's reading rule.
+
 ### Next release
 
 

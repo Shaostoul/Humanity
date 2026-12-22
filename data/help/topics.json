@@ -427,7 +427,7 @@
       "title": "The Ops page",
       "body": [
         "Ops is a website page for server owners and developers. It shows how the app is running and where each server action lives.",
-        "The Admin map lists every action a server owner can take, grouped by where you do it: in the HumanityOS app, as a chat /command, in a config file, or in the server's shell. If an action is not under the shell, you never need a terminal for it. The desktop app shows the same map in Server Settings.",
+        "The Admin map lists every action a server owner can take, grouped by where you do it: in the HumanityOS app, as a chat /command, in a config file, or in the server's shell. The last two are done on the server machine itself; the others never need a terminal. The desktop app shows the same map in Server Settings.",
         "At the top is what this server and your browser are: the website's version, the server's own build, whether it answers and how many are online, how long it has been running, your browser and your screen. Copy puts it all in one paste, for a report.",
         "The rest is for people building HumanityOS: the developer commands (the just recipes) with what each one does."
       ]

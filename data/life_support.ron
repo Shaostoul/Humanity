@@ -293,4 +293,16 @@
     // has to bring in (data/self_sufficiency/cannot_close.ron, raw chemistry inputs). The
     // air's density is FAO-56's P / (R T) with dry air's 287 J/(kg K).
     leak_kg_per_day_per_module: 0.02,
+
+    // -- AIRING: THE HOUSE OF A HOME THAT STANDS OPEN UNDER THE SHIP'S ROOF -------------
+    //
+    // The homestead's garden, grass and coop have no roof of their own: the ring's air blows
+    // through them, its greenhouses leak into it, and its house airs into it, day and night, at
+    // this many m3 an hour. Such a home loses nothing overboard itself (the leak above is a sealed
+    // home's); the ring's own air is data/ship/air.ron.
+    //
+    // 47 m3 an hour is ASHRAE 62.2 for a 40 m2 house with one bedroom, "Q fan = 0.03A floor + 7.5
+    // (BR + 1)" in cubic feet a minute and square feet (docs/design/minimum-home.md 6.1): 0.03 x
+    // 431 + 7.5 x 2 = 27.9 cubic feet a minute.
+    airing_m3_h: 47.0,
 )

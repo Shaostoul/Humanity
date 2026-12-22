@@ -457,6 +457,9 @@ pub struct GrowRoom {
     /// What breathes is only the fungus actually planted in it, at each
     /// species' rate (`AirStep::fungi`, 2026-09-27).
     pub substrate_kg: f64,
+    /// A room of the home under no lid of its own (the homestead's garden, grass and coop,
+    /// 2026-12-22): the ring's air blows through it, so it keeps none of its own.
+    pub open: bool,
 }
 
 impl GrowRoom {
@@ -483,19 +486,19 @@ pub fn register(data_store: &mut DataStore) {
     data_store.insert(ROOMS_KEY, Mutex::new(Vec::<GrowRoom>::new()));
 }
 
-/// Publish the home's rooms as (id, display name, min, max), from the
-/// engine's room bounds. Called every frame; it only rebuilds the list when a
-/// room changed.
+/// Publish the home's rooms as (id, display name, min, max, open to the ring),
+/// from the engine's room bounds. Called every frame; it only rebuilds the list
+/// when a room changed.
 pub fn publish_rooms<'a, I>(data: &DataStore, rooms: I)
 where
-    I: Iterator<Item = (&'a str, &'a str, [f32; 3], [f32; 3])> + Clone,
+    I: Iterator<Item = (&'a str, &'a str, [f32; 3], [f32; 3], bool)> + Clone,
 {
     let Some(Ok(mut v)) = data.get::<Mutex<Vec<GrowRoom>>>(ROOMS_KEY).map(|m| m.lock()) else { return };
     let same = v.len() == rooms.clone().count()
-        && v.iter().zip(rooms.clone()).all(|(a, (id, name, min, max))| a.id == id && a.name == room_name(id, name) && a.min == min && a.max == max);
+        && v.iter().zip(rooms.clone()).all(|(a, (id, name, min, max, open))| a.id == id && a.name == room_name(id, name) && a.min == min && a.max == max && a.open == open);
     if !same {
         *v = rooms
-            .map(|(id, name, min, max)| GrowRoom { id: id.to_string(), name: room_name(id, name), min, max, air_changes_per_hour: None, substrate_kg: 0.0 })
+            .map(|(id, name, min, max, open)| GrowRoom { id: id.to_string(), name: room_name(id, name), min, max, air_changes_per_hour: None, substrate_kg: 0.0, open })
             .collect();
     }
 }
@@ -503,10 +506,20 @@ where
 /// Publish the engine's rooms (`RoomTypeRegistry::room_bounds`) as the grow rooms'
 /// boxes: lib.rs every frame, and the life-support tests that measure the
 /// shipped homes' air, through this one call so the two cannot drift
-/// (2026-10-21: the tests had built the boxes from the zones).
+/// (2026-10-21: the tests had built the boxes from the zones). `air` is whose air
+/// each place breathes: a room of a home that stands open under the ship's roof,
+/// under no lid of the home's own, is open to the ring (2026-12-22,
+/// docs/design/ship-life-support.md 12.9).
 #[cfg(feature = "native")]
-pub fn publish_room_bounds(data: &DataStore, rooms: &[humanity_ship::room_types::RoomBounds]) {
-    publish_rooms(data, rooms.iter().map(|r| (r.id.as_str(), r.display_name.as_str(), r.min.to_array(), r.max.to_array())));
+pub fn publish_room_bounds(data: &DataStore, rooms: &[humanity_ship::room_types::RoomBounds], air: Option<&humanity_ship::ship_space::AirSpaces>) {
+    use humanity_ship::ship_space::AirAt;
+    let open = |r: &humanity_ship::room_types::RoomBounds| {
+        air.is_some_and(|a| {
+            let middle = (r.min + r.max) * 0.5;
+            a.home_open && is_home_room(&r.id) && a.at(glam::Vec3::new(middle.x, r.min.y + 1.0, middle.z)) != AirAt::OwnHome
+        })
+    };
+    publish_rooms(data, rooms.iter().map(|r| (r.id.as_str(), r.display_name.as_str(), r.min.to_array(), r.max.to_array(), open(r))));
 }
 
 /// Is a published room one of the player's own home's? `ShipStructure::generate_meshes` names
@@ -570,8 +583,14 @@ pub struct AirMap {
     pub home_volume_m3: f64,
     pub home_kcal: f64,
     /// What the home's animals breathe a day (2026-12-21, `animal_care::herd_breath`).
+    /// None of it in a home open to the ring: they live in its open rooms.
     pub home_animals: life_support::Breath,
     pub modules: f64,
+    /// The ring's air, when the home stands open under the ship's roof (2026-12-22,
+    /// docs/design/ship-life-support.md 12.9): its garden is that air, its
+    /// greenhouses leak into it, and its house airs into it. None for a sealed
+    /// home, whose rooms leak into the home's own air.
+    pub ring: Option<crate::ship_air::RingGases>,
 }
 
 /// The rooms' layout an `AirMap` reads the air through (2026-10-31, docs/design/sim-frame-cost.md,
@@ -594,6 +613,8 @@ pub struct AirLayout {
     grow_m3: f64,
     /// The home's own rooms, counted as modules for its leak.
     modules: f64,
+    /// Some of the home stands open under the ship's roof.
+    open: bool,
     /// What it was worked out from (`key_now`).
     pub key: u64,
 }
@@ -639,13 +660,20 @@ impl AirLayout {
                 }
             }
         }
+        // The rooms open to the ring, whatever stands in them (a stove, a lone tent).
+        for r in boxes.iter().filter(|r| r.open) {
+            add(&mut rooms, &mut parent, r.clone(), None);
+        }
+        let open = boxes.iter().any(|r| r.open);
         // The grow rooms that keep their own air (tents stand inside rooms and are not counted),
         // and the home's own rooms as modules for the leak (the home's, not every room of the
-        // ship the engine publishes: 2026-10-21).
-        let grow_m3: f64 = (0..rooms.len()).filter(|i| parent[*i].is_none()).map(|i| rooms[i].volume_m3()).sum();
+        // ship the engine publishes: 2026-10-21). Only rooms the home's air was measured with:
+        // not an open one, and not the pod's workshop below it (2026-12-22).
+        let keeps_its_own = |i: &usize| parent[*i].is_none() && !rooms[*i].open && is_home_room(&rooms[*i].id);
+        let grow_m3: f64 = (0..rooms.len()).filter(keeps_its_own).map(|i| rooms[i].volume_m3()).sum();
         let modules = (boxes.iter().filter(|r| is_home_room(&r.id)).count() as f64).max(1.0);
         let key = Self::key_of(data, &boxes);
-        Self { rooms: std::sync::Arc::new(rooms), parent: std::sync::Arc::new(parent), area_room: std::sync::Arc::new(area_room), grow_m3, modules, key }
+        Self { rooms: std::sync::Arc::new(rooms), parent: std::sync::Arc::new(parent), area_room: std::sync::Arc::new(area_room), grow_m3, modules, open, key }
     }
 
     /// The key of the layout `new` would work out now.
@@ -669,6 +697,7 @@ impl AirLayout {
             r.max.map(f32::to_bits).hash(&mut h);
             r.air_changes_per_hour.map(f64::to_bits).hash(&mut h);
             r.substrate_kg.to_bits().hash(&mut h);
+            r.open.hash(&mut h);
         }
         h.finish()
     }
@@ -717,7 +746,12 @@ impl AirMap {
         map.home_co2 = f64::from(atmo.gas_percent("CO2")).max(0.0) / 100.0
             * crate::life_support::pure_g_m3(d, d.co2_molar_mass, map.home_temp_c);
         map.home_kcal = f64::from(kcal).max(0.0);
-        map.home_animals = crate::animal_care::herd_breath(world, data);
+        if layout.open {
+            map.ring = crate::ship_air::ring_gases(data, crate::ship_air::HOME_RING);
+        }
+        if map.ring.is_none() {
+            map.home_animals = crate::animal_care::herd_breath(world, data);
+        }
         if let Some(ld) = data.get::<LifeSupportData>(life_support::DATA_KEY) {
             map.home_o2 = f64::from(atmo.gas_percent("O2")).max(0.0) / 100.0
                 * life_support::pure_g_m3(d, ld.o2_molar_mass, map.home_temp_c);
@@ -756,14 +790,24 @@ impl AirMap {
 
 
     /// The vapour, g/m3, of the air room `i` exchanges with: its parent
-    /// room's, or the home's.
+    /// room's, or the home's (the ring's, round a home open to it).
     fn outside(&self, i: usize, state: &HashMap<String, RoomAir>) -> f64 {
         self.parent
             .get(i)
             .copied()
             .flatten()
             .and_then(|p| state.get(&self.rooms[p].id))
-            .map_or(self.home_vapour, |a| a.vapour_g_m3)
+            .map_or(self.ring.map_or(self.home_vapour, |r| r.vapour_g_m3), |a| a.vapour_g_m3)
+    }
+
+    /// The air changes an hour `room` leaks by itself (`HumidityData::leak_air_changes_per_hour`).
+    /// In a home open to the ring a room meets that air on every side and overhead, so its whole box
+    /// leaks, not only the storey it shares with the home's own air.
+    fn leak_per_hour(&self, d: &HumidityData, room: &GrowRoom) -> f64 {
+        match (&self.ring, room.air_changes_per_hour) {
+            (Some(_), None) => d.base_air_changes_per_hour.max(0.0),
+            _ => d.leak_air_changes_per_hour(room),
+        }
     }
 
     /// Is room `i` a room of the home (not a tent inside one)?
@@ -868,6 +912,7 @@ fn tent_box(d: &HumidityData, p: &GrowPlot, e: &crate::grow_machines::Enclosure)
         max: [p.pos[0] + w / 2.0, p.pos[1] + h, p.pos[2] + dz / 2.0],
         air_changes_per_hour: None,
         substrate_kg: f64::from(e.substrate_kg.max(0.0)),
+        open: false,
     };
     room.air_changes_per_hour = Some(d.tent_fresh_air_m3_h(f64::from(e.substrate_kg)) / room.volume_m3().max(1e-6));
     room
@@ -1187,7 +1232,12 @@ pub fn step_rooms(
     let (mut home_heat_duty, mut home_heat_req) = (0.0f64, 0.0f64);
     for slice in 0..slices {
         let last = slice + 1 == slices;
-        let (home_v, home_c) = if runs_home { (home.vapour_g_m3, home.co2_g_m3) } else { (map.home_vapour, map.home_co2) };
+        // The air the home's rooms trade with: the ring's round a home open to it, else the home's own.
+        let (home_v, home_c) = match &map.ring {
+            Some(r) => (r.vapour_g_m3, r.co2_g_m3),
+            None if runs_home => (home.vapour_g_m3, home.co2_g_m3),
+            None => (map.home_vapour, map.home_co2),
+        };
         let mut vented_v = vec![0.0f64; n_rooms];
         let mut vented_c = vec![0.0f64; n_rooms];
         let mut home_in = life_support::HomeInputs::default();
@@ -1205,12 +1255,23 @@ pub fn step_rooms(
         let home_k = if map.home_known { home.warmed_k.max(0.0) } else { 0.0 };
         for &i in &order {
             let room = &map.rooms[i];
+            if room.open {
+                // The ring's own air, which nothing done here can move: the ring counts its plants
+                // by area. A heater here runs flat out, and a fire burns the ship's oxygen.
+                let air = RoomAir { vapour_g_m3: home_v, co2_g_m3: home_c, breathed_l_day: litres[i], ..Default::default() };
+                state.insert(room.id.clone(), air);
+                home.ledger.aired_l += vented_v[i] / 1000.0;
+                (heat_duty[i], heat_req[i]) = (1.0, 1.0);
+                stove_o2 += super::heat::burn(&mut heaters, Some(i), 1.0, sh, &mut out.stove_burned_kg).from_the_ship();
+                continue;
+            }
             let volume = room.volume_m3().max(0.01);
             let parent_air = map.parent[i].and_then(|p| state.get(&map.rooms[p].id).copied());
             let outside = parent_air.map_or(home_v, |a| a.vapour_g_m3);
             let outside_c = parent_air.map(|a| a.co2_g_m3).filter(|c| *c > 0.0).unwrap_or(home_c);
-            // The warmth of the air around it: its tent's room's, or the home's.
-            let around_k = parent_air.map_or(home_k, |a| a.warmed_k);
+            // The warmth of the air around it: its tent's room's, or the home's (no home's
+            // heaters warm the ring).
+            let around_k = parent_air.map_or(if map.ring.is_some() { 0.0 } else { home_k }, |a| a.warmed_k);
             let breath_g_h = litres[i] * d.vapour_share.max(0.0) * 1000.0 / 24.0;
             let source = (breath_g_h + if sh > 0.0 { vented_v[i] / sh } else { 0.0 }) / volume;
             // Its fans, each air changes an hour at full speed: the humidity
@@ -1246,7 +1307,7 @@ pub fn step_rooms(
             let t_room = room_temp_at(d, st.warmed_k);
             let sat = d.vapour_at(1.0, t_room);
             let hum_set = d.humidifier_setpoint_rh.clamp(0.0, 1.0) * sat;
-            let base = d.leak_air_changes_per_hour(room);
+            let base = map.leak_per_hour(d, room);
             // Its carbon dioxide's sources at the slice's start (with the
             // life-support data): what its tents vented into it, its fungi's
             // breath, less its crops' uptake at their light and its CO2.
@@ -1326,6 +1387,7 @@ pub fn step_rooms(
             let vent_v = rv.to_sink(n, outside, sh) * volume;
             match map.parent[i] {
                 Some(p) => vented_v[p] += vent_v,
+                None if map.ring.is_some() => home.ledger.aired_l += vent_v / 1000.0,
                 None => home_in.vapour_in_g += vent_v,
             }
             let condensed_g = rv.to_sink(a, v_coil, sh) * volume;
@@ -1375,6 +1437,7 @@ pub fn step_rooms(
                 let vent_c = rc.to_sink(n, outside_c, sh) * volume;
                 match map.parent[i] {
                     Some(p) => vented_c[p] += vent_c,
+                    None if map.ring.is_some() => {}
                     None => home_in.co2_in_g += vent_c,
                 }
                 // The uptake the air could give (a room drawn to nothing gives
@@ -1416,9 +1479,11 @@ pub fn step_rooms(
             st.heater = w.duty;
             heat_duty[i] = w.duty;
             heat_req[i] = w.duty_req;
-            stove_o2 += super::heat::burn(&mut heaters, Some(i), w.duty, sh, &mut out.stove_burned_kg);
+            let fire = super::heat::burn(&mut heaters, Some(i), w.duty, sh, &mut out.stove_burned_kg);
+            stove_o2 += if map.ring.is_some() { fire.from_the_ship() } else { fire };
             match map.parent[i] {
                 Some(p) => heat_in_j[p] += w.passed_j,
+                None if map.ring.is_some() => {}
                 None => home_heat_in_j += w.passed_j,
             }
             if last {
@@ -1452,6 +1517,7 @@ pub fn step_rooms(
             home_in.temp_c = map.home_own_c + home_k;
             home_in.kcal_per_day = map.home_kcal;
             home_in.animals = map.home_animals;
+            home_in.ring = map.ring;
             home_in.modules = map.modules;
             home_in.breathed_l_day = home_litres;
             home_in.photo_co2_g_day = home_photo.0;
@@ -1470,11 +1536,13 @@ pub fn step_rooms(
             let cap = super::heat::heat_capacity_j_m3_k(d, map.home_own_c);
             let coil_m3_h = if runs_home { home.air_handler * home_handlers.iter().filter(|u| u.powered).map(|u| u.capacity).sum::<f64>() } else { 0.0 };
             let (q, q_all, set_c) = super::heat::heat_in(&heaters, None);
+            // A house open to the ring airs its warmth into it too.
+            let airing = life.filter(|_| map.ring.is_some()).map_or(0.0, |ld| ld.airing_m3_h.max(0.0) / volume.max(1.0));
             let w = super::heat::step(
                 &super::heat::AirHeat {
                     warmed_k: home.warmed_k,
                     capacity_j_k: cap * volume,
-                    around_w_k: super::heat::conductance_w_k(d, super::heat::home_envelope_m2(volume, d.home_storey_m), 0.0, volume, cap),
+                    around_w_k: super::heat::conductance_w_k(d, super::heat::home_envelope_m2(volume, d.home_storey_m), airing, volume, cap),
                     around_k: 0.0,
                     coil_w_k: cap * coil_m3_h / 3600.0,
                     in_w: if sh > 0.0 { home_heat_in_j / (sh * 3600.0) } else { 0.0 },
@@ -1608,7 +1676,7 @@ pub fn ventilate(world: &mut hecs::World, data: &DataStore, d: &HumidityData, ar
     let fan_max = |co2: bool| -> f64 {
         fans.iter().filter(|f| Some(f.room) == ri && f.powered && f.on_co2() == co2).map(|f| f.airflow).sum::<f64>() / volume
     };
-    let n = d.leak_air_changes_per_hour(&room)
+    let n = map.leak_per_hour(d, &room)
         + st.fan_speed * fan_max(false)
         + st.co2_fan * fan_max(true);
     let target = before.min(d.notice_above_rh * d.vapour_at(1.0, t_room));
@@ -1741,10 +1809,16 @@ fn home_lines(
         format!("{:.1}", h.o2_made_kg_day),
         format!("{:.2}", net_o2.abs()),
     );
-    let mut day = vec![if net_o2 >= 0.0 {
-        words::tf("garden.air.day_gains", &[("out", &out), ("taken", &taken), ("o2", &made), ("used", &used), ("net", &net)])
+    // A home that stands open under the ring's roof gives its crops' oxygen to the ring, not to itself.
+    let (gains, loses) = if map.ring.is_some() {
+        ("garden.air.day_gains_ring", "garden.air.day_loses_ring")
     } else {
-        words::tf("garden.air.day_loses", &[("out", &out), ("taken", &taken), ("o2", &made), ("used", &used), ("net", &net)])
+        ("garden.air.day_gains", "garden.air.day_loses")
+    };
+    let mut day = vec![if net_o2 >= 0.0 {
+        words::tf(gains, &[("out", &out), ("taken", &taken), ("o2", &made), ("used", &used), ("net", &net)])
+    } else {
+        words::tf(loses, &[("out", &out), ("taken", &taken), ("o2", &made), ("used", &used), ("net", &net)])
     }];
     if ship >= 0.05 {
         day.push(words::tf("garden.air.stove_ship", &[("kg", &format!("{ship:.1}"))]));
@@ -1925,7 +1999,9 @@ impl GuiView {
                     if here.is_empty() {
                         // A humidified room, a tent or a room with a CO2 fan
                         // says nothing of a fan it need not have.
-                        if hum.is_empty() && room.air_changes_per_hour.is_none() && co2_fans.is_empty() {
+                        if room.open {
+                            parts.push(words::t("garden.air.open_ring").to_string());
+                        } else if hum.is_empty() && room.air_changes_per_hour.is_none() && co2_fans.is_empty() {
                             parts.push(words::t("garden.air.fan_none").to_string());
                         }
                     } else if !here.iter().any(|f| f.powered) {

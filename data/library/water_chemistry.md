@@ -1388,7 +1388,7 @@ boiling point near or below water's rides along in the steam and
 condenses with it, so distillation can hand you a product that is clean
 of everything except the class most associated with an industrial spill.
 `compounds.csv` makes the risk concrete: `trichloroethylene`, an
-industrial degreaser and probable carcinogen, is listed as boiling at
+industrial degreaser known to cause kidney cancer, is listed as boiling at
 360 K, against 373.15 K for the `water` record. The solvent leaves the
 pot before the water does.
 

@@ -219,6 +219,26 @@
       "date": "2026-12-22",
       "decision": "The story, departure and quest docs are split (7487071c9, 2793f535e), every operator quote kept. Canon still open for the operator, to ask one at a time when he is back, never settled by an agent: is the strike real or a dream (raised 2026-12-09); how many the transport seats (72 recommended); does a late starter's prologue memory include the strike and the departure (new, not asked yet); the motherships' jump that needs no thrust, master plan question 10b.",
       "why": "The split lists where his statements differ; the newer is marked current in the docs, and these four have no newest answer."
+    },
+    {
+      "date": "2026-12-22",
+      "decision": "Release v0.1596.0, commit 41a9ecfcf. It carries: the voice room fix for public.guide (rooms follow their channel's reading rule), Simplified Chinese, the four corners (45 buttons folded to 27) and the website that looks like the app, true weights (ore-to-parts.md rung 1), the ship's lamp lists (BUG-631), far homes, glass front wall and far gardens, Guide me, ring air and the food and first-aid words. Checks on that tree: just lints; the browser call check, 5 of 5, run from the Play pages lane's test program on 4171150e5, whose call and file code is the same; GitHub's lints, build and script tests on 41a9ecfcf and its lib tests on 7b0e87740, one website commit later; verify-runtime 3/3 with 0 panics; and by eye in the finished program: the home at noon, the neighbours' gardens past 72 m with their trees (the shader copy the spaceship lane was unsure of), the corners with their strip, and Colony. The old address /quests on united-humanity.us went to a page that is gone; one nginx line now sends it to /tasks (backup /root/nginx-humanity.before-quests-2026-12-22). The wider nginx sync stays with its card.",
+      "why": "The release cost three builds for four lessons, now in the release skill: push the release commit BEFORE building, since lanes land while it builds and a lane in a long turn reads 'hold pushes' only when the turn ends; edit no compiled-in file after cargo has started, or the exe's fingerprint no longer matches the tree; run the whole of `just lints` first, because GitHub runs only some and main was red on the crate layers; and lanes read run-lints.js's '49 lints pass' as the recipe passing, when the layer check comes after it: go by the exit code."
+    },
+    {
+      "date": "2026-12-22",
+      "decision": "Published v0.1596.0 without its three Intel Mac files (HumanityOS-macos-x64*). GitHub ran out of Mac machines and dropped that job three times (\"The job was not acquired by Runner of type hosted\"); every earlier release has them. A rerun of the same run (51107379268, failed jobs only) adds them to the published release by itself. The server's copy was then made by hand (humanity-mirror-release v0.1596.0: 12 files), so run it again once the three files are there.",
+      "why": "People on every other system should not wait for a machine GitHub does not have."
+    },
+    {
+      "date": "2026-12-22",
+      "decision": "English safety and fact lines corrected against official sources in three passes, all live on united-humanity.us: food, poisons, first aid, the wallet guide, law titles, the sky, the server map and the home plan's sums. Every change has its source in docs/reference/findings/2026-12-22-chemistry-and-medical-wording.md (49 items) and 2026-12-22-wallet-laws-and-sky-wording.md. The Chinese lane finds these by having a reader who sees only the Chinese put it back into English; keep doing that for every hazard line. Not checked: the 188 summaries in docs/Laws, and Kitsap County's code since April 2025 (its site bars automated readers).",
+      "why": "People may cook, treat a wound or send money from these lines."
+    },
+    {
+      "date": "2026-12-22",
+      "decision": "git.united-humanity.us limits pages of old commits and old releases' blame for everyone together (BUG-650). A scraper on about 14,000 addresses had held Forgejo at a steady 136 to 159% of a core; now about 52%. A 429 on an old commit's page there is this limit, not a fault. If a new kind of page takes over, look at which pages are slow in /var/lib/forgejo/log/gitea.log, not at which are most asked for: the first limit turned away nine requests in ten and changed nothing.",
+      "why": "The live site runs on the same 4 cores, and no limit per address sees a scraper that sends one or two pages from each."
     }
   ],
   "active_scopes_to_avoid": [

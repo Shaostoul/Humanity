@@ -1781,15 +1781,14 @@ them together**, because there is no galvanic position column. The
 is a property of a pair.
 
 **A row cannot tell you whether the metal is poisonous.**
-`beryllium_copper` reads `Cu:98|Be:2`, described as non-sparking tools,
-springs, highest strength copper alloy, corrosion resistance `moderate`.
-Nothing hints that its dust has a limit 250 times lower than lead's.
-`wood_metal` reads `Bi:50|Pb:25|Sn:12.5|Cd:12.5`, over a third of its
-mass lead and cadmium. Its description now warns about both, but only
-because someone wrote that into the free text after this guide found it
-missing (defect 6); there is no hazard column, and the beryllium row
-still says nothing. You have to read the composition and know the
-elements.
+`beryllium_copper` reads `Cu:98|Be:2`, and its dust has a limit 250 times
+lower than lead's. `wood_metal` reads `Bi:50|Pb:25|Sn:12.5|Cd:12.5`, over
+a third of its mass lead and cadmium. Both descriptions now carry a
+warning, but only because someone wrote it into the free text after this
+guide found it missing (defect 6 for the lead and cadmium; the beryllium
+row followed on 2026-12-22). There is no hazard column, so a row nobody
+has written a warning into says nothing. You have to read the composition
+and know the elements.
 
 ### Data defects found while writing this guide
 

@@ -1,7 +1,7 @@
 {
   "_purpose": "The server-owner action registry (docs/design/in-app-ops.md north star): every admin/owner/moderator action, what it does in plain English, and WHERE it lives - in the app, a chat command, a config file, or the VPS shell. The native Server Settings page renders this so a first-time owner always knows what is possible without leaving the app, and an AI can enumerate the full action surface from this one file. Generated from the 2026-07-24 surface map (5-agent sweep, every entry code-verified); update entries when admin surfaces change - the page renders whatever is here.",
   "surfaces": {
-    "native-app": "Inside the HumanityOS desktop app (usually Server Settings or the Relays page)",
+    "native-app": "Inside the HumanityOS desktop app (usually Server Settings or the Servers you run page)",
     "web-page": "On the website (united-humanity.us or your own instance)",
     "chat-command": "Typed as a /command in any chat box by an admin or moderator",
     "config-file": "A setting in server-config.json or an environment variable on the server (restart usually required)",
@@ -137,7 +137,7 @@
     },
     {
       "name": "Release a registered name",
-      "what": "Unlinks every device from a name so it can be claimed fresh; the account-recovery and squatted-name tool. Destructive, so it asks twice.",
+      "what": "Unlinks every device from a name so it can be claimed fresh; the account-recovery and squatted-name tool. It takes the name from every device at once, so the button asks you to confirm. The typed command does not ask.",
       "where": "native-app",
       "audience": "any-admin",
       "how": "Server Settings > ADMIN > User management > Release name, then confirm (src/gui/pages/server_settings.rs:1065-1088); sends /name-release (src/relay/relay.rs:4023).",
@@ -157,20 +157,20 @@
     },
     {
       "name": "Review the report queue",
-      "what": "Shows the 20 most recent complaints users have filed against other users, with who, why, and when.",
+      "what": "Shows the reports people have made: what about, when, and the messages or files reported with them. Decide each one there: dismiss it, warn, delete the post, mute, kick or ban. Moderators see whoever reported only as \"a member\"; admins see the name.",
       "where": "native-app",
       "audience": "moderator",
-      "how": "Server Settings > MODERATOR > Reports > View reports (results appear in the active chat channel) (src/gui/pages/server_settings.rs:474-521); sends /reports (src/relay/relay.rs:4366).",
+      "how": "Server Settings > MODERATOR > Reports: the Open and Decided lists, and Refresh (src/gui/pages/server_settings/reports.rs draw_report).",
       "also_available": [
-        "chat-command: /reports"
+        "chat-command: /reports, the latest 20 in a private reply"
       ]
     },
     {
-      "name": "Clear all reports",
-      "what": "Empties the whole complaint queue. Asks twice before doing it.",
+      "name": "Clear decided reports",
+      "what": "Deletes the reports already decided, for good. Open reports stay until someone decides them, and a report whose post is kept as a sealed copy stays too. The button asks you to confirm. The typed command does not ask.",
       "where": "native-app",
       "audience": "any-admin",
-      "how": "Server Settings > MODERATOR > Reports > Clear all reports, two-click confirm (src/gui/pages/server_settings.rs:474-521); sends /reports-clear (src/relay/relay.rs:4404).",
+      "how": "Server Settings > MODERATOR > Reports > Clear decided reports, then confirm (src/gui/pages/server_settings.rs); sends /reports-clear, which only admins may use (src/relay/handlers/reports.rs handle_slash).",
       "also_available": [
         "chat-command: /reports-clear"
       ]
@@ -219,10 +219,10 @@
     },
     {
       "name": "Delete a channel",
-      "what": "Removes a channel (the global channel is protected). Quirk: the code allows moderators, though /help lists it as admin-only (src/relay/relay.rs:3895-3897 vs 3782).",
+      "what": "Removes a channel for everyone at once: the app's Delete asks no question first. Its past messages stay in the server's database. The global channel cannot be deleted. Moderators can do this too, not only admins.",
       "where": "native-app",
       "audience": "moderator",
-      "how": "Server Settings > ADMIN > Channels grid > per-row Delete (channel_delete WS message) (src/gui/pages/server_settings.rs:1466-1691).",
+      "how": "Server Settings > ADMIN > Channels: Delete in the channel's row (src/gui/pages/server_settings.rs draw_channels_admin); sends /channel-delete.",
       "also_available": [
         "chat-command: /channel-delete <name>"
       ]
@@ -287,7 +287,7 @@
     },
     {
       "name": "Remove a federated server",
-      "what": "Stops federating with a server (confirm step in the app).",
+      "what": "Stops federating with a server and forgets it: its address, its key and the trust you gave it are deleted, so adding it again starts from no trust. To stop for a while and keep all that, use Pause instead. The app asks first.",
       "where": "native-app",
       "audience": "any-admin",
       "how": "Server Settings > ADMIN > Federation (src/gui/pages/server_settings/federation.rs; on the website, the admin page's Federation panel, web/pages/server-settings-console.js), through the signed action registry POST /api/admin/actions/run (src/relay/admin/federation.rs): federation.remove, after \"Really remove?\".",
@@ -308,11 +308,11 @@
       ]
     },
     {
-      "name": "Connect to all federated servers",
-      "what": "Tries to open live connections to every registered peer server at once.",
+      "name": "Connect to your trusted federated servers",
+      "what": "Opens live connections now to every registered server you trust at level 2 or more, have not paused, and have a web address for. The others are left out.",
       "where": "native-app",
       "audience": "any-admin",
-      "how": "Server Settings > ADMIN > Federation (src/gui/pages/server_settings/federation.rs; on the website, the admin page's Federation panel, web/pages/server-settings-console.js), through the signed action registry POST /api/admin/actions/run (src/relay/admin/federation.rs): federation.connect (\"Connect to trusted peers\": every peer at trust 2 or more that is not paused).",
+      "how": "Server Settings > ADMIN > Federation (src/gui/pages/server_settings/federation.rs; on the website, the admin page's Federation panel, web/pages/server-settings-console.js), through the signed action registry POST /api/admin/actions/run (src/relay/admin/federation.rs): federation.connect (\"Connect to trusted peers\": every peer at trust 2 or more that is not paused and has an address).",
       "also_available": [
         "web-page: the admin page, Federation",
         "chat-command: /server-connect"
@@ -372,18 +372,18 @@
       "how": "Server Settings > ADMIN > Roles grid: edit + per-row Save (role_upsert WS), Delete on custom roles (role_delete); the 'Edit ship' column is the can_edit_ship rank (src/relay/storage/roles.rs has_ship_rank); 'Add a custom role' row with preset Prefill (src/gui/pages/server_settings.rs draw_roles_admin)."
     },
     {
-      "name": "Services: feature gates and daemon start/stop",
-      "what": "Turn a whole feature (voice, peer-to-peer file sharing) off at the server, and start or stop the background programs behind them (TURN voice, torrent) to free memory, all without a terminal.",
+      "name": "Services: switch release seeding on or off, start or stop its program",
+      "what": "Whether this server also shares its release downloads as torrents, and Start and Stop for the program that does it (transmission), to free memory without a terminal. A server that does not have the program says so. Voice is switched in the Roles table's Server master row, not here.",
       "where": "native-app",
       "audience": "any-admin",
-      "how": "Server Settings > ADMIN > Services table: soft-gate checkboxes + 'Save feature toggles' (server_settings_update); per-row Start/Stop (service_control WS, relay allowlists service+action via the sudoers bridge scripts/sudoers.d/humanity-relay-services); 'Refresh status' (src/gui/pages/server_settings.rs:2174-2322)."
+      "how": "Server Settings > ADMIN > Services: the Switch box and 'Save feature toggles' (server_settings_update); Start and Stop (service_control, for the programs named in src/relay/services.rs, through scripts/sudoers.d/humanity-relay-services); 'Refresh status' (src/gui/pages/server_settings.rs draw_services_admin)."
     },
     {
       "name": "View server health, stats, and activity",
       "what": "See whether the server is up, which build it runs, uptime, user and message counts, database and upload sizes, disk space, watchdog state, and backup age; the web dashboard adds a 24-hour activity chart, top channels, and recent joins (view-only, refreshes every 30s).",
       "where": "native-app",
       "audience": "any-admin",
-      "how": "Server Settings > ADMIN > System health (public /health + /api/stats) (src/gui/pages/server_settings.rs:749-900); richer signed snapshot in Relays > Health via Dilithium3-signed POST to /api/admin/stats (src/gui/pages/relay_control.rs:87-157, 346-408).",
+      "how": "Server Settings > ADMIN > System health (public /health + /api/stats) (src/gui/pages/server_settings.rs draw_system_health_admin); richer signed snapshot in Servers you run > Health via Dilithium3-signed POST to /api/admin/stats (src/gui/pages/relay_control.rs draw_health_tab).",
       "also_available": [
         "web-page: /pages/server-settings.html read-only dashboard (web/pages/server-settings-app.js:74-263); wrapped-only identities are told to 'Sign in via Chat first'",
         "vps-shell: just status / just vps-health / just relay-status (Justfile:173-216, 247-248, 260-261)"
@@ -394,7 +394,7 @@
       "what": "Bounces the server program with one click when it is stuck. Today this works by remote-controlling the server over the owner's SSH key, so it only functions on the owner's own PC; there is no server-side restart button yet.",
       "where": "native-app",
       "audience": "owner",
-      "how": "Relays > Control > 'Restart relay' runs `sudo systemctl restart humanity-relay` via `ssh -o BatchMode=yes humanity-vps` (src/gui/pages/relay_control.rs:448-456, 589-630).",
+      "how": "Servers you run > Control > 'Restart relay' runs `sudo systemctl restart humanity-relay` via `ssh -o BatchMode=yes humanity-vps` (src/gui/pages/relay_control.rs run_vps_command).",
       "also_available": [
         "vps-shell: just restart (Justfile:243-244); tracked as CLI debt in docs/design/in-app-ops.md:42"
       ]
@@ -404,7 +404,7 @@
       "what": "Shows the server's recent log output to see what it has been doing or why something failed. Same SSH-key limitation as restart.",
       "where": "native-app",
       "audience": "owner",
-      "how": "Relays > Control > 'Tail logs' runs `journalctl -u humanity-relay -n 100 --no-pager` over SSH (src/gui/pages/relay_control.rs:457-464).",
+      "how": "Servers you run > Control > 'Tail logs' runs `journalctl -u humanity-relay -n 100 --no-pager` over SSH (src/gui/pages/relay_control.rs run_vps_command).",
       "also_available": [
         "vps-shell: just logs (follow), just log-tail (last 80), just log-errors (Justfile:227-236)"
       ]
@@ -414,7 +414,7 @@
       "what": "Run commands on the server machine without leaving the app: five one-click checks (relay status, disk, memory, nginx test, uptime) plus a free-form command box with a copyable transcript. Only works on the machine holding the owner's SSH key.",
       "where": "native-app",
       "audience": "owner",
-      "how": "Relays > Console: quick buttons and 'Run a command' both shell to `ssh -o BatchMode=yes -o ConnectTimeout=10 humanity-vps <command>` (src/gui/pages/relay_control.rs:479-648).",
+      "how": "Servers you run > Console: quick buttons and 'Run a command' both shell to `ssh -o BatchMode=yes -o ConnectTimeout=10 humanity-vps <command>` (src/gui/pages/relay_control.rs run_vps_command).",
       "also_available": [
         "vps-shell: the same commands directly over ssh humanity-vps"
       ]
@@ -430,15 +430,15 @@
     },
     {
       "name": "Everyday chat utilities (any user, owner included)",
-      "what": "/help shows the command list (mod/admin sections appear per your role); /users lists everyone with roles and devices; /report flags a user and alerts staff; /dms lists your conversations; /edit fixes your last message; /pins lists pinned messages; /server-list shows federated servers. /dm itself is deliberately disabled and points you at the DM panel.",
+      "what": "/help shows the command list (with the moderator and admin commands if you are one); /users lists everyone with roles and devices; /report opens the Report window for the person you name in the website's chat, and in the desktop app says how to report; /edit fixes your last message; /pins lists pinned messages; /server-list shows federated servers.",
       "where": "chat-command",
-      "how": "Typed in any chat box. Dispatch gate at src/relay/relay.rs:3715-3719; /help 3738, /users 4223, /report 4310, /dms 4445, /dm stub 4423-4443, /edit 4576, /pins 4551; unknown commands get a private reply (relay.rs:4906-4912)."
+      "how": "Typed in any chat box. The list both apps and the server read is data/chat_commands.json; an unknown command gets a private reply that says so."
     },
     {
-      "name": "Web ops/diagnostics page (read-only)",
-      "what": "A browser page showing your client version, the server address, live connection status, and a printed cheat sheet of developer commands. It cannot change anything on the server. Note: its cheat sheet still lists stale Tauri-era commands.",
+      "name": "Ops page on the website (read-only)",
+      "what": "Shows this server's version, address and connection, your browser's details, this same map of every owner action, and the project's developer commands. It cannot change anything on the server.",
       "where": "web-page",
-      "how": "Open /pages/ops.html; its only network call is an unauthenticated fetch of /api/stats (web/pages/ops.html:65-263)."
+      "how": "Open /ops. It reads /api/stats, /health and two data files, with no sign-in (web/pages/ops-app.js)."
     },
     {
       "name": "Tune the connection limits",
@@ -463,17 +463,17 @@
     },
     {
       "name": "Bootstrap the first admin (ADMIN_KEYS)",
-      "what": "Lists the public keys that become admin at every boot. This is the ONLY automatic way to get your first admin; there is deliberately no first-user-wins rule.",
+      "what": "Lists the public keys that become admin every time the server starts. The other ways to a first admin are the one-time claim code (Claim a fresh server) and hosting a node from the desktop app, which makes you its admin by itself. Nobody becomes admin just by being the first to sign in.",
       "where": "config-file",
       "audience": "owner",
-      "how": "ADMIN_KEYS=<hex_key1>,<hex_key2> in /opt/Humanity/.env (loaded by systemd's EnvironmentFile), then restart the relay (src/relay/mod.rs:213-230; docs/admin/SELF-HOSTING.md:80,151-156)."
+      "how": "ADMIN_KEYS=<hex_key1>,<hex_key2> in /opt/Humanity/.env (loaded by systemd's EnvironmentFile), then restart the relay (src/relay/mod.rs run_relay; docs/admin/SELF-HOSTING.md, Configuration)."
     },
     {
       "name": "Set the bot API secret (API_SECRET)",
-      "what": "The shared password that lets bots talk to the server; without it all bot endpoints reject everything. The server warns at boot if it is too short.",
+      "what": "The shared password that lets bots talk to the server; without it every bot request is refused. It must be long and random: the server warns in its log at start when it is missing or shorter than 32 characters.",
       "where": "config-file",
       "audience": "owner",
-      "how": "API_SECRET=$(openssl rand -hex 32) in /opt/Humanity/.env, restart (src/relay/api.rs:36-38; src/relay/relay.rs:2556-2560 bot identify; boot validation src/relay/mod.rs:141-163)."
+      "how": "On the server, run openssl rand -hex 32 and copy the 64 characters it prints. In /opt/Humanity/.env write API_SECRET= followed by those 64 characters, then restart the relay. Never write the command itself into the file: nothing runs it there, so the secret would be the words of the command, which anyone can read. To check, sudo grep API_SECRET /opt/Humanity/.env must show 64 letters and digits (docs/admin/SELF-HOSTING.md, Generate Secrets)."
     },
     {
       "name": "Set a new-message webhook",
@@ -508,7 +508,7 @@
       "what": "Which network address the server listens on. 0.0.0.0, the default, is every interface: other devices on the network and a router port forward can reach it. 127.0.0.1 is this computer only: right for a server behind nginx on the same machine, and for local development, where Windows then never asks about its firewall. A value that is not an IP address stops the server instead of opening it to everyone.",
       "where": "config-file",
       "audience": "owner",
-      "how": "BIND_ADDRESS=127.0.0.1 (or 0.0.0.0, or one of the machine's own addresses) in /opt/Humanity/.env, restart (src/relay/mod.rs parse_bind_address; docs/admin/SELF-HOSTING.md, Who can connect). A node hosted from the desktop app sets it with Servers > Host a node on this PC > Who can connect, no file needed."
+      "how": "BIND_ADDRESS=127.0.0.1 (or 0.0.0.0, or one of the machine's own addresses) in /opt/Humanity/.env, restart (src/relay/mod.rs parse_bind_address; docs/admin/SELF-HOSTING.md, Who can connect). A node hosted from the desktop app sets it with Servers you run > Host a node on this PC > Who can connect, no file needed."
     },
     {
       "name": "Declare Accord compliance (ACCORD_COMPLIANT)",
@@ -554,17 +554,17 @@
     },
     {
       "name": "Set log verbosity (RUST_LOG)",
-      "what": "Documented as the logging knob and honored by the desktop app; caveat: the headless server never initializes a log subscriber, so this appears inert for the relay today (documented-but-drifted).",
+      "what": "How much the server writes in its log: error, warn, info (the usual amount), debug or trace. More detail helps to find a fault, and fills the log faster.",
       "where": "config-file",
       "audience": "owner",
-      "how": "RUST_LOG=info|debug|warn in /opt/Humanity/.env per docs/admin/SELF-HOSTING.md:87; desktop path src/lib.rs:562 (env_logger); headless enters run_relay with no logging setup (src/main.rs:78-84)."
+      "how": "RUST_LOG=debug in /opt/Humanity/.env, restart the relay, read the log with journalctl -u humanity-relay, and set it back to info when done (src/relay/mod.rs run_relay; docs/admin/SELF-HOSTING.md, Configuration)."
     },
     {
       "name": "Rotate the web-push (VAPID) key",
-      "what": "Replaces the key that signs browser push notifications; it is auto-generated on first boot, and deleting the file makes a fresh one (existing browser subscriptions break). Note: the VAPID_PRIVATE_KEY env var only prints a boot warning and is never actually used.",
+      "what": "Replaces the key that signs browser notifications. The server makes one by itself at its first start, and a fresh one whenever the file is gone; the browser notifications people had already turned on stop working.",
       "where": "vps-shell",
       "audience": "owner",
-      "how": "rm /opt/Humanity/data/vapid_private.key && sudo systemctl restart humanity-relay (src/relay/relay.rs:334-363; misleading env warning src/relay/mod.rs:138-140)."
+      "how": "sudo rm /opt/Humanity/data/vapid_private.key && sudo systemctl restart humanity-relay (src/relay/web_push.rs load_or_create_key)."
     },
     {
       "name": "Serve the website from the relay itself",
@@ -581,11 +581,11 @@
       "how": "Operator PC: just ship \"msg\" / just sync / just sync-web (Justfile:39-44, 97-104, 116-166). Any self-hoster: cd /opt/Humanity && git pull && cargo build --release --features relay --no-default-features && sudo systemctl restart humanity-relay (docs/admin/SELF-HOSTING.md:330-339)."
     },
     {
-      "name": "Direct database access",
-      "what": "Open the live database and read or change anything in it, bypassing the app entirely; the raw escape hatch.",
+      "name": "Look inside the database",
+      "what": "Reads the server's raw data in a copy of its database, below everything the app shows. Ask the app or the relay first: they answer most questions, and every change belongs there, because the relay's checks do not run on what is typed into the database by hand.",
       "where": "vps-shell",
       "audience": "owner",
-      "how": "just db (interactive sqlite3 /opt/Humanity/data/relay.db) or just sql \"<query>\" (Justfile:251-257)."
+      "how": "On the server, make a private folder (mktemp -d), copy /opt/Humanity/data/relay.db and relay.db-wal into it together, and open that copy with sqlite3. Delete the folder afterwards: it holds everyone's data. Never open the running server's own relay.db with sqlite3, not even to read: on 2026-11-22 that deleted the database's log files, and every save failed until the server restarted (docs/ai/storage.md)."
     },
     {
       "name": "Fresh-slate database wipe (pq-wipe)",
@@ -673,10 +673,10 @@
     },
     {
       "name": "Set up and tune the public front door (nginx, TLS, firewall)",
-      "what": "HTTPS, per-IP rate limits, the 10MB upload cap, and the long WebSocket timeout all live in the nginx config in front of the app, plus certbot for certificates and ufw for the firewall.",
+      "what": "HTTPS, how many requests one address may send, the upload size limits (1 GB for an upload; each role has its own lower limit in Server Settings > Roles) and the long wait a live connection needs all live in the nginx config in front of the app, plus certbot for certificates and ufw for the firewall.",
       "where": "vps-shell",
       "audience": "owner",
-      "how": "Edit /etc/nginx/sites-available/humanity, certbot --nginx -d your-domain.com, ufw allow 22/80/443 (docs/admin/SELF-HOSTING.md:164-253; never expose port 3210)."
+      "how": "Edit /etc/nginx/sites-available/humanity (the shipped one is scripts/nginx/humanity.conf); get the certificate and open ports 22, 80 and 443 as docs/admin/SELF-HOSTING.md says, Production Setup, steps 4 and 5. Never expose port 3210."
     },
     {
       "name": "Provision the release-signing keypair (one-time)",
@@ -717,13 +717,13 @@
       ]
     },
     {
-      "name": "Claim a fresh server (become the first admin)",
-      "what": "On a brand-new server with no admin, the person who controls the machine claims ownership by typing a one-time code, no config editing or restart needed.",
+      "name": "Claim a fresh server (become its owner)",
+      "what": "While a server has no owner, the person who controls the machine becomes its owner with a one-time code; no config editing or restart needed.",
       "where": "chat-command",
-      "how": "/claim <code>. The code is printed on the server console at startup and saved to data/owner-claim-code.txt on the host; it burns on first use. Connecting users are told the server is unclaimed. ADMIN_KEYS in the environment still works as the automation path (src/relay/mod.rs claim-code bootstrap; /claim handler in src/relay/relay.rs).",
+      "how": "/claim <code>, or Claim ownership in Server Settings. The code is written in the server's log at start and saved to data/owner-claim-code.txt on the server machine; it works once. Whoever signs in is told the server has no owner yet (src/relay/handlers/owner.rs mint_claim_code).",
       "audience": "owner",
       "also_available": [
-        "config-file: ADMIN_KEYS env var (comma-separated Dilithium3 hex), the pre-v0.936 path"
+        "config-file: ADMIN_KEYS makes admins at every start, never an owner"
       ]
     },
     {
@@ -789,19 +789,19 @@
     {
       "name": "Relay restart + log view that works without the owner's SSH key",
       "today": "The in-app Restart and Tail-logs buttons shell out over the operator's personal humanity-vps SSH alias (src/gui/pages/relay_control.rs:448-464), so they only work on that one PC; every other admin needs a terminal (in-app-ops.md:42, 88).",
-      "proposal": "Extend the existing sudo-gated service_control bridge with a supervised restart action and a log ring-buffer read endpoint, so the Relays > Control tab's honest CLI-fallback cards become real buttons for any signed-in admin.",
+      "proposal": "Extend the existing sudo-gated service_control bridge with a supervised restart action and a log ring-buffer read endpoint, so the buttons under Servers you run > Control work for any signed-in admin.",
       "effort": "medium"
     },
     {
       "name": "One-click server update",
       "today": "Updating a self-hosted server is git pull + cargo build + systemctl restart over SSH (docs/admin/SELF-HOSTING.md:330-339); the flagship uses the operator-only just recipes.",
-      "proposal": "Relays > Control 'Update server' button that runs the documented pull/build/restart sequence via the sudo bridge with streamed progress and a version before/after check; falls back to showing the manual commands on failure.",
+      "proposal": "An 'Update server' button under Servers you run > Control that runs the documented pull/build/restart sequence via the sudo bridge with streamed progress and a version before/after check; falls back to showing the manual commands on failure.",
       "effort": "large"
     },
     {
-      "name": "Secrets rotation panel (API_SECRET, webhook secrets, VAPID, TURN)",
-      "today": "Rotating any shared secret means editing /opt/Humanity/.env (and for TURN, also coturn's config) over SSH plus restarts (docs/admin/SELF-HOSTING.md:76-98; docs/admin/turn-rotation.md).",
-      "proposal": "Server Settings > Security: per-secret 'rotate' buttons that generate, write, and restart with type-to-confirm; steps that cannot be automated (the GitHub-side secret, coturn's config) render as an explicit checklist (in-app-ops.md:44).",
+      "name": "Secrets rotation panel (API_SECRET, webhook secrets, VAPID)",
+      "today": "Changing a shared secret means editing /opt/Humanity/.env over SSH (for the browser notification key, deleting its file) and restarting the relay (docs/admin/SELF-HOSTING.md, Generate Secrets).",
+      "proposal": "Server Settings > Security: per-secret 'rotate' buttons that generate, write, and restart with type-to-confirm; a step that cannot be automated (the GitHub-side secret) renders as an explicit checklist (in-app-ops.md:44).",
       "effort": "medium"
     },
     {
@@ -861,8 +861,8 @@
       "reason": "The private key must live only on the operator's machine, off the server and out of CI, or the auto-updater's trust model collapses."
     },
     {
-      "name": "Direct SQLite surgery (just db / just sql)",
-      "reason": "Arbitrary raw database writes bypass every application invariant by definition; it exists precisely as the escape hatch below the app."
+      "name": "Looking inside the database by hand",
+      "reason": "What is typed straight into a database skips every check the server makes, so the app offers no button for it. Look at a copy of the file, never at the running server's own: opening that one with sqlite3, even to read, can stop the server from saving anything."
     },
     {
       "name": "Fresh-slate pq-wipe",

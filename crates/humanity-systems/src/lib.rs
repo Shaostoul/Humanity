@@ -156,6 +156,8 @@ pub mod grow_machines;
 pub mod life_support;
 /// The whole ship's air: each ring's plants, soil, people and machines in one balance (2026-12-21).
 pub mod ship_air;
+/// What bad air does to a person: headache, tiredness, short breath (2026-12-22).
+pub mod bad_air;
 pub mod ship_power;
 /// The mess hall's counter away from a server: a free crew meal one a meal time, and drinking
 /// water, counted on the save (ship homes increment 6; the shared world's are the server's).

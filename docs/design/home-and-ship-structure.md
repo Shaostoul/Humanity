@@ -202,7 +202,7 @@ corridors that do not resolve and keeps every zone; anything worse moves the fil
 | Sight | `ship_sight_segments`, `sight.rs` (`SightBlockers`, `PieceSolid`): 3-D eye-to-target tests by wall height and slab | the HUD's labels, the walk-up target |
 | Where to stand | `standing.rs` (`stands_at`, `nearest_standing`): 2.0 m of room over the spot, not a glass lid, clear of walls | placements, the editor's close, spawns |
 | Door panels | `door_panels::ship_panel_placements`; motion by style in `humanity_systems::door_anim::panel_motion` | `home_meshes::rebuild_door_panels`, `engine/doors.rs` |
-| Air and "aboard" | `ship_space::AirSpaces`, `aboard_at`, `home_air_volume_m3`: the ship's own box grown by a margin, and whose air each place breathes | `survival_env::ship_spaces`, `frame_station` |
+| Air and "aboard" | `ship_space::AirSpaces`, `aboard_at`, `home_air_volume_m3`: the ship's own box grown by a margin, and whose air each place breathes; a home that stands `open_roof` has air of its own only under its own lids (2026-12-22) | `survival_env::ship_spaces`, `frame_station` |
 | Levels | `levels::ship_levels`: every distinct storey floor of every body, in ship metres | the Maps page |
 | Neighbours | `neighbours.rs`: every plot but your own drawn as its kind's shipped design, with its corridor | the home's meshes |
 | Shell | `ship_gen::shell`: the generated ship's surfaces in its zone kinds' colours or materials (`data/ship/zone_kinds.ron`); visual only, no collision (the hull wrap and `hull_profile.ron` were removed on 2026-12-18) | the zone view (`src/engine/zone_view.rs`) |

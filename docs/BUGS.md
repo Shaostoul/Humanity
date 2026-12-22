@@ -10511,6 +10511,7 @@ he noticed the "2+ hour task".
 - **Cause**, seven parts in `web/shared/wallet.js`, `web/pages/wallet-app.js` and `wallet-qrcode-loader.js`: (1) `api.mainnet-beta.solana.com` answers 403 "Access forbidden" to any request with an `Origin` header, which every browser sends (the same request without one answers 200). (2) `quote-api.jup.ag/v6` no longer answers. (3) `simulateTransaction` hands over the message without its signature slots, and Solana answers "failed to deserialize transaction"; `sendSOL` and `sendSPLToken` run it first, so no payment ever got past it. (4) the QR script is asked for at `/chat/qrcode.js`, a 404; the site's own is `/shared/qrcode.js`. (5) "Transaction confirmed!" shows when a transaction has only been handed over: `confirmTransaction` is never called. (6) "Staking transaction submitted!" shows though `stakeSOL` only prepares one. (7) the desktop's words above.
 - **Nobody lost money by it**: nothing could be sent.
 - **Not fixed here**: it needs the relay to pass a fixed list of read and send calls to Solana (`src/relay/api_v2_solana.rs` already answers `/api/v2/solana/balance/{address}`, which works and which nobody calls), and a payment path is tested against a stand-in before anything else. The page keeps its old look until then.
+- **When it is fixed**, take six notes out of `data/wallet/guide.json`: the "Not working yet (22 December 2026)" box in `your-hos-wallet`, the "Not working yet" boxes in `how-to-receive`, `how-to-send`, `how-to-convert-to-usd` and `how-to-swap`, and the sentence pointing to section 2 in `how-to-buy`.
 
 ## BUG-637: the website's Files page hung its empty middle and right panes a third of the way down the page (FIXED 2026-12-21, found 2026-12-21)
 
@@ -10596,6 +10597,31 @@ does something: optical fibre with the fibre machine (ore-to-parts.md rung 4), e
 - **Cause**: opening the plan lit its own button and nothing else; the page's one place that says which view is showing did not know the plan.
 - **Fix**: the plan is a view like the others (`updateView` in `web/pages/maps-app.js`): its own words ("2D plan · drag to move · scroll to zoom"), and the map's columns, line and zoom buttons away until it is closed.
 - **Held by**: `scripts/tests/maps-look-web.test.js`, "the ship's plan leaves nothing of the map's words and controls", in a browser; seen red on the old page.
+
+## BUG-649: the Map's "Guide me" button was cut off at the foot of the Find box (FIXED 2026-12-22, found 2026-12-22)
+
+- **Found by**: the desktop pages lane, looking at the `maps_find` and `maps_find_lift` snapshots after "Guide me" landed. On a way with a lift in it only the top edge of the button showed. Results with long names were cut off the same way, and the level picker's "Whole" hung below its frame.
+- **Cause**: both cards worked their height out before drawing, as so many pixels a row (`rows` in `src/gui/pages/maps/search.rs`, `rect_for` in `src/gui/widgets/level_picker.rs`). A line that wrapped or a button taller than the guess was cut off or ran out.
+- **Fix**: one widget for both, `src/gui/widgets/floating_card.rs`: a card is as tall as what is in it, and says where it stood a frame ago for the names that keep off it. The guesses are gone.
+- **Held by**: `every_line_and_button_of_the_find_box_is_inside_it` (`src/gui/pages/maps/search_tests.rs`, on three widths of map) and `every_level_and_whole_are_inside_the_card` (`src/gui/widgets/level_picker.rs`). Seen red, 2026-12-22, with the card held at the old 165 points: five results below its foot.
+
+## BUG-650: a scraper on 14,000 addresses kept the git mirror at more than a whole core for days (FIXED 2026-12-22, found 2026-12-22)
+
+- **Found by**: the hourly check, reading the VPS's process list while a deploy was being looked at.
+- **Seen**: Forgejo at 136 to 159% of a core and 3.4 GB of the VPS's 5.9 GB, load 4 to 5 on 4 cores, 7 days
+  of processor time in the 5 since it started (and 19 days' worth before the restart on 17 December).
+- **Cause**: a scraper posing as Chrome on a Mac, 14,272 addresses in the last 20,000 requests with a page or
+  two from each, up to 37,000 pages an hour, all of them pages of old commits on git.united-humanity.us. The
+  dearest were single commits asked for in every display style (`/commit/<sha>?style=split&whitespace=...`),
+  each a fresh git diff. BUG-169's limit covers source archives only.
+- **Fix**: `scripts/nginx/git.united-humanity.us.conf` limits, for everyone together, old commits' files, blame
+  and history, and the blame of an old release, to one a second (burst ten) and commit pages with display options to six a minute (burst five);
+  past that, 429. The current code, a plain commit page and cloning are not limited. The first limit alone
+  turned away nine requests in ten and changed nothing, because the costly pages were the second kind.
+- **Checked on the server**: Forgejo from a steady 136 to 159% of a core to between 12 and 78% (52% averaged over
+  a minute), load from 4.05 to about 1. What is left is the scraper's share of the limit and its pages of old
+  releases, a few of which take seconds each.
+  The file before the change is `/root/nginx-git.before-old-commits-2026-12-22` there.
 
 ## BUG-655: the app's Calculator gave 20 for 2 + 3 * 4 (FIXED 2026-12-22, found 2026-12-22)
 
