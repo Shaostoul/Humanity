@@ -254,7 +254,7 @@ function notifyNewMessage(author, content, isDm, where) {
   if (!window.HosChatNotify || !window.HosNotifyRules) return;
   let kind = where.kind || (isDm ? 'dm' : '');
   if (!kind) {
-    if (HosNotifyRules.isMention(content, myName)) kind = 'mention';
+    if (HosNotifyRules.isMention(content, myName, goesByHere)) kind = 'mention';
     else if (where.reply_from && where.reply_from === myKey) kind = 'reply';
     else kind = 'room_line';
   }
@@ -1305,7 +1305,7 @@ function openLoginRestoreModal(opts) {
       <section id="lr-panel-seed" role="tabpanel" aria-labelledby="lr-tab-seed">
         <div class="lr-field">
           <label for="lr-name">${esc(i18n.t('chat.modals.display_name'))}</label>
-          <input id="lr-name" type="text" placeholder="${esc(i18n.t('chat.login.name_placeholder'))}" autocomplete="off" maxlength="24">
+          <input id="lr-name" type="text" placeholder="${esc(i18n.t('chat.login.name_placeholder'))}" autocomplete="off" maxlength="160">
         </div>
         <div class="lr-field">
           <label for="lr-words">${esc(i18n.t('identity.restore.phrase_label'))}</label>
@@ -1413,11 +1413,13 @@ function openLoginRestoreModal(opts) {
   }
 
   async function doSeedRecover() {
-    const name = el('lr-name').value.trim();
+    const name = HosNames.tidy(el('lr-name').value);
     const shape = normalizeMnemonicInput(wordsEl.value);
+    const refused = HosNames.check(name);
+    el('lr-name').value = name;
 
-    if (!name || !/^[A-Za-z0-9_-]{1,24}$/.test(name)) {
-      seedMsg.textContent = i18n.t('identity.restore.name_rule');
+    if (refused) {
+      seedMsg.textContent = i18n.t('names.refused.' + refused);
       return;
     }
     // The same words as shape.error (crypto.js normalizeMnemonicInput), by key.

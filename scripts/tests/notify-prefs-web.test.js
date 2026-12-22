@@ -98,6 +98,7 @@ function chatPage(stored) {
   ctx.globalThis = ctx;
   vm.createContext(ctx);
   vm.runInContext(read('shared/events.js'), ctx, { filename: 'events.js' });
+  vm.runInContext(read('shared/names.js'), ctx, { filename: 'names.js' });
   vm.runInContext(read('shared/notify-rules.js'), ctx, { filename: 'notify-rules.js' });
   ctx.HosNotifyRules.use(notificationsFile);
   vm.runInContext(read('chat/chat-notify.js'), ctx, { filename: 'chat-notify.js' });

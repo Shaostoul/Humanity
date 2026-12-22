@@ -132,7 +132,7 @@
       const dest = status.config && status.config.destination;
       const n = function (k) { return st[k] || 0; };
       rows.push([T('row_where'), dest && dest.summary ? dest.summary : T('nowhere_yet')]);
-      rows.push([T('row_newest'), st.restorable_to_ms ? utc(st.restorable_to_ms) + ' (' + ago(now, st.restorable_to_ms) + ')' : T('none_yet')]);
+      rows.push([T('row_newest'), st.restorable_to_ms ? root.i18n.t('common.aside', { words: utc(st.restorable_to_ms), aside: ago(now, st.restorable_to_ms) }) : T('none_yet')]);
       rows.push([T('row_behind'), lagWords(st.lag_secs)]);
       rows.push([T('row_can_restore'), st.restorable_from_ms ? T('can_restore_value', { from: utc(st.restorable_from_ms), to: utc(st.restorable_to_ms) }) : T('not_yet')]);
       rows.push([T('row_destination'), T('dest_value', { size: bytes(st.dest_bytes), objects: n('dest_objects'), copies: n('snapshots') })]);
@@ -140,7 +140,7 @@
       rows.push([T('row_history'), T('history_value', { hours: n('retention_hours'), every: n('snapshot_every_hours'), alert: n('alert_after_minutes') })]);
       rows.push([T('row_last_copy'), ago(now, st.last_copy_ms)]);
       rows.push([T('row_backup_key'), st.key_fingerprint || '']);
-      if (st.last_alert) rows.push([T('row_last_alert'), st.last_alert + ' (' + ago(now, st.last_alert_ms) + ')']);
+      if (st.last_alert) rows.push([T('row_last_alert'), root.i18n.t('common.aside', { words: st.last_alert, aside: ago(now, st.last_alert_ms) })]);
     }
     return { state: word, label: T(STATES[word][0]), tone: STATES[word][1], words: st.words || '', rows: rows };
   }

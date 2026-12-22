@@ -872,7 +872,7 @@ savePref = function() { _origSavePref(); updateRangeLabels(); };
 // Version tag
 try {
   const vEl = document.getElementById('version-tag');
-  if (vEl) vEl.textContent = 'HumanityOS, v0.1596.0 · ' + new Date().getFullYear(); // i18n-exempt: the name and the version, which scripts/bump-version.js stamps here
+  if (vEl) vEl.textContent = 'HumanityOS, v0.1597.0 · ' + new Date().getFullYear(); // i18n-exempt: the name and the version, which scripts/bump-version.js stamps here
 } catch(e) {}
 
 // Inject hosIcon SVGs into action bar buttons
@@ -1599,14 +1599,6 @@ loadPushPrefs();
   var networkEl = document.getElementById('wallet-network');
   if (networkEl) networkEl.value = network;
 
-  // Show/hide custom RPC row
-  var customRow = document.getElementById('wallet-custom-rpc-row');
-  if (customRow) customRow.style.display = network === 'custom' ? '' : 'none';
-
-  // Load custom RPC URL
-  var rpcEl = document.getElementById('wallet-custom-rpc');
-  if (rpcEl) rpcEl.value = localStorage.getItem('hos_solana_rpc') || '';
-
   // Load nav balance toggle
   var navBalEl = document.getElementById('wallet-show-nav-balance');
   if (navBalEl) navBalEl.checked = localStorage.getItem('hos_wallet_show_nav_balance') === 'true';
@@ -1656,17 +1648,7 @@ async function walletDisplayAddress() {
 function walletNetworkChanged() {
   var networkEl = document.getElementById('wallet-network');
   if (!networkEl) return;
-  var network = networkEl.value;
-  localStorage.setItem('hos_solana_network', network);
-
-  var customRow = document.getElementById('wallet-custom-rpc-row');
-  if (customRow) customRow.style.display = network === 'custom' ? '' : 'none';
-}
-
-/** Save custom RPC URL */
-function walletSaveRpc() {
-  var rpcEl = document.getElementById('wallet-custom-rpc');
-  if (rpcEl) localStorage.setItem('hos_solana_rpc', rpcEl.value.trim());
+  localStorage.setItem('hos_solana_network', networkEl.value);
 }
 
 /** Save nav balance toggle */

@@ -202,7 +202,7 @@ function step0() {
 
     <div style="background:var(--bg);border:1px solid var(--border);border-radius:var(--radius-lg);padding:var(--space-xl) var(--space-2xl)">
       <p style="font-size:.85rem;color:var(--text-secondary);margin:0 0 var(--space-lg);font-weight:600">✅ ${obEsc(i18n.t('onboarding.wizard.means_title'))}</p>
-      <ul style="font-size:.82rem;color:var(--text-muted);line-height:1.8;margin:0;padding-left:var(--space-2xl)">
+      <ul style="font-size:.82rem;color:var(--text-muted);line-height:1.7;margin:0;padding-left:var(--space-2xl)">
         <li>${obEsc(i18n.t('onboarding.wizard.means_no_company'))}</li>
         <li>${obEsc(i18n.t('onboarding.wizard.means_no_ban'))}</li>
         <li>${obEsc(i18n.t('onboarding.wizard_messages_privacy'))}</li>

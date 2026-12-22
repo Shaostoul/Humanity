@@ -73,7 +73,7 @@ function network(answers) {
 /** The ids index.html gives the script, made in the stand-in document (and checked to be in the page). */
 const IDS = ["fd-welcome", "fd-welcome-name", "fd-welcome-join", "fd-welcome-error", "fd-q", "fd-results", "fd-start", "fd-menu", "fd-cards", "fd-cards-note", "start", "fd-back", "fd-back-words", "fd-change", "fd-goals", "fd-answer"];
 const TAGS = { "fd-welcome-name": "input", "fd-q": "input", "fd-welcome-join": "button", "fd-change": "button", "fd-start": "a" };
-const HIDDEN = ["fd-welcome", "fd-results", "fd-cards-note", "fd-back", "fd-answer"];
+const HIDDEN = ["fd-welcome", "fd-results", "fd-cards-note", "fd-back", "fd-answer", "start"];
 
 async function boot(o) {
   o = o || {};
@@ -91,7 +91,7 @@ async function boot(o) {
   let width = o.width == null ? 1068 : o.width;
   const page = PAGE.createFrontDoor({
     texts: o.texts, spaced: o.spaced,
-    document: doc, fetch: net.fetch, storage, t, hint, icon: () => "", fd: FD,
+    document: doc, fetch: net.fetch, storage, t, hint, icon: () => "", fd: FD, names: require(path.join(WEB, "shared", "names.js")),
     location: Object.assign({ search: o.search || "", hash: "", replace: (u) => replaced.push(u) }, o.location || {}),
     history: null, now: () => clock, widthOf: () => width, scrollTo: () => {},
   });
@@ -317,10 +317,13 @@ test("10. the welcome step keeps only the name, and only ever hands over to a pa
   const shown = await boot({ search: "?welcome=1&return=/chat" });
   assert.strictEqual(shown.doc.getElementById("fd-welcome").hidden, false);
   const input = shown.doc.getElementById("fd-welcome-name");
-  input.value = "no spaces allowed";
+  input.value = "What?";
   shown.doc.getElementById("fd-welcome-join").click();
-  assert.strictEqual(shown.doc.getElementById("fd-welcome-error").textContent, EN.front_door.welcome_error_name);
+  assert.strictEqual(shown.doc.getElementById("fd-welcome-error").textContent, EN.names.refused.form);
   assert.deepStrictEqual(shown.replaced, []);
+  input.value = "Аnna"; // a Cyrillic А
+  shown.doc.getElementById("fd-welcome-join").click();
+  assert.strictEqual(shown.doc.getElementById("fd-welcome-error").textContent, EN.names.refused.mixed);
   input.value = "River_7";
   shown.doc.getElementById("fd-welcome-join").click();
   assert.strictEqual(shown.storage.getItem("humanity_name"), "River_7");
@@ -513,4 +516,17 @@ test("13. Start here opens its question right under the button, not at the page'
   const js = fs.readFileSync(path.join(ROOT, "web", "pages", "index-app.js"), "utf8");
   assert.ok(/function openStart\(\)[\s\S]{0,200}sec\.hidden = false/.test(js), "the button shows it");
   assert.ok(/stored\(GOAL_KEY\);\s*if \(saved\) \{ openStart\(\);/.test(js), "a choice made before shows it at once");
+});
+
+test("13b. an address ending in #start opens the question, even while a feed fails or hangs", async () => {
+  // Red 2026-12-22 on the page before it (BUG-668): it opened only after every feed had answered.
+  const down = await boot({ location: { hash: "#start" }, answers: { "/api/front-door": 500 } });
+  assert.equal(down.doc.getElementById("start").hidden, false, "with the updates down");
+  assert.equal(down.doc.getElementById("fd-start").getAttribute("aria-expanded"), "true");
+  // No feed answers at all: start() never settles, so look without waiting for it.
+  const doc = H.fakeDocument();
+  for (const id of IDS) { const e = doc.createElement(TAGS[id] || "div"); e.setAttribute("id", id); e.hidden = HIDDEN.includes(id); doc.body.appendChild(e); }
+  const env = { document: doc, fetch: () => new Promise(() => {}), storage: H.fakeStorage(), t, hint, icon: () => "", fd: FD, location: { search: "", hash: "#start" }, now: () => 0, widthOf: () => 1068, scrollTo: () => {} };
+  PAGE.createFrontDoor(env).start();
+  assert.equal(doc.getElementById("start").hidden, false, "before any feed answers");
 });

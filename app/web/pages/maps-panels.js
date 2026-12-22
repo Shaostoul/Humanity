@@ -16,14 +16,14 @@
   // ── Numbers, as src/gui/pages/maps/numbers.rs and body_list.rs write them ──
   const commas = (n) => String(Math.trunc(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
   function formatKm(km) {
-    if (km >= 1e6) return (km / 1e6).toFixed(2) + ' million km';
+    if (km >= 1e6) return t('maps.million_km', { n: (km / 1e6).toFixed(2) });
     if (km >= 1e3) return commas(km) + ' km';
     return km.toFixed(1) + ' km';
   }
   /** 5.972e24, not JavaScript's 5.972e+24. */
   const sci = (n) => n.toExponential(3).replace('e+', 'e');
   function formatMass(kg) {
-    return sci(kg) + ' kg' + (kg >= 1e24 ? ' (' + (kg / 5.972e24).toFixed(2) + ' Earth masses)' : '');
+    return kg >= 1e24 ? t('maps.detail.mass_earths', { kg: sci(kg), n: (kg / 5.972e24).toFixed(2) }) : sci(kg) + ' kg';
   }
   function formatTemperature(k) {
     const c = k - 273.15;
@@ -31,11 +31,16 @@
   }
   function formatPeriod(days) {
     const d = Math.abs(days);
-    if (d >= 365) return `${(days / 365.25).toFixed(2)} years (${days.toFixed(0)} days)`;
-    if (d >= 1) return days.toFixed(2) + ' days';
-    return (days * 24).toFixed(2) + ' hours';
+    if (d >= 365) return t('maps.detail.years_days', { years: (days / 365.25).toFixed(2), days: days.toFixed(0) });
+    if (d >= 1) return t('maps.detail.days', { n: days.toFixed(2) });
+    return t('maps.detail.hours', { n: (days * 24).toFixed(2) });
   }
   const titlecase = (s) => (s ? s[0].toUpperCase() + s.slice(1) : '');
+  /** What a body is ("Gas giant"), numbers.rs body_type_word: a type a mod adds shows as it is written. */
+  function bodyType(type) {
+    const key = 'maps.body_type.' + type, said = t(key);
+    return said === key ? titlecase(String(type || '').replace(/_/g, ' ')) : said;
+  }
 
   /** The bodies by region, the nearest to the Sun first: body_list.rs body_regions. A near-Earth
    *  asteroid is one whose closest point to the Sun is inside 1.3 AU. */
@@ -86,7 +91,7 @@
     facts('discovery', [num(d, 'year') > 0 && ['year', String(d.year)], d.discoverer && ['discoverer', d.discoverer]]);
     return {
       name: b.name,
-      sub: titlecase(b.type) + ' · ' + (b.parent ? t('maps.body.orbits', { name: titlecase(b.parent) }) : '-'),
+      sub: bodyType(b.type) + ' · ' + (b.parent ? t('maps.body.orbits', { name: (find(b.parent) || {}).name || titlecase(b.parent) }) : '-'),
       sections,
       about: b.description || '',
       moons: (b.moons || []).map(find).filter(Boolean),

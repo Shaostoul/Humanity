@@ -156,7 +156,7 @@
     if (b.browser_info || b.page_url) box.appendChild(el('p', 'bug-small', T('sent_by', { name: b.reporter_name || '?', browser: b.browser_info || '?', page: b.page_url || '?' })));
     var vote = el('button', 'hos-button secondary sm', T('vote'));
     vote.type = 'button';
-    vote.setAttribute('aria-label', T('vote_label') + ': ' + b.title);
+    vote.setAttribute('aria-label', window.i18n.t('common.label_value', { label: T('vote_label'), value: b.title }));
     window.i18n.hint(vote, 'bugs.vote_hint');
     vote.addEventListener('click', function () {
       vote.disabled = true;

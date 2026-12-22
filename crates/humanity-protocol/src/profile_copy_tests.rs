@@ -180,8 +180,9 @@ fn a_copy_over_the_limits_or_with_a_line_break_outside_the_bio_is_refused() {
     assert!(with(&|c| c.location = "é".repeat(LOCATION_MAX_CHARS)), "128 characters of location (256 bytes)");
     assert!(!with(&|c| c.location = "a".repeat(LOCATION_MAX_CHARS + 1)), "129 characters of location");
     assert!(!with(&|c| c.name = "Ann Lee".into()), "a space in a name");
-    assert!(!with(&|c| c.name = "Ánn".into()), "a letter outside A-Z in a name");
-    assert!(!with(&|c| c.name = "a".repeat(NAME_MAX_BYTES + 1)), "a name of 25");
+    assert!(with(&|c| c.name = "小明".into()), "a name in another alphabet");
+    assert!(!with(&|c| c.name = "Аnn".into()), "a name in two alphabets");
+    assert!(!with(&|c| c.name = "a".repeat(crate::names::LETTERS_MAX + 1)), "a name of 25");
 
     assert!(!within_limits(&k, &PublicCopy { bio: "left behind".into(), ..withdrawal() }), "a withdrawal carrying a bio");
     assert!(!within_limits(&k, &PublicCopy { location: "Lisbon".into(), ..withdrawal() }), "a withdrawal carrying a location");

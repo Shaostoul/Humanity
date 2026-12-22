@@ -785,6 +785,7 @@ impl StarRenderer {
             taa_hash: [0.0; 4],
             ring_light: [[0.0; 4]; 2],
             lamp_reach: [[0.0; 4]; 2],
+            ring_shade: [[0.0; 4]; 3],
         };
         queue.write_buffer(&self.camera_buffer, 0, bytemuck::bytes_of(&uniforms));
     }

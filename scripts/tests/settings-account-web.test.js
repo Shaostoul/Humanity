@@ -7,13 +7,15 @@
 //  1. Account shows the account's key and the name THIS SERVER knows, not one kept in a setting.
 //  2. Save asks the server, spaces as dashes; its yes is shown and kept for Chat, its no changes
 //     nothing and says why, and a name that cannot be one is never sent.
-//  3. A connection that is down: the name waits for it. No account in this browser: said.
+//  3. A connection that is down: the name waits for it. No account in this browser: said. A server that
+//     says nothing: said after ten seconds, and its answer still shows when it comes.
 //  4. Replacing the account warns first and does nothing on Cancel; then the new key is in, what was
 //     the old one's is out, and the page comes back showing the new recovery phrase.
 //  5. The reasons the server refuses a name for are the ones the apps have words for.
 //
 // Seen red 2026-12-21: with the page not taking the server's word (1 and 2: "Old-Name" stayed); with onName keeping a
-// refused name (2); with replaceAccount not waiting for the answer (4: "nothing on Cancel").
+// refused name (2); with replaceAccount not waiting for the answer (4: "nothing on Cancel"). Red 2026-12-22 on the page
+// before BUG-669: "Asking the server…" stood for good (3c).
 "use strict";
 const test = require("node:test");
 const assert = require("node:assert");
@@ -42,6 +44,7 @@ async function settings(opts = {}) {
   const ready = [];
   const calls = [];
   const fingerprints = [];
+  const timers = new Map(); // what waits, by id: { f, ms }
   let made = false;
   const ctx = {
     console: { log() {}, warn() {}, error() {} },
@@ -60,7 +63,7 @@ async function settings(opts = {}) {
     },
     getPqIdentity: async () => (opts.noAccount || (opts.firstVisit && !made) ? null : { dilithiumPublicHex: ME, dilithiumSecret: new Uint8Array(4) }),
     pqSignMessage: async () => new Uint8Array([1]),
-    setTimeout: () => 0, clearTimeout() {}, TextEncoder, btoa: globalThis.btoa, crypto: globalThis.crypto,
+    setTimeout: (f, ms) => { timers.set(timers.size + 1, { f, ms }); return timers.size; }, clearTimeout: (id) => { if (id) timers.set(id, null); }, TextEncoder, btoa: globalThis.btoa, crypto: globalThis.crypto,
     i18n: WORDS,
     settingsRefusedWhileProtected: async () => !!opts.isProtected,
     holdConfirm: async (words) => { calls.push("asked: " + words); return !opts.cancel; },
@@ -73,7 +76,7 @@ async function settings(opts = {}) {
   const identity = opts.firstVisit ? new Promise((r) => setTimeout(() => { made = true; r(); }, 20)) : Promise.resolve();
   ctx.settingsIdentity = () => identity; // one at a time, as settings-app.js keeps it
   vm.createContext(ctx);
-  for (const rel of ["shared/roles.js", "shared/relay-session.js", "pages/settings-account.js"]) vm.runInContext(fs.readFileSync(path.join(WEB, rel), "utf8"), ctx, { filename: rel });
+  for (const rel of ["shared/names.js", "shared/roles.js", "shared/relay-session.js", "pages/settings-account.js"]) vm.runInContext(fs.readFileSync(path.join(WEB, rel), "utf8"), ctx, { filename: rel });
   for (const f of ready) f();
   await settle();
   const signIn = async (name) => {
@@ -88,7 +91,9 @@ async function settings(opts = {}) {
   };
   const save = async (typed) => { els["account-name"].value = typed; await els["account-name-save"].on.click(); await settle(); };
   const asked = () => sockets.flatMap((w) => w.sent).filter((m) => m.type === "name_change").map((m) => m.name);
-  return { ctx, els, fingerprints, sockets, calls, signIn, save, asked, said: () => els["account-name-said"].textContent, box: els["account-name"] };
+  /** Ten seconds go by: what was to happen by then does. The next try of a dropped connection is not run. */
+  const tenSeconds = () => { for (const [id, w] of [...timers]) if (w && w.ms === 10000) { timers.set(id, null); w.f(); } };
+  return { ctx, tenSeconds, els, fingerprints, sockets, calls, signIn, save, asked, said: () => els["account-name-said"].textContent, box: els["account-name"] };
 }
 
 test("1. Account shows my key and the name this server knows me by", async () => {
@@ -120,9 +125,9 @@ test("2. Save asks the server: a yes is shown and kept, a no changes nothing and
   ws.say({ type: "my_name", name: "Grok-Bot", was: null, asked: "Ada", refused: "taken" });
   assert.strictEqual(page.said(), WORDS.t("names.refused.taken"));
   assert.deepStrictEqual([page.box.value, page.ctx.localStorage.getItem("humanity_name")], ["Ada", "Grok-Bot"], "what was typed stays to change; the name is as it was");
-  for (const bad of ["", "Ad\u0430", "a.b", "x".repeat(25)]) {
+  for (const [bad, why] of [["", "form"], ["a.b", "form"], ["x".repeat(25), "form"], ["Ad\u0430", "mixed"], ["\u7cfb\u7edf", "reserved"]]) {
     await page.save(bad);
-    assert.strictEqual(page.said(), WORDS.t("names.refused.form"), JSON.stringify(bad));
+    assert.strictEqual(page.said(), WORDS.t("names.refused." + why), JSON.stringify(bad));
   }
   assert.deepStrictEqual(page.asked(), ["Grok-Bot", "Ada"], "and was never sent");
 });
@@ -162,6 +167,26 @@ test("3b. on a first visit the page makes the key as it loads: Account waits for
   assert.strictEqual(page.said(), WORDS.t("names.none_here"));
 });
 
+test("3c. a server that says nothing: the line says so after ten seconds, and an answer still shows", async () => {
+  const quiet = await settings();
+  assert.strictEqual(quiet.said(), WORDS.t("names.asking"));
+  quiet.tenSeconds();
+  assert.strictEqual(quiet.said(), WORDS.t("names.no_answer"), "it asked and heard nothing");
+  const ws = await quiet.signIn("QA-Tester");
+  assert.strictEqual(quiet.said(), WORDS.t("names.first", { name: "QA-Tester" }), "late is still an answer");
+  quiet.tenSeconds();
+  assert.strictEqual(quiet.said(), WORDS.t("names.first", { name: "QA-Tester" }), "and it stays");
+  await quiet.save("Grok-Bot");
+  quiet.tenSeconds();
+  assert.strictEqual(quiet.said(), WORDS.t("names.no_answer"), "a Save nobody answers");
+  ws.say({ type: "my_name", name: "Grok-Bot", was: "QA-Tester", asked: "Grok-Bot", refused: null });
+  assert.strictEqual(quiet.said(), WORDS.t("names.changed", { name: "Grok-Bot", was: "QA-Tester" }));
+  // A connection that drops says that, and ten seconds later still does.
+  ws.close();
+  quiet.tenSeconds();
+  assert.strictEqual(quiet.said(), WORDS.t("names.reconnecting"));
+});
+
 test("4. replacing the account warns first; then the new key is in and what was the old one's is out", async () => {
   const page_kept = { bio: "I test things", links: [{ url: "https://qa.example" }], "directory-listed": true, location: "Lisbon", medical: "penicillin", "emergency-name": "Bob" };
   const stored = {
@@ -196,7 +221,9 @@ test("4. replacing the account warns first; then the new key is in and what was 
 
 test("5. every reason the server refuses a name for has its words in both apps", () => {
   const rs = fs.readFileSync(path.join(ROOT, "src", "relay", "handlers", "names.rs"), "utf8");
-  const reasons = new Set([...rs.matchAll(/Err\("([a-z_]+)"\)/g)].map((m) => m[1]));
+  // What the name itself says (core names.rs `Refusal::word`), and what the server alone knows.
+  const rule = fs.readFileSync(path.join(ROOT, "crates", "humanity-protocol", "src", "names.rs"), "utf8");
+  const reasons = new Set([...rs.matchAll(/Err\("([a-z_]+)"\)/g), ...rule.matchAll(/Refusal::\w+ => "([a-z_]+)"/g)].map((m) => m[1]));
   const en = JSON.parse(fs.readFileSync(path.join(ROOT, "data", "i18n", "en.json"), "utf8"));
   assert.ok(reasons.size > 5);
   assert.deepStrictEqual([...reasons].sort(), Object.keys(en.names.refused).sort());

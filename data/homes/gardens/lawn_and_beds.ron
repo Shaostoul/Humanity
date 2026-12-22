@@ -51,7 +51,8 @@
         (plant: "orange", at: (23.0, 19.5), growth: Some(0.9)),
     ],
     // The ground: grass and soil under the trees and the two borders, the lawn between them and out to
-    // the house, and the open grass beside it (the hens' forage) as in every garden.
+    // the house, and the open grass beside it (the hens' forage) and the straw in the hens' run as in
+    // every garden.
     ground: [
         (look: "soil_on_steel_deck", from: (0.0, 0.0), to: (34.0, 6.0)),
         (look: "soil_on_steel_deck", from: (0.0, 6.0), to: (5.0, 27.0)),
@@ -59,5 +60,6 @@
         (look: "mown_lawn", from: (5.0, 6.0), to: (29.0, 27.0)),
         (look: "mown_lawn", from: (0.0, 27.0), to: (34.0, 34.0)),
         (look: "soil_on_steel_deck", from: (0.0, 34.0), to: (13.0, 55.0)),
+        (look: "straw_and_earth", from: (13.0, 34.0), to: (21.0, 39.0)),
     ],
 )

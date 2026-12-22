@@ -49,20 +49,10 @@ impl Storage {
     pub fn check_name(&self, name: &str, public_key: &str) -> Result<Option<bool>, rusqlite::Error> {
         // Read-only: two COUNT lookups (name availability check). Read pool.
         self.with_read_conn(|conn| {
-            let count: i64 = conn.query_row(
-                "SELECT COUNT(*) FROM registered_names WHERE name = ?1 COLLATE NOCASE",
-                params![name],
-                |row| row.get(0),
-            )?;
-            if count == 0 {
+            if super::names::held_as(conn, name)?.is_none() {
                 return Ok(None); // Name is free
             }
-            let authorized: i64 = conn.query_row(
-                "SELECT COUNT(*) FROM registered_names WHERE name = ?1 COLLATE NOCASE AND public_key = ?2",
-                params![name, public_key],
-                |row| row.get(0),
-            )?;
-            Ok(Some(authorized > 0))
+            Ok(Some(holds_name_query(conn, name, public_key)?))
         })
     }
 
@@ -203,14 +193,15 @@ pub(super) fn register_name_on(conn: &rusqlite::Connection, name: &str, public_k
         .duration_since(std::time::UNIX_EPOCH)
         .unwrap_or_default()
         .as_millis() as i64;
+    let [look, small] = super::names::looks_of(name);
     conn.execute(
-        "INSERT OR IGNORE INTO registered_names (name, public_key, registered_at) VALUES (?1, ?2, ?3)",
-        params![name, public_key, now],
+        "INSERT OR IGNORE INTO registered_names (name, public_key, registered_at, look, look_small) VALUES (?1, ?2, ?3, ?4, ?5)",
+        params![name, public_key, now, look, small],
     )?;
     Ok(())
 }
 
-/// Whether `key` is registered to `name` (compared without regard to case, as names are), on the
+/// Whether `key` is registered to `name` (in any capitals, as names are compared), on the
 /// given connection: on the writer, so a check and the write after it see the same rows.
 pub(super) fn holds_name_on(conn: &rusqlite::Connection, name: &str, key: &str) -> Result<bool, rusqlite::Error> {
     holds_name_query(conn, name, key)
@@ -237,17 +228,19 @@ impl Storage {
 /// Until when an admin's release keeps `key` from taking `name` back (Unix milliseconds), or None
 /// (storage/channels.rs `release_name`); a hold whose time is past keeps nobody out.
 pub(super) fn release_hold_on(conn: &rusqlite::Connection, name: &str, key: &str, now_ms: i64) -> Result<Option<i64>, rusqlite::Error> {
-    use rusqlite::OptionalExtension;
-    conn.query_row(
-        "SELECT until_ms FROM name_release_holds WHERE name = ?1 COLLATE NOCASE AND public_key = ?2 AND until_ms > ?3",
-        params![name, key, now_ms],
-        |r| r.get(0),
-    )
-    .optional()
+    let mut stmt = conn.prepare("SELECT name, until_ms FROM name_release_holds WHERE public_key = ?1 AND until_ms > ?2")?;
+    for hold in stmt.query_map(params![key, now_ms], |r| Ok((r.get::<_, String>(0)?, r.get(1)?)))? {
+        let (held, until_ms) = hold?;
+        if humanity_protocol::names::same(&held, name) {
+            return Ok(Some(until_ms));
+        }
+    }
+    Ok(None)
 }
 
 fn holds_name_query(conn: &rusqlite::Connection, name: &str, key: &str) -> Result<bool, rusqlite::Error> {
     use rusqlite::OptionalExtension;
+    let name = super::names::as_held(conn, name)?;
     Ok(conn
         .query_row("SELECT 1 FROM registered_names WHERE name = ?1 COLLATE NOCASE AND public_key = ?2", params![name, key], |_| Ok(()))
         .optional()?
@@ -288,10 +281,7 @@ pub(super) fn redeem_link_code_on(conn: &rusqlite::Connection, code: &str, publi
             // Delete the used code (one-time).
             conn.execute("DELETE FROM link_codes WHERE code = ?1 COLLATE NOCASE", params![code])?;
             // Register the new key under the name.
-            conn.execute(
-                "INSERT OR IGNORE INTO registered_names (name, public_key, registered_at) VALUES (?1, ?2, ?3)",
-                params![name, public_key, now],
-            )?;
+            register_name_on(conn, &name, public_key)?;
             // A device that was here under a name of its own goes by this one from now on.
             conn.execute("UPDATE server_members SET name = ?1 WHERE public_key = ?2", params![name, public_key])?;
             // Role inheritance: a linked device keeps its OWN key, and every

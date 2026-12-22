@@ -88,6 +88,21 @@
     };
   }
 
+  // A server answers in English. In another language its starts take the words this site's own starts
+  // file has for them (2026-12-22), and the window is painted again once those have come; a start
+  // the server's operator wrote stays in their words.
+  function inThisLanguage(answer) {
+    if (i18n.getLanguage() === 'en' || !answer.starts.length) return;
+    i18n.table('homes/starts.ron').then(function (say) {
+      answer.starts.forEach(function (s) {
+        s.name = say('name', s.name);
+        s.sentence = say('sentence', s.sentence);
+        s.why_not = say('not_offered_why', s.why_not);
+      });
+      renderWhereYouLive();
+    });
+  }
+
   // A refusal that says nothing of the home or the starts (the server too busy, say) keeps what
   // was shown before, so the choices do not vanish under its sentence.
   function merged(answer, before) {
@@ -231,6 +246,7 @@
       var answer = readAnswer(game);
       if (!answer) return;
       shown = merged(answer, shown);
+      inThisLanguage(answer);
       asking = null;
       if (waitTimer) { clearTimeout(waitTimer); waitTimer = null; }
     }
@@ -254,7 +270,7 @@
           body.appendChild(el('p', 'gameadmin-hint', T('where_you_live.none_offered')));
         }
       }
-      if (shown.refused) status = shown.message || T('where_you_live.refused_no_words');
+      if (shown.refused) status = (i18n.getLanguage() === 'en' && shown.message) || T('where_you_live.refused_' + shown.refused);
       else if (shown.chose && shown.plot) status = T('where_you_live.chosen');
     }
     if (asking === 'request') status = T('where_you_live.asking');

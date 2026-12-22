@@ -94,6 +94,11 @@ struct CameraUniforms {
     // light's range, row 0 = its centre, w = 1 while it holds, row 1 = its half size. A fragment
     // outside it leaves the light loop out (80-fragment-shared.wgsl `frag_tail`).
     lamp_reach: array<vec4<f32>, 2>,
+    // THE LIGHT IN THE SHADE ON A RING'S DECK (ship generator rung 3f, 2026-12-22;
+    // renderer/ring_shade.rs): row 0 = the light from overhead, w = the deck's radius from the axis
+    // (0 outside every ring); row 1 = the light from the ground; row 2 xy = the ring's ends along
+    // the axis from ring_light's point. 80-fragment-shared.wgsl `ring_env`.
+    ring_shade: array<vec4<f32>, 3>,
 };
 
 @group(0) @binding(0) var<uniform> camera: CameraUniforms;
@@ -315,7 +320,8 @@ fn fs_impostor(in: VsOut) -> ImpostorOut {
     let surface = in.world + view_dir * ((nd.w * 2.0 - 1.0) * in.centre_radius.w);
 
     // Lit as the megashader lights a plant in the scene pass (frag_tail): the key light from the
-    // ring's axis (or the Sun), the fill light, and the ambient floor; roughness 0.9, no metal.
+    // ring's axis (or the Sun), the fill light, and the light in the shade of a ring's deck over the
+    // ambient floor; roughness 0.9, no metal.
     let metallic = 0.0;
     let roughness = 0.9;
     let f0 = mix(vec3<f32>(0.04), albedo, metallic);
@@ -326,7 +332,7 @@ fn fs_impostor(in: VsOut) -> ImpostorOut {
     lo = lo + evaluate_light(
         camera.fill_direction.xyz, camera.fill_color.rgb, camera.fill_direction.w,
         normal, view_dir, albedo, metallic, roughness, f0);
-    var color = albedo * AMBIENT_FLOOR + lo;
+    var color = albedo * max(ring_env(surface, normal, vec2<f32>(RING_PLANT_SEEN)), AMBIENT_FLOOR) + lo;
     // COPIED: frag_tail's ACES tone map (80-fragment-shared.wgsl).
     let a = 2.51;
     let b = 0.03;
@@ -347,6 +353,7 @@ fn fs_impostor(in: VsOut) -> ImpostorOut {
 // ── COPIED from the megashader, verbatim (`the_copies_are_the_megashaders`) ──
 const PI: f32 = 3.14159265359;
 const AMBIENT_FLOOR: vec3<f32> = vec3<f32>(0.005, 0.005, 0.006);
+const RING_PLANT_SEEN: f32 = 0.6;
 var<private> g_gsaa_kernel: f32 = 0.0;
 fn taa_jitter(c: vec4<f32>) -> vec4<f32> {
     return vec4<f32>(c.xy + camera.taa.xy * c.w, c.z, c.w);
@@ -385,6 +392,24 @@ fn key_light_dir(p: vec3<f32>) -> vec3<f32> {
         return camera.sun_direction.xyz;
     }
     return up / len;
+}
+
+fn ring_env(p: vec3<f32>, n: vec3<f32>, seen: vec2<f32>) -> vec3<f32> {
+    let above = camera.ring_shade[0];
+    if (above.w < 1.0) {
+        return vec3<f32>(0.0);
+    }
+    let along = normalize(camera.ring_light[1].xyz);
+    let to_axis = camera.ring_light[0].xyz - p;
+    let t = -dot(to_axis, along);
+    let up = to_axis + along * t;
+    let r = max(length(up), 1.0e-3);
+    let ends = camera.ring_shade[2].xy;
+    if (t < ends.x || t > ends.y || r > above.w + 0.3 + 0.002 * length(p - camera.view_pos.xyz)) {
+        return vec3<f32>(0.0);
+    }
+    let w = 0.5 + 0.5 * dot(n, up) / r;
+    return above.rgb * (w * seen.x) + camera.ring_shade[1].rgb * ((1.0 - w) * seen.y);
 }
 
 fn gsaa_roughness(roughness: f32) -> f32 {

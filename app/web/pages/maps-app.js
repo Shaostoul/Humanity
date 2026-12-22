@@ -143,7 +143,7 @@ if (window.HosSol) {
   HosSol.loadSol().then((s) => {
     SOL = s;
     for (const p of PLANETS) {
-      const b = s && s.bodies.get(p.name.toLowerCase());
+      const b = s && s.bodies.get(p.solId || p.name.toLowerCase());
       if (b && b.map_color) p.color = b.map_color;
     }
     fillBodies();
@@ -187,6 +187,7 @@ fetch('/data/solar-system.json')
         if (!m) continue;
         const moon = {
           name: m.name,
+          solId: mid === 'luna' ? 'moon' : mid, // sol.json's id: the name is in the reader's language
           type: 'maps.type_moon',
           get desc() { return mapT('maps.moon_of', { name: nameOf(local) }); },
           radiusKm: m.radius,
@@ -207,6 +208,7 @@ fetch('/data/solar-system.json')
       if (PLANETS.some(x => x.name.toLowerCase() === d.id)) continue;
       PLANETS.push({
         name: d.name,
+        solId: d.id,
         semiMajor: d.orbit.semiMajor,
         period: +(d.orbit.period / 365.25).toFixed(2),
         ecc: d.orbit.eccentricity,
@@ -1215,6 +1217,9 @@ function renderTiles(ctx, alpha) {
 // ============================================================================
 // UI helpers
 // ============================================================================
+/** Is the ship's plan open over the map? */
+function shipOpen() { return document.getElementById('ship-plan').classList.contains('open'); }
+
 /** Which of the page's views the zoom is at: the Earth's surface, the solar system (its planets close
  *  to as well), or the stars. */
 function viewAt(z) {
@@ -1223,10 +1228,10 @@ function viewAt(z) {
 }
 
 let shownView = null, shownFooter = null;
-/** Say where the zoom has come to: the view's button, the columns beside the map, the words on how it
- *  is driven and the line at the map's foot. */
+/** Say where the zoom has come to, or that the ship's plan is open: the view's button, the columns
+ *  beside the map, the words on how it is driven and the line at the map's foot. */
 function updateView() {
-  const view = viewAt(state.zoomLevel);
+  const view = shipOpen() ? 'ship' : viewAt(state.zoomLevel);
   if (view !== shownView) {
     // What is not a body of the solar system (a star, say) is left with the view it was chosen in.
     if (shownView && state.selectedObject && !solBody(state.selectedObject)) closeInfo();
@@ -1245,7 +1250,7 @@ function updateView() {
   const whole = view === 'system' && state.zoomLevel < ZOOM_SYSTEM_MAX;
   document.getElementById('maps-layers').hidden = !whole;
   const place = [state.focusStar && nameOf(state.focusStar), state.focusPlanet && nameOf(state.focusPlanet), getScaleText()].filter(Boolean).join(' · ');
-  const lines = view === 'planet' ? [place + ' · &copy; <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap</a> contributors, &copy; <a href="https://carto.com/" target="_blank">CARTO</a>'] // i18n-exempt: the credit the map's makers ask for, in their words
+  const lines = view === 'ship' ? [] : view === 'planet' ? [place + ' · &copy; <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap</a> contributors, &copy; <a href="https://carto.com/" target="_blank">CARTO</a>'] // i18n-exempt: the credit the map's makers ask for, in their words
     : view === 'system' ? [place + (whole ? ' · ' + mapT(SOL ? 'maps.compressed' : 'maps.loading_orbits') : ''), mapT('maps.help_system')]
       : [place];
   const html = lines.map((l) => '<span>' + l + '</span>').join('');
@@ -1371,7 +1376,7 @@ function closeInfo() { if (state.selectedObject) showInfo(null); }
 /** Take the map to a body of sol.json: a planet up close, a moon by its planet, the Sun or an asteroid
  *  in the whole solar system. */
 function focusBody(b) {
-  const near = (id) => PLANETS.find((p) => p.name.toLowerCase() === id);
+  const near = (id) => PLANETS.find((p) => (p.solId || p.name.toLowerCase()) === id);
   const planet = near(b.id) || (b.type === 'moon' && near(b.parent));
   if (planet) { state.focusStar = STARS[0]; zoomToPlanet(planet); } else goToView('system');
 }
@@ -1845,8 +1850,7 @@ function drawShipPlan() {
 }
 function openShipPlan() {
   document.getElementById('ship-plan').classList.add('open');
-  document.querySelector('[data-map-view="ship"]').classList.add('active');
-  document.querySelectorAll('[data-map-view]:not([data-map-view="ship"])').forEach((b) => b.classList.remove('active'));
+  updateView();
   const show = () => {
     if (!shipPlan.view) {
       // Open on your home, a room's name readable.
@@ -1864,7 +1868,7 @@ function openShipPlan() {
 }
 function closeShipPlan() {
   document.getElementById('ship-plan').classList.remove('open');
-  shownView = null; // the view's own button lights again
+  updateView();
   requestRender();
 }
 shipCanvas.addEventListener('mousedown', (e) => { shipPlan.drag = [e.clientX, e.clientY]; shipCanvas.classList.add('dragging'); });
@@ -1883,11 +1887,11 @@ shipCanvas.addEventListener('wheel', (e) => {
   drawShipPlan();
 }, { passive: false });
 window.addEventListener('keydown', (e) => {
-  if (!document.getElementById('ship-plan').classList.contains('open')) return;
+  if (!shipOpen()) return;
   if (e.key === 'Escape') closeShipPlan();
   e.stopImmediatePropagation();
 }, true);
-window.addEventListener('resize', () => { if (document.getElementById('ship-plan').classList.contains('open')) drawShipPlan(); });
+window.addEventListener('resize', () => { if (shipOpen()) drawShipPlan(); });
 
 // ---- Find and Directions aboard (Maps increment 4, /shared/ship-find.js) ----
 // The app's Find box on the web: what you type lists what matches aboard, the nearest to where

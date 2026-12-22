@@ -77,8 +77,8 @@ server that served it.
 4. **New keys per address**: at most 5 new identities an hour from one connection's address
    (`sign_ups::new_identity_capped`, `NEW_ID_MAX_PER_IP`); a returning key is never counted.
 5. **A link code** registers this new key under an existing name (section 2.4).
-6. **The name**: 1 to 24 letters, digits, `_` or `-`; the app's and server's own names are reserved;
-   a banned key is refused here. A free name is registered to this key (`registered_names`); a name
+6. **The name**: 1 to 24 letters of any one alphabet, digits, `_` or `-` ([names.md](names.md), with
+   lookalikes of a name held here refused); the app's and server's own names are reserved; a banned key is refused here. A free name is registered to this key (`registered_names`); a name
    another key holds is refused with words. While registration is locked (`/lockdown`, or the
    automatic lockdown when no moderator is online) a new name needs an `invite_code` from a moderator
    or admin. By default registration is open (`REGISTRATION_DEFAULT_OPEN`, on unless the server's
@@ -207,10 +207,10 @@ refused }` (`src/relay/handlers/names.rs`; the website's `web/pages/settings-acc
 `web/chat/chat-my-name.js`, the desktop's `src/gui/pages/own_name.rs`). The desktop asks every server
 it is connected to, because a name is per server; each answers for itself, and the page says what each
 one said.
-- Spaces typed in a name become `-` ("Grok Bot" is saved as `Grok-Bot`): a name is 1 to 24 letters,
-  digits, `_` or `-`, so that no two names can look the same.
+- Spaces typed in a name become `-` ("Grok Bot" is saved as `Grok-Bot`). What a name may be made of,
+  in any alphabet, and when two look alike: [names.md](names.md).
 - A change is refused, **leaving the person exactly as they were**, when the name is not in that form,
-  is reserved, belongs to someone else, was taken from them by an admin within the day, would be the
+  mixes two alphabets, is reserved, belongs to someone else or looks like a name that does, was taken from them by an admin within the day, would be the
   eleventh name they hold here, or is the sixth change in 24 hours. The answer carries a reason, and
   the app says it in words. A locked server still lets its own members change their name.
 - Everyone sees it at once: the lists are sent again and the person's other devices are told.
@@ -273,7 +273,7 @@ writes may start a line of its own.
 - **Constants in code:** `NEW_ID_MAX_PER_IP` 5 and `NEW_ID_WINDOW_SECS` 3,600
   (`handlers/sign_ups.rs`); `NAMES_PER_PERSON` 10 and `NAME_CHANGES_PER_DAY` 5 (`handlers/names.rs`);
   link codes last 5 minutes (`storage/messages.rs`); names 1 to 24
-  characters (`relay.rs`).
+  characters and 160 bytes (`crates/humanity-protocol/src/names.rs`).
 
 ## 4. Interfaces
 
@@ -328,6 +328,8 @@ Who calls it: the desktop's connection code (`src/net/ws_client.rs`, `src/engine
 - **No in-app "leave this server"** short of erasing.
 
 ## 7. What is next
+
+Names in any alphabet (decided 2026-12-22, being built): [names.md](names.md).
 
 Written plans: per-device keys and the new-device alert in
 [dm-forward-secrecy.md](dm-forward-secrecy.md) (sections 7.3 and 7.4); devices backing each other up

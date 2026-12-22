@@ -28,7 +28,6 @@
   var NODE = typeof module === 'object' && module && module.exports;
   var GOAL_KEY = 'hos_front_door_goal';
   var QUEST_KEY = 'humanity_quest_progress';
-  var NAME_RE = /^[A-Za-z0-9_-]{1,24}$/;
 
   /** env = { document, fetch, storage, t, hint, icon, fd (web/shared/front-door.js), location,
       history, scrollTo(el), now(), onWidth(el, f) }. */
@@ -100,8 +99,10 @@
       if (saved) input.value = saved;
       if (input.focus) input.focus();
       function go() {
-        var name = String(input.value || '').trim();
-        if (!NAME_RE.test(name)) { err.textContent = T('front_door.welcome_error_name'); return; }
+        var name = env.names.tidy(input.value);
+        var refused = env.names.check(name);
+        input.value = name;
+        if (refused) { err.textContent = T('names.refused.' + refused); return; }
         err.textContent = '';
         join.disabled = true;
         join.textContent = T('front_door.welcome_joining');
@@ -351,6 +352,15 @@
       if (b && b.setAttribute) b.setAttribute('aria-expanded', 'true');
     }
 
+    /** The address ends in #start (a shared link, or typed with the page already open): the question is
+     *  open without a press of the button. Returns whether it was asked for. */
+    function startByAddress() {
+      if (!env.location || env.location.hash !== '#start') return false;
+      openStart();
+      if (env.scrollTo) env.scrollTo(byId('start'));
+      return true;
+    }
+
     function wireStart() {
       byId('fd-change').addEventListener('click', function () { pick(null, true); });
       byId('fd-start').addEventListener('click', function (e) {
@@ -373,6 +383,7 @@
 
     function start() {
       wireWelcome();
+      startByAddress(); // before anything is fetched: a slow or failed feed must not keep it shut
       return getJson('/data/front_door/config.json').then(function (cfg) {
         state.cfg = cfg;
         wireSearch();
@@ -381,15 +392,14 @@
           getJson('/data/front_door/destinations.json').then(function (d) { drawMenu(d.destinations || []); }),
           loadUpdates(),
           Promise.all([getJson('/data/front_door/goals.json'), getJson('/data/onboarding/quests.json').catch(function () { return { chains: [] }; })])
-            .then(function (g) { (g[1].chains || []).forEach(function (c) { state.chains[c.id] = c; }); drawGoals(g[0].goals || []); })
+            .then(function (g) { (g[1].chains || []).forEach(function (c) { state.chains[c.id] = c; }); drawGoals(g[0].goals || []); startByAddress(); })
         ]);
       }).then(function () {
-        if (env.location && env.location.hash === '#start') { openStart(); if (env.scrollTo) env.scrollTo(byId('start')); }
         if (env.onWidth) env.onWidth(byId('fd-cards'), function () { drawCards(false); });
       });
     }
 
-    return { start: start, state: state, search: search, typeQuery: typeQuery, pick: pick, drawCards: drawCards, visible: visible, hasClass: hasClass };
+    return { start: start, state: state, search: search, typeQuery: typeQuery, pick: pick, drawCards: drawCards, visible: visible, startByAddress: startByAddress, hasClass: hasClass };
   }
 
   function bootInBrowser(win) {
@@ -410,7 +420,7 @@
         texts: function (file, j) { return i18n ? i18n.texts(file, j) : j; },
         spaced: function (q) { return i18n ? i18n.spaced(q) : q; },
         icon: win.hosIcon ? function (n, s) { return win.hosIcon(n, s); } : null,
-        fd: win.HosFrontDoor, location: win.location, history: win.history,
+        fd: win.HosFrontDoor, names: win.HosNames, location: win.location, history: win.history,
         now: function () { return Date.now(); },
         setTimeout: function (f, ms) { return win.setTimeout(f, ms); }, clearTimeout: function (t) { win.clearTimeout(t); },
         // Stops just under the fixed top menu, measured (it is taller when its rows wrap), so a
@@ -429,6 +439,8 @@
         }
       });
       doc.addEventListener('visibilitychange', function () { if (doc.visibilityState === 'visible') page.visible(); });
+      // Going to /#start with this page already open loads nothing: only the address's end changes.
+      win.addEventListener('hashchange', function () { page.startByAddress(); });
       page.start().catch(function (e) { if (win.console) win.console.error('front door:', e); });
     };
     if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', go);

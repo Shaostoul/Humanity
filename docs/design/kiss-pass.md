@@ -324,7 +324,7 @@ during this pass. "Evidence" is how it was found to be unused; "risk" is what re
   docs/design/ui-system.md), `rgb_section_divider` (the operator's 2026-06-08 divider), and
   `with_color`.
 - Wire shapes nothing parses: `api::UserSkillQuery`, `api_v2_liveness::AttestedSessionPayload`,
-  `api_v2_zk::StarkPresentationPayload`; and `SolanaRpc::with_timeout_ms`.
+  `api_v2_zk::StarkPresentationPayload`; and `SolanaRpc::with_timeout_ms` (its whole file went on 2026-12-22, BUG-636).
 - `GuiState` fields named four times or fewer (about 95: definition, default, one write, one
   read is the usual shape, so most are fine): a field-by-field look for write-only ones, the
   `profile_*` group after the Profile page work lands.

@@ -16,7 +16,7 @@
 
   let solAddress = '';
   let currentTab = 'overview';
-  let slippage = 0.5; // percent
+  let canPay = false; // whether this server passes payments on (showPayments)
   let cachedBalances = null;
   let balanceCacheTime = 0;
   const BALANCE_CACHE_MS = 30000;
@@ -27,10 +27,8 @@
   let stakeAccounts = [];
   let ownedNFTs = [];
   let selectedNFT = null;
-
-  // Token mints (Solana mainnet)
-  const USDC_MINT = 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v';
-  const USDT_MINT = 'Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB';
+  let busy = false;    // a payment is being looked over, or is on its way (oneAtATime)
+  let reviewed = null; // the payment the confirm box shows, { to, parts, coin }: what Confirm sends
 
   // ── Initialization ──
 
@@ -76,8 +74,33 @@
     generateQR('receive-qr', solAddress);
 
     // Load data
+    showNetwork();
+    showPayments();
+    if (HosWallet.unfinished()) oneAtATime(payAndSay); // from before this page was opened
     loadBalances();
     loadTransactions();
+  }
+
+  /** Say so when this is a practice network, picked in Settings. */
+  function showNetwork() {
+    var names = { devnet: 'wallet.network_devnet', testnet: 'wallet.network_testnet' };
+    var name = names[HosWallet.network()];
+    var el = document.getElementById('wallet-practice');
+    el.style.display = name ? '' : 'none';
+    if (name) el.textContent = i18n.t('wallet.practice_network', { network: i18n.t(name) });
+    // The box a payment is confirmed in says it too: it covers that line.
+    document.getElementById('confirm-network').textContent = i18n.t(name ? 'wallet.box_practice' : 'wallet.box_mainnet', { network: name && i18n.t(name) });
+  }
+
+  /** The Send form on a server that passes payments on; the reason in its place on one that does not. */
+  async function showPayments() {
+    try {
+      canPay = await HosWallet.canPay();
+    } catch (e) {
+      document.getElementById('send-off').textContent = i18n.t('wallet.pay_unasked');
+    }
+    document.getElementById('send-form-panel').style.display = canPay ? '' : 'none';
+    document.getElementById('send-off').style.display = canPay ? 'none' : '';
   }
 
   // ── Tab Management ──
@@ -142,27 +165,17 @@
   function generateQR(containerId, text) {
     var container = document.getElementById(containerId);
     if (!container) return;
-    container.innerHTML = '';
-
-    // Use qrcode.js if available
-    if (window.QRCode) {
-      try {
-        new QRCode(container, {
-          text: text,
-          width: 160,
-          height: 160,
-          colorDark: '#000000',
-          colorLight: '#ffffff',
-          correctLevel: QRCode.CorrectLevel.M
-        });
-        return;
-      } catch (e) {
-        console.warn('QRCode render failed:', e);
-      }
+    if (typeof qrcode === 'undefined') { // /shared/qrcode.js did not load
+      container.textContent = i18n.t('wallet.qr_unavailable');
+      return;
     }
-
-    // Fallback: just show the address text
-    container.innerHTML = '<div style="font-size:0.8rem;color:var(--text-muted);padding:var(--space-lg);border:1px dashed var(--border);border-radius:8px;">' + escapeHtml(i18n.t('wallet.qr_unavailable')) + '</div>';
+    var qr = qrcode(0, 'M');
+    qr.addData(text);
+    qr.make();
+    var img = document.createElement('img');
+    img.src = qr.createDataURL(4, 8);
+    img.alt = i18n.t('wallet.qr_placeholder');
+    container.replaceChildren(img);
   }
 
   // ── Price Fetching ──
@@ -172,20 +185,8 @@
     if (cachedPrice && now - priceCacheTime < PRICE_CACHE_MS) {
       return cachedPrice;
     }
-    try {
-      if (HosWallet.getSOLPrice) {
-        cachedPrice = await HosWallet.getSOLPrice();
-      } else {
-        // Fallback: CoinGecko
-        var resp = await fetch('https://api.coingecko.com/api/v3/simple/price?ids=solana&vs_currencies=usd');
-        var data = await resp.json();
-        cachedPrice = data.solana.usd;
-      }
-      priceCacheTime = now;
-    } catch (e) {
-      console.warn('Failed to fetch SOL price:', e);
-      cachedPrice = cachedPrice || 0;
-    }
+    cachedPrice = await HosWallet.getSOLPrice();
+    priceCacheTime = now;
     return cachedPrice;
   }
 
@@ -201,7 +202,7 @@
     try {
       var [solBal, usdcBal, solPrice] = await Promise.all([
         HosWallet.getSOLBalance(solAddress),
-        HosWallet.getUSDCBalance(solAddress).catch(function () { return 0; }),
+        HosWallet.getUSDCBalance(solAddress).catch(function () { return null; }), // shown as not known, never as none
         getSOLPrice()
       ]);
 
@@ -217,12 +218,13 @@
   function renderBalances(b) {
     var solDisplay = formatAmount(b.sol, 4);
     var solUsd = b.sol * b.solPrice;
-    var totalUsd = solUsd + b.usdc;
+    // With no price, or a balance that did not come, what it is all worth is not known.
+    var known = b.solPrice > 0 && b.usdc !== null;
 
     document.getElementById('balance-sol').textContent = solDisplay + ' SOL'; // i18n-exempt: a number and the SOL unit symbol
-    document.getElementById('balance-sol-usd').textContent = '$' + formatUSD(solUsd);
-    document.getElementById('balance-usdc').textContent = '$' + formatUSD(b.usdc);
-    document.getElementById('portfolio-total').textContent = '$' + formatUSD(totalUsd);
+    document.getElementById('balance-sol-usd').textContent = b.solPrice > 0 ? '$' + formatUSD(solUsd) : '';
+    document.getElementById('balance-usdc').textContent = b.usdc === null ? '-' : formatAmount(b.usdc.all, 2);
+    document.getElementById('portfolio-total').textContent = known ? '$' + formatUSD(solUsd + b.usdc.all) : '-';
   }
 
   // ── Transaction History ──
@@ -233,8 +235,7 @@
     var emptyEl = document.getElementById('tx-empty');
 
     try {
-      var txs = [];
-      txs = await HosWallet.getTransactionHistory(solAddress, 10);
+      var txs = await HosWallet.getTransactionHistory(solAddress);
       loadingEl.style.display = 'none';
       renderTransactionList(txs);
     } catch (e) {
@@ -255,26 +256,30 @@
     emptyEl.style.display = 'none';
 
     listEl.innerHTML = txs.map(function (tx) {
-      var isSent = tx.from === solAddress || tx.direction === 'sent';
-      var dirClass = isSent ? 'sent' : 'received'; // i18n-exempt: CSS class names
-      var dirLabel = isSent ? i18n.t('wallet.sent') : i18n.t('wallet.received_short');
-      var addr = isSent ? (tx.to || '-') : (tx.from || '-');
+      // What it moved for this wallet. Some move nothing here, and for some Solana says only when.
+      var dirClass = tx.failed || !tx.amount ? '' : tx.amount < 0 ? 'sent' : 'received'; // i18n-exempt: CSS class names
+      var dirLabel = i18n.t(tx.failed ? 'wallet.tx_row_failed' : !tx.amount ? 'wallet.tx_other' : tx.amount < 0 ? 'wallet.sent' : 'wallet.received');
+      var addr = tx.other || '-';
       var shortAddr = addr.length > 12 ? addr.slice(0, 6) + '...' + addr.slice(-4) : addr;
-      var amount = tx.amount != null ? formatAmount(tx.amount, 4) : '-';
-      var token = tx.token || 'SOL'; // i18n-exempt: the SOL token's name
+      var amount = tx.amount ? formatAmount(Math.abs(tx.amount), 6) + ' ' + escapeHtml(tx.token) : '';
       var time = tx.timestamp ? formatTime(tx.timestamp) : '';
-      var sig = tx.signature || tx.hash || '';
-      var link = sig ? '<a class="tx-link" data-i18n-tip="wallet.view_tx_hint" href="https://solscan.io/tx/' + encodeURIComponent(sig) + '" target="_blank" rel="noopener">' + escapeHtml(i18n.t('wallet.view_tx')) + '</a>' : '';
+      var link = '<a class="tx-link" data-i18n-tip="wallet.view_tx_hint" href="' + scanLink('tx', tx.signature) + '" target="_blank" rel="noopener">' + escapeHtml(i18n.t('wallet.view_tx')) + '</a>';
 
       return '<li class="tx-item">' +
         '<span class="tx-dir ' + dirClass + '">' + dirLabel + '</span>' +
         '<span class="tx-addr" title="' + escapeHtml(addr) + '">' + escapeHtml(shortAddr) + '</span>' +
-        '<span class="tx-amount">' + amount + ' ' + token + '</span>' +
+        '<span class="tx-amount">' + amount + '</span>' +
         '<span class="tx-time">' + time + '</span>' +
         link +
         '</li>';
     }).join('');
     i18n.apply(listEl);
+  }
+
+  /** The page of a transaction ('tx') or a token on Solscan, on the network it is on. */
+  function scanLink(kind, id) {
+    var net = HosWallet.network();
+    return 'https://solscan.io/' + kind + '/' + encodeURIComponent(id) + (net === 'mainnet' ? '' : '?cluster=' + net);
   }
 
   // ── Send ──
@@ -294,9 +299,9 @@
     if (token === 'SOL') {
       // Reserve ~0.005 SOL for fees
       var max = Math.max(0, cachedBalances.sol - 0.005);
-      document.getElementById('send-amount').value = formatAmount(max, 9);
+      document.getElementById('send-amount').value = plainAmount(max, 9);
     } else if (token === 'USDC') {
-      document.getElementById('send-amount').value = formatAmount(cachedBalances.usdc, 6);
+      document.getElementById('send-amount').value = plainAmount(cachedBalances.usdc ? cachedBalances.usdc.send : 0, 6);
     }
     updateSendEstimate();
   };
@@ -318,98 +323,133 @@
     }
   };
 
-  window.prepareSend = async function () {
-    var to = document.getElementById('send-to').value.trim();
-    var amount = parseFloat(document.getElementById('send-amount').value);
-    var token = document.getElementById('send-token').value;
-
-    // Validate
-    if (!to) return showError('send-status', i18n.t('wallet.need_recipient'));
-    if (!amount || amount <= 0) return showError('send-status', i18n.t('wallet.need_amount'));
-
-    // Validate address format (basic base58 check)
-    if (!/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(to)) {
-      return showError('send-status', i18n.t('wallet.bad_address'));
+  /**
+   * Payments are made one at a time: while `work` runs, from the look at who is paid until its end is
+   * known, any other press does nothing. Two side by side could pay twice.
+   */
+  async function oneAtATime(work) {
+    if (busy) return;
+    var buttons = [document.getElementById('btn-review-send'), document.getElementById('btn-send-nft')];
+    busy = true;
+    buttons.forEach(function (b) { b.disabled = true; });
+    try {
+      return await work();
+    } finally {
+      busy = false;
+      buttons.forEach(function (b) { b.disabled = false; });
     }
+  }
+
+  /** Look at who is to be paid (HosWallet.payee; `mint` for a token), or say what is wrong and return null. */
+  async function lookAtPayee(to, mint) {
+    if (!/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(to)) return showError(i18n.t('wallet.bad_address'));
+    if (!HosWallet.isWallet(to)) return showError(i18n.t('wallet.not_a_wallet'));
+    try {
+      var who = await HosWallet.payee(to, mint);
+      return who.person ? who : showError(i18n.t('wallet.not_a_wallet'));
+    } catch (e) {
+      return showError(i18n.t('wallet.payee_unchecked', { error: e.message || e }));
+    }
+  }
+
+  window.prepareSend = function () { return oneAtATime(reviewSend); };
+
+  async function reviewSend() {
+    if (HosWallet.unfinished()) return payAndSay();
+    var to = document.getElementById('send-to').value.trim();
+    var typed = document.getElementById('send-amount').value;
+    var coin = document.getElementById('send-token').value;
+    var parts = HosWallet.partsOf(typed, coin);
+
+    if (!to) return showError(i18n.t('wallet.need_recipient'));
+    if (!(parseFloat(typed) > 0)) return showError(i18n.t('wallet.need_amount'));
+    if (!parts) return showError(i18n.t('wallet.amount_too_fine', { coin: coin, n: coin === 'SOL' ? 9 : 6 }));
+    // From here on the amount is what those parts are, never what the box said.
+    var shown = HosWallet.amountOf(parts, coin);
+    var amount = Number(shown);
 
     // Check sufficient balance
     if (cachedBalances) {
-      if (token === 'SOL' && amount > cachedBalances.sol - 0.000005) {
-        return showError('send-status', i18n.t('wallet.low_sol'));
-      }
-      if (token === 'USDC' && amount > cachedBalances.usdc) {
-        return showError('send-status', i18n.t('wallet.low_usdc'));
-      }
+      if (coin === 'SOL' && amount > cachedBalances.sol - 0.000005) return showError(i18n.t('wallet.low_sol'));
+      var usdc = coin === 'USDC' && cachedBalances.usdc;
+      if (usdc && amount > usdc.all) return showError(i18n.t('wallet.low_usdc'));
+      if (usdc && amount > usdc.send) return showError(i18n.t('wallet.usdc_elsewhere', { n: HosWallet.amountOf(HosWallet.partsOf(usdc.send.toFixed(6), 'USDC'), 'USDC') }));
     }
+    var who = await lookAtPayee(to, coin === 'USDC' ? HosWallet.usdc() : null);
+    if (!who) return;
+
+    reviewed = { from: solAddress, to: to, coin: coin, parts: parts, opens: who.opens };
+    document.getElementById('confirm-fee').textContent = '~0.000005 SOL'; // i18n-exempt: a number and the SOL unit symbol
+    // Someone's first USDC opens their account for it, which the payer pays for.
+    document.getElementById('confirm-opens').style.display = who.opens ? '' : 'none';
 
     // Populate confirmation modal
-    var shortFrom = solAddress.slice(0, 8) + '...' + solAddress.slice(-4);
-    var shortTo = to.slice(0, 8) + '...' + to.slice(-4);
-    document.getElementById('confirm-from').textContent = shortFrom;
-    document.getElementById('confirm-from').title = solAddress;
-    document.getElementById('confirm-to').textContent = shortTo;
-    document.getElementById('confirm-to').title = to;
-    document.getElementById('confirm-amount').textContent = amount + ' ' + token;
+    // Both whole: an address made to look like another shares its first and last letters.
+    document.getElementById('confirm-from').textContent = solAddress;
+    document.getElementById('confirm-to').textContent = to;
+    document.getElementById('confirm-amount').textContent = shown + ' ' + coin;
 
-    var usdValue = '-';
-    if (token === 'SOL' && cachedPrice) {
-      usdValue = '$' + formatUSD(amount * cachedPrice);
-    } else if (token === 'USDC') {
-      usdValue = '$' + formatUSD(amount);
-    }
-    document.getElementById('confirm-usd').textContent = usdValue;
-
+    // Practice coins are worth nothing.
+    var usdAmt = HosWallet.network() !== 'mainnet' ? 0 : coin === 'SOL' ? amount * (cachedPrice || 0) : amount;
+    document.getElementById('confirm-usd').textContent = usdAmt ? '$' + formatUSD(usdAmt) : '-';
     // High-value warning
-    var usdAmt = token === 'SOL' ? amount * (cachedPrice || 0) : amount;
     document.getElementById('send-high-value-warn').style.display = usdAmt > 100 ? '' : 'none';
 
-    hideTxStatus('send-status');
+    hideStatus();
     document.getElementById('send-confirm-modal').classList.add('open');
-  };
+  }
 
+  // What the box showed is what is sent. The form behind it may say something else by now.
   window.confirmSend = async function () {
-    var to = document.getElementById('send-to').value.trim();
-    var amount = parseFloat(document.getElementById('send-amount').value);
-    var token = document.getElementById('send-token').value;
-
+    var it = reviewed;
     closeSendModal();
-    showPending('send-status', i18n.t('wallet.broadcasting'));
-
-    try {
-      var wallet = await getWalletKey();
-      if (!wallet) {
-        return showError('send-status', i18n.t('wallet.no_signing_key_connect'));
-      }
-
-      var txHash;
-      if (token === 'SOL') {
-        txHash = await HosWallet.sendSOL(to, amount, wallet);
-      } else if (token === 'USDC') {
-        // sendSPLToken (the real export; sendToken never existed) needs the
-        // mint's decimals to build the raw integer amount. USDC has 6.
-        txHash = await HosWallet.sendSPLToken(to, amount, USDC_MINT, 6, wallet);
-      }
-
-      if (txHash) {
-        showSuccess('send-status',
-          escapeHtml(i18n.t('wallet.tx_confirmed')) + ' <a class="tx-link" data-i18n-tip="wallet.solscan_hint" href="https://solscan.io/tx/' + txHash + '" target="_blank" rel="noopener">' + escapeHtml(i18n.t('wallet.view_on_solscan')) + '</a>'
-        );
-        // Invalidate balance cache
-        cachedBalances = null;
-        balanceCacheTime = 0;
-        // Reload after a brief delay
-        setTimeout(function () {
-          loadBalances();
-          loadTransactions();
-        }, 3000);
-      }
-    } catch (e) {
-      console.error('Send failed:', e);
-      showError('send-status', i18n.t('wallet.tx_failed', { error: e.message || e }));
-    }
+    if (!it) return;
+    var end = await oneAtATime(function () { return payAndSay(it); });
+    if (end === 'confirmed') document.getElementById('send-amount').value = '';
   };
+
+  /**
+   * Make the payment `it` (HosWallet.send), and say what becomes of it. While an earlier payment's end is not known (this page was closed on it, another tab made it, or Solana could not
+   * say), that one is looked for in its place and nothing new is sent.
+   * @returns how the new payment ended (wallet.js seeThrough), or undefined when none was sent.
+   */
+  async function payAndSay(it) {
+    var before = HosWallet.unfinished(), paid;
+    showPending(i18n.t(before ? 'wallet.tx_looking' : 'wallet.broadcasting'));
+    if (before) {
+      paid = await HosWallet.seeThrough(before);
+    } else {
+      // send() throws only when nothing was sent, so that is said here and nowhere below.
+      try {
+        var wallet = await getWalletKey();
+        if (!wallet) return void showError(i18n.t('wallet.no_signing_key_connect'));
+        paid = await HosWallet.send(it, wallet, function () { showPending(i18n.t('wallet.tx_sent')); });
+      } catch (e) {
+        console.error('Send failed:', e);
+        var why = { not_kept: 'wallet.no_room', other_wallet: 'wallet.other_wallet' }[e.code];
+        return void showError(why ? i18n.t(why) : i18n.t('wallet.tx_not_sent', { error: e.message || e }));
+      }
+    }
+
+    var link = ' <a class="tx-link" data-i18n-tip="wallet.solscan_hint" href="' + scanLink('tx', paid.signature) + '" target="_blank" rel="noopener">' + escapeHtml(i18n.t('wallet.view_on_solscan')) + '</a>';
+    var ends = {
+      confirmed: ['confirmed', 'wallet.tx_confirmed'],
+      failed: ['error', 'wallet.tx_turned_down'],
+      expired: ['error', 'wallet.tx_expired'],
+      long_ago: ['error', 'wallet.tx_long_ago'],
+      unknown: ['pending', 'wallet.tx_unknown']
+    };
+    var which = before ? i18n.t('wallet.tx_before') + ' ' : '';
+    showStatus(ends[paid.end][0], escapeHtml(which + i18n.t(ends[paid.end][1])) + link);
+    cachedBalances = null;
+    balanceCacheTime = 0;
+    loadBalances();
+    loadTransactions();
+    return before ? undefined : paid.end;
+  }
 
   window.closeSendModal = function () {
+    reviewed = null;
     document.getElementById('send-confirm-modal').classList.remove('open');
   };
 
@@ -422,166 +462,6 @@
 
   window.closeReceiveModal = function () {
     document.getElementById('receive-modal').classList.remove('open');
-  };
-
-  // ── Swap ──
-
-  var swapQuoteTimeout = null;
-
-  window.onSwapInputChange = function () {
-    // Debounce quote fetching
-    clearTimeout(swapQuoteTimeout);
-    swapQuoteTimeout = setTimeout(fetchSwapQuote, 500);
-  };
-
-  async function fetchSwapQuote() {
-    var inputAmount = parseFloat(document.getElementById('swap-input-amount').value);
-    var inputToken = document.getElementById('swap-input-token').value;
-    var outputToken = document.getElementById('swap-output-token').value;
-
-    if (!inputAmount || inputAmount <= 0 || inputToken === outputToken) {
-      document.getElementById('swap-output-amount').value = '';
-      document.getElementById('swap-rate').textContent = '';
-      document.getElementById('swap-impact').style.display = 'none';
-      document.getElementById('btn-swap').disabled = true;
-      return;
-    }
-
-    document.getElementById('swap-output-amount').value = i18n.t('common.loading');
-    document.getElementById('btn-swap').disabled = true;
-
-    try {
-      var inputMint = tokenToMint(inputToken);
-      var outputMint = tokenToMint(outputToken);
-      var inputDecimals = tokenDecimals(inputToken);
-      var amountLamports = Math.round(inputAmount * Math.pow(10, inputDecimals));
-
-      if (HosWallet.getSwapQuote) {
-        var quote = await HosWallet.getSwapQuote(inputMint, outputMint, amountLamports, slippage * 100);
-        var outputDecimals = tokenDecimals(outputToken);
-        var outAmount = quote.outAmount / Math.pow(10, outputDecimals);
-
-        document.getElementById('swap-output-amount').value = formatAmount(outAmount, 6);
-
-        // Calculate rate
-        var rate = outAmount / inputAmount;
-        document.getElementById('swap-rate').textContent =
-          '1 ' + inputToken + ' = ' + formatAmount(rate, 4) + ' ' + outputToken;
-
-        // Price impact
-        var impact = quote.priceImpactPct || 0;
-        var impactEl = document.getElementById('swap-impact');
-        if (impact > 1) {
-          impactEl.textContent = i18n.t('wallet.price_impact', { pct: impact.toFixed(2) });
-          impactEl.style.display = '';
-        } else {
-          impactEl.style.display = 'none';
-        }
-
-        document.getElementById('btn-swap').disabled = false;
-      } else {
-        document.getElementById('swap-output-amount').value = '';
-        document.getElementById('swap-rate').textContent = i18n.t('wallet.swap_unavailable');
-        document.getElementById('btn-swap').disabled = true;
-      }
-    } catch (e) {
-      console.error('Swap quote failed:', e);
-      document.getElementById('swap-output-amount').value = '';
-      document.getElementById('swap-rate').textContent = i18n.t('wallet.quote_failed');
-      document.getElementById('btn-swap').disabled = true;
-    }
-  }
-
-  window.flipSwapDirection = function () {
-    var inputToken = document.getElementById('swap-input-token');
-    var outputToken = document.getElementById('swap-output-token');
-    var temp = inputToken.value;
-    inputToken.value = outputToken.value;
-    outputToken.value = temp;
-
-    // Move output amount to input
-    var outputVal = document.getElementById('swap-output-amount').value;
-    if (outputVal && !isNaN(parseFloat(outputVal))) {
-      document.getElementById('swap-input-amount').value = outputVal;
-    }
-    document.getElementById('swap-output-amount').value = '';
-
-    onSwapInputChange();
-  };
-
-  window.setSlippage = function (val, btn) {
-    slippage = val;
-    document.querySelectorAll('.swap-slippage button').forEach(function (b) {
-      b.classList.remove('active');
-    });
-    if (btn && btn.tagName === 'BUTTON') btn.classList.add('active');
-    // Re-fetch quote with new slippage
-    if (document.getElementById('swap-input-amount').value) {
-      onSwapInputChange();
-    }
-  };
-  // The custom slippage box: its number, or 0.5% when it holds none (was an inline onchange).
-  window.setSlippageFromBox = function (box) {
-    window.setSlippage(parseFloat(box.value) || 0.5, box);
-  };
-
-  window.prepareSwap = function () {
-    var inputAmount = document.getElementById('swap-input-amount').value;
-    var inputToken = document.getElementById('swap-input-token').value;
-    var outputAmount = document.getElementById('swap-output-amount').value;
-    var outputToken = document.getElementById('swap-output-token').value;
-    var rate = document.getElementById('swap-rate').textContent;
-
-    document.getElementById('confirm-swap-input').textContent = inputAmount + ' ' + inputToken;
-    document.getElementById('confirm-swap-output').textContent = outputAmount + ' ' + outputToken;
-    document.getElementById('confirm-swap-rate').textContent = rate;
-    document.getElementById('confirm-swap-slippage').textContent = slippage + '%';
-
-    hideTxStatus('swap-status');
-    document.getElementById('swap-confirm-modal').classList.add('open');
-  };
-
-  window.confirmSwap = async function () {
-    closeSwapModal();
-    showPending('swap-status', i18n.t('wallet.swapping'));
-
-    try {
-      var wallet = await getWalletKey();
-      if (!wallet) {
-        return showError('swap-status', i18n.t('wallet.no_signing_key'));
-      }
-
-      var inputToken = document.getElementById('swap-input-token').value;
-      var outputToken = document.getElementById('swap-output-token').value;
-      var inputAmount = parseFloat(document.getElementById('swap-input-amount').value);
-      var inputMint = tokenToMint(inputToken);
-      var outputMint = tokenToMint(outputToken);
-      var inputDecimals = tokenDecimals(inputToken);
-      var amountLamports = Math.round(inputAmount * Math.pow(10, inputDecimals));
-
-      if (!HosWallet.executeSwap) {
-        return showError('swap-status', i18n.t('wallet.swap_not_built'));
-      }
-
-      // wallet.js signature: (inputMint, outputMint, amount, identity,
-      // slippageBps) -- identity 4th. The old call had slippage and the
-      // key swapped, so every swap failed the identity guard.
-      var txHash = await HosWallet.executeSwap(inputMint, outputMint, amountLamports, wallet, slippage * 100);
-
-      showSuccess('swap-status',
-        escapeHtml(i18n.t('wallet.swap_confirmed')) + ' <a class="tx-link" data-i18n-tip="wallet.solscan_hint" href="https://solscan.io/tx/' + txHash + '" target="_blank" rel="noopener">' + escapeHtml(i18n.t('wallet.view_on_solscan')) + '</a>'
-      );
-      cachedBalances = null;
-      balanceCacheTime = 0;
-      setTimeout(function () { loadBalances(); }, 3000);
-    } catch (e) {
-      console.error('Swap failed:', e);
-      showError('swap-status', i18n.t('wallet.swap_failed', { error: e.message || e }));
-    }
-  };
-
-  window.closeSwapModal = function () {
-    document.getElementById('swap-confirm-modal').classList.remove('open');
   };
 
   // ── Stake ──
@@ -615,7 +495,7 @@
 
     listEl.innerHTML = validators.map(function (v) {
       var name = v.name || v.identity || (v.votePubkey ? v.votePubkey.slice(0, 8) + '...' : '-');
-      var commission = v.commission != null ? v.commission + '%' : '-';
+      var commission = v.commission != null ? escapeHtml(String(v.commission)) + '%' : '-';
       var stake = v.activatedStake != null ? formatAmount(v.activatedStake / 1e9, 0) + ' SOL' : '-'; // i18n-exempt: a number and the SOL unit symbol
       return '<div role="button" tabindex="0" class="validator-item" data-i18n-tip="wallet.validator_row_hint" ' + hosOn.attr('click', 'selectValidator(' + hosArg(v.votePubkey || '') + ')') + '>' +
         '<span class="v-name">' + escapeHtml(name) + '</span>' +
@@ -634,7 +514,7 @@
     }
     select.innerHTML = validators.map(function (v) {
       var name = v.name || v.identity || (v.votePubkey ? v.votePubkey.slice(0, 12) + '...' : '-');
-      var commission = v.commission != null ? ' (' + v.commission + '%)' : '';
+      var commission = v.commission != null ? ' (' + escapeHtml(String(v.commission)) + '%)' : '';
       return '<option value="' + escapeHtml(v.votePubkey || '') + '">' + escapeHtml(name) + commission + '</option>';
     }).join('');
   }
@@ -660,32 +540,25 @@
     var emptyEl = document.getElementById('stake-accounts-empty');
 
     try {
-      if (HosWallet.getStakeAccounts) {
-        stakeAccounts = await HosWallet.getStakeAccounts(solAddress);
-      } else {
-        stakeAccounts = [];
-      }
+      stakeAccounts = await HosWallet.getStakeAccounts(solAddress);
 
       if (!stakeAccounts.length) {
         listEl.innerHTML = '';
         emptyEl.style.display = '';
         document.getElementById('staked-amount').textContent = '0 SOL';
-        document.getElementById('staked-rewards').textContent = '0 SOL';
         return;
       }
 
       emptyEl.style.display = 'none';
 
       var totalStaked = 0;
-      var totalRewards = 0;
 
       listEl.innerHTML = stakeAccounts.map(function (sa) {
         var amount = sa.lamports ? sa.lamports / 1e9 : 0;
         totalStaked += amount;
-        totalRewards += sa.rewards || 0;
 
         var status = sa.status || 'active'; // i18n-exempt: the CSS class for a stake with no status
-        var statusClass = status.toLowerCase().replace(/\s/g, '');
+        var statusClass = status.toLowerCase().replace(/[^a-z]/g, '');
         // A status the network gave is shown as it came; the fallback in the person's language.
         var statusText = sa.status ? escapeHtml(sa.status) : escapeHtml(i18n.t('wallet.stake_active'));
         var amountText = formatAmount(amount, 4) + ' SOL'; // i18n-exempt: a number and the SOL unit symbol
@@ -701,7 +574,6 @@
       i18n.apply(listEl);
 
       document.getElementById('staked-amount').textContent = formatAmount(totalStaked, 4) + ' SOL'; // i18n-exempt: a number and the SOL unit symbol
-      document.getElementById('staked-rewards').textContent = formatAmount(totalRewards, 4) + ' SOL'; // i18n-exempt: a number and the SOL unit symbol
     } catch (e) {
       console.error('Failed to load stake accounts:', e);
       listEl.innerHTML = '<div style="color:var(--danger)">' + escapeHtml(i18n.t('wallet.stakes_failed')) + '</div>';
@@ -724,11 +596,7 @@
     var emptyEl = document.getElementById('nft-empty');
 
     try {
-      if (HosWallet.getNFTs) {
-        ownedNFTs = await HosWallet.getNFTs(solAddress);
-      } else {
-        ownedNFTs = [];
-      }
+      ownedNFTs = await HosWallet.getNFTs(solAddress);
 
       loadingEl.style.display = 'none';
 
@@ -746,15 +614,12 @@
     }
   }
 
+  // Names only: an NFT's picture is on another site, which this site's pages do not contact.
   function renderNFTGrid(nfts) {
     var gridEl = document.getElementById('nft-grid');
     gridEl.innerHTML = nfts.map(function (nft, i) {
-      var imgSrc = nft.image || nft.uri || '';
-      var name = nft.name || i18n.t('wallet.untitled_n', { n: i + 1 });
       return '<div role="button" tabindex="0" class="nft-card" data-i18n-tip="wallet.nft_card_hint" ' + hosOn.attr('click', 'showNFTDetail(' + hosNum(i) + ')') + '>' +
-        (imgSrc ? '<img src="' + escapeHtml(imgSrc) + '" alt="' + escapeHtml(name) + '" loading="lazy">' :
-          '<div style="aspect-ratio:1;background:var(--bg-input);display:flex;align-items:center;justify-content:center;color:var(--text-muted)">' + escapeHtml(i18n.t('wallet.no_image')) + '</div>') +
-        '<div class="nft-name">' + escapeHtml(name) + '</div>' +
+        '<div class="nft-name">' + escapeHtml(nft.name || i18n.t('wallet.untitled_n', { n: i + 1 })) + '</div>' +
         '</div>';
     }).join('');
     i18n.apply(gridEl);
@@ -765,20 +630,13 @@
     if (!selectedNFT) return;
 
     var content = document.getElementById('nft-detail-content');
-    var imgSrc = selectedNFT.image || selectedNFT.uri || '';
-    var attrs = selectedNFT.attributes || [];
-
     content.innerHTML =
-      (imgSrc ? '<img src="' + escapeHtml(imgSrc) + '" style="width:100%;border-radius:8px;margin-bottom:var(--space-lg)" alt="">' : '') +
       '<h3 style="margin:0 0 var(--space-md)">' + escapeHtml(selectedNFT.name || i18n.t('wallet.untitled')) + '</h3>' +
-      (selectedNFT.description ? '<p style="font-size:0.85rem;color:var(--text-muted);margin-bottom:var(--space-lg)">' + escapeHtml(selectedNFT.description) + '</p>' : '') +
-      (attrs.length ? '<div style="display:flex;flex-wrap:wrap;gap:var(--space-sm)">' +
-        attrs.map(function (a) {
-          return '<div style="background:var(--bg-input);border:1px solid var(--border);border-radius:6px;padding:var(--space-xs) var(--space-md);font-size:0.75rem">' +
-            '<span style="color:var(--text-muted)">' + escapeHtml(a.trait_type || a.key || '') + ':</span> ' +
-            escapeHtml(String(a.value || '')) +
-            '</div>';
-        }).join('') + '</div>' : '');
+      '<p style="overflow-wrap:anywhere;font-family:var(--font-mono)">' + escapeHtml(selectedNFT.mint) + '</p>' +
+      '<p style="color:var(--text-secondary)">' + escapeHtml(i18n.t('wallet.nft_picture')) + '</p>' +
+      '<a class="tx-link" data-i18n-tip="wallet.solscan_hint" href="' + scanLink('token', selectedNFT.mint) + '" target="_blank" rel="noopener">' + escapeHtml(i18n.t('wallet.view_on_solscan')) + '</a>';
+    i18n.apply(content);
+    document.getElementById('btn-send-nft').style.display = canPay ? '' : 'none';
 
     document.getElementById('nft-detail-modal').classList.add('open');
   };
@@ -789,41 +647,33 @@
   };
 
   window.promptSendNFT = async function () {
-    if (!selectedNFT) return;
-    var toAddr = prompt(i18n.t('wallet.nft_to_prompt'));
-    if (!toAddr || !toAddr.trim()) return;
-    toAddr = toAddr.trim();
+    var nft = selectedNFT;
+    if (!nft || busy) return;
+    var to = (prompt(i18n.t('wallet.nft_to_prompt')) || '').trim();
+    if (!to) return;
+    closeNFTModal(); // what becomes of it is said above the tabs, whichever box or tab is open by then
 
-    if (!/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(toAddr)) {
-      return alert(i18n.t('wallet.bad_address'));
-    }
-
-    if (!await holdConfirm(i18n.t('wallet.send_nft_confirm', { name: selectedNFT.name || i18n.t('wallet.this_nft'), to: toAddr.slice(0, 8) }), { seconds: 5 })) return;
-
-    try {
-      var wallet = await getWalletKey();
-      if (!wallet) return alert(i18n.t('wallet.no_signing_key'));
-
-      if (!HosWallet.sendNFT) {
-        return alert(i18n.t('wallet.nft_not_built'));
-      }
-
-      var mint = selectedNFT.mint || selectedNFT.address;
-      await HosWallet.sendNFT(mint, toAddr, wallet);
-      alert(i18n.t('wallet.nft_sent'));
-      closeNFTModal();
-      ownedNFTs = [];
-      loadNFTs();
-    } catch (e) {
-      console.error('NFT send failed:', e);
-      alert(i18n.t('wallet.nft_failed', { error: e.message || e }));
-    }
+    var end = await oneAtATime(async function () {
+      if (HosWallet.unfinished()) return payAndSay();
+      var who = await lookAtPayee(to, nft.mint);
+      if (!who) return;
+      hideStatus();
+      // Its address too: anybody can give an NFT the name of another.
+      var ask = i18n.t('wallet.send_nft_confirm', { name: nft.name || i18n.t('wallet.this_nft'), mint: nft.mint, from: solAddress, to: to });
+      if (who.opens) ask += ' ' + i18n.t('wallet.opens_nft_account');
+      ask += ' ' + i18n.t('wallet.network') + ': ' + document.getElementById('confirm-network').textContent + '.';
+      if (!await holdConfirm(ask, { seconds: 5 })) return;
+      return payAndSay({ from: solAddress, to: to, nft: nft.mint, opens: who.opens });
+    });
+    if (end !== 'confirmed') return;
+    ownedNFTs = [];
+    loadNFTs();
   };
 
   // ── The Wallet Key ──
 
   // The wallet's own key ({ privateKey, publicKey, publicKeyHex, address }), which is what
-  // wallet.js sendSOL/sendSPLToken/executeSwap take. Since 2026-11-19 it is DERIVED
+  // wallet.js send() takes. Since 2026-11-19 it is DERIVED
   // from the identity seed under its own label (HosWallet.walletKeyFromSeed); before, this
   // returned the identity's own key, whose private half IS the seed, so signing a transfer used
   // the root of the whole account. Made fresh on each call, from the seed, never kept.
@@ -836,26 +686,6 @@
   // reads it). Null when nobody is signed in in this browser, or with its key left locked.
   async function identitySeed() { return window.getPqRecoverySeed(); }
 
-  // ── Token Helpers ──
-
-  function tokenToMint(token) {
-    switch (token) {
-      case 'SOL': return 'So11111111111111111111111111111111111111112'; // Wrapped SOL
-      case 'USDC': return USDC_MINT;
-      case 'USDT': return USDT_MINT;
-      default: return token;
-    }
-  }
-
-  function tokenDecimals(token) {
-    switch (token) {
-      case 'SOL': return 9;
-      case 'USDC': return 6;
-      case 'USDT': return 6;
-      default: return 9;
-    }
-  }
-
   // ── Formatting ──
 
   function formatAmount(val, decimals) {
@@ -864,6 +694,12 @@
       minimumFractionDigits: 0,
       maximumFractionDigits: decimals
     });
+  }
+
+  /** A number as a number box takes it: no commas, and never rounded up past what there is. */
+  function plainAmount(val, decimals) {
+    var unit = Math.pow(10, decimals);
+    return (Math.floor(val * unit + 1e-6) / unit).toFixed(decimals).replace(/\.?0+$/, '');
   }
 
   function formatUSD(val) {
@@ -896,31 +732,19 @@
 
   // ── Status Display ──
 
-  function showPending(elId, msg) {
-    var el = document.getElementById(elId);
-    el.className = 'tx-status pending';
-    el.innerHTML = '<span class="spinner"></span> ' + escapeHtml(msg);
-    el.style.display = '';
-  }
-
-  function showSuccess(elId, msg) {
-    var el = document.getElementById(elId);
-    el.className = 'tx-status confirmed';
-    el.innerHTML = msg;
+  // One place for all of them, above the tabs.
+  function showStatus(look, html) {
+    var el = document.getElementById('pay-status');
+    el.className = 'tx-status ' + look;
+    el.innerHTML = html;
     i18n.apply(el);
     el.style.display = '';
+    el.scrollIntoView({ block: 'nearest' });
   }
 
-  function showError(elId, msg) {
-    var el = document.getElementById(elId);
-    el.className = 'tx-status error';
-    el.textContent = msg;
-    el.style.display = '';
-  }
-
-  function hideTxStatus(elId) {
-    var el = document.getElementById(elId);
-    if (el) el.style.display = 'none';
-  }
+  function showPending(msg) { showStatus('pending', '<span class="spinner"></span> ' + escapeHtml(msg)); } // i18n-exempt: the name of a look, not a word
+  /** @returns null, for a caller that stops there. */
+  function showError(msg) { showStatus('error', escapeHtml(msg)); return null; } // i18n-exempt: the name of a look, not a word
+  function hideStatus() { document.getElementById('pay-status').style.display = 'none'; }
 
 })();

@@ -50,6 +50,9 @@ pub mod key_card;
 /// The seal on a held copy (2026-11-20, docs/design/hide-and-keep.md): a reported post's words
 /// and files sealed to the server owner's key card, the DM seal's construction in pieces.
 pub mod held_seal;
+/// What a name on a server may be made of, in any alphabet, and when two names are the same or look
+/// alike (2026-12-22, docs/design/names.md). web/shared/names.js is its twin.
+pub mod names;
 /// Market signed-object payload validators (provider_v1, offering_v1).
 pub mod market_payloads;
 /// Signed moderation objects (mod_action_v1, space_policy_v1). Rung 1 of
@@ -99,7 +102,6 @@ pub mod release_hold;
 /// chat message signature can ever stand in for one. The relay, the desktop app and the website
 /// (web/chat/pq.js) all build it from here or its twin.
 pub mod signed_request;
-pub mod solana_rpc;
 /// Strict JSON (BUG-517, 2026-12-13): the one way both apps read a signed JSON text they hold whole
 /// (no key twice, whole numbers written as whole numbers up to 2^53 - 1, Unicode, at most 16 deep),
 /// and the one spelling of base64 and hex. web/shared/strict-json.js is its twin.

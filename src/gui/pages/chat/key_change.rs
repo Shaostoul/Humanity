@@ -33,7 +33,7 @@ pub(super) fn draw_key_change_notice(ui: &mut egui::Ui, theme: &Theme, state: &m
 /// With no key from a checked key card (`missing_peer_key`), which of the three it is: none on the
 /// server, still on its way, or changed and not yet accepted (engine/key_cards.rs `refusal_text`).
 /// In the app's own voice ([`crate::gui::AppVoice`]): the person's name, which a relay listed, goes
-/// in only through `honest_name` (the owner branch's eighth review, H2: a name of the relay's
+/// in only through `Relayed::as_name` (the owner branch's eighth review, H2: a name of the relay's
 /// choosing wrote a sentence into the app's "not sent" line).
 pub(super) fn why_not_sent(state: &mut GuiState, reason: &str, partner: &str) -> crate::gui::AppVoice {
     use crate::gui::AppVoice;

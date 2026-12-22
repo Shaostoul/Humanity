@@ -132,6 +132,8 @@ button.maps-body, button.maps-body-fold { cursor: pointer; }
   #maps-middle { min-height: 0; }
   #maps-controls-words, #maps-credit { display: none; } /* the Belts button's hint names the source */
 }
+/* The ship's plan covers the map: the map's columns, its line and its zoom buttons wait behind it. */
+#page-app[data-view="ship"] .maps-side, #page-app[data-view="ship"].chosen #maps-details, #page-app[data-view="ship"] #map-footer, #page-app[data-view="ship"] #map-controls { display: none; }
 /* On a phone the page's lead left the map a strip: each view's button says what it shows. */
 @media (max-width: 919px), (max-height: 600px) { .eli5-block { display: none; } }
   </style>

@@ -87,6 +87,8 @@
 /* The name: native draws it at the body's size in the brightest ink (name_size,
    white), the same for everyone; the web's font has a real bold, so it is set
    semibold where native's single-weight font cannot be. A bot keeps its ink. */
+/* A person's name keeps its own direction (Arabic, Hebrew), and never turns the words round it. */
+.author, .dm-name, .mention, .peer-name, .pin-card-author, .read-who, .reply-author, .reply-indicator-author, .sr-author, .thread-msg-author { unicode-bidi: isolate; }
 .message .author {
   font-weight: 600;
   color: var(--text-strong);
@@ -245,6 +247,8 @@
   margin-top: 2px;
   word-wrap: break-word;
   white-space: pre-wrap;
+  /* Each line runs the way its own first letter does: Arabic and Hebrew from the right. */
+  unicode-bidi: plaintext;
 }
 
 .message.system {

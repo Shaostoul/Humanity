@@ -2781,16 +2781,8 @@ pub async fn handle_game_join(
     conn_id: u64,
     raw: &serde_json::Value,
 ) {
-    // Clamp the display name like every other relay name path (chat 48,
-    // channels 24) -- v0.779: an unclamped name was stamped into
-    // the persisted world entity, every broadcast, and every future joiner's
-    // snapshot, so a single oversized join bloated them all permanently.
-    let player_name = {
-        let raw_name = raw.get("player_name").and_then(|v| v.as_str()).unwrap_or("");
-        let trimmed = raw_name.trim();
-        let clamped: String = trimmed.chars().take(48).collect();
-        if clamped.is_empty() { "Anonymous".to_string() } else { clamped }
-    };
+    let character = raw.get("player_name").and_then(|v| v.as_str()).unwrap_or("");
+    let player_name = crate::relay::handlers::names::in_the_game(state, my_key, character).await;
 
     // ── Game-world ban gate (v0.474) ──
     // Playing on the shared world is a PRIVILEGE; a game ban blocks the spawn

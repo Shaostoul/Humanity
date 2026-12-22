@@ -1493,12 +1493,12 @@ function blockKeyForName(name, blockedOnly) {
   const store = reachStore();
   if (blockedOnly && store) {
     for (const b of store.blockedList()) {
-      if (reachDisplayName(b.key).toLowerCase() === lower || b.key.startsWith(lower)) return b.key;
+      if (HosNames.same(reachDisplayName(b.key), want) || b.key.startsWith(lower)) return b.key;
     }
     return null;
   }
   for (const [key, p] of Object.entries(reachPeers())) {
-    if (p && typeof p.display_name === 'string' && p.display_name.toLowerCase() === lower) return key;
+    if (p && typeof p.display_name === 'string' && HosNames.same(p.display_name, want)) return key;
   }
   return null;
 }

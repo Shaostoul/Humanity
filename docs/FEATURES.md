@@ -244,12 +244,22 @@ Real-time text chat with channels, threads, and message history.
   name and tells every app of yours (`my_name`), so a device with an old name saved undoes nothing.
   In a room the empty message box says it ("Post as Ada in #general") in both apps, and the
   website's account button at the top of Chat shows it. Settings > Account changes it at once in
-  both apps, and so does `/nick NAME` typed in a room: letters, digits, `-` and `_`, up to 24, a space
-  becoming a dash; up to five changes a day. The old name stays yours, your old messages show the new
+  both apps, and so does `/nick NAME` typed in a room: letters of any one alphabet, digits, `-`
+  and `_`, up to 24, a space becoming a dash; up to five changes a day. The old name stays yours, your old messages show the new
   one, and a name somebody else has is refused with the reason and nothing changed. The desktop asks
   every server it is on and shows each one's answer. Relay `src/relay/handlers/names.rs`,
   `src/relay/storage/names.rs`; desktop `src/gui/pages/own_name.rs`; web `web/chat/chat-my-name.js`,
   `web/pages/settings-account.js`. `docs/design/accounts-on-a-server.md` 2.7.
+- **Names in any alphabet (2026-12-22):** a name may be written in Chinese, Arabic, Hindi, Russian or any
+  other script, in one alphabet at a time (Japanese kanji with kana and the like count as one), so 小明,
+  محمد and Ада are names as Ada is. A name that only looks like one somebody else has here is refused
+  with the reason (a Cyrillic "Соре" beside "Cope", "B0b" beside "Bob"), and so is the app's or the
+  server's own name in any language it speaks. Capitals are matched in every alphabet, wherever a person
+  is found by name. An `@name` is read one way by both apps, the server's push messages included, which
+  never reached anyone with a `-` in their name before, and works beside words written with no spaces
+  ("@小明你好"). In the game a character keeps its own name unless it passes for somebody else's. One rule,
+  `crates/humanity-protocol/src/names.rs`, its website twin `web/shared/names.js`, one table of cases
+  `scripts/tests/fixtures/names-v1.json`. `docs/design/names.md`.
 - **Typed commands, one list (GitHub #91, 2026-12-21):** `data/chat_commands.json` holds every command
   once, and the desktop's help window, the website's help window, Settings and quick actions, and the
   server's `/help` are all drawn from it. In a room a command goes to the server, which answers you
@@ -2042,7 +2052,7 @@ menu, from the device's own key at startup, with the words that it is shown only
 `src/gui/pages/settings/own_fingerprint.rs`, web `own-fingerprint.js`; a check prompt drawn only
 once its signed action verifies and its signer is the owner the member list shows, and every line
 the relay writes into the chat marked as the server's, the sixth review's H1; core `key_card::fingerprint`, `confirm_positions`, `judge_at`,
-`honest_name`, web `key-card.js`), the owner's device
+`names::check`, web `key-card.js` and `names.js`), the owner's device
 RE-WRAPPING every held copy for the new recipients' checked key cards, headers alone, never a body
 (held seal format v4, key commitment; `src/net/owner.rs` and `src/engine/owner.rs`, core
 `held_seal::rewrap_header`; web `rewrapHeader`), the relay taking only a header with the old
@@ -2097,13 +2107,13 @@ own recovery phrase's words in a row is stopped. **An admin erases another perso
 ## Wallet and Funding
 
 ### Solana Wallet
-The wallet's Ed25519 key is derived from the identity seed under its own label (`hum/ed25519-wallet/v1`, since 2026-11-19; before, the seed itself was the wallet key). Send, receive, balance queries on the website; the desktop page shows the address and says sending is on the website's Wallet page (it cannot send yet, BUG-541).
+The wallet's Ed25519 key is derived from the identity seed under its own label (`hum/ed25519-wallet/v1`, since 2026-11-19; before, the seed itself was the wallet key). The website shows the address, balances and history, and sends SOL, USDC and NFTs on a server whose owner turned payments on (`wallet_payments`, off at first; BUG-636, 2026-12-22): it asks its own server, which asks Solana. The desktop page shows the address and says sending is on the website's Wallet page (it cannot send yet, BUG-541). Design: docs/design/wallet.md.
 - Web: `web/shared/wallet.js` (`walletKeyFromSeed`), `web/pages/wallet.html`, `web/pages/wallet-app.js`
 - Native: `src/net/identity.rs` (`wallet_address`), `src/gui/pages/wallet.rs`, Settings > Wallet
+- Relay: `src/relay/api_v2_solana.rs` (`/api/v2/solana/read` and `/pay`)
 
-### Token Swaps (Jupiter)
-Swap tokens via Jupiter aggregator API.
-- Web: `web/shared/wallet.js`
+### Token Swaps (not offered)
+Jupiter's terms rule it out (docs/reference/findings/2026-12-22-jupiter-trades.md); the Swap tab says so.
 
 ### Staking (shown, not built)
 The website's Wallet page lists a wallet's stakes and the validators. Staking and unstaking from it are
@@ -2111,7 +2121,8 @@ not built, and the page says so (2026-12-22, BUG-619).
 - Web: `web/shared/wallet.js`
 
 ### NFT Support
-Detect and display NFTs with Metaplex metadata.
+Lists the NFTs a wallet holds by name (Metaplex) and sends one. Their pictures are on other sites, which the
+page does not contact.
 - Web: `web/shared/wallet.js`
 
 ### Donation Page
@@ -2127,7 +2138,7 @@ no link or address are not shown. Native and web read the same four data files.
 - Tests: `tests/page_parity_lint.rs` (both sides read all four files: it matches the read calls, the native loader, the startup line and the web fetch, not just a mention of the path), `src/gui/pages/donate.rs` tests (each route's sentence agrees with its tax flag, no route listed twice, never the viewer's own wallet, and, drawn headlessly, no card for a route with no link and no FAQ heading over an empty FAQ)
 
 ### Wallet Guide
-Step-by-step beginner guide for all wallet operations (receive, send, buy, sell, swap, backup, glossary).
+Step-by-step beginner guide for all wallet operations (receive, send, buy, sell, tokens, backup, glossary).
 - Web: `web/pages/wallet-guide.html`, `web/pages/wallet-guide-app.js`
 - Access: "?" help icon on wallet page tab bar
 
@@ -4046,6 +4057,12 @@ sized for its 225 m end vaults.
   drawn at start by a worker thread from the same walls, beds, plants and lamps a near plot is drawn
   from, so at night the far side is a town of small lights and glowing greenhouses
   (`drums.ron`'s `far_plots`, `plot_bake.rs`, `plot_floor.rs`, `src/engine/far_plots.rs`).
+- **Light in the shade on the deck** (2026-12-22, rung 3f): house fronts, garden walls and the
+  undersides of eaves are lit by the sunlit grass below them and the far side overhead, following the
+  hour, where they were near black at noon. A wall under a deep eave is darker than one in the open,
+  and the sunline's shadows reach 128 m (Settings > Graphics > Room light shadows at Full; Simplified
+  has the light without either). `crates/humanity-ship/src/ring_shade.rs`,
+  `src/renderer/ring_shade.rs`.
 - **The underside** (2026-12-19): a 55 m hangar under each pair of facing homes, round the ring
   (`gen_rules.ron`'s `stack.hangar_m`), 13 m tall (still a proposal), and between the hangars
   19 m strips under the homes' backs for their lifts and pods. Since 2026-12-22 tram lines run along
@@ -5783,7 +5800,7 @@ by key. Tests: `showroom_tests.rs` (`the_picker_reads_evenly_at_the_operators_si
 - Tests: `gardens::tests::every_homestead_garden_is_planted`, `gardens::tests::a_plan_s_beds_are_sown_in_turn`, `gardens::tests::every_garden_plan_fits_its_designs`, `plot_gardens::tests::a_design_s_garden_plan_is_its_garden`, `plot_gardens::tests::a_lone_plant_is_one_plant`, `plot_gardens::tests::the_own_plot_shows_its_plan_until_gardened`, `plot_gardens::tests::a_plot_s_garden_draws`
 - Vantage: `home-garden-noon` (tests/visual/vantages.json)
 
-**The gardens stand on soil and grass, not the deck (2026-12-20, docs/design/home-grid.md rung 9's ground).** In the first rig picture of the planted gardens the orchard and beds stood on a white-grey floor, the design's own floor in its shell's steel, so a garden read as a pavement. A garden plan now names its `ground`: areas of the design's floor, each drawn in a look of `data/ship/looks.ron` (every shipped plan uses `soil_on_steel_deck`, grass and soil in patches up to 30 m), so a person changes the colours in the ship's one looks file. An area may cover only an open garden of its design (room type `garden`), never a house's rooms, its greenhouses or its coop; on the player's own home, a room built where the garden was keeps its own floor. Every planted plot's ground, the player's own included whether or not they garden it, is one quad an area a centimetre over the floor, merged into one mesh a look and drawn at every distance (the floor under it is), its texture coordinates its ship metres so the patches run on from plot to plot instead of repeating at each. The homestead's ground covers its garden and the open grass beside the house; the park's its whole green; the commons' its green before the hall.
+**The gardens stand on soil and grass, not the deck (2026-12-20, docs/design/home-grid.md rung 9's ground).** In the first rig picture of the planted gardens the orchard and beds stood on a white-grey floor, the design's own floor in its shell's steel, so a garden read as a pavement. A garden plan now names its `ground`: areas of the design's floor, each drawn in a look of `data/ship/looks.ron` (mostly `soil_on_steel_deck`, grass and soil in patches up to 30 m; the hens' run is `straw_and_earth`, straw over scratched earth, since 2026-12-22), so a person changes the colours in the ship's one looks file. An area may cover only an open garden of its design or an animals' run (room types `garden` and `ranch`), never a house's rooms or its greenhouses; on the player's own home, a room built where the garden was keeps its own floor. Every planted plot's ground, the player's own included whether or not they garden it, is one quad an area a centimetre over the floor, merged into one mesh a look and drawn at every distance (the floor under it is), its texture coordinates its ship metres so the patches run on from plot to plot instead of repeating at each. The homestead's ground covers its garden, the open grass beside the house and the hens' run; the park's its whole green; the commons' its green before the hall.
 - Native: `crates/humanity-ship/src/gardens.rs` (`GroundArea`, `GardenPlan::ground_on`, `problems`), `src/engine/plot_gardens.rs` (`ground_meshes`, `prepare_planted`, `push_draws`)
 - Data: `ground` in every plan in `data/homes/gardens/`
 - Tests: `gardens::tests::a_garden_s_ground_stands_only_in_an_open_garden`, `gardens::tests::every_garden_plan_fits_its_designs`, `plot_gardens::tests::every_planted_plot_stands_on_its_ground`

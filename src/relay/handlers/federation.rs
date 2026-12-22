@@ -1068,10 +1068,9 @@ pub struct FederatedLine {
 }
 
 /// Whether `name` is a bot's honest name on a line written under `key`: a name the bot route
-/// itself lets through (api.rs `bot_name_refusal`: plain ASCII letters, digits, `_`, `-` and single
-/// spaces between words, none of the app's or a server's own names), under the key that route
-/// files the bot's posts with (api.rs `bot_key`). A person's name has no spaces (`honest_name`),
-/// but bots keep theirs: "Deploy Bot" posts every release. Its posts travel since 2026-12-20
+/// itself lets through (api.rs `bot_name_refusal`: a person's name, with single spaces between
+/// words), under the key that route files the bot's posts with (api.rs `bot_key`). A person's
+/// name has no spaces (core `names::check`), but bots keep theirs: "Deploy Bot" posts every release. Its posts travel since 2026-12-20
 /// (BUG-580), and every one would have been refused here by its name.
 fn honest_bot(key: &str, name: &str) -> bool {
     crate::relay::api::bot_name_refusal(name).is_none() && key == crate::relay::api::bot_key(name)
@@ -1103,11 +1102,11 @@ pub fn take_federated_line(state: &RelayState, line: &FederatedLine) -> bool {
         tracing::warn!("Federation: rejected chat from {}: dated ahead, or no author key", key_in_log(server_id));
         return false;
     }
-    // The author's name is held to the rule this server holds its own members' to (honest_name):
+    // The author's name is held to the rule this server holds its own members' to (names::check):
     // an honest origin never lists another, so a line naming its author "System" or a sentence came
     // from a server not following the rules (the owner branch's eighth review: a federated
     // from_name was never checked). A bot's name is held to the bot route's rule ([`honest_bot`]).
-    if !humanity_protocol::key_card::honest_name(from_name) && !honest_bot(from_key, from_name) {
+    if humanity_protocol::names::check(from_name).is_err() && !honest_bot(from_key, from_name) {
         tracing::warn!("Federation: rejected chat from {}: its author's name is one an honest server never lists", key_in_log(server_id));
         return false;
     }

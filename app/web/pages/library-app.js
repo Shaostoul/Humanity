@@ -833,7 +833,7 @@
         return esc(libWord('library.topic_in', { topic: t.title, subject: subj ? subj.title : t.subject })) +
           (t.hazard === 'lethal'
             ? '<span class="cur-lethal">&#9888; ' + say('lethal') + '</span>' : '');
-      }).join(', ') + '</div>';
+      }).join(esc(libWord('common.list_separator'))) + '</div>';
   }
 
   /** Where to go next. A document used to end at its last full stop and offer
@@ -883,13 +883,16 @@
       var parts = node.data.split(/([\p{L}\p{N}][^\s]*[\p{L}\p{N}]|[\p{L}\p{N}])/u);
       parts.forEach(function(part, i) {
         var known = i % 2 === 1 && g.getEntry(part);
-        if (known && !out) { out = document.createDocumentFragment(); out.appendChild(document.createTextNode(parts.slice(0, i).join(''))); }
+        if ((known || g.cut(part).some(function(p) { return p.term; })) && !out) { out = document.createDocumentFragment(); out.appendChild(document.createTextNode(parts.slice(0, i).join(''))); }
         if (!out) return;
-        if (!known) { out.appendChild(document.createTextNode(part)); return; }
-        var word = document.createElement('span');
-        word.setAttribute('data-term', part);
-        word.textContent = part;
-        out.appendChild(word);
+        // Chinese has no spaces to cut at: the terms' own names are found inside the run.
+        (known ? [{ text: part, term: true }] : g.cut(part)).forEach(function(piece) {
+          if (!piece.term) { out.appendChild(document.createTextNode(piece.text)); return; }
+          var word = document.createElement('span');
+          word.setAttribute('data-term', piece.text);
+          word.textContent = piece.text;
+          out.appendChild(word);
+        });
       });
       if (out) node.parentNode.replaceChild(out, node);
     });

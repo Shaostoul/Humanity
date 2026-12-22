@@ -1400,7 +1400,7 @@ mod tests {
         let (device, queue) = (&gpu.device, &gpu.queue);
         let mut gi = RoomGi::new(&device);
         gi.set_budget(&device, ProbeBudget::default());
-        let mut hall = RoomBox { min: Vec3::ZERO, max: Vec3::new(40.0, 4.0, 40.0), refl: [[0.5; 3]; 6], lid_transmittance: 0.0 };
+        let mut hall = RoomBox { min: Vec3::ZERO, max: Vec3::new(40.0, 4.0, 40.0), refl: [[0.5; 3]; 6], lid_transmittance: 0.0, open: false };
         hall.refl[2] = [0.3, 0.25, 0.2];
         let mut glass_room = RoomBox { min: Vec3::new(48.0, 0.0, 0.0), max: Vec3::new(58.0, 3.0, 10.0), ..hall.clone() };
         glass_room.lid_transmittance = 0.65;

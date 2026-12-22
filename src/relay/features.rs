@@ -6,9 +6,9 @@
 //! market features enabled", "not all want to allow people to use their relay as
 //! a backup" (operator, 2026-08-12).
 //!
-//! The switches live in `data/server-config.json` under a `features` block. Every
-//! feature DEFAULTS TO ON, so an existing deployment that upgrades and never edits
-//! its config behaves exactly as it did before.
+//! The switches live in `data/server-config.json` under a `features` block. A
+//! feature it does not name is ON, except those [`Feature::on_unless_said`] keeps off
+//! until the owner says yes.
 //!
 //! **This module is the decision layer, not the hiding layer.** A disabled feature
 //! must REFUSE at the API, not merely disappear from a client's menu — a hidden tab
@@ -62,11 +62,15 @@ pub enum Feature {
     Federation,
     /// Web push notifications.
     Push,
+    /// Asking Solana about a wallet for the website's Wallet page (api_v2_solana.rs).
+    Wallet,
+    /// Passing on to Solana the payments people sign on their own devices.
+    WalletPayments,
 }
 
 impl Feature {
     /// How many features exist — the width of [`Features`].
-    pub const COUNT: usize = 10;
+    pub const COUNT: usize = 12;
 
     /// Every feature, in the order they appear in `server-config.json` and in
     /// `/api/server-info`.
@@ -81,7 +85,16 @@ impl Feature {
         Feature::LiveVideo,
         Feature::Federation,
         Feature::Push,
+        Feature::Wallet,
+        Feature::WalletPayments,
     ];
+
+    /// Whether a server offers this when its settings do not name it. Payments wait for the owner's
+    /// yes: whether passing them on needs a licence depends on the law where that owner lives
+    /// (docs/reference/findings/2026-12-22-passing-on-payments.md).
+    pub fn on_unless_said(self) -> bool {
+        self != Feature::WalletPayments
+    }
 
     /// The JSON key in the `features` block (and in `/api/server-info`).
     pub fn key(self) -> &'static str {
@@ -96,6 +109,8 @@ impl Feature {
             Feature::LiveVideo => "live_video",
             Feature::Federation => "federation",
             Feature::Push => "push",
+            Feature::Wallet => "wallet",
+            Feature::WalletPayments => "wallet_payments",
         }
     }
 
@@ -113,6 +128,8 @@ impl Feature {
             Feature::LiveVideo => "live video",
             Feature::Federation => "connecting to peer servers",
             Feature::Push => "web push notifications",
+            Feature::Wallet => "asking Solana about a wallet",
+            Feature::WalletPayments => "passing payments on to Solana",
         }
     }
 
@@ -131,6 +148,8 @@ impl Feature {
             Feature::LiveVideo => 7,
             Feature::Federation => 8,
             Feature::Push => 9,
+            Feature::Wallet => 10,
+            Feature::WalletPayments => 11,
         }
     }
 }
@@ -143,26 +162,21 @@ pub struct Features {
 }
 
 impl Default for Features {
+    /// What a server with no `features` block offers.
     fn default() -> Self {
-        Self::all_enabled()
+        Features { on: Feature::ALL.map(Feature::on_unless_said) }
     }
 }
 
 impl Features {
-    /// Today's behaviour: everything on. This is what a server with no `features`
-    /// block gets, which is why upgrading changes nothing.
-    pub fn all_enabled() -> Self {
-        Features { on: [true; Feature::COUNT] }
-    }
-
     /// Read the `features` block out of a parsed `server-config.json`.
     ///
-    /// Missing block, missing key, or a non-boolean value all mean ON. A typo
+    /// Missing block, missing key, or a non-boolean value all mean the default. A typo
     /// (`"marklet": false`) therefore leaves the Market ENABLED rather than
     /// silently disabling something else — the safe direction for a
     /// misconfiguration is "behaves like it always did".
     pub fn from_config(config: &Value) -> Self {
-        let mut f = Features::all_enabled();
+        let mut f = Features::default();
         let block = match config.get("features") {
             Some(Value::Object(map)) => map,
             _ => return f,
@@ -262,6 +276,9 @@ const ROUTE_FEATURES: &[(&str, Feature)] = &[
     // ── Web push.
     ("/api/push", Feature::Push),
     ("/api/vapid-public-key", Feature::Push),
+    // ── The Wallet: asking Solana, and (off until the owner says yes) paying.
+    ("/api/v2/solana/read", Feature::Wallet),
+    ("/api/v2/solana/pay", Feature::WalletPayments),
 ];
 
 /// True when `path` is `prefix` itself or something below it, on a path-segment
@@ -515,11 +532,11 @@ mod tests {
     use super::*;
 
     #[test]
-    fn defaults_preserve_todays_behaviour() {
+    fn a_feature_the_settings_do_not_name_is_on_but_for_payments() {
         // No config file at all.
         let none = Features::from_config(&serde_json::json!({}));
         for f in Feature::ALL {
-            assert!(none.enabled(f), "{} must default ON with no features block", f.key());
+            assert_eq!(none.enabled(f), f != Feature::WalletPayments, "{} with no features block", f.key());
         }
         // A config that predates this block entirely (the shape shipped before).
         let legacy = serde_json::json!({
@@ -529,7 +546,7 @@ mod tests {
         });
         let legacy = Features::from_config(&legacy);
         for f in Feature::ALL {
-            assert!(legacy.enabled(f), "{} must default ON for a pre-manifest config", f.key());
+            assert_eq!(legacy.enabled(f), f != Feature::WalletPayments, "{} for a pre-manifest config", f.key());
         }
         // A partial block: unmentioned features stay ON.
         let partial = Features::from_config(&serde_json::json!({
@@ -575,7 +592,7 @@ mod tests {
         }
         let parsed = Features::from_config(&cfg);
         for f in Feature::ALL {
-            assert!(parsed.enabled(f), "the shipped config must ship every feature ON: {}", f.key());
+            assert_eq!(parsed.enabled(f), f.on_unless_said(), "the shipped config ships each feature's default: {}", f.key());
         }
     }
 
@@ -612,6 +629,8 @@ mod tests {
         assert_eq!(route_feature("/api/federation/servers"), Some(Feature::Federation));
         assert_eq!(route_feature("/api/push/subscribe"), Some(Feature::Push));
         assert_eq!(route_feature("/api/vapid-public-key"), Some(Feature::Push));
+        assert_eq!(route_feature("/api/v2/solana/read"), Some(Feature::Wallet));
+        assert_eq!(route_feature("/api/v2/solana/pay"), Some(Feature::WalletPayments));
     }
 
     #[test]
@@ -682,7 +701,7 @@ mod tests {
 
     #[test]
     fn advertised_json_lists_every_feature_with_its_state() {
-        let mut f = Features::all_enabled();
+        let mut f = Features::default();
         f.set(Feature::VaultBackup, false);
         f.set(Feature::Game, false);
         let json = f.as_json();
@@ -692,7 +711,7 @@ mod tests {
         assert_eq!(obj["game"], serde_json::json!(false));
         assert_eq!(obj["chat"], serde_json::json!(true));
         let disabled: Vec<&str> = f.disabled().into_iter().map(|f| f.key()).collect();
-        assert_eq!(disabled, vec!["game", "vault_backup"]);
+        assert_eq!(disabled, vec!["game", "vault_backup", "wallet_payments"]);
     }
 
     /// END TO END over a real socket: build the REAL router the relay serves,
@@ -715,7 +734,7 @@ mod tests {
 
         let mut state = RelayState::new(db);
         // The owner said: chat yes, backups no.
-        state.features = Features::all_enabled();
+        state.features = Features::default();
         state.features.set(Feature::VaultBackup, false);
         let state = Arc::new(state);
 
@@ -980,7 +999,7 @@ mod tests {
     /// open.
     #[tokio::test]
     async fn closing_one_of_two_sockets_keeps_the_person_signed_in() {
-        let (state, port) = spawn_relay("two_sockets", Features::all_enabled()).await;
+        let (state, port) = spawn_relay("two_sockets", Features::default()).await;
         let seed = [42u8; 32];
         let (mut first, key) = bind_socket(&state, port, seed, Some("TwoTabs"), 1).await;
         let (mut second, _) = bind_socket(&state, port, seed, Some("TwoTabs"), 2).await;
@@ -1012,7 +1031,7 @@ mod tests {
     /// token stops working".
     #[tokio::test]
     async fn each_sockets_upload_token_ends_with_that_socket() {
-        let (state, port) = spawn_relay("upload_tokens_end", Features::all_enabled()).await;
+        let (state, port) = spawn_relay("upload_tokens_end", Features::default()).await;
         let seed = [53u8; 32];
         let tokens_of = |key: String| {
             let state = state.clone();
@@ -1050,7 +1069,7 @@ mod tests {
     /// first socket is not told again: [\"This server has no admin yet. ...\"]".
     #[tokio::test]
     async fn the_unclaimed_notice_goes_to_the_signing_in_socket_only() {
-        let (state, port) = spawn_relay("unclaimed_once", Features::all_enabled()).await;
+        let (state, port) = spawn_relay("unclaimed_once", Features::default()).await;
         *state.claim_code.write().await = Some("claim-test".into());
         let seed = [54u8; 32];
         /// The notices a socket is sent within 0.8 s.
@@ -1126,7 +1145,7 @@ mod tests {
     /// departure" failed after the 5 s wait.
     #[tokio::test]
     async fn closing_the_game_socket_departs_the_game_while_a_tab_stays_open() {
-        let (state, port) = spawn_relay("game_seat_close", Features::all_enabled()).await;
+        let (state, port) = spawn_relay("game_seat_close", Features::default()).await;
         let seed = [43u8; 32];
         let (mut game, key) = bind_socket(&state, port, seed, Some("GameAndTab"), 1).await;
         let game_conn = only_conn(&state, &key).await;
@@ -1155,7 +1174,7 @@ mod tests {
     /// socket was still open.
     #[tokio::test]
     async fn closing_a_tab_that_never_joined_leaves_the_game_seat_alone() {
-        let (state, port) = spawn_relay("game_seat_keep", Features::all_enabled()).await;
+        let (state, port) = spawn_relay("game_seat_keep", Features::default()).await;
         let seed = [44u8; 32];
         let (mut game, key) = bind_socket(&state, port, seed, Some("GameKeeps"), 1).await;
         let game_conn = only_conn(&state, &key).await;
@@ -1202,7 +1221,7 @@ mod tests {
         // spawn_relay, with the grace set before the state is shared.
         let db = crate::relay::storage::Storage::open_temp("featws_leave_vs_drop");
         let mut st = RelayState::new(db);
-        st.features = Features::all_enabled();
+        st.features = Features::default();
         st.reconnect_grace = std::time::Duration::from_secs(90);
         let state = Arc::new(st);
         let app = crate::relay::build_router(state.clone());
@@ -1268,7 +1287,7 @@ mod tests {
 
         let db = crate::relay::storage::Storage::open_temp("featws_ban");
         let mut st = RelayState::new(db);
-        st.features = Features::all_enabled();
+        st.features = Features::default();
         st.reconnect_grace = std::time::Duration::from_secs(90);
         let state = Arc::new(st);
         let app = crate::relay::build_router(state.clone());
@@ -1347,7 +1366,7 @@ mod tests {
     /// refused" failed (the admin got no refusal, and the bystander was sent the pin).
     #[tokio::test]
     async fn pins_edits_and_reactions_are_only_for_this_servers_rooms() {
-        let (state, port) = spawn_relay("only_rooms", Features::all_enabled()).await;
+        let (state, port) = spawn_relay("only_rooms", Features::default()).await;
         crate::relay::default_channels::make_missing(&state.db, true); // the relay makes them at start (relay/mod.rs)
         let (mut admin, admin_key) = bind_socket(&state, port, [51u8; 32], Some("Admin"), 1).await;
         state.db.set_role(&admin_key, "admin").unwrap();
@@ -1396,7 +1415,7 @@ mod tests {
 
     #[tokio::test]
     async fn a_world_clock_change_reaches_every_connected_game() {
-        let (state, port) = spawn_relay("world_clock", Features::all_enabled()).await;
+        let (state, port) = spawn_relay("world_clock", Features::default()).await;
         assert_eq!(state.game_world.read().await.time_scale, 1.0, "a new server runs the shared world at 1x (real time)");
         state.game_world.write().await.game_time = 5_000.0;
 
@@ -1435,7 +1454,7 @@ mod tests {
     /// failed, the roster kept them.
     #[tokio::test]
     async fn closing_the_socket_in_voice_leaves_voice_while_another_stays_open() {
-        let (state, port) = spawn_relay("voice_seat", Features::all_enabled()).await;
+        let (state, port) = spawn_relay("voice_seat", Features::default()).await;
         state.db.create_channel("lounge", "Lounge", None, "test", humanity_protocol::chat_access::PostLevel::Members).expect("a voice-enabled channel");
         let in_voice = |key: String| {
             let state = state.clone();
@@ -1480,7 +1499,7 @@ mod tests {
     /// the first assertion failed with `None`.
     #[tokio::test]
     async fn a_nameless_second_socket_keeps_the_persons_name() {
-        let (state, port) = spawn_relay("nameless_tab", Features::all_enabled()).await;
+        let (state, port) = spawn_relay("nameless_tab", Features::default()).await;
         let seed = [45u8; 32];
         let name_of = |key: String| {
             let state = state.clone();
@@ -1517,7 +1536,7 @@ mod tests {
     /// failed (it cleared Aold's).
     #[tokio::test]
     async fn a_nameless_sign_in_after_a_rename_keeps_the_new_name() {
-        let (state, port) = spawn_relay("renamed", Features::all_enabled()).await;
+        let (state, port) = spawn_relay("renamed", Features::default()).await;
         let seed = [47u8; 32];
         let (mut renamed, key) = bind_socket(&state, port, seed, Some("Aold"), 1).await;
         send_json(&mut renamed, serde_json::json!({ "type": "name_change", "name": "Znew" })).await;
@@ -1580,7 +1599,7 @@ mod tests {
     async fn voice_relay(
         tag: &str,
     ) -> (std::sync::Arc<crate::relay::relay::RelayState>, u16) {
-        let (state, port) = spawn_relay(tag, Features::all_enabled()).await;
+        let (state, port) = spawn_relay(tag, Features::default()).await;
         state.db.create_channel("lounge", "Lounge", None, "test", humanity_protocol::chat_access::PostLevel::Members).expect("a voice-enabled channel");
         (state, port)
     }
@@ -1694,7 +1713,7 @@ mod tests {
 
         // Voice switched off: the feature gate refuses it, with the gate's notice and the
         // refusal reply, so the client stops waiting at once.
-        let mut off = Features::all_enabled();
+        let mut off = Features::default();
         off.set(Feature::Voice, false);
         let (quiet, quiet_port) = spawn_relay("call_creds_off", off).await;
         quiet.calls.set_listening("127.0.0.1", 3478);
@@ -1853,7 +1872,7 @@ mod tests {
     ) -> (std::sync::Arc<crate::relay::relay::RelayState>, u16, tokio::task::JoinHandle<()>) {
         let db = crate::relay::storage::Storage::open_sharing(path);
         let mut state = crate::relay::relay::RelayState::new(db);
-        state.features = Features::all_enabled();
+        state.features = Features::default();
         let state = std::sync::Arc::new(state);
         let app = crate::relay::build_router(state.clone());
         let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
@@ -2995,7 +3014,7 @@ mod tests {
         let path = plots_db("join_again");
         let db = crate::relay::storage::Storage::open_sharing(&path);
         let mut st = RelayState::new(db);
-        st.features = Features::all_enabled();
+        st.features = Features::default();
         st.reconnect_grace = std::time::Duration::from_secs(90);
         let state = std::sync::Arc::new(st);
         let app = crate::relay::build_router(state.clone());
@@ -3179,7 +3198,7 @@ mod tests {
         let path = plots_db("rejoin_flag");
         let db = crate::relay::storage::Storage::open_sharing(&path);
         let mut st = RelayState::new(db);
-        st.features = Features::all_enabled();
+        st.features = Features::default();
         st.reconnect_grace = std::time::Duration::from_secs(90);
         let state = std::sync::Arc::new(st);
         let app = crate::relay::build_router(state.clone());
@@ -3560,7 +3579,7 @@ mod tests {
     #[tokio::test]
     async fn an_admin_erase_that_is_refused_changes_nothing_and_says_why() {
         use crate::relay::handlers::account_erase::Refused;
-        let (state, port) = spawn_relay("admin_erase_refused", Features::all_enabled()).await;
+        let (state, port) = spawn_relay("admin_erase_refused", Features::default()).await;
         let (mut admin, admin_key) = bind_socket(&state, port, [180u8; 32], Some("RefusingAdmin"), 1).await;
         let (mut moderator, mod_key) = bind_socket(&state, port, [181u8; 32], Some("JustAModerator"), 1).await;
         let (mut target, target_key) = bind_socket(&state, port, [182u8; 32], Some("StaysHere"), 1).await;
@@ -3735,7 +3754,7 @@ mod tests {
     /// was told a failed erase finished".
     #[tokio::test]
     async fn an_admin_erase_with_a_failed_part_says_so_to_both() {
-        let (state, port) = spawn_relay("admin_erase_partial", Features::all_enabled()).await;
+        let (state, port) = spawn_relay("admin_erase_partial", Features::default()).await;
         let (mut admin, admin_key) = bind_socket(&state, port, [187u8; 32], Some("HalfwayAdmin"), 1).await;
         let (mut gone, gone_key) = bind_socket(&state, port, [188u8; 32], Some("HalfErased"), 1).await;
         state.db.set_role(&admin_key, "admin").unwrap();
@@ -3766,7 +3785,7 @@ mod tests {
     /// was sent the answer: [String(\"server_settings_state\"), String(\"role_list\")]".
     #[tokio::test]
     async fn a_settings_request_is_answered_to_the_asker_and_a_save_to_everyone() {
-        let (state, port) = spawn_relay("settings_unicast", Features::all_enabled()).await;
+        let (state, port) = spawn_relay("settings_unicast", Features::default()).await;
         let (mut asker, _) = bind_socket(&state, port, [152u8; 32], Some("SettingsAsker"), 1).await;
         let (mut other, other_key) = bind_socket(&state, port, [153u8; 32], Some("SettingsBystander"), 1).await;
         frames_until_quiet(&mut asker, 300).await;
@@ -4104,7 +4123,7 @@ mod tests {
     #[tokio::test]
     async fn disabling_relay_backup_also_stops_the_websocket_save_path() {
         // ── Backup OFF: the save is refused and nothing is written.
-        let mut off = Features::all_enabled();
+        let mut off = Features::default();
         off.set(Feature::VaultBackup, false);
         let (state, port) = spawn_relay("off", off).await;
 
@@ -4134,7 +4153,7 @@ mod tests {
 
         // ── Backup ON: the very same request succeeds. Without this half, a
         //    gate that refused everything would look correct.
-        let (on_state, on_port) = spawn_relay("on", Features::all_enabled()).await;
+        let (on_state, on_port) = spawn_relay("on", Features::default()).await;
         let reply = identify_then_send(
             on_port,
             seed,
@@ -4221,7 +4240,7 @@ mod tests {
     /// notice instead, and no settings came back).
     #[tokio::test]
     async fn who_can_reach_me_works_over_the_socket_with_every_feature_off() {
-        let mut off = Features::all_enabled();
+        let mut off = Features::default();
         for f in Feature::ALL {
             off.set(f, false);
         }
@@ -4253,7 +4272,7 @@ mod tests {
     /// sent its feature-disabled notice instead).
     #[tokio::test]
     async fn key_cards_are_handed_out_over_the_socket_with_every_feature_off() {
-        let mut off = Features::all_enabled();
+        let mut off = Features::default();
         for f in Feature::ALL {
             off.set(f, false);
         }
@@ -4291,7 +4310,7 @@ mod tests {
     async fn a_dm_puts_answer_reaches_only_its_sender() {
         let is_answer = |v: &Value| v["type"].as_str().is_some_and(|t| t.starts_with("dm_put_"));
         let envelope = serde_json::json!({ "v": 2, "ek_ct_b64": "QUJD", "nonce_b64": "REVG", "ct_b64": "R0hJ" }).to_string();
-        let (state, port) = spawn_relay("dm_answer", Features::all_enabled()).await;
+        let (state, port) = spawn_relay("dm_answer", Features::default()).await;
         let (mut sender, _) = bind_socket(&state, port, [91u8; 32], Some("Writer"), 1).await;
         let (mut inbox, inbox_key) = bind_socket(&state, port, [92u8; 32], Some("Reader"), 1).await;
         state.db.set_reach_settings(&inbox_key, &[("message", "anyone")]).unwrap();
@@ -4305,7 +4324,7 @@ mod tests {
         assert!(!seen.iter().any(|v| is_answer(v)), "the recipient was sent the sender's answer");
 
         // Chat switched off: the gate refuses the put, and answers its ref.
-        let mut off = Features::all_enabled();
+        let mut off = Features::default();
         off.set(Feature::Chat, false);
         let (quiet, quiet_port) = spawn_relay("dm_answer_off", off).await;
         let (mut gated, _) = bind_socket(&quiet, quiet_port, [93u8; 32], Some("Gated"), 1).await;
@@ -4332,7 +4351,7 @@ mod tests {
     /// of the send loop (relay.rs): "the reported person was sent the reports list".
     #[tokio::test]
     async fn reporting_works_over_the_socket_with_every_feature_off_and_reaches_only_the_asker() {
-        let mut off = Features::all_enabled();
+        let mut off = Features::default();
         for f in Feature::ALL {
             off.set(f, false);
         }
@@ -5701,7 +5720,7 @@ mod tests {
     async fn a_clients_own_file_on_a_signal_is_never_passed_on() {
         use futures::{SinkExt, StreamExt};
         use tokio_tungstenite::tungstenite::Message as WsMsg;
-        let (state, port) = spawn_relay("signal_file", Features::all_enabled()).await;
+        let (state, port) = spawn_relay("signal_file", Features::default()).await;
         let (mut ann, _) = bind_socket(&state, port, [61u8; 32], Some("AnnSignal"), 1).await;
         let (mut bo, bo_key) = bind_socket(&state, port, [62u8; 32], Some("BoSignal"), 1).await;
         let frame = serde_json::json!({
@@ -5736,7 +5755,7 @@ mod tests {
     /// scratch file in data/.
     #[tokio::test]
     async fn only_an_admin_with_a_signature_may_write_a_data_file() {
-        let (state, port) = spawn_relay("datawrite", Features::all_enabled()).await;
+        let (state, port) = spawn_relay("datawrite", Features::default()).await;
         let client = humanity_protocol::http_client::client();
         let url = format!("http://127.0.0.1:{port}/api/data-files/write");
         // A scratch file of this test's own under the working folder's data/, removed at the end.
@@ -5795,7 +5814,7 @@ mod tests {
                 }
             }
         }
-        let (state, port) = spawn_relay("dataread", Features::all_enabled()).await;
+        let (state, port) = spawn_relay("dataread", Features::default()).await;
         let client = humanity_protocol::http_client::client();
         let list_url = format!("http://127.0.0.1:{port}/api/data-files");
         let read_url = format!("http://127.0.0.1:{port}/api/data-files/read");

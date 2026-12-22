@@ -79,8 +79,15 @@
     return a;
   }
 
-  let meP = null;
+  // Who is signed in here, or null; a key once found is kept. A look under way is shared, but not its
+  // "nobody": that was true when it began, and somebody may have signed in since. So whoever joined it
+  // late takes the word of the look after it (BUG-657).
   async function me() {
+    const joined = !!meP;
+    return (await look()) || (joined ? look() : null);
+  }
+  let meP = null;
+  async function look() {
     if (!meP) {
       meP = (async () => {
         if (typeof window.getPqIdentity !== 'function') return null;

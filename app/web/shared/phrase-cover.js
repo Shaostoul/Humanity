@@ -39,6 +39,8 @@
     // like the other hold-to-confirm buttons, /shared/hold-confirm.js).
     get show() { return say('phrase_cover.show'); },
     get hide() { return say('phrase_cover.hide'); },
+    get saved() { return say('phrase_cover.saved'); },
+    get savedNoted() { return say('phrase_cover.saved_noted'); },
     get coversItself() { return say('phrase_cover.covers_itself'); },
     get codeWarning() { return say('phrase_cover.code_warning'); },
     get showCode() { return say('phrase_cover.show_code'); },
@@ -100,7 +102,7 @@
         if (typeof hold === 'function') hold(button, { seconds: HOLD_SECONDS, onConfirm: () => { up = true; render(); } });
         else { button.disabled = true; button.title = WORDS.holdMissing; }
       }
-      if (up) host.append(button, line);
+      if (up) host.append(...(o.beside ? [o.beside(doc)] : []), button, line);
       else host.append(line, button);
       // Whatever beside the cover acts on what it covers (a Copy button) follows it.
       if (o.onChange) o.onChange(up);
@@ -133,7 +135,10 @@
    *  the fourth ran past the screen's edge, 2026-11-27), covered until Show the words.
    *  `opts.onChange(shown)` is called each time the cover is drawn, covered or shown, the first
    *  time included: a Copy button beside the words is there only while they are shown (BUG-214),
-   *  as on the desktop. */
+   *  as on the desktop.
+   *  Under the shown words stands "I have saved these words": it is how the browser knows the account
+   *  is backed up (HosKey.backedUp, /shared/key-store.js; BUG-618), so it is there only while they
+   *  can be read. */
   function words(host, phrase, opts) {
     const list = String(phrase || '').trim().split(/\s+/).filter(Boolean);
     const doc = host.ownerDocument;
@@ -154,7 +159,26 @@
         body.appendChild(cell);
       });
     };
-    return cover(host, { covered: grid(false), shown: grid(true), say: { warning: 'warning', show: 'show', hide: 'hide' }, onChange: opts && opts.onChange });
+    const beside = (doc) => {
+      const key = root.HosKey;
+      const line = doc.createElement('div');
+      line.className = 'phrase-cover-saved';
+      line.style.cssText = LINE_STYLE + 'color:var(--success);';
+      if (!key || key.backups().includes('phrase')) {
+        line.textContent = key ? WORDS.savedNoted : '';
+        return line;
+      }
+      const b = doc.createElement('button');
+      b.type = 'button';
+      b.className = 'phrase-cover-save';
+      b.textContent = WORDS.saved;
+      if (root.i18n) root.i18n.hint(b, 'phrase_cover.saved_hint');
+      b.style.cssText = BUTTON_STYLE + 'background:var(--accent);border:none;color:var(--text-on-accent);font-weight:700;';
+      b.addEventListener('click', () => { key.backedUp('phrase'); line.replaceChildren(); line.textContent = WORDS.savedNoted; });
+      line.appendChild(b);
+      return line;
+    };
+    return cover(host, { covered: grid(false), shown: grid(true), beside, say: { warning: 'warning', show: 'show', hide: 'hide' }, onChange: opts && opts.onChange });
   }
 
   /** A code that carries the account (the device-link QR and its text), drawn into `body` by

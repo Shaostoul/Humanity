@@ -88,8 +88,9 @@ function makePage() {
     esc: (s) => String(s), // app.js's escaper, which an older chat-social.js called
   };
   ctx.window = ctx;
+  ctx.TextEncoder = TextEncoder;
   vm.createContext(ctx);
-  vm.runInContext(fs.readFileSync(path.join(ROOT, 'web/shared/key-card.js'), 'utf8'), ctx);
+  vm.runInContext(fs.readFileSync(path.join(ROOT, 'web/shared/names.js'), 'utf8'), ctx);
   vm.runInContext('let lastSystemMessageText = "";\n'
     // (A helper missing from an older app.js is left out, so the red run judges behaviour.)
     + ['addSystemMessage', 'drawSystemLine', 'addServerMessage', 'addNotice', 'handleSkillVerifyResponse', 'handleSkillVerifyRequest']

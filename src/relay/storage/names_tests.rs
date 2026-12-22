@@ -5,6 +5,7 @@ use rusqlite::params;
 
 use super::{NameChange, NAMED_BY_KEY};
 use crate::relay::relay::{RelayMessage, ReplyRef};
+use crate::relay::storage::erased_accounts::NameRegistered;
 use crate::relay::storage::Storage;
 
 fn joined(db: &Storage, key: &str, name: &str) {
@@ -195,4 +196,87 @@ fn every_name_kept_beside_a_key_is_rewritten() {
     for (table, column) in found.iter().filter(|(t, _)| t != "messages") {
         assert!(NAMED_BY_KEY.iter().any(|(t, _, n)| t == table && n == column), "{table}.{column} keeps a person's name and a change of name does not reach it");
     }
+}
+
+/// The database's own compare knows capitals only from A to Z (2026-12-22, docs/design/names.md): a
+/// name in another alphabet is still one name in all its capitals, wherever someone types it.
+#[test]
+fn a_name_in_any_alphabet_is_one_name_in_any_capitals() {
+    let db = Storage::open_temp("names_capitals");
+    joined(&db, "ada_key", "Ада");
+    joined(&db, "bob_key", "Bob");
+    for (name, bio) in [("Ада", "I count"), ("Bob", "")] {
+        db.save_profile_extended(name, bio, "{}", "", "", "", "", "", r#"{"directory":"listed"}"#, None, None).unwrap();
+    }
+    db.with_conn(|c| c.execute("INSERT INTO project_tasks (title, assignee, created_by, created_at, updated_at) VALUES ('t', 'АДА', 'bob_key', 1, 1)", [])).unwrap();
+
+    assert_eq!(db.keys_for_name("АДА").unwrap(), ["ada_key"]);
+    assert_eq!(db.check_name("ада", "bob_key").unwrap(), Some(false), "somebody else's");
+    assert_eq!(db.register_name_unless_erased("ада", "new_key").unwrap(), NameRegistered::Taken);
+    assert_eq!(db.change_name("bob_key", "аДа", 10).unwrap(), NameChange::Taken);
+    for search in ["ада", "ДА", "bob"] {
+        assert_eq!((db.get_members(10, 0, Some(search)).unwrap().len(), db.get_member_count(Some(search)).unwrap()), (1, 1), "the member list searched for {search:?}");
+    }
+
+    // Its owner writes it in other capitals, then leaves it and comes back to it in others again.
+    assert_eq!(db.change_name("ada_key", "АДА", 10).unwrap(), NameChange::Changed { was: "Ада".into(), keys: vec!["ada_key".into()] });
+    assert!(matches!(db.change_name("ada_key", "小明", 10).unwrap(), NameChange::Changed { .. }));
+    assert_eq!(db.name_now("ада").unwrap().as_deref(), Some("小明"), "a former name finds them");
+    assert!(matches!(db.change_name("ada_key", "ада", 10).unwrap(), NameChange::Changed { .. }));
+    assert_eq!(listed(&db), ["Bob", "ада"]);
+    assert_eq!(count(&db, "SELECT COUNT(*) FROM registered_names WHERE public_key = 'ada_key' AND name <> ?1", "ада"), 1, "one row for each name, not for each spelling");
+    assert_eq!(count(&db, "SELECT COUNT(*) FROM profiles WHERE name = ?1 AND bio = 'I count'", "ада"), 1, "through all of it, one profile");
+    assert_eq!(count(&db, "SELECT COUNT(*) FROM project_tasks WHERE assignee = ?1", "ада"), 1, "and the task is still theirs");
+
+    // Taken from them by an admin, in whatever capitals the admin typed, and held from them in any.
+    assert_eq!(db.release_name("АДА").unwrap(), 1);
+    assert!(matches!(db.register_name_unless_erased("Ада", "ada_key").unwrap(), NameRegistered::ReleasedFromYou { .. }));
+    assert_eq!(db.lift_release_holds("аДА").unwrap(), 1);
+    assert_eq!(db.register_name_unless_erased("Ада", "ada_key").unwrap(), NameRegistered::Registered);
+}
+
+/// A name nobody could tell from one somebody else holds is not to be had, a first name or a new one;
+/// a person's own names may look alike.
+#[test]
+fn a_name_that_looks_like_anothers_is_refused() {
+    let db = Storage::open_temp("names_alike");
+    joined(&db, "cope_key", "Cope");
+    joined(&db, "bob_key", "Bob");
+    db.register_name("Deploy Bot", "bot_deploy_bot").unwrap();
+    // Cyrillic, small letters for capitals, a digit for a letter, a dash for a bot's space.
+    for asked in ["Соре", "соре", "C0pe", "Deploy-Bot", "DepIoy-Bot"] {
+        assert_eq!(db.change_name("bob_key", asked, 10).unwrap(), NameChange::Alike, "{asked}");
+        assert_eq!(db.register_name_unless_erased(asked, "new_key").unwrap(), NameRegistered::Alike, "{asked}");
+        assert!(db.is_anothers_name(asked, "bob_key").unwrap(), "{asked}");
+    }
+    assert_eq!(listed(&db), ["Bob", "Cope", "Deploy Bot"], "nothing was written");
+    assert!(matches!(db.change_name("cope_key", "Соре", 10).unwrap(), NameChange::Changed { .. }), "but their own may");
+    for free in ["Copé", "Copes", "Bo"] {
+        assert!(!db.is_anothers_name(free, "bob_key").unwrap(), "{free}");
+    }
+}
+
+/// A database made before names had looks gets them at the server's next start, and a look made by
+/// another version of the table is made again.
+#[test]
+fn an_older_database_learns_its_names_looks() {
+    let db = Storage::open_temp("names_older");
+    joined(&db, "cope_key", "Cope");
+    let columns = |c: &rusqlite::Connection| c.prepare("SELECT look, look_small FROM registered_names LIMIT 0").is_ok();
+    db.with_conn(|c| {
+        c.execute_batch(
+            "DROP INDEX idx_registered_names_look; DROP INDEX idx_registered_names_look_small;
+             ALTER TABLE registered_names DROP COLUMN look; ALTER TABLE registered_names DROP COLUMN look_small;",
+        )?;
+        assert!(!columns(c), "as it was before 2026-12-22");
+        super::refresh_looks(c)
+    })
+    .unwrap();
+    assert!(db.is_anothers_name("Соре", "new_key").unwrap());
+    db.with_conn(|c| {
+        c.execute("UPDATE registered_names SET look = 'old', look_small = 'old'", [])?;
+        super::refresh_looks(c)
+    })
+    .unwrap();
+    assert!(db.is_anothers_name("Соре", "new_key").unwrap());
 }

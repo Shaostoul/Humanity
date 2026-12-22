@@ -133,7 +133,7 @@
       '.hold-confirm-modal{background:var(--bg-secondary,#1c1c1c);color:var(--text,#eee);',
       'border:1px solid var(--border,#444);border-radius:var(--radius,8px);',
       'max-width:420px;width:100%;padding:20px;box-shadow:0 10px 40px rgba(0,0,0,0.5);}',
-      '.hold-confirm-msg{font-size:0.9rem;line-height:1.45;white-space:pre-wrap;',
+      '.hold-confirm-msg{font-size:0.9rem;line-height:1.45;white-space:pre-wrap;overflow-wrap:anywhere;',
       'margin-bottom:18px;color:var(--text,#eee);}',
       '.hold-confirm-actions{display:flex;gap:10px;justify-content:flex-end;}',
       '.hold-confirm-cancel{background:var(--bg-card,#2a2a2a);color:var(--text,#eee);',

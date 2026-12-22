@@ -523,7 +523,7 @@ fn refusal(gs: &mut GuiState, change: Change) -> Option<String> {
             None => return Some(tf("owner.need_card", &[("name", name)])),
         }
         // A name an honest relay could not list is no name to type (the third review's M2).
-        if !humanity_protocol::key_card::honest_name(name) {
+        if humanity_protocol::names::check(name).is_err() {
             return Some(t("owner.name_refused_handover").to_string());
         }
         if o.confirm.trim() != name.as_str() {

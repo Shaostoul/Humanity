@@ -214,7 +214,7 @@ pub fn on_frame(ui: &mut AdminEraseUi, frame: &Value) -> bool {
 /// draws them marked as the server's, never as the app's ([`receipt_shown`]).
 pub fn receipt_words(r: &EraseReceipt) -> String {
     // Only an honest name (the relay chose it): else "this person" (the eighth review, H1).
-    let who = if humanity_protocol::key_card::honest_name(&r.name) { r.name.as_str() } else { i18n::t("chat.admin_erase.this_person") };
+    let who = if humanity_protocol::names::check(&r.name).is_ok() { r.name.as_str() } else { i18n::t("chat.admin_erase.this_person") };
     let summary: Vec<String> = r.counts.iter().filter(|(_, n)| *n > 0).map(|(l, n)| format!("{l}: {n}")).collect();
     let summary = if summary.is_empty() { i18n::t("chat.admin_erase.nothing_stored").to_string() } else { summary.join(", ") };
     if r.partial {

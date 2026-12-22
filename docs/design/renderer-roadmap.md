@@ -180,7 +180,8 @@ sparkling; it costs a few instructions and helps with or without TAA.
   flag; no rewrite.
 - **History rejection**: Catmull-Rom history sampling, variance clipping in YCoCg, the closest of the
   3 x 3 depths' motion, and a reset on a camera cut (teleport, vantage jump, world entry, the rigs'
-  parks).
+  parks): a jump of more than 50 m in one frame against both the home and the planet the camera is
+  locked to (`taa::camera_cut`, BUG-583).
 - **Blended surfaces that stay before the resolve** (glass, the water's surface, the hair fringe until
   3.3, the cloud composite's edge) write their alpha into a **responsive mask** that lowers the
   history's weight where they are (FSR 2's reactive mask idea).

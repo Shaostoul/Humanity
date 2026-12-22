@@ -309,6 +309,8 @@ pub struct RelayState {
     /// WS guard below — so no endpoint can be forgotten. See
     /// `src/relay/features.rs`.
     pub features: crate::relay::features::Features,
+    /// The Solana servers the Wallet page's questions go to (api_v2_solana.rs).
+    pub solana: crate::relay::api_v2_solana::Nodes,
     /// Server-authoritative game world state.
     pub game_world: RwLock<GameWorld>,
     /// Maximum concurrent WebSocket connections (from config or default).
@@ -389,7 +391,7 @@ impl RelayState {
         } else {
             let names: Vec<&str> = off.iter().map(|f| f.key()).collect();
             info!(
-                "Features: DISABLED by the server owner -> {} (their endpoints will answer 403). \
+                "Features: OFF on this server -> {} (their endpoints will answer 403). \
                  Edit the `features` block in data/server-config.json to change this.",
                 names.join(", ")
             );
@@ -494,6 +496,7 @@ impl RelayState {
             vapid_key: None,
             server_config,
             features,
+            solana: crate::relay::api_v2_solana::Nodes::from_env(),
             game_world: RwLock::new(game_world),
             live: crate::relay::live::LiveRegistry::new(),
             max_connections,
@@ -3224,22 +3227,12 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
                     }
                 }
 
-                // Validate name format: only letters, numbers, underscores, dashes.
-                // WHY: Prevents homoglyph attacks (Cyrillic і vs Latin i, etc.)
-                if let Some(ref name) = final_name {
-                    if !crate::relay::handlers::names::well_formed(name) {
-                        let err = RelayMessage::NameTaken {
-                            message: "Names can only contain letters (A-Z), numbers, underscores, and dashes. Max 24 characters.".to_string(),
-                        };
-                        let _ = ws_tx.send(Message::Text(serde_json::to_string(&err).unwrap().into())).await;
-                        continue;
-                    }
-                    // The app's and the server's own names are nobody's (the owner branch's seventh review, H1 (b)).
-                    if humanity_protocol::key_card::reserved_name(name) {
-                        let err = RelayMessage::NameTaken { message: crate::relay::handlers::live_conns::RESERVED_NAME_REFUSED.to_string() };
-                        let _ = ws_tx.send(Message::Text(serde_json::to_string(&err).unwrap().into())).await;
-                        continue;
-                    }
+                // What a name may be (docs/design/names.md): one alphabet, nothing invisible, and
+                // none of the app's or the server's own.
+                if let Some(why) = final_name.as_deref().and_then(crate::relay::handlers::names::sign_in_refusal) {
+                    let err = RelayMessage::NameTaken { message: why.to_string() };
+                    let _ = ws_tx.send(Message::Text(serde_json::to_string(&err).unwrap().into())).await;
+                    continue;
                 }
 
                 // Check if user is banned.
@@ -3301,7 +3294,7 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
                                 match state.db.register_name_unless_erased(name, &public_key) {
                                     Ok(NameRegistered::Registered) => info!("A new name was registered"),
                                     Ok(NameRegistered::ErasedHere) => { crate::relay::handlers::sign_ups::tell_erased_and_close(&mut ws_tx, &state, &public_key).await; return; }
-                                    Ok(refused @ NameRegistered::Taken) => {
+                                    Ok(refused @ (NameRegistered::Taken | NameRegistered::Alike)) => {
                                         let err = RelayMessage::NameTaken { message: crate::relay::handlers::live_conns::name_refused_words(name, &refused) };
                                         let _ = ws_tx.send(Message::Text(serde_json::to_string(&err).unwrap().into())).await;
                                         continue;
@@ -5181,28 +5174,21 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
 
                                 // Push notifications for @mentioned users who are offline.
                                 {
-                                    let mention_re = regex::Regex::new(r"@(\w+)").unwrap_or_else(|_| regex::Regex::new(r"$^").unwrap());
+                                    let called = crate::relay::handlers::names::mentioned(&state_clone, &content);
                                     let peers = state_clone.peers.read().await;
-                                    for cap in mention_re.captures_iter(&content) {
-                                        let mentioned_name = &cap[1];
-                                        if matches!(mentioned_name.to_ascii_lowercase().as_str(), "everyone" | "here") { continue; } // a call on everyone, never a person (chat_access.rs)
-                                        // Resolve name → public key(s), check if offline.
-                                        if let Ok(keys) = state_clone.db.keys_for_name(mentioned_name) {
-                                            for mentioned_key in keys {
-                                                // Only with their mentions switch on, and never the line
-                                                // itself (BUG-218: it was its first 100 BYTES, which
-                                                // also panicked inside a letter). notifications.md.
-                                                if mentioned_key != my_key_for_recv && !peers.contains_key(&mentioned_key)
-                                                    && state_clone.db.wants_push(&mentioned_key, crate::relay::storage::PushKind::Mention) {
-                                                    state_clone.send_push_notification(
-                                                        &mentioned_key,
-                                                        &format!("{} mentioned you", display),
-                                                        &format!("In #{ch}. Open HumanityOS to read it."),
-                                                        &format!("mention-{}", &ch),
-                                                        "/chat",
-                                                    );
-                                                }
-                                            }
+                                    for mentioned_key in called {
+                                        // Only with their mentions switch on, and never the line
+                                        // itself (BUG-218: it was its first 100 BYTES, which
+                                        // also panicked inside a letter). notifications.md.
+                                        if mentioned_key != my_key_for_recv && !peers.contains_key(&mentioned_key)
+                                            && state_clone.db.wants_push(&mentioned_key, crate::relay::storage::PushKind::Mention) {
+                                            state_clone.send_push_notification(
+                                                &mentioned_key,
+                                                &format!("{} mentioned you", display),
+                                                &format!("In #{ch}. Open HumanityOS to read it."),
+                                                &format!("mention-{}", &ch),
+                                                "/chat",
+                                            );
                                         }
                                     }
                                 }

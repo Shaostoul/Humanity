@@ -12,19 +12,12 @@
 (function (root) {
   'use strict';
 
-  /** A typed name as one the server takes: the spaces around it gone, those inside it dashes. */
-  function asName(typed) {
-    return String(typed == null ? '' : typed).trim().replace(/\s+/g, '-');
-  }
-
-  /** Whether `name` is written as a name may be (the server's rule, handlers/names.rs well_formed). */
-  function wellFormed(name) {
-    return /^[A-Za-z0-9_-]{1,24}$/.test(name);
-  }
+  /** How long "Asking the server" may stand before the line says no answer has come (BUG-669). */
+  const ANSWER_WAIT_MS = 10000;
 
   /** The words for a `my_name` frame: { key, vars, no } with `no` true for a refusal. */
   function answerWords(msg) {
-    const REASONS = ['fault', 'form', 'held', 'locked', 'reserved', 'taken', 'too_many', 'too_often'];
+    const REASONS = ['alike', 'fault', 'form', 'held', 'locked', 'mixed', 'reserved', 'taken', 'too_many', 'too_often'];
     if (msg.refused) return { key: 'names.refused.' + (REASONS.includes(msg.refused) ? msg.refused : 'fault'), no: true };
     if (!msg.name) return { key: 'names.none_here' };
     if (msg.was) return { key: 'names.changed', vars: { name: msg.name, was: msg.was } };
@@ -37,13 +30,23 @@
    */
   function createAccountSection(d) {
     const el = (id) => d.doc.getElementById(id);
-    const state = { opened: false, sending: null };
+    const state = { opened: false, sending: null, waiting: null };
 
+    /** Every word but "Asking" ends the wait: it is an answer, or why there is none. */
     function say(key, vars, no) {
+      root.clearTimeout(state.waiting);
+      state.waiting = null;
       const line = el('account-name-said');
       if (!line) return;
       line.textContent = key ? d.t(key, vars) : '';
       line.style.color = no ? 'var(--danger)' : 'var(--text-muted)';
+    }
+
+    /** "Asking the server", for as long as an answer may take: a connection can go quiet without closing,
+     *  and then nothing else would ever change the line. A later answer still shows. */
+    function asking() {
+      say('names.asking');
+      state.waiting = root.setTimeout(() => say('names.no_answer', null, true), ANSWER_WAIT_MS);
     }
 
     function saved() {
@@ -81,8 +84,7 @@
       state.opened = true;
       const box = el('account-name');
       if (box && !box.value) box.value = saved();
-      say('names.asking');
-      const key = await d.key();
+      const key = await d.key(); // a locked key waits here for its passphrase: the server is not asked yet
       const shown = el('pubkey-display');
       if (shown) shown.textContent = key ? key.slice(0, 16) + '…' + key.slice(-8) : d.t('settings.account.no_key');
       const copy = el('pubkey-copy');
@@ -90,6 +92,7 @@
       state.key = key;
       state.session = key ? await d.session() : null;
       if (!state.session) { say('names.no_account', null, true); return; }
+      asking();
       state.session.subscribe(onEvent);
       if (state.session.state.status === 'bound') onName({ name: state.session.state.name });
       else await state.session.start();
@@ -98,11 +101,14 @@
     /** Save pressed, or Enter in the box. */
     async function save() {
       const box = el('account-name');
-      const name = asName(box.value);
+      const names = root.HosNames;
+      const name = names.tidy(box.value);
       box.value = name;
-      if (!wellFormed(name)) { say('names.refused.form', null, true); return; }
+      // What the name itself can say is said here; only the server knows who holds it.
+      const refused = names.check(name);
+      if (refused) { say('names.refused.' + refused, null, true); return; }
       if (!state.session) return;
-      say('names.asking');
+      asking();
       if (state.session.send({ type: 'name_change', name })) return;
       state.sending = name;
       await state.session.retry(name);
@@ -195,7 +201,7 @@
     root.location.reload();
   }
 
-  const api = { asName, wellFormed, answerWords, createAccountSection };
+  const api = { answerWords, createAccountSection };
   if (typeof module === 'object' && module && module.exports) { module.exports = api; return; }
   root.HosPageSession = pageSession;
   root.settingsReplaceAccount = replaceAccount;
