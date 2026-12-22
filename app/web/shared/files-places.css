@@ -1,40 +1,23 @@
 /* The Files page's places (2026-10-19, /pages/files-places.js), the desktop's places.rs: at the top
-   of the left pane, a group heading then one row per place, the one shown filled in the accent, as
-   the desktop's section list draws them. Then the panes of a place that is not the page's own list
+   of the left pane, or in a card beside the Gallery and the Admin section, each group the shared side
+   list (theme.css .hos-section-nav) in the launcher's red, green or blue (2026-11-03): private on
+   this computer, what you share, what everyone shares. Then the panes of a place that is not the page's own list
    (Shared files, the server's data folder), and the Shared files place's own parts (the Shared Files
    page's styles until it became a place). Theme tokens only. */
-.files-places { display: flex; flex-direction: column; gap: 2px; margin: 0 0 var(--space-md); padding-bottom: var(--space-sm); border-bottom: 1px solid var(--border); }
-/* The groups in the launcher's red, green and blue (2026-11-03): private on this computer, what you
-   share, what everyone shares. Each heading and its places' active row take the group's colour, the
-   theme's danger, success and info tokens, as the desktop's places.rs `Group::color` does. */
-.files-places-red { --place-tint: var(--danger); }
-.files-places-green { --place-tint: var(--success); }
-.files-places-blue { --place-tint: var(--info); }
-.files-place-red { --place-tint: var(--danger); }
-.files-place-green { --place-tint: var(--success); }
-.files-place-blue { --place-tint: var(--info); }
-.files-places-group { display: flex; align-items: center; gap: var(--space-xs); margin: var(--space-sm) 0 var(--space-xs); font-size: var(--text-sm); font-weight: 700; color: var(--place-tint, var(--accent)); }
-.files-places-group:first-child { margin-top: 0; }
-.files-places-group::before { content: ''; flex: none; width: 0.55em; height: 0.55em; border-radius: 50%; background: var(--place-tint, var(--accent)); }
+.files-places { margin: 0 0 var(--space-md); border-bottom: 1px solid var(--border); } #files-tabs-wrap > .files-places { margin: 0; }
 .files-places-none { margin: 0 0 var(--space-xs); }
-.files-place {
-  text-align: left; padding: var(--space-xs) var(--space-sm); border: 1px solid transparent; border-radius: var(--radius-sm);
-  background: transparent; color: var(--text-muted); font: inherit; cursor: pointer;
-}
-.files-place:hover { color: var(--text); background: var(--bg-hover); }
-.files-place-active { color: var(--text); background: var(--bg-hover); border-color: var(--place-tint, var(--accent)); }
-/* Above the page (the Gallery, Admin): the same rows across. */
-#files-tabs-wrap > .files-places { flex-direction: row; flex-wrap: wrap; align-items: center; gap: var(--space-xs); }
-#files-tabs-wrap > .files-places .files-places-group { margin: 0 var(--space-sm) 0 0; }
-/* Across, the private group (its line saying the desktop app holds it) would wrap the row: it is
-   said in the left pane's list, not here. */
-#files-tabs-wrap > .files-places [data-group="private"], #files-tabs-wrap > .files-places .files-places-none { display: none; }
-
+/* The panes one above another (a tall window, a phone): the list pane is short, so each group is a
+   line, its heading then its places, as the desktop's section_nav_wrapped. */
+.files-panes-down .hos-section-nav { flex-flow: row wrap; align-items: center; gap: 0 var(--space-xs); }
+.files-panes-down .hos-section-nav-group { flex-basis: auto; margin: 0 var(--space-xs) 0 0; }
+.files-panes-down .hos-section-nav > button { width: auto; margin-bottom: 0; }
 .files-place-area { margin-top: var(--space-sm); }
 .files-place-area .files-pane { overflow: auto; min-width: 0; }
 .files-place-columns { display: grid; grid-template-columns: minmax(0, 0.28fr) minmax(0, 0.42fr) minmax(0, 0.3fr); gap: var(--space-md); }
-.files-place-heading { margin: 0 0 var(--space-xs); font-size: var(--text-base); color: var(--text); }
-.files-pane-empty { margin-top: 30%; text-align: center; }
+.files-place-heading { margin: 0 0 var(--space-xs); font-size: var(--text-base); font-weight: 400; color: var(--text); }
+/* A line in the middle of an empty pane. Never the panes' own .files-pane-empty (files.css): with it
+   the empty middle and right panes hung a third of their width down the page. */
+.files-hint.files-pane-empty { margin-top: 30%; text-align: center; }
 
 /* Shared files (/pages/files-shared.js). */
 .files-shared-list .files-search { width: 100%; margin: var(--space-sm) 0; }
@@ -46,11 +29,11 @@
 }
 .sf-row:hover { border-color: var(--border-focus); }
 .sf-row-active { border-color: var(--accent); background: var(--bg-hover); }
-.sf-name { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-xs); font-weight: 700; color: var(--text); word-break: break-all; }
+.sf-name { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-xs); color: var(--text); word-break: break-all; }
 .sf-sub { font-size: var(--text-sm); color: var(--text-muted); margin: 0; }
 .sf-empty { text-align: center; color: var(--text-muted); padding: var(--space-xl) 0; }
 .sf-file { margin-top: 30%; display: flex; flex-direction: column; align-items: center; gap: var(--space-md); }
-.sf-file-name { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-sm); font-size: var(--text-lg); font-weight: 700; color: var(--text); word-break: break-all; margin: 0; }
+.sf-file-name { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-sm); font-size: var(--text-lg); color: var(--text); word-break: break-all; margin: 0; }
 .sf-actions { display: flex; flex-wrap: wrap; gap: var(--space-sm); }
 .sf-dl, .sf-put { text-decoration: none; }
 
@@ -59,8 +42,8 @@
 .sf-upload { margin: var(--space-sm) 0; }
 .sf-upload-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-sm); }
 .sf-upload-btn {
-  background: var(--accent); color: var(--text-on-accent); font-weight: 700; font-size: var(--text-sm);
-  padding: var(--space-xs) var(--space-md); border: none; border-radius: var(--radius); cursor: pointer;
+  background: var(--accent); color: var(--text-on-accent); font: inherit; font-size: var(--text-base); line-height: normal;
+  padding: var(--button-pad-y) var(--button-pad-x); border: 0; border-radius: var(--radius); cursor: pointer;
 }
 .sf-upload-btn:hover { background: var(--accent-hover); }
 .sf-upload-btn:disabled { opacity: 0.5; cursor: not-allowed; }
@@ -69,7 +52,7 @@
 .sf-upload-notice { font-size: var(--text-sm); color: var(--warning); margin: var(--space-xs) 0 0; }
 .sf-upload-why[hidden], .sf-upload-notice[hidden] { display: none; }
 .sf-step { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); padding: var(--space-sm); margin-top: var(--space-sm); }
-.sf-step-name { font-weight: 700; color: var(--text); word-break: break-all; margin: 0 0 var(--space-xs); }
+.sf-step-name { color: var(--text); word-break: break-all; margin: 0 0 var(--space-xs); }
 .sf-step-summary { margin: 0 0 var(--space-xs); color: var(--text); }
 .sf-step-details { margin: 0 0 var(--space-sm) var(--space-lg); color: var(--text-secondary); }
 .sf-step-protected, .sf-step-off { color: var(--text-muted); margin: var(--space-xs) 0 0; }

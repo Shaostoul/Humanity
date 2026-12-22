@@ -172,8 +172,11 @@
       return e;
     }
 
-    function say(box, words, cls) {
-      if (box) box.replaceChildren(el('p', cls || 'pp-muted', words));
+    /** What went wrong, as the desktop's widgets::alert says it. */
+    function warn(words) { return el('div', 'hos-alert warning', words); }
+
+    function say(box, words, wrong) {
+      if (box) box.replaceChildren(wrong ? warn(words) : el('p', 'pp-muted', words));
     }
 
     function getJson(url) {
@@ -185,7 +188,7 @@
     }
 
     function failed(box) {
-      return function (e) { say(box, (e && e.words) || t('people.no_answer')); };
+      return function (e) { say(box, (e && e.words) || t('people.no_answer'), true); };
     }
 
     function asking(box) { say(box, t('people.asking', { server: env.location.host })); }
@@ -197,8 +200,8 @@
       return getJson('/api/server-info').then(function (info) {
         var grid = el('div', 'pp-tiles');
         countTiles(info).forEach(function (tile) {
-          var cell = el('div', 'pp-tile');
-          cell.appendChild(el('div', 'pp-tile-label', t(tile[0])));
+          var cell = el('div', 'hos-card pp-tile');
+          cell.appendChild(el('div', 'pp-label', t(tile[0])));
           cell.appendChild(el('div', 'pp-tile-value', String(tile[1])));
           if (root.i18n && root.i18n.hint) root.i18n.hint(cell, tile[2]);
           grid.appendChild(cell);
@@ -220,7 +223,7 @@
       var day = joinedDay(m.joined_at);
       if (day) li.appendChild(el('span', 'pp-muted', t('people.joined', { date: day })));
       if (withLookUp) {
-        var b = el('button', 'pp-btn', t('people.look_up_row'));
+        var b = el('button', 'hos-button secondary sm', t('people.look_up_row'));
         b.type = 'button';
         if (root.i18n && root.i18n.hint) root.i18n.hint(b, 'people.look_up_row_hint');
         b.addEventListener('click', function () { lookUpKey(m.public_key); });
@@ -277,7 +280,7 @@
     }
 
     function card(title) {
-      var c = el('div', 'pp-card');
+      var c = el('div', 'hos-card');
       c.appendChild(el('h3', null, title));
       return c;
     }
@@ -302,7 +305,7 @@
         var dl0 = el('div', 'pp-kv');
         kv(dl0, 'DID', did); // i18n-exempt: the name of the identifier, the same in every language
         res.appendChild(dl0);
-        res.appendChild(el('p', f.resolution.failed ? 'pp-warn' : 'pp-muted', f.resolution.failed || t('identity.not_known')));
+        res.appendChild(f.resolution.failed ? warn(f.resolution.failed) : el('p', 'pp-muted', t('identity.not_known')));
       }
       grid.appendChild(res);
 
@@ -314,25 +317,25 @@
         tr.appendChild(tdl);
         tr.appendChild(el('p', 'pp-muted', t('identity.trust_parts')));
       } else {
-        tr.appendChild(el('p', f.trust.failed ? 'pp-warn' : 'pp-muted', f.trust.failed || t('identity.nothing_said')));
+        tr.appendChild(f.trust.failed ? warn(f.trust.failed) : el('p', 'pp-muted', t('identity.nothing_said')));
       }
       grid.appendChild(tr);
 
       var ai = card(t('identity.ai'));
       if (f.ai.found) {
         var a = f.ai.found;
-        ai.appendChild(el('strong', null, a.subject_class));
+        ai.appendChild(el('div', 'pp-class', a.subject_class));
         if (a.operator_did) {
           var adl = el('div', 'pp-kv');
           kv(adl, t('identity.ai_operator'), a.operator_did);
           ai.appendChild(adl);
         } else if (a.subject_class === 'ai_agent') {
-          ai.appendChild(el('p', 'pp-warn', t('identity.ai_no_operator')));
+          ai.appendChild(warn(t('identity.ai_no_operator')));
         } else {
           ai.appendChild(el('p', 'pp-muted', t('identity.ai_unbound')));
         }
       } else {
-        ai.appendChild(el('p', f.ai.failed ? 'pp-warn' : 'pp-muted', f.ai.failed || t('identity.nothing_said')));
+        ai.appendChild(f.ai.failed ? warn(f.ai.failed) : el('p', 'pp-muted', t('identity.nothing_said')));
       }
       grid.appendChild(ai);
 
@@ -342,13 +345,13 @@
       if (list && list.length) {
         list.forEach(function (c) {
           var e = el('div', 'pp-entry');
-          e.appendChild(el('div', c.ended ? 'pp-muted' : 'pp-entry-by', c.schema_id));
+          e.appendChild(el('div', c.ended ? 'pp-muted' : 'pp-class', c.schema_id));
           e.appendChild(el('div', 'pp-muted', t('identity.credential_from', { issuer: c.issuer_did })));
-          if (c.ended) e.appendChild(el('div', 'pp-warn', t('identity.credential_ended')));
+          if (c.ended) e.appendChild(el('div', 'pp-ended', t('identity.credential_ended')));
           cr.appendChild(e);
         });
       } else if (f.credentials.failed) {
-        cr.appendChild(el('p', 'pp-warn', f.credentials.failed));
+        cr.appendChild(warn(f.credentials.failed));
       } else {
         cr.appendChild(el('p', 'pp-muted', t('identity.no_credentials')));
       }
@@ -360,7 +363,7 @@
     function lookUp(typed) {
       var box = $('people-found');
       var did = String(typed || '').trim();
-      if (!isDid(did)) { say(box, t('identity.lookup_not_a_did'), 'pp-warn'); return Promise.resolve(); }
+      if (!isDid(did)) { say(box, t('identity.lookup_not_a_did'), true); return Promise.resolve(); }
       say(box, t('identity.asking', { server: env.location.host }));
       var e = encodeURIComponent(did);
       return Promise.all([
@@ -418,7 +421,7 @@
           });
           box.replaceChildren.apply(box, parts);
         })
-        .catch(function () { say(box, t('people.no_answer')); });
+        .catch(function () { say(box, t('people.no_answer'), true); });
     }
 
     var form = $('people-search-form');

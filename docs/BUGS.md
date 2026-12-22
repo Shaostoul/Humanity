@@ -10562,3 +10562,11 @@ does something: optical fibre with the fibre machine (ore-to-parts.md rung 4), e
 - **What a person meets**: selling a masterwork hammer brings 3 credits, the same as a plain one. 38 of the 90 lasting goods the trading post buys pay no premium for skill any more, and a processor or a circuit board brings 0.
 - **Cause**: the post never pays more for a thing than its parts cost there (BUG-146: a person could otherwise buy the parts, make the thing and sell it back for more, for ever). Since rung 1 a recipe takes the material's real weight, and a hammer's parts (560 g of iron and a plank) cost 3 credits where they cost 16. The rule counts the material alone and the work as nothing, so a thing that is mostly work is worth nothing.
 - **Fix (planned, with rung 3's printers, which give every thing its real hours)**: the parts price takes the hours of work as well as the material, at a wage in a data file, so making things to sell pays that wage and no more. The check that no round of buying, making and selling is free money stays, with the hours in it.
+
+## BUG-644: on a slow connection the website's How-to page showed the names of its words ("title", "line", "loading") until they came (FIXED 2026-12-22, found 2026-12-22)
+
+- **Symptom**: united-humanity.us/how-to opened with "title", "line" and "loading" in place of "How-to" and its first line, for as long as `data/how_to/words.json` took.
+- **Cause**: `start()` drew the page before asking for its files, and a word the page does not have yet shows as its key.
+- **Fix**: `web/pages/how-to-app.js` draws once the words are here, before the lists; if they cannot be read it shows the error alone. The desktop app keeps the words built in.
+- **Held by**: `scripts/tests/how-to-web.test.js`, "until the page's words come it shows none of their names", red on the page as it was. Every other page was listened to the same way (`HOS_SLOW=1500`): none does it.
+- **Found by**: the four corners lane, looking at the live site after its landing.

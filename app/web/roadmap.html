@@ -20,173 +20,56 @@
   <link rel="stylesheet" href="/shared/theme.css">
   <link rel="stylesheet" href="/shared/update-card.css">
   <style>
-    /* Colours this page uses that have no theme token. The dark values are
-       exactly the page's look before the light theme worked (2026-10-19);
-       the light ones serve the light theme. */
-    :root {
-      --pg-planned-ink: #8aa0d8;
-      --pg-blue-ink: #2196f3;
-    }
-    :root[data-theme="light"] {
-      --pg-planned-ink: #3d4f8a;
-      --pg-blue-ink: var(--info);
-    }
+    /* The Roadmap as the app draws it (src/gui/pages/roadmap.rs): the shared widgets (theme.css), and
+       here only what this page has of its own. Nothing is bold: what egui calls strong is the
+       brighter text colour. */
     body { background: var(--bg); color: var(--text); min-height: 100vh; display: flex; flex-direction: column; }
-    main { flex: 1; max-width: 960px; width: 100%; margin: 0 auto; padding: var(--space-xl) var(--space-xl) var(--space-3xl); }
+    #page-app { flex: 1; }
+    #page-app h1 { font-size: var(--text-xl); }
+    .rm-intro { max-width: calc(var(--text-sm) * 60); margin: 0 0 var(--space-md); font-size: var(--text-sm); color: var(--text-secondary); }
+    .overview-bar { display: flex; align-items: center; gap: var(--space-sm); margin-bottom: var(--space-md); font-size: var(--text-sm); color: var(--text-secondary); }
+    .overview-bar .hos-progress { flex: 0 1 480px; min-width: 80px; }
+    .overview-stat { white-space: nowrap; }
+    .updates-section { margin-bottom: var(--space-md); }
+    .updates-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-sm); margin-bottom: var(--space-xs); }
+    .updates-head h2 { margin: 0; font-size: var(--text-xl); }
+    .updates-head [hidden] { display: none; }
+    .rm-update-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 12px; }
+    .rm-update-list:empty { display: none; }
+    #filter-bar { margin-bottom: var(--space-md); }
 
-    /* ── Header ── */
-    .roadmap-header { margin-bottom: var(--space-2xl); }
-    .roadmap-header h1 { font-size: var(--text-3xl); font-weight: 800; margin-bottom: var(--space-sm); }
-    .roadmap-header p { color: var(--text-muted); font-size: var(--text-sm); }
-    .overview-bar {
-      display: flex; align-items: center; gap: var(--space-lg);
-      margin-top: var(--space-lg); padding: var(--space-md) var(--space-lg);
-      background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius);
-    }
-    .overview-bar .progress-wrap { flex: 1; height: 10px; background: var(--bg-input); border-radius: 5px; overflow: hidden; }
-    .overview-bar .progress-fill { height: 100%; background: var(--success); border-radius: 5px; transition: width 0.4s ease; }
-    .overview-stat { font-size: var(--text-sm); color: var(--text-muted); white-space: nowrap; }
-    .overview-stat strong { color: var(--text); }
-
-    /* ── Filters ── */
-    .filter-bar { display: flex; gap: var(--space-sm); margin-bottom: var(--space-xl); flex-wrap: wrap; }
-    .filter-btn {
-      padding: var(--space-sm) var(--space-lg); border-radius: var(--radius);
-      border: 1px solid var(--border); background: var(--bg-card); color: var(--text-muted);
-      font-size: var(--text-sm); cursor: pointer; transition: all 0.15s; font-family: inherit;
-    }
-    .filter-btn:hover { border-color: var(--accent); color: var(--text); }
-    .filter-btn.active { background: var(--accent-dim); border-color: var(--accent); color: var(--accent); }
-
-    /* ── Tier sections ── */
-    .tier-section { margin-bottom: var(--space-2xl); }
-    .tier-header {
-      display: flex; align-items: center; gap: var(--space-lg);
-      margin-bottom: var(--space-md); cursor: pointer; user-select: none;
-    }
-    /* A theme's header is a button (it folds the theme), dressed as a heading. */
-    button.tier-header {
-      width: 100%; background: none; border: none; padding: 0; text-align: left;
-      color: inherit; font: inherit;
-    }
-    button.tier-header:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: var(--radius-sm); }
-    .tier-header h2 { font-size: var(--text-xl); font-weight: 700; }
-    .tier-header .tier-badge {
-      font-size: var(--text-xs); font-weight: 700; text-transform: uppercase;
-      letter-spacing: 0.08em; padding: var(--space-xs) var(--space-md);
-      border-radius: var(--radius-sm); background: var(--accent-dim); color: var(--accent);
-    }
-    .tier-progress { display: flex; align-items: center; gap: var(--space-md); margin-bottom: var(--space-md); }
-    .tier-progress .progress-wrap { flex: 1; height: 6px; background: var(--bg-input); border-radius: 3px; overflow: hidden; }
-    .tier-progress .progress-fill { height: 100%; border-radius: 3px; transition: width 0.4s ease; }
-    .tier-progress .tier-count { font-size: var(--text-xs); color: var(--text-muted); white-space: nowrap; }
-    /* Open: pointing down; folded: pointing right (the desktop paints the same two triangles). */
-    .tier-chevron {
-      display: inline-flex; transition: transform 0.2s; color: var(--text-muted); transform: rotate(90deg);
-    }
-    .tier-chevron.collapsed { transform: rotate(0deg); }
-
-    /* ── Task cards ── */
-    .tier-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: var(--space-md); }
-    .task-card {
-      background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius);
-      padding: var(--space-lg); cursor: pointer; transition: all 0.15s;
-    }
-    .task-card:hover { background: var(--bg-card-hover); border-color: var(--accent-dim); }
-    .task-card-top { display: flex; align-items: center; gap: var(--space-md); margin-bottom: var(--space-sm); }
-    .task-card-title { font-size: var(--text-base); font-weight: 600; flex: 1; }
-    .status-badge {
-      font-size: var(--text-xs); font-weight: 700; padding: var(--space-xs) var(--space-md);
-      border-radius: var(--radius-sm); text-transform: capitalize; white-space: nowrap;
-    }
-    .status-badge.done { background: rgba(68,170,153,0.15); color: var(--success); }
-    .status-badge.building { background: rgba(255,170,50,0.18); color: var(--warning); }
-    .status-badge.next { background: var(--accent-dim); color: var(--accent); }
-    .status-badge.planned { background: rgba(120,140,200,0.15); color: var(--pg-planned-ink); }
-    .status-badge.future { background: rgba(136,136,136,0.15); color: var(--text-muted); }
-    /* legacy aliases (kept so nothing breaks if an old status sneaks in) */
-    .status-badge.in-progress { background: rgba(255,170,50,0.15); color: var(--warning); }
-    .status-badge.backlog { background: rgba(136,136,136,0.15); color: var(--text-muted); }
-    .status-badge.testing { background: rgba(33,150,243,0.15); color: var(--pg-blue-ink); }
-
-    /* ── Right now queue ── */
-    .now-section {
-      margin-bottom: var(--space-2xl); padding: var(--space-lg) var(--space-xl);
-      background: var(--bg-card); border: 1px solid var(--accent-dim);
-      border-radius: var(--radius-lg);
-    }
-    .now-header { display: flex; align-items: baseline; gap: var(--space-md); margin-bottom: var(--space-md); }
-    .now-header h2 { font-size: var(--text-xl); font-weight: 700; }
-    .now-sub { font-size: var(--text-xs); color: var(--text-muted); }
-    .now-list { list-style: none; counter-reset: now; display: flex; flex-direction: column; gap: var(--space-md); }
-    .now-item {
-      counter-increment: now; display: flex; align-items: flex-start; gap: var(--space-md);
-      padding-left: var(--space-xl); position: relative; line-height: 1.5;
-    }
-    .now-item::before {
-      content: counter(now); position: absolute; left: 0; top: 1px;
-      font-size: var(--text-sm); font-weight: 800; color: var(--accent);
-    }
-    .now-text { font-size: var(--text-sm); }
-
-    /* ── Theme item lists ── */
-    .tier-desc { font-size: var(--text-sm); color: var(--text-muted); margin-bottom: var(--space-md); line-height: 1.5; }
-    .rm-items { list-style: none; display: flex; flex-direction: column; gap: var(--space-sm); }
-    .rm-item { display: flex; align-items: flex-start; gap: var(--space-md); line-height: 1.5; }
+    /* A card: Right now (the accent at half strength round it), a theme, Recently shipped. */
+    .rm-card { margin-bottom: var(--space-md); }
+    .rm-card h2 { margin: 0; font-size: var(--text-xl); }
+    .rm-now { margin-bottom: var(--space-lg); border-color: color-mix(in srgb, var(--accent) 50%, transparent); border-radius: var(--radius-lg); }
+    .now-header { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--space-sm); margin-bottom: var(--space-sm); }
+    .now-sub, .tier-desc, .tier-count, .tier-empty { font-size: var(--text-sm); color: var(--text-muted); }
+    .rm-items { list-style: none; margin: var(--space-xs) 0 0; padding: 0; }
+    .rm-item { display: flex; align-items: flex-start; gap: var(--space-sm); margin-bottom: var(--space-xs); font-size: var(--text-sm); }
+    .rm-place { flex: none; color: var(--accent); }
     /* min-width 0 + overflow-wrap: a long file path in an item's text or version breaks
        instead of widening the page (it ran 90 px past a phone screen, 2026-10-12). */
-    .rm-text { font-size: var(--text-sm); color: var(--text); min-width: 0; overflow-wrap: anywhere; }
-    .rm-ver {
-      font-size: var(--text-xs); color: var(--text-muted); font-family: var(--font-mono, monospace);
-      overflow-wrap: anywhere;
-    }
-    .rm-ver.lead { color: var(--accent); font-weight: 700; flex-shrink: 0; min-width: 5.5em; white-space: nowrap; }
-    .recent-section .rm-text { color: var(--text-muted); }
-    .task-card-labels { display: flex; gap: var(--space-xs); flex-wrap: wrap; margin-top: var(--space-sm); }
-    .label-tag {
-      font-size: var(--text-xs); color: var(--text-muted); background: var(--bg-hover);
-      padding: var(--space-xs) var(--space-sm); border-radius: var(--radius-sm);
-    }
-    .task-card-priority {
-      font-size: var(--text-xs); font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em;
-    }
-    .task-card-priority.critical { color: var(--danger); }
-    .task-card-priority.high { color: var(--accent); }
-    .task-card-priority.medium { color: var(--pg-blue-ink); }
-    .task-card-priority.low { color: var(--text-muted); }
-
-    /* ── Expanded detail ── */
-    .task-detail { display: none; margin-top: var(--space-md); padding-top: var(--space-md); border-top: 1px solid var(--border); }
-    .task-card.expanded .task-detail { display: block; }
-    .task-detail-desc { font-size: var(--text-sm); color: var(--text-muted); line-height: 1.5; margin-bottom: var(--space-md); white-space: pre-wrap; }
-    .task-detail-comments { font-size: var(--text-sm); }
-    .task-detail-comments h4 { font-size: var(--text-sm); color: var(--text); margin-bottom: var(--space-sm); }
-    .comment-item { padding: var(--space-sm) 0; border-bottom: 1px solid var(--border); }
-    .comment-item:last-child { border-bottom: none; }
-    .comment-author { font-weight: 600; font-size: var(--text-xs); color: var(--accent); }
-    .comment-text { font-size: var(--text-sm); color: var(--text-muted); margin-top: var(--space-xs); }
-
-    /* ── Empty state ── */
-    .tier-empty { font-size: var(--text-sm); color: var(--text-muted); padding: var(--space-lg); font-style: italic; }
-
-    /* ── What changed lately: the newest three update cards (web/shared/update-card.css) ── */
-    .updates-section { margin-bottom: var(--space-2xl); }
-    .updates-head { display: flex; align-items: baseline; gap: var(--space-md); flex-wrap: wrap; margin-bottom: var(--space-md); }
-    .updates-head h2 { font-size: var(--text-xl); font-weight: 700; }
-    .updates-head h2[hidden] { display: none; }
-    .updates-head a { color: var(--accent); font-size: var(--text-sm); font-weight: 700; }
-    .rm-update-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
-    .rm-update-list:empty { display: none; }
-
-    /* ── Loading ── */
-    .loading { text-align: center; padding: var(--space-3xl); color: var(--text-muted); font-size: var(--text-sm); }
-
-    /* ── Responsive ── */
-    @media (max-width: 600px) {
-      main { padding: var(--space-md); }
-      .tier-cards { grid-template-columns: 1fr; }
-      .overview-bar { flex-wrap: wrap; }
-    }
+    .rm-words { min-width: 0; overflow-wrap: anywhere; }
+    .rm-ver { display: block; font-size: calc(var(--text-sm) * 0.9); font-family: var(--font-mono, monospace); color: var(--text-muted); }
+    .rm-ver.lead { flex: none; min-width: 6em; font-size: var(--text-sm); color: var(--accent); }
+    .rm-recent .rm-text { color: var(--text-secondary); }
+    /* roadmap.rs status_pill: the word in the status's colour on a faint wash of it. */
+    .rm-pill { --tone: var(--text-muted); flex: none; padding: 1px 6px; border-radius: var(--badge-radius); background: color-mix(in srgb, var(--tone) 18%, var(--bg-card)); color: var(--tone); font-size: calc(var(--text-sm) * 0.9); line-height: normal; white-space: nowrap; }
+    .rm-pill.done { --tone: var(--success); }
+    .rm-pill.building { --tone: var(--warning); }
+    .rm-pill.next, .rm-pill.part { --tone: var(--accent); }
+    .rm-pill.planned { --tone: var(--info); }
+    /* A theme's title is the button that folds it, egui's small triangle before it. */
+    .tier-header { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-xs) var(--space-sm); width: 100%; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+    .tier-header::before { content: '\25BC' / ''; flex: none; width: var(--text-base); font-size: 10px; line-height: 1; text-align: center; color: var(--text-muted); transform: rotate(-90deg); }
+    .tier-header[aria-expanded="true"]::before { transform: none; }
+    .tier-desc { margin: 0; }
+    .tier-progress { display: flex; align-items: center; gap: var(--space-sm); }
+    .tier-progress .hos-progress { flex: 1; }
+    .tier-count { white-space: nowrap; }
+    .tier-empty { font-style: italic; }
+    .rm-loading { color: var(--text-muted); }
+    @media (pointer: coarse) { .tier-header { min-height: var(--touch-target); } }
   </style>
 <script src="/shared/safe-markup.js"></script>
 </head>
@@ -202,28 +85,26 @@
      (data/roadmap.json, tests/page_parity_lint.rs), the same words by key (roadmap.*), the same
      order: what changed lately, how much is done, the filter, Right now, the themes, Recently
      shipped. -->
-<main>
-  <div class="roadmap-header">
-    <h1 data-i18n="roadmap.title">Roadmap</h1>
-    <p data-i18n="roadmap.intro">Where HumanityOS is going, by theme. This is the same list the people building it work from: when their to-do list changes, this page changes.</p>
-    <div class="overview-bar" id="overview-bar">
-      <div class="overview-stat" id="overview-done"></div>
-      <div class="progress-wrap"><div class="progress-fill" id="overview-fill"></div></div>
-      <div class="overview-stat" id="overview-total"></div>
-    </div>
+<main id="page-app" class="hos-page dense">
+  <h1 data-i18n="roadmap.title">Roadmap</h1>
+  <p class="rm-intro" data-i18n="roadmap.intro">Where HumanityOS is going, by theme. This is the same list the people building it work from: when their to-do list changes, this page changes.</p>
+  <div class="overview-bar" id="overview-bar">
+    <span class="overview-stat" id="overview-done"></span>
+    <div class="hos-progress" id="overview-progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-labelledby="overview-done"><div id="overview-fill"></div></div>
+    <span class="overview-stat" id="overview-total"></span>
   </div>
 
   <section class="updates-section" id="rm-updates">
     <div class="updates-head">
       <h2 id="rm-updates-title" data-i18n="front_door.updates_title" hidden>What changed lately</h2>
-      <a href="/devlog" data-i18n="roadmap.every_update" data-i18n-tip="roadmap.every_update_hint" data-tip-desc="Opens the Devlog: every release of HumanityOS, newest first.">Every update</a>
+      <a class="hos-button ghost" href="/devlog" data-i18n="roadmap.every_update" data-i18n-tip="roadmap.every_update_hint" data-tip-desc="Opens the Devlog: every release of HumanityOS, newest first.">Every update</a>
     </div>
     <div class="rm-update-list" id="rm-update-list" role="list" data-i18n-aria-label="front_door.updates_title" aria-label="What changed lately"></div>
   </section>
 
-  <div class="filter-bar" id="filter-bar"></div>
+  <div class="hos-tabs" id="filter-bar" role="tablist" data-i18n-aria-label="roadmap.filter_label" aria-label="Which items to show"></div>
 
-  <div id="tiers-container"><div class="loading" data-i18n="roadmap.loading">Loading the roadmap...</div></div>
+  <div id="tiers-container"><p class="rm-loading" data-i18n="roadmap.loading">Loading the roadmap...</p></div>
 </main>
 
 <script src="/shared/front-door.js"></script>

@@ -19,87 +19,49 @@
   <!-- /page-meta -->
   <link rel="stylesheet" href="/shared/theme.css">
   <style>
-    body{background:var(--bg);color:var(--text);min-height:100vh;display:flex;flex-direction:column}
-    a{color:var(--accent)} button{cursor:pointer;font-family:inherit}
-
-    #page-app{flex:1;overflow-y:auto;padding:var(--space-xl) var(--space-2xl);max-width:900px;width:100%;margin:0 auto}
-
-    /* Hero */
-    .donate-hero{text-align:center;margin-bottom:var(--space-2xl)}
-    .donate-hero h1{font-size:1.6rem;margin:0 0 var(--space-md)}
-    .donate-hero p{color:var(--text-muted);font-size:0.95rem;max-width:560px;margin:0 auto;line-height:1.5}
-
-    /* Section headings + their one-line explanation */
-    .section-heading{font-size:0.85rem;font-weight:600;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.05em;margin:0 0 var(--space-lg);text-align:center}
-    .section-note{text-align:center;font-size:0.8rem;color:var(--text-muted);max-width:560px;margin:0 auto var(--space-lg);line-height:1.5}
-    .donate-section{margin-bottom:var(--space-2xl)}
-
-    /* Ways to give (data/donate/routes.json): the two routes, side by side */
-    .route-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:var(--space-xl)}
-    .route-card{background:var(--bg-card);border:1px solid var(--accent);border-radius:12px;padding:var(--space-xl);display:flex;flex-direction:column;gap:var(--space-md)}
-    .route-card h3{margin:0;font-size:1.1rem;display:flex;align-items:center;gap:var(--space-sm)}
-    .route-kind{font-size:0.75rem;color:var(--text-muted)}
-    .route-about{margin:0;font-size:0.8rem;color:var(--text-muted);line-height:1.4}
-    .route-goes{margin:0;font-size:0.9rem;color:var(--text);line-height:1.5}
-    .route-note{font-size:0.72rem;color:var(--text-muted)}
-    .route-action{display:flex;align-items:center;gap:var(--space-md);flex-wrap:wrap}
-    .route-url{font-family:monospace;font-size:0.72rem;color:var(--info);word-break:break-all}
-    /* Filled pill, as native's widgets::badge_sm: success colour when tax-deductible, muted when not */
-    .tax-badge{align-self:flex-start;font-size:0.7rem;font-weight:600;border-radius:var(--badge-radius);padding:1px var(--space-sm);background:var(--text-muted);color:var(--text-strong)}
-    .tax-badge.yes{background:var(--success)}
-
-    /* Source cards (more direct links, crypto, charities) */
-    .source-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:var(--space-xl)}
-    .source-card{background:var(--bg-card);border:1px solid var(--border);border-radius:12px;padding:var(--space-xl);display:flex;flex-direction:column;gap:var(--space-md)}
-    .source-card:hover{border-color:var(--accent)}
-    .source-card h3{margin:0;font-size:1rem;display:flex;align-items:center;gap:var(--space-sm)}
-    .source-card .source-icon{font-size:1.3rem}
-    .source-card p{margin:0;font-size:0.8rem;color:var(--text-muted);line-height:1.4}
-    .source-card .fee-tag{font-size:0.7rem;color:var(--success);font-weight:600}
-    .give-made-card{max-width:640px;margin:0 auto}
-    .give-made-card p{font-size:0.9rem;color:var(--text)}
-
-    .btn-sponsor{align-self:flex-start;display:inline-flex;align-items:center;gap:var(--space-sm);background:var(--accent);color:#fff;border:none;border-radius:6px;padding:var(--space-md) var(--space-xl);font-size:0.85rem;font-weight:600;text-decoration:none;transition:background 0.2s}
-    .btn-sponsor:hover{background:var(--accent-hover);color:#fff}
-
-    .addr-row{display:flex;align-items:center;gap:var(--space-sm);background:var(--bg-input);border:1px solid var(--border);border-radius:6px;padding:var(--space-sm) var(--space-md);font-family:monospace;font-size:0.75rem;word-break:break-all}
-    .addr-row .addr-text{flex:1;overflow:hidden;text-overflow:ellipsis}
-    .btn-copy{background:var(--bg-card);border:1px solid var(--border);color:var(--text-muted);border-radius:4px;padding:var(--space-xs) var(--space-md);font-size:0.7rem;white-space:nowrap;transition:color 0.2s}
-    .btn-copy:hover{color:var(--accent);border-color:var(--accent)}
-    .btn-copy.copied{color:var(--success);border-color:var(--success)}
-
-    .qr-container{display:flex;justify-content:center;padding:var(--space-sm) 0}
-    .qr-container svg,.qr-container img{border-radius:6px}
-
-    /* Funding goal: the server's goal and its label, no "raised so far" (nothing tracks it) */
-    .goal-card{background:var(--bg-card);border:1px solid var(--border);border-radius:12px;padding:var(--space-lg) var(--space-xl);margin-bottom:var(--space-xl);display:flex;align-items:baseline;gap:var(--space-md);flex-wrap:wrap}
-    .goal-card .goal-title{font-size:0.8rem;color:var(--text-muted);width:100%}
-    .goal-card .goal-amount{font-size:1.4rem;font-weight:700;color:var(--accent)}
-    .goal-card .goal-label{font-size:0.85rem;color:var(--text-muted)}
-
-    /* This month: the server's published monthly figures (donate-figures.js) */
-    .figures-card{background:var(--bg-card);border:1px solid var(--border);border-radius:12px;padding:var(--space-lg) var(--space-xl);margin-bottom:var(--space-xl)}
-    .figures-card .figures-title{font-size:1.1rem;margin:0 0 var(--space-sm);color:var(--text)}
-    .figures-card .figures-sentence{font-size:1rem;font-weight:600;color:var(--accent);margin:0 0 var(--space-md)}
-    .figures-card .figures-heading{font-size:0.8rem;color:var(--text-muted);margin:var(--space-md) 0 var(--space-xs)}
-    .figures-card .figures-row{display:flex;flex-wrap:wrap;align-items:baseline;gap:var(--space-md);padding:var(--space-xs) 0}
-    .figures-card .figures-name{color:var(--text)}
-    .figures-card .figures-amount{color:var(--accent);font-weight:600}
-    .figures-card .figures-asof,.figures-card .figures-note{font-size:0.8rem;color:var(--text-muted)}
-    .figures-card .figures-open{font-size:0.85rem;color:var(--accent)}
-
-    /* FAQ */
-    .faq h2{font-size:1.1rem;margin:0 0 var(--space-lg);color:var(--text)}
-    .faq-item{border-bottom:1px solid var(--border);padding:var(--space-lg) 0}
-    .faq-item:last-child{border-bottom:none}
-    .faq-q{font-weight:600;font-size:0.9rem;cursor:pointer;display:flex;align-items:center;gap:var(--space-sm)}
-    .faq-q::before{content:'\25B6';font-size:0.6rem;transition:transform 0.2s;color:var(--text-muted)}
-    .faq-item.open .faq-q::before{transform:rotate(90deg)}
-    .faq-a{font-size:0.8rem;color:var(--text-muted);line-height:1.5;max-height:0;overflow:hidden;transition:max-height 0.3s ease,padding 0.3s ease;padding:0}
-    .faq-item.open .faq-a{max-height:400px;padding-top:var(--space-md)}
-
-    /* Footer note */
-    .transparency{text-align:center;font-size:0.75rem;color:var(--text-muted);padding:var(--space-xl) 0;border-top:1px solid var(--border)}
+    /* Donate as the app draws it (src/gui/pages/donate.rs): the shared widgets (theme.css), and here only
+       what this page has of its own. Nothing is bold. */
+    body { background: var(--bg); color: var(--text); min-height: 100vh; display: flex; flex-direction: column; }
+    #page-app { flex: 1; font-size: var(--text-base); }
+    #page-app h2, #page-app h3 { margin: 0; font-size: var(--text-xl); }
+    #page-app p { margin: 0; }
+    #page-app a:not(.hos-button) { color: var(--accent); }
+    .donate-hero { margin: var(--space-lg) 0; text-align: center; color: var(--text-secondary); }
+    .donate-hero h1 { font-size: calc(var(--text-3xl) + 8px); color: var(--text); }
+    #page-app .donate-hero .donate-for { margin-bottom: var(--space-sm); font-size: var(--text-xl); }
+    .donate-section { margin-bottom: var(--space-lg); }
+    .donate-section[hidden], .donate-card[hidden] { display: none; }
+    .donate-section > h2 + .hos-card, .donate-section > h2 + div, .donate-section > .donate-note { margin-top: var(--space-sm); }
+    #page-app .donate-note { margin-bottom: var(--space-sm); }
+    #page-app .donate-note, #page-app .donate-small { font-size: var(--text-sm); color: var(--text-muted); }
+    /* A card as wide as what it says, one under the other. */
+    .donate-card { width: fit-content; max-width: 100%; box-sizing: border-box; margin-bottom: var(--space-sm); }
+    .donate-card.wide { width: auto; }
+    .donate-head { display: flex; align-items: flex-start; gap: var(--space-md); }
+    .donate-head > div { min-width: 0; }
+    /* paint_icon: a circle in the service's own colour, its letters white in both themes. */
+    .donate-icon { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; color: #ffffff; font-size: 12px; } /* theme-exempt: on the service's own dark colour in both themes */
+    .donate-kind { font-size: var(--text-sm); color: var(--text-muted); }
+    .donate-about { font-size: var(--text-sm); color: var(--text-secondary); }
+    .donate-card .hos-badge { margin: var(--space-xs) 0; }
+    .donate-card .hos-badge.no { background: var(--text-muted); }
+    .donate-do { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-xs) var(--space-sm); margin-top: var(--space-xs); }
+    .donate-url { min-width: 0; font-family: var(--font-mono, monospace); color: var(--info); overflow-wrap: anywhere; }
+    .donate-url.small { font-size: var(--text-sm); }
+    .donate-url.address { color: var(--text); }
+    .donate-qr svg { width: 120px; height: 120px; box-sizing: border-box; margin-top: var(--space-sm); padding: 6px; border-radius: var(--radius); background: #ffffff; /* a camera needs dark on white */ }
+    .goal-row { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--space-sm); margin-top: var(--space-sm); color: var(--text-secondary); }
+    .goal-amount { font-size: var(--text-3xl); color: var(--accent); }
+    /* This month (donate_figures.rs): donate-figures.js draws it. */
+    #page-app .figures-sentence { margin: var(--space-xs) 0 var(--space-sm); color: var(--accent); }
+    .figures-heading { margin-top: var(--space-sm); font-size: var(--text-sm); color: var(--text-secondary); }
+    .figures-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-xs) var(--space-sm); padding: 2px 0; }
+    .figures-amount { color: var(--accent); }
+    .figures-asof, #page-app .figures-note { font-size: var(--text-sm); color: var(--text-muted); }
+    #page-app .figures-note { margin-top: var(--space-sm); }
+    .faq-item { margin-bottom: var(--section-gap); }
+    .faq-item > .faq-a { font-size: var(--text-sm); color: var(--text-secondary); }
+    .transparency { font-size: var(--text-sm); color: var(--text-muted); }
   </style>
 <script src="/shared/safe-markup.js"></script>
 </head>
@@ -116,20 +78,17 @@
   <div class="eli5-simple" data-i18n="donate.eli5_simple">Two ways to give: straight to the maintainer, which is not tax-deductible, or to the nonprofit Sponsor-a-Can, which is.</div>
   <div class="eli5-expert" data-i18n="donate.eli5_expert">Donation page. Reads the giving routes from /data/donate/routes.json, the other direct links from /data/donate/methods.json, endorsed charities from /data/donate/charities.json and the FAQ from /data/donate/faq.json (the same four files the desktop app's Donate page reads), plus the connected server's funding block from /api/server-info.</div>
 </div>
-<p class="page-hint" data-i18n="donate.page_hint">Give to the maintainer directly (not tax-deductible), or to the nonprofit Sponsor-a-Can (tax-deductible).</p>
-
-<div id="page-app">
-  <!-- Hero -->
+<main id="page-app" class="hos-page dense">
   <div class="donate-hero">
     <h1 data-i18n="donate.title">Donate</h1>
-    <p class="page-hint" data-i18n="donate.subtitle_web">Support HumanityOS.</p>
+    <p class="donate-for" data-i18n="donate.subtitle_web">Support HumanityOS.</p>
     <p><span data-i18n="donate.free_open_source">HumanityOS is free and <span data-term="open_source">open source</span> (the code under the <span data-term="AGPL">AGPL</span>, the Library under <span data-term="CC BY-SA">CC BY-SA</span>, the data under <span data-term="CC0">CC0</span>), with no company or nonprofit behind it.</span> <span data-i18n="donate.one_person">It is built in the open by one person, so supporting the maintainer directly is what keeps the work going.</span></p>
   </div>
 
   <!-- Ways to give: data/donate/routes.json (the maintainer on Patreon, then the nonprofit) -->
-  <div class="donate-section" id="routes-section" style="display:none;">
-    <h2 class="section-heading" data-i18n="donate.ways_to_give">Ways to give</h2>
-    <div class="route-grid" id="routes-grid">
+  <div class="donate-section" id="routes-section" hidden>
+    <h2 data-i18n="donate.ways_to_give">Ways to give</h2>
+    <div id="routes-grid">
       <!-- Populated by donate-app.js from /data/donate/routes.json -->
     </div>
   </div>
@@ -138,40 +97,39 @@
        section (src/gui/pages/give_made.rs) sends it; the website says so and where to get the app,
        as the dual-UI rule asks. Sending from here is rung 2. -->
   <div class="donate-section" id="give-made-section">
-    <h2 class="section-heading" data-i18n="give_made.heading">Give something you made</h2>
-    <div class="source-card give-made-card">
+    <div class="hos-card">
+      <h2 class="hos-card-title" data-i18n="give_made.heading">Give something you made</h2>
       <p data-i18n="give_made.web_intro">Made a program, a picture, a sound, a translation or a fix that could make HumanityOS better? You can give it to the people who look after HumanityOS. They will look at it, and if it becomes part of HumanityOS, your name goes in the credits.</p>
       <p data-i18n="give_made.web_line">The HumanityOS desktop app's Donate page sends it, locked so only the people who look after HumanityOS can open it. The website cannot send it yet.</p>
-      <a class="btn-sponsor" href="/download" data-i18n="give_made.web_get_app" data-i18n-tip="give_made.web_get_app_hint" data-tip-desc="Opens the Download page, where you can get the HumanityOS desktop app, which is where you give something you made.">Get the desktop app</a>
+      <a class="hos-button primary give-app" href="/download" data-i18n="give_made.web_get_app" data-i18n-tip="give_made.web_get_app_hint" data-tip-desc="Opens the Download page, where you can get the HumanityOS desktop app, which is where you give something you made.">Get the desktop app</a>
     </div>
   </div>
 
   <!-- More direct links (data/donate/methods.json) + the server's funding block -->
-  <div class="donate-section" id="direct-section" style="display:none;">
-    <h2 class="section-heading" data-i18n="donate.more_ways">More ways to give to the maintainer directly</h2>
-    <p class="section-note" data-i18n="donate.more_ways_note">These also go to the maintainer personally, and are not tax-deductible.</p>
-    <div class="goal-card" id="goal-section" style="display:none;">
-      <span class="goal-title" data-i18n="donate.funding_goal">Funding goal</span>
-      <span class="goal-amount" id="goal-amount"></span>
-      <span class="goal-label" id="goal-label"></span>
+  <div class="donate-section" id="direct-section" hidden>
+    <h2 data-i18n="donate.more_ways">More ways to give to the maintainer directly</h2>
+    <p class="donate-note" data-i18n="donate.more_ways_note">These also go to the maintainer personally, and are not tax-deductible.</p>
+    <div class="hos-card donate-card" id="goal-section" hidden>
+      <h3 data-i18n="donate.funding_goal_title">Funding Goal</h3>
+      <div class="goal-row"><span class="goal-amount" id="goal-amount"></span> <span id="goal-label"></span></div>
     </div>
-    <div class="figures-card" id="figures-section" style="display:none;"></div>
-    <div class="source-grid" id="source-grid">
+    <div class="hos-card donate-card" id="figures-section" hidden></div>
+    <div id="source-grid">
       <!-- Populated by donate-app.js -->
     </div>
   </div>
 
   <!-- Charities the maintainer personally supports (curated, data-driven; hidden while the list is empty) -->
-  <div class="donate-section" id="charities-section" style="display:none;">
-    <h2 class="section-heading" data-i18n="donate.charities">Charities I support</h2>
-    <p class="section-note" data-i18n="donate.charities_note_web">Independent nonprofits the maintainer personally stands behind. These are their own organizations, unaffiliated with HumanityOS; donate to them directly. Tax-deductibility depends on the charity and your situation.</p>
-    <div class="source-grid" id="charities-grid">
+  <div class="donate-section" id="charities-section" hidden>
+    <h2 data-i18n="donate.charities">Charities I support</h2>
+    <p class="donate-note" data-i18n="donate.charities_note_web">Independent nonprofits the maintainer personally stands behind. These are their own organizations, unaffiliated with HumanityOS; donate to them directly. Tax-deductibility depends on the charity and your situation.</p>
+    <div id="charities-grid">
       <!-- Populated by donate-app.js from /data/donate/charities.json -->
     </div>
   </div>
 
   <!-- FAQ: data/donate/faq.json, the same entries the desktop app shows -->
-  <div class="donate-section faq" id="faq-section" style="display:none;">
+  <div class="donate-section" id="faq-section" hidden>
     <h2 data-i18n="donate.faq">Frequently Asked Questions</h2>
     <div id="faq-list">
       <!-- Populated by donate-app.js from /data/donate/faq.json -->
@@ -183,7 +141,7 @@
     <span data-i18n="donate.open_source">HumanityOS is fully <span data-term="open_source">open source</span>:</span> <a href="https://github.com/Shaostoul/Humanity" target="_blank" rel="noopener" data-i18n="donate.view_code" data-i18n-tip="donate.view_code_hint" data-tip-desc="Opens the HumanityOS code on GitHub in a new tab, where anyone can read it.">view the code</a>.<br>
     <span data-i18n="donate.no_funds_held">No funds are held on behalf of donors.</span>
   </div>
-</div>
+</main>
 
 <script src="/shared/qrcode.js"></script>
 <script src="/pages/donate-figures.js"></script>

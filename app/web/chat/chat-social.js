@@ -59,7 +59,7 @@ let redeemApprovedPending = false;
 function redeemFriendCode(code) {
   code = String(code == null ? '' : code).trim();
   if (!code) {
-    addSystemMessage('Usage: /redeem <code>');
+    addSystemMessage(i18n.t('chat.follow_web.redeem_usage'));
     return false;
   }
   if (typeof protectedTake === 'function' && !protectedTake('friend_code')) {
@@ -164,19 +164,19 @@ function updateFriendIndicators() {
       const badge = document.createElement('span');
       badge.className = 'follow-indicator';
       badge.innerHTML = ' ' + hosIcon('users', 14);
-      badge.title = 'Friend (mutual follow)';
+      badge.title = i18n.t('chat.follow_web.friend_badge');
       el.querySelector('.peer-name')?.appendChild(badge) || el.appendChild(badge);
     } else if (isFollowing(key)) {
       const badge = document.createElement('span');
       badge.className = 'follow-indicator';
       badge.innerHTML = ' ' + hosIcon('eye', 14);
-      badge.title = 'Following';
+      badge.title = i18n.t('chat.follow_web.following_badge');
       el.querySelector('.peer-name')?.appendChild(badge) || el.appendChild(badge);
     } else if (myFollowers.has(key)) {
       const badge = document.createElement('span');
       badge.className = 'follow-indicator';
       badge.innerHTML = ' ' + hosIcon('eye', 14);
-      badge.title = 'Follows you';
+      badge.title = i18n.t('chat.people.follows_you');
       el.querySelector('.peer-name')?.appendChild(badge) || el.appendChild(badge);
     }
   });
@@ -208,7 +208,7 @@ function addFollowContextMenu() {
       const following = myFollowing.has(key);
       const item = document.createElement('div');
       item.style.cssText = 'padding:6px 12px;cursor:pointer;font-size:0.82rem;color:var(--text);';
-      item.innerHTML = following ? hosIcon('close', 14) + ' Unfollow' : hosIcon('eye', 14) + ' Follow';
+      item.innerHTML = following ? hosIcon('close', 14) + ' ' + esc(i18n.t('chat.card.unfollow')) : hosIcon('eye', 14) + ' ' + esc(i18n.t('chat.follow_web.follow'));
       item.onmouseenter = () => { item.style.background = 'var(--bg-hover)'; };
       item.onmouseleave = () => { item.style.background = ''; };
       item.onclick = () => {
@@ -252,13 +252,13 @@ function renderGroupList() {
     // Crown = a group I created (own), vs one I merely joined. Gold tint;
     // sits just left of the name like a little ownership badge.
     const crown = g.is_creator
-      ? `<span title="You created this group" style="margin-right:3px;display:inline-flex;vertical-align:middle;">${hosIcon('crown', 13, 'var(--warning)')}</span>`
+      ? `<span title="${esc(i18n.t('chat.groups_web.you_created_hint'))}" style="margin-right:3px;display:inline-flex;vertical-align:middle;">${hosIcon('crown', 13, 'var(--warning)')}</span>`
       : '';
     // Reports members sent me about a group I created (10j, chat-reports.js):
     // their count, which opens Settings > Safety where they are listed.
     const reports = typeof groupReportCountFor === 'function' ? groupReportCountFor(g.group_id) : 0;
     const reportCount = reports
-      ? `<span class="group-report-count" data-group-reports="${esc(g.group_id)}" title="${esc(groupReportCountTitle(reports))}" aria-label="${esc(groupReportCountTitle(reports))}" style="font-size:0.6rem;font-weight:700;color:var(--danger);border:1px solid var(--danger);border-radius:var(--radius-sm);padding:0 4px;margin-left:var(--space-xs);">${reports}</span>`
+      ? `<span class="group-report-count" data-group-reports="${esc(g.group_id)}" title="${esc(i18n.tn('group_report.count', reports))}" aria-label="${esc(i18n.tn('group_report.count', reports))}" style="font-size:0.6rem;font-weight:700;color:var(--danger);border:1px solid var(--danger);border-radius:var(--radius-sm);padding:0 4px;margin-left:var(--space-xs);">${reports}</span>`
       : '';
     html += `<div class="channel-item${isActiveP2p ? ' active' : ''}" data-p2p-group-id="${esc(g.group_id)}" style="cursor:pointer;">
       <span style="opacity:0.6">${hosIcon('users', 16)} </span>${crown}${esc(g.name)}${reportCount}
@@ -300,40 +300,40 @@ function renderGroupList() {
       menu.style.left = e.clientX + 'px';
       menu.style.top = e.clientY + 'px';
       const items = [
-        { label: hosIcon('copy', 14) + ' Copy invite ticket', html: true, action: async () => {
+        { label: hosIcon('copy', 14) + ' ' + esc(i18n.t('chat.left_panel.copy_invite_ticket')), html: true, action: async () => {
           if (typeof window.createP2pInvite !== 'function') return;
           try {
             const ticket = await window.createP2pInvite(gid, g.name);
             if (!ticket) return;
             try {
               await navigator.clipboard.writeText(ticket);
-              if (typeof addSystemMessage === 'function') addSystemMessage('Invite ticket copied. Share within 7 days.');
+              if (typeof addSystemMessage === 'function') addSystemMessage(i18n.t('chat.groups_web.ticket_copied'));
             } catch {
-              window.prompt('Copy this invite ticket (Ctrl+C):', ticket);
+              window.prompt(i18n.t('chat.groups_web.copy_prompt'), ticket);
             }
           } catch (err) {
-            if (typeof addNotice === 'function') addNotice('Invite failed: ' + err.message, 'red', 6);
+            if (typeof addNotice === 'function') addNotice(i18n.t('chat.p2p_groups.invite_failed', { error: err.message }), 'red', 6);
           }
         }},
         // Leave, available to anyone. Removes me from the roster (self-leave).
         // 3s hold (operator 2026-08-25): a short gate so a stray tap doesn't
         // drop you from a group you're active in; rejoining needs a new invite.
-        { label: '🚪 Leave group', action: async () => {
-          if (!await holdConfirm('Leave group "' + g.name + '"? You can rejoin with a new invite ticket.', { seconds: 3 })) return;
+        { label: '🚪 ' + i18n.t('chat.groups_web.leave'), action: async () => {
+          if (!await holdConfirm(i18n.t('chat.groups_web.leave_confirm', { name: g.name }), { seconds: 3 })) return;
           if (typeof window.leaveP2pGroup !== 'function') return;
           window.leaveP2pGroup(gid).catch((err) => {
-            if (typeof addNotice === 'function') addNotice('Leave failed: ' + err.message, 'red', 6);
+            if (typeof addNotice === 'function') addNotice(i18n.t('chat.p2p_groups.leave_failed', { error: err.message }), 'red', 6);
           });
         }},
       ];
       // Disband, creator only (relay enforces; we hide it for non-creators to
       // avoid a confusing silent no-op). is_creator comes from /api/v2/groups.
       if (g.is_creator) {
-        items.push({ label: hosIcon('trash', 14) + ' Disband group (for everyone)', html: true, action: async () => {
-          if (!await holdConfirm('Disband "' + g.name + '" for EVERYONE? This cannot be undone.', { seconds: 5 })) return;
+        items.push({ label: hosIcon('trash', 14) + ' ' + esc(i18n.t('chat.groups_web.disband')), html: true, action: async () => {
+          if (!await holdConfirm(i18n.t('chat.groups_web.disband_confirm', { name: g.name }), { seconds: 5 })) return;
           if (typeof window.disbandP2pGroup !== 'function') return;
           window.disbandP2pGroup(gid).catch((err) => {
-            if (typeof addNotice === 'function') addNotice('Disband failed: ' + err.message, 'red', 6);
+            if (typeof addNotice === 'function') addNotice(i18n.t('chat.p2p_groups.disband_failed', { error: err.message }), 'red', 6);
           });
         }});
       }
@@ -387,24 +387,25 @@ function promptCreateGroup() {
   // The card is a CHILD of the backdrop, so it always renders above it.
   overlay.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.6);z-index:var(--z-shade);display:flex;align-items:center;justify-content:center;';
 
+  const t = (key) => i18n.t(key);
   const card = document.createElement('div');
   card.style.cssText = 'background:var(--bg-elevated,#1b1b1b);color:var(--text-primary,#eee);border:1px solid var(--border,#333);border-radius:10px;max-width:460px;width:92%;padding:20px;box-shadow:0 8px 40px rgba(0,0,0,0.5);';
   card.innerHTML =
-    '<h3 style="margin:0 0 12px;font-size:1.05rem;">Create group</h3>' +
-    '<input id="p2pg-name" type="text" placeholder="Group name" autocomplete="off" ' +
+    '<h3 style="margin:0 0 12px;font-size:1.05rem;">' + esc(t('chat.groups_web.create')) + '</h3>' +
+    '<input id="p2pg-name" type="text" placeholder="' + esc(t('chat.modals.group_name')) + '" autocomplete="off" ' +
       'style="width:100%;box-sizing:border-box;padding:9px 11px;border-radius:7px;border:1px solid var(--border,#333);background:var(--bg,#111);color:var(--text-primary,#eee);font-size:0.95rem;margin-bottom:16px;">' +
-    '<div style="font-weight:600;margin-bottom:8px;font-size:0.85rem;">Message history for people who join later</div>' +
-    _p2pgHistoryOption('private', true, 'Private (default)',
-      'New members only see messages sent after they join.',
-      ['Past conversations stay between who was there', 'Stronger forward secrecy, the group re-keys on each join'],
-      ['Newcomers start with no context']) +
-    _p2pgHistoryOption('shared', false, 'Shared history',
-      'New members can read the full history from before they joined.',
-      ['Newcomers get full context, good for onboarding'],
-      ['Anyone invited later can read everything said earlier', 'Weaker forward secrecy, the key is not rotated on join']) +
+    '<div style="font-weight:600;margin-bottom:8px;font-size:0.85rem;">' + esc(t('chat.modals.history_heading')) + '</div>' +
+    _p2pgHistoryOption('private', true, t('chat.modals.history_private'),
+      t('chat.groups_web.history_private_body'),
+      [t('chat.groups_web.private_pro_past'), t('chat.groups_web.private_pro_secrecy')],
+      [t('chat.groups_web.private_con')]) +
+    _p2pgHistoryOption('shared', false, t('chat.modals.history_shared'),
+      t('chat.groups_web.history_shared_body'),
+      [t('chat.groups_web.shared_pro')],
+      [t('chat.groups_web.shared_con_read'), t('chat.groups_web.shared_con_secrecy')]) +
     '<div style="display:flex;gap:8px;justify-content:flex-end;margin-top:16px;">' +
-      '<button id="p2pg-cancel" class="vr-btn" style="font-size:0.85rem;">Cancel</button>' +
-      '<button id="p2pg-create" class="vr-btn" style="font-size:0.85rem;background:var(--accent,#4a9);color:#fff;">Create group</button>' +
+      '<button id="p2pg-cancel" class="vr-btn" style="font-size:0.85rem;">' + esc(t('common.cancel')) + '</button>' +
+      '<button id="p2pg-create" class="vr-btn" style="font-size:0.85rem;background:var(--accent,#4a9);color:#fff;">' + esc(t('chat.groups_web.create')) + '</button>' +
     '</div>';
   overlay.appendChild(card);
   document.body.appendChild(overlay);
@@ -419,7 +420,7 @@ function promptCreateGroup() {
     const shared = !!(sharedEl && sharedEl.checked);
     close();
     window.createP2pGroup(name, shared).catch((e) => {
-      if (typeof addNotice === 'function') addNotice('Create failed: ' + e.message, 'red', 6);
+      if (typeof addNotice === 'function') addNotice(i18n.t('chat.modals.create_failed', { error: e.message }), 'red', 6);
     });
   };
   overlay.addEventListener('click', (e) => { if (e.target === overlay) close(); });
@@ -432,11 +433,11 @@ function promptCreateGroup() {
 }
 
 function promptJoinGroup() {
-  const ticket = prompt('Paste your group invite ticket:');
+  const ticket = prompt(i18n.t('chat.groups_web.paste_prompt'));
   if (!ticket || !ticket.trim()) return;
   if (typeof window.joinP2pGroupByTicket !== 'function') return;
   window.joinP2pGroupByTicket(ticket.trim()).catch((e) => {
-    if (typeof addNotice === 'function') addNotice('Join failed: ' + e.message, 'red', 6);
+    if (typeof addNotice === 'function') addNotice(i18n.t('chat.p2p_groups.join_failed', { error: e.message }), 'red', 6);
   });
 }
 
@@ -606,6 +607,10 @@ function settlePassPut(ref, outcome, reason) {
   passPutAnswer(p, { taken, outcome, reason: outcome === 'refused' ? (reason || 'other') : null });
   updateFriendIndicators();
   if (typeof renderSafetyPanel === 'function') renderSafetyPanel();
+  // Nothing to them is on its way now: a contact request the person's own Follow asked for, held
+  // back while this waited (10m R6), goes (chat-privacy.js reachAskIfWanted; nothing unless asked).
+  // Follow back sends a pass beside its follow notice, and their gate refuses both together.
+  if (!taken && typeof reachAskIfWanted === 'function') reachAskIfWanted(p.peer);
   return true;
 }
 
@@ -1003,10 +1008,15 @@ async function setFollowLocal(peer, on) {
   if (on) {
     // A follow replaces an Unfollow still waiting to go (10n N3).
     if (store) store.dropQueuedUnfollow(peer);
-    await sendDmControl(peer, CTL_FOLLOW);
+    const followSent = await sendDmControl(peer, CTL_FOLLOW);
+    // Following is asking to be in touch: if their gate refuses the follow notice, the contact
+    // request goes by itself (chat-privacy.js reachAskIfWanted, 2026-12-20).
+    if (followSent && typeof reachWantRequest === 'function') reachWantRequest(peer);
     // Mutual now: complete the friendship with our pass.
     if (myFollowers.has(peer)) await sendFriendCertTo(peer);
   } else {
+    // An Unfollow asks for nothing, so its own refusal never sends a contact request.
+    if (typeof reachForgetWant === 'function') reachForgetWant(peer);
     // 10n N3: the Unfollow goes to them and to my own mailbox (both copies) now
     // when connected, otherwise on the next connection, so my other devices
     // unfollow them too. Its time is the one my choice for them is cleared as
@@ -1026,9 +1036,7 @@ async function setFollowLocal(peer, on) {
   }
   updateFriendIndicators();
   if (typeof renderPresenceSidebarForActiveContext === 'function') renderPresenceSidebarForActiveContext();
-  addSystemMessage(on
-    ? '✅ Following. If they follow you back, your clients exchange friendship credentials automatically.'
-    : '✅ Unfollowed.');
+  addSystemMessage('✅ ' + i18n.t(on ? 'chat.follow_web.followed' : 'chat.follow_web.unfollowed'));
 }
 window.setFollowLocal = setFollowLocal;
 
@@ -1125,7 +1133,7 @@ async function ingestDmControl(inner) {
       if (store) store.setFollower(peer, true);
       myFollowers.add(peer);
       const peerName = (window.peerData && peerData[peer]?.display_name) || shortKey(peer);
-      addSystemMessage(`👁️ ${shownName(peerName)} is now following you.`);
+      addSystemMessage('👁️ ' + i18n.t('chat.follow_web.follows_you', { name: shownName(peerName) }));
       if (myFollowing.has(peer)) await sendFriendCertTo(peer);
     }
   } else if (inner.text === CTL_UNFOLLOW) {
@@ -1162,7 +1170,7 @@ async function ingestDmControl(inner) {
       _passReachRefused.delete(inner.from);
       if (!hadOne) {
         const peerName = (window.peerData && peerData[peer]?.display_name) || shortKey(peer);
-        addSystemMessage(`🤝 You and ${shownName(peerName)} are friends now: messages between you are unlimited.`);
+        addSystemMessage('🤝 ' + i18n.t('chat.follow_web.friends_now', { name: shownName(peerName) }));
       }
     } else {
       console.warn('friendship pass failed its check; dropped');
