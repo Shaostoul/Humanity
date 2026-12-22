@@ -3725,27 +3725,29 @@ orbits, v0.647.0).
   "Ship" button on `web/pages/maps.html` opens the ship's plan level by level
   (`web/shared/level-picker.js`, `web/shared/ship-plan.js`) from `data/maps/ship_plan.json`,
   which the app writes (`the_web_ship_plan_is_current`).
-- **Find and Directions aboard (Maps increment 4, rung 1, 2026-12-20).** The operator's "GPS"
+- **Find and Directions aboard (Maps increment 4, rungs 1 and 2, 2026-12-20 and 22).** The operator's "GPS"
   for the mothership. A Find box at the Map page's top left while you are aboard lists what
   matches aboard, the nearest first: the shared places, the streets and Main Street, every home by
   its address ("Home 3, Street 16", yours "Your home"), the parks and commons across Main Street by
   their kind ("Park 1, Main Street", walked into), the named rooms of the shared places and
-  your home, the lifts, your home pod, every hangar (numbered like the street above it) and the
-  ship's machines and stores. A name standing many times in one place is one find with its count
+  your home, the lifts at each of their landings, your home pod, every hangar (numbered like the
+  street above it), and the machines and stores, the ship's and your own at home and in your pod. A name standing many times in one place is one find with its count
   ("Chair (16)" in the Commons, "Hydroponics Bay (4)" in your home), and each result says what it
   is and where ("Machine, The Commons"). All of it is made from the ship's own data
   (`crates/humanity-ship/src/finds.rs`). Choosing one flies the map to it
   (`MapAnchor::Aboard`) and shows its level. Directions are drawn on the decks from where you
-  stand, with the distance, the minutes on foot at 1.4 m/s and each place walked through; where
-  no walk reaches yet (your pod and the hangars, on the underside) the card says why. The walk
-  is the shortest over the ship's doors (`door_points`): straight across open places like the
+  stand, with the distance, the minutes and each leg in words: a place walked through at 1.4 m/s, a
+  ride in a lift with its seconds ("Lift down to Your home pod, 18 s"), a flight of stairs or a
+  ladder. The part on the level shown is drawn full, the rest faint. A hangar has no way down from
+  the street yet, and the card says so. No route enters a neighbour's home or pod. The way is the
+  quickest over the ship's doors (`door_points`), lifts, stairs and ladders: straight across open places like the
   streets, round the walls and furniture of walled ones over the crowd's navigation mesh
   (`crates/humanity-ship/src/route.rs`). Page code: `src/gui/pages/maps/search.rs`; words
-  `maps.find.*`; snapshot `maps_find`. Web: the ship plan's dialog on `web/pages/maps.html` has
+  `maps.find.*`; snapshots `maps_find`, `maps_find_lift`. Web: the ship plan's dialog on `web/pages/maps.html` has
   the same Find and Directions, with a "From" choice since the web cannot know where you stand
   (`web/shared/ship-find.js`, from `data/maps/ship_find.json`, which the app writes:
   `the_web_ship_plan_finds_are_current`; `scripts/tests/ship-find-web.test.js` holds it to the
-  app's answers). Next rungs (lifts as legs, Guide me, people, the rest of the ship, rail):
+  app's answers). Next rungs (Guide me, people, the rest of the ship, rail):
   `docs/design/maps-zoom-to-anything.md`, increment 4.
 
 ### Profile Page
