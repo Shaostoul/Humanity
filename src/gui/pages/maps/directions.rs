@@ -23,7 +23,7 @@ const NEAR_M: f32 = 2.0;
 /// A walk shorter than this, metres, is no walk: you are there.
 const ARRIVED_M: f32 = 2.0;
 /// How far over a floor its level is looked up, metres: over the hair a floor's height rounds by.
-const ON_FLOOR_M: f32 = 0.1;
+pub(super) const ON_FLOOR_M: f32 = 0.1;
 /// How far above its floor the route is drawn, metres: over the rooms' fills.
 const ROUTE_LIFT_M: f64 = 0.06;
 
