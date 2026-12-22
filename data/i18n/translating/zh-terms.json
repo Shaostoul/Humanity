@@ -429,6 +429,13 @@
     "(optional)": { "zh": "（选填）", "note": "after a field's name" },
     "friendship pass": { "zh": "友谊通行证" },
     "Noise Block (microphone preset)": { "zh": "强力降噪", "note": "降噪 is noise suppression" },
-    "remove a moderator, demote": { "zh": "撤销协管员" }
+    "remove a moderator, demote": { "zh": "撤销协管员" },
+    "watchdog": { "zh": "看门狗（自动监控）" },
+    "chat overlay": { "zh": "聊天叠加", "note": "never 叠加层" },
+    "load (data, a file)": { "zh": "加载", "note": "never 载入" },
+    "sidebar": { "zh": "侧边栏", "note": "never 侧栏" },
+    "create (a channel, a group)": { "zh": "创建" },
+    "push-to-talk key": { "zh": "说话键" },
+    "review (checking a submission)": { "zh": "审核", "note": "审查 is censorship" }
   }
 }
