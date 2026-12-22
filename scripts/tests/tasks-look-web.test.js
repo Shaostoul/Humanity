@@ -415,9 +415,12 @@ test("on a phone a task's details take the board's place, and X or Back returns 
       const { sessionId } = await browser.cdp('Target.attachToTarget', { targetId, flatten: true });
       await browser.cdp('Page.enable', {}, sessionId);
       await browser.cdp('Emulation.setDeviceMetricsOverride', { width, height: 900, deviceScaleFactor: 1, mobile: width < 768 }, sessionId);
+      await browser.cdp('Emulation.setCPUThrottlingRate', { rate: 6 }, sessionId); // a slow phone: the browser's own scroll after Back comes late
       await browser.cdp('Page.navigate', { url: `http://127.0.0.1:${server.address().port}/tasks` }, sessionId);
       return PW.run(browser.cdp, sessionId, async () => {
-        const until = async (f, what) => { for (let i = 0; i < 300; i++) { let ok = false; try { ok = f(); } catch { /* not there yet */ } if (ok) return; await new Promise((r) => setTimeout(r, 50)); } throw new Error('never came: ' + what); };
+        const until = async (f, what) => { for (let i = 0; i < 300; i++) { let ok = false; try { ok = f(); } catch { /* not there yet */ } if (ok) return; await new Promise((r) => setTimeout(r, 50)); } throw new Error('never came: ' + what + ' ' + JSON.stringify({ ...now(), hidden: panel().hidden, h: document.documentElement.scrollHeight, restore: history.scrollRestoration, popped: window.popped, at: location.href })); };
+        const rest = () => new Promise((r) => setTimeout(r, 600)); // a person's moment, and time for the browser's own late scroll
+        window.popped = 0; addEventListener('popstate', () => { window.popped += 1; });
         const panel = () => document.getElementById('detail-panel'), tall = (q) => document.querySelector(q).offsetHeight;
         const now = () => ({ details: tall('#detail-panel') > 0, board: tall('#board-area') > 0, tabs: tall('.view-tabs') > 0, y: Math.round(scrollY), steps: history.length });
         await until(() => typeof setTaskKind === 'function' && window.i18n && document.querySelector('.nav-parts, .hub-nav, nav'), 'the page');
@@ -425,11 +428,11 @@ test("on a phone a task's details take the board's place, and X or Back returns 
         allTasks = Array.from({ length: 14 }, (_, i) => ({ id: i + 1, title: 'Task ' + (i + 1), description: '', status: 'backlog', priority: 'high', assignee: '', labels: '[]', created_at: Date.now() }));
         renderBoard();
         await until(() => document.documentElement.scrollHeight > 1500 || innerWidth > 600, 'the cards');
-        const d = {}; scrollTo(0, 400); d.before = now();
-        openDetail(3); d.open = now(); d.wide = Math.round(panel().getBoundingClientRect().width);
-        if (innerWidth <= 600) { history.back(); await until(() => panel().hidden && scrollY > 0, 'the board, by Back'); d.back = now(); openDetail(3); }
+        const d = {}; scrollTo(0, 400); await rest(); d.before = now();
+        openDetail(3); await rest(); d.open = now(); d.wide = Math.round(panel().getBoundingClientRect().width);
+        if (innerWidth <= 600) { history.back(); await until(() => panel().hidden, 'the board, by Back'); await rest(); d.back = now(); openDetail(3); await rest(); }
         document.getElementById('detail-close').click();
-        await until(() => panel().hidden && (innerWidth > 600 || scrollY > 0), 'the board, by X'); await new Promise((r) => setTimeout(r, 200));
+        await until(() => panel().hidden, 'the board, by X'); await rest();
         d.closed = now(); d.path = location.pathname;
         return d;
       });

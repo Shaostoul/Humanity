@@ -930,7 +930,10 @@ function showDetailPanel() {
   panel.hidden = false;
   document.body.classList.add('task-open');
   if (!narrow) return;
-  history.pushState(null, ''); // before the scroll: the browser keeps the board's place with the step it leaves
+  // The board's place is kept here: a browser's own scroll after Back comes late on a slow phone, to the
+  // place it had noted, which may be older than this.
+  history.scrollRestoration = 'manual';
+  history.pushState(null, '');
   detailInHistory = true;
   window.scrollTo(0, 0);
   document.getElementById('kanban-content').scrollTop = 0;
@@ -949,7 +952,10 @@ function hideDetail() {
   boardScroll = null;
 }
 
-if (window.addEventListener) window.addEventListener('popstate', () => { if (detailInHistory) hideDetail(); });
+if (window.addEventListener) window.addEventListener('popstate', () => {
+  if (detailInHistory) hideDetail();
+  history.scrollRestoration = 'auto';
+});
 
 /** View on one of the board's cards. */
 function openDetail(id) {
