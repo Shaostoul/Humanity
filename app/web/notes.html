@@ -19,283 +19,172 @@
   <!-- /page-meta -->
   <link rel="stylesheet" href="/shared/theme.css">
   <style>
-    /* Colours this page uses that have no theme token. The dark values are
-       exactly the page's look before the light theme worked (2026-10-19);
-       the light ones serve the light theme. */
-    :root {
-      --pg-blue-ink: #4cf;
-      --pg-blue-line: #1a3a5a;
-      --pg-blue-bg: #0a1520;
-      --pg-accent-line: #553300;
-      --pg-accent-bg: #1a1000;
-      --pg-note-ink: #d0d0d0;
-      --pg-log-ink: #d8d8d8;
-    }
-    :root[data-theme="light"] {
-      --pg-blue-ink: #0b6e99;
-      --pg-blue-line: #9cc4e0;
-      --pg-blue-bg: #e0eef8;
-      --pg-accent-line: #d9a97a;
-      --pg-accent-bg: var(--accent-dim);
-      --pg-note-ink: var(--text);
-      --pg-log-ink: var(--text);
-    }
-
+    /* Notes as the app draws it (src/gui/pages/notes.rs; docs/design/web-native-parity.md, rung 4,
+       2026-12-21): a side panel and the editor, in the shared widgets (theme.css .hos-button,
+       .hos-text, .hos-tabs) and theme colours only. The Log tab is the website's own (the app has
+       none) and wears the same shapes, in the success colour where the notes wear the accent. */
     body {
       min-height: 100vh;
       display: flex;
       flex-direction: column;
     }
 
-    /* ── Tab bar ── */
-    #journal-tabs {
-      display: flex;
-      gap: 0;
-      background: var(--bg);
-      border-bottom: 1px solid var(--bg-secondary);
-      flex-shrink: 0;
-    }
-    .journal-tab {
-      padding: var(--space-md) var(--space-2xl);
-      font-size: 0.85rem;
-      font-weight: 600;
-      color: var(--text-muted);
-      cursor: pointer;
-      border-bottom: 2px solid transparent;
-      background: none;
-      border-top: none;
-      border-left: none;
-      border-right: none;
-      transition: color 0.15s, border-color 0.15s;
-    }
-    .journal-tab:hover { color: var(--text-muted); }
-    .journal-tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+    /* ── The two tabs (the website's own): widgets::tab_bar ── */
+    #journal-tabs { margin: 0 var(--space-xl) var(--space-sm); }
 
-    /* ── Notes content ── */
-    #notes-content {
+    /* ── Each tab: the side panel, then the editor ── */
+    #notes-content,
+    #log-content {
       display: flex;
       flex: 1;
       overflow: hidden;
       height: calc(100vh - 42px - 38px - var(--hos-bottom-h, 0px));
     }
+    #log-content { display: none; }
 
-    /* ── Sidebar ── */
-    #notes-sidebar {
-      width: 260px;
-      min-width: 200px;
-      background: var(--bg);
-      border-right: 1px solid var(--bg-secondary);
+    /* The side panel: egui's SidePanel, 220 points wide, the side panel colour, an 8 point margin
+       inside and the line egui draws at its edge. */
+    #notes-sidebar, #log-sidebar {
+      box-sizing: border-box;
+      width: 220px;
+      flex-shrink: 0;
+      background: var(--bg-sidebar);
+      padding: 8px;
+      border-right: 1px solid var(--border);
       display: flex;
       flex-direction: column;
-      flex-shrink: 0;
+      gap: var(--space-sm);
+      overflow: hidden;
     }
-
-    #sidebar-header {
-      padding: var(--space-lg) var(--space-xl);
-      border-bottom: 1px solid var(--bg-secondary);
-      display: flex;
-      align-items: center;
-      gap: var(--space-md);
-    }
-
-    #sidebar-header h2 {
-      font-size: 0.78rem;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.08em;
-      color: var(--text-muted);
-      flex: 1;
-    }
-
-    #btn-new-note {
-      background: var(--accent);
-      color: var(--text-on-accent);
-      border: none;
-      border-radius: var(--radius-sm);
-      padding: var(--space-sm) var(--space-md);
-      font-size: 0.78rem;
-      font-weight: 700;
-      cursor: pointer;
-    }
-    #btn-new-note:hover { opacity: 0.85; }
-
-    #note-search {
-      padding: var(--space-md) var(--space-lg);
-      border-bottom: 1px solid var(--bg-secondary);
-    }
-    #note-search input {
-      width: 100%;
-      background: var(--bg-secondary);
-      border: 1px solid var(--bg-hover);
-      border-radius: var(--radius-sm);
-      padding: var(--space-sm) var(--space-lg);
+    /* Its title: the page's own, at the title size (font_size_title) in the text colour. */
+    .side-title {
+      margin: 0;
+      font-size: var(--text-3xl);
       color: var(--text);
-      font-size: 0.78rem;
-      outline: none;
+      line-height: normal;
     }
-    #note-search input:focus { border-color: var(--accent); }
-
-    #note-sort {
-      padding: var(--space-sm) var(--space-lg);
-      border-bottom: 1px solid var(--bg-secondary);
-    }
-    #note-sort select {
-      width: 100%;
-      background: var(--bg-secondary);
-      border: 1px solid var(--bg-hover);
-      border-radius: var(--radius-sm);
-      padding: var(--space-xs) var(--space-md);
-      color: var(--text-muted);
-      font-size: 0.7rem;
-      outline: none;
-    }
-
-    #note-list {
-      flex: 1;
+    #notes-sidebar > .hos-button, #log-sidebar > .hos-button { align-self: flex-start; }
+    /* widgets::search_bar: "Search:" in the secondary colour at the body size, then its box. */
+    .side-search { display: flex; align-items: center; gap: var(--space-sm); }
+    .side-search label { color: var(--text-secondary); font-size: var(--text-base); }
+    .side-search .hos-text { flex: 1; min-width: 0; }
+    /* The order of the list (the website's own): the app's list box (ComboBox), its control colour,
+       a 1 px muted outline, egui's control corner. */
+    /* The list takes the room its cards need, the count right under it as the app's; a long list
+       scrolls inside the panel. */
+    #note-list, #log-entry-list {
+      flex: 0 1 auto;
+      min-height: 0;
       overflow-y: auto;
       scrollbar-width: thin;
       scrollbar-color: var(--bg-input) transparent;
     }
-
-    .note-item {
-      padding: var(--space-lg) var(--space-xl);
+    /* A note's card: no fill or line until open; open, the card colour inside a 1 px accent line,
+       egui's 4 point corner and 8 point margin, 2 points between cards. */
+    .note-item, .log-entry-item {
+      padding: 8px;
+      margin-bottom: 2px;
+      border: 1px solid transparent;
+      border-radius: var(--radius);
       cursor: pointer;
-      border-bottom: 1px solid var(--bg-secondary);
-      border-left: 3px solid transparent;
-      transition: background 0.12s;
     }
-    .note-item:hover { background: var(--bg-card); }
-    .note-item.active { background: var(--bg-card); border-left-color: var(--accent); }
-    .note-item-title {
-      font-size: 0.82rem;
-      font-weight: 600;
+    .note-item.active { background: var(--bg-card); border-color: var(--accent); }
+    .log-entry-item.active { background: var(--bg-card); border-color: var(--success); }
+    .note-item-title, .log-item-title {
+      font-size: var(--text-base);
       color: var(--text);
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
-      margin-bottom: var(--space-xs);
     }
-    .note-item-preview {
-      font-size: 0.7rem;
+    .note-item-date, .note-item-preview, .log-item-date, .log-item-preview {
+      font-size: var(--text-sm);
       color: var(--text-muted);
+      margin-top: var(--space-xs); /* egui's spacing between a card's rows */
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
     }
-    .note-item-date {
-      font-size: 0.65rem;
-      color: var(--text-muted);
-      margin-top: var(--space-xs);
-    }
-    .note-item-encrypted {
-      font-size: 0.6rem;
-      color: var(--accent);
-      opacity: 0.7;
-    }
-
+    .note-item-encrypted { color: var(--accent); }
+    .side-empty { padding: var(--space-md); font-size: var(--text-sm); color: var(--text-muted); text-align: center; }
+    /* The count under the list: tn("notes.count"), small and muted. */
+    .side-count { margin: 0; font-size: var(--text-sm); color: var(--text-muted); }
     #sidebar-footer {
-      padding: var(--space-lg) var(--space-xl);
-      border-top: 1px solid var(--bg-secondary);
-      font-size: 0.65rem;
+      margin-top: auto;
+      font-size: var(--text-sm);
       color: var(--text-muted);
       display: flex;
       align-items: center;
-      gap: var(--space-md);
+      gap: var(--space-sm);
     }
-    .lock-status { color: var(--accent); font-size: 0.7rem; }
+    .lock-status { color: var(--accent); }
 
-    /* ── Main panel ── */
-    #note-panel {
+    /* ── The editor: egui's CentralPanel, the panel colour, a 16 point margin ── */
+    #note-panel, #log-main {
+      box-sizing: border-box;
       flex: 1;
+      min-width: 0;
       display: flex;
       flex-direction: column;
+      gap: var(--space-sm);
       overflow: hidden;
       position: relative;
+      padding: var(--page-margin);
+      background: var(--bg-panel);
     }
-
-    #note-toolbar {
-      display: flex;
-      align-items: center;
-      gap: var(--space-lg);
-      padding: var(--space-lg) var(--space-xl);
-      border-bottom: 1px solid var(--bg-secondary);
-      background: var(--bg);
-      flex-shrink: 0;
-    }
-
+    /* A row of the editor (the title and its save words, the formatting row, Delete Note). */
+    .note-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-sm); }
+    /* The title box: the app's 300 points wide at the heading size, narrower where the panel is. */
     #note-title-input {
-      flex: 1;
-      background: transparent;
-      border: none;
-      color: var(--text);
-      font-size: 1.05rem;
-      font-weight: 700;
-      outline: none;
-      font-family: inherit;
+      flex: 0 1 300px;
+      min-width: 0;
+      font-size: var(--text-xl);
     }
-    #note-title-input::placeholder { color: var(--border); }
-
-    .toolbar-btn {
-      background: var(--bg-secondary);
-      border: 1px solid var(--bg-hover);
-      color: var(--text-muted);
-      border-radius: var(--radius-sm);
-      padding: 0.28rem var(--space-lg);
-      font-size: 0.75rem;
-      cursor: pointer;
-      white-space: nowrap;
-    }
-    .toolbar-btn:hover { color: var(--text); background: var(--bg-input); }
-    .toolbar-btn.danger:hover { color: var(--danger); border-color: #500; }
-    .toolbar-btn.active-toggle { color: var(--pg-blue-ink); border-color: var(--pg-blue-line); background: var(--pg-blue-bg); }
-    .toolbar-btn.encrypt-on { color: var(--accent); border-color: var(--pg-accent-line); background: var(--pg-accent-bg); }
-
-    #note-body {
-      flex: 1;
-      padding: var(--space-2xl) var(--space-2xl);
-      overflow-y: auto;
-    }
-
+    /* Saved or Unsaved changes at its right, small, in their colours (or what just happened, muted). */
+    #status-msg { margin-left: auto; font-size: var(--text-sm); }
+    .note-saved { color: var(--success); }
+    .note-unsaved { color: var(--warning); }
+    .note-said { color: var(--text-muted); }
+    /* egui's separator in a row: a line the height of the row. */
+    .note-sep { align-self: stretch; width: 1px; margin: 0 var(--space-xs); background: var(--border); }
+    .note-small { font-size: var(--text-sm); color: var(--text-muted); }
+    /* Preview, Export and the lock (the website's own) at the row's end. */
+    .note-tools { margin-left: auto; display: flex; flex-wrap: wrap; gap: var(--space-sm); }
+    #note-body { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+    /* The text box fills the panel (the app's multiline TextEdit at the body size). */
     #note-content {
+      flex: 1;
       width: 100%;
-      height: 100%;
-      background: transparent;
-      border: none;
-      color: var(--pg-note-ink);
-      font-size: 0.9rem;
-      font-family: 'Segoe UI', system-ui, sans-serif;
-      line-height: 1.75;
-      outline: none;
+      min-height: 200px;
       resize: none;
-      min-height: 400px;
     }
-    #note-content::placeholder { color: var(--bg-hover); }
+    .note-danger { color: var(--danger); }
+    #delete-confirm { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--space-sm); }
+    /* The button or its question, whichever is shown (.hos-button's own display would show both). */
+    #note-delete [hidden] { display: none; }
 
-    /* ── Markdown preview ── */
+    /* ── Markdown preview (the website's own) ── */
     #md-preview {
       display: none;
-      width: 100%;
-      min-height: 400px;
-      padding: 0;
-      font-size: 0.9rem;
-      line-height: 1.75;
-      color: var(--pg-note-ink);
+      flex: 1;
       overflow-y: auto;
+      color: var(--text);
     }
-    #md-preview h1 { font-size: 1.5rem; margin: 0.6em 0 0.3em; color: var(--text); border-bottom: 1px solid var(--bg-hover); padding-bottom: 0.2em; }
-    #md-preview h2 { font-size: 1.25rem; margin: 0.5em 0 0.25em; color: var(--text); }
-    #md-preview h3 { font-size: 1.05rem; margin: 0.4em 0 0.2em; color: var(--text); }
+    #md-preview h1 { font-size: var(--text-3xl); margin: 0.6em 0 0.3em; color: var(--text); border-bottom: 1px solid var(--border); padding-bottom: 0.2em; }
+    #md-preview h2 { font-size: var(--text-xl); margin: 0.5em 0 0.25em; color: var(--text); }
+    #md-preview h3 { font-size: var(--text-lg); margin: 0.4em 0 0.2em; color: var(--text); }
     #md-preview p { margin: 0.4em 0; }
-    #md-preview code { background: var(--bg-secondary); padding: 2px 5px; border-radius: 3px; font-size: 0.85em; }
-    #md-preview pre { background: var(--bg-secondary); padding: var(--space-lg); border-radius: var(--radius-sm); overflow-x: auto; margin: 0.5em 0; }
+    #md-preview code { background: var(--bg-secondary); padding: 2px 5px; border-radius: var(--radius); }
+    #md-preview pre { background: var(--bg-secondary); padding: var(--space-lg); border-radius: var(--radius); overflow-x: auto; margin: 0.5em 0; }
     #md-preview pre code { background: none; padding: 0; }
     #md-preview blockquote { border-left: 3px solid var(--accent); padding-left: var(--space-lg); color: var(--text-muted); margin: 0.5em 0; }
     #md-preview ul, #md-preview ol { padding-left: 1.5em; margin: 0.3em 0; }
     #md-preview a { color: var(--accent); }
-    #md-preview strong { color: var(--text); }
-    #md-preview hr { border: none; border-top: 1px solid var(--bg-hover); margin: 0.8em 0; }
+    #md-preview strong { color: var(--text-strong); }
+    #md-preview hr { border: none; border-top: 1px solid var(--border); margin: 0.8em 0; }
+    .preview-empty { color: var(--text-muted); }
 
-    /* Export dropdown */
+    /* Export's menu: egui's menu, the card colour inside the widget line. */
     .export-drop { position: relative; display: inline-block; }
     .export-menu {
       display: none;
@@ -303,317 +192,85 @@
       top: 100%;
       right: 0;
       background: var(--bg-card);
-      border: 1px solid var(--bg-hover);
-      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
       z-index: var(--z-page-float);
       min-width: 120px;
       margin-top: 4px;
+      padding: 4px;
     }
     .export-menu.open { display: block; }
-    .export-menu button {
-      display: block;
-      width: 100%;
-      background: none;
-      border: none;
-      color: var(--text-muted);
-      font-size: 0.75rem;
-      padding: var(--space-md) var(--space-lg);
-      text-align: left;
-      cursor: pointer;
-    }
-    .export-menu button:hover { background: var(--bg-secondary); color: var(--text); }
+    .export-menu .hos-button { width: 100%; justify-content: flex-start; }
 
-    #note-status {
-      padding: var(--space-sm) var(--space-xl);
-      border-top: 1px solid var(--bg-secondary);
-      font-size: 0.68rem;
-      color: var(--text-muted);
-      display: flex;
-      align-items: center;
-      gap: var(--space-xl);
-      flex-shrink: 0;
-    }
-
-    /* ── Empty state ── */
+    /* ── No note open: the app's words at the heading size, muted, in the middle ── */
     #empty-state {
       flex: 1;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      color: var(--border);
-      gap: var(--space-lg);
+      gap: var(--space-md);
+      text-align: center;
     }
-    #empty-state .big { font-size: 3rem; }
-    #empty-state p { font-size: 0.85rem; color: var(--text-muted); }
+    .empty-words { margin: 0; font-size: var(--text-xl); color: var(--text-muted); }
+    .empty-more { margin: 0; font-size: var(--text-sm); color: var(--text-muted); }
 
-    /* ── Encrypt unlock overlay ── */
+    /* ── A note locked with a passphrase: the box that asks for it, over the editor ── */
     #unlock-overlay {
       display: none;
       position: absolute;
       inset: 0;
-      background: rgba(0,0,0,.85);
+      background: var(--bg-modal);
       z-index: var(--z-page-float);
       align-items: center;
       justify-content: center;
-      flex-direction: column;
-      gap: var(--space-xl);
     }
     #unlock-overlay.open { display: flex; }
-    #unlock-box {
-      background: var(--bg-card);
-      border: 1px solid var(--bg-hover);
-      border-radius: var(--radius-lg);
-      padding: var(--space-2xl);
-      width: 360px;
-      text-align: center;
-    }
-    #unlock-box h3 { color: var(--accent); font-size: 0.95rem; margin-bottom: var(--space-md); }
-    #unlock-box p { font-size: 0.78rem; color: var(--text-muted); margin-bottom: var(--space-xl); }
-    #unlock-pass {
-      width: 100%;
-      background: var(--bg);
-      border: 1px solid var(--bg-hover);
-      border-radius: var(--radius);
-      padding: var(--space-md) var(--space-lg);
-      color: var(--text);
-      font-size: 0.85rem;
-      outline: none;
-      margin-bottom: var(--space-lg);
-    }
-    #unlock-pass:focus { border-color: var(--accent); }
-    #unlock-btn {
-      width: 100%;
-      background: var(--accent);
-      color: var(--text-on-accent);
-      border: none;
-      border-radius: var(--radius);
-      padding: var(--space-md);
-      font-size: 0.85rem;
-      font-weight: 700;
-      cursor: pointer;
-    }
-    #unlock-err { font-size: 0.75rem; color: var(--danger); margin-top: var(--space-md); }
+    #unlock-box { width: 360px; max-width: 100%; box-sizing: border-box; text-align: center; display: flex; flex-direction: column; gap: var(--space-md); }
+    #unlock-box h3 { margin: 0; color: var(--text); font-size: var(--text-xl); }
+    #unlock-box p { margin: 0; font-size: var(--text-sm); color: var(--text-muted); }
+    #unlock-err { font-size: var(--text-sm); color: var(--danger); }
 
-    @media (max-width: 600px) {
-      #notes-sidebar { width: 200px; }
-    }
-
-    /* ══════════════════════════════════════════════
-       Log tab styles
-       ══════════════════════════════════════════════ */
-    #log-content {
-      display: none;
-      flex: 1;
-      overflow: hidden;
-      height: calc(100vh - 42px - 38px - var(--hos-bottom-h, 0px));
-    }
-
-    /* ── Log Sidebar: entry list ── */
-    #log-sidebar {
-      width: 240px;
-      min-width: 200px;
-      background: var(--bg);
-      border-right: 1px solid var(--bg-input);
-      display: flex;
-      flex-direction: column;
-      flex-shrink: 0;
-      overflow: hidden;
-    }
-    #log-sidebar-header {
-      padding: var(--space-lg) var(--space-xl);
-      border-bottom: 1px solid var(--bg-secondary);
-      display: flex;
-      flex-direction: column;
-      gap: var(--space-md);
-      flex-shrink: 0;
-    }
-    #log-sidebar-header h2 {
-      font-size: 0.95rem;
-      font-weight: 700;
-      color: var(--text);
-    }
-    #log-search {
-      background: var(--bg-secondary);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      color: var(--text);
-      padding: var(--space-sm) var(--space-lg);
-      font-size: 0.83rem;
-      width: 100%;
-      outline: none;
-    }
-    #log-search:focus { border-color: var(--success); }
-    #new-entry-btn {
-      background: #1a4a2a;
-      border: 1px solid var(--success);
-      color: var(--success);
-      padding: var(--space-sm);
-      border-radius: var(--radius);
-      cursor: pointer;
-      font-size: 0.83rem;
-      font-weight: 600;
-      width: 100%;
-      transition: background 0.12s;
-    }
-    #new-entry-btn:hover { background: #1f5a32; }
-
-    #log-entry-list {
-      flex: 1;
-      overflow-y: auto;
-      padding: var(--space-md);
-    }
-    .log-entry-item {
-      padding: var(--space-md) var(--space-lg);
-      border-radius: var(--radius);
-      cursor: pointer;
-      margin-bottom: var(--space-xs);
-      border: 1px solid transparent;
-      transition: background 0.1s;
-    }
-    .log-entry-item:hover { background: var(--bg-secondary); }
-    .log-entry-item.active {
-      background: var(--bg-secondary);
-      border-color: var(--success);
-    }
-    .log-entry-item .log-item-date {
-      font-size: 0.72rem;
-      color: var(--text-muted);
-      margin-bottom: var(--space-xs);
-    }
-    .log-entry-item .log-item-title {
-      font-size: 0.84rem;
-      font-weight: 600;
-      color: var(--text-muted);
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-    .log-entry-item .log-item-preview {
-      font-size: 0.75rem;
-      color: var(--text-muted);
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      margin-top: var(--space-xs);
-    }
+    /* ══ The Log tab (the website's own): the same shapes ══ */
     .log-tag {
       display: inline-block;
-      font-size: 0.65rem;
-      font-weight: 600;
+      font-size: var(--text-xs);
       padding: 1px 5px;
-      border-radius: var(--radius-sm);
-      margin-right: 3px;
-      margin-top: 3px;
+      border-radius: var(--radius);
+      margin: 3px 3px 0 0;
+      color: var(--tag);
+      background: color-mix(in srgb-linear, var(--tag) 13%, transparent);
+      border: 1px solid color-mix(in srgb-linear, var(--tag) 27%, transparent);
     }
-
-    /* ── Log main editor ── */
-    #log-main {
-      flex: 1;
-      display: flex;
-      flex-direction: column;
-      overflow: hidden;
-      background: var(--bg);
-    }
-    #log-editor-bar {
-      display: flex;
-      align-items: center;
-      gap: var(--space-md);
-      padding: var(--space-lg) var(--space-xl);
-      border-bottom: 1px solid var(--bg-secondary);
-      flex-shrink: 0;
-    }
-    #log-entry-title-input {
-      flex: 1;
-      background: transparent;
-      border: none;
-      color: var(--text);
-      font-size: 1.1rem;
-      font-weight: 700;
-      outline: none;
-      font-family: inherit;
-    }
-    #log-entry-title-input::placeholder { color: var(--text-muted); }
-    #log-date-display {
-      font-size: 0.78rem;
-      color: var(--text-muted);
-      white-space: nowrap;
-    }
-    #log-tag-input {
-      background: var(--bg-secondary);
-      border: 1px solid var(--bg-hover);
-      border-radius: var(--radius-sm);
-      color: var(--text-muted);
-      padding: var(--space-xs) var(--space-md);
-      font-size: 0.75rem;
-      width: 130px;
-      outline: none;
-    }
-    #log-tag-input:focus { border-color: var(--success); }
-    #log-delete-btn {
-      background: none;
-      border: 1px solid var(--bg-hover);
-      color: var(--text-muted);
-      padding: var(--space-xs) var(--space-md);
-      border-radius: var(--radius-sm);
-      cursor: pointer;
-      font-size: 0.8rem;
-      transition: color 0.12s, border-color 0.12s;
-    }
-    #log-delete-btn:hover { color: var(--danger); border-color: var(--danger); }
-    #log-save-indicator {
-      font-size: 0.72rem;
-      color: var(--success);
-      opacity: 0;
-      transition: opacity 0.3s;
-    }
+    /* A tag's colour, one of six picked from its words (notes-app.js log_tagHue). */
+    .log-tag[data-hue="0"] { --tag: var(--nav-blue); }
+    .log-tag[data-hue="1"] { --tag: var(--nav-sim); }
+    .log-tag[data-hue="2"] { --tag: var(--success); }
+    .log-tag[data-hue="3"] { --tag: var(--accent); }
+    .log-tag[data-hue="4"] { --tag: var(--danger); }
+    .log-tag[data-hue="5"] { --tag: var(--nav-cat-chat); }
+    #log-entry-title-input { flex: 0 1 300px; min-width: 0; font-size: var(--text-xl); }
+    #log-date-display { font-size: var(--text-sm); color: var(--text-muted); white-space: nowrap; }
+    #log-tag-input { width: 160px; max-width: 100%; }
+    #log-save-indicator { margin-left: auto; font-size: var(--text-sm); color: var(--success); opacity: 0; transition: opacity 0.3s; }
     #log-save-indicator.visible { opacity: 1; }
-
-    #log-textarea {
-      flex: 1;
-      background: transparent;
-      border: none;
-      color: var(--pg-log-ink);
-      font-size: 0.95rem;
-      line-height: 1.7;
-      padding: 1.2rem var(--space-2xl);
-      resize: none;
-      outline: none;
-      font-family: 'Segoe UI', system-ui, sans-serif;
-      overflow-y: auto;
-    }
-    #log-textarea::placeholder { color: var(--border); }
-
-    /* Word count bar */
-    #log-footer-bar {
-      display: flex;
-      align-items: center;
-      gap: var(--space-xl);
-      padding: var(--space-sm) var(--space-xl);
-      border-top: 1px solid var(--bg-secondary);
-      flex-shrink: 0;
-      background: var(--bg);
-    }
-    #log-footer-bar span { font-size: 0.72rem; color: var(--text-muted); }
-
-    /* Empty / welcome state */
+    #log-textarea { flex: 1; width: 100%; min-height: 200px; resize: none; }
+    #log-footer-bar { display: flex; flex-wrap: wrap; gap: var(--space-xl); font-size: var(--text-sm); color: var(--text-muted); }
     #log-empty {
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
       flex: 1;
-      gap: var(--space-lg);
-      color: var(--text-muted);
+      gap: var(--space-md);
       text-align: center;
-      padding: var(--space-3xl);
     }
-    #log-empty .empty-icon { font-size: 3rem; }
-    #log-empty p { font-size: 0.92rem; }
+
     /* Locked, and what went wrong with the record (notes-app.js, BUG-534). */
     .notice { border: 1px solid var(--border); border-radius: var(--radius); padding: var(--space-sm) var(--space-md); background: var(--bg-card); margin: var(--space-sm) 0; }
     .notice.error { border-color: var(--danger); }
     .notice[hidden] { display: none; }
+    #sort-select { width: 100%; }
   </style>
 <script src="/shared/safe-markup.js"></script>
 </head>
@@ -635,133 +292,147 @@
 <p class="notice error" id="notes-problem" role="alert" hidden></p>
 <p class="page-hint" id="hint-log" style="display:none" data-i18n="notes.page_hint_log">Your personal journal. Write about your day, track your thoughts, and look back on what you've done. Only you can see your entries.</p>
 
-<!-- ── Tab bar ── -->
-<div id="journal-tabs">
-  <button class="journal-tab active" id="tab-notes" data-on-click="switchTab('notes')" data-i18n="notes.title" data-i18n-tip="notes.tab_notes_hint" data-tip-desc="Shows your notes.">Notes</button>
-  <button class="journal-tab" id="tab-log" data-on-click="switchTab('log')" data-i18n="notes.log" data-i18n-tip="notes.tab_log_hint" data-tip-desc="Shows your log, a diary of dated entries.">Log</button>
+<!-- ── The two tabs (the website's own; the shared tab row, widgets::tab_bar) ── -->
+<div id="journal-tabs" class="hos-tabs" role="tablist">
+  <button class="hos-button ghost journal-tab" role="tab" aria-selected="true" id="tab-notes" data-on-click="switchTab('notes')" data-i18n="notes.title" data-i18n-tip="notes.tab_notes_hint" data-tip-desc="Shows your notes.">Notes</button>
+  <button class="hos-button ghost journal-tab" role="tab" aria-selected="false" id="tab-log" data-on-click="switchTab('log')" data-i18n="notes.log" data-i18n-tip="notes.tab_log_hint" data-tip-desc="Shows your log, a diary of dated entries.">Log</button>
 </div>
 
 <!-- ══════════════════════════════════════════════
-     Notes tab content
+     Notes tab content: the app's side panel and editor (src/gui/pages/notes.rs)
      ══════════════════════════════════════════════ -->
 <div id="notes-content">
-  <!-- Sidebar -->
+  <!-- The side panel -->
   <div id="notes-sidebar">
-    <div id="sidebar-header">
-      <h2 data-i18n="notes.title">Notes</h2>
-      <button id="btn-new-note" data-on-click="newNote()" data-i18n="notes.new_short" data-i18n-tip="notes.new_hint" data-tip-desc="Starts a new, empty note.">+ New</button>
+    <h1 id="notes-heading" class="side-title" data-i18n="notes.title">Notes</h1>
+    <button id="btn-new-note" class="hos-button primary" data-on-click="newNote()" data-i18n="notes.new_note" data-i18n-tip="notes.new_hint" data-tip-desc="Starts a new, empty note.">+ New Note</button>
+    <div class="side-search">
+      <label for="search-input" data-i18n="common.search_label">Search:</label>
+      <input type="text" id="search-input" class="hos-text" placeholder="Search notes..." data-i18n-placeholder="notes.search_placeholder" data-on-input="renderList()" data-i18n-tip="notes.search_hint" data-tip-desc="Shows only the notes whose title or words contain what you type.">
     </div>
-    <div id="note-search">
-      <input type="text" id="search-input" placeholder="Search notes..." data-i18n-placeholder="notes.search_placeholder" data-on-input="renderList()" data-i18n-tip="notes.search_hint" data-tip-desc="Shows only the notes whose title or words contain what you type.">
-    </div>
-    <div id="note-sort">
-      <select data-i18n-aria-label="notes.sort_label" aria-label="Order of the notes" id="sort-select" data-on-change="renderList()" data-i18n-tip="notes.sort_hint" data-tip-desc="Changes the order of the list: the last changed first, the newest first, or A to Z.">
-        <option value="modified" data-i18n="notes.sort_modified">Last modified</option>
-        <option value="created" data-i18n="notes.sort_created">Created</option>
-        <option value="alpha" data-i18n="notes.sort_alpha">Alphabetical</option>
-      </select>
-    </div>
+    <select class="hos-select" data-i18n-aria-label="notes.sort_label" aria-label="Order of the notes" id="sort-select" data-on-change="renderList()" data-i18n-tip="notes.sort_hint" data-tip-desc="Changes the order of the list: the last changed first, the newest first, or A to Z.">
+      <option value="modified" data-i18n="notes.sort_modified">Last modified</option>
+      <option value="created" data-i18n="notes.sort_created">Created</option>
+      <option value="alpha" data-i18n="notes.sort_alpha">Alphabetical</option>
+    </select>
     <div id="note-list"></div>
+    <p id="note-count" class="side-count"></p>
     <div id="sidebar-footer">
       <span class="lock-status"><span class="pg-ico" data-icon="lock" data-size="14"></span></span>
       <span id="lock-label" data-i18n="notes.encrypted_locally">Kept in this browser</span>
     </div>
   </div>
 
-  <!-- Main panel -->
+  <!-- The editor -->
   <div id="note-panel">
-    <!-- Unlock overlay (shown when opening an encrypted note) -->
+    <!-- Unlock overlay (shown when opening a note locked with a passphrase) -->
     <div id="unlock-overlay">
-      <div id="unlock-box">
+      <div id="unlock-box" class="hos-card">
         <h3><span class="pg-ico" data-icon="lock" data-size="16"></span> <span data-i18n="notes.encrypted_note">Encrypted Note</span></h3>
         <p data-i18n="notes.unlock_prompt">Enter your note passphrase to read this note.</p>
-        <input id="unlock-pass" type="password" placeholder="Passphrase..." data-i18n-placeholder="notes.passphrase_placeholder" autocomplete="current-password"
+        <input id="unlock-pass" class="hos-text" type="password" placeholder="Passphrase..." data-i18n-placeholder="notes.passphrase_placeholder" autocomplete="current-password"
                data-on-keydown="hosOn.onKey(event, 'Enter', doUnlock)" data-i18n-tip="notes.unlock_pass_hint" data-tip-desc="Type the passphrase you chose for this note, then press Enter.">
-        <button id="unlock-btn" data-on-click="doUnlock()" data-i18n="notes.unlock" data-i18n-tip="notes.unlock_hint" data-tip-desc="Opens the note with the passphrase you typed.">Unlock</button>
+        <button id="unlock-btn" class="hos-button primary full" data-on-click="doUnlock()" data-i18n="notes.unlock" data-i18n-tip="notes.unlock_hint" data-tip-desc="Opens the note with the passphrase you typed.">Unlock</button>
         <div id="unlock-err"></div>
       </div>
     </div>
 
-    <!-- Toolbar (shown when a note is selected) -->
-    <div id="note-toolbar" style="display:none">
-      <input type="text" id="note-title-input" placeholder="Note title..." data-i18n-placeholder="notes.title_placeholder" data-on-input="scheduleAutoSave()" data-i18n-tip="notes.title_hint" data-tip-desc="The note's name. Type here to change it.">
-      <button class="toolbar-btn" id="btn-md-toggle" data-on-click="toggleMarkdownPreview()" title="Toggle markdown preview" data-i18n-title="notes.preview_title" data-i18n="notes.preview" data-i18n-tip="notes.preview_hint" data-tip-desc="Shows the note the way it looks with its formatting, like bold words and headings. Press again to go back to writing.">Preview</button>
-      <div class="export-drop">
-        <button class="toolbar-btn" data-on-click="toggleExportMenu()" title="Export note" data-i18n-title="notes.export_title" data-i18n="notes.export" data-i18n-tip="notes.export_hint" data-tip-desc="Opens a menu to save this note as a file on your device.">Export</button>
-        <div class="export-menu" id="export-menu">
-          <button data-on-click="exportNote('txt')" data-i18n="notes.export_txt" data-i18n-tip="notes.export_txt_hint" data-tip-desc="Saves the note as a plain text file that any computer can open.">Export as .txt</button>
-          <button data-on-click="exportNote('md')" data-i18n="notes.export_md" data-i18n-tip="notes.export_md_hint" data-tip-desc="Saves the note as a Markdown file: plain text that keeps its formatting marks, like ** for bold.">Export as .md</button>
-        </div>
-      </div>
-      <button class="toolbar-btn" id="btn-encrypt-toggle" data-on-click="toggleEncrypt()" title="Toggle per-note encryption" data-i18n-title="notes.encrypt_title" data-i18n-tip="notes.encrypt_hint" data-tip-desc="Locks this note with its own passphrase, or takes the lock off. A locked note needs the passphrase every time you open it."><span class="pg-ico" data-icon="unlock" data-size="14"></span> <span data-i18n="notes.plain">Plain</span></button>
-      <button class="toolbar-btn danger" data-on-click="deleteActiveNote()" title="Delete note" data-i18n-title="notes.delete_title" data-i18n-tip="notes.delete_hint" data-tip-desc="Removes this note. You will be asked first."><span class="pg-ico" data-icon="trash" data-size="14"></span></button>
+    <!-- The title box, and Saved or Unsaved changes at its right (shown when a note is open) -->
+    <div id="note-head" class="note-row" style="display:none">
+      <input type="text" id="note-title-input" class="hos-text" placeholder="Note title..." data-i18n-placeholder="notes.title_placeholder" data-on-input="scheduleAutoSave()" data-i18n-tip="notes.title_hint" data-tip-desc="The note's name. Type here to change it.">
+      <span id="status-msg" class="note-saved" role="status" data-i18n="notes.saved">Saved</span>
+    </div>
+    <!-- B and I, the counts and when it changed (the app's formatting row); Preview, Export and the lock (the website's own) -->
+    <div id="note-toolbar" class="note-row" style="display:none">
+      <button class="hos-button secondary" translate="no" data-on-click="addMark('**')" data-i18n-tip="notes.bold_hint" data-tip-desc="Adds ** to the end of the note. Put words between two of these, **like this**, to mark them as bold.">B</button>
+      <button class="hos-button secondary" translate="no" data-on-click="addMark('_')" data-i18n-tip="notes.italic_hint" data-tip-desc="Adds _ to the end of the note. Put words between two of these, _like this_, to mark them as slanted (italics).">I</button>
+      <span class="note-sep" aria-hidden="true"></span>
+      <span id="word-count" class="note-small"></span>
+      <span class="note-sep" aria-hidden="true"></span>
+      <span id="note-modified" class="note-small"></span>
+      <span class="note-tools">
+        <button class="hos-button secondary" id="btn-md-toggle" data-on-click="toggleMarkdownPreview()" data-i18n="notes.preview" data-i18n-tip="notes.preview_hint" data-tip-desc="Shows the note the way it looks with its formatting, like bold words and headings. Press again to go back to writing.">Preview</button>
+        <span class="export-drop">
+          <button class="hos-button secondary" id="btn-export" data-on-click="toggleExportMenu()" data-i18n="notes.export" data-i18n-tip="notes.export_hint" data-tip-desc="Opens a menu to save this note as a file on your device.">Export</button>
+          <span class="export-menu" id="export-menu">
+            <button class="hos-button ghost" data-on-click="exportNote('txt')" data-i18n="notes.export_txt" data-i18n-tip="notes.export_txt_hint" data-tip-desc="Saves the note as a plain text file that any computer can open.">Export as .txt</button>
+            <button class="hos-button ghost" data-on-click="exportNote('md')" data-i18n="notes.export_md" data-i18n-tip="notes.export_md_hint" data-tip-desc="Saves the note as a Markdown file: plain text that keeps its formatting marks, like ** for bold.">Export as .md</button>
+          </span>
+        </span>
+        <button class="hos-button secondary" id="btn-encrypt-toggle" data-on-click="toggleEncrypt()" data-i18n-tip="notes.encrypt_hint" data-tip-desc="Locks this note with its own passphrase, or takes the lock off. A locked note needs the passphrase every time you open it."><span class="pg-ico" data-icon="unlock" data-size="14"></span> <span data-i18n="notes.plain">Plain</span></button>
+      </span>
     </div>
 
-    <!-- Body -->
+    <!-- The text box, filling the panel -->
     <div id="note-body" style="display:none">
-      <textarea id="note-content" placeholder="Start writing..." data-i18n-placeholder="notes.start_writing" data-on-input="scheduleAutoSave()" data-i18n-tip="notes.content_hint" data-tip-desc="Type your note here. Your words are kept as you type."></textarea>
+      <textarea id="note-content" class="hos-text" placeholder="Start writing..." data-i18n-placeholder="notes.start_writing" data-on-input="scheduleAutoSave()" data-i18n-tip="notes.content_hint" data-tip-desc="Type your note here. Your words are kept as you type."></textarea>
       <div id="md-preview"></div>
     </div>
-    <div id="note-status" style="display:none">
-      <span id="status-msg" data-i18n="notes.all_saved">All changes saved</span>
-      <span id="word-count" style="margin-left:auto"></span>
+    <!-- Delete Note, which asks in its own row, as the app's -->
+    <div id="note-delete" class="note-row" style="display:none">
+      <button id="btn-delete-note" class="hos-button danger" data-on-click="askDeleteNote()" data-i18n="notes.delete_note" data-i18n-tip="notes.delete_hint" data-tip-desc="Removes this note. You will be asked first.">Delete Note</button>
+      <span id="delete-confirm" hidden>
+        <span class="note-danger" data-i18n="notes.delete_question">Delete this note?</span>
+        <button class="hos-button danger" data-on-click="deleteActiveNote()" data-i18n="notes.yes_delete" data-i18n-tip="notes.yes_delete_hint" data-tip-desc="Removes this note for good. It cannot be brought back.">Yes, Delete</button>
+        <button class="hos-button secondary" data-on-click="cancelDeleteNote()" data-i18n="common.cancel" data-i18n-tip="notes.cancel_delete_hint" data-tip-desc="Keeps the note and closes this question.">Cancel</button>
+      </span>
     </div>
 
-    <!-- Empty state -->
+    <!-- No note open -->
     <div id="empty-state">
-      <div class="big"><span class="pg-ico" data-icon="edit" data-size="48"></span></div>
-      <p data-i18n="notes.empty_select">Select a note or create one.</p>
-      <p style="font-size:.75rem" data-i18n="notes.empty_storage">Notes are kept in this browser, <span data-term="encryption">encrypted</span> under your key. A note you also lock with a <span data-term="passphrase">passphrase</span> needs that passphrase to open.</p>
+      <p class="empty-words" data-i18n="notes.select_or_create">Select or create a note</p>
+      <p class="empty-more" data-i18n="notes.empty_storage">Notes are kept in this browser, <span data-term="encryption">encrypted</span> under your key. A note you also lock with a <span data-term="passphrase">passphrase</span> needs that passphrase to open.</p>
     </div>
   </div>
 </div>
 
 <!-- ══════════════════════════════════════════════
-     Log tab content
+     Log tab content (the website's own): the same side panel and editor
      ══════════════════════════════════════════════ -->
 <div id="log-content">
-  <!-- Sidebar -->
+  <!-- The side panel -->
   <nav id="log-sidebar">
-    <div id="log-sidebar-header">
-      <h2><span class="pg-ico" data-icon="edit" data-size="16"></span> <span data-i18n="notes.log">Log</span></h2>
-      <input id="log-search" type="text" placeholder="Search entries..." data-i18n-placeholder="notes.log_search_placeholder" data-on-input="log_renderSidebar()" data-i18n-tip="notes.log_search_hint" data-tip-desc="Shows only the entries whose title, words or tags contain what you type.">
-      <button id="new-entry-btn" data-on-click="log_newEntry()" data-i18n="notes.log_new_entry" data-i18n-tip="notes.log_new_hint" data-tip-desc="Starts a new log entry, dated today.">+ New Entry</button>
+    <h1 id="log-heading" class="side-title" data-i18n="notes.log">Log</h1>
+    <button id="new-entry-btn" class="hos-button success" data-on-click="log_newEntry()" data-i18n="notes.log_new_entry" data-i18n-tip="notes.log_new_hint" data-tip-desc="Starts a new log entry, dated today.">+ New Entry</button>
+    <div class="side-search">
+      <label for="log-search" data-i18n="common.search_label">Search:</label>
+      <input id="log-search" class="hos-text" type="text" placeholder="Search entries..." data-i18n-placeholder="notes.log_search_placeholder" data-on-input="log_renderSidebar()" data-i18n-tip="notes.log_search_hint" data-tip-desc="Shows only the entries whose title, words or tags contain what you type.">
     </div>
     <div id="log-entry-list"></div>
   </nav>
 
-  <!-- Editor -->
+  <!-- The editor -->
   <div id="log-main">
-    <div id="log-editor-bar">
-      <input id="log-entry-title-input" type="text" placeholder="Entry title..." data-i18n-placeholder="notes.log_title_placeholder" data-on-input="log_onTitleInput()" style="display:none;" data-i18n-tip="notes.log_title_hint" data-tip-desc="The entry's name. Type here to change it.">
+    <div id="log-editor-bar" class="note-row">
+      <input id="log-entry-title-input" class="hos-text" type="text" placeholder="Entry title..." data-i18n-placeholder="notes.log_title_placeholder" data-on-input="log_onTitleInput()" style="display:none" data-i18n-tip="notes.log_title_hint" data-tip-desc="The entry's name. Type here to change it.">
       <span id="log-date-display"></span>
-      <input id="log-tag-input" type="text" placeholder="Tags (comma-separated)" data-i18n-placeholder="notes.log_tags_placeholder" data-on-input="log_onTagInput()" style="display:none;" data-i18n-tip="notes.log_tags_hint" data-tip-desc="Words that sort your entries, like work or garden. Put a comma between each one.">
-      <button id="log-delete-btn" data-on-click="log_deleteCurrentEntry()" style="display:none;" data-i18n-tip="notes.log_delete_hint" data-tip-desc="Removes this entry. You will be asked first."><span class="pg-ico" data-icon="trash" data-size="14"></span> <span data-i18n="common.delete">Delete</span></button>
+      <input id="log-tag-input" class="hos-text" type="text" placeholder="Tags (comma-separated)" data-i18n-placeholder="notes.log_tags_placeholder" data-on-input="log_onTagInput()" style="display:none" data-i18n-tip="notes.log_tags_hint" data-tip-desc="Words that sort your entries, like work or garden. Put a comma between each one.">
       <span id="log-save-indicator">✓ <span data-i18n="notes.saved">Saved</span></span>
     </div>
     <div id="log-empty">
-      <div class="empty-icon"><span class="pg-ico" data-icon="edit" data-size="48"></span></div>
-      <p><span data-i18n="notes.log_empty_title">Your personal log.</span><br><span data-i18n="notes.log_empty_body">Record thoughts, discoveries, and daily reflections.</span></p>
-      <button class="btn-new" data-on-click="log_newEntry()" data-i18n-tip="notes.log_new_hint" data-tip-desc="Starts a new log entry, dated today."
-        style="background:#1a4a2a;border:1px solid var(--success);color:var(--success);padding:var(--space-md) var(--space-xl);border-radius:6px;cursor:pointer;font-size:0.88rem;font-weight:600;margin-top:var(--space-md);">
+      <p class="empty-words"><span data-i18n="notes.log_empty_title">Your personal log.</span><br><span data-i18n="notes.log_empty_body">Record thoughts, discoveries, and daily reflections.</span></p>
+      <button id="log-first-entry" class="hos-button success" data-on-click="log_newEntry()" data-i18n-tip="notes.log_new_hint" data-tip-desc="Starts a new log entry, dated today.">
         <span data-i18n="notes.log_first_entry">+ Write First Entry</span>
       </button>
     </div>
-    <textarea id="log-textarea" placeholder="Start writing..." data-i18n-placeholder="notes.start_writing" data-on-input="log_onTextInput()" style="display:none;" data-i18n-tip="notes.log_text_hint" data-tip-desc="Type your entry here. It is kept as you type."></textarea>
+    <textarea id="log-textarea" class="hos-text" placeholder="Start writing..." data-i18n-placeholder="notes.start_writing" data-on-input="log_onTextInput()" style="display:none" data-i18n-tip="notes.log_text_hint" data-tip-desc="Type your entry here. It is kept as you type."></textarea>
     <!-- The counts are written by log_updateWordCount() when an entry opens. -->
-    <div id="log-footer-bar" style="display:none;">
+    <div id="log-footer-bar" style="display:none">
       <span id="wc-words"></span>
       <span id="wc-chars"></span>
       <span id="wc-lines"></span>
     </div>
+    <div class="note-row">
+      <button id="log-delete-btn" class="hos-button danger" data-on-click="log_deleteCurrentEntry()" style="display:none" data-i18n-tip="notes.log_delete_hint" data-tip-desc="Removes this entry. You will be asked first."><span class="pg-ico" data-icon="trash" data-size="14"></span> <span data-i18n="common.delete">Delete</span></button>
+    </div>
   </div>
 </div>
 
-<script src="/shared/hold-confirm.js?v=1"></script>
+<script src="/shared/hold-confirm.js?v=2"></script>
 <script src="/shared/pq-identity.js"></script>
 <script src="/chat/pq.js?v=2026121301"></script>
 <script src="/shared/pq-relay-auth.js?v=20261217"></script>
 <script src="/shared/notes-store.js?v=2026121801"></script>
-<script src="/pages/notes-app.js?v=2026122001"></script>
+<script src="/pages/notes-app.js?v=2026122150"></script>
 </body>
 </html>

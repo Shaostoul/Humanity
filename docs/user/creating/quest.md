@@ -212,7 +212,7 @@ a field is written `Some("...")`, you may leave it out to count any item:
 |---|---|
 | `Gather(item_id: "ore_sample_0", quantity: 5)` | the player carries, or keeps at home, that many of the item |
 | `Craft(recipe_id: "craft_compass", quantity: 1)` | that one recipe was run that many times |
-| `Make(item_id: "iron_ingot_0", quantity: 2)` | that many of the item were made by any recipe, so smelting iron with coal or with graphite both count |
+| `Make(item_id: "iron_beads_g", quantity: 1000)` | that much of the item was made by any recipe, so smelting iron with coal or with graphite both count. An id that ends in `_g` is counted in grams, so this is 1 kg |
 | `Harvest(crop_id: "wheat", quantity: 10)` | that many of a plant (an id from `data/plants.csv`) were harvested |
 | `Plant(crop_id: Some("wheat"), quantity: 1)` | the player planted that many (from a seed in the backpack, a tower or a bed) |
 | `Build(blueprint_id: "storage_chest")` | the player finished building that piece once |

@@ -37,8 +37,9 @@
     return { words: i18n.t('chat.fleet_ledger.even'), tone: '' };
   }
 
-  // How many of a thing, as native amount_text.
-  function amountText(q, unit, name) {
+  // How many of a thing, as native amount_text (a material counted in grams by its weight).
+  function amountText(q, unit, name, id) {
+    if (name && Amount.inGrams(id)) return Amount.amount(id, q) + ' ' + name;
     var n = Math.abs(q - Math.round(q)) < 1e-6 ? String(Math.round(q)) : q.toFixed(2);
     if (name) return n + ' ' + name;
     var one = Math.abs(q - 1) < 1e-6;
@@ -136,7 +137,7 @@
         var used = line.direction === 'used';
         tr.appendChild(el('td', 'fleet-muted', whenText(line.game_time, line.real_day)));
         tr.appendChild(el('td', '', line.label));
-        tr.appendChild(el('td', 'fleet-muted', amountText(line.quantity || 0, line.unit || '', line.item_name)));
+        tr.appendChild(el('td', 'fleet-muted', amountText(line.quantity || 0, line.unit || '', line.item_name, line.item_id)));
         tr.appendChild(el('td', used ? 'fleet-used' : 'fleet-given', (used ? '-' : '+') + credits(line.value || 0)));
         r.appendChild(tr);
       });

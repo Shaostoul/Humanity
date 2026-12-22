@@ -15,6 +15,7 @@ use humanity_core::ecs::components::{Creature, Harvestable, Transform};
 use humanity_core::ecs::systems::System;
 use humanity_core::hot_reload::data_store::DataStore;
 use crate::words;
+use humanity_core::amount::amount;
 use glam::{Quat, Vec3};
 use serde::Deserialize;
 use std::collections::HashMap;
@@ -393,7 +394,7 @@ pub fn collect_into_pack(
         return CollectOutcome::NotReady;
     }
     let n = left_before.unwrap_or(amount);
-    let max_stack = items.map(|r| r.max_stack_for(&item)).unwrap_or(99);
+    let max_stack = crate::inventory::stack_limit(items, &item);
     let unit_l = items.map(|r| r.volume_for(&item)).unwrap_or(0.0);
     let Ok(mut pack) = world.get::<&mut crate::inventory::Inventory>(player) else {
         return CollectOutcome::PackFull { item, unit_l, free_l: 0.0 };
@@ -432,9 +433,9 @@ pub fn collect_notice(
     match outcome {
         CollectOutcome::NotReady => words::tf("livestock.nothing_yet", &[("name", &source_name)]),
         CollectOutcome::Took { item, taken, left, .. } if *left > 0 => {
-            words::tf("livestock.took_some", &[("n", taken), ("item", &name(item)), ("name", &source_name), ("left", left)])
+            words::tf("livestock.took_some", &[("n", &amount(item, *taken)), ("item", &name(item)), ("name", &source_name), ("left", &amount(item, *left))])
         }
-        CollectOutcome::Took { item, taken, .. } => words::tf("livestock.took", &[("n", taken), ("item", &name(item)), ("name", &source_name)]),
+        CollectOutcome::Took { item, taken, .. } => words::tf("livestock.took", &[("n", &amount(item, *taken)), ("item", &name(item)), ("name", &source_name)]),
         CollectOutcome::PackFull { item, unit_l, free_l } if *unit_l > 0.0 => {
             words::tf("livestock.full_litres", &[("item", &name(item)), ("litres", &format!("{unit_l:.1}")), ("free", &format!("{free_l:.1}"))])
         }

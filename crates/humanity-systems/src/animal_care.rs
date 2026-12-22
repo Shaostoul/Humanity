@@ -715,7 +715,7 @@ fn tell(care: &mut AnimalCare, said: &mut Said, sp: &SpeciesCare, cd: &CareData,
 /// The time away's one line.
 fn away_line(away: &AwayFed, items: Option<&ItemRegistry>) -> String {
     let name = |id: &str| items.and_then(|r| r.items.get(id)).map_or_else(|| id.to_string(), |d| d.name.clone());
-    let list: Vec<String> = away.taken.iter().map(|(id, n)| words::tf("building.count_item", &[("n", n), ("item", &name(id))])).collect();
+    let list: Vec<String> = away.taken.iter().map(|(id, n)| humanity_core::amount::named(id, *n, &name(id))).collect();
     let short = i64::from(away.short);
     if list.is_empty() {
         words::tn("animals.away_found_none", short, &[])

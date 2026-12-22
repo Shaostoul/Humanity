@@ -27,7 +27,7 @@ fn store() -> DataStore {
     data.insert("compost_request", Mutex::new(false));
     data.insert("player_death", Mutex::new(Option::<String>::None));
     crate::notices::register(&mut data);
-    data.insert("quest_events", Mutex::new(Vec::<String>::new()));
+    data.insert("quest_events", crate::quests::QuestEvents::default());
     let mut clock = crate::time::GameTime::default();
     clock.time_scale = 1.0;
     data.insert("game_time", Mutex::new(clock));
@@ -70,8 +70,8 @@ fn the_counter_serves_a_meal_offline_once_a_meal_time() {
     let satiation = world.get::<&Vitals>(me).unwrap().satiation;
     assert!(satiation > 40.0, "the meal is eaten and the stomach fuller: satiation {satiation}");
     assert_eq!(world.get::<&Inventory>(me).unwrap().count_item("ration_basic_0"), 0, "eaten, not carried");
-    let events = data.get::<Mutex<Vec<String>>>("quest_events").unwrap().lock().unwrap().clone();
-    assert!(events.contains(&crate::quests::eat_event_key("ration_basic_0")), "the opening's Eat step hears it: {events:?}");
+    let events = crate::quests::take_events(&data);
+    assert!(events.contains(&(crate::quests::eat_event_key("ration_basic_0"), 1)), "the opening's Eat step hears it: {events:?}");
 
     let second = serve(&mut meter, 1060.0, &rules);
     assert_eq!(second, Served::NotYet { ready_in_s: 28_740.0 }, "a second meal a minute later is not yet / left: {second:?} / right: NotYet {{ ready_in_s: 28740.0 }}");

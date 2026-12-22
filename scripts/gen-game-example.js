@@ -235,7 +235,7 @@ function build() {
   const asteroids = belt.asteroids.map((a) => ({
     name: a.name,
     class: a.classification,
-    ores: a.ores.map(([id, qty]) => ({ name: (items[id] || { name: id }).name, qty })),
+    ores: a.ores.map(([id, qty]) => ({ id, name: (items[id] || { name: id }).name, qty })),
   }));
 
   // The opening quest.
@@ -249,7 +249,7 @@ function build() {
           name: q.name,
           description: q.description,
           steps: q.steps.map((s) => s.description),
-          rewards: (q.rewards || []).map(([id, n]) => ({ name: (items[id] || { name: id }).name, qty: n })),
+          rewards: (q.rewards || []).map(([id, n]) => ({ id, name: (items[id] || { name: id }).name, qty: n })),
           xp: (q.xp_rewards || []).map(([skill, n]) => ({ skill: title(skill), amount: n })),
         };
         break;

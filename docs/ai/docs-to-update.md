@@ -303,6 +303,27 @@ began to eat (2026-10-12; docs/design/farm-animals.md has today's numbers):
   every 600 (a day and a year), and a killed animal coming back (it stays dead in that save);
 - docs/user/skills/how_animals_work.md, about lines 455 to 457: "no animal eats".
 
+### 2026-12-22, "Real ore amounts, rung 1: materials are counted in grams" (BUG-642)
+
+What a person sees now: metal, plastic, rubber, glass and copper wire are weighed, not counted. The
+smelter gives 5 kg of Iron Beads instead of an ingot; a gold ring takes 21 g of gold; a pickup truck
+takes 2,000 kg of parts. Ingots, Rubber Sheet, Plastic Sheet and Copper Wire by the piece are gone
+(Iron Beads, Steel Beads and so on, Rubber Pellets, Plastic Pellets, Copper Wire by weight, and Glass
+Beads for lenses; a Glass Pane is still a pane). Amounts read "850 g", "3.5 kg", "2 t" on every page,
+and the trading post prices a material by the kilogram. 21 recipes that gave something else than their
+name are gone. The plan and its next rungs: `docs/design/ore-to-parts.md`.
+
+Docs it leaves out of date (what each recipe takes: `data/recipes.csv`):
+
+- `docs/user/skills/heating_a_home_safely.md` (heater, heat pump and wood stove recipes)
+- `docs/user/skills/knowing_which_way_is_north.md` (the compass)
+- `docs/user/skills/making_a_tool.md` (hammer, screwdrivers, axe, crowbar, file; the ingot's description)
+- `docs/user/skills/nails_screws_and_bolts.md` (nails, screws and bolts from metal by weight)
+- `docs/user/skills/pottery_and_firing.md` (porcelain and the ceramic composite give ceramic plates;
+  `craft_floor_tile` is gone)
+- any other guide in `docs/user/` or `data/help/` that names an ingot, a sheet or a wire as an item
+- `docs/FEATURES.md` and `docs/STATUS.md` (materials by weight; every recipe weighed by a check)
+
 ### 2026-12-22, stale lines the safety, platforms and typography split turned up
 
 Not a code landing. Check each against the code, then correct it. The comments in code files go with the

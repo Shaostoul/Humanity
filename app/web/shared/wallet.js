@@ -827,10 +827,10 @@
       totalLamports: totalLamports,
       recentBlockhash: recentBlockhash,
       status: 'prepared',
-      message: 'Stake account prepared. Total cost: ' +
-        (totalLamports / 1e9).toFixed(9) + ' SOL (' +
-        (lamports / 1e9).toFixed(9) + ' SOL stake + ' +
-        (rentExempt / 1e9).toFixed(9) + ' SOL rent)'
+      message: 'Stake account prepared. Total cost: ' + // i18n-exempt: for the caller, no page shows it
+        (totalLamports / 1e9).toFixed(9) + ' SOL (' + // i18n-exempt: for the caller, no page shows it
+        (lamports / 1e9).toFixed(9) + ' SOL stake + ' + // i18n-exempt: for the caller, no page shows it
+        (rentExempt / 1e9).toFixed(9) + ' SOL rent)' // i18n-exempt: for the caller, no page shows it
     };
   }
 

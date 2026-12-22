@@ -341,7 +341,7 @@
       "real_life_twin": "None yet",
       "real_life_twin_path": null,
       "engagement_modes": ["direct", "trade", "automation", "cooperative"],
-      "consumes": ["ore", "coal or graphite", "power"], "produces": ["ingots", "glass", "slag"],
+      "consumes": ["ore", "coal or graphite", "power"], "produces": ["metal", "glass", "slag"],
       "budget": { "frame": "none", "network": "state" }, "operator_to_decide": null,
       "note": "18 smelting and 38 refining recipes; the smelter runs smelt_iron on its own as an AutoRefine machine. slag.md designs slag's every use (the endless sink); none is built."
     },
@@ -353,7 +353,7 @@
       "real_life_twin": "Library guide on making a tool",
       "real_life_twin_path": "data/library/making_a_tool.md",
       "engagement_modes": ["direct", "trade", "automation"],
-      "consumes": ["ingots", "fuel", "hand tools (wear)"], "produces": ["tools", "parts"],
+      "consumes": ["metal", "fuel", "hand tools (wear)"], "produces": ["tools", "parts"],
       "budget": { "frame": "none", "network": "state" }, "operator_to_decide": null,
       "note": "forge_0 (39) and anvil_station_0 (5) recipes with tool wear and quality grades; the procedure (heat, strike, quench) is a menu click."
     },
@@ -473,7 +473,7 @@
       "real_life_twin": "Library guides on framing a building and how a building stands up",
       "real_life_twin_path": "data/library/framing_a_building.md",
       "engagement_modes": ["direct", "trade", "cooperative"],
-      "consumes": ["planks", "stone", "ingots", "time"], "produces": ["structures that provide rest, storage, fire, machines"],
+      "consumes": ["planks", "stone", "metal", "time"], "produces": ["structures that provide rest, storage, fire, machines"],
       "budget": { "frame": "light", "network": "state" }, "operator_to_decide": null,
       "note": "Blueprint, ghost, timed build, a Structure with what it provides; a finished piece trains construction, a stone one masonry, the campfire fire making (data/skills/practice.json)."
     },

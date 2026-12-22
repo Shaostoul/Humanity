@@ -131,16 +131,7 @@ pub fn amount_words(items: f64, kg_each: f64) -> String {
     if !(kg_each > 0.0) {
         return format!("{:.0}%", items * 100.0);
     }
-    let g = items * kg_each * 1000.0;
-    if g >= 1000.0 {
-        format!("{:.1} kg", g / 1000.0)
-    } else if g >= 10.0 {
-        format!("{g:.0} g")
-    } else if g >= 1.0 {
-        format!("{g:.1} g")
-    } else {
-        format!("{:.0} mg", g * 1000.0)
-    }
+    humanity_core::amount::mass_words(items * kg_each * 1000.0)
 }
 
 /// The line a harvest press says for one produce: what it picked (`got`

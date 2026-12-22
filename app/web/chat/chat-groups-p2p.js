@@ -57,7 +57,7 @@
   function authorPub() { return hexToBytes(myKey); }
   function signer() { return async (bytes) => window.pqSignMessage(myDilithiumSecret, bytes); }
   function notReady() {
-    if (typeof addNotice === 'function') addNotice('Connect first, your post-quantum identity isn’t ready yet.', 'red', 6);
+    if (typeof addNotice === 'function') addNotice(i18n.t('chat.groups_web.not_ready'), 'red', 6);
     return false;
   }
 
@@ -271,7 +271,7 @@
 
       const authorFp = fpFromPubHex(res.authorPubHex, blake3);
       const isMe = authorFp && ag.myFp && authorFp === ag.myFp;
-      const name = isMe ? (window.myName || 'You')
+      const name = isMe ? (window.myName || i18n.t('chat_find.you'))
         : ((ag.fpToName && ag.fpToName[authorFp]) || (res.authorPubHex || '').slice(0, 12) + '…');
       const fromKey = (ag.fpToKey && ag.fpToKey[authorFp]) || res.authorPubHex;
       if (typeof addChatMessage === 'function') {
@@ -433,10 +433,10 @@
         await postObject(ek.submission);
       } catch (e) {
         console.warn('initial epoch key failed:', e);
-        if (typeof addNotice === 'function') addNotice('Group created but epoch key failed, messaging may not work.', 'orange', 8);
+        if (typeof addNotice === 'function') addNotice(i18n.t('chat.groups_web.created_no_key'), 'orange', 8);
       }
     }
-    if (typeof addSystemMessage === 'function') addSystemMessage('✅ Created group "' + name + '".');
+    if (typeof addSystemMessage === 'function') addSystemMessage('✅ ' + i18n.t('chat.groups_web.created', { name }));
     await loadP2pGroups();
     // Auto-switch into the new group so the creator lands in it right away and
     // the epoch key is live immediately (forces the keygen path now, so a
@@ -473,11 +473,11 @@
     const { obj, blake3 } = await mods();
     let t;
     try { t = obj.decodeInviteTicket((ticketStr || '').trim()); }
-    catch (e) { if (typeof addNotice === 'function') addNotice('That doesn’t look like a valid invite ticket.', 'red', 6); return; }
+    catch (e) { if (typeof addNotice === 'function') addNotice(i18n.t('chat.groups_web.bad_ticket'), 'red', 6); return; }
     const { submission } =
       await obj.buildGroupJoinV1({ groupId: t.groupId, inviteId: t.inviteId, secret: t.secret, authorPublicKey: authorPub(), sign: signer(), blake3 });
     await postObject(submission);
-    if (typeof addSystemMessage === 'function') addSystemMessage('✅ Joined group "' + (t.groupName || t.groupId.slice(0, 8)) + '".');
+    if (typeof addSystemMessage === 'function') addSystemMessage('✅ ' + i18n.t('chat.groups_web.joined', { name: t.groupName || t.groupId.slice(0, 8) }));
     await loadP2pGroups();
   }
 
@@ -503,7 +503,7 @@
       if (typeof closeP2pGroup === 'function') closeP2pGroup();
       if (typeof switchChannel === 'function') switchChannel('global');
     }
-    if (typeof addSystemMessage === 'function') addSystemMessage('You left the group.');
+    if (typeof addSystemMessage === 'function') addSystemMessage(i18n.t('chat.groups_web.left'));
     await loadP2pGroups();
   }
 
@@ -520,7 +520,7 @@
       if (typeof closeP2pGroup === 'function') closeP2pGroup();
       if (typeof switchChannel === 'function') switchChannel('global');
     }
-    if (typeof addSystemMessage === 'function') addSystemMessage('Group disbanded for everyone.');
+    if (typeof addSystemMessage === 'function') addSystemMessage(i18n.t('chat.groups_web.disbanded'));
     await loadP2pGroups();
   }
 
@@ -667,7 +667,7 @@
     try { rotated = await rotateP2pGroupKey(groupId, key); } catch (e) { rotated = null; }
     if (!rotated) {
       if (!already) _removedMarks(groupId).delete(key); // no one was removed, so they are not left out of later keys
-      throw _removeError('a new group key could not be made');
+      throw _removeError('no_key', 'a new group key could not be made');
     }
     try {
       await postMemberRemove(groupId, hexToBytes(key));
@@ -675,15 +675,16 @@
       // Never the server's own words ("HTTP 500"): the desktop app's sentence.
       // They stay out of every key this device makes: the new one already left them out.
       console.warn('removeP2pMember:', e && e.message);
-      throw _removeError('the server refused it');
+      throw _removeError('refused', 'the server refused it');
     }
     await loadP2pGroups();
     return true;
   }
 
-  /** An error saying why a removal did not go through, in the words the report's line uses. */
-  function _removeError(reason) {
-    const e = new Error(reason);
+  /** An error saying why a removal did not go through: `removeReason`, 'no_key' or 'refused', chooses
+   *  the report's line (chat-reports.js groupReportRemove); `message` is for the log. */
+  function _removeError(reason, message) {
+    const e = new Error(message);
     e.removeReason = reason;
     return e;
   }
@@ -838,7 +839,7 @@
     ag.shown = [];
     ag.shownVersion = (ag.shownVersion || 0) + 1;
     if (msgs.length === 0) {
-      msgsEl.innerHTML = '<div style="text-align:center;color:var(--text-muted);padding:var(--space-xl);font-size:0.8rem;">No messages yet. Be the first to chat, your messages are end-to-end encrypted under the group epoch key.</div>';
+      msgsEl.innerHTML = '<div style="text-align:center;color:var(--text-muted);padding:var(--space-xl);font-size:0.8rem;">' + esc(i18n.t('chat.groups_web.empty')) + '</div>';
       return;
     }
     for (const m of msgs) {
@@ -847,7 +848,7 @@
       // map (member key → display name) is loaded as part of refresh below.
       const labelFromMap = !isMe && ag.fpToName ? ag.fpToName[m.author_fp] : null;
       const authorName = isMe
-        ? (window.myName || 'You')
+        ? (window.myName || i18n.t('chat_find.you'))
         : (labelFromMap || (m.author_fp || '').slice(0, 12) + '…');
       const fromKey = isMe ? myKey : (ag.fpToKey && ag.fpToKey[m.author_fp]) || m.author_fp;
       const el = addGroupMessage(authorName, m.text, m.created_at, fromKey, true);
@@ -993,14 +994,14 @@
           ag.fpToName = null;     // roster changed → reload the name map next tick
           _p2pRenderedKey = '';   // repaint under the new key
           if (typeof addSystemMessage === 'function') {
-            addSystemMessage('Rotated group key for ' + rekey.addedCount + ' new member' + (rekey.addedCount === 1 ? '' : 's') + '.');
+            addSystemMessage(i18n.tn('chat.groups_web.rotated', rekey.addedCount));
           }
         }).catch((e) => console.warn('rekey check:', e));
       }
 
       if (!ag.epochKey) {
         try { await rawP; } catch {}   // drain the in-flight messages fetch
-        _renderP2pPlaceholder('No epoch key yet. The group creator must open this group once for the first key to be issued, then refresh.');
+        _renderP2pPlaceholder(i18n.t('chat.groups_web.no_key'));
         _p2pRenderedKey = ''; // so the next refresh repaints when the key shows up
         return;
       }
@@ -1047,8 +1048,8 @@
     if (typeof renderDmList === 'function') renderDmList();
     if (typeof renderGroupList === 'function') renderGroupList();
 
-    // (c) No pins in a group: the bar, the list and the composer's count (chat-messages.js).
-    if (typeof hidePinsForPrivateView === 'function') hidePinsForPrivateView(); // chat-messages.js
+    // (c) What belongs to the room left behind goes: its pins, and who can read it (chat-messages.js).
+    if (typeof leaveRoomForPrivateView === 'function') leaveRoomForPrivateView();
 
     // (d) Header, name + invite link (no parallel modal, just a tiny inline link).
     const header = document.getElementById('channel-header');
@@ -1057,28 +1058,28 @@
       header.style.display = 'block';
       // Native's group header (chat.rs draw_center_panel): Back, the group's name in the group
       // ink at the heading size, "end-to-end encrypted" small and muted, and Copy invite.
-      header.innerHTML = '<button type="button" class="hos-button ghost ch-back" ' + hosOn.attr('click', 'switchChannel(\'global\')') + ' data-tip-desc="Return to #global.">Back</button>' +
+      header.innerHTML = '<button type="button" class="hos-button ghost ch-back" ' + hosOn.attr('click', 'switchChannel(\'global\')') + ' data-tip-desc="' + esc(i18n.t('chat.groups_web.back_hint')) + '">' + esc(i18n.t('chat.page.back')) + '</button>' +
         '<span class="ch-name ch-group">' + esc(displayName) + '</span>' +
-        '<span class="ch-desc">end-to-end encrypted · ' +
-        '<a href="#" id="p2pg-header-invite" style="color:var(--accent);text-decoration:none;">Copy invite ticket</a></span>';
+        '<span class="ch-desc">' + esc(i18n.t('chat.phone.encrypted')) + ' · ' +
+        '<a href="#" id="p2pg-header-invite" style="color:var(--accent);text-decoration:none;">' + esc(i18n.t('chat.left_panel.copy_invite_ticket')) + '</a></span>';
       const inv = header.querySelector('#p2pg-header-invite');
       if (inv) inv.onclick = async (e) => {
         e.preventDefault();
-        inv.textContent = 'Minting…';
+        inv.textContent = i18n.t('chat.groups_web.minting');
         try {
           const ticket = await createP2pInvite(groupId, displayName);
           if (ticket) {
             try {
               await navigator.clipboard.writeText(ticket);
-              if (typeof addSystemMessage === 'function') addSystemMessage('Invite ticket copied to clipboard. Share it within 7 days.');
+              if (typeof addSystemMessage === 'function') addSystemMessage(i18n.t('chat.groups_web.ticket_on_clipboard'));
             } catch {
-              window.prompt('Copy this invite ticket (Ctrl+C):', ticket);
+              window.prompt(i18n.t('chat.groups_web.copy_prompt'), ticket);
             }
           }
         } catch (err) {
-          if (typeof addNotice === 'function') addNotice('Invite failed: ' + err.message, 'red', 6);
+          if (typeof addNotice === 'function') addNotice(i18n.t('chat.p2p_groups.invite_failed', { error: err.message }), 'red', 6);
         } finally {
-          inv.textContent = 'Copy invite ticket';
+          inv.textContent = i18n.t('chat.left_panel.copy_invite_ticket');
         }
       };
     }
@@ -1087,7 +1088,7 @@
     //     the first refresh paints (or the placeholder if no key yet).
     const msgsEl = document.getElementById('messages');
     if (msgsEl) {
-      msgsEl.innerHTML = '<div style="text-align:center;color:var(--text-muted);padding:var(--space-xl);font-size:0.8rem;">Loading…</div>';
+      msgsEl.innerHTML = '<div style="text-align:center;color:var(--text-muted);padding:var(--space-xl);font-size:0.8rem;">' + esc(i18n.t('chat.rows.group_loading')) + '</div>';
       msgsEl.dataset.ctx = 'group';
     }
     if (typeof resetMsgStripe === 'function') resetMsgStripe();
@@ -1097,7 +1098,7 @@
     const sendBtn = document.getElementById('send-btn');
     if (input) {
       input.disabled = false;
-      input.placeholder = 'Message ' + (name || 'group') + ' (encrypted)'; // native's hint, word for word
+      input.placeholder = i18n.t('chat.composer_hint.group_encrypted', { name: name || i18n.t('chat.composer_hint.group') }); // native's hint
       try { input.focus(); } catch {}
     }
     if (sendBtn) sendBtn.disabled = false;
@@ -1157,7 +1158,7 @@
     const ag = window.activeP2pGroup;
     if (!ag) return false;
     if (!ag.epochKey) {
-      if (typeof addNotice === 'function') addNotice('Waiting for the group epoch key. The group creator must open the group once first.', 'orange', 6);
+      if (typeof addNotice === 'function') addNotice(i18n.t('chat.groups_web.waiting_key'), 'orange', 6);
       return false;
     }
     return true;
@@ -1176,7 +1177,7 @@
     try {
       await sendGroupMessage(ag.id, ag.epoch || 1, ag.epochKey, text);
     } catch (e) {
-      if (typeof addNotice === 'function') addNotice('Send failed: ' + e.message, 'red', 6);
+      if (typeof addNotice === 'function') addNotice(i18n.t('chat.p2p_groups.send_failed', { error: e.message }), 'red', 6);
       return false;
     }
     // A group message carries no reply: the reply bar, if one was open, has
@@ -1185,7 +1186,7 @@
     // Optimistic local echo so the user sees their message land
     // immediately, the next poll-refresh reconciles with what the relay
     // stored (dedup by author_fp + created_at).
-    addGroupMessage(window.myName || 'You', text, Date.now(), myKey, false);
+    addGroupMessage(window.myName || i18n.t('chat_find.you'), text, Date.now(), myKey, false);
     _p2pRefresh();
     return true;
   }
@@ -1210,6 +1211,8 @@
         input.style.height = 'auto';
         return;
       }
+      // Nor does any other command: the website's own runs here, the rest are for rooms.
+      if (takeWebsiteCommand(text) || stopPrivateCommand(text)) return;
       // Never my recovery phrase (step F, chat-warnings.js): stopped, the text stays to edit.
       if (typeof recoveryPhraseGuardStops === 'function' && await recoveryPhraseGuardStops(text)) return;
       if (!p2pGroupCanSend()) return;

@@ -21,57 +21,43 @@
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
   <link rel="stylesheet" href="/shared/theme.css">
   <style>
-    body { line-height: 1.6; min-height: 100vh; padding-bottom: 80px; }
-    .container { max-width: 920px; margin: 0 auto; padding: 0 24px; }
-    .rec-hero { padding: 36px 0 16px; }
-    .rec-hero h1 { font-size: clamp(1.6rem, 3.5vw, 2.4rem); font-weight: 800; margin-bottom: 8px; }
-    .rec-hero h1 em { font-style: normal; color: var(--accent); }
-    .card {
-      background: var(--bg-card); border: 1px solid var(--border);
-      border-radius: var(--radius); padding: 18px 22px; margin-bottom: 18px;
-    }
-    .card h2 { font-size: 1.1rem; color: var(--text); margin: 0 0 10px; }
-    .card p { margin: 0 0 10px; font-size: 0.92rem; }
+    /* The app's Settings > Account > Recovery through trusted people (settings/recovery.rs) on a page of its
+       own: the shared cards, buttons, boxes and rows (theme.css), its words the small size, nothing bold. */
+    body { background: var(--bg); color: var(--text); min-height: 100vh; }
+    #page-app { font-size: var(--text-sm); }
+    #page-app p { margin: 0; }
+    #page-app .hos-card { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-xs); margin-bottom: var(--space-md); overflow-wrap: anywhere; }
+    #page-app h2 { margin: 0; font-size: var(--text-base); color: var(--text); }
+    .rec-stack { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-xs); max-width: 100%; }
+    .rec-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-xs) var(--space-sm); max-width: 100%; }
+    .rec-row.wide, #help-form, #ask-step1 { align-self: stretch; }
+    .rec-row > .hos-text { flex: 1 1 200px; min-width: 0; }
     .rec-muted { color: var(--text-muted); }
+    .rec-second { color: var(--text-secondary); }
     .rec-warn { color: var(--warning); }
-    .rec-msg { min-height: 1.4em; font-size: 0.9rem; color: var(--text-muted); margin-top: 8px; }
-    .rec-msg.ok { color: var(--success); }
+    .rec-msg { color: var(--text-muted); }
+    .rec-msg:empty { display: none; }
+    .rec-msg.ok, .rec-ok { color: var(--success); }
     .rec-msg.warn { color: var(--warning); }
-    .rec-alert { border: 1px solid var(--warning); border-radius: var(--radius); padding: 12px 16px; margin: 10px 0; font-size: 0.9rem; }
-    .rec-alert strong { color: var(--warning); }
-    .rec-list { margin: 0 0 10px 1.2rem; font-size: 0.88rem; color: var(--text-muted); word-break: break-all; }
-    .rec-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin: 8px 0; }
-    .rec-row input[type=text] {
-      flex: 1; min-width: 200px; padding: 10px 14px; border-radius: var(--radius);
-      background: var(--bg); border: 1px solid var(--border); color: var(--text);
-      font-family: ui-monospace, monospace; font-size: 0.9rem;
-    }
-    .rec-btn {
-      padding: 9px 18px; border-radius: var(--radius); border: 1px solid var(--border);
-      background: var(--bg); color: var(--text); font-weight: 600; cursor: pointer; margin: 4px 6px 4px 0;
-    }
-    .rec-btn.rec-primary { background: var(--accent); color: var(--text-on-accent); border: none; }
-    .rec-btn:disabled { opacity: 0.5; cursor: default; }
-    .rec-person { display: block; padding: 6px 0; font-size: 0.92rem; }
-    .rec-person.rec-off { color: var(--text-muted); }
-    .rec-asking { border-left: 3px solid var(--accent); padding-left: 10px; }
-    .rec-guide { border: 1px solid var(--border); border-radius: var(--radius); padding: 12px 16px; margin: 10px 0; font-size: 0.9rem; }
-    .rec-code { font-family: ui-monospace, monospace; font-size: clamp(1.4rem, 4vw, 2rem); font-weight: 800; letter-spacing: 0.06em; color: var(--accent); margin: 8px 0; }
-    .rec-qr { display: block; margin: 10px 0; image-rendering: pixelated; }
-    .rec-check { display: flex; gap: 8px; align-items: flex-start; font-size: 0.9rem; margin: 8px 0; }
-    [hidden] { display: none !important; }
+    .rec-code { font-family: var(--font-mono, monospace); font-size: var(--text-xl); color: var(--accent); }
+    .rec-qr { display: block; image-rendering: pixelated; }
+    .rec-up { margin-bottom: var(--space-md); }
+    @media (pointer: coarse) { .hos-check-row { min-height: var(--touch-target); } }
+    #page-app [hidden] { display: none !important; }
   </style>
 <script src="/shared/safe-markup.js"></script>
 </head>
 <body>
   <script src="/shared/events.js?v=1"></script>
+  <script src="/shared/i18n-en.js"></script>
+  <script src="/shared/i18n.js"></script>
   <script src="/shared/icons.js"></script>
   <script src="/shared/shell.js"></script>
   <script src="/chat/pq.js?v=2026121301"></script>
   <script src="/chat/bip39-english.js?v=1"></script>
   <script src="/shared/pq-relay-auth.js?v=20261217"></script>
   <!-- key-card.js before chat-dm-store.js: the pinned key cards a piece is sealed to (2026-10-22). -->
-  <script src="/shared/key-card.js?v=2026121501"></script>
+  <script src="/shared/key-card.js?v=2026122201"></script>
   <script src="/chat/chat-dm-store.js?v=20261217"></script>
   <script src="/shared/qrcode.js"></script>
 
@@ -79,91 +65,104 @@
        (src/gui/pages/settings/recovery.rs), in the same words. The website's Settings links here
        from its Security section. The protocol: /shared/recovery.js; the design:
        docs/design/recovery-through-trusted-people.md. -->
-  <div class="container">
-    <header class="rec-hero">
-      <h1>Recovery through <em>trusted people</em></h1>
-      <p class="rec-muted">Part of <a href="/settings">Settings</a>, beside your recovery phrase.</p>
-    </header>
+  <main class="hos-page" id="page-app">
+    <h1 data-i18n="settings.recovery.title">Recovery through trusted people</h1>
+    <div class="rec-row rec-up"><a class="hos-button secondary" href="/settings" data-i18n="recovery_page.open_settings" data-i18n-tip="recovery_page.open_settings_hint" data-tip-desc="Opens Settings, where your recovery phrase is.">Settings</a><span class="rec-muted" data-i18n="recovery_page.beside_phrase">Part of Settings, beside your recovery phrase.</span></div>
 
-    <div class="card">
-      <h2>What it is</h2>
-      <p>If you ever lose your device and your recovery phrase too, people you trust can help you back into your account. You choose a few of your friends. Each keeps one piece of your recovery phrase, locked so that only they can open it. The server keeps the locked pieces without being able to read them, and it is never told who your trusted people are. One piece alone is no use to anyone: it takes as many of them as you chose, together, to put your phrase back together, and with it you are back in the same account.</p>
-      <p class="rec-muted">Choose people who know your voice and your face. Anyone who wants into your account would have to pretend to be you to them, so they should always check by calling you or seeing you before they help.</p>
-      <p class="rec-muted">Your recovery phrase is still the main way back in: keep it written down somewhere safe. Trusted people are for when that is lost too.</p>
+    <div class="hos-card">
+      <p class="rec-second" data-i18n="settings.recovery.intro">If you ever lose your device and your <span data-term="recovery phrase">recovery phrase</span> too, people you trust can help you back into your account. You choose a few of your friends. Each keeps one piece of your recovery phrase, <span data-term="encryption">locked</span> so that only they can open it. The <span data-term="server">server</span> keeps the locked pieces without being able to read them, and it is never told who your trusted people are. One piece alone is no use to anyone: it takes as many of them as you chose, together, to put your phrase back together, and with it you are back in the same account.</p>
+      <p class="rec-muted" data-i18n="settings.recovery.check_people">Choose people who know your voice and your face. Anyone who wants into your account would have to pretend to be you to them, so they should always check by calling you or seeing you before they help.</p>
+      <p class="rec-muted" data-i18n="recovery_page.phrase_first">Your recovery phrase is still the main way back in: keep it written down somewhere safe. Trusted people are for when that is lost too.</p>
     </div>
 
-    <div class="card" id="mine">
-      <h2>Your trusted people</h2>
-      <div id="mine-status"></div>
-      <div id="mine-actions" hidden>
-        <button type="button" id="mine-choose" class="rec-btn rec-primary">Choose trusted people</button>
-        <button type="button" id="mine-withdraw" class="rec-btn" hidden>Take all pieces back</button>
+    <div class="hos-card" id="mine">
+      <h2 data-i18n="settings.recovery.mine_heading">Your trusted people</h2>
+      <div id="mine-status" class="rec-stack"></div>
+      <div id="mine-actions" class="rec-stack" hidden>
+        <div class="rec-row">
+          <button type="button" id="mine-choose" class="hos-button primary" data-i18n="settings.recovery.choose" data-i18n-tip="settings.recovery.choose_hint" data-tip-desc="Opens the list of your friends below. Nothing is sent until you press Send the pieces.">Choose trusted people</button>
+          <button type="button" id="mine-withdraw" class="hos-button secondary" data-i18n="settings.recovery.take_back" data-i18n-tip="settings.recovery.take_back_hint" data-tip-desc="Asks you first: nothing is taken back until you confirm on the next line." hidden>Take all pieces back</button>
+          <button type="button" id="mine-again" class="hos-button secondary" data-i18n="settings.recovery.look_again" data-i18n-tip="settings.recovery.look_again_hint" data-tip-desc="Asks the server again who keeps your pieces and whether anyone asked for help with your account.">Look again</button>
+        </div>
+        <div id="mine-sure" class="rec-stack" hidden>
+          <p class="rec-warn" data-i18n="settings.recovery.take_back_warning">This takes every piece off the server, and nobody can help you back in until you choose trusted people again. A piece someone already opened could still be with them; pieces from different setups never fit together.</p>
+          <div class="rec-row">
+            <button type="button" id="mine-sure-yes" class="hos-button danger" data-i18n="settings.recovery.take_back_confirm" data-i18n-tip="settings.recovery.take_back_confirm_hint" data-tip-desc="Removes every piece of your recovery phrase from the server now. Nobody can help you back in until you choose trusted people again.">Take them all back</button>
+            <button type="button" id="mine-sure-no" class="hos-button secondary" data-i18n="settings.recovery.keep_them" data-i18n-tip="settings.recovery.keep_them_hint" data-tip-desc="Leaves your pieces where they are.">Keep them</button>
+          </div>
+        </div>
       </div>
       <div id="mine-msg" class="rec-msg" role="status" aria-live="polite"></div>
-      <div id="editor" hidden>
-        <p>Choose from your friends (people you follow who follow you back), between 2 and 10 of them.</p>
-        <div id="editor-list"></div>
-        <div class="rec-row">
-          <label for="editor-needed">How many of them must help:</label>
-          <select id="editor-needed"></select>
+      <div id="editor" class="rec-stack" hidden>
+        <p class="rec-second" data-i18n="recovery_page.editor_intro">Choose from your friends (people you follow who follow you back), between 2 and 10 of them.</p>
+        <div id="editor-list" class="rec-stack"></div>
+        <div id="editor-choice" class="rec-stack">
+          <div class="rec-row">
+            <label for="editor-needed" class="rec-second" data-i18n="settings.recovery.how_many">How many of them must help:</label>
+            <select id="editor-needed" class="hos-select" data-i18n-tip="settings.recovery.needed_hint" data-tip-desc="How many of the people you picked must help, together, to put your recovery phrase back together."></select>
+          </div>
+          <p class="rec-muted" data-i18n="settings.recovery.needed_note">Fewer is easier if someone is hard to reach. More is safer if one of them is ever fooled. Changing it later sends new pieces, and the old ones stop counting on the server.</p>
         </div>
-        <p class="rec-muted">Fewer is easier if someone is hard to reach. More is safer if one of them is ever fooled. Changing it later sends new pieces, and the old ones stop counting on the server.</p>
-        <button type="button" id="editor-send" class="rec-btn rec-primary">Send the pieces</button>
-        <button type="button" id="editor-cancel" class="rec-btn">Cancel</button>
         <div id="editor-msg" class="rec-msg" role="status" aria-live="polite"></div>
+        <div class="rec-row">
+          <button type="button" id="editor-send" class="hos-button primary" data-i18n="settings.recovery.send" data-i18n-tip="settings.recovery.send_hint" data-tip-desc="Splits your recovery phrase into pieces, locks each one so only its friend can open it, and puts them on the server. Pieces you sent before stop counting.">Send the pieces</button>
+          <button type="button" id="editor-cancel" class="hos-button secondary" data-i18n="common.cancel" data-i18n-tip="settings.recovery.editor_cancel_hint" data-tip-desc="Closes the list without sending anything.">Cancel</button>
+        </div>
       </div>
     </div>
 
-    <div class="card" id="help">
-      <h2>Help someone get back in</h2>
-      <div id="help-asking"></div>
-      <div id="help-form" hidden>
-        <div class="rec-guide">
-          <strong>Before you send anything, make sure it is really them.</strong> Call them on a number you already had, or see them in person. Do not trust a text, an email or a message from a new account on its own: someone who wants into their account would send exactly that. Ask them to read you the code their new device shows.
+    <div class="hos-card" id="help">
+      <h2 data-i18n="settings.recovery.help_heading">Help someone get back in</h2>
+      <div id="help-asking" class="rec-stack"></div>
+      <div id="help-form" class="rec-stack" hidden>
+        <p class="rec-warn" data-i18n="settings.recovery.verify_warning">Before you send anything, make sure it is really them. Call them on a number you already had, or see them in person. Do not trust a text, an email or a message from a new account on its own: someone who wants into their account would send exactly that. Ask them to read you the code their new device shows.</p>
+        <div class="rec-row wide">
+          <input type="text" id="help-code" class="hos-text" data-i18n-placeholder="settings.recovery.code_box" placeholder="The code they read you, like ABCD-EFGH-JKMN-PQRS" data-i18n-aria-label="settings.recovery.code_box" aria-label="The code they read you, like ABCD-EFGH-JKMN-PQRS" autocomplete="off" data-i18n-tip="settings.recovery.code_box_hint" data-tip-desc="Type the code your friend reads you from their new device: 16 letters and numbers.">
+          <button type="button" id="help-look" class="hos-button secondary" data-i18n="settings.recovery.look_it_up" data-i18n-tip="settings.recovery.look_it_up_hint" data-tip-desc="Asks the server which request for help this code belongs to. Nothing is sent yet.">Look it up</button>
         </div>
-        <div class="rec-row">
-          <input type="text" id="help-code" placeholder="The code they read you, like ABCD-EFGH-JKMN-PQRS" aria-label="The code they read you" autocomplete="off">
-          <button type="button" id="help-look" class="rec-btn">Look it up</button>
-        </div>
-        <div id="help-found" hidden>
-          <p id="help-who" class="rec-asking"></p>
-          <label class="rec-check"><input type="checkbox" id="help-confirm"> <span id="help-confirm-words">I spoke to them myself, by a call on a number I already had or face to face, and they read me this code.</span></label>
-          <button type="button" id="help-send" class="rec-btn rec-primary" disabled>Send my piece</button>
-          <p class="rec-muted">Your piece goes only to their new device, locked so that nobody else can open it, the server included.</p>
+        <div id="help-found" class="rec-stack" hidden>
+          <p id="help-who"></p>
+          <label class="hos-check-row"><input type="checkbox" id="help-confirm" class="hos-check" data-i18n-tip="settings.recovery.spoke_to_hint" data-tip-desc="Tick this only once you have checked it is really them. Send my piece stays off until you do."><span id="help-confirm-words"></span></label>
+          <button type="button" id="help-send" class="hos-button primary" data-i18n="settings.recovery.send_piece" data-i18n-tip="settings.recovery.send_piece_hint" data-tip-desc="Sends the piece you keep for them to their new device, locked so only that device can open it. Press it only once you are sure it is them." disabled>Send my piece</button>
+          <p class="rec-muted" data-i18n="settings.recovery.piece_goes_only">Your piece goes only to their new device, locked so that nobody else can open it, the server included.</p>
         </div>
         <div id="help-msg" class="rec-msg" role="status" aria-live="polite"></div>
-        <button type="button" id="help-check" class="rec-btn">Check who is asking</button>
-        <button type="button" id="help-kept-btn" class="rec-btn">Whose pieces do I keep?</button>
-        <div id="help-kept"></div>
+        <div class="rec-row">
+          <button type="button" id="help-check" class="hos-button secondary" data-i18n="settings.recovery.check_asking" data-i18n-tip="settings.recovery.check_asking_hint" data-tip-desc="Asks the server again whether anyone whose piece you keep is asking for help.">Check who is asking</button>
+          <button type="button" id="help-kept-btn" class="hos-button secondary" data-i18n="settings.recovery.whose_pieces" data-i18n-tip="settings.recovery.whose_pieces_hint" data-tip-desc="Lists the friends you keep a piece for on this server.">Whose pieces do I keep?</button>
+        </div>
+        <div id="help-kept" class="rec-stack"></div>
       </div>
     </div>
 
-    <div class="card" id="ask">
-      <h2>Lost your device? Ask your trusted people for help</h2>
-      <div id="ask-step1">
-        <p>Use this on your new device. Keep this page open until enough of your trusted people have answered (a request lasts 7 days; closing the page means asking again with a new code).</p>
-        <div class="rec-row">
-          <input type="text" id="ask-who" placeholder="The name you used here, or your account ID (did:hum:...)" aria-label="Your name or account ID">
-          <button type="button" id="ask-find" class="rec-btn">Find my account</button>
+    <div class="hos-card" id="ask">
+      <h2 data-i18n="settings.recovery.ask_heading">Lost your device? Ask your trusted people for help</h2>
+      <div id="ask-step1" class="rec-stack">
+        <p class="rec-second" data-i18n="recovery_page.ask_intro">Use this on your new device. Keep this page open until enough of your trusted people have answered (a request lasts 7 days; closing the page means asking again with a new code).</p>
+        <div class="rec-row wide">
+          <input type="text" id="ask-who" class="hos-text" data-i18n-placeholder="settings.recovery.who_box" placeholder="The name you used, or your account ID" data-i18n-aria-label="settings.recovery.who_box" aria-label="The name you used, or your account ID" data-i18n-tip="settings.recovery.who_box_hint" data-tip-desc="Type the name you went by on this server, or your account ID, to find the account to recover.">
+          <button type="button" id="ask-find" class="hos-button secondary" data-i18n="settings.recovery.find" data-i18n-tip="settings.recovery.find_hint" data-tip-desc="Looks your account up on this server and says how many trusted people it takes. Nobody is asked anything yet.">Find my account</button>
         </div>
-        <div id="ask-found"></div>
+        <div id="ask-found" class="rec-stack"></div>
       </div>
-      <div id="ask-step2" hidden>
-        <p>Call each of your trusted people, or see them in person, and read them this code. They check it is really you, type it in, and send their piece to this device. Nobody but this device can open what they send.</p>
+      <div id="ask-step2" class="rec-stack" hidden>
+        <p class="rec-second" data-i18n="settings.recovery.read_code">Call each of your trusted people, or see them in person, and read them this code. They check it is really you, type it in, and send their piece to this device. Nobody but this device can open what they send.</p>
         <div class="rec-code" id="ask-code"></div>
-        <canvas id="ask-qr" class="rec-qr" aria-label="The same code as a picture a phone can scan"></canvas>
-        <p class="rec-muted">Someone with you can scan the picture instead: it opens this page on their phone with the code filled in.</p>
+        <canvas id="ask-qr" class="rec-qr" data-i18n-aria-label="recovery_page.code_picture" aria-label="The same code as a picture a phone can scan"></canvas>
+        <p class="rec-muted" data-i18n="recovery_page.scan">Someone with you can scan the picture instead: it opens this page on their phone with the code filled in.</p>
         <div id="ask-progress" class="rec-msg" role="status" aria-live="polite"></div>
-        <button type="button" id="ask-stop" class="rec-btn">Stop asking</button>
+        <p class="rec-muted" data-i18n="recovery_page.keep_open">Keep this page open until enough have answered. Closing it means asking again with a new code.</p>
+        <button type="button" id="ask-stop" class="hos-button secondary" data-i18n="settings.recovery.stop_asking" data-i18n-tip="settings.recovery.stop_asking_hint" data-tip-desc="Ends this request on the server. Pieces that already arrived are let go, and asking again starts over with a new code.">Stop asking</button>
       </div>
-      <div id="ask-step3" hidden>
-        <p><strong>Your account is back together.</strong> Restore it in this browser, then write down your recovery phrase again (in Chat: Settings, or the /recovery command) and keep it somewhere safe.</p>
-        <button type="button" id="ask-restore" class="rec-btn rec-primary">Restore my account here</button>
+      <div id="ask-step3" class="rec-stack" hidden>
+        <p class="rec-ok" data-i18n="settings.recovery.back_together">Your account is back together.</p>
+        <button type="button" id="ask-restore" class="hos-button primary" data-i18n="recovery_page.restore" data-i18n-tip="recovery_page.restore_hint" data-tip-desc="Opens Chat with your recovery phrase filled in, ready to restore your account in this browser.">Restore my account here</button>
+        <p class="rec-muted" data-i18n="recovery_page.write_down_again">Then write down your recovery phrase again (in Chat: Settings, or the /recovery command) and keep it somewhere safe.</p>
         <div id="ask-done-msg" class="rec-msg" role="status" aria-live="polite"></div>
       </div>
     </div>
-  </div>
+  </main>
 
-  <script type="module" src="/pages/recovery-app.js?v=2"></script>
+  <script type="module" src="/pages/recovery-app.js?v=2026122220"></script>
 </body>
 </html>

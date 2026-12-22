@@ -980,7 +980,7 @@ fn give_back(cx: &mut Ctx, spent: &Spent) -> String {
             None => total.push((id.clone(), *qty)),
         }
     }
-    total.iter().map(|(id, n)| i18n::tf("building.count_item", &[("n", n), ("item", &name_of(id))])).collect::<Vec<_>>().join(i18n::t("common.list_separator"))
+    total.iter().map(|(id, n)| humanity_core::amount::named(id, *n, &name_of(id))).collect::<Vec<_>>().join(i18n::t("common.list_separator"))
 }
 
 // ── Welcome, leaving, the tick ────────────────────────────────────────────

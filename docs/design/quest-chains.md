@@ -386,7 +386,7 @@ solar still waits for P6 and for its yield to be sourced.*
 |---|---|---|---|---|---|
 | 1 | "Learn: Distil water with a pot and lid" | `Learn("how_to:distil_water_pot")` | | new | W21 |
 | 2 | "Distil a bottle: Crafting > Distil Water" | `Craft(distil_water_pot, 1)` | recipe new: untreated or salty water, `cooking_pot_0`, `cup_0` (exists), `stove_0`; clears germs, salt, metals | new | W21 |
-| 3 | "Build a solar still outdoors" | `Build(solar_still)` | blueprint new (`plastic_sheet_0`, a container, a stone), outdoors only | new: `build_a_solar_still` | W22 |
+| 3 | "Build a solar still outdoors" | `Build(solar_still)` | blueprint new (`plastic_pellets_g`, a container, a stone), outdoors only | new: `build_a_solar_still` | W22 |
 | 4 | "Collect water from your solar still" | `Make(water_bottle_0, 1)` from the still | P6; yield still to find out | new | W22 |
 
 **From the refutation pass (W21):** distillation clears germs, salt and metals, never fuel or solvents, so

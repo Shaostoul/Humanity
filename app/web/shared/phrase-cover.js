@@ -21,21 +21,33 @@
 (function (root) {
   'use strict';
 
+  /** A word by its key: the page's own i18n, or the English table where there is none (the tests). */
+  function say(key, vars) {
+    if (root.i18n && typeof root.i18n.t === 'function') return root.i18n.t(key, vars);
+    let cur = root.HOS_I18N_EN;
+    if (!cur && typeof module === 'object' && module && module.exports) cur = require('../../data/i18n/en.json');
+    for (const part of key.split('.')) cur = cur && typeof cur === 'object' ? cur[part] : undefined;
+    if (typeof cur !== 'string') return key;
+    return cur.replace(/\{\{(\w+)\}\}/g, (m, name) => (vars && vars[name] !== undefined ? String(vars[name]) : m));
+  }
+
+  // Each by key (data/i18n/en.json, the desktop app's own where it says the same), read when it is
+  // shown, never once at load, so choosing another language changes it.
   const WORDS = Object.freeze({
-    warning: 'Only show these when nobody can see your screen: not while streaming, recording or sharing your screen, and not where people can look over your shoulder.',
+    get warning() { return say('phrase_cover.warning'); },
     // Held for HOLD_SECONDS, so a stray click never shows them (2026-10-16: "a 3 second hold",
     // like the other hold-to-confirm buttons, /shared/hold-confirm.js).
-    show: 'Hold to show the words',
-    hide: 'Hide the words',
-    coversItself: 'They cover themselves again when you switch to another window.',
-    codeWarning: 'Only show this code when nobody can see your screen or record it: anyone who scans it, even from a recording, gets your account.',
-    showCode: 'Hold to show the code',
-    holdTip: 'Press and hold for 3 seconds, so a stray click never shows them.',
-    holdMissing: 'This page could not load its hold-to-show button, so nothing is shown. Reload the page.',
-    hideCode: 'Hide the code',
+    get show() { return say('phrase_cover.show'); },
+    get hide() { return say('phrase_cover.hide'); },
+    get coversItself() { return say('phrase_cover.covers_itself'); },
+    get codeWarning() { return say('phrase_cover.code_warning'); },
+    get showCode() { return say('phrase_cover.show_code'); },
+    get holdTip() { return say('phrase_cover.hold_hint'); },
+    get holdMissing() { return say('phrase_cover.hold_missing'); },
+    get hideCode() { return say('phrase_cover.hide_code'); },
     // As wide as the longest word on the list (8 letters).
-    coveredWord: '••••••••',
-    codeHidden: 'Code hidden',
+    coveredWord: '••••••••', // i18n-exempt: dots in place of a word
+    get codeHidden() { return say('phrase_cover.code_hidden'); },
   });
 
   /** How long a show button is held before it shows. */
@@ -45,7 +57,8 @@
   const BUTTON_STYLE = 'border-radius:var(--radius);padding:var(--space-sm) var(--space-xl);font-size:.8rem;cursor:pointer;';
 
   /**
-   * A cover over `host`: `o.covered(body)` draws the covered state, `o.shown(body)` the shown one.
+   * A cover over `host`: `o.covered(body)` draws the covered state, `o.shown(body)` the shown one;
+   * `o.say` names its WORDS (read each time it is drawn): the warning, the show and the hide button.
    * Covered first; the button switches; window blur or a hidden tab covers it again.
    */
   function cover(host, o) {
@@ -62,14 +75,14 @@
       (up ? o.shown : o.covered)(body);
       const line = doc.createElement('p');
       line.className = 'phrase-cover-line';
-      line.textContent = up ? WORDS.coversItself : o.warning;
+      line.textContent = up ? WORDS.coversItself : WORDS[o.say.warning];
       line.style.cssText = LINE_STYLE + (up ? 'color:var(--text-muted);' : 'color:var(--warning);');
       const button = doc.createElement('button');
       button.type = 'button';
       button.className = up ? 'phrase-cover-hide' : 'phrase-cover-show';
       if (up) {
         // Hiding is always safe: one click.
-        button.textContent = o.hideLabel;
+        button.textContent = WORDS[o.say.hide];
         button.style.cssText = BUTTON_STYLE + 'background:none;border:1px solid var(--border);color:var(--text-muted);';
         button.addEventListener('click', () => { up = false; render(); });
       } else {
@@ -79,7 +92,7 @@
         ring.className = 'hold-confirm-ring';
         ring.setAttribute('aria-hidden', 'true');
         const label = doc.createElement('span');
-        label.textContent = o.showLabel;
+        label.textContent = WORDS[o.say.show];
         button.append(ring, label);
         button.title = WORDS.holdTip;
         button.style.cssText = BUTTON_STYLE + 'display:inline-flex;align-items:center;gap:8px;background:var(--accent);border:none;color:var(--text-on-accent);font-weight:700;user-select:none;-webkit-user-select:none;touch-action:none;';
@@ -141,7 +154,7 @@
         body.appendChild(cell);
       });
     };
-    return cover(host, { covered: grid(false), shown: grid(true), warning: WORDS.warning, showLabel: WORDS.show, hideLabel: WORDS.hide, onChange: opts && opts.onChange });
+    return cover(host, { covered: grid(false), shown: grid(true), say: { warning: 'warning', show: 'show', hide: 'hide' }, onChange: opts && opts.onChange });
   }
 
   /** A code that carries the account (the device-link QR and its text), drawn into `body` by
@@ -155,7 +168,7 @@
       square.style.cssText = 'width:220px;max-width:100%;aspect-ratio:1;margin:0 auto;display:flex;align-items:center;justify-content:center;background:var(--bg);border:1px dashed var(--border);border-radius:var(--radius);color:var(--text-muted);font-size:.8rem';
       body.appendChild(square);
     };
-    return cover(host, { covered, shown: draw, warning: WORDS.codeWarning, showLabel: WORDS.showCode, hideLabel: WORDS.hideCode });
+    return cover(host, { covered, shown: draw, say: { warning: 'codeWarning', show: 'showCode', hide: 'hideCode' } });
   }
 
   const api = { words, code, WORDS, HOLD_SECONDS };

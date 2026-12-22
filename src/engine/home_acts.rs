@@ -82,8 +82,8 @@ mod tests {
         }
         let mut data = DataStore::new();
         let csv = "id,name,category,inputs,outputs,craft_time_sec,station_required,skill_required,skill_level,description\n\
-                   smelt_iron,Smelt Iron,smelting,iron_ore_0:2,iron_ingot_0:1,10,smelter_0,,0,x\n\
-                   smelt_copper,Smelt Copper,smelting,copper_ore_0:2,copper_ingot_0:1,10,smelter_0,,0,x\n\
+                   smelt_iron,Smelt Iron,smelting,iron_ore_0:2,iron_beads_g:5000,10,smelter_0,,0,x\n\
+                   smelt_copper,Smelt Copper,smelting,copper_ore_0:2,copper_beads_g:2800,10,smelter_0,,0,x\n\
                    grind_flour,Grind Flour,refining,wheat_0:2,flour_0:1,10,grain_mill_0,,0,x\n";
         data.insert("recipe_registry", humanity_systems::crafting::RecipeRegistry::from_csv(csv.as_bytes()).unwrap());
         data.insert("commission_drone", Mutex::new(Option::<Order>::None));

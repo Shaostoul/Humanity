@@ -349,7 +349,7 @@ pub(crate) fn boot(opts: SimBootOptions) -> SimBoot {
     // Quest progress events: action systems push "craft_<recipe>" /
     // "harvest_<crop>" keys; QuestSystem (registered after them) drains them
     // each frame to advance count-based Craft/Harvest objectives.
-    data_store.insert("quest_events", std::sync::Mutex::new(Vec::<String>::new()));
+    data_store.insert("quest_events", humanity_systems::quests::QuestEvents::default());
     // One-shot SFX channel for ECS systems (v0.985): construction /
     // crafting completions ding through here; see audio::sounds::
     // push_sfx_event + the drain in the audio frame-sync block.

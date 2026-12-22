@@ -967,9 +967,9 @@
             "kg": 5
           },
           {
-            "name": "Wire",
-            "qty": 30,
-            "id": "wire_0",
+            "name": "Copper Wire",
+            "qty": 9000,
+            "id": "copper_wire_g",
             "kg": 9
           },
           {
@@ -1774,22 +1774,27 @@
       "class": "M",
       "ores": [
         {
+          "id": "iron_ore_0",
           "name": "Iron Ore",
           "qty": 120
         },
         {
+          "id": "nickel_ore_0",
           "name": "Nickel Ore",
           "qty": 60
         },
         {
+          "id": "platinum_ore_0",
           "name": "Platinum Ore",
           "qty": 20
         },
         {
+          "id": "gold_ore_0",
           "name": "Gold Ore",
           "qty": 15
         },
         {
+          "id": "silver_ore_0",
           "name": "Silver Ore",
           "qty": 25
         }
@@ -1800,18 +1805,22 @@
       "class": "S",
       "ores": [
         {
+          "id": "iron_ore_0",
           "name": "Iron Ore",
           "qty": 40
         },
         {
+          "id": "copper_ore_0",
           "name": "Copper Ore",
           "qty": 50
         },
         {
+          "id": "bauxite_0",
           "name": "Bauxite",
           "qty": 45
         },
         {
+          "id": "rutile_0",
           "name": "Rutile",
           "qty": 30
         }
@@ -1822,10 +1831,12 @@
       "class": "C",
       "ores": [
         {
+          "id": "graphite_0",
           "name": "Graphite",
           "qty": 90
         },
         {
+          "id": "iron_ore_0",
           "name": "Iron Ore",
           "qty": 25
         }
@@ -1878,8 +1889,9 @@
     ],
     "rewards": [
       {
-        "name": "Iron Ingot",
-        "qty": 2
+        "id": "iron_beads_g",
+        "name": "Iron Beads",
+        "qty": 6000
       }
     ],
     "xp": [

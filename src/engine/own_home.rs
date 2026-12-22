@@ -306,7 +306,7 @@ pub(crate) fn give_back(
     use humanity_core::ecs::components::Controllable;
     use humanity_systems::inventory::Inventory;
     let items = data.get::<humanity_systems::inventory::ItemRegistry>("item_registry");
-    let max_stack = items.map(|r| r.max_stack_for(item)).unwrap_or(99);
+    let max_stack = humanity_systems::inventory::stack_limit(items, item);
     let unit_vol = items.map(|r| r.volume_for(item)).unwrap_or(0.0);
     let player = world.query::<(hecs::Entity, (&Inventory, &Controllable))>().iter().next().map(|(e, _)| e);
     if let Some(mut pack) = player.and_then(|p| world.get::<&mut Inventory>(p).ok()) {

@@ -21,121 +21,40 @@
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
   <link rel="stylesheet" href="/shared/theme.css">
   <style>
-    body { line-height: 1.6; min-height: 100vh; padding-bottom: 80px; }
-    .container { max-width: 1100px; margin: 0 auto; padding: 0 24px; }
-
-    .laws-hero { padding: 40px 0 24px; }
-    .laws-hero h1 { font-size: clamp(1.6rem, 3.5vw, 2.4rem); font-weight: 800; margin-bottom: 8px; }
-    .laws-hero h1 em { font-style: normal; color: var(--accent); }
-    .laws-hero p { color: var(--text-muted); max-width: 720px; font-size: 0.9rem; }
-
-    .disclaimer-card {
-      background: var(--accent-dim); border: 1px solid var(--border);
-      border-left: 3px solid var(--accent);
-      border-radius: var(--radius); padding: 14px 18px; margin-bottom: 18px;
-      font-size: 0.85rem; color: var(--text-muted);
-    }
-
-    .where-card {
-      background: var(--bg-card); border: 1px solid var(--border);
-      border-radius: var(--radius); padding: 16px 20px; margin-bottom: 18px;
-    }
-    .where-card h3 {
-      font-size: 0.78rem; font-weight: 700; text-transform: uppercase;
-      letter-spacing: 0.08em; color: var(--text-muted); margin: 0 0 10px;
-    }
-    .where-card select {
-      background: var(--bg-input); color: var(--text);
-      border: 1px solid var(--border); border-radius: var(--radius);
-      padding: 8px 12px; font-size: 0.9rem; font-family: inherit;
-      max-width: 100%;
-    }
-    .where-card select:focus { outline: none; border-color: var(--border-focus); }
-    .where-breadcrumb { margin: 10px 0 0; font-size: 0.82rem; color: var(--text-secondary); }
-
-    .kind-tabs { display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
-    .kind-tab {
-      padding: 8px 18px; border-radius: var(--radius);
-      background: var(--bg-card); border: 1px solid var(--border);
-      color: var(--text); font-weight: 600; font-size: 0.9rem;
-      cursor: pointer; transition: all 0.15s; font-family: inherit;
-    }
-    .kind-tab:hover { border-color: var(--accent); }
-    .kind-tab.active { background: var(--accent); color: var(--text-on-accent); border-color: var(--accent); }
-
-    .category-row {
-      display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px;
-      font-size: 0.85rem;
-    }
-    .category-pill {
-      padding: 4px 12px; border-radius: 20px;
-      background: var(--bg-card); border: 1px solid var(--border);
-      color: var(--text-muted); cursor: pointer; font-family: inherit; font-size: 0.8rem;
-    }
-    .category-pill:hover { border-color: var(--accent); }
-    .category-pill.active { background: var(--accent); color: var(--text-on-accent); border-color: var(--accent); }
-
-    .search-row { display: flex; align-items: center; gap: 10px; margin-bottom: 18px; }
-    .search-row label { font-size: 0.85rem; color: var(--text-secondary); }
-    .search-row input {
-      flex: 1; max-width: 420px;
-      background: var(--bg-input); color: var(--text);
-      border: 1px solid var(--border); border-radius: var(--radius);
-      padding: 8px 12px; font-size: 0.9rem; font-family: inherit;
-    }
-    .search-row input:focus { outline: none; border-color: var(--border-focus); }
-
-    .jur-header {
-      font-size: 1rem; font-weight: 700; color: var(--text);
-      margin: 18px 0 8px;
-    }
-    .laws-list > .jur-header:first-child { margin-top: 0; }
-
-    .law-row {
-      background: var(--bg-card); border: 1px solid var(--border);
-      border-radius: var(--radius); margin-bottom: 6px; overflow: hidden;
-    }
-    .law-row-head {
-      display: flex; align-items: center; gap: 10px; width: 100%;
-      background: none; border: none; cursor: pointer; text-align: left;
-      padding: 10px 14px; font-family: inherit; color: var(--text);
-    }
-    .law-row-head:hover { background: var(--bg-hover); }
-    .law-title { font-weight: 700; font-size: 0.9rem; color: var(--text); flex-shrink: 0; }
-    .law-cat { font-size: 0.78rem; color: var(--text-muted); flex-shrink: 0; }
-    .law-summary-preview {
-      font-size: 0.82rem; color: var(--text-secondary);
-      overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-      flex: 1; min-width: 0;
-    }
-    /* Small bordered kind chips, mirroring the native kind_chip:
-       BASE = accent outline + text, REAL = success outline + text. */
-    .kind-chip {
-      display: inline-block; padding: 1px 6px; border-radius: 6px;
-      font-size: 0.7rem; font-weight: 700; flex-shrink: 0;
-      border: 1px solid currentColor; background: transparent;
-    }
+    /* The Laws as the app draws them (src/gui/pages/laws.rs): the shared widgets (theme.css), and here
+       only what this page has of its own. Nothing is bold. */
+    body { background: var(--bg); color: var(--text); min-height: 100vh; display: flex; flex-direction: column; }
+    #page-app { flex: 1; font-size: var(--text-base); }
+    #page-app h1 { font-size: var(--text-xl); }
+    .laws-intro { margin: 0 0 var(--space-sm); font-size: var(--text-sm); color: var(--text-muted); }
+    .laws-disclaimer { margin-bottom: var(--space-xs); font-size: var(--text-sm); color: var(--text-muted); }
+    .laws-where { width: fit-content; max-width: 100%; box-sizing: border-box; margin-bottom: var(--space-md); }
+    .where-breadcrumb { margin: var(--space-xs) 0 0; font-size: var(--text-sm); color: var(--text-secondary); }
+    #laws-categories { margin-top: var(--space-xs); }
+    #laws-categories[hidden] { display: none; }
+    .laws-search { display: flex; align-items: center; gap: var(--space-sm); margin: var(--space-xs) 0 var(--space-sm); }
+    .laws-search label { font-size: var(--text-sm); color: var(--text-secondary); }
+    .laws-search .hos-text { flex: 0 1 280px; min-width: 0; }
+    #page-app .jur-header { margin: var(--space-sm) 0 0; font-size: var(--text-base); }
+    /* A rule's row: the kind, the category, the title whole, then its summary on what is left of the line. */
+    .law-row > summary { flex-wrap: nowrap; }
+    /* laws.rs kind_chip: the word in its colour in an outline of the same colour. */
+    .kind-chip { flex: none; padding: 1px 6px; border: 1px solid currentColor; border-radius: 6px; font-size: var(--text-sm); line-height: normal; }
     .kind-chip.base { color: var(--accent); }
     .kind-chip.real { color: var(--success); }
-
-    .law-detail {
-      padding: 4px 14px 12px; border-top: 1px solid var(--border);
-      font-size: 0.88rem; color: var(--text-secondary);
-    }
-    .law-detail p { margin: 8px 0 0; }
-    .law-detail .law-source, .law-detail .law-tags {
-      font-size: 0.78rem; color: var(--text-muted);
-    }
-
-    .empty-state {
-      padding: 40px 24px; text-align: center;
-      background: var(--bg-card); border: 1px dashed var(--border);
-      border-radius: var(--radius); color: var(--text-muted);
-    }
-
+    .law-cat { flex: none; font-size: var(--text-sm); color: var(--text-muted); }
+    .law-title { flex: none; color: var(--text); }
+    .law-preview { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--text-sm); color: var(--text-secondary); }
+    .law-detail { padding-top: var(--space-xs); padding-bottom: var(--space-xs); color: var(--text-secondary); }
+    #page-app .law-detail p { margin: 0; }
+    .law-detail .law-gated { color: var(--text); }
+    #page-app .law-detail .law-small { margin-top: var(--space-xs); font-size: var(--text-sm); color: var(--text-muted); }
+    .laws-empty { margin: var(--space-md) 0 0; color: var(--text-muted); }
+    /* A narrow screen has no room beside a title: the row takes two lines, the summary the second. */
     @media (max-width: 700px) {
-      .law-row-head { flex-wrap: wrap; }
-      .law-summary-preview { flex-basis: 100%; }
+      .law-row > summary { flex-wrap: wrap; }
+      .law-title { flex: 0 1 auto; min-width: 0; overflow-wrap: anywhere; }
+      .law-preview { flex-basis: 100%; }
     }
   </style>
 <script src="/shared/safe-markup.js"></script>
@@ -148,41 +67,39 @@
   <script src="/shared/shell.js"></script>
   <script src="/shared/laws-logic.js"></script>
 
-  <div class="container">
-    <header class="laws-hero">
-      <h1><span data-i18n="laws.heading_lead">Laws and</span> <em data-i18n="laws.heading_accent">Rights</em></h1>
-      <p data-i18n="laws.intro">The rules that apply where you live, nested from Humanity down to your town. Two kinds: the HumanityOS base set (our framework, from the <span data-term="humanity_accord">Humanity Accord</span>) and real laws (plain-language summaries with a source to verify).</p>
-    </header>
+  <main id="page-app" class="hos-page dense">
+    <h1 data-i18n="laws.title">Laws and rights</h1>
+    <p class="laws-intro" data-i18n="laws.intro">The rules that apply where you live, nested from Humanity down to your town. Two kinds: the HumanityOS base set (our framework, from the <span data-term="humanity_accord">Humanity Accord</span>) and real laws (plain-language summaries with a source to verify).</p>
 
     <!-- Deliberately NOT hidden and NOT empty. This element used to be blank
          until the JSON fetch resolved, so a slow or failed load could show law
          with no caveat attached. The text below is the fallback that exists
          before any script runs; the fetch replaces it with the file's own. -->
-    <div class="disclaimer-card" id="laws-disclaimer" data-i18n="laws.disclaimer_fallback">This is a worked example, not the law. Entries may be incomplete, out of date, or wrong, and most have never been checked by a person. Not legal advice. Always read the cited source.</div>
+    <div class="hos-card laws-disclaimer" id="laws-disclaimer" data-i18n="laws.disclaimer_fallback">This is a worked example, not the law. Entries may be incomplete, out of date, or wrong, and most have never been checked by a person. Not legal advice. Always read the cited source.</div>
 
-    <section class="where-card">
-      <h3 data-i18n="laws.where_you_are">Where you are</h3>
-      <select id="laws-location" data-i18n-aria-label="laws.location_label" aria-label="Choose your jurisdiction" data-i18n-tip="laws.location_hint" data-tip-desc="Choose the place you live. The page then shows the rules for that place and for every larger place it sits in."></select>
+    <section class="hos-card laws-where">
+      <h2 class="hos-card-title" data-i18n="laws.where_you_are">Where you are</h2>
+      <select id="laws-location" class="hos-select" data-i18n-aria-label="laws.location_label" aria-label="Choose your jurisdiction" data-i18n-tip="laws.location_hint" data-tip-desc="Choose the place you live. The page then shows the rules for that place and for every larger place it sits in."></select>
       <p class="where-breadcrumb" id="laws-breadcrumb"></p>
     </section>
 
-    <div class="kind-tabs" id="laws-kind-tabs" role="tablist" data-i18n-aria-label="laws.kind_label" aria-label="Rule kind">
-      <button class="kind-tab active" type="button" data-kind="0" data-i18n="laws.kind_all" data-i18n-tip="laws.kind_all_hint" data-tip-desc="Shows every rule: the HumanityOS base set and real laws together.">All</button>
-      <button class="kind-tab" type="button" data-kind="1" data-i18n="laws.kind_base" data-i18n-tip="laws.kind_base_hint" data-tip-desc="Shows only the HumanityOS base set, the rules of our own framework from the Humanity Accord.">HumanityOS base</button>
-      <button class="kind-tab" type="button" data-kind="2" data-i18n="laws.kind_real" data-i18n-tip="laws.kind_real_hint" data-tip-desc="Shows only real laws, in plain words, each with a source you can check.">Real laws</button>
+    <div class="hos-tabs" id="laws-kind-tabs" role="tablist" data-i18n-aria-label="laws.kind_label" aria-label="Rule kind">
+      <button class="hos-button ghost" type="button" role="tab" aria-selected="true" data-kind="0" data-i18n="laws.kind_all" data-i18n-tip="laws.kind_all_hint" data-tip-desc="Shows every rule: the HumanityOS base set and real laws together.">All</button>
+      <button class="hos-button ghost" type="button" role="tab" aria-selected="false" data-kind="1" data-i18n="laws.kind_base" data-i18n-tip="laws.kind_base_hint" data-tip-desc="Shows only the HumanityOS base set, the rules of our own framework from the Humanity Accord.">HumanityOS base</button>
+      <button class="hos-button ghost" type="button" role="tab" aria-selected="false" data-kind="2" data-i18n="laws.kind_real" data-i18n-tip="laws.kind_real_hint" data-tip-desc="Shows only real laws, in plain words, each with a source you can check.">Real laws</button>
     </div>
 
-    <div class="category-row" id="laws-categories" hidden></div>
+    <div class="hos-tabs" id="laws-categories" role="tablist" data-i18n-aria-label="laws.category_label" aria-label="Category" hidden></div>
 
-    <div class="search-row">
+    <div class="laws-search">
       <label for="laws-search" data-i18n="laws.search">Search</label>
-      <input type="search" id="laws-search" data-i18n-placeholder="laws.search_placeholder" placeholder="Title, summary, category, or tag" autocomplete="off" data-i18n-tip="laws.search_hint" data-tip-desc="Type a word to show only the rules that mention it.">
+      <input type="search" class="hos-text" id="laws-search" data-i18n-placeholder="laws.search_placeholder" placeholder="Title, summary, category, or tag" autocomplete="off" data-i18n-tip="laws.search_hint" data-tip-desc="Type a word to show only the rules that mention it.">
     </div>
 
-    <div class="laws-list" id="laws-list">
-      <div class="empty-state" data-i18n="laws.loading">Loading laws...</div>
+    <div id="laws-list" aria-live="polite">
+      <p class="laws-empty" data-i18n="laws.loading">Loading laws...</p>
     </div>
-  </div>
+  </main>
 
   <script src="/pages/laws-app.js"></script>
 </body>

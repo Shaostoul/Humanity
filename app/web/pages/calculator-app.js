@@ -1,45 +1,34 @@
-// ══════════════════════════════════════════════
-// HumanityOS Calculator
-// ══════════════════════════════════════════════
+// The Calculator (web/pages/calculator.html): the web mirror of the app's (src/gui/pages/calculator.rs),
+// one pad with the functions over it and the history beside it. The unit converter and the currency
+// are the website's own; the app's Pulleys is not here.
 
 const CALC_HISTORY_KEY = 'hos_calc_history_v1';
 let expression = '';
 let lastResult = '0';
 let history = [];
-let currentMode = 'basic';
+let currentMode = 'arithmetic';
+const at = (id) => document.getElementById(id);
+/** An element with its class and its words, as text. */
+function make(tag, cls, words) {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (words != null) e.textContent = words;
+  return e;
+}
 
 // ── Mode switching ──
 
 function setMode(mode) {
   currentMode = mode;
-  document.querySelectorAll('.calc-tab').forEach(tab =>
-    tab.classList.toggle('active', tab.dataset.mode === mode)
-  );
-  document.querySelectorAll('.mode-panel').forEach(p =>
-    p.classList.toggle('active', p.id === 'panel-' + mode)
-  );
-  // Show history only for basic/scientific
-  document.getElementById('calc-history').style.display =
-    (mode === 'basic' || mode === 'scientific') ? '' : 'none';
+  document.querySelectorAll('[data-mode]').forEach((t) => t.setAttribute('aria-selected', String(t.dataset.mode === mode)));
+  document.querySelectorAll('.calc-mode').forEach((p) => { p.hidden = p.id !== 'panel-' + mode; });
 }
 
 // ── Display helpers ──
 
-function getExprEl() {
-  return currentMode === 'scientific'
-    ? document.getElementById('sci-expr')
-    : document.getElementById('basic-expr');
-}
-
-function getResultEl() {
-  return currentMode === 'scientific'
-    ? document.getElementById('sci-result')
-    : document.getElementById('basic-result');
-}
-
 function updateDisplay() {
-  getExprEl().textContent = expression;
-  getResultEl().textContent = lastResult;
+  at('calc-expr').textContent = expression;
+  at('calc-result').textContent = lastResult;
 }
 
 // ── Input ──
@@ -200,9 +189,9 @@ function evaluate() {
     addHistory(expression, resultStr);
   }
 
-  getExprEl().textContent = expression + ' =';
+  at('calc-expr').textContent = expression + ' =';
   lastResult = resultStr;
-  getResultEl().textContent = resultStr;
+  at('calc-result').textContent = resultStr;
   expression = isNaN(result) ? '' : String(result);
 }
 
@@ -218,14 +207,10 @@ function formatNumber(n) {
 // ── Copy ──
 
 function copyResult() {
-  const text = getResultEl().textContent;
-  navigator.clipboard.writeText(text).then(() => {
-    const btn = document.querySelector('.mode-panel.active .calc-copy');
-    if (btn) {
-      const orig = btn.textContent;
-      btn.textContent = i18n.t('calculator.copied');
-      setTimeout(() => { btn.textContent = orig; }, 1200);
-    }
+  const btn = at('calc-copy');
+  navigator.clipboard.writeText(at('calc-result').textContent).then(() => {
+    btn.textContent = i18n.t('calculator.copied');
+    setTimeout(() => { btn.textContent = i18n.t('calculator.copy'); }, 1200);
   }).catch(() => {});
 }
 
@@ -254,19 +239,16 @@ function clearHistory() {
 }
 
 function renderHistory() {
-  const list = document.getElementById('hist-list');
-  if (!history.length) {
-    list.innerHTML = '<div class="hist-empty">' + esc(i18n.t('calculator.no_history')) + '</div>';
-    return;
-  }
-  const reuseTitle = esc(i18n.t('calculator.history_reuse_title'));
-  const reuseHint = esc(i18n.t('calculator.history_reuse_hint'));
-  list.innerHTML = history.map((h, i) =>
-    `<div role="button" tabindex="0" class="hist-item" ${hosOn.attr('click', `useHistory(${hosNum(i)})`)} title="${reuseTitle}" data-i18n-tip="calculator.history_reuse_hint" data-tip-desc="${reuseHint}">
-      <div class="hist-expr">${esc(h.expr)}</div>
-      <div class="hist-result">= ${esc(h.result)}</div>
-    </div>`
-  ).join('');
+  const list = at('hist-list');
+  at('hist-clear').hidden = !history.length;
+  if (!history.length) { list.replaceChildren(make('p', 'calc-small', i18n.t('calculator.no_history'))); return; }
+  list.replaceChildren(...history.map((h, i) => {
+    const row = make('button', 'calc-sum-row', i18n.t('calculator.answer_is', { sum: h.expr, answer: h.result }));
+    row.type = 'button';
+    i18n.hint(row, 'calculator.history_reuse_hint');
+    row.addEventListener('click', () => useHistory(i));
+    return row;
+  }));
 }
 
 function useHistory(idx) {
@@ -351,39 +333,33 @@ const UNITS = {
 let convCategory = 'length';
 
 function buildConverterUI() {
-  const cats = document.getElementById('conv-cats');
-  const hint = esc(i18n.t('calculator.category_hint'));
-  cats.innerHTML = Object.entries(UNITS).map(([key, cat]) =>
-    `<button class="conv-cat-btn${key === convCategory ? ' active' : ''}" data-cat="${key}" ${hosOn.attr('click', `setConvCategory(${hosArg(key)})`)} data-i18n-tip="calculator.category_hint" data-tip-desc="${hint}">${esc(cat.label)}</button>` // i18n-exempt: ' active' is a class name
-  ).join('');
+  at('conv-cats').replaceChildren(...Object.entries(UNITS).map(([key, cat]) => {
+    const b = make('button', 'hos-button ghost sm', cat.label);
+    b.type = 'button'; b.dataset.cat = key;
+    b.setAttribute('role', 'tab');
+    b.setAttribute('aria-selected', String(key === convCategory));
+    i18n.hint(b, 'calculator.category_hint');
+    b.addEventListener('click', () => setConvCategory(key));
+    return b;
+  }));
   populateUnitSelects();
   doConvert();
 }
 
 function setConvCategory(cat) {
   convCategory = cat;
-  document.querySelectorAll('.conv-cat-btn').forEach(b =>
-    b.classList.toggle('active', b.dataset.cat === cat)
-  );
+  document.querySelectorAll('[data-cat]').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.cat === cat)));
   populateUnitSelects();
   doConvert();
 }
 
+/** The two unit lists, the second unit chosen in the second. */
 function populateUnitSelects() {
-  const cat = UNITS[convCategory];
-  const keys = Object.keys(cat.units);
-  const fromSel = document.getElementById('conv-from-unit');
-  const toSel = document.getElementById('conv-to-unit');
-
-  fromSel.innerHTML = keys.map(k =>
-    `<option value="${k}">${k} (${cat.units[k].name})</option>`
-  ).join('');
-  toSel.innerHTML = keys.map(k =>
-    `<option value="${k}">${k} (${cat.units[k].name})</option>`
-  ).join('');
-
-  // Default to second unit for "to"
-  if (keys.length > 1) toSel.value = keys[1];
+  const units = UNITS[convCategory].units, keys = Object.keys(units);
+  for (const id of ['conv-from-unit', 'conv-to-unit']) {
+    at(id).replaceChildren(...keys.map((k) => { const o = make('option', '', units[k].name === k ? k : k + ' (' + units[k].name + ')'); o.value = k; return o; }));
+  }
+  if (keys.length > 1) at('conv-to-unit').value = keys[1];
 }
 
 function convertTemperature(val, from, to) {
@@ -402,15 +378,15 @@ function convertTemperature(val, from, to) {
 }
 
 function doConvert() {
-  const val = parseFloat(document.getElementById('conv-from-val').value);
+  const val = parseFloat(at('conv-from-val').value);
   if (isNaN(val)) {
-    document.getElementById('conv-to-val').value = '';
-    document.getElementById('conv-formula').textContent = '';
+    at('conv-to-val').value = '';
+    at('conv-formula').textContent = '';
     return;
   }
 
-  const fromUnit = document.getElementById('conv-from-unit').value;
-  const toUnit = document.getElementById('conv-to-unit').value;
+  const fromUnit = at('conv-from-unit').value;
+  const toUnit = at('conv-to-unit').value;
   const cat = UNITS[convCategory];
 
   let result;
@@ -422,14 +398,14 @@ function doConvert() {
     result = val * fromBase / toBase;
   }
 
-  document.getElementById('conv-to-val').value = formatNumber(result);
-  document.getElementById('conv-formula').textContent =
+  at('conv-to-val').value = formatNumber(result);
+  at('conv-formula').textContent =
     `1 ${fromUnit} = ${formatNumber(cat.custom ? convertTemperature(1, fromUnit, toUnit) : cat.units[fromUnit].toBase / cat.units[toUnit].toBase)} ${toUnit}`;
 }
 
 function swapUnits() {
-  const fromSel = document.getElementById('conv-from-unit');
-  const toSel = document.getElementById('conv-to-unit');
+  const fromSel = at('conv-from-unit');
+  const toSel = at('conv-to-unit');
   const tmp = fromSel.value;
   fromSel.value = toSel.value;
   toSel.value = tmp;
@@ -439,25 +415,24 @@ function swapUnits() {
 // ── Currency converter ──
 
 function doCurrConvert() {
-  const amount = parseFloat(document.getElementById('cur-amount').value) || 0;
-  const rate = parseFloat(document.getElementById('cur-rate').value) || 0;
-  const fromCode = document.getElementById('cur-from').value.toUpperCase() || i18n.t('calculator.code_from');
-  const toCode = document.getElementById('cur-to').value.toUpperCase() || i18n.t('calculator.code_to');
-
-  document.getElementById('cur-from-label').textContent = fromCode || i18n.t('calculator.unit_word');
-  const result = amount * rate;
-  document.getElementById('cur-result').value = isNaN(result) ? '' :
-    formatNumber(result) + ' ' + toCode;
+  const amount = parseFloat(at('cur-amount').value) || 0;
+  const rate = parseFloat(at('cur-rate').value) || 0;
+  const from = at('cur-from').value.toUpperCase() || at('cur-from').placeholder;
+  const to = at('cur-to').value.toUpperCase() || at('cur-to').placeholder;
+  at('cur-rate-line').textContent = i18n.t('calculator.rate_line', { from: from, to: to });
+  at('cur-result').value = formatNumber(amount * rate) + ' ' + to;
 }
 
 // ── Keyboard support ──
 
 document.addEventListener('keydown', function(e) {
-  // Only handle when in basic or scientific mode
-  if (currentMode !== 'basic' && currentMode !== 'scientific') return;
+  // The pad's keys, only while the pad shows; never a shortcut of the browser's.
+  if (currentMode !== 'arithmetic' || e.ctrlKey || e.metaKey || e.altKey) return;
 
   // Don't capture if user is in an input/textarea
   if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target.tagName === 'SELECT') return;
+  // Enter on a button other than a pad key presses that button (a past sum, Copy, a tab).
+  if (e.key === 'Enter' && e.target.closest('button, a') && !e.target.closest('.calc-key')) return;
 
   const key = e.key;
 
@@ -488,15 +463,10 @@ document.addEventListener('keydown', function(e) {
   }
 });
 
-// ── Utility ──
-
-function esc(s) {
-  return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-}
-
 // ── Init ──
 
 loadHistory();
 renderHistory();
 buildConverterUI();
 updateDisplay();
+doCurrConvert();
