@@ -326,12 +326,13 @@ mod tests {
         let levels = store
             .get::<humanity_systems::crafting::quality::QualityLevels>("quality_levels")
             .expect("the grades load");
-        let parts = goods.parts_price("hammer_0").expect("the game's trading post has no parts price for the hammer");
+        let made = goods.parts_price("hammer_0").expect("the game's trading post has no parts price for the hammer");
+        let by_hand = made.by_hand.expect("nobody makes the hammer by hand");
         let top = levels.levels.len() as u8;
         let master = goods.vendor_buy_price_graded("hammer_0", top, Some(levels)).expect("it buys a masterwork hammer");
         assert!(
-            (master as f64) < parts,
-            "a masterwork hammer fetches {master} at the loaded trading post, its parts cost {parts:.2} there"
+            (master as f64) < by_hand,
+            "a masterwork hammer fetches {master} at the loaded trading post, making one by hand costs {by_hand:.2} there"
         );
         assert!(goods.parts.len() >= 60, "only {} goods have a parts price", goods.parts.len());
     }

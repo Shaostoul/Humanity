@@ -287,7 +287,7 @@ pub(crate) fn run(state: &mut EngineState) {
                     category: g.category.clone(),
                     buy_price: goods.vendor_sell_price(&g.id).unwrap_or(1),
                     sell_price: goods.vendor_buy_price(&g.id).unwrap_or(0),
-                    parts_price: goods.parts_price(&g.id),
+                    making: goods.parts_price(&g.id),
                 })
                 .collect();
             list.sort_by(|a, b| {

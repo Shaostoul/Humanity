@@ -150,6 +150,7 @@ impl Default for HomesArea {
             home_history: Default::default(),
             targeted_control_panel: None,
             control_panel_prompt: String::new(),
+            makers: Vec::new(),
             home_acts: Default::default(),
             places: Vec::new(),
             homestead_design: None,
