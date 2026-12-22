@@ -150,7 +150,8 @@ test('every language file is listed by its own name, English first', () => {
     assert.ok(entry, f + ' is not listed');
     assert.strictEqual(entry.name, meta.language, f + ' by its own name');
   }
-  assert.deepStrictEqual(JSON.parse(JSON.stringify(ctx.i18n.languages())), JSON.parse(JSON.stringify(listed)), 'i18n.languages() hands the list on');
+  // Each by code and name; the list's `texts` (which longer files a language has) is the loader's own.
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(ctx.i18n.languages())), JSON.parse(JSON.stringify(listed.map((l) => ({ code: l.code, name: l.name })))), 'i18n.languages() hands the list on');
 });
 
 test('the guide opens on the language step; a tap uses the language and keeps it', async () => {

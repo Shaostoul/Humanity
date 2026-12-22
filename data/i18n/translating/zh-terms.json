@@ -404,6 +404,24 @@
     "shortcut (a file)": { "zh": "快捷方式" },
     "protected setup": { "zh": "保护模式" },
     "working load limit": { "zh": "工作载荷上限" },
-    "safe working load": { "zh": "安全工作负荷" }
+    "safe working load": { "zh": "安全工作负荷" },
+    "write down (the recovery phrase)": { "zh": "抄下来", "note": "never 写下来" },
+    "cloud (your own storage)": { "zh": "网盘", "note": "a person's own online storage; 云端 for the server's side" },
+    "key (what a passphrase is turned into)": { "zh": "钥匙", "note": "where the vault compares the passphrase to a key; 密钥 for a cryptographic key" },
+    "Input mode, Transmit mode (microphone)": { "zh": "麦克风模式" },
+    "quality, grade (of an item)": { "zh": "品质" },
+    "guest place": { "zh": "访客位置" },
+    "pack (left where you died)": { "zh": "包裹" },
+    "depends where you are": { "zh": "因地而异" },
+    "realistic (the mode)": { "zh": "写实", "note": "never 真实" },
+    "graphics memory": { "zh": "显存", "note": "内存 is the computer's own memory" },
+    "inner planets": { "zh": "内太阳系行星", "note": "内行星 can mean only Mercury and Venus" },
+    "outer planets": { "zh": "外太阳系行星" },
+    "wrong passphrase": { "zh": "口令错误" },
+    "theme token": { "zh": "主题变量" },
+    "design token": { "zh": "设计变量" },
+    "stream key": { "zh": "推流密钥" },
+    "piece (of a file)": { "zh": "分块", "note": "分片 is a piece of the recovery phrase" },
+    "glossary (in a guide)": { "zh": "术语表" }
   }
 }
