@@ -247,6 +247,54 @@ fn every_machine_in_a_shared_place_is_walked_to() {
     assert!(lost.is_empty(), "no walk reaches {} of {} machines: {lost:?}", lost.len(), shared.len());
 }
 
+/// WHERE A PERSON GOING ALONG A WAY HEADS: the next corner at least the reach away along it, so a corner
+/// passed by less than the reach is left behind; the lift's other end from inside its car; the way's
+/// end when nothing is that far; nowhere for no way. And what they are told of next: the ride after the
+/// walk they are on, the ride they are at, nothing on the last walk.
+///
+/// Seen red SEEN_RED_TURN
+#[test]
+fn a_person_going_along_a_way_heads_for_its_next_turn_and_hears_of_its_next_ride() {
+    let p = |x: f32, y: f32, z: f32| Vec3::new(x, y, z);
+    let line = [p(0.0, 0.0, 0.0), p(0.4, 0.0, 0.0), p(0.4, 0.0, 5.0), p(0.4, -18.0, 5.0), p(4.0, -18.0, 5.0)];
+    assert_eq!(next_turn(&line, 0.6), Some(line[2]), "past the corner 0.4 m on, to the one after it");
+    assert_eq!(next_turn(&line[2..], 0.6), Some(line[3]), "in the car, its other stop");
+    assert_eq!(next_turn(&line[..2], 0.6), Some(line[1]), "the end, nearer than the reach");
+    assert_eq!(next_turn(&[], 0.6), None);
+    let leg = |by| Leg { by, place: 0, floor: 0, up: false, length_m: 1.0, time_s: 1.0 };
+    let legs = [leg(By::Across), leg(By::Lift), leg(By::Across)];
+    assert_eq!((next_leg(&legs), next_leg(&legs[1..]), next_leg(&legs[2..]), next_leg(&[])), (Some(1), Some(0), None, None));
+}
+
+/// BETWEEN TWO FLOORS A PERSON GOES ON ALONG THE WAY THEY HAD: riding a lift down, the way starts at
+/// their feet and still leads to the lower stop and out; the turn they passed is gone; a metre and a
+/// half off it, it is not theirs any more and is left as it was. A way that comes back past itself is
+/// not cut short. And only on a floor do feet stand on one: in the house, at the pod's foot of the
+/// lift, not 5 m down its shaft, nor a stair's tread up.
+///
+/// Seen red SEEN_RED_ON
+#[test]
+fn between_two_floors_a_person_goes_on_along_the_way_they_had() {
+    let p = |x: f32, y: f32, z: f32| Vec3::new(x, y, z);
+    let way = vec![p(0.0, 0.0, 0.0), p(1.0, 0.0, 0.0), p(1.0, -18.0, 0.0), p(5.0, -18.0, 0.0)];
+    let mut line = way.clone();
+    assert!(go_on(&mut line, p(1.2, -7.0, 0.1)), "in the car, 7 m down");
+    assert_eq!(line, [p(1.0, -7.0, 0.0), way[2], way[3]]);
+    let mut off = way.clone();
+    assert!(!go_on(&mut off, p(1.0, 0.0, 1.5)) && off == way, "1.5 m off the way: {off:?}");
+    // Down one side of a wall and back up the other: beside its start, not near its end.
+    let mut back = vec![p(0.0, 0.0, 0.0), p(0.0, 0.0, 9.0), p(0.6, 0.0, 9.0), p(0.6, 0.0, 0.0)];
+    assert!(go_on(&mut back, p(0.4, 0.0, 1.0)));
+    assert_eq!(back.len(), 4, "still all of it ahead: {back:?}");
+
+    let ship = shipped();
+    let (ways, _) = Ways::build(&ship, &[], &[]);
+    let lift = lifts(&ship).into_iter().find(|l| l.key.0 == "pod-p1").expect("your pod's lift");
+    let (foot, door) = (lift.base, front_door(&ship));
+    assert!(ways.stands_on_a_floor(door) && ways.stands_on_a_floor(foot), "in the house and in the pod");
+    assert!(!ways.stands_on_a_floor(foot + Vec3::Y * 5.0) && !ways.stands_on_a_floor(door + Vec3::Y * 0.17), "in the shaft, and a tread up");
+}
+
 /// WHAT A REQUEST COSTS (a measurement, run by hand: `node scripts/lib-tests.js --crate
 /// humanity-ship route::tests::what_a_request_costs --ignored --nocapture`):
 /// the way from your front door to the Commons, and the one down your lift to your pod, on the shipped
@@ -287,6 +335,16 @@ fn what_a_request_costs() {
             eprintln!("to {to}, {what}: {:.2} ms median of {:?}", ms[2], ms.iter().map(|m| (m * 100.0).round() / 100.0).collect::<Vec<_>>());
         }
     }
+    // What the app adds to a request: the ship's levels (each time), and whether the ship and its
+    // machines are still what the ways were made from (once in every 40 steps guided).
+    let each = |what: &str, f: &mut dyn FnMut()| {
+        let mut ms: Vec<f64> = (0..5).map(|_| { let t = std::time::Instant::now(); f(); t.elapsed().as_secs_f64() * 1000.0 }).collect();
+        ms.sort_by(f64::total_cmp);
+        eprintln!("{what}: {:.3} ms median", ms[2]);
+    };
+    each("the ship's levels", &mut || drop(crate::levels::ship_levels(&ship)));
+    each("the ship's hash", &mut || drop(ship.ship_hash()));
+    each("its machines", &mut || drop(crate::finds::things_of(&household, &ship)));
     // Where it goes: the door report, every wall, the places' floors and open checks, the meshes.
     let time = |f: &mut dyn FnMut()| {
         let t = std::time::Instant::now();

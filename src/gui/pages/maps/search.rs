@@ -22,7 +22,7 @@ use humanity_ship::levels::ShipLevel;
 use humanity_ship::route::{By, Goal, Leg, Ways};
 use humanity_ship::ship_structure::ShipStructure;
 
-use crate::gui::state_types::{FindAboard, MapDirections, MapsState};
+use crate::gui::state_types::{FindAboard, Guide, GuideTo, MapDirections, MapsState};
 use crate::gui::theme::Theme;
 use crate::gui::widgets::{self, hint::Hint};
 use crate::gui::GuiState;
@@ -49,10 +49,17 @@ pub(super) fn shown(maps: &MapsState) -> bool {
     maps.me.as_ref().is_some_and(|m| m.aboard) && maps.view == MapView::System && !maps.diagram
 }
 
-/// The panel's rows: the box, then the results, or the find chosen and its Directions.
-fn rows(maps: &MapsState) -> f32 {
-    let f = &maps.find;
-    1.0 + match (&f.chosen, &f.directions) {
+/// Whether the panel says what the game guides you to: when it is not the find on the card, which says
+/// so on its own button.
+fn guide_shows(state: &GuiState) -> bool {
+    state.world.guide.as_ref().is_some_and(|g| !state.tools.maps.find.chosen.as_ref().is_some_and(|f| g.is_find(f)))
+}
+
+/// The panel's rows: the box, then the results, or the find chosen and its Directions, and what the
+/// game guides you to.
+fn rows(state: &GuiState) -> f32 {
+    let f = &state.tools.maps.find;
+    1.0 + if guide_shows(state) { 1.2 } else { 0.0 } + match (&f.chosen, &f.directions) {
         (Some(_), Some(MapDirections::Walk { legs, .. })) => 3.0 + legs.len() as f32 * 0.8,
         (Some(_), Some(MapDirections::Not(_))) => 5.0,
         (Some(_), None) => 2.0,
@@ -62,9 +69,9 @@ fn rows(maps: &MapsState) -> f32 {
 }
 
 /// The panel's rectangle this frame, when it shows (the names keep off it).
-pub(super) fn panel_rect(theme: &Theme, maps: &MapsState, canvas: Rect) -> Option<Rect> {
+pub(super) fn panel_rect(theme: &Theme, state: &GuiState, canvas: Rect) -> Option<Rect> {
     let w = PANEL_W.min(canvas.width() * 0.35 - 16.0).max(180.0);
-    shown(maps).then(|| Rect::from_min_size(canvas.min + Vec2::new(8.0, PANEL_TOP), Vec2::new(w, rows(maps) * ROW_H + theme.spacing_sm * 2.0)))
+    shown(&state.tools.maps).then(|| Rect::from_min_size(canvas.min + Vec2::new(8.0, PANEL_TOP), Vec2::new(w, rows(state) * ROW_H + theme.spacing_sm * 2.0)))
 }
 
 /// A distance as a person reads it: metres to a kilometre, then kilometres to one place, a half
@@ -120,14 +127,26 @@ pub fn leg_words(ship: &ShipStructure, ways: &Ways, levels: &[ShipLevel], leg: &
 /// ship's (kept while it stands: `refresh_ways`). The ways are left as they were found, but for the
 /// navigation meshes the walk built, which are the ship's.
 pub fn directions(ship: &ShipStructure, ways: &mut Ways, from: Vec3, find: &Find) -> MapDirections {
-    let Some((place, at)) = find.goal.clone() else { return MapDirections::Not("maps.find.below") };
+    match find.goal.clone() {
+        Some((place, at)) => way_to(ship, ways, from, Some(place), at, find.whole_place),
+        None => MapDirections::Not("maps.find.below"),
+    }
+}
+
+/// The way from `from` to the point `at` in `place` (as `door_points` names it; None for the one `at`
+/// stands in), or to anywhere in that place with `whole_place`: Directions and Guide me both ask here.
+pub(crate) fn way_to(ship: &ShipStructure, ways: &mut Ways, from: Vec3, place: Option<String>, at: Vec3, whole_place: bool) -> MapDirections {
     let Some(here) = ways.place_near(from, NEAR_M) else { return MapDirections::Not("maps.find.not_on_deck") };
-    let Some(there) = ways.place_index(&place) else { return MapDirections::Not("maps.find.no_way") };
-    if find.whole_place && there == here {
+    let there = match &place {
+        Some(id) => ways.place_index(id),
+        None => ways.place_near(at, NEAR_M),
+    };
+    let Some(there) = there else { return MapDirections::Not("maps.find.no_way") };
+    if whole_place && there == here {
         return MapDirections::Not("maps.find.arrived");
     }
     let mark = ways.mark();
-    let goal = if find.whole_place { Goal::Place(there) } else { Goal::Node(ways.add_point(there, at)) };
+    let goal = if whole_place { Goal::Place(there) } else { Goal::Node(ways.add_point(there, at)) };
     let you = ways.add_point(here, from);
     let route = ways.route(you, goal);
     ways.rewind(mark);
@@ -146,7 +165,7 @@ pub fn directions(ship: &ShipStructure, ways: &mut Ways, from: Vec3, find: &Find
                     words
                 })
                 .collect();
-            MapDirections::Walk { legs, rides: r.rides(), line: r.line.iter().map(|p| (*p, level(p))).collect(), length_m: r.length_m, time_s: r.time_s }
+            MapDirections::Walk { legs, next: humanity_ship::route::next_leg(&r.legs), rides: r.rides(), line: r.line.iter().map(|p| (*p, level(p))).collect(), length_m: r.length_m, time_s: r.time_s }
         }
         None => MapDirections::Not("maps.find.no_way"),
     }
@@ -185,7 +204,7 @@ fn refresh_list(state: &mut GuiState) {
 /// The ship's ways (`humanity_ship::route`), for the ship and the machines as they stand: kept while
 /// they do, with the navigation meshes the walks so far have built, unless the Dev page's "turn off
 /// all reuse" is on, when they are built again for every request (the reuse rule).
-fn refresh_ways(state: &mut GuiState) {
+pub(crate) fn refresh_ways(state: &mut GuiState) {
     let Some(ship) = state.build.ship_structure.as_ref() else {
         state.tools.maps.find.ways = None;
         return;
@@ -246,7 +265,7 @@ pub fn search(state: &mut GuiState) {
 
 /// THE PANEL: the Find box, then what it found, or the find chosen with its Directions and Clear.
 pub(super) fn draw_panel(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, canvas: Rect) {
-    let Some(rect) = panel_rect(theme, &state.tools.maps, canvas) else { return };
+    let Some(rect) = panel_rect(theme, state, canvas) else { return };
     ui.painter().rect(rect, theme.border_radius, theme.bg_panel().gamma_multiply(0.92), Stroke::new(theme.border_width, theme.border()), egui::StrokeKind::Inside);
     let mut child = ui.new_child(egui::UiBuilder::new().max_rect(rect.shrink(theme.spacing_sm)).layout(egui::Layout::top_down(egui::Align::Min)));
     child.set_clip_rect(rect);
@@ -259,6 +278,9 @@ pub(super) fn draw_panel(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState,
             .hint("maps.find.box_hint");
         typed = field.changed();
     });
+    if guide_shows(state) {
+        crate::gui::talk::card::draw_guide(&mut child, theme, state);
+    }
     if typed {
         state.tools.maps.find.chosen = None;
         state.tools.maps.find.directions = None;
@@ -306,9 +328,24 @@ fn draw_directions(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, find:
             ui.add(egui::Label::new(RichText::new(t(key)).size(theme.font_size_small).color(theme.text_secondary())).wrap());
         }
     }
-    if widgets::Button::secondary(t("maps.find.clear")).hint("maps.find.clear_hint").show(ui, theme) {
-        clear(&mut state.tools.maps);
-    }
+    ui.horizontal(|ui| {
+        if state.world.guide.as_ref().is_some_and(|g| g.is_find(find)) {
+            if widgets::Button::secondary(t("talk.guide_clear")).hint("talk.guide_clear_hint").show(ui, theme) {
+                state.world.guide = None;
+            }
+        } else if matches!(dirs, MapDirections::Walk { .. }) && widgets::Button::primary(t("maps.find.guide")).hint("maps.find.guide_hint").show(ui, theme) {
+            guide_me(state, find);
+        }
+        if widgets::Button::secondary(t("maps.find.clear")).hint("maps.find.clear_hint").show(ui, theme) {
+            clear(&mut state.tools.maps);
+        }
+    });
+}
+
+/// GUIDE ME: into the world, led to `find` (engine/guide.rs), in place of whatever led you before.
+pub(crate) fn guide_me(state: &mut GuiState, find: &Find) {
+    state.world.guide = Some(Guide::to(GuideTo::Find(find.clone()), find.name.clone()));
+    state.enter_world();
 }
 
 /// THE ROUTE on the decks, from where you stood to the find, and a pin where the find is. The part of

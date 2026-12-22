@@ -961,9 +961,9 @@ working before the next:
 2. **The other levels (BUILT 2026-12-22, below).** The lifts and stairs become legs of a route: your home's lift down to your
    pod, upstairs in a two-storey home, the shared places' lifts. Directions then reach your pod's
    things and stores, and give a lift ride's time.
-3. **Guide me.** The destination goes in `target_markers`, so the HUD points the way in the world,
-   and the route is worked out again as you walk. Proof: the plan's rig walk that follows the
-   marker from the front door and arrives at the Commons.
+3. **Guide me (BUILT 2026-12-22, below).** The HUD points the way in the world, and the route is
+   worked out again as you walk. Proof: a walk that only follows the marker, from the front door to
+   the Commons.
 4. **People.** Crew with lives, the captain first, once the fleet-design lane has them, and the
    players who share their presence (section 7, decision 7). Find lists each by name, and
    Directions walk to where they are now.
@@ -1079,6 +1079,37 @@ working before the next:
   home's navigation mesh, where rung 1 measured 16 ms on a quieter PC without the household; every
   later one 0.04 ms. The website's file is 155 KB (19 KB as sent), since each of your things joins
   every other on its floor.
+
+**Rung 3, as built (2026-12-22).**
+
+- **One guide** (`GuiState.world.guide`, `Guide` in `src/gui/state_types/maps.rs`), set two ways: the
+  **Guide me** button on the Map's Directions card, which takes you into the world, and a crew
+  member's "Show me the way", which had a marker of its own until now. The newest replaces the last.
+  Either is stopped by "Stop showing the way", on the card, in the Map's Find panel and on a crew
+  member's card. When you arrive it ends and a notice says "You are there".
+- **The ring stands on the next turn, not on the place** (`src/engine/guide.rs`, once a step of the
+  world). The plan put the destination itself in `target_markers`; across a ship of walls that
+  points through them. The ring is on the first corner of the way at least 0.6 m along it
+  (`route::next_turn`), always in a clear straight line from you, with the name of where it leads and
+  the metres left on foot. Under it, what comes next: "Next: Lift down to Your home pod, 18 s"
+  (`route::next_leg`). In a lift's car the ring is at the other stop, and the room card already says
+  which keys send the car. The way also lies on the floor as a thin accent line, hidden by walls.
+- **Worked out again as you walk**: at every step of 0.25 m, from your feet, over the ways Directions
+  use (`search::way_to`). So leaving the way finds a new one, and a turn is never behind you. On a
+  stair or in a moving car, where a fresh way would lead back to where the climb began, you go on
+  along the one you had (`Ways::stands_on_a_floor`, `route::go_on`). Where no way runs (outdoors, or a
+  place no door reaches), the ring stands on the place itself, as the crew's marker always did.
+- **The website** has no Guide me: it has no world to walk in. Its Directions are the same.
+- **Proof:** the headless walk's three guided legs (`scripts/lib/cell-walk.js`, the `guide` step of
+  `src/engine/sim_walk.rs`), run by GitHub on every push. The body only ever faces the ring and
+  walks at it, and presses the lift's key when the ring is over or under it: from your front door
+  to the Commons, down your lift to the pod's workbench, and back up to your home.
+  GUIDED_FIGURES Also `route_tests.rs`
+  (`a_person_going_along_a_way_heads_for_its_next_turn_and_hears_of_its_next_ride`,
+  `between_two_floors_a_person_goes_on_along_the_way_they_had`), `search_tests.rs`
+  (`guide_me_leads_into_the_world_and_one_button_stops_it`) and `hud.rs`
+  (`the_guide_marks_the_next_turn_and_says_what_comes_next`).
+- **Cost** (GUIDED_COST): nothing while you stand still or nothing guides you.
 
 ### Increment 5: every body a real globe
 

@@ -27,8 +27,11 @@ test("the route fits the cell homestead and its pod as built", () => {
   const legs = CW.routeLegs(plan);
   assert.deepStrictEqual(
     legs.map((l) => l.id),
-    ["in_at_the_front_door", "wall", "jump_under_roof", "jump_open", "lift_call", "lift_down", "lift_out_in_the_pod", "pod_to_the_stores", "pod_back_to_the_lift", "lift_up", "lift_out_at_home"]
+    ["in_at_the_front_door", "wall", "jump_under_roof", "jump_open", "lift_call", "lift_down", "lift_out_in_the_pod", "pod_to_the_stores", "pod_back_to_the_lift", "lift_up", "lift_out_at_home", "guided_to_the_commons", "guided_down_to_the_pod", "guided_back_up"]
   );
+  // Every place the guide leads to is one Find finds (data/maps/ship_find.json, written by its own test).
+  const finds = new Set(JSON.parse(require("fs").readFileSync(path.join(REPO, "data/maps/ship_find.json"), "utf8")).finds.map((f) => f.id));
+  for (const s of legs.flatMap((l) => l.steps).filter((x) => x.do === "guide")) assert.ok(finds.has(s.to), `Find has no ${s.to}`);
   for (const l of legs.filter((x) => x.wall)) assert.ok(l.wall.a && l.wall.b, `${l.id}'s wall line has no ends`);
 });
 

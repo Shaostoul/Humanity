@@ -167,7 +167,11 @@ fn act(state: &mut GuiState, action: &Action) {
             state.acting.vendor_open = true;
             close_card(state);
         }
-        Action::PointWay(id) => state.world_people.talk.show_way(id),
+        Action::PointWay(id) => {
+            if let Some(guide) = state.world_people.talk.show_way(id) {
+                state.world.guide = Some(guide);
+            }
+        }
     }
 }
 
@@ -330,15 +334,19 @@ fn draw_choices(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) -> bool 
             });
         }
     }
-    if let Some(g) = state.world_people.talk.guide.clone() {
-        ui.horizontal_wrapped(|ui| {
-            ui.label(RichText::new(tf("talk.guide_on", &[("place", &g.label)])).size(theme.font_size_small).color(theme.text_muted()));
-            if Button::secondary(t("talk.guide_clear")).hint("talk.guide_clear_hint").show(ui, theme) {
-                state.world_people.talk.guide = None;
-            }
-        });
-    }
+    draw_guide(ui, theme, state);
     close
+}
+
+/// What the game guides you to now, and the button that stops it: on this card and in the Map's Find.
+pub fn draw_guide(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
+    let Some(label) = state.world.guide.as_ref().map(|g| g.label.clone()) else { return };
+    ui.horizontal_wrapped(|ui| {
+        ui.label(RichText::new(tf("talk.guide_on", &[("place", &label)])).size(theme.font_size_small).color(theme.text_muted()));
+        if Button::secondary(t("talk.guide_clear")).hint("talk.guide_clear_hint").show(ui, theme) {
+            state.world.guide = None;
+        }
+    });
 }
 
 fn back(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {

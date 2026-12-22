@@ -405,6 +405,15 @@ impl Ways {
         (0..self.places.len()).filter(|&i| self.places[i].holds(p)).min_by(|&a, &b| self.places[a].area().total_cmp(&self.places[b].area()))
     }
 
+    /// Whether feet at `p` stand on a floor of the place they are in, not on a stair, in a lift's moving
+    /// car or in the air: where a way can be asked for afresh.
+    pub fn stands_on_a_floor(&self, p: Vec3) -> bool {
+        self.place_at(p).is_some_and(|i| {
+            let place = &self.places[i];
+            (place.floors[place.floor_at(p.y)].y - p.y).abs() <= STANDS_M
+        })
+    }
+
     /// The place `p` stands in, or else the nearest within `reach` metres across the floor of its
     /// level: a person in a doorway between two places (a plot's 1 m door corridor) is at one of them.
     pub fn place_near(&self, p: Vec3, reach: f32) -> Option<usize> {
@@ -575,6 +584,64 @@ impl Ways {
         Some(Route { length_m, time_s: time[end], line, legs })
     }
 }
+
+/// How far a person may be from a way and still be on it, metres (`go_on`): anywhere in a lift's car.
+const OFF_WAY_M: f32 = 1.0;
+/// How far ahead along a way `go_on` looks for where a person now is, metres, so a way that comes back
+/// past itself is not cut short.
+const LOOK_AHEAD_M: f32 = 2.0;
+
+/// Take the part of `line` a person whose feet are at `feet` has passed off its start, for someone going
+/// along it between two floors (on a stair, in a lift's moving car), where no way can be asked for
+/// afresh. False, with the line as it was, when they are not on it.
+pub fn go_on(line: &mut Vec<Vec3>, feet: Vec3) -> bool {
+    let mut gone = 0.0;
+    let mut nearest: Option<(f32, usize, Vec3)> = None;
+    for (i, w) in line.windows(2).enumerate() {
+        if gone > LOOK_AHEAD_M {
+            break;
+        }
+        let along = w[1] - w[0];
+        let p = w[0] + along * ((feet - w[0]).dot(along) / along.length_squared().max(1e-9)).clamp(0.0, 1.0);
+        let d2 = p.distance_squared(feet);
+        if nearest.is_none_or(|n| d2 < n.0) {
+            nearest = Some((d2, i, p));
+        }
+        gone += along.length();
+    }
+    match nearest {
+        Some((d2, i, p)) if d2 <= OFF_WAY_M * OFF_WAY_M => {
+            line.splice(..=i, [p]);
+            true
+        }
+        _ => false,
+    }
+}
+
+/// Where a person going along `line` heads now (Guide me, rung 3): its first corner at least `reach`
+/// metres along it, else its end. A line is straight and clear to walk between its corners, so walking
+/// at this one never meets a wall, and passing a corner by `reach` moves it on to the next. A lift's
+/// far end is the corner after its near one. None for no line.
+pub fn next_turn(line: &[Vec3], reach: f32) -> Option<Vec3> {
+    let mut gone = 0.0;
+    line.windows(2)
+        .find_map(|w| {
+            gone += w[0].distance(w[1]);
+            (gone >= reach).then_some(w[1])
+        })
+        .or(line.last().copied())
+}
+
+/// The leg a person going along `legs` is told of next: the ride or climb they are at, else the one
+/// after the walk they are on. None on the last walk.
+pub fn next_leg(legs: &[Leg]) -> Option<usize> {
+    let i = usize::from(legs.first()?.by == By::Across);
+    (i < legs.len()).then_some(i)
+}
+
+/// How far over or under a floor feet still stand on it, metres (`Ways::stands_on_a_floor`): less than a
+/// stair's lowest tread.
+const STANDS_M: f32 = 0.1;
 
 /// A node in Dijkstra's open set, the soonest reached first.
 #[derive(Clone, Copy, PartialEq)]

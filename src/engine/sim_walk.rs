@@ -67,6 +67,9 @@ enum RouteStep {
     Walk { to: Vec<[f32; 2]> },
     Hold { keys: String, s: f32, after: f32 },
     FaceMid { a: [f32; 2], b: [f32; 2] },
+    /// "Guide me" to the find `to` (its id), walked by heading only for the guide's ring, for at most
+    /// `s` seconds.
+    Guide { to: String, s: f32 },
 }
 
 /// One leg walked: what the body did, in home metres.
@@ -219,6 +222,63 @@ impl Walk {
         }
     }
 
+    /// GUIDE ME, FOLLOWED BLIND (Maps increment 4, rung 3): "Guide me" pressed for the find `to`, then the body only ever faces the guide's ring and walks at it, and where the
+    /// ring is over or under it (it stands in a lift's car) presses the lift's key. The guide must end
+    /// within `s` seconds with the body where the find is, by the find's own place and point.
+    fn follow_guide(&mut self, to: &str, s: f32, leg: &mut LegReport) -> Result<(), String> {
+        use crate::gui::pages::maps::search;
+        let gs = &mut self.state.gui_state;
+        search::search(gs);
+        let find = gs.tools.maps.find.list.iter().find(|f| f.id == to).cloned().ok_or_else(|| format!("Find lists no {to:?}"))?;
+        let (place, at) = find.goal.clone().ok_or_else(|| format!("no way leads to {}", find.name))?;
+        search::guide_me(gs, &find);
+        let forward = [GameAction::MoveForward];
+        let mut until_press = 0.0;
+        for _ in 0..(s / STEP_S) as u32 {
+            let before = self.here();
+            self.step();
+            self.record(leg, before, None);
+            let h = self.here();
+            let Some(guide) = self.state.gui_state.world.guide.clone() else {
+                self.keys(&forward, false);
+                self.run_for(AFTER_S, leg, None);
+                return self.is_at(&find, &place, at);
+            };
+            let Some((ring, _)) = guide.mark else { return Err(format!("the guide to {} shows no ring", find.name)) };
+            let r = ring - self.origin;
+            let across = ((r.x - h[0]).powi(2) + (r.z - h[2]).powi(2)).sqrt();
+            if across > ARRIVE_M {
+                self.state.camera.yaw = yaw_to([h[0], h[2]], [r.x, r.z]);
+            }
+            self.keys(&forward, across > ARRIVE_M);
+            until_press -= STEP_S;
+            let lift_key = [if r.y > h[1] { GameAction::Jump } else { GameAction::Sprint }];
+            let press = across <= ARRIVE_M && (r.y - h[1]).abs() > self.eye && until_press <= 0.0;
+            self.keys(&lift_key, press);
+            if press {
+                until_press = 1.0;
+            }
+        }
+        self.keys(&[GameAction::MoveForward, GameAction::Jump, GameAction::Sprint], false);
+        let (h, guide) = (self.here(), self.state.gui_state.world.guide.take());
+        Err(format!("still at ({:.2}, {:.2}, {:.2}) {s} s on, led to {}: {:?}", h[0], h[1], h[2], find.name, guide.map(|g| (g.mark, g.way))))
+    }
+
+    /// Whether the body stands where `find` is: in its place's box, for a find that is a whole place, else
+    /// on its floor and near its point: as near as the guide ends (2 m) past the floor beside it (`SNAP_M`).
+    fn is_at(&self, find: &humanity_ship::finds::Find, place: &str, at: Vec3) -> Result<(), String> {
+        let ship = self.state.gui_state.build.ship_structure.as_ref().ok_or("no ship")?;
+        let eye = self.state.home_frame().to_home(self.state.camera.position);
+        let there = if find.whole_place {
+            let report = humanity_ship::door_points::door_points(ship);
+            let p = report.places.iter().find(|p| p.id == place).ok_or_else(|| format!("no place {place}"))?;
+            (0..3).all(|k| eye[k] >= p.min[k] - 0.5 && eye[k] <= p.max[k] + 0.5)
+        } else {
+            glam::Vec2::new(eye.x - at.x, eye.z - at.z).length() <= 2.0 + humanity_ship::route::SNAP_M && (eye.y - self.eye - at.y).abs() < 0.5
+        };
+        if there { Ok(()) } else { Err(format!("the guide ended at {eye:?}, not at {} ({at:?} in {place})", find.name)) }
+    }
+
     fn walk_leg(&mut self, rl: &RouteLeg) -> LegReport {
         if let Some(p) = rl.place {
             self.place(p, rl.floor, rl.yaw);
@@ -230,6 +290,7 @@ impl Walk {
         for st in &rl.steps {
             let done = match st {
                 RouteStep::Walk { to } => self.walk_route(to, &mut leg),
+                RouteStep::Guide { to, s } => self.follow_guide(to, *s, &mut leg),
                 RouteStep::Hold { keys, s, after } => match crate::engine::rig_walk::parse_keys(keys) {
                     Some(k) => {
                         self.hold(&k, *s, *after, &mut leg, rl.wall);
