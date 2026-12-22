@@ -1023,7 +1023,8 @@ later studies found no clear effect.
 
 ### 12.7 What the player sees, and where
 
-Folded into **Ship status**, never a new page. The page's lane draws it; this module publishes one
+On **Colony**, never a new page (corrected 2026-12-22: this said Ship status, which was folded into Your
+home on 2026-12-18). The page's lane draws it; this module publishes one
 struct, `ShipAirStatus`, for the ring the player lives on:
 
 - CO2 now, with the day's low and high; oxygen; humidity; methane;
@@ -1063,15 +1064,16 @@ roof since 2026-12-19 (BUG-566). So:
 | a, **built 2026-12-22** | The ring's air as a balance: `crates/humanity-systems/src/ship_air.rs`, `data/ship/air.ron`, reusing `life_support::relax` | carbon adds up; steady for a year with nothing wrong; the table in 12.1 comes out of the code (`ship_air_tests.rs`), and a second program written apart from it gives the same numbers |
 | b, **built 2026-12-22** | Animals breathe: the home's own hens into the home's air, then the ring's herds by count | carbon out stays under carbon eaten (24% for the goat to 71% for the hen); three hens add 336 g a day to a home's air; losing all of the ring's hens takes about 18 ppm off its average |
 | c | The ship's shared places, gardens and grass read the ring's air; the house airs into it; the relay holds the shared copy | a person in the Commons breathes the ring's figure; two players agree |
-| d | The figures on Ship status | with the lane that owns the page |
+| d | The figures on Colony | with the lane that owns the page |
 | e | Failures that move it: lamps, condensers, a crop, a herd, and a hole in the hull, which needs the air's own pressure kept as a stock | each runs to the times in 12.1 |
 
-**Two questions only the operator can answer** (rungs a to c do not wait on them):
+**Two questions were the operator's, and he answered both on 2026-12-22:**
 
-1. **Herds**: sheep and goats on the parks' grass first, cattle later on their own pasture?
-   Recommended.
-2. **Failures**: may the ship's air ever fail on its own, or only when something causes it (a story,
-   damage, an admin)? Recommended: only with a cause, because on a server it happens to everyone.
+1. **Herds.** "Maybe we should grid the drum and assign sections to various animals? What livestock animals
+   can share a living area and which can't?" So animals live in sections by kind: a plan of its own, with
+   the 500 sheep and goats a ring of 12.4 as its first size.
+2. **Failures.** The air fails only from a cause, never by itself, and the ship is designed to seal:
+   section 13.
 
 ### 12.11 Sources, all read 2026-12-21
 
@@ -1093,3 +1095,244 @@ roof since 2026-12-19 (BUG-566). So:
   https://ideas.repec.org/a/nat/nature/v411y2001i6839d10.1038_35081058.html
 - Carvalhais et al. 2014, Nature 514:213-217 (abstract, as a search result quoted it):
   https://ideas.repec.org/a/nat/nature/v514y2014i7521d10.1038_nature13731.html
+
+## 13. When the ship is holed: sealing (the plan, 2026-12-22)
+
+**Status: a plan; nothing here is built.** The operator, 2026-12-22, settling 12.10's second question
+(the air fails only from a cause): "I guess we should plan for that in the ship design. Like shutters
+or something that can seal the area in the event of decompression? An alien invasion is an event
+that'll happen. Including of infinite different alien species. From techy to animalistic to demons to
+whatever else we can dream up."
+
+The invasions have their own plan ([alien-invasions.md](alien-invasions.md)). This section says what
+the ship does when something makes a hole. Every sum is in
+[2026-12-22-ship-sealing](../reference/research/2026-12-22-ship-sealing/README.md).
+
+### 13.1 The answer in short
+
+1. **A ring is so big that a hole in it is a repair job.** A 1 m2 hole takes 75 days to thin its air
+   to a 3,000 m mountain's. Only a hole about 117 m across would do it in ten minutes.
+2. **So a holed hall is left open, not shut.** Open, the ring's own air feeds it for days and the
+   people inside walk away. Shut, a hangar with a 16 m2 hole has thin air in 8 seconds.
+3. **Shutting a hall airtight would also bring the homes down on it.** The deck under the homes
+   carries 31 kN on each square metre. With the ring's air above it and none below, the air alone
+   adds 101. So the deck gets flaps that open by themselves and let the ring's air down.
+4. **Shutters still have work to do:** they stop smoke, fire and intruders. They need not be airtight
+   or fast.
+5. **Airtight doors belong where the room is small:** the craft locks, a refuge at the foot of every
+   home's lift, and the disc, which has no ring of air to lean on.
+
+### 13.2 How long each space lasts
+
+Time to three pressures, with nobody patching. The same three numbers work for any space:
+
+| Pressure | Like standing at | What it does to a person |
+|---|---|---|
+| 70 kPa | 3,000 m (10,000 ft) | short of breath; no danger for hours |
+| 37.6 kPa | 7,600 m (25,000 ft) | 1.5 to 3.5 minutes of clear thinking after a fast drop |
+| 18.8 kPa | 12,200 m (40,000 ft) | 7 to 10 seconds of it |
+
+| Space | Hole 0.01 m2 (a fist) | 1 m2 (a hatch) | 16 m2 (4 x 4 m) | 100 m2 (a craft through the hull) |
+|---|---|---|---|---|
+| The ring, 2.09 billion m3 | 20 years | 75 days | 4.7 days | 18 hours |
+| One hangar hall, right round, 10.3 million m3 | 37 days | 9 hours | 33 minutes | 5 minutes |
+| One 228 m block of a hall, shut | 14 hours | 8.4 minutes | 32 s | 5 s |
+| One 55 x 55 m hangar, shut | 3.4 hours | 2 minutes | 8 s | 1 s |
+| A home's pod, shut, 192 m3 | 60 s | under 1 s | at once | at once |
+
+These are to 70 kPa. For any space, the seconds are **0.0031 x volume / hole** to 70 kPa and
+**0.0083 x volume / hole** to 37.6 kPa (m3 and m2).
+
+**What can make a hole.** The hull is 592 mm of steel, which no hand weapon or small stone goes
+through. That leaves a craft or a big charge, a worn seal, a roof pane, and the ship's own doors:
+
+- **A lost 2 x 2 m roof pane** takes 19 days to thin the ring. On the grass 54 m below nobody would
+  feel it. On the roof's walk it blows 34 m/s at 1.5 m away and 3 m/s at 5 m, so roof crews clip on.
+- **The biggest hole on the ship is a craft lock with both doors open:** 45 x 35 m. The wind along
+  the hall would be 131 m/s, and the ring would thin in about 70 minutes. Section 13.4 makes it
+  impossible to open.
+
+### 13.3 Why a holed hall stays open
+
+**The ring's air feeds it.** Air comes in through openings from the ring, and the pressure in the hall
+only has to be a little lower to draw it:
+
+| Openings, against the hole's size | The hall sits below the ring by | Like climbing |
+|---|---|---|
+| 2.2 times | 5 kPa | 410 m |
+| 5 times | 1 kPa | 80 m |
+| 10 times | 0.24 kPa | 20 m |
+
+**The wind is only bad beside the hole.** Past 15 m/s (a near gale, "inconvenience felt when walking
+against the wind") lies only what is within:
+
+| Hole | 15 m/s or more within | Along the open hall |
+|---|---|---|
+| 1 m2 | 1 m | nothing to feel |
+| 16 m2 | 4.5 m | 1.3 m/s, barely felt |
+| 100 m2 | 11 m | 8 m/s, a fresh breeze |
+
+**The deck cannot take it shut.** This has happened. In 1972 and 1974 two DC-10 airliners lost a cargo
+door. The hold lost its air, the cabin above kept its own, and the floor between them broke, the second time at a
+difference of 36 kPa. On the first plane, "Only the rearmost portion of the cabin lacked these holes, and it
+was that portion that failed". Makers were then ordered "to strengthen the structure or install vent
+flaps". Our deck is that floor, 55 m wide between its columns, with homes on it.
+
+**So the deck gets flaps (proposed):**
+
+- one flap of 0.5 x 0.5 m by each home's lift, under a street grating, 473 over each hall;
+- each held shut by a spring and pushed open by the air at 2 kPa. It needs no power and no signal,
+  and opens downward only, so smoke below never comes up;
+- together 118 m2 a hall, which holds the difference under 5 kPa for a hole of up to 54 m2. With the
+  hall's three helix ramps open too it is 187 m2, and a 100 m2 hole costs 7 kPa;
+- 5 kPa is 16% more than the deck carries, and 1.4 t on a lift door. The deck and the lift doors are
+  designed for that much (the structural solver confirms it).
+
+### 13.4 The layers
+
+| Layer | What shuts | How fast, and on what power | Someone in the doorway | Getting through after |
+|---|---|---|---|---|
+| **The house** | its windows and vents, against smoke and gas. Its walls cannot hold a vacuum, and need not: it stands inside the ring | by hand, or the vent fan's own flap | nothing heavy moves | open it |
+| **The refuge** (new): a steel room of 25 m3 at the foot of each home's lift. It is also the storm refuge of master plan 1.16 | one door that opens inward | by hand, a few seconds | they hold the handle | a small valve beside the door evens the pressure first |
+| **The hall and the works strip** | the fire walls' shutters (home-grid.md 12.5), and a steel shutter across the hall every 228 m, for smoke and intruders. Not airtight | a warning of 5 to 10 s, then 20 to 40 s, as a ship's doors; a stored charge or falling weight for three moves | a safety edge stops and lifts it once | a small door in every shutter |
+| **The craft locks** | two doors, each lifting **inward** | minutes, on tanks and pumps | the chamber is searched before it is emptied | the lock's own cycle |
+| **The ring** | its edge walls and its roof, always shut | nothing moves | | the way to the other ring goes through a lock |
+| **The disc, the hub, the still homes** | airtight doors between every part, as on a ship | small rooms keep their doors **shut** and open them only to let someone by | the same warning and edge | two ways out of every part |
+
+**Why no walls across the homes' level.** A wall across topside, 54.5 m high, would have to hold 5.5 MN
+on each metre, as the ring's edge walls do. It would cut the land and the view for good, to help only
+against a hole over 100 m across. Against that, everyone has a refuge one lift ride below.
+
+**The craft lock cannot open the wrong way.** Both doors lift inward, toward the air they hold back. One
+atmosphere presses 16,000 tonnes onto a door that size. No motor, and no intruder, lifts it before the
+chamber's air is evened out.
+
+**The refuge is a lifeboat.** 25 m3 holds one person for about 42 hours before the air reaches the 3%
+carbon dioxide submarine crews have lived in, with a headache after 5. About 15 kg of canisters that take
+up carbon dioxide and 10 kg of oxygen make it a week for two. It stands under 4.27 t/m2 of deck and over 4.65 of
+hull, which is what a solar storm needs. The home's pod (8 x 8 m, concrete, a roller door) cannot be made
+airtight cheaply, so the refuge is its own steel room. One atmosphere is the push of 10 m of water: any
+shipyard's bulkhead.
+
+**The disc is the place where doors matter most.** Its rooms are small and nothing feeds them. Any part
+that a 1 m2 hole would empty to 37.6 kPa inside a minute (under about 7,200 m3) keeps its doors shut,
+because no door wins that race.
+
+### 13.5 Rules every airtight door keeps
+
+1. **It opens toward the air it holds,** so the pressure shuts it. The price is that a rise in pressure
+   inside also holds it shut, which is how the crew of Apollo 1 were trapped by a fire. So every one has
+   rule 2, and no refuge holds anything that burns.
+2. **A hand valve on each side** evens the pressure, and a gauge shows the difference from both sides
+   (NASA's standard asks for both).
+3. **One person can work it by hand, without tools, from either side,** within 60 seconds.
+4. **A window,** so you see what is beyond before you open it.
+5. **Nothing runs through a doorway.** In 1997 the crew of Mir had to clear cables out of a hatch before
+   they could shut off a holed module. Lines cross a wall in sealed fittings.
+6. **It shuts without the ship's power,** and says so first in light, sound and words.
+7. **It never opens on a command alone** while the two sides differ.
+
+### 13.6 Mending it
+
+**The air holds the patch on.** A plate laid over a hole from inside is pressed down harder than any bolts
+would:
+
+| Hole | Steel plate | Weighs | Held down by | Who |
+|---|---|---|---|---|
+| 0.1 x 0.1 m | 1.3 mm | 1 kg | 0.1 t | anyone, from a box on the wall |
+| 0.5 x 0.5 m | 7 mm | 25 kg | 2.6 t | two people |
+| 1 x 1 m | 13 mm | 150 kg | 10 t | a pallet truck; stand clear, it slams |
+| 4 x 4 m | 53 mm | 7.3 t | 165 t | a craft tug or the hall's crane |
+
+**What a hole costs is air.** It is gone for good:
+
+| Hole, and how long it is open | Air lost |
+|---|---|
+| 0.01 m2, a day | 124 t |
+| 1 m2, an hour | 517 t |
+| 1 m2, a day | 12,400 t, half a percent of the ring |
+| 16 m2, an hour | 8,300 t |
+
+**No plan holds spare air for a ring yet.** One percent of a ring's air is 25,000 t, about 29,000 m3 as
+liquid nitrogen and oxygen. That would fill one 47 x 47 m tank room on the underside. It needs a place
+in the ship's volumes.
+
+### 13.7 Against intruders, and what the invasion plan can use
+
+A shutter across a hall is a wall in the way, 20 to 40 s to close. A person can shut it, crank it by hand,
+or weld it. It takes minutes to cut (that plan's to set).
+
+**A hall under homes cannot be emptied on purpose** to stop an attacker: the deck would not hold (13.3).
+What can be emptied is anything already built for it: a craft lock (20,000 m3), and the disc's parts.
+Draw them into a lock and pump it down.
+
+Answers to what [alien-invasions.md](alien-invasions.md) section 9 asks:
+
+- **Which doors shut themselves:** the shutters, on smoke, on an alarm or by hand. Flaps in the deck open
+  themselves. Refuges and disc doors are shut by people, or already shut.
+- **How long a shut part lasts:** 13.2's two sums. A hall, shuttered or not, lasts as long as the ring,
+  because the deck's flaps feed it.
+- **A part's state,** 8 bytes: which part (2), its state (1: open, shut, held, lost), who may open it
+  (1), the hole's size (2) and its pressure (2). Sent when it changes, never every tick.
+- **Out of a shut part:** the small door in every shutter, and the protected stairs.
+- **The first 8 seconds of a 16 m2 hole:** nobody has to be anywhere. The hangar stays open; walk 10 m
+  from the hole and the wind is a breeze.
+- **The storm refuge is its own sealed part,** one at the foot of each home's lift. An attack from
+  outside comes up through the same level, so it is a refuge from air loss and storms, not from
+  intruders.
+
+### 13.8 What the code has today, and must change
+
+- `atmosphere.rs` empties any unsealed room by 5% a second, whatever the size of the hole or the room.
+  It must use the hole's area and the space's volume (13.2).
+- It judges oxygen by **percent**, which stays at 21 while a room empties. What a person breathes is the
+  oxygen's own pressure. Today air counts as breathable down to 30 kPa, where a person has under a minute
+  of clear thinking. The player's own oxygen (`food.rs`) then drains or fills on that yes or no alone.
+- The ring's air (`ship_air.rs`) keeps grams a cubic metre at a steady pressure. A hole takes a share of
+  every gas alike, so it needs nitrogen as a stock too. That is rung e of 12.10.
+- **Two modes.** Realistic: the times above, and thin air clouds thinking before it hurts. Softened, the
+  default: the same air and warnings, and the wind pushes but never carries anyone out.
+
+### 13.9 The rungs
+
+| Rung | What | Checked by |
+|---|---|---|
+| 1 | A hole as data: its area, which part, when it opened. The times of 13.2 in `atmosphere.rs`, oxygen by its own pressure | the table comes out of the code; the old 5% rule fails it |
+| 2 | Parts as data (`data/ship/parts.ron` (planned): volume, what feeds it, what shuts it) and the deck's flaps | a 16 m2 hole leaves a hall within 5 kPa of the ring |
+| 3 | The ring loses the air (rung e of 12.10), the server keeps the parts' states | two players agree |
+| 4 | Patching: the plates of 13.6, by hand and by tug | a hole mended in an hour costs what the table says |
+| 5 | The shutters and the refuge as things in the world | with ship-gen and homestead-decks, whose files those are |
+| 6 | The craft lock's cycle | master plan 3.22.16, rung 3 |
+
+### 13.10 For the operator
+
+1. **The halls stay open and the deck breathes,** instead of shutters that seal them airtight.
+   Recommended: it saves the people inside and the homes above. The other way is a deck about four times
+   as strong everywhere.
+2. **A refuge at the foot of every home's lift,** one room for both storms and lost air. Recommended.
+3. **Spare air for each ring,** 1% to begin with. Recommended.
+
+### 13.11 Sources, all read 2026-12-22
+
+- NASA OCHMO-TB-028 Rev B, Vehicle Hatches (2023-11-29), quoting NASA-STD-3001 Volume 2 Rev D: V2 8022
+  (no tools), 8024 ("in no more than 60 seconds, from both sides of the hatch"), 8028 (a hand valve on
+  each side), 8029 (a window), 8032 (a gauge on both sides); and Apollo 1, where "increased pressure upon
+  the hatch caused it to seal tightly and prevented it from being opened from the inside":
+  https://www.nasa.gov/wp-content/uploads/2023/12/ochmo-tb-028-vehicle-hatches.pdf
+- IMO MSC.1/Circ.1380, appendix 2, a checklist of SOLAS II-1/13 (the regulation itself was not read):
+  "closed in no less than 20 seconds and no more than 40 seconds"; a warning "for at least 5 seconds, but
+  no more than 10 seconds, before the door begins to move"; power for "at least three times, i.e.
+  closed-open-closed, against an adverse list of 15°": https://puc.overheid.nl/doc/PUC_2185_14
+- 14 CFR 25.365(e) to (g), floors must stand a sudden opening "in any compartment", and "The pressure
+  relief provided by intercompartment venting may also be considered":
+  https://www.law.cornell.edu/cfr/text/14/25.365
+- The DC-10 floors, from Wikipedia (the FAA's own pages refuse automated reading):
+  https://en.wikipedia.org/wiki/American_Airlines_Flight_96 ,
+  https://en.wikipedia.org/wiki/Turkish_Airlines_Flight_981 and
+  https://en.wikipedia.org/wiki/Uncontrolled_decompression
+- Clear thinking by height, "rapid decompression" column:
+  https://en.wikipedia.org/wiki/Time_of_useful_consciousness
+- The Beaufort scale: https://www.weather.gov/mfl/beaufort
+- Air through a hole: NASA Glenn's choked-flow equation, as alien-invasions.md section 12 cites it.
+- Mir, 1997, from Wikipedia (NASA's own pages on it moved or were gone): "the crew had to remove the cables
+  that were routed through the (open) hatchway": https://en.wikipedia.org/wiki/Spektr
