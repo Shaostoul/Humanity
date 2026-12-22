@@ -1,0 +1,25 @@
+{
+  "words": {
+    "name/Raw Meat": "生肉",
+    "name/Raw Fish": "生鱼",
+    "name/Canned Food": "罐头食品",
+    "name/Honey": "蜂蜜",
+    "name/Sugar": "白砂糖",
+    "name/Energy Drink": "能量饮料",
+    "name/Coffee": "咖啡豆",
+    "name/Tea": "茶叶",
+    "name/Bread": "面包",
+    "name/Cake": "蛋糕",
+    "name/Cookies": "曲奇",
+    "name/Vegetable Soup": "蔬菜汤",
+    "name/Meat Stew": "炖肉",
+    "name/Sandwich": "三明治",
+    "name/Omelette": "煎蛋卷",
+    "name/Porridge": "热粥",
+    "name/Cooked Rice": "米饭",
+    "name/Cooked Beans": "熟豆子",
+    "name/Fried Egg": "煎蛋",
+    "name/Dried Fruit": "果干",
+    "name/Protein Bar": "蛋白棒"
+  }
+}
