@@ -302,9 +302,9 @@ function answers(t) {
   if (t.has('feels')) a.hide.push('stand still');
   if (t.has('smells')) a.hide.push('wind and masking');
   if (t.has('hears_radio')) a.hide.push('radios off');
-  if (t.has('needs_air')) a.place.push('vent the section');
+  if (t.has('needs_air')) a.place.push('draw it into a craft lock and pump it down');
   if (t.has('short_time')) a.place.push('hold the door until it tires');
-  if (t.has('needs_heat')) a.place.push('chill the section');
+  if (t.has('needs_heat')) a.place.push('draw it into a small cold room');
   if (t.has('needs_light')) a.place.push('lamps out');
   if (t.has('needs_power')) a.place.push('cut the power it feeds on');
   if (t.has('carries_air')) a.place.push('break its air tank');
@@ -373,16 +373,20 @@ if (require.main === module) {
 function main(FAM, show) {
   const N = Number(process.argv[2] || 100000);
   let stuck = {}, kinds = [0, 0, 0, 0, 0], sig = new Set(), glance = new Set(), few = 0, sp0 = [];
-  const fighters = [];
+  // An emptied lock or a cold room is not always near (ship-life-support.md 13.3: a hall can never be
+  // emptied), so a species with nothing better for its second kind of answer is drawn again.
+  const ROOMS = ['draw it into a craft lock and pump it down', 'draw it into a small cold room'];
+  let leans = 0;
   for (let s = 1; s <= N; s++) {
     const r = make(s, FAM);
     if (r.stuck) { stuck[r.stuck] = (stuck[r.stuck] || 0) + 1; continue; }
     const k = Object.values(r.sp.ans).filter(a => a.length).length;
     kinds[k]++; if (k < 2) few++;
+    if (k === 2 && r.sp.ans.place.length && r.sp.ans.place.every(a => ROOMS.includes(a))) leans++;
     sig.add(r.sp.fam + Object.values(r.sp.parts).join());
     glance.add(['body', 'skin', 'moves', 'weapon', 'mind'].map(x => r.sp.parts[x]).join());
   }
-  console.log('seeds', N, 'stuck', stuck, 'answers by number of kinds (0..4)', kinds);
+  console.log('seeds', N, 'stuck', stuck, 'answers by number of kinds (0..4)', kinds, 'only an emptied or cold room for the second (drawn again)', leans);
   console.log('distinct part lists met', sig.size, ' distinct at a glance (body, skin, moves, weapon, mind)', glance.size);
   console.log('parts in all', ORDER.reduce((n, s) => n + SLOTS[s].filter(p => !p.f || p.f.some(x => FAM.includes(x))).length, 0), 'slots', ORDER.length);
 
