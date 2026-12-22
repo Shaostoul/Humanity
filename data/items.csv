@@ -472,7 +472,7 @@ helicopter_0,Helicopter,vehicle,aircraft,aluminum,1500.0,1,500,Rotary-wing verti
 airplane_small_0,Small Airplane,vehicle,aircraft,aluminum,800.0,1,500,Single-engine fixed-wing plane,solid,1185.2
 rover_0,Rover,vehicle,motorized,aluminum,500.0,1,400,All-terrain exploration vehicle,solid,740.7
 spacecraft_pod_0,Spacecraft Pod,vehicle,spacecraft,titanium,2000.0,1,600,Single-seat orbital vehicle,solid,1777.8
-mining_tug_0,Mining Tug,vehicle,spacecraft,titanium,300.0,1,500,Small uncrewed craft that flies to an asteroid and brings back tonnes of rock. Bring it into service from the Mining panel,solid,266.7
+mining_tug_0,Mining Tug,vehicle,spacecraft,aluminum,300.0,1,500,Small uncrewed craft that flies to an asteroid and brings back tonnes of rock. Bring it into service from the Mining panel,solid,266.7
 hovercraft_0,Hovercraft,vehicle,motorized,fiberglass,600.0,1,400,Air-cushion surface vehicle,solid,1333.3
 sled_0,Sled,vehicle,human_powered,pine,5.0,1,150,Snow-surface sliding vehicle,solid,39.2
 raft_0,Raft,vehicle,watercraft,bamboo,20.0,1,100,Simple floating platform,solid,200.0

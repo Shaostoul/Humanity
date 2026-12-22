@@ -613,11 +613,11 @@ fn npc_shops_sell_real_items() {
 
 /// Every station a recipe names can be built from a blueprint (2026-09-26):
 /// the build_* recipes made station items nothing could place, so about 160
-/// recipes could not be made in the one-person home. The vehicle assembler
-/// is the one exception: it stands only in the family home, by design.
+/// recipes could not be made in the one-person home. The dock's printer is the
+/// one exception: it is the whole ship's, in the hangars, and no home builds it.
 #[test]
 fn every_recipe_station_can_be_built() {
-    const ONLY_IN_THE_FAMILY_HOME: &[&str] = &["vehicle_assembler"];
+    const THE_SHIPS_OWN: &[&str] = &["dock_printer"];
     let rcsv = Csv::load("data/recipes.csv");
     let st = rcsv.col("station_required");
     let needed: BTreeSet<String> = rcsv
@@ -640,7 +640,7 @@ fn every_recipe_station_can_be_built() {
     }
     let missing: Vec<&String> = needed
         .iter()
-        .filter(|s| !built.contains(*s) && !ONLY_IN_THE_FAMILY_HOME.contains(&s.as_str()))
+        .filter(|s| !built.contains(*s) && !THE_SHIPS_OWN.contains(&s.as_str()))
         .collect();
     assert!(missing.is_empty(), "stations no blueprint builds: {missing:?}");
 }
