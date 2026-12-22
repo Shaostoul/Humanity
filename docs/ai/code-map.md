@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-2140 Rust files (1,015,210 lines) under `src/` and `crates/*/src/`; 229 JavaScript files (133,216 lines) under `web/`.
+2140 Rust files (1,015,209 lines) under `src/` and `crates/*/src/`; 229 JavaScript files (132,867 lines) under `web/`.
 
 ## Folders
 
@@ -1161,7 +1161,7 @@
 - `dev_journal.rs` (306): Dev > Journal (2026-10-24, rung 2 of docs/design/play-journal.md): the play journal in the app, so reading what the game recorded never needs a terminal or the dev MCP (the GUI-first rule). Main items: KindRow, MarkRow, Snapshot, Act, listed_kinds, read_snapshot, clear, draw (+1 more).
 - `dev_music.rs` (228): The Dev page's Music card (docs/design/music.md, section 16; permanent dev tooling): the danger knob (an intensity slider, 0 calm to 1 the height of a meteor storm, and the hull-breach alarm) and w... Main items: GenreChoice, StandIn, MusicChoice, Playing, MusicReadout, MusicMemory, MusicDev, draw_card.
 - `dev_sim.rs` (109): The Dev page's Simulation card (the headless sim runner's increment 2, 2026-11-15; docs/design/headless-sim-runner.md): the in-app twin of `HumanityOS --sim soak` (CLAUDE.md's GUI-first rule: nobod... Main items: draw_card, SOAK_ARGS, ROUTINE_SOAK_ARGS.
-- `dev_tab.rs` (72): Dev, the developer tools page (2026-10-20): the developer's tools, Performance, Planet Tuner, Claude and Journal, each part drawn by its own page. Main items: draw, SECTIONS, FIRST_SECTION.
+- `dev_tab.rs` (71): Dev, the developer tools page (2026-10-20): the developer's tools, Performance, Planet Tuner, Claude and Journal, each part drawn by its own page. Main items: draw, SECTIONS, FIRST_SECTION.
 - `dev.rs` (117): Dev page (v0.777) - operator-facing developer tools, the Dev tab's Dev section. Main items: draw.
 - `devlog.rs` (229): The Devlog (built on the desktop 2026-12-17; docs/design/navigation.md section 8, "Devlog, on the desktop"): every release of HumanityOS, newest first, one update card each, a page at a time from t... Main items: DevlogState, FollowLink, FollowFile, new_visit, follow_links, card_sizes, ask, pump_list (+2 more).
 - `diagnostics.rs` (194): Diagnostics dev-HUD overlays (v0.482). Main items: draw, ID.
@@ -2216,8 +2216,8 @@
 - `colony-app.js` (113): THE WEBSITE'S COLONY PAGE: an example of the desktop app's Colony page (2026-12-20, the third of Main items: note, card, show.
 - `colony-market.js` (232): THE MARKET CARD of the website's Colony page (2026-12-21, docs/design/colonies.md rung 3): what Main items: commas, figures, big, dollars, printedNumber, said, originLines, newestYear (+7 more).
 - `crafting-app.js` (111): Moved out of web/pages/crafting.html (2026-11-20) so the site's Content-Security-Policy can refuse
-- `dev-app.js` (723): Moved out of web/pages/dev.html (2026-11-20) so the site's Content-Security-Policy can refuse
-- `dev-claude.js` (263): The website's Dev > Claude (2026-10-22): the web twin of the desktop app's Dev > Claude Main items: oneLine, journalTail, tier0Headings, ago, fill, T, getJson, getText (+7 more).
+- `dev-app.js` (302): The website's Dev page (web/pages/dev.html), beside the app's Dev (src/gui/pages/dev.rs): the Main items: el, button, say, copy, show, fromAddress, drawWeights, size (+14 more).
+- `dev-claude.js` (245): The website's Dev > Claude (2026-10-22): the web twin of the desktop app's Dev > Claude Main items: oneLine, journalTail, tier0Headings, ago, fill, T, getJson, getText (+7 more).
 - `devlog-app.js` (116): The Devlog page (web/pages/devlog.html): every release, newest first, one update card each, the Main items: createDevlog, followBar, bootInBrowser.
 - `donate-app.js` (321): Donate page logic. Mirrors the desktop app's Donate page Main items: networkAbbrev, networkColor, fmtUSD, copyAddress, renderQR, escHtml, iconHtml, loadList (+7 more).
 - `donate-figures.js` (106): The Donate page's "This month" card (2026-11-22; docs/design/live-funding.md): what the connected Main items: okAmount, okName, okLink, money, read, total, sentence, node (+2 more).
@@ -2316,7 +2316,7 @@
 - `hold-confirm.js` (168): hold-confirm.js, press-and-HOLD confirmation for destructive actions. Main items: holdToConfirm, holdConfirm, injectStyle.
 - `how-it-works.js` (144): ── how-it-works.js ─────────────────────────────────────────────────────── Main items: readOpen, writeOpen, createFold.
 - `how-to-logic.js` (523): How-to rules, shared by the website's How-to page (web/pages/how-to-app.js) and the build Main items: rank, isGrave, inShort, visibleSteps, shown, isDone, currentStep, position (+34 more).
-- `i18n-en.js` (17402): GENERATED from data/i18n/en.json by scripts/gen-i18n.js. Do not edit by hand:
+- `i18n-en.js` (17492): GENERATED from data/i18n/en.json by scripts/gen-i18n.js. Do not edit by hand:
 - `i18n.js` (372): HumanityOS words, by key, from /data/i18n/{lang}.json (the ELI5 mandate, Main items: resolve, segments, plain, fillVars, lookup, fetchLang, matchLanguage, storedLanguage (+6 more).
 - `icons.js` (173): HumanityOS Shared Icon System
 - `kept-files.js` (364): ── kept-files.js ───────────────────────────────────────────────────────── Main items: cryptoOf, mbWords, sizeWords, capMb, capBytes, setCapMb, req, openDb (+15 more).

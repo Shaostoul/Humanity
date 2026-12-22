@@ -91,7 +91,7 @@ without him describing it.
 2. BUILT 2026-10-24: Dev > Journal (`src/gui/pages/dev_journal.rs`): each kind's count and newest
    event, the marks newest first with Open picture, Mark this moment, Open the folder, Clear the
    journal (asking first); the files read on a worker thread every two seconds while it is on
-   screen. The website's Dev Workbench lists Journal as the desktop app's. **The Dev page's Journal panel** (and its web mirror only if the website gets a Dev page of its
+   screen. The website's Dev page lists Journal as the desktop app's. **The Dev page's Journal panel** (and its web mirror only if the website gets a Dev page of its
    own: the journal is the desktop app's).
 3. BUILT 2026-10-24: **`frame`, `net`, `world`, `page`**. One call a frame (`note_frame` in
    `src/engine/play_journal_frame.rs`, called from `src/engine/frame_tail.rs` beside the mark) records what changed against what it saw last (`changes`, pure and tested): the

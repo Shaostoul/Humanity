@@ -101,9 +101,14 @@ Show skeletons is `skeletons`.
 
 ### 2.5 The website's mirror
 
-`web/pages/dev.html` (the Dev Workbench: icons, assets, components, theme tokens) carries the same
-Dev list, linking the parts a website has. Its Claude tab (`dev-claude.js`) shows what a website can
-reach (GitHub and the journal the site serves) and says plainly what it cannot; the same words keys
+`web/pages/dev.html` (Dev) holds the website's own tools in the app's look since 2026-12-21
+(web-native-parity.md rung 4), a tab each with its own address: every icon and its thickness
+(`#icons`), every file the server lists (`#files`, `GET /api/asset-manifest`), the gaps, corners and
+letter sizes (`#pieces`), every colour and size of theme.css and whether Settings changes it
+(`#colours`), and Claude (`#claude`). Its lists are read, never typed in `dev-app.js`. The Dev strip
+(navigation-redesign.md 13.23) lists the other parts; a bar without one gets a row of links. The Claude
+tab (`dev-claude.js`) shows what a website can reach (this server's releases, main as of the last
+deploy, the journal the site serves) and says plainly what it cannot; the same words keys
 (`dev_claude.*`) serve both apps. The website also has `widgets.html` (a widget sandbox and
 reference; on the desktop the test bench is Settings > Widgets), `ops.html` (operations and
 monitoring, an admin page; navigation.json names its desktop twin as the planned Servers page's

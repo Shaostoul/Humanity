@@ -540,6 +540,18 @@ here and built in rungs, each checked side by side before the next: the app's sn
      to the app, whose Studio sends the streams; the strip that says which server this is. Tests:
      `scripts/tests/watch-look-web.test.js`, four: one seen red on main at b14c3e8c8, three with the
      page's rule for each taken out.
+   - **Dev, 2026-12-21.** The first of System's. The app's Dev holds the game's tools, the website's its
+     own, so this page keeps its contents and takes the app's look: the page's name and a line, tabs, cards
+     and rows from the shared widgets, no bold, no capitals, a hint on every control and every word by key
+     (the group `dev_page`). What it lists is read, never typed: the icons from icons.js; the files from
+     the server, whose list this page had never been able to show (BUG-638); every colour and size from
+     the style sheet as it is now, and which of them Settings changes from settings.js itself (the old
+     page's 15 colours and 23 names were typed in and had fallen behind). Each tab has an address. Gone:
+     its own copies of buttons and badges, no other page's (the real ones are on the Widget Playground,
+     linked), and Upload and Delete, which this server refuses here and never had to do with these files
+     (Files adds a file). Its row of links shows only where there is no strip to repeat. Tests:
+     `scripts/tests/dev-look-web.test.js`, four: one seen red on main at b14c3e8c8, three with the page's
+     rule for each taken out.
 
 **How each rung is checked:** the node tests of the website's mirrors (`just rig-tests`), the app's
 lib tests and snapshots, and side-by-side screenshots at 2560 x 1440 and 412 x 915. Auto mode refused

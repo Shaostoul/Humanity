@@ -27,6 +27,15 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-21, "The website's Dev looks like the app's" (web-native-parity.md rung 4)
+
+What a person sees on united-humanity.us/dev: tabs for Icons, Files (the files this website serves, which
+never loaded before), Shared pieces, Colours and Claude, each with its own address. Upload and Delete are
+gone (Files adds a file). The page is called Dev, no longer "Dev Workbench".
+
+Check: grep "Workbench" and "asset browser" in `docs/user/`, `docs/admin/`, `docs/contributor/` and
+`data/help/`.
+
 ### 2026-12-21, "The website's Watch looks like the app's" (web-native-parity.md rung 4)
 
 What a person sees on united-humanity.us/watch: the list of live streams first, with a Watch button on

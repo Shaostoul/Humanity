@@ -10293,3 +10293,10 @@ he noticed the "2+ hour task".
 - **Cause**: `web/shared/files-places.css` (2026-10-19) gave `.files-pane-empty` a `margin-top: 30%`, meant for a line of words in an empty pane of Shared files (`files-shared.js`). The panes themselves wear the same class while nothing is chosen (`files-item.js`, `files.css`), and a margin in percent is of the width, so each moved down by a third of its own.
 - **Fix**: the rule names the line alone, `.files-hint.files-pane-empty`.
 - **Held by**: `scripts/tests/files-look-web.test.js`, "the three panes start level", seen red on main at b14c3e8c8 ("files-places.css .files-pane-empty moves a pane: margin-top: 30%"). In a browser the three now begin at the same height with nothing chosen, an item open, its Edit open, and in Shared files.
+
+## BUG-638: the website's Dev page could not show a single file: "Could not load asset manifest. Is the server running?" (FIXED 2026-12-21, found 2026-12-21)
+
+- **Found by**: the four-corners lane, moving the page into the app's look (web-native-parity.md rung 4). The live server answers with 235 files; the page said the server might be down.
+- **Cause**: `web/pages/dev-app.js` read short names (`n`, `p`, `s`, `c`) from a list typed into the page long ago; the server's answer (`src/relay/api.rs` `AssetEntry`) says `filename`, `path`, `size_bytes`, `category`. The first file threw, and the catch blamed the server. Two more under it: the website's own icons are listed as `/web/shared/icons/...`, an address that is not served (the website's root is `web/`), and the kinds' names were read from what is their counts.
+- **Fix**: the page reads the answer's own names, opens a file at its served address, names each kind by key, and a refusal shows what the server said. Upload and Delete went: both were refused every time (no session token since 2026-10-11), and neither acts on these files.
+- **Held by**: `scripts/tests/dev-look-web.test.js`, "Files shows the server's own list", whose stand-in must have exactly the fields `AssetEntry` declares; seen red with the page reading `f.n` again.

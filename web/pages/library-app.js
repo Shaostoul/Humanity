@@ -314,15 +314,15 @@
     if (tree) tree.hidden = true;   // results replace the tree while searching
 
     if (searchLoading) {
-      box.innerHTML = '<div class="lib-search-note">' + say('loading_index') + '</div>';
+      box.innerHTML = '<div class="lib-search-note">' + esc(libWord('library.loading_index')) + '</div>';
       return;
     }
     var hits = searchDocs(searchQuery);
     if (!hits.length) {
-      box.innerHTML = '<div class="lib-search-note">' + say('nothing_matches', { words: searchQuery }) + '</div>';
+      box.innerHTML = '<div class="lib-search-note">' + esc(libWord('library.nothing_matches', { words: searchQuery })) + '</div>';
       return;
     }
-    box.innerHTML = '<div class="lib-search-note">' + (hits.length === 25 ? say('results_first', { n: 25 }) : sayCount('results', hits.length)) + '</div>' +
+    box.innerHTML = '<div class="lib-search-note">' + (hits.length === 25 ? esc(libWord('library.results_first', { n: 25 })) : sayCount('results', hits.length)) + '</div>' +
       hits.map(function(h) {
         // The index already knew which section the match was in and could only
         // open the document at the top, which on the Constitution is not an
@@ -447,7 +447,7 @@
     }
     var cats = manifest.categories || [];
     if (!cats.length) {
-      rail.innerHTML = '<div class="lib-empty">' + say('none_found') + '</div>';
+      rail.innerHTML = '<div class="lib-empty">' + esc(libWord('library.none_found')) + '</div>';
       return;
     }
 
@@ -949,7 +949,7 @@
       paintDoc(el, doc, docCache[doc.file], anchor, keepPosition);
       return;
     }
-    el.innerHTML = '<div class="lib-empty">' + say('loading_doc', { title: doc.title }) + '</div>';
+    el.innerHTML = '<div class="lib-empty">' + esc(libWord('library.loading_doc', { title: doc.title })) + '</div>';
     fetch(DOC_BASE + encodeURIComponent(doc.file), { cache: 'no-cache' })
       .then(function(r) {
         if (!r.ok) throw new Error('HTTP ' + r.status);
@@ -964,7 +964,7 @@
       })
       .catch(function(err) {
         console.error('library: could not load ' + doc.file, err);
-        el.innerHTML = '<div class="lib-empty">' + say('doc_failed', { title: doc.title }) + '</div>';
+        el.innerHTML = '<div class="lib-empty">' + esc(libWord('library.doc_failed', { title: doc.title })) + '</div>';
       });
   }
 
@@ -1289,7 +1289,7 @@
       .catch(function(err) {
         console.error('library: could not load ' + MANIFEST_URL, err);
         var rail = document.getElementById('lib-rail');
-        if (rail) rail.innerHTML = '<div class="lib-empty">' + say('load_failed') + '</div>';
+        if (rail) rail.innerHTML = '<div class="lib-empty">' + esc(libWord('library.load_failed')) + '</div>';
       });
   });
 })();

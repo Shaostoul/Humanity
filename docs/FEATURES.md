@@ -8522,7 +8522,7 @@ the operator called redundant on 2026-10-20: Platform's Calculator, Notes, Calen
 are HumanityOS tools on the Apps page, its Recovery is in Settings > Account.
 - Native: `src/gui/pages/dev_tab.rs` (`SECTIONS`, `GuiPage::Dev`, page id "dev"); tests in
   `dev_tab_tests.rs` (the Dev row lists the six and nothing else, no side list; the top menu says Dev, never Platform)
-- Web: `web/pages/dev.html` (the Dev Workbench) carries the same list; the top menu's
+- Web: `web/pages/dev.html` (Dev: the website's icons, files, shared pieces, colours, and Claude) under the same strip; the top menu's
   Dev tab opens it; `web/pages/platform.html` (removed) retired (removed from the live site by
   `scripts/sync-web-root.sh`)
 

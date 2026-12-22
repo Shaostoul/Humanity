@@ -5,11 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title data-i18n="page_titles.dev">Dev, HumanityOS</title>
   <!-- page-meta: written by scripts/gen-page-meta.js from data/site/page_meta.json and data/i18n/en.json; edit those, not these lines -->
-  <meta name="description" data-i18n-content="page_meta.dev" content="Tools for the people building HumanityOS: the asset browser, icon tests, the component showcase and the theme's colours.">
+  <meta name="description" data-i18n-content="page_meta.dev" content="Tools for the people building HumanityOS: the website's icons, the files it serves, its shared pieces and its colours.">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="HumanityOS">
   <meta property="og:title" data-i18n-content="page_titles.dev" content="Dev, HumanityOS">
-  <meta property="og:description" data-i18n-content="page_meta.dev" content="Tools for the people building HumanityOS: the asset browser, icon tests, the component showcase and the theme's colours.">
+  <meta property="og:description" data-i18n-content="page_meta.dev" content="Tools for the people building HumanityOS: the website's icons, the files it serves, its shared pieces and its colours.">
   <meta property="og:url" content="https://united-humanity.us/dev">
   <meta property="og:image" content="https://united-humanity.us/shared/social/og-banner.png">
   <meta property="og:image:width" content="1200">
@@ -21,376 +21,85 @@
   <link rel="icon" type="image/png" href="/favicon.png">
   <link rel="stylesheet" href="/shared/theme.css">
   <style>
-    /* Colours this page uses that have no theme token. The dark values are
-       exactly the page's look before the light theme reached its text
-       (2026-10-20); the light ones read at 4.7:1 or more on their badge tints. */
-    :root {
-      --pg-game-ink: #48f;
-      --pg-integration-ink: #a6f;
-    }
-    :root[data-theme="light"] {
-      --pg-game-ink: var(--info);
-      --pg-integration-ink: #6a2fc0;
-    }
-    body { line-height: 1.6; min-height: 100vh; padding-bottom: 80px; }
-    .container { max-width: 1200px; margin: 0 auto; padding: 0 24px; }
-
-    h1 { font-size: 1.6rem; font-weight: 800; margin-bottom: 4px; }
-    .page-sub { color: var(--text-muted); font-size: 0.85rem; margin-bottom: 16px; }
-
-    /* The Dev tab's list (2026-10-20): the app's Dev tab holds Bugs, Testing, Performance, Dev,
-       Planet Tuner and Claude in a side list (src/gui/pages/dev_tab.rs); here the same list in a
-       row, the website's own pages linked, the desktop-only ones marked. */
-    .devtools { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 20px; }
-    .devtools a, .devtools span {
-      padding: 4px 12px; border: 1px solid var(--border); border-radius: var(--radius);
-      font-size: 0.82rem; text-decoration: none; color: var(--text);
-    }
-    .devtools a:hover, .devtools a:focus-visible { border-color: var(--accent); }
+    /* The website's Dev page (2026-12-21, docs/design/web-native-parity.md rung 4): the app's page look
+       (src/gui/pages/dev.rs: the page's name, a line, cards) over the website's own tools. The frame,
+       the tabs, the buttons, the boxes, the cards and the notices are the shared widgets (theme.css). */
+    body { background: var(--bg); color: var(--text); min-height: 100vh; }
+    #page-app h1 { margin: 0; font-size: var(--text-3xl); font-weight: 400; }
+    #page-app h2 { margin: var(--space-md) 0 var(--space-xs); font-size: var(--text-xl); font-weight: 400; }
+    #page-app .hos-card > h2:first-child, #page-app .dev-panel > h2:first-child, .dev-shade h2 { margin-top: 0; }
+    .dev-small { margin: 0 0 var(--space-sm); font-size: var(--text-sm); color: var(--text-muted); }
+    .dev-line { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-sm); margin-bottom: var(--space-sm); font-size: var(--text-sm); }
+    .dev-line label, .dev-line > span:first-child { color: var(--text-secondary); }
+    .dev-line .hos-slider { width: 200px; max-width: 50%; }
+    .side-select { padding: 2px 6px; border: 1px solid var(--text-muted); border-radius: var(--widget-radius); background: var(--bg-card); color: var(--text); font: inherit; font-size: var(--text-sm); cursor: pointer; }
     /* The strip under the top bar lists the same pages (navigation-redesign.md 13.23); this row stays
        for the two rows and the one-row bar, which have no strip. */
+    .devtools { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-xs); margin-bottom: var(--space-sm); }
+    .devtools span { padding: 0 var(--space-sm); font-size: var(--text-sm); color: var(--text-muted); }
     :root[data-parts="dev"] .devtools { display: none; }
-    .devtools .here { border-color: var(--accent); color: var(--accent); font-weight: 600; }
-    .devtools .desktop-only { color: var(--text-muted); }
+    #tab-bar { margin-bottom: var(--space-md); }
+    .dev-count { font-size: var(--text-sm); }
 
-    /* ── Tab Bar ── */
-    .tab-bar {
-      display: flex; flex-wrap: wrap; gap: 2px; margin-bottom: 24px;
-      border-bottom: 2px solid var(--border);
-    }
-    .tab-btn {
-      padding: 10px 20px; font-size: 0.85rem; font-weight: 600;
-      background: none; border: none; color: var(--text-muted);
-      cursor: pointer; border-bottom: 2px solid transparent;
-      margin-bottom: -2px; transition: all 0.15s;
-      display: inline-flex; align-items: center; gap: 6px;
-      font-family: inherit;
-    }
-    .tab-btn:hover { color: var(--text); }
-    .tab-btn.active { color: var(--accent); border-bottom-color: var(--accent); }
-    .tab-btn .count { font-size: 0.7rem; color: var(--text-muted); font-weight: 400; }
-    .tab-panel { display: none; }
-    .tab-panel.active { display: block; }
+    .dev-icons { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: var(--space-xs); }
+    .dev-icon { display: flex; flex-direction: column; align-items: center; gap: var(--space-xs); padding: var(--space-sm) 2px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg-card); color: var(--text); font: inherit; font-size: var(--text-xs); cursor: pointer; overflow-wrap: anywhere; }
+    .dev-icon:hover { background: var(--bg-hover); }
+    .dev-icon span { color: var(--text-muted); }
+    .dev-weight { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-md); padding: var(--card-padding); border-bottom: 1px solid var(--border); font-size: var(--text-xs); color: var(--text-muted); }
+    .dev-weight > span { min-width: 80px; font-size: var(--text-sm); }
+    .dev-weight div { display: flex; flex-direction: column; align-items: center; }
+    .dev-weight svg { color: var(--text); fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; }
 
-    .section-label {
-      text-transform: uppercase; letter-spacing: 2px; font-size: 0.72rem;
-      color: var(--accent); font-weight: 600; margin-bottom: 8px; margin-top: 24px;
-    }
-    .section-label:first-child { margin-top: 0; }
-    h2 { font-size: 1.15rem; font-weight: 700; margin-bottom: 6px; }
-    .section-desc { color: var(--text-muted); font-size: 0.82rem; margin-bottom: 16px; }
+    .dev-files { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(var(--tile, 120px), 100%), 1fr)); gap: var(--space-sm); }
+    .dev-file { display: flex; flex-direction: column; gap: 2px; min-width: 0; padding: var(--card-padding); border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg-card); color: var(--text); font: inherit; font-size: var(--text-sm); text-align: left; cursor: pointer; overflow-wrap: anywhere; }
+    .dev-file:hover { background: var(--bg-hover); }
+    .dev-file .dev-small { margin: 0; }
+    .dev-face { display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: center; height: calc(var(--tile, 120px) * 0.7); overflow: hidden; color: var(--text-muted); }
+    .dev-face img { max-width: 100%; max-height: 100%; object-fit: contain; }
+    .dev-files.list { display: flex; flex-direction: column; gap: 0; }
+    .dev-files.list .dev-file { flex-direction: row; align-items: center; gap: var(--space-md); padding: 2px var(--card-padding); border: 0; border-radius: 0; }
+    .dev-files.list .dev-file:nth-child(even) { background: var(--bg-secondary); }
+    .dev-files.list .dev-face { flex: none; width: 32px; height: 32px; }
+    .dev-shade { position: fixed; inset: 0; z-index: var(--z-shade); display: grid; place-items: center; padding: var(--space-md); background: color-mix(in srgb, var(--bg) 60%, transparent); }
+    .dev-shade[hidden] { display: none; }
+    .dev-shade > .hos-card { box-sizing: border-box; width: min(600px, 100%); max-height: 85vh; overflow-y: auto; font-size: var(--text-sm); }
+    .dev-shade .dev-face { grid-template-rows: auto; height: auto; max-height: 300px; margin-bottom: var(--space-sm); }
+    .dev-shade .dev-face img { max-height: 280px; }
+    .dev-shade pre { width: 100%; max-height: 280px; margin: 0; overflow: auto; font-size: var(--text-xs); }
+    .dev-shade dl, .dev-facts { display: grid; grid-template-columns: auto 1fr; gap: 2px var(--space-md); margin: 0 0 var(--space-sm); }
+    .dev-shade dt { color: var(--text-muted); }
+    .dev-shade dd { margin: 0; overflow-wrap: anywhere; }
+    .dev-tree { max-height: 500px; overflow-y: auto; font-size: var(--text-sm); }
+    .dev-said { position: fixed; left: 50%; bottom: calc(24px + var(--hos-bottom-h, 0px)); z-index: var(--z-tooltip); transform: translateX(-50%); }
+    .dev-said[hidden] { display: none; }
 
-    /* ── Icon Preview Grid ── */
-    .icon-controls {
-      display: flex; align-items: center; gap: 16px; flex-wrap: wrap;
-      margin-bottom: 16px; padding: 12px 16px;
-      background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius);
-    }
-    .icon-controls label { font-size: 0.82rem; font-weight: 600; }
-    .icon-controls input[type="range"] { width: 200px; accent-color: var(--accent); }
-    .icon-controls .val { font-size: 0.82rem; color: var(--accent); font-weight: 700; min-width: 32px; }
-    .icon-controls select { background: var(--bg-input); color: var(--text); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 4px 8px; font-size: 0.82rem; }
+    .dev-bar { height: 18px; border-radius: var(--radius); background: var(--accent); }
+    #gaps .dev-line > span { min-width: 140px; }
+    .dev-round { display: grid; place-items: center; width: 84px; height: 64px; border: 2px solid var(--accent); font-size: var(--text-xs); color: var(--text-muted); text-align: center; }
+    .dev-type { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--space-md); }
+    .dev-type span { min-width: 140px; font-size: var(--text-sm); color: var(--text-muted); }
+    .dev-swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: var(--space-sm); font-size: var(--text-sm); overflow-wrap: anywhere; }
+    .dev-swatches i { display: block; height: 40px; border: 1px solid var(--border); border-radius: var(--radius); }
+    .dev-swatches span { display: block; color: var(--text-muted); }
+    .dev-vars { width: 100%; border-collapse: collapse; font-size: var(--text-sm); }
+    .dev-vars th { padding: 2px var(--space-sm); color: var(--text-muted); font-weight: 400; text-align: left; }
+    .dev-vars td { padding: 2px var(--space-sm); overflow-wrap: anywhere; }
+    .dev-vars tr:nth-child(even) td { background: var(--bg-secondary); }
 
-    .icon-row {
-      display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
-      padding: 12px 16px; margin-bottom: 2px;
-      background: var(--bg-card); border: 1px solid var(--border);
-    }
-    .icon-row:first-of-type { border-radius: var(--radius) var(--radius) 0 0; }
-    .icon-row:last-of-type { border-radius: 0 0 var(--radius) var(--radius); margin-bottom: 20px; }
-    .icon-row .row-label {
-      font-size: 0.72rem; color: var(--text-muted); font-weight: 600;
-      min-width: 90px; flex-shrink: 0;
-    }
-    .icon-cell {
-      display: flex; flex-direction: column; align-items: center; gap: 4px;
-    }
-    .icon-cell svg {
-      stroke: currentColor; fill: none;
-      stroke-linecap: round; stroke-linejoin: round;
-    }
-    .icon-cell .icon-name { font-size: 0.6rem; color: var(--text-muted); }
-
-    /* ── All Icons Grid (hosIcon system) ── */
-    .all-icons-grid {
-      display: grid; grid-template-columns: repeat(auto-fill, minmax(80px, 1fr));
-      gap: 4px; margin-bottom: 24px;
-    }
-    .all-icon-cell {
-      display: flex; flex-direction: column; align-items: center; gap: 6px;
-      padding: 12px 4px; border: 1px solid var(--border); border-radius: var(--radius);
-      background: var(--bg-card); cursor: pointer; transition: all 0.15s;
-    }
-    .all-icon-cell:hover { border-color: var(--accent); background: var(--bg-card-hover); }
-    .all-icon-cell .icon-label { font-size: 0.6rem; color: var(--text-muted); text-align: center; word-break: break-all; }
-    .all-icon-cell.copied { border-color: var(--success); }
-    .all-icon-cell.copied .icon-label { color: var(--success); }
-
-    /* ── Asset Browser ── */
-    .asset-toolbar {
-      display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
-      margin-bottom: 16px; padding: 12px 16px;
-      background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius);
-    }
-    .asset-toolbar input[type="text"] {
-      flex: 1; min-width: 160px; padding: 6px 12px; font-size: 0.82rem;
-      background: var(--bg-input); color: var(--text); border: 1px solid var(--border);
-      border-radius: var(--radius-sm); font-family: inherit;
-    }
-    .asset-toolbar input[type="text"]:focus { outline: none; border-color: var(--accent); }
-    .asset-toolbar input[type="range"] { width: 100px; accent-color: var(--accent); }
-    .asset-toolbar .val { font-size: 0.75rem; color: var(--accent); font-weight: 700; min-width: 32px; }
-    .asset-toolbar label { font-size: 0.78rem; font-weight: 600; color: var(--text-muted); }
-    .asset-toolbar .tb-sep { width: 1px; height: 24px; background: var(--border); }
-    .asset-view-btn {
-      padding: 4px 8px; background: none; border: 1px solid var(--border);
-      border-radius: var(--radius-sm); cursor: pointer; color: var(--text-muted);
-      font-family: inherit; transition: all 0.15s; display: inline-flex; align-items: center;
-    }
-    .asset-view-btn:hover { border-color: var(--accent); color: var(--text); }
-    .asset-view-btn.active { border-color: var(--accent); color: var(--accent); background: var(--accent-dim); }
-    .asset-upload-btn {
-      padding: 6px 14px; font-size: 0.78rem; font-weight: 600;
-      background: var(--accent); color: var(--text-on-accent); border: none; border-radius: var(--radius-sm);
-      cursor: pointer; font-family: inherit; transition: all 0.15s;
-      display: inline-flex; align-items: center; gap: 4px;
-    }
-    .asset-upload-btn:hover { background: var(--accent-hover); }
-    .asset-stats {
-      font-size: 0.72rem; color: var(--text-muted); margin-left: auto; white-space: nowrap;
-    }
-    .asset-filter {
-      display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 16px;
-    }
-    .filter-pill {
-      padding: 4px 12px; font-size: 0.75rem; font-weight: 600;
-      border: 1px solid var(--border); border-radius: var(--radius-lg);
-      background: var(--bg-card); color: var(--text-muted); cursor: pointer;
-      font-family: inherit; transition: all 0.15s;
-    }
-    .filter-pill:hover { border-color: var(--accent); color: var(--text); }
-    .filter-pill.active { border-color: var(--accent); background: var(--accent-dim); color: var(--accent); }
-    .filter-pill .pill-count { font-size: 0.65rem; opacity: 0.7; margin-left: 2px; }
-    .asset-sub-filter { display: flex; gap: 4px; flex-wrap: wrap; margin-bottom: 12px; }
-    .sub-pill {
-      padding: 2px 10px; font-size: 0.7rem; font-weight: 600;
-      border: 1px solid var(--border); border-radius: var(--radius-lg);
-      background: var(--bg-card); color: var(--text-muted); cursor: pointer;
-      font-family: inherit; transition: all 0.15s;
-    }
-    .sub-pill:hover { border-color: var(--accent); color: var(--text); }
-    .sub-pill.active { border-color: var(--accent); background: var(--accent-dim); color: var(--accent); }
-
-    .asset-grid {
-      display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
-      gap: 8px; margin-bottom: 24px;
-    }
-    .asset-card {
-      border: 1px solid var(--border); border-radius: var(--radius);
-      overflow: hidden; background: var(--bg-card); transition: border-color 0.15s;
-      position: relative; cursor: pointer;
-    }
-    .asset-card:hover { border-color: var(--accent); }
-    .asset-card:hover .asset-actions { opacity: 1; }
-    .asset-preview {
-      display: flex; align-items: center; justify-content: center;
-      background: var(--bg-secondary); padding: 8px; overflow: hidden;
-    }
-    .asset-preview img { max-width: 100%; max-height: 100%; object-fit: contain; image-rendering: pixelated; }
-    .asset-preview .audio-play-btn {
-      width: 48px; height: 48px; border-radius: 50%; border: 2px solid var(--accent);
-      background: var(--accent-dim); color: var(--accent); cursor: pointer;
-      display: flex; align-items: center; justify-content: center; transition: all 0.15s;
-    }
-    .asset-preview .audio-play-btn:hover { background: var(--accent); color: var(--text-on-accent); }
-    .asset-preview .font-preview {
-      font-size: 1.4rem; color: var(--text); letter-spacing: 1px;
-    }
-    .asset-preview .code-icon, .asset-preview .model-icon {
-      font-size: 1.6rem; color: var(--text-muted); display: flex;
-      flex-direction: column; align-items: center; gap: 4px;
-    }
-    .asset-preview .code-icon span, .asset-preview .model-icon span {
-      font-size: 0.65rem;
-    }
-    .ext-badge {
-      position: absolute; top: 4px; left: 4px; padding: 1px 6px;
-      font-size: 0.55rem; font-weight: 700; text-transform: uppercase;
-      background: rgba(0,0,0,0.7); color: #fff; border-radius: var(--radius-sm); /* theme-exempt: on its own 70% black chip over the preview, dark in both themes */
-      letter-spacing: 0.5px;
-    }
-    .asset-info { padding: 6px 8px; font-size: 0.65rem; }
-    .asset-name { font-weight: 600; color: var(--text); word-break: break-all; }
-    .asset-meta { color: var(--text-muted); margin-top: 2px; display: flex; justify-content: space-between; }
-    .asset-actions {
-      position: absolute; top: 4px; right: 4px; display: flex; gap: 2px;
-      opacity: 0; transition: opacity 0.15s;
-    }
-    .asset-act-btn {
-      width: 24px; height: 24px; border-radius: var(--radius-sm);
-      border: none; cursor: pointer; display: flex; align-items: center; justify-content: center;
-      font-size: 0.7rem; transition: all 0.15s; padding: 0;
-      background: rgba(0,0,0,0.7); color: #fff; /* theme-exempt: on its own 70% black chip over the preview, dark in both themes */
-    }
-    .asset-act-btn:hover { background: var(--accent); color: var(--text-on-accent); }
-    .asset-act-btn.del:hover { background: var(--danger); color: #fff; }
-
-    /* List view */
-    .asset-grid.list-view {
-      display: flex; flex-direction: column; gap: 2px;
-    }
-    .asset-grid.list-view .asset-card {
-      display: flex; flex-direction: row; align-items: center; border-radius: var(--radius-sm);
-    }
-    .asset-grid.list-view .asset-preview {
-      width: 48px; height: 48px; min-width: 48px; padding: 4px;
-    }
-    .asset-grid.list-view .asset-info {
-      flex: 1; display: flex; align-items: center; gap: 16px; padding: 4px 12px;
-    }
-    .asset-grid.list-view .asset-name { min-width: 160px; }
-    .asset-grid.list-view .asset-meta { margin-top: 0; }
-    .asset-grid.list-view .asset-actions { position: static; opacity: 1; margin-left: auto; }
-
-    /* Upload drop zone */
-    .upload-zone {
-      border: 2px dashed var(--border); border-radius: var(--radius);
-      padding: 32px; text-align: center; margin-bottom: 16px;
-      transition: all 0.2s; display: none; cursor: pointer;
-    }
-    .upload-zone.visible { display: block; }
-    .upload-zone.dragover { border-color: var(--accent); background: var(--accent-dim); }
-    .upload-zone p { margin: 8px 0; font-size: 0.85rem; color: var(--text-muted); }
-    .upload-zone .upload-icon { font-size: 2rem; color: var(--accent); }
-
-    /* Detail panel */
-    .asset-detail-overlay {
-      display: none; position: fixed; inset: 0; z-index: var(--z-shade);
-      background: rgba(0,0,0,0.6); align-items: center; justify-content: center;
-    }
-    .asset-detail-overlay.open { display: flex; }
-    .asset-detail-panel {
-      background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius);
-      max-width: 600px; width: 90vw; max-height: 85vh; overflow-y: auto; padding: 24px;
-    }
-    .asset-detail-panel .detail-preview {
-      background: var(--bg-secondary); border-radius: var(--radius-sm);
-      padding: 16px; text-align: center; margin-bottom: 16px; max-height: 300px; overflow: hidden;
-    }
-    .asset-detail-panel .detail-preview img { max-width: 100%; max-height: 260px; object-fit: contain; }
-    .asset-detail-panel .detail-row {
-      display: flex; gap: 8px; align-items: baseline; margin-bottom: 8px; font-size: 0.82rem;
-    }
-    .asset-detail-panel .detail-label {
-      font-weight: 600; color: var(--text-muted); min-width: 80px; font-size: 0.75rem;
-      text-transform: uppercase; letter-spacing: 0.5px;
-    }
-    .asset-detail-panel .detail-val { color: var(--text); word-break: break-all; }
-    .asset-detail-panel .detail-actions { display: flex; gap: 8px; margin-top: 16px; }
-
-    /* ── File Tree ── */
-    .file-tree {
-      font-family: 'Consolas', 'Monaco', monospace; font-size: 0.78rem;
-      background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius);
-      padding: 16px; max-height: 500px; overflow-y: auto; margin-bottom: 24px;
-    }
-    .tree-folder { color: var(--accent); font-weight: 600; cursor: pointer; user-select: none; }
-    .tree-folder:hover { text-decoration: underline; }
-    .tree-file { color: var(--text-muted); padding-left: 20px; }
-    .tree-count { color: var(--text-muted); font-size: 0.7rem; font-weight: 400; }
-
-    .toast {
-      position: fixed; bottom: calc(24px + var(--hos-bottom-h, 0px)); left: 50%; transform: translateX(-50%);
-      background: var(--bg-card); color: var(--text); border: 1px solid var(--accent);
-      padding: 8px 20px; border-radius: var(--radius); font-size: 0.82rem;
-      box-shadow: 0 4px 12px rgba(0,0,0,0.3); z-index: var(--z-tooltip);
-      opacity: 0; transition: opacity 0.3s; pointer-events: none;
-    }
-    .toast.show { opacity: 1; }
-
-    /* ── Button Showcase ── */
-    .btn-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
-    .demo-btn {
-      display: inline-flex; align-items: center; gap: 6px;
-      padding: 8px 18px; border-radius: var(--radius); font-size: 0.82rem;
-      font-weight: 600; border: 1px solid var(--border); cursor: pointer;
-      background: var(--bg-card); color: var(--text); transition: all 0.2s;
-      font-family: inherit;
-    }
-    .demo-btn:hover { border-color: var(--accent); color: var(--accent); }
-    .demo-btn.primary { background: var(--accent); color: var(--text-on-accent); border-color: var(--accent); }
-    .demo-btn.primary:hover { background: var(--accent-hover); }
-    .demo-btn.success { background: rgba(42,102,68,0.2); color: var(--success); border-color: var(--success); }
-    .demo-btn.danger { background: rgba(204,68,68,0.15); color: var(--danger); border-color: var(--danger); }
-    .demo-btn.disabled { opacity: 0.4; cursor: default; pointer-events: none; }
-
-    @keyframes channeling {
-      0%   { border-color: #ff0000; box-shadow: 0 0 8px rgba(255,0,0,0.3); }
-      33%  { border-color: #00ff00; box-shadow: 0 0 8px rgba(0,255,0,0.3); }
-      66%  { border-color: #0000ff; box-shadow: 0 0 8px rgba(0,0,255,0.3); }
-      100% { border-color: #ff0000; box-shadow: 0 0 8px rgba(255,0,0,0.3); }
-    }
-    .demo-btn.rgb { animation: channeling 3s linear infinite; border-width: 2px; }
-
-    /* ── Badge Showcase ── */
-    .badge-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
-    .badge {
-      display: inline-flex; align-items: center; gap: 4px;
-      font-size: 0.72rem; font-weight: 600; padding: 4px 12px;
-      border-radius: var(--radius-sm); cursor: default;
-    }
-    .badge.core { background: rgba(255,136,17,0.15); color: var(--accent); }
-    .badge.game { background: rgba(68,136,255,0.15); color: var(--pg-game-ink); }
-    .badge.integration { background: rgba(136,0,255,0.15); color: var(--pg-integration-ink); }
-    .badge.installed { background: rgba(42,102,68,0.2); color: var(--success); }
-    .badge.planned { background: var(--bg-card-hover); color: var(--text-muted); }
-
-    /* ── Color Palette ── */
-    .palette-grid {
-      display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
-      gap: 8px; margin-bottom: 20px;
-    }
-    .swatch {
-      border: 1px solid var(--border); border-radius: var(--radius);
-      overflow: hidden; font-size: 0.72rem;
-    }
-    .swatch-color { height: 48px; }
-    .swatch-info { padding: 6px 8px; background: var(--bg-card); }
-    .swatch-name { font-weight: 600; }
-    .swatch-val { color: var(--text-muted); }
-
-    /* ── Spacing Scale ── */
-    .spacing-row {
-      display: flex; align-items: center; gap: 12px; margin-bottom: 8px;
-    }
-    .spacing-label { font-size: 0.75rem; font-weight: 600; min-width: 80px; color: var(--text-muted); }
-    .spacing-bar { background: var(--accent); height: 20px; border-radius: var(--radius-sm); transition: width 0.3s; }
-    .spacing-val { font-size: 0.7rem; color: var(--text-muted); min-width: 60px; }
-
-    /* ── Variable Coverage Table ── */
-    .var-table { width: 100%; border-collapse: collapse; font-size: 0.8rem; margin-bottom: 24px; }
-    .var-table th { text-align: left; padding: 8px 12px; border-bottom: 2px solid var(--border); color: var(--text-muted); font-size: 0.72rem; text-transform: uppercase; letter-spacing: 1px; }
-    .var-table td { padding: 6px 12px; border-bottom: 1px solid var(--border); }
-    .var-table .has-widget { color: var(--success); }
-    .var-table .no-widget { color: var(--text-muted); }
-    /* ── Claude tab (2026-10-22, web/pages/dev-claude.js): the web twin of the app's Dev > Claude ── */
-    .claude-head { display: flex; gap: 12px; align-items: flex-start; justify-content: space-between; margin-bottom: 12px; }
-    .claude-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); padding: 12px 16px; margin-bottom: 12px; }
-    .claude-card h2 { font-size: 1rem; margin: 0 0 2px; }
-    .claude-hint { color: var(--text-muted); font-size: 0.8rem; margin: 0 0 8px; }
-    .claude-row { display: flex; gap: 6px; align-items: baseline; flex-wrap: wrap; font-size: 0.85rem; }
+    /* The Claude tab (web/pages/dev-claude.js): the web twin of the app's Dev > Claude. */
+    .claude-head { display: flex; gap: var(--space-md); align-items: flex-start; justify-content: space-between; margin-bottom: var(--space-sm); }
+    .claude-card { margin-bottom: var(--space-sm); font-size: var(--text-sm); }
+    .claude-hint { margin: 0 0 var(--space-sm); color: var(--text-muted); font-size: var(--text-sm); }
+    .claude-row { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-sm); }
     .claude-label { color: var(--text-muted); }
-    .claude-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; flex: none; align-self: center; }
+    .claude-dot { flex: none; align-self: center; width: 8px; height: 8px; border-radius: 50%; }
     .claude-ok { background: var(--success); }
     .claude-muted { background: var(--text-muted); }
-    .claude-line { display: flex; gap: 8px; font-size: 0.85rem; min-width: 0; }
-    .claude-line .claude-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
-    .claude-date { color: var(--accent); flex: none; }
-    .claude-tier0 { margin: 0; padding-left: 0; list-style-position: inside; font-size: 0.85rem; }
-    .claude-tier0 li { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .claude-refresh { flex: none; padding: 4px 12px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg-card); color: var(--text); cursor: pointer; }
-    .claude-refresh:hover, .claude-refresh:focus-visible { border-color: var(--accent); }
-    .var-table .swatch-inline { display: inline-block; width: 16px; height: 16px; border-radius: 3px; vertical-align: middle; margin-right: 6px; border: 1px solid var(--border); }
+    .claude-line { display: flex; gap: var(--space-sm); min-width: 0; }
+    .claude-line .claude-text, .claude-tier0 li { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .claude-date { flex: none; color: var(--accent); }
+    .claude-tier0 { margin: 0; padding-left: 0; list-style-position: inside; }
+    @media (pointer: coarse) { .side-select { min-height: var(--touch-target); font-size: var(--text-base); } .dev-files.list .dev-file { min-height: var(--touch-target); } }
   </style>
 <script src="/shared/safe-markup.js"></script>
 </head>
@@ -405,202 +114,91 @@
   <script src="/shared/shell.js" data-active="dev"></script>
   <script src="/shared/defaults.js"></script>
   <script src="/shared/settings.js"></script>
-  <script src="/shared/hold-confirm.js?v=1"></script>
-  <p class="page-hint" style="text-align:center; margin-bottom: 16px;">Asset browser, icon testing, component showcase, and design tokens. For development use.</p>
+  <script src="/shared/widgets.js"></script>
 
-  <div class="container">
-    <h1>Dev Workbench</h1>
-    <p class="page-sub">Browse assets, test icons, preview components, and inspect theme tokens.</p>
-    <nav class="devtools" aria-label="Dev tools">
-      <a href="/bugs">Bugs</a>
-      <span class="desktop-only" title="In the desktop app's Dev tab">Testing (desktop app)</span>
-      <span class="desktop-only" title="In the desktop app's Dev tab">Performance (desktop app)</span>
-      <span class="here" aria-current="page">Dev</span>
-      <span class="desktop-only" title="In the desktop app's Dev tab">Planet Tuner (desktop app)</span>
-      <a href="/dev#claude" title="What Claude is doing: the part a website can reach; the rest is in the desktop app's Dev tab">Claude</a>
-      <span class="desktop-only" data-i18n="dev_journal.web_nav" data-i18n-title="dev_journal.web_nav_title" title="In the desktop app's Dev tab: what the game recorded while it ran, and the F8 marks">Journal (desktop app)</span>
-      <a href="/widgets">Widget Playground</a>
+  <main id="page-app" class="hos-page">
+    <h1 data-i18n="nav.dev">Dev</h1>
+    <p class="dev-small" data-i18n="dev_page.lead">The website's own developer tools: its icons, the files it serves, its shared pieces, its colours, and what Claude is doing. The game's tools are in the desktop app.</p>
+    <!-- For the bars with no strip under them (:root[data-parts] hides it). -->
+    <nav class="devtools" aria-label="Dev" data-i18n-aria-label="nav.dev">
+      <a class="hos-button ghost sm" href="/bugs" data-i18n="nav.bugs" data-i18n-tip="nav.bugs_hint" data-tip-desc="Report a problem, and see the problems already reported.">Bugs</a>
+      <a class="hos-button ghost sm" href="/ops" data-i18n="nav.ops" data-i18n-tip="nav.ops_hint" data-tip-desc="How the servers are running, and the operator's tools for them.">Ops</a>
+      <a class="hos-button ghost sm" href="/widgets" data-i18n="nav.widgets" data-i18n-tip="nav.widgets_hint" data-tip-desc="Every widget the website uses, on one page, to try and compare.">Widget Playground</a>
+      <span data-i18n="dev_page.desktop_too">The desktop app's Dev also has AI, the Journal, Performance, the Planet Tuner and Testing.</span>
     </nav>
 
-    <!-- ── Tab Bar ── -->
-    <div class="tab-bar" id="tab-bar">
-      <button class="tab-btn active" data-tab="icons">Icons <span class="count" id="icon-count"></span></button>
-      <button class="tab-btn" data-tab="assets">Assets <span class="count" id="asset-count"></span></button>
-      <button class="tab-btn" data-tab="components">Components</button>
-      <button class="tab-btn" data-tab="theme">Theme</button>
-      <button class="tab-btn" data-tab="claude">Claude</button>
+    <div class="hos-tabs" id="tab-bar" role="tablist">
+      <button type="button" role="tab" class="hos-button ghost" aria-selected="true" data-tab="icons" data-i18n-tip="dev_page.tab_icons_hint" data-tip-desc="Every icon the website and the app share, and how thick their lines are."><span data-i18n="dev_page.tab_icons">Icons</span> <span class="dev-count" id="icons-count"></span></button>
+      <button type="button" role="tab" class="hos-button ghost" aria-selected="false" data-tab="files" data-i18n-tip="dev_page.tab_files_hint" data-tip-desc="The pictures, sounds, shaders, models and fonts this website serves."><span data-i18n="dev_page.tab_files">Files</span> <span class="dev-count" id="files-count"></span></button>
+      <button type="button" role="tab" class="hos-button ghost" aria-selected="false" data-tab="pieces" data-i18n-tip="dev_page.tab_pieces_hint" data-tip-desc="Buttons, badges, gaps, corners and letter sizes, as every page uses them."><span data-i18n="dev_page.tab_pieces">Shared pieces</span></button>
+      <button type="button" role="tab" class="hos-button ghost" aria-selected="false" data-tab="colours" data-i18n-tip="dev_page.tab_colours_hint" data-tip-desc="Every colour and size in the website's style, with its value now."><span data-i18n="dev_page.tab_colours">Colours</span></button>
+      <button type="button" role="tab" class="hos-button ghost" aria-selected="false" data-tab="claude" data-i18n-tip="dev_page.tab_claude_hint" data-tip-desc="What Claude is doing, the part a website can reach."><span data-i18n="dev_page.tab_claude">Claude</span></button>
     </div>
 
-    <!-- ════════════════════════════════════════════════════════════════════ -->
-    <!-- TAB: ICONS                                                          -->
-    <!-- ════════════════════════════════════════════════════════════════════ -->
-    <div class="tab-panel active" id="tab-icons">
-
-      <div class="section-label">hosIcon System</div>
-      <h2>All Registered Icons</h2>
-      <p class="section-desc">Click any icon to copy <code>hosIcon('name')</code> to clipboard. These are the SVG icons available via <code>shared/icons.js</code>.</p>
-      <div class="all-icons-grid" id="all-icons-grid"></div>
-
-      <div class="section-label">Stroke Weight Comparison</div>
-      <h2>Thickness Testing</h2>
-      <p class="section-desc">All icons use the same SVG paths. Stroke-width is changed in real-time via CSS.</p>
-
-      <div class="icon-controls">
-        <label>Live Weight:</label>
-        <input type="range" id="weight-slider" min="0.5" max="6" step="0.25" value="2">
-        <span class="val" id="weight-val">2</span>
-        <label>Size:</label>
-        <select id="size-select">
-          <option value="24">24px</option>
-          <option value="32">32px</option>
-          <option value="48" selected>48px</option>
-          <option value="64">64px</option>
-          <option value="96">96px</option>
-        </select>
+    <section class="dev-panel" id="tab-icons">
+      <h2 data-i18n="dev_page.icons_title">Every icon</h2>
+      <p class="dev-small" data-i18n="dev_page.icons_note">Press one to copy the code that draws it.</p>
+      <div class="dev-icons" id="all-icons"></div>
+      <h2 data-i18n="dev_page.weight_title">How thick the lines are</h2>
+      <p class="dev-small" data-i18n="dev_page.weight_note">The same drawings at one thickness after another.</p>
+      <div class="dev-line">
+        <label for="weight" data-i18n="dev_page.weight_label">Thickness</label>
+        <input type="range" class="hos-slider" id="weight" min="0.5" max="6" step="0.25" value="2" data-i18n-tip="dev_page.weight_hint" data-tip-desc="Drag to change how thick the lines of the first row are.">
+        <output id="weight-said" for="weight">2</output>
+        <label for="weight-size" data-i18n="dev_page.size_label">Size</label>
+        <select class="side-select" id="weight-size" data-i18n-tip="dev_page.size_hint" data-tip-desc="Chooses how big the drawings below are."><option>24</option><option>32</option><option selected>48</option><option>64</option><option>96</option></select>
       </div>
+      <div id="weights"></div>
+    </section>
 
-      <div class="icon-row" id="live-row">
-        <span class="row-label">Live (<span id="live-weight-label">2</span>)</span>
+    <section class="dev-panel" id="tab-files" hidden>
+      <h2 data-i18n="dev_page.files_title">The files this website serves</h2>
+      <p class="dev-small" data-i18n="dev_page.files_note">Read from the website's own folders each time this page opens. To add a file for people, use the Files page.</p>
+      <div class="dev-line">
+        <input type="search" class="hos-text" id="file-search" autocomplete="off" placeholder="Search the files" aria-label="Search the files" data-i18n-placeholder="dev_page.search" data-i18n-aria-label="dev_page.search" data-i18n-tip="dev_page.search_hint" data-tip-desc="Type part of a name or a folder to show only the files that hold it.">
+        <div class="hos-tabs" id="file-view" role="tablist">
+          <button type="button" role="tab" class="hos-button ghost sm" aria-selected="true" data-i18n="dev_page.tiles" data-i18n-tip="dev_page.tiles_hint" data-tip-desc="Shows each file as a tile with its picture.">Tiles</button>
+          <button type="button" role="tab" class="hos-button ghost sm" aria-selected="false" data-i18n="dev_page.list" data-i18n-tip="dev_page.list_hint" data-tip-desc="Shows one file a line.">List</button>
+        </div>
+        <label for="tile-size" data-i18n="dev_page.tile_size">Tile size</label>
+        <input type="range" class="hos-slider" id="tile-size" min="80" max="256" step="16" value="128" data-i18n-tip="dev_page.tile_size_hint" data-tip-desc="Drag to make the tiles bigger or smaller.">
+        <span class="dev-small" id="file-stats" aria-live="polite"></span>
       </div>
-      <div class="icon-row" data-weight="1"><span class="row-label">Weight 1</span></div>
-      <div class="icon-row" data-weight="1.5"><span class="row-label">Weight 1.5</span></div>
-      <div class="icon-row" data-weight="2"><span class="row-label">Weight 2</span></div>
-      <div class="icon-row" data-weight="2.5"><span class="row-label">Weight 2.5</span></div>
-      <div class="icon-row" data-weight="3"><span class="row-label">Weight 3</span></div>
-      <div class="icon-row" data-weight="4"><span class="row-label">Weight 4</span></div>
-    </div>
+      <div class="dev-line" id="file-kinds"></div>
+      <div class="dev-line" id="file-types"></div>
+      <div class="dev-files" id="file-grid"></div>
+      <h2 data-i18n="dev_page.tree_title">By folder</h2>
+      <div class="hos-card dev-tree" id="file-tree"></div>
+    </section>
 
-    <!-- ════════════════════════════════════════════════════════════════════ -->
-    <!-- TAB: ASSETS                                                         -->
-    <!-- ════════════════════════════════════════════════════════════════════ -->
-    <div class="tab-panel" id="tab-assets">
+    <section class="dev-panel" id="tab-pieces" hidden>
+      <p class="dev-line"><span data-i18n="dev_page.playground">Every shared piece, live, is on the Widget Playground:</span> <a class="hos-button secondary sm" href="/widgets" data-i18n="dev_page.playground_open" data-i18n-tip="nav.widgets_hint" data-tip-desc="Every widget the website uses, on one page, to try and compare.">Open it</a></p>
+      <h2 data-i18n="dev_page.gaps_title">Gaps</h2>
+      <p class="dev-small" data-i18n="dev_page.gaps_note">Settings &gt; Appearance makes them all bigger or smaller together.</p>
+      <div id="gaps"></div>
+      <h2 data-i18n="dev_page.corners_title">Corners</h2>
+      <div class="dev-line" id="corners"></div>
+      <h2 data-i18n="dev_page.letters_title">Letter sizes</h2>
+      <div id="letters"></div>
+    </section>
 
-      <div class="section-label">Asset Management</div>
-      <h2>Project Assets</h2>
-      <p class="section-desc">Browse all project assets. Data loaded dynamically from the server.</p>
+    <section class="dev-panel" id="tab-colours" hidden>
+      <h2 data-i18n="dev_page.colours_title">Every colour</h2>
+      <p class="dev-small" data-i18n="dev_page.colours_note">Read from the page as it is now, so a change in Settings or the light theme shows here.</p>
+      <div class="dev-swatches" id="swatches"></div>
+      <h2 data-i18n="dev_page.sizes_title">Everything in the style</h2>
+      <p class="dev-small" data-i18n="dev_page.sizes_note">Every name the style sheet gives a value, what it is now, and whether Settings changes it.</p>
+      <table class="dev-vars"><thead><tr><th data-i18n="dev_page.col_name">Name</th><th data-i18n="dev_page.col_now">Now</th><th data-i18n="dev_page.col_settings">Settings changes it</th></tr></thead><tbody id="vars"></tbody></table>
+    </section>
 
-      <!-- Action Toolbar -->
-      <div class="asset-toolbar" id="asset-toolbar">
-        <input type="text" id="asset-search" placeholder="Search files..." autocomplete="off">
-        <div class="tb-sep"></div>
-        <button class="asset-view-btn active" id="view-grid" title="Grid view">
-          <svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor"><rect x="1" y="1" width="6" height="6" rx="1"/><rect x="9" y="1" width="6" height="6" rx="1"/><rect x="1" y="9" width="6" height="6" rx="1"/><rect x="9" y="9" width="6" height="6" rx="1"/></svg>
-        </button>
-        <button class="asset-view-btn" id="view-list" title="List view">
-          <svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor"><rect x="1" y="2" width="14" height="3" rx="1"/><rect x="1" y="7" width="14" height="3" rx="1"/><rect x="1" y="12" width="14" height="3" rx="1"/></svg>
-        </button>
-        <div class="tb-sep"></div>
-        <label>Size</label>
-        <input type="range" id="asset-size-slider" min="48" max="256" step="16" value="120">
-        <span class="val" id="asset-size-val">120</span>
-        <div class="tb-sep"></div>
-        <button class="asset-upload-btn" id="asset-upload-btn" title="Upload new asset">
-          <svg viewBox="0 0 16 16" width="14" height="14" fill="currentColor"><path d="M8 1L4 5h3v6h2V5h3L8 1zM2 12v2h12v-2H2z"/></svg>
-          Upload
-        </button>
-        <span class="asset-stats" id="asset-stats"></span>
-      </div>
+    <!-- What Claude is doing (2026-10-22), the part a website can reach (web/pages/dev-claude.js). -->
+    <section class="dev-panel" id="tab-claude" hidden><div id="claude-panel" aria-live="polite"></div></section>
+  </main>
 
-      <!-- Upload Drop Zone (hidden by default) -->
-      <div class="upload-zone" id="upload-zone">
-        <div class="upload-icon"><svg viewBox="0 0 48 48" width="48" height="48" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M24 32V8M16 16l8-8 8 8M8 36h32M8 40h32"/></svg></div>
-        <p>Drop files here or click to browse</p>
-        <p style="font-size:0.72rem">Supported: PNG, SVG, JPG, WebP, GLB, OGG, FLAC, WAV, WGSL, TTF, WOFF2</p>
-        <input type="file" id="upload-file-input" multiple accept="image/*,.svg,.ico,.glb,.gltf,.ogg,.flac,.wav,.mp3,.wgsl,.ttf,.woff2,.woff,.otf" style="display:none">
-      </div>
+  <div class="dev-shade" id="file-shade" hidden></div>
+  <div class="hos-alert success dev-said" id="dev-said" role="status" hidden></div>
 
-      <!-- Category Filter Pills -->
-      <div class="asset-filter" id="asset-filter"></div>
-
-      <!-- Sub-category Filter (SVG/PNG for icons, SFX/Music/Dialog for audio) -->
-      <div class="asset-sub-filter" id="asset-sub-filter"></div>
-
-      <!-- Asset Grid / List -->
-      <div class="asset-grid" id="asset-grid"></div>
-
-      <!-- Detail Overlay -->
-      <div class="asset-detail-overlay" id="asset-detail-overlay">
-        <div class="asset-detail-panel" id="asset-detail-panel"></div>
-      </div>
-
-      <div class="section-label" style="margin-top:32px">File Tree</div>
-      <h2>Asset Directory Structure</h2>
-      <div class="file-tree" id="file-tree"></div>
-    </div>
-
-    <!-- Toast notification -->
-    <div class="toast" id="toast"></div>
-
-    <!-- ════════════════════════════════════════════════════════════════════ -->
-    <!-- TAB: COMPONENTS                                                     -->
-    <!-- ════════════════════════════════════════════════════════════════════ -->
-    <div class="tab-panel" id="tab-components">
-
-      <div class="section-label">Buttons</div>
-      <h2>Button Styles</h2>
-      <p class="section-desc">Standard button styles used across the app.</p>
-      <div class="btn-row">
-        <button class="demo-btn">Default</button>
-        <button class="demo-btn primary">Primary</button>
-        <button class="demo-btn success">Success</button>
-        <button class="demo-btn danger">Danger</button>
-        <button class="demo-btn disabled">Disabled</button>
-        <button class="demo-btn rgb">RGB Channeling</button>
-      </div>
-
-      <div class="section-label">Badges</div>
-      <h2>Badge Styles</h2>
-      <div class="badge-row">
-        <span class="badge core">Core</span>
-        <span class="badge game">Game</span>
-        <span class="badge integration">Integration</span>
-        <span class="badge installed">✓ Installed</span>
-        <span class="badge planned">Planned</span>
-      </div>
-
-      <div class="section-label">Spacing Scale</div>
-      <h2>Current Spacing Values</h2>
-      <p class="section-desc">Live values from CSS variables. Adjustable via Settings → UI Spacing slider.</p>
-      <div id="spacing-demo"></div>
-
-      <div class="section-label">Border Radius</div>
-      <h2>Radius Scale</h2>
-      <div class="btn-row" id="radius-demo"></div>
-
-      <div class="section-label">Typography</div>
-      <h2>Font Size Scale</h2>
-      <div id="type-demo"></div>
-    </div>
-
-    <!-- ════════════════════════════════════════════════════════════════════ -->
-    <!-- TAB: THEME                                                          -->
-    <!-- ════════════════════════════════════════════════════════════════════ -->
-    <div class="tab-panel" id="tab-theme">
-
-      <div class="section-label">Color Palette</div>
-      <h2>CSS Custom Properties</h2>
-      <p class="section-desc">Live values from theme.css. Toggle light/dark mode to see changes.</p>
-      <div class="palette-grid" id="palette-grid"></div>
-
-      <div class="section-label">Variable Coverage</div>
-      <h2>Settings Widget Mapping</h2>
-      <p class="section-desc">Which CSS variables have user-facing controls in Settings.</p>
-      <table class="var-table" id="var-table">
-        <thead><tr><th>Variable</th><th>Current Value</th><th>Widget</th></tr></thead>
-        <tbody id="var-table-body"></tbody>
-      </table>
-    </div>
-
-    <!-- ════════════════════════════════════════════════════════════════════ -->
-    <!-- TAB: CLAUDE (2026-10-22): what Claude is doing, the part a website   -->
-    <!-- can reach (web/pages/dev-claude.js); the app's Dev > Claude has all.  -->
-    <!-- ════════════════════════════════════════════════════════════════════ -->
-    <div class="tab-panel" id="tab-claude">
-      <div id="claude-panel" aria-live="polite"></div>
-    </div>
-  </div>
-
-  <script src="/pages/dev-app.js"></script>
   <script src="/pages/dev-claude.js"></script>
+  <script src="/pages/dev-app.js"></script>
 </body>
 </html>
