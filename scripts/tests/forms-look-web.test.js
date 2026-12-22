@@ -71,7 +71,10 @@ const FUNDING = {
 async function open(page, width, ready) {
   if (!server) server = await PW.serve();
   if (!browser) browser = await PW.openBrowser();
-  if (last) await browser.cdp('Target.closeTarget', { targetId: last }); // one page at a time: a page behind another waits
+  if (last) { // one page at a time: a page behind another waits, and a closing one still holds its organisations
+    await browser.cdp('Target.closeTarget', { targetId: last });
+    while ((await browser.cdp('Target.getTargets', {})).targetInfos.some((t) => t.targetId === last)) await new Promise((r) => setTimeout(r, 50));
+  }
   const { targetId } = await browser.cdp('Target.createTarget', { url: 'about:blank' });
   last = targetId;
   const { sessionId } = await browser.cdp('Target.attachToTarget', { targetId, flatten: true });

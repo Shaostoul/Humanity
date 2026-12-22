@@ -22,6 +22,7 @@
 //! with the web mirror (2026-12-22, web-native-parity.md, rung 4).
 
 use egui::{Frame, RichText, ScrollArea, Stroke};
+use humanity_core::i18n::{t, tf};
 
 use humanity_core::i18n::{t, tf};
 

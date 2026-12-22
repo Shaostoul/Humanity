@@ -57,7 +57,7 @@
         svg.setAttribute('height', Math.round(px * 180 / 140));
         svg.setAttribute('class', 'cis-svg');
         svg.setAttribute('role', 'img');
-        svg.setAttribute('aria-label', 'Cistercian ' + value);
+        svg.setAttribute('aria-label', i18n.t('widgets_page.numerals_glyph', { n: value }));
         svg.appendChild(line(cx, cy - H, cx, cy + H, 'stave'));
         var digits = {
           units: value % 10, tens: (value / 10 | 0) % 10,

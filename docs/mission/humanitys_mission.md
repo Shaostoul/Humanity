@@ -216,9 +216,11 @@ from zero.
 **Whatever your ability.** High-contrast, colorblind, and reduced-motion
 modes, keyboard-only navigation, and a plain-language glossary for every
 term. It runs on cheap, old, low-power hardware, not just new machines.
-Language is the honest gap: the app is English today. Five partial
-language files exist and no screen reads them yet, so translation is an
-unbuilt item rather than a shipped feature.
+Language is the honest gap. The app and the website are in English and,
+since December 2026, in Simplified Chinese, which AI translated and no
+native speaker has checked yet. Spanish, French and Japanese are only
+begun: a few dozen words each, and the rest shows in English. Anyone can
+send a translation or a correction.
 
 **When disaster strikes.** Off-site backups survive a fire, a flood, or
 a seizure, so a community can rebuild from nothing. Radio links that

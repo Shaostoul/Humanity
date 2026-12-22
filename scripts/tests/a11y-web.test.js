@@ -77,7 +77,11 @@ test('scanner: each check fails on what it is for, and passes the fixed form', (
   assert.deepStrictEqual(rules('<button></button>'), ['name'], 'a button with no words');
   assert.deepStrictEqual(rules('<button>Save</button>'), []);
   assert.deepStrictEqual(rules('<button aria-label="Close">x</button>'), []);
+  assert.deepStrictEqual(rules('<button data-i18n="common.save"></button>'), [], 'its words come by key');
+  assert.deepStrictEqual(rules('<button><span data-i18n="common.save"></span></button>'), [], 'the words by key inside it');
+  assert.deepStrictEqual(rules('<button data-i18n-tip="common.save_hint"></button>'), ['name'], 'a hint is not a name');
   assert.deepStrictEqual(rules('<select id="s"></select>'), ['name'], 'a list with no label');
+  assert.deepStrictEqual(rules('<select id="s"><option data-i18n="common.none"></option></select>'), ['name'], 'its choices do not name it');
   assert.deepStrictEqual(rules('<label for="s">Size</label><select id="s"></select>'), []);
   assert.deepStrictEqual(rules('<input id="q" placeholder="Search">'), [], 'a placeholder is the last-resort name');
   assert.deepStrictEqual(rules('<div onclick="go()">Open</div>'), ['keyboard'], 'a clickable div the keyboard cannot reach');

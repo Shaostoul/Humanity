@@ -22,9 +22,14 @@
   // The recovery-phrase guard's words (/shared/warnings.js), said when "Also post in chat" is held
   // back by it, as the chat says them for anything it holds back.
   const WARN = typeof module === 'object' && module && module.exports ? require('../shared/warnings.js') : root;
-  const PHRASE_HELD = (WARN && WARN.PHRASE_GUARD_SENTENCE) || 'it holds your recovery phrase.';
+  /** Read when it is shown, in the person's language. */
+  const phraseHeld = () => (WARN && WARN.PHRASE_GUARD_SENTENCE) || wordsOf('chat.warnings.guard_line');
   /** A word by its key (data/i18n/en.json), or the key where no words are loaded. */
   const T = (k) => (root && root.i18n && typeof root.i18n.t === 'function' ? root.i18n.t(k) : k);
+  // The rest of the page's words, by key too, English where no words are loaded (files-edit.js).
+  const { words: wordsOf, wordsN } = typeof module === 'object' && module && module.exports ? require('./files-edit.js') : root.FilesEdit;
+  /** One sentence after another, either of them possibly empty. */
+  const both = (first, second) => (first && second ? wordsOf('files.web.two_sentences', { first, second }) : first || second || '');
 
   // ── "Also post in chat" (the operator, 2026-10-17; the desktop's files/add.rs draw_post_row,
   // post_choices, post_text and post_published, in its words) ──
@@ -34,18 +39,17 @@
   // checkbox to the left of the channel info for toggling the channel posting on/off. Gray out the
   // channel controls when they're disabled."
   const POST_WORDS = Object.freeze({
-    tick: 'Also post in chat',
-    tickTip: 'When it is up, a card for it is posted in this channel: its title, then its picture, description and every file when opened.',
-    none: 'Also post in chat: this server has no channel to post in.',
-    addFavorite: 'Add to favorites',
-    removeFavorite: 'Remove from favorites',
-    favoriteTip: 'Favorite channels are listed first, after the one open in the chat.',
-    openInChat: ' (open in the chat)',
-    notConnected: 'the chat is not connected to its server.',
-    notAChannel: 'it is not one of this server\'s channels.',
-    cannotSign: 'this page could not sign it with your identity.',
-    cannotCheck: 'this page could not check it for your recovery phrase, so it was kept back.',
-    noAnswer: 'the server did not answer.',
+    get tick() { return wordsOf('files.add.post_in_chat'); },
+    get tickTip() { return wordsOf('files.add.post_in_chat_hint'); },
+    get none() { return wordsOf('files.add.no_channel_line', { label: wordsOf('files.add.post_in_chat') }); },
+    get addFavorite() { return wordsOf('files.add.add_favorite'); },
+    get removeFavorite() { return wordsOf('files.add.remove_favorite'); },
+    get favoriteTip() { return wordsOf('files.add.favorite_hint'); },
+    get notConnected() { return wordsOf('files.web.add.chat_not_connected'); },
+    get notAChannel() { return wordsOf('files.web.add.not_a_channel'); },
+    get cannotSign() { return wordsOf('files.web.add.post_cannot_sign'); },
+    get cannotCheck() { return wordsOf('files.web.add.post_not_checked'); },
+    get noAnswer() { return wordsOf('files.web.add.post_no_answer'); },
   });
   /** The star before a favourite channel (U+2B50, no variation selector: the desktop's). */
   const STAR = '⭐';
@@ -90,7 +94,7 @@
     const name = (c) => '#' + (c.name || c.id);
     const out = [];
     const open = usable.find((c) => c.id === o.open);
-    if (open) out.push({ id: open.id, words: name(open) + POST_WORDS.openInChat });
+    if (open) out.push({ id: open.id, words: wordsOf('files.add.open_in_chat', { name: open.name || open.id }) });
     for (const c of usable) if (c !== open && fav(c.id)) out.push({ id: c.id, words: STAR + ' ' + name(c) });
     for (const c of usable) if (c !== open && !fav(c.id)) out.push({ id: c.id, words: name(c) });
     return out;
@@ -107,8 +111,8 @@
     return String(origin || '').replace(/\/+$/, '') + '/files/' + (item ? item.id : '');
   }
   /** "Posted in #global." and "Not posted in #global: why" (the desktop's words). */
-  const postedIn = (name) => 'Posted in ' + name + '.';
-  const notPostedIn = (name, why) => 'Not posted in ' + name + ': ' + why;
+  const postedIn = (name) => wordsOf('files.add.posted_in', { name });
+  const notPostedIn = (name, why) => wordsOf('files.web.add.not_posted', { name, why });
 
   /**
    * The form, made by the Files page (files-app.js createFilesPage) with `c`: its state `st`, its
@@ -228,7 +232,7 @@
       // The same file already going up on this page: never two uploads of it at once.
       if (st.uploads.some((u) => sameFile(u.file, file) && uploadLive(u))) {
         f.checking = false;
-        f.stop = '"' + file.name + '"' + FILES_WORDS.alreadyUploading;
+        f.stop = wordsOf('files.web.add.already_uploading', { name: file.name });
         renderForm();
         return;
       }
@@ -337,7 +341,7 @@
       const on = !!f.postOn;
       const tick = h('input', { type: 'checkbox', className: 'hos-check', id: 'files-form-post-on', checked: on });
       tick.addEventListener('change', () => { f.postOn = !!tick.checked; renderPostRow(f); });
-      const select = h('select', { id: 'files-form-post-to', className: 'hos-text files-select', disabled: !on, attrs: { 'aria-label': 'Channel' } },
+      const select = h('select', { id: 'files-form-post-to', className: 'hos-text files-select', disabled: !on, attrs: { 'aria-label': wordsOf('files.web.add.channel') } },
         choices.map((c) => h('option', { value: c.id, text: c.words, selected: c.id === f.postTo })));
       select.addEventListener('change', () => { f.postTo = select.value; renderPostRow(f); });
       const star = h('button', {
@@ -399,7 +403,7 @@
       const content = postText(item, env.origin);
       let held = null;
       try { held = typeof env.phraseIn === 'function' ? await env.phraseIn([content]) : null; } catch (e) { held = null; }
-      if (held === true) return not(PHRASE_HELD);
+      if (held === true) return not(phraseHeld());
       if (held !== false) return not(POST_WORDS.cannotCheck);
       const timestamp = nextPostTimestamp();
       let sig = null;
@@ -502,7 +506,7 @@
     function fileLine(name, size, cls) {
       return h('div', { className: cls }, [
         ED.fileBadge(h, doc, name),
-        h('span', { className: 'files-form-file-name', text: size != null ? name + ' (' + sizeWords(size) + ')' : name }),
+        h('span', { className: 'files-form-file-name', text: size != null ? wordsOf('files.web.name_size_brackets', { name, size: sizeWords(size) }) : name }),
       ]);
     }
 
@@ -527,7 +531,7 @@
       if (!f) {
         // Files handed to the upload window while this page signs in: named, with why they wait.
         if (st.pending) {
-          els.form.appendChild(h('div', { id: 'files-form-pending', className: 'hos-card files-panel files-form' }, [h('h2', { text: 'Add to Files' })]
+          els.form.appendChild(h('div', { id: 'files-form-pending', className: 'hos-card files-panel files-form' }, [h('h2', { text: wordsOf('files.page.add') })]
             .concat(st.pending.files.map((x) => fileLine(x.name, x.size, 'files-form-file')))
             .concat([h('p', { className: 'files-hint', text: FILES_WORDS.signingIn })])));
         }
@@ -536,7 +540,7 @@
       f.key = formKey();
       f.formId = f.formId || ++formSeq;
       const put = f.mode === 'put';
-      const kids = [h('h2', { text: put ? 'Put on the Files page' : f.mode === 'waiting' ? 'Publish an upload' : 'Add to Files' })];
+      const kids = [h('h2', { text: put ? wordsOf('files.add.title_put') : f.mode === 'waiting' ? wordsOf('files.web.add.title_publish') : wordsOf('files.page.add') })];
       // Three parts in the chat sidebar's colours, darker (2026-10-17, files-edit.js tintSection; the
       // desktop's Add to Files): its files first (blue: each chosen file with its type's badge and
       // size, what is hidden in it and the switch, the share left), then what it is (red), then
@@ -572,12 +576,12 @@
       title.addEventListener('input', () => { f.title = title.value; });
       category.addEventListener('change', () => { f.category = category.value; });
       description.addEventListener('input', () => { f.description = description.value; });
-      aboutParts.push(h('label', { className: 'files-field' }, ['Title (optional)', title]));
-      if (st.categories.length) aboutParts.push(h('label', { className: 'files-field' }, ['Category', category]));
-      aboutParts.push(h('label', { className: 'files-field' }, ['Description (optional)', description]));
+      aboutParts.push(h('label', { className: 'files-field' }, [wordsOf('files.add.title_field'), title]));
+      if (st.categories.length) aboutParts.push(h('label', { className: 'files-field' }, [wordsOf('files.add.category'), category]));
+      aboutParts.push(h('label', { className: 'files-field' }, [wordsOf('files.add.description_field'), description]));
       f.ticks = [];
       if (st.labels.length) {
-        const box = h('fieldset', { className: 'files-field files-labels', id: 'files-form-labels' }, [h('legend', { text: 'Labels (the picture stays hidden until someone clicks it)' })]);
+        const box = h('fieldset', { className: 'files-field files-labels', id: 'files-form-labels' }, [h('legend', { text: wordsOf('files.web.add.labels_legend') })]);
         for (const l of st.labels) {
           const tick = h('input', { type: 'checkbox', className: 'hos-check', value: l.id, dataset: { label: l.id }, checked: !!(f.labels && f.labels.includes(l.id)) });
           tick.addEventListener('change', () => { f.labels = f.ticks.filter((t) => t.checked).map((t) => t.value); });
@@ -604,9 +608,9 @@
         pub.addEventListener('change', picked);
         mem.addEventListener('change', picked);
         whoParts.push(h('fieldset', { className: 'files-field', id: 'files-form-visibility' }, [
-          h('legend', { text: 'Who sees it' }),
-          h('label', { className: 'files-check' }, [pub, ' Public']),
-          h('label', { className: 'files-check' }, [mem, ' Members only']),
+          h('legend', { text: wordsOf('files.web.who_sees_it') }),
+          h('label', { className: 'files-check' }, [pub, ' ' + wordsOf('files.add.public')]),
+          h('label', { className: 'files-check' }, [mem, ' ' + wordsOf('files.add.members_only')]),
         ]));
       }
       // The licence, "All rights reserved" preselected, and the hosting paragraph beside it (round 5,
@@ -642,26 +646,25 @@
     /** The upload's words for where it is. */
     function uploadWords(u) {
       const s = u.state;
-      const sent = sizeWords(s.offset) + ' of ' + sizeWords(s.size) + ' sent';
-      const seconds = (n) => (n || 1) + (n === 1 ? ' second.' : ' seconds.');
+      const sent = wordsOf('files.web.add.sent_line', { done: sizeWords(s.offset), size: sizeWords(s.size) });
       switch (s.phase) {
         case 'idle':
         case 'starting': return FILES_WORDS.uploadStarting;
-        case 'sending': return (s.resumed ? FILES_WORDS.uploadResumed + ' ' : '') + sent + '.';
+        case 'sending': return both(s.resumed ? FILES_WORDS.uploadResumed : '', sent);
         case 'finishing': return FILES_WORDS.uploadFinishing;
-        case 'pausing': return sent + '. ' + FILES_WORDS.uploadPausing;
-        case 'paused': return sent + '. ' + FILES_WORDS.uploadPaused;
-        case 'reconnecting': return sent + '. The connection dropped. Trying again in ' + seconds(s.retryIn);
-        case 'server_wait': return sent + '. ' + (s.error ? s.error + ' ' : '') + 'Trying again in ' + seconds(s.retryIn);
-        case 'waiting_connection': return sent + '. ' + FILES_WORDS.uploadWaitingConnection;
-        case 'allowance': return [s.error, resetsWords(s.resetsAt), FILES_WORDS.uploadAllowanceThen].filter(Boolean).join(' ');
-        case 'server_error': return s.error + FILES_WORDS.uploadServerErrorTail;
+        case 'pausing': return both(sent, FILES_WORDS.uploadPausing);
+        case 'paused': return both(sent, FILES_WORDS.uploadPaused);
+        case 'reconnecting': return both(sent, wordsN('files.web.add.dropped', s.retryIn || 1));
+        case 'server_wait': return both(both(sent, s.error), wordsN('files.web.add.again_in', s.retryIn || 1));
+        case 'waiting_connection': return both(sent, FILES_WORDS.uploadWaitingConnection);
+        case 'allowance': return both(both(s.error, resetsWords(s.resetsAt)), FILES_WORDS.uploadAllowanceThen);
+        case 'server_error': return both(s.error, FILES_WORDS.uploadServerErrorTail);
         case 'no_room': return s.error;
         case 'failed': return s.error;
         case 'cancelling': return FILES_WORDS.uploadCancelling;
         case 'cancelled': return FILES_WORDS.uploadCancelling;
         case 'done': return FILES_WORDS.uploadPublishing;
-        default: return sent + '.';
+        default: return sent;
       }
     }
 
@@ -681,7 +684,7 @@
         className: 'hos-button ' + (cls || 'secondary'), text, on: { click: onClick },
       });
       if (f.stop) {
-        box.appendChild(h('div', { className: 'files-form-buttons' }, [button('cancel', 'Close', cancelForm)]));
+        box.appendChild(h('div', { className: 'files-form-buttons' }, [button('cancel', wordsOf('common.close'), cancelForm)]));
         return;
       }
       if (f.error) box.appendChild(h('p', { id: listed ? undefined : 'files-form-error', dataset: listed ? { uploadError: f.n } : undefined, className: 'files-warn', text: f.error }));
@@ -691,7 +694,7 @@
         const pct = s.size > 0 ? Math.min(100, Math.round((s.offset / s.size) * 1000) / 10) : 0;
         const fill = h('div');
         fill.style.width = pct + '%';
-        box.appendChild(h('div', { className: 'hos-progress', dataset: { uploadBar: f.n }, attrs: { role: 'progressbar', 'aria-valuemin': 0, 'aria-valuemax': 100, 'aria-valuenow': pct, 'aria-label': 'Upload of ' + f.name } }, [fill]));
+        box.appendChild(h('div', { className: 'hos-progress', dataset: { uploadBar: f.n }, attrs: { role: 'progressbar', 'aria-valuemin': 0, 'aria-valuemax': 100, 'aria-valuenow': pct, 'aria-label': wordsOf('files.web.add.upload_of', { name: f.name }) } }, [fill]));
         const warn = s.phase === 'allowance' || s.phase === 'no_room' || s.phase === 'failed' || s.phase === 'server_error';
         box.appendChild(h('p', { dataset: { uploadWords: f.n }, className: warn ? 'files-warn' : 'files-hint', text: uploadWords(u) }));
         // The server could not clean it, and its question is open (askAfterServer): the window
@@ -701,17 +704,17 @@
         const p = s.phase;
         if (p === 'starting' || p === 'sending' || p === 'finishing' || p === 'reconnecting' || p === 'server_wait' || p === 'waiting_connection' || p === 'allowance') {
           // Pause stops it in every phase: the request on its way and every wait.
-          buttons.push(button('pause', 'Pause', () => u.pause()));
+          buttons.push(button('pause', wordsOf('files.uploading.pause'), () => u.pause()));
         } else if (p === 'paused') {
-          buttons.push(button('resume', 'Resume', () => u.resume(), 'primary'));
+          buttons.push(button('resume', wordsOf('files.uploading.resume'), () => u.resume(), 'primary'));
         } else if (p === 'no_room' || p === 'server_error') {
-          buttons.push(button('retry', 'Retry', () => u.resume(), 'primary'));
+          buttons.push(button('retry', wordsOf('files.uploading.retry'), () => u.resume(), 'primary'));
         }
         if (p === 'failed') {
           // Close ends it on the server too: nothing is left holding part of the person's share.
-          buttons.push(button('close', 'Close', () => { u.cancel(); dropUpload(f); }));
+          buttons.push(button('close', wordsOf('common.close'), () => { u.cancel(); dropUpload(f); }));
         } else if (p !== 'done' && p !== 'cancelling' && p !== 'cancelled') {
-          buttons.push(button('cancel', 'Cancel', () => u.cancel()));
+          buttons.push(button('cancel', wordsOf('common.cancel'), () => u.cancel()));
         }
         box.appendChild(h('div', { className: 'files-form-buttons' }, buttons));
         return;
@@ -755,7 +758,7 @@
       const go = h('button', {
         type: 'button', id: listed ? undefined : 'files-form-go', dataset: listed ? { uploadAction: 'go' } : undefined,
         className: 'hos-button primary' + (rgb ? ' files-btn-rgb' : ''), disabled: goOff,
-        text: f.checking ? 'Working out your share...' : f.busy ? 'Working...' : f.attach ? 'Add it to the item' : put || f.uploadedName ? 'Put on the Files page' : 'Upload and add to Files',
+        text: f.checking ? wordsOf('files.web.add.working_out_share') : f.busy ? wordsOf('files.web.add.working') : f.attach ? wordsOf('files.uploading.add_to_item') : put || f.uploadedName ? wordsOf('files.add.title_put') : wordsOf('files.add.submit_upload'),
       });
       go.addEventListener('click', () => {
         takeInputs();
@@ -763,7 +766,7 @@
       });
       // A form in the list whose publish failed: Close leaves its upload waiting (listed below with
       // Publish and Remove); the form not yet uploading just closes.
-      const close = listed ? button('close', 'Close', () => dropUpload(f)) : button('cancel', 'Cancel', cancelForm);
+      const close = listed ? button('close', wordsOf('common.close'), () => dropUpload(f)) : button('cancel', wordsOf('common.cancel'), cancelForm);
       box.appendChild(h('div', { className: 'files-form-buttons' }, [go, close]));
     }
 
@@ -785,11 +788,11 @@
       const filename = itemFileName(item);
       if (!filename) return FILES_WORDS.noFileName;
       if (!canUpload()) return bound() ? FILES_WORDS.cannotUpload : FILES_WORDS.notSignedInUpload;
-      if (st.uploads.some((u) => sameFile(u.file, file) && uploadLive(u))) return '"' + file.name + '"' + FILES_WORDS.alreadyUploading;
+      if (st.uploads.some((u) => sameFile(u.file, file) && uploadLive(u))) return wordsOf('files.web.add.already_uploading', { name: file.name });
       if (cleaner === false) return FILES_WORDS.checkerMissing;
       const title = itemName(item, st.kinds);
       const f = { mode: 'add', file, name: file.name, attach: { id: item.id, filename, as: as === 'cover' ? 'cover' : 'file', title }, busy: false, error: '', uploadedName: '', up: null, fp: '' };
-      f.heading = file.name + ' (' + sizeWords(file.size) + '), to add to ' + title;
+      f.heading = wordsOf('files.uploading.row_to_add', { file: wordsOf('files.web.name_size_brackets', { name: file.name, size: sizeWords(file.size) }), title });
       if (cleaner) {
         f.protectedOn = cleaner.protectedSetupOn(env.storage);
         f.remove = cleaner.removeDetailsChosen(env.storage);
@@ -825,18 +828,18 @@
       // Said after what the line says already (published, and posted in chat), as the desktop's does.
       const before = st.notice || FILES_WORDS.published;
       if (!item || !itemFileName(item)) {
-        say(before + ' Its other files were not added: the server\'s answer did not say which item it made. Add them from the item\'s Edit window.');
+        say(both(before, wordsOf('files.web.add.more_not_added')));
         return;
       }
       let started = 0;
       const problems = [];
       for (const file of more) {
         const stop = await startAttach(file, item, 'file');
-        if (stop) problems.push(file.name + ': ' + stop); else started++;
+        if (stop) problems.push(wordsOf('files.web.named_line', { name: file.name, words: stop })); else started++;
       }
       let line = before;
-      if (started) line += ' ' + (started === 1 ? 'Its other file is' : 'Its other ' + started + ' files are') + ' uploading under Uploads in progress, and added to it when up.';
-      if (problems.length) line += ' ' + problems.join(' ');
+      if (started) line = both(line, wordsN('files.uploading.more_uploading', started));
+      for (const p of problems) line = both(line, p);
       say(line);
     }
 
@@ -849,12 +852,12 @@
         const a = await U.attachUpload({ fetch: env.fetch, sign: env.sign, to: f.attach, add: f.uploadedName, cannotSign: FILES_WORDS.cannotSign });
         if (st.uploads.includes(f)) dropUpload(f);
         if (a && a.item) itemView.takeItem(a.item);
-        say('Added to "' + f.attach.title + '".');
+        say(wordsOf('files.publishing.added_to', { title: f.attach.title }));
         itemView.uploadsChanged();
         loadMine();
         return;
       } catch (e) {
-        f.error = (e && e.message ? e.message : String(e)) + FILES_WORDS.uploadWaits;
+        f.error = both(e && e.message ? e.message : String(e), FILES_WORDS.uploadWaits);
         f.up = null;
         loadMine();
       }
@@ -1010,7 +1013,7 @@
           // "Also post in chat" (2026-10-17): its own address on this page (its card), in the channel.
           if (f.postIn) {
             const words = await postPublished(answer, f.postIn);
-            if (words) say((st.notice ? st.notice + ' ' : '') + words);
+            if (words) say(both(st.notice, words));
           }
           if (f.more && f.more.length) await attachMore(answer, f.more);
         } finally {
@@ -1021,7 +1024,7 @@
         loadMine();
         return;
       } catch (e) {
-        f.error = (e && e.message ? e.message : String(e)) + (f.uploadedName && f.mode !== 'put' ? FILES_WORDS.uploadWaits : '');
+        f.error = both(e && e.message ? e.message : String(e), f.uploadedName && f.mode !== 'put' ? FILES_WORDS.uploadWaits : '');
         f.up = null;
         loadMine();
       }

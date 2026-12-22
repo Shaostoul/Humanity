@@ -120,6 +120,9 @@
 </head>
 <body>
   <script src="/shared/events.js?v=1"></script>
+  <!-- The word source, before every script here that asks for words (BUG-586). -->
+  <script src="/shared/i18n-en.js"></script>
+  <script src="/shared/i18n.js"></script>
   <script src="/shared/icons.js"></script>
   <script src="/shared/shell.js" data-active="profile"></script>
   <script src="/shared/defaults.js"></script>
@@ -129,10 +132,7 @@
   <script src="/shared/profile-changes.js?v=3"></script>
   <!-- The link sets and their rules, the twin of profile_links.rs (Social links, I'm live; 2026-11-29). -->
   <script src="/shared/profile-links.js?v=2"></script>
-  <!-- The word source, before this page's script (it words a refused save), and the shared
-       over-limit mirror for the bio (2026-10-24). -->
-  <script src="/shared/i18n-en.js"></script>
-  <script src="/shared/i18n.js"></script>
+  <!-- The shared over-limit mirror for the bio (2026-10-24). -->
   <script src="/shared/over-limit.js?v=1"></script>
   <div class="eli5-block">
     <div class="eli5-simple" data-i18n="profile_form.help_simple">This is you! Set your name, picture, bio, and show off your skills.</div>
@@ -661,6 +661,6 @@
     </div><!-- /#profile-main -->
   </div><!-- /#profile-app -->
 
-  <script src="/pages/profile-app.js?v=2026122102"></script>
+  <script src="/pages/profile-app.js?v=2026122220"></script>
 </body>
 </html>

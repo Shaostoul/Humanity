@@ -63,7 +63,7 @@
       function updateStats() {
         $('s-frames').textContent = window.i18n.tn('watch.frames', frames);
         const secs = Math.max(1, (Date.now() - startedAt) / 1000);
-        $('s-bitrate').textContent = t('rate', { n: Math.round(bytes * 8 / secs / 1000) });
+        $('s-bitrate').textContent = t('rate', { n: Math.round(bytes * 8 / secs / 1000) }); // i18n-exempt: a unit
       }
 
       function connect(id) {
@@ -132,11 +132,11 @@
       /** One live stream: its title, else its name; how many watch and the room it talks in; Watch. */
       function row(s) {
         const line = el('div', 'watch-line', ''), watching = s.id === streamId;
-        const said = window.i18n.tn('watch.watching', Number(s.viewers) || 0) + (s.chat ? ', ' + t('chat', { room: s.chat }) : '');
+        const said = t('viewers', { n: Number(s.viewers) || 0 }) + (s.chat ? ', ' + t('chat', { room: s.chat }) : '');
         const go = el(watching ? 'button' : 'a', 'hos-button ' + (watching ? 'secondary' : 'primary'), t(watching ? 'watching_now' : 'watch'));
         if (watching) go.disabled = true;
         else go.href = '/watch?s=' + encodeURIComponent(s.id);
-        window.i18n.hint(go, watching ? 'watch.watching_now_hint' : 'watch.watch_hint');
+        window.i18n.hint(go, watching ? 'watch.watching_now_hint' : 'watch.web.watch_hint');
         line.append(el('span', 'watch-name', s.title || s.id), el('span', 'watch-small', said), go);
         return line;
       }

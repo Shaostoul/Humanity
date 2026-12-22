@@ -59,23 +59,35 @@
 (function (root) {
   'use strict';
 
+  /** A word by its key: the page's own i18n, or the English table where there is none (the tests). */
+  function say(key, vars) {
+    if (root.i18n && typeof root.i18n.t === 'function') return root.i18n.t(key, vars);
+    let cur = root.HOS_I18N_EN;
+    if (!cur && typeof module === 'object' && module && module.exports) cur = require('../../data/i18n/en.json');
+    for (const part of key.split('.')) cur = cur && typeof cur === 'object' ? cur[part] : undefined;
+    if (typeof cur !== 'string') return key;
+    return cur.replace(/\{\{(\w+)\}\}/g, (m, name) => (vars && vars[name] !== undefined ? String(vars[name]) : m));
+  }
+
   // Every word the strip puts on screen. The desktop strip says the same.
-  const STRIP_WORDS = {
-    region: 'The server this page is on',
-    switch: 'Switch',
-    switchHint: 'Open this page on another server',
-    menuHead: 'Servers linked with this one',
-    signInNote: "You sign in on each server's website separately.",
-    loading: 'Looking for linked servers...',
-    none: 'This server is not linked with any other server yet.',
-    failed: 'Could not get the list of linked servers. Try again in a moment.',
-    hidden: 'Other servers are hidden by the protected setup.',
-    dotChecking: 'Checking this server',
-    dotConnected: 'Connected',
-    dotUnreachable: 'This server did not answer',
-    linkedOnline: 'Linked and reachable',
-    linkedNotSeen: 'Linked, not reached lately',
-  };
+  // Each by key (data/i18n/en.json, the desktop app's own where it says the same), read when it is
+  // shown, never once at load, so choosing another language changes it.
+  const STRIP_WORDS = Object.freeze({
+    get region() { return say('server_strip.region'); },
+    get switch() { return say('server_strip.switch'); },
+    get switchHint() { return say('server_strip.switch_hint'); },
+    get menuHead() { return say('server_strip.menu_head'); },
+    get signInNote() { return say('server_strip.sign_in_note'); },
+    get loading() { return say('server_strip.loading'); },
+    get none() { return say('server_strip.none'); },
+    get failed() { return say('server_strip.failed'); },
+    get hidden() { return say('server_strip.hidden'); },
+    get dotChecking() { return say('server_strip.checking'); },
+    get dotConnected() { return say('chat.connected'); },
+    get dotUnreachable() { return say('server_strip.unreachable'); },
+    get linkedOnline() { return say('server_strip.linked_online'); },
+    get linkedNotSeen() { return say('server_strip.linked_not_seen'); },
+  });
 
   // Where the protected setup lives on this device (web/shared/protected.js
   // PROTECTED_STORAGE_KEY; settings-app.js reads the same key the same way).
@@ -243,12 +255,13 @@
     const strip = el('div', 'hos-server-strip');
     strip.setAttribute('id', 'hos-server-strip');
     strip.setAttribute('role', 'region');
-    strip.setAttribute('aria-label', STRIP_WORDS.region);
 
     // This server's dot.
     const dot = el('span', 'hos-strip-dot');
     dot.setAttribute('role', 'img');
+    let dotState = '';
     const setDot = (state) => {
+      dotState = state;
       const words = state === 'connected' ? STRIP_WORDS.dotConnected
         : state === 'unreachable' ? STRIP_WORDS.dotUnreachable : STRIP_WORDS.dotChecking;
       dot.setAttribute('data-state', state);
@@ -275,9 +288,14 @@
 
     // Switch, and its list.
     const wrap = el('span', 'hos-strip-switch-wrap');
-    const button = el('button', 'hos-strip-switch', STRIP_WORDS.switch);
+    const button = el('button', 'hos-strip-switch');
     button.setAttribute('type', 'button');
-    button.setAttribute('title', STRIP_WORDS.switchHint);
+    const sayFixedWords = () => {
+      strip.setAttribute('aria-label', STRIP_WORDS.region);
+      button.textContent = STRIP_WORDS.switch;
+      button.setAttribute('title', STRIP_WORDS.switchHint);
+    };
+    sayFixedWords();
     button.setAttribute('aria-expanded', 'false');
     button.setAttribute('aria-controls', 'hos-strip-menu');
     const menu = el('div', 'hos-strip-menu');
@@ -384,6 +402,15 @@
       });
       doc.addEventListener('keydown', (e) => {
         if (!menu.hidden && e && e.key === 'Escape') { closeMenu(); if (button.focus) button.focus(); }
+      });
+    }
+
+    // Another language chosen while the strip is up: its words are said again in it.
+    if (typeof root.addEventListener === 'function') {
+      root.addEventListener('languagechange', () => {
+        sayFixedWords();
+        setDot(dotState);
+        if (!menu.hidden) fillMenu();
       });
     }
 

@@ -104,6 +104,12 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         ui.add_space(theme.spacing_md);
         ui.add(egui::Label::new(RichText::new(t("onboarding.language_untranslated")).size(theme.font_size_body).color(theme.text_secondary())).wrap());
         ui.add_space(theme.spacing_md);
+        // The chosen language's words are AI's: said before anyone relies on them, with the way to
+        // correct one (2026-12-21; the language file's own `meta.made_by`).
+        if humanity_core::i18n::made_by() == Some("ai") {
+            ui.add(egui::Label::new(RichText::new(t("settings.language_by_ai")).size(theme.font_size_body).color(theme.text_secondary())).wrap());
+            ui.add_space(theme.spacing_md);
+        }
         // Each language by its own name, one under another, the chosen one lit.
         let width = ui.available_width().min(LIST_WIDTH);
         ui.allocate_ui(egui::vec2(width, 0.0), |ui| {

@@ -481,13 +481,13 @@ async function offerFileDirect(file, peer) {
   const F = ftApi();
   const W = ftWords();
   if (!F || !window.HosBlake3) {
-    addSystemMessage('The file was not sent: this page could not load its file sender. Reload the page and try again.');
+    addSystemMessage(i18n.t('chat.big_file.no_sender'));
     return null;
   }
   if (!file || !(Number(file.size) > 0) || !peer) return null;
   const target = 'dm:' + peer;
   // The file's name goes in the sealed offer: never my recovery phrase (step F, chat-warnings.js).
-  if (typeof recoveryPhraseGuardStops === 'function' && await recoveryPhraseGuardStops(file.name, 'The file was not sent.')) return null;
+  if (typeof recoveryPhraseGuardStops === 'function' && await recoveryPhraseGuardStops(file.name, i18n.t('upload_keep.not_sent'))) return null;
   const name = ftName(peer);
   const lines = [W.directLine(typeof attachmentLimit === 'function' ? attachmentLimit() : 6 * 1024 * 1024, name), W.keepOpen];
   let refuse = false;
@@ -500,7 +500,7 @@ async function offerFileDirect(file, peer) {
   const ready = await prepareAttachment(file, target, { direct: { lines, refuse } });
   if (!ready) return null;
   if (privateConversationNow() !== target) {
-    addSystemMessage('The file was not sent because another conversation was opened while it was being prepared.');
+    addSystemMessage(i18n.t('chat.upload_web.left_while_preparing'));
     return null;
   }
   await ftEnsureLoaded();
@@ -663,8 +663,8 @@ async function ftTakeOffer(offer, inner) {
   await ftSave(t);
   if (t.state === 'asked') {
     const name = ftName(from);
-    if (typeof upsertDmConversation === 'function') upsertDmConversation(from, name, 'Wants to send you a file', t.offerTs, true);
-    if (typeof notifyNewMessage === 'function') notifyNewMessage(name, `Wants to send you ${t.name} (${F.sizeWords(t.size)})`, true);
+    if (typeof upsertDmConversation === 'function') upsertDmConversation(from, name, i18n.t('chat.big_file.offer_preview'), t.offerTs, true);
+    if (typeof notifyNewMessage === 'function') notifyNewMessage(name, i18n.t('chat.big_file.offer_notice', { file: t.name, size: F.sizeWords(t.size) }), true);
   }
   ftDraw(t);
 }
@@ -1433,7 +1433,7 @@ async function ftSaveFile(t) {
       const w = await t.saveHandle.createWritable();
       for (let i = 0; i < n; i++) {
         const b = await piece(i);
-        if (!b) throw new Error('a piece is missing');
+        if (!b) throw new Error(i18n.t('chat.big_file.why_piece_missing'));
         await w.write(b);
       }
       await w.close();
@@ -1443,7 +1443,7 @@ async function ftSaveFile(t) {
       const parts = [];
       for (let i = 0; i < n; i++) {
         const b = await piece(i);
-        if (!b) throw new Error('a piece is missing');
+        if (!b) throw new Error(i18n.t('chat.big_file.why_piece_missing'));
         parts.push(b);
       }
       const blob = new Blob(parts, { type: t.offer.type || 'application/octet-stream' });
@@ -1465,7 +1465,7 @@ async function ftSaveFile(t) {
       }, FT_PIECES_LINGER_MS);
     }
   } catch (e) {
-    addSystemMessage(`${t.name} arrived whole, but this browser could not save it: ${(e && e.message) || 'unknown'}.`);
+    addSystemMessage(i18n.t('chat.big_file.not_saved_why', { file: t.name, why: (e && e.message) || i18n.t('chat.big_file.why_unknown') }));
     t.reason = 'notSaved';
     ftDraw(t);
     return;

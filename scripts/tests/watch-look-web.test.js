@@ -31,7 +31,8 @@ const read = (...p) => fs.readFileSync(path.join(...p), 'utf8').replace(/\r\n/g,
 const HTML = read(WEB, 'pages', 'watch.html'), APP = read(WEB, 'pages', 'watch-app.js');
 const CSS = (HTML.match(/<style>([\s\S]*?)<\/style>/) || [, ''])[1].replace(/\/\*[\s\S]*?\*\//g, '');
 const EN = JSON.parse(read(ROOT, 'data', 'i18n', 'en.json')).watch;
-const RUST = read(ROOT, 'src', 'gui', 'pages', 'watch.rs');
+const { withWords } = require(path.join(ROOT, 'scripts', 'lib', 'app-words.js')); // the app's code with its words in place of their keys
+const RUST = withWords(read(ROOT, 'src', 'gui', 'pages', 'watch.rs'));
 
 test("the frame and the controls are the shared ones, and the words are the app's, by key", () => {
   assert.match(HTML, /<main id="page-app" class="hos-page">\s*<h1 data-i18n="watch\.title"/, 'the shared page frame');

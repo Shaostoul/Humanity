@@ -28,7 +28,7 @@
         "Your Solana wallet is made from your recovery phrase, under a label of its own, so you do not set one up separately and exporting the wallet's key never hands over your identity.",
         "On the website, the Wallet page shows your address, your SOL and token balances and your history, and can send SOL and tokens, swap tokens and stake. In the desktop app, the Wallet page shows the same wallet's address and its QR code; it cannot send yet, and says so, pointing to the website's Wallet page, which sends from the same wallet.",
         "To be paid, copy your wallet address and give it to the person paying you.",
-        "You are responsible for your keys. Back up your recovery phrase. Funds sent to a forgotten address are not recoverable."
+        "You are responsible for your keys. Back up your recovery phrase. Money sent to an address whose key you have lost cannot be recovered."
       ]
     },
     "federation": {
@@ -102,7 +102,7 @@
       "body": [
         "A <strong>scene</strong> is a saved arrangement of layers you switch to in one click, like a preset. A <strong>source</strong> is one layer inside a scene: your camera, a game capture, an image, or the chat overlay.",
         "Build a few scenes ahead of time (\"Starting soon\", \"Gameplay\", \"BRB\") and switch between them live instead of rearranging sources mid-broadcast.",
-        "Studio's scene/source management works today. The broadcast transport itself is still rehearsal-only: Go Live previews and rehearses your layout, it does not yet send video/audio anywhere. See the Go Live tooltip for the current status."
+        "<strong>Go Live really broadcasts.</strong> It sends a picture of this whole HumanityOS window, not only your scene, to the server you chose, and viewers can watch it at once. Close anything private first."
       ]
     },
     "studio-stream-settings": {
@@ -111,7 +111,7 @@
         "<strong>Resolution</strong> is the pixel size of your output (e.g. 1920x1080). Higher looks sharper but costs more bitrate and CPU to encode.",
         "<strong>Bitrate</strong> (kbps) is how much data you send per second of video. Too low and fast motion turns blocky; too high and viewers with slower connections buffer. 3000-6000 kbps is a common range for 1080p.",
         "<strong>FPS</strong> (frames per second) is motion smoothness. 30 is fine for most content; 60 helps fast gameplay look fluid at the cost of roughly double the bitrate need at the same quality.",
-        "These settings shape what a real broadcast would send once the transport is wired up (see the \"Scenes and sources\" topic for the current rehearsal-only status)."
+        "These settings shape the picture Go Live sends to the server."
       ]
     },
     "studio-chat-overlay": {
@@ -124,10 +124,10 @@
     "studio-program-preview": {
       "title": "Program and Preview",
       "body": [
-        "The Studio canvas is split in two. <strong>Program</strong> (left) is the live side: the output that would be going out to viewers right now. <strong>Preview</strong> (right) is your staging area: a scene you are setting up that viewers cannot see.",
+        "The Studio canvas is split in two. <strong>Program</strong> (left) is the live side: the scene meant for viewers. <strong>Preview</strong> (right) is your staging area: a scene you are setting up.",
         "Clicking a scene in the list loads it into Preview, not Program, so you can switch scenes and rearrange sources safely while the live layout stays exactly as it was. When the staged scene looks right, press <strong>Cut to Program</strong> to make it live in one clean step. In the scene list, <strong>PGM</strong> marks the scene in Program and <strong>PRE</strong> marks the one in Preview.",
         "On a narrow window the two panes collapse into a single canvas with a Program/Preview switch above it.",
-        "The broadcast transport is still rehearsal-only: nothing is actually sent anywhere yet (see the Go Live tooltip). The split controls which scene <em>would</em> be sent once real streaming lands."
+        "Today Go Live sends the <strong>whole HumanityOS window</strong>, both sides included: sending only the Program side is not built yet."
       ]
     },
     "how-to": {
@@ -147,7 +147,7 @@
         "<strong>The chat button</strong> at the top (where the bell used to be) shows how many notices you have not opened yet, and a dot when a conversation is unread. On a computer it opens the chat in a box at the bottom right of whatever page you are on (Alt+C does the same); on a phone it opens Chat. The notices themselves are <strong>Notices</strong>, a place in the chat's list just under the scratch pad: the last 100, each opening its conversation. The list is kept until you close HumanityOS (or the browser tab) and is never saved.",
         "<strong>Muting:</strong> right-click a room or a direct message (on the website, its bell) to mute it for 1 hour, 8 hours or until you unmute it. A server's menu mutes the whole server, and Settings > Notifications > Mute everything mutes all of it. Muting never hides a message or an unread dot. Everything you muted is listed in Settings with Unmute.",
         "<strong>Each room</strong> notifies you about mentions and replies unless you change it: right-click it and choose Every line or Nothing.",
-        "<strong>Quiet hours</strong> silence everything between two hours of your own clock. Two exceptions can let through a friend's direct message (a friend is someone you follow who follows you) and mentions or replies. They are off unless you turn them on, and they are kept on your server so every device you use agrees."
+        "<strong>Quiet hours</strong> silence everything between two hours of your own clock. Two exceptions can let through a friend's direct message (a friend is someone you follow who follows you) and mentions or replies. Quiet hours and both exceptions are off unless you turn them on, and they are kept on your server so every device you use agrees."
       ]
     },
     "home-plans": {
@@ -221,7 +221,7 @@
       "title": "Governance",
       "body": [
         "Governance is where people decide things together. People put forward proposals, members vote on them, and the page shows how each vote stands.",
-        "Every proposal and every vote is signed with the voter's own key, so anyone can check that a vote is real and was not changed."
+        "Every proposal is signed with the key of the person who wrote it, and every vote with the voter's own key, so anyone can check that each is real and was not changed."
       ]
     },
     "laws": {

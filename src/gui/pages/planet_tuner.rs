@@ -20,8 +20,10 @@
 //!   the dirty markers clear themselves.
 
 use egui::RichText;
+use humanity_core::i18n::{t, tf};
 
 use crate::gui::theme::Theme;
+use crate::gui::widgets::{with_hint, Hint};
 use crate::gui::{widgets, GuiState};
 use humanity_terrain::planet::PlanetDef;
 
@@ -183,7 +185,7 @@ fn apply_fields(text: &str, fields: &[(&str, String)]) -> Result<String, String>
             .map_err(|e| format!("{field}: {e}"))?;
     }
     ron::from_str::<PlanetDef>(&out)
-        .map_err(|e| format!("result would not load as a planet: {e}"))?;
+        .map_err(|e| tf("planet_tuner.err_not_planet", &[("error", &e)]))?;
     Ok(out)
 }
 
@@ -192,9 +194,9 @@ fn apply_fields(text: &str, fields: &[(&str, String)]) -> Result<String, String>
 fn write_fields(body_id: &str, fields: &[(&str, String)]) -> Result<usize, String> {
     let path = humanity_core::storage::data_dir().join("planets").join(format!("{body_id}.ron"));
     let text = std::fs::read_to_string(&path)
-        .map_err(|e| format!("read {}: {e}", path.display()))?;
+        .map_err(|e| tf("planet_tuner.err_read", &[("path", &path.display()), ("error", &e)]))?;
     let out = apply_fields(&text, fields)?;
-    std::fs::write(&path, out).map_err(|e| format!("write {}: {e}", path.display()))?;
+    std::fs::write(&path, out).map_err(|e| tf("planet_tuner.err_write", &[("path", &path.display()), ("error", &e)]))?;
     Ok(fields.len())
 }
 
@@ -203,18 +205,14 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
         .frame(egui::Frame::NONE.fill(theme.bg_panel()).inner_margin(16.0))
         .show(root, |ui| {
             ui.label(
-                RichText::new("Planet Tuner")
+                RichText::new(t("nav.planet_tuner"))
                     .size(theme.font_size_title)
                     .color(theme.text_primary()),
             );
             ui.label(
-                RichText::new(
-                    "Edit the current planet's data file and watch the world rebuild \
-                     within a frame. Changed fields are written into \
-                     data/planets/<body>.ron without touching its comments.",
-                )
-                .size(theme.font_size_small)
-                .color(theme.text_muted()),
+                RichText::new(t("planet_tuner.intro"))
+                    .size(theme.font_size_small)
+                    .color(theme.text_muted()),
             );
             ui.add_space(theme.spacing_sm);
 
@@ -223,18 +221,15 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
             if !state.prefs.settings.play_mode.allows(crate::config::Capability::DevTools) {
                 widgets::card(ui, theme, |ui| {
                     ui.label(
-                        RichText::new("The Planet Tuner is Dev-mode only.")
+                        RichText::new(t("planet_tuner.dev_only"))
                             .size(theme.font_size_body)
                             .strong()
                             .color(theme.text_primary()),
                     );
                     ui.label(
-                        RichText::new(
-                            "Switch Play mode to Dev in Settings > Gameplay to edit \
-                             planet physics live.",
-                        )
-                        .size(theme.font_size_small)
-                        .color(theme.text_muted()),
+                        RichText::new(t("planet_tuner.dev_only_line"))
+                            .size(theme.font_size_small)
+                            .color(theme.text_muted()),
                     );
                 });
                 return;
@@ -242,18 +237,15 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
             if !theme.cheats_enabled {
                 widgets::card(ui, theme, |ui| {
                     ui.label(
-                        RichText::new("Cheats are switched off.")
+                        RichText::new(t("planet_tuner.cheats_off"))
                             .size(theme.font_size_body)
                             .strong()
                             .color(theme.text_primary()),
                     );
                     ui.label(
-                        RichText::new(
-                            "Turn on the cheats switch on the Cheats page to use the tuner; \
-                             it edits the same data files mods use.",
-                        )
-                        .size(theme.font_size_small)
-                        .color(theme.text_muted()),
+                        RichText::new(t("planet_tuner.cheats_off_line"))
+                            .size(theme.font_size_small)
+                            .color(theme.text_muted()),
                     );
                 });
                 return;
@@ -264,19 +256,15 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
             if !locked {
                 widgets::card(ui, theme, |ui| {
                     ui.label(
-                        RichText::new("Not standing on a planet.")
+                        RichText::new(t("planet_tuner.no_planet"))
                             .size(theme.font_size_body)
                             .strong()
                             .color(theme.text_primary()),
                     );
                     ui.label(
-                        RichText::new(
-                            "The tuner edits the world you are frame-locked to. Use \
-                             Dev > Travel to visit a body (Earth, the Moon, Mars, \
-                             Pluto ship data files today), then come back here.",
-                        )
-                        .size(theme.font_size_small)
-                        .color(theme.text_muted()),
+                        RichText::new(t("planet_tuner.no_planet_line"))
+                            .size(theme.font_size_small)
+                            .color(theme.text_muted()),
                     );
                 });
                 return;
@@ -288,19 +276,15 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                 if !has_def {
                     widgets::card(ui, theme, |ui| {
                         ui.label(
-                            RichText::new("This body has no data file yet.")
+                            RichText::new(t("planet_tuner.no_file"))
                                 .size(theme.font_size_body)
                                 .strong()
                                 .color(theme.text_primary()),
                         );
                         ui.label(
-                            RichText::new(
-                                "It is simulated as an airless rock. Give it a \
-                                 data/planets/<id>.ron (copy moon.ron as a start) and \
-                                 it becomes tunable here.",
-                            )
-                            .size(theme.font_size_small)
-                            .color(theme.text_muted()),
+                            RichText::new(t("planet_tuner.no_file_line"))
+                                .size(theme.font_size_small)
+                                .color(theme.text_muted()),
                         );
                     });
                     return;
@@ -316,14 +300,14 @@ fn draw_readout(ui: &mut egui::Ui, theme: &Theme, state: &GuiState) {
     // Pressure + magnetic field live in the cosmos catalog, not PlanetDef;
     // the scout's pattern: read them straight from the page.
     let catalog = humanity_core::cosmos::find_body(&r.body_id);
-    widgets::card_with_header(ui, theme, &format!("Standing on {}", r.body_name), |ui| {
-        widgets::detail_row(ui, theme, "Gravity here", &format!("{:.2} m/s\u{00b2} ({:.2} g)", r.g_at_player, r.g_at_player / 9.81));
-        widgets::detail_row(ui, theme, "Altitude (above nominal surface)", &format!("{:.0} m", r.altitude_m));
-        widgets::detail_row(ui, theme, "Latitude", &format!("{:.1}\u{00b0}", r.latitude_deg));
+    widgets::card_with_header(ui, theme, &tf("planet_tuner.standing_on", &[("body", &r.body_name)]), |ui| {
+        widgets::detail_row(ui, theme, t("planet_tuner.gravity_here"), &format!("{:.2} m/s\u{00b2} ({:.2} g)", r.g_at_player, r.g_at_player / 9.81));
+        widgets::detail_row(ui, theme, t("planet_tuner.altitude"), &format!("{:.0} m", r.altitude_m));
+        widgets::detail_row(ui, theme, t("planet_tuner.latitude"), &format!("{:.1}\u{00b0}", r.latitude_deg));
         widgets::detail_row(
             ui,
             theme,
-            "Temperature here / body reference",
+            t("planet_tuner.temperature"),
             &format!("{:.1} C / {:.1} C", r.temp_at_player_c, r.temp_global_c),
         );
         if let Some(b) = catalog {
@@ -331,34 +315,34 @@ fn draw_readout(ui: &mut egui::Ui, theme: &Theme, state: &GuiState) {
                 widgets::detail_row(
                     ui,
                     theme,
-                    "Surface pressure",
+                    t("planet_tuner.pressure"),
                     &format!(
-                        "{:.0} Pa ({:.2} atm)",
+                        "{:.0} Pa ({:.2} atm)", // i18n-exempt: numbers and units, the same in every language
                         b.surface_pressure_pa,
                         b.surface_pressure_pa / 101_325.0
                     ),
                 );
             } else {
-                widgets::detail_row(ui, theme, "Surface pressure", "none recorded (vacuum or unknown)");
+                widgets::detail_row(ui, theme, t("planet_tuner.pressure"), t("planet_tuner.pressure_none"));
             }
             if b.magnetic_field_t > 0.0 {
                 widgets::detail_row(
                     ui,
                     theme,
-                    "Magnetic field",
-                    &format!("{:.1} microtesla", b.magnetic_field_t * 1.0e6),
+                    t("planet_tuner.magnetic"),
+                    &tf("planet_tuner.magnetic_value", &[("n", &format!("{:.1}", b.magnetic_field_t * 1.0e6))]),
                 );
             } else {
-                widgets::detail_row(ui, theme, "Magnetic field", "no global field");
+                widgets::detail_row(ui, theme, t("planet_tuner.magnetic"), t("planet_tuner.magnetic_none"));
             }
         }
         widgets::detail_row(
             ui,
             theme,
-            "Air outside",
-            if r.breathable_outside { "breathable" } else { "not breathable (suit rules)" },
+            t("planet_tuner.air_outside"),
+            if r.breathable_outside { t("home.breathable") } else { t("planet_tuner.air_bad") },
         );
-        widgets::detail_row(ui, theme, "Day length", &format!("{:.1} h", r.day_length_hours));
+        widgets::detail_row(ui, theme, t("planet_tuner.day_length"), &format!("{:.1} h", r.day_length_hours));
     });
 }
 
@@ -371,29 +355,27 @@ fn draw_editors(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     };
     let current = state.world_dev.planet_tuner.current.clone();
 
-    widgets::subsection_header(ui, theme, accent, "Physics", "");
-    widgets::settings_row(ui, theme, "Surface gravity (m/s\u{00b2})", |ui| {
+    widgets::subsection_header(ui, theme, accent, t("planet_tuner.physics"), "");
+    widgets::settings_row(ui, theme, t("planet_tuner.surface_gravity"), |ui| {
         widgets::labeled_slider_entry(ui, theme, "", &mut working.gravity, 0.0..=30.0, 50.0, 0.05);
     });
     widgets::setting_hint(
         ui,
         theme,
         state.prefs.settings.hint_display,
-        "Walking, jumping, and falling on this body. Earth 9.81, Moon 1.62. \
-         The gravity curve below can vary it with altitude and depth.",
+        t("planet_tuner.surface_gravity_hint"),
     );
-    widgets::toggle(ui, theme, "Breathable air", &mut working.breathable);
+    widgets::toggle(ui, theme, t("planet_tuner.breathable"), &mut working.breathable);
     widgets::setting_hint(
         ui,
         theme,
         state.prefs.settings.hint_display,
-        "Whether an unsuited human can breathe the open surface air (below \
-         the 8 km ceiling). Off means suit rules outside the hull.",
+        t("planet_tuner.breathable_hint"),
     );
 
-    widgets::subsection_header(ui, theme, accent, "Atmosphere", "");
+    widgets::subsection_header(ui, theme, accent, t("maps.detail.atmosphere"), "");
     let mut has_atmo = working.atmosphere_color.is_some();
-    if widgets::toggle(ui, theme, "Has atmosphere", &mut has_atmo) {
+    if with_hint(ui, "planet_tuner.has_atmosphere_hint", |ui| widgets::toggle(ui, theme, t("planet_tuner.has_atmosphere"), &mut has_atmo)) {
         working.atmosphere_color = if has_atmo {
             Some([0.17, 0.41, 1.0, 0.5])
         } else {
@@ -401,7 +383,7 @@ fn draw_editors(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         };
     }
     if let Some(color) = working.atmosphere_color.as_mut() {
-        widgets::settings_row(ui, theme, "Scattering color + density", |ui| {
+        widgets::settings_row(ui, theme, t("planet_tuner.scattering"), |ui| {
             // Edit a COPY and only accept it on a real user change: egui's
             // color button converts through its internal color space every
             // frame, and that round-trip drifts the floats slightly even
@@ -416,11 +398,10 @@ fn draw_editors(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
             ui,
             theme,
             state.prefs.settings.hint_display,
-            "RGB = per-channel scattering strength (Earth scatters blue \
-             hardest, so its sky is blue); alpha = overall density.",
+            t("planet_tuner.scattering_hint"),
         );
         let mut sh = working.scale_height_m.unwrap_or(8500.0);
-        widgets::settings_row(ui, theme, "Scale height (m)", |ui| {
+        widgets::settings_row(ui, theme, t("planet_tuner.scale_height"), |ui| {
             if widgets::labeled_slider_entry(ui, theme, "", &mut sh, 1000.0..=30000.0, 100_000.0, 50.0)
             {
                 working.scale_height_m = Some(sh);
@@ -430,111 +411,118 @@ fn draw_editors(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
             ui,
             theme,
             state.prefs.settings.hint_display,
-            "How fast the air thins with altitude. Earth 8500, Mars 11100.",
+            t("planet_tuner.scale_height_hint"),
         );
     }
     let mut has_clouds = working.cloud_coverage.is_some();
-    if widgets::toggle(ui, theme, "Cloud deck", &mut has_clouds) {
+    if with_hint(ui, "planet_tuner.cloud_deck_hint", |ui| widgets::toggle(ui, theme, t("planet_tuner.cloud_deck"), &mut has_clouds)) {
         working.cloud_coverage = if has_clouds { Some(0.42) } else { None };
     }
     if let Some(cov) = working.cloud_coverage.as_mut() {
-        widgets::settings_row(ui, theme, "Cloud coverage", |ui| {
-            widgets::labeled_slider(ui, theme, "", cov, 0.0..=1.0);
+        with_hint(ui, "planet_tuner.cloud_coverage_hint", |ui| {
+            widgets::settings_row(ui, theme, t("planet_tuner.cloud_coverage"), |ui| {
+                widgets::labeled_slider(ui, theme, "", cov, 0.0..=1.0);
+            });
         });
     }
 
-    widgets::subsection_header(ui, theme, accent, "Water and terrain", "");
-    widgets::toggle(ui, theme, "Liquid water", &mut working.has_water);
+    widgets::subsection_header(ui, theme, accent, t("planet_tuner.terrain"), "");
+    with_hint(ui, "planet_tuner.liquid_water_hint", |ui| widgets::toggle(ui, theme, t("planet_tuner.liquid_water"), &mut working.has_water));
     let has_heightmap = working.heightmap.is_some();
     if has_heightmap {
         widgets::setting_hint(
             ui,
             theme,
             state.prefs.settings.hint_display,
-            "This body uses a real elevation grid, so sea level is measured \
-             from the grid at load time; the sea_level field is ignored.",
+            t("planet_tuner.sea_from_grid"),
         );
     } else {
-        widgets::settings_row(ui, theme, "Sea level", |ui| {
-            widgets::labeled_slider(ui, theme, "", &mut working.sea_level, 0.0..=1.0);
+        with_hint(ui, "planet_tuner.sea_level_hint", |ui| {
+            widgets::settings_row(ui, theme, t("planet_tuner.sea_level"), |ui| {
+                widgets::labeled_slider(ui, theme, "", &mut working.sea_level, 0.0..=1.0);
+            });
         });
     }
-    widgets::settings_row(ui, theme, "Surface relief", |ui| {
+    widgets::settings_row(ui, theme, t("planet_tuner.relief"), |ui| {
         widgets::labeled_slider_entry(ui, theme, "", &mut working.surface_relief, 0.0..=0.05, 0.2, 0.0005);
     });
     widgets::setting_hint(
         ui,
         theme,
         state.prefs.settings.hint_display,
-        "Mountain height as a fraction of the planet's radius. Earth's real \
-         relief is about 0.003.",
+        t("planet_tuner.relief_hint"),
     );
-    widgets::settings_row(ui, theme, "Terrain noise frequency", |ui| {
-        widgets::labeled_slider(ui, theme, "", &mut working.noise_frequency, 0.1..=10.0);
+    with_hint(ui, "planet_tuner.noise_frequency_hint", |ui| {
+        widgets::settings_row(ui, theme, t("planet_tuner.noise_frequency"), |ui| {
+            widgets::labeled_slider(ui, theme, "", &mut working.noise_frequency, 0.1..=10.0);
+        });
     });
     let mut octaves = working.noise_octaves as f32;
-    widgets::settings_row(ui, theme, "Terrain noise octaves", |ui| {
-        if widgets::labeled_slider(ui, theme, "", &mut octaves, 1.0..=8.0) {
-            working.noise_octaves = octaves.round().clamp(1.0, 8.0) as u32;
-        }
+    with_hint(ui, "planet_tuner.noise_octaves_hint", |ui| {
+        widgets::settings_row(ui, theme, t("planet_tuner.noise_octaves"), |ui| {
+            if widgets::labeled_slider(ui, theme, "", &mut octaves, 1.0..=8.0) {
+                working.noise_octaves = octaves.round().clamp(1.0, 8.0) as u32;
+            }
+        });
     });
-    widgets::settings_row(ui, theme, "Polar cap latitude", |ui| {
+    widgets::settings_row(ui, theme, t("planet_tuner.polar_cap"), |ui| {
         widgets::labeled_slider(ui, theme, "", &mut working.polar_cap_latitude, 0.0..=1.2);
     });
     widgets::setting_hint(
         ui,
         theme,
         state.prefs.settings.hint_display,
-        "Caps appear where |sin latitude| exceeds this. Above 1.0 disables \
-         caps entirely (the Moon).",
+        t("planet_tuner.polar_cap_hint"),
     );
 
-    widgets::subsection_header(ui, theme, accent, "Surface palette", "");
-    let color_row = |ui: &mut egui::Ui, label: &str, c: &mut [f32; 4]| {
-        widgets::settings_row(ui, theme, label, |ui| {
-            // Copy-then-accept-on-change, same reason as the atmosphere
-            // color: the widget's internal conversion drifts untouched
-            // values and would false-dirty every palette row.
-            let mut edited = *c;
-            if ui.color_edit_button_rgba_unmultiplied(&mut edited).changed() {
-                *c = edited;
-            }
+    widgets::subsection_header(ui, theme, accent, t("planet_tuner.palette"), "");
+    let color_row = |ui: &mut egui::Ui, label: &str, hint_key: &'static str, c: &mut [f32; 4]| {
+        with_hint(ui, hint_key, |ui| {
+            widgets::settings_row(ui, theme, label, |ui| {
+                // Copy-then-accept-on-change, same reason as the atmosphere
+                // color: the widget's internal conversion drifts untouched
+                // values and would false-dirty every palette row.
+                let mut edited = *c;
+                if ui.color_edit_button_rgba_unmultiplied(&mut edited).hint(hint_key).changed() {
+                    *c = edited;
+                }
+            });
         });
     };
-    color_row(ui, "Land", &mut working.land_color);
-    color_row(ui, "Water", &mut working.water_color);
-    color_row(ui, "Shore", &mut working.shore_color);
-    color_row(ui, "Highland", &mut working.highland_color);
-    color_row(ui, "Mountain", &mut working.mountain_color);
-    color_row(ui, "Ice cap", &mut working.cap_color);
+    color_row(ui, t("planet_tuner.land"), "planet_tuner.land_hint", &mut working.land_color);
+    color_row(ui, t("home.water"), "planet_tuner.water_hint", &mut working.water_color);
+    color_row(ui, t("planet_tuner.shore"), "planet_tuner.shore_hint", &mut working.shore_color);
+    color_row(ui, t("planet_tuner.highland"), "planet_tuner.highland_hint", &mut working.highland_color);
+    color_row(ui, t("planet_tuner.mountain"), "planet_tuner.mountain_hint", &mut working.mountain_color);
+    color_row(ui, t("planet_tuner.ice_cap"), "planet_tuner.ice_cap_hint", &mut working.cap_color);
 
     widgets::subsection_header(
         ui,
         theme,
         accent,
-        "Gravity curve",
-        "The manufactured-world hook: (altitude_m, g) control points, \
-         linear between, clamped past the ends. Negative altitude is below \
-         the surface.",
+        t("planet_tuner.curve"),
+        t("planet_tuner.curve_note"),
     );
     ui.add(
         egui::TextEdit::multiline(&mut state.world_dev.planet_tuner.curve_text)
             .desired_rows(4)
             .desired_width(f32::INFINITY)
             .font(egui::TextStyle::Monospace),
-    );
+    )
+    .hint("planet_tuner.curve_text_hint");
     if ui
-        .button(RichText::new("Apply gravity curve").size(theme.font_size_small))
+        .button(RichText::new(t("planet_tuner.apply_curve")).size(theme.font_size_small))
+        .hint("planet_tuner.apply_curve_hint")
         .clicked()
     {
         let value = state.world_dev.planet_tuner.curve_text.trim().to_string();
         match write_fields(&body_id, &[("gravity_curve", value)]) {
             Ok(_) => {
-                state.world_dev.planet_tuner.status = "Gravity curve saved; planet reloading.".to_string();
+                state.world_dev.planet_tuner.status = t("planet_tuner.curve_saved").to_string();
                 state.world_dev.planet_tuner.status_is_error = false;
             }
             Err(e) => {
-                state.world_dev.planet_tuner.status = format!("Curve rejected: {e}");
+                state.world_dev.planet_tuner.status = tf("planet_tuner.curve_rejected", &[("error", &e)]);
                 state.world_dev.planet_tuner.status_is_error = true;
             }
         }
@@ -549,32 +537,34 @@ fn draw_editors(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         let save = ui.add_enabled(
             !dirty.is_empty(),
             egui::Button::new(
-                RichText::new(format!("Save {} change(s) to {body_id}.ron", dirty.len()))
+                RichText::new(tf("planet_tuner.save", &[("n", &dirty.len()), ("file", &body_id)]))
                     .size(theme.font_size_body),
             ),
-        );
+        )
+        .hint("planet_tuner.save_hint");
         if save.clicked() {
             match write_fields(&body_id, &dirty) {
                 Ok(n) => {
                     state.world_dev.planet_tuner.status =
-                        format!("{n} field(s) saved; the planet is rebuilding.");
+                        tf("planet_tuner.saved", &[("n", &n)]);
                     state.world_dev.planet_tuner.status_is_error = false;
                 }
                 Err(e) => {
-                    state.world_dev.planet_tuner.status = format!("Save failed: {e}");
+                    state.world_dev.planet_tuner.status = tf("planet_tuner.save_failed", &[("error", &e)]);
                     state.world_dev.planet_tuner.status_is_error = true;
                 }
             }
         }
         if ui
-            .button(RichText::new("Discard edits").size(theme.font_size_body))
+            .button(RichText::new(t("planet_tuner.discard")).size(theme.font_size_body))
+            .hint("planet_tuner.discard_hint")
             .clicked()
         {
             if let Some(c) = current.as_ref() {
                 working = c.clone();
                 state.world_dev.planet_tuner.curve_text = fmt_curve(&c.gravity_curve);
             }
-            state.world_dev.planet_tuner.status = "Edits discarded; showing the file's values.".to_string();
+            state.world_dev.planet_tuner.status = t("planet_tuner.discarded").to_string();
             state.world_dev.planet_tuner.status_is_error = false;
         }
     });

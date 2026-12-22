@@ -68,7 +68,7 @@ function showCallRoute(line) {
 
 function startCall(targetKey, targetName) {
   if (callState !== 'idle') {
-    addSystemMessage('You are already in a call or ringing.');
+    addSystemMessage(i18n.t('chat.call_web.busy'));
     return;
   }
   if (!ws || ws.readyState !== WebSocket.OPEN) return;
@@ -84,7 +84,7 @@ function startCall(targetKey, targetName) {
   ws.send(JSON.stringify(ring));
 
   // Show ringing status
-  document.getElementById('ringing-status').innerHTML = `${hosIcon('phone-call', 16)} Calling ${esc(targetName)}…`;
+  document.getElementById('ringing-status').innerHTML = hosIcon('phone-call', 16) + ' ' + esc(i18n.t('chat.call_web.calling', { name: targetName }));
   document.getElementById('ringing-status').classList.add('active');
 
   // Auto-cancel after 30s: this ring only. Before 2026-12-03 nothing cleared the wait and it asked
@@ -97,7 +97,7 @@ function startCall(targetKey, targetName) {
     ringTimer = null;
     if (callState === 'ringing-out' && callPeerKey === targetKey) {
       hangupCall();
-      addSystemMessage(`${shownName(targetName)} didn't answer.`);
+      addSystemMessage(i18n.t('chat.call_web.no_answer', { name: shownName(targetName) }));
     }
   }, 30000);
 }
@@ -198,7 +198,7 @@ function resetCallState() {
 }
 
 function showCallBar() {
-  document.getElementById('call-peer-name').textContent = `In call with ${callPeerName}`;
+  document.getElementById('call-peer-name').textContent = i18n.t('chat.modals.in_call', { name: callPeerName });
   document.getElementById('call-bar').classList.add('active');
   document.getElementById('ringing-status').classList.remove('active');
   callStartTime = Date.now();
@@ -250,7 +250,7 @@ function showCallMute() {
   if (btn) {
     btn.classList.toggle('muted', isMuted);
     btn.setAttribute('aria-pressed', isMuted ? 'true' : 'false');
-    btn.innerHTML = isMuted ? hosIcon('mic', 16) + ' Unmute' : hosIcon('mic', 16) + ' Mute';
+    btn.innerHTML = hosIcon('mic', 16) + ' ' + esc(i18n.t(isMuted ? 'chat.modals.call_unmute' : 'chat.modals.call_mute'));
   }
   const line = document.getElementById('call-muted-line');
   if (line) {
@@ -287,7 +287,7 @@ async function setupPeerConnection(isCaller) {
     stream = await navigator.mediaDevices.getUserMedia({ audio: getMicConstraints(), video: false });
   } catch (e) {
     if (peerConnection !== pc) return false; // that call ended meanwhile: nothing of this one's to end
-    addSystemMessage('⚠️ Microphone access denied. Cannot make voice call.');
+    addSystemMessage('⚠️ ' + i18n.t('chat.call_web.mic_denied'));
     hangupCall();
     return false;
   }
@@ -314,7 +314,7 @@ async function setupPeerConnection(isCaller) {
     document.body.appendChild(audio);
     const pp = audio.play();
     if (pp) pp.catch(() => {
-      addSystemMessage('⚠️ Tap anywhere to hear incoming audio.');
+      addSystemMessage('⚠️ ' + i18n.t('chat.call_web.tap_to_hear'));
       const resume = () => { audio.play().catch(()=>{}); document.removeEventListener('click', resume); document.removeEventListener('touchstart', resume); };
       document.addEventListener('click', resume, { once: true });
       document.addEventListener('touchstart', resume, { once: true });
@@ -355,7 +355,7 @@ async function setupPeerConnection(isCaller) {
         callCannotConnect(true);
         return;
       }
-      addSystemMessage('Call disconnected.');
+      addSystemMessage(i18n.t('chat.call_web.disconnected'));
       cleanupCall();
     }
   };
@@ -476,7 +476,7 @@ function handleVoiceCallMessage(msg) {
         // caller's ring does. An automatic "reject" used to go back, which told a caller who
         // cannot see us online (hidden status) that we were there after all (BUG-177,
         // 2026-10-10; the desktop app's engine/call_relay.rs `on_ring` does the same).
-        addSystemMessage(`Missed call from ${shownName(fromName)}: you were in another call or a voice room.`);
+        addSystemMessage(i18n.t('chat.call_web.missed_busy', { name: shownName(fromName) }));
         return;
       }
       callState = 'ringing-in';
@@ -509,13 +509,13 @@ function handleVoiceCallMessage(msg) {
       break;
     case 'reject':
       if ((callState === 'ringing-out') && msg.from === callPeerKey) {
-        addSystemMessage(`${shownName(callPeerName)} rejected the call.`);
+        addSystemMessage(i18n.t('chat.call_web.rejected', { name: shownName(callPeerName) }));
         resetCallState();
       }
       break;
     case 'hangup':
       if (msg.from === callPeerKey) {
-        addSystemMessage(`${shownName(callPeerName)} hung up.`);
+        addSystemMessage(i18n.t('chat.call_web.hung_up', { name: shownName(callPeerName) }));
         cleanupCall();
       }
       break;
@@ -562,7 +562,7 @@ openSocket = function() {
     const origOnClose = currentWs.onclose;
     currentWs.onclose = function() {
       if (callState !== 'idle') {
-        addSystemMessage('Call ended (disconnected).');
+        addSystemMessage(i18n.t('chat.call_web.ended'));
         cleanupCall();
       }
       if (origOnClose) origOnClose.apply(this, arguments);

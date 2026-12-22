@@ -223,21 +223,6 @@ Library copy). Out of date:
   the end of System's corner" (now under System's **More**), and its Help line near the end.
 - `data/help/topics.json`: the same two sentences in the topic on the menu.
 
-### 2026-12-21, "A channel the desktop could not read says so, and loads by itself after the server's wait" (BUG-613)
-
-What a person sees: when the desktop app cannot read a channel's messages, the top of the channel
-says so, with the server's own words and Try again; when the server asked this address to wait, it
-says for how many seconds and then loads by itself. Until now the channel stood empty.
-docs/design/chat-access.md was updated in the commit. To update: data/help/topics.json, if a topic
-about channels should say what the message means.
-
-### 2026-12-21, "The desktop refreshes an open private group with two reads and waits when the server asks" (BUG-612)
-
-What a person sees: when a private group cannot be read, the desktop app keeps what it showed, and
-a group that could not be read when it was opened says "This group's messages could not be read
-just now. Trying again…". docs/design/p2p-groups.md was updated in the commit. To update:
-docs/design/desktop-network-client.md, if it should name `src/net/read_wait.rs` (the server's
-`Retry-After` on group reads) beside the other waits.
 
 ### 2026-12-22, stale lines the story and quest docs' split turned up
 
@@ -249,6 +234,73 @@ Not a code landing. Check each against the code or the setting, then correct it:
 - docs/design/gravity-and-movement.md, 324 and 401: "no FTL" (the jump was agreed 2026-11-03).
 - docs/design/respawn-and-revival.md, 3.6 and Appendix C item 7: cite the setting's 4.2, now in its record.
 - docs/design/mothership-master-plan.md: cites the setting by old line numbers (1045, 1091, 1215, 1218, 1221, 3657) and still puts Hangar Bay 1 in the bow (76 to 79, 963, 1043 to 1046, 1199, 1260, 3848). The Mothership session has this doc open: ask it first.
+
+### 2026-12-21, "Simplified Chinese: a translation that knows its English" (words-i18n.md section 9)
+
+What a person sees: choosing 简体中文 shows most of the app and the website in Chinese; a line AI
+translated the language, no native speaker has checked it all, with a button to the Bugs page for a
+correction, sits beside the choice in the first run and in Settings; a line whose English has
+changed shows the new English until it is translated again. For whoever writes English words:
+nothing to do. A changed or deleted line never fails a check over the Chinese;
+`node scripts/i18n-translate.js status` says how many are outdated. Updated in the commit:
+words-i18n.md, FEATURES.md, SELF-HOSTING.md (the `/data/` compression), the modder guide
+translations.md and their Library copies. The longer texts (the dictionary, the help beside each page,
+the how-tos) are Chinese too, as files under `data/i18n/zh/` (words-i18n.md section 10; how-to.md's
+Languages line), and so are twelve Library documents and the words of the report window, the message
+and file warnings and the protected setup, and the chat's command list. The website's chat, Files,
+Settings, Server settings, Watch and Websites pages and the desktop's tool pages no longer hold words
+in their code. A Library document AI translated says so under its title. Task labels and note tags now split on the Chinese commas
+as well. Out of date by this change: none found (no other guide names the languages).
+
+Two of the app's own sentences were false about someone's safety and now say what is true, words only,
+each logged in BUGS.md with the fix wanted: the website's "Protect Key" (a readable copy of the key
+stays in the browser) and the Studio's Go Live (it always sends the whole window to the HumanityOS
+server; the help topics had called it a rehearsal that sends nothing).
+
+English the translators read closely and think is wrong; each to be checked against the code, then
+put right (its Chinese then shows as outdated until it is translated again):
+- `docs/user/what_is_protected.md`, "What is kept private": the code has since 9 December removed
+  the dates of MP4 and MOV films and the hidden details of WebM, MKV, TIFF and DNG files as well,
+  and the website asks before it sends a HEIC or AVIF picture.
+- `docs/outreach/who_can_read_your_messages.md`: "When the law asks" says group chats are never older
+  than 30 days, but they never expire (what_is_protected.md is right), and blocked addresses stay about five weeks, not three days;
+  "Quiet notices": the
+  locked-screen line has been on by default since 1 December.
+- `docs/OVERVIEW.md`: "Your identity and privacy": notes do leave the device, sealed, through
+  settings sync, and mail is deleted read or not; "How it is built": not every word is in
+  `en.json` yet.
+- `docs/user/getting-started.md`, "Who is it for?": `../ai/` is no Library link.
+- `docs/legal/content-policy.md`, the operators' section: the button is "Delete post".
+- The how-tos (their review hash means each change needs its second reader again):
+  `change_furnace_filter`'s two "Stop and call" lines say only "call 911"; `test_jar_seals` gives
+  "each 1,000 feet higher" and `boil_water_safe` 6,500 feet and 1 quart with no metric beside them.
+- "Messages are end-to-end encrypted" (the protected setup's and the warnings' screens,
+  `data/gui/safety_presets.json`, `docs/design/blocking-and-safe-mode.md`) is too broad: direct and
+  group messages are, channels are not.
+- `docs/design/privacy-notice.md` and `docs/design/unlock-and-recovery-phrase-ui.md` (section 6): a
+  passphrase does not take the plain copy of the website's key away; see the "Protect Key" entry in
+  BUGS.md.
+- The website's chat, small: `chat.help.group_*` describe commands that now only point at the Groups
+  tab; `chat.controls.people_detail` names sections the list does not have;
+  `chat.controls.account_detail` is a developer's note; the first-run guide's `profile_body` and
+  `reopen` place your name and Help in the sidebar.
+- `federation.alone_any_time`: a new peer server starts at trust 0, so nothing federates until it is
+  raised to 2. `server_settings.all_actions.runs_at_web` sends a person to a panel "on this page" for
+  `system.data_files`, whose panel is on the Files page. `planet_tuner.no_planet_line`: Travel is on
+  the Cheats page. `studio.remove_source_hint`: the source goes from every scene, not Preview only.
+- `docs/design/apps-page.md` line 116 (`WINGET_MISSING`) and `docs/design/dev-pages.md` line 119 with
+  the `data/gui/dev_tests.json` comment: `label` now matches a row's English name.
+- Big files between two people: `chat.big_file.over_limit_line` ("straight to ... instead of through
+  the server") and `chat.transfer_rows.comes_straight` are not true by default: the file passes through
+  the server's call relay, which keeps nothing (`chat.big_file.direct_setting_off` says it right). The
+  same sentence is in `src/net/file_offer.rs`, `src/engine/file_transfer.rs` and the spec their tests quote.
+- The Ops page lists `just build`, `dev-desktop` and `build-desktop`, which do not exist, and Tauri.
+- The technical front page: one crate and no workspace, an Ed25519 wallet label, a guardian setup.
+- The download page: 380 MB in one place and 600 in another; opening the app on a Mac by right-click
+  and Open, which macOS no longer offers for an unsigned app (check on the current macOS first).
+- Some lines say "Settings > Security"; the desktop's Settings has no such section.
+- The Accord's closing line ends in a stray ", Michael Boisson" (check how the Accord is versioned
+  and hashed before touching it).
 
 ### 2026-12-18, the home and ship design docs: fold the overlaps (the operator's ask)
 

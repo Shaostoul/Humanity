@@ -97,7 +97,7 @@
       data.live = pageLive;
       localStorage.setItem(STORE_KEY, JSON.stringify(data));
       var st = document.getElementById('save-status');
-      st.textContent = '✓ Saved';
+      st.textContent = i18n.t('profile.saved');
       st.className = 'saved';
       setTimeout(function() { st.textContent = ''; st.className = ''; }, 2500);
     }
@@ -541,14 +541,14 @@
         return { name: p.name, enabled: enabled && enabled.checked, key: key && key.value, rtmp: rtmp && rtmp.value };
       }).filter(function(p) { return p.enabled && p.key && p.rtmp; });
       if (platforms.length === 0) {
-        alert('Enter at least one stream key + RTMP server first.');
+        alert(i18n.t('profile.streaming.copy_need_key'));
         return;
       }
       var config = platforms.map(function(p) {
         return '# ' + p.name + '\n[rtmp]\nServer=' + p.rtmp + '\nKey=' + p.key + '\n';
       }).join('\n');
       navigator.clipboard.writeText(config).then(function() {
-        alert('OBS multistream config copied to clipboard!\n\nPaste into OBS → Tools → obs-multi-rtmp or your multistream plugin config.');
+        alert(i18n.t('profile.streaming.copied'));
       }).catch(function() {
         var textarea = document.createElement('textarea');
         textarea.value = config;
@@ -556,7 +556,7 @@
         textarea.select();
         document.execCommand('copy');
         document.body.removeChild(textarea);
-        alert('Copied!');
+        alert(i18n.t('profile.streaming.copied'));
       });
     }
 
@@ -838,7 +838,9 @@
         var total = skill_familySkills(f).length;
         var done = skill_practised(f);
         var isActive = skill_activeFamily === f;
-        return '<button type="button"' + (isActive ? ' class="active" aria-current="true"' : '') + ' data-id="' + f + '"' +
+        return '<button type="button"' +
+          (isActive ? ' class="active" aria-current="true"' : '') + // i18n-exempt: ' active' is a class name
+          ' data-id="' + f + '"' +
           ' data-i18n-tip="skills_page.family_hint" data-tip-desc="' + skill_t('skills_page.family_hint') + '" ' + hosOn.attr('click', 'skill_selectFamily(' + hosArg(f) + ')') + '>' +
           skill_t('skill_families.' + f + '.name') + ' ' + done + '/' + total + '</button>';
       }).join('');
@@ -988,9 +990,9 @@
       box.className = 'hos-card';
       box.innerHTML =
         '<h2 class="hos-card-title">' + hosEsc(skillName) + '</h2>' +
-        '<p class="prof-small">Community members with this skill (from relay database):</p>' +
-        '<div id="skill-find-results">Loading…</div>' +
-        '<form method="dialog" class="prof-buttons"><button class="hos-button secondary" data-i18n-tip="profile_form.skill_people_close_hint" data-tip-desc="Closes this list.">Close</button></form>';
+        '<p class="prof-small">' + hosEsc(skill_t('skills_page.find_intro')) + '</p>' +
+        '<div id="skill-find-results">' + hosEsc(skill_t('chat.rows.group_loading')) + '</div>' +
+        '<form method="dialog" class="prof-buttons"><button class="hos-button secondary" data-i18n-tip="profile_form.skill_people_close_hint" data-tip-desc="Closes this list.">' + hosEsc(skill_t('common.close')) + '</button></form>';
       document.body.appendChild(box);
       box.addEventListener('close', function () { box.remove(); });
       box.addEventListener('click', function (e) { if (e.target === box) box.close(); });
@@ -1001,17 +1003,17 @@
         .then(function(res) { if (!res.ok) throw new Error('HTTP ' + res.status); return res.json(); })
         .then(function(users) {
           if (!users || users.length === 0) {
-            resultsEl.innerHTML = '<span class="prof-small">No community members found with this skill yet. Be the first to level it up!</span>';
+            resultsEl.innerHTML = '<span class="prof-small">' + hosEsc(skill_t('skills_page.find_none')) + '</span>';
             return;
           }
           resultsEl.innerHTML = users.map(function(u) {
             return '<div class="skill-person"><span class="hos-badge">' + hosNum(u.level || 0) + '</span>' +
               '<span>' + hosEsc(u.display_name || u.public_key.slice(0,12) + '…') + '</span>' +
-              '<span class="prof-small">' + (u.reality_xp|0) + ' XP</span></div>';
+              '<span class="prof-small">' + hosEsc(skill_t('tasks.quest_xp_amount', { n: u.reality_xp|0 })) + '</span></div>';
           }).join('');
         })
         .catch(function(e) {
-          resultsEl.innerHTML = '<span class="prof-small bad">Error: ' + hosEsc(e.message) + '</span>';
+          resultsEl.innerHTML = '<span class="prof-small bad">' + hosEsc(skill_t('skills_page.find_error', { error: e.message })) + '</span>';
         });
     }
 

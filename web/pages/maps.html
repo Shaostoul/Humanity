@@ -155,7 +155,7 @@ button.maps-body, button.maps-body-fold { cursor: pointer; }
 <script src="/shared/ship-find.js"></script>
 <div class="eli5-block">
   <div class="eli5-simple" data-i18n="maps.eli5_simple">Zoom from your own street out to the whole galaxy. Choose any planet in the list to visit it, or scroll in to land on the real Earth. This is the real cosmos for looking up. Your in-game ship and character live in the desktop app.</div>
-  <div class="eli5-expert">Multi-scale seamless zoom from galaxy to street level on a single HTML5 Canvas. 3D perspective orbit with tilt/rotation, real orbital mechanics, planet globe rendering, and OpenStreetMap tile-based surface maps.</div>
+  <div class="eli5-expert" data-i18n="maps.eli5_expert">Multi-scale seamless zoom from galaxy to street level on a single HTML5 Canvas. 3D perspective orbit with tilt/rotation, real orbital mechanics, planet globe rendering, and OpenStreetMap tile-based surface maps.</div>
 </div>
 
 <div id="page-app" data-view="system" data-pane="map">
@@ -169,9 +169,9 @@ button.maps-body, button.maps-body-fold { cursor: pointer; }
   <div id="maps-middle">
     <div id="maps-head">
       <h1 data-i18n="maps.title">Maps</h1>
-      <button type="button" class="hos-button secondary" data-map-view="planet" data-on-click="goToView('planet')" data-i18n-tip="maps.view_planet_hint" data-tip-desc="The real Earth from above, down to its streets, from OpenStreetMap." data-i18n="maps.view_planet">Planet</button>
-      <button type="button" class="hos-button secondary active" data-map-view="system" aria-current="true" data-on-click="goToView('system')" data-i18n-tip="maps.view_system_hint" data-tip-desc="The Sun with its planets, moons and belts where they are today. Drag to turn, scroll to zoom." data-i18n="maps.view_system">Solar System</button>
-      <button type="button" class="hos-button secondary" data-map-view="galaxy" data-on-click="goToView('galaxy')" data-i18n-tip="maps.view_galaxy_hint" data-tip-desc="The stars near the Sun. Scroll out to see the whole Milky Way." data-i18n="maps.view_galaxy">Galaxy</button>
+      <button type="button" class="hos-button secondary" data-map-view="planet" data-on-click="goToView('planet')" data-i18n-tip="maps.web.view_planet_hint" data-tip-desc="The real Earth from above, down to its streets, from OpenStreetMap." data-i18n="maps.view_planet">Planet</button>
+      <button type="button" class="hos-button secondary active" data-map-view="system" aria-current="true" data-on-click="goToView('system')" data-i18n-tip="maps.web.view_system_hint" data-tip-desc="The Sun with its planets, moons and belts where they are today. Drag to turn, scroll to zoom." data-i18n="maps.view_system">Solar System</button>
+      <button type="button" class="hos-button secondary" data-map-view="galaxy" data-on-click="goToView('galaxy')" data-i18n-tip="maps.web.view_galaxy_hint" data-tip-desc="The stars near the Sun. Scroll out to see the whole Milky Way." data-i18n="maps.view_galaxy">Galaxy</button>
       <button type="button" class="hos-button secondary" data-map-view="ship" data-on-click="openShipPlan()" data-i18n-tip="maps.view_ship_hint" data-tip-desc="The plan of the ship you live on in the game, level by level, with every room named." data-i18n="maps.view_ship">Your ship</button>
       <div id="maps-panes">
         <button type="button" class="hos-button secondary sm" data-map-pane="bodies" data-on-click="showPane('bodies')" data-i18n-tip="maps.pane_bodies_hint" data-tip-desc="Shows the Sun, the planets and their moons as a list. Tap one to choose it." data-i18n="maps.pane_bodies">Bodies</button>

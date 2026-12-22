@@ -108,7 +108,7 @@ test('the chat\'s Safety panel has the section first, words and hint by key', ()
 });
 
 test('the first run\'s welcome step links the page, words and hint by key', () => {
-  const ctx = { console, i18n: { t: H.t } };
+  const ctx = { console, i18n: { t: H.t }, wordsWithMarkup: (words) => words }; // app.js's helper, whose sentences this test does not read
   ctx.window = ctx;
   vm.createContext(ctx);
   vm.runInContext(fs.readFileSync(path.join(WEB, 'chat', 'chat-onboarding.js'), 'utf8'), ctx, { filename: 'chat-onboarding.js' });

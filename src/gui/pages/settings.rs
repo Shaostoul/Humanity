@@ -1572,6 +1572,15 @@ pub(crate) fn draw_appearance_content(ui: &mut egui::Ui, theme: &mut Theme, stat
             state.prefs.settings_dirty = true;
         }
         widgets::setting_hint(ui, theme, hint, t("settings.language_hint"));
+        // A translation AI made says so here, whatever the hint mode, and says how to correct it
+        // (2026-12-21; the language file's own `meta.made_by`).
+        if humanity_core::i18n::made_by() == Some("ai") {
+            ui.add(egui::Label::new(RichText::new(t("settings.language_by_ai")).size(theme.font_size_small).color(theme.text_secondary())).wrap());
+            if widgets::Button::secondary(t("settings.language_correct")).hint("settings.language_correct_hint").show(ui, theme) {
+                state.go(crate::gui::GuiPage::BugReport, crate::gui::How::From);
+            }
+            ui.add_space(theme.spacing_md);
+        }
 
         // The first five minutes (gui/first_minutes.rs): take the guided tour again,
         // or carry on with one that was put away, from where it was left.
@@ -4053,7 +4062,7 @@ pub(crate) fn draw_credits_content(ui: &mut egui::Ui, theme: &Theme, state: &mut
         );
         if !src.shown_in.is_empty() {
             ui.label(
-                RichText::new(humanity_core::i18n::tf("settings.credits.shown_in", &[("places", &src.shown_in.join(", "))]))
+                RichText::new(humanity_core::i18n::tf("settings.credits.shown_in", &[("places", &src.shown_in.join(humanity_core::i18n::t("common.list_separator")))]))
                     .size(theme.font_size_small)
                     .color(theme.text_muted()),
             );

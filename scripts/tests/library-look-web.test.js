@@ -31,7 +31,8 @@ const HTML = read(WEB, 'pages', 'library.html'), APP = read(WEB, 'pages', 'libra
 const DOC = read(WEB, 'shared', 'document.css'); // how a document is drawn, here, in Files and on Privacy
 const CSS = (HTML.match(/<style>([\s\S]*?)<\/style>/) || [, ''])[1].replace(/\/\*[\s\S]*?\*\//g, '');
 const EN = JSON.parse(read(ROOT, 'data', 'i18n', 'en.json')).library;
-const RUST = read(ROOT, 'src', 'gui', 'pages', 'library.rs');
+const { withWords } = require(path.join(ROOT, 'scripts', 'lib', 'app-words.js')); // the app's code with its words in place of their keys
+const RUST = withWords(read(ROOT, 'src', 'gui', 'pages', 'library.rs'));
 
 test("the frame, the sizes and the columns are the app's, and nothing is bold", () => {
   assert.match(HTML, /<div id="page-app" class="hos-page" data-pane="reading">\s*<h1 /, "the shared page frame, its title at the top left");

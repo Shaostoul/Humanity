@@ -27,10 +27,9 @@ const fs = require("fs");
 const path = require("path");
 
 const ROOT = path.join(__dirname, "..", "..");
-// The words the page's scripts ask for by key, as the page loads them.
-globalThis.window = globalThis;
-globalThis.HOS_I18N_EN = JSON.parse(fs.readFileSync(path.join(ROOT, "data", "i18n", "en.json"), "utf8"));
-require(path.join(ROOT, "web", "shared", "i18n.js"));
+// The page's words, as a browser has them before the panel's script runs (English, by key).
+global.window = { HOS_I18N_EN: require("../../data/i18n/en.json") };
+require("../../web/shared/i18n.js");
 const B = require("../../web/pages/backups-admin.js");
 
 test("the signed words are the relay's, byte for byte", async () => {

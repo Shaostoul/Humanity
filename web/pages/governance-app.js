@@ -212,7 +212,7 @@
         import('/shared/pq-object.js'),
         import('/shared/vendor/noble-pq.bundle.js'),
       ]);
-      if (!noble.blake3) throw new Error('post-quantum bundle failed to load');
+      if (!noble.blake3) throw new Error(i18n.t('governance.bundle_failed'));
       const blake3 = function(d){ return noble.blake3.create({ dkLen: 32 }).update(d).digest(); };
       _pqmods = { obj: obj, blake3: blake3 };
       return _pqmods;
@@ -302,7 +302,7 @@
           authorPublicKey: me.pub,
           sign: async function(bytes){
             const sig = await window.pqSignMessage(me.id.dilithiumSecret, bytes);
-            if (!sig) throw new Error('Dilithium signing failed (post-quantum bundle unavailable)');
+            if (!sig) throw new Error(i18n.t('governance.signing_failed'));
             return sig;
           },
           blake3: mods.blake3,
@@ -511,7 +511,7 @@
           authorPublicKey: me.pub,
           sign: async function(bytes){
             const sig = await window.pqSignMessage(me.id.dilithiumSecret, bytes);
-            if (!sig) throw new Error('Dilithium signing failed (post-quantum bundle unavailable)');
+            if (!sig) throw new Error(i18n.t('governance.signing_failed'));
             return sig;
           },
           blake3: mods.blake3,

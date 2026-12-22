@@ -56,24 +56,24 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                 // PRIVATE: kept on this device, encrypted, never sent (gui/private_profile.rs).
                 // Identity (your name and key, which everyone on a server you use sees) stood here
                 // until 2026-11-28 (BUG-427); it is PERSONAL, like the Network Profile.
-                SectionNavItem::new("body", "Body & Measurements", private).group("PRIVATE"),
-                SectionNavItem::new("notes", "Private Notes", private),
-                SectionNavItem::new("identity", "Identity", personal).group("PERSONAL"),
-                SectionNavItem::new("network", "Network Profile", personal),
-                SectionNavItem::new("interests", "Interests", personal),
-                SectionNavItem::new("social", "Social Links", public).group("PUBLIC"),
+                SectionNavItem::new("body", t("profile.body_title"), private).group(t("profile.group_private")), // i18n-exempt: a section id, never shown
+                SectionNavItem::new("notes", t("profile.notes_title"), private), // i18n-exempt: a section id, never shown
+                SectionNavItem::new("identity", t("settings.account.identity"), personal).group(t("profile.nav_group_personal")), // i18n-exempt: a section id, never shown
+                SectionNavItem::new("network", t("profile.network_title"), personal), // i18n-exempt: a section id, never shown
+                SectionNavItem::new("interests", t("profile.interests_title"), personal), // i18n-exempt: a section id, never shown
+                SectionNavItem::new("social", t("profile.social_title"), public).group(t("profile.group_public")), // i18n-exempt: a section id, never shown
                 // Streaming is back in the nav (UI audit section 5): it is a PUBLIC
                 // profile field pair, and while the standalone Profile page still
                 // existed it was the only surface that showed it, which is exactly the
                 // drift that made two editors a bug source. Studio's right panel edits
                 // the SAME two GuiState fields as a broadcast-context shortcut, so the
                 // two surfaces cannot disagree, they are one value.
-                SectionNavItem::new("streaming", "Streaming", public),
+                SectionNavItem::new("streaming", t("profile_links.streaming_title"), public), // i18n-exempt: a section id, never shown
                 // Market stays here; Possessions/Tasks/Map became their own top-level tabs (operator
                 // 2026-06-07). The Wallet's entry went on 2026-12-21, when its page folded into this
                 // one (navigation-redesign.md 13.23): the strip across the top is its button, and with
                 // the two rows the Stuff row's.
-                SectionNavItem::new("market", "Market", life).group("LIFE"),
+                SectionNavItem::new("market", t("nav.market"), life).group(t("profile.group_life")), // i18n-exempt: a section id, never shown
                 // Trade + Guilds rejoined the nav here (v0.699): both are P2P
                 // social/economy surfaces that fit alongside Market, and both
                 // had been stranded (only reachable via the removed category
@@ -81,7 +81,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                 // Organisations on 2026-11-15 (docs/design/organisations.md, "Decided"),
                 // so the place Guilds held leads to the Organisations page; Trade
                 // joined the Market on 2026-11-27, so its trades are under Market.
-                SectionNavItem::new("orgs", t("nav.orgs"), life),
+                SectionNavItem::new("orgs", t("nav.orgs"), life), // i18n-exempt: a section id, never shown
             ];
             // Profile selector at the top (operator 2026-06-07: "add a profile
             // selector. I only want one profile"). One base character today; the
@@ -90,7 +90,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
             ui.add_space(theme.spacing_sm);
 
             if let Some(clicked) =
-                widgets::section_nav(ui, theme, Some("Profile"), &items, &state.profile.active_profile_section)
+                widgets::section_nav(ui, theme, Some(t("nav.profile")), &items, &state.profile.active_profile_section)
             {
                 state.profile.active_profile_section = clicked;
             }
@@ -128,7 +128,7 @@ fn draw_profile_selector(ui: &mut egui::Ui, theme: &Theme) {
         static SELECTED: RefCell<usize> = RefCell::new(0);
     }
     // One option for now; this slice is the seam the per-server versions slot into.
-    let options = ["Base (your real self)"];
+    let options = [t("profile.base_character")];
     Frame::NONE
         .fill(theme.bg_card())
         .corner_radius(egui::CornerRadius::same(theme.border_radius as u8))
@@ -136,7 +136,7 @@ fn draw_profile_selector(ui: &mut egui::Ui, theme: &Theme) {
         .inner_margin(egui::Margin::symmetric(8, 6))
         .show(ui, |ui| {
             ui.set_width(ui.available_width());
-            ui.label(RichText::new("CHARACTER").size(theme.font_size_small).color(theme.text_muted()));
+            ui.label(RichText::new(t("profile.character_heading")).size(theme.font_size_small).color(theme.text_muted()));
             SELECTED.with(|sel| {
                 let mut idx = *sel.borrow();
                 egui::ComboBox::from_id_salt("profile_character_selector")
@@ -150,7 +150,7 @@ fn draw_profile_selector(ui: &mut egui::Ui, theme: &Theme) {
                 *sel.borrow_mut() = idx;
             });
             ui.label(
-                RichText::new("One base character, typed once. Servers save augmented versions of you.")
+                RichText::new(t("profile.base_character_note"))
                     .size(theme.font_size_small)
                     .color(theme.text_muted()),
             );

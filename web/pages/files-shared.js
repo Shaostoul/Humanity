@@ -27,21 +27,23 @@
   'use strict';
 
   const NODE = typeof module === 'object' && module && module.exports;
+  // Words by key (data/i18n/en.json): files-edit.js's helper.
+  const { words } = NODE ? require('./files-edit.js') : root.FilesEdit;
   const SFU = NODE ? require('./shared-files-upload.js') : root.SharedFilesUpload;
 
   const WORDS = Object.freeze({
-    heading: 'Shared files on the server',
-    how: 'Files here are public: anyone can download them. Press Upload a file, or drop files on this page. In the chat, 3D and model files you attach (.blend, .stl, .obj, .gltf, .glb) are listed here too; photos and other chat attachments stay private to the people you send them to. A file of yours here can also go on the Shared on list: press Put on the Files page.',
-    search: 'Search files by name (phone case, bushing, bracket...)',
-    loading: 'Loading the library...',
-    none: 'Nothing shared yet. Be the first: attach a 3D or model file in the chat and it will appear here.',
-    noMatch: 'No files match that search.',
-    unreachable: 'Could not reach the file library. If you are hosting your own server, make sure it is running; otherwise try again in a moment.',
-    choose: 'Choose a file on the left to see it here.',
-    download: 'Download',
-    put: 'Put on the Files page',
-    putTip: 'Show this file in the Shared on list too, with a title and a category.',
-    yours: 'Shared by you',
+    get heading() { return words('files.shared_files.heading'); },
+    get how() { return words('files.web.shared.how'); },
+    get search() { return words('files.web.shared.search_example'); },
+    get loading() { return words('files.web.shared.loading'); },
+    get none() { return words('files.web.shared.none'); },
+    get noMatch() { return words('files.web.shared.no_match'); },
+    get unreachable() { return words('files.web.shared.unreachable'); },
+    get choose() { return words('files.shared_files.choose_line'); },
+    get download() { return words('files.item_view.download'); },
+    get put() { return words('files.shared_files.put'); },
+    get putTip() { return words('files.web.shared.put_hint'); },
+    get yours() { return words('files.web.shared.yours'); },
   });
   /** Your shared files' own words, by key in data/i18n/en.json (files-places.js reads them). */
   // Asked for when the words are, so the order the page loads the two scripts in does not matter.
@@ -53,7 +55,7 @@
 
   /** "by Ann · 2.4 MB · 19/10/2026": who shared it, its size and day. */
   function subLine(f, sizeWords) {
-    const by = f.uploader_name ? 'by ' + f.uploader_name : '';
+    const by = f.uploader_name ? words('files.tiles.by', { name: f.uploader_name }) : '';
     const size = f.size_bytes > 0 && typeof sizeWords === 'function' ? sizeWords(f.size_bytes) : '';
     let day = '';
     if (f.uploaded_at) { try { day = new Date(f.uploaded_at).toLocaleDateString(); } catch (e) { day = ''; } }

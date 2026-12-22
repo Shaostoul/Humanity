@@ -32,6 +32,15 @@
 //! from `data/glossary.json`, the native twin of the website's `data-term`
 //! overlay. `tests/i18n_lint.rs` fails on a mark whose term the glossary lacks.
 //!
+//! ## A translation knows its English
+//!
+//! A language file may hold `made_from`: for each key, the [`fingerprint`] of the English its
+//! words were made from (2026-12-21; docs/design/words-i18n.md, section 9). When the English has
+//! changed since, the old translation may say something no longer true, so that key shows the
+//! English until it is translated again: `node scripts/i18n-translate.js status` counts them, and
+//! English may change any time without failing anything. A key with no fingerprint (a person's own
+//! edit, a file that keeps none) always shows.
+//!
 //! ## Plurals
 //!
 //! `tn(key, n, vars)` reads `key.one` when `n == 1` and `key.other` otherwise,
@@ -49,16 +58,48 @@ use std::collections::HashMap;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Mutex, OnceLock};
 
-/// One language: its own words, by flattened key ("nav.home").
+/// One language: what it is called, and its words, read the first time something asks for them
+/// (2026-12-21: a whole translation is as big as English, and a person reads one language, so the
+/// others cost nothing but a look at who they are).
 struct Lang {
     /// The file's code ("en", "es"): `meta.code`, else the file name.
     code: String,
     /// Its own name for itself ("Español"): `meta.language`.
     name: String,
-    /// Words with the glossary marks taken out: what `t` returns.
+    /// Who made its words: `meta.made_by` ("ai"), when the file says.
+    made_by: Option<String>,
+    /// Where its words are, each laid over the ones before.
+    sources: Vec<Source>,
+    words: OnceLock<Words>,
+}
+
+/// One copy of a language's file: the one built into the exe, or one on disk.
+enum Source {
+    BuiltIn(&'static str),
+    File(std::path::PathBuf),
+}
+
+/// A language's words, by flattened key ("nav.home").
+#[derive(Default)]
+struct Words {
+    /// The glossary marks taken out: what `t` returns.
     plain: HashMap<String, &'static str>,
-    /// Words exactly as written, marks kept: what `t_marked` returns.
+    /// Exactly as written, marks kept: what `t_marked` returns.
     marked: HashMap<String, &'static str>,
+}
+
+/// The part of a language file that says who it is; the rest is only checked to be JSON.
+#[derive(serde::Deserialize)]
+struct Head {
+    #[serde(default)]
+    meta: Meta,
+}
+
+#[derive(Default, serde::Deserialize)]
+struct Meta {
+    language: Option<String>,
+    code: Option<String>,
+    made_by: Option<String>,
 }
 
 /// Every language this run knows, English always first (index 0, the fallback).
@@ -169,52 +210,103 @@ fn parse_pairs(json: &str) -> Option<Vec<(String, String)>> {
     Some(out)
 }
 
+/// Where a language file keeps what its words were made from, beside its groups of words.
+const MADE_FROM: &str = "made_from.";
+
+/// The fingerprint of an English string: FNV-1a (32 bits) over its UTF-8 bytes, folded to 24 bits,
+/// as six hex digits. A translation records the one of the English it was made from. Not for
+/// security: it only answers "is this still the same sentence?". The website's twin is
+/// `i18n.fingerprint` (web/shared/i18n.js); both tests read the cases in
+/// scripts/tests/fixtures/i18n-fingerprint.json.
+pub fn fingerprint(english: &str) -> String {
+    let h = english.bytes().fold(0x811c_9dc5_u32, |h, b| (h ^ u32::from(b)).wrapping_mul(0x0100_0193));
+    format!("{:06x}", (h >> 24) ^ (h & 0x00ff_ffff))
+}
+
 impl Lang {
     fn new(code: &str) -> Self {
-        Lang { code: code.to_string(), name: code.to_string(), plain: HashMap::new(), marked: HashMap::new() }
+        Lang { code: code.to_string(), name: code.to_string(), made_by: None, sources: Vec::new(), words: OnceLock::new() }
     }
 
-    /// Add (or replace) words. Each string is leaked once, at load: the
-    /// catalog lives as long as the process, and `t` can then hand out
-    /// `&'static str` that a label borrows for free every frame.
-    fn absorb(&mut self, pairs: Vec<(String, String)>) {
-        for (k, v) in pairs {
-            if k == "meta.language" {
-                self.name = v.clone();
-            }
-            if k == "meta.code" && !v.is_empty() {
-                self.code = v.clone();
-            }
-            let p: &'static str = Box::leak(plain(&v).into_boxed_str());
-            let m: &'static str = Box::leak(v.into_boxed_str());
-            self.plain.insert(k.clone(), p);
-            self.marked.insert(k, m);
+    /// Add one copy of the file, laid over the ones before; false (and no change) when its text
+    /// is not a language file's JSON.
+    fn add(&mut self, text: &str, source: Source) -> bool {
+        let Ok(head) = serde_json::from_str::<Head>(text) else { return false };
+        if let Some(name) = head.meta.language {
+            self.name = name;
         }
+        if let Some(code) = head.meta.code.filter(|c| !c.is_empty()) {
+            self.code = code;
+        }
+        if head.meta.made_by.is_some() {
+            self.made_by = head.meta.made_by;
+        }
+        self.sources.push(source);
+        true
     }
+
+    /// Read the words: every copy in turn, then without the ones whose English (`english`, for a
+    /// language other than English) has changed or gone since they were made. Each string is leaked
+    /// once: the catalog lives as long as the process, and `t` can then hand out `&'static str`
+    /// that a label borrows for free every frame.
+    fn read(&self, english: Option<&Words>) -> Words {
+        let mut found: HashMap<String, String> = HashMap::new();
+        for source in &self.sources {
+            let pairs = match source {
+                Source::BuiltIn(json) => parse_pairs(json),
+                Source::File(path) => std::fs::read_to_string(path).ok().and_then(|text| parse_pairs(&text)),
+            };
+            found.extend(pairs.unwrap_or_default());
+        }
+        let outdated = |key: &str| -> bool {
+            let (Some(en), Some(made)) = (english, found.get(&format!("{MADE_FROM}{key}"))) else { return false };
+            en.marked.get(key).is_none_or(|e| fingerprint(e) != *made)
+        };
+        let mut words = Words::default();
+        for (key, text) in &found {
+            if key.starts_with(MADE_FROM) || outdated(key) {
+                continue;
+            }
+            let marked: &'static str = Box::leak(text.clone().into_boxed_str());
+            let shown: &'static str = if text.contains("[[") { Box::leak(plain(text).into_boxed_str()) } else { marked };
+            words.plain.insert(key.clone(), shown);
+            words.marked.insert(key.clone(), marked);
+        }
+        words
+    }
+}
+
+/// The words of language `idx`, read the first time they are asked for.
+fn words(langs: &[Lang], idx: usize) -> Option<&Words> {
+    let lang = langs.get(idx)?;
+    Some(lang.words.get_or_init(|| lang.read(if idx == 0 { None } else { words(langs, 0) })))
 }
 
 /// Build the catalog: the built-in copy of each language, then the file on disk
 /// over it (so a hot edit or a mod wins, and a disk file from an older install
 /// can never take away a word this exe knows), then any language that exists
-/// only on disk (a new translation dropped into `data/i18n/`).
+/// only on disk (a new translation dropped into `data/i18n/`). The words
+/// themselves are read later, a language at a time ([`words`]).
 fn load() -> Vec<Lang> {
     let dir = crate::storage::data_dir().join("i18n");
     let mut langs: Vec<Lang> = Vec::new();
     for (code, json) in BUILT_IN {
         let mut lang = Lang::new(code);
-        match parse_pairs(json) {
-            Some(pairs) => lang.absorb(pairs),
-            None => log::warn!("i18n: the built-in {code}.json does not parse"),
+        if !lang.add(json, Source::BuiltIn(json)) {
+            log::warn!("i18n: the built-in {code}.json does not parse");
         }
-        // Say so when this language has no usable file on disk: the words shown
-        // are then all the copy built into the exe (the rigs look for the line).
+        // The disk copy over it. Say so when this language has no usable file on disk: the
+        // words shown are then all the copy built into the exe (the rigs look for the line).
         let path = dir.join(format!("{code}.json"));
         match std::fs::read_to_string(&path) {
-            Ok(text) if parse_pairs(&text).is_none() => crate::embedded_data::note_builtin_copy(
-                &format!("i18n/{code}.json"),
-                format_args!("{} does not parse", path.display()),
-            ),
-            Ok(_) => {}
+            Ok(text) => {
+                if !lang.add(&text, Source::File(path.clone())) {
+                    crate::embedded_data::note_builtin_copy(
+                        &format!("i18n/{code}.json"),
+                        format_args!("{} does not parse", path.display()),
+                    );
+                }
+            }
             Err(e) => crate::embedded_data::note_builtin_copy(
                 &format!("i18n/{code}.json"),
                 format_args!("{} could not be read ({e})", path.display()),
@@ -230,18 +322,15 @@ fn load() -> Vec<Lang> {
                 continue;
             }
             let Some(stem) = path.file_stem().and_then(|s| s.to_str()) else { continue };
-            let Ok(text) = std::fs::read_to_string(&path) else { continue };
-            let Some(pairs) = parse_pairs(&text) else {
-                log::warn!("i18n: {} does not parse; using the built-in words", path.display());
+            if BUILT_IN.iter().any(|(code, _)| *code == stem) {
                 continue;
-            };
-            match langs.iter_mut().find(|l| l.code == stem) {
-                Some(lang) => lang.absorb(pairs),
-                None => {
-                    let mut lang = Lang::new(stem);
-                    lang.absorb(pairs);
-                    langs.push(lang);
-                }
+            }
+            let Ok(text) = std::fs::read_to_string(&path) else { continue };
+            let mut lang = Lang::new(stem);
+            if lang.add(&text, Source::File(path.clone())) {
+                langs.push(lang);
+            } else {
+                log::warn!("i18n: {} does not parse; using the built-in words", path.display());
             }
         }
     }
@@ -258,8 +347,8 @@ fn catalog() -> &'static [Lang] {
 
 /// Look `key` up in language `idx`, then English. `None` when neither has it.
 fn lookup(langs: &[Lang], idx: usize, key: &str, marked: bool) -> Option<&'static str> {
-    let pick = |l: &Lang| if marked { l.marked.get(key).copied() } else { l.plain.get(key).copied() };
-    langs.get(idx).and_then(pick).or_else(|| langs.first().and_then(pick))
+    let pick = |w: &Words| if marked { w.marked.get(key).copied() } else { w.plain.get(key).copied() };
+    words(langs, idx).and_then(pick).or_else(|| words(langs, 0).and_then(pick))
 }
 
 /// The words for `key` in the person's language, glossary marks taken out.
@@ -389,16 +478,23 @@ pub fn languages() -> Vec<(&'static str, &'static str)> {
 }
 
 /// How much of English a language has translated, as (translated, total), for
-/// the Settings picker ("Español, 12 of 340 translated").
+/// the Settings picker ("Español, 12 of 340 translated"). A line whose English
+/// changed since is not counted: it shows in English.
 pub fn coverage(code: &str) -> (usize, usize) {
-    let langs = catalog();
-    let total = langs.first().map(|en| en.plain.keys().filter(|k| !k.starts_with("meta.")).count()).unwrap_or(0);
-    let done = langs
-        .iter()
-        .find(|l| l.code == code)
-        .map(|l| l.plain.keys().filter(|k| !k.starts_with("meta.") && langs[0].plain.contains_key(*k)).count())
-        .unwrap_or(0);
-    (done, total)
+    coverage_in(catalog(), code)
+}
+
+fn coverage_in(langs: &[Lang], code: &str) -> (usize, usize) {
+    let Some(en) = words(langs, 0) else { return (0, 0) };
+    let counted = |w: &Words| w.plain.keys().filter(|k| !k.starts_with("meta.") && en.plain.contains_key(*k)).count();
+    let done = langs.iter().position(|l| l.code == code).and_then(|i| words(langs, i)).map_or(0, counted);
+    (done, counted(en))
+}
+
+/// Who made the words of the language in use, when its file says: "ai" for a translation AI made
+/// (`meta.made_by`), which the language choice then says beside it. `None` for English.
+pub fn made_by() -> Option<&'static str> {
+    catalog().get(current()).and_then(|l| l.made_by.as_deref())
 }
 
 /// Which of `codes` (the language files' codes, "en", "es", a future "pt-BR") best fits `wanted`:
@@ -525,15 +621,58 @@ mod tests {
 
     /// A catalog built from strings, so these tests never touch the
     /// process-wide language the rest of the suite reads.
-    fn catalog_of(files: &[(&str, &str)]) -> Vec<Lang> {
+    fn catalog_of(files: &[(&str, &'static str)]) -> Vec<Lang> {
         files
             .iter()
             .map(|(code, json)| {
                 let mut l = Lang::new(code);
-                l.absorb(parse_pairs(json).expect("test json parses"));
+                assert!(l.add(json, Source::BuiltIn(json)), "test json parses");
                 l
             })
             .collect()
+    }
+
+    /// Both apps make the same fingerprint of the same English (the website's twin reads the same
+    /// cases, scripts/tests/i18n-translate.test.js), so a line outdated in one is in the other.
+    #[test]
+    fn the_fingerprint_is_the_websites() {
+        let text = std::fs::read_to_string(concat!(env!("HUMANITY_REPO_ROOT"), "/scripts/tests/fixtures/i18n-fingerprint.json")).expect("the cases");
+        let cases: HashMap<String, String> = serde_json::from_str(&text).expect("the cases parse");
+        assert!(cases.len() >= 5);
+        for (english, want) in &cases {
+            assert_eq!(&fingerprint(english), want, "{english:?}");
+        }
+    }
+
+    /// A translation made from English that has since changed shows the English, not the old
+    /// sentence, and is not counted as translated; so does one whose English is gone. A line that
+    /// does not say what it was made from always shows.
+    #[test]
+    fn a_translation_whose_english_changed_shows_the_english() {
+        // The fingerprints of "Kept 30 days" (since changed to 7), "Home" (unchanged) and "Gone".
+        let langs = catalog_of(&[
+            ("en", r#"{"a":{"kept":"Kept 7 days","home":"Home","own":"Mine"}}"#),
+            ("zh", r#"{"meta":{"code":"zh","made_by":"ai"},"a":{"kept":"保存 30 天","home":"首页","own":"我的","gone":"没了"},
+                "made_from":{"a":{"kept":"a8214f","home":"f50efc","gone":"000001"}}}"#),
+        ]);
+        assert_eq!(fingerprint("Kept 30 days"), "a8214f");
+        assert_eq!(lookup(&langs, 1, "a.kept", false), Some("Kept 7 days"), "an outdated line shows the English");
+        assert_eq!(lookup(&langs, 1, "a.home", false), Some("首页"));
+        assert_eq!(lookup(&langs, 1, "a.own", false), Some("我的"), "no fingerprint: a person's own words stay");
+        assert_eq!(lookup(&langs, 1, "a.gone", false), None);
+        assert_eq!(lookup(&langs, 1, "made_from.a.home", false), None, "a fingerprint is not a word");
+        assert_eq!(coverage_in(&langs, "zh"), (2, 3));
+        assert_eq!(langs[1].made_by.as_deref(), Some("ai"));
+    }
+
+    /// A language nobody chose is not read: only what it is called.
+    #[test]
+    fn a_language_is_read_when_it_is_asked_for() {
+        let langs = catalog_of(&[("en", r#"{"a":{"b":"B"}}"#), ("es", r#"{"meta":{"language":"Español"},"a":{"b":"Be"}}"#)]);
+        assert_eq!(langs[1].name, "Español");
+        assert_eq!(lookup(&langs, 0, "a.b", false), Some("B"));
+        assert!(langs[1].words.get().is_none(), "Spanish was read for a person reading English");
+        assert_eq!(lookup(&langs, 1, "a.b", false), Some("Be"));
     }
 
     /// THE FALLBACK (operator 2026-10-22: English now, every language ready). A
@@ -557,7 +696,7 @@ mod tests {
     #[test]
     fn every_shipped_language_shows_every_english_key() {
         let langs = catalog_of(BUILT_IN);
-        let en_keys: Vec<&String> = langs[0].plain.keys().collect();
+        let en_keys: Vec<&String> = words(&langs, 0).expect("English").plain.keys().collect();
         assert!(en_keys.len() > 40, "English has {} keys", en_keys.len());
         for (i, lang) in langs.iter().enumerate() {
             for k in &en_keys {

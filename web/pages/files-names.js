@@ -10,6 +10,9 @@
 (function (root) {
   'use strict';
 
+  // The page's words by key, through files-edit.js, which loads before this script.
+  const wordsOf = (key, vars) => (typeof module === 'object' && module && module.exports ? require('./files-edit.js') : root.FilesEdit).words(key, vars);
+
   // ── The kinds (data/files/kinds.json) ──
 
   /** The kinds file read into [{id, label, one, mark}]; an empty list when it is not one. */
@@ -57,7 +60,7 @@
     if (item && typeof item.original_name === 'string' && item.original_name.trim()) return item.original_name.trim();
     const url = String((item && item.url) || '');
     if (url.startsWith('/uploads/')) return storedName(url);
-    return kindWords(item && item.kind, kinds).one || 'This item';
+    return kindWords(item && item.kind, kinds).one || wordsOf('files.web.this_item');
   }
 
   /** The name a downloaded file is saved under: the uploader's own name for it, else its stored name. */

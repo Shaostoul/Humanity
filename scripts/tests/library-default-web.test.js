@@ -171,7 +171,7 @@ async function bootPage(hash, syllabus, manifest = MANIFEST) {
     localStorage: { getItem: () => null, setItem() {}, removeItem() {} },
     location,
     history,
-    i18n: { t },
+    i18n: { t, texts: async (_file, english) => english },
     console: { log() {}, warn() {}, error() {} },
     setTimeout: (f) => setTimeout(f, 0),
     scrollY: 0,

@@ -69,7 +69,6 @@
     s.textContent = words || '';
     s.className = 'srv-status' + (words ? (ok ? ' ok' : ' err') : '');
   }
-
   /** Run an action, put its sentence in `statusId`, hand the answer to `then`. */
   async function run(action, inputs, statusId, then, confirm) {
     status(statusId, t('server_admin_page.working'), true);
@@ -542,7 +541,7 @@
           const res = await A.adminRun('channels.length', { channel: r.c.id, max_chars: max });
           if (res && res.data) latest = res.data;
         }
-        lines.push({ ok: true, text: t('server_settings.page.channels_saved_row', { name: r.c.name, what: what.join(', ') }) });
+        lines.push({ ok: true, text: t('server_settings.page.channels_saved_row', { name: r.c.name, what: what.join(t('common.list_separator')) }) });
       } catch (e) {
         kept[r.c.id] = { read: read, post: post, max: max };
         lines.push({ ok: false, text: t('server_settings.page.channels_not_saved_row', { name: r.c.name, why: e && e.message ? e.message : String(e) }) });

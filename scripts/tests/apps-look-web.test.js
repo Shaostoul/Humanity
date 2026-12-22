@@ -27,7 +27,8 @@ const PW = require(path.join(ROOT, 'scripts', 'phone-web.js'));
 const read = (...p) => fs.readFileSync(path.join(...p), 'utf8').replace(/\r\n/g, '\n');
 const HTML = read(WEB, 'pages', 'apps.html'), APP = read(WEB, 'pages', 'apps-app.js'), HOW = read(WEB, 'shared', 'how-it-works.css');
 const CSS = (HTML.match(/<style>([\s\S]*?)<\/style>/) || [, ''])[1].replace(/\/\*[\s\S]*?\*\//g, '');
-const EN = JSON.parse(read(ROOT, 'data', 'i18n', 'en.json')).apps_page;
+const EN = JSON.parse(read(ROOT, 'data', 'i18n', 'en.json'));
+const wordAt = (key) => key.split('.').reduce((o, k) => (o || {})[k], EN);
 
 // Seen red 2026-12-22 on the website before it (HOS_WEB_DIR): "the shared page frame".
 test('the frame, the box and the buttons are the shared ones, nothing is bold, every word is by key', () => {
@@ -36,10 +37,9 @@ test('the frame, the box and the buttons are the shared ones, nothing is bold, e
   assert.doesNotMatch(CSS + HOW, /font-weight:\s*(500|600|700|800|bold)|text-transform/, 'no bold, no capitals');
   assert.match(APP, /class: 'apps-search hos-text'/, 'the shared box');
   for (const m of APP.matchAll(/class: '(app-(?:btn|close)[^']*)'/g)) assert.match(m[1], /hos-button (primary|secondary|ghost)/, m[1]);
-  for (const m of APP.matchAll(/\bt\('(\w+)\.(\w+)'/g)) assert.ok(EN[m[1]] && EN[m[1]][m[2]], 'the word file has ' + m[1] + '.' + m[2]);
-  for (const list of ['WORDS', 'LINES']) for (const m of APP.match(new RegExp(`const ${list} = said\\('(\\w+)', \\[([^\\]]*)\\]`)).slice(2)[0].matchAll(/'(\w+)'/g)) {
-    assert.ok(EN[list === 'WORDS' ? 'word' : 'line'][m[1].replace(/([a-z])([A-Z])/g, '$1_$2').toLowerCase()], 'the word file has ' + m[1]);
-  }
+  const asked = [...APP.matchAll(/\bsay\('([\w.]+)'/g)].map((m) => m[1]);
+  assert.ok(asked.length > 40, 'the page asks for its words by key');
+  for (const key of asked) assert.equal(typeof wordAt(key), 'string', 'the word file has ' + key);
 });
 
 let server = null, browser = null;

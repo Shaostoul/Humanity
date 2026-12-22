@@ -18,6 +18,7 @@ use egui::{RichText, Layout, Align};
 use crate::gui::GuiState;
 use crate::gui::theme::Theme;
 use crate::gui::widgets;
+use humanity_core::i18n::{t, tf};
 
 /// Draw the game-world bans admin controls as a SUBSECTION of Server Settings >
 /// ADMIN (v0.479: folded in from a dedicated page so the nav has one fewer
@@ -26,7 +27,7 @@ use crate::gui::widgets;
 /// obviously separate from chat moderation. The caller (the ADMIN tinted_section)
 /// is already admin-gated, like the sibling "Banned users" (chat) panel.
 pub fn draw_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
-    widgets::subsection_label(ui, theme, "Game world bans");
+    widgets::subsection_label(ui, theme, t("game_admin.title"));
     draw_disclaimer(ui, theme);
     ui.add_space(theme.spacing_sm);
     draw_ban_form(ui, theme, state);
@@ -58,17 +59,14 @@ pub fn draw_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
 fn draw_disclaimer(ui: &mut egui::Ui, theme: &Theme) {
     widgets::card(ui, theme, |ui| {
         ui.label(
-            RichText::new("Game bans do NOT affect chat")
+            RichText::new(t("game_admin.no_chat_title"))
                 .size(theme.font_size_heading)
                 .strong()
                 .color(theme.text_primary()),
         );
         ui.label(
             RichText::new(
-                "A game ban blocks a player from the shared 3D world only. Chat is a right: a \
-                 game-banned user keeps full access to every channel and every direct message. \
-                 Playing on the world is a privilege, and only that privilege is revoked here. \
-                 To moderate chat, use Server Settings instead -- it is a separate system.",
+                t("game_admin.no_chat_note"),
             )
             .size(theme.font_size_small)
             .color(theme.text_secondary()),
@@ -77,41 +75,39 @@ fn draw_disclaimer(ui: &mut egui::Ui, theme: &Theme) {
 }
 
 fn draw_ban_form(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
-    widgets::section_header(ui, theme, "Ban a player from the game");
+    widgets::section_header(ui, theme, t("game_admin.ban_title"));
     widgets::body_hint(
         ui, theme,
-        "Enter the player's public key (their identity). The ban takes effect immediately: if \
-         they are in the world they are removed, and their next join is refused. Their chat is \
-         untouched.",
+        t("game_admin.ban_intro"),
     );
     ui.add_space(theme.spacing_sm);
 
-    widgets::form_row(ui, theme, "Public key", |ui| {
+    widgets::form_row(ui, theme, t("settings.account.public_key"), |ui| {
         ui.add(
             egui::TextEdit::singleline(&mut state.servers.game_admin_target_key)
                 .desired_width(360.0)
-                .hint_text("player public key (hex)"),
+                .hint_text(t("game_admin.key_placeholder")),
         );
     });
-    widgets::form_row(ui, theme, "Reason", |ui| {
+    widgets::form_row(ui, theme, t("game_admin.reason"), |ui| {
         ui.add(
             egui::TextEdit::singleline(&mut state.servers.game_admin_ban_reason)
                 .desired_width(360.0)
-                .hint_text("why (shown to admins; optional)"),
+                .hint_text(t("game_admin.reason_placeholder")),
         );
     });
     ui.add_space(theme.spacing_sm);
 
     let target_valid = !state.servers.game_admin_target_key.trim().is_empty();
     ui.add_enabled_ui(target_valid, |ui| {
-        if widgets::Button::danger("Game-ban player")
-            .tooltip("Block this player from the 3D world. Does NOT affect their chat access.")
+        if widgets::Button::danger(t("game_admin.ban_button"))
+            .tooltip(t("game_admin.ban_button_hint"))
             .show(ui, theme)
         {
             let target = state.servers.game_admin_target_key.trim().to_string();
             let reason = state.servers.game_admin_ban_reason.trim().to_string();
             send_game_ban(state, &target, &reason);
-            state.servers.game_admin_status = format!("Sent a game ban for {target}. Chat is unaffected.");
+            state.servers.game_admin_status = tf("game_admin.ban_sent", &[("key", &target)]);
             state.servers.game_admin_target_key.clear();
             state.servers.game_admin_ban_reason.clear();
         }
@@ -119,7 +115,7 @@ fn draw_ban_form(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
 }
 
 fn draw_ban_list(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
-    widgets::section_header(ui, theme, "Game-banned players");
+    widgets::section_header(ui, theme, t("game_admin.banned_title"));
 
     // Auto-request once per session so the list isn't empty on first open.
     // game_bans_requested is reset on disconnect (lib.rs).
@@ -129,23 +125,23 @@ fn draw_ban_list(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     }
 
     ui.horizontal(|ui| {
-        if widgets::Button::secondary("Refresh")
-            .tooltip("Re-fetch the game-ban list from the server.")
+        if widgets::Button::secondary(t("common.refresh"))
+            .tooltip(t("game_admin.refresh_hint"))
             .show(ui, theme)
         {
             send_game_banned_list_request(state);
-            state.servers.game_admin_status = "Requested the latest game-ban list.".into();
+            state.servers.game_admin_status = t("game_admin.list_asked").into();
         }
         ui.add_space(theme.spacing_sm);
         ui.colored_label(
             theme.text_muted(),
-            format!("{} game-banned", state.servers.game_bans.len()),
+            tf("game_admin.banned_count", &[("n", &state.servers.game_bans.len())]),
         );
     });
     ui.add_space(theme.spacing_sm);
 
     if state.servers.game_bans.is_empty() {
-        widgets::body_hint(ui, theme, "No one is game-banned. A clean slate.");
+        widgets::body_hint(ui, theme, t("game_admin.banned_none"));
         return;
     }
 
@@ -172,7 +168,7 @@ fn draw_ban_list(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                 );
                 // Reason (or a dash).
                 let reason = if b.reason.trim().is_empty() {
-                    "(no reason given)".to_string()
+                    t("game_admin.no_reason").to_string()
                 } else {
                     b.reason.clone()
                 };
@@ -195,8 +191,8 @@ fn draw_ban_list(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                     ),
                 );
                 ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                    if widgets::Button::secondary("Unban")
-                        .tooltip("Restore this player's access to the game world.")
+                    if widgets::Button::secondary(t("server_settings.page.unban"))
+                        .tooltip(t("game_admin.unban_hint"))
                         .show(ui, theme)
                     {
                         unban_key = Some(b.public_key.clone());
@@ -209,7 +205,7 @@ fn draw_ban_list(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
 
     if let Some(key) = unban_key {
         send_game_unban(state, &key);
-        state.servers.game_admin_status = "Sent a game unban; the list will refresh.".into();
+        state.servers.game_admin_status = t("game_admin.unban_sent").into();
     }
 }
 
@@ -223,28 +219,24 @@ fn draw_ban_list(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
 /// held it; its reply lands in the status line below. Nothing releases an idle plot by itself:
 /// when one should go back is the operator's call (the design's open questions).
 fn draw_plot_release(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
-    widgets::section_header(ui, theme, "Homes on the ship");
+    widgets::section_header(ui, theme, t("game_admin.homes_title"));
     widgets::body_hint(
         ui, theme,
-        "Each player who joins holds one plot of the ship for their home, and keeps it when they \
-         leave. To give a plot back (someone left for good, and the ship is full), enter the \
-         plot's id (p1, p2, ...) or the public key of the player who holds it. It works only \
-         while they are out of the world; their own home and saves are untouched, and they get a \
-         free plot, or a guest place, when they come back.",
+        t("game_admin.homes_intro"),
     );
     ui.add_space(theme.spacing_sm);
-    widgets::form_row(ui, theme, "Plot or key", |ui| {
+    widgets::form_row(ui, theme, t("game_admin.plot_or_key"), |ui| {
         ui.add(
             egui::TextEdit::singleline(&mut state.servers.game_admin_plot_key)
                 .desired_width(360.0)
-                .hint_text("plot id (p1) or player public key (hex)"),
+                .hint_text(t("game_admin.plot_placeholder")),
         );
     });
     ui.add_space(theme.spacing_sm);
     let target_valid = !state.servers.game_admin_plot_key.trim().is_empty();
     ui.add_enabled_ui(target_valid, |ui| {
-        if widgets::Button::secondary("Release plot")
-            .tooltip("Give this plot back for the next player who joins without one.")
+        if widgets::Button::secondary(t("game_admin.release"))
+            .tooltip(t("game_admin.release_hint"))
             .show(ui, theme)
         {
             let target = state.servers.game_admin_plot_key.trim().to_string();
@@ -252,10 +244,10 @@ fn draw_plot_release(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
             // cleared (the third review: with the link down this said "Asked the server" and
             // threw the key away, while the web window said "Not connected").
             if send_release_plot(state, &target) {
-                state.servers.game_admin_status = "Asked the server to release that plot.".into();
+                state.servers.game_admin_status = t("game_admin.release_asked").into();
                 state.servers.game_admin_plot_key.clear();
             } else {
-                state.servers.game_admin_status = "Not connected to the server.".into();
+                state.servers.game_admin_status = t("world_clock.not_connected").into();
             }
         }
     });
@@ -309,7 +301,7 @@ fn send_game_banned_list_request(state: &GuiState) {
 /// (same Howard Hinnant civil-date math as server_settings::format_ban_date).
 pub(crate) fn format_ban_date(ms: i64) -> String {
     if ms <= 0 {
-        return "unknown".to_string();
+        return t("server_settings.page.health_unknown").to_string();
     }
     let secs = ms / 1000;
     let days = secs.div_euclid(86_400);
@@ -362,12 +354,12 @@ mod tests {
         assert!(state.chat.ws_client.is_none());
         state.servers.game_admin_plot_key = "p1".into();
         let out = frame(&ctx, &theme, &mut state, Vec::new());
-        let pos = find_text_in_shapes(&out.shapes, "Release plot").expect("the button is drawn").rect.center();
+        let pos = find_text_in_shapes(&out.shapes, t("game_admin.release")).expect("the button is drawn").rect.center();
         let m = egui::Modifiers::default();
         frame(&ctx, &theme, &mut state, vec![egui::Event::PointerMoved(pos)]);
         frame(&ctx, &theme, &mut state, vec![egui::Event::PointerButton { pos, button: egui::PointerButton::Primary, pressed: true, modifiers: m }]);
         frame(&ctx, &theme, &mut state, vec![egui::Event::PointerButton { pos, button: egui::PointerButton::Primary, pressed: false, modifiers: m }]);
-        assert_eq!(state.servers.game_admin_status, "Not connected to the server.", "with no connection the form says: {}", state.servers.game_admin_status);
+        assert_eq!(state.servers.game_admin_status, t("world_clock.not_connected"), "with no connection the form says: {}", state.servers.game_admin_status);
         assert_eq!(state.servers.game_admin_plot_key, "p1", "and keeps what was typed");
     }
 }

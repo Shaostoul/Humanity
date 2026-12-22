@@ -15,8 +15,8 @@
 // The toggle is a real <button>: Enter and Space press it, Tab reaches it, and
 // its aria-expanded says whether the fold is open, with aria-controls naming the
 // fold. Its triangle points right when closed and down when open, as the
-// desktop's; its words and hover words are the desktop's LABEL and TIP, which
-// scripts/tests/apps-web.test.js reads out of the Rust.
+// desktop's; its words and hover words are the desktop's, by the same two keys
+// (`how_it_works.label` and `how_it_works.label_hint` in data/i18n/en.json).
 //
 // The fold is a box the page's width, a heading per part of the page (a dot in
 // the part's colour beside its name, never the colour alone) and its lines. Its
@@ -30,10 +30,20 @@
 (function (root) {
   'use strict';
 
-  /** The toggle's words (the desktop's widgets::how_it_works::LABEL). */
-  const LABEL = 'How this page works';
-  /** Its hover words (the desktop's TIP). */
-  const TIP = 'What this page does and does not do, and why, with the research behind each reason.';
+  const NODE = typeof module === 'object' && module && module.exports;
+  /** The words by key (data/i18n/en.json): from i18n.js on a page, from the file itself under Node. */
+  function say(key) {
+    if (root.i18n && typeof root.i18n.t === 'function') return root.i18n.t(key);
+    let cur = NODE ? require('../../data/i18n/en.json') : root.HOS_I18N_EN;
+    for (const part of key.split('.')) cur = cur && typeof cur === 'object' ? cur[part] : undefined;
+    return typeof cur === 'string' ? cur : key;
+  }
+  /** The toggle's words (the desktop's widgets::how_it_works::label()) and its hover words, asked for
+      when they are shown. */
+  const WORDS = {
+    get LABEL() { return say('how_it_works.label'); },
+    get TIP() { return say('how_it_works.label_hint'); },
+  };
   /** The value kept while the fold is open, and while it is closed. */
   const OPEN = '1';
   const CLOSED = '0';
@@ -86,11 +96,11 @@
     toggle.setAttribute('type', 'button');
     toggle.setAttribute('id', id + '-toggle');
     toggle.setAttribute('aria-controls', id);
-    toggle.setAttribute('title', TIP);
+    toggle.setAttribute('title', WORDS.TIP);
     const mark = el('span', 'how-mark');
     mark.setAttribute('aria-hidden', 'true');
     toggle.appendChild(mark);
-    toggle.appendChild(el('span', 'how-label', LABEL));
+    toggle.appendChild(el('span', 'how-label', WORDS.LABEL));
 
     const panel = el('div', 'how-panel');
     panel.setAttribute('id', id);
@@ -137,7 +147,11 @@
     return { toggle, panel, isOpen: () => open, setOpen, render };
   }
 
-  const api = { LABEL, TIP, OPEN, CLOSED, TINTS, readOpen, writeOpen, createFold };
-  if (typeof module === 'object' && module && module.exports) module.exports = api;
+  const api = {
+    get LABEL() { return WORDS.LABEL; },
+    get TIP() { return WORDS.TIP; },
+    OPEN, CLOSED, TINTS, readOpen, writeOpen, createFold,
+  };
+  if (NODE) module.exports = api;
   else root.HosHowItWorks = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

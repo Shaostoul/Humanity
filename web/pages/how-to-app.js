@@ -23,7 +23,7 @@
   /**
    * The page. `env`: document, root (the element it is built in), announce (the live region),
    * fetch, storage (localStorage, or null), runs ({ load() -> Promise<runs>, save(run) -> Promise }),
-   * now() (ms), location ({ hash }), history (or null), setInterval, logic (how-to-logic.js),
+   * now() (ms), location ({ hash }), history (or null), setInterval, logic (how-to-logic.js), i18n (or null),
    * panes (files-panes.js, or null: the panes then stack as plain blocks), how (how-it-works.js, or
    * null), win (the window, for the panes' height; or null), icon(el, name) (draws a picture of
    * /shared/icons.js in el, or null). Returns { start, state, render, open }.
@@ -139,7 +139,13 @@
     return h('span', { className: 'howto-hazard howto-hazard-' + hz }, [hazardMark(hz), W(HAZARD_WORDS[hz])]);
   }
   function difficultyWord(d) { return W(DIFFICULTY_WORDS[Math.min(5, Math.max(1, d)) - 1]); }
+  /** The review state in words, and that a translation AI made has not been checked itself: a
+   *  review is of the English, so a translated how-to never passes for a checked one. */
   function reviewWords(entry) {
+    var review = englishReview(entry);
+    return env.i18n && env.i18n.madeBy() === 'ai' && env.i18n.hasText('how_to/' + entry.file) ? review + ' · ' + W('review_translated') : review;
+  }
+  function englishReview(entry) {
     var r = entry.review || {};
     if (entry.current === false) return W('review_changed');
     if (r.status === 'verified') return WF('review_verified', { date: r.checked || '' });
@@ -418,7 +424,7 @@
 
     box.appendChild(h('h2', { text: body.title }));
     box.appendChild(h('p', { className: 'howto-about', text: body.summary }));
-    box.appendChild(h('p', { className: 'howto-muted', text: W('for') + ': ' + body['for'] }));
+    box.appendChild(h('p', { className: 'howto-muted', text: W('for') + ': ' + body['for'] })); // i18n-exempt: 'for' is a key and a field
     box.appendChild(h('div', { className: 'howto-meta' }, [h('span', { className: 'howto-time', text: timeWords(body.time) + ' · ' + difficultyWord(body.difficulty) }), hazardBadge(body.hazard)]));
     var who = body.written_by === 'person' ? W('written_person') : W('written_ai');
     var meta2 = [entry.current === false ? h('span', { className: 'howto-warn', text: reviewWords(entry) }) : reviewWords(entry), '· ' + who];
@@ -439,7 +445,7 @@
       var dl = h('dl');
       body.stop_and_call.forEach(function (c) {
         dl.appendChild(h('dt', { text: c.when }));
-        var dd = h('dd', {}, [h('div', { text: c['do'] })]);
+        var dd = h('dd', {}, [h('div', { text: c['do'] })]); // i18n-exempt: a field's name
         if (c.who) {
           if (c.who.indexOf('role:') === 0) {
             var role = c.who.slice(5);
@@ -636,7 +642,12 @@
     else render();
   }
 
-  function getJson(url) { return env.fetch(url, { cache: 'no-cache' }).then(function (r) { if (!r.ok) throw new Error(url + ': ' + r.status); return r.json(); }); }
+  // Each file in the reader's language where it is translated (web/shared/i18n.js `texts`).
+  function getJson(url) {
+    return env.fetch(url, { cache: 'no-cache' })
+      .then(function (r) { if (!r.ok) throw new Error(url + ': ' + r.status); return r.json(); })
+      .then(function (j) { return env.i18n ? env.i18n.texts(url.replace('/data/', ''), j) : j; });
+  }
 
   /** Read everything and draw the page. Resolves once the page is drawn with its data. */
   function start() {
@@ -739,7 +750,7 @@
         fetch: function (u, i) { return win.fetch(u, i); }, storage: storage, runs: idbRuns(win),
         now: function () { return Date.now(); }, location: win.location, history: win.history,
         setInterval: function (f, ms) { return win.setInterval(f, ms); }, logic: win.HowToLogic,
-        panes: win.FilesPanes, how: win.HosHowItWorks, win: win,
+        panes: win.FilesPanes, how: win.HosHowItWorks, win: win, i18n: win.i18n,
         copy: function (text) { return win.navigator.clipboard.writeText(text); },
         icon: win.hosIcon ? function (el, name) { var hosIcon = win.hosIcon; el.insertAdjacentHTML('beforeend', hosIcon(name, 16)); } : null
       });

@@ -951,6 +951,9 @@ test("10c-ii: the lines above the list, and each row's help sentence", () => {
   // Every one of the 625 mixes: each row named once, a chosen one under "In use now", any
   // other beside its audience's name. ("Voice messages" holds "messages", never "Messages".)
   const A = reach.REACH_AUDIENCES;
+  // Who gets through a row on each audience: the sentence's end after the row's name.
+  const others = JSON.parse(fs.readFileSync(path.join(ROOT, "data", "i18n", "en.json"), "utf8")).reach.others;
+  const through = Object.fromEntries(A.map((a) => [a, others[a].replace("{{rows}}", "")]));
   for (const m of A) for (const v of A) for (const c of A) for (const t of A) {
     const s = S(m, v, c, t);
     const line = use(s);
@@ -963,7 +966,7 @@ test("10c-ii: the lines above the list, and each row's help sentence", () => {
       assert.equal(head.includes(label), s[k] === "chosen", `${JSON.stringify(s)}: ${label} is in use exactly when chosen`);
     }
     for (const a of new Set(reach.REACH_KINDS.map((k) => s[k]).filter((x) => x !== "chosen"))) {
-      assert.ok(line.includes(`set to ${reach.REACH_AUDIENCE_LABELS[a]}, so ${reach.REACH_THROUGH[a]} for those.`), `${JSON.stringify(s)}: says what ${a} lets through`);
+      assert.ok(line.includes(through[a]), `${JSON.stringify(s)}: says what ${a} lets through`);
     }
   }
 

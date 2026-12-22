@@ -548,8 +548,9 @@
     // bar scrolls away with the page, and a filtered tree with no sign of the
     // filter reads as missing documents.
     if (tagFilter) {
-      html = '<div class="lib-filter-note">' + say('showing_only') + ' <b>' + esc(tagLabel(tagFilter)) +
-        '</b> <button type="button" class="lib-filter-clear" data-clear-filter="1" data-i18n-tip="library.clear_filter_hint" data-tip-desc="' + say('clear_filter_hint') + '">' + say('show_all') + '</button></div>' + html;
+      var only = say('showing_only', { tag: '\n' }).split('\n');
+      html = '<div class="lib-filter-note">' + only[0] + '<b>' + esc(tagLabel(tagFilter)) + '</b>' + (only[1] || '') +
+        ' <button type="button" class="lib-filter-clear" data-clear-filter="1" data-i18n-tip="library.clear_filter_hint" data-tip-desc="' + say('clear_filter_hint') + '">' + say('show_all') + '</button></div>' + html;
     }
     // Rebuilding the rail destroys the button that was just pressed, which drops
     // keyboard focus to the page. If focus was in the rail, put it back on the
@@ -800,7 +801,7 @@
     return '<div class="cur-teaches"><span class="cur-teaches-label">' + say('teaches') + '</span>' +
       hits.map(function(t) {
         var subj = (syllabus.subjects || []).filter(function(s) { return s.id === t.subject; })[0];
-        return esc(t.title) + ' (' + esc(subj ? subj.title : t.subject) + ')' +
+        return esc(libWord('library.topic_in', { topic: t.title, subject: subj ? subj.title : t.subject })) +
           (t.hazard === 'lethal'
             ? '<span class="cur-lethal">&#9888; ' + say('lethal') + '</span>' : '');
       }).join(', ') + '</div>';
@@ -824,7 +825,7 @@
     }
     if (di + 1 < docs.length) {
       html += '<button class="hos-button secondary" data-step="' + (di + 1) + '" data-i18n-tip="library.step_hint" data-tip-desc="' + say('step_hint') + '">' +
-        say('next', { title: docs[di + 1].title }) + ' &rsaquo;</button>';
+        say('next', { title: docs[di + 1].title }) + '</button>';
     } else {
       html += '<span class="lib-small">' + say('last_on_shelf') + '</span>';
     }
@@ -838,7 +839,7 @@
   var defineMode = false;
   function defineBarHtml() {
     return '<div class="lib-reader-bar"><button type="button" class="hos-button secondary" data-define="1" aria-pressed="' + defineMode + '" data-i18n-tip="library.define_hint" data-tip-desc="' +
-        say('define_hint') + '">' + say(defineMode ? 'define_on' : 'define') + '</button>' +
+        say('define_hint') + '">' + say(defineMode ? 'web.define_on' : 'define') + '</button>' +
       (defineMode ? '<span class="lib-small">' + say('define_note') + '</span>' : '') + '</div>';
   }
   /** Mark the dictionary's words in `viewer`: one word at a time, whatever stands round it left
@@ -955,6 +956,8 @@
         if (!r.ok) throw new Error('HTTP ' + r.status);
         return r.text();
       })
+      // Its translated sections, where someone made them (web/shared/i18n.js `texts`).
+      .then(function(text) { return window.i18n ? window.i18n.texts('library/' + doc.file, text) : text; })
       .then(function(text) {
         docCache[doc.file] = text;
         // Guard against a slow fetch landing after the reader moved on.
@@ -1202,7 +1205,7 @@
     };
     var html = '<div class="dict-bar"><input type="text" id="dict-search" class="hos-text" placeholder="' + say('dict_search') + '" data-i18n-tip="library.dict_search_hint" data-tip-desc="' + say('dict_search_hint') + '" value="' + esc(dictQuery) + '">' +
       (dictQuery ? '<button type="button" class="hos-button secondary sm" data-dictclear="1" data-i18n-tip="library.dict_clear_hint" data-tip-desc="' + say('dict_clear_hint') + '">' + say('dict_clear') + '</button>' : '') +
-      '<span class="lib-small">' + sayCount('dict_terms', Object.keys(terms).length) + '</span></div>' +
+      '<span class="lib-small">' + sayCount('web.dict_terms', Object.keys(terms).length) + '</span></div>' +
       '<div class="lib-tag-group">' + catChip('', say('dict_all')) +
       Object.keys(cats).sort(function(a, b) { return cats[a].localeCompare(cats[b]); }).map(function(id) { return catChip(id, esc(cats[id])); }).join('') +
       '</div><div class="dict-list">';
@@ -1275,6 +1278,7 @@
         if (!r.ok) throw new Error('HTTP ' + r.status);
         return r.json();
       })
+      .then(function(j) { return window.i18n ? window.i18n.texts('library/index.json', j) : j; })
       .then(function(j) {
         manifest = j;
         renderTagBar();

@@ -300,7 +300,7 @@ fn a_sound_is_shown_as_one_with_play_here() {
     let mut state = page_on(SERVER, answer_of(vec![song.clone()]), "tok");
     item_view::open(&mut state, &song);
     let out = settled(&ctx, &theme, &mut state);
-    let play = at(&out, crate::gui::widgets::sound_view::PLAY_HERE);
+    let play = at(&out, humanity_core::i18n::t("player.play_here"));
     assert!(play.left() > 1280.0 * 0.25 && play.right() < 1280.0 * 0.75, "Play here for a sound, in the middle: {play:?}");
     assert!(shows(&out, "drums.mp3, 4.2 MB") || shows(&out, "drums.mp3, 4 MB"), "with its name and size");
     assert!(state.tools.files.open.as_ref().is_some_and(|o| !o.sound.started()), "nothing fetched before the press");

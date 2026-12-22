@@ -58,6 +58,17 @@
   /** "How this page works": the toggle and its fold (/shared/how-it-works.js). */
   const HOW = NODE ? require('../shared/how-it-works.js') : root.HosHowItWorks;
 
+  /** A key's words (data/i18n/en.json), its {{name}}s filled: the page's i18n (/shared/i18n.js)
+      when it has it, else English (window.HOS_I18N_EN, or under Node en.json itself). The words the
+      desktop app's Apps page says too are apps_shelf.*; the web's own are apps_shelf.web.*. */
+  function say(key, vars) {
+    if (root.i18n && typeof root.i18n.t === 'function') return root.i18n.t(key, vars);
+    let cur = NODE ? require('../../data/i18n/en.json') : root.HOS_I18N_EN;
+    for (const part of key.split('.')) cur = cur && typeof cur === 'object' ? cur[part] : undefined;
+    if (typeof cur !== 'string') return key;
+    return cur.replace(/\{\{(\w+)\}\}/g, (m, name) => (vars && vars[name] !== undefined ? String(vars[name]) : m));
+  }
+
   const CATALOG_URL = '/data/external/catalog.json';
   const TOOLS_URL = '/data/gui/humanityos_tools.json';
   /** Where the view is kept in this browser. */
@@ -75,57 +86,92 @@
   /** The desktop app's download page. */
   const DOWNLOAD_URL = '/download';
 
-  /** The page's words, by key (data/i18n/en.json, apps_page). They are the desktop app's
-      (src/gui/pages/apps.rs and its parts; scripts/tests/apps-web.test.js reads them out of the
-      Rust), but for those that say what only a web page has to say: no_install and not_in_winget
-      (the app says these of itself, under its Install), games_line, added_line, programs_desktop
-      and in_desktop_app (what only the desktop app does), and where_from, which stops before the
-      app's Install. */
-  const t = (key, vars) => root.i18n.t('apps_page.' + key, vars);
-  /** `names` as an object whose every field is the word of its key in `group`, read when used. */
-  function said(group, names) {
-    const out = {};
-    for (const n of names) {
-      const key = group + '.' + n.replace(/([a-z])([A-Z])/g, '$1_$2').toLowerCase();
-      Object.defineProperty(out, n, { enumerable: true, get: () => t(key) });
-    }
-    return out;
-  }
-  const WORDS = said('word', ['searchHint', 'sort', 'show', 'all', 'open', 'download', 'openWebsite', 'website',
-    'downloadPage', 'close', 'about', 'inBrowser', 'comesFrom', 'noInstall', 'notInWinget',
-    'nothingMatches', 'loading', 'loadFailed', 'inDesktopApp', 'getDesktopApp', 'gamesLine',
-    'addedLine', 'programsDesktop', 'whereFrom', 'toolOpensHere', 'toolDesktopOnly', 'tipOpen',
-    'tipDesktopOnly', 'tipDownload', 'tipWebsite', 'tipClose', 'tipSortBy', 'tipAll']);
-  const LINES = said('line', ['safety', 'notAffiliated', 'gamesNotAffiliated', 'help', 'services']);
+  /** The words on the page. The desktop app's (src/gui/pages/apps.rs and its parts) unless
+      marked "web": those say what only a web page has to say. */
+  const WORDS = {
+    get searchHint() { return say('apps_shelf.search'); },
+    get sort() { return say('shelf.sort'); },
+    get show() { return say('shelf.show'); },
+    get all() { return say('things.all'); },
+    get open() { return say('files.chat_card.open'); },
+    get download() { return say('nav.download'); },
+    get openWebsite() { return say('apps_shelf.open_website'); },
+    get website() { return say('market.publish.website'); },
+    get downloadPage() { return say('apps_shelf.download_page'); },
+    get close() { return say('common.close'); },
+    get about() { return say('apps_shelf.about'); },
+    get inBrowser() { return say('apps_shelf.in_browser'); },
+    get comesFrom() { return say('apps_shelf.own_project'); },
+    // web: the app's "No Install here." names the button it leaves out; a web page has none.
+    noInstall: (why) => say('apps_shelf.web.no_install', { why }),
+    // web: the app's `apps_shelf.not_in_winget`, said of the desktop app.
+    get notInWinget() { return say('apps_shelf.web.not_in_winget'); },
+    get nothingMatches() { return say('apps_shelf.none_match_filters'); },
+    get loading() { return say('common.loading'); },
+    // web
+    get loadFailed() { return say('apps_shelf.web.load_failed'); },
+    get inDesktopApp() { return say('apps_shelf.web.in_desktop_app'); },
+    get getDesktopApp() { return say('apps_shelf.web.get_desktop_app'); },
+    get gamesLine() { return say('apps_shelf.web.games_line'); },
+    get addedLine() { return say('apps_shelf.web.added_line'); },
+    get programsDesktop() { return say('apps_shelf.web.programs_line'); },
+    // The app's `apps_shelf.where_from` up to its Install, which a web page does not have (the line above says
+    // what the desktop app does).
+    get whereFrom() { return say('apps_shelf.web.where_from'); },
+    get toolOpensHere() { return say('apps_shelf.web.tool_opens_here'); },
+    get toolDesktopOnly() { return say('apps_shelf.web.tool_desktop_only'); },
+    get tipOpen() { return say('apps_shelf.web.open_hint'); },
+    get tipDesktopOnly() { return say('apps_shelf.web.desktop_only_hint'); },
+    get tipDownload() { return say('apps_shelf.download_page_hint'); },
+    get tipWebsite() { return say('apps_shelf.website_hint'); },
+    get tipClose() { return say('apps_shelf.close_hint'); },
+    get tipSortBy() { return say('shelf.sort_hint'); },
+    get tipAll() { return say('apps_shelf.every_part'); },
+  };
 
-  /** The Why after where the programs come from: the dated finding in the Library. */
-  const WHY = Object.assign(said('word', []), { slug: '2026-10-19-tools-page-install-launch-and-icons' });
-  Object.defineProperties(WHY, { words: { get: () => t('word.why') }, tip: { get: () => t('word.why_hint') } });
+  /** The app's lines, word for word (scripts/tests/apps-web.test.js reads them out of the Rust). */
+  const LINES = {
+    get safety() { return say('apps_shelf.safety_line'); },
+    get notAffiliated() { return say('apps_shelf.makers_not_affiliated'); },
+    get gamesNotAffiliated() { return say('apps_shelf.stores_not_affiliated'); },
+    get help() { return say('apps_shelf.help_line'); },
+    get services() { return say('apps_shelf.services_line'); },
+  };
 
-  /** Each of `list` with its name and its hover words by its id, from `group` and `group`_hint. */
-  const named = (group, list) => list.map((o) => Object.defineProperties(o, {
-    words: { enumerable: true, get: () => t(group + '.' + o.id) }, tip: { enumerable: true, get: () => t(group + '_hint.' + o.id) },
-  }));
+  /** The Why after where the programs come from: the dated finding in the Library, and its hover
+      words (the app's). */
+  const WHY = {
+    words: say('apps_shelf.why'),
+    slug: '2026-10-19-tools-page-install-launch-and-icons',
+    tip: say('apps_shelf.why_programs_hint'),
+  };
 
   /** The page's six parts, in the app's order (its `Section`): each one's id (the app's), its
-      colour, and for a catalog part which entries it shows (the catalog's kind, and for a help
-      service its category's "section"). `desktop`: the website cannot list it. */
-  const SECTIONS = named('part', [
-    { id: 'games', tint: 'red', desktop: true },
-    { id: 'tools', tint: 'green' },
-    { id: 'programs', tint: 'blue', kind: 'software', part: null },
-    { id: 'help', tint: 'cyan', kind: 'service', part: 'help' },
-    { id: 'services', tint: 'magenta', kind: 'service', part: 'services' },
-    { id: 'added', tint: 'yellow', desktop: true },
-  ]);
+      name, its colour, its chip's hover words, and for a catalog part which entries it shows (the
+      catalog's kind, and for a help service its category's "section"). `desktop`: the website
+      cannot list it. */
+  const SECTIONS = [
+    { id: 'games', words: say('apps_shelf.part_games'), tint: 'red', desktop: true, tip: say('apps_shelf.part_games_hint') },
+    { id: 'tools', words: say('apps_shelf.part_tools'), tint: 'green', tip: say('apps_shelf.part_tools_hint') },
+    { id: 'programs', words: say('apps_shelf.part_programs'), tint: 'blue', kind: 'software', part: null, tip: say('apps_shelf.part_programs_hint') },
+    { id: 'help', words: say('apps_shelf.part_help'), tint: 'cyan', kind: 'service', part: 'help', tip: say('apps_shelf.part_help_hint') },
+    { id: 'services', words: say('apps_shelf.part_services'), tint: 'magenta', kind: 'service', part: 'services', tip: say('apps_shelf.part_services_hint') },
+    { id: 'added', words: say('apps_shelf.part_added'), tint: 'yellow', desktop: true, tip: say('apps_shelf.part_added_hint') },
+  ];
   const sectionOf = (id) => SECTIONS.find((s) => s.id === id) || null;
   const isCatalogPart = (s) => !!(s && s.kind);
 
   /** The orders the parts are shown in (the app's SortBy that mean something on a web page:
       "Installed first" and the games' sorts need the computer). Category orders a catalog part. */
-  const SORTS = named('sort', [{ id: 'name' }, { id: 'category' }]);
+  const SORTS = [
+    { id: 'name', words: say('things.col_name'), tip: say('apps_shelf.sort_name_hint') },
+    { id: 'category', words: say('market.form_category'), tip: say('apps_shelf.sort_category_hint') },
+  ];
   /** Grid or List (the app's shelf::Layout), with their hover words. */
-  const LAYOUTS = named('show', [{ id: 'grid' }, { id: 'list' }]);
+  const LAYOUTS = [
+    { id: 'grid', words: say('shelf.grid'), tip: say('apps_shelf.grid_hint') },
+    { id: 'list', words: say('shelf.list'), tip: say('apps_shelf.list_hint') },
+  ];
 
   /** The website's page for each of HumanityOS's own tools, by the page id the data file gives it
       (data/gui/humanityos_tools.json "page", the id the app's gui/dispatch.rs gives the page), and
@@ -226,9 +272,9 @@
   }
 
   function platformWords(p) {
-    return ({ windows: 'Windows', mac: 'Mac', linux: 'Linux', web: t('word.web_browser') })[p] || p;
+    return ({ windows: 'Windows', mac: 'Mac', linux: 'Linux', web: say('apps_shelf.web_browser') })[p] || p;
   }
-  const platformsWords = (e) => e.platforms.map(platformWords).join(', ');
+  const platformsWords = (e) => e.platforms.map(platformWords).join(say('common.list_separator'));
 
   /** The line under an entry's cover: its category, and its licence when it has one. */
   const metaLine = (e) => (e.license ? e.category + ' · ' + e.license : e.category);
@@ -326,13 +372,13 @@
       links.push({ words: WORDS.downloadPage, url: downloadPage(e), tip: WORDS.tipDownload });
     }
     let note = null;
-    if (e.websiteOnly) note = WORDS.noInstall + ' ' + e.websiteOnly;
+    if (e.websiteOnly) note = WORDS.noInstall(e.websiteOnly);
     else if (sw && !webOnly(e) && !e.winget) note = WORDS.notInWinget;
     const rows = [];
-    if (e.license) rows.push([t('word.licence'), e.license]);
-    if (e.platforms.length) rows.push([t('word.runs_on'), platformsWords(e)]);
-    if (e.size && !webOnly(e)) rows.push([t('word.download_size'), e.size]);
-    if (sw && e.extensions.length) rows.push([t('word.opens'), e.extensions.join(', ')]);
+    if (e.license) rows.push([say('files.edit.licence'), e.license]);
+    if (e.platforms.length) rows.push([say('apps_shelf.runs_on'), platformsWords(e)]);
+    if (e.size && !webOnly(e)) rows.push([say('apps_shelf.download_size'), e.size]);
+    if (sw && e.extensions.length) rows.push([say('apps_shelf.opens'), e.extensions.join(say('common.list_separator'))]);
     rows.push([WORDS.website, hostOf(e)]);
     return {
       name: e.name,
@@ -504,7 +550,7 @@
       el('span', { class: 'apps-label', id: 'apps-sort-label', text: WORDS.sort }), sortGroup,
       el('span', { class: 'apps-label', id: 'apps-show-label', text: WORDS.show }), layoutGroup,
     ]);
-    const chipsRow = el('div', { class: 'apps-pills apps-chips', id: 'apps-chips', role: 'group', 'aria-label': t('word.parts') });
+    const chipsRow = el('div', { class: 'apps-pills apps-chips', id: 'apps-chips', role: 'group', 'aria-label': say('apps_shelf.web.parts') });
     const status = el('p', { class: 'sr-only', id: 'apps-status', role: 'status' });
     const parts = el('div', { class: 'apps-parts', id: 'apps-parts' });
     const main = el('div', { class: 'apps-main' }, [toolbar, chipsRow, status, parts]);
@@ -674,7 +720,7 @@
         b.addEventListener('click', () => setView({ sort: sortId }));
         return el('th', { scope: 'col', class: cls, 'aria-sort': on ? 'ascending' : null }, [b]);
       };
-      const thead = el('thead', null, [el('tr', null, [el('th', { scope: 'col', class: 'col-act' }, [el('span', { class: 'sr-only', text: t('word.link') })])]
+      const thead = el('thead', null, [el('tr', null, [el('th', { scope: 'col', class: 'col-act' }, [el('span', { class: 'sr-only', text: say('apps_shelf.web.link') })])]
         .concat(cols.map((c) => head(c[0], c[1], c[2]))))]);
       return el('div', { class: 'apps-table-wrap' }, [
         el('table', { class: 'apps-table' }, [el('caption', { class: 'sr-only', text: caption }), thead, el('tbody', null, rows)]),
@@ -702,7 +748,7 @@
       const order = toolsOrder(st.tools, st.search);
       shown.n += order.length;
       shown.of += st.tools.length;
-      if (!order.length) return out.concat(line(t('word.no_tool', { words: st.search.trim() }), 'apps-muted'));
+      if (!order.length) return out.concat(line(say('apps_shelf.no_tool_holds', { search: st.search.trim() }), 'apps-muted'));
       if (st.view.layout === 'list') {
         const rows = order.map((i) => {
           const tool = st.tools[i];
@@ -712,7 +758,7 @@
             el('td', { class: 'col-line', text: tool.line }),
           ]);
         });
-        return out.concat(table(section.words, [[t('word.name'), 'col-name'], [t('word.what_it_is'), 'col-line']], rows));
+        return out.concat(table(section.words, [[say('things.col_name'), 'col-name'], [say('apps_shelf.what_it_is'), 'col-line']], rows));
       }
       return out.concat(grid(order.map((i) => toolTile(st.tools[i]))));
     }
@@ -725,7 +771,7 @@
       const key = CATEGORY_KEYS[section.id];
       const cats = categoriesOf(st.entries, section);
       if (cats.length > 1) {
-        const group = el('div', { class: 'apps-pills apps-cats', role: 'group', 'aria-label': t('word.part_category', { part: section.words }), 'data-cats': section.id });
+        const group = el('div', { class: 'apps-pills apps-cats', role: 'group', 'aria-label': say('apps_shelf.web.category_of', { part: section.words }), 'data-cats': section.id });
         const options = [{ id: null, words: WORDS.all }].concat(cats.map((c) => ({ id: c.id, words: c.name })));
         const chosen = Math.max(0, options.findIndex((o) => o.id === v[key]));
         options.forEach((o, n) => {
@@ -741,12 +787,14 @@
       shown.of += countOf(st, section);
       if (!order.length) {
         const q = st.search.trim();
-        out.push(line(q ? t('word.nothing_matches_words', { words: q }) : WORDS.nothingMatches, 'apps-muted'));
+        out.push(line(q ? say('apps_shelf.none_match', { search: q }) : WORDS.nothingMatches, 'apps-muted'));
       } else if (v.layout === 'list') {
         const programs = section.id === 'programs';
+        const name = say('things.col_name');
+        const category = say('market.form_category');
         const cols = programs
-          ? [[t('word.name'), 'col-name', 'name'], [t('word.category'), 'col-cat', 'category'], [t('word.licence'), 'col-lic'], [t('word.runs_on'), 'col-plat'], [t('word.size'), 'col-size']]
-          : [[t('word.name'), 'col-name', 'name'], [t('word.category'), 'col-cat', 'category'], [WORDS.website, 'col-web']];
+          ? [[name, 'col-name', 'name'], [category, 'col-cat', 'category'], [say('files.edit.licence'), 'col-lic'], [say('apps_shelf.runs_on'), 'col-plat'], [say('apps_shelf.size'), 'col-size']]
+          : [[name, 'col-name', 'name'], [category, 'col-cat', 'category'], [WORDS.website, 'col-web']];
         const rows = order.map((i) => {
           const e = st.entries[i];
           const cells = [el('td', { class: 'col-act' }, [entryButton(e, '')]), el('td', { class: 'col-name' }, [rowName('e' + i, e.name)]), el('td', { class: 'col-cat', text: e.category })];
@@ -797,7 +845,7 @@
         nodes.push(el('section', { class: 'apps-part', 'data-part': s.id, 'aria-labelledby': 'apps-band-' + s.id }, kids));
       }
       parts.replaceChildren(...nodes);
-      status.textContent = st.entries || st.tools ? t('word.showing', { shown: shown.n, of: shown.of }) : '';
+      status.textContent = st.entries || st.tools ? say('apps_shelf.web.showing', { n: shown.n, total: shown.of }) : '';
       if (had) {
         const again = parts.querySelector('[data-focus="' + had + '"]');
         if (again) again.focus();

@@ -6,6 +6,7 @@
 //! the `downloads/` folder next to the executable.
 
 use egui::{Align2, Color32, Context, Frame, RichText, CornerRadius, Sense, Stroke, Vec2};
+use humanity_core::i18n::{t, tf};
 
 use crate::gui::theme::Theme;
 use crate::gui::GuiState;
@@ -73,7 +74,7 @@ pub fn draw(ctx: &Context, theme: &Theme, state: &mut GuiState) {
                     }
                     ui.add_space(theme.spacing_sm);
                     ui.label(
-                        RichText::new(format!("{} × {} px", width, height))
+                        RichText::new(format!("{} × {} px", width, height)) // i18n-exempt: a size in pixels
                             .size(theme.font_size_small)
                             .color(theme.text_muted()),
                     );
@@ -83,7 +84,7 @@ pub fn draw(ctx: &Context, theme: &Theme, state: &mut GuiState) {
                     ui.vertical_centered(|ui| {
                         ui.add_space(40.0);
                         ui.label(
-                            RichText::new("Loading…")
+                            RichText::new(t("chat.rows.group_loading"))
                                 .size(theme.font_size_body)
                                 .color(theme.text_secondary()),
                         );
@@ -95,7 +96,7 @@ pub fn draw(ctx: &Context, theme: &Theme, state: &mut GuiState) {
                     ui.vertical_centered(|ui| {
                         ui.add_space(24.0);
                         ui.label(
-                            RichText::new("Could not load image")
+                            RichText::new(t("image_viewer.failed"))
                                 .size(theme.font_size_heading)
                                 .color(theme.danger())
                                 .strong(),
@@ -118,7 +119,7 @@ pub fn draw(ctx: &Context, theme: &Theme, state: &mut GuiState) {
             // key lives in the message. Close only; Save is under the message.
             if url.starts_with(super::image_cache::PRIVATE_KEY_PREFIX) {
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                    if ui.button(RichText::new("Close").size(theme.font_size_body).color(theme.text_primary())).clicked() {
+                    if ui.button(RichText::new(t("common.close")).size(theme.font_size_body).color(theme.text_primary())).clicked() {
                         should_close = true;
                     }
                 });
@@ -136,7 +137,7 @@ pub fn draw(ctx: &Context, theme: &Theme, state: &mut GuiState) {
 
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                     let close_btn = egui::Button::new(
-                        RichText::new("Close").size(theme.font_size_body).color(theme.text_primary()),
+                        RichText::new(t("common.close")).size(theme.font_size_body).color(theme.text_primary()),
                     )
                     .fill(Color32::TRANSPARENT)
                     .stroke(Stroke::new(1.0_f32, theme.border()))
@@ -146,7 +147,7 @@ pub fn draw(ctx: &Context, theme: &Theme, state: &mut GuiState) {
                     }
 
                     let dl_btn = egui::Button::new(
-                        RichText::new("Download")
+                        RichText::new(t("nav.download"))
                             .size(theme.font_size_body)
                             .color(theme.text_on_accent()),
                     )
@@ -160,14 +161,14 @@ pub fn draw(ctx: &Context, theme: &Theme, state: &mut GuiState) {
                     // If this URL was already downloaded, show the saved path.
                     if let Some(path) = state.chat.image_cache.downloaded_path(&url) {
                         ui.label(
-                            RichText::new(format!("Saved to {}", path.display()))
+                            RichText::new(tf("files.open.saved_to", &[("path", &path.display())]))
                                 .size(theme.font_size_small)
                                 .color(theme.success()),
                         );
                     }
 
                     let copy_btn = egui::Button::new(
-                        RichText::new("Copy URL").size(theme.font_size_body).color(theme.text_primary()),
+                        RichText::new(t("image_viewer.copy_address")).size(theme.font_size_body).color(theme.text_primary()),
                     )
                     .fill(Color32::TRANSPARENT)
                     .stroke(Stroke::new(1.0_f32, theme.border()))

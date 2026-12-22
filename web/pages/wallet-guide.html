@@ -83,28 +83,30 @@
 </head>
 <body>
 <script src="/shared/events.js?v=1"></script>
+<script src="/shared/i18n-en.js"></script>
+<script src="/shared/i18n.js"></script>
 <script src="/shared/icons.js"></script>
 <script src="/shared/shell.js" data-active="wallet"></script>
 <script src="/shared/defaults.js"></script>
 <script src="/shared/settings.js"></script>
 <script src="/shared/eli5.js"></script>
 <div class="eli5-block">
-  <div class="eli5-simple">A beginner-friendly guide to everything about your crypto wallet.</div>
-  <div class="eli5-expert">Step-by-step wallet operations guide covering send, receive, buy, sell, swap, backup, and glossary. No external dependencies.</div>
+  <div class="eli5-simple" data-i18n="wallet_guide.eli5_simple">A beginner-friendly guide to everything about your crypto wallet.</div>
+  <div class="eli5-expert" data-i18n="wallet_guide.eli5_expert">Step-by-step wallet operations guide covering send, receive, buy, sell, swap, backup, and glossary. No external dependencies.</div>
 </div>
-<p class="page-hint">Complete wallet guide. Everything you need to know about sending, receiving, buying, and managing crypto.</p>
+<p class="page-hint" data-i18n="wallet_guide.page_hint">Complete wallet guide. Everything you need to know about sending, receiving, buying, and managing crypto.</p>
 
 <div id="page-app">
-  <a href="/wallet" class="back-link">&larr; Back to Wallet</a>
+  <a href="/wallet" class="back-link" data-i18n="wallet_guide.back">← Back to Wallet</a>
 
   <div class="guide-hero">
-    <h1>Wallet Guide</h1>
-    <p>Everything you need to know about your HumanityOS wallet, explained in plain English. No crypto experience required.</p>
+    <h1 data-i18n="wallet_guide.page_title">Wallet Guide</h1>
+    <p data-i18n="wallet_guide.page_intro">Everything you need to know about your HumanityOS wallet, explained in plain English. No crypto experience required.</p>
   </div>
 
   <!-- Table of Contents -->
   <div class="toc">
-    <h2>Table of Contents</h2>
+    <h2 data-i18n="wallet_guide.contents">Table of Contents</h2>
     <ol class="toc-list" id="toc-list">
       <!-- Populated by wallet-guide-app.js -->
     </ol>

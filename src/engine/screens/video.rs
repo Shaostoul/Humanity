@@ -70,6 +70,7 @@ use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
 use glam::Vec3;
+use humanity_core::i18n::{t, tf};
 
 use crate::gui::screen_surface::{LoadState, ScreenCore, ScreenProvider, ScreenSurface, ScreenWorld};
 use crate::gui::theme::Theme;
@@ -569,17 +570,17 @@ pub fn draw_screen(
                     .show(ui, |ui| {
                         ui.set_width(screen.width() - 2.0 * theme.spacing_sm);
                         ui.horizontal(|ui| {
-                            if widgets::compact_button(ui, theme, "Open", ButtonVariant::Secondary) {
+                            if widgets::compact_button(ui, theme, t("files.chat_card.open"), ButtonVariant::Secondary) {
                                 actions.open = true;
                             }
-                            let label = if view.paused { "Play" } else { "Pause" };
+                            let label = if view.paused { t("chat_video.play") } else { t("chat_video.pause") };
                             if widgets::compact_button(ui, theme, label, ButtonVariant::Primary) {
                                 actions.toggle = true;
                             }
                             // Sound starts off (`VideoProvider::sound_on`);
                             // the button names what a click does.
                             if view.has_sound {
-                                let label = if view.sound_on { "Mute" } else { "Unmute" };
+                                let label = if view.sound_on { t("chat_video.mute") } else { t("chat_video.unmute") };
                                 if widgets::compact_button(ui, theme, label, ButtonVariant::Secondary) {
                                     actions.sound = true;
                                 }
@@ -617,7 +618,7 @@ pub fn draw_screen(
         actions.strip_top_frac = (top / screen.height().max(1.0)).clamp(0.0, 1.0);
     }
     if let Some(p) = picker {
-        match file_picker_modal(ctx, theme, p, "Open a video") {
+        match file_picker_modal(ctx, theme, p, t("video.choose_title")) {
             FilePickerResult::Open => {}
             FilePickerResult::Cancelled => actions.cancelled = true,
             FilePickerResult::Picked(paths) => actions.picked = paths.into_iter().next(),
@@ -862,11 +863,8 @@ impl VideoProvider {
         let Some(path) = resolve_media_path(data_dir, &self.source) else {
             self.open_attempted = true;
             let root = data_dir.parent().map(|p| p.join(&self.source));
-            self.error = Some(format!(
-                "file not found: looked for {} and {}",
-                data_dir.join(&self.source).display(),
-                root.map(|p| p.display().to_string()).unwrap_or_else(|| "(no repo root)".into())
-            ));
+            let second = root.map(|p| p.display().to_string()).unwrap_or_else(|| t("video.no_repo_root").to_string());
+            self.error = Some(tf("video.not_found", &[("first", &data_dir.join(&self.source).display()), ("second", &second)]));
             log::warn!("[Screens] video {:?}: {}", self.source, self.error.as_deref().unwrap_or(""));
             return;
         };
@@ -1039,9 +1037,9 @@ impl VideoProvider {
         self.picker = Some(
             FilePickerState::new(&exts, 0)
                 .starting_in(start)
-                .with_pick_verb("Open")
-                .with_extra_root("Game media", media_dir)
-                .with_folder_marker(crate::media::dvd::VIDEO_TS, "Play disc"),
+                .with_pick_verb(t("files.chat_card.open"))
+                .with_extra_root(t("video.game_media"), media_dir)
+                .with_folder_marker(crate::media::dvd::VIDEO_TS, t("video.play_disc")),
         );
     }
 
@@ -1049,15 +1047,19 @@ impl VideoProvider {
     /// the codec for an unsupported file, both places a missing file was
     /// looked for, or the missing ffmpeg and where to set its path).
     pub fn error_text(&self) -> String {
-        format!("Video \"{}\" cannot play.\n{}", self.current_name(), self.error.as_deref().unwrap_or("unknown error"))
+        let why = self.error.as_deref().unwrap_or(t("video.unknown_error"));
+        tf("video.cannot_play", &[("name", &self.current_name()), ("why", &why)])
     }
 
     /// The one line the old paused page showed; still the fullest wording
     /// of the paused state, used in status and tests.
     pub fn paused_text(&self) -> String {
         match &self.player {
-            Some(p) => format!("Paused at {:.1} s of {:.1} s. Click to play.", p.position_s(), p.duration_s()),
-            None => "Paused. Click to play.".to_string(),
+            Some(p) => {
+                let (at, length) = (format!("{:.1}", p.position_s()), format!("{:.1}", p.duration_s()));
+                tf("video.paused_at", &[("at", &at), ("length", &length)])
+            }
+            None => t("video.paused").to_string(),
         }
     }
 
@@ -1074,10 +1076,10 @@ impl VideoProvider {
         }
         if self.opening() || (self.via_ffmpeg && self.player.is_none()) {
             let why = self.ffmpeg_why.as_deref().unwrap_or_default();
-            return Some(humanity_core::i18n::tf("video.ffmpeg_opening", &[("name", &self.current_name()), ("why", &why)]));
+            return Some(tf("video.ffmpeg_opening", &[("name", &self.current_name()), ("why", &why)]));
         }
         if self.player.is_none() {
-            return Some(format!("Opening {}", self.current_name()));
+            return Some(tf("video.opening", &[("name", &self.current_name())]));
         }
         None
     }
@@ -1086,19 +1088,19 @@ impl VideoProvider {
     /// is starting.
     fn right_text(&self) -> String {
         if self.opening() {
-            return humanity_core::i18n::t("video.ffmpeg_starting").to_string();
+            return t("video.ffmpeg_starting").to_string();
         }
         match &self.player {
             Some(p) => {
-                let prefix = if self.want_playing { "" } else { "Paused " };
                 let dur = p.duration_s();
-                if dur > 0.0 {
-                    format!("{prefix}{} / {}", format_clock(p.position_s()), format_clock(dur))
+                let time = if dur > 0.0 {
+                    format!("{} / {}", format_clock(p.position_s()), format_clock(dur))
                 } else {
                     // No declared length: show where we are and say nothing
                     // about an end we do not know.
-                    format!("{prefix}{}", format_clock(p.position_s()))
-                }
+                    format_clock(p.position_s())
+                };
+                if self.want_playing { time } else { tf("video.paused_clock", &[("time", &time)]) }
             }
             None => String::new(),
         }
@@ -1590,7 +1592,7 @@ mod tests {
         }
         let t0 = Instant::now();
         p.plan_frame(&mut core, t0, true);
-        let (drawn, _, rect) = run_draw_find(&mut core, &mut state, &mut p, "Unmute");
+        let (drawn, _, rect) = run_draw_find(&mut core, &mut state, &mut p, t("chat_video.unmute"));
         let rect = rect.unwrap_or_else(|| panic!("the demo has sound, so the strip offers Unmute: {drawn:?}"));
 
         let (w, h) = core.size();
@@ -1605,7 +1607,7 @@ mod tests {
         assert_eq!(p.status()["sound_on"], serde_json::json!(true));
 
         p.plan_frame(&mut core, t0, true);
-        let (drawn, _, rect) = run_draw_find(&mut core, &mut state, &mut p, "Mute");
+        let (drawn, _, rect) = run_draw_find(&mut core, &mut state, &mut p, t("chat_video.mute"));
         assert!(rect.is_some(), "with the sound on the strip offers Mute: {drawn:?}");
     }
 
@@ -1634,7 +1636,7 @@ mod tests {
         }
         let t0 = Instant::now();
         p.plan_frame(&mut core, t0, true);
-        let (drawn, _, rect) = run_draw_find(&mut core, &mut state, &mut p, "Unmute");
+        let (drawn, _, rect) = run_draw_find(&mut core, &mut state, &mut p, t("chat_video.unmute"));
         let rect = rect.unwrap_or_else(|| panic!("the strip offers Unmute: {drawn:?}"));
         let (w, h) = core.size();
         let press = |core: &mut ScreenCore, at: egui::Pos2| {
@@ -1775,7 +1777,7 @@ mod tests {
         let (drawn, actions) = run_draw(&mut core, &mut state, &mut p);
         assert!(drawn.contains("media/nothing.webm"), "the page must name the path, drew: {drawn:?}");
         assert!(drawn.contains("not found"), "and say why: {drawn:?}");
-        assert!(drawn.contains("Open"), "and offer another file: {drawn:?}");
+        assert!(drawn.contains(t("files.chat_card.open")), "and offer another file: {drawn:?}");
         assert!(actions.strip_top_frac < 1.0, "the strip was drawn: {}", actions.strip_top_frac);
     }
 
@@ -2179,7 +2181,7 @@ mod tests {
         assert_eq!(core.pending_events(), 25, "the run gets the events, plan_frame does not eat them");
         let (drawn, _) = run_draw(&mut core, &mut state, &mut p);
         assert_eq!(core.pending_events(), 0);
-        assert!(drawn.contains("Pause") && drawn.contains("Open"), "the strip's buttons: {drawn:?}");
+        assert!(drawn.contains(t("chat_video.pause")) && drawn.contains(t("files.chat_card.open")), "the strip's buttons: {drawn:?}");
 
         // Unwatched: pause the clip (the clock stops, so no frame can
         // become due), let a paused tick draw once so nothing is pending,
@@ -2257,7 +2259,7 @@ mod tests {
         assert_eq!(core.pending_events(), 25);
         let (drawn, _) = run_draw(&mut core, &mut state, &mut p);
         assert_eq!(core.pending_events(), 0);
-        assert!(drawn.contains("Play"), "paused shows Play: {drawn:?}");
+        assert!(drawn.contains(t("chat_video.play")), "paused shows Play: {drawn:?}");
     }
 
     /// A clip paused on its last frame stays there: the loop counter does

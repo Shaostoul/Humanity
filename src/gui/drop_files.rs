@@ -77,10 +77,6 @@ struct Note {
     until: f64,
 }
 
-/// Said over the window when nothing on screen takes files, and after such a drop.
-pub const NOTHING_HERE: &str = "Files cannot be dropped here. Drop them on a chat, the Files page or Shared Files.";
-/// Said when only folders were dropped.
-pub const FOLDERS_LEFT_OUT: &str = "Folders cannot be sent. Open the folder and drop the files inside it.";
 /// How long a note stays, in seconds.
 const NOTE_SECONDS: f64 = 5.0;
 /// How many dragged files the overlay names; the rest are counted.
@@ -133,15 +129,14 @@ pub fn refuse(ctx: &egui::Context, level: Level, words: impl Into<String>) {
 /// as its choice. Nothing else gets those files.
 pub fn take_for_picker(ctx: &egui::Context) -> Option<Vec<PathBuf>> {
     let f = frame(ctx);
-    if let Ok(mut t) = f.takers.lock() {
-        t.push(Taker { level: Level::Picker, words: PICKER_WORDS.to_string(), handler: None, folders: false });
+    // What the overlay says over an open file picker.
+    let words = t("drop_files.picker").to_string();
+    if let Ok(mut takers) = f.takers.lock() {
+        takers.push(Taker { level: Level::Picker, words, handler: None, folders: false });
     }
     let taken = f.dropped.lock().ok().and_then(|mut d| d.take());
     taken.map(|paths| paths.into_iter().filter(|p| p.is_file()).collect())
 }
-
-/// What the overlay says over an open file picker.
-pub const PICKER_WORDS: &str = "Drop to choose these";
 
 /// The files being dragged over the window now (their paths, as the system gives them).
 pub fn hovering(ctx: &egui::Context) -> Vec<PathBuf> {
@@ -159,7 +154,8 @@ pub fn finish(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     let f = frame(ctx);
     let mut takers = f.takers.lock().map(|mut t| std::mem::take(&mut *t)).unwrap_or_default();
     let best = winner(&takers);
-    let words = best.map(|w| takers[w].words.clone()).unwrap_or_else(|| NOTHING_HERE.to_string());
+    // With nothing on screen that takes files: said over the window, and after such a drop.
+    let words = best.map(|w| takers[w].words.clone()).unwrap_or_else(|| t("drop_files.nothing_here").to_string());
     // Whether letting go here does something (the overlay's edge says so).
     let takes = best.is_some_and(|w| takers[w].handler.is_some() || takers[w].level == Level::Picker);
     let dropped = f.dropped.lock().ok().and_then(|mut d| d.take());
@@ -176,10 +172,10 @@ pub fn finish(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
         }
         let (files, folders): (Vec<PathBuf>, Vec<PathBuf>) = paths.into_iter().partition(|p| !p.is_dir());
         match handler {
-            _ if files.is_empty() => leave_note(ctx, FOLDERS_LEFT_OUT.to_string()),
+            _ if files.is_empty() => leave_note(ctx, t("drop_files.folders_left_out").to_string()),
             Some(h) => {
                 if !folders.is_empty() {
-                    leave_note(ctx, format!("{} {}", FOLDERS_LEFT_OUT, folder_names(&folders)));
+                    leave_note(ctx, tf("drop_files.folders_left_out_named", &[("names", &folder_names(&folders))]));
                 }
                 h(state, files);
             }
@@ -198,9 +194,10 @@ fn draw_hover_and_note(ctx: &egui::Context, theme: &Theme, words: &str, takes: b
     draw_note(ctx, theme);
 }
 
+/// The names of the folders a drop left out, one after another.
 fn folder_names(folders: &[PathBuf]) -> String {
     let names: Vec<String> = folders.iter().filter_map(|p| p.file_name().map(|n| n.to_string_lossy().into_owned())).collect();
-    format!("Left out: {}.", names.join(", "))
+    names.join(t("common.list_separator"))
 }
 
 /// Leave `words` at the top of the window for a few seconds (a drop that could not be used).

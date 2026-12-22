@@ -109,9 +109,10 @@
     if (n >= 1073741824) return (n / 1073741824).toFixed(1) + ' GB';
     if (n >= 1048576) return (n / 1048576).toFixed(1) + ' MB';
     if (n >= 1024) return Math.round(n / 1024) + ' KB';
-    return n + ' bytes';
+    return root.i18n.tn('files.api.size_bytes', n);
   }
 
+  // Each state's word, by key, and its tone.
   const STATES = {
     up_to_date: ['state_up_to_date', 'ok'],
     catching_up: ['state_sending', 'info'],
@@ -122,7 +123,7 @@
     off: ['state_off', 'muted'],
   };
 
-  /** What the panel shows for a status: the label, its tone and the detail rows. */
+  /** What the panel shows for a status: whether it is off, the label, its tone and the detail rows. */
   function describe(status, now) {
     const st = (status && status.stream) || {};
     const word = STATES[st.state] ? st.state : 'off';

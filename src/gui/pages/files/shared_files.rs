@@ -521,7 +521,7 @@ fn shared_picked(state: &mut GuiState, paths: Vec<std::path::PathBuf>, signed_in
         .partition(|p| std::fs::metadata(p).map(|m| m.len() <= upload_limit).unwrap_or(true));
     if !too_big.is_empty() {
         let names: Vec<String> = too_big.iter().filter_map(|p| p.file_name().map(|n| n.to_string_lossy().to_string())).collect();
-        state.tools.files.shared.shared_status = tf("files.shared_files.over_limit", &[("mb", &(upload_limit / (1024 * 1024))), ("names", &names.join(", "))]);
+        state.tools.files.shared.shared_status = tf("files.shared_files.over_limit", &[("mb", &(upload_limit / (1024 * 1024))), ("names", &names.join(t("common.list_separator")))]);
     }
     let mut paths = std::collections::VecDeque::from(paths);
     if let Some(first) = paths.pop_front() {

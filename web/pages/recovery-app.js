@@ -219,7 +219,7 @@ async function openEditor() {
     window.i18n.hint(box, 'settings.recovery.friend_hint');
     box.addEventListener('change', refreshNeeded);
     const words = document.createElement('span');
-    words.textContent = f.kyberPublic ? f.name : t(f.changed ? 'settings.recovery.friend_key_changed' : 'recovery_page.friend_no_card', { name: f.name });
+    words.textContent = f.kyberPublic ? f.name : f.changed ? t('settings.recovery.friend_key_changed', { name: f.name }) : f.name + ' ' + t('recovery_page.friend_no_card');
     row.append(box, words);
     return row;
   }));

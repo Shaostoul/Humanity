@@ -45,6 +45,8 @@ const {
   T0, aFile, sleeper, drive, resumableRelay, uploaderOn, NGINX_503, NGINX_429,
 } = H;
 const W = media.FILES_WORDS;
+// Words with something filled in, by key (data/i18n/en.json), as the page asks for them.
+const { words: filesWords } = require(require("node:path").join(H.WEB, "pages", "files-edit.js"));
 
 // The page's upload list (as in files-web-round3.test.js).
 const entries = (doc) => byId(doc, "files-uploads").querySelectorAll("[data-upload]");
@@ -182,7 +184,7 @@ test("W4-2. a ticket renewal the relay refuses puts its words where the video wa
     await settle();
     assert.equal(tickets(), 2, status + ": a new ticket was asked for");
     assert.equal(byId(doc, "files-viewer-open").querySelector("video"), null, status + ": no dead video left");
-    assert.equal(text(byId(doc, "files-viewer-wait")), W.fileFailed + words, status + ": the relay's words where the video was");
+    assert.equal(text(byId(doc, "files-viewer-wait")), filesWords("files.web.file_failed", { why: words }), status + ": the relay's words where the video was");
     await settle();
     assert.equal(tickets(), 2, status + ": and not asked again by itself");
     // Opened again (as the relay's words for too many open say): a ticket afresh, and it plays.
@@ -366,7 +368,7 @@ test("W4-3f. a stored file the server cannot delete: the cancel is asked again, 
   assert.equal(del.length, upload.CANCEL_TRIES, "asked again, that many times");
   const sess = relay.sessions.get(del[0].id);
   assert.ok(sess.done && !sess.deleted && !sess.storedRemoved, "everything stays on the server, to try again");
-  assert.equal(notice(doc), W.cancelNotFinished + CANNOT, "the server's own words, not 'could not reach'");
+  assert.equal(notice(doc), filesWords("files.web.page.cancel_not_finished", { words: CANNOT }), "the server's own words, not 'could not reach'");
   assert.ok(byId(doc, "files-notice").className.includes("files-warn"), "as a warning");
 });
 

@@ -32,7 +32,8 @@ const EN = JSON.parse(read(ROOT, 'data', 'i18n', 'en.json')).maps;
 const SOL = JSON.parse(read(ROOT, 'data', 'star_systems', 'sol.json')).bodies.filter((b) => b.type !== 'region');
 const find = (id) => SOL.find((b) => b.id === id);
 const word = (key, vars) => { const w = key.replace(/^maps\./, '').split('.').reduce((o, k) => o && o[k], EN); return String(w === undefined ? key : w).replace(/\{\{(\w+)\}\}/g, (a, k) => vars[k]); };
-const RUST = read(ROOT, 'src', 'gui', 'pages', 'maps', 'body_list.rs'), MOD = read(ROOT, 'src', 'gui', 'pages', 'maps', 'mod.rs');
+const { withWords } = require(path.join(ROOT, 'scripts', 'lib', 'app-words.js')); // the app's code with its words in place of their keys
+const RUST = withWords(read(ROOT, 'src', 'gui', 'pages', 'maps', 'body_list.rs')), MOD = withWords(read(ROOT, 'src', 'gui', 'pages', 'maps', 'mod.rs'));
 
 /** maps-panels.js with this page's words (and a stand-in document), or null where there is none. */
 function panels(document) {
