@@ -338,6 +338,20 @@ cloth_bolt_0,Cloth Bolt,material,processed,cotton,1.0,10,0,Rolled cotton fabric 
 # tests/byproduct_use_lint.rs enforces. volume_l follows scripts/gen-item-volumes.js except where a
 # measured bulk density exists: sawdust 243 kg/m3 (NRAES-54 Table A.1: 410 lb per cubic yard) and
 # wheat bran about 270 kg/m3 (published measurements run 220-317).
+steel_scrap_g,Steel Scrap,material,scrap,steel,0.001,1000000,0,Worn-out and broken pieces of steel counted by weight: the recycler melts them back into beads,solid,0.00051
+iron_scrap_g,Iron Scrap,material,scrap,iron,0.001,1000000,0,Worn-out and broken pieces of iron counted by weight: the recycler melts them back into beads,solid,0.000508
+stainless_steel_scrap_g,Stainless Steel Scrap,material,scrap,stainless_steel,0.001,1000000,0,Worn-out and broken pieces of stainless steel counted by weight: the recycler melts them back into beads,solid,0.000506
+aluminum_scrap_g,Aluminum Scrap,material,scrap,aluminum,0.001,1000000,0,Worn-out and broken pieces of aluminum counted by weight: the recycler melts them back into beads,solid,0.00148
+copper_scrap_g,Copper Scrap,material,scrap,copper,0.001,1000000,0,Worn-out and broken pieces of copper counted by weight: the recycler melts them back into beads,solid,0.000446
+bronze_scrap_g,Bronze Scrap,material,scrap,bronze,0.001,1000000,0,Worn-out and broken pieces of bronze counted by weight: the recycler melts them back into beads,solid,0.000455
+titanium_scrap_g,Titanium Scrap,material,scrap,titanium,0.001,1000000,0,Worn-out and broken pieces of titanium counted by weight: the recycler melts them back into beads,solid,0.000889
+nickel_scrap_g,Nickel Scrap,material,scrap,nickel,0.001,1000000,0,Worn-out and broken pieces of nickel counted by weight: the recycler melts them back into beads,solid,0.000449
+gold_scrap_g,Gold Scrap,material,scrap,gold,0.001,1000000,0,Worn-out and broken pieces of gold counted by weight: the recycler melts them back into beads,solid,0.000207
+silver_scrap_g,Silver Scrap,material,scrap,silver,0.001,1000000,0,Worn-out and broken pieces of silver counted by weight: the recycler melts them back into beads,solid,0.000381
+platinum_scrap_g,Platinum Scrap,material,scrap,platinum,0.001,1000000,0,Worn-out and broken pieces of platinum counted by weight: the recycler melts them back into beads,solid,0.000186
+glass_scrap_g,Glass Scrap,material,scrap,glass,0.001,1000000,0,Worn-out and broken pieces of glass counted by weight: the recycler melts them back into beads,solid,0.0016
+plastic_scrap_g,Plastic Scrap,material,scrap,hdpe,0.001,1000000,0,Worn-out and broken pieces of plastic counted by weight: the recycler melts them back into pellets,solid,0.00417
+rubber_scrap_g,Rubber Scrap,material,scrap,rubber,0.001,1000000,0,Worn-out and broken pieces of rubber counted by weight: the recycler melts them back into pellets,solid,0.00364
 slag_g,Slag,material,byproduct,stone,0.001,1000000,0,The glassy stone left when the metal is out of ore or rock: it can stand in for gravel,solid,0.000641
 sawdust_0,Sawdust,material,byproduct,pine,1.0,20,0,Fine wood left by the saw cut; rich in carbon and slow to rot alone,dry_goods,4.11
 wood_slab_0,Wood Slab,material,byproduct,pine,1.5,20,0,Slabs edgings and off-cuts left by the sawmill; firewood or charcoal,solid,3.0
@@ -410,6 +424,7 @@ radio_0,Radio,machine,communication,abs_plastic,1.5,1,120,Two-way voice transcei
 computer_terminal_0,Computer Terminal,machine,computing,aluminum,8.0,1,200,Networked computing workstation,solid,7.41
 metal_printer_0,Metal Printer,machine,fabrication,steel,205.0,1,500,Melts metal beads with a laser and mills the part true: tools and pots and brackets,solid,65.3
 plastic_printer_0,Plastic Printer,machine,fabrication,steel,120.0,1,500,Melts plastic pellets and lays them down in a thin bead: boxes and handles and buckets,solid,38.2
+recycler_0,Recycler,machine,fabrication,steel,180.0,1,500,Melts scrap and worn-out things back into beads: each material by itself,solid,57.3
 sawmill_0,Sawmill,machine,processing,steel,80.0,1,400,Powered lumber cutting station,solid,25.5
 smelter_0,Smelter,machine,processing,brick,70.0,1,400,Furnace that melts metal out of ore,solid,92.1
 refinery_0,Refinery,machine,processing,steel,300.0,1,500,The home's machine that takes asteroid rock apart into metals and water and slag,solid,95.5

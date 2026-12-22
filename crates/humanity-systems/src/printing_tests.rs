@@ -105,18 +105,20 @@ fn everything_printed_has_a_printer_and_nothing_printed_is_a_weapon() {
     assert_eq!(book.printer_for(made, sword).unwrap_err(), NoPrint::MadeAnotherWay, "a sword is made at the forge");
 }
 
-/// A PRINT TAKES THE PART'S OWN WEIGHT AND A SMALL LOSS, and only the hours change with the speed: a
-/// hammer of 0.8 kg takes 824 g of steel, ten minutes on the real machine and ten seconds at Simplified.
+/// A PRINT TAKES THE PART'S OWN WEIGHT AND A SMALL LOSS: on the real machine a hammer of 0.8 kg takes 824 g
+/// of steel and ten minutes, and leaves 24 g of scrap. At Simplified it takes ten seconds and 801 g, since
+/// the scrap goes back in by itself and a fiftieth of it is lost in the melt.
 #[test]
 fn a_print_takes_its_own_weight_and_a_small_loss() {
     let (real, quick) = (store(Pace::Realistic, &[]), store(SIMPLIFIED, &[]));
     let hammer = recipe(&real, "print_hammer_0");
     assert_eq!(hammer.name, "Print Hammer");
-    assert_eq!((hammer.inputs.clone(), hammer.outputs.clone()), (vec![("steel_beads_g".to_string(), 824)], vec![("hammer_0".to_string(), 1)]));
+    let one = ("hammer_0".to_string(), 1);
+    assert_eq!((hammer.inputs.clone(), hammer.outputs.clone()), (vec![("steel_beads_g".to_string(), 824)], vec![one.clone(), ("steel_scrap_g".to_string(), 24)]));
     assert!((hammer.craft_time - 593.28).abs() < 0.1, "{} s", hammer.craft_time);
     let fast = recipe(&quick, "print_hammer_0");
-    assert_eq!((&fast.inputs, &fast.outputs), (&hammer.inputs, &hammer.outputs), "the same steel at both");
-    assert!((hammer.craft_time / fast.craft_time - 60.0).abs() < 0.01);
+    assert_eq!((fast.inputs.clone(), fast.outputs.clone()), (vec![("steel_beads_g".to_string(), 801)], vec![one]));
+    assert!((hammer.craft_time / fast.craft_time - 60.0 * 824.0 / 801.0).abs() < 0.01);
 }
 
 /// The website's recipe list has the same prints as a new player meets them
@@ -218,7 +220,7 @@ fn check_the_three(data: &DataStore) {
         assert_eq!(got.get(id), Some(&1), "one {id}: {got:?}");
     }
     assert_eq!(got.get("rock_stony_g").copied().unwrap_or(0), 0, "all the rock went through");
-    assert_eq!(got.get("steel_beads_g"), Some(&(4_900 - 824 - 1_545)), "the steel they did not take");
+    assert_eq!(got.get("steel_beads_g"), Some(&(4_900 - 801 - 1_501)), "the steel they did not take");
     assert!(home_actions::orders(data).is_empty(), "both lists are done: {:?}", home_actions::orders(data));
 }
 

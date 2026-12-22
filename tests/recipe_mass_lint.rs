@@ -112,7 +112,8 @@ fn material_faults(items: &str, materials: &str) -> Vec<String> {
         }
         match density.get(&r["base_material"]) {
             // A gram of solid is 1 / density (g per litre) litres, and kg per cubic metre IS g per litre.
-            Some(d) if (1.0..=3.0).contains(&(num("volume_l") * d)) => {}
+            // Beads and powder settle to under three times that; broken pieces lie looser.
+            Some(d) if (1.0..=if r["subcategory"] == "scrap" { 5.0 } else { 3.0 }).contains(&(num("volume_l") * d)) => {}
             Some(d) => faults.push(format!("{id} takes {} L a gram; solid {} takes {:.6}", r["volume_l"], r["base_material"], 1.0 / d)),
             None => faults.push(format!("{id}: no material {}", r["base_material"])),
         }

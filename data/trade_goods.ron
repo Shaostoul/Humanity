@@ -337,6 +337,7 @@
     (id: "electronics_bench_0",name: "Electronics Bench", category: "machine",         base_value: 50,   weight_kg: 25.0,  description: "Precision workstation for circuit assembly"),
     (id: "metal_printer_0",   name: "Metal Printer",      category: "machine",         base_value: 900,  weight_kg: 205.0, description: "Prints tools and pots and brackets from metal beads"),
     (id: "plastic_printer_0", name: "Plastic Printer",    category: "machine",         base_value: 450,  weight_kg: 120.0, description: "Prints boxes and handles and buckets from plastic pellets"),
+    (id: "recycler_0",        name: "Recycler",           category: "machine",         base_value: 750,  weight_kg: 180.0, description: "Melts scrap and worn-out things back into beads"),
     (id: "water_purifier_0",  name: "Water Purifier",     category: "machine",         base_value: 80,   weight_kg: 15.0,  description: "Filters and sterilizes water for safe drinking"),
 
     // =========================================================================

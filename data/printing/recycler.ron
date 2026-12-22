@@ -1,0 +1,61 @@
+// The home's recycler (docs/design/ore-to-parts.md sections 6 and 7, 2026-12-22): it takes a thing back to
+// what it was made of, the printers' work in reverse, so nobody writes a recipe for that either
+// (crates/humanity-systems/src/recycling.rs). Edit this in Notepad and save: the game reads it again.
+//
+// It melts SCRAP by itself: worn-out tools, and in Realistic what the printers mill off. A whole thing only
+// goes in when a person puts it on the machine's list, so it never eats a good hammer.
+//
+// `whole`      ways of making (data/printing/made_how.ron) whose things are one material: the thing's own
+//              weight of it comes back.
+// `apart`      ways whose things are put together: they come apart into what their recipe took (the least of
+//              each, where there are several recipes, so nothing is ever gained by taking a thing apart).
+//              One nobody has a recipe for is melted as its own material.
+// `comes_off`  ways whose parts are lifted off whole: a pane of glass, a motor, a circuit board, a plank.
+//              Anything else that is not melted, such as cloth or glue, burns off.
+// `materials`  a row a material: the items.csv base_material it stands for, what comes back, its scrap,
+//              the share lost in the melt, and where that goes (nothing named: up the flue).
+//
+// Where the losses come from (docs/reference/findings/2026-12-22-recycling-losses.md; F for its entry):
+// - Steel 2% (F1), used for iron, stainless steel and nickel as well, which is this plan's guess.
+// - Aluminium 1% in thick pieces; foil loses about 4% (F2).
+// - Copper 1% (F3), used for bronze as well, which is this plan's guess.
+// - Glass 2% (F4), titanium 4% (F5), plastic 7% with the washing (F6).
+// - Gold a hundredth and silver a tenth of a percent, a refiner's guide figures (F7); platinum as gold,
+//   which is this plan's guess.
+// - Rubber 10%, this plan's guess: it is ground up, not melted, and the cords and wire are taken out.
+(
+    // What each is called in the recipe book; {item} is the thing's own name.
+    name: "Recycle {item}",
+    station: "recycler_0",
+    // The recipe the machine stands on, its name, and what it says it waits for.
+    scrap: ("recycle_scrap", "Recycle Scrap"),
+    scrap_words: "Scrap",
+    about: "The recycler takes it apart, melts each material by itself and pours it back into beads. Parts that are still whole come out whole.",
+    about_scrap: "Broken and worn-out pieces of one material, melted and poured back into beads.",
+    // How much goes through in an hour, and the biggest thing it takes, in litres: what the pod's printers
+    // can print. Its power is the machine's own, in data/machines/catalog.ron: 0.7 kWh a kilogram, what an
+    // arc furnace that melted shredded cars was measured to take (F8).
+    kg_an_hour: 10.0,
+    largest_l: 64.0,
+    // The scrap it melts at a time, grams.
+    batch_g: 100,
+    whole: ["printed", "worked", "fired", "salvage"],
+    apart: ["assembled", "arms", "sewn", "fab"],
+    comes_off: ["printed", "worked", "assembled", "fab", "fired", "by_hand"],
+    materials: [
+        (of: ["steel", "enameled_steel", "aluminized_steel"], into: "steel_beads_g", scrap: "steel_scrap_g", lost: 0.02, left: "slag_g"),
+        (of: ["iron", "cast_iron"], into: "iron_beads_g", scrap: "iron_scrap_g", lost: 0.02, left: "slag_g"),
+        (of: ["stainless_steel"], into: "stainless_steel_beads_g", scrap: "stainless_steel_scrap_g", lost: 0.02, left: "slag_g"),
+        (of: ["aluminum"], into: "aluminum_beads_g", scrap: "aluminum_scrap_g", lost: 0.01, left: "slag_g"),
+        (of: ["copper"], into: "copper_beads_g", scrap: "copper_scrap_g", lost: 0.01, left: "slag_g"),
+        (of: ["bronze"], into: "bronze_beads_g", scrap: "bronze_scrap_g", lost: 0.01, left: "slag_g"),
+        (of: ["titanium"], into: "titanium_beads_g", scrap: "titanium_scrap_g", lost: 0.04, left: "slag_g"),
+        (of: ["nickel"], into: "nickel_beads_g", scrap: "nickel_scrap_g", lost: 0.02, left: "slag_g"),
+        (of: ["gold"], into: "gold_beads_g", scrap: "gold_scrap_g", lost: 0.0001, left: "slag_g"),
+        (of: ["silver"], into: "silver_beads_g", scrap: "silver_scrap_g", lost: 0.001, left: "slag_g"),
+        (of: ["platinum"], into: "platinum_beads_g", scrap: "platinum_scrap_g", lost: 0.0001, left: "slag_g"),
+        (of: ["glass"], into: "glass_beads_g", scrap: "glass_scrap_g", lost: 0.02, left: "slag_g"),
+        (of: ["plastic", "hdpe", "abs_plastic"], into: "plastic_pellets_g", scrap: "plastic_scrap_g", lost: 0.07),
+        (of: ["rubber"], into: "rubber_pellets_g", scrap: "rubber_scrap_g", lost: 0.1),
+    ],
+)

@@ -200,6 +200,7 @@
                     ("electronics_bench_0", 1),
                     ("metal_printer_0", 1),
                     ("plastic_printer_0", 1),
+                    ("recycler_0", 1),
                     ("desk_0", 2),
                     ("shelf_0", 6),
                     ("toolbox_0", 2),

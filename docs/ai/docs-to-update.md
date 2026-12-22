@@ -37,6 +37,19 @@ own air. No page shows it yet: a card on Colony comes next. Out of date:
   change what the ring's air does (its comments explain every number, the card's `lines` included);
 - docs/STATUS.md: the ship's own air is not listed.
 
+### 2026-12-22, "Real ore amounts, rung 4: the recycler"
+
+The home has a recycler, beside its printers. By itself it melts scrap back into beads; a whole thing goes in
+only from the recipe book's new Recycling kind, with a Recycle button. A tool that wears out now leaves its
+metal in the backpack as scrap, and the message says so. With Machine speed on Realistic the printers leave
+scrap too. Hand tools (hammer, axe, rake and nine more) are forged in one piece from iron or steel, with no
+plank. The website's Crafting page does not list what the recycler takes apart: that is nearly every item,
+and the app lists only the ones a person has. Out of date:
+- docs/user guides that name the home's machines, or say a worn-out tool is gone, or list the hammer's plank;
+- docs/user/creating/: no guide names `data/printing/recycler.ron`, which a modder can edit (its comments
+  explain every line);
+- docs/FEATURES.md and docs/STATUS.md: the recycler is not listed.
+
 ### 2026-12-22, "Real ore amounts, rung 3: the home's metal and plastic printers"
 
 What a person sees now: two printers stand by the refinery. In Crafting, a tool, a pot or a plastic box shows

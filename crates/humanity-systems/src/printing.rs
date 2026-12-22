@@ -13,8 +13,10 @@
 //! (`home_actions::Act::Order`) and nobody makes one by hand. It comes out a sound standard thing every
 //! time, never a better grade, so the hand crafts stay worth learning.
 //!
-//! The pace is the refinery's own (Settings > Gameplay > Machine speed, `refining::set_pace`): the grams
-//! are the same at both, only the hours differ.
+//! The pace is the refinery's own (Settings > Gameplay > Machine speed, `refining::set_pace`). What the
+//! printer mills off is the same at both. At the real pace it comes out as scrap, which the recycler turns
+//! back into beads (`crate::recycling`); in Simplified it goes back in by itself, so a print takes the
+//! part's weight and only what melting the scrap again would lose.
 
 use std::collections::BTreeMap;
 
@@ -22,6 +24,8 @@ use serde::Deserialize;
 
 use crate::crafting::Recipe;
 use crate::inventory::{ItemDef, ItemRegistry};
+use crate::recycling::{whole_and_part, Recycler};
+use crate::refining::Pace;
 
 /// The two tables, relative to the data directory.
 pub const PRINTERS_FILE: &str = "printing/printers.ron";
@@ -46,7 +50,7 @@ pub struct Printer {
     pub kg_an_hour: f64,
     /// The most room one part may take, litres.
     pub largest_l: f32,
-    /// The share of what goes in that is not in the part.
+    /// Milled off or spattered: this share of the part's own weight, on top of it.
     pub lost: f64,
 }
 
@@ -177,21 +181,42 @@ impl PrintBook {
         Ok(p)
     }
 
-    /// The print of every item a printer makes, by name, then each printer's own list. `faster` is how
-    /// many times quicker than the real machine they run.
-    pub fn recipes(&self, made: &MadeHow, items: &ItemRegistry, faster: f64) -> Vec<Recipe> {
+    /// The print of every item a printer makes, by name, then each printer's own list, at `pace`.
+    /// `recycler` says what the scrap of each material is and what melting it loses; without it the
+    /// scrap is lost.
+    pub fn recipes(&self, made: &MadeHow, items: &ItemRegistry, pace: Pace, recycler: Option<&Recycler>) -> Vec<Recipe> {
         let mut out: Vec<Recipe> = items
             .items
             .values()
             .filter_map(|item| {
                 let p = self.printer_for(made, item).ok()?;
+                let part = f64::from(item.mass_kg) * 1000.0;
+                let scrap = recycler.and_then(|r| r.scrap_of(item));
+                // The scrap goes back in by itself, all but what melting it loses.
+                let over = match (pace, scrap) {
+                    (Pace::Simplified { .. }, Some((_, melted_away))) => p.lost * melted_away,
+                    _ => p.lost,
+                };
                 // A millionth over a whole gram is the sum's rounding, not a gram more.
-                let grams = (f64::from(item.mass_kg) * 1000.0 * (1.0 + p.lost) * (1.0 - 1e-6)).ceil().max(1.0);
+                let grams = (part * (1.0 + over) * (1.0 - 1e-6)).ceil().max(1.0);
+                let (mut outputs, mut parts) = (vec![(item.id.clone(), 1)], Vec::new());
+                if let (Pace::Realistic, Some((scrap, _))) = (pace, scrap) {
+                    // A 32-bit weight in kilograms is not exact in grams: a thousandth is as near as it is.
+                    let (whole, bit) = whole_and_part(((grams - part) * 1000.0).round() / 1000.0);
+                    if whole > 0 {
+                        outputs.push((scrap.to_string(), whole));
+                    }
+                    if bit > 0.0 {
+                        parts.push((scrap.to_string(), bit));
+                    }
+                }
+                let faster = pace.faster();
                 Some(Recipe {
                     id: print_id(&item.id),
                     name: self.name.replace("{item}", &item.name),
                     inputs: vec![(p.takes[&item.base_material].clone(), grams as u32)],
-                    outputs: vec![(item.id.clone(), 1)],
+                    outputs,
+                    parts,
                     craft_time: (grams / 1000.0 / p.kg_an_hour * 3600.0 / faster.max(1.0)) as f32,
                     required_station: Some(p.station.clone()),
                     category: CATEGORY.to_string(),

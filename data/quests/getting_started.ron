@@ -119,7 +119,7 @@
         description: "Put your metal to work, forge your first hand tool.",
         steps: [
             (
-                // The opening's reward is 6 kg of iron; a hammer takes 560 g.
+                // The opening's reward is 6 kg of iron; a hammer takes 840 g.
                 description: "Forge a hammer: I > Crafting > Craft Hammer > Craft",
                 objective: Craft(recipe_id: "craft_hammer", quantity: 1),
             ),

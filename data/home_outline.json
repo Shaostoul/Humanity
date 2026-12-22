@@ -304,6 +304,7 @@
         { "item": "Workshop bench", "qty": "1x", "tier": "baseline", "game_id": "workbench", "why": "repairs keep every other loop's machines alive, and repair is the only part of equipment renewal a homestead actually owns" },
         { "item": "Land", "qty": "0.83 to 1.46 ha (2.1 to 3.6 acres)", "tier": "baseline", "game_id": "", "why": "greenhouse 200 m2, arable 1,700 to 2,100 m2, woodlot 5,900 to 11,800 m2, house and yard 500 m2; the woodlot is most of it and the small house nearly deletes it" },
         { "item": "Metal and plastic printers", "qty": "1 of each", "tier": "luxury", "game_id": "metal_printer_0", "why": "about 1 kWh for each kilogram printed; tools, pots, brackets and knobs that would otherwise be a supply run" },
+        { "item": "Recycler", "qty": "1x", "tier": "luxury", "game_id": "recycler_0", "why": "about 0.7 kWh for each kilogram melted; a worn-out tool becomes the next one with 2% of its steel lost" },
         { "item": "Full power tool set", "qty": "1 set", "tier": "luxury", "game_id": "drill_electric_0", "why": "about 0.5 kWh/day averaged across saws, drills, welder; hours become minutes" },
         { "item": "Computers and entertainment", "qty": "1 setup", "tier": "luxury", "game_id": "server_rack", "why": "about 1.5 kWh/day; work, games, movies, and the home's own automation brain" }
       ]

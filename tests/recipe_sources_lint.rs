@@ -706,6 +706,9 @@ fn every_recipe_category_has_exactly_one_sidebar_entry() {
     // The prints, a kind of their own (printing.rs `CATEGORY`).
     recipe_cats.insert("printing".to_string(), printed().len());
     assert!(recipe_cats["printing"] > 100, "data/recipes.json lists the prints");
+    // And everything taken apart (recycling.rs `CATEGORY`), which the app works out by material.
+    recipe_cats.insert("recycling".to_string(), quoted_after_key(&strip_line_comments(&read("data/printing/recycler.ron")), "into").len());
+    assert!(recipe_cats["recycling"] > 10, "data/printing/recycler.ron lists its materials");
 
     let mut problems = Vec::new();
     for (cat, n) in &recipe_cats {

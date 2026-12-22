@@ -1238,7 +1238,7 @@ pub fn load_crafting_recipes(data_dir: &std::path::Path) -> Vec<GuiRecipe> {
         .collect()
 }
 
-/// The recipes the refinery's and the printers' tables work out (`RecipeRegistry::worked_out`), as rows
+/// The recipes the refinery's, the printers' and the recycler's tables work out (`RecipeRegistry::worked_out`), as rows
 /// after recipes.csv's. The choice between rocks a refinery is set to carries its first rock's
 /// products, so its keep target has something to count.
 #[cfg(feature = "native")]

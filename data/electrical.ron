@@ -321,6 +321,13 @@
             description: "Prints boxes and handles from plastic pellets",
         ),
         (
+            id: "recycler",
+            name: "Recycler",
+            category: "machines",
+            power_draw_watts: 7000,
+            description: "Melts scrap and worn-out things back into beads",
+        ),
+        (
             id: "cnc_mill",
             name: "CNC Mill",
             category: "machines",

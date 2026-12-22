@@ -493,7 +493,7 @@
         // too wide for the 1.18 m between the shaft and the aft wall) and its stores (the Barn: the household's stock is filed there,
         // data/places/seed.json). home-grid.md section 2's machines, those the catalog has: the
         // workbench, the refinery (minimum-home.md section 7 row 11, since 2026-12-22; the smelter stood
-        // in for it until then), the metal and the plastic printer, the electronics bench, the mushroom cabinet, the battery, the CO2 scrubber, the 1,000 L reserve
+        // in for it until then), the metal and the plastic printer, the recycler (row 14), the electronics bench, the mushroom cabinet, the battery, the CO2 scrubber, the 1,000 L reserve
         // tank, the greywater recycler and the composter.
         (id: "pod_workbench", machine: "workbench", room: "pod-works", offset: (7.48, 0.0, 1.0), rotation: 270.0, zone: "home-pod"),
         (id: "pod_refinery", machine: "refinery", room: "pod-works", offset: (7.435, 0.0, 2.35), rotation: 270.0, zone: "home-pod"),
@@ -504,6 +504,8 @@
         // the refinery that feeds them, and clear of the roller door their rock comes in by.
         (id: "pod_metal_printer", machine: "metal_printer", room: "pod-works", offset: (2.97, 0.0, 0.52), rotation: 0.0, zone: "home-pod"),
         (id: "pod_plastic_printer", machine: "plastic_printer", room: "pod-works", offset: (2.34, 0.0, 0.52), rotation: 0.0, zone: "home-pod"),
+        // The recycler beside them, so what they mill off has a short way back.
+        (id: "pod_recycler", machine: "recycler", room: "pod-works", offset: (3.66, 0.0, 0.56), rotation: 0.0, zone: "home-pod"),
         (id: "pod_air", machine: "air_recycler", room: "pod-works", offset: (5.5, 0.0, 0.42), rotation: 0.0, zone: "home-pod"),
         (id: "pod_tank", machine: "water_tank", room: "pod-water", offset: (1.1, 0.0, 1.1), rotation: 270.0, zone: "home-pod"),
         (id: "pod_purifier", machine: "water_purifier", room: "pod-services", offset: (3.6, 0.0, 7.5), rotation: 270.0, zone: "home-pod"),

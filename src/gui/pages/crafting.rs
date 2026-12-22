@@ -242,7 +242,7 @@ fn draw_on_machine(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, recip
         if listed > 0 {
             ui.label(RichText::new(tf("crafting.on_list", &[("n", &listed)])).size(theme.font_size_small).color(theme.text_secondary()));
         }
-        if let Some(act) = home_acts::order_control(ui, theme, &id, &recipe.id, listed, recipe.by_machine) {
+        if let Some(act) = home_acts::order_control(ui, theme, &id, recipe, listed) {
             state.homes.home_acts.send(Surface::Crafting, act, None);
         }
         home_acts::draw_refusal(ui, theme, state, Surface::Crafting);
@@ -433,6 +433,9 @@ fn draw_recipes(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, list_h: 
                 .iter()
                 .enumerate()
                 .filter(|(_, r)| !r.choice)
+                // Everything can be taken apart: its own kind lists what the person has, and a search
+                // finds the rest.
+                .filter(|(_, r)| !r.takes_apart() || !search_term.is_empty() || (filter_cat.is_some() && r.inputs.iter().all(|(id, _)| count_in_inventory(state, id) > 0)))
                 .filter(|(_, r)| {
                     filter_cat.as_deref().map_or(true, |f| category_matches(f, &r.category))
                 })
@@ -447,7 +450,11 @@ fn draw_recipes(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, list_h: 
             if filtered.is_empty() {
                 ui.add_space(theme.spacing_md);
                 ui.label(
-                    RichText::new(t("crafting.no_match"))
+                    RichText::new(if filter_cat.as_deref().is_some_and(|f| category_matches(f, humanity_systems::recycling::CATEGORY)) && search_term.is_empty() {
+                        t("crafting.nothing_to_recycle")
+                    } else {
+                        t("crafting.no_match")
+                    })
                         .color(theme.text_muted()),
                 );
             }
@@ -545,6 +552,26 @@ fn station_and_skill(state: &GuiState, recipe: &GuiRecipe) -> (String, String) {
     (station, skill)
 }
 
+impl GuiRecipe {
+    /// Is it a thing taken apart by the recycler (`systems::recycling`)?
+    pub fn takes_apart(&self) -> bool {
+        self.category == humanity_systems::recycling::CATEGORY
+    }
+
+    /// Everything it makes with its amount, the parts under one added in: 1,356.8 g of iron, 0.0011 g
+    /// of gold.
+    pub fn makes(&self) -> Vec<(String, f64)> {
+        let mut all: Vec<(String, f64)> = self.outputs.iter().map(|(id, n)| (id.clone(), f64::from(*n))).collect();
+        for (id, part) in &self.parts {
+            match all.iter_mut().find(|(o, _)| o == id) {
+                Some((_, n)) => *n += part,
+                None => all.push((id.clone(), *part)),
+            }
+        }
+        all
+    }
+}
+
 /// A recipe's materials as the list shows them: each input's have and need, and what it makes.
 fn materials_line(state: &GuiState, recipe: &GuiRecipe) -> String {
     let mats = recipe.inputs.iter().map(|(id, qty)| {
@@ -582,9 +609,9 @@ fn draw_recipe_detail(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, re
 
     // Station & time
     let station = if recipe.station_required.is_empty() {
-        t("crafting.hand_craftable")
+        t("crafting.hand_craftable").to_string()
     } else {
-        &recipe.station_required
+        names::station(state, &recipe.station_required)
     };
     ui.horizontal(|ui| {
         ui.label(RichText::new(t("crafting.station_label")).size(theme.font_size_small).color(theme.text_muted()));

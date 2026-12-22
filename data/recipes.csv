@@ -214,23 +214,23 @@ press_oil_olive,Press Olive Oil,refining,fruit_olive_0:10,cooking_oil_0:1|olive_
 make_paint,Make Paint,refining,oil_crude_0:1|clay_raw_0:1,paint_0:2,8,chemistry_set_0,chemistry,0,Mix pigment with binder for paint
 #
 # === TOOL CRAFTING ===
-craft_hammer,Craft Hammer,crafting,iron_beads_g:560|wood_plank_0:1,hammer_0:1,10,workbench_0,smithing,1,Forge a claw hammer
-craft_screwdriver_flat,Craft Flat Screwdriver,crafting,iron_beads_g:130|wood_plank_0:1,screwdriver_flat_0:1,8,workbench_0,smithing,1,Forge a slotted screwdriver
-craft_screwdriver_phillips,Craft Phillips Screwdriver,crafting,iron_beads_g:130|wood_plank_0:1,screwdriver_phillips_0:1,8,workbench_0,smithing,1,Forge a cross-head screwdriver
+craft_hammer,Craft Hammer,crafting,iron_beads_g:840,hammer_0:1,10,workbench_0,smithing,1,Forge a claw hammer
+craft_screwdriver_flat,Craft Flat Screwdriver,crafting,iron_beads_g:210,screwdriver_flat_0:1,8,workbench_0,smithing,1,Forge a slotted screwdriver
+craft_screwdriver_phillips,Craft Phillips Screwdriver,crafting,iron_beads_g:210,screwdriver_phillips_0:1,8,workbench_0,smithing,1,Forge a cross-head screwdriver
 craft_wrench,Craft Wrench,crafting,steel_beads_g:525,wrench_adjustable_0:1,12,forge_0,smithing,2,Forge an adjustable wrench
 craft_pliers,Craft Pliers,crafting,steel_beads_g:315,pliers_0:1,10,forge_0,smithing,2,Forge a pair of pliers
-craft_saw_hand,Craft Hand Saw,crafting,steel_beads_g:320|wood_plank_0:1,saw_hand_0:1,12,forge_0,smithing,2,Forge and set a hand saw blade
-craft_axe,Craft Axe,crafting,iron_beads_g:1250|wood_plank_0:1,axe_0:1,15,forge_0,smithing,2,Forge an axe head and haft it
-craft_hatchet,Craft Hatchet,crafting,iron_beads_g:560|wood_plank_0:1,hatchet_0:1,10,forge_0,smithing,1,Forge a compact chopping hatchet
-craft_pickaxe,Craft Pickaxe,crafting,iron_beads_g:1700|wood_plank_0:1,pickaxe_0:1,15,forge_0,smithing,2,Forge a pointed mining pick
-craft_shovel,Craft Shovel,crafting,iron_beads_g:1150|wood_plank_0:1,shovel_0:1,12,forge_0,smithing,1,Forge a flat digging blade
-craft_hoe,Craft Hoe,crafting,iron_beads_g:520|wood_plank_0:1,hoe_0:1,10,forge_0,smithing,1,Forge a soil cultivation hoe
+craft_saw_hand,Craft Hand Saw,crafting,steel_beads_g:630,saw_hand_0:1,12,forge_0,smithing,2,Forge and set a hand saw blade
+craft_axe,Craft Axe,crafting,iron_beads_g:1890,axe_0:1,15,forge_0,smithing,2,Forge an axe in one piece from head to handle
+craft_hatchet,Craft Hatchet,crafting,iron_beads_g:840,hatchet_0:1,10,forge_0,smithing,1,Forge a compact chopping hatchet
+craft_pickaxe,Craft Pickaxe,crafting,iron_beads_g:2625,pickaxe_0:1,15,forge_0,smithing,2,Forge a pointed mining pick
+craft_shovel,Craft Shovel,crafting,iron_beads_g:2100,shovel_0:1,12,forge_0,smithing,1,Forge a flat digging blade
+craft_hoe,Craft Hoe,crafting,iron_beads_g:1260,hoe_0:1,10,forge_0,smithing,1,Forge a soil cultivation hoe
 craft_chisel,Craft Chisel,crafting,steel_beads_g:315,chisel_0:1,8,forge_0,smithing,2,Forge a flat-edge chisel
 craft_crowbar,Craft Crowbar,crafting,steel_beads_g:2100,crowbar_0:1,10,forge_0,smithing,2,Forge a heavy prying bar
 craft_knife_utility,Craft Utility Knife,crafting,steel_beads_g:120|wood_plank_0:1,knife_utility_0:1,10,forge_0,smithing,1,Forge a folding knife
-craft_trowel,Craft Trowel,crafting,iron_beads_g:330|wood_plank_0:1,trowel_0:1,8,forge_0,smithing,1,Forge a flat masonry trowel
-craft_rake,Craft Rake,crafting,iron_beads_g:480|wood_plank_0:1,rake_0:1,10,forge_0,smithing,1,Forge tines and mount on handle
-craft_scythe,Craft Scythe,crafting,steel_beads_g:950|wood_plank_0:1,scythe_0:1,15,forge_0,smithing,3,Forge a curved harvesting blade
+craft_trowel,Craft Trowel,crafting,iron_beads_g:525,trowel_0:1,8,forge_0,smithing,1,Forge a flat masonry trowel
+craft_rake,Craft Rake,crafting,iron_beads_g:1050,rake_0:1,10,forge_0,smithing,1,Forge a rake in one piece from tines to handle
+craft_scythe,Craft Scythe,crafting,steel_beads_g:2100,scythe_0:1,15,forge_0,smithing,3,Forge a curved harvesting blade
 craft_anvil,Craft Anvil,crafting,steel_beads_g:31500,anvil_0:1,60,forge_0,smithing,4,Forge a heavy work anvil
 craft_vise,Craft Vise,crafting,steel_beads_g:4450|bolt_box_0:1,vise_0:1,20,forge_0,smithing,3,Assemble a bench clamping vise
 craft_clamp,Craft Clamp,crafting,steel_beads_g:460|bolt_box_0:1,clamp_0:2,10,workbench_0,smithing,1,Forge adjustable workpiece clamps
@@ -431,6 +431,7 @@ build_fuel_refinery,Build Fuel Refinery,assembly,steel_beads_g:90000|copper_bead
 build_battery_bank,Build Battery Bank,assembly,iron_beads_g:26000|steel_beads_g:14000|copper_beads_g:8000|copper_wire_g:3000|battery_pack_0:5,battery_bank_0:1,60,electronics_bench_0,electrical,4,Wire a large-scale energy storage array
 build_metal_printer,Build Metal Printer,assembly,steel_beads_g:160000|aluminum_beads_g:27000|copper_wire_g:14000|circuit_board_0:4|glass_beads_g:3600,metal_printer_0:1,90,workbench_0,electronics,4,Build the printer that melts metal beads with a laser
 build_plastic_printer,Build Plastic Printer,assembly,steel_beads_g:94000|aluminum_beads_g:18000|copper_wire_g:7800|circuit_board_0:2,plastic_printer_0:1,60,workbench_0,electronics,3,Build the printer that lays down melted plastic
+build_recycler,Build Recycler,assembly,steel_beads_g:148000|copper_beads_g:14000|copper_wire_g:12000|stone_brick_0:4|circuit_board_0:2,recycler_0:1,75,workbench_0,electronics,3,Build the machine that melts scrap back into beads
 build_microscope,Build Microscope,assembly,steel_beads_g:1850|aluminum_beads_g:1000|glass_beads_g:300,microscope_0:1,25,electronics_bench_0,machining,3,Assemble an optical magnification instrument
 build_telescope,Build Telescope,assembly,aluminum_beads_g:2500|steel_beads_g:1550|glass_beads_g:1200,telescope_0:1,30,workbench_0,machining,3,Assemble a celestial observation instrument
 build_chemistry_set,Build Chemistry Set,assembly,glass_beads_g:3500|steel_beads_g:1250|rubber_pellets_g:500,chemistry_set_0:1,20,workbench_0,chemistry,2,Assemble laboratory reaction apparatus

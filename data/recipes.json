@@ -1,5 +1,5 @@
 {
-  "count": 507,
+  "count": 508,
   "categories": [
     "assembly",
     "chemistry",
@@ -1669,12 +1669,7 @@
         {
           "id": "iron_beads_g",
           "label": "Iron Beads",
-          "qty": 560
-        },
-        {
-          "id": "wood_plank_0",
-          "label": "Wood Plank",
-          "qty": 1
+          "qty": 840
         }
       ],
       "outputs": [
@@ -1701,12 +1696,7 @@
         {
           "id": "iron_beads_g",
           "label": "Iron Beads",
-          "qty": 130
-        },
-        {
-          "id": "wood_plank_0",
-          "label": "Wood Plank",
-          "qty": 1
+          "qty": 210
         }
       ],
       "outputs": [
@@ -1733,12 +1723,7 @@
         {
           "id": "iron_beads_g",
           "label": "Iron Beads",
-          "qty": 130
-        },
-        {
-          "id": "wood_plank_0",
-          "label": "Wood Plank",
-          "qty": 1
+          "qty": 210
         }
       ],
       "outputs": [
@@ -1829,12 +1814,7 @@
         {
           "id": "steel_beads_g",
           "label": "Steel Beads",
-          "qty": 320
-        },
-        {
-          "id": "wood_plank_0",
-          "label": "Wood Plank",
-          "qty": 1
+          "qty": 630
         }
       ],
       "outputs": [
@@ -1866,12 +1846,7 @@
         {
           "id": "iron_beads_g",
           "label": "Iron Beads",
-          "qty": 1250
-        },
-        {
-          "id": "wood_plank_0",
-          "label": "Wood Plank",
-          "qty": 1
+          "qty": 1890
         }
       ],
       "outputs": [
@@ -1885,7 +1860,7 @@
       "station": "Forge",
       "skill": "Smithing",
       "skill_level": 2,
-      "description": "Forge an axe head and haft it",
+      "description": "Forge an axe in one piece from head to handle",
       "tools": [
         {
           "id": "hammer_0",
@@ -1903,12 +1878,7 @@
         {
           "id": "iron_beads_g",
           "label": "Iron Beads",
-          "qty": 560
-        },
-        {
-          "id": "wood_plank_0",
-          "label": "Wood Plank",
-          "qty": 1
+          "qty": 840
         }
       ],
       "outputs": [
@@ -1940,12 +1910,7 @@
         {
           "id": "iron_beads_g",
           "label": "Iron Beads",
-          "qty": 1700
-        },
-        {
-          "id": "wood_plank_0",
-          "label": "Wood Plank",
-          "qty": 1
+          "qty": 2625
         }
       ],
       "outputs": [
@@ -1977,12 +1942,7 @@
         {
           "id": "iron_beads_g",
           "label": "Iron Beads",
-          "qty": 1150
-        },
-        {
-          "id": "wood_plank_0",
-          "label": "Wood Plank",
-          "qty": 1
+          "qty": 2100
         }
       ],
       "outputs": [
@@ -2014,12 +1974,7 @@
         {
           "id": "iron_beads_g",
           "label": "Iron Beads",
-          "qty": 520
-        },
-        {
-          "id": "wood_plank_0",
-          "label": "Wood Plank",
-          "qty": 1
+          "qty": 1260
         }
       ],
       "outputs": [
@@ -2152,12 +2107,7 @@
         {
           "id": "iron_beads_g",
           "label": "Iron Beads",
-          "qty": 330
-        },
-        {
-          "id": "wood_plank_0",
-          "label": "Wood Plank",
-          "qty": 1
+          "qty": 525
         }
       ],
       "outputs": [
@@ -2189,12 +2139,7 @@
         {
           "id": "iron_beads_g",
           "label": "Iron Beads",
-          "qty": 480
-        },
-        {
-          "id": "wood_plank_0",
-          "label": "Wood Plank",
-          "qty": 1
+          "qty": 1050
         }
       ],
       "outputs": [
@@ -2208,7 +2153,7 @@
       "station": "Forge",
       "skill": "Smithing",
       "skill_level": 1,
-      "description": "Forge tines and mount on handle",
+      "description": "Forge a rake in one piece from tines to handle",
       "tools": [
         {
           "id": "hammer_0",
@@ -2226,12 +2171,7 @@
         {
           "id": "steel_beads_g",
           "label": "Steel Beads",
-          "qty": 950
-        },
-        {
-          "id": "wood_plank_0",
-          "label": "Wood Plank",
-          "qty": 1
+          "qty": 2100
         }
       ],
       "outputs": [
@@ -8305,6 +8245,62 @@
       "skill": "Electronics",
       "skill_level": 3,
       "description": "Build the printer that lays down melted plastic",
+      "tools": [
+        {
+          "id": "wrench_adjustable_0",
+          "label": "Adjustable Wrench"
+        },
+        {
+          "id": "screwdriver_flat_0",
+          "label": "Flat Screwdriver"
+        }
+      ],
+      "dish": null,
+      "preserve": null
+    },
+    {
+      "id": "build_recycler",
+      "name": "Build Recycler",
+      "category": "assembly",
+      "inputs": [
+        {
+          "id": "steel_beads_g",
+          "label": "Steel Beads",
+          "qty": 148000
+        },
+        {
+          "id": "copper_beads_g",
+          "label": "Copper Beads",
+          "qty": 14000
+        },
+        {
+          "id": "copper_wire_g",
+          "label": "Copper Wire",
+          "qty": 12000
+        },
+        {
+          "id": "stone_brick_0",
+          "label": "Stone Brick",
+          "qty": 4
+        },
+        {
+          "id": "circuit_board_0",
+          "label": "Circuit Board",
+          "qty": 2
+        }
+      ],
+      "outputs": [
+        {
+          "id": "recycler_0",
+          "label": "Recycler",
+          "qty": 1
+        }
+      ],
+      "craft_time_sec": 75,
+      "station": "Workbench",
+      "skill": "Electronics",
+      "skill_level": 3,
+      "description": "Build the machine that melts scrap back into beads",
       "tools": [
         {
           "id": "wrench_adjustable_0",
@@ -17014,7 +17010,7 @@
         {
           "id": "steel_beads_g",
           "label": "Steel Beads",
-          "qty": 515
+          "qty": 501
         }
       ],
       "outputs": [
@@ -17042,7 +17038,7 @@
         {
           "id": "steel_beads_g",
           "label": "Steel Beads",
-          "qty": 30900
+          "qty": 30018
         }
       ],
       "outputs": [
@@ -17052,7 +17048,7 @@
           "qty": 1
         }
       ],
-      "craft_time_sec": 371,
+      "craft_time_sec": 360,
       "station": "Metal Printer",
       "by_machine": true,
       "skill": "",
@@ -17070,7 +17066,7 @@
         {
           "id": "steel_beads_g",
           "label": "Steel Beads",
-          "qty": 1854
+          "qty": 1802
         }
       ],
       "outputs": [
@@ -17098,7 +17094,7 @@
         {
           "id": "stainless_steel_beads_g",
           "label": "Stainless Steel Beads",
-          "qty": 83
+          "qty": 81
         }
       ],
       "outputs": [
@@ -17126,7 +17122,7 @@
         {
           "id": "stainless_steel_beads_g",
           "label": "Stainless Steel Beads",
-          "qty": 155
+          "qty": 151
         }
       ],
       "outputs": [
@@ -17154,7 +17150,7 @@
         {
           "id": "stainless_steel_beads_g",
           "label": "Stainless Steel Beads",
-          "qty": 309
+          "qty": 301
         }
       ],
       "outputs": [
@@ -17182,7 +17178,7 @@
         {
           "id": "stainless_steel_beads_g",
           "label": "Stainless Steel Beads",
-          "qty": 155
+          "qty": 151
         }
       ],
       "outputs": [
@@ -17210,7 +17206,7 @@
         {
           "id": "steel_beads_g",
           "label": "Steel Beads",
-          "qty": 3090
+          "qty": 3002
         }
       ],
       "outputs": [
@@ -17220,7 +17216,7 @@
           "qty": 1
         }
       ],
-      "craft_time_sec": 37,
+      "craft_time_sec": 36,
       "station": "Metal Printer",
       "by_machine": true,
       "skill": "",
@@ -17238,7 +17234,7 @@
         {
           "id": "steel_beads_g",
           "label": "Steel Beads",
-          "qty": 824
+          "qty": 801
         }
       ],
       "outputs": [
@@ -17266,7 +17262,7 @@
         {
           "id": "steel_beads_g",
           "label": "Steel Beads",
-          "qty": 3090
+          "qty": 3002
         }
       ],
       "outputs": [
@@ -17276,7 +17272,7 @@
           "qty": 1
         }
       ],
-      "craft_time_sec": 37,
+      "craft_time_sec": 36,
       "station": "Metal Printer",
       "by_machine": true,
       "skill": "",
@@ -17294,7 +17290,7 @@
         {
           "id": "stainless_steel_beads_g",
           "label": "Stainless Steel Beads",
-          "qty": 83
+          "qty": 81
         }
       ],
       "outputs": [
@@ -17322,7 +17318,7 @@
         {
           "id": "stainless_steel_beads_g",
           "label": "Stainless Steel Beads",
-          "qty": 309
+          "qty": 301
         }
       ],
       "outputs": [
@@ -17350,7 +17346,7 @@
         {
           "id": "stainless_steel_beads_g",
           "label": "Stainless Steel Beads",
-          "qty": 134
+          "qty": 131
         }
       ],
       "outputs": [
@@ -17406,7 +17402,7 @@
         {
           "id": "silver_beads_g",
           "label": "Silver Beads",
-          "qty": 42
+          "qty": 41
         }
       ],
       "outputs": [
@@ -17434,7 +17430,7 @@
         {
           "id": "plastic_pellets_g",
           "label": "Plastic Pellets",
-          "qty": 464
+          "qty": 451
         }
       ],
       "outputs": [
@@ -17444,7 +17440,7 @@
           "qty": 1
         }
       ],
-      "craft_time_sec": 6,
+      "craft_time_sec": 5,
       "station": "Plastic Printer",
       "by_machine": true,
       "skill": "",
@@ -17462,7 +17458,7 @@
         {
           "id": "plastic_pellets_g",
           "label": "Plastic Pellets",
-          "qty": 258
+          "qty": 251
         }
       ],
       "outputs": [
@@ -17490,7 +17486,7 @@
         {
           "id": "steel_beads_g",
           "label": "Steel Beads",
-          "qty": 2060
+          "qty": 2002
         }
       ],
       "outputs": [
@@ -17500,7 +17496,7 @@
           "qty": 1
         }
       ],
-      "craft_time_sec": 25,
+      "craft_time_sec": 24,
       "station": "Metal Printer",
       "by_machine": true,
       "skill": "",
@@ -17518,7 +17514,7 @@
         {
           "id": "steel_beads_g",
           "label": "Steel Beads",
-          "qty": 824
+          "qty": 801
         }
       ],
       "outputs": [
@@ -17546,7 +17542,7 @@
         {
           "id": "steel_beads_g",
           "label": "Steel Beads",
-          "qty": 165
+          "qty": 161
         }
       ],
       "outputs": [
@@ -17574,7 +17570,7 @@
         {
           "id": "stainless_steel_beads_g",
           "label": "Stainless Steel Beads",
-          "qty": 103
+          "qty": 101
         }
       ],
       "outputs": [
@@ -17602,7 +17598,7 @@
         {
           "id": "steel_beads_g",
           "label": "Steel Beads",
-          "qty": 1545
+          "qty": 1501
         }
       ],
       "outputs": [
@@ -17612,7 +17608,7 @@
           "qty": 1
         }
       ],
-      "craft_time_sec": 19,
+      "craft_time_sec": 18,
       "station": "Metal Printer",
       "by_machine": true,
       "skill": "",
@@ -17630,7 +17626,7 @@
         {
           "id": "steel_beads_g",
           "label": "Steel Beads",
-          "qty": 412
+          "qty": 401
         }
       ],
       "outputs": [
@@ -17658,7 +17654,7 @@
         {
           "id": "steel_beads_g",
           "label": "Steel Beads",
-          "qty": 1236
+          "qty": 1201
         }
       ],
       "outputs": [
@@ -17668,7 +17664,7 @@
           "qty": 1
         }
       ],
-      "craft_time_sec": 15,
+      "craft_time_sec": 14,
       "station": "Metal Printer",
       "by_machine": true,
       "skill": "",
@@ -17686,7 +17682,7 @@
         {
           "id": "stainless_steel_beads_g",
           "label": "Stainless Steel Beads",
-          "qty": 124
+          "qty": 121
         }
       ],
       "outputs": [
@@ -17714,7 +17710,7 @@
         {
           "id": "aluminum_beads_g",
           "label": "Aluminum Beads",
-          "qty": 412
+          "qty": 401
         }
       ],
       "outputs": [
@@ -17742,7 +17738,7 @@
         {
           "id": "steel_beads_g",
           "label": "Steel Beads",
-          "qty": 62
+          "qty": 61
         }
       ],
       "outputs": [
@@ -17770,7 +17766,7 @@
         {
           "id": "stainless_steel_beads_g",
           "label": "Stainless Steel Beads",
-          "qty": 186
+          "qty": 181
         }
       ],
       "outputs": [
@@ -17798,7 +17794,7 @@
         {
           "id": "steel_beads_g",
           "label": "Steel Beads",
-          "qty": 309
+          "qty": 301
         }
       ],
       "outputs": [
@@ -17826,7 +17822,7 @@
         {
           "id": "aluminum_beads_g",
           "label": "Aluminum Beads",
-          "qty": 309
+          "qty": 301
         }
       ],
       "outputs": [
@@ -17854,7 +17850,7 @@
         {
           "id": "steel_beads_g",
           "label": "Steel Beads",
-          "qty": 618
+          "qty": 601
         }
       ],
       "outputs": [
@@ -17882,7 +17878,7 @@
         {
           "id": "stainless_steel_beads_g",
           "label": "Stainless Steel Beads",
-          "qty": 1030
+          "qty": 1001
         }
       ],
       "outputs": [
@@ -17910,7 +17906,7 @@
         {
           "id": "stainless_steel_beads_g",
           "label": "Stainless Steel Beads",
-          "qty": 464
+          "qty": 451
         }
       ],
       "outputs": [
@@ -17920,7 +17916,7 @@
           "qty": 1
         }
       ],
-      "craft_time_sec": 6,
+      "craft_time_sec": 5,
       "station": "Metal Printer",
       "by_machine": true,
       "skill": "",
@@ -17938,7 +17934,7 @@
         {
           "id": "steel_beads_g",
           "label": "Steel Beads",
-          "qty": 1545
+          "qty": 1501
         }
       ],
       "outputs": [
@@ -17948,7 +17944,7 @@
           "qty": 1
         }
       ],
-      "craft_time_sec": 19,
+      "craft_time_sec": 18,
       "station": "Metal Printer",
       "by_machine": true,
       "skill": "",
@@ -17966,7 +17962,7 @@
         {
           "id": "stainless_steel_beads_g",
           "label": "Stainless Steel Beads",
-          "qty": 412
+          "qty": 401
         }
       ],
       "outputs": [
@@ -17994,7 +17990,7 @@
         {
           "id": "steel_beads_g",
           "label": "Steel Beads",
-          "qty": 412
+          "qty": 401
         }
       ],
       "outputs": [
@@ -18022,7 +18018,7 @@
         {
           "id": "steel_beads_g",
           "label": "Steel Beads",
-          "qty": 2060
+          "qty": 2002
         }
       ],
       "outputs": [
@@ -18032,7 +18028,7 @@
           "qty": 1
         }
       ],
-      "craft_time_sec": 25,
+      "craft_time_sec": 24,
       "station": "Metal Printer",
       "by_machine": true,
       "skill": "",
@@ -18050,7 +18046,7 @@
         {
           "id": "stainless_steel_beads_g",
           "label": "Stainless Steel Beads",
-          "qty": 47
+          "qty": 46
         }
       ],
       "outputs": [
@@ -18078,7 +18074,7 @@
         {
           "id": "plastic_pellets_g",
           "label": "Plastic Pellets",
-          "qty": 515
+          "qty": 502
         }
       ],
       "outputs": [
@@ -18106,7 +18102,7 @@
         {
           "id": "stainless_steel_beads_g",
           "label": "Stainless Steel Beads",
-          "qty": 93
+          "qty": 91
         }
       ],
       "outputs": [
@@ -18134,7 +18130,7 @@
         {
           "id": "stainless_steel_beads_g",
           "label": "Stainless Steel Beads",
-          "qty": 206
+          "qty": 201
         }
       ],
       "outputs": [
@@ -18162,7 +18158,7 @@
         {
           "id": "stainless_steel_beads_g",
           "label": "Stainless Steel Beads",
-          "qty": 73
+          "qty": 71
         }
       ],
       "outputs": [
@@ -18190,7 +18186,7 @@
         {
           "id": "steel_beads_g",
           "label": "Steel Beads",
-          "qty": 206
+          "qty": 201
         }
       ],
       "outputs": [
@@ -18218,7 +18214,7 @@
         {
           "id": "stainless_steel_beads_g",
           "label": "Stainless Steel Beads",
-          "qty": 258
+          "qty": 251
         }
       ],
       "outputs": [
@@ -18246,7 +18242,7 @@
         {
           "id": "stainless_steel_beads_g",
           "label": "Stainless Steel Beads",
-          "qty": 1545
+          "qty": 1501
         }
       ],
       "outputs": [
@@ -18256,7 +18252,7 @@
           "qty": 1
         }
       ],
-      "craft_time_sec": 19,
+      "craft_time_sec": 18,
       "station": "Metal Printer",
       "by_machine": true,
       "skill": "",
@@ -18274,7 +18270,7 @@
         {
           "id": "plastic_pellets_g",
           "label": "Plastic Pellets",
-          "qty": 1030
+          "qty": 1003
         }
       ],
       "outputs": [
@@ -18302,7 +18298,7 @@
         {
           "id": "steel_beads_g",
           "label": "Steel Beads",
-          "qty": 3090
+          "qty": 3002
         }
       ],
       "outputs": [
@@ -18312,7 +18308,7 @@
           "qty": 1
         }
       ],
-      "craft_time_sec": 37,
+      "craft_time_sec": 36,
       "station": "Metal Printer",
       "by_machine": true,
       "skill": "",
@@ -18330,7 +18326,7 @@
         {
           "id": "stainless_steel_beads_g",
           "label": "Stainless Steel Beads",
-          "qty": 258
+          "qty": 251
         }
       ],
       "outputs": [
@@ -18358,7 +18354,7 @@
         {
           "id": "gold_beads_g",
           "label": "Gold Beads",
-          "qty": 52
+          "qty": 51
         }
       ],
       "outputs": [
@@ -18414,7 +18410,7 @@
         {
           "id": "aluminum_beads_g",
           "label": "Aluminum Beads",
-          "qty": 752
+          "qty": 731
         }
       ],
       "outputs": [
@@ -18442,7 +18438,7 @@
         {
           "id": "steel_beads_g",
           "label": "Steel Beads",
-          "qty": 824
+          "qty": 801
         }
       ],
       "outputs": [
@@ -18470,7 +18466,7 @@
         {
           "id": "steel_beads_g",
           "label": "Steel Beads",
-          "qty": 824
+          "qty": 801
         }
       ],
       "outputs": [
@@ -18498,7 +18494,7 @@
         {
           "id": "steel_beads_g",
           "label": "Steel Beads",
-          "qty": 618
+          "qty": 601
         }
       ],
       "outputs": [
@@ -18526,7 +18522,7 @@
         {
           "id": "plastic_pellets_g",
           "label": "Plastic Pellets",
-          "qty": 412
+          "qty": 401
         }
       ],
       "outputs": [
@@ -18554,7 +18550,7 @@
         {
           "id": "steel_beads_g",
           "label": "Steel Beads",
-          "qty": 824
+          "qty": 801
         }
       ],
       "outputs": [
@@ -18610,7 +18606,7 @@
         {
           "id": "steel_beads_g",
           "label": "Steel Beads",
-          "qty": 1236
+          "qty": 1201
         }
       ],
       "outputs": [
@@ -18620,7 +18616,7 @@
           "qty": 1
         }
       ],
-      "craft_time_sec": 15,
+      "craft_time_sec": 14,
       "station": "Metal Printer",
       "by_machine": true,
       "skill": "",
@@ -18638,7 +18634,7 @@
         {
           "id": "steel_beads_g",
           "label": "Steel Beads",
-          "qty": 258
+          "qty": 251
         }
       ],
       "outputs": [
@@ -18666,7 +18662,7 @@
         {
           "id": "steel_beads_g",
           "label": "Steel Beads",
-          "qty": 206
+          "qty": 201
         }
       ],
       "outputs": [
@@ -18694,7 +18690,7 @@
         {
           "id": "steel_beads_g",
           "label": "Steel Beads",
-          "qty": 52
+          "qty": 51
         }
       ],
       "outputs": [
@@ -18722,7 +18718,7 @@
         {
           "id": "stainless_steel_beads_g",
           "label": "Stainless Steel Beads",
-          "qty": 73
+          "qty": 71
         }
       ],
       "outputs": [
@@ -18750,7 +18746,7 @@
         {
           "id": "stainless_steel_beads_g",
           "label": "Stainless Steel Beads",
-          "qty": 124
+          "qty": 121
         }
       ],
       "outputs": [
@@ -18778,7 +18774,7 @@
         {
           "id": "stainless_steel_beads_g",
           "label": "Stainless Steel Beads",
-          "qty": 176
+          "qty": 171
         }
       ],
       "outputs": [
@@ -18806,7 +18802,7 @@
         {
           "id": "stainless_steel_beads_g",
           "label": "Stainless Steel Beads",
-          "qty": 73
+          "qty": 71
         }
       ],
       "outputs": [
@@ -18834,7 +18830,7 @@
         {
           "id": "stainless_steel_beads_g",
           "label": "Stainless Steel Beads",
-          "qty": 155
+          "qty": 151
         }
       ],
       "outputs": [
@@ -18890,7 +18886,7 @@
         {
           "id": "stainless_steel_beads_g",
           "label": "Stainless Steel Beads",
-          "qty": 618
+          "qty": 601
         }
       ],
       "outputs": [
@@ -18918,7 +18914,7 @@
         {
           "id": "stainless_steel_beads_g",
           "label": "Stainless Steel Beads",
-          "qty": 309
+          "qty": 301
         }
       ],
       "outputs": [
@@ -18946,7 +18942,7 @@
         {
           "id": "plastic_pellets_g",
           "label": "Plastic Pellets",
-          "qty": 206
+          "qty": 201
         }
       ],
       "outputs": [
@@ -18974,7 +18970,7 @@
         {
           "id": "stainless_steel_beads_g",
           "label": "Stainless Steel Beads",
-          "qty": 83
+          "qty": 81
         }
       ],
       "outputs": [
@@ -19002,7 +18998,7 @@
         {
           "id": "stainless_steel_beads_g",
           "label": "Stainless Steel Beads",
-          "qty": 464
+          "qty": 451
         }
       ],
       "outputs": [
@@ -19012,7 +19008,7 @@
           "qty": 1
         }
       ],
-      "craft_time_sec": 6,
+      "craft_time_sec": 5,
       "station": "Metal Printer",
       "by_machine": true,
       "skill": "",
@@ -19030,7 +19026,7 @@
         {
           "id": "aluminum_beads_g",
           "label": "Aluminum Beads",
-          "qty": 361
+          "qty": 351
         }
       ],
       "outputs": [
@@ -19058,7 +19054,7 @@
         {
           "id": "aluminum_beads_g",
           "label": "Aluminum Beads",
-          "qty": 618
+          "qty": 601
         }
       ],
       "outputs": [
@@ -19086,7 +19082,7 @@
         {
           "id": "steel_beads_g",
           "label": "Steel Beads",
-          "qty": 412
+          "qty": 401
         }
       ],
       "outputs": [
@@ -19114,7 +19110,7 @@
         {
           "id": "stainless_steel_beads_g",
           "label": "Stainless Steel Beads",
-          "qty": 361
+          "qty": 351
         }
       ],
       "outputs": [
@@ -19142,7 +19138,7 @@
         {
           "id": "steel_beads_g",
           "label": "Steel Beads",
-          "qty": 515
+          "qty": 501
         }
       ],
       "outputs": [
@@ -19170,7 +19166,7 @@
         {
           "id": "stainless_steel_beads_g",
           "label": "Stainless Steel Beads",
-          "qty": 155
+          "qty": 151
         }
       ],
       "outputs": [
@@ -19198,7 +19194,7 @@
         {
           "id": "stainless_steel_beads_g",
           "label": "Stainless Steel Beads",
-          "qty": 52
+          "qty": 51
         }
       ],
       "outputs": [
@@ -19226,7 +19222,7 @@
         {
           "id": "stainless_steel_beads_g",
           "label": "Stainless Steel Beads",
-          "qty": 124
+          "qty": 121
         }
       ],
       "outputs": [
@@ -19254,7 +19250,7 @@
         {
           "id": "steel_beads_g",
           "label": "Steel Beads",
-          "qty": 206
+          "qty": 201
         }
       ],
       "outputs": [
@@ -19282,7 +19278,7 @@
         {
           "id": "steel_beads_g",
           "label": "Steel Beads",
-          "qty": 2575
+          "qty": 2502
         }
       ],
       "outputs": [
@@ -19292,7 +19288,7 @@
           "qty": 1
         }
       ],
-      "craft_time_sec": 31,
+      "craft_time_sec": 30,
       "station": "Metal Printer",
       "by_machine": true,
       "skill": "",
@@ -19310,7 +19306,7 @@
         {
           "id": "steel_beads_g",
           "label": "Steel Beads",
-          "qty": 1545
+          "qty": 1501
         }
       ],
       "outputs": [
@@ -19320,7 +19316,7 @@
           "qty": 1
         }
       ],
-      "craft_time_sec": 19,
+      "craft_time_sec": 18,
       "station": "Metal Printer",
       "by_machine": true,
       "skill": "",
@@ -19338,7 +19334,7 @@
         {
           "id": "plastic_pellets_g",
           "label": "Plastic Pellets",
-          "qty": 1185
+          "qty": 1153
         }
       ],
       "outputs": [
@@ -19366,7 +19362,7 @@
         {
           "id": "steel_beads_g",
           "label": "Steel Beads",
-          "qty": 309
+          "qty": 301
         }
       ],
       "outputs": [
@@ -19394,7 +19390,7 @@
         {
           "id": "stainless_steel_beads_g",
           "label": "Stainless Steel Beads",
-          "qty": 206
+          "qty": 201
         }
       ],
       "outputs": [
@@ -19422,7 +19418,7 @@
         {
           "id": "silver_beads_g",
           "label": "Silver Beads",
-          "qty": 52
+          "qty": 51
         }
       ],
       "outputs": [
@@ -19450,7 +19446,7 @@
         {
           "id": "steel_beads_g",
           "label": "Steel Beads",
-          "qty": 309
+          "qty": 301
         }
       ],
       "outputs": [
@@ -19478,7 +19474,7 @@
         {
           "id": "steel_beads_g",
           "label": "Steel Beads",
-          "qty": 1030
+          "qty": 1001
         }
       ],
       "outputs": [
@@ -19506,7 +19502,7 @@
         {
           "id": "stainless_steel_beads_g",
           "label": "Stainless Steel Beads",
-          "qty": 83
+          "qty": 81
         }
       ],
       "outputs": [
@@ -19534,7 +19530,7 @@
         {
           "id": "stainless_steel_beads_g",
           "label": "Stainless Steel Beads",
-          "qty": 2369
+          "qty": 2302
         }
       ],
       "outputs": [
@@ -19562,7 +19558,7 @@
         {
           "id": "stainless_steel_beads_g",
           "label": "Stainless Steel Beads",
-          "qty": 309
+          "qty": 301
         }
       ],
       "outputs": [
@@ -19590,7 +19586,7 @@
         {
           "id": "aluminum_beads_g",
           "label": "Aluminum Beads",
-          "qty": 361
+          "qty": 351
         }
       ],
       "outputs": [
@@ -19618,7 +19614,7 @@
         {
           "id": "plastic_pellets_g",
           "label": "Plastic Pellets",
-          "qty": 927
+          "qty": 902
         }
       ],
       "outputs": [
@@ -19646,7 +19642,7 @@
         {
           "id": "stainless_steel_beads_g",
           "label": "Stainless Steel Beads",
-          "qty": 114
+          "qty": 111
         }
       ],
       "outputs": [
@@ -19674,7 +19670,7 @@
         {
           "id": "stainless_steel_beads_g",
           "label": "Stainless Steel Beads",
-          "qty": 1236
+          "qty": 1201
         }
       ],
       "outputs": [
@@ -19684,7 +19680,7 @@
           "qty": 1
         }
       ],
-      "craft_time_sec": 15,
+      "craft_time_sec": 14,
       "station": "Metal Printer",
       "by_machine": true,
       "skill": "",
@@ -19702,7 +19698,7 @@
         {
           "id": "stainless_steel_beads_g",
           "label": "Stainless Steel Beads",
-          "qty": 1751
+          "qty": 1702
         }
       ],
       "outputs": [
@@ -19712,7 +19708,7 @@
           "qty": 1
         }
       ],
-      "craft_time_sec": 21,
+      "craft_time_sec": 20,
       "station": "Metal Printer",
       "by_machine": true,
       "skill": "",
@@ -19730,7 +19726,7 @@
         {
           "id": "steel_beads_g",
           "label": "Steel Beads",
-          "qty": 515
+          "qty": 501
         }
       ],
       "outputs": [
@@ -19758,7 +19754,7 @@
         {
           "id": "steel_beads_g",
           "label": "Steel Beads",
-          "qty": 2060
+          "qty": 2002
         }
       ],
       "outputs": [
@@ -19768,7 +19764,7 @@
           "qty": 1
         }
       ],
-      "craft_time_sec": 25,
+      "craft_time_sec": 24,
       "station": "Metal Printer",
       "by_machine": true,
       "skill": "",
@@ -19786,7 +19782,7 @@
         {
           "id": "steel_beads_g",
           "label": "Steel Beads",
-          "qty": 2060
+          "qty": 2002
         }
       ],
       "outputs": [
@@ -19796,7 +19792,7 @@
           "qty": 1
         }
       ],
-      "craft_time_sec": 25,
+      "craft_time_sec": 24,
       "station": "Metal Printer",
       "by_machine": true,
       "skill": "",
@@ -19870,7 +19866,7 @@
         {
           "id": "gold_beads_g",
           "label": "Gold Beads",
-          "qty": 618
+          "qty": 601
         }
       ],
       "outputs": [
@@ -19898,7 +19894,7 @@
         {
           "id": "stainless_steel_beads_g",
           "label": "Stainless Steel Beads",
-          "qty": 93
+          "qty": 91
         }
       ],
       "outputs": [
@@ -19926,7 +19922,7 @@
         {
           "id": "steel_beads_g",
           "label": "Steel Beads",
-          "qty": 2060
+          "qty": 2002
         }
       ],
       "outputs": [
@@ -19936,7 +19932,7 @@
           "qty": 1
         }
       ],
-      "craft_time_sec": 25,
+      "craft_time_sec": 24,
       "station": "Metal Printer",
       "by_machine": true,
       "skill": "",
@@ -19954,7 +19950,7 @@
         {
           "id": "stainless_steel_beads_g",
           "label": "Stainless Steel Beads",
-          "qty": 52
+          "qty": 51
         }
       ],
       "outputs": [
@@ -19982,7 +19978,7 @@
         {
           "id": "stainless_steel_beads_g",
           "label": "Stainless Steel Beads",
-          "qty": 155
+          "qty": 151
         }
       ],
       "outputs": [
@@ -20010,7 +20006,7 @@
         {
           "id": "stainless_steel_beads_g",
           "label": "Stainless Steel Beads",
-          "qty": 1030
+          "qty": 1001
         }
       ],
       "outputs": [
@@ -20038,7 +20034,7 @@
         {
           "id": "stainless_steel_beads_g",
           "label": "Stainless Steel Beads",
-          "qty": 73
+          "qty": 71
         }
       ],
       "outputs": [
@@ -20066,7 +20062,7 @@
         {
           "id": "stainless_steel_beads_g",
           "label": "Stainless Steel Beads",
-          "qty": 206
+          "qty": 201
         }
       ],
       "outputs": [
@@ -20094,7 +20090,7 @@
         {
           "id": "stainless_steel_beads_g",
           "label": "Stainless Steel Beads",
-          "qty": 2472
+          "qty": 2402
         }
       ],
       "outputs": [
@@ -20104,7 +20100,7 @@
           "qty": 1
         }
       ],
-      "craft_time_sec": 30,
+      "craft_time_sec": 29,
       "station": "Metal Printer",
       "by_machine": true,
       "skill": "",
@@ -20122,7 +20118,7 @@
         {
           "id": "stainless_steel_beads_g",
           "label": "Stainless Steel Beads",
-          "qty": 1133
+          "qty": 1101
         }
       ],
       "outputs": [
@@ -20132,7 +20128,7 @@
           "qty": 1
         }
       ],
-      "craft_time_sec": 14,
+      "craft_time_sec": 13,
       "station": "Metal Printer",
       "by_machine": true,
       "skill": "",
@@ -20150,7 +20146,7 @@
         {
           "id": "stainless_steel_beads_g",
           "label": "Stainless Steel Beads",
-          "qty": 73
+          "qty": 71
         }
       ],
       "outputs": [
@@ -20178,7 +20174,7 @@
         {
           "id": "plastic_pellets_g",
           "label": "Plastic Pellets",
-          "qty": 1545
+          "qty": 1504
         }
       ],
       "outputs": [
@@ -20188,7 +20184,7 @@
           "qty": 1
         }
       ],
-      "craft_time_sec": 19,
+      "craft_time_sec": 18,
       "station": "Plastic Printer",
       "by_machine": true,
       "skill": "",
@@ -20262,7 +20258,7 @@
         {
           "id": "steel_beads_g",
           "label": "Steel Beads",
-          "qty": 3090
+          "qty": 3002
         }
       ],
       "outputs": [
@@ -20272,7 +20268,7 @@
           "qty": 1
         }
       ],
-      "craft_time_sec": 37,
+      "craft_time_sec": 36,
       "station": "Metal Printer",
       "by_machine": true,
       "skill": "",
@@ -20318,7 +20314,7 @@
         {
           "id": "gold_beads_g",
           "label": "Gold Beads",
-          "qty": 515
+          "qty": 501
         }
       ],
       "outputs": [
@@ -20346,7 +20342,7 @@
         {
           "id": "steel_beads_g",
           "label": "Steel Beads",
-          "qty": 515
+          "qty": 501
         }
       ],
       "outputs": [
@@ -20374,7 +20370,7 @@
         {
           "id": "stainless_steel_beads_g",
           "label": "Stainless Steel Beads",
-          "qty": 103
+          "qty": 101
         }
       ],
       "outputs": [
@@ -20402,7 +20398,7 @@
         {
           "id": "stainless_steel_beads_g",
           "label": "Stainless Steel Beads",
-          "qty": 42
+          "qty": 41
         }
       ],
       "outputs": [
@@ -20430,7 +20426,7 @@
         {
           "id": "steel_beads_g",
           "label": "Steel Beads",
-          "qty": 5150
+          "qty": 5003
         }
       ],
       "outputs": [
@@ -20440,7 +20436,7 @@
           "qty": 1
         }
       ],
-      "craft_time_sec": 62,
+      "craft_time_sec": 60,
       "station": "Metal Printer",
       "by_machine": true,
       "skill": "",
@@ -20486,7 +20482,7 @@
         {
           "id": "plastic_pellets_g",
           "label": "Plastic Pellets",
-          "qty": 1236
+          "qty": 1203
         }
       ],
       "outputs": [
@@ -20496,7 +20492,7 @@
           "qty": 1
         }
       ],
-      "craft_time_sec": 15,
+      "craft_time_sec": 14,
       "station": "Plastic Printer",
       "by_machine": true,
       "skill": "",
@@ -20514,7 +20510,7 @@
         {
           "id": "steel_beads_g",
           "label": "Steel Beads",
-          "qty": 1545
+          "qty": 1501
         }
       ],
       "outputs": [
@@ -20524,7 +20520,7 @@
           "qty": 1
         }
       ],
-      "craft_time_sec": 19,
+      "craft_time_sec": 18,
       "station": "Metal Printer",
       "by_machine": true,
       "skill": "",
@@ -20542,7 +20538,7 @@
         {
           "id": "steel_beads_g",
           "label": "Steel Beads",
-          "qty": 206
+          "qty": 201
         }
       ],
       "outputs": [
@@ -20570,7 +20566,7 @@
         {
           "id": "steel_beads_g",
           "label": "Steel Beads",
-          "qty": 1648
+          "qty": 1601
         }
       ],
       "outputs": [
@@ -20580,7 +20576,7 @@
           "qty": 1
         }
       ],
-      "craft_time_sec": 20,
+      "craft_time_sec": 19,
       "station": "Metal Printer",
       "by_machine": true,
       "skill": "",

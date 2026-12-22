@@ -482,7 +482,7 @@ pub fn recipes_for(world: &hecs::World, data: &DataStore, e: hecs::Entity) -> Ve
         return Vec::new();
     }
     let (Some(reg), Some(station)) = (recipes, own_station(world, recipes, e)) else { return Vec::new() };
-    let mut out: Vec<(String, String)> = reg.recipes_for_station(&station).iter().map(|r| (r.id.clone(), r.name.clone())).collect();
+    let mut out: Vec<(String, String)> = reg.recipes_for_station(&station).iter().filter(|r| !r.takes_a_whole_thing_apart()).map(|r| (r.id.clone(), r.name.clone())).collect();
     out.sort_by(|a, b| a.1.cmp(&b.1).then_with(|| a.0.cmp(&b.0)));
     out
 }
@@ -506,7 +506,7 @@ fn makes_ok(world: &hecs::World, recipes: Option<&RecipeRegistry>, e: hecs::Enti
     if world.get::<&AutoRefine>(e).is_err() {
         return Err(no_control(world, e));
     }
-    let wanted = recipes.and_then(|r| r.recipes.get(recipe)).and_then(|r| r.required_station.clone());
+    let wanted = recipes.and_then(|r| r.recipes.get(recipe)).filter(|r| !r.takes_a_whole_thing_apart()).and_then(|r| r.required_station.clone());
     match own_station(world, recipes, e) {
         Some(own) if wanted.as_deref() == Some(own.as_str()) => Ok(()),
         _ => Err(Reason::NotItsRecipe { recipe: recipe.to_string() }),

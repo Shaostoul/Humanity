@@ -8683,6 +8683,7 @@
     "and_separator": " and ",
     "build": "Build",
     "build_hint": "Puts this piece in your hands so you can place it in the world.",
+    "nothing_to_recycle": "Nothing you have can be taken apart. Search for a thing by name to see what it would come back as.",
     "on_list": "{{n}} on its list already.",
     "on_machine": "On your machine",
     "parts_kept": "Amounts under a whole one are kept for you until they add up to one.",
@@ -8712,7 +8713,7 @@
     "in_backpack_count": "{{n}} in backpack",
     "in_home_storage_count": "+ {{n}} in home storage",
     "from_tanks": "+ {{n}} from the tanks",
-    "needs_printer": "Only a {{station}} makes this, and your home has none yet. Build one at a workbench, then place it from the Construction page.",
+    "needs_printer": "This takes a {{station}}, and your home has none yet. Build one at a workbench, then place it from the Construction page.",
     "needs_qty": "/ needs {{n}}",
     "short_count": "{{n}} short",
     "minutes": "{{n}} min",
@@ -15450,6 +15451,8 @@
     "order_n": "{{n}} of {{recipe}} on its list",
     "order_off": "{{recipe}} off its list",
     "order_print": "Print",
+    "order_recycle": "Recycle",
+    "order_recycle_hint": "The recycler takes this many apart, one after another, and puts the material in home storage. They have to be in home storage first. A thing taken apart is gone.",
     "recipe_hint": "What this machine makes by itself from home storage. It makes only what its own station makes, and needs no skill: owning the machine is enough.",
     "recipe_option_hint": "Make this instead, from now on.",
     "set": "Set",
@@ -16440,6 +16443,9 @@
     "who_box": "The name you used here, or your account ID (did:hum:...)",
     "who_label": "Your name or account ID",
     "withdraw_confirm": "Take every piece off the server? Nobody will be able to help you back in until you choose trusted people again."
+  },
+  "recycling": {
+    "left_of_it": "What is left of it is in your backpack: {{pieces}}. The recycler can melt it again."
   },
   "relay_control": {
     "add": "+ Add relay",

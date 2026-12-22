@@ -27,6 +27,8 @@
         (id: "fab", words: "made_how.fab"),
         (id: "arms", words: "made_how.arms"),
         (id: "found", words: "made_how.found"),
+        // Found as well, and a machine once: the recycler takes it (data/printing/recycler.ron).
+        (id: "salvage", words: "made_how.found"),
     ],
     rules: [
         // ── Arms and armour: no printer offers any until the operator decides (ore-to-parts.md section 10,
@@ -41,8 +43,9 @@
         (way: "grown", kinds: ["food/*", "material/raw", "material/fiber", "material/alien", "material/medicinal", "material/seed", "material/tree", "material/feed", "decoration/decorative"]),
 
         // ── Dug, gathered or left on a battlefield: nobody makes it.
-        (way: "found", kinds: ["material/raw_stone", "material/raw_wood", "material/gem", "material/salvage", "material/exotic", "material/creature_part", "material/aggregate", "material/mineral", "material/frozen", "material/ore"]),
-        (way: "left_over", kinds: ["material/byproduct"]),
+        (way: "found", kinds: ["material/raw_stone", "material/raw_wood", "material/gem", "material/exotic", "material/creature_part", "material/aggregate", "material/mineral", "material/frozen", "material/ore"]),
+        (way: "salvage", kinds: ["material/salvage"]),
+        (way: "left_over", kinds: ["material/byproduct", "material/scrap"]),
 
         // ── Single things that go another way than the rest of their kind.
         // A clear lens or a visor is pressed: a print is built in layers, and layers scatter the light.

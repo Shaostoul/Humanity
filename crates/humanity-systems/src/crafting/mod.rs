@@ -27,7 +27,7 @@ use crate::inventory::Inventory;
 use crate::words;
 
 /// A crafting recipe: a row of recipes.csv, or one worked out from a table: the refinery's
-/// (`crate::refining`), a printer's (`crate::printing`).
+/// (`crate::refining`), a printer's (`crate::printing`), the recycler's (`crate::recycling`).
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 pub struct Recipe {
     /// Unique recipe ID.
@@ -83,6 +83,18 @@ impl Recipe {
     /// Does a machine on it only work through its list (a printer with nothing to keep in stock)?
     pub fn to_order(&self) -> bool {
         self.by_machine && self.outputs.is_empty()
+    }
+
+    /// Is it something taken apart (`crate::recycling`)? It makes nothing anybody goes without, so a list of
+    /// what can be made or stocked up on leaves it out.
+    pub fn takes_apart(&self) -> bool {
+        self.category == crate::recycling::CATEGORY
+    }
+
+    /// Does it take a whole thing apart, not scrap? Then no machine is ever set to it, or it would eat every
+    /// one there is: it goes on the machine's list, so many at a time.
+    pub fn takes_a_whole_thing_apart(&self) -> bool {
+        self.takes_apart() && self.inputs.iter().any(|(id, _)| !humanity_core::amount::in_grams(id))
     }
 
     /// What a recipe makes, from the same pipe-separated list as its ingredients: whole things, and the
@@ -1043,7 +1055,7 @@ impl System for CraftingSystem {
             match recipe_registry {
                 Some(recipes) => {
                     let mut v: Vec<String> = Vec::new();
-                    for r in recipes.recipes.values() {
+                    for r in recipes.recipes.values().filter(|r| !r.takes_apart()) {
                         for (id, _) in &r.inputs {
                             if !v.iter().any(|x| x == id) {
                                 v.push(id.clone());
@@ -1573,7 +1585,7 @@ impl System for CraftingSystem {
                             let base = item_registry.map(|r| r.durability_for(t)).unwrap_or(0);
                             let levels = data.get::<quality::QualityLevels>("quality_levels");
                             if inv.wear_item(t, |q| levels.map_or(base, |l| l.durability(base, q))) {
-                                notice(words::tf("crafting.tool_wore_out", &[("tool", &name_of(t))]));
+                                notice(crate::recycling::worn_out(data, &mut inv, t));
                             }
                         }
                     }

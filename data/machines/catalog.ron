@@ -2083,6 +2083,37 @@
             container_type: None,
             model: None,
         ),
+        "recycler": (
+            shape: "box",
+            size: (0.7, 1.2, 0.7),
+            color: (0.42, 0.5, 0.46),
+            label: "Recycler",
+            category: "Production",
+            stats: [
+                (
+                    kind: "heat",
+                    value: "scrap and worn-out things into beads",
+                    status: "ok",
+                ),
+                (
+                    kind: "power",
+                    value: "7 kW while it melts",
+                    status: "warn",
+                ),
+            ],
+            power: Some(Consumer(
+                watts: 7000.0,
+                priority: 5,
+                idle_watts: Some(0.0),
+            )),
+            ports: [],
+            storage: [],
+            // Whatever scrap is in home storage. A whole thing goes in only when a person puts it on the
+            // machine's list from the recipe book.
+            auto_recipe: Some("recycle_scrap"),
+            container_type: None,
+            model: None,
+        ),
         "smelter": (
             shape: "box",
             size: (0.7, 0.9, 0.7),

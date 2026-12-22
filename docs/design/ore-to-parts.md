@@ -3,7 +3,7 @@
 <!-- planned files: data/feedstock/materials.ron data/feedstock/forms.ron data/recipe_mass_notes.ron data/mining/drones.ron -->
 
 **Status (2026-12-22): rungs 1 to 3 are built** (true weights in grams; real rock and the refinery; the
-home's metal and plastic printers); the rest is the plan. Section 9 lists the rungs in order. **Owns:** how rock becomes material, how material moves, what prints it, and the rule that no
+home's metal and plastic printers), and of rung 4 the recycler; the rest is the plan. Section 9 lists the rungs in order. **Owns:** how rock becomes material, how material moves, what prints it, and the rule that no
 recipe makes matter from nothing. **Beside it:** [crafting.md](crafting.md) (recipes, hand tools,
 grades, the queue), [drone-mining.md](drone-mining.md) (the trip to the rock), [slag.md](slag.md)
 (what is left), [minimum-home.md](minimum-home.md) section 7 and [home-grid.md](home-grid.md) section 3
@@ -169,6 +169,16 @@ reads (brass is copper and zinc, stainless is iron, chromium and nickel).
   the head. That is where the energy is saved.
 - **Changing form** is a small machine: a drawing die turns rod into wire, a mill rolls strip, an atomiser
   makes powder.
+- **The recycler, as built (rung 4):** `data/printing/recycler.ron` says what each material comes back as and
+  what the melt loses ([the finding](../reference/findings/2026-12-22-recycling-losses.md)), and everything
+  the machine has room for (64 litres) can go in, with no recipe to write. A thing of one material comes back
+  as its own weight of it. A thing put together comes apart into what its recipe took: panes, motors and
+  boards come off whole, the metals are melted one by one, cloth and glue burn off. Where several recipes make
+  a thing, only what all of them took comes back, so nothing is ever gained by taking a thing apart (a test
+  tries every one). By itself the machine melts **scrap** and never a whole thing: worn-out tools leave
+  theirs in the backpack, and a printer at the real speed leaves the 3% it mills off. A whole thing goes in
+  when a person puts it on the machine's list, from the recipe book's Recycling kind. 10 kg an hour on 7 kW,
+  sixty times faster in Simplified.
 
 ### 4.4 How it moves
 
@@ -323,6 +333,7 @@ Each one works in the game and is checked before the next.
    Still to come: the printers' own models (they are plain boxes).
 4. **Forms and the recycler.** Wire, rod and strip, powder, fibre; the drawing die and the rolling mill; the
    recycler takes anything back to its material; Full mode's forms; the test's second rule reaches zero.
+   **The recycler was built 2026-12-22** (section 4.3); its model is still to come (it is a plain box).
 5. **Lines and the freight door.** The bead pipe in the pod, drums and rock through the freight door, the
    district's plant and the pooled leftovers.
 6. **Volume.** The tug and the shared hauler, the workshop and dock printers, the largest part, vehicles

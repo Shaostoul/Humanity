@@ -333,8 +333,8 @@ pub fn maker_of<'a>(state: &'a GuiState, station: &str, recipe: &str) -> Option<
 }
 
 /// How many of a recipe to put on its machine's list, and the button that does it. Returns the act.
-pub fn order_control(ui: &mut Ui, theme: &Theme, machine: &str, recipe: &str, listed: u32, by_machine: bool) -> Option<Act> {
-    let id = ui.make_persistent_id(("home_acts_order", recipe));
+pub fn order_control(ui: &mut Ui, theme: &Theme, machine: &str, recipe: &crate::gui::GuiRecipe, listed: u32) -> Option<Act> {
+    let id = ui.make_persistent_id(("home_acts_order", &recipe.id));
     let mut n: u32 = ui.data(|d| d.get_temp(id)).unwrap_or(1);
     let mut send = None;
     ui.horizontal_wrapped(|ui| {
@@ -346,13 +346,15 @@ pub fn order_control(ui: &mut Ui, theme: &Theme, machine: &str, recipe: &str, li
             n = count_step(n, true);
         }
         // The one way to make a print; beside the Craft button for what a person can make too.
-        let pressed = if by_machine {
+        let pressed = if recipe.takes_apart() {
+            widgets::Button::primary(t("home_acts.order_recycle")).hint("home_acts.order_recycle_hint").show(ui, theme)
+        } else if recipe.by_machine {
             widgets::Button::primary(t("home_acts.order_print")).hint("home_acts.order_hint").show(ui, theme)
         } else {
             widgets::Button::secondary(t("home_acts.order")).hint("home_acts.order_hint").show(ui, theme)
         };
         if pressed {
-            send = Some(Act::Order { machine: machine.to_string(), recipe: recipe.to_string(), count: listed.saturating_add(n).min(MAX_KEEP) });
+            send = Some(Act::Order { machine: machine.to_string(), recipe: recipe.id.clone(), count: listed.saturating_add(n).min(MAX_KEEP) });
             n = 1;
         }
     });
