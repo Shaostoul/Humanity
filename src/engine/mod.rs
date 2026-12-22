@@ -436,6 +436,8 @@ pub mod footing;
 /// The mining drone's engine half (first-hour audit S5, 2026-10-12): its Settings mode,
 /// the Mining panel's Repair and Cancel, and its battery, wear and service onto the panel.
 pub mod drone;
+/// The refinery's engine half (2026-12-22): the Machine speed level into its recipes and their rows.
+pub mod refinery;
 pub mod net_route;
 pub mod registries;
 /// The registries live (hot reload rung 1, 2026-12-11): a save to any file they are read from reads

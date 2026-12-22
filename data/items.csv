@@ -242,18 +242,23 @@ wood_plank_0,Wood Plank,material,processed_wood,pine,2.5,20,0,Sawn flat lumber b
 stone_raw_0,Raw Stone,material,raw_stone,granite,5.0,10,0,Uncut natural rock chunk,solid,3.09
 stone_brick_0,Stone Brick,material,processed_stone,granite,3.0,20,0,Cut rectangular building block,solid,1.85
 iron_ore_0,Iron Ore,material,ore,iron,4.5,20,0,Unrefined ferrous mineral,solid,0.95
+# Asteroid rock by weight (2026-12-22, docs/design/ore-to-parts.md): what the drone brings home and the refinery takes
+# apart. What a tonne of each holds: data/asteroids/rock.ron.
+rock_stony_g,Stony Rock,material,ore,rock_stony,0.001,1000000,0,Asteroid rock by weight: about a quarter iron and a little nickel. The refinery takes it apart,solid,0.000487
+rock_carbon_g,Carbon-Rich Rock,material,ore,rock_carbon,0.001,1000000,0,Dark asteroid rock by weight: water and carbon and iron. The refinery takes it apart,solid,0.000741
+rock_metal_g,Metallic Rock,material,ore,rock_metal,0.001,1000000,0,Asteroid metal by weight: nine tenths iron and most of the rest nickel. The refinery takes it apart,solid,0.000233
 iron_beads_g,Iron Beads,material,feedstock,iron,0.001,1000000,0,Small iron balls counted by weight: they pour like sand and are melted into parts,solid,0.000212
 steel_beads_g,Steel Beads,material,feedstock,steel,0.001,1000000,0,Small steel balls counted by weight: what most strong parts are made from,solid,0.000212
 tin_beads_g,Tin Beads,material,feedstock,tin,0.001,1000000,0,Small tin balls counted by weight: for bronze and solder and plating,solid,0.000229
 bronze_beads_g,Bronze Beads,material,feedstock,bronze,0.001,1000000,0,Small copper-tin balls counted by weight: hard and slow to corrode,solid,0.00019
 copper_ore_0,Copper Ore,material,ore,copper,4.2,20,0,Unrefined cupric mineral,solid,0.78
-nickel_ore_0,Nickel Ore,material,ore,nickel,4.8,20,0,Unrefined nickel mineral,solid,0.90
 platinum_ore_0,Platinum Ore,material,ore,platinum,8.0,20,0,Unrefined platinum-group mineral,solid,0.62
 gold_ore_0,Gold Ore,material,ore,gold,7.5,20,0,Gold-bearing mineral rock,solid,0.65
 silver_ore_0,Silver Ore,material,ore,silver,6.5,20,0,Argentite silver-bearing mineral,solid,1.03
 bauxite_0,Bauxite,material,ore,aluminum,3.8,20,0,The primary aluminum ore worldwide,solid,2.35
 rutile_0,Rutile,material,ore,titanium,5.2,20,0,Titanium dioxide mineral and the main titanium ore,solid,1.93
 nickel_beads_g,Nickel Beads,material,feedstock,nickel,0.001,1000000,0,Small nickel balls counted by weight: for stainless steel,solid,0.000187
+chromium_beads_g,Chromium Beads,material,feedstock,chromium,0.001,1000000,0,Small chromium balls counted by weight: what keeps stainless steel from rusting,solid,0.000232
 platinum_beads_g,Platinum Beads,material,feedstock,platinum,0.001,1000000,0,Small platinum balls counted by weight: a rare metal that does not rust,solid,0.0000777
 stainless_steel_beads_g,Stainless Steel Beads,material,feedstock,stainless_steel,0.001,1000000,0,Small balls of rust-resistant steel counted by weight,solid,0.000211
 copper_beads_g,Copper Beads,material,feedstock,copper,0.001,1000000,0,Small copper balls counted by weight: for wire and motors and pipes,solid,0.000186
@@ -262,7 +267,7 @@ titanium_beads_g,Titanium Beads,material,feedstock,titanium,0.001,1000000,0,Smal
 gold_beads_g,Gold Beads,material,feedstock,gold,0.001,1000000,0,Small gold balls counted by weight: for contacts and jewelry,solid,0.0000864
 silver_beads_g,Silver Beads,material,feedstock,silver,0.001,1000000,0,Small silver balls counted by weight: for contacts and mirrors and jewelry,solid,0.000159
 coal_0,Coal,material,fuel,charcoal,1.3,30,0,Combustible carbon lump,dry_goods,5.42
-graphite_0,Graphite,material,fuel,carbon,1.1,30,0,Crystalline carbon from carbonaceous asteroids. Works as a smelting reducing agent like coal,dry_goods,0.87
+graphite_g,Graphite,material,fuel,carbon,0.001,1000000,0,Carbon powder counted by weight: out of carbon-rich asteroids. It takes the oxygen out of ore as coal does and turns iron into steel,dry_goods,0.000794
 # Crude oil (2026-10-20): 1.25 L a unit (volume_l, what a vessel holds and what the refinery's recipe
 # splits), weighing 1.06 kg at the 3205 g a US gallon (0.847 kg a litre) GREET 1.8d.1 gives crude oil,
 # in the ORNL table the gasoline note below cites. It said 0.9 kg, 0.72 kg a litre, which disagreed with
@@ -332,7 +337,7 @@ cloth_bolt_0,Cloth Bolt,material,processed,cotton,1.0,10,0,Rolled cotton fabric 
 # tests/byproduct_use_lint.rs enforces. volume_l follows scripts/gen-item-volumes.js except where a
 # measured bulk density exists: sawdust 243 kg/m3 (NRAES-54 Table A.1: 410 lb per cubic yard) and
 # wheat bran about 270 kg/m3 (published measurements run 220-317).
-slag_0,Slag,material,byproduct,stone,1.0,50,0,Glassy stony crust skimmed off molten ore; it can stand in for gravel,solid,0.64
+slag_g,Slag,material,byproduct,stone,0.001,1000000,0,The glassy stone left when the metal is out of ore or rock: it can stand in for gravel,solid,0.000641
 sawdust_0,Sawdust,material,byproduct,pine,1.0,20,0,Fine wood left by the saw cut; rich in carbon and slow to rot alone,dry_goods,4.11
 wood_slab_0,Wood Slab,material,byproduct,pine,1.5,20,0,Slabs edgings and off-cuts left by the sawmill; firewood or charcoal,solid,3.0
 bark_0,Tree Bark,material,byproduct,pine,1.0,20,0,Bark kept at the saw; tanning barks hold about a tenth of their weight in tannin,solid,3.3
@@ -405,6 +410,7 @@ computer_terminal_0,Computer Terminal,machine,computing,aluminum,8.0,1,200,Netwo
 printer_3d_0,3D Printer,machine,fabrication,steel,15.0,1,200,Additive manufacturing device,solid,4.78
 sawmill_0,Sawmill,machine,processing,steel,80.0,1,400,Powered lumber cutting station,solid,25.5
 smelter_0,Smelter,machine,processing,brick,70.0,1,400,Furnace that melts metal out of ore,solid,92.1
+refinery_0,Refinery,machine,processing,steel,300.0,1,500,The home's machine that takes asteroid rock apart into metals and water and slag,solid,95.5
 grain_mill_0,Grain Mill,machine,processing,granite,30.0,1,300,Seed-to-flour grinding mill,solid,27.8
 water_purifier_0,Water Purifier,machine,fluid,steel,10.0,1,200,Filtration water treatment unit,solid,3.18
 fuel_refinery_0,Fuel Refinery,machine,processing,steel,100.0,1,500,Crude oil distillation unit,solid,31.8

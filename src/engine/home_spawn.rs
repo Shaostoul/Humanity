@@ -185,6 +185,9 @@ pub(crate) fn spawn_home_machine_entity(
         humanity_core::ecs::components::MachineInstanceId(inst.id.clone()),
     );
     let _ = world.insert_one(e, humanity_core::ecs::components::MachineType(inst.machine.clone()));
+    if !def.works_as.is_empty() {
+        let _ = world.insert_one(e, humanity_core::ecs::components::WorksAs(def.works_as.clone()));
+    }
     // Every machine entity carries its world pose (economy Phase 2 Stage 2,
     // v0.679): CraftingSystem captures it as the FACTORY PAD where a
     // vehicle-class craft output rolls out, and it anchors any future

@@ -410,7 +410,7 @@ pub fn extract_world_save(world: &hecs::World) -> WorldSave {
     // The herd's yield timers, the asteroids as mined down, and the drone in
     // flight with its cargo (2026-09-27, offline progression). Each was
     // rebuilt fresh at every launch: every animal ready again, every asteroid
-    // full again, and the ore in a flying drone's hold gone.
+    // whole again, and the rock in a flying drone's hold gone.
     save.herd = humanity_systems::livestock::herd_timers(world);
     // And how each is kept: fed, watered, how long it has gone short (S6, 2026-10-12).
     save.herd_care = humanity_systems::animal_care::herd_care(world);
@@ -776,9 +776,10 @@ pub fn apply_save_to_world(world: &mut hecs::World, save: &WorldSave) {
     }
     // Asteroids (2026-09-27): authoritative once recorded, so what was mined
     // stays mined and a mined-out asteroid stays gone. None (a save from
-    // before) keeps the fresh set.
+    // before) keeps the fresh set, and so does a list with no rock in any of
+    // them, which only a save from before asteroids were rock holds (2026-12-22).
     use humanity_core::ecs::components::{AsteroidBody, Drone};
-    if let Some(saved) = &save.asteroids {
+    if let Some(saved) = save.asteroids.as_ref().filter(|s| s.is_empty() || s.iter().any(|a| !a.mined_out())) {
         let existing: Vec<hecs::Entity> = world.query_mut::<(hecs::Entity, &AsteroidBody)>().into_iter().map(|(e, _)| e).collect();
         for e in existing {
             let _ = world.despawn(e);
@@ -896,20 +897,38 @@ pub const ASTEROID_BELT_FILE: &str = "asteroids/belt.ron";
 /// The asteroids a NEW world starts with (data/asteroids/belt.ron, disk first, else the copy built
 /// into the exe; ship homes increment 6 moved them there from lib.rs's startup, so a server's
 /// fresh save starts with the same belt). None at all when neither copy reads, which is logged:
-/// the world then has nothing to mine, and everything else goes on.
+/// the world then has nothing to mine, and everything else goes on. Each says which kind of rock it is
+/// (data/asteroids/rock.ron) and how many metres across; its tonnes follow from the kind's density.
 pub fn asteroid_belt(data_dir: &std::path::Path) -> Vec<humanity_core::ecs::components::AsteroidBody> {
     #[derive(serde::Deserialize)]
     #[serde(deny_unknown_fields)]
-    struct Belt {
-        asteroids: Vec<humanity_core::ecs::components::AsteroidBody>,
+    struct Row {
+        id: String,
+        name: String,
+        kind: String,
+        diameter_m: f64,
+        position: [f32; 3],
     }
+    #[derive(serde::Deserialize)]
+    #[serde(deny_unknown_fields)]
+    struct Belt {
+        asteroids: Vec<Row>,
+    }
+    let Some(book) = humanity_systems::refining::RockBook::load(data_dir) else { return Vec::new() };
     humanity_core::embedded_data::load_data_or_embedded(data_dir, ASTEROID_BELT_FILE, |bytes| {
         let belt: Belt = humanity_core::data_parse::parse_ron(bytes)?;
         let mut ids = std::collections::HashSet::new();
         if let Some(a) = belt.asteroids.iter().find(|a| a.id.trim().is_empty() || !ids.insert(a.id.as_str())) {
             return Err(format!("the asteroid '{}' has an empty or repeated id", a.name));
         }
-        Ok(belt.asteroids)
+        belt.asteroids
+            .into_iter()
+            .map(|a| {
+                let kind = book.kind(&a.kind).ok_or_else(|| format!("the asteroid '{}' is made of '{}', which asteroids/rock.ron does not have", a.name, a.kind))?;
+                let rock_t = kind.tonnes(a.diameter_m);
+                Ok(humanity_core::ecs::components::AsteroidBody { id: a.id, name: a.name, kind: a.kind, diameter_m: a.diameter_m, rock_t, position: a.position })
+            })
+            .collect()
     })
     .unwrap_or_else(|e| {
         log::warn!("{e}; a new world starts with no asteroids to mine");
@@ -1084,7 +1103,9 @@ pub(crate) fn save_home_at(
         .and_then(|m| m.lock().ok().map(|v| v.clone()))
         .unwrap_or_default();
     // The drone's standing order lives in the DataStore (2026-09-27).
-    save.mining_order = humanity_systems::mining::standing_order(data);
+    save.keep_mining = humanity_systems::mining::standing_order(data);
+    // And the parts of a gram the refinery has made so far (systems::refining).
+    save.machine_parts_kept = humanity_systems::refining::kept(data);
     // And so does the drone itself between trips: its charge and its wear
     // (first-hour audit S5, 2026-10-12).
     save.mining_drone = humanity_systems::mining::unit(data);
@@ -1507,10 +1528,10 @@ pub fn after_resume(gui: &mut crate::gui::GuiState, save: &WorldSave, r: &Resume
     if let Some(msg) = away_notice(r) {
         gui.world_notice(msg);
     }
-    gui.homes.auto_mine_enabled = save.mining_order.is_some();
+    gui.homes.auto_mine_enabled = save.keep_mining.is_some();
     gui.homes.prev_auto_mine_enabled = gui.homes.auto_mine_enabled;
-    if save.mining_order.is_some() {
-        gui.homes.last_drone_order = save.mining_order.clone();
+    if save.keep_mining.is_some() {
+        gui.homes.last_drone_order = save.keep_mining.clone();
     }
     // The body came back with the save (first-hour audit S1): a save written dead comes
     // back to the death screen with its cause, and a living one clears it.
@@ -1554,8 +1575,10 @@ pub fn resume_home(
     // THE DRONE: its standing order is the player's own setting, so it comes
     // back whether or not the time away counts; then the trip in flight and
     // any the order sends finish in the time away, out of the asteroid's real
-    // ore, and each haul lands in home storage as it would have (BUG-150).
-    humanity_systems::mining::set_standing_order(data, save.mining_order.clone());
+    // rock, and each haul lands in home storage as it would have (BUG-150).
+    humanity_systems::mining::set_standing_order(data, save.keep_mining.clone());
+    // The parts of a gram the refinery had made, which the time away adds to (systems::refining).
+    humanity_systems::refining::set_kept(data, save.machine_parts_kept.clone());
     // The drone itself comes back as saved, its charge and its wear (a save
     // from before gets a new drone), and its dock charges it through the time
     // away on the power the home could spare it: the ship's reactor where the

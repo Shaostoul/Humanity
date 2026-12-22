@@ -34,6 +34,8 @@ pub const FILE: &str = "asteroids/rock.ron";
 pub const BOOK_KEY: &str = "rock_book";
 /// DataStore key of the parts of a whole item the home's machines have made so far (`Mutex<Kept>`).
 pub const KEPT_KEY: &str = "machine_parts_kept";
+/// DataStore key of the pace the refinery's recipes were made for (`Pace`).
+pub const PACE_KEY: &str = "machine_pace";
 /// The parts of a whole item kept until they make one, by item: the garden basket's own rule.
 pub type Kept = HarvestBasket;
 
@@ -277,11 +279,7 @@ impl RockBook {
     /// a setting the new pace does not have (the light metals' own, back at Simplified) finishes as the
     /// kind's ordinary one, so no rock is ever lost to a changed setting.
     pub fn put_in(&self, registry: &mut RecipeRegistry, pace: Pace, items: Option<&crate::inventory::ItemRegistry>) {
-        let grams = |id: &str| match items.and_then(|r| r.items.get(id)) {
-            _ if humanity_core::amount::in_grams(id) => 1.0,
-            Some(d) => f64::from(d.mass_kg) * 1000.0,
-            None => 1000.0,
-        };
+        let grams = |id: &str| grams_of(items, id);
         for id in self.recipe_ids() {
             registry.recipes.remove(&id);
         }
@@ -301,6 +299,50 @@ impl RockBook {
         let own = self.kinds.iter().flat_map(|k| [Some(&k.recipe), k.light.as_ref()]).flatten().map(|n| n.0.clone());
         own.chain([self.refinery.any_rock.0.clone()]).collect()
     }
+}
+
+/// What one of an item weighs, in grams: one, for an item counted in them.
+fn grams_of(items: Option<&crate::inventory::ItemRegistry>, id: &str) -> f64 {
+    match items.and_then(|r| r.items.get(id)) {
+        _ if humanity_core::amount::in_grams(id) => 1.0,
+        Some(d) => f64::from(d.mass_kg) * 1000.0,
+        None => 1000.0,
+    }
+}
+
+/// The kind of rock `kind`, and what the refinery makes of `grams` of it at the pace in play: how many
+/// of each item, in its own order, the slag last. None for a kind the table does not have.
+pub fn makes_of<'a>(data: &'a DataStore, kind: &str, grams: f64) -> Option<(&'a RockKind, Vec<(String, f64)>)> {
+    let book = data.get::<RockBook>(BOOK_KEY)?;
+    let kind = book.kind(kind)?;
+    let a = book.apart(kind, !matches!(pace(data), Some(Pace::Realistic)));
+    let items = data.get::<crate::inventory::ItemRegistry>("item_registry");
+    let all = a.taken.into_iter().chain([(book.refinery.slag.clone(), a.slag_g)]);
+    Some((kind, all.map(|(id, g)| (id.clone(), g * grams / 1e6 / grams_of(items, &id).max(1e-9))).collect()))
+}
+
+/// Put the rock table in the store, and the refinery's recipes (at their real pace) in the recipe
+/// registry, which must be loaded first. Run where the registries load; `set_pace` then follows the
+/// person's level.
+pub fn load_into(data: &mut DataStore, data_dir: &std::path::Path) {
+    if let Some(book) = RockBook::load(data_dir) {
+        data.insert(BOOK_KEY, book);
+        set_pace(data, Pace::Realistic);
+    }
+}
+
+/// The pace the refinery's recipes are at now; None before they are loaded.
+pub fn pace(data: &DataStore) -> Option<Pace> {
+    data.get::<Pace>(PACE_KEY).copied()
+}
+
+/// Make the refinery's recipes anew for `pace`. Nothing without a rock table or a recipe registry.
+pub fn set_pace(data: &mut DataStore, pace: Pace) {
+    let Some(book) = data.get::<RockBook>(BOOK_KEY) else { return };
+    let Some(mut registry) = data.get::<RecipeRegistry>("recipe_registry").cloned() else { return };
+    book.put_in(&mut registry, pace, data.get::<crate::inventory::ItemRegistry>("item_registry"));
+    data.insert("recipe_registry", registry);
+    data.insert(PACE_KEY, pace);
 }
 
 /// A finished recipe as what it really hands over: its whole goods, and a whole one more of anything

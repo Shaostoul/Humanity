@@ -1092,10 +1092,10 @@
             zone: "home",
         ),
         // The first quests' stations and the trading post (2026-10-04, see the catalog), at
-        // the spots home.ron gives its smelter_1, workbench_1 and trading_1.
+        // the spots home.ron gives its refinery_1, workbench_1 and trading_1.
         (
-            id: "smelter_1",
-            machine: "smelter",
+            id: "refinery_1",
+            machine: "refinery",
             room: "room-forge",
             offset: (10.2, 0.0, -3.0),
             rotation: 270.0,

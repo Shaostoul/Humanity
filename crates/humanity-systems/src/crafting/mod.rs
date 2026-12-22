@@ -669,12 +669,10 @@ impl CraftingSystem {
     /// it can: an electric station (one with a power role) needs at least one
     /// of its machines powered. Stations with no power role always can.
     pub fn station_unpowered(world: &hecs::World, machine_type: &str) -> Option<String> {
+        use humanity_core::ecs::components::{MachineType, PowerConsumer, WorksAs};
         let mut electric = false;
-        for (mt, pc) in world
-            .query::<(&humanity_core::ecs::components::MachineType, &humanity_core::ecs::components::PowerConsumer)>()
-            .iter()
-        {
-            if mt.0 == machine_type {
+        for (mt, also, pc) in world.query::<(&MachineType, Option<&WorksAs>, &PowerConsumer)>().iter() {
+            if mt.serves(also, machine_type) {
                 if pc.enabled {
                     return None;
                 }
@@ -696,14 +694,14 @@ impl CraftingSystem {
         machine_type: &str,
         frame: Option<&crate::construction::PlanetSite>,
     ) -> Option<String> {
-        use humanity_core::ecs::components::{MachineType, PowerConsumer, StationLoad};
+        use humanity_core::ecs::components::{MachineType, PowerConsumer, StationLoad, WorksAs};
         use crate::construction::{site::in_frame, PlanetSite};
         let (mut electric, mut off_grid) = (false, false);
-        for (mt, pc, load, site) in world
-            .query::<(&MachineType, Option<&PowerConsumer>, Option<&StationLoad>, Option<&PlanetSite>)>()
+        for (mt, also, pc, load, site) in world
+            .query::<(&MachineType, Option<&WorksAs>, Option<&PowerConsumer>, Option<&StationLoad>, Option<&PlanetSite>)>()
             .iter()
         {
-            if mt.0 != machine_type || !in_frame(site, frame) {
+            if !mt.serves(also, machine_type) || !in_frame(site, frame) {
                 continue;
             }
             match pc {
@@ -1740,16 +1738,16 @@ impl System for CraftingSystem {
             .map(|c| c.machine_id.as_ref().and_then(|id| machines_by_id.get(id)).copied().unwrap_or(c.crafter))
             .collect();
         let mut claimed: std::collections::HashSet<String> = std::collections::HashSet::new();
-        for (e, (mt, load, pc)) in world.query_mut::<(hecs::Entity, (
+        for (e, (mt, also, load, pc)) in world.query_mut::<(hecs::Entity, (
             &humanity_core::ecs::components::MachineType,
+            Option<&humanity_core::ecs::components::WorksAs>,
             &humanity_core::ecs::components::StationLoad,
             &mut humanity_core::ecs::components::PowerConsumer,
         ))>() {
             // A station with a craft on it keeps its working demand even while
             // shed (2026-09-26): dropping it would let the station switch back
             // on, un-hold the craft, and shed again, every other tick.
-            let busy = busy_machines.contains(&e)
-                || (busy_types.contains(&mt.0) && claimed.insert(mt.0.clone()));
+            let busy = busy_machines.contains(&e) || busy_types.iter().any(|t| mt.serves(also, t) && claimed.insert(t.clone()));
             pc.draw_watts = if busy { load.active_watts } else { load.idle_watts };
         }
 

@@ -1229,6 +1229,18 @@ pub struct MachineInstanceId(pub String);
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct MachineType(pub String);
 
+impl MachineType {
+    /// Is this machine the station `station`: by its own type, or by one it works as besides?
+    pub fn serves(&self, also: Option<&WorksAs>, station: &str) -> bool {
+        self.0 == station || also.is_some_and(|w| w.0.iter().any(|s| s == station))
+    }
+}
+
+/// The other stations a machine works as (its `works_as` in data/machines/*.ron, 2026-12-22): the
+/// refinery melts what a smelter does, so a recipe made at a smelter can be made at it.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct WorksAs(pub Vec<String>);
+
 /// A work station's two power draws (2026-09-26): `active_watts` while a
 /// craft runs at it, `idle_watts` otherwise. The crafting system sets the
 /// station's `PowerConsumer::draw_watts` from these every tick.

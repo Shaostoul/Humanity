@@ -49,8 +49,8 @@
             words: "mining.rock.carbonaceous",
             item: "rock_carbon_g",
             density_t_m3: 1.33,
-            recipe: ("refine_carbon", "Refine Carbonaceous Rock"),
-            light: Some(("refine_carbon_light", "Refine Carbonaceous Rock and Its Light Metals")),
+            recipe: ("refine_carbon", "Refine Carbon-Rich Rock"),
+            light: Some(("refine_carbon_light", "Refine Carbon-Rich Rock and Its Light Metals")),
             holds: {
                 "H": 11500.0, "C": 23200.0, "N": 1120.0, "O": 424100.0, "Na": 4000.0, "Mg": 119000.0, "Al": 11400.0,
                 "Si": 132000.0, "P": 980.0, "S": 30000.0, "Cl": 470.0, "K": 410.0, "Ca": 12000.0, "Ti": 610.0,

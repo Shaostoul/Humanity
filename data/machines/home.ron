@@ -1100,8 +1100,8 @@
             zone: "home",
         ),
         (
-            id: "smelter_1",
-            machine: "smelter",
+            id: "refinery_1",
+            machine: "refinery",
             room: "room-forge",
             offset: (10.2, 0.0, -3.0),
             rotation: 270.0,
