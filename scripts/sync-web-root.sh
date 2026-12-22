@@ -83,6 +83,8 @@ rm -f "$DST/pages/settings-icons.js"
 rm -f "$DST/play.html" "$DST/pages/play-app.js" "$DST/data/play_example.json"
 # Retired 2026-07-30: three catalogs merged into data/external/catalog.json.
 rm -f "$DST/data/resources.json" "$DST/data/resources/catalog.json" "$DST/data/tools/catalog.json"
+# Ops draws the admin map itself since 2026-12-21 (ops-app.js).
+rm -f "$DST/pages/ops-admin-map.js"
 
 # Standalone pages: HTML flattened to the root (the site's URLs are
 # /profile.html style), their JS under pages/.
