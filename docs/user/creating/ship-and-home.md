@@ -218,7 +218,9 @@ switch on). The three files that decide how your ship is built and drawn, `gen_r
 
 - **An order**, one small file per size in `data/ship/orders/`: `size` (homes per ring, or a
   radius in metres), `rings_per_car`, `cars`, `shape` (a `Drum` with flat end caps, or a `Band`
-  with a ribbed glass roof), `gravity_g`, `shield` (the water riding each ring, a still shell, or
+  with a ribbed glass roof, whose `runs` says which way its vaults run: `Round(streets_per_vault:
+  3)`, round the ring over every third street, which the steel ship has, or `Along(blocks_per_vault:
+  1)`, along the ring one block wide), `gravity_g`, `shield` (the water riding each ring, a still shell, or
   `Bare`: no water on the rings, which the steel ship has),
   `hull_material`, `head` (a locomotive at the front, or `None`: the front left open, which the
   steel ship has) and `tail` (`Disc`: a still disc past the last ring, which the steel ship has, or
@@ -447,8 +449,12 @@ on the Maps page's **Compare ships** view. Its sections:
 - `stack`: what lies under the grass: `deck_m` (soil and the deck), `underside_m` (the open space
   under the homes, 13 m, a proposal), `floor_zone_m` (the tanks over the hull) and `hangar_m` (how
   long each hangar under the homes is along the ship, 55 m: one under each pair of facing homes,
-  0 for one open hall). `underside_lane_m` (19 m) is the width of the freight lanes in the strips
-  between the hangars, under the homes' backs.
+  0 for one open hall).
+- `trams`: the tram lines along the big rings, under the floor. `from_radius_m` (1,000 m): rings this
+  wide and wider have them. `every_cross_paths` (3): a line under every third cross path, Main
+  Street's first; 0 for no tram. `stop_every_pairs` (4): each line stops under the middle of the ring
+  and every fourth pair of rows outward. `width_m` (5.9 m): a line's two tracks. A public stair
+  stands over each stop: the kind in `shared_cells` that says `at_tram_stops: true`.
 - `hull_materials`: what a hull can be made of, each with the stress it is allowed to take
   (`working_mpa`) and its weight (`density_kg_m3`). An order picks one by its `id`.
 - `structure`: the steel that holds the ship together, the glass roof's included (below).
@@ -461,30 +467,59 @@ on the Maps page's **Compare ships** view. Its sections:
   `hull_materials`); `skirt_m` (120 m) is how far the disc's skirt of water reaches back over the
   last ring; `collar_m` (120 m) is how wide the collar of water over each gap between two rings is;
   `collar_past_floor_m` (45 m) is how far out from the floor the skirts and collars sit.
-- `hubs`, `loads`, `rail`, `power`, `air` and `locomotive`: the still hub at the middle, the weights
-  the hull carries, the rail lines along the big rings, the power and heat, the air, and the engine
+- `hubs`, `loads`, `power`, `air` and `locomotive`: the still hub at the middle, the weights
+  the hull carries, the power and heat, the air, and the engine
   car at the front. Their comments say what each number is.
 
 **The glass roof's steel** (in `structure`). The steel ship you live in, and the big colony ships,
-have a glass roof of long arched vaults side by side, one over each block of plots. Its steel:
+have a glass roof of long arched vaults side by side. Which way they run is the order's `runs`
+(above): on the steel ship each vault runs round the ring, arching along it from one valley to the
+next over every third street (222 m), so its ribs run toward the ship's open ends; set
+`Along(blocks_per_vault: 1)` instead and each vault runs along the ring, arching round over one
+block of plots, its ribs crossing the view of the ends. Either way the steel is the same:
 
-- `roof_rib_every_m` (2): how far apart the ribs are along the ship. A rib is an arch over every
-  vault, on the outside of the glass.
-- `roof_rib_width_m` (0.4) and `roof_rib_depth_m` (0.9): a rib's size, along the ship and away from
-  the glass.
-- `roof_panes_m` (0.06): how far the ribs stand off the glass (the two panes hang under them).
+- `roof_rib_every_m` (2): how far apart the ribs are: along the ship where the vaults run along
+  it, round the ring where they run round. A rib is a round steel bar arching over every vault, on
+  the outside of the glass, and each pane of glass spans the gap between two ribs, so this is also
+  how wide each pane is.
+- `roof_rib_diameter_m` (0.38): how thick each rib is. With the air in, the roof pulls on its ribs,
+  and a rib too thin for the pull is refused: Compare ships says so, with the thickness it needs.
+- `roof_panes_m` (0.06): how far the ribs stand off the glass (the panes hang under them).
+- `roof_pressure_panes` (2), `roof_pane_thickness_of_span` (0.06), `roof_other_panes_m` (0.03) and
+  `glass_density_kg_m3` (2500): the glass. Each pane is a stack: two pressure panes, either able to
+  hold the air alone, each 6% as thick as the gap it spans (12 cm across 2 m), and 3 cm more of
+  debris and scratch panes. They set how much the roof weighs, not how it looks.
+- `roof_steel` (`"steel_s690ql"`): the ribs' and deep arches' steel, one of `hull_materials`.
 - `gutter_width_m` (2) and `gutter_depth_m` (1): the box beam over each valley, where two vaults
-  meet.
+  meet. Where the vaults run round the ring, a gutter rings the ship over every third street, and
+  the end vaults' gutters are the tops of the ring's end walls.
 - `roof_column_every_m` (21) and `roof_column_width_m` (2): how far apart the square columns are,
-  standing on the floor under each gutter, and how wide each is.
-- `roof_t_m2_of_floor` is the roof's weight for the ship's sums, not part of its look.
+  standing on the floor under each gutter, and how wide each is: on the cross paths where the
+  vaults run along the ring, in every third street where they run round it (a 2 m column in a 6 m
+  street).
+- `roof_column_clear_m` (`[(17.5, 32.5)]`): where the vaults run round the ring, the stretches of
+  every home's street, in metres round from the start of its plot, that no column stands in: its
+  car berth (17.5 to 29) and its gate's walk (29.5 to 32.5). The columns then stand evenly round,
+  as near `roof_column_every_m` apart as keeps every one out of them: on the steel ship every
+  28.5 m, eight between two cross paths. Add a stretch and they move to clear it too; empty the
+  list and they stand every 21 m, some of them in a home's parking.
+- `roof_arch_width_m` (1), `roof_arch_depth_m` (3) and `roof_arch_wall_m` (0.04): the deep arch
+  over each pair of columns, a steel box that holds the roof up when the air is out (before a ring
+  is filled, or after a breach). A placeholder size until the ship's structure is worked out.
 
-What you will see: from your plot, look up. Through the glass the dark ribs cross the roof every 2
-metres, the gutters run along the valleys, and the columns stand on the floor under them. Make
-`roof_rib_width_m` 1.2 and the ribs are three times as thick; make `roof_column_every_m`
-42 and about half the columns are gone. If you change `roof_rib_every_m`, change the glass's panel
+The roof's weight in the ship's sums comes from these: the glass, the ribs and the deep arches
+(about 1.24 tonnes a square metre of roof as shipped).
+
+What you will see: from your plot, look up. Through the glass the dark ribs run along the ship
+every 2 metres, with clear glass between them, a gutter rings the ship over every third street, the
+columns stand in those streets under it, and a deep arch runs along the roof over each column. Turn
+the vaults to run along the ring (on the Maps page, or `runs` in the order) and the ribs cross the
+roof instead, the gutters run along the ship over the cross paths and the columns stand on those. Make
+`roof_rib_diameter_m` 0.76 and the ribs are twice as thick; make `roof_column_every_m` 42 and the
+columns and deep arches stand about twice as far apart. Make `roof_rib_diameter_m` 0.2 and Compare ships refuses
+the steel ship: its ribs would break. If you change `roof_rib_every_m`, change the glass's panel
 size in `looks.ron` to match (the second number of `glass_laminated`'s `size_m`, 2.0), or the
-glass's frame lines no longer sit under the ribs.
+dark lines in the glass no longer sit under the ribs.
 
 **`drums.ron`: which ship stands in the world, and how it is drawn**
 
@@ -497,20 +532,21 @@ glass's frame lines no longer sit under the ribs.
   away. `split_px` (1.5) is how far a patch may stray from the true curve, in pixels on your screen,
   before it splits into smaller ones: smaller is smoother and costs more. `max_leaves` is the most
   patches drawn in a frame, and `build_ms` the time a frame may spend making them.
-  `member_side_per_width` (256) is for the roof's steel: a patch draws its ribs, gutters and columns
-  once each of its sides is at most this many times their width (a 0.3 m rib's patches are 77 m).
+  `member_side_per_width` (256) is for the roof's steel: a patch draws its ribs, gutters, columns and
+  deep arches once each of its sides is at most this many times their width (a 0.38 m rib's patches
+  are 97 m).
   Most people leave `patches` alone.
 - `members`: the parts drawn as steel members at their real sizes, by their role:
-  `["roof_ribs", "gutters", "roof_columns"]`. Take one out and that part is not drawn at all. Each
-  member is drawn once it is about `split_px` pixels wide on your screen (a 0.3 m rib within about
-  230 m of you); farther off, the glass's own frame lines stand in for the ribs. You can add a part
-  the ship lays out as bars or posts, such as `"spokes"`; a ring of members, such as the hoop ribs,
-  cannot be drawn this way yet, and any other part named here is drawn as it always is.
+  `["roof_ribs", "gutters", "roof_columns", "roof_arches"]`. Take one out and that part is not drawn
+  at all. Each member is drawn once it is about `split_px` pixels wide on your screen (a 0.38 m rib
+  within about 300 m of you); farther off, the glass's own dark lines stand in for the ribs. You can add a part
+  the ship lays out as bars, posts or rings round it, such as `"spokes"` or the hoop ribs
+  (`"hoop_ribs"`), and any other part named here is drawn as it always is.
 - `materials`: what each part is made of, by its `role` (the app's words name each role, under
   `ship_gen.parts` in `data/i18n/en.json`). `material` is a row of `looks.ron`, or `"hull"` for the
   order's own hull material; `thickness_m`, `skin` and `shows` can be left out (the file's header
   says what each does). The roof's steel is `(role: "roof_ribs", material: "dark_bronze_steel")`,
-  and the same for `gutters` and `roof_columns`: point one at another material, such as
+  and the same for `gutters`, `roof_columns` and `roof_arches`: point one at another material, such as
   `"steel_panel"`, and it is drawn as that.
 - `other_material`: what every part not listed in `materials` is made of.
 
@@ -530,18 +566,30 @@ materials look draws; the zone colours come from `zone_kinds.ron` instead. The f
 - `roughness`: 0 is a mirror, 1 is chalk. `metallic`: 0 painted, 1 bare metal; left out, 0.
   `variation`: 0 to 1, how much the colour wanders from plate to plate. Each must be 0 to 1.
 - `size_m`: a plate's or panel's size, round the ship and along it, in metres (for `Mottle`, the
-  biggest patch and 0). Each must divide 3,000 evenly (0.5, 1, 2, 2.5, 3, 4, 5, 6, 10, 12 and so
-  on), or a seam shows every 3 km (the file's header has the whole rule).
-- `line_mm`: the seams' or frames' width, in millimetres (under 1000).
-- `alpha`: 0 to 1, how much light a pane stops; below 1 it is see-through (the roof's glass is
-  0.2). Left out, 1: solid.
+  biggest patch and 0), in whole centimetres up to 167.76. Each must divide 3,000 evenly (0.5, 1,
+  2, 2.5, 3, 4, 5, 6, 10, 12 and so on), or a seam shows every 3 km (the file's header has the
+  whole rule).
+- `line_mm`: the seams' or frames' widths, in millimetres (each under 1000), the same two ways as
+  `size_m`: first the lines between the plates round the ship, then the lines between them along
+  it, for example `(12, 12)`. The roof's glass is `(20, 400)`: thin seams where two panes meet, and
+  a wide dark line under each rib.
+- `alpha`: 0 to 1, how much light a pane stops looking straight through it; below 1 it is
+  see-through (the roof's glass is 0.05). Left out, 1: solid.
+- `surfaces` and `coated`: for glass, how many glass faces a look through it crosses, and whether
+  they carry a coating that cuts reflections. Real glass passes less light the more slantwise you
+  look through it, because each face reflects more; the roof's glass is `surfaces: 4, coated: true`
+  (its panes bonded into one block plus a separate outer pane, every face coated), so looking
+  toward the ship's open end low over the homes you still see through it. Make it `surfaces: 8,
+  coated: false` and low views turn to a mirror-like grey. Left out, 0: the same at every angle.
 
 The roof's steel is the row `dark_bronze_steel` (`pattern: Smooth`, `colour: (46, 42, 38)`,
 `roughness: 0.5`): dark, as the frames of glasshouses are, so the roof never turns into a bright
 sheet that hides the view out. To paint the ribs, gutters and columns red, change its colour to
 `(180, 40, 30)` and save: about a second later the roof's steel is red. The glass is
-`glass_laminated`: panes 0.5 m round by 2 m along, `size_m: (0.5, 2.0)`, in 60 mm frames of the
-same dark bronze (its `second` colour). Two rows
+`glass_laminated`: panes 3 m round by 2 m along, `size_m: (3.0, 2.0)`, a thin 20 mm seam where two
+meet and a 400 mm dark line under each rib, in the same dark bronze (its `second` colour). Where
+the vaults run round the ring the same numbers are read along first, so the dark lines still lie
+under the ribs. Two rows
 for one material are refused like any other mistake.
 
 The gardens on the ring stand on these looks too. A garden plan's `ground` (Part 2b above) names a

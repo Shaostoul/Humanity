@@ -75,12 +75,16 @@ pub struct Look {
     #[serde(default)]
     pub metallic: f32,
     /// Metres: a plate's or panel's size (round the surface, along it); for Mottle the biggest
-    /// patches' size and 0. Each should divide 3,000 m (`UV_WRAP_M`), or a seam shows every 3 km.
+    /// patches' size and 0. Each should divide 3,000 m (`UV_WRAP_M`), or a seam shows every 3 km;
+    /// each is whole centimetres, at most `MAX_SIZE_M`.
     #[serde(default)]
     pub size_m: (f64, f64),
-    /// The lines' width, millimetres (a weld seam, a pane's frame).
+    /// The lines' widths, millimetres, under 1,000 (a weld seam, a pane's frame), the same two ways
+    /// as `size_m`: the lines that part the plates round the surface (each running along it), then
+    /// the lines that part them along it (each running round). Each line is centred on its
+    /// multiple of the size, where the roof's ribs stand.
     #[serde(default)]
-    pub line_mm: u32,
+    pub line_mm: (u32, u32),
     /// How much plate to plate or patch to patch the colour and roughness wander, 0 to 1.
     #[serde(default)]
     pub variation: f32,
@@ -88,22 +92,38 @@ pub struct Look {
     /// (glass), drawn with the scene's other glass, its lines (the frames) solid. Left out: 1.
     #[serde(default = "solid")]
     pub alpha: f32,
+    /// For a see-through look, the air-glass surfaces a line of sight through it crosses, under 100:
+    /// each reflects more of the light the more slantwise it is seen, so the view through passes
+    /// less near grazing (master plan 1.21). 0, or left out: `alpha` alone, the same at every angle.
+    #[serde(default)]
+    pub surfaces: u32,
+    /// Whether those surfaces carry a wide-angle graded coating (master plan 1.21), its index rising
+    /// from 1.05 at the air to the glass's 1.46: a surface then reflects 2% at 20 degrees up where
+    /// bare glass reflects 16%.
+    #[serde(default)]
+    pub coated: bool,
 }
 
 fn solid() -> f32 {
     1.0
 }
 
+/// The biggest size a look packs whole, metres: 16,777 cm, times 1,000, plus 999 mm stays under 2^24.
+pub const MAX_SIZE_M: f64 = 167.76;
+
 impl Look {
     /// The shader's `material.params2` for this look (material type 29): x the pattern's code times
-    /// 1,000 plus the line width in millimetres plus 0.9 times the variation (its fraction); y and z
-    /// the sizes; w the second colour as one 24-bit sRGB number (an f32 holds every integer to
-    /// 2^24 exactly).
+    /// 1,000, plus the glass's surfaces times 10 and 1 if they are coated, plus 0.9 times the
+    /// variation (its fraction); y and z each way's size in centimetres times 1,000 plus that way's
+    /// line width in millimetres; w the second colour as one 24-bit sRGB number. An f32 holds every
+    /// integer to 2^24 exactly, so a size up to `MAX_SIZE_M` packs whole.
     pub fn shader_params2(&self) -> [f32; 4] {
         let second = self.second.unwrap_or(self.colour);
         let packed = (second.0 as u32) << 16 | (second.1 as u32) << 8 | second.2 as u32;
-        let x = self.pattern.code() as f32 * 1000.0 + self.line_mm.min(999) as f32 + 0.9 * self.variation.clamp(0.0, 1.0);
-        [x, self.size_m.0 as f32, self.size_m.1 as f32, packed as f32]
+        let glass = self.surfaces.min(99) * 10 + self.coated as u32;
+        let x = self.pattern.code() as f32 * 1000.0 + glass as f32 + 0.9 * self.variation.clamp(0.0, 1.0);
+        let way = |size: f64, line: u32| ((size * 100.0).round() as u32 * 1000 + line.min(999)) as f32;
+        [x, way(self.size_m.0, self.line_mm.0), way(self.size_m.1, self.line_mm.1), packed as f32]
     }
 }
 
@@ -128,8 +148,15 @@ impl ShipLooks {
             if !(0.0..=1.0).contains(&look.roughness) || !(0.0..=1.0).contains(&look.metallic) || !(0.0..=1.0).contains(&look.variation) {
                 return Err(format!("{LOOKS_FILE}: {name}'s roughness, metallic and variation must each be 0 to 1"));
             }
-            if look.line_mm > 999 {
-                return Err(format!("{LOOKS_FILE}: {name}'s line_mm must be under 1000"));
+            if look.line_mm.0 > 999 || look.line_mm.1 > 999 {
+                return Err(format!("{LOOKS_FILE}: {name}'s line_mm must each be under 1000"));
+            }
+            if look.surfaces > 99 {
+                return Err(format!("{LOOKS_FILE}: {name}'s surfaces must be under 100"));
+            }
+            let whole_cm = |s: f64| (s * 100.0 - (s * 100.0).round()).abs() < 1e-6 && (0.0..=MAX_SIZE_M).contains(&s);
+            if !whole_cm(look.size_m.0) || !whole_cm(look.size_m.1) {
+                return Err(format!("{LOOKS_FILE}: {name}'s size_m must each be whole centimetres, 0 to {MAX_SIZE_M} m"));
             }
             let needs = match look.pattern {
                 Pattern::Plates | Pattern::Grid => look.size_m.0 > 0.0 && look.size_m.1 > 0.0,
@@ -209,7 +236,7 @@ mod tests {
     }
 
     /// The shader reads back what was packed, as `90-fragment-main.wgsl` unpacks it: the pattern,
-    /// the line width, the variation and the second colour.
+    /// the variation, each way's size and line width, and the second colour.
     #[test]
     fn ship_looks_pack_as_the_shader_reads() {
         let look = Look {
@@ -219,20 +246,31 @@ mod tests {
             second: Some((201, 17, 254)),
             roughness: 0.5,
             metallic: 0.0,
-            size_m: (12.0, 2.5),
-            line_mm: 12,
+            size_m: (MAX_SIZE_M, 2.5),
+            line_mm: (999, 400),
             variation: 0.35,
             alpha: 1.0,
+            surfaces: 4,
+            coated: true,
         };
         let p = look.shader_params2();
         let code = (p[0] / 1000.0).floor();
-        let line = (p[0] - code * 1000.0).floor();
         let variation = (p[0] - p[0].floor()) / 0.9;
-        assert_eq!((code, line), (1.0, 12.0));
+        assert_eq!(code, 1.0);
+        // The glass's surfaces and coating, as the shader takes them apart (`ship_glass_pass`).
+        let glass = (p[0] - code * 1000.0).floor();
+        assert_eq!(((glass / 10.0).floor(), glass - (glass / 10.0).floor() * 10.0), (4.0, 1.0));
         assert!((variation - 0.35).abs() < 0.002, "{variation}");
+        // Each way as the shader takes it apart, in whole numbers (a float division near 2^24 could
+        // round up into the next centimetre): u32(v) / 1000 centimetres, u32(v) % 1000 millimetres.
+        let way = |v: f32| {
+            let i = v as u32;
+            ((i / 1000) as f64 / 100.0, i % 1000)
+        };
+        assert_eq!(way(p[1]), (167.76, 999), "the biggest size and widest line pack whole");
+        assert_eq!(way(p[2]), (2.5, 400));
         let w = p[3] as u32;
         assert_eq!(((w >> 16) & 255, (w >> 8) & 255, w & 255), (201, 17, 254));
-        assert_eq!((p[1], p[2]), (12.0, 2.5));
     }
 
     /// A broken file is refused with the reason, never half read.
@@ -240,7 +278,13 @@ mod tests {
     fn ship_looks_refuse_what_cannot_be_drawn() {
         let row = |extra: &str| format!("(looks: [(material: \"a\", pattern: Plates, colour: (1, 2, 3), roughness: 0.5, size_m: (2.0, 2.0){extra})], fallback: (pattern: Smooth, colour: (1, 1, 1), roughness: 0.5))");
         assert!(ShipLooks::from_ron(&row("")).is_ok());
-        assert!(ShipLooks::from_ron(&row(", line_mm: 1000")).unwrap_err().contains("line_mm"));
+        assert!(ShipLooks::from_ron(&row(", line_mm: (12, 1000)")).unwrap_err().contains("line_mm"));
+        assert!(ShipLooks::from_ron(&row(", line_mm: (12, 12)")).is_ok());
+        assert!(ShipLooks::from_ron(&row(", surfaces: 100")).unwrap_err().contains("surfaces"));
+        assert!(ShipLooks::from_ron(&row(", alpha: 0.05, surfaces: 4, coated: true")).is_ok());
+        let sized = |size: &str| format!("(looks: [(material: \"a\", pattern: Plates, colour: (1, 2, 3), roughness: 0.5, size_m: {size})], fallback: (pattern: Smooth, colour: (1, 1, 1), roughness: 0.5))");
+        assert!(ShipLooks::from_ron(&sized("(2.005, 2.0)")).unwrap_err().contains("whole centimetres"));
+        assert!(ShipLooks::from_ron(&sized("(200.0, 2.0)")).unwrap_err().contains("whole centimetres"));
         assert!(ShipLooks::from_ron(&row(", variation: 2.0")).unwrap_err().contains("0 to 1"));
         assert!(ShipLooks::from_ron("(looks: [(material: \"a\", pattern: Grid, colour: (1, 2, 3), roughness: 0.5)], fallback: (pattern: Smooth, colour: (1, 1, 1), roughness: 0.5))").unwrap_err().contains("size_m"));
         assert!(ShipLooks::from_ron("(looks: [], fallback: (pattern: Void, colour: (1, 1, 1), roughness: 0.5))").unwrap_err().contains("fallback"));

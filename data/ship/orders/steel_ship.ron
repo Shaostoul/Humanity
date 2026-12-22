@@ -12,9 +12,12 @@
     size: Radius(2286.0),
     rings_per_car: 2,
     cars: 1,
-    // Master plan 3.21.3's ribbed glass roof, one vault a block (226 m and more round the ring
-    // since 1.12's plot), gutters 30 m above the grass, each vault rising 36 m more.
-    shape: Band(roof: Vaults(blocks_per_vault: 1, rise_m: 36.0, spring_m: 30.0)),
+    // Master plan 3.21.3's ribbed glass roof, gutters 30 m above the grass, each vault rising 36 m
+    // more. Its vaults run round the ring, valleys over every third street (222 m apart), so the
+    // roof's bars run toward the open ends (master plan 1.21, question 40, 2026-12-20: "I guess we
+    // can see how it looks this way."). Along(blocks_per_vault: 1) turns them back to run along
+    // the ring, one vault a block round (226 m and more), to compare.
+    shape: Band(roof: Vaults(runs: Round(streets_per_vault: 3), rise_m: 36.0, spring_m: 30.0)),
     gravity_g: 1.0,
     shield: Bare,
     // Master plan 1.13 and 1.14: S690QL at its widest ring, the hull as heavy as what it carries.

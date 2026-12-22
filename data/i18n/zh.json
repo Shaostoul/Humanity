@@ -18170,7 +18170,12 @@
       "tail_none": "敞开",
       "tail_none_hint": "最后一个环舱之后什么都没有：列车的尾端敞开。",
       "true_scale": "真实比例",
-      "true_scale_hint": "所有飞船都按同一比例绘制，方便比较它们的大小。"
+      "true_scale_hint": "所有飞船都按同一比例绘制，方便比较它们的大小。",
+      "vaults_along": "沿飞船方向",
+      "vaults_along_hint": "玻璃屋顶的每道拱顶沿飞船方向延伸，拱的跨度是环绕方向的一个街区，立柱立在横向步道上。屋顶的杆件会横穿朝向环舱敞开两端的视野。",
+      "vaults_round": "绕环舱一周",
+      "vaults_round_hint": "玻璃屋顶的每道拱顶绕环舱一周，拱的跨度是沿飞船方向的三组双排住家，每三条街立一排立柱。屋顶的杆件朝向环舱敞开的两端，所以那边的景色能露出更多。",
+      "vaults_run": "屋顶拱顶的走向"
     },
     "materials": {
       "al_2219_t87": "2219 铝合金",
@@ -18215,8 +18220,8 @@
       "hull": "船体外壁",
       "locomotive_frame": "机车框架",
       "radiators": "散热板",
-      "rail": "沿环舱长度方向的轨道",
       "roof": "玻璃屋顶",
+      "roof_arches": "屋顶深拱",
       "roof_columns": "屋顶立柱",
       "roof_ribs": "屋顶肋",
       "round_paths": "环绕环舱的步道",
@@ -18228,13 +18233,14 @@
       "still_shield_aft": "不旋转的防护层，尾端",
       "still_shield_fore": "不旋转的防护层，前端",
       "stringers": "纵桁",
-      "underside": "下层：升降梯、家用舱和储藏",
-      "underside_lanes": "地板下的货运通道"
+      "tram_lines": "电车线，沿环舱铺设在地板下",
+      "underside": "下层：升降梯、家用舱和储藏"
     },
     "refusals": {
       "hull_cannot_hold_itself": "{{material}} 在这里承受不住自身旋转产生的重量：自身拉力为 {{own}} MPa，超过它能安全承受的 {{working}} MPa。只有在半径不超过 {{widest}} km 的环舱里，它才撑得住自己。",
       "no_end_caps": "这艘飞船的航天器本应停放在端盖里，但带玻璃屋顶的环舱没有端盖。",
       "no_radius": "半径不超过 {{max}} km 的环舱都容不下 {{homes}} 户住家。",
+      "roof_ribs_too_thin": "屋顶肋宽 {{across}} cm，舱内充气后每根要承受 {{mpa}} MPa，超过所用钢材能安全承受的 {{working}} MPa。肋宽至少要 {{needs}} cm。",
       "unknown_material": "这艘飞船要用的船体材料 {{id}} 不在规则文件的清单里。"
     },
     "shared": {
@@ -41636,7 +41642,12 @@
         "tail_none": "8b10ba",
         "tail_none_hint": "4ebe03",
         "true_scale": "67d2f9",
-        "true_scale_hint": "464d1d"
+        "true_scale_hint": "464d1d",
+        "vaults_along": "0cd48f",
+        "vaults_along_hint": "86ad67",
+        "vaults_round": "388802",
+        "vaults_round_hint": "b3287e",
+        "vaults_run": "6d858c"
       },
       "materials": {
         "al_2219_t87": "cccac9",
@@ -41681,8 +41692,8 @@
         "hull": "5bc567",
         "locomotive_frame": "7ba2f8",
         "radiators": "28ba35",
-        "rail": "f8027c",
         "roof": "9997a5",
+        "roof_arches": "c1ef7f",
         "roof_columns": "a69b45",
         "roof_ribs": "c3bbc6",
         "round_paths": "671ffa",
@@ -41694,13 +41705,14 @@
         "still_shield_aft": "d90de9",
         "still_shield_fore": "17e204",
         "stringers": "9bb001",
-        "underside": "cb3767",
-        "underside_lanes": "d696ef"
+        "tram_lines": "6a9379",
+        "underside": "cb3767"
       },
       "refusals": {
         "hull_cannot_hold_itself": "9b7fed",
         "no_end_caps": "8f0040",
         "no_radius": "664dc9",
+        "roof_ribs_too_thin": "f01cae",
         "unknown_material": "d11f0e"
       },
       "shared": {

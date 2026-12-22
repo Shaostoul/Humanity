@@ -9,9 +9,13 @@
 //   rings_per_car  rings come in pairs that spin opposite ways (master plan 3.17.2), so 2.
 //   cars           pairs in a train (Drum 1 is 3).
 //   shape          Drum: flat end caps held like a wheel, the air reaching the axis; or
-//                  Band(roof: Vaults(blocks_per_vault, rise_m, spring_m)): a ribbed glass roof close
-//                  to the floor, its valleys over the cross paths, the ring's ends open (master plan
-//                  3.21).
+//                  Band(roof: Vaults(runs, rise_m, spring_m)): a ribbed glass roof close to the
+//                  floor, the ring's ends open (master plan 3.21), its gutters spring_m above the
+//                  grass and each vault rising rise_m more. runs: Along(blocks_per_vault), each
+//                  vault running along the ring and spanning that many blocks round, its valleys
+//                  over the cross paths; or Round(streets_per_vault), each vault running round
+//                  the ring and spanning along it between valleys over every that-many-th street,
+//                  the columns in those streets (master plan 1.21).
 //   gravity_g      what the floor feels, in g.
 //   shield         OnRing (the water rides each spinning ring), StillShell (a still shell round
 //                  each pair): question 18 of the master plan; or Bare (no water on the rings:

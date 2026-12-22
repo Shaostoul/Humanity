@@ -17818,7 +17818,12 @@
       "tail_none": "Open",
       "tail_none_hint": "Nothing past the last ring: the train's back end is open.",
       "true_scale": "True scale",
-      "true_scale_hint": "Draws every ship to one scale, so you see how big each one is beside the others."
+      "true_scale_hint": "Draws every ship to one scale, so you see how big each one is beside the others.",
+      "vaults_along": "Along the ship",
+      "vaults_along_hint": "Each vault of the glass roof runs along the ring, its arch spanning one block round, with the columns on the cross paths. The roof's bars cross the view toward the ring's open ends.",
+      "vaults_round": "Round the ring",
+      "vaults_round_hint": "Each vault of the glass roof runs round the ring, its arch spanning three row pairs along it, with the columns in every third street. The roof's bars run toward the ring's open ends, so more of the view there comes through.",
+      "vaults_run": "Roof vaults"
     },
     "materials": {
       "al_2219_t87": "Aluminium 2219",
@@ -17863,8 +17868,8 @@
       "hull": "Hull wall",
       "locomotive_frame": "Locomotive frame",
       "radiators": "Radiators",
-      "rail": "Rail along the ring",
       "roof": "Glass roof",
+      "roof_arches": "Deep roof arches",
       "roof_columns": "Roof columns",
       "roof_ribs": "Roof ribs",
       "round_paths": "Paths round the ring",
@@ -17876,13 +17881,14 @@
       "still_shield_aft": "Still shield, back end",
       "still_shield_fore": "Still shield, front end",
       "stringers": "Stringers",
-      "underside": "Underside: lifts, pods and stores",
-      "underside_lanes": "Freight lanes under the floor"
+      "tram_lines": "Tram lines along the ring, under the floor",
+      "underside": "Underside: lifts, pods and stores"
     },
     "refusals": {
       "hull_cannot_hold_itself": "{{material}} cannot carry its own spinning weight here: its own pull is {{own}} MPa, more than the {{working}} MPa it can safely work at. It can hold itself only in rings up to {{widest}} km in radius.",
       "no_end_caps": "This ship's craft are meant to park in its end caps, but a ring with a glass roof has no end caps.",
       "no_radius": "No ring up to {{max}} km in radius holds {{homes}} homes.",
+      "roof_ribs_too_thin": "The roof's ribs, {{across}} cm across, would each carry {{mpa}} MPa with the air in, more than the {{working}} MPa their steel can safely work at. They need to be at least {{needs}} cm across.",
       "unknown_material": "This ship asks for a hull material, {{id}}, that the rules file does not list."
     },
     "shared": {

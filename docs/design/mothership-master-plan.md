@@ -2695,6 +2695,11 @@ have larger windows?" The arithmetic is the band roof research's
     instead of 0.72, about 1,185 to 1,294 TWh instead of 1,051, 34.7 to 37.9 GWh a home instead of
     31 (derived: `rib-view.js`'s +7.4 to 14.8% mass and +10.2 to 20.3% energy a home, with the
     hull following the load, and the spine's 14 Mt and 28 TWh).
+  - **Checked against the generator 2026-12-21:** 0.89 Gt. `rib-view.js` added only the thicker
+    glass; the generator counts the roof whole, the glass, the 38 cm round bars and the deep
+    arches, 1,240 kg a square metre of roof (1.32 t a square metre of floor against the 0.3 t
+    judgement before), and the hull follows it to 55.6 kPa and 722 mm (`ship-generator.md`,
+    section 3).
 
 #### 3.21.4 The shield and the light
 
