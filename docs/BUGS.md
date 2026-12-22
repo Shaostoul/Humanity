@@ -10492,7 +10492,7 @@ he noticed the "2+ hour task".
 
 ## BUG-634: the website's Download page gave a Mac with an Apple chip the Intel program, and steps that no longer open it (FIXED 2026-12-22, found 2026-12-22)
 
-- **Found by**: the four-corners lane, reading the page before moving it into the app's look.
+- **Found by**: the four-corners lane, reading the page before moving it into the app's look. Its old size was also reported by Grok the same day (GitHub issue 97), from the page as it was before this fix.
 - **Seen**: Chrome and Edge on a Mac answer "arm" when asked for the processor, and the page looked for "arm64", so the big button was the Intel zip. Safari and Firefox cannot be asked and always say "Intel", so they got it too. An iPad, which calls itself a Macintosh, was offered a Mac program. The steps said to right-click the program and choose Open, which macOS stopped allowing with Sequoia (macOS 15); `docs/design/platforms.md` had said so since the phone work, and the page did not. It also said the download is about 380 MB (it is 640).
 - **Fix**: `deviceOf` in `web/pages/download-app.js`. A Mac that will not say its chip is offered the Apple file with a second button for an Intel chip, an iPad and a Linux computer with an Arm processor get the website, and the Mac steps go through System Settings, Privacy & Security. Sizes come from the release list, never typed.
 - **Held by**: `scripts/tests/download-web.test.js`, "each kind of device gets its own card"; seen red with the old rule put back.
@@ -10570,3 +10570,8 @@ does something: optical fibre with the fibre machine (ore-to-parts.md rung 4), e
 - **Fix**: `web/pages/how-to-app.js` draws once the words are here, before the lists; if they cannot be read it shows the error alone. The desktop app keeps the words built in.
 - **Held by**: `scripts/tests/how-to-web.test.js`, "until the page's words come it shows none of their names", red on the page as it was. Every other page was listened to the same way (`HOS_SLOW=1500`): none does it.
 - **Found by**: the four corners lane, looking at the live site after its landing.
+
+## BUG-645: the Maps help read as if the website had Guide me (FIXED 2026-12-22, found 2026-12-22)
+
+- **Found by**: Grok (GitHub #98). "On the website the Ship plan has the same" was written about Find and Directions; the sentences about Guide me, a desktop feature, were later put in just before it.
+- **Fix**: the website's sentence stands before Guide me and names what it has, "the same Find box and Directions", and Guide me says "(in the desktop app)". The words are `data/help/topics.json`, which both apps show.

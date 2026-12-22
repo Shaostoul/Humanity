@@ -426,8 +426,6 @@ put right (its Chinese then shows as outdated until it is translated again):
   same sentence is in `src/net/file_offer.rs`, `src/engine/file_transfer.rs` and the spec their tests quote.
 - The Ops page lists `just build`, `dev-desktop` and `build-desktop`, which do not exist, and Tauri.
 - The technical front page: one crate and no workspace, an Ed25519 wallet label, a guardian setup.
-- The download page: 380 MB in one place and 600 in another; opening the app on a Mac by right-click
-  and Open, which macOS no longer offers for an unsigned app (check on the current macOS first).
 - Some lines say "Settings > Security"; the desktop's Settings has no such section.
 - The Accord's closing line ends in a stray ", Michael Boisson" (check how the Accord is versioned
   and hashed before touching it).

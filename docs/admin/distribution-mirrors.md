@@ -375,7 +375,7 @@ The path that gets the most decoupling per unit of effort:
    (data + assets, no binary) and a `data-manifest-<version>.json` with
    per-file size and SHA-256 hash, vouched for by the signed release manifest
    (the per-file Forgejo URLs went on 2026-11-28). Enables file-level
-   delta sync: a 4 KB recipe edit becomes a 4 KB update, not 38 MB.
+   delta sync: a 4 KB recipe edit becomes a 4 KB update, not the whole download.
    (At v0.130.0, 50 torrents of these archives were seeding; step 4 says
    why none serve today.)
 5. **Internet Archive uploads**, manual at first; automated later. Adds
