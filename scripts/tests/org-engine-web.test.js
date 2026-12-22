@@ -50,6 +50,25 @@ test('org-engine.js touches no document or page element at load', () => {
   assert.doesNotMatch(ENGINE, /getElementById|querySelector|createElement|innerHTML|textContent|['"]og-/, 'no element of the Organisations page anywhere in it');
 });
 
+// Seen red 2026-12-22 on the engine as it was: "somebody who signed in while a look was under way":
+// null in place of the key.
+test('BUG-657: a look for the key that began too early never says nobody is signed in', async () => {
+  const x = await deps();
+  const me = who(x, 1);
+  let looks = 0;
+  const late = [];
+  const win = { getPqIdentity: () => { looks++; return new Promise((done) => { late.push(done); }); }, location: { host: 'chat.example' } };
+  const E = loadEngine(win, undefined, {}, win.location);
+  E.start({ importer }); // the page's own first look
+  const [one, two] = [E.me(), E.me()]; // two presses while it is under way
+  late.shift()(null); // it answers what was true when it began
+  await until(() => late.length, 500);
+  if (late.length) late.shift()({ dilithiumPublicHex: me.hex, dilithiumSecret: me.secret });
+  assert.deepEqual([await one, await two].map((m) => m && m.hex), [me.hex, me.hex], 'somebody who signed in while a look was under way');
+  assert.equal((await E.me()).hex, me.hex);
+  assert.equal(looks, 2, 'one look serves everybody who came before it, and a key once found is kept');
+});
+
 // 2. ONE KEEPING TAB, ANY TAB SIGNS (8c.8; X5, BUG-514). Seen red 2026-12-10 with the engine as the
 // Organisations page had it (a tab that does not hold the lock reads and writes nothing, so its
 // change was signed against nothing and kept nowhere): "a change signed in the other tab is sent

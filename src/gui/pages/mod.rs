@@ -113,6 +113,7 @@ pub mod give_made;
 // v0.415.0: resources module removed (retired into the Library, v0.374-375).
 pub mod donate;
 pub mod studio;
+pub mod studio_live;
 pub mod watch;
 /// The Files page (docs/design/files-showcase.md, increment 2, 2026-10-11; the Media page until
 /// 2026-10-19, when the developer's Files page joined it).

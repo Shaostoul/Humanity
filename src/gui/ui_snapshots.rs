@@ -9239,7 +9239,7 @@ fn snapshot_asteroids() -> Vec<GuiAsteroid> {
     data.insert("recipe_registry", humanity_systems::crafting::RecipeRegistry::from_csv(&read("recipes.csv")).unwrap());
     refining::load_into(&mut data, &dir);
     refining::set_pace(&mut data, refining::Pace::Simplified { faster: 60.0 });
-    crate::save_load::asteroid_belt(&dir)
+    refining::asteroid_belt(&dir)
         .iter()
         .map(|a| {
             let (rock, load_makes) = refining::makes_of(&data, &a.kind, 85_000.0).expect("a kind of rock.ron");

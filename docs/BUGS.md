@@ -10081,7 +10081,8 @@ he noticed the "2+ hour task".
 ## BUG-585: from near orbit a straight seam cuts a planet with no imagery: past it the ground is missing and the air shows navy (OPEN, found 2026-12-20)
 
 - **Found**: in the same boots. At 3,000 km over the new Agartha, and at 1,500 km over the old one (the same height in planet radii), one straight edge runs across the view: on the near side the ground in its own colours, on the far side navy with the clouds over it. The same on the old file booted fresh, so it is older than the size change. Not reported by a person.
-- **Suspect, not proven**: a distance limit between the chunked patches and the far whole-sphere mesh. One candidate is `CELESTIAL_SKY_M` (10,000 km) in `crates/humanity-terrain/src/celestial_projection.rs`, the distance past which some passes treat depth as sky: the horizon seen from 3,000 km over the new Agartha is 12,700 km away. A straight edge across a sphere is a plane, which fits a cut by distance from the camera.
+- **Ruled out by the numbers (2026-12-22, read, not booted)**: a fixed distance. The seam stood at the same height in planet radii on both files, and from 1,500 km over the old one (12,742 km radius) the horizon was 6,360 km away, so nothing in view was as far as the 10,000 km blamed below. Whatever cuts it grows with the planet. Agartha does get chunked patches: a planet with no measured heights is given a made-up height map (`src/engine/net_route.rs`), so its ground is drawn by the same patch code as Earth's, without Earth's imagery. Look for something scaled by the radius: which patches are chosen (`select_patches_sticky` in `crates/humanity-terrain/src/planet_chunks.rs`), or how their colours are lit (BUG-584: that ground is black with the air turned off).
+- **First suspect, now ruled out**: a distance limit between the chunked patches and the far whole-sphere mesh. One candidate was `CELESTIAL_SKY_M` (10,000 km) in `crates/humanity-terrain/src/celestial_projection.rs`, the distance past which some passes treat depth as sky: the horizon seen from 3,000 km over the new Agartha is 12,700 km away. A straight edge across a sphere is a plane, which fits a cut by distance from the camera.
 
 ## BUG-586: the chat showed raw word keys while connecting, and its storage card kept them for good (GitHub issue 56) (FIXED 2026-12-20, found 2026-12-20)
 
@@ -10330,13 +10331,15 @@ he noticed the "2+ hour task".
 - **Fix**: inside a git checkout (the nearest folder above holding `.git`, a folder in a clone or a file in a worktree) a file that does not load stays where it is, and the log says so. A player's install folder is no checkout and moves the file aside as before. What the rename protected is now held by the Save itself, everywhere: `save_assembled` refuses to write over a design file that does not load, naming the file and the line, which also covers a file that stopped loading after the game had read it (the rename never did). `docs/design/home-and-ship-structure.md` 2.9.
 - **Held by**: `crates/humanity-ship/src/ship_structure.rs` `bug_615_a_broken_file_in_a_checkout_is_left_where_it_is` (a clone and a worktree in scratch folders, and the repository's own `data/` counted as in a checkout; seen red, 2026-12-20: "the checkout's broken home design was renamed (clone)") and `bug_615_a_save_never_writes_over_a_design_that_does_not_load` (seen red, 2026-12-22, without the check: it answered "Saved your home."). A scratch folder that is no checkout still moves the file aside: `an_unparseable_file_is_quarantined_not_left_to_be_clobbered`.
 
-## BUG-616: the ship's hum is the same everywhere aboard (OPEN, found 2026-12-22)
+## BUG-616: the ship's hum is the same everywhere aboard (FIXED 2026-12-22, found 2026-12-22)
 
 - **Found**: by the pass that split the music design doc, reading `data/audio/hum_sources.ron` against the ship the game generates. Read in the data and the code, not heard in a boot, and not reported by a person.
 - **Cause**: the main drive and the reactor pair are placed by hand at (42, 3, 1215) and (42, 3, 1195), the stern of the hand-made seed ship, whose file (`data/blueprints/ship_structure.ron` (removed)) is gone. They lie about 1.2 km from the home, where nothing stands, so walking toward the real engines makes the hum no louder.
 - **Where the engines are now**: the disc at the train's stern holds the jump reactors (`docs/design/ship-generator.md`, "The disc at the stern"; master plan 1.18).
-- **Fix (planned)**: a source names a part of the generated ship, and its place comes from the ship as it is generated, so the next change to the ship moves the hum with it. A test: the hum is louder beside the drive than at the home, on the shipped order.
-- **In the same change**, comments that still name the removed file: `data/audio/hum_sources.ron`, `data/music/places.ron` (whose zone rules the generated ship also lacks, so rooms and hours alone choose the mood; `docs/design/music.md` section 7) and `crates/humanity-music/src/bed.rs`; and `src/gui/pages/music/queue.rs` says an imported piece's id starts `own:`, where the code writes `own_`.
+- **Fix**: a source names a part of the generated ship (`part` in `data/audio/hum_sources.ron`), and its place comes from the ship as it is generated (`place_hum` in `src/engine/music.rs`, `part_centre` in `crates/humanity-ship/src/ring_plots.rs`), so the next change to the ship moves the hum with it. The drive and the reactor pair both stand at the disc at the stern, about 4.8 km from the home: at home nothing sounds different. A part the ship does not have is silent, and the log names it.
+- **Held by**: `src/engine/music.rs` `bug_616_the_hum_rises_toward_the_ships_own_stern`, on the shipped ship (seen red 2026-12-22 with the sources where they stood: "main_drive at (42.0, 3.0, 1215.0) is behind every place aboard (the last ends at x 660)"). That a source with no place is silent: `crates/humanity-music/src/tests_audio.rs` `the_hum_is_silent_off_ship_and_louder_near_the_drive` (seen red the same day with such a source given the old place: it still sounded, 11.05 where 0 was expected).
+- **In the same change**, comments that named the removed file: `data/audio/hum_sources.ron`, `data/music/places.ron` (whose zone rules the generated ship also lacks, so rooms and hours alone choose the mood; `docs/design/music.md` section 7) and `crates/humanity-music/src/bed.rs`; and `src/gui/pages/music/queue.rs` said an imported piece's id starts `own:`, where the code writes `own_`.
+- **Not checked**: by ear, in the game.
 
 ## BUG-617: the opening quest sent a new player to places that had moved (FIXED 2026-12-22, found 2026-12-22)
 
@@ -10346,58 +10349,69 @@ he noticed the "2+ hour task".
 - **Fix**: the steps say "I > Your home > Garden" and "I > Your home > Mining", the names the page shows, in both quest files.
 - **Held by**: `every_quest_step_names_the_page_its_section_is_on` (`src/engine/crossing_tests/quests_opening.rs`), which looks for each step's section on the page the step names, for every shipped quest.
 
-## BUG-618: the website's Settings says "Identity backed up" when nothing was backed up (OPEN, found 2026-12-21)
+## BUG-618: the website's Settings says "Identity backed up" when nothing was backed up (FIXED 2026-12-22, found 2026-12-21)
 
 - **Found by**: the Chinese translation's second reader, reading what each line promises, then the code.
-- **What shows**: Settings > Security turns its red "Your identity is NOT backed up" into the green "Identity backed up. You have at least one backup method active. Your identity can be recovered if this browser's data is lost." once any one of three marks is in the browser: `hos_vault_v1` (a vault was made, with or without the phrase in it, and it is stored in this same browser), `hos_vault_seed_nudge_dismissed` (set by "Don't show again" on the vault's reminder as well as by Done on the phrase window), or `hos_key_protected`.
+- **What showed**: Settings > Security turned its red "Your identity is NOT backed up" into the green "Identity backed up. You have at least one backup method active. Your identity can be recovered if this browser's data is lost." once any one of three marks was in the browser: `hos_vault_v1` (a vault was made, with or without the phrase in it, and it is stored in this same browser), `hos_vault_seed_nudge_dismissed` (set by "Don't show again" on the vault's reminder as well as by Done on the phrase window), or `hos_key_protected`.
 - **Cause**: `web/pages/settings-app.js` `checkBackupStatus` ("assume backed up"). A person who only waved the reminder away, or only made a vault, is told they are safe; clearing the browser then loses the identity for good.
-- **Fix wanted**: green only for something that outlives the browser and was seen to happen: an encrypted backup file downloaded, or the phrase shown and a few of its words typed back. A vault counts only once it holds the phrase AND was synced or exported. Dismissing a reminder counts for nothing. Check what the desktop app says for the same person.
+- **Fix**: the browser notes what outlives it, for the account it holds (`HosKey.backups`, `web/shared/key-store.js`): a backup file downloaded or restored from, and the 24 words typed in or said to be saved. A vault and a reminder waved away count for nothing, and another account in the same browser starts with nothing noted. Settings' card says which of the two there is and that the page cannot see whether the person still has it. Chat's red "Your identity is not backed up" notice (BUG-621's "Beside it") goes by the same note, so a person with a backup no longer sees it.
+- **Where the words are said to be saved**: a button under them, "I have saved these words", there only while they are shown (`web/shared/phrase-cover.js`, so Settings, Chat and the first-visit guide all have it), and the tour's "I have them on paper". The desktop's twin is its first run's "I wrote them down"; the desktop makes no claim anywhere that the identity is backed up.
+- **Not taken**: typing a few of the words back, as first wanted here. The words say plainly that it is the person's own word, on both apps; a check would be one more step on a screen where people already hurry, and it would prove a copy, not a safe place.
+- **Held by**: `scripts/tests/backed-up-web.test.js`, three tests, each seen red with a part taken out (13 parts in turn, 2026-12-22; what each said is at its test).
 
-## BUG-619: the website's wallet says "Staking transaction submitted!" and sends nothing (OPEN, found 2026-12-21)
+## BUG-619: the website's wallet said "Staking transaction submitted!" and sent nothing (FIXED 2026-12-22, found 2026-12-21)
 
 - **Found by**: the Chinese translation, keying the wallet's words.
-- **What shows**: Wallet > Stake SOL, after its confirm, alerts "Staking transaction submitted! It may take a few minutes to activate." Nothing was sent: no money moves, and no stake ever appears.
-- **Cause**: `web/shared/wallet.js` `stakeSOL` only prepares (its own comment: "Returning the prepared data so the UI can confirm before sending"; `status: 'prepared'`); `web/pages/wallet-app.js` `window.stakeSOL` takes the answer for a sent transaction's hash.
-- **Fix wanted**: say it is not built yet (`wallet.stake_not_built`, as unstaking does) until the transaction is really made, signed and sent; then the words may come back, with its signature shown.
+- **What showed**: Wallet > Stake SOL, after its confirm, alerted "Staking transaction submitted! It may take a few minutes to activate." Nothing was sent: no money moves, and no stake ever appears.
+- **Cause**: `web/shared/wallet.js` `stakeSOL` only prepared (its own comment: "Returning the prepared data so the UI can confirm before sending"; `status: 'prepared'`); `web/pages/wallet-app.js` `window.stakeSOL` took the answer for a sent transaction's hash.
+- **Fix**: the Stake form says at its top that staking from the page is not built yet, that nothing is sent and that no SOL leaves the wallet, and the button says the same. Unstake says its own at once; before, it asked for a three-second hold first. The half-made `stakeSOL` and the words for a sent stake are gone, and the page's introduction no longer offers staking. The words come back with a transaction that is really made, signed and sent, its signature shown.
+- **Held by**: `scripts/tests/wallet-api-web.test.js`, seen red on the old page: a confirm, then `wallet.stake_submitted`, with no transaction.
 
-## BUG-620: the Rules page tells a muted person to message an admin, and the server refuses that message (OPEN, found 2026-12-21)
+## BUG-620: the Rules page tells a muted person to message an admin, and the server refused that message (FIXED 2026-12-22, found 2026-12-21)
 
 - **Found by**: the Chinese translation's back-translation of the Rules page.
-- **What shows**: "If you can still connect (muted, kicked, or a message removed): message an admin directly and ask. You do not need anyone's permission to send that message." (`rules.appeal_connected`). A muted person who does is answered "You are muted and cannot send DMs."
-- **Cause**: `src/relay/handlers/msg_handlers.rs` refuses every direct message from a muted key, with no exception for the server's own admins and moderators.
-- **Fix wanted**: let a muted person write to the server's admins and moderators (rate limited like anyone), so an appeal has a way in; the promise on the page is the right one.
+- **What showed**: "If you can still connect (muted, kicked, or a message removed): message an admin directly and ask. You do not need anyone's permission to send that message." (`rules.appeal_connected`). A muted person who did was answered "You are muted and cannot send DMs."
+- **Cause**: `src/relay/handlers/msg_handlers.rs` refused every direct message from a muted key, with no exception for the server's own admins and moderators.
+- **Fix**: a muted person's messages reach the server's admins and moderators, and nobody else; their own other devices keep a copy. Everything that holds for anyone else still holds: who the admin takes messages from, the day's budget for strangers, the pace of sending. An organisation's automatic notes ("the door") stay refused, since no person reads those. The refusal, the notice of being muted and the Rules page's line on what muting does all say so.
+- **Held by**: `bug_620_a_muted_person_can_still_write_to_the_admins` (`src/relay/handlers/msg_handlers.rs`), seen red with the old refusal, with anyone let through, without the sender's own copy, and through the door an organisation's automatic notes use; `a_muted_sender_cannot_dm` and `mute_and_the_rate_still_hold_door_notes` stand as they were.
 
-## BUG-621: the website's "Protect Key" leaves the key readable without the passphrase (OPEN, found 2026-12-21)
+## BUG-621: the website's "Protect Key" leaves the key readable without the passphrase (FIXED 2026-12-22, found 2026-12-21)
 
-- **Found by**: the second reading of the Chinese translation, which compared the words with the code. Checked by running `web/chat/crypto.js` with a made-up seed: after `wrapAndStoreKey`, `isKeyWrapped()` is true and the seed still reads straight out of `humanity_key_backup`.
+- **Found by**: the second reading of the Chinese translation, which compared the words with the code. Checked by running `web/chat/crypto.js` with a made-up seed: after `wrapAndStoreKey`, `isKeyWrapped()` was true and the seed still read straight out of `humanity_key_backup`.
 - **What showed**: "your private key in localStorage is encrypted with a passphrase. It is safe even if someone accesses your browser storage." and "Protected". Neither was true: anyone who can open the browser's storage (a shared computer, a malicious extension) could take the key, which is the whole account.
-- **Cause**: `doEnableKeyProtection` (`web/chat/chat-profile.js`) calls `wrapAndStoreKey` and never `removeUnwrappedKey`, which has no caller. Removing that copy once is not enough: `getOrCreateIdentity` writes it back on every load, also after an unlock, and IndexedDB keeps an extractable copy of the same key, which is loaded first, so the passphrase is never asked for.
-- **Done so far (2026-12-21)**: the words only. The four lines (`identity.protect.on`, `on_state`, `button_on`, `encrypted`) now say that a copy without the passphrase stays in the browser. Put the stronger words back only with the fix.
-- **Fix wanted**: with a passphrase set, no plain copy anywhere at rest (localStorage and IndexedDB), the passphrase asked once per session, and the pages that read the plain copy moved to the unlocked session key first: `web/shared/pq-relay-auth.js`, `web/pages/tasks-app.js`, `web/pages/add-app.js`, `web/chat/index-preflight.js`. A person whose browser holds only the wrapped key must still be able to get in, so test the unlock before removing anything.
-- **The website's Settings, Security, had two more (words corrected the same day)**: a green "Protected" light under "Passphrase Lock" that turns on when a backup FILE is downloaded (`hos_key_protected`, set in `web/pages/settings-app.js`), and an "Auto-Lock Timer" that is saved (`auto-lock`) and read by nothing. Fix wanted: the light reads `isKeyWrapped()`, and the timer locks the key or goes away.
-- **Beside it**: the red "Your identity is not backed up" notice (`identity.backup.missing_notice`, `web/chat/app.js`) looks at three browser settings, not at whether the phrase was written down or a backup file downloaded, so people with a backup see it too.
+- **Cause**: `doEnableKeyProtection` (`web/chat/chat-profile.js`) called `wrapAndStoreKey` and never `removeUnwrappedKey`, which had no caller. Removing that copy once was not enough: `getOrCreateIdentity` wrote it back on every load, also after an unlock, and IndexedDB kept an extractable copy of the same key, which was loaded first, so the passphrase was never asked for.
+- **Fix**: the website keeps the key in one place, `web/shared/key-store.js`, in one form at a time: readable with no passphrase, only sealed with one (about 550 lines of the older ways left `web/chat/crypto.js`). The sealed copy is written, read back and opened before the readable one goes, and the IndexedDB copy is deleted. The passphrase is asked for once a session, on whichever page needs the key first (all 17 pages that use it load the store); other tabs get it from the open one, and Not now leaves the page as a visitor's. A locked key is never replaced by a new account unless the person chooses that. A passphrase set before this fix was never asked for, so it may be forgotten: such a browser still holds the readable copy, which opens as it did, and Protect Key sets the passphrase anew.
+- **In the same change, Settings, Security**: the light under Passphrase reads whether one is set (it had turned on when a backup file was downloaded), and the auto-lock timer locks the key (it was saved and read by nothing). "Lock now" is new, in Chat's Protect Key window. How it all works: "In a browser", `docs/design/client_side_identity_keys.md`.
+- **Held by**: `scripts/tests/identity-unlock-web.test.js`, nine tests over the real scripts, each seen red with a part taken out (22 parts in turn, 2026-12-22; what each said is at its test).
+- **Known limits**: while the key is open, anything that can run in the site's pages could read it; an account with no passphrase is still kept readable, and Settings says so.
+- **Beside it**: the red "Your identity is not backed up" notice (`identity.backup.missing_notice`, `web/chat/app.js`) looked at three browser settings, not at whether there was a backup; fixed the same day with BUG-618.
 
-## BUG-622: the Studio shows a person's secret stream key to everyone as the stream's title (OPEN, found 2026-12-21)
+## BUG-622: the Studio shows a person's secret stream key to everyone as the stream's title (FIXED 2026-12-22, found 2026-12-21)
 
 - **Found by**: the second reading of the Chinese translation, which compared the words with the code. Read in the code, not run.
 - **What happens**: on the Studio page, choose a platform other than HumanityOS Server (Twitch, say), type its stream key in the box the page then shows, and press Go Live. The app broadcasts the whole window to the HumanityOS server, with the key as the stream's title, which the server shows to everyone. Whoever has a stream key can stream as that person. The page said "Not broadcasting yet" and "do not send anything yet".
 - **Cause**: the stream key box and the stream title box write the same field, `studio.stream_key` (`src/gui/pages/studio.rs`), `pump_live_broadcast` (`src/engine/ipc.rs`) sends that field as `LiveConfig.title`, and nothing on the way looks at `stream_platform`.
 - **Done so far (2026-12-21)**: the words only. The page, its hints and the help topics now say that Go Live always sends to the HumanityOS server, that the whole window is sent, both Studio sides included, and not to type a stream key there. The help had said "rehearsal-only: nothing is actually sent anywhere yet".
-- **Fix wanted**: take the stream key box away until sending to another platform is built (nothing uses it), give the title a field of its own (`stream_title`), and refuse Go Live for a platform that is not built, with a line that says so. A test that sets a key, chooses another platform and asks to go live must find no publisher started.
-- **Beside it**: Pause and AFK only set a mark; the picture keeps going out. That is worth its own look when this is fixed.
+- **Fix**: there is no stream key box until sending to another platform is built, because nothing would use the key. The title has a field of its own (`stream_title`). Go Live with a platform that is not built starts nothing and says so, on the page (`StudioState::go_live`) and again where the broadcast would start (`live_config`, `src/gui/pages/studio_live.rs`, asked by `pump_live_broadcast`).
+- **Held by**: `src/gui/pages/studio_live.rs` `bug_622_a_platform_that_is_not_built_starts_no_broadcast` and `go_live_to_the_server_sends_the_title_as_typed`. The first seen red without the platform check (2026-12-22): "Twitch: nothing is asked for", with a broadcast asked for and live. The key's field and its box are gone, so nothing can mix them up again.
+- **Beside it, still so**: Pause and AFK only set a mark; the picture keeps going out, as their hints say. A pause that stops the picture is worth building.
 
-## BUG-623: Reading Comfort can bring the website's lines closer together (OPEN, found 2026-12-22)
+## BUG-623: Reading Comfort could bring the website's lines closer together (FIXED 2026-12-22, found 2026-12-22)
 
-- **Found**: by the pass that split `docs/design/typography.md`. Read in the code, not measured in a browser.
-- **Cause**: `web/shared/theme.css`, about line 663, forces a line height of 1.5 when Reading Comfort is on. The page's own is 1.6, and a person can choose up to 2.5, so the switch meant to open the text up can close it.
-- **Fix (planned)**: Reading Comfort only ever raises the line height, never below the page's or the person's own choice, with a test in a browser at 1.6 and at 2.5. Check the desktop's Reading Comfort for the same.
+- **Found**: by the pass that split `docs/design/typography.md`. Read in the code.
+- **Cause**: `web/shared/theme.css` forced a line height of 1.5 when Reading Comfort was on. The page's own is 1.6, and a person can choose up to 2.5, so the switch meant to open the text up closed it.
+- **Fix**: the switch draws lines at 1.7 or at the person's own choice, whichever is more. 1.7 is the most any part of the site asks for by itself; the one that asked for more (a list in Chat's first visit) now asks for 1.7. The desktop has no Reading Comfort yet (typography.md, "What is still open").
+- **Held by**: `scripts/tests/reading-comfort-web.test.js`, two tests, each seen red on the old rule and pages. In a browser, on the Rules page (before, then after): the page's own 1.6 became 1.5, now 1.7; a person's 2.5 became 1.5, now stays 2.5; a person's 1.0 became 1.5, now 1.7.
+- **Beside it, not changed**: a person's own line spacing reaches only text with no number of its own. About 130 places on the site set one (mostly 1.5 to 1.65), so at a choice of 2.5 the Rules page's sentences stay at 1.65 unless Reading Comfort is on.
 
-## BUG-624: keys and recovery words meant to be in fixed-width letters are not (OPEN, found 2026-12-22)
+## BUG-624: keys and recovery words meant to be in fixed-width letters were not (FIXED 2026-12-22, found 2026-12-22)
 
 - **Found**: by the same pass. Read in the code, not seen on a screen.
-- **Where**: on the website, the public key in Settings (`web/pages/settings.html`, about line 1414) and your own fingerprint (`web/shared/own-fingerprint.js`, line 43) use `--font-mono`, which no stylesheet defines. On the desktop, the title screen's restore box (`src/gui/pages/title.rs`, about line 810) and the restored-key line (`src/gui/pages/settings.rs`, about line 1164).
+- **Where**: on the website, the public key in Settings (`web/pages/settings.html`, about line 1414) and your own fingerprint (`web/shared/own-fingerprint.js`, line 43) used `--font-mono`, which no stylesheet defined. On the desktop, the title screen's restore box (`src/gui/pages/title.rs`, about line 810) and the restored-key line (`src/gui/pages/settings.rs`, about line 1164).
 - **Why it matters**: these are read letter by letter and compared, where l, I and 1 must look different.
-- **Fix (planned)**: one token for the fixed-width face in `data/gui/theme.ron`, generated into `theme.css` and used in all four places, and a check that every `var(--...)` the website uses is defined.
+- **Fix**: `theme.css` has `--font-mono` (the computer's own fixed-width face, nothing downloaded; written by `scripts/gen-theme-css.js` beside the line height, since the app's face is Hack, chosen where its fonts load, and no number in `theme.ron` drives either). The website's two places draw in it as they already asked to. The app's restore box on the title screen and the line that names the restored key are fixed-width too, as Settings' own box was.
+- **What the check found beside them**: two more names nothing defined, now names the theme has: the words in the 3D viewer's part list and on a voice room's buttons, and a chat window's ground, which stayed dark in the light theme.
+- **Held by**: `scripts/tests/style-names-web.test.js` (every `var(--name)` the website uses is one something defines), seen red on the site as it was, naming three.
 
 ## BUG-625: the Scratch Pad said "Anyone can read this, even without signing up." (FIXED 2026-12-22, found 2026-12-22)
 
@@ -10667,3 +10681,39 @@ does something: optical fibre with the fibre machine (ore-to-parts.md rung 4), e
 - **Cause**: both carried the time they were made (the list in `generated_at`, the archive in every file's date), so a second making is never the same file. All 7,418 files inside were identical. Had the release's manifest been signed in between, its SHA-256 for the list would have stopped matching too.
 - **Fix**: both take the commit's date (`scripts/gen-data-manifest.js`, and `--mtime` with `gzip -n` in build-desktop.yml), so making them again gives the same bytes. `docs/ai/release.md` says how to repair a server copy without taking the downloads offline.
 - **Tests**: `scripts/tests/data-manifest.test.js` and `release-files.test.js`, both seen red against the old lines.
+
+## BUG-657: the website's Organisations could go on saying "Unlock your identity in Chat first" to someone signed in (FIXED 2026-12-22, found 2026-12-22)
+
+- **Found by**: the bug lane, `scripts/tests/forms-look-web.test.js` "a phone holds each page" failing now and then on a busy computer.
+- **Cause**: the organisation engine (`web/shared/org-engine.js` `me()`, for Organisations, Calendar and Chat) looks for the key once and shares a look under way. A press while the page's first look was still running got that look's "nobody", which was true when it began, and nothing drew the page again. BUG-639 was the same fault in Governance.
+- **Fix**: whoever joined a look late and hears "nobody" takes the word of the look after it. One such look serves everybody who waited, and a key once found is kept as before.
+- **Held by**: `scripts/tests/org-engine-web.test.js`, "a look for the key that began too early never says nobody is signed in", seen red on the engine as it was.
+
+## BUG-658: small words that said the wrong thing (FIXED 2026-12-22, found 2026-12-22)
+
+- **Found by**: the orchestrator's list from several reviews; each was checked against the code first.
+- **What was wrong and what it says now**:
+  - What you bought from sell orders was counted under "Left", the open orders' heading, in the app and on the website. It says "How many".
+  - Server Settings said when the policy was last changed in raw milliseconds. It gives the date and time.
+  - The build editor called the same floor "Level 1", "1" and "Storey 2". Every place names it by one rule (`level_name`, crates/humanity-ship/src/levels.rs), whose words now come from en.json.
+  - A server that could not keep a sealed copy told the admin to press "Delete the post"; in the app the button is "Delete post". Both apps and the server say "Delete post".
+  - Five sentences in the app sent people to Settings, Security to unlock. The app has no such section there: it is Settings, Account. (The website has one, and its words keep it.)
+  - `scripts/humanity-smoke-check.sh` looked for the relay's code where it was before v0.90, so that step could only fail. It could not have been passing since.
+  - About 90 lines of comments in `src/gui/mod.rs` described fields that had moved away. The two findings among them (why clouds scatter light many times, and by how much) are beside their fields in `src/gui/areas/world_dev.rs`; the rest is gone.
+- **Held by**: `scripts/tests/market-trades-web.test.js` ("the history of sell orders counts what was bought"), `report-web.test.js` (the button's name), `server-scripts.test.js` (every code file a server script names is in the repo), each seen red; `held_tests.rs` in `src/relay/storage/` (the server's sentences name the button).
+
+## BUG-659: the desktop app did not connect again to someone in a voice room after the connection was lost (FIXED 2026-12-22)
+
+- **Found by**: the bug lane, comparing the two apps: the website dials again, the desktop did nothing. Read in the code, not reported by a person.
+- **Cause**: two parts. When a voice connection closed, the app only took the person off its list of connected people (`src/engine/frame_net.rs`), so the two stayed in the room without hearing each other until one of them left and joined again. And it refused a new offer from someone whose old connection it had not yet noticed was dead, which takes it about 21 seconds, so a website that dialled again after about 10 was turned away.
+- **Fix**: `src/engine/voice_roster.rs` dials again while both are still in the room, one of the two first and the other only if that did not reach it. `src/net/webrtc.rs` lets a new offer take the place of a room's connection that has heard nothing for 7 seconds, and never of one still heard from. docs/design/calls-and-voice-rooms.md section 2.5.
+- **Held by**: `voice_roster.rs` `a_lost_connection_is_made_again_by_one_of_the_two_first`, `only_someone_still_in_the_room_and_not_back_is_dialled_again` and `the_calls_pump_dials_the_lost`; `src/net/webrtc_call_mode_tests.rs` `a_new_offer_takes_the_place_of_a_connection_gone_quiet` (two apps on one computer) and `a_quiet_call_is_not_taken_over`. Twelve parts, each taken out in turn, and each time its own test failed (GitHub, run 51081451740).
+- **Not checked**: two real computers with a network that drops between them.
+
+## BUG-660: voice rooms follow the channel's reading rule (FIXED 2026-12-22)
+
+- **Found by**: the orchestrator, reading the code.
+- **What was wrong**: a channel's voice room, and the list of who is in it, did not go by the rule the channel's messages go by, which is who may read the channel.
+- **Now**: whoever may read a channel may be in its voice room and see who is there, and nobody else. Someone who loses that is taken out of the room and told why. A server has this from v0.1596.0 on, so an older one should be updated.
+- **Fix**: `src/relay/handlers/voice_access.rs`, one rule asked on joining, on each signal in a room, before the call port's credentials, for each socket's own copy of the voice list, and again every two seconds for everyone seated. `read_refusal` in `src/relay/chat_access.rs` holds the words, shared with a signed read. Both apps hang up on whoever has been off the room's list for 15 seconds (`web/chat/chat-voice-rooms.js`, `src/engine/voice_roster.rs`). How it works: `docs/design/chat-access.md` section 8.
+- **Tests**, each seen failing without its part: `src/relay/handlers/voice_access_tests.rs`, `each_person_is_sent_only_the_voice_rooms_they_may_join` in `src/relay/features.rs`, `scripts/tests/voice-room-list-web.test.js`, and those in `src/engine/voice_roster.rs`.

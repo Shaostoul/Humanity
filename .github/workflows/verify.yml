@@ -124,6 +124,12 @@ jobs:
       - name: Every i18n key in Rust code has its words
         run: node scripts/check-held-i18n-keys.js
 
+      # 2026-12-22: twice in one day main looked green with this failing, because only `just lints` ran
+      # it. A file that reaches up the crate stack (docs/design/crate-split.md) compiles today, and
+      # stops the next crate from being cut.
+      - name: No crate reaches up the stack (crate layers)
+        run: node scripts/check-crate-layers.js
+
       # Spline routing rung 0 (2026-11-02): every row of the run catalogs (data/piping) cites a
       # finding the 2026-11-01 findings documents define, or Ours with a reason. The typed loaders' own
       # source tests run in native-tests-linux; this node check is the quick one.

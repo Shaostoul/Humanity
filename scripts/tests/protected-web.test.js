@@ -488,6 +488,7 @@ async function loadChat(opts = {}) {
   run("shared/profile-copy.js"); // as web/chat/index.html loads it (BUG-191)
   run("shared/key-card.js");
   run("shared/strict-json.js");
+  run("shared/key-store.js");
   run("chat/crypto.js");
   // pq.js's request half (signed requests, 2026-11-20), without its noble loader.
   {
@@ -1682,7 +1683,8 @@ function loadSettingsPage(storage, presets) {
     localStorage: storage,
     navigator: { clipboard: { writeText: async () => {} } },
     setTimeout: () => 0,
-    settingsIdentityReady: Promise.resolve(),
+    settingsIdentity: async () => ({}),
+    HosKey: { isProtected: () => false },
     generateMnemonic: async () => { calls.mnemonic++; return PAGE_WORDS.join(" "); },
     exportEncryptedIdentityBackup: async () => { calls.backup++; },
     checkBackupStatus: () => {},

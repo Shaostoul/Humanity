@@ -1732,7 +1732,7 @@ and Delete; the board's list never replaces them. A task note from anyone else i
 neither chat ever shows one as a message. Saved tasks that do not open are kept aside (the
 desktop renames the file to `<name>.unreadable-<seconds>`, the website copies the record to its own
 key), never written over, and the page says so. The website needs the identity Chat keeps in the
-browser (a passphrase-protected one cannot be opened from the Tasks page yet). Each page's kind
+browser (one locked with a passphrase is asked for there as in Chat). Each page's kind
 switch says who can see what it shows.
 - Native: `src/gui/mine_tasks.rs` (records, merge, notes, file), `src/engine/mine_tasks.rs`
   (add, change, delete, flush, the arrival rule), `src/gui/pages/tasks.rs` (the switch,
@@ -2092,8 +2092,9 @@ The wallet's Ed25519 key is derived from the identity seed under its own label (
 Swap tokens via Jupiter aggregator API.
 - Web: `web/shared/wallet.js`
 
-### Staking
-Stake SOL with validators.
+### Staking (shown, not built)
+The website's Wallet page lists a wallet's stakes and the validators. Staking and unstaking from it are
+not built, and the page says so (2026-12-22, BUG-619).
 - Web: `web/shared/wallet.js`
 
 ### NFT Support

@@ -27,6 +27,41 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+
+
+### 2026-12-22, voice rooms: who may be in one, and a lost connection made again (BUG-659, BUG-660)
+
+What a person sees: whoever may read a channel may be in its voice room, and someone who loses that is taken out
+and told why (servers from v0.1596.0 on). In the desktop app, a voice connection lost while both people are still
+in the room is made again by itself, as on the website. Updated in the commits: BUGS.md, chat-access.md,
+blocking-and-safe-mode.md, calls-and-voice-rooms.md. Out of date: nothing known.
+
+### 2026-12-22, eight small things that said the wrong thing (BUG-658)
+
+What a person sees: an order's amount column is headed "How many", in the app and on the website; a server's
+rules say when they were last changed and by whom; the Construction page and the ship's levels name every storey
+the same way; "Delete post" is the button's one name; Settings is pointed to as "Account", the section that is
+there. Updated in the commit: BUGS.md, content-policy.md, hide-and-keep.md. Out of date:
+docs/outreach/dpg-application.md still says "Delete the post".
+
+### 2026-12-22, "Identity backed up" only when it is (BUG-618)
+
+What a person sees: the website's Settings, Security says which backup there is (a file, the 24 words)
+and no longer turns green for a password vault or a reminder waved away; under the shown words stands "I
+have saved these words". Updated in the commit: BUGS.md, unlock-and-recovery-phrase-ui.md. Out of date:
+nothing known.
+
+### 2026-12-22, "A passphrase on the website's key now leaves no readable copy of it" (BUG-621)
+
+What a person sees: after Protect Key in Chat, the website asks for the passphrase once a visit, on
+whichever page needs the key first; Lock now, and Settings, Security's auto-lock timer, lock it again.
+Before, the passphrase was never asked for. Updated in the commit: BUGS.md,
+client_side_identity_keys.md ("In a browser"), cryptography.md, privacy-notice.md, tasks.md,
+unlock-and-recovery-phrase-ui.md, web_client_constraints.md, FEATURES.md's Tasks line. Out of date:
+FEATURES.md has no entry of its own for the passphrase on the website's key (only the desktop's), and
+its upload-window line (search "passphrase-wrapped") describes a case that is gone from the pages that
+load the key store.
+
 ### 2026-12-22, "The ship's surfaces no longer ask every lamp about every pixel" (BUG-631)
 
 What a person sees: the same picture, drawn in about half the time at home on the ship (the graphics card's work a frame, down from 27 to 36 ms to 11 to 19).
@@ -302,6 +337,10 @@ title, in the app too. To update: none found.
 Two of the app's own sentences were false about someone's safety and now say what is true, words only,
 each logged in BUGS.md with the fix wanted: the website's "Protect Key" (a readable copy of the key
 stays in the browser) and the Studio's Go Live (it always sends the whole window to the HumanityOS
+
+Two of the app's own sentences were false about someone's safety, corrected and then fixed (BUGS.md,
+BUG-621 and BUG-622): the website's "Protect Key" (a readable copy of the key stayed in the browser
+until 2026-12-22) and the Studio's Go Live (it always sends the whole window to the HumanityOS
 server; the help topics had called it a rehearsal that sends nothing).
 
 English the translators read closely and think is wrong; each to be checked against the code, then
@@ -324,9 +363,6 @@ put right (its Chinese then shows as outdated until it is translated again):
 - "Messages are end-to-end encrypted" (the protected setup's and the warnings' screens,
   `data/gui/safety_presets.json`, `docs/design/blocking-and-safe-mode.md`) is too broad: direct and
   group messages are, channels are not.
-- `docs/design/privacy-notice.md` and `docs/design/unlock-and-recovery-phrase-ui.md` (section 6): a
-  passphrase does not take the plain copy of the website's key away; see the "Protect Key" entry in
-  BUGS.md.
 - The website's chat, small: `chat.help.group_*` describe commands that now only point at the Groups
   tab; `chat.controls.people_detail` names sections the list does not have;
   `chat.controls.account_detail` is a developer's note; the first-run guide's `profile_body` and

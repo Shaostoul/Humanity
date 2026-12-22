@@ -4,6 +4,8 @@
 same evening** (section 9 says what each rung adds and what is built). The background is BUG-223 in `docs/BUGS.md`; the rule that governs is CLAUDE.md's
 2026-10-09 one: "We must protect the users", safe by default, people open up what they want.
 
+**Checked against the code 2026-12-22 (BUG-660, voice rooms):** section 8, "Voice rooms"; `src/relay/handlers/voice_access.rs`, `src/engine/voice_roster.rs`, `web/chat/chat-voice-rooms.js`.
+
 **Checked against the code 2026-12-21 (BUG-613, the desktop's failed read of a room):** section 7, "Opening a room in the chat"; `room_history.rs` `pump`, `draw_failed`.
 
 **Checked against the code 2026-12-20 (BUG-590, the website's opening of a room):** section 7, "Opening a room in the chat"; `web/chat/app.js` `loadHistory`, `web/chat/chat-room-history.js` `roomOpenFailed`.
@@ -287,6 +289,19 @@ holds its private groups' reads too (`src/net/read_wait.rs`).
   goes only to sockets whose rank may read its channel; the search and a thread's replies are
   filtered the same way; the pins and reactions sent at sign-in are #global's only when the
   socket may read it.
+- **Voice rooms (BUG-660, 2026-12-22).** Whoever may read a channel may be in its voice room, while
+  voice is on there and they are not banned: one rule (`handlers/voice_access.rs`), which asks the
+  channel's reading rule where its messages do. It is asked on joining (a refusal says the words of
+  a channel they can't read), on every signal between two people in a room, and before the call
+  port gives a room's credentials; and each socket's voice list names only the channels its person
+  may read. Everyone seated is asked about again every two seconds, so a right lost any way (a role,
+  the channel's level, voice turned off, a name released, a ban) takes them out of the room, and
+  they are told why. The sound runs on connections the two apps hold between them (through the
+  server's forwarder unless they chose Direct), so both apps hang up on whoever has been off the
+  room's list for 15 seconds (a dropped connection signs in again well inside that), leave a room
+  that is no longer on their own list, and say the join again when they are missing from their own
+  room's list. A socket that fell behind and skipped messages is sent the list again. The microphone
+  shows only on a channel you can read.
 - **Posting.** After the slash commands (a command is not a post), the post level, then @everyone
   and @here below Moderator, then for a member below Verified at most one link and no upload
   address or file marker (`chat_access::post_refusal`).
@@ -299,7 +314,7 @@ holds its private groups' reads too (`src/net/read_wait.rs`).
   Members and Moderators and admins.
 - **Cost.** Each line sent to each socket asks the database for its channel's levels (one
   primary-key read on the read pool), and for a channel that is not Anyone the socket's role and
-  name (two more). At 1,000 sockets and 10 lines a second that is 10,000 to 30,000 reads a second
+  name (two more). (A voice list asks the same for each channel with voice on, once a socket.) At 1,000 sockets and 10 lines a second that is 10,000 to 30,000 reads a second
   of a few microseconds each; rung 4 replaces them with an in-memory table rebuilt on every level
   change and obeying the Dev page's "turn off all reuse" switch (CLAUDE.md's no-caches rule).
 

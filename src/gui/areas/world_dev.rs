@@ -278,6 +278,43 @@ impl Default for WorldDevArea {
             cloud_dev_relief_fade: false,
             cloud_dev_deep_rung: false,
             cloud_dev_checker: false,
+            // ── MULTIPLE SCATTERING, ON BY DEFAULT (v0.1331.8) ──
+            //
+            // Built v0.1288 behind this bit and left OFF with the note "stays
+            // off until the interior gate is met by physics": at a close
+            // camera the in-cloud mean reached 58 against a physical target
+            // of 135 or more, so it was judged insufficient FOR THE INTERIOR.
+            //
+            // Nobody then asked what it does from ORBIT, and the answer is
+            // that its absence was a physics violation on the DEFAULT tier.
+            // Measured at approach-2000km-high, noon over the Sahara, with
+            // the terrain in the same frame as the control:
+            //
+            //   off  cloud 120.1  terrain 174.9  ratio 0.69
+            //   on   cloud 187.4  terrain 175.3  ratio 1.07
+            //   Low tier, for reference             ratio 1.08
+            //
+            // Cloud albedo is 0.7 to 0.9 and Sahara sand about 0.35, so a
+            // daylit deck MUST read brighter than the desert under it. It did
+            // not. A single-scattering Beer-Lambert march is dark by
+            // construction, because what makes a real cloud bright is photons
+            // bouncing inside it many times, which is precisely this term.
+            //
+            // It also cut the orbital speckle 1.76 to 1.00 percent with NO
+            // change to any filter, which is what identified that grain as
+            // largely a SYMPTOM of the missing energy rather than a defect of
+            // its own (docs/PRIORITIES.md item 2).
+            //
+            // Cost, from armed GPU timestamps rather than the present-capped
+            // frame time: gpu.cloud_screen 5.78 ms off against 5.76 ms on. It
+            // is free because it is an analytic Eddington two-stream source,
+            // not extra marching.
+            //
+            // The interior gate it was parked for is still NOT met: the close
+            // camera moves 49.9 to 108.3 against that 135+ target. That is a
+            // real improvement and an unfinished one, and its own commit says
+            // why - the modelled deck is optically thinner than a real cumulus
+            // (tau 13 against 27), so the rest is field density work.
             cloud_dev_ms: true,
             cloud_dev_field: false,
             cloud_dev_body_cache: true,
@@ -285,6 +322,21 @@ impl Default for WorldDevArea {
             cloud_dev_light: true,
             cloud_dev_profile_knob: 0,
             cloud_dev_top_bound: false,
+            // 1.8 (was 1.0), operator 2026-09-25: clouds "still kind of gray
+            // while in high orbit". The unit gain was chosen because it matched
+            // the Low tier's cloud-to-terrain ratio (1.07 against 1.08), but the
+            // Low tier is only another path, not a physical reference, so
+            // matching it proved consistency and nothing about brightness. The
+            // physical reference is reflectance: a thick sunlit cloud about 0.8,
+            // desert sand 0.35-0.4, so thick cloud should be roughly twice the
+            // sand in linear light, which in this tonemap is about 215-225
+            // against sand near 180 (the 2026-09-25 fidelity review's estimate).
+            // Measured on approach-2000-ms* (Sahara, 2000 km, noon, High), thick
+            // cloud p50 / p90 against sand 181: gain 1.0 199 / 219, 1.6 213 /
+            // 226, 1.8 223 / 232, 2.2 221 / 232 (the ms arms leave the cloud
+            // clock free, so sweeps differ slightly). 1.8 sits in the target;
+            // at 2.2 the surface texture starts to wash out, and at 55 km
+            // (deck-55-oblique-ms18) 1.8 keeps the cauliflower texture intact.
             cloud_dev_ms_gain: 1.8,
             cloud_dev_int_sat: 0.0,
             cloud_dev_res_div: 4,

@@ -39,10 +39,9 @@ use serde::Serialize;
 use crate::crowd_nav::mesh::Footprint;
 use crate::door_points::door_points;
 use crate::machines::MachineHome;
-use crate::drums::Drums;
 use crate::ring_plots::{self, pod_plot};
 use crate::room_types::{zone_words, RoomBounds};
-use crate::ship_gen::{self, GenData, Shape};
+use crate::ship_gen::Shape;
 use crate::ship_structure::{ShipStructure, HOME_POD_ZONE_ID, HOME_ZONE_ID};
 
 /// The ship's own machines, relative to the data dir: the file every household names as its
@@ -202,12 +201,7 @@ pub struct Hangar {
 /// `RingGrid::underside_bands`), placed in the ship's frame the way the world's places are
 /// (`ring_plots::frame`). A plan with no hangars (a `hangar_m` of 0) has none.
 pub fn hangars(data_dir: &Path) -> Result<Vec<Hangar>, String> {
-    let drums = Drums::load(data_dir)?;
-    let data = GenData::load(data_dir)?;
-    let order = &data.orders.iter().find(|(id, _)| *id == drums.world_ship).ok_or_else(|| format!("no order for the world ship '{}'", drums.world_ship))?.1;
-    let plan = ship_gen::generate(&drums.world_ship, order, &data.rules, &data.bow);
-    let shared = ring_plots::SharedPlaces::load(data_dir)?;
-    let frame = ring_plots::frame(&plan, &drums, &data.rules, &shared)?;
+    let (plan, data, frame) = ring_plots::world_plan(data_dir)?;
     let around = data.rules.grid.cell_around_m;
     let mut out = Vec::new();
     for part in &plan.parts {

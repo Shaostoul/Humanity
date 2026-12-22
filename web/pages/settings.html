@@ -1782,9 +1782,8 @@
           <span style="font-size:1.4rem;">✅</span>
           <div>
             <strong style="color:var(--success);font-size:0.95rem;" data-i18n="settings.web.security.backed_up">Identity backed up</strong>
-            <p style="color:var(--text-muted);font-size:0.82rem;margin:var(--space-sm) 0 0;" data-i18n="settings.web.security.backed_up_note">
-              You have at least one backup method active. Your identity can be recovered if this browser's data is lost.
-            </p>
+            <p id="backup-ok-file" style="color:var(--text-muted);font-size:0.82rem;margin:var(--space-sm) 0 0;" data-i18n="settings.web.security.backed_up_file">A backup file was downloaded here, or this account was restored from one. It brings your account back on any device, with its passphrase if it has one. This page cannot see whether you still have the file.</p>
+            <p id="backup-ok-phrase" style="color:var(--text-muted);font-size:0.82rem;margin:var(--space-sm) 0 0;" data-i18n="settings.web.security.backed_up_phrase">You said your 24 words are saved, or typed them in here. They bring your account back on any device. This page cannot see whether you still have them.</p>
           </div>
         </div>
       </div>
@@ -1793,15 +1792,15 @@
         <div class="settings-group hos-card">
         <div class="setting-row">
           <div class="setting-label">
-            <strong data-i18n="settings.web.security.passphrase_lock">Passphrase and backup</strong>
-            <span data-i18n="settings.web.security.passphrase_lock_hint">To set a passphrase for the key in this browser, open Chat, then your account menu, then Protect Key. The light here shows only whether you downloaded an encrypted backup from this page.</span>
+            <strong data-i18n="settings.web.security.passphrase_lock">Passphrase</strong>
+            <span data-i18n="settings.web.security.passphrase_lock_hint">Locks the key in this browser with a passphrase. To set, change or remove it, open Chat, then your account menu, then Protect Key.</span>
           </div>
           <span id="key-protection-status" style="font-size:0.8rem;color:var(--text-muted);"><span data-i18n="settings.web.security.checking">Checking…</span></span>
         </div>
         <div class="setting-row">
           <div class="setting-label">
             <strong data-i18n="settings.web.security.auto_lock">Auto-Lock Timer</strong>
-            <span data-i18n="settings.web.security.auto_lock_hint">This choice is saved but does nothing yet: the key in this browser does not lock itself. On a computer you share, clear this site's data when you leave, once your recovery phrase is written down.</span>
+            <span data-i18n="settings.web.security.auto_lock_hint">With a passphrase set, your key locks after this long without use, and this site's open pages start over. It never locks during a call.</span>
           </div>
           <select class="hos-select" id="pref-auto-lock" data-on-change="savePref()">
             <option value="0" data-i18n="music_page.new_piece_never">Never</option>
@@ -2286,16 +2285,18 @@
   <button class="hos-button primary" id="settings-save" data-on-click="showSaved()"><span id="save-icon"></span> <span data-i18n="settings.web.page.save">Save Settings</span></button>
 </div>
 
-<script src="/shared/phrase-cover.js?v=3"></script>
+<script src="/shared/phrase-cover.js?v=4"></script>
 <script src="/chat/bip39-english.js?v=1"></script>
 <!-- strict-json.js: the strict readers of signed JSON both apps share (BUG-517). -->
 <script src="/shared/strict-json.js?v=2026121301"></script>
-<script src="/chat/crypto.js?v=2026122154"></script>
+<!-- key-store.js: the account's key in this browser, and the passphrase it can be locked with. -->
+<script src="/shared/key-store.js?v=2"></script>
+<script src="/chat/crypto.js?v=2026122241"></script>
 <!-- Dilithium identity bridge for relay REST auth (Inc5c-tail, v0.277.2). -->
 <!-- `pq.js` installs window.pqDeriveIdentity + window.pqSignMessage; -->
 <!-- `pq-relay-auth.js` installs window.getPqSignedAuth used by vault sync. -->
 <script src="/chat/pq.js?v=2026121301"></script>
-<script src="/shared/pq-relay-auth.js?v=20261217"></script>
+<script src="/shared/pq-relay-auth.js?v=2026122240"></script>
 <!-- Your notes and log, sealed, which Export / Import carries as they are (2026-12-18). -->
 <script src="/shared/notes-store.js?v=2026121801"></script>
 <script src="/shared/key-card.js?v=2026122201"></script>
@@ -2313,7 +2314,7 @@
 <script src="/shared/puzzle.js?v=2"></script>
 <script src="/shared/relay-session.js?v=2026122201"></script>
 <script src="/shared/privacy-tiers.js?v=1"></script>
-<script src="/pages/settings-account.js?v=2"></script>
+<script src="/pages/settings-account.js?v=2026122240"></script>
 <script src="/pages/settings-privacy.js?v=20261221"></script>
 <script src="/shared/chat-commands.js?v=1"></script>
 <script src="/shared/defaults.js"></script>
@@ -2324,6 +2325,6 @@
 <!-- Audio & Video > Sound levels (2026-11-06): each notification sound's level, kept in this browser. -->
 <script src="/shared/sound-levels.js?v=2"></script>
 <script src="/shared/widgets.js?v=1"></script>
-<script src="/pages/settings-app.js?v=2026122222"></script>
+<script src="/pages/settings-app.js?v=2026122241"></script>
 </body>
 </html>

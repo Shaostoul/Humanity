@@ -165,7 +165,7 @@ fn a_fresh_server_save_carries_only_the_look() {
     let rocks: Vec<serde_json::Value> =
         world.query::<&AsteroidBody>().iter().map(|a| serde_json::to_value(a).unwrap()).collect();
     let belt: Vec<serde_json::Value> =
-        crate::save_load::asteroid_belt(&data_dir).iter().map(|a| serde_json::to_value(a).unwrap()).collect();
+        humanity_systems::refining::asteroid_belt(&data_dir).iter().map(|a| serde_json::to_value(a).unwrap()).collect();
     assert_eq!(rocks, belt, "the belt's fresh asteroids, not the ones mined down at home");
     assert_eq!(world.get::<&Health>(player).unwrap().current, Health::default().current, "a fresh body");
     let bank: Vec<f32> = world.query::<&Battery>().iter().map(|b| b.charge_wh).collect();

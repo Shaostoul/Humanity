@@ -252,6 +252,7 @@ function loadChat() {
   run("shared/chat-access.js");
   run("shared/chat-commands.js"); // what a typed command is (2026-12-21), as web/chat/index.html loads it before app.js
   run("shared/message-links.js"); // what in a message is a link (2026-12-22), before app.js the same way
+  run("shared/key-store.js");
   run("chat/app.js");
   run("chat/chat-my-name.js"); // who I am here, and what a command does
   run("chat/chat-messages.js");

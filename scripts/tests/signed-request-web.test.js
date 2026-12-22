@@ -122,6 +122,7 @@ test('1. pq.js builds the fixture\'s request bytes and refuses the fixture\'s re
 test('2. the standalone pages\' signer signs the fixture\'s bytes, a new millisecond each time', async () => {
   const c = FIXTURE.requests[0];
   const p = page(c.timestamp, c.audience);
+  vm.runInContext(read('shared/key-store.js'), p.ctx, { filename: 'key-store.js' });
   vm.runInContext(read('shared/pq-relay-auth.js'), p.ctx, { filename: 'pq-relay-auth.js' });
   const a = await p.ctx.getPqSignedAuth(c.purpose);
   const b = await p.ctx.getPqSignedAuth(c.purpose);

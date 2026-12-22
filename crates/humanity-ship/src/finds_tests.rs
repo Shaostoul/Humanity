@@ -1,7 +1,9 @@
 //! Find aboard on the shipped ship (Maps increment 4, rungs 1 and 2; finds.rs).
 
 use super::*;
+use crate::drums::Drums;
 use crate::route::{Goal, Ways};
+use crate::ship_gen::{self, GenData};
 
 fn data() -> std::path::PathBuf {
     std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data")

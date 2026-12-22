@@ -708,61 +708,11 @@
     }
   }
 
-  window.stakeSOL = async function () {
-    var amount = parseFloat(document.getElementById('stake-amount').value);
-    var validatorPubkey = document.getElementById('stake-validator').value;
-
-    if (!amount || amount < 0.01) {
-      return alert(i18n.t('wallet.stake_min'));
-    }
-    if (!validatorPubkey) {
-      return alert(i18n.t('wallet.pick_validator'));
-    }
-
-    if (!confirm(i18n.t('wallet.stake_confirm', { amount: amount }))) return;
-
-    try {
-      var wallet = await getWalletKey();
-      if (!wallet) return alert(i18n.t('wallet.no_signing_key'));
-
-      if (!HosWallet.stakeSOL) {
-        return alert(i18n.t('wallet.stake_not_built'));
-      }
-
-      var txHash = await HosWallet.stakeSOL(amount, validatorPubkey, wallet);
-      alert(i18n.t('wallet.stake_submitted'));
-
-      cachedBalances = null;
-      balanceCacheTime = 0;
-      stakeAccounts = [];
-      loadBalances();
-      loadStakeAccounts();
-    } catch (e) {
-      console.error('Stake failed:', e);
-      alert(i18n.t('wallet.stake_failed', { error: e.message || e }));
-    }
-  };
-
-  window.unstakeSOL = async function (stakeAccountPubkey) {
-    if (!await holdConfirm(i18n.t('wallet.unstake_confirm'), { seconds: 3 })) return;
-
-    try {
-      var wallet = await getWalletKey();
-      if (!wallet) return alert(i18n.t('wallet.no_signing_key'));
-
-      if (!HosWallet.unstakeSOL) {
-        return alert(i18n.t('wallet.unstake_not_built'));
-      }
-
-      await HosWallet.unstakeSOL(stakeAccountPubkey, wallet);
-      alert(i18n.t('wallet.unstake_started'));
-      stakeAccounts = [];
-      loadStakeAccounts();
-    } catch (e) {
-      console.error('Unstake failed:', e);
-      alert(i18n.t('wallet.unstake_failed', { error: e.message || e }));
-    }
-  };
+  // Neither is built: they say so and ask for nothing first, no amount, no confirm and no key
+  // (BUG-619: the page took wallet.js's prepared data for a sent transaction). They stay plain
+  // sentences until a transaction is really made, signed and sent.
+  window.stakeSOL = function () { alert(i18n.t('wallet.stake_not_built')); };
+  window.unstakeSOL = function () { alert(i18n.t('wallet.unstake_not_built')); };
 
   // ── NFTs ──
 
@@ -873,7 +823,7 @@
   // ── The Wallet Key ──
 
   // The wallet's own key ({ privateKey, publicKey, publicKeyHex, address }), which is what
-  // wallet.js sendSOL/sendSPLToken/executeSwap/stakeSOL take. Since 2026-11-19 it is DERIVED
+  // wallet.js sendSOL/sendSPLToken/executeSwap take. Since 2026-11-19 it is DERIVED
   // from the identity seed under its own label (HosWallet.walletKeyFromSeed); before, this
   // returned the identity's own key, whose private half IS the seed, so signing a transfer used
   // the root of the whole account. Made fresh on each call, from the seed, never kept.
@@ -882,49 +832,9 @@
     return seed ? HosWallet.walletKeyFromSeed(seed) : null;
   }
 
-  // The identity's 32-byte seed: the localStorage backup (/shared/pq-relay-auth.js
-  // getPqRecoverySeed, as the Recovery page reads it), or else crypto.js's IndexedDB record
-  // (db 'humanity-keys', store 'identity', key 'primary'), whose key holds the seed as its
-  // PKCS8 private half. Null when neither is readable here (a passphrase-locked identity:
-  // unlock it in Chat).
-  async function identitySeed() {
-    if (typeof window.getPqRecoverySeed === 'function') {
-      var fromBackup = await window.getPqRecoverySeed();
-      if (fromBackup) return fromBackup;
-    }
-    try {
-      var db = await openIdentityDB();
-      if (db.objectStoreNames.contains('identity')) {
-        var tx = db.transaction('identity', 'readonly');
-        var store = tx.objectStore('identity');
-        var result = await promisifyRequest(store.get('primary'));
-        if (result && result.privateKey) {
-          var pkcs8 = new Uint8Array(await crypto.subtle.exportKey('pkcs8', result.privateKey));
-          if (pkcs8.length === 48) return pkcs8.slice(16, 48);
-        }
-      }
-    } catch (e) {
-      console.warn('IndexedDB key access failed:', e);
-    }
-    return null;
-  }
-
-  function openIdentityDB() {
-    return new Promise(function (resolve, reject) {
-      // Open at the CURRENT version with no upgrade handler: this is a
-      // read-only consumer of crypto.js's database, never its creator.
-      var req = indexedDB.open('humanity-keys');
-      req.onsuccess = function () { resolve(req.result); };
-      req.onerror = function () { reject(req.error); };
-    });
-  }
-
-  function promisifyRequest(req) {
-    return new Promise(function (resolve, reject) {
-      req.onsuccess = function () { resolve(req.result); };
-      req.onerror = function () { reject(req.error); };
-    });
-  }
+  // The identity's 32-byte seed (/shared/pq-relay-auth.js getPqRecoverySeed, as the Recovery page
+  // reads it). Null when nobody is signed in in this browser, or with its key left locked.
+  async function identitySeed() { return window.getPqRecoverySeed(); }
 
   // ── Token Helpers ──
 

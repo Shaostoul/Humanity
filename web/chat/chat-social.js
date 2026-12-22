@@ -389,11 +389,11 @@ function promptCreateGroup() {
 
   const t = (key) => i18n.t(key);
   const card = document.createElement('div');
-  card.style.cssText = 'background:var(--bg-elevated,#1b1b1b);color:var(--text-primary,#eee);border:1px solid var(--border,#333);border-radius:10px;max-width:460px;width:92%;padding:20px;box-shadow:0 8px 40px rgba(0,0,0,0.5);';
+  card.style.cssText = 'background:var(--bg-panel);color:var(--text);border:1px solid var(--border,#333);border-radius:10px;max-width:460px;width:92%;padding:20px;box-shadow:0 8px 40px rgba(0,0,0,0.5);';
   card.innerHTML =
     '<h3 style="margin:0 0 12px;font-size:1.05rem;">' + esc(t('chat.groups_web.create')) + '</h3>' +
     '<input id="p2pg-name" type="text" placeholder="' + esc(t('chat.modals.group_name')) + '" autocomplete="off" ' +
-      'style="width:100%;box-sizing:border-box;padding:9px 11px;border-radius:7px;border:1px solid var(--border,#333);background:var(--bg,#111);color:var(--text-primary,#eee);font-size:0.95rem;margin-bottom:16px;">' +
+      'style="width:100%;box-sizing:border-box;padding:9px 11px;border-radius:7px;border:1px solid var(--border,#333);background:var(--bg,#111);color:var(--text);font-size:0.95rem;margin-bottom:16px;">' +
     '<div style="font-weight:600;margin-bottom:8px;font-size:0.85rem;">' + esc(t('chat.modals.history_heading')) + '</div>' +
     _p2pgHistoryOption('private', true, t('chat.modals.history_private'),
       t('chat.groups_web.history_private_body'),

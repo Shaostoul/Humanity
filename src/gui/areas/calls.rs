@@ -64,6 +64,9 @@ pub struct CallsArea {
     /// Connected people who are off the voice room's list, and since when: hung up on when they do
     /// not come back (engine/voice_roster.rs).
     pub voice_off_list: std::collections::HashMap<String, std::time::Instant>,
+    /// People in the voice room whose connection was lost, and when to dial them again
+    /// (engine/voice_roster.rs).
+    pub voice_redial: std::collections::HashMap<String, std::time::Instant>,
     /// Previous "joined to a voice room" state, so lib.rs starts/stops the live
     /// voice session only on the edge. (Phase D, v0.494.)
     pub voice_session_prev: bool,
@@ -119,6 +122,7 @@ impl Default for CallsArea {
             voice_incumbents_captured: false,
             voice_connected_peers: std::collections::HashSet::new(),
             voice_off_list: std::collections::HashMap::new(),
+            voice_redial: std::collections::HashMap::new(),
             voice_session_prev: false,
             call_incoming: None,
             call_active: None,

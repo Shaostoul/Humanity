@@ -157,6 +157,7 @@ function settingsPage(opts) {
   }
   vm.runInContext(slice(app, 'async function togglePushNotifications(', '\n}\n'), b.ctx, { filename: 'settings-app.js#togglePushNotifications' });
   pqRequests(b);
+  vm.runInContext(read('shared/key-store.js'), b.ctx, { filename: 'key-store.js' });
   vm.runInContext(read('shared/pq-relay-auth.js'), b.ctx, { filename: 'pq-relay-auth.js' });
   return b;
 }

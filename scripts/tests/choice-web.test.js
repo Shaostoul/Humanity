@@ -311,6 +311,7 @@ async function loadDevice(opts = {}) {
   run("shared/block.js");
   run("shared/key-card.js");
   run("shared/strict-json.js");
+  run("shared/key-store.js");
   run("chat/crypto.js");
   run("chat/chat-dm-store.js");
   run("chat/chat-key-cards.js");

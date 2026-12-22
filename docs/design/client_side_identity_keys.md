@@ -21,6 +21,37 @@ verify signatures), but parts of the Decision below were never built that way:
   passphrase vault (AES-256-GCM, PBKDF2-SHA-256 at 600,000 rounds), optionally remembered by the
   OS keychain, and the Android app in the Android key store (`docs/reference/cryptography.md`).
 
+## In a browser
+
+*Written with the code, 2026-12-22 (BUG-621): `web/shared/key-store.js`, which every page that uses the
+key loads first; held by `scripts/tests/identity-unlock-web.test.js`.*
+
+The whole account is one 32-byte seed, and the browser keeps it in one form at a time:
+
+- **No passphrase set** (as every account starts): readable, in this browser's storage. Anyone who can
+  open that storage has the account, and Settings, Security says so.
+- **A passphrase set** (Chat, the account menu, Protect Key): only sealed with it. The sealed copy is
+  written, read back and opened before the readable one goes, so a browser whose storage is full loses
+  nothing.
+
+**Unlocking.** The first page that needs the key asks for the passphrase, once. The key then stays open
+in the tab, and other tabs of the site get it from there. It locks again when the last tab is closed;
+after the time chosen in Settings, Security without a touch, a key press or a scroll (30 minutes unless
+another is chosen, or never); and with Lock now. Locking starts every open page over, so nothing made
+from the key is left in them. It never locks during a call, when nobody touches the page.
+
+**What it does and does not protect.** While the key is locked, whoever opens the browser's storage gets
+nothing they can use without the passphrase. While it is open, the seed is readable to anything that can
+run in the site's pages, which is why the site runs no inline script and no script of other sites. A
+closed tab brought back by the browser brings its storage back too, so the carried copy is refused after
+two minutes without a page (unless the browser itself had put the page to sleep), and removed.
+
+**A forgotten passphrase.** Nobody can open the sealed copy. The recovery phrase brings the account back;
+without it, the person can choose a new account, which is a different one, and the sealed copy is left
+where it is. The site never makes a new account by itself in place of a locked one.
+
+An account restored from its phrase or a backup file starts with no passphrase.
+
 ## Context
 Humanity OS needs:
 - offline-first operation
