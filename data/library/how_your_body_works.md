@@ -633,7 +633,7 @@ timescales, and leaves out nearly everything that can go wrong inside one.
   shows only health.
 - **First Aid.** The First Aid ability puts 35 health back at once for 15
   energy and can be used again 10 seconds later, cast with its button on
-  the Profile page or a number key on the HUD (`data/abilities.csv`,
+  the Avatar page, under Skills, or a number key on the HUD (`data/abilities.csv`,
   `crates/humanity-systems/src/abilities.rs`); real first aid restores nothing instantly,
   as [First Aid Until Help Arrives](/library#first-aid-until-help-arrives)
   explains.
@@ -718,8 +718,8 @@ timescales, and leaves out nearly everything that can go wrong inside one.
   game, though in life a high fall into water can kill too
   (`data/medical/falls.ron`, with the sources for each height,
   `crates/humanity-systems/src/falls.rs`).
-- **Medical items.** In the Inventory, a medical item shows a Use
-  button. A Bandage, a Medkit and an Advanced Medkit put back 5, 30 and
+- **Medical items.** In your pack, on the Avatar page, a medical item
+  shows a Use button. A Bandage, a Medkit and an Advanced Medkit put back 5, 30 and
   50 health, stop Bleeding, and clean and cover your wounds, as
   Antiseptic does; Antibiotics end an Infected Wound, and the Antidote
   ends poisoning, though nothing in the game poisons you yet. An item that
@@ -916,7 +916,8 @@ Grouped by what kind of authority each one is. Web pages were read on
 
 ### Inside this project
 
-*Code locations (checked against the code 2026-12-16): code this list places in `src/lib.rs` may
+*Code locations (checked against the code 2026-12-16, and the Avatar page's files
+again 2026-12-21): code this list places in `src/lib.rs` may
 have moved since. That file is now about 1,200 lines, and the frame's work lives in the engine's
 frame stages (`src/engine/frame_*.rs`) and the crates; the generated `docs/ai/code-map.md` says
 where each piece lives now.*
@@ -928,7 +929,7 @@ where each piece lives now.*
   `data/status_effects.csv`; sleep in `crates/humanity-systems/src/sleep.rs`; body heat in
   `crates/humanity-systems/src/body_heat.rs`; raw and spoiled food in
   `data/food_system.ron`.
-- The Inventory readings (`src/gui/pages/inventory.rs`) and the Settings >
+- The Avatar page's readings (`src/gui/pages/inventory.rs`) and the Settings >
   Gameplay controls: Vitals drain, Body heat, Illness and injury, and "Survival bars
   on the HUD" (`src/gui/pages/settings.rs`, `HudVitals` in `src/config.rs`; which
   rows "When low" shows: `vital_rows` in `src/gui/pages/hud.rs`).
@@ -944,8 +945,8 @@ where each piece lives now.*
   the "Start every session from the default home" setting:
   `src/config.rs`.
 - The First Aid ability: `data/abilities.csv`, cast by
-  `crates/humanity-systems/src/abilities.rs` from its button in `src/gui/pages/profile.rs`
-  or the HUD's number keys in `src/lib.rs`.
+  `crates/humanity-systems/src/abilities.rs` from its button in
+  `src/gui/pages/avatar/skills.rs` or the HUD's number keys in `src/lib.rs`.
 - Food Poisoning: its course and tags in `data/status_effects.csv`, the
   water it takes, what each drink puts back while you are ill and what
   you are told in `data/medical/illnesses.ron`, applied each tick in

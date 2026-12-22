@@ -579,7 +579,7 @@ one thing in the garden.
   from your pack. Crafting is the exception to "needs no tools": the
   Craft button still wants the recipe's parts in your backpack or your
   home's storage and its tools in your backpack; it just does not use
-  them up or wear the tools. In Dev, the Avatar page's Crafting section's "Dev: stock all
+  them up or wear the tools. In Dev, the Cheats page's "Stock all
   materials" button fills in every recipe's parts, but not its tools.
   Only the soap bar wears in every mode.
 - **Starting from the default home.** Settings > Gameplay > "Start every

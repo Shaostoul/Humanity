@@ -7,6 +7,7 @@ ban message quoted in step 6, and the `/ban` and `/unban` commands are as this p
 **Again 2026-12-19:** step 1's Federated box and the one Save at the end of the channels table's
 titles (`src/gui/pages/server_settings.rs` `draw_channels_admin`), and the website's own box for
 each channel in its federation panel (`web/pages/server-settings-console.js`, `fed-channels`).
+**Again 2026-12-21:** the earlier posts in step 2 (`src/relay/handlers/federation_history.rs`).
 
 Written 2026-10-22 for the operator's pair, united-humanity.us (called A below) and public.guide
 (B), which already share #global and #announcements. It runs on the live servers the same check
@@ -46,6 +47,14 @@ Do each step in a room both servers share; the first step makes one.
    has a box for each channel, which takes effect as soon as you tick it.)
 2. **A message.** Post in #fed-test on A. It appears in #fed-test on B within a few seconds.
    Post on B: it appears on A.
+   **Earlier posts come too** (both servers on a release from 2026-12-20 or later): each time the link comes
+   up, a server asks the other for the posts of each shared room it does not hold, up to 50 a second.
+   To see it, post in the room on A before you tick Federated in step 1, then restart B
+   (`sudo systemctl restart humanity-relay`): a minute or two later that post is in the room on B,
+   under A's name, and B's journal says `Federation: copied N of <the start of A's key>'s earlier
+   posts in #fed-test`.
+   A server sends only its own posts, only from rooms open to Anyone, and a copy removed on one
+   server is not copied there again.
 3. **An edit.** Edit your message on A. B shows the new words (an app from before this release
    shows them after a reload).
 4. **A delete.** Delete a message on A. It is gone on B.

@@ -4335,7 +4335,7 @@ window.HOS_I18N_EN = {
     "stock_seeds_hint": "Puts a seed of every crop your towers and beds grow into your pack, so planting can be tried right away.",
     "stock_seeds_none": "There are no towers or beds to stock seeds for yet. Enter the world first.",
     "stocking_materials": "Stocking all materials. Open Crafting to use them.",
-    "stocking_seeds": "Stocking seeds. Open Avatar to plant them in its Garden.",
+    "stocking_seeds": "Stocking seeds. Open Your home to plant them in its Garden.",
     "switch": "Cheats on",
     "switch_heading": "The cheats switch",
     "switch_hint": "Turns every cheat on this page on or off at once, and keeps your choice. Turn it off for a clean demo on a game in the Dev mode.",
@@ -7946,7 +7946,7 @@ window.HOS_I18N_EN = {
       "other": "{{n}} growing"
     },
     "crops_none": "Nothing planted",
-    "crops_none_detail": "Nothing is planted at home. Plant seeds in a grow machine in the world, or from the Garden on the Avatar page.",
+    "crops_none_detail": "Nothing is planted at home. Plant seeds in a grow machine in the world, or from the Garden on this page.",
     "crops_ripe": {
       "one": "{{n}} ripe",
       "other": "{{n}} ripe"

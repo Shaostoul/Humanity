@@ -6,7 +6,8 @@ lookup and its limits, is described in [../design/words-i18n.md](../design/words
 widget rules in [../design/ui-system.md](../design/ui-system.md) ("Words", "The glossary on every
 page", "Hints"). **Checked against the code 2026-12-11** (`scripts/i18n-add.js`, `tests/i18n_lint.rs`,
 `tests/terminology_lint.rs`, `tests/emdash_lint.rs`, `scripts/check-doc-links.js`,
-`scripts/build-library.js`, `scripts/check-library-fresh.js`).
+`scripts/build-library.js`, `scripts/check-library-fresh.js`), and the order a web page loads its
+words in **2026-12-21** (`web/shared/i18n.js`, `scripts/tests/i18n-before-page-web.test.js`).
 
 ## Part 1: words in the app
 
@@ -50,6 +51,11 @@ To put a new label, button or message on a page:
    A static web page keeps its English in the markup so it reads without script: after adding words
    for one, run `just i18n` (it rewrites every `data-i18n` element from `en.json`). The test fails while
    the two differ.
+
+   A web page whose own script asks for words (`i18n.t`, `i18n.tn` and the like) loads the words first:
+   `/shared/i18n-en.js`, then `/shared/i18n.js`, as plain scripts (no `async`, no `defer`) before its
+   own. Loaded later, whatever the page has already drawn shows the bare key and keeps it.
+   `scripts/tests/i18n-before-page-web.test.js` fails for a page that gets the order wrong.
 
 4. **Give every control a hint.** Every button, box, list, slider, link and clickable row says what it
    does in one or two short sentences a person new to computers understands ("Starts a new, empty

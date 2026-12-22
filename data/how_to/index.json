@@ -459,6 +459,37 @@
       "steps": 13,
       "hash": "80ebed652e55dc350af8c6e7dc2ea448d1c0e1f99af90cb4e33a65a23d32d489",
       "search": "test the seals on home canned jars find out which of you have sealed what to do with any that did not and how store rest anyone who has just two piece lids by tested recipe day after canning leave cool at room temperature for 12 24 hours take screw bands off press middle each lid finger then let go does every stay down tap bottom teaspoon give clear ringing sound hold jar eye level look across its is curved slightly in fail will seal check jar's rim tiny nicks change if it one put new prepared process again same time refrigerator eat within several days inches about cm space top freeze wash their remove food rinse dry them label date clean dark place springs up when aside choose still coming canner keep or this stored problem see come unsealed while was gives dull tapped treat as our reading from outside cannot tell apart flat bulges also sign spoilage cdc anything else looks smells wrong spoiled taste may botulinum toxin usda warns can be fatal through skin well mouth wear rubber heavy plastic gloves touch goes closed garbage bag trash open leaking made safe throw away first lay sides pot quarts litres more your gloved hands add water gently without splashing until least inch above bring boil 30 minutes wet surface tool openers too clothing touched fresh mix part unscented household bleach parts wipe paper towels apply everything breathe bulging swollen damaged cracked streaks dried shows rising bubbles an unnatural colour spurts liquid foam opened cotton like mould under doubt handle get rid came storage spoon"
+    },
+    {
+      "id": "trade_with_another_player",
+      "file": "humanityos/trade_with_another_player.json",
+      "title": "Trade game items with another player",
+      "summary": "Swap things you carry in the game with someone else, so that nothing changes hands until both of you agree.",
+      "category": "humanityos_start",
+      "top": "humanityos",
+      "audience": "everyone",
+      "realities": [
+        "real"
+      ],
+      "apps": [
+        "desktop"
+      ],
+      "time": {
+        "active_min": 5,
+        "waiting_min": 0
+      },
+      "difficulty": 1,
+      "hazard": "none",
+      "review": {
+        "status": "sourced",
+        "checked": "2026-12-21",
+        "person": null
+      },
+      "written_by": "ai",
+      "makes": null,
+      "steps": 11,
+      "hash": "9b1dedb08acbbb66756e1dd317e96bd01b2010ae6df4376e9a7d3265a7c58cd7",
+      "search": "trade game items with another player swap things you carry in the someone else so that nothing changes hands until both of agree two people who play humanityos and want to something from one backpack for other on time person open desktop app connect same server chat click person's name if are not friends yet press add wait them accept or follow back they already their card copy beside key market under paste short message like send request has pressed see your own page trades offer type thing how many then update does read is it what agreed right numbers confirm happens when have say completed left arrived says only requests know was sent become first ask look at settings safety which can still waiting answer were told online carrying anything check pack avatar home's storage take home do change cancel confirmed but moved again confirmation gone offers"
     }
   ],
   "names": {
@@ -515,7 +546,7 @@
     }
   },
   "counts": {
-    "written": 15,
+    "written": 16,
     "planned": 46
   }
 }

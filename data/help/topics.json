@@ -53,6 +53,7 @@
       "body": [
         "<strong>The rooms list</strong> at the side names the server you are on, with its rooms under it. In the desktop app the other servers you have added are listed too, each with its rooms: pressing one of their rooms takes you to that server and opens the room, and a server's cog opens its settings. On a phone, the server's name is at the top of the chat, and the menu there has Switch server.",
         "<strong>Older messages:</strong> scroll up. At the top of a room the app reads the hundred messages before the oldest one shown and puts them above it, keeping your place, until the top says you have reached the start of the room. While a page is on its way the top says so; if one could not be read, press <strong>Try again</strong>.",
+        "<strong>\"Too many requests came from your address at once\"</strong> (on the website) means the server asked this device to wait a moment. Everything that uses your home's internet connection counts together, so the app, a second browser and a phone can reach the limit between them. Nothing is lost: the room loads by itself when the wait is over.",
         "<strong>Shared rooms (the Commons):</strong> in the desktop app, a room that two or more of your servers carry is listed once, under Commons. It shows the posts of the server you are on, newest at the bottom, with the other servers' posts mixed in by time. Scrolling up reads older posts through the server you are on, and the other servers' older posts come in at their time as you go.",
         "Reading a room without joining (the website's read view), press <strong>Show older messages</strong> instead."
       ]
@@ -79,7 +80,7 @@
     "onboarding": {
       "title": "Getting started",
       "body": [
-        "New to HumanityOS? The learn-by-doing chains (First Steps, Water Independence and the rest) walk you through the basics one small step at a time. On the website they are on the <strong>Onboarding</strong> page; in the desktop app they are the Suggested cards at the top of Todo on the Tasks page.",
+        "New to HumanityOS? The learn-by-doing chains (First Steps, Water Independence and the rest) walk you through the basics one small step at a time. They are the Suggested cards at the top of Todo on the <strong>Tasks</strong> page; on the website they are also on the <strong>Onboarding</strong> page.",
         "Tick a step when you have done it. A step's title opens it: what to do, a button to go to the page it names, and, where one is written, its how-to.",
         "Your ticks are kept on this device (in this browser on the website). Nothing about them is sent to a server."
       ]
@@ -248,7 +249,7 @@
       "title": "Notes",
       "body": [
         "Write anything you want to remember: ideas, lists, plans. Press New Note to start one; the list on the left shows your notes, the most recently changed first, with a search above it.",
-        "Your notes are saved as you type, encrypted under your identity, so they open only once your identity is unlocked. In the desktop app they are kept in a file on this computer. On the website they are kept in this browser, and you can also lock a note with a passphrase. The website also has a Log for a dated daily journal.",
+        "Your notes are saved as you type, encrypted under your identity, so they open only once your identity is unlocked. In the desktop app they are kept in a file on this computer. On the website they are kept in this browser, and you can also lock a note with a passphrase of its own: a locked note shows a lock in the list. (The desktop app cannot lock a single note yet.) The website also has a Log for a dated daily journal.",
         "Notes are never copied to a server. On the website they go, still sealed, into the file Settings > Export / Import > Export JSON downloads, and to your other devices when you press Sync in the chat; importing or syncing merges them into the notes this browser keeps."
       ]
     },
@@ -327,7 +328,8 @@
       "title": "Bugs",
       "body": [
         "Found something wrong? Report it here: say what you did, what you expected and what happened instead. The report goes to the server you are on, where the people building HumanityOS read it.",
-        "The page also lists the problems already reported. Look there first: if yours is listed, add your vote to it (on the website) so the worst problems get fixed first."
+        "The page also lists the problems already reported. Look there first: if yours is listed, add your vote to it (on the website) so the worst problems get fixed first.",
+        "If the website says <strong>Something went wrong</strong>, turn on Show Expert Details in Settings, under Page Hints, and do the same thing again: the note then names what failed. Put that line in your report."
       ]
     },
     "menu": {

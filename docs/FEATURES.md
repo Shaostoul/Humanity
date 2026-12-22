@@ -141,6 +141,13 @@ Real-time text chat with channels, threads, and message history.
   messages. The relay's `before` page and `older` cursor (`Storage::load_channel_page`,
   docs/design/chat-access.md section 8); `src/gui/pages/chat/room_history.rs` `read_back`,
   `web/chat/chat-room-history.js` `roomReadBack`, `web/chat/read.js` `loadOlder`.
+- **A room that could not be read says why (website, 2026-12-20, BUG-590):** when the newest messages of
+  a room do not come, the top of the room says so instead of showing an empty room. After "too many
+  requests" it says how long the wait is and reads the room again by itself; after anything else it
+  offers Try again. Switching rooms quickly shows the room opened last, with only its messages and
+  pins, and a post copied from a linked server stands under that server's name. `web/chat/app.js`
+  `loadHistory` and `loadRoomReads`, `web/chat/chat-room-history.js`; test
+  `scripts/tests/room-read-back-web.test.js`.
 - **Who can read and who can post (2026-11-02, docs/design/chat-access.md):** each channel has a
   read level (Anyone, Members, Verified) and a post level (Members, Verified, Moderators and admins),
   enforced by the relay (`src/relay/chat_access.rs`, rules shared in
@@ -1778,23 +1785,21 @@ the listing_messages table is dropped by migration). The relay stores no
 marketplace correspondence.
 - Native: `src/gui/pages/market.rs` (Contact card -> `chat::open_dm_conversation`)
 
-### P2P Trading: both people confirm (part of the Market since 2026-11-27)
+### P2P Trading: both people confirm (on Play's Market since 2026-12-20)
 Direct player-to-player item exchange with dual confirmation. Not escrow: the server holds nobody's
 items (each player's backpack lives in their own game). What guards a trade is that it happens only
 when both people confirm, a changed offer clears both confirmations (`update_trade_items`), and the
 desktop game will not let you confirm items you no longer carry, withdrawing a confirmation whose
-items have left the backpack (`market_trades::tick`). Since 2026-11-27 it is part of the
-Market page, not a page of its own (page audit 2026-11-24, section 5 item 1): your trades in progress
-at the top of the Market, Trade with someone, Make an offer on a listing (a trade request to the
-seller naming the listing, opened by itself when the relay sends it back), the trade box, and the
-finished trades in your trade history. The website's order book (sell orders, `/api/trade/*`) is the
-Market's Sell orders view, and what you bought and sold from it sits in the same history. Buying from
-a sell order only RECORDS the sale (no items and no money move), and the page says so and how to get
+items have left the backpack (`market_trades::tick`). It is on Play's Market (see Play's Market
+below), a page of its own until 2026-11-27 and part of Life's Market until 2026-12-20: your trades in
+progress, Trade with someone, the trade box, and the finished trades in your trade history, with the
+sell orders (`/api/trade/*`) beneath, in both apps. A listing on Life's Market has no Make an offer
+any more: its buyer messages the seller. Buying from a sell order only RECORDS the sale (no items and no money move), and the page says so and how to get
 the items, a trade with the seller (`market.orders.sale_recorded`; 2026-11-28, BUG-421). The web
 page now signs in through `/shared/relay-session.js` for listings and trades alike (BUG-411).
-- Native: `src/gui/pages/market_trades.rs` (the band, the open trade, the offer on a listing, and the
-  relay flow: `tick`, `route_trade_frame`, `settle_completed`), `src/gui/pages/market.rs`
-- Web: `web/pages/market.html`, `web/pages/market-trades.js`, `web/pages/market-app.js`
+- Native: `src/gui/pages/market_trades.rs` (the band, the open trade, and the relay flow: `tick`,
+  `route_trade_frame`, `settle_completed`), `src/gui/pages/game_market.rs`, `game_market/orders.rs`
+- Web: `web/pages/game-market.html`, `web/pages/market-trades.js`, `web/shared/market-session.js`
 - Server: `src/relay/storage/trading.rs`, `src/relay/relay.rs`
 - Tests: `scripts/tests/market-trades-web.test.js`, `src/gui/pages/market_trades_tests.rs`,
   `tests/market_merge_lint.rs` (nothing routes to a Trade page again)
@@ -2501,6 +2506,13 @@ Galaxy to street level zoom on 2D canvas. Galaxy spiral, solar system, planet gl
 ### Shell Navigation
 Color-coded nav groups (red=identity, green=contextual, blue=system) with icon tooltips.
 - Web: `web/shared/shell.js`
+
+### The website's "Something went wrong" note names what failed (2026-12-20, BUG-589)
+When a page's script fails, every web page shows "Something went wrong. Try refreshing." With Show
+Expert Details on in Settings (Page Hints), or on a developer's own computer, the note also names the
+error and the file and line it came from, so a report can quote it.
+- Web: `web/shared/shell.js` (`errorDetailsShown`, the `[error-banner]` lines)
+- Test: `scripts/tests/error-banner-web.test.js`
 
 ### Unfinished-software warning (both apps, 2026-10-30)
 One amber line fixed to the bottom of every page until version 1.0 (rung 1 of
@@ -6918,7 +6930,8 @@ home when it moves to another plot or is put away, saves included.
 - Data: `data/homes/shipped/homestead.ron`, `data/homes/homestead.ron`
 
 ### Economy Automation Phase 2, Stage 3 slice 1: Vehicles Move (v0.680-v0.682)
-The first moving vehicles. The Inventory page's **Vehicles section** lists every
+The first moving vehicles. The **Vehicles section** (on Your home, under Your things, since
+2026-12-20; the Inventory page's until then) lists every
 vehicle standing in the world (name, live distance, status); **Summon** a distant
 one and it drives itself to you -- straight-line travel on game time, yawing to
 face its motion, parking within 4 m ("En route to you..." while moving). Stage 2's

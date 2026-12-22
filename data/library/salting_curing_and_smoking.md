@@ -497,7 +497,7 @@ The game has salt-cured meat, but no curing salt and no smoking.
   `data/creatures.csv`, `data/world/player.ron`). In Creative, and in Dev
   if you choose it, a craft uses up none of its parts and wears no tool
   while the Avatar page's Creative mode switch is on, though the
-  button still waits for them; in Dev, the page's "Dev: stock all
+  button still waits for them; in Dev, the Cheats page's "Stock all
   materials" button fills your backpack with every recipe's parts, Raw
   Mutton and Salt included, but no tools.
 - **No curing salt.** No item contains nitrite. The item list has
@@ -714,8 +714,9 @@ were read on 4 October 2026.
   the Jerky, Dried Meat, Raw Mutton, Raw Fish, Salt and Saltpeter items:
   `data/items.csv`; the Stove in the default home's kitchen:
   `data/machines/home.ron`; the starting kit: `data/world/player.ron`. The
-  Avatar page's Crafting section's checks and its "Dev: stock all materials" button:
-  `src/gui/pages/crafting.rs`; the craft rules and the skill gate from
+  checks in the Avatar page's Crafting section: `src/gui/pages/crafting.rs`;
+  the Cheats page's "Stock all materials" button:
+  `src/gui/pages/cheats.rs`; the craft rules and the skill gate from
   level 2: `crates/humanity-systems/src/crafting/mod.rs`. The unread toxin record:
   `data/chemistry/toxins.csv`. The salting and smoking rows no code reads
   yet: `data/food_system.ron`.

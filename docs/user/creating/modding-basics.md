@@ -4,7 +4,8 @@
 lists are now read again when you save one, or refused with the reason on screen; again 2026-12-19
 (version 0.1593.0): Your home's two files added, the hull file gone with the seed ship; again
 2026-12-19: `gui/your_home.ron`'s graph spans (`src/gui/pages/your_home/layout.rs`) and the
-generated ship's files, which the world draws again when saved (`src/engine/zone_view.rs`).** Start here:
+generated ship's files, which the world draws again when saved (`src/engine/zone_view.rs`); again
+2026-12-21: the files of Play's pages, Avatar, Your home, Colony and Market.** Start here:
 every other guide in this folder assumes what this page explains.
 
 HumanityOS keeps almost everything that makes up its world in plain text files: the items, the
@@ -223,7 +224,10 @@ changed since it last read them. With nothing changed, it reads nothing.
 | `planets/<name>.ron` | a planet's colours, terrain and sea level | [planet.md](planet.md) |
 | `plants_visual.ron` | how the grown plants look | [plant.md](plant.md) |
 | `gui/navigation.json` | the app's top menu | [top-menu.md](top-menu.md) |
-| `gui/your_home.ron` | the Your home page: which widgets show, their order and pictures, the tile and card sizes, each air reading's good range (with its source), and how far back the power, water and air graphs can go | [tuning-numbers.md](tuning-numbers.md) |
+| `gui/avatar.ron` | the Avatar page: which column each section stands in, and in what order (the page's Arrange button writes the same file) | |
+| `gui/colony.json` | the Colony page: which widgets show, their order and pictures, and the card size | |
+| `market/order_currencies.json` | what a sell order on Play's Market can ask for | |
+| `gui/your_home.ron` | the Your home page: which widgets show, their order and pictures, which sections Your things holds, the tile and card sizes, each air reading's good range (with its source), and how far back the power, water and air graphs can go | [tuning-numbers.md](tuning-numbers.md) |
 | `garden/plant_icons.json` | the picture each plant's tile shows on Your home | |
 | `ship/gen_rules.ron`, `ship/drums.ron`, `ship/looks.ron` and the orders in `ship/orders/` | the generated ship's shape and look, drawn again about a second after you save (where the plots and homes stand waits for the next time the world is built) | [ship-and-home.md](ship-and-home.md) |
 | `social/sites.json` | the websites your Profile's links recognise | |

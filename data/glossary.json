@@ -1356,12 +1356,12 @@
     "sell order": {
       "term": "Sell Order",
       "category": "platform",
-      "definition": "A standing offer, on the website's Market page, to sell a number of one kind of game item, such as wood or iron, at a set price for each one, in Credits or SOL. Orders are listed cheapest first, and other players can buy some or all of what is left of one until it runs out or the seller takes it down. For now the server only records each sale and the last price paid; it holds no one's items or money, so nothing changes hands by itself."
+      "definition": "A standing offer, on Play's Market, to sell a number of one kind of game item, such as wood or iron, at a set price for each one, in Credits or SOL. Orders are listed cheapest first, and other players can buy some or all of what is left of one until it runs out or the seller takes it down. For now the server only records each sale and the last price paid; it holds no one's items or money, so nothing changes hands by itself: to get the items, trade with the seller."
     },
     "listing": {
       "term": "Listing",
       "category": "platform",
-      "definition": "One thing offered on the Market page, such as an item, a service or something given away, with a title, a price, up to 5 photos and the seller's reviews. Anyone signed in on that server can publish one, and a buyer either messages the seller privately or makes an offer, which opens a trade with them."
+      "definition": "One real thing offered on the Market page under Life, such as an item, a service or something given away, with a title, a price, up to 5 photos and the seller's reviews. Anyone signed in on that server can publish one, and a buyer messages the seller privately. Game items are traded on Play's Market instead."
     },
     "trust_score": {
       "term": "Trust Score",
@@ -2163,7 +2163,7 @@
     "atm": {
       "term": "atm (Atmosphere)",
       "category": "engineering",
-      "definition": "A unit of air pressure: 1 atm is the ordinary pressure of the air at sea level on Earth, 101,325 pascals. The Ship status page shows your home's air pressure in atm, so a reading near 1.00 is normal Earth air, and the simulation counts air at 0.3 atm or less as not breathable however much oxygen it holds.",
+      "definition": "A unit of air pressure: 1 atm is the ordinary pressure of the air at sea level on Earth, 101,325 pascals. The Your home page shows your home's air pressure in atm, so a reading near 1.00 is normal Earth air, and the simulation counts air at 0.3 atm or less as not breathable however much oxygen it holds.",
       "link": "https://en.wikipedia.org/wiki/Standard_atmosphere_(unit)"
     },
     "kelvin": {
@@ -2895,7 +2895,7 @@
     "ship_reactor": {
       "term": "Ship's Reactor",
       "category": "gaming",
-      "definition": "The mothership's nuclear power plant, which every home aboard is tied to in the default Station-supplied life support mode. Your home uses its own panels and batteries first, the reactor covers whatever is still needed, and power your home makes beyond what its batteries can hold goes back to the ship, both metered on the Home and Ship status pages. In the Realistic mode the tie is off and your home lives on what it makes and stores."
+      "definition": "The mothership's nuclear power plant, which every home aboard is tied to in the default Station-supplied life support mode. Your home uses its own panels and batteries first, the reactor covers whatever is still needed, and power your home makes beyond what its batteries can hold goes back to the ship, both metered on the Home and Colony pages. In the Realistic mode the tie is off and your home lives on what it makes and stores."
     },
     "frontier": {
       "term": "Frontier",

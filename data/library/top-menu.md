@@ -1,6 +1,6 @@
 # Changing the top menu
 
-**Checked against the code 2026-12-14:** `src/gui/navigation.rs` (the reader and its rules),
+**Checked against the code 2026-12-14, and Play's pages again 2026-12-21:** `src/gui/navigation.rs` (the reader and its rules),
 `src/gui/pages/menu/corners.rs` (the four corners), `src/engine/hot_reload_gates.rs` (the live
 reload), `scripts/gen-navigation.js` (the website's copy), and `data/gui/navigation.json` as shipped.
 
@@ -101,7 +101,7 @@ Each of the four parts looks like this (shortened):
   in **Settings**, **Appearance**). Save, and the corners change at once.
 - `buttons_up_to`, at the top of `realms` (4 as it comes): a realm holding this many pages or fewer
   (two or more) has a button for each in its part of the bar, after its corner's word, in the order
-  its groups list them (Play's: Avatar, then Your home). The corner itself still opens the page that
+  its groups list them (Play's: Avatar, Your home, Colony, then Market). The corner itself still opens the page that
   lists them all, as every corner does. With `label_style` set to `diagonal` there is no room in the
   bar, so no buttons. If the window is too narrow for the buttons' names, they show their pictures
   alone. A realm with only one page opens it straight away, whatever the number. Set it to `0` for
