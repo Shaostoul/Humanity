@@ -331,7 +331,7 @@ impl PestData {
         // parse, and then the log says so (embedded_data::note_builtin_copy: a rig
         // refuses a run that served a built-in copy, BUG-133).
         let why = match std::fs::read_to_string(&path) {
-            Ok(text) => match Self::parse(&text) {
+            Ok(text) => match Self::parse(&humanity_core::data_words::text("garden/pests.ron", text)) {
                 Ok(d) => return d,
                 Err(e) => format!("{} does not parse ({e})", path.display()),
             },

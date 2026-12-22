@@ -163,6 +163,12 @@ pub(crate) fn category_color(category: &str) -> Color32 {
     }
 }
 
+/// A listing's category (the English name it carries) as the page shows it; a word the list does
+/// not have shows as it is.
+fn category_shown<'a>(cats: &'a [crate::gui::MarketCategory], carried: &'a str) -> &'a str {
+    cats.iter().find(|c| c.label == carried).map_or(carried, |c| c.shown.as_str())
+}
+
 pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     // Live sync with the connected relay (v0.752, ladder rung 5): first view
     // after connect pulls the live list via listing_browse; the lib.rs WS
@@ -229,19 +235,18 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
 
             let all = t("market.all");
             let mut cat_strs: Vec<&str> = vec![all];
-            cat_strs.extend(state.prefs.market_categories.iter().map(|c| c.label.as_str()));
-            let active_idx = cat_strs.iter().position(|c| {
-                (*c == all && state.market.listing_filter_category.is_empty())
-                    || state.market.listing_filter_category == *c
-            }).unwrap_or(0);
+            cat_strs.extend(state.prefs.market_categories.iter().map(|c| c.shown.as_str()));
+            let active_idx = state.prefs.market_categories.iter()
+                .position(|c| c.label == state.market.listing_filter_category)
+                .map_or(0, |i| i + 1);
             if let Some(new_idx) = with_hint(ui, "market.category_hint", |ui| {
                 widgets::sidebar_nav(ui, theme, &cat_strs, active_idx)
             }) {
-                state.market.listing_filter_category = if new_idx == 0 {
-                    String::new()
-                } else {
-                    cat_strs.get(new_idx).map(|s| s.to_string()).unwrap_or_default()
-                };
+                // 0 is "All"; the rest are the list's own, in its order.
+                state.market.listing_filter_category = new_idx.checked_sub(1)
+                    .and_then(|i| state.prefs.market_categories.get(i))
+                    .map(|c| c.label.clone())
+                    .unwrap_or_default();
             }
         }));
 
@@ -303,7 +308,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                         ui.add_space(theme.spacing_xs);
 
                         // Category badge
-                        widgets::badge(ui, theme, &listing.category, category_color(&listing.category));
+                        widgets::badge(ui, theme, category_shown(&state.prefs.market_categories, &listing.category), category_color(&listing.category));
 
                         ui.add_space(theme.spacing_md);
 
@@ -634,18 +639,16 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                                 .hint("market.form_price_hint");
                         });
                         widgets::form_row(ui, theme, t("market.form_category"), |ui| {
-                            let create_cats: Vec<String> =
-                                state.prefs.market_categories.iter().map(|c| c.label.clone()).collect();
                             egui::ComboBox::from_id_salt("new_listing_category")
-                                .selected_text(if state.market.listing_new_category.is_empty() { t("market.select") } else { &state.market.listing_new_category })
+                                .selected_text(if state.market.listing_new_category.is_empty() { t("market.select") } else { category_shown(&state.prefs.market_categories, &state.market.listing_new_category) })
                                 .show_ui(ui, |ui| {
-                                    for cat in &create_cats {
+                                    for cat in &state.prefs.market_categories {
                                         if ui
-                                            .selectable_label(state.market.listing_new_category == *cat, cat.as_str())
+                                            .selectable_label(state.market.listing_new_category == cat.label, cat.shown.as_str())
                                             .hint("market.category_option_hint")
                                             .clicked()
                                         {
-                                            state.market.listing_new_category = cat.clone();
+                                            state.market.listing_new_category = cat.label.clone();
                                         }
                                     }
                                 })
@@ -773,7 +776,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                                         widgets::card(ui, theme, |ui| {
                                             ui.horizontal(|ui| {
                                                 ui.label(RichText::new(&listing.title).color(theme.text_primary()));
-                                                widgets::badge_sm(ui, theme, &listing.category, category_color(&listing.category));
+                                                widgets::badge_sm(ui, theme, category_shown(&state.prefs.market_categories, &listing.category), category_color(&listing.category));
                                             });
                                             let price = if listing.price.is_empty() { t("market.price_on_request").to_string() } else { listing.price.clone() };
                                             ui.label(RichText::new(price).size(theme.font_size_heading).color(theme.accent()));

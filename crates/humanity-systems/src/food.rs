@@ -607,6 +607,9 @@ pub struct FoodSystem {
     /// the fresh food a spoiling one keeps as, which jars carry a botulism risk, the jar eating one
     /// hands back.
     preserving: crate::preserving::Preserving,
+    /// Where the medical files are, and the language their words were read in (`follow_language`).
+    data_dir: std::path::PathBuf,
+    language: &'static str,
 }
 
 impl FoodSystem {
@@ -689,6 +692,20 @@ impl FoodSystem {
             draws: crate::sim_seed::Stream::new(crate::sim_seed::FOOD),
             cooking,
             preserving,
+            data_dir: data_dir.to_path_buf(),
+            language: humanity_core::data_words::language(),
+        }
+    }
+
+    /// Read the illnesses', wounds' and treatments' words again when the person has chosen another
+    /// language (2026-12-22): their rules are the same files', so nothing about a body changes.
+    fn follow_language(&mut self) {
+        let language = humanity_core::data_words::language();
+        if self.language != language {
+            self.language = language;
+            self.illnesses = crate::illness::Illnesses::load(&self.data_dir);
+            self.treatments = crate::treatment::Treatments::load(&self.data_dir);
+            self.wounds = crate::wounds::Wounds::load(&self.data_dir);
         }
     }
 
@@ -1081,6 +1098,7 @@ impl System for FoodSystem {
         // seconds, as does healing by itself. A fire's heat on the skin counts
         // real seconds, like breath.
         let game_dt = crate::time::scaled_dt(dt, data);
+        self.follow_language();
         // Settings > Gameplay > Illness (BUG-162, systems::illness): how long
         // an illness lasts and how much water it takes.
         let illness_mode = crate::illness::Mode::from_store(data);

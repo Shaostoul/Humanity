@@ -1,0 +1,28 @@
+{
+  "words": {
+    "name/LEO (low)": "近地轨道（LEO）低段",
+    "about/ISS altitude, 90 min period": "国际空间站的高度，周期 90 分钟",
+    "name/LEO (high)": "近地轨道（LEO）高段",
+    "about/Top of LEO band, 130 min period": "近地轨道范围的上限，周期 130 分钟",
+    "name/MEO": "中地球轨道（MEO）",
+    "about/GPS / GNSS satellite belt, 12 h period": "GPS / GNSS 导航卫星所在的轨道带，周期 12 小时",
+    "name/GEO": "地球静止轨道（GEO）",
+    "about/Geostationary, 24 h period, fixed over equator": "相对地球静止，周期 24 小时，固定在赤道上空",
+    "name/HEO": "高地球轨道（HEO）",
+    "about/High Earth orbit, >24 h period": "高地球轨道，周期大于 24 小时",
+    "name/Lunar TLI": "地月转移轨道（TLI）",
+    "about/Trans-lunar injection apoapsis (Moon's orbit)": "地月转移轨道的远地点（月球轨道处）",
+    "name/LMO (low)": "近火轨道（LMO）低段",
+    "about/Low Mars orbit (Mars Reconnaissance Orbiter, etc.)": "近火轨道（火星勘测轨道飞行器等）",
+    "name/areostationary": "火星静止轨道",
+    "about/Mars-stationary, 24.6 h period (sol)": "相对火星静止，周期 24.6 小时（一个火星日）",
+    "name/Low Jovian orbit": "近木轨道",
+    "about/Inside the radiation belts, punishing": "位于辐射带之内，环境极其严酷",
+    "name/Jovo-stationary": "木星静止轨道",
+    "about/Jupiter-stationary, 9.93 h period": "相对木星静止，周期 9.93 小时",
+    "name/Low lunar orbit": "近月轨道",
+    "about/100 km, Apollo command module altitude": "100 km，阿波罗指令舱的高度",
+    "name/NRHO apoapsis": "NRHO 远月点",
+    "about/Near-rectilinear halo orbit, Gateway target": "近直线晕轨道，“门户”（Gateway）月球空间站的目标轨道"
+  }
+}

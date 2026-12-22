@@ -35,15 +35,12 @@ pub struct Cosmetic {
 pub fn load_cosmetics(data_dir: &Path) -> Vec<Cosmetic> {
     let path = data_dir.join("cosmetics").join("cosmetics.csv");
     let text = match std::fs::read_to_string(&path) {
-        Ok(t) => t,
+        Ok(t) => crate::data_words::text("cosmetics/cosmetics.csv", t),
         Err(_) => return Vec::new(),
     };
     let mut out = Vec::new();
-    for (i, line) in text.lines().enumerate() {
-        if i == 0 || line.trim().is_empty() {
-            continue; // header / blank
-        }
-        let f: Vec<&str> = line.split(',').collect();
+    // A row at a time as the csv crate reads it: a name in another language stands in quotes.
+    for f in csv::ReaderBuilder::new().flexible(true).from_reader(text.as_bytes()).records().flatten() {
         if f.len() < 7 {
             continue;
         }

@@ -78,10 +78,22 @@ pub(crate) fn mirror(store: &DataStore, gui: &mut crate::gui::GuiState) {
     // The trading post's list is built from the trade goods and items while empty
     // (engine/frame_settles.rs): emptied here, it is built again from the new registries.
     gui.acting.vendor_goods.clear();
+    // The build menu's list too, from the blueprints.
+    gui.build.blueprints.clear();
     gui.homes.fleet.prices = store
         .get::<humanity_systems::economy::TradeGoodsRegistry>("trade_goods_registry")
         .map(|reg| reg.goods.iter().map(|(id, g)| (id.clone(), f64::from(g.base_value))).collect())
         .unwrap_or_default();
+}
+
+/// Read the garden's own files again (pests, weeds, soil, pollinators), whose names and advice were
+/// read in the language before: they are put in the store once, at start (engine/sim_boot.rs).
+fn garden_words(store: &mut DataStore) {
+    use humanity_systems::farming::{pests, pollination, soil_ph, weeds};
+    store.insert("garden_pests", pests::PestData::load());
+    store.insert("garden_soil_ph", soil_ph::SoilPhData::load());
+    store.insert(weeds::DATA_KEY, weeds::WeedData::load());
+    store.insert(pollination::DATA_KEY, pollination::PollinationData::load());
 }
 
 /// A file's mark: when it was last written and how long it is, or None when it is not there.
@@ -413,6 +425,9 @@ fn conclude(state: &mut EngineState, outcome: Outcome, recipes: Option<Vec<crate
     if let Some(recipes) = recipes {
         state.gui_state.acting.craft_recipes = recipes;
         mirror(&state.data_store, &mut state.gui_state);
+    }
+    if outcome.trigger == Trigger::Language {
+        garden_words(&mut state.data_store);
     }
     let sentence = outcome.sentence();
     match &outcome.result {

@@ -67,7 +67,7 @@ impl TalkBook {
     /// The data folder's talk.ron, else the copy built into the app (logged).
     pub fn current() -> TalkBook {
         let path = humanity_core::storage::data_dir().join("npc").join("talk.ron");
-        match std::fs::read_to_string(&path).map_err(|e| e.to_string()).and_then(|t| TalkBook::parse(&t)) {
+        match std::fs::read_to_string(&path).map_err(|e| e.to_string()).and_then(|t| TalkBook::parse(&humanity_core::data_words::text("npc/talk.ron", t))) {
             Ok(b) => b,
             Err(e) => {
                 humanity_core::embedded_data::note_builtin_copy("npc/talk.ron", format_args!("{} could not be used ({e})", path.display()));
@@ -122,7 +122,7 @@ pub struct CrewRow {
 pub fn crew() -> Vec<CrewRow> {
     let path = humanity_core::storage::data_dir().join("npc").join("crew.ron");
     let parse = |t: &str| humanity_core::data_parse::parse_ron::<Vec<CrewRow>>(t.as_bytes());
-    match std::fs::read_to_string(&path).map_err(|e| e.to_string()).and_then(|t| parse(&t)) {
+    match std::fs::read_to_string(&path).map_err(|e| e.to_string()).and_then(|t| parse(&humanity_core::data_words::text("npc/crew.ron", t))) {
         Ok(c) => c,
         Err(e) => {
             humanity_core::embedded_data::note_builtin_copy("npc/crew.ron", format_args!("{} could not be used ({e})", path.display()));

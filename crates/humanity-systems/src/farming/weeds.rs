@@ -209,7 +209,7 @@ impl WeedData {
     pub fn load() -> Self {
         let path = humanity_core::storage::data_dir().join("garden").join("weeds.ron");
         if let Ok(text) = std::fs::read_to_string(&path) {
-            match Self::parse(&text) {
+            match Self::parse(&humanity_core::data_words::text("garden/weeds.ron", text)) {
                 Ok(d) => return d,
                 Err(e) => log::warn!("[Farming] {} does not parse ({e}); using the shipped copy", path.display()),
             }

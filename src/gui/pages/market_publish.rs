@@ -730,14 +730,14 @@ pub fn draw(
                         .prefs.market_categories
                         .iter()
                         .find(|c| c.id == ps.o_category_id)
-                        .map(|c| c.label.as_str())
+                        .map(|c| c.shown.as_str())
                         .unwrap_or(t("market.select"));
                     egui::ComboBox::from_id_salt("pub_o_cat")
                         .selected_text(selected)
                         .show_ui(ui, |ui| {
                             for c in &state.prefs.market_categories {
                                 if ui
-                                    .selectable_label(ps.o_category_id == c.id, &c.label)
+                                    .selectable_label(ps.o_category_id == c.id, &c.shown)
                                     .on_hover_text(&c.desc)
                                     .clicked()
                                 {

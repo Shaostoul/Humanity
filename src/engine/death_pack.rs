@@ -235,7 +235,7 @@ pub(crate) fn room_words(name: &str) -> String {
 
 /// A body's name ("Earth"), from the solar system's data; its id when it has none.
 fn body_name(id: &str) -> String {
-    humanity_core::cosmos::find_body(id).map_or_else(|| id.to_string(), |b| b.name.clone())
+    humanity_core::cosmos::find_body(id).map_or_else(|| id.to_string(), |b| b.shown.clone())
 }
 
 /// The pack in reach in front of the player, and how many items it holds; None while

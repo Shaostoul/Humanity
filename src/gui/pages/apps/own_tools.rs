@@ -46,7 +46,7 @@ pub fn parse(text: &str) -> Result<Vec<OwnTool>, String> {
 /// there or does not read, so a missing file never stops the app.
 pub fn load(data_dir: &std::path::Path) -> Vec<OwnTool> {
     let path = FILE.iter().fold(data_dir.to_path_buf(), |p, part| p.join(part));
-    match std::fs::read_to_string(&path).map_err(|e| e.to_string()).and_then(|t| parse(&t)) {
+    match std::fs::read_to_string(&path).map_err(|e| e.to_string()).and_then(|t| parse(&humanity_core::data_words::text("gui/humanityos_tools.json", t))) {
         Ok(tools) => tools,
         Err(e) => {
             eprintln!("[apps] HumanityOS's own tools were not read from {}: {e}", path.display());

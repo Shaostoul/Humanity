@@ -15,7 +15,6 @@
 
 use std::borrow::Cow;
 use std::collections::HashMap;
-use std::sync::RwLock;
 
 use crate::i18n::{fingerprint, language};
 
@@ -40,7 +39,7 @@ fn read(file: &str) -> Option<String> {
 
 /// A data file's text in the person's language, by the kind of file it is. The one loader of such
 /// files, `embedded_data::load_data_or_embedded`, calls it between reading a file and parsing it;
-/// only a file read some other way needs a call of its own ([`json`]).
+/// a file read some other way goes through `data_words::text`, which calls it too.
 pub(crate) fn data<'a>(file: &str, english: &'a [u8]) -> Cow<'a, [u8]> {
     match file.rsplit_once('.').map(|(_, kind)| kind) {
         Some("json") => json(file, english),
@@ -100,41 +99,6 @@ fn with_note(laid: &str, english: &str, note: &str) -> String {
     match laid.split_once('\n') {
         Some((title, rest)) if title.starts_with("# ") => format!("{title}\n\n> {note}\n{rest}"),
         _ => format!("> {note}\n\n{laid}"),
-    }
-}
-
-/// Something made from a data file's words, once for each language asked for: read on the first
-/// call after a language is chosen, then kept as long as the app runs, as the words of `i18n.rs`
-/// are, so choosing a language shows it at once and going back costs nothing.
-// reuse: read once per run and language, like the words themselves; nothing in the game changes it.
-pub struct PerLanguage<T: 'static>(RwLock<Vec<(&'static str, &'static T)>>);
-
-impl<T> PerLanguage<T> {
-    pub const fn new() -> Self {
-        PerLanguage(RwLock::new(Vec::new()))
-    }
-
-    /// The one for the language in use, made by `load` the first time.
-    pub fn get(&self, load: impl FnOnce() -> T) -> &'static T {
-        let code = language();
-        let kept = |all: &[(&'static str, &'static T)]| all.iter().find(|(c, _)| *c == code).map(|(_, t)| *t);
-        if let Some(t) = kept(&self.0.read().unwrap_or_else(|e| e.into_inner())) {
-            return t;
-        }
-        let made: &'static T = Box::leak(Box::new(load()));
-        let mut all = self.0.write().unwrap_or_else(|e| e.into_inner());
-        // Another thread may have made it meanwhile: everyone uses the first.
-        if let Some(t) = kept(&all) {
-            return t;
-        }
-        all.push((code, made));
-        made
-    }
-}
-
-impl<T> Default for PerLanguage<T> {
-    fn default() -> Self {
-        Self::new()
     }
 }
 
@@ -389,19 +353,6 @@ mod tests {
             assert_eq!(laid.trim(), words("shown"), "{}", case["why"]);
             assert_eq!(with_note(&laid, &words("english"), "By AI.").trim(), words("noted"), "noted: {}", case["why"]);
         }
-    }
-
-    #[test]
-    fn each_language_keeps_its_own() {
-        static KEPT: PerLanguage<String> = PerLanguage::new();
-        let ask = |code: &str| {
-            assert!(crate::i18n::set_language(code));
-            KEPT.get(|| format!("made for {code}"))
-        };
-        assert_eq!(ask("en"), "made for en");
-        assert_eq!(ask("zh"), "made for zh");
-        assert_eq!(ask("en"), "made for en");
-        crate::i18n::set_language("en");
     }
 
     #[test]

@@ -83,7 +83,8 @@ pub(crate) use time_bar::set_clock_for_snapshot;
 /// copy only, so a data edit changed nothing on this page until a rebuild, and
 /// the source stamp, BUG-133, could not see that the binary was behind.)
 fn catalog_text(rel: &str) -> String {
-    humanity_core::embedded_data::read_data_or_embedded(&humanity_core::storage::data_dir(), rel).unwrap_or_default()
+    let text = humanity_core::embedded_data::read_data_or_embedded(&humanity_core::storage::data_dir(), rel).unwrap_or_default();
+    humanity_core::data_words::text(rel, text)
 }
 
 // ─────────────────────── Spectral-class → color ─────────────────────────────

@@ -727,6 +727,7 @@ mod tests {
         .expect("the test zone parses");
         let room = RoomBounds {
             id: "room".into(),
+            room_type: String::new(),
             min: Vec3::ZERO,
             max: Vec3::new(20.0, 6.0, 20.0),
             display_name: String::new(),
@@ -1186,6 +1187,7 @@ pub(crate) mod test_aboard {
                 .iter()
                 .map(|r| RoomBounds {
                     id: r.id.clone(),
+                    room_type: r.type_key().to_string(),
                     min: r.center - r.dimensions * 0.5,
                     max: r.center + r.dimensions * 0.5,
                     display_name: String::new(),

@@ -1,0 +1,9 @@
+{
+  "words": {
+    "onset/Something you ate has made you ill: Food Poisoning. Vomiting and diarrhoea will take water out of you.": "你吃的东西让你生病了：食物中毒。呕吐和腹泻会让你不断流失水分。",
+    "helps/Drink while it lasts. Oral rehydration solution puts back the most (mix a sachet into a litre of water), plain water most of it, and sugary or caffeinated drinks the least. Antibiotics do not help it.": "生病期间要一直补水。口服补液补回的水分最多（把一袋口服补液盐冲进一升水里），白水能补回大部分，含糖或含咖啡因的饮料补回的最少。抗生素对它没有用。",
+    "passed/The Food Poisoning has passed. Drink until your Hydration is back up.": "食物中毒已经过去。继续喝水，直到你的水分恢复。",
+    "again/You are already ill with Food Poisoning, so this does not start it over.": "你已经食物中毒了，病程不会因为这次重新开始。",
+    "hud/drink while it lasts": "生病期间要一直补水"
+  }
+}

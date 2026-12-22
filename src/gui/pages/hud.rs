@@ -1161,6 +1161,7 @@ pub(crate) fn lift_card(
         let half = 0.5 * w.hypot(d);
         return Some(humanity_ship::room_types::RoomBounds {
             id: format!("lift-{}-{}", lift.key.0, lift.key.1),
+            room_type: String::new(),
             min: Vec3::new(lift.base.x - half, lift.base.y, lift.base.z - half),
             max: Vec3::new(lift.base.x + half, top, lift.base.z + half),
             display_name: lift.ty.label.clone(),
@@ -2299,6 +2300,7 @@ mod room_card_tests {
             .into_iter()
             .map(|r| RoomBounds {
                 id: r.id.clone(),
+                room_type: r.type_key().to_string(),
                 min: r.center - r.dimensions * 0.5,
                 max: r.center + r.dimensions * 0.5,
                 display_name: r.label.clone(),
@@ -2365,6 +2367,7 @@ mod room_card_tests {
             .into_iter()
             .map(|r| RoomBounds {
                 id: r.id.clone(),
+                room_type: r.type_key().to_string(),
                 min: r.center - r.dimensions * 0.5,
                 max: r.center + r.dimensions * 0.5,
                 display_name: r.label.clone(),
@@ -2409,6 +2412,7 @@ mod room_card_tests {
             .into_iter()
             .map(|r| RoomBounds {
                 id: r.id.clone(),
+                room_type: r.type_key().to_string(),
                 min: r.center - r.dimensions * 0.5,
                 max: r.center + r.dimensions * 0.5,
                 display_name: r.label.clone(),

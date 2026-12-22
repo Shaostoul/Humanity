@@ -119,6 +119,9 @@ const fieldRe = (f) => new RegExp('^' + f.split('/').map((p) => (p === '**' ? '(
 const isDoc = (file) => file.endsWith('.md');
 /** A CSV or RON file of the game's (items, quests): its lines are kept by their field and English. */
 const isTable = (file) => /\.(csv|ron)$/.test(file);
+/** The JSON files of texts.json's `tables`: lists too, whose short words come again in each other. */
+const lists = new Set();
+const isList = (file) => isTable(file) || lists.has(file);
 /** Where the translation of data/<file> is: the same path under the language, a table's as JSON. */
 const translated = (dir, code, file) => path.join(dir, code, isTable(file) ? file + '.json' : file);
 
@@ -147,23 +150,18 @@ function textsEnglish(name) {
       files.push(file);
       for (const [at, s] of docSections(fs.readFileSync(path.join(DATA, file), 'utf8'))) en.set(file + '#' + at, s);
     }
-    for (const [pattern, shown] of Object.entries(t.tables || {})) {
+    // Words, not a number, a lone {placeholder} or what `not` leaves out.
+    const words = (s) => /\p{L}/u.test(s.replace(/\{[^{}]*\}/g, '')) && !(t.not && new RegExp(t.not).test(s));
+    for (const [pattern, shown] of [...Object.entries(t.tables || {}), ...(t.files ? [[t.files, t.fields]] : [])]) {
+      const fields = shown.map(fieldRe);
       for (const file of filesLike(pattern)) {
+        if ((t.skip || []).includes(file)) continue;
         files.push(file);
-        layTable(file, fs.readFileSync(path.join(DATA, file), 'utf8'), (field, s) => {
-          if (shown.includes(field) && /\p{L}/u.test(s)) en.set(file + '#' + field + '/' + s, s);
-        });
+        if (t.tables) lists.add(file);
+        const keep = (at, s, key) => { if (words(s) && fields.some((re) => re.test(at))) en.set(file + '#' + key, s); };
+        if (isTable(file)) layTable(file, fs.readFileSync(path.join(DATA, file), 'utf8'), (field, s) => keep(field, s, field + '/' + s));
+        else places(read(path.join(DATA, file)), (at, s) => keep(at, s, at));
       }
-    }
-    if (!t.files) continue;
-    const fields = t.fields.map(fieldRe);
-    const not = t.not ? new RegExp(t.not) : null;
-    for (const file of filesLike(t.files)) {
-      if ((t.skip || []).includes(file)) continue;
-      files.push(file);
-      places(read(path.join(DATA, file)), (at, text) => {
-        if (text.trim() && fields.some((re) => re.test(at)) && !(not && not.test(text))) en.set(file + '#' + at, text);
-      });
     }
   }
   return { en, files };
@@ -325,19 +323,19 @@ function followMoves(en, lang) {
 }
 
 /**
- * The game's tables say many names twice: an item, the recipe that makes it, the plant it comes
- * from. One English name takes one translation: give each untranslated line of a table the words
+ * The game's lists say many names twice: an item, the recipe that makes it, the plant it comes
+ * from. One English name takes one translation: give each untranslated line of a list the words
  * another line with the same English has, and return the lines still to do, each English once.
  */
 function sameEnglish(keys, en, lang) {
   const known = new Map();
   for (const [key, words] of lang.words) {
-    if (isTable(groupOf(key)) && state(key, en, lang) === 'current' && !known.has(en.get(key))) known.set(en.get(key), words);
+    if (isList(groupOf(key)) && state(key, en, lang) === 'current' && !known.has(en.get(key))) known.set(en.get(key), words);
   }
   const seen = new Set();
   const filled = [];
   const left = keys.filter((key) => {
-    if (!isTable(groupOf(key))) return true;
+    if (!isList(groupOf(key))) return true;
     const english = en.get(key);
     if (known.has(english)) {
       lang.words.set(key, known.get(english));

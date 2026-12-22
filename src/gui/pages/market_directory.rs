@@ -540,7 +540,7 @@ fn now_ms() -> i64 {
 
 /// Vocabulary label for a category id (falls back to the id itself).
 fn cat_label<'a>(cats: &'a [MarketCategory], id: &'a str) -> &'a str {
-    cats.iter().find(|c| c.id == id).map(|c| c.label.as_str()).unwrap_or(id)
+    cats.iter().find(|c| c.id == id).map(|c| c.shown.as_str()).unwrap_or(id)
 }
 
 fn enum_label(s: &str) -> String {

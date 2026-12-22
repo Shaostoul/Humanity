@@ -679,8 +679,8 @@ pub fn illness_lines(ill: &Illnesses, effects: &StatusEffects, registry: Option<
 /// system's copies, BUG-163's rule for the status effects), for the GUI bridge and the Settings
 /// hint, which have no FoodSystem to ask.
 fn shipped() -> &'static (Wounds, Illnesses, Option<StatusEffectRegistry>) {
-    static SHIPPED: std::sync::OnceLock<(Wounds, Illnesses, Option<StatusEffectRegistry>)> = std::sync::OnceLock::new();
-    SHIPPED.get_or_init(|| {
+    static SHIPPED: humanity_core::data_words::PerLanguage<(Wounds, Illnesses, Option<StatusEffectRegistry>)> = humanity_core::data_words::PerLanguage::new();
+    SHIPPED.get(|| {
         let dir = humanity_core::storage::data_dir();
         let effects = humanity_core::embedded_data::load_data_or_embedded(&dir, "status_effects.csv", StatusEffectRegistry::from_csv)
             .map_err(|e| log::warn!("{e}; the injury hint has no courses to name"))

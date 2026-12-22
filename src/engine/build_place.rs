@@ -1282,6 +1282,7 @@ mod collision_tests {
         assert!(chest > crate::engine::footing::STEP_UP_M, "the chest's top is {chest}");
         let room = humanity_ship::room_types::RoomBounds {
             id: "room".into(),
+            room_type: String::new(),
             min: Vec3::new(-10.0, 0.0, -10.0),
             max: Vec3::new(10.0, 3.0, 10.0),
             display_name: String::new(),

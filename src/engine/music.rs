@@ -215,7 +215,9 @@ fn here(state: &EngineState) -> Here {
     Here {
         zone: zone_purpose_at(state.gui_state.build.ship_structure.as_ref(), p),
         room_id: room.map(|r| r.id.to_ascii_lowercase()).unwrap_or_default(),
-        room_name: room.map(|r| r.display_name.to_ascii_lowercase()).unwrap_or_default(),
+        // Its type beside the name it shows: places.ron's words are English ("garden"), and a name
+        // is in the person's language, or their own (2026-12-22).
+        room_name: room.map(|r| format!("{} {}", r.room_type, r.display_name).to_ascii_lowercase()).unwrap_or_default(),
         room_volume_m3: room.map(|r| {
             let d = r.max - r.min;
             (d.x * d.y * d.z).max(0.0)

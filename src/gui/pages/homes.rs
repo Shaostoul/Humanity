@@ -134,7 +134,7 @@ pub fn load_cannot_close(data_dir: &std::path::Path) -> CannotCloseData {
         Ok(t) => t,
         Err(_) => return CannotCloseData::default(),
     };
-    match ron::from_str::<CannotCloseData>(&text) {
+    match ron::from_str::<CannotCloseData>(&humanity_core::data_words::text("self_sufficiency/cannot_close.ron", text)) {
         Ok(d) => d,
         Err(e) => {
             eprintln!("load_cannot_close: failed to parse {}: {e}", path.display());
@@ -149,8 +149,8 @@ pub fn load_cannot_close(data_dir: &std::path::Path) -> CannotCloseData {
 fn cannot_close() -> &'static CannotCloseData {
     /// reuse: the cannot-close data, read once per run: data read once per run, not a reuse that
     /// can go stale within it.
-    static CACHE: std::sync::OnceLock<CannotCloseData> = std::sync::OnceLock::new();
-    CACHE.get_or_init(|| load_cannot_close(&humanity_core::storage::data_dir()))
+    static CACHE: humanity_core::data_words::PerLanguage<CannotCloseData> = humanity_core::data_words::PerLanguage::new();
+    CACHE.get(|| load_cannot_close(&humanity_core::storage::data_dir()))
 }
 
 /// One required component of the ideal closed-loop homestead (e.g. 4x
@@ -232,8 +232,8 @@ pub fn load_home_outline(data_dir: &std::path::Path) -> HomeOutline {
 fn home_outline() -> &'static HomeOutline {
     /// reuse: the home outline, read once per run from its data file: data read once per run, not
     /// a reuse that can go stale within it.
-    static CACHE: std::sync::OnceLock<HomeOutline> = std::sync::OnceLock::new();
-    CACHE.get_or_init(|| load_home_outline(&humanity_core::storage::data_dir()))
+    static CACHE: humanity_core::data_words::PerLanguage<HomeOutline> = humanity_core::data_words::PerLanguage::new();
+    CACHE.get(|| load_home_outline(&humanity_core::storage::data_dir()))
 }
 
 pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {

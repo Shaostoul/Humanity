@@ -102,10 +102,10 @@ fn power_words(e: Engagement) -> &'static str {
 
 // ── Words from data ──────────────────────────────────────────────────────────────────────────────
 
-/// The starts file, read once per run: the widget is drawn every frame the page is open.
+/// The starts file, read once per run and language: the widget is drawn every frame the page is open.
 pub fn starts() -> &'static Starts {
-    static STARTS: std::sync::OnceLock<Starts> = std::sync::OnceLock::new();
-    STARTS.get_or_init(|| Starts::load(&humanity_core::storage::data_dir()))
+    static STARTS: humanity_core::data_words::PerLanguage<Starts> = humanity_core::data_words::PerLanguage::new();
+    STARTS.get(|| Starts::load(&humanity_core::storage::data_dir()))
 }
 
 /// "a Cabin", "an Apartment": a name as written, with its article. (English's article rule: a

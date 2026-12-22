@@ -1,0 +1,22 @@
+{
+  "words": {
+    "slots/head/label": "头部",
+    "slots/chest/label": "胸部",
+    "slots/legs/label": "腿部",
+    "slots/feet/label": "脚部",
+    "slots/hands/label": "手部",
+    "slots/grip_r/label": "右手",
+    "slots/grip_l/label": "左手",
+    "slots/back/label": "背部"
+  },
+  "made_from": {
+    "slots/head/label": "972a51",
+    "slots/chest/label": "0553c8",
+    "slots/legs/label": "7982b5",
+    "slots/feet/label": "61cb4e",
+    "slots/hands/label": "d3f1e0",
+    "slots/grip_r/label": "726fd7",
+    "slots/grip_l/label": "f7138f",
+    "slots/back/label": "954b00"
+  }
+}

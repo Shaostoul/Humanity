@@ -1,0 +1,33 @@
+{
+  "words": {
+    "name/Wood Foundation": "木地基",
+    "name/Stone Foundation": "石地基",
+    "name/Wood Wall": "木墙",
+    "name/Stone Wall": "石墙",
+    "name/Metal Wall": "金属墙",
+    "name/Low Fence (1 m)": "矮围栏（1 m）",
+    "name/Privacy Fence (1.8 m)": "隐私围栏（1.8 m）",
+    "name/Wood Wall with Door": "带门木墙",
+    "name/Wood Wall with Window": "带窗木墙",
+    "name/Wood Roof": "木屋顶",
+    "name/Crafting Table": "制作台",
+    "name/Furnace": "暖风炉",
+    "name/Forge": "锻炉",
+    "name/Anvil Station": "铁砧工作台",
+    "name/Electronics Bench": "电子工作台",
+    "name/Sewing Machine": "缝纫机",
+    "name/Loom": "织布机",
+    "name/Stove": "炉灶",
+    "name/Oven": "烤箱",
+    "name/Chemistry Set": "化学实验套装",
+    "name/Composter": "堆肥机",
+    "name/Sawmill": "锯木机",
+    "name/Grain Mill": "谷物磨粉机",
+    "name/Fuel Refinery": "炼油装置",
+    "name/Water Purifier": "净水器",
+    "name/Solar Panel": "太阳能板",
+    "name/Storage Chest": "储物箱",
+    "name/Bed": "床",
+    "name/Campfire": "篝火"
+  }
+}

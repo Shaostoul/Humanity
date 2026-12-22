@@ -422,8 +422,8 @@ pub fn duration_words(s: f32) -> String {
 /// The illness data as shipped (disk first, like the food system's copy), for the Settings
 /// hint, which has no DataStore.
 fn shipped() -> &'static (Illnesses, Option<StatusEffectRegistry>) {
-    static SHIPPED: std::sync::OnceLock<(Illnesses, Option<StatusEffectRegistry>)> = std::sync::OnceLock::new();
-    SHIPPED.get_or_init(|| hint_data(&humanity_core::storage::data_dir()))
+    static SHIPPED: humanity_core::data_words::PerLanguage<(Illnesses, Option<StatusEffectRegistry>)> = humanity_core::data_words::PerLanguage::new();
+    SHIPPED.get(|| hint_data(&humanity_core::storage::data_dir()))
 }
 
 /// The illnesses and the status effects as the game loads them, by the rule every registry

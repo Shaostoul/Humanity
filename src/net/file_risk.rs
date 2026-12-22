@@ -19,7 +19,7 @@
 //! by name, but a private file is encrypted before it is uploaded, so the server never sees its
 //! real name or contents, and a device-to-device file never passes the server at all.
 
-use humanity_core::i18n_texts::PerLanguage;
+use humanity_core::data_words::PerLanguage;
 use serde::Deserialize;
 use std::sync::OnceLock;
 

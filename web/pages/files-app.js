@@ -1616,7 +1616,7 @@
     async function loadKinds() {
       try {
         const res = await env.fetch(KINDS_URL);
-        if (res && res.ok) st.kinds = parseKinds(await res.json());
+        if (res && res.ok) st.kinds = parseKinds(await inLanguage('files/kinds.json', await res.json()));
       } catch (e) {
         st.kinds = [];
       }

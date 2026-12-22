@@ -976,6 +976,7 @@
     loadSyllabus.started = true;
     fetch(SYLLABUS_URL, { cache: 'no-cache' })
       .then(function(r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+      .then(function(j) { return window.i18n ? window.i18n.texts('curriculum/syllabus.json', j) : j; })
       .then(function(j) { syllabus = j; repaintForSyllabus(); })
       .catch(function(err) {
         console.error('library: syllabus failed to load', err);

@@ -8128,6 +8128,7 @@ fn hud_room_and_chat_at(name: &str, percent: f32) {
         let types = humanity_ship::room_types::RoomTypeRegistry::load(std::path::Path::new("data"));
         state.world.room_bounds = vec![humanity_ship::room_types::RoomBounds {
             id: "room-common".into(),
+            room_type: "livingroom".into(),
             min: glam::Vec3::splat(-3.0),
             max: glam::Vec3::splat(3.0),
             display_name: types.name("livingroom"),

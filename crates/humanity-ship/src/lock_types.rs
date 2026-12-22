@@ -1,6 +1,6 @@
 //! Lock TYPES registry (v0.570): the data-driven catalog of locks a door (or wall) can carry, loaded
 //! from `data/blueprints/lock_types.ron`. Mirrors the `wall_materials` registry pattern exactly
-//! (`include_str!` + `OnceLock` + lookup-by-id). Pure serde/data -- no renderer or persistence imports
+//! (`include_str!` + `PerLanguage` + lookup-by-id). Pure serde/data -- no renderer or persistence imports
 //! -- so the headless relay build parses it without a native gate.
 //!
 //! A door is PASSABLE only when every `LockInstance` on it is `Unlocked` or `Broken`. This generalizes
@@ -72,10 +72,10 @@ impl LockState {
 
 /// The lock catalog, parsed once from the embedded RON.
 pub fn lock_types() -> &'static [LockType] {
-    static REG: std::sync::OnceLock<Vec<LockType>> = std::sync::OnceLock::new();
-    REG.get_or_init(|| {
+    static REG: humanity_core::data_words::PerLanguage<Vec<LockType>> = humanity_core::data_words::PerLanguage::new();
+    REG.get(|| {
         const SRC: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/blueprints/lock_types.ron"));
-        match ron::from_str::<Vec<LockType>>(SRC) {
+        match ron::from_str::<Vec<LockType>>(&humanity_core::data_words::text("blueprints/lock_types.ron", SRC)) {
             Ok(v) => v,
             Err(e) => {
                 log::error!("lock_types.ron parse error: {e}");

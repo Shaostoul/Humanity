@@ -58,7 +58,6 @@ use crate::gui::widgets::{with_hint, Hint};
 use std::cell::RefCell;
 use std::collections::HashMap;
 use std::path::Path;
-use std::rc::Rc;
 
 /// Which kind of task the page shows (docs/design/tasks.md section 7). Shared lists are rung 4.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -97,9 +96,6 @@ struct TaskPageState {
     /// button. Page-local on purpose: a view preference for this run, not
     /// app state.
     show_suggestions: bool,
-    /// The learn-by-doing chains, read from `data/onboarding/quests.json` the
-    /// first time the page draws (`load_chains`).
-    chains: Rc<Vec<Chain>>,
     /// Per chain, the step whose words are open (none until a title is clicked).
     open_step: HashMap<String, String>,
 }
@@ -119,7 +115,6 @@ impl Default for TaskPageState {
             edit_status: TaskStatus::Todo,
             edit_priority: TaskPriority::Medium,
             show_suggestions: true,
-            chains: Rc::new(load_chains(&humanity_core::storage::data_dir())),
             open_step: HashMap::new(),
         }
     }
@@ -167,6 +162,12 @@ struct ChainFile {
     chains: Vec<Chain>,
 }
 
+/// The chains, read the first time the page draws and once more for each language chosen.
+fn chains() -> &'static [Chain] {
+    static CHAINS: humanity_core::data_words::PerLanguage<Vec<Chain>> = humanity_core::data_words::PerLanguage::new();
+    CHAINS.get(|| load_chains(&humanity_core::storage::data_dir()))
+}
+
 /// Read the chains from `<data>/onboarding/quests.json`. Empty, with a warning
 /// in the log, when the file is missing or does not parse, so the board still
 /// draws.
@@ -174,7 +175,7 @@ pub(crate) fn load_chains(data_dir: &Path) -> Vec<Chain> {
     let path = data_dir.join("onboarding").join("quests.json");
     let parsed = std::fs::read_to_string(&path)
         .map_err(|e| e.to_string())
-        .and_then(|s| serde_json::from_str::<ChainFile>(&s).map_err(|e| e.to_string()));
+        .and_then(|s| serde_json::from_str::<ChainFile>(&humanity_core::data_words::text("onboarding/quests.json", s)).map_err(|e| e.to_string()));
     match parsed {
         Ok(f) => f.chains,
         Err(e) => {
@@ -534,7 +535,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     let mut apply_edit: Option<(String, TaskStatus, TaskPriority)> = None;
     let mut delete_task: Option<String> = None;
     let mut actions: Vec<ChainAction> = Vec::new();
-    let chains = with_state(|ps| ps.chains.clone());
+    let chains = chains();
 
     // A click on a task notice (notifications rung 3) names a board task: the board is shown and
     // that task opened once the board has it.
@@ -965,7 +966,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
             let show = with_state(|ps| ps.show_suggestions);
             let filtering = state.tools.task_filter_priority.is_some() || !project_filter.is_empty();
             let suggestions = if kind == Kind::Mine && show && !filtering {
-                suggested(&chains, shown(state, kind), &search_lower)
+                suggested(chains, shown(state, kind), &search_lower)
             } else {
                 Vec::new()
             };
@@ -973,14 +974,14 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
             let board = Board {
                 kind,
                 filtered: &filtered,
-                chains: &chains,
+                chains,
                 suggestions: &suggestions,
                 open: &open,
             };
             draw_board(ui, theme, state, &board, &mut select_task, &mut actions);
         }));
 
-    apply_chain_actions(ctx, state, &chains, actions);
+    apply_chain_actions(ctx, state, chains, actions);
 
     // Apply card selection
     if let Some(id) = select_task {
