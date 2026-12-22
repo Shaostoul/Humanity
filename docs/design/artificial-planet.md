@@ -251,7 +251,8 @@ while walking a surface (v0.1121.0, `src/gui/pages/diagnostics.rs`).
    "highly hostile" (game-setting-and-intro.md 10.5). The file follows
    the spec, and its surface is now a desert: no seas, sand and dust over
    dark volcanic uplands, low basins a shade darker where seas were, the
-   same 19 km of relief. Kept as they were, because nothing he said contradicts
+   same 19 km of relief. No tree grows on it since 2026-12-21: the first
+   sand was yellow enough for the vegetation gate to plant it (BUG-604). Kept as they were, because nothing he said contradicts
    them: the breathable 1 atm air (his "highly hostile" names the storm
    and the attacks, not the air), the blue-green sky, the polar caps and
    the water-cloud deck. The perpetual storm and the war's wreckage cannot

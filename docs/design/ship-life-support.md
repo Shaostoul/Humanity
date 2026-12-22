@@ -815,3 +815,262 @@ below the hold band, idled while it climbed back to 82%, by turns every slice. T
 set from the share at a slice's end, read 288.8 L a day of the 362 put in the air. The pull
 machines now run, above the setpoint, at the one share that lands the slice on it, as the CO2 fans
 have since section 7 (`life_support::pull_share`, `a_pull_machine_lands_its_air_on_the_setpoint_and_holds_it`).
+
+## 12. The whole ship's air (the plan, 2026-12-21)
+
+**Status: planned.** The rungs are at the end of this section; each says when it is built.
+
+The operator, 2026-12-21, asked "Is the game setup to use the plants to scrub carbon dioxide?" His
+home's plants do; the ship's did nothing. Offered a lane for the ship's air: "Yes, give it to a
+lane", and "It'll also be interesting to add livestock to the mix".
+
+Sections 1 to 11 are one home's air. This section gives each ring of the ship its own, with its
+plants, people, soil and animals in one balance.
+
+### 12.1 The answer in short
+
+Each figure is worked out in 12.4 and 12.5 for one ring of the steel ship, from its real size.
+
+| What fails | What a person would notice | How fast |
+|---|---|---|
+| The machines that take water out of the air | fog and dripping panes | **about 4 hours** in daylight, about 15 if it fails at dusk |
+| All the light | CO2 past 1,000 ppm, then headaches | about 4 days, then **about 5 weeks** |
+| Half the light | the same | about 2 weeks, then about 6 months |
+| Every food crop on the ring | nothing in the air: CO2 levels off near 900 ppm. Hunger comes first | a year to level off |
+| Every hen on the ring | nothing: the day's average CO2 settles about 18 ppm lower | about 3 months |
+| Oxygen, with no light at all | the first safety line, 19.5% | about 6 months |
+
+**The dull part, said plainly: the ring is so big that people and animals barely move its air.** Each
+home has 122,000 m3 of it, about 150 tonnes. One person would need nearly half a year to take that
+from 400 to 1,000 ppm, and ten years to use the oxygen down to the first safety line. What moves the
+air is the plants and the soil, which trade about fifty times one person's breath every day. The air
+is steady only while the two match.
+
+### 12.2 What each ring holds
+
+A ring is sealed by its own edge walls (master plan 1.16, 1.18), so each ring has its own air and its
+own balance. The sizes are the generator's (`crates/humanity-ship/src/ship_gen/sizing.rs`), read from
+the plan and never written down a second time.
+
+| One ring of `steel_ship.ron` | |
+|---|---|
+| Floor | 38.35 km2, radius 2,286 m, 2,670 m long |
+| Air | 2.09 billion m3, 54.5 m deep on average under the roof's vaults |
+| Homes, one person each | 17,055, with 1,089 shared cells |
+| A home's share of the air | 122,000 m3, about 150 t, of it 34 t of oxygen |
+
+Four stocks are kept, in grams a cubic metre: **carbon dioxide, oxygen, methane and water vapour.**
+Nitrogen is the rest, as in the home's air.
+
+Two more stocks hold carbon outside the air, because without them eaten and rotted plants would
+vanish and the crops would empty the air:
+
+- **Fresh sugar in the plants.** Plants burn part of what they catch within days.
+- **Everything that rots or gets eaten:** soil, litter, stores of food. It gives its carbon back over
+  years, and what people and animals eat comes out of it.
+
+So carbon only moves between places, and a test adds it all up.
+
+### 12.3 Who puts in and who takes out
+
+For one home's share of the ring, kg of CO2 a day, at 400 ppm:
+
+| | Area or count | Takes in | Gives back |
+|---|---|---|---|
+| Grass and trees: gardens, open grass, parks, commons | 1,348 m2 | 32.9 | 20.6 within days |
+| Soil beds in the gardens | 146 m2 (72.8 beds of 2 x 1 m) | 5.7 | 2.8 within days |
+| The four greenhouses | as measured in section 11 | 3.0 | 1.5 within days |
+| Soil, litter and food scraps rotting | | | 15.6 |
+| One person | 1 | | 0.78 |
+| Three hens | 3 | | 0.34 |
+| **Total** | | **41.6** | **41.6** |
+
+- **Areas** come from the garden plans (`data/homes/gardens/`) by their weights (kitchen garden 2,
+  market garden 1, orchard 1), plus the parks and commons shared among the homes. A test holds the
+  data file to the plans.
+- **Grass**: 24.4 g of CO2 a square metre a day, the middle of two measurements:
+  - 18.9, European grassland at its best: "6900 g CO2 m−2 year−1 in intensively managed Atlantic
+    grasslands" (Gilmanov et al. 2007);
+  - 30, a Singapore lawn that is lit all year as the ring is: "mean ecosystem respiration of 7.9 ± 1.1
+    μmol m−2 s−1", and "the system was in approximate carbon balance" (Ng et al. 2015).
+- **The share burned within days**: 62.5% for grass and trees, the middle of Ng's "49–76%". For crops,
+  half (assumed, near the low end of that range).
+- **How many days**: 4.3. When Högberg et al. (2001) cut the sugar off from a forest's roots,
+  "decreases of up to 37% were detected within 5 days", heading for "about 54%" (derived from those
+  two figures).
+- **Crops** use the NASA rates the home already uses (`data/life_support.ron`), with the same law for
+  how they slow in thinner CO2. Grass uses the same law, scaled from ordinary air.
+- **Rotting**: over 15 years on average, the time near the Equator in Carvalhais et al. (2014). Taking
+  5 or 23 instead moves the headache date by less than half a day.
+- **The day and night swing** comes out at about 360 to 445 ppm.
+
+**Not counted, and why:**
+
+- **The home's own machines and greenhouses in detail**: they stay in sections 1 to 11.
+- **The road verges**: green, but not planned as gardens yet.
+- **The animals' water vapour**: at most the 0.25 L a day a hen drinks, against 3,500 L a home from
+  the plants.
+- **Heat**: the ring stays at 20 C. The lamps put about 160 kW into each home's share of the floor,
+  and the coils that dry the air also cool it, so a coil failure would really bring heat as well as
+  fog. That needs the soil's and steel's warmth modelled, a later piece of work.
+
+### 12.4 Animals
+
+| Animal, at the game's size | CO2 a day | Methane a year | Source |
+|---|---|---|---|
+| Hen, 3.5 kg | 0.11 kg | none counted | Pedersen 2008: 43 L a day at 2.4 kg |
+| Sheep, 80 kg | 0.94 kg | 9 kg | Pedersen 2008: 471 L at 77.8 kg; EPA |
+| Goat, 60 kg | 0.76 kg | 9 kg | scaled from the sheep (no goat measurement found); EPA |
+| Pig, 110 kg | 1.9 kg | 1.5 kg | Pedersen 2008: 826 L at 92 kg; EPA |
+| Cow in milk, 700 kg | 13.8 kg | 150 kg | Pedersen 2008: 5,856 to 6,148 L at 553 to 584 kg; EPA (dairy cow) |
+
+Sizes between are scaled by weight to the power 0.75, the usual rule for how animals burn food. A
+test checks every animal's CO2 against the carbon in its feed (`data/livestock/care.ron`). The paper
+counts its litres at 0 C: its hen's 43 L, ratio of 0.88 and 1,012 kJ of heat agree only there.
+
+**What animals do to the ring's air: almost nothing.** The ring's 51,165 hens breathe out 5.7 t a day
+against the plants' and soil's 710 t. Methane is duller still:
+
+| Herd on one ring | Methane | After ten years with none removed | Explosive at 5% after |
+|---|---|---|---|
+| 600 sheep | 15 kg a day | 39 ppm | about 13,000 years |
+| 500 cattle units (a cow, a calf, a steer) | 215 kg a day | 560 ppm | about 900 years |
+
+**Where animals do matter is their own barn**: a small room with a big animal in it. minimum-home.md
+section 10.4 already gives the barn its own air and a methane burner on its outlet.
+
+**What livestock is really for** is what the operator said in master plan 1.3: "an additional layer of
+resiliency that plants alone can't offer". Food that walks, and keeps when a crop fails.
+
+**The recommendation on herds (his decision; nothing is placed in the world):**
+
+1. **Hens at every home**, three each, as home-grid.md section 3 already designs.
+2. **About 500 sheep and goats a ring, grazing the parks.** The parks' grass grows about 20 t of dry
+   matter a hectare a year (derived). With half of the parks' 78 ha grazed in turn, and 40% of the
+   growth eaten (assumed), it feeds about 530 sheep. They mow what the light already grows.
+3. **Cattle later, on the farm band's own pasture.** One unit needs about 1.2 ha of grass like the
+   parks', so 30 units would take almost all of the grazed half and give each person under half a
+   kilogram of beef a year.
+
+### 12.5 The machines
+
+- **Condensers are not a backup; the ring needs them every hour.** The plants breathe out about 3,500
+  L a home a day (2.34 L a square metre, NASA's median crop; the light carries enough energy for 2.5).
+  Between 50% humidity and fog the air has room for only 1,060 kg. This is the ring's most urgent
+  machine, and the garden's water comes back through it.
+- **CO2 scrubbers are the backup.** They stay off while plants and soil match. Held to the home
+  scrubber's efficiency, 4.35 kWh a kilogram:
+
+| Scrubbers sized for | A ring removes | Power | With all light lost, the worst CO2 |
+|---|---|---|---|
+| none | 0 | 0 | past 4% in a year and a half |
+| people and hens | 19 t a day | 3.4 MW | about 27,000 ppm |
+| never reaching the headache level | 200 t a day | 36 MW | 3,600 ppm |
+
+  The plan takes **the first real size, 19 t a day**: it covers everyone's breath for good, and five
+  weeks is long enough to mend lamps. The size is a number in the data file.
+- **What they catch is kept,** and let out again when the ring falls under 300 ppm, so carbon is
+  neither lost nor starved from the crops.
+- **A methane burner** stands in the data at zero until there are herds.
+
+### 12.6 What bad air does to a person
+
+The effects start well before the danger lines the game has today (CO2 5%, oxygen 10%).
+
+| CO2 | What the source says |
+|---|---|
+| to 3,300 ppm | "To keep the risk of headache below 1%, average 7-day CO2 needs to be maintained below 2.5 mmHg" (NASA 2026) |
+| 3,700 to 5,900 | "Headaches at levels between 2.8-4.5 mmHg" (NASA) |
+| over 5,900 | "Fatigue malaise, decreased sleep, and nausea reported at levels above 4.5 mmHg" (NASA) |
+| 30,000 | submarine crews "were only slightly affected, provided the oxygen content of the air was maintained at normal concentrations" (NIOSH) |
+| 50,000 | "Signs of intoxication have been produced by a 30-minute exposure" (NIOSH) |
+| 70,000 to 100,000 | a few minutes "produces unconsciousness" (NIOSH) |
+
+| Oxygen | What the source says (OSHA 2007) |
+|---|---|
+| under 19.5% | "oxygen-deficient" by law; "workers engaged in any form of exertion can rapidly become symptomatic" |
+| 12 to 16% | faster breathing and heartbeat, poor attention, thinking and coordination |
+| 10 to 14% | "faulty judgment, intermittent respiration, and exhaustion can be expected even with minimal exertion" |
+| 6 to 10% | "nausea, vomiting, lethargic movements, and perhaps unconsciousness" |
+
+**Thinking is left alone below the headache level.** NASA calls the evidence "conflicting", and three
+later studies found no clear effect.
+
+**The two modes** (the existing Ship life support setting):
+
+- **Realistic**: the headache, the tiredness and the short breath come on as above, slowly, and go
+  away in good air.
+- **Station-supplied, the default**: the same air, the same figures on the page and a plain warning,
+  and no harm to the person before today's danger lines.
+
+### 12.7 What the player sees, and where
+
+Folded into **Ship status**, never a new page. The page's lane draws it; this module publishes one
+struct, `ShipAirStatus`, for the ring the player lives on:
+
+- CO2 now, with the day's low and high; oxygen; humidity; methane;
+- one word for the state (good, watch, act) and the reason;
+- who takes in and who gives back, kg a day: plants, soil, people, animals, machines;
+- if something is failing, how long until the next line is crossed, worked out by running the same
+  balance ahead.
+
+### 12.8 Cost and network
+
+- **Each tick**: one pass a ring over three kinds of plant, five animals and four gases, some tens of
+  sums. No garden, plant or animal is stepped. The target is under 5 microseconds a tick; rung a
+  measures it. A month away is caught up in quarter-hour steps, about 2,900, under 5 ms.
+- **Server worlds need one shared answer.** The relay already owns the shared clock
+  (`game_time_sync`). It will hold each ring's stocks and any failure under way, about 100 bytes a
+  ring, sent when a player joins and when a failure starts or ends. Between those, every game runs the
+  same sums on the same clock and agrees. Nothing is sent every tick.
+
+### 12.9 What the code has to face at rung c
+
+**The home counts its open garden as sealed air.** `own_home_air_m3` measures the whole 34 x 55 m
+plot, 7,640 m3, though 1,429 of its 1,870 m2 is garden and grass that has stood open under the ring's
+roof since 2026-12-19 (BUG-566). So:
+
+- the garden and grass should breathe the ring's air, and the house, the greenhouses and the pod keep
+  their own;
+- the living rooms are then only about 150 m3, where one person's breath adds about 2,800 ppm a day
+  with nothing open. **The house is where air becomes something a player acts on**, in hours, and "Air
+  the house" (minimum-home.md 6.1) starts to mean something;
+- the house airs into the ring at the 47 m3 an hour minimum-home.md 6.1 already sets.
+
+### 12.10 The rungs
+
+| Rung | What | Checked by |
+|---|---|---|
+| a | The ring's air as a balance: `crates/humanity-systems/src/ship_air.rs` (planned), `data/ship/air.ron` (planned), reusing `life_support::relax` | carbon adds up; steady for a year with nothing wrong; the table in 12.1 comes out of the code |
+| b | Animals breathe: the home's own hens into the home's air, then the ring's herds by count | carbon out stays under carbon eaten; losing them changes what it should |
+| c | The ship's shared places, gardens and grass read the ring's air; the house airs into it; the relay holds the shared copy | a person in the Commons breathes the ring's figure; two players agree |
+| d | The figures on Ship status | with the lane that owns the page |
+| e | Failures that move it: lamps, condensers, a crop, a herd | each runs to the times in 12.1 |
+
+**Two questions only the operator can answer** (rungs a to c do not wait on them):
+
+1. **Herds**: sheep and goats on the parks' grass first, cattle later on their own pasture?
+   Recommended.
+2. **Failures**: may the ship's air ever fail on its own, or only when something causes it (a story,
+   damage, an admin)? Recommended: only with a cause, because on a server it happens to everyone.
+
+### 12.11 Sources, all read 2026-12-21
+
+- Pedersen et al. 2008, "Carbon Dioxide Production in Animal Houses: A literature Review", CIGR
+  Ejournal BC 08 008: https://cigrjournal.org/index.php/Ejounral/article/view/1205
+- US EPA, Inventory of US Greenhouse Gas Emissions and Sinks 1990-2020, Annex 3 Part B, Tables A-149
+  and A-154:
+  https://www.epa.gov/system/files/documents/2022-04/us-ghg-inventory-2022-annex-3-additional-source-or-sink-categories-part-b.pdf
+- NASA OCHMO-TB-004 Rev D, Carbon Dioxide (2026-03-10):
+  https://www.nasa.gov/wp-content/uploads/2023/12/ochmo-tb-004-carbon-dioxide.pdf (pressures turned to
+  ppm at 101.3 kPa, derived)
+- NIOSH, IDLH value for carbon dioxide: https://www.cdc.gov/niosh/idlh/124389.html
+- OSHA interpretation letter, 2007-04-02:
+  https://www.osha.gov/laws-regs/standardinterpretations/2007-04-02-0
+- Gilmanov et al. 2007, Agriculture, Ecosystems and Environment 121:93-120 (abstract):
+  https://nora.nerc.ac.uk/id/eprint/1719/
+- Ng et al. 2015, Environmental Pollution 203:227-234 (abstract, AGRIS record)
+- Högberg et al. 2001, Nature 411:789-792 (abstract):
+  https://ideas.repec.org/a/nat/nature/v411y2001i6839d10.1038_35081058.html
+- Carvalhais et al. 2014, Nature 514:213-217 (abstract, as a search result quoted it):
+  https://ideas.repec.org/a/nat/nature/v514y2014i7521d10.1038_nature13731.html

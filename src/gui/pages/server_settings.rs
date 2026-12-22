@@ -92,7 +92,7 @@ const SECTION_MAX_WIDTH: f32 = 960.0;
 /// Their widths come from [`channel_columns`], shared by the titles and every row so they line up
 /// (bug fix 2026-05-04: the titles' labels collapsed to their words' width while the rows' widgets
 /// did not, so the columns drifted; again 2026-12-19: a picker wider than its column).
-const CHANNEL_COLS: usize = 9;
+const CHANNEL_COLS: usize = 10;
 /// The Name and Description columns' widths: text boxes, as wide as typing in them needs.
 const CHANNEL_NAME_W: f32 = 144.0;
 const CHANNEL_DESCRIPTION_W: f32 = 200.0;
@@ -1478,7 +1478,7 @@ fn send_unmute(state: &GuiState, public_key: &str) {
 
 /// Channels spreadsheet (admin only, lives inside the ADMIN tinted section). One row per channel
 /// with editable cells: Name | Description | Who can read | Who can post | Voice | Federated |
-/// Delete | Up | Down, under a titles' row that ends in the table's one Save (2026-12-19). Plus a
+/// Longest line | Delete | Up | Down, under a titles' row that ends in the table's one Save (2026-12-19). Plus a
 /// "+ new channel" row at the bottom. Every cell is its column's width and CHANNEL_ROW_H tall
 /// ([`row_cell`]), so every row is one line and every column lines up under its title.
 pub(crate) fn draw_channels_admin(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
@@ -1588,8 +1588,21 @@ pub(crate) fn draw_channels_admin(ui: &mut egui::Ui, theme: &Theme, state: &mut 
                     with_hint(ui, "server_settings.page.channel_federated_box_hint", |ui| centered_checkbox(ui, theme, &mut draft.federated))
                 });
             }
+            // The room's own longest line (GitHub #85, 2026-12-21): 0 leaves each poster's role
+            // limit; above it, it replaces the role's there, up to the admins' own ceiling.
+            row_cell(ui, cols[6], |ui| {
+                let ceiling = humanity_protocol::chat_access::CHANNEL_LINE_CEILING as u32;
+                ui.add_sized(
+                    Vec2::new(cols[6], CHANNEL_ROW_H),
+                    egui::DragValue::new(&mut draft.max_chars)
+                        .range(0..=ceiling)
+                        .speed(10.0)
+                        .custom_formatter(|n, _| if n <= 0.0 { t("server_settings.page.channel_max_chars_role").to_string() } else { format!("{n:.0}") }),
+                )
+                .hint("server_settings.page.channel_max_chars_box_hint");
+            });
             let small = |b: widgets::Button<'static>| b.size(widgets::ButtonSize::Small).min_height(CHANNEL_ROW_H);
-            if row_cell(ui, cols[6], |ui| {
+            if row_cell(ui, cols[7], |ui| {
                 small(widgets::Button::danger(t("common.delete")).hint("server_settings.page.channel_delete_hint")).show(ui, theme)
             }) {
                 delete_id = Some(ch.id.clone());
@@ -1597,12 +1610,12 @@ pub(crate) fn draw_channels_admin(ui: &mut egui::Ui, theme: &Theme, state: &mut 
             // Reorder (v0.722 commands-to-buttons pass — /channel-reorder had
             // no GUI). Up/down sends the row's index ± 1 as the new position. The first row's Up
             // and the last row's Down are empty cells, so the columns still line up.
-            if row_cell(ui, cols[7], |ui| {
+            if row_cell(ui, cols[8], |ui| {
                 ci > 0 && small(widgets::Button::ghost(t("server_settings.page.channel_up")).hint("server_settings.page.channel_up_hint")).show(ui, theme)
             }) {
                 reorder = Some((ch.name.clone(), ci as i32 - 1));
             }
-            if row_cell(ui, cols[8], |ui| {
+            if row_cell(ui, cols[9], |ui| {
                 ci + 1 < channels.len()
                     && small(widgets::Button::ghost(t("server_settings.page.channel_down")).hint("server_settings.page.channel_down_hint")).show(ui, theme)
             }) {
@@ -1697,6 +1710,7 @@ fn channel_draft(ch: &crate::gui::ChatChannel) -> crate::gui::ChannelDraft {
         post_level: ch.post_level,
         federated: ch.federated,
         voice_enabled: ch.voice_enabled,
+        max_chars: ch.max_chars,
     }
 }
 
@@ -1723,6 +1737,9 @@ fn channel_changes(ch: &crate::gui::ChatChannel, d: &crate::gui::ChannelDraft) -
     }
     if !ch.local_only && d.federated != ch.federated {
         out.push(t("server_settings.page.col_federated"));
+    }
+    if d.max_chars != ch.max_chars {
+        out.push(t("server_settings.page.col_max_chars"));
     }
     out
 }
@@ -1764,6 +1781,7 @@ fn save_channel_rows(state: &mut GuiState, channels: &[crate::gui::ChatChannel])
             c.post_level = post;
             c.voice_enabled = draft.voice_enabled;
             c.federated = draft.federated && !c.local_only;
+            c.max_chars = draft.max_chars;
         }
         if let Some(ref client) = state.chat.ws_client {
             let msg = serde_json::json!({
@@ -1775,6 +1793,7 @@ fn save_channel_rows(state: &mut GuiState, channels: &[crate::gui::ChatChannel])
                 "post_level": post.as_str(),
                 "voice_enabled": draft.voice_enabled,
                 "federated": draft.federated && !ch.local_only,
+                "max_chars": draft.max_chars,
             });
             client.send(&msg.to_string());
         }
@@ -2653,6 +2672,11 @@ fn channel_columns(ui: &egui::Ui, theme: &Theme) -> [f32; CHANNEL_COLS] {
         picker(widest_post).max(title("chat.level_post_label", true)),
         CHANNEL_TICK_W.max(title("server_settings.page.col_voice", false)),
         CHANNEL_TICK_W.max(title("server_settings.page.col_federated", true)).max(wide(t("server_settings.page.channel_local"), &small) + 4.0),
+        // The longest line's number box: its title, or its widest value (the ceiling, or the
+        // words a 0 shows), inside the box's padding.
+        title("server_settings.page.col_max_chars", false)
+            .max(wide(t("server_settings.page.channel_max_chars_role"), &button_font) + 2.0 * sp.button_padding.x + 4.0)
+            .max(wide("10000", &button_font) + 2.0 * sp.button_padding.x + 4.0),
         button("common.delete"),
         button("server_settings.page.channel_up"),
         button("server_settings.page.channel_down"),
@@ -2675,13 +2699,14 @@ fn centered_checkbox(ui: &mut egui::Ui, theme: &Theme, value: &mut bool) {
 /// change this channel section to a single save button. We can put the save button at the end of
 /// the row with the column titles."), greyed while no row has changed. True when Save is pressed.
 fn channel_grid_header(ui: &mut egui::Ui, theme: &Theme, cols: &[f32; CHANNEL_COLS], any_changed: bool) -> bool {
-    let cells: [(&str, &'static str); 6] = [
+    let cells: [(&str, &'static str); 7] = [
         (t("server_settings.page.col_name"),        "server_settings.page.col_name_hint"),
         (t("server_settings.page.col_description"), "server_settings.page.col_description_hint"),
         (t("chat.level_read_label"),                "chat.level_read_hint"),
         (t("chat.level_post_label"),                "chat.level_post_hint"),
         (t("server_settings.page.col_voice"),       "server_settings.page.col_voice_hint"),
         (t("server_settings.page.col_federated"),   "server_settings.page.col_federated_hint"),
+        (t("server_settings.page.col_max_chars"),   "server_settings.page.col_max_chars_hint"),
     ];
     let mut save = false;
     ui.horizontal(|ui| {
@@ -2718,7 +2743,7 @@ fn channel_grid_header(ui: &mut egui::Ui, theme: &Theme, cols: &[f32; CHANNEL_CO
                 }
             });
         }
-        let span = cols[6] + cols[7] + cols[8] + 2.0 * CHANNEL_GAP;
+        let span = cols[7] + cols[8] + cols[9] + 2.0 * CHANNEL_GAP;
         save = row_cell(ui, span, |ui| {
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                 widgets::Button::primary(t("common.save"))

@@ -177,6 +177,12 @@ pub fn rank_for_member(role: &str, trust_level: i64) -> Rank {
 /// time").
 pub const LINKS_BELOW_VERIFIED: usize = 1;
 
+/// The longest line a channel's own limit may allow (GitHub #85, 2026-12-21): the same ceiling an
+/// admin's own lines have. A channel's limit (Server Settings > Channels, `max_chars`, 0 when it
+/// has none) replaces each poster's role limit there, so a first-time visitor can send several
+/// paragraphs to #feedback; the relay keeps any value above this as this.
+pub const CHANNEL_LINE_CEILING: usize = 10_000;
+
 /// How many links a line holds: each `http://` or `https://` in it, in any letter case, which is
 /// what both apps turn into a link.
 pub fn links_in(content: &str) -> usize {

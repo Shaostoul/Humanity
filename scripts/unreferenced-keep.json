@@ -55,7 +55,6 @@
     "crates/humanity-music/src/composer.rs::piece_bar": "music crate in active development: accessor; kiss-pass",
     "crates/humanity-music/src/composer.rs::run_dry": "music crate in active development: 'the tests' hour in milliseconds', no test calls it; kiss-pass",
     "crates/humanity-music/src/dsp.rs::amp_to_db": "music crate in active development; kiss-pass",
-    "crates/humanity-music/src/mei.rs::starts_word": "music crate in active development; kiss-pass",
     "crates/humanity-music/src/mood.rs::chord_index": "music crate in active development; kiss-pass",
     "crates/humanity-music/src/render.rs::bed_context": "music crate in active development; kiss-pass",
     "crates/humanity-music/src/score.rs::written_player": "music crate in active development; kiss-pass",

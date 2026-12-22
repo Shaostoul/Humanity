@@ -138,6 +138,7 @@ pub fn post_refused(state: &Arc<RelayState>, key: &str, channel: &str, content: 
         timestamp,
         reason: why.reason().to_string(),
         limit: None,
+        channel_limit: false,
     });
     true
 }

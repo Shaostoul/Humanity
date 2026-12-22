@@ -1,5 +1,6 @@
 //! The registry's channel access actions (2026-11-02, docs/design/chat-access.md): `channels.list`
-//! (every channel with who can read it and who can post) and `channels.access` (set both). The
+//! (every channel with who can read it, who can post and its longest line), `channels.access` (set
+//! who can read and post) and `channels.length` (set its longest line, GitHub #85, 2026-12-21). The
 //! website's Server settings page draws its Channels panel from these, and an AI can list and run them; the
 //! desktop app's Server Settings > Channels sets the same levels through `channel_update`.
 
@@ -21,13 +22,15 @@ pub fn view(state: &RelayState) -> Value {
         .unwrap_or_default()
         .into_iter()
         .map(|(id, name, _desc, (read, post), _cat, _voice)| {
-            json!({ "id": id, "name": name, "read_level": read.as_str(), "post_level": normalized_post(read, post).as_str() })
+            let max_chars = state.db.channel_max_chars(&id);
+            json!({ "id": id, "name": name, "read_level": read.as_str(), "post_level": normalized_post(read, post).as_str(), "max_chars": max_chars })
         })
         .collect();
     json!({
         "channels": channels,
         "read_levels": ReadLevel::ALL.iter().map(|l| l.as_str()).collect::<Vec<_>>(),
         "post_levels": PostLevel::ALL.iter().map(|l| l.as_str()).collect::<Vec<_>>(),
+        "max_chars_ceiling": humanity_protocol::chat_access::CHANNEL_LINE_CEILING,
     })
 }
 
@@ -52,6 +55,26 @@ pub async fn access(state: Arc<RelayState>, _caller: Caller, inputs: Inputs) -> 
             let post = normalized_post(read, post);
             let said = format!("#{id}: read by {}, posted in by {}.", read.as_str(), post.as_str());
             let _ = state.broadcast_tx.send(RelayMessage::System { message: format!("Channel {said}") });
+            Ok(Ran::said(said.clone()).logged_as(said).with_data(view(&state)))
+        }
+        Ok(false) => Err(Refusal::not_found(format!("There is no channel #{id}."))),
+        Err(e) => Err(Refusal::with(axum::http::StatusCode::INTERNAL_SERVER_ERROR, format!("Database error: {e}"))),
+    }
+}
+
+/// `channels.length`: set the longest line anyone may post in a channel, replacing each poster's
+/// role limit there (GitHub #85, 2026-12-21); 0 gives each poster's role limit back. Kept at most
+/// `CHANNEL_LINE_CEILING`.
+pub async fn length(state: Arc<RelayState>, _caller: Caller, inputs: Inputs) -> Result<Ran, Refusal> {
+    let id = inputs.text("channel").map(|c| c.trim_start_matches('#').to_lowercase()).unwrap_or_default();
+    let Some(n) = inputs.number("max_chars").filter(|n| *n >= 0) else {
+        return Err(Refusal::bad("The longest line is a whole number of characters: 0 for each person's role limit."));
+    };
+    let n = (n as usize).min(humanity_protocol::chat_access::CHANNEL_LINE_CEILING) as u32;
+    match state.db.set_channel_max_chars(&id, n) {
+        Ok(true) => {
+            crate::relay::handlers::broadcast::broadcast_channel_list(&state);
+            let said = if n == 0 { format!("#{id}: each person's role limit.") } else { format!("#{id}: lines up to {n} characters.") };
             Ok(Ran::said(said.clone()).logged_as(said).with_data(view(&state)))
         }
         Ok(false) => Err(Refusal::not_found(format!("There is no channel #{id}."))),

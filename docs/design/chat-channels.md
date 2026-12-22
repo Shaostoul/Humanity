@@ -1,7 +1,8 @@
 # The chat's channels: #global, #feedback, and #local as a channel row
 
-**Status: built 2026-11-02** (sections 2 to 5), in three steps, each its own commit. The chat
-access levels it builds on are `docs/design/chat-access.md`.
+**Status: built 2026-11-02** (sections 2 to 5), in three steps, each its own commit; a channel's own
+longest line (section 3's last part) built 2026-12-21 (GitHub #85). The chat access levels it
+builds on are `docs/design/chat-access.md`.
 
 ## 1. Why, in the operator's words (2026-11-02)
 
@@ -87,21 +88,56 @@ the poster's name (and the linked server a line came from) and the words, read t
 says so in words ("https://united-humanity.us has no #feedback that anyone can read yet. ..."),
 which is what it says until this code is deployed there. `docs/ai/orchestrator.md` lists it.
 
+**Long feedback: a channel's own longest line (GitHub #85, 2026-12-21).** A first-time visitor
+wrote a 2,170-character review of the site and could not post it in #feedback: a person's role sets
+the longest line they may send anywhere (an unverified name 280, Server Settings > Roles), and no
+line past 2,000 went anywhere. Feedback is often several paragraphs, and the Bugs page already takes
+reports up to 10,000 characters, so a channel may now have a longest line of its own:
+
+- **Where a channel has one, it is the limit there, for everyone**: it replaces each poster's role
+  limit and the server-wide 2,000 (`src/relay/handlers/chat_gate.rs`). The send limiter still
+  applies, so a newcomer can post one long message, not a flood of them. 0 (every channel but
+  #feedback by default) keeps each poster's role limit.
+- **#feedback's is 10,000** (`max_chars` in `data/server/default_channels.json`, section 4). The
+  most any channel may take is `humanity_protocol::chat_access::CHANNEL_LINE_CEILING`, 10,000, the
+  admin's own limit, so a room never takes more than the server lets anyone send.
+- **An admin sets it** in Server Settings > Channels, the "Longest line" column in both apps (0 shows
+  "By role"), or with the `channels.length` action (`data/admin/actions.json`); it is kept in the
+  `channels` table's `max_chars` column.
+- **The apps count against it.** The channel list names each room's (`max_chars` on each channel),
+  so the composer's counter and red overflow use the room's own limit there and the person's role
+  limit elsewhere (`src/gui/pages/chat/line_limit.rs` `room_limit`, `web/chat/chat-ui.js`
+  `getMaxMsgLength`). A line past it is refused with `chat_refused` naming the limit and
+  `channel_limit: true`, and the apps do not take that as the person's limit everywhere.
+- **An edit is held to the limit a new line is** (`chat_gate.rs` `line_limit`, `edit_refused`, for
+  the edit frame and `/edit`): the room's own, else the person's role limit and the server-wide one,
+  counted in characters. Before, an edit took 1 to 2,000 bytes from anyone but an admin, so a long
+  review in #feedback could not be edited, and a newcomer limited to 280 could edit a short line to
+  2,000.
+- **The live servers' #feedback**, made before the column existed, takes the file's 10,000 when the
+  column comes, once (section 4), so the fix reaches them with the next deploy and nothing by hand.
+
+Held by `src/relay/handlers/chat_gate_tests.rs` (the gate, edits and the live servers' database),
+`src/gui/pages/chat/line_limit.rs`'s tests and `scripts/tests/line-limit-web.test.js` (the two
+composers), and `scripts/tests/chat-access-web.test.js` 5 (the website's Channels table), each seen
+red first.
+
 ## 4. The default channels are data
 
 `data/server/default_channels.json` holds the channels every server makes for itself: id, name,
 description (a word key in `data/i18n/en.json`), read level, post level, position, local only,
-federated, voice, and when it is made. `src/relay/default_channels.rs` is the one place that makes
+federated, voice, its longest line (`max_chars`, section 3; 0 or left out: each poster's role
+limit), and when it is made. `src/relay/default_channels.rs` is the one place that makes
 them (`make_missing`, at every start, from relay/mod.rs `run_relay`); before, #general was made in
 `Storage::ensure_default_channel`, #announcements in a first-boot seed in relay/mod.rs (and again in
 `scripts/seed-announcements.js`), #local in the guaranteed-local-room block beside it.
 
-| Channel | Reads | Posts | Place | Federated | Voice | Made |
-|---|---|---|---:|---|---|---|
-| #announcements | Anyone | Moderators and admins | 2 | yes | no | once |
-| #local | Members | Members | 3 | never (local only) | yes | always, while the guaranteed local room is on |
-| #global | Anyone | Members | 10 | yes | yes | always |
-| #feedback | Anyone | Members | 11 | yes | no | once |
+| Channel | Reads | Posts | Place | Federated | Voice | Longest line | Made |
+|---|---|---|---:|---|---|---:|---|
+| #announcements | Anyone | Moderators and admins | 2 | yes | no | by role | once |
+| #local | Members | Members | 3 | never (local only) | yes | by role | always, while the guaranteed local room is on |
+| #global | Anyone | Members | 10 | yes | yes | by role | always |
+| #feedback | Anyone | Members | 11 | yes | no | 10,000 | once |
 
 - **Always**: made at every start when missing. #global is the channel every server has; #local is
   made while Server Settings > Federation keeps the guaranteed local room on and no local-only
@@ -112,7 +148,10 @@ them (`make_missing`, at every start, from relay/mod.rs `run_relay`); before, #g
   single `default_channels_seeded` record and the one-time "voice off on #announcements" correction
   went with the code that wrote them.
 - A channel already there keeps whatever its admin set (name, words, levels, place, voice); only one
-  made here gets the file's. #global's position is no longer forced back to 10 at every start.
+  made here gets the file's. The one exception is the longest line, once: when the `max_chars`
+  column comes (`src/relay/storage/mod.rs`, the chat access upgrade), each default channel already
+  on the server takes the file's, since none could have been set before; an admin's choice after
+  that is kept. #global's position is no longer forced back to 10 at every start.
 - The description is stored as the server's words (English, from the en.json built into the
   program): a description is the server's own, edited in Server Settings, and the server build has
   no word lookup of its own. The rename (section 2) replaces the words #general was made with

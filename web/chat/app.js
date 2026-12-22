@@ -1622,7 +1622,8 @@ async function handleMessage(msg) {
       if (window.hosOutbox && hosOutbox.lineRefused(msg.timestamp, msg.reason)) break;
       // The server did not post one of my lines (relay ChatRefused, 2026-10-24).
       markLineNotSent(msg.timestamp, msg.reason, msg.limit);
-      if (msg.reason === 'too_long' && msg.limit) setMyMaxChars(msg.limit);
+      // A room's own limit (`channel_limit`, GitHub #85) is that room's, never mine everywhere.
+      if (msg.reason === 'too_long' && msg.limit && !msg.channel_limit) setMyMaxChars(msg.limit);
       break;
     case 'my_limits':
       // My role's line limit, said on sign-in (2026-10-24): counted against and shown in red.

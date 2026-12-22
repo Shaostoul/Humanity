@@ -189,6 +189,9 @@ looks the same as one posted after.
   Channels panel with the same pickers, on the registry action `channels.access` (so an AI can list
   and run it too). Both tables save with one Save at the end of their column titles (2026-12-19):
   every changed row at once, with a line per row saying what it saved or what failed and why.
+  Both also have a Longest line column (GitHub #85, 2026-12-21): a channel's own longest line,
+  which replaces each poster's role limit there (`docs/design/chat-channels.md` section 3), saved by
+  the registry action `channels.length`.
 
 ### 6.1 The level badges (the operator: "Anyone, members, verified, mods/admins")
 
@@ -277,7 +280,8 @@ another room's lines.
 - **Federation.** A channel whose read level is not Anyone does not travel to another server,
   whatever its Federated tick says: a peer would show its posts to the peer's own visitors.
 - **Admin.** `channel_update` carries `read_level` and `post_level` (admins only, as before);
-  the registry action `channels.access` sets both and `channels.list` lists them;
+  the registry action `channels.access` sets both and `channels.list` lists them (with each
+  channel's longest line, which `channels.length` sets, 2026-12-21);
   `channels.readonly` (`/channel-readonly`) stays as a shortcut toggling the post level between
   Members and Moderators and admins.
 - **Cost.** Each line sent to each socket asks the database for its channel's levels (one

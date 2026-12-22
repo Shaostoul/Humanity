@@ -199,3 +199,82 @@ fn a_same_named_room_of_the_active_server_holds_no_parked_line_back() {
     assert!(!commons_carriers(&gs, ROOM).active, "the active server is no carrier of the Commons room");
     assert_eq!(merged(&gs), (0..10).map(|j| format!("W{j}")).collect::<Vec<_>>(), "the parked carriers' lines all show");
 }
+
+/// A server at this machine's loopback address that closes every connection at once: a room read
+/// from it fails at once.
+fn serve_closed() -> String {
+    let listener = std::net::TcpListener::bind("127.0.0.1:0").expect("bind loopback");
+    let base = format!("http://127.0.0.1:{}", listener.local_addr().unwrap().port());
+    std::thread::spawn(move || {
+        for stream in listener.incoming().take(20) {
+            drop(stream);
+        }
+    });
+    base
+}
+
+/// Pump the room until its read is answered (ten seconds at most).
+fn room_read_done(gs: &mut GuiState) {
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(10);
+    while gs.chat.history_rx.is_some() || !gs.chat.history_fetched {
+        assert!(std::time::Instant::now() < deadline, "the room's read never came");
+        std::thread::sleep(std::time::Duration::from_millis(5));
+        crate::gui::pages::chat::room_history::pump(gs);
+    }
+}
+
+/// OPENED, A COMMONS ROOM SHOWS NONE OF A PARKED CARRIER'S LINES UNTIL THE ACTIVE CARRIER'S FIRST READ
+/// OF IT HAS COME (GitHub #84, BUG-603, 2026-12-21). The operator, on united-humanity.us with
+/// public.guide parked, opened Commons #global and saw old lines for a second, then the list
+/// "switches to the current but, flickers a bunch as it is doing so": until united-humanity.us's read
+/// of the room came, the view was public.guide's kept lines alone, with no horizon (no read back
+/// yet), and when the read came the list was swapped for the newest page. Now, while that read is on
+/// its way the room says it is loading and draws none of public.guide's lines; when it comes the list
+/// is its newest page, drawn at its newest post from then on, and nothing older is asked for until the
+/// reader scrolls up. A read that fails, or an active server that is not connected, shows the parked
+/// carrier's lines: a room never stands empty because one of its servers did not answer. (The
+/// website has no Commons view: docs/design/web-native-parity.md.)
+///
+/// Seen red 2026-12-21 with `first_read_pending` answering false, as before: "while the read is on
+/// its way, no line of public.guide's" (left: W0 to W9).
+#[test]
+fn bug_603_a_commons_room_shows_no_parked_line_until_the_active_carriers_first_read_comes() {
+    let newest: &'static str = Box::leak(page(50, 99, 50).into_boxed_str());
+    let (base, seen, release) = serve_held(vec![("/api/messages", newest), ("/api/reactions", r#"{"reactions":[]}"#)]);
+    let (ctx, theme) = ctx_theme();
+    let mut gs = operators_desktop(&base);
+    gs.chat.history_fetched = false;
+    open_commons_room(&mut gs, ROOM);
+    let out = settled(&ctx, &theme, &mut gs);
+    assert!(gs.chat.history_rx.is_some(), "the room's read is on its way (asked {:?})", seen.lock().unwrap());
+    assert_eq!(merged(&gs), Vec::<String>::new(), "while the read is on its way, no line of public.guide's");
+    assert!((0..10).all(|j| drawn(&out, &watchdog(j).content).is_none()), "none is drawn");
+    assert!(drawn(&out, &humanity_core::i18n::t("chat.rows.commons_loading")).is_some(), "the room says it is loading");
+
+    release.send(()).unwrap();
+    room_read_done(&mut gs);
+    let wanted: Vec<String> = (50..100).map(|i| format!("D{i}")).collect();
+    assert_eq!(merged(&gs), wanted, "the read came: its newest page, and no older line of public.guide's");
+    // Drawn at its newest post from the first frame after, and steady there (no jumping list).
+    let mut at = Vec::new();
+    for _ in 0..8 {
+        let out = frame(&ctx, &theme, &mut gs, Vec::new());
+        at.push(deploy_at(&out, 99).map(|r| r.top().round() as i32));
+    }
+    assert!(at.iter().skip(1).all(|y| y.is_some() && *y == at[1]), "the newest post is drawn and stays put: {at:?}");
+    assert!(gs.chat.read_back.as_ref().is_some_and(|r| r.rx.is_none()), "and nothing older is asked for (asked {:?})", seen.lock().unwrap());
+
+    // A read that failed: public.guide's lines, not an empty room.
+    let mut gs = operators_desktop(&serve_closed());
+    gs.chat.history_fetched = false;
+    open_commons_room(&mut gs, ROOM);
+    frame(&ctx, &theme, &mut gs, Vec::new());
+    room_read_done(&mut gs);
+    let parked: Vec<String> = (0..10).map(|j| format!("W{j}")).collect();
+    assert_eq!(merged(&gs), parked, "a read that failed shows the parked carrier's lines");
+    // And with the active server not connected.
+    let mut gs = operators_desktop(&base);
+    open_commons_room(&mut gs, ROOM);
+    gs.chat.ws_client = None;
+    assert_eq!(merged(&gs), parked, "so does an active server that is not connected");
+}

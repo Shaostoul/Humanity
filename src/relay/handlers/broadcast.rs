@@ -65,6 +65,7 @@ pub fn build_channel_list(db: &crate::relay::storage::Storage) -> Vec<ChannelInf
         let cat_name = cat_id.and_then(|cid| cat_map.get(&cid).cloned());
         let federated = db.is_channel_federated(&id).unwrap_or(false);
         let local_only = db.is_channel_local_only(&id).unwrap_or(false);
+        let max_chars = db.channel_max_chars(&id);
         ChannelInfo {
             id,
             name,
@@ -76,6 +77,7 @@ pub fn build_channel_list(db: &crate::relay::storage::Storage) -> Vec<ChannelInf
             federated,
             voice_enabled,
             local_only,
+            max_chars,
         }
     }).collect()
 }

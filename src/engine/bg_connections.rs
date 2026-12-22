@@ -696,6 +696,8 @@ fn handle_bg_message(gs: &mut GuiState, ci: usize, raw: &str, notices: &mut Vec<
                     post_level: humanity_protocol::chat_access::PostLevel::from_stored(ch.get("post_level").and_then(|v| v.as_str()).unwrap_or("")),
                     federated: ch.get("federated").and_then(|v| v.as_bool()).unwrap_or(false),
                     local_only: ch.get("local_only").and_then(|v| v.as_bool()).unwrap_or(false),
+                    // The room's own longest line (GitHub #85); 0 when it has none.
+                    max_chars: ch.get("max_chars").and_then(|v| v.as_u64()).map_or(0, |n| n.min(humanity_protocol::chat_access::CHANNEL_LINE_CEILING as u64) as u32),
                     unread: unread_ids.contains(&id),
                     id,
                     ..Default::default()

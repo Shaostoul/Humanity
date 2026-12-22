@@ -11,6 +11,11 @@
 //! definition changes (relay handlers/broadcast.rs `send_line_limit`), or the limit a refusal
 //! names. Each server's is kept under its address (`GuiState.chat.chat_line_limits`), so a parked
 //! server's limit is still right when the Commons sends through it.
+//!
+//! A room may have a longest line of its own (GitHub #85, 2026-12-21: #feedback's is 10,000, so a
+//! first-time visitor can send several paragraphs): the channel list names it (`max_chars`), and
+//! there it replaces my role's limit. A refusal naming a room's own limit says so
+//! (`channel_limit`) and is not learned as mine.
 
 use egui::{Color32, RichText, Vec2};
 
@@ -58,11 +63,29 @@ fn target_server(state: &GuiState) -> String {
     super::norm_server_url(&state.servers.server_url)
 }
 
-/// The longest line I may post in the open view, or None where no limit applies. Before a server
-/// has said (an older relay), the same guess the website makes: 10,000 for an admin, else 2,000.
+/// The open room's own longest line on the server a line typed here goes to (GitHub #85), or None
+/// when it has none: that server's channel list names it.
+fn room_limit(state: &GuiState) -> Option<usize> {
+    let active = &state.chat.chat_active_channel;
+    let room = super::commons_room_of(active).unwrap_or(active);
+    let server = target_server(state);
+    let channels = if server == super::norm_server_url(&state.servers.server_url) {
+        &state.chat.chat_channels
+    } else {
+        &state.chat.connections.iter().find(|c| c.url == server)?.channels
+    };
+    channels.iter().find(|c| c.id == room).map(|c| c.max_chars as usize).filter(|n| *n > 0)
+}
+
+/// The longest line I may post in the open view, or None where no limit applies: the room's own
+/// when it has one, else the one the server told me. Before a server has said (an older relay),
+/// the same guess the website makes: 10,000 for an admin, else 2,000.
 pub(crate) fn limit_here(state: &GuiState) -> Option<usize> {
     if !measured(&state.chat.chat_active_channel) {
         return None;
+    }
+    if let Some(n) = room_limit(state) {
+        return Some(n);
     }
     if let Some(n) = state.chat.chat_line_limits.get(&target_server(state)) {
         return Some(*n);
@@ -104,7 +127,8 @@ pub(crate) fn on_refused(state: &mut GuiState, server: &str, frame: &serde_json:
     let limit = frame.get("limit").and_then(|v| v.as_u64());
     // The play journal's net kind: which server refused a line and why, never the line's words.
     humanity_core::play_journal::record("net", &format!("A chat line was refused: {reason}"), serde_json::json!({ "server": server, "reason": reason, "limit": limit }));
-    if reason == "too_long" {
+    // A room's own limit (`channel_limit`, GitHub #85) is that room's, never mine everywhere.
+    if reason == "too_long" && !frame.get("channel_limit").and_then(|v| v.as_bool()).unwrap_or(false) {
         learn(state, server, limit);
     }
     let Some(ts) = frame.get("timestamp").and_then(|v| v.as_u64()) else { return };
@@ -220,6 +244,54 @@ mod tests {
         assert_eq!(limit_here(&gs), Some(10_000), "the owner's guess is the admins'");
         gs.chat.chat_users[0] = me("verified");
         assert_eq!(limit_here(&gs), Some(2_000), "the control: anyone else's is 2,000");
+    }
+
+    /// A first-time visitor in #global on a server whose #feedback takes 10,000 characters and whose
+    /// role limit for them is 280 (GitHub #85).
+    fn feedback_state() -> (GuiState, String) {
+        let mut gs = room_state("wss://public.guide/ws");
+        let server = crate::gui::pages::chat::norm_server_url(&gs.servers.server_url);
+        let room = |id: &str, max_chars: u32| crate::gui::ChatChannel { id: id.into(), name: id.into(), max_chars, ..Default::default() };
+        gs.chat.chat_channels = vec![room("global", 0), room("feedback", 10_000)];
+        on_my_limits(&mut gs, &server, &serde_json::json!({ "type": "my_limits", "max_chars": 280 }));
+        (gs, server)
+    }
+
+    /// A ROOM'S OWN LONGEST LINE REPLACES MY ROLE'S THERE, AND ONLY THERE (GitHub #85, BUG-602,
+    /// 2026-12-21). A first-time visitor's role allows 280 characters, and #feedback, where
+    /// newcomers are asked for feedback, takes 10,000 (the channel list's `max_chars`): the box
+    /// counts against 10,000 in #feedback and 280 in #global. (In a Commons room the room is looked
+    /// up on the server the line goes to, `target_server`.)
+    ///
+    /// Seen red 2026-12-21 with `room_limit` answering None (no room had a limit of its own, as
+    /// before): "#feedback's own limit, not my role's" (left: Some(280), right: Some(10000)).
+    #[test]
+    fn bug_602_a_rooms_own_longest_line_replaces_my_roles_there_and_only_there() {
+        let (mut gs, _) = feedback_state();
+        assert_eq!(limit_here(&gs), Some(280), "#global: my role's limit");
+        gs.chat.chat_active_channel = "feedback".into();
+        assert_eq!(limit_here(&gs), Some(10_000), "#feedback's own limit, not my role's");
+        gs.chat.chat_active_channel = "global".into();
+        assert_eq!(limit_here(&gs), Some(280), "#global keeps my role's limit");
+    }
+
+    /// A REFUSAL NAMING A ROOM'S OWN LIMIT IS NOT LEARNED AS MINE (GitHub #85, BUG-602, 2026-12-21).
+    /// A line past #feedback's 10,000 is refused naming that limit with `channel_limit`: the line
+    /// says why, and my limit everywhere else stays my role's 280. The relay's twin:
+    /// chat_gate_tests.rs.
+    ///
+    /// Seen red 2026-12-21 with `on_refused` learning every too_long limit, as before: "a room's
+    /// own limit is not learned as mine" (left: Some(10000), right: Some(280)).
+    #[test]
+    fn bug_602_a_refusal_naming_a_rooms_own_limit_is_not_learned_as_mine() {
+        let (mut gs, server) = feedback_state();
+        gs.chat.chat_active_channel = "feedback".into();
+        gs.chat.chat_messages.push(ChatMessage { sender_key: "me".into(), channel: "feedback".into(), timestamp_ms: 7_000, send_state: LineSend::Sending, ..Default::default() });
+        on_refused(&mut gs, &server, &serde_json::json!({ "type": "chat_refused", "timestamp": 7_000, "reason": "too_long", "limit": 10_000, "channel_limit": true }), None);
+        assert_eq!(gs.chat.chat_messages[0].send_state, LineSend::NotSent { reason: "too_long".into(), limit: Some(10_000) });
+        assert_eq!(gs.chat.chat_line_limits.get(&server), Some(&280), "a room's own limit is not learned as mine");
+        gs.chat.chat_active_channel = "global".into();
+        assert_eq!(limit_here(&gs), Some(280), "#global keeps my role's limit");
     }
 
     #[test]

@@ -632,6 +632,19 @@
       "run": "here"
     },
     {
+      "id": "channels.length",
+      "label": "Choose the longest line a channel takes",
+      "description": "The most characters one message may have in a channel. Above 0 it replaces each person's role limit there, so newcomers can write several paragraphs where long messages belong, as in #feedback (10,000). 0 gives each person's role limit back. At most 10,000.",
+      "category": "channels",
+      "role": "admin",
+      "danger": "safe",
+      "inputs": [
+        { "name": "channel", "label": "The channel (its id, as in the list)", "kind": "text", "required": true, "max_len": 64 },
+        { "name": "max_chars", "label": "Longest line, in characters (0: each person's role limit)", "kind": "number", "required": true, "min": 0, "max": 10000 }
+      ],
+      "run": "here"
+    },
+    {
       "id": "channels.readonly",
       "label": "Let only moderators and admins post in a channel, or members again",
       "description": "A shortcut for Who can post: switches a channel between Moderators and admins and Members. Who can read stays as it is.",

@@ -37,6 +37,27 @@ make sure you inform the duet to update docs as you develop them."
 - **Out of date:** none found. The in-app help's `maps` topic names a park among what a person can
   type under "Find aboard" in the same push.
 
+### 2026-12-21, "Opened, a Commons room waits for the server you are on" (BUG-603, GitHub #84)
+
+What a person sees: opening a room under Commons in the desktop app says "Loading this room's
+newest messages from your server…" until the server it is on answers, instead of showing another
+server's old lines for a second and then jumping. docs/design/federation-ux.md and docs/FEATURES.md
+were updated in the commit. To update: data/help/topics.json's "Shared rooms (the Commons)" line
+could say that a room just opened says it is loading until the server you are on answers.
+
+### 2026-12-21, "The #feedback room takes long feedback from anyone: a channel's own longest line" (BUG-602, GitHub #85)
+
+What a person sees: a first-time visitor can post up to 10,000 characters in #feedback (before,
+280 there as everywhere for a new name). Server Settings > Channels has a "Longest line" column in
+both apps (0 shows "By role", each person's role limit); an admin can give any channel its own
+limit, up to 10,000, and the registry action `channels.length` does the same. The message box
+counts against the room's own limit there, and an edit is held to the same limit as a new line
+(before, up to 2,000 for anyone but an admin). docs/design/chat-channels.md (section 3 and the section
+4 table), docs/design/chat-access.md and docs/FEATURES.md were updated in the commit. Docs that may
+say otherwise: an admin guide or help topic that lists Server Settings > Channels' columns, or says
+a person's role sets their message length everywhere (none found in docs/user/, docs/admin/ or
+data/help/ on 2026-12-21).
+
 ### 2026-12-21, "The homesteads' gardens differ plot to plot, and dissolve between their levels" (home-grid.md 13.6 rungs 1 and 3)
 
 What a person sees: the twelve homesteads no longer share one garden. Each is dealt a kitchen

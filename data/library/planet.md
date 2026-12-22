@@ -192,7 +192,7 @@ left out entirely.
 - `has_water`: `true` if the world has liquid water, `false` if not.
 - `breathable` (optional): `true` if a person without a suit can breathe the open air. Leave it out for `false` (Earth and the made world Agartha say `true`).
 - `sea_level`: how high the water sits, from 0.0 (none) to 1.0 (highest peaks).
-- `land_color`: base color of low land (red, green, blue, opacity, each 0.0 to 1.0).
+- `land_color`: base color of low land (red, green, blue, opacity, each 0.0 to 1.0). The game also grows trees and grass on low land where this color looks green enough. To keep a desert bare, make red at least 1.4 times green, as in `(0.81, 0.57, 0.37, 1.0)`.
 - `water_color`: color of the oceans.
 - `orbital_radius`: distance from the Sun (or parent body) in meters. Not read by the game today: where the body sits and how it moves come from its catalog entry in `sol.json`.
 - `orbital_period`: how long one trip around the orbit takes, in seconds. Not read today, for the same reason.
