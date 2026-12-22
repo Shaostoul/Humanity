@@ -365,7 +365,7 @@ pub(crate) fn frame(state: &mut EngineState) {
     let kept = match (&gate, &placed) {
         // On a plot this game builds on with a household permit, the hint says so (ship homes 5b).
         (Gate::Shared(frame), _) => Some(shared_build::kept_words(frame, &state.gui_state.homes.household)),
-        (Gate::Private, Ok(g)) if state.gui_state.world_people.copresence_active && g.site.is_none() => Some(contract::ONLY_IN_YOUR_HOME),
+        (Gate::Private, Ok(g)) if state.gui_state.world_people.copresence_active && g.site.is_none() => Some(contract::only_in_your_home()),
         _ => None,
     };
     // On a planet only the pack counts (the home's storage is in orbit).
@@ -1097,10 +1097,10 @@ mod tests {
         let twice = placing_hint("Wood Wall", 0, 0.0, true, "E", "R", "F", None);
         assert!(twice.contains("already built here") && !twice.contains("[E]"), "{twice}");
         assert_eq!(
-            placing_hint("Wood Wall", 0, 0.0, false, "E", "R", "F", Some(contract::KEPT_BY_THE_SERVER)),
+            placing_hint("Wood Wall", 0, 0.0, false, "E", "R", "F", Some(contract::kept_by_the_server())),
             "Placing Wood Wall   [E] build here (kept by the server: anyone near sees it)   [R] turn   [F] take down   [Esc] done"
         );
-        let own = placing_hint("Bed", 0, 0.0, false, "E", "R", "F", Some(contract::ONLY_IN_YOUR_HOME));
+        let own = placing_hint("Bed", 0, 0.0, false, "E", "R", "F", Some(contract::only_in_your_home()));
         assert!(own.contains("[E] build here (only in your own home)"), "{own}");
         use planet_build::{cannot_build_hint, CannotBuild};
         assert!(cannot_build_hint("Bed", CannotBuild::NotFirstPerson).contains("first person"));

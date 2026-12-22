@@ -27,6 +27,7 @@ use humanity_core::ecs::systems::System;
 use humanity_core::hot_reload::data_store::DataStore;
 use crate::construction::BuildRequest;
 use crate::skills::PlayerSkills;
+use crate::words;
 use serde::Deserialize;
 use std::collections::HashMap;
 
@@ -242,17 +243,17 @@ impl AbilitySystem {
         target: Option<u64>,
     ) -> String {
         let Some(reg) = data.get::<AbilityRegistry>("ability_registry") else {
-            return "Abilities are still loading".to_string();
+            return words::t("abilities.loading").to_string();
         };
         let Some(def) = reg.get(id) else {
-            return format!("Unknown ability {id}");
+            return words::tf("abilities.unknown", &[("id", &id)]);
         };
         let offensive = def.damage_base > 0.0 && !def.self_castable();
         if !def.self_castable() && !offensive {
-            return format!("{} does nothing yet - a later arc wires it", def.name);
+            return words::tf("abilities.not_wired", &[("name", &def.name)]);
         }
         if let Some(t) = self.cooldowns.get(id) {
-            return format!("{} recharging ({:.0}s)", def.name, t.max(1.0));
+            return words::tf("abilities.recharging", &[("name", &def.name), ("seconds", &format!("{:.0}", t.max(1.0)))]);
         }
         // A building ability builds where the engine said (BUG-153).
         if let Some(blueprint) = def.builds.as_deref() {
@@ -264,16 +265,16 @@ impl AbilitySystem {
         let mut target_name = String::new();
         if offensive {
             let Some(bits) = target else {
-                return format!("{} needs a target - face a creature", def.name);
+                return words::tf("abilities.needs_target", &[("name", &def.name)]);
             };
             let Some(e) = hecs::Entity::from_bits(bits) else {
-                return format!("{} needs a target - face a creature", def.name);
+                return words::tf("abilities.needs_target", &[("name", &def.name)]);
             };
             if !world.contains(e)
                 || world.get::<&humanity_core::ecs::components::Dead>(e).is_ok()
                 || world.get::<&Health>(e).is_err()
             {
-                return format!("{}: that target is gone", def.name);
+                return words::tf("abilities.target_gone", &[("name", &def.name)]);
             }
             // Range gate: caster position vs target position, with a small
             // tolerance since the player Transform trails the camera.
@@ -288,14 +289,14 @@ impl AbilitySystem {
                     world.get::<&humanity_core::ecs::components::Transform>(e),
                 ) {
                     if (tt.position - cp).length() > def.range_m + 2.0 {
-                        return format!("{}: out of range ({:.0}m)", def.name, def.range_m);
+                        return words::tf("abilities.out_of_range", &[("name", &def.name), ("metres", &format!("{:.0}", def.range_m))]);
                     }
                 }
             }
             target_name = world
                 .get::<&humanity_core::ecs::components::Name>(e)
                 .map(|n| n.0.clone())
-                .unwrap_or_else(|_| "the target".to_string());
+                .unwrap_or_else(|_| words::t("combat.the_target").to_string());
             target_entity = Some(e);
         }
 
@@ -303,14 +304,11 @@ impl AbilitySystem {
             .query_mut::<(&PlayerSkills, &mut Vitals, &mut Health, &Controllable)>()
         {
             if !def.skill_gate_met(skills) {
-                return format!(
-                    "{} needs {} level {}",
-                    def.name, def.skill_required, def.skill_level
-                );
+                return words::tf("abilities.needs_level", &[("name", &def.name), ("skill", &def.skill_required), ("level", &def.skill_level)]);
             }
             let cost = def.energy_cost();
             if vitals.energy < cost {
-                return format!("Too tired to cast {} ({cost:.0} energy)", def.name);
+                return words::tf("abilities.too_tired", &[("name", &def.name), ("energy", &format!("{cost:.0}"))]);
             }
             vitals.energy -= cost;
             if !offensive {
@@ -323,9 +321,9 @@ impl AbilitySystem {
                     crate::skills::award_skill_xp(data, &def.skill_required, 5);
                 }
                 return if healed > 0.0 {
-                    format!("{} restores {healed:.0} health", def.name)
+                    words::tf("abilities.restores", &[("name", &def.name), ("health", &format!("{healed:.0}"))])
                 } else {
-                    format!("{} cast (already at full health)", def.name)
+                    words::tf("abilities.full_health", &[("name", &def.name)])
                 };
             }
             // Offensive: queue the hit for CombatSystem (armor mitigation +
@@ -352,9 +350,9 @@ impl AbilitySystem {
                     ));
                 }
             }
-            return format!("{} hits {} for {:.0}", def.name, target_name, def.damage_base);
+            return words::tf("combat.hits", &[("with", &def.name), ("target", &target_name), ("damage", &format!("{:.0}", def.damage_base))]);
         }
-        "No caster in the world yet".to_string()
+        words::t("abilities.no_caster").to_string()
     }
 
     /// A building ability's cast (BUG-153, 2026-10-05): build `blueprint` at
@@ -376,18 +374,18 @@ impl AbilitySystem {
             .next()
             .map(|(e, (skills, vitals, _c))| (e, def.skill_gate_met(skills), vitals.energy));
         let Some((caster, gate_met, energy)) = caster else {
-            return "No caster in the world yet".to_string();
+            return words::t("abilities.no_caster").to_string();
         };
         if !gate_met {
-            return format!("{} needs {} level {}", def.name, def.skill_required, def.skill_level);
+            return words::tf("abilities.needs_level", &[("name", &def.name), ("skill", &def.skill_required), ("level", &def.skill_level)]);
         }
         let cost = def.energy_cost();
         if energy < cost {
-            return format!("Too tired to cast {} ({cost:.0} energy)", def.name);
+            return words::tf("abilities.too_tired", &[("name", &def.name), ("energy", &format!("{cost:.0}"))]);
         }
         let mut request = match spot {
-            None => return format!("{}: stand on the ground in first person to build it", def.name),
-            Some((_, Err(why))) => return format!("{}: {why}", def.name),
+            None => return words::tf("abilities.stand_to_build", &[("name", &def.name)]),
+            Some((_, Err(why))) => return words::tf("abilities.refused", &[("name", &def.name), ("why", &why)]),
             Some((_, Ok(request))) => request,
         };
         // The row says what is built; the engine says where.

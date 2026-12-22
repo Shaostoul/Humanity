@@ -89,7 +89,7 @@ pub fn draw_death_screen(ctx: &egui::Context, theme: &Theme, state: &mut GuiStat
                         );
                         ui.add_space(theme.spacing_sm);
                         ui.label(
-                            RichText::new(fill(t("hud.death_cause"), &[("cause", &cause)]))
+                            RichText::new(fill(t("hud.death_cause"), &[("cause", &humanity_systems::death_pack::cause_words(&cause))]))
                                 .size(theme.font_size_body)
                                 .color(theme.text_primary()),
                         );

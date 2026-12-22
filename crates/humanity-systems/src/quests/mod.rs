@@ -23,6 +23,7 @@ use serde::{Deserialize, Serialize};
 use humanity_core::ecs::systems::System;
 use humanity_core::hot_reload::data_store::DataStore;
 use crate::inventory::Inventory;
+use crate::words;
 
 pub use objectives::{QuestObjective, QuestStep};
 
@@ -641,7 +642,7 @@ pub fn step_text(description: &str, data: &DataStore) -> String {
     let place = data
         .get::<FrontDoor>(FRONT_DOOR_KEY)
         .map(FrontDoor::opens_on_in_a_sentence)
-        .unwrap_or_else(|| "the ship".to_string());
+        .unwrap_or_else(|| words::t("quests.the_ship").to_string());
     description.replace(FRONT_DOOR_OPENS_ON, &place)
 }
 
@@ -781,19 +782,18 @@ pub fn completion_notice(
 ) -> String {
     let item = |id: &str| items.and_then(|r| r.items.get(id)).map(|d| d.name.clone()).unwrap_or_else(|| id.to_string());
     let skill = |id: &str| skills.and_then(|r| r.get(id)).map(|d| d.name()).unwrap_or_else(|| id.replace('_', " "));
-    let mut got: Vec<String> = rewards.iter().map(|(id, q)| format!("{q} {}", item(id))).collect();
-    got.extend(xp_rewards.iter().map(|(id, xp)| format!("{xp} {} XP", skill(id))));
+    let mut got: Vec<String> = rewards.iter().map(|(id, q)| words::tf("quests.reward_item", &[("n", q), ("item", &item(id))])).collect();
+    got.extend(xp_rewards.iter().map(|(id, xp)| words::tf("quests.reward_xp", &[("n", xp), ("skill", &skill(id))])));
     let line = if got.is_empty() {
-        format!("Quest complete: {name}.")
+        words::tf("quests.done_notice", &[("name", &name)])
     } else {
-        format!("Quest complete: {name}. You received {}.", crate::crafting::away::join_list(&got))
+        words::tf("quests.done_notice_got", &[("name", &name), ("items", &words::list_and(&got))])
     };
     if stored.is_empty() {
         return line;
     }
-    let kept: Vec<String> = stored.iter().map(|(id, q)| format!("{q} {}", item(id))).collect();
-    let words = crate::crafting::home_store::words("quests.reward_to_storage");
-    format!("{line} {}", words.replace("{{items}}", &crate::crafting::away::join_list(&kept)))
+    let kept: Vec<String> = stored.iter().map(|(id, q)| words::tf("quests.reward_item", &[("n", q), ("item", &item(id))])).collect();
+    format!("{line} {}", words::tf("quests.reward_to_storage", &[("items", &words::list_and(&kept))]))
 }
 
 /// Put one item reward in the backpack as far as its room takes it, by volume as every pickup is
@@ -821,12 +821,12 @@ pub fn next_quest_notice(started: &[&QuestDef], text: impl Fn(&str) -> String) -
     match started {
         [] => None,
         [one] => Some(match one.steps.first() {
-            Some(step) => format!("New quest: {}. {}.", one.name, text(&step.description).trim_end_matches('.')),
-            None => format!("New quest: {}.", one.name),
+            Some(step) => words::tf("quests.new_with_step", &[("name", &one.name), ("step", &text(&step.description).trim_end_matches('.'))]),
+            None => words::tf("quests.new_one", &[("name", &one.name)]),
         }),
         many => {
             let names: Vec<String> = many.iter().map(|q| q.name.clone()).collect();
-            Some(format!("New quests: {}.", crate::crafting::away::join_list(&names)))
+            Some(words::tf("quests.new_many", &[("names", &words::list_and(&names))]))
         }
     }
 }
@@ -838,7 +838,7 @@ pub fn next_quest_notice(started: &[&QuestDef], text: impl Fn(&str) -> String) -
 /// at the same moment, and this says that it did. The last step is the quest's
 /// own notice (`completion_notice`).
 pub fn step_notice(quest: &str, done: usize, total: usize, next: &str) -> String {
-    format!("{quest}: step {done} of {total} done. Next: {}.", next.trim_end_matches('.'))
+    words::tf("quests.step_done", &[("quest", &quest), ("done", &done), ("total", &total), ("next", &next.trim_end_matches('.'))])
 }
 
 fn post_notice(data: &DataStore, line: String) {

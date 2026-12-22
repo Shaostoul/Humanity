@@ -499,25 +499,15 @@ pub(crate) fn run(state: &mut EngineState) {
         if let (Some(sel), Some(cur)) =
             (state.gui_state.build.selected_machine, current.as_ref())
         {
-            let recipe_name = options
-                .iter()
-                .find(|(id, _)| id == cur)
-                .map(|(_, n)| n.clone());
-            if let Some(name) = recipe_name {
-                if let Some(line) = state
+            if options.iter().any(|(id, _)| id == cur) {
+                if let Some(mut val) = state
                     .gui_state
                     .acting.factory_status
                     .iter()
-                    .find(|l| l.contains(&name))
-                    .cloned()
+                    .find(|l| l.recipe == *cur)
+                    .map(|l| l.state.card_words())
                 {
-                    // Lines read "Recipe Name — detail"; the card
-                    // value column is narrow, keep the detail.
-                    let mut val = line
-                        .split('—')
-                        .nth(1)
-                        .map(|s| s.trim().to_string())
-                        .unwrap_or(line);
+                    // The card's value column is narrow.
                     if val.chars().count() > 20 {
                         val = format!("{}...", val.chars().take(17).collect::<String>());
                     }

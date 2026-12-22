@@ -153,11 +153,11 @@ pub(crate) fn kept_with_your_permit() -> &'static str {
 
 /// The placing hint's note on a piece the gate sends to the server in `frame` (`Gate::Shared`):
 /// [`kept_with_your_permit`] on a plot this game builds on with a household permit, else
-/// `shared::KEPT_BY_THE_SERVER`.
+/// `shared::kept_by_the_server`.
 pub(crate) fn kept_words(frame: &str, household: &crate::net::household::Household) -> &'static str {
     match parse_frame_id(frame) {
         Some((FrameKind::Plot, plot)) if household.usable.contains(plot) => kept_with_your_permit(),
-        _ => shared::KEPT_BY_THE_SERVER,
+        _ => shared::kept_by_the_server(),
     }
 }
 

@@ -1501,8 +1501,8 @@ fn the_gate_opens_a_plot_you_hold_a_working_permit_for() {
     assert!(wrong.is_empty(), "{wrong:#?}");
     assert_eq!(household_glue::plot_permit(&hh, &permits, "p8", now), PlotPermit::None);
     assert_eq!(kept_words("plot:p2", &hh), kept_with_your_permit(), "the hint names the permit");
-    assert_eq!(kept_words("plot:p1", &hh), shared::KEPT_BY_THE_SERVER);
-    assert_eq!(kept_words("zone:commons", &hh), shared::KEPT_BY_THE_SERVER);
+    assert_eq!(kept_words("plot:p1", &hh), shared::kept_by_the_server());
+    assert_eq!(kept_words("zone:commons", &hh), shared::kept_by_the_server());
 }
 
 /// THE TAKE-DOWN GATE LETS A PERMIT HOLDER TAKE DOWN ONLY THEIR OWN (plan 3.8, the relay's
