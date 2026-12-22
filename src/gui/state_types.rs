@@ -644,23 +644,6 @@ pub struct GuiRecipe {
     pub rolls_out: bool,
 }
 
-#[cfg(feature = "native")]
-impl GuiRecipe {
-    /// Everything it makes with its amount, what it is for first and the parts under one added in:
-    /// 0.16 g of gold, then 37 kg of slag.
-    pub fn makes(&self) -> Vec<(String, f64)> {
-        let mut all: Vec<(String, f64)> = self.outputs.iter().map(|(id, n)| (id.clone(), f64::from(*n))).collect();
-        for (id, part) in &self.parts {
-            match all.iter_mut().find(|(o, _)| o == id) {
-                Some((_, n)) => *n += part,
-                None => all.push((id.clone(), *part)),
-            }
-        }
-        all.sort_by_key(|(id, _)| *id != self.product);
-        all
-    }
-}
-
 /// One vendor-tradeable good for GUI display (v0.747, ladder rung 3).
 #[cfg(feature = "native")]
 #[derive(Debug, Clone)]

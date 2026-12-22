@@ -545,6 +545,22 @@ fn station_and_skill(state: &GuiState, recipe: &GuiRecipe) -> (String, String) {
     (station, skill)
 }
 
+impl GuiRecipe {
+    /// Everything it makes with its amount, what it is for first and the parts under one added in:
+    /// 0.16 g of gold, then 37 kg of slag.
+    pub fn makes(&self) -> Vec<(String, f64)> {
+        let mut all: Vec<(String, f64)> = self.outputs.iter().map(|(id, n)| (id.clone(), f64::from(*n))).collect();
+        for (id, part) in &self.parts {
+            match all.iter_mut().find(|(o, _)| o == id) {
+                Some((_, n)) => *n += part,
+                None => all.push((id.clone(), *part)),
+            }
+        }
+        all.sort_by_key(|(id, _)| *id != self.product);
+        all
+    }
+}
+
 /// A recipe's materials as the list shows them: each input's have and need, and what it makes.
 fn materials_line(state: &GuiState, recipe: &GuiRecipe) -> String {
     let mats = recipe.inputs.iter().map(|(id, qty)| {
