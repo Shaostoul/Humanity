@@ -51,7 +51,7 @@ so it always matches the app. (Contributors: `node scripts/gen-every-page.js` af
 | **Stuff** (the category's own page) | Your stuff: what you own and where each thing is kept, your files, your money and the market. | Desktop and website | `/stuff` |
 | Files | What people share on this server, the app's own folder, and your folders. | Desktop and website | `/files` |
 | Wallet | Your wallet: its balance, its address and sending. | Desktop and website | `/wallet` |
-| Market | Offer things, find what others offer, and trade with one person. | Desktop and website | `/market` |
+| Market | Buy, sell or give away real things: look through what people have listed, and message the seller. | Desktop and website | `/market` |
 
 ### Chat
 

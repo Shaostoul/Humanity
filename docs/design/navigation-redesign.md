@@ -1485,6 +1485,10 @@ opening the Notices; an entry opening in the box or on Chat), `corners_tests.rs`
 
 ### 13.18 A corner's pages as buttons, for a realm holding few (operator, 2026-12-18; built the same day)
 
+> **Replaced in part by 13.22 (2026-12-21):** every realm's pages are buttons now, however many it
+> holds, and a corner opens its realm's own page. Items 1, 2, 5, 6 and 8 below, and the "Checked
+> against the code" and "Tests" lines, tell what stood until then; items 3, 4 and 7 still hold.
+
 The operator, looking at Play's table of contents (Doing, Start, Your place): "I'm trying to think of
 how we could possibly remove this directory page and instead maybe just have two to four buttons on
 the play button. ... The Play directory feels excessive if we can get this down to 1-3 pages."
@@ -1674,8 +1678,9 @@ title screen as the four realms' blocks"); the big screen's four cards (section 
 
 1. **With the corners chosen, the title's chapters are the four realms** of the file's `realms`, the
    ones the corners and the Menu page draw (`src/gui/navigation.rs` resolves them once; the title
-   keeps no list of its own). Each realm's heading, its colour bar beside it, is the button for its
-   table of contents, as its corner is (`corners::open_realm`); its groups follow A to Z under the
+   keeps no list of its own). Each realm's heading, its colour bar beside it, opens what its corner
+   opens: its own page since 13.22 (its table of contents until then, and with the words slanted:
+   `realm_buttons.rs` `opens`); its groups follow A to Z under the
    Menu page's group headings (`menu::group_heading`, a thin line in the realm's colour), each with
    its pages A to Z (`corners::sorted`), each page its icon (as How buttons show says) and its name,
    its hint by key, greyed where it needs the 3D world and the world cannot run.
@@ -1713,7 +1718,7 @@ Checked against the code 2026-12-19: `src/gui/pages/title.rs` (`draw_hub`, `real
 Tests: `src/gui/pages/title_toc_tests.rs` `with_the_corners_the_title_is_the_four_realms_in_their_corners`
 (the columns shared by the sides; every realm's heading, groups and pages at the TV's width; the four
 in the corners' places, the rows level;
-a heading opens its table of contents and a page its page; one column in the corners' order; no realm
+a heading opens its realm's own page and a page its page; one column in the corners' order; no realm
 without the corners), and `the_title_opens_where_it_settles`: the game's title in one place on every
 frame it is painted, painted by the second, on opening and on opening again in a narrower window. Seen
 red before the fix, it reported the first frame at the top and the rest 1035.5 points lower. With the pass
@@ -1781,3 +1786,100 @@ Tests: `src/gui/pages/menu/menu_tests.rs` `a_phone_with_the_corners_opens_the_me
 and `a_phone_with_the_corners_colours_every_page_by_its_realm`; `scripts/tests/corners-web.test.js`
 test 9 and `scripts/tests/menu-chapters-web.test.js` test 4, each seen red before the change.
 Snapshot: `menu_phone_realms` (new).
+
+
+### 13.22 Every corner's pages in its spot, and a corner opens its own page (operator, 2026-12-21; built the same day)
+
+The operator: "Let's add all the buttons for the four corners menus to their respective spot.
+Instead of clicking on life and going to a submenu, just go to the life page with its data and what
+not. Life could be a combination of things, including profile."
+
+This replaces 13.18's "a realm holding few pages" (items 1, 2, 5, 6 and 8 there): every realm's
+pages stand as buttons in its own section, however many it holds, and a press on a corner opens
+that realm's own page, never its table of contents.
+
+1. **A corner opens its realm's own page** (the file's `page` for each realm, one of its own pages,
+   checked: `navigation.rs` `check_realms`, `gen-navigation.js` `webRealms`). The four, each his to
+   change in `data/gui/navigation.json`:
+   - **Life: Profile.** "Life could be a combination of things, including profile": the Profile page
+     is already that combination, one page with a part for each side of your life (who you are, your
+     body, notes, network, interests, social, streaming, your wallet, your market and your
+     organisations, its `section_nav`), so it is Life's page rather than a new page that would copy
+     it (no duplicate pages, 2026-12-10).
+   - **System: Settings**, where everything about the app and this computer is chosen.
+   - **Play: Avatar**, the Play category's page (13.18 item 1).
+   - **Society: Humanity**, the hub that already holds a card for each of Society's pages
+     (`data/humanity/cards.json`).
+   Each corner's hint says what it opens and that each of its pages has its own button beside it
+   (`realm.life_corner_hint` and the other three, the file's `corner_hint`; the realm's own `hint`
+   stays the words of its table of contents and of the phone's Menu, where a press lists the realm).
+   With the words slanted, whose triangle leaves no room in the bar for buttons, a corner still opens
+   its table of contents (or its one page), as 13.18 item 3 said. The title screen's four headings
+   (13.20) open what their corners open: every page is listed under them there already.
+2. **Every page of a realm is a button in its section, after its corner**, in the file's order, each
+   its icon and name, its hint, the page on screen marked (13.18 item 4 still holds). The table of
+   contents keeps every page A to Z, and the Menu button still lists every realm.
+3. **Rows, then icons, then More** (the file's `realms.rows_up_to`, 2 as shipped): a corner's buttons
+   take the fewest rows up to that number with their names, the first rows the fuller (sixteen in two
+   rows of eight); where the names would need more rows than that, the icons alone, in the fewest
+   rows; where even those would, every row is filled with icons and the last place is **More**, which
+   opens the realm's table of contents (`nav.more`, its hint `realm.more_hint`). A realm whose table
+   of contents ends in the Menu's chapters (System's: Help for the page you were on and How buttons
+   show, 13.19) always ends in More, so they stay one press away. Each button keeps its name for a
+   screen reader and in its hint whatever it shows. Each bar's two corners share its width: of every
+   way both can stand together, the one that shows the most names in the fewest rows (each look
+   counted down the list names in 1 row, names in 2, icons in 1, icons in 2; the least total, then
+   the lower bar, then the better worse one); where no way fits, each its share by its count of
+   buttons, then the other's remainder. The top bar's two leave the clock's room while they can
+   (13.14); a page never loses its button to it. A table of contents closed with the keyboard in it
+   gives the keyboard back to More.
+4. **The bars grow by the row**: a corner's section, and the band on its slanted end, are as many
+   rows tall as its buttons take, each row the bar's height, so the slant stays 45 degrees and as long
+   as the section is tall; a bar is as tall as its taller section, and the page starts below it. The
+   corner's triangle and word stay one row at the window's edge; the rows read top to bottom, a
+   right-hand corner's ending at its corner. Back and Forward stand in the middle of Life's section's
+   height. At 2560 x 1440 (his TV) Life's sixteen stand in two rows of eight with their names,
+   System's (the app's twelve, the website's fourteen) and More in two rows, Play's four and Society's thirteen in one row each with
+   their names, so the top bar is two rows tall and the bottom one; at 1920 x 1080 the top corners
+   show their icons (Life's in one row, System's in two, so the clock keeps its room) and Society its
+   names in two rows; at 1366 and 1280 wide every corner but Play's shows icons in two rows; at 1024 the
+   top corners' More holds what does not fit. (Both measured 2026-12-21: the website in pictures at
+   those sizes; the app by `every_page_is_a_button_in_its_corners_section`, which prints each
+   corner's rows with `--nocapture`, at 2560, 1920, 1280, 1024, 800 and 640 wide. At 1280 and
+   narrower the app's clock gives way to the buttons.) A top corner's hint opens under the whole bar, so it never covers the row
+   beneath the button it is about.
+5. **Phones are unchanged**: they never show the corners (13.6), and their Menu lists the four realms,
+   a press listing one in place (13.21).
+6. **The website** (`web/shared/shell.js`): the same, from the same file. `gen-navigation.js` writes
+   `NAV_REALM_ROWS_UP_TO` and each realm's `page`, `cornerHint` and `cornerHintKey`; `navCornerEl`
+   makes the corner a link to its own page; `navCornerOrPages` makes the buttons and More;
+   `navLayoutCorners` measures them on the page and places them (`navCornerLooks`, `navCornerBlock`,
+   `navShareBar`, the same arithmetic as the desktop's), setting each section's and band's
+   `--hos-rows` and the bars' `--hos-top-rows` and `--hos-bottom-rows`; the sections' slants run
+   on `--hos-sh`, their own height.
+
+**Decisions made while building (each his to overrule)**: the four own pages above; two rows as the
+most before the icons, so the bars take at most twice their height; More at the end of a row rather
+than a corner that opens the table of contents; System's More always shown, for the chapters;
+"Servers you run" given the network icon (it had none, so it showed as a blank square with the icons
+alone); the slanted words keeping the table of contents.
+
+Checked against the code 2026-12-21: `src/gui/pages/menu/realm_buttons.rs` (`own_page`, `opens`,
+`hint`, `in_section`, `holds_chapters`, `looks`, `block`, `share`, `pair`, `widths`, `rows`,
+`more_id`), `src/gui/pages/menu/corners.rs` (`layout`, `work_out`, `Placed`, `row_height`,
+`top_height`, `bottom_height`, `section_height`, `draw_corners`, `corner`),
+`src/gui/pages/menu/bar.rs` (`arrows_width`), `src/gui/pages/menu/clock.rs` (`fits`),
+`src/gui/pages/escape_menu.rs` (`draw_nav_bar`), `src/gui/pages/title.rs` (`draw_hub`,
+`realm_block`), `src/gui/navigation.rs` (`Realms::rows_up_to`, `Realm::page`,
+`Realm::corner_hint`, `check_realms`), `data/gui/navigation.json`, `scripts/gen-navigation.js`
+(`webRealms`), `web/shared/shell.js` (the functions item 6 names).
+
+Tests: `corners_tests.rs` `the_corners_stand_in_the_corners_and_open_their_realms_own_page`,
+`a_slanted_corner_opens_its_table_of_contents_or_its_one_page`,
+`every_page_is_a_button_in_its_corners_section` (six window sizes),
+`a_corners_buttons_take_the_fewest_rows_then_the_icons_alone_then_more`,
+`a_bars_two_corners_share_its_width`, `plays_corner_has_its_pages_as_buttons_after_it`, and the bars'
+Tab, pointer, hover and overlap tests over every button; `title_toc_tests.rs`
+`with_the_corners_the_title_is_the_four_realms_in_their_corners`; `scripts/tests/corners-web.test.js`
+(the website's, in the same numbers). Snapshots: `corners`, `corners_small`, `corners_narrow`,
+`corners_play_buttons`, `corners_system_contents`.

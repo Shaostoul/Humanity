@@ -106,6 +106,9 @@ fn step(prev: Hover, now: f64, hovered: Option<usize>, in_rows: bool, docked: Op
 
 /// Where this frame's choice of top bar is kept for [`rows_height`] (true: the one-row bar).
 const ONE_ROW_ID: &str = "nav_one_row_bar";
+/// Where the one-row bar's height is kept for [`rows_height`]: with the four corners it is as many
+/// rows tall as the buttons in its sections take (pages/menu/corners.rs `top_height`, 13.22).
+const ONE_ROW_HEIGHT_ID: &str = "nav_one_row_bar_height";
 
 /// Draw the top menu: the one-row bar (Back, Forward, Menu, the breadcrumb: pages/menu/bar.rs) or
 /// the two rows, as [`menu_bar`] says, then the chat button (gui/chat_box.rs, where the notices bell
@@ -119,6 +122,8 @@ pub fn draw_nav_bar(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     let one = menu_bar(state);
     ctx.data_mut(|d| d.insert_temp(Id::unique(ONE_ROW_ID), one));
     let corners = crate::gui::pages::menu::corners::on(state);
+    let height = if corners { crate::gui::pages::menu::corners::top_height(ctx, theme) } else { primary_height(ctx, theme) };
+    ctx.data_mut(|d| d.insert_temp(Id::unique(ONE_ROW_HEIGHT_ID), height));
     // Where the top-left corner's section ends (the breadcrumb's end), for the corners' tint.
     let mut top_left_end = None;
     if corners {
@@ -191,8 +196,11 @@ pub fn rows_height(ctx: &egui::Context, theme: &Theme) -> f32 {
     // The one-row bar has no second row (pages/menu/bar.rs): the choice as last drawn, else a
     // phone's own (the bar) before the first frame.
     let one = ctx.data(|d| d.get_temp::<bool>(Id::unique(ONE_ROW_ID))).unwrap_or_else(humanity_core::platform::device::phone);
-    let second = if one { 0.0 } else { secondary_height(ctx, theme) };
-    primary_height(ctx, theme) + second + theme.nav_separator_height
+    if one {
+        let bar = ctx.data(|d| d.get_temp::<f32>(Id::unique(ONE_ROW_HEIGHT_ID))).unwrap_or_else(|| primary_height(ctx, theme));
+        return bar + theme.nav_separator_height;
+    }
+    primary_height(ctx, theme) + secondary_height(ctx, theme) + theme.nav_separator_height
 }
 
 /// THE ROWS ON A PHONE (2026-11-28, BUG-417). A finger needs the theme's touch target (44 points

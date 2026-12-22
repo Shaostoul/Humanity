@@ -27,6 +27,24 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-21, "Every corner's pages are buttons in its spot, and a corner opens its own page" (navigation-redesign.md 13.22)
+
+What a person sees, in the desktop app with the four corners and on the website on a computer:
+pressing Life opens your Profile, System opens Settings, Play opens Avatar and Society opens
+Humanity; none opens a list any more. Every page of a part is a button beside its corner's word, in
+one or two rows, with its picture and name (pictures alone on a smaller window). System's last
+button, **More**, opens the list that ends with Help and How buttons show; on a small window any
+corner whose pages do not all fit ends in More too. The title screen's four headings open the same
+four pages. Phones are unchanged. Updated in the commit: navigation-redesign.md 13.18, 13.20 and
+13.22, navigation.md, top-menu-and-game-pages.md, FEATURES.md, the modder guide top-menu.md (and its
+Library copy). Out of date:
+- `docs/user/getting-started.md`: "press System's corner, top right, and it is at the end of the
+  list that opens" (now System's **More**); "Play's corner, like Life's, opens a list of everything
+  in Play" and the sentence after it; "System's corner also holds Help".
+- `docs/user/every-page.md`: "each corner opens its own pages, and Help and How buttons show are at
+  the end of System's corner" (now under System's **More**), and its Help line near the end.
+- `data/help/topics.json`: the same two sentences in the topic on the menu.
+
 ### 2026-12-18, the home and ship design docs: fold the overlaps (the operator's ask)
 
 Not a code landing: a cleanup the operator asked for. When the home pod landing (3ee6b2c90) had to

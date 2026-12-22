@@ -23,23 +23,25 @@ mock-up that drew this design's pictures (section 15) was deleted with rung 2. T
 are his are in section 16, each with a recommendation; his answers are 16.1. How the frame and
 page model works as built: [gui-architecture.md](gui-architecture.md).
 
-**The four corners (checked against the code 2026-12-18, after
-[navigation-redesign.md](navigation-redesign.md) 13.19).** Since 2026-12-14 a computer has a third
+**The four corners (checked against the code 2026-12-21, after
+[navigation-redesign.md](navigation-redesign.md) 13.22).** Since 2026-12-14 a computer has a third
 choice of top bar beside this document's two rows and the one-row Menu bar: **Four corners**
 (`src/gui/pages/menu/prefs.rs` `TopBar::Corners`; a phone that has it saved shows its Menu bar).
 The two rows are still a computer's default when nothing is chosen (`top_bar`: `None` on a computer
 is `Rows`). The choice is made in the Menu page's How buttons show (with the corners, at the end of
-System's table of contents: the corners' top bar holds Back and Forward alone, 13.19) and in
+System's table of contents, which System's last button, More, opens: the corners' top bar holds Back
+and Forward alone, 13.19) and in
 Settings > Appearance, and saved as `nav_top_bar` in config.json. In the corners, `data/gui/navigation.json`'s `realms` place
 every category and item of section 3 in one of four realms: Life top left, System top right, Play
 bottom left, Society bottom right. Each realm has groups (navigation-redesign.md 13.7), and
 `src/gui/navigation.rs` refuses a file where an entry is in no group or in two. A corner opens its
-realm's table of contents on the Menu page. Beside the corners sit four bands: the clock on Life's
+realm's own page (Life's Profile, System's Settings, Play's Avatar, Society's Humanity: the file's
+`page` for each), and every page of the realm is a button after it, in the file's order, in up to two
+rows (`rows_up_to`; 13.22). Beside the corners sit four bands: the clock on Life's
 slanted end, which opens the Calendar on today (`menu/clock.rs`); System's WIP badge
 (`menu/wip_badge.rs`); a door on Play's that goes straight into the world (`menu/door.rs`, through
 `pages/avatar.rs` `enter_world`); and the chat button on Society's, which opens the chat box (13.17).
 Tab reads the two bars left to right, the top one first, and on a narrow window the clock gives way.
-A realm holding few pages also has them as buttons after its corner, in the file's order (13.18).
 The website mirrors the corners from the same file (`web/shared/shell.js`, rung 8, 13.15), its door
 opening the download page. The corners' own design,
 cost and tests are navigation-redesign.md section 13. This document stays the design of the two rows,

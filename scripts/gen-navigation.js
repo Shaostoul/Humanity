@@ -155,6 +155,8 @@ const BAR_KEYS = [
   // bar's name, the Menu's realm notes and the WIP badge with the warning it opens.
   'realm.clock_format', 'realm.clock_utc', 'realm.clock_label', 'realm.clock_hint', 'realm.door_label', 'realm.door_hint_web',
   'realm.bottom_bar_name', 'realm.view_note', 'realm.all_note',
+  // More, at the end of a corner's buttons (13.22, 2026-12-21).
+  'nav.more', 'realm.more_hint',
   'wip.badge', 'wip.label', 'wip.badge_hint', 'wip.badge_heading', 'wip.line', 'wip.more', 'wip.more_hint', 'wip.version',
   // The strip's mute and its menu (BUG-586: the strip's word() gave these as keys before i18n.js).
   'wip.mute', 'wip.mute_hint', 'wip.muted', 'wip.muted_hint', 'wip.muted_session', 'wip.muted_until',
@@ -273,7 +275,7 @@ const REALM_COLOURS = ['realm_life', 'realm_system', 'realm_play', 'realm_societ
  */
 function webRealms(nav, en, entry, need) {
   const r0 = nav.realms;
-  if (!r0) return { style: 'level', list: [], buttonsUpTo: 0 };
+  if (!r0) return { style: 'level', list: [], rowsUpTo: 1 };
   const byId = new Map(places(nav).map((p) => [p.id, p]));
   const style = r0.label_style || 'level';
   if (style !== 'level' && style !== 'diagonal') throw new Error('realms: label_style `' + style + '` is neither level nor diagonal');
@@ -303,15 +305,20 @@ function webRealms(nav, en, entry, need) {
       }
       return { id: g.id, label: need(g.label, who), key: g.label, items };
     }).filter((g) => g.items.length);
+    // 13.22: the realm's own page, which its corner opens: one of its own items, the website's
+    // entry for it (its address, or /download for a page only the desktop has).
+    const own = r.page ? (r.groups || []).some((g) => (g.items || []).some((it) => (typeof it === 'string' ? it : it.id) === r.page)) : false;
+    if (r.page && !own) throw new Error(who + ': its page `' + r.page + '` is none of its own items');
     return {
       id: r.id, label: need(r.label, who), key: r.label, hint: need(r.hint, who), hintKey: r.hint,
+      cornerHint: r.corner_hint ? need(r.corner_hint, who) : '', cornerHintKey: r.corner_hint || '', page: r.page || '',
       icon: r.icon || '', corner: r.corner, colour: '--' + r.colour.replace(/_/g, '-'), groups,
     };
   });
-  // 13.18: a realm holding this many pages or fewer shows them as buttons beside its corner.
-  const upTo = r0.buttons_up_to === undefined ? 0 : r0.buttons_up_to;
-  if (!Number.isInteger(upTo) || upTo < 0) throw new Error('realms: buttons_up_to `' + r0.buttons_up_to + '` is not a whole number of pages');
-  return { style, list, buttonsUpTo: upTo };
+  // 13.22: the most rows a corner's buttons take in its section.
+  const rows = r0.rows_up_to === undefined ? 1 : r0.rows_up_to;
+  if (!Number.isInteger(rows) || rows < 1) throw new Error('realms: rows_up_to `' + r0.rows_up_to + '` is not a whole number of rows, one or more');
+  return { style, list, rowsUpTo: rows };
 }
 
 /** The generated block, its BEGIN and END lines included. */
@@ -362,13 +369,14 @@ function block(row, web) {
     const keys = Object.keys(web.words);
     keys.forEach((k, i) => lines.push('    ' + q(k) + ': ' + q(web.words[k]) + (i < keys.length - 1 ? ',' : '') + EX));
     lines.push('  };');
-    const realms = web.realms || { style: 'level', list: [], buttonsUpTo: 0 };
+    const realms = web.realms || { style: 'level', list: [], rowsUpTo: 1 };
     lines.push('  // The four corners (docs/design/navigation-redesign.md 13.8, rung 8): each realm, its corner, colour and groups.');
     lines.push('  var NAV_REALM_STYLE = ' + q(realms.style) + ';');
-    lines.push('  var NAV_REALM_BUTTONS_UP_TO = ' + Number(realms.buttonsUpTo || 0) + '; // a realm holding this many pages or fewer shows them as buttons (13.18)');
+    lines.push('  var NAV_REALM_ROWS_UP_TO = ' + Number(realms.rowsUpTo || 1) + '; // the most rows a corner\'s buttons take in its section (13.22)');
     lines.push('  var NAV_REALMS = [');
     realms.list.forEach((r, ri) => {
       lines.push('    { id: ' + q(r.id) + ', label: ' + q(r.label) + ', key: ' + q(r.key) + ', hint: ' + q(r.hint) + ', hintKey: ' + q(r.hintKey) +
+        ', cornerHint: ' + q(r.cornerHint) + ', cornerHintKey: ' + q(r.cornerHintKey) + ', page: ' + q(r.page) +
         ', icon: ' + q(r.icon) + ', corner: ' + q(r.corner) + ', colour: ' + q(r.colour) + ', groups: [' + EX);
       r.groups.forEach((g, gi) => {
         lines.push('      { id: ' + q(g.id) + ', label: ' + q(g.label) + ', key: ' + q(g.key) + ', items: [' + EX);

@@ -186,8 +186,8 @@ fn on_a_phone_enter_world_is_greyed_and_a_tap_says_why() {
 /// heading, groups and pages, from the file's `realms` (on the TV's width, a window tall enough for
 /// all of it: what scrolls past the bottom is not painted); the top left's realm left of the top
 /// right's and above the bottom left's, the bottom right's under the top right's, each row starting
-/// level; a press on a realm's heading opens its table of contents (the Menu page holding it, as its
-/// corner does), a press on a page opens the page; Enter World and Quit are there. The columns are
+/// level; a press on a realm's heading opens the realm's own page, as its corner does (13.22, 2026-12-21;
+/// its table of contents until then), a press on a page opens the page; Enter World and Quit are there. The columns are
 /// shared two sides by the file's columns. In a window one column wide the same realms read in the
 /// corners' order. Without the corners, no realm: the categories.
 #[test]
@@ -224,10 +224,11 @@ fn with_the_corners_the_title_is_the_four_realms_in_their_corners() {
     assert!(bl.top() > tl.bottom() && (bl.left() - tl.left()).abs() < 1.0, "the bottom left under the top left: {tl:?} {bl:?}");
     assert!(br.top() > tr.bottom() && (br.left() - tr.left()).abs() < 1.0, "the bottom right under the top right: {tr:?} {br:?}");
     assert!((bl.top() - br.top()).abs() < 1.0, "the bottom two level: {bl:?} {br:?}");
-    // A press on the bottom left's heading opens its table of contents.
-    let play = id_of(Corner::BottomLeft);
+    // A press on the bottom left's heading opens its own page, never a submenu.
+    let play = menu.realms.iter().find(|r| r.corner == Corner::BottomLeft).expect("a realm in the bottom left");
+    let own = play.groups.iter().flat_map(|g| g.items.iter()).find(|b| b.id == play.page).expect("its own page").page;
     tap(&ctx, &theme, &mut state, tall, bl.center());
-    assert_eq!((state.shell.active_page, state.shell.nav.realm.clone()), (GuiPage::Menu, Some(play.clone())), "its heading opens its table of contents");
+    assert_eq!((state.shell.active_page, state.shell.nav.realm.clone()), (own, None), "its heading opens its own page");
     // A press on a page opens it.
     let (ctx, theme, mut state, _p) = app(false);
     corners_on(&mut state);

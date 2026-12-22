@@ -126,7 +126,9 @@ pub fn width(ctx: &egui::Context, theme: &Theme) -> f32 {
 /// and System's corner; corners_tests.rs `nothing_in_the_bars_overlaps_at_any_width`). bar.rs leaves
 /// it out when not, and so does the tint.
 pub fn fits(ctx: &egui::Context, theme: &Theme, menu: &crate::gui::navigation::Menu, top_left_end: f32) -> bool {
-    top_left_end + em::primary_height(ctx, theme) + width(ctx, theme) + PAD <= corners::top_right_start(ctx, theme, menu)
+    // Life's slanted end is as long as its section is tall (corners.rs `section`).
+    let slant = corners::section_height(ctx, theme, menu, Corner::TopLeft);
+    top_left_end + slant + width(ctx, theme) + PAD <= corners::top_right_start(ctx, theme, menu)
 }
 
 /// The clock's band: [`width`] wide along the outside of the top-left corner's `section` (bar.rs gets

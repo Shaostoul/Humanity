@@ -252,15 +252,20 @@ pub struct Realms {
     /// How a corner's word is set (question 1 of 13.9).
     #[serde(default)]
     pub label_style: LabelStyle,
-    /// The most pages a realm may hold for its corner to show them as buttons straight away instead
-    /// of opening its table of contents (13.18, the operator, 2026-12-18: "just have two to four
-    /// buttons on the play button"); one page opens at once. 0, or a realm holding more, keeps the
-    /// table of contents (pages/menu/realm_buttons.rs).
-    #[serde(default)]
-    pub buttons_up_to: usize,
+    /// The most rows a corner's buttons take in its section, each the bar's height (13.22, the
+    /// operator, 2026-12-21: "Let's add all the buttons for the four corners menus to their respective
+    /// spot"): the names in as few rows as fit up to this many, then the icons alone, then More for
+    /// the rest (pages/menu/realm_buttons.rs). 1 or more.
+    #[serde(default = "one_row")]
+    pub rows_up_to: usize,
     /// In the operator's order (Life, System, Play, Society): the order screen readers meet them.
     #[serde(default)]
     pub list: Vec<Realm>,
+}
+
+/// [`Realms::rows_up_to`] where the file says nothing: one row, the bar as it stands.
+fn one_row() -> usize {
+    1
 }
 
 /// How a corner's word is set.
@@ -308,6 +313,13 @@ pub struct Realm {
     /// A theme token by name ([`realm_colour_of`]).
     pub colour: String,
     pub corner: Corner,
+    /// The page its corner opens (13.22, the operator, 2026-12-21: "Instead of clicking on life and
+    /// going to a submenu, just go to the life page with its data and what not"): the id of one of
+    /// its own entries.
+    pub page: String,
+    /// The corner's hint, saying so; `hint` is its table of contents' (a phone's Menu, the slanted
+    /// words' corners).
+    pub corner_hint: String,
     pub groups: Vec<Group>,
 }
 
@@ -490,6 +502,10 @@ pub struct NavRealm {
     /// A theme token by name ([`realm_colour_of`]).
     pub colour: String,
     pub corner: Corner,
+    /// The id of the page its corner opens, one of its own (13.22; realm_buttons.rs `own_page`).
+    pub page: String,
+    /// The corner's hint's key in data/i18n/en.json.
+    pub corner_hint: String,
     /// Its groups in the file's order, each with the pages the desktop has (a group with none is
     /// left out); drawn A to Z in the language shown in its table of contents (pages/menu/corners.rs
     /// `sorted`), and in the file's order as buttons after its corner (realm_buttons.rs `pages`).
@@ -636,6 +652,9 @@ fn check_realms(file: &File) -> Result<(), String> {
     if r.list.is_empty() {
         return Ok(());
     }
+    if r.rows_up_to == 0 {
+        return Err("realms: `rows_up_to` is 1 or more (the rows a corner's buttons may take)".into());
+    }
     let places = file.places();
     let kinds: BTreeMap<&str, Kind> = places.iter().map(|p| (p.id, p.kind)).collect();
     let mut ids: HashSet<&str> = HashSet::new();
@@ -649,10 +668,17 @@ fn check_realms(file: &File) -> Result<(), String> {
         if !corners.insert(realm.corner) {
             return Err(format!("{who}: its corner is another realm's already (each corner holds one)"));
         }
-        for key in [&realm.label, &realm.hint] {
+        for key in [&realm.label, &realm.hint, &realm.corner_hint] {
             if !humanity_core::i18n::has(key) {
                 return Err(format!("{who}: `{key}` is not a key in data/i18n/en.json"));
             }
+        }
+        // The page its corner opens is one of its own, and one the desktop has.
+        if !realm.groups.iter().any(|g| g.items.iter().any(|i| i.id() == realm.page)) {
+            return Err(format!("{who}: its page `{}` is in none of its groups", realm.page));
+        }
+        if !places.iter().any(|p| p.id == realm.page && p.page.is_some()) {
+            return Err(format!("{who}: its page `{}` is no desktop page", realm.page));
         }
         if realm_colour_of(&realm.colour).is_none() {
             return Err(format!("{who}: `{}` is not a theme token a realm may name", realm.colour));
@@ -737,6 +763,8 @@ fn desktop_realms(file: &File) -> Result<Vec<NavRealm>, String> {
             icon: realm.icon.clone(),
             colour: realm.colour.clone(),
             corner: realm.corner,
+            page: realm.page.clone(),
+            corner_hint: realm.corner_hint.clone(),
             groups,
         });
     }
