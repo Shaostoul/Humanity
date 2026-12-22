@@ -332,9 +332,9 @@ Fourth part (2026-12-22, GitHub #95): the website serves the Library's Chinese d
 in English there, and a document shown in English to a reader of another language says why under its
 title, in the app too. To update: none found.
 
-Two of the app's own sentences were false about someone's safety and now say what is true, words only,
-each logged in BUGS.md with the fix wanted: the website's "Protect Key" (a readable copy of the key
-stays in the browser) and the Studio's Go Live (it always sends the whole window to the HumanityOS
+Fifth part (2026-12-22, GitHub #104): `node scripts/i18n-translate.js check` reads the longer texts too, and
+refuses a document holding a line left over from an answer file; a batch with a document in it gives every
+line in one form. Updated in the commit: words-i18n.md, the modder guide translations.md. To update: none.
 
 Two of the app's own sentences were false about someone's safety, corrected and then fixed (BUGS.md,
 BUG-621 and BUG-622): the website's "Protect Key" (a readable copy of the key stayed in the browser
@@ -354,7 +354,6 @@ put right (its Chinese then shows as outdated until it is translated again):
   settings sync, and mail is deleted read or not; "How it is built": not every word is in
   `en.json` yet.
 - `docs/user/getting-started.md`, "Who is it for?": `../ai/` is no Library link.
-- `docs/legal/content-policy.md`, the operators' section: the button is "Delete post".
 - The how-tos (their review hash means each change needs its second reader again):
   `change_furnace_filter`'s two "Stop and call" lines say only "call 911"; `test_jar_seals` gives
   "each 1,000 feet higher" and `boil_water_safe` 6,500 feet and 1 quart with no metric beside them.

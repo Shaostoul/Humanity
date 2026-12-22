@@ -56,6 +56,31 @@ test('a document is translated a section at a time, and one that lost a link is 
   fs.rmSync(dir, { recursive: true });
 });
 
+test('no translated document holds a numbered line of an answer file', () => {
+  // Issue 104: a batch answered in both forms left "2|..." at the end of a section, live on the site.
+  // Read from the files themselves: `check` passes over a section whose English has changed since.
+  let read = 0;
+  const found = [];
+  for (const l of gen.languageList()) {
+    for (const f of gen.textsOf(path.join(ROOT, 'data', 'i18n', l.code)).filter((x) => x.endsWith('.md'))) {
+      read++;
+      fs.readFileSync(path.join(ROOT, 'data', 'i18n', l.code, f), 'utf8').split(/\r?\n/).forEach((line, i) => {
+        if (/^\s*\d+\|/.test(line)) found.push('data/i18n/' + l.code + '/' + f + ':' + (i + 1) + ' ' + line.slice(0, 40));
+      });
+    }
+  }
+  assert.ok(read >= 12, 'the translated documents are found: ' + read);
+  assert.deepStrictEqual(found, [], 'lines left behind by a translation batch: take them out');
+});
+
+test('a section that swallowed the numbered answer after it is refused', () => {
+  const lang = { meta: { code: 'zh' }, words: new Map(), made: new Map(), keepsMade: true };
+  const at = [{ key: 'library/w.md#top', en: '# Water\n\nBoil it.' }];
+  const { merged, refused } = tool.mergeAnswers(lang, at, tool.readAnswers('<!-- 1 -->\n# 水\n\n煮开。\n\n2|盖好。\n'));
+  assert.strictEqual(merged, 0);
+  assert.match(refused[0].why, /starts "2\|"/);
+});
+
 test('a line that only moved keeps its translation, and a line that changed does not', () => {
   const was = ['Boil it.', 'Cover it.', 'Label it.'];
   const zh = ['煮开。', '盖好。', '贴标签。'];

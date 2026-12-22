@@ -197,7 +197,9 @@ To translate many lines at once, from the source code's folder:
    (the English changed after the line was translated).
 2. `node scripts/i18n-translate.js batch zh --out my-batch` writes what is missing or outdated into text
    files: a number, the key and the English on each line.
-3. Write a file with the same name ending in `.zh.txt` beside each: the number, `|`, and your words.
+3. Write a file with the same name ending in `.zh.txt` beside each: the number, `|`, and your words. A
+   file that holds a Library document gives each piece under a line like `<!-- 3 | library/... -->`
+   instead: answer that whole file the same way, each piece under a line `<!-- 3 -->` with its number.
 4. `node scripts/i18n-translate.js merge zh my-batch/batch-01.zh.txt` checks each line and puts the good
    ones in. It names any line that lost a placeholder or a mark.
 
@@ -216,9 +218,10 @@ In the source code, the project's checks look at every word file:
 - `tests/i18n_lint.rs` (run by `just lints`) refuses a word file whose `meta.code` is not its file
   name, that has no `meta.language`, that holds a key English no longer has, or that uses a
   `{{placeholder}}` the English does not.
-- `scripts/tests/i18n-translate.test.js` (or `node scripts/i18n-translate.js check`) refuses a line that
-  lost a placeholder, a glossary mark, a tag, a line break, or one half of a `.one` / `.other` pair.
-  A line whose English has changed since is outdated, never refused.
+- `node scripts/i18n-translate.js check` (or its tests, `scripts/tests/i18n-translate.test.js` and
+  `i18n-texts.test.js`) refuses a line that lost a placeholder, a glossary mark, a tag, a line break, or
+  one half of a `.one` / `.other` pair, and a document that lost a heading or a link, or that holds a
+  line left over from an answer file. A line whose English has changed since is outdated, never refused.
 - `scripts/tests/glossary-terms.test.js` refuses a `[[mark]]` naming no glossary entry, or a
   half-written mark.
 - `scripts/tests/i18n-web.test.js` checks the website's copy of English (below), and

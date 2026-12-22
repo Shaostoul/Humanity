@@ -316,8 +316,8 @@ website asks only for files `scripts/gen-i18n.js` found (`texts` in `HOS_I18N_LA
 fields are words. Every command of section 9 takes `--texts` with a name from that file
 (`dictionary`, `help`, `how-to`, `library`, ...) or `all`. A document is translated once it is in
 `library`'s list, a section at a time: `batch` writes each section as Markdown under a line with its
-number, and `merge` refuses one that lost a heading, a link, a list item, a table row or a code
-sample. The Library shows the titles of translated documents in the reader's language and the others
+number (and then every other line of that file in the same form), and `merge` refuses one that lost a
+heading, a link, a list item, a table row or a code sample, or that swallowed another line's answer. The Library shows the titles of translated documents in the reader's language and the others
 in English, so a reader sees from the shelf which are translated. A document AI translated says so under its
 title, and that the English original is the one that counts (`library.translated_by_ai`). A document shown
 in English to a reader of another language says why in the same place (2026-12-22): nobody has translated it
@@ -345,7 +345,7 @@ creatures, effects and quests live in CSV and RON files. `data/items.csv` in Chi
 corrected in Notepad and stays right wherever a row moves:
 
 ```
-"name/Iron Ingot": "铁锭"
+"name/Antiseptic": "皮肤消毒液"
 ```
 
 `embedded_data::load_data_or_embedded`, the one loader of data files, lays a translation over every

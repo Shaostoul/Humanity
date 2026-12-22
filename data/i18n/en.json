@@ -17297,8 +17297,8 @@
       "body": "This browser keeps your account's key locked with a passphrase. Type it to use your account here. The key stays open until you close this site's tabs, or leave them unused for the time chosen in Settings, Security.",
       "needed": "This needs your key, and it is locked. Try again and type its passphrase.",
       "new_account": "Make a new account instead",
-      "new_account_cost": "Make a new account in this browser? It is a different account. Your locked one then comes back only with its recovery phrase.",
-      "new_account_hint": "For when you have neither the passphrase nor the recovery phrase. It makes a different account in this browser.",
+      "new_account_cost": "Make a new account in this browser? It is a different account. Your locked one then comes back only with its recovery phrase or a backup file.",
+      "new_account_hint": "For when you have no passphrase, no recovery phrase and no backup file. It makes a different account in this browser.",
       "not_now_hint": "Leaves your key locked. What needs your account asks again when you use it.",
       "title": "Your key is locked",
       "unlock_hint": "Opens your account's key with the passphrase, in this browser only. The passphrase is not sent anywhere."
