@@ -137,7 +137,7 @@
     },
     {
       "name": "Release a registered name",
-      "what": "Unlinks every device from a name so it can be claimed fresh; the account-recovery and squatted-name tool. Destructive, so it asks twice.",
+      "what": "Unlinks every device from a name so it can be claimed fresh; the account-recovery and squatted-name tool. It takes the name from every device at once, so the button asks you to confirm. The typed command does not ask.",
       "where": "native-app",
       "audience": "any-admin",
       "how": "Server Settings > ADMIN > User management > Release name, then confirm (src/gui/pages/server_settings.rs:1065-1088); sends /name-release (src/relay/relay.rs:4023).",
@@ -167,10 +167,10 @@
     },
     {
       "name": "Clear decided reports",
-      "what": "Deletes the reports already decided, for good. Open reports stay until someone decides them, and a report whose post is kept as a sealed copy stays too. Asks twice before doing it.",
+      "what": "Deletes the reports already decided, for good. Open reports stay until someone decides them, and a report whose post is kept as a sealed copy stays too. The button asks you to confirm. The typed command does not ask.",
       "where": "native-app",
       "audience": "any-admin",
-      "how": "Server Settings > MODERATOR > Reports > Clear decided reports, two-click confirm (src/gui/pages/server_settings.rs); sends /reports-clear, which only admins may use (src/relay/handlers/reports.rs handle_slash).",
+      "how": "Server Settings > MODERATOR > Reports > Clear decided reports, then confirm (src/gui/pages/server_settings.rs); sends /reports-clear, which only admins may use (src/relay/handlers/reports.rs handle_slash).",
       "also_available": [
         "chat-command: /reports-clear"
       ]
@@ -309,10 +309,10 @@
     },
     {
       "name": "Connect to your trusted federated servers",
-      "what": "Opens live connections now to every registered server you trust at level 2 or more and have not paused. The others are left out.",
+      "what": "Opens live connections now to every registered server you trust at level 2 or more, have not paused, and have a web address for. The others are left out.",
       "where": "native-app",
       "audience": "any-admin",
-      "how": "Server Settings > ADMIN > Federation (src/gui/pages/server_settings/federation.rs; on the website, the admin page's Federation panel, web/pages/server-settings-console.js), through the signed action registry POST /api/admin/actions/run (src/relay/admin/federation.rs): federation.connect (\"Connect to trusted peers\": every peer at trust 2 or more that is not paused).",
+      "how": "Server Settings > ADMIN > Federation (src/gui/pages/server_settings/federation.rs; on the website, the admin page's Federation panel, web/pages/server-settings-console.js), through the signed action registry POST /api/admin/actions/run (src/relay/admin/federation.rs): federation.connect (\"Connect to trusted peers\": every peer at trust 2 or more that is not paused and has an address).",
       "also_available": [
         "web-page: the admin page, Federation",
         "chat-command: /server-connect"
@@ -508,7 +508,7 @@
       "what": "Which network address the server listens on. 0.0.0.0, the default, is every interface: other devices on the network and a router port forward can reach it. 127.0.0.1 is this computer only: right for a server behind nginx on the same machine, and for local development, where Windows then never asks about its firewall. A value that is not an IP address stops the server instead of opening it to everyone.",
       "where": "config-file",
       "audience": "owner",
-      "how": "BIND_ADDRESS=127.0.0.1 (or 0.0.0.0, or one of the machine's own addresses) in /opt/Humanity/.env, restart (src/relay/mod.rs parse_bind_address; docs/admin/SELF-HOSTING.md, Who can connect). A node hosted from the desktop app sets it with Servers > Host a node on this PC > Who can connect, no file needed."
+      "how": "BIND_ADDRESS=127.0.0.1 (or 0.0.0.0, or one of the machine's own addresses) in /opt/Humanity/.env, restart (src/relay/mod.rs parse_bind_address; docs/admin/SELF-HOSTING.md, Who can connect). A node hosted from the desktop app sets it with Servers you run > Host a node on this PC > Who can connect, no file needed."
     },
     {
       "name": "Declare Accord compliance (ACCORD_COMPLIANT)",

@@ -167,7 +167,7 @@ because nothing from the network can reach it anyway. Every development tool
 in this repository starts its relays that way (`docs/INCIDENT-PLAYBOOK.md`
 says why).
 
-In the app, the same choice is **Who can connect** under **Servers > Host a
+In the app, the same choice is **Who can connect** under **Servers you run > Host a
 node on this PC**: "Devices on my network" is `0.0.0.0`, "Only this computer" is
 `127.0.0.1`.
 
