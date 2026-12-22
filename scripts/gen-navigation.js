@@ -147,7 +147,7 @@ function webRow(navText, enText, iconsText) {
  */
 const BAR_KEYS = [
   'nav.back', 'nav.back_hint', 'nav.back_none_hint', 'nav.forward', 'nav.forward_hint', 'nav.forward_none_hint',
-  'nav.menu', 'nav.menu_name', 'nav.menu_hint',
+  'nav.menu', 'nav.menu_name', 'nav.menu_hint', 'nav.leave_voice', 'nav.settings', 'tour.settings_start',
   'nav.breadcrumb_name', 'nav.breadcrumb_home', 'nav.breadcrumb_home_hint', 'nav.breadcrumb_parent_hint',
   'nav.breadcrumb_more', 'nav.breadcrumb_more_hint', 'nav.breadcrumb_current',
   'nav.in_desktop_app', 'nav.in_desktop_app_hint',
@@ -156,7 +156,8 @@ const BAR_KEYS = [
   'realm.clock_format', 'realm.clock_utc', 'realm.clock_label', 'realm.clock_hint', 'realm.door_label', 'realm.door_hint_web',
   'realm.bottom_bar_name', 'realm.view_note', 'realm.all_note',
   // The help button and panel, and the header buttons' look (shell.js, GitHub #96, 2026-12-22).
-  'keymap.close_help', 'help.open', 'help.button_hint', 'help.page_title',
+  'keymap.close_help', 'help.got_it', 'help.keyboard', 'help.key_close', 'help.key_toggle', 'help.look_up_word',
+  'help.no_guide', 'help.no_shortcuts', 'help.open', 'help.button_hint', 'help.page_title',
   'nav.button_style_both', 'nav.button_style_icon', 'nav.button_style_text',
   // More, at the end of a corner's buttons (13.22, 2026-12-21).
   'nav.more', 'realm.more_hint', 'realm.parts_label',

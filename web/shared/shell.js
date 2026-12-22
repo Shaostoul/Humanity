@@ -1566,6 +1566,9 @@
     "nav.menu": "Menu", // i18n-exempt: en.json's words for its key
     "nav.menu_name": "Menu, opens the list of every page", // i18n-exempt: en.json's words for its key
     "nav.menu_hint": "Opens the list of every page, with help for this page and how the buttons show.", // i18n-exempt: en.json's words for its key
+    "nav.leave_voice": "You are in a voice channel. Leaving this page will disconnect you. Continue?", // i18n-exempt: en.json's words for its key
+    "nav.settings": "Settings", // i18n-exempt: en.json's words for its key
+    "tour.settings_start": "Take the tour", // i18n-exempt: en.json's words for its key
     "nav.breadcrumb_name": "Where you are", // i18n-exempt: en.json's words for its key
     "nav.breadcrumb_home": "Home", // i18n-exempt: en.json's words for its key
     "nav.breadcrumb_home_hint": "Goes to the Humanity page, where the app starts.", // i18n-exempt: en.json's words for its key
@@ -1585,6 +1588,13 @@
     "realm.view_note": "Everything in {{realm}}, A to Z. The four corners take you to the others.", // i18n-exempt: en.json's words for its key
     "realm.all_note": "Every page, in the four corners' groups, A to Z.", // i18n-exempt: en.json's words for its key
     "keymap.close_help": "Close help", // i18n-exempt: en.json's words for its key
+    "help.got_it": "Got it", // i18n-exempt: en.json's words for its key
+    "help.keyboard": "Keyboard", // i18n-exempt: en.json's words for its key
+    "help.key_close": "Close this panel", // i18n-exempt: en.json's words for its key
+    "help.key_toggle": "Open or close this panel", // i18n-exempt: en.json's words for its key
+    "help.look_up_word": "Look up a word", // i18n-exempt: en.json's words for its key
+    "help.no_guide": "There is no written guide for this screen yet. The tour below is a good place to start.", // i18n-exempt: en.json's words for its key
+    "help.no_shortcuts": "No page shortcuts are set yet. You can choose your own under Keyboard Shortcuts in Settings.", // i18n-exempt: en.json's words for its key
     "help.open": "Open help", // i18n-exempt: en.json's words for its key
     "help.button_hint": "Help and shortcuts for this page", // i18n-exempt: en.json's words for its key
     "help.page_title": "Help for this page", // i18n-exempt: en.json's words for its key
