@@ -1048,8 +1048,8 @@
     if (typeof renderDmList === 'function') renderDmList();
     if (typeof renderGroupList === 'function') renderGroupList();
 
-    // (c) No pins in a group: the bar, the list and the composer's count (chat-messages.js).
-    if (typeof hidePinsForPrivateView === 'function') hidePinsForPrivateView(); // chat-messages.js
+    // (c) What belongs to the room left behind goes: its pins, and who can read it (chat-messages.js).
+    if (typeof leaveRoomForPrivateView === 'function') leaveRoomForPrivateView();
 
     // (d) Header, name + invite link (no parallel modal, just a tiny inline link).
     const header = document.getElementById('channel-header');

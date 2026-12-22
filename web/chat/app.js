@@ -1109,7 +1109,7 @@ function chatRankOf(key) {
 /** Whether `key`'s links and picture and file addresses show as such here: verified and up, or not a channel. */
 function posterShowsLinks(key) {
   const A = window.HosChatAccess;
-  if (!A || activeDmPartner || isScratchPad() || String(activeChannel || '').startsWith('p2pgroup:') || window.activeOrgChat) return true;
+  if (!A || !roomViewOpen() || isScratchPad()) return true;
   return A.showsLinks(chatRankOf(key));
 }
 
@@ -1136,13 +1136,14 @@ function chatLevelBadgeHtml(ch) {
 /**
  * The line above the box you type in: who can read this channel, then why I cannot post here or,
  * below verified, the one-link rule with the Verified glossary card. Empty for a direct message, a
- * group or the scratch pad. The desktop app draws the same (src/gui/pages/chat/access.rs).
+ * group or the scratch pad, which nobody else reads. The desktop app draws the same
+ * (src/gui/pages/chat/access.rs).
  */
 function renderAudienceLine() {
   const el = document.getElementById('chat-audience');
   const A = window.HosChatAccess;
   if (!el || !A || !window.i18n) return; // the words come by key (shell.js loads i18n.js)
-  const ch = (activeDmPartner || isScratchPad()) ? null : channelList.find(c => c.id === activeChannel);
+  const ch = !roomViewOpen() || isScratchPad() ? null : channelList.find(c => c.id === activeChannel);
   if (!ch) { el.textContent = ''; el.hidden = true; return; }
   const keys = A.audienceKeys(ch.read_level, ch.post_level, chatRankOf(myKey));
   el.textContent = '';
@@ -1681,8 +1682,12 @@ async function handleMessage(msg) {
       // The server sends my own profile, when it has one, before this: by now it has been heard.
       if (typeof ownProfileSettled === 'function') ownProfileSettled();
       updateChannelList(msg.channels || []);
-      updateChannelHeader();
-      updateInputForChannel();
+      // Only while a room is the view open: a direct message or a group keeps its own header and box
+      // (the list comes again on every reconnect and every change an admin makes to a channel).
+      if (roomViewOpen()) {
+        updateChannelHeader();
+        updateInputForChannel();
+      }
       // A link the chat was opened with (/chat#fire-disciples) opens its channel now that the list
       // is here; one naming no channel says so, and the channel open here loads instead.
       if (pendingChannelLink) {
@@ -3401,6 +3406,7 @@ function switchChannel(channelId) {
 
   // ── Scratch Pad: drawn from the encrypted DM store, never the server (10n N8) ──
   if (channelId === SCRATCH_PAD_ID) {
+    leaveRoomForPrivateView(); // chat-messages.js
     renderScratchPadNotes();
     return;
   }
@@ -3477,7 +3483,7 @@ function updateChannelHeader() {
 // ── #rules agree/disagree banner ──
 function updateRulesBanner() {
   let banner = document.getElementById('rules-agree-banner');
-  if (activeChannel !== 'rules') { if (banner) banner.style.display = 'none'; return; }
+  if (activeChannel !== 'rules' || !roomViewOpen()) { if (banner) banner.style.display = 'none'; return; }
   if (!banner) {
     banner = document.createElement('div');
     banner.id = 'rules-agree-banner';
@@ -3619,6 +3625,9 @@ const FILE_LINK_RE = new RegExp(
   '((?:https?:\\/\\/[^\\s<]+|\\/uploads\\/[^\\s<]+)\\.(' + FILE_LINK_EXTS.map((e) => e.replace(/\./g, '\\.')).join('|') + ')(?:\\?[^\\s<]*)?)(?![A-Za-z0-9_\\/-])',
   'gi'
 );
+// The same for a picture, drawn as one: its path must end there too (the desktop's is_image_url), so
+// an address on a site named like `www.webpages.example` is a link, not a picture cut short.
+const IMAGE_LINK_RE = /((?:https?:\/\/[^\s<]+|\/uploads\/[^\s<]+)\.(?:png|jpe?g|gif|webp)(?:\?[^\s<]*)?)(?![A-Za-z0-9_\/-])/gi;
 
 // What a video or a sound card says when this browser cannot play it.
 const FILE_VIDEO_CANNOT_PLAY = i18n.t('chat.message.video_cannot_play');
@@ -4083,6 +4092,21 @@ function formatBody(text, fromKey) {
     return CODE_PLACEHOLDER + (codeBlocks.length - 1) + CODE_PLACEHOLDER;
   });
 
+  // Links (/shared/message-links.js, the desktop app's rules): a named link is its words, then the
+  // site it opens beside them (where links stay plain words, its whole address); an address on its
+  // own is itself. Each is set aside behind a placeholder until the markdown below is done, so a
+  // `__`, `*` or `@` in an address stays part of it. A picture's or a file's own address waits for
+  // step 3.
+  const links = [];
+  const holdLink = (html) => '\x00LK' + (links.push(html) - 1) + '\x00LK';
+  const linkHtml = (url, words) => `<a href="${esc(url)}" target="_blank" rel="noopener" style="color:var(--accent)">${esc(words)}</a>`;
+  processedText = HosMessageLinks.parts(processedText).map((p) => {
+    if (typeof p === 'string') return p;
+    if (plainLinks) return p.words ? p.words + ' (' + holdLink(esc(p.url)) + ')' : holdLink(esc(p.url));
+    if (p.words) return holdLink(linkHtml(p.url, p.words) + ` <span class="link-site">(${esc(p.site)})</span>`);
+    return p.url.search(IMAGE_LINK_RE) !== -1 || p.url.search(FILE_LINK_RE) !== -1 ? p.url : holdLink(linkHtml(p.url, p.url));
+  }).join('');
+
   // Step 2: Escape HTML for the non-code parts.
   let safe = esc(processedText);
 
@@ -4099,14 +4123,8 @@ function formatBody(text, fromKey) {
 
   // Image URLs → collapsed image placeholders.
   if (!plainLinks) safe = safe.replace(
-    /((?:https?:\/\/[^\s<]+|\/uploads\/[^\s<]+)\.(?:png|jpe?g|gif|webp)(?:\?[^\s<]*)?)/gi,
+    IMAGE_LINK_RE,
     '<span class="img-placeholder" data-img-url="$1">' + hosIcon('image', 14) + ' ' + lineWord(() => i18n.t('chat.message.image_click')) + '</span>'
-  );
-
-  // Other URLs → clickable links.
-  if (!plainLinks) safe = safe.replace(
-    /(?<!["=])(https?:\/\/[^\s<]+)(?![^<]*<\/a>|[^<]*<\/span>|[^<]*<\/audio>|[^<]*<\/video>)/g,
-    '<a href="$1" target="_blank" rel="noopener" style="color:var(--accent)">$1</a>'
   );
 
   // Step 4: Markdown formatting.
@@ -4140,7 +4158,10 @@ function formatBody(text, fromKey) {
       const full = quoteLines.join('<br>');
       const plainLen = quoteLines.join(' ').length;
       if (plainLen > 120 || quoteLines.length > 2) {
-        const previewText = quoteLines[0].substring(0, 80) + (plainLen > 80 ? '…' : '');
+        // The first line's words, without their markup: cut inside a tag, or before its end, the
+        // markup would run on over what follows.
+        const previewWords = quoteLines[0].replace(/<[^>]*>/g, '');
+        const previewText = previewWords.slice(0, 80).replace(/&[^;]*$/, '') + (previewWords.length > 80 || quoteLines.length > 1 ? '…' : '');
         result.push(
           '<div class="quote-block" ' + hosOn.attr('click', 'this.classList.toggle(\'expanded\')') + '>' +
             '<span class="quote-preview">' + previewText +
@@ -4195,10 +4216,11 @@ function formatBody(text, fromKey) {
     const langLabel = block.lang ? `<span class="code-lang">${esc(block.lang)}</span>` : '';
     return `<div class="code-block-wrapper">${langLabel}<button class="code-copy" ${hosOn.attr('click', `copyCodeBlock(this)`)}>${hosIcon('copy', 14)} ${lineWord(() => i18n.t('chat.code_copy'))}</button><pre><code>${escapedCode}</code></pre></div>`;
   });
-  // And the file cards set aside in step 3 (a long quote's short preview may hold only part of
-  // one: that part goes, and the card shows in the quote's full text).
-  safe = safe.replace(/\x00FC(\d+)\x00FC/g, (match, idx) => fileCards[parseInt(idx, 10)] || '')
-    .replace(/\x00FC\d*/g, '');
+  // And the links, and the file cards set aside in step 3 (a long quote's short preview may hold
+  // only part of one: that part goes, and the whole of it shows in the quote's full text).
+  safe = safe.replace(/\x00LK(\d+)\x00LK/g, (match, idx) => links[parseInt(idx, 10)] || '')
+    .replace(/\x00FC(\d+)\x00FC/g, (match, idx) => fileCards[parseInt(idx, 10)] || '')
+    .replace(/\x00(?:FC|LK)\d*/g, '');
 
   // Step 7: with the protected setup on, pictures and files from someone who is
   // not a friend are not shown at all, one line in place of each (10h,

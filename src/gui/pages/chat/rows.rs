@@ -281,6 +281,8 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, activ
         // web client's list rendering. Width-preserving and done
         // BEFORE parse so the inline spans below stay char-aligned.
         let display_text = bulletize_list_lines(&display_text);
+        // Where a poster's links stay plain words, a named link's whole address stands beside it.
+        let display_text = if plain { crate::gui::widgets::msg_links::plain_words(&display_text) } else { display_text };
         let (display_text, mut format_spans) =
             crate::gui::widgets::msg_format::parse(&display_text);
         if plain { format_spans.retain(|sp| !matches!(sp.kind, crate::gui::widgets::msg_format::SpanKind::Link(_))); }

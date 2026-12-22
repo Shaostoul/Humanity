@@ -26,6 +26,10 @@
 //!   ~~strike~~     -> Strike (TextFormat.strikethrough)
 //!   http(s)://...  -> Link   (accent + underline + clickable; the URL is
 //!                             carried in the span)
+//!   [words](http(s)://...)
+//!                  -> Link on the words, then the site it opens beside them
+//!                             in brackets, muted (`widgets::msg_links`, whose
+//!                             rules say what is an address and what is a link)
 //!
 //! Rules that keep this safe and predictable:
 //! - Markers must be PAIRED on the same line; an unclosed marker renders
@@ -34,6 +38,8 @@
 //! - An empty pair (e.g. ****) renders verbatim.
 //! - Char-indexed throughout (the LayoutJob/mention machinery is char-based).
 
+use super::msg_links;
+
 /// How one char range of the display text should be styled.
 #[derive(Debug, Clone, PartialEq)]
 pub enum SpanKind {
@@ -41,8 +47,11 @@ pub enum SpanKind {
     Italic,
     Code,
     Strike,
-    /// The URL as it appears in the display text (used by the click handler).
+    /// The address a click opens: the words themselves for an address on its own, another for a
+    /// named link, which the `LinkSite` after it tells apart.
     Link(String),
+    /// The site a named link opens, in brackets beside its words: rendered muted.
+    LinkSite,
     /// A blockquote line ("> ..."): rendered muted, matching the web client's
     /// `.quote-block`. Emitted line-at-a-time by the blockquote pass below, not
     /// by an inline marker, so it can coexist with inline spans on the same line.
@@ -85,34 +94,26 @@ pub fn parse(content: &str) -> (String, Vec<FormatSpan>) {
     while i < chars.len() {
         let rest = &chars[i..];
 
-        // URL detection (outside code spans; code is handled before we ever
-        // get here because ` consumes through its closing tick).
-        let is_url_start = rest.starts_with(&['h', 't', 't', 'p', ':', '/', '/'])
-            || rest.starts_with(&['h', 't', 't', 'p', 's', ':', '/', '/']);
-        if is_url_start {
-            let mut j = i;
-            while j < chars.len() && !chars[j].is_whitespace() {
-                j += 1;
-            }
-            // Trim common trailing punctuation that is sentence, not URL.
-            let mut end = j;
-            while end > i {
-                match chars[end - 1] {
-                    '.' | ',' | ')' | ']' | '!' | '?' | ';' | ':' | '\'' | '"' => end -= 1,
-                    _ => break,
+        // Links (outside code spans; code is handled before we ever get here
+        // because ` consumes through its closing tick).
+        let url_len = msg_links::address_len(&chars, i);
+        if url_len > 0 {
+            let url = &chars[i..i + url_len];
+            spans.push(FormatSpan { start: out.len(), len: url_len, kind: SpanKind::Link(url.iter().collect()) });
+            out.extend(url);
+            i += url_len;
+            continue;
+        }
+        if let Some(link) = msg_links::named_link_at(&chars, i) {
+            for (words, kind) in [(link.words, SpanKind::Link(link.url)), (format!("({})", link.site), SpanKind::LinkSite)] {
+                if kind == SpanKind::LinkSite {
+                    out.push(' ');
                 }
+                spans.push(FormatSpan { start: out.len(), len: words.chars().count(), kind });
+                out.extend(words.chars());
             }
-            if end > i + 8 {
-                let url: String = chars[i..end].iter().collect();
-                spans.push(FormatSpan {
-                    start: out.len(),
-                    len: end - i,
-                    kind: SpanKind::Link(url),
-                });
-                out.extend(&chars[i..end]);
-                i = end;
-                continue;
-            }
+            i = link.end;
+            continue;
         }
 
         // Paired markers, longest first so ** beats *.

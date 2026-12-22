@@ -394,7 +394,7 @@ pub fn append_formatted(
             SpanKind::Code => M_CODE,
             SpanKind::Strike => M_STRIKE,
             SpanKind::Link(_) => M_LINK,
-            SpanKind::Quote => M_QUOTE,
+            SpanKind::Quote | SpanKind::LinkSite => M_QUOTE,
         };
         for m in mask.iter_mut().skip(sp.start).take(sp.len) {
             *m |= bit;
@@ -414,7 +414,8 @@ pub fn append_formatted(
         } else if m & M_BOLD != 0 {
             theme.text_strong()
         } else if m & M_QUOTE != 0 {
-            // Blockquote lines render muted, matching web's `.quote-block`.
+            // Blockquote lines render muted, matching web's `.quote-block`, and so does the site
+            // beside a named link (its `.link-site`).
             theme.text_muted()
         } else {
             text_color
