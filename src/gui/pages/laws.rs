@@ -104,6 +104,10 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                 // Category chips from the data file's own `categories` list
                 // (loaded since v0.496 but never surfaced until 2026-07-01).
                 // Click to filter to one category; click again to clear.
+                // A category chosen in another language is no longer one of the list's.
+                if !laws.categories.contains(&state.governance.laws_category) {
+                    state.governance.laws_category.clear();
+                }
                 if !laws.categories.is_empty() {
                     ui.add_space(theme.spacing_xs);
                     ui.horizontal_wrapped(|ui| {

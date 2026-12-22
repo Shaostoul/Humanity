@@ -48,6 +48,7 @@ use crate::gui::pages::chat::norm_server_url;
 use crate::gui::theme::Theme;
 use crate::gui::widgets;
 use crate::gui::{GuiPage, GuiState};
+use humanity_core::i18n;
 
 /// The strip's panel id: what egui stacks under the top menu, and what the tests look for.
 pub(crate) const STRIP_ID: &str = "server_strip";
@@ -58,17 +59,39 @@ pub(crate) const PAGES: [GuiPage; 3] = [GuiPage::Files, GuiPage::Watch, GuiPage:
 
 /// Every word the strip puts on screen. The website's strip says the same where the two do the
 /// same thing (web/shared/server-strip.js `STRIP_WORDS`): Switch, Connected, and the label.
-pub(crate) const SWITCH: &str = "Switch";
-pub(crate) const SWITCH_HINT: &str = "Switch this app to another of your servers";
-pub(crate) const CONNECTED: &str = "Connected";
-pub(crate) const NO_SERVER: &str = "No server chosen";
-pub(crate) const LIST_HEAD: &str = "Your servers";
-pub(crate) const NO_SAVED: &str = "No saved servers yet. Add one with the + in Chat's server list.";
-pub(crate) const CURRENT: &str = "(current)";
-pub(crate) const MANAGE: &str = "Manage servers";
-pub(crate) const MANAGE_HINT: &str = "Add, order and forget servers in Chat's server list.";
-pub(crate) const QUESTION_TITLE: &str = "Switch servers?";
-pub(crate) const STAY: &str = "Stay here";
+pub(crate) fn switch_label() -> &'static str {
+    i18n::t("server_strip.switch")
+}
+pub(crate) fn switch_hint() -> &'static str {
+    i18n::t("server_strip.switch_app_hint")
+}
+pub(crate) fn connected_words() -> &'static str {
+    i18n::t("chat.connected")
+}
+pub(crate) fn no_server() -> &'static str {
+    i18n::t("server_strip.no_server")
+}
+pub(crate) fn list_head() -> &'static str {
+    i18n::t("server_strip.list_head")
+}
+pub(crate) fn no_saved() -> &'static str {
+    i18n::t("server_strip.none_saved")
+}
+pub(crate) fn current_mark() -> &'static str {
+    i18n::t("chat.left_panel.tag_current")
+}
+pub(crate) fn manage() -> &'static str {
+    i18n::t("server_strip.manage")
+}
+pub(crate) fn manage_hint() -> &'static str {
+    i18n::t("server_strip.manage_hint")
+}
+pub(crate) fn question_title() -> &'static str {
+    i18n::t("server_strip.question_title")
+}
+pub(crate) fn stay() -> &'static str {
+    i18n::t("server_strip.stay")
+}
 
 /// How wide Switch's list is, and each of its rows.
 const LIST_WIDTH: f32 = 320.0;
@@ -85,7 +108,7 @@ pub(crate) fn shown_on(page: GuiPage) -> bool {
 pub(crate) fn short_label(state: &GuiState) -> String {
     let here = state.active_server();
     if here.is_empty() {
-        return NO_SERVER.to_string();
+        return no_server().to_string();
     }
     let name = server_name(state, &here);
     if name.is_empty() {
@@ -181,11 +204,7 @@ pub(crate) fn uploads_on_their_way(state: &GuiState) -> usize {
 /// What the strip asks before a switch while uploads are on their way to `host` (the plan's
 /// sentence, which ends by naming the button the Media page offers them again with).
 pub(crate) fn uploads_question(n: usize, host: &str) -> String {
-    if n == 1 {
-        format!("1 upload is on its way to {host}. Switching stops it where it is; it carries on when you come back and press Carry on.")
-    } else {
-        format!("{n} uploads are on their way to {host}. Switching stops them where they are; they carry on when you come back and press Carry on.")
-    }
+    i18n::tn("server_strip.uploads", n as i64, &[("host", &host)])
 }
 
 /// Whether the connection to the server the strip names is up.
@@ -277,7 +296,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     let here = state.active_server();
     learn_name(ctx, state, &here);
     let host = host_of(&here);
-    let label = if here.is_empty() { NO_SERVER.to_string() } else { strip_label(&server_name(state, &here), &host) };
+    let label = if here.is_empty() { no_server().to_string() } else { strip_label(&server_name(state, &here), &host) };
     let name_len = if here.is_empty() { 0 } else { label.len().saturating_sub(host.len()) };
     let up = connected(state);
     let mut open: bool = ctx.data(|d| d.get_temp(open_id())).unwrap_or(false);
@@ -291,7 +310,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
         .show(root, |ui| {
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                 let switch = ui.scope(|ui| {
-                    widgets::Button::secondary(SWITCH).size(widgets::ButtonSize::Small).tooltip(SWITCH_HINT).show(ui, theme)
+                    widgets::Button::secondary(switch_label()).size(widgets::ButtonSize::Small).tooltip(switch_hint()).show(ui, theme)
                 });
                 switch_pressed = switch.inner;
                 switch_rect = switch.response.rect;
@@ -300,7 +319,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                     let (dot, dot_resp) = ui.allocate_exact_size(egui::vec2(10.0, 10.0), Sense::hover());
                     let colour = if up { theme.success() } else { theme.text_muted() };
                     ui.painter().circle_filled(dot.center(), 4.0, colour);
-                    let status = if up { CONNECTED.to_string() } else { state.chat.ws_status.clone() };
+                    let status = if up { connected_words().to_string() } else { state.chat.ws_status.clone() };
                     dot_resp.on_hover_text(status);
                     // "{server name}  {host}" as one line of text: the name brighter, the host muted.
                     let mut job = egui::text::LayoutJob::default();
@@ -339,12 +358,12 @@ fn draw_list(ctx: &egui::Context, theme: &Theme, state: &mut GuiState, here: &st
         .show(ctx, |ui| {
             egui::Frame::popup(ui.style()).fill(theme.bg_card()).show(ui, |ui| {
                 ui.set_width(LIST_WIDTH);
-                ui.label(RichText::new(LIST_HEAD).size(theme.font_size_small).color(theme.text_muted()));
+                ui.label(RichText::new(list_head()).size(theme.font_size_small).color(theme.text_muted()));
                 if locked {
-                    ui.label(RichText::new(crate::gui::connections::UNLOCK_TO_SWITCH).size(theme.font_size_small).color(theme.warning()));
+                    ui.label(RichText::new(crate::gui::connections::unlock_to_switch()).size(theme.font_size_small).color(theme.warning()));
                 }
                 if servers.is_empty() {
-                    ui.label(RichText::new(NO_SAVED).size(theme.font_size_small).color(theme.text_secondary()));
+                    ui.label(RichText::new(no_saved()).size(theme.font_size_small).color(theme.text_secondary()));
                 }
                 for (url, name) in &servers {
                     let current = url == here;
@@ -370,7 +389,7 @@ fn draw_list(ctx: &egui::Context, theme: &Theme, state: &mut GuiState, here: &st
                     let painter = ui.painter().with_clip_rect(room);
                     painter.text(egui::pos2(rect.left() + 20.0, rect.center().y), Align2::LEFT_CENTER, &row_label, font.clone(), text_colour);
                     if current {
-                        ui.painter().text(egui::pos2(rect.right() - 6.0, rect.center().y), Align2::RIGHT_CENTER, CURRENT, font, theme.text_muted());
+                        ui.painter().text(egui::pos2(rect.right() - 6.0, rect.center().y), Align2::RIGHT_CENTER, current_mark(), font, theme.text_muted());
                     }
                     if resp.clicked() {
                         let label = if shown.is_empty() { host.clone() } else { shown.to_string() };
@@ -378,7 +397,7 @@ fn draw_list(ctx: &egui::Context, theme: &Theme, state: &mut GuiState, here: &st
                     }
                 }
                 ui.separator();
-                if widgets::Button::ghost(MANAGE).size(widgets::ButtonSize::Small).tooltip(MANAGE_HINT).show(ui, theme) {
+                if widgets::Button::ghost(manage()).size(widgets::ButtonSize::Small).tooltip(manage_hint()).show(ui, theme) {
                     state.go(GuiPage::Chat, crate::gui::How::From);
                     keep_open = false;
                 }
@@ -442,8 +461,8 @@ fn draw_question(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     let host = host_of(&state.tools.files.server);
     let mut open = true;
     let mut answer: Option<bool> = None;
-    let go = format!("Switch to {}", asked.label);
-    widgets::dialog(ctx, theme, "server_strip_question", QUESTION_TITLE, &mut open, |ui| {
+    let go = i18n::tf("server_strip.go", &[("name", &asked.label)]);
+    widgets::dialog(ctx, theme, "server_strip_question", question_title(), &mut open, |ui| {
         ui.set_max_width(420.0);
         ui.label(RichText::new(uploads_question(n, &host)).size(theme.font_size_body).color(theme.text_primary()));
         ui.add_space(theme.spacing_sm);
@@ -451,7 +470,7 @@ fn draw_question(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
             if widgets::Button::primary(&go).show(ui, theme) {
                 answer = Some(true);
             }
-            if widgets::Button::secondary(STAY).show(ui, theme) {
+            if widgets::Button::secondary(stay()).show(ui, theme) {
                 answer = Some(false);
             }
         });

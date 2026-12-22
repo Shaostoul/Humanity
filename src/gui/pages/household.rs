@@ -223,7 +223,7 @@ fn draw_your_plot(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, length
         (_, false) => say(ui, theme, t("household.not_in_world"), theme.text_muted()),
     }
     if protected && in_world && my_plot.is_some() {
-        say(ui, theme, eh::PROTECTED, theme.text_muted());
+        say(ui, theme, eh::protected(), theme.text_muted());
     }
     ui.add_space(theme.spacing_xs);
 

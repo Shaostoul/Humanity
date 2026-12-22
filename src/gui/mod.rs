@@ -16,8 +16,8 @@ pub mod model_view;
 pub mod pages;
 #[cfg(feature = "native")]
 pub mod fonts;
-#[cfg(feature = "native")]
-pub mod glossary;
+#[cfg(feature = "native")] pub mod glossary;
+#[cfg(feature = "native")] pub mod names; // what a page calls an item, a plant, a station or a kind that data names by its id
 /// The first five minutes: the short guided tour a new person meets after the
 /// first-run setup (the ELI5 mandate, 2026-10-23). See `gui/first_minutes.rs`.
 #[cfg(feature = "native")]
@@ -130,7 +130,7 @@ pub(crate) mod first_steps;
 /// See `gui/world_entry.rs`.
 #[cfg(feature = "native")]
 pub(crate) mod world_entry;
-pub use connections::{connect_target, erased_entry, website_chat, EraseOutcome, ERASED_BY_ADMIN_NOTE, ERASED_CONNECT_NOTE, ERASE_UNFINISHED_NOTE, OFFICIAL_SERVER};
+pub use connections::{connect_target, erased_entry, website_chat, EraseOutcome, erased_by_admin_note, erased_connect_note, erase_unfinished_note, OFFICIAL_SERVER};
 
 // Headless UI snapshot tests (v0.495): render egui pages to PNGs for review +
 // regression. Test-only; pulls in egui_kittest (a dev-dependency).
@@ -676,9 +676,8 @@ pub struct GuiState {
     // ── Page taxonomies (Infinite-of-X migrations, v0.123.0) ──
     // v0.197.0: ai_usage_filters removed (AI Usage page deleted).
     // v0.415.0: onboarding_concepts + onboarding_core_pages removed with the
-    // standalone onboarding page. NOTE (audit 2026-07-30): the claim that "the
-    // web /onboarding page still reads the JSON files" is NOT true, and may
-    // never have been. web/pages/onboarding.html fetches quests.json only, so
+    // standalone onboarding page, and the website's page went into Tasks on
+    // 2026-12-22. It never read them either, so
     // data/onboarding/core_pages.json and core_concepts.json are read by
     // nothing on either client. They are good plain-language content and are
     // kept as the source for the in-app documentation item in PRIORITIES,

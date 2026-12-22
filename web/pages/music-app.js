@@ -208,7 +208,7 @@
         const s = scores.find((x) => x.id === h.id);
         const title = s ? scoreWords(s)[0] : readable(h.id);
         const li = el('li');
-        const b = tip(el('button', 'title', title), 'music_page.web_heard_open_hint');
+        const b = tip(el('button', 'title hos-button ghost sm', title), 'music_page.web_heard_open_hint');
         b.type = 'button';
         b.addEventListener('click', () => { state.selected = h.id; show('written'); renderWritten(); });
         li.appendChild(b);
@@ -238,16 +238,17 @@
         const f = read(code);
         if (!f) return;
         const li = el('li');
+        li.className = 'hos-card';
         li.appendChild(el('div', 'name', f.name || tr('music_page.default_name', { seed: f.seed })));
         li.appendChild(el('div', 'line', tr('music_page.fav_line', { genre: genreWords(f.genre), mood: moodWords(f.mood), seed: f.seed })));
-        const row = el('div', 'row');
-        const copy = tip(el('button', '', tr('music_page.web_copy')), 'music_page.copy_code_hint');
+        const row = el('div', 'mp-row');
+        const copy = tip(el('button', 'hos-button secondary sm', tr('music_page.web_copy')), 'music_page.copy_code_hint');
         copy.type = 'button';
         copy.addEventListener('click', () => {
           const clip = typeof navigator !== 'undefined' && navigator.clipboard;
           (clip ? clip.writeText(code) : Promise.reject()).then(() => { msg.textContent = tr('music_page.code_copied'); }).catch(() => { input.value = code; if (input.select) input.select(); });
         });
-        const remove = tip(el('button', '', tr('music_page.web_remove')), 'music_page.remove_hint');
+        const remove = tip(el('button', 'hos-button ghost sm', tr('music_page.web_remove')), 'music_page.remove_hint');
         remove.type = 'button';
         remove.addEventListener('click', () => { codes.splice(idx, 1); save(codes); renderFavourites(); });
         row.appendChild(copy);
@@ -270,8 +271,8 @@
     // Explore and Written music, from the catalogue.
     const state = { cat: null, q: { text: '', sort: 'title', composer: '', era: '' }, selected: '' };
     function card(title, lines) {
-      const c = el('div', 'mp-card');
-      c.appendChild(el('div', 'name', title));
+      const c = el('div', 'hos-card');
+      c.appendChild(el('h3', 'hos-card-title', title));
       for (const [cls, text] of lines) if (text) c.appendChild(el('div', cls, text));
       return c;
     }
@@ -299,27 +300,28 @@
       const scores = state.cat.scores || [];
       const rows = catalogue(scores, state.q);
       $('mp-w-count').textContent = tr('music_page.written_count', { n: rows.length, total: scores.length });
+      // The piece whose details show is the one marked, the first of the list until one is chosen.
+      const chosen = scores.find((s) => s.id === state.selected) || rows[0];
       const ul = $('mp-w-list');
       ul.textContent = '';
       if (!rows.length) ul.appendChild(el('li', 'muted', tr('music_page.written_no_match')));
       for (const s of rows) {
         const [title, composer] = scoreWords(s);
-        const li = el('li', s.id === state.selected ? 'chosen' : '');
-        const b = tip(el('button', 'title', title), 'music_page.written_row_hint');
+        const li = el('li', s === chosen ? 'chosen' : '');
+        const b = tip(el('button', 'title hos-button ghost', title), 'music_page.written_row_hint');
         b.type = 'button';
         b.addEventListener('click', () => { state.selected = s.id; noteOpened(s.id); renderWritten(); });
         li.appendChild(b);
         li.appendChild(el('span', 'line', [composer, eraWords(s), s.length_s ? lengthWords(s.length_s) : ''].filter(Boolean).join(', ')));
         ul.appendChild(li);
       }
-      const chosen = scores.find((s) => s.id === state.selected) || rows[0];
       const d = $('mp-w-detail');
       d.textContent = '';
       if (!chosen) { d.appendChild(el('p', 'muted', tr('music_page.detail_none'))); return; }
       const [title, composer] = scoreWords(chosen);
-      d.appendChild(el('h3', '', title));
+      d.appendChild(el('h3', 'hos-card-title', title));
       const dl = el('dl');
-      const row = (key, value) => { if (!value) return; dl.appendChild(el('dt', '', tr(key))); dl.appendChild(el('dd', '', value)); };
+      const row = (key, value) => { if (!value) return; const pair = el('div'); pair.appendChild(el('dt', '', tr(key))); pair.appendChild(el('dd', '', value)); dl.appendChild(pair); };
       row('music_page.detail_composer', chosen.composer_years ? tr('music_page.detail_composer_value', { composer, years: chosen.composer_years }) : composer);
       row('music_page.detail_era', eraWords(chosen));
       row('music_page.detail_year', chosen.year ? String(chosen.year) : '');
@@ -336,7 +338,7 @@
       const credit = words(chosen.credit_words, '', '');
       if (credit) d.appendChild(el('p', 'muted', credit));
       if (/^https:\/\//.test(chosen.source_url || '')) {
-        const a = tip(el('a', '', tr('music_page.detail_open_source')), 'music_page.detail_open_source_hint');
+        const a = tip(el('a', 'hos-button secondary', tr('music_page.detail_open_source')), 'music_page.detail_open_source_hint');
         a.setAttribute('href', chosen.source_url);
         a.setAttribute('rel', 'noopener');
         a.setAttribute('target', '_blank');
@@ -344,7 +346,7 @@
       }
       // Its MEI file, exactly as written (the app's Save as MEI); MIDI is saved from the app.
       if (/^[a-z0-9_]+\.mei$/.test(chosen.file || '')) {
-        const m = tip(el('a', 'download', tr('music_page.web_download_mei')), 'music_page.web_download_mei_hint');
+        const m = tip(el('a', 'download hos-button secondary', tr('music_page.web_download_mei')), 'music_page.web_download_mei_hint');
         m.setAttribute('href', '/data/music/scores/' + chosen.file);
         m.setAttribute('download', chosen.file);
         d.appendChild(m);

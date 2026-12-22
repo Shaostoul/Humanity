@@ -218,7 +218,7 @@ fn draw_travel_card(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, why:
                 if !drawn_in_sky(b) {
                     continue;
                 }
-                if ui.button(&b.name).hint("cheats.teleport_hint").clicked() {
+                if ui.button(&b.shown).hint("cheats.teleport_hint").clicked() {
                     state.acting.pending_cheat_teleport = Some(b.id.clone());
                 }
             }
@@ -235,7 +235,7 @@ fn draw_travel_card(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, why:
                 if !drawn_in_sky(b) || b.body_type == "star" {
                     continue;
                 }
-                if ui.button(&b.name).hint("cheats.land_hint").clicked() {
+                if ui.button(&b.shown).hint("cheats.land_hint").clicked() {
                     state.acting.pending_cheat_surface = Some(b.id.clone());
                 }
             }

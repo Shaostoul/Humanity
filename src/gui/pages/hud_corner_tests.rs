@@ -11,6 +11,7 @@ fn great_room() -> humanity_ship::room_types::RoomBounds {
     let types = humanity_ship::room_types::RoomTypeRegistry::load(std::path::Path::new(concat!(env!("HUMANITY_REPO_ROOT"), "/data")));
     humanity_ship::room_types::RoomBounds {
         id: "room-common".into(),
+        room_type: "livingroom".into(),
         min: Vec3::splat(-3.0),
         max: Vec3::splat(3.0),
         display_name: types.name("livingroom"),

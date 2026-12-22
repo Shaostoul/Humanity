@@ -479,6 +479,14 @@ fn frag_tail(in: VertexOutput, s: FragSetup) -> vec4<f32> {
         tile_base = tile * TILE_CAP;
         loop_n = i32(min(tile_counts[tile], TILE_CAP));
     }
+    // THE LAMPS' REACH (2026-12-22): outside the one box round every light's range each light adds
+    // exactly nothing (the reject below), so the loop is left out. The world ship's roof, floor and
+    // far side are nearly all outside it: asking up to 256 lamps for each of their pixels took 25
+    // of a 36 ms frame looking up from the home.
+    if (camera.lamp_reach[0].w > 0.5
+        && any(abs(in.world_position - camera.lamp_reach[0].xyz) > camera.lamp_reach[1].xyz)) {
+        loop_n = 0;
+    }
     for (var j = 0; j < loop_n; j = j + 1) {
         var i = j;
         if (use_tiles) {

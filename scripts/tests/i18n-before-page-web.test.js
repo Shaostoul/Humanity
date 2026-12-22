@@ -20,7 +20,10 @@
 //  3. shell.js, which draws the bar and the warning strip as the page loads on every page, carries
 //     the English of every key it names in script (NAV_WORDS, from gen-navigation.js BAR_KEYS),
 //     unless its markup writes the English beside the key.
-//  4. Each check can fail: a page with the words after its script, without them, or with them the
+//  4. No page loads a script twice, and no tag carries an attribute twice (a browser keeps the first and
+//     drops the second without a word). Two branches joined on 2026-12-22 left four pages loading the
+//     words two or three times and eight tags with two word keys, and nothing else noticed.
+//  5. Each check can fail: a page with the words after its script, without them, or with them the
 //     wrong way round or deferred is caught, and so is a shell key with no English.
 //
 // HOS_WEB_DIR points it at another copy of web/ (used to see it red).
@@ -83,6 +86,19 @@ function problems(html, read) {
   return out;
 }
 
+/** What a page has twice, in words, or []: a script it loads twice, an attribute twice on one tag. */
+function twice(html) {
+  const out = [], page = html.replace(/<!--[\s\S]*?-->/g, '');
+  const srcs = scripts(page).map((s) => s.src).filter(Boolean);
+  for (const s of new Set(srcs.filter((x, i) => srcs.indexOf(x) !== i))) out.push('loads ' + s + ' twice');
+  const markup = page.replace(/(<(script|style)\b[^>]*>)[\s\S]*?<\/\2>/g, '$1');
+  for (const [tag] of markup.matchAll(/<[a-z][a-z0-9-]*(?:\s+[^\s=>"']+(?:\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>"']+))?)*\s*\/?>/g)) {
+    const names = [...tag.matchAll(/\s([^\s=>"'/]+)(?:\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>"']+))?/g)].map((m) => m[1]);
+    for (const n of new Set(names.filter((x, i) => names.indexOf(x) !== i))) out.push(n + ' twice on ' + tag.slice(0, 90));
+  }
+  return out;
+}
+
 /** A script's text by its site path, or null when it is not a file of this site. */
 function reader(root) {
   return (src) => {
@@ -99,6 +115,15 @@ test('every page loads its words before the scripts that ask for them (BUG-586, 
     for (const p of problems(fs.readFileSync(page, 'utf8'), read)) bad.push(path.relative(WEB, page).replace(/\\/g, '/') + ': ' + p);
   }
   assert.deepStrictEqual(bad, [], 'a page builds with words it has not loaded yet:\n' + bad.join('\n'));
+});
+
+test('no page loads a script twice or gives a tag one attribute twice', () => {
+  const bad = pages(WEB).flatMap((page) => twice(fs.readFileSync(page, 'utf8')).map((p) => path.relative(WEB, page).replace(/\\/g, '/') + ': ' + p));
+  assert.deepStrictEqual(bad, [], 'written twice:\n' + bad.join('\n'));
+  // It can fail: as the joined pages had it.
+  assert.deepStrictEqual(twice('<h1 data-i18n="a.b" data-i18n="a.c">x</h1>'), ['data-i18n twice on <h1 data-i18n="a.b" data-i18n="a.c">']);
+  assert.deepStrictEqual(twice('<script src="/shared/i18n.js"></script>\n<script src="/shared/i18n.js?v=2"></script>'), ['loads /shared/i18n.js twice']);
+  assert.deepStrictEqual(twice('<!-- <p id="a" id="b"> --><a href="/x?a=1&b=2" title="id id=3" hidden>y</a><script>if (a < b && c > d) x = "<p id=1 id=2>";</script>'), [], 'a comment, a value and a script are not markup');
 });
 
 test('the chat page itself loads the words before its scripts (the page #56 was found on)', () => {

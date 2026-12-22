@@ -14,6 +14,7 @@
  *    the chat command for one that is still a command.
  *  - The admin log (log.recent).
  *
+ * The words are the desktop panels', by key, and the controls the shared ones (web/shared/theme.css).
  * Every action goes through HosAdminActions.adminRun (/shared/admin-actions.js):
  * POST /api/admin/actions/run, signed with this browser's Dilithium3 key.
  * Everything from the server is put in the page as text, never as markup.
@@ -22,57 +23,59 @@
   'use strict';
 
   const A = window.HosAdminActions;
-  // Words by key (data/i18n/en.json): the page loads /shared/i18n.js before this file.
-  const i18n = window.i18n;
+  const t = function (key, vars) { return window.i18n.t(key, vars); };
+  const hint = function (node, key) { return window.i18n.hint(node, key); };
 
   // ── Small DOM helpers (text only) ──
 
-  // `tip: [name, explanation]` sets the shell's rich tooltip outright (data-tip-title,
-  // data-tip-desc). A plain `title` is not used: the shell guesses a description from the words in
-  // it, and guessed "Sends your current message to the active channel." for Send test (2026-10-23).
   function el(tag, attrs, kids) {
     const n = document.createElement(tag);
     for (const k in (attrs || {})) {
       if (k === 'text') n.textContent = attrs[k];
       else if (k === 'cls') n.className = attrs[k];
-      else if (k === 'on') { for (const ev in attrs.on) n.addEventListener(ev, attrs.on[ev]); }
-      else if (k === 'tip') { n.setAttribute('data-tip-title', attrs.tip[0]); n.setAttribute('data-tip-desc', attrs.tip[1]); }
       else n.setAttribute(k, attrs[k]);
     }
     for (const c of (kids || [])) if (c) n.appendChild(c);
     return n;
   }
-  function btn(label, onClick, cls, explanation) {
-    const attrs = { type: 'button', text: label, cls: cls || '', on: { click: onClick } };
-    if (explanation) attrs.tip = [label, explanation];
-    return el('button', attrs);
+  /** A shared button: its look, its words and its hint by key, what it does. */
+  function btn(kind, key, hintKey, onClick) {
+    const n = hint(el('button', { type: 'button', cls: 'hos-button ' + kind, text: t(key) }), hintKey);
+    n.addEventListener('click', onClick);
+    return n;
   }
+  /** A text box, its placeholder and hint by key. */
+  function box(type, placeholder, hintKey) {
+    return hint(el('input', { type: type, cls: 'hos-text', placeholder: placeholder, 'aria-label': placeholder, autocomplete: 'off' }), hintKey);
+  }
+  /** What a button that asks first is asking, kept while its panel is drawn again. */
+  let asking = null;
+  /** A button that asks once more before it acts: pressed, it gives way to the question and Cancel. */
+  function askFirst(id, words, really, cancelHint, onYes) {
+    const span = el('span', { cls: 'srv-row' });
+    const draw = function () {
+      span.textContent = '';
+      if (asking !== id) { span.appendChild(btn('ghost', words[0], words[1], function () { asking = id; draw(); span.lastChild.focus(); })); return; }
+      span.appendChild(btn('danger', really[0], really[1], function () { asking = null; onYes(); }));
+      span.appendChild(btn('secondary', 'common.cancel', cancelHint, function () { asking = null; draw(); }));
+    };
+    draw();
+    return span;
+  }
+  function small(words) { return el('p', { cls: 'srv-small', text: words }); }
   function status(id, words, ok) {
     const s = document.getElementById(id);
     if (!s) return;
     s.textContent = words || '';
-    s.className = 'fed-status' + (words ? (ok ? ' ok' : ' err') : '');
+    s.className = 'srv-status' + (words ? (ok ? ' ok' : ' err') : '');
   }
-  /** A key's whole sentence in `id`: **bold** stretches in <strong>, and `nodes` where {{name}} stands. */
-  function sentence(id, key, nodes) {
-    const p = document.getElementById(id);
-    if (!p) return;
-    p.textContent = '';
-    i18n.t(key).split(/(\*\*.+?\*\*|\{\{\w+\}\})/).forEach(function (part) {
-      const node = nodes && nodes[part.slice(2, -2)];
-      if (/^\{\{\w+\}\}$/.test(part) && node) p.appendChild(node);
-      else if (/^\*\*.+\*\*$/.test(part)) p.appendChild(el('strong', { text: part.slice(2, -2) }));
-      else if (part) p.appendChild(document.createTextNode(part));
-    });
-  }
-
   /** Run an action, put its sentence in `statusId`, hand the answer to `then`. */
   async function run(action, inputs, statusId, then, confirm) {
-    status(statusId, i18n.t('server_settings.all_actions.working'), true);
+    status(statusId, t('server_admin_page.working'), true);
     try {
       const res = await A.adminRun(action, inputs, confirm);
       // A list answers with what the panel then draws, so its sentence would only repeat it.
-      status(statusId, action.endsWith('.list') ? '' : (res.message || i18n.t('server_settings.admin_api.done')), true);
+      status(statusId, action.endsWith('.list') ? '' : (res.message || t('server_settings.admin_api.done')), true);
       if (then) then(res);
       if (logOpen && !action.endsWith('.list') && action !== 'log.recent') loadLog();
       return res;
@@ -84,84 +87,86 @@
 
   // ── Alert channels ──
 
-  const HINTS = {
-    ntfy: 'https://ntfy.sh/a-long-random-name',
-    discord: 'https://discord.com/api/webhooks/...',
-    telegram: i18n.t('server_settings.alerts.telegram_placeholder'),
-    webhook: 'https://hooks.example.com/...',
-  };
+  const KINDS = ['ntfy', 'discord', 'webhook', 'telegram'];
+  /** A kind as people read it: each service's own name, a webhook in words (alerts.rs kind_words). */
+  function kindWords(kind) {
+    return { discord: 'Discord', telegram: 'Telegram', webhook: t('server_settings.alerts.kind_webhook') }[kind] || kind;
+  }
+  /** What an address of each kind looks like. */
+  function addressHint(kind) {
+    if (kind === 'telegram') return t('server_settings.alerts.telegram_placeholder');
+    return { ntfy: 'https://ntfy.sh/a-long-random-name', discord: 'https://discord.com/api/webhooks/...' }[kind] || 'https://hooks.example.com/...';
+  }
+
+  /** Which channel's change form is open. */
+  let editing = null;
+  let alertsView = null;
 
   function renderAlerts(view) {
-    const box = document.getElementById('alerts-list');
-    if (!box) return;
-    box.textContent = '';
+    const list = document.getElementById('alerts-list');
+    if (!list) return;
+    alertsView = view;
+    list.textContent = '';
     const channels = (view && view.channels) || [];
-    if (!channels.length) {
-      box.appendChild(el('p', { cls: 'fed-help', text: i18n.t('server_settings.alerts.none_yet') }));
-    }
+    if (!channels.length) list.appendChild(small(t('server_settings.alerts.none_yet')));
+    const drawn = function (r) { renderAlerts(r.data); };
     channels.forEach(function (ch) {
       const i = ch.index;
-      const on = el('input', { type: 'checkbox', tip: [i18n.t('server_settings.alerts.on_off'), i18n.t('server_settings.alerts.on_off_hint')] });
+      const on = hint(el('input', { type: 'checkbox', cls: 'hos-check', 'aria-label': ch.label }), 'server_settings.alerts.enabled_hint');
       on.checked = !!ch.enabled;
-      on.addEventListener('change', function () {
-        run('alerts.set_enabled', { index: i, enabled: on.checked }, 'alerts-status', function (r) { renderAlerts(r.data); });
-      });
+      on.addEventListener('change', function () { run('alerts.set_enabled', { index: i, enabled: on.checked }, 'alerts-status', drawn); });
       let where = A.adminMaskedWords(ch.address);
-      if (ch.kind === 'telegram') where = i18n.t('server_settings.alerts.telegram_where', { address: where, chat: A.adminMaskedWords(ch.chat_id) });
-      const editRow = el('div', { cls: 'fed-add-row', style: 'display:none' });
-      const card = el('div', { cls: 'fed-card' }, [
+      if (ch.kind === 'telegram') where = t('server_settings.alerts.telegram_where', { address: where, chat: A.adminMaskedWords(ch.chat_id) });
+      list.appendChild(el('div', { cls: 'srv-row' }, [
         on,
-        el('div', {}, [
-          el('div', { cls: 'fed-name', text: ch.label }),
-          el('div', { cls: 'fed-url', text: ch.kind + ' · ' + where }),
-        ]),
-        el('div', { cls: 'fed-actions' }, [
-          btn(i18n.t('server_settings.alerts.send_test'), function () { run('alerts.test', { index: i }, 'alerts-status'); }, '', i18n.t('server_settings.alerts.send_test_hint')),
-          btn(i18n.t('server_settings.alerts.change'), function () { editRow.style.display = editRow.style.display === 'none' ? '' : 'none'; }, '', i18n.t('server_settings.alerts.change_hint')),
-          btn(i18n.t('server_settings.alerts.remove'), function () {
-            if (!window.confirm(i18n.t('server_settings.alerts.remove_confirm', { kind: ch.kind, label: ch.label }))) return;
-            run('alerts.remove', { index: i }, 'alerts-status', function (r) { renderAlerts(r.data); });
-          }, 'danger', i18n.t('server_settings.alerts.remove_hint')),
-        ]),
-      ]);
-      const label = el('input', { type: 'text', placeholder: i18n.t('server_settings.alerts.new_name'), autocomplete: 'off' });
-      const addr = el('input', { type: 'password', placeholder: i18n.t('server_settings.alerts.new_address'), autocomplete: 'off' });
-      const chat = el('input', { type: 'text', placeholder: i18n.t('server_settings.alerts.new_chat'), autocomplete: 'off' });
-      editRow.appendChild(label);
-      editRow.appendChild(addr);
-      if (ch.kind === 'telegram') editRow.appendChild(chat);
-      editRow.appendChild(btn(i18n.t('common.save'), function () {
-        const inputs = { index: i };
-        if (label.value.trim()) inputs.label = label.value.trim();
-        if (addr.value.trim()) inputs.address = addr.value.trim();
-        if (chat.value.trim()) inputs.chat_id = chat.value.trim();
-        run('alerts.update', inputs, 'alerts-status', function (r) { renderAlerts(r.data); });
-      }, '', i18n.t('server_settings.alerts.save_hint')));
-      box.appendChild(card);
-      box.appendChild(editRow);
+        el('span', { cls: 'srv-name', text: ch.label }),
+        el('span', { cls: 'srv-small', text: kindWords(ch.kind) }),
+        el('span', { cls: 'srv-small', text: where }),
+        btn('ghost', 'server_settings.alerts.send_test', 'server_settings.alerts.send_test_hint', function () { run('alerts.test', { index: i }, 'alerts-status'); }),
+        btn('ghost', 'server_settings.alerts.change', 'server_settings.alerts.change_hint', function () { editing = i; renderAlerts(alertsView); }),
+        askFirst('alerts.remove:' + i, ['server_settings.alerts.remove', 'server_settings.alerts.remove_hint'], ['server_settings.alerts.really_remove', 'server_settings.alerts.really_remove_hint'], 'server_settings.alerts.cancel_hint', function () {
+          run('alerts.remove', { index: i }, 'alerts-status', drawn);
+        }),
+      ]));
+      if (editing !== i) return;
+      const label = box('text', t('server_settings.alerts.new_name'), 'server_settings.alerts.new_name_hint');
+      const addr = box('password', t('server_settings.alerts.new_address'), 'server_settings.alerts.new_address_hint');
+      const chat = ch.kind === 'telegram' ? box('text', t('server_settings.alerts.new_chat'), 'server_settings.alerts.new_chat_hint') : null;
+      list.appendChild(el('div', { cls: 'srv-row srv-under' }, [
+        label, addr, chat,
+        btn('primary', 'common.save', 'server_settings.alerts.save_hint', function () {
+          const inputs = { index: i };
+          if (label.value.trim()) inputs.label = label.value.trim();
+          if (addr.value.trim()) inputs.address = addr.value.trim();
+          if (chat && chat.value.trim()) inputs.chat_id = chat.value.trim();
+          run('alerts.update', inputs, 'alerts-status', function (r) { editing = null; drawn(r); });
+        }),
+        btn('secondary', 'common.cancel', 'server_settings.alerts.cancel_edit_hint', function () { editing = null; renderAlerts(alertsView); }),
+      ]));
     });
   }
 
   function wireAlertsAdd() {
     const kind = document.getElementById('alert-add-kind');
+    const label = document.getElementById('alert-add-label');
     const addr = document.getElementById('alert-add-address');
     const chat = document.getElementById('alert-add-chat');
     if (!kind) return;
+    KINDS.forEach(function (k) { kind.appendChild(el('option', { value: k, text: kindWords(k) })); });
     const sync = function () {
-      addr.placeholder = HINTS[kind.value] || '';
-      chat.style.display = kind.value === 'telegram' ? '' : 'none';
+      addr.placeholder = addressHint(kind.value);
+      chat.hidden = kind.value !== 'telegram';
     };
     kind.addEventListener('change', sync);
     sync();
     document.getElementById('alert-add-btn').addEventListener('click', function () {
       const inputs = { kind: kind.value, address: addr.value.trim(), enabled: true };
-      const label = document.getElementById('alert-add-label').value.trim();
-      if (label) inputs.label = label;
+      if (label.value.trim()) inputs.label = label.value.trim();
       if (kind.value === 'telegram' && chat.value.trim()) inputs.chat_id = chat.value.trim();
-      if (!inputs.address) { status('alerts-status', i18n.t('server_settings.alerts.address_needed'), false); return; }
+      if (!inputs.address) { status('alerts-status', t('server_admin_page.address_needed'), false); return; }
       run('alerts.add', inputs, 'alerts-status', function (r) {
         addr.value = '';
-        document.getElementById('alert-add-label').value = '';
+        label.value = '';
         chat.value = '';
         renderAlerts(r.data);
       });
@@ -182,10 +187,7 @@
 
   /** A number box showing the server's number in grey; empty keeps it. */
   function floodBox(now, hintKey) {
-    const box = el('input', { type: 'number', min: '0', placeholder: now === undefined || now === null ? '' : String(now) });
-    box.style.width = '7em';
-    window.i18n.hint(box, hintKey);
-    return box;
+    return hint(el('input', { type: 'number', min: '0', cls: 'hos-text srv-number', placeholder: now === undefined || now === null ? '' : String(now) }), hintKey);
   }
 
   /** The typed boxes as registry inputs: only whole numbers, by name. */
@@ -200,54 +202,49 @@
 
   function renderFlood(view) {
     const box = document.getElementById('flood-view');
-    if (!box || !window.i18n || !view || !view.settings) return;
-    const t = window.i18n.t.bind(window.i18n);
+    if (!box || !view || !view.settings) return;
     box.textContent = '';
     const a = view.attack || {}, s = view.slots || {}, c = view.counts || {}, set = view.settings;
-    box.appendChild(el('p', { cls: a.on ? 'fed-status err' : 'fed-help', text: a.on ? t('flood.on', { bits: a.puzzle_bits }) : t('flood.off') }));
-    box.appendChild(el('p', { cls: 'fed-help', text: a.why || '' }));
-    box.appendChild(el('p', { cls: 'fed-help', text: t('flood.slots', { newcomers: s.newcomers || 0, known: s.known || 0, opening: s.opening || 0, max: s.max || 0, reserved: s.reserved || 0 }) }));
-    box.appendChild(el('p', { cls: 'fed-help', text: t('flood.counts', { asked: c.puzzles_asked || 0, answered: c.puzzles_answered || 0, refused: c.puzzles_refused || 0, no_room: c.refused_no_room || 0, held: c.messages_held || 0 }) }));
+    box.appendChild(el('p', { cls: a.on ? 'srv-status err' : 'srv-small', text: a.on ? t('flood.on', { bits: a.puzzle_bits }) : t('flood.off') }));
+    if (a.why) box.appendChild(small(a.why));
+    box.appendChild(small(t('flood.slots', { newcomers: s.newcomers || 0, known: s.known || 0, opening: s.opening || 0, max: s.max || 0, reserved: s.reserved || 0 })));
+    box.appendChild(small(t('flood.counts', { asked: c.puzzles_asked || 0, answered: c.puzzles_answered || 0, refused: c.puzzles_refused || 0, no_room: c.refused_no_room || 0, held: c.messages_held || 0 })));
+    const drawn = function (r) { renderFlood(r.data); };
     // The attack switch.
-    const sw = el('div', { cls: 'fed-add-row' }, [el('span', { text: t('flood.switch_label') + ' ' })]);
+    const sw = el('div', { cls: 'srv-row' }, [el('span', { text: t('flood.switch_label') })]);
     ['auto', 'on', 'off'].forEach(function (k) {
-      const b = el('button', { type: 'button', text: t('flood.switch_' + k), cls: set.attack === k ? 'btn-primary' : '' });
-      window.i18n.hint(b, 'flood.switch_' + k + '_hint');
-      b.addEventListener('click', function () { run('flood.attack', { switch: k }, 'flood-status', function (r) { renderFlood(r.data); }); });
+      const b = btn('secondary' + (set.attack === k ? ' active' : ''), 'flood.switch_' + k, 'flood.switch_' + k + '_hint', function () { run('flood.attack', { switch: k }, 'flood-status', drawn); });
+      b.setAttribute('aria-pressed', String(set.attack === k));
       sw.appendChild(b);
     });
     box.appendChild(sw);
     // The shared limits.
     box.appendChild(el('h3', { text: t('flood.limits_title') }));
-    box.appendChild(el('p', { cls: 'fed-help', text: t('flood.limits_hint') }));
+    box.appendChild(small(t('flood.limits_hint')));
     const limitBoxes = {};
+    const limits = el('div', { cls: 'srv-fields' });
     FLOOD_LIMITS.forEach(function (name) {
       limitBoxes[name] = floodBox(set[name], 'flood.' + name + '_hint');
-      box.appendChild(el('div', { cls: 'fed-add-row' }, [el('label', { text: t('flood.' + name) + ' ' }, [limitBoxes[name]])]));
+      limits.appendChild(el('label', {}, [el('span', { text: t('flood.' + name) }), limitBoxes[name]]));
     });
-    const saveLimits = el('button', { type: 'button', text: t('flood.save_limits') });
-    window.i18n.hint(saveLimits, 'flood.save_limits_hint');
-    saveLimits.addEventListener('click', function () { run('flood.limits', floodTyped(limitBoxes), 'flood-status', function (r) { renderFlood(r.data); }); });
-    box.appendChild(el('div', { cls: 'fed-add-row' }, [saveLimits]));
+    box.appendChild(limits);
+    box.appendChild(el('div', { cls: 'srv-row' }, [btn('primary', 'flood.save_limits', 'flood.save_limits_hint', function () { run('flood.limits', floodTyped(limitBoxes), 'flood-status', drawn); })]));
     // Each tier's allowance.
     box.appendChild(el('h3', { text: t('flood.allowances_title') }));
-    box.appendChild(el('p', { cls: 'fed-help', text: t('flood.allowances_intro') }));
+    box.appendChild(small(t('flood.allowances_intro')));
     const allowances = set.allowances || {};
     FLOOD_TIERS.forEach(function (tier) {
       const now = allowances[tier] || {};
       const boxes = { sign_ins_per_minute: floodBox(now.sign_ins_per_minute, 'flood.sign_ins_hint'), messages_per_minute: floodBox(now.messages_per_minute, 'flood.messages_hint') };
-      const save = el('button', { type: 'button', text: t('flood.save_tier') });
-      window.i18n.hint(save, 'flood.save_tier_hint');
-      save.addEventListener('click', function () {
-        const inputs = floodTyped(boxes);
-        inputs.tier = tier;
-        run('flood.allowance', inputs, 'flood-status', function (r) { renderFlood(r.data); });
-      });
-      box.appendChild(el('div', { cls: 'fed-add-row' }, [
-        el('strong', { text: t('flood.tier_' + tier) + ' ' }),
-        el('label', { text: t('flood.col_sign_ins') + ' ' }, [boxes.sign_ins_per_minute]),
-        el('label', { text: ' ' + t('flood.col_messages') + ' ' }, [boxes.messages_per_minute]),
-        save,
+      box.appendChild(el('div', { cls: 'srv-row srv-tier' }, [
+        el('span', { cls: 'srv-name', text: t('flood.tier_' + tier) }),
+        el('label', { cls: 'srv-row' }, [el('span', { cls: 'srv-small', text: t('flood.col_sign_ins') }), boxes.sign_ins_per_minute]),
+        el('label', { cls: 'srv-row' }, [el('span', { cls: 'srv-small', text: t('flood.col_messages') }), boxes.messages_per_minute]),
+        btn('secondary', 'flood.save_tier', 'flood.save_tier_hint', function () {
+          const inputs = floodTyped(boxes);
+          inputs.tier = tier;
+          run('flood.allowance', inputs, 'flood-status', drawn);
+        }),
       ]));
     });
   }
@@ -258,84 +255,68 @@
 
   // ── Federation ──
 
-  const TIER_WORDS = { 0: 'server_settings.federation.tier_0', 1: 'server_settings.federation.tier_1', 2: 'server_settings.federation.tier_2_federates', 3: 'server_settings.federation.tier_3_federates' };
-
   function renderFederation(view) {
     const list = document.getElementById('federation-list');
     if (!list) return;
     list.textContent = '';
     const peers = (view && view.peers) || [];
     const key = view && view.own_key;
+    const drawn = function (r) { renderFederation(r.data); };
     const keyBox = document.getElementById('fed-own-key');
     if (keyBox) {
       keyBox.textContent = '';
       if (key) {
-        keyBox.appendChild(el('span', { cls: 'fed-tier-note', text: i18n.t('server_settings.federation.own_key') + ' ' }));
+        keyBox.appendChild(el('span', { cls: 'srv-small', text: t('server_settings.federation.own_key') }));
         keyBox.appendChild(el('code', { text: key.slice(0, 12) + '...' + key.slice(-6) }));
-        keyBox.appendChild(btn(i18n.t('common.copy'), function () {
-          if (navigator.clipboard) navigator.clipboard.writeText(key).then(function () { status('fed-status', i18n.t('server_settings.federation.copied_key'), true); });
-        }, '', i18n.t('server_settings.federation.copy_hint')));
+        keyBox.appendChild(btn('ghost', 'common.copy', 'server_settings.federation.copy_hint', function () {
+          navigator.clipboard.writeText(key).then(function () { status('fed-status', t('server_admin_page.key_copied'), true); }, function (e) { status('fed-status', String(e), false); });
+        }));
       }
     }
-    if (!peers.length) {
-      list.appendChild(el('p', { cls: 'fed-help', text: i18n.t('server_settings.federation.no_peers') }));
-    }
+    if (!peers.length) list.appendChild(small(t('server_settings.federation.no_peers')));
     peers.forEach(function (p) {
       const id = p.server_id;
-      const sel = el('select', { tip: [i18n.t('server_settings.federation.trust_label'), i18n.t('server_settings.federation.trust_begins_hint')] });
-      [0, 1, 2, 3].forEach(function (t) {
-        const o = el('option', { value: String(t), text: i18n.t(TIER_WORDS[t]) });
-        if (t === p.trust_tier) o.selected = true;
+      const sel = hint(el('select', { cls: 'hos-select', 'aria-label': (p.name || id) + ': ' + t('server_settings.federation.trust_selected', { tier: p.trust_tier || 0 }) }), 'server_settings.federation.trust_hint');
+      [0, 1, 2, 3].forEach(function (n) {
+        const o = el('option', { value: String(n), text: t('server_settings.federation.tier_' + n) });
+        if (n === (p.trust_tier || 0)) o.selected = true;
         sel.appendChild(o);
       });
-      sel.addEventListener('change', function () {
-        run('federation.trust', { server_id: id, tier: sel.value }, 'fed-status', function (r) { renderFederation(r.data); });
-      });
-      const actions = [el('span', { cls: 'fed-tier-note', text: i18n.t('server_settings.federation.trust_label') }), sel];
+      sel.addEventListener('change', function () { run('federation.trust', { server_id: id, tier: sel.value }, 'fed-status', drawn); });
+      const row = el('div', { cls: 'srv-row' }, [
+        el('span', { cls: 'srv-dot ' + (p.linked ? 'ok' : p.paused ? 'warn' : 'muted') }),
+        el('span', { cls: 'srv-name', text: p.name || id }),
+        el('span', { cls: 'srv-small', text: p.by_key ? t('server_settings.federation.added_by_key') : p.url }),
+        el('span', { cls: 'srv-small' + (p.paused ? ' warn' : ''), text: A.adminPeerState(p) }),
+        p.accord_compliant ? el('span', { cls: 'srv-small ok', text: t('server_settings.federation.accord') }) : null,
+        sel,
+      ]);
       if (p.paused) {
-        actions.push(btn(i18n.t('server_settings.federation.resume'), function () {
-          run('federation.resume', { server_id: id }, 'fed-status', function (r) { renderFederation(r.data); });
-        }, '', i18n.t('server_settings.federation.resume_hint')));
+        row.appendChild(btn('ghost', 'server_settings.federation.resume', 'server_settings.federation.resume_hint', function () { run('federation.resume', { server_id: id }, 'fed-status', drawn); }));
       } else {
-        actions.push(btn(i18n.t('server_settings.federation.pause'), function () {
-          if (!window.confirm(i18n.t('server_settings.federation.pause_confirm', { name: p.name || id }))) return;
-          run('federation.pause', { server_id: id }, 'fed-status', function (r) { renderFederation(r.data); });
-        }, '', i18n.t('server_settings.federation.pause_short_hint')));
-        if (!p.by_key) {
-          actions.push(btn(i18n.t('server_settings.federation.recheck'), function () {
-            run('federation.recheck', { server_id: id }, 'fed-status', function (r) { renderFederation(r.data); });
-          }, '', i18n.t('server_settings.federation.recheck_hint')));
-        }
+        row.appendChild(askFirst('federation.pause:' + id, ['server_settings.federation.pause', 'server_settings.federation.pause_hint'], ['server_settings.federation.really_pause', 'server_settings.federation.really_pause_hint'], 'server_settings.federation.cancel_hint', function () {
+          run('federation.pause', { server_id: id }, 'fed-status', drawn);
+        }));
+        if (!p.by_key) row.appendChild(btn('ghost', 'server_settings.federation.recheck', 'server_settings.federation.recheck_hint', function () { run('federation.recheck', { server_id: id }, 'fed-status', drawn); }));
       }
-      actions.push(btn(i18n.t('server_settings.federation.remove'), function () {
-        if (!window.confirm(i18n.t('server_settings.federation.remove_confirm', { name: p.name || id }))) return;
-        run('federation.remove', { server_id: id }, 'fed-status', function (r) { renderFederation(r.data); });
-      }, 'danger', i18n.t('server_settings.federation.remove_hint')));
-      const dot = el('div', { cls: 'fed-dot ' + (p.linked ? 'online' : (p.paused ? 'paused' : 'offline')) });
-      list.appendChild(el('div', { cls: 'fed-card' }, [
-        dot,
-        el('div', {}, [
-          el('div', { cls: 'fed-name', text: (p.name || id) + (p.accord_compliant ? '  ' + i18n.t('server_settings.federation.accord_mark') : '') }),
-          el('div', { cls: 'fed-url', text: (p.by_key ? i18n.t('server_settings.federation.added_by_key') : p.url) + ' · ' + A.adminPeerState(p) }),
-          A.adminPeerLink(p) ? el('div', { cls: 'fed-url', text: A.adminPeerLink(p) }) : null,
-        ]),
-        el('div', { cls: 'fed-actions' }, actions),
-      ]));
+      row.appendChild(askFirst('federation.remove:' + id, ['server_settings.federation.remove', 'server_settings.federation.remove_hint'], ['server_settings.federation.really_remove', 'server_settings.federation.really_remove_hint'], 'server_settings.federation.cancel_hint', function () {
+        run('federation.remove', { server_id: id }, 'fed-status', drawn);
+      }));
+      list.appendChild(row);
+      const link = A.adminPeerLink(p);
+      if (link) list.appendChild(small(link));
     });
 
     const chans = document.getElementById('fed-channels');
     if (chans) {
       chans.textContent = '';
       ((view && view.channels) || []).forEach(function (c) {
-        const box = el('input', { type: 'checkbox' });
-        box.checked = !!c.federated;
-        box.disabled = c.can_federate === false && !c.federated;
-        box.addEventListener('change', function () {
-          run('federation.channel', { channel: c.id, federated: box.checked }, 'fed-status', function (r) { renderFederation(r.data); });
-        });
-        const title = c.can_federate === false ? i18n.t('server_settings.federation.channel_local_hint')
-          : i18n.t('server_settings.federation.channel_hint');
-        chans.appendChild(el('label', { cls: 'fed-chan', tip: ['#' + c.name, title] }, [box, document.createTextNode(' #' + c.name)]));
+        const can = c.can_federate !== false;
+        const tick = el('input', { type: 'checkbox', cls: 'hos-check' });
+        tick.checked = !!c.federated;
+        tick.disabled = !can && !c.federated;
+        tick.addEventListener('change', function () { run('federation.channel', { channel: c.id, federated: tick.checked }, 'fed-status', drawn); });
+        chans.appendChild(hint(el('label', { cls: 'hos-radio-row' }, [tick, el('span', { text: '#' + c.name })]), can ? 'server_settings.federation.channel_hint' : 'server_settings.federation.channel_local_hint'));
       });
     }
     renderSeedServers(peers);
@@ -345,7 +326,7 @@
    * Suggested first peers, read from data/federation/seed_servers.json. The
    * list is DATA, and nothing here joins itself: each entry is a button. A
    * seed list that auto-peered would quietly make whoever ships it the root
-   * of the network. A suggestion already in the peer table is hidden.
+   * of the network. A suggestion already in the peer table, or this server itself, is hidden.
    */
   async function renderSeedServers(existing) {
     const box = document.getElementById('fed-seed-list');
@@ -353,30 +334,29 @@
     let data = null;
     try {
       const res = await fetch('/data/federation/seed_servers.json', { cache: 'no-cache' });
-      if (res.ok) data = await res.json();
+      if (res.ok) data = await i18n.texts('federation/seed_servers.json', await res.json());
     } catch (e) { /* handled below */ }
     box.textContent = '';
     if (!data || !Array.isArray(data.servers)) {
-      box.appendChild(el('p', { cls: 'fed-help', text: i18n.t('server_settings.federation.suggested_missing') }));
+      box.appendChild(small(t('server_admin_page.suggested_none')));
       return;
     }
     const have = new Set((existing || []).map(function (s) { return String(s.url || '').replace(/\/+$/, ''); }));
+    have.add(location.origin);
     const rows = data.servers.filter(function (s) { return !have.has(String(s.url || '').replace(/\/+$/, '')); });
     if (!rows.length) {
-      box.appendChild(el('p', { cls: 'fed-help', text: i18n.t('server_settings.federation.suggested_all_added') }));
+      box.appendChild(small(t('server_admin_page.suggested_all')));
       return;
     }
     rows.forEach(function (s) {
-      box.appendChild(el('div', { cls: 'fed-seed' }, [
-        el('div', {}, [
-          el('div', { cls: 'fed-name', text: s.name || s.url }),
-          el('div', { cls: 'fed-url', text: s.operator ? i18n.t('server_settings.federation.suggested_where', { url: s.url, operator: s.operator }) : s.url }),
-          el('div', { cls: 'fed-desc', text: s.description || '' }),
-        ]),
-        btn(i18n.t('server_settings.federation.add'), function () {
+      box.appendChild(el('div', { cls: 'srv-row' }, [
+        el('span', { cls: 'srv-name', text: s.name || s.url }),
+        el('span', { cls: 'srv-small', text: s.operator ? t('server_admin_page.suggested_run_by', { url: s.url, name: s.operator }) : s.url }),
+        btn('ghost', 'server_settings.federation.add', 'server_settings.federation.add_hint', function () {
           run('federation.add', { url: s.url, name: s.name || '' }, 'fed-status', function (r) { renderFederation(r.data); });
         }),
       ]));
+      if (s.description) box.appendChild(small(s.description));
     });
   }
 
@@ -385,7 +365,7 @@
     if (urlBtn) {
       urlBtn.addEventListener('click', function () {
         const url = (document.getElementById('fed-add-url').value || '').trim();
-        if (!/^https?:\/\/.+/.test(url)) { status('fed-status', i18n.t('server_settings.federation.full_address_needed'), false); return; }
+        if (!/^https?:\/\/.+/.test(url)) { status('fed-status', t('server_admin_page.url_needed'), false); return; }
         const inputs = { url: url };
         const name = (document.getElementById('fed-add-url-name').value || '').trim();
         if (name) inputs.name = name;
@@ -401,7 +381,7 @@
       keyBtn.addEventListener('click', function () {
         const key = (document.getElementById('fed-add-key').value || '').trim().toLowerCase();
         // A server key is Dilithium3 since 2026-09-06: 3,904 hex characters (handlers/federation.rs SERVER_KEY_HEX_LEN).
-        if (!/^[0-9a-f]{3904}$/.test(key)) { status('fed-status', i18n.t('server_settings.federation.key_length', { n: 3904 }), false); return; }
+        if (!/^[0-9a-f]{3904}$/.test(key)) { status('fed-status', t('server_settings.federation.key_length', { n: 3904 }), false); return; }
         const inputs = { key: key };
         const name = (document.getElementById('fed-add-key-name').value || '').trim();
         if (name) inputs.name = name;
@@ -432,8 +412,7 @@
 
   /** A picker of `levels`, `chosen` selected, with its hint by key. */
   function levelPicker(levels, chosen, hintKey) {
-    const sel = el('select', {});
-    window.i18n.hint(sel, hintKey);
+    const sel = hint(el('select', { cls: 'hos-select' }), hintKey);
     for (const l of levels) {
       const o = el('option', { text: window.i18n.t(LEVEL_WORDS[l]) });
       o.value = l;
@@ -462,7 +441,7 @@
     const s = document.getElementById('channels-status');
     if (!s) return;
     s.textContent = '';
-    s.className = 'fed-status channel-access-lines';
+    s.className = 'srv-status channel-access-lines';
     for (const l of lines) s.appendChild(el('p', { cls: l.ok ? 'ok' : 'err', text: l.text }));
   }
 
@@ -478,7 +457,7 @@
     list.textContent = '';
     const channels = (view && view.channels) || [];
     if (!channels.length) {
-      list.appendChild(el('p', { cls: 'fed-help', text: t('admin.channels_none') }));
+      list.appendChild(small(t('admin.channels_none')));
       return;
     }
     const reads = (view && view.read_levels) || ['anyone', 'members', 'verified'];
@@ -486,7 +465,7 @@
     // A channel's own longest line (GitHub #85, 2026-12-21): 0 keeps each poster's role limit; the
     // relay keeps nothing above the ceiling it names (the desktop app's Longest line column).
     const ceiling = Number(view && view.max_chars_ceiling) || 10000;
-    const save = el('button', { type: 'button', cls: 'channel-access-save', text: t('admin.channels_save') });
+    const save = el('button', { type: 'button', cls: 'hos-button primary', text: t('admin.channels_save') });
     window.i18n.hint(save, 'admin.channels_save_hint');
     const grid = el('div', { cls: 'channel-access-grid', role: 'table' }, [
       el('div', { cls: 'channel-access-row channel-access-titles', role: 'row' }, [
@@ -505,7 +484,7 @@
       read.setAttribute('aria-label', '#' + c.name + ': ' + t('chat.level_read_label'));
       post.setAttribute('aria-label', '#' + c.name + ': ' + t('chat.level_post_label'));
       const own = Math.max(0, Number(c.max_chars) || 0);
-      const length = el('input', { type: 'number', cls: 'channel-max-chars', min: '0', max: String(ceiling), step: '1', inputmode: 'numeric' });
+      const length = el('input', { type: 'number', cls: 'hos-text srv-number', min: '0', max: String(ceiling), step: '1', inputmode: 'numeric' });
       window.i18n.hint(length, 'server_settings.page.channel_max_chars_box_hint');
       length.setAttribute('aria-label', '#' + c.name + ': ' + t('server_settings.page.col_max_chars'));
       length.value = String(own);
@@ -522,7 +501,7 @@
       length.addEventListener('input', refresh);
       length.addEventListener('change', refresh);
       grid.appendChild(el('div', { cls: 'channel-access-row', role: 'row', 'data-channel': c.id }, [
-        el('span', { cls: 'fed-name', role: 'cell', text: '#' + c.name }),
+        el('span', { cls: 'srv-name', role: 'cell', text: '#' + c.name }),
         el('span', { role: 'cell' }, [read]),
         el('span', { role: 'cell' }, [post]),
         el('span', { role: 'cell' }, [length]),
@@ -539,7 +518,7 @@
     const t = window.i18n.t;
     const changed = rows.filter(function (r) { return r.changed(); });
     if (!changed.length) return;
-    status('channels-status', i18n.t('server_settings.all_actions.working'), true);
+    status('channels-status', t('server_admin_page.working'), true);
     const lines = [];
     const kept = {};
     let latest = null;
@@ -579,75 +558,76 @@
 
   // ── Every admin action ──
 
+  /** Who may do it, and what it risks, in the app's words (all_actions.rs). */
   const ROLE_WORDS = { owner: 'server_settings.all_actions.role_owner', admin: 'server_settings.all_actions.role_admin', mod: 'server_settings.all_actions.role_mod', member: 'server_settings.all_actions.role_anyone' };
-  const DANGER_WORDS = { destructive: 'server_settings.all_actions.danger_destructive', caution: 'server_settings.all_actions.danger_caution', read: 'server_settings.all_actions.danger_read' };
+  const DANGER_WORDS = { destructive: ['server_settings.all_actions.danger_destructive', 'err'], caution: ['server_settings.all_actions.danger_caution', 'warn'], read: ['server_settings.all_actions.danger_read', ''] };
 
   function actionForm(a) {
-    const box = el('div', { cls: 'act-form' });
+    const form = el('div', { cls: 'srv-under' });
+    const grid = el('div', { cls: 'srv-fields' });
     const fields = {};
     (a.inputs || []).forEach(function (i) {
       let input;
       if (i.kind === 'bool') {
-        input = el('input', { type: 'checkbox' });
+        input = hint(el('input', { type: 'checkbox', cls: 'hos-check' }), 'server_settings.all_actions.bool_hint');
       } else if (i.kind === 'choice') {
-        input = el('select', {});
-        input.appendChild(el('option', { value: '', text: i18n.t('server_settings.all_actions.choose') }));
+        input = hint(el('select', { cls: 'hos-select' }), 'server_settings.all_actions.choice_hint');
+        input.appendChild(el('option', { value: '', text: t('server_settings.all_actions.choose') }));
         (i.choices || []).forEach(function (c) { input.appendChild(el('option', { value: c, text: c })); });
       } else {
-        input = el('input', { type: i.kind === 'secret' ? 'password' : 'text', placeholder: i.hint || '', autocomplete: 'off' });
+        input = hint(el('input', { type: i.kind === 'secret' ? 'password' : 'text', cls: 'hos-text', placeholder: i.hint || '', autocomplete: 'off' }), 'server_settings.all_actions.input_hint');
       }
       fields[i.name] = input;
-      box.appendChild(el('label', { cls: 'act-field' }, [
-        el('span', { text: i.required ? i.label : i18n.t('server_settings.all_actions.input_optional', { label: i.label }) }), input,
-      ]));
+      grid.appendChild(el('label', {}, [el('span', { text: i.required ? i.label : t('server_settings.all_actions.input_optional', { label: i.label }) }), input]));
     });
     let confirmBox = null;
     if (A.adminNeedsConfirm(a)) {
-      confirmBox = el('input', { type: 'text', autocomplete: 'off' });
-      box.appendChild(el('label', { cls: 'act-field act-danger' }, [
-        el('span', { text: i18n.t('server_settings.all_actions.confirm_type', { word: a.confirm_word }) }), confirmBox,
-      ]));
+      confirmBox = hint(el('input', { type: 'text', cls: 'hos-text', autocomplete: 'off' }), 'server_settings.all_actions.confirm_hint');
+      grid.appendChild(el('label', {}, [el('span', { cls: 'err', text: t('server_settings.all_actions.confirm_type', { word: a.confirm_word }) }), confirmBox]));
     }
-    const result = el('div', { cls: 'fed-status' });
+    form.appendChild(grid);
+    const result = el('p', { cls: 'srv-status', role: 'status' });
     const values = function () {
       const v = {};
       for (const n in fields) v[n] = fields[n].type === 'checkbox' ? fields[n].checked : fields[n].value;
       return v;
     };
-    const say = function (words, ok) { result.textContent = words; result.className = 'fed-status ' + (ok ? 'ok' : 'err'); };
+    const say = function (words, ok) { result.textContent = words; result.className = 'srv-status ' + (ok ? 'ok' : 'err'); };
+    /** The form's inputs, or null with the reason said. */
+    const ready = function () {
+      if (confirmBox && !A.adminConfirmOk(a, confirmBox.value)) { say(t('server_admin_page.confirm_needed', { word: a.confirm_word }), false); return null; }
+      const f = A.adminInputsFromForm(a, values());
+      if (!f.ok) { say(f.error, false); return null; }
+      return f.inputs;
+    };
     let go;
     if (a.run === 'here') {
-      go = btn(i18n.t('server_settings.all_actions.run'), async function () {
-        if (confirmBox && !A.adminConfirmOk(a, confirmBox.value)) { say(i18n.t('server_settings.all_actions.type_first', { word: a.confirm_word }), false); return; }
-        const f = A.adminInputsFromForm(a, values());
-        if (!f.ok) { say(f.error, false); return; }
-        say(i18n.t('server_settings.all_actions.working'), true);
+      go = btn('primary', 'server_settings.all_actions.run', 'server_settings.all_actions.run_hint', async function () {
+        const inputs = ready();
+        if (!inputs) return;
+        say(t('server_admin_page.working'), true);
         try {
-          const res = await A.adminRun(a.id, f.inputs, confirmBox ? a.confirm_word : undefined);
-          say(res.message || i18n.t('server_settings.admin_api.done'), true);
+          const res = await A.adminRun(a.id, inputs, confirmBox ? a.confirm_word : undefined);
+          say(res.message || t('server_settings.admin_api.done'), true);
           if (a.id.startsWith('alerts.') && res.data && res.data.channels) renderAlerts(res.data);
           if (a.id.startsWith('federation.') && res.data && res.data.peers) renderFederation(res.data);
           if (a.id === 'log.recent' && res.data) renderLog(res.data.entries || []);
           if (logOpen && a.danger !== 'read') loadLog();
         } catch (e) { say(e.message || String(e), false); }
-      }, '', i18n.t('server_settings.all_actions.run_hint'));
+      });
     } else if (a.chat) {
-      go = btn(i18n.t('server_settings.all_actions.copy_chat'), function () {
-        if (confirmBox && !A.adminConfirmOk(a, confirmBox.value)) { say(i18n.t('server_settings.all_actions.type_first', { word: a.confirm_word }), false); return; }
-        const f = A.adminInputsFromForm(a, values());
-        if (!f.ok) { say(f.error, false); return; }
-        const text = A.adminChatText(a, f.inputs);
-        if (navigator.clipboard) navigator.clipboard.writeText(text);
-        say(i18n.t('server_settings.all_actions.copied_chat', { text: text }), true);
-      }, '', i18n.t('server_settings.all_actions.copy_chat_hint'));
-    } else if (a.run === 'device') {
-      go = el('span', { cls: 'fed-help', text: i18n.t('orgs.registry_device') });
+      go = btn('primary', 'server_admin_page.copy_command', 'server_admin_page.copy_command_hint', function () {
+        const inputs = ready();
+        if (!inputs) return;
+        const text = A.adminChatText(a, inputs);
+        navigator.clipboard.writeText(text).then(function () { say(t('server_admin_page.command_copied', { text: text }), true); }, function (e) { say(String(e), false); });
+      });
     } else {
-      go = el('span', { cls: 'fed-help', text: i18n.t('server_settings.all_actions.runs_at_web', { route: a.route }) });
+      go = el('span', { cls: 'srv-small', text: a.run === 'device' ? t('orgs.registry_device') : t('server_settings.all_actions.runs_at', { route: a.route }) });
     }
-    box.appendChild(el('div', { cls: 'fed-add-row' }, [go]));
-    box.appendChild(result);
-    return box;
+    form.appendChild(el('div', { cls: 'srv-row' }, [go]));
+    form.appendChild(result);
+    return form;
   }
 
   function renderRegistry(reg) {
@@ -660,27 +640,36 @@
         return a.category === cat.id && (!filter || a.label.toLowerCase().includes(filter) || (a.description || '').toLowerCase().includes(filter) || a.id.includes(filter));
       });
       if (!actions.length) return;
-      const details = el('details', { cls: 'fed-isolated' }, [el('summary', { text: cat.label + ' (' + actions.length + ')' })]);
-      if (filter) details.open = true;
-      details.appendChild(el('p', { cls: 'fed-help', text: cat.description || '' }));
+      const body = el('div', {}, [small(cat.description || '')]);
+      const fold = el('details', { cls: 'hos-fold' }, [hint(el('summary', { text: cat.label + ' (' + actions.length + ')' }), 'server_settings.all_actions.category_hint'), body]);
+      if (filter) fold.open = true;
       actions.forEach(function (a) {
-        const row = el('div', { cls: 'act-row' });
+        const row = el('div', { cls: 'srv-action' });
+        const danger = DANGER_WORDS[a.danger];
+        const slot = el('span', {});
         let form = null;
-        row.appendChild(el('div', { cls: 'act-head' }, [
-          el('span', { cls: 'fed-name', text: a.label }),
-          el('span', { cls: 'fed-tier-note', text: ROLE_WORDS[a.role] ? i18n.t('server_settings.all_actions.for_role', { role: i18n.t(ROLE_WORDS[a.role]) }) : '' }),
-          el('span', { cls: 'act-danger-' + a.danger, text: DANGER_WORDS[a.danger] ? i18n.t(DANGER_WORDS[a.danger]) : '' }),
-          btn(i18n.t('server_settings.all_actions.open'), function (ev) {
-            if (form) { form.remove(); form = null; ev.target.textContent = i18n.t('server_settings.all_actions.open'); return; }
-            form = actionForm(a);
-            row.appendChild(form);
-            ev.target.textContent = i18n.t('common.close');
-          }, '', i18n.t('server_settings.all_actions.toggle_form_hint')),
+        const toggle = function () {
+          if (form) { form.remove(); form = null; } else { form = actionForm(a); row.appendChild(form); }
+          button();
+          slot.firstChild.focus();
+        };
+        const button = function () {
+          slot.textContent = '';
+          slot.appendChild(form ? btn('ghost', 'common.close', 'server_settings.all_actions.close_hint', toggle) : btn('ghost', 'server_settings.all_actions.open', 'server_settings.all_actions.open_hint', toggle));
+          slot.firstChild.setAttribute('aria-label', slot.firstChild.textContent + ': ' + a.label);
+          slot.firstChild.setAttribute('aria-expanded', String(!!form));
+        };
+        button();
+        row.appendChild(el('div', { cls: 'srv-row' }, [
+          el('span', { cls: 'srv-name', text: a.label }),
+          ROLE_WORDS[a.role] ? el('span', { cls: 'srv-small', text: t('server_settings.all_actions.for_role', { role: t(ROLE_WORDS[a.role]) }) }) : null,
+          danger ? el('span', { cls: 'srv-small ' + danger[1], text: t(danger[0]) }) : null,
+          slot,
         ]));
-        row.appendChild(el('div', { cls: 'fed-url', text: a.description || '' }));
-        details.appendChild(row);
+        row.appendChild(small(a.description || ''));
+        body.appendChild(row);
       });
-      box.appendChild(details);
+      box.appendChild(fold);
     });
   }
 
@@ -701,12 +690,16 @@
   function renderLog(entries) {
     const body = document.getElementById('adminlog-rows');
     if (!body) return;
+    document.getElementById('adminlog-table').hidden = false;
+    const show = document.getElementById('adminlog-show');
+    show.textContent = t('common.refresh');
+    hint(show, 'server_settings.all_actions.log_refresh_hint');
     body.textContent = '';
     if (!entries.length) {
-      body.appendChild(el('tr', {}, [el('td', { colspan: '4', text: i18n.t('server_settings.all_actions.log_empty') })]));
+      body.appendChild(el('tr', {}, [el('td', { colspan: '4', text: t('server_settings.all_actions.log_empty') })]));
     }
     entries.slice(0, 50).forEach(function (e) {
-      body.appendChild(el('tr', { cls: e.ok === false ? 'act-failed' : '' }, [
+      body.appendChild(el('tr', { cls: e.ok === false ? 'err' : '' }, [
         el('td', { text: A.adminTimeAgo(e.at) }),
         el('td', { text: e.who || '' }),
         el('td', { text: e.label || e.action }),
@@ -723,11 +716,6 @@
 
   function init() {
     if (!A || !document.getElementById('alerts-panel')) return;
-    sentence('fed-alone-dms', 'server_settings.federation.alone_dms');
-    sentence('reports-where', 'server_settings.web.reports_where', {
-      chat: el('a', { href: '/chat', style: 'color:var(--accent)', text: i18n.t('nav.chat') }),
-      command: el('code', { text: '/reports' }),
-    });
     wireAlertsAdd();
     wireFederationAdd();
     const filter = document.getElementById('actions-filter');

@@ -91,7 +91,7 @@ impl<'a> HomeStore<'a> {
             .get::<Mutex<bool>>(HOME_STORAGE_HERE)
             .and_then(|m| m.lock().ok().map(|g| *g))
             .unwrap_or(true);
-        let not_here = not_here_reason(&place, at_home).map(words);
+        let not_here = not_here_reason(&place, at_home).map(crate::words::t);
         let stock = if not_here.is_none() { data.get::<Mutex<HashMap<String, u32>>>("home_stock") } else { None };
         HomeStore { stock, not_here }
     }
@@ -131,7 +131,7 @@ impl<'a> HomeStore<'a> {
 
 /// Why the home's storage (and its tanks) do not count for a craft made
 /// where the player is, as a word key (data/i18n/en.json
-/// `crafting.storage_not_here_*`, shown through `words`); None when they do.
+/// `crafting.storage_not_here_*`, shown through `crate::words::t`); None when they do.
 /// `at_home` is false for a guest, whose home is not on this ship.
 pub fn not_here_reason(place: &StationsWhere, at_home: bool) -> Option<&'static str> {
     match place {
@@ -139,31 +139,6 @@ pub fn not_here_reason(place: &StationsWhere, at_home: bool) -> Option<&'static 
         StationsWhere::Nowhere => Some("crafting.storage_not_here_away"),
         StationsWhere::Home if !at_home => Some("crafting.storage_not_here_guest"),
         StationsWhere::Home => None,
-    }
-}
-
-/// The words for a word key, from the one word source (2026-10-24: this file
-/// wrote its reasons in English). In the desktop app, its word lookup (every
-/// language). The crafting system also compiles into the server, which has no
-/// word lookup and never shows these notices, so there the English is read from
-/// the same file, data/i18n/en.json, once; without that file, the key itself.
-/// (The first version returned the key there, and the crafting and building
-/// tests, which run in the server build too, saw keys in their notices.)
-pub fn words(key: &'static str) -> &'static str {
-    #[cfg(feature = "native")]
-    {
-        humanity_core::i18n::t(key)
-    }
-    #[cfg(not(feature = "native"))]
-    {
-        static ENGLISH: std::sync::OnceLock<serde_json::Value> = std::sync::OnceLock::new();
-        let english = ENGLISH.get_or_init(|| {
-            std::fs::read_to_string(humanity_core::storage::data_dir().join("i18n").join("en.json"))
-                .ok()
-                .and_then(|text| serde_json::from_str(&text).ok())
-                .unwrap_or(serde_json::Value::Null)
-        });
-        key.split('.').fold(english, |v, part| &v[part]).as_str().unwrap_or(key)
     }
 }
 

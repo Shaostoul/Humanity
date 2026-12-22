@@ -1247,7 +1247,7 @@ function renderMutedList() {
     label.appendChild(span);
     row.appendChild(label);
     var sel = document.createElement('select');
-    sel.className = 'setting-select';
+    sel.className = 'hos-select';
     sel.setAttribute('aria-label', notifT('notifications.mute_everything'));
     var none = document.createElement('option');
     none.value = '';
@@ -1331,7 +1331,7 @@ function renderSoundRows() {
     label.appendChild(strong);
     row.appendChild(label);
     var sel = document.createElement('select');
-    sel.className = 'setting-select';
+    sel.className = 'hos-select';
     sel.setAttribute('aria-label', notifT(k.label));
     if (window.i18n) window.i18n.hint(sel, 'notifications.sound_kind_hint');
     (notifFile.sounds || []).concat([{ id: 'none', label: 'notifications.sound_none' }]).forEach(function (s) {
@@ -1444,7 +1444,7 @@ function renderWipMuteRow() {
     return;
   }
   var sel = document.createElement('select');
-  sel.className = 'setting-select';
+  sel.className = 'hos-select';
   sel.id = 'wip-mute-select';
   sel.setAttribute('aria-label', notifT('wip.mute'));
   if (window.i18n) window.i18n.hint(sel, 'wip.mute_hint');

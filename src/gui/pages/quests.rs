@@ -310,7 +310,7 @@ fn now_block(ui: &mut egui::Ui, theme: &Theme, step: &str, keep: Option<&str>) {
 
 /// "6 kg Iron Beads, 30 Smelting and metallurgy XP": a quest's rewards, by name.
 pub(super) fn reward_list(items: &[(String, String)], xp: &[(String, u32)]) -> String {
-    let mut parts: Vec<String> = items.iter().map(|(name, n)| tf("quests.reward_item", &[("n", n), ("item", name)])).collect();
+    let mut parts: Vec<String> = items.iter().map(|(name, n)| tf("common.count_item", &[("n", n), ("item", name)])).collect();
     parts.extend(xp.iter().map(|(skill, n)| tf("quests.reward_xp", &[("n", n), ("skill", skill)])));
     parts.join(t("common.list_separator"))
 }

@@ -27,6 +27,243 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-22, "On a phone the website's Tasks shows an opened task in the board's place"
+
+What a person sees on united-humanity.us/tasks on a phone: View opens the task over the whole page, from its
+top, as in the app; X or the phone's Back returns to the board where it was. It used to appear under the
+board, below every column.
+
+Check: nothing known to be out of date.
+
+### 2026-12-22, "The website's front door is dressed as the app's title screen"
+
+What a person sees on united-humanity.us: the name HumanityOS in orange, smaller, with "End poverty. Unite
+humanity." under it; the same search, Start here button, eight doors and update cards, in the app's sizes.
+front-door.md and web-native-parity.md are updated.
+
+Check: a guide with a picture or a description of the old front page ("the big white HumanityOS").
+
+### 2026-12-22, "The website's Onboarding page is folded into Tasks"
+
+What a person sees on united-humanity.us: no Onboarding page and no Onboarding link. Tasks shows the same six
+guides (First Steps, Water Independence and the rest) as suggested cards, with no account too. The front door's
+Start here and Mission's Get oriented open Tasks. Go to Quests is gone from Settings, Keybindings.
+FEATURES.md, PAGES.md, navigation.md, front-door.md, ui-system.md, how-to.md and every-page.md are updated.
+
+Check: guides that send someone to "/onboarding" or "the Onboarding page": grep both in `docs/user/`,
+`docs/contributor/`, `docs/admin/`, `data/how_to/`, `data/library/` and `docs/website/`.
+
+### 2026-12-22, "The website's Download page starts with your own device" (web-native-parity.md rung 4)
+
+What a person sees on united-humanity.us/download: a card for the device they are on, with one button and the
+steps from the downloaded file to the running program, then a card for every computer and phone, then five
+questions that fold open. On a Mac the first start goes through System Settings, Privacy & Security, Open
+Anyway (right-click and Open stopped working with macOS 15). The page's module list, its ideas and its
+highlights are gone. getting-started.md, platforms.md, PAGES.md, release.md and SOP.md are updated.
+
+Check: guides that walk someone through the old page or name its size: grep "download page", "380 MB" and
+"What's inside" in `docs/user/`, `docs/admin/`, `docs/contributor/`, `README.md` and `data/help/`.
+
+### 2026-12-22, "Donate, Organisations, Recovery and the small pages look like the app's" (web-native-parity.md rung 4)
+
+What a person sees on united-humanity.us: those pages, Privacy, and the add, join, hi and not-found pages in
+the app's look. On Recovery, Take all pieces back asks on the page (Take them all back / Keep them) instead of
+in a browser box, and Look again is a button. The Humanity Accord has no page of its own any more: `/accord`
+opens the Library at it. PAGES.md, web-native-parity.md and BUGS.md are updated.
+
+Check: words that call the Accord page a page: grep "/accord" and "accord.html" in `docs/user/`,
+`docs/contributor/`, `docs/admin/`, `docs/ai/onboarding.md`, `data/help/` and `docs/FEATURES.md`; and guides to
+recovery through trusted people or organisations on the website: grep "/recovery" and "/orgs".
+
+### 2026-12-22, "Six more of the website's pages look like the app's" (web-native-parity.md rung 4)
+
+What a person sees on united-humanity.us: Humanity, Mission, Roadmap, Devlog, Rules and Laws in the app's
+look. A Roadmap theme folds when its title is pressed (the arrow at its right is gone); on Laws a rule opens
+in place. The words are the same, but Laws is headed "Laws and rights" as in the app. web-native-parity.md
+and phone-tester-path.md are updated.
+
+Check: guides that describe the Roadmap's or the Laws page's controls: grep "/roadmap", "/laws" in
+`docs/user/`, `data/how_to/` and `data/help/`.
+
+### 2026-12-22, "The website's Market looks like the app's" (web-native-parity.md rung 4)
+
+What a person sees on united-humanity.us/market: the categories down the left as in the app, the Directory
+and the Classifieds as two tabs, and what they open shown in the page with a Back button instead of a box
+over it. My Listings is a tick box over the Classifieds; the Stores tab, always empty, is gone. Not signed
+in, the page says to open Chat first. The website's Home plans is called that in the tab too (it said Home).
+PAGES.md and web-native-parity.md are updated.
+
+Check: guides that send someone to the website's Market tabs, or to a page called "Home" on the website:
+grep "My Listings", "/market" and "/home" in `docs/user/`, `docs/admin/`, `data/how_to/` and `data/help/`.
+
+### 2026-12-22, "The website's Server settings looks like the app's" (web-native-parity.md rung 4)
+
+What a person sees on united-humanity.us/server-settings: the panels in the desktop app's order, in its
+words, and Remove, Pause and Stop keeping asking on the button itself. PAGES.md and server-settings-page.md
+are updated.
+
+Check: `docs/admin/` guides that name a panel or a button of this page ("Add by key" is Pair now, "Copy the
+key from that server's Host Node page" is Server settings, Federation).
+
+### 2026-12-21, "The website's Ops and Widget Playground look like the app's" (web-native-parity.md rung 4)
+
+What a person sees on united-humanity.us/ops: this server and this browser with Copy, the admin map, the
+developers' commands. The sample buttons and the colour reference are gone from it; the button samples are
+on /widgets. The two help topics are updated.
+
+Check: guides that send people to Ops for a version or a connection check: grep "/ops" in `docs/`.
+
+### 2026-12-21, "The website's Bugs looks like the app's" (web-native-parity.md rung 4)
+
+What a person sees on united-humanity.us/bugs: the app's page. One description box in place of four (what
+you did, what you expected and what happened go in it); a Vote button on each report; Refresh. A report
+holding your recovery phrase is not sent.
+
+Check: guides that walk through reporting a problem on the website: grep "Bugs page" in `docs/user/`.
+
+### 2026-12-21, "The website's Dev looks like the app's" (web-native-parity.md rung 4)
+
+What a person sees on united-humanity.us/dev: tabs for Icons, Files (the files this website serves, which
+never loaded before), Shared pieces, Colours and Claude, each with its own address. Upload and Delete are
+gone (Files adds a file). The page is called Dev, no longer "Dev Workbench".
+
+Check: grep "Workbench" and "asset browser" in `docs/user/`, `docs/admin/`, `docs/contributor/` and
+`data/help/`.
+
+### 2026-12-21, "The website's Watch looks like the app's" (web-native-parity.md rung 4)
+
+What a person sees on united-humanity.us/watch: the list of live streams first, with a Watch button on
+each, and Watch by name under it; the video box is there only while watching, with Stop watching.
+
+Check: `docs/design/streaming.md` and `docs/design/studio-watch.md` where they describe the website's
+page as cards or with a box always shown; guides that name it: grep "/watch" in `docs/user/`.
+
+### 2026-12-21, "The website's Governance looks like the app's" (web-native-parity.md rung 4)
+
+What a person sees on united-humanity.us/governance: proposals are rows that open, each saying how
+long it has left, how many voted and whether it is passing; Refresh is new; a browser with no key is
+told so where the vote buttons go. The website has a new shared piece, `details.hos-fold` (the app's
+row that opens), listed in `docs/design/ui-system.md` and on /widgets.
+
+Check: guides that say a proposal on the website shows its closing date, or that name the filter
+pills: grep "governance" and "proposal" in `docs/user/` and `data/help/`.
+
+### 2026-12-21, "The website's People looks like the app's" (web-native-parity.md rung 4)
+
+What a person sees on united-humanity.us/people: the same five parts in the app's look; a server that
+does not answer says so in a yellow notice. Nothing moved or changed its name. The website has a new
+shared piece, `.hos-alert` (the app's notice), listed in `docs/design/ui-system.md` and on /widgets.
+
+Check: nothing known to be out of date.
+
+### 2026-12-21, "The website's Library looks like the app's" (web-native-parity.md rung 4)
+
+What a person sees on united-humanity.us/library: the page fills the window; on a phone two buttons,
+Shelves and Reading, show the tree or the document, never both; a document has a Define words button
+that underlines the words the dictionary explains; the Dictionary has its subjects as buttons.
+
+Check: guides that tell someone where to find a document on the website from a phone ("scroll past
+the list"), or how to look a word up: grep "Library" and "dictionary" in `docs/user/` and `data/help/`.
+
+### 2026-12-21, "The website's Maps looks like the app's" (web-native-parity.md rung 4)
+
+What a person sees on united-humanity.us/maps: it opens on the solar system instead of a drawn
+galaxy, with a list of the planets, moons and asteroids down the left and the chosen one's facts at
+the right. Planet, Solar System, Galaxy and Your ship are buttons beside the page's name; the slider,
+the address line and the Sim / Real switch are gone. Scrolling still goes from the galaxy to a street.
+
+Check: guides that tell someone to use the slider, "Real", or a click on a planet to visit it on the
+website (a click now shows its facts; its name in the list, or Focus, goes there): grep "/maps",
+"slider" and "Surface Map" in `docs/user/` and `data/help/`.
+
+### 2026-12-21, "The website's Files looks like the app's" (web-native-parity.md rung 4)
+
+What a person sees on united-humanity.us/files: the app's Files. Add to Files, Suggest a category,
+Refresh (new) and Panes or Gallery sit beside the page's name. The places (Yours on, Your shared
+files, Shared on, Shared files) are always down the left, in the Gallery too, where they were a row
+across the top. On an item's page Edit, Copy link, Remove item and Report are under its name and
+counts, above the description. The three panes start level (a bug, fixed). Nothing shared changes.
+
+Check: any guide or help text that says where those buttons are on the website's Files page (grep
+"Gallery", "Copy link" and "Add to Files" in `docs/user/`, `docs/admin/` and `data/help/`).
+
+### 2026-12-21, "The website's Profile looks like the app's" (web-native-parity.md rung 4)
+
+What a person sees on united-humanity.us/profile: the app's Profile. A list down the left in three
+coloured groups (PRIVATE, PERSONAL, PUBLIC), then the part it opens across the rest of the window,
+its boxes in rows. Pronouns, Location and Website each have a "Friends only" box beside them where a
+button said "Public" or "Friends". Network Profile is one card. Streaming lists the links marked "I
+stream here". Nothing a person had saved changes.
+
+Check: any guide or help text that tells a person to press the Public or Friends button, or the
+lock, on the website's Profile page (grep "Network Profile" and "friends only" in `docs/user/` and
+`data/help/`).
+
+### 2026-12-21, "The corners' pages fold together, 45 buttons to 27, with a strip to go between them" (navigation-redesign.md 13.23)
+
+What a person sees, in the desktop app with the four corners and on the website (a phone's too): fewer
+buttons in the corners, each its picture alone, and a row across the top of a page that shares its
+button with others. Planner holds Tasks, Calendar and Notes; Library holds How-to; Apps holds
+Calculator, Music and Websites; Profile holds Wallet; Dev holds the developer pages; Servers holds the
+servers you run and Server settings; Humanity holds Mission; Roadmap holds Devlog; Rules holds Laws;
+Watch holds Studio. **How buttons show** can bring the names back. The two rows and the one-row bar
+still list every page. Updated in the commit: navigation-redesign.md 13.22 and 13.23, navigation.md,
+page-audit-2026-11-24.md, tasks.md, FEATURES.md, the modder guide top-menu.md (and its Library copy).
+Out of date, wherever a guide says how to reach one of the folded pages through the corners or a
+phone's Menu: `docs/user/getting-started.md`, `docs/user/every-page.md`, `data/help/topics.json` and
+`data/how_to/` (say "Planner, then Notes", "Profile, then Wallet" and so on).
+
+### 2026-12-21, "Every corner's pages are buttons in its spot, and a corner opens its own page" (navigation-redesign.md 13.22)
+
+What a person sees, in the desktop app with the four corners and on the website on a computer:
+pressing Life opens your Profile, System opens Settings, Play opens Avatar and Society opens
+Humanity; none opens a list any more. Every page of a part is a button beside its corner's word, in
+one or two rows, with its picture and name (pictures alone on a smaller window). System's last
+button, **More**, opens the list that ends with Help and How buttons show; on a small window any
+corner whose pages do not all fit ends in More too. The title screen's four headings open the same
+four pages. Phones are unchanged. Updated in the commit: navigation-redesign.md 13.18, 13.20 and
+13.22, navigation.md, top-menu-and-game-pages.md, FEATURES.md, the modder guide top-menu.md (and its
+Library copy). Out of date:
+- `docs/user/getting-started.md`: "press System's corner, top right, and it is at the end of the
+  list that opens" (now System's **More**); "Play's corner, like Life's, opens a list of everything
+  in Play" and the sentence after it; "System's corner also holds Help".
+- `docs/user/every-page.md`: "each corner opens its own pages, and Help and How buttons show are at
+  the end of System's corner" (now under System's **More**), and its Help line near the end.
+- `data/help/topics.json`: the same two sentences in the topic on the menu.
+
+### 2026-12-22, "The ship's surfaces no longer ask every lamp about every pixel" (BUG-631)
+
+What a person sees: the same picture, drawn in about half the time at home on the ship (the graphics card's work a frame, down from 27 to 36 ms to 11 to 19).
+Updated in the commit: BUGS.md, frame-cost-arc.md, ship-generator.md's costs. Out of date: nothing
+known.
+
+### 2026-12-22, "The underside's ways: fire walls, roads, lanes, the round tram line, the edge wall's lifts" (ship generator, home-grid.md 12.5 to 12.9)
+
+What a person sees: on the Maps page's ship lineup, five new parts named on the underside and at the
+rings' hub ends. Nothing of them can be walked or driven yet. New for modders: `gen_rules.ron`'s
+`underside_ways`. Updated in the commit: ship-generator.md, home-grid.md sections 12.7 and 14,
+FEATURES.md, the modder guide ship-and-home.md and its Library copy. Out of date: nothing known.
+
+### 2026-12-22, "The ring's far side shows its homes and gardens" (ship generator rung 3b)
+
+What a person sees: looking up and round the ring from home, the far side is a town of homes and
+gardens, where it was bare grass, and at night a town of small lights; the plots near you that are not drawn
+show theirs on the ground from 60 m away. New for modders: `drums.ron`'s `far_plots` and `looks.ron`'s pattern `Homes` and row
+`homes_from_above`. Updated in the commit: ship-generator.md, FEATURES.md, the modder guide
+ship-and-home.md and its Library copy, renderer.md, materials-and-pipelines.md and
+renderer-roadmap.md (14 of 16 sampled textures). Out of date: anything that says the ring's far side
+is empty grass, and simready-props.md's count of sampled textures (13 of 16, an older reading).
+
+### 2026-12-22, "The first ring's front wall is glass, with a promenade" (ship generator, master plan 1.21, question 40)
+
+What a person sees: the wall at the steel ship's open front is glass, bowed out, with a paved street
+along it; on the Maps page the ship lineup has a "Front wall" choice, Glass or Steel. Nobody can walk
+there yet (1.3 km from the homes that are drawn). Updated in the commit: ship-generator.md,
+FEATURES.md, the modder guide ship-and-home.md and its Library copy, and a dated line in
+mothership-master-plan.md 1.21. Out of date: that plan's 1.19 and item 3 of 1.21 give the wall's
+figures at 66 m tall (0.38 to 0.76 Mt, 33 degrees up from 100 m back); built, it is 30 m tall
+(0.34 Mt, 17 degrees). A story or guide that lists places worth visiting can name the promenade.
+
 ### 2026-12-22, the ship's shared places breathe the ring's own air
 
 "The Commons and the streets breathe the ring's air" (fleet design lane). The Commons, the streets and the
@@ -39,7 +276,7 @@ ring your home is on stands, its readings, and what takes carbon dioxide in and 
 - docs/STATUS.md: the ship's own air is not listed;
 - any guide that lists Colony's cards (where you live, the power, find your way): the air card is new.
 
-### 2026-12-22, "Real ore amounts, rung 1: materials are counted in grams" (BUG-630)
+### 2026-12-22, "Real ore amounts, rung 1: materials are counted in grams" (BUG-642)
 
 What a person sees now: metal, plastic, rubber, glass and copper wire are weighed, not counted. The
 smelter gives 5 kg of Iron Beads instead of an ingot; a gold ring takes 21 g of gold; a pickup truck
@@ -64,6 +301,14 @@ Docs it leaves out of date (what each recipe takes: `data/recipes.csv`):
 
 Not a code landing. Check each against the code, then correct it. The comments in code files go with the
 next change to that file, never alone:
+- docs/accord/conformance_gaps.md, about line 100: leaves out voice messages.
+- docs/reference/cryptography.md, line 34: "until that lands" about household permits, which exist
+  (src/engine/household.rs); its APK row says the phone has no self-updater.
+- android/README.md, 55 to 62 and 89: the same update text, and "A tap opens the app, not yet the conversation".
+- docs/PRIORITIES.md, about line 500: rungs A1 and A4 "waiting on the phone".
+- docs/admin/torrent-infrastructure.md, 209 to 211: "the desktop still replaces only its exe".
+- docs/FEATURES.md, line 3836: the APK's size (125 MB in v0.1595.0).
+- docs/reference/research/2026-12-06-pq-tls/README.md, line 287: cites platforms.md by line number.
 - Comments in code: src/gui/pages/safety.rs (four kinds of contact, not three), crates/humanity-protocol/src/pq_crypto.rs
   about 262, src/relay/storage/friend_passes.rs (pass v3, and docs/ai/storage.md for the key files),
   src/updater.rs `InstallMode`, web/shared/theme.css about 14, src/gui/ui_snapshots.rs about 32,
@@ -92,6 +337,31 @@ and file warnings and the protected setup, and the chat's command list. The webs
 Settings, Server settings, Watch and Websites pages and the desktop's tool pages no longer hold words
 in their code. A Library document AI translated says so under its title. Task labels and note tags now split on the Chinese commas
 as well. Out of date by this change: none found (no other guide names the languages).
+
+Second part (2026-12-22): the game's own things are Chinese too: 1,545 items, the recipes, plants,
+creatures, abilities, effects, trade goods, foods and quests, then every other list with words in it
+(gear, chemistry, medicine, garden, machines, rooms, the crew, the maps, the sky, donations, laws, the
+operator's map), as `data/i18n/zh/items.csv.json` and its
+neighbours (words-i18n.md section 10, "The game's own things"; the modder guide translations.md says how
+to do another language). A new item or recipe needs nothing for this: it shows in English until
+`node scripts/i18n-translate.js batch zh --texts "things in the game"` is run and answered. Big numbers
+are said in a language's own steps (`earth_market.steps`). In English too, the Crafting, Inventory,
+trading post and home pages now call a thing by its own name ("Raw Clay", "Processed food") where they
+showed an id ("Clay Raw", "food_processed"), through `src/gui/names.rs`. The desktop Market's units,
+conditions and ways to deliver are words by key too (`market.words.*`: "sq ft" now reads "square foot",
+"used good" reads "used, good"); the website's Market still shows the ids. To update: a guide with an
+old name in a picture or a sentence, if any. The translators' list of English lines in the data that
+look wrong (food safety, chemistry, growing, recipe products) goes to the operator in their report.
+
+Third part (2026-12-22): the website's pages that still showed English lists in Chinese no longer do
+(the Laws page's 188 summaries, in the app too; the front page's search, How-to, Library, Maps, Files, Avatar, Your home, Colony, the wallet guide). In
+English too, the website's recipe book now names things as the item table does ("Raw Clay", not "Clay
+Raw"). To update: none found. The wallet guide's English (`data/wallet/guide.json`) has claims its second
+reader found untrue or misleading, not changed here: "worth exactly $1" and "nobody can freeze it" (the
+companies behind USDC and USDT can freeze an address, and USDC fell to about $0.88 in March 2023);
+"slightly higher fees" for card services; "any Solana-based tokens" (the Send tab offers SOL and USDC); the
+24 words "double as a Solana wallet" (another wallet app would show a different, empty one); and no word that
+buying is not allowed in some countries, which needs a dated finding first.
 
 Two of the app's own sentences were false about someone's safety and now say what is true, words only,
 each logged in BUGS.md with the fix wanted: the website's "Protect Key" (a readable copy of the key

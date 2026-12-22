@@ -679,28 +679,18 @@ impl Pipeline {
                         ty: wgpu::BindingType::Sampler(wgpu::SamplerBindingType::Filtering),
                         count: None,
                     },
-                    // Atmosphere LUTs (sky arc stage 3a, v0.945): transmittance
-                    // 256x64 + multiple-scattering 32x32, Rgba16Float
-                    // (filterable under default limits, unlike Rgba32Float),
-                    // CPU-generated per planet by renderer/atmo_luts.rs.
-                    // Sampled with the albedo sampler (binding 1, clamp +
-                    // filter). Consumed by the stage-3b sky-view pass.
+                    // The far homes' pictures from above (ship generator rung 3b, 2026-12-22,
+                    // renderer/plot_pictures.rs), three layers a garden. Only the ring floors' own
+                    // materials carry them; every other group binds the ground array, unread. Until
+                    // that day the atmosphere's two tables rode here and at 12, read by no shader
+                    // of this layout (the sky-view pass has a layout of its own), so 12 is gone:
+                    // 14 sampled textures of the 16 a stage may have.
                     wgpu::BindGroupLayoutEntry {
                         binding: 11,
                         visibility: wgpu::ShaderStages::FRAGMENT,
                         ty: wgpu::BindingType::Texture {
                             sample_type: wgpu::TextureSampleType::Float { filterable: true },
-                            view_dimension: wgpu::TextureViewDimension::D2,
-                            multisampled: false,
-                        },
-                        count: None,
-                    },
-                    wgpu::BindGroupLayoutEntry {
-                        binding: 12,
-                        visibility: wgpu::ShaderStages::FRAGMENT,
-                        ty: wgpu::BindingType::Texture {
-                            sample_type: wgpu::TextureSampleType::Float { filterable: true },
-                            view_dimension: wgpu::TextureViewDimension::D2,
+                            view_dimension: wgpu::TextureViewDimension::D2Array,
                             multisampled: false,
                         },
                         count: None,

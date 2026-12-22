@@ -522,7 +522,7 @@ mod tests {
         // weights; 84 before that). For the rest the parts cost under a credit
         // and a quarter more than a standard one fetches, or less than it: a
         // hammer's 560 g of iron and its plank cost 3 credits, where an ingot
-        // and a plank cost 16 (BUG-631: the post is to pay for the work too).
+        // and a plank cost 16 (BUG-643: the post is to pay for the work too).
         assert!(with_room >= 40 && with_premium >= 40, "only {with_room} goods leave room, {with_premium} fetch a premium");
     }
 

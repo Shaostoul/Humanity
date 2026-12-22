@@ -51,6 +51,7 @@
 use crate::engine::state::EngineState;
 use crate::gui::pages::fleet_ledger::{FleetLedger, FleetStore, FleetTotals};
 use crate::gui::GuiState;
+use humanity_core::i18n;
 use humanity_systems::inventory::{FleetHeld, Inventory, TradeSettlements, TransferOp};
 
 /// Real seconds between power reports (the server refuses one under its own minimum, 30 s in
@@ -178,17 +179,17 @@ pub(crate) fn feed(world: &mut hecs::World, gs: &mut GuiState, item: &str, max_s
 /// What a take_meal answer means, in a sentence (`eaten`: the game fed it to the player).
 pub fn meal_sentence(v: &serde_json::Value, eaten: bool) -> String {
     if v.get("success").and_then(|s| s.as_bool()) == Some(true) {
-        return if eaten { "You ate a meal from the ship's stores.".into() } else { "The ship's stores gave you a meal.".into() };
+        return i18n::t(if eaten { "fleet.meal_eaten" } else { "fleet.meal_given" }).into();
     }
     match v.get("error").and_then(|e| e.as_str()).unwrap_or("") {
         "not_yet" => {
             let s = v.get("next_meal_in_s").and_then(|x| x.as_f64()).unwrap_or(0.0);
-            format!("Your next meal is in {:.0} game minutes.", (s / 60.0).ceil())
+            i18n::tf("fleet.meal_next_in", &[("minutes", &format!("{:.0}", (s / 60.0).ceil()))])
         }
-        "too_far" => "Walk closer to the stores to take a meal.".into(),
-        "empty" => "The stores are empty: no meal until the farms fill them.".into(),
-        "not_in_game" => "Join the shared world to take a meal.".into(),
-        other => format!("No meal: {other}."),
+        "too_far" => i18n::t("fleet.meal_too_far").into(),
+        "empty" => i18n::t("fleet.meal_none_left").into(),
+        "not_in_game" => i18n::t("fleet.meal_join_first").into(),
+        other => i18n::tf("fleet.meal_refused", &[("why", &other)]),
     }
 }
 
@@ -225,11 +226,11 @@ pub(crate) fn on_give_result(gs: &mut GuiState, world: &mut hecs::World, v: &ser
     if let Some(h) = &held {
         let what = humanity_core::amount::named(&h.item_id, h.qty, &h.name);
         gs.homes.fleet.status = if !ok {
-            format!("The fleet did not take {}: {}. They are going back into your backpack.", what, refusal_words(why))
+            i18n::tf("fleet.give_refused", &[("items", &what), ("why", &refusal_words(why))])
         } else if h.creative || v.get("kind").and_then(|k| k.as_str()) == Some("item_creative") {
-            format!("The fleet recorded {} from Creative mode. Gifts made in Creative mode are not counted, because it makes things from nothing.", what)
+            i18n::tf("fleet.give_creative", &[("items", &what)])
         } else {
-            format!("You gave the fleet {}.", what)
+            i18n::tf("fleet.give_done", &[("items", &what)])
         };
     }
     mirror_held(gs, world);
@@ -237,15 +238,15 @@ pub(crate) fn on_give_result(gs: &mut GuiState, world: &mut hecs::World, v: &ser
 
 /// Plain words for a refusal code.
 fn refusal_words(code: &str) -> &'static str {
-    match code {
-        "too_far" => "you were too far from the store",
-        "no_price" => "the fleet has no price for it",
-        "bad_quantity" => "that is more than one give can carry",
-        "not_in_game" => "you are not in the shared world",
-        "not_a_store" | "entity_not_found" => "that is not one of the fleet's stores",
-        "too_many" => "you have given as many times as the fleet takes in one day; try again tomorrow",
-        _ => "the server could not record it",
-    }
+    i18n::t(match code {
+        "too_far" => "fleet.why_too_far",
+        "no_price" => "fleet.why_no_price",
+        "bad_quantity" => "fleet.why_bad_quantity",
+        "not_in_game" => "fleet.why_not_in_world",
+        "not_a_store" | "entity_not_found" => "fleet.why_not_a_store",
+        "too_many" => "fleet.why_too_many",
+        _ => "fleet.why_not_recorded",
+    })
 }
 
 /// The server's list of this home's recorded gives (`game_fleet_gives`): any the backpack has
@@ -261,13 +262,7 @@ pub(crate) fn on_gives(gs: &mut GuiState, world: &mut hecs::World, v: &serde_jso
         }
     }
     if taken > 0 {
-        gs.homes.fleet.status = if adjustments.is_empty() {
-            format!("The fleet had recorded {taken} gift(s) from this home that your loaded save did not list, so those items left your backpack again.")
-        } else {
-            format!(
-                "The fleet had recorded {taken} gift(s) from this home that your loaded save did not list. Some of those items were no longer in your backpack, so the fleet now counts only what was there."
-            )
-        };
+        gs.homes.fleet.status = i18n::tf(if adjustments.is_empty() { "fleet.gives_settled" } else { "fleet.gives_settled_short" }, &[("n", &taken)]);
     }
     mirror_held(gs, world);
 }
@@ -347,7 +342,7 @@ fn store_of(e: &serde_json::Value) -> Option<FleetStore> {
     let p = e.get("position")?.as_array()?;
     Some(FleetStore {
         entity_id: e.get("entity_id")?.as_u64()?,
-        name: e.get("components").and_then(|c| c.get("name")).and_then(|n| n.as_str()).unwrap_or("The fleet's store").to_string(),
+        name: e.get("components").and_then(|c| c.get("name")).and_then(|n| n.as_str()).unwrap_or(humanity_core::i18n::t("fleet.a_store")).to_string(),
         position: [p.first()?.as_f64()? as f32, p.get(1)?.as_f64()? as f32, p.get(2)?.as_f64()? as f32],
     })
 }
@@ -384,17 +379,14 @@ pub(crate) fn process_outbox(gs: &mut GuiState, world: &mut hecs::World) {
         let queued: u32 = ts.pending.iter().flat_map(|(_, m)| m.iter()).filter(|o| !o.add && o.item_id == give.item_id).map(|o| o.qty).sum();
         let free = inv.count_item(&give.item_id).saturating_sub(promised + to_storage + queued);
         if free < give.qty {
-            gs.homes.fleet.status = format!(
-                "Only {free} {} are free to give: the rest are promised to a trade you confirmed or already on their way out of your backpack.",
-                give.name
-            );
+            gs.homes.fleet.status = i18n::tf("fleet.give_not_free", &[("free", &humanity_core::amount::amount(&give.item_id, free)), ("item", &give.name)]);
             continue;
         }
         // Held at the age they had, so a refused give comes back as old as it left (S6).
         let (left, age_s) = inv.remove_worn_aged(&give.item_id, give.qty, give.wear, give.quality);
         let taken = give.qty - left;
         if taken == 0 {
-            gs.homes.fleet.status = "That is no longer in your backpack.".into();
+            gs.homes.fleet.status = i18n::t("fleet.give_gone").into();
             continue;
         }
         ts.fleet_held.push(FleetHeld {
@@ -409,7 +401,7 @@ pub(crate) fn process_outbox(gs: &mut GuiState, world: &mut hecs::World) {
             creative: gs.player.creative_mode,
             age_s,
         });
-        gs.homes.fleet.status = format!("Giving {taken} {} to the fleet...", give.name);
+        gs.homes.fleet.status = i18n::tf("fleet.giving", &[("items", &humanity_core::amount::named(&give.item_id, taken, &give.name))]);
     }
     mirror_held(gs, world);
 }

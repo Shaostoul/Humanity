@@ -3204,8 +3204,10 @@ and Settings > Data, Kept files is this device's copies of them), so nothing of 
 
 **A short left pane.** With seven places in three groups, the panes stacked on a tall window left the
 list pane no room for its rows (the panes test saw it), so when the panes are stacked the places go
-a line per group (`widgets::section_nav_wrapped`, the same chips styled as the section list's rows),
-as the website's places go across above the Gallery.
+a line per group (`widgets::section_nav_wrapped`, the same chips styled as the section list's rows).
+The website does the same. (Checked against the code, 2026-12-21: beside the Gallery and the Admin
+section the website's places are in a card down the left, as here; until then they went across above
+the page.)
 
 **Gates.** `places_tests.rs` (the order and groups, each group drawn in the launcher's colour with the
 launcher drawn beside it and compared, Yours and Your shared files showing only yours) and

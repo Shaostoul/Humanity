@@ -3125,7 +3125,7 @@ mod tests {
         state.identity.admin_erase.member_search = " walker 099 ".into();
         let out = members_frame(&ctx, &theme, &mut state);
         assert!(find_text_in_shapes(&out.shapes, "Walker 099").is_some(), "the search finds the 100th member");
-        assert!(find_text_in_shapes(&out.shapes, crate::net::admin_erase::ACTION_LABEL).is_some(), "with Erase their data on the row");
+        assert!(find_text_in_shapes(&out.shapes, crate::net::admin_erase::action_label()).is_some(), "with Erase their data on the row");
         assert!(find_text_in_shapes(&out.shapes, "Walker 000").is_none(), "and only them");
 
         state.identity.admin_erase.member_search = format!("{:x}", 0x69u32 + 0x1000_0000); // no one's key

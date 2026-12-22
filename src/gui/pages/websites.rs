@@ -18,13 +18,15 @@
 //! one record per site with its embedding-legality and affiliate fields. The
 //! web mirror (`web/pages/websites.html`) reads the same file. A card's hover text
 //! shows the site's embed status so the review backlog is visible where the
-//! sites are. Design: docs/design/readable-web.md.
+//! sites are. Design: docs/design/readable-web.md. Every word is by key (`websites_page`), shared
+//! with the web mirror (2026-12-22, web-native-parity.md, rung 4).
 
 use egui::{Frame, RichText, ScrollArea, Stroke};
 use humanity_core::i18n::{t, tf};
 
 use crate::gui::theme::Theme;
-use crate::gui::widgets::{self, ButtonVariant};
+use crate::gui::widgets::hint::{self, Hint};
+use crate::gui::widgets;
 use crate::gui::{GuiState, SettingsCategory, WebSite, WebSiteCategory};
 
 pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
@@ -64,86 +66,62 @@ fn draw_reader(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
 
 /// The card list: header, opt-in hint or address row, category filter, cards.
 fn draw_sites(ctx: &egui::Context, ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
-    ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| {
-        ui.vertical_centered(|ui| {
-            // At most 1,024 points, and never wider than the screen: a wider max in a centred column
-            // grows out past both its sides (a phone upright drew this page from x -306, phone_path_tests.rs).
-            ui.set_max_width(ui.available_width().min(1024.0));
-            ui.with_layout(egui::Layout::top_down(egui::Align::Min), |ui| {
-                draw_header(ui, theme, state);
-                ui.add_space(theme.spacing_md);
-                draw_filter_bar(ui, theme, state);
-                ui.add_space(theme.spacing_md);
-                draw_categories(ctx, ui, theme, state);
-                ui.add_space(theme.spacing_xl);
-            });
+    Frame::NONE.fill(theme.bg_panel()).inner_margin(theme.card_padding).show(ui, |ui| {
+        ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| {
+            draw_header(ui, theme, state);
+            ui.add_space(theme.spacing_sm);
+            draw_filter_bar(ui, theme, state);
+            draw_categories(ctx, ui, theme, state);
+            ui.add_space(theme.spacing_md);
         });
     });
 }
 
+/// The page's name, what it is in a line, and the typed address, or the way to the switch that lets
+/// a page be read here.
 fn draw_header(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
-    ui.add_space(theme.spacing_xl);
-    ui.label(RichText::new(t("websites.eyebrow")).size(theme.font_size_small).color(theme.accent()).strong());
-    ui.add_space(theme.spacing_sm);
     let on = state.prefs.settings.readable_web;
-    ui.label(
-        RichText::new(if on { t("websites.title_readable") } else { t("websites.title_curated") })
-            .size(theme.font_size_title)
-            .color(theme.text_primary())
-            .strong(),
-    );
-    ui.add_space(theme.spacing_sm);
+    ui.label(RichText::new(t("nav.websites")).size(theme.font_size_title).color(theme.text_primary()));
+    let intro = if on { t("websites_page.intro_here") } else { t("websites_page.intro_browser") };
+    ui.label(RichText::new(intro).size(theme.font_size_small).color(theme.text_secondary()));
+    ui.add_space(theme.spacing_xs);
     if on {
-        ui.label(
-            RichText::new(t("websites.intro_readable"))
-                .size(theme.font_size_body)
-                .color(theme.text_secondary()),
-        );
-        ui.add_space(theme.spacing_sm);
         // A typed address, for pages that are not on a card.
         ui.horizontal(|ui| {
-            let field_w = (ui.available_width() - 80.0).max(160.0);
-            let field = ui.add_sized(
-                egui::vec2(field_w, theme.input_height),
-                egui::TextEdit::singleline(&mut state.tools.web_view.url_input)
-                    .hint_text(t("websites.address_placeholder"))
-                    .font(egui::FontId::monospace(theme.font_size_small)),
-            );
+            let field_w = (ui.available_width() - 80.0).clamp(160.0, 640.0);
+            let field = ui
+                .add_sized(
+                    egui::vec2(field_w, theme.input_height),
+                    egui::TextEdit::singleline(&mut state.tools.web_view.url_input)
+                        .hint_text(t("websites_page.open_address"))
+                        .font(egui::FontId::monospace(theme.font_size_small)),
+                )
+                .hint("websites_page.open_address_hint");
             let entered = field.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
-            if widgets::compact_button(ui, theme, t("onboarding.go"), ButtonVariant::Primary) || entered {
+            let go = widgets::Button::primary(t("websites_page.go")).hint("websites_page.go_hint").show(ui, theme);
+            if go || entered {
                 let u = state.tools.web_view.url_input.clone();
                 if !u.trim().is_empty() {
                     state.tools.web_view.navigate(&u);
                 }
             }
         });
-    } else {
-        ui.label(
-            RichText::new(t("websites.intro_curated"))
-                .size(theme.font_size_body)
-                .color(theme.text_secondary()),
-        );
-        ui.add_space(theme.spacing_xs);
+    } else if widgets::Button::secondary(t("websites_page.read_here")).size(widgets::ButtonSize::Small).hint("websites_page.read_here_hint").show(ui, theme) {
         // GUI-first: the switch is one click away, not a doc reference.
-        if widgets::Button::secondary(t("websites.turn_on"))
-            .size(widgets::ButtonSize::Small)
-            .show(ui, theme)
-        {
-            state.go_to(crate::gui::history::Place::settings(SettingsCategory::Privacy), crate::gui::How::From);
-        }
+        state.go_to(crate::gui::history::Place::settings(SettingsCategory::Privacy), crate::gui::How::From);
     }
 }
 
 fn draw_filter_bar(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     ui.horizontal_wrapped(|ui| {
-        if widgets::Button::secondary(t("library.dict_all")).active(state.tools.websites_filter == "all").show(ui, theme) {
+        if widgets::Button::secondary(t("websites_page.all")).active(state.tools.websites_filter == "all").hint("websites_page.all_hint").show(ui, theme) {
             state.tools.websites_filter = "all".to_string();
         }
         let cats: Vec<(String, String)> =
             state.tools.web_sites.categories.iter().map(|c| (c.id.clone(), c.name.clone())).collect();
         for (id, name) in cats {
             let is_active = state.tools.websites_filter == id;
-            if widgets::Button::secondary(&name).active(is_active).show(ui, theme) {
+            if widgets::Button::secondary(&name).active(is_active).hint("websites_page.topic_hint").show(ui, theme) {
                 state.tools.websites_filter = id;
             }
         }
@@ -152,12 +130,8 @@ fn draw_filter_bar(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
 
 fn draw_categories(ctx: &egui::Context, ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     if state.tools.web_sites.sites.is_empty() {
-        ui.label(
-            RichText::new(t("websites.none"))
-                .size(theme.font_size_small)
-                .color(theme.text_muted())
-                .italics(),
-        );
+        ui.add_space(theme.spacing_sm);
+        ui.label(RichText::new(t("websites_page.none_loaded")).size(theme.font_size_small).color(theme.text_muted()));
         return;
     }
 
@@ -174,7 +148,6 @@ fn draw_categories(ctx: &egui::Context, ui: &mut egui::Ui, theme: &Theme, state:
             continue;
         }
         draw_category(ctx, ui, theme, cat, &sites, readable, &mut clicked);
-        ui.add_space(theme.spacing_md);
     }
     if let Some(url) = clicked {
         if readable {
@@ -203,8 +176,7 @@ fn draw_category(
         _ => theme.accent(),
     };
 
-    ui.label(RichText::new(&cat.name).size(theme.font_size_heading).color(header_color).strong());
-    ui.add_space(theme.spacing_xs);
+    widgets::subsection_header(ui, theme, header_color, &cat.name, "");
 
     // Card grid: let egui flow horizontally and wrap naturally.
     ui.horizontal_wrapped(|ui| {
@@ -296,14 +268,16 @@ fn draw_site_card(
     if resp.clicked() {
         *clicked = Some(site.url.clone());
     }
+    // A painted card: its name for a screen reader and the keyboard.
+    resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Link, true, &site.name));
     // The hover text carries the embed-review state so the backlog is visible
     // where the sites are, not only in the data file.
-    let opens = if readable { t("websites.opens_inside") } else { t("websites.opens_browser") };
+    let opens = if readable { t("websites_page.opens_here") } else { t("websites_page.opens_browser") };
     let review = match site.embed.status.as_str() {
-        "allowed" => tf("websites.embed_allowed", &[("basis", &site.embed.basis)]),
-        "forbidden" => tf("websites.embed_forbidden", &[("basis", &site.embed.basis)]),
-        "unknown" => t("websites.embed_unknown").to_string(),
-        _ => t("websites.embed_unreviewed").to_string(),
+        "allowed" => tf("websites_page.review_allowed", &[("basis", &site.embed.basis)]),
+        "forbidden" => tf("websites_page.review_forbidden", &[("basis", &site.embed.basis)]),
+        "unknown" => t("websites_page.review_unknown").to_string(),
+        _ => t("websites_page.review_waiting").to_string(),
     };
-    resp.on_hover_text(format!("{}\n{}\n{opens}\n{review}", site.name, site.url));
+    hint::show_words(resp, &format!("{}\n{opens}\n{review}", site.url));
 }

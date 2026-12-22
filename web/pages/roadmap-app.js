@@ -42,41 +42,96 @@
 
     function badge(status) {
       var s = STATUSES.indexOf(status) >= 0 ? status : 'planned';
-      return el('span', 'status-badge ' + s, T('roadmap.status_' + s));
+      return el('span', 'rm-pill ' + s, T('roadmap.status_' + s));
     }
 
-    /** The filter's buttons, each with its hint; the pressed one marked. */
+    /** The filter's buttons, each with its hint, the chosen one marked. Made once, so the keyboard
+        stays on the one just pressed. */
     function filterBar() {
       var bar = doc.getElementById('filter-bar');
       if (!bar) return;
-      bar.replaceChildren();
-      ['all'].concat(STATUSES).forEach(function (key) {
-        var b = el('button', 'filter-btn' + (state.filter === key ? ' active' : ''),
-          key === 'all' ? T('roadmap.filter_all') : T('roadmap.status_' + key));
-        b.setAttribute('type', 'button');
-        b.setAttribute('data-filter', key);
-        b.setAttribute('aria-pressed', state.filter === key ? 'true' : 'false');
-        env.hint(b, 'roadmap.filter_' + key + '_hint');
-        b.addEventListener('click', function () { state.filter = key; render(); });
-        bar.appendChild(b);
-      });
+      if (!bar.children.length) {
+        ['all'].concat(STATUSES).forEach(function (key) {
+          var b = el('button', 'hos-button ghost', key === 'all' ? T('roadmap.filter_all') : T('roadmap.status_' + key));
+          b.setAttribute('type', 'button');
+          b.setAttribute('role', 'tab');
+          b.setAttribute('data-filter', key);
+          env.hint(b, 'roadmap.filter_' + key + '_hint');
+          b.addEventListener('click', function () { state.filter = key; render(); });
+          bar.appendChild(b);
+        });
+      }
+      for (var i = 0; i < bar.children.length; i++) {
+        var tab = bar.children[i];
+        tab.setAttribute('aria-selected', tab.getAttribute('data-filter') === state.filter ? 'true' : 'false');
+      }
+    }
+
+    /** The app's progress bar (theme.css .hos-progress), `part` in percent; its words name it. */
+    function progress(part, name) {
+      var bar = el('div', 'hos-progress');
+      bar.setAttribute('role', 'progressbar');
+      bar.setAttribute('aria-valuemin', '0');
+      bar.setAttribute('aria-valuemax', '100');
+      bar.setAttribute('aria-valuenow', String(part));
+      bar.setAttribute('aria-label', name);
+      var fill = el('div');
+      fill.style.width = part + '%';
+      bar.appendChild(fill);
+      return bar;
+    }
+
+    /** One item: its status, or in Recently shipped its version, then its words (and the version
+        under them). */
+    function row(item, lead, place) {
+      var li = el('li', 'rm-item');
+      if (place) li.appendChild(el('span', 'rm-place', String(place)));
+      if (lead) { if (item.version) li.appendChild(el('span', 'rm-ver lead', item.version)); }
+      else li.appendChild(badge(item.status));
+      var words = el('div', 'rm-words');
+      words.appendChild(el('span', 'rm-text', item.text));
+      if (!lead && item.version) words.appendChild(el('span', 'rm-ver', item.version));
+      li.appendChild(words);
+      return li;
     }
 
     function itemList(items, lead) {
       var ul = el('ul', 'rm-items');
-      items.forEach(function (item) {
-        var li = el('li', 'rm-item');
-        if (lead && item.version) li.appendChild(el('span', 'rm-ver lead', item.version));
-        if (!lead) li.appendChild(badge(item.status));
-        var text = el('span', 'rm-text', item.text);
-        if (!lead && item.version) {
-          text.appendChild(doc.createTextNode(' '));
-          text.appendChild(el('span', 'rm-ver', item.version));
-        }
-        li.appendChild(text);
-        ul.appendChild(li);
-      });
+      items.forEach(function (item) { ul.appendChild(row(item, lead)); });
       return ul;
+    }
+
+    /** A theme: its title folds it (only its own items are drawn again, so the keyboard stays on
+        the title), then what it is about, how much is done, and its items under the filter. */
+    function themeCard(theme, i) {
+      var pct = theme.total ? Math.round((theme.done / theme.total) * 100) : 0;
+      var sec = el('section', 'hos-card rm-card');
+      var h2 = el('h2');
+      var head = el('button', 'tier-header');
+      head.setAttribute('type', 'button');
+      env.hint(head, 'roadmap.theme_fold_hint');
+      head.appendChild(el('span', '', theme.title));
+      head.appendChild(el('span', 'rm-pill part', pct + '%'));
+      h2.appendChild(head);
+      sec.appendChild(h2);
+      if (theme.description) sec.appendChild(el('p', 'tier-desc', theme.description));
+      var count = T('roadmap.theme_count', { done: theme.done, total: theme.total });
+      var prog = el('div', 'tier-progress');
+      prog.appendChild(progress(pct, theme.title));
+      prog.appendChild(el('span', 'tier-count', count));
+      sec.appendChild(prog);
+      var holder = el('div');
+      sec.appendChild(holder);
+      function fold() {
+        head.setAttribute('aria-expanded', state.folded[i] ? 'false' : 'true');
+        holder.replaceChildren();
+        if (state.folded[i]) return;
+        var items = (theme.items || []).filter(passes);
+        holder.appendChild(items.length ? itemList(items, false) : el('div', 'tier-empty', T('roadmap.filter_empty')));
+      }
+      head.addEventListener('click', function () { state.folded[i] = !state.folded[i]; fold(); });
+      fold();
+      return sec;
     }
 
     function render() {
@@ -93,68 +148,31 @@
       if (tot) tot.textContent = T('roadmap.total_count', { n: total });
       var fill = doc.getElementById('overview-fill');
       if (fill) fill.style.width = (total ? (done / total) * 100 : 0) + '%';
+      var bar = doc.getElementById('overview-progress');
+      if (bar) bar.setAttribute('aria-valuenow', String(total ? Math.round((done / total) * 100) : 0));
 
       box.replaceChildren();
 
       // Right now: the queue, shown whatever the filter (the desktop does the same).
       var now = data.now || [];
       if (now.length) {
-        var ns = el('section', 'now-section');
+        var ns = el('section', 'hos-card rm-card rm-now');
         var nh = el('div', 'now-header');
         nh.appendChild(el('h2', '', T('roadmap.now_title')));
         nh.appendChild(el('span', 'now-sub', T('roadmap.now_sub')));
         ns.appendChild(nh);
-        var ol = el('ol', 'now-list');
-        now.forEach(function (item) {
-          var li = el('li', 'now-item');
-          li.appendChild(badge(item.status));
-          li.appendChild(el('span', 'now-text', item.text));
-          ol.appendChild(li);
-        });
+        var ol = el('ol', 'rm-items');
+        now.forEach(function (item, i) { ol.appendChild(row({ status: item.status, text: item.text }, false, i + 1)); });
         ns.appendChild(ol);
         box.appendChild(ns);
       }
 
-      // The themes: a header that folds the theme, its progress, then its items.
-      (data.themes || []).forEach(function (theme, i) {
-        var pct = theme.total ? Math.round((theme.done / theme.total) * 100) : 0;
-        var folded = !!state.folded[i];
-        var sec = el('section', 'tier-section');
-        var head = el('button', 'tier-header');
-        head.setAttribute('type', 'button');
-        head.setAttribute('aria-expanded', folded ? 'false' : 'true');
-        env.hint(head, 'roadmap.theme_fold_hint');
-        var chev = el('span', 'tier-chevron' + (folded ? ' collapsed' : ''));
-        chev.setAttribute('aria-hidden', 'true');
-        if (chev.insertAdjacentHTML) chev.insertAdjacentHTML('beforeend', '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><polyline points="4,2 12,8 4,14"/></svg>');
-        head.appendChild(chev);
-        head.appendChild(el('h2', '', theme.title));
-        head.appendChild(el('span', 'tier-badge', pct + '%'));
-        head.addEventListener('click', function () { state.folded[i] = !state.folded[i]; render(); });
-        sec.appendChild(head);
-        if (theme.description) sec.appendChild(el('p', 'tier-desc', theme.description));
-        var prog = el('div', 'tier-progress');
-        var wrap = el('div', 'progress-wrap');
-        var bar = el('div', 'progress-fill');
-        bar.style.width = pct + '%';
-        bar.style.background = 'var(--success)';
-        wrap.appendChild(bar);
-        prog.appendChild(wrap);
-        prog.appendChild(el('span', 'tier-count', T('roadmap.theme_count', { done: theme.done, total: theme.total })));
-        sec.appendChild(prog);
-        if (!folded) {
-          var items = (theme.items || []).filter(passes);
-          sec.appendChild(items.length ? itemList(items, false) : el('div', 'tier-empty', T('roadmap.filter_empty')));
-        }
-        box.appendChild(sec);
-      });
+      (data.themes || []).forEach(function (theme, i) { box.appendChild(themeCard(theme, i)); });
 
       // Recently shipped: under All and Done only (each is shipped, so no badge).
       if ((data.recent || []).length && (state.filter === 'all' || state.filter === 'done')) {
-        var rs = el('section', 'tier-section recent-section');
-        var rh = el('div', 'tier-header');
-        rh.appendChild(el('h2', '', T('roadmap.recent_title')));
-        rs.appendChild(rh);
+        var rs = el('section', 'hos-card rm-card rm-recent');
+        rs.appendChild(el('h2', '', T('roadmap.recent_title')));
         rs.appendChild(itemList(data.recent, true));
         box.appendChild(rs);
       }

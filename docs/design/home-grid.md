@@ -857,8 +857,8 @@ The rings are 80 m apart, a 60 m hub between two 10 m bearing gaps open to space
 ways (master plan 3.22.4). The only way between them is through the still hub at the axis:
 
 1. an along line to its hub-end stop, beside the ring's edge wall;
-2. a lift up the edge wall's 66 m to the spoke lifts' station (at a goods lift's 1.6 m/s, 41 s; not
-   yet in the generator);
+2. a lift up the edge wall's 66 m to the spoke lifts' station (at a goods lift's 1.6 m/s, 41 s; in
+   the generator since 2026-12-22);
 3. a spoke lift up the 2,220 m to the hub (18 at each ring's hub end, so up to 400 m along the edge
    wall to the nearest): at 5 m/s 7.4 minutes, the car pushed sideways at 6.7% of g; at 10 m/s 3.7
    minutes and 13% (derived: 2 omega v);
@@ -1130,15 +1130,19 @@ Each in its own lane's files, sent through the orchestrator (2026-12-20):
     every third cross path, at pairs 0 and +1 and every fourth pair outward) instead of evenly spread
     (built 2026-12-22, `RingGrid::stop_cells`: the last plot before the path, on the pair's fore
     row);
-    a 14 m strip of the middle hangar band (under Street 19) for the round line, its berths 41 m;
+    a 14 m strip of the middle hangar band (under Street 19) for the round line, its berths 41 m
+    (built 2026-12-22, `gen_rules.ron`'s `underside_ways`);
     `rail` respaced to run under every third cross path, 21 lines, Main Street's first (built
     2026-12-22, renamed `trams`);
-  - fire walls round the ring along the edges of every hangar band (section 12.5);
+  - fire walls round the ring along the edges of every hangar band (section 12.5; built 2026-12-22 as
+    plain walls, without their doors yet);
+  - the hall roads and the lanes along the axis (section 12.9; built 2026-12-22 as parts of the plan:
+    their widths, limits and which way each lane runs);
   - freight round the ring in the hangar halls: two pods back to back take 16 m of the works
     strip's 19, so `underside_lane_m`'s lane cannot pass them (dropped 2026-12-22);
   - the pod's place a plot, so the hand flip of section 13 can move it with the lift;
   - a lift up each edge wall at the hub end, from the underside to the spoke lifts' station
-    (section 12.7);
+    (section 12.7; built 2026-12-22, one beside each spoke lift's foot, 18 a ring);
   - `plot_look` read by its far-floor bake (rung 3b, section 13.5).
 - **[mothership-master-plan.md](mothership-master-plan.md)** (the fleet-design lane): the words in
   1.12, 1.14 and 1.16 ("the deck below"); a dated note in 3.18.8's zone table that the ring's air

@@ -22,8 +22,9 @@ use std::sync::Mutex;
 use humanity_core::ecs::components::StatusEffects;
 use humanity_core::hot_reload::data_store::DataStore;
 
-use crate::illness::{word, Illnesses};
+use crate::illness::Illnesses;
 use crate::status_effects::StatusEffectRegistry;
+use crate::words;
 
 /// The DataStore channel a treatment request rides to the food system.
 pub const REQUEST_KEY: &str = "medbay_treatment_request";
@@ -67,14 +68,14 @@ pub fn treat(ill: &Illnesses, effects: &mut StatusEffects, registry: Option<&Sta
         .collect();
     if !at_medbay {
         let key = if treat.is_empty() { "medbay.not_here" } else { "medbay.go_there" };
-        return (word(key), false);
+        return (words::t_dyn(key), false);
     }
     if treat.is_empty() {
-        return (word("medbay.nothing"), false);
+        return (words::t("medbay.nothing").to_string(), false);
     }
     let names: Vec<&str> = treat.iter().map(|(_, n)| n.as_str()).collect();
     for (effect, _) in &treat {
         effects.remove(effect);
     }
-    (word("medbay.treated").replace("{{names}}", &names.join(", ")), true)
+    (words::tf("medbay.treated", &[("names", &names.join(words::t("common.list_separator")))]), true)
 }

@@ -53,6 +53,7 @@ use serde::Deserialize;
 use humanity_core::ecs::components::StatusEffects;
 use humanity_core::hot_reload::data_store::DataStore;
 use crate::status_effects::StatusEffectRegistry;
+use crate::words;
 
 /// DataStore key of the Settings mode (a plain `Mode`), published each frame by
 /// `engine::survival_env` from Settings > Gameplay > Illness.
@@ -163,7 +164,7 @@ impl Illness {
         if self.words.is_empty() {
             field.to_string()
         } else {
-            word(&format!("{}.{part}", self.words))
+            words::t_dyn(&format!("{}.{part}", self.words))
         }
     }
 
@@ -197,31 +198,10 @@ impl Illness {
     /// the others "It passes on its own in about ...".
     pub fn course_words(&self, mode: Mode, course_s: f32) -> String {
         if self.words.is_empty() {
-            return format!("It passes on its own in about {}.", duration_words(course_s));
+            return words::tf("illness.passes_in", &[("time", &duration_words(course_s))]);
         }
         let key = if mode == Mode::Realistic { "course_realistic" } else { "course_forgiving" };
-        word(&format!("{}.{key}", self.words)).replace("{{time}}", &duration_words(course_s))
-    }
-}
-
-/// The words for `key` from the one word source: the desktop's lookup (every language). The
-/// server build has no lookup and never shows these, so there the English is read from
-/// data/i18n/en.json, once (`crafting::home_store::words`'s rule); without it, the key.
-pub fn word(key: &str) -> String {
-    #[cfg(feature = "native")]
-    {
-        humanity_core::i18n::t_dyn(key).to_string()
-    }
-    #[cfg(not(feature = "native"))]
-    {
-        static ENGLISH: std::sync::OnceLock<serde_json::Value> = std::sync::OnceLock::new();
-        let english = ENGLISH.get_or_init(|| {
-            std::fs::read_to_string(humanity_core::storage::data_dir().join("i18n").join("en.json"))
-                .ok()
-                .and_then(|text| serde_json::from_str(&text).ok())
-                .unwrap_or(serde_json::Value::Null)
-        });
-        key.split('.').fold(english, |v, part| &v[part]).as_str().unwrap_or(key).to_string()
+        words::t_dyn(&format!("{}.{key}", self.words)).replace("{{time}}", &duration_words(course_s))
     }
 }
 
@@ -369,15 +349,20 @@ impl Illnesses {
     pub fn again_notice(illness: &Illness, before_s: f64, after_s: f64) -> String {
         let again = illness.again_words();
         let line = if again.trim().is_empty() {
-            "You are already ill, so this does not start it over."
+            words::t("illness.already")
         } else {
             again.as_str()
         };
         if after_s < 45.0 * 60.0 {
-            return format!("{line} It passes on its own within the hour.");
+            return format!("{line} {}", words::t("illness.within_the_hour"));
         }
-        let still = if after_s > before_s { "now" } else { "still" };
-        format!("{line} It {still} passes on its own in about {}.", duration_words(after_s as f32))
+        let left = duration_words(after_s as f32);
+        let passes = if after_s > before_s {
+            words::tf("illness.now_passes_in", &[("time", &left)])
+        } else {
+            words::tf("illness.still_passes_in", &[("time", &left)])
+        };
+        format!("{line} {passes}")
     }
 
     /// The share of a drink's water a body keeps: all of it while well, and while an illness
@@ -402,7 +387,7 @@ impl Illnesses {
         self.on(effects)
             .map(|i| {
                 let name = registry.and_then(|r| r.get(&i.effect)).map_or(i.effect.as_str(), |d| d.name.as_str());
-                format!("For {name}: {}", i.helps_words())
+                words::tf("illness.for_name", &[("name", &name), ("help", &i.helps_words())])
             })
             .collect()
     }
@@ -424,21 +409,21 @@ impl Illnesses {
 pub fn duration_words(s: f32) -> String {
     let hours = (s / 3600.0).round().max(1.0);
     if hours >= 36.0 {
-        format!("{:.0} days", (hours / 24.0).round())
+        words::tn("your_home.span_days", (hours / 24.0).round() as i64, &[])
     } else if hours >= 20.0 {
-        "a day".to_string()
+        words::t("time_words.a_day").to_string()
     } else if hours >= 2.0 {
-        format!("{hours:.0} hours")
+        words::tn("your_home.span_hours", hours as i64, &[])
     } else {
-        "an hour".to_string()
+        words::t("time_words.an_hour").to_string()
     }
 }
 
 /// The illness data as shipped (disk first, like the food system's copy), for the Settings
 /// hint, which has no DataStore.
 fn shipped() -> &'static (Illnesses, Option<StatusEffectRegistry>) {
-    static SHIPPED: std::sync::OnceLock<(Illnesses, Option<StatusEffectRegistry>)> = std::sync::OnceLock::new();
-    SHIPPED.get_or_init(|| hint_data(&humanity_core::storage::data_dir()))
+    static SHIPPED: humanity_core::data_words::PerLanguage<(Illnesses, Option<StatusEffectRegistry>)> = humanity_core::data_words::PerLanguage::new();
+    SHIPPED.get(|| hint_data(&humanity_core::storage::data_dir()))
 }
 
 /// The illnesses and the status effects as the game loads them, by the rule every registry
@@ -461,7 +446,7 @@ pub fn mode_hint() -> String {
 /// The hint's words, from the data `hint_data` loaded.
 fn hint_text((ill, effects): &(Illnesses, Option<StatusEffectRegistry>)) -> String {
     let Some(i) = ill.illnesses.first() else {
-        return "No illness data is loaded, so illnesses take no water in either mode.".to_string();
+        return words::t("illness.hint_no_data").to_string();
     };
     let def = effects.as_ref().and_then(|r| r.get(&i.effect));
     let name = def.map_or(i.effect.as_str(), |d| d.name.as_str());
@@ -470,16 +455,16 @@ fn hint_text((ill, effects): &(Illnesses, Option<StatusEffectRegistry>)) -> Stri
     // What a resting body loses a day anyway, from the food system's own clock.
     use crate::food::{HYDRATION_DECAY_PER_SEC, HYDRATION_PER_LITRE};
     let daily_l = HYDRATION_DECAY_PER_SEC * DAY_S / HYDRATION_PER_LITRE;
-    format!(
-        "Illness from spoiled or raw food ({name}). Vomiting and diarrhoea take water out of you \
-         until it passes on its own: drink while it lasts and it does no harm, go without and \
-         you dry out. Realistic: it lasts about {} and takes {:.1} L of water a day on top of \
-         the {daily_l:.1} L a body needs anyway. Forgiving: about {} and {:.2} L a day. Oral \
-         rehydration solution puts back the most; antibiotics do not help it.",
-        duration_words(course),
-        i.water_l_per_day,
-        duration_words(course * cs),
-        i.water_l_per_day * ws,
+    words::tf(
+        "illness.hint",
+        &[
+            ("name", &name),
+            ("long", &duration_words(course)),
+            ("litres", &format!("{:.1}", i.water_l_per_day)),
+            ("daily", &format!("{daily_l:.1}")),
+            ("short", &duration_words(course * cs)),
+            ("few_litres", &format!("{:.2}", i.water_l_per_day * ws)),
+        ],
     )
 }
 

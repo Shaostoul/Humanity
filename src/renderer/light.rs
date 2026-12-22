@@ -1,6 +1,6 @@
 //! Light TYPES registry (v0.571): the data-driven catalog of placeable lights, loaded from
 //! `data/lighting/light_types.ron`. Mirrors the `wall_materials` / `lock_types` pattern
-//! (`include_str!` + `OnceLock` + lookup-by-id). Pure serde/data -- no GPU types -- so it parses
+//! (`include_str!` + `PerLanguage` + lookup-by-id). Pure serde/data -- no GPU types -- so it parses
 //! everywhere.
 //!
 //! The renderer's PBR shader evaluates up to 8 lights (pos + colour + intensity + range), plus a
@@ -60,10 +60,10 @@ pub struct LightType {
 
 /// The light catalog, parsed once from the embedded RON.
 pub fn light_types() -> &'static [LightType] {
-    static REG: std::sync::OnceLock<Vec<LightType>> = std::sync::OnceLock::new();
-    REG.get_or_init(|| {
+    static REG: humanity_core::data_words::PerLanguage<Vec<LightType>> = humanity_core::data_words::PerLanguage::new();
+    REG.get(|| {
         const SRC: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/lighting/light_types.ron"));
-        match ron::from_str::<Vec<LightType>>(SRC) {
+        match ron::from_str::<Vec<LightType>>(&humanity_core::data_words::text("lighting/light_types.ron", SRC)) {
             Ok(v) => v,
             Err(e) => {
                 log::error!("light_types.ron parse error: {e}");
@@ -265,6 +265,40 @@ pub fn gpu_packed_with_slabs(l: &RoomLight, first: u32, count: u32, plane: f32) 
     ]
 }
 
+/// THE LAMPS' REACH (2026-12-22): one box round every light's range, so the shader's light loop is
+/// skipped whole for a fragment no lamp can touch. Rows for `CameraUniforms::lamp_reach`: row 0 =
+/// the box's centre, w = 1 while it holds; row 1 = its half size. Each light already adds exactly
+/// nothing at its range or past it (the loop's own reject), so leaving the loop out there changes no
+/// pixel; it saves asking up to 256 lamps for each pixel of the world ship, 25 of a 36 ms frame
+/// looking up from the home. A line light reaches from both its ends. Zeros (never skip) with no
+/// light, or when a light's place or range is not a finite number.
+pub fn reach_rows(lights: &[RoomLight]) -> [[f32; 4]; 2] {
+    const NEVER_SKIP: [[f32; 4]; 2] = [[0.0; 4]; 2];
+    let (mut lo, mut hi) = (Vec3::INFINITY, Vec3::NEG_INFINITY);
+    for l in lights {
+        if !(l.pos.is_finite() && l.range.is_finite()) {
+            return NEVER_SKIP;
+        }
+        let r = Vec3::splat(l.range.max(0.0));
+        lo = lo.min(l.pos - r);
+        hi = hi.max(l.pos + r);
+        if l.cos_outer < -1.5 {
+            if !l.dir.is_finite() {
+                return NEVER_SKIP;
+            }
+            lo = lo.min(l.dir - r);
+            hi = hi.max(l.dir + r);
+        }
+    }
+    if lights.is_empty() {
+        return NEVER_SKIP;
+    }
+    let (c, h) = ((lo + hi) * 0.5, (hi - lo) * 0.5);
+    // Rounding: a centimetre, and a few parts in a million of how far the box is from the origin.
+    let h = h + Vec3::splat(0.01) + (c.abs() + h) * 4e-6;
+    [[c.x, c.y, c.z, 1.0], [h.x, h.y, h.z, 0.0]]
+}
+
 /// The point on segment `a`..`b` closest to `fragment` (v0.786) -- the LINE
 /// light's representative emission point. Pure-Rust mirror of the WGSL clamp
 /// in `pbr_simple.wgsl`'s light loop, kept in lockstep so it is unit-testable
@@ -409,6 +443,43 @@ mod tests {
         assert!(l.cos_outer < -1.5 && l.cos_outer > -2.5);
         // And spot cone math must SKIP it (sentinel is not a real cone).
         assert_eq!(spot_cone_attenuation(Vec3::X, Vec3::X, l.cos_inner, l.cos_outer), 1.0);
+    }
+
+    /// The lamps' box (`reach_rows`) holds every point any light reaches, a line light's far end
+    /// too: outside it the shader leaves the light loop out, so a light it cut would lose its pool.
+    #[test]
+    fn the_lamps_reach_holds_every_point_a_light_touches() {
+        let lights = [
+            RoomLight::point(Vec3::new(3.0, 2.5, -8.0), [1.0; 3], 5.0, 6.0),
+            RoomLight::line(Vec3::new(-4.0, 2.0, 1.0), Vec3::new(-24.0, 2.0, 9.0), [1.0; 3], 5.0, 4.0),
+            RoomLight::spot(Vec3::new(900.0, 3.0, 2.0), [1.0; 3], 5.0, 9.0, Vec3::NEG_Y, 20.0, 30.0),
+        ];
+        let inside = |rows: [[f32; 4]; 2], p: Vec3| {
+            let (c, h) = (Vec3::from_slice(&rows[0][..3]), Vec3::from_slice(&rows[1][..3]));
+            rows[0][3] < 0.5 || (p - c).abs().cmple(h).all()
+        };
+        let rows = reach_rows(&lights);
+        assert_eq!(rows[0][3], 1.0, "three plain lights make a box");
+        for l in &lights {
+            // Just inside the range, all round, from each end the light shines from.
+            let ends: &[Vec3] = if l.cos_outer < -1.5 { &[l.pos, l.dir] } else { &[l.pos] };
+            for &e in ends {
+                for d in [Vec3::X, Vec3::Y, Vec3::Z, Vec3::NEG_X, Vec3::NEG_Y, Vec3::NEG_Z] {
+                    assert!(inside(rows, e + d * l.range * 0.9999), "{e} toward {d} is lit and must not be skipped");
+                }
+            }
+        }
+        // It does skip: the ship's far side, and the floor a street away.
+        assert!(!inside(rows, Vec3::new(0.0, 4500.0, 0.0)));
+        assert!(!inside(rows, Vec3::new(0.0, 0.0, 80.0)));
+        // No light, or one that is not a number: never skip.
+        assert_eq!(reach_rows(&[])[0][3], 0.0);
+        let mut odd = lights;
+        odd[0].range = f32::INFINITY;
+        assert_eq!(reach_rows(&odd)[0][3], 0.0);
+        odd[0].range = 6.0;
+        odd[1].dir.x = f32::NAN;
+        assert_eq!(reach_rows(&odd)[0][3], 0.0);
     }
 
     /// Strip path tessellation (v0.781, subdivision steps v0.792): 0 = points

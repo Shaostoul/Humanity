@@ -202,7 +202,18 @@ fn build_font_definitions() -> egui::FontDefinitions {
         fonts.families.entry(family).or_default().push("OpenMojiBlack".to_owned());
     }
 
-    // ── 3. One family per CJK language, each a copy of Proportional ──
+    // ── 3. Full-width marks belong to the Chinese, Japanese and Korean fonts ──
+    // egui's icon font also draws the full-width letters, digits and some marks （）！？ (and two Han
+    // characters), narrow and heavy, and comes before the font that draws the characters round
+    // them: every bracket in a Chinese line looked like a stray icon (seen 2026-12-22). They are
+    // taken out of its character map, so they are asked of the providers like the rest.
+    if let Some(icons) = fonts.font_data.get_mut("emoji-icon-font") {
+        let mut bytes = icons.bytes().to_vec();
+        hide_cjk_forms(&mut bytes);
+        *icons = std::sync::Arc::new(egui::FontData { font: std::sync::Arc::new(bytes), ..(**icons).clone() });
+    }
+
+    // ── 4. One family per CJK language, each a copy of Proportional ──
     // Text known to be Japanese, Korean or one form of Chinese is laid out in that language's
     // family, and the providers draw its Han characters in that language's design: the bundled
     // collection's face for the language (bundled.rs), or the computer's font for it (system.rs).
@@ -213,6 +224,33 @@ fn build_font_definitions() -> egui::FontDefinitions {
     }
 
     fonts
+}
+
+/// Take the Han characters and the full-width forms out of a font's character map: the groups of its
+/// 32-bit map (OpenType `cmap` format 12, sorted by character, the one skrifa reads) that hold them
+/// are closed up. A font laid out any other way is left as it is.
+fn hide_cjk_forms(font: &mut [u8]) {
+    let be16 = |b: &[u8], at: usize| b.get(at..at + 2).map(|s| u16::from_be_bytes([s[0], s[1]]) as usize);
+    let be32 = |b: &[u8], at: usize| b.get(at..at + 4).map(|s| u32::from_be_bytes([s[0], s[1], s[2], s[3]]) as usize);
+    let map_of = |b: &[u8]| -> Option<usize> {
+        let cmap = (0..be16(b, 4)?).map(|i| 12 + i * 16).find(|&at| b.get(at..at + 4) == Some(b"cmap".as_slice()))?;
+        let cmap = be32(b, cmap + 8)?;
+        (0..be16(b, cmap + 2)?).filter_map(|i| Some(cmap + be32(b, cmap + 8 + i * 8)?)).find(|&at| be16(b, at) == Some(12))
+    };
+    let Some(map) = map_of(font) else { return };
+    let Some(groups) = be32(font, map + 12).filter(|n| map + 16 + n * 12 <= font.len()) else { return };
+    let mut kept = 0;
+    for i in 0..groups {
+        let from = map + 16 + i * 12;
+        let first = be32(font, from).unwrap_or(0);
+        if matches!(first, 0x4E00..=0x9FFF | 0xFF00..=0xFFEF) {
+            continue;
+        }
+        font.copy_within(from..from + 12, map + 16 + kept * 12);
+        kept += 1;
+    }
+    font[map + 4..map + 8].copy_from_slice(&((16 + kept * 12) as u32).to_be_bytes());
+    font[map + 12..map + 16].copy_from_slice(&(kept as u32).to_be_bytes());
 }
 
 /// The font family to draw a message in, so its Chinese characters come in the style of its own

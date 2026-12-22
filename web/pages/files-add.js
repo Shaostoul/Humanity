@@ -29,7 +29,7 @@
   // The rest of the page's words, by key too, English where no words are loaded (files-edit.js).
   const { words: wordsOf, wordsN } = typeof module === 'object' && module && module.exports ? require('./files-edit.js') : root.FilesEdit;
   /** One sentence after another, either of them possibly empty. */
-  const both = (first, second) => (first && second ? wordsOf('files.web.two_sentences', { first, second }) : first || second || '');
+  const both = (first, second) => (first && second ? wordsOf('common.two_sentences', { first, second }) : first || second || '');
 
   // ── "Also post in chat" (the operator, 2026-10-17; the desktop's files/add.rs draw_post_row,
   // post_choices, post_text and post_published, in its words) ──
@@ -189,7 +189,7 @@
       if (f.protectedOn) {
         kids.push(h('p', { id: 'files-form-protected', className: 'files-hint', text: W.protectedLine }));
       } else {
-        const box = h('input', { type: 'checkbox', id: 'files-form-remove-details', checked: f.remove !== false, disabled: !!f.up });
+        const box = h('input', { type: 'checkbox', className: 'hos-check', id: 'files-form-remove-details', checked: f.remove !== false, disabled: !!f.up });
         box.addEventListener('change', () => {
           if (f.up) return;
           f.remove = !!box.checked;
@@ -339,13 +339,13 @@
         return;
       }
       const on = !!f.postOn;
-      const tick = h('input', { type: 'checkbox', id: 'files-form-post-on', checked: on });
+      const tick = h('input', { type: 'checkbox', className: 'hos-check', id: 'files-form-post-on', checked: on });
       tick.addEventListener('change', () => { f.postOn = !!tick.checked; renderPostRow(f); });
-      const select = h('select', { id: 'files-form-post-to', className: 'files-select', disabled: !on, attrs: { 'aria-label': wordsOf('files.web.add.channel') } },
+      const select = h('select', { id: 'files-form-post-to', className: 'hos-text files-select', disabled: !on, attrs: { 'aria-label': wordsOf('files.web.add.channel') } },
         choices.map((c) => h('option', { value: c.id, text: c.words, selected: c.id === f.postTo })));
       select.addEventListener('change', () => { f.postTo = select.value; renderPostRow(f); });
       const star = h('button', {
-        type: 'button', id: 'files-form-post-favorite', className: 'files-btn files-btn-small', disabled: !on,
+        type: 'button', id: 'files-form-post-favorite', className: 'hos-button secondary sm', disabled: !on,
         title: POST_WORDS.favoriteTip, text: fav ? POST_WORDS.removeFavorite : POST_WORDS.addFavorite,
       });
       star.addEventListener('click', () => {
@@ -531,7 +531,7 @@
       if (!f) {
         // Files handed to the upload window while this page signs in: named, with why they wait.
         if (st.pending) {
-          els.form.appendChild(h('div', { id: 'files-form-pending', className: 'files-panel files-form' }, [h('h2', { text: wordsOf('files.page.add') })]
+          els.form.appendChild(h('div', { id: 'files-form-pending', className: 'hos-card files-panel files-form' }, [h('h2', { text: wordsOf('files.page.add') })]
             .concat(st.pending.files.map((x) => fileLine(x.name, x.size, 'files-form-file')))
             .concat([h('p', { className: 'files-hint', text: FILES_WORDS.signingIn })])));
         }
@@ -560,17 +560,17 @@
       if (f.stop) {
         kids.push(h('p', { id: 'files-form-stop', className: 'files-warn', text: f.stop }));
         kids.push(f.actionsEl);
-        f.panel = h('div', { className: 'files-panel files-form' }, kids);
+        f.panel = h('div', { className: 'hos-card files-panel files-form' }, kids);
         els.form.appendChild(f.panel);
         renderFormActions(f);
         return;
       }
       const aboutParts = [];
       const whoParts = [];
-      const title = h('input', { type: 'text', id: 'files-form-title', className: 'files-input', maxLength: 120, value: f.title || '' });
-      const category = h('select', { id: 'files-form-category', className: 'files-select' },
+      const title = h('input', { type: 'text', id: 'files-form-title', className: 'hos-text files-input', maxLength: 120, value: f.title || '' });
+      const category = h('select', { id: 'files-form-category', className: 'hos-text files-select' },
         st.categories.map((c) => h('option', { value: String(c.id), text: c.name, selected: String(f.category || '') === String(c.id) })));
-      const description = h('textarea', { id: 'files-form-description', className: 'files-input', maxLength: 2000, rows: 3, value: f.description || '' });
+      const description = h('textarea', { id: 'files-form-description', className: 'hos-text files-input', maxLength: 2000, rows: 3, value: f.description || '' });
       // What is typed is kept as it is typed, so drawing the form again loses nothing, and an
       // upload publishes with what its form says when its file is up.
       title.addEventListener('input', () => { f.title = title.value; });
@@ -583,7 +583,7 @@
       if (st.labels.length) {
         const box = h('fieldset', { className: 'files-field files-labels', id: 'files-form-labels' }, [h('legend', { text: wordsOf('files.web.add.labels_legend') })]);
         for (const l of st.labels) {
-          const tick = h('input', { type: 'checkbox', value: l.id, dataset: { label: l.id }, checked: !!(f.labels && f.labels.includes(l.id)) });
+          const tick = h('input', { type: 'checkbox', className: 'hos-check', value: l.id, dataset: { label: l.id }, checked: !!(f.labels && f.labels.includes(l.id)) });
           tick.addEventListener('change', () => { f.labels = f.ticks.filter((t) => t.checked).map((t) => t.value); });
           f.ticks.push(tick);
           box.appendChild(h('label', { className: 'files-check', title: l.desc || '' }, [tick, ' ' + l.label]));
@@ -601,8 +601,8 @@
         whoParts.push(h('p', { id: 'files-form-members-only', className: 'files-hint', text: FILES_WORDS.serverMembersOnly }));
       } else {
         const group = 'files-form-visibility-' + f.formId;
-        const pub = h('input', { type: 'radio', name: group, value: 'public', id: 'files-form-vis-public', checked: f.visibility !== 'members' });
-        const mem = h('input', { type: 'radio', name: group, value: 'members', id: 'files-form-vis-members', checked: f.visibility === 'members' });
+        const pub = h('input', { type: 'radio', className: 'hos-radio', name: group, value: 'public', id: 'files-form-vis-public', checked: f.visibility !== 'members' });
+        const mem = h('input', { type: 'radio', className: 'hos-radio', name: group, value: 'members', id: 'files-form-vis-members', checked: f.visibility === 'members' });
         f.visibilityEls = { pub, mem };
         const picked = () => { f.visibility = mem.checked ? 'members' : 'public'; if (f.licencePicker) f.licencePicker.refresh(); };
         pub.addEventListener('change', picked);
@@ -629,7 +629,7 @@
       kids.push(ED.tintSection(h, 'red', ED.WORDS.aboutIt, aboutParts), ED.tintSection(h, 'green', ED.WORDS.whoCanSeeIt, whoParts));
       f.inputs = { title, category, description };
       kids.push(f.actionsEl);
-      f.panel = h('div', { className: 'files-panel files-form' }, kids);
+      f.panel = h('div', { className: 'hos-card files-panel files-form' }, kids);
       els.form.appendChild(f.panel);
       renderPostRow(f);
       renderFormActions(f);
@@ -681,7 +681,7 @@
       const listed = !!f.n;
       const button = (action, text, onClick, cls) => h('button', {
         type: 'button', id: listed ? undefined : 'files-form-' + action, dataset: listed ? { uploadAction: action } : undefined,
-        className: 'files-btn' + (cls ? ' ' + cls : ''), text, on: { click: onClick },
+        className: 'hos-button ' + (cls || 'secondary'), text, on: { click: onClick },
       });
       if (f.stop) {
         box.appendChild(h('div', { className: 'files-form-buttons' }, [button('cancel', wordsOf('common.close'), cancelForm)]));
@@ -692,9 +692,9 @@
       if (u) {
         const s = u.state;
         const pct = s.size > 0 ? Math.min(100, Math.round((s.offset / s.size) * 1000) / 10) : 0;
-        const fill = h('div', { className: 'files-meter-fill' });
+        const fill = h('div');
         fill.style.width = pct + '%';
-        box.appendChild(h('div', { className: 'files-meter', dataset: { uploadBar: f.n }, attrs: { role: 'progressbar', 'aria-valuemin': 0, 'aria-valuemax': 100, 'aria-valuenow': pct, 'aria-label': wordsOf('files.web.add.upload_of', { name: f.name }) } }, [fill]));
+        box.appendChild(h('div', { className: 'hos-progress', dataset: { uploadBar: f.n }, attrs: { role: 'progressbar', 'aria-valuemin': 0, 'aria-valuemax': 100, 'aria-valuenow': pct, 'aria-label': wordsOf('files.web.add.upload_of', { name: f.name }) } }, [fill]));
         const warn = s.phase === 'allowance' || s.phase === 'no_room' || s.phase === 'failed' || s.phase === 'server_error';
         box.appendChild(h('p', { dataset: { uploadWords: f.n }, className: warn ? 'files-warn' : 'files-hint', text: uploadWords(u) }));
         // The server could not clean it, and its question is open (askAfterServer): the window
@@ -706,9 +706,9 @@
           // Pause stops it in every phase: the request on its way and every wait.
           buttons.push(button('pause', wordsOf('files.uploading.pause'), () => u.pause()));
         } else if (p === 'paused') {
-          buttons.push(button('resume', wordsOf('files.uploading.resume'), () => u.resume(), 'files-btn-primary'));
+          buttons.push(button('resume', wordsOf('files.uploading.resume'), () => u.resume(), 'primary'));
         } else if (p === 'no_room' || p === 'server_error') {
-          buttons.push(button('retry', wordsOf('files.uploading.retry'), () => u.resume(), 'files-btn-primary'));
+          buttons.push(button('retry', wordsOf('files.uploading.retry'), () => u.resume(), 'primary'));
         }
         if (p === 'failed') {
           // Close ends it on the server too: nothing is left holding part of the person's share.
@@ -734,7 +734,7 @@
       // answers in place of Upload and Cancel, "Don't send" first and holding the focus (it closes
       // the form, nothing sent); "Send anyway" uploads the file exactly as picked, signed.
       if (!listed && f.mode === 'add' && !f.uploadedName && !f.busy && !f.checking && sendingOf(f).ask && typeof cleaner.keepAnswers === 'function') {
-        const a = cleaner.keepAnswers(doc, { no: 'files-btn', yes: 'files-btn files-btn-primary' });
+        const a = cleaner.keepAnswers(doc, { no: 'hos-button secondary', yes: 'hos-button primary' });
         a.no.id = 'files-form-dont-send';
         a.yes.id = 'files-form-send-anyway';
         a.no.addEventListener('click', () => {
@@ -757,7 +757,7 @@
       const rgb = !goOff && f.mode === 'add' && !f.attach && !f.uploadedName;
       const go = h('button', {
         type: 'button', id: listed ? undefined : 'files-form-go', dataset: listed ? { uploadAction: 'go' } : undefined,
-        className: 'files-btn files-btn-primary' + (rgb ? ' files-btn-rgb' : ''), disabled: goOff,
+        className: 'hos-button primary' + (rgb ? ' files-btn-rgb' : ''), disabled: goOff,
         text: f.checking ? wordsOf('files.web.add.working_out_share') : f.busy ? wordsOf('files.web.add.working') : f.attach ? wordsOf('files.uploading.add_to_item') : put || f.uploadedName ? wordsOf('files.add.title_put') : wordsOf('files.add.submit_upload'),
       });
       go.addEventListener('click', () => {
@@ -816,7 +816,7 @@
         if (stop) return stop;
       }
       f.actionsEl = h('div', { className: 'files-form-actions' });
-      f.panel = h('div', { className: 'files-panel files-form' }, [h('h2', { text: f.heading }), f.actionsEl]);
+      f.panel = h('div', { className: 'hos-card files-panel files-form' }, [h('h2', { text: f.heading }), f.actionsEl]);
       startUpload(f);
       return '';
     }

@@ -4,13 +4,14 @@
 //! The GUI side closes the connection and remembers the server for this identity
 //! (gui/connections.rs); here the config is saved, so a restart does not dial that server
 //! either, and the game leaves the shared world with the sentence that says how to come back
-//! (`home_plot::ERASED`, the Chat page's Connect), or, when the erase did not finish on the
-//! server, how to finish it (`ERASE_UNFINISHED_NOTE`). An erase made while the game stood in
+//! (`home_plot::erased`, the Chat page's Connect), or, when the erase did not finish on the
+//! server, how to finish it (`erase_unfinished_note`). An erase made while the game stood in
 //! the world already got `game_join_denied` (relay/handlers/home_plots.rs
-//! `leave_world_for_erase`), which refused the shared world with `ERASED`; one made before
+//! `leave_world_for_erase`), which refused the shared world with `erased`; one made before
 //! Enter World got nothing, so Enter World joined and claimed a plot under the erased key. Both
 //! now end the same way: no connection, so no join, until the person presses Connect.
 
+use humanity_core::i18n;
 use crate::engine::home_plot;
 use crate::engine::state::EngineState;
 use crate::gui::EraseOutcome;
@@ -37,7 +38,9 @@ pub(crate) fn on_active_server(state: &mut EngineState, frame: &serde_json::Valu
 /// What the game says under the HUD when a server ADMIN erased this identity's data there (10i,
 /// the relay's `account_erased` with `by_admin: true`): 10i's words, so the person is not told
 /// they erased it themselves, then the way back, as the self-erase's sentence gives it.
-pub(crate) const ERASED_BY_ADMIN_HUD: &str = "A server admin erased your data from this server. Local data on your own devices is untouched. Out of the shared world: to come back, open Chat and press Connect, which signs you up again as a new account.";
+pub(crate) fn erased_by_admin_hud() -> &'static str {
+    i18n::t("chat.erased.by_admin_hud")
+}
 
 /// The sentence the game leaves the shared world with after an erase, or None when it already
 /// shows that very sentence (an erase made in the world got the relay's `game_join_denied`
@@ -47,9 +50,9 @@ pub(crate) const ERASED_BY_ADMIN_HUD: &str = "A server admin erased your data fr
 /// sentence under the HUD. Pure.
 pub(crate) fn erase_refusal(outcome: EraseOutcome, showing: Option<&str>) -> Option<&'static str> {
     let sentence = match outcome {
-        EraseOutcome::Erased => home_plot::ERASED,
-        EraseOutcome::Unfinished => crate::gui::ERASE_UNFINISHED_NOTE,
-        EraseOutcome::ErasedByAdmin => ERASED_BY_ADMIN_HUD,
+        EraseOutcome::Erased => home_plot::erased(),
+        EraseOutcome::Unfinished => crate::gui::erase_unfinished_note(),
+        EraseOutcome::ErasedByAdmin => erased_by_admin_hud(),
     };
     (showing != Some(sentence)).then_some(sentence)
 }
@@ -67,10 +70,10 @@ mod tests {
     /// "assertion `left == right` failed: a stale refusal stayed under the HUD / left: None".
     #[test]
     fn an_erase_replaces_any_other_refusal_and_says_its_sentence_once() {
-        let erased = Some(home_plot::ERASED);
-        let unfinished = Some(crate::gui::ERASE_UNFINISHED_NOTE);
-        assert_eq!(erase_refusal(EraseOutcome::Erased, Some(home_plot::SHIP_MISMATCH)), erased, "a stale refusal stayed under the HUD");
-        assert_eq!(erase_refusal(EraseOutcome::Erased, Some(home_plot::OWN_SHIP)), erased);
+        let erased = Some(home_plot::erased());
+        let unfinished = Some(crate::gui::erase_unfinished_note());
+        assert_eq!(erase_refusal(EraseOutcome::Erased, Some(home_plot::ship_mismatch())), erased, "a stale refusal stayed under the HUD");
+        assert_eq!(erase_refusal(EraseOutcome::Erased, Some(home_plot::own_ship())), erased);
         assert_eq!(erase_refusal(EraseOutcome::Erased, None), erased, "an erase before Enter World says it too");
         assert_eq!(erase_refusal(EraseOutcome::Erased, erased), None, "said twice after the relay's own refusal");
         assert_eq!(erase_refusal(EraseOutcome::Unfinished, erased), unfinished, "an unfinished erase kept the sign-up promise");
@@ -92,13 +95,13 @@ mod tests {
             }
             EraseOutcome::from_receipt(&f)
         };
-        let said = erase_refusal(frame(Some(true)), Some(home_plot::ERASED));
-        assert_eq!(said, Some(ERASED_BY_ADMIN_HUD), "an admin's erase left the self-erase's words under the HUD");
-        assert!(ERASED_BY_ADMIN_HUD.starts_with(crate::gui::ERASED_BY_ADMIN_NOTE));
-        assert!(ERASED_BY_ADMIN_HUD.contains("Chat") && ERASED_BY_ADMIN_HUD.contains("Connect") && ERASED_BY_ADMIN_HUD.contains("signs you up again"));
-        assert_eq!(erase_refusal(frame(Some(true)), Some(ERASED_BY_ADMIN_HUD)), None, "said twice");
-        assert_eq!(erase_refusal(frame(Some(false)), None), Some(home_plot::ERASED), "a self-erase lost its words");
-        assert_eq!(erase_refusal(frame(None), None), Some(home_plot::ERASED), "a self-erase lost its words");
+        let said = erase_refusal(frame(Some(true)), Some(home_plot::erased()));
+        assert_eq!(said, Some(erased_by_admin_hud()), "an admin's erase left the self-erase's words under the HUD");
+        assert!(erased_by_admin_hud().starts_with(crate::gui::erased_by_admin_note()));
+        assert!(erased_by_admin_hud().contains("Chat") && erased_by_admin_hud().contains("Connect") && erased_by_admin_hud().contains("signs you up again"));
+        assert_eq!(erase_refusal(frame(Some(true)), Some(erased_by_admin_hud())), None, "said twice");
+        assert_eq!(erase_refusal(frame(Some(false)), None), Some(home_plot::erased()), "a self-erase lost its words");
+        assert_eq!(erase_refusal(frame(None), None), Some(home_plot::erased()), "a self-erase lost its words");
     }
 
     /// The active socket hands the relay's `account_erased` here. The handler takes the whole

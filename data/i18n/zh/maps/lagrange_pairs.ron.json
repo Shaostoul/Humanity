@@ -1,0 +1,22 @@
+{
+  "words": {
+    "label/Sun-Earth": "日地",
+    "notable/SOHO solar observatory": "太阳和日球层探测器（SOHO）",
+    "notable/JWST + Gaia + Euclid + Planck": "韦布空间望远镜（JWST）+ 盖亚（Gaia）+ 欧几里得（Euclid）+ 普朗克（Planck）",
+    "notable/Trojan asteroid 2010 TK7": "特洛伊小行星 2010 TK7",
+    "label/Earth-Moon": "地月",
+    "notable/Future lunar gateway candidate": "未来“门户”（Gateway）月球空间站的候选位置",
+    "notable/Lunar far-side relay (Queqiao)": "月球背面的中继卫星（鹊桥）",
+    "label/Sun-Mars": "日火",
+    "notable/Eureka Trojan asteroid": "特洛伊小行星尤里卡（Eureka）",
+    "label/Sun-Jupiter": "日木",
+    "notable/Greek Trojan asteroids (~10,000 known)": "希腊群特洛伊小行星（已知约 10,000 颗）",
+    "notable/Trojan asteroids (Patroclus, Hektor)": "特洛伊小行星：帕特洛克罗斯（Patroclus）、赫克托耳（Hektor）",
+    "label/Sun-Saturn": "日土",
+    "points/Between the two bodies, unstable, needs station-keeping. Good for solar wind observatories looking 'between' the parent and child.": "在两个天体之间，不稳定，需要位置保持。适合放太阳风观测台，观测主天体与较小天体“之间”的空间。",
+    "points/Past the child along the parent-child line, unstable but a low-station-keeping shadow zone. Telescope heaven.": "在两个天体的连线上、较小天体的外侧；不稳定，但位置保持的消耗很小，又处在阴影区。望远镜的天堂。",
+    "points/On the opposite side of the parent from the child, too far + occluded to be very useful.": "在主天体的另一侧，与较小天体正相对；太远又被挡住，用处不大。",
+    "points/60° ahead of the child in its orbit, stable for μ < 0.0385. Trojan asteroids accumulate here.": "在较小天体的轨道上，领先它 60°，μ < 0.0385 时稳定。特洛伊小行星聚集在这里。",
+    "points/60° behind the child in its orbit, stable for μ < 0.0385. Mirror of L4.": "在较小天体的轨道上，落后它 60°，μ < 0.0385 时稳定。与 L4 互为镜像。"
+  }
+}

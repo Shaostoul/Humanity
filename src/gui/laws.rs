@@ -8,7 +8,7 @@
 //! set, not millions of statutes. Data-driven: add jurisdictions + rules to the
 //! JSON and the app picks them up. See `docs/design/laws.md`.
 
-use std::sync::OnceLock;
+use humanity_core::data_words::PerLanguage;
 
 /// One jurisdiction node. `parent` is None only for the root (Humanity).
 #[derive(Debug, Clone, serde::Deserialize)]
@@ -108,7 +108,7 @@ struct LawsFile {
     rules: Vec<Rule>,
 }
 
-static LAWS: OnceLock<Laws> = OnceLock::new();
+static LAWS: PerLanguage<Laws> = PerLanguage::new();
 
 pub struct Laws {
     pub disclaimer: String,
@@ -175,16 +175,16 @@ impl Laws {
 /// Load + cache the laws data. Missing/malformed file yields an empty set
 /// (the page shows a friendly note) so the app still works.
 pub fn install() -> &'static Laws {
-    LAWS.get_or_init(|| {
+    LAWS.get(|| {
         let path = humanity_core::storage::data_dir().join("laws").join("laws.json");
-        let bytes = match std::fs::read(&path) {
-            Ok(b) => b,
+        let text = match std::fs::read_to_string(&path) {
+            Ok(t) => humanity_core::data_words::text("laws/laws.json", t),
             Err(e) => {
                 log::warn!("Laws not loaded ({}): {}", path.display(), e);
                 return Laws { disclaimer: String::new(), jurisdictions: Vec::new(), categories: Vec::new(), rules: Vec::new() };
             }
         };
-        let parsed: LawsFile = match serde_json::from_slice(&bytes) {
+        let parsed: LawsFile = match serde_json::from_str(&text) {
             Ok(p) => p,
             Err(e) => {
                 log::warn!("Laws parse failed: {e}");
@@ -244,7 +244,7 @@ mod tests {
     #[test]
     fn shipped_dangerous_topics_are_all_classified() {
         // Read the shipped file directly rather than through install(), which
-        // caches in a OnceLock and resolves data_dir() at runtime.
+        // keeps what it read and resolves data_dir() at runtime.
         let path = std::path::Path::new(env!("HUMANITY_REPO_ROOT"))
             .join("data")
             .join("laws")

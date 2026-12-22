@@ -76,6 +76,7 @@ use crate::engine::build_place;
 use crate::engine::state::EngineState;
 use crate::gui::GuiState;
 use humanity_core::hot_reload::data_store::DataStore;
+use humanity_core::i18n;
 use humanity_ship::build_frames::{parse_frame_id, BuildFrame, BuildFrames, FrameKind};
 use humanity_ship::ship_structure::ShipStructure;
 use humanity_systems::construction::shared::{self, msg, Action, FromRelay, OutQueue, Piece, Ranks, Reason, SharedBuildIntent, SharedPiece, Spent, ToRelay};
@@ -127,28 +128,36 @@ pub(crate) struct GateInput<'a> {
 
 /// Why nothing is built in a shared space reaching past its edge: the words after "Placing Wood
 /// Wall: ". Only someone with the ship-editing rank ever hears it (the rank comes first).
-pub(crate) const ZONE_EDGE: &str = "a piece in the ship's shared spaces must stand wholly inside one";
+pub(crate) fn zone_edge() -> &'static str {
+    i18n::t("building.zone_edge")
+}
 
 /// Why nothing is built where no frame is (a corridor, the gap between two plots), for someone
 /// with the ship-editing rank; anyone else hears the plot rule ([`build_place::off_plot_reason`]).
-pub(crate) const NOT_IN_A_CORRIDOR: &str = "nothing is built in the ship's corridors, only on plots and in its shared spaces";
+pub(crate) fn not_in_a_corridor() -> &'static str {
+    i18n::t("building.not_in_a_corridor")
+}
 
 /// Why nothing is built reaching past the edge of a plot this player holds a household permit for
 /// (ship homes 5b, plan 3.8): the words after "Placing Wood Wall: ".
-pub(crate) const PERMIT_PLOT_EDGE: &str = "a piece on someone else's plot must stand wholly on it";
+pub(crate) fn permit_plot_edge() -> &'static str {
+    i18n::t("building.permit_plot_edge")
+}
 
 /// The placing hint's note on a piece kept by the server on a plot this player builds on with a
 /// household permit (ship homes 5b, plan 3.8): "[E] build here (with your household permit, kept
 /// by the server: anyone near sees it)".
-pub(crate) const KEPT_WITH_YOUR_PERMIT: &str = "with your household permit, kept by the server: anyone near sees it";
+pub(crate) fn kept_with_your_permit() -> &'static str {
+    i18n::t("building.kept_with_permit")
+}
 
 /// The placing hint's note on a piece the gate sends to the server in `frame` (`Gate::Shared`):
-/// [`KEPT_WITH_YOUR_PERMIT`] on a plot this game builds on with a household permit, else
-/// `shared::KEPT_BY_THE_SERVER`.
+/// [`kept_with_your_permit`] on a plot this game builds on with a household permit, else
+/// `shared::kept_by_the_server`.
 pub(crate) fn kept_words(frame: &str, household: &crate::net::household::Household) -> &'static str {
     match parse_frame_id(frame) {
-        Some((FrameKind::Plot, plot)) if household.usable.contains(plot) => KEPT_WITH_YOUR_PERMIT,
-        _ => shared::KEPT_BY_THE_SERVER,
+        Some((FrameKind::Plot, plot)) if household.usable.contains(plot) => kept_with_your_permit(),
+        _ => shared::kept_by_the_server(),
     }
 }
 
@@ -167,8 +176,8 @@ pub(crate) fn kept_words(frame: &str, household: &crate::net::household::Househo
 ///     refused with the rank's words;
 ///   - on another plot (ship homes 5b, plan 3.8): with a household permit the relay said works
 ///     this session, to the server (`plot:<id>`) when all of it stands on that plot, else refused
-///     ([`PERMIT_PLOT_EDGE`]); with a permit still being checked, refused for now
-///     (`household::CHECKING_WORDS`); with one that ran out or the relay refused, refused in that
+///     ([`permit_plot_edge`]); with a permit still being checked, refused for now
+///     (`household::checking_words`); with one that ran out or the relay refused, refused in that
 ///     reason's words; with none, refused as someone else's plot (a guest: with no plot of their
 ///     own).
 /// Pure, so every row is tested.
@@ -188,7 +197,7 @@ pub(crate) fn gate(g: &GateInput) -> Gate {
     let Some(ship) = g.ship else { return Gate::Private };
     let frames = BuildFrames::of_ship(ship);
     let Some(frame) = frames.frame_at(g.pose.position) else {
-        return Gate::Refused(if g.ranks.can_edit_ship { NOT_IN_A_CORRIDOR.to_string() } else { build_place::off_plot_reason(guest).to_string() });
+        return Gate::Refused(if g.ranks.can_edit_ship { not_in_a_corridor().to_string() } else { build_place::off_plot_reason(guest).to_string() });
     };
     let local = frame.to_local(g.pose);
     let shareable = g.bp.is_some_and(|b| b.shared);
@@ -209,20 +218,20 @@ pub(crate) fn gate(g: &GateInput) -> Gate {
         FrameKind::Zone if g.ranks.can_edit_ship => {
             return match shared::box_inside_frame(frame, &local) {
                 Ok(()) => Gate::Shared(frame.id.clone()),
-                Err(_) => Gate::Refused(ZONE_EDGE.to_string()),
+                Err(_) => Gate::Refused(zone_edge().to_string()),
             };
         }
         FrameKind::Zone => Why::ShipRank,
         FrameKind::Plot => {
-            use crate::engine::household::{plot_permit, PlotPermit, CHECKING_WORDS};
+            use crate::engine::household::{plot_permit, PlotPermit, checking_words};
             match plot_permit(g.household, g.held, frame.plot_id().unwrap_or(""), g.now_s) {
                 PlotPermit::Usable => {
                     return match shared::box_inside_frame(frame, &local) {
                         Ok(()) => Gate::Shared(frame.id.clone()),
-                        Err(_) => Gate::Refused(PERMIT_PLOT_EDGE.to_string()),
+                        Err(_) => Gate::Refused(permit_plot_edge().to_string()),
                     };
                 }
-                PlotPermit::Checking => return Gate::Refused(CHECKING_WORDS.to_string()),
+                PlotPermit::Checking => return Gate::Refused(checking_words().to_string()),
                 PlotPermit::Refused(why) => return refused(why),
                 PlotPermit::None if guest => Why::Guest,
                 PlotPermit::None => Why::NotYourPlot,
@@ -805,7 +814,7 @@ fn settle_by_list(cx: &mut Ctx, frame: &BuildFrame, pieces: &[Piece]) {
         give_back_taken_down(cx, &u);
     }
     for u in standing {
-        cx.gui.shell.pending_notices.push(format!("{} not taken down: the server never said it came down.", u.name));
+        cx.gui.shell.pending_notices.push(i18n::tf("building.not_taken_down", &[("name", &u.name)]));
     }
 }
 
@@ -835,7 +844,7 @@ fn took_down(cx: &mut Ctx, req_id: u32) {
 fn give_back_taken_down(cx: &mut Ctx, u: &Unbuild) {
     let back = Spent { pack: u.materials.clone(), storage: Vec::new() };
     let got = give_back(cx, &back);
-    cx.gui.shell.pending_notices.push(if got.is_empty() { format!("Took down the {}", u.name) } else { format!("Took down the {}: {got} back", u.name) });
+    cx.gui.shell.pending_notices.push(if got.is_empty() { i18n::tf("building.took_down", &[("name", &u.name)]) } else { i18n::tf("building.took_down_back", &[("name", &u.name), ("items", &got)]) });
 }
 
 /// Someone else took piece `piece_id` down (a `game_unbuilt` carrying no req_id of ours): a
@@ -926,14 +935,14 @@ fn blueprint_name(data: &DataStore, id: &str) -> String {
 
 /// The line for a build the relay never answered.
 fn never_answered(data: &DataStore, blueprint_id: &str) -> String {
-    format!("{} not built: the server never said it kept it.", blueprint_name(data, blueprint_id))
+    i18n::tf("building.never_kept", &[("name", &blueprint_name(data, blueprint_id))])
 }
 
 /// Give back what `intent` took, and say `line` with what came back: "Wood Wall not built: one
 /// already stands there. 6 Wood Plank back."
 fn refund_build(cx: &mut Ctx, intent: &SharedBuildIntent, line: String) {
     let got = give_back(cx, &intent.spent);
-    cx.gui.shell.pending_notices.push(if got.is_empty() { line } else { format!("{line} {got} back.") });
+    cx.gui.shell.pending_notices.push(if got.is_empty() { line } else { i18n::tf("building.given_back", &[("line", &line), ("items", &got)]) });
 }
 
 /// Give back `spent`: the backpack's part through the "Take to backpack" channel (so what no
@@ -971,7 +980,7 @@ fn give_back(cx: &mut Ctx, spent: &Spent) -> String {
             None => total.push((id.clone(), *qty)),
         }
     }
-    total.iter().map(|(id, n)| format!("{n} {}", name_of(id))).collect::<Vec<_>>().join(", ")
+    total.iter().map(|(id, n)| humanity_core::amount::named(id, *n, &name_of(id))).collect::<Vec<_>>().join(i18n::t("common.list_separator"))
 }
 
 // ── Welcome, leaving, the tick ────────────────────────────────────────────

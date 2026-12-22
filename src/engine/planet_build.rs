@@ -46,6 +46,7 @@
 //! on.
 
 use humanity_core::ecs::components::Transform;
+use humanity_core::i18n;
 use crate::engine::state::EngineState;
 use crate::renderer::camera::CameraMode;
 use crate::renderer::RenderObject;
@@ -310,18 +311,18 @@ pub(crate) enum CannotBuild {
 /// words after "Placing X: " in the hint, and after a building ability's name
 /// when its cast finds nowhere to build (BUG-153, `build_place::publish_cast_spot`).
 pub(crate) fn cannot_build_reason(why: CannotBuild) -> &'static str {
-    match why {
-        CannotBuild::NotFirstPerson => "go to first person, on foot, to place it",
-        CannotBuild::Driving => "get out of the vehicle to place it",
-        CannotBuild::OpenSpace => "pieces are built on the ship or on a planet's ground, not in open space",
-        CannotBuild::NotOnGround => "stand on the ground to place it",
-        CannotBuild::OnWater => "pieces cannot be built on water",
-    }
+    i18n::t(match why {
+        CannotBuild::NotFirstPerson => "building.why_not_first_person",
+        CannotBuild::Driving => "building.why_driving",
+        CannotBuild::OpenSpace => "building.why_open_space",
+        CannotBuild::NotOnGround => "building.why_not_on_ground",
+        CannotBuild::OnWater => "building.why_on_water",
+    })
 }
 
 /// The line under the crosshair when a piece in hand cannot be placed.
 pub(crate) fn cannot_build_hint(name: &str, why: CannotBuild) -> String {
-    format!("Placing {name}: {}   [Esc] done", cannot_build_reason(why))
+    i18n::tf("building.refused_here", &[("name", &name), ("why", &cannot_build_reason(why))])
 }
 
 /// Where the piece in hand would be built this frame.

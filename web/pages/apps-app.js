@@ -540,7 +540,7 @@
 
     // The parts that stay for the page's life (the search field keeps its focus and its words).
     const search = el('input', {
-      type: 'search', id: 'apps-search', class: 'apps-search', placeholder: WORDS.searchHint,
+      type: 'search', id: 'apps-search', class: 'apps-search hos-text', placeholder: WORDS.searchHint,
       'aria-label': WORDS.searchHint, autocomplete: 'off', spellcheck: 'false',
     });
     const sortGroup = el('div', { class: 'apps-pills', role: 'group', 'aria-labelledby': 'apps-sort-label' });
@@ -661,17 +661,17 @@
       const url = safeUrl(m.url);
       if (!url) return null;
       return el('a', {
-        class: 'app-btn ' + size, href: url, target: '_blank', rel: 'noopener noreferrer',
+        class: 'app-btn hos-button secondary' + size, href: url, target: '_blank', rel: 'noopener noreferrer',
         title: m.tip, 'aria-label': m.words + ' ' + e.name, 'data-go': e.i, text: m.words,
       });
     }
 
     /** A tool's Open (its page on this website), or "In the desktop app" (a link to /download). */
-    function toolButton(t, size) {
-      if (t.href) {
-        return el('a', { class: 'app-btn primary ' + size, href: t.href, title: WORDS.tipOpen, 'aria-label': WORDS.open + ' ' + t.name, 'data-go': 't' + t.i, text: WORDS.open });
+    function toolButton(tool, size) {
+      if (tool.href) {
+        return el('a', { class: 'app-btn hos-button primary' + size, href: tool.href, title: WORDS.tipOpen, 'aria-label': WORDS.open + ' ' + tool.name, 'data-go': 't' + tool.i, text: WORDS.open });
       }
-      return el('a', { class: 'app-desktop-only', href: DOWNLOAD_URL, title: WORDS.tipDesktopOnly, 'aria-label': t.name + ': ' + WORDS.inDesktopApp, 'data-go': 't' + t.i, text: WORDS.inDesktopApp });
+      return el('a', { class: 'app-desktop-only', href: DOWNLOAD_URL, title: WORDS.tipDesktopOnly, 'aria-label': tool.name + ': ' + WORDS.inDesktopApp, 'data-go': 't' + tool.i, text: WORDS.inDesktopApp });
     }
 
     /** A tile: its cover, a button that opens the details (named by its name, then its line); its
@@ -691,11 +691,11 @@
     }
 
     function entryTile(e) {
-      return tile('e' + e.i, e.name, e.categoryId, metaLine(e), null, entryButton(e, 'small'), entryFact(e));
+      return tile('e' + e.i, e.name, e.categoryId, metaLine(e), null, entryButton(e, ' sm'), entryFact(e));
     }
 
-    function toolTile(t) {
-      return tile('t' + t.i, t.name, t.page, t.line, t.icon, toolButton(t, 'small'), null);
+    function toolTile(tool) {
+      return tile('t' + tool.i, tool.name, tool.page, tool.line, tool.icon, toolButton(tool, ' sm'), null);
     }
 
     function grid(nodes) {
@@ -751,11 +751,11 @@
       if (!order.length) return out.concat(line(say('apps_shelf.no_tool_holds', { search: st.search.trim() }), 'apps-muted'));
       if (st.view.layout === 'list') {
         const rows = order.map((i) => {
-          const t = st.tools[i];
+          const tool = st.tools[i];
           return row('t' + i, [
-            el('td', { class: 'col-act' }, [toolButton(t, 'medium')]),
-            el('td', { class: 'col-name' }, [rowName('t' + i, t.name)]),
-            el('td', { class: 'col-line', text: t.line }),
+            el('td', { class: 'col-act' }, [toolButton(tool, '')]),
+            el('td', { class: 'col-name' }, [rowName('t' + i, tool.name)]),
+            el('td', { class: 'col-line', text: tool.line }),
           ]);
         });
         return out.concat(table(section.words, [[say('things.col_name'), 'col-name'], [say('apps_shelf.what_it_is'), 'col-line']], rows));
@@ -797,7 +797,7 @@
           : [[name, 'col-name', 'name'], [category, 'col-cat', 'category'], [WORDS.website, 'col-web']];
         const rows = order.map((i) => {
           const e = st.entries[i];
-          const cells = [el('td', { class: 'col-act' }, [entryButton(e, 'medium')]), el('td', { class: 'col-name' }, [rowName('e' + i, e.name)]), el('td', { class: 'col-cat', text: e.category })];
+          const cells = [el('td', { class: 'col-act' }, [entryButton(e, '')]), el('td', { class: 'col-name' }, [rowName('e' + i, e.name)]), el('td', { class: 'col-cat', text: e.category })];
           if (programs) cells.push(el('td', { class: 'col-lic', text: e.license }), el('td', { class: 'col-plat', text: platformsWords(e) }), el('td', { class: 'col-size', text: webOnly(e) ? '' : e.size }));
           else cells.push(el('td', { class: 'col-web', text: hostOf(e) }));
           return row('e' + i, cells);
@@ -864,7 +864,7 @@
       ]);
       setVar(banner, '--app-hue', hueOf(seed));
       if (img) setVar(banner.firstChild, '--app-icon', img);
-      const closeBtn = el('button', { type: 'button', class: 'app-close', title: WORDS.tipClose, 'aria-label': WORDS.close + ' ' + name, text: WORDS.close });
+      const closeBtn = el('button', { type: 'button', class: 'app-close hos-button ghost sm', title: WORDS.tipClose, 'aria-label': WORDS.close + ' ' + name, text: WORDS.close });
       closeBtn.addEventListener('click', close);
       return [banner, el('div', { class: 'app-detail-cat' }, [labelSeed ? dot(labelSeed) : null, el('span', { class: 'app-detail-cat-name', text: label }), closeBtn])];
     }
@@ -872,7 +872,7 @@
     function entryDetails(e) {
       const d = detailsOf(e);
       const links = el('div', { class: 'app-links' }, d.links.map((l) => el('a', {
-        class: 'app-btn medium', href: safeUrl(l.url), target: '_blank', rel: 'noopener noreferrer', title: l.tip, 'data-link': l.words, text: l.words,
+        class: 'app-btn hos-button secondary', href: safeUrl(l.url), target: '_blank', rel: 'noopener noreferrer', title: l.tip, 'data-link': l.words, text: l.words,
       })));
       const facts = el('dl', { class: 'app-facts' });
       for (const [label, value] of d.rows) facts.append(el('dt', { text: label }), el('dd', { text: value }));
@@ -886,14 +886,14 @@
       ]);
     }
 
-    function toolDetails(t) {
+    function toolDetails(tool) {
       const tools = sectionOf('tools');
-      return detailsHead(t.name, t.page, t.icon, tools.words, null).concat([
-        el('p', { class: 'app-desc', text: t.line }),
-        el('div', { class: 'app-links' }, [t.href
-          ? el('a', { class: 'app-btn primary large', href: t.href, title: WORDS.tipOpen, 'data-link': WORDS.open, text: WORDS.open })
-          : el('a', { class: 'app-btn large', href: DOWNLOAD_URL, title: WORDS.tipDesktopOnly, 'data-link': WORDS.getDesktopApp, text: WORDS.getDesktopApp })]),
-        el('p', { class: 'app-comes-from', text: t.href ? WORDS.toolOpensHere : WORDS.toolDesktopOnly }),
+      return detailsHead(tool.name, tool.page, tool.icon, tools.words, null).concat([
+        el('p', { class: 'app-desc', text: tool.line }),
+        el('div', { class: 'app-links' }, [tool.href
+          ? el('a', { class: 'app-btn hos-button primary app-large', href: tool.href, title: WORDS.tipOpen, 'data-link': WORDS.open, text: WORDS.open })
+          : el('a', { class: 'app-btn hos-button secondary app-large', href: DOWNLOAD_URL, title: WORDS.tipDesktopOnly, 'data-link': WORDS.getDesktopApp, text: WORDS.getDesktopApp })]),
+        el('p', { class: 'app-comes-from', text: tool.href ? WORDS.toolOpensHere : WORDS.toolDesktopOnly }),
       ]);
     }
 
@@ -964,7 +964,9 @@
         .then((resp) => {
           if (!resp || !resp.ok) throw new Error('HTTP ' + (resp && resp.status));
           return resp.json();
-        });
+        })
+        // In the person's language, where there is a translation (docs/design/words-i18n.md, section 10).
+        .then((json) => (root.i18n && root.i18n.texts ? root.i18n.texts(url.replace('/data/', ''), json) : json));
     }
 
     /** "How this page works" beside the page's title, and its fold after the header's line (at the

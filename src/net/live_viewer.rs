@@ -23,6 +23,8 @@ use std::sync::{Arc, Mutex};
 use std::thread;
 use std::time::Duration;
 
+use humanity_core::i18n;
+
 /// A decoded frame ready to become an egui texture: tightly-packed RGBA8.
 pub struct DecodedFrame {
     pub width: u32,
@@ -167,7 +169,7 @@ fn viewer_thread(ws_url: String, stop: Arc<AtomicBool>, shared: Arc<ViewerShared
     let mut socket = match tungstenite::connect(&ws_url) {
         Ok((s, _)) => s,
         Err(e) => {
-            *shared.status.lock().unwrap() = format!("Could not connect: {e}");
+            *shared.status.lock().unwrap() = i18n::tf("watch.connect_failed", &[("error", &e)]);
             shared.ended.store(EndReason::Connection.as_u8(), Ordering::Relaxed);
             return;
         }
@@ -220,8 +222,8 @@ fn viewer_thread(ws_url: String, stop: Arc<AtomicBool>, shared: Arc<ViewerShared
                         // The relay's error CODE is the reason; the sentence
                         // beside it is only for a human to read.
                         let (reason, words) = match err {
-                            "not live" => (EndReason::NotLive, "This stream is not live right now.".to_string()),
-                            "at capacity" => (EndReason::AtCapacity, "This stream is at viewer capacity.".to_string()),
+                            "not live" => (EndReason::NotLive, i18n::t("watch.not_live").to_string()),
+                            "at capacity" => (EndReason::AtCapacity, i18n::t("watch.at_capacity").to_string()),
                             // An answer we do not have a case for is a
                             // protocol fault, not a healthy "nothing here".
                             other => (EndReason::Connection, other.to_string()),
@@ -234,7 +236,7 @@ fn viewer_thread(ws_url: String, stop: Arc<AtomicBool>, shared: Arc<ViewerShared
             }
             Ok(tungstenite::Message::Close(_)) => {
                 if shared.status.lock().unwrap().is_empty() {
-                    *shared.status.lock().unwrap() = "The stream ended.".to_string();
+                    *shared.status.lock().unwrap() = i18n::t("watch.web.ended").to_string();
                     shared.ended.store(EndReason::Ended.as_u8(), Ordering::Relaxed);
                 }
                 break;
@@ -249,7 +251,7 @@ fn viewer_thread(ws_url: String, stop: Arc<AtomicBool>, shared: Arc<ViewerShared
             }
             Err(e) => {
                 if shared.status.lock().unwrap().is_empty() {
-                    *shared.status.lock().unwrap() = format!("Stream error: {e}");
+                    *shared.status.lock().unwrap() = i18n::tf("watch.stream_error", &[("error", &e)]);
                     shared.ended.store(EndReason::Connection.as_u8(), Ordering::Relaxed);
                 }
                 break;

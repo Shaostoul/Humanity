@@ -466,10 +466,10 @@ fn combo(
 ) {
     widgets::form_row(ui, theme, label, |ui| {
         egui::ComboBox::from_id_salt(id)
-            .selected_text(options.get(*idx).copied().unwrap_or("?").replace('_', " "))
+            .selected_text(options.get(*idx).map_or_else(|| "?".to_string(), |o| crate::gui::names::market(o)))
             .show_ui(ui, |ui| {
                 for (i, opt) in options.iter().enumerate() {
-                    if ui.selectable_label(*idx == i, opt.replace('_', " ")).hint(hint).clicked() {
+                    if ui.selectable_label(*idx == i, crate::gui::names::market(opt)).hint(hint).clicked() {
                         *idx = i;
                     }
                 }
@@ -730,14 +730,14 @@ pub fn draw(
                         .prefs.market_categories
                         .iter()
                         .find(|c| c.id == ps.o_category_id)
-                        .map(|c| c.label.as_str())
+                        .map(|c| c.shown.as_str())
                         .unwrap_or(t("market.select"));
                     egui::ComboBox::from_id_salt("pub_o_cat")
                         .selected_text(selected)
                         .show_ui(ui, |ui| {
                             for c in &state.prefs.market_categories {
                                 if ui
-                                    .selectable_label(ps.o_category_id == c.id, &c.label)
+                                    .selectable_label(ps.o_category_id == c.id, &c.shown)
                                     .on_hover_text(&c.desc)
                                     .clicked()
                                 {
@@ -780,14 +780,14 @@ pub fn draw(
                             )
                             .hint("market.publish.currency_hint");
                         }
-                        let mut unit_opts: Vec<&str> = vec![t("market.publish.no_unit")];
-                        unit_opts.extend(vocab::PRICE_UNITS);
+                        let mut unit_opts: Vec<String> = vec![t("market.publish.no_unit").to_string()];
+                        unit_opts.extend(vocab::PRICE_UNITS.iter().map(|u| crate::gui::names::market(u)));
                         egui::ComboBox::from_id_salt("pub_o_unit")
-                            .selected_text(unit_opts[ps.o_unit_idx].replace('_', " "))
+                            .selected_text(unit_opts[ps.o_unit_idx].as_str())
                             .show_ui(ui, |ui| {
                                 for (i, u) in unit_opts.iter().enumerate() {
                                     if ui
-                                        .selectable_label(ps.o_unit_idx == i, u.replace('_', " "))
+                                        .selectable_label(ps.o_unit_idx == i, u.as_str())
                                         .hint("market.publish.unit_hint")
                                         .clicked()
                                     {
@@ -802,7 +802,7 @@ pub fn draw(
                 widgets::form_row(ui, theme, t("market.publish.fulfillment"), |ui| {
                     ui.vertical(|ui| {
                         for (i, f) in vocab::FULFILLMENT_MODES.iter().enumerate() {
-                            ui.checkbox(&mut ps.o_fulfillment[i], f.replace('_', " "))
+                            ui.checkbox(&mut ps.o_fulfillment[i], crate::gui::names::market(f))
                                 .hint("market.publish.fulfillment_hint");
                         }
                     });

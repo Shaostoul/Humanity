@@ -30,6 +30,7 @@ use serde::Deserialize;
 use crate::persistence::ShipMeals;
 use crate::fluids::FluidTable;
 use crate::inventory::{Inventory, ItemRegistry};
+use crate::words;
 
 /// The ship's stores' file, under data/ (the relay reads the same one).
 pub const STORES_FILE: &str = "food/ship_stores.ron";
@@ -143,9 +144,9 @@ pub fn not_yet_sentence(ready_in_s: f64) -> String {
     let minutes = (ready_in_s.max(0.0) / 60.0).ceil() as u64;
     let (h, m) = (minutes / 60, minutes % 60);
     if h == 0 {
-        format!("Your next crew meal is ready in {m} min.")
+        words::tf("fleet.crew_meal_ready_minutes", &[("m", &m)])
     } else {
-        format!("Your next crew meal is ready in {h} h {m} min.")
+        words::tf("fleet.crew_meal_ready_hours", &[("h", &h), ("m", &m)])
     }
 }
 
@@ -170,13 +171,13 @@ impl Filled {
     pub fn sentence(&self) -> String {
         if self.vessels.is_empty() {
             return if self.no_room {
-                "No room in your backpack for them full.".to_string()
+                words::t("fleet.bottles_no_room").to_string()
             } else {
-                "You carry no empty bottle to fill.".to_string()
+                words::t("fleet.no_bottle").to_string()
             };
         }
-        let parts: Vec<String> = self.vessels.iter().map(|(name, n)| format!("{n} x {name}")).collect();
-        format!("Filled {} ({}) from the ship's water.", parts.join(", "), litres_text(self.litres))
+        let parts: Vec<String> = self.vessels.iter().map(|(name, n)| words::tf("vessel.count_x", &[("n", n), ("item", name)])).collect();
+        words::tf("fleet.bottles_filled", &[("list", &parts.join(words::t("common.list_separator"))), ("litres", &litres_text(self.litres))])
     }
 }
 

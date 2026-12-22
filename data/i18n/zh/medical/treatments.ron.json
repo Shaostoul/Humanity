@@ -1,0 +1,27 @@
+{
+  "words": {
+    "used/You cover the wound with a clean dressing.": "你用干净的敷料盖住了伤口。",
+    "no_help/A bandage covers a wound, and you have none that needs it, so you keep it.": "绷带是用来包扎伤口的，而你没有需要包扎的伤口，所以你把它留着。",
+    "used/You clean and dress your injuries from the first-aid kit.": "你用医疗包里的用品清洗并包扎了伤处。",
+    "no_help/A first-aid kit treats injuries, and you are not hurt, so you keep it.": "医疗包是用来治伤的，而你没有受伤，所以你把它留着。",
+    "used/You clean and dress your injuries from the advanced kit, with stitches only where a cut needs them.": "你用高级医疗包里的用品清洗并包扎了伤处，只有需要缝合的伤口才缝了针。",
+    "no_help/The advanced kit is for wounds beyond first aid, and you are not hurt, so you keep it.": "高级医疗包用来处理超出急救范围的伤口，而你没有受伤，所以你把它留着。",
+    "used/You take a course of antibiotics for the infection.": "你服用了一个疗程的抗生素来治疗感染。",
+    "no_help/Antibiotics treat some infections caused by bacteria, and nothing you have is one, so you keep them. Taken for nothing, they bring side effects and help germs learn to resist them.": "抗生素能治疗一部分由细菌引起的感染，而你身上没有这样的感染，所以你把它留着。不需要时服用，会带来副作用，还会帮助病菌产生耐药性。",
+    "used/You take the antidote.": "你用了解毒剂。",
+    "no_help/An antidote counters a particular poison, and nothing you have is one it treats, so you keep it.": "一种解毒剂只针对某一种毒，而你身上没有它能治的毒，所以你把它留着。",
+    "no_help/Oral rehydration salts are drunk mixed: one whole sachet in exactly the amount of clean drinking water its packet says, one litre for this one (Crafting, Chemistry: Mix Oral Rehydration Solution). You keep the sachet.": "口服补液盐要冲调后再喝：一整袋，配上包装上写的那么多干净的饮用水，不多也不少，这一种是一升（“制作”页面的“化学”类别：“冲调口服补液”）。这一袋你留着。",
+    "no_help/Antivenom treats the bite of a particular venomous animal, and nothing in the game bites with venom yet, so you keep it.": "抗毒血清用来治疗某一种特定的有毒动物的咬伤，而游戏里目前还没有哪种动物咬人时带毒液，所以你把它留着。",
+    "no_help/Painkillers ease pain, and the game does not model pain yet, so they would change nothing: you keep them.": "止痛药能缓解疼痛，而游戏目前还没有模拟疼痛，所以吃了也不会有任何变化：你把它留着。",
+    "no_help/An adrenaline injection is an emergency medicine for a severe allergic reaction, and nothing in the game causes one yet, so you keep it.": "肾上腺素注射剂是用于严重过敏反应的急救药，而游戏里目前还没有什么会引起这种反应，所以你把它留着。",
+    "no_help/The game has no use for a combat stimulant yet, so you keep it.": "战斗兴奋剂在游戏里目前还没有用处，所以你把它留着。",
+    "no_help/Vitamins make up for a diet that lacks them, and the game does not track vitamins yet, so you keep them.": "维生素用来补充饮食中缺少的维生素，而游戏目前还不记录维生素，所以你把它留着。",
+    "no_help/A splint holds a broken bone still until a doctor can set it. A bad fall can break a bone, but the game does not model splinting or a doctor yet, so a break heals by itself either way and you keep the splint. It also goes into a Medkit.": "夹板能把骨折的骨头固定住不动，直到医生来复位。摔得重可能会骨折，但游戏目前还没有模拟上夹板，也没有医生，所以用不用夹板，骨折都会自行愈合，夹板你留着。它还可以用来制作医疗包。",
+    "used/You clean your wounds with antiseptic.": "你用伤口消毒液清洗了伤口。",
+    "no_help/Antiseptic cleans a wound so that it does not go bad, and you have none that needs it, so you keep it. It also goes into a Medkit.": "伤口消毒液用来清洗伤口，让它不会恶化，而你没有需要清洗的伤口，所以你把它留着。它还可以用来制作医疗包。",
+    "no_help/A poultice is laid on a swelling or a bruise, and the game does not model either yet, so you keep it.": "草药敷包要敷在肿胀处或瘀伤上，而游戏目前还没有模拟这两种情况，所以你把它留着。",
+    "no_help/Surgery needs a trained surgeon and someone to operate on, and the game has neither yet, so you keep the kit.": "手术需要受过培训的外科医生，还要有需要做手术的人，而游戏里目前两样都没有，所以你把手术包留着。",
+    "no_help/A transfusion needs blood of a matching type, someone trained to give it and a person who has lost a lot of blood; the game models none of that yet, so you keep it.": "输血需要血型相配的血液、受过输血培训的人，还要有大量失血的病人；游戏目前还没有模拟这些，所以你把它留着。",
+    "no_help/A defibrillator is for someone whose heart has stopped. Yours has not, so it would do nothing, and you keep it.": "除颤器是给心脏骤停的人用的。你的心脏没有骤停，用了也没有任何作用，所以你把它留着。"
+  }
+}

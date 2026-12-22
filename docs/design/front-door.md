@@ -13,6 +13,12 @@ chat on the front page** (section 4), **a signed release's card dressed its own 
 section 8. This answers decision 6 of [app-bottom-strip.md](app-bottom-strip.md) (section 7), the
 journal's open LANDING PAGE question.
 
+**Dressed as the app's title screen, 2026-12-22** (web-native-parity.md, rung 4; `src/gui/pages/title.rs`
+`draw_hub`): the name in the title size and the accent, the mission under it in the body size where it stood
+over it in bold capitals, the facts small, Start here 300 wide in the heading size as Enter World is, and
+nothing bold. Its cards, buttons and text boxes are the shared widgets. What it holds and the order below the
+title are unchanged. Held by `scripts/tests/front-door-look-web.test.js`.
+
 ## 0. The operator's words
 
 2026-10-30, after neither a game-first nor a tools-first hero got people to care:
@@ -64,7 +70,8 @@ re-judging taste.
   tall at 2560 x 1440 (8.1 screens) and 9,528 px on a 390 x 844 phone (11.3 screens)**. Nothing on
   it is useful by itself: no search, no guide, no sign that anyone has done anything this week.
   Its words are not keyed (no `data-i18n`), and its styles carry colour literals.
-- **The Onboarding page** (`web/pages/onboarding.html`): a hero ("Learn to provide for yourself"),
+- **The Onboarding page** (`web/pages/onboarding.html` (removed); folded into Tasks 2026-12-22, which shows
+  its chains to a visitor with no account too): a hero ("Learn to provide for yourself"),
   four pillar paragraphs, eight tool tiles (Chat, Tasks, Maps, Market, Notes, Profile, Wallet,
   Settings), the quest chains from `data/onboarding/quests.json` with progress kept in the browser
   (`humanity_quest_progress`), and three buttons (Open the Chat, the Accord, back to the landing).
@@ -498,7 +505,12 @@ match. The How-to page's own search against the prototype's, on the same data:
 
 A row must hold only words that truly mean the same: "runs" sat in the diarrhoea row for one
 screenshot and sent "diarrhea" to the furnace filter first ("so it runs as it should"). The list
-is English; a translation brings its own.
+is English; a translation brings its own (Chinese since 2026-12-22,
+`data/i18n/zh/front_door/search_words.json`, not a translation of this one but the words a Chinese reader
+types). A phrase of a row is found anywhere in a Chinese question, since it has no spaces, the longest
+first. Its rows were read by a second reader for the same rule: "frostbite" and "hypothermia" are two rows,
+and so are "power cut" and "tripped breaker". `scripts/tests/front-door-web.test.js` 7b types each
+example the search box itself gives, in every language with a list of its own, and each must find a guide.
 
 ## 8. Decisions for the operator
 

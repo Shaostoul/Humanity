@@ -661,7 +661,7 @@ fn a_row_cover_is_laid_from_the_pack_and_folded_back_into_it() {
     sys.tick(&mut world, 0.016, &data);
     assert!(!cover_on(&world, "veg_field_1"), "it is off");
     assert_eq!(count(&world, player, "floating_row_cover_0"), 3, "both pieces are back");
-    assert!(notices(&data).iter().any(|n| n.contains("folded 2 x")));
+    assert!(notices(&data).iter().any(|n| n.contains("folded 2 ")));
     request(&data, "veg_field_1", "row_cover_off");
     sys.tick(&mut world, 0.016, &data);
     assert_eq!(count(&world, player, "floating_row_cover_0"), 3, "nothing more to take off");

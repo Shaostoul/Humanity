@@ -307,6 +307,6 @@ fn a_video_nothing_here_plays_is_named_in_plain_words() {
     let (texts, _copy, _videos) = play_in_card(&not_video, &dir, &fake.display().to_string(), refused);
     let words = texts.iter().find(|t| t.contains("VLC")).unwrap_or_else(|| panic!("the card says what will play it: {texts:?}"));
     assert!(words.starts_with("clip.mp4 is a kind of file this app does not read itself."), "what the file is, by the name it was posted with: {words}");
-    assert!(words.contains(crate::media::ffmpeg::FFMPEG_HINT), "the fix in the app: {words}");
+    assert!(words.contains(crate::media::ffmpeg::ffmpeg_hint()), "the fix in the app: {words}");
     assert!(!words.contains("Ebml") && !words.contains("Expected") && !words.contains("WebM/Matroska"), "no reader's words: {words}");
 }

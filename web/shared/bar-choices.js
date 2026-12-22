@@ -6,7 +6,7 @@
  * the Settings page (settings.html), so the two never offer different choices.
  *
  * The choices are kept in the website's settings store under the app's config names
- * (nav_display_mode, nav_separator, nav_top_bar) through window.hosNav (web/shared/shell.js), and the
+ * (nav_display_mode, corner_display_mode, nav_separator, nav_top_bar) through window.hosNav (web/shared/shell.js), and the
  * bar above follows each at once. Every word is a key of data/i18n/en.json.
  *
  *   window.hosBarChoices(container, changed)
@@ -60,13 +60,16 @@
     if (!nav || !container) return;
     var after = typeof changed === 'function' ? changed : function () {};
     var prefs = nav.prefs();
+    // The corners' buttons have a choice of their own (13.23: their icons alone unless chosen); on a
+    // phone, or with another bar, the choice is that bar's, as the app's bar_choices.
+    var corners = nav.topBar() === 'corners';
     choice(container, 'nav_display_mode', 'nav.display_mode', 'nav.display_mode_hint', [
       { value: 'both', label: t('nav.display_both'), hint: t('nav.display_both_hint') },
       { value: 'icon', label: t('nav.display_icon'), hint: t('nav.display_icon_hint') },
       { value: 'text', label: t('nav.display_text'), hint: t('nav.display_text_hint') },
-    ], prefs.nav_display_mode || 'both', function (v) {
-      nav.setPref('nav_display_mode', v);
-      if (nav.applyMode) nav.applyMode(v);
+    ], corners ? nav.cornerDisplay() : prefs.nav_display_mode || 'both', function (v) {
+      nav.setPref(corners ? 'corner_display_mode' : 'nav_display_mode', v);
+      if (corners) { if (nav.refreshBar) nav.refreshBar(); } else if (nav.applyMode) nav.applyMode(v);
       after();
     });
     var sepNow = nav.separators.some(function (s) { return s.id === prefs.nav_separator; }) ? prefs.nav_separator : nav.crumb.sep;

@@ -38,10 +38,10 @@ pub fn parse_kinds(text: &str) -> Result<Vec<Kind>, String> {
 
 /// The kinds, read once: the data folder's copy, else the built-in one (logged), else none.
 pub fn kinds() -> &'static [Kind] {
-    static KINDS: std::sync::OnceLock<Vec<Kind>> = std::sync::OnceLock::new();
-    KINDS.get_or_init(|| {
+    static KINDS: humanity_core::data_words::PerLanguage<Vec<Kind>> = humanity_core::data_words::PerLanguage::new();
+    KINDS.get(|| {
         let path = humanity_core::storage::data_dir().join(KINDS_FILE);
-        match std::fs::read_to_string(&path).map_err(|e| e.to_string()).and_then(|t| parse_kinds(&t)) {
+        match std::fs::read_to_string(&path).map_err(|e| e.to_string()).and_then(|t| parse_kinds(&humanity_core::data_words::text("files/kinds.json", t))) {
             Ok(k) => k,
             Err(why) => {
                 // The copy built into the exe, used when the data folder's copy cannot be, and

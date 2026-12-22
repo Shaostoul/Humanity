@@ -190,9 +190,9 @@ test("the file is written so Notepad shows it plainly, and says the same when re
   assert.strictEqual(fs.readFileSync(path.join(ROOT, "data/market/earth.json"), "utf8").replace(/\r\n/g, "\n"), text, "run node scripts/market-data.js: the file is not as the script writes it");
 });
 
-/** web/pages/colony-market.js as /colony loads it, with the shipped English. */
-function marketPage() {
-  const en = json("data/i18n/en.json");
+/** web/pages/colony-market.js as /colony loads it, with the shipped English (or `code`'s words). */
+function marketPage(code = "en") {
+  const en = json(`data/i18n/${code}.json`);
   const t = (key, vars) => String(key.split(".").reduce((o, k) => (o || {})[k], en)).replace(/\{\{(\w+)\}\}/g, (_, v) => vars[v]);
   const context = vm.createContext({ window: {}, i18n: { t }, console });
   vm.runInContext(fs.readFileSync(path.join(ROOT, "web/pages/colony-market.js"), "utf8"), context);
@@ -204,6 +204,8 @@ test("the website says a number as the app does: both are held to one list", () 
   const page = marketPage();
   const shown = json("scripts/tests/fixtures/market/shown.json");
   for (const [n, want] of shown.amounts) assert.strictEqual(page.big(n), want);
+  const chinese = marketPage("zh");
+  for (const [n, want] of shown.amounts_zh) assert.strictEqual(chinese.big(n), want);
   for (const [n, want] of shown.dollars) assert.strictEqual(page.dollars(n), want);
   for (const [n, want] of shown.printed) assert.strictEqual(page.printedNumber(n), want);
 });

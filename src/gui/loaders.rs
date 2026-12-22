@@ -53,7 +53,7 @@ pub fn load_external_catalog(data_dir: &std::path::Path) -> Vec<CatalogEntry> {
     };
     // The shape (categories, each with its id, kind and file types, holding entries) is read in
     // software/catalog.rs, with each entry's detection, Steam and winget fields.
-    match crate::software::catalog::parse(&bytes) {
+    match crate::software::catalog::parse(&humanity_core::data_words::text("external/catalog.json", bytes)) {
         Ok(entries) => entries,
         Err(e) => {
             eprintln!("[external] Failed to parse external/catalog.json: {}", e);
@@ -155,9 +155,7 @@ fn read_data_json<T: serde::de::DeserializeOwned>(
     data_dir: &std::path::Path,
     relative: &str,
 ) -> Option<T> {
-    // In the person's language where the file is translated (humanity_core::i18n_texts).
-    let parse = |bytes: &[u8]| humanity_core::data_parse::parse_json::<T>(&humanity_core::i18n_texts::json(relative, bytes));
-    humanity_core::embedded_data::load_data_or_embedded(data_dir, relative, parse)
+    humanity_core::embedded_data::load_data_or_embedded(data_dir, relative, humanity_core::data_parse::parse_json::<T>)
         .map_err(|e| log::warn!("{e}"))
         .ok()
 }
@@ -1309,12 +1307,16 @@ mod crafting_recipes_load_tests {
 
 /// One entry of the federation-shared market vocabulary
 /// (`data/market/categories.json`). `id` is the wire value offerings carry
-/// (lowercase snake_case, validated server-side at ingest); `label` is what
-/// UIs display; `desc` seeds tooltips and empty states.
+/// (lowercase snake_case, validated server-side at ingest); `label` is the
+/// file's English name, which a classified listing carries as its category;
+/// `shown` is that name in the person's language, what the pages display;
+/// `desc` seeds tooltips and empty states.
 #[derive(Debug, Clone, serde::Deserialize)]
 pub struct MarketCategory {
     pub id: String,
     pub label: String,
+    #[serde(skip)]
+    pub shown: String,
     #[serde(default)]
     pub desc: String,
 }
@@ -1324,9 +1326,20 @@ pub struct MarketCategory {
 pub fn load_market_categories(data_dir: &std::path::Path) -> Vec<MarketCategory> {
     #[derive(serde::Deserialize)]
     struct File { categories: Vec<MarketCategory> }
-    read_data_json::<File>(data_dir, "market/categories.json")
+    const FILE: &str = "market/categories.json";
+    let mut categories = read_data_json::<File>(data_dir, FILE).map(|f| f.categories).unwrap_or_default();
+    // The names a listing carries stay the file's own, whatever language the page is in.
+    let english = humanity_core::embedded_data::read_data_or_embedded(data_dir, FILE)
+        .and_then(|text| humanity_core::data_parse::parse_json::<File>(text.as_bytes()).ok())
         .map(|f| f.categories)
-        .unwrap_or_default()
+        .unwrap_or_default();
+    for c in &mut categories {
+        c.shown = c.label.clone();
+        if let Some(e) = english.iter().find(|e| e.id == c.id) {
+            c.label = e.label.clone();
+        }
+    }
+    categories
 }
 
 /// Load streaming-studio scene presets from `data/studio/scenes.json`.
@@ -1511,8 +1524,8 @@ pub fn load_web_read_rules(data_dir: &std::path::Path) -> crate::web_reader::Rea
 }
 
 // v0.415.0: OnboardingConcept / OnboardingCorePage + their loaders removed with
-// the standalone onboarding page. The JSON files stay (the web /onboarding page
-// reads them); the native consumers are gone.
+// the standalone onboarding page (the website's went 2026-12-22, into Tasks). The
+// JSON files stay, read by nothing (gui/mod.rs says why).
 
 // v0.197.0: AiUsageFilters and load_ai_usage_filters removed (AI Usage
 // page deleted along with its data/ai_usage/filters.json loader).

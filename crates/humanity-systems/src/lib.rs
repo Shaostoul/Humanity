@@ -133,6 +133,8 @@ pub mod sleep;
 pub mod death_pack;
 /// Fluids are litres: tap water for recipes, vessels filled at a tank.
 pub mod fluids;
+/// The words a person reads, by key, in the app's build and the server's (2026-12-22).
+pub mod words;
 pub mod mining;
 pub mod governance;
 pub mod docking;

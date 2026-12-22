@@ -127,7 +127,7 @@ pub(crate) fn run(state: &mut EngineState) {
             let cont_rows = cont.map(|c| {
                 let fill = format!("{:.0} / {:.0} L", c.used_liters, c.capacity_liters);
                 let contents = if c.is_broken() {
-                    ("BROKEN (spilled)".to_string(), "off")
+                    (humanity_core::i18n::t("hud.vessel_broken").to_string(), "off")
                 } else if let Some(item) = &c.current_content_item {
                     let name = item_reg
                         .and_then(|r| r.items.get(item))
@@ -135,7 +135,7 @@ pub(crate) fn run(state: &mut EngineState) {
                         .unwrap_or_else(|| item.clone());
                     (humanity_core::amount::named(item, c.current_qty, &name), "ok")
                 } else {
-                    ("empty".to_string(), "off")
+                    (humanity_core::i18n::t("hud.vessel_empty").to_string(), "off")
                 };
                 (fill, contents.0, contents.1)
             });
@@ -295,14 +295,14 @@ pub(crate) fn run(state: &mut EngineState) {
                         .unwrap_or(true);
                     if !water_ok {
                         state.gui_state.shell.pending_toasts.push((
-                            "The water tanks are empty: nothing to clean with.".to_string(),
+                            humanity_core::i18n::t("hud.vessel_no_water").to_string(),
                             crate::gui::ToastKind::Info,
                         ));
                     } else {
                         // Water, and soap for a food residue (2026-09-26).
                         let toast = match humanity_systems::inventory::containers::clean_container(&mut state.game_world.world, &state.data_store, e) {
-                            Ok((l, None)) => (format!("Cleaned with {l:.0} L of water."), crate::gui::ToastKind::Success),
-                            Ok((l, Some(a))) => (format!("Washed with {l:.0} L of water and your {a}."), crate::gui::ToastKind::Success),
+                            Ok((l, None)) => (humanity_core::i18n::tf("hud.vessel_cleaned", &[("litres", &format!("{l:.0}"))]), crate::gui::ToastKind::Success),
+                            Ok((l, Some(a))) => (humanity_core::i18n::tf("hud.vessel_washed", &[("litres", &format!("{l:.0}")), ("soap", &a)]), crate::gui::ToastKind::Success),
                             Err(m) => (m, crate::gui::ToastKind::Info),
                         };
                         state.gui_state.shell.pending_toasts.push(toast);
@@ -465,11 +465,11 @@ pub(crate) fn run(state: &mut EngineState) {
                 let mut parts = Vec::new();
                 if c.needs_cleaning() {
                     if let Some(last) = &c.last_content {
-                        parts.push(format!("Empty, with {} residue: clean it before it holds anything else.", name_of(last)));
+                        parts.push(humanity_core::i18n::tf("hud.vessel_residue", &[("item", &name_of(last))]));
                     }
                 }
                 if let Some(t) = &c.toxic_from {
-                    parts.push(format!("Held {}: never food or drinking water again.", name_of(t)));
+                    parts.push(humanity_core::i18n::tf("hud.vessel_was_toxic", &[("item", &name_of(t))]));
                 }
                 if let Some(r) = refused.take() {
                     parts.push(r);
@@ -503,25 +503,15 @@ pub(crate) fn run(state: &mut EngineState) {
         if let (Some(sel), Some(cur)) =
             (state.gui_state.build.selected_machine, current.as_ref())
         {
-            let recipe_name = options
-                .iter()
-                .find(|(id, _)| id == cur)
-                .map(|(_, n)| n.clone());
-            if let Some(name) = recipe_name {
-                if let Some(line) = state
+            if options.iter().any(|(id, _)| id == cur) {
+                if let Some(mut val) = state
                     .gui_state
                     .acting.factory_status
                     .iter()
-                    .find(|l| l.contains(&name))
-                    .cloned()
+                    .find(|l| l.recipe == *cur)
+                    .map(|l| l.state.card_words())
                 {
-                    // Lines read "Recipe Name — detail"; the card
-                    // value column is narrow, keep the detail.
-                    let mut val = line
-                        .split('—')
-                        .nth(1)
-                        .map(|s| s.trim().to_string())
-                        .unwrap_or(line);
+                    // The card's value column is narrow.
                     if val.chars().count() > 20 {
                         val = format!("{}...", val.chars().take(17).collect::<String>());
                     }

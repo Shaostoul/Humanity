@@ -10,6 +10,7 @@
 use std::collections::HashMap;
 use std::sync::Mutex;
 
+use super::auto_lines::{self, AutoState};
 use super::{CraftingSystem, RecipeRegistry};
 use humanity_core::ecs::components::{AutoRefine, Controllable, MachineInstanceId};
 use humanity_core::ecs::systems::System;
@@ -26,7 +27,7 @@ fn home(stock: &[(&str, u32)]) -> (DataStore, hecs::World, hecs::Entity) {
     data.insert("recipe_registry", RecipeRegistry::from_csv(&read("recipes.csv")).unwrap());
     data.insert("item_registry", ItemRegistry::from_csv(&read("items.csv")).unwrap());
     crate::notices::register(&mut data);
-    data.insert("auto_craft_status", Mutex::new(Vec::<String>::new()));
+    data.insert(auto_lines::LINES_KEY, Mutex::new(Vec::<auto_lines::AutoLine>::new()));
     let stock: HashMap<String, u32> = stock.iter().map(|(id, q)| (id.to_string(), *q)).collect();
     data.insert("home_stock", Mutex::new(stock));
     data.insert("home_stock_outputs", Mutex::new(Vec::<(String, u32)>::new()));
@@ -64,8 +65,8 @@ fn settle(data: &DataStore) {
     }
 }
 
-fn statuses(data: &DataStore) -> Vec<String> {
-    data.get::<Mutex<Vec<String>>>("auto_craft_status").unwrap().lock().unwrap().clone()
+fn statuses(data: &DataStore) -> Vec<AutoState> {
+    auto_lines::lines(data).into_iter().map(|l| l.state).collect()
 }
 
 /// The sawmill saws the 4 logs in home storage, two batches of 2 into 8
@@ -108,7 +109,7 @@ fn a_machine_with_its_inputs_only_in_the_backpack_waits_for_home_storage() {
     }
     assert_eq!(carried(&world, player, "wood_log_0"), 10, "the backpack's logs are left alone");
     assert_eq!(stored(&data, "wood_plank_0"), 0, "nothing sawn");
-    assert_eq!(statuses(&data), vec!["Saw Planks — waiting for Wood Log x2 in home storage".to_string()]);
+    assert_eq!(statuses(&data), vec![AutoState::Waiting { item: "wood_log_0".into(), name: "Wood Log".into(), short: 2, in_drum: false }]);
 }
 
 /// Through the time away too (offline progression, crafting::away): the

@@ -975,10 +975,10 @@ pub const GLASS_MATERIAL_ID: u32 = 4;
 /// The wall-material registry, parsed once. Embedded at compile time so both the editor and the
 /// renderer read the same list with no runtime path dependency. Edit the .ron + rebuild to change it.
 pub fn wall_materials() -> &'static [WallMaterial] {
-    static REG: std::sync::OnceLock<Vec<WallMaterial>> = std::sync::OnceLock::new();
-    REG.get_or_init(|| {
+    static REG: humanity_core::data_words::PerLanguage<Vec<WallMaterial>> = humanity_core::data_words::PerLanguage::new();
+    REG.get(|| {
         const SRC: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/blueprints/wall_materials.ron"));
-        match ron::from_str::<Vec<WallMaterial>>(SRC) {
+        match ron::from_str::<Vec<WallMaterial>>(&humanity_core::data_words::text("blueprints/wall_materials.ron", SRC)) {
             Ok(v) => v,
             Err(e) => {
                 log::error!("wall_materials.ron parse error: {e}");

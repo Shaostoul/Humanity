@@ -526,19 +526,14 @@ pub(crate) fn pay_for_machine(
         return Ok(None);
     }
     let Some(item) = machine_item(machine_type, items) else {
-        return Err(format!(
-            "There is no {label} item to place one from, so in Normal mode it cannot be placed; Creative and Dev place it free."
-        ));
+        return Err(humanity_core::i18n::tf("construction.pay.no_such_item", &[("machine", &label)]));
     };
     if take_one(world, placed, storage, &item) {
         return Ok(Some(item));
     }
     let name = items.and_then(|r| r.items.get(&item)).map(|d| d.name.clone()).unwrap_or(item);
-    Err(if storage {
-        format!("To place this {label}, have one {name} in your backpack or home storage: you have none.")
-    } else {
-        format!("To place this {label}, carry one {name} in your backpack: you have none, and your home storage is out of reach here.")
-    })
+    let key = if storage { "construction.pay.have_one" } else { "construction.pay.carry_one" };
+    Err(humanity_core::i18n::tf(key, &[("machine", &label), ("item", &name)]))
 }
 
 /// How many of `item` the player could give right now: the backpack's, plus the home's storage
@@ -2069,7 +2064,7 @@ pub(crate) fn toggle_build_editor(state: &mut EngineState) {
     // A guest's home is put away, off the ship (ship homes increment 2, engine/home_plot.rs): there
     // is no home of theirs aboard to edit, so the editor does not open, and says why.
     if !state.gui_state.build.construction_active && state.gui_state.build.ship_structure.as_ref().is_some_and(|s| s.home_is_away()) {
-        state.gui_state.shell.pending_notices.push(crate::engine::home_plot::GUEST_NO_EDITOR.to_string());
+        state.gui_state.shell.pending_notices.push(crate::engine::home_plot::guest_no_editor().to_string());
         return;
     }
     state.gui_state.build.construction_active = !state.gui_state.build.construction_active;

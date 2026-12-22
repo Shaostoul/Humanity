@@ -73,6 +73,23 @@ fn a_saved_file_is_read_again_and_swapped_in() {
     assert_eq!(again.result, Did::Unchanged, "the swapped file's mark was taken: {}", again.sentence());
 }
 
+/// Choosing another language reads the files again with its names over them, on the load's own
+/// thread, with no file changed; choosing English again brings the English back.
+#[test]
+fn choosing_a_language_reads_the_names_in_it() {
+    let (mut store, mut reload, _root) = start(&[("items.csv", &items_csv("Iron Ingot"))]);
+    assert_eq!(widget_name(&store), "Iron Ingot");
+    for (code, name) in [("zh", "铁锭"), ("en", "Iron Ingot")] {
+        assert!(humanity_core::i18n::set_language(code));
+        let (outcome, recipes) = reload.reload_into(&mut store, Trigger::Language);
+        assert!(matches!(outcome.result, Did::Swapped { .. }), "{}", outcome.sentence());
+        assert!(outcome.changed.is_empty() && recipes.is_some());
+        assert_eq!(widget_name(&store), name);
+        let (again, _) = reload.reload_into(&mut store, Trigger::Saved);
+        assert_eq!(again.result, Did::Unchanged, "read once for each language: {}", again.sentence());
+    }
+}
+
 /// A saved file this version cannot read is refused: nothing is swapped, the game keeps the last
 /// good registry (not the built-in copy), the reason names the file, it stays refused until fixed,
 /// and once fixed it is read.

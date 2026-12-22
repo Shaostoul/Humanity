@@ -61,10 +61,10 @@ pub const CATEGORIES: [(&str, &str); 4] = [
 /// The registry, parsed once. Embedded at compile time like the other small
 /// registries (`lod_registry`, lock types), so a stripped install still has it.
 pub fn systems() -> &'static [BudgetSystem] {
-    static REG: std::sync::OnceLock<Vec<BudgetSystem>> = std::sync::OnceLock::new();
-    REG.get_or_init(|| {
+    static REG: humanity_core::data_words::PerLanguage<Vec<BudgetSystem>> = humanity_core::data_words::PerLanguage::new();
+    REG.get(|| {
         const SRC: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/performance/budget_systems.ron"));
-        match ron::from_str::<Vec<BudgetSystem>>(SRC) {
+        match ron::from_str::<Vec<BudgetSystem>>(&humanity_core::data_words::text("performance/budget_systems.ron", SRC)) {
             Ok(v) if !v.is_empty() => v,
             Ok(_) | Err(_) => {
                 log::error!(

@@ -1,0 +1,10 @@
+{
+  "words": {
+    "servers/0/description": "本项目自己的服务器，也是最大的一个。现有成员大多在这里，所以与它互联，是联系到大家最快的办法。",
+    "servers/1/description": "同一位运营者运行的第二个服务器。在网络还小的时候，主要用作第二个互联服务器。"
+  },
+  "made_from": {
+    "servers/0/description": "b68519",
+    "servers/1/description": "618c69"
+  }
+}

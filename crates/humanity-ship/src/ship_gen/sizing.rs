@@ -162,6 +162,18 @@ impl RingGrid {
         self.blocks / self.tram_every(rules)
     }
 
+    /// The lanes along the ring on the underside's floor (home-grid.md 12.9): one under every cross
+    /// path without a tram line, as (cross path, does it run aft). Each runs one way, the other way
+    /// from the one before it (an odd number of lanes leaves the last and the first alike). None on
+    /// a ring without trams.
+    pub fn axis_lanes(&self, rules: &GenRules) -> Vec<(u64, bool)> {
+        if self.tram_lines(rules) == 0 {
+            return Vec::new();
+        }
+        let every = self.tram_every(rules);
+        (0..self.blocks).filter(|p| p % every != 0).enumerate().map(|(i, p)| (p, i % 2 == 0)).collect()
+    }
+
     /// The row pairs a tram line stops under, the middle ones first (`trams.stop_every_pairs`).
     fn stop_pairs(&self, rules: &GenRules) -> Vec<u64> {
         let (mid, n) = (self.mid_pair(), rules.trams.stop_every_pairs);
@@ -343,6 +355,13 @@ fn roof_steel(rules: &GenRules) -> &super::HullMaterial {
     rules.material(&rules.structure.roof_steel).expect("GenRules::from_ron refuses a roof steel it does not list")
 }
 
+/// One pane's glass, kg a square metre: its pressure panes, each `roof_pane_thickness_of_span` as
+/// thick as the width it spans between two bars, and its debris and scratch panes.
+fn pane_kg_m2(rules: &GenRules) -> f64 {
+    let s = &rules.structure;
+    s.glass_density_kg_m3 * (s.roof_pressure_panes as f64 * s.roof_pane_thickness_of_span * s.roof_rib_every_m + s.roof_other_panes_m)
+}
+
 /// A band roof's own mass a square metre of ROOF, kg (master plan 3.21.3, question 39, 2026-12-20):
 /// its glass, the pressure panes each `roof_pane_thickness_of_span` as thick as the width they span
 /// between two ribs (`roof_rib_every_m`) and the debris and scratch panes; its round ribs; and its
@@ -351,7 +370,7 @@ fn roof_steel(rules: &GenRules) -> &super::HullMaterial {
 pub fn roof_kg_m2(rules: &GenRules) -> f64 {
     let s = &rules.structure;
     let steel = roof_steel(rules).density_kg_m3;
-    let glass = s.glass_density_kg_m3 * (s.roof_pressure_panes as f64 * s.roof_pane_thickness_of_span * s.roof_rib_every_m + s.roof_other_panes_m);
+    let glass = pane_kg_m2(rules);
     let ribs = steel * PI * s.roof_rib_diameter_m * s.roof_rib_diameter_m / 4.0 / s.roof_rib_every_m;
     let arches = steel * 2.0 * (s.roof_arch_width_m + s.roof_arch_depth_m) * s.roof_arch_wall_m / s.roof_column_every_m;
     glass + ribs + arches
@@ -364,12 +383,70 @@ pub fn roof_kg_m2(rules: &GenRules) -> f64 {
 /// lightens it). `span_m`: the vault's span where the ribs spring (at the gutters' radius for
 /// vaults that run along the axis, along it for vaults that run round).
 pub fn roof_rib_stress(rules: &GenRules, span_m: f64, rise_m: f64) -> (f64, f64) {
-    let s = &rules.structure;
-    let pull_n = rules.loads.air_kpa * 1e3 * vault_radius(span_m, rise_m) * s.roof_rib_every_m;
-    let d = s.roof_rib_diameter_m.max(1e-6);
+    bar_stress(rules, span_m, rise_m, rules.structure.roof_rib_diameter_m)
+}
+
+/// `roof_rib_stress` for a bar `diameter_m` across.
+fn bar_stress(rules: &GenRules, span_m: f64, rise_m: f64, diameter_m: f64) -> (f64, f64) {
+    let pull_n = rules.loads.air_kpa * 1e3 * vault_radius(span_m, rise_m) * rules.structure.roof_rib_every_m;
+    let d = diameter_m.max(1e-6);
     let mpa = pull_n / (PI * d * d / 4.0) / 1e6;
     let needs_m = (4.0 * pull_n / (roof_steel(rules).working_mpa * 1e6) / PI).sqrt();
     (mpa, needs_m)
+}
+
+/// The first ring's glass front wall (`Front::Glazed`, master plan 1.21), `height_m` from the grass
+/// to its top.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct FrontWall {
+    pub height_m: f64,
+    /// How far it bows out at its middle.
+    pub bow_m: f64,
+    /// Each upright bar's diameter: what the air's pull needs, to the next centimetre. One stands
+    /// every `roof_rib_every_m`, as the roof's ribs do, so its panes are the roof's.
+    pub bar_m: f64,
+    /// The pull in each bar, MPa (the roof steel works at up to its `working_mpa`).
+    pub bar_mpa: f64,
+}
+
+impl FrontWall {
+    /// How far ahead of the ring it reaches: its bow, and its bars standing outside its panes.
+    pub fn depth_m(&self, rules: &GenRules) -> f64 {
+        self.bow_m + rules.structure.roof_panes_m + self.bar_m
+    }
+
+    /// Its own mass a square metre of glass, kg: the roof's panes and its own bars.
+    pub fn kg_m2(&self, rules: &GenRules) -> f64 {
+        pane_kg_m2(rules) + roof_steel(rules).density_kg_m3 * PI * self.bar_m * self.bar_m / 4.0 / rules.structure.roof_rib_every_m
+    }
+
+    /// Its glass, m2, on a ring `radius_m` in radius at the grass: its bowed height round its middle.
+    pub fn glass_m2(&self, radius_m: f64) -> f64 {
+        let (arc, _) = vault_geometry(self.height_m, self.bow_m);
+        arc * self.height_m * 2.0 * PI * (radius_m - self.height_m / 2.0)
+    }
+}
+
+/// Size a glazed front wall `height_m` tall. A flat glass wall this tall would need girders metres
+/// deep against the air; bowed out, its bars are pulled evenly along their length, as the roof's
+/// ribs are, and stay slim (the band-roof research's follow-up of 2026-12-20, section 4: bars bowed
+/// out 10 m over 66 m).
+pub fn front_wall(rules: &GenRules, height_m: f64) -> FrontWall {
+    let bow_m = rules.structure.front_bow_of_height * height_m;
+    let (_, needs_m) = bar_stress(rules, height_m, bow_m, 1.0);
+    let bar_m = (needs_m * 100.0).ceil() / 100.0;
+    let (bar_mpa, _) = bar_stress(rules, height_m, bow_m, bar_m);
+    FrontWall { height_m, bow_m, bar_m, bar_mpa }
+}
+
+/// The radius a band's edge walls reach in to: the crown where the vaults run along the axis (a
+/// vault's end is its whole arch), the gutters where they run round (an end vault springs from its
+/// wall's top, which carries it as a gutter does).
+pub fn edge_wall_top(v: Vaults, layout: VaultLayout, radius_m: f64) -> f64 {
+    match layout {
+        VaultLayout::Along { .. } => radius_m - v.spring_m - v.rise_m,
+        VaultLayout::Round { .. } => radius_m - v.spring_m,
+    }
 }
 
 /// Where the columns stand round a ring whose vaults run round it (master plan 1.21): they stand in
@@ -547,7 +624,7 @@ pub struct MassFigures {
     pub shield_t: f64,
     pub floor_and_soil_t: f64,
     pub air_t: f64,
-    /// A band's roof: its glass, ribs and mullions (none for a drum).
+    /// A band's roof, its glass, ribs and deep arches, and its glazed front wall (none for a drum).
     pub roof_t: f64,
     /// The stern disc's clear water with its skirt's and the collars' (none since master plan 1.16),
     /// and the disc's steel frame (3.22.5 and 1.18; none without a disc, `Tail::None`).
@@ -720,13 +797,7 @@ pub fn figures(order: &Order, rules: &GenRules, bow: &BowProgram, radius_m: f64,
         }
         Some(v) => {
             let (arc, mean_h) = vault_geometry(span_m, v.rise_m);
-            // The edge walls reach in to the crown where the vaults run along the axis (a vault's
-            // end is its whole arch), to the gutters where they run round (an end vault springs
-            // from its wall's top), as parts.rs builds them.
-            let wall_top_r = match layout {
-                Some(VaultLayout::Round { .. }) => radius_m - v.spring_m,
-                _ => radius_m - v.spring_m - v.rise_m,
-            };
+            let wall_top_r = layout.map(|l| edge_wall_top(v, l, radius_m)).unwrap_or(radius_m);
             let walls = 2.0 * PI * (hull_radius_m * hull_radius_m - wall_top_r * wall_top_r);
             let roof = arc * floor_m2;
             let air = floor_m2 * (v.spring_m + mean_h) * rules.air.floor_density_kg_m3;
@@ -744,7 +815,21 @@ pub fn figures(order: &Order, rules: &GenRules, bow: &BowProgram, radius_m: f64,
         0.0
     };
     let floor_kg = floor_m2 * rules.loads.floor_t_m2 * 1e3;
-    let hull_kg = hull.as_ref().and_then(|h| h.wall_t_m2).map(|t| t * 1e3 * skin_hull).unwrap_or(0.0);
+    let wall_kg_m2 = hull.as_ref().and_then(|h| h.wall_t_m2).unwrap_or(0.0) * 1e3;
+    let hull_kg = wall_kg_m2 * skin_hull;
+    // The first ring's glazed front (master plan 1.21): its glass and bars, in place of the steel
+    // edge wall above the grass and any shield that wall carried. Too little beside a ring to
+    // count in the spin (under 0.1% of the steel ship's).
+    let (front_kg, front_steel_kg, front_shield_kg) = match (order.shape.glazed_front(), vaults, layout) {
+        (true, Some(v), Some(l)) => {
+            let top = edge_wall_top(v, l, radius_m);
+            let f = front_wall(rules, radius_m - top);
+            let face_m2 = PI * (radius_m * radius_m - top * top);
+            let shield = if order.shield == Shield::OnRing { rules.loads.shield_t_m2 * 1e3 } else { 0.0 };
+            (f.kg_m2(rules) * f.glass_m2(radius_m), wall_kg_m2 * face_m2, shield * face_m2)
+        }
+        _ => (0.0, 0.0, 0.0),
+    };
 
     // Spin energy, all the spinning mass at the hull (colony-any-size.js: a thin shell, rough).
     let v_hull = w * hull_radius_m;
@@ -809,11 +894,11 @@ pub fn figures(order: &Order, rules: &GenRules, bow: &BowProgram, radius_m: f64,
         width_m: 0.0,
         hull,
         mass: MassFigures {
-            hull_t: hull_kg * ring_count / 1e3,
-            shield_t: (shield_ring_kg * ring_count + shield_still_kg) / 1e3,
+            hull_t: (hull_kg * ring_count - front_steel_kg) / 1e3,
+            shield_t: (shield_ring_kg * ring_count - front_shield_kg + shield_still_kg) / 1e3,
             floor_and_soil_t: floor_kg * ring_count / 1e3,
             air_t: air_kg * ring_count / 1e3,
-            roof_t: roof_kg * ring_count / 1e3,
+            roof_t: (roof_kg * ring_count + front_kg) / 1e3,
             discs_water_t: discs_water_kg / 1e3,
             discs_frame_t: discs_frame_kg / 1e3,
         },
@@ -826,7 +911,7 @@ pub fn figures(order: &Order, rules: &GenRules, bow: &BowProgram, radius_m: f64,
         floor_m2_per_person: if grid.homes > 0 { floor_m2 / grid.homes as f64 } else { 0.0 },
         air_at_axis: at_axis,
         air_t_per_person: if grid.homes > 0 { air_kg / 1e3 / grid.homes as f64 } else { 0.0 },
-        shield_t_per_person: if homes > 0 { (shield_ring_kg * ring_count + shield_still_kg) / 1e3 / homes as f64 } else { 0.0 },
+        shield_t_per_person: if homes > 0 { (shield_ring_kg * ring_count - front_shield_kg + shield_still_kg) / 1e3 / homes as f64 } else { 0.0 },
         locomotive,
     }
 }

@@ -40,16 +40,32 @@ pub fn mass_words(grams: f64) -> String {
     if grams < 0.0 { format!("-{words}") } else { words }
 }
 
-/// An amount of an item on its own: "850 g" or "3".
+/// An amount of an item on its own: "850 g" or "3". In the desktop app a count is said in the person's
+/// language, because some put a word after the number (Chinese: "3 个"), which a weight never takes: so
+/// a sentence that holds an amount carries no such word of its own.
 pub fn amount(item_id: &str, n: impl Into<u64>) -> String {
     let n = n.into();
-    if in_grams(item_id) { mass_words(n as f64) } else { grouped(n) }
+    if in_grams(item_id) { mass_words(n as f64) } else { counted(grouped(n)) }
+}
+
+#[cfg(feature = "native")]
+fn counted(n: String) -> String {
+    crate::i18n::tf("common.counted", &[("n", &n)])
+}
+
+/// The server cannot know a person's language: what it says stays English.
+#[cfg(not(feature = "native"))]
+fn counted(n: String) -> String {
+    n
 }
 
 /// An amount in a box a person can edit: the same words when they say it exactly, else every gram
 /// ("3,540 g", where the words would round it to 3.5 kg), so an amount left alone is unchanged.
 pub fn exact(item_id: &str, n: u32) -> String {
-    let words = amount(item_id, n);
+    if !in_grams(item_id) {
+        return grouped(u64::from(n));
+    }
+    let words = mass_words(f64::from(n));
     if parse(item_id, &words) == Some(n) { words } else { format!("{} g", grouped(u64::from(n))) }
 }
 
@@ -60,6 +76,12 @@ pub fn badge(item_id: &str, n: impl Into<u64>) -> String {
 }
 
 /// An amount and the item's name in one phrase: "850 g Steel Beads" or "3 Hammer".
+#[cfg(feature = "native")]
+pub fn named(item_id: &str, n: impl Into<u64>, name: &str) -> String {
+    crate::i18n::tf("common.count_item", &[("n", &amount(item_id, n)), ("item", &name)])
+}
+
+#[cfg(not(feature = "native"))]
 pub fn named(item_id: &str, n: impl Into<u64>, name: &str) -> String {
     format!("{} {name}", amount(item_id, n))
 }

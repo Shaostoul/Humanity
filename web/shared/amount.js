@@ -28,8 +28,11 @@
     return grams < 0 ? '-' + words : words;
   }
 
+  // A count in the reader's language: some put a word after the number (Chinese: "3 个").
+  function counted(words) { return root.i18n ? root.i18n.t('common.counted', { n: words }) : words; }
+
   /** An amount of an item on its own: "850 g" or "3". */
-  function amount(id, n) { return inGrams(id) ? massWords(n) : grouped(n); }
+  function amount(id, n) { return inGrams(id) ? massWords(n) : counted(grouped(n)); }
 
   /** An amount beside the item's name: "850 g" or "x3". */
   function badge(id, n) { return inGrams(id) ? massWords(n) : 'x' + grouped(n); }

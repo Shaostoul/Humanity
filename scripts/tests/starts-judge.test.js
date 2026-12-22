@@ -495,16 +495,21 @@ test("a run whose data block is missing fails every check that judges against it
 
 test("the counter's words are the game's own", () => {
   const read = (p) => fs.readFileSync(path.join(REPO, ...p.split("/")), "utf8");
-  const mess = read("src/engine/mess_hall.rs");
-  const fleet = read("src/engine/fleet.rs");
-  const meals = read("crates/humanity-systems/src/ship_meals.rs");
-  assert.ok(mess.includes(`"${SJ.SENTENCES.asked}"`), "mess_hall.rs no longer asks in the words the judge reads");
-  assert.ok(mess.includes(`"${SJ.SENTENCES.eaten_offline}"`), "mess_hall.rs no longer serves the ship's stores in the words the judge reads");
-  assert.ok(fleet.includes(`"${SJ.SENTENCES.eaten}"`), "fleet.rs no longer says a server's meal was eaten in the words the judge reads");
-  assert.ok(fleet.includes('"Your next meal is in {:.0} game minutes."'), "fleet.rs no longer says not yet in the words the judge reads");
-  assert.ok(SJ.SENTENCES.not_yet_re.test("Your next meal is in 480 game minutes."));
-  assert.ok(meals.includes(`"Filled {} ({}) from the ship's water."`), "ship_meals.rs no longer says bottles were filled in the words the judge reads");
-  assert.ok(SJ.SENTENCES.filled_re.test("Filled 2 x Water bottle (1 L) from the ship's water."));
+  // The words are asked for by key (2026-12-22): the file asks for the key, and the key's English
+  // (the rigs run in English) is the sentence the judge reads.
+  const english = JSON.parse(read("data/i18n/en.json"));
+  const says = (file, key) => {
+    assert.ok(read(file).includes(`"${key}"`), `${file} no longer asks for ${key}`);
+    return key.split(".").reduce((v, k) => v[k], english);
+  };
+  const mess = "src/engine/mess_hall.rs";
+  const fleet = "src/engine/fleet.rs";
+  assert.strictEqual(says(mess, "fleet.meal_asked"), SJ.SENTENCES.asked, "the counter no longer asks in the words the judge reads");
+  assert.strictEqual(says(mess, "fleet.crew_meal_eaten"), SJ.SENTENCES.eaten_offline, "the ship's stores are no longer served in the words the judge reads");
+  assert.strictEqual(says(fleet, "fleet.meal_eaten"), SJ.SENTENCES.eaten, "a server's meal is no longer said eaten in the words the judge reads");
+  assert.match(says(fleet, "fleet.meal_next_in").replace("{{minutes}}", "480"), SJ.SENTENCES.not_yet_re, "not yet is no longer said in the words the judge reads");
+  const filled = says("crates/humanity-systems/src/ship_meals.rs", "fleet.bottles_filled");
+  assert.match(filled.replace("{{list}}", "2 x Water bottle").replace("{{litres}}", "1 L"), SJ.SENTENCES.filled_re, "bottles are no longer said filled in the words the judge reads");
 });
 
 test("the relay's home-chosen line is read as the relay writes it", () => {
