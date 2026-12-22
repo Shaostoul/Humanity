@@ -11507,8 +11507,8 @@
       "other": "{{n}} 台已关闭"
     },
     "machines_resting": {
-      "one": "{{n}} 台休息中，存货充足",
-      "other": "{{n}} 台休息中，存货充足"
+      "one": "{{n}} 台休息中",
+      "other": "{{n}} 台休息中"
     },
     "machines_stopped": {
       "one": "{{n}} 台已停止",
@@ -35253,8 +35253,8 @@
         "other": "e9c849"
       },
       "machines_resting": {
-        "one": "ccb286",
-        "other": "ccb286"
+        "one": "a362c7",
+        "other": "a362c7"
       },
       "machines_stopped": {
         "one": "1cd318",

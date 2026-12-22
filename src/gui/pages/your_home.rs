@@ -900,7 +900,8 @@ fn machines_standing(view: &HomeView) -> (Standing, String) {
         match &m.state {
             Some(AutoState::Working { .. }) | Some(AutoState::Starting) => working += n,
             Some(AutoState::Waiting { .. }) => waiting += n,
-            Some(AutoState::Resting { .. }) => resting += n,
+            // Enough on hand, or a printer with nothing on its list: neither is a fault.
+            Some(AutoState::Resting { .. } | AutoState::NothingListed) => resting += n,
             // Switched off by its owner (rung 2): their choice, not a fault.
             Some(AutoState::SwitchedOff) => off += n,
             Some(_) => stopped += n,
