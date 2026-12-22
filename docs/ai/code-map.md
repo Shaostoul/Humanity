@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-2140 Rust files (1,015,188 lines) under `src/` and `crates/*/src/`; 230 JavaScript files (132,743 lines) under `web/`.
+2140 Rust files (1,015,188 lines) under `src/` and `crates/*/src/`; 230 JavaScript files (132,596 lines) under `web/`.
 
 ## Folders
 
@@ -2249,7 +2249,7 @@
 - `library-things.js` (1064): The Library's catalog of things, on the website (2026-12-08, docs/design/library-catalog.md, Main items: parseCsv, col, conds, holds, number, titleSortKey, cmp, values (+39 more).
 - `maps-app.js` (1989): Moved out of web/pages/maps.html (2026-11-20) so the site's Content-Security-Policy can refuse Main items: formatMass, drawGalaxyBackdrop, project3D, resize, requestRender, render, drawBackgroundStars, smoothstep (+40 more).
 - `maps-panels.js` (198): ── maps-panels.js ──────────────────────────────────────────────────────── Main items: formatKm, formatMass, formatTemperature, formatPeriod, regions, atmosphere, details, el (+3 more).
-- `market-app.js` (1272): The web Market page's script (pages/market.html): the signed Directory, the classified listings with reviews and ratings, and My Listings. Main items: categoryColor, fillCategorySelect, loadMarketCategories, setListingPrice, closeSellerProfile, escHtml, renderStars, renderStarSelector (+60 more).
+- `market-app.js` (1158): The web Market page's script (pages/market.html): the signed Directory and the classified listings with their reviews and ratings, the categories beside both, and what you open in its list's place,... Main items: categoryColor, categoryBadge, loadMarketCategories, drawMarketCategories, chooseMarketCategory, marketOpen, marketClose, setListingPrice (+72 more).
 - `market-trades.js` (804): market-trades.js: Play's Market (pages/game-market.html), the trades and sell orders of game Main items: mtEl, mtButton, mtInput, mtSignedIn, mtSend, mtShort, mtPartner, mtInProgress (+42 more).
 - `menu-app.js` (250): The Menu page (docs/design/navigation-redesign.md sections 4 and 11, 2026-12-01): the website's Main items: t, el, sayWhere, row, chapter, chapterIn, byWords, realmGrid (+4 more).
 - `mission-app.js` (148): The Mission page's live numbers (web/pages/mission.html, 2026-12-17): this server's GET Main items: num, read, tiles, activity, createMission, bootInBrowser.
@@ -2317,7 +2317,7 @@
 - `hold-confirm.js` (168): hold-confirm.js, press-and-HOLD confirmation for destructive actions. Main items: holdToConfirm, holdConfirm, injectStyle.
 - `how-it-works.js` (144): ── how-it-works.js ─────────────────────────────────────────────────────── Main items: readOpen, writeOpen, createFold.
 - `how-to-logic.js` (523): How-to rules, shared by the website's How-to page (web/pages/how-to-app.js) and the build Main items: rank, isGrave, inShort, visibleSteps, shown, isDone, currentStep, position (+34 more).
-- `i18n-en.js` (17728): GENERATED from data/i18n/en.json by scripts/gen-i18n.js. Do not edit by hand:
+- `i18n-en.js` (17684): GENERATED from data/i18n/en.json by scripts/gen-i18n.js. Do not edit by hand:
 - `i18n.js` (372): HumanityOS words, by key, from /data/i18n/{lang}.json (the ELI5 mandate, Main items: resolve, segments, plain, fillVars, lookup, fetchLang, matchLanguage, storedLanguage (+6 more).
 - `icons.js` (183): HumanityOS Shared Icon System
 - `kept-files.js` (364): ── kept-files.js ───────────────────────────────────────────────────────── Main items: cryptoOf, mbWords, sizeWords, capMb, capBytes, setCapMb, req, openDb (+15 more).
@@ -2368,7 +2368,7 @@
 - `server-operator.js` (239): Who runs this server (2026-11-30), for the website's privacy page and rules page. Main items: t, el, load, operatorOf, isEmpty, isSaid, longLines, contactNode (+8 more).
 - `server-strip.js` (417): ── server-strip.js ─────────────────────────────────────────────────────── Main items: stripLabel, linkedOrigin, samePagePath, switchLinks, protectedHidesServers, mountServerStrip.
 - `settings.js` (556): Humanity Settings Panel Main items: load, save, hexToRgb, darken, applySettings, isOnChat, injectGearButton, togglePanel (+5 more).
-- `shell.js` (4538): HumanityOS Shared Shell, Nav + Footer Main items: errorDetailsShown, errorWhat, errorFile, showErrorBanner, showHelp, loadSharedModule, spaceLadderUrl, spaceLadderPlan (+91 more).
+- `shell.js` (4549): HumanityOS Shared Shell, Nav + Footer Main items: errorDetailsShown, errorWhat, errorFile, showErrorBanner, showHelp, loadSharedModule, spaceLadderUrl, spaceLadderPlan (+92 more).
 - `ship-find.js` (189): FIND AND DIRECTIONS ABOARD for the web Maps page's ship plan (Maps increment 4, rung 1, Main items: dist3, search, shortest, directions, distanceWords, walkWords, kindWords, starts (+2 more).
 - `ship-plan.js` (185): The ship's PLAN for the web Maps page (Maps increment 3, "into the ship, deck by deck", Main items: storeyIndex, wallInStorey, bodyOnLevel, levelAt, resolve, wallsAt, roomsOn, roomIsNamed (+4 more).
 - `sol-orbits.js` (235): The Sun's family for the web Maps page (Maps increment 2, "a solar system Main items: secondsSinceJ2000, kepler, perifocal, precessionDegPerSec, bodyOrbit, eccentricAnomalyAt, orbitPoint, positionAU (+8 more).

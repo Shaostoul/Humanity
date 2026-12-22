@@ -618,6 +618,16 @@ here and built in rungs, each checked side by side before the next: the app's sn
      file (`data/self_sufficiency/cannot_close.ron`) the website cannot read yet. Tests:
      `scripts/tests/home-plans-look-web.test.js`, four: one seen red on main at b14c3e8c8, three with
      the rule for each taken out.
+   - **Market, 2026-12-22, website only.** White browser buttons, three category lists of its own, a
+     Stores tab whose list was empty in the code (the Directory's Providers are the stores) and a box
+     over the page for everything opened. It now has the app's two tabs with one list of categories
+     beside both (the new shared `.hos-side-nav`, `widgets::sidebar_nav`), an offering a row, a
+     listing a card, and what you open in its list's place with Back. My Listings is a tick box in the
+     Classifieds, not a tab. Signed out it says how to sign in; it used to say there were no listings.
+     The website keeps what only it has: Edit and Mark Sold, the condition, payment and location of a
+     listing, reviews by stars. The app has a form to publish an offering and the website none yet.
+     Tests: `scripts/tests/market-look-web.test.js`, six: one seen red on main at b14c3e8c8, five with
+     the rule for each taken out.
 
 **How each rung is checked:** the node tests of the website's mirrors (`just rig-tests`), the app's
 lib tests and snapshots, and side-by-side screenshots at 2560 x 1440 and 412 x 915. Auto mode refused

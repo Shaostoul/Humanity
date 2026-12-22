@@ -1,4 +1,4 @@
-// The web Market page's script (pages/market.html): the signed Directory, the classified listings with reviews and ratings, and My Listings.
+// The web Market page's script (pages/market.html): the signed Directory and the classified listings with their reviews and ratings, the categories beside both, and what you open in its list's place, as the app draws them (src/gui/pages/market.rs).
 // The listings ride ONE signed-in socket (/shared/market-session.js, shared with Play's Market); the Directory reads /api/v2/objects and decodes its CBOR here (native: market_directory.rs).
 // A buyer reaches a seller through an encrypted direct message in web chat (Message Seller), as in the app. Trading game items is Play's Market (pages/game-market.html) since 2026-12-20.
 const API_BASE = '';
@@ -7,8 +7,11 @@ let marketListings = [];
 let marketMyRole = '';
 /** Whether this identity's role may publish classifieds listings (set on peer_list). */
 var marketCanList = false;
-/** Which sub-section is showing; the Create Listing button follows it. */
-var _marketSection = 'directory';
+/** The group chosen in the categories' list, by its label ('' shows every one): the Directory and the
+ *  Classifieds both show only it, as in the app. */
+var marketCategory = '';
+/** Have the listings come yet? Until they have, the page says so instead of "No listings". */
+var marketListed = false;
 /** Cache of seller ratings: { [seller_key]: { avg: number, count: number } } */
 const sellerRatings = {};
 /** Cache of reviews per listing: { [listing_id]: ReviewData[] } */
@@ -22,52 +25,87 @@ const CATEGORY_COLORS = {
   health:'#be556e', care:'#c878a0', clothing:'#966ebe', tools:'#4682b4',
   materials:'#a08255', repair:'#cd7d3c', transport:'#8c50a0', growing:'#6eaa50',
   education:'#5a64c8', communication:'#3296c8', services:'#c86450',
-  emergency:'#d24638', other:'#888'
+  emergency:'#d24638', other:'#787882'
 };
 function categoryColor(cat) {
-  return CATEGORY_COLORS[String(cat || '').toLowerCase()] || '#888';
+  return CATEGORY_COLORS[String(cat || '').toLowerCase()] || CATEGORY_COLORS.other;
 }
 
-/* The live vocabulary, fetched from the same file the native app and the
- * relay validator read. The static <option> lists in market.html are only
- * the no-fetch fallback; this replaces them once loaded. */
-var MARKET_CATEGORIES = [];
-function fillCategorySelect(sel, allLabel) {
-  if (!sel) return;
-  var current = sel.value;
-  sel.innerHTML = '';
-  if (allLabel !== null) {
-    var o0 = document.createElement('option');
-    o0.value = '';
-    o0.textContent = allLabel;
-    sel.appendChild(o0);
-  }
-  MARKET_CATEGORIES.forEach(function(c) {
-    var o = document.createElement('option');
-    o.value = c.label;
-    o.textContent = c.label;
-    if (c.desc) o.title = c.desc;
-    sel.appendChild(o);
-  });
-  if (current) sel.value = current;
+/** A group's badge, filled with its colour (widgets::badge and badge_sm). */
+function categoryBadge(cat, small) {
+  return '<span class="hos-badge' + (small ? ' sm' : '') + '" style="background:' + categoryColor(cat) + '">' + escHtml(dirCategoryLabel(cat)) + '</span>';
 }
+
+/* The groups, from the same file the app and the relay's check read. */
+var MARKET_CATEGORIES = [];
 function loadMarketCategories() {
+  drawMarketCategories();
   fetch('/data/market/categories.json', { cache: 'no-cache' })
     .then(function(r) { return r.json(); })
     .then(function(j) {
       if (!j || !Array.isArray(j.categories) || !j.categories.length) return;
       MARKET_CATEGORIES = j.categories;
-      fillCategorySelect(document.getElementById('market-category-filter'), i18n.t('market.all_categories'));
-      fillCategorySelect(document.getElementById('store-category-filter'), i18n.t('market.all_categories'));
-      fillCategorySelect(document.getElementById('dir-category-filter'), i18n.t('market.all_categories'));
-      fillCategorySelect(document.getElementById('listing-category'), null);
-      // The directory shows vocabulary LABELS for the ids in its payloads, so
-      // redraw once the vocabulary lands (it may arrive after the first paint).
+      drawMarketCategories();
+      // Both lists show a group's label for the id its rows carry, so they are drawn again.
       renderDirectory();
+      renderMarketListings();
     })
-    .catch(function() { /* fallback: the static options in market.html */ });
+    .catch(function() { /* every group still shows, under All */ });
 }
-const STORE_DIRECTORY = [];
+
+/** The categories' list (widgets::sidebar_nav), and the same groups in the listing form. */
+function drawMarketCategories() {
+  var rail = document.getElementById('market-categories');
+  if (rail) {
+    rail.innerHTML = [{ label: '' }].concat(MARKET_CATEGORIES).map(function(c) {
+      return '<button type="button" class="hos-button ghost" data-group="' + escHtml(c.label) + '" ' + hosOn.attr('click', 'chooseMarketCategory(' + hosArg(c.label) + ')') + ' data-i18n-tip="market.category_hint">' + escHtml(c.label || i18n.t('market.all')) + '</button>';
+    }).join('');
+    i18n.apply(rail);
+    chooseMarketCategory(marketCategory);
+  }
+  var pick = document.getElementById('listing-category');
+  if (!pick) return;
+  var had = pick.value;
+  pick.textContent = '';
+  MARKET_CATEGORIES.forEach(function(c) {
+    var o = document.createElement('option');
+    o.value = o.textContent = c.label;
+    if (c.desc) o.title = c.desc;
+    pick.appendChild(o);
+  });
+  if (had) pick.value = had;
+}
+
+/** Show one group, or every one (''). The buttons stay, so the one pressed keeps the keyboard. */
+function chooseMarketCategory(label) {
+  marketCategory = label;
+  document.querySelectorAll('#market-categories button').forEach(function(b) {
+    if (b.getAttribute('data-group') === label) b.setAttribute('aria-current', 'true');
+    else b.removeAttribute('aria-current');
+  });
+  renderDirectory();
+  renderMarketListings();
+}
+
+/** What is open takes its list's place, as in the app ('dir' or 'listing'), the keyboard on its title. */
+function marketOpen(part) {
+  var box = document.getElementById(part + '-detail');
+  document.getElementById(part + '-list').hidden = true;
+  box.hidden = false;
+  i18n.apply(box);
+  box.querySelector('h1').focus({ preventScroll: true });
+  window.scrollTo(0, 0);
+}
+
+/** Back to the list, the keyboard on the row that was opened. */
+function marketClose(part, key) {
+  var list = document.getElementById(part + '-list'), box = document.getElementById(part + '-detail');
+  list.hidden = false;
+  box.hidden = true;
+  box.textContent = '';
+  var row = Array.from(list.querySelectorAll('[data-open]')).find(function(e) { return e.getAttribute('data-open') === key; });
+  if (row) row.focus();
+}
 
 // The listing form's quick price buttons (Free, Donations Welcome, Pay What You Want): the word,
 // from en.json, into the price box. (Their handlers named document and i18n, which a data-on
@@ -77,58 +115,37 @@ function setListingPrice(key) {
   if (el) el.value = i18n.t(key);
 }
 
-// The seller profile box closes on a press outside it (market.html's backdrop handler named this
-// function, which did not exist; found 2026-11-20). Nothing opens the box yet.
-function closeSellerProfile() {
-  var m = document.getElementById('seller-profile-modal');
-  if (m) m.style.display = 'none';
-}
 
 function escHtml(s) { return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
 
-/** Render star display: filled stars + muted outline stars.
- *  All styling lives in market.html (.stars / .star); the size arg only picks a
- *  size class, so stars follow the theme (dark/light/compact). */
-function renderStars(rating, size) {
-  size = size || 14;
-  const val = Number(rating) || 0;
-  const sizeCls = size >= 18 ? ' stars-lg' : (size >= 14 ? '' : (size >= 12 ? ' stars-sm' : ' stars-xs'));
-  const full = Math.round(val);
-  let html = '<span class="stars' + sizeCls + '" role="img" aria-label="' + escHtml(i18n.t('market.rated', { rating: val.toFixed(1) })) + '">';
-  for (let i = 0; i < 5; i++) {
-    if (i < full) {
-      html += '<span class="star on" aria-hidden="true">&#9733;</span>';
-    } else {
-      html += '<span class="star" aria-hidden="true">&#9734;</span>';
-    }
-  }
-  html += '</span>';
-  return html;
+/** A rating as five stars, its words for a screen reader. */
+function renderStars(rating) {
+  const val = Number(rating) || 0, full = Math.round(val);
+  let html = '<span class="stars" role="img" aria-label="' + escHtml(i18n.t('market.rated', { rating: val.toFixed(1) })) + '">';
+  for (let i = 0; i < 5; i++) html += '<span class="star' + (i < full ? ' on' : '') + '" aria-hidden="true">&#9733;</span>';
+  return html + '</span>';
 }
 
-/** Render clickable star selector for review form. */
-function renderStarSelector(currentRating) {
-  let html = '<div id="review-star-selector" class="star-selector" role="group" aria-label="' + escHtml(i18n.t('market.rating')) + '">';
+/** The five stars to press in a review. */
+function renderStarSelector() {
+  let html = '<span id="review-star-selector" class="stars" role="group" aria-label="' + escHtml(i18n.t('market.rating')) + '">';
   for (let i = 1; i <= 5; i++) {
-    const filled = i <= currentRating;
-    html += '<span ' + hosOn.attr('click', 'setReviewRating(' + hosNum(i) + ')') + ' ' + hosOn.attr('keydown', 'hosOn.onKeyPrevent(event, [\'Enter\', \' \'], setReviewRating, ' + hosNum(i) + ')') + ' ' + hosOn.attr('mouseenter', 'previewStars(' + hosNum(i) + ')') + ' ' + hosOn.attr('mouseleave', 'previewStars(0)') + ' data-star="' + i + '" class="star' + (filled ? ' on' : '') + '" role="button" tabindex="0" aria-label="' + escHtml(i18n.tn('market.star_count', i)) + '" data-i18n-tip="market.rate_star_hint">&#9733;</span>';
+    html += '<button type="button" class="star" ' + hosOn.attr('click', 'setReviewRating(' + hosNum(i) + ')') + ' ' + hosOn.attr('mouseenter', 'previewStars(' + hosNum(i) + ')') + ' ' + hosOn.attr('mouseleave', 'previewStars(0)') + ' aria-pressed="false" aria-label="' + escHtml(i18n.tn('market.star_count', i)) + '" data-i18n-tip="market.rate_star_hint">&#9733;</button>';
   }
-  html += '</div>';
-  return html;
+  return html + '</span>';
 }
 
 let _reviewRating = 0;
 
 function setReviewRating(n) {
   _reviewRating = n;
-  const stars = document.querySelectorAll('#review-star-selector span');
-  stars.forEach(function(s, i) { s.classList.toggle('on', i < n); });
+  previewStars(0);
+  document.querySelectorAll('#review-star-selector button').forEach(function(s, i) { s.setAttribute('aria-pressed', i + 1 === n ? 'true' : 'false'); });
 }
 
+/** The stars under the pointer lit, or (0) the ones chosen. */
 function previewStars(n) {
-  if (n === 0) { setReviewRating(_reviewRating); return; }
-  const stars = document.querySelectorAll('#review-star-selector span');
-  stars.forEach(function(s, i) { s.classList.toggle('on', i < n); });
+  document.querySelectorAll('#review-star-selector button').forEach(function(s, i) { s.classList.toggle('on', i < (n || _reviewRating)); });
 }
 
 /** Fetch seller rating via REST API and cache it. */
@@ -162,29 +179,21 @@ async function fetchListingReviews(listingId) {
   return { reviews: [], avg_rating: 0, review_count: 0 };
 }
 
+/** The Directory or the Classifieds, as the app's two tabs. */
 function showMarketSection(section) {
-  _marketSection = section;
-  ['directory','marketplace','stores','mylistings'].forEach(function(s) {
-    var el = document.getElementById('market-section-' + s);
-    if (el) el.style.display = s === section ? '' : 'none';
-    var btn = document.getElementById('market-nav-' + s);
-    if (btn) { btn.classList.toggle('btn-clickable', s === section); }
+  ['directory', 'marketplace'].forEach(function(s) {
+    document.getElementById('market-section-' + s).hidden = s !== section;
+    document.getElementById('market-nav-' + s).setAttribute('aria-selected', s === section ? 'true' : 'false');
   });
-  // Create Listing publishes a classifieds listing, not a directory offering
-  // (those are signed objects, published by the importer), so hide it there.
-  var createBtn = document.getElementById('market-create-btn');
-  if (createBtn) {
-    createBtn.style.display = (section !== 'directory' && marketCanList) ? 'inline-flex' : 'none';
-  }
   if (section === 'directory') loadDirectory(false);
-  if (section === 'marketplace') renderMarketListings();
-  if (section === 'stores') renderStoreDirectory();
-  if (section === 'mylistings') renderMyListings();
+  else renderMarketListings();
 }
 
 function handleMarketMessage(msg) {
   if (msg.type === 'listing_list') {
     marketListings = msg.listings || [];
+    marketListed = true;
+    marketSay('');
     var sellers = [];
     marketListings.forEach(function(l) {
       if (sellers.indexOf(l.seller_key) === -1) sellers.push(l.seller_key);
@@ -193,14 +202,13 @@ function handleMarketMessage(msg) {
       fetchSellerRating(sk).then(function() { renderMarketListings(); });
     });
     renderMarketListings();
-    renderMyListings();
   } else if (msg.type === 'listing_new') {
     if (msg.listing) {
       marketListings = marketListings.filter(function(l) { return l.id !== msg.listing.id; });
       marketListings.unshift(msg.listing);
       fetchSellerRating(msg.listing.seller_key);
+      marketSay('');
       renderMarketListings();
-      renderMyListings();
     }
   } else if (msg.type === 'listing_updated') {
     if (msg.listing) {
@@ -208,12 +216,12 @@ function handleMarketMessage(msg) {
       if (idx >= 0) marketListings[idx] = msg.listing;
       else marketListings.unshift(msg.listing);
       renderMarketListings();
-      renderMyListings();
     }
   } else if (msg.type === 'listing_deleted') {
     if (msg.id) marketListings = marketListings.filter(function(l) { return l.id !== msg.id; });
+    if (msg.id === _detailListingId) closeListingDetail(); // taken down while it was open here
+    marketSay('');
     renderMarketListings();
-    renderMyListings();
   } else if (msg.type === 'review_created') {
     if (msg.review) {
       var lid = msg.review.listing_id;
@@ -225,7 +233,6 @@ function handleMarketMessage(msg) {
         delete sellerRatings[listing.seller_key];
         fetchSellerRating(listing.seller_key).then(function() {
           renderMarketListings();
-          renderMyListings();
         });
       }
       refreshDetailReviews(lid);
@@ -241,7 +248,6 @@ function handleMarketMessage(msg) {
         delete sellerRatings[listing2.seller_key];
         fetchSellerRating(listing2.seller_key).then(function() {
           renderMarketListings();
-          renderMyListings();
         });
       }
       refreshDetailReviews(lid2);
@@ -256,187 +262,178 @@ function handleMarketMessage(msg) {
 function marketTakeRole(role) {
   marketMyRole = role || '';
   marketCanList = HosRoles.isStaffRole(marketMyRole) || marketMyRole === 'verified' || marketMyRole === 'donor';
-  var btn = document.getElementById('market-create-btn');
-  var listingView = _marketSection !== 'directory';
-  if (btn) btn.style.display = (marketCanList && listingView) ? 'inline-flex' : 'none';
+  document.getElementById('market-create-btn').hidden = !marketCanList;
+  if (!marketCanList) closeListingForm();
 }
 
-function openListingModal(editId) {
-  document.getElementById('listing-edit-id').value = editId || '';
-  document.getElementById('listing-modal-title').textContent = editId ? i18n.t('market.edit_listing') : i18n.t('market.create_listing');
-  if (editId) {
-    var l = marketListings.find(function(x) { return x.id === editId; });
-    if (l) {
-      document.getElementById('listing-title').value = l.title || '';
-      document.getElementById('listing-description').value = l.description || '';
-      document.getElementById('listing-category').value = l.category || 'Other';
-      document.getElementById('listing-condition').value = l.condition || 'N/A';
-      document.getElementById('listing-price').value = l.price || '';
-      document.getElementById('listing-payment').value = l.payment_methods || '';
-      document.getElementById('listing-location').value = l.location || '';
-    }
-  } else {
-    document.getElementById('listing-title').value = '';
-    document.getElementById('listing-description').value = '';
-    document.getElementById('listing-price').value = '';
-    document.getElementById('listing-payment').value = '';
-    document.getElementById('listing-location').value = '';
-  }
-  document.getElementById('listing-title').classList.remove('input-error');
-  document.getElementById('listing-modal').style.display = '';
+/** Where the page stands with the server, over the listings: signing in, not signed in (and the way
+ *  to Chat, which keeps this browser's identity), refused, or cut off. Signed in, it says nothing. */
+function marketTakeState(st) {
+  marketTakeRole(st.role);
+  var bound = st.status === 'bound';
+  if (!bound && st.status !== 'closed') marketListed = false;
+  var words = bound ? ''
+    : st.status === 'no_identity' ? i18n.t('market.sign_in_web')
+    : st.status === 'refused' ? i18n.t('market.trades.sign_in_refused', { why: st.refusal || '' })
+    : st.status === 'closed' ? i18n.t('market.trades.lost_connection', { n: st.retryInSeconds || 5 })
+    : i18n.t('market.trades.signing_in');
+  document.getElementById('market-signin').hidden = !words;
+  document.getElementById('market-signin').classList.toggle('market-warning', !bound && st.status !== 'connecting');
+  document.getElementById('market-signin-words').textContent = words;
+  document.getElementById('market-signin-chat').hidden = st.status !== 'no_identity';
+  document.getElementById('market-signin-again').hidden = st.status !== 'refused' && st.status !== 'no_identity';
+  document.getElementById('market-refresh-btn').hidden = !bound;
+  document.getElementById('market-mine-row').hidden = !bound;
+  if (!bound) document.getElementById('market-mine').checked = false;
+  renderMarketListings();
 }
 
-function editListing(id) { openListingModal(id); }
+/** One line on what was just asked of the server ("Publishing..."), gone once it answers. */
+function marketSay(words) {
+  var el = document.getElementById('market-said');
+  if (!el) return;
+  el.textContent = words;
+  el.hidden = !words;
+}
+
+/** Refresh pressed: the listings again. */
+function refreshListings() {
+  marketSend({ type: 'listing_browse' });
+}
+
+/** The listing form, in the page over the listings as in the app: empty, or holding a listing to change. */
+function openListingForm(editId) {
+  var l = editId ? marketListings.find(function(x) { return x.id === editId; }) : null, of = l || {};
+  document.getElementById('listing-edit-id').value = l ? editId : '';
+  document.getElementById('listing-form-title').textContent = i18n.t(l ? 'market.edit_listing' : 'market.create_listing');
+  document.getElementById('listing-submit').textContent = i18n.t(l ? 'common.save' : 'market.publish_button');
+  [['title', ''], ['description', ''], ['price', ''], ['category', 'Other'], ['condition', 'N/A'], ['payment', ''], ['location', '']].forEach(function(f) {
+    document.getElementById('listing-' + f[0]).value = of[f[0] === 'payment' ? 'payment_methods' : f[0]] || f[1];
+  });
+  document.getElementById('listing-title').classList.remove('market-wrong');
+  document.getElementById('listing-form').hidden = false;
+  document.getElementById('listing-title').focus();
+}
+
+/** + Create Listing opens the form, and closes it again. */
+function toggleListingForm() {
+  if (document.getElementById('listing-form').hidden) openListingForm('');
+  else closeListingForm();
+}
+
+function editListing(id) {
+  closeListingDetail();
+  openListingForm(id);
+}
 
 function markListingSold(id) {
   marketSend({ type: 'listing_update', id: id, status: 'sold' });
+  closeListingDetail();
 }
 
 function deleteListing(id) {
   if (!confirm(i18n.t('market.confirm_delete_listing'))) return;
-  marketSend({ type: 'listing_delete', id: id });
+  if (marketSend({ type: 'listing_delete', id: id })) marketSay(i18n.t('market.deleting_listing'));
+  closeListingDetail();
+}
+
+/** The seller's name, or the start of their key where the server knows no name (market.rs seller_label). */
+function sellerLabel(l) {
+  if (l.seller_name) return l.seller_name;
+  return l.seller_key ? String(l.seller_key).slice(0, 8) + '...' : i18n.t('market.anonymous');
+}
+
+/** One fact of a card: its label, muted, and its value. */
+function marketFact(label, value) {
+  return value ? '<div class="market-fact"><span>' + escHtml(label) + '</span> <span>' + escHtml(value) + '</span></div>' : '';
 }
 
 /** Currently displayed listing ID in detail modal (for live review updates). */
 var _detailListingId = null;
 
+/** A listing, in the list's place: its price, what it says, its seller, the reviews and Contact. */
 function showListingDetail(id) {
-  _detailListingId = id;
   var l = marketListings.find(function(x) { return x.id === id; });
   if (!l) return;
-  var modal = document.getElementById('listing-detail-modal');
-  var content = document.getElementById('listing-detail-content');
-  var isMine = l.seller_key === marketMyKey;
-  var catColor = categoryColor(l.category);
-  var sr = sellerRatings[l.seller_key];
-  var sellerRatingHtml = sr && sr.count > 0
-    ? '<div class="detail-rating">' + renderStars(sr.avg) + '<span class="detail-rating-count">' + sr.avg.toFixed(1) + ' (' + escHtml(i18n.tn('market.review_count', sr.count)) + ')</span></div>'
-    : '';
-
-  // Words by key (data/i18n/en.json, market.*); the hints ride data-i18n-tip and
-  // i18n.apply() below fills their words in.
-  content.innerHTML =
-    '<button ' + hosOn.attr('click', 'closeListingDetail()') + ' class="detail-close" aria-label="' + escHtml(i18n.t('market.close_listing_details')) + '" data-i18n-tip="market.close_details_hint">' + hosIcon('close', 14) + '</button>' +
-    '<h3 class="detail-title">' + escHtml(l.title) + '</h3>' +
-    '<div class="detail-price">' + escHtml(l.price || i18n.t('market.contact_for_price')) + '</div>' +
-    '<div class="detail-chips">' +
-      '<span class="cat-chip" style="--cat:' + catColor + ';--cat-bg:' + catColor + '22;">' + escHtml(l.category) + '</span>' +
-      (l.condition && l.condition !== 'N/A' ? '<span class="cond-chip">' + escHtml(l.condition) + '</span>' : '') +
-    '</div>' +
-    (l.description ? '<div class="detail-desc">' + escHtml(l.description) + '</div>' : '') +
-    '<div class="detail-meta">' + escHtml(i18n.t('market.seller_label')) + ' <strong>' + escHtml(l.seller_name || i18n.t('market.anonymous')) + '</strong></div>' +
-    sellerRatingHtml +
-    (l.payment_methods ? '<div class="detail-meta">' + escHtml(i18n.t('market.payment_label')) + ' ' + escHtml(l.payment_methods) + '</div>' : '') +
-    (l.location ? '<div class="detail-meta detail-location">' + hosIcon('mappin', 14) + ' ' + escHtml(l.location) + '</div>' : '') +
-    (isMine ? '<div class="detail-actions">' +
-      '<button ' + hosOn.attr('click', 'editListing(' + hosArg(l.id) + ');closeListingDetail()') + ' class="detail-action" data-i18n-tip="market.edit_listing_hint">' + hosIcon('edit', 14) + ' ' + escHtml(i18n.t('common.edit')) + '</button>' +
-      '<button ' + hosOn.attr('click', 'markListingSold(' + hosArg(l.id) + ');closeListingDetail()') + ' class="detail-action is-sold" data-i18n-tip="market.mark_sold_hint">' + hosIcon('check', 14) + ' ' + escHtml(i18n.t('market.mark_sold')) + '</button>' +
-      '<button ' + hosOn.attr('click', 'deleteListing(' + hosArg(l.id) + ');closeListingDetail()') + ' class="detail-action is-delete" data-i18n-tip="market.delete_listing_confirm_hint">' + hosIcon('trash', 14) + ' ' + escHtml(i18n.t('common.delete')) + '</button>' +
-    '</div>' : '') +
-    '<div id="listing-contact-section" class="detail-section">' +
-      '<h4 class="detail-section-title">' + escHtml(i18n.t('market.contact')) + '</h4>' +
-      (isMine
-        ? '<div class="detail-empty">' + i18n.html('market.contact_note_own_web') + '</div>'
-        : marketMyKey
-          ? '<button ' + hosOn.attr('click', 'messageSeller(' + hosArg(l.id) + ')') + ' class="btn btn-clickable btn-sm" data-i18n-tip="market.message_seller_hint">' + escHtml(i18n.t('market.message_seller')) + '</button>' +
-            '<div class="detail-empty">' + i18n.html('market.contact_note') + '</div>'
-          : '<div class="detail-empty">' + escHtml(i18n.t('market.contact_note_signin')) + '</div>') +
-    '</div>' +
-    '<div id="listing-reviews-section" class="detail-section">' +
-      '<h4 class="detail-section-title">' + escHtml(i18n.t('market.reviews')) + '</h4>' +
-      '<div id="listing-reviews-loading" class="detail-empty">' + escHtml(i18n.t('market.loading_reviews')) + '</div>' +
-      '<div id="listing-reviews-list"></div>' +
-    '</div>';
-  i18n.apply(content);
-
-  modal.style.display = '';
-  fetchListingReviews(id).then(function(data) { renderDetailReviews(id, data); });
+  _detailListingId = id;
+  var isMine = !!marketMyKey && l.seller_key === marketMyKey, sr = sellerRatings[l.seller_key];
+  // Words by key (data/i18n/en.json, market.*); the hints ride data-i18n-tip, which marketOpen fills in.
+  document.getElementById('listing-detail').innerHTML =
+    '<button type="button" class="hos-button secondary" ' + hosOn.attr('click', 'closeListingDetail()') + ' data-i18n-tip="market.back_to_listings_hint">' + escHtml(i18n.t('market.back_to_listings')) + '</button>' +
+    '<h1 tabindex="-1">' + escHtml(l.title) + '</h1>' +
+    '<div class="market-line">' + categoryBadge(l.category) + statusBadge(l) + '</div>' +
+    '<div class="market-figure">' + escHtml(l.price || i18n.t('market.price_on_request')) + '</div>' +
+    '<div class="hos-card"><h2 class="market-label">' + escHtml(i18n.t('market.description')) + '</h2>' +
+      '<div class="market-words">' + escHtml(l.description || i18n.t('market.no_description')) + '</div></div>' +
+    '<div class="hos-card"><h2 class="market-label">' + escHtml(i18n.t('market.seller_information')) + '</h2>' +
+      marketFact(i18n.t('market.seller_label'), sellerLabel(l)) +
+      (sr && sr.count > 0 ? '<div class="market-fact">' + renderStars(sr.avg) + '<span class="market-small">' + escHtml(i18n.tn('market.review_count', sr.count)) + '</span></div>' : '') +
+      marketFact(i18n.t('market.condition_label'), l.condition === 'N/A' ? '' : l.condition) +
+      marketFact(i18n.t('market.payment_label'), l.payment_methods) +
+      marketFact(i18n.t('market.location_label'), l.location) +
+      marketFact(i18n.t('market.listed_label'), l.created_at ? new Date(l.created_at).toLocaleDateString() : '') + '</div>' +
+    '<div class="hos-card"><h2 class="market-label" id="listing-reviews-title">' + escHtml(i18n.t('market.reviews')) + '</h2>' +
+      '<div id="listing-reviews-list"><p class="market-small market-muted">' + escHtml(i18n.t('market.loading_reviews')) + '</p></div></div>' +
+    '<div class="hos-card"><div class="market-line"><h2 class="market-label">' + escHtml(i18n.t('market.contact')) + '</h2>' +
+      (!isMine && marketMyKey ? '<button type="button" class="hos-button secondary" ' + hosOn.attr('click', 'messageSeller(' + hosArg(l.id) + ')') + ' data-i18n-tip="market.message_seller_hint">' + escHtml(i18n.t('market.message_seller')) + '</button>' : '') + '</div>' +
+      '<p class="market-small market-muted">' + i18n.html(isMine ? 'market.contact_note_own_web' : marketMyKey ? 'market.contact_note' : 'market.contact_note_signin') + '</p></div>' +
+    (isMine || HosRoles.isStaffRole(marketMyRole) ? '<div class="market-line">' +
+      (isMine ? '<button type="button" class="hos-button secondary" ' + hosOn.attr('click', 'editListing(' + hosArg(l.id) + ')') + ' data-i18n-tip="market.edit_listing_hint">' + escHtml(i18n.t('common.edit')) + '</button>' : '') +
+      (isMine && l.status === 'active' ? '<button type="button" class="hos-button secondary" ' + hosOn.attr('click', 'markListingSold(' + hosArg(l.id) + ')') + ' data-i18n-tip="market.mark_sold_hint">' + escHtml(i18n.t('market.mark_sold')) + '</button>' : '') +
+      '<button type="button" class="hos-button secondary" ' + hosOn.attr('click', 'deleteListing(' + hosArg(l.id) + ')') + ' data-i18n-tip="market.delete_listing_confirm_hint">' + escHtml(i18n.t('market.delete_listing')) + '</button></div>' : '');
+  marketOpen('listing');
+  fetchListingReviews(id).then(function(data) { if (_detailListingId === id) renderDetailReviews(id, data); });
 }
 
-/** Render the reviews section inside the detail modal. */
+/** The reviews inside an open listing: what people said, and the stars and words to add your own. */
 function renderDetailReviews(listingId, data) {
-  var container = document.getElementById('listing-reviews-list');
-  var loading = document.getElementById('listing-reviews-loading');
+  var container = document.getElementById('listing-reviews-list'), title = document.getElementById('listing-reviews-title');
   if (!container) return;
-  if (loading) loading.style.display = 'none';
-
   var l = marketListings.find(function(x) { return x.id === listingId; });
-  var isMine = l && l.seller_key === marketMyKey;
   var reviews = data.reviews || listingReviews[listingId] || [];
-  var isAdmin = HosRoles.isStaffRole(marketMyRole);
-  var alreadyReviewed = reviews.some(function(r) { return r.reviewer_key === marketMyKey; });
-  var canReview = !isMine && !alreadyReviewed && !!marketMyKey;
+  var canReview = !!marketMyKey && !(l && l.seller_key === marketMyKey) && !reviews.some(function(r) { return r.reviewer_key === marketMyKey; });
+  title.textContent = reviews.length
+    ? i18n.t('market.reviews_summary', { n: data.review_count || reviews.length, avg: (data.avg_rating || 0).toFixed(1) })
+    : i18n.t('market.reviews');
 
-  var sortedReviews = reviews.slice();
-  var sortSel = document.getElementById('review-sort-select');
-  var sortVal = sortSel ? sortSel.value : 'newest';
+  var sortSel = document.getElementById('review-sort-select'), held = !!sortSel && document.activeElement === sortSel, sortVal = sortSel ? sortSel.value : 'newest', sorted = reviews.slice();
+  if (sortVal === 'highest') sorted.sort(function(a, b) { return b.rating - a.rating; });
+  else if (sortVal === 'lowest') sorted.sort(function(a, b) { return a.rating - b.rating; });
 
-  if (sortVal === 'highest') sortedReviews.sort(function(a, b) { return b.rating - a.rating; });
-  else if (sortVal === 'lowest') sortedReviews.sort(function(a, b) { return a.rating - b.rating; });
-
-  var html = '';
-
-  if (data.avg_rating > 0 || reviews.length > 0) {
-    var avg = data.avg_rating || 0;
-    var count = data.review_count || reviews.length;
-    html += '<div class="review-summary">' +
-      renderStars(avg, 18) +
-      '<span class="review-avg">' + avg.toFixed(1) + '</span>' +
-      '<span class="review-count">(' + escHtml(i18n.tn('market.review_count', count)) + ')</span>' +
-    '</div>';
-  }
-
-  if (reviews.length > 1) {
-    html += '<div class="review-sort">' +
-      '<select id="review-sort-select" aria-label="' + escHtml(i18n.t('market.sort_reviews_label')) + '" data-i18n-tip="market.sort_reviews_hint" ' + hosOn.attr('change', 'resortReviews(' + hosArg(listingId) + ')') + '>' +
-        '<option value="newest"' + (sortVal === 'newest' ? ' selected' : '') + '>' + escHtml(i18n.t('market.sort_newest')) + '</option>' +
-        '<option value="highest"' + (sortVal === 'highest' ? ' selected' : '') + '>' + escHtml(i18n.t('market.sort_highest')) + '</option>' +
-        '<option value="lowest"' + (sortVal === 'lowest' ? ' selected' : '') + '>' + escHtml(i18n.t('market.sort_lowest')) + '</option>' +
-      '</select>' +
-    '</div>';
-  }
-
-  if (canReview) {
-    html += '<div class="review-form">' +
-      '<div class="review-form-title">' + escHtml(i18n.t('market.write_review')) + '</div>' +
-      '<div class="review-field">' +
-        '<label class="review-label">' + escHtml(i18n.t('market.rating')) + '</label>' +
-        renderStarSelector(0) +
-      '</div>' +
-      '<div class="review-field">' +
-        '<label class="review-label" for="review-comment">' + escHtml(i18n.t('market.comment')) + '</label>' +
-        '<textarea id="review-comment" class="review-comment" rows="3" maxlength="2000" placeholder="' + escHtml(i18n.t('market.review_placeholder')) + '" data-i18n-tip="market.review_comment_hint"></textarea>' +
-      '</div>' +
-      '<button ' + hosOn.attr('click', 'submitReview(' + hosArg(listingId) + ')') + ' class="btn btn-clickable btn-sm" data-i18n-tip="market.submit_review_hint">' + escHtml(i18n.t('market.submit_review_web')) + '</button>' +
-      '<div id="review-error" class="review-error" role="alert" style="display:none;"></div>' +
-    '</div>';
-  }
-
-  if (sortedReviews.length === 0) {
-    html += '<div class="reviews-empty">' + escHtml(i18n.t('market.no_reviews')) + '</div>';
-  } else {
-    sortedReviews.forEach(function(r) {
-      var canDelete = r.reviewer_key === marketMyKey || isAdmin;
-      var dateStr = r.created_at ? new Date(r.created_at).toLocaleDateString() : '';
-      html += '<div class="review-row">' +
-        '<div class="review-row-head">' +
-          '<div>' +
-            '<strong class="review-author">' + escHtml(r.reviewer_name || i18n.t('market.anonymous')) + '</strong>' +
-            '<span class="review-stars">' + renderStars(r.rating, 12) + '</span>' +
-          '</div>' +
-          '<div class="review-meta">' +
-            '<span class="review-date">' + escHtml(dateStr) + '</span>' +
-            (canDelete ? '<button ' + hosOn.attr('click', 'deleteReview(' + hosArg(listingId) + ',' + hosNum(r.id) + ')') + ' class="review-delete" title="' + escHtml(i18n.t('market.delete_review')) + '" aria-label="' + escHtml(i18n.t('market.delete_review')) + '" data-i18n-tip="market.delete_review_hint">' + hosIcon('trash', 12) + '</button>' : '') +
-          '</div>' +
-        '</div>' +
-        (r.comment ? '<div class="review-body">' + escHtml(r.comment) + '</div>' : '') +
-      '</div>';
-    });
-  }
-
-  container.innerHTML = html;
+  container.innerHTML =
+    (sorted.length ? '' : '<p class="market-small market-muted">' + escHtml(i18n.t('market.no_reviews')) + '</p>') +
+    sorted.map(function(r) {
+      var mayDelete = r.reviewer_key === marketMyKey || HosRoles.isStaffRole(marketMyRole);
+      return '<div class="market-review"><div class="market-line market-small">' + renderStars(r.rating) +
+        '<span class="market-name">' + escHtml(r.reviewer_name || i18n.t('market.anonymous')) + '</span>' +
+        '<span class="market-muted">' + escHtml(r.created_at ? new Date(r.created_at).toLocaleDateString() : '') + '</span>' +
+        (mayDelete ? '<button type="button" class="hos-button secondary sm" ' + hosOn.attr('click', 'deleteReview(' + hosArg(listingId) + ',' + hosNum(r.id) + ')') + ' data-i18n-tip="market.delete_review_hint">' + escHtml(i18n.t('common.delete')) + '</button>' : '') + '</div>' +
+        (r.comment ? '<p class="market-small market-words">' + escHtml(r.comment) + '</p>' : '') + '</div>';
+    }).join('') +
+    (canReview ? '<div class="market-line"><span class="market-small market-muted">' + escHtml(i18n.t('market.rate_label')) + '</span>' + renderStarSelector() + '</div>' +
+      '<div class="market-line"><input type="text" class="hos-text" id="review-comment" maxlength="2000" aria-label="' + escHtml(i18n.t('market.comment')) + '" placeholder="' + escHtml(i18n.t('market.review_comment')) + '" data-i18n-tip="market.review_comment_hint">' +
+      '<button type="button" class="hos-button secondary" ' + hosOn.attr('click', 'submitReview(' + hosArg(listingId) + ')') + ' data-i18n-tip="market.submit_review_hint">' + escHtml(i18n.t('market.submit_review')) + '</button></div>' +
+      '<p id="review-error" class="market-small market-warning" role="alert" hidden></p>' : '');
   i18n.apply(container);
+  if (reviews.length > 1) {
+    sortSel = reviewOrder(listingId, sortVal);
+    container.prepend(sortSel);
+    if (held) sortSel.focus();
+  }
   _reviewRating = 0;
+}
+
+/** The list that chooses the reviews' order, on `chosen`. */
+function reviewOrder(listingId, chosen) {
+  var s = document.createElement('select');
+  s.id = 'review-sort-select';
+  s.className = 'market-select';
+  s.setAttribute('aria-label', i18n.t('market.sort_reviews_label'));
+  i18n.hint(s, 'market.sort_reviews_hint');
+  s.append(new Option(i18n.t('market.sort_newest'), 'newest'), new Option(i18n.t('market.sort_highest'), 'highest'), new Option(i18n.t('market.sort_lowest'), 'lowest'));
+  s.value = chosen;
+  s.addEventListener('change', function() { resortReviews(listingId); });
+  return s;
 }
 
 function resortReviews(listingId) {
@@ -458,7 +455,7 @@ function refreshDetailReviews(listingId) {
 function submitReview(listingId) {
   if (_reviewRating < 1 || _reviewRating > 5) {
     var err = document.getElementById('review-error');
-    if (err) { err.textContent = i18n.t('market.review_needs_rating'); err.style.display = ''; }
+    if (err) { err.textContent = i18n.t('market.review_needs_rating'); err.hidden = false; }
     return;
   }
   var commentEl = document.getElementById('review-comment');
@@ -481,8 +478,9 @@ function deleteReview(listingId, reviewId) {
 }
 
 function closeListingDetail() {
+  var id = _detailListingId;
   _detailListingId = null;
-  document.getElementById('listing-detail-modal').style.display = 'none';
+  if (id !== null) marketClose('listing', id);
 }
 
 /** A skill check someone asked of this person, or their answer to one of ours. */
@@ -505,87 +503,77 @@ function marketPrivate(text) {
 }
 
 // What Life's Market does with the one signed-in socket (/shared/market-session.js): reads the
-// listings' frames, asks for the listings once signed in, and shows Create Listing to the roles
-// that may list.
+// listings' frames, asks for the listings once signed in, says where it stands, and shows Create
+// Listing to the roles that may list.
 marketOn('frame', handleMarketMessage);
 marketOn('bound', function() { marketSend({ type: 'listing_browse' }); });
-marketOn('state', function(st) { marketTakeRole(st.role); });
+marketOn('state', marketTakeState);
 
-function renderMarketListings() {
-  var search = (document.getElementById('market-search').value || '').toLowerCase();
-  var catFilter = document.getElementById('market-category-filter').value;
-  var condFilter = document.getElementById('market-condition-filter').value;
-  var sort = document.getElementById('market-sort').value;
-
-  var filtered = marketListings.filter(function(l) {
-    if (l.status !== 'active') return false;
-    if (catFilter && l.category !== catFilter) return false;
-    if (condFilter && l.condition !== condFilter) return false;
-    if (search && !l.title.toLowerCase().includes(search) && !(l.description||'').toLowerCase().includes(search) && !(l.seller_name||'').toLowerCase().includes(search)) return false;
-    return true;
-  });
-
-  if (sort === 'oldest') filtered.sort(function(a, b) { return (a.created_at || '').localeCompare(b.created_at || ''); });
-  else if (sort === 'alpha') filtered.sort(function(a, b) { return a.title.localeCompare(b.title); });
-  else filtered.sort(function(a, b) { return (b.created_at || '').localeCompare(a.created_at || ''); });
-
-  var grid = document.getElementById('market-listings-grid');
-  var empty = document.getElementById('market-listings-empty');
-  if (filtered.length === 0) {
-    grid.innerHTML = '';
-    empty.style.display = '';
-  } else {
-    empty.style.display = 'none';
-    grid.innerHTML = filtered.map(function(l) { return renderListingCard(l, false); }).join('');
-    i18n.apply(grid);
-  }
+/** A price's leading number, for sorting ("12.5 SOL" is 12.5); words sort last (market.rs price_num). */
+function priceNum(p) {
+  var n = parseFloat((/^\s*[^\d\s]?\s*(\d+(?:\.\d+)?)/.exec(String(p || '')) || [])[1]);
+  return isNaN(n) ? Infinity : n;
 }
 
-function renderListingCard(l, showActions) {
-  var catColor = categoryColor(l.category);
-  var isMine = l.seller_key === marketMyKey;
-  var isAdmin = HosRoles.isStaffRole(marketMyRole);
-  var sr = sellerRatings[l.seller_key];
-  var ratingHtml = sr && sr.count > 0
-    ? '<div class="listing-rating">' + renderStars(sr.avg, 11) + '<span class="listing-rating-count">(' + sr.count + ')</span></div>'
-    : '';
-  // The hints ride data-i18n-tip; the caller's i18n.apply() fills their words in.
-  var actions = (isMine || showActions) ?
-    '<div class="listing-actions">' +
-     (isMine ? '<button ' + hosOn.attr('click', 'event.stopPropagation();editListing(' + hosArg(l.id) + ')') + ' class="listing-action" data-i18n-tip="market.edit_listing_hint">' + hosIcon('edit', 14) + ' ' + escHtml(i18n.t('common.edit')) + '</button>' : '') +
-     (isMine ? '<button ' + hosOn.attr('click', 'event.stopPropagation();markListingSold(' + hosArg(l.id) + ')') + ' class="listing-action is-sold" data-i18n-tip="market.mark_sold_hint">' + hosIcon('check', 14) + ' ' + escHtml(i18n.t('market.sold')) + '</button>' : '') +
-     ((isMine||isAdmin) ? '<button ' + hosOn.attr('click', 'event.stopPropagation();deleteListing(' + hosArg(l.id) + ')') + ' class="listing-action is-delete" data-i18n-tip="market.delete_listing_confirm_hint">' + hosIcon('trash', 14) + ' ' + escHtml(i18n.t('common.delete')) + '</button>' : '') +
-    '</div>' : '';
-  var statusBadge = l.status === 'sold' ? '<span class="status-badge">' + escHtml(i18n.t('market.badge_sold')) + '</span>' :
-            l.status === 'withdrawn' ? '<span class="status-badge withdrawn">' + escHtml(i18n.t('market.badge_withdrawn')) + '</span>' : '';
-  return '<div class="listing-card" role="button" tabindex="0" data-i18n-tip="market.view_hint" ' + hosOn.attr('click', 'showListingDetail(' + hosArg(l.id) + ')') + ' ' + hosOn.attr('keydown', 'hosOn.onKey(event, \'Enter\', showListingDetail, ' + hosArg(l.id) + ')') + '>' +
-    '<div class="listing-thumb">' + (l.category === '3D Models' ? '&#129482;' : '&#128230;') + '</div>' +
-    '<div class="listing-body">' +
-      '<div class="listing-head">' +
-       '<span class="listing-title">' + escHtml(l.title) + statusBadge + '</span>' +
-      '</div>' +
-      '<div class="listing-price">' + escHtml(l.price || i18n.t('market.contact_for_price')) + '</div>' +
-      '<div class="listing-chips">' +
-       '<span class="cat-chip" style="--cat:' + catColor + ';--cat-bg:' + catColor + '22;">' + escHtml(l.category) + '</span>' +
-       (l.condition && l.condition !== 'N/A' ? '<span class="cond-chip">' + escHtml(l.condition) + '</span>' : '') +
-      '</div>' +
-      '<div class="listing-seller">' + escHtml(i18n.t('market.by_name', { name: l.seller_name || i18n.t('market.anonymous') })) + '</div>' +
-      ratingHtml +
-      (l.location ? '<div class="listing-location">' + hosIcon('mappin', 14) + ' ' + escHtml(l.location) + '</div>' : '') +
-      actions +
-    '</div>' +
+/** The Classifieds: the group chosen beside them, the search, the condition, and My Listings, which
+ *  also shows the ones of yours that are sold or taken back. */
+function renderMarketListings() {
+  var grid = document.getElementById('market-listings-grid'), empty = document.getElementById('market-listings-empty');
+  if (!grid || !empty) return;
+  var search = (document.getElementById('market-search').value || '').trim().toLowerCase();
+  var condition = document.getElementById('market-condition-filter').value;
+  var sort = document.getElementById('market-sort').value;
+  var mine = document.getElementById('market-mine').checked;
+  var rows = marketListings.filter(function(l) {
+    if (mine ? l.seller_key !== marketMyKey : l.status !== 'active') return false;
+    if (marketCategory && dirCategoryLabel(l.category) !== marketCategory) return false;
+    if (condition && l.condition !== condition) return false;
+    return !search || [l.title, l.description, l.seller_name].some(function(w) { return String(w || '').toLowerCase().includes(search); });
+  });
+  var price = function(way) { return function(a, b) { var x = priceNum(a.price), y = priceNum(b.price); return x === y ? 0 : x === Infinity ? 1 : y === Infinity ? -1 : way * (x - y); }; };
+  if (sort === 'alpha') rows.sort(function(a, b) { return a.title.localeCompare(b.title); });
+  else if (sort === 'price_low') rows.sort(price(1));
+  else if (sort === 'price_high') rows.sort(price(-1));
+  else rows.sort(function(a, b) { return (sort === 'oldest' ? 1 : -1) * (a.created_at || '').localeCompare(b.created_at || ''); });
+
+  var count = document.getElementById('market-count');
+  count.hidden = !rows.length;
+  count.textContent = rows.length ? i18n.tn('market.listings_count', rows.length) : '';
+  // Before the listings have come, the line over them says why; nothing here says there are none.
+  empty.hidden = !!rows.length || !marketListed;
+  empty.textContent = i18n.t(mine ? 'market.no_my_listings' : marketListings.some(function(l) { return l.status === 'active'; }) ? 'market.none_match' : 'market.no_listings_yet');
+  grid.innerHTML = rows.map(renderListingCard).join('');
+  i18n.apply(grid);
+}
+
+/** SOLD or WITHDRAWN on a listing that is; nothing on one still up. */
+function statusBadge(l) {
+  return l.status === 'sold' ? '<span class="hos-badge sm success">' + escHtml(i18n.t('market.badge_sold')) + '</span>'
+    : l.status === 'withdrawn' ? '<span class="hos-badge sm warning">' + escHtml(i18n.t('market.badge_withdrawn')) + '</span>' : '';
+}
+
+/** A listing's card: its name and group, its price, the first words of it, who has it, and View. */
+function renderListingCard(l) {
+  var sr = sellerRatings[l.seller_key], words = String(l.description || ''), named = 'listing-name-' + l.id;
+  return '<div class="hos-card market-card">' +
+    '<div class="market-line"><span class="market-name" id="' + escHtml(named) + '">' + escHtml(l.title) + '</span>' + categoryBadge(l.category, true) + statusBadge(l) + '</div>' +
+    '<div class="market-figure">' + escHtml(l.price || i18n.t('market.price_on_request')) + '</div>' +
+    (words ? '<div class="market-small market-muted">' + escHtml(words.length > 60 ? words.slice(0, 60) + '...' : words) + '</div>' : '') +
+    '<div class="market-small market-muted">' + escHtml(i18n.t('market.seller_line', { name: sellerLabel(l) })) + '</div>' +
+    (sr && sr.count > 0 ? '<div class="market-line market-small">' + renderStars(sr.avg) + '<span>' + escHtml(i18n.tn('market.review_count', sr.count)) + '</span></div>' : '') +
+    '<button type="button" class="hos-button secondary" data-open="' + escHtml(l.id) + '" aria-describedby="' + escHtml(named) + '" ' + hosOn.attr('click', 'showListingDetail(' + hosArg(l.id) + ')') + ' data-i18n-tip="market.view_hint">' + escHtml(i18n.t('market.view')) + '</button>' +
   '</div>';
 }
 
-function closeListingModal() {
-  document.getElementById('listing-modal').style.display = 'none';
+function closeListingForm() {
+  document.getElementById('listing-form').hidden = true;
 }
 
 function submitListing() {
   var titleEl = document.getElementById('listing-title');
   var title = titleEl.value.trim();
-  titleEl.classList.remove('input-error');
-  if (!title) { titleEl.classList.add('input-error'); titleEl.focus(); return; }
+  titleEl.classList.toggle('market-wrong', !title);
+  if (!title) { titleEl.focus(); return; }
   var editId = document.getElementById('listing-edit-id').value;
   var data = {
     title: title,
@@ -599,46 +587,17 @@ function submitListing() {
   if (editId) {
     data.type = 'listing_update';
     data.id = editId;
-    marketSend(data);
   } else {
     data.type = 'listing_create';
     data.id = Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
-    marketSend(data);
   }
-  closeListingModal();
+  // The server's answer is what puts it in the list; not signed in, the form stays with its words.
+  if (!marketSend(data)) { marketSay(i18n.t('market.publish_needs_server')); return; }
+  marketSay(i18n.t('market.publishing'));
+  closeListingForm();
 }
 
-function renderMyListings() {
-  var mine = marketListings.filter(function(l) { return l.seller_key === marketMyKey; });
-  var grid = document.getElementById('my-listings-grid');
-  var empty = document.getElementById('my-listings-empty');
-  if (mine.length === 0) {
-    grid.innerHTML = '';
-    empty.style.display = '';
-  } else {
-    empty.style.display = 'none';
-    grid.innerHTML = mine.map(function(l) { return renderListingCard(l, true); }).join('');
-    i18n.apply(grid);
-  }
-}
 
-function renderStoreDirectory() {
-  var filter = document.getElementById('store-category-filter').value;
-  var filtered = filter ? STORE_DIRECTORY.filter(function(s) { return s.category === filter; }) : STORE_DIRECTORY;
-  var grid = document.getElementById('store-directory-grid');
-  if (!grid) return;
-  if (!filtered.length) { grid.innerHTML = '<div class="stores-empty">' + escHtml(i18n.t('market.no_stores')) + '</div>'; return; }
-  grid.innerHTML = filtered.map(function(s) {
-    return '<div class="store-card">' +
-     '<div class="store-icon">' + s.icon + '</div>' +
-     '<div class="store-name">' + escHtml(s.name) + '</div>' +
-     '<div class="store-category">' + escHtml(s.category) + '</div>' +
-     '<div class="store-desc">' + escHtml(s.description) + '</div>' +
-     '<a href="' + s.url + '" target="_blank" rel="noopener" class="store-link" data-i18n-tip="market.visit_store_hint">' + escHtml(i18n.t('market.visit_store')) + '</a>' +
-    '</div>';
-  }).join('');
-  i18n.apply(grid);
-}
 
 /* ═══════════════════════════════════════════════════════════════════════════
  * Market Directory: the signed provider/offering catalog.
@@ -848,20 +807,12 @@ function dirCategoryLabel(id) {
   return id;
 }
 
-/* The category <select> carries LABELS (shared with the classifieds filter),
- * while offering payloads carry the lowercase snake_case id, so map back. */
+/* The categories' list holds LABELS, while offering payloads carry the lowercase snake_case id. */
 function dirCategoryId(label) {
-  if (!label) return '';
-  for (var i = 0; i < MARKET_CATEGORIES.length; i++) {
-    if (MARKET_CATEGORIES[i].label === label) return MARKET_CATEGORIES[i].id;
-  }
-  return String(label).toLowerCase();
+  var c = MARKET_CATEGORIES.find(function(x) { return x.label === label; });
+  return c ? c.id : String(label || '').toLowerCase();
 }
 
-/** Escape a value for use inside a single-quoted JS string in an onclick. */
-function dirAttr(s) {
-  return escHtml(String(s == null ? '' : s).replace(/\\/g, '\\\\').replace(/'/g, "\\'"));
-}
 
 function dirProviderByRoot(root) {
   return DIRECTORY.providers.find(function(p) { return p.root_id === root; }) || null;
@@ -951,9 +902,8 @@ function showProviderStorefront(root) {
 function directoryVisibleOfferings() {
   var now = Date.now();
   var searchEl = document.getElementById('dir-search');
-  var catEl = document.getElementById('dir-category-filter');
   var needle = ((searchEl && searchEl.value) || '').trim().toLowerCase();
-  var catId = dirCategoryId(catEl ? catEl.value : '');
+  var catId = dirCategoryId(marketCategory);
   return DIRECTORY.offerings.filter(function(o) {
     if (o.status !== 'active') return false;
     if (dirExpired(o, now)) return false;
@@ -994,140 +944,96 @@ function renderDirectory() {
   var empty = document.getElementById('dir-empty');
   var status = document.getElementById('dir-status');
   var errEl = document.getElementById('dir-error');
-  var filters = document.getElementById('dir-filters');
   var crumb = document.getElementById('dir-breadcrumb');
   var refresh = document.getElementById('dir-refresh-btn');
 
   ['offerings', 'providers'].forEach(function(s) {
-    var b = document.getElementById('dir-sub-' + s);
-    if (b) b.classList.toggle('btn-clickable', DIRECTORY.sub === s);
+    document.getElementById('dir-sub-' + s).setAttribute('aria-selected', DIRECTORY.sub === s ? 'true' : 'false');
   });
-  if (filters) filters.style.display = DIRECTORY.sub === 'offerings' ? '' : 'none';
-  if (refresh) {
-    refresh.disabled = DIRECTORY.loading;
-    refresh.textContent = DIRECTORY.loading ? i18n.t('common.loading') : i18n.t('common.refresh');
-  }
+  document.getElementById('dir-filters').hidden = DIRECTORY.sub !== 'offerings';
+  refresh.disabled = DIRECTORY.loading;
+  refresh.textContent = i18n.t(DIRECTORY.loading ? 'common.loading' : 'common.refresh');
 
-  if (status) {
-    // With nothing on offer the list below says so, so the line says nothing (GitHub #53).
-    var counts = directoryCounts();
-    status.style.display = counts.offerings ? '' : 'none';
-    status.textContent = counts.offerings ? i18n.t('market.directory.summary', {
-      offerings: i18n.tn('market.directory.offerings_count', counts.offerings),
-      providers: i18n.tn('market.directory.providers_count', counts.providers),
-    }) : '';
-  }
-  if (errEl) {
-    errEl.style.display = DIRECTORY.error ? '' : 'none';
-    errEl.textContent = DIRECTORY.error ? i18n.t('market.directory.fetch_failed', { error: DIRECTORY.error }) : '';
-  }
-  if (crumb) {
-    var filtered = DIRECTORY.providerFilter ? dirProviderByRoot(DIRECTORY.providerFilter) : null;
-    crumb.innerHTML = filtered
-      ? '<span class="dir-crumb">' + escHtml(i18n.t('market.directory.storefront', { name: filtered.display_name }))
-        + ' <button class="btn dir-toggle" ' + hosOn.attr('click', 'clearDirectoryProviderFilter()') + ' data-i18n-tip="market.directory.all_providers_hint">' + escHtml(i18n.t('market.directory.all_providers')) + '</button></span>'
-      : '';
-    i18n.apply(crumb);
-  }
+  // With nothing on offer the list below says so, so the line says nothing (GitHub #53).
+  var counts = directoryCounts();
+  status.hidden = !counts.offerings;
+  status.textContent = counts.offerings ? i18n.t('market.directory.summary', {
+    offerings: i18n.tn('market.directory.offerings_count', counts.offerings),
+    providers: i18n.tn('market.directory.providers_count', counts.providers),
+  }) : '';
+  errEl.hidden = !DIRECTORY.error;
+  errEl.textContent = DIRECTORY.error ? i18n.t('market.directory.fetch_failed', { error: DIRECTORY.error }) : '';
+  var filtered = DIRECTORY.providerFilter ? dirProviderByRoot(DIRECTORY.providerFilter) : null;
+  crumb.innerHTML = filtered
+    ? '<span>' + escHtml(i18n.t('market.directory.storefront', { name: filtered.display_name })) + '</span>' +
+      ' <button type="button" class="hos-button secondary" ' + hosOn.attr('click', 'clearDirectoryProviderFilter()') + ' data-i18n-tip="market.directory.all_providers_hint">' + escHtml(i18n.t('market.directory.all_providers')) + '</button>'
+    : '';
+  i18n.apply(crumb);
 
   if (DIRECTORY.sub === 'providers') renderDirectoryProviders(grid, empty);
   else renderDirectoryOfferings(grid, empty);
 }
 
+/** The words where a list has no rows: on their way, none, or (after a fetch that failed, whose line
+ *  is above) nothing. Rows showing, it is gone. */
+function directoryEmpty(empty, rows, words) {
+  empty.hidden = !!rows.length || (!!DIRECTORY.error && !DIRECTORY.loaded);
+  empty.textContent = rows.length ? '' : i18n.t(DIRECTORY.loading ? 'market.directory.loading' : words);
+}
+
+/** A row an offering: what it is and its price, then its group, its kind, who offers it and how old it is. */
 function renderDirectoryOfferings(grid, empty) {
-  var rows = directoryVisibleOfferings();
-  if (!rows.length) {
-    grid.innerHTML = '';
-    if (empty) {
-      empty.style.display = '';
-      // Nothing on offer at all, or nothing that matches the search or category (GitHub #53). People
-      // publish from the desktop app's Market (its Publish form); the website has no form yet.
-      empty.textContent = DIRECTORY.loading
-        ? i18n.t('market.directory.loading')
-        : i18n.t(directoryCounts().offerings ? 'market.directory.none_match' : 'market.directory.none_yet_web');
-    }
-    return;
-  }
-  if (empty) empty.style.display = 'none';
-  var now = Date.now();
+  var rows = directoryVisibleOfferings(), now = Date.now();
+  // Nothing on offer at all, or nothing that matches the search or category (GitHub #53). People
+  // publish from the desktop app's Market (its Publish form); the website has no form yet.
+  directoryEmpty(empty, rows, directoryCounts().offerings ? 'market.directory.none_match' : 'market.directory.none_yet_web');
   grid.innerHTML = rows.map(function(o) {
-    var catColor = categoryColor(o.category);
-    var provider = dirProviderByRoot(o.provider_root);
-    var providerName = provider ? provider.display_name : i18n.t('market.directory.unknown_provider');
-    var kindNote = o.kind === 'service'
-      ? i18n.t('market.directory.service_kind', { action: dirEnumLabel(o.action) })
-      : dirEnumLabel(o.condition);
-    var sel = dirAttr(dirSelKey(o));
-    var thumb = window.hosIcon ? hosIcon(o.kind === 'service' ? 'tool' : 'box', 28) : '';
-    return '<div class="listing-card" role="button" tabindex="0" data-i18n-tip="market.directory.offering_card_hint"' +
-      ' ' + hosOn.attr('click', 'showOfferingDetail(' + hosArg(sel) + ')') + '' +
-      ' ' + hosOn.attr('keydown', 'hosOn.onKey(event, \'Enter\', showOfferingDetail, ' + hosArg(sel) + ')') + '>' +
-      '<div class="listing-thumb">' + thumb + '</div>' +
-      '<div class="listing-body">' +
-        '<div class="listing-head">' +
-          '<span class="listing-title">' + escHtml(o.title) + '</span>' +
-          '<span class="dir-age">' + escHtml(dirAge(o.updated_at, now)) + '</span>' +
-        '</div>' +
-        '<div class="listing-price">' + escHtml(dirPriceLine(o)) + '</div>' +
-        '<div class="listing-chips">' +
-          '<span class="cat-chip" style="--cat:' + catColor + ';--cat-bg:' + catColor + '22;">' +
-            escHtml(dirCategoryLabel(o.category)) + '</span>' +
-          (o.reality === 'sim' ? '<span class="cond-chip">' + escHtml(i18n.t('market.directory.sim_badge')) + '</span>' : '') +
-        '</div>' +
-        '<div class="listing-seller">' + escHtml(i18n.t('market.by_name', { name: providerName })) + '</div>' +
-        (kindNote.trim() ? '<div class="dir-kind">' + escHtml(kindNote) + '</div>' : '') +
-        (o.summary ? '<div class="dir-summary">' + escHtml(o.summary) + '</div>' : '') +
-      '</div>' +
-    '</div>';
+    var provider = dirProviderByRoot(o.provider_root), key = dirSelKey(o);
+    var kind = o.kind === 'service' ? i18n.t('market.directory.service_kind', { action: dirEnumLabel(o.action) }) : dirEnumLabel(o.condition);
+    return '<button type="button" class="hos-card clickable market-row" data-open="' + escHtml(key) + '" ' + hosOn.attr('click', 'showOfferingDetail(' + hosArg(key) + ')') + ' data-i18n-tip="market.directory.offering_card_hint">' +
+      '<span class="market-line"><span class="market-name">' + escHtml(o.title) + '</span><span class="market-end market-price">' + escHtml(dirPriceLine(o)) + '</span></span>' +
+      '<span class="market-line market-small">' + categoryBadge(o.category, true) + simBadge(o) +
+        '<span>' + escHtml(kind) + '</span>' +
+        '<span class="market-muted">' + escHtml(i18n.t('market.by_name', { name: provider ? provider.display_name : i18n.t('market.directory.unknown_provider') })) + '</span>' +
+        '<span class="market-end market-muted">' + escHtml(dirAge(o.updated_at, now)) + '</span></span>' +
+      (o.summary ? '<span class="market-small">' + escHtml(o.summary) + '</span>' : '') +
+    '</button>';
   }).join('');
   i18n.apply(grid);
 }
 
+/** The mark on an offering that belongs to the game. */
+function simBadge(o) {
+  return o.reality === 'sim' ? '<span class="hos-badge sm info">' + escHtml(i18n.t('market.directory.sim_badge')) + '</span>' : '';
+}
+
+/** A row a shop or helper: its name, its kind, how much it has on offer, and what it says. */
 function renderDirectoryProviders(grid, empty) {
   var rows = DIRECTORY.providers.filter(function(p) { return p.status === 'active'; });
-  if (!rows.length) {
-    grid.innerHTML = '';
-    if (empty) {
-      empty.style.display = '';
-      empty.textContent = DIRECTORY.loading
-        ? i18n.t('market.directory.loading')
-        : i18n.t('market.directory.no_providers_yet_web');
-    }
-    return;
-  }
-  if (empty) empty.style.display = 'none';
+  directoryEmpty(empty, rows, 'market.directory.no_providers_yet_web');
   grid.innerHTML = rows.map(function(p) {
-    var count = directoryActiveOfferingCount(p.root_id);
-    var root = dirAttr(p.root_id);
-    var icon = window.hosIcon ? hosIcon('storefront', 24) : '';
-    return '<div class="store-card provider-card" role="button" tabindex="0" data-i18n-tip="market.directory.provider_card_hint"' +
-      ' ' + hosOn.attr('click', 'showProviderStorefront(' + hosArg(root) + ')') + '' +
-      ' ' + hosOn.attr('keydown', 'hosOn.onKey(event, \'Enter\', showProviderStorefront, ' + hosArg(root) + ')') + '>' +
-      '<div class="store-icon">' + icon + '</div>' +
-      '<div class="store-name">' + escHtml(p.display_name) + '</div>' +
-      '<div class="store-category">' + escHtml(dirEnumLabel(p.kind)) + '</div>' +
-      '<div class="dir-provider-count">' + escHtml(i18n.tn('market.directory.active_offerings_count', count)) + '</div>' +
-      (p.description ? '<div class="store-desc">' + escHtml(p.description) + '</div>' : '') +
-    '</div>';
+    return '<button type="button" class="hos-card clickable market-row" ' + hosOn.attr('click', 'showProviderStorefront(' + hosArg(p.root_id) + ')') + ' data-i18n-tip="market.directory.provider_card_hint">' +
+      '<span class="market-line"><span class="market-name">' + escHtml(p.display_name) + '</span><span class="market-small">' + escHtml(dirEnumLabel(p.kind)) + '</span>' +
+        '<span class="market-end market-small market-muted">' + escHtml(i18n.tn('market.directory.offerings_count', directoryActiveOfferingCount(p.root_id))) + '</span></span>' +
+      (p.description ? '<span class="market-small">' + escHtml(p.description) + '</span>' : '') +
+    '</button>';
   }).join('');
   i18n.apply(grid);
 }
 
 // ── Offering detail ──
 
+var _openOffering = null;
+
+/** An offering, in the list's place (market_directory.rs draw_detail). */
 function showOfferingDetail(selKey) {
   var o = DIRECTORY.offerings.find(function(x) { return dirSelKey(x) === selKey; });
   if (!o) return;
-  var modal = document.getElementById('offering-detail-modal');
-  var content = document.getElementById('offering-detail-content');
-  if (!modal || !content) return;
+  _openOffering = selKey;
   var provider = dirProviderByRoot(o.provider_root);
-  var catColor = categoryColor(o.category);
 
   var facts = '';
-  var fact = function(label, value) {
-    if (value) facts += '<div class="dir-fact"><span>' + escHtml(label) + '</span> ' + escHtml(value) + '</div>';
-  };
+  var fact = function(label, value) { facts += marketFact(label, value); };
   if (o.kind === 'good') {
     fact(i18n.t('market.condition_label'), dirEnumLabel(o.condition));
     var avail;
@@ -1153,77 +1059,57 @@ function showOfferingDetail(selKey) {
   if (o.tags.length) fact(i18n.t('market.directory.fact_tags'), o.tags.join(', '));
   fact(i18n.t('market.directory.fact_updated'), dirAge(o.updated_at, Date.now()));
 
-  var providerHtml;
-  if (provider) {
-    providerHtml =
-      '<div class="dir-fact"><strong>' + escHtml(provider.display_name) + '</strong> ' +
-        '<span>' + escHtml(dirEnumLabel(provider.kind)) + '</span></div>' +
-      (provider.description ? '<div class="detail-desc">' + escHtml(provider.description) + '</div>' : '') +
-      '<div class="dir-fact"><span>' + escHtml(i18n.t('market.directory.fact_contact')) + '</span> ' + escHtml(dirEnumLabel(o.contact_via)) + '</div>' +
-      (provider.website ? '<div class="dir-fact"><span>' + escHtml(i18n.t('market.directory.fact_website')) + '</span> ' + escHtml(provider.website) + '</div>' : '') +
-      (provider.author_key_hex
-        ? '<div class="dir-fact"><span>' + escHtml(i18n.t('market.directory.key_label_web')) + '</span></div>' +
-          '<div class="dir-key" id="offering-provider-key">' + escHtml(provider.author_key_hex) + '</div>' +
-          '<button class="btn btn-sm" id="offering-copy-key" ' + hosOn.attr('click', 'copyProviderKey()') + ' data-i18n-tip="market.directory.copy_key_hint">' + escHtml(i18n.t('market.directory.copy_key')) + '</button>'
-        : '');
-  } else {
-    providerHtml = '<div class="detail-empty">' + escHtml(i18n.t('market.directory.provider_missing')) + '</div>';
-  }
-
-  // Words by key (market.*); the hints ride data-i18n-tip and i18n.apply() below fills them in.
-  content.innerHTML =
-    '<button ' + hosOn.attr('click', 'closeOfferingDetail()') + ' class="detail-close" aria-label="' + escHtml(i18n.t('market.directory.close_details')) + '" data-i18n-tip="market.close_details_hint">' +
-      (window.hosIcon ? hosIcon('close', 14) : 'x') + '</button>' +
-    '<h3 class="detail-title">' + escHtml(o.title) + '</h3>' +
-    '<div class="detail-chips">' +
-      '<span class="cat-chip" style="--cat:' + catColor + ';--cat-bg:' + catColor + '22;">' +
-        escHtml(dirCategoryLabel(o.category)) + '</span>' +
-      (o.reality === 'sim' ? '<span class="cond-chip">' + escHtml(i18n.t('market.directory.sim_badge')) + '</span>' : '') +
-    '</div>' +
-    '<div class="detail-price">' + escHtml(dirPriceLine(o)) + '</div>' +
-    (o.price_accepts.length
-      ? '<div class="detail-meta">' + escHtml(i18n.t('market.directory.accepts', { list: o.price_accepts.map(dirEnumLabel).join(', ') })) + '</div>' : '') +
-    (o.price_notes ? '<div class="detail-meta">' + escHtml(o.price_notes) + '</div>' : '') +
-    (o.summary ? '<div class="detail-desc">' + escHtml(o.summary) + '</div>' : '') +
-    '<div class="detail-section">' +
-      '<h4 class="detail-section-title">' + escHtml(i18n.t('market.directory.details')) + '</h4>' + facts +
-    '</div>' +
-    '<div class="detail-section">' +
-      '<h4 class="detail-section-title">' + escHtml(i18n.t('market.directory.provider')) + '</h4>' + providerHtml +
-      (o.checkout_uri ? '<div class="dir-fact"><span>' + escHtml(i18n.t('market.directory.fact_checkout')) + '</span> ' + escHtml(o.checkout_uri) + '</div>' : '') +
-      (o.instructions ? '<div class="detail-desc">' + escHtml(o.instructions) + '</div>' : '') +
-      '<div class="dir-note">' + escHtml(i18n.t('market.directory.money_note_web')) + '</div>' +
+  // Words by key (market.*); the hints ride data-i18n-tip, which marketOpen fills in.
+  document.getElementById('dir-detail').innerHTML =
+    '<button type="button" class="hos-button secondary" ' + hosOn.attr('click', 'closeOfferingDetail()') + ' data-i18n-tip="market.directory.back_hint">' + escHtml(i18n.t('market.directory.back')) + '</button>' +
+    '<h1 tabindex="-1">' + escHtml(o.title) + '</h1>' +
+    '<div class="market-line">' + categoryBadge(o.category) + simBadge(o) + '</div>' +
+    '<div class="market-figure">' + escHtml(dirPriceLine(o)) + '</div>' +
+    (o.price_accepts.length ? '<p class="market-small">' + escHtml(i18n.t('market.directory.accepts', { list: o.price_accepts.map(dirEnumLabel).join(', ') })) + '</p>' : '') +
+    (o.price_notes ? '<p class="market-small market-muted">' + escHtml(o.price_notes) + '</p>' : '') +
+    (o.summary ? '<div class="hos-card market-words">' + escHtml(o.summary) + '</div>' : '') +
+    '<div class="hos-card"><h2>' + escHtml(i18n.t('market.directory.details')) + '</h2>' + facts + '</div>' +
+    '<div class="hos-card"><h2>' + escHtml(i18n.t('market.directory.provider')) + '</h2>' +
+      (provider
+        ? '<div class="market-line"><span class="market-name">' + escHtml(provider.display_name) + '</span><span class="market-small">' + escHtml(dirEnumLabel(provider.kind)) + '</span></div>' +
+          (provider.description ? '<p class="market-small market-words">' + escHtml(provider.description) + '</p>' : '') +
+          '<div class="market-fact"><span>' + escHtml(i18n.t('market.directory.fact_contact')) + '</span> <span>' + escHtml(dirEnumLabel(o.contact_via)) + '</span>' +
+            (provider.author_key_hex ? copyButton('market.directory.copy_key', 'market.directory.copy_key_hint', provider.author_key_hex) : '') + '</div>' +
+          '<p class="market-key" id="market-key" hidden></p>' +
+          '<p class="market-small market-muted">' + escHtml(i18n.t('market.directory.key_note')) + '</p>' +
+          (provider.website ? '<div class="market-fact"><span>' + escHtml(i18n.t('market.directory.fact_website')) + '</span> <span>' + escHtml(provider.website) + '</span>' + copyButton('market.directory.copy', 'market.directory.copy_website_hint', provider.website) + '</div>' : '')
+        : '<p class="market-warning">' + escHtml(i18n.t('market.directory.provider_missing')) + '</p>') +
+      (o.checkout_uri ? '<div class="market-fact"><span>' + escHtml(i18n.t('market.directory.fact_checkout')) + '</span> <span>' + escHtml(o.checkout_uri) + '</span>' + copyButton('market.directory.copy', 'market.directory.copy_checkout_hint', o.checkout_uri) + '</div>' : '') +
+      (o.instructions ? '<p class="market-small market-words">' + escHtml(o.instructions) + '</p>' : '') +
     '</div>';
-  i18n.apply(content);
-
-  modal.style.display = '';
+  marketOpen('dir');
 }
 
 function closeOfferingDetail() {
-  var modal = document.getElementById('offering-detail-modal');
-  if (modal) modal.style.display = 'none';
+  marketClose('dir', _openOffering);
+  _openOffering = null;
 }
 
-/* Copy the provider's Dilithium key. navigator.clipboard is undefined on
- * insecure origins (a http:// LAN mirror of this page), so keep the
- * execCommand fallback rather than leaving the button dead there. */
-function copyProviderKey() {
-  var keyEl = document.getElementById('offering-provider-key');
-  var btn = document.getElementById('offering-copy-key');
-  if (!keyEl) return;
-  var hex = keyEl.textContent || '';
+/** A button that copies `text`: a shop's key, its website or its checkout, which are copied and not
+ *  linked, as in the app (a stranger's address is not one press away). */
+function copyButton(words, hint, text) {
+  return '<button type="button" class="hos-button secondary" ' + hosOn.attr('click', 'copyMarketText(this, ' + hosArg(words) + ', ' + hosArg(text) + ')') + ' data-i18n-tip="' + escHtml(hint) + '">' + escHtml(i18n.t(words)) + '</button>';
+}
+
+/* Copy, and say on the button how it went. navigator.clipboard is undefined on insecure origins (a
+ * http:// LAN mirror of this page), so the execCommand way stands behind it; where neither works the
+ * words are shown to select. */
+function copyMarketText(btn, words, text) {
   var report = function(ok) {
-    if (!btn) return;
-    btn.textContent = ok ? i18n.t('market.directory.copied') : i18n.t('market.directory.copy_failed');
-    setTimeout(function() { btn.textContent = i18n.t('market.directory.copy_key'); }, 2000);
+    var shown = document.getElementById('market-key');
+    btn.textContent = i18n.t(ok ? 'market.directory.copied' : 'market.directory.copy_failed');
+    if (!ok && shown) { shown.textContent = text; shown.hidden = false; }
+    setTimeout(function() { btn.textContent = i18n.t(words); }, 2000);
   };
   if (navigator.clipboard && navigator.clipboard.writeText) {
-    navigator.clipboard.writeText(hex).then(
-      function() { report(true); },
-      function() { report(dirLegacyCopy(hex)); }
-    );
+    navigator.clipboard.writeText(text).then(function() { report(true); }, function() { report(dirLegacyCopy(text)); });
   } else {
-    report(dirLegacyCopy(hex));
+    report(dirLegacyCopy(text));
   }
 }
 
@@ -1264,8 +1150,8 @@ function messageSeller(listingId) {
 
 document.addEventListener('DOMContentLoaded', function() {
   loadMarketCategories();
+  marketTakeState({ status: 'connecting' });
   marketConnect();
-  renderMarketListings();
-  // Directory is the landing section, mirroring the native page's default tab.
+  // The Directory first, as the app opens the page.
   showMarketSection('directory');
 });

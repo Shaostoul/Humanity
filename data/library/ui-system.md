@@ -383,7 +383,7 @@ Each widget below must exist in both native (`src/gui/widgets/`) and web (CSS cl
 | Detail row bold | `detail_row_bold` | page-local `.detail-row` (`dev.html`) | above + `.strong` |
 | Search bar | `search_bar` | *none* as a shared class (the chat's message search is the element `#search-bar`, `web/chat/modals.css`) | `text_secondary`, `body_size` |
 | Words with glossary terms | `glossary_words` / `glossary_text` / `glossary_note` (`glossary_text.rs`) | `[data-term]` + `.glossary-tooltip` (`web/shared/glossary.js`) | `accent`, `text_primary`, `text_muted`, `font_size_body`, `font_size_small`, `spacing_xs` |
-| Sidebar nav | `sidebar_nav` | *none* | `accent`, `text_secondary`, `body_size` |
+| Sidebar nav | `sidebar_nav` | `.hos-side-nav` of `.hos-button.ghost` buttons, the one open `aria-current="true"` (`web/shared/theme.css`, 2026-12-22; the Market's categories); one sliding row on a phone | `accent`, `text_secondary`, `body_size` |
 | Category filter | `category_filter` (no caller today) | *none* | `accent`, `bg_card`, `text_on_accent`, `badge_radius`, `small_size` |
 | Stat card | `stat_card` | page-local `.stat-card` (`settings.html`) | card tokens + `success`, `danger`, `small_size`, `heading_size` |
 | Page frame | `page_frame` (the card padding); most pages' own `CentralPanel` frame with a 16-point margin (Notes, Tasks, Calendar) | `.hos-page` (16 px, `--page-margin`) and `.hos-page.dense` (the card padding) (`web/shared/theme.css`, 2026-12-20; the Widget Playground); page-local `.container` still in several pages. It paints no ground: the website keeps its own | `bg_panel` (app only), `card_padding` |

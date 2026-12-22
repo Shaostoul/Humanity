@@ -27,6 +27,17 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-22, "The website's Market looks like the app's" (web-native-parity.md rung 4)
+
+What a person sees on united-humanity.us/market: the categories down the left as in the app, the Directory
+and the Classifieds as two tabs, and what they open shown in the page with a Back button instead of a box
+over it. My Listings is a tick box over the Classifieds; the Stores tab, always empty, is gone. Not signed
+in, the page says to open Chat first. The website's Home plans is called that in the tab too (it said Home).
+PAGES.md and web-native-parity.md are updated.
+
+Check: guides that send someone to the website's Market tabs, or to a page called "Home" on the website:
+grep "My Listings", "/market" and "/home" in `docs/user/`, `docs/admin/`, `data/how_to/` and `data/help/`.
+
 ### 2026-12-22, "The website's Server settings looks like the app's" (web-native-parity.md rung 4)
 
 What a person sees on united-humanity.us/server-settings: the panels in the desktop app's order, in its

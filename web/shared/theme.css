@@ -859,6 +859,17 @@ input[type="range"]:focus-visible {
 .hos-tabs { display: flex; flex-wrap: wrap; gap: var(--space-sm); }
 .hos-tabs > [aria-selected="true"] { background-color: var(--accent); color: var(--text-on-accent); }
 
+/* .hos-side-nav: widgets::sidebar_nav, a page's list down its side (the Market's categories): the same
+   ghost buttons one under the other, as wide as the side and their words at its left, the one open
+   the accent (aria-current="true"). On a phone they are one row that slides under the finger. */
+.hos-side-nav { display: flex; flex-direction: column; gap: var(--space-sm); }
+.hos-side-nav > .hos-button { width: 100%; justify-content: flex-start; }
+.hos-side-nav > [aria-current="true"] { background-color: var(--accent); color: var(--text-on-accent); }
+@media (max-width: 768px) {
+  .hos-side-nav { flex-direction: row; overflow-x: auto; }
+  .hos-side-nav > .hos-button { width: auto; flex: none; }
+}
+
 /* .hos-check: widgets::custom_checkbox, a box the check box size with a 3 px corner. Unchecked, the
    tertiary colour inside a 1.5 px outline in the muted text colour, drawn outside the box as there;
    checked, the accent with the ink's check mark (the app's two strokes, 2 px, an L turned 45
