@@ -254,6 +254,11 @@
       "date": "2026-12-22",
       "decision": "Poison rows in toxins.csv say what to do in the first minutes",
       "why": "Four more passes of the Chinese lane's second reader. Sources and what was not checked: docs/reference/findings/2026-12-22-chemistry-and-medical-wording.md, 55 to 65. Open there: whether cobra and mamba bites get a pressure bandage."
+    },
+    {
+      "date": "2026-12-22",
+      "decision": "Both web servers now compress the public data files: the /data/ block of scripts/nginx/humanity.conf was added to /etc/nginx/sites-available/humanity on united-humanity.us and public.guide, and nginx reloaded. The Chinese words file goes from 2.5 MB to 0.8 MB on the wire, the English from 1.7 MB to 0.5 MB. Checked after: pages, /api/server-info and a missing file answer as before, and API answers stay uncompressed. Backup on each: /root/nginx-humanity.before-data-gzip-2026-12-22.",
+      "why": "The first visit in Chinese was slow. The automatic safety check had blocked it as a change to live servers, so the operator was asked; he answered \"I want to say yes.\""
     }
   ],
   "active_scopes_to_avoid": [
