@@ -303,10 +303,11 @@ function ofPage(from, to, ctx) {
 
 test('BUG-636: the history says sent or received, how much and with whom', async () => {
   const rows = [
-    { signature: 'a', time: 1, failed: false, moved: { mint: null, units: '-500000000', decimals: 9, other: THEIRS } },
-    { signature: 'b', time: 1, failed: false, moved: { mint: USDC, units: '1500000', decimals: 6, other: THEIRS } },
-    { signature: 'c', time: null, failed: true, moved: null },
-    { signature: 'd', time: 1, failed: false, moved: null },
+    { signature: 'a', time: 1, failed: false, read: true, moved: { mint: null, units: '-500000000', decimals: 9, other: THEIRS } },
+    { signature: 'b', time: 1, failed: false, read: true, moved: { mint: USDC, units: '1500000', decimals: 6, other: THEIRS } },
+    { signature: 'c', time: null, failed: true, read: true, moved: null },
+    { signature: 'd', time: 1, failed: false, read: true, moved: null },
+    { signature: 'e', time: 1, failed: false, read: false, moved: null }, // its amount did not come in time (BUG-672)
   ];
   const W = load(async () => ({ result: rows }));
   const list = { innerHTML: '', style: {} };
@@ -319,6 +320,7 @@ test('BUG-636: the history says sent or received, how much and with whom', async
   const them = THEIRS.slice(0, 6) + '...' + THEIRS.slice(-4);
   assert.deepStrictEqual(said, [
     ['wallet.sent', them, '0.5 SOL'], ['wallet.received', them, '1.5 USDC'], ['wallet.tx_row_failed', '-', ''], ['wallet.tx_other', '-', ''],
+    ['wallet.tx_unread', '-', ''],
   ]);
 });
 

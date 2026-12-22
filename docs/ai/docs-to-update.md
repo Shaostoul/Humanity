@@ -27,6 +27,12 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-22, the Wallet's history on a slow day (BUG-672)
+
+What a person sees on united-humanity.us/wallet: when Solana is slow, the history still lists its rows; one whose
+amount did not come in time says "Not loaded", and a "Try again" button asks once more. Updated in the commit:
+BUGS.md, wallet.md. Out of date: nothing known.
+
 ### 2026-12-22, names in any alphabet
 
 What a person sees: a name may be written in any alphabet (小明, محمد, Ада), one alphabet a name, up to 24

@@ -255,6 +255,10 @@
           <span class="spinner" aria-hidden="true"></span> <span data-i18n="wallet.loading_tx">Loading transactions...</span>
         </div>
         <ul class="tx-list" id="tx-list"></ul>
+        <div id="tx-again" style="display:none;text-align:center;padding:var(--space-md);color:var(--text-muted)">
+          <span id="tx-again-why"></span>
+          <button class="copy-btn" data-on-click="loadTransactions()" data-i18n="wallet.tx_again" data-i18n-tip="wallet.tx_again_hint" data-tip-desc="Asks this server for your transactions once more.">Try again</button>
+        </div>
         <div id="tx-empty" style="display:none;text-align:center;padding:var(--space-xl);color:var(--text-muted);font-style:italic" data-i18n="wallet.no_transactions">No transactions yet.</div>
       </div>
     </div>

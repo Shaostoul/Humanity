@@ -61,6 +61,9 @@ const ACCOUNT_START: usize = 128;
 pub const LARGEST_QUESTION: usize = 8 * 1024;
 /// How long a question may wait for its place, and how long it may then hold it.
 const A_TURN: Duration = Duration::from_secs(12);
+/// When a history stops waiting for its amounts, counted from the start of its turn: early enough for the
+/// rows to go out without them before the turn ends (BUG-672).
+const AMOUNTS_BY: Duration = Duration::from_secs(10);
 
 /// The wait between two questions about payments ([`Looks`]), within what Solana's public servers allow.
 const LOOK_EVERY: Duration = Duration::from_secs(3);
@@ -291,7 +294,7 @@ pub enum Pay {
 
 /// Why there is no answer.
 #[derive(Debug)]
-enum Trouble {
+pub(super) enum Trouble {
     /// The question itself is wrong. Solana was not asked.
     Question(&'static str),
     /// Solana did not answer, or not with anything readable.
@@ -369,7 +372,7 @@ async fn read_answer(url: &str, ask: Read) -> Result<Value, Trouble> {
             if let Some(account) = &token_account {
                 is_address(account)?;
             }
-            history(url, &address, token_account.as_deref()).await?
+            history(url, &address, token_account.as_deref(), Instant::now() + AMOUNTS_BY).await?
         }
         Read::Accounts { addresses } => {
             if addresses.len() > MOST_ACCOUNTS {
@@ -484,10 +487,23 @@ fn came_to(seen: &Seen, made_in: u64, last_block: u64) -> &'static str {
 /// The newest transactions that name `address` or its `token_account`. Solana lists signatures alone,
 /// so each one's contents are asked for in a second question, all together, and boiled down here: a
 /// trade's own record is tens of kilobytes, and a phone needs the amount.
-async fn history(url: &str, address: &str, token_account: Option<&str>) -> Result<Value, Trouble> {
+///
+/// Solana's public servers take 2 to 6 seconds for each question. So the two lists are asked for at the
+/// same time, and the contents are waited for no later than `by`: a row whose contents did not come says
+/// when, and that it was not `read` (BUG-672).
+pub(super) async fn history(url: &str, address: &str, token_account: Option<&str>, by: Instant) -> Result<Value, Trouble> {
+    let listed = |named: String| async move {
+        rpc(url, "getSignaturesForAddress", json!([named, { "limit": HISTORY_ROWS, "commitment": "confirmed" }])).await
+    };
+    let of_tokens = async {
+        match token_account {
+            Some(account) => listed(account.to_string()).await,
+            None => Ok(Value::Null),
+        }
+    };
+    let (of_wallet, of_tokens) = tokio::join!(listed(address.to_string()), of_tokens);
     let mut signatures: Vec<Value> = Vec::new();
-    for named in [Some(address), token_account].into_iter().flatten() {
-        let some = rpc(url, "getSignaturesForAddress", json!([named, { "limit": HISTORY_ROWS, "commitment": "confirmed" }])).await?;
+    for some in [of_wallet?, of_tokens?] {
         for s in list(&some) {
             if !signatures.iter().any(|known| known["signature"] == s["signature"]) {
                 signatures.push(s.clone());
@@ -503,16 +519,20 @@ async fn history(url: &str, address: &str, token_account: Option<&str>) -> Resul
     let ask: Vec<Value> = signatures.iter().enumerate()
         .map(|(i, s)| json!({ "jsonrpc": "2.0", "id": i, "method": "getTransaction", "params": [s["signature"], how] }))
         .collect();
-    // Without the contents (Solana busy, or too old for it to hold) the rows still say when.
-    let contents: HashMap<u64, Value> = match post(url, "getTransaction", &Value::Array(ask)).await {
-        Ok(Value::Array(all)) => all.into_iter().filter_map(|mut one| Some((one["id"].as_u64()?, part(&mut one, "result")))).collect(),
+    // Without the contents (Solana slow or busy, or too old for it to hold) the rows still say when.
+    let ask = Value::Array(ask);
+    let contents: HashMap<u64, Value> = match tokio::time::timeout_at(by, post(url, "getTransaction", &ask)).await {
+        Ok(Ok(Value::Array(all))) => all.into_iter().filter_map(|mut one| Some((one["id"].as_u64()?, part(&mut one, "result")))).collect(),
         _ => HashMap::new(),
     };
     Ok(signatures.iter().enumerate()
-        .map(|(i, s)| json!({
-            "signature": s["signature"], "time": s["blockTime"], "failed": !s["err"].is_null(),
-            "moved": contents.get(&(i as u64)).and_then(|t| moved(address, t)),
-        }))
+        .map(|(i, s)| {
+            let read = contents.get(&(i as u64)).filter(|t| !t.is_null());
+            json!({
+                "signature": s["signature"], "time": s["blockTime"], "failed": !s["err"].is_null(),
+                "read": read.is_some(), "moved": read.and_then(|t| moved(address, t)),
+            })
+        })
         .collect())
 }
 
