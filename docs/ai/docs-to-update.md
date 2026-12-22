@@ -333,6 +333,16 @@ next change to that file, never alone:
   src/updater.rs `InstallMode`, web/shared/theme.css about 14, src/gui/ui_snapshots.rs about 32,
   src/gui/pages/settings.rs about 980.
 
+### 2026-12-22, two climate sums in the home plan to work out again
+
+Not a code landing. data/home_outline.json, the climate loop, from the helper that redid the plan's sums; it
+checked these two only roughly, with monthly temperatures from memory. Use a published climate normal for
+the plan's own place, and follow any change through every line that quotes it:
+- "About 900" heating degree days at base 8.9 C came out near 400, which would lower the small home's 650 kWh.
+- Four people cutting the heating bill "about 12 percent" came out near 20.
+- The 2 kWh a day beyond the heat pump is itemised nowhere, and the heat recovery ventilator's fan is in no
+  budget.
+
 ### 2026-12-22, stale lines the story and quest docs' split turned up
 
 Not a code landing. Check each against the code or the setting, then correct it:

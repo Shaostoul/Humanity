@@ -1040,7 +1040,7 @@
             stats: [
                 (
                     kind: "power",
-                    value: "-1.4 kWh/d (100 W x 14 h)",
+                    value: "-0.6 kWh/d (100 W x 6 h)",
                     status: "warn",
                 ),
                 (
