@@ -106,8 +106,8 @@ What protects the disk now (applied 2026-10-09):
   `repo-archive/` at 88% and logs a `WHERE:` line naming the biggest folders.
   The files are a cache: Forgejo builds an archive again when one is asked for.
 - **nginx limits old commits' pages too** (2026-12-22, BUG-650), for everyone
-  together: the files, blame and history of an old commit at one a second
-  (burst ten), and a commit page with display options (`?style=...`) at six a
+  together: the files, blame and history of an old commit, and the blame of an
+  old release, at one a second (burst ten), and a commit page with display options (`?style=...`) at six a
   minute (burst five); past that, 429. A scraper on about 14,000 addresses had
   kept Forgejo above a whole core for days. The current code, a plain commit
   page and cloning are not limited.

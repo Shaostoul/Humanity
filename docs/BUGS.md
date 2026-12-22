@@ -10615,8 +10615,10 @@ does something: optical fibre with the fibre machine (ore-to-parts.md rung 4), e
   dearest were single commits asked for in every display style (`/commit/<sha>?style=split&whitespace=...`),
   each a fresh git diff. BUG-169's limit covers source archives only.
 - **Fix**: `scripts/nginx/git.united-humanity.us.conf` limits, for everyone together, old commits' files, blame
-  and history to one a second (burst ten) and commit pages with display options to six a minute (burst five);
+  and history, and the blame of an old release, to one a second (burst ten) and commit pages with display options to six a minute (burst five);
   past that, 429. The current code, a plain commit page and cloning are not limited. The first limit alone
   turned away nine requests in ten and changed nothing, because the costly pages were the second kind.
-- **Checked on the server**: Forgejo from 159% to 19%, load from 4.05 to 0.79, two minutes after the reload.
+- **Checked on the server**: Forgejo from a steady 136 to 159% of a core to between 12 and 78% (52% averaged over
+  a minute), load from 4.05 to about 1. What is left is the scraper's share of the limit and its pages of old
+  releases, a few of which take seconds each.
   The file before the change is `/root/nginx-git.before-old-commits-2026-12-22` there.
