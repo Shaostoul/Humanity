@@ -7,6 +7,7 @@
 //! local encrypted `DmStore`, which is the ONLY archive: the server's
 //! mailbox expires.
 
+use humanity_core::i18n;
 use crate::gui::GuiState;
 use crate::net::dm_pq::{self, DmInner};
 use crate::net::dm_store::SentPass;
@@ -56,7 +57,7 @@ pub(crate) fn ensure_dm_store(gui_state: &mut GuiState) -> bool {
 pub(crate) fn dm_preview_text(text: &str) -> String {
     if let Some(att) = crate::net::dm_pq::parse_file_marker(text) {
         if att.mime.starts_with("image/") {
-            "Photo".to_string()
+            i18n::t("chat.dm_web.preview_photo").to_string()
         } else {
             att.name
         }
@@ -103,7 +104,7 @@ pub(crate) fn rebuild_dm_sidebar(gui_state: &mut GuiState) {
         .map(|s| {
             let text = dm_preview_text(&s.last_text);
             let preview = if s.last_from_me {
-                format!("You: {}", text)
+                i18n::tf("chat.dm_web.preview_you", &[("text", &text)])
             } else {
                 text
             };
@@ -125,7 +126,7 @@ pub(crate) fn rebuild_dm_sidebar(gui_state: &mut GuiState) {
         rebuilt.push(crate::gui::ChatDm {
             user_name: dm_display_name(gui_state, &r.peer),
             user_key: r.peer.clone(),
-            last_message: format!("File: {}", r.offer.name),
+            last_message: i18n::tf("chat.dm_preview_file", &[("name", &r.offer.name)]),
             timestamp: crate::gui::pages::chat::format_timestamp(r.at),
             unread: !r.outgoing && r.stage == crate::net::file_offer::Stage::Offered,
         });
@@ -902,7 +903,7 @@ pub(crate) fn set_follow(gui_state: &mut GuiState, peer: &str, on: bool) {
     }
     if on && crate::engine::block::is_blocked(gui_state, peer) {
         // A block takes the follow back (step C); following again starts with Unblock.
-        gui_state.shell.pending_notices.push("You blocked them. Unblock them first, in Settings > Safety > Blocked people.".to_string());
+        gui_state.shell.pending_notices.push(i18n::t("chat.safety.blocked_first").to_string());
         return;
     }
     // The person's own choice for them, made here (10m R3, R7).

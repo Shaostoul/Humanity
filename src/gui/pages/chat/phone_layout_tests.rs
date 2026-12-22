@@ -195,7 +195,7 @@ fn the_header_is_one_row_on_a_phone() {
         assert!(rooms.right() <= title.left() + 0.5 && title.right() <= menu.left() + 0.5, "{}: the arrow {rooms:?}, the title {title:?} and the menu {menu:?} are not side by side", stance.name);
         let name = text_containing(&out, "# general").unwrap_or_else(|| panic!("{}: the room's name is not painted", stance.name));
         assert!(title.expand(0.5).contains_rect(name), "{}: the room's name {name:?} runs out of its place {title:?}", stance.name);
-        assert!(texts_exactly(&out, crate::gui::pages::server_strip::SWITCH).is_empty(), "{}: the server strip's Switch is drawn on the phone's Chat", stance.name);
+        assert!(texts_exactly(&out, crate::gui::pages::server_strip::switch_label()).is_empty(), "{}: the server strip's Switch is drawn on the phone's Chat", stance.name);
         assert!(texts_exactly(&out, humanity_core::i18n::t("chat.phone.rooms")).is_empty(), "{}: a separate Rooms button row is drawn", stance.name);
     }
 }
@@ -390,7 +390,7 @@ fn desktop_check(phone_view: bool) -> Result<(), String> {
     // The operator, 2026-12-19: "On the dedicated chat page we have two locations where it shows
     // what server is our active one. The top just under the life button that we want to get rid
     // of". The rooms list names the server; the strip's Switch is not drawn.
-    need(texts_exactly(&out, crate::gui::pages::server_strip::SWITCH).is_empty(), "the desktop's Chat draws the server strip")?;
+    need(texts_exactly(&out, crate::gui::pages::server_strip::switch_label()).is_empty(), "the desktop's Chat draws the server strip")?;
     need(!texts_exactly(&out, humanity_core::i18n::t("chat.copy_link")).is_empty(), "the desktop lost the room header's Copy link")?;
     need(!texts_exactly(&out, humanity_core::i18n::t("chat.attach")).is_empty(), "the desktop lost Attach")?;
     let boxed = ctx.read_response(egui::Id::unique(composer::INPUT_ID)).ok_or_else(|| "the box is not drawn".to_string())?.rect;

@@ -85,6 +85,7 @@
 //! (`forget_shared_entities`); the next welcome brings them back.
 
 use humanity_core::ecs::components::Transform;
+use humanity_core::i18n;
 use crate::engine::state::{ConstructionHistory, EditorSnapshot, EngineState};
 use humanity_systems::persistence::ShipPlace;
 use humanity_ship::ship_structure::{HomeBerth, ShipStructure};
@@ -93,21 +94,29 @@ use glam::Vec3;
 
 /// The sentence a player reads when the server's ship is not theirs (one copy, shared with
 /// the relay, which refuses such a join with it).
-pub(crate) const SHIP_MISMATCH: &str = humanity_ship::ship_structure::OTHER_SHIP_SENTENCE;
+pub(crate) fn ship_mismatch() -> &'static str {
+    i18n::t("shared_world.other_ship")
+}
 
 /// The sentence a player reads when the server has no ship at all (relay reason "no_ship").
-pub(crate) const NO_SHIP: &str = humanity_ship::ship_structure::NO_SHIP_SENTENCE;
+pub(crate) fn no_ship() -> &'static str {
+    i18n::t("shared_world.no_ship")
+}
 
 /// The sentence a player reads when their OWN ship did not load (the ship file and the copy
 /// built into the app both failed, and the legacy layout is showing): there is nowhere aboard
 /// to stand and no ship to name in a join. One copy, shared with the relay, which refuses a
 /// join naming an empty ship with it (reason "no_ship_named"). Round 4 of the 1b review: this
 /// case used to read "this server has a different ship from yours".
-pub(crate) const OWN_SHIP: &str = humanity_ship::ship_structure::OWN_SHIP_SENTENCE;
+pub(crate) fn own_ship() -> &'static str {
+    i18n::t("shared_world.own_ship")
+}
 
 /// The sentence a player reads when their account on the server was erased while their figure
 /// stood in its shared world (relay reason "account_erased"). One copy, shared with the relay.
-pub(crate) const ERASED: &str = humanity_ship::ship_structure::ERASED_SENTENCE;
+pub(crate) fn erased() -> &'static str {
+    i18n::t("shared_world.erased")
+}
 
 /// What a `game_join_denied` from the relay means for the shared world (net_route.rs), by its
 /// `reason`: the sentence to refuse it with, kept under the HUD, with no retry on that server
@@ -119,10 +128,10 @@ pub(crate) const ERASED: &str = humanity_ship::ship_structure::ERASED_SENTENCE;
 /// Respawn joined it again, claiming a new plot for the account just erased). Pure.
 pub(crate) fn join_denied_sentence(reason: &str) -> Option<&'static str> {
     match reason {
-        "other_ship" => Some(SHIP_MISMATCH),
-        "no_ship" => Some(NO_SHIP),
-        "no_ship_named" => Some(OWN_SHIP),
-        "account_erased" => Some(ERASED),
+        "other_ship" => Some(ship_mismatch()),
+        "no_ship" => Some(no_ship()),
+        "no_ship_named" => Some(own_ship()),
+        "account_erased" => Some(erased()),
         _ => None,
     }
 }
@@ -374,9 +383,9 @@ pub(crate) fn stand_where_held(arriving: bool, rejoin: bool, gap_m: Option<f32>)
 pub(crate) fn plan_welcome(ship: Option<&ShipStructure>, welcome: &serde_json::Value, ctx: &WelcomeContext) -> WelcomeHome {
     let refuse = |sentence: &str, give_up_plot: bool| WelcomeHome::Refuse { sentence: sentence.to_string(), give_up_plot };
     let theirs = welcome.get("ship").and_then(|s| s.get("hash")).and_then(|h| h.as_str());
-    let Some(ship) = ship else { return refuse(OWN_SHIP, false) };
+    let Some(ship) = ship else { return refuse(own_ship(), false) };
     if theirs != Some(ship.ship_hash().as_str()) {
-        return refuse(SHIP_MISMATCH, false);
+        return refuse(ship_mismatch(), false);
     }
     // Where the relay holds us right now (our own entry in the snapshot), and whether to stand
     // there.
@@ -2473,7 +2482,7 @@ mod tests {
         ] {
             match plan_welcome(Some(&ship), &w, &arriving(p1_door())) {
                 WelcomeHome::Refuse { sentence, give_up_plot } => {
-                    assert_eq!(sentence, SHIP_MISMATCH);
+                    assert_eq!(sentence, ship_mismatch());
                     assert!(!give_up_plot);
                 }
                 other => panic!("a different ship must be refused: {other:?}"),
@@ -2481,8 +2490,8 @@ mod tests {
         }
         assert!(matches!(plan_welcome(None, &welcome(Some("p1"), &ship.ship_hash()), &arriving(p1_door())), WelcomeHome::Refuse { .. }));
         // One sentence: one full stop, at the end.
-        assert_eq!(SHIP_MISMATCH.matches(". ").count(), 0);
-        assert!(SHIP_MISMATCH.ends_with('.'));
+        assert_eq!(ship_mismatch().matches(". ").count(), 0);
+        assert!(ship_mismatch().ends_with('.'));
     }
 
     /// A plot our home does not fit (here p2 made narrower than the home, on a ship whose hash
@@ -3354,8 +3363,12 @@ mod tests {
     /// guest place when the ship is full."
     #[test]
     fn each_refusal_is_one_sentence_that_says_what_to_do() {
-        assert!(SHIP_MISMATCH.contains("update"), "the other-ship sentence says what to do: {SHIP_MISMATCH}");
-        assert!(NO_SHIP.contains("did not load") && !NO_SHIP.contains("different ship"), "{NO_SHIP}");
+        // This game says a refusal in the person's own language, by its reason; in English, word for
+        // word what the relay sends with it.
+        use humanity_ship::ship_structure::{ERASED_SENTENCE, NO_SHIP_SENTENCE, OTHER_SHIP_SENTENCE, OWN_SHIP_SENTENCE};
+        assert_eq!([ship_mismatch(), no_ship(), own_ship(), erased()], [OTHER_SHIP_SENTENCE, NO_SHIP_SENTENCE, OWN_SHIP_SENTENCE, ERASED_SENTENCE]);
+        assert!(ship_mismatch().contains("update"), "the other-ship sentence says what to do: {}", ship_mismatch());
+        assert!(no_ship().contains("did not load") && !no_ship().contains("different ship"), "{}", no_ship());
         let ship = booted();
         let hash = ship.ship_hash();
         let refusal = |plan: WelcomeHome| match plan {
@@ -3378,12 +3391,12 @@ mod tests {
         let no_fit = refusal(plan_welcome(Some(&narrow), &welcome(Some("p2"), &narrow.ship_hash()), &arriving(p1_door())));
         let causes = [
             ("another ship", other_ship),
-            ("a server with no ship", NO_SHIP.to_string()),
+            ("a server with no ship", no_ship().to_string()),
             ("our own ship did not load", own_ship),
             ("a welcome with no plot id", no_id),
             ("a plot our ship does not have", unknown),
             ("a plot our home does not fit", no_fit),
-            ("our account erased while we stood in the world", ERASED.to_string()),
+            ("our account erased while we stood in the world", erased().to_string()),
         ];
         for (cause, s) in &causes {
             assert_eq!(s.matches(". ").count(), 0, "{cause}: one sentence: {s}");
@@ -3393,8 +3406,8 @@ mod tests {
         // The erased account's way back is a control the app really has (BUG-135): the
         // Chat page's Connect, which signs up again. No control is called "reconnect".
         assert!(
-            ERASED.contains("Chat") && ERASED.contains("Connect") && ERASED.contains("signs you up again") && !ERASED.contains("reconnect"),
-            "the erased sentence names the real way back: {ERASED}"
+            erased().contains("Chat") && erased().contains("Connect") && erased().contains("signs you up again") && !erased().contains("reconnect"),
+            "the erased sentence names the real way back: {}", erased()
         );
         for (i, (a, sa)) in causes.iter().enumerate() {
             for (b, sb) in &causes[i + 1..] {
@@ -3759,7 +3772,7 @@ mod tests {
     fn an_erased_account_leaves_the_shared_world_with_one_sentence() {
         assert_eq!(
             join_denied_sentence("account_erased"),
-            Some(ERASED),
+            Some(erased()),
             "an erase that took our figure out is not acted on"
         );
         for reason in ["other_ship", "no_ship", "no_ship_named"] {

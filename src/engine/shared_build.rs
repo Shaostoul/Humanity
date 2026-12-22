@@ -168,7 +168,7 @@ pub(crate) fn kept_words(frame: &str, household: &crate::net::household::Househo
 ///   - on another plot (ship homes 5b, plan 3.8): with a household permit the relay said works
 ///     this session, to the server (`plot:<id>`) when all of it stands on that plot, else refused
 ///     ([`PERMIT_PLOT_EDGE`]); with a permit still being checked, refused for now
-///     (`household::CHECKING_WORDS`); with one that ran out or the relay refused, refused in that
+///     (`household::checking_words`); with one that ran out or the relay refused, refused in that
 ///     reason's words; with none, refused as someone else's plot (a guest: with no plot of their
 ///     own).
 /// Pure, so every row is tested.
@@ -214,7 +214,7 @@ pub(crate) fn gate(g: &GateInput) -> Gate {
         }
         FrameKind::Zone => Why::ShipRank,
         FrameKind::Plot => {
-            use crate::engine::household::{plot_permit, PlotPermit, CHECKING_WORDS};
+            use crate::engine::household::{plot_permit, PlotPermit, checking_words};
             match plot_permit(g.household, g.held, frame.plot_id().unwrap_or(""), g.now_s) {
                 PlotPermit::Usable => {
                     return match shared::box_inside_frame(frame, &local) {
@@ -222,7 +222,7 @@ pub(crate) fn gate(g: &GateInput) -> Gate {
                         Err(_) => Gate::Refused(PERMIT_PLOT_EDGE.to_string()),
                     };
                 }
-                PlotPermit::Checking => return Gate::Refused(CHECKING_WORDS.to_string()),
+                PlotPermit::Checking => return Gate::Refused(checking_words().to_string()),
                 PlotPermit::Refused(why) => return refused(why),
                 PlotPermit::None if guest => Why::Guest,
                 PlotPermit::None => Why::NotYourPlot,

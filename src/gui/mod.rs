@@ -130,7 +130,7 @@ pub(crate) mod first_steps;
 /// See `gui/world_entry.rs`.
 #[cfg(feature = "native")]
 pub(crate) mod world_entry;
-pub use connections::{connect_target, erased_entry, website_chat, EraseOutcome, ERASED_BY_ADMIN_NOTE, ERASED_CONNECT_NOTE, ERASE_UNFINISHED_NOTE, OFFICIAL_SERVER};
+pub use connections::{connect_target, erased_entry, website_chat, EraseOutcome, erased_by_admin_note, erased_connect_note, erase_unfinished_note, OFFICIAL_SERVER};
 
 // Headless UI snapshot tests (v0.495): render egui pages to PNGs for review +
 // regression. Test-only; pulls in egui_kittest (a dev-dependency).

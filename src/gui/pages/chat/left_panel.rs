@@ -1883,7 +1883,7 @@ mod tests {
         let erased = crate::gui::erased_entry("ab12cd34", OFFICIAL_SERVER);
         state.identity.account_erased_on.insert(erased, crate::gui::EraseOutcome::Erased);
         let out = draw_once(&mut state);
-        let note = crate::gui::screen_surface::find_text_in_shapes(&out.shapes, crate::gui::ERASED_CONNECT_NOTE);
+        let note = crate::gui::screen_surface::find_text_in_shapes(&out.shapes, crate::gui::erased_connect_note());
         assert!(note.is_some(), "the erase note of the server Connect dials is not shown");
     }
 }

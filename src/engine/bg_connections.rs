@@ -76,7 +76,7 @@ pub(crate) fn link_frame(conn: &mut crate::gui::ServerConnection, dt: f32) {
     if conn.ws.as_ref().map_or(false, |w| w.is_dropped()) {
         conn.ws = None;
         conn.identified = false;
-        conn.status = "Disconnected".to_string();
+        conn.status = humanity_core::i18n::t("chat.disconnected").to_string();
         if !conn.manually_disconnected {
             conn.reconnect_timer = conn.reconnect_delay;
             conn.reconnect_delay = (conn.reconnect_delay * 2.0).min(60.0);
@@ -271,7 +271,7 @@ fn dial_missing_saved_servers(gs: &mut GuiState) {
             ws: Some(crate::net::ws_client::WsClient::connect_with_key_card(
                 &ws_url, &name, &pubkey, &card,
             )),
-            status: "Connecting...".to_string(),
+            status: humanity_core::i18n::t("chat.left_panel.connecting").to_string(),
             reconnect_delay: 5.0,
             active_channel: humanity_protocol::chat_access::MAIN_CHANNEL.to_string(),
             ..Default::default()
@@ -287,7 +287,7 @@ pub(crate) fn erased_link(gui: &crate::gui::GuiState, url: &str) -> Option<crate
     gui.account_erased_here(url).then(|| crate::gui::ServerConnection {
         url: norm_server_url(url),
         display_url: url.trim().to_string(),
-        status: "Disconnected".to_string(),
+        status: humanity_core::i18n::t("chat.disconnected").to_string(),
         manually_disconnected: true,
         reconnect_delay: 5.0,
         active_channel: humanity_protocol::chat_access::MAIN_CHANNEL.to_string(),
@@ -312,7 +312,7 @@ fn redial_dropped(gs: &mut GuiState) {
                 &ws_url, &name, &pubkey, &card,
             ));
             conn.identified = false;
-            conn.status = "Reconnecting...".to_string();
+            conn.status = humanity_core::i18n::t("chat.status.retrying").to_string();
             conn.reconnect_attempts += 1;
             conn.rate_limited = false;
             // Re-arm so a failed attempt waits out the (doubled) delay
@@ -431,7 +431,7 @@ fn bg_apply_dm(
         display.clone()
     };
     let preview = if is_from_me {
-        format!("You: {}", inner.text)
+        humanity_core::i18n::tf("chat.dm_web.preview_you", &[("text", &inner.text)])
     } else {
         inner.text.clone()
     };
@@ -648,7 +648,7 @@ fn handle_bg_message(gs: &mut GuiState, ci: usize, raw: &str, notices: &mut Vec<
             }
             let conn = &mut gs.chat.connections[ci];
             conn.identified = true;
-            conn.status = "Connected".to_string();
+            conn.status = humanity_core::i18n::t("chat.connected").to_string();
             conn.reconnect_attempts = 0;
             conn.reconnect_delay = 5.0;
             conn.rate_limited = false;
@@ -895,7 +895,7 @@ fn handle_bg_message(gs: &mut GuiState, ci: usize, raw: &str, notices: &mut Vec<
             conn.ws = None;
             conn.identified = false;
             conn.manually_disconnected = true;
-            conn.status = format!("Sign-in refused: {}", msg);
+            conn.status = humanity_core::i18n::tf("chat.status.sign_in_refused", &[("why", &msg)]);
             log::warn!("Background connect to {} refused: {}", conn.url, msg);
         }
         Some("system") => {

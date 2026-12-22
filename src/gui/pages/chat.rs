@@ -1611,7 +1611,7 @@ pub(crate) fn send_composed_content(state: &mut GuiState, content: &str) -> bool
     if let Some(pk) = channel.strip_prefix("dm:") {
         if let Some(d) = state.chat.chat_dms.iter_mut().find(|d| d.user_key == pk) {
             // A file's marker carries its key; the preview says "Photo" or its name instead.
-            d.last_message = format!("You: {}", crate::engine::dm::dm_preview_text(content));
+            d.last_message = tf("chat.dm_web.preview_you", &[("text", &crate::engine::dm::dm_preview_text(content))]);
             d.timestamp = now.clone();
             d.unread = false;
         }

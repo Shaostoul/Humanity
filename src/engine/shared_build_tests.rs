@@ -1461,7 +1461,7 @@ fn the_gate_opens_a_plot_you_hold_a_working_permit_for() {
     }
     hh.usable = hh.usable_plots(&permits, |p| p != "p1", now);
     let why = |w: Why| Gate::Refused(shared::why_words(Action::Build, Reason::NotAllowed, Some(w)));
-    let checking = Gate::Refused(household_glue::CHECKING_WORDS.into());
+    let checking = Gate::Refused(household_glue::checking_words().into());
     let rows: Vec<(&str, bool, &ShipStructure, &str, (f32, f32), Gate)> = vec![
         ("a wall on p2", true, &p1, "wood_wall", at_plot(2), Gate::Shared("plot:p2".into())),
         // A 4 m foundation centred on p2's far edge, 34 m along (21 m until 2026-12-19).

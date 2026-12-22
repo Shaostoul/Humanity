@@ -58,6 +58,8 @@ use std::collections::{BTreeSet, HashMap, VecDeque};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
+use humanity_core::i18n;
+
 use super::file_offer::{hashes_digest, piece_len, Offer, PIECE_SIZE};
 
 /// The most one data message may be, header included.
@@ -137,23 +139,23 @@ impl Step {
 
 /// The words when the list of piece hashes is not the one the offer described.
 pub fn mismatch_line(sender: &str) -> String {
-    format!("The file {sender} offered does not match its description.")
+    i18n::tf("chat.transfer_rows.mismatch", &[("name", &sender)])
 }
 
 /// The words when one piece failed its check three times.
 pub fn damaged_line(name: &str) -> String {
-    format!("A piece of {name} arrived damaged three times, so the transfer was stopped.")
+    i18n::tf("chat.transfer_rows.damaged", &[("file", &name)])
 }
 
 /// The words when the whole file did not match the offer.
 pub fn whole_mismatch_line(name: &str, sender: &str) -> String {
-    format!("{name} did not match what {sender} offered, so it was not saved.")
+    i18n::tf("chat.transfer_rows.whole_mismatch", &[("file", &name), ("name", &sender)])
 }
 
 /// The sender's words when the receiver closed the transfer's channel before `done` (rule 8 of the
 /// second review), `receiver` being their name.
 pub fn stopped_line(receiver: &str) -> String {
-    format!("{receiver}'s side stopped it")
+    i18n::tf("chat.big_file.stopped_there", &[("name", &receiver)])
 }
 
 /// `{"t":"cancel"}`, for a transfer that already ended here when the other side opens its channel
@@ -486,7 +488,7 @@ impl Receiving {
             return self.piece_failed(piece, now);
         }
         if let Err(e) = part.write_at(piece * PIECE_SIZE, &b.buf) {
-            return self.fail(format!("{} could not be written on this device ({e}).", self.offer.name));
+            return self.fail(i18n::tf("chat.transfer_rows.not_written", &[("file", &self.offer.name), ("why", &e)]));
         }
         self.have[piece as usize] = true;
         self.have_count += 1;
@@ -662,7 +664,7 @@ impl Sending {
     pub fn set_hashes(&mut self, list: Arc<Vec<[u8; 32]>>) -> Step {
         if hashes_digest(&list) != self.offer.hashes || list.len() as u64 != self.offer.pieces {
             self.ended = true;
-            let words = format!("{} changed on this device since it was offered, so it was not sent.", self.offer.name);
+            let words = i18n::tf("chat.transfer_rows.changed", &[("file", &self.offer.name)]);
             return Step { out: vec![say("cancel")], events: vec![Event::Ended(End::Failed(words))] };
         }
         self.hashes = Some(list);
@@ -830,9 +832,9 @@ impl Sending {
         msg[..4].copy_from_slice(&(piece as u32).to_be_bytes());
         msg[4..8].copy_from_slice(&(offset as u32).to_be_bytes());
         // On Err the caller cancels (which says `cancel` to the receiver) with these words.
-        let read = file.read_at(piece * PIECE_SIZE + offset, &mut msg[HEADER_LEN..]).map_err(|e| format!("{} could not be read on this device any more ({e}).", self.offer.name))?;
+        let read = file.read_at(piece * PIECE_SIZE + offset, &mut msg[HEADER_LEN..]).map_err(|e| i18n::tf("chat.transfer_rows.not_readable", &[("file", &self.offer.name), ("why", &e)]))?;
         if read != len {
-            return Err(format!("{} changed on this device since it was offered, so it was not sent.", self.offer.name));
+            return Err(i18n::tf("chat.transfer_rows.changed", &[("file", &self.offer.name)]));
         }
         let next = offset + len as u64;
         let mut event = None;
@@ -862,11 +864,11 @@ impl Sending {
 /// safe, or "name (2)" and so on when taken, claimed so no other writer takes it between). On a
 /// mismatch nothing is renamed and the part file stays where it is (the caller deletes it).
 pub fn finish_part(part: &std::path::Path, dir: &std::path::Path, name: &str, whole: &str, sender: &str) -> Result<std::path::PathBuf, String> {
-    let mut f = std::fs::File::open(part).map_err(|e| format!("{name} could not be read back on this device ({e})."))?;
+    let mut f = std::fs::File::open(part).map_err(|e| i18n::tf("chat.transfer_rows.not_read_back", &[("file", &name), ("why", &e)]))?;
     let mut h = blake3::Hasher::new();
     let mut buf = vec![0u8; 1 << 20];
     loop {
-        let n = super::file_offer::read_full(&mut f, &mut buf).map_err(|e| format!("{name} could not be read back on this device ({e})."))?;
+        let n = super::file_offer::read_full(&mut f, &mut buf).map_err(|e| i18n::tf("chat.transfer_rows.not_read_back", &[("file", &name), ("why", &e)]))?;
         if n == 0 {
             break;
         }

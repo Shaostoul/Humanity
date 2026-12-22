@@ -2045,6 +2045,10 @@ impl AppConfig {
             humanity_core::i18n::set_language("en");
             "en".to_string()
         };
+        // The connection's first line was made before the language was known: made again in it.
+        if state.chat.ws_client.is_none() {
+            state.chat.ws_status = humanity_core::i18n::t("chat.left_panel.not_connected").to_string();
+        }
         // Rehydrate the saved-server list (identity only; channels and
         // connection state fill in when each server is actually connected).
         for s in &self.saved_servers {

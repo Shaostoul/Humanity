@@ -649,6 +649,6 @@ fn a_permit_for_my_own_plot_and_the_protected_setup_in_words() {
     let out = body_frame(&ctx, &theme, &mut gs);
     let drawn = texts(&out);
     assert!(!drawn.iter().any(|t| t == "Give a permit"), "protected: Give a permit is offered");
-    assert!(missing(&out, &[crate::engine::household::PROTECTED.into()]).is_empty(), "protected: the reason is on the card");
+    assert!(missing(&out, &[crate::engine::household::protected().into()]).is_empty(), "protected: the reason is on the card");
     tidy(&gs);
 }
