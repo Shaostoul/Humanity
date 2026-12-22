@@ -83,10 +83,10 @@ measures against another ref.
   from a source file that does not scan);
 - a `data/` file only `web/` code names that a rig test loads (`web/` is not searched).
 
-**So after the push, watch the commit's Verify and fix a red one at once:** `gh run list --workflow
-verify.yml --limit 5`, then `gh run watch <id>`. (`just ci` lists the deploy's runs, not Verify's.) On
-main a newer push takes the place of one still waiting for the lib tests, so your commit may be
-tested by a later commit's run.
+**So after the push, watch the commit's Verify and fix a red one at once:** `just ci` lists
+main's latest test runs and deploys, and `gh run watch <id>` follows one. On main a newer push takes
+the place of one still waiting for the lib tests, so your commit may be tested by a later commit's
+run.
 
 ### A data file is code for every test that reads it
 
