@@ -362,11 +362,15 @@ fn the_status_says_how_the_ring_stands_and_what_comes_next() {
     assert_eq!((s.state, s.reason, s.next), (words::WATCH, words::DAMP, None));
 }
 
-/// Every key the card can be sent has its words.
+/// Every key the card can be sent has its words. (Read from the file: the server's build has no
+/// `humanity_core::i18n`.)
 #[test]
 fn every_key_the_status_can_carry_has_words() {
+    let text = std::fs::read_to_string(data_dir().join("i18n/en.json")).expect("data/i18n/en.json");
+    let all: serde_json::Value = serde_json::from_str(&text).expect("data/i18n/en.json parses");
     for key in words::ALL {
-        assert!(humanity_core::i18n::has(key), "data/i18n/en.json has no {key}");
+        let word = all.pointer(&format!("/{}", key.replace('.', "/"))).and_then(|v| v.as_str()).unwrap_or("");
+        assert!(!word.is_empty(), "data/i18n/en.json has no {key}");
     }
 }
 
