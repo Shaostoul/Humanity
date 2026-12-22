@@ -38,8 +38,11 @@
 //! TWO PLAYERS AGREE WITH NOTHING SENT. Every game steps the air on the same quarter
 //! hours of the shared clock (`SLICES_A_DAY`) and starts it the same way, a month
 //! before it is first asked for (`RUN_UP_D`), so whoever joins a server when reads
-//! the same figures (`two_players_on_one_clock_agree`). A failure under way is the one
-//! thing a game cannot work out from the clock: the server will send it (rung e).
+//! the same figures (`two_players_on_one_clock_agree`). What has failed is the one thing
+//! a game cannot work out from the clock, so it is a list of its own (`ShipAir::events`):
+//! which kind, on which ring, from when to when. The air is worked out from the clock and
+//! that list together, and worked out again from before the first event when the list
+//! changes, so one who joins late still agrees with one who stayed.
 //!
 //! WHO READS IT. The ship's shared places (`engine::survival_env`, through
 //! `ring_air`), and the Colony page's card (`ShipAirStatus`).
@@ -98,6 +101,13 @@ const LOOK_AHEAD_D: f64 = 60.0;
 /// The longest gap caught up after a jump of the clock, in days. A ring left
 /// alone is steady, so a longer time away ends where this one does.
 const MAX_CATCH_UP_D: f64 = 90.0;
+
+/// The longest a ring is worked out again over when something has failed on it, in days.
+const LONGEST_RUN_UP_D: f64 = 3_650.0;
+
+/// How long after everything lost in an event is back the air is still worked out from it,
+/// in days: by then it has forgotten.
+const FORGOTTEN_AFTER_D: f64 = 365.0;
 
 /// Molar masses, g: a mole of each gas.
 const CO2_MOL: f64 = 44.0095;
@@ -173,6 +183,30 @@ pub struct Lines {
     pub act_humidity: f64,
 }
 
+/// What a failure turns down (air.ron, WHAT CAN FAIL).
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+pub enum Takes {
+    Lamps,
+    Condensers,
+    Scrubbers,
+    /// One kind of plant, by its id in `plants`.
+    Plants(String),
+    /// One kind of animal, by its id in `animals`.
+    Animals(String),
+}
+
+/// One kind of failure.
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct FailureKind {
+    pub id: String,
+    pub takes: Takes,
+    /// The share of it lost, 0 to 1.
+    pub lost: f64,
+    /// Days until all of it is back once mended, a little more each day; 0 is at once.
+    pub back_days: f64,
+}
+
 /// What data/ship/air.ron holds. Its comments carry every source.
 #[derive(Debug, Clone, PartialEq, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -188,6 +222,7 @@ pub struct ShipAirData {
     pub condensers: Condensers,
     pub scrubbers: Scrubbers,
     pub methane_burner_air_changes_h: f64,
+    pub failures: Vec<FailureKind>,
     pub lines: Lines,
 }
 
@@ -199,6 +234,16 @@ impl ShipAirData {
         }
         if let Some(p) = d.plants.iter().find(|p| !(0.0..=1.0).contains(&p.burned) || p.m2_per_home < 0.0 || p.co2_g_m2_day < 0.0) {
             return Err(format!("plants row {}: burned is a share from 0 to 1, and the areas and rates are not below 0", p.id));
+        }
+        for f in &d.failures {
+            let known = match &f.takes {
+                Takes::Plants(id) => d.plants.iter().any(|p| p.id == *id),
+                Takes::Animals(id) => d.animals.iter().any(|a| a.creature == *id),
+                _ => true,
+            };
+            if !known || !(0.0..=1.0).contains(&f.lost) || !(f.back_days >= 0.0 && f.back_days.is_finite()) {
+                return Err(format!("failures row {}: it takes one of the plants or animals named here, lost is a share from 0 to 1, and back_days is not below 0", f.id));
+            }
         }
         Ok(d)
     }
@@ -244,7 +289,7 @@ pub fn world_ship_rings(data_dir: &Path) -> Result<(RingSize, usize), String> {
 // -- The air -----------------------------------------------------------------------
 
 /// How much of each thing is working, 1 all of it and 0 none: what a failure turns
-/// down (rung e of the design).
+/// down (`ShipAirModel::working_at`).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Working {
     /// The sunline, over the plants.
@@ -345,9 +390,34 @@ pub struct ShipAir {
     /// Days on the game clock. The day is the clock's own, whatever its length.
     pub at_day: f64,
     pub rings: Vec<RingAir>,
+    /// What has failed on them, and what has been mended lately. Changed only through
+    /// `set_events`: the air is worked out from it.
+    #[serde(default)]
+    pub events: Vec<AirEvent>,
+}
+
+/// Something that failed on a ring: which kind (air.ron's `failures` id), and when.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct AirEvent {
+    pub kind: String,
+    /// The ring, counted from 0 at the bow.
+    pub ring: usize,
+    /// The day of the game clock it began on, and the day it was mended.
+    pub began: f64,
+    #[serde(default)]
+    pub mended: Option<f64>,
 }
 
 impl ShipAir {
+    /// Take `events` as what has failed. When that is news, the air is worked out again at the
+    /// next step, from before the first of them.
+    pub fn set_events(&mut self, events: Vec<AirEvent>) {
+        if self.events != events {
+            self.events = events;
+            self.rings.clear();
+        }
+    }
+
     /// Not started yet: a new game's, which its first step settles.
     pub fn is_empty(&self) -> bool {
         self.rings.is_empty()
@@ -644,27 +714,90 @@ impl ShipAirModel {
         day.dew += r.over;
     }
 
+    /// What is working on ring `ring` at day `day`, from what has failed there. Of two failures of
+    /// one thing the worse counts, since what is lost already cannot be lost again.
+    pub fn working_at(&self, events: &[AirEvent], ring: usize, day: f64) -> Working {
+        let mut w = Working::default();
+        for e in events.iter().filter(|e| e.ring == ring && e.began <= day) {
+            let Some(kind) = self.data.failures.iter().find(|f| f.id == e.kind) else { continue };
+            let still_lost = match e.mended {
+                Some(m) if day >= m && kind.back_days > 0.0 => (1.0 - (day - m) / kind.back_days).max(0.0),
+                Some(m) if day >= m => 0.0,
+                _ => 1.0,
+            };
+            let left = 1.0 - kind.lost * still_lost;
+            if left >= 1.0 {
+                continue;
+            }
+            let least = |of: &mut BTreeMap<String, f64>, id: &String| {
+                let v = of.entry(id.clone()).or_insert(1.0);
+                *v = v.min(left);
+            };
+            match &kind.takes {
+                Takes::Lamps => w.lights = w.lights.min(left),
+                Takes::Condensers => w.condensers = w.condensers.min(left),
+                Takes::Scrubbers => w.scrubbers = w.scrubbers.min(left),
+                Takes::Plants(id) => least(&mut w.plants, id),
+                Takes::Animals(id) => least(&mut w.animals, id),
+            }
+        }
+        w
+    }
+
+    /// Whether the air has forgotten `e` by day `day`: all it took has been back for a year.
+    fn forgotten(&self, e: &AirEvent, day: f64) -> bool {
+        let back = self.data.failures.iter().find(|f| f.id == e.kind).map_or(0.0, |f| f.back_days);
+        e.mended.is_some_and(|m| day - m > back + FORGOTTEN_AFTER_D)
+    }
+
+    /// Carry ring `ring`'s air from quarter hour `from` to quarter hour `to` (days on the clock,
+    /// both on the grid) through what has failed there.
+    fn run(&self, air: &mut RingAir, events: &[AirEvent], ring: usize, from: f64, to: f64) {
+        if events.iter().all(|e| e.ring != ring) {
+            air.working = Working::default();
+            return self.step(air, from, to);
+        }
+        let on_grid = |day: f64| (day * SLICES_A_DAY).round() as i64;
+        for q in on_grid(from)..on_grid(to) {
+            let (a, b) = (q as f64 / SLICES_A_DAY, (q + 1) as f64 / SLICES_A_DAY);
+            air.working = self.working_at(events, ring, a);
+            self.step(air, a, b);
+        }
+        air.working = self.working_at(events, ring, to);
+    }
+
     /// Bring the whole ship's air up to the last quarter hour before day `now`; true when
-    /// it moved. A ship with no air yet, or one saved with another number of rings, starts
-    /// settled `RUN_UP_D` before; a clock set back (past `NUDGE_BACK_D`) only takes the new time.
+    /// it moved. A ship with no air yet, one saved with another number of rings, or one whose
+    /// events have changed starts settled `RUN_UP_D` before, or that long before the first event;
+    /// a clock set back (past `NUDGE_BACK_D`) only takes the new time, unless something has failed.
     pub fn advance(&self, ship: &mut ShipAir, now: f64) -> bool {
         if !now.is_finite() {
             return false;
         }
         // The hair more is for a quarter hour an f64 holds as just under itself.
         let to = (now * SLICES_A_DAY + 1e-6).floor() / SLICES_A_DAY;
-        if ship.rings.len() != self.rings {
-            let mut ring = self.settled();
-            self.step(&mut ring, to.floor() - RUN_UP_D, to);
-            *ship = ShipAir { at_day: to, rings: vec![ring; self.rings] };
+        ship.events.retain(|e| !self.forgotten(e, to));
+        let gone = to - ship.at_day;
+        let failing = !ship.events.is_empty();
+        if ship.rings.len() != self.rings || (failing && gone <= -NUDGE_BACK_D) {
+            let first = ship.events.iter().map(|e| e.began.floor()).fold(to.floor(), f64::min).max(to.floor() - LONGEST_RUN_UP_D);
+            ship.rings = (0..self.rings)
+                .map(|ring| {
+                    let mut air = self.settled();
+                    self.run(&mut air, &ship.events, ring, first - RUN_UP_D, to);
+                    air
+                })
+                .collect();
+            ship.at_day = to;
             return true;
         }
-        let gone = to - ship.at_day;
         if gone > 0.0 {
-            // Whole days are left out of a long gap, so the hour the air stands at is kept.
-            let from = ship.at_day + (gone - MAX_CATCH_UP_D).max(0.0).ceil();
-            for ring in &mut ship.rings {
-                self.step(ring, from, to);
+            // Whole days are left out of a long gap, so the hour the air stands at is kept; none
+            // are while something is failing, since the air is not steady then.
+            let longest = if failing { LONGEST_RUN_UP_D } else { MAX_CATCH_UP_D };
+            let from = ship.at_day + (gone - longest).max(0.0).ceil();
+            for (i, ring) in ship.rings.iter_mut().enumerate() {
+                self.run(ring, &ship.events, i, from, to);
             }
         } else if gone > -NUDGE_BACK_D {
             return false;

@@ -403,7 +403,7 @@ fn a_home_open_to_the_ring_airs_into_it() {
     let t = humidity::AirMap::new(&world, &data, &d).home_temp_c;
     let o2_full = life_support::pure_g_m3(&d, ld.o2_molar_mass, t);
     let ring = RingAir { co2_g_m3: life_support::co2_g_m3(&d, 500.0, t), o2_g_m3: 0.209 * o2_full, vapour_g_m3: d.vapour_at(0.6, t), ..Default::default() };
-    data.insert(STATE_KEY, Mutex::new(ShipAir { at_day: 0.0, rings: vec![ring.clone()] }));
+    data.insert(STATE_KEY, Mutex::new(ShipAir { at_day: 0.0, rings: vec![ring.clone()], ..Default::default() }));
 
     let mut sys = FarmingSystem::new();
     let mut days = |world: &mut hecs::World, n: usize| {

@@ -15,7 +15,7 @@
 //   - a person's breath, how plants slow in thinner carbon dioxide, how cold a coil is and what a
 //     scrubber is rated at: data/life_support.ron.
 //
-// Each source was read on 2026-12-21; the full list with links is section 12.11 of the design.
+// Each source was read on 2026-12-21; the full list with links is section 12.12 of the design.
 (
     // The ring's air, C. It is held here: a failure that would really warm the ring does not yet
     // (section 12.3, "Heat").
@@ -104,6 +104,24 @@
     // THE METHANE BURNER: how much of the ring's air passes it an hour. None while no herd gives off
     // any; 600 sheep would add about 4 ppm a year, so even then it can wait.
     methane_burner_air_changes_h: 0.0,
+
+    // WHAT CAN FAIL, one row a kind. Nothing fails by itself: something has to cause it (the design's
+    // 12.11). Add a row and it can be started like the rest.
+    //   takes       Lamps (the sunline's), Condensers, Scrubbers, Plants("an id above") or
+    //               Animals("a creature above").
+    //   lost        the share of it gone, 0 to 1.
+    //   back_days   days until all of it is back once mended, a little more each day; 0 is at once.
+    failures: [
+        (id: "lamps_out", takes: Lamps, lost: 1.0, back_days: 0.0),
+        (id: "condensers_down", takes: Condensers, lost: 1.0, back_days: 0.0),
+        (id: "scrubbers_down", takes: Scrubbers, lost: 1.0, back_days: 0.0),
+        // Every garden bed's crop dead, and sown again: 80 days is the middle growing time
+        // (growth_days) of the 45 vegetables in data/plants.csv.
+        (id: "crop_failure", takes: Plants("garden_beds"), lost: 1.0, back_days: 80.0),
+        // Every hen dead, and chicks raised in their place: a pullet is laying at 18 to 20 weeks
+        // (docs/user/skills/chickens_and_eggs.md, with its sources), so 19.
+        (id: "flock_lost", takes: Animals("chicken"), lost: 1.0, back_days: 133.0),
+    ],
 
     // THE LINES the Colony page's card goes by: past a `watch` one the air is worth knowing about,
     // past an `act` one it is harming people.

@@ -1098,7 +1098,49 @@ has air of its own only under its own lids, the slabs in its design's `floors`:
 2. **Failures.** The air fails only from a cause, never by itself, and the ship is designed to seal:
    section 13.
 
-### 12.11 Sources, all read 2026-12-21
+### 12.11 Rung e: the failures, planned before they are built (2026-12-22)
+
+**What can fail is data; that something failed is an event.** Two lists, so neither is code:
+
+- **The kinds**, rows of `failures` in `data/ship/air.ron`: its id, what it turns down (the sunline's
+  lamps, the condensers, the scrubbers, one kind of plant or one kind of animal), how much of it is lost,
+  and how many days it takes to come back once mended. Lamps come back at once. A crop has to grow again
+  and a flock has to be raised again, so theirs come back a little each day.
+- **What happened**: which kind, on which ring, the day it began and the day it was mended. Nothing else.
+
+**Something always causes it.** The operator's answer (12.10): never by itself, never by chance. Aboard
+today nothing in the game can break the ring's machines, so the first causes are these, and each later one
+calls the same thing:
+
+| Cause | When |
+|---|---|
+| A drill the world's owner starts and ends, from the admin window that already sets the world's clock | with rung e |
+| An attack ([alien-invasions.md](alien-invasions.md)), which can take a ring's lamps, its condensers or a herd | with that plan's own rungs |
+| A hole in the hull (section 13) | after section 13's first rung, since the air then needs its own pressure kept |
+
+**Every game works out the same answer.** The ring's air is a sum of the clock and the list of events:
+
+- Each quarter hour reads what is working at that moment from the list.
+- When the list changes, a game works its ring out again from a month before the first event in it. So a
+  player who was there from the start and one who joins on day 40 of a dark ring read the same air.
+- An event mended more than a year ago is dropped: the air has long forgotten it.
+- A game played alone keeps the list in its save. In a shared world the server holds it and the game takes
+  the server's.
+
+**What is sent:** the whole list when a player joins and when it changes, about 100 bytes an event.
+Nothing otherwise.
+
+**What a person feels:** 12.6, in its two modes. The warning is the card's own line, and names what failed
+and how long until the next line.
+
+| Part | What | Checked by |
+|---|---|---|
+| e1 | The kinds and the events, in the ring's air | each kind runs to the times in 12.1; a player who joins late agrees with one who stayed; a crop and a flock come back slowly |
+| e2 | The server holds the events and sends them; the owner's drill, in the app and on the web | two games on one server read the same air through a failure; only an admin can start one |
+| e3 | Headache, tiredness and short breath come on slowly in the realistic mode, and only a warning in the other | the lines of 12.6, each reached and each going away in good air |
+| e4 | A hole in the hull | with section 13 |
+
+### 12.12 Sources, all read 2026-12-21
 
 - Pedersen et al. 2008, "Carbon Dioxide Production in Animal Houses: A literature Review", CIGR
   Ejournal BC 08 008: https://cigrjournal.org/index.php/Ejounral/article/view/1205
