@@ -340,7 +340,7 @@ mod crafting_end_to_end_tests {
         );
         assert_eq!(
             recipe.outputs,
-            vec![("iron_beads_g".to_string(), 5000), ("slag_0".to_string(), 1)],
+            vec![("iron_beads_g".to_string(), 5000), ("slag_g".to_string(), 5000)],
             "5 kg of iron and its slag (2026-09-26, in grams since 2026-12-22)"
         );
         assert!(recipe.craft_time > 0.0, "smelt_iron should be a timed craft");
@@ -2807,8 +2807,8 @@ mod auto_refine_tests {
     }
 
     /// THE LIVING-ECOSYSTEM CHAIN (operator vision, 2026-07-01): commission ONE
-    /// mining drone and then touch nothing -- the drone mines + delivers iron ore
-    /// to the home stock, the smelter auto-refines it into iron, and the
+    /// mining drone and then touch nothing -- the drone brings home a load of rock (2026-12-22; ore
+    /// until then), the refinery takes it apart into iron and the rest, and the
     /// workbench auto-crafts some of the iron + a wood plank into a hammer. Raw rock in
     /// space becomes a tool on the shelf with zero further interaction.
     ///
@@ -2817,16 +2817,16 @@ mod auto_refine_tests {
     /// it, never on the backpack, and this test plays the main loop's part
     /// (each tick, what was filed is put away). The backpack is never touched.
     #[test]
-    fn full_chain_drone_ore_becomes_a_hammer_untouched() {
+    fn full_chain_drone_rock_becomes_a_hammer_untouched() {
         use humanity_core::ecs::components::AsteroidBody;
 
         let mut data = real_data();
-        data.insert(
-            "commission_drone",
-            std::sync::Mutex::new(Option::<(String, Vec<(String, u32)>)>::None),
-        );
-        // The home already holds the auxiliary inputs; the IRON comes from space.
-        stock_home(&mut data, &[("coal_0", 1), ("wood_plank_0", 1)]);
+        crate::refining::load_into(&mut data, &std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data"));
+        crate::refining::set_pace(&mut data, crate::refining::Pace::Simplified { faster: 60.0 });
+        // The ONLY player action in this test: commission the drone.
+        data.insert("commission_drone", std::sync::Mutex::new(Some("rock".to_string())));
+        // The home already holds the hammer's wood; the IRON comes from space.
+        stock_home(&mut data, &[("wood_plank_0", 1)]);
         data.insert("home_stock_outputs", std::sync::Mutex::new(Vec::<(String, u32)>::new()));
         // The main loop after each tick: what was filed joins home storage.
         let put_away = |data: &DataStore| {
@@ -2848,19 +2848,13 @@ mod auto_refine_tests {
         world.spawn((AsteroidBody {
             id: "rock".to_string(),
             name: "rock".to_string(),
-            classification: "M".into(),
-            ores: [("iron_ore_0".to_string(), 2.0)].into_iter().collect(),
+            kind: "metallic".into(),
+            diameter_m: 100.0,
+            rock_t: 2.0e6,
             position: [0.0, 0.0, 0.0],
         },));
-        world.spawn((AutoRefine { recipe_id: "smelt_iron".to_string(), keep: None },));
+        world.spawn((AutoRefine { recipe_id: "refine_rock".to_string(), keep: None },));
         world.spawn((AutoRefine { recipe_id: "craft_hammer".to_string(), keep: None },));
-
-        // The ONLY player action in this test: commission the drone.
-        *data
-            .get::<std::sync::Mutex<Option<(String, Vec<(String, u32)>)>>>("commission_drone")
-            .unwrap()
-            .lock()
-            .unwrap() = Some(("rock".to_string(), vec![("iron_ore_0".to_string(), 2)]));
 
         let mut drones = crate::mining::DroneSystem::new();
         let mut crafting = CraftingSystem::new();
@@ -2872,9 +2866,9 @@ mod auto_refine_tests {
 
         assert!(
             stored(&data, "hammer_0") >= 1,
-            "drone ore should have become a hammer with zero interaction (have: iron={} g, ore={})",
+            "drone rock should have become a hammer with zero interaction (have: iron={} g, rock={} g)",
             stored(&data, "iron_beads_g"),
-            stored(&data, "iron_ore_0"),
+            stored(&data, "rock_metal_g"),
         );
         let inv = world.get::<&Inventory>(player).unwrap();
         assert_eq!(inv.slots.iter().flatten().count(), 0, "the backpack was never touched");

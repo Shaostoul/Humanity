@@ -243,24 +243,7 @@ pub(crate) fn demo_state() -> GuiState {
     ];
 
     // ── Mining: asteroids with remaining ore ──
-    s.homes.asteroids = vec![
-        GuiAsteroid {
-            id: "m12".into(),
-            name: "Asteroid M-12 (metallic)".into(),
-            classification: "M".into(),
-            ores: vec![("iron_ore_0".into(), 120.0), ("nickel_ore_0".into(), 60.0), ("platinum_ore_0".into(), 20.0)],
-            position: [60.0, 12.0, -30.0],
-            distance: 68.1,
-        },
-        GuiAsteroid {
-            id: "s7".into(),
-            name: "Asteroid S-7 (silicaceous)".into(),
-            classification: "S".into(),
-            ores: vec![("iron_ore_0".into(), 40.0), ("copper_ore_0".into(), 50.0)],
-            position: [-45.0, 8.0, 55.0],
-            distance: 71.5,
-        },
-    ];
+    s.homes.asteroids = snapshot_asteroids();
 
     // ── Skills + quests ──
     s.player.skills = snapshot_skills();
@@ -5528,7 +5511,6 @@ fn snapshot_mining_modal() {
 fn snapshot_mining_map() {
     render_page_png("mining_map", 600, 240, |ctx, theme, state| {
         let drones = vec![crate::gui::GuiDrone {
-            manifest: vec![("iron_ore_0".into(), 6)],
             phase: "Outbound".into(),
             cargo_total: 0,
             phase_progress: 0.5,
@@ -9141,4 +9123,37 @@ fn snapshot_corners_light() {
         theme.apply_to_egui(ctx);
         corners_frame(ctx, theme, state, None)
     });
+}
+
+/// The asteroids a new world starts with, as the Mining window has them: the shipped belt and rock
+/// table, and what the refinery makes of a hold of each at a new player's speed.
+#[cfg(test)]
+fn snapshot_asteroids() -> Vec<GuiAsteroid> {
+    use humanity_systems::refining;
+    let dir = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
+    let read = |f: &str| std::fs::read(dir.join(f)).unwrap();
+    let mut data = humanity_core::hot_reload::data_store::DataStore::new();
+    data.insert("item_registry", humanity_systems::inventory::ItemRegistry::from_csv(&read("items.csv")).unwrap());
+    data.insert("recipe_registry", humanity_systems::crafting::RecipeRegistry::from_csv(&read("recipes.csv")).unwrap());
+    refining::load_into(&mut data, &dir);
+    refining::set_pace(&mut data, refining::Pace::Simplified { faster: 60.0 });
+    crate::save_load::asteroid_belt(&dir)
+        .iter()
+        .map(|a| {
+            let (rock, load_makes) = refining::makes_of(&data, &a.kind, 85_000.0).expect("a kind of rock.ron");
+            let p = a.position;
+            GuiAsteroid {
+                id: a.id.clone(),
+                name: a.name.clone(),
+                class: rock.class.clone(),
+                words: rock.words.clone(),
+                diameter_m: a.diameter_m,
+                rock_t: a.rock_t,
+                load_g: 85_000,
+                load_makes,
+                position: p,
+                distance: (p[0] * p[0] + p[1] * p[1] + p[2] * p[2]).sqrt(),
+            }
+        })
+        .collect()
 }

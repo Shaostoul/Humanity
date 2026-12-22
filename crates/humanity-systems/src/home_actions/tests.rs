@@ -33,11 +33,11 @@ fn home() -> (hecs::World, DataStore) {
         MachineInstanceId("solar_1".into()),
         MachineType("solar_panel".into()),
     ));
-    world.spawn((AsteroidBody { id: "a3".into(), name: "A-3".into(), classification: "M".into(), ores: vec![("iron_ore_0".into(), 50.0)], position: [10.0, 0.0, 0.0] },));
+    world.spawn((AsteroidBody { id: "a3".into(), name: "A-3".into(), kind: "metallic".into(), diameter_m: 10.0, rock_t: 2_200.0, position: [10.0, 0.0, 0.0] },));
     let mut data = DataStore::new();
     data.insert("recipe_registry", RecipeRegistry::from_csv(RECIPES.as_bytes()).unwrap());
-    data.insert("commission_drone", Mutex::new(Option::<Order>::None));
-    data.insert("auto_mine_order", Mutex::new(Option::<Order>::None));
+    data.insert("commission_drone", Mutex::new(Option::<String>::None));
+    data.insert("auto_mine_order", Mutex::new(Option::<String>::None));
     (world, data)
 }
 
@@ -127,7 +127,7 @@ fn a_target_already_true_is_a_no_op() {
     let set20 = Act::Setpoint { machines: heater(), celsius: 20.0 };
     assert_eq!(act(&mut host, &mut world, &data, &device("desk"), &press("c", None, set20.clone()), 0), Answer::Done { changed: true });
     assert_eq!(act(&mut host, &mut world, &data, &device("phone"), &press("d", Some(0), set20), 0), unchanged, "stale, but already true");
-    let mine = Act::KeepMining { order: None };
+    let mine = Act::KeepMining { target: None };
     assert_eq!(act(&mut host, &mut world, &data, &device("desk"), &press("e", None, mine), 0), unchanged, "no standing order, none asked");
 }
 
@@ -168,14 +168,13 @@ fn what_a_machine_does_not_take_is_refused() {
     assert_eq!(try_act(Act::Setpoint { machines: Machines::Every("smelter".into()), celsius: 20.0 }), refused(Reason::NoSuchControl { machine: "smelter".into() }));
     assert_eq!(try_act(Act::Setpoint { machines: Machines::Every("heater".into()), celsius: 35.0 }), refused(Reason::SetpointOutOfRange { min: 10.0, max: 30.0 }));
     assert_eq!(try_act(makes("smelt_copper", Some(0))), refused(Reason::KeepOutOfRange { item: "copper_beads_g".into(), max: max_keep("copper_beads_g") }));
-    let trip = |target: &str, units: u32| Act::DroneTrip { target: target.into(), manifest: vec![("iron_ore_0".into(), units)], keep: false };
-    assert_eq!(try_act(trip("b9", 5)), refused(Reason::NoSuchAsteroid { target: "b9".into() }));
-    assert_eq!(try_act(trip("a3", crate::mining::DRONE_CAPACITY + 1)), refused(Reason::BadShape));
-    assert_eq!(try_act(trip("a3", 5)), Answer::Done { changed: true }, "a trip the hold carries");
+    let trip = |target: &str| Act::DroneTrip { target: target.into(), keep: false };
+    assert_eq!(try_act(trip("b9")), refused(Reason::NoSuchAsteroid { target: "b9".into() }));
+    assert_eq!(try_act(trip("a3")), Answer::Done { changed: true }, "a trip to an asteroid that is there");
 }
 
 /// THE DRONE: a trip sets the commission and, with Keep mining, the standing order; the same trip
-/// again is done and unchanged; a different trip while the drone is out is refused as busy; and Keep
+/// again is done and unchanged; another trip while the drone is out is refused as busy; and Keep
 /// mining off clears the order. Seen red 2026-11-29 with the busy check left out: the second trip was
 /// "Done { changed: true }" while the drone flew the first.
 #[test]
@@ -183,18 +182,19 @@ fn the_drone_takes_one_trip_and_keeps_mining_it() {
     let (mut world, data) = home();
     let mut host = Host::default();
     let me = Sender::this_computer();
-    let order: Order = ("a3".into(), vec![("iron_ore_0".into(), 5)]);
-    let trip = Act::DroneTrip { target: order.0.clone(), manifest: order.1.clone(), keep: true };
+    world.spawn((AsteroidBody { id: "b7".into(), name: "B-7".into(), kind: "stony".into(), diameter_m: 10.0, rock_t: 1_400.0, position: [0.0, 0.0, 20.0] },));
+    let order = Some("a3".to_string());
+    let trip = Act::DroneTrip { target: "a3".into(), keep: true };
     assert_eq!(act(&mut host, &mut world, &data, &me, &press("t1", None, trip.clone()), 0), Answer::Done { changed: true });
-    assert_eq!(commission(&data), Some(order.clone()));
-    assert_eq!(crate::mining::standing_order(&data), Some(order.clone()));
+    assert_eq!(commission(&data), order);
+    assert_eq!(crate::mining::standing_order(&data), order);
     assert_eq!(act(&mut host, &mut world, &data, &me, &press("t2", None, trip), 0), Answer::Done { changed: false }, "the same trip again");
     // It takes off (the drone system's next tick).
-    *data.get::<Mutex<Option<Order>>>("commission_drone").unwrap().lock().unwrap() = None;
-    world.spawn((Drone { home: 0, target: "a3".into(), manifest: order.1.clone(), phase: humanity_core::ecs::components::DronePhase::Outbound, phase_time: 0.0, cargo: Vec::new(), home_pos: [0.0; 3], target_pos: [10.0, 0.0, 0.0] },));
-    let other = Act::DroneTrip { target: "a3".into(), manifest: vec![("iron_ore_0".into(), 2)], keep: false };
+    *data.get::<Mutex<Option<String>>>("commission_drone").unwrap().lock().unwrap() = None;
+    world.spawn((Drone { home: 0, target: "a3".into(), phase: humanity_core::ecs::components::DronePhase::Outbound, phase_time: 0.0, cargo: Vec::new(), home_pos: [0.0; 3], target_pos: [10.0, 0.0, 0.0] },));
+    let other = Act::DroneTrip { target: "b7".into(), keep: false };
     assert_eq!(act(&mut host, &mut world, &data, &me, &press("t3", None, other), 0), Answer::Refused { reason: Reason::DroneBusy { target: "a3".into() } });
-    assert_eq!(act(&mut host, &mut world, &data, &me, &press("t4", None, Act::KeepMining { order: None }), 0), Answer::Done { changed: true });
+    assert_eq!(act(&mut host, &mut world, &data, &me, &press("t4", None, Act::KeepMining { target: None }), 0), Answer::Done { changed: true });
     assert_eq!(crate::mining::standing_order(&data), None, "Keep mining off");
 }
 

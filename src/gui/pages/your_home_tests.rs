@@ -292,7 +292,7 @@ pub(crate) fn operator_view(state: &GuiState, planted: bool) -> (HomeView, Vec<h
                 StoredItem { item: "fertilizer".into(), name: "Fertilizer".into(), count: 30 },
             ],
         },
-        drone: Some(DroneView { phase: humanity_systems::home_view::DronePhaseView::Mining, target: "Ceres fragment 7".into(), back_at: Some(83_600.0), cargo: 0, capacity: 40, pack_pct: 64.0, trips_left: 8, keep_mining: Some("Ceres fragment 7".into()), held_launch: None }),
+        drone: Some(DroneView { phase: humanity_systems::home_view::DronePhaseView::Mining, target: "Ceres fragment 7".into(), back_at: Some(83_600.0), cargo: 0, capacity: 85_000, pack_pct: 64.0, trips_left: 8, keep_mining: Some("Ceres fragment 7".into()), held_launch: None }),
         needs,
         ..Default::default()
     };

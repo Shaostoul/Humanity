@@ -34,7 +34,14 @@
   /** An amount beside the item's name: "850 g" or "x3". */
   function badge(id, n) { return inGrams(id) ? massWords(n) : 'x' + grouped(n); }
 
-  var api = { inGrams: inGrams, massWords: massWords, amount: amount, badge: badge };
+  /** The same for an amount that may hold a part of one: "4 g", "x0.17" (a batch of the refinery). */
+  function badgePart(id, n) {
+    if (inGrams(id)) return massWords(n);
+    var hundredths = Math.round(Math.max(n, 0) * 100) / 100;
+    return hundredths % 1 === 0 ? badge(id, hundredths) : 'x' + hundredths;
+  }
+
+  var api = { inGrams: inGrams, massWords: massWords, amount: amount, badge: badge, badgePart: badgePart };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.Amount = api;
 })(typeof window !== 'undefined' ? window : globalThis);

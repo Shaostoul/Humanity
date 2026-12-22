@@ -227,11 +227,12 @@ impl RockBook {
             let (mut outputs, mut parts) = (Vec::new(), Vec::new());
             for (item, g) in a.taken.iter().map(|(i, g)| (i, *g)).chain([(&r.slag, a.slag_g)]) {
                 let n = g * share / grams(item).max(1e-9);
-                let whole = n.floor();
+                // A hair under a whole one is the sum's rounding, not a part.
+                let whole = (n + 1e-9).floor();
                 if whole >= 1.0 {
                     outputs.push((item.clone(), whole as u32));
                 }
-                if n - whole > 0.0 {
+                if n - whole > 1e-9 {
                     parts.push((item.clone(), n - whole));
                 }
             }

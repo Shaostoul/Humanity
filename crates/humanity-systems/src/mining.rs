@@ -1303,71 +1303,100 @@ pub struct Away {
 #[cfg(test)]
 mod drone_tests {
     use super::*;
+    use std::sync::Mutex;
 
+    /// One hold of rock with no drone data: the shipped drone's.
+    const LOAD: u32 = DEFAULT_LOAD_G;
+
+    /// The shipped items and rock table, and the channel a Launch is written on.
     fn make_store() -> DataStore {
         let mut data = DataStore::new();
-        let items = ItemRegistry::from_csv(include_bytes!(concat!(
-            env!("HUMANITY_REPO_ROOT"),
-            "/data/items.csv"
-        )))
-        .expect("items.csv");
+        let items = ItemRegistry::from_csv(include_bytes!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/items.csv"))).expect("items.csv");
         data.insert("item_registry", items);
-        data.insert(
-            "commission_drone",
-            std::sync::Mutex::new(Option::<(String, Vec<(String, u32)>)>::None),
-        );
+        let book = RockBook::from_ron(include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/asteroids/rock.ron"))).expect("rock.ron");
+        data.insert(BOOK_KEY, book);
+        data.insert("commission_drone", Mutex::new(Option::<String>::None));
         data
     }
 
-    fn commission(data: &DataStore, target: &str, manifest: Vec<(&str, u32)>) {
-        *data
-            .get::<std::sync::Mutex<Option<(String, Vec<(String, u32)>)>>>("commission_drone")
-            .unwrap()
-            .lock()
-            .unwrap() = Some((
-            target.to_string(),
-            manifest.into_iter().map(|(o, u)| (o.to_string(), u)).collect(),
-        ));
+    fn commission(data: &DataStore, target: &str) {
+        *data.get::<Mutex<Option<String>>>("commission_drone").unwrap().lock().unwrap() = Some(target.to_string());
     }
 
-    fn asteroid(id: &str, ores: Vec<(&str, f32)>) -> AsteroidBody {
-        AsteroidBody {
-            id: id.to_string(),
-            name: id.to_string(),
-            classification: "M".into(),
-            ores: ores.into_iter().map(|(o, q)| (o.to_string(), q)).collect(),
-            position: [0.0, 0.0, 0.0],
-        }
+    fn set_order(data: &mut DataStore, target: Option<&str>) {
+        data.insert("auto_mine_order", Mutex::new(target.map(String::from)));
     }
 
-    /// Full loop: commission a manifest for an asteroid → the drone flies out, fills its
-    /// hold, returns → ore delivered; a fully-mined asteroid is deleted.
-    #[test]
-    fn commission_manifest_mines_and_delivers() {
-        let data = make_store();
-        let mut sys = DroneSystem::new();
+    /// An asteroid of metal with `kg` of rock left, where the ship is.
+    fn asteroid(id: &str, kg: f64) -> AsteroidBody {
+        AsteroidBody { id: id.into(), name: format!("Asteroid {id}"), kind: "metallic".into(), diameter_m: 100.0, rock_t: kg / 1000.0, position: [0.0; 3] }
+    }
+
+    /// A world with one player, whose backpack is `player`'s.
+    fn world_with(rocks: Vec<AsteroidBody>) -> (hecs::World, hecs::Entity) {
         let mut world = hecs::World::new();
         let player = world.spawn((Inventory::new(16), Controllable));
-        let ast = world.spawn((asteroid("rock", vec![("iron_ore_0", 8.0)]),));
-
-        commission(&data, "rock", vec![("iron_ore_0", 8)]);
-        sys.tick(&mut world, 1.0, &data); // launch (Outbound)
-        assert_eq!(world.query::<&Drone>().iter().count(), 1, "drone launched");
-
-        for _ in 0..18 {
-            sys.tick(&mut world, 1.0, &data);
+        for r in rocks {
+            world.spawn((r,));
         }
+        (world, player)
+    }
 
-        let iron = world.get::<&Inventory>(player).unwrap().count_item("iron_ore_0");
-        assert!(iron >= 8, "manifest ore delivered (got {iron})");
-        assert_eq!(world.query::<&Drone>().iter().count(), 0, "completed drone despawned");
-        assert!(world.get::<&AsteroidBody>(ast).is_err(), "depleted asteroid removed");
+    fn run(sys: &mut DroneSystem, world: &mut hecs::World, data: &DataStore, ticks: usize) {
+        for _ in 0..ticks {
+            sys.tick(world, 1.0, data);
+        }
+    }
+
+    /// Grams of metallic rock in the player's backpack.
+    fn rock_g(world: &hecs::World, player: hecs::Entity) -> u32 {
+        world.get::<&Inventory>(player).unwrap().count_item("rock_metal_g")
+    }
+
+    fn flying(world: &hecs::World) -> usize {
+        world.query::<&Drone>().iter().count()
+    }
+
+    /// Kilograms left of the asteroid `id`; None once it is gone.
+    fn left_kg(world: &hecs::World, id: &str) -> Option<f64> {
+        world.query::<&AsteroidBody>().iter().find(|a| a.id == id).map(|a| a.rock_t * 1000.0)
+    }
+
+    /// A TRIP BRINGS HOME A HOLD OF ROCK, BY WEIGHT (docs/design/ore-to-parts.md section 4.1): 85 kg of
+    /// the kind the asteroid is made of, counted in grams, and the asteroid is that much lighter.
+    ///
+    /// Seen red 2026-12-22 with `AsteroidBody::take` leaving the rock where it was: "the asteroid is a
+    /// load lighter" (left: Some(1000.0), right: Some(915.0)).
+    #[test]
+    fn a_trip_brings_home_a_hold_of_rock() {
+        let data = make_store();
+        let (mut world, player) = world_with(vec![asteroid("m", 1000.0), asteroid("other", 1000.0)]);
+        let mut sys = DroneSystem::new();
+        commission(&data, "m");
+        sys.tick(&mut world, 1.0, &data);
+        assert_eq!(flying(&world), 1, "the drone took off");
+        run(&mut sys, &mut world, &data, 20);
+        assert_eq!(rock_g(&world, player), 85_000, "one hold");
+        assert_eq!(left_kg(&world, "m").map(f64::round), Some(915.0), "the asteroid is a load lighter");
+        assert_eq!(left_kg(&world, "other"), Some(1000.0), "and only that one");
+        assert_eq!(flying(&world), 0, "the drone is home");
+    }
+
+    /// The last trip brings what is left, and a mined-out asteroid is gone.
+    #[test]
+    fn the_last_trip_brings_what_is_left() {
+        let data = make_store();
+        let (mut world, player) = world_with(vec![asteroid("m", 30.0)]);
+        commission(&data, "m");
+        run(&mut DroneSystem::new(), &mut world, &data, 20);
+        assert_eq!(rock_g(&world, player), 30_000);
+        assert_eq!(left_kg(&world, "m"), None, "mined out and removed");
     }
 
     /// The drone unloads into HOME STORAGE when the home has storage (BUG-150,
     /// 2026-10-04): it is the store the home's automated machines are fed
     /// from, and the only one they draw on now, so a haul left in the
-    /// backpack would never reach the smelter. The haul goes on the channel
+    /// backpack would never reach the refinery. The haul goes on the channel
     /// the main loop files into the Barn, as an automated machine's batch
     /// does; the backpack is untouched. Nobody's Mining is trained by it (2026-11-16).
     ///
@@ -1376,314 +1405,113 @@ mod drone_tests {
     #[test]
     fn the_drone_unloads_into_home_storage_when_the_home_has_it() {
         let mut data = make_store();
-        data.insert("home_stock_outputs", std::sync::Mutex::new(Vec::<(String, u32)>::new()));
-        data.insert("xp_grants", std::sync::Mutex::new(Vec::<crate::skills::SkillXPEvent>::new()));
-        let mut sys = DroneSystem::new();
-        let mut world = hecs::World::new();
-        let player = world.spawn((Inventory::new(16), Controllable));
-        world.spawn((asteroid("rock", vec![("iron_ore_0", 8.0)]),));
-        commission(&data, "rock", vec![("iron_ore_0", 8)]);
-        for _ in 0..20 {
-            sys.tick(&mut world, 1.0, &data);
-        }
-        let filed: u32 = data
-            .get::<std::sync::Mutex<Vec<(String, u32)>>>("home_stock_outputs")
-            .unwrap()
-            .lock()
-            .unwrap()
-            .iter()
-            .filter(|(id, _)| id == "iron_ore_0")
-            .map(|(_, q)| *q)
-            .sum();
-        assert_eq!(filed, 8, "the haul is filed for home storage");
-        assert_eq!(world.get::<&Inventory>(player).unwrap().count_item("iron_ore_0"), 0, "not into the backpack");
-        let xp: u32 = data
-            .get::<std::sync::Mutex<Vec<crate::skills::SkillXPEvent>>>("xp_grants")
-            .unwrap()
-            .lock()
-            .unwrap()
-            .iter()
-            .filter(|e| e.skill_id == "mining")
-            .map(|e| e.amount)
-            .sum();
+        data.insert("home_stock_outputs", Mutex::new(Vec::<(String, u32)>::new()));
+        data.insert("xp_grants", Mutex::new(Vec::<crate::skills::SkillXPEvent>::new()));
+        let (mut world, player) = world_with(vec![asteroid("m", 1000.0)]);
+        commission(&data, "m");
+        run(&mut DroneSystem::new(), &mut world, &data, 20);
+        let filed = data.get::<Mutex<Vec<(String, u32)>>>("home_stock_outputs").unwrap().lock().unwrap().clone();
+        assert_eq!(filed, vec![("rock_metal_g".to_string(), LOAD)], "the haul is filed for home storage");
+        assert_eq!(rock_g(&world, player), 0, "not into the backpack");
         // A drone left to run alone trains nobody (docs/design/skills.md: "a machine left to run
         // alone makes standard goods and trains nobody, which is why hand work stays worth doing";
         // the skills rung 2 builder flagged the grant, 2026-11-16). Seen red with the old grant:
         // "left: 8, right: 0".
-        assert_eq!(xp, 0, "a drone's haul trains nobody's Mining");
+        let grants = data.get::<Mutex<Vec<crate::skills::SkillXPEvent>>>("xp_grants").unwrap().lock().unwrap();
+        assert!(!grants.iter().any(|e| e.skill_id == "mining"), "a drone's haul trains nobody's Mining");
     }
 
-    /// Standing order (economy automation Phase 1, v0.663): with an auto_mine_order
-    /// set, the Deliver arm re-commissions the SAME trip after each haul -- the
-    /// drone keeps cycling until the asteroid depletes, with zero further clicks.
+    /// Standing order (economy automation Phase 1, v0.663): with Keep mining on, the drone flies the
+    /// same trip again after each delivery, with no further clicks. It lives at TICK level (2026-07-01),
+    /// so it also starts by itself after a world reload lost the drone in the air: here no trip was
+    /// ever commissioned.
     #[test]
-    fn standing_order_relaunches_the_drone_after_delivery() {
+    fn a_standing_order_keeps_the_drone_flying() {
         let mut data = make_store();
-        data.insert(
-            "auto_mine_order",
-            std::sync::Mutex::new(Option::<(String, Vec<(String, u32)>)>::None),
-        );
+        set_order(&mut data, Some("m"));
+        let (mut world, player) = world_with(vec![asteroid("m", 10_000.0)]);
         let mut sys = DroneSystem::new();
-        let mut world = hecs::World::new();
-        let player = world.spawn((Inventory::new(16), Controllable));
-        // Big enough that the asteroid cannot deplete during the test window --
-        // depletion legitimately ENDS the standing-order loop (target removed),
-        // which is its own designed exit, not what this test measures.
-        world.spawn((asteroid("rock", vec![("iron_ore_0", 100.0)]),));
-
-        commission(&data, "rock", vec![("iron_ore_0", 8)]);
-        // The standing order mirrors the commissioned trip ("Keep mining" checked).
-        *data
-            .get::<std::sync::Mutex<Option<(String, Vec<(String, u32)>)>>>("auto_mine_order")
-            .unwrap()
-            .lock()
-            .unwrap() = Some(("rock".to_string(), vec![("iron_ore_0".to_string(), 8)]));
-
-        // First full trip (launch + fly + mine + return + deliver)...
-        for _ in 0..20 {
-            sys.tick(&mut world, 1.0, &data);
-        }
-        let after_first = world.get::<&Inventory>(player).unwrap().count_item("iron_ore_0");
-        assert!(after_first >= 8, "first haul delivered (got {after_first})");
-
-        // ...and WITHOUT any new commission, a second trip runs on the standing order.
-        for _ in 0..25 {
-            sys.tick(&mut world, 1.0, &data);
-        }
-        let after_second = world.get::<&Inventory>(player).unwrap().count_item("iron_ore_0");
-        assert!(
-            after_second > after_first,
-            "standing order should have relaunched and delivered a second haul \
-             ({after_first} -> {after_second})"
-        );
+        run(&mut sys, &mut world, &data, 3);
+        assert_eq!(flying(&world), 1, "the standing order alone launches a trip");
+        run(&mut sys, &mut world, &data, 12);
+        let first = rock_g(&world, player);
+        assert!(first >= LOAD, "the first haul: {first} g");
+        run(&mut sys, &mut world, &data, 25);
+        assert!(rock_g(&world, player) > first, "a second haul without a click");
     }
 
-    /// Review fix (2026-07-01): the standing-order refire lives at TICK level, so
-    /// auto-mining resumes even when the in-flight drone was lost without a
-    /// delivery (a world reload despawns drones) -- a standing order + no drone +
-    /// no commission must relaunch by itself.
+    /// Review fix (2026-07-01): when the standing order's asteroid no longer exists (mined out and
+    /// deleted), the order is CLEARED instead of relaunching a dead trip forever; and a Launch for an
+    /// asteroid that is not there spends no trip.
     #[test]
-    fn standing_order_resumes_after_drone_loss() {
+    fn an_asteroid_that_is_gone_ends_the_order_and_launches_nothing() {
         let mut data = make_store();
-        data.insert(
-            "auto_mine_order",
-            std::sync::Mutex::new(Option::<(String, Vec<(String, u32)>)>::Some((
-                "rock".to_string(),
-                vec![("iron_ore_0".to_string(), 4u32)],
-            ))),
-        );
+        set_order(&mut data, Some("gone"));
+        let (mut world, _) = world_with(vec![asteroid("m", 1000.0)]);
         let mut sys = DroneSystem::new();
-        let mut world = hecs::World::new();
-        let player = world.spawn((Inventory::new(16), Controllable));
-        world.spawn((asteroid("rock", vec![("iron_ore_0", 40.0)]),));
-
-        // NO commission was ever written -- the refire alone must launch.
-        for _ in 0..3 {
-            sys.tick(&mut world, 1.0, &data);
-        }
-        assert_eq!(
-            world.query::<&Drone>().iter().count(),
-            1,
-            "the standing order alone relaunches a lost trip"
-        );
-        // And it delivers like any trip.
-        for _ in 0..20 {
-            sys.tick(&mut world, 1.0, &data);
-        }
-        let iron = world.get::<&Inventory>(player).unwrap().count_item("iron_ore_0");
-        assert!(iron >= 4, "refired trip delivered (got {iron})");
-    }
-
-    /// Review fix (2026-07-01): when the standing order's target asteroid no
-    /// longer exists (mined out and deleted), the order is CLEARED instead of
-    /// refiring a dead commission every trip forever.
-    #[test]
-    fn depleted_target_ends_the_standing_order() {
-        let mut data = make_store();
-        data.insert(
-            "auto_mine_order",
-            std::sync::Mutex::new(Option::<(String, Vec<(String, u32)>)>::Some((
-                "gone".to_string(),
-                vec![("iron_ore_0".to_string(), 4u32)],
-            ))),
-        );
-        let mut sys = DroneSystem::new();
-        let mut world = hecs::World::new();
-        world.spawn((Inventory::new(16), Controllable));
-        // No asteroid named "gone" exists.
-
-        for _ in 0..3 {
-            sys.tick(&mut world, 1.0, &data);
-        }
-        let order = data
-            .get::<std::sync::Mutex<Option<(String, Vec<(String, u32)>)>>>("auto_mine_order")
-            .unwrap()
-            .lock()
-            .unwrap()
-            .clone();
-        assert!(order.is_none(), "a standing order aimed at a gone target must end");
-        assert_eq!(world.query::<&Drone>().iter().count(), 0, "nothing launched");
-    }
-
-    /// Loot is BOUNDED by the target asteroid's stock: requesting more than it holds
-    /// returns only what was there (the operator's "loot from one asteroid is limited").
-    #[test]
-    fn loot_bounded_by_target_asteroid() {
-        let data = make_store();
-        let mut sys = DroneSystem::new();
-        let mut world = hecs::World::new();
-        let player = world.spawn((Inventory::new(16), Controllable));
-        world.spawn((asteroid("rock", vec![("iron_ore_0", 3.0)]),));
-
-        commission(&data, "rock", vec![("iron_ore_0", 10)]); // ask 10, only 3 there
-        for _ in 0..20 {
-            sys.tick(&mut world, 1.0, &data);
-        }
-        let iron = world.get::<&Inventory>(player).unwrap().count_item("iron_ore_0");
-        assert_eq!(iron, 3, "only the asteroid's 3 units delivered (got {iron})");
-    }
-
-    /// One asteroid per run: a manifest mines ONLY the targeted asteroid; a second
-    /// asteroid holding the same ore is left untouched.
-    #[test]
-    fn mines_only_the_target_asteroid() {
-        let data = make_store();
-        let mut sys = DroneSystem::new();
-        let mut world = hecs::World::new();
-        let player = world.spawn((Inventory::new(16), Controllable));
-        world.spawn((asteroid("a", vec![("iron_ore_0", 5.0)]),));
-        let other = world.spawn((asteroid("b", vec![("iron_ore_0", 50.0)]),));
-
-        commission(&data, "a", vec![("iron_ore_0", 10)]); // target "a" (has 5)
-        for _ in 0..20 {
-            sys.tick(&mut world, 1.0, &data);
-        }
-        let iron = world.get::<&Inventory>(player).unwrap().count_item("iron_ore_0");
-        assert_eq!(iron, 5, "only target 'a' mined (got {iron})");
-        let other_left = world.get::<&AsteroidBody>(other).unwrap().total_remaining();
-        assert_eq!(other_left, 50.0, "the other asteroid is untouched");
-    }
-
-    /// A multi-ore manifest pulls EACH ore from the one target asteroid.
-    #[test]
-    fn multi_ore_manifest_from_one_asteroid() {
-        let data = make_store();
-        let mut sys = DroneSystem::new();
-        let mut world = hecs::World::new();
-        let player = world.spawn((Inventory::new(16), Controllable));
-        world.spawn((asteroid("rock", vec![("iron_ore_0", 50.0), ("copper_ore_0", 50.0)]),));
-
-        commission(&data, "rock", vec![("iron_ore_0", 6), ("copper_ore_0", 4)]);
-        for _ in 0..20 {
-            sys.tick(&mut world, 1.0, &data);
-        }
-        let inv = world.get::<&Inventory>(player).unwrap();
-        assert_eq!(inv.count_item("iron_ore_0"), 6, "6 iron delivered");
-        assert_eq!(inv.count_item("copper_ore_0"), 4, "4 copper delivered");
+        run(&mut sys, &mut world, &data, 3);
+        assert_eq!(standing_order(&data), None, "a standing order aimed at a gone target must end");
+        assert_eq!(flying(&world), 0, "nothing launched");
+        commission(&data, "ghost");
+        run(&mut sys, &mut world, &data, 1);
+        assert_eq!(flying(&world), 0, "no drone for a missing target");
     }
 
     /// One drone per player: a second commission while one is in flight is ignored.
     #[test]
     fn one_drone_per_player() {
         let data = make_store();
+        let (mut world, _) = world_with(vec![asteroid("m", 1000.0)]);
         let mut sys = DroneSystem::new();
-        let mut world = hecs::World::new();
-        world.spawn((Inventory::new(16), Controllable));
-        world.spawn((asteroid("rock", vec![("iron_ore_0", 50.0)]),));
-
-        commission(&data, "rock", vec![("iron_ore_0", 5)]);
-        sys.tick(&mut world, 1.0, &data); // one drone now Outbound
-        commission(&data, "rock", vec![("iron_ore_0", 5)]); // try a second
-        sys.tick(&mut world, 1.0, &data);
-        assert_eq!(world.query::<&Drone>().iter().count(), 1, "still exactly one drone");
+        for _ in 0..2 {
+            commission(&data, "m");
+            sys.tick(&mut world, 1.0, &data);
+        }
+        assert_eq!(flying(&world), 1, "still exactly one drone");
     }
 
-    /// A commission for an asteroid that doesn't exist launches NO drone (no dud trip
-    /// that burns the single drone slot for nothing).
-    #[test]
-    fn missing_target_launches_nothing() {
-        let data = make_store();
-        let mut sys = DroneSystem::new();
-        let mut world = hecs::World::new();
-        world.spawn((Inventory::new(16), Controllable));
-        world.spawn((asteroid("rock", vec![("iron_ore_0", 50.0)]),));
-
-        commission(&data, "ghost", vec![("iron_ore_0", 5)]); // no asteroid "ghost"
-        sys.tick(&mut world, 1.0, &data);
-        assert_eq!(world.query::<&Drone>().iter().count(), 0, "no drone for a missing target");
-    }
-
-    /// A hauled load must never vanish because the home stock is full (operator
+    /// A hauled load must never vanish because the backpack is full (operator
     /// field report 2026-07-04: a 36/36 seed-packed backpack silently ate an
-    /// entire iron haul -- add_item's overflow return was discarded -- so the
+    /// entire iron haul, add_item's overflow return was discarded, so the
     /// smelter starved while the player watched the drone "deliver"). Delivery
     /// now grows the inventory (dev-stock's ensure_slots pattern) and lands the
     /// remainder.
     #[test]
     fn delivery_grows_a_full_backpack_instead_of_losing_the_haul() {
         let data = make_store();
-        let mut world = hecs::World::new();
+        let (mut world, player) = world_with(vec![asteroid("m", 1000.0)]);
         // A 2-slot inventory PACKED full (unstackable junk), like the seed-full backpack.
         let mut inv = Inventory::new(2);
         inv.add_item("hammer_0", 1, 1);
         inv.add_item("bandage_0", 1, 1);
         assert_eq!(inv.slots.iter().filter(|s| s.is_none()).count(), 0, "no free slot");
-        let player = world.spawn((inv, humanity_core::ecs::components::Controllable));
-        world.spawn((AsteroidBody {
-            id: "rock".to_string(),
-            name: "rock".to_string(),
-            classification: "M".into(),
-            ores: [("iron_ore_0".to_string(), 5.0)].into_iter().collect(),
-            position: [0.0, 0.0, 0.0],
-        },));
-
-        commission(&data, "rock", vec![("iron_ore_0", 5)]);
-        let mut sys = DroneSystem::new();
-        for _ in 0..60 {
-            sys.tick(&mut world, 1.0, &data);
-        }
-
-        let inv = world.get::<&Inventory>(player).unwrap();
-        assert_eq!(
-            inv.count_item("iron_ore_0"),
-            5,
-            "the full haul landed -- the backpack grew instead of eating the ore"
-        );
+        *world.get::<&mut Inventory>(player).unwrap() = inv;
+        commission(&data, "m");
+        run(&mut DroneSystem::new(), &mut world, &data, 60);
+        assert_eq!(rock_g(&world, player), LOAD, "the full haul landed: the backpack grew instead of eating it");
     }
 
-    fn set_order(data: &mut DataStore, order: Option<(&str, Vec<(&str, u32)>)>) {
-        data.insert(
-            "auto_mine_order",
-            std::sync::Mutex::new(order.map(|(t, m)| {
-                (t.to_string(), m.into_iter().map(|(o, u)| (o.to_string(), u)).collect::<Vec<_>>())
-            })),
-        );
-    }
-
-    /// While the player is away the standing order keeps the drone flying,
-    /// out of the asteroid's real ore and no more: 25 iron comes home as
-    /// 10, 10 and 5, the mined-out asteroid is deleted and the order ends,
-    /// all as a session would. Each haul carries the moment it landed. Seen
-    /// red with `advance_away` returning at once (no hauls, no ore).
+    /// While the player is away the standing order keeps the drone flying, out of the asteroid's real
+    /// rock and no more: 200 kg comes home as 85, 85 and 30, the mined-out asteroid is deleted and the
+    /// order ends, all as a session would. Each haul carries the moment it landed. Seen red with
+    /// `advance_away` returning at once (no hauls, no ore).
     #[test]
     fn a_standing_order_keeps_mining_while_away_until_the_asteroid_is_empty() {
         let mut data = make_store();
-        set_order(&mut data, Some(("rock", vec![("iron_ore_0", 10)])));
-        let mut world = hecs::World::new();
-        let player = world.spawn((Inventory::new(16), Controllable));
-        world.spawn((asteroid("rock", vec![("iron_ore_0", 25.0)]),));
+        set_order(&mut data, Some("m"));
+        let (mut world, player) = world_with(vec![asteroid("m", 200.0)]);
 
         let hauls = advance_away(&mut world, &data, 8.0 * 3600.0, 0.0).hauls;
 
         let got: Vec<u32> = hauls.iter().map(|(_, c)| c.iter().map(|(_, q)| q).sum()).collect();
-        assert_eq!(got, vec![10, 10, 5]);
+        assert_eq!(got, vec![85_000, 85_000, 30_000]);
         // A trip at the origin is 2 s out, 5 s mining, 2 s back.
         let times: Vec<f64> = hauls.iter().map(|(t, _)| *t).collect();
         assert_eq!(times, vec![9.0, 18.0, 27.0]);
-        assert_eq!(world.get::<&Inventory>(player).unwrap().count_item("iron_ore_0"), 25);
-        assert_eq!(world.query::<&AsteroidBody>().iter().count(), 0, "mined out and deleted");
+        assert_eq!(rock_g(&world, player), 200_000);
+        assert_eq!(left_kg(&world, "m"), None, "mined out and deleted");
         assert_eq!(standing_order(&data), None, "the order ended with its asteroid");
-        assert_eq!(world.query::<&Drone>().iter().count(), 0);
+        assert_eq!(flying(&world), 0);
     }
 
     /// Without a standing order only the trip in flight comes home; a short
@@ -1693,105 +1521,58 @@ mod drone_tests {
     fn the_trip_in_flight_finishes_and_the_next_is_left_in_the_air() {
         let mut data = make_store();
         set_order(&mut data, None);
-        let mut world = hecs::World::new();
-        let player = world.spawn((Inventory::new(16), Controllable));
-        world.spawn((asteroid("rock", vec![("iron_ore_0", 50.0)]),));
-        commission(&data, "rock", vec![("iron_ore_0", 4)]);
+        let (mut world, player) = world_with(vec![asteroid("m", 1000.0)]);
+        commission(&data, "m");
         DroneSystem::new().tick(&mut world, 0.0, &data); // launched, 0 s into the trip
 
         let hauls = advance_away(&mut world, &data, 3600.0, 0.0).hauls;
         assert_eq!(hauls.len(), 1, "one trip, no order to send another");
-        assert_eq!(world.get::<&Inventory>(player).unwrap().count_item("iron_ore_0"), 4);
+        assert_eq!(rock_g(&world, player), LOAD);
 
         // With the order, 12 s away: one trip home (9 s), the next 3 s out.
-        set_order(&mut data, Some(("rock", vec![("iron_ore_0", 4)])));
+        set_order(&mut data, Some("m"));
         let hauls = advance_away(&mut world, &data, 12.0, 0.0).hauls;
         assert_eq!(hauls.len(), 1);
         let (_, d) = world.query::<(hecs::Entity, &Drone)>().iter().next().map(|(e, d)| (e, d.clone())).expect("in the air");
         assert_eq!((d.phase, d.phase_time), (DronePhase::Mining, 1.0), "2 s out, then 1 s of mining");
-        assert_eq!(d.cargo, vec![("iron_ore_0".to_string(), 4)], "its hold already filled");
+        assert_eq!(d.cargo, vec![("rock_metal_g".to_string(), LOAD)], "its hold already filled");
     }
 
     /// KEEP MINING ENDS WHEN A TRIP COMES BACK EMPTY, and says so (first-hour
-    /// audit 2026-10-04, Friction 5). An asteroid is deleted only when EVERY
-    /// ore in it is gone, so once the ore an order asks for runs out the rock
-    /// stays, and the standing order used to relaunch an empty trip forever:
-    /// the drone was never home, so the asteroid cards (which ignore clicks
-    /// while a drone is out) never opened and the Keep mining box could not be
-    /// reached from the Mining page. Here the rock holds 4 iron and 50 nickel:
-    /// the first trip brings the 4 iron, the second comes back empty, the
-    /// order ends with a line naming the rock and the ore, and nothing flies
-    /// again while the nickel stays where it is.
+    /// audit 2026-10-04, Friction 5): the standing order used to relaunch an
+    /// empty trip forever, so the drone was never home and the Keep mining box
+    /// could not be reached from the Mining page. An asteroid is one kind of rock
+    /// since 2026-12-22 and is gone when it is mined out, so a trip comes back
+    /// empty only from a rock nobody can take: here one of a kind the rock table
+    /// does not list (a mod's typing slip). In a session and while away.
     ///
     /// Seen red 2026-10-04 on the code before the fix: "the order ends when a
     /// trip comes back empty / left: Some((\"rock\", [(\"iron_ore_0\", 10)])) / right: None".
     #[test]
     fn an_empty_trip_ends_keep_mining_and_says_so() {
-        let mut data = make_store();
-        crate::notices::register(&mut data);
-        set_order(&mut data, Some(("rock", vec![("iron_ore_0", 10)])));
-        let mut world = hecs::World::new();
-        let player = world.spawn((Inventory::new(16), Controllable));
-        world.spawn((AsteroidBody {
-            id: "rock".to_string(),
-            name: "Asteroid R-1".to_string(),
-            classification: "M".into(),
-            ores: vec![("iron_ore_0".to_string(), 4.0), ("nickel_ore_0".to_string(), 50.0)],
-            position: [0.0, 0.0, 0.0],
-        },));
-        let mut sys = DroneSystem::new();
-        // A trip at the origin is 2 s out, 5 s mining and 2 s back, plus a tick to
-        // launch: 60 s is the first trip, the empty second one, and time to spare.
-        for _ in 0..60 {
-            sys.tick(&mut world, 1.0, &data);
+        for away in [false, true] {
+            let mut data = make_store();
+            crate::notices::register(&mut data);
+            set_order(&mut data, Some("m"));
+            let strange = AsteroidBody { kind: "cheese".into(), name: "Asteroid R-1".into(), ..asteroid("m", 1000.0) };
+            let (mut world, player) = world_with(vec![strange]);
+            let mut sys = DroneSystem::new();
+            if away {
+                assert!(advance_away(&mut world, &data, 3600.0, 0.0).hauls.is_empty());
+            } else {
+                run(&mut sys, &mut world, &data, 60);
+            }
+            assert_eq!(rock_g(&world, player), 0);
+            let order = standing_order(&data);
+            assert_eq!(order, None, "the order ends when a trip comes back empty / left: {order:?} / right: None");
+            let notices = crate::notices::said(&data);
+            assert!(
+                notices.iter().any(|n| n.contains("came back empty") && n.contains("Asteroid R-1") && n.contains("Keep mining is off")),
+                "the player is told why the drone stopped: {notices:?}"
+            );
+            run(&mut sys, &mut world, &data, 60);
+            assert_eq!(flying(&world), 0, "no more empty trips");
         }
-        assert_eq!(world.get::<&Inventory>(player).unwrap().count_item("iron_ore_0"), 4, "the first trip's iron");
-        let order = standing_order(&data);
-        assert_eq!(order, None, "the order ends when a trip comes back empty / left: {order:?} / right: None");
-        let notices = crate::notices::said(&data);
-        assert!(
-            notices.iter().any(|n| n.contains("came back empty")
-                && n.contains("Asteroid R-1")
-                && n.contains("Iron Ore")
-                && n.contains("Keep mining is off")),
-            "the player is told why the drone stopped: {notices:?}"
-        );
-        for _ in 0..60 {
-            sys.tick(&mut world, 1.0, &data);
-        }
-        assert_eq!(world.query::<&Drone>().iter().count(), 0, "no more empty trips");
-        assert_eq!(world.query::<&AsteroidBody>().iter().count(), 1, "the rock keeps its nickel");
-    }
-
-    /// The same while the player is away: the empty trip that ends the
-    /// catch-up ends the order too, and says so, so the session does not fly
-    /// one more empty trip on its first frame back. Seen red 2026-10-04 on the
-    /// code before the fix: "the empty trip away ended the order".
-    #[test]
-    fn an_empty_trip_while_away_ends_keep_mining() {
-        let mut data = make_store();
-        crate::notices::register(&mut data);
-        set_order(&mut data, Some(("rock", vec![("gold_ore_0", 4)])));
-        let mut world = hecs::World::new();
-        world.spawn((Inventory::new(16), Controllable));
-        world.spawn((asteroid("rock", vec![("iron_ore_0", 50.0)]),));
-        assert!(advance_away(&mut world, &data, 3600.0, 0.0).hauls.is_empty());
-        assert_eq!(standing_order(&data), None, "the empty trip away ended the order");
-        let notices = crate::notices::said(&data);
-        assert!(notices.iter().any(|n| n.contains("came back empty") && n.contains("Gold Ore")), "{notices:?}");
-    }
-
-    /// A drone asking for an ore its asteroid does not hold comes home empty,
-    /// and so would every trip after: the catch-up stops there rather than
-    /// flying empty trips for the whole absence.
-    #[test]
-    fn an_empty_trip_ends_the_catch_up() {
-        let mut data = make_store();
-        set_order(&mut data, Some(("rock", vec![("gold_ore_0", 4)])));
-        let mut world = hecs::World::new();
-        world.spawn((Inventory::new(16), Controllable));
-        world.spawn((asteroid("rock", vec![("iron_ore_0", 50.0)]),));
-        assert!(advance_away(&mut world, &data, 30.0 * 86_400.0, 0.0).hauls.is_empty());
     }
 }
 

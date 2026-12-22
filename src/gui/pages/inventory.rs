@@ -1441,7 +1441,7 @@ fn draw_mining_map(ui: &mut egui::Ui, theme: &Theme, asteroids: &[GuiAsteroid], 
     // Asteroids (labels to the right of their dot, or to its left where the right has no room).
     for a in asteroids {
         let sp = proj(a.position);
-        painter.circle_filled(sp, 4.0, widgets::swatch_color(&a.classification));
+        painter.circle_filled(sp, 4.0, widgets::swatch_color(&a.class));
         let label = painter.layout_no_wrap(format!("{} · {:.0}km", a.name, a.distance), font.clone(), theme.text_secondary()); // i18n-exempt: its name and its distance in km
         let size = label.size();
         let x = if sp.x + 8.0 + size.x <= rect.right() - 4.0 { sp.x + 8.0 } else { sp.x - 8.0 - size.x };
@@ -1461,7 +1461,7 @@ fn draw_mining_map(ui: &mut egui::Ui, theme: &Theme, asteroids: &[GuiAsteroid], 
         }
         painter.circle_filled(dp, 4.0, theme.warning());
         let label = if d.cargo_total > 0 {
-            tf("inventory.map_drone_ore", &[("phase", &drone_phase_word(&d.phase)), ("n", &d.cargo_total)])
+            tf("inventory.map_drone_ore", &[("phase", &drone_phase_word(&d.phase)), ("n", &humanity_core::amount::mass_words(f64::from(d.cargo_total)))])
         } else {
             tf("inventory.map_drone", &[("phase", &drone_phase_word(&d.phase))])
         };
@@ -2762,9 +2762,13 @@ mod drone_row_tests {
     fn flying(state: &mut GuiState) {
         state.homes.asteroids = vec![GuiAsteroid {
             id: "m12".into(),
-            name: "Asteroid M-12 (metallic)".into(),
-            classification: "M".into(),
-            ores: vec![("iron_ore_0".into(), 40.0)],
+            name: "Asteroid M-12".into(),
+            class: "M".into(),
+            words: "mining.rock.metallic".into(),
+            diameter_m: 100.0,
+            rock_t: 2.21e6,
+            load_g: 85_000,
+            load_makes: vec![("iron_beads_g".into(), 77_010.0)],
             position: [60.0, 12.0, -30.0],
             distance: 68.1,
         }];

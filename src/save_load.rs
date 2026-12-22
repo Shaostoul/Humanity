@@ -3010,12 +3010,14 @@ mod tests {
         }
     }
 
-    fn rock(iron: f32) -> humanity_core::ecs::components::AsteroidBody {
+    /// An asteroid of metal with `kg` of rock left.
+    fn rock(kg: f64) -> humanity_core::ecs::components::AsteroidBody {
         humanity_core::ecs::components::AsteroidBody {
             id: "rock".into(),
             name: "Rock".into(),
-            classification: "M".into(),
-            ores: vec![("iron_ore_0".into(), iron)],
+            kind: "metallic".into(),
+            diameter_m: 100.0,
+            rock_t: kg / 1000.0,
             position: [0.0, 0.0, 0.0],
         }
     }
@@ -3042,7 +3044,7 @@ mod tests {
         let used = DroneUnit {
             pack_wh: 1200.0,
             wear_trips: 37.5,
-            held: Some(("m12".into(), vec![("iron_ore_0".into(), 10)])),
+            waiting_for: Some("m12".into()),
             told_worn: false,
         };
         let root = std::env::temp_dir().join(format!("hos_drone_unit_{}", std::process::id()));
@@ -3064,7 +3066,7 @@ mod tests {
 
     /// The asteroids as mined down, the drone in flight with its cargo, the
     /// herd's timers and the standing order all survive a save (2026-09-27:
-    /// every one of them was rebuilt fresh at each launch, and the ore in a
+    /// every one of them was rebuilt fresh at each launch, and the rock in a
     /// flying drone's hold was lost). Re-applying replaces, and the drone's
     /// home becomes the new player entity. Seen red with the saved asteroids
     /// not spawned by `apply_save_to_world` (none left at all).
@@ -3077,10 +3079,9 @@ mod tests {
         world.spawn((Drone {
             home: 1,
             target: "rock".into(),
-            manifest: vec![("iron_ore_0".into(), 4)],
             phase: DronePhase::Returning,
             phase_time: 1.0,
-            cargo: vec![("iron_ore_0".into(), 4)],
+            cargo: vec![("rock_metal_g".into(), 85_000)],
             home_pos: [0.0; 3],
             target_pos: [0.0; 3],
         },));
@@ -3093,9 +3094,9 @@ mod tests {
         // Through JSON, as on disk (2026-09-27 review: this test once
         // extracted and applied in memory only), with the standing order,
         // which the home save writes beside the world.
-        save.mining_order = Some(("rock".into(), vec![("iron_ore_0".into(), 2)]));
+        save.keep_mining = Some("rock".into());
         let save: WorldSave = serde_json::from_str(&serde_json::to_string(&save).unwrap()).unwrap();
-        assert_eq!(save.mining_order, Some(("rock".to_string(), vec![("iron_ore_0".to_string(), 2)])));
+        assert_eq!(save.keep_mining.as_deref(), Some("rock"));
         assert_eq!(save.herd, vec![("chicken#0".to_string(), 40.0)]);
 
         // The next launch: a fresh player and the fresh, full asteroid.
@@ -3104,11 +3105,11 @@ mod tests {
         world.spawn((rock(120.0),));
         apply_save_to_world(&mut world, &save);
         apply_save_to_world(&mut world, &save);
-        let ores: Vec<f32> = world.query::<&AsteroidBody>().iter().map(|a| a.ores[0].1).collect();
-        assert_eq!(ores, vec![12.0], "mined down, and one of it");
+        let left: Vec<f64> = world.query::<&AsteroidBody>().iter().map(|a| a.rock_t).collect();
+        assert_eq!(left, vec![0.012], "mined down, and one of it");
         let drones: Vec<Drone> = world.query::<&Drone>().iter().map(|d| d.clone()).collect();
         assert_eq!(drones.len(), 1);
-        assert_eq!(drones[0].cargo, vec![("iron_ore_0".to_string(), 4)], "the ore in its hold");
+        assert_eq!(drones[0].cargo, vec![("rock_metal_g".to_string(), 85_000)], "the rock in its hold");
         assert_eq!(drones[0].home, player.to_bits().get(), "home is this player now");
     }
 
@@ -3156,11 +3157,11 @@ mod tests {
     }
 
     /// A return runs the home through the time away, end to end: the drone's
-    /// standing order mines the asteroid out (three hauls of 2), the smelter
-    /// smelts each haul from the moment it landed (three batches, one coal
-    /// each), and the hen's timer waits for the herd with the hour added.
-    /// Since BUG-150 the hauls land in home storage and the coal is taken from
-    /// there; the backpack is not touched.
+    /// standing order mines the asteroid out (200 kg in hauls of 85, 85 and
+    /// 30), the refinery takes each haul apart from the moment it landed (40
+    /// batches of 5 kg), and the hen's timer waits for the herd with the hour
+    /// added. Since BUG-150 the hauls land in home storage and the machines
+    /// draw on that; the backpack is not touched.
     /// Seen red with `mining::advance_away` returning at once (no hauls, so no
     /// ore and no iron).
     #[test]
@@ -3174,25 +3175,29 @@ mod tests {
         data.insert("recipe_registry", humanity_systems::crafting::RecipeRegistry::from_csv(&read("recipes.csv")).unwrap());
         data.insert("item_registry", humanity_systems::inventory::ItemRegistry::from_csv(&read("items.csv")).unwrap());
         data.insert("creature_registry", humanity_systems::livestock::CreatureRegistry::from_csv(&read("creatures.csv")).unwrap());
-        data.insert("auto_mine_order", Mutex::new(Option::<(String, Vec<(String, u32)>)>::None));
+        data.insert("auto_mine_order", Mutex::new(Option::<String>::None));
         humanity_systems::notices::register(&mut data);
-        // The smelter's coal waits in home storage, the only store the home's
-        // machines draw on (BUG-150); the drone files each haul there too.
-        data.insert("home_stock", Mutex::new(std::collections::HashMap::from([("coal_0".to_string(), 3u32)])));
+        // The refinery, at a new player's speed: 5 kg in half a minute.
+        humanity_systems::refining::load_into(&mut data, &root);
+        humanity_systems::refining::set_pace(&mut data, humanity_systems::refining::Pace::Simplified { faster: 60.0 });
+        data.insert(humanity_systems::refining::KEPT_KEY, Mutex::new(humanity_systems::refining::Kept::default()));
+        // Home storage, the only store the home's machines draw on (BUG-150); the drone files each
+        // haul there.
+        data.insert("home_stock", Mutex::new(std::collections::HashMap::<String, u32>::new()));
         data.insert("home_stock_outputs", Mutex::new(Vec::<(String, u32)>::new()));
         humanity_systems::crafting::register(&mut data);
         humanity_systems::livestock::register(&mut data);
 
         let mut save = WorldSave::new_offline("t", "homestead");
         save.timestamp = now_secs() - 3600;
-        save.asteroids = Some(vec![rock(6.0)]);
-        save.mining_order = Some(("rock".into(), vec![("iron_ore_0".into(), 2)]));
+        save.asteroids = Some(vec![rock(200.0)]);
+        save.keep_mining = Some("rock".into());
         // The hen lays every 26 hours (2026-10-12): 600 s short of her egg at the save.
         save.herd = vec![("chicken#0".into(), 93_000.0)];
 
         let mut world = hecs::World::new();
         let player = world.spawn((Inventory::new(16), Controllable));
-        world.spawn((AutoRefine { recipe_id: "smelt_iron".into(), keep: None }, MachineInstanceId("smelter_1".into())));
+        world.spawn((AutoRefine { recipe_id: "refine_rock".into(), keep: None }, MachineInstanceId("refinery_1".into())));
         apply_save_to_world(&mut world, &save);
         let r = resume_home(&mut world, &data, &save, true, 1.0, None);
         assert_eq!((r.drone_hauls, r.animals_ready), (3, 1));
@@ -3210,19 +3215,17 @@ mod tests {
             .filter(|(id, _)| id == "iron_beads_g")
             .map(|(_, q)| *q)
             .sum();
-        assert_eq!(iron, 3 * 5_000);
-        let ore_filed: u32 = data
+        assert_eq!(iron, 40 * 4_530);
+        let rock_filed: u32 = data
             .get::<Mutex<Vec<(String, u32)>>>("home_stock_outputs")
             .unwrap()
             .lock()
             .unwrap()
             .iter()
-            .filter(|(id, _)| id == "iron_ore_0")
+            .filter(|(id, _)| id == "rock_metal_g")
             .map(|(_, q)| *q)
             .sum();
-        assert_eq!(ore_filed, 0, "every haul was smelted");
-        let coal_left = data.get::<Mutex<std::collections::HashMap<String, u32>>>("home_stock").unwrap().lock().unwrap()["coal_0"];
-        assert_eq!(coal_left, 0, "one coal from home storage for each batch");
+        assert_eq!(rock_filed, 0, "every haul was refined");
         let inv = world.get::<&Inventory>(player).unwrap();
         assert_eq!(inv.slots.iter().flatten().count(), 0, "the backpack is not touched");
         assert_eq!(
@@ -3237,23 +3240,22 @@ mod tests {
     fn with_offline_progression_off_the_state_comes_back_as_saved() {
         use humanity_core::hot_reload::data_store::DataStore;
         let mut data = DataStore::new();
-        data.insert("auto_mine_order", std::sync::Mutex::new(Option::<(String, Vec<(String, u32)>)>::None));
+        data.insert("auto_mine_order", std::sync::Mutex::new(Option::<String>::None));
         humanity_systems::crafting::register(&mut data);
         humanity_systems::livestock::register(&mut data);
         let mut save = WorldSave::new_offline("t", "homestead");
         save.timestamp = now_secs() - 3600;
-        save.asteroids = Some(vec![rock(6.0)]);
-        save.mining_order = Some(("rock".into(), vec![("iron_ore_0".into(), 2)]));
+        save.asteroids = Some(vec![rock(200.0)]);
+        save.keep_mining = Some("rock".into());
         save.herd = vec![("chicken#0".into(), 100.0)];
         // A drone in flight at the save (2026-09-27 review: the doc promised
         // the drone stays where it was, and the save held none).
         let flying = humanity_core::ecs::components::Drone {
             home: 1,
             target: "rock".into(),
-            manifest: vec![("iron_ore_0".into(), 2)],
             phase: humanity_core::ecs::components::DronePhase::Returning,
             phase_time: 1.0,
-            cargo: vec![("iron_ore_0".into(), 2)],
+            cargo: vec![("rock_metal_g".into(), 85_000)],
             home_pos: [0.0; 3],
             target_pos: [0.0; 3],
         };
@@ -3268,7 +3270,7 @@ mod tests {
         assert_eq!(drones.len(), 1, "the drone is still out");
         assert_eq!((drones[0].phase_time, drones[0].cargo.clone()), (1.0, flying.cargo.clone()), "where it was, hold and all");
         assert_eq!(humanity_systems::livestock::pending_herd(&data), Some(vec![("chicken#0".to_string(), 100.0)]));
-        assert_eq!(humanity_systems::mining::standing_order(&data), save.mining_order, "the order is the player's own setting");
+        assert_eq!(humanity_systems::mining::standing_order(&data), save.keep_mining, "the order is the player's own setting");
         assert!(humanity_systems::crafting::away::take(&data).is_none(), "nothing handed to the machines");
     }
 
@@ -3358,7 +3360,7 @@ mod tests {
         assert_eq!(bank_and_tank(&fresh), (0.85, 0.2), "the bank and the tank as saved");
 
         let mut data = humanity_core::hot_reload::data_store::DataStore::new();
-        data.insert("auto_mine_order", std::sync::Mutex::new(Option::<(String, Vec<(String, u32)>)>::None));
+        data.insert("auto_mine_order", std::sync::Mutex::new(Option::<String>::None));
         humanity_systems::crafting::register(&mut data);
         humanity_systems::livestock::register(&mut data);
         let r = resume_home(&mut fresh, &data, &save, true, 1.0, None);
