@@ -128,8 +128,10 @@ the line:
 2. `git push origin HEAD:refs/heads/claude/<your lane>-check`
 3. `gh workflow run verify.yml --ref claude/<your lane>-check`, then `gh run watch <id>` in the
    background.
-4. Green on that exact commit stands in for the local compiled tests and the lints. Push the same
-   commit to main, then delete the check branch (`git push origin --delete claude/<your lane>-check`).
+4. Run `just lints` here, seconds long and outside the build line: GitHub runs only 11 of them (the
+   list is in `.github/workflows/verify.yml`). Two landings of 2026-12-22 went by GitHub's green alone,
+   and main's file size check was red from the first.
+5. Green on that exact commit stands in for the local compiled tests. Push the same commit to main, then delete the check branch (`git push origin --delete claude/<your lane>-check`).
 
 If main moved meanwhile in code or data you also touch, merge and check again; if not, merge, run the
 quick node checks and push. Docs never count here, the ones every landing edits least of all

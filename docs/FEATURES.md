@@ -3742,7 +3742,7 @@ orbits, v0.647.0).
   the street yet, and the card says so. No route enters a neighbour's home or pod. The way is the
   quickest over the ship's doors (`door_points`), lifts, stairs and ladders: straight across open places like the
   streets, round the walls and furniture of walled ones over the crowd's navigation mesh
-  (`crates/humanity-ship/src/route.rs`). Page code: `src/gui/pages/maps/search.rs`; words
+  (`crates/humanity-ship/src/route.rs`). Page code: `src/gui/pages/maps/search.rs`, `directions.rs`; words
   `maps.find.*`; snapshots `maps_find`, `maps_find_lift`. Web: the ship plan's dialog on `web/pages/maps.html` has
   the same Find and Directions, with a "From" choice since the web cannot know where you stand
   (`web/shared/ship-find.js`, from `data/maps/ship_find.json`, which the app writes:

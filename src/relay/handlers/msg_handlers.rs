@@ -839,30 +839,19 @@ pub async fn handle_voice_room(
         }
         "join" => {
             if let Some(rid) = room_id {
-                // Legacy "group:<id>" voice rooms died with the plaintext
-                // group system (2026-08-23). P2P E2EE groups will get voice
-                // when their transport lands (P3); until then a synthetic
-                // group room id is simply refused.
-                let (allowed, deny_message, display_name_override): (bool, Option<String>, Option<String>) = if rid.starts_with("group:") {
-                    (false, Some("Legacy group voice rooms no longer exist.".to_string()), None)
-                } else {
-                    // `rid` is the TEXT channel's string id. Voice is per-channel via
-                    // the voice_enabled flag (v0.493), not the legacy voice_channels
-                    // table — so validate + name from the channels table.
-                    (state.db.channel_voice_enabled(&rid), Some("Voice is not enabled for this channel.".to_string()), None)
-                };
-                if !allowed {
-                    let private = RelayMessage::Private { to: my_key.to_string(), message: deny_message.unwrap_or_default() };
+                // `rid` is the TEXT channel's string id: voice is per channel (its voice_enabled
+                // flag, v0.493), not the older voice_channels table, and whoever may read the
+                // channel may be in its room (voice_access.rs).
+                use crate::relay::handlers::voice_access;
+                if let Some(why) = voice_access::refusal(&state.db, my_key, &rid) {
+                    let private = RelayMessage::Private { to: my_key.to_string(), message: why.to_string() };
                     let _ = state.broadcast_tx.send(private);
                 } else {
+                    // Whoever may no longer be in a room is out before the newcomer is told who is there.
+                    voice_access::take_out_the_refused(state).await;
                     let mut rooms = state.voice_rooms.write().await;
                     let room = rooms.entry(rid.clone()).or_insert_with(|| {
-                        // `channel_display_name` has no row for a "group:<id>" synthetic id --
-                        // use the group's real name (already resolved above) when this is a
-                        // group room.
-                        let name = display_name_override
-                            .or_else(|| state.db.channel_display_name(&rid))
-                            .unwrap_or_else(|| "Voice".to_string());
+                        let name = state.db.channel_display_name(&rid).unwrap_or_else(|| "Voice".to_string());
                         VoiceRoom { name, participants: vec![] }
                     });
                     // The joining socket holds the seat, also when the person
@@ -955,13 +944,7 @@ pub async fn handle_voice_room_signal(
     signal_type: String,
     data: serde_json::Value,
 ) {
-    let rooms = state.voice_rooms.read().await;
-    let valid = rooms.get(&room_id).map(|r| {
-        r.participants.iter().any(|(k, _)| k == my_key) &&
-        r.participants.iter().any(|(k, _)| k == &to)
-    }).unwrap_or(false);
-    drop(rooms);
-    if valid {
+    if crate::relay::handlers::voice_access::may_signal(state, my_key, &to, &room_id, &signal_type).await {
         let _ = state.broadcast_tx.send(RelayMessage::VoiceRoomSignal {
             from: my_key.to_string(),
             to,

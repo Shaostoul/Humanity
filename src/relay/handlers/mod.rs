@@ -63,6 +63,7 @@ pub mod sign_ups;
 /// (notifications rung 3).
 pub mod task_notice;
 pub mod utils;
+pub mod voice_access;
 
 pub use broadcast::*;
 pub use federation::*;
