@@ -833,7 +833,7 @@
   }
 
   // The identity's 32-byte seed (/shared/pq-relay-auth.js getPqRecoverySeed, as the Recovery page
-  // reads it). Null with no account in this browser, or with its key left locked.
+  // reads it). Null when nobody is signed in in this browser, or with its key left locked.
   async function identitySeed() { return window.getPqRecoverySeed(); }
 
   // ── Token Helpers ──
