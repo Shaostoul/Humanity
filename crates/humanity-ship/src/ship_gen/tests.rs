@@ -46,7 +46,8 @@ fn plan(d: &GenData, id: &str) -> ShipPlan {
 /// were worked for these three, so the tests holding the generator's sums to those tables build them
 /// here; the shell's tests draw them too (shell.rs `shell_of`). Any other id is None.
 pub(super) fn colony(id: &str) -> Option<Order> {
-    let vaults = RingShape::Band { roof: Roof::Vaults { blocks_per_vault: 1, rise_m: 36.0, spring_m: 30.0 } };
+    // Their vaults run along the ring, one a block round, as the tables were worked (3.21.3).
+    let vaults = RingShape::Band { roof: Roof::Vaults { runs: VaultsRun::Along { blocks_per_vault: 1 }, rise_m: 36.0, spring_m: 30.0 } };
     let (size, shape, material, head_d) = match id {
         "colony_10k" => (RingSize::Radius(1000.0), RingShape::Drum, "steel_s690ql", 200.0),
         "colony_100k" => (RingSize::HomesPerRing(50000), vaults, "carbon_t700s_composite", 300.0),
@@ -212,7 +213,10 @@ fn ship_gen_the_steel_ship_matches_master_plan_1_14() {
     // case 10 counts them, the air's push across the 68 m from the roof's ties to the hull, 3.0 kPa,
     // and the air's own weight, 0.7 kPa: 45.6 kPa, so 592 mm (4.65 t/m2). Steel holds itself here.
     // (1.14 first read 544 mm, its script leaving the air off the hull; it counts the air since
-    // 2026-12-19 and agrees.)
+    // 2026-12-19 and agrees.) Since question 39 (2026-12-20: "Let's proceed with the 2m ones.") the
+    // roof is 2 m panes on round bars over deep arches, 1,240 kg a square metre of roof, 1.32 t a
+    // square metre of floor under the steel ship's flat vaults against 1.14's 0.3: the floor and
+    // the roof 51.9 kPa, 55.6 in all, so 722 mm (5.67 t/m2).
     let d = data();
     let p = plan(&d, "steel_ship");
     let f = &p.figures;
@@ -223,9 +227,163 @@ fn ship_gen_the_steel_ship_matches_master_plan_1_14() {
     assert_eq!(f.mass.shield_t, 0.0, "a bare ring carries no water");
     let h = f.hull.as_ref().expect("the steel ship has a hull");
     assert_eq!(h.material, "steel_s690ql");
-    assert_eq!(h.load_kpa.round(), 46.0);
-    assert_eq!(round(h.wall_m.expect("S690QL holds itself at 2,306 m"), 2), 0.59);
+    assert_eq!(h.load_kpa.round(), 56.0);
+    assert_eq!(round(h.wall_m.expect("S690QL holds itself at 2,306 m"), 2), 0.72);
     assert_eq!(f.hull_radius_m, 2306.0);
+}
+
+/// THE ROOF'S 2 M PANES (master plan 3.21.3, question 39, 2026-12-20: "Let's proceed with the 2m
+/// ones."). Each pane spans the 2 m between two round ribs, so each of its two pressure panes is 6%
+/// of 2 m, 12 cm (4 to 8%: 8 to 16 cm), with 3 cm of debris and scratch pane: 675 kg of glass a
+/// square metre of roof. The ribs are round S690QL bars 38 cm across, 445 kg; a deep box arch 1 by
+/// 3 m with 4 cm walls every 21 m, 120 kg: 1,240 kg a square metre of roof. Each rib pulls 39.3 MN
+/// with the air in (101.3 kPa over its 2 m strip times the 194 m vault radius at the steel ship's
+/// widest span, 225 m), 346 MPa, under S690QL's 355: a 37.5 cm bar would just carry it. The span is
+/// the same either way the vaults run (question 40): along the ring, one block round at the
+/// gutters; round it, from an edge wall to the first valley over street 3.
+#[test]
+fn ship_gen_the_roof_weighs_its_panes_ribs_and_arches() {
+    let d = data();
+    let s = &d.rules.structure;
+    assert_eq!(round(s.roof_pane_thickness_of_span * s.roof_rib_every_m, 2), 0.12, "each pressure pane");
+    assert_eq!(sizing::roof_kg_m2(&d.rules).round(), 1240.0);
+    let p = plan(&d, "steel_ship");
+    assert!(p.refusals.is_empty(), "{:?}", p.refusals);
+    let along = generate("steel_ship", &steel_ship_along(&d), &d.rules, &d.bow);
+    let roof = |p: &ShipPlan| match p.parts.iter().find(|q| q.role == "roof" && q.id.starts_with("car0.ring0")).map(|q| q.shape.clone()) {
+        Some(Shape::Vaults { spring_r, rise_m, layout, .. }) => (layout.widest_span_m(spring_r), rise_m),
+        _ => panic!("ring 0's roof is vaults"),
+    };
+    let wall = p.figures.hull.as_ref().and_then(|h| h.wall_m).expect("the hull holds");
+    let ((turned, rise), (round_span, _)) = (roof(&p), roof(&along));
+    assert_eq!((round(turned + wall, 6), round_span.round(), rise), (225.0, 225.0, 36.0), "the widest span either way");
+    let span = 225.0;
+    assert_eq!(sizing::vault_radius(span, rise).round(), 194.0);
+    let (mpa, needs) = sizing::roof_rib_stress(&d.rules, span, rise);
+    assert_eq!((mpa.round(), round(needs, 3)), (346.0, 0.375));
+    // Ribs too thin for the pull are refused, with the size they need.
+    let mut thin = d.rules.clone();
+    thin.structure.roof_rib_diameter_m = 0.3;
+    let order = &d.orders.iter().find(|(i, _)| i == "steel_ship").unwrap().1;
+    let refused = generate("thin", order, &thin, &d.bow);
+    let r = refused.refusals.iter().find_map(|r| match r {
+        Refusal::RoofRibsTooThin { mpa, needs_m, .. } => Some((mpa.round(), round(*needs_m, 3))),
+        _ => None,
+    });
+    // At the turned roof's widest span, an edge wall's inner face to the first valley, 225 m less
+    // the wall, 224.3 m: 555 MPa (along the ring, a block round at the gutters, 225 m: 556).
+    assert_eq!(r, Some((555.0, 0.375)));
+}
+
+/// THE DEEP ARCHES (question 39): without its air the roof stands on a deep arch over each pair of
+/// columns, centred on them, one over every vault, either way the vaults run (question 40): along
+/// the ring, an arch round it over each row of columns along; round the ring, an arch along it at
+/// each column's angle round. The ribs between them are round bars.
+#[test]
+fn ship_gen_a_deep_arch_stands_over_each_pair_of_columns() {
+    let d = data();
+    let turned = plan(&d, "steel_ship");
+    let along = generate("steel_ship", &steel_ship_along(&d), &d.rules, &d.bow);
+    for (p, runs_round) in [(&turned, true), (&along, false)] {
+        for ring in ["car0.ring0.", "car0.ring1."] {
+            let part = |role: &str| p.parts.iter().find(|q| q.role == role && q.id.starts_with(ring)).unwrap_or_else(|| panic!("{ring} has {role}"));
+            let Shape::Posts { x0: cx, pitch_m: cp, count_along, count_around, phase, .. } = part("roof_columns").shape else { panic!("columns are posts") };
+            let Shape::Arches { first_m, pitch_m, count, width_m, round: false, spring_r, layout, .. } = part("roof_arches").shape else { panic!("the deep arches are box arches") };
+            match layout {
+                VaultLayout::Along { count: vaults } => {
+                    assert!(!runs_round);
+                    assert_eq!((round(first_m + width_m / 2.0, 6), pitch_m, count, vaults), (round(cx, 6), cp, count_along, count_around));
+                }
+                VaultLayout::Round { .. } => {
+                    assert!(runs_round);
+                    assert_eq!((round(first_m + width_m / 2.0, 6), round(pitch_m * count as f64, 6), count), (round(phase * spring_r, 6), round(std::f64::consts::TAU * spring_r, 6), count_around));
+                }
+            }
+            let Shape::Arches { width_m: rib, depth_m, round: true, .. } = part("roof_ribs").shape else { panic!("the ribs are round") };
+            assert_eq!((rib, depth_m), (d.rules.structure.roof_rib_diameter_m, d.rules.structure.roof_rib_diameter_m));
+        }
+    }
+}
+
+/// The steel ship's order with its vaults run the other way: along the ring, one a block round
+/// (master plan 3.21.3), to compare with the order's own round the ring (1.21).
+fn steel_ship_along(d: &GenData) -> Order {
+    let mut o = d.orders.iter().find(|(i, _)| i == "steel_ship").expect("the steel ship's order").1.clone();
+    let RingShape::Band { roof: Roof::Vaults { runs, .. } } = &mut o.shape else { panic!("the steel ship has a glass roof") };
+    assert!(matches!(runs, VaultsRun::Round { .. }), "the steel ship's vaults run round the ring");
+    *runs = VaultsRun::Along { blocks_per_vault: 1 };
+    o
+}
+
+/// THE VAULTS TURNED ROUND THE RING (master plan 1.21, question 40; the operator, 2026-12-20: "I
+/// guess we can see how it looks this way."). The steel ship's order runs its vaults round the ring
+/// (`runs: Round(streets_per_vault: 3)`): on each 2,670 m ring of 36 row pairs, a valley over the
+/// middle of streets 3, 6 and on to 33, eleven of them 222 m apart, and twelve vaults, the end ones
+/// springing from the edge walls' tops 225 m from the first and last valleys (less the walls'
+/// 0.59 m). The edge walls then reach in only to the gutters, 30 m up, not the crown. The columns
+/// stand in those streets, 684 round under each valley, 7,524 a ring, where vaults one block round
+/// stand 8,001 on the cross paths (the master plan's 8,200 counted a row at one end wall too). Both
+/// ways are built from the same members, and the ribs and the deep arches come to about the same
+/// metres of steel either way.
+#[test]
+fn ship_gen_the_steel_ships_vaults_run_round_the_ring() {
+    let d = data();
+    let turned = plan(&d, "steel_ship");
+    let along = generate("steel_ship", &steel_ship_along(&d), &d.rules, &d.bow);
+    assert!(turned.refusals.is_empty() && along.refusals.is_empty(), "{:?} {:?}", turned.refusals, along.refusals);
+    let part = |p: &ShipPlan, role: &str| p.parts.iter().find(|q| q.role == role && q.id.starts_with("car0.ring0")).map(|q| q.shape.clone()).unwrap_or_else(|| panic!("ring 0 has {role}"));
+    let rp = &turned.rings[0];
+    let wall = turned.figures.hull.as_ref().and_then(|h| h.wall_m).expect("the hull holds");
+    let Shape::Vaults { spring_r, rise_m, layout, .. } = part(&turned, "roof") else { panic!("the roof is vaults") };
+    let springs = layout.springs_along().expect("the vaults run round the ring");
+    let from = |x: f64| round(x - rp.x0, 6);
+    assert_eq!(springs.len(), 13, "twelve vaults");
+    assert_eq!(
+        (from(springs[0]), from(springs[1]), from(springs[2]), from(springs[11]), from(springs[12])),
+        (round(wall, 6), 225.0, 447.0, 2445.0, round(2670.0 - wall, 6))
+    );
+    let VaultLayout::Round { pitch_m, count, .. } = layout else { unreachable!("springs_along said round") };
+    assert_eq!((pitch_m, count), (222.0, 11));
+    // The edge walls reach in to the gutters where the vaults run round, to the crown where along.
+    let wall_top = |p: &ShipPlan| match part(p, "edge_wall") {
+        Shape::Ring { r_in, .. } => r_in,
+        _ => panic!("an edge wall is a ring"),
+    };
+    assert_eq!((wall_top(&turned), wall_top(&along)), (spring_r, spring_r - rise_m));
+    let columns = |p: &ShipPlan| match part(p, "roof_columns") {
+        Shape::Posts { count_along, count_around, .. } => (count_along, count_around),
+        _ => panic!("columns are posts"),
+    };
+    // Turned, eight columns a block round, 28.5 m apart, clear of every home's berth and gate
+    // (gen_rules.ron's roof_column_clear_m, sizing::round_columns).
+    assert_eq!(columns(&turned), (11, 504));
+    let (a, b) = columns(&along);
+    assert_eq!(a * b, 8001, "{a} along, {b} round");
+    let roles = |p: &ShipPlan| {
+        let mut r: Vec<&str> = p.parts.iter().filter(|q| q.id.starts_with("car0.ring0")).map(|q| q.role).collect();
+        r.sort();
+        r.dedup();
+        r
+    };
+    assert_eq!(roles(&turned), roles(&along), "both ways from the same members");
+    let metres = |s: Shape| match s {
+        Shape::Arches { count, spring_r, layout: VaultLayout::Along { .. }, .. } => count as f64 * std::f64::consts::TAU * spring_r,
+        Shape::Arches { count, layout: VaultLayout::Round { x0, x1, .. }, .. } => count as f64 * (x1 - x0),
+        _ => panic!("arches"),
+    };
+    // Measured at the gutters (each arch's rise adds the same share either way): the ribs every 2 m
+    // either way come within 0.1%. The deep arches stand one a column, and the columns 28.5 m apart
+    // turned (504 x 2,669 m) against 21 m along (127 x 14,175 m), so a turned arch carries 1.36
+    // times the roof; the roof each way's arches carry, their metres times the space between them,
+    // comes within 0.1%.
+    let (t, a) = (metres(part(&turned, "roof_ribs")), metres(part(&along, "roof_ribs")));
+    assert!((t / a - 1.0).abs() < 0.001, "roof_ribs: {t} m turned, {a} m along");
+    let carried = |s: Shape| match s {
+        Shape::Arches { pitch_m, .. } => metres(s) * pitch_m,
+        _ => panic!("arches"),
+    };
+    let (t, a) = (carried(part(&turned, "roof_arches")), carried(part(&along, "roof_arches")));
+    assert!((t / a - 1.0).abs() < 0.001, "roof_arches: {t} m2 turned, {a} m2 along");
 }
 
 /// THE DISC AT THE STERN (master plan 3.22.5, 1.16 and 1.18, 2026-12-20). The steel ship ends in
@@ -234,14 +392,18 @@ fn ship_gen_the_steel_ship_matches_master_plan_1_14() {
 /// always open with a place to see stars or the planet."). As the rules ship, 1.16's: dry, the disc
 /// its steel frame alone, 1.5 t a square metre (0.19 m of S690QL, the size it had for 10 t/m2 of
 /// water, kept until the disc's own pass), with no skirt and no collar. 5,450 m long in all, the
-/// frame 26 Mt, the ship 0.74 Gt (1.18: 0.72). The 0.02 Gt between them is the rings: the master
-/// plan has 0.70 Gt, the generator 0.72 (measured 2026-12-19: the hull 382 Mt, its band's end walls
-/// up to the roof's crown included, the floor and soil 305, the roof 23, the air 5).
+/// frame 26 Mt, the ship 0.89 Gt (1.18: 0.72, before question 39's roof). Measured 2026-12-21: the
+/// hull 455 Mt, its band's end walls up to the gutters included, the floor and soil 305, the roof
+/// 101 (question 39's 2 m panes on round bars over deep arches, 1,240 kg a square metre of roof),
+/// the air 5. Until question 39 the roof was a judgement of 0.3 t a square metre of floor, 23 Mt,
+/// the hull 382 and the ship 0.74 Gt; the hull carries what the roof adds, so it grew as much
+/// again. (Question 39 priced the bigger panes at 0.79 to 0.84 Gt counting the thicker glass
+/// alone, rib-view.js; the generator counts the bars and the deep arches as well.)
 ///
 /// With 3.22.5's 10 m of water (the rules' `discs.water_m`, a value a modder may set) the disc's
 /// water face is its own part and outward, its frame behind it, with a skirt from the disc back over
 /// the last ring and a 120 m collar over the gap between the rings, 2,331 to 2,341 m round the axis:
-/// 5,460 m long, the disc, skirt and collar 233 Mt and the ship 0.95 Gt.
+/// 5,460 m long, the disc, skirt and collar 233 Mt and the ship 1.10 Gt.
 #[test]
 fn ship_gen_the_steel_ship_ends_in_one_disc() {
     let d = data();
@@ -270,7 +432,7 @@ fn ship_gen_the_steel_ship_ends_in_one_disc() {
     assert_eq!((dry.figures.mass.discs_frame_t / 1e6).round(), 26.0, "the frame: {} t", dry.figures.mass.discs_frame_t);
     let m = &dry.figures.mass;
     let all = m.hull_t + m.shield_t + m.floor_and_soil_t + m.air_t + m.roof_t + m.discs_water_t + m.discs_frame_t;
-    assert_eq!((all / 1e7).round(), 74.0, "the ship: {all} t");
+    assert_eq!((all / 1e7).round(), 89.0, "the ship: {all} t");
 
     // With 3.22.5's 10 m of water.
     let mut rules = d.rules.clone();
@@ -294,7 +456,7 @@ fn ship_gen_the_steel_ship_ends_in_one_disc() {
     let discs = f.mass.discs_water_t + f.mass.discs_frame_t;
     assert_eq!((discs / 1e6).round(), 233.0, "the disc, skirt and collar: {discs} t");
     let all = f.mass.hull_t + f.mass.shield_t + f.mass.floor_and_soil_t + f.mass.air_t + f.mass.roof_t + discs;
-    assert_eq!((all / 1e7).round(), 95.0, "the ship: {all} t");
+    assert_eq!((all / 1e7).round(), 110.0, "the ship: {all} t");
 }
 
 #[test]
@@ -435,6 +597,9 @@ fn ship_gen_band_figures_match_the_glass_roof_section() {
     // 3.21.7, one ring of the 1,000,000 module under the greenhouse roof: 0.031 billion t of air,
     // 61 t a person; 2.18 m2 of skin to shield a m2 of floor; the hull's hoop load 255 kPa with the
     // shield on the ring and 43 kPa with a still shield. 3.21.3: the roof is 1.16 m2 a m2 of floor.
+    // (3.21.7 counts the roof 0.3 t a square metre of floor; since question 39 the generator's is
+    // 2 m panes on round bars over deep arches, 1,240 kg a square metre of roof, so the hull carries
+    // 11 kPa more: 266 and 55 kPa.)
     // (3.21.7's 989 km2 counts the wall at the floor's radius and the edge walls 66 m high; the
     // generator puts the wall at the hull's and the edge walls from the crown to the hull, 993 km2,
     // the same 2.18 a m2 of floor.)
@@ -443,13 +608,13 @@ fn ship_gen_band_figures_match_the_glass_roof_section() {
     let f = &p.figures;
     assert_eq!(round(f.mass.air_t / 2.0 / 1e9, 3), 0.031);
     assert_eq!(f.air_t_per_person.round(), 61.0);
-    assert_eq!((f.hull.as_ref().unwrap().load_kpa).round(), 255.0);
+    assert_eq!((f.hull.as_ref().unwrap().load_kpa).round(), 266.0);
     let shield_m2 = f.mass.shield_t / 2.0 / d.rules.loads.shield_t_m2;
     assert_eq!(round(shield_m2 / f.floor_m2, 2), 2.18);
     let mut still = colony("colony_1m").expect("colony_1m");
     still.shield = Shield::StillShell;
     let s = generate("still", &still, &d.rules, &d.bow);
-    assert_eq!((s.figures.hull.as_ref().unwrap().load_kpa).round(), 43.0);
+    assert_eq!((s.figures.hull.as_ref().unwrap().load_kpa).round(), 55.0);
     let (arc, mean) = sizing::vault_geometry(142.8, 36.0);
     assert_eq!(round(arc, 2), 1.16);
     assert_eq!(mean.round(), 25.0);

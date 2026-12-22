@@ -431,4 +431,62 @@ mod tests {
             assert_eq!((f.builds, f.sel.draws == first.sel.draws), (0, true), "frame {n} of the still camera built {} patches and drew {} against {} (let {} go)", f.builds, f.sel.draws.len(), first.sel.draws.len(), f.let_go);
         }
     }
+    /// THE ROOF OVERHEAD IS WHOLE WITHIN SECONDS (2026-12-21, the roof rung's rig pictures: turning
+    /// from the bow to look round the ring, the deep arches overhead ended in mid-air, cut off at a
+    /// patch's edge, 8 seconds after the turn). Nothing stands in for a patch of members until it is
+    /// built, yet they took their turn among the finer patches of glass, floor and hull already on
+    /// screen, and half of the 3,000 built ahead of the last of them were finer glass. So: standing
+    /// on Main Street, from nothing built, at 4 patches a frame, every roof member patch that the
+    /// settled view draws within 150 m of the eye is drawn within 90 frames, 3 seconds at 30 a
+    /// second. Seen red 2026-12-21 at 841 frames, and at 751 with only the empty coarse patches no
+    /// longer waited for; 59 with the missing patches built first.
+    #[test]
+    fn drums_the_roof_near_the_eye_is_drawn_within_seconds() {
+        use crate::ship_gen::shell::{Cutaway, SurfaceShape};
+        use crate::ship_looks::ShipLooks;
+        use humanity_core::det_math::{acos, asin, atan, tan};
+        use humanity_core::surface_patches::{PatchCache, PatchKey, PatchSurface};
+        let drums = Drums::load(&data_dir()).expect("data/ship/drums.ron parses");
+        let d = GenData::load(&data_dir()).expect("the generator's data loads");
+        let looks = ShipLooks::load(&data_dir()).expect("looks.ron");
+        let shared = crate::ring_plots::SharedPlaces::load(&data_dir()).expect("shared_places.ron");
+        let order = &d.orders.iter().find(|(id, _)| *id == drums.world_ship).expect("the world ship's order").1;
+        let plan = generate(&drums.world_ship, order, &d.rules, &d.bow);
+        let at = crate::ring_plots::frame(&plan, &drums, &d.rules, &shared).expect("the world ship stands at home_at");
+        let shell = drums.shell_of(&plan, Cutaway::Whole, &order.hull_material, &looks, true, at);
+        let fov = 90f64.to_radians();
+        let params = drums.patches.select_params(1440.0 / fov);
+        let keep = drums.patches.cache_params(true);
+        let half = atan(tan(fov / 2.0).hypot(tan(fov / 2.0) * 16.0 / 9.0));
+        // On Main Street, looking round the ring and 20 degrees up (the rig's roof-across-ring).
+        let (cam, look) = (DVec3::new(-310.0, 1.8, 0.0), DVec3::new(0.0, 0.343, -0.939).normalize());
+        let visible = |c: DVec3, r: f64| {
+            let to = c - cam;
+            let dist = to.length();
+            dist <= r || acos((to.dot(look) / dist).clamp(-1.0, 1.0)) <= half + asin((r / dist).min(1.0))
+        };
+        let step = |cache: &mut PatchCache<()>, per_frame: usize| {
+            cache.step(&shell, cam, &visible, &params, &keep, &mut |b| b < per_frame, &mut |_, _| Some(()), &mut |_| {})
+        };
+        let near = |k: &PatchKey| {
+            let member = shell.patch_rect(k).is_some_and(|(s, ..)| matches!(shell.surfaces[s].shape, SurfaceShape::Members { .. }));
+            let (c, r) = shell.bound(k);
+            member && shell.draws(k) && (c - cam).length() - r < 150.0
+        };
+        let mut settled: PatchCache<()> = PatchCache::default();
+        let whole = (0..2000).map(|_| step(&mut settled, usize::MAX)).find(|f| f.builds == 0).expect("the view settles");
+        let want: Vec<PatchKey> = whole.sel.draws.iter().copied().filter(|k| near(k)).collect();
+        assert!(want.len() > 20, "{} roof member patches near the eye", want.len());
+        let mut cache: PatchCache<()> = PatchCache::default();
+        let mut drawn = 0;
+        let frames = (1..=2000)
+            .find(|_| {
+                let f = step(&mut cache, 4);
+                drawn = want.iter().filter(|k| cache.built.contains_key(k) && f.sel.draws.contains(k)).count();
+                drawn == want.len()
+            })
+            .unwrap_or(usize::MAX);
+        println!("the {} roof member patches near the eye took {frames} frames to draw", want.len());
+        assert!(frames <= 90, "the {} roof member patches near the eye took {frames} frames to draw", want.len());
+    }
 }

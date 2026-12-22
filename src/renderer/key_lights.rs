@@ -433,10 +433,11 @@ mod sky_body_tests {
         assert_eq!(celestial_sun_for(sky_body_sun(true, Some(los)), 12.0, cam_rgb, cam_i), (cam_rgb, cam_i));
         assert_eq!(celestial_sun_for([1.0, 1.0, 1.0, 4.0], 15.0, cam_rgb, cam_i), (cam_rgb, cam_i));
         // A ship look's pattern (type 29, engine/zone_view.rs MATERIAL_TYPE_SHIP_LOOK) is no
-        // sunlight either: the steel hull's row of data/ship/looks.ron packs plates, 12 mm seams,
-        // 12 x 2.5 m and its second colour (150, 152, 150) into w (`Look::shader_params2`), which
-        // lit the generated ships solid red when it was read as one (2026-12-18).
-        let hull = [1012.225, 12.0, 2.5, ((150u32 << 16) | (152 << 8) | 150) as f32];
+        // sunlight either: the steel hull's row of data/ship/looks.ron packs plates, 12 x 2.5 m
+        // with 12 mm seams each way, and its second colour (150, 152, 150) into w
+        // (`Look::shader_params2`), which lit the generated ships solid red when it was read as one
+        // (2026-12-18).
+        let hull = [1000.225, 1_200_012.0, 250_012.0, ((150u32 << 16) | (152 << 8) | 150) as f32];
         assert_eq!(celestial_sun_for(hull, 29.0, cam_rgb, cam_i), (cam_rgb, cam_i));
     }
 

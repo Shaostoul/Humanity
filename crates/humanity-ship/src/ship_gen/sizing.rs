@@ -7,7 +7,7 @@
 
 use serde::Serialize;
 
-use super::{BowPer, BowProgram, GenRules, Head, Order, Parking, Refusal, Shield, Tail, Vaults};
+use super::{BowPer, BowProgram, GenRules, Head, Order, Parking, Refusal, Shield, Tail, VaultLayout, Vaults, VaultsRun};
 use crate::det_math;
 
 const PI: f64 = std::f64::consts::PI;
@@ -228,19 +228,156 @@ pub struct HullFigure {
     pub widest_m: f64,
 }
 
+/// The radius of the circle through a vault's two gutters and its crown, metres.
+pub fn vault_radius(span_m: f64, rise_m: f64) -> f64 {
+    (span_m * span_m / 4.0 + rise_m * rise_m) / (2.0 * rise_m.max(1e-6))
+}
+
 /// A band roof's arc over its span (an arc of a circle through the gutters and the crown): the
 /// arc's length over the span, and the mean height of the air under it above the gutters.
 pub fn vault_geometry(span_m: f64, rise_m: f64) -> (f64, f64) {
     if span_m <= 0.0 || rise_m <= 0.0 {
         return (1.0, 0.0);
     }
-    let rr = (span_m * span_m / 4.0 + rise_m * rise_m) / (2.0 * rise_m);
+    let rr = vault_radius(span_m, rise_m);
     let half = det_math::asin((span_m / 2.0 / rr).min(1.0));
     let arc_over_span = 2.0 * rr * half / span_m;
     // The circular segment's area over the span (glass-roof.js: 25 m for 142.8 by 36 m).
     let segment = rr * rr * det_math::acos(((rr - rise_m) / rr).clamp(-1.0, 1.0))
         - (rr - rise_m) * (2.0 * rr * rise_m - rise_m * rise_m).max(0.0).sqrt();
     (arc_over_span, segment / span_m)
+}
+
+/// The roof's steel (`structure.roof_steel`), which `GenRules::from_ron` refuses unless it is
+/// one of `hull_materials`.
+fn roof_steel(rules: &GenRules) -> &super::HullMaterial {
+    rules.material(&rules.structure.roof_steel).expect("GenRules::from_ron refuses a roof steel it does not list")
+}
+
+/// A band roof's own mass a square metre of ROOF, kg (master plan 3.21.3, question 39, 2026-12-20):
+/// its glass, the pressure panes each `roof_pane_thickness_of_span` as thick as the width they span
+/// between two ribs (`roof_rib_every_m`) and the debris and scratch panes; its round ribs; and its
+/// deep arches, one every `roof_column_every_m`. The gutters and columns are not counted yet
+/// (the structural rung sizes them).
+pub fn roof_kg_m2(rules: &GenRules) -> f64 {
+    let s = &rules.structure;
+    let steel = roof_steel(rules).density_kg_m3;
+    let glass = s.glass_density_kg_m3 * (s.roof_pressure_panes as f64 * s.roof_pane_thickness_of_span * s.roof_rib_every_m + s.roof_other_panes_m);
+    let ribs = steel * PI * s.roof_rib_diameter_m * s.roof_rib_diameter_m / 4.0 / s.roof_rib_every_m;
+    let arches = steel * 2.0 * (s.roof_arch_width_m + s.roof_arch_depth_m) * s.roof_arch_wall_m / s.roof_column_every_m;
+    glass + ribs + arches
+}
+
+/// The pull in each round rib of a band roof with its air in, MPa, and the diameter that would
+/// carry it at the roof steel's working stress, metres. A round vault under pressure pulls evenly,
+/// so each rib carries the air's push on its strip of glass, `roof_rib_every_m` wide, times the
+/// vault's radius (master plan 3.21.3; the glass's own weight, a thirteenth of the push or less,
+/// lightens it). `span_m`: the vault's span where the ribs spring (at the gutters' radius for
+/// vaults that run along the axis, along it for vaults that run round).
+pub fn roof_rib_stress(rules: &GenRules, span_m: f64, rise_m: f64) -> (f64, f64) {
+    let s = &rules.structure;
+    let pull_n = rules.loads.air_kpa * 1e3 * vault_radius(span_m, rise_m) * s.roof_rib_every_m;
+    let d = s.roof_rib_diameter_m.max(1e-6);
+    let mpa = pull_n / (PI * d * d / 4.0) / 1e6;
+    let needs_m = (4.0 * pull_n / (roof_steel(rules).working_mpa * 1e6) / PI).sqrt();
+    (mpa, needs_m)
+}
+
+/// Where the columns stand round a ring whose vaults run round it (master plan 1.21): they stand in
+/// the valley streets, where every home keeps part of its street to itself (its car berth and its
+/// gate's walk, `roof_column_clear_m`, metres round from each cell's start). So the columns stand
+/// evenly round, as many to a block as leaves them at least `roof_column_every_m` apart and every
+/// one outside every span of every cell, each block alike (the cells repeat with the blocks), with
+/// the first where the nearest stands farthest from a span. Returns how many stand round, where the
+/// first stands (metres round the floor from the lowest point, the way `RingGrid::cell_s` counts)
+/// and how far the nearest stands from a span, metres. With no spans, or none that every count
+/// clears, they stand every `roof_column_every_m` from the lowest point (the plot tests check the
+/// shipped homes' berths against them: ring_plots.rs).
+///
+/// How: with `n` columns a block, `p` apart, column `j` touches a span from `lo` to `hi` (its
+/// half width added) when the first stands between `lo - j p` and `hi - j p`, the same stretch
+/// for every `j` once taken modulo `p`. So the spans, taken modulo `p`, are where the first may
+/// not stand, and the middle of the widest gap between them is the place with the most room.
+pub fn round_columns(rules: &GenRules, grid: &RingGrid) -> (u64, f64, f64) {
+    let s = &rules.structure;
+    let every = s.roof_column_every_m.max(1e-6);
+    let plain = (((2.0 * PI * grid.radius_m) / every).round() as u64).max(1);
+    if s.roof_column_clear_m.is_empty() || grid.blocks == 0 || grid.block_pitch_m <= 0.0 {
+        return (plain, 0.0, f64::INFINITY);
+    }
+    let per = (grid.cells_around / grid.blocks).max(1);
+    let cell = (grid.block_pitch_m - grid.path_around_m) / per as f64;
+    let hw = s.roof_column_width_m / 2.0;
+    let most = ((grid.block_pitch_m / every).floor() as u64).max(1);
+    for n in (1..=most).rev() {
+        let p = grid.block_pitch_m / n as f64;
+        let mut shut: Vec<(f64, f64)> = Vec::new();
+        let mut all = false;
+        for i in 0..per {
+            let start = grid.path_around_m / 2.0 + i as f64 * cell;
+            for &(a, b) in &s.roof_column_clear_m {
+                let (lo, hi) = (start + a.min(b) - hw, start + a.max(b) + hw);
+                if hi - lo >= p {
+                    all = true;
+                }
+                let l = lo.rem_euclid(p);
+                let h = l + (hi - lo);
+                if h > p {
+                    shut.push((l, p));
+                    shut.push((0.0, h - p));
+                } else {
+                    shut.push((l, h));
+                }
+            }
+        }
+        if all {
+            continue;
+        }
+        shut.sort_by(|x, y| x.0.total_cmp(&y.0));
+        let mut merged: Vec<(f64, f64)> = Vec::new();
+        for (l, h) in shut {
+            match merged.last_mut() {
+                Some(last) if l <= last.1 => last.1 = last.1.max(h),
+                _ => merged.push((l, h)),
+            }
+        }
+        // The widest gap between the shut stretches, round the circle of length p.
+        let mut best: Option<(f64, f64)> = None;
+        for w in 0..merged.len() {
+            let from = merged[w].1;
+            let to = if w + 1 < merged.len() { merged[w + 1].0 } else { merged[0].0 + p };
+            if to - from > best.map_or(0.0, |b| b.0) {
+                best = Some((to - from, (from + to) / 2.0));
+            }
+        }
+        // A gap of a millimetre or less leaves a column touching a span.
+        if let Some((width, middle)) = best.filter(|b| b.0 > 1e-3) {
+            return (n * grid.blocks, middle.rem_euclid(p), width / 2.0);
+        }
+    }
+    (plain, 0.0, 0.0)
+}
+
+/// Where a band roof's vaults meet on one ring whose grid starts at `x0` (ring frame), its edge
+/// walls' inner faces at `a` and `b`.
+/// - Vaults that run along the axis: one every `blocks_per_vault` blocks round, the valleys over
+///   the cross paths (master plan 3.21.3).
+/// - Vaults that run round the ring: a valley over the middle of every `streets_per_vault`th
+///   street, counted from the fore end's street, the end vaults springing from the edge walls
+///   (master plan 1.21). The last valley stands only where it leaves the aft end vault at least
+///   half a vault's streets, so no vault is much narrower than the rest (judgement).
+pub fn vault_layout(runs: VaultsRun, rules: &GenRules, grid: &RingGrid, x0: f64, a: f64, b: f64) -> VaultLayout {
+    match runs {
+        VaultsRun::Along { blocks_per_vault } => VaultLayout::Along { count: (grid.blocks / blocks_per_vault.max(1) as u64).max(1) },
+        VaultsRun::Round { streets_per_vault } => {
+            let n = streets_per_vault.max(1) as u64;
+            let mut count = 0;
+            while (count + 1) * n < grid.pairs && grid.pairs - (count + 1) * n >= n.div_ceil(2) {
+                count += 1;
+            }
+            VaultLayout::Round { x0: a, x1: b, first_m: x0 + grid.round_path_x(n) + rules.grid.path_min_m / 2.0, pitch_m: n as f64 * grid.pair_pitch_m, count }
+        }
+    }
 }
 
 /// The load the hull wall carries a square metre of floor, Pa (hull-materials.js; for a band,
@@ -261,7 +398,7 @@ pub fn hull_load_pa(order: &Order, rules: &GenRules, radius_m: f64, span_m: f64)
             } else {
                 0.0
             };
-            let glass = rules.structure.roof_t_m2_of_floor * 1e3 * g;
+            let glass = roof_kg_m2(rules) * arc * g;
             let air_weight = rules.air.floor_density_kg_m3 * (v.spring_m + mean_h) * g;
             let tie_gap = rules.stack.total_m() + v.spring_m + v.rise_m / 2.0;
             floor + shield + roof_water + glass + air_weight + p * tie_gap / radius_m
@@ -448,7 +585,11 @@ pub fn figures(order: &Order, rules: &GenRules, bow: &BowProgram, radius_m: f64,
     let w = spin_rad_s(rules, radius_m, order.gravity_g);
     let floor_m2 = 2.0 * PI * radius_m * length_m;
     let vaults: Option<Vaults> = order.shape.vaults();
-    let span_m = vaults.map(|v| v.blocks_per_vault as f64 * grid.block_pitch_m).unwrap_or(0.0);
+    // The roof's vaults on a ring from 0 to its length (the edge walls' centimetres aside), and the
+    // widest one's span: round the ring at the floor where they run along the axis, as the hull's
+    // load and the air under the roof are worked; along it where they run round.
+    let layout = vaults.map(|v| vault_layout(v.runs, rules, &grid, 0.0, 0.0, length_m));
+    let span_m = layout.map(|l| l.widest_span_m(radius_m)).unwrap_or(0.0);
 
     // The hull wall, or the reason its material cannot be.
     let load = hull_load_pa(order, rules, radius_m, span_m);
@@ -470,6 +611,14 @@ pub fn figures(order: &Order, rules: &GenRules, bow: &BowProgram, radius_m: f64,
             Some(h)
         }
     };
+    // The roof's round ribs, in tension with the air in (master plan 3.21.3, question 39).
+    if let (Some(v), Some(l)) = (vaults, layout) {
+        let (mpa, needs_m) = roof_rib_stress(rules, l.widest_span_m(radius_m - v.spring_m), v.rise_m);
+        let working_mpa = roof_steel(rules).working_mpa;
+        if mpa > working_mpa {
+            refusals.push(Refusal::RoofRibsTooThin { diameter_m: rules.structure.roof_rib_diameter_m, mpa, working_mpa, needs_m });
+        }
+    }
 
     // The skin, one ring: a drum's wall and its two flat caps; a band's wall, its roof and its two
     // edge walls (master plan 3.21.7's "skin to shield").
@@ -482,11 +631,17 @@ pub fn figures(order: &Order, rules: &GenRules, bow: &BowProgram, radius_m: f64,
         }
         Some(v) => {
             let (arc, mean_h) = vault_geometry(span_m, v.rise_m);
-            let crown_r = radius_m - v.spring_m - v.rise_m;
-            let walls = 2.0 * PI * (hull_radius_m * hull_radius_m - crown_r * crown_r);
+            // The edge walls reach in to the crown where the vaults run along the axis (a vault's
+            // end is its whole arch), to the gutters where they run round (an end vault springs
+            // from its wall's top), as parts.rs builds them.
+            let wall_top_r = match layout {
+                Some(VaultLayout::Round { .. }) => radius_m - v.spring_m,
+                _ => radius_m - v.spring_m - v.rise_m,
+            };
+            let walls = 2.0 * PI * (hull_radius_m * hull_radius_m - wall_top_r * wall_top_r);
             let roof = arc * floor_m2;
             let air = floor_m2 * (v.spring_m + mean_h) * rules.air.floor_density_kg_m3;
-            (cyl + walls, cyl + walls + roof, air, None, rules.structure.roof_t_m2_of_floor * 1e3 * floor_m2)
+            (cyl + walls, cyl + walls + roof, air, None, roof_kg_m2(rules) * roof)
         }
     };
     let shield_ring_kg = if order.shield == Shield::OnRing { skin_shield * rules.loads.shield_t_m2 * 1e3 } else { 0.0 };

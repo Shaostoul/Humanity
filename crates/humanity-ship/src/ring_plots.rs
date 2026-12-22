@@ -812,4 +812,52 @@ mod tests {
             assert!((s.origin.1 - spine.origin.1).abs() < 0.3, "{} is a step of {} m from the spine", s.id, s.origin.1 - spine.origin.1);
         }
     }
+    /// THE TURNED ROOF'S COLUMNS AND THE CAR BERTHS (master plan 1.21, question 40, 2026-12-21).
+    /// Where the vaults run round the ring, the roof's columns stand in every third street, 2 m
+    /// square every 21 m round (684 under each valley on the steel ship), and the homestead parks
+    /// its vehicles in the near half of its street (`HomeDesign::berth`, BUG-578). Every drawn
+    /// homestead's berth, measured against every column's footprint on the floor, ship metres:
+    /// the berth must stand clear of them all. Seen red 2026-12-21 with the columns every 21 m round:
+    /// "4 homestead berths under the roof's columns", p2's, p3's, p7's and p12's (the homes whose
+    /// street is a valley street), each 1.5 m along and 0.5 m round under a column. So the columns
+    /// keep out of gen_rules.ron's `roof_column_clear_m` (sizing::round_columns).
+    #[test]
+    fn the_roofs_columns_stand_clear_of_every_drawn_homesteads_berth() {
+        let drums = Drums::load(&data_dir()).expect("drums.ron");
+        let data = GenData::load(&data_dir()).expect("the generator's data");
+        let order = &data.orders.iter().find(|(id, _)| *id == drums.world_ship).expect("the world ship's order").1;
+        let plan = ship_gen::generate(&drums.world_ship, order, &data.rules, &data.bow);
+        let design = HomeDesign::built_in(PLOT_KIND).expect("the homestead is built in");
+        let shared = SharedPlaces::load(&data_dir()).expect("shared_places.ron");
+        let pod = HomePod::load(&data_dir()).expect("home_pod.ron");
+        let ship = of_plan(&plan, &drums, &data.rules, design.door, &shared, &pod, &cell_designs(&data.rules)).expect("the world ship");
+        let at = frame(&plan, &drums, &data.rules, &shared).expect("the ship's frame");
+        let ((bx0, bz0), (bx1, bz1)) = design.berth.expect("the homestead names its berth").rect();
+        let columns = plan.parts.iter().find(|q| q.role == "roof_columns" && q.id.starts_with("car0.ring0")).map(|q| q.shape.clone());
+        let Some(ship_gen::Shape::Posts { x0, pitch_m, count_along, count_around, phase, width_m, r_out, .. }) = columns else { panic!("ring 0's roof has columns") };
+        let (tau, hw) = (std::f64::consts::TAU, width_m / 2.0);
+        let mut clashes = Vec::new();
+        for p in ship.plots.iter().filter(|p| p.kind == PLOT_KIND) {
+            // The berth on the floor: x along the axis, s metres round from the lowest point.
+            let (xa, xb) = (f64::from(p.origin.0 + bx0), f64::from(p.origin.0 + bx1));
+            let (sa, sb) = (f64::from(p.origin.2 + bz0) - at.z, f64::from(p.origin.2 + bz1) - at.z);
+            for j in 0..count_along {
+                let cx = at.x + x0 + j as f64 * pitch_m;
+                if cx + hw <= xa || cx - hw >= xb {
+                    continue;
+                }
+                for k in 0..count_around {
+                    let mut s = (r_out * (tau * k as f64 / count_around as f64 + phase)).rem_euclid(r_out * tau);
+                    if s > r_out * tau / 2.0 {
+                        s -= r_out * tau;
+                    }
+                    if s + hw > sa && s - hw < sb {
+                        let (dx, ds) = ((cx + hw).min(xb) - (cx - hw).max(xa), (s + hw).min(sb) - (s - hw).max(sa));
+                        clashes.push(format!("{}: column {j}/{k} at x {cx:.2}, {s:.2} m round, over its berth by {dx:.2} m along and {ds:.2} m round", p.id));
+                    }
+                }
+            }
+        }
+        assert!(clashes.is_empty(), "{} homestead berths under the roof's columns:\n{}", clashes.len(), clashes.join("\n"));
+    }
 }

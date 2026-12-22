@@ -56,20 +56,35 @@ pub enum RingSize {
     HomesPerRing(u64),
 }
 
-/// The roof of a band: vaults side by side round the ring, each spanning `blocks_per_vault` blocks
-/// so that its valleys stand over the cross paths, its gutters `spring_m` above the grass on
-/// columns, each vault rising `rise_m` more (master plan 3.21.3).
+/// The roof of a band: vaults side by side, running the way `runs` says, their gutters `spring_m`
+/// above the grass on columns, each vault rising `rise_m` more (master plan 3.21.3).
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Vaults {
-    pub blocks_per_vault: u32,
+    pub runs: VaultsRun,
     pub rise_m: f64,
     pub spring_m: f64,
 }
 
-/// What a band's roof is made of (written `Vaults(blocks_per_vault: 1, rise_m: 36.0, spring_m: 30.0)`).
+/// Which way a band roof's vaults run. Both ways are built from the same members (round ribs every
+/// 2 m, a deep arch over each pair of columns, gutters along the valleys, columns under them), so the
+/// two can be generated and compared by eye (master plan 1.21, question 40; the operator,
+/// 2026-12-20: "I guess we can see how it looks this way.").
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+pub enum VaultsRun {
+    /// Each vault runs along the axis, its arch spanning `blocks_per_vault` blocks round the ring,
+    /// its valleys over the cross paths and the columns on them (master plan 3.21.3).
+    Along { blocks_per_vault: u32 },
+    /// Each vault runs round the ring, its arch spanning along the axis between valleys over every
+    /// `streets_per_vault`th street, the columns in those streets (master plan 1.21): the ribs then
+    /// run toward the ring's open ends instead of across the view of them.
+    Round { streets_per_vault: u32 },
+}
+
+/// What a band's roof is made of (written
+/// `Vaults(runs: Round(streets_per_vault: 3), rise_m: 36.0, spring_m: 30.0)`).
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 pub enum Roof {
-    Vaults { blocks_per_vault: u32, rise_m: f64, spring_m: f64 },
+    Vaults { runs: VaultsRun, rise_m: f64, spring_m: f64 },
 }
 
 /// The shape of a ring (the design's section 3).
@@ -86,9 +101,7 @@ impl RingShape {
     pub fn vaults(&self) -> Option<Vaults> {
         match self {
             RingShape::Drum => None,
-            RingShape::Band { roof: Roof::Vaults { blocks_per_vault, rise_m, spring_m } } => {
-                Some(Vaults { blocks_per_vault: *blocks_per_vault, rise_m: *rise_m, spring_m: *spring_m })
-            }
+            RingShape::Band { roof: Roof::Vaults { runs, rise_m, spring_m } } => Some(Vaults { runs: *runs, rise_m: *rise_m, spring_m: *spring_m }),
         }
     }
 }
@@ -198,7 +211,7 @@ impl Order {
 }
 
 /// RON for one field's value on one line, as an order file writes it: `Radius(250.0)`,
-/// `Band(roof: Vaults(blocks_per_vault: 1, rise_m: 36.0, spring_m: 30.0))`.
+/// `Band(roof: Vaults(runs: Round(streets_per_vault: 3), rise_m: 36.0, spring_m: 30.0))`.
 fn one_line<T: Serialize>(v: &T) -> Result<String, String> {
     let s = ron::to_string(v).map_err(|e| e.to_string())?;
     // ron's compact form writes `a:1,b:2`; space it the way the files are written. It also writes
@@ -319,15 +332,36 @@ pub struct StructureRules {
     pub spoke_width_m: f64,
     pub spoke_lift_every_m: f64,
     pub spoke_lift_width_m: f64,
+    /// A band roof's ribs: round bars this far apart along the axis, which is also each pane's
+    /// width (the panes span bar to bar, master plan 3.21.3, question 39).
     pub roof_rib_every_m: f64,
-    pub roof_rib_width_m: f64,
-    pub roof_rib_depth_m: f64,
+    /// Each rib's diameter, metres (a round bar in tension: `sizing::roof_rib_mpa` checks it holds).
+    pub roof_rib_diameter_m: f64,
+    /// How far the ribs stand off the glass, toward the axis.
     pub roof_panes_m: f64,
+    /// The pressure panes in each pane's stack, each able to hold the air alone.
+    pub roof_pressure_panes: u32,
+    /// Each pressure pane's thickness over the width it spans.
+    pub roof_pane_thickness_of_span: f64,
+    /// The debris and scratch panes together, metres of glass.
+    pub roof_other_panes_m: f64,
+    pub glass_density_kg_m3: f64,
+    /// The ribs' and deep arches' steel: a `hull_materials` id.
+    pub roof_steel: String,
     pub gutter_width_m: f64,
     pub gutter_depth_m: f64,
     pub roof_column_every_m: f64,
     pub roof_column_width_m: f64,
-    pub roof_t_m2_of_floor: f64,
+    /// Where the vaults run round the ring, spans round every cell of a street, metres from the
+    /// cell's start, that no column stands in: each home's car berth and its gate's walk. The columns
+    /// stand evenly round, as near `roof_column_every_m` apart as leaves every span clear
+    /// (`sizing::round_columns`).
+    pub roof_column_clear_m: Vec<(f64, f64)>,
+    /// The deep arches over each pair of columns (every `roof_column_every_m`), which hold the roof
+    /// up without its air: a steel box this wide along the axis and deep, its walls this thick.
+    pub roof_arch_width_m: f64,
+    pub roof_arch_depth_m: f64,
+    pub roof_arch_wall_m: f64,
 }
 
 /// Rail along the big rings.
@@ -433,9 +467,13 @@ pub struct GenRules {
 }
 
 impl GenRules {
-    /// Parse the rules' text.
+    /// Parse the rules' text; a roof steel the file does not list is refused.
     pub fn from_ron(text: &str) -> Result<GenRules, String> {
-        ron::from_str(text).map_err(|e| e.to_string())
+        let rules: GenRules = ron::from_str(text).map_err(|e| e.to_string())?;
+        if rules.material(&rules.structure.roof_steel).is_none() {
+            return Err(format!("structure.roof_steel \"{}\" is not one of hull_materials", rules.structure.roof_steel));
+        }
+        Ok(rules)
     }
 
     /// A hull material by id.
@@ -593,9 +631,9 @@ pub enum Shape {
     /// `r_out` out from it, `width_m` across: stringers, cross paths, rail, spokes, spoke lifts.
     BarsAround { x0: f64, x1: f64, r_in: f64, r_out: f64, count: u64, width_m: f64 },
     /// Posts `width_m` square from `r_in` to `r_out`, `count_around` evenly round the axis (the
-    /// first on the cut plane) and `count_along` along it, `pitch_m` apart, the first centred on
-    /// `x0`: a band roof's columns.
-    Posts { x0: f64, pitch_m: f64, count_along: u64, count_around: u64, width_m: f64, r_in: f64, r_out: f64 },
+    /// first `phase` radians round from the cut plane, the way the floor's cells are counted) and
+    /// `count_along` along it, `pitch_m` apart, the first centred on `x0`: a band roof's columns.
+    Posts { x0: f64, pitch_m: f64, count_along: u64, count_around: u64, phase: f64, width_m: f64, r_in: f64, r_out: f64 },
     /// The floor's cells on ring `ring`'s grid (`RingPlan::grid`), from the grass up to the house's
     /// top; the homes and the shared cells are told apart by `RingGrid::cell_kind`.
     Cells { ring: usize, r_in: f64, r_out: f64 },
@@ -606,15 +644,85 @@ pub enum Shape {
     /// (`RingGrid::underside_bands`): with `hangars`, a hangar `hangar_m` long under each pair of
     /// facing homes; without, the strips between them (master plan 1.12).
     Underside { ring: usize, hangar_m: f64, hangars: bool, r_in: f64, r_out: f64 },
-    /// A band's roof: `count` vaults round the axis, from `x0` to `x1`, each springing from gutters
-    /// at radius `spring_r` and rising `rise_m` toward the axis across its `span_m` (the arc between
-    /// gutters, measured at the floor).
-    Vaults { x0: f64, x1: f64, spring_r: f64, rise_m: f64, span_m: f64, count: u64 },
-    /// A band roof's ribs: `count` arches `width_m` along the axis and `depth_m` deep, `pitch_m`
-    /// apart from `x0` (the first's fore face), each over every one of the roof's `vaults` vaults
-    /// (springing at `spring_r`, rising `rise_m`) on the axis side of the glass, `gap_m` off it: the
-    /// panes hang under their ribs (master plan 3.21.3).
-    Arches { x0: f64, pitch_m: f64, count: u64, width_m: f64, depth_m: f64, gap_m: f64, spring_r: f64, rise_m: f64, vaults: u64 },
+    /// A band's roof from `x0` to `x1` along the axis: vaults springing from gutters at radius
+    /// `spring_r` and each rising `rise_m` toward the axis at its middle, meeting where `layout`
+    /// says (which also says which way they run).
+    Vaults { x0: f64, x1: f64, spring_r: f64, rise_m: f64, layout: VaultLayout },
+    /// A band roof's ribs or deep arches: `count` arches `width_m` across and `depth_m` deep,
+    /// `pitch_m` apart from `first_m` (the first's near side), each arching over every vault of a
+    /// roof laid out as `layout` (springing at `spring_r`, rising `rise_m`) on the axis side of
+    /// the glass, `gap_m` off it: the panes hang under their ribs (master plan 3.21.3). Where the
+    /// vaults run along the axis the arches stand along it, `first_m` and `pitch_m` in metres
+    /// along; where they run round the ring the arches stand round it, in metres round at
+    /// `spring_r` from straight down. `round`: a round bar `width_m` across (the ribs, in tension
+    /// while the air is in), else a box (the deep arches).
+    Arches { first_m: f64, pitch_m: f64, count: u64, width_m: f64, depth_m: f64, round: bool, gap_m: f64, spring_r: f64, rise_m: f64, layout: VaultLayout },
+}
+
+/// Where a band roof's vaults meet (its valleys), and so which way they run (`VaultsRun`).
+#[derive(Debug, Clone, Copy, PartialEq, Serialize)]
+pub enum VaultLayout {
+    /// Running along the axis: `count` vaults evenly round, the first valley straight down (over
+    /// the first cross path), each arch spanning round between two gutters.
+    Along { count: u64 },
+    /// Running round the ring: arches spanning along the axis from `x0` to `x1` (the edge walls'
+    /// inner faces, where the end vaults spring from the walls' tops), meeting in `count` valleys
+    /// between them, the first at `first_m` and the rest `pitch_m` apart.
+    Round { x0: f64, x1: f64, first_m: f64, pitch_m: f64, count: u64 },
+}
+
+impl VaultLayout {
+    /// Where vaults that run round the ring spring along the axis: both edge walls and every
+    /// valley between, in order (None for vaults that run along it).
+    pub fn springs_along(&self) -> Option<Vec<f64>> {
+        match *self {
+            VaultLayout::Along { .. } => None,
+            VaultLayout::Round { x0, x1, first_m, pitch_m, count } => {
+                let mut at = Vec::with_capacity(count as usize + 2);
+                at.push(x0);
+                at.extend((0..count).map(|k| first_m + k as f64 * pitch_m));
+                at.push(x1);
+                Some(at)
+            }
+        }
+    }
+
+    /// The widest vault's span, metres: round the ring at the gutters' radius `spring_r` where the
+    /// vaults run along the axis; along it where they run round (an end vault, from its edge wall
+    /// to the first valley, can be a little wider than the rest).
+    pub fn widest_span_m(&self, spring_r: f64) -> f64 {
+        match *self {
+            VaultLayout::Along { count } => std::f64::consts::TAU * spring_r / count.max(1) as f64,
+            VaultLayout::Round { .. } => self.springs_along().unwrap_or_default().windows(2).map(|w| w[1] - w[0]).fold(0.0, f64::max),
+        }
+    }
+
+    /// How far in from its gutters the roof's glass stands at `theta` round (0 straight down) and
+    /// `x` along the axis, for vaults springing at radius `spring_r` and rising `rise_m` at their
+    /// middles, each a circular arch across its own span.
+    pub fn height(&self, spring_r: f64, rise_m: f64, theta: f64, x: f64) -> f64 {
+        match *self {
+            VaultLayout::Along { count } => {
+                let span = std::f64::consts::TAU * spring_r / count.max(1) as f64;
+                let f = theta.rem_euclid(std::f64::consts::TAU) / std::f64::consts::TAU * count.max(1) as f64;
+                arch_height((f - f.floor() - 0.5) * span, span, rise_m)
+            }
+            VaultLayout::Round { .. } => {
+                let at = self.springs_along().unwrap_or_default();
+                match at.windows(2).find(|w| x <= w[1]).or(at.windows(2).last()) {
+                    Some(w) => arch_height(x - (w[0] + w[1]) / 2.0, w[1] - w[0], rise_m),
+                    None => 0.0,
+                }
+            }
+        }
+    }
+}
+
+/// How far a circular arch `span_m` wide, rising `rise_m` at its middle, stands above its
+/// springing line `w` metres from its middle (0 at and past its ends).
+pub fn arch_height(w: f64, span_m: f64, rise_m: f64) -> f64 {
+    let rho = sizing::vault_radius(span_m, rise_m);
+    (((rho * rho - w * w).max(0.0)).sqrt() - (rho - rise_m)).max(0.0)
 }
 
 /// One part of a plan: a stable id ("car0.ring1.hull"), its ROLE (what it is: `ship_gen.parts.<role>`
@@ -653,6 +761,9 @@ pub enum Refusal {
     NoRadiusHoldsHomes { homes: u64, max_radius_m: f64 },
     /// The craft are to berth in the end caps, but a band has none.
     NoEndCapsToBerthIn,
+    /// A band roof's round ribs are too thin for the air's pull: `mpa` in each, over the roof
+    /// steel's `working_mpa`; they need to be `needs_m` across (`sizing::roof_rib_stress`).
+    RoofRibsTooThin { diameter_m: f64, mpa: f64, working_mpa: f64, needs_m: f64 },
 }
 
 /// A PLAN: what `generate` makes of one order.

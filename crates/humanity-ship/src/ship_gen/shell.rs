@@ -9,7 +9,8 @@
 //! grid always keeps. The paths and the cores are rung 2's and are not drawn here.
 //!
 //! MEMBERS (rung 4, 2026-12-18). The parts whose roles data/ship/drums.ron's `members` names (a band
-//! roof's ribs, gutters and columns) are drawn as members, box sections at their real sizes. Each is
+//! roof's ribs, gutters, columns and deep arches) are drawn as members at their real sizes: the
+//! ribs round bars (since question 39, 2026-12-20), the rest box sections. Each is
 //! one surface over its run's rectangle round and along (`SurfaceShape::Members`), and a patch of it
 //! builds the members inside its own rectangle once it is fine (each side at most drums.ron's
 //! `patches.member_side_per_width` times the members' width) and nothing before. A coarse patch's
@@ -19,7 +20,8 @@
 //! (`PatchSurface::draws`): a 0.3 m rib draws within about 230 m of the eye, a 2 m gutter
 //! within about 1.5 km, and past that the roof's glass carries their lines in its own pattern
 //! (data/ship/looks.ron). A member on a patch's far edge belongs to the next patch, so each is drawn
-//! once. Rings of members (hoop ribs, round paths) and the cells' cores have no member form yet.
+//! once. Rings round the axis are members too (`Member::Rings`: the gutters of vaults that run
+//! round the ring, master plan 1.21); the cells' cores have no member form yet.
 //!
 //! THE RING'S FRAME. Metres; x along the spin axis as the plan lays it out; the axis through the
 //! origin; theta round it from straight down, so a point at radius r is (x, -r cos theta,
@@ -54,7 +56,7 @@ use glam::DVec3;
 use humanity_core::surface_patches::{PatchKey, PatchSurface};
 use humanity_core::vertex::Vertex;
 
-use super::{Shape, ShipPlan};
+use super::{sizing, Shape, ShipPlan, VaultLayout};
 use crate::det_math;
 
 /// How much of the ship is cut away.
@@ -94,6 +96,11 @@ pub enum SurfaceShape {
     /// Vaults `first` to `last` (exclusive) of a roof of `count` round the ring, from x0 to x1.
     /// u: across the vaults; v: along x.
     Vaults { x0: f64, x1: f64, spring_r: f64, rise_m: f64, count: u64, first: u64, last: u64 },
+    /// One vault of a roof whose vaults run round the ring (master plan 1.21): its arch springs at
+    /// `spring_a` and `spring_b` along the axis (gutters at radius `spring_r`, rising `rise_m` at
+    /// its middle), drawn from x0 to x1 (an across cut can stop it short) and theta0 to theta1 round.
+    /// u: round; v: along x.
+    RoundVault { spring_a: f64, spring_b: f64, x0: f64, x1: f64, spring_r: f64, rise_m: f64, theta0: f64, theta1: f64 },
     /// A flat rectangle on the half cut's plane (z = 0), above the axis (`up`) or below it.
     /// u: along x; v: out from the axis.
     Flat { x0: f64, x1: f64, r0: f64, r1: f64, up: bool },
@@ -112,28 +119,39 @@ pub enum SurfaceShape {
 /// path, `Shape::BarsAround` and `Shape::Posts`).
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum Member {
-    /// Ribs `width_m` along the axis and `depth_m` deep, one every `pitch_m` from `x0` (the first's
-    /// fore face), each an arch over every one of `vaults` vaults round (springing at `spring_r`,
-    /// rising `rise_m`), `gap_m` out from the glass toward the axis: the panes hang under their ribs
-    /// (master plan 3.21.3).
-    Arches { x0: f64, pitch_m: f64, count: u64, width_m: f64, depth_m: f64, gap_m: f64, spring_r: f64, rise_m: f64, vaults: u64 },
+    /// Arches `width_m` across and `depth_m` deep, one every `pitch_m` from `first_m` (the first's
+    /// near side), each arching over every vault of a roof laid out as `layout` (springing at
+    /// `spring_r`, rising `rise_m`), `gap_m` out from the glass toward the axis: the panes hang
+    /// under their ribs (master plan 3.21.3). Vaults that run along the axis carry arches standing
+    /// along it, measured along; vaults that run round carry arches standing round it, measured
+    /// round at `spring_r` from straight down (master plan 1.21). `round`: a round bar `width_m`
+    /// across (`ROUND_SIDES` faces with normals round it), else a box.
+    Arches { first_m: f64, pitch_m: f64, count: u64, width_m: f64, depth_m: f64, round: bool, gap_m: f64, spring_r: f64, rise_m: f64, layout: VaultLayout },
+    /// `count` rings round the axis, each `width_m` along it, `pitch_m` apart from `x0` (the
+    /// first's fore face), from `r_in` to `r_out` out from the axis: the gutters of vaults that run
+    /// round the ring.
+    Rings { x0: f64, pitch_m: f64, count: u64, width_m: f64, r_in: f64, r_out: f64 },
     /// `count` bars evenly round, each along the whole run, `width_m` across, from `r_in` to
     /// `r_out` out from the axis: gutters, spokes.
     Bars { count: u64, width_m: f64, r_in: f64, r_out: f64 },
-    /// Posts `width_m` square from `r_in` to `r_out`, `count_around` evenly round and
+    /// Posts `width_m` square from `r_in` to `r_out`, `count_around` evenly round from `phase` and
     /// `count_along` along, `pitch_m` apart, the first centred on `x0`: a band roof's columns.
-    Posts { x0: f64, pitch_m: f64, count_along: u64, count_around: u64, width_m: f64, r_in: f64, r_out: f64 },
+    Posts { x0: f64, pitch_m: f64, count_along: u64, count_around: u64, phase: f64, width_m: f64, r_in: f64, r_out: f64 },
 }
 
 /// How far a straight piece of a rib may stray from its arch, metres: under the gap it stands off the
 /// glass by, so a piece never dips into the panes.
 const ARCH_TOL_M: f64 = 0.02;
 
+/// The faces round a round rib: eight, each normal turned toward its neighbours', so it shades as a
+/// cylinder (a 0.38 m bar draws within about 300 m of the eye, where eight faces show no corner).
+const ROUND_SIDES: usize = 8;
+
 impl Member {
     /// Its width across, metres: a coarse patch's error, and what sets how fine a patch must be.
     pub fn width_m(&self) -> f64 {
         match *self {
-            Member::Arches { width_m, .. } | Member::Bars { width_m, .. } | Member::Posts { width_m, .. } => width_m,
+            Member::Arches { width_m, .. } | Member::Bars { width_m, .. } | Member::Posts { width_m, .. } | Member::Rings { width_m, .. } => width_m,
         }
     }
 
@@ -141,7 +159,7 @@ impl Member {
     pub fn radii(&self) -> (f64, f64) {
         match *self {
             Member::Arches { depth_m, gap_m, spring_r, rise_m, .. } => (spring_r - rise_m - gap_m - depth_m, spring_r),
-            Member::Bars { r_in, r_out, .. } | Member::Posts { r_in, r_out, .. } => (r_in, r_out),
+            Member::Bars { r_in, r_out, .. } | Member::Posts { r_in, r_out, .. } | Member::Rings { r_in, r_out, .. } => (r_in, r_out),
         }
     }
 
@@ -178,7 +196,7 @@ impl Member {
                     mesh.cuboid(o, DVec3::X * (xb - xa), d * (r_out - r_in), w * width_m, faces);
                 }
             }
-            Member::Posts { x0, pitch_m, count_along, count_around, width_m, r_in, r_out } => {
+            Member::Posts { x0, pitch_m, count_along, count_around, phase, width_m, r_in, r_out } => {
                 let first = (((xa - x0) / pitch_m).ceil().max(0.0)) as u64;
                 for j in first..count_along {
                     let xc = x0 + j as f64 * pitch_m;
@@ -189,7 +207,7 @@ impl Member {
                         continue;
                     }
                     for k in 0..count_around {
-                        let th = Self::round_at(k, count_around);
+                        let th = (Self::round_at(k, count_around) + phase).rem_euclid(std::f64::consts::TAU);
                         if !in_t(th) {
                             continue;
                         }
@@ -200,11 +218,46 @@ impl Member {
                     }
                 }
             }
-            Member::Arches { x0, pitch_m, count, width_m, depth_m, gap_m, spring_r, rise_m, vaults } => {
+            Member::Rings { x0, pitch_m, count, width_m, r_in, r_out } => {
+                let first = (((xa - x0) / pitch_m.max(1e-9)).ceil().max(0.0)) as u64;
+                // Round the patch's turn in steps short enough that a straight piece strays under
+                // ARCH_TOL_M from the ring's outer circle.
+                let step = 2.0 * (2.0 * ARCH_TOL_M / r_out.max(1.0)).sqrt();
+                let n = ((tb - ta) / step).ceil().max(1.0) as usize;
+                for j in first..count {
+                    let fx = x0 + j as f64 * pitch_m;
+                    if !in_x(fx) {
+                        if fx > xb {
+                            break;
+                        }
+                        continue;
+                    }
+                    let bx = fx + width_m;
+                    let p = |d: DVec3, r: f64, x: f64| DVec3::X * x + d * r;
+                    for i in 0..n {
+                        let (t0, t1) = (ta + (tb - ta) * i as f64 / n as f64, ta + (tb - ta) * (i + 1) as f64 / n as f64);
+                        let ((d0, _), (d1, _)) = (dirs(t0), dirs(t1));
+                        // Metres round at its outer radius, for its texture.
+                        let (s0, s1) = (mesh.wrap(t0 * r_out), mesh.wrap(t1 * r_out));
+                        let h = r_out - r_in;
+                        // Its face toward the axis, its face toward the floor, and its fore and aft
+                        // faces.
+                        mesh.quad([p(d0, r_in, fx), p(d1, r_in, fx), p(d1, r_in, bx), p(d0, r_in, bx)], [-d0, -d1, -d1, -d0], [(s0, 0.0), (s1, 0.0), (s1, width_m), (s0, width_m)]);
+                        mesh.quad([p(d0, r_out, fx), p(d1, r_out, fx), p(d1, r_out, bx), p(d0, r_out, bx)], [d0, d1, d1, d0], [(s0, 0.0), (s1, 0.0), (s1, width_m), (s0, width_m)]);
+                        mesh.quad([p(d0, r_in, fx), p(d1, r_in, fx), p(d1, r_out, fx), p(d0, r_out, fx)], [-DVec3::X; 4], [(s0, 0.0), (s1, 0.0), (s1, h), (s0, h)]);
+                        mesh.quad([p(d0, r_in, bx), p(d1, r_in, bx), p(d1, r_out, bx), p(d0, r_out, bx)], [DVec3::X; 4], [(s0, 0.0), (s1, 0.0), (s1, h), (s0, h)]);
+                    }
+                }
+            }
+            Member::Arches { first_m, pitch_m, count, width_m, depth_m, round, gap_m, spring_r, rise_m, layout } => {
+                let VaultLayout::Along { count: vaults } = layout else {
+                    self.build_round_arches(mesh, (ta, tb, t_end), (xa, xb));
+                    return;
+                };
                 let vault = TAU / vaults.max(1) as f64;
                 let span = vault * spring_r;
                 // Steps short enough that a straight piece strays under ARCH_TOL_M from its arch.
-                let rho = arch_radius(span, rise_m);
+                let rho = sizing::vault_radius(span, rise_m);
                 let step = 2.0 * (2.0 * ARCH_TOL_M * rho).sqrt();
                 let per_vault = (span / step).ceil().max(2.0);
                 let glass = |th: f64| {
@@ -212,9 +265,9 @@ impl Member {
                     let (s, c) = det_math::sin_cos(th);
                     DVec3::new(0.0, -r * c, r * s)
                 };
-                let first = (((xa - x0) / pitch_m).ceil().max(0.0)) as u64;
+                let first = (((xa - first_m) / pitch_m).ceil().max(0.0)) as u64;
                 for j in first..count {
-                    let fx = x0 + j as f64 * pitch_m;
+                    let fx = first_m + j as f64 * pitch_m;
                     if !in_x(fx) {
                         if fx > xb {
                             break;
@@ -249,10 +302,29 @@ impl Member {
                         let at = |q: DVec3, xx: f64| DVec3::new(xx, q.y, q.z);
                         for i in 0..n {
                             let ((p0, n0), (p1, n1)) = (pts[i], pts[i + 1]);
-                            let (lo0, hi0) = (p0 + n0 * gap_m, p0 + n0 * (gap_m + depth_m));
-                            let (lo1, hi1) = (p1 + n1 * gap_m, p1 + n1 * (gap_m + depth_m));
                             // Metres round the arch at each end of the step, for its texture.
                             let (s0, s1) = (mesh.wrap((a + (b - a) * i as f64 / n as f64) * spring_r), mesh.wrap((a + (b - a) * (i + 1) as f64 / n as f64) * spring_r));
+                            if round {
+                                // A round bar: its centre line half its width beyond the gap, each
+                                // face from one angle round it to the next (0 toward the axis), its
+                                // texture's second coordinate metres round the bar.
+                                let rad = width_m / 2.0;
+                                let xc = fx + rad;
+                                let (c0, c1) = (at(p0 + n0 * (gap_m + rad), xc), at(p1 + n1 * (gap_m + rad), xc));
+                                let out = |nn: DVec3, k: usize| {
+                                    let (sn, cs) = det_math::sin_cos(k as f64 / ROUND_SIDES as f64 * TAU);
+                                    nn * cs + DVec3::X * sn
+                                };
+                                let edge = PI * width_m / ROUND_SIDES as f64;
+                                for k in 0..ROUND_SIDES {
+                                    let (a0, a1, b0, b1) = (out(n0, k), out(n1, k), out(n0, k + 1), out(n1, k + 1));
+                                    let (v0, v1) = (k as f64 * edge, (k + 1) as f64 * edge);
+                                    mesh.quad([c0 + a0 * rad, c1 + a1 * rad, c1 + b1 * rad, c0 + b0 * rad], [a0, a1, b1, b0], [(s0, v0), (s1, v0), (s1, v1), (s0, v1)]);
+                                }
+                                continue;
+                            }
+                            let (lo0, hi0) = (p0 + n0 * gap_m, p0 + n0 * (gap_m + depth_m));
+                            let (lo1, hi1) = (p1 + n1 * gap_m, p1 + n1 * (gap_m + depth_m));
                             let w = bx - fx;
                             // Underneath (seen from the floor through the glass), on top (seen from
                             // space), and its fore and aft sides.
@@ -263,6 +335,94 @@ impl Member {
                         }
                         a = b;
                     }
+                }
+            }
+        }
+    }
+}
+
+impl Member {
+    /// The arches of vaults that run round the ring (master plan 1.21) inside the patch from theta
+    /// `ta` to `tb` (`t_end`: whether `tb` is the run's own end, which then counts as inside) and
+    /// from x `xa` to `xb`. Each stands at its own angle round, its centre `first_m` plus half its
+    /// width plus a whole number of pitches round at `spring_r` from straight down, and runs along
+    /// the axis over every vault in the plane of the axis and that angle.
+    fn build_round_arches(&self, mesh: &mut MemberMesh, (ta, tb, t_end): (f64, f64, bool), (xa, xb): (f64, f64)) {
+        let Member::Arches { first_m, pitch_m, count, width_m, depth_m, round, gap_m, spring_r, rise_m, layout } = *self else { return };
+        let Some(springs) = layout.springs_along() else { return };
+        if pitch_m <= 0.0 || spring_r <= 0.0 {
+            return;
+        }
+        let centre = |j: u64| (first_m + width_m / 2.0 + j as f64 * pitch_m) / spring_r;
+        let lo = ((ta * spring_r - first_m - width_m / 2.0) / pitch_m - 1e-9).ceil().max(0.0) as u64;
+        // Metres along the axis for the texture, less whole UV_WRAP_M spans from the patch's start,
+        // so they stay small in f32 and two patches side by side differ by whole spans only.
+        let x_off = (xa / UV_WRAP_M).floor() * UV_WRAP_M;
+        for j in lo..count {
+            let th = centre(j);
+            if th > tb + 1e-12 || (th >= tb - 1e-12 && !t_end) {
+                break;
+            }
+            if th < ta - 1e-12 {
+                continue;
+            }
+            // Out from the axis and round it at the arch's angle.
+            let (sn, cs) = det_math::sin_cos(th);
+            let (d, w) = (DVec3::new(0.0, -cs, sn), DVec3::new(0.0, sn, cs));
+            for vault in springs.windows(2) {
+                let (va, vb) = (vault[0], vault[1]);
+                let (a, b) = (va.max(xa), vb.min(xb));
+                if b <= a + 1e-9 {
+                    continue;
+                }
+                let (span, mid) = (vb - va, (va + vb) / 2.0);
+                // Steps short enough that a straight piece strays under ARCH_TOL_M from its arch.
+                let step = 2.0 * (2.0 * ARCH_TOL_M * sizing::vault_radius(span, rise_m)).sqrt();
+                let n = ((b - a) / step).ceil().max(1.0) as usize;
+                let glass = |x: f64| DVec3::X * x + d * (spring_r - super::arch_height(x - mid, span, rise_m));
+                // Each step's point on the glass, its normal toward the axis in the arch's plane,
+                // and its metres along for the texture.
+                let pts: Vec<(DVec3, DVec3, f64)> = (0..=n)
+                    .map(|i| {
+                        let x = a + (b - a) * i as f64 / n as f64;
+                        let e = 1e-4;
+                        let tan = glass((x + e).min(vb)) - glass((x - e).max(va));
+                        let mut nrm = (DVec3::X * -tan.dot(d) + d * tan.x).normalize_or_zero();
+                        if nrm.dot(d) > 0.0 {
+                            nrm = -nrm;
+                        }
+                        (glass(x), nrm, x - x_off)
+                    })
+                    .collect();
+                for i in 0..n {
+                    let ((p0, n0, s0), (p1, n1, s1)) = (pts[i], pts[i + 1]);
+                    if round {
+                        // A round bar: its centre line half its width beyond the gap, each face
+                        // from one angle round it to the next (0 toward the axis), its texture's
+                        // second coordinate metres round the bar.
+                        let rad = width_m / 2.0;
+                        let (c0, c1) = (p0 + n0 * (gap_m + rad), p1 + n1 * (gap_m + rad));
+                        let out = |nn: DVec3, k: usize| {
+                            let (sk, ck) = det_math::sin_cos(k as f64 / ROUND_SIDES as f64 * TAU);
+                            nn * ck + w * sk
+                        };
+                        let edge = PI * width_m / ROUND_SIDES as f64;
+                        for k in 0..ROUND_SIDES {
+                            let (a0, a1, b0, b1) = (out(n0, k), out(n1, k), out(n0, k + 1), out(n1, k + 1));
+                            let (v0, v1) = (k as f64 * edge, (k + 1) as f64 * edge);
+                            mesh.quad([c0 + a0 * rad, c1 + a1 * rad, c1 + b1 * rad, c0 + b0 * rad], [a0, a1, b1, b0], [(s0, v0), (s1, v0), (s1, v1), (s0, v1)]);
+                        }
+                        continue;
+                    }
+                    let h = w * (width_m / 2.0);
+                    let (lo0, hi0) = (p0 + n0 * gap_m, p0 + n0 * (gap_m + depth_m));
+                    let (lo1, hi1) = (p1 + n1 * gap_m, p1 + n1 * (gap_m + depth_m));
+                    // Underneath (seen from the floor through the glass), on top (seen from space),
+                    // and its two sides round.
+                    mesh.quad([lo0 - h, lo1 - h, lo1 + h, lo0 + h], [-n0, -n1, -n1, -n0], [(s0, 0.0), (s1, 0.0), (s1, width_m), (s0, width_m)]);
+                    mesh.quad([hi0 - h, hi1 - h, hi1 + h, hi0 + h], [n0, n1, n1, n0], [(s0, 0.0), (s1, 0.0), (s1, width_m), (s0, width_m)]);
+                    mesh.quad([lo0 - h, lo1 - h, hi1 - h, hi0 - h], [-w; 4], [(s0, 0.0), (s1, 0.0), (s1, depth_m), (s0, depth_m)]);
+                    mesh.quad([lo0 + h, lo1 + h, hi1 + h, hi0 + h], [w; 4], [(s0, 0.0), (s1, 0.0), (s1, depth_m), (s0, depth_m)]);
                 }
             }
         }
@@ -549,6 +709,13 @@ impl ShellSurface {
                 let (s, c) = det_math::sin_cos(th);
                 DVec3::new(x, -r * c, r * s)
             }
+            SurfaceShape::RoundVault { spring_a, spring_b, x0, x1, spring_r, rise_m, theta0, theta1 } => {
+                let th = theta0 + (theta1 - theta0) * u;
+                let x = x0 + (x1 - x0) * v;
+                let r = spring_r - super::arch_height(x - (spring_a + spring_b) / 2.0, spring_b - spring_a, rise_m);
+                let (s, c) = det_math::sin_cos(th);
+                DVec3::new(x, -r * c, r * s)
+            }
             SurfaceShape::Flat { x0, x1, r0, r1, up } => {
                 let r = r0 + (r1 - r0) * v;
                 DVec3::new(x0 + (x1 - x0) * u, if up { r } else { -r }, 0.0)
@@ -568,7 +735,11 @@ impl ShellSurface {
     /// Its place at (u, v) in metres on the surface, for texture coordinates (`UV_WRAP_M`): what a
     /// pattern laid on it measures. One rule a shape, so faces side by side on one plane or cylinder
     /// (the pieces `resolve_coplanar_faces` leaves) agree where they meet:
-    /// - a cylinder or a roof: round it (angle times radius), and along the axis (x);
+    /// - a cylinder or a roof whose vaults run along the axis: round it (angle times radius), and
+    ///   along the axis (x);
+    /// - a roof whose vaults run round the ring: along the axis first, then round it, so the
+    ///   glass's lines that stand for its bars (looks.ron's second way) lie under its bars, which
+    ///   here run along the axis;
     /// - a cone: round it at its middle radius, and along its slope from where x0 would put it;
     /// - a disc or annulus, and a half cut's face: its plane's own two directions;
     /// - a cap's opening walls: each quad's own sides (`Shell::patch_mesh`).
@@ -590,6 +761,7 @@ impl ShellSurface {
                 let vault_f = first as f64 + (last - first) as f64 * u;
                 (vault_f / count as f64 * TAU * spring_r, x0 + (x1 - x0) * v)
             }
+            SurfaceShape::RoundVault { x0, x1, spring_r, theta0, theta1, .. } => (x0 + (x1 - x0) * v, (theta0 + (theta1 - theta0) * u) * spring_r),
             SurfaceShape::Flat { .. } => {
                 let p = self.point(u, v);
                 (p.x, p.y)
@@ -620,7 +792,7 @@ impl ShellSurface {
                 let (s, c) = det_math::sin_cos(theta0 + (theta1 - theta0) * u);
                 DVec3::new(0.0, -c, s)
             }
-            SurfaceShape::Vaults { .. } => {
+            SurfaceShape::Vaults { .. } | SurfaceShape::RoundVault { .. } => {
                 let e = 1e-4;
                 let p = self.point(u, v);
                 let du = self.point((u + e).min(1.0), v) - self.point((u - e).max(0.0), v);
@@ -662,7 +834,7 @@ impl ShellSurface {
     }
 
     /// How far a patch from (u0, v0) to (u1, v1) built with `grid` lines strays from the surface.
-    fn error(&self, u0: f64, u1: f64, grid: u32) -> f64 {
+    fn error(&self, u0: f64, v0: f64, u1: f64, v1: f64, grid: u32) -> f64 {
         match self.shape {
             SurfaceShape::Revolved { r0, r1, theta0, theta1, .. } => {
                 let step = (theta1 - theta0) * (u1 - u0) / grid as f64;
@@ -670,12 +842,19 @@ impl ShellSurface {
             }
             SurfaceShape::Vaults { spring_r, rise_m, count, first, last, .. } => {
                 let span = TAU * spring_r / count as f64;
-                let rho = arch_radius(span, rise_m).min(spring_r);
+                let rho = sizing::vault_radius(span, rise_m).min(spring_r);
                 let vaults = (last - first) as f64 * (u1 - u0);
                 let pieces = vaults.ceil().max(1.0);
                 let per = (grid as f64 / pieces).floor().max(2.0);
                 let seg = span * vaults.min(1.0) / per;
                 rho * (1.0 - det_math::cos((seg / (2.0 * rho)).min(PI / 2.0)))
+            }
+            // Its bow round, as a cylinder's, and its arch's along the axis, each step's chord.
+            SurfaceShape::RoundVault { spring_a, spring_b, x0, x1, spring_r, rise_m, theta0, theta1 } => {
+                let round = spring_r * (1.0 - det_math::cos((theta1 - theta0) * (u1 - u0) / grid as f64 / 2.0));
+                let rho = sizing::vault_radius(spring_b - spring_a, rise_m);
+                let seg = (x1 - x0) * (v1 - v0) / grid as f64;
+                round + rho * (1.0 - det_math::cos((seg / (2.0 * rho)).min(PI / 2.0)))
             }
             SurfaceShape::Flat { .. } | SurfaceShape::Walls { .. } => 0.0,
             // How far its patch's sides bow from straight lines round, its bound's padding.
@@ -916,18 +1095,11 @@ fn lift_openings(plan: &ShipPlan, surfaces: &mut Vec<ShellSurface>, walls: &mut 
     cuts
 }
 
-/// A circular arch of chord `span` and rise `rise`: its radius.
-fn arch_radius(span: f64, rise: f64) -> f64 {
-    (span * span / 4.0 + rise * rise) / (2.0 * rise.max(1e-6))
-}
-
 /// How far in from the gutters a roof is, `vault_f` vaults round (a fraction across one vault),
 /// for vaults that are circular arches spanning a vault's width at the gutters' radius.
 fn vault_height(vault_f: f64, spring_r: f64, rise: f64, count: u64) -> f64 {
     let span = TAU * spring_r / count as f64;
-    let rho = arch_radius(span, rise);
-    let w = (vault_f - vault_f.floor() - 0.5) * span;
-    ((rho * rho - w * w).max(0.0)).sqrt() - (rho - rise)
+    super::arch_height((vault_f - vault_f.floor() - 0.5) * span, span, rise)
 }
 
 /// The span a patch's texture coordinates start again after, metres (the materials look, goal 2,
@@ -1017,7 +1189,34 @@ impl Shell {
                         }
                     }
                 }
-                Shape::Vaults { x0, x1, spring_r, rise_m, count, .. } => {
+                Shape::Vaults { x0, x1, spring_r, rise_m, layout: layout @ VaultLayout::Round { .. } } => {
+                    // Vaults that run round the ring: each its own surface round the cut's turn,
+                    // from where it springs to where it springs again along the axis (an across cut
+                    // stops one short and leaves out those past it).
+                    let springs = layout.springs_along().unwrap_or_default();
+                    let x1 = clip_x1(x1);
+                    for w in springs.windows(2) {
+                        let (a, b) = (w[0].max(x0), w[1].min(x1));
+                        if b <= a + 1e-6 {
+                            continue;
+                        }
+                        surfaces.push(ShellSurface {
+                            part: i,
+                            kind: part.kind.clone(),
+                            shape: SurfaceShape::RoundVault { spring_a: w[0], spring_b: w[1], x0: a, x1: b, spring_r, rise_m, theta0: t0, theta1: t1 },
+                            facing: -1.0,
+                            face: Face::Outer,
+                            two_sided: true,
+                            roots_u: count_for(spring_r * (t1 - t0), ROOT_M, 1, 64),
+                            roots_v: count_for(b - a, ROOT_M, 1, 64),
+                            cuts: Vec::new(),
+                            own_depth_m: 0.0,
+                            at: DVec3::ZERO,
+                            ship: 0,
+                        });
+                    }
+                }
+                Shape::Vaults { x0, x1, spring_r, rise_m, layout: VaultLayout::Along { count } } => {
                     let x1 = clip_x1(x1);
                     if x1 <= x0 || count == 0 {
                         continue;
@@ -1063,18 +1262,29 @@ impl Shell {
                 continue;
             }
             let (member, x0, whole_x1) = match part.shape {
-                Shape::Arches { x0, pitch_m, count, width_m, depth_m, gap_m, spring_r, rise_m, vaults } => {
+                Shape::Arches { first_m, pitch_m, count, width_m, depth_m, round, gap_m, spring_r, rise_m, layout } => {
                     if count == 0 {
                         continue;
                     }
-                    (Member::Arches { x0, pitch_m, count, width_m, depth_m, gap_m, spring_r, rise_m, vaults }, x0, x0 + pitch_m * (count - 1) as f64 + width_m)
+                    let member = Member::Arches { first_m, pitch_m, count, width_m, depth_m, round, gap_m, spring_r, rise_m, layout };
+                    match layout {
+                        VaultLayout::Along { .. } => (member, first_m, first_m + pitch_m * (count - 1) as f64 + width_m),
+                        // Each runs the roof's whole length, from edge wall to edge wall.
+                        VaultLayout::Round { x0, x1, .. } => (member, x0, x1),
+                    }
+                }
+                Shape::RingsAlong { x0, pitch_m, count, width_m, r_in, r_out } => {
+                    if count == 0 {
+                        continue;
+                    }
+                    (Member::Rings { x0, pitch_m, count, width_m, r_in, r_out }, x0, x0 + pitch_m * (count - 1) as f64 + width_m)
                 }
                 Shape::BarsAround { x0, x1, r_in, r_out, count, width_m } => (Member::Bars { count, width_m, r_in, r_out }, x0, x1),
-                Shape::Posts { x0, pitch_m, count_along, count_around, width_m, r_in, r_out } => {
+                Shape::Posts { x0, pitch_m, count_along, count_around, phase, width_m, r_in, r_out } => {
                     if count_along == 0 {
                         continue;
                     }
-                    (Member::Posts { x0, pitch_m, count_along, count_around, width_m, r_in, r_out }, x0 - width_m / 2.0, x0 + pitch_m * (count_along - 1) as f64 + width_m / 2.0)
+                    (Member::Posts { x0, pitch_m, count_along, count_around, phase, width_m, r_in, r_out }, x0 - width_m / 2.0, x0 + pitch_m * (count_along - 1) as f64 + width_m / 2.0)
                 }
                 _ => continue,
             };
@@ -1232,7 +1442,7 @@ impl Shell {
         let us = surf.columns(u0, u1, self.grid);
         let vs: Vec<f64> = (0..=self.grid).map(|i| v0 + (v1 - v0) * i as f64 / self.grid as f64).collect();
         let (cols, rows) = (us.len(), vs.len());
-        let skirt = (surf.error(u0, u1, self.grid) * 2.0).max(0.02);
+        let skirt = (surf.error(u0, v0, u1, v1, self.grid) * 2.0).max(0.02);
         let mut vertices = Vec::with_capacity(cols * rows + 2 * (cols + rows));
         let mut normals = Vec::with_capacity(cols * rows);
         let mut points = Vec::with_capacity(cols * rows);
@@ -1429,7 +1639,7 @@ impl PatchSurface for Shell {
             }
             let c = pts.iter().fold(DVec3::ZERO, |a, p| a + *p) / pts.len() as f64;
             let r = pts.iter().map(|p| (*p - c).length()).fold(0.0, f64::max);
-            return (c, r + surf.error(u0, u1, 2) + member.width_m());
+            return (c, r + surf.error(u0, v0, u1, v1, 2) + member.width_m());
         }
         // The corners, the edges' middles and the centre, padded by the patch's own curve.
         let mut pts = [DVec3::ZERO; 9];
@@ -1438,7 +1648,7 @@ impl PatchSurface for Shell {
         }
         let c = pts.iter().fold(DVec3::ZERO, |a, p| a + *p) / pts.len() as f64;
         let r = pts.iter().map(|p| (*p - c).length()).fold(0.0, f64::max);
-        (c, r + surf.error(u0, u1, 1))
+        (c, r + surf.error(u0, v0, u1, v1, 1))
     }
 
     fn error_m(&self, key: &PatchKey) -> f64 {
@@ -1447,7 +1657,7 @@ impl PatchSurface for Shell {
             Some((s, u0, v0, u1, v1)) => match (self.members_fine(s, u0, v0, u1, v1), self.surfaces[s].shape) {
                 (Some(true), _) => 0.0,
                 (Some(false), SurfaceShape::Members { member, .. }) => member.width_m(),
-                _ => self.surfaces[s].error(u0, u1, self.grid),
+                _ => self.surfaces[s].error(u0, v0, u1, v1, self.grid),
             },
             None => 0.0,
         }
@@ -1547,7 +1757,7 @@ mod tests {
                         flats += 1;
                         assert!(p.z.abs() < 1e-3);
                     }
-                    SurfaceShape::Vaults { spring_r, rise_m, .. } => {
+                    SurfaceShape::Vaults { spring_r, rise_m, .. } | SurfaceShape::RoundVault { spring_r, rise_m, .. } => {
                         let r = (p.y * p.y + p.z * p.z).sqrt();
                         assert!(r <= spring_r + 0.01 && r >= spring_r - rise_m - 0.01, "a roof point at {r}");
                     }
@@ -1897,7 +2107,7 @@ mod tests {
     /// The shell with the roof's members drawn, as data/ship/drums.ron draws them.
     fn members_of(id: &str, cut: Cutaway) -> (ShipPlan, Shell) {
         let (plan, _) = shell_of(id, cut);
-        let roles = ["roof_ribs", "gutters", "roof_columns"];
+        let roles = ["roof_ribs", "gutters", "roof_columns", "roof_arches"];
         let shell = Shell::of_drawn(&plan, cut, 16, &|_| false, &|role| roles.contains(&role), 256.0);
         (plan, shell)
     }
@@ -1929,16 +2139,19 @@ mod tests {
     /// THE ROOF'S RIBS (rung 4, 2026-12-18; master plan 3.21.3): every rib is an arch over its vault on
     /// the glass's axis side, the panes hanging under it, so every point of a rib lies between `gap_m`
     /// and `gap_m + depth_m` from the glass and nearer the axis than the glass is, from the gutter's
-    /// side to the crown (its last metre runs into the gutter beam); and each rib is centred on a whole multiple of its pitch along the axis, where the
-    /// glass draws its own line (data/ship/looks.ron). Before this a rib was a flat ring from the
-    /// crown's radius to the gutters', standing clear of the glass everywhere but at the crown.
+    /// side to the crown (its last metre runs into the gutter beam); and each rib is centred on a
+    /// whole multiple of its pitch along the axis, where the glass draws its own line
+    /// (data/ship/looks.ron). Since question 39 (2026-12-20) a rib is a round bar: every point lies
+    /// on the circle half its width round its centre line. Before rung 4 a rib was a flat ring from
+    /// the crown's radius to the gutters', standing clear of the glass everywhere but at the crown.
     #[test]
     fn ship_shell_roof_ribs_arch_over_each_vault_on_its_glass() {
         let (plan, shell) = members_of("colony_1m", Cutaway::Whole);
         let s = shell.surfaces.iter().position(|q| plan.parts[q.part].role == "roof_ribs").expect("the band has ribs");
-        let SurfaceShape::Members { member: Member::Arches { pitch_m, width_m, depth_m, gap_m, spring_r, rise_m, vaults, .. }, .. } = shell.surfaces[s].shape else {
+        let SurfaceShape::Members { member: Member::Arches { pitch_m, width_m, depth_m, round, gap_m, spring_r, rise_m, layout: VaultLayout::Along { count: vaults }, .. }, .. } = shell.surfaces[s].shape else {
             panic!("the ribs are arches")
         };
+        assert!(round && depth_m == width_m, "the ribs are round bars");
         let glass = |th: f64| spring_r - vault_height(th / TAU * vaults as f64, spring_r, rise_m, vaults);
         let vault = TAU / vaults as f64;
         // Patches round the first vault's gutter, its quarter and its crown, halfway along.
@@ -1972,9 +2185,12 @@ mod tests {
                     d = d.min(((p.y + g * t.cos()).powi(2) + (p.z - g * t.sin()).powi(2)).sqrt());
                 }
                 assert!(d > gap_m - ARCH_TOL_M - 0.005 && d < gap_m + depth_m + 0.005, "a rib point {d} m from the glass, not {gap_m} to {}", gap_m + depth_m);
-                // Its fore or aft face, half its width either side of a whole pitch.
+                // On its circle: half its width from the centre line, which stands half its width
+                // beyond the gap on a whole pitch along the axis.
                 let off = (p.x / pitch_m - (p.x / pitch_m).round()) * pitch_m;
-                assert!((off.abs() - width_m / 2.0).abs() < 1e-3, "a rib face at x {} is {off} m off a whole pitch", p.x);
+                let rad = width_m / 2.0;
+                let from_centre = ((d - gap_m - rad).powi(2) + off * off).sqrt();
+                assert!((from_centre - rad).abs() < ARCH_TOL_M + 0.005, "a rib point at x {} is {from_centre} m from its centre line, not {rad}", p.x);
             }
         }
         assert!(seen_gutter && seen_crown, "the ribs reach from the gutter to the crown");
@@ -2012,6 +2228,156 @@ mod tests {
             let line = (th / step).round() * step;
             let off = r * (th - line).sin();
             assert!(off.abs() <= width_m / 2.0 * 1.0001 + 1e-4, "a column point {off} m round from its line");
+        }
+    }
+
+    /// The steel ship's ring 0's part with this role, its index and shape.
+    fn ring0_part(plan: &ShipPlan, role: &str) -> (usize, Shape) {
+        let i = plan.parts.iter().position(|q| q.id.starts_with("car0.ring0") && q.role == role).unwrap_or_else(|| panic!("ring 0 has {role}"));
+        (i, plan.parts[i].shape.clone())
+    }
+
+    /// THE VAULTS TURNED ROUND THE RING (master plan 1.21, question 40; the operator, 2026-12-20: "I
+    /// guess we can see how it looks this way."): the steel ship runs its vaults round the ring, so
+    /// its roof is one surface a vault, each springing where the last ends, from edge wall to edge
+    /// wall, and every point of its glass stands where its arch puts it: at the gutters' radius
+    /// where it springs, the crown's at its middle, all round the ring.
+    #[test]
+    fn ship_shell_turned_vaults_arch_along_the_axis_between_their_valleys() {
+        let (plan, shell) = shell_of("steel_ship", Cutaway::Whole);
+        let (roof, shape) = ring0_part(&plan, "roof");
+        let Shape::Vaults { spring_r, rise_m, layout, .. } = shape else { panic!("the roof is vaults") };
+        let springs = layout.springs_along().expect("the steel ship's vaults run round the ring");
+        let vaults: Vec<&ShellSurface> = shell.surfaces.iter().filter(|s| s.part == roof).collect();
+        assert_eq!(vaults.len(), springs.len() - 1, "one surface a vault");
+        for (k, s) in vaults.iter().enumerate() {
+            let SurfaceShape::RoundVault { spring_a, spring_b, x0, x1, .. } = s.shape else { panic!("a turned vault") };
+            assert_eq!((spring_a, spring_b, x0, x1), (springs[k], springs[k + 1], springs[k], springs[k + 1]));
+            for u in [0.0, 0.3, 0.9] {
+                let r = |v: f64| {
+                    let p = s.point(u, v);
+                    (p.y * p.y + p.z * p.z).sqrt()
+                };
+                assert!((r(0.0) - spring_r).abs() < 1e-6 && (r(1.0) - spring_r).abs() < 1e-6, "springing at the gutters");
+                assert!((r(0.5) - (spring_r - rise_m)).abs() < 1e-6, "the crown at the middle, not {}", r(0.5));
+            }
+        }
+        // Every patch's grid on the glass where the layout's arch puts it.
+        let mut checked = 0;
+        for (root, &(s, ..)) in shell.roots.iter().enumerate() {
+            if shell.surfaces[s as usize].part != roof {
+                continue;
+            }
+            let mesh = shell.patch_mesh(&PatchKey::root(root as u32).child(1).child(2)).expect("a patch");
+            for v in mesh.vertices.iter().take(17 * 17) {
+                let p = at(&mesh, v);
+                let r = (p.y * p.y + p.z * p.z).sqrt();
+                let glass = spring_r - layout.height(spring_r, rise_m, p.z.atan2(-p.y), p.x);
+                assert!((r - glass).abs() < 0.01, "a roof point at r {r}, its arch at {glass}");
+                checked += 1;
+            }
+        }
+        assert!(checked > 0);
+    }
+
+    /// THE TURNED ROOF'S RIBS (master plan 1.21): where the vaults run round the ring, every rib
+    /// runs along the axis at its own angle round, a round bar arching over every vault on the
+    /// glass's axis side. Every point of one lies on its circle, half its width round its centre
+    /// line, which stands the panes' gap and half its width off the glass toward the axis, at a
+    /// whole multiple of 2 m round at the gutters' radius (where the glass draws its bar lines, its
+    /// metric's second way). Within a metre of a valley a rib's end is inside the gutter, as along.
+    #[test]
+    fn ship_shell_turned_ribs_run_along_the_axis_on_their_glass() {
+        let (plan, shell) = members_of("steel_ship", Cutaway::Whole);
+        let s = shell.surfaces.iter().position(|q| plan.parts[q.part].role == "roof_ribs" && plan.parts[q.part].id.starts_with("car0.ring0")).expect("ring 0 has ribs");
+        let SurfaceShape::Members { x0: run_x0, x1: run_x1, member: Member::Arches { first_m, pitch_m, width_m, gap_m, spring_r, rise_m, round, layout, .. }, .. } = shell.surfaces[s].shape else {
+            panic!("the ribs are arches")
+        };
+        assert!(round, "the ribs are round bars");
+        assert_eq!(pitch_m, 2.0);
+        let springs = layout.springs_along().expect("they run round the ring");
+        let rad = width_m / 2.0;
+        let (mut seen_valley, mut seen_crown) = (false, false);
+        // Patches by the second vault's valley, a quarter in and at its middle, a little way round.
+        let (va, vb) = (springs[1], springs[2]);
+        for f in [0.002, 0.25, 0.5] {
+            let x = va + (vb - va) * f;
+            let key = fine_patch_at(&shell, s, 0.01, (x - run_x0) / (run_x1 - run_x0));
+            let mesh = shell.patch_mesh(&key).expect("a patch");
+            assert!(!mesh.indices.is_empty(), "a fine patch draws its ribs");
+            assert!(mesh.vertices.len() < 20_000, "{} vertices in one patch", mesh.vertices.len());
+            for v in &mesh.vertices {
+                let p = at(&mesh, v);
+                let th = p.z.atan2(-p.y).rem_euclid(TAU);
+                // Its rib, at the nearest whole multiple of the pitch round, and that rib's plane.
+                let j = ((th * spring_r - first_m - rad) / pitch_m).round();
+                let tc = (first_m + rad + j * pitch_m) / spring_r;
+                assert!(((tc * spring_r / pitch_m) - (tc * spring_r / pitch_m).round()).abs() < 1e-9, "a rib on a whole multiple of 2 m round");
+                let (d, w) = (DVec3::new(0.0, -tc.cos(), tc.sin()), DVec3::new(0.0, tc.sin(), tc.cos()));
+                let (across, out) = (p.dot(w), p.dot(d));
+                let w2 = springs.windows(2).find(|q| p.x <= q[1]).expect("between the edge walls");
+                let from_valley = (p.x - w2[0]).min(w2[1] - p.x);
+                seen_valley |= from_valley < 2.0;
+                // The bar is drawn in straight pieces about 5.6 m long (ARCH_TOL_M on a 194 m
+                // radius), so a point lies within half of one of the crown.
+                seen_crown |= (p.x - (w2[0] + w2[1]) / 2.0).abs() < 3.0;
+                if from_valley < 1.0 {
+                    continue;
+                }
+                // The vault's arch is part of a circle in the rib's plane (x along, out from the
+                // axis), centred beyond its springing line; a rib point lies outside it, toward the
+                // axis, the gap and its own width off it.
+                let rho = sizing::vault_radius(w2[1] - w2[0], rise_m);
+                let centre = ((w2[0] + w2[1]) / 2.0, spring_r + rho - rise_m);
+                let off_glass = ((p.x - centre.0).powi(2) + (out - centre.1).powi(2)).sqrt() - rho;
+                assert!(out < spring_r - layout.height(spring_r, rise_m, tc, p.x), "a rib point at x {} stands on the axis side of the glass", p.x);
+                let from_centre = ((off_glass - gap_m - rad).powi(2) + across * across).sqrt();
+                assert!((from_centre - rad).abs() < ARCH_TOL_M + 0.005, "a rib point at x {} is {from_centre} m from its centre line, not {rad}", p.x);
+            }
+        }
+        assert!(seen_valley && seen_crown, "the ribs reach from the valley to the crown");
+    }
+
+    /// THE TURNED ROOF'S GUTTERS AND COLUMNS (master plan 1.21): where the vaults run round the
+    /// ring, a gutter rings the ship over the middle of every third street, 30 m up, on columns 2 m
+    /// square about every 21 m round, standing in that 6 m street and so never on a home; a deep
+    /// arch stands at each column's angle. A fine patch of gutter draws its ring's piece, every point
+    /// between the gutter's top and foot and inside its 2 m.
+    #[test]
+    fn ship_shell_turned_gutters_ring_the_ship_over_every_third_street() {
+        let (plan, shell) = members_of("steel_ship", Cutaway::Whole);
+        let rp = &plan.rings[0];
+        let Shape::RingsAlong { x0: sx0, pitch_m: sp, count: streets, width_m: sw, .. } = ring0_part(&plan, "round_paths").1 else { panic!("streets are rings") };
+        let (gi, gutters) = ring0_part(&plan, "gutters");
+        let Shape::RingsAlong { x0: gx0, pitch_m: gp, count: gn, width_m: gw, r_in: g_in, r_out: g_out } = gutters else { panic!("the gutters ring the ship") };
+        let Shape::Posts { x0: cx0, pitch_m: cp, count_along, count_around, phase, width_m: cw, r_in, r_out } = ring0_part(&plan, "roof_columns").1 else { panic!("columns are posts") };
+        let Shape::Arches { first_m, pitch_m: ap, count: an, width_m: aw, round: false, .. } = ring0_part(&plan, "roof_arches").1 else { panic!("the deep arches are boxes") };
+        assert!(gn > 0 && (count_along, cp) == (gn, gp) && (gx0 + gw / 2.0 - cx0).abs() < 1e-9, "a row of columns under every gutter");
+        assert_eq!(gp, 3.0 * sp, "every third street");
+        for j in 0..gn {
+            let k = (cx0 + j as f64 * cp - sx0 - sw / 2.0) / sp;
+            let kk = k.round() as u64;
+            assert!((k - k.round()).abs() < 1e-9 && kk % 3 == 0 && kk > 0 && kk + 1 < streets, "valley {j} over the middle of street {k}");
+        }
+        assert!(cw <= sw, "a column fits in its street");
+        assert_eq!(r_in, g_out, "the columns hold the gutters up");
+        assert_eq!(r_out, rp.radius_m, "the columns stand on the floor");
+        assert!((rp.radius_m - g_out - 30.0).abs() < 1e-9, "the gutters 30 m up");
+        // As near 21 m apart as keeps them out of every home's berth and gate: 28.5 m, eight a
+        // block (sizing::round_columns).
+        let round_gap = TAU * rp.radius_m / count_around as f64;
+        assert!((round_gap - 28.5).abs() < 0.05, "columns {round_gap} m apart round the floor");
+        assert_eq!(an, count_around, "a deep arch over each column");
+        assert!((ap * an as f64 - TAU * g_out).abs() < 1e-6 && (first_m + aw / 2.0 - phase * g_out).abs() < 1e-9, "the arches at the columns' angles");
+        let s = shell.surfaces.iter().position(|q| q.part == gi).expect("the gutters are drawn");
+        let mesh = shell.patch_mesh(&fine_patch_at(&shell, s, 0.3, 0.0)).expect("a patch");
+        assert!(!mesh.indices.is_empty(), "a fine patch of gutter draws its ring");
+        for v in &mesh.vertices {
+            let p = at(&mesh, v);
+            let r = (p.y * p.y + p.z * p.z).sqrt();
+            assert!(r > g_in - 1e-3 && r < g_out + 1e-3, "a gutter point at r {r}");
+            let into = p.x - gx0 - ((p.x - gx0) / gp).floor() * gp;
+            assert!(into > -1e-3 && into < gw + 1e-3, "a gutter point {into} m into its ring");
         }
     }
 

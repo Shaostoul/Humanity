@@ -113,3 +113,23 @@ smallest first, keeps each reviewable.
   - the in-app help and the glossary: "sunline", "yard disc", "end disc", "mirror-relay
     window";
   - if the fleet ledger's rungs are built, the Fleet ledger page's help.
+
+### 2026-12-21, "The roof's vaults run round the ring, on 2 m panes of coated glass" (ship generator, master plan 1.21 and question 40)
+
+- **What changed:** the steel ship's glass roof is turned. Its vaults now run round the ring,
+  each arching along the ship from one valley to the next over every third street (222 m), so
+  from a plot the dark ribs run toward the ship's open ends and the view along the ring passes
+  between them. A gutter rings the ship over every third street and the columns stand in those
+  streets, not on the cross paths, every 28.5 m round so none stands in a home's car berth or
+  gate's walk (`gen_rules.ron`'s new `roof_column_clear_m`). Which way the vaults run is a field of the order
+  (`runs: Round(streets_per_vault: 3)` or `Along(blocks_per_vault: 1)`), and the Maps page's
+  ship lineup changes it with two buttons. The panes are 2 m between round ribs with no mullions
+  (question 39), and the glass is coated and laminated (four surfaces), drawn passing less light
+  the more slantwise it is seen (`looks.ron`'s new `surfaces` and `coated`). Fixed in the
+  commit: the design doc (ship-generator.md), FEATURES.md, the modder guide ship-and-home.md and
+  its Library copy, and a dated line under question 39's cost in mothership-master-plan.md.
+- **Out of date:** the master plan's figures worked with the 0.3 t roof: 1.14's hull (45.6 kPa,
+  592 mm; the generator now 55.6 kPa, 722 mm), 1.18's 0.72 Gt (the generator 0.89), 3.21.7's
+  hull loads (255 and 43 kPa; the generator 266 and 55), and 1.21's "columns every 21 m" (28.5 m,
+  to clear the berths). A help topic or guide that describes looking up at the roof may want the
+  turned ribs.
