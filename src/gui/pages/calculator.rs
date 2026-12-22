@@ -74,7 +74,8 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
 
             // The history beside the pad; under it where there is no room for both (a phone held
             // upright), and there the pad has the whole width, as on the website.
-            ScrollArea::vertical().id_salt("calc_scroll").show(ui, |ui| {
+            let reduce_motion = state.prefs.settings.reduce_motion;
+            widgets::fling::vertical(ui, "calc_scroll", reduce_motion, ScrollArea::vertical().id_salt("calc_scroll"), |ui| {
                 let calc = &mut state.tools.calc;
                 let room = ui.available_width();
                 if room < PAD_WIDTH + HISTORY_WIDTH + theme.spacing_md * 3.0 {
