@@ -151,7 +151,8 @@ fn the_plan_wants_the_tiles_under_its_view() {
 /// every body standing in the ship with its storeys and walls (a neighbour's home by its design,
 /// drawn on its plot), and the rooms on each level with the HUD's names and their room types'
 /// colours, all from the app's own rules (ship/levels.rs, `detect_rooms`, `RoomTypeRegistry`). The
-/// web cannot read RON (the deploy copies only JSON), so the app writes it.
+/// web cannot read RON (the deploy copies only JSON), so the app writes it. A body carries no name:
+/// the plan names rooms, and a place's words are Find's (`finds::place_words`, ship_find.json).
 fn web_ship_plan() -> serde_json::Value {
     let (ship, rooms) = shipped();
     let r2 = |v: f32| ((v as f64) * 100.0).round() / 100.0;
@@ -169,10 +170,9 @@ fn web_ship_plan() -> serde_json::Value {
         serde_json::json!({ "origin": [r2(o.x), r2(o.y), r2(o.z)], "size": [r2(b.width), r2(b.height), r2(b.depth)], "storeys": storeys, "walls": walls })
     };
     let mut bodies = Vec::new();
-    for (zi, z) in ship.zones.iter().enumerate().filter(|(zi, _)| !ship.is_away_home(*zi)) {
+    for (_, z) in ship.zones.iter().enumerate().filter(|(zi, _)| !ship.is_away_home(*zi)) {
         let mut j = body_json(z.origin_vec(), &z.body);
         j["id"] = serde_json::json!(z.id);
-        j["label"] = serde_json::json!(if zi == ship.home_zone_index() { "Your home".to_string() } else { z.label.clone() });
         bodies.push(j);
     }
     let mut designs = serde_json::Map::new();
@@ -184,7 +184,7 @@ fn web_ship_plan() -> serde_json::Value {
             d.as_object_mut().unwrap().remove("origin");
             d
         });
-        bodies.push(serde_json::json!({ "id": format!("plot:{}", n.plot.id), "label": format!("A neighbour's home ({})", n.plot.id), "origin": [r2(o.x), r2(o.y), r2(o.z)], "design": n.design.kind }));
+        bodies.push(serde_json::json!({ "id": format!("plot:{}", n.plot.id), "origin": [r2(o.x), r2(o.y), r2(o.z)], "design": n.design.kind }));
     }
     let room_list: Vec<serde_json::Value> = rooms
         .iter()
