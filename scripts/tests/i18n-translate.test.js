@@ -170,6 +170,9 @@ test('a batch goes out, its answers come back, and a wrong answer is refused by 
     const write = (o) => fs.writeFileSync(path.join(dir, 'en.json'), JSON.stringify(o));
     write({ meta: { language: 'English', code: 'en' }, a: { save: 'Save', kept: 'Kept {{n}} days', two: 'One\nTwo' } });
     fs.writeFileSync(path.join(dir, 'zh.json'), JSON.stringify({ meta: { language: '简体中文', code: 'zh' } }));
+    // `check` reads the longer texts too: this language has none.
+    fs.mkdirSync(path.join(dir, 'translating'));
+    fs.writeFileSync(path.join(dir, 'translating', 'texts.json'), JSON.stringify({ texts: {} }));
     const out = path.join(dir, 'out');
     assert.strictEqual(run('batch', 'zh', '--out', out).code, 0);
     assert.strictEqual(fs.readFileSync(path.join(out, 'batch-01.en.txt'), 'utf8'), '1|a.save|Save\n2|a.kept|Kept {{n}} days\n3|a.two|One\\nTwo\n');

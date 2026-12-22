@@ -64,8 +64,6 @@ HumanityOS 是一套免费工具，用来与人交流、安排生活、学习真
 | Chromebook | 使用网站：上面的 Chrome 能运行它。在使用 Intel 或 AMD 处理器的 Chromebook 上，Linux（默认关闭，在“设置”里打开）能运行应用的页面，但 Google 不为 Linux 应用提供图形加速支持，所以 3D 世界无法运行（平台方的设计）。使用 ARM 处理器的 Chromebook：使用网站 | |
 | Xbox、PlayStation、Nintendo Switch | 没有应用：每种游戏主机都只运行其制造商通过自己的开发者计划批准的软件（平台方的规定）。网站在 Xbox 的浏览器里能不能用，还没有试过 | |
 
-2|行星影像、烘焙的树皮和衣物的纹理，作为材质纹理上传，还有远处花园的植物图片。
-
 <!-- made_from e35f8e How do you start? -->
 ## 怎样开始？
 

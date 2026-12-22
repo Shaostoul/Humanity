@@ -35,8 +35,10 @@
  *
  * WHAT `check` FAILS ON (scripts/tests/i18n-translate.test.js runs it): a translation whose English
  * is unchanged and that lost, gained or altered a {{placeholder}}, a [[term]] mark, an HTML tag or a
- * line break; an empty one; one half of a .one / .other pair; and a key English never had. A key
- * whose English changed or went away is outdated, never an error.
+ * line break; an empty one; one half of a .one / .other pair; and a key English never had. In a document,
+ * a section that lost a heading, a link, a list item or a table row, or that holds a line of an answer
+ * file (`2|...`). A key whose English changed or went away is outdated, never an error. It reads the words
+ * and the longer texts; `--texts <name>` reads only those.
  */
 'use strict';
 
@@ -246,6 +248,9 @@ function sectionProblems(en, text) {
   keep('table rows', /^(\|)/gm);
   keep('quotes', /(?:^(>) .*(?:\n|$))+/gm); // a quote, however many lines it is broken over
   if (/<!--/.test(text)) out.push('a comment mark <!--');
+  // An answer in the other form (`2|...`) after a document's section is read as part of it (issue 104).
+  const stray = /^\s*(\d+\|)/m.exec(text);
+  if (stray) out.push('a line that starts "' + stray[1] + '": the answer to another line of the batch');
   return out;
 }
 
@@ -532,11 +537,15 @@ function main() {
   }
 
   if (cmd === 'check') {
+    // The words and the longer texts, unless `--texts` names some: a check that passed over the texts
+    // and said "every translation" let a leftover line reach the site (issue 104).
+    const long = texts || textsEnglish('all');
     let n = 0;
     for (const c of code ? [code] : codes()) {
-      const bad = checkLanguage(en, loadOne(c));
+      const bad = checkLanguage(long.en, textsLoad(c, long.files)).map((b) => 'data/i18n/' + c + '/' + b.key + ': ' + b.why);
+      if (!texts) bad.push(...checkLanguage(en, load(c)).map((b) => 'data/i18n/' + c + '.json ' + b.key + ': ' + b.why));
       n += bad.length;
-      for (const b of bad) console.log('data/i18n/' + c + (texts ? '/' : '.json ') + b.key + ': ' + b.why);
+      for (const line of bad) console.log(line);
     }
     console.log(n ? 'FAILED: ' + n + ' broken line(s)' : 'every translation keeps its placeholders, marks, tags, line breaks and pairs');
     return n ? 1 : 0;
