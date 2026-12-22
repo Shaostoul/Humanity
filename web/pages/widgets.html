@@ -29,8 +29,9 @@
     #wg .hos-card h2 { font-size: var(--text-base); color: var(--text); margin: 0 0 var(--space-xs); }
     #wg .hos-card .why { color: var(--text-muted); font-size: var(--text-sm); margin: 0 0 var(--space-sm); }
     .wg-row { display: flex; flex-wrap: wrap; gap: var(--space-md); align-items: center; }
-    .wg-note { color: var(--text-muted); font-size: 0.75rem; margin-top: var(--space-md); min-height: 1.1em; }
-    .wg-note.ok { color: var(--success, #3a6); }
+    .wg-note { color: var(--text-muted); font-size: var(--text-sm); }
+    .wg-note:not(:empty) { margin-top: var(--space-sm); }
+    .wg-note.ok { color: var(--success); }
 
     /* The buttons and the toggle are the shared ones (theme.css .hos-button, .hos-toggle and
        .hos-check, 2026-12-19), the app's own looks; the page keeps only its layout. */
@@ -43,40 +44,36 @@
     /* The inline hold gate is the shared press-and-hold row (theme.css .hos-hold), the app's
        hold_to_confirm_button. */
 
+    /* The earlier idea of a button whose border says its state (the Ops page's until 2026-12-21). */
+    .wg-state { position: relative; display: inline-grid; place-items: center; min-width: 100px; min-height: 40px; box-sizing: border-box; padding: 0 var(--space-md); border: 1px solid var(--success); border-radius: var(--radius); background: var(--bg-card); color: var(--text); font: inherit; }
+    button.wg-state { cursor: pointer; }
+    button.wg-state:hover { border-color: var(--info); }
+    .wg-state.running { border-color: transparent; animation: channeling 2s linear infinite; }
+    .wg-state.pressed, button.wg-state:active { border: 5px solid var(--danger); }
+    .wg-state.locked { border: 2px solid var(--border); color: var(--text-muted); }
+    .wg-state.waiting { border: 7px solid color-mix(in srgb, var(--info) 55%, var(--danger)); }
+    #wg-states .wg-row + .wg-row { margin-top: var(--space-sm); }
+
     /* Cistercian numeral widget. */
     .cis-svg { background: var(--bg-card); border-radius: var(--radius); padding: 6px; }
     .cis-svg line { stroke: var(--accent); stroke-width: 5; stroke-linecap: round; }
     .cis-svg line.stave { stroke: var(--text); }
-    .cis-controls-row { display: flex; flex-wrap: wrap; gap: var(--space-md); align-items: center; }
-    .cis-controls-row label { font-size: 0.85rem; color: var(--text); display: inline-flex; align-items: center; gap: 8px; }
-    .cis-controls-row input[type=number] {
-      width: 140px; background: var(--bg-input); border: 1px solid var(--border);
-      color: var(--text); border-radius: var(--radius); padding: 6px 8px; font-size: 1rem;
-    }
-    .cis-controls-row input[type=range] { flex: 1; min-width: 160px; accent-color: var(--accent); }
-    .cis-toggles { display: flex; flex-wrap: wrap; gap: var(--space-lg); margin-top: var(--space-md); }
-    .cis-toggles label { font-size: 0.75rem; color: var(--text-muted); display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
-    .cis-main { display: flex; flex-wrap: wrap; gap: var(--space-xl); align-items: center; margin-top: var(--space-lg); }
+    #cis-input { width: 160px; }
+    #cis-range { flex: 1; min-width: 160px; }
+    .cis-main { display: flex; flex-wrap: wrap; gap: var(--space-md); align-items: center; margin-top: var(--space-sm); }
     .cis-glyphs { display: flex; gap: var(--space-md); align-items: flex-end; flex-wrap: wrap; }
-    .cis-glyph { display: flex; flex-direction: column; align-items: center; gap: 4px; }
-    .cis-glyph .place { font-size: 0.6rem; color: var(--text-muted); font-variant-numeric: tabular-nums; }
-    .cis-readouts { display: flex; flex-direction: column; gap: var(--space-sm); min-width: 200px; }
-    .cis-read { font-size: 0.85rem; color: var(--text-muted); }
-    .cis-read b { color: var(--text); font-variant-numeric: tabular-nums; word-break: break-all; }
-    .cis-read.dec b { font-size: 1.5rem; }
-    .cis-parts { display: flex; gap: var(--space-md); flex-wrap: wrap; }
-    .cis-part { font-size: 0.72rem; color: var(--text-muted); }
-    .cis-part b { color: var(--text); font-variant-numeric: tabular-nums; }
-    .cis-legend { display: flex; flex-wrap: wrap; gap: var(--space-md); margin-top: var(--space-lg);
-      border-top: 1px solid var(--border); padding-top: var(--space-md); }
-    .cis-key { display: flex; flex-direction: column; align-items: center; gap: 2px; }
-    .cis-key .d { font-size: 0.7rem; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+    .cis-glyph { display: grid; justify-items: center; gap: 4px; }
+    .cis-glyph .place, .cis-key .d { color: var(--text-muted); font-size: var(--text-xs); }
+    .cis-readouts { min-width: 0; color: var(--text-muted); font-size: var(--text-sm); overflow-wrap: anywhere; }
+    .cis-dec { color: var(--text); font-size: var(--text-xl); }
+    .cis-legend { display: flex; flex-wrap: wrap; gap: var(--space-md); margin-top: var(--space-sm); padding-top: var(--space-sm); border-top: 1px solid var(--border); }
+    .cis-key { display: grid; justify-items: center; gap: 2px; }
 
     /* Effect demos (channeling + badge pulse keyframes come from shell.js). */
     .wg-fx {
       width: 96px; height: 44px; border-radius: var(--radius);
       background: var(--bg-card); display: flex; align-items: center; justify-content: center;
-      color: var(--text-muted); font-size: 0.72rem;
+      color: var(--text-muted); font-size: var(--text-sm);
     }
     .wg-fx.channeling { animation: channeling 3s linear infinite; }
     .wg-badge {
@@ -91,33 +88,33 @@
 <body>
   <div id="wg" class="hos-page">
     <div>
-      <h1>Widget Playground</h1>
-      <p class="lead">A sandbox for the interface's building blocks - the ones the real app uses, and experimental ones we're trying out. <strong>Everything here is inert</strong> - nothing you click, hold, or toggle triggers a real action, so it's a safe place to test that the effects work, prototype new widgets, and learn how each one behaves and why.</p>
+      <h1 data-i18n="nav.widgets">Widget Playground</h1>
+      <p class="lead" data-i18n="settings.widgets.bench_note">Everything below is INERT - click, toggle and hold anything to watch the effect. Nothing here triggers a real action.</p>
     </div>
 
     <div class="hos-card">
-      <h2>Press-and-hold confirm</h2>
-      <p class="why">Actions you can't take back - erasing your server mailbox, disbanding a group, deleting all your data - are guarded by a press-and-HOLD instead of a single click. A stray tap does nothing; you have to hold until the meter fills. Releasing early cancels. This is the one thing that turns a fat-fingered misclick from a disaster into a non-event.</p>
+      <h2 data-i18n="settings.widgets.bench_hold">Press-and-hold confirm</h2>
+      <p class="why" data-i18n="settings.widgets.bench_hold_note">The gate on destructive actions. Hold to the end to fire; release early to cancel.</p>
       <div class="wg-row">
-        <button class="hos-button danger" id="wg-modal-3">Hold-confirm dialog (3s)</button>
-        <button class="hos-button danger" id="wg-modal-5">Hold-confirm dialog (5s)</button>
-        <div class="hos-hold" id="wg-inline"><span class="hold-ring" aria-hidden="true"></span><span>Hold me (3s)</span></div>
+        <button type="button" class="hos-button danger" id="wg-modal-3" data-i18n="widgets_page.hold_dialog_3" data-i18n-tip="widgets_page.hold_dialog_hint" data-tip-desc="Opens the window that asks you to press and hold. Nothing else happens.">Hold-to-confirm window (3s)</button>
+        <button type="button" class="hos-button danger" id="wg-modal-5" data-i18n="widgets_page.hold_dialog_5" data-i18n-tip="widgets_page.hold_dialog_hint" data-tip-desc="Opens the window that asks you to press and hold. Nothing else happens.">Hold-to-confirm window (5s)</button>
+        <div class="hos-hold" id="wg-inline" data-i18n-tip="settings.widgets.bench_hold_tooltip" data-tip-desc="Demo only - completing this fires nothing."><span class="hold-ring" aria-hidden="true"></span><span data-i18n="widgets_page.hold_row">Hold me (3s)</span></div>
       </div>
-      <div class="wg-note" id="wg-hold-note">Try the buttons or the inline control. Nothing real happens.</div>
+      <div class="wg-note" id="wg-hold-note" role="status"></div>
     </div>
 
     <div class="hos-card">
-      <h2>Channeling (RGB) border</h2>
-      <p class="why">The cycling rainbow border marks something that is live or active - the current nav tab, or the Download button when a new version is ready. It's decorative signal, not noise: it only appears on the one thing that's "on". It also respects accessibility: turning on Reduce Motion / No RGB in Settings holds it to a steady colour.</p>
+      <h2 data-i18n="settings.widgets.bench_channeling">Channeling animation</h2>
+      <p class="why" data-i18n="settings.widgets.bench_channeling_note">The cycling border on active/attacking things. Reflects your Animations setting (Settings &gt; Animations).</p>
       <div class="wg-row">
-        <div class="wg-fx channeling">active</div>
-        <div class="wg-fx">inactive</div>
+        <div class="wg-fx channeling" data-i18n="settings.widgets.bench_attack">attack</div>
+        <div class="wg-fx" data-i18n="settings.widgets.bench_idle">idle</div>
       </div>
     </div>
 
     <div class="hos-card">
-      <h2>Attention badge</h2>
-      <p class="why">A gently pulsing badge draws the eye to something new without stealing focus - an unread count, or an available update. The pulse is slow on purpose; a fast flash would be stressful and hurt accessibility.</p>
+      <h2 data-i18n="widgets_page.badge">Attention badge</h2>
+      <p class="why" data-i18n="widgets_page.badge_why">A slowly pulsing badge for something new, such as messages you have not read. It is slow on purpose: a fast flash is stressful.</p>
       <div class="wg-row">
         <span class="wg-badge">3</span>
         <span class="wg-badge">!</span>
@@ -125,13 +122,12 @@
     </div>
 
     <div class="hos-card">
-      <h2>Buttons</h2>
-      <p class="why">The button roles used across the app: a primary/accent action, a neutral action, a quiet ghost action, and a danger action for destructive things (which, when they're truly irreversible, also get the hold gate above).</p>
+      <h2 data-i18n="settings.widgets.bench_buttons">Buttons</h2>
       <div class="wg-row">
-        <button type="button" class="hos-button primary" data-i18n="settings.widgets.bench_primary" data-i18n-tip="widgets_page.button_hint" data-tip-desc="A sample button. Pressing it does nothing.">Primary</button>
-        <button type="button" class="hos-button secondary" data-i18n="settings.widgets.bench_secondary" data-i18n-tip="widgets_page.button_hint" data-tip-desc="A sample button. Pressing it does nothing.">Secondary</button>
-        <button type="button" class="hos-button ghost" data-i18n="settings.widgets.bench_ghost" data-i18n-tip="widgets_page.button_hint" data-tip-desc="A sample button. Pressing it does nothing.">Ghost</button>
-        <button type="button" class="hos-button danger" data-i18n="settings.widgets.bench_danger" data-i18n-tip="widgets_page.button_hint" data-tip-desc="A sample button. Pressing it does nothing.">Danger</button>
+        <button type="button" class="hos-button primary" data-i18n="settings.widgets.bench_primary" data-i18n-tip="settings.widgets.bench_primary_hint" data-tip-desc="A sample of the button for the main action on a page. Pressing it does nothing.">Primary</button>
+        <button type="button" class="hos-button secondary" data-i18n="settings.widgets.bench_secondary" data-i18n-tip="settings.widgets.bench_secondary_hint" data-tip-desc="A sample of the everyday button. Pressing it does nothing.">Secondary</button>
+        <button type="button" class="hos-button ghost" data-i18n="settings.widgets.bench_ghost" data-i18n-tip="settings.widgets.bench_ghost_hint" data-tip-desc="A sample of the quiet button, for small side actions. Pressing it does nothing.">Ghost</button>
+        <button type="button" class="hos-button danger" data-i18n="settings.widgets.bench_danger" data-i18n-tip="settings.widgets.bench_danger_hint" data-tip-desc="A sample of the red button that warns of an action that cannot be undone. Pressing it does nothing.">Danger</button>
       </div>
     </div>
 
@@ -219,26 +215,44 @@
       </div>
     </div>
 
-    <div class="hos-card">
-      <h2>Cistercian numerals (experimental)</h2>
-      <p class="why">A medieval monk's shorthand: one glyph encodes 0 to 9999 on a single vertical stave, one digit per corner (units top-right, tens top-left, hundreds bottom-right, thousands bottom-left; 0 draws nothing). We push it further here: past 9999 it chains glyphs in base-10000, so any number fits. The idea is learning by comparison, the same number shown at once as the glyph(s), as the decimal you already read, and in binary, with a key to all nine symbols. Drag the slider or type a number and watch them rebuild together.</p>
-
-      <div class="cis-controls-row">
-        <label for="cis-input">Number: <input type="number" id="cis-input" min="0" value="1988"></label>
-        <input type="range" id="cis-range" min="0" max="9999" value="1988" aria-label="Number 0 to 9999">
+    <div class="hos-card" id="wg-states">
+      <h2 data-i18n="widgets_page.states_title">Button states, an earlier idea</h2>
+      <p class="why" data-i18n="widgets_page.states_why">A button that shows what it is doing by its border alone. The app does not use it; it stays here to try.</p>
+      <div class="wg-row">
+        <span class="wg-state ready" data-i18n="widgets_page.state_ready">Ready</span>
+        <span class="wg-state running" data-i18n="widgets_page.state_running">Running</span>
+        <span class="wg-state pressed" data-i18n="widgets_page.state_pressed">Pressed</span>
+        <span class="wg-state locked" data-i18n="widgets_page.state_locked">Locked</span>
+        <span class="wg-state waiting" data-i18n="widgets_page.state_waiting">Waiting</span>
       </div>
-      <div class="cis-toggles">
-        <label><input type="checkbox" id="cis-t-dec" checked> Show decimal</label>
-        <label><input type="checkbox" id="cis-t-bin" checked> Show binary</label>
-        <label><input type="checkbox" id="cis-t-key" checked> Show symbol key (0-9)</label>
+      <div class="wg-row">
+        <button type="button" class="wg-state ready" id="wg-step" data-i18n="widgets_page.state_step" data-i18n-tip="widgets_page.state_step_hint" data-tip-desc="Shows the next state on this button: ready, running, pressed, waiting, then ready again.">Next state</button>
+        <button type="button" class="wg-state ready" id="wg-wait" data-i18n="widgets_page.state_wait" data-i18n-tip="widgets_page.state_wait_hint" data-tip-desc="Starts a five second wait, counted on the button.">Wait 5 seconds</button>
+        <button type="button" class="wg-state ready" id="wg-run" data-i18n="widgets_page.state_run" data-i18n-tip="widgets_page.state_run_hint" data-tip-desc="Starts or stops the moving border.">Run or stop</button>
+      </div>
+    </div>
+
+    <div class="hos-card">
+      <h2 data-i18n="settings.widgets.cistercian">Cistercian numerals (experimental)</h2>
+      <p class="why" data-i18n="settings.widgets.cistercian_note">One glyph = a number 0-9999 (a digit in each corner: units top-right, tens top-left, hundreds bottom-right, thousands bottom-left). Bigger numbers chain in base-10000. Shown beside decimal and binary, with a 0-9 key. Retheme in Appearance to recolour it live.</p>
+
+      <div class="wg-row">
+        <label for="cis-input" data-i18n="settings.widgets.cistercian_number">Number:</label>
+        <input type="number" class="hos-text" id="cis-input" min="0" value="1988" data-i18n-tip="widgets_page.cis_number_hint" data-tip-desc="The number to draw. Type one, or drag the slider beside it.">
+        <input type="range" class="hos-slider" id="cis-range" min="0" max="9999" value="1988" data-i18n-aria-label="settings.widgets.cistercian_number" aria-label="Number:" data-i18n-tip="settings.widgets.slider_hint" data-tip-desc="Drag to change this size. The Live Preview shows the change at once; Save Theme keeps it.">
+      </div>
+      <div class="wg-row">
+        <label class="hos-toggle"><span data-i18n="settings.widgets.cistercian_decimal">Decimal</span><input type="checkbox" class="hos-check" id="cis-t-dec" checked data-i18n-tip="settings.widgets.cistercian_decimal_hint" data-tip-desc="Also writes the number in ordinary digits."></label>
+        <label class="hos-toggle"><span data-i18n="settings.widgets.cistercian_binary">Binary</span><input type="checkbox" class="hos-check" id="cis-t-bin" checked data-i18n-tip="settings.widgets.cistercian_binary_hint" data-tip-desc="Also writes the number in binary, the ones and zeros a computer counts in."></label>
+        <label class="hos-toggle"><span data-i18n="settings.widgets.cistercian_key">Key 0-9</span><input type="checkbox" class="hos-check" id="cis-t-key" checked data-i18n-tip="settings.widgets.cistercian_key_hint" data-tip-desc="Shows how each digit from 0 to 9 is drawn, as a key to read the glyphs."></label>
       </div>
 
       <div class="cis-main">
         <div class="cis-glyphs" id="cis-glyphs"></div>
         <div class="cis-readouts">
-          <div class="cis-read dec" id="cis-dec"></div>
-          <div class="cis-read" id="cis-bin"></div>
-          <div class="cis-parts" id="cis-parts"></div>
+          <div class="cis-dec" id="cis-dec"></div>
+          <div id="cis-bin"></div>
+          <div id="cis-parts"></div>
         </div>
       </div>
 
@@ -247,14 +261,17 @@
   </div>
 
   <script src="/shared/events.js?v=1"></script>
+  <!-- The words by key, before the page's own scripts, which ask for them (BUG-586). -->
+  <script src="/shared/i18n-en.js"></script>
+  <script src="/shared/i18n.js"></script>
   <script src="/shared/icons.js"></script>
   <script src="/shared/shell.js" data-active="dev"></script>
   <script src="/shared/defaults.js"></script>
   <script src="/shared/settings.js"></script>
-  <script src="/shared/eli5.js"></script>
   <script src="/shared/hold-confirm.js?v=1"></script>
   <script src="/shared/widgets.js?v=1"></script>
   <script src="/pages/widgets-hold-demo.js"></script>
+  <script src="/pages/widgets-states.js"></script>
   <script src="/pages/widgets-cistercian.js"></script>
 </body>
 </html>

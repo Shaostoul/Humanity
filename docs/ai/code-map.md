@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-2140 Rust files (1,015,209 lines) under `src/` and `crates/*/src/`; 229 JavaScript files (132,707 lines) under `web/`.
+2140 Rust files (1,015,209 lines) under `src/` and `crates/*/src/`; 229 JavaScript files (132,732 lines) under `web/`.
 
 ## Folders
 
@@ -2256,8 +2256,7 @@
 - `notes-app.js` (723): ══════════════════════════════════════════════ Main items: switchTab, aesEncrypt, aesDecrypt, saveNotes, showStoreProblem, uid, getNote, whenChanged (+37 more).
 - `onboarding-app.js` (195): Moved out of web/pages/onboarding.html (2026-11-20) so the site's Content-Security-Policy can refuse
 - `onboarding-icons.js` (7): Moved out of web/pages/onboarding.html (2026-11-20) so the site's Content-Security-Policy can refuse
-- `ops-admin-map.js` (52): Moved out of web/pages/ops.html (2026-11-20) so the site's Content-Security-Policy can refuse Main items: esc.
-- `ops-app.js` (89): Moved out of web/pages/ops.html (2026-11-20) so the site's Content-Security-Policy can refuse Main items: testBtnClick, cycleState, toggleChannel, startCooldown.
+- `ops-app.js` (96): The website's Ops (/ops, docs/design/dev-pages.md section 2.5): what this server and this browser Main items: el, read, runningFor, drawFacts, ask, fold.
 - `orgs-app.js` (591): Organisations on the website (rung 1, 2026-11-14, docs/design/organisations.md): the mirror of Main items: deps, el, btn, field, check, textInput, say, when (+21 more).
 - `people-app.js` (476): The People page (web/pages/people.html, 2026-12-19), the desktop's People page mirrored Main items: directoryUrl, countTiles, roleKey, joinedDay, dayWords, hexBytes, contributionsNewestFirst, contributionLines (+8 more).
 - `privacy-app.js` (46): The website's privacy page (/privacy, 2026-11-07, docs/design/privacy-notice.md). Main items: failed.
@@ -2277,8 +2276,9 @@
 - `wallet-qrcode-loader.js` (10): Moved out of web/pages/wallet.html (2026-11-20) so the site's Content-Security-Policy can refuse
 - `watch-app.js` (155): Moved out of web/pages/watch.html (2026-11-20) so the site's Content-Security-Policy can refuse
 - `websites-app.js` (292): Moved out of web/pages/websites.html (2026-11-20) so the site's Content-Security-Policy can refuse Main items: stringColor, iconLetter, embedLabel, loadSites, fillCategorySelect, loadUserBookmarks, saveUserBookmarks, getAllSites (+12 more).
-- `widgets-cistercian.js` (140): Moved out of web/pages/widgets.html (2026-11-20) so the site's Content-Security-Policy can refuse
-- `widgets-hold-demo.js` (28): Moved out of web/pages/widgets.html (2026-11-20) so the site's Content-Security-Policy can refuse
+- `widgets-cistercian.js` (137): Moved out of web/pages/widgets.html (2026-11-20) so the site's Content-Security-Policy can refuse
+- `widgets-hold-demo.js` (21): The Widget Playground's press-and-hold samples (/widgets): each fires a line of words and nothing Main items: say, fired.
+- `widgets-states.js` (23): The Widget Playground's "Button states, an earlier idea" (/widgets): a button whose border alone says Main items: now, become.
 - `your-home-app.js` (56): THE WEBSITE'S YOUR HOME PAGE: an example of the desktop app's Your home page (2026-12-20, the second Main items: sectionsOf, heading.
 
 ## web/shared/
@@ -2316,7 +2316,7 @@
 - `hold-confirm.js` (168): hold-confirm.js, press-and-HOLD confirmation for destructive actions. Main items: holdToConfirm, holdConfirm, injectStyle.
 - `how-it-works.js` (144): ── how-it-works.js ─────────────────────────────────────────────────────── Main items: readOpen, writeOpen, createFold.
 - `how-to-logic.js` (523): How-to rules, shared by the website's How-to page (web/pages/how-to-app.js) and the build Main items: rank, isGrave, inShort, visibleSteps, shown, isDone, currentStep, position (+34 more).
-- `i18n-en.js` (17464): GENERATED from data/i18n/en.json by scripts/gen-i18n.js. Do not edit by hand:
+- `i18n-en.js` (17521): GENERATED from data/i18n/en.json by scripts/gen-i18n.js. Do not edit by hand:
 - `i18n.js` (372): HumanityOS words, by key, from /data/i18n/{lang}.json (the ELI5 mandate, Main items: resolve, segments, plain, fillVars, lookup, fetchLang, matchLanguage, storedLanguage (+6 more).
 - `icons.js` (173): HumanityOS Shared Icon System
 - `kept-files.js` (364): ── kept-files.js ───────────────────────────────────────────────────────── Main items: cryptoOf, mbWords, sizeWords, capMb, capBytes, setCapMb, req, openDb (+15 more).

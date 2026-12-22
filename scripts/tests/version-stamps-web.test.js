@@ -32,12 +32,12 @@ function cargoVersion() {
 }
 
 // The shapes the bump writes (scripts/bump-version.js): a release link, the download page's
-// fallback version, the Ops page's version line, the shell's update check, the Settings footer.
+// fallback version, the shell's update check (which the Ops page reads since 2026-12-21), the Settings
+// footer.
 const STAMPS = [
   /releases\/tag\/v(\d+\.\d+\.\d+)/g,
   /GitHub Releases · v(\d+\.\d+\.\d+)/g,
   /__HOS_APP_VERSION\s*\|\|\s*'(\d+\.\d+\.\d+)'/g,
-  /\('debug-version'\)\.textContent\s*=\s*'v(\d+\.\d+\.\d+)'/g,
   /CURRENT_VERSION\s*=\s*'(\d+\.\d+\.\d+)'/g,
   /HumanityOS, v(\d+\.\d+\.\d+)/g,
 ];

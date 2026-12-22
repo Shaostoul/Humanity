@@ -27,6 +27,14 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-21, "The website's Ops and Widget Playground look like the app's" (web-native-parity.md rung 4)
+
+What a person sees on united-humanity.us/ops: this server and this browser with Copy, the admin map, the
+developers' commands. The sample buttons and the colour reference are gone from it; the button samples are
+on /widgets. The two help topics are updated.
+
+Check: guides that send people to Ops for a version or a connection check: grep "/ops" in `docs/`.
+
 ### 2026-12-21, "The website's Bugs looks like the app's" (web-native-parity.md rung 4)
 
 What a person sees on united-humanity.us/bugs: the app's page. One description box in place of four (what

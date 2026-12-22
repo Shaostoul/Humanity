@@ -10307,3 +10307,10 @@ he noticed the "2+ hour task".
 - **Cause**: `web/pages/bugs-app.js` read the version from page parts that have not held one since the footer changed (`.site-footer .version`), and the name and key from `localStorage` names nothing writes (`displayName`, `publicKeyHex`) or from Chat's own `myIdentity`, which this page never had. Steps, expected and actual were stored (`src/relay/api.rs`) and drawn by neither app.
 - **Fix**: the version is the site's own (`__HOS_WEB_VERSION`), the key is the one Chat keeps here (`getPqIdentity`), the name the one the person goes by (`humanity_name`). The three boxes went; the description asks for all of it. No report had been lost: this server held none on 2026-12-21.
 - **Held by**: `scripts/tests/bugs-look-web.test.js`, "a report carries the version, the name and the key, and never the recovery phrase", seen red with each of the two put back as it was.
+
+## BUG-641: the website's Ops page always said "0 online", and offered commands that were gone (FIXED 2026-12-21, found 2026-12-21)
+
+- **Found by**: the four-corners lane, moving the page into the app's look (web-native-parity.md rung 4).
+- **Cause**: `web/pages/ops-app.js` read `online_users` from `/api/stats`, which answers `connected_peers` (`src/relay/api.rs`). Its typed list of commands kept `just build`, `just dev-desktop` and `just build-desktop` after the justfile lost them, and a path in a folder only the old Tauri app had.
+- **Fix**: the right field; the commands are `data/admin/dev_commands.json`, without `just db` and `just sql`, which open the live server's database (never done since 2026-11-22). The Widget Playground's numerals also drew 0 for a number past 2147483647 (`n | 0`); they draw it now.
+- **Held by**: `scripts/tests/ops-look-web.test.js`, each part seen red.

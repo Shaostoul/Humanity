@@ -561,6 +561,14 @@ here and built in rungs, each checked side by side before the next: the app's sn
      the website's own: a vote on each report, choices that narrow the list, the link to GitHub. The app
      could take the first two. Tests: `scripts/tests/bugs-look-web.test.js`, four: one seen red on main at
      b14c3e8c8, three with the page's rule for each taken out.
+   - **Ops and the Widget Playground, 2026-12-21.** Only the website has Ops; its admin map is the app's
+     (`server_settings.rs` `draw_admin_map`), now in the app's words, as rows that open. The commands it
+     lists are a data file held to the justfile: three it listed were gone, and two opened the live
+     server's database, which is never done. It says how many are online (it said 0 whatever the server
+     answered, BUG-641). Its sample buttons went to the Widget Playground, which says the words of the
+     app's Settings > Widgets test bench. The version is the shell's, so a release stamps one file less.
+     Tests: `scripts/tests/ops-look-web.test.js`, five: one seen red on main at b14c3e8c8, four with the
+     rule for each taken out.
 
 **How each rung is checked:** the node tests of the website's mirrors (`just rig-tests`), the app's
 lib tests and snapshots, and side-by-side screenshots at 2560 x 1440 and 412 x 915. Auto mode refused

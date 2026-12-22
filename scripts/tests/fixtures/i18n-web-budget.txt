@@ -2,7 +2,7 @@
 # writes into the page instead of asking data/i18n/en.json by key. Checked by
 # scripts/tests/i18n-web.test.js (its header says how to lower these). The numbers only
 # go DOWN; a file not listed has a budget of zero.
-# Total: 3059
+# Total: 2909
 65 web/chat/app.js
 20 web/chat/chat-dms.js
 8 web/chat/chat-fleet.js
@@ -49,9 +49,6 @@
 49 web/pages/maps-app.js
 1 web/pages/maps.html
 45 web/pages/onboarding.html
-4 web/pages/ops-admin-map.js
-6 web/pages/ops-app.js
-109 web/pages/ops.html
 11 web/pages/profile-app.js
 34 web/pages/recovery-app.js
 40 web/pages/recovery.html
@@ -65,8 +62,7 @@
 7 web/pages/wallet-guide.html
 7 web/pages/websites-app.js
 18 web/pages/websites.html
-7 web/pages/widgets-cistercian.js
-25 web/pages/widgets.html
+1 web/pages/widgets-cistercian.js
 2 web/shared/file-risk.js
 12 web/shared/hold-confirm.js
 1 web/shared/how-to-logic.js
