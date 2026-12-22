@@ -5,7 +5,7 @@
 # Controls without a hint: 400 of 2571
 15 page apps
 28 page cloud_dev
-4 page fleet_ledger
+3 page fleet_ledger
 3 page game_admin
 8 page host_node
 8 page household
@@ -24,7 +24,7 @@
 30 page studio
 13 page testing
 18 page title
-5 page vendor
+3 page vendor
 4 page watch
 14 page weather_panel
 5 page websites

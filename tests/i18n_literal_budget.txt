@@ -11,7 +11,7 @@
 5 src/gui/pages/apps/library.rs
 40 src/gui/pages/cloud_dev.rs
 1 src/gui/pages/dev_agents/read.rs
-31 src/gui/pages/fleet_ledger.rs
+29 src/gui/pages/fleet_ledger.rs
 20 src/gui/pages/game_admin.rs
 1 src/gui/pages/herd.rs
 5 src/gui/pages/homes.rs
@@ -40,7 +40,7 @@
 103 src/gui/pages/studio.rs
 24 src/gui/pages/testing.rs
 44 src/gui/pages/title.rs
-13 src/gui/pages/vendor.rs
+8 src/gui/pages/vendor.rs
 15 src/gui/pages/watch.rs
 30 src/gui/pages/weather_panel.rs
 9 src/gui/pages/websites.rs

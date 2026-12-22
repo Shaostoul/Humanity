@@ -43,7 +43,7 @@ pub(super) fn machines(ui: &mut Ui, theme: &Theme, state: &GuiState, view: &Home
         } else if let Some(recipe) = home_acts::recipe_control(ui, theme, &salt, &m.recipe, &options) {
             sends.push(Act::Makes { machines: fold(), recipe, keep: m.keep });
         }
-        if let Some(keep) = home_acts::keep_control(ui, theme, &salt, m.keep) {
+        if let Some(keep) = home_acts::keep_control(ui, theme, &salt, &home_acts::made_by(state, &m.recipe), m.keep) {
             sends.push(Act::Makes { machines: fold(), recipe: m.recipe.clone(), keep });
         }
     }

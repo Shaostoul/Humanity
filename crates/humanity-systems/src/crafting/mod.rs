@@ -3211,7 +3211,7 @@ mod vehicle_factory_tests {
         let data = factory_data();
         let mut world = hecs::World::new();
         let mut inv = Inventory::new(16);
-        rover_materials(&mut inv);
+        rover_materials(&data, &mut inv);
         // assemble_rover requires mechanics level 2 (gating starts at 2).
         let mut skills = crate::skills::PlayerSkills::new();
         skills.skills.insert(

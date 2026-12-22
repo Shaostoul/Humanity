@@ -7875,6 +7875,9 @@ window.HOS_I18N_EN = {
     "loading": "Loading the outline...",
     "load_error": "Could not load the outline data ({{error}}). It ships with the app and site as data/home_outline.json."
   },
+  "widgets": {
+    "amount_hint": "How much. Drag sideways to change it, or click it and type: a number of things, or for a material a weight such as 500 g, 3.5 kg or 2 t."
+  },
   "widgets_page": {
     "badge_done": "Done",
     "badge_info": "Note",
@@ -16199,6 +16202,9 @@ window.HOS_I18N_EN = {
     "equipment": "Equipment",
     "places": "You and your places",
     "backpack": "Backpack",
+    "fleet_give_of": "of {{amount}}",
+    "fleet_values_each": "The fleet values {{item}} at {{price}} each: {{total}} for {{amount}}.",
+    "fleet_values_kg": "The fleet values {{item}} at {{price}} a kilogram: {{total}} for {{amount}}.",
     "garden": "Garden",
     "mining": "Mining",
     "stock_fleet_has": "The fleet has",

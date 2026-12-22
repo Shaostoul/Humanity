@@ -5,6 +5,8 @@
 
 use humanity_core::amount;
 
+use super::hint::Hint;
+
 /// A draggable, typeable amount of `item_id` between one and `max` (one gram, for a material).
 pub fn amount_field(ui: &mut egui::Ui, item_id: &str, n: &mut u32, max: u32) -> egui::Response {
     let max = max.max(1);
@@ -19,4 +21,5 @@ pub fn amount_field(ui: &mut egui::Ui, item_id: &str, n: &mut u32, max: u32) -> 
             .custom_formatter(move |v, _| amount::exact(&shown, v.max(0.0) as u32))
             .custom_parser(move |s| amount::parse(&typed, s).map(f64::from)),
     )
+    .hint("widgets.amount_hint")
 }

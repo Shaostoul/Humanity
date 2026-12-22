@@ -727,18 +727,19 @@ fn draw_actions(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         });
         let picked_id = state.homes.fleet.give_item.clone();
         widgets::amount_field(ui, &picked_id, &mut state.homes.fleet.give_qty, free);
-        ui.label(RichText::new(format!("of {}", humanity_core::amount::amount(&picked_id, free))).color(theme.text_secondary()));
+        ui.label(RichText::new(tf("inventory.fleet_give_of", &[("amount", &humanity_core::amount::amount(&picked_id, free))])).color(theme.text_secondary()));
     });
     widgets::body_hint(ui, theme, &{
         // A material is valued by the kilogram, everything else each.
         let unit = humanity_core::amount::price_unit(&picked.0);
-        format!(
-            "The fleet values {} at {} {}: {} for {}.",
-            picked.1,
-            credits(picked.2 * f64::from(unit)),
-            if unit == 1 { "each" } else { "a kilogram" },
-            credits(picked.2 * f64::from(state.homes.fleet.give_qty)),
-            humanity_core::amount::amount(&picked.0, state.homes.fleet.give_qty)
+        tf(
+            if unit == 1 { "inventory.fleet_values_each" } else { "inventory.fleet_values_kg" },
+            &[
+                ("item", &picked.1),
+                ("price", &credits(picked.2 * f64::from(unit))),
+                ("total", &credits(picked.2 * f64::from(state.homes.fleet.give_qty))),
+                ("amount", &humanity_core::amount::amount(&picked.0, state.homes.fleet.give_qty)),
+            ],
         )
     });
     if state.player.creative_mode {
