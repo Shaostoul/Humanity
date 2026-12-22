@@ -1,5 +1,5 @@
-// The website's Find and Directions aboard (Maps increment 4, rung 1; web/shared/ship-find.js)
-// give the app's answers: the walks, their legs and what a search lists are the ones the app
+// The website's Find and Directions aboard (Maps increment 4, rungs 1 and 2; web/shared/ship-find.js)
+// give the app's answers: the ways, their legs in words and what a search lists are the ones the app
 // worked out on the same ship and wrote into data/maps/ship_find.json (`checks`, by
 // src/gui/pages/maps/search_tests.rs `web_ship_find`), and the words read as the app's do.
 //
@@ -13,6 +13,7 @@
 // - kilometres as `(m / 1000).toFixed(1)`: "a half up, though 1.15 is a hair under it in floating
 //   point", '1.1 km' where '1.2 km' was expected; and a result without its place: "a machine says
 //   where it stands", 'Machine' where 'Machine, The Commons' was expected.
+// SEEN_RED_WEB
 
 const { test } = require('node:test');
 const assert = require('node:assert');
@@ -37,18 +38,40 @@ const byId = (id) => {
   return f;
 };
 
-test('every walk the app worked out is the walk the website finds, leg by leg', () => {
-  assert.ok(sf.checks.routes.length >= 5, 'the app wrote its walks');
+/** A leg's words with their number taken out, and the number: the file's metres are rounded to a
+ *  centimetre an edge, so a sum may read a metre away from the app's. */
+const parts = (words) => {
+  const m = words.match(/^(.*?)([\d.]+) (m|km|s)$/);
+  assert.ok(m, `a leg ends in its metres or its seconds: ${words}`);
+  return [m[1] + m[3], Number(m[2])];
+};
+
+test('every way the app worked out is the way the website finds, leg by leg, in the same words', () => {
+  assert.ok(sf.checks.routes.length >= 8, 'the app wrote its ways');
   for (const c of sf.checks.routes) {
     const way = F.directions(sf, byId(c.from), byId(c.to));
-    assert.ok(!way.not, `${c.from} to ${c.to}: ${way.not}`);
-    assert.ok(Math.abs(way.length_m - c.length_m) < 0.1, `${c.from} to ${c.to}: ${way.length_m} m, the app's ${c.length_m} m`);
-    const legs = way.legs.map(([p, m]) => [sf.places[p].id, Math.round(m * 10) / 10]);
-    const want = c.legs.map(([p, m]) => [p, Math.round(m * 10) / 10]);
-    assert.deepStrictEqual(legs.map((l) => l[0]), want.map((l) => l[0]), `${c.to}'s places`);
-    legs.forEach((l, i) => assert.ok(Math.abs(l[1] - want[i][1]) < 0.15, `${c.to}, ${l[0]}: ${l[1]} m, the app's ${want[i][1]} m`));
+    const what = `${c.from} to ${c.to}`;
+    assert.ok(!way.not, `${what}: ${way.not}`);
+    assert.ok(Math.abs(way.length_m - c.length_m) < 0.1, `${what}: ${way.length_m} m, the app's ${c.length_m} m`);
+    assert.ok(Math.abs(way.time_s - c.time_s) < 0.1, `${what}: ${way.time_s} s, the app's ${c.time_s} s`);
+    const legs = F.legsWords(t, sf, way).map(parts), want = c.legs.map(parts);
+    assert.deepStrictEqual(legs.map((l) => l[0]), want.map((l) => l[0]), `${what}'s legs`);
+    legs.forEach((l, i) => assert.ok(Math.abs(l[1] - want[i][1]) <= 1, `${what}, ${l[0]}: ${l[1]}, the app's ${want[i][1]}`));
+    assert.strictEqual(F.walkWords(t, way), c.words, what);
     assert.ok(way.line.length >= 2, 'a line to draw');
   }
+});
+
+test('the way down to your pod rides your lift, and each level shows its own part of it full', () => {
+  const bench = sf.checks.routes.find((c) => c.from === sf.home && /^Lift down/.test(c.legs[1] || ''));
+  assert.ok(bench, 'the app wrote a way down in your lift');
+  const way = F.directions(sf, byId(sf.home), byId(bench.to));
+  assert.ok(way.rides, 'it rides');
+  assert.deepStrictEqual([way.line[0][2], way.line[way.line.length - 1][2]], [0, -1], 'from the ground to the level below');
+  const ground = F.runs(way.line, 0), below = F.runs(way.line, -1);
+  assert.deepStrictEqual([ground.map((r) => r[0]), below.map((r) => r[0])], [[true, false], [false, true]], 'full on the level shown, faint on the other');
+  const [full, faint] = ground;
+  assert.deepStrictEqual(faint[1][0], full[1][full[1].length - 1], 'no gap where the lift goes down');
 });
 
 test('every search lists what the app listed, in its order', () => {
@@ -62,8 +85,8 @@ test('every search lists what the app listed, in its order', () => {
 
 test('where no walk reaches, the website says why as the app does', () => {
   const home = byId(sf.home);
-  const below = sf.finds.filter((f) => f.kind === 'pod' || f.kind === 'hangar');
-  assert.ok(below.length > 1, 'your pod and the hangars are found');
+  const below = sf.finds.filter((f) => f.kind === 'hangar');
+  assert.ok(below.length > 1, 'the hangars are found');
   for (const f of below) assert.deepStrictEqual(F.directions(sf, home, f), { not: 'maps.find.below' }, f.id);
   const commons = byId('zone:commons');
   assert.deepStrictEqual(F.directions(sf, commons, commons), { not: 'maps.find.arrived' });
@@ -73,10 +96,12 @@ test('distances and minutes read as the app reads them', () => {
   assert.strictEqual(F.distanceWords(t, 42.4), '42 m');
   assert.strictEqual(F.distanceWords(t, 1250), '1.3 km');
   assert.strictEqual(F.distanceWords(t, 1150), '1.2 km', 'a half up, though 1.15 is a hair under it in floating point');
-  assert.strictEqual(F.walkWords(t, sf, 60), '60 m, under a minute on foot');
-  assert.strictEqual(F.walkWords(t, sf, 250), '250 m, about 3 min on foot');
+  const walk = (m) => F.walkWords(t, { length_m: m, time_s: m / sf.walk_mps, rides: false });
+  assert.strictEqual(walk(60), '60 m, under a minute on foot');
+  assert.strictEqual(walk(250), '250 m, about 3 min on foot');
+  assert.strictEqual(F.walkWords(t, { length_m: 30, time_s: 40, rides: true }), '30 m on foot and by lift, under a minute');
   assert.strictEqual(F.starts(sf)[0].id, sf.home, 'a walk starts from your home unless you pick another');
-  const rack = sf.finds.find(f => f.name === 'Mushroom rack');
+  const rack = sf.finds.find((f) => f.name === 'Mushroom rack' && f.place === byId('zone:commons').name);
   assert.strictEqual(F.kindWords(t, rack), 'Machine, ' + rack.place, 'a machine says where it stands');
   assert.strictEqual(F.kindWords(t, byId(sf.home)), 'Home', 'a home says only what it is');
 });

@@ -1865,7 +1865,7 @@ function drawShipPlan() {
     accent: cssVar('--accent', '#ed8c24'),
   };
   HosShipPlan.draw(shipCtx, shipPlan.plan, view, shipPlan.ordinal, colours);
-  HosShipFind.draw(shipCtx, view, shipFind.way, shipFind.chosen, colours);
+  HosShipFind.draw(shipCtx, view, shipFind.way, shipFind.chosen, colours, shipPlan.ordinal);
   const rows = HosLevelPicker.pickerRows(shipPlan.plan.levels, null, shipPlan.ordinal);
   HosLevelPicker.renderPicker(document.getElementById('ship-plan-picker'), shipPlan.plan.name || shipPlan.plan.ship, rows, (o) => {
     shipPlan.ordinal = o;
@@ -1977,12 +1977,12 @@ function chooseShipFind(f) {
   card.hidden = false;
   document.getElementById('ship-find-name').textContent = f.name;
   document.getElementById('ship-find-kind').textContent = HosShipFind.kindWords(shipT, f);
-  document.getElementById('ship-find-walk').textContent = shipFind.way.not ? shipT(shipFind.way.not) : HosShipFind.walkWords(shipT, sf, shipFind.way.length_m);
+  document.getElementById('ship-find-walk').textContent = shipFind.way.not ? shipT(shipFind.way.not) : HosShipFind.walkWords(shipT, shipFind.way);
   const legs = document.getElementById('ship-find-legs');
   legs.textContent = '';
-  for (const [p, m] of shipFind.way.legs || []) {
+  for (const words of shipFind.way.legs ? HosShipFind.legsWords(shipT, sf, shipFind.way) : []) {
     const li = document.createElement('li');
-    li.textContent = shipT('maps.find.leg', { place: sf.places[p].words, distance: HosShipFind.distanceWords(shipT, m) });
+    li.textContent = words;
     legs.appendChild(li);
   }
   listShipFinds();

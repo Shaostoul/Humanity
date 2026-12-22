@@ -1,10 +1,11 @@
-//! Find and Directions aboard on the Map page (Maps increment 4, rung 1; search.rs). Each was seen
+//! Find and Directions aboard on the Map page (Maps increment 4, rungs 1 and 2; search.rs). Each was seen
 //! red first; what broke it and what it said is in its comment.
 
 use super::*;
 use crate::gui::pages::maps::camera::tests::feed_at;
 use humanity_ship::crowd_nav::mesh::Footprint;
 use humanity_ship::finds::FindKind;
+use humanity_ship::route::WALK_MPS;
 use humanity_ship::room_types::RoomBounds;
 use humanity_ship::ship_structure::HomeDesign;
 
@@ -12,11 +13,17 @@ fn data() -> std::path::PathBuf {
     std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data")
 }
 
-/// The shipped ship at p1, its rooms, its machines' footprints and what can be found aboard.
+/// The household the shipped start furnishes, the ship's machines merged in.
+fn household() -> humanity_ship::machines::MachineHome {
+    humanity_ship::machines::MachineHome::load(&data().join("machines/home_cell.ron")).expect("home_cell.ron loads")
+}
+
+/// The shipped ship at p1, its rooms, its machines' and your household's footprints and what can be
+/// found aboard.
 fn shipped() -> (ShipStructure, Vec<RoomBounds>, Vec<Footprint>, Vec<Find>) {
     let ship = ShipStructure::load_and_assemble_shipped(&data(), Some("p1")).expect("the shipped ship assembles at p1");
     let rooms = humanity_ship::room_types::RoomTypeRegistry::load(&data()).room_bounds(&ship.generate_meshes().room_info);
-    let (things, prints) = finds::ship_things(&data(), &ship);
+    let (things, prints) = finds::things_of(&household(), &ship);
     let hangars = finds::hangars(&data()).expect("the plan has hangars");
     let list = finds::finds(&FindInputs { ship: &ship, rooms: &rooms, things: &things, hangars: &hangars });
     (ship, rooms, prints, list)
@@ -35,8 +42,8 @@ fn by_id<'a>(list: &'a [Find], id: &str) -> &'a Find {
 
 /// DIRECTIONS WALK FROM YOUR FRONT DOOR TO THE COMMONS, AND SAY WHY WHEN THERE IS NO WALK: from
 /// your front door the Commons is a walk whose legs start in your home and end in the Commons,
-/// read with its minutes on foot; your home pod is on the deck below ("below"); from your pod no
-/// walk starts ("not on the deck"); and inside the Commons you are already there ("arrived").
+/// read with its minutes on foot; a hangar has no way down to it yet ("below"); outside the ship no
+/// way starts ("not on a floor aboard"); and inside the Commons you are already there ("arrived").
 ///
 /// Seen red 2026-12-20 with both "you are there" checks taken out: "left: Walk { line:
 /// [Vec3(-205.0, 0.0, 27.5)], length_m: 0.0, legs: [] }, right: Not("maps.find.arrived")".
@@ -53,24 +60,91 @@ fn directions_walk_from_your_front_door_and_say_why_when_there_is_none() {
     assert_eq!((ways.nodes.len(), ways.edges.len()), before, "a request leaves the kept ways as it found them");
     assert_eq!(directions(&ship, &mut ways, door, commons), first, "the same walk again over the kept ways");
     match first {
-        MapDirections::Walk { line, length_m, legs } => {
+        MapDirections::Walk { line, length_m, time_s, rides, legs } => {
             assert!(line.len() >= 3 && length_m > 50.0, "a walk of {length_m} m in {} points", line.len());
-            assert_eq!(legs.first().map(|l| l.0.as_str()), Some(t("maps.find.your_home")), "it starts in your home: {legs:?}");
-            assert_eq!(legs.last().map(|l| l.0.clone()), Some(commons.name.clone()), "it ends in the Commons: {legs:?}");
-            assert!(walk_words(length_m).contains("min"), "{}", walk_words(length_m));
+            assert!(legs.first().is_some_and(|l| l.starts_with(t("maps.find.your_home"))), "it starts in your home: {legs:?}");
+            assert!(legs.last().is_some_and(|l| l.starts_with(&commons.name)), "it ends in the Commons: {legs:?}");
+            assert!(!rides && line.iter().all(|(_, level)| *level == 0), "all of it on the ground");
+            assert!(walk_words(length_m, time_s, rides).contains("min"), "{}", walk_words(length_m, time_s, rides));
         }
         other => panic!("no walk to the Commons: {other:?}"),
     }
-    let pod = by_id(&list, "pod:p1");
-    assert_eq!(directions(&ship, &mut ways, door, pod), MapDirections::Not("maps.find.below"));
-    let in_pod = Vec3::new(pod.at.x, pod.at.y, pod.at.z);
-    assert_eq!(directions(&ship, &mut ways, in_pod, commons), MapDirections::Not("maps.find.not_on_deck"));
+    let hangar = list.iter().find(|f| f.kind == FindKind::Hangar).expect("the ship has a hangar");
+    assert_eq!(directions(&ship, &mut ways, door, hangar), MapDirections::Not("maps.find.below"));
+    let outside = Vec3::new(door.x, door.y + 500.0, door.z);
+    assert_eq!(directions(&ship, &mut ways, outside, commons), MapDirections::Not("maps.find.not_on_deck"));
     assert_eq!(directions(&ship, &mut ways, commons.at, commons), MapDirections::Not("maps.find.arrived"));
 }
 
+/// DIRECTIONS RIDE YOUR LIFT DOWN TO YOUR POD AND SAY SO: from your front door to the pod's workbench
+/// the way reads as three legs in plain words, across your home, "Lift down to Your home pod, 18 s",
+/// across the pod; its total says "by lift"; its line starts on the ground level and ends on the
+/// level below. Back up from the pod to the Commons, the lift goes up to your home. Standing in the
+/// pod, your pod is where you are.
+///
+/// Seen red SEEN_RED_RIDE
+#[test]
+fn directions_ride_your_lift_down_to_your_pod_and_say_so() {
+    let (ship, _, prints, list) = shipped();
+    let (mut ways, _) = Ways::build(&ship, &prints, &[]);
+    let bench = list.iter().find(|f| f.name.starts_with("Workbench") && f.goal.as_ref().is_some_and(|g| g.0 == "zone:pod-p1")).expect("your pod's workbench is found");
+    let MapDirections::Walk { line, length_m, time_s, rides, legs } = directions(&ship, &mut ways, front_door(&ship), bench) else { panic!("no way to the workbench") };
+    let (home, pod) = (t("maps.find.your_home"), t("maps.find.your_pod"));
+    let down = tf("maps.find.lift_down", &[("place", &pod), ("seconds", &18)]);
+    assert!(legs.len() == 3 && legs[0].starts_with(home) && legs[1] == down && legs[2].starts_with(pod), "home, the lift, the pod: {legs:?}");
+    assert!(rides && walk_words(length_m, time_s, rides).contains("by lift"), "{}", walk_words(length_m, time_s, rides));
+    assert_eq!((line.first().map(|p| p.1), line.last().map(|p| p.1)), (Some(0), Some(-1)), "from the ground to the level below");
+    let commons = by_id(&list, "zone:commons");
+    let MapDirections::Walk { legs, .. } = directions(&ship, &mut ways, bench.at, commons) else { panic!("no way up from the pod") };
+    assert_eq!(legs[1], tf("maps.find.lift_up", &[("place", &home), ("seconds", &18)]), "{legs:?}");
+    assert_eq!(directions(&ship, &mut ways, bench.at, by_id(&list, "pod:p1")), MapDirections::Not("maps.find.arrived"));
+}
+
+/// THE WAY IS DRAWN FULL ON THE LEVEL SHOWN AND FAINT ON THE OTHERS, WITH NO GAP: a line along the
+/// ground, down a shaft and along the level below, with the ground shown, is one full run and one
+/// faint one that starts where the full one ends; with the level below shown it is the other way
+/// about; with the whole ship shown it is one full run.
+///
+/// Seen red SEEN_RED_RUNS
+#[test]
+fn the_way_is_drawn_full_on_the_level_shown_and_faint_on_the_others() {
+    let p = |x: f32, y: f32| Vec3::new(x, y, 0.0);
+    let line = [(p(0.0, 0.0), 0), (p(5.0, 0.0), 0), (p(5.0, -18.0), -1), (p(9.0, -18.0), -1)];
+    let ground = route_runs(&line, Some(0));
+    assert_eq!(ground, [(true, vec![p(0.0, 0.0), p(5.0, 0.0)]), (false, vec![p(5.0, 0.0), p(5.0, -18.0), p(9.0, -18.0)])]);
+    let below = route_runs(&line, Some(-1));
+    assert_eq!(below, [(false, vec![p(0.0, 0.0), p(5.0, 0.0), p(5.0, -18.0)]), (true, vec![p(5.0, -18.0), p(9.0, -18.0)])]);
+    assert_eq!(route_runs(&line, None), [(true, line.iter().map(|l| l.0).collect::<Vec<_>>())]);
+}
+
+/// MOVING ONE OF YOUR MACHINES MAKES THE LIST AND THE WAYS AGAIN: the list and the ways are kept
+/// while the ship and every machine in it stand as they are, and a freezer moved a metre in the build
+/// editor is found where it now stands, though the ship's hash has not changed.
+///
+/// Seen red SEEN_RED_KEPT
+#[test]
+fn moving_one_of_your_machines_makes_the_list_and_the_ways_again() {
+    let (ship, rooms, _, _) = shipped();
+    let mut state = crate::gui::GuiState::default();
+    state.build.ship_structure = Some(ship);
+    state.world.room_bounds = rooms;
+    state.homes.home_machines = Some(household());
+    let freezer = |state: &GuiState| state.tools.maps.find.list.iter().find(|f| f.name.starts_with("Freezer") || f.name.starts_with("Chest freezer")).map(|f| f.at).expect("your freezer is found");
+    refresh_list(&mut state);
+    refresh_ways(&mut state);
+    let (before, ways_before) = (freezer(&state), state.tools.maps.find.ways_of.clone());
+    let row = state.homes.home_machines.as_mut().unwrap().instances.iter_mut().find(|i| i.machine == "freezer").expect("the household has a freezer");
+    row.offset.2 += 0.5;
+    refresh_list(&mut state);
+    refresh_ways(&mut state);
+    let moved = freezer(&state).distance(before);
+    assert!(moved > 0.1, "the freezer is found where it now stands, {moved} m from where it was");
+    assert_ne!(state.tools.maps.find.ways_of, ways_before, "the ways go round it where it now stands");
+}
+
 /// DISTANCES AND MINUTES READ PLAINLY: metres to a whole metre under a kilometre, kilometres to one
-/// place over it; a walk of a minute or less says so, a longer one its minutes rounded up at
-/// 1.4 m/s.
+/// place over it; a way of a minute or less says so, a longer one its minutes rounded up; one with a
+/// lift in it says "by lift".
 ///
 /// Seen red 2026-12-20 with kilometres as `format!("{:.1}", m / 1000.0)`: "left: "1.2 km", right:
 /// "1.3 km"" (a half to even).
@@ -79,8 +153,11 @@ fn distances_and_minutes_read_plainly() {
     assert_eq!(distance_words(42.4), "42 m");
     assert_eq!(distance_words(1250.0), "1.3 km");
     assert_eq!(distance_words(1150.0), "1.2 km", "a half up, though 1.15 is a hair under it in floating point");
-    assert_eq!(walk_words(60.0), "60 m, under a minute on foot");
-    assert_eq!(walk_words(250.0), "250 m, about 3 min on foot");
+    let walk = |m: f32| walk_words(m, m / WALK_MPS, false);
+    assert_eq!(walk(60.0), "60 m, under a minute on foot");
+    assert_eq!(walk(250.0), "250 m, about 3 min on foot");
+    assert_eq!(walk_words(30.0, 40.0, true), "30 m on foot and by lift, under a minute");
+    assert_eq!(walk_words(100.0, 90.0, true), "100 m on foot and by lift, about 2 min");
 }
 
 /// CHOOSING A FIND FLIES THE MAP TO IT, SHOWS ITS LEVEL AND DRAWS THE WAY: with you standing at
@@ -123,10 +200,11 @@ fn choosing_a_find_flies_the_map_to_it_shows_its_level_and_draws_the_way() {
 }
 
 /// WHAT THE WEBSITE'S FIND AND DIRECTIONS READ (web/shared/ship-find.js): every find aboard, the
-/// ways built with a node at every find a walk reaches (so a walk can start from any of them: the
+/// ways built with a node at every find a way reaches (so a walk can start from any of them: the
 /// web cannot know where you stand), and the app's own answers for the website's test to match
-/// (scripts/tests/ship-find-web.test.js): the walks from your front door to the shared places, a
-/// neighbour's home, a machine and a room of your home, and what a few searches list.
+/// (scripts/tests/ship-find-web.test.js), their legs in words: from your front door to the shared
+/// places, a neighbour's home, a machine, a room of your home and your pod's workbench, and from the
+/// pod back up to the Commons; and what a few searches list.
 fn web_ship_find() -> serde_json::Value {
     use std::collections::HashMap;
     let (ship, _, prints, list) = shipped();
@@ -145,39 +223,73 @@ fn web_ship_find() -> serde_json::Value {
             })
         })
         .collect();
+    let levels = humanity_ship::levels::ship_levels(&ship);
     let places: Vec<serde_json::Value> = ways
         .places
         .iter()
-        .map(|p| serde_json::json!({ "id": p.id, "words": finds::place_words(&ship, &p.id), "min": [r2(p.min.x), r2(p.min.z)], "max": [r2(p.max.x), r2(p.max.z)], "floor": r2(p.min.y) }))
+        .map(|p| {
+            let floors: Vec<serde_json::Value> = p
+                .floors
+                .iter()
+                .map(|f| {
+                    let level = humanity_ship::levels::level_at(&levels, f.y + ON_FLOOR_M).map_or(0, |i| levels[i].ordinal);
+                    serde_json::json!({ "level": level, "words": finds::level_words(&levels, f.y) })
+                })
+                .collect();
+            serde_json::json!({ "id": p.id, "words": finds::place_words(&ship, &p.id), "floors": floors })
+        })
         .collect();
-    let nodes_json: Vec<serde_json::Value> = ways.nodes.iter().map(|n| serde_json::json!([r2(n.at.x), r2(n.at.y), r2(n.at.z), n.place])).collect();
+    let nodes_json: Vec<serde_json::Value> = ways.nodes.iter().map(|n| serde_json::json!([r2(n.at.x), r2(n.at.y), r2(n.at.z), n.place, n.floor])).collect();
     let edges: Vec<serde_json::Value> = ways
         .edges
         .iter()
         .map(|e| {
             let line: Vec<f64> = e.line.iter().flat_map(|p| [r1(p.x), r1(p.z)]).collect();
-            serde_json::json!([e.a, e.b, r2(e.length_m), e.place.map(|p| p as i64).unwrap_or(-1), line])
+            // The shapes ship-find.js reads (its BY): the seconds only where they are not the walk's.
+            let by = match e.by {
+                By::Across => 0,
+                By::Door => 1,
+                By::Lift => 2,
+                By::Stairs => 3,
+                By::Ladder => 4,
+            };
+            let mut row = vec![serde_json::json!(e.a), serde_json::json!(e.b), serde_json::json!(r2(e.length_m)), serde_json::json!(by), serde_json::json!(line)];
+            if matches!(e.by, By::Lift | By::Ladder) {
+                row.push(serde_json::json!(r2(e.time_s)));
+            }
+            serde_json::Value::Array(row)
         })
         .collect();
-    // The app's answers: walks from your front door, by the rule `directions` uses.
-    let from = node_of["home:p1"];
+    // The app's answers, by the rule `directions` uses.
     let mut targets: Vec<&str> = vec!["zone:commons", "zone:general-services-1", "zone:commons-2", "home:p3"];
     let commons_thing = list.iter().find(|f| f.kind == FindKind::Thing && f.goal.as_ref().is_some_and(|g| g.0 == "zone:commons")).expect("the Commons holds a machine");
     let home_room = list.iter().find(|f| f.kind == FindKind::Room && f.goal.as_ref().is_some_and(|g| g.0 == "plot:p1")).expect("your home has a named room");
-    targets.extend([commons_thing.id.as_str(), home_room.id.as_str()]);
-    let routes: Vec<serde_json::Value> = targets
+    let bench = list.iter().find(|f| f.name.starts_with("Workbench") && f.goal.as_ref().is_some_and(|g| g.0 == "zone:pod-p1")).expect("your pod has a workbench");
+    targets.extend([commons_thing.id.as_str(), home_room.id.as_str(), bench.id.as_str()]);
+    let mut pairs: Vec<(&str, &str)> = targets.into_iter().map(|to| ("home:p1", to)).collect();
+    pairs.push((bench.id.as_str(), "zone:commons"));
+    let routes: Vec<serde_json::Value> = pairs
         .iter()
-        .map(|id| {
+        .map(|(from, id)| {
             let f = by_id(&list, id);
             let n = node_of[id];
             let goal = if f.whole_place { Goal::Place(ways.nodes[n].place) } else { Goal::Node(n) };
-            let r = ways.route(from, goal).unwrap_or_else(|| panic!("a walk reaches {id}"));
-            let legs: Vec<serde_json::Value> = r.legs.iter().map(|(p, m)| serde_json::json!([ways.places[*p].id, r2(*m)])).collect();
-            serde_json::json!({ "from": "home:p1", "to": id, "length_m": r2(r.length_m), "legs": legs })
+            let r = ways.route(node_of[from], goal).unwrap_or_else(|| panic!("a way reaches {id} from {from}"));
+            let mut at = ways.nodes[node_of[from]].place;
+            let legs: Vec<String> = r
+                .legs
+                .iter()
+                .map(|l| {
+                    let words = leg_words(&ship, &ways, &levels, l, at);
+                    at = l.place;
+                    words
+                })
+                .collect();
+            serde_json::json!({ "from": from, "to": id, "length_m": r2(r.length_m), "time_s": r2(r.time_s), "legs": legs, "words": walk_words(r.length_m, r.time_s, r.rides()) })
         })
         .collect();
     let near = by_id(&list, "home:p1").at;
-    let queries = ["commons".to_string(), zone_words_lower("street-16"), FindKind::Hangar.word().to_lowercase(), FindKind::Store.word().to_lowercase(), "mushroom".to_string()];
+    let queries = ["commons".to_string(), zone_words_lower("street-16"), FindKind::Hangar.word().to_lowercase(), FindKind::Store.word().to_lowercase(), "mushroom".to_string(), "freezer".to_string()];
     let searches: Vec<serde_json::Value> = queries
         .iter()
         .map(|q| serde_json::json!({ "query": q, "near": "home:p1", "ids": finds::search(&list, q, Some(near), MOST_RESULTS).iter().map(|f| f.id.clone()).collect::<Vec<_>>() }))

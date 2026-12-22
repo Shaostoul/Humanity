@@ -1,4 +1,4 @@
-//! FIND ABOARD (Maps increment 4, rung 1, 2026-12-20; docs/design/maps-zoom-to-anything.md,
+//! FIND ABOARD (Maps increment 4, rungs 1 and 2, 2026-12-20; docs/design/maps-zoom-to-anything.md,
 //! "Increment 4: finding your way aboard"). The operator, 2026-12-19: "Then we could work on the map
 //! for looking for people/places/things on the mother ship. Like a GPS or whatever we'd call it."
 //!
@@ -11,17 +11,19 @@
 //!   which a walk goes into, as it does any shared place.
 //! - ROOMS of the shared places and of your own home (the HUD's rooms, `RoomBounds`, passed in).
 //! - YOUR home pod and YOUR home's lift (a neighbour's are inside their home: private), and every
-//!   lift standing in a shared place.
+//!   lift standing in a shared place: a lift is found at each of its landings, so the one listed
+//!   nearest is the one to walk to.
 //! - THE HANGARS under the homes, from the generator's plan (one under every round path, round the
 //!   ring; master plan 1.12), numbered like the street above them.
-//! - THINGS: the ship's machines in its shared places (data/machines/ship.ron), each by its type's
-//!   name, one find for each type in each place (the Commons' 16 chairs are "Chair (16)"); a type
-//!   that stores things is a STORE.
+//! - THINGS: the ship's machines in its shared places (data/machines/ship.ron) and YOUR OWN in your
+//!   home and its pod (your household's file, as you have arranged it), each by its type's name, one
+//!   find for each type in each place (the Commons' 16 chairs are "Chair (16)"); a type that stores
+//!   things is a STORE.
 //!
-//! Each entry says where it is (`at`, where the map flies to) and, when a walk on the deck reaches
-//! it, where that walk ends (`goal`, the place and point `route::Ways` takes). The home pods and the
-//! hangars stand on the deck below, which no walk reaches until the lifts and stairs join the ways
-//! (rung 2), so they have none, and Directions says why.
+//! Each entry says where it is (`at`, where the map flies to) and, when a way reaches it, where that
+//! way ends (`goal`, the place and point `route::Ways` takes: on foot, by lift and by stair). The
+//! hangars have none: the ship has no way down to them from the street yet (the design's rung 5), and
+//! Directions says so.
 //!
 //! People are not here yet: crew with lives (the fleet-design lane's, the captain first) and players
 //! who share their presence (the design's decision 7) are rung 4.
@@ -41,7 +43,7 @@ use crate::drums::Drums;
 use crate::ring_plots::{self, pod_plot};
 use crate::room_types::{zone_words, RoomBounds};
 use crate::ship_gen::{self, GenData, Shape};
-use crate::ship_structure::{ShipStructure, HOME_ZONE_ID};
+use crate::ship_structure::{ShipStructure, HOME_POD_ZONE_ID, HOME_ZONE_ID};
 
 /// The ship's own machines, relative to the data dir: the file every household names as its
 /// `ship_machines` (data/machines/home*.ron; `every_household_names_the_ships_machines` holds them
@@ -104,8 +106,8 @@ impl Find {
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct Find {
     /// Stable for the ship as it stands: "zone:commons", "home:p3", "plot:park-r23" (a park or a
-    /// commons, by its place's id), "room:<room id>", "lift:<zone>/<id>", "pod:p1", "hangar:1-17",
-    /// "thing:<machine id>".
+    /// commons, by its place's id), "room:<room id>", "lift:<zone>/<id>/<stop>" (its stops from the
+    /// bottom, 0 first), "pod:p1", "hangar:1-17", "thing:<machine id>".
     pub id: String,
     pub kind: FindKind,
     /// What a person reads for it.
@@ -118,8 +120,8 @@ pub struct Find {
     /// Where it is, ship metres, on its floor: where the map flies to.
     #[serde(serialize_with = "vec3_json")]
     pub at: Vec3,
-    /// Where a walk to it ends: the place (`door_points`'s id) and a point in it; None when no walk
-    /// on the deck reaches it yet.
+    /// Where a way to it ends: the place (`door_points`'s id) and a point in it; None when the ship
+    /// has no way to it yet.
     #[serde(serialize_with = "goal_json")]
     pub goal: Option<(String, Vec3)>,
     /// A walk ends as soon as it is anywhere in the goal's place (a street, a shared place: arriving
@@ -139,11 +141,11 @@ fn goal_json<S: serde::Serializer>(g: &Option<(String, Vec3)>, s: S) -> Result<S
     g.as_ref().map(|(p, v)| (p.clone(), [r2(v.x), r2(v.y), r2(v.z)])).serialize(s)
 }
 
-/// One of the ship's machines a person can find: its id, its type (the catalog's id) and the type's
-/// name and category, whether it stores things, the zone it stands in and where it stands (ship
-/// metres, its floor).
+/// One machine a person can find, the ship's or their own household's: its id, its type (the
+/// catalog's id) and the type's name and category, whether it stores things, the zone it stands in
+/// and where it stands (ship metres, its floor).
 #[derive(Debug, Clone, PartialEq)]
-pub struct ShipThing {
+pub struct Thing {
     pub id: String,
     pub machine: String,
     pub name: String,
@@ -153,11 +155,17 @@ pub struct ShipThing {
     pub at: Vec3,
 }
 
-/// The ship's machines (`SHIP_MACHINES_FILE`) placed where the ship stands them (each in its zone,
+/// The ship's machines alone (`SHIP_MACHINES_FILE`), for a person aboard with no household of their
+/// own there. Empty when the file does not load.
+pub fn ship_things(data_dir: &Path, ship: &ShipStructure) -> (Vec<Thing>, Vec<Footprint>) {
+    MachineHome::load_file(&data_dir.join(SHIP_MACHINES_FILE)).map(|home| things_of(&home, ship)).unwrap_or_default()
+}
+
+/// The machines of `home`, a household's layout with the ship's merged into it
+/// (`MachineHome::load`), placed where the ship stands them (each in its zone,
 /// `MachineHome::placements`), and every machine's footprint (what a walk goes round, a table as a
-/// counter). Empty when the file does not load.
-pub fn ship_things(data_dir: &Path, ship: &ShipStructure) -> (Vec<ShipThing>, Vec<Footprint>) {
-    let Some(home) = MachineHome::load_file(&data_dir.join(SHIP_MACHINES_FILE)) else { return (Vec::new(), Vec::new()) };
+/// counter).
+pub fn things_of(home: &MachineHome, ship: &ShipStructure) -> (Vec<Thing>, Vec<Footprint>) {
     let zones = ship.zone_rects();
     let placed = home.placements(&HashMap::new(), Some(&zones));
     let instances: HashMap<String, (String, String)> = home.all_instances().into_iter().map(|i| (i.id, (i.machine, i.zone))).collect();
@@ -167,7 +175,7 @@ pub fn ship_things(data_dir: &Path, ship: &ShipStructure) -> (Vec<ShipThing>, Ve
         prints.push(Footprint::of_placed(p));
         let Some((ty, zone)) = instances.get(&p.id) else { continue };
         let Some(def) = home.catalog.get(ty) else { continue };
-        things.push(ShipThing {
+        things.push(Thing {
             id: p.id.clone(),
             machine: ty.clone(),
             name: def.label.clone(),
@@ -218,12 +226,12 @@ pub fn hangars(data_dir: &Path) -> Result<Vec<Hangar>, String> {
     Ok(out)
 }
 
-/// What the list is made from: the ship as it stands, the HUD's rooms (named ones only), the ship's
-/// machines and the hangars.
+/// What the list is made from: the ship as it stands, the HUD's rooms (named ones only), the
+/// machines (the ship's and your household's) and the hangars.
 pub struct FindInputs<'a> {
     pub ship: &'a ShipStructure,
     pub rooms: &'a [RoomBounds],
-    pub things: &'a [ShipThing],
+    pub things: &'a [Thing],
     pub hangars: &'a [Hangar],
 }
 
@@ -278,14 +286,23 @@ pub fn plot_words(ship: &ShipStructure, plot: &crate::ship_structure::Plot) -> S
 }
 
 /// The words a person reads for a place of the ways (`door_points`'s id): a shared zone's or a
-/// street's own, "Your home" for your plot, a neighbour's home by its address, a park by its kind.
+/// street's own, "Your home" for your plot and "Your home pod" for the pod under it, a neighbour's
+/// home by its address, a park by its kind.
 pub fn place_words(ship: &ShipStructure, place: &str) -> String {
+    let own = |plot: &str| ship.home_plot().is_some_and(|p| p.id == plot);
     match place.split_once(':') {
-        Some(("plot", id)) if ship.home_plot().is_some_and(|p| p.id == id) => humanity_core::i18n::t("maps.find.your_home").to_string(),
+        Some(("plot", id)) if own(id) => humanity_core::i18n::t("maps.find.your_home").to_string(),
+        Some(("zone", id)) if pod_plot(id).is_some_and(own) => humanity_core::i18n::t("maps.find.your_pod").to_string(),
         Some(("plot", id)) => ship.plots.iter().find(|p| p.id == id).map(|p| plot_words(ship, p)).unwrap_or_default(),
         Some(("zone", id)) => ship.zones.iter().find(|z| z.id == id).map(|z| zone_words(&z.id, &z.label)).unwrap_or_default(),
         _ => String::new(),
     }
+}
+
+/// The words of the level a height `y` (ship metres) is on, as the level picker names it ("Storey 2",
+/// `levels::level_name`).
+pub fn level_words(levels: &[crate::levels::ShipLevel], y: f32) -> String {
+    crate::levels::level_at(levels, y + crate::home_structure::STOREY_EPS).map(|i| levels[i].name()).unwrap_or_default()
 }
 
 /// Everything a person can find aboard (see the module doc), places first.
@@ -323,7 +340,7 @@ pub fn finds(i: &FindInputs) -> Vec<Find> {
         let name = zone_words(&z.id, &z.label);
         if let Some(plot) = pod_plot(&z.id) {
             if own_plot.as_deref() == Some(plot) {
-                out.push(Find { id: format!("pod:{plot}"), kind: FindKind::Pod, name: t("maps.find.your_pod"), also: format!("{} {}", FindKind::Pod.word(), name), place: String::new(), at: centre, goal: None, whole_place: false });
+                out.push(Find { id: format!("pod:{plot}"), kind: FindKind::Pod, name: t("maps.find.your_pod"), also: format!("{} {}", FindKind::Pod.word(), name), place: String::new(), at: centre, goal: Some((place, centre)), whole_place: true });
             }
             continue;
         }
@@ -375,35 +392,42 @@ pub fn finds(i: &FindInputs) -> Vec<Find> {
     for (name, place, all) in rooms {
         let middle = all.iter().map(|(_, at)| *at).sum::<Vec3>() / all.len() as f32;
         let (r, at) = all.iter().min_by(|a, b| a.1.distance(middle).total_cmp(&b.1.distance(middle))).copied().unwrap_or(all[0]);
-        // On the deck below (your pod) no walk reaches it yet.
-        let on_deck = !place.starts_with("zone:") || pod_plot(place.trim_start_matches("zone:")).is_none();
-        let goal = on_deck.then(|| (place.clone(), at));
+        let goal = Some((place.clone(), at));
         let name = if all.len() > 1 { humanity_core::i18n::tf("maps.find.many", &[("name", &name), ("n", &all.len())]) } else { name };
         let words = words_of(&place);
         out.push(Find { id: format!("room:{}", r.id), kind: FindKind::Room, name, also: format!("{} {words}", FindKind::Room.word()), place: words, at, goal, whole_place: false });
     }
 
-    // The lifts of the shared places, and your home's (in your pod, its top landing in your home).
-    for l in crate::lifts::lifts(ship) {
-        let zone = format!("zone:{}", l.key.0);
-        if !public_or_yours(&zone) {
-            continue;
+    // The lifts of the shared places, and your home's (in your pod, its top landing in your home),
+    // each at every landing it has, which is where a person walks to it. Two landings in one place are
+    // told apart by their levels ("Lift, Your home, Storey 2").
+    let levels = crate::levels::ship_levels(ship);
+    for l in crate::lifts::lifts(ship).into_iter().filter(|l| crate::route::shared_or_yours(ship, &l.key.0)) {
+        let landings: Vec<(usize, String, Vec3)> = l
+            .stops
+            .iter()
+            .enumerate()
+            .filter_map(|(k, s)| {
+                let at = l.base + Vec3::Y * *s;
+                place_of(at).map(|pl| (k, pl, at))
+            })
+            .collect();
+        for (k, place, at) in &landings {
+            let mut where_ = words_of(place);
+            if landings.iter().filter(|(_, p, _)| p == place).count() > 1 {
+                where_ = humanity_core::i18n::tf("maps.find.on_level", &[("place", &where_), ("level", &level_words(&levels, at.y))]);
+            }
+            out.push(Find {
+                id: format!("lift:{}/{}/{k}", l.key.0, l.key.1),
+                kind: FindKind::Lift,
+                name: humanity_core::i18n::tf("maps.find.lift_in", &[("place", &where_)]),
+                also: FindKind::Lift.word(),
+                place: String::new(),
+                at: *at,
+                goal: Some((place.clone(), *at)),
+                whole_place: false,
+            });
         }
-        // Its landings; the one on the deck, if any, is where a walk reaches it.
-        let landings: Vec<Vec3> = l.stops.iter().map(|s| l.base + Vec3::Y * *s).collect();
-        let deck = landings.iter().find_map(|p| place_of(*p).filter(|pl| !pl.starts_with("zone:pod-")).map(|pl| (pl, *p)));
-        let at = deck.as_ref().map(|(_, p)| *p).unwrap_or(l.base);
-        let where_ = deck.as_ref().map(|(pl, _)| words_of(pl)).unwrap_or_else(|| words_of(&zone));
-        out.push(Find {
-            id: format!("lift:{}/{}", l.key.0, l.key.1),
-            kind: FindKind::Lift,
-            name: humanity_core::i18n::tf("maps.find.lift_in", &[("place", &where_)]),
-            also: FindKind::Lift.word(),
-            place: String::new(),
-            at,
-            goal: deck,
-            whole_place: false,
-        });
     }
 
     // The hangars, numbered like the street above them (and by ring when the ship has more than one).
@@ -417,19 +441,28 @@ pub fn finds(i: &FindInputs) -> Vec<Find> {
         out.push(Find { id: format!("hangar:{}-{}", h.ring, h.number), kind: FindKind::Hangar, name, also: FindKind::Hangar.word(), place: String::new(), at: h.at, goal: None, whole_place: false });
     }
 
-    // The ship's machines: one find for each type in each place ("Chair (16)" in the Commons, not
-    // 28 chairs), standing at the one nearest the middle of them all, where its walk goes.
-    let mut groups: Vec<(&str, &str, Vec<&ShipThing>)> = Vec::new();
+    // The machines, the ship's and your household's: one find for each type in each place ("Chair
+    // (16)" in the Commons, not 28 chairs), standing at the one nearest the middle of them all, where
+    // its walk goes. A household's zones are "home", your plot, and "home-pod", the pod under it.
+    let place_of_zone = |zone: &str| -> Option<String> {
+        match zone {
+            HOME_ZONE_ID => own_plot.as_ref().map(|p| format!("plot:{p}")),
+            HOME_POD_ZONE_ID => ship.home_pod_index().map(|i| format!("zone:{}", ship.zones[i].id)),
+            z => ship.zones.iter().any(|q| q.id == z).then(|| format!("zone:{z}")),
+        }
+    };
+    let mut groups: Vec<(&str, &str, Vec<&Thing>)> = Vec::new();
     for th in i.things {
         match groups.iter_mut().find(|g| g.0 == th.machine && g.1 == th.zone) {
             Some(g) => g.2.push(th),
             None => groups.push((&th.machine, &th.zone, vec![th])),
         }
     }
-    for (_, _, all) in groups {
+    for (_, zone, all) in groups {
+        // A household's things with its home put away (a guest's) stand nowhere aboard.
+        let Some(place) = place_of_zone(zone) else { continue };
         let middle = all.iter().map(|t| t.at).sum::<Vec3>() / all.len() as f32;
         let th = all.iter().min_by(|a, b| a.at.distance(middle).total_cmp(&b.at.distance(middle))).copied().unwrap_or(all[0]);
-        let place = format!("zone:{}", th.zone);
         let kind = if th.store { FindKind::Store } else { FindKind::Thing };
         let goal = place_of(th.at).filter(|p| *p == place).map(|p| (p, th.at));
         let name = if all.len() > 1 { humanity_core::i18n::tf("maps.find.many", &[("name", &th.name), ("n", &all.len())]) } else { th.name.clone() };

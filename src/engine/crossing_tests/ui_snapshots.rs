@@ -186,12 +186,31 @@ fn snapshot_maps_ship_plan() {
 #[test]
 #[ignore = "GPU snapshot; run via `just snapshots` (single-threaded)"]
 fn snapshot_maps_find() {
+    find_snapshot("maps_find", "commons", 260.0);
+}
+
+/// Maps increment 4, rung 2: THE RIDE DOWN TO YOUR POD. From your front door to the workbench in your
+/// home pod, the map straight down over the way from 60 m with the level below shown: the way across
+/// your home and down the lift faint and thin, the part across the pod full, the pin on the
+/// workbench, and the card's three legs ("Your home, ..", "Lift down to Your home pod, 18 s", "Your
+/// home pod, ..") under a total that says "on foot and by lift".
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots` (single-threaded)"]
+fn snapshot_maps_find_lift() {
+    find_snapshot("maps_find_lift", "workbench", 60.0);
+}
+
+/// The Map page with `query` typed in Find from your front door and the first result chosen, looking
+/// straight down on the middle of the way from `distance_m`.
+fn find_snapshot(name: &str, query: &str, distance_m: f64) {
     use crate::gui::pages::maps::camera::{MapAnchor, PITCH_LIMIT_RAD};
     use crate::gui::pages::maps::search;
     crate::gui::pages::maps::set_clock_for_snapshot(Some(843_782_400.0));
-    render_page_png("maps_find", 1280, 900, |ctx, theme, state| {
+    render_page_png(name, 1280, 900, |ctx, theme, state| {
         if state.build.ship_structure.is_none() {
             ship_view_state(state, true);
+            let household = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data/machines/home_cell.ron");
+            state.homes.home_machines = humanity_ship::machines::MachineHome::load(&household);
             let ship = state.build.ship_structure.as_ref().unwrap();
             let plot = ship.home_plot().unwrap();
             let door = humanity_ship::ship_structure::ShipStructure::plot_spawn(plot, &humanity_ship::ship_structure::HomeDesign::built_in(&plot.kind).unwrap());
@@ -200,19 +219,19 @@ fn snapshot_maps_find() {
             me.you_world_m = me.ship_to_world(me.you_ship_m);
             me.level = Some(0);
             me.you_room = None;
-            state.tools.maps.find.query = "commons".into();
+            state.tools.maps.find.query = query.into();
             search::search(state);
-            let commons = state.tools.maps.find.results.first().cloned().expect("'commons' finds the Commons");
-            search::choose(state, commons);
+            let found = state.tools.maps.find.results.first().cloned().unwrap_or_else(|| panic!("'{query}' finds nothing"));
+            search::choose(state, found);
             // Settled over the middle of the walk, straight down.
             let mid = match &state.tools.maps.find.directions {
-                Some(crate::gui::MapDirections::Walk { line, .. }) => line.iter().fold(glam::Vec3::ZERO, |a, p| a + *p) / line.len() as f32,
+                Some(crate::gui::MapDirections::Walk { line, .. }) => line.iter().fold(glam::Vec3::ZERO, |a, (p, _)| a + *p) / line.len() as f32,
                 _ => glam::Vec3::ZERO,
             };
             let cam = &mut state.tools.maps.camera;
             cam.anchor = MapAnchor::Aboard(mid.as_dvec3());
             cam.fly = None;
-            cam.set_distance(260.0);
+            cam.set_distance(distance_m);
             cam.yaw = 0.0;
             cam.pitch = -PITCH_LIMIT_RAD;
         }

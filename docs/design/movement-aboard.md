@@ -216,7 +216,7 @@ change in a Notepad-editable file the running app reloads. Today it is split:
 | Ladder | `camera.rs` (0.6 x walk speed, inline), `LADDER_GRAB_M_S` | 1.0 m/s |
 | Step up | `footing.rs` and `wall_collision.rs` `STEP_UP_M` (written twice, a test holds them equal) | 0.6 m |
 | Body | `wall_collision.rs` `PLAYER_RADIUS`, `EYE_HEIGHT_M`, `KNEE_M`, `GUARD_CLEAR_M` | 0.3, 1.7, 0.4, 0.3 m |
-| Elevators | `footing.rs` `ELEVATOR_SPEED_M_S`, `LANDING_M`, `CALL_REACH_M`, `GATE_HEIGHT_M` | 1.5 m/s, 0.45, 1.0, 2.2 m |
+| Elevators | `lifts.rs` `ELEVATOR_SPEED_M_S` (humanity-ship); `footing.rs` `LANDING_M`, `CALL_REACH_M`, `GATE_HEIGHT_M` | 1.5 m/s, 0.45, 1.0, 2.2 m |
 | Storey and standing room | `moves.rs` `STOREY_M`, `STANDING_ROOM_M`; `storey_edits.rs` `NEW_STOREY_M` | 3.0, 2.0, 3.0 m |
 | Landing threshold | `landing.rs` `LANDING_M_S` | 1.0 m/s |
 | Planet fall | `surface_walk.rs` `TERMINAL_FALL_MPS` | 55 m/s |
