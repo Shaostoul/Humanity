@@ -162,8 +162,8 @@ Each line places some animals of one species near one of the homestead's machine
 - `spread` is how far around it they wander, in metres.
 - **A farm animal must have a `renewable_product`.** A species without one is skipped (the log
   says `livestock.ron: <id> has no renewable product`).
-- What each species eats and drinks, and what going without does, is `data/livestock/care.ron`. A
-  species with no entry there needs nothing.
+- What each species eats and drinks, what it breathes into the home's air, and what going without
+  does, is `data/livestock/care.ron`. A species with no entry there needs nothing.
 - Animals of the herd that die stay dead in that save.
 
 Adding a duck, which already has a line in `creatures.csv`:

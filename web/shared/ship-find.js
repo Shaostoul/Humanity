@@ -1,4 +1,4 @@
-// FIND AND DIRECTIONS ABOARD for the web Maps page's ship plan (Maps increment 4, rung 1,
+// FIND AND DIRECTIONS ABOARD for the web Maps page's ship plan (Maps increment 4, rungs 1 and 2,
 // docs/design/maps-zoom-to-anything.md, "Increment 4: finding your way aboard"): the web twin of
 // the app's Find box and Directions (src/gui/pages/maps/search.rs).
 //
@@ -6,10 +6,15 @@
 // (crates/humanity-ship/src/finds.rs for what can be found, crates/humanity-ship/src/route.rs for
 // the ways; the test `the_web_ship_plan_finds_are_current` keeps it current), because the web
 // cannot read the RON the ship is made of nor build its navigation meshes. The file carries every
-// find, the ways (a node at every door's steps and at every find a walk reaches, and an edge for
-// every walk between two of them: through a door, straight across an open place, round the walls
-// and furniture of a walled one) and the app's own answers, which scripts/tests/ship-find-web.test.js
-// holds this file to.
+// find, the ways (a node at every door's steps, in every lift's car at each stop, at every stair's
+// and ladder's two ends and at every find a way reaches; and an edge for every way between two of
+// them: through a door, straight across an open floor, round the walls and furniture of a walled
+// one, up a stair, or riding a lift) and the app's own answers, which
+// scripts/tests/ship-find-web.test.js holds this file to.
+//
+// The file's shapes: a node is [x, y, z, place, floor]; an edge is [a, b, metres on foot, by, [x, z,
+// x, z, ...]], with its seconds last when it is not gone at the walking pace (BY below); a place has
+// its floors, each with its level's ordinal and words.
 //
 // The web is not the game, so it cannot know where you stand: a walk starts from a find you pick
 // ("From"), your home unless you pick another.
@@ -20,6 +25,10 @@
 
   /** A walk shorter than this, metres, is no walk: you are there (search.rs ARRIVED_M). */
   const ARRIVED_M = 2.0;
+
+  /** How an edge is gone (route.rs `By`): on foot across a floor, on foot through a door, by lift,
+   *  by stairs, by ladder. */
+  const BY = { across: 0, door: 1, lift: 2, stairs: 3, ladder: 4 };
 
   function dist3(a, b) {
     return Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
@@ -45,10 +54,14 @@
     return hits.slice(0, most).map((h) => h[2]);
   }
 
-  /** The shortest walk over the ways from node `from` to node `target` (or to any node of
-   *  `place`, when it is not null): Dijkstra, as route.rs `Ways::route`. Returns {length_m, legs:
-   *  [[place index, metres], ...], line: [[x, z], ...]} or null. */
-  function shortest(sf, from, target, place) {
+  /** An edge's seconds: its own, else its metres at the walking pace. */
+  const edgeSeconds = (sf, e) => (e.length > 5 ? e[5] : e[2] / sf.walk_mps);
+
+  /** The quickest way from node `from` to node `target` (or to any node of `place`, when it is not
+   *  null): Dijkstra over the seconds, as route.rs `Ways::route`. Returns {from_place, length_m: the metres
+   *  on foot, time_s, rides, legs: [{by, place, floor, up, m, s}, ...], line: [[x, z, level], ...]} or
+   *  null. */
+  function quickest(sf, from, target, place) {
     const n = sf.nodes.length;
     const adj = Array.from({ length: n }, () => []);
     sf.edges.forEach((e, i) => { adj[e[0]].push(i); adj[e[1]].push(i); });
@@ -67,7 +80,7 @@
       for (const i of adj[k]) {
         const e = sf.edges[i];
         const next = e[0] === k ? e[1] : e[0];
-        const nd = dist[k] + e[2];
+        const nd = dist[k] + edgeSeconds(sf, e);
         if (nd < dist[next]) { dist[next] = nd; came[next] = i; }
       }
     }
@@ -79,8 +92,10 @@
       at = e[0] === at ? e[1] : e[0];
     }
     path.reverse();
-    const line = [[sf.nodes[from][0], sf.nodes[from][2]]];
+    const levelOf = (k) => sf.places[sf.nodes[k][3]].floors[sf.nodes[k][4]].level;
+    const line = [[sf.nodes[from][0], sf.nodes[from][2], levelOf(from)]];
     const legs = [];
+    let length_m = 0;
     let cursor = from;
     for (const i of path) {
       const e = sf.edges[i];
@@ -88,17 +103,28 @@
       const pts = [];
       for (let j = 0; j < e[4].length; j += 2) pts.push([e[4][j], e[4][j + 1]]);
       if (!forward) pts.reverse();
-      line.push(...pts.slice(1));
+      const was = cursor;
       cursor = forward ? e[1] : e[0];
-      // A door's metres count to the place it leads into.
-      const p = e[3] >= 0 ? e[3] : sf.nodes[cursor][3];
-      if (legs.length && legs[legs.length - 1][0] === p) legs[legs.length - 1][1] += e[2];
-      else legs.push([p, e[2]]);
+      // The first half of a way's points stand on the level it leaves, the rest on the one it ends
+      // on: a ride's two ends, a flight's step and foot below, its head and step above.
+      pts.forEach((p, j) => j && line.push([p[0], p[1], levelOf(2 * j >= pts.length ? cursor : was)]));
+      length_m += e[2];
+      // Where it ends: a door's metres count to the place it leads into, so a walk goes on in one
+      // leg until it changes place or floor.
+      const [, y, , at, floor] = sf.nodes[cursor];
+      const by = e[3] === BY.door ? BY.across : e[3];
+      const last = legs[legs.length - 1];
+      if (by === BY.across && last && last.by === by && last.place === at && last.floor === floor) {
+        last.m += e[2];
+        last.s += edgeSeconds(sf, e);
+      } else {
+        legs.push({ by, place: at, floor, up: by !== BY.across && y > sf.nodes[was][1], m: e[2], s: edgeSeconds(sf, e) });
+      }
     }
-    return { length_m: dist[end], legs, line };
+    return { from_place: sf.nodes[from][3], length_m, time_s: dist[end], rides: legs.some((l) => l.by === BY.lift), legs, line };
   }
 
-  /** THE WAY from find `from` to find `to` (search.rs `directions`): a walk {length_m, legs, line},
+  /** THE WAY from find `from` to find `to` (search.rs `directions`): a way as `quickest` gives it,
    *  or {not: key} saying why there is none (the key of its words). */
   function directions(sf, from, to) {
     if (to.node === null || to.node === undefined) return { not: 'maps.find.below' };
@@ -106,9 +132,9 @@
     const here = sf.nodes[from.node][3];
     const place = to.whole_place ? sf.nodes[to.node][3] : null;
     if (place !== null && place === here) return { not: 'maps.find.arrived' };
-    const r = shortest(sf, from.node, to.node, place);
+    const r = quickest(sf, from.node, to.node, place);
     if (!r) return { not: 'maps.find.no_way' };
-    if (r.length_m < ARRIVED_M) return { not: 'maps.find.arrived' };
+    if (r.length_m < ARRIVED_M && !r.rides) return { not: 'maps.find.arrived' };
     return r;
   }
 
@@ -118,10 +144,49 @@
     return m < 1000 ? t('maps.find.distance_m', { m: Math.round(m) }) : t('maps.find.distance_km', { km: (Math.round(m / 100) / 10).toFixed(1) });
   }
 
-  /** A walk's length and its minutes on foot (search.rs `walk_words`). */
-  function walkWords(t, sf, m) {
-    const minutes = Math.ceil(m / sf.walk_mps / 60);
-    return minutes <= 1 ? t('maps.find.walk_short', { distance: distanceWords(t, m) }) : t('maps.find.walk', { distance: distanceWords(t, m), minutes });
+  /** A way's metres on foot and its minutes, saying so when some of it is by lift (search.rs
+   *  `walk_words`). */
+  function walkWords(t, way) {
+    const distance = distanceWords(t, way.length_m);
+    const minutes = Math.ceil(way.time_s / 60);
+    const key = way.rides ? 'maps.find.walk_lift' : 'maps.find.walk';
+    return minutes <= 1 ? t(key + '_short', { distance }) : t(key, { distance, minutes });
+  }
+
+  /** What a person reads for one leg (search.rs `leg_words`): a walk by its place, and by its level
+   *  too on a floor over the place's first; a ride or a climb by where it ends, the level inside one
+   *  place, else the place. `from` is the place index the leg starts in. */
+  function legWords(t, sf, leg, from) {
+    const place = sf.places[leg.place];
+    const level = place.floors[leg.floor].words;
+    const distance = distanceWords(t, leg.m);
+    if (leg.by === BY.across) {
+      return t('maps.find.leg', { place: leg.floor === 0 ? place.words : t('maps.find.on_level', { place: place.words, level }), distance });
+    }
+    const to = leg.place === from ? level : place.words;
+    const way = leg.up ? '_up' : '_down';
+    if (leg.by === BY.lift) return t('maps.find.lift' + way, { place: to, seconds: Math.ceil(leg.s) });
+    return t('maps.find.' + (leg.by === BY.stairs ? 'stairs' : 'ladder') + way, { place: to, distance });
+  }
+
+  /** Every leg of a way in words, in order. */
+  function legsWords(t, sf, way) {
+    return way.legs.map((l, i) => legWords(t, sf, l, i ? way.legs[i - 1].place : way.from_place));
+  }
+
+  /** A way's line in runs, [[full, [[x, z], ...]], ...]: full when both ends of a stretch are on the
+   *  level `shown` (its ordinal). Consecutive runs share the point they meet at (search.rs
+   *  `route_runs`). */
+  function runs(line, shown) {
+    const out = [];
+    for (let i = 1; i < line.length; i++) {
+      const [a, b] = [line[i - 1], line[i]];
+      const full = a[2] === shown && b[2] === shown;
+      const last = out[out.length - 1];
+      if (last && last[0] === full) last[1].push([b[0], b[1]]);
+      else out.push([full, [[a[0], a[1]], [b[0], b[1]]]]);
+    }
+    return out;
   }
 
   /** What a result row says beside the name (finds.rs `Find::kind_words`): the kind, and the place
@@ -138,20 +203,23 @@
       .sort((a, b) => (b.id === sf.home) - (a.id === sf.home) || (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
   }
 
-  /** Draw the walk (`way`, from `directions`) and a pin at `find` on the plan's canvas, with the
-   *  plan's view ({cx, cz, scale, w, h}); `colours` = {accent, halo, label}. */
-  function draw(ctx, view, way, find, colours) {
+  /** Draw the way (`way`, from `directions`) and a pin at `find` on the plan's canvas, with the
+   *  plan's view ({cx, cz, scale, w, h}) and the level it shows (its ordinal): the part on that level
+   *  full, the rest faint and thin; `colours` = {accent, halo, label}. */
+  function draw(ctx, view, way, find, colours, shown) {
     const sx = (x) => view.w / 2 + (x - view.cx) * view.scale;
     const sz = (z) => view.h / 2 + (z - view.cz) * view.scale;
-    if (way && way.line && way.line.length >= 2) {
-      for (const [width, colour] of [[7, colours.halo], [4, colours.accent]]) {
+    for (const [full, pts] of way && way.line ? runs(way.line, shown) : []) {
+      for (const [width, colour, alpha] of full ? [[7, colours.halo, 1], [4, colours.accent, 1]] : [[2, colours.accent, 0.45]]) {
+        ctx.globalAlpha = alpha;
         ctx.lineWidth = width;
         ctx.strokeStyle = colour;
         ctx.lineJoin = 'round';
         ctx.beginPath();
-        way.line.forEach((p, i) => (i ? ctx.lineTo(sx(p[0]), sz(p[1])) : ctx.moveTo(sx(p[0]), sz(p[1]))));
+        pts.forEach((p, i) => (i ? ctx.lineTo(sx(p[0]), sz(p[1])) : ctx.moveTo(sx(p[0]), sz(p[1]))));
         ctx.stroke();
       }
+      ctx.globalAlpha = 1;
     }
     if (find) {
       const x = sx(find.at[0]), y = sz(find.at[2]);
@@ -179,7 +247,7 @@
     return fetch('/data/maps/ship_find.json').then((r) => (r.ok ? r.json() : Promise.reject(new Error(`ship_find.json: ${r.status}`))));
   }
 
-  const api = { search, shortest, directions, distanceWords, walkWords, kindWords, starts, draw, load, ARRIVED_M };
+  const api = { search, quickest, directions, distanceWords, walkWords, legsWords, kindWords, starts, runs, draw, load, ARRIVED_M, BY };
   if (typeof module !== 'undefined' && module.exports) {
     module.exports = api;
   } else {

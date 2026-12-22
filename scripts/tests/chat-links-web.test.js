@@ -168,7 +168,7 @@ function loadChat(o) {
   const run = (rel) => vm.runInContext(fs.readFileSync(path.join(WEB, rel), "utf8"), ctx, { filename: rel });
   for (const rel of ["shared/safe-markup.js", "shared/i18n-en.js", "shared/i18n.js", "shared/events.js", "shared/roles.js", "shared/friend-pass.js", "shared/reach.js", "shared/block.js",
     "shared/strict-json.js", "chat/crypto.js", "chat/chat-dm-store.js", "chat/view/timestampPill.js", "chat/view/messageRow.js",
-    "shared/chat-access.js", "shared/chat-links.js", "shared/chat-commands.js", "chat/app.js", "chat/chat-my-name.js", "chat/chat-messages.js", "chat/chat-dms.js", "chat/chat-social.js",
+    "shared/chat-access.js", "shared/chat-links.js", "shared/chat-commands.js", "shared/message-links.js", "chat/app.js", "chat/chat-my-name.js", "chat/chat-messages.js", "chat/chat-dms.js", "chat/chat-social.js",
     "chat/chat-groups-p2p.js", "shared/notify-rules.js", "chat/chat-notify.js", "chat/chat-ui.js"]) {
     if (fs.existsSync(path.join(WEB, rel))) run(rel);
   }
@@ -377,7 +377,7 @@ async function bootRead(answers, hash) {
   ctx.window = ctx;
   ctx.i18n = { t, hint: (el, key) => { el.setAttribute("data-i18n-tip", key); el.setAttribute("data-tip-desc", t(key)); return el; } };
   vm.createContext(ctx);
-  for (const rel of ["shared/chat-access.js", "shared/chat-links.js", "chat/read.js"]) {
+  for (const rel of ["shared/chat-access.js", "shared/chat-links.js", "shared/message-links.js", "chat/read.js"]) {
     if (fs.existsSync(path.join(WEB, rel))) vm.runInContext(fs.readFileSync(path.join(WEB, rel), "utf8"), ctx, { filename: rel });
   }
   await H.settle();

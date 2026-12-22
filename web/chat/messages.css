@@ -401,6 +401,10 @@
 .body .quote-block.expanded .quote-full { display: block; }
 .body .quote-block.expanded .quote-preview { display: none; }
 
+/* The site a named link opens, beside its words (/shared/message-links.js); the desktop app's is
+   muted too (widgets/row.rs). */
+.link-site { color: var(--text-muted); }
+
 /* ── Image messages ── */
 .body .img-placeholder {
   display: inline-flex;

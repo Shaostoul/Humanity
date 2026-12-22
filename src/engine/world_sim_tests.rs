@@ -108,6 +108,32 @@ fn the_homestead_sim_builds_with_no_gpu() {
     assert!(inside, "the player arrives at {:?}, inside no room", spawn.position);
 }
 
+/// THE SHIP'S AIR RUNS IN THE GAME ITSELF (2026-12-22, docs/design/ship-life-support.md section 12):
+/// its model comes with the registries, its system is one of the startup's, and it follows the
+/// world's clock. Nothing has stepped it before the first tick (no rings), so the tick is what
+/// starts it; then an hour of the night adds carbon dioxide and an hour of the morning takes some.
+#[test]
+fn the_ships_air_follows_the_worlds_clock() {
+    let (mut sim, _gui, _built) = enter_homestead("ship-air");
+    let air = |sim: &sim_boot::SimBoot| humanity_systems::ship_air::for_save(&sim.data_store);
+    assert!(air(&sim).is_empty(), "something stepped the ship's air before the first tick");
+    let mut to_hour = |hour: f32| {
+        *sim.data_store
+            .get::<std::sync::Mutex<Option<f32>>>("time_set_hour_request")
+            .expect("the clock's own request")
+            .lock()
+            .unwrap() = Some(hour);
+        sim.system_runner.tick(&mut sim.game_world.world, 0.02, &sim.data_store);
+        let ship = air(&sim);
+        assert_eq!(ship.rings.len(), 2, "the steel ship's two rings");
+        ship.rings[0].co2_g_m3
+    };
+    let (four, five) = (to_hour(4.0), to_hour(5.0));
+    assert!(five > four, "an hour of the night added nothing: {four} then {five} g/m3");
+    let (nine, ten) = (to_hour(9.0), to_hour(10.0));
+    assert!(ten < nine, "an hour of daylight took nothing: {nine} then {ten} g/m3");
+}
+
 /// BUG-578: THE STARTER CAR PARKS ON ITS HOME'S STREET, at the berth its design names
 /// (data/homes/shipped/homestead.ron `berth`, docs/design/home-grid.md section 12.10), not in the
 /// garden. `sim_boot::starter_vehicles` stood every starter at a fixed (14, 0, 10), which on the

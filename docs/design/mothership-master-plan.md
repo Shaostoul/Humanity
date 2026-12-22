@@ -653,7 +653,9 @@ His words, after the discs' and collars' water was shown to be 47% of a home's s
   refuge on the underside under each home, and the comment on `Shield::Bare` in
   `crates/humanity-ship/src/ship_gen/mod.rs`, which still says the discs and collars keep the water.
   *Checked against the code 2026-12-20: the disc is a dry frame (one, at the stern, since 1.18) and
-  the `Shield::Bare` comment says so; the refuge is not built yet.*
+  the `Shield::Bare` comment says so; the refuge is not built yet.* Its design (2026-12-22, proposed):
+  one steel room of 25 m3 at the foot of each home's lift, for storms and for lost air alike
+  ([ship-life-support.md](ship-life-support.md) section 13.4).
 
 ### 1.17 Decided 2026-12-20: the Captain, his day and year, and shared hangar halls
 
@@ -927,6 +929,29 @@ percentage is the share of the view that comes through.
   vaults is the generator's roof rule, a data field so both ways can be seen, and moves columns
   into the homestead lane's streets if it stays. The front wall and the observatory wait for the
   discs' and the mast's pass. Question 40, decided.
+
+### 1.22 Direction 2026-12-22: animals in sections, a gene vault in every ring and disc, and a ship that seals
+
+His words, answering what herds a ring keeps and whether its air may ever fail:
+
+> "Maybe we should grid the drum and assign sections to various animals? What livestock animals can
+> share a living area and which can't? We should add a genetic vault to ever mothership ring and disc
+> containing the DNA of all the creatures of Earth. Heavily shielded from radiation and damage. Top tier
+> materials"
+
+> "I guess we should plan for that in the ship design. Like shutters or something that can seal the area
+> in the event of decompression? An alien invasion is an event that'll happen. Including of infinite
+> different alien species. From techy to animalistic to demons to whatever else we can dream up."
+
+Planned the same day, each in its own document, with nothing built. Each ends with what is his to decide:
+
+- **Animals:** a pasture belt one row pair deep round each ring's disc end, which the herds walk in 94.5
+  days; who can share ground with whom; the parks left to people ([ship-animals.md](ship-animals.md)). It
+  would take 474 of a ring's homes.
+- **The gene vault:** every named species, up to 50 individuals each, asleep in a 24 m room behind 2.4 m
+  of steel; about 50,000 t each, two in a ring and one in the disc ([gene-vault.md](gene-vault.md)).
+- **Sealing:** a holed hall stays open and the ring's air feeds it through flaps in the deck; small rooms
+  shut ([ship-life-support.md](ship-life-support.md) section 13).
 
 ## 2. Where the pieces disagree, and how this plan settles them
 
@@ -3575,7 +3600,10 @@ changes is the physics:
   three times the average.
 - **A lock keeps its air:** a chamber for the hall's largest craft (the C-130 class of 1.12, about
   45 x 35 m and the underside's 13 m) holds about 20,000 m3, some 25 t of air at sea-level density, so
-  its air is pumped into tanks and back, never let out, and smaller craft use smaller chambers.
+  its air is pumped into tanks and back, never let out, and smaller craft use smaller chambers. Both its
+  doors lift inward, toward the air they hold, so no motor and no intruder can open one against
+  the pressure; the chamber is a strong box of its own, not hung from the deck
+  ([ship-life-support.md](ship-life-support.md) sections 13.3 and 13.4, 2026-12-22, proposed).
 - **Drones:** a home's drone can then live in its own hangar and leave by the hall's lock, which
   [drone-mining.md](drone-mining.md)'s question 3 (the drone's home, recommended the bow's bay
   while no hangar had a way out) can now weigh.

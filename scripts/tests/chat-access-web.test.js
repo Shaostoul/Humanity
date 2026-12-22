@@ -103,11 +103,11 @@ async function bootRead(answers) {
     if (a === undefined || a === 401) return Promise.resolve({ ok: false, status: a || 404, json: () => Promise.resolve({ error: "no" }) });
     return Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve(JSON.parse(JSON.stringify(a))) });
   };
-  const ctx = { document: doc, fetch, console, Date, URLSearchParams, encodeURIComponent };
+  const ctx = { document: doc, fetch, console, Date, URLSearchParams, encodeURIComponent, URL };
   ctx.window = ctx;
   ctx.i18n = { t, hint: (el, key) => { el.setAttribute("data-i18n-tip", key); el.setAttribute("data-tip-desc", t(key)); return el; } };
   vm.createContext(ctx);
-  vm.runInContext(fs.readFileSync(path.join(WEB, "chat", "read.js"), "utf8"), ctx, { filename: "read.js" });
+  for (const rel of ["shared/message-links.js", "chat/read.js"]) vm.runInContext(fs.readFileSync(path.join(WEB, rel), "utf8"), ctx, { filename: rel });
   await H.settle();
   return { doc, asked, ctx };
 }
@@ -192,6 +192,7 @@ function loadChat() {
   run("shared/events.js");
   run("shared/chat-access.js");
   run("shared/chat-commands.js"); // what a typed command is (2026-12-21), as web/chat/index.html loads it before app.js
+  run("shared/message-links.js"); // what in a message is a link (2026-12-22), before app.js the same way
   run("chat/app.js");
   run("chat/chat-my-name.js"); // who I am here, and what a command does
   ctx.hosIcon = () => "";

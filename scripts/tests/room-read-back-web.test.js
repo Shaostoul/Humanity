@@ -251,6 +251,7 @@ function loadChat() {
   run("chat/view/messageRow.js");
   run("shared/chat-access.js");
   run("shared/chat-commands.js"); // what a typed command is (2026-12-21), as web/chat/index.html loads it before app.js
+  run("shared/message-links.js"); // what in a message is a link (2026-12-22), before app.js the same way
   run("chat/app.js");
   run("chat/chat-my-name.js"); // who I am here, and what a command does
   run("chat/chat-messages.js");
@@ -417,6 +418,7 @@ function loadReadView(answers) {
   run("shared/i18n.js");
   run("shared/chat-access.js");
   run("shared/chat-links.js");
+  run("shared/message-links.js"); // as web/chat/read.html loads it before read.js
   run("chat/read.js");
   return { ctx, list, el, asked, scrolled: () => scrolled };
 }
