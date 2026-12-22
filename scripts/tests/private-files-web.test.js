@@ -720,6 +720,8 @@ async function loadChat(me, opts = {}) {
   run("shared/i18n-en.js");
   run("shared/i18n.js");
   run("shared/safe-markup.js"); // as the pages load it in their <head> (hosArg, hosNum, hosOn; 2026-11-20)
+  run("shared/i18n-en.js"); // the words, which app.js and the chat's scripts ask for as they load
+  run("shared/i18n.js");
   run("shared/events.js");
   run("shared/roles.js"); // who counts as an admin, as web/chat/index.html loads it before app.js (BUG-332)
   run("chat/bip39-english.js");
@@ -2983,6 +2985,7 @@ test("profile: a card shows every link, the friends-only ones marked, and Stream
   const page = await loadChat(fx.ann);
   const show = page.fn("showViewProfileCard");
   const now = Date.now();
+  const word = (key) => page.ctx.i18n.t(key).split("{{")[0].trim(); // a line's words, up to its first name
   show("Ben", fx.ben.key, {
     bio: "Streams on Sundays",
     socials: JSON.stringify({ links: [{ url: "https://www.twitch.tv/ben", stream: true }, { url: "https://example.org/ben" }], live: now - 60000 }),

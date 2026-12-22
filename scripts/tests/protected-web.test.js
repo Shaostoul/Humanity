@@ -471,6 +471,8 @@ async function loadChat(opts = {}) {
   run("shared/i18n-en.js");
   run("shared/i18n.js");
   run("shared/safe-markup.js"); // as the pages load it in their <head> (hosArg, hosNum, hosOn; 2026-11-20)
+  run("shared/i18n-en.js"); // the words, which app.js and the chat's scripts ask for as they load
+  run("shared/i18n.js");
   run("shared/events.js");
   run("shared/roles.js"); // who counts as an admin, as web/chat/index.html loads it before app.js (BUG-332)
   run("chat/bip39-english.js");

@@ -181,11 +181,11 @@ async function exportMyAccountData() {
   const timestamp = pqRequestTimestamp();
   const sig = await pqSignMyRequest('account_export', timestamp);
   if (!sig) {
-    say('Cannot export: signing failed. Unlock your identity and try again.');
+    say(i18n.t('chat.safety.export_no_sign'));
     return;
   }
   const auth = { key: myIdentity.publicKeyHex, timestamp, sig };
-  say('Preparing your export...');
+  say(i18n.t('chat.safety.export_preparing'));
   try {
     const res = await fetch('/api/account/export', {
       method: 'POST',
@@ -195,8 +195,8 @@ async function exportMyAccountData() {
     if (!res.ok) {
       // The server's words, marked as its own (the owner branch's seventh review, H1 (c)).
       const why = await res.text();
-      if (why && typeof addServerMessage === 'function') addServerMessage('Export failed: ' + why);
-      else say('Export failed: HTTP ' + res.status);
+      if (why && typeof addServerMessage === 'function') addServerMessage(i18n.t('chat.safety.export_failed', { error: why }));
+      else say(i18n.t('chat.safety.export_failed', { error: 'HTTP ' + res.status }));
       return;
     }
     const blob = await res.blob();
@@ -209,9 +209,9 @@ async function exportMyAccountData() {
     // Revoke on the next tick: revoking synchronously can cancel the download
     // in some browsers before it has read the blob.
     setTimeout(() => URL.revokeObjectURL(a.href), 10000);
-    say('Your account export downloaded.');
+    say(i18n.t('chat.safety.export_done'));
   } catch (e) {
-    say('Export failed: ' + (e && e.message ? e.message : e));
+    say(i18n.t('chat.safety.export_failed', { error: e && e.message ? e.message : e }));
   }
 }
 
@@ -226,11 +226,7 @@ async function exportMyAccountData() {
 // (src/relay/storage/erased_accounts.rs `erase_memory_sentence`).
 function eraseMemorySentence(days) {
   if (!(Number.isInteger(days) && days > 0)) return '';
-  const howLong = days === 1 ? 'for up to 1 day' : 'for up to ' + days + ' days';
-  return 'After the erase this server remembers ' + howLong + ' that this account was erased, as a '
-    + 'one-way fingerprint that is not your name or your data, so your other devices do not '
-    + 'sign you up again by themselves; then the entry is deleted here, and a copy of it in '
-    + 'this server\'s backups lasts until that backup is deleted.';
+  return i18n.tn('privacy.erase.remembered', days);
 }
 
 async function eraseMemoryDays() {
@@ -247,17 +243,14 @@ async function eraseMemoryDays() {
 async function deleteMyAccount() {
   const remembered = eraseMemorySentence(await eraseMemoryDays());
   // What stays, and why: one text with the desktop app's Settings (BUG-279, 2026-11-07).
-  const stays = window.i18n ? i18n.t('privacy.erase_what_stays') : '';
-  if (!await holdConfirm('Erase your entire account on this server (messages, uploads, profile, mailbox, membership, your progress in the shared world, what you built in the shared world, and your home\'s plot on the ship)? This is permanent. Your profile is also taken off the servers this one is linked with. Data on your own devices stays.' + (remembered ? ' ' + remembered : '') + (stays ? '\n\n' + stays : ''), { seconds: 5, confirmLabel: 'Hold to erase account' })) return;
+  const stays = i18n.t('privacy.erase_what_stays');
+  const confirm = i18n.t('privacy.erase.confirm');
+  const question = remembered ? i18n.t('privacy.erase.confirm_remembered', { confirm, remembered }) : confirm;
+  if (!await holdConfirm(question + '\n\n' + stays, { seconds: 5, confirmLabel: i18n.t('privacy.erase.hold') })) return;
   const typed = prompt(
-    'This ERASES your account on this server: messages, uploads, profile, '
-    + 'mailbox, membership, your progress in the shared world, what you built in the shared world, '
-    + 'and your home\'s plot on the ship '
-    + '(it goes to the next player; if you come back you get a free plot or a guest place), '
-    + 'permanently. Your profile is also taken off the servers this one is linked with. '
-    + 'Data on your own devices stays.\n\n'
+    i18n.t('privacy.erase.last_warning') + '\n\n'
     + (remembered ? remembered + '\n\n' : '')
-    + 'Type your display name exactly to confirm:');
+    + i18n.t('privacy.erase.type_name'));
   if (!typed || !typed.trim()) return;
   if (!ws || ws.readyState !== WebSocket.OPEN) return;
   // The erase carries the signed withdrawal of my profile's copy on the linked servers
@@ -269,7 +262,7 @@ async function deleteMyAccount() {
     ? await accountDeleteFrame(typed.trim())
     : { type: 'account_delete', confirm_name: typed.trim() };
   if (ws !== sock || sock.readyState !== WebSocket.OPEN) {
-    if (typeof addSystemMessage === 'function') addSystemMessage('The connection changed before your erase was sent, so nothing was erased. Try again.');
+    if (typeof addSystemMessage === 'function') addSystemMessage(i18n.t('privacy.erase.not_sent'));
     return;
   }
   sock.send(JSON.stringify(frame));
@@ -282,9 +275,9 @@ function injectAccountDataButtons() {
   div.id = 'account-data-controls';
   div.style.cssText = 'display:flex;gap:6px;margin-top:8px;';
   div.innerHTML =
-    '<button class="vr-btn" style="flex:1;font-size:0.7rem;" ' + hosOn.attr('click', 'openSafetyPanel()') + ' title="Choose who can message you, call you and send you trade requests, answer contact requests, see who you blocked, and turn warnings on messages on or off.">Safety</button>'
-    + '<button class="vr-btn" style="flex:1;font-size:0.7rem;" ' + hosOn.attr('click', 'exportMyAccountData()') + ' title="Download everything this server stores about you as a JSON file.">Export my data</button>'
-    + '<button class="vr-btn" style="flex:1;font-size:0.7rem;color:var(--danger);" ' + hosOn.attr('click', 'deleteMyAccount()') + ' title="Erase your account and its data from this server. Self-service, permanent.">Erase account</button>';
+    '<button class="vr-btn" style="flex:1;font-size:0.7rem;" ' + hosOn.attr('click', 'openSafetyPanel()') + ' title="' + reachEsc(i18n.t('chat.safety.open_hint')) + '">' + reachEsc(i18n.t('settings.sections.safety')) + '</button>'
+    + '<button class="vr-btn" style="flex:1;font-size:0.7rem;" ' + hosOn.attr('click', 'exportMyAccountData()') + ' title="' + reachEsc(i18n.t('chat.safety.export_hint')) + '">' + reachEsc(i18n.t('settings.account.export')) + '</button>'
+    + '<button class="vr-btn" style="flex:1;font-size:0.7rem;color:var(--danger);" ' + hosOn.attr('click', 'deleteMyAccount()') + ' title="' + reachEsc(i18n.t('privacy.erase.button_hint')) + '">' + reachEsc(i18n.t('privacy.erase.button')) + '</button>';
   host.appendChild(div);
 }
 setTimeout(injectAccountDataButtons, 500);
@@ -418,7 +411,7 @@ function chooseReachAudience(kind, audience) {
     return false;
   }
   if (!ws || ws.readyState !== WebSocket.OPEN) {
-    reachSay('Not connected, so the setting was not changed.');
+    reachSay(i18n.t('chat.safety.not_changed'));
     renderSafetyPanel();
     return false;
   }
@@ -447,7 +440,7 @@ function receiveContactRequest(req, live) {
   if (reachCurrent().message === 'nobody') return false;
   const name = reachDisplayName(req.key);
   if (store.addContactRequest({ key: req.key, name, pass: req.pass || null, ts: Number(req.ts) || Date.now() })) {
-    reachSay(`${name} sent you a contact request. Accept or ignore it under Requests in your DMs.`);
+    reachSay(i18n.t('chat.safety.request_came', { name }));
     // Its own kind (notifications rung 2): who, never what, through THE rule (chat-notify.js).
     if (live && typeof notifyNewMessage === 'function') notifyNewMessage(name, '', true, { kind: 'contact_request', conversation: 'dm:' + req.key });
   }
@@ -632,7 +625,7 @@ function reachAskIfWanted(peer) {
 async function sendContactRequest(peer, opts) {
   if (!peer || peer === myKey) return false;
   if (!ws || ws.readyState !== WebSocket.OPEN) {
-    reachSay('Not connected, so the request was not sent.');
+    reachSay(i18n.t('chat.safety.request_offline'));
     return false;
   }
   // A request carries my pass for them and follows them: it makes a friend
@@ -641,16 +634,16 @@ async function sendContactRequest(peer, opts) {
     return protectedAskThen('befriend', () => sendContactRequest(peer));
   }
   // A request carries my name: never my recovery phrase (step F, chat-warnings.js).
-  if (typeof recoveryPhraseGuardStops === 'function' && await recoveryPhraseGuardStops(myName, 'The request was not sent.')) return false;
+  if (typeof recoveryPhraseGuardStops === 'function' && await recoveryPhraseGuardStops(myName, i18n.t('chat.safety.request_not_sent'))) return false;
   // One pass on its way to someone at a time (10l): a request while one is
   // waiting for the server's answer would be a second pass for them.
   if (typeof passPutInFlight === 'function' && passPutInFlight(peer)) {
-    reachSay('A request or pass to them is still waiting for this server to answer. Try again in a moment.');
+    reachSay(i18n.t('chat.safety.request_waiting'));
     return false;
   }
   const built = await pqBuildContactRequest(peer, myName);
   if (!built) {
-    reachSay('The request could not be sent yet: there is no key card for this person here that this page could check, or your identity is still loading. Try again in a moment.');
+    reachSay(i18n.t('chat.safety.request_no_key'));
     return false;
   }
   // Recorded only when the server takes it; the self-copy is held until then.
@@ -659,7 +652,7 @@ async function sendContactRequest(peer, opts) {
     onAnswer: (answer) => contactRequestAnswered(peer, answer, opts),
   });
   if (!held) {
-    reachSay('The request could not be sent yet: your settings on this device are still loading. Try again in a moment.');
+    reachSay(i18n.t('chat.safety.request_loading'));
     return false;
   }
   ws.send(JSON.stringify(built.recipientPut));
@@ -685,7 +678,7 @@ function contactRequestAnswered(peer, answer, opts) {
     if (store) store.setFollowing(peer, true);
     if (typeof myFollowing !== 'undefined') myFollowing.add(peer);
     if (typeof updateFriendIndicators === 'function') updateFriendIndicators();
-    if (!reachNotices.has(peer)) reachSay('Contact request sent. They will see only your name; if they accept, you become friends.');
+    if (!reachNotices.has(peer)) reachSay(i18n.t('chat.safety.request_sent'));
     reachAsked.set(peer, 'sent');
   } else {
     reachAsked.delete(peer);
@@ -756,17 +749,17 @@ function onReachRefused(msg) {
 function contactRequestsHtml(requests, opts) {
   const compact = !!(opts && opts.compact);
   if (!requests.length) {
-    return compact ? '' : '<div style="color:var(--text-muted);font-size:var(--text-sm);">No requests.</div>';
+    return compact ? '' : '<div style="color:var(--text-muted);font-size:var(--text-sm);">' + reachEsc(i18n.t('chat.safety.no_requests')) + '</div>';
   }
   // In the narrow DMs rail the name takes its own line and the buttons sit under it.
   // With the protected setup on, Accept says it needs the PIN (10h).
-  const accept = (typeof protectedAcceptLabel === 'function' && protectedAcceptLabel()) || 'Accept';
+  const accept = (typeof protectedAcceptLabel === 'function' && protectedAcceptLabel()) || i18n.t('chat.transfer_rows.accept');
   return requests.map((r) =>
     `<div class="reach-request${compact ? ' dm-item' : ''}" data-req-id="${reachEsc(r.id)}" style="display:flex;align-items:center;gap:var(--space-sm);padding:var(--space-xs) ${compact ? 'var(--space-md);flex-wrap:wrap' : '0'};">`
     + `<span class="dm-name" style="flex:1 1 ${compact ? '100%' : '0'};min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${reachEsc(r.key ? reachDisplayName(r.key) : r.name)}</span>`
     + `<button class="vr-btn" data-req-accept="${reachEsc(r.id)}" style="font-size:0.7rem;">${reachEsc(accept)}</button>`
-    + `<button class="vr-btn" data-req-ignore="${reachEsc(r.id)}" style="font-size:0.7rem;">Ignore</button>`
-    + `<button class="vr-btn" data-req-block="${reachEsc(r.id)}" title="Block them: you will not see anything from them, and they are not told." style="font-size:0.7rem;color:var(--danger);">Block</button>`
+    + `<button class="vr-btn" data-req-ignore="${reachEsc(r.id)}" style="font-size:0.7rem;">${reachEsc(i18n.t('chat.safety.ignore'))}</button>`
+    + `<button class="vr-btn" data-req-block="${reachEsc(r.id)}" title="${reachEsc(i18n.t('chat.safety.block_hint'))}" style="font-size:0.7rem;color:var(--danger);">${reachEsc(i18n.t('chat.block'))}</button>`
     + '</div>').join('');
 }
 
@@ -776,7 +769,7 @@ function contactRequestsSidebarHtml() {
   const list = store ? store.contactRequestList() : [];
   if (!list.length) return '';
   return '<div class="dm-requests" style="border-bottom:1px solid var(--border);padding-bottom:var(--space-xs);margin-bottom:var(--space-xs);">'
-    + '<div style="font-size:0.6rem;color:var(--text-muted);font-weight:600;letter-spacing:0.05em;padding:var(--space-sm) var(--space-md) 0;">REQUESTS</div>'
+    + '<div style="font-size:0.6rem;color:var(--text-muted);font-weight:600;letter-spacing:0.05em;padding:var(--space-sm) var(--space-md) 0;">' + reachEsc(i18n.t('chat.safety.requests_caps')) + '</div>'
     + contactRequestsHtml(list, { compact: true })
     + '</div>';
 }
@@ -868,38 +861,38 @@ const SAFETY_NOTE = 'color:var(--text-muted);font-size:var(--text-sm);line-heigh
 /** The Safety page's HTML for a model (pure, so it can be checked without a browser). */
 function safetyPanelHtml(model) {
   let html = '<div style="display:flex;align-items:center;justify-content:space-between;gap:var(--space-sm);">'
-    + '<h2 style="margin:0;">Safety</h2>'
-    + '<button class="vr-btn" data-safety-close style="font-size:0.75rem;">Close</button></div>';
+    + '<h2 style="margin:0;">' + reachEsc(i18n.t('settings.sections.safety')) + '</h2>'
+    + '<button class="vr-btn" data-safety-close style="font-size:0.75rem;">' + reachEsc(i18n.t('common.close')) + '</button></div>';
   // The protected setup's always-visible line, at the top while it is on (10h).
   if (typeof protectedStatusLineHtml === 'function') html += protectedStatusLineHtml('safety');
   // What is protected, and what is not (2026-12-08): first, as on the desktop.
   html += protectedPageSafetyHtml();
-  html += `<h3 style="${SAFETY_H3}">Who can reach me</h3>`
-    + `<p style="${SAFETY_NOTE}">Choose who can reach you for each kind of contact. This server enforces your choice.</p>`;
+  html += `<h3 style="${SAFETY_H3}">${reachEsc(i18n.t('chat.my_code.who_can_reach'))}</h3>`
+    + `<p style="${SAFETY_NOTE}">${reachEsc(i18n.t('chat.safety.reach_intro'))}</p>`;
   if (!model.known) {
-    html += `<p class="safety-waiting" style="${SAFETY_NOTE}">Waiting for this server to send your settings. Until it does, these show the safe defaults and cannot be changed.</p>`;
+    html += `<p class="safety-waiting" style="${SAFETY_NOTE}">${reachEsc(i18n.t('chat.safety.reach_waiting'))}</p>`;
   }
   for (const row of model.rows) {
     html += `<div class="safety-row" data-kind="${row.kind}" style="padding:var(--space-sm) 0;border-top:1px solid var(--border);">`
       + '<div style="display:flex;align-items:center;justify-content:space-between;gap:var(--space-sm);">'
       + `<span style="font-weight:600;color:var(--text);">${reachEsc(row.label)}</span>`
-      + `<select data-reach-kind="${row.kind}" aria-label="Who can reach me: ${reachEsc(row.label)}"${row.disabled ? ' disabled' : ''} style="background:var(--bg-input);color:var(--text);border:1px solid var(--border);border-radius:var(--radius-sm);padding:var(--space-xs);">`
+      + `<select data-reach-kind="${row.kind}" aria-label="${reachEsc(i18n.t('chat.safety.reach_kind', { kind: row.label }))}"${row.disabled ? ' disabled' : ''} style="background:var(--bg-input);color:var(--text);border:1px solid var(--border);border-radius:var(--radius-sm);padding:var(--space-xs);">`
       + row.options.map((o) => `<option value="${o.value}"${o.value === row.audience ? ' selected' : ''}>${reachEsc(o.label)}</option>`).join('')
       + '</select></div>'
-      + `<div class="safety-explain" style="${SAFETY_NOTE}margin-top:var(--space-xs);">${reachEsc(row.explain)}${row.saving ? ' (Saving...)' : ''}</div>`
+      + `<div class="safety-explain" style="${SAFETY_NOTE}margin-top:var(--space-xs);">${reachEsc(row.explain)}${row.saving ? ' ' + reachEsc(i18n.t('chat.safety.saving')) : ''}</div>`
       + '</div>';
   }
   // "People I choose" (10c-ii): one line saying what the ticks are for, one
   // saying which rows use them now, then each friend once with three ticks.
   // A row wraps on a narrow screen: the name above, the ticks under it.
-  html += `<h3 style="${SAFETY_H3}">People I choose</h3>`
+  html += `<h3 style="${SAFETY_H3}">${reachEsc(i18n.t('reach.audience.chosen'))}</h3>`
     + `<p class="safety-ticks-note" style="${SAFETY_NOTE}">${reachEsc(REACH_TICKS_NOTE)}</p>`
     + `<p class="safety-ticks-use" style="${SAFETY_NOTE}">${reachEsc(model.ticksInUse)}</p>`;
   if (model.chosen.length) {
     html += model.chosen.map((c) =>
       `<div class="safety-chosen" data-chosen-key="${reachEsc(c.key)}" style="display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-xs) var(--space-md);padding:var(--space-xs) 0;border-top:1px solid var(--border);">`
       + `<span style="flex:1 1 8rem;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--text);">${reachEsc(c.name)}`
-      + (c.updating ? ` <span style="color:var(--text-muted);font-size:var(--text-sm);">(updating their pass)</span>` : '')
+      + (c.updating ? ` <span style="color:var(--text-muted);font-size:var(--text-sm);">${reachEsc(i18n.t('chat.safety.updating_pass'))}</span>` : '')
       + '</span>'
       // A tick for Message, Call and Trade (voice messages ride on Message: REACH_TICK_KINDS).
       + REACH_TICK_KINDS.map((kind) =>
@@ -910,29 +903,29 @@ function safetyPanelHtml(model) {
         + `<span>${reachEsc(REACH_TICK_LABELS[kind])}</span></label>`).join('')
       + '</div>').join('');
   } else {
-    html += `<p style="${SAFETY_NOTE}">Friends appear here once you have some.</p>`;
+    html += `<p style="${SAFETY_NOTE}">${reachEsc(i18n.t('chat.safety.no_friends'))}</p>`;
   }
   // Files in messages (2026-10-11), beside "Who can reach me": drawn into this
   // place with createElement by drawFilesInMessages (renderSafetyPanel).
   if (window.HosFilesInMessages) html += '<div class="safety-files" data-files-in-messages></div>';
   // Calls and voice rooms (10p, 2026-10-22): how they connect, drawn by drawCallConnection.
   if (window.HosCallConnection) html += '<div class="safety-calls" data-call-connection></div>';
-  html += `<h3 style="${SAFETY_H3}">Requests</h3>`
-    + `<p style="${SAFETY_NOTE}">People who asked to reach you. You see only their name. Accept makes you friends; Ignore tells no one.</p>`
+  html += `<h3 style="${SAFETY_H3}">${reachEsc(i18n.t('chat.safety.requests'))}</h3>`
+    + `<p style="${SAFETY_NOTE}">${reachEsc(i18n.t('chat.safety.requests_note'))}</p>`
     + contactRequestsHtml(model.requests);
   // Reports about your groups (10j, chat-reports.js): when there are any, or I created a group.
   if (model.groupReports && typeof groupReportsSafetyHtml === 'function') html += groupReportsSafetyHtml(model.groupReports);
-  html += `<h3 style="${SAFETY_H3}">Blocked people</h3>`
-    + `<p style="${SAFETY_NOTE}">You see nothing from the people here, on any of your devices, and they are not told. Blocking does not stop them seeing what you post in public. Unblock lets them reach you again as your settings above allow; it does not make you friends again.</p>`;
+  html += `<h3 style="${SAFETY_H3}">${reachEsc(i18n.t('chat.safety.blocked'))}</h3>`
+    + `<p style="${SAFETY_NOTE}">${reachEsc(i18n.t('chat.safety.blocked_note'))}</p>`;
   if (model.blocked.length) {
     html += model.blocked.map((b) =>
       `<div class="safety-blocked" data-blocked-key="${reachEsc(b.key)}" style="display:flex;align-items:center;gap:var(--space-sm);padding:var(--space-xs) 0;">`
       + '<div style="flex:1;min-width:0;">'
       + `<div style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--text);">${reachEsc(b.name)}</div>`
-      + `<div style="color:var(--text-muted);font-size:var(--text-sm);">Blocked ${reachEsc(b.date)}</div></div>`
-      + `<button class="vr-btn" data-unblock="${reachEsc(b.key)}" style="font-size:0.7rem;flex:none;">Unblock</button></div>`).join('');
+      + `<div style="color:var(--text-muted);font-size:var(--text-sm);">${reachEsc(i18n.t('chat.safety.blocked_on', { date: b.date }))}</div></div>`
+      + `<button class="vr-btn" data-unblock="${reachEsc(b.key)}" style="font-size:0.7rem;flex:none;">${reachEsc(i18n.t('chat.blocking.unblock'))}</button></div>`).join('');
   } else {
-    html += `<p style="${SAFETY_NOTE}">Nobody is blocked.</p>`;
+    html += `<p style="${SAFETY_NOTE}">${reachEsc(i18n.t('chat.safety.nobody_blocked'))}</p>`;
   }
   html += safetyWarningsHtml(model);
   // The protected setup (10h, chat-protected.js): its own section.
@@ -989,11 +982,11 @@ function safetyWarningsHtml(model) {
     + '<label class="safety-warnings" style="display:flex;align-items:center;gap:var(--space-sm);color:var(--text);cursor:pointer;">'
     + `<input type="checkbox" data-warnings-switch aria-label="${reachEsc(WARNINGS_SWITCH_LABEL)}"${model.warningsOn ? ' checked' : ''}${model.warningsReady ? '' : ' disabled'}>`
     + `<span>${reachEsc(WARNINGS_SWITCH_LABEL)}</span></label>`
-    + (model.warningsReady ? '' : `<p style="${SAFETY_NOTE}margin-top:var(--space-xs);">Waiting for your settings on this device to load.</p>`)
+    + (model.warningsReady ? '' : `<p style="${SAFETY_NOTE}margin-top:var(--space-xs);">${reachEsc(i18n.t('chat.safety.warnings_waiting'))}</p>`)
     + `<p style="${SAFETY_NOTE}margin-top:var(--space-xs);">${reachEsc(WARNINGS_SWITCH_HELP)}</p>`
     + `<p style="${SAFETY_NOTE}">${reachEsc(WARNINGS_ON_DEVICE_SENTENCE)}</p>`
-    + `<p style="${SAFETY_NOTE}">Links in a direct message from someone who is not your friend open only when you press Open under it.</p>`
-    + `<p style="${SAFETY_NOTE}">Your recovery phrase is never sent: anything you write that holds it is stopped before it leaves this device. This is always on.</p>`;
+    + `<p style="${SAFETY_NOTE}">${reachEsc(i18n.t('chat.safety.links_note'))}</p>`
+    + `<p style="${SAFETY_NOTE}">${reachEsc(i18n.t('chat.safety.phrase_note'))}</p>`;
 }
 
 /**
@@ -1023,7 +1016,7 @@ async function chooseFriendTick(peer, kind, on) {
   // (Since 10n a choice is kept even when their pass cannot go yet: their key
   // not known here, one still waiting for an answer, or no server connected;
   // the sweep sends it. Only a page whose settings have not loaded refuses.)
-  if (!ok) reachSay('Could not change that now: your settings on this device are still loading. Try again in a moment.');
+  if (!ok) reachSay(i18n.t('chat.safety.tick_not_changed'));
   renderSafetyPanel();
   return ok;
 }
@@ -1041,7 +1034,7 @@ function openSafetyPanel() {
     card.id = 'safety-card';
     card.className = 'profile-modal';
     card.setAttribute('role', 'dialog');
-    card.setAttribute('aria-label', 'Safety');
+    card.setAttribute('aria-label', i18n.t('settings.sections.safety'));
     card.onclick = (e) => e.stopPropagation();
     overlay.appendChild(card);
     document.body.appendChild(overlay);
@@ -1114,7 +1107,7 @@ function chooseFilesSetting(change) {
     return false;
   }
   if (!F.writeSettings(storage, next)) {
-    reachSay('This browser could not keep that setting.');
+    reachSay(i18n.t('chat.safety.not_kept'));
     renderSafetyPanel();
     return false;
   }
@@ -1219,7 +1212,7 @@ function chooseCallConnection(change) {
   const storage = filesSettingsStorage();
   const ok = (change.mode === undefined || C.writeMode(storage, change.mode))
     && (change.publicStun === undefined || C.writePublic(storage, change.publicStun));
-  if (!ok) reachSay('This browser could not keep that setting.');
+  if (!ok) reachSay(i18n.t('chat.safety.not_kept'));
   renderSafetyPanel();
   return ok;
 }
@@ -1241,7 +1234,7 @@ function drawCallConnection(box) {
     return el;
   };
   if (typeof box.replaceChildren === 'function') box.replaceChildren();
-  box.appendChild(mk('h3', SAFETY_H3, W.heading || 'Calls and voice rooms'));
+  box.appendChild(mk('h3', SAFETY_H3, W.heading || i18n.t('settings.calls.heading')));
   if (W.intro) box.appendChild(mk('p', SAFETY_NOTE, W.intro));
   if (prot && W.protected_line) box.appendChild(mk('p', SAFETY_NOTE, W.protected_line));
   for (const m of C.MODES) {
@@ -1271,7 +1264,7 @@ function drawCallConnection(box) {
     const picked = C.publicStunOf(W, C.readPublic(storage));
     const sel = document.createElement('select');
     sel.dataset.callPublicStun = '1';
-    sel.setAttribute('aria-label', W.public_stun_label || 'Which service');
+    sel.setAttribute('aria-label', W.public_stun_label || i18n.t('settings.calls.which_service'));
     sel.style.cssText = 'background:var(--bg-input);color:var(--text);border:1px solid var(--border);border-radius:var(--radius-sm);padding:var(--space-xs);';
     for (const s of services) {
       const opt = document.createElement('option');
@@ -1283,7 +1276,7 @@ function drawCallConnection(box) {
     if (picked) sel.value = picked.id;
     sel.onchange = () => chooseCallConnection({ publicStun: sel.value });
     const r = mk('div', 'display:flex;align-items:center;justify-content:space-between;gap:var(--space-sm);padding:var(--space-sm) 0;border-top:1px solid var(--border);');
-    r.appendChild(mk('span', 'font-weight:600;color:var(--text);', W.public_stun_label || 'Which service'));
+    r.appendChild(mk('span', 'font-weight:600;color:var(--text);', W.public_stun_label || i18n.t('settings.calls.which_service')));
     r.appendChild(sel);
     box.appendChild(r);
   }
@@ -1330,7 +1323,7 @@ function markPeerBlocked(el, blocked) {
   if (blocked && !indicator && typeof document.createElement === 'function') {
     const span = document.createElement('span');
     span.className = 'block-indicator';
-    span.title = 'Blocked';
+    span.title = i18n.t('chat.people.blocked');
     span.style.fontSize = '0.65rem';
     span.innerHTML = ' ' + (typeof hosIcon === 'function' ? hosIcon('block', 14) : '');
     el.appendChild(span);
@@ -1446,11 +1439,11 @@ async function sendPendingBlockNotes() {
 /** Block someone (the button and the command). Returns true when they are blocked now. */
 async function blockKey(rawKey) {
   const key = blockKeyNorm(rawKey);
-  if (!key) { reachSay('That is not someone this client can block.'); return false; }
-  if (blockSameKey(key, myKey)) { reachSay("You can't block yourself."); return false; }
+  if (!key) { reachSay(i18n.t('chat.safety.block_nobody')); return false; }
+  if (blockSameKey(key, myKey)) { reachSay(i18n.t('chat.safety.block_self')); return false; }
   const store = reachStore();
-  if (!store) { reachSay('Your block list is still loading. Try again in a moment.'); return false; }
-  if (store.isBlocked(key)) { reachSay(`${reachDisplayName(key)} is already blocked.`); return true; }
+  if (!store) { reachSay(i18n.t('chat.safety.block_loading')); return false; }
+  if (store.isBlocked(key)) { reachSay(i18n.t('chat.safety.already_blocked', { name: reachDisplayName(key) })); return true; }
   const at = Date.now();
   blockLocally(key, at);
   store.queueBlockNote('block', key, at);
@@ -1472,7 +1465,7 @@ async function unblockKey(rawKey) {
   const key = blockKeyNorm(rawKey);
   const store = reachStore();
   if (!key || !store) return false;
-  if (!store.isBlocked(key)) { reachSay(`${reachDisplayName(key)} is not blocked.`); return true; }
+  if (!store.isBlocked(key)) { reachSay(i18n.t('chat.safety.not_blocked', { name: reachDisplayName(key) })); return true; }
   unblockLocally(key);
   store.queueBlockNote('unblock', key, Date.now());
   await flushBlockNotes();
@@ -1514,14 +1507,14 @@ function blockKeyForName(name, blockedOnly) {
 /** `/block <name>`. */
 function blockByName(name) {
   const key = blockKeyForName(name, false);
-  if (!key) { reachSay(`No one called "${name}" is in the member list.`); return Promise.resolve(false); }
+  if (!key) { reachSay(i18n.t('chat.safety.no_such_member', { name })); return Promise.resolve(false); }
   return blockKey(key);
 }
 
 /** `/unblock <name>`. */
 function unblockByName(name) {
   const key = blockKeyForName(name, true);
-  if (!key) { reachSay(`You have not blocked anyone called "${name}".`); return Promise.resolve(false); }
+  if (!key) { reachSay(i18n.t('chat.safety.no_such_blocked', { name })); return Promise.resolve(false); }
   return unblockKey(key);
 }
 
@@ -1529,9 +1522,9 @@ function unblockByName(name) {
 function showBlockList() {
   const store = reachStore();
   const list = store ? store.blockedList() : [];
-  if (!list.length) { reachSay('You have not blocked anyone.'); return; }
-  reachSay('Blocked: ' + list.map((b) => `${reachDisplayName(b.key)} (since ${blockDateLabel(b.ts)})`).join(', ')
-    + '. Unblock with /unblock <name>, or in Safety under Blocked people.');
+  if (!list.length) { reachSay(i18n.t('chat.safety.none_blocked')); return; }
+  const people = list.map((b) => i18n.t('chat.safety.block_list_person', { name: reachDisplayName(b.key), date: blockDateLabel(b.ts) }));
+  reachSay(i18n.t('chat.safety.block_list', { people: people.join(i18n.t('common.list_separator')) }));
 }
 
 /**

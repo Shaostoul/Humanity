@@ -95,28 +95,28 @@
 
   <!-- Login Screen -->
   <div id="login-screen">
-    <h1><span class="pg-ico" data-icon="globe" data-size="24"></span> Chat</h1>
-    <p>A cooperative communication platform.<br>No sign-up. No tracking. Just people.</p>
+    <h1><span class="pg-ico" data-icon="globe" data-size="24"></span> <span data-i18n="nav.chat">Chat</span></h1>
+    <p><span data-i18n="chat.login.tagline">A cooperative communication platform.</span><br><span data-i18n="chat.login.promise">No sign-up. No tracking. Just people.</span></p>
     <p class="subtitle" id="login-note" style="color:var(--warning); max-width:380px; display:none;"></p>
-    <input type="text" id="name-input" placeholder="Choose a name" autofocus>
-    <input type="text" id="link-code-input" placeholder="Link code (optional)" style="margin-top:0.5rem; display:block;">
-    <input type="text" id="invite-code-input" placeholder="Invite code (optional)" style="margin-top:0.5rem; display:block;">
-    <button data-on-click="connect('enter')">Enter</button>
+    <input type="text" id="name-input" data-i18n-placeholder="chat.login.name_placeholder" placeholder="Choose a name" autofocus>
+    <input type="text" id="link-code-input" data-i18n-placeholder="chat.login.link_code_placeholder" placeholder="Link code (optional)" style="margin-top:0.5rem; display:block;">
+    <input type="text" id="invite-code-input" data-i18n-placeholder="chat.login.invite_code_placeholder" placeholder="Invite code (optional)" style="margin-top:0.5rem; display:block;">
+    <button data-on-click="connect('enter')" data-i18n="chat.login.enter">Enter</button>
     <div style="display:flex;align-items:center;gap:0.5rem;margin:0.6rem 0 0.3rem;width:100%;max-width:280px;">
       <hr style="flex:1;border:none;border-top:1px solid var(--border);margin:0">
-      <span style="font-size:0.72rem;color:var(--text-muted);white-space:nowrap">or recover</span>
+      <span style="font-size:0.72rem;color:var(--text-muted);white-space:nowrap" data-i18n="chat.login.or_recover">or recover</span>
       <hr style="flex:1;border:none;border-top:1px solid var(--border);margin:0">
     </div>
     <div style="display:flex;flex-direction:column;align-items:center;gap:0.4rem;">
-      <button data-on-click="hosOn.byId('import-file-input').click()" style="background:var(--bg-input);color:var(--text-muted);border:1px solid var(--border);padding:0.5rem 1.5rem;border-radius:6px;font-size:0.85rem;cursor:pointer;width:100%;max-width:280px;"><span class="pg-ico" data-icon="download" data-size="16"></span> Import Identity Backup</button>
-      <button data-on-click="openLoginSeedRecovery()" style="background:none;color:var(--text-muted);border:1px solid var(--border);padding:0.5rem 1.5rem;border-radius:6px;font-size:0.85rem;cursor:pointer;width:100%;max-width:280px;">🔑 Restore from recovery phrase</button>
+      <button data-on-click="hosOn.byId('import-file-input').click()" style="background:var(--bg-input);color:var(--text-muted);border:1px solid var(--border);padding:0.5rem 1.5rem;border-radius:6px;font-size:0.85rem;cursor:pointer;width:100%;max-width:280px;"><span class="pg-ico" data-icon="download" data-size="16"></span> <span data-i18n="chat.login.import_backup">Import Identity Backup</span></button>
+      <button data-on-click="openLoginSeedRecovery()" style="background:none;color:var(--text-muted);border:1px solid var(--border);padding:0.5rem 1.5rem;border-radius:6px;font-size:0.85rem;cursor:pointer;width:100%;max-width:280px;">🔑 <span data-i18n="front_door.welcome_restore">Restore from recovery phrase</span></button>
     </div>
     <input type="file" id="import-file-input" accept=".json" style="display:none;" data-on-change="handleImportFile(event)">
     <p class="subtitle" id="login-error" style="color:var(--danger,#e64033); display:none;"></p>
-    <p class="subtitle" id="crypto-status">Checking this browser…</p>
+    <p class="subtitle" id="crypto-status"><span data-i18n="chat.login.checking">Checking this browser…</span></p>
     <p class="subtitle" style="margin-top: 1rem; font-size: 0.68rem; max-width: 380px; line-height: 1.5;">
-      By entering, you confirm you are <strong style="color:var(--text);">18 years or older</strong> and agree to be respectful.<br>
-      Your identity is a cryptographic key stored in your browser, <a href="https://shaostoul.com/Humanity/" target="_blank" rel="noopener" style="color:var(--accent);">learn more</a>.
+      <span data-i18n="chat.login.age_lead">By entering, you confirm you are</span> <strong style="color:var(--text);" data-i18n="chat.login.age_strong">18 years or older</strong> <span data-i18n="chat.login.age_after">and agree to be respectful.</span><br>
+      <span data-i18n="chat.login.key_lead">Your identity is a cryptographic key stored in your browser,</span> <a href="https://shaostoul.com/Humanity/" target="_blank" rel="noopener" style="color:var(--accent);" data-i18n="chat.login.key_link">learn more</a><span data-i18n="chat.login.key_after">.</span>
     </p>
   </div>
 
@@ -125,38 +125,34 @@
     <header>
       <div class="header-left">
         <button id="hamburger" data-on-click="toggleSidebar('sidebar')">☰</button>
-        <h1><span class="pg-ico" data-icon="globe" data-size="20"></span> HumanityOS</h1>
+        <h1 translate="no"><span class="pg-ico" data-icon="globe" data-size="20"></span> HumanityOS</h1>
         <span id="stats"></span>
       </div>
       <div style="display:flex;align-items:center;gap:0.5rem;">
         <button id="search-toggle" data-on-click="toggleSearch()"
-          data-tip-title="Search Messages"
+          data-i18n-tip-title="chat.controls.search" data-tip-title="Search Messages"
           data-tip-hotkey="Ctrl + F"
-          data-tip-desc="Search messages by keyword or sender in the current channel."
-          data-tip-detail="Full-text search powered by FTS5, supports phrases and author filter">🔍</button>
+          data-i18n-tip="chat.controls.search_header_hint" data-tip-desc="Search messages by keyword or sender in the current channel.">🔍</button>
         <button id="sound-toggle" data-on-click="toggleSoundMenu()"
-          data-tip-title="Notification Sounds"
-          data-tip-desc="Configure which events play audio alerts."
-          data-tip-detail="DMs, mentions, and channel messages can each be set independently"
+          data-i18n-tip-title="chat.controls.sounds" data-tip-title="Notification Sounds"
+          data-i18n-tip="chat.controls.sounds_hint" data-tip-desc="Configure which events play audio alerts."
           style="background:none;border:none;color:var(--text);cursor:pointer;font-size:1.1rem;padding:0.2rem;">🔊</button>
         <button id="people-toggle" data-on-click="toggleSidebar('right-sidebar')"
-          data-tip-title="People & Streams"
-          data-tip-desc="Opens the sidebar showing online members, voice participants, and streaming controls."
-          data-tip-detail="Shows STREAMING, VOIP, ONLINE, and OFFLINE presence sections"><span class="pg-ico" data-icon="users" data-size="16"></span></button>
+          data-i18n-tip-title="chat.controls.people" data-tip-title="People & Streams"
+          data-i18n-tip="chat.controls.people_hint" data-tip-desc="Opens the sidebar showing online members, voice participants, and streaming controls."><span class="pg-ico" data-icon="users" data-size="16"></span></button>
         <button id="account-toggle" data-on-click="toggleIdentityMenu()"
-          data-tip-title="Account &amp; Identity"
-          data-tip-desc="Your profile, public key, contact card, devices, and security."
-          data-tip-detail="Moved off the channel list (native parity), opens a menu with Profile, key, Share/Add contact, Sync, Protect key, System info, Devices."
+          data-i18n-tip-title="chat.controls.account" data-tip-title="Account &amp; Identity"
+          data-i18n-tip="chat.controls.account_hint" data-tip-desc="Your profile, public key, contact card, devices, and security."
           style="background:none;border:none;color:var(--text);cursor:pointer;font-size:1.1rem;padding:0.2rem;">👤</button>
-        <div id="status" class="disconnected"><span class="dot"></span><span id="status-text">Disconnected</span></div>
+        <div id="status" class="disconnected"><span class="dot"></span><span id="status-text"><span data-i18n="chat.disconnected">Disconnected</span></span></div>
       </div>
       <div id="sound-menu" style="display:none;position:absolute;top:3rem;right:5rem;background:var(--bg-secondary);border:1px solid var(--border);border-radius:8px;padding:0.6rem;z-index:var(--z-page-float);min-width:200px;box-shadow:0 4px 12px rgba(0,0,0,0.3);">
-        <div style="font-size:0.75rem;color:var(--text-muted);margin-bottom:0.4rem;font-weight:600;">NOTIFICATION SOUND</div>
+        <div style="font-size:0.75rem;color:var(--text-muted);margin-bottom:0.4rem;font-weight:600;" data-i18n="chat.sound_menu.title">NOTIFICATION SOUND</div>
         <div id="sound-options" style="display:flex;flex-direction:column;gap:0.25rem;"></div>
         <div style="border-top:1px solid var(--border);margin-top:0.5rem;padding-top:0.4rem;">
           <label style="font-size:0.75rem;color:var(--text);display:flex;align-items:center;gap:0.4rem;cursor:pointer;">
             <input type="checkbox" id="sound-enabled" checked data-on-change="toggleSoundEnabled()" style="accent-color:var(--accent);">
-            Sounds enabled
+            <span data-i18n="chat.sound_menu.enabled">Sounds enabled</span>
           </label>
         </div>
       </div>
@@ -165,7 +161,7 @@
            in chat-ui.js, matching native's clean left rail (no identity
            header in the channel list). -->
       <div id="identity-menu" style="display:none;position:absolute;top:3rem;right:1rem;background:var(--bg-secondary);border:1px solid var(--border);border-radius:8px;padding:0.6rem;z-index:var(--z-page-float);min-width:264px;max-width:340px;box-shadow:0 4px 12px rgba(0,0,0,0.3);">
-        <div style="font-size:0.75rem;color:var(--text-muted);margin-bottom:0.45rem;font-weight:600;">ACCOUNT &amp; IDENTITY</div>
+        <div style="font-size:0.75rem;color:var(--text-muted);margin-bottom:0.45rem;font-weight:600;" data-i18n="chat.identity_menu.title">ACCOUNT &amp; IDENTITY</div>
       </div>
     </header>
     <div class="main">
@@ -175,20 +171,20 @@
           <div style="display:flex;align-items:center;gap:0.35rem;margin-bottom:0.3rem;">
             <span id="my-sign-status" style="font-size:0.65rem;"></span>
             <a href="/profile" id="edit-profile-btn" style="font-size:0.7rem;color:var(--accent);text-decoration:none;font-weight:600;"
-              data-tip-title="Profile Page" data-tip-desc="Open your full profile page to edit bio, socials, avatar, and privacy settings.">✏️ Profile</a>
+              data-i18n-tip-title="chat.identity_menu.profile_page" data-tip-title="Profile Page" data-i18n-tip="chat.identity_menu.profile_page_hint" data-tip-desc="Open your full profile page to edit bio, socials, avatar, and privacy settings.">✏️ <span data-i18n="nav.profile">Profile</span></a>
             <span style="color:var(--border);">·</span>
             <button data-on-click="openKeyProtectionModal()" id="key-protect-btn"
-              data-tip-title="Protect Key" data-tip-desc="Encrypt your private key in localStorage with a passphrase."
+              data-i18n-tip-title="chat.identity_menu.protect_key" data-tip-title="Protect Key" data-i18n-tip="chat.identity_menu.protect_key_hint" data-tip-desc="Encrypt your private key in localStorage with a passphrase."
               style="background:none;border:none;color:var(--text-muted);padding:0;font-size:0.65rem;cursor:pointer;"><span class="pg-ico" data-icon="unlock" data-size="16"></span></button>
             <button data-on-click="openSystemInfoModal()" id="system-info-btn"
-              data-tip-title="System Info" data-tip-desc="View and share your hardware specs."
+              data-i18n-tip-title="chat.identity_menu.system_info" data-tip-title="System Info" data-i18n-tip="chat.identity_menu.system_info_hint" data-tip-desc="View and share your hardware specs."
               style="background:none;border:none;color:var(--text-muted);padding:0;font-size:0.65rem;cursor:pointer;">💻</button>
             <button data-on-click="openDevicePanel()" id="my-devices-btn"
-              data-tip-title="My Devices" data-tip-desc="Manage linked devices for this identity."
+              data-i18n-tip-title="chat.identity_menu.devices" data-tip-title="My Devices" data-i18n-tip="chat.identity_menu.devices_hint" data-tip-desc="Manage linked devices for this identity."
               style="background:none;border:none;color:var(--text-muted);padding:0;font-size:0.65rem;cursor:pointer;">🔑</button>
           </div>
           <div id="my-key-display" style="font-family:monospace;font-size:0.55rem;opacity:0.6;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%;cursor:pointer;"
-            data-tip-title="Your Public Key" data-tip-desc="Click to copy your full public key to clipboard."
+            data-i18n-tip-title="chat.identity_menu.public_key" data-tip-title="Your Public Key" data-i18n-tip="chat.identity_menu.public_key_hint" data-tip-desc="Click to copy your full public key to clipboard."
             data-on-click="copyMyKeyDisplay(this)"></div>
           <!-- My key's fingerprint (2026-11-21, the owner branch's fifth review, H1): the groups an
                owner who hands me the role or names me successor in the desktop app asks me to read
@@ -214,25 +210,23 @@
                handling happens here. The seed reveal goes through confirmRevealSeedPhrase() so a
                stray click cannot paint 24 words on screen mid-stream. -->
           <div id="identity-security" style="margin-top:var(--space-sm);padding-top:var(--space-sm);border-top:1px solid var(--border);">
-            <div style="font-size:0.6rem;color:var(--text-muted);font-weight:600;letter-spacing:0.05em;margin-bottom:0.25rem;">SECURITY &amp; RECOVERY</div>
+            <div style="font-size:0.6rem;color:var(--text-muted);font-weight:600;letter-spacing:0.05em;margin-bottom:0.25rem;" data-i18n="chat.identity_menu.security_title">SECURITY &amp; RECOVERY</div>
             <div style="display:flex;gap:0.2rem;">
               <button data-on-click="confirmRevealSeedPhrase()" id="seed-phrase-btn"
-                aria-label="Reveal your 24 word recovery phrase"
-                data-tip-title="Recovery Phrase" data-tip-desc="Reveal your 24-word recovery phrase. Anyone who reads it controls your identity."
-                data-tip-detail="Asks you to confirm first, so a stray click cannot expose it mid-stream"
-                style="flex:1;background:var(--bg-input);border:1px solid var(--border);color:var(--text-muted);padding:0.2rem 0.3rem;border-radius:var(--radius);font-size:0.62rem;cursor:pointer;">🔑 Recovery</button>
+                data-i18n-aria-label="chat.identity_menu.recovery_label" aria-label="Reveal your 24 word recovery phrase"
+                data-i18n-tip-title="chat.identity_menu.recovery_phrase" data-tip-title="Recovery Phrase" data-i18n-tip="chat.identity_menu.recovery_phrase_hint" data-tip-desc="Reveal your 24-word recovery phrase. Anyone who reads it controls your identity."
+                style="flex:1;background:var(--bg-input);border:1px solid var(--border);color:var(--text-muted);padding:0.2rem 0.3rem;border-radius:var(--radius);font-size:0.62rem;cursor:pointer;">🔑 <span data-i18n="chat.identity_menu.recovery">Recovery</span></button>
               <button data-on-click="openEncryptedBackupModal()" id="encrypted-backup-btn"
-                aria-label="Download an encrypted backup of your identity"
-                data-tip-title="Encrypted Backup" data-tip-desc="Download a passphrase-encrypted backup file of your identity."
-                data-tip-detail="Keep the file and its passphrase in separate places"
-                style="flex:1;background:var(--bg-input);border:1px solid var(--border);color:var(--text-muted);padding:0.2rem 0.3rem;border-radius:var(--radius);font-size:0.62rem;cursor:pointer;">🔑 Backup</button>
+                data-i18n-aria-label="chat.identity_menu.backup_label" aria-label="Download an encrypted backup of your identity"
+                data-i18n-tip-title="chat.identity_menu.encrypted_backup" data-tip-title="Encrypted Backup" data-i18n-tip="chat.identity_menu.encrypted_backup_hint" data-tip-desc="Download a passphrase-encrypted backup file of your identity."
+                style="flex:1;background:var(--bg-input);border:1px solid var(--border);color:var(--text-muted);padding:0.2rem 0.3rem;border-radius:var(--radius);font-size:0.62rem;cursor:pointer;">🔑 <span data-i18n="chat.identity_menu.backup">Backup</span></button>
             </div>
           </div>
         </div>
         <div class="sidebar-tabs" id="sidebar-tabs">
-          <button class="sidebar-tab active" data-tab="servers"><span class="pg-ico" data-icon="home" data-size="16"></span> Servers</button>
-          <button class="sidebar-tab" data-tab="groups"><span class="pg-ico" data-icon="users" data-size="16"></span> Groups</button>
-          <button class="sidebar-tab" data-tab="dms"><span class="pg-ico" data-icon="chat" data-size="16"></span> DMs</button>
+          <button class="sidebar-tab active" data-tab="servers"><span class="pg-ico" data-icon="home" data-size="16"></span> <span data-i18n="nav.servers">Servers</span></button>
+          <button class="sidebar-tab" data-tab="groups"><span class="pg-ico" data-icon="users" data-size="16"></span> <span data-i18n="chat.page.mode_groups">Groups</span></button>
+          <button class="sidebar-tab" data-tab="dms"><span class="pg-ico" data-icon="chat" data-size="16"></span> <span data-i18n="chat.page.mode_dms">DMs</span></button>
         </div>
         <div id="tab-servers" class="sidebar-tab-content active">
           <div id="server-list"></div>
@@ -247,105 +241,102 @@
         <div id="channel-list" style="display:none;"></div>
         <!-- Studio, stream preview + device controls + voice channel controls -->
         <div id="stream-studio-panel" class="unified-section collapsed" data-usid="server-studio">
-          <button class="unified-header" type="button" aria-expanded="false" data-on-click="toggleUnifiedSection('server-studio')">Studio</button>
+          <button class="unified-header" type="button" aria-expanded="false" data-on-click="toggleUnifiedSection('server-studio')" data-i18n="nav.studio">Studio</button>
           <div class="unified-body">
-            <div id="stream-studio-preview" class="stream-studio-preview">No active local feed</div>
+            <div id="stream-studio-preview" class="stream-studio-preview"><span data-i18n="chat.studio.no_feed">No active local feed</span></div>
 
             <!-- Metrics bar, live bitrate, FPS, resolution, viewers, health -->
             <div id="studio-metrics-bar" class="studio-metrics" style="display:none;">
-              <span title="Bitrate">📡 <span id="studio-m-bitrate">-</span></span>
-              <span title="Frames per second">🎞️ <span id="studio-m-fps">-</span></span>
-              <span title="Resolution">📐 <span id="studio-m-res">-</span></span>
-              <span title="Round-trip time">⏱️ <span id="studio-m-rtt">-</span></span>
-              <span title="Packet loss">📦 <span id="studio-m-loss">-</span></span>
-              <span title="Viewers / Listeners">👥 <span id="studio-m-viewers">0</span></span>
-              <span title="Stream health" id="studio-m-health">🟢</span>
+              <span data-i18n-title="chat.studio.m_bitrate" title="Bitrate">📡 <span id="studio-m-bitrate">-</span></span>
+              <span data-i18n-title="chat.studio.m_fps" title="Frames per second">🎞️ <span id="studio-m-fps">-</span></span>
+              <span data-i18n-title="chat.studio.m_resolution" title="Resolution">📐 <span id="studio-m-res">-</span></span>
+              <span data-i18n-title="chat.studio.m_rtt" title="Round-trip time">⏱️ <span id="studio-m-rtt">-</span></span>
+              <span data-i18n-title="chat.studio.m_loss" title="Packet loss">📦 <span id="studio-m-loss">-</span></span>
+              <span data-i18n-title="chat.studio.m_viewers" title="Viewers / Listeners">👥 <span id="studio-m-viewers">0</span></span>
+              <span data-i18n-title="chat.studio.m_health" title="Stream health" id="studio-m-health">🟢</span>
             </div>
 
             <!-- Device + stream controls, pill layout -->
             <div class="studio-devices">
               <select id="studio-mic-select" class="studio-pill studio-pill-select" data-on-change="setStudioMic(this.value)">
-                <option value="">🎙️ Mic, Default</option>
+                <option value="" data-i18n="chat.studio.mic_default">🎙️ Mic, Default</option>
               </select>
               <button id="vc-video-btn" class="studio-pill"
                 data-on-click="toggleVoiceRoomVideo()"
                 data-on-contextmenu="event.preventDefault();showCameraSelector('vr')"
-                data-tip-title="Camera" data-tip-desc="Toggle webcam. Right-click to select device.">📹 Camera, Off</button>
+                data-i18n-tip-title="chat.studio.camera" data-tip-title="Camera" data-i18n-tip="chat.studio.camera_hint" data-tip-desc="Toggle webcam. Right-click to select device.">📹 <span data-i18n="chat.studio.camera_off">Camera, Off</span></button>
               <button id="vc-screen-btn" class="studio-pill"
                 data-on-click="toggleVoiceRoomScreenShare()"
-                data-tip-title="Screen Share" data-tip-desc="Broadcast your screen to the voice channel.">🖥️ Screen, Off</button>
+                data-i18n-tip-title="chat.studio.screen_share" data-tip-title="Screen Share" data-i18n-tip="chat.studio.screen_share_hint" data-tip-desc="Broadcast your screen to the voice channel.">🖥️ <span data-i18n="chat.studio.screen_off">Screen, Off</span></button>
               <button id="vc-chat-overlay-btn" class="studio-pill"
                 data-on-click="toggleStreamChatOverlay()"
-                data-tip-title="Chat Overlay" data-tip-desc="Toggle live chat overlay. Click again to change channel."><span class="pg-ico" data-icon="chat" data-size="16"></span> Overlay, Off</button>
+                data-i18n-tip-title="chat.studio.overlay" data-tip-title="Chat Overlay" data-i18n-tip="chat.studio.overlay_hint" data-tip-desc="Toggle live chat overlay. Click again to change channel."><span class="pg-ico" data-icon="chat" data-size="16"></span> <span data-i18n="chat.studio.overlay_off">Overlay, Off</span></button>
               <div class="studio-pill-range">
-                <span>⊞ PIP</span>
+                <span>⊞ <span data-i18n="chat.studio.pip">PIP</span></span>
                 <input type="range" id="studio-pip-size" min="20" max="60" value="34" data-on-input="setStudioPipSize(this.value)">
               </div>
               <div class="studio-pill-range">
-                <span>🔊 Vol</span>
+                <span>🔊 <span data-i18n="chat.studio.volume">Vol</span></span>
                 <input type="range" min="0" max="100" value="100" data-on-input="setVoiceRoomVolume(this.value)">
               </div>
               <button id="studio-afk-btn" class="studio-pill"
                 data-on-click="toggleStudioAfk()"
-                data-tip-title="AFK Overlay" data-tip-desc="Shows an AFK notice on your stream so viewers know you stepped away.">🌙 AFK, Off</button>
+                data-i18n-tip-title="chat.studio.afk" data-tip-title="AFK Overlay" data-i18n-tip="chat.studio.afk_hint" data-tip-desc="Shows an AFK notice on your stream so viewers know you stepped away.">🌙 <span data-i18n="chat.studio.afk_off">AFK, Off</span></button>
               <button id="studio-brb-btn" class="studio-pill"
                 data-on-click="toggleStudioBrb()"
-                data-tip-title="BRB Timer" data-tip-desc="Shows a 'Be Right Back' timer on your stream.">⏸️ BRB, Off</button>
+                data-i18n-tip-title="chat.studio.brb" data-tip-title="BRB Timer" data-i18n-tip="chat.studio.brb_hint" data-tip-desc="Shows a 'Be Right Back' timer on your stream.">⏸️ <span data-i18n="chat.studio.brb_off">BRB, Off</span></button>
               <div class="studio-pill-range">
-                <span>📡 Bitrate</span>
+                <span>📡 <span data-i18n="chat.studio.bitrate">Bitrate</span></span>
                 <input type="range" id="studio-bitrate-slider" min="100" max="6000" value="2500" step="100"
                   data-on-input="setStudioBitrate(this.value)"
-                  data-tip-title="Max Bitrate (kbps)" data-tip-desc="Limits outgoing video bitrate. Lower = less bandwidth, worse quality.">
+                  data-i18n-tip-title="chat.studio.max_bitrate" data-tip-title="Max Bitrate (kbps)" data-i18n-tip="chat.studio.max_bitrate_hint" data-tip-desc="Limits outgoing video bitrate. Lower = less bandwidth, worse quality.">
               </div>
               <button id="studio-scene-btn" class="studio-pill"
                 data-on-click="openSceneManager()"
-                data-tip-title="Scenes" data-tip-desc="Save and switch between studio presets (mic, bitrate, camera, layout).">🎬 Scenes</button>
+                data-i18n-tip-title="studio.pane_scenes" data-tip-title="Scenes" data-i18n-tip="chat.studio.scenes_hint" data-tip-desc="Save and switch between studio presets (mic, bitrate, camera, layout).">🎬 <span data-i18n="studio.pane_scenes">Scenes</span></button>
             </div>
 
             <!-- Voice control bar (shown inside Studio when in a voice channel) -->
             <div id="voice-control-bar">
-              <div class="vc-bar-header" id="vc-bar-channel-name">🔊 Connected</div>
+              <div class="vc-bar-header" id="vc-bar-channel-name">🔊 <span data-i18n="chat.connected">Connected</span></div>
               <div class="vc-bar-controls">
                 <button id="vc-mute-btn" data-on-click="toggleVoiceRoomMute()"
-                  data-tip-title="Mute Microphone"
-                  data-tip-desc="Silences your mic so others cannot hear you."
-                  data-tip-detail="Toggle: 🎤 Unmuted / 🔇 Muted">🎤 Mute</button>
+                  data-i18n-tip-title="chat.voice_bar.mute" data-tip-title="Mute Microphone"
+                  data-i18n-tip="chat.voice_bar.mute_hint" data-tip-desc="Silences your mic so others cannot hear you.">🎤 <span data-i18n="chat.modals.call_mute">Mute</span></button>
                 <button id="vc-mode-btn" data-on-click="toggleVoiceInputMode()"
-                  data-tip-title="Input Mode"
-                  data-tip-desc="Cycles Open Mic → PTT → VAD."
-                  data-tip-detail="Open: always on · PTT: hold key · VAD: auto-gate">🗣️ Open</button>
+                  data-i18n-tip-title="chat.voice_bar.mode" data-tip-title="Input Mode"
+                  data-i18n-tip="chat.voice_bar.mode_hint" data-tip-desc="Cycles Open Mic → PTT → VAD.">🗣️ <span data-i18n="chat.voice_bar.mode_open">Open</span></button>
                 <button id="vc-ptt-rebind-btn" data-on-click="startVcPttRebind()"
-                  data-tip-title="Rebind PTT Key"
-                  data-tip-desc="Press any key to set your Push-to-Talk button."
+                  data-i18n-tip-title="chat.voice_bar.ptt_key" data-tip-title="Rebind PTT Key"
+                  data-i18n-tip="chat.voice_bar.ptt_key_hint" data-tip-desc="Press any key to set your Push-to-Talk button."
                   style="font-size:0.62rem;padding:0.15rem 0.3rem;opacity:0.7;">⌨️</button>
                 <button id="vc-squelch-btn" data-on-click="toggleVoiceSquelch()"
-                  data-tip-title="Noise Gate"
-                  data-tip-desc="Blocks audio below a threshold from transmitting.">🚫 Gate</button>
+                  data-i18n-tip-title="chat.voice_bar.gate" data-tip-title="Noise Gate"
+                  data-i18n-tip="chat.voice_bar.gate_hint" data-tip-desc="Blocks audio below a threshold from transmitting.">🚫 <span data-i18n="chat.voice_bar.gate_button">Gate</span></button>
                 <button id="vc-mic-preset-btn" data-on-click="cycleMicPreset()"
-                  data-tip-title="Mic Preset"
-                  data-tip-desc="Cycles mic processing: Clarity → Noise Block → Natural.">🎚️ Clarity</button>
+                  data-i18n-tip-title="chat.voice_bar.preset" data-tip-title="Mic Preset"
+                  data-i18n-tip="chat.voice_bar.preset_hint" data-tip-desc="Cycles mic processing: Clarity → Noise Block → Natural.">🎚️ <span data-i18n="chat.voice_bar.preset_clarity">Clarity</span></button>
                 <button id="vc-pip-btn" data-on-click="togglePiP()"
-                  data-tip-title="Pin Video (PiP)"
-                  data-tip-desc="Pins the selected video so it stays visible while browsing.">📌 Pin</button>
-                <span class="vc-vol-label">Vol</span>
+                  data-i18n-tip-title="chat.voice_bar.pin_video" data-tip-title="Pin Video (PiP)"
+                  data-i18n-tip="chat.voice_bar.pin_video_hint" data-tip-desc="Pins the selected video so it stays visible while browsing.">📌 <span data-i18n="chat.voice_bar.pin_button">Pin</span></button>
+                <span class="vc-vol-label" data-i18n="chat.studio.volume">Vol</span>
                 <input type="range" class="vc-volume" id="vc-volume-slider" min="0" max="100" value="100"
-                  data-tip-title="Volume" data-tip-desc="Incoming voice volume for you only."
+                  data-i18n-tip-title="chat.voice_bar.volume" data-tip-title="Volume" data-i18n-tip="chat.voice_bar.volume_hint" data-tip-desc="Incoming voice volume for you only."
                   data-on-input="setVoiceRoomVolume(this.value)">
                 <button class="vc-disconnect" data-on-click="leaveVoiceRoom()"
-                  data-tip-title="Leave Voice Channel"
-                  data-tip-desc="Disconnects from the voice channel. Stops mic, camera, screen share.">🔌 Leave</button>
+                  data-i18n-tip-title="chat.voice_bar.leave" data-tip-title="Leave Voice Channel"
+                  data-i18n-tip="chat.voice_bar.leave_hint" data-tip-desc="Disconnects from the voice channel. Stops mic, camera, screen share.">🔌 <span data-i18n="chat.voice_bar.leave_button">Leave</span></button>
               </div>
             </div>
           </div>
         </div>
       </div>
       <div id="left-resizer" class="panel-resizer"
-        data-tip-title="Resize Left Panel"
-        data-tip-desc="Drag to resize the sidebar. Click the lock icon to fix it at its current width.">
+        data-i18n-tip-title="chat.controls.left_edge" data-tip-title="Resize Left Panel"
+        data-i18n-tip="chat.controls.left_edge_hint" data-tip-desc="Drag to resize the sidebar. Click the lock icon to fix it at its current width.">
         <button class="resizer-lock" id="left-lock-btn" data-on-click="togglePanelLock('left')"
-          data-tip-title="Lock Panel Width"
-          data-tip-desc="Locks the sidebar at its current size so dragging doesn't resize it."
-          data-tip-detail="Toggle: 🔓 Unlocked (resizable) / 🔒 Locked (fixed)"><span class="pg-ico" data-icon="unlock" data-size="16"></span></button>
+          data-i18n-tip-title="chat.controls.lock_width" data-tip-title="Lock Panel Width"
+          data-i18n-tip="chat.controls.lock_left_hint" data-tip-desc="Locks the sidebar at its current size so dragging doesn't resize it."><span class="pg-ico" data-icon="unlock" data-size="16"></span></button>
       </div>
       <div id="chat-area">
         <!-- The search (C12, 2026-12-08): this conversation or all private ones, searched in this
@@ -385,32 +376,32 @@
         <div id="call-bar">
           <div class="call-info">
             <span>🔊</span>
-            <span id="call-peer-name">In call</span>
+            <span id="call-peer-name"><span data-i18n="chat.call_bar.in_call">In call</span></span>
             <span class="call-timer" id="call-timer">00:00</span>
             <span class="call-muted" id="call-muted-line" role="status" data-i18n="calls.muted_line" hidden>Your microphone is muted. The other person cannot hear you.</span>
             <span class="call-route" id="call-route-line" role="status" data-i18n="calls.route_tls_line" hidden>This network blocks the usual way calls connect, so your call goes through the server over a web connection instead. It works the same; the sound may lag a little more.</span>
           </div>
           <div class="call-actions">
-            <button class="btn-mute" id="mute-btn" data-on-click="toggleMute()">🎤 Mute</button>
-            <button class="btn-video" id="video-btn" data-on-click="toggleVideo()" data-on-contextmenu="event.preventDefault();showCameraSelector('dm')">📹 Video</button>
-            <button class="btn-video" id="screen-btn" data-on-click="toggleScreenShare()">🖥️ Screen</button>
-            <button class="btn-video" id="pip-btn" data-on-click="togglePiP()">📌 PiP</button>
-            <button class="btn-hangup" data-on-click="hangupCall()">📵 Hangup</button>
+            <button class="btn-mute" id="mute-btn" data-on-click="toggleMute()">🎤 <span data-i18n="chat.modals.call_mute">Mute</span></button>
+            <button class="btn-video" id="video-btn" data-on-click="toggleVideo()" data-on-contextmenu="event.preventDefault();showCameraSelector('dm')">📹 <span data-i18n="chat.call_bar.video">Video</span></button>
+            <button class="btn-video" id="screen-btn" data-on-click="toggleScreenShare()">🖥️ <span data-i18n="chat.call_bar.screen">Screen</span></button>
+            <button class="btn-video" id="pip-btn" data-on-click="togglePiP()">📌 <span data-i18n="chat.call_bar.pip">PiP</span></button>
+            <button class="btn-hangup" data-on-click="hangupCall()">📵 <span data-i18n="chat.call_bar.hangup">Hangup</span></button>
             <div class="camera-selector" id="camera-selector-dm"></div>
           </div>
         </div>
-        <div id="ringing-status">📞 Calling…</div>
+        <div id="ringing-status">📞 <span data-i18n="chat.call_bar.calling">Calling…</span></div>
         <div id="pin-bar" data-on-click="togglePinList()">
-          <span class="pin-summary"><span class="pin-icon">📌</span> <span id="pin-count">0</span> pinned, click to expand</span>
+          <span class="pin-summary"><span class="pin-icon">📌</span> <span id="pin-count">0</span> <span data-i18n="chat.pins.bar_after">pinned, click to expand</span></span>
         </div>
         <div id="pin-list">
-          <div id="pins-empty">No pinned messages in this channel yet.</div>
+          <div id="pins-empty" data-i18n="chat.pins.none">No pinned messages in this channel yet.</div>
           <div id="server-pins-section" style="display:none;">
-            <div class="pin-section-header">📌 Server Pins</div>
+            <div class="pin-section-header">📌 <span data-i18n="chat.pins.server">Server Pins</span></div>
             <div id="server-pins"></div>
           </div>
           <div id="my-pins-section" style="display:none;">
-            <div class="pin-section-header">⭐ My Pins</div>
+            <div class="pin-section-header">⭐ <span data-i18n="chat.pins.mine">My Pins</span></div>
             <div id="my-pins"></div>
           </div>
         </div>
@@ -419,8 +410,8 @@
         <div id="reply-bar" style="display:none;">
           <div id="reply-preview"></div>
           <button id="reply-cancel"
-            data-tip-title="Cancel Reply"
-            data-tip-desc="Clears the reply context and returns to a normal message.">✕</button>
+            data-i18n-tip-title="chat.controls.cancel_reply" data-tip-title="Cancel Reply"
+            data-i18n-tip="chat.controls.cancel_reply_hint" data-tip-desc="Clears the reply context and returns to a normal message.">✕</button>
         </div>
         <div id="upload-indicator"></div>
         <div id="char-counter"></div>
@@ -453,38 +444,34 @@
           </div>
           <div id="composer-box">
             <button id="cmd-palette-btn" class="hos-button ghost" data-on-click="toggleCmdPalette()"
-              data-tip-title="Command Palette"
+              data-i18n-tip-title="chat.controls.palette" data-tip-title="Command Palette"
               data-tip-hotkey="Ctrl + K"
-              data-tip-desc="Opens slash commands and quick actions for this channel."
-              data-tip-detail="Type / or ! to filter, try /me, /nick, /clear, /dm">+</button>
+              data-i18n-tip="chat.controls.palette_hint" data-tip-desc="Opens slash commands and quick actions for this channel.">+</button>
             <input type="file" id="file-upload-input" multiple style="display:none;" accept=".png,.jpg,.jpeg,.gif,.webp,.heic,.heif,.avif,.pdf,.txt,.md,.json,.zip,.tar.gz,.mp3,.mp4,.webm,.ogg,.wav,.blend,.stl,.obj,.gltf,.glb" data-on-change="handleFileAttachment(event)">
-            <textarea id="msg-input" placeholder="Message #global" rows="1" disabled aria-label="Message"></textarea>
-            <button id="composer-search-btn" class="hos-button ghost composer-ghost" data-on-click="toggleSearch()" aria-label="Search messages"
-              data-tip-title="Search Messages"
+            <textarea id="msg-input" rows="1" disabled data-i18n-aria-label="chat.controls.message_box" aria-label="Message"></textarea>
+            <button id="composer-search-btn" class="hos-button ghost composer-ghost" data-on-click="toggleSearch()" data-i18n-aria-label="chat.phone.search" aria-label="Search messages"
+              data-i18n-tip-title="chat.controls.search" data-tip-title="Search Messages"
               data-tip-hotkey="Ctrl + F"
-              data-tip-desc="Search messages in this channel by words or sender."><span class="pg-ico" data-icon="search" data-size="16"></span></button>
-            <button id="composer-pins-btn" class="hos-button ghost composer-ghost" data-on-click="togglePinList()" aria-label="Pinned messages"
-              data-tip-title="Pinned Messages"
-              data-tip-desc="The messages pinned in this channel, and your own pins."><span class="pg-ico" data-icon="pin" data-size="16"></span><span id="composer-pin-count"></span></button>
+              data-i18n-tip="chat.controls.search_hint" data-tip-desc="Search messages in this channel by words or sender."><span class="pg-ico" data-icon="search" data-size="16"></span></button>
+            <button id="composer-pins-btn" class="hos-button ghost composer-ghost" data-on-click="togglePinList()" data-i18n-aria-label="chat.phone.pins" aria-label="Pinned messages"
+              data-i18n-tip-title="chat.controls.pins" data-tip-title="Pinned Messages"
+              data-i18n-tip="chat.controls.pins_hint" data-tip-desc="The messages pinned in this channel, and your own pins."><span class="pg-ico" data-icon="pin" data-size="16"></span><span id="composer-pin-count"></span></button>
             <button id="help-btn" class="hos-button ghost composer-ghost" data-on-click="toggleHelpModal()"
-              data-tip-title="Help & Shortcuts"
+              data-i18n-tip-title="chat.controls.help" data-tip-title="Help & Shortcuts"
               data-tip-hotkey="?"
-              data-tip-desc="Shows all slash commands and keyboard shortcuts."
-              data-tip-detail="Press ? anywhere outside a text field to open this panel">?</button>
+              data-i18n-tip="chat.controls.help_hint" data-tip-desc="Shows all slash commands and keyboard shortcuts.">?</button>
             <button id="attach-btn" class="hos-button secondary" data-on-click="hosOn.byId('file-upload-input').click()"
-              data-tip-title="Attach File"
-              data-tip-desc="Upload an image or file to share in this channel."
-              data-tip-detail="Images, video, audio, PDF, text, JSON, ZIP and 3D models. The size limit is your role's on this server, and smaller in private conversations."><span class="pg-ico" data-icon="clip" data-size="16"></span><span class="attach-label">Attach</span></button>
+              data-i18n-tip-title="chat.controls.attach" data-tip-title="Attach File"
+              data-i18n-tip="chat.controls.attach_hint" data-tip-desc="Upload an image or file to share in this channel."><span class="pg-ico" data-icon="clip" data-size="16"></span><span class="attach-label" data-i18n="chat.attach">Attach</span></button>
             <!-- Voice messages, in a direct message or a group only (chat-voice-notes.js shows it):
                  hold to record and let go to send, slide away to cancel, or tap once to record
                  without holding. -->
             <button id="voice-btn" type="button" hidden aria-pressed="false" data-i18n="voice_note.button" data-i18n-tip="voice_note.button_hint" data-tip-desc="Record a voice message. Hold it while you speak and let go to send, or slide away to cancel. Or tap it once to record without holding, then press Send.">Voice</button>
             <button id="send-btn" class="hos-button primary" data-on-click="sendMessage()"
-              data-tip-title="Send Message"
+              data-i18n-tip-title="chat.controls.send" data-tip-title="Send Message"
               data-tip-hotkey="Enter"
-              data-tip-desc="Sends your message to the current channel."
-              data-tip-detail="Shift + Enter inserts a new line instead of sending"
-              disabled>Send</button>
+              data-i18n-tip="chat.controls.send_hint" data-tip-desc="Sends your message to the current channel."
+              disabled data-i18n="chat.send">Send</button>
             <!-- On a phone (phone.css): the message tools in one menu, between Attach and Send. -->
             <button id="composer-tools-btn" class="hos-button ghost composer-ghost" type="button" aria-label="Message tools" aria-haspopup="menu" aria-expanded="false" aria-controls="composer-tools-list" data-i18n-aria-label="chat.phone.tools" data-i18n-tip="chat.phone.tools_hint" data-tip-desc="Opens the message tools: search the messages, see the pinned ones, and the list of commands you can type."><span class="pg-ico" data-icon="dots-vertical" data-size="18"></span></button>
             <div id="composer-tools-list" class="phone-menu" role="menu" hidden></div>
@@ -492,12 +479,11 @@
         </div>
       </div>
       <div id="right-resizer" class="panel-resizer"
-        data-tip-title="Resize Right Panel"
-        data-tip-desc="Drag to resize the People & Streams sidebar.">
+        data-i18n-tip-title="chat.controls.right_edge" data-tip-title="Resize Right Panel"
+        data-i18n-tip="chat.controls.right_edge_hint" data-tip-desc="Drag to resize the People & Streams sidebar.">
         <button class="resizer-lock" id="right-lock-btn" data-on-click="togglePanelLock('right')"
-          data-tip-title="Lock Panel Width"
-          data-tip-desc="Locks the right sidebar at its current size."
-          data-tip-detail="Toggle: 🔓 Unlocked (resizable) / 🔒 Locked (fixed)"><span class="pg-ico" data-icon="unlock" data-size="16"></span></button>
+          data-i18n-tip-title="chat.controls.lock_width" data-tip-title="Lock Panel Width"
+          data-i18n-tip="chat.controls.lock_right_hint" data-tip-desc="Locks the right sidebar at its current size."><span class="pg-ico" data-icon="unlock" data-size="16"></span></button>
       </div>
       <div id="right-sidebar">
         <!-- Web-native parity (Track W): native's right rail has no overarching
@@ -519,12 +505,12 @@
         </div>
         <div id="peer-list"></div>
         <div id="stream-sidebar" style="display:none;">
-          <h4>Live Streams</h4>
+          <h4 data-i18n="chat.streams.title">Live Streams</h4>
           <label style="display:flex;align-items:center;gap:0.35rem;font-size:0.72rem;color:var(--text-muted);margin-bottom:0.3rem;">
             <input type="checkbox" id="stream-auto-watch" data-on-change="toggleAutoWatchStreams(this.checked)">
-            Auto-watch streams
+            <span data-i18n="chat.streams.auto_watch">Auto-watch streams</span>
           </label>
-          <div id="stream-list" class="stream-empty">No active streams</div>
+          <div id="stream-list" class="stream-empty"><span data-i18n="chat.streams.none">No active streams</span></div>
         </div>
       </div>
     </div>
@@ -534,85 +520,83 @@
   <div id="help-modal-overlay" data-on-click="closeHelpModal(event)">
     <div id="help-modal" data-on-click="event.stopPropagation()">
       <button id="help-close" data-on-click="toggleHelpModal()">✕</button>
-      <h2>📖 Commands & Help</h2>
+      <h2>📖 <span data-i18n="chat.help.title">Commands &amp; Help</span></h2>
 
       <div style="background:var(--bg-input);border:1px solid var(--border);border-radius:8px;padding:.65rem 1rem;margin-bottom:1rem;display:flex;align-items:center;justify-content:space-between;gap:.75rem">
         <div>
-          <p style="margin:0;font-size:.82rem;font-weight:600;color:var(--text)">🌱 New here?</p>
-          <p style="margin:.15rem 0 0;font-size:.74rem;color:var(--text-muted)">See the plain-English intro to identities, recovery phrases, and how Humanity works.</p>
+          <p style="margin:0;font-size:.82rem;font-weight:600;color:var(--text)">🌱 <span data-i18n="chat.help.new_here">New here?</span></p>
+          <p style="margin:.15rem 0 0;font-size:.74rem;color:var(--text-muted)" data-i18n="chat.help.new_here_body">See the plain-English intro to identities, recovery phrases, and how Humanity works.</p>
         </div>
         <button data-on-click="reopenOnboardingWizard();toggleHelpModal();"
-          style="flex-shrink:0;background:var(--accent);color:#000;border:none;border-radius:7px;padding:.4rem .9rem;font-size:.78rem;font-weight:700;cursor:pointer;white-space:nowrap">
-          Getting Started
-        </button>
+          style="flex-shrink:0;background:var(--accent);color:#000;border:none;border-radius:7px;padding:.4rem .9rem;font-size:.78rem;font-weight:700;cursor:pointer;white-space:nowrap" data-i18n="chat.help.getting_started">Getting Started</button>
       </div>
 
-      <h4>💬 Basic Commands</h4>
-      <div class="cmd"><code>/help</code>, Show available commands</div>
-      <div class="cmd"><code>/profile</code>, Open your profile editor (bio &amp; socials)</div>
-      <div class="cmd"><code>/link</code>, Generate a code to link another device</div>
-      <div class="cmd"><code>/revoke &lt;key_prefix&gt;</code>, Remove a lost/stolen device from your name</div>
-      <div class="cmd"><code>/users</code>, List all registered users (online/offline)</div>
-      <div class="cmd"><code>/report &lt;name&gt;</code>, Report someone to this server's admins (opens the report form)</div>
-      <div class="cmd"><code>/export</code>, Download your identity backup file</div>
-      <div class="cmd"><code>/recovery</code>, Reveal your 24-word recovery phrase (asks you to confirm first)</div>
-      <div class="cmd"><code>/backup</code>, Download an encrypted backup of your identity</div>
-      <div class="cmd"><code>/dm &lt;name&gt; &lt;message&gt;</code>, Send a direct message</div>
-      <div class="cmd"><code>/dms</code>, List your DM conversations</div>
-      <div class="cmd"><code>/block &lt;name&gt;</code>, Block a user (hides their messages)</div>
-      <div class="cmd"><code>/unblock &lt;name&gt;</code>, Unblock a user</div>
-      <div class="cmd"><code>/blocklist</code>, Show your blocked users</div>
+      <h4>💬 <span data-i18n="chat.help.basic">Basic Commands</span></h4>
+      <div class="cmd"><code>/help</code>, <span data-i18n="chat.modals.cmd.help">Show available commands</span></div>
+      <div class="cmd"><code>/profile</code>, <span data-i18n="chat.help.profile">Open your profile editor (bio &amp; socials)</span></div>
+      <div class="cmd"><code>/link</code>, <span data-i18n="chat.modals.cmd.link">Generate a code to link another device</span></div>
+      <div class="cmd"><code>/revoke &lt;key_prefix&gt;</code>, <span data-i18n="chat.help.revoke">Remove a lost/stolen device from your name</span></div>
+      <div class="cmd"><code>/users</code>, <span data-i18n="chat.help.users">List all registered users (online/offline)</span></div>
+      <div class="cmd"><code>/report &lt;name&gt;</code>, <span data-i18n="chat.help.report">Report someone to this server's admins (opens the report form)</span></div>
+      <div class="cmd"><code>/export</code>, <span data-i18n="chat.help.export">Download your identity backup file</span></div>
+      <div class="cmd"><code>/recovery</code>, <span data-i18n="chat.help.recovery">Reveal your 24-word recovery phrase (asks you to confirm first)</span></div>
+      <div class="cmd"><code>/backup</code>, <span data-i18n="chat.identity_menu.backup_label">Download an encrypted backup of your identity</span></div>
+      <div class="cmd"><code>/dm &lt;name&gt; &lt;message&gt;</code>, <span data-i18n="chat.help.dm">Send a direct message</span></div>
+      <div class="cmd"><code>/dms</code>, <span data-i18n="chat.modals.cmd.dms">List your DM conversations</span></div>
+      <div class="cmd"><code>/block &lt;name&gt;</code>, <span data-i18n="chat.help.block">Block a user (hides their messages)</span></div>
+      <div class="cmd"><code>/unblock &lt;name&gt;</code>, <span data-i18n="chat.help.unblock">Unblock a user</span></div>
+      <div class="cmd"><code>/blocklist</code>, <span data-i18n="chat.help.blocklist">Show your blocked users</span></div>
 
-      <h4>👥 Social</h4>
-      <div class="cmd"><code>/follow &lt;name&gt;</code>, Follow a user (mutual follow = friends, unlocks DMs)</div>
-      <div class="cmd"><code>/unfollow &lt;name&gt;</code>, Unfollow a user</div>
-      <div class="cmd"><code>/friend-code</code>, Generate a friend code to share outside the platform</div>
-      <div class="cmd"><code>/redeem &lt;code&gt;</code>, Redeem a friend code (auto-adds as friends)</div>
+      <h4>👥 <span data-i18n="chat.help.social">Social</span></h4>
+      <div class="cmd"><code>/follow &lt;name&gt;</code>, <span data-i18n="chat.help.follow">Follow a user (mutual follow = friends, unlocks DMs)</span></div>
+      <div class="cmd"><code>/unfollow &lt;name&gt;</code>, <span data-i18n="chat.help.unfollow">Unfollow a user</span></div>
+      <div class="cmd"><code>/friend-code</code>, <span data-i18n="chat.help.friend_code">Generate a friend code to share outside the platform</span></div>
+      <div class="cmd"><code>/redeem &lt;code&gt;</code>, <span data-i18n="chat.help.redeem">Redeem a friend code (auto-adds as friends)</span></div>
 
-      <h4>👥 Groups</h4>
-      <div class="cmd"><code>/group-create &lt;name&gt;</code>, Create a new group chat</div>
-      <div class="cmd"><code>/group-join &lt;invite_code&gt;</code>, Join a group by invite code</div>
-      <div class="cmd"><code>/group-invite</code>, Copy the current group's invite code</div>
-      <div class="cmd"><code>/group-leave</code>, Leave the current group</div>
+      <h4>👥 <span data-i18n="chat.page.mode_groups">Groups</span></h4>
+      <div class="cmd"><code>/group-create &lt;name&gt;</code>, <span data-i18n="chat.help.group_create">Create a new group chat</span></div>
+      <div class="cmd"><code>/group-join &lt;invite_code&gt;</code>, <span data-i18n="chat.help.group_join">Join a group by invite code</span></div>
+      <div class="cmd"><code>/group-invite</code>, <span data-i18n="chat.help.group_invite">Copy the current group's invite code</span></div>
+      <div class="cmd"><code>/group-leave</code>, <span data-i18n="chat.help.group_leave">Leave the current group</span></div>
 
-      <h4>✍️ Formatting</h4>
-      <div class="cmd"><code>**bold**</code> → <strong>bold</strong></div>
-      <div class="cmd"><code>*italic*</code> → <em>italic</em></div>
-      <div class="cmd"><code>~~strike~~</code> → <del>strike</del></div>
-      <div class="cmd"><code>`code`</code> → <code style="background:var(--bg-hover);padding:0.1rem 0.3rem;border-radius:3px;">code</code></div>
-      <div class="cmd">Click ↩ on a message to quote-reply</div>
-      <div class="cmd">Click ✏️ on your own message to edit it</div>
-      <div class="cmd"><code>/edit &lt;text&gt;</code>, Edit your last message</div>
-      <div class="cmd">Paste or drag an image to upload</div>
+      <h4>✍️ <span data-i18n="chat.help.formatting">Formatting</span></h4>
+      <div class="cmd" translate="no"><code>**bold**</code> → <strong>bold</strong></div>
+      <div class="cmd" translate="no"><code>*italic*</code> → <em>italic</em></div>
+      <div class="cmd" translate="no"><code>~~strike~~</code> → <del>strike</del></div>
+      <div class="cmd" translate="no"><code>`code`</code> → <code style="background:var(--bg-hover);padding:0.1rem 0.3rem;border-radius:3px;">code</code></div>
+      <div class="cmd" data-i18n="chat.help.quote_reply">Click ↩ on a message to quote-reply</div>
+      <div class="cmd" data-i18n="chat.help.edit_own">Click ✏️ on your own message to edit it</div>
+      <div class="cmd"><code>/edit &lt;text&gt;</code>, <span data-i18n="chat.modals.cmd.edit">Edit your last message</span></div>
+      <div class="cmd" data-i18n="chat.help.paste_image">Paste or drag an image to upload</div>
 
-      <h4>📌 Pins</h4>
-      <div class="cmd"><code>/pins</code>, List pinned messages in this channel</div>
-      <div class="cmd"><code>/pin</code>, Pin the last message (mod/admin)</div>
-      <div class="cmd"><code>/unpin &lt;N&gt;</code>, Unpin message by index (mod/admin)</div>
+      <h4>📌 <span data-i18n="chat.help.pins">Pins</span></h4>
+      <div class="cmd"><code>/pins</code>, <span data-i18n="chat.help.pins_list">List pinned messages in this channel</span></div>
+      <div class="cmd"><code>/pin</code>, <span data-i18n="chat.help.pin_last">Pin the last message (mod/admin)</span></div>
+      <div class="cmd"><code>/unpin &lt;N&gt;</code>, <span data-i18n="chat.help.unpin_index">Unpin message by index (mod/admin)</span></div>
 
-      <h4>🛡️ Moderator Commands</h4>
-      <div class="cmd"><code>/kick &lt;name&gt;</code>, Disconnect a user</div>
-      <div class="cmd"><code>/mute &lt;name&gt;</code>, Mute a user</div>
-      <div class="cmd"><code>/unmute &lt;name&gt;</code>, Unmute a user</div>
+      <h4>🛡️ <span data-i18n="chat.help.moderator">Moderator Commands</span></h4>
+      <div class="cmd"><code>/kick &lt;name&gt;</code>, <span data-i18n="chat.modals.cmd.kick">Disconnect a user</span></div>
+      <div class="cmd"><code>/mute &lt;name&gt;</code>, <span data-i18n="chat.modals.cmd.mute">Mute a user</span></div>
+      <div class="cmd"><code>/unmute &lt;name&gt;</code>, <span data-i18n="chat.modals.cmd.unmute">Unmute a user</span></div>
 
-      <h4>👑 Admin Commands</h4>
-      <div class="cmd"><code>/ban &lt;name&gt;</code>, Ban a user</div>
-      <div class="cmd"><code>/unban &lt;name&gt;</code>, Unban a user</div>
-      <div class="cmd"><code>/mod &lt;name&gt;</code>, Make a user a moderator</div>
-      <div class="cmd"><code>/unmod &lt;name&gt;</code>, Remove moderator role</div>
-      <div class="cmd"><code>/verify &lt;name&gt;</code>, Mark user as verified</div>
-      <div class="cmd"><code>/unverify &lt;name&gt;</code>, Remove verified status</div>
-      <div class="cmd"><code>/lockdown</code>, Toggle registration lock</div>
-      <div class="cmd"><code>/wipe</code>, Delete all chat history</div>
-      <div class="cmd"><code>/gc</code>, Garbage collect inactive names (90 days)</div>
-      <div class="cmd"><code>/channel-create &lt;name&gt; [--readonly] [desc]</code>, Create a channel</div>
-      <div class="cmd"><code>/channel-delete &lt;name&gt;</code>, Delete a channel</div>
-      <div class="cmd"><code>/channel-readonly &lt;name&gt;</code>, Toggle read-only on a channel</div>
-      <div class="cmd"><code>/channel-reorder &lt;name&gt; &lt;pos&gt;</code>, Set channel sort position (lower = higher)</div>
-      <div class="cmd"><code>/invite</code>, Generate an invite code for lockdown bypass</div>
-      <div class="cmd"><code>/name-release &lt;name&gt;</code>, Release a name for re-registration</div>
-      <div class="cmd"><code>/reports</code>, Open the Reports view (admins and moderators)</div>
-      <div class="cmd"><code>/reports-clear</code>, Clear all reports</div>
+      <h4>👑 <span data-i18n="chat.help.admin">Admin Commands</span></h4>
+      <div class="cmd"><code>/ban &lt;name&gt;</code>, <span data-i18n="chat.modals.cmd.ban">Ban a user</span></div>
+      <div class="cmd"><code>/unban &lt;name&gt;</code>, <span data-i18n="chat.modals.cmd.unban">Unban a user</span></div>
+      <div class="cmd"><code>/mod &lt;name&gt;</code>, <span data-i18n="chat.modals.cmd.mod">Make a user a moderator</span></div>
+      <div class="cmd"><code>/unmod &lt;name&gt;</code>, <span data-i18n="chat.modals.cmd.unmod">Remove moderator role</span></div>
+      <div class="cmd"><code>/verify &lt;name&gt;</code>, <span data-i18n="chat.help.verify">Mark user as verified</span></div>
+      <div class="cmd"><code>/unverify &lt;name&gt;</code>, <span data-i18n="chat.modals.cmd.unverify">Remove verified status</span></div>
+      <div class="cmd"><code>/lockdown</code>, <span data-i18n="chat.help.lockdown">Toggle registration lock</span></div>
+      <div class="cmd"><code>/wipe</code>, <span data-i18n="chat.help.wipe">Delete all chat history</span></div>
+      <div class="cmd"><code>/gc</code>, <span data-i18n="chat.modals.cmd.gc">Garbage collect inactive names (90 days)</span></div>
+      <div class="cmd"><code>/channel-create &lt;name&gt; [--readonly] [desc]</code>, <span data-i18n="chat.modals.cmd.channel_create">Create a channel</span></div>
+      <div class="cmd"><code>/channel-delete &lt;name&gt;</code>, <span data-i18n="chat.modals.cmd.channel_delete">Delete a channel</span></div>
+      <div class="cmd"><code>/channel-readonly &lt;name&gt;</code>, <span data-i18n="chat.help.channel_readonly">Toggle read-only on a channel</span></div>
+      <div class="cmd"><code>/channel-reorder &lt;name&gt; &lt;pos&gt;</code>, <span data-i18n="chat.help.channel_reorder">Set channel sort position (lower = higher)</span></div>
+      <div class="cmd"><code>/invite</code>, <span data-i18n="chat.help.invite">Generate an invite code for lockdown bypass</span></div>
+      <div class="cmd"><code>/name-release &lt;name&gt;</code>, <span data-i18n="chat.help.name_release">Release a name for re-registration</span></div>
+      <div class="cmd"><code>/reports</code>, <span data-i18n="chat.help.reports">Open the Reports view (admins and moderators)</span></div>
+      <div class="cmd"><code>/reports-clear</code>, <span data-i18n="chat.modals.cmd.reports_clear">Clear all reports</span></div>
     </div>
   </div>
 
@@ -628,11 +612,11 @@
   <div id="incoming-call-overlay">
     <div id="incoming-call-box">
       <div class="call-icon">📞</div>
-      <div class="caller-name" id="incoming-caller-name">Someone</div>
-      <div class="call-label">is calling you…</div>
+      <div class="caller-name" id="incoming-caller-name"><span data-i18n="chat.incoming.someone">Someone</span></div>
+      <div class="call-label" data-i18n="chat.incoming.calling_you">is calling you…</div>
       <div class="call-btns">
-        <button class="btn-reject" data-on-click="rejectIncomingCall()">Reject</button>
-        <button class="btn-accept" data-on-click="acceptIncomingCall()">Accept</button>
+        <button class="btn-reject" data-on-click="rejectIncomingCall()" data-i18n="chat.incoming.reject">Reject</button>
+        <button class="btn-accept" data-on-click="acceptIncomingCall()" data-i18n="chat.modals.accept">Accept</button>
       </div>
     </div>
   </div>
@@ -642,46 +626,44 @@
 
   <!-- Status Picker -->
   <div id="status-picker">
-    <h4>Set Status</h4>
+    <h4 data-i18n="chat.status_picker.title">Set Status</h4>
     <div class="status-option" data-status="online" data-on-click="setMyStatus('online')">
       <span class="status-indicator status-online"></span>
-      <span class="status-label">Online</span>
+      <span class="status-label" data-i18n="chat.modals.status_online">Online</span>
     </div>
     <div class="status-option" data-status="away" data-on-click="setMyStatus('away')">
       <span class="status-indicator status-away"></span>
-      <span class="status-label">Away</span>
+      <span class="status-label" data-i18n="chat.modals.status_away">Away</span>
     </div>
     <div class="status-option" data-status="busy" data-on-click="setMyStatus('busy')">
       <span class="status-indicator status-busy"></span>
-      <span class="status-label">Busy</span>
+      <span class="status-label" data-i18n="chat.status_picker.busy">Busy</span>
     </div>
     <div class="status-option" data-status="dnd" data-on-click="setMyStatus('dnd')">
       <span class="status-indicator status-dnd"></span>
-      <span class="status-label">Do Not Disturb</span>
+      <span class="status-label" data-i18n="chat.modals.status_dnd">Do Not Disturb</span>
     </div>
-    <input type="text" id="status-text-input" placeholder="What are you up to?" maxlength="128">
-    <button class="status-clear-btn" data-on-click="clearMyStatus()">Clear Status</button>
+    <input type="text" id="status-text-input" data-i18n-placeholder="chat.status_picker.placeholder" placeholder="What are you up to?" maxlength="128">
+    <button class="status-clear-btn" data-on-click="clearMyStatus()" data-i18n="chat.status_picker.clear">Clear Status</button>
   </div>
 
   <!-- Device Management Modal -->
   <div id="device-panel-overlay" class="profile-modal-overlay" data-on-click="hosOn.ifSelf(event, hosOn.removeClass, this, 'open')">
     <div class="profile-modal" data-on-click="event.stopPropagation()" style="max-width:420px;">
       <button class="close-btn" data-on-click="hosOn.byId('device-panel-overlay').classList.remove('open')">✕</button>
-      <h2>🔑 My Devices</h2>
-      <p style="font-size:0.8rem;color:var(--text-muted);margin-bottom:0.5rem">Keys linked to your account. Label them to remember which device is which.</p>
+      <h2>🔑 <span data-i18n="chat.identity_menu.devices">My Devices</span></h2>
+      <p style="font-size:0.8rem;color:var(--text-muted);margin-bottom:0.5rem" data-i18n="chat.devices.intro">Keys linked to your account. Label them to remember which device is which.</p>
       <div id="device-list"></div>
       <div style="display:flex;gap:0.5rem;margin-top:0.75rem;flex-wrap:wrap">
-        <button data-on-click="requestDeviceList()" style="font-size:0.8rem;padding:0.3rem 0.6rem;background:var(--bg-secondary);border:1px solid var(--border);border-radius:4px;color:var(--text);cursor:pointer">↻ Refresh</button>
-        <button data-on-click="openLinkDeviceModal()"
-          data-tip-title="Link New Device"
-          data-tip-desc="Shows a QR + code THIS device's identity, so ANOTHER device can scan/paste it to become you."
-          data-tip-detail="Use this on the device that already has your identity (e.g. your PC)."
-          style="font-size:0.8rem;padding:0.3rem 0.7rem;background:var(--bg-input);border:1px solid var(--border);border-radius:4px;color:var(--text-muted);cursor:pointer;">📱 Show my identity (link a device)</button>
-        <button data-on-click="openLinkThisDeviceModal()"
-          data-tip-title="Link this device"
-          data-tip-desc="Bring your existing identity TO this device: scan a QR, paste a code, or enter your recovery phrase."
-          data-tip-detail="Use this on the NEW device (e.g. your phone) to make it your real identity."
-          style="font-size:0.8rem;padding:0.3rem 0.7rem;background:var(--bg-input);border:1px solid var(--border);border-radius:4px;color:var(--text-muted);cursor:pointer;">🔗 Link this device to me</button>
+        <button data-on-click="requestDeviceList()" style="font-size:0.8rem;padding:0.3rem 0.6rem;background:var(--bg-secondary);border:1px solid var(--border);border-radius:4px;color:var(--text);cursor:pointer">↻ <span data-i18n="common.refresh">Refresh</span></button>
+        <button id="show-identity-btn" data-on-click="openLinkDeviceModal()"
+          data-i18n-tip-title="chat.devices.show_identity_title" data-tip-title="Link New Device"
+          data-i18n-tip="chat.devices.show_identity_title_hint" data-tip-desc="Shows a QR + code THIS device's identity, so ANOTHER device can scan/paste it to become you."
+          style="font-size:0.8rem;padding:0.3rem 0.7rem;background:var(--bg-input);border:1px solid var(--border);border-radius:4px;color:var(--text-muted);cursor:pointer;">📱 <span data-i18n="chat.devices.show_identity">Show my identity (link a device)</span></button>
+        <button id="link-this-device-btn" data-on-click="openLinkThisDeviceModal()"
+          data-i18n-tip-title="chat.devices.link_this_title" data-tip-title="Link this device"
+          data-i18n-tip="chat.devices.link_this_title_hint" data-tip-desc="Bring your existing identity TO this device: scan a QR, paste a code, or enter your recovery phrase."
+          style="font-size:0.8rem;padding:0.3rem 0.7rem;background:var(--bg-input);border:1px solid var(--border);border-radius:4px;color:var(--text-muted);cursor:pointer;">🔗 <span data-i18n="chat.devices.link_this">Link this device to me</span></button>
       </div>
     </div>
   </div>
@@ -690,23 +672,21 @@
   <div id="system-info-overlay" class="profile-modal-overlay" data-on-click="hosOn.ifSelf(event, hosOn.removeClass, this, 'open')">
     <div class="profile-modal" data-on-click="event.stopPropagation()" style="max-width:460px;">
       <button class="close-btn" data-on-click="hosOn.byId('system-info-overlay').classList.remove('open')">&#x2715;</button>
-      <h2>💻 System Info</h2>
-      <p style="font-size:0.8rem;color:var(--text-muted);margin-bottom:0.75rem">
-        Your computer's info. Helps AI assistants give you better answers.
-      </p>
+      <h2>💻 <span data-i18n="chat.identity_menu.system_info">System Info</span></h2>
+      <p style="font-size:0.8rem;color:var(--text-muted);margin-bottom:0.75rem" data-i18n="chat.system_info.intro">Your computer's info. Helps AI assistants give you better answers.</p>
       <div id="system-info-detected"></div>
       <div style="margin-top:0.75rem">
-        <label style="font-size:0.75rem;color:var(--text-muted);display:block;margin-bottom:0.2rem">GPU Memory (GB)</label>
-        <input type="text" id="sys-gpu-vram" placeholder="e.g. 12" style="width:100%;padding:0.3rem 0.5rem;background:var(--bg-input);border:1px solid var(--border);border-radius:4px;color:var(--text);font-size:0.8rem;box-sizing:border-box;">
-        <label style="font-size:0.75rem;color:var(--text-muted);display:block;margin-top:0.5rem;margin-bottom:0.2rem">Disk Size (GB)</label>
-        <input type="text" id="sys-disk-gb" placeholder="e.g. 1000" style="width:100%;padding:0.3rem 0.5rem;background:var(--bg-input);border:1px solid var(--border);border-radius:4px;color:var(--text);font-size:0.8rem;box-sizing:border-box;">
-        <label style="font-size:0.75rem;color:var(--text-muted);display:block;margin-top:0.5rem;margin-bottom:0.2rem">Notes</label>
-        <textarea id="sys-notes" rows="2" placeholder="e.g. dual monitor, streaming PC" style="width:100%;padding:0.3rem 0.5rem;background:var(--bg-input);border:1px solid var(--border);border-radius:4px;color:var(--text);font-size:0.8rem;resize:vertical;box-sizing:border-box;"></textarea>
+        <label style="font-size:0.75rem;color:var(--text-muted);display:block;margin-bottom:0.2rem" data-i18n="chat.system_info.gpu_memory">GPU Memory (GB)</label>
+        <input type="text" id="sys-gpu-vram" data-i18n-placeholder="chat.system_info.gpu_memory_example" placeholder="e.g. 12" style="width:100%;padding:0.3rem 0.5rem;background:var(--bg-input);border:1px solid var(--border);border-radius:4px;color:var(--text);font-size:0.8rem;box-sizing:border-box;">
+        <label style="font-size:0.75rem;color:var(--text-muted);display:block;margin-top:0.5rem;margin-bottom:0.2rem" data-i18n="chat.system_info.disk_size">Disk Size (GB)</label>
+        <input type="text" id="sys-disk-gb" data-i18n-placeholder="chat.system_info.disk_size_example" placeholder="e.g. 1000" style="width:100%;padding:0.3rem 0.5rem;background:var(--bg-input);border:1px solid var(--border);border-radius:4px;color:var(--text);font-size:0.8rem;box-sizing:border-box;">
+        <label style="font-size:0.75rem;color:var(--text-muted);display:block;margin-top:0.5rem;margin-bottom:0.2rem" data-i18n="chat.system_info.notes">Notes</label>
+        <textarea id="sys-notes" rows="2" data-i18n-placeholder="chat.system_info.notes_example" placeholder="e.g. dual monitor, streaming PC" style="width:100%;padding:0.3rem 0.5rem;background:var(--bg-input);border:1px solid var(--border);border-radius:4px;color:var(--text);font-size:0.8rem;resize:vertical;box-sizing:border-box;"></textarea>
       </div>
       <div style="display:flex;gap:0.5rem;margin-top:0.75rem;flex-wrap:wrap">
-        <button data-on-click="copySystemContext()" style="font-size:0.8rem;padding:0.3rem 0.7rem;background:var(--bg-secondary);border:1px solid var(--border);border-radius:4px;color:var(--text);cursor:pointer">📋 Copy for AI</button>
-        <button data-on-click="syncSystemProfile()" style="font-size:0.8rem;padding:0.3rem 0.7rem;background:var(--bg-secondary);border:1px solid var(--border);border-radius:4px;color:var(--text);cursor:pointer">☁️ Sync to Server</button>
-        <button data-on-click="saveSystemOverrides()" style="font-size:0.8rem;padding:0.3rem 0.7rem;background:var(--accent);border:none;border-radius:4px;color:var(--text);cursor:pointer;margin-left:auto">Save</button>
+        <button data-on-click="copySystemContext()" style="font-size:0.8rem;padding:0.3rem 0.7rem;background:var(--bg-secondary);border:1px solid var(--border);border-radius:4px;color:var(--text);cursor:pointer">📋 <span data-i18n="chat.system_info.copy_ai">Copy for AI</span></button>
+        <button data-on-click="syncSystemProfile()" style="font-size:0.8rem;padding:0.3rem 0.7rem;background:var(--bg-secondary);border:1px solid var(--border);border-radius:4px;color:var(--text);cursor:pointer">☁️ <span data-i18n="chat.system_info.sync">Sync to Server</span></button>
+        <button data-on-click="saveSystemOverrides()" style="font-size:0.8rem;padding:0.3rem 0.7rem;background:var(--accent);border:none;border-radius:4px;color:var(--text);cursor:pointer;margin-left:auto" data-i18n="common.save">Save</button>
       </div>
     </div>
   </div>
@@ -716,7 +696,7 @@
     <div class="profile-modal" id="view-profile-card" data-on-click="event.stopPropagation()">
       <button class="close-btn" data-on-click="closeViewProfileOverlay()">✕</button>
       <div id="view-profile-content">
-        <div style="color:var(--text-muted);font-style:italic;">Loading profile…</div>
+        <div style="color:var(--text-muted);font-style:italic;" data-i18n="chat.loading_profile">Loading profile…</div>
       </div>
     </div>
   </div>
@@ -724,16 +704,16 @@
   <!-- Thread Panel -->
   <div id="thread-panel">
     <div id="thread-panel-header">
-      <span>Thread</span>
+      <span data-i18n="chat.thread.title">Thread</span>
       <button data-on-click="closeThreadPanel()"
-        data-tip-title="Close Thread"
+        data-i18n-tip-title="chat.thread.close" data-tip-title="Close Thread"
         data-tip-hotkey="Esc"
-        data-tip-desc="Closes the thread reply panel and returns to the main channel view.">✕</button>
+        data-i18n-tip="chat.thread.close_hint" data-tip-desc="Closes the thread reply panel and returns to the main channel view.">✕</button>
     </div>
     <div id="thread-panel-messages"></div>
     <div id="thread-panel-input">
-      <textarea id="thread-input" placeholder="Reply in thread..." rows="1"></textarea>
-      <button data-on-click="sendThreadReply()">Reply</button>
+      <textarea id="thread-input" data-i18n-placeholder="chat.thread.placeholder" placeholder="Reply in thread..." rows="1"></textarea>
+      <button data-on-click="sendThreadReply()" data-i18n="chat.reply">Reply</button>
     </div>
   </div>
 

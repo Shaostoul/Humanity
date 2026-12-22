@@ -303,6 +303,8 @@ async function loadDevice(opts = {}) {
   run("shared/i18n-en.js");
   run("shared/i18n.js");
   run("shared/safe-markup.js"); // as the pages load it in their <head> (hosArg, hosNum, hosOn; 2026-11-20)
+  run("shared/i18n-en.js"); // the words, which app.js and the chat's scripts ask for as they load
+  run("shared/i18n.js");
   run("shared/events.js");
   run("shared/friend-pass.js");
   run("shared/reach.js");

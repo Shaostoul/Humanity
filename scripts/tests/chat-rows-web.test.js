@@ -578,6 +578,8 @@ function loadChat() {
   run("shared/i18n-en.js");
   run("shared/i18n.js");
   run("shared/safe-markup.js"); // as the pages load it in their <head> (hosArg, hosNum, hosOn; 2026-11-20)
+  run("shared/i18n-en.js"); // the words, which app.js and the chat's scripts ask for as they load
+  run("shared/i18n.js");
   run("shared/events.js");
   run("shared/roles.js"); // who counts as an admin, as web/chat/index.html loads it before app.js (BUG-332)
   run("chat/view/timestampPill.js");
@@ -753,7 +755,7 @@ test("the composer is native's one box: text, Search, Pins, ?, Attach, Send; its
   assert.ok(box.length > 0, "a composer box");
   const ids = ["cmd-palette-btn", "msg-input", "composer-search-btn", "composer-pins-btn", "help-btn", "attach-btn", "send-btn"].map((id) => box.indexOf(`id="${id}"`));
   assert.ok(ids.every((v, i) => v > 0 && (i === 0 || v > ids[i - 1])), "in native's order, the web's + first: " + ids.join(","));
-  assert.ok(box.includes('<span class="attach-label">Attach</span>'), "Attach says so, as native's button does");
+  assert.ok(/<span class="attach-label" data-i18n="[\w.]+">Attach<\/span>/.test(box), "Attach says so, as native's button does");
   const c = loadChat();
   vm.runInContext("channelList = [{ id: 'global', name: 'global' }]; activeChannel = 'global';", c.ctx);
   c.fn("updateInputForChannel")();
