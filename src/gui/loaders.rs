@@ -1239,20 +1239,16 @@ pub fn load_crafting_recipes(data_dir: &std::path::Path) -> Vec<GuiRecipe> {
         .collect()
 }
 
-/// The refinery's recipes as the recipe registry has them now (`systems::refining`), as rows after
-/// recipes.csv's: one for each rock and setting, and the choice between them a machine is set to,
-/// which carries its first rock's products so its keep target has something to count.
+/// The recipes the refinery's and the printers' tables work out (`RecipeRegistry::worked_out`), as rows
+/// after recipes.csv's. The choice between rocks a refinery is set to carries its first rock's
+/// products, so its keep target has something to count.
 #[cfg(feature = "native")]
-pub fn refinery_rows(data: &humanity_core::hot_reload::data_store::DataStore) -> Vec<GuiRecipe> {
-    let (Some(book), Some(recipes)) = (
-        data.get::<humanity_systems::refining::RockBook>(humanity_systems::refining::BOOK_KEY),
-        data.get::<humanity_systems::crafting::RecipeRegistry>("recipe_registry"),
-    ) else {
-        return Vec::new();
-    };
+pub fn worked_out_rows(data: &humanity_core::hot_reload::data_store::DataStore) -> Vec<GuiRecipe> {
+    let Some(recipes) = data.get::<humanity_systems::crafting::RecipeRegistry>("recipe_registry") else { return Vec::new() };
     let items = data.get::<humanity_systems::inventory::ItemRegistry>("item_registry");
     let litres = |id: &str| items.and_then(|r| r.items.get(id)).map_or(0.0, |d| d.volume_l);
-    book.recipe_ids()
+    recipes
+        .worked_out
         .iter()
         .filter_map(|id| recipes.recipes.get(id))
         .map(|r| {
@@ -1265,7 +1261,8 @@ pub fn refinery_rows(data: &humanity_core::hot_reload::data_store::DataStore) ->
                 output_volume_l: outputs.iter().map(|(o, q)| litres(o) * *q as f32).sum(),
                 outputs,
                 parts: r.parts.clone(),
-                choice: !r.one_of.is_empty(),
+                choice: !r.one_of.is_empty() || r.to_order(),
+                by_machine: r.by_machine,
                 craft_time_sec: r.craft_time,
                 station_required: r.required_station.clone().unwrap_or_default(),
                 skill_required: r.skill_required.clone(),

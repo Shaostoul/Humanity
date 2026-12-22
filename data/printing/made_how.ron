@@ -1,0 +1,103 @@
+// How every kind of thing is made (docs/design/ore-to-parts.md section 6, 2026-12-22). The item's card says
+// it in one line, and a thing sorted as `prints: true` is one the home's printers can make
+// (data/printing/printers.ron). Edit this in Notepad and save: the game reads it again.
+//
+// `ways`   each way a thing is made: its id, the key of its line in data/i18n/en.json, and whether a
+//          printer makes it.
+// `rules`  read from the top; a thing takes the FIRST rule that fits it. A rule fits when everything it
+//          names fits: `items` (these ids), `kinds` ("category/subcategory", or "category/*" for all of
+//          one) and `materials` (items.csv base_material).
+//
+// A test holds this to the shipped items (crates/humanity-systems/src/printing_tests.rs): every one fits
+// a rule, every rule is somebody's, and everything called printed has a printer that takes its material
+// and has room for it.
+(
+    ways: [
+        (id: "printed", words: "made_how.printed", prints: true),
+        (id: "assembled", words: "made_how.assembled"),
+        (id: "worked", words: "made_how.worked"),
+        (id: "fired", words: "made_how.fired"),
+        (id: "by_hand", words: "made_how.by_hand"),
+        (id: "sewn", words: "made_how.sewn"),
+        (id: "grown", words: "made_how.grown"),
+        (id: "cooked", words: "made_how.cooked"),
+        (id: "mixed", words: "made_how.mixed"),
+        (id: "refined", words: "made_how.refined"),
+        (id: "left_over", words: "made_how.left_over"),
+        (id: "fab", words: "made_how.fab"),
+        (id: "arms", words: "made_how.arms"),
+        (id: "found", words: "made_how.found"),
+    ],
+    rules: [
+        // ── Arms and armour: no printer offers any until the operator decides (ore-to-parts.md section 10,
+        // question 1). They are made at the forge and the bench, as before.
+        (way: "arms", kinds: ["weapon/*", "clothing/arm_armor", "clothing/body_armor", "clothing/leg_armor", "clothing/neck_armor"]),
+        (way: "arms", kinds: ["clothing/headwear", "clothing/hands", "clothing/footwear"], materials: ["steel", "iron", "bronze", "brass", "bone"]),
+        (way: "arms", items: ["helmet_combat_0", "helmet_riot_0", "helmet_bomb_disposal_0", "ballistic_visor_0", "visor_riot_0", "mandible_guard_0", "crest_horsehair_0", "bomb_suit_jacket_0", "bomb_suit_trousers_0", "nvg_shroud_0", "nvg_mount_0", "helmet_counterweight_0"]),
+
+        // ── Food first, whatever its jar is made of, and what grows.
+        (way: "refined", items: ["water_bottle_0", "water_jerrycan_0", "water_purified_0", "graphite_g"]),
+        (way: "cooked", kinds: ["food/baked", "food/cooked", "food/dairy", "food/drink", "food/meal", "food/oil", "food/preserved", "food/seasoning", "food/snack"]),
+        (way: "grown", kinds: ["food/*", "material/raw", "material/fiber", "material/alien", "material/medicinal", "material/seed", "material/tree", "material/feed", "decoration/decorative"]),
+
+        // ── Dug, gathered or left on a battlefield: nobody makes it.
+        (way: "found", kinds: ["material/raw_stone", "material/raw_wood", "material/gem", "material/salvage", "material/exotic", "material/creature_part", "material/aggregate", "material/mineral", "material/frozen", "material/ore"]),
+        (way: "left_over", kinds: ["material/byproduct"]),
+
+        // ── Single things that go another way than the rest of their kind.
+        // A clear lens or a visor is pressed: a print is built in layers, and layers scatter the light.
+        (way: "worked", materials: ["polycarbonate"], kinds: ["clothing/headwear", "clothing/eyewear"]),
+        // Pipe is drawn through a die, sheet and plate are rolled, a coated pan is dipped and baked.
+        (way: "worked", items: ["pipe_metal_0", "pipe_pvc_0", "steel_plate_0", "copper_wire_g", "glass_fiber_0", "carbon_fiber_sheet_0", "fiberglass_sheet_0", "frying_pan_nonstick_0"]),
+        (way: "worked", materials: ["cast_iron", "brass", "enameled_steel", "aluminized_steel", "silicone"], kinds: ["tool/kitchen", "tool/container", "decoration/*", "furniture/plumbing"]),
+        // More than one material, a motor, a gauge, a seal, or bigger than the printer: put together from parts.
+        (way: "assembled", items: [
+            "saw_circular_0", "drill_electric_0", "tape_measure_0", "level_0", "spirit_level_0", "ladder_0",
+            "pressure_canner_0", "pressure_cooker_0", "toaster_0", "kitchen_scale_0", "food_thermometer_0",
+            "candy_thermometer_0", "oven_thermometer_0", "fridge_thermometer_0", "kitchen_timer_0",
+            "vacuum_food_jar_0", "canning_lid_0", "pendant_gem_0", "earrings_pearl_0", "splint_0",
+            "surgical_kit_0", "stove_0", "oven_0",
+        ]),
+        // What is in the bottle matters, not the bottle.
+        (way: "mixed", items: ["shampoo_bottle_0", "toothpaste_0", "laundry_detergent_0", "dish_soap_0", "soap_bar_0", "ink_bottle_0", "candle_0", "flare_0", "sandpaper_0", "charcoal_stick_0"]),
+        (way: "mixed", items: ["antidote_0", "stimulant_0", "vitamins_0", "antiseptic_0", "poultice_0", "blood_pack_0", "antivenom_0"]),
+        (way: "found", items: ["clay_sculpting_0"]),
+        (way: "by_hand", items: ["map_paper_0", "torch_handheld_0"]),
+        (way: "sewn", items: [
+            "fishing_net_0", "canvas_blank_0", "broom_0", "mop_0", "dish_brush_0", "cheesecloth_0", "oven_mitt_0",
+            "dish_towel_0", "earmuffs_hard_hat_0", "bandage_0", "flag_0", "rug_0", "curtain_0", "tent_2person_0",
+            "hammock_0", "sleeping_bag_0",
+        ]),
+        (way: "sewn", kinds: ["furniture/bedding"]),
+
+        // ── Printed: one material, no works inside.
+        (way: "printed", materials: ["steel", "iron", "stainless_steel", "aluminum", "titanium", "bronze", "copper", "nickel", "gold", "silver", "platinum", "plastic", "hdpe", "abs_plastic"], kinds: [
+            "tool/boring", "tool/carving", "tool/art", "tool/cleaning", "tool/container", "tool/cutting", "tool/digging",
+            "tool/finishing", "tool/fastening", "tool/fishing", "tool/gardening", "tool/gripping", "tool/hygiene",
+            "tool/kitchen", "tool/masonry", "tool/measuring", "tool/mining", "tool/outdoor", "tool/prying",
+            "tool/security", "tool/smithing", "tool/striking", "clothing/headwear", "decoration/display",
+            "decoration/jewelry", "furniture/part", "material/fastener",
+        ]),
+        (way: "printed", items: ["wire_stripper_0", "crimping_tool_0", "toolbox_0"]),
+
+        // ── Put together from printed and other parts.
+        (way: "assembled", kinds: ["machine/*", "vehicle/*", "container/storage", "tool/access", "tool/transport", "tool/joining", "tool/electrical", "tool/lighting", "tool/communication", "tool/navigation", "tool/observation", "tool/power", "tool/recording", "tool/safety", "tool/science", "electronics/communication", "electronics/actuator", "electronics/lighting", "decoration/lighting", "furniture/lighting", "medical/equipment", "medical/medical", "medical/supplies"]),
+        (way: "assembled", kinds: ["furniture/container"], materials: ["steel", "hdpe"]),
+        (way: "assembled", items: ["keyboard_electronic_0", "harmonica_0"]),
+        // The ship's clean factory: chips, screens and cells (docs/design/home-grid.md).
+        (way: "fab", kinds: ["electronics/computing", "electronics/power", "electronics/detection", "electronics/display"]),
+
+        // ── Glass and clay, shaped and fired.
+        (way: "fired", materials: ["glass", "ceramic", "cordierite", "stoneware", "porcelain"]),
+        (way: "fired", items: ["stone_brick_0"]),
+
+        (way: "refined", kinds: ["material/feedstock", "material/fuel"]),
+
+        // ── Stone, wood, paper and leather, by hand at a bench.
+        (way: "by_hand", kinds: ["furniture/*", "decoration/*", "tool/reference", "tool/writing", "tool/art", "tool/fishing", "tool/kitchen", "material/processed_wood"]),
+        (way: "mixed", kinds: ["material/processed_stone", "material/chemical", "material/adhesive", "material/finish", "material/agricultural", "medical/*"]),
+
+        // ── Cloth, leather and rubber.
+        (way: "sewn", kinds: ["clothing/*", "container/personal", "tool/hygiene", "tool/kitchen", "material/processed", "material/cordage", "material/climate"]),
+    ],
+)

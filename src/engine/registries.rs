@@ -56,8 +56,9 @@ pub(crate) fn load_data_registries(store: &mut DataStore, data_dir: &Path) {
     put(store, data_dir, "recipes.csv", "recipe_registry", |b: &[u8]| {
         humanity_systems::crafting::RecipeRegistry::from_csv(b).map(|r| r.with_tools(&tool_rules))
     });
-    // What the refinery makes of asteroid rock (data/asteroids/rock.ron, 2026-12-22), beside them, at the
-    // real machine's pace; engine::refinery then follows the person's level.
+    // What the refinery makes of asteroid rock (data/asteroids/rock.ron, 2026-12-22) and what the
+    // printers print (data/printing/), beside them, at the real machines' pace; engine::machine_speed
+    // then follows the person's level.
     humanity_systems::refining::load_into(store, data_dir);
     put(store, data_dir, "plants.csv", "plant_registry", humanity_systems::farming::PlantRegistry::from_csv);
     // Cooking (2026-11-21, rung 1): the dishes, food classes and methods of food_system.ron (the

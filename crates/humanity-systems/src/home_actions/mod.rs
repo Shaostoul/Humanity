@@ -27,6 +27,9 @@
 //! - [`Act::Makes`]: what an automated machine (`AutoRefine`) makes and the number it keeps on hand, a
 //!   recipe of its own station only: the station of the recipe its data runs it on ([`AutoDefault`]),
 //!   never of the recipe it happens to run now;
+//! - [`Act::Order`]: how many of one of those recipes are still to be made, on the machine's own list
+//!   (2026-12-22, docs/design/ore-to-parts.md rung 3: the printers). The machine works through its list
+//!   before what it is set to make, here and through the time away, and takes one off as it starts it;
 //! - [`Act::Power`]: a machine on or off (any placed machine with a power draw, and a generator that
 //!   burns fuel), kept as [`SwitchedOff`], which the electrical, crafting and time-away code obey;
 //! - [`Act::Setpoint`]: a heater's thermostat, within its data's range ([`Thermostat`]);
@@ -106,6 +109,8 @@ pub const MAX_KEEP: u32 = 9_999;
 pub fn max_keep(item_id: &str) -> u32 {
     MAX_KEEP * humanity_core::amount::price_unit(item_id)
 }
+/// The most different things one machine's list may name.
+pub const MAX_ORDERS: usize = 50;
 /// The most machines one action names, and the longest id or recipe it carries, bytes.
 pub const MAX_MACHINES: usize = 256;
 pub const MAX_ID_LEN: usize = 96;
@@ -141,6 +146,8 @@ pub enum Act {
     /// The automated machines make `recipe` and rest while `keep` of its first output are on hand
     /// (None: they run while they can).
     Makes { machines: Machines, recipe: String, keep: Option<u32> },
+    /// The machine's list has `count` of `recipe` still to be made (0 takes it off the list).
+    Order { machine: String, recipe: String, count: u32 },
     /// The machines on, or off.
     Power { machines: Machines, on: bool },
     /// The heaters' thermostats at `celsius`.
@@ -206,6 +213,8 @@ pub enum Reason {
     SetpointOutOfRange { min: f32, max: f32 },
     /// No asteroid with this id is known.
     NoSuchAsteroid { target: String },
+    /// The machine's list already names `max` different things.
+    ListFull { max: u32 },
     /// The drone is out on another trip (one drone per home).
     DroneBusy { target: String },
     /// The action is malformed: nothing named, a field past its cap, a number that is not one.
@@ -229,6 +238,7 @@ impl Reason {
             Reason::NotItsRecipe { .. } => "home_actions.not_its_recipe",
             Reason::KeepOutOfRange { .. } => "home_actions.keep_out_of_range",
             Reason::SetpointOutOfRange { .. } => "home_actions.setpoint_out_of_range",
+            Reason::ListFull { .. } => "home_actions.list_full",
             Reason::NoSuchAsteroid { .. } => "home_actions.no_such_asteroid",
             Reason::DroneBusy { .. } => "home_actions.drone_busy",
             Reason::BadShape => "home_actions.bad_shape",
@@ -248,6 +258,13 @@ pub enum Answer {
 
 // ── The person's settings ───────────────────────────────────────────────────────────────────
 
+/// One line of a machine's list: a recipe, and how many batches of it are still to be started.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Order {
+    pub recipe: String,
+    pub left: u32,
+}
+
 /// What the person set on one machine (the host's record, saved with the home).
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 pub struct MachineSetting {
@@ -262,6 +279,9 @@ pub struct MachineSetting {
     /// Its thermostat, C.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub celsius: Option<f32>,
+    /// Its list, in the order it was made.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub orders: Vec<Order>,
 }
 
 fn is_false(b: &bool) -> bool {
@@ -360,6 +380,29 @@ pub fn register(data: &mut DataStore) {
 /// The person's settings as the host holds them (empty with no host).
 pub fn settings_for_save(data: &DataStore) -> Vec<MachineSetting> {
     data.get::<Mutex<Host>>(KEY).and_then(|m| m.lock().ok().map(|h| h.settings())).unwrap_or_default()
+}
+
+/// Every machine's list that has something on it, by instance id (empty with no host).
+pub fn orders(data: &DataStore) -> HashMap<String, Vec<Order>> {
+    let Some(Ok(h)) = data.get::<Mutex<Host>>(KEY).map(|m| m.lock()) else { return HashMap::new() };
+    h.settings.values().filter(|s| !s.orders.is_empty()).map(|s| (s.machine.clone(), s.orders.clone())).collect()
+}
+
+/// A machine started one of what is on its list (its inputs are spent): one fewer to go.
+pub fn order_started(data: &DataStore, machine: &str, recipe: &str) {
+    if let Some(Ok(mut h)) = data.get::<Mutex<Host>>(KEY).map(|m| m.lock()) {
+        if let Some(s) = h.settings.get_mut(machine) {
+            take_one(&mut s.orders, recipe);
+        }
+    }
+}
+
+/// Take one of `recipe` off `list`, and its line with the last.
+pub fn take_one(list: &mut Vec<Order>, recipe: &str) {
+    if let Some(o) = list.iter_mut().find(|o| o.recipe == recipe) {
+        o.left = o.left.saturating_sub(1);
+    }
+    list.retain(|o| o.left > 0);
 }
 
 /// Put back the settings a save carried (save_load::resume_home); [`enforce`] puts them on the machines.
@@ -466,6 +509,25 @@ fn makes_ok(world: &hecs::World, recipes: Option<&RecipeRegistry>, e: hecs::Enti
     let wanted = recipes.and_then(|r| r.recipes.get(recipe)).and_then(|r| r.required_station.clone());
     match own_station(world, recipes, e) {
         Some(own) if wanted.as_deref() == Some(own.as_str()) => Ok(()),
+        _ => Err(Reason::NotItsRecipe { recipe: recipe.to_string() }),
+    }
+}
+
+/// A line of its list: an automated machine, a recipe of its own station that makes something (a
+/// choice between recipes, and the recipe that stands for the list itself, do not), and at most
+/// [`MAX_KEEP`] of it.
+fn order_ok(world: &hecs::World, recipes: Option<&RecipeRegistry>, e: hecs::Entity, recipe: &str, count: u32) -> Result<(), Reason> {
+    if recipe.is_empty() || recipe.len() > MAX_ID_LEN || count > MAX_KEEP {
+        return Err(Reason::BadShape);
+    }
+    if world.get::<&AutoRefine>(e).is_err() {
+        return Err(no_control(world, e));
+    }
+    let wanted = recipes.and_then(|r| r.recipes.get(recipe)).filter(|r| r.one_of.is_empty() && !r.to_order());
+    match (own_station(world, recipes, e), wanted) {
+        (Some(own), Some(r)) if r.required_station.as_deref() == Some(own.as_str()) => Ok(()),
+        // Taking a line off is always allowed: a mod may have taken its recipe away.
+        _ if count == 0 => Ok(()),
         _ => Err(Reason::NotItsRecipe { recipe: recipe.to_string() }),
     }
 }
@@ -579,8 +641,14 @@ fn judge_and_apply(host: &mut Host, world: &mut hecs::World, data: &DataStore, f
         Err(r) => return refused(r),
     };
     // 4. Already true: done, nothing changed.
-    if already_true(world, data, &action.act, &plan) {
+    if already_true(host, world, data, &action.act, &plan) {
         return Answer::Done { changed: false };
+    }
+    if let Act::Order { machine, recipe, count: 1.. } = &action.act {
+        let list = host.settings.get(machine).map_or(&[][..], |s| &s.orders);
+        if list.len() >= MAX_ORDERS && !list.iter().any(|o| o.recipe == *recipe) {
+            return refused(Reason::ListFull { max: MAX_ORDERS as u32 });
+        }
     }
     // 5. Fresh: refused once per change per device.
     if let Some(seen) = action.seen_v {
@@ -630,8 +698,8 @@ fn take_token(host: &mut Host, key: &str, now_ms: u64) -> bool {
     }
 }
 
-/// What a passing action will touch: its machines and its targets' keys (`makes/<id>`, `power/<id>`,
-/// `setpoint/<id>`, `drone/trip`, `drone/keep`).
+/// What a passing action will touch: its machines and its targets' keys (`makes/<id>`,
+/// `order/<id>/<recipe>`, `power/<id>`, `setpoint/<id>`, `drone/trip`, `drone/keep`).
 struct Plan {
     machines: Vec<(hecs::Entity, String)>,
     targets: Vec<String>,
@@ -648,6 +716,13 @@ fn what(world: &hecs::World, data: &DataStore, act: &Act) -> Result<Plan, Reason
             }
             let targets = ms.iter().map(|(_, id)| format!("makes/{id}")).collect();
             Ok(Plan { machines: ms, targets })
+        }
+        Act::Order { machine, recipe, count } => {
+            let ms = resolve(world, &Machines::Ids(vec![machine.clone()]))?;
+            for (e, _) in &ms {
+                order_ok(world, data.get::<RecipeRegistry>("recipe_registry"), *e, recipe, *count)?;
+            }
+            Ok(Plan { machines: ms, targets: vec![format!("order/{machine}/{recipe}")] })
         }
         Act::Power { machines, .. } => {
             let ms = resolve(world, machines)?;
@@ -747,10 +822,14 @@ fn commission(data: &DataStore) -> Option<String> {
 }
 
 /// Step 4: is the target already what the action asks?
-fn already_true(world: &hecs::World, data: &DataStore, act: &Act, plan: &Plan) -> bool {
+fn already_true(host: &Host, world: &hecs::World, data: &DataStore, act: &Act, plan: &Plan) -> bool {
     let each = |f: fn(&Controls, &Act) -> bool| plan.machines.iter().all(|(e, _)| f(&controls_of(world, *e), act));
     match act {
         Act::Makes { .. } => each(|c, a| matches!(a, Act::Makes { recipe, keep, .. } if c.makes.as_ref().is_some_and(|(r, k)| r == recipe && k == keep))),
+        Act::Order { machine, recipe, count } => {
+            let left = host.settings.get(machine).and_then(|s| s.orders.iter().find(|o| o.recipe == *recipe)).map_or(0, |o| o.left);
+            left == *count
+        }
         Act::Power { .. } => each(|c, a| matches!(a, Act::Power { on, .. } if c.on == Some(*on))),
         Act::Setpoint { .. } => each(|c, a| matches!(a, Act::Setpoint { celsius, .. } if c.setpoint.is_some_and(|(s, _, _)| s == *celsius))),
         Act::DroneTrip { target, keep } => {
@@ -774,6 +853,13 @@ fn apply(host: &mut Host, world: &mut hecs::World, data: &DataStore, act: &Act, 
                     a.recipe_id = recipe.clone();
                     a.keep = *keep;
                 }
+            }
+            Act::Order { recipe, count, .. } => {
+                match s.orders.iter_mut().find(|o| o.recipe == *recipe) {
+                    Some(o) => o.left = *count,
+                    None => s.orders.push(Order { recipe: recipe.clone(), left: *count }),
+                }
+                s.orders.retain(|o| o.left > 0);
             }
             Act::Power { on, .. } => {
                 s.off = !on;

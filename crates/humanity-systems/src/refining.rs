@@ -4,7 +4,7 @@
 //! module reads that table and works out from it what the refinery makes of a batch: grams of iron,
 //! nickel, water, carbon and sulfur, a trace of copper, platinum and gold, and the slag that is left,
 //! which together never weigh more than the rock did. The answers are ordinary [`Recipe`]s, put in the
-//! recipe registry beside the ones recipes.csv lists ([`RockBook::put_in`]), so the crafting system,
+//! recipe registry beside the ones recipes.csv lists ([`set_pace`]), so the crafting system,
 //! the time away, Your home and the Crafting page run and show them like any other.
 //!
 //! TWO MODES (Settings > Gameplay > Machine speed, [`Pace`]). The amounts are the same in both.
@@ -27,6 +27,7 @@ use serde::Deserialize;
 
 use crate::crafting::{Recipe, RecipeRegistry};
 use crate::farming::basket::HarvestBasket;
+use crate::printing;
 
 /// The rock table, relative to the data directory.
 pub const FILE: &str = "asteroids/rock.ron";
@@ -34,7 +35,7 @@ pub const FILE: &str = "asteroids/rock.ron";
 pub const BOOK_KEY: &str = "rock_book";
 /// DataStore key of the parts of a whole item the home's machines have made so far (`Mutex<Kept>`).
 pub const KEPT_KEY: &str = "machine_parts_kept";
-/// DataStore key of the pace the refinery's recipes were made for (`Pace`).
+/// DataStore key of the pace the machines' recipes were worked out for (`Pace`).
 pub const PACE_KEY: &str = "machine_pace";
 /// The parts of a whole item kept until they make one, by item: the garden basket's own rule.
 pub type Kept = HarvestBasket;
@@ -126,6 +127,14 @@ pub enum Pace {
 }
 
 impl Pace {
+    /// How many times faster than the real machine.
+    pub fn faster(self) -> f64 {
+        match self {
+            Pace::Simplified { faster } => f64::from(faster),
+            Pace::Realistic => 1.0,
+        }
+    }
+
     /// The pace a level of data/gameplay/levels.json names, with its number; None for one this
     /// module does not know.
     pub fn from_level(level: &str, value: f32) -> Option<Self> {
@@ -276,29 +285,16 @@ impl RockBook {
         out
     }
 
-    /// Put the refinery's recipes for `pace` in the registry, in place of the ones it had. A batch of
-    /// a setting the new pace does not have (the light metals' own, back at Simplified) finishes as the
-    /// kind's ordinary one, so no rock is ever lost to a changed setting.
-    pub fn put_in(&self, registry: &mut RecipeRegistry, pace: Pace, items: Option<&crate::inventory::ItemRegistry>) {
-        let grams = |id: &str| grams_of(items, id);
-        for id in self.recipe_ids() {
-            registry.recipes.remove(&id);
-        }
-        for r in self.recipes(pace, &grams) {
-            registry.recipes.insert(r.id.clone(), r);
-        }
-        registry.became.clear();
+    /// Put the refinery's recipes for `pace` in the registry. A batch of a setting the new pace does not
+    /// have (the light metals' own, back at Simplified) finishes as the kind's ordinary one, so no rock
+    /// is ever lost to a changed setting.
+    fn put_in(&self, registry: &mut RecipeRegistry, pace: Pace, items: Option<&crate::inventory::ItemRegistry>) {
+        registry.work_out(self.recipes(pace, &|id: &str| grams_of(items, id)));
         for k in &self.kinds {
             if let Some(light) = k.light.as_ref().filter(|l| !registry.recipes.contains_key(&l.0)) {
                 registry.became.insert(light.0.clone(), k.recipe.0.clone());
             }
         }
-    }
-
-    /// Every recipe id the refinery can have, at any pace.
-    pub fn recipe_ids(&self) -> Vec<String> {
-        let own = self.kinds.iter().flat_map(|k| [Some(&k.recipe), k.light.as_ref()]).flatten().map(|n| n.0.clone());
-        own.chain([self.refinery.any_rock.0.clone()]).collect()
     }
 }
 
@@ -322,26 +318,39 @@ pub fn makes_of<'a>(data: &'a DataStore, kind: &str, grams: f64) -> Option<(&'a 
     Some((kind, all.map(|(id, g)| (id.clone(), g * grams / 1e6 / grams_of(items, &id).max(1e-9))).collect()))
 }
 
-/// Put the rock table in the store, and the refinery's recipes (at their real pace) in the recipe
-/// registry, which must be loaded first. Run where the registries load; `set_pace` then follows the
-/// person's level.
+/// Put the rock table and the printers' two (`crate::printing`) in the store, and what the refinery and
+/// the printers make (at their real pace) in the recipe registry. The items and the recipes must be
+/// loaded first. Run where the registries load; `set_pace` then follows the person's level.
 pub fn load_into(data: &mut DataStore, data_dir: &std::path::Path) {
     if let Some(book) = RockBook::load(data_dir) {
         data.insert(BOOK_KEY, book);
-        set_pace(data, Pace::Realistic);
     }
+    if let Some(book) = printing::PrintBook::load(data_dir) {
+        data.insert(printing::BOOK_KEY, book);
+    }
+    if let Some(made) = printing::MadeHow::load(data_dir) {
+        data.insert(printing::MADE_KEY, made);
+    }
+    set_pace(data, Pace::Realistic);
 }
 
-/// The pace the refinery's recipes are at now; None before they are loaded.
+/// The pace the machines' recipes are at now; None before they are loaded.
 pub fn pace(data: &DataStore) -> Option<Pace> {
     data.get::<Pace>(PACE_KEY).copied()
 }
 
-/// Make the refinery's recipes anew for `pace`. Nothing without a rock table or a recipe registry.
+/// Work the refinery's and the printers' recipes out anew for `pace`. Nothing without a recipe registry.
 pub fn set_pace(data: &mut DataStore, pace: Pace) {
-    let Some(book) = data.get::<RockBook>(BOOK_KEY) else { return };
     let Some(mut registry) = data.get::<RecipeRegistry>("recipe_registry").cloned() else { return };
-    book.put_in(&mut registry, pace, data.get::<crate::inventory::ItemRegistry>("item_registry"));
+    let items = data.get::<crate::inventory::ItemRegistry>("item_registry");
+    registry.forget_worked_out();
+    if let Some(book) = data.get::<RockBook>(BOOK_KEY) {
+        book.put_in(&mut registry, pace, items);
+    }
+    let tables = (data.get::<printing::PrintBook>(printing::BOOK_KEY), data.get::<printing::MadeHow>(printing::MADE_KEY), items);
+    if let (Some(book), Some(made), Some(items)) = tables {
+        registry.work_out(book.recipes(made, items, pace.faster()));
+    }
     data.insert("recipe_registry", registry);
     data.insert(PACE_KEY, pace);
 }

@@ -25,7 +25,8 @@ use humanity_core::hot_reload::data_store::DataStore;
 use crate::inventory::containers;
 use crate::inventory::Inventory;
 
-/// A crafting recipe: a row of recipes.csv, or one the refinery's table makes (`crate::refining`).
+/// A crafting recipe: a row of recipes.csv, or one worked out from a table: the refinery's
+/// (`crate::refining`), a printer's (`crate::printing`).
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 pub struct Recipe {
     /// Unique recipe ID.
@@ -71,9 +72,18 @@ pub struct Recipe {
     /// What a machine on `one_of` says it waits for ("Asteroid Rock").
     #[serde(default)]
     pub one_of_words: String,
+    /// Only a machine makes it (a print): the Crafting page puts it on the machine's list, and nobody
+    /// crafts it by hand.
+    #[serde(default)]
+    pub by_machine: bool,
 }
 
 impl Recipe {
+    /// Does a machine on it only work through its list (a printer with nothing to keep in stock)?
+    pub fn to_order(&self) -> bool {
+        self.by_machine && self.outputs.is_empty()
+    }
+
     /// What a recipe makes, from the same pipe-separated list as its ingredients: whole things, and the
     /// part under one of any amount written with decimals ("gold_beads_g:0.16").
     pub fn parse_outputs(s: &str) -> (Vec<(String, u32)>, Vec<(String, f64)>) {
@@ -130,9 +140,31 @@ pub struct RecipeRegistry {
     /// Recipes a changed setting took away, and the one a batch already under way finishes as
     /// (`refining::RockBook::put_in`).
     pub became: HashMap<String, String>,
+    /// The recipes worked out from a table and not listed in recipes.csv, in the order they are shown
+    /// (`work_out`).
+    pub worked_out: Vec<String>,
 }
 
 impl RecipeRegistry {
+    /// Add recipes worked out from a table. One the file already lists under the same id stays the
+    /// file's: somebody wrote it there on purpose.
+    pub fn work_out(&mut self, recipes: Vec<Recipe>) {
+        for r in recipes {
+            if !self.recipes.contains_key(&r.id) {
+                self.worked_out.push(r.id.clone());
+                self.recipes.insert(r.id.clone(), r);
+            }
+        }
+    }
+
+    /// Take out every worked-out recipe, to work them out again.
+    pub fn forget_worked_out(&mut self) {
+        for id in self.worked_out.drain(..) {
+            self.recipes.remove(&id);
+        }
+        self.became.clear();
+    }
+
     /// The recipe a batch under way (or a machine's setting) is on, or the one it became.
     pub fn running(&self, id: &str) -> Option<&Recipe> {
         self.recipes.get(id).or_else(|| self.recipes.get(self.became.get(id)?))
@@ -214,7 +246,7 @@ impl RecipeRegistry {
                 },
             );
         }
-        Ok(Self { recipes, became: HashMap::new() })
+        Ok(Self { recipes, ..Self::default() })
     }
 
     /// Give every recipe the hand tools `rules` say it needs.
@@ -1156,6 +1188,9 @@ impl System for CraftingSystem {
                     .and_then(|m| m.lock().ok().map(|s| s.get(id).copied().unwrap_or(0)))
                     .unwrap_or(0)
             };
+            // What a person put on each machine's list (home_actions::Act::Order): made before the
+            // recipe it stands on.
+            let lists = crate::home_actions::orders(data);
             let mut auto_starts: Vec<(hecs::Entity, String, Option<u32>, Option<String>)> = Vec::new();
             for (machine, (auto, inst, off)) in world
                 .query::<(hecs::Entity, (
@@ -1204,11 +1239,24 @@ impl System for CraftingSystem {
                 let have = |id: &str| {
                     containers::vessel_units(world, machine, id) + home_count(id) + fluids.map_or(0, |t| crate::fluids::tap_units(t, world, id))
                 };
-                let choices = recipes.choices(&recipe_id);
-                let ready = choices.iter().find(|r| r.inputs.iter().all(|(id, qty)| have(id) >= *qty));
-                let Some(recipe) = ready.or(choices.first()).map(|r| (*r).clone()) else { continue };
+                let can = |r: &&Recipe| r.inputs.iter().all(|(id, qty)| have(id) >= *qty);
+                let listed: Vec<&Recipe> = inst_id.as_ref().and_then(|id| lists.get(id)).into_iter().flatten().filter_map(|o| recipes.running(&o.recipe)).collect();
+                let choices: Vec<&Recipe> = recipes.choices(&recipe_id).into_iter().filter(|r| !r.to_order()).collect();
+                // The first thing on its list it has everything for, then what it stands on. With
+                // nothing to start, it waits for the first on its list.
+                let on_list = listed.iter().copied().find(can);
+                let ready = on_list.or_else(|| choices.iter().copied().find(can));
+                let Some(recipe) = ready.or(listed.first().copied()).or(choices.first().copied()).cloned() else {
+                    // Nothing on its list, and it only works through that.
+                    let recipe_name = recipes.running(&recipe_id).map(|r| r.name.clone()).unwrap_or_default();
+                    statuses.push(AutoLine { machine: inst_id, recipe: recipe_id, recipe_name, state: AutoState::NothingListed });
+                    continue;
+                };
+                let listed = on_list.is_some() || (ready.is_none() && !listed.is_empty());
                 // Waiting, a choice speaks for all of it: "Refine Rock", waiting for "Asteroid Rock".
-                let choice = recipes.recipes.get(&recipe_id).filter(|r| !r.one_of.is_empty() && ready.is_none()).cloned();
+                let choice = recipes.recipes.get(&recipe_id).filter(|r| !r.one_of.is_empty() && ready.is_none() && !listed).cloned();
+                // The number it keeps in stock is of what it stands on, never of its list.
+                let keep = keep.filter(|_| !listed);
                 // Authoritative check at consume time (not a stale snapshot):
                 // inputs present AND output space available. Failures report WHY.
                 let line = |state: AutoState| AutoLine { machine: inst_id.clone(), recipe: recipe.id.clone(), recipe_name: choice.as_ref().map_or_else(|| recipe.name.clone(), |c| c.name.clone()), state };
@@ -1305,6 +1353,9 @@ impl System for CraftingSystem {
                     crate::fluids::draw_from_tanks(world, owed_l);
                 }
                 statuses.push(line(AutoState::Starting));
+                if let Some(id) = inst_id.as_ref().filter(|_| listed) {
+                    crate::home_actions::order_started(data, id, &recipe.id);
+                }
                 let machine_id = world
                     .get::<&humanity_core::ecs::components::MachineInstanceId>(machine)
                     .ok()
@@ -1329,7 +1380,7 @@ impl System for CraftingSystem {
         if let Some(recipes) = recipe_registry {
             let requests: Vec<_> = self.pending_requests.drain(..).collect();
             for request in requests {
-                let recipe = match recipes.recipes.get(&request.recipe_id).filter(|r| r.one_of.is_empty()) {
+                let recipe = match recipes.recipes.get(&request.recipe_id).filter(|r| r.one_of.is_empty() && !r.by_machine) {
                     Some(r) => r.clone(),
                     None => {
                         log::warn!("Unknown recipe: {}", request.recipe_id);

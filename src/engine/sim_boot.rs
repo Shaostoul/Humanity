@@ -635,7 +635,7 @@ pub(crate) fn apply_home_save(
             // (and decides whether the ship powers it) by them (first-hour audit S5).
             humanity_systems::mining::publish_mode(data_store, humanity_systems::mining::Mode::from_level(gui_state.prefs.settings.level("mining_drone")).unwrap_or_default());
             // And the refinery's pace, which the time away runs it at.
-            crate::engine::refinery::bridge_gui(gui_state, data_store);
+            crate::engine::machine_speed::bridge_gui(gui_state, data_store);
             // The garden's and the ship's levels too (2026-11-12): who powers the air machines, and
             // the garden levels the catch-up's growth plays at.
             crate::engine::garden_levels::GardenLevels::of(gui_state.prefs.settings.rules_map()).publish(data_store, &mut gui_state.homes.garden_pests);

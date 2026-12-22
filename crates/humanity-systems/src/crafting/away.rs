@@ -178,6 +178,8 @@ struct Machine {
     kind: String,
     recipe: String,
     keep: Option<u32>,
+    /// What a person put on its list, still to be started.
+    list: Vec<crate::home_actions::Order>,
     /// On the grid (a PowerConsumer).
     electric: bool,
     /// What it draws over its idle draw while a batch runs, watts. A steady
@@ -359,6 +361,7 @@ impl CraftingSystem {
         let spare_w = f64::from(balance_w.max(0.0));
         let mut used_wh = 0.0_f64;
 
+        let mut lists = crate::home_actions::orders(data);
         let mut machines: Vec<Machine> = world
             .query::<(hecs::Entity, (
                 &AutoRefine,
@@ -375,6 +378,7 @@ impl CraftingSystem {
             .map(|(entity, (auto, id, kind, pc, load, tf))| Machine {
                 entity,
                 id: id.map(|i| i.0.clone()),
+                list: id.and_then(|i| lists.remove(&i.0)).unwrap_or_default(),
                 kind: kind.map_or_else(|| auto.recipe_id.clone(), |k| k.0.clone()),
                 recipe: auto.recipe_id.clone(),
                 keep: auto.keep,
@@ -472,18 +476,23 @@ impl CraftingSystem {
                     if m.batch.is_some() || m.free_at > now {
                         continue;
                     }
-                    // The first of its choices it could start (the refinery's rocks), as in a session.
-                    let mut pick: Option<(&Recipe, f64, Start)> = None;
-                    for recipe in recipes.choices(&m.recipe) {
+                    // The first thing on its list it could start, then the first of its choices (the
+                    // refinery's rocks), as in a session. The number it keeps in stock is of its
+                    // choices, never of its list.
+                    let listed = m.list.iter().filter_map(|o| recipes.running(&o.recipe)).map(|r| (r, true));
+                    let standing = recipes.choices(&m.recipe).into_iter().filter(|r| !r.to_order()).map(|r| (r, false));
+                    let mut pick: Option<(&Recipe, bool, f64, Start)> = None;
+                    for (recipe, on_list) in listed.chain(standing) {
                         let energy_wh = f64::from(m.working_extra_w) * f64::from(recipe.craft_time.max(0.0)) / 3600.0;
-                        let start = Self::away_start(m, recipe, now, world, &ledger, kits, balance_w, spare_w, used_wh, energy_wh);
+                        let keep = m.keep.filter(|_| !on_list);
+                        let start = Self::away_start(m, recipe, keep, now, world, &ledger, kits, balance_w, spare_w, used_wh, energy_wh);
                         let blocked = matches!(start, Start::Blocked);
-                        pick = Some((recipe, energy_wh, start));
+                        pick = Some((recipe, on_list, energy_wh, start));
                         if !blocked {
                             break;
                         }
                     }
-                    let Some((recipe, energy_wh, start)) = pick else { continue };
+                    let Some((recipe, on_list, energy_wh, start)) = pick else { continue };
                     match start {
                         Start::Now => {
                             // Its own feed vessel first (the refinery's drum of
@@ -493,6 +502,10 @@ impl CraftingSystem {
                                 ledger.spend(world, id, *q - from_vessel);
                             }
                             used_wh += energy_wh;
+                            if let Some(id) = m.id.as_ref().filter(|_| on_list) {
+                                crate::home_actions::order_started(data, id, &recipe.id);
+                                crate::home_actions::take_one(&mut m.list, &recipe.id);
+                            }
                             m.batch = Some((now + f64::from(recipe.craft_time.max(0.01)), recipe.id.clone()));
                             started += 1;
                             any = true;
@@ -567,6 +580,7 @@ impl CraftingSystem {
     fn away_start(
         m: &Machine,
         recipe: &Recipe,
+        keep: Option<u32>,
         now: f64,
         world: &hecs::World,
         ledger: &Ledger,
@@ -580,7 +594,7 @@ impl CraftingSystem {
         if recipe.inputs.iter().any(|(id, q)| ledger.available(world, id) + in_vessel(id) < *q) {
             return Start::Blocked;
         }
-        if let (Some(k), Some((out, _))) = (m.keep, recipe.outputs.first()) {
+        if let (Some(k), Some((out, _))) = (keep, recipe.outputs.first()) {
             if ledger.on_hand(world, out) >= k {
                 return Start::Blocked;
             }

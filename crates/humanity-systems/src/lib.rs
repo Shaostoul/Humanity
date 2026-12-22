@@ -135,6 +135,7 @@ pub mod death_pack;
 pub mod fluids;
 pub mod mining;
 /// What rock is made of, and what the refinery makes of it (2026-12-22, ore-to-parts.md rung 2).
+pub mod printing;
 pub mod refining;
 pub mod governance;
 pub mod docking;

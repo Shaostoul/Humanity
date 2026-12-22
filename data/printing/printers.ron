@@ -1,0 +1,60 @@
+// The home's 3D printers (docs/design/ore-to-parts.md section 5, 2026-12-22). A printer makes a part from
+// the part's own weight of its own material and a small loss, so nobody writes a recipe for a hammer:
+// the game works one out for everything data/printing/made_how.ron calls printed
+// (crates/humanity-systems/src/printing.rs). Edit this in Notepad and save: the game reads it again.
+//
+// `takes`       a material (items.csv base_material) and what the printer melts for it.
+// `kg_an_hour`  how much it lays down in an hour. In Simplified (Settings > Gameplay > Machine speed) it is
+//               as many times faster as data/gameplay/levels.json says.
+// `largest_l`   the most room a part may take, in litres: 64 is a cube 40 cm on a side.
+// `lost`        the share of what goes in that does not end up in the part.
+// `list`        the recipe the machine stands on when it has nothing to do, and its name. A person may set it
+//               to keep a number of one thing in stock instead.
+// Its power is the machine's own, in data/machines/catalog.ron.
+//
+// How that compares with real printers, all from docs/reference/findings/2026-12-22-real-ore-and-printing.md:
+// - Metal, today: a fine powder printer lays 0.1 to 0.5 kg an hour (F6). Ours lays 5, as fine, which is
+//   the plan's guess at a printer of the ship's day, 10 times today's. A powder bed with one strong laser
+//   printed 5.2 kg an hour for three days, coarsely, from grains (F9).
+// - Loss: arc printing wasted 1.3% of its wire before machining (F7). 3% leaves room for the milling.
+// - Plastic, today: a pellet printer lays up to 13.6 kg an hour, one fed from a spool 0.9 (F11).
+(
+    // What a print is called in the recipe book; {item} is the thing's own name.
+    name: "Print {item}",
+    printers: [
+        (
+            station: "metal_printer_0",
+            list: ("metal_prints", "Print to Order"),
+            about: "The metal printer melts beads with a laser and mills the part true. It makes a sound standard part from the part's own weight of metal. Anything longer than 40 cm comes out in pieces that lock together.",
+            takes: {
+                "steel": "steel_beads_g",
+                "iron": "iron_beads_g",
+                "stainless_steel": "stainless_steel_beads_g",
+                "aluminum": "aluminum_beads_g",
+                "titanium": "titanium_beads_g",
+                "bronze": "bronze_beads_g",
+                "copper": "copper_beads_g",
+                "nickel": "nickel_beads_g",
+                "gold": "gold_beads_g",
+                "silver": "silver_beads_g",
+                "platinum": "platinum_beads_g",
+            },
+            kg_an_hour: 5.0,
+            largest_l: 64.0,
+            lost: 0.03,
+        ),
+        (
+            station: "plastic_printer_0",
+            list: ("plastic_prints", "Print to Order"),
+            about: "The plastic printer melts pellets and lays them down in a thin bead. It makes a sound standard part from the part's own weight of plastic. Anything longer than 40 cm comes out in pieces that lock together.",
+            takes: {
+                "plastic": "plastic_pellets_g",
+                "hdpe": "plastic_pellets_g",
+                "abs_plastic": "plastic_pellets_g",
+            },
+            kg_an_hour: 5.0,
+            largest_l: 64.0,
+            lost: 0.03,
+        ),
+    ],
+)

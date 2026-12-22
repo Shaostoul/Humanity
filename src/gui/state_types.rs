@@ -615,9 +615,11 @@ pub struct GuiRecipe {
     pub outputs: Vec<(String, u32)>,
     /// Parts of a whole item it also makes, each under 1 (`Recipe::parts`).
     pub parts: Vec<(String, f64)>,
-    /// A machine's choice of other recipes (`Recipe::one_of`): a machine is set to it, and nobody
-    /// crafts it, so the list leaves it out.
+    /// What a machine is set to and nobody crafts, so the list leaves it out: a choice of other
+    /// recipes (`Recipe::one_of`), or the machine's own list (`Recipe::to_order`).
     pub choice: bool,
+    /// Only a machine makes it (a print): it goes on that machine's list, with no Craft button.
+    pub by_machine: bool,
     pub craft_time_sec: f32,
     pub station_required: String,
     /// Canonical skill id required to craft (None = none), for the #8b tech-unlock
