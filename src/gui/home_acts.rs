@@ -204,9 +204,9 @@ pub fn keep_step(item: &str, k: Option<u32>, up: bool) -> Option<u32> {
     Some(if up { (v + step) * unit } else { v.saturating_sub(step).max(1) * unit }.min(max_keep(item)))
 }
 
-/// What a recipe makes first, the item its machine's keep target counts (empty when unknown).
+/// What a recipe is for, the item its machine's keep target counts (empty when unknown).
 pub fn made_by(state: &GuiState, recipe: &str) -> String {
-    state.acting.craft_recipes.iter().find(|r| r.id == recipe).and_then(|r| r.outputs.first()).map_or_else(String::new, |(id, _)| id.clone())
+    state.acting.craft_recipes.iter().find(|r| r.id == recipe).map_or_else(String::new, |r| r.product.clone())
 }
 
 /// A draft value kept beside a control while it is changed, reset when the value it started from

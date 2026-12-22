@@ -15,9 +15,10 @@ use humanity_systems::inventory::ItemRegistry;
 
 use crate::gui::GuiState;
 
-/// An id made readable: "iron_ore_0" is "Iron Ore". Its trailing number goes.
+/// An id made readable: "iron_ore_0" is "Iron Ore" and "iron_beads_g" "Iron Beads". Its trailing number
+/// goes, and so does the `_g` of a thing counted in grams.
 pub fn readable(id: &str) -> String {
-    id.trim_end_matches(|c: char| c == '_' || c.is_ascii_digit())
+    id.strip_suffix("_g").unwrap_or(id).trim_end_matches(|c: char| c == '_' || c.is_ascii_digit())
         .split(['_', '-', ' '])
         .filter(|s| !s.is_empty())
         .map(|w| {
@@ -110,6 +111,7 @@ mod tests {
         assert_eq!(item(&items, "clay_raw_0"), items.items["clay_raw_0"].name);
         assert_ne!(item(&items, "clay_raw_0"), readable("clay_raw_0"), "the file's name, not the id's words");
         assert_eq!(item(&items, "a_mods_thing_0"), "A Mods Thing");
+        assert_eq!(item(&items, "a_mods_dust_g"), "A Mods Dust");
         assert_eq!(kind("a mod's kind"), "A Mod's Kind");
         assert_eq!(kind("Life support"), "Life support");
     }
