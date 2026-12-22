@@ -207,7 +207,13 @@ test('the page speaks plainly and calls only routes the relay has', () => {
   const html = fs.readFileSync(path.join(WEB, 'pages', 'recovery.html'), 'utf8');
   const app = fs.readFileSync(path.join(WEB, 'pages', 'recovery-app.js'), 'utf8');
   const text = html.replace(/<style[\s\S]*?<\/style>/g, '').replace(/<script[\s\S]*?<\/script>/g, '').replace(/<!--[\s\S]*?-->/g, '').replace(/<[^>]+>/g, ' ');
-  const shown = text + '\n' + (app.match(/'[^'\n]*'/g) || []).join('\n');
+  // The script's words are asked for by key (i18n.t), so the English it shows is en.json's.
+  const en = JSON.parse(fs.readFileSync(path.join(REPO, 'data', 'i18n', 'en.json'), 'utf8'));
+  const keys = [...app.matchAll(/'((?:recovery_page|settings\.recovery|settings\.recovery_net)\.[a-z_]+)'/g)].map((m) => m[1]);
+  const words = keys.map((k) => k.split('.').reduce((o, part) => (o ? o[part] : undefined), en));
+  assert.ok(keys.length >= 40, 'the script asks for its words by key');
+  keys.forEach((k, i) => assert.strictEqual(typeof words[i], 'string', `en.json has ${k}`));
+  const shown = [text, ...(app.match(/'[^'\n]*'/g) || []), ...words].join('\n');
   for (const word of ['Shamir', 'Kyber', 'DID', 'guardian', 'threshold', 'ciphertext', 'seed phrase', 'Not finished']) {
     assert.ok(!shown.includes(word), `the page says ${word}`);
   }

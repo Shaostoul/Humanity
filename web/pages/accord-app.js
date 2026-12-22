@@ -60,8 +60,7 @@
       }
 
       if (!docsList.length) {
-        nav.innerHTML = '<div class="accord-error">No Accord documents found. '
-          + 'Run scripts/build-library.js.</div>';
+        nav.innerHTML = '<div class="accord-error">' + escapeHtml(i18n.t('accord_page.none_found')) + '</div>';
         return;
       }
       renderNav();
@@ -72,7 +71,7 @@
       if (target) openDoc(target.slug);
     } catch (e) {
       console.error('accord: could not load ' + MANIFEST_URL, e);
-      nav.innerHTML = '<div class="accord-error">Could not load the Accord index.</div>';
+      nav.innerHTML = '<div class="accord-error">' + escapeHtml(i18n.t('accord_page.index_failed')) + '</div>';
     }
   }
 
@@ -114,7 +113,7 @@
     };
 
     if (bodyCache[doc.file]) { paint(bodyCache[doc.file]); return; }
-    content.innerHTML = '<div class="loading">Loading...</div>';
+    content.innerHTML = '<div class="loading">' + escapeHtml(i18n.t('common.loading')) + '</div>';
     try {
       const res = await fetch(DOC_BASE + encodeURIComponent(doc.file), { cache: 'no-cache' });
       if (!res.ok) throw new Error('HTTP ' + res.status);
@@ -124,8 +123,8 @@
       if (activeSlug === slug) paint(md);
     } catch (e) {
       console.error('accord: could not load ' + doc.file, e);
-      content.innerHTML = '<div class="accord-error">Could not load "'
-        + escapeHtml(doc.title) + '".</div>';
+      content.innerHTML = '<div class="accord-error">'
+        + escapeHtml(i18n.t('accord_page.doc_failed', { title: doc.title })) + '</div>';
     }
   }
 
