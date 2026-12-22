@@ -10394,11 +10394,13 @@ he noticed the "2+ hour task".
 - **Held by**: `src/gui/pages/studio_live.rs` `bug_622_a_platform_that_is_not_built_starts_no_broadcast` and `go_live_to_the_server_sends_the_title_as_typed`. The first seen red without the platform check (2026-12-22): "Twitch: nothing is asked for", with a broadcast asked for and live. The key's field and its box are gone, so nothing can mix them up again.
 - **Beside it, still so**: Pause and AFK only set a mark; the picture keeps going out, as their hints say. A pause that stops the picture is worth building.
 
-## BUG-623: Reading Comfort can bring the website's lines closer together (OPEN, found 2026-12-22)
+## BUG-623: Reading Comfort could bring the website's lines closer together (FIXED 2026-12-22, found 2026-12-22)
 
-- **Found**: by the pass that split `docs/design/typography.md`. Read in the code, not measured in a browser.
-- **Cause**: `web/shared/theme.css`, about line 663, forces a line height of 1.5 when Reading Comfort is on. The page's own is 1.6, and a person can choose up to 2.5, so the switch meant to open the text up can close it.
-- **Fix (planned)**: Reading Comfort only ever raises the line height, never below the page's or the person's own choice, with a test in a browser at 1.6 and at 2.5. Check the desktop's Reading Comfort for the same.
+- **Found**: by the pass that split `docs/design/typography.md`. Read in the code.
+- **Cause**: `web/shared/theme.css` forced a line height of 1.5 when Reading Comfort was on. The page's own is 1.6, and a person can choose up to 2.5, so the switch meant to open the text up closed it.
+- **Fix**: the switch draws lines at 1.7 or at the person's own choice, whichever is more. 1.7 is the most any part of the site asks for by itself; the one that asked for more (a list in Chat's first visit) now asks for 1.7. The desktop has no Reading Comfort yet (typography.md, "What is still open").
+- **Held by**: `scripts/tests/reading-comfort-web.test.js`, two tests, each seen red on the old rule and pages. In a browser, on the Rules page (before, then after): the page's own 1.6 became 1.5, now 1.7; a person's 2.5 became 1.5, now stays 2.5; a person's 1.0 became 1.5, now 1.7.
+- **Beside it, not changed**: a person's own line spacing reaches only text with no number of its own. About 130 places on the site set one (mostly 1.5 to 1.65), so at a choice of 2.5 the Rules page's sentences stay at 1.65 unless Reading Comfort is on.
 
 ## BUG-624: keys and recovery words meant to be in fixed-width letters are not (OPEN, found 2026-12-22)
 

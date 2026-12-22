@@ -93,7 +93,7 @@ against both apps on 2026-12-22.
 |---|---|---|---|
 | Body text | 16 to 19 px (BDA) | 16.5 px (`font_size_body`) | the same, from the same file |
 | Making it larger | to 200% with nothing lost (WCAG 1.4.4) | Font Size, 100% to 200%, and Ctrl with + or - (since 2026-11-03) | its own Font Size, and the browser's zoom |
-| Line spacing | at least 1.5 | 1.362, the font's own: **short of it** | 1.6 (`--line-height`), 1.0 to 2.5 by choice |
+| Line spacing | at least 1.5 | 1.362, the font's own: **short of it** | 1.6 (`--line-height`), 1.0 to 2.5 by choice; with Reading Comfort on, 1.7 or the choice, whichever is more (2026-12-22, BUG-623) |
 | Space after a paragraph | at least 2 times the font size | no control | 2 em with Reading Comfort on |
 | Letter spacing a person can reach | 0.12 em | no control: **open** | 0.12 em with Reading Comfort on |
 | Word spacing with it | at least 3.5 times the letter increase (BDA); 0.16 em (WCAG 1.4.12) | no control: **open** | 0.16 em with Reading Comfort on: WCAG's figure, short of the BDA's |
@@ -115,8 +115,6 @@ they are used here as the top of the control. Avoid all capitals for running tex
   apart is to be judged by looking. Make it one setting both apps read, or they drift apart again.
 - **The app's line spacing** is the font's own 1.362, under the 1.5 floor. The app is the one to change
   ([web-native-parity.md](web-native-parity.md), rung 3).
-- **Reading Comfort can bring lines closer.** It sets the line spacing to 1.5 everywhere, and the page's
-  is 1.6, or up to 2.5 where a person chose it. It should only ever open lines out.
 - **`font_size_small` is still 11.902083** in `data/gui/theme.ron`, well under the 16 px floor, though
   this decision asked for it to be raised. The recovery phrase no longer uses it (the body size, in
   numbered columns, since 2026-10-16), but public keys, invite tickets and the box in Settings where the
