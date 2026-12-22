@@ -784,18 +784,16 @@ function checkKeyProtection() {
 }
 
 function checkBackupStatus() {
-  // Check signals that user has backed up their identity
-  var hasFile = !!localStorage.getItem('hos_backup_saved');
-  var hasVault = !!localStorage.getItem('hos_vault_v1');
-  var hasSeedDismissed = !!localStorage.getItem('hos_vault_seed_nudge_dismissed');
-  var hasOnboarded = !!localStorage.getItem('humanity_onboarding_done');
-  // If they saved a backup file or have a vault, assume backed up
-  var isBackedUp = hasFile || hasVault || hasSeedDismissed;
-  var warn = document.getElementById('backup-warning');
-  var ok = document.getElementById('backup-ok');
-  if (warn) warn.style.display = isBackedUp ? 'none' : 'block';
-  if (ok) ok.style.display = isBackedUp ? 'block' : 'none';
+  // What outlives this browser, as far as it has seen (HosKey.backups, /shared/key-store.js), and
+  // the card says which, so nobody takes one for the other.
+  var ways = HosKey.backups();
+  document.getElementById('backup-warning').style.display = ways.length ? 'none' : 'block';
+  document.getElementById('backup-ok').style.display = ways.length ? 'block' : 'none';
+  ['file', 'phrase'].forEach(function(way) {
+    document.getElementById('backup-ok-' + way).style.display = ways.includes(way) ? 'block' : 'none';
+  });
 }
+window.addEventListener('hos-backed-up', checkBackupStatus);
 
 // ── Storage ──
 function calculateStorage() {
@@ -2552,8 +2550,6 @@ async function settingsOpenBackup() {
       await exportEncryptedIdentityBackup(pass);
       msg.innerHTML = '<span style="color:var(--set-ok-ink)">✓ ' + i18n.html('settings.web.backup.downloaded') + '</span>';
       this.textContent = i18n.t('settings.web.backup.downloaded_button');
-      localStorage.setItem('hos_backup_saved', '1');
-      checkBackupStatus();
     } catch(e) {
       msg.innerHTML = '<span style="color:var(--set-err-ink)">' + hosEsc(e.message) + '</span>';
       this.disabled = false; this.textContent = i18n.t('files.item_view.download');
@@ -2592,6 +2588,7 @@ function settingsOpenRestore() {
       if (data.encrypted && !pass) { msg.innerHTML = '<span style="color:var(--set-err-ink)">' + i18n.html('settings.web.backup.passphrase_needed') + '</span>'; this.disabled = false; this.textContent = i18n.t('settings.data.restore'); return; }
       if (typeof importIdentityBackup === 'function') {
         var result = await importIdentityBackup(data, pass || undefined);
+        HosKey.backedUp('file');
         localStorage.setItem('humanity_name', result.name);
         msg.innerHTML = '<span style="color:var(--set-ok-ink)">✓ ' + i18n.html('settings.web.backup.restored_name', { name: result.name }) + '</span>';
         setTimeout(function() { location.reload(); }, 1500);
@@ -2638,7 +2635,7 @@ async function settingsOpenSeed() {
   document.body.appendChild(overlay);
   if (typeof HosPhraseCover !== 'undefined') HosPhraseCover.words(overlay.querySelector('#set-seed-cover'), words.join(' '));
   overlay.addEventListener('click', function(e) { if (e.target === overlay) overlay.remove(); });
-  overlay.querySelector('#set-seed-done').addEventListener('click', function() { overlay.remove(); localStorage.setItem('hos_vault_seed_nudge_dismissed', '1'); checkBackupStatus(); });
+  overlay.querySelector('#set-seed-done').addEventListener('click', function() { overlay.remove(); });
   overlay.querySelector('#set-seed-copy').addEventListener('click', function() {
     navigator.clipboard.writeText(mnemonic).then(function() {
       overlay.querySelector('#set-seed-msg').textContent = '✓ ' + i18n.t('settings.web.backup.phrase_copied');

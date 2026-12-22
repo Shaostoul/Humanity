@@ -262,6 +262,7 @@ async function downloadIdentityBackup(name) {
   a.click();
   document.body.removeChild(a);
   URL.revokeObjectURL(url);
+  HosKey.backedUp('file');
   return true;
 }
 
@@ -348,6 +349,7 @@ async function exportEncryptedIdentityBackup(passphrase) {
   a.click();
   document.body.removeChild(a);
   URL.revokeObjectURL(url);
+  HosKey.backedUp('file');
   return true;
 }
 
@@ -1121,6 +1123,7 @@ async function generateMnemonic() {
 async function restoreIdentityFromMnemonic(mnemonic) {
   const seed = await seedFromMnemonic(mnemonic); // checks the words and their checksum
   HosKey.store(seed);
+  HosKey.backedUp('phrase'); // they have the words
   return identityOf(seed, { publicKeyHex: await publicKeyOf(seed) });
 }
 
@@ -1188,4 +1191,5 @@ async function downloadEncryptedMnemonic(mnemonic, passphrase) {
   a.href = 'data:application/json;charset=utf-8,' + encodeURIComponent(json);
   a.download = 'humanity-phrase-backup.json';
   a.click();
+  HosKey.backedUp('file');
 }

@@ -29,6 +29,13 @@ make sure you inform the duet to update docs as you develop them."
 
 
 
+### 2026-12-22, "Identity backed up" only when it is (BUG-618)
+
+What a person sees: the website's Settings, Security says which backup there is (a file, the 24 words)
+and no longer turns green for a password vault or a reminder waved away; under the shown words stands "I
+have saved these words". Updated in the commit: BUGS.md, unlock-and-recovery-phrase-ui.md. Out of date:
+nothing known.
+
 ### 2026-12-22, "A passphrase on the website's key now leaves no readable copy of it" (BUG-621)
 
 What a person sees: after Protect Key in Chat, the website asks for the passphrase once a visit, on

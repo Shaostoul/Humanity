@@ -703,7 +703,7 @@
   <!-- phrase-cover.js: the recovery phrase and the device-link code start covered wherever they
        appear, until the person shows them (2026-10-16: livestreams, signing up in public). Before
        crypto.js (the device-link code), chat-profile.js and chat-onboarding.js. -->
-  <script src="/shared/phrase-cover.js?v=3"></script>
+  <script src="/shared/phrase-cover.js?v=4"></script>
   <!-- admin-erase.js: an admin erases another person's data (10i, 2026-10-10): who is offered
        it, the name check, the frame, the receipt and the erased person's words, shared with Node
        tests. Before app.js (account_erased) and chat-ui.js (the member menu and its confirm). -->
@@ -791,8 +791,8 @@
        shows it. -->
   <script src="/chat/chat-storage-card.js?v=1"></script>
   <!-- key-store.js: the account's key in this browser, and the passphrase it can be locked with. -->
-  <script src="/shared/key-store.js?v=1"></script>
-  <script src="/chat/crypto.js?v=2026122240"></script>
+  <script src="/shared/key-store.js?v=2"></script>
+  <script src="/chat/crypto.js?v=2026122241"></script>
   <!-- pq.js: post-quantum (Dilithium3) identity, derived from the same
        BIP39 seed as the Ed25519 key. Must load before app.js calls
        attachPqIdentity(). Self-loads the vendored same-origin bundle. -->
@@ -849,7 +849,7 @@
   <script src="/shared/ogg-opus.js?v=1"></script>
   <script src="/chat/chat-voice-notes.js?v=3"></script>
   <script src="/shared/chat-commands.js?v=1"></script>
-  <script src="/chat/app.js?v=2026122240"></script>
+  <script src="/chat/app.js?v=2026122241"></script>
   <!-- Who I am here, and what a typed command does (2026-12-21), sharing app.js's name and socket. -->
   <script src="/chat/chat-my-name.js?v=1"></script>
   <script src="/chat/chat-messages.js?v=2026122201"></script>
@@ -893,7 +893,7 @@
        calls them. -->
   <script src="/shared/text-find.js?v=1"></script>
   <script src="/chat/chat-local-search.js?v=1"></script>
-  <script src="/chat/chat-ui.js?v=2026122240"></script>
+  <script src="/chat/chat-ui.js?v=2026122241"></script>
   <script src="/chat/chat-voice-rooms.js?v=2026122201"></script>
   <script src="/chat/chat-voice-calls.js?v=2026122154"></script>
   <script src="/chat/chat-voice-webrtc.js?v=3"></script>
@@ -902,7 +902,7 @@
        live streams are listed on /watch, and Go Live is the desktop Studio page's.) -->
   <!-- Per-user voice control modal: volume/mute/squelch + role-tiered actions -->
   <script src="/chat/chat-voice-modal.js?v=6"></script>
-  <script src="/chat/chat-profile.js?v=2026122240"></script>
+  <script src="/chat/chat-profile.js?v=2026122241"></script>
   <!-- chat-privacy.js: privacy tiers (2026-08-23) — first-connect chooser
        (default: maximum privacy) + tier application. Needs chat-profile.js
        (profile privacy merge) and /shared/privacy-tiers.js loaded first. -->

@@ -10348,12 +10348,15 @@ he noticed the "2+ hour task".
 - **Fix**: the steps say "I > Your home > Garden" and "I > Your home > Mining", the names the page shows, in both quest files.
 - **Held by**: `every_quest_step_names_the_page_its_section_is_on` (`src/engine/crossing_tests/quests_opening.rs`), which looks for each step's section on the page the step names, for every shipped quest.
 
-## BUG-618: the website's Settings says "Identity backed up" when nothing was backed up (OPEN, found 2026-12-21)
+## BUG-618: the website's Settings says "Identity backed up" when nothing was backed up (FIXED 2026-12-22, found 2026-12-21)
 
 - **Found by**: the Chinese translation's second reader, reading what each line promises, then the code.
-- **What shows**: Settings > Security turns its red "Your identity is NOT backed up" into the green "Identity backed up. You have at least one backup method active. Your identity can be recovered if this browser's data is lost." once any one of three marks is in the browser: `hos_vault_v1` (a vault was made, with or without the phrase in it, and it is stored in this same browser), `hos_vault_seed_nudge_dismissed` (set by "Don't show again" on the vault's reminder as well as by Done on the phrase window), or `hos_key_protected`.
+- **What showed**: Settings > Security turned its red "Your identity is NOT backed up" into the green "Identity backed up. You have at least one backup method active. Your identity can be recovered if this browser's data is lost." once any one of three marks was in the browser: `hos_vault_v1` (a vault was made, with or without the phrase in it, and it is stored in this same browser), `hos_vault_seed_nudge_dismissed` (set by "Don't show again" on the vault's reminder as well as by Done on the phrase window), or `hos_key_protected`.
 - **Cause**: `web/pages/settings-app.js` `checkBackupStatus` ("assume backed up"). A person who only waved the reminder away, or only made a vault, is told they are safe; clearing the browser then loses the identity for good.
-- **Fix wanted**: green only for something that outlives the browser and was seen to happen: an encrypted backup file downloaded, or the phrase shown and a few of its words typed back. A vault counts only once it holds the phrase AND was synced or exported. Dismissing a reminder counts for nothing. Check what the desktop app says for the same person.
+- **Fix**: the browser notes what outlives it, for the account it holds (`HosKey.backups`, `web/shared/key-store.js`): a backup file downloaded or restored from, and the 24 words typed in or said to be saved. A vault and a reminder waved away count for nothing, and another account in the same browser starts with nothing noted. Settings' card says which of the two there is and that the page cannot see whether the person still has it. Chat's red "Your identity is not backed up" notice (BUG-621's "Beside it") goes by the same note, so a person with a backup no longer sees it.
+- **Where the words are said to be saved**: a button under them, "I have saved these words", there only while they are shown (`web/shared/phrase-cover.js`, so Settings, Chat and the first-visit guide all have it), and the tour's "I have them on paper". The desktop's twin is its first run's "I wrote them down"; the desktop makes no claim anywhere that the identity is backed up.
+- **Not taken**: typing a few of the words back, as first wanted here. The words say plainly that it is the person's own word, on both apps; a check would be one more step on a screen where people already hurry, and it would prove a copy, not a safe place.
+- **Held by**: `scripts/tests/backed-up-web.test.js`, three tests, each seen red with a part taken out (13 parts in turn, 2026-12-22; what each said is at its test).
 
 ## BUG-619: the website's wallet says "Staking transaction submitted!" and sends nothing (OPEN, found 2026-12-21)
 
@@ -10378,7 +10381,7 @@ he noticed the "2+ hour task".
 - **In the same change, Settings, Security**: the light under Passphrase reads whether one is set (it had turned on when a backup file was downloaded), and the auto-lock timer locks the key (it was saved and read by nothing). "Lock now" is new, in Chat's Protect Key window. How it all works: "In a browser", `docs/design/client_side_identity_keys.md`.
 - **Held by**: `scripts/tests/identity-unlock-web.test.js`, nine tests over the real scripts, each seen red with a part taken out (22 parts in turn, 2026-12-22; what each said is at its test).
 - **Known limits**: while the key is open, anything that can run in the site's pages could read it; an account with no passphrase is still kept readable, and Settings says so.
-- **Beside it**: the red "Your identity is not backed up" notice (`identity.backup.missing_notice`, `web/chat/app.js`) looks at three browser settings, not at whether the phrase was written down or a backup file downloaded, so people with a backup see it too.
+- **Beside it**: the red "Your identity is not backed up" notice (`identity.backup.missing_notice`, `web/chat/app.js`) looked at three browser settings, not at whether there was a backup; fixed the same day with BUG-618.
 
 ## BUG-622: the Studio shows a person's secret stream key to everyone as the stream's title (FIXED 2026-12-22, found 2026-12-21)
 

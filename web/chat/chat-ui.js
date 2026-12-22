@@ -1529,6 +1529,7 @@ function openLoginRestoreModal(opts) {
       // shapes: an encrypted bundle (PBKDF2 600k -> AES-256-GCM, needs the
       // passphrase) and a plain JSON backup (delegates to importIdentityFromJSON).
       const identity = await importIdentityBackup(stagedBackup, passphrase || undefined);
+      HosKey.backedUp('file');
       closeModal();
       finishImport(identity);
     } catch (e) {

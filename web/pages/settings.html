@@ -1782,9 +1782,8 @@
           <span style="font-size:1.4rem;">✅</span>
           <div>
             <strong style="color:var(--success);font-size:0.95rem;" data-i18n="settings.web.security.backed_up">Identity backed up</strong>
-            <p style="color:var(--text-muted);font-size:0.82rem;margin:var(--space-sm) 0 0;" data-i18n="settings.web.security.backed_up_note">
-              You have at least one backup method active. Your identity can be recovered if this browser's data is lost.
-            </p>
+            <p id="backup-ok-file" style="color:var(--text-muted);font-size:0.82rem;margin:var(--space-sm) 0 0;" data-i18n="settings.web.security.backed_up_file">A backup file was downloaded here, or this account was restored from one. It brings your account back on any device, with its passphrase if it has one. This page cannot see whether you still have the file.</p>
+            <p id="backup-ok-phrase" style="color:var(--text-muted);font-size:0.82rem;margin:var(--space-sm) 0 0;" data-i18n="settings.web.security.backed_up_phrase">You said your 24 words are saved, or typed them in here. They bring your account back on any device. This page cannot see whether you still have them.</p>
           </div>
         </div>
       </div>
@@ -2286,13 +2285,13 @@
   <button class="hos-button primary" id="settings-save" data-on-click="showSaved()"><span id="save-icon"></span> <span data-i18n="settings.web.page.save">Save Settings</span></button>
 </div>
 
-<script src="/shared/phrase-cover.js?v=3"></script>
+<script src="/shared/phrase-cover.js?v=4"></script>
 <script src="/chat/bip39-english.js?v=1"></script>
 <!-- strict-json.js: the strict readers of signed JSON both apps share (BUG-517). -->
 <script src="/shared/strict-json.js?v=2026121301"></script>
 <!-- key-store.js: the account's key in this browser, and the passphrase it can be locked with. -->
-<script src="/shared/key-store.js?v=1"></script>
-<script src="/chat/crypto.js?v=2026122240"></script>
+<script src="/shared/key-store.js?v=2"></script>
+<script src="/chat/crypto.js?v=2026122241"></script>
 <!-- Dilithium identity bridge for relay REST auth (Inc5c-tail, v0.277.2). -->
 <!-- `pq.js` installs window.pqDeriveIdentity + window.pqSignMessage; -->
 <!-- `pq-relay-auth.js` installs window.getPqSignedAuth used by vault sync. -->
@@ -2326,6 +2325,6 @@
 <!-- Audio & Video > Sound levels (2026-11-06): each notification sound's level, kept in this browser. -->
 <script src="/shared/sound-levels.js?v=2"></script>
 <script src="/shared/widgets.js?v=1"></script>
-<script src="/pages/settings-app.js?v=2026122240"></script>
+<script src="/pages/settings-app.js?v=2026122241"></script>
 </body>
 </html>

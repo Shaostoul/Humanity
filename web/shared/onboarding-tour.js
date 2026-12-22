@@ -21,6 +21,7 @@
   window.__HOS_TOUR_INIT__ = true;
 
   var KEY = 'hos_first_minutes';
+  var SAVED = 'hos_backup_saved'; // how this browser's account is backed up (/shared/key-store.js)
   var steps = [];
   var stepsLoaded = fetch('/data/onboarding/tour.json')
     .then(function (r) { return r.ok ? r.json() : null; })
@@ -108,9 +109,14 @@
     if (m && typeof window.showSection === 'function') window.showSection(m[1]);
   }
 
+  /** Have the 24 words been said to be saved, here or where they are shown? */
+  function phraseSaved() {
+    try { return (localStorage.getItem(SAVED) || '').split(' ').includes('phrase'); } catch (_) { return false; }
+  }
+
   /** Has the website seen this step done? */
   function stepDone(state, step) {
-    if (step.done_when === 'phrase_written') return !!state.phrase_written;
+    if (step.done_when === 'phrase_written') return phraseSaved();
     return false;
   }
 
@@ -163,7 +169,9 @@
     }
     if (step.done_when === 'phrase_written' && !stepDone(state, step)) {
       row1.appendChild(button('', 'tour.phrase_written', 'tour.phrase_written_hint', function () {
-        var s = read(); s.phrase_written = true; write(s); render();
+        // The mark HosKey.backedUp('phrase') leaves (/shared/key-store.js, which few pages load).
+        try { localStorage.setItem(SAVED, ((localStorage.getItem(SAVED) || '') + ' phrase').trim()); } catch (_) { /* private window */ }
+        render();
       }));
     }
     if (row1.childNodes.length) card.appendChild(row1);
@@ -204,7 +212,7 @@
   function startTour() {
     stepsLoaded.then(function () {
       var s = read();
-      if (!s.started || s.done) s = { started: true, step: 0, phrase_written: !!s.phrase_written };
+      if (!s.started || s.done) s = { started: true, step: 0 };
       s.hidden = false;
       write(s);
       render();

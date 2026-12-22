@@ -899,16 +899,11 @@ function onIdentityConfirmed() {
   requestPersistentStorage();
 
   // Nudge users who haven't backed up (show once per session, not on first visit)
-  if (!sessionStorage.getItem('backup_nudge_shown') && localStorage.getItem('humanity_onboarding_done')) {
-    var hasProtection = localStorage.getItem('hos_backup_saved');
-    var hasVault = localStorage.getItem('hos_vault_v1');
-    var seedDismissed = localStorage.getItem('hos_vault_seed_nudge_dismissed');
-    if (!hasProtection && !hasVault && !seedDismissed) {
-      sessionStorage.setItem('backup_nudge_shown', '1');
-      setTimeout(function() {
-        addNotice(i18n.t('identity.backup.missing_notice'), 'red', 30);
-      }, 5000);
-    }
+  if (!sessionStorage.getItem('backup_nudge_shown') && localStorage.getItem('humanity_onboarding_done') && !HosKey.backups().length) {
+    sessionStorage.setItem('backup_nudge_shown', '1');
+    setTimeout(function() {
+      if (!HosKey.backups().length) addNotice(i18n.t('identity.backup.missing_notice'), 'red', 30);
+    }, 5000);
   }
 
   // Request notification permission once.

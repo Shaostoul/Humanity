@@ -1643,6 +1643,7 @@ async function doRestoreIdentity() {
     const text = await fileInput.files[0].text();
     const parsed = JSON.parse(text);
     const result = await importIdentityBackup(parsed, passphrase || undefined);
+    HosKey.backedUp('file');
 
     const done = wordsAround(i18n.t('identity.restore.restored_for'), 'name');
     msg.innerHTML = `<span style="color:var(--success)">${esc(done[0])}<strong>${esc(result.name)}</strong>${esc(done[1])}</span>`;

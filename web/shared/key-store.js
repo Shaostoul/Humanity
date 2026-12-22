@@ -33,6 +33,7 @@
   const SEALED = 'humanity_key_wrapped';
   const OPEN = 'hos_key_open';
   const USED = 'hos_key_used';
+  const SAVED = 'hos_backup_saved';
   const CARRY_MS = 2 * 60 * 1000; // a hidden tab's timers run once a minute, so less would lock it
   const BEAT_MS = 20 * 1000;
   const PEER_MS = 400;
@@ -68,8 +69,27 @@
 
   /** Keep `seed` as this browser's key, readable: an account just made, restored or imported. */
   function store(seed) {
+    const before = now();
+    if (!before || hex(before) !== hex(seed)) root.localStorage.removeItem(SAVED); // another account's backups
     root.localStorage.setItem(PLAIN, JSON.stringify({ privateKeyPkcs8: b64(pkcs8(seed)) }));
     forget();
+  }
+
+  /**
+   * How this account can come back without this browser, as far as the browser has seen: 'file' (a
+   * backup file was downloaded, or restored from) and 'phrase' (the person said the 24 words are
+   * saved, or typed them in). Nothing else counts: not a password vault, which is kept in this same
+   * browser, nor a reminder waved away (BUG-618).
+   */
+  function backups() {
+    const kept = has() ? root.localStorage.getItem(SAVED) || '' : '';
+    return ['file', 'phrase'].filter((way) => kept.split(' ').includes(way));
+  }
+
+  /** Notes one of those ways, for this account. */
+  function backedUp(way) {
+    root.localStorage.setItem(SAVED, [...new Set([...backups(), way])].join(' '));
+    if (root.dispatchEvent && root.Event) root.dispatchEvent(new root.Event('hos-backed-up'));
   }
 
   /** The AES-256-GCM key a passphrase and a salt give: PBKDF2-SHA-256, 600,000 rounds. */
@@ -350,7 +370,7 @@
   }
 
   const api = {
-    has, isProtected, now, load, store, make, protect, unprotect, lock: () => lock(false), passphraseKey, pkcs8,
+    has, isProtected, now, load, store, make, backups, backedUp, protect, unprotect, lock: () => lock(false), passphraseKey, pkcs8,
     isNew: false,
     /** Chat sets this: its window also offers a new account instead. */
     offerNew: false,
