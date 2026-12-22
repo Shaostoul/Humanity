@@ -18,7 +18,7 @@ The card in his screenshot also had no name: a "?" avatar and an empty line besi
 four designs: who can reach me and the friend's ticks (`blocking-and-safe-mode.md` 10c, 10c-ii,
 10n), the always-allow list and the conversation mute (`notifications.md` sections 5 and 11), the
 files a person takes (`files-showcase.md`), and how calls connect (`blocking-and-safe-mode.md` 10p).
-`blocking-and-safe-mode.md` is about protecting a person (it is over 160 KB); this one is about
+`blocking-and-safe-mode.md` is about protecting a person (it is over 120 KB); this one is about
 the card where all of a person's choices about someone meet, so the card's code has one document
 to cite and the next control has one place to be added. Each of the four designs keeps its own
 rules; this one names them and adds only what is new.
