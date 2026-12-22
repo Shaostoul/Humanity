@@ -27,6 +27,17 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-22, "The website's Download page starts with your own device" (web-native-parity.md rung 4)
+
+What a person sees on united-humanity.us/download: a card for the device they are on, with one button and the
+steps from the downloaded file to the running program, then a card for every computer and phone, then five
+questions that fold open. On a Mac the first start goes through System Settings, Privacy & Security, Open
+Anyway (right-click and Open stopped working with macOS 15). The page's module list, its ideas and its
+highlights are gone. getting-started.md, platforms.md, PAGES.md, release.md and SOP.md are updated.
+
+Check: guides that walk someone through the old page or name its size: grep "download page", "380 MB" and
+"What's inside" in `docs/user/`, `docs/admin/`, `docs/contributor/`, `README.md` and `data/help/`.
+
 ### 2026-12-22, "Donate, Organisations, Recovery and the small pages look like the app's" (web-native-parity.md rung 4)
 
 What a person sees on united-humanity.us: those pages, Privacy, and the add, join, hi and not-found pages in

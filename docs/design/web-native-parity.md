@@ -664,6 +664,13 @@ here and built in rungs, each checked side by side before the next: the app's sn
      the Library there now, and its links go straight to it. The add, join, hi and not-found pages, which
      the app has no twin of, use the shared buttons and sizes, and hi's words come from the word list. Held
      by `scripts/tests/small-pages-look-web.test.js`.
+   - **Download, 2026-12-22, website only** (the app has no such page: you have it already, and its updates
+     are in Settings, Updates). This device's own card is on top with one button and its steps open, drawn
+     from the same card further down; then a card for every computer and phone; then five questions that
+     fold open. Gone: the cards of "modules" with made-up sizes and an "Installed" mark, four ideas nobody
+     has planned (the Roadmap says what comes), a paragraph of highlights that aged, and the version typed
+     into the page at every release (its links go to the newest release; sizes come from this server's
+     list). Every word is by key. Held by `scripts/tests/download-web.test.js`.
 
 **How each rung is checked:** the node tests of the website's mirrors (`just rig-tests`), the app's
 lib tests and snapshots, and side-by-side screenshots at 2560 x 1440 and 412 x 915. Auto mode refused

@@ -85,7 +85,7 @@ rows for the Steam Deck, Chromebooks and consoles, with its sources:
 |---|---|---|
 | Any web browser | Open [united-humanity.us](https://united-humanity.us). On a phone you can add it to the home screen | |
 | Windows 10 or newer | [The download page](https://united-humanity.us/download), Windows: a zip to extract, then open the program inside it | [Setting up Windows](/library#setup-windows) |
-| macOS 12 or newer | The download page, Apple Silicon or Intel. The first time, right-click the app and choose Open | No guide yet: a note at the end of [Setting up Linux](/library#setup-linux) |
+| macOS 12 or newer | The download page, Apple chip or Intel chip. The first time, macOS refuses to open it: allow it in System Settings, Privacy & Security, Open Anyway | No guide yet: a note at the end of [Setting up Linux](/library#setup-linux) |
 | Linux, on a 64-bit Intel or AMD computer | [Install on Linux](/library#install-linux): from a Windows PC to playing, ending in one line to paste | The same guide, answering 2. By hand: [Setting up Linux](/library#setup-linux) |
 | Android phones | The download page, "Install the phone app": from the site, not Google Play, and still in testing. The 3D world is on computers only for now | No guide yet |
 | iPhone and iPad | The website, added to the home screen. Apple lets apps onto these devices only through its paid developer program (a platform holder's rule) | |

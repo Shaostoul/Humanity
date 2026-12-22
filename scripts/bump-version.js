@@ -101,20 +101,8 @@ replaceInFile('web/pages/settings-app.js', `HumanityOS, v${oldVersion}`, `Humani
 // 5. web/shared/shell.js, which every page reads it from (window.__HOS_WEB_VERSION)
 replaceInFile('web/shared/shell.js', `var CURRENT_VERSION = '${oldVersion}'`, `var CURRENT_VERSION = '${newVersion}'`);
 
-// 6. web/pages/download.html (its markup) and web/pages/download-app.js (its script, out of the
-// page since 2026-11-20: the site's policy runs no inline script): every copy of the version in each.
-for (const rel of ['web/pages/download.html', 'web/pages/download-app.js']) {
-  const dlPath = path.join(ROOT, rel);
-  if (!fs.existsSync(dlPath)) continue;
-  const dl = fs.readFileSync(dlPath, 'utf8');
-  let updated = dl.split(`v${oldVersion}`).join(`v${newVersion}`);
-  updated = updated.split(`'${oldVersion}'`).join(`'${newVersion}'`);
-  if (updated !== dl) {
-    fs.writeFileSync(dlPath, updated, 'utf8');
-    noteChanged(rel);
-    console.log(`  updated ${rel}`);
-  }
-}
+// (Step 6 went 2026-12-22: the download page names no version of its own any more. Its buttons go to the
+// newest release on GitHub, and its sizes come from this server's release list.)
 
 // (Removed 2026-11-02, step 7b: the front page's "updates shipped" proof tile. The front door that
 // replaced the page (docs/design/front-door.md) shows the releases themselves, from the server's

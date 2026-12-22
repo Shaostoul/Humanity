@@ -10384,3 +10384,10 @@ he noticed the "2+ hour task".
 - **Cause**: `render()` in `web/pages/orgs-app.js` emptied the page, then waited for the identity and the kept organisations before filling it. A second one starting in that wait (a press while the page was still opening, or a change arriving from another member) emptied the same page, and both filled it: two forms, or every member listed twice.
 - **Fix**: each draws into a part of its own, shown whole once done, and only if nothing newer began. The page no longer goes blank while it waits, either.
 - **Held by**: `scripts/tests/forms-look-web.test.js`, "Organisations has its buttons beside the title", which presses twice at once; seen red with the old way put back.
+
+## BUG-634: the website's Download page gave a Mac with an Apple chip the Intel program, and steps that no longer open it (FIXED 2026-12-22, found 2026-12-22)
+
+- **Found by**: the four-corners lane, reading the page before moving it into the app's look.
+- **Seen**: Chrome and Edge on a Mac answer "arm" when asked for the processor, and the page looked for "arm64", so the big button was the Intel zip. Safari and Firefox cannot be asked and always say "Intel", so they got it too. An iPad, which calls itself a Macintosh, was offered a Mac program. The steps said to right-click the program and choose Open, which macOS stopped allowing with Sequoia (macOS 15); `docs/design/platforms.md` had said so since the phone work, and the page did not. It also said the download is about 380 MB (it is 640).
+- **Fix**: `deviceOf` in `web/pages/download-app.js`. A Mac that will not say its chip is offered the Apple file with a second button for an Intel chip, an iPad and a Linux computer with an Arm processor get the website, and the Mac steps go through System Settings, Privacy & Security. Sizes come from the release list, never typed.
+- **Held by**: `scripts/tests/download-web.test.js`, "each kind of device gets its own card"; seen red with the old rule put back.

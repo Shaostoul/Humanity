@@ -3051,7 +3051,7 @@ steps). In testing on the operator's phone (2026-12-01: BUG-444 was found holdin
 - Download page (website): the Android card shows the APK and the install walk-through only when the
   newest release in `/releases/manifest.json` carries `HumanityOS-android-arm64.apk`, else "not
   published yet" (`web/pages/download.html`, `download-app.js`, words `download.android_*`; test
-  `scripts/tests/download-android-web.test.js`). The VPS mirror takes the APK as optional (`PHONE_RE`).
+  `scripts/tests/download-web.test.js`). The VPS mirror takes the APK as optional (`PHONE_RE`).
 - Checks: `scripts/tests/build-android.test.js` (manifest, entry point, gated crates, mirror,
   signed-only release, the phone's file list).
 - Checks since 2026-11-20: `tests/android_manifest_lint.rs` (the service, its type and property, the

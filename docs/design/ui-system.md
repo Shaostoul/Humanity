@@ -357,9 +357,9 @@ Each widget below must exist in both native (`src/gui/widgets/`) and web (CSS cl
 
 | Widget | Native fn | Web class | Tokens consumed |
 |--------|-----------|-----------|-----------------|
-| **Universal button** (preferred) | `widgets::Button::new(...)` builder | `.hos-button` with `.primary`, `.secondary`, `.ghost`, `.danger`, `.success`, `.active` (`web/shared/theme.css`, 2026-12-19; the chat page, `/widgets`); page-local still: `.btn` / `.btn-primary` in `download.html`, `onboarding.html`, `ops.html`; `.btn-clickable` in the Market and Ops pages | `accent`, `text_on_accent`, `text_primary`, `text_secondary`, `border`, `border_radius`, `button_height`, `font_size_*`, `danger`, `success` |
+| **Universal button** (preferred) | `widgets::Button::new(...)` builder | `.hos-button` with `.primary`, `.secondary`, `.ghost`, `.danger`, `.success`, `.active` (`web/shared/theme.css`, 2026-12-19; the chat page, `/widgets`); page-local still: `.btn` / `.btn-primary` in `onboarding.html`; `.btn-clickable` in the Market and Ops pages | `accent`, `text_on_accent`, `text_primary`, `text_secondary`, `border`, `border_radius`, `button_height`, `font_size_*`, `danger`, `success` |
 | Primary button (legacy fn) | `primary_button` → wraps `Button::primary` | page-local `.btn-primary` (as above) | tokens above |
-| Secondary button (legacy fn) | `secondary_button` → wraps `Button::secondary` | page-local `.btn-secondary` (`download.html`) | tokens above |
+| Secondary button (legacy fn) | `secondary_button` → wraps `Button::secondary` | `.hos-button.secondary` | tokens above |
 | Danger button (legacy fn) | `danger_button` → wraps `Button::danger` | `.hos-button.danger` (Settings since 2026-12-20); page-local `.btn-danger` still in the Files pages (`web/shared/files.css`) | tokens above |
 | Card | `card`, `card_clickable` | `.hos-card`, `.hos-card.clickable` (`web/shared/theme.css`, 2026-12-19; shown on `/widgets`); page-local `.card` still in several pages | `bg_card`, `border`, `border_radius`, `card_padding`, `accent` |
 | Card with header | `card_with_header` | `.hos-card` with `.hos-card-title` (`web/shared/theme.css`, 2026-12-19; shown on `/widgets`) | as above + `font_size_heading` |

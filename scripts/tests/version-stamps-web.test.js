@@ -31,8 +31,8 @@ function cargoVersion() {
   return m[1];
 }
 
-// The shapes the bump writes (scripts/bump-version.js): a release link, the download page's
-// fallback version, the shell's update check (which the Ops page reads since 2026-12-21), the Settings
+// The shapes the bump writes (scripts/bump-version.js), and the ones the download page held until
+// 2026-12-22 (a release link, a fallback version), so none comes back: the shell's update check (which the Ops page reads since 2026-12-21), the Settings
 // footer.
 const STAMPS = [
   /releases\/tag\/v(\d+\.\d+\.\d+)/g,
@@ -70,7 +70,7 @@ function stamps() {
 test('every version stamp on the website says Cargo.toml\'s version', () => {
   const want = cargoVersion();
   const all = stamps();
-  assert.ok(all.length >= 5, 'the stamps were found (' + all.length + '): the shapes above still match the pages');
+  assert.ok(all.length >= 2, 'the stamps were found (' + all.length + '): the shapes above still match the pages');
   const bad = all.filter((s) => s.version !== want).map((s) => `${s.file}:${s.line} says ${s.version}`);
   assert.deepStrictEqual(bad, [], `\nVERSION STAMPS that do not say ${want}:\n` + bad.join('\n'));
 });

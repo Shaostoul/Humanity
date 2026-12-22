@@ -173,16 +173,17 @@ world follows with its own lighter settings.
    when present count against its "No proprietary code" rule, and whether the CC0 data and the CC BY-SA
    docs in the download count as "components" under its "OSI-approved ... for all components" rule
    ([`2026-11-14-licence-change.md`](../reference/findings/2026-11-14-licence-change.md)).
-3. **W3, the download page says what each state means.** `web/pages/download.html` already tells
-   people about "Run anyway"; it should also say why the warning appears, that Smart App Control may
-   block an unsigned build, and what changes once signing lands.
+3. **W3, the download page says what each state means.** Built 2026-12-22 (`web/pages/download.html`, the
+   Windows steps): "Run anyway", why the warning appears, and that Smart App Control blocks the program with
+   no way past. What changes once signing lands is written then.
 
 ### macOS
 
 1. **M1, a proper app bundle.** CI ships a bare executable today; a `.app` bundle with an icon and an
    Info.plist is what macOS users expect. Free.
 2. **M2, the Privacy & Security steps on the download page**, in plain words, with the reason (an
-   Apple rule, the notarization fee). Free.
+   Apple rule, the notarization fee). Built 2026-12-22; until then the page still said to right-click and
+   choose Open, which macOS has not allowed since Sequoia (macOS 15).
 3. **Needs money: notarization** (99 USD a year).
 
 ### Linux
