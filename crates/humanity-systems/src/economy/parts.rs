@@ -112,7 +112,7 @@
 //! a litre of tap water, Culture Antibiotics five antibiotics from flour,
 //! sugar and three litres, and Brew Healing Potion a medkit from wheat seed
 //! and that honey (the review of BUG-146; data/recipes.csv says what the
-//! first two became).
+//! first two became; the third went on 2026-12-22, a potion that came out as a medkit).
 
 use std::collections::{HashMap, HashSet};
 use std::path::Path;

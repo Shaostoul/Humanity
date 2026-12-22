@@ -1543,7 +1543,7 @@ boomerang_return_0,Returning Boomerang,weapon,thrown,plywood,0.09,1,100,A light 
 boomerang_hunting_0,Hunting Boomerang,weapon,thrown,mulga,0.4,1,150,A heavy non-returning throwing stick that flies straight at game: used by Aboriginal Australians and ancient Egyptians and Native Americans of California and Arizona,solid,1.95
 bola_0,Bola,weapon,thrown,stone,0.6,1,120,Two or three weights on joined cords thrown to wrap round the legs of running game: used by the Tehuelche and the gauchos of South America and by the Inuit for birds,solid,0.66
 harpoon_0,Harpoon,weapon,thrown,ash_wood,1.8,1,150,A thrown or thrust spear with a barbed or detachable head tied to a line: the tool of Arctic and coastal peoples for hunting seals and whales and large fish,solid,7.20
-plumbata_0,Plumbata,weapon,thrown,lead,0.25,5,80,A lead-weighted Roman throwing dart carried in the hollow of the shield by late Roman infantry,solid,0.063
+plumbata_0,Plumbata,weapon,thrown,iron,0.25,5,80,A weighted Roman throwing dart carried in the hollow of the shield by late Roman infantry. Real ones were weighted with lead,solid,0.063
 bow_self_0,Self Bow,weapon,ranged,ash_wood,0.6,1,150,A bow carved from a single piece of wood such as elm or ash or hickory: the oldest kind of bow and used worldwide for hunting and war for at least 9 thousand years,solid,2.04
 bow_long_0,Longbow,weapon,ranged,yew,0.8,1,200,A tall self bow of about 1.8 to 2 m prized in yew but also made of elm and ash: the weapon of English and Welsh archers from about 1250 to 1450,solid,2.28
 bow_horse_0,Composite Horse Bow,weapon,ranged,horn,0.5,1,200,A short recurved bow of horn and wood and sinew built for shooting from the saddle by the Scythians and Huns and Mongols and Turks,solid,12.0
@@ -1557,7 +1557,7 @@ musket_0,Musket,weapon,firearm,iron,4.5,1,280,A flintlock smoothbore muzzle-load
 rifle_muzzleloader_0,Muzzle-Loading Long Rifle,weapon,firearm,iron,3.8,1,280,A long-barrelled rifled flintlock of about .40 to .48 calibre developed on the American frontier in the early 1700s for hunting,solid,14.4
 pistol_flintlock_0,Flintlock Pistol,weapon,firearm,iron,1.2,1,220,A single-shot muzzle-loading pistol fired by flint striking steel and carried by cavalry and officers and travellers from the 17th to the mid 19th century,solid,0.44
 blunderbuss_0,Blunderbuss,weapon,firearm,brass,3.0,1,240,A short muzzle-loading gun with a flared muzzle that fired a load of shot at close range: carried by coach guards and sailors from the 17th to the mid 19th century,solid,7.88
-revolver_percussion_0,Cap-and-Ball Revolver,weapon,firearm,steel,1.2,1,250,An early six-shot revolver whose chambers each held loose powder and a lead ball fired by a percussion cap: the sidearm of the 1840s to 1870s and of the American Civil War,solid,0.44
+revolver_percussion_0,Cap-and-Ball Revolver,weapon,firearm,steel,1.2,1,250,An early six-shot revolver whose chambers were each loaded by hand: the sidearm of the 1840s to 1870s and of the American Civil War,solid,0.44
 revolver_0,Revolver,weapon,firearm,steel,1.0,1,300,A handgun with a revolving cylinder usually holding six metallic cartridges: made since the 1850s and still carried for defence and hunting,solid,0.36
 rifle_rimfire_0,Small-Bore Rimfire Rifle,weapon,firearm,steel,2.3,1,280,A light rifle firing small .22 rimfire cartridges used for small game and pest control and target shooting and for teaching marksmanship,solid,9.00
 rifle_lever_0,Lever-Action Rifle,weapon,firearm,steel,3.1,1,320,A repeating rifle worked by a lever under the grip that feeds cartridges from a tube magazine: popular since the 1860s and still a common brush-country deer rifle,solid,9.22
@@ -1565,7 +1565,7 @@ rifle_bolt_0,Bolt-Action Rifle,weapon,firearm,steel,3.9,1,350,A rifle loaded by 
 rifle_semi_0,Semi-Automatic Rifle,weapon,firearm,steel,3.8,1,330,A rifle that reloads itself from the energy of each shot so each pull of the trigger fires one round: issued to armies from the 1930s and used today for hunting and sport,solid,14.0
 shotgun_pump_0,Pump-Action Shotgun,weapon,firearm,steel,3.4,1,320,A repeating smoothbore shotgun worked by sliding the fore-end back and forth: sold since the 1880s and widely used for birds and game and for defence,solid,11.7
 shotgun_break_0,Break-Action Double Shotgun,weapon,firearm,steel,3.2,1,320,A two-barrelled shotgun that hinges open at the breech with side-by-side or over-and-under barrels: the classic gun for birds and clay targets,solid,11.7
-air_rifle_0,Air Rifle,weapon,ranged,steel,3.0,1,300,A rifle that fires small lead pellets with compressed air or a spring piston: used for target shooting and pest control and for training young shooters,solid,10.7
+air_rifle_0,Air Rifle,weapon,ranged,steel,3.0,1,300,A rifle that fires small pellets with compressed air or a spring piston: used for target shooting and pest control and for training young shooters,solid,10.7
 cannon_0,Field Cannon,weapon,artillery,bronze,808.0,1,500,A bronze smoothbore muzzle-loading field gun of the 6-pound class on a two-wheeled carriage: the standard light artillery piece of the mid 19th century,solid,9860.0
 scabbard_sword_0,Sword Scabbard,weapon,accessory,leather,0.5,1,150,A sheath of leather over a thin wooden core with a metal tip that protects a sword blade and hangs from the belt or a baldric,solid,2.00
 sheath_knife_0,Knife Sheath,weapon,accessory,leather,0.08,1,120,A stitched leather sheath that holds a fixed-blade knife on the belt,solid,0.27
@@ -1587,9 +1587,9 @@ bolt_quarrel_0,Quarrel,weapon,ammo,ash_wood,0.07,50,0,A medieval crossbow bolt w
 atlatl_dart_0,Atlatl Dart,weapon,ammo,ash_wood,0.15,10,0,A flexible fletched dart of 1.2 to 2.7 m with a stone or bone or metal point hurled from a spear-thrower,solid,1.62
 blowgun_dart_0,Blowgun Dart,weapon,ammo,bamboo,0.002,50,0,A thin splinter of bamboo or hardwood with a tuft of fibre or down at the tail blown from a blowgun,solid,0.0074
 sling_stone_0,Sling Stone,weapon,ammo,stone,0.1,20,0,A smooth rounded river stone chosen for slinging: caches of them survive from the 6th millennium BC to the hill forts of Iron Age Europe,solid,0.11
-sling_bullet_lead_0,Lead Sling Bullet,weapon,ammo,lead,0.028,50,0,An almond-shaped lead sling bullet of about 28 g used by Greek and Roman slingers and sometimes marked with a word or symbol,solid,0.0071
+sling_bullet_iron_0,Iron Sling Bullet,weapon,ammo,iron,0.028,50,0,An almond-shaped sling bullet of about 28 g. Greek and Roman slingers cast theirs in lead and sometimes marked them with a word or symbol: this one is iron because space rock holds very little lead,solid,0.0102
 sling_bullet_clay_0,Clay Sling Bullet,weapon,ammo,ceramic,0.04,50,0,A fired clay sling bullet of even size and shape made in quantity in the ancient Near East and Mediterranean,solid,0.048
-cartridge_rimfire_22_0,Small-Bore Rimfire Cartridge (.22),weapon,ammo,brass,0.0034,500,0,A small .22 calibre rimfire cartridge with a 2.6 g lead bullet introduced in 1887 and the common round for small game and target shooting,solid,0.0011
+cartridge_rimfire_22_0,Small-Bore Rimfire Cartridge (.22),weapon,ammo,brass,0.0034,500,0,A small .22 calibre rimfire cartridge introduced in 1887 and the common round for small game and target shooting,solid,0.0011
 cartridge_pistol_9mm_0,Medium Pistol Cartridge (9 mm),weapon,ammo,brass,0.012,200,0,A 9 mm centrefire pistol cartridge with a bullet of about 7.5 to 8 g and one of the most widely used handgun rounds today,solid,0.0040
 cartridge_pistol_45_0,Large Pistol Cartridge (.45),weapon,ammo,brass,0.021,200,0,A .45 calibre centrefire pistol cartridge with a heavy bullet of about 15 g used in handguns since the early 20th century,solid,0.0071
 cartridge_revolver_38_0,Revolver Cartridge (.38),weapon,ammo,brass,0.015,200,0,A rimmed .38 calibre centrefire revolver cartridge with a bullet of about 10 g: the usual police revolver round of much of the 20th century,solid,0.0050
@@ -1599,12 +1599,12 @@ cartridge_rifle_full_0,Full-Power Rifle Cartridge (7.62 mm),weapon,ammo,brass,0.
 cartridge_rifle_rimmed_30_0,Rimmed Lever-Action Cartridge (.30),weapon,ammo,brass,0.02,100,0,A rimmed .30 calibre centrefire rifle cartridge with a flat or round-nosed bullet suited to the tube magazines of lever-action rifles and a deer round since 1895,solid,0.0067
 shotshell_birdshot_0,Birdshot Shell (12 gauge),weapon,ammo,plastic,0.04,50,0,A 12-gauge shotgun shell of plastic with a brass-covered base holding about 32 g of small pellets for birds and clay targets,solid,0.12
 shotshell_buckshot_0,Buckshot Shell (12 gauge),weapon,ammo,plastic,0.045,50,0,A 12-gauge shotgun shell holding 8 to 18 large pellets used for deer in brushy country and for defence,solid,0.14
-shotshell_slug_0,Slug Shell (12 gauge),weapon,ammo,plastic,0.04,50,0,A 12-gauge shotgun shell holding one heavy lead slug of about 28 g for deer and larger game at short range,solid,0.12
-musket_ball_0,Lead Musket Ball,weapon,ammo,lead,0.032,100,0,A round lead ball of about .69 to .75 calibre loaded with a powder charge into a smoothbore musket or pistol,solid,0.0081
-patched_round_ball_0,Patched Round Ball,weapon,ammo,lead,0.008,100,0,A small round lead ball wrapped in a greased cloth patch so it grips the rifling of a muzzle-loading long rifle,solid,0.0020
-minie_ball_0,Minie Ball,weapon,ammo,lead,0.032,100,0,A conical hollow-based .58 calibre lead bullet invented in 1849 for rifled muskets and the main infantry bullet of the Crimean War and the American Civil War (this set has no rifled musket yet: its smoothbore musket takes round balls),solid,0.0081
-paper_cartridge_0,Paper Cartridge,weapon,ammo,lead,0.04,50,0,A paper tube holding a measured powder charge and a musket ball issued to infantry from the 17th century until breech-loading arms replaced the musket,solid,0.010
-air_pellet_0,Airgun Pellet (.177),weapon,ammo,lead,0.0005,500,0,A small waisted lead pellet of .177 calibre fired from air rifles and air pistols,solid,0.00013
+shotshell_slug_0,Slug Shell (12 gauge),weapon,ammo,plastic,0.04,50,0,A 12-gauge shotgun shell holding one heavy slug for deer and larger game at short range,solid,0.12
+musket_ball_0,Musket Ball,weapon,ammo,iron,0.022,100,0,A round iron ball of about .69 to .75 calibre for a smoothbore musket or pistol. Real ones were lead: space rock holds very little of it,solid,0.0081
+patched_round_ball_0,Patched Round Ball,weapon,ammo,iron,0.0056,100,0,A small round iron ball wrapped in a cloth patch so it grips the rifling of a muzzle-loading long rifle. Real ones were lead,solid,0.0020
+minie_ball_0,Minie Ball,weapon,ammo,iron,0.022,100,0,A conical hollow-based .58 calibre bullet invented in 1849 for rifled muskets and the main infantry bullet of the Crimean War and the American Civil War. This one is iron and real ones were lead (this set has no rifled musket yet: its smoothbore musket takes round balls),solid,0.0081
+paper_cartridge_0,Paper Cartridge,weapon,ammo,iron,0.03,50,0,A paper tube with a musket ball in it issued to infantry from the 17th century until breech-loading arms replaced the musket,solid,0.010
+air_pellet_0,Airgun Pellet (.177),weapon,ammo,iron,0.00035,500,0,A small waisted iron pellet of .177 calibre fired from air rifles and air pistols. Real ones are mostly lead,solid,0.00013
 cannonball_iron_0,Iron Round Shot (6-pound),weapon,ammo,iron,2.8,10,0,A solid iron ball of about 2.8 kg fired from field guns of the 6-pound class,solid,1.02
 # --- Body armor, helmets and shields (2026-12-08) ---
 gambeson_0,Gambeson,clothing,body_armor,linen,3,1,150,Quilted coat of many layers of linen or wool worn alone by foot soldiers and under mail across Europe from the 13th century into the 17th; soaks up cuts and blunts blows but a hard thrust or a close arrow can pass through,solid,18.0
@@ -1841,7 +1841,7 @@ maedate_0,Maedate,clothing,headwear,brass,0.2,1,150,Front crest of gilt metal or
 stirnpanzer_0,Stirnpanzer,clothing,headwear,steel,1.9,1,300,Thick steel brow plate hung on the side lugs of the German 1916 helmet; used only by snipers and trench raiders as it was too heavy for general use,solid,1
 nvg_shroud_0,Night-Vision Shroud,clothing,accessory,aluminum,0.04,1,300,Bracket bolted through the front of a combat helmet that a night-vision mount locks into,solid,0.05
 nvg_mount_0,Night-Vision Helmet Mount,clothing,accessory,aluminum,0.2,1,200,Hinged arm that locks into a helmet shroud and holds a night-vision device before one eye or flips it up,solid,0.2
-helmet_counterweight_0,Helmet Counterweight,clothing,accessory,lead,0.45,1,300,Pouch of weights on the back of a helmet that balances a night-vision device in front,solid,0.3
+helmet_counterweight_0,Helmet Counterweight,clothing,accessory,iron,0.45,1,300,Pouch of weights on the back of a helmet that balances a night-vision device in front,solid,0.3
 mandible_guard_0,Helmet Mandible Guard,clothing,headwear,aramid,0.5,1,200,Ballistic jaw guard bolted to both side rails of a combat helmet,solid,1
 ballistic_visor_0,Ballistic Helmet Visor,clothing,headwear,polycarbonate,1.5,1,150,Thick clear face shield fixed to a combat helmet side rails against fragments,solid,2
 helmet_cover_camo_0,Camouflage Helmet Cover,clothing,accessory,cotton,0.1,1,80,Cloth cover in a camouflage pattern stretched over a helmet shell to stop shine and break up its outline,solid,0.3

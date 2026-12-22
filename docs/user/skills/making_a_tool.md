@@ -533,7 +533,10 @@ In the game, tools are something you make, use up and make again.
   storage, one after another, also while you are away. A print is always
   a sound Standard tool, and it teaches you nothing. Your own hands can
   make a better one, and only your own hands raise your Smithing
-  (`data/printing/printers.ron`).
+  (`data/printing/printers.ron`). Weapons and armor work the same way:
+  one that is all metal is printed whole, and one with wood, cloth or
+  leather in it is put together by hand at the workbench
+  (`data/printing/put_together.ron`).
 - **How long they last.** A tool breaks when its uses reach its
   durability: 200 uses for a hammer, an axe, an adjustable wrench or a
   pipe wrench, 180 for pliers, a hatchet or a shovel, 150 for a hand

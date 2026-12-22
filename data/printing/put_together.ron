@@ -17,7 +17,7 @@
 //
 // These are things in a game. A round of ammunition lists its metal and nothing else, and no line here says how
 // a real one is made or loaded: that is left out on purpose. Lead is as rare in asteroid rock as silver
-// (docs/reference/findings/2026-12-22-real-ore-and-printing.md), so what was cast in lead is cast in iron.
+// (docs/reference/findings/2026-12-22-real-ore-and-printing.md), so what is cast in lead on Earth is iron here.
 //
 // A thing recipes.csv already has a recipe for keeps that one, and none is worked out.
 (
@@ -27,7 +27,7 @@
     // The skill it takes and teaches; a line below may name its own.
     skill: "mechanics",
     seconds: 30,
-    about: "The metal, plastic and ceramic parts are printed. Wood, cloth and leather are cut to fit, and a person puts it all together at the workbench.",
+    about: "A person fits its parts together at the workbench.",
     from: {
         "steel": "steel_beads_g",
         "iron": "iron_beads_g",
@@ -60,7 +60,7 @@
         (of: {"plastic": 0.15, "brass": 0.1, "iron": 0.75}, makes: 25, kinds: ["weapon/ammo"], materials: ["plastic"]),
         (of: {"iron": 0.95, "cloth": 0.05}, makes: 25, items: ["patched_round_ball_0", "paper_cartridge_0"]),
         (of: {"iron": 1.0}, makes: 200, items: ["air_pellet_0"]),
-        (of: {"iron": 1.0}, makes: 25, kinds: ["weapon/ammo"], materials: ["lead"]),
+        (of: {"iron": 1.0}, makes: 25, items: ["musket_ball_0", "minie_ball_0", "sling_bullet_iron_0"]),
         (of: {"stone": 1.0}, makes: 10, items: ["sling_stone_0"]),
         // Arrows, bolts and darts: a shaft and a point.
         (of: {"carbon": 0.4, "plastic": 0.3, "steel": 0.3}, makes: 20, kinds: ["weapon/ammo"], materials: ["carbon_fiber_mat"]),

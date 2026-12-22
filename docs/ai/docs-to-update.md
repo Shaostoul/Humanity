@@ -33,9 +33,10 @@ What a person sees: every weapon, piece of armor and round has a recipe. One of 
 printer's list like a hammer; one of several materials is "Put Together ..." at the workbench (Crafting, Assembly),
 taking beads, or printed parts with Machine speed on Realistic. A new table, `data/printing/put_together.ron`, says what
 each is made of by share of its weight. Crafting's search also finds things by kind, material, station and skill.
-Updated in the commit: `ore-to-parts.md`, `FEATURES.md`. Out of date: `docs/user/creating/tuning-numbers.md` and
-`modding-basics.md` (the new table beside `printing/recycler.ron`), `docs/user/creating/recipe.md` (a thing of several
-materials can need no recipe either, once a line of the table fits it), and any guide or help topic that says how a weapon or armor is come by.
+What was cast in lead is iron now, in its name and weight too, because space rock holds almost no lead.
+"Brew Healing Potion" and "Build Wood Wall Panel" are gone: they made a medkit and a door.
+Updated in the commit: `ore-to-parts.md`, `FEATURES.md`, `STATUS.md`, `recipe.md`, `tuning-numbers.md`, `modding-basics.md`,
+`making_a_tool.md`. Out of date: any other guide or help topic that says how a weapon or armor is come by.
 These are game items: a guide never says how a real gun or round is made.
 
 

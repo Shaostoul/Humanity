@@ -180,6 +180,7 @@ after the save, with no restart and no rebuild:
 `garden/nutrients.ron`, `manufacturing.ron`, `environment/climate.ron`,
 `environment/region_kinds.ron`, `asteroids/rock.ron` (what rock is made of), `printing/printers.ron`,
 `printing/made_how.ron` and `printing/recycler.ron` (the home's printers and recycler),
+`printing/put_together.ron` (weapons and armor put together from printed parts),
 `feedstock/forms.ron` (rod, strip and wire), `recipe_mass_notes.ron` (where a recipe's lost weight
 goes) and `ship/air.ron` (the air of the ship's rings).
 

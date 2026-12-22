@@ -12,7 +12,7 @@
         (words: "crafting.lost.steam", recipes: [
             "craft_ceramic_composite", "fire_brick", "fire_porcelain", "craft_planter", "craft_toilet", "craft_sink",
             "coagulate_latex", "mold_salt_block", "make_glue", "render_tallow", "craft_painting",
-            "craft_bandage_sterile", "craft_painkillers", "craft_stim_pack", "craft_healing_potion",
+            "craft_bandage_sterile", "craft_painkillers", "craft_stim_pack",
             "dry_apples", "dry_carrots", "cook_jerky", "cook_dried_meat", "cook_fish", "cook_roast_chicken",
             "cook_bread", "cook_bread_whey", "cook_soup_vegetable", "cook_stew_meat", "cook_beans", "cook_coffee",
         ]),

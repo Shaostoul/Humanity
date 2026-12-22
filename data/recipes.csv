@@ -591,7 +591,6 @@ craft_barrel_coopered,Cooper Barrel,crafting,wood_plank_0:6|steel_beads_g:1800,b
 craft_arrows_batch,Fletch Arrow Batch,crafting,wood_plank_0:1|iron_beads_g:450|fiber_bundle_0:1,arrow_0:30|sawdust_0:1.8,15,workbench_0,woodworking,1,Whittle shafts and forge broadhead tips
 craft_bullets_pistol,Load Pistol Rounds,crafting,brass_beads_g:300|copper_beads_g:200|coal_0:1,bullet_pistol_0:50,20,workbench_0,machining,2,Press brass casings and seat projectiles
 craft_bullets_rifle,Load Rifle Rounds,crafting,brass_beads_g:300|steel_beads_g:300|coal_0:1,bullet_rifle_0:30,25,workbench_0,machining,3,Press long casings and seat heavy projectiles
-craft_healing_potion,Brew Healing Potion,chemistry,water_purified_0:2|honey_0:1|seed_wheat_0:2,medkit_0:1,20,chemistry_set_0,medicine,2,Distill restorative herbal tincture
 #
 # === DECORATION CRAFTING ===
 craft_painting,Paint Canvas Art,crafting,canvas_blank_0:1|paint_0:1,painting_0:1,20,workbench_0,drawing_painting,2,Stretch and paint a framed canvas
@@ -635,7 +634,6 @@ build_spacecraft_pod,Build Spacecraft Pod,assembly,titanium_beads_g:580000|alumi
 build_mining_tug,Build Mining Tug,assembly,titanium_beads_g:110000|aluminum_beads_g:120000|steel_beads_g:37000|carbon_fiber_sheet_0:60|copper_wire_g:10000|rubber_pellets_g:5000|battery_large_0:1|servo_motor_0:8|circuit_board_0:4|sensor_module_0:4|camera_0:2|antenna_0:2,mining_tug_0:1,216,dock_printer_0,mechanics,4,Build a small uncrewed craft that brings home tonnes of rock
 #
 # === STRUCTURE CRAFTING ===
-craft_wall_wood,Build Wood Wall Panel,construction,wood_plank_0:6|nail_box_0:2,door_wood_0:1,20,workbench_0,construction,2,Frame and sheath a standard wall section
 #
 # === JEWELRY CRAFTING ===
 craft_ring_gold,Forge Gold Ring,crafting,gold_beads_g:21,ring_gold_0:1,30,anvil_station_0,smithing,3,Hammer a polished gold finger band

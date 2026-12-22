@@ -41,6 +41,10 @@
             "red_dot_sight_0", "holographic_sight_0", "pistol_reflex_sight_0", "prism_sight_4x_0", "scope_3_9x40_0", "scope_1_6x24_0",
             "scope_5_25x56_0", "scope_pso1_0", "flip_magnifier_3x_0", "weapon_light_0", "pistol_light_0", "laser_aiming_module_0",
             "shotshell_birdshot_0", "shotshell_buckshot_0", "shotshell_slug_0",
+            // Small rounds, made many at a time.
+            "sling_bullet_iron_0", "musket_ball_0", "patched_round_ball_0", "minie_ball_0", "paper_cartridge_0", "air_pellet_0",
+            // A weight on wood or in a cloth pouch.
+            "plumbata_0",
             // Plates and rings on cloth or leather.
             "brigandine_0", "coat_of_plates_0", "scale_armor_0", "lamellar_iron_0", "laced_plate_cuirass_0", "sode_0", "manica_0",
             "mail_mittens_0", "suneate_0", "haidate_0",

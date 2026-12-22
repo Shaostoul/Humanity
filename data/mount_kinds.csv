@@ -40,7 +40,7 @@ ammo_9x19,9x19 mm cartridge,ammunition,round,9x19mm Parabellum,The common self-l
 ammo_45acp,.45 ACP cartridge,ammunition,round,.45 ACP,Large pistol cartridge; no gun in the game takes it yet
 ammo_38spl,.38 Special cartridge,ammunition,round,.38 Special,Rimmed revolver cartridge
 ammo_12ga,12-gauge shotshell,ammunition,round,12 gauge,The common shotgun shell
-ammo_musket_ball,Musket ball,ammunition,round,.69 to .75 calibre,Round lead ball of a smoothbore musket
+ammo_musket_ball,Musket ball,ammunition,round,.69 to .75 calibre,Round ball of a smoothbore musket
 ammo_rifle_ball,Patched rifle ball,ammunition,round,.40 to .48 calibre,Round ball in a greased patch for a muzzle-loading rifle
 ammo_minie_58,.58 Minie ball,ammunition,round,.58 calibre,Conical rifle-musket bullet; no gun in the game takes it yet
 ammo_air_pellet_177,.177 airgun pellet,ammunition,round,.177 (4.5 mm),Waisted lead pellet for air rifles
