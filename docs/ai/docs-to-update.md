@@ -66,9 +66,11 @@ as well. Out of date by this change: none found (no other guide names the langua
 English the translators read closely and think is wrong; each to be checked against the code, then
 put right (its Chinese then shows as outdated until it is translated again):
 - `docs/user/what_is_protected.md`, "What is kept private": the code has since 9 December removed
-  the dates of MP4 and MOV films and the hidden details of WebM, MKV, TIFF and DNG files as well.
+  the dates of MP4 and MOV films and the hidden details of WebM, MKV, TIFF and DNG files as well,
+  and the website asks before it sends a HEIC or AVIF picture.
 - `docs/outreach/who_can_read_your_messages.md`: "When the law asks" says group chats are never older
-  than 30 days, but they never expire (what_is_protected.md is right); "Quiet notices": the
+  than 30 days, but they never expire (what_is_protected.md is right), and blocked addresses stay about five weeks, not three days;
+  "Quiet notices": the
   locked-screen line has been on by default since 1 December.
 - `docs/OVERVIEW.md`: "Your identity and privacy": notes do leave the device, sealed, through
   settings sync, and mail is deleted read or not; "How it is built": not every word is in
