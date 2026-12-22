@@ -369,6 +369,8 @@ fails the economy checks ([game-economy.md](game-economy.md) section 5).
 
 Written plans:
 
+- **Real weights, material counted in grams, and printers that need no recipe** (planned 2026-12-22, being
+  built): [ore-to-parts.md](ore-to-parts.md). Recipes stay for hand crafts and for assembled things.
 - **The right station for each vehicle class**, and real bills of materials for the `assemble_*` kit
   recipes (PRIORITIES, "Economy and crafting follow-ups").
 - **The crafting system speaks in word keys and arguments** instead of English (PRIORITIES TIER 0,

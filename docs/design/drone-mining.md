@@ -2,6 +2,10 @@
 
 <!-- planned files: data/mining/drones.ron data/asteroids/fields.ron data/mining/hazards.ron data/fleet/upgrades.ron -->
 
+**What the rock holds, the bigger haulers and what becomes of the load** are
+[ore-to-parts.md](ore-to-parts.md)'s (2026-12-22, his yes to real amounts); this document keeps the
+flight.
+
 Status: a DESIGN, written 2026-11-06. Nothing new in it is built. The operator's words are quoted
 with their date; everything else is a **Proposal**, this document's reasoning, never his. It is
 part of the mothership plan ([mothership-master-plan.md](mothership-master-plan.md), section 1.1,

@@ -25,7 +25,10 @@ const NEW_IDENTITY_GRACE_SECS: i64 = 60;
 /// Whether `key`'s chat line `content` in `channel`, sent at `timestamp` by someone whose role is
 /// `role`, is refused. When it is, the sender has been told why.
 pub async fn refused(state: &Arc<RelayState>, key: &str, role: &str, channel: &str, content: &str, timestamp: u64) -> bool {
-    if let Some(wait) = new_account_wait(state, key) {
+    // A command skips the wait alone: relay.rs answers it to the sender and posts nothing, so there is
+    // no room to flood. Held to it, someone's first `/nick` was refused for a minute (2026-12-22).
+    let words_to_post = humanity_core::chat_commands::typed(content).is_none();
+    if let Some(wait) = new_account_wait(state, key).filter(|_| words_to_post) {
         let words = format!(
             "Welcome! New accounts wait {NEW_IDENTITY_GRACE_SECS}s before posting in public channels (anti-spam). Try again in {wait}s. DMs work right away."
         );
