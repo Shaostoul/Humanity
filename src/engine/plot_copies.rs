@@ -7,7 +7,9 @@
 //! floor and turned over for the odd rows (`make`; the geometry is `humanity_ship::plot_copies`). The
 //! frame that finds them ready uploads them, once a bake (`take`). Each frame after that chooses which
 //! cells stand, whole or plain, inside the view, and hands the renderer one list of placements
-//! (`place`, renderer/copies.rs): a few thousand cells looked at, one draw a piece.
+//! (`place`, renderer/copies.rs): a few thousand cells looked at, one draw a piece. The trees of the
+//! gardens near enough go with the near gardens' far trees, a picture each (`Grove`,
+//! plot_gardens.rs `standing_trees`, renderer/plant_impostors.rs).
 //!
 //! BUDGET (stated before it was built): under 0.25 ms of graphics time a frame (the design's), under
 //! 0.15 ms of processor time (in `cpu.zone_view`, whose ship they stand on), about 5 MB of meshes and
@@ -18,7 +20,7 @@ use std::path::Path;
 
 use glam::{DVec3, Quat, Vec3};
 use humanity_core::vertex::Vertex;
-use humanity_ship::plot_copies::{pieces, tint, Cells, Detail, Piece, Reach, Site, Skin};
+use humanity_ship::plot_copies::{pieces, tint, without, Cells, Detail, Piece, Site, Skin};
 use humanity_ship::plot_floor::{Picture, PlotFloor};
 use humanity_ship::ship_gen::{GenRules, ShipPlan};
 use humanity_ship::ship_structure::HomeDesign;
@@ -46,6 +48,9 @@ pub(crate) struct Made {
     sets: Vec<Vec<usize>>,
     /// A ring's cells and its floor's radius.
     rings: Vec<(Cells, f64)>,
+    /// The ground every home stands on, and each picture's garden.
+    site: Option<Site>,
+    gardens: Vec<Option<plot_gardens::Garden>>,
 }
 
 /// Make the homes `names` (the pictures) stand as, on the rings of `plan` whose tables are `floors`.
@@ -68,7 +73,9 @@ pub(crate) fn make(names: &[Picture], floors: &[PlotFloor], plan: &ShipPlan, rul
         let Some(design) = HomeDesign::built_in_ref(kind) else { continue };
         let beds = garden.as_deref().map(|id| plot_gardens::design_beds(data_dir, id, &design.body.zones, media)).unwrap_or_default();
         let (vertices, indices) = plot_gardens::bed_boxes(&beds);
+        // The beds' sides alone: their crops are on the picture, which a soil bed's top would hide.
         let beds = (!indices.is_empty()).then(|| Piece { skin: Skin::Solid(plot_gardens::bed_colour(data_dir, &beds)), vertices, indices });
+        let beds = beds.map(|p| without(p, |t| t.iter().all(|v| v.normal[1] > 0.9)));
         for turned in [false, true] {
             let beds = stand(beds.as_slice(), turned);
             for detail in [Detail::Whole, Detail::Plain] {
@@ -78,6 +85,8 @@ pub(crate) fn make(names: &[Picture], floors: &[PlotFloor], plan: &ShipPlan, rul
             }
         }
     }
+    made.site = Some(site);
+    made.gardens = names.iter().map(|(kind, plan)| plan.clone().map(|p| (kind.clone(), p))).collect();
     // Each ring's cells from its own fore end; one of another radius (no ship has one yet) stands none,
     // since the pieces are bent to the first ring's.
     made.rings = plan
@@ -101,6 +110,10 @@ pub(crate) struct PlotCopies {
     drawn: Vec<(usize, usize, bool)>,
     sets: Vec<Vec<usize>>,
     rings: Vec<(Cells, f64)>,
+    pub site: Option<Site>,
+    pub gardens: Vec<Option<plot_gardens::Garden>>,
+    /// This frame's gardens whose trees stand (`place`).
+    pub groves: Vec<Grove>,
     /// The meshes' memory, bytes.
     pub bytes: u64,
     /// Every mesh slot ever taken, for the next bake to fill again.
@@ -114,6 +127,17 @@ pub(crate) struct PlotCopies {
     pub report: CopiesReport,
 }
 
+/// One far garden whose trees stand this frame: its picture's number, whether its design is turned
+/// over, the foot and the turn its home stands at (render space), and its dissolve.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub(crate) struct Grove {
+    pub picture: usize,
+    pub turned: bool,
+    pub foot: Vec3,
+    pub turn: Quat,
+    pub fade: f32,
+}
+
 /// What the last frame stood, for the probe report.
 #[derive(Default, Clone, Copy, PartialEq)]
 pub(crate) struct CopiesReport {
@@ -121,12 +145,13 @@ pub(crate) struct CopiesReport {
     pub plain: usize,
     pub draws: usize,
     pub triangles: usize,
+    pub groves: usize,
     pub place_ms: f64,
 }
 
 pub(crate) fn probe_json(c: &PlotCopies) -> serde_json::Value {
     let r = &c.report;
-    serde_json::json!({ "whole": r.whole, "plain": r.plain, "draws": r.draws, "triangles": r.triangles, "place_ms": r.place_ms, "meshes": c.drawn.len(), "vram_bytes": c.bytes })
+    serde_json::json!({ "whole": r.whole, "plain": r.plain, "draws": r.draws, "triangles": r.triangles, "groves": r.groves, "place_ms": r.place_ms, "meshes": c.drawn.len(), "vram_bytes": c.bytes })
 }
 
 /// A skin's look, as the near homes' same part is drawn (engine/home_meshes.rs
@@ -171,6 +196,8 @@ impl PlotCopies {
         }
         self.sets = made.sets;
         self.rings = made.rings;
+        self.site = made.site;
+        self.gardens = made.gardens;
     }
 }
 
@@ -189,6 +216,7 @@ pub(crate) fn place(state: &mut EngineState) {
     let zv = &mut state.zone_view;
     let drawn = std::mem::take(&mut zv.far.copies.ship_drawn);
     let renderer = &mut gpu!(state).renderer;
+    zv.far.copies.groves.clear();
     let world = zv.world_rings().filter(|_| drawn && !maps && !renderer.copies.off);
     let Some((rings, reach)) = world else {
         renderer.set_copies(&[], Vec::new());
@@ -209,6 +237,9 @@ pub(crate) fn place(state: &mut EngineState) {
             }
             let at = (turn * (ring + s.foot) + off).as_vec3();
             let turned = home.rot * Quat::from_rotation_x(-s.angle as f32);
+            if let Some(fade) = reach.trees(s.from_eye_m) {
+                c.groves.push(Grove { picture: s.picture, turned: s.turned, foot: at, turn: turned, fade });
+            }
             for (detail, fade) in reach.shown(s.from_eye_m).into_iter().flatten() {
                 if let Some(g) = c.groups.get_mut(set_index(s.picture, s.turned, detail)) {
                     g.push(CopyInstance::new(at, turned, tint(s.tone), fade));
@@ -230,7 +261,7 @@ pub(crate) fn place(state: &mut EngineState) {
             draws.push(CopyDraw { mesh, material, at: first..placed.len() as u32, see_through });
         }
     }
-    report.draws = draws.len();
+    (report.draws, report.groves) = (draws.len(), c.groves.len());
     renderer.set_copies(&placed, draws);
     report.place_ms = start.elapsed().as_secs_f64() * 1000.0;
     c.report = report;

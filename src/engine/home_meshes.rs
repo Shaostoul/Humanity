@@ -1353,6 +1353,7 @@ pub(crate) fn rebuild_plant_meshes(state: &mut EngineState) {
     // them off, plan again (`plot_gardens::jobs`). `prepare` works out each plot's garden first.
     crate::engine::plot_gardens::prepare(state);
     crate::engine::plot_gardens::planted_gardens_now(state).hash(&mut h);
+    crate::engine::plot_gardens::far_gardens(state).hash(&mut h);
     gpu!(state).renderer.room_gi.neighbours_off.hash(&mut h);
     let sig = h.finish().max(1);
     // The reuse switch off (2026-11-13): on its schedule the whole garden is built again, every

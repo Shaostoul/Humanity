@@ -81,6 +81,17 @@ pub enum Detail {
     Plain,
 }
 
+/// A face lying this near the ground is the plot's own floor plate, metres: the picture under the home
+/// shows what is there (grass, paths, crops), so it is left out.
+const GROUND_M: f32 = 0.06;
+
+/// `piece` without the faces that pass `drop` (their corners).
+pub fn without(mut piece: Piece, drop: impl Fn([&Vertex; 3]) -> bool) -> Piece {
+    let v = &piece.vertices;
+    piece.indices = piece.indices.chunks_exact(3).filter(|t| !drop([&v[t[0] as usize], &v[t[1] as usize], &v[t[2] as usize]])).flatten().copied().collect();
+    piece
+}
+
 /// The pieces of `body`, in its own metres (its min corner at the origin), one a skin.
 pub fn pieces(body: &HomeStructure, detail: Detail) -> Vec<Piece> {
     let plain;
@@ -127,7 +138,8 @@ pub fn pieces(body: &HomeStructure, detail: Detail) -> Vec<Piece> {
     if detail == Detail::Whole {
         add(Skin::RoofBars, shell.glass_roof_frame);
     }
-    out
+    let on_ground = |t: [&Vertex; 3]| t.iter().all(|v| v.position[1].abs() < GROUND_M);
+    out.into_iter().map(|p| without(p, on_ground)).filter(|p| !p.indices.is_empty()).collect()
 }
 
 /// How much ground the faces of a mesh that look up cover, square metres.
@@ -230,6 +242,8 @@ fn middle(a: &Vertex, b: &Vertex) -> Vertex {
 pub struct Reach {
     pub whole_m: f64,
     pub plain_m: f64,
+    /// How far its garden's trees stand, each its picture turned to the eye.
+    pub trees_m: f64,
 }
 
 impl Reach {
@@ -237,10 +251,8 @@ impl Reach {
     /// drawn whole; over 0 the share of its pixels drawn; under 0 the share left out, the same pixels
     /// the one rising over it takes).
     pub fn shown(&self, d: f64) -> [Option<(Detail, f32)>; 2] {
-        // How far through the last tenth of a reach the cell is.
-        let through = |reach: f64| ((d / reach.max(1e-6) - (1.0 - DISSOLVE)) / DISSOLVE) as f32;
-        let (whole, plain) = (through(self.whole_m), through(self.plain_m));
-        let far = |t: f32| (t < 1.0).then(|| (Detail::Plain, if t > 0.0 { 1.0 - t } else { 0.0 }));
+        let (whole, plain) = (through(d, self.whole_m), through(d, self.plain_m));
+        let far = |t: f32| fading(t).map(|f| (Detail::Plain, f));
         if whole <= 0.0 {
             [Some((Detail::Whole, 0.0)), None]
         } else if whole < 1.0 {
@@ -249,6 +261,22 @@ impl Reach {
             [far(plain), None]
         }
     }
+
+    /// The trees' dissolve at a cell `d` metres from the eye, as `shown`'s; None past their reach.
+    pub fn trees(&self, d: f64) -> Option<f32> {
+        fading(through(d, self.trees_m))
+    }
+}
+
+/// How far through the last tenth of a reach something `d` metres off is: 0 or less before it, 1 and
+/// more past the reach.
+fn through(d: f64, reach: f64) -> f32 {
+    ((d / reach.max(1e-6) - (1.0 - DISSOLVE)) / DISSOLVE) as f32
+}
+
+/// The dissolve of what goes at the end of its reach, `t` through its last tenth.
+fn fading(t: f32) -> Option<f32> {
+    (t < 1.0).then(|| if t > 0.0 { 1.0 - t } else { 0.0 })
 }
 
 /// One home that stands.
@@ -394,6 +422,11 @@ mod tests {
                 let triangles: usize = made.iter().map(|p| p.indices.len() / 3).sum();
                 eprintln!("{kind} {detail:?}: {triangles} triangles in {} pieces", made.len());
                 assert!(!made.is_empty(), "{kind} {detail:?} has nothing to draw");
+                // Nothing lies on the ground over the picture there (seen in the shell's floor plate).
+                let plates: f32 = made.iter().map(|p| seen_from_above(&(p.vertices.clone(), p.indices.clone()))).sum();
+                let low = made.iter().flat_map(|p| p.indices.iter().map(|&k| &p.vertices[k as usize])).filter(|v| v.position[1] < GROUND_M && v.normal[1] > 0.9).count();
+                eprintln!("{kind} {detail:?}: {plates:.0} m2 of faces looking up");
+                assert_eq!(low, 0, "{kind} {detail:?}: a floor lies over the picture");
                 for (p, turned) in made.iter().flat_map(|p| [(p, false), (p, true)]) {
                     let s = site.stand(p, turned);
                     let height = |v: &Vertex| site.radius_m - (site.radius_m - f64::from(v.position[1])).hypot(f64::from(v.position[2]));
@@ -477,11 +510,12 @@ mod tests {
     /// reach nothing stands.
     #[test]
     fn plot_copies_dissolve_without_a_gap() {
-        let reach = Reach { whole_m: 300.0, plain_m: 1500.0 };
+        let reach = Reach { whole_m: 300.0, plain_m: 1500.0, trees_m: 500.0 };
         let share = |f: f32| if f == 0.0 { 1.0 } else if f > 0.0 { f } else { 1.0 + f };
         let cover = |d: f64| reach.shown(d).iter().flatten().map(|(_, f)| share(*f)).sum::<f32>();
         assert_eq!(reach.shown(10.0), [Some((Detail::Whole, 0.0)), None]);
         assert_eq!(reach.shown(1501.0), [None, None]);
+        assert_eq!((reach.trees(449.0), reach.trees(501.0)), (Some(0.0), None));
         let mut last = 1.0;
         for d in (0..16_000).map(|i| f64::from(i) / 10.0) {
             let c = cover(d);

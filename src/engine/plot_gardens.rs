@@ -313,6 +313,42 @@ pub(crate) fn planted_gardens_now(state: &EngineState) -> BTreeSet<Garden> {
     PLANTED.with(|p| planted_gardens(state.gui_state.build.ship_structure.as_ref(), own, &p.borrow().plans))
 }
 
+/// The gardens the ship's far homes show, whose trees stand past the dozen homes drawn as themselves
+/// (engine/plot_copies.rs, ship generator rung 3c): none until their pictures are made.
+pub(crate) fn far_gardens(state: &EngineState) -> BTreeSet<Garden> {
+    state.zone_view.far.copies.gardens.iter().flatten().cloned().collect()
+}
+
+/// The lone plants of `gardens` (`lone_plants`), each garden laid on its kind's rooms.
+fn lone_of(state: &EngineState, ship: &ShipStructure, gardens: impl Iterator<Item = Garden>) -> BTreeMap<Garden, Vec<LonePlant>> {
+    let data_dir = humanity_core::storage::data_dir();
+    let (crop_of, plots_of) = bed_readers(state, &data_dir);
+    let media = &state.gui_state.homes.grow_media;
+    let mut lone = BTreeMap::new();
+    for garden in gardens {
+        if lone.contains_key(&garden) {
+            continue;
+        }
+        let Some(zones) = zones_of(ship, &garden.0) else { continue };
+        let beds = design_beds(&data_dir, &garden.1, zones, media);
+        let plants = lone_plants(&garden, &beds, &crop_of, &plots_of);
+        lone.insert(garden, plants);
+    }
+    lone
+}
+
+/// The far homes' gardens that no near plot has, their lone plants added to the near ones'.
+fn prepare_far(state: &EngineState, far: &BTreeSet<Garden>) {
+    let Some(ship) = state.gui_state.build.ship_structure.as_ref() else { return };
+    let missing: Vec<Garden> = PLANTED.with(|p| far.iter().filter(|g| !p.borrow().lone.contains_key(*g)).cloned().collect());
+    if missing.is_empty() {
+        return;
+    }
+    let lone = lone_of(state, ship, missing.into_iter());
+    PLANTED.with(|p| p.borrow_mut().lone.extend(lone));
+    PICTURES.with(|p| p.borrow_mut().built_from = None);
+}
+
 /// Every planted garden's jobs, both levels (`plan_plant_groups`). A bed's crop is the one
 /// its plan sows, else the one data/world/showcase.ron sows in its machine; the plants a plot holds
 /// come from the crop's own ground per plant.
@@ -320,7 +356,10 @@ pub(crate) fn jobs(state: &EngineState) -> Vec<GroupJob> {
     if gpu_ref!(state).renderer.room_gi.neighbours_off {
         return Vec::new();
     }
-    let gardens = planted_gardens_now(state);
+    let near = planted_gardens_now(state);
+    // A garden only far homes have is built at the far level alone: it is never drawn, and brings in
+    // the stage models its trees' pictures are taken of (`prepare_pictures`).
+    let gardens: BTreeSet<Garden> = near.iter().cloned().chain(far_gardens(state)).collect();
     let Some(ship) = state.gui_state.build.ship_structure.as_ref().filter(|_| !gardens.is_empty()) else {
         return Vec::new();
     };
@@ -332,7 +371,9 @@ pub(crate) fn jobs(state: &EngineState) -> Vec<GroupJob> {
         let Some(zones) = zones_of(ship, &garden.0) else { continue };
         let beds = design_beds(&data_dir, &garden.1, zones, media);
         for far in [false, true] {
-            out.extend(garden_job(&garden, &beds, &crop_of, &plots_of, far));
+            if far || near.contains(&garden) {
+                out.extend(garden_job(&garden, &beds, &crop_of, &plots_of, far));
+            }
         }
     }
     out
@@ -429,7 +470,9 @@ pub(crate) fn prepare(state: &mut EngineState) {
         };
         BEDS.with(|b| b.borrow_mut().insert(bk, slot));
     }
-    prepare_pictures(state, gardens);
+    let far = far_gardens(state);
+    prepare_far(state, &far);
+    prepare_pictures(state, gardens.into_iter().chain(far).collect());
 }
 
 thread_local! {
@@ -564,22 +607,8 @@ fn prepare_planted(state: &mut EngineState) {
     let meshes = ground_meshes(ship, &all, &plans);
     // Each garden's lone plants, once a garden whatever the plots it is dealt, as its far job draws
     // them (`lone_plants`).
-    let mut lone: BTreeMap<Garden, Vec<LonePlant>> = BTreeMap::new();
-    {
-        let (crop_of, plots_of) = bed_readers(state, &data_dir);
-        let media = &state.gui_state.homes.grow_media;
-        let kind_of = |site: &String| ship.plots.iter().find(|p| &p.id == site).map_or(site.clone(), |p| p.kind.clone());
-        for (site, plan) in &plans {
-            let garden = (kind_of(site), plan.clone());
-            if lone.contains_key(&garden) {
-                continue;
-            }
-            let Some(zones) = zones_of(ship, &garden.0) else { continue };
-            let beds = design_beds(&data_dir, plan, zones, media);
-            let plants = lone_plants(&garden, &beds, &crop_of, &plots_of);
-            lone.insert(garden, plants);
-        }
-    }
+    let kind_of = |site: &String| ship.plots.iter().find(|p| &p.id == site).map_or(site.clone(), |p| p.kind.clone());
+    let lone = lone_of(state, ship, plans.iter().map(|(site, plan)| (kind_of(site), plan.clone())));
     PLANTED.with(|g| {
         let mut g = g.borrow_mut();
         g.plans = plans;
@@ -935,9 +964,44 @@ pub(crate) fn impostor_instances(state: &EngineState) -> Vec<crate::renderer::pl
                     });
                 }
             }
-        })
+        });
+        standing_trees(&state.zone_view.far.copies, &pictures.set, &|layer| r.plant_impostors.picture(layer), &mut out);
     });
     out
+}
+
+/// The trees of the homes that stand on the ship's far plots (engine/plot_copies.rs `Grove`), each its
+/// garden's as `impostor_instances` stands a near plot's, bent to the ring's floor and turned over
+/// with its design in the odd rows. A garden's trees are worked out once a frame, then moved to each
+/// home.
+fn standing_trees(copies: &crate::engine::plot_copies::PlotCopies, set: &PictureSet, picture: &dyn Fn(usize) -> Option<crate::renderer::plant_impostors::PictureFrame>, out: &mut Vec<crate::renderer::plant_impostors::ImpostorInstance>) {
+    let Some(site) = copies.site else { return };
+    /// One tree on its home's ground: the picture's middle, its up and its forward, its radius and its
+    /// layer.
+    type Tree = (Vec3, Vec3, Vec3, f32, f32);
+    let trees = |garden: &Garden, turned: bool| -> Vec<Tree> {
+        set.stands.get(garden).into_iter().flatten().filter_map(|s| {
+            let pf = picture(s.layer)?;
+            let at = s.spot + s.turn * (pf.centre * Vec3::new(1.0, s.tall, 1.0));
+            let x = if turned { site.along_m - at.x } else { at.x };
+            let (on, up, round) = site.on_floor(f64::from(at.z), f64::from(at.y));
+            let (up, round) = (up.as_vec3(), round.as_vec3());
+            let fwd = s.turn * Vec3::Z;
+            Some((on.as_vec3() + Vec3::X * x, up, Vec3::X * fwd.x + round * fwd.z, pf.radius * s.tall, s.layer as f32))
+        }).collect()
+    };
+    let mut made: BTreeMap<(usize, bool), Vec<Tree>> = BTreeMap::new();
+    for g in &copies.groves {
+        let Some(Some(garden)) = copies.gardens.get(g.picture) else { continue };
+        for &(at, up, fwd, radius, layer) in made.entry((g.picture, g.turned)).or_insert_with(|| trees(garden, g.turned)).iter() {
+            let (c, up, fwd) = (g.foot + g.turn * at, g.turn * up, g.turn * fwd);
+            out.push(crate::renderer::plant_impostors::ImpostorInstance {
+                centre_radius: [c.x, c.y, c.z, radius],
+                up_fade: [up.x, up.y, up.z, g.fade],
+                fwd_layer: [fwd.x, fwd.y, fwd.z, layer],
+            });
+        }
+    }
 }
 
 /// THE PICTURES (renderer/plant_impostors.rs): the pictures the lone plants of `gardens`, this
