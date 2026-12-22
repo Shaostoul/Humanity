@@ -316,6 +316,9 @@ sample. The Library shows the titles of translated documents in the reader's lan
 in English, so a reader sees from the shelf which are translated. A document AI translated says so under its
 title, and that the English original is the one that counts (`library.translated_by_ai`).
 
+The chat's command list on the website (`data/commands.json`) is among them: its labels change, what
+each one does never.
+
 **The words that keep a person safe** are among them, and first after the help: the reasons for a
 report, the warnings under messages, the warnings about files, help outside the server and the
 protected setup (`data/safety/`, `data/gui/safety_presets.json`). Only their words change with the

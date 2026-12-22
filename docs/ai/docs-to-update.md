@@ -60,8 +60,15 @@ words-i18n.md, FEATURES.md, SELF-HOSTING.md (the `/data/` compression), the modd
 translations.md and their Library copies. The longer texts (the dictionary, the help beside each page,
 the how-tos) are Chinese too, as files under `data/i18n/zh/` (words-i18n.md section 10; how-to.md's
 Languages line), and so are twelve Library documents and the words of the report window, the message
-and file warnings and the protected setup. Task labels and note tags now split on the Chinese commas
+and file warnings and the protected setup, and the chat's command list. The website's chat, Files,
+Settings, Server settings, Watch and Websites pages and the desktop's tool pages no longer hold words
+in their code. A Library document AI translated says so under its title. Task labels and note tags now split on the Chinese commas
 as well. Out of date by this change: none found (no other guide names the languages).
+
+Two of the app's own sentences were false about someone's safety and now say what is true, words only,
+each logged in BUGS.md with the fix wanted: the website's "Protect Key" (a readable copy of the key
+stays in the browser) and the Studio's Go Live (it always sends the whole window to the HumanityOS
+server; the help topics had called it a rehearsal that sends nothing).
 
 English the translators read closely and think is wrong; each to be checked against the code, then
 put right (its Chinese then shows as outdated until it is translated again):
@@ -90,6 +97,12 @@ put right (its Chinese then shows as outdated until it is translated again):
   tab; `chat.controls.people_detail` names sections the list does not have;
   `chat.controls.account_detail` is a developer's note; the first-run guide's `profile_body` and
   `reopen` place your name and Help in the sidebar.
+- `federation.alone_any_time`: a new peer server starts at trust 0, so nothing federates until it is
+  raised to 2. `server_settings.all_actions.runs_at_web` sends a person to a panel "on this page" for
+  `system.data_files`, whose panel is on the Files page. `planet_tuner.no_planet_line`: Travel is on
+  the Cheats page. `studio.remove_source_hint`: the source goes from every scene, not Preview only.
+- `docs/design/apps-page.md` line 116 (`WINGET_MISSING`) and `docs/design/dev-pages.md` line 119 with
+  the `data/gui/dev_tests.json` comment: `label` now matches a row's English name.
 - The Ops page lists `just build`, `dev-desktop` and `build-desktop`, which do not exist, and Tauri.
 - The technical front page: one crate and no workspace, an Ed25519 wallet label, a guardian setup.
 - The download page: 380 MB in one place and 600 in another; opening the app on a Mac by right-click
