@@ -602,6 +602,22 @@ here and built in rungs, each checked side by side before the next: the app's sn
      card on the page, not a round + and a window over it. The search and a person's own websites are
      only here; both would serve the app too. Tests: `scripts/tests/websites-look-web.test.js`, five: one
      seen red on main at b14c3e8c8, four with the rule for each taken out.
+   - **How-to, 2026-12-22, website only.** It had the app's three panes, data and rules already, with
+     looks of its own: bold headings, pills with edges, a line between the steps, typed arrows and
+     triangles. It takes the shared frame, buttons, ticks and boxes, and the app's picture beside each
+     category (eight of the app's drawings added to `web/shared/icons.js` under the names the data
+     uses). The page is drawn afresh on every press, which threw the keyboard back to the top; it now
+     stays on what it pressed. Tests: `scripts/tests/how-to-look-web.test.js`, four: one seen red on
+     main at b14c3e8c8, three with the rule for each taken out.
+   - **Home plans, 2026-12-22, website only.** The page was called Home over a button that says Home
+     plans; it now has the button's words, in the tab too. It takes the shared frame and the app's
+     lines and sizes: the group's title in the text colour, pills with the app's room in them, dashes
+     before a list's lines, no boxes round the notes, and no inner names of the game's parts. The
+     Library's Things share those cards, pills and tables (`web/shared/list-views.css`) and lost their
+     bold with them. What one home cannot close is a paragraph here and a card each in the app, whose
+     file (`data/self_sufficiency/cannot_close.ron`) the website cannot read yet. Tests:
+     `scripts/tests/home-plans-look-web.test.js`, four: one seen red on main at b14c3e8c8, three with
+     the rule for each taken out.
 
 **How each rung is checked:** the node tests of the website's mirrors (`just rig-tests`), the app's
 lib tests and snapshots, and side-by-side screenshots at 2560 x 1440 and 412 x 915. Auto mode refused

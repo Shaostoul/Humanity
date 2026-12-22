@@ -15526,7 +15526,7 @@ window.HOS_I18N_EN = {
     "files": "Files, HumanityOS",
     "game_market": "Market (Play), HumanityOS",
     "hi": "Hi, HumanityOS",
-    "home": "Home, HumanityOS",
+    "home": "Home plans, HumanityOS",
     "how_to": "How-to, HumanityOS",
     "library": "Library, HumanityOS",
     "maps": "Maps, HumanityOS",

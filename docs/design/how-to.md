@@ -838,10 +838,13 @@ What is where: `schemas/how_to.toml` (every field, and the shape check itself: t
 `src/how_to/` (model, checker, canonical hash, loader, runs, view rules, compiled into the relay
 too), `scripts/build-how-to.js` (the JS checker run over every file, every fixture, the index; in
 `just lints` and `just validate-data`), `web/shared/how-to-logic.js` (the rules both the website and
-the build use), `data/how_to/` (the tree, six how-tos, 48 planned, the page's words, the generated
+the build use), `data/how_to/` (the tree, the how-tos, the planned ones, the page's words, the generated
 index), the desktop page `src/gui/pages/how_to.rs` + `how_to/`, the website's `web/pages/how-to.html`
 + `how-to-app.js`. Every gate is shown red by `tests/fixtures/how_to/broken.json`, in both checkers,
-on every run.
+on every run. (Checked against the code 2026-12-22: 15 how-tos are written and 46 planned, and the
+website's page takes the app's look, its category pictures included, drawn in `web/shared/icons.js`
+under the names `categories.json` gives them. Neither app's page has hints on its controls beyond
+Short or Full and Start.)
 
 What building it changed in this plan, each with its reason, so the next increment builds on what
 is true:

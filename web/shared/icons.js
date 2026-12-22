@@ -29,6 +29,16 @@
   // ── Icon paths (viewBox 0 0 48 48) ──
   // Each value is the SVG inner content (no <svg> wrapper).
   var PATHS = {
+    // ── The app's own drawings (src/gui/widgets/icons.rs, paint_<name>), by the names data files use
+    //    (data/how_to/categories.json): filled where the app fills them ──
+    bolt: '<path d="M29.8,2.4 L13.4,26.9 H23.9 L18.2,45.6 L34.6,21.1 H24.1 Z" fill="currentColor" stroke="none"/>',
+    droplet: '<path d="M24,3.8 L10.8,24 A14.4,14.4 0 1 0 37.2,24 Z" fill="currentColor" stroke="none"/>',
+    hammer: '<rect x="10.8" y="9.6" width="26.4" height="9.6" rx="1" fill="currentColor" stroke="none"/><line x1="26.4" y1="19.2" x2="38.4" y2="40.8" stroke-width="5.8"/>',
+    house: '<rect x="9.9" y="22" width="28.2" height="18.1" rx="1"/><path d="M5.9,22 H42.1 L24,5.9 Z"/>',
+    leaf: '<path d="M5.8,37.4 L39.4,8.6 L42.2,22.1 L19.2,43.2 Z" fill="currentColor" stroke="none"/>',
+    lifebuoy: '<circle cx="24" cy="24" r="19.2"/><circle cx="24" cy="24" r="8.6"/><line x1="32.6" y1="24" x2="43.2" y2="24"/><line x1="24" y1="32.6" x2="24" y2="43.2"/><line x1="15.4" y1="24" x2="4.8" y2="24"/><line x1="24" y1="15.4" x2="24" y2="4.8"/>',
+    person: '<circle cx="24" cy="16.8" r="9.6" fill="currentColor" stroke="none"/><path d="M7.2,28.8 H40.8 A16.8,12 0 0 1 7.2,28.8 Z"/>',
+    wallet: '<rect x="3.6" y="9.6" width="40.8" height="28.8" rx="3"/><circle cx="38.6" cy="24" r="2.9" fill="currentColor" stroke="none"/>',
     // ── Navigation / Core ──
     network: '<path d="M6,6 H36 V30 H18 L12,36 V30 H6 Z"/><line x1="12" y1="14" x2="30" y2="14"/><line x1="12" y1="22" x2="24" y2="22"/><path d="M36,14 H42 V36 H36 V42 L30,36 H24"/>',
     chat: '<path d="M6,6 H42 V32 H18 L12,38 V32 H6 Z"/><line x1="14" y1="16" x2="34" y2="16"/><line x1="14" y1="24" x2="28" y2="24"/>',

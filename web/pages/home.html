@@ -3,12 +3,12 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title data-i18n="page_titles.home">Home, HumanityOS</title>
+  <title data-i18n="page_titles.home">Home plans, HumanityOS</title>
   <!-- page-meta: written by scripts/gen-page-meta.js from data/site/page_meta.json and data/i18n/en.json; edit those, not these lines -->
   <meta name="description" data-i18n-content="page_meta.home" content="The ideal closed-loop homestead for one person: every loop and part that keeps food, water, power and air going, honestly sized.">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="HumanityOS">
-  <meta property="og:title" data-i18n-content="page_titles.home" content="Home, HumanityOS">
+  <meta property="og:title" data-i18n-content="page_titles.home" content="Home plans, HumanityOS">
   <meta property="og:description" data-i18n-content="page_meta.home" content="The ideal closed-loop homestead for one person: every loop and part that keeps food, water, power and air going, honestly sized.">
   <meta property="og:url" content="https://united-humanity.us/home">
   <meta property="og:image" content="https://united-humanity.us/shared/social/og-banner.png">
@@ -22,46 +22,31 @@
   <link rel="stylesheet" href="/shared/theme.css">
   <link rel="stylesheet" href="/shared/list-views.css">
   <style>
-    /* WEB MIRRORS NATIVE (operator, 2026-07-05): this page renders the SAME
-       data/home_outline.json the native Home page's "ideal closed loop" group
-       renders (src/gui/pages/home_loops.rs). One data file, two faithful surfaces.
-       The old localStorage room-decorator that used to live here diverged from
-       the native homestead system and was replaced by this outline (v0.700).
-       Since 2026-10-30 (the operator's "brutal walls of text") each loop is a card
-       in a grid that fills the width: its pill, its parts and its demand first,
-       the closure note, the arithmetic and the assumptions behind "How this is
-       worked out", and the parts behind "What it takes"; or a table, one row a
-       loop (web/shared/view-toggle.js). The cards are web/shared/list-views.css. */
-    body { min-height: 100vh; }
-    .container { max-width: 2400px; margin: 0 auto; padding: 0 24px 80px; }
-
-    .hero { padding: 32px 0 8px; }
-    .hero h1 { font-size: clamp(1.6rem, 3.5vw, 2.4rem); font-weight: 800; margin-bottom: 6px; }
-    .hero .group-title { font-size: var(--text-lg); color: var(--accent); margin: 0; }
-    .hero .group-note { font-size: var(--text-sm); color: var(--text-muted); margin-left: var(--space-sm); }
-    .hero .subtitle { color: var(--text-muted); font-size: var(--text-sm); max-width: 72ch; margin: 6px 0 0; }
-    .outline-bar { display: flex; align-items: center; gap: var(--space-md); flex-wrap: wrap; margin: var(--space-sm) 0 var(--space-md); }
+    /* WEB MIRRORS NATIVE (operator, 2026-07-05): this page draws the SAME data/home_outline.json as
+       the group "A home that makes what it needs" on the app's Home plans page
+       (src/gui/pages/home_loops.rs draw_outline). One data file, two faithful surfaces.
+       Since 2026-10-30 (the operator's "brutal walls of text") each loop is a card in a grid that
+       fills the width: its pill, its parts and its demand first, the closure note, the arithmetic and
+       the assumptions behind "How this is worked out", and the parts behind "What it takes"; or a
+       table, one row a loop (web/shared/view-toggle.js). The cards are web/shared/list-views.css;
+       what is here is only the lines round them. Theme variables only. */
+    .group { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0 var(--space-sm); margin: var(--space-sm) 0 var(--space-xs); }
+    .group h2 { margin: 0; }
+    .group .note { font-size: var(--text-sm); color: var(--text-muted); }
+    /* A paragraph as wide as the app lets one run (cards::prose_width, 60 of its letters' height). */
+    .words { max-width: calc(var(--text-sm) * 60); margin: 0; font-size: var(--text-sm); color: var(--text-muted); }
+    .outline-bar { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-md); flex-wrap: wrap; margin: var(--space-xs) 0 var(--space-sm); }
     .outline-bar .fold { flex: 1 1 320px; }
-    .outline-bar .intro { max-width: 72ch; }
+    .fold-body { max-width: calc(var(--text-sm) * 60); margin: 0; }
 
-    .req { padding: 4px 0; border-top: 1px dashed var(--border); }
-    .req .qty { font-weight: 600; color: var(--text); }
+    .req { margin-top: var(--space-sm); }
+    .req .qty { color: var(--text); }
     .req .why { display: block; color: var(--text-muted); }
-    .req .gid { display: block; font-size: var(--text-xs); color: var(--text-muted); font-family: monospace; }
-    .tier-label { font-size: var(--text-xs); font-weight: 700; text-transform: uppercase; letter-spacing: 1px; margin: 10px 0 2px; color: var(--text); }
+    .tier-label { color: var(--text); }
     .tier-label.luxury { color: var(--info); }
 
-    .panel {
-      background: var(--bg-card); border: 1px solid var(--border);
-      border-radius: var(--radius); padding: 18px 20px; margin: 0 0 var(--space-md);
-    }
-    .panel.traded { border-color: var(--warning); }
-    .panel h3 { font-size: 0.95rem; margin-bottom: 8px; }
-    .panel.traded h3 { color: var(--warning); }
-    .panel p, .panel li { font-size: var(--text-sm); color: var(--text-muted); line-height: 1.7; max-width: 100ch; }
-    .panel ul { padding-left: 1.3rem; }
-    .footer-note { font-size: var(--text-sm); color: var(--text-muted); font-style: italic; max-width: 90ch; margin: 20px 0 0; line-height: 1.7; }
-    .load-err { color: var(--text-muted); padding: 40px 0; }
+    .footer-note { margin: var(--space-sm) 0 var(--space-md); font-style: italic; }
+    .cannot h2 { color: var(--warning); }
   </style>
 <script src="/shared/safe-markup.js"></script>
 </head>
@@ -73,34 +58,31 @@
 <script src="/shared/shell.js" data-active="home"></script>
 <script src="/shared/defaults.js"></script>
 <script src="/shared/settings.js"></script>
-<script src="/shared/eli5.js"></script>
 <script src="/shared/view-toggle.js"></script>
 
-<div class="container">
-  <div class="hero">
-    <h1 data-i18n="home.title">Home</h1>
-    <p><span class="group-title" id="o-title"></span><span class="group-note" id="o-summary"></span></p>
-    <p class="subtitle" id="o-subtitle"></p>
-  </div>
+<main id="page-app" class="hos-page">
+  <h1 data-i18n="realm.home_plans">Home plans</h1>
+  <div class="group"><h2 id="o-title"></h2><span class="note" id="o-summary"></span></div>
+  <p class="words" id="o-subtitle"></p>
   <div class="outline-bar">
     <details class="fold" id="o-about" hidden>
       <summary data-i18n="home.outline_about" data-i18n-tip="home.outline_about_hint" data-tip-desc="Opens what this outline is, who it is sized for and where.">About this outline</summary>
-      <p class="fold-body intro" id="o-intro"></p>
+      <p class="fold-body" id="o-intro"></p>
     </details>
     <div id="o-view"></div>
   </div>
-  <div id="o-loops"><p class="load-err" data-i18n="home.loading">Loading the outline...</p></div>
-  <div class="panel traded" id="o-cannot" hidden>
-    <h3 data-i18n="home.cannot_title">What one home cannot close</h3>
-    <p id="o-cannot-note"></p>
-  </div>
-  <details class="fold panel" id="o-next" hidden>
+  <div id="o-loops"><p class="words" data-i18n="home.loading">Loading the outline...</p></div>
+  <details class="fold" id="o-next" hidden>
     <summary data-i18n="home.game_needs" data-i18n-tip="home.game_needs_hint" data-tip-desc="Opens the list of what the game still has to build or fix for Home.">What the game still needs for Home</summary>
-    <ul class="fold-body" id="o-next-list"></ul>
+    <ul class="fold-body dashed" id="o-next-list"></ul>
   </details>
-  <p class="footer-note" id="o-footer"></p>
-</div>
+  <p class="words footer-note" id="o-footer"></p>
+  <section class="cannot" id="o-cannot" hidden>
+    <div class="group"><h2 data-i18n="home.cannot_title">What one home cannot close</h2></div>
+    <p class="words" id="o-cannot-note"></p>
+  </section>
+</main>
 
-<script src="/pages/home-app.js"></script>
+<script src="/pages/home-app.js?v=2026122201"></script>
 </body>
 </html>
