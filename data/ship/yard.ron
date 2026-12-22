@@ -1,0 +1,34 @@
+// THE YARD: the disc that builds the ship's next ring out of asteroids (docs/design/ore-to-parts.md section 5,
+// docs/design/mothership-master-plan.md 1.14 and 3.22). The Colony page shows how far it has come, and a home can
+// give it metal. Read by crates/humanity-systems/src/yard.rs; edit here, no code. Nothing here is drawn outside
+// the ship yet: the yard is counted, on the game's own clock.
+//
+//   ring_t           one more steel ring, tonnes (master plan 1.14's sums; the generator has since counted the
+//                    whole roof, which makes a ring heavier, and this number goes up when 1.14's does).
+//   sector_t         the piece it lays at a time, tonnes (ore-to-parts.md section 4.5).
+//   hull_t_m2        a square metre of the ring's hull, tonnes (1.14): what a home's gift comes to.
+//   rock             the kind of asteroid it mines (data/asteroids/rock.ron).
+//   takes            what of the rock goes in, and what a home can give, in the order it is taken.
+//   harvesters       how many ships bring rock, what each brings (tonnes), and hours there and back: the plan's
+//   hold_t           guesses. One takes 100,000 t, a hundred times the hauler.
+//   trip_hours
+//   heads            the melt heads round the disc's rim and what each lays an hour, tonnes: one every 3.7 m.
+//   head_t_an_hour
+//   power_gw         the yard's own reactors, and what a tonne takes from rock to ring, kilowatt-hours (1.14:
+//   kwh_a_tonne      348 million tonnes in a year on 57 GW).
+//
+// What is least of the three (rock, heads, power) sets its pace, and the card says which.
+(
+    ring_t: 348000000.0,
+    sector_t: 2600000.0,
+    hull_t_m2: 4.65,
+    rock: "metallic",
+    takes: ["iron_beads_g", "steel_beads_g", "nickel_beads_g"],
+    harvesters: 5,
+    hold_t: 100000.0,
+    trip_hours: 10.0,
+    heads: 4000,
+    head_t_an_hour: 10.0,
+    power_gw: 57.0,
+    kwh_a_tonne: 1440.0,
+)

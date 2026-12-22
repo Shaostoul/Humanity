@@ -295,6 +295,8 @@ pub const VEHICLE_KITS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT
 /// The mining drone's running costs: its energy a trip, its dock's charger and its service
 /// (first-hour audit S5, 2026-10-12: systems::mining::DroneSpec).
 pub const MINING_DRONES_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/mining/drones.ron"));
+/// The yard that builds the ship's next ring (docs/design/ore-to-parts.md section 5).
+pub const SHIP_YARD_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/ship/yard.ron"));
 /// The ship's hauler, and what one home's share of a load is (docs/design/ore-to-parts.md section 4.5).
 pub const MINING_HAULER_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/mining/hauler.ron"));
 pub const AEROPONIC_CONFIGS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/towers/aeroponic_configs.ron"));
@@ -612,6 +614,7 @@ pub fn get_embedded(path: &str) -> Option<&'static str> {
         "vehicles/kits.ron" => Some(VEHICLE_KITS_RON),
         "mining/drones.ron" => Some(MINING_DRONES_RON),
         "mining/hauler.ron" => Some(MINING_HAULER_RON),
+        "ship/yard.ron" => Some(SHIP_YARD_RON),
         "towers/aeroponic_configs.ron" => Some(AEROPONIC_CONFIGS_RON),
         "places/seed.json" => Some(PLACES_SEED_JSON),
         "home_outline.json" => Some(HOME_OUTLINE_JSON),
@@ -1080,6 +1083,7 @@ pub const EMBEDDED_KEYS: &[&str] = &[
     "vehicles/kits.ron",
     "mining/drones.ron",
     "mining/hauler.ron",
+    "ship/yard.ron",
     "towers/aeroponic_configs.ron",
     "places/seed.json",
     "home_outline.json",

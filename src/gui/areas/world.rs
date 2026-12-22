@@ -202,6 +202,8 @@ pub struct WorldArea {
     /// The air of the ring your home is on, for the Colony page's card: copied with the plant, None
     /// before its first reading.
     pub ship_air: Option<humanity_systems::ship_air::ShipAirStatus>,
+    /// How the yard stands (systems::yard), copied on the frames that draw the Colony page.
+    pub yard: Option<humanity_systems::yard::Shown>,
     /// Live home WATER readout (v0.608), mirrored from PlumbingSystem each frame: production + demand
     /// (L/min), stored + capacity (litres), and days of autonomy at the current demand.
     pub water_production_lpm: f32,
@@ -387,6 +389,7 @@ impl Default for WorldArea {
             power_ship: Default::default(),
             colony_plant: None,
             ship_air: None,
+            yard: None,
             power_consumption: 0.0,
             power_balance: 0.0,
             water_production_lpm: 0.0,

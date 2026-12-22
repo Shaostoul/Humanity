@@ -276,6 +276,13 @@ ring your home is on stands, its readings, and what takes carbon dioxide in and 
 - docs/STATUS.md: the ship's own air is not listed;
 - any guide that lists Colony's cards (where you live, the power, find your way): the air card is new.
 
+### 2026-12-22, "Real ore amounts, rung 7: the yard on Colony"
+
+What a person sees now: Colony has a card, **The yard**: how far the ship's next ring has come (348 million tonnes, a
+year's work), what sets its pace, and a press that gives it one tonne or ten of a home's iron, steel or nickel, which does not come back. Out of date:
+- any docs/user guide that lists Colony's cards;
+- docs/STATUS.md and docs/ROADMAP.md: the ore, printing and yard work (docs/design/ore-to-parts.md) has no line.
+
 ### 2026-12-22, "Real ore amounts, rung 6: the tug, the dock's printer and the ship's hauler"
 
 What a person sees now: the Mining panel chooses which craft flies, the drone (85 kg a trip) or a **mining tug**

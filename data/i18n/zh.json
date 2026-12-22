@@ -337,7 +337,7 @@
     "market_hint": "钢铁、牛奶、汽车等东西在真实的地球上卖多少钱，以及每样东西一年生产多少。",
     "name_earth": "地球",
     "name_mothership": "母舰",
-    "phone": "这一页有些内容要读取在本设备上运行的 3D 世界，而它还不能在手机上运行：你家的地址、电表和飞船的空气。这些会在 Windows、macOS 或 Linux 的桌面应用里显示。",
+    "phone": "这一页有些内容要读取在本设备上运行的 3D 世界，而它还不能在手机上运行：你家的地址、电表、飞船的空气和造船区。这些会在 Windows、macOS 或 Linux 的桌面应用里显示。",
     "planet": "这颗行星",
     "planet_day": "那里的一天有 {{hours}} 小时。",
     "planet_gravity": "这里的重力是地球的 {{times}} 倍：掉下的东西，速度每秒增加 {{g}} 米/秒。",
@@ -367,7 +367,9 @@
     "where_elsewhere": "你的家不在这个聚居地。你家所在的聚居地是顶部的第一个。",
     "where_here": "你的家就在这里：目前所有新家一开始都在这个聚居地。",
     "where_hint": "你的家在哪个聚居地，以及它在那里的地址。",
-    "where_unknown": "进入世界后，这里会显示它的地址。"
+    "where_unknown": "进入世界后，这里会显示它的地址。",
+    "yard": "造船区",
+    "yard_hint": "飞船上造出更多飞船的地方。采矿船把整船的小行星岩石运来，熔铸头把金属铺成新居住环的船壳。"
   },
   "combat": {
     "hits": "{{with}} 击中 {{target}}，造成 {{damage}} 点伤害",
@@ -4199,7 +4201,6 @@
         "limit_uploads_lead": "上传：",
         "limits": "频率限制",
         "moderator_can": "以上全部 + 给任何人发私信 · 踢出/禁言/封禁 · 创建/编辑频道 · 处理举报",
-        "registered": "已注册",
         "roles": "角色与权限",
         "social": "社交系统",
         "stats": "服务器数据",
@@ -11396,6 +11397,33 @@
     "hint": "受伤：被咬后大约会流血 {{bleed}}，除非用绷带或医疗包止住；烧伤按深浅需要几天到几周才能愈合。没有清洗和包扎的伤口可能恶化，抗生素能治好感染的伤口。吃饱喝足又没有受伤的身体会自行恢复健康，睡着时的速度是平时的 {{asleep}} 倍；流血、感染或生病时不会恢复。写实：从濒死到完全恢复大约要 {{days}} 天。宽松：大约 {{easy_days}} 天，而且伤口的持续时间是写实的 {{course}}%，造成的伤害是 {{harm}}%，恶化的机会是 {{bad}}%。",
     "hint_falls": "摔伤的轻重取决于你落地的速度，所以重力越弱，摔得越轻。在地球重力下，从高处落下：{{drops}}。骨折或扭伤在愈合期间会让你走得更慢。宽松模式把每次坠落的速度按 {{speed}}% 计算，相当于只从 {{height}}% 的高度落下。",
     "hint_no_data": "没有加载伤口的数据，所以什么都不会造成伤口，受的伤也不会自行恢复。"
+  },
+  "yard": {
+    "an_hour": "每小时 {{t}}",
+    "asteroid": "一个环要用",
+    "asteroid_wide": "一颗宽 {{m}} m 的金属小行星",
+    "built": {
+      "one": "从你的世界开始到现在，它已造好 {{n}} 个环。",
+      "other": "从你的世界开始到现在，它已造好 {{n}} 个环。"
+    },
+    "example": "在应用里，这张卡片会显示飞船下一个环造到了哪里，你家也可以给它送金属。",
+    "gave": "{{n}} 金属已送到造船区，用来造飞船的下一个环。",
+    "give": "送 {{n}}",
+    "give_hint": "把这么多铁、钢或镍从你家的储藏经货运门送到造船区。送出后拿不回来。家里不够多，或者你不在船上时，按钮是灰色的。",
+    "given": "你家已送去 {{t}} 金属：相当于这个环船壳的 {{m2}} 平方米。",
+    "given_none": "你可以把家里储藏的铁、钢和镍送给造船区。送出去的金属就永远成了环的一部分。",
+    "laid": "铺下的金属",
+    "left": "离整个环完工还有",
+    "limit": "快慢取决于",
+    "limit_heads": "熔铸头铺金属有多快",
+    "limit_power": "电力：它自己的反应堆共 {{gw}} GW",
+    "limit_rock": "采矿船运岩石有多快",
+    "loads": "每 {{h}} 小时 {{t}}",
+    "none": "世界加载完之后，这里才有造船区的数字。",
+    "now": "造船区正在铺飞船下一个环的第 {{sector}} 段（共 {{of}} 段）：{{ring}}里已铺好 {{laid}}。",
+    "rock": "运来的岩石",
+    "short": "你家的储藏里没有 {{n}} 铁、钢或镍。",
+    "tonnes": "{{n}} t"
   },
   "your_home": {
     "air_in_band": "在适宜范围内",
@@ -24140,7 +24168,7 @@
       "market_hint": "709e14",
       "name_earth": "ee9780",
       "name_mothership": "7109e8",
-      "phone": "61daef",
+      "phone": "e0bb33",
       "planet": "79bd5d",
       "planet_day": "b0ccb5",
       "planet_gravity": "2c7c8a",
@@ -24170,7 +24198,9 @@
       "where_elsewhere": "da8266",
       "where_here": "d040d7",
       "where_hint": "ea854d",
-      "where_unknown": "fc36bc"
+      "where_unknown": "fc36bc",
+      "yard": "c3cdc9",
+      "yard_hint": "8941ca"
     },
     "combat": {
       "hits": "4b1487",
@@ -28002,7 +28032,6 @@
           "limit_uploads_lead": "665201",
           "limits": "d5a3b1",
           "moderator_can": "ba51f0",
-          "registered": "c6d02c",
           "roles": "eab745",
           "social": "936777",
           "stats": "f19782",
@@ -35199,6 +35228,33 @@
       "hint": "c0b647",
       "hint_falls": "12de8c",
       "hint_no_data": "8c7708"
+    },
+    "yard": {
+      "an_hour": "aeba7e",
+      "asteroid": "89b648",
+      "asteroid_wide": "0bd996",
+      "built": {
+        "one": "bc3c5e",
+        "other": "b7694f"
+      },
+      "example": "fb457b",
+      "gave": "9a58e3",
+      "give": "c80d50",
+      "give_hint": "52d8d3",
+      "given": "95f585",
+      "given_none": "091613",
+      "laid": "6f4a52",
+      "left": "ce21ec",
+      "limit": "fea891",
+      "limit_heads": "5547dc",
+      "limit_power": "453d31",
+      "limit_rock": "af39da",
+      "loads": "eba222",
+      "none": "38c448",
+      "now": "ff922d",
+      "rock": "171c3d",
+      "short": "62c4d3",
+      "tonnes": "7e0428"
     },
     "your_home": {
       "air_in_band": "ccb5f6",

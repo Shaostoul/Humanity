@@ -12,7 +12,7 @@
 
 use crate::refining::{self, RockBook};
 use crate::words;
-use humanity_core::ecs::DataStore;
+use humanity_core::hot_reload::data_store::DataStore;
 use serde::{Deserialize, Serialize};
 use std::sync::Mutex;
 

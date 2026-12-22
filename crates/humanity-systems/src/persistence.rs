@@ -203,6 +203,9 @@ pub struct WorldSave {
     /// (systems::hauler).
     #[serde(default)]
     pub hauler_share: crate::hauler::Share,
+    /// Tonnes of metal the home gave the yard for the ship's next ring (systems::yard).
+    #[serde(default)]
+    pub yard_given_t: f64,
     /// What the person set on the home's machines (companion play rung 2, 2026-11-29,
     /// `home_actions::MachineSetting`): what each automated machine makes and keeps, what is
     /// switched off, each thermostat. Put back on the machines after they spawn from the layout
@@ -491,6 +494,7 @@ impl WorldSave {
             machine_parts_kept: Default::default(),
             mining_craft: None,
             hauler_share: Default::default(),
+            yard_given_t: 0.0,
             machine_settings: Vec::new(),
             machine_levels: Vec::new(),
             machine_day_energy: Default::default(),
@@ -1147,6 +1151,7 @@ mod tests {
             machine_parts_kept: Default::default(),
             mining_craft: None,
             hauler_share: Default::default(),
+            yard_given_t: 0.0,
             machine_settings: Vec::new(),
             machine_levels: Vec::new(),
             machine_day_energy: Default::default(),

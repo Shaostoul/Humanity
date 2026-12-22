@@ -1,8 +1,8 @@
 # Ore to parts: real rock, feedstock, and 3D printing as the way most things are made
 
-**Status (2026-12-22): rungs 1 to 6 are built**: true weights in grams, real rock and the refinery, the home's
-printers, the recycler and the scales, the bead pipe and the freight door, and the tug, the dock's printer and
-the shared hauler. The yard (rung 7) is the plan. Section 9 lists the rungs in order. **Owns:** how rock becomes material, how material moves, what prints it, and the rule that no
+**Status (2026-12-22): all seven rungs are built**: true weights in grams, real rock and the refinery, the home's
+printers, the recycler and the scales, the bead pipe and the freight door, the tug, the dock's printer and the shared
+hauler, and the yard. Section 9 lists the rungs in order, and what each left for later. **Owns:** how rock becomes material, how material moves, what prints it, and the rule that no
 recipe makes matter from nothing. **Beside it:** [crafting.md](crafting.md) (recipes, hand tools,
 grades, the queue), [drone-mining.md](drone-mining.md) (the trip to the rock), [slag.md](slag.md)
 (what is left), [minimum-home.md](minimum-home.md) section 7 and [home-grid.md](home-grid.md) section 3
@@ -256,6 +256,13 @@ source beside the game's**, so the card can show both. All proposed:
 - **The yard:** a new steel ring is 348 Mt in a year's leg, so 0.95 Mt a day, 40,000 t an hour, or 2.7 t an
   hour for each metre of the disc's 14.8 km rim: one 10 t head every 3.7 m, 4,000 of them (computed). The
   master plan's energy for it, 1.44 kWh a kilogram from rock to ring, still holds.
+- **As built (rung 7): a sum on the game's clock**, shown on Colony (`data/ship/yard.ron`, `systems::yard`). Three things
+  could hold it back, and the least of them sets its pace: five harvesters bring 100,000 t of metal rock each, ten hours
+  there and back; 4,000 heads lay 10 t an hour each; and 57 GW melts 39,583 t an hour, which is the least. So a ring is
+  366 days, and it eats one metal asteroid 543 m across (computed). It runs at the real speed whatever a home's
+  machine speed is set to, because everyone aboard sees the same ring. **A home can give it metal** from home storage, which counts
+  toward the ring for good: a hauler share of metallic rock is 9.9 t, about 2 square metres of hull. When a ring is
+  whole the next begins. No ring is added to the ship a person walks in yet: that is the ship generator's.
 - **People and ship on the same rules:** the 34,110 homes of the steel ship, each with its refinery
   running, work through 3.0 Mt of rock a year, a little more than one sector's 2.6 Mt.
 - **No printer between the home's and the dock's.** The plan had a workshop printer in every district. Left out
@@ -395,7 +402,8 @@ Each one works in the game and is checked before the next.
    **Built 2026-12-22** (sections 4.5 and 5). The workshop printer was left out, for want of anything to print.
    Still to come: the tug's and the dock printer's own models, and the hauler as a ship a person can see.
 7. **The yard.** The harvesters, melt heads, a sector and then a ring built from real tonnes, shown on
-   Colony beside what the ship makes and uses.
+   Colony beside what the ship makes and uses. **Built 2026-12-22** as a count (section 5). Still to come, in the
+   ship generator's lane: the yard, its harvesters and the growing ring as things a person can see, and the finished ring joining the ship.
 
 The look and place of every machine belong to Homesteads and
 the Mothership lane; this plan gives them the rows.

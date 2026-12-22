@@ -6844,6 +6844,23 @@ fn snapshot_colony() {
         state.world.colony_plant = Some(humanity_systems::ship_power::ShipPowerData::load());
         state.world.power_ship = humanity_systems::electrical::ShipFeedReading { fed: true, drawn_w: 1840.0, returned_w: 0.0, drawn_wh: 21_600.0, returned_wh: 3_250.0 };
         state.world.ship_air = Some(steady_air());
+        state.world.yard = Some(humanity_systems::yard::Shown {
+            built: 0,
+            sector: 37,
+            sectors: 134,
+            laid_t: 95_000_000.0,
+            ring_t: 348_000_000.0,
+            t_an_hour: 39_583.0,
+            days_left: 266.3,
+            limit: humanity_systems::yard::Limit::Power,
+            load_every_h: 2.49,
+            load_t: 100_000.0,
+            asteroid_m: 543.0,
+            power_gw: 57.0,
+            given_t: 12.0,
+            given_m2: 12.0 / 4.65,
+            to_give_g: 4_000_000,
+        });
         crate::gui::pages::colony::draw(ctx, theme, state);
     });
 }

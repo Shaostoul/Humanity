@@ -47,6 +47,8 @@ pub struct ActingArea {
     pub pending_vendor_sell: Option<(String, u32, u8)>, // (id, qty, grade)
     /// A material to sell out of home storage, by the freight door: (id, grams).
     pub pending_vendor_sell_home: Option<(String, u32)>,
+    /// Grams of metal to send from home storage to the yard (the Colony page's Give, engine/frame_settles.rs).
+    pub pending_yard_gift: Option<u32>,
     /// Equip/unequip intents (v0.750, ladder rung 8): item id to wear / slot
     /// id to clear. The frame bridge moves items between the pack and the
     /// ECS Outfit (slot validated against equipment.csv).
@@ -186,6 +188,7 @@ impl Default for ActingArea {
             pending_vendor_buy: None,
             pending_vendor_sell: None,
             pending_vendor_sell_home: None,
+            pending_yard_gift: None,
             pending_equip: None,
             pending_unequip: None,
             equip_status: String::new(),

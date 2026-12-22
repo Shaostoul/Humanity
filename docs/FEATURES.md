@@ -3508,6 +3508,14 @@ what comes next if something has failed, carbon dioxide now and over the last da
 methane, and what takes carbon dioxide in and gives it back, each with its mass a day. It draws what
 `ship_air::ShipAirStatus` publishes (copied by `engine/frame_cards.rs` while the page shows).
 
+**The yard (2026-12-22, docs/design/ore-to-parts.md rung 7).** A card of the mothership's: the disc that builds the
+ship's next ring out of whole asteroids. 348 million tonnes in 134 sectors, about 39,600 t an hour, a year's work, on
+the game's own clock; the card says which sector it is on, how often a harvester's 100,000 t comes in, what sets the
+pace (its power), and the days left. Your home can give it iron, steel or nickel from home storage, one tonne or ten at
+a press, and the card counts what it gave as square metres of hull. The ring is counted, not drawn outside the ship yet.
+- Native: `crates/humanity-systems/src/yard.rs`, `src/gui/pages/colony.rs`, `src/engine/stock_piles.rs` (`give_to_the_yard`); data: `data/ship/yard.ron`
+- Tests: `yard_tests.rs`, `the_yard_card_says_how_far_the_ring_is_and_what_your_home_gave`
+
 **Two colonies, as data (2026-12-21, docs/design/colonies.md rung 1).** The operator: "let's start
 with 2 colonies. The first one is Earth and the other is the mothership." Each colony is a file in
 `data/colonies/` (`mothership.json`, `earth.json`: name and line by key, kind `ship` or `planet`,

@@ -306,6 +306,10 @@ pub(crate) fn run(state: &mut EngineState) {
         let sold = crate::engine::stock_piles::sell_from_storage(&state.game_world.world, &mut state.data_store, &mut state.gui_state.build.placed_items, &id, qty);
         state.gui_state.acting.vendor_status = sold.unwrap_or_else(|why| why);
     }
+    if let Some(grams) = state.gui_state.acting.pending_yard_gift.take() {
+        let said = crate::engine::stock_piles::give_to_the_yard(&state.game_world.world, &mut state.data_store, &mut state.gui_state.build.placed_items, grams);
+        humanity_systems::notices::reply(&state.data_store, said.unwrap_or_else(|why| why));
+    }
     // Settle Buy/Sell intents against the ECS inventory + Wallet.
     let vendor_ops = (
         state.gui_state.acting.pending_vendor_buy.take(),

@@ -336,7 +336,7 @@
     "market_hint": "What steel, milk, cars and other things cost on the real Earth, and how much of each is produced in a year.",
     "name_earth": "Earth",
     "name_mothership": "The mothership",
-    "phone": "Some of this page reads the 3D world running on this device, which does not run on phones yet: your home's address, its power meter and the ship's air. Those show in the desktop app on Windows, macOS or Linux.",
+    "phone": "Some of this page reads the 3D world running on this device, which does not run on phones yet: your home's address, its power meter, the ship's air and its yard. Those show in the desktop app on Windows, macOS or Linux.",
     "planet": "The planet",
     "planet_day": "A day there lasts {{hours}} hours.",
     "planet_gravity": "Gravity here pulls {{times}} times as hard as on Earth: a dropped thing speeds up by {{g}} metres per second every second.",
@@ -366,7 +366,9 @@
     "where_elsewhere": "Your home is not in this colony. Yours is the first one at the top.",
     "where_here": "Your home is here: every new home starts in this colony for now.",
     "where_hint": "Which colony your home is in, and its address there.",
-    "where_unknown": "Its address shows here while you are in the world."
+    "where_unknown": "Its address shows here while you are in the world.",
+    "yard": "The yard",
+    "yard_hint": "The part of the ship that builds more ship. Its harvesters bring whole loads of asteroid, and its melt heads lay the metal down as the hull of a new ring of homes."
   },
   "combat": {
     "hits": "{{with}} hits {{target}} for {{damage}}",
@@ -11394,6 +11396,33 @@
     "hint": "Injuries: a bite bleeds for about {{bleed}} unless a Bandage or a Medkit stops it, and a burn takes days or weeks to heal by its depth. A wound left uncleaned and uncovered can go bad, and Antibiotics end an infected wound. A body that is fed, watered and unhurt heals by itself, {{asleep}} times as fast asleep, and not while bleeding, infected or ill. Realistic: from nearly dead to whole in about {{days}} days. Forgiving: about {{easy_days}} days, and wounds last {{course}}% as long, do {{harm}}% of the harm and go bad {{bad}}% as often.",
     "hint_falls": "Falls hurt by how fast you land, so a drop is gentler where gravity is weaker: in Earth's gravity a drop of {{drops}}. A broken bone or a sprain slows your walking while it heals. Forgiving reads every fall at {{speed}}% of its speed, as if from {{height}}% of the height.",
     "hint_no_data": "No wound data is loaded, so nothing leaves a wound and nothing heals by itself."
+  },
+  "yard": {
+    "an_hour": "{{t}} an hour",
+    "asteroid": "One ring takes",
+    "asteroid_wide": "a metal asteroid {{m}} m across",
+    "built": {
+      "one": "It has finished {{n}} ring since your world began.",
+      "other": "It has finished {{n}} rings since your world began."
+    },
+    "example": "In the app this card shows how far the ship's next ring has come, and your home can give it metal.",
+    "gave": "{{n}} of metal has gone to the yard, for the ship's next ring.",
+    "give": "Give {{n}}",
+    "give_hint": "Sends this much iron, steel or nickel from your home storage to the yard, by the freight door. You do not get it back. Greyed out when your home storage has less, or when you are not aboard.",
+    "given": "Your home has given {{t}} of metal: {{m2}} square metres of the ring's hull.",
+    "given_none": "Your home can give iron, steel and nickel from its home storage. What it gives is in the ring for good.",
+    "laid": "Metal laid",
+    "left": "Until the ring is whole",
+    "limit": "What sets its pace",
+    "limit_heads": "how fast its melt heads lay metal",
+    "limit_power": "power: the {{gw}} GW of its own reactors",
+    "limit_rock": "how fast its harvesters bring rock",
+    "loads": "{{t}} every {{h}} hours",
+    "none": "The yard's figures come once the world has loaded.",
+    "now": "The yard is laying sector {{sector}} of {{of}} of the ship's next ring: {{laid}} of {{ring}}.",
+    "rock": "Rock coming in",
+    "short": "Your home storage does not have {{n}} of iron, steel or nickel.",
+    "tonnes": "{{n}} t"
   },
   "your_home": {
     "air_in_band": "in its good range",
