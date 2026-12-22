@@ -27,6 +27,11 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-22, the Wallet's history shows eight transactions (BUG-674)
+
+It showed ten, of which one or more always came without its amount. Updated in the commit: BUGS.md, wallet.md. To check:
+a guide that says how many the website's Wallet shows.
+
 ### 2026-12-22, a view of the Moon's ground names its day (BUG-666)
 
 For developers only: showcase `sky_date` (`YYYY-MM-DD` or `auto`) holds the sky at a day, and a vantage of the ground on

@@ -10863,3 +10863,17 @@ does something: optical fibre with the fibre machine (ore-to-parts.md rung 4), e
   the old default home is showing, and `gui/navigation.json` saved with a mistake while the game runs, which keeps
   the menu it had and says so in the log. The gardens' reading on every frame ends with the Homesteads lane's
   change to `prepare`.
+
+## BUG-674: the first look at a wallet's history always had a row without its amount (FIXED 2026-12-22, found 2026-12-22)
+
+- **Found**: by the bug lane, asking the live server for public addresses' histories after BUG-672 went out. Of ten
+  rows, nine at the most said what they moved; asked again within ten seconds, none did.
+- **Cause**: the history asked Solana for the contents of ten transactions in one question. Its public servers count
+  ten of those in ten seconds for one address, and of ten asked for at once they told nine or seven and refused the
+  rest ("Too many requests for a specific RPC call"). Before BUG-672 such a row said "Other", so nobody could tell.
+- **Fix**: a history is the eight newest transactions (`HISTORY_ROWS` in `src/relay/api_v2_solana.rs`). Eight came
+  whole five times out of five.
+- **Held by**: `bug_674_every_row_of_a_history_comes_with_its_amount` in `src/relay/api_v2_solana_tests.rs`, seen red
+  with ten.
+- **Not cured**: the limit is for the whole server, so two people looking within ten seconds share it: the second one's
+  rows say "Not loaded" until "Try again". A server with a Solana server of its own (`SOLANA_RPC_URL`) has no such limit.
