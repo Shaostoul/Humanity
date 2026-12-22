@@ -79,6 +79,9 @@ mod tests {
 
     /// A CARD IS READ ONLY WHILE IT IS DRAWN: what must keep off it finds it the frame it is drawn and the
     /// one after, and no longer once it has gone; and it is as tall as what is in it.
+    ///
+    /// Seen red 2026-12-22 with the card 165 points tall whatever is in it: "six lines [[8.0 8.0] - [208.0
+    /// 173.0]], two [[8.0 8.0] - [208.0 173.0]]".
     #[test]
     fn a_card_is_as_tall_as_what_is_in_it_and_forgotten_once_gone() {
         let ctx = crate::gui::headless::context();

@@ -306,7 +306,11 @@ fn guide_me_leads_into_the_world_and_one_button_stops_it() {
 
 /// THE CARD HOLDS ALL OF WHAT IT SAYS, on a wide map and on a narrow one: the list of what was found, and
 /// the way to each (on foot, by lift, and where no way goes), its last line and "Guide me" and Clear among
-/// them; and the names keep off it, since where it stands is known.
+/// them.
+///
+/// Seen red 2026-12-22 with the card 165 points tall whatever is in it: "what "commons" finds, on a map
+/// 1400 wide", five results of two lines each below its foot ("Mushroom rack  ·  Machine, The Commons" at
+/// 326 to 370 points down, the card ending at 203).
 #[test]
 fn every_line_and_button_of_the_find_box_is_inside_it() {
     let (ship, rooms, _, _) = shipped();

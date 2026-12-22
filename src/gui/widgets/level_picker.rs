@@ -134,6 +134,9 @@ mod tests {
     }
 
     /// THE CARD HOLDS EVERY BUTTON, "Whole" at its foot among them, however long the ship's name is.
+    ///
+    /// Seen red 2026-12-22 with the card 165 points tall whatever is in it: "UHS Mothership", the last
+    /// button 200 to 228 points down, the card ending at 225.
     #[test]
     fn every_level_and_whole_are_inside_the_card() {
         let ctx = crate::gui::headless::context();
