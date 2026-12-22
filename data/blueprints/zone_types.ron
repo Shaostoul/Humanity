@@ -65,7 +65,7 @@
         id: "power",
         label: "Power / generation",
         color: (0.95, 0.75, 0.20),
-        purpose: "The mothership's generators + grid backbone (grid-hierarchy.md top tier).",
+        purpose: "The mothership's generators and the backbone of its power grid.",
         default_size: (24.0, 8.0, 24.0),
     ),
     (
