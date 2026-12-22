@@ -933,9 +933,11 @@ const TERRAIN_TERMINATOR_HI: f32 = 0.004;
 
 // THE SHIP LOOKS (goal 2, 2026-12-18: "get them to render with proper textures"): material type 29,
 // a generated ship's surface drawn as what it is made of. crates/humanity-ship/src/ship_looks.rs
-// packs data/ship/looks.ron's row into params2 (x: the pattern's code times 1,000, plus the lines'
-// width in millimetres, plus 0.9 times the variation; y, z: the plate's size round and along; w:
-// the second colour as one 24-bit sRGB number). `uv` is the surface's own metres, less whole
+// packs data/ship/looks.ron's row into params2 (x: the pattern's code times 1,000, plus 0.9 times
+// the variation; y, z: each way, round and along, the plate's size in centimetres times 1,000 plus
+// that way's line width in millimetres; w: the second colour as one 24-bit sRGB number). Each line
+// is centred on its multiple of the size, so the roof's dark line under each rib lies under the rib
+// (since question 39, 2026-12-20, 400 mm along and 20 mm round). `uv` is the surface's own metres, less whole
 // 3,000 m spans (ship_gen::shell::UV_WRAP_M), so every size in the file divides the span and the
 // pattern runs on across patches.
 //
@@ -997,8 +999,13 @@ struct ShipLookAt {
 // The look at `uv`, from the base colour and roughness and the packed params2.
 fn ship_look(uv: vec2<f32>, uv_dx: vec2<f32>, uv_dy: vec2<f32>, base: vec3<f32>, p2: vec4<f32>, rough_in: f32) -> ShipLookAt {
     let code = floor(p2.x / 1000.0);
-    let line_m = floor(p2.x - code * 1000.0) * 0.001;
     let variation = clamp(fract(p2.x) / 0.9, 0.0, 1.0);
+    // Each way's size (centimetres) and line width (millimetres), taken apart in whole numbers: a
+    // float division near 2^24 could round up into the next centimetre.
+    let way_u = u32(p2.y);
+    let way_v = u32(p2.z);
+    let size_m = vec2<f32>(f32(way_u / 1000u), f32(way_v / 1000u)) * 0.01;
+    let line_m = vec2<f32>(f32(way_u % 1000u), f32(way_v % 1000u)) * 0.001;
     let packed = u32(p2.w);
     let second = vec3<f32>(
         ship_srgb(f32((packed >> 16u) & 255u) / 255.0),
@@ -1012,13 +1019,14 @@ fn ship_look(uv: vec2<f32>, uv_dx: vec2<f32>, uv_dy: vec2<f32>, base: vec3<f32>,
     var cover = 0.0;
     if (code > 0.5 && code < 2.5) {
         // 1 Plates (each row half a plate along) and 2 Grid.
-        let size = max(p2.yz, vec2<f32>(0.01));
+        let size = max(size_m, vec2<f32>(0.01));
         let p = uv / size;
         let row = floor(p.y);
         let odd = row - 2.0 * floor(row * 0.5);
         let px = p.x + select(0.0, 0.5 * odd, code < 1.5);
         let f = fw / size;
-        let seam = 1.0 - (1.0 - ship_line(px, line_m / size.x, f.x)) * (1.0 - ship_line(p.y, line_m / size.y, f.y));
+        let w = line_m / size;
+        let seam = 1.0 - (1.0 - ship_line(px + 0.5 * w.x, w.x, f.x)) * (1.0 - ship_line(p.y + 0.5 * w.y, w.y, f.y));
         let cell = vec2<i32>(i32(floor(px)), i32(row));
         let near = 1.0 - smoothstep(0.25, 0.7, max(f.x, f.y));
         let h = (lattice_hash(cell) - 0.5) * variation * near;
@@ -1033,7 +1041,7 @@ fn ship_look(uv: vec2<f32>, uv_dx: vec2<f32>, uv_dy: vec2<f32>, base: vec3<f32>,
         cover = seam;
     } else if (code > 2.5 && code < 3.5) {
         // 3 Mottle: five octaves from the patch size down, each faded out below a pixel.
-        let scale = max(p2.y, 0.01);
+        let scale = max(size_m.x, 0.01);
         let period = i32(round(3000.0 / scale));
         var n = 0.0;
         var amp = 0.5;
@@ -1057,6 +1065,32 @@ fn ship_look(uv: vec2<f32>, uv_dx: vec2<f32>, uv_dy: vec2<f32>, base: vec3<f32>,
 // TAA (renderer/taa.rs): how much a surface-class fragment covers the pixel as a BLENDED surface,
 // for the responsive mask: its alpha when the material is translucent (glass, a hologram), 0 for
 // an opaque material (the opaque PSOs draw it, whatever alpha its shading returns).
+// How much of the view a see-through ship look's panes pass at a line of sight `cos_i` from
+// their normal (master plan 1.21): each of the look's air-glass surfaces reflects R of it, so
+// (1 - R) to the power of their count passes. Bare glass: Schlick's Fresnel at the glass's 1.46,
+// 3.5% straight on, 16% at 20 degrees up. With the wide-angle graded coating (the index rising from
+// 1.05 at the air to 1.46 along Southwell's profile, 2 um thick): exp(-(14.98 c - 8.95 c^2)), a fit
+// to its characteristic-matrix solution averaged over blue, green and red and both polarisations
+// (docs/reference/research/2026-12-18-band-roof-forms/open-view.js: 29% at 5 degrees up, 9.5 at
+// 10, 3.7 at 15, 1.7 at 20, 0.4 at 30; the fit 29, 9.7, 3.8, 1.7, 0.5), held at its value at
+// c 0.8 above that (where the fit would turn up). The steel ship's roof, coated and laminated to
+// four surfaces, then passes 25% at 5 degrees up, 66 at 10, 86 at 15, 93 at 20 and 98 at 30
+// (open-view.js: 25, 67, 86, 93, 98). The count and the coating ride in params2.x's units and
+// tens (`humanity_ship::ship_looks::Look::shader_params2`); a count of 0 passes everything, so
+// the look's alpha alone is drawn, the same at every angle.
+fn ship_glass_pass(p2x: f32, cos_i: f32) -> f32 {
+    let glass = floor(p2x - floor(p2x / 1000.0) * 1000.0);
+    let surfaces = floor(glass / 10.0);
+    let coated = glass - surfaces * 10.0 > 0.5;
+    let c = clamp(cos_i, 0.0, 1.0);
+    var r = 0.035 + 0.965 * pow(1.0 - c, 5.0);
+    if (coated) {
+        let cc = min(c, 0.8);
+        r = exp(-(14.98 * cc - 8.95 * cc * cc));
+    }
+    return pow(max(1.0 - r, 0.0), surfaces);
+}
+
 fn surface_cover(a: f32) -> f32 {
     return select(0.0, a, material.base_color.a < 0.999);
 }
@@ -1192,7 +1226,11 @@ fn fs_surface(in: VertexOutput) -> FragOut {
         let look = ship_look(in.uv, uv_dx, uv_dy, material.base_color.rgb, material.params2, roughness);
         albedo = look.albedo;
         roughness = look.rough;
-        out_alpha = mix(material.base_color.a, 1.0, look.cover);
+        // Its panes pass less of the view the more slantwise they are seen (`ship_glass_pass`);
+        // the look's alpha is what they stop straight on.
+        // (`pass` is a reserved word in WGSL: naming the value so rejected the whole megashader.)
+        let through = ship_glass_pass(material.params2.x, abs(dot(normal, view_dir)));
+        out_alpha = mix(1.0 - (1.0 - material.base_color.a) * through, 1.0, look.cover);
     }
     if (material_type >= 24.5 && material_type < 26.5 && material.params2.x > 0.5) {
         // Types 25 and 26 with a CHARACTER PACK (2026-11-09, character animation's "the look";

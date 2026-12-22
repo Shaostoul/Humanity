@@ -96,7 +96,7 @@ An order is a few lines. The steel ship, the world ship (comments shortened):
     size: Radius(2286.0),            // or HomesPerRing(n): the generator finds the smallest radius
     rings_per_car: 2,                // rings come in pairs that spin opposite ways (3.17.2)
     cars: 1,                         // pairs in a train (Drum 1 is 3)
-    shape: Band(roof: Vaults(blocks_per_vault: 1, rise_m: 36.0, spring_m: 30.0)),  // or Drum
+    shape: Band(roof: Vaults(runs: Round(streets_per_vault: 3), rise_m: 36.0, spring_m: 30.0)),  // or Drum
     gravity_g: 1.0,
     shield: Bare,                    // or OnRing, or StillShell (master plan questions 18 and 31)
     hull_material: "steel_s690ql",   // an id in gen_rules.ron's hull_materials
@@ -116,8 +116,9 @@ homes a ring, a turn every 96 s (0.63 rpm). The tests in `tests.rs` pin these.
 **Under the homes** (master plan 1.12, 2026-12-19): the underside is a hangar 55 m long under each
 pair of facing homes, centred under the round path between them and running round the ring
 (`gen_rules.ron`'s `stack.hangar_m`, the part `hangars`); between two hangars a 19 m strip under
-the backs of each row pair's homes holds their lifts and pods and the freight lanes (the part
-`underside`, the lanes `underside_lane_m` wide). At the ring's ends the hangars stop at the end
+the backs of each row pair's homes holds their lifts and pods (the part `underside`). Two pods
+back to back take 16 m of it, so freight goes round the ring in the hangars, not in the strip
+(home-grid.md 12.6; the strips' freight lanes were dropped 2026-12-22). At the ring's ends the hangars stop at the end
 walls, 30.5 m long. They are 13 m tall, `stack.underside_m`, which is still home-grid.md section
 7's proposal, not a decision. Not yet: walls between a hangar and its strips, and crossings under
 the cross paths.
@@ -134,13 +135,18 @@ the disc's own pass), and there is no skirt and no collar: the bow and the 80 m 
 rings are open. The disc is where the yard, the docks, the drive, the jump core, the hub and the
 still homes are to stand (1.18), and none of that is designed in the generator yet, so the frame is
 a plain plate until the disc's own pass (section 9, rung 5). It is no air closure, since each ring's
-own edge walls hold its air. The ship is 5,450 m long, the frame 26 Mt and the whole ship 0.74 Gt
-(1.18: 0.72; its rings 0.70 Gt to the generator's 0.72, which counts the band's end walls in the hull,
-and the air). Every size is a value in `gen_rules.ron`'s `discs`. Raising `water_m` to 3.22.5's
+own edge walls hold its air. The ship is 5,450 m long and 0.89 Gt: the hull 455 Mt, the floor and
+soil 305, the roof 101, the disc's frame 26 and the air 5 (measured 2026-12-21). Question 39's
+roof, 2 m panes on round bars over deep arches, weighs 1,240 kg a square metre of roof, 1.32 t a
+square metre of floor where the judgement before it was 0.3, and the hull carries what the roof
+adds (1.14's hull to load 1.0): the hull carries 55.6 kPa, 722 mm of S690QL (5.67 t/m2), where
+1.14 has 45.6 kPa and 592 mm, and the ship was 0.74 Gt (1.18: 0.72). Question 39 priced the bigger
+panes at 0.79 to 0.84 Gt counting the thicker glass alone (`rib-view.js`); the generator counts
+the bars and the deep arches as well. Every size is a value in `gen_rules.ron`'s `discs`. Raising `water_m` to 3.22.5's
 10 m gives the disc its water back: a water face outward (`disc_water`), a skirt of water 120 m back
 from the disc over the last ring and a 120 m collar over the gap between the rings, both 45 to 55 m
 past the floor; then the ship is 5,460 m long, the disc, skirt and collar 233 Mt and the whole ship
-0.95 Gt. The Compare ships form's "Head" row picks none or a locomotive, its "Tail" row none or the
+1.10 Gt. The Compare ships form's "Head" row picks none or a locomotive, its "Tail" row none or the
 disc. Planned with the disc's design (1.19, the fleet design's): a light still mast on the spine's
 bow end for the collector's turning mirror and the jump field's second pole.
 
@@ -173,15 +179,39 @@ gentle ground.
 axis. `Band` is his idea of 2026-12-16 (master plan 1.10 and 3.21): a ribbed glass roof close to
 the floor, many vaults side by side with their valleys over the cross paths, the gutters on
 columns, the ends of the ring open. Master plan 3.21 proposes `Band` for the 100,000 and
-1,000,000 orders and `Drum` for the rest. The generator adds, for a `Band`:
-- **the roof's parts:** columns on the cross paths, gutters, ribs, panes and the edge walls, each
-  with its zone kind (glass is `hull`, the ribs and columns `structure`, the gutter rails `ways`).
-  The vaults run along the axis, from edge wall to edge wall, each spanning one block round the
-  ring between two cross paths. A rib is an arch over every vault, one every 2 m along the axis,
-  centred on whole multiples of 2 m (`Shape::Arches`): it stands on the glass's axis side, the
-  panes hanging under it and the air pressing them up onto their seats (master plan 3.21.3). The
-  gutters run along the valleys 30 m up, each a box beam and a rail; the columns stand every 21 m
-  along each cross path from the gutter's foot to the floor. Their sections are in
+1,000,000 orders and `Drum` for the rest. The roof's `runs` says which way its vaults run, both
+drawn from the same members (master plan 1.21, question 40, 2026-12-20, the operator: "I like the
+sound of this."):
+- **`Round(streets_per_vault: 3)`, the steel ship's and the default:** each vault runs round the
+  ring and arches along the axis, its valleys over every third street (222 m apart on the steel
+  ship: 11 valleys, 12 vaults; a short last stretch joins the vault before it, so no vault spans
+  under half the pitch). The end vaults spring from the edge walls' inner faces, so the walls rise
+  only to the gutters. A rib is a round bar every 2 m round the ring, centred on whole multiples
+  of 2 m round the gutter's circle, arching along each vault (`Shape::Arches` with
+  `VaultLayout::Round`); a gutter rings the ship over each valley street (`Shape::RingsAlong`),
+  the columns stand in that street, and a deep arch runs along each vault over each column. Every
+  home keeps part of its street to itself, its car berth and its gate's walk (`gen_rules.ron`'s
+  `roof_column_clear_m`, metres round from each cell's start), so the columns stand evenly round,
+  as many to a block as leaves them at least `roof_column_every_m` apart and every one outside
+  those spans (`sizing::round_columns`: the spans, taken modulo the spacing, are where the first
+  column may not stand, and it stands in the middle of the widest gap). On the steel ship 21, 22.8
+  and 25.3 m cannot clear them, so they stand 28.5 m apart, eight a block, 504 to a valley and
+  5,544 in all, the nearest 2.75 m from a berth; a deep arch carries 28.5 m of roof, 1.36 times
+  its share along (2026-12-21: 21 m apart put a column over the berth of every home whose street
+  is a valley street, four of the twelve drawn). Seen from the floor the ribs run toward the ship's
+  open ends, so the view along the ring passes between them rather than through them: 1.21 counts
+  73% of the open end seen at 15 degrees up through the coated glass, where the vaults along the
+  axis pass 19%.
+- **`Along(blocks_per_vault: 1)`:** the vaults run along the axis, from edge wall to edge wall,
+  each spanning one block round the ring between two cross paths (master plan 3.21.3).
+The generator adds, for a `Band`:
+- **the roof's parts:** columns, gutters, ribs, panes and the edge walls, each with its zone kind
+  (glass is `hull`, the ribs and columns `structure`, the gutter rails `ways`). A rib stands on
+  the glass's axis side, the panes hanging under it and the air pressing them up onto their seats
+  (master plan 3.21.3). Along the axis, a rib is an arch over every vault, one every 2 m along the
+  axis, centred on whole multiples of 2 m (`Shape::Arches`); the gutters run along the valleys 30
+  m up, each a box beam and a rail; the columns stand every 21 m along each cross path from the
+  gutter's foot to the floor. Their sections are in
   `gen_rules.ron`'s `structure`: ribs 0.4 by 0.9 m, gutters 2 by 1 m, columns 2 m square, each
   with the load it carries beside it (sized 2026-12-19 for the 225 m vault of 1.12's block; 0.3 by
   0.6 m and 1.5 m for 3.21.3's 142.8 m one);
@@ -229,13 +259,20 @@ the structural solver or the operator to correct).
    - **Topside:** round paths of 6 m or more and cross paths of 6.8 m, for people, bicycles,
      carts and an emergency vehicle (home-grid.md section 8).
    - **In the underside:** since master plan 1.12 (2026-12-19) a hangar under each pair of facing
-     homes and, between the hangars, 19 m strips under the homes' backs for their lifts, pods and
-     freight lanes; 45 m clear spans under the bands with no homes, and boulevards on the edges of
+     homes and, between the hangars, 19 m strips under the homes' backs for their lifts and pods;
+     45 m clear spans under the bands with no homes, and boulevards on the edges of
      each neighbourhood of about 262 m (home-grid.md section 7).
-   - **Rail along the ring:** a walker at 1.4 m/s takes 3.6 minutes along a 300 m sector ring but
-     111 minutes along a 9.3 km ring (derived). So rings past about 1 km get rail along their
-     length, and the number of lines is judgement (`rail_every_m`). The rail is the superstructure's
-     transit line (mothership-superstructure.md, M2).
+   - **Trams along the ring** (home-grid.md 12.6; built 2026-12-22): a walker at 1.4 m/s takes 3.6
+     minutes along a 300 m sector ring but 111 minutes along a 9.3 km ring (derived). So rings of 1
+     km in radius and up have tram lines along their length on the underside's floor, one under
+     every third cross path, Main Street's first (`gen_rules.ron`'s `trams`; the part
+     `tram_lines`): 21 on the steel ship, 684 m apart. Each stops under the middle row pair and the
+     next, and every fourth pair outward, 10 stops a line, and a public stair stands over each of
+     the 210 (`RingGrid::stop_cells`): the stair is the last plot before the line's cross path, or
+     the one before it where a park or another shared cell stands there. The other shared cells do
+     not move for them; 8 of the ring's 218 stairs stay evenly spread. A ring whose blocks three does
+     not divide takes the largest number under three that does. The lines are the superstructure's
+     transit line (mothership-superstructure.md, M2). Not yet: the stops, the cars, the round line.
 5. **Lifts.**
    - **One per cell,** from the house down to the underside (home-grid.md section 4).
    - **Shared:** a helix ramp every so many blocks, and freight lifts at the landings sized for
@@ -633,10 +670,13 @@ cells across and along, never one size in code. Rung 2 below waits for the third
      - lights at night;
      - the greenhouses' glints;
      - the shade where things meet the ground;
-     - the far roof's gutters as faint lines (its ribs and mullions average into a veil of about 20%).
+     - the far roof's gutters as faint lines (its ribs average into a veil of about 20%).
      There is no haze: the 4.5 km between the two roofs is vacuum, so only 60 to 130 m of the path
-     is air (it passes more than 98%). The contrast is lost in the glass: four uncoated panes, 8
-     surfaces at 4% each, pass 72% a roof and 52% through both.
+     is air (it passes more than 98%). The contrast was lost in the glass: four uncoated panes, 8
+     surfaces at 4% each, pass 72% a roof and 52% through both. Since question 40 (master plan
+     1.21) every face is coated and three panes are bonded into one block, four surfaces passing
+     about 99% straight through, and the shader draws the glass passing less the more slantwise
+     it is seen (`ship_glass_pass`, the look's `surfaces` and `coated`).
    - **The technique for each distance**, as Epic's City Sample (2021) splits a city: geometry
      near, merged proxies in the middle, texture space far. Cluster geometry does not merge separate
      homes, and at a pixel a house it shimmers and wastes shading; octahedral impostors suit tall
@@ -706,10 +746,21 @@ cells across and along, never one size in code. Rung 2 below waits for the third
      would be about `split_px` pixels wide, never for a patch's size on screen
      (`PatchSurface::splits_by_angle`), and its empty patches do not count against the leaf
      budget, which counts draws (`PatchSurface::draws`); a fine patch draws and competes for the
-     budget like any other. A rib draws within about 230 m of the eye, a column within
+     budget like any other. What is missing is built before what is only coarse (2026-12-21): a
+     member patch has nothing standing in for it until it is built, while a finer patch of the glass
+     or the floor only sharpens what is already drawn, so the members are built first; and the empty
+     patches over them are never built or waited for. Before that the two were ranked together, half
+     of the 3,000 patches built ahead of the last arch were finer glass, and a picture 8 s after a
+     turn showed the deep arches ending in mid-air: 841 frames at 4 patches a frame, now 59
+     (`drums_the_roof_near_the_eye_is_drawn_within_seconds`). The far glass still sharpens last:
+     after a quarter turn on Main Street the far side's vaults show coarse blocks at 8 s, few at
+     20 s and none at 40 s (measured 2026-12-22 at 25 to 30 frames a second). Open: build patches
+     faster than the 2 ms a frame of one core. A rib draws within about 230 m of the eye, a column within
      about 1.1 km, a gutter within about 1.5 km. Past that the glass's own lines carry the roof's
-     frame: its panes are 0.5 m round by 2 m along (master plan 3.21.3's mullions and ribs), and the
-     ribs are centred on its lines every 2 m, so the drawn rib covers the painted one.
+     frame: its panes are 2 m between the ribs with no mullions (question 39), a thin seam every 3
+     m the other way, and the ribs are centred on its lines every 2 m, so the drawn rib covers the
+     painted one. A turned vault (`SurfaceShape::RoundVault`) measures along the axis first, so
+     the same look lays its bar lines along, under the turned ribs.
      - **Why dark (2026-12-20):** drawn white, the ribs 2 m apart merged into one bright sheet
        over each 194 m vault and hid the view out (the operator, with a night picture under the
        band roof: "Can we make the railings dark or something? While they're bright they make it
@@ -730,15 +781,26 @@ cells across and along, never one size in code. Rung 2 below waits for the third
        `ship_shell_members_draw_near_the_eye_inside_the_budget` (the floor's tree fills its budget
        without members, and the members' empty patches take none of it; under 400 patches of members
        drawn). The rig vantages `roof-floor-up` and
-       `roof-above-night` show them.
+       `roof-above-night` show them. Turned round the ring:
+       `ship_shell_turned_vaults_arch_along_the_axis_between_their_valleys`,
+       `ship_shell_turned_ribs_run_along_the_axis_on_their_glass`,
+       `ship_shell_turned_gutters_ring_the_ship_over_every_third_street` and the generator's
+       `ship_gen_the_steel_ships_vaults_run_round_the_ring` (the same roles both ways, the ribs'
+       metres within 0.1%, the roof the deep arches carry within 0.1%), and the plots'
+       `the_roofs_columns_stand_clear_of_every_drawn_homesteads_berth` (seen red with the columns
+       every 21 m: four berths under a column).
    - **Still to build:** the solver that sizes the sections from the loads (the roof's numbers are
      the master plan's figures today); the hoop ribs and stringers inside the hull, the spokes and
      the bearing (the spokes are bars round the axis, so listing "spokes" in `members` draws them,
      not yet checked by eye); the mullions as geometry for the last metres under the eye.
-   - **Waiting on the operator:** the master plan's question 29 (3.22.11) recommends turning the
-     band's vaults to run round the ring, 48 m across over each row pair. The roof is built to 3.21.3
-     today (vaults along the axis); on a yes, the vault's direction becomes the order's, and the ribs,
-     gutters and columns follow the vaults.
+   - **Built 2026-12-21 (question 40, master plan 1.21):** the vaults turned to run round the ring
+     by default, 222 m along the axis over every third street (not question 29's 48 m over each row
+     pair: 1.21 kept the 225 m span the ribs were sized for), the direction a field of the order's
+     roof (`runs`), both ways drawn from the same members; the Maps page's lineup changes it with
+     two buttons. The glass coated and laminated to four surfaces, drawn passing light by the angle
+     it is seen at.
+   - **Still to build:** the bow ring's glazed front wall and its promenade (1.21, decided); the
+     observatory dome on the bow mast's tip (1.21, decided, with the mast).
 5. **Hubs, the locomotive, hangars, reactors, radiators and the stern;** cars that couple and
    uncouple (3.17.5).
    - **Built 2026-12-19:** the hangars under the homes (section 3) and the discs as dry plates.

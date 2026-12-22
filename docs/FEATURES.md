@@ -3909,15 +3909,18 @@ You now live on master plan 1.14's steel ship: two counter-turning rings of S690
 in radius and 2,670 m long, turning once every 96 seconds for 1 g, 34,110 homes in all. A home's
 plot is 34 m along the ring's axis and 55 m round it (master plan 1.12), and a ring is as long as
 its whole row pairs (1.13), so no floor is left over at its ends. The rings carry no water (1.11,
-"bare rings"): their floors and soil shield the homes. The roof's vaults span a block, 225 m, on
-ribs and columns sized for it.
+"bare rings"): their floors and soil shield the homes. The roof's vaults run round the ring, each
+spanning 222 m along the ship between two valleys over every third street, on ribs and columns
+sized for its 225 m end vaults.
 - **The order** (data/ship/orders/steel_ship.ron): the floor's radius, two rings, the band roof,
   shield `Bare`, the hull steel. The world's ship is drums.ron's `world_ship`.
 - **Compare ships** (Maps): a third shield choice, "None on the rings", and the steel ship in the
   row.
 - **Figures:** the hull is 592 mm (4.65 t/m2), the generator and master plan 1.14 agreeing since
   2026-12-19, when material-rings.js began counting the air's push between the roof's ties and the
-  hull and the air's own weight, as the generator does.
+  hull and the air's own weight, as the generator does. Since question 39's roof (2 m panes on
+  round bars over deep arches, in the generator 2026-12-21) it is 722 mm (5.67 t/m2), carrying
+  55.6 kPa: the roof weighs 1.32 t a square metre of floor where 1.14 counts 0.3.
 - **The homestead fills its plot** (2026-12-19): the house and its lift at the plot's back, the
   greenhouses, the hens' run and the grass beside them, and a 34 x 34 m garden from the street,
   its gate where the front walk comes in; the home pod turned under the house. The plot has no roof
@@ -3940,16 +3943,27 @@ ribs and columns sized for it.
 - **A dark roof frame** (2026-12-20): the band roof's ribs, gutters, columns and the glass's frame
   lines are dark bronze (`looks.ron`'s `dark_bronze_steel`), as glasshouse frames are, so the
   view out through the roof is no longer hidden behind a bright sheet of ribs.
+- **The roof turned round the ring, on coated glass** (2026-12-21, master plan 1.21, questions 39
+  and 40): the vaults run round the ring, so from a plot the ribs run toward the ship's open ends
+  and the view along the ring passes between them; a gutter rings the ship over every third street,
+  the columns stand in those streets every 28.5 m round, clear of every home's car berth and gate
+  (`gen_rules.ron`'s `roof_column_clear_m`). The order's `runs` turns them back along the axis
+  (`Along(blocks_per_vault: 1)`), as do the Maps lineup's two buttons. Panes 2 m between round ribs
+  with no mullions; every glass face coated and three panes bonded into one block, so the glass
+  passes 86% of the view at 15 degrees up where four bare panes passed 11%, drawn by the angle it
+  is seen at (`looks.ron`'s `surfaces` and `coated`).
 - **The underside** (2026-12-19): a 55 m hangar under each pair of facing homes, round the ring
   (`gen_rules.ron`'s `stack.hangar_m`), 13 m tall (still a proposal), and between the hangars
-  19 m strips under the homes' backs for their lifts, pods and freight lanes.
+  19 m strips under the homes' backs for their lifts and pods. Since 2026-12-22 tram lines run along
+  the ring under every third cross path (21 on the steel ship, home-grid.md 12.6), and a public
+  stair cell stands over each of their 210 stops (`gen_rules.ron`'s `trams`, `at_tram_stops`).
 - **The disc at the stern** (2026-12-19, one disc since 2026-12-20): one still disc past the last
   ring, 4,682 m across and 30 m off it, the bow open (master plan 1.18: one disc a train, so one side
   of the ship always looks out at the stars, a planet or the Sun). Dry by master plan 1.16 (no
   shield water anywhere on the train): its steel frame alone, with no skirt and no collar
   (`tail: Disc` in the order; sizes in `gen_rules.ron`'s `discs`). The ship is 5,450 m long and
-  0.74 Gt. Raising `water_m` to 10 m gives the disc 3.22.5's water face, skirt and collar back
-  (5,460 m, 0.95 Gt). Compare ships has a "Tail" row: open or the disc.
+  0.89 Gt (0.74 until question 39's heavier roof, 2026-12-21). Raising `water_m` to 10 m gives the
+  disc 3.22.5's water face, skirt and collar back (5,460 m, 1.10 Gt). Compare ships has a "Tail" row: open or the disc.
 - **The colony orders removed** (2026-12-19): the 10,000, 100,000 and 1,000,000 colony modules'
   order files are gone; the row of every size (Z, F9) shows the sector car, Drum 1 train and the
   steel ship. The generator's tests build the three colony sizes in code, so the master plan's
@@ -3994,7 +4008,7 @@ ring on both sides, the glass roof's panes letting the sky and the sun through, 
   workshop (workbench, smelter, electronics bench, mushroom cabinet), its battery, CO2 scrubber,
   cistern, greywater recycler and composter, and its stores (the Barn). Your lift stands in it:
   call it from the landing beside the house, step in, Shift rides down 18 m in 18 seconds, Space
-  rides up. First Steps is walked to its end at home. The pod's roller door onto the freight lane
+  rides up. First Steps is walked to its end at home. The pod's roller door onto the underside
   stays shut until the underside can be walked; Maps shows the pods as Basement 1. No loops between
   the machines yet.
 - **The ship's places** (crates/humanity-ship/src/ring_plots.rs): twelve homestead plots on the
@@ -4029,9 +4043,9 @@ would shimmer, from the hull up close to a 15 km ring far off.
 - Design: docs/design/ship-generator.md section 6, "The materials look"
 
 ### The Band Roof's Ribs, Gutters and Columns: Ship Generator Rung 4 (2026-12-18)
-*Since 2026-12-19 the roof stands over the steel ship (its vaults span a block of four plots, 225 m,
-on ribs and columns sized for it), and since 2026-12-20 its frame is dark bronze; the entry "The Steel
-Ship Is Your Ship" has both.*
+*Since 2026-12-19 the roof stands over the steel ship, since 2026-12-20 its frame is dark bronze,
+and since 2026-12-21 its vaults run round the ring on coated glass; the entry "The Steel Ship Is
+Your Ship" has all three. Below is the roof as first built, its vaults along the axis.*
 Look up from the floor of the 1,000,000-home colony module, or fly over its roof, and the glass
 vaults stand on their frame at its real size: a white steel rib arching over every vault every 2 m
 along the axis, the panes hanging under them; a gutter beam along each valley 30 m up; and a column

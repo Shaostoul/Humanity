@@ -10,7 +10,12 @@
 //! split last frame stays split down to `keep_split` of that (hysteresis, so a patch at the line
 //! does not flicker); the leaves stop at a budget, worst error first; and a patch splits only once
 //! every child the camera can see is BUILT (restricted descent), so the drawn set never has a hole
-//! while builds catch up. The planet moves onto this module when its own work next comes round
+//! while builds catch up. A patch that draws nothing (`PatchSurface::draws`: a ship's coarse patch
+//! of roof members) leaves no hole when it splits and has nothing to build, so it waits for neither:
+//! the tree goes straight down to the patches that draw, and each draws as soon as it is built.
+//! And what is MISSING is built before what is only coarse (2026-12-21): a root, or a patch that
+//! draws under one that does not, has nothing standing in for it, while a finer patch of something
+//! drawn only sharpens it. The planet moves onto this module when its own work next comes round
 //! (written down in ship-geometry.md section 9, rung 1).
 //!
 //! A PATCH is a square of its root's unit square: `PatchKey { root, depth, path }`, two bits of the
@@ -120,9 +125,9 @@ pub struct SelectParams {
 /// What to draw and what to build.
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct Selection {
-    /// The patches to draw, every one built.
+    /// The patches to draw, every one built or with nothing to draw (`PatchSurface::draws`).
     pub draws: Vec<PatchKey>,
-    /// The patches to build next, the most wanted first.
+    /// The patches to build next: the missing ones, then the finer ones, each the most wanted first.
     pub requests: Vec<PatchKey>,
     /// The patches split this frame (next frame's hysteresis).
     pub split: HashSet<PatchKey>,
@@ -170,7 +175,8 @@ impl Ord for Ranked {
 
 /// Choose this frame's patches of `s` for a camera at `cam` (the surface's frame). `visible` says
 /// whether a bounding sphere can be seen (the view frustum, a cutaway); `was_split` is last frame's
-/// `Selection::split`; `is_built` says whether a patch's mesh is ready to draw.
+/// `Selection::split`; `is_built` says whether a patch's mesh is ready to draw (not asked of a patch
+/// that draws nothing: it needs none).
 pub fn select(
     s: &dyn PatchSurface,
     cam: DVec3,
@@ -179,9 +185,12 @@ pub fn select(
     is_built: &dyn Fn(&PatchKey) -> bool,
     p: &SelectParams,
 ) -> Selection {
+    let ready = |k: &PatchKey| !s.draws(k) || is_built(k);
     let mut sel = Selection::default();
     let mut heap = BinaryHeap::new();
-    let mut wanted: Vec<Ranked> = Vec::new();
+    // What to build: true for a patch with nothing drawn in its place (missing), which goes before
+    // every finer patch of something already drawn, whatever each is wanted by.
+    let mut wanted: Vec<(bool, Ranked)> = Vec::new();
     for root in 0..s.root_count() {
         let key = PatchKey::root(root);
         let (c, r) = s.bound(&key);
@@ -189,9 +198,9 @@ pub fn select(
             sel.culled += 1;
             continue;
         }
-        if !is_built(&key) {
+        if !ready(&key) {
             // A root is asked for first of all: nothing of its square can be drawn without it.
-            wanted.push(Ranked(f64::INFINITY, key));
+            wanted.push((true, Ranked(f64::INFINITY, key)));
             continue;
         }
         heap.push(Ranked(want(s, &key, cam, p), key));
@@ -216,18 +225,24 @@ pub fn select(
             let after = leaves + seen.iter().map(|(k, ..)| draws(k)).sum::<usize>() - draws(&key);
             if after > p.max_leaves {
                 // Over the budget: drawn as it is.
-            } else if seen.iter().all(|(k, ..)| is_built(k)) {
+            } else if draws(&key) == 0 || seen.iter().all(|(k, ..)| ready(k)) {
                 split = true;
                 sel.split.insert(key);
                 sel.culled += 4 - seen.len();
                 leaves = after;
                 for (k, ..) in seen {
-                    heap.push(Ranked(want(s, k, cam, p), *k));
+                    if ready(k) {
+                        heap.push(Ranked(want(s, k, cam, p), *k));
+                    } else {
+                        // Under a patch that draws nothing: missing, its place in the budget kept,
+                        // and its brothers drawn without it.
+                        wanted.push((true, Ranked(w, *k)));
+                    }
                 }
             } else {
                 for (k, ..) in seen {
-                    if !is_built(k) {
-                        wanted.push(Ranked(w, *k));
+                    if !ready(k) {
+                        wanted.push((false, Ranked(w, *k)));
                     }
                 }
             }
@@ -237,7 +252,7 @@ pub fn select(
         }
     }
     wanted.sort_by(|a, b| b.cmp(a));
-    sel.requests = wanted.into_iter().take(p.max_requests).map(|r| r.1).collect();
+    sel.requests = wanted.into_iter().take(p.max_requests).map(|(_, r)| r.1).collect();
     sel
 }
 
@@ -498,6 +513,56 @@ mod tests {
         let sel = select(&Flat, DVec3::new(10.0, 2.0, 10.0), &|_, _| true, &HashSet::new(), &none, &params());
         assert!(sel.draws.is_empty());
         assert_eq!(sel.requests, vec![PatchKey::root(0)]);
+    }
+
+    /// A patch that draws nothing waits for nothing (2026-12-21): with nothing at all built, the tree
+    /// goes straight down through the coarse patches of members and asks for the fine ones under the
+    /// eye in one frame; and a fine one is drawn as soon as it is built, its brothers still waiting.
+    #[test]
+    fn surface_patches_that_draw_nothing_wait_for_nothing() {
+        let eye = DVec3::new(10.0, 10.0, 10.0);
+        let none = |_: &PatchKey| false;
+        let sel = select(&Members, eye, &|_, _| true, &HashSet::new(), &none, &params());
+        assert!(!sel.requests.is_empty() && sel.requests.iter().all(|k| Members.draws(k)), "only patches that draw are asked for: {:?}", sel.requests);
+        assert!(sel.draws.iter().all(|k| !Members.draws(k)), "nothing unbuilt is drawn");
+        let first = sel.requests[0];
+        let one = |k: &PatchKey| *k == first;
+        let sel = select(&Members, eye, &|_, _| true, &HashSet::new(), &one, &params());
+        assert_eq!(sel.draws.iter().filter(|k| Members.draws(k)).collect::<Vec<_>>(), vec![&first], "drawn once built, whatever its brothers wait for");
+    }
+
+    /// The flat square (root 0) with the members standing on it (root 1).
+    struct Both;
+    impl PatchSurface for Both {
+        fn root_count(&self) -> u32 {
+            2
+        }
+        fn bound(&self, key: &PatchKey) -> (DVec3, f64) {
+            Flat.bound(key)
+        }
+        fn error_m(&self, key: &PatchKey) -> f64 {
+            if key.root == 0 { Flat.error_m(key) } else { Members.error_m(key) }
+        }
+        fn splits_by_angle(&self, key: &PatchKey) -> bool {
+            key.root == 0
+        }
+        fn draws(&self, key: &PatchKey) -> bool {
+            key.root == 0 || Members.draws(key)
+        }
+    }
+
+    /// What is missing is built before what is only coarse (2026-12-21): the square is drawn, and wants
+    /// its children far more than any member patch is wanted (its error is a hundred metres to their
+    /// one), yet the members are asked for first: nothing of them is drawn until they are built.
+    #[test]
+    fn surface_patches_build_what_is_missing_before_what_is_coarse() {
+        let square = |k: &PatchKey| *k == PatchKey::root(0);
+        // Room for every request, so the list holds both kinds.
+        let p = SelectParams { max_requests: 4000, ..params() };
+        let sel = select(&Both, DVec3::new(10.0, 10.0, 10.0), &|_, _| true, &HashSet::new(), &square, &p);
+        let members = sel.requests.iter().filter(|k| k.root == 1).count();
+        assert!(members > 0 && members < sel.requests.len(), "both are asked for: {:?}", sel.requests);
+        assert!(sel.requests[..members].iter().all(|k| k.root == 1), "the {members} members come first: {:?}", sel.requests);
     }
 
     /// The leaf budget holds, and a patch the camera cannot see is neither drawn nor split.
