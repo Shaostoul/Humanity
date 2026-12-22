@@ -1693,8 +1693,8 @@
     },
     {
       "id": "roof-floor-up",
-      "desc": "Standing on the grass of the steel ship's first ring, 40 m fore of the home's row, under the crown of the vault over the first block (114 m round from the spine, the grass 2.1 m above the home's floor there), looking along the vault (+x) and up at 57 degrees, at 12:00 station time, in the materials look.",
-      "expect": "The glass vault overhead: steel ribs arching across it every 2 m, receding along the vault toward its far end and fading into the glass's own lines past a few hundred metres; on either side the gutters running along the vault's edges 30 m up, each on its columns every 21 m; the sky and the far side of the ring through the panes.",
+      "desc": "Standing on the grass of the steel ship's first ring, 40 m fore of the home's row, 114 m round from the spine (the grass 2.1 m above the home's floor there), 37 m aft of the valley over a street, looking aft across the vault (+x) and up at 57 degrees, at 12:00 station time, in the materials look.",
+      "expect": "The glass vault overhead, running round the ring since 2026-12-21: steel ribs every 2 m going up from the street's gutter behind the eye over the crown and down to the next gutter, 222 m aft, 30 m up on its columns; the ribs fading into the glass's own lines past a few hundred metres; the sky and the far side of the ring through the panes.",
       "_why": "The orchestrator relaying the operator, 2026-12-18 (\"I think the rotation of the glass is wrong? It seems like we have a ton of rows of glass stretching horizontally from the ring instead of vertically. What's the proper look supposed to be?\"): build the roof's members so the roof reads as master plan 3.21.3 describes it from the floor and from above, with a vantage at floor level looking up through a vault and one from his angle. The members: ship_gen::shell's MEMBERS, data/ship/drums.ron's members.",
       "regressions": [
         "the roof's ribs arch over the vault",
@@ -1716,10 +1716,11 @@
     {
       "id": "far-side-up",
       "desc": "Standing on the grass of the steel ship's first ring under the crown of the vault over the first block (the roof-floor-up spot), looking straight up through the vault at the ring's far side 4.6 km overhead, at 12:00 station time, in the materials look (ship generator rung 3, the far side overhead).",
-      "expect": "Through the near vault's ribs and panes, the far side of the ring 4.6 km overhead lit by the ship's own light, the sunline, like the floor underfoot: its grass and soil, the far roof's gutters as faint lines along the ring, crisp with no haze. Since rung 3a (2026-12-19) it is lit; the homes on it, every plot round the ring as a small green garden with a pale house-and-greenhouse strip, come with rung 3b. Not yet (rung 3e): the near roof's frame lines still alias into bands across the view (moire).",
+      "expect": "Through the near vault's ribs and panes, the far side of the ring 4.6 km overhead lit by the ship's own light, the sunline, like the floor underfoot: every plot round the ring a small green garden with a pale house-and-greenhouse strip, neighbours differing in tone, thin streets between them (rung 3b, 2026-12-22, data/ship/drums.ron's far_plots), the far roof's gutters as faint lines round the ring every 222 m, crisp with no haze. Not yet (rung 3e): the near roof's frame lines may still alias into bands across the view (moire).",
       "_why": "The operator, 2026-12-19: \"Start rung 3 here\" (docs/design/ship-generator.md section 9, rung 3: the far side overhead). The fidelity check that day found the far side drawn black: the deck was lit by the real Sun's one direction, through the hull, and the far floor faces away from it. Rung 3a lights every ring's floor from its axis (data/ship/sunline.ron, engine/zone_view.rs ring_light, 80-fragment-shared.wgsl key_light_dir).",
       "regressions": [
         "the far side is lit, never black",
+        "the far side is bare grass with no homes",
         "panics=0"
       ],
       "camera": {
@@ -1735,9 +1736,30 @@
       "settle_s": 15
     },
     {
+      "id": "front-promenade",
+      "desc": "Standing on the promenade at the bow end of the steel ship's first ring, on Main Street's line, looking round along the glass front wall (-z) and a little up, at 12:00 station time, in the materials look (master plan 1.21, question 40).",
+      "expect": "The glass front wall on the left, 30 m tall from the paved street to the roof's edge and bowed outward, its bars going straight up every 2 m, the sky through it; the paving round the ring ahead, rising with the floor; the first row of plots on the right, their homes and gardens shown on the ground.",
+      "_why": "Question 40 of the mothership master plan (1.21), taken in the orchestrator's queue 2026-12-21: the first ring's wall facing the ship's open bow is glass, with a promenade behind it, the ring's one view of the planet or star the ship faces. Ship_gen::parts' front_glass, front_bars and promenade; data/ship/gen_rules.ron's front_ fields.",
+      "regressions": [
+        "the front wall is glass from the paving to the roof's edge",
+        "panics=0"
+      ],
+      "camera": {
+        "station": "home",
+        "pose": "-1187,1.8,-4,0,0.1",
+        "time": 20.15
+      },
+      "showcase": {
+        "zone_view": "ship",
+        "zone_look": "materials",
+        "fov": "75"
+      },
+      "settle_s": 20
+    },
+    {
       "id": "roof-above-night",
       "desc": "The operator's angle of 2026-12-18: flying 54 m over the roof's crown above the home's row, 60 m fore of the home, looking along the axis (+x) and down at 20 degrees, at 00:00 station time, in the materials look.",
-      "expect": "The roof seen from above at night: the gutters as long lines running along the axis every 228 m round, the vaults' glass between them, the ribs crossing each vault every 2 m near the eye and the glass's lines beyond; the homes' row below through the panes; the ring curving up on both sides and space past the band's far end.",
+      "expect": "The roof seen from above at night: the gutters as long lines running round the ring every 222 m along it, the vaults' glass between them, the ribs arching along the ship from one gutter to the next every 2 m near the eye and the glass's lines beyond; the homes' row below through the panes; the ring curving up on both sides and space past the band's far end.",
       "_why": "The orchestrator relaying the operator, 2026-12-18 (\"I think the rotation of the glass is wrong? It seems like we have a ton of rows of glass stretching horizontally from the ring instead of vertically. What's the proper look supposed to be?\"): build the roof's members so the roof reads as master plan 3.21.3 describes it from the floor and from above, with a vantage at floor level looking up through a vault and one from his angle. The members: ship_gen::shell's MEMBERS, data/ship/drums.ron's members.",
       "regressions": [
         "the roof's ribs arch over the vault",

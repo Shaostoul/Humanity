@@ -12,7 +12,7 @@
 
 (
     // =========================================================================
-    // WHAT WORK IS WORTH (BUG-631)
+    // WHAT WORK IS WORTH (BUG-633)
     // =========================================================================
     // What the trading post counts a second of a recipe's making time as, in
     // credits, when it works out what a thing costs to make. data/trade_goods.ron
@@ -334,7 +334,7 @@
     // divided by the multiple (crates/humanity-systems/src/economy/parts.rs). Paid on the
     // whole price, a masterwork made from bought parts sold back for more than
     // the parts cost, an endless money loop. Other players' prices are free.
-    // "Cost" is the materials AND THE WORK (BUG-631): see making_pays_per_second.
+    // "Cost" is the materials AND THE WORK (BUG-633): see making_pays_per_second.
 
     quality_levels: [
         (

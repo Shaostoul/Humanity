@@ -132,7 +132,7 @@ pub(crate) fn pump(state: &mut EngineState, dt: f32) {
                         humanity_core::debug::push_debug(format!(
                             "Voice: CONNECTED with {}", short(&peer)
                         ));
-                        state.gui_state.calls.voice_connected_peers.insert(peer);
+                        crate::engine::voice_roster::on_connected(&mut state.gui_state, &peer, std::time::Instant::now());
                     }
                     crate::net::webrtc::WebrtcEvent::VoiceFrame { peer, seq, rtp_time, opus } => {
                         // Phase D: inbound Opus from a voice peer -> the voice

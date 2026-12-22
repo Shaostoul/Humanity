@@ -218,16 +218,16 @@ type, emissive or per-type data, `params2` = per-type data), vertex and fragment
 | 6, 7 | depth texture, comparison sampler | the far sun shadow map; each material has a second group 3 with a dummy depth here, for the shadow pass that writes that map (`AlbedoBindGroup`) |
 | 8 | uniform `ShadowUniforms` | the sun shadow matrix and frame parameters |
 | 9, 10 | 2D array texture, sampler | the ground material layers |
-| 11, 12 | textures | atmosphere transmittance and multiple-scattering tables: in the layout and every group, but **no megashader WGSL declares them** |
+| 11 | 2D array texture | the ring floor's far homes seen from above (`renderer/plot_pictures.rs`); every other material binds the ground array there, unread |
 | 13 | texture | the sky-view table |
 | 14 | texture | the tree card atlas (the cloud profile atlas for the cloud shell) |
 | 15 | texture (non-filterable, vertex and fragment) | the FFT ocean tile |
 
 What the fragment stage's layout uses against the limits the world's device asks for
 (`wgpu::Limits::default()`, `gpu_choice.rs` `Tier::Standard`):
-**15 of 16 sampled textures** (4 in group 0, 11 in group 3, counting 11 and 12), 7 of 16 samplers, 6
-of 8 storage buffers, 4 of 12 uniform buffers. A new texture binding therefore has one slot left,
-two if the unused 11 and 12 were removed.
+**14 of 16 sampled textures** (4 in group 0, 10 in group 3; binding 12 left the layout
+2026-12-22), 7 of 16 samplers, 6 of 8 storage buffers, 4 of 12 uniform buffers. A new texture
+binding therefore has two slots left; past them the next step is a texture binding array.
 
 Every `create_bind_group` built from a layout must carry every binding of it: group 3 has several
 creation sites, one of them built lazily when a textured material first loads
@@ -390,9 +390,10 @@ Windows asks only for DirectX 12; other systems try Vulkan or Metal, then OpenGL
 
 ## 6. Limits and known gaps
 
-- **One sampled-texture slot left** in the fragment layout (15 of 16), and two of the 15 (group 3
-  bindings 11 and 12) are bound but read by no megashader code.
-  [docs/ai/renderer.md](../ai/renderer.md) still says 14 of 16, after the roadmap's count.
+- **Two sampled-texture slots left** in the fragment layout (14 of 16, checked against the code
+  2026-12-22): group 3 binding 11 is the ring floor's far homes
+  ([ship-generator.md](ship-generator.md) rung 3b), and binding 12 is gone. The two held the
+  atmosphere's tables, which no megashader code read.
 - **The classifier test pins types 0 to 24 only** (`EXPECTED_CLASS_BY_TYPE`, "types 0..=24 are the
   shipped type space"); types 25 to 27 ship and fall to Surface by default, untested by that table.
 - **Hot reload misses the skinned pipelines,** and an edit made before a start is ignored without
@@ -413,8 +414,7 @@ and 12); [hdr-scene-target.md](hdr-scene-target.md) increment 5 moves the tone c
 `frag_tail`. [procedural-plants.md](procedural-plants.md) is a design for crop visuals, unbuilt.
 
 Suggestions (mine, not plans): delete the 36 unused files and the unused `ShaderLoader` methods
-(KISS), with a lint that every file under `assets/shaders/` is named by a `.rs` file; remove group 3
-bindings 11 and 12 if nothing will read them, freeing two texture slots; extend
+(KISS), with a lint that every file under `assets/shaders/` is named by a `.rs` file; extend
 `EXPECTED_CLASS_BY_TYPE` to 27.
 
 ## 8. Where to look

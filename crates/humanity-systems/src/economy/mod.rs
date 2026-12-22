@@ -44,7 +44,7 @@ pub struct TradeGood {
 pub struct TradeGoodsRegistry {
     pub goods: HashMap<String, TradeGood>,
     /// What each good some recipe makes from goods the post sells costs to make:
-    /// its parts bought there, and the work (BUG-146, BUG-631,
+    /// its parts bought there, and the work (BUG-146, BUG-633,
     /// `parts::parts_prices`). It caps what a better grade fetches
     /// (`vendor_buy_price_graded`). Empty until `with_parts_prices` fills it,
     /// as `engine::registries` does at load; empty, every grade is paid its
@@ -72,7 +72,7 @@ impl TradeGoodsRegistry {
     /// into the game when it is missing), read here because the loader reaches
     /// the trade goods before the fluid table. What the work is worth, and which
     /// stations a machine runs with nobody there, are read the same way
-    /// (`parts::Work`, BUG-631).
+    /// (`parts::Work`, BUG-633).
     pub fn with_parts_prices(
         self,
         items: &crate::inventory::ItemRegistry,
@@ -123,7 +123,7 @@ impl TradeGoodsRegistry {
     /// craft grade `quality` (0 = ungraded), by `parts::graded_pay`: the
     /// standard price for ungraded and standard goods, a lower grade's multiple
     /// of it below standard, the grade's multiple above, and never more than
-    /// it costs to make, the work included (BUG-146, BUG-631). None when the vendor does not trade `id`, or
+    /// it costs to make, the work included (BUG-146, BUG-633). None when the vendor does not trade `id`, or
     /// does not buy that grade at all (defective). `levels` None: everything is
     /// ungraded.
     pub fn vendor_buy_price_graded(
@@ -516,7 +516,7 @@ mod tests {
         crate::crafting::RecipeRegistry::from_csv(&std::fs::read(path).unwrap()).unwrap()
     }
 
-    /// What the work of making a thing is worth, as the shipped data has it (BUG-631).
+    /// What the work of making a thing is worth, as the shipped data has it (BUG-633).
     fn shipped_work(recipes: &crate::crafting::RecipeRegistry) -> parts::Work {
         parts::Work::load(&std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data"), recipes)
     }
@@ -662,7 +662,7 @@ mod tests {
         let mut checked = 0;
         let mut loops = Vec::new();
         for r in &book {
-            // The work of a recipe no machine makes is paid for, and nothing more (BUG-631).
+            // The work of a recipe no machine makes is paid for, and nothing more (BUG-633).
             let Some(cost) = inputs_cost(r, &cheapest).map(|c| c + work.least(r)) else { continue };
             checked += 1;
             let sells = r.outputs.iter().filter_map(|(id, q)| goods.pay(id, *q, 0, None)).sum::<i64>() as f64;

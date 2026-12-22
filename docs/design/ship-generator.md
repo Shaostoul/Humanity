@@ -96,7 +96,8 @@ An order is a few lines. The steel ship, the world ship (comments shortened):
     size: Radius(2286.0),            // or HomesPerRing(n): the generator finds the smallest radius
     rings_per_car: 2,                // rings come in pairs that spin opposite ways (3.17.2)
     cars: 1,                         // pairs in a train (Drum 1 is 3)
-    shape: Band(roof: Vaults(runs: Round(streets_per_vault: 3), rise_m: 36.0, spring_m: 30.0)),  // or Drum
+    // or Drum; front: what faces the open bow, Glazed or Steel (master plan 1.21)
+    shape: Band(roof: Vaults(runs: Round(streets_per_vault: 3), rise_m: 36.0, spring_m: 30.0), front: Glazed),
     gravity_g: 1.0,
     shield: Bare,                    // or OnRing, or StillShell (master plan questions 18 and 31)
     hull_material: "steel_s690ql",   // an id in gen_rules.ron's hull_materials
@@ -135,7 +136,7 @@ the disc's own pass), and there is no skirt and no collar: the bow and the 80 m 
 rings are open. The disc is where the yard, the docks, the drive, the jump core, the hub and the
 still homes are to stand (1.18), and none of that is designed in the generator yet, so the frame is
 a plain plate until the disc's own pass (section 9, rung 5). It is no air closure, since each ring's
-own edge walls hold its air. The ship is 5,450 m long and 0.89 Gt: the hull 455 Mt, the floor and
+own edge walls hold its air. The ship is 5,455 m long and 0.89 Gt: the hull 455 Mt, the floor and
 soil 305, the roof 101, the disc's frame 26 and the air 5 (measured 2026-12-21). Question 39's
 roof, 2 m panes on round bars over deep arches, weighs 1,240 kg a square metre of roof, 1.32 t a
 square metre of floor where the judgement before it was 0.3, and the hull carries what the roof
@@ -145,7 +146,7 @@ panes at 0.79 to 0.84 Gt counting the thicker glass alone (`rib-view.js`); the g
 the bars and the deep arches as well. Every size is a value in `gen_rules.ron`'s `discs`. Raising `water_m` to 3.22.5's
 10 m gives the disc its water back: a water face outward (`disc_water`), a skirt of water 120 m back
 from the disc over the last ring and a 120 m collar over the gap between the rings, both 45 to 55 m
-past the floor; then the ship is 5,460 m long, the disc, skirt and collar 233 Mt and the whole ship
+past the floor; then the ship is 5,465 m long, the disc, skirt and collar 233 Mt and the whole ship
 1.10 Gt. The Compare ships form's "Head" row picks none or a locomotive, its "Tail" row none or the
 disc. Planned with the disc's design (1.19, the fleet design's): a light still mast on the spine's
 bow end for the collector's turning mirror and the jump field's second pole.
@@ -272,13 +273,32 @@ the structural solver or the operator to correct).
      the one before it where a park or another shared cell stands there. The other shared cells do
      not move for them; 8 of the ring's 218 stairs stay evenly spread. A ring whose blocks three does
      not divide takes the largest number under three that does. The lines are the superstructure's
-     transit line (mothership-superstructure.md, M2). Not yet: the stops, the cars, the round line.
+     transit line (mothership-superstructure.md, M2). Not yet: the stops and the cars.
+   - **The underside's other ways** (home-grid.md 12.5 to 12.9; built 2026-12-22 as parts of the plan,
+     `gen_rules.ron`'s `underside_ways`), on the rings that have trams:
+     - a 3-hour **fire wall** round the ring along both edges of every hangar hall, so each hall and
+       each strip of pods is a compartment of its own: 72 walls a ring on the steel ship
+       (`fire_walls`);
+     - the **round tram line** in a 14 m strip along the fore edge of the middle hall, under Street
+       19 (`round_line`), which leaves 41 m of that hall;
+     - a **road** through every hall along its edge, 7.3 m wide, 37 a ring (`hall_roads`), its limit
+       25 km/h, where the spin makes a driver 9.5% heavier one way and 9% lighter the other;
+     - a one-way **lane** with a footway under each cross path that has no tram, 42 a ring, 21
+       running aft and 21 fore, turn about (`axis_lanes`, `RingGrid::axis_lanes`), 40 km/h.
+     They show on the Maps page's ship lineup. They are not drawn in the world, since nobody can
+     stand on the underside outside their own pod yet; when that opens they are drawn as members
+     (`drums.ron`'s `members`) and the walls get their doors and shutters (home-grid.md 12.5).
 5. **Lifts.**
    - **One per cell,** from the house down to the underside (home-grid.md section 4).
    - **Shared:** a helix ramp every so many blocks, and freight lifts at the landings sized for
      16 x 10 x 7.8 m, 250 t loads (home-grid.md sections 7 and 8).
    - **Spoke lifts** in each end cap, from the floor to the axis: four a cap at Drum 1
      (ship-geometry.md section 4). The count is judgement, scaled with the cap's size.
+   - **Edge wall lifts** (home-grid.md 12.7; built 2026-12-22, `edge_wall_lifts`): on a ring with a
+     glass roof the lifts to the axis start at the edge wall's top, so at the end where the ring
+     meets its hub a shaft 3 m square climbs the wall's inside from the underside to the foot of
+     each, beside it: 18 a ring on the steel ship, in the end street, which keeps 2.4 m to pass.
+     Not yet drawn in the world, as the lifts to the axis are not.
    - **Spoke length:** 250 m at Drum 1 and 7.77 km at the 1,000,000 module (derived). The car's
      speed is data, and the ride time follows from it.
 6. **Hubs.** The still part between the two rings of a pair: 60 m across and 40 m long at the
@@ -484,6 +504,9 @@ kilometres away, the 1,000,000 module from thousands, and single homes from a fe
   - **Video memory:** up to about 120 MB kept (three budgets' worth) and about 40 MB in view.
   - **CPU:** up to `build_ms` (2 ms) a frame while building, then the selection alone.
   - **Measured:** at the vantages in rung 1.
+- **The world ship round the home (rung 3), measured 2026-12-22** on the RTX 4070 at 2560 x 1387,
+  the whole frame's graphics time: 17.8 ms across the ring, 18.6 down the street, 16.5 toward the bow, 14.2 from 60 m above the home and 11.1 straight up, about 4.6 of it Earth's clouds, which nothing aboard shows. The ship's surfaces themselves
+  (triangles and flat colour) take 1 to 5 ms of it, their patterns about 1, and their light the rest.
 - **Memory:** a plan is kilobytes. The far field of a 15 km ring is ship-geometry's rung 6.
 - **Network:** none. Orders are local data files. A server's generated ship will send its order,
   a few hundred bytes, never its triangles.
@@ -712,25 +735,55 @@ cells across and along, never one size in code. Rung 2 below waits for the third
        hubs' pass, rung 5); the ring's own bounce as its ambient (a lit ring lights itself, the far
        side its sky); the crop light over the gardens brighter than over the paths (master plan
        3.18.1, case A).
-   - **3b, the far floor:** every plot past the drawn neighbours drawn from a top-down bake of its
-     design, read by the cells' floor in the ship look's shader through a lookup a plot (its
-     design, mirrored or not, a variation seed, a version). The bake is one array texture a design,
-     512 x 512 a layer: colour with cover, normal with height, roughness with shade, and light. It
-     is mipmapped with the roughness widened as it averages (Toksvig), so the glints add up, and
-     baked in memory each run by `billboard_bake.rs`'s rig over a few frames, obeying the reuse
-     switch. Texture-space far detail is how virtual texturing draws distant ground (Chen, "Adaptive
-     Virtual Texture Rendering in Far Cry 4", GDC 2015). It needs the binding the megashader has left
-     (15 of 16 sampled textures) and one storage buffer (6 of 8); about 0.15 ms and 6 MB a design.
+   - **3b, the far floor. Built 2026-12-22.** Every cell of the ring but the dozen drawn as
+     themselves shows its home and garden from straight above, on the floor it stands on. Texture-space
+     far detail is how virtual texturing draws distant ground (Chen, "Adaptive Virtual Texture
+     Rendering in Far Cry 4", GDC 2015).
+     - **What each cell shows** (`humanity_ship::plot_floor`): a home cell a homestead with one of its
+       recipe's gardens (`data/homes/variety/`), dealt by the same rule as the drawn plots; a park or
+       commons its own design; the cells of the ways, bare grass. The odd rows are the same designs
+       turned over along the axis, so every home has its street, and each cell is a little lighter,
+       darker, warmer or cooler than the next (within 12%).
+     - **The pictures** (`humanity_ship::plot_bake`): each garden on its design drawn once, straight
+       down, by a worker thread from the same parts a near plot is drawn from (the shell with its
+       glass, the ground, the beds, every plant). Three layers of 512 x 512 texels, 7 cm along and 11
+       round: colour with the share of sky each spot sees, normal with roughness, and the light of the
+       garden's own lamps (3d). The smaller
+       copies widen the roughness by what the averaged normals lose (Toksvig), so a thousand far
+       glass roofs glint as they should.
+     - **How the shader finds them** (`ship_homes`, 90-fragment-main.wgsl): the floor's look is
+       `homes_from_above`, pattern `Homes`: grass and soil, and over it the pictures, faded in from
+       60 to 120 m from the eye (`drums.ron`'s `far_plots`), since a flat picture underfoot would read
+       as a carpet. The table, one texel a cell, rides the floor material's own albedo slot, which
+       the ship look never read, so no storage buffer was needed; the pictures ride group 3 binding
+       11. That floor's texture coordinates are its metres whole (`ShellSurface::whole_uv`), where
+       every other surface's wrap each 3 km.
+     - **The bindings:** 11 and 12 held the atmosphere's two tables, which no shader of that layout
+       read; 11 is the pictures' now and 12 is gone, so the megashader uses 14 of its 16 sampled
+       textures. When one more is ever needed than there is room for, the next step is texture
+       binding arrays (one binding, many textures), not another slot.
+     - **Reuse:** the pictures are baked in memory each run and never kept on disk; baked again when a
+       file they come from changes, and every ten seconds or so with reuse switched off.
+     - **Not yet:** the shared places' halls and yards on the other rows (the first rows' stand as
+       themselves); the second ring's homes are dealt too, though nobody lives there yet.
    - **3c, the middle band:** one proxy a design, about 60 triangles a plot (the master plan's
      roof-and-canopy mesh), instanced through `shadow_gpu.rs`'s compute cull and one
      `multi_draw_indexed_indirect_count`, coloured from 3b's bake: about 0.25 ms for the 3,000 or
      so plots in that band.
-   - **3d, lights and variety:** windows, greenhouse and street lights in the bake's light layer at
-     night; each plot's own tone; the mirrored design for the odd rows.
+   - **3d, lights and variety.** Each plot's own tone and the design turned over for the odd rows came
+     with 3b. **The homes' own lamps, built 2026-12-22:** each garden's picture carries the light of
+     the lamps its design places, by the falloff and colours the near homes' lamps are drawn with
+     (`data/lighting/light_types.ron`), kept off by walls and dimmed by the glass over them: the pools
+     on the grass by the gate, the walk and the seat, and the glow through the four greenhouses' roofs
+     (`plot_bake`'s `light`, a third layer: 4.2 MB a garden in all). They burn day and night, as the
+     near ones do. Not yet: light spilling through the houses' windows, and street lights, which the
+     near streets do not have either.
    - **3e, the glass and the lines:** the near roof's panes reflecting the lit town (28% of it), a
-     mirror at night; the ship look's lines faded to their average cover once closer together than
-     about 2 pixels (`|dx| + |dy|`, not each axis alone), so the near mullions and the far plot grid
-     stop beating against each other (the moiré seen in `roof-floor-up`).
+     mirror at night. The ship look's lines fade to their average as they close from about 3 pixels
+     apart to 2 (built 2026-12-22, `ship_line` and its twin `ship_looks::line_share`; a pixel is
+     measured by `|dx| + |dy|`, not each axis alone): a box filter one pixel wide still let 27 to 40%
+     of the grid's contrast through there, and that beat against the pixels as bands (the moiré seen
+     in `roof-floor-up`).
    - **Acceptance:** `far-side-up` shows every plot round the ring, about 7 x 11 pixels each, a
      green garden with a pale strip of house and greenhouses, thin streets, neighbouring plots
      differing in tone, faint gutter lines; crisp, never black, no moiré, no visible tiling; window
@@ -754,9 +807,12 @@ cells across and along, never one size in code. Rung 2 below waits for the third
      turn showed the deep arches ending in mid-air: 841 frames at 4 patches a frame, now 59
      (`drums_the_roof_near_the_eye_is_drawn_within_seconds`). The far glass still sharpens last:
      after a quarter turn on Main Street the far side's vaults show coarse blocks at 8 s, few at
-     20 s and none at 40 s (measured 2026-12-22 at 25 to 30 frames a second). Open: build patches
-     faster than the 2 ms a frame of one core. A rib draws within about 230 m of the eye, a column within
-     about 1.1 km, a gutter within about 1.5 km. Past that the glass's own lines carry the roof's
+     20 s and none at 40 s (measured 2026-12-22 at 25 to 30 frames a second). Since then each patch
+     is measured once and kept (BUG-630), so choosing takes 1.7 ms a frame where it took 8.6 (one
+     optimised run off the game, a still camera at the home). The 2 ms a frame allowed for building
+     started before the choosing, which used it up, so one patch was built a frame; the clock now
+     starts at the first build, and the far side is settled 1 to 2 s after the same turn (measured
+     in the game 2026-12-22 at three spots, at 24 to 30 frames a second). A rib draws within about 230 m of the eye, a column within about 1.1 km, a gutter within about 1.5 km. Past that the glass's own lines carry the roof's
      frame: its panes are 2 m between the ribs with no mullions (question 39), a thin seam every 3
      m the other way, and the ribs are centred on its lines every 2 m, so the drawn rib covers the
      painted one. A turned vault (`SurfaceShape::RoundVault`) measures along the axis first, so
@@ -799,8 +855,31 @@ cells across and along, never one size in code. Rung 2 below waits for the third
      roof (`runs`), both ways drawn from the same members; the Maps page's lineup changes it with
      two buttons. The glass coated and laminated to four surfaces, drawn passing light by the angle
      it is seen at.
-   - **Still to build:** the bow ring's glazed front wall and its promenade (1.21, decided); the
-     observatory dome on the bow mast's tip (1.21, decided, with the mast).
+   - **Built 2026-12-22 (question 40, master plan 1.21): the glass front wall and its promenade.**
+     An order's `front: Glazed` makes the first ring's fore edge wall glass from the grass to the
+     wall's top, steel below. The Maps page's lineup changes it with two buttons.
+     - **Bowed out, not flat:** a flat glass wall 30 m tall would need girders metres deep against
+       the air. Bowed 4.5 m (`gen_rules.ron`'s `front_bow_of_height`, 0.15, the research's 10 m
+       over 66 m), its upright round bars, one every 2 m, are pulled evenly along their length as
+       the roof's ribs are. `sizing::front_wall` makes each as thick as that pull needs: 15 cm.
+     - **What stands with it:** a beam round its top, which the end vault springs from, on a row of
+       columns where the roof's columns stand round; and the end street paved from the glass to
+       the first homes' plots (the part `promenade`). The ring starts 4.71 m farther aft, so
+       the ship still starts at 0.
+     - **Its weight:** 0.34 Mt of glass and bars in place of 2.4 Mt of steel (derived), counted
+       with the roof. Not counted in the spin, where it is under 0.1%.
+     - **Not yet:** walking to it (the bow is 1.3 km from the homes that are drawn, and the floor
+       is walked only near them), the panes darkening when the bow faces the star (1.19), seats and
+       rails, and the light it lets in.
+     - **Checked by:** `ship_gen_the_first_rings_front_wall_is_glass_over_a_promenade` and
+       `ship_shell_front_bars_follow_their_glass`.
+   - **Long thin surfaces split along their length (2026-12-22).** A patch used to split both ways at
+     every level, so an edge wall 30 m tall and 14 km round was cut into slivers, and the front's
+     bars, 4.5 m deep, would have stood 512 patches deep. While a surface's patches are four times
+     longer than wide or more, a split now makes four along the longer way
+     (`ShellSurface::strips`); after that, quarters as before
+     (`ship_shell_long_thin_surfaces_split_along_their_length`).
+   - **Still to build:** the observatory dome on the bow mast's tip (1.21, decided, with the mast).
 5. **Hubs, the locomotive, hangars, reactors, radiators and the stern;** cars that couple and
    uncouple (3.17.5).
    - **Built 2026-12-19:** the hangars under the homes (section 3) and the discs as dry plates.

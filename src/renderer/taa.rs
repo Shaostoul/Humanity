@@ -509,6 +509,8 @@ impl Renderer {
         let mut u = camera.celestial_uniforms();
         self.taa_camera(&mut u, true);
         u.taa[3] = self.taa_celestial_clock(clock);
+        // The lamps' box, beside the light count `render_celestial_onto` writes after this.
+        u.lamp_reach = self.lamp_reach;
         u
     }
 
