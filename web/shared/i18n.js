@@ -161,6 +161,15 @@
     return sections(english).map(function (s) { return made[fingerprint(s)] || s; }).join('\n\n') + '\n';
   }
 
+  /** `laid` with `note` as a quote under its title, unless every section still shows in English.
+   *  The desktop app's twin is humanity_core::i18n_texts with_note. */
+  function withNote(laid, english, note) {
+    if (laid.trim() === sections(english).join('\n\n')) return laid;
+    var end = laid.indexOf('\n');
+    if (end > 0 && laid.slice(0, 2) === '# ') return laid.slice(0, end) + '\n\n> ' + note + '\n' + laid.slice(end + 1);
+    return '> ' + note + '\n\n' + laid;
+  }
+
   /** Split a marked string into text and glossary terms:
    *  "a [[relays|relay]] b" -> [{text:'a '}, {shown:'relays', term:'relay'}, {text:' b'}]. */
   function segments(marked) {
@@ -486,6 +495,7 @@
     places: places,
     layJson: layJson,
     layMarkdown: layMarkdown,
+    withNote: withNote,
     sections: sections,
 
     /** Is there a translation of this data file in the reader's language? */
@@ -498,13 +508,18 @@
     /** A data file this page has fetched (`file` is its path under data/: its JSON, or a
      *  document's text) in the reader's language, as a promise. Asks the site for a
      *  translation only when gen-i18n.js listed one (`texts` in window.HOS_I18N_LANGUAGES),
-     *  so English costs nothing and no page asks for a file that is not there. */
+     *  so English costs nothing and no page asks for a file that is not there. A document AI
+     *  translated says so under its title, and that the English original is the one that counts. */
     texts(file, english) {
       if (!english || !this.hasText(file)) return Promise.resolve(english);
       var doc = typeof english === 'string';
       return fetch('/data/i18n/' + currentLang + '/' + file, { cache: 'no-cache' })
         .then(function (r) { if (!r.ok) throw new Error(String(r.status)); return doc ? r.text() : r.json(); })
-        .then(function (over) { return doc ? layMarkdown(over, english) : layJson(over, english); })
+        .then(function (over) {
+          if (!doc) return layJson(over, english);
+          var laid = layMarkdown(over, english);
+          return i18n.madeBy() === 'ai' ? withNote(laid, english, i18n.t('library.translated_by_ai')) : laid;
+        })
         .catch(function () { return english; });
     },
 

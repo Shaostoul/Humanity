@@ -22,7 +22,12 @@ test('a translated data file is laid over the English, line by line', () => {
 
 test('a translated document is laid over the English, section by section', () => {
   assert.ok(cases.markdown.length > 1);
-  for (const c of cases.markdown) assert.strictEqual(i18n.layMarkdown(lines(c.translated), lines(c.english)).trim(), lines(c.shown), c.why);
+  for (const c of cases.markdown) {
+    const laid = i18n.layMarkdown(lines(c.translated), lines(c.english));
+    assert.strictEqual(laid.trim(), lines(c.shown), c.why);
+    // One AI translated says so under its title; one still all in English does not.
+    assert.strictEqual(i18n.withNote(laid, lines(c.english), 'By AI.').trim(), lines(c.noted), 'noted: ' + c.why);
+  }
 });
 
 test('every translated text keeps its placeholders, tags and line breaks', () => {

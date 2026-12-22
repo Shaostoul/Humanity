@@ -313,7 +313,8 @@ fields are words. Every command of section 9 takes `--texts` with a name from th
 `library`'s list, a section at a time: `batch` writes each section as Markdown under a line with its
 number, and `merge` refuses one that lost a heading, a link, a list item, a table row or a code
 sample. The Library shows the titles of translated documents in the reader's language and the others
-in English, so a reader sees from the shelf which are translated.
+in English, so a reader sees from the shelf which are translated. A document AI translated says so under its
+title, and that the English original is the one that counts (`library.translated_by_ai`).
 
 **The words that keep a person safe** are among them, and first after the help: the reasons for a
 report, the warnings under messages, the warnings about files, help outside the server and the

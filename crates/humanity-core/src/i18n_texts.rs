@@ -51,11 +51,27 @@ pub fn json<'a>(file: &str, english: &'a [u8]) -> Cow<'a, [u8]> {
     Cow::Owned(value.to_string().into_bytes())
 }
 
-/// A Markdown data file in the person's language, section by section.
+/// A Markdown data file in the person's language, section by section. One AI translated says so
+/// under its title, and that the English original is the one that counts (2026-12-21): the Library
+/// holds the privacy policy and the content rules.
 pub fn markdown(file: &str, english: String) -> String {
-    match read(file) {
-        Some(text) => lay_markdown(&text, &english),
-        None => english,
+    let Some(text) = read(file) else { return english };
+    let laid = lay_markdown(&text, &english);
+    if crate::i18n::made_by() == Some("ai") {
+        with_note(&laid, &english, crate::i18n::t("library.translated_by_ai"))
+    } else {
+        laid
+    }
+}
+
+/// `laid` with `note` as a quote under its title, unless every section still shows in English.
+fn with_note(laid: &str, english: &str, note: &str) -> String {
+    if laid.trim() == sections(english).join("\n\n") {
+        return laid.to_string();
+    }
+    match laid.split_once('\n') {
+        Some((title, rest)) if title.starts_with("# ") => format!("{title}\n\n> {note}\n{rest}"),
+        _ => format!("> {note}\n\n{laid}"),
     }
 }
 
@@ -195,7 +211,9 @@ mod tests {
         }
         for case in markdown {
             let words = |k: &str| case[k].as_array().expect("lines").iter().map(|l| l.as_str().expect("a line")).collect::<Vec<_>>().join("\n");
-            assert_eq!(lay_markdown(&words("translated"), &words("english")).trim(), words("shown"), "{}", case["why"]);
+            let laid = lay_markdown(&words("translated"), &words("english"));
+            assert_eq!(laid.trim(), words("shown"), "{}", case["why"]);
+            assert_eq!(with_note(&laid, &words("english"), "By AI.").trim(), words("noted"), "noted: {}", case["why"]);
         }
     }
 

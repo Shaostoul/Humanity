@@ -14559,6 +14559,7 @@
     "things": "Things",
     "things_hint": "Every thing the app knows about, real and made up: plants, creatures, items, materials and more, each with what it is and where it is used.",
     "topic_in": "{{topic}} ({{subject}})",
+    "translated_by_ai": "AI translated this document, and no native speaker has checked all of it. Where it differs from the English original, the English is the one that counts.",
     "web_lead": "The Humanity Accord, the reference it rests on, and a dictionary for every term. Looking for software or real-world help services? Those live on the",
     "web_lead_after": "page.",
     "web_line": "Everything we have written, in one place. Free software and help services live on the Apps page."
