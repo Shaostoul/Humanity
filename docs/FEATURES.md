@@ -5878,7 +5878,7 @@ for a same-boot A/B (showcase `figures`).
   figure `assets/models/characters/hos_test_figure/` and clip library
   `assets/models/characters/hos_test_clips/` (made by `scripts/gen-test-figure.js`); the walking
   pace's speeds in `data/game.csv`
-- Settings: Gameplay > Walking pace (`settings.walk_realistic`, `src/engine/walk_pace.rs`); the
+- Settings: Gameplay > Walking pace (three levels, `walk_pace` in `data/gameplay/levels.json`; `src/engine/walk_pace.rs`); the
   character page's body chooser (`Appearance::body_type`, carried to other players in the look) and Body shape
   sliders (`Appearance::shape`, `PlayerLook::shape`; `draw_body_shape` in `src/gui/pages/showroom.rs`)
 - Dev: showcase verbs `crowd`, `figure_path`, `figures`, `camera_mode`, `body`, `look_height`,
@@ -5914,8 +5914,8 @@ body with the look's build and ancestry.
   relay passing the stance on (`src/relay/handlers/msg_handlers.rs`)
 - Data: `characters.ron`'s `feet`, `locomotion.ron`'s crouch and jump states, `data/game.csv`'s
   `crouch_speed_*_mps`
-- Settings: Gameplay > Animation (`settings.anim_simplified`, Realistic by default); Controls > Crouch;
-  the character page's height in metres (`GuiState::my_height_m`)
+- Settings: Gameplay > Animation (`animation` in `data/gameplay/levels.json`, Realistic by default); Controls > Crouch;
+  the character page's height in metres (`my_height_m`, `src/gui/characters.rs`)
 - Dev: the Dev page's Feet on the world (Show skeletons also marks where each foot found the
   ground); showcase verbs `feet`, `animation_mode`, `crowd_crouch`, `foot_probe`, `hold` with
   `crouch`; vantages `anim-stairs`, `anim-ramp`, `anim-crouch`, `anim-slope-map` with the
@@ -5928,7 +5928,7 @@ player, and the showroom's figure) is drawn with their OWN mesh, built once when
 their build, proportions, ancestry and 248 face and body detail sliders (MakeHuman's detail targets:
 head, forehead, brows, eyes, nose, cheeks, mouth, chin and jaw, ears, neck, torso, chest, belly, hips,
 arms, hands, legs, feet, tailor's measurements, whole-body shapes, one side against the other) applied
-to every base-mesh vertex; MakeHuman's clothes (14 outfits), shoes (6), fedoras (2), hair (10 styles),
+to every base-mesh vertex; MakeHuman's clothes (12 outfits), shoes (6), fedoras (2), hair (10 styles),
 brows (12) and lashes (4) placed on that shaped mesh by their own bindings, so every shape fits them,
 and skinned with the body; the body under a garment hidden where MakeHuman's own fitting file says
 (cosmetics.csv's `covers`), so skin never pokes through; the skeleton and the feet's soles measured
