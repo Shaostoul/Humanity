@@ -83,7 +83,12 @@ fn shipped_home(file: &str) -> (DataStore, hecs::World) {
         }
     }
     let mut data = store(Vec::new(), plots);
-    humidity::publish_room_bounds(&data, &rooms);
+    humidity::publish_room_bounds(&data, &rooms, Some(&ship.air_spaces()));
+    if file == CELL_HOUSEHOLD {
+        // The ring's own air, which the homestead stands open to (2026-12-22).
+        humanity_systems::ship_air::register(&mut data);
+        data.insert(humanity_systems::ship_air::MODEL_KEY, humanity_systems::ship_air::ShipAirModel::load(&data_dir).expect("the ring's air loads"));
+    }
     data.insert(units::PLOT_AREA_KEY, areas);
     let mut world = hecs::World::new();
     let (power, water) = (home.electrical_islands(&all), home.water_islands(&all));
@@ -152,6 +157,12 @@ struct HomeDay {
     o2_made_kg: f64,
     o2_used_kg: f64,
     leak_kg: f64,
+    /// Water aired into the ring, and the ring's carbon dioxide over the same day, its average, of a
+    /// home that stands open to it (2026-12-22); the home's own over the day; and its own air, m3.
+    aired_l: f64,
+    ring_co2_ppm: f64,
+    co2_avg_ppm: f64,
+    own_m3: f64,
     /// Each machine type's draw over the day (2026-09-27): the average
     /// watts of all its units together, and how many units there are.
     by_type: std::collections::BTreeMap<String, (f64, usize)>,
@@ -184,8 +195,10 @@ fn settle_home_with(file: &str, tweak: impl Fn(&mut LifeSupportData), tweak_worl
     let mut sys = FarmingSystem::new();
     let dt = 6.0_f32;
     let per_day = (1200.0 / dt) as usize;
+    let mut ring = humanity_systems::ship_air::ShipAirSystem;
     for tick in 0..per_day {
         advance(&data, f64::from(dt));
+        ring.tick(&mut world, dt, &data);
         sys.tick(&mut world, dt, &data);
         humanity_ship::machines::day_energy::record_world(&world, &data, f64::from(dt) * OLD_S);
         if tick == 0 {
@@ -205,12 +218,14 @@ fn settle_home_with(file: &str, tweak: impl Fn(&mut LifeSupportData), tweak_worl
     for r in map.rooms.iter().filter(|r| !r.id.starts_with("tent:")) {
         println!("  {file} {}: {:.1} m3, {:?} to {:?}", r.id, r.volume_m3(), r.min, r.max);
     }
-    let surface0 = home(&world).ledger.surface_l;
+    let (surface0, aired0) = (home(&world).ledger.surface_l, home(&world).ledger.aired_l);
+    day.own_m3 = map.home_volume_m3;
     let watts = |world: &hecs::World, pick: fn(&hecs::EntityRef) -> bool| -> f64 {
         world.iter().filter(|e| pick(e)).filter_map(|e| e.get::<&PowerConsumer>().map(|p| f64::from(p.draw_watts))).sum()
     };
     for _ in 0..per_day {
         advance(&data, f64::from(dt));
+        ring.tick(&mut world, dt, &data);
         sys.tick(&mut world, dt, &data);
         humanity_ship::machines::day_energy::record_world(&world, &data, f64::from(dt) * OLD_S);
         let m = memory(&world);
@@ -230,6 +245,10 @@ fn settle_home_with(file: &str, tweak: impl Fn(&mut LifeSupportData), tweak_worl
         }
         let ppm = life_support::co2_ppm(&d, m.home_air.co2_g_m3, map.home_temp_c);
         day.co2_ppm = (day.co2_ppm.0.min(ppm), day.co2_ppm.1.max(ppm));
+        day.co2_avg_ppm += ppm / n;
+        if let Some(r) = humanity_systems::ship_air::ring_gases(&data, humanity_systems::ship_air::HOME_RING) {
+            day.ring_co2_ppm += life_support::co2_ppm(&d, r.co2_g_m3, map.home_temp_c) / n;
+        }
         if let Some(a) = m.rooms.get("room-mushroom") {
             let (p, r) = (life_support::co2_ppm(&d, a.co2_g_m3, d.room_temp_c), d.rh_of(a.vapour_g_m3, d.room_temp_c));
             day.mushroom_room_ppm = (day.mushroom_room_ppm.0.min(p), day.mushroom_room_ppm.1.max(p));
@@ -269,6 +288,7 @@ fn settle_home_with(file: &str, tweak: impl Fn(&mut LifeSupportData), tweak_worl
     }
     day.people_l = ld.breath(map.home_kcal).water_g_day / 1000.0;
     day.surface_l = home(&world).ledger.surface_l - surface0;
+    day.aired_l = home(&world).ledger.aired_l - aired0;
     for (mt, _) in world.query::<(&humanity_core::ecs::components::MachineType, &PowerConsumer)>().iter() {
         if let Some(e) = day.by_type.get_mut(&mt.0) {
             e.1 += 1;
@@ -439,7 +459,18 @@ fn the_cell_home_holds_every_air_and_returns_its_water() {
     assert!(day.surface_l < 0.01, "{} L condensed on walls, lost to the tanks", day.surface_l);
     assert!(day.people_l > 0.0, "the home's air counts no one breathing in it (BUG-568)");
     let into_air = day.breathed_indoor_l + day.tents_breath_l + day.humidifier_l + day.people_l;
-    assert!((day.returned_l - into_air).abs() < 0.01 * into_air, "{} L returned of {into_air} L put in the air", day.returned_l);
+    // Since 2026-12-22 the homestead stands open to the ring (ship-life-support.md 12.9): its own air
+    // is its house and greenhouses, not its garden; its greenhouses leak into the ring and its house
+    // airs into it, so some of the water goes there and the coils return the rest; and the house
+    // stands above the ring by what the person breathes out in the airing's m3.
+    assert!((day.own_m3 - 442.5).abs() < 15.0, "the house's own air, less the four greenhouses': {} m3", day.own_m3);
+    assert_eq!(day.leak_kg, 0.0, "it leaks nothing overboard itself");
+    assert!(day.aired_l > 1.0, "its greenhouses, wetter than the ring, put {} L a day in the ring's air", day.aired_l);
+    let settled = day.returned_l + day.aired_l;
+    assert!((settled - into_air).abs() < 0.01 * into_air, "{} L returned and {} L gone into the ring's air, of {into_air} L put in the air", day.returned_l, day.aired_l);
+    let above = life_support::co2_ppm(&air(), ld.breath(2200.0).co2_g_day / 24.0 / ld.airing_m3_h, 20.0);
+    let measured = day.co2_avg_ppm - day.ring_co2_ppm;
+    assert!((measured - above).abs() < 0.1 * above, "the house averages {measured:.0} ppm above the ring's {:.0}, a person's breath {above:.0}", day.ring_co2_ppm);
     let root = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data").join("machines");
     let home = humanity_systems::grow_machines::load_home(&root.join(CELL_HOUSEHOLD)).expect("home_cell.ron parses");
     let Some(humanity_ship::machines::MachinePower::Consumer { average_watts: Some(avg), .. }) = home.catalog["air_handler"].power else {

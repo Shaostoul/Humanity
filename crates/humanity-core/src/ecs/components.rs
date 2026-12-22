@@ -766,13 +766,16 @@ pub struct AirWaterLedger {
     pub people_l: f64,
     /// Out: condensed by the air handlers (back to the tanks), condensed on the
     /// walls and glazing of a saturated room (lost to the tanks), leaked
-    /// overboard with the air.
+    /// overboard with the air, and aired into the ring (less what the ring's air
+    /// brought in, so it can go below zero), which only a home open to the ring does.
     #[serde(default)]
     pub condensed_l: f64,
     #[serde(default)]
     pub surface_l: f64,
     #[serde(default)]
     pub leaked_l: f64,
+    #[serde(default)]
+    pub aired_l: f64,
 }
 
 /// The home's own air (2026-09-26, `systems::life_support`): the part of the

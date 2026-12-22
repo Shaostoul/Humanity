@@ -369,6 +369,83 @@ fn the_household_breathes_and_the_scrubber_answers() {
     assert!((o2_lost / 2.0 - b.o2_g_day).abs() < 0.03 * b.o2_g_day, "two game days of breath: {o2_lost} g of oxygen");
 }
 
+/// A HOME THAT STANDS OPEN UNDER THE SHIP'S ROOF AIRS INTO THE RING (2026-12-22,
+/// docs/design/ship-life-support.md 12.9): one person in a house beside a greenhouse, both under
+/// lids of their own, and a garden under none. The house settles at the ring's carbon dioxide and
+/// oxygen, plus and less what the person's breath puts in 47 m3 an hour; nothing leaks overboard;
+/// the garden is the ring's air, so its lettuce puts nothing in the home's; and the home's water
+/// adds up: what its greenhouse and its person breathe out, its coils take or the ring gets.
+#[test]
+fn a_home_open_to_the_ring_airs_into_it() {
+    use crate::ship_air::{RingAir, ShipAir, STATE_KEY};
+    let (ld, d) = (life(), air());
+    let rooms = vec![
+        GrowRoom { id: "room-a".into(), name: "Greenhouse".into(), min: [0.0, 0.0, 0.0], max: [10.0, 3.0, 10.0], ..Default::default() },
+        GrowRoom { id: "room-garden".into(), name: "Garden".into(), min: [20.0, 0.0, 0.0], max: [40.0, 5.0, 20.0], open: true, ..Default::default() },
+    ];
+    let bed = |id: &str, pos: [f32; 3]| GrowPlot { id: id.into(), pos, footprint_m2: 40.0, ..Default::default() };
+    let mut data = store(rooms, vec![bed("bed_a", [5.0, 0.0, 5.0]), bed("bed_g", [30.0, 0.0, 10.0])]);
+    data.insert(units::PLOT_AREA_KEY, HashMap::from([("bed_a".to_string(), 10.0_f32), ("bed_g".to_string(), 10.0_f32)]));
+    let mut world = hecs::World::new();
+    // The house's 200 m3 and the greenhouse's 300.
+    world.spawn((HomeAir { metabolic_kcal_per_day: 2200.0, ..Default::default() }, EnclosedSpace::new_sealed(500.0)));
+    for area in ["bed_a", "bed_g"] {
+        for slot in 0..4 {
+            world.spawn((crop(&data, "lettuce", area, slot, 0.0),));
+        }
+    }
+    for at in [[5.0, 2.7, 1.0], [50.0, 2.7, 50.0]] {
+        let e = machine(&mut world, at);
+        let power = PowerConsumer { draw_watts: 0.0, priority: 2, enabled: true };
+        world.insert(e, (AirHandler { airflow_m3_h: 1842.0, watts: 325.0 }, power, WaterProducer { lpm: 0.0, needs_power: true })).unwrap();
+    }
+    world.spawn((Irrigator, WaterConsumer { lpm: 0.0, needs_power: false }));
+    let t = humidity::AirMap::new(&world, &data, &d).home_temp_c;
+    let o2_full = life_support::pure_g_m3(&d, ld.o2_molar_mass, t);
+    let ring = RingAir { co2_g_m3: life_support::co2_g_m3(&d, 500.0, t), o2_g_m3: 0.209 * o2_full, vapour_g_m3: d.vapour_at(0.6, t), ..Default::default() };
+    data.insert(STATE_KEY, Mutex::new(ShipAir { at_day: 0.0, rings: vec![ring.clone()] }));
+
+    let mut sys = FarmingSystem::new();
+    let mut days = |world: &mut hecs::World, n: usize| {
+        for _ in 0..n * 200 {
+            advance(&data, 6.0);
+            sys.tick(world, 6.0, &data);
+        }
+    };
+    days(&mut world, 5);
+    let held = |world: &hecs::World| {
+        let map = humidity::AirMap::new(world, &data, &d);
+        assert!((map.home_volume_m3 - 200.0).abs() < 1e-6, "the house holds {} m3 of its own", map.home_volume_m3);
+        let m = memory(world);
+        (m.rooms["room-a"].vapour_g_m3 * 300.0 + m.home_air.vapour_g_m3 * 200.0) / 1000.0
+    };
+    let (l0, held0) = (home(&world).ledger, held(&world));
+    days(&mut world, 1);
+    let (h, held1) = (home(&world), held(&world));
+
+    let (breath, m3_day) = (ld.breath(2200.0), ld.airing_m3_h * 24.0);
+    let over = (h.co2_g_m3 - ring.co2_g_m3) * m3_day;
+    assert!((over - breath.co2_g_day).abs() < 0.005 * breath.co2_g_day, "the airing carries {over} g of carbon dioxide a day, the person breathes out {}", breath.co2_g_day);
+    let short = (ring.o2_g_m3 - h.o2_g_m3) * m3_day;
+    assert!((short - breath.o2_g_day).abs() < 0.005 * breath.o2_g_day, "the airing brings {short} g of oxygen a day, the person takes {}", breath.o2_g_day);
+    assert!((d.rh_of(h.vapour_g_m3, t) - ld.home_setpoint_rh).abs() < 0.01, "the house is held at {}", d.rh_of(h.vapour_g_m3, t));
+    assert_eq!((h.leak_kg_day, h.ledger.leaked_l), (0.0, 0.0), "nothing goes overboard");
+
+    let m = memory(&world);
+    let (garden, greenhouse) = (m.rooms["room-garden"], m.rooms["room-a"]);
+    assert!(garden.breathed_l_day > 1.0 && greenhouse.breathed_l_day > 1.0, "both beds are growing: {garden:?}, {greenhouse:?}");
+    assert_eq!((garden.vapour_g_m3, garden.co2_g_m3), (ring.vapour_g_m3, ring.co2_g_m3), "the garden is the ring's air");
+    let rh = humidity::AirMap::new(&world, &data, &d).rh_for(&d, "bed_g", &m.rooms);
+    assert!((rh - d.rh_of(ring.vapour_g_m3, d.room_temp_c)).abs() < 1e-9, "its lettuce grows in {rh}");
+
+    let l = |f: fn(&humanity_core::ecs::components::AirWaterLedger) -> f64| f(&h.ledger) - f(&l0);
+    let breathed = l(|l| l.breathed_l);
+    assert!((breathed - greenhouse.breathed_l_day).abs() < 0.02 * greenhouse.breathed_l_day, "{breathed} L breathed into the home, its greenhouse's {}", greenhouse.breathed_l_day);
+    let put_in = breathed + l(|l| l.people_l);
+    let went = l(|l| l.condensed_l) + l(|l| l.aired_l) + l(|l| l.surface_l) + held1 - held0;
+    assert!((put_in - went).abs() < 1e-6, "{put_in} L put in the home's air, {went} L accounted for");
+}
+
 /// The home's animals breathe its air too (2026-12-21, docs/design/ship-life-support.md 12.4): three
 /// hens in a home with nobody in it add their carbon dioxide and take their oxygen, and a home with
 /// neither keeps the air it had.

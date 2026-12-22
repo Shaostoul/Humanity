@@ -703,6 +703,21 @@ impl BreathedAir {
     }
 }
 
+/// The gases of a ring's air, g a cubic metre: what a home that stands open under the ship's roof
+/// airs into (`farming::humidity`).
+#[derive(Debug, Clone, Copy, Default, PartialEq)]
+pub struct RingGases {
+    pub vapour_g_m3: f64,
+    pub co2_g_m3: f64,
+    pub o2_g_m3: f64,
+}
+
+/// The gases on ring `ring` now; None with no ship, or before its first step.
+pub fn ring_gases(data: &DataStore, ring: usize) -> Option<RingGases> {
+    let ship = data.get::<Mutex<ShipAir>>(STATE_KEY)?.lock().ok()?;
+    ship.rings.get(ring).map(|a| RingGases { vapour_g_m3: a.vapour_g_m3, co2_g_m3: a.co2_g_m3, o2_g_m3: a.o2_g_m3 })
+}
+
 /// The air on ring `ring` now; None with no ship, or before its first step.
 pub fn ring_air(data: &DataStore, ring: usize) -> Option<BreathedAir> {
     let model = data.get::<ShipAirModel>(MODEL_KEY)?;

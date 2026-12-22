@@ -361,7 +361,7 @@ pub(crate) fn air_spaces(
 ) -> Option<humanity_ship::ship_space::AirSpaces> {
     match (has_ship, homestead_bounds) {
         (true, _) => Some(ship_air.clone()),
-        (false, Some(b)) => Some(humanity_ship::ship_space::AirSpaces { home: Some(b), shared: Vec::new() }),
+        (false, Some(b)) => Some(humanity_ship::ship_space::AirSpaces { home: vec![b], ..Default::default() }),
         (false, None) => None,
     }
 }
@@ -547,7 +547,7 @@ mod tests {
     #[test]
     fn inside_the_home_requires_being_aboard() {
         use glam::Vec3;
-        let air = humanity_ship::ship_space::AirSpaces { home: Some((Vec3::new(-10.0, 0.0, -10.0), Vec3::new(10.0, 20.0, 10.0))), shared: Vec::new() };
+        let air = humanity_ship::ship_space::AirSpaces { home: vec![(Vec3::new(-10.0, 0.0, -10.0), Vec3::new(10.0, 20.0, 10.0))], ..Default::default() };
         let home = Some(&air);
         let parked = Vec3::new(0.0, 5.0, 0.0);
         assert_eq!(whereabouts(home, true, parked), Whereabouts::InsideHome);
@@ -565,7 +565,8 @@ mod tests {
     ///
     /// The places are read off the ship since it is generated (2026-12-18): the Commons where a
     /// guest arrives, a spot inside the home on p1 and 30 m over it. (On the seed ship they were
-    /// (80, 1.7, 60), (26, 1.7, 40) and (26, 30, 40).)
+    /// (80, 1.7, 60), (26, 1.7, 40) and (26, 30, 40).) Since 2026-12-22 the home's garden, under no
+    /// roof of its own, is the ship's air too.
     #[test]
     fn the_commons_breathes_the_ships_air_not_the_homes() {
         use glam::Vec3;
@@ -576,8 +577,10 @@ mod tests {
         let w = whereabouts(Some(&air), true, commons);
         assert_eq!(w, Whereabouts::InShip, "the Commons is the ship's air, not {w:?}");
         let p1 = ship.home_plot().expect("the home stands on p1");
-        let inside = Vec3::new(p1.origin.0 + 10.0, p1.origin.1 + 1.7, p1.origin.2 + 17.0);
-        assert_eq!(whereabouts(Some(&air), true, inside), Whereabouts::InsideHome);
+        let on_p1 = |x: f32, z: f32| Vec3::new(p1.origin.0 + x, p1.origin.1 + 1.7, p1.origin.2 + z);
+        assert_eq!(whereabouts(Some(&air), true, on_p1(10.0, 17.0)), Whereabouts::InShip, "the open garden");
+        let inside = on_p1(31.5, 36.5);
+        assert_eq!(whereabouts(Some(&air), true, inside), Whereabouts::InsideHome, "the living room");
         assert_eq!(whereabouts(Some(&air), true, Vec3::new(inside.x, 30.0, inside.z)), Whereabouts::Outside);
     }
 
