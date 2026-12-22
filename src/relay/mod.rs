@@ -1218,6 +1218,9 @@ pub async fn run_relay() {
         });
     }
 
+    // Voice rooms: whoever may no longer be in one is taken out (handlers/voice_access.rs).
+    tokio::spawn(crate::relay::handlers::voice_access::watch(state.clone()));
+
     // Scheduled re-votes (v0.1320): once an hour, look for decisions whose
     // review date has arrived and open the re-vote their own author asked for.
     // Same shape as the other periodic work below: spawned once at boot, sleeps

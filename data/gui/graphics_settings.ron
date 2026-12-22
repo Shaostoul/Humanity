@@ -75,6 +75,9 @@
         "cpu.mirror_scene": "graphics.pass.mirror_scene_cpu",
         "cpu.mirror_cull": "graphics.pass.mirror_cull",
         "vram.mirror": "graphics.pass.mirror_memory",
+        "gpu.impostors": "graphics.pass.impostors",
+        "cpu.impostors": "graphics.pass.impostors_cpu",
+        "vram.impostors": "graphics.pass.impostors_memory",
     },
     settings: [
         // ── General ──
@@ -105,6 +108,11 @@
         // The far tree cards (2026-11-14, renderer/tree_card_cull.rs): drawn in the world surface pass
         // and the sun shadow pass, culled first by gpu.card_cull; their memory is vram.tree_cards.
         (id: "veg_tree_card_m", cost: [Shares(["gpu.celestial", "gpu.shadow"]), Gpu(["gpu.card_cull"]), Memory(["vram.tree_cards"])]),
+        // Far gardens (2026-12-21, renderer/plant_impostors.rs): the pictures' pass (gpu.impostors,
+        // measured, one draw), sending it (cpu.impostors), the pictures' memory, and a picture's
+        // memory worked out beside the control. Taking the pictures runs inside the garden's own
+        // rebuild (cpu.plant_rebuild), one a frame while they are asked for.
+        (id: "far_gardens", cost: [Gpu(["gpu.impostors"]), Cpu(["cpu.impostors"]), Memory(["vram.impostors"]), Computed]),
         (id: "tree_density", cost: [Shares(["gpu.celestial", "gpu.scene"])]),
         (id: "grass_far_m", cost: [Computed, Cpu(["cpu.grass_harvest"]), Memory(["vram.grass"])]),
         (id: "grass_harvest_cap", cost: [Memory(["vram.grass"]), Cpu(["cpu.grass_harvest"])]),

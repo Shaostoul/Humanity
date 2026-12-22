@@ -97,7 +97,7 @@ the pathway, and nobody could block anyone.
 - **Withdrawable friendship passes** (v0.1466.0): each pass carries a serial and
   what the friend may do; Unfollow and Block withdraw it at once (`cert_revoke`,
   checked by `friend_pass` in `src/relay/handlers/friend_passes.rs`).
-- **Who can reach me** (v0.1467.0): for messages, calls and trades, each person
+- **Who can reach me** (v0.1467.0): for messages, calls, voice messages and trades, each person
   chooses Nobody, People I choose, Friends, Friends and people in my groups, or
   Anyone, and the relay enforces it for everyone, admins included
   (`src/relay/handlers/reach.rs`). By default only friends can message or trade

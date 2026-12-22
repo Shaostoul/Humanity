@@ -668,6 +668,9 @@ fn a_relay_never_told_its_public_name_offers_no_forwarder() {
     let every = IpAddr::V4(Ipv4Addr::UNSPECIFIED);
     // What alice, seated in voice room "lounge", is sent when her app asks for credentials.
     let ask = |state: &Arc<RelayState>| -> CallCredentials {
+        use humanity_protocol::chat_access::{PostLevel, ReadLevel};
+        state.db.create_channel("lounge", "Lounge", None, "test", PostLevel::Members).unwrap();
+        state.db.set_channel_access("lounge", ReadLevel::Anyone, PostLevel::Members).unwrap();
         rt.block_on(async {
             let seat = ("alice_key".to_string(), "alice_key".to_string());
             state.voice_rooms.write().await.insert("lounge".into(), VoiceRoom { name: "lounge".into(), participants: vec![seat] });
