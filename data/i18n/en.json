@@ -16949,6 +16949,40 @@
     "sort": "Sort",
     "sort_hint": "Sort by this"
   },
+  "ship_air": {
+    "flow": {
+      "animals": "Animals",
+      "machines": "Machines",
+      "people": "People",
+      "plants": "Plants",
+      "soil": "Soil and compost"
+    },
+    "line": {
+      "co2_act": "carbon dioxide that gives people headaches",
+      "co2_watch": "more carbon dioxide than usual",
+      "damp": "air damp enough for mould",
+      "fog": "fog",
+      "o2_act": "too little oxygen to work safely"
+    },
+    "reason": {
+      "animals": "Some of the ring's animals are gone, so less carbon dioxide is given back.",
+      "co2_harm": "There is so much carbon dioxide in the air that people get headaches.",
+      "co2_high": "There is more carbon dioxide in the air than usual. It harms nobody yet.",
+      "condensers": "Some of the machines that dry the air have stopped, so the plants' water stays in it.",
+      "damp": "The air is damp enough for mould to grow.",
+      "fog": "The air holds all the water it can, so there is fog and the glass roof drips.",
+      "lights": "Some of the ring's light is out, so its plants take in less carbon dioxide.",
+      "o2_low": "There is too little oxygen in the air to work safely.",
+      "plants": "Some of the ring's plants are gone, so less carbon dioxide is taken in.",
+      "scrubbers": "Some of the backup machines that take out carbon dioxide have stopped. The plants still do that work.",
+      "steady": "The plants take in as much carbon dioxide as the soil, the people and the animals give back."
+    },
+    "state": {
+      "act": "Act now",
+      "good": "Good",
+      "watch": "Watch"
+    }
+  },
   "ship_gen": {
     "kinds": {
       "hangars": "Hangars and docks",

@@ -134,6 +134,45 @@ fn the_ships_air_follows_the_worlds_clock() {
     assert!(ten < nine, "an hour of daylight took nothing: {nine} then {ten} g/m3");
 }
 
+/// THE COMMONS BREATHES THE RING'S AIR (2026-12-22, docs/design/ship-life-support.md 12.10, rung c):
+/// the survival context there is the first ring's own temperature, humidity and oxygen, as the
+/// ship's air stands; it reads the ring the home is on and not the other; and foul air on the ring is
+/// not the home's, which keeps its own.
+#[test]
+fn a_person_in_the_commons_breathes_the_rings_air() {
+    use humanity_core::ecs::components::EnvironmentContext;
+    use humanity_systems::ship_air::{self, ShipAir};
+    let mut home = crate::engine::sim_home::enter(&data_dir(), scratch_saves("ring-air"));
+    home.sim.system_runner.tick(&mut home.sim.game_world.world, 0.02, &home.sim.data_store);
+    let commons = home.gui.build.ship_structure.as_ref().and_then(|s| s.guest_spawn()).expect("the ship has a Commons");
+    let at_home = home.built.spawn.as_ref().expect("the person arrives somewhere").position;
+    let mut breathe = |eye: glam::Vec3| {
+        let place = home.place(eye);
+        crate::engine::survival_env::publish(&home.sim.game_world.world, &mut home.sim.data_store, &mut home.gui, &place);
+        let env = home.sim.data_store.get::<EnvironmentContext>("environment_context").expect("published").clone();
+        (env, ship_air::ring_air(&home.sim.data_store, ship_air::HOME_RING).expect("the ring has air"))
+    };
+    let (env, ring) = breathe(commons);
+    assert_eq!((env.ambient_temp_c, env.relative_humidity, env.oxygenated), (ring.temp_c, ring.humidity, true));
+    assert!(env.sealed && env.pressure_kpa > 100.0, "{env:?}");
+    drop(breathe);
+    // The first ring's oxygen halved and its water doubled; the second left alone.
+    {
+        let mut ship = home.sim.data_store.get::<std::sync::Mutex<ShipAir>>(ship_air::STATE_KEY).expect("registered").lock().unwrap();
+        ship.rings[0].o2_g_m3 *= 0.5;
+        ship.rings[0].vapour_g_m3 *= 1.6;
+    }
+    let mut breathe = |eye: glam::Vec3| {
+        let place = home.place(eye);
+        crate::engine::survival_env::publish(&home.sim.game_world.world, &mut home.sim.data_store, &mut home.gui, &place);
+        home.sim.data_store.get::<EnvironmentContext>("environment_context").expect("published").clone()
+    };
+    let foul = breathe(commons);
+    assert!(!foul.oxygenated && foul.relative_humidity > 1.5 * env.relative_humidity, "the Commons, on a ring short of oxygen: {foul:?}");
+    let home_air = breathe(at_home);
+    assert!(home_air.oxygenated && home_air.relative_humidity < foul.relative_humidity, "the home keeps its own air: {home_air:?}");
+}
+
 /// BUG-578: THE STARTER CAR PARKS ON ITS HOME'S STREET, at the berth its design names
 /// (data/homes/shipped/homestead.ron `berth`, docs/design/home-grid.md section 12.10), not in the
 /// garden. `sim_boot::starter_vehicles` stood every starter at a fixed (14, 0, 10), which on the
