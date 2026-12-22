@@ -132,7 +132,11 @@ the line:
    commit to main, then delete the check branch (`git push origin --delete claude/<your lane>-check`).
 
 If main moved meanwhile in code or data you also touch, merge and check again; if not, merge, run the
-quick node checks and push. Two limits:
+quick node checks and push. Docs never count here, the ones every landing edits least of all
+(`docs/BUGS.md`, `docs/FEATURES.md`, `docs/ai/docs-to-update.md`): a large landing that waits a full run
+for each of those never lands (2026-12-22). When the overlap in code or data is a line or two and your
+own full run was green, the three quick jobs on the merge are enough (check + lints, the native build,
+dev tooling), and main's own Verify runs the lib tests. Two limits:
 
 - **It runs on Linux.** Run here whatever only Windows can show: Windows-only code, pictures that need
   the GPU, game boots.
