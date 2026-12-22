@@ -2,17 +2,7 @@
 # writes into the page instead of asking data/i18n/en.json by key. Checked by
 # scripts/tests/i18n-web.test.js (its header says how to lower these). The numbers only
 # go DOWN; a file not listed has a budget of zero.
-# Total: 296
-1 web/pages/how-to.html
-16 web/pages/server-settings-app.js
-31 web/pages/server-settings-console.js
-134 web/pages/server-settings.html
+# Total: 65
 8 web/pages/tasks-app.js
-1 web/pages/wallet-guide-app.js
-6 web/pages/watch-app.js
-13 web/pages/watch.html
-7 web/pages/websites-app.js
-18 web/pages/websites.html
-4 web/shared/settings.js
 55 web/shared/shell.js
 2 web/sw.js
