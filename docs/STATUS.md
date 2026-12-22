@@ -51,7 +51,7 @@ here.
 | Library | Documents, the dictionary, the curriculum; the catalog of things rung 1 (2026-12-08) | Catalog rungs 2 to 7 | [library-catalog.md](design/library-catalog.md) |
 | How-to | Increment 1 built (2026-10-23); real life, the game and this platform | Later increments | [how-to.md](design/how-to.md) |
 | Apps | Built: the Games library (v0.1517.0) and HumanityOS's tools | No written plan beyond its open items | [apps-page.md](design/apps-page.md) |
-| Music | Rung 1 of version 1 (2026-11-13); version 2 planned 2026-11-20 | The version 2 rungs (section 20) | [music-page.md](design/music-page.md) |
+| Music | Version 1's rung 1 (2026-11-13), version 2's rungs 1, 2 and 3a (2026-11-20 and 21) | Rung 3b on (section 20), and version 3 (section 28.12) | [music-page.md](design/music-page.md) |
 | Studio and Watch | Go Live rung 1 (v0.853 to v0.854) | Later streaming rungs, simulcast, watch parties | [streaming.md](design/streaming.md), [studio-watch.md](design/studio-watch.md) |
 | Settings | Built on both apps: 18 sections in one scrolling page | A light palette or the toggle out (BUG-234) | [settings-page.md](design/settings-page.md) |
 | Server settings | Built on the desktop, mirrored at `/server-settings` | The relay to system bridge and the rest of in-app ops | [server-settings-page.md](design/server-settings-page.md), [in-app-ops.md](design/in-app-ops.md) |
