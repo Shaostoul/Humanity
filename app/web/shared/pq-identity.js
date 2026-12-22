@@ -165,12 +165,6 @@
     return postJson('/api/v2/objects', submission);
   }
 
-  /* ─── Solana opt-in (Phase 6a) ─────────────────────────────────────── */
-
-  async function getSolanaBalance(base58Address) {
-    return getJson(`/api/v2/solana/balance/${encodeURIComponent(base58Address)}`);
-  }
-
   /* ─── Schema registry endpoints ────────────────────────────────────── */
 
   async function getZkSchema() {
@@ -344,7 +338,6 @@
     getObject,
     postObject,
     // Solana
-    getSolanaBalance,
     // Schema docs
     getZkSchema,
     getLivenessSchema,

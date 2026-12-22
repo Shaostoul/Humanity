@@ -155,7 +155,9 @@ var GameExample = (function () {
       data.asteroids.forEach(function (a) {
         var room = el('div', 'game-room');
         room.appendChild(el('div', 'game-room-name', a.name));
-        chips(room, a.ores.map(function (o) { return count(o.name, o.qty, o.id); }));
+        room.appendChild(el('p', 'game-note', t('inventory.asteroid_kind', { kind: t(a.words), across: a.across_m })));
+        room.appendChild(el('p', 'game-note', t('inventory.load_brings', { load: Amount.massWords(a.load_kg * 1000) })));
+        chips(room, a.makes.map(function (o) { return o.name + ' ' + Amount.badgePart(o.id, o.qty); }));
         b.appendChild(room);
       });
     }],
@@ -186,7 +188,7 @@ var GameExample = (function () {
       card.appendChild(ol);
       var gets = q.rewards.map(function (r) { return t('common.count_item', { n: Amount.amount(r.id, r.qty), item: r.name }); })
         .concat(q.xp.map(function (x) { return t('quests.reward_xp', { n: x.amount, skill: x.skill }); }));
-      if (gets.length) card.appendChild(el('p', 'game-note', t('quests.reward_line', { list: gets.join(', ') })));
+      if (gets.length) card.appendChild(el('p', 'game-note', t('quests.reward_line', { list: gets.join(t('common.list_separator')) })));
       b.appendChild(card);
     }],
     fleet: ['inventory.fleet', 'blue', function (b, data) {

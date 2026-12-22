@@ -27,66 +27,18 @@
  * intentionally do NOT depend on `crypto.js` so the helper stays light
  * for pages that don't want all of chat's identity scaffolding.
  *
- * Returns null on any failure (no identity in localStorage, wrapped-
- * only key with no plaintext backup, pq.js not loaded, etc.). Callers
- * MUST handle null by showing the user "Sign in via Chat first" — never
- * fall back to Ed25519, which the relay will reject.
+ * The key itself comes from `/shared/key-store.js` (window.HosKey), loaded before this file: a key
+ * protected by a passphrase is asked for there, once a session (BUG-621, 2026-12-22).
+ *
+ * Returns null on any failure (no identity in this browser, a locked key the person did not open,
+ * pq.js not loaded, etc.). Callers MUST handle null by saying so; never fall back to Ed25519, which
+ * the relay will reject.
  */
 (function() {
   'use strict';
 
-  // PKCS8 for Ed25519 is 48 bytes; the seed is the trailing 32 bytes
-  // starting at offset 16. Mirrors `extractSeedFromPkcs8` in
-  // web/chat/crypto.js verbatim so the two implementations cannot drift.
-  function _extractSeedFromPkcs8(pkcs8Buf) {
-    const bytes = new Uint8Array(pkcs8Buf);
-    if (bytes.length === 48) return bytes.slice(16, 48);
-    // Fallback for any non-standard length: take the trailing 32 bytes.
-    return bytes.slice(bytes.length - 32);
-  }
-
-
-  /**
-   * Load the user's BIP39 seed (32 bytes) from localStorage.
-   * Returns a Uint8Array or null if no plaintext backup exists.
-   *
-   * Wrapped-only users (the `WRAPPED_KEY_LS` blob in crypto.js, no
-   * `humanity_key_backup` row) cannot be served from a standalone page
-   * without re-prompting for the passphrase, which is out of scope
-   * here — return null and let the caller surface the "Sign in via
-   * Chat first" message. The chat client unlocks the seed in its tab
-   * and that does not propagate cross-tab.
-   */
-  async function _loadSeed() {
-    const backup = localStorage.getItem('humanity_key_backup');
-    if (!backup) return null;
-    let parsed;
-    try {
-      parsed = JSON.parse(backup);
-    } catch (e) {
-      console.warn('pq-relay-auth: humanity_key_backup is not JSON', e);
-      return null;
-    }
-    try {
-      if (parsed.privateKeyPkcs8) {
-        // Common path: PKCS8 base64 — extract seed directly.
-        const pkcs8 = Uint8Array.from(atob(parsed.privateKeyPkcs8), c => c.charCodeAt(0)).buffer;
-        return _extractSeedFromPkcs8(pkcs8);
-      }
-      if (parsed.jwk) {
-        // Legacy JWK path: import then re-export as PKCS8 to get the seed.
-        // Mark extractable=true so the re-export works.
-        const key = await crypto.subtle.importKey('jwk', parsed.jwk, 'Ed25519', true, ['sign']);
-        const pkcs8 = await crypto.subtle.exportKey('pkcs8', key);
-        return _extractSeedFromPkcs8(pkcs8);
-      }
-      console.warn('pq-relay-auth: humanity_key_backup has neither privateKeyPkcs8 nor jwk');
-      return null;
-    } catch (e) {
-      console.warn('pq-relay-auth: failed to extract seed from backup', e);
-      return null;
-    }
-  }
+  /** The recovery phrase's 32 bytes, or null: none here, or locked and not opened now. */
+  const _loadSeed = () => window.HosKey.load();
 
   /**
    * Build a Dilithium3-signed relay auth payload.
@@ -142,13 +94,11 @@
    * Load + derive the user's full Dilithium3 identity for standalone pages
    * that need to SIGN OBJECTS (governance votes, vouches, ...) rather than
    * the `purpose\ntimestamp` REST auth above. Same seed source
-   * (localStorage `humanity_key_backup`) and the same KAT-locked derivation
-   * (`pqDeriveIdentity` from /chat/pq.js), kept here so seed extraction has
-   * exactly one implementation.
+   * (HosKey) and the same KAT-locked derivation (`pqDeriveIdentity` from /chat/pq.js).
    *
    * @returns {Promise<{dilithiumPublicHex:string, dilithiumSecret:Uint8Array}|null>}
-   *   Null on any failure (no identity in localStorage, wrapped-only key,
-   *   pq.js not loaded). Callers MUST show "Sign in via Chat first" on null.
+   *   Null on any failure (no identity here, a key left locked, pq.js not
+   *   loaded). Callers MUST say so on null.
    */
   async function getPqIdentity() {
     if (typeof window.pqDeriveIdentity !== 'function') {

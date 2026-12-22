@@ -530,12 +530,14 @@
 <script src="/shared/shell.js" data-active="calendar"></script>
 <script src="/shared/defaults.js"></script>
 <script src="/shared/settings.js"></script>
-<script src="/shared/hold-confirm.js?v=2"></script>
+<script src="/shared/hold-confirm.js?v=2026122247"></script>
 <script src="/shared/eli5.js"></script>
 <!-- My own events (organisations rung 3a): `pq.js` and `pq-relay-auth.js` give the identity and the -->
 <!-- seed Chat keeps in this browser; the record and its rules, then its encrypted store. -->
 <script src="/chat/pq.js?v=2026121301"></script>
-<script src="/shared/pq-relay-auth.js?v=20261217"></script>
+<!-- key-store.js: the account's key in this browser, and the passphrase it can be locked with. -->
+<script src="/shared/key-store.js?v=2"></script>
+<script src="/shared/pq-relay-auth.js?v=2026122240"></script>
 <script src="/shared/calendar-event.js?v=2026121001"></script>
 <script src="/shared/calendar-remind.js?v=2026121401"></script>
 <script src="/shared/calendar-mine.js?v=2026121432"></script>
@@ -552,13 +554,13 @@
 <script src="/shared/key-card.js?v=2026122201"></script>
 <!-- strict-json.js: the strict readers of signed JSON both apps share (BUG-517). -->
 <script src="/shared/strict-json.js?v=2026121301"></script>
-<script src="/shared/org-engine.js?v=2026121421"></script>
+<script src="/shared/org-engine.js?v=2026122245"></script>
 <div class="eli5-block">
   <div class="eli5-simple" data-i18n="calendar.eli5_simple">Your calendar, see what's happening today, this week, or this month.</div>
   <div class="eli5-expert" data-i18n="calendar.eli5_expert">Day, week and month views of your own events and those of the organisations you belong to: one-off or repeating (daily, weekly, monthly, yearly) in your own time zone, each with a place, details and a colour, and yours with a reminder choice. A tick above the month shows or hides each calendar. Your own events are kept encrypted per identity on each device (the desktop's calendar folder, this browser's IndexedDB) and travel between your own devices as sealed notes to yourself that no server can read; an organisation's are signed changes its organisers send to every member.</div>
 </div>
 <p class="page-hint" data-i18n="calendar.page_hint">Your calendar. Add events, set reminders, and see what's coming up. Share events with friends so everyone knows when to show up.</p>
-<p class="cal-notice" id="cal-locked" role="status" hidden data-i18n="calendar.locked_web">Your own events need the identity Chat keeps in this browser: open Chat and sign in first. An identity protected with a passphrase cannot be opened from this page yet.</p>
+<p class="cal-notice" id="cal-locked" role="status" hidden data-i18n="calendar.locked_web">Your own events need the identity Chat keeps in this browser: open Chat and sign in first. If it is locked with a passphrase, reload this page and type the passphrase when it asks.</p>
 <p class="cal-notice error" id="cal-problem" role="alert" hidden></p>
 <p class="cal-ticks-label cal-travel" id="cal-travel" hidden data-i18n="calendar.travel">Your own events go to your other devices sealed, through your own mailbox, and no server can read them. A device that was away longer than the server keeps mail (30 days by default) gets only the last 30 days of changes.</p>
 <div class="cal-ticks" id="cal-ticks" hidden></div>

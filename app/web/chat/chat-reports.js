@@ -755,7 +755,7 @@ const REPORT_CONTEXT_KEYS = {
 };
 const REPORT_DECISION_KEYS = {
   dismiss: 'report.decision.dismiss', warn: 'report.decision.warn', mute: 'report.decision.mute', kick: 'report.decision.kick',
-  ban: 'report.decision.ban', delete_post: 'chat.report_web.delete_the_post', hide_and_keep: 'held.decide_label',
+  ban: 'report.decision.ban', delete_post: 'report.decision.delete_post', hide_and_keep: 'held.decide_label',
 };
 /** An id's words by such a table; an id it does not list is shown as the relay sent it. */
 function repKeyed(keys, id) {
@@ -845,7 +845,7 @@ function reportFilesEvidenceView(ev) {
       : ev.mediaId == null ? i18n.t('server_settings.reports.context_media') : i18n.t('server_settings.reports.media_item', { id: ev.mediaId })),
     mediaFacts: [
       ev.mediaKind ? (w.kinds[ev.mediaKind] || ev.mediaKind) : '',
-      ev.labels.length ? i18n.t('chat.report_web.media_labels', { labels: ev.labels.map((l) => w.labels[l] || l).join(', ') }) : '',
+      ev.labels.length ? i18n.t('chat.report_web.media_labels', { labels: ev.labels.map((l) => w.labels[l] || l).join(i18n.t('common.list_separator')) }) : '',
       visibility,
     ].filter(Boolean).join(' · '),
     mediaHref: ev.mediaId == null ? '' : reportFilesHref(ev.mediaId),

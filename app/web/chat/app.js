@@ -96,6 +96,11 @@ function resetMsgStripe() {
   _msgStripe = 0;
 }
 
+// The key's window (/shared/key-store.js): here it also offers a new account, and it never locks the
+// key during a call or in a voice room, which starting the page over would end.
+HosKey.offerNew = true;
+HosKey.busy = () => (typeof callState !== 'undefined' && callState !== 'idle') || !!window._currentRoomId;
+
 // Persist name across sessions, auto-login if returning user.
 const savedName = localStorage.getItem('humanity_name');
 // Skip the stale-identity auto-connect when a device-link QR import is pending:
@@ -629,10 +634,17 @@ async function connect(how) {
   document.getElementById('crypto-status').textContent = i18n.t('chat.status.connecting');
   document.getElementById('crypto-status').style.color = 'var(--text-muted)';
 
-  // The identity's 32-byte seed (held in an Ed25519 CryptoKey purely as its
-  // storage container). Every key is derived from it under its own label:
-  // Dilithium3 and Kyber768 below, the Solana wallet in web/shared/wallet.js.
+  // The identity's 32-byte seed (/shared/key-store.js). Every key is derived from it under its own
+  // label: Dilithium3 and Kyber768 below, the Solana wallet in web/shared/wallet.js.
   myIdentity = await getOrCreateIdentity();
+  if (!myIdentity) {
+    // The key is locked and the person chose "Not now": the entry screen, whose Enter asks again
+    // and whose restore button brings the account back without the passphrase.
+    document.getElementById('login-screen').style.display = 'flex';
+    document.getElementById('chat-screen').style.display = 'none';
+    document.getElementById('crypto-status').textContent = i18n.t('chat.login.locked');
+    return;
+  }
 
   // FULL-PQ cutover: derive Dilithium3 (THE chat identity) + Kyber768
   // (DM) from the same seed and PROMOTE Dilithium to the identity.
@@ -668,8 +680,7 @@ async function connect(how) {
 // --- Encrypted Sync Data (AES-256-GCM) ---
 async function deriveSyncKey() {
   try {
-    // The seed as the PKCS8 it has always been hashed as, so a seed-only
-    // browser derives the same key (crypto.js, SEED-ONLY IDENTITY).
+    // The seed as the PKCS8 it has always been hashed as, so every browser derives the same key.
     const seed = await identitySeed();
     if (!seed) return null;
     const hash = await crypto.subtle.digest('SHA-256', pkcs8FromSeed(seed));
@@ -860,11 +871,9 @@ function onIdentityConfirmed() {
 
   // Update key-protection button to reflect current state.
   const kpBtn = document.getElementById('key-protect-btn');
-  if (kpBtn && typeof isKeyWrapped === 'function') {
-    if (isKeyWrapped()) {
-      kpBtn.innerHTML = hosIcon('lock', 14) + ' ' + esc(i18n.t('identity.protect.button_on'));
-      kpBtn.style.color = 'var(--success)';
-    }
+  if (kpBtn && HosKey.isProtected()) {
+    kpBtn.innerHTML = hosIcon('lock', 14) + ' ' + esc(i18n.t('identity.protect.button_on'));
+    kpBtn.style.color = 'var(--success)';
   }
 
   // Launch onboarding wizard for first-time users, explains the identity
@@ -886,25 +895,15 @@ function onIdentityConfirmed() {
     }, 1200);
   }
 
-  // Notify if identity was restored from backup
-  if (myIdentity && myIdentity.restored) {
-    addNotice(i18n.t('identity.backup.restored_notice'), 'yellow', 30);
-  }
-
   // Request persistent storage to prevent browser eviction of keys.
   requestPersistentStorage();
 
   // Nudge users who haven't backed up (show once per session, not on first visit)
-  if (!sessionStorage.getItem('backup_nudge_shown') && localStorage.getItem('humanity_onboarding_done')) {
-    var hasProtection = localStorage.getItem('hos_key_protected');
-    var hasVault = localStorage.getItem('hos_vault_v1');
-    var seedDismissed = localStorage.getItem('hos_vault_seed_nudge_dismissed');
-    if (!hasProtection && !hasVault && !seedDismissed) {
-      sessionStorage.setItem('backup_nudge_shown', '1');
-      setTimeout(function() {
-        addNotice(i18n.t('identity.backup.missing_notice'), 'red', 30);
-      }, 5000);
-    }
+  if (!sessionStorage.getItem('backup_nudge_shown') && localStorage.getItem('humanity_onboarding_done') && !HosKey.backups().length) {
+    sessionStorage.setItem('backup_nudge_shown', '1');
+    setTimeout(function() {
+      if (!HosKey.backups().length) addNotice(i18n.t('identity.backup.missing_notice'), 'red', 30);
+    }, 5000);
   }
 
   // Request notification permission once.

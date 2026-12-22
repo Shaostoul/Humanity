@@ -351,6 +351,15 @@
       if (b && b.setAttribute) b.setAttribute('aria-expanded', 'true');
     }
 
+    /** The address ends in #start (a shared link, or typed with the page already open): the question is
+     *  open without a press of the button. Returns whether it was asked for. */
+    function startByAddress() {
+      if (!env.location || env.location.hash !== '#start') return false;
+      openStart();
+      if (env.scrollTo) env.scrollTo(byId('start'));
+      return true;
+    }
+
     function wireStart() {
       byId('fd-change').addEventListener('click', function () { pick(null, true); });
       byId('fd-start').addEventListener('click', function (e) {
@@ -373,6 +382,7 @@
 
     function start() {
       wireWelcome();
+      startByAddress(); // before anything is fetched: a slow or failed feed must not keep it shut
       return getJson('/data/front_door/config.json').then(function (cfg) {
         state.cfg = cfg;
         wireSearch();
@@ -381,15 +391,14 @@
           getJson('/data/front_door/destinations.json').then(function (d) { drawMenu(d.destinations || []); }),
           loadUpdates(),
           Promise.all([getJson('/data/front_door/goals.json'), getJson('/data/onboarding/quests.json').catch(function () { return { chains: [] }; })])
-            .then(function (g) { (g[1].chains || []).forEach(function (c) { state.chains[c.id] = c; }); drawGoals(g[0].goals || []); })
+            .then(function (g) { (g[1].chains || []).forEach(function (c) { state.chains[c.id] = c; }); drawGoals(g[0].goals || []); startByAddress(); })
         ]);
       }).then(function () {
-        if (env.location && env.location.hash === '#start') { openStart(); if (env.scrollTo) env.scrollTo(byId('start')); }
         if (env.onWidth) env.onWidth(byId('fd-cards'), function () { drawCards(false); });
       });
     }
 
-    return { start: start, state: state, search: search, typeQuery: typeQuery, pick: pick, drawCards: drawCards, visible: visible, hasClass: hasClass };
+    return { start: start, state: state, search: search, typeQuery: typeQuery, pick: pick, drawCards: drawCards, visible: visible, startByAddress: startByAddress, hasClass: hasClass };
   }
 
   function bootInBrowser(win) {
@@ -429,6 +438,8 @@
         }
       });
       doc.addEventListener('visibilitychange', function () { if (doc.visibilityState === 'visible') page.visible(); });
+      // Going to /#start with this page already open loads nothing: only the address's end changes.
+      win.addEventListener('hashchange', function () { page.startByAddress(); });
       page.start().catch(function (e) { if (win.console) win.console.error('front door:', e); });
     };
     if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', go);

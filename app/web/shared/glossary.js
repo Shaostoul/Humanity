@@ -89,6 +89,7 @@
   // ── Load data ──
   function take(data) {
     terms = data.terms || {};
+    named = namedWithoutSpaces(terms);
     categories = data.categories || {};
     loaded = true;
     scanPage();
@@ -119,6 +120,38 @@
   }
 
   // ── Lookup ──
+  // As the desktop app finds its terms in Chinese text (src/gui/glossary.rs named_without_spaces and
+  // `cut`): Chinese and Japanese put no space between words, so a text is searched for the terms' own
+  // names, without the letters in brackets after them (天文单位（AU）), the longest at each place. Left
+  // out: a name of one character (铁 iron, 铁路 railway), and a term with words in brackets saying which
+  // of its senses is meant.
+  var UNSPACED = /[\u3040-\u30ff\u3400-\u9fff\uf900-\ufaff]/;
+  var named = {};            // first character -> [[name, key], ...], the longest name first
+  function namedWithoutSpaces(all) {
+    var out = {};
+    Object.keys(all).filter(function (key) { return key.indexOf('(') < 0; }).sort().forEach(function (key) {
+      var parts = String(all[key].term || '').split('（'), name = parts[0].trim();
+      if (name.length < 2 || !UNSPACED.test(name) || UNSPACED.test(parts[1] || '')) return;
+      (out[name[0]] = out[name[0]] || []).push([name, key]);
+    });
+    Object.keys(out).forEach(function (c) { out[c].sort(function (a, b) { return b[0].length - a[0].length; }); });
+    return out;
+  }
+  /** `text` cut into {text, term} pieces: `term` is true where a term's name stands in text written
+   *  without spaces. The pieces joined are `text` again. */
+  function cut(text) {
+    var out = [], from = 0, at = 0, hit;
+    while (at < text.length) {
+      hit = (Object.prototype.hasOwnProperty.call(named, text[at]) ? named[text[at]] : []).find(function (n) { return text.startsWith(n[0], at); });
+      if (!hit) { at++; continue; }
+      if (from < at) out.push({ text: text.slice(from, at), term: false });
+      out.push({ text: hit[0], term: true });
+      from = at = at + hit[0].length;
+    }
+    if (from < text.length) out.push({ text: text.slice(from), term: false });
+    return out;
+  }
+
   function define(term) {
     if (!loaded) return null;
     var key = String(term).toLowerCase().trim();
@@ -129,7 +162,9 @@
   function getEntry(term) {
     if (!loaded) return null;
     var key = String(term).toLowerCase().trim();
-    return terms[key] || null;
+    if (Object.prototype.hasOwnProperty.call(terms, key)) return terms[key];
+    var name = (named[key[0]] || []).find(function (n) { return n[0].toLowerCase() === key; });
+    return name ? terms[name[1]] : null;
   }
 
   // ── Tooltip positioning ──
@@ -365,6 +400,7 @@
   window.glossary = {
     define: define,
     getEntry: getEntry,
+    cut: cut,
     show: show,
     hide: hide,
     rescan: scanPage,

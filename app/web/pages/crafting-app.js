@@ -14,7 +14,7 @@
       function itemsHtml(items,cls){
         if(!items||!items.length) return '<span class="io-items '+cls+'"><span class="io-item">'+esc(i18n.t('crafting.nothing'))+'</span></span>';
         return '<span class="io-items '+cls+'">'+items.map(function(it){
-          return '<span class="io-item">'+esc(it.qty>1?i18n.t('crafting.item_count',{item:it.label,n:Amount.badge(it.id,it.qty)}):it.label)+'</span>';
+          return '<span class="io-item">'+esc(it.qty!==1?i18n.t('crafting.item_count',{item:it.label,n:Amount.badgePart(it.id,it.qty)}):it.label)+'</span>';
         }).join('')+'</span>';
       }
 
@@ -57,6 +57,9 @@
           '<div class="recipe-io">'+itemsHtml(r.inputs,'io-in')+
             '<span class="io-arrow" aria-label="'+esc(i18n.t('crafting.makes_label'))+'">→</span>'+
             itemsHtml(r.outputs,'io-out')+'</div>'+
+          (r.kept?'<p class="recipe-desc">'+esc(i18n.t('crafting.parts_kept'))+'</p>':'')+
+          (r.notes||[]).map(function(key){return '<p class="recipe-desc">'+esc(i18n.t(key))+'</p>';}).join('')+
+          (r.by_machine?'<p class="recipe-desc">'+esc(i18n.t('crafting.by_machine'))+'</p>':'')+
           dishHtml+
           (meta.length?('<div class="recipe-meta">'+meta.map(function(m){return '<span>'+m+'</span>';}).join('')+'</div>'):'')+
         '</div>';
@@ -105,14 +108,20 @@
       // The names in the reader's language, from the tables they come from.
       Promise.all([
         fetch('/data/recipes.json',{cache:'no-cache'}).then(function(r){return r.json();}),
-        i18n.table('items.csv'), i18n.table('recipes.csv')
+        i18n.table('items.csv'), i18n.table('recipes.csv'), i18n.table('asteroids/rock.ron'), i18n.table('machines/catalog.ron'),
+        i18n.table('printing/printers.ron'), i18n.table('feedstock/forms.ron')
       ]).then(function(got){
-        var d=got[0], item=got[1], recipe=got[2];
+        var d=got[0], item=got[1], recipe=got[2], rock=got[3], machine=got[4], printer=got[5], mill=got[6];
+        // The first table that holds these words: a refinery's recipe is in rock.ron, not recipes.csv, and
+        // a machine nobody can carry is in the machines' catalog only.
+        function said(english,ways){for(var i=0;i<ways.length;i++){var w=ways[i][0](ways[i][1],english);if(w!==english)return w;}return english;}
         recipes=(d&&d.recipes)||[];
         recipes.forEach(function(r){
-          r.name=recipe('name',r.name);
-          r.description=recipe('description',r.description);
-          r.station=item('name',r.station);
+          // A machine's own product is named from its words and the thing: "Print {item}".
+          r.name=r.named?said(r.named,[[printer,'name'],[mill,'name']]).replace('{item}',item('name',r.outputs[0].label))
+            :said(r.name,[[recipe,'name'],[rock,'recipe'],[rock,'light']]);
+          r.description=said(r.description,[[recipe,'description'],[rock,'about'],[rock,'about_light'],[printer,'about'],[mill,'about']]);
+          r.station=said(r.station,[[item,'name'],[machine,'label']]);
           r.skill=r.skill&&skillName(r.skill);
           r.inputs.concat(r.outputs,r.tools||[]).forEach(function(x){x.label=item('name',x.label);});
         });

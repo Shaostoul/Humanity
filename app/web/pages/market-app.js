@@ -803,8 +803,12 @@ function dirAge(updatedMs, nowMs) {
   return i18n.t('market.directory.age_months', { n: Math.floor(days / 30) });
 }
 
-/** Enum ids ride the wire as snake_case; humans read them with spaces. */
-function dirEnumLabel(s) { return String(s || '').replace(/_/g, ' '); }
+/** The words for an id the directory sends ("made_to_order"), from market.words as the app's own
+ *  Market reads them (src/gui/names.rs); an id with no words of its own shows with spaces. */
+function dirEnumLabel(s) {
+  var id = String(s || ''), key = 'market.words.' + id;
+  return i18n.has(key) ? i18n.t(key) : id.replace(/_/g, ' ');
+}
 
 /** A group's name as shown, for the id an offering carries or the English name a listing does (else the word itself). */
 function dirCategoryLabel(id) {
@@ -1062,9 +1066,9 @@ function showOfferingDetail(selKey) {
     fact(i18n.t('market.directory.fact_schedule'), dirEnumLabel(o.schedule_kind));
     if (o.duration_minutes != null) fact(i18n.t('market.directory.fact_duration'), i18n.t('market.directory.duration_min', { n: o.duration_minutes }));
   }
-  fact(i18n.t('market.directory.fact_fulfillment'), o.fulfillment.map(dirEnumLabel).join(', '));
+  fact(i18n.t('market.directory.fact_fulfillment'), o.fulfillment.map(dirEnumLabel).join(i18n.t('common.list_separator')));
   fact(i18n.t('market.location_label'), dirEnumLabel(o.location_mode));
-  if (o.tags.length) fact(i18n.t('market.directory.fact_tags'), o.tags.join(', '));
+  if (o.tags.length) fact(i18n.t('market.directory.fact_tags'), o.tags.join(i18n.t('common.list_separator')));
   fact(i18n.t('market.directory.fact_updated'), dirAge(o.updated_at, Date.now()));
 
   // Words by key (market.*); the hints ride data-i18n-tip, which marketOpen fills in.
@@ -1073,7 +1077,7 @@ function showOfferingDetail(selKey) {
     '<h1 tabindex="-1">' + escHtml(o.title) + '</h1>' +
     '<div class="market-line">' + categoryBadge(o.category) + simBadge(o) + '</div>' +
     '<div class="market-figure">' + escHtml(dirPriceLine(o)) + '</div>' +
-    (o.price_accepts.length ? '<p class="market-small">' + escHtml(i18n.t('market.directory.accepts', { list: o.price_accepts.map(dirEnumLabel).join(', ') })) + '</p>' : '') +
+    (o.price_accepts.length ? '<p class="market-small">' + escHtml(i18n.t('market.directory.accepts', { list: o.price_accepts.map(dirEnumLabel).join(i18n.t('common.list_separator')) })) + '</p>' : '') +
     (o.price_notes ? '<p class="market-small market-muted">' + escHtml(o.price_notes) + '</p>' : '') +
     (o.summary ? '<div class="hos-card market-words">' + escHtml(o.summary) + '</div>' : '') +
     '<div class="hos-card"><h2>' + escHtml(i18n.t('market.directory.details')) + '</h2>' + facts + '</div>' +
