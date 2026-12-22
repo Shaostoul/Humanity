@@ -19,8 +19,12 @@ fn fresh_state(tag: &str) -> Arc<RelayState> {
     state
 }
 
-/// Put `keys` in voice room `room`.
+/// Put `keys` in voice room `room`, the room of a channel anyone may read (who may be in a room is
+/// voice_access_tests.rs's).
 fn seat(state: &RelayState, room: &str, keys: &[&str]) {
+    use humanity_protocol::chat_access::{PostLevel, ReadLevel};
+    state.db.create_channel(room, room, None, "test", PostLevel::Members).unwrap();
+    state.db.set_channel_access(room, ReadLevel::Anyone, PostLevel::Members).unwrap();
     block(async {
         let mut rooms = state.voice_rooms.write().await;
         let r = rooms.entry(room.to_string()).or_insert_with(|| VoiceRoom { name: room.to_string(), participants: Vec::new() });
