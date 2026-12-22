@@ -1852,11 +1852,13 @@
     // ── Report a Media item (context `media`, evidence {kind: "media", id}; /shared/report.js) ──
     let reasonsCache = null;
     let helpCache = null;
+    /** A data file's words in the person's language, where there is a translation (docs/design/words-i18n.md, section 10). */
+    const inLanguage = (file, data) => (typeof window !== 'undefined' && window.i18n && window.i18n.texts ? window.i18n.texts(file, data) : data);
     async function loadReasons() {
       if (reasonsCache && reasonsCache.length) return reasonsCache;
       try {
         const res = await env.fetch(R.REPORT_REASONS_URL, { cache: 'no-cache' });
-        const list = res && res.ok ? R.reportReasonsFrom(await res.json()) : [];
+        const list = res && res.ok ? R.reportReasonsFrom(await inLanguage('safety/report_reasons.json', await res.json())) : [];
         if (list.length) reasonsCache = list;
         return list;
       } catch (e) {
@@ -1867,7 +1869,7 @@
       if (helpCache) return helpCache;
       try {
         const res = await env.fetch(R.OUTSIDE_HELP_URL, { cache: 'no-cache' });
-        helpCache = res && res.ok ? R.outsideHelpFrom(await res.json()) : null;
+        helpCache = res && res.ok ? R.outsideHelpFrom(await inLanguage('safety/outside_help.json', await res.json())) : null;
       } catch (e) {
         helpCache = null;
       }

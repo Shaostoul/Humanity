@@ -77,7 +77,7 @@
 <div id="files-root"></div>
 
 <!-- Remove asks with a press-and-hold confirmation. -->
-<script src="/shared/hold-confirm.js?v=1"></script>
+<script src="/shared/hold-confirm.js?v=2"></script>
 <!-- The person's Dilithium identity, kept by Chat in this browser: `pq.js` installs
      pqDeriveIdentity, pqSignMessage and pqBlake3; `pq-relay-auth.js` installs
      getPqIdentity and getPqSignedAuth (every signed Media request goes through it). -->
@@ -98,11 +98,11 @@
 <!-- Every file is cleaned on this device before it goes up (2026-10-11, docs/design/files-showcase.md,
      part 1): where it was taken and which camera took it are removed, unless the person turns off
      "Remove location and camera details". upload-clean.js after strip-metadata.js. -->
-<script src="/shared/strip-metadata.js?v=5"></script>
+<script src="/shared/strip-metadata.js?v=6"></script>
 <script src="/shared/upload-clean.js?v=6"></script>
 <!-- Add to Files's resumable upload (pieces, Pause and Resume, carrying on after a drop); since
      round 5 it also attaches an upload to an item instead of publishing it. -->
-<script src="/pages/files-upload.js?v=6"></script>
+<script src="/pages/files-upload.js?v=7"></script>
 <!-- An item's own page and its Edit form (round 5, lane 2A): blake3.js hashes the edit's text,
      which its signature names; files-edit.js before files-item.js, both before files-app.js. -->
 <script src="/shared/blake3.js?v=3"></script>
@@ -112,11 +112,11 @@
      a word when it deserves one (a program, a script, an archive, a Blender file). Reads
      /data/safety/file_risks.json, the list the desktop app reads too; before files-edit.js, which draws
      the badges for files-item.js and files-app.js. -->
-<script src="/shared/file-risk.js?v=2"></script>
-<script src="/pages/files-edit.js?v=6"></script>
+<script src="/shared/file-risk.js?v=4"></script>
+<script src="/pages/files-edit.js?v=7"></script>
 <!-- "Report a copyright problem" (2026-10-13): the form anyone may send, signed in or not, and the
      admins' view of the reports; before files-item.js and files-app.js, which use it. -->
-<script src="/pages/files-takedown.js?v=1"></script>
+<script src="/pages/files-takedown.js?v=2"></script>
 <!-- The 3D model viewer (2026-10-16, docs/design/model-viewer.md): View in 3D beside a .glb or .stl
      file's Download on an item's page, drawn with WebGL 2, no outside library; before files-item.js.
      The model inspector (2026-11-14, docs/design/model-inspector.md) before it: its Inspect mode. -->
@@ -124,41 +124,41 @@
 <script src="/shared/model-view.js?v=2"></script>
 <!-- The protected setup (2026-10-16): what it leaves out of this page, the desktop's rule (a person's
      pictures and files where its pictures rule is on, a labelled item); reach.js before protected.js. -->
-<script src="/shared/reach.js?v=2026122001"></script>
+<script src="/shared/reach.js?v=2026122152"></script>
 <script src="/shared/protected.js?v=5"></script>
 <!-- The three panes (2026-10-19, the desktop's files/panes.rs): which way they go, their split kept in
      this browser, and the handles between them; and a sound's view in the middle pane (Play here, then
      its waveform drawn from the decoded file, the spectrum while it plays). Before files-item.js. -->
-<script src="/pages/files-panes.js?v=1"></script>
-<script src="/pages/files-sound.js?v=1"></script>
-<script src="/pages/files-item.js?v=9"></script>
+<script src="/pages/files-panes.js?v=2"></script>
+<script src="/pages/files-sound.js?v=2"></script>
+<script src="/pages/files-item.js?v=11"></script>
 <!-- Files dragged from the computer onto the page (2026-10-17): the desktop's words while they are
      over it ("Drop to upload to Files", "Drop to add to <the item>" with its Edit open) and its drop.
      Before files-app.js, which puts it on the page. upload-window.js: this page as the upload window
      over the chat (/files?window=upload in a frame), taking the files dropped there. -->
 <script src="/shared/drop-overlay.js?v=2"></script>
-<script src="/shared/upload-window.js?v=4"></script>
+<script src="/shared/upload-window.js?v=5"></script>
 <!-- Add to Files (the form, its uploads, publishing and "Also post in chat"), in its own file since
      2026-10-17; files-app.js makes it, so it loads first. -->
-<script src="/pages/files-add.js?v=8"></script>
+<script src="/pages/files-add.js?v=9"></script>
 <!-- Sizes, a person's share and the server's file space in words, in its own file since 2026-10-20;
      files-app.js reads them at once, so it loads first. -->
-<script src="/pages/files-space.js?v=1"></script>
+<script src="/pages/files-space.js?v=2"></script>
 <!-- The places (2026-10-19): Shared on <server> is this page's own list; Shared files is the Shared
      Files page that was (its Upload a file, shared-files-upload.js, before files-shared.js); the
      server's data folder (admins only) is the data browser that was at /files (markdown.js draws its .md files). All
      before files-app.js, which shows them. -->
 <script src="/shared/markdown.js"></script>
 <script src="/pages/shared-files-upload.js?v=7"></script>
-<script src="/pages/files-shared.js?v=2"></script>
-<script src="/pages/files-folder.js?v=4"></script>
+<script src="/pages/files-shared.js?v=3"></script>
+<script src="/pages/files-folder.js?v=5"></script>
 <!-- The places in red, green and blue (2026-11-03): on this computer (the desktop's), what you
      share (Yours on <server>, Your shared files), what everyone shares. -->
 <script src="/pages/files-places.js?v=5"></script>
 <!-- "How this page works" (2026-10-20): the toggle beside the heading and its fold; before files-app.js. -->
 <script src="/shared/how-it-works.js?v=1"></script>
-<script src="/pages/files-app.js?v=20261123"></script>
+<script src="/pages/files-app.js?v=2026122153"></script>
 <!-- The admins' section (Files page settings): this page's Admin tab, for admins (/files#admin; /server-settings points here). -->
-<script src="/pages/files-admin.js?v=2026121501"></script>
+<script src="/pages/files-admin.js?v=2026122152"></script>
 </body>
 </html>

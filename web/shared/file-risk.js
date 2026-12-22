@@ -53,6 +53,8 @@
     if (!loading) {
       loading = Promise.resolve(f(LIST_URL))
         .then((r) => (r && r.ok !== false ? r.json() : null))
+        // Its words in the person's language, where there is a translation (docs/design/words-i18n.md, section 10).
+        .then((d) => (root.i18n && root.i18n.texts ? root.i18n.texts('safety/file_risks.json', d) : d))
         .then((d) => { if (d && Array.isArray(d.kinds)) list = d; loading = null; return list; })
         .catch(() => { loading = null; return null; });
     }
@@ -97,9 +99,9 @@
   /** The file's own ending as shown in the words: ".exe", or "no ending". */
   function shownEnding(name) {
     const i = name.lastIndexOf('.');
-    if (i <= 0 || i === name.length - 1) return 'no ending';
+    if (i <= 0 || i === name.length - 1) return say('file_types.no_ending');
     const ext = name.slice(i + 1);
-    return /[\/\\ ]/.test(ext) ? 'no ending' : '.' + ext;
+    return /[\/\\ ]/.test(ext) ? say('file_types.no_ending') : '.' + ext;
   }
 
   /**

@@ -308,6 +308,7 @@
         Promise.resolve()
           .then(() => env.fetch(PR.PROTECTED_PRESETS_URL))
           .then((res) => (res && res.ok ? res.json() : null))
+          .then((data) => (typeof window !== 'undefined' && window.i18n && window.i18n.texts ? window.i18n.texts('gui/safety_presets.json', data) : data))
           .then((data) => {
             const preset = PR.protectedPresetFrom(data);
             if (preset && typeof preset.picture_hidden_line === 'string') {

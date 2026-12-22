@@ -2,7 +2,7 @@
 # writes into the page instead of asking data/i18n/en.json by key. Checked by
 # scripts/tests/i18n-web.test.js (its header says how to lower these). The numbers only
 # go DOWN; a file not listed has a budget of zero.
-# Total: 1584
+# Total: 1263
 65 web/chat/app.js
 20 web/chat/chat-dms.js
 8 web/chat/chat-fleet.js
@@ -27,22 +27,7 @@
 10 web/chat/view/messageMenu.js
 8 web/chat/view/pillPopup.js
 1 web/chat/view/timestampPill.js
-14 web/pages/apps-app.js
-4 web/pages/apps.html
-11 web/pages/files-add.js
-27 web/pages/files-admin.js
-44 web/pages/files-app.js
-8 web/pages/files-edit.js
-28 web/pages/files-folder.js
-6 web/pages/files-item.js
-1 web/pages/files-shared.js
-9 web/pages/files-takedown.js
-2 web/pages/how-to-app.js
 1 web/pages/how-to.html
-28 web/pages/library-app.js
-8 web/pages/library.html
-55 web/pages/maps-app.js
-15 web/pages/maps.html
 16 web/pages/server-settings-app.js
 31 web/pages/server-settings-console.js
 134 web/pages/server-settings.html
@@ -52,17 +37,6 @@
 13 web/pages/watch.html
 7 web/pages/websites-app.js
 18 web/pages/websites.html
-7 web/pages/widgets-cistercian.js
-25 web/pages/widgets.html
-2 web/shared/file-risk.js
-12 web/shared/hold-confirm.js
-1 web/shared/how-to-logic.js
-1 web/shared/kept-files.js
-4 web/shared/level-picker.js
-3 web/shared/reach.js
 4 web/shared/settings.js
 55 web/shared/shell.js
-1 web/shared/strip-metadata.js
-1 web/shared/upload-window.js
-4 web/shared/wallet.js
 2 web/sw.js
