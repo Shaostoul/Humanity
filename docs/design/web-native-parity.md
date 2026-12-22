@@ -149,11 +149,10 @@ page) in the same order (`scripts/tests/mission-web.test.js` compares the two pa
 one), and the same eight tiles and activity lines from the same server answer (`GET /api/civilization`).
 The website's `/civilization` page, which showed those numbers its own way (six cards of its own,
 coloured by hand), was folded in and deleted. What differs, and why:
-- Get oriented opens Quests on the desktop and `/onboarding` on the website: the learn-by-doing
-  chains are the website's Onboarding page and the desktop's Quests (`navigation.json`'s `outside`
-  entry for `onboarding` says so), so each button has the hint for its own page.
-- The Humanity Accord opens in the desktop's Library and at `/accord` on the website, the Library's
-  Accord shelf on a permalink of its own: the same document.
+- Get oriented opens the game's Quests on the desktop and Tasks on the website, whose first cards are the
+  learn-by-doing chains: a browser has no game. Each button has the hint for its own page.
+- The Humanity Accord opens in the Library on both. `/accord` is an address to share that opens it
+  there (2026-12-22; it was a page of its own until then).
 - Until 2026-12-17 the desktop's Read the Humanity Accord opened its own copy in a popup (built into
   the exe); it opens the Library's now, one copy of the document.
 - Follows left the numbers on both: the server keeps no follow graph, so the tile was always 0.
@@ -424,13 +423,267 @@ here and built in rungs, each checked side by side before the next: the app's sn
      cast active) and the comments with their box; its Edit also changes who does it, in one
      `task_update` to the relay. Kanban and Quests are the shared tab row, the quests the shared
      cards, check boxes, badges and buttons (their types' colours are theme colours; the website had
-     its own). On a phone the columns stand one under another in both; the app's
-     details take the board's place until X (BUG-601, 2026-12-22: it squeezed the columns beside them),
-     and the website's still sit under the board, to change the same way. No bold, no page colour, no style in the
+     its own). While My tasks cannot open (no identity in this browser), the title, the kinds, who sees
+     them and the locked words are all that show, as the app's (added the same day, after the live check).
+     On a phone the columns stand one under another in both, and in both a task's details take the
+     board's place until X or Back, which returns to the board where it was scrolled to (BUG-601,
+     2026-12-22: the app squeezed the columns beside them, the website put them under the board). No bold, no page colour, no style in the
      markup. Kept apart: the website's eli5 words and page hint stay; the Quests tab, which the app
      has not; on the board, the projects are the server's (the app's board offers the same names as
      My tasks), and Created and the test votes are the website's alone. Tests:
      `scripts/tests/tasks-look-web.test.js`, five, each seen red on main at 7e1b727d7.
+   - **Profile, 2026-12-21** (before Calendar and Files: since that day Life's corner opens it). As the
+     app's (`profile_page.rs`, `profile.rs`, `profile_links.rs`): a side panel 210 points wide in the
+     side panel colour, "Profile" at the heading size, then the parts in their groups, PRIVATE in the
+     app's red, PERSONAL in the accent, PUBLIC in green, each a dot and small words over its rows. The
+     row open is white, filled and edged in its group's colour (30 and 100 of 255, linear light).
+     That list is a new shared widget, `.hos-section-nav` in theme.css, the twin of
+     `widgets::section_nav`, on the Widget Playground too. Then the part: its title at the title size,
+     where its words go small and muted, its cards (`.hos-card`) of rows as `widgets::form_row`, the
+     words 140 wide and the box 220. Body & Measurements sits in two columns from 760 wide. Network
+     Profile is one card in the app's order, and pronouns, location and website each have the app's
+     Friends only box where the website had a button saying Public or Friends with an emoji. Social
+     links and Streaming draw a link as the app does, Streaming listing the links marked I stream here.
+     Before, the website's was a column 1,400 wide in the middle, its list boxed buttons, its parts'
+     titles in tinted bands, its labels uppercase over boxes edged red, green or blue, and its Height
+     hint cut at a backslash. The website's own parts wear the same widgets: Personal details, the
+     Skills tab (its families the shared side list, its skills shared cards; who has a skill is a
+     dialog) and the stream keys. Kept apart: the page hint and eli5 words; Save All, though the page
+     also saves as you type; the app's Identity part, which the website has not (its Network Profile
+     holds the name); the character picker above the app's list; Market and Organisations in it, which
+     the website reaches from their own corners' buttons. The stream platforms are still written into
+     the page, not a data file (infinite-of-x). Tests: `scripts/tests/profile-look-web.test.js`, five,
+     each seen red on main at b14c3e8c8.
+     Its words come from the word file by key (the group `profile_form`) and every control on it has
+     a plain-language hint, where 57 had none: the app's `profile.rs` can take the same keys.
+   - **Files, 2026-12-21** (before Calendar, which waits for the operator's word on the Planner,
+     [tasks.md](tasks.md)). As the app's (`files.rs`, `files/`): the page is the window's width; its
+     name at the title size with Add to Files, Suggest a category, Refresh (new here), the view switch
+     and How this page works beside it; then cards side by side. The places are the shared side list
+     (`.hos-section-nav`) in red, green and blue, at the top of the left pane, and in a card beside the
+     Gallery and the Admin section, where they were a row across the top. A row and a tile show a kind
+     without a picture by the app's painted mark (a play triangle, a box, a picture's frame, a page);
+     a tile is 220 wide, its picture whole in 150, then title, first line, by whom, its facts, and
+     Featured, Kept by the server, Members only and the labels as coloured words where they were
+     pills. An item's details go in the app's order: who and how much, the buttons with Edit first,
+     what was said, the licence, the files. Every button, box, tick and card is a shared widget; the
+     app's small button is new among them, `.hos-button.sm`. The tinted sections' headings and a file
+     badge's words lost their bold everywhere they show, the chat included, as the app has none. The
+     empty panes no longer hang down the page (its entry in docs/BUGS.md). Kept apart: Add to
+     Files opens in the page above the panes, at the app window's width, so that more files can be
+     dropped on the page while it is open; the line saying why this browser is not signed in, with Try
+     again; Close over an item's details; the page's boxes
+     at the body size where the app's drop-downs are egui's own small ones; the server's data folder,
+     whose three columns keep the data browser's styles. Tests: `scripts/tests/files-look-web.test.js`,
+     six, each seen red on main at b14c3e8c8.
+   - **Maps, 2026-12-21.** As the app's (`maps/mod.rs`, `body_list.rs`, `panes.rs`): it opens on the
+     solar system, the bodies in a list down the left, the page's name with Planet, Solar System and
+     Galaxy over the map, the chosen body's details at the right, the three taking turns on a phone.
+     The map is still one zoom from the galaxy to a street, the operator's choice of 2026-10-20 for
+     both apps ([maps-zoom-to-anything.md](maps-zoom-to-anything.md), section 7): the views are the
+     places on it a press goes to, and the lit one says where you are. The list, its order, the
+     details and their number formats come from `data/star_systems/sol.json`, the app's own file
+     (`web/pages/maps-panels.js`); a press on the map chooses a body, one in the list goes to it, an
+     asteroid draws with its orbit while chosen, and Orbits, Names and Belts switch what is drawn.
+     Gone: the address line, the slider, and the Sim and Real switch, which only jumped to the Earth
+     ([two-realities.md](two-realities.md)). Kept apart: Your ship, the plan's button, where the app's
+     level picker stands in the Solar System view; the three zoom buttons for a person without a
+     wheel; the lead above the page, left out on a phone. Not here yet: Night Sky, Compare ships, the
+     stations, the clock's controls, sky events, Lagrange points and Diagram; the Earth up close is
+     still drawn by hand and the stars are 30 where the app has the real catalogue. Tests:
+     `scripts/tests/maps-look-web.test.js`, five, each seen red on main at b14c3e8c8.
+   - **Library, 2026-12-21.** As the app's (`library.rs`, `library/things_view.rs`,
+     `things_entry.rs`, `widgets/markdown.rs`): the whole width, one lead, the tree's sections and
+     shelves as egui's folds with the line down what they hold, a document's text small under its
+     title and section sizes, the shared buttons and boxes, no bold and no capitals. A phone shows
+     Shelves or Reading, as the app does (`widgets/one_pane.rs`), where the whole tree used to stand
+     above the document. New here because the app has them: Define words over a document, the
+     dictionary's subjects as chips with its count and Clear. Every word is by key, every control has
+     a hint. Kept apart: one scrollbar, the page's, with the shelves travelling beside it (operator,
+     2026-09-25) where the app scrolls each pane; the document's words at the body size on a phone,
+     where a small size is hard to read; the galaxy behind; a search result's line of context; bold
+     in a document shown as the brighter colour (the app leaves the marks out and shows nothing).
+     Tests: `scripts/tests/library-look-web.test.js`, five: two seen red on main at b14c3e8c8,
+     three with the page's rule for each taken out.
+   - **People, 2026-12-21.** As the app's (`people.rs`, `people/look_up.rs`, `people/credits.rs`): the
+     five cards at the left in the app's column of 860, each with its heading at the heading size,
+     the counts as cards 194 wide, a name in the accent with its role and day beside it in the small
+     size, the four answers of a look-up one under the other, no bold. A server that does not answer
+     says so in the app's notice (`widgets::alert`), where the website used the same grey words as for
+     an empty list; that notice is a shared widget now, `.hos-alert`, shown on /widgets. Kept apart: a
+     name is words here (the app opens the chat's person card, which needs the chat's connection);
+     no Licences and attributions button (the website has no such list); the boxes are at the body
+     size on a phone. Tests: `scripts/tests/people-look-web.test.js`, four: one seen red on main at
+     b14c3e8c8, three with the page's rule for each taken out.
+   - **Governance, 2026-12-21.** As the app's (`governance.rs`): the two tab rows with New proposal and
+     Refresh (new here) at the right, the form in the app's order with its slider for the voting
+     window, and each proposal a row that opens, saying how long it has left, how many voted and
+     whether it is passing; inside, the text, the kind and the proposer, the three weights as bars,
+     and how many must vote. The quorum and the standing were nowhere on the website. A browser with
+     no key says so where the vote buttons go, and Submit stays off until there is a key, a title and
+     a body. The proposals are asked for once and the tabs choose among them, as the app does. The
+     row is a shared widget now (`widgets::expandable_row`, `details.hos-fold`), shown on /widgets.
+     Gone: the orange box about the Accord, whose words the app's two lines carry; the object's id;
+     the note about the signature, which Submit's hint says; 22 words no page used any more. Kept
+     apart: the link to the Humanity Accord after the two lines; the exact closing time, on the row's
+     hint; what became of a vote is said on its own row (the app says it above the list). Tests:
+     `scripts/tests/governance-look-web.test.js`, four: one seen red on main at b14c3e8c8, three with
+     the page's rule for each taken out.
+   - **Watch, 2026-12-21.** As the app's (`watch.rs`): the page's name and one line; the stream being
+     watched, with LIVE, its name and Stop watching over the picture, only while there is one (the
+     website had an empty black box with nothing in it); what is live as rows with a Watch button; and
+     Watch by name, new here. The list is asked for every 5 seconds, as the app's is. A stream that is
+     not live keeps saying so (its closing used to replace the reason with "The stream ended").
+     Every word is by key, in the group `watch`, whose words are the ones `watch.rs` has written in
+     it, so the app's page can take the same keys. Kept apart: a stream has its own address
+     (/watch?s=name), which Watch opens and people share; its size and rate beside the frames; a link
+     to the app, whose Studio sends the streams; the strip that says which server this is. Tests:
+     `scripts/tests/watch-look-web.test.js`, four: one seen red on main at b14c3e8c8, three with the
+     page's rule for each taken out.
+   - **Dev, 2026-12-21.** The first of System's. The app's Dev holds the game's tools, the website's its
+     own, so this page keeps its contents and takes the app's look: the page's name and a line, tabs, cards
+     and rows from the shared widgets, no bold, no capitals, a hint on every control and every word by key
+     (the group `dev_page`). What it lists is read, never typed: the icons from icons.js; the files from
+     the server, whose list this page had never been able to show (BUG-638); every colour and size from
+     the style sheet as it is now, and which of them Settings changes from settings.js itself (the old
+     page's 15 colours and 23 names were typed in and had fallen behind). Each tab has an address. Gone:
+     its own copies of buttons and badges, no other page's (the real ones are on the Widget Playground,
+     linked), and Upload and Delete, which this server refuses here and never had to do with these files
+     (Files adds a file). Its row of links shows only where there is no strip to repeat. Tests:
+     `scripts/tests/dev-look-web.test.js`, four: one seen red on main at b14c3e8c8, three with the page's
+     rule for each taken out.
+   - **Bugs, 2026-12-21.** As the app's (`bugs.rs`): the page's name with Show who sent each report and
+     Refresh, the version, the form in a card, what this server holds in cards, each with its badges, its
+     line and its whole description. The app's words by key; the website's own copies of them went. Three
+     boxes went (steps, expected, actual): no list in either app ever showed what was typed there, and the
+     description asks for it in the app's words. A report now carries what the page said it carried
+     (BUG-640), and one holding this person's recovery phrase is not sent, as the app refuses one. Kept,
+     the website's own: a vote on each report, choices that narrow the list, the link to GitHub. The app
+     could take the first two. Tests: `scripts/tests/bugs-look-web.test.js`, four: one seen red on main at
+     b14c3e8c8, three with the page's rule for each taken out.
+   - **Ops and the Widget Playground, 2026-12-21.** Only the website has Ops; its admin map is the app's
+     (`server_settings.rs` `draw_admin_map`), now in the app's words, as rows that open. The commands it
+     lists are a data file held to the justfile: three it listed were gone, and two opened the live
+     server's database, which is never done. It says how many are online (it said 0 whatever the server
+     answered, BUG-641). Its sample buttons went to the Widget Playground, which says the words of the
+     app's Settings > Widgets test bench. The version is the shell's, so a release stamps one file less.
+     Tests: `scripts/tests/ops-look-web.test.js`, five: one seen red on main at b14c3e8c8, four with the
+     rule for each taken out.
+   - **Server settings, 2026-12-22.** The ADMIN section of the app's page (`server_settings.rs`), its panels in
+     that order and those words; the numbers that were six boxes, a panel of health and three more are one
+     System health card with the last day under it. Remove, Pause and Stop keeping ask on the button
+     itself, as the app's do, where the browser's plain box asked. A server is no longer offered to itself
+     as a peer. Only the website has the suggested peers and what a server goes without when it has none:
+     kept, and the app could take them. Tests: `scripts/tests/server-settings-look-web.test.js`,
+     five: one seen red on main at b14c3e8c8, four with the rule for each taken out.
+   - **Apps, 2026-12-22.** Its parts, tiles and words were already the app's (`apps.rs`); now its frame,
+     search box, buttons and weights are too, the hint bar over its title is gone, and its words are by
+     key (`apps_page`), held to the app's own in the Rust. The app reads its words from the code still:
+     those keys are ready for it. The fold of "How this page works" lost its bold on every page that has
+     one. Tests: `scripts/tests/apps-look-web.test.js`, three: one seen red on main at b14c3e8c8, two with
+     the rule for each taken out.
+   - **Calculator, 2026-12-22.** One pad as the app's (`calculator.rs`), its functions over its keys and the
+     history beside it, where the website had two pads down the middle, one with the functions and one
+     without. Its Converter and Currency are only here, and the app's Pulleys only there: Converter would
+     serve the app too. Its hints said radians, its pow key could not be finished, and the app's + - * /
+     could not be read (BUG-632). Tests: `scripts/tests/calculator-look-web.test.js`, five: one seen red
+     on main at b14c3e8c8, four with the rule for each taken out.
+   - **Music, 2026-12-22.** The app's look (`src/gui/pages/music/`): the keys folded over the tabs, the
+     group titles in Apps' colour with their tick, each card named at the heading size, and the written
+     pieces in one box beside the details. The first piece's details showed with no piece marked in the
+     list; it is marked now, as the app's. The lines over Explore's cards said "click a card to choose
+     it" where no card here can be chosen; they say the desktop app plays the one chosen there. Tests:
+     `scripts/tests/music-look-web.test.js`, four: one seen red on main at b14c3e8c8, three with the rule
+     for each taken out.
+   - **Websites, 2026-12-22, both sides.** The app's page still called itself BROWSER over "The readable
+     web", with every word in the code; both pages now say Websites and ask for the same words
+     (`websites_page`). The website takes the app's look: each website's own icon where it drew letters
+     in made-up colours, the topics as buttons and their titles in the topics' colours. Adding one is a
+     card on the page, not a round + and a window over it. The search and a person's own websites are
+     only here; both would serve the app too. Tests: `scripts/tests/websites-look-web.test.js`, five: one
+     seen red on main at b14c3e8c8, four with the rule for each taken out.
+   - **How-to, 2026-12-22, website only.** It had the app's three panes, data and rules already, with
+     looks of its own: bold headings, pills with edges, a line between the steps, typed arrows and
+     triangles. It takes the shared frame, buttons, ticks and boxes, and the app's picture beside each
+     category (eight of the app's drawings added to `web/shared/icons.js` under the names the data
+     uses). The page is drawn afresh on every press, which threw the keyboard back to the top; it now
+     stays on what it pressed. Tests: `scripts/tests/how-to-look-web.test.js`, four: one seen red on
+     main at b14c3e8c8, three with the rule for each taken out.
+   - **Home plans, 2026-12-22, website only.** The page was called Home over a button that says Home
+     plans; it now has the button's words, in the tab too. It takes the shared frame and the app's
+     lines and sizes: the group's title in the text colour, pills with the app's room in them, dashes
+     before a list's lines, no boxes round the notes, and no inner names of the game's parts. The
+     Library's Things share those cards, pills and tables (`web/shared/list-views.css`) and lost their
+     bold with them. What one home cannot close is a paragraph here and a card each in the app, whose
+     file (`data/self_sufficiency/cannot_close.ron`) the website cannot read yet. Tests:
+     `scripts/tests/home-plans-look-web.test.js`, four: one seen red on main at b14c3e8c8, three with
+     the rule for each taken out.
+   - **Market, 2026-12-22, website only.** White browser buttons, three category lists of its own, a
+     Stores tab whose list was empty in the code (the Directory's Providers are the stores) and a box
+     over the page for everything opened. It now has the app's two tabs with one list of categories
+     beside both (the new shared `.hos-side-nav`, `widgets::sidebar_nav`), an offering a row, a
+     listing a card, and what you open in its list's place with Back. My Listings is a tick box in the
+     Classifieds, not a tab. Signed out it says how to sign in; it used to say there were no listings.
+     The website keeps what only it has: Edit and Mark Sold, the condition, payment and location of a
+     listing, reviews by stars. The app has a form to publish an offering and the website none yet.
+     Tests: `scripts/tests/market-look-web.test.js`, six: one seen red on main at b14c3e8c8, five with
+     the rule for each taken out.
+   - **Stuff, 2026-12-22, website only.** Its layout was the app's from the start (2026-12-10); its
+     buttons, boxes and notices were its own: grey buttons, bold names, the chosen filter told only by
+     its edge. They are the shared widgets now, a chosen one filled in the accent, Delete in the danger
+     colour, a list kept aside a warning. The list is drawn anew at every press, and the keyboard fell
+     out of the page each time; it stays on what takes the pressed control's place. The notice that
+     names where a list was kept ran 130 px past a phone's edge.
+     Tests: `scripts/tests/stuff-look-web.test.js`, four, each rule seen red with it taken out.
+   - **Humanity, Mission, Roadmap, Devlog, Rules and Laws, 2026-12-22.** The three pairs share a button
+     each since the folds (navigation-redesign.md 13.23), so they are seen side by side, and each had
+     headings, bold letters, pills and a column of its own. They have the app's: the badge and accent
+     line on Humanity and Mission, the Roadmap's bar, pills and themes that fold at their title, the
+     Devlog's cards in the app's sizes (the front page's too), the Rules in one 760-point column whose
+     table of powers becomes cards on a phone, the Laws' two rows of tabs and a rule a row that opens in
+     place. Folding a theme or choosing a filter keeps the keyboard where it was; both lists used to be
+     drawn anew under it. A law nobody has checked, where a mistake costs liberty or life, still never
+     shows its summary (laws.rs `is_gated`), and a test holds that now. The Rules keep their public
+     takedown log on the page, where the app opens it on Files, so a person who is banned can read it.
+     **In the app too:** Mission's words run no wider than People's column (860 points).
+     **Shared:** `.hos-select` (egui's drop-down, ten copies until now) and `.hos-progress`
+     (`widgets::progress_bar`), both on the Widget Playground.
+     Tests: `scripts/tests/society-look-web.test.js`, six: two seen red on the website before it, the
+     others with a rule for each taken out.
+   - **Donate, Organisations and Recovery, 2026-12-22, website only.** Each had cards, buttons, rows and bold
+     letters of its own. Donate's cards are as wide as their words, with the app's 44-pixel circles;
+     Organisations has its buttons beside the title and its choices as round ones; Recovery's words, all
+     typed into the page before, are the app's (`settings.recovery.*`), and taking the pieces back asks on a
+     line of the page, as the app does, not in a browser box. A form's row is a shared widget now
+     (`.hos-form-row`, `widgets::form_row`'s 140-wide words), and so is a box to tick with its words
+     (`.hos-check-row`): Profile, Market and Organisations each had their own. Held by
+     `scripts/tests/forms-look-web.test.js`.
+   - **Privacy and the small pages, 2026-12-22, website only.** A document is drawn by one stylesheet,
+     `web/shared/document.css` (the app's `widgets/markdown.rs`), in the Library, Files and Privacy; there
+     were four. `/accord` was the Library's shelf drawn a second way: it is an address to share that opens
+     the Library there now, and its links go straight to it. The add, join, hi and not-found pages, which
+     the app has no twin of, use the shared buttons and sizes, and hi's words come from the word list. Held
+     by `scripts/tests/small-pages-look-web.test.js`.
+   - **Download, 2026-12-22, website only** (the app has no such page: you have it already, and its updates
+     are in Settings, Updates). This device's own card is on top with one button and its steps open, drawn
+     from the same card further down; then a card for every computer and phone; then five questions that
+     fold open. Gone: the cards of "modules" with made-up sizes and an "Installed" mark, four ideas nobody
+     has planned (the Roadmap says what comes), a paragraph of highlights that aged, and the version typed
+     into the page at every release (its links go to the newest release; sizes come from this server's
+     list). Every word is by key. Held by `scripts/tests/download-web.test.js`.
+   - **Onboarding is folded into Tasks, 2026-12-22, website only.** Its chains were already Tasks' suggested
+     cards, as on the desktop, whose own Onboarding page went the same way. What it had that Tasks did not was
+     a visitor with no account: Tasks shows them the cards now, under the words that say My tasks need one,
+     and keeps their ticks in the browser. The four paragraphs, the eight links and the second set of cards
+     are gone; the front door's Start here and Mission's Get oriented open Tasks.
+   - **The front door, 2026-12-22, website only.** `web/pages/index.html` is dressed as the app's title screen
+     (`src/gui/pages/title.rs` `draw_hub`): the name first, in the title size and the accent, the mission under
+     it, the facts small, one 300-wide button in the heading size. Its menu tiles, goals, answer and welcome
+     step are `.hos-card`, its buttons `.hos-button`, its boxes `.hos-text`, the emergency line `.hos-alert`.
+     Differences, on purpose: the app's list of every page is not here, since the corners hold it and a newcomer
+     needs eight doors, not 27; the app has no search or update cards on its title screen. Two hint faults it
+     showed are fixed for every page: a card's hint is titled by its first line, and a box the page itself puts
+     the cursor in opens no hint. Held by `scripts/tests/front-door-look-web.test.js`.
 
 **How each rung is checked:** the node tests of the website's mirrors (`just rig-tests`), the app's
 lib tests and snapshots, and side-by-side screenshots at 2560 x 1440 and 412 x 915. Auto mode refused

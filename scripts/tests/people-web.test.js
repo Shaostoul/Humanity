@@ -74,7 +74,7 @@ test('1. people.html shows the desktop People page\'s words, by key, in its orde
   const at = calls.map((c) => body.indexOf(c));
   assert.ok(at.every((i) => i > 0), 'people.rs body draws every part: ' + at);
   assert.deepStrictEqual([...at].sort((a, b) => a - b), at, 'the desktop draws them in this order');
-  const headings = [...HTML.matchAll(/<h2 data-i18n="([a-z_.]+)"/g)].map((m) => m[1]);
+  const headings = [...HTML.matchAll(/<h2 class="hos-card-title" data-i18n="([a-z_.]+)"/g)].map((m) => m[1]);
   assert.deepStrictEqual(headings, ['people.counts_title', 'people.staff_title', 'people.directory_title', 'people.look_up_title', 'people.builders_title'], 'the parts in the desktop\'s order');
   assert.ok(LOOK_UP_RS.includes('t("people.look_up_title")'), 'Look someone up is titled the same on the desktop');
 

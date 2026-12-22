@@ -83,7 +83,7 @@
     "onboarding": {
       "title": "Getting started",
       "body": [
-        "New to HumanityOS? The learn-by-doing chains (First Steps, Water Independence and the rest) walk you through the basics one small step at a time. They are the Suggested cards at the top of Todo on the <strong>Tasks</strong> page; on the website they are also on the <strong>Onboarding</strong> page.",
+        "New to HumanityOS? The learn-by-doing chains (First Steps, Water Independence and the rest) walk you through the basics one small step at a time. They are the Suggested cards at the top of Todo on the <strong>Tasks</strong> page.",
         "Tick a step when you have done it. A step's title opens it: what to do, a button to go to the page it names, and, where one is written, its how-to.",
         "Your ticks are kept on this device (in this browser on the website). Nothing about them is sent to a server."
       ]
@@ -427,8 +427,8 @@
       "body": [
         "Ops is a website page for server owners and developers. It shows how the app is running and where each server action lives.",
         "The Admin map lists every action a server owner can take, grouped by where you do it: in the HumanityOS app, as a chat /command, in a config file, or in the server's shell. If an action is not under the shell, you never need a terminal for it. The desktop app shows the same map in Server Settings.",
-        "System Information shows this page's version, the server it talks to, whether it is connected, your browser and screen, and when the page loaded.",
-        "The rest is for people building HumanityOS: a preview of every button state, the colour reference, and the developer commands (the just recipes) with what each one does."
+        "At the top is what this server and your browser are: the website's version, the server's own build, whether it answers and how many are online, how long it has been running, your browser and your screen. Copy puts it all in one paste, for a report.",
+        "The rest is for people building HumanityOS: the developer commands (the just recipes) with what each one does."
       ]
     },
     "widgets": {
@@ -436,7 +436,7 @@
       "body": [
         "The Widget Playground is a website page that shows the interface's building blocks on one page, so you can try them and compare them. Nothing you press here does anything real.",
         "It shows the press-and-hold confirm that guards actions you cannot take back, the moving rainbow border that marks the one thing that is live, the pulsing badge for something new, the four kinds of button, a greyed button that says why it cannot be used, and the on and off switch.",
-        "It also holds experiments, such as Cistercian numerals: an old monks' way of writing any number from 0 to 9999 as one sign, shown beside the same number in decimal and in binary.",
+        "It also holds experiments, such as buttons whose border alone says what they are doing, and Cistercian numerals: an old monks' way of writing any number from 0 to 9999 as one sign, shown beside the same number in decimal and in binary.",
         "People who build HumanityOS use it to check a widget before it goes into a real page."
       ]
     },
@@ -554,10 +554,6 @@
     ],
     "/notes": [
       "notes"
-    ],
-    "/onboarding": [
-      "onboarding",
-      "recovery-phrase"
     ],
     "/ops": [
       "ops"

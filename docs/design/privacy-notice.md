@@ -103,7 +103,7 @@ copy (the scripts copy only the database).
 
 | Who | Pages | When |
 |---|---|---|
-| github.com (Releases) | Download | Only when a download button is pressed: the button is the release file's own address there (`web/pages/download.html` `releaseFileUrl`). The newest version, its files and their sizes come from this server's `/releases/manifest.json`; no page asks api.github.com (BUG-281, `scripts/tests/no-github-web.test.js`) |
+| github.com (Releases) | Download | Only when a download button is pressed: the button is the release file's own address there (`web/pages/download-app.js`). The newest version, its files and their sizes come from this server's `/releases/manifest.json`; no page asks api.github.com (BUG-281, `scripts/tests/no-github-web.test.js`) |
 | cdn.jsdelivr.net | Chat | On load: emoji pictures |
 | A Solana server, api.coingecko.com | Wallet | On load when the browser holds an identity |
 | quote-api.jup.ag; arweave, nftstorage | Wallet | Only on a swap; only when the pictures tab is opened |

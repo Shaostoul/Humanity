@@ -7,7 +7,7 @@
 //! screen (crates/humanity-core/src/play_journal.rs writes them); the draw only shows the last reading. The kinds
 //! come from data/dev/journal_kinds.json, their words from data/i18n/en.json
 //! (`dev_journal.kind_<id>`), so a new kind is a data row, a words key and a record() call.
-//! The website has no game to journal: its Dev Workbench lists Journal as the desktop app's.
+//! The website has no game to journal: its Dev page lists Journal as the desktop app's.
 
 use std::path::{Path, PathBuf};
 use std::sync::{Mutex, OnceLock};

@@ -280,17 +280,6 @@
 
     /* A choice from a list (the app's ComboBox): the control colour, a 1 px muted outline, egui's
        control corner, egui's own body size. */
-    .setting-select {
-      min-width: 130px;
-      padding: 2px 6px;
-      border: 1px solid var(--text-muted);
-      border-radius: var(--widget-radius);
-      background: var(--bg-card);
-      color: var(--text);
-      font: inherit;
-      font-size: var(--text-sm);
-      cursor: pointer;
-    }
     /* A colour (the app's colour button): the same outline and corner. */
     .setting-color {
       width: 36px;
@@ -648,6 +637,7 @@
       #vault-sec-main-screen { flex-direction: column; }
       #vault-sec-main { padding: var(--space-lg); }
     }
+    .hos-select { min-width: 130px; }
   </style>
 <script src="/shared/safe-markup.js"></script>
 </head>
@@ -723,7 +713,7 @@
             <strong data-i18n="settings.web.look.scheme">Color Scheme</strong>
             <span data-i18n="settings.web.look.scheme_hint">Base palette, colors below override individual values</span>
           </div>
-          <select class="setting-select" id="pref-theme" data-on-change="savePref()">
+          <select class="hos-select" id="pref-theme" data-on-change="savePref()">
             <option value="dark" data-i18n="settings.web.look.theme_dark">Dark</option>
             <option value="light" data-i18n="settings.web.look.theme_light">Light</option>
             <option value="system" data-i18n="settings.web.look.theme_system">Follow System</option>
@@ -920,7 +910,7 @@
             <strong id="lbl-hint-display" data-i18n="settings.hints">Hints</strong>
             <span data-i18n="settings.hints_desc">How help is shown. Full: each setting's description under it, and a hint when you rest the pointer on a button or box. Hover: the descriptions hide behind a small (?) you point at, and the hints still show. Off: no descriptions and no hints, for when you know your way around.</span>
           </div>
-          <select class="setting-select" id="pref-hint_display" aria-labelledby="lbl-hint-display" data-on-change="savePref(); hosOn.maybe('hosApplyA11yToggles')">
+          <select class="hos-select" id="pref-hint_display" aria-labelledby="lbl-hint-display" data-on-change="savePref(); hosOn.maybe('hosApplyA11yToggles')">
             <option value="full" data-i18n="settings.hints_full">Full</option>
             <option value="hover" data-i18n="settings.hints_hover">Hover</option>
             <option value="off" data-i18n="settings.hints_off">Off</option>
@@ -1004,13 +994,13 @@
             <div class="setting-label">
               <strong data-i18n="notifications.quiet_from">From</strong>
             </div>
-            <select class="setting-select" id="pref-dnd-start" data-on-change="savePushDnd()" style="min-width:110px;"></select>
+            <select class="hos-select" id="pref-dnd-start" data-on-change="savePushDnd()" style="min-width:110px;"></select>
           </div>
           <div class="setting-row">
             <div class="setting-label">
               <strong data-i18n="notifications.quiet_to">To</strong>
             </div>
-            <select class="setting-select" id="pref-dnd-end" data-on-change="savePushDnd()" style="min-width:110px;"></select>
+            <select class="hos-select" id="pref-dnd-end" data-on-change="savePushDnd()" style="min-width:110px;"></select>
           </div>
           <!-- What still comes through, read as one list: the people always allowed (rung 3, kept in
                this browser and on my other devices, drawn by settings-app.js renderAllowList), then
@@ -1049,7 +1039,7 @@
             <strong id="lbl-notif-show" data-i18n="notifications.show">A notice shows</strong>
             <span data-i18n="notifications.show_hint">How much a notice says. Anyone near your screen can read a notice, and your computer keeps a copy of it, so the message itself is left out unless you choose it.</span>
           </div>
-          <select class="setting-select" id="pref-notif-show" aria-labelledby="lbl-notif-show" data-on-change="savePref()">
+          <select class="hos-select" id="pref-notif-show" aria-labelledby="lbl-notif-show" data-on-change="savePref()">
             <option value="nothing" data-i18n="notifications.show_nothing">Only that something arrived</option>
             <option value="name" data-i18n="notifications.show_name">Who it is from</option>
             <option value="name_and_text" data-i18n="notifications.show_name_and_text">Who it is from and the message</option>
@@ -1110,7 +1100,7 @@
             <strong data-i18n="settings.wallet.network">Network</strong>
             <span data-i18n="settings.web.wallet.network_hint">Which Solana cluster to connect to</span>
           </div>
-          <select class="setting-select" id="wallet-network" data-on-change="walletNetworkChanged()" style="min-width:130px;">
+          <select class="hos-select" id="wallet-network" data-on-change="walletNetworkChanged()" style="min-width:130px;">
             <option value="mainnet" data-i18n="wallet.network_mainnet">Mainnet</option>
             <option value="devnet" data-i18n="wallet.network_devnet">Devnet</option>
             <option value="testnet" data-i18n="wallet.network_testnet">Testnet</option>
@@ -1248,7 +1238,7 @@
             <strong data-i18n="settings.web.chat.timestamps">Show Timestamps</strong>
             <span data-i18n="settings.web.chat.timestamps_hint">Display time next to each message</span>
           </div>
-          <select class="setting-select" id="pref-timestamps" data-on-change="savePref()">
+          <select class="hos-select" id="pref-timestamps" data-on-change="savePref()">
             <option value="hover" data-i18n="settings.web.chat.timestamps_hover">On hover</option>
             <option value="always" data-i18n="settings.gameplay.hud_vitals_always">Always</option>
             <option value="never" data-i18n="music_page.new_piece_never">Never</option>
@@ -1261,7 +1251,7 @@
             <strong id="lbl-timestamp-format" data-i18n="settings.timestamp_format">Timestamp format</strong>
             <span data-i18n="settings.timestamp_format_hint">How the time next to each chat message is written. The change shows at once, on messages already there too.</span>
           </div>
-          <select class="setting-select" id="pref-timestamp_format" aria-labelledby="lbl-timestamp-format" data-on-change="savePref()">
+          <select class="hos-select" id="pref-timestamp_format" aria-labelledby="lbl-timestamp-format" data-on-change="savePref()">
             <option value="hour_min" data-i18n="settings.timestamp_format_hour_min">Time, 17:42</option>
             <option value="hour_min_sec" data-i18n="settings.timestamp_format_hour_min_sec">Time + seconds, 17:42:09</option>
             <option value="date_hour_min" data-i18n="settings.timestamp_format_date_hour_min">Date + time, 2026-05-29 17:42</option>
@@ -1274,7 +1264,7 @@
             <strong id="lbl-timestamp-zone" data-i18n="settings.timestamp_zone">Time zone</strong>
             <span data-i18n="settings.timestamp_zone_hint">Whether the times beside messages and files are this computer's own time, or UTC: the one time used everywhere in the world, handy when people in different places compare times. The change shows at once.</span>
           </div>
-          <select class="setting-select" id="pref-timestamp_zone" aria-labelledby="lbl-timestamp-zone" data-on-change="savePref()">
+          <select class="hos-select" id="pref-timestamp_zone" aria-labelledby="lbl-timestamp-zone" data-on-change="savePref()">
             <option value="local" data-i18n="settings.timestamp_zone_local">This computer's time</option>
             <option value="utc" data-i18n="settings.timestamp_zone_utc">UTC</option>
           </select>
@@ -1306,7 +1296,7 @@
             <strong data-i18n="settings.web.chat.input_mode">Input Mode</strong>
             <span data-i18n="settings.web.chat.input_mode_hint">How your microphone activates in voice channels</span>
           </div>
-          <select class="setting-select" id="vc-input-mode-select" data-on-change="saveVoicePref()">
+          <select class="hos-select" id="vc-input-mode-select" data-on-change="saveVoicePref()">
             <option value="open" data-i18n="settings.web.chat.input_open">Open Mic (always on)</option>
             <option value="ptt" data-i18n="settings.web.chat.input_ptt">Push to Talk</option>
             <option value="vad" data-i18n="settings.web.chat.input_vad">Voice Activated (VAD)</option>
@@ -1337,7 +1327,7 @@
             <strong id="lbl-language" data-i18n="settings.language">Language</strong>
             <span data-i18n="settings.language_hint">The language the app's words are shown in. Translations are still being written: any word a language does not have yet shows in English.</span>
           </div>
-          <select class="setting-select" id="pref-language" aria-labelledby="lbl-language" data-on-change="savePref(); applyLanguagePref();">
+          <select class="hos-select" id="pref-language" aria-labelledby="lbl-language" data-on-change="savePref(); applyLanguagePref();">
             <!-- English here; settings-app.js reflectLanguagePref() adds every other language file, each by its own name (i18n.languages()). -->
             <option value="en" translate="no">English</option>
           </select>
@@ -1354,7 +1344,7 @@
             <strong data-i18n="settings.web.app.date">Date Format</strong>
             <span data-i18n="settings.web.app.date_hint">How dates are displayed throughout the app</span>
           </div>
-          <select class="setting-select" id="pref-date-fmt" data-on-change="savePref()">
+          <select class="hos-select" id="pref-date-fmt" data-on-change="savePref()">
             <option value="mdy" translate="no">MM/DD/YYYY</option>
             <option value="dmy" translate="no">DD/MM/YYYY</option>
             <option value="ymd" translate="no">YYYY-MM-DD</option>
@@ -1364,7 +1354,7 @@
           <div class="setting-label">
             <strong data-i18n="settings.web.app.time">Time Format</strong>
           </div>
-          <select class="setting-select" id="pref-time-fmt" data-on-change="savePref()">
+          <select class="hos-select" id="pref-time-fmt" data-on-change="savePref()">
             <option value="12h" data-i18n="settings.web.app.time_12h">12-hour (AM/PM)</option>
             <option value="24h" data-i18n="settings.web.app.time_24h">24-hour</option>
           </select>
@@ -1385,7 +1375,7 @@
             <strong data-i18n="settings.web.app.autosave">Auto-Save Interval</strong>
             <span data-i18n="settings.web.app.autosave_hint">How often to auto-save local data</span>
           </div>
-          <select class="setting-select" id="pref-autosave" data-on-change="savePref()">
+          <select class="hos-select" id="pref-autosave" data-on-change="savePref()">
             <option value="30" data-i18n="settings.web.app.autosave_30s">Every 30 seconds</option>
             <option value="60" selected data-i18n="settings.garden_updates.every_minute">Every minute</option>
             <option value="300" data-i18n="settings.web.app.autosave_5m">Every 5 minutes</option>
@@ -1582,7 +1572,7 @@
             <strong data-i18n="settings.web.access.colorblind">Colorblind Mode</strong>
             <span data-i18n="settings.web.access.colorblind_hint">Adjust colors for protanopia, deuteranopia, or tritanopia</span>
           </div>
-          <select class="setting-select" id="pref-colorblind" data-on-change="savePref(); applyA11yPrefs();">
+          <select class="hos-select" id="pref-colorblind" data-on-change="savePref(); applyA11yPrefs();">
             <option value="none" data-i18n="settings.hints_off">Off</option>
             <option value="protanopia" data-i18n="settings.web.access.protanopia">Protanopia (red-blind)</option>
             <option value="deuteranopia" data-i18n="settings.web.access.deuteranopia">Deuteranopia (green-blind)</option>
@@ -1632,7 +1622,7 @@
             <strong data-i18n="settings.web.av.mic_device">Input Device</strong>
             <span data-i18n="settings.web.av.mic_device_hint">Which microphone to use</span>
           </div>
-          <select class="setting-select" id="pref-mic-device" data-on-change="savePref()">
+          <select class="hos-select" id="pref-mic-device" data-on-change="savePref()">
             <option value="" data-i18n="settings.web.av.system_default">System Default</option>
           </select>
         </div>
@@ -1663,7 +1653,7 @@
             <strong data-i18n="settings.web.av.speaker_device">Output Device</strong>
             <span data-i18n="settings.web.av.speaker_device_hint">Which speaker or headphones to use</span>
           </div>
-          <select class="setting-select" id="pref-speaker-device" data-on-change="savePref()">
+          <select class="hos-select" id="pref-speaker-device" data-on-change="savePref()">
             <option value="" data-i18n="settings.web.av.system_default">System Default</option>
           </select>
         </div>
@@ -1687,7 +1677,7 @@
             <strong id="lbl-video-start" data-i18n="settings.video_start">New videos start at</strong>
             <span data-i18n="settings.video_start_hint">The volume a video starts at when you play it, in chat, on the Files page and on a screen in the world. Each video's own volume bar still turns it up or down.</span>
           </div>
-          <select class="setting-select" id="pref-video-start" aria-labelledby="lbl-video-start" data-on-change="savePref()" data-i18n-tip="settings.video_start_hint" data-tip-desc="The volume a video starts at when you play it, in chat, on the Files page and on a screen in the world. Each video's own volume bar still turns it up or down.">
+          <select class="hos-select" id="pref-video-start" aria-labelledby="lbl-video-start" data-on-change="savePref()" data-i18n-tip="settings.video_start_hint" data-tip-desc="The volume a video starts at when you play it, in chat, on the Files page and on a screen in the world. Each video's own volume bar still turns it up or down.">
             <option value="last" data-i18n="settings.video_start_last">My last volume</option>
             <option value="set" data-i18n="settings.video_start_set">A set volume</option>
           </select>
@@ -1739,7 +1729,7 @@
             <strong data-i18n="settings.web.av.camera_device">Camera Device</strong>
             <span data-i18n="settings.web.av.camera_device_hint">Which webcam to use</span>
           </div>
-          <select class="setting-select" id="pref-camera-device" data-on-change="savePref()">
+          <select class="hos-select" id="pref-camera-device" data-on-change="savePref()">
             <option value="" data-i18n="settings.web.av.system_default">System Default</option>
           </select>
         </div>
@@ -1748,7 +1738,7 @@
             <strong data-i18n="settings.web.av.quality">Video Quality</strong>
             <span data-i18n="settings.web.av.quality_hint">Resolution for your camera feed</span>
           </div>
-          <select class="setting-select" id="pref-video-quality" data-on-change="savePref()">
+          <select class="hos-select" id="pref-video-quality" data-on-change="savePref()">
             <option value="360" data-i18n="settings.web.av.quality_360">Low (360p)</option>
             <option value="480" data-i18n="settings.web.av.quality_480">Medium (480p)</option>
             <option value="720" selected data-i18n="settings.web.av.quality_720">High (720p)</option>
@@ -1813,7 +1803,7 @@
             <strong data-i18n="settings.web.security.auto_lock">Auto-Lock Timer</strong>
             <span data-i18n="settings.web.security.auto_lock_hint">This choice is saved but does nothing yet: the key in this browser does not lock itself. On a computer you share, clear this site's data when you leave, once your recovery phrase is written down.</span>
           </div>
-          <select class="setting-select" id="pref-auto-lock" data-on-change="savePref()">
+          <select class="hos-select" id="pref-auto-lock" data-on-change="savePref()">
             <option value="0" data-i18n="music_page.new_piece_never">Never</option>
             <option value="5" data-i18n="settings.web.security.auto_lock_5">5 minutes</option>
             <option value="15" data-i18n="settings.web.security.auto_lock_15">15 minutes</option>
@@ -2334,6 +2324,6 @@
 <!-- Audio & Video > Sound levels (2026-11-06): each notification sound's level, kept in this browser. -->
 <script src="/shared/sound-levels.js?v=2"></script>
 <script src="/shared/widgets.js?v=1"></script>
-<script src="/pages/settings-app.js?v=2026122203"></script>
+<script src="/pages/settings-app.js?v=2026122220"></script>
 </body>
 </html>

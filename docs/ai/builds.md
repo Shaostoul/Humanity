@@ -65,7 +65,7 @@ changed paths triggered each check, then runs it:
 | `scripts/lib-tests.js --crate <m>...` | a `data/` file changed (not `data/library/`) that a member's source names, or whose folder it reads whole: that member and its dependents, as above | a data file is code for every test that reads it (below) |
 | `scripts/lib-tests.js` (a full run) | `Cargo.toml`, `Cargo.lock`, `rust-toolchain.toml`, `vendor/`, `crates/repo_root.rs`, or anything that reaches every member | refused on a tree that already passed, recorded when it passes |
 | `just validate-data` | `data/` | the loaders and the shipped-data tests |
-| `just rig-tests` | `web/` or `scripts/`, or a `data/` file a script under `scripts/` names or whose folder it reads whole (the same search, below) | the website's checks and the scripts' own tests; GitHub's Verify runs them on every push |
+| `just rig-tests` | `web/` or `scripts/`, or a `data/` file a script under `scripts/` names or whose folder it reads whole (the same search, below) | the website's checks and the scripts' own tests; GitHub's Verify runs them on every push. A new test that opens a page: run it once as `HOS_SLOW=1500 node --test <file>` (`scripts/phone-web.js`), where files come late and the page runs slowly, as on GitHub's machines |
 | `vote-kat`, `mod-kat`, `pq-kat` | a file one KAT reads | each KAT script's `join(REPO, ...)` paths and the Rust goldens its text cites, followed through relative imports, so a new input needs no edit here |
 | `check-library-fresh` | a document `data/library/catalog.json` lists, `data/library/`, or the build script | a stale shipped copy turns CI red |
 

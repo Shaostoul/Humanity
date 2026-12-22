@@ -483,7 +483,6 @@
     else if (p.startsWith('/home'))      active = 'home';
     // The website's Avatar page (was Inventory until 2026-12-19, when the desktop's game pages folded into Play).
     else if (p.startsWith('/avatar'))      active = 'play';
-    else if (p.startsWith('/onboarding')) active = 'quests';
     else if (p.startsWith('/tasks'))     active = 'tasks';
     else if (p.startsWith('/calendar'))  active = 'calendar';
     else if (p.startsWith('/notes'))     active = 'notes';
@@ -502,11 +501,8 @@
     else if (p.startsWith('/roadmap'))   active = 'roadmap';
     else if (p.startsWith('/donate'))    active = 'donate';
     else if (p.startsWith('/mission'))   active = 'mission';
-    // Library = everything you READ. /library is the full document tree plus the
-    // dictionary; /accord is the Accord on its own public permalink. Both light
-    // up the Library tab.
+    // Library = everything you READ: the full document tree plus the dictionary.
     else if (p.startsWith('/library'))   active = 'library';
-    else if (p.startsWith('/accord'))    active = 'library';
     // How-to (2026-10-23, docs/design/how-to.md): what you DO, beside the Library, what you read.
     else if (p.startsWith('/how-to'))    active = 'how_to';
     // Bugs is a section of the Dev tab in the app (2026-10-20), so its page lights up Dev.
@@ -1115,7 +1111,9 @@
     .hos-bar .hos-bar-back, .hos-bar .hos-bar-forward { padding: 0; }
     .hos-bar .hos-bar-forward .hos-i { transform: scaleX(-1); }
     .hos-bar .hos-bar-menu { border: 2px solid var(--accent); font-weight: 600; margin: 0 2px; }
-    .hos-bar .hos-i { display: inline-flex; align-items: center; justify-content: center; line-height: 1; }
+    /* The bottom corners and their bands stand outside the bar, and need it too: without it an icon sits
+       on the line's baseline, 5 points low. */
+    .hos-bar .hos-i, .hos-corner .hos-i, .hos-corner-page .hos-i, .hos-band-door .hos-i, .hos-band-chat .hos-i { display: inline-flex; align-items: center; justify-content: center; line-height: 1; }
     .hos-bar .hos-h { font-weight: 900; color: var(--accent); font-size: 17px; }
     .hos-crumbs { flex: 1; min-width: 0; }
     .hos-crumbs ol { list-style: none; margin: 0; padding: 0; display: flex; align-items: center; min-width: 0; overflow: hidden; }
@@ -1146,10 +1144,14 @@
     :root[data-topbar="corners"] {
       --hos-cb-h: var(--nav-primary-height, 48px);
       --hos-cb-e: var(--nav-active-border-width, 2.65px);
+      /* Each bar is as many rows tall as the taller of its two corners' sections (13.22: every page a
+         button, in up to NAV_REALM_ROWS_UP_TO rows; navLayoutCorners sets the two counts). */
+      --hos-cb-top: calc(var(--hos-cb-h) * var(--hos-top-rows, 1));
+      --hos-cb-bottom: calc(var(--hos-cb-h) * var(--hos-bottom-rows, 1));
       /* The bottom bar stands where the warning strip would: the footer and the page's end stand on it. */
-      --hos-wip-h: var(--hos-cb-h) !important;
+      --hos-wip-h: var(--hos-cb-bottom) !important;
     }
-    :root[data-topbar="corners"] .hub-nav { padding: 0; gap: 0; min-height: var(--hos-cb-h); background: transparent; backdrop-filter: none; border-bottom: 0; }
+    :root[data-topbar="corners"] .hub-nav { padding: 0; gap: 0; min-height: var(--hos-cb-top); background: transparent; backdrop-filter: none; border-bottom: 0; }
     :root[data-topbar="corners"] .hub-nav > :not(.hos-bar) { display: none !important; }
     :root[data-topbar="corners"] .nav-separator, :root[data-topbar="corners"] .hos-wip-strip { display: none !important; }
     :root[data-topbar="corners"] #hos-help-toggle { display: none !important; }
@@ -1161,14 +1163,14 @@
     :root[data-topbar="corners"] .site-footer.collapsed { transform: translateY(calc(100% + var(--hos-wip-h, 0px))); }
     :root[data-topbar="corners"] .site-footer.collapsed .footer-toggle { bottom: calc(100% + var(--hos-wip-h, 0px)); }
     :root[data-topbar="corners"] .footer-toggle { transition: color 0.15s, background 0.15s, bottom 0.25s ease; }
-    :root[data-topbar="corners"] .hub-nav .hos-bar { display: flex; align-items: stretch; gap: 0; flex: 1; min-width: 0; height: var(--hos-cb-h); }
+    :root[data-topbar="corners"] .hub-nav .hos-bar { display: flex; align-items: flex-start; gap: 0; flex: 1; min-width: 0; height: var(--hos-cb-top); }
     .hos-bar-gap { flex: 1 1 0; min-width: 0; }
     .hos-corners-ground, .hos-corners-tint { position: fixed; inset: 0; pointer-events: none; }
     /* The ground and the tint are the page layer's top: over the page, under everything that floats. */
     .hos-corners-ground {
       z-index: calc(var(--z-page) + 98);
-      background: linear-gradient(var(--bg), var(--bg)) top / 100% var(--hos-cb-h) no-repeat,
-                  linear-gradient(var(--bg), var(--bg)) bottom / 100% var(--hos-cb-h) no-repeat;
+      background: linear-gradient(var(--bg), var(--bg)) top / 100% var(--hos-cb-top) no-repeat,
+                  linear-gradient(var(--bg), var(--bg)) bottom / 100% var(--hos-cb-bottom) no-repeat;
     }
     /* The window's edges in the colour of the realm you are in (corners.rs vignette): strongest at
        the edge, gone a share of the window's shorter side in; under the sections, which hide it. */
@@ -1187,25 +1189,30 @@
     :root[data-topbar="menu"][data-realms] .hos-corners-tint { top: var(--hos-nav-h, 0px); }
     :root[data-topbar="menu"][data-realm-lit] .nav-separator { animation: none; background: var(--hos-lit); }
     .hos-corners-bottom {
-      position: fixed; left: 0; right: 0; bottom: 0; height: var(--hos-cb-h); z-index: var(--z-menu-1);
-      display: flex; align-items: stretch; font-size: 15px; pointer-events: none;
+      position: fixed; left: 0; right: 0; bottom: 0; height: var(--hos-cb-bottom); z-index: var(--z-menu-1);
+      display: flex; align-items: flex-end; font-size: 15px; pointer-events: none;
     }
     .hos-corners-bottom > * { pointer-events: auto; }
     .hos-corners-bottom > .hos-bar-gap { pointer-events: none; }
+    /* A section and the band on its end are its own rows tall (--hos-rows, set by navLayoutCorners
+       to its corner's rows: 13.22), standing at the window's edge; their slants as long as they are
+       tall, so they end at 45 degrees whatever their height. */
+    .hos-sec, .hos-band { --hos-sh: calc(var(--hos-cb-h) * var(--hos-rows, 1)); }
     .hos-sec {
       position: relative; isolation: isolate; display: flex; align-items: center; gap: 4px; min-width: 0;
-      flex: 0 1 auto; box-sizing: border-box; background: var(--realm);
+      flex: 0 1 auto; box-sizing: border-box; background: var(--realm); height: var(--hos-sh);
     }
+    .hos-corners-bottom > .hos-sec, .hos-corners-bottom > .hos-band { align-self: flex-end; }
     /* The card-coloured fill, behind the section's own content (it isolates: the page under it is not reached). */
     .hos-sec::before { content: ''; position: absolute; inset: 0; z-index: calc(var(--z-page) - 1); background: var(--bg-card); }
-    .hos-sec[data-corner="top_left"] { padding-right: calc(var(--hos-cb-h) + 2px); clip-path: polygon(0 0, 100% 0, calc(100% - var(--hos-cb-h)) 100%, 0 100%); }
-    .hos-sec[data-corner="top_left"]::before { clip-path: polygon(0 0, calc(100% - var(--hos-cb-e) * 1.4142) 0, calc(100% - var(--hos-cb-h) - var(--hos-cb-e) * 0.4142) calc(100% - var(--hos-cb-e)), 0 calc(100% - var(--hos-cb-e))); }
-    .hos-sec[data-corner="top_right"] { flex: none; padding-left: var(--hos-cb-h); clip-path: polygon(0 0, 100% 0, 100% 100%, var(--hos-cb-h) 100%); }
-    .hos-sec[data-corner="top_right"]::before { clip-path: polygon(calc(var(--hos-cb-e) * 1.4142) 0, 100% 0, 100% calc(100% - var(--hos-cb-e)), calc(var(--hos-cb-h) + var(--hos-cb-e) * 0.4142) calc(100% - var(--hos-cb-e))); }
-    .hos-sec[data-corner="bottom_left"] { flex: none; padding-right: var(--hos-cb-h); clip-path: polygon(0 0, calc(100% - var(--hos-cb-h)) 0, 100% 100%, 0 100%); }
-    .hos-sec[data-corner="bottom_left"]::before { clip-path: polygon(0 var(--hos-cb-e), calc(100% - var(--hos-cb-h) - var(--hos-cb-e) * 0.4142) var(--hos-cb-e), calc(100% - var(--hos-cb-e) * 1.4142) 100%, 0 100%); }
-    .hos-sec[data-corner="bottom_right"] { flex: none; padding-left: var(--hos-cb-h); clip-path: polygon(var(--hos-cb-h) 0, 100% 0, 100% 100%, 0 100%); }
-    .hos-sec[data-corner="bottom_right"]::before { clip-path: polygon(calc(var(--hos-cb-h) + var(--hos-cb-e) * 0.4142) var(--hos-cb-e), 100% var(--hos-cb-e), 100% 100%, calc(var(--hos-cb-e) * 1.4142) 100%); }
+    .hos-sec[data-corner="top_left"] { padding-right: calc(var(--hos-sh) + 2px); clip-path: polygon(0 0, 100% 0, calc(100% - var(--hos-sh)) 100%, 0 100%); }
+    .hos-sec[data-corner="top_left"]::before { clip-path: polygon(0 0, calc(100% - var(--hos-cb-e) * 1.4142) 0, calc(100% - var(--hos-sh) - var(--hos-cb-e) * 0.4142) calc(100% - var(--hos-cb-e)), 0 calc(100% - var(--hos-cb-e))); }
+    .hos-sec[data-corner="top_right"] { flex: none; padding-left: var(--hos-sh); clip-path: polygon(0 0, 100% 0, 100% 100%, var(--hos-sh) 100%); }
+    .hos-sec[data-corner="top_right"]::before { clip-path: polygon(calc(var(--hos-cb-e) * 1.4142) 0, 100% 0, 100% calc(100% - var(--hos-cb-e)), calc(var(--hos-sh) + var(--hos-cb-e) * 0.4142) calc(100% - var(--hos-cb-e))); }
+    .hos-sec[data-corner="bottom_left"] { flex: none; padding-right: var(--hos-sh); clip-path: polygon(0 0, calc(100% - var(--hos-sh)) 0, 100% 100%, 0 100%); }
+    .hos-sec[data-corner="bottom_left"]::before { clip-path: polygon(0 var(--hos-cb-e), calc(100% - var(--hos-sh) - var(--hos-cb-e) * 0.4142) var(--hos-cb-e), calc(100% - var(--hos-cb-e) * 1.4142) 100%, 0 100%); }
+    .hos-sec[data-corner="bottom_right"] { flex: none; padding-left: var(--hos-sh); clip-path: polygon(var(--hos-sh) 0, 100% 0, 100% 100%, 0 100%); }
+    .hos-sec[data-corner="bottom_right"]::before { clip-path: polygon(calc(var(--hos-sh) + var(--hos-cb-e) * 0.4142) var(--hos-cb-e), 100% var(--hos-cb-e), 100% 100%, calc(var(--hos-cb-e) * 1.4142) 100%); }
     .hos-sec .hos-bar-btn { min-height: calc(var(--hos-cb-h) - 12px); min-width: calc(var(--hos-cb-h) - 12px); }
     /* Back and Forward alone in Life's section (13.19): each half as wide again as it is tall, as
        bar.rs ARROW_WIDE. */
@@ -1214,17 +1221,21 @@
        control is there (theme.css "pointer: coarse"; the phone check found Back 54 x 36, 2026-12-20). */
     @media (pointer: coarse) {
       .hos-sec .hos-bar-btn { min-height: var(--touch-target); min-width: var(--touch-target); }
+      /* The pages' own buttons, icons alone, were 38 wide (found 2026-12-22 by the same check). */
+      .hos-corner-pages.hos-icons .hos-corner-page { box-sizing: border-box; min-width: var(--touch-target); justify-content: center; }
       .hos-sec[data-corner="top_left"] .hos-bar-back, .hos-sec[data-corner="top_left"] .hos-bar-forward { min-width: calc(var(--touch-target) * 1.5); }
     }
     /* A corner: its triangle in the window's corner, the icon in the very corner in the corner ink,
        its word beside the slope (corners.rs cell and paint, level words). Dimmed but where you are,
        under the pointer or holding the keyboard. */
     .hos-corner {
-      position: relative; flex: none; align-self: stretch; display: flex; align-items: center; box-sizing: border-box;
+      position: relative; flex: none; align-self: flex-start; height: var(--hos-cb-h); display: flex; align-items: center; box-sizing: border-box;
       padding: 0 12px 0 calc(var(--hos-cb-h) / 2 + 0.6em + 6px); color: var(--text-secondary); text-decoration: none;
       font: inherit; white-space: nowrap;
     }
     .hos-corner[data-corner$="right"] { padding: 0 calc(var(--hos-cb-h) / 2 + 0.6em + 6px) 0 12px; }
+    /* One row tall at the window's edge, however many rows its section holds (13.22). */
+    .hos-corner[data-corner^="bottom"] { align-self: flex-end; }
     .hos-corner:hover, .hos-corner:focus-visible { background: var(--bg-hover); color: var(--text-strong); }
     .hos-corner-tri {
       position: absolute; width: var(--hos-cb-h); height: var(--hos-cb-h); color: var(--realm-ink);
@@ -1242,20 +1253,24 @@
     .hos-corner[data-corner="bottom_left"] > .hos-corner-tri .hos-i { left: 7%; bottom: 7%; }
     .hos-corner[data-corner="bottom_right"] > .hos-corner-tri { right: 0; bottom: 0; clip-path: polygon(100% 0, 100% 100%, 0 100%); }
     .hos-corner[data-corner="bottom_right"] > .hos-corner-tri .hos-i { right: 7%; bottom: 7%; }
-    /* A realm holding few pages, with the words level (realm_buttons.rs in_section and row,
-       2026-12-20, the operator on Play's corner: "Let's have that green section just have all the
-       buttons to pages there", then "Play should probably still be a button, like life, system, and
-       society"): its corner, the same link as every corner's, then a button for each page, the bar's
-       height, in the file's order, and the gap before the section's end (corners.rs WORD_GAP); a
-       right-hand corner's row before it. The page on screen's marked in the realm's colour, a tint
-       and a bar at its start (realm_buttons.rs paint_button); a page the desktop has and the website
-       does not, its name muted. On a window too narrow for the names, the icons alone (navFitRows). */
+    /* EVERY REALM'S PAGES AS BUTTONS IN ITS SECTION (realm_buttons.rs in_section, block and row;
+       13.22, 2026-12-21, the operator: "Let's add all the buttons for the four corners menus to their
+       respective spot"), with the words level: its corner, a link to the realm's own page, then a
+       button for each page, the bar's height, in the file's order, in up to NAV_REALM_ROWS_UP_TO rows
+       read top to bottom, and the gap before the section's end (corners.rs WORD_GAP); a right-hand
+       corner's rows before it, right-aligned. The page on screen's marked in the realm's colour, a
+       tint and a bar at its start (realm_buttons.rs paint_button); a page the desktop has and the
+       website does not, its name muted. Where the names would need more rows, the icons alone; where
+       even those would, the last button is More (navLayoutCorners, as corners.rs block). */
     .hos-corner-pages {
-      position: relative; flex: none; align-self: stretch; display: flex; align-items: stretch; box-sizing: border-box;
+      position: relative; flex: none; align-self: stretch; display: flex; align-items: flex-start; box-sizing: border-box;
       padding: 0 6px 0 0; white-space: nowrap;
     }
+    .hos-corner-pages[data-corner^="bottom"] { align-items: flex-end; }
     .hos-corner-pages[data-corner$="right"] { flex-direction: row-reverse; padding: 0 0 0 6px; }
-    .hos-corner-row { display: flex; align-items: stretch; }
+    .hos-corner-rows { display: flex; flex-direction: column; align-self: stretch; }
+    .hos-corner-pages[data-corner$="right"] .hos-corner-rows { align-items: flex-end; }
+    .hos-corner-row { display: flex; align-items: stretch; height: var(--hos-cb-h); }
     .hos-corner-page {
       display: flex; align-items: center; gap: 10px; padding: 0 10px; border-radius: 5px;
       color: var(--text-secondary); text-decoration: none; font: inherit;
@@ -1266,6 +1281,26 @@
     .hos-corner-page[aria-current] { background: color-mix(in srgb-linear, var(--realm) 16%, var(--bg-card)); box-shadow: inset 4px 0 0 var(--realm); color: var(--text-strong); }
     .hos-corner-page-desktop .hos-corner-page-word { color: var(--text-muted); }
     .hos-corner-pages.hos-icons .hos-corner-page-word { display: none; }
+    /* "Text only" chosen for the corners' buttons (13.23): no icon beside a name that shows. */
+    .hos-corner-pages.hos-texts:not(.hos-icons) .hos-corner-page .hos-i { display: none; }
+    /* THE STRIP ACROSS A PAGE OTHER PAGES ARE FOLDED INTO (13.23, 2026-12-21; the app's
+       src/gui/pages/menu/parts_strip.rs): under the bar, in the same fixed nav, a link for each of its
+       pages, the one on screen marked in the realm's colour. The names give way to the icons where
+       they do not fit; on a phone each is a finger tall and the names slide sideways (navPartsFit). */
+    .hos-parts { position: fixed; left: 0; right: 0; z-index: calc(var(--z-page) + 10); box-sizing: border-box; display: flex; align-items: stretch; height: 40px; background: var(--bg-secondary); border-bottom: 1px solid var(--border); overflow-x: auto; overflow-y: hidden; scrollbar-width: none; white-space: nowrap; }
+    .hos-parts[hidden] { display: none; }
+    .hos-part { display: flex; align-items: center; gap: 10px; padding: 0 10px; border-radius: 5px; color: var(--text-secondary); text-decoration: none; font: inherit; flex: none; }
+    .hos-part .hos-i { display: inline-flex; align-items: center; justify-content: center; line-height: 1; }
+    .hos-part .hos-i, .hos-part .hos-i svg { width: 18px; height: 18px; flex: none; }
+    .hos-part:hover { background: var(--hover-fill); color: var(--text-strong); outline: var(--hover-outline-width, 1px) solid var(--hover-outline); outline-offset: -1px; }
+    .hos-part:focus-visible { background: var(--hover-fill); color: var(--text-strong); outline: 2px solid var(--border-focus); outline-offset: -2px; }
+    .hos-part[aria-current] { background: color-mix(in srgb-linear, var(--realm) 16%, var(--bg-card)); box-shadow: inset 4px 0 0 var(--realm); color: var(--text-strong); }
+    .hos-part-desktop .hos-w { color: var(--text-muted); }
+    .hos-parts.hos-icons .hos-w { display: none; }
+    @media (max-width: 768px), (pointer: coarse) { .hos-parts { height: calc(var(--touch-target) + 1px); } .hos-part { min-width: var(--touch-target); justify-content: center; } }
+    /* With the keyboard up a phone held sideways keeps 190 of its 412: what is left is the page's, not
+       the bottom bar's or the strip's (2026-12-22). */
+    @media (max-height: 260px) { .hos-corners-bottom, .hos-parts { display: none !important; } }
     /* The realm you are in: its word in the menu's cycling colours (the two rows' active button's),
        underlined in its realm's colour so it is said without colour too; white where motion is off. */
     .hos-corner.hos-lit .hos-corner-word { text-decoration: underline 2px var(--realm); text-underline-offset: 3px; animation: hos-lit-word 6s linear infinite; }
@@ -1285,23 +1320,24 @@
        under the pointer, holding the keyboard, or while what it opens is open (corners.rs band_shape). */
     .hos-band {
       position: relative; isolation: isolate; flex: none; display: flex; align-items: center; justify-content: center;
-      box-sizing: border-box; height: var(--hos-cb-h); color: var(--text-on-accent); background: var(--hos-band);
+      box-sizing: border-box; height: var(--hos-sh); color: var(--text-on-accent); background: var(--hos-band);
       border: 0; font: inherit; text-decoration: none; cursor: pointer; outline: none;
     }
     .hos-band::before { content: ''; position: absolute; inset: 0; z-index: calc(var(--z-page) - 1); background: var(--hos-band); }
     .hos-band:hover, .hos-band:focus-visible, .hos-band[aria-expanded="true"] { background: var(--text-strong); }
-    .hos-band-clock, .hos-band-chat { clip-path: polygon(var(--hos-cb-h) 0, 100% 0, calc(100% - var(--hos-cb-h)) 100%, 0 100%); }
-    .hos-band-clock::before, .hos-band-chat::before { clip-path: polygon(calc(var(--hos-cb-h) + var(--hos-cb-e) * 0.4142) var(--hos-cb-e), calc(100% - var(--hos-cb-e) * 2.4142) var(--hos-cb-e), calc(100% - var(--hos-cb-h) - var(--hos-cb-e) * 0.4142) calc(100% - var(--hos-cb-e)), calc(var(--hos-cb-e) * 2.4142) calc(100% - var(--hos-cb-e))); }
+    .hos-band-clock, .hos-band-chat { clip-path: polygon(var(--hos-sh) 0, 100% 0, calc(100% - var(--hos-sh)) 100%, 0 100%); }
+    .hos-band-clock::before, .hos-band-chat::before { clip-path: polygon(calc(var(--hos-sh) + var(--hos-cb-e) * 0.4142) var(--hos-cb-e), calc(100% - var(--hos-cb-e) * 2.4142) var(--hos-cb-e), calc(100% - var(--hos-sh) - var(--hos-cb-e) * 0.4142) calc(100% - var(--hos-cb-e)), calc(var(--hos-cb-e) * 2.4142) calc(100% - var(--hos-cb-e))); }
     /* The WIP badge and the door lean the other way ("\\"), each on a section that ends that way:
        System's start and Play's end (corners.rs sliver takes its section's slant; 2026-12-20, the
        operator: "the go into world being download is good but, it's flipped wrong"). */
-    .hos-band-wip, .hos-band-door { clip-path: polygon(0 0, calc(100% - var(--hos-cb-h)) 0, 100% 100%, var(--hos-cb-h) 100%); }
-    .hos-band-wip::before, .hos-band-door::before { clip-path: polygon(calc(var(--hos-cb-e) * 2.4142) var(--hos-cb-e), calc(100% - var(--hos-cb-h) - var(--hos-cb-e) * 0.4142) var(--hos-cb-e), calc(100% - var(--hos-cb-e) * 2.4142) calc(100% - var(--hos-cb-e)), calc(var(--hos-cb-h) + var(--hos-cb-e) * 0.4142) calc(100% - var(--hos-cb-e))); }
-    .hos-band-clock { --hos-band: var(--realm-clock); margin-left: calc(-1 * var(--hos-cb-h)); padding: 0 calc(var(--hos-cb-h) / 2 + 0.6em + 4px); }
+    .hos-band-wip, .hos-band-door { clip-path: polygon(0 0, calc(100% - var(--hos-sh)) 0, 100% 100%, var(--hos-sh) 100%); }
+    .hos-band-wip::before, .hos-band-door::before { clip-path: polygon(calc(var(--hos-cb-e) * 2.4142) var(--hos-cb-e), calc(100% - var(--hos-sh) - var(--hos-cb-e) * 0.4142) var(--hos-cb-e), calc(100% - var(--hos-cb-e) * 2.4142) calc(100% - var(--hos-cb-e)), calc(var(--hos-sh) + var(--hos-cb-e) * 0.4142) calc(100% - var(--hos-cb-e))); }
+    .hos-band-clock { --hos-band: var(--realm-clock); margin-left: calc(-1 * var(--hos-sh)); padding: 0 calc(var(--hos-sh) / 2 + 0.6em + 4px); }
+    .hos-band-clock[hidden] { display: none; }
     .hos-band-clock time { font-family: var(--font-mono, ui-monospace, Consolas, monospace); font-variant-numeric: tabular-nums; white-space: nowrap; }
-    .hos-band-wip { --hos-band: var(--warning); margin-right: calc(-1 * var(--hos-cb-h)); width: calc(var(--hos-cb-h) + 1.4142 * (1.2em + 8px)); padding: 0; }
+    .hos-band-wip { --hos-band: var(--warning); margin-right: calc(-1 * var(--hos-sh)); width: calc(var(--hos-sh) + 1.4142 * (1.2em + 8px)); padding: 0; }
     .hos-band-wip .hos-wip-letters { transform: rotate(45deg); font-weight: 700; white-space: nowrap; }
-    .hos-band-door { --hos-band: var(--realm-door); margin-left: calc(-1 * var(--hos-cb-h)); width: calc(var(--hos-cb-h) + 64px); padding: 0 calc(var(--hos-cb-h) / 2); }
+    .hos-band-door { --hos-band: var(--realm-door); margin-left: calc(-1 * var(--hos-sh)); width: calc(var(--hos-sh) + 64px); padding: 0 calc(var(--hos-sh) / 2); }
     .hos-band-door .hos-i, .hos-band-door .hos-i svg { width: 20px; height: 20px; }
     /* The WIP warning, open under its badge (wip_badge.rs popup). */
     .hos-wip-pop {
@@ -1343,7 +1379,7 @@
     .hos-bar .hos-chat-btn { margin-left: auto; width: var(--touch-target); height: var(--touch-target); }
     /* On the corners' bottom bar: a band in the chat's colour along the outside of Society's slanted
        end (corners.rs chat_band), its icon in the band's ink; the band is its face. */
-    .hos-band-chat { --hos-band: var(--realm-chat); margin-right: calc(-1 * var(--hos-cb-h)); width: calc(var(--hos-cb-h) + 64px); padding: 0 calc(var(--hos-cb-h) / 2); }
+    .hos-band-chat { --hos-band: var(--realm-chat); margin-right: calc(-1 * var(--hos-sh)); width: calc(var(--hos-sh) + 64px); padding: 0 calc(var(--hos-sh) / 2); }
     .hos-band-chat .hos-i, .hos-band-chat .hos-i svg { width: 20px; height: 20px; }
     .hos-band-chat .hos-chat-mark { position: relative; display: inline-flex; }
     /* The box: at the bottom right, standing on the strip (or the corners' bottom bar), its size from
@@ -1439,7 +1475,6 @@
       { id: "stuff", href: "/stuff", icon: "box", label: "Stuff", key: "nav.stuff", active: "stuff" } // i18n-exempt: en.json's words for its key
     ] },
     { cls: "nav-group-sim", tabs: [
-      { id: "onboarding", href: "/onboarding", icon: "compass", label: "Onboarding", key: "nav.onboarding", active: "quests" }, // i18n-exempt: en.json's words for its key
       { id: "tasks", href: "/tasks", icon: "tasklist", label: "Tasks", key: "nav.tasks", active: "tasks" }, // i18n-exempt: en.json's words for its key
       { id: "maps", href: "/maps", icon: "map", label: "Maps", key: "nav.maps", active: "map" } // i18n-exempt: en.json's words for its key
     ] },
@@ -1464,11 +1499,11 @@
     { id: "stuff", href: "/stuff", icon: "box", label: "Stuff", key: "nav.stuff", hint: "Your stuff: what you own and where each thing is kept, your files, your money and the market.", hintKey: "nav.stuff_hint", colour: "--nav-cat-stuff", items: [ // i18n-exempt: en.json's words for its key
       { id: "files", href: "/files", icon: "image", label: "Files", key: "nav.files", hint: "What people share on this server, the app's own folder, and your folders.", hintKey: "nav.files_hint" }, // i18n-exempt: en.json's words for its key
       { id: "wallet", href: "/wallet", icon: "coin", label: "Wallet", key: "nav.wallet", hint: "Your wallet: its balance, its address and sending.", hintKey: "nav.wallet_hint" }, // i18n-exempt: en.json's words for its key
-      { id: "market", href: "/market", icon: "market", label: "Market", key: "nav.market", hint: "Offer things, find what others offer, and trade with one person.", hintKey: "nav.market_hint" } // i18n-exempt: en.json's words for its key
+      { id: "market", href: "/market", icon: "market", label: "Market", key: "nav.market", hint: "Buy, sell or give away real things: look through what people have listed, and message the seller.", hintKey: "nav.market_hint" } // i18n-exempt: en.json's words for its key
     ] },
     { id: "chat", href: "/chat", icon: "chat", label: "Chat", key: "nav.chat", hint: "Messages with people, groups and servers, and what people share and stream.", hintKey: "nav.chat_hint", colour: "--nav-cat-chat", items: [ // i18n-exempt: en.json's words for its key
       { id: "watch", href: "/watch", icon: "video", label: "Watch", key: "nav.watch", hint: "Live streams on a server, to watch here.", hintKey: "nav.watch_hint" }, // i18n-exempt: en.json's words for its key
-      { id: "orgs", href: "/orgs", icon: "users", label: "Organisations", key: "nav.orgs", hint: "Groups you run or belong to: members, roles, invitations and a record of every change.", hintKey: "nav.orgs_hint" } // i18n-exempt: en.json's words for its key
+      { id: "orgs", href: "/orgs", icon: "building", label: "Organisations", key: "nav.orgs", hint: "Groups you run or belong to: members, roles, invitations and a record of every change.", hintKey: "nav.orgs_hint" } // i18n-exempt: en.json's words for its key
     ] },
     { id: "humanity", href: "/humanity", icon: "humanity", label: "Humanity", key: "nav.humanity", hint: "The overview: you, your character and the people here, and what HumanityOS is.", hintKey: "nav.humanity_hint", colour: "--nav-cat-humanity", items: [ // i18n-exempt: en.json's words for its key
       { id: "mission", href: "/mission", icon: "star", label: "Mission", key: "nav.mission", hint: "Why HumanityOS exists, how it protects you, and how the work is going.", hintKey: "nav.mission_hint" }, // i18n-exempt: en.json's words for its key
@@ -1509,7 +1544,6 @@
   ];
   var NAV_OUTSIDE = [
     { id: "menu", href: "/menu", icon: "", label: "Menu", key: "nav.menu", hint: "Opens the list of every page, with help for this page and how the buttons show.", hintKey: "nav.menu_hint" }, // i18n-exempt: en.json's words for its key
-    { id: "onboarding", href: "/onboarding", icon: "compass", label: "Onboarding", key: "nav.onboarding", hint: "Getting started by doing: short chains of steps toward clean water, food and power.", hintKey: "nav.onboarding_hint" }, // i18n-exempt: en.json's words for its key
     { id: "download", href: "/download", icon: "download", label: "Download", key: "nav.download", hint: "Opens the Download page: the HumanityOS app for a computer or an Android phone, where the game and every tool work.", hintKey: "nav.download_hint" } // i18n-exempt: en.json's words for its key
   ];
   var NAV_CRUMB = { home: "humanity", sep: "middle_dot" };
@@ -1550,6 +1584,9 @@
     "realm.bottom_bar_name": "Play and Society corners", // i18n-exempt: en.json's words for its key
     "realm.view_note": "Everything in {{realm}}, A to Z. The four corners take you to the others.", // i18n-exempt: en.json's words for its key
     "realm.all_note": "Every page, in the four corners' groups, A to Z.", // i18n-exempt: en.json's words for its key
+    "nav.more": "More", // i18n-exempt: en.json's words for its key
+    "realm.more_hint": "Opens this corner's table of contents: every page in it, A to Z, with anything else it holds.", // i18n-exempt: en.json's words for its key
+    "realm.parts_label": "The parts of this page", // i18n-exempt: en.json's words for its key
     "wip.badge": "WIP", // i18n-exempt: en.json's words for its key
     "wip.label": "Unfinished software warning", // i18n-exempt: en.json's words for its key
     "wip.badge_hint": "Unfinished software: it can be wrong, break, or lose your work. Do not rely on it for health, safety, food or water. It comes as is, with no warranty. Press it to read the warning and what it means.", // i18n-exempt: en.json's words for its key
@@ -1589,61 +1626,73 @@
   };
   // The four corners (docs/design/navigation-redesign.md 13.8, rung 8): each realm, its corner, colour and groups.
   var NAV_REALM_STYLE = "level";
-  var NAV_REALM_BUTTONS_UP_TO = 4; // a realm holding this many pages or fewer shows them as buttons (13.18)
+  var NAV_REALM_ROWS_UP_TO = 2; // the most rows a corner's buttons take in its section (13.22)
   var NAV_REALMS = [
-    { id: "life", label: "Life", key: "realm.life", hint: "Your real life: your things and money, your home plans, notes, calendar and what you are learning. Opens everything in Life.", hintKey: "realm.life_hint", icon: "home", corner: "top_left", colour: "--realm-life", groups: [ // i18n-exempt: en.json's words for its key
+    { id: "life", label: "Life", key: "realm.life", hint: "Your real life: your things and money, your home plans, notes, calendar and what you are learning. Opens everything in Life.", hintKey: "realm.life_hint", cornerHint: "Opens your Profile, where your life comes together: who you are, your wallet, your market and your organisations. Each of Life's pages has its own button next to it.", cornerHintKey: "realm.life_corner_hint", page: "profile", icon: "home", corner: "top_left", colour: "--realm-life", groups: [ // i18n-exempt: en.json's words for its key
       { id: "belongings", label: "Belongings", key: "realm.group_belongings", items: [ // i18n-exempt: en.json's words for its key
         { id: "files", href: "/files", icon: "image", label: "Files", key: "nav.files", hint: "What people share on this server, the app's own folder, and your folders.", hintKey: "nav.files_hint" }, // i18n-exempt: en.json's words for its key
-        { id: "market", href: "/market", icon: "market", label: "Market", key: "nav.market", hint: "Offer things, find what others offer, and trade with one person.", hintKey: "nav.market_hint" }, // i18n-exempt: en.json's words for its key
-        { id: "stuff", href: "/stuff", icon: "box", label: "Stuff", key: "nav.stuff", hint: "Your stuff: what you own and where each thing is kept, your files, your money and the market.", hintKey: "nav.stuff_hint" }, // i18n-exempt: en.json's words for its key
-        { id: "wallet", href: "/wallet", icon: "coin", label: "Wallet", key: "nav.wallet", hint: "Your wallet: its balance, its address and sending.", hintKey: "nav.wallet_hint" } // i18n-exempt: en.json's words for its key
+        { id: "market", href: "/market", icon: "market", label: "Market", key: "nav.market", hint: "Buy, sell or give away real things: look through what people have listed, and message the seller.", hintKey: "nav.market_hint" }, // i18n-exempt: en.json's words for its key
+        { id: "stuff", href: "/stuff", icon: "box", label: "Stuff", key: "nav.stuff", hint: "Your stuff: what you own and where each thing is kept, your files, your money and the market.", hintKey: "nav.stuff_hint" } // i18n-exempt: en.json's words for its key
       ] },
       { id: "learning", label: "Learning", key: "realm.group_learning", items: [ // i18n-exempt: en.json's words for its key
-        { id: "how_to", href: "/how-to", icon: "steps", label: "How-to", key: "nav.how_to", hint: "Step-by-step how-tos to follow and tick off, for real life and for this app.", hintKey: "nav.how_to_hint" }, // i18n-exempt: en.json's words for its key
-        { id: "library", href: "/library", icon: "journal", label: "Library", key: "nav.library", hint: "Everything to read, and the step-by-step how-tos: the Humanity Accord, guides and the dictionary.", hintKey: "nav.library_hint" } // i18n-exempt: en.json's words for its key
+        { id: "library", href: "/library", icon: "journal", label: "Library", key: "nav.library", hint: "Everything to read, and the step-by-step how-tos: the Humanity Accord, guides and the dictionary.", hintKey: "nav.library_hint", parts: [ // i18n-exempt: en.json's words for its key
+          { id: "library", href: "/library", icon: "journal", label: "Library", key: "nav.library", hint: "Everything to read, and the step-by-step how-tos: the Humanity Accord, guides and the dictionary.", hintKey: "nav.library_hint" }, // i18n-exempt: en.json's words for its key
+          { id: "how_to", href: "/how-to", icon: "steps", label: "How-to", key: "nav.how_to", hint: "Step-by-step how-tos to follow and tick off, for real life and for this app.", hintKey: "nav.how_to_hint" } // i18n-exempt: en.json's words for its key
+        ] } // i18n-exempt: en.json's words for its key
       ] },
       { id: "place", label: "Place", key: "realm.group_place", items: [ // i18n-exempt: en.json's words for its key
-        { id: "own_life", href: "/home", icon: "home", label: "Home plans", key: "realm.home_plans", hint: "Plan a real home for one person up to a whole colony: its rooms, the power and water it needs, its parts list and what makes it self-sufficient.", hintKey: "realm.home_plans_hint" }, // i18n-exempt: en.json's words for its key
+        { id: "own_life", href: "/home", icon: "plan", label: "Home plans", key: "realm.home_plans", hint: "Plan a real home for one person up to a whole colony: its rooms, the power and water it needs, its parts list and what makes it self-sufficient.", hintKey: "realm.home_plans_hint" }, // i18n-exempt: en.json's words for its key
         { id: "maps", href: "/maps", icon: "map", label: "Maps", key: "nav.maps", hint: "Every map in one place, from the solar system down to the ground.", hintKey: "nav.maps_hint" } // i18n-exempt: en.json's words for its key
       ] },
       { id: "tools", label: "Tools", key: "realm.group_tools", items: [ // i18n-exempt: en.json's words for its key
-        { id: "apps", href: "/apps", icon: "apps", label: "Apps", key: "nav.apps", hint: "Every program in one place: HumanityOS's own tools, the games on this computer and other free programs.", hintKey: "nav.apps_hint" }, // i18n-exempt: en.json's words for its key
-        { id: "calculator", href: "/calculator", icon: "grid", label: "Calculator", key: "nav.calculator", hint: "A calculator, with scientific functions and a history.", hintKey: "nav.calculator_hint" }, // i18n-exempt: en.json's words for its key
-        { id: "music", href: "/music", icon: "music", label: "Music", key: "nav.music", hint: "Explore the game's music: endless pieces in each genre, tune them, keep the ones you love and save them as audio files.", hintKey: "nav.music_hint" }, // i18n-exempt: en.json's words for its key
-        { id: "websites", href: "/websites", icon: "website", label: "Websites", key: "nav.websites", hint: "Websites, read here or opened in your browser.", hintKey: "nav.websites_hint" } // i18n-exempt: en.json's words for its key
+        { id: "apps", href: "/apps", icon: "apps", label: "Apps", key: "nav.apps", hint: "Every program in one place, with the calculator, the music and the websites.", hintKey: "realm.apps_hint", parts: [ // i18n-exempt: en.json's words for its key
+          { id: "apps", href: "/apps", icon: "apps", label: "Apps", key: "nav.apps", hint: "Every program in one place: HumanityOS's own tools, the games on this computer and other free programs.", hintKey: "nav.apps_hint" }, // i18n-exempt: en.json's words for its key
+          { id: "calculator", href: "/calculator", icon: "grid", label: "Calculator", key: "nav.calculator", hint: "A calculator, with scientific functions and a history.", hintKey: "nav.calculator_hint" }, // i18n-exempt: en.json's words for its key
+          { id: "music", href: "/music", icon: "music", label: "Music", key: "nav.music", hint: "Explore the game's music: endless pieces in each genre, tune them, keep the ones you love and save them as audio files.", hintKey: "nav.music_hint" }, // i18n-exempt: en.json's words for its key
+          { id: "websites", href: "/websites", icon: "website", label: "Websites", key: "nav.websites", hint: "Websites, read here or opened in your browser.", hintKey: "nav.websites_hint" } // i18n-exempt: en.json's words for its key
+        ] } // i18n-exempt: en.json's words for its key
       ] },
       { id: "you", label: "You", key: "realm.group_you", items: [ // i18n-exempt: en.json's words for its key
-        { id: "calendar", href: "/calendar", icon: "calendar", label: "Calendar", key: "nav.calendar", hint: "A month at a glance, with your events.", hintKey: "nav.calendar_hint" }, // i18n-exempt: en.json's words for its key
-        { id: "notes", href: "/notes", icon: "edit", label: "Notes", key: "nav.notes", hint: "Notes, written and kept here.", hintKey: "nav.notes_hint" }, // i18n-exempt: en.json's words for its key
-        { id: "profile", href: "/profile", icon: "profile", label: "Profile", key: "nav.profile", hint: "You: your body and measurements, your identity, your interests and skills, and what others can see.", hintKey: "nav.profile_hint" }, // i18n-exempt: en.json's words for its key
-        { id: "tasks", href: "/tasks", icon: "tasklist", label: "Tasks", key: "nav.tasks", hint: "Your own tasks on a board: to do, in progress, done.", hintKey: "nav.tasks_hint" } // i18n-exempt: en.json's words for its key
+        { id: "tasks", href: "/tasks", icon: "calendar", label: "Planner", key: "realm.planner", hint: "Your tasks, your calendar and your notes. The row across the top switches between them.", hintKey: "realm.planner_hint", parts: [ // i18n-exempt: en.json's words for its key
+          { id: "tasks", href: "/tasks", icon: "tasklist", label: "Tasks", key: "nav.tasks", hint: "Your own tasks on a board: to do, in progress, done.", hintKey: "nav.tasks_hint" }, // i18n-exempt: en.json's words for its key
+          { id: "calendar", href: "/calendar", icon: "calendar", label: "Calendar", key: "nav.calendar", hint: "A month at a glance, with your events.", hintKey: "nav.calendar_hint" }, // i18n-exempt: en.json's words for its key
+          { id: "notes", href: "/notes", icon: "edit", label: "Notes", key: "nav.notes", hint: "Notes, written and kept here.", hintKey: "nav.notes_hint" } // i18n-exempt: en.json's words for its key
+        ] }, // i18n-exempt: en.json's words for its key
+        { id: "profile", href: "/profile", icon: "profile", label: "Profile", key: "nav.profile", hint: "You: your body and measurements, your identity, your interests and skills, what others can see, and your wallet.", hintKey: "realm.profile_hint", parts: [ // i18n-exempt: en.json's words for its key
+          { id: "profile", href: "/profile", icon: "profile", label: "Profile", key: "nav.profile", hint: "You: your body and measurements, your identity, your interests and skills, and what others can see.", hintKey: "nav.profile_hint" }, // i18n-exempt: en.json's words for its key
+          { id: "wallet", href: "/wallet", icon: "coin", label: "Wallet", key: "nav.wallet", hint: "Your wallet: its balance, its address and sending.", hintKey: "nav.wallet_hint" } // i18n-exempt: en.json's words for its key
+        ] } // i18n-exempt: en.json's words for its key
       ] }
     ] },
-    { id: "system", label: "System", key: "realm.system", hint: "How the app itself works: its settings, the servers you run, the developer's tools and cheats, help for the page you were on, and how buttons show. Opens everything in System.", hintKey: "realm.system_hint", icon: "settings", corner: "top_right", colour: "--realm-system", groups: [ // i18n-exempt: en.json's words for its key
+    { id: "system", label: "System", key: "realm.system", hint: "How the app itself works: its settings, the servers you run, the developer's tools and cheats, help for the page you were on, and how buttons show. Opens everything in System.", hintKey: "realm.system_hint", cornerHint: "Opens Settings. Each of System's pages has its own button next to it: the servers you run, the developer's tools and cheats. More, at their end, holds help for the page you were on and how buttons show.", cornerHintKey: "realm.system_corner_hint", page: "settings", icon: "settings", corner: "top_right", colour: "--realm-system", groups: [ // i18n-exempt: en.json's words for its key
       { id: "cheats", label: "Cheats", key: "realm.group_cheats", items: [ // i18n-exempt: en.json's words for its key
         { id: "cheats", href: "/download", icon: "unlock", label: "Cheats", key: "nav.cheats", hint: "Every cheat in one place: spawn creatures, travel anywhere, fly through walls and stock what you need. Only in the Dev play mode, with the cheats switch on.", hintKey: "nav.cheats_hint", desktop: true } // i18n-exempt: en.json's words for its key
       ] },
       { id: "dev", label: "Dev", key: "realm.group_dev", items: [ // i18n-exempt: en.json's words for its key
-        { id: "ai", href: "/download", icon: "dev", label: "AI", key: "nav.ai", hint: "The AI engine: its state, start and stop it against the fake engine, and pretend less memory to see every notice.", hintKey: "nav.ai_hint", desktop: true }, // i18n-exempt: en.json's words for its key
         { id: "bugs", href: "/bugs", icon: "bug", label: "Bugs", key: "nav.bugs", hint: "Report a problem, and see the problems already reported.", hintKey: "nav.bugs_hint" }, // i18n-exempt: en.json's words for its key
-        { id: "claude", href: "/dev#claude", icon: "dev", label: "Claude", key: "nav.claude", hint: "What the AI agents building HumanityOS are doing, read from this computer's files.", hintKey: "nav.claude_hint" }, // i18n-exempt: en.json's words for its key
-        { id: "dev", href: "/dev", icon: "tool", label: "Dev", key: "nav.dev", hint: "The developer's tools: bugs, testing, performance, and what Claude is doing.", hintKey: "nav.dev_hint" }, // i18n-exempt: en.json's words for its key
-        { id: "journal", href: "/download", icon: "pin", label: "Journal", key: "nav.journal", hint: "The play journal: what the game recorded, and the moments you marked.", hintKey: "nav.journal_hint", desktop: true }, // i18n-exempt: en.json's words for its key
-        { id: "ops", href: "/ops", icon: "ops", label: "Ops", key: "nav.ops", hint: "How the servers are running, and the operator's tools for them.", hintKey: "nav.ops_hint" }, // i18n-exempt: en.json's words for its key
-        { id: "performance", href: "/download", icon: "search", label: "Performance", key: "nav.performance", hint: "Where this computer's graphics card, processor and memory go while the app runs.", hintKey: "nav.performance_hint", desktop: true }, // i18n-exempt: en.json's words for its key
-        { id: "planet_tuner", href: "/download", icon: "weather", label: "Planet Tuner", key: "nav.planet_tuner", hint: "Change how a planet is made, live, and save it to its file.", hintKey: "nav.planet_tuner_hint", desktop: true }, // i18n-exempt: en.json's words for its key
-        { id: "testing", href: "/download", icon: "clip", label: "Testing", key: "nav.testing", hint: "The checklist of features to try by hand, each one marked passed or reported.", hintKey: "nav.testing_hint", desktop: true }, // i18n-exempt: en.json's words for its key
-        { id: "widgets", href: "/widgets", icon: "cube", label: "Widget Playground", key: "nav.widgets", hint: "Every widget the website uses, on one page, to try and compare.", hintKey: "nav.widgets_hint" } // i18n-exempt: en.json's words for its key
+        { id: "dev", href: "/dev", icon: "tool", label: "Dev", key: "nav.dev", hint: "The developer's tools: AI, Claude, the journal, performance, the planet tuner and testing.", hintKey: "realm.dev_hint", parts: [ // i18n-exempt: en.json's words for its key
+          { id: "dev", href: "/dev", icon: "tool", label: "Dev", key: "nav.dev", hint: "The developer's tools: bugs, testing, performance, and what Claude is doing.", hintKey: "nav.dev_hint" }, // i18n-exempt: en.json's words for its key
+          { id: "ai", href: "/download", icon: "dev", label: "AI", key: "nav.ai", hint: "The AI engine: its state, start and stop it against the fake engine, and pretend less memory to see every notice.", hintKey: "nav.ai_hint", desktop: true }, // i18n-exempt: en.json's words for its key
+          { id: "claude", href: "/dev#claude", icon: "dev", label: "Claude", key: "nav.claude", hint: "What the AI agents building HumanityOS are doing, read from this computer's files.", hintKey: "nav.claude_hint" }, // i18n-exempt: en.json's words for its key
+          { id: "journal", href: "/download", icon: "pin", label: "Journal", key: "nav.journal", hint: "The play journal: what the game recorded, and the moments you marked.", hintKey: "nav.journal_hint", desktop: true }, // i18n-exempt: en.json's words for its key
+          { id: "performance", href: "/download", icon: "search", label: "Performance", key: "nav.performance", hint: "Where this computer's graphics card, processor and memory go while the app runs.", hintKey: "nav.performance_hint", desktop: true }, // i18n-exempt: en.json's words for its key
+          { id: "planet_tuner", href: "/download", icon: "weather", label: "Planet Tuner", key: "nav.planet_tuner", hint: "Change how a planet is made, live, and save it to its file.", hintKey: "nav.planet_tuner_hint", desktop: true }, // i18n-exempt: en.json's words for its key
+          { id: "testing", href: "/download", icon: "clip", label: "Testing", key: "nav.testing", hint: "The checklist of features to try by hand, each one marked passed or reported.", hintKey: "nav.testing_hint", desktop: true }, // i18n-exempt: en.json's words for its key
+          { id: "widgets", href: "/widgets", icon: "cube", label: "Widget Playground", key: "nav.widgets", hint: "Every widget the website uses, on one page, to try and compare.", hintKey: "nav.widgets_hint" } // i18n-exempt: en.json's words for its key
+        ] } // i18n-exempt: en.json's words for its key
       ] },
       { id: "server", label: "Server", key: "realm.group_server", items: [ // i18n-exempt: en.json's words for its key
-        { id: "relay_control", href: "/download", icon: "", label: "Servers you run", key: "nav.relay_control", hint: "The servers running on this computer: start them, stop them and look after them.", hintKey: "nav.relay_control_hint", desktop: true }, // i18n-exempt: en.json's words for its key
-        { id: "server_settings", href: "/server-settings", icon: "lock", label: "Server settings", key: "nav.server_settings", hint: "The settings of a server you are on: a member's, a moderator's and an admin's.", hintKey: "nav.server_settings_hint" } // i18n-exempt: en.json's words for its key
+        { id: "relay_control", href: "/server-settings", icon: "server", label: "Servers", key: "realm.servers", hint: "The servers you run on this computer, and the settings of the server you are on.", hintKey: "realm.servers_hint", parts: [ // i18n-exempt: en.json's words for its key
+          { id: "relay_control", href: "/download", icon: "network", label: "Servers you run", key: "nav.relay_control", hint: "The servers running on this computer: start them, stop them and look after them.", hintKey: "nav.relay_control_hint", desktop: true }, // i18n-exempt: en.json's words for its key
+          { id: "server_settings", href: "/server-settings", icon: "lock", label: "Server settings", key: "nav.server_settings", hint: "The settings of a server you are on: a member's, a moderator's and an admin's.", hintKey: "nav.server_settings_hint" }, // i18n-exempt: en.json's words for its key
+          { id: "ops", href: "/ops", icon: "ops", label: "Ops", key: "nav.ops", hint: "How the servers are running, and the operator's tools for them.", hintKey: "nav.ops_hint" } // i18n-exempt: en.json's words for its key
+        ] } // i18n-exempt: en.json's words for its key
       ] },
       { id: "settings", label: "Settings", key: "realm.group_settings", items: [ // i18n-exempt: en.json's words for its key
         { id: "settings", href: "/settings", icon: "settings", label: "Settings", key: "nav.settings", hint: "Everything you can change about this app, and the settings of a server you are on.", hintKey: "nav.settings_hint" } // i18n-exempt: en.json's words for its key
       ] }
     ] },
-    { id: "play", label: "Play", key: "realm.play", hint: "The game: Avatar (you, what you wear and carry, your quests and crafting) and your home. Opens everything in Play.", hintKey: "realm.play_hint", icon: "games", corner: "bottom_left", colour: "--realm-play", groups: [ // i18n-exempt: en.json's words for its key
+    { id: "play", label: "Play", key: "realm.play", hint: "The game: Avatar (you, what you wear and carry, your quests and crafting) and your home. Opens everything in Play.", hintKey: "realm.play_hint", cornerHint: "Opens Avatar: you, what you wear and carry, your quests and crafting. Each of Play's pages has its own button next to it: your home, your colony and the market.", cornerHintKey: "realm.play_corner_hint", page: "play", icon: "games", corner: "bottom_left", colour: "--realm-play", groups: [ // i18n-exempt: en.json's words for its key
       { id: "start", label: "Start", key: "realm.group_start", items: [ // i18n-exempt: en.json's words for its key
         { id: "play", href: "/avatar", icon: "games", label: "Avatar", key: "nav.avatar", hint: "Avatar: you in the game. The world you go into and Enter the world, your characters, what you wear and carry, your quests, the fleet and crafting. It never starts the game by itself.", hintKey: "nav.avatar_hint" } // i18n-exempt: en.json's words for its key
       ] },
@@ -1655,26 +1704,34 @@
         { id: "game_market", href: "/game-market", icon: "market", label: "Market", key: "nav.game_market", hint: "Trade game items with other players, and find or post sell orders for game items.", hintKey: "nav.game_market_hint" } // i18n-exempt: en.json's words for its key
       ] }
     ] },
-    { id: "society", label: "Society", key: "realm.society", hint: "You and other people: chat, groups and organisations, rules and votes, and HumanityOS itself. Opens everything in Society.", hintKey: "realm.society_hint", icon: "users", corner: "bottom_right", colour: "--realm-society", groups: [ // i18n-exempt: en.json's words for its key
+    { id: "society", label: "Society", key: "realm.society", hint: "You and other people: chat, groups and organisations, rules and votes, and HumanityOS itself. Opens everything in Society.", hintKey: "realm.society_hint", cornerHint: "Opens Humanity, a card for each of Society's pages. Each also has its own button next to it: chat, groups and organisations, rules and votes, and HumanityOS itself.", cornerHintKey: "realm.society_corner_hint", page: "humanity", icon: "users", corner: "bottom_right", colour: "--realm-society", groups: [ // i18n-exempt: en.json's words for its key
       { id: "groups", label: "Groups", key: "realm.group_groups", items: [ // i18n-exempt: en.json's words for its key
-        { id: "orgs", href: "/orgs", icon: "users", label: "Organisations", key: "nav.orgs", hint: "Groups you run or belong to: members, roles, invitations and a record of every change.", hintKey: "nav.orgs_hint" }, // i18n-exempt: en.json's words for its key
+        { id: "orgs", href: "/orgs", icon: "building", label: "Organisations", key: "nav.orgs", hint: "Groups you run or belong to: members, roles, invitations and a record of every change.", hintKey: "nav.orgs_hint" }, // i18n-exempt: en.json's words for its key
         { id: "people", href: "/people", icon: "users", label: "People", key: "nav.people", hint: "The people on this server, who looks after it, and the people who build HumanityOS.", hintKey: "nav.people_hint" } // i18n-exempt: en.json's words for its key
       ] },
       { id: "humanityos", label: "HumanityOS itself", key: "realm.group_humanityos", items: [ // i18n-exempt: en.json's words for its key
-        { id: "devlog", href: "/devlog", icon: "refresh", label: "Devlog", key: "nav.devlog", hint: "Every update to HumanityOS, newest first, with what changed in each.", hintKey: "nav.devlog_hint" }, // i18n-exempt: en.json's words for its key
         { id: "donate", href: "/donate", icon: "heart", label: "Donate", key: "nav.donate", hint: "Shows the ways to support HumanityOS: with money, or with something you made.", hintKey: "humanity.nav_donate_hint" }, // i18n-exempt: en.json's words for its key
-        { id: "humanity", href: "/humanity", icon: "humanity", label: "Humanity", key: "nav.humanity", hint: "The overview: you, your character and the people here, and what HumanityOS is.", hintKey: "nav.humanity_hint" }, // i18n-exempt: en.json's words for its key
-        { id: "mission", href: "/mission", icon: "star", label: "Mission", key: "nav.mission", hint: "Why HumanityOS exists, how it protects you, and how the work is going.", hintKey: "nav.mission_hint" }, // i18n-exempt: en.json's words for its key
-        { id: "roadmap", href: "/roadmap", icon: "rocket", label: "Roadmap", key: "nav.roadmap", hint: "What is being built next, and what changed lately.", hintKey: "nav.roadmap_hint" } // i18n-exempt: en.json's words for its key
+        { id: "humanity", href: "/humanity", icon: "humanity", label: "Humanity", key: "nav.humanity", hint: "What HumanityOS is, with a card for each of its pages, and its mission.", hintKey: "realm.humanity_hint", parts: [ // i18n-exempt: en.json's words for its key
+          { id: "humanity", href: "/humanity", icon: "humanity", label: "Humanity", key: "nav.humanity", hint: "The overview: you, your character and the people here, and what HumanityOS is.", hintKey: "nav.humanity_hint" }, // i18n-exempt: en.json's words for its key
+          { id: "mission", href: "/mission", icon: "star", label: "Mission", key: "nav.mission", hint: "Why HumanityOS exists, how it protects you, and how the work is going.", hintKey: "nav.mission_hint" } // i18n-exempt: en.json's words for its key
+        ] }, // i18n-exempt: en.json's words for its key
+        { id: "roadmap", href: "/roadmap", icon: "rocket", label: "Roadmap", key: "nav.roadmap", hint: "What is being built next, and every update so far, newest first.", hintKey: "realm.roadmap_hint", parts: [ // i18n-exempt: en.json's words for its key
+          { id: "roadmap", href: "/roadmap", icon: "rocket", label: "Roadmap", key: "nav.roadmap", hint: "What is being built next, and what changed lately.", hintKey: "nav.roadmap_hint" }, // i18n-exempt: en.json's words for its key
+          { id: "devlog", href: "/devlog", icon: "refresh", label: "Devlog", key: "nav.devlog", hint: "Every update to HumanityOS, newest first, with what changed in each.", hintKey: "nav.devlog_hint" } // i18n-exempt: en.json's words for its key
+        ] } // i18n-exempt: en.json's words for its key
       ] },
       { id: "rules", label: "Rules", key: "realm.group_rules", items: [ // i18n-exempt: en.json's words for its key
         { id: "governance", href: "/governance", icon: "check", label: "Governance", key: "nav.governance", hint: "Shows Governance: the proposals people put forward, and where you vote on them.", hintKey: "humanity.nav_governance_hint" }, // i18n-exempt: en.json's words for its key
-        { id: "laws", href: "/laws", icon: "shield", label: "Laws", key: "nav.laws", hint: "Shows the rules that apply where you live, from HumanityOS down to your town.", hintKey: "humanity.nav_laws_hint" }, // i18n-exempt: en.json's words for its key
-        { id: "rules", href: "/rules", icon: "info", label: "Rules", key: "nav.rules", hint: "This server's rules, who moderates it, and how to report a problem or appeal a decision.", hintKey: "nav.rules_hint" } // i18n-exempt: en.json's words for its key
+        { id: "rules", href: "/rules", icon: "info", label: "Rules", key: "nav.rules", hint: "This server's rules and how to report a problem, and the laws that apply where you live.", hintKey: "realm.rules_hint", parts: [ // i18n-exempt: en.json's words for its key
+          { id: "rules", href: "/rules", icon: "info", label: "Rules", key: "nav.rules", hint: "This server's rules, who moderates it, and how to report a problem or appeal a decision.", hintKey: "nav.rules_hint" }, // i18n-exempt: en.json's words for its key
+          { id: "laws", href: "/laws", icon: "shield", label: "Laws", key: "nav.laws", hint: "Shows the rules that apply where you live, from HumanityOS down to your town.", hintKey: "humanity.nav_laws_hint" } // i18n-exempt: en.json's words for its key
+        ] } // i18n-exempt: en.json's words for its key
       ] },
       { id: "share", label: "Share", key: "realm.group_share", items: [ // i18n-exempt: en.json's words for its key
-        { id: "studio", href: "/download", icon: "monitor", label: "Studio", key: "nav.studio", hint: "Stream live from this computer.", hintKey: "nav.studio_hint", desktop: true }, // i18n-exempt: en.json's words for its key
-        { id: "watch", href: "/watch", icon: "video", label: "Watch", key: "nav.watch", hint: "Live streams on a server, to watch here.", hintKey: "nav.watch_hint" } // i18n-exempt: en.json's words for its key
+        { id: "watch", href: "/watch", icon: "video", label: "Watch", key: "nav.watch", hint: "Live streams on a server to watch, and the Studio to stream your own.", hintKey: "realm.watch_hint", parts: [ // i18n-exempt: en.json's words for its key
+          { id: "watch", href: "/watch", icon: "video", label: "Watch", key: "nav.watch", hint: "Live streams on a server, to watch here.", hintKey: "nav.watch_hint" }, // i18n-exempt: en.json's words for its key
+          { id: "studio", href: "/download", icon: "monitor", label: "Studio", key: "nav.studio", hint: "Stream live from this computer.", hintKey: "nav.studio_hint", desktop: true } // i18n-exempt: en.json's words for its key
+        ] } // i18n-exempt: en.json's words for its key
       ] },
       { id: "talk", label: "Talk", key: "realm.group_talk", items: [ // i18n-exempt: en.json's words for its key
         { id: "chat", href: "/chat", icon: "chat", label: "Chat", key: "nav.chat", hint: "Messages with people, groups and servers, and what people share and stream.", hintKey: "nav.chat_hint" } // i18n-exempt: en.json's words for its key
@@ -1832,12 +1889,19 @@
     var c = String(navPrefs().nav_top_bar || '').toLowerCase();
     return c !== 'menu' && c !== 'rows';
   }
+  // How the corners' own buttons show (13.23, prefs.rs `corner_display`): `both`, `icon` or `text`,
+  // kept under the app's config name; their icons alone while nothing is chosen (the operator's pick
+  // of the two pictures, 2026-12-21).
+  function navCornerDisplay() {
+    var m = String(navPrefs().corner_display_mode || '');
+    return m === 'both' || m === 'text' ? m : 'icon';
+  }
   // What the Menu page reads (web/pages/menu-app.js): the same data and rules, never a second copy.
   window.hosNav = {
     tree: NAV_TREE, outside: NAV_OUTSIDE, separators: NAV_SEPARATORS, crumb: NAV_CRUMB, chapters: NAV_CHAPTERS,
     crumbs: navCrumbs, pathWords: navPathWords, separator: navSeparator, normPath: navNormPath,
-    prefs: navPrefs, setPref: navSetPref, topBar: navTopBar, realmsOn: navRealmsOn, isPhone: navIsPhone, word: navEntryWord, hint: navEntryHint,
-    phoneWidth: NAV_PHONE_WIDTH, realms: NAV_REALMS, realmStyle: NAV_REALM_STYLE, realmButtonsUpTo: NAV_REALM_BUTTONS_UP_TO, inSection: function (r) { return navInSection(r); },
+    prefs: navPrefs, setPref: navSetPref, topBar: navTopBar, realmsOn: navRealmsOn, isPhone: navIsPhone, cornerDisplay: navCornerDisplay, clockFits: navClockFits, buttonOf: navButtonOfPath, word: navEntryWord, hint: navEntryHint,
+    phoneWidth: NAV_PHONE_WIDTH, realms: NAV_REALMS, realmStyle: NAV_REALM_STYLE, realmRowsUpTo: NAV_REALM_ROWS_UP_TO, inSection: function (r) { return navInSection(r); },
   };
 
   // An element with a class and its words or attributes.
@@ -1912,6 +1976,7 @@
     else if (navTopBar() === 'menu' && !HOS_IN_CHAT_BOX) outer.appendChild(chatButtonEl('bar'));
     navBarFit(outer);
     navCornersApply(lit);
+    navPartsStrip();
   }
   // The Menu button and the path (sections 2 and 3: the one-row bar, and the two rows' words), in
   // `bar` after Back and Forward. Not with the corners (13.19).
@@ -2022,17 +2087,67 @@
   // The realm whose groups hold a page (an address with its #part exactly, the page exactly, or a
   // page under it); '' when none does.
   function navRealmOfPath(path, hash) {
-    var full = path + hash, best = '', score = 0;
+    var at = navButtonOfPath(path, hash);
+    return at ? at.realm.id : '';
+  }
+  // The realm's button a page belongs to, and which of the pages folded into it (13.23, `part`, its
+  // own first) it is: { realm, item, part }; null for a page in no realm (navigation.rs realm_button).
+  function navButtonOfPath(path, hash) {
+    var full = path + hash, best = null, score = 0;
     NAV_REALMS.forEach(function (r) {
       r.groups.forEach(function (g) {
-        g.items.forEach(function (i) {
-          if (i.desktop) return;
-          var s = i.href === full ? 3 : i.href === path ? 2 : (i.href.indexOf('#') < 0 && i.href !== '/' && path.indexOf(i.href + '/') === 0) ? 1 : 0;
-          if (s > score) { score = s; best = r.id; }
+        g.items.forEach(function (item) {
+          (item.parts || [item]).forEach(function (i) {
+            if (i.desktop) return;
+            var s = i.href === full ? 3 : i.href === path ? 2 : (i.href.indexOf('#') < 0 && i.href !== '/' && path.indexOf(i.href + '/') === 0) ? 1 : 0;
+            if (s > score) { score = s; best = { realm: r, item: item, part: i }; }
+          });
         });
       });
     });
     return best;
+  }
+  // The strip across a page other pages are folded into (13.23): filled again with the bar, shown
+  // while the realms are how the pages are reached (the corners, or a phone showing the realms).
+  var NAV_PARTS_EL = null; // the strip's element, made with the bar (mountPhoneBar below)
+  function navPartsStrip() {
+    var strip = NAV_PARTS_EL;
+    if (!strip) return;
+    var at = navRealmsOn() ? navButtonOfPath(navNormPath(location.pathname), String(location.hash || '')) : null;
+    strip.textContent = '';
+    strip.hidden = !(at && at.item.parts && at.item.parts.length > 1);
+    // For a page whose own row of links the strip repeats (dev.html hides it while this is set).
+    if (strip.hidden) document.documentElement.removeAttribute('data-parts');
+    else document.documentElement.setAttribute('data-parts', at.item.id);
+    if (!strip.hidden) {
+      strip.setAttribute('aria-label', navWord('realm.parts_label'));
+      strip.style.setProperty('--realm', 'var(' + at.realm.colour + ')');
+      at.item.parts.forEach(function (e) {
+        var name = navEntryWord(e);
+        var a = navEl('a', 'hos-part' + (e.desktop ? ' hos-part-desktop' : ''), {
+          href: e.href, 'data-part': e.id, 'data-tip': name, 'data-tip-desc': e.desktop ? navWord('nav.in_desktop_app_hint') : navEntryHint(e),
+          'aria-label': e.desktop ? name + ', ' + navWord('nav.in_desktop_app') : name,
+        });
+        if (e === at.part) a.setAttribute('aria-current', 'page');
+        if (e.icon) a.appendChild(navIcon(e.icon, 18));
+        a.appendChild(navWords(name));
+        strip.appendChild(a);
+      });
+      navPartsFit();
+    }
+    if (window.hosNav.syncSpacer) window.hosNav.syncSpacer();
+  }
+  // The names while they fit across the window, else the icons alone; on a phone, where nothing can
+  // rest on an icon to read its hint, the names stay and the strip slides sideways, the page on
+  // screen in its middle.
+  function navPartsFit() {
+    var strip = NAV_PARTS_EL;
+    if (!strip || strip.hidden) return;
+    strip.classList.remove('hos-icons');
+    if (!(strip.scrollWidth > strip.clientWidth)) return;
+    if (!navIsPhone()) { strip.classList.add('hos-icons'); return; }
+    var here = strip.querySelector('[aria-current]');
+    if (here) strip.scrollLeft = here.offsetLeft - (strip.clientWidth - here.offsetWidth) / 2;
   }
   // A corner's section: a box clipped to its shape (theme.css-style rules below, .hos-sec), edged in
   // its realm's colour along the bar's inner side and its slant.
@@ -2043,11 +2158,15 @@
     return sec;
   }
   // A corner: its triangle with the icon in the very corner, its word beside it; opens the realm's
-  // table of contents, or its one page (navRealmOpens).
+  // own page (13.22: Life's Profile, System's Settings, Play's Avatar, Society's Humanity), or with the
+  // words slanted its table of contents (navRealmOpens).
   function navCornerEl(r, lit) {
     var word = navEntryWord(r);
+    var opens = navRealmOpens(r);
+    var own = opens.kind === 'page' ? opens.pages[0] : null;
     var a = navEl('a', 'hos-corner' + (lit ? ' hos-lit' : ''), {
-      href: '/menu#' + r.id, 'data-corner': r.corner, 'aria-label': word, 'data-tip': word, 'data-tip-desc': navEntryHint(r),
+      href: own ? own.href : '/menu#' + r.id, 'data-corner': r.corner, 'aria-label': word, 'data-tip': word,
+      'data-tip-desc': own && r.cornerHintKey ? navWord(r.cornerHintKey) : navEntryHint(r),
       'aria-current': lit ? 'true' : '',
     });
     a.style.setProperty('--realm', 'var(' + r.colour + ')');
@@ -2059,87 +2178,261 @@
     // realm in place, so Back still returns to the page the first corner was pressed over.
     a.addEventListener('click', function (ev) {
       if (ev.button !== 0 || ev.ctrlKey || ev.metaKey || ev.shiftKey || ev.altKey) return;
+      // Its own page: the link itself (realm_buttons.rs opens).
+      if (own) return;
       ev.preventDefault();
-      // One page: at once (realm_buttons.rs opens).
-      var opens = navRealmOpens(r);
-      if (opens.kind === 'page') { location.href = opens.pages[0].href; return; }
-      if (navNormPath(location.pathname) === '/menu') { location.replace('/menu#' + r.id); return; }
-      try { sessionStorage.setItem('hos_menu_from', location.pathname + location.search + location.hash); } catch (e) { /* the referrer then */ }
-      location.href = '/menu#' + r.id;
+      navOpenContents(r);
     });
     return a;
   }
-  // A REALM'S PAGES IN ITS SECTION (realm_buttons.rs in_section and row, corners.rs corner;
-  // 2026-12-20, the operator on Play's corner: "Let's have that green section just have all the
-  // buttons to pages there", then that evening: "Play should probably still be a button, like life,
-  // system, and society"). With the words level, a realm holding two up to NAV_REALM_BUTTONS_UP_TO
-  // pages has them in its section after its corner, which stays a link to its table of contents as
-  // every corner is. With the words slanted (no room in the bar), none.
-  function navInSection(r) {
-    if (NAV_REALM_STYLE !== 'level' || navHoldsChapters(r)) return null;
-    var pages = navRealmPages(r);
-    return pages.length >= 2 && pages.length <= NAV_REALM_BUTTONS_UP_TO ? pages : null;
+  // A realm's table of contents (/menu#life): over a page, the Menu remembers it (its Back and Help);
+  // on the Menu, the realm switches in place, so Back still returns to the page it was opened over.
+  function navOpenContents(r) {
+    if (navNormPath(location.pathname) === '/menu') { location.replace('/menu#' + r.id); return; }
+    try { sessionStorage.setItem('hos_menu_from', location.pathname + location.search + location.hash); } catch (e) { /* the referrer then */ }
+    location.href = '/menu#' + r.id;
   }
-  // Realm `r`'s corner (navCornerEl), and where it holds few pages (navInSection) a link for each
-  // after it, in the file's order: Tab goes from the corner along them. `lit`: its realm is the one
-  // you are in.
+  // EVERY REALM'S PAGES IN ITS SECTION (realm_buttons.rs in_section; 13.22, 2026-12-21, the operator:
+  // "Let's add all the buttons for the four corners menus to their respective spot. Instead of
+  // clicking on life and going to a submenu, just go to the life page with its data and what not").
+  // With the words level, a realm holding two pages or more has them in its section after its
+  // corner. With the words slanted (no room in the bar), none: the corner opens its table of contents.
+  function navInSection(r) {
+    if (NAV_REALM_STYLE !== 'level') return null;
+    var pages = navRealmPages(r);
+    return pages.length >= 2 ? pages : null;
+  }
+  // Realm `r`'s corner (navCornerEl), and where its pages stand in its section (navInSection) a link
+  // for each after it, in the file's order, and More (its table of contents) after them: Tab goes
+  // from the corner along them. navLayoutCorners sorts them into rows; More shows where the realm
+  // holds the Menu's chapters (System's Help and How buttons show) or not every page fits.
+  // `lit`: its realm is the one you are in.
   function navCornerOrPages(r, lit) {
     var pages = navInSection(r);
     if (!pages) return navCornerEl(r, lit);
     var word = navEntryWord(r);
-    var box = navEl('div', 'hos-corner-pages', { 'data-corner': r.corner });
+    // How the buttons show (13.23): their icons alone unless chosen otherwise ("How buttons show").
+    var box = navEl('div', 'hos-corner-pages' + ({ icon: ' hos-icons', text: ' hos-texts' }[navCornerDisplay()] || ''), { 'data-corner': r.corner, 'data-realm': r.id });
     box.style.setProperty('--realm', 'var(' + r.colour + ')');
-    box.appendChild(navCornerEl(r, lit));
-    var row = navEl('span', 'hos-corner-row', { role: 'group', 'aria-label': word });
-    var path = navNormPath(location.pathname), full = path + String(location.hash || '');
-    pages.forEach(function (e) {
+    var corner = navCornerEl(r, lit);
+    box.appendChild(corner);
+    var rows = navEl('span', 'hos-corner-rows', { role: 'group', 'aria-label': word });
+    var at = navButtonOfPath(navNormPath(location.pathname), String(location.hash || ''));
+    var links = pages.map(function (e) {
       var name = navEntryWord(e);
       var a = navEl('a', 'hos-corner-page' + (e.desktop ? ' hos-corner-page-desktop' : ''), {
         href: e.href, 'data-page': e.id, 'data-tip': name, 'data-tip-desc': e.desktop ? navWord('nav.in_desktop_app_hint') : navEntryHint(e),
-        // Its name always, the words being hidden on a narrow window; a page on the desktop only says so.
+        // Its name always, the words being hidden where the icons stand alone; a page on the desktop only says so.
         'aria-label': e.desktop ? name + ', ' + navWord('nav.in_desktop_app') : name,
       });
-      if (!e.desktop && (e.href === full || e.href === path)) a.setAttribute('aria-current', 'page');
+      // The page on screen's, itself or folded into it (13.23).
+      if (at && at.item === e) a.setAttribute('aria-current', 'page');
       if (e.icon) a.appendChild(navIcon(e.icon, 18));
       a.appendChild(navWords(name, 'hos-corner-page-word'));
-      row.appendChild(a);
+      return a;
     });
-    box.appendChild(row);
+    var more = navEl('a', 'hos-corner-page hos-corner-more', {
+      href: '/menu#' + r.id, 'aria-label': navWord('nav.more'), 'data-tip': navWord('nav.more'), 'data-tip-desc': navWord('realm.more_hint'),
+    });
+    more.appendChild(navIcon('menu', 18));
+    more.appendChild(navWords(navWord('nav.more'), 'hos-corner-page-word'));
+    more.addEventListener('click', function (ev) {
+      if (ev.button !== 0 || ev.ctrlKey || ev.metaKey || ev.shiftKey || ev.altKey) return;
+      ev.preventDefault();
+      navOpenContents(r);
+    });
+    box._hosLinks = links;
+    box._hosMore = more;
+    box._hosChapters = navHoldsChapters(r);
+    box._hosCorner = corner;
+    box._hosRows = rows;
+    NAV_CORNER_BOXES[r.corner] = box;
+    // Before the layout: one row of every page, More after them where the realm holds the chapters.
+    var row = navEl('span', 'hos-corner-row');
+    links.forEach(function (a) { row.appendChild(a); });
+    if (box._hosChapters) row.appendChild(more);
+    rows.appendChild(row);
+    box.appendChild(rows);
     return box;
   }
-  // The names give way to the icons where a row with them would take more than half the window, less
-  // its corner (the triangle and the word) and the band on its section's end (corners.rs row_room,
-  // realm_buttons.rs row_look).
-  function navFitRows() {
-    document.querySelectorAll('.hos-corner-pages').forEach(function (box) {
-      var row = box.querySelector('.hos-corner-row');
-      if (!row) return;
-      var corner = box.querySelector('.hos-corner');
-      var h = box.offsetHeight || 0;
-      box.classList.remove('hos-icons');
-      if (row.scrollWidth > window.innerWidth * 0.5 - (corner ? corner.offsetWidth : h) - (h + 64)) box.classList.add('hos-icons');
-    });
+  // HOW A CORNER'S BUTTONS STAND (corners.rs layout and realm_buttons.rs block, 13.22): a bar's two
+  // corners share its width, less what each holds besides its pages (its corner, Life's Back and
+  // Forward, the band on its end, its slant at its tallest), by how many pages each holds (the one
+  // left with room to spare gives it to the other). In its share a corner's pages stand with their
+  // names in the fewest rows, up to NAV_REALM_ROWS_UP_TO, each row as many as the next in the file's
+  // order (the first rows the fuller); else with their icons alone; else the icons in every row, the
+  // last place More (the realm's table of contents, every page A to Z). Each section and the band on
+  // its end are then its rows tall, and each bar its taller section's.
+  // The most rows a corner's buttons take: the file's number, one on a screen under NAV_SHORT_HEIGHT tall
+  // (a phone held sideways, 412: two rows above and two below left the page 180; found 2026-12-22).
+  var NAV_SHORT_HEIGHT = 500;
+  function navRowsUpTo() {
+    return window.innerHeight < NAV_SHORT_HEIGHT ? 1 : Math.max(1, NAV_REALM_ROWS_UP_TO);
   }
-  // A CORNER'S PAGES AS BUTTONS (the desktop's src/gui/pages/menu/realm_buttons.rs, 13.18; the
-  // operator, 2026-12-18: "just have two to four buttons on the play button"). A realm holding
-  // NAV_REALM_BUTTONS_UP_TO pages or fewer (data/gui/navigation.json `realms.buttons_up_to`, counted
-  // from the pages this website lists for it) has them after its corner in its section
-  // (navInSection); its corner opens its table of contents as every corner does, or its one page at
-  // once. The pages in the file's order (2026-12-20: the operator's order for Play's, "Avatar · Home
-  // · Colony · Market", is no alphabet's).
+  // Every way the corner's buttons can stand without More, the best first: the names in 1 row, ...,
+  // the names in rows_up_to rows, the icons alone in 1 row, ... (`rank` counts down that list).
+  // `names: false` (the icons alone chosen, navCornerDisplay) leaves the names' looks out.
+  function navCornerLooks(c) {
+    var up = navRowsUpTo(), n = c.name.length, looks = [];
+    function split(widths, more, k) {
+      var count = n + (more >= 0 ? 1 : 0), per = Math.ceil(count / k), rows = [], width = 0;
+      for (var start = 0; start < count; start += per) {
+        var row = [], w = 0;
+        for (var i = start; i < Math.min(count, start + per); i++) { row.push(i < n ? i : -1); w += i < n ? widths[i] : more; }
+        rows.push(row);
+        width = Math.max(width, w);
+      }
+      return { rows: rows, width: width };
+    }
+    for (var look = c.names === false ? 1 : 0; look < 2; look++) {
+      var widths = look ? c.icon : c.name, more = c.chapters ? (look ? c.moreIcon : c.moreName) : -1;
+      for (var k = 1; k <= up; k++) {
+        var b = split(widths, more, k);
+        looks.push({ icons: look === 1, rows: b.rows, width: b.width, rank: looks.length });
+      }
+    }
+    return looks;
+  }
+  // How a corner's buttons stand in `room` (corners.rs `block`): the best look that fits; where even
+  // the icons alone need more rows, as many as fit in each, the last place More (-1).
+  function navCornerBlock(c, room) {
+    var looks = navCornerLooks(c), up = navRowsUpTo(), n = c.name.length;
+    for (var l = 0; l < looks.length; l++) {
+      if (looks[l].width <= room) return { icons: looks[l].icons, rows: looks[l].rows, width: looks[l].width };
+    }
+    var one = Math.max.apply(null, c.icon.concat([c.moreIcon, 1]));
+    var per = Math.max(1, Math.floor(room / one)), shown = Math.max(0, Math.min(n, per * up - 1)), rows = [];
+    var order = [];
+    for (var i = 0; i < shown; i++) order.push(i);
+    order.push(-1);
+    for (var j = 0; j < order.length; j += per) rows.push(order.slice(j, j + per));
+    return { icons: true, rows: rows, width: per * one };
+  }
+  // Of every pair of looks that fits in `free` together (realm_buttons.rs `pair`), the one whose ranks
+  // add up least, then the lower bar, then the one whose worse look is better; null where none fits.
+  function navCornerPair(a, b, free) {
+    var la = navCornerLooks(a), lb = navCornerLooks(b), best = null;
+    la.forEach(function (x) {
+      lb.forEach(function (y) {
+        if (x.width + y.width > free) return;
+        var key = [x.rank + y.rank, Math.max(x.rows.length, y.rows.length), Math.max(x.rank, y.rank)];
+        var better = !best || key[0] < best.key[0] || (key[0] === best.key[0] && (key[1] < best.key[1] || (key[1] === best.key[1] && key[2] < best.key[2])));
+        if (better) best = { key: key, pair: [x, y] };
+      });
+    });
+    var plain = function (x) { return { icons: x.icons, rows: x.rows, width: x.width }; };
+    return best && [plain(best.pair[0]), plain(best.pair[1])];
+  }
+  // A bar's two corners sharing its `free` width (realm_buttons.rs `share`): the best pair that leaves
+  // `clock` of it (the clock's band between the top two), else the best without it; where no pair
+  // fits, each its share by its count of buttons, then the other's remainder.
+  function navShareBar(a, b, free, clock) {
+    var alone = function (c) {
+      if (!c) return null;
+      var spare = navCornerBlock(c, free - (clock || 0)), more = spare.rows[spare.rows.length - 1].indexOf(-1) >= 0;
+      return more && !c.chapters ? navCornerBlock(c, free) : spare;
+    };
+    if (!a || !b) return [alone(a), alone(b)];
+    var pair = navCornerPair(a, b, free - (clock || 0)) || navCornerPair(a, b, free);
+    if (pair) return pair;
+    var count = function (c) { return c.name.length + (c.chapters ? 1 : 0); };
+    var first = navCornerBlock(a, free * count(a) / Math.max(1, count(a) + count(b)));
+    var second = navCornerBlock(b, free - first.width);
+    return [navCornerBlock(a, free - second.width), second];
+  }
+  // Whether the clock's band still fits beside the top bar's two blocks of buttons.
+  function navClockFits(blocks, free, clock) {
+    return blocks.reduce(function (n, b) { return n + (b ? b.width : 0); }, 0) + clock <= free + 0.5;
+  }
+  // The corners' boxes laid out (built by navCornerOrPages). The harness lays nothing out: every
+  // width reads 0, so every corner holds one row with the names.
+  var NAV_CORNER_BOXES = {};
+  function navLayoutCorners() {
+    var bands = { top_left: '.hos-band-clock', top_right: '.hos-band-wip', bottom_left: '.hos-band-door', bottom_right: '.hos-band-chat' };
+    var counted = { top_right: true, bottom_left: true, bottom_right: true };
+    var rowsOf = {};
+    // The clock back for the measuring: it gives way below where the buttons leave it no room.
+    var clockBand = document.querySelector(bands.top_left);
+    if (clockBand) clockBand.hidden = false;
+    [['top_left', 'top_right'], ['bottom_left', 'bottom_right']].forEach(function (pair) {
+      var cs = pair.map(function (corner) {
+        var box = NAV_CORNER_BOXES[corner];
+        // Built for another bar since (the bars are built again on a change), or nothing laid out
+        // (the test harness): left as built, one row of every page.
+        if (!box || !box.isConnected) return null;
+        var rowsEl = box._hosRows, corn = box._hosCorner;
+        var h = corn && corn.offsetHeight;
+        if (typeof h !== 'number' || !(h > 0)) return null;
+        // Measured on one row of everything: with the names, then the icons alone.
+        rowsEl.textContent = '';
+        var row = navEl('span', 'hos-corner-row');
+        box._hosLinks.forEach(function (a) { row.appendChild(a); });
+        row.appendChild(box._hosMore);
+        rowsEl.appendChild(row);
+        var width = function (el) { return el.getBoundingClientRect().width || 0; };
+        box.classList.remove('hos-icons');
+        var name = box._hosLinks.map(width), moreName = width(box._hosMore);
+        box.classList.add('hos-icons');
+        var icon = box._hosLinks.map(width), moreIcon = width(box._hosMore);
+        box.classList.remove('hos-icons');
+        var sec = box.closest('.hos-sec');
+        var band = document.querySelector(bands[corner]);
+        var fixed = (corn ? corn.offsetWidth : 0) + 12 + h * navRowsUpTo();
+        if (counted[corner] && band) fixed += band.offsetWidth;
+        if (corner === 'top_left' && sec) sec.querySelectorAll('.hos-bar-back, .hos-bar-forward').forEach(function (b) { fixed += b.offsetWidth + 4; });
+        return { corner: corner, box: box, rowsEl: rowsEl, sec: sec, band: band, h: h, name: name, icon: icon, moreName: moreName, moreIcon: moreIcon, names: navCornerDisplay() !== 'icon', chapters: box._hosChapters, fixed: fixed };
+      });
+      var a = cs[0], b = cs[1];
+      var gap = Math.max(a ? a.h : 0, b ? b.h : 0);
+      var free = window.innerWidth - (a ? a.fixed : 0) - (b ? b.fixed : 0) - gap;
+      // The top bar keeps the clock's room while it can (13.14).
+      var clock = pair[0] === 'top_left' && a && a.band ? a.band.offsetWidth : 0;
+      var blocks = navShareBar(a, b, free, clock);
+      // No room left for it: the clock gives way, as the app's (clock.rs `fits`), over no button.
+      if (clock) a.band.hidden = !navClockFits(blocks, free, clock);
+      cs.forEach(function (c, k) {
+        if (!c) return;
+        var blk = blocks[k];
+        c.rowsEl.textContent = '';
+        blk.rows.forEach(function (ids) {
+          var row = navEl('span', 'hos-corner-row');
+          ids.forEach(function (i) { row.appendChild(i < 0 ? c.box._hosMore : c.box._hosLinks[i]); });
+          c.rowsEl.appendChild(row);
+        });
+        c.box.classList.toggle('hos-icons', blk.icons);
+        var n = String(blk.rows.length);
+        if (c.sec) c.sec.style.setProperty('--hos-rows', n);
+        if (c.band) c.band.style.setProperty('--hos-rows', n);
+        rowsOf[c.corner] = blk.rows.length;
+      });
+    });
+    var root = document.documentElement.style;
+    root.setProperty('--hos-top-rows', String(Math.max(rowsOf.top_left || 1, rowsOf.top_right || 1)));
+    root.setProperty('--hos-bottom-rows', String(Math.max(rowsOf.bottom_left || 1, rowsOf.bottom_right || 1)));
+  }
+  // A REALM'S PAGES, AND WHAT ITS CORNER OPENS (the desktop's src/gui/pages/menu/realm_buttons.rs,
+  // 13.22). Its pages in the file's order (2026-12-20: the operator's order for Play's, "Avatar ·
+  // Home · Colony · Market", is no alphabet's), counted from the pages this website lists for it.
   function navRealmPages(r) {
     var all = [];
     r.groups.forEach(function (g) { g.items.forEach(function (i) { all.push(i); }); });
     return all;
   }
-  // A realm whose table of contents ends in the Menu's chapters (Help, How buttons show: 13.19): it
-  // keeps it however few pages it holds, with no row.
+  // A realm whose table of contents ends in the Menu's chapters (Help, How buttons show: 13.19): its
+  // pages end in More, which opens it.
   function navHoldsChapters(r) {
     return NAV_CHAPTERS.some(function (c) { return c.realm === r.id; });
   }
+  // The realm's own page (the file's `page`, one of its pages), if this website lists it.
+  function navOwnPage(r) {
+    return r.page ? navRealmPages(r).filter(function (p) { return p.id === r.page; })[0] || null : null;
+  }
+  // What a press on a realm's corner opens: with the words level its own page (13.22); else its one
+  // page at once (2026-12-19), or its table of contents.
   function navRealmOpens(r) {
     var pages = navRealmPages(r);
-    // One page opens at once whatever the number (as the app's realm_buttons.rs `opens`, 2026-12-19).
+    var own = NAV_REALM_STYLE === 'level' ? navOwnPage(r) : null;
+    if (own) return { kind: 'page', pages: [own] };
     if (pages.length === 1 && !navHoldsChapters(r)) return { kind: 'page', pages: pages };
     return { kind: 'contents', pages: pages };
   }
@@ -2249,6 +2542,8 @@
   // game's hotkeys, in the desktop app's world), Society's section.
   window.hosNav.litRealm = navLitRealm;
   window.hosNav.realmOpens = navRealmOpens;
+  window.hosNav.cornerBlock = navCornerBlock;
+  window.hosNav.shareBar = navShareBar;
   window.hosNav.clockWords = navClockWords;
   function navCornersApply(lit) {
     var on = navTopBar() === 'corners';
@@ -2309,7 +2604,7 @@
       ss.appendChild(navCornerOrPages(soc, lit === soc.id));
       bottom.appendChild(ss);
     }
-    navFitRows();
+    navLayoutCorners();
     chatRender();
   }
 
@@ -2629,6 +2924,15 @@
     var bar = document.createElement('div');
     bar.className = 'hos-bar';
     navEl.insertBefore(bar, navEl.firstChild);
+    // The strip across a folded page (navPartsStrip), after the bar in the same fixed nav.
+    if (!HOS_IN_CHAT_BOX) {
+      var parts = document.createElement('nav');
+      parts.className = 'hos-parts';
+      parts.id = 'hos-parts';
+      parts.hidden = true;
+      navEl.parentNode.insertBefore(parts, navEl.nextSibling);
+      NAV_PARTS_EL = parts;
+    }
     navApplyTopBar();
     navBarFill(bar);
     window.hosNav.refreshBar = function () { navApplyTopBar(); navBarFill(bar); chatPlaceRows(); chatBoxShow(); };
@@ -2638,13 +2942,14 @@
       var mq = window.matchMedia('(max-width: ' + NAV_PHONE_WIDTH + 'px)');
       if (mq.addEventListener) mq.addEventListener('change', function () { window.hosNav.refreshBar(); });
     }
-    window.addEventListener('resize', function () { navBarFit(bar); navFitRows(); });
+    window.addEventListener('resize', function () { navBarFit(bar); navLayoutCorners(); navPartsFit(); });
     window.addEventListener('hashchange', function () { navBarFill(bar); });
     window.addEventListener('languagechange', function () { navBarFill(bar); });
     document.addEventListener('languagechange', function () { navBarFill(bar); });
     window.addEventListener('storage', function (e) { if (!e.key || e.key === (window.HOS_STORAGE_KEY || 'humanity_settings')) window.hosNav.refreshBar(); });
     // Fonts and icons settle after the first layout: fit once more.
-    setTimeout(function () { navBarFit(bar); }, 80);
+    setTimeout(function () { navBarFit(bar); navPartsFit(); }, 80);
+    if (document.fonts && document.fonts.ready && document.fonts.ready.then) document.fonts.ready.then(navPartsFit);
   })();
 
   // ── Skip to the page (WCAG 2.4.1; the accessibility audit, docs/design/wcag-audit-2026-10-23.md) ──
@@ -2698,7 +3003,10 @@
     function syncSpacer() {
       // A wrapped nav can be taller than one row; keep the spacer matched (+1px
       // separator) so nothing slides under the fixed nav.
-      var h = Math.ceil(navEl.getBoundingClientRect().height) + 1;
+      // The strip across a folded page stands under it in the same fixed nav (navPartsStrip).
+      var parts = NAV_PARTS_EL;
+      if (parts) parts.style.top = navEl.getBoundingClientRect().height + 'px';
+      var h = Math.ceil(navEl.getBoundingClientRect().height + (parts && !parts.hidden ? parts.getBoundingClientRect().height : 0)) + 1;
       navSpacer.style.height = h + 'px';
       // The same height for whatever sticks under the nav (/shared/server-strip.js: top: var(--hos-nav-h)).
       document.documentElement.style.setProperty('--hos-nav-h', h + 'px');
@@ -2715,6 +3023,7 @@
       });
     }
     window.hosNav.applyMode = applyMode;
+    window.hosNav.syncSpacer = syncSpacer;
     // React to a resize (viewport width change re-wraps the row).
     if (window.ResizeObserver) {
       new ResizeObserver(syncSpacer).observe(navEl);
@@ -2772,13 +3081,12 @@
       mobileLink('/apps',      'Apps') +
       mobileLink('/profile',   'Profile') +
       mobileLink('/home',      'Home') +
-      mobileLink('/onboarding','Onboarding') +
       mobileLink('/tasks',     'Tasks') +
       mobileLink('/maps',      'Maps') +
       mobileLink('/dev',       'Dev') +
       mobileLink('/library',   'Library') +
       mobileLink('/how-to',    'How-to') +
-      mobileLink('/accord',    'Humanity Accord') +
+      mobileLink('/library#humanity-accord', 'Humanity Accord') +
       mobileLink('/settings',  'Settings') +
     '</div>' +
     '<div class="mobile-hub-group group-green"><h4>Community and trade</h4>' +
@@ -2979,7 +3287,9 @@
       } else if (tag === 'input' || tag === 'textarea') {
         own = el.getAttribute('placeholder') || '';
       } else {
-        own = (el.textContent || '').trim().slice(0, 48);
+        // A card's first line with a word in it: textContent runs its lines together ("Grow foodOn a
+        // balcony"), innerText breaks them where the screen does (2026-12-22).
+        own = ((el.innerText || '').split('\n').filter(function(line) { return /[\p{L}\p{N}]/u.test(line); })[0] || el.textContent || '').trim().slice(0, 48);
       }
       var name = el.getAttribute('data-tip-title') || el.getAttribute('data-native-title') ||
                  el.getAttribute('aria-label') || el.getAttribute('data-tip') || own;
@@ -3072,7 +3382,9 @@
     // A press closes the hint; the focus a press gives (a click or a tap) opens none, the pointer
     // having had its hint while it rested there, until a key is pressed again; and a finger rests
     // nowhere, so the mouse events a phone makes up after a tap open none either.
-    var pressed = false, touched = false;
+    // It starts true: a box the page itself puts the cursor in opens none either, before any key
+    // (2026-12-22: on a phone the welcome step's name box covered its own Join button).
+    var pressed = true, touched = false;
     document.addEventListener('pointerdown', function(e) {
       pressed = true;
       touched = e.pointerType === 'touch' || e.pointerType === 'pen';

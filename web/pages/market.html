@@ -19,158 +19,81 @@
   <!-- /page-meta -->
   <link rel="stylesheet" href="/shared/theme.css">
   <style>
-    :root {
-  --bg-panel: #141414;
-  --error: var(--danger);
-}
-    body{background:var(--bg);color:var(--text);min-height:100vh;display:flex;flex-direction:column}
-    a{color:var(--accent)} button{cursor:pointer;font-family:inherit}
-    input,select,textarea{font-family:inherit;color:var(--text);background:var(--bg-input);border:1px solid var(--border);border-radius:6px;padding:var(--space-sm) var(--space-lg);outline:none}
-    input:focus,select:focus,textarea:focus{border-color:var(--accent)}
-    .panel{background:var(--bg-panel);border:1px solid var(--border);border-radius:12px;padding:var(--space-2xl) var(--space-2xl);margin-bottom:var(--space-2xl)}
+    /* Life's Market, as the app draws it (src/gui/pages/market.rs, market_directory.rs): the
+       categories down the left, the Directory or the Classifieds beside them, and what you open in
+       the place of its list, never in a box over it. Nothing is bold: what egui calls strong is the
+       brighter text colour. */
+    body { background:var(--bg); color:var(--text); min-height:100vh; display:flex; flex-direction:column; }
+    #page-app { flex:1; display:flex; align-items:flex-start; gap:var(--space-md); font-size:var(--text-base); }
+    #page-app [hidden] { display:none !important; }
+    .market-rail { flex:0 0 160px; box-sizing:border-box; padding-right:10px; border-right:1px solid var(--border); align-self:stretch; }
+    .market-rail h2 { margin:0 0 var(--space-sm); padding-bottom:var(--space-sm); border-bottom:1px solid var(--border); font-size:var(--text-xl); }
+    .market-main { flex:1; min-width:0; }
+    .market-moved, .market-tabs { display:flex; flex-wrap:wrap; align-items:center; gap:var(--space-sm); margin:0 0 var(--space-sm); padding-bottom:var(--space-sm); border-bottom:1px solid var(--border); }
+    .market-moved { font-size:var(--text-sm); color:var(--text-secondary); }
 
-    #page-app{flex:1;overflow-y:auto;padding:var(--space-xl) var(--space-2xl);max-width:1100px;width:100%;margin:0 auto}
-    button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-    @media (prefers-reduced-motion: reduce){*{animation-duration:0.01ms !important;animation-iteration-count:1 !important;transition-duration:0.01ms !important;scroll-behavior:auto !important}}
+    /* A line of the page: its words, then what stands at its right edge. */
+    .market-line { display:flex; flex-wrap:wrap; align-items:center; gap:var(--space-xs) var(--space-sm); }
+    .market-end { margin-left:auto; }
+    .market-head { margin-bottom:var(--space-sm); }
+    .market-head h1 { margin:0 auto 0 0; font-size:var(--text-3xl); color:var(--text); }
+    .market-small { margin:0; font-size:var(--text-sm); color:var(--text-secondary); }
+    .market-muted { color:var(--text-muted); }
+    .market-warning { color:var(--warning); }
+    .market-tools { margin:var(--space-sm) 0; }
+    .market-tools .hos-text { width:200px; max-width:100%; }
+    .market-tools label, .market-crumb { color:var(--text-secondary); }
+    .market-tools label:has(.hos-check) { display:inline-flex; align-items:center; gap:var(--space-xs); cursor:pointer; }
+    .market-crumb { color:var(--accent); }
 
-    /* =================================================================
-       Classes consumed by /pages/market-app.js. These replace the inline
-       style="..." strings the JS used to emit, so every listing, review,
-       message and store card now follows the theme (dark/light), compact
-       mode and the accessibility settings.
-       ================================================================= */
+    /* The Directory: a card to a row, the whole card the button. */
+    .market-rows { display:grid; gap:var(--space-sm); }
+    .market-row { display:grid; gap:var(--space-xs); width:100%; text-align:left; color:var(--text); font:inherit; }
+    .market-row .market-line { width:100%; }
+    .market-price, .market-figure { color:var(--accent); }
+    .market-figure { font-size:var(--text-xl); }
+    .market-name { min-width:0; overflow-wrap:anywhere; }
 
-    /* Small button sizing for JS-emitted buttons */
-    .btn-sm{min-width:auto;min-height:32px;padding:var(--space-sm) var(--space-xl);font-size:0.8rem}
-    /* The section tabs (Directory to Sell orders) and Create Listing */
-    .market-tab{min-width:auto;min-height:32px;padding:var(--space-sm) var(--space-lg);font-size:0.8rem;display:inline-flex;align-items:center;gap:var(--space-sm)}
-    /* Invalid-field highlight (JS adds this class when a required field is empty) */
-    .input-error{border-color:var(--danger)}
-    /* Where game items are traded now (Play's Market) */
-    .market-game-moved{font-size:0.85rem;color:var(--text-muted);margin:0 0 var(--space-lg)}
+    /* The Classifieds: cards 260 wide, as many to a row as fit. */
+    .market-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr)); gap:var(--space-sm); align-items:start; }
+    .market-card { display:grid; gap:var(--space-xs); justify-items:start; }
 
-    /* Star ratings (renderStars / renderStarSelector) */
-    .stars{display:inline-flex;gap:1px;line-height:1;font-size:0.875rem}
-    .stars.stars-lg{font-size:1.125rem}
-    .stars.stars-sm{font-size:0.75rem}
-    .stars.stars-xs{font-size:0.7rem}
-    .star{color:var(--text-muted)}
-    .star.on{color:var(--warning)}
-    .star-selector{display:inline-flex;gap:2px;cursor:pointer}
-    .star-selector .star{font-size:1.5rem;transition:color 0.1s;user-select:none}
-    .star-selector .star:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+    /* What is open: its title, its price, then its cards. */
+    .market-detail { display:grid; gap:var(--space-sm); justify-items:start; }
+    .market-detail > .hos-card { width:100%; box-sizing:border-box; }
+    .market-detail h1 { margin:0; font-size:var(--text-3xl); color:var(--accent); overflow-wrap:anywhere; }
+    .market-detail h1:focus { outline:none; } /* it takes the keyboard as its page opens, and is not a control */
+    .market-detail .market-figure { font-size:var(--text-3xl); }
+    .market-detail h2 { margin:0 0 var(--space-sm); font-size:var(--text-xl); }
+    .market-detail h2.market-label { margin-bottom:var(--space-xs); font-size:var(--text-base); color:var(--text-secondary); }
+    .market-words { white-space:pre-wrap; overflow-wrap:anywhere; }
+    .market-fact { display:flex; flex-wrap:wrap; align-items:center; gap:var(--space-xs) var(--space-sm); margin-bottom:var(--space-xs); overflow-wrap:anywhere; }
+    .market-fact > span:first-child:not(:only-child) { color:var(--text-muted); }
+    /* A shop's key is 3904 letters: shown only where the browser would not copy it. */
+    .market-key { box-sizing:border-box; width:100%; max-height:5.5em; overflow-y:auto; padding:var(--space-sm); border:1px solid var(--border); border-radius:var(--radius); font-family:monospace; font-size:var(--text-sm); color:var(--text-muted); word-break:break-all; }
 
-    /* Listing cards (renderListingCard) */
-    .listing-card{background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius-lg);overflow:hidden;cursor:pointer;transition:border-color 0.2s}
-    .listing-card:hover,.listing-card:focus-visible{border-color:var(--accent)}
-    .listing-thumb{height:120px;background:var(--bg-panel);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:center;color:var(--text-muted);font-size:2rem}
-    .listing-body{padding:var(--space-xl)}
-    .listing-head{display:flex;justify-content:space-between;align-items:start;margin-bottom:var(--space-sm)}
-    .listing-title{font-weight:600;font-size:0.85rem;color:var(--text);flex:1}
-    .listing-price{font-size:0.95rem;font-weight:700;color:var(--accent);margin-bottom:var(--space-sm)}
-    .listing-chips{display:flex;gap:var(--space-sm);flex-wrap:wrap;margin-bottom:var(--space-sm)}
-    .listing-seller{font-size:0.72rem;color:var(--text-muted)}
-    .listing-rating{display:flex;align-items:center;gap:var(--space-xs);margin-top:var(--space-xs)}
-    .listing-rating-count{font-size:0.6rem;color:var(--text-muted)}
-    .listing-location{font-size:0.68rem;color:var(--text-muted);display:flex;align-items:center;gap:var(--space-xs)}
+    .market-form { max-width:640px; margin-bottom:var(--space-sm); }
+    .market-form h2 { margin:0 0 var(--space-sm); font-size:var(--text-xl); }
+    .market-form .hos-text { width:280px; max-width:100%; }
+    .market-price { display:flex; flex-direction:column; gap:var(--space-xs); min-width:0; max-width:100%; }
+    #page-app .hos-select { font-size:var(--text-base); }
+    .market-wrong { border-color:var(--danger); }
 
-    /* Chips + status badges. --cat / --cat-bg are per-category DATA values the JS
-       sets from CATEGORY_COLORS; every other value here is a theme token. */
-    .cat-chip{background:var(--cat-bg,var(--bg-panel));color:var(--cat,var(--text-muted));font-size:0.6rem;padding:var(--space-xs) var(--space-md);border-radius:var(--radius)}
-    .cond-chip{background:var(--bg-panel);border:1px solid var(--border);color:var(--text-muted);font-size:0.6rem;padding:var(--space-xs) var(--space-md);border-radius:var(--radius)}
-    .status-badge{background:var(--success);color:var(--text-on-accent);font-size:0.6rem;padding:var(--space-xs) var(--space-md);border-radius:var(--radius);margin-left:var(--space-sm)}
-    .status-badge.withdrawn{background:var(--text-muted)}
+    /* Stars: a rating, and the five to press in a review. */
+    .stars { display:inline-flex; gap:1px; line-height:1; font-size:var(--text-sm); }
+    .star { padding:0; border:0; background:none; color:var(--text-muted); font:inherit; line-height:1; }
+    .star.on { color:var(--warning); }
+    button.star { padding:0 2px; font-size:var(--text-xl); cursor:pointer; }
+    .market-review { padding:var(--space-xs) 0; }
 
-    /* Card actions */
-    .listing-actions{display:flex;gap:var(--space-sm);margin-top:var(--space-md)}
-    .listing-action{flex:1;padding:var(--space-sm);background:var(--bg-panel);border:1px solid var(--border);border-radius:var(--radius);color:var(--text-muted);cursor:pointer;font-size:0.7rem;display:inline-flex;align-items:center;justify-content:center;gap:var(--space-xs)}
-    .listing-action:hover{border-color:var(--accent)}
-    .listing-action.is-sold{color:var(--success)}
-    .listing-action.is-delete{color:var(--danger);border-color:var(--danger)}
-
-    /* Listing detail modal (showListingDetail) */
-    .detail-close{float:right;background:none;border:none;color:var(--text-muted);font-size:1.2rem;cursor:pointer}
-    .detail-close:hover{color:var(--text)}
-    .detail-title{color:var(--text);margin:0 0 var(--space-md);font-size:1.05rem}
-    .detail-price{font-size:1.1rem;font-weight:700;color:var(--accent);margin-bottom:var(--space-md)}
-    .detail-chips{display:flex;gap:var(--space-md);flex-wrap:wrap;margin-bottom:var(--space-lg)}
-    .detail-chips .cat-chip,.detail-chips .cond-chip{font-size:0.7rem}
-    .detail-desc{font-size:0.85rem;color:var(--text-muted);margin-bottom:var(--space-lg);white-space:pre-wrap;line-height:1.5}
-    .detail-meta{font-size:0.8rem;color:var(--text-muted);margin-bottom:var(--space-sm)}
-    .detail-meta strong{color:var(--text)}
-    .detail-location{font-size:0.78rem;margin-bottom:var(--space-lg);display:flex;align-items:center;gap:var(--space-sm)}
-    .detail-rating{display:flex;align-items:center;gap:var(--space-sm);margin-bottom:var(--space-md)}
-    .detail-rating-count{font-size:0.75rem;color:var(--text-muted)}
-    .detail-actions{display:flex;gap:var(--space-md);margin-top:var(--space-md);margin-bottom:var(--space-xl)}
-    .detail-action{flex:1;padding:var(--space-sm);background:var(--bg-panel);border:1px solid var(--border);border-radius:var(--radius);color:var(--text);cursor:pointer;font-size:0.8rem;display:inline-flex;align-items:center;justify-content:center;gap:var(--space-sm)}
-    .detail-action:hover{border-color:var(--accent)}
-    .detail-action.is-sold{color:var(--success)}
-    .detail-action.is-delete{color:var(--danger);border-color:var(--danger)}
-    .detail-section{border-top:1px solid var(--border);padding-top:var(--space-xl);margin-top:var(--space-xl)}
-    .detail-section-title{color:var(--text);margin:0 0 var(--space-lg);font-size:0.9rem}
-    .detail-empty{color:var(--text-muted);font-size:0.8rem;font-style:italic;margin-bottom:var(--space-md)}
-
-    /* Reviews (renderDetailReviews) */
-    .review-summary{margin-bottom:var(--space-lg);display:flex;align-items:center;gap:var(--space-md)}
-    .review-avg{font-size:0.85rem;font-weight:600;color:var(--text)}
-    .review-count{font-size:0.75rem;color:var(--text-muted)}
-    .review-sort{margin-bottom:var(--space-lg)}
-    .review-sort select{padding:var(--space-sm) var(--space-md);background:var(--bg-panel);border:1px solid var(--border);border-radius:var(--radius);color:var(--text);font-size:0.75rem}
-    .review-form{background:var(--bg-panel);border:1px solid var(--border);border-radius:var(--radius-lg);padding:var(--space-lg);margin-bottom:var(--space-xl)}
-    .review-form-title{font-size:0.8rem;font-weight:600;color:var(--text);margin-bottom:var(--space-md)}
-    .review-field{margin-bottom:var(--space-md)}
-    .review-label{font-size:0.7rem;color:var(--text-muted);display:block;margin-bottom:var(--space-xs)}
-    .review-comment{width:100%;padding:var(--space-md);background:var(--bg-input);border:1px solid var(--border);border-radius:var(--radius);color:var(--text);font-size:0.8rem;resize:vertical;font-family:inherit}
-    .review-error{color:var(--danger);font-size:0.75rem;margin-top:var(--space-sm)}
-    .review-row{border-bottom:1px solid var(--border);padding:var(--space-lg) 0}
-    .review-row-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:var(--space-sm)}
-    .review-author{font-size:0.8rem;color:var(--text)}
-    .review-stars{margin-left:var(--space-md)}
-    .review-meta{display:flex;align-items:center;gap:var(--space-md)}
-    .review-date{font-size:0.68rem;color:var(--text-muted)}
-    .review-delete{background:none;border:none;color:var(--danger);cursor:pointer;font-size:0.7rem;padding:2px}
-    .review-body{font-size:0.8rem;color:var(--text-muted);line-height:1.4}
-    .reviews-empty{color:var(--text-muted);font-style:italic;font-size:0.8rem;padding:var(--space-lg) 0}
-
-    /* Buyer-seller messages on a listing (renderListingMessages) */
-
-    /* Store directory (renderStoreDirectory) */
-    .store-card{background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius-lg);padding:var(--space-xl);transition:border-color 0.2s}
-    .store-card:hover{border-color:var(--accent)}
-    .store-icon{font-size:1.5rem;margin-bottom:var(--space-md)}
-    .store-name{font-weight:600;font-size:0.9rem;color:var(--text);margin-bottom:var(--space-xs)}
-    .store-category{font-size:0.7rem;color:var(--text-muted);margin-bottom:var(--space-md)}
-    .store-desc{font-size:0.78rem;color:var(--text-muted);margin-bottom:var(--space-lg)}
-    .store-link{display:inline-block;padding:var(--space-sm) var(--space-xl);background:var(--accent);color:var(--text-on-accent);border-radius:var(--radius);text-decoration:none;font-size:0.75rem;font-weight:600}
-    .store-link:hover{background:var(--accent-hover);color:var(--text-on-accent)}
-    .stores-empty{color:var(--text-muted);font-style:italic;padding:var(--space-3xl);text-align:center}
-
-    /* Market Directory (renderDirectory). Offering cards reuse .listing-card
-       and provider cards reuse .store-card above; these are the directory-only
-       bits. Every value is a theme token, except the per-category --cat / --cat-bg
-       the JS sets from CATEGORY_COLORS (same convention as .cat-chip). */
-    .dir-bar{display:flex;gap:var(--space-md);flex-wrap:wrap;align-items:center;margin-bottom:var(--space-lg)}
-    .dir-toggle{min-width:auto;min-height:32px;padding:var(--space-sm) var(--space-lg);font-size:0.8rem}
-    .dir-note{font-size:0.75rem;color:var(--text-muted);margin-bottom:var(--space-lg)}
-    .dir-error{font-size:0.78rem;color:var(--danger);margin-bottom:var(--space-lg)}
-    .dir-crumb{font-size:0.78rem;color:var(--accent);display:inline-flex;align-items:center;gap:var(--space-sm)}
-    .dir-age{font-size:0.68rem;color:var(--text-muted);white-space:nowrap;margin-left:var(--space-sm)}
-    .dir-summary{font-size:0.75rem;color:var(--text-muted);line-height:1.4;margin-top:var(--space-sm)}
-    .dir-kind{font-size:0.7rem;color:var(--text-muted);margin-top:var(--space-xs)}
-    .dir-provider-count{font-size:0.72rem;color:var(--text-muted);margin-bottom:var(--space-md)}
-    .provider-card{cursor:pointer}
-    .dir-fact{font-size:0.8rem;color:var(--text);margin-bottom:var(--space-xs)}
-    .dir-fact span{color:var(--text-muted)}
-    /* The provider key is a 3904-char Dilithium hex string: it must wrap and
-       scroll rather than stretch the modal. */
-    .dir-key{font-family:monospace;font-size:0.66rem;color:var(--text-muted);word-break:break-all;background:var(--bg-panel);border:1px solid var(--border);border-radius:var(--radius);padding:var(--space-sm);margin:var(--space-sm) 0;max-height:5.5em;overflow-y:auto}
-    .dir-empty{text-align:center;color:var(--text-muted);font-style:italic;padding:3rem var(--space-xl)}
-
-    /* A finger's size on a touch screen (2026-11-28): theme.css's touch rule has no weight (:where),
-       so the 32 px the classes above set would beat it; they take the theme's touch token here,
-       last, so it wins over them. Measured by scripts/phone-web.js (the market page in
-       scripts/lib/phone-path.json). */
-    @media (pointer: coarse){.btn-sm,.dir-toggle,.market-tab{min-height:var(--touch-target);min-width:var(--touch-target)}}
+    @media (max-width:768px) {
+      #page-app { flex-direction:column; }
+      .market-main { width:100%; }
+      .market-rail { flex:none; width:100%; padding:0 0 var(--space-sm); border-right:0; border-bottom:1px solid var(--border); align-self:auto; }
+      .market-rail h2 { display:none; }
+    }
+    /* A finger's size on a touch screen: the page's own controls take the theme's touch token. */
+    @media (pointer:coarse) { button.star { min-height:var(--touch-target); min-width:var(--touch-target); } }
 </style>
 <script src="/shared/safe-markup.js"></script>
 </head>
@@ -182,187 +105,140 @@
 <script src=/shared/shell.js data-active=market></script>
 <script src="/shared/defaults.js"></script>
 <script src="/shared/settings.js"></script>
-<script src="/shared/eli5.js"></script>
-<div class="eli5-block">
-  <div class="eli5-simple" data-i18n="market.eli5_simple">Buy, sell and give away real things with other people, like a flea market for everyone.</div>
-  <div class="eli5-expert" data-i18n="market.eli5_expert">Directory entries are signed objects: a provider and its offerings are published under your own key and verified by anyone, so no server vouches for them. Signing uses Dilithium3 (ML-DSA-65), the post-quantum scheme this platform uses for identity. Categories span physical goods, digital assets, services and in-game items. The platform never handles payment: it lists and introduces, and you settle directly.</div>
-</div>
-<p class="page-hint" data-i18n="market.page_hint">The marketplace. Find things people are offering, or share something you'd like to give, trade, or sell. Browse stores and post your own listings.</p>
-<div id=page-app><div id="tab-market" class="tab-content" style="padding:var(--space-xl);overflow-y:auto;">
+<div id="page-app" class="hos-page dense">
+ <nav class="market-rail" aria-labelledby="market-rail-title">
+  <h2 id="market-rail-title" data-i18n="market.categories">Categories</h2>
+  <!-- The groups of data/market/categories.json, the file the app and the server read (drawMarketRail). -->
+  <div class="hos-side-nav" id="market-categories"></div>
+ </nav>
+ <div class="market-main">
   <!-- Game items are traded on Play's Market since 2026-12-20 (two realities: the game's things are Play's). -->
-  <p class="market-game-moved"><span data-i18n="market.game_moved">Trading game items with other players is on Play's Market.</span> <a href="/game-market" data-i18n="market.game_moved_open" data-i18n-tip="market.game_moved_hint" data-tip-desc="Opens Play's Market: your trades of game items with other players, and sell orders for game items.">Open Play's Market</a></p>
-
-  <!-- Sub-navigation -->
-  <div style="display:flex;gap:var(--space-md);margin-bottom:var(--space-xl);flex-wrap:wrap;align-items:center;">
-   <button class="btn btn-clickable market-tab" data-on-click="showMarketSection('directory')" id="market-nav-directory" data-i18n-tip="market.tab_directory_hint" data-tip-desc="Shows the shops and helpers on this server and what each one offers."><span data-icon="grid" data-size="16" aria-hidden="true"></span> <span data-i18n="market.tab_directory">Directory</span></button>
-   <button class="btn market-tab" data-on-click="showMarketSection('marketplace')" id="market-nav-marketplace" data-i18n-tip="market.tab_classifieds_hint" data-tip-desc="Shows simple listings people put up to give, trade or sell something."><span data-icon="market" data-size="16" aria-hidden="true"></span> <span data-i18n="market.tab_classifieds">Classifieds</span></button>
-   <button class="btn market-tab" data-on-click="showMarketSection('stores')" id="market-nav-stores" data-i18n-tip="market.tab_stores_hint" data-tip-desc="Shows a list of outside stores you can visit."><span data-icon="storefront" data-size="16" aria-hidden="true"></span> <span data-i18n="market.tab_stores">Stores</span></button>
-   <button class="btn market-tab" data-on-click="showMarketSection('mylistings')" id="market-nav-mylistings" data-i18n-tip="market.tab_my_listings_hint" data-tip-desc="Shows only the listings you have put up."><span data-icon="tasklist" data-size="16" aria-hidden="true"></span> <span data-i18n="market.tab_my_listings">My Listings</span></button>
-   <span style="flex:1;"></span>
-   <button class="btn btn-clickable market-tab" data-on-click="openListingModal()" id="market-create-btn" data-i18n="market.create_listing_button" data-i18n-tip="market.create_listing_hint" data-tip-desc="Opens a form to put up something you want to give, trade or sell." style="display:none;">+ Create Listing</button>
+  <p class="market-moved"><span data-i18n="market.game_moved">Trading game items with other players is on Play's Market.</span> <a class="hos-button secondary" href="/game-market" data-i18n="market.game_moved_open" data-i18n-tip="market.game_moved_hint" data-tip-desc="Opens Play's Market: your trades of game items with other players, and sell orders for game items.">Open Play's Market</a></p>
+  <div class="market-tabs hos-tabs" role="tablist" data-i18n-aria-label="nav.market" aria-label="Market">
+   <button type="button" class="hos-button ghost" role="tab" id="market-nav-directory" aria-selected="true" aria-controls="market-section-directory" data-on-click="showMarketSection('directory')" data-i18n="market.tab_directory" data-i18n-tip="market.tab_directory_hint" data-tip-desc="Shows the shops and helpers on this server and what each one offers.">Directory</button>
+   <button type="button" class="hos-button ghost" role="tab" id="market-nav-marketplace" aria-selected="false" aria-controls="market-section-marketplace" data-on-click="showMarketSection('marketplace')" data-i18n="market.tab_classifieds" data-i18n-tip="market.tab_classifieds_hint" data-tip-desc="Shows simple listings people put up to give, trade or sell something.">Classifieds</button>
   </div>
 
-  <!-- Directory Section: the signed provider/offering catalog. Mirrors the
-       native Market page's Directory tab (src/gui/pages/market_directory.rs),
-       which is likewise the default tab. Data comes from plain GETs against
-       /api/v2/objects, not the classifieds WebSocket. -->
-  <div id="market-section-directory">
-   <div class="dir-bar">
-    <button class="btn btn-clickable dir-toggle" data-on-click="setDirectorySub('offerings')" id="dir-sub-offerings" data-i18n="market.directory.offerings" data-i18n-tip="market.directory.offerings_tab_hint" data-tip-desc="Shows the goods and services on offer.">Offerings</button>
-    <button class="btn dir-toggle" data-on-click="setDirectorySub('providers')" id="dir-sub-providers" data-i18n="market.directory.providers" data-i18n-tip="market.directory.providers_tab_hint" data-tip-desc="Shows the shops and helpers who offer things.">Providers</button>
-    <span id="dir-breadcrumb"></span>
-    <span style="flex:1;"></span>
-    <button class="btn dir-toggle" data-on-click="loadDirectory(true)" id="dir-refresh-btn" data-i18n="common.refresh" data-i18n-tip="market.directory.refresh_hint" data-tip-desc="Asks the server again for the newest shops and offerings.">Refresh</button>
-   </div>
-   <div class="dir-bar" id="dir-filters">
-    <input type="text" id="dir-search" data-i18n-aria-label="market.directory.search_label" aria-label="Search offerings" data-i18n-placeholder="market.directory.search" placeholder="Search offerings..." data-i18n-tip="market.directory.search_hint" data-tip-desc="Type a word to show only the offerings that mention it." data-on-input="renderDirectory()" style="flex:1;min-width:150px;padding:var(--space-md) var(--space-lg);background:var(--bg-panel);border:1px solid var(--border);border-radius:6px;color:var(--text);font-size:0.8rem;">
-    <select id="dir-category-filter" data-i18n-aria-label="market.directory.category_filter_label" aria-label="Filter offerings by category" data-i18n-tip="market.directory.category_filter_hint" data-tip-desc="Shows only the offerings in the group you choose." data-on-change="renderDirectory()" style="padding:var(--space-md);background:var(--bg-panel);border:1px solid var(--border);border-radius:6px;color:var(--text);font-size:0.8rem;">
-     <option value="" data-i18n="market.all_categories">All Categories</option>
-    </select>
-   </div>
-   <div id="dir-status" class="dir-note"></div>
-   <div id="dir-error" class="dir-error" role="alert" style="display:none;"></div>
-   <div id="dir-grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:var(--space-xl);"></div>
-   <div id="dir-empty" class="dir-empty" style="display:none;"></div>
-  </div>
-
-  <!-- Marketplace Section -->
-  <div id="market-section-marketplace" style="display:none;">
-   <div style="display:flex;gap:var(--space-md);flex-wrap:wrap;margin-bottom:var(--space-xl);align-items:center;position:sticky;top:0;z-index:calc(var(--z-page) + 10);background:var(--bg);padding:var(--space-md) 0;">
-    <input type="text" id="market-search" data-i18n-aria-label="market.search_listings_label" aria-label="Search listings" data-i18n-placeholder="market.search_listings_placeholder" placeholder="🔍 Search listings…" data-i18n-tip="market.search_listings_hint" data-tip-desc="Type a word to show only the listings that mention it." data-on-input="renderMarketListings()" style="flex:1;min-width:150px;padding:var(--space-md) var(--space-lg);background:var(--bg-panel);border:1px solid var(--border);border-radius:6px;color:var(--text);font-size:0.8rem;">
-    <!-- The category options below are only the no-fetch fallback copy of the
-         data vocabulary (data/market/categories.json, whose labels the app
-         shows as they are); market-app.js replaces them once it loads. Their
-         text is also their value, which listings carry, so they are not
-         translated here (translate="no"). -->
-    <select id="market-category-filter" data-i18n-aria-label="market.category_filter_label" aria-label="Filter by category" data-i18n-tip="market.category_filter_hint" data-tip-desc="Shows only the listings in the group you choose." data-on-change="renderMarketListings()" style="padding:var(--space-md);background:var(--bg-panel);border:1px solid var(--border);border-radius:6px;color:var(--text);font-size:0.8rem;">
-     <option value="" data-i18n="market.all_categories">All Categories</option>
-     <option translate="no">Food</option><option translate="no">Water</option><option translate="no">Shelter</option><option translate="no">Energy</option><option translate="no">Health</option>
-     <option translate="no">Care</option><option translate="no">Clothing</option><option translate="no">Tools</option><option translate="no">Materials</option><option translate="no">Repair</option>
-     <option translate="no">Transport</option><option translate="no">Growing</option><option translate="no">Education</option><option translate="no">Communication</option><option translate="no">Services</option>
-     <option translate="no">Emergency</option><option translate="no">Other</option>
-    </select>
-    <select id="market-condition-filter" data-i18n-aria-label="market.condition_filter_label" aria-label="Filter by condition" data-i18n-tip="market.condition_filter_hint" data-tip-desc="Shows only the listings in the state you choose." data-on-change="renderMarketListings()" style="padding:var(--space-md);background:var(--bg-panel);border:1px solid var(--border);border-radius:6px;color:var(--text);font-size:0.8rem;">
-     <option value="" data-i18n="market.any_condition">Any Condition</option>
-     <option value="New" data-i18n="market.condition_new">New</option><option value="Like New" data-i18n="market.condition_like_new">Like New</option><option value="Good" data-i18n="market.condition_good">Good</option><option value="Fair" data-i18n="market.condition_fair">Fair</option><option value="Poor" data-i18n="market.condition_poor">Poor</option><option value="N/A" data-i18n="market.condition_na">N/A</option>
-    </select>
-    <select id="market-sort" data-i18n-aria-label="market.sort_listings_label" aria-label="Sort listings" data-i18n-tip="market.sort_hint" data-tip-desc="Chooses the order the listings are shown in." data-on-change="renderMarketListings()" style="padding:var(--space-md);background:var(--bg-panel);border:1px solid var(--border);border-radius:6px;color:var(--text);font-size:0.8rem;">
-     <option value="newest" data-i18n="market.sort_newest">Newest</option>
-     <option value="oldest" data-i18n="market.sort_oldest">Oldest</option>
-     <option value="alpha" data-i18n="market.sort_alpha">A-Z</option>
-    </select>
-   </div>
-   <div id="market-listings-grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:var(--space-xl);"></div>
-   <div id="market-listings-empty" data-i18n="market.no_listings_yet" style="text-align:center;color:var(--text-muted);font-style:italic;padding:3rem var(--space-xl);display:none;">No listings yet. Be the first to list something!</div>
-  </div>
-
-  <!-- Store Directory Section -->
-  <div id="market-section-stores" style="display:none;">
-   <div style="margin-bottom:var(--space-xl);">
-    <select id="store-category-filter" data-i18n-aria-label="market.store_filter_label" aria-label="Filter stores by category" data-i18n-tip="market.store_filter_hint" data-tip-desc="Shows only the stores in the group you choose." data-on-change="renderStoreDirectory()" style="padding:var(--space-md);background:var(--bg-panel);border:1px solid var(--border);border-radius:6px;color:var(--text);font-size:0.8rem;">
-     <option value="" data-i18n="market.all_categories">All Categories</option>
-    </select>
-   </div>
-   <div id="store-directory-grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:var(--space-xl);"></div>
-  </div>
-
-  <!-- My Listings Section -->
-  <div id="market-section-mylistings" style="display:none;">
-   <div id="my-listings-grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:var(--space-xl);"></div>
-   <div id="my-listings-empty" data-i18n="market.no_my_listings" style="text-align:center;color:var(--text-muted);font-style:italic;padding:3rem var(--space-xl);display:none;">You haven't listed anything yet.</div>
-  </div>
-
-
-  <!-- Seller Profile Modal -->
-  <div id="seller-profile-modal" role="dialog" aria-modal="true" data-i18n-aria-label="market.seller_profile_label" aria-label="Seller profile" data-i18n-tip="market.modal_backdrop_hint" data-tip-desc="Press anywhere outside the box to close it." style="display:none;position:fixed;inset:0;z-index:calc(var(--z-shade) + 1);background:var(--bg-modal);backdrop-filter:blur(4px);overflow-y:auto;" data-on-click="hosOn.ifSelf(event, closeSellerProfile)">
-   <div style="max-width:520px;margin:3rem auto;background:var(--bg-card);border:1px solid var(--border);border-radius:12px;padding:var(--space-2xl);">
-    <div id="seller-profile-content"></div>
-   </div>
-  </div>
-
-  <!-- Offering Detail Modal (Directory). Same shell as the classifieds
-       detail modal below, so both read as one page. -->
-  <div id="offering-detail-modal" role="dialog" aria-modal="true" data-i18n-aria-label="market.offering_details_label" aria-label="Offering details" data-i18n-tip="market.modal_backdrop_hint" data-tip-desc="Press anywhere outside the box to close it." style="display:none;position:fixed;inset:0;z-index:var(--z-shade);background:var(--bg-modal);backdrop-filter:blur(4px);overflow-y:auto;" data-on-click="hosOn.ifSelf(event, closeOfferingDetail)">
-   <div style="max-width:600px;margin:3rem auto;background:var(--bg-card);border:1px solid var(--border);border-radius:12px;padding:var(--space-2xl);">
-    <div id="offering-detail-content"></div>
-   </div>
-  </div>
-
-  <!-- Listing Detail Modal -->
-  <div id="listing-detail-modal" role="dialog" aria-modal="true" data-i18n-aria-label="market.listing_details_label" aria-label="Listing details" data-i18n-tip="market.modal_backdrop_hint" data-tip-desc="Press anywhere outside the box to close it." style="display:none;position:fixed;inset:0;z-index:var(--z-shade);background:var(--bg-modal);backdrop-filter:blur(4px);overflow-y:auto;" data-on-click="hosOn.ifSelf(event, closeListingDetail)">
-   <div style="max-width:600px;margin:3rem auto;background:var(--bg-card);border:1px solid var(--border);border-radius:12px;padding:var(--space-2xl);">
-    <div id="listing-detail-content"></div>
-   </div>
-  </div>
-
-  <!-- Create/Edit Listing Modal -->
-  <div id="listing-modal" role="dialog" aria-modal="true" aria-labelledby="listing-modal-title" data-i18n-tip="market.modal_backdrop_hint" data-tip-desc="Press anywhere outside the box to close it." style="display:none;position:fixed;inset:0;z-index:var(--z-shade);background:var(--bg-modal);backdrop-filter:blur(4px);overflow-y:auto;" data-on-click="hosOn.ifSelf(event, closeListingModal)">
-   <div style="max-width:500px;margin:3rem auto;background:var(--bg-card);border:1px solid var(--border);border-radius:12px;padding:var(--space-2xl);">
-    <h2 style="color:var(--accent);margin-bottom:var(--space-xl);font-size:var(--text-base);" id="listing-modal-title" data-i18n="market.create_listing">Create Listing</h2>
-    <input type="hidden" id="listing-edit-id" value="">
-    <div style="display:flex;flex-direction:column;gap:var(--space-lg);">
-     <div>
-      <label for="listing-title" style="font-size:var(--text-sm);color:var(--text-muted);" data-i18n="market.form_title_required">Title *</label>
-      <input type="text" id="listing-title" maxlength="100" data-i18n-tip="market.form_title_hint" data-tip-desc="Type a short name for what you are offering." style="width:100%;padding:var(--space-md);background:var(--bg-panel);border:1px solid var(--border);border-radius:6px;color:var(--text);font-size:0.85rem;">
+  <!-- The Directory: the signed catalog of shops and what they offer, from plain GETs of /api/v2/objects. -->
+  <section id="market-section-directory" role="tabpanel" aria-labelledby="market-nav-directory">
+   <div id="dir-list">
+    <div class="market-line market-head">
+     <h1 data-i18n="market.directory.title">Market Directory</h1>
+     <button type="button" class="hos-button secondary" id="dir-refresh-btn" data-on-click="loadDirectory(true)" data-i18n="common.refresh" data-i18n-tip="market.directory.refresh_hint" data-tip-desc="Asks the server again for the newest shops and offerings.">Refresh</button>
+    </div>
+    <div class="market-line">
+     <div class="hos-tabs" role="tablist" data-i18n-aria-label="market.directory.title" aria-label="Market Directory">
+      <button type="button" class="hos-button ghost" role="tab" id="dir-sub-offerings" aria-selected="true" aria-controls="dir-grid" data-on-click="setDirectorySub('offerings')" data-i18n="market.directory.offerings" data-i18n-tip="market.directory.offerings_tab_hint" data-tip-desc="Shows the goods and services on offer.">Offerings</button>
+      <button type="button" class="hos-button ghost" role="tab" id="dir-sub-providers" aria-selected="false" aria-controls="dir-grid" data-on-click="setDirectorySub('providers')" data-i18n="market.directory.providers" data-i18n-tip="market.directory.providers_tab_hint" data-tip-desc="Shows the shops and helpers who offer things.">Providers</button>
      </div>
-     <div>
-      <label for="listing-description" style="font-size:var(--text-sm);color:var(--text-muted);" data-i18n="market.description">Description</label>
-      <textarea id="listing-description" rows="3" maxlength="2000" data-i18n-tip="market.form_description_hint" data-tip-desc="Type more about it: what it is, what state it is in, and anything a person should know." style="width:100%;padding:var(--space-md);background:var(--bg-panel);border:1px solid var(--border);border-radius:6px;color:var(--text);font-size:0.85rem;resize:vertical;"></textarea>
+     <span class="market-line market-crumb" id="dir-breadcrumb"></span>
+    </div>
+    <p id="dir-status" class="market-small market-muted" role="status" hidden></p>
+    <p id="dir-error" class="market-small market-warning" role="alert" hidden></p>
+    <div class="market-line market-tools" id="dir-filters">
+     <label for="dir-search" data-i18n="common.search_label">Search:</label>
+     <input type="text" class="hos-text" id="dir-search" data-on-input="renderDirectory()" data-i18n-placeholder="market.directory.search" placeholder="Search offerings..." data-i18n-tip="market.directory.search_hint" data-tip-desc="Type a word to show only the offerings that mention it.">
+    </div>
+    <div id="dir-grid" class="market-rows"></div>
+    <p id="dir-empty" class="market-muted" hidden></p>
+   </div>
+   <div id="dir-detail" class="market-detail" hidden></div>
+  </section>
+
+  <!-- The Classifieds: the listings people put up, over the page's one signed-in socket. -->
+  <section id="market-section-marketplace" role="tabpanel" aria-labelledby="market-nav-marketplace" hidden>
+   <div id="listing-list">
+    <div class="market-line market-head">
+     <h1 data-i18n="market.tab_classifieds">Classifieds</h1>
+     <button type="button" class="hos-button secondary" id="market-refresh-btn" data-on-click="refreshListings()" data-i18n="common.refresh" data-i18n-tip="market.refresh_listings_hint" hidden data-tip-desc="Asks the server again for the newest listings.">Refresh</button>
+     <button type="button" class="hos-button primary" id="market-create-btn" data-on-click="toggleListingForm()" data-i18n="market.create_listing_button" data-i18n-tip="market.create_listing_hint" hidden data-tip-desc="Opens a form to put up something you want to give, trade or sell.">+ Create Listing</button>
+    </div>
+    <!-- Where the page stands with the server: signing in, not signed in (and the way to Chat), refused. -->
+    <p class="market-small market-line" id="market-signin" role="status"><span id="market-signin-words"></span> <a class="hos-button secondary" id="market-signin-chat" href="/chat" data-i18n="market.open_chat" data-i18n-tip="market.open_chat_hint" hidden data-tip-desc="Opens the Chat page, where you make an account or bring yours back.">Open Chat</a> <button type="button" class="hos-button secondary" id="market-signin-again" data-on-click="marketRetry()" data-i18n="market.trades.try_again" data-i18n-tip="market.trades.try_again_hint" hidden data-tip-desc="Signs this page in to the server again.">Try again</button></p>
+    <p class="market-small" id="market-said" role="status" hidden></p>
+    <div class="market-line market-tools">
+     <label for="market-search" data-i18n="common.search_label">Search:</label>
+     <input type="text" class="hos-text" id="market-search" data-on-input="renderMarketListings()" data-i18n-placeholder="market.search_listings" placeholder="Search listings..." data-i18n-tip="market.search_listings_hint" data-tip-desc="Type a word to show only the listings that mention it.">
+    </div>
+    <div class="market-line market-tools">
+     <label for="market-sort" data-i18n="market.sort_label">Sort:</label>
+     <select id="market-sort" class="hos-select" data-on-change="renderMarketListings()" data-i18n-tip="market.sort_hint" data-tip-desc="Chooses the order the listings are shown in.">
+      <option value="newest" data-i18n="market.sort_newest">Newest</option>
+      <option value="oldest" data-i18n="market.sort_oldest">Oldest</option>
+      <option value="price_low" data-i18n="market.sort_price_low">Price: Low to High</option>
+      <option value="price_high" data-i18n="market.sort_price_high">Price: High to Low</option>
+      <option value="alpha" data-i18n="market.sort_alpha">A-Z</option>
+     </select>
+     <select id="market-condition-filter" class="hos-select" data-on-change="renderMarketListings()" data-i18n-aria-label="market.condition_filter_label" aria-label="Filter by condition" data-i18n-tip="market.condition_filter_hint" data-tip-desc="Shows only the listings in the state you choose.">
+      <option value="" data-i18n="market.any_condition">Any Condition</option>
+      <option value="New" data-i18n="market.condition_new">New</option>
+      <option value="Like New" data-i18n="market.condition_like_new">Like New</option>
+      <option value="Good" data-i18n="market.condition_good">Good</option>
+      <option value="Fair" data-i18n="market.condition_fair">Fair</option>
+      <option value="Poor" data-i18n="market.condition_poor">Poor</option>
+     </select>
+     <label id="market-mine-row" hidden><input type="checkbox" class="hos-check" id="market-mine" data-on-change="renderMarketListings()" data-i18n-tip="market.tab_my_listings_hint" data-tip-desc="Shows only the listings you have put up."> <span data-i18n="market.tab_my_listings">My Listings</span></label>
+    </div>
+
+    <div class="hos-card market-form" id="listing-form" hidden>
+     <h2 id="listing-form-title" data-i18n="market.create_listing">Create Listing</h2>
+     <input type="hidden" id="listing-edit-id" value="">
+     <div class="hos-form-row">
+      <label for="listing-title" data-i18n="market.form_title">Title</label>
+      <input type="text" class="hos-text" id="listing-title" maxlength="100" data-i18n-tip="market.form_title_hint" data-tip-desc="Type a short name for what you are offering.">
      </div>
-     <div style="display:grid;grid-template-columns:1fr 1fr;gap:var(--space-md);">
-      <div>
-       <label for="listing-category" style="font-size:var(--text-sm);color:var(--text-muted);" data-i18n="market.form_category_required">Category *</label>
-       <!-- The no-fetch fallback copy of the data vocabulary, as in the filter above. -->
-       <select id="listing-category" data-i18n-tip="market.form_category_hint" data-tip-desc="Chooses the group your listing shows under, so people can find it." style="width:100%;padding:var(--space-md);background:var(--bg-panel);border:1px solid var(--border);border-radius:6px;color:var(--text);font-size:0.85rem;">
-        <option translate="no">Food</option><option translate="no">Water</option><option translate="no">Shelter</option><option translate="no">Energy</option><option translate="no">Health</option>
-        <option translate="no">Care</option><option translate="no">Clothing</option><option translate="no">Tools</option><option translate="no">Materials</option><option translate="no">Repair</option>
-        <option translate="no">Transport</option><option translate="no">Growing</option><option translate="no">Education</option><option translate="no">Communication</option><option translate="no">Services</option>
-        <option translate="no">Emergency</option><option translate="no">Other</option>
-       </select>
+     <div class="hos-form-row">
+      <label for="listing-description" data-i18n="market.description">Description</label>
+      <textarea class="hos-text" id="listing-description" rows="3" maxlength="2000" data-i18n-tip="market.form_description_hint" data-tip-desc="Type more about it: what it is, what state it is in, and anything a person should know."></textarea>
+     </div>
+     <div class="hos-form-row">
+      <label for="listing-price" data-i18n="market.form_price">Price</label>
+      <div class="market-price">
+      <input type="text" class="hos-text" id="listing-price" maxlength="50" data-i18n-placeholder="market.price_placeholder_web" placeholder="$50, Trade, Free, Best offer…" data-i18n-tip="market.form_price_hint" data-tip-desc="Type what you want for it, in your own words. Leave it empty to say the price is on request.">
+      <div class="market-line">
+       <button type="button" class="hos-button secondary sm" data-on-click="setListingPrice('market.price_value_free')" data-i18n="market.price_quick_free" data-i18n-tip="market.price_quick_free_hint" data-tip-desc="Fills the price box with the word Free.">Free</button>
+       <button type="button" class="hos-button secondary sm" data-on-click="setListingPrice('market.price_value_donations')" data-i18n="market.price_quick_donations" data-i18n-tip="market.price_quick_donations_hint" data-tip-desc="Fills the price box to say it is free, with donations welcome.">Donations Welcome</button>
+       <button type="button" class="hos-button secondary sm" data-on-click="setListingPrice('market.price_value_pwyw')" data-i18n="market.price_quick_pwyw" data-i18n-tip="market.price_quick_pwyw_hint" data-tip-desc="Fills the price box to say people may pay what they want.">Pay What You Want</button>
       </div>
-      <div>
-       <label for="listing-condition" style="font-size:var(--text-sm);color:var(--text-muted);" data-i18n="market.form_condition">Condition</label>
-       <select id="listing-condition" data-i18n-tip="market.form_condition_hint" data-tip-desc="Chooses what state the thing is in." style="width:100%;padding:var(--space-md);background:var(--bg-panel);border:1px solid var(--border);border-radius:6px;color:var(--text);font-size:0.85rem;">
-        <option value="New" data-i18n="market.condition_new">New</option><option value="Like New" data-i18n="market.condition_like_new">Like New</option><option value="Good" data-i18n="market.condition_good">Good</option><option value="Fair" data-i18n="market.condition_fair">Fair</option><option value="Poor" data-i18n="market.condition_poor">Poor</option><option value="N/A" data-i18n="market.condition_na">N/A</option>
-       </select>
       </div>
      </div>
-     <div id="listing-3d-subcategory-wrap" style="display:none;">
-      <label for="listing-3d-subcategory" style="font-size:var(--text-sm);color:var(--text-muted);" data-i18n="market.model_subcategory">Model Subcategory</label>
-      <select id="listing-3d-subcategory" data-i18n-tip="market.model_subcategory_hint" data-tip-desc="Chooses what kind of 3D model this is." style="width:100%;padding:var(--space-md);background:var(--bg-panel);border:1px solid var(--border);border-radius:6px;color:var(--text);font-size:0.85rem;">
-       <option value="" data-i18n="market.model_none">None</option>
-       <option value="Vehicles" data-i18n="market.model_vehicles">Vehicles</option><option value="Architecture" data-i18n="market.model_architecture">Architecture</option><option value="Characters" data-i18n="market.model_characters">Characters</option><option value="Props" data-i18n="market.model_props">Props</option>
-       <option value="Weapons" data-i18n="market.model_weapons">Weapons</option><option value="Nature" data-i18n="market.model_nature">Nature</option><option value="Sci-Fi" data-i18n="market.model_scifi">Sci-Fi</option><option value="Other" data-i18n="market.model_other">Other</option>
+     <div class="hos-form-row">
+      <label for="listing-category" data-i18n="market.form_category">Category</label>
+      <select class="hos-select" id="listing-category" data-i18n-tip="market.form_category_hint" data-tip-desc="Chooses the group your listing shows under, so people can find it."></select>
+     </div>
+     <div class="hos-form-row">
+      <label for="listing-condition" data-i18n="market.form_condition">Condition</label>
+      <select class="hos-select" id="listing-condition" data-i18n-tip="market.form_condition_hint" data-tip-desc="Chooses what state the thing is in.">
+       <option value="New" data-i18n="market.condition_new">New</option>
+       <option value="Like New" data-i18n="market.condition_like_new">Like New</option>
+       <option value="Good" data-i18n="market.condition_good">Good</option>
+       <option value="Fair" data-i18n="market.condition_fair">Fair</option>
+       <option value="Poor" data-i18n="market.condition_poor">Poor</option>
+       <option value="N/A" data-i18n="market.condition_na" selected>N/A</option>
       </select>
      </div>
-     <div id="listing-images-area"></div>
-     <div>
-      <label for="listing-price" style="font-size:var(--text-sm);color:var(--text-muted);" data-i18n="market.form_price">Price</label>
-      <input type="text" id="listing-price" data-i18n-placeholder="market.price_placeholder_web" placeholder='$50, Trade, Free, Best offer…' maxlength="50" data-i18n-tip="market.form_price_hint" data-tip-desc="Type what you want for it, in your own words. Leave it empty to say the price is on request." style="width:100%;padding:var(--space-md);background:var(--bg-panel);border:1px solid var(--border);border-radius:6px;color:var(--text);font-size:0.85rem;">
-      <div style="display:flex;gap:var(--space-sm);margin-top:var(--space-sm);flex-wrap:wrap;">
-       <button type="button" data-on-click="setListingPrice('market.price_value_free')" data-i18n="market.price_quick_free" data-i18n-tip="market.price_quick_free_hint" data-tip-desc="Fills the price box with the word Free." style="background:var(--bg-input);border:1px solid var(--border);color:var(--text-muted);padding:var(--space-xs) var(--space-md);border-radius:var(--radius);font-size:var(--text-xs);cursor:pointer;">Free</button>
-       <button type="button" data-on-click="setListingPrice('market.price_value_donations')" data-i18n="market.price_quick_donations" data-i18n-tip="market.price_quick_donations_hint" data-tip-desc="Fills the price box to say it is free, with donations welcome." style="background:var(--bg-input);border:1px solid var(--border);color:var(--text-muted);padding:var(--space-xs) var(--space-md);border-radius:var(--radius);font-size:var(--text-xs);cursor:pointer;">Donations Welcome</button>
-       <button type="button" data-on-click="setListingPrice('market.price_value_pwyw')" data-i18n="market.price_quick_pwyw" data-i18n-tip="market.price_quick_pwyw_hint" data-tip-desc="Fills the price box to say people may pay what they want." style="background:var(--bg-input);border:1px solid var(--border);color:var(--text-muted);padding:var(--space-xs) var(--space-md);border-radius:var(--radius);font-size:var(--text-xs);cursor:pointer;">Pay What You Want</button>
-      </div>
+     <div class="hos-form-row">
+      <label for="listing-payment" data-i18n="market.form_payment">Payment Methods</label>
+      <input type="text" class="hos-text" id="listing-payment" maxlength="100" data-i18n-placeholder="market.payment_placeholder" placeholder="Venmo, Cash, Crypto, Trade…" data-i18n-tip="market.form_payment_hint" data-tip-desc="Type the ways you take payment, such as cash or a trade.">
      </div>
-     <div>
-      <label for="listing-payment" style="font-size:var(--text-sm);color:var(--text-muted);" data-i18n="market.form_payment">Payment Methods</label>
-      <input type="text" id="listing-payment" data-i18n-placeholder="market.payment_placeholder" placeholder='Venmo, Cash, Crypto, Trade…' maxlength="100" data-i18n-tip="market.form_payment_hint" data-tip-desc="Type the ways you take payment, such as cash or a trade." style="width:100%;padding:var(--space-md);background:var(--bg-panel);border:1px solid var(--border);border-radius:6px;color:var(--text);font-size:0.85rem;">
+     <div class="hos-form-row">
+      <label for="listing-location" data-i18n="market.form_location">Location</label>
+      <input type="text" class="hos-text" id="listing-location" maxlength="100" data-i18n-placeholder="market.location_placeholder" placeholder="Seattle area, Ships worldwide…" data-i18n-tip="market.form_location_hint" data-tip-desc="Type roughly where you are, or whether you can send it far away.">
      </div>
-     <div>
-      <label for="listing-location" style="font-size:var(--text-sm);color:var(--text-muted);" data-i18n="market.form_location">Location</label>
-      <input type="text" id="listing-location" data-i18n-placeholder="market.location_placeholder" placeholder='Seattle area, Ships worldwide…' maxlength="100" data-i18n-tip="market.form_location_hint" data-tip-desc="Type roughly where you are, or whether you can send it far away." style="width:100%;padding:var(--space-md);background:var(--bg-panel);border:1px solid var(--border);border-radius:6px;color:var(--text);font-size:0.85rem;">
-     </div>
-     <div style="display:flex;gap:var(--space-md);justify-content:flex-end;margin-top:var(--space-md);">
-      <button class="btn" data-on-click="closeListingModal()" data-i18n="common.cancel" data-i18n-tip="market.cancel_listing_hint" data-tip-desc="Closes the form without putting anything up." style="min-width:80px;min-height:36px;padding:var(--space-sm) var(--space-xl);font-size:0.8rem;">Cancel</button>
-      <button class="btn btn-clickable" data-on-click="submitListing()" data-i18n="market.submit" data-i18n-tip="market.submit_listing_hint" data-tip-desc="Puts your listing up, or saves your changes to it. It needs a title first." style="min-width:80px;min-height:36px;padding:var(--space-sm) var(--space-xl);font-size:0.8rem;">Submit</button>
+     <div class="market-line">
+      <button type="button" class="hos-button primary" id="listing-submit" data-on-click="submitListing()" data-i18n="market.publish_button" data-i18n-tip="market.submit_listing_hint" data-tip-desc="Puts your listing up, or saves your changes to it. It needs a title first.">Publish</button>
+      <button type="button" class="hos-button secondary" data-on-click="closeListingForm()" data-i18n="common.cancel" data-i18n-tip="market.cancel_listing_hint" data-tip-desc="Closes the form without putting anything up.">Cancel</button>
      </div>
     </div>
-   </div>
-  </div>
- </div>
 
- <!-- Browse Tab --></div>
+    <p class="market-small market-muted" id="market-count" hidden></p>
+    <div id="market-listings-grid" class="market-grid"></div>
+    <p id="market-listings-empty" class="market-muted" hidden></p>
+   </div>
+   <div id="listing-detail" class="market-detail" hidden></div>
+  </section>
+ </div>
+</div>
 <script src="/shared/roles.js?v=1"></script>
 <script src="/shared/hold-confirm.js?v=2"></script>
 <!-- The page's one signed-in socket (market-app.js marketConnect): `pq.js` installs
@@ -376,6 +252,6 @@
 <script src="/shared/puzzle.js?v=2"></script>
 <script src="/shared/relay-session.js?v=2026122201"></script>
 <script src="/shared/market-session.js?v=1"></script>
-<script src="/pages/market-app.js?v=2026122002"></script>
+<script src="/pages/market-app.js?v=2026122220"></script>
 </body>
 </html>

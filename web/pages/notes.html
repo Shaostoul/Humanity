@@ -70,17 +70,6 @@
     .side-search .hos-text { flex: 1; min-width: 0; }
     /* The order of the list (the website's own): the app's list box (ComboBox), its control colour,
        a 1 px muted outline, egui's control corner. */
-    .side-select {
-      width: 100%;
-      padding: 2px 6px;
-      border: 1px solid var(--text-muted);
-      border-radius: var(--widget-radius);
-      background: var(--bg-card);
-      color: var(--text);
-      font: inherit;
-      font-size: var(--text-sm);
-      cursor: pointer;
-    }
     /* The list takes the room its cards need, the count right under it as the app's; a long list
        scrolls inside the panel. */
     #note-list, #log-entry-list {
@@ -281,6 +270,7 @@
     .notice { border: 1px solid var(--border); border-radius: var(--radius); padding: var(--space-sm) var(--space-md); background: var(--bg-card); margin: var(--space-sm) 0; }
     .notice.error { border-color: var(--danger); }
     .notice[hidden] { display: none; }
+    #sort-select { width: 100%; }
   </style>
 <script src="/shared/safe-markup.js"></script>
 </head>
@@ -320,7 +310,7 @@
       <label for="search-input" data-i18n="common.search_label">Search:</label>
       <input type="text" id="search-input" class="hos-text" placeholder="Search notes..." data-i18n-placeholder="notes.search_placeholder" data-on-input="renderList()" data-i18n-tip="notes.search_hint" data-tip-desc="Shows only the notes whose title or words contain what you type.">
     </div>
-    <select class="side-select" data-i18n-aria-label="notes.sort_label" aria-label="Order of the notes" id="sort-select" data-on-change="renderList()" data-i18n-tip="notes.sort_hint" data-tip-desc="Changes the order of the list: the last changed first, the newest first, or A to Z.">
+    <select class="hos-select" data-i18n-aria-label="notes.sort_label" aria-label="Order of the notes" id="sort-select" data-on-change="renderList()" data-i18n-tip="notes.sort_hint" data-tip-desc="Changes the order of the list: the last changed first, the newest first, or A to Z.">
       <option value="modified" data-i18n="notes.sort_modified">Last modified</option>
       <option value="created" data-i18n="notes.sort_created">Created</option>
       <option value="alpha" data-i18n="notes.sort_alpha">Alphabetical</option>

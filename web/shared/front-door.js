@@ -119,7 +119,7 @@
     return first.id;
   }
 
-  /** How far a quest chain is, from the Onboarding page's own progress (humanity_quest_progress):
+  /** How far a quest chain is, from the Tasks page's own progress (humanity_quest_progress):
       steps done, the index of the next step (-1 when all are done). */
   function progressOf(chain, progress) {
     var p = progress || {};

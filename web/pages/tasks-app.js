@@ -106,6 +106,7 @@ function init() {
   // Suggested cards are redrawn into the first column, so their clicks are
   // caught once on the column itself (and on the detail drawer's steps).
   document.getElementById('col-backlog').addEventListener('click', onSuggestionClick);
+  document.getElementById('mine-start').addEventListener('click', onSuggestionClick);
   document.getElementById('detail-steps').addEventListener('click', onSuggestionClick);
   // Connect to relay for real-time updates if user has an identity
   setTimeout(ensureTaskWs, 1000);
@@ -313,11 +314,13 @@ function renderCard(task) {
 
 /* ── Suggested guides (2026-10-30) ──
  * The learn-by-doing chains (data/onboarding/quests.json) as SUGGESTED cards at
- * the top of the first column: the twin of the desktop Tasks page
+ * the top of the first column, or under the locked words for someone with no
+ * identity here (their ticks need none): the twin of the desktop Tasks page
  * (src/gui/pages/tasks.rs, draw_suggestion), where they replaced a separate
  * "Learn by doing" side panel at the operator's request ("Shouldn't those be
  * cards in like the Todo section"). A step's tick is kept in this browser under
- * humanity_quest_progress, keyed "chain:step", the store /onboarding uses too.
+ * humanity_quest_progress, keyed "chain:step", the store the front door's Start here
+ * reads too (pages/index-app.js).
  *
  * "Add to my tasks" makes the chain one of My tasks in one click (2026-11-02,
  * docs/design/tasks.md), as the desktop app does: kept in this browser and sent
@@ -353,10 +356,11 @@ async function loadSuggestions() {
 }
 
 /** The chains to suggest now: on My tasks only, not hidden, not already one of
- *  my tasks, and matching the search box. */
+ *  my tasks, and matching the search box. All of them while My tasks cannot open here. */
 function visibleSuggestions() {
   // Not while a priority or a project is picked: a suggestion has neither, so it could never
   // match (tasks.rs).
+  if (taskKind === 'mine' && mineState === 'none') return suggestionChains;
   if (!suggestionsShown || taskKind !== 'mine' || mineState !== 'open' || priorityPicked() || mineProjectPicked()) return [];
   const list = mine.store.list;
   const q = (document.getElementById('task-search')?.value || '').trim().toLowerCase();
@@ -425,13 +429,14 @@ function renderSuggestion(chain, progress) {
     <div class="sg-purpose">${esc(chain.purpose || '')}</div>
     <div class="sg-bar"><span style="width:${pct}%"></span></div>
     <div class="sg-steps">${renderChainSteps(chain, progress)}</div>
-    <button type="button" class="hos-button secondary" data-add="${esc(chain.id)}" data-i18n-tip="tasks.suggested_add_hint">${i18n.t('tasks.suggested_add')}</button>
+    ${mineState === 'none' ? '' /* no My tasks here to add it to */ : `<button type="button" class="hos-button secondary" data-add="${esc(chain.id)}" data-i18n-tip="tasks.suggested_add_hint">${i18n.t('tasks.suggested_add')}</button>`}
   </div>`;
 }
 
-/** Draw the suggested cards at the top of the first column (or take them away). */
+/** Draw the suggested cards at the top of the first column (or take them away); under the locked
+ *  words while My tasks cannot open here. */
 function renderSuggestions() {
-  const col = document.getElementById('col-backlog');
+  const col = document.getElementById(taskKind === 'mine' && mineState === 'none' ? 'mine-start' : 'col-backlog');
   if (!col) return;
   let box = document.getElementById('suggested-cards');
   const chains = visibleSuggestions();
@@ -441,8 +446,10 @@ function renderSuggestions() {
     box.id = 'suggested-cards';
     box.className = 'suggested-cards';
   }
-  // Always first, above the person's own tasks (renderBoard rewrites the rest).
-  if (col.firstChild !== box) col.insertBefore(box, col.firstChild);
+  // Always first, above the person's own tasks (renderBoard rewrites the rest); with no identity here,
+  // under the line that says so.
+  if (col.id === 'mine-start') col.appendChild(box);
+  else if (col.firstChild !== box) col.insertBefore(box, col.firstChild);
   const progress = suggestionRead(SUGGEST_PROGRESS_KEY);
   box.innerHTML = chains.map(c => renderSuggestion(c, progress)).join('');
   i18n.apply(box);
@@ -852,7 +859,7 @@ function drawDetail() {
   const row = (key, value) => `<div class="detail-row"><span>${esc(i18n.t(key))}</span> <span>${value}</span></div>`;
   // Editing, the row's words name its control (a label for it), for a screen reader too.
   const pickRow = (key, id, hint, values, nameOf, current) =>
-    `<div class="detail-row"><label for="${id}">${esc(i18n.t(key))}</label> <select id="${id}" class="side-select" data-i18n-tip="${hint}">${values.map(v =>
+    `<div class="detail-row"><label for="${id}">${esc(i18n.t(key))}</label> <select id="${id}" class="hos-select" data-i18n-tip="${hint}">${values.map(v =>
       `<option value="${v}"${v === current ? ' selected' : '' /* i18n-exempt: an attribute */}>${esc(nameOf(v))}</option>`).join('')}</select></div>`;
 
   document.getElementById('detail-title').textContent = t.title || '';
@@ -906,8 +913,49 @@ function drawDetail() {
   put('detail-actions', actions);
 
   put('detail-test-panel', !isMine && (t.status === 'testing' || t.status === 'done') ? renderTestPanel(t) : '');
-  document.getElementById('detail-panel').hidden = false;
+  showDetailPanel();
 }
+
+/* On a phone, or a window as narrow, the details take the board's place until X or the browser's own
+   Back, as the app's do (tasks.rs `details_panel`, BUG-601); wider, they stand beside the board and
+   Back leaves the page. tasks.html hides the rest of the page then (body.task-open). */
+let detailInHistory = false;
+let boardScroll = null; // where the board was scrolled to when a phone's details covered it
+
+function showDetailPanel() {
+  const panel = document.getElementById('detail-panel');
+  if (!panel.hidden) return;
+  const narrow = !!window.matchMedia && window.matchMedia('(max-width: 600px)').matches;
+  if (narrow) boardScroll = [window.scrollY, document.getElementById('kanban-content').scrollTop];
+  panel.hidden = false;
+  document.body.classList.add('task-open');
+  if (!narrow) return;
+  // The board's place is kept here: a browser's own scroll after Back comes late on a slow phone, to the
+  // place it had noted, which may be older than this.
+  history.scrollRestoration = 'manual';
+  history.pushState(null, '');
+  detailInHistory = true;
+  window.scrollTo(0, 0);
+  document.getElementById('kanban-content').scrollTop = 0;
+}
+
+/** Put the details away, and the board back where it was. */
+function hideDetail() {
+  document.getElementById('detail-panel').hidden = true;
+  document.body.classList.remove('task-open');
+  openDetailId = null;
+  detailEditing = false;
+  detailInHistory = false;
+  if (!boardScroll) return;
+  window.scrollTo(0, boardScroll[0]);
+  document.getElementById('kanban-content').scrollTop = boardScroll[1];
+  boardScroll = null;
+}
+
+if (window.addEventListener) window.addEventListener('popstate', () => {
+  if (detailInHistory) hideDetail();
+  history.scrollRestoration = 'auto';
+});
 
 /** View on one of the board's cards. */
 function openDetail(id) {
@@ -1007,9 +1055,9 @@ async function submitComment(taskId) {
 }
 
 function closeDetail() {
-  document.getElementById('detail-panel').hidden = true;
-  openDetailId = null;
-  detailEditing = false;
+  const back = detailInHistory;
+  hideDetail();
+  if (back) history.back(); // the step showDetailPanel took, so Back still leaves the page
 }
 
 /* ═══════════════════════════════════════════════════════════════
@@ -1285,11 +1333,22 @@ function renderMineBoard() {
   };
   put('testing', '', 0);
   renderMineNotice();
-  if (mineState !== 'open') {
-    const key = mineState === 'opening' ? 'common.loading' : 'tasks.mine_locked_web';
-    put('backlog', `<div class="empty-col">${esc(i18n.t(key))}</div>`, 0);
+  // Not open: the locked words alone under the kinds, as the app's (tasks.rs returns after them);
+  // the body's mine-closed hides the header's buttons, the filters, the form and the columns.
+  const closed = mineState !== 'open';
+  document.body.classList.toggle('mine-closed', closed);
+  const locked = document.getElementById('mine-locked');
+  if (locked) {
+    locked.hidden = !closed;
+    locked.textContent = closed ? i18n.t(mineState === 'opening' ? 'common.loading' : 'tasks.mine_locked_web') : '';
+  }
+  const start = document.getElementById('mine-start');
+  if (start) start.hidden = mineState !== 'none';
+  if (closed) {
+    put('backlog', '', 0);
     put('in_progress', '', 0);
     put('done', '', 0);
+    renderSuggestions();
     return;
   }
   const q = (document.getElementById('task-search')?.value || '').trim().toLowerCase();
@@ -1855,6 +1914,7 @@ function switchView(view) {
   document.getElementById('quests-content').style.display = view === 'quests' ? '' : 'none';
   document.getElementById('hint-kanban').style.display = view === 'kanban' ? '' : 'none';
   document.getElementById('hint-quests').style.display = view === 'quests' ? '' : 'none';
+  document.body.classList.toggle('task-open', view === 'kanban' && !document.getElementById('detail-panel').hidden);
 }
 
 /* ═══════════════════════════════════════════════════════════════
@@ -1883,8 +1943,6 @@ function quest_esc(s) {
 function quest_setFilter(f) {
   quest_currentFilter = f;
   document.querySelectorAll('.q-cat').forEach(el => el.classList.toggle('active', el.dataset.filter === f));
-  /* "Tasks" is this page's name (nav + title); "Quests" is a DIFFERENT nav
-   * entry (/onboarding), so quest-vocabulary here collided with it. */
   const heading = document.getElementById('quest-heading');
   if (f === 'all') setWords(heading, 'tasks.quest_cat_all', i18n.t('tasks.quest_cat_all'));
   else if (f === 'daily') setWords(heading, 'tasks.quest_heading_daily', i18n.t('tasks.quest_heading_daily'));

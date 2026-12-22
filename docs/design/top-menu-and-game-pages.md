@@ -581,7 +581,8 @@ The operator, 2026-12-20 (relayed by the orchestrator, verbatim, in order):
 - On the Market: "I feel like we should incorporate the market already. That way we can start testing
   trading between players."
 
-The shape: **Play** (the corner's word, a button like Life's, opening Play's pages), **Avatar**,
+The shape: **Play** (the corner's word, a button like Life's, opening Avatar, Play's own page, since
+2026-12-21: navigation-redesign.md 13.22), **Avatar**,
 **Home**, **Colony**, **Market**, then the door into the world. The corner and its buttons are the four
 corners' ([navigation-redesign.md](navigation-redesign.md)); the pages are this section's, each a page
 of its own, built in that order, one working before the next.

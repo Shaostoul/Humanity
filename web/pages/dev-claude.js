@@ -1,5 +1,5 @@
 /* The website's Dev > Claude (2026-10-22): the web twin of the desktop app's Dev > Claude
- * (src/gui/pages/dev_agents/), the Claude tab of the Dev Workbench (web/pages/dev.html).
+ * (src/gui/pages/dev_agents/), the Claude tab of the Dev page (web/pages/dev.html).
  *
  * A website cannot read the developer's computer, so this shows ONLY what it can reach, and
  * says so plainly instead of faking the rest:
@@ -126,7 +126,7 @@
   }
 
   function card(title, hint) {
-    var c = el('section', 'claude-card');
+    var c = el('section', 'hos-card claude-card');
     c.appendChild(el('h2', null, title));
     if (hint) c.appendChild(el('p', 'claude-hint', hint));
     return c;
@@ -144,8 +144,9 @@
     box.textContent = '';
     var head = el('div', 'claude-head');
     head.appendChild(el('p', 'claude-hint', T('web_pc_only')));
-    var btn = el('button', 'claude-refresh', T('web_refresh'));
+    var btn = el('button', 'hos-button secondary', T('web_refresh'));
     btn.type = 'button';
+    if (root.i18n && root.i18n.hint) root.i18n.hint(btn, 'dev_claude.web_refresh_hint');
     btn.addEventListener('click', function () { load(box); });
     head.appendChild(btn);
     box.appendChild(head);
@@ -226,37 +227,18 @@
     }).then(function () { loading = false; }, function () { loading = false; });
   }
 
-  /** Wire the Claude tab of dev.html: load on first open, and open it for /dev#claude. */
-  function wire(doc) {
-    var box = doc.getElementById('claude-panel');
-    var bar = doc.getElementById('tab-bar');
-    if (!box || !bar) return;
-    var loaded = false;
-    function opened() {
-      if (!loaded) { loaded = true; load(box); }
-    }
-    bar.addEventListener('click', function (e) {
-      var b = e.target.closest('.tab-btn');
-      if (b && b.dataset.tab === 'claude') opened();
-    });
-    function fromHash() {
-      if (root.location && root.location.hash === '#claude') {
-        var b = doc.querySelector('.tab-btn[data-tab="claude"]');
-        if (b) b.click();
-      }
-    }
-    root.addEventListener('hashchange', fromHash);
-    fromHash();
+  /** The Claude tab of dev.html was opened (dev-app.js): read everything the first time. */
+  var opened = false;
+  function open(box) {
+    if (opened) return;
+    opened = true;
+    load(box);
   }
 
-  var api = { oneLine: oneLine, journalTail: journalTail, tier0Headings: tier0Headings, ago: ago, fill: fill };
+  var api = { oneLine: oneLine, journalTail: journalTail, tier0Headings: tier0Headings, ago: ago, fill: fill, open: open };
   if (typeof module !== 'undefined' && module.exports) {
     module.exports = api;
   } else {
     root.DevClaude = api;
-    if (root.document) {
-      if (root.document.readyState === 'loading') root.document.addEventListener('DOMContentLoaded', function () { wire(root.document); });
-      else wire(root.document);
-    }
   }
 })(typeof window !== 'undefined' ? window : this);

@@ -26,9 +26,8 @@
 //! - AI (2026-11-09): the AI engine, started and stopped against the fake engine, and the pretend
 //!   free memory that shows every notice of Settings > AI (dev_ai.rs, docs/design/embeddable-ai.md).
 //!
-//! The web mirror is the Dev Workbench (web/pages/dev.html), which carries the
-//! same list, linking the ones the website has (its Claude tab shows what a
-//! website can reach).
+//! The web mirror is the website's Dev page (web/pages/dev.html): the website's own
+//! tools, under the same strip of parts (its Claude tab shows what a website can reach).
 
 use crate::gui::GuiState;
 use crate::gui::theme::Theme;

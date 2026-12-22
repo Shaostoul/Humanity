@@ -35,7 +35,7 @@
 /* A part's heading: its name, and a dot in its colour when it has one (never the colour alone). */
 .how-part {
   display: flex; align-items: center; gap: var(--space-sm);
-  margin: var(--space-sm) 0 2px; font-size: var(--text-base); font-weight: 700; line-height: 1.4; color: var(--text);
+  margin: var(--space-sm) 0 2px; font-size: var(--text-base); font-weight: 400; line-height: 1.4; color: var(--text);
 }
 .how-part:first-child { margin-top: 0; }
 .how-part[data-tint]::before { content: ''; flex: none; width: 0.55em; height: 0.55em; border-radius: 50%; background: var(--how-dot, var(--text-muted)); }

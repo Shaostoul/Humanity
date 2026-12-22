@@ -1,723 +1,301 @@
-// Moved out of web/pages/dev.html (2026-11-20) so the site's Content-Security-Policy can refuse
-// inline script (docs/PRIORITIES.md item 6b). It runs at the same place in the page as before.
-    // ═══════════════════════════════════════════════════════════════════════
-    // TAB SWITCHING
-    // ═══════════════════════════════════════════════════════════════════════
-    document.getElementById('tab-bar').addEventListener('click', function(e) {
-      var btn = e.target.closest('.tab-btn');
-      if (!btn) return;
-      document.querySelectorAll('.tab-btn').forEach(function(b) { b.classList.remove('active'); });
-      document.querySelectorAll('.tab-panel').forEach(function(p) { p.classList.remove('active'); });
-      btn.classList.add('active');
-      document.getElementById('tab-' + btn.dataset.tab).classList.add('active');
+// The website's Dev page (web/pages/dev.html), beside the app's Dev (src/gui/pages/dev.rs): the
+// website's own tools, in the app's look since 2026-12-21 (docs/design/web-native-parity.md, rung 4).
+// Its lists are read, never typed here: the icons from icons.js, the files from the server, the
+// colours and sizes from the style sheet as it is now, and which of those Settings changes from
+// settings.js itself. Every word is data/i18n/en.json's `dev_page` group.
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); };
+  var T = function (key, vars) { return window.i18n.t('dev_page.' + key, vars); };
+  /** An element with a class, words, and attributes. */
+  function el(tag, cls, text, attrs) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text !== undefined && text !== null) e.textContent = text;
+    Object.keys(attrs || {}).forEach(function (k) { e.setAttribute(k, attrs[k]); });
+    return e;
+  }
+  /** A button that says what it does and has its hint by key. */
+  function button(cls, words, hint, press) {
+    var b = el('button', cls, words, { type: 'button' });
+    window.i18n.hint(b, 'dev_page.' + hint);
+    b.addEventListener('click', press);
+    return b;
+  }
+
+  // What just happened, said over the bottom of the page for two seconds.
+  var saidFor = 0;
+  function say(words, wrong) {
+    var box = $('dev-said');
+    box.textContent = words;
+    box.className = 'dev-said hos-alert ' + (wrong ? 'danger' : 'success');
+    box.hidden = false;
+    clearTimeout(saidFor);
+    saidFor = setTimeout(function () { box.hidden = true; }, 2000);
+  }
+  function copy(words) {
+    navigator.clipboard.writeText(words).then(function () { say(T('copied')); }, function (e) { say(String(e.message || e), true); });
+  }
+
+  // ── The tabs: the address names the one open, so a link and Back reach it ──
+  var TABS = ['icons', 'files', 'pieces', 'colours', 'claude'];
+  function show(name) {
+    TABS.forEach(function (t) {
+      $('tab-' + t).hidden = t !== name;
+      document.querySelector('#tab-bar [data-tab="' + t + '"]').setAttribute('aria-selected', String(t === name));
     });
+    if (name === 'claude') window.DevClaude.open($('claude-panel'));
+    if (name === 'pieces') drawPieces();
+    if (name === 'colours') drawColours();
+  }
+  function fromAddress() {
+    var name = location.hash.slice(1);
+    show(TABS.indexOf(name) >= 0 ? name : 'icons');
+  }
+  $('tab-bar').addEventListener('change', function (e) { location.hash = TABS[e.detail]; });
+  window.addEventListener('hashchange', fromAddress);
 
-    // ═══════════════════════════════════════════════════════════════════════
-    // ICONS TAB, All hosIcon icons
-    // ═══════════════════════════════════════════════════════════════════════
-    (function() {
-      var names = typeof hosIconNames === 'function' ? hosIconNames() : [];
-      document.getElementById('icon-count').textContent = '(' + names.length + ')';
-
-      var grid = document.getElementById('all-icons-grid');
-      var html = '';
-      names.forEach(function(name) {
-        html += '<div class="all-icon-cell" data-name="' + name + '">' +
-          hosIcon(name, 32) +
-          '<span class="icon-label">' + name + '</span></div>';
+  // ── Icons ──
+  var icons = window.hosIconNames();
+  $('icons-count').textContent = '(' + icons.length + ')';
+  icons.forEach(function (name) {
+    var b = button('dev-icon', null, 'icon_hint', function () { copy("hosIcon('" + name + "')"); });
+    b.insertAdjacentHTML('beforeend', hosIcon(name, 32));
+    b.appendChild(el('span', '', name));
+    $('all-icons').appendChild(b);
+  });
+  // The same drawings at one thickness after another; the first row is the slider's.
+  var SAMPLES = ['download', 'storefront', 'chat', 'home', 'settings', 'map', 'globe', 'search'].filter(function (n) { return icons.indexOf(n) >= 0; });
+  function drawWeights() {
+    var size = Number($('weight-size').value), yours = Number($('weight').value);
+    $('weight-said').textContent = yours;
+    $('weights').textContent = '';
+    [yours, 1, 1.5, 2, 2.5, 3, 4].forEach(function (w, i) {
+      var row = el('div', 'dev-weight');
+      row.appendChild(el('span', '', i ? T('weight_row', { n: w }) : T('weight_live')));
+      SAMPLES.forEach(function (name) {
+        var one = el('div');
+        one.insertAdjacentHTML('beforeend', hosIcon(name, size));
+        one.style.setProperty('--icon-weight', w);
+        one.appendChild(el('span', '', name));
+        row.appendChild(one);
       });
-      grid.innerHTML = html;
+      $('weights').appendChild(row);
+    });
+  }
+  $('weight').addEventListener('input', drawWeights);
+  $('weight-size').addEventListener('change', drawWeights);
+  drawWeights();
 
-      grid.addEventListener('click', function(e) {
-        var cell = e.target.closest('.all-icon-cell');
-        if (!cell) return;
-        var name = cell.dataset.name;
-        var text = "hosIcon('" + name + "')";
-        navigator.clipboard.writeText(text).then(function() {
-          cell.classList.add('copied');
-          cell.querySelector('.icon-label').textContent = i18n.t('dev.asset_path_copied');
-          setTimeout(function() {
-            cell.classList.remove('copied');
-            cell.querySelector('.icon-label').textContent = name;
-          }, 1200);
-        });
-      });
-    })();
-
-    // ── Stroke weight comparison (same as before) ──
-    var WEIGHT_ICONS = {
-      download: '<line x1="24" y1="6" x2="24" y2="32"/><polyline points="16,24 24,32 32,24"/><polyline points="8,36 8,42 40,42 40,36"/>',
-      cart: '<circle cx="18" cy="42" r="3"/><circle cx="36" cy="42" r="3"/><path d="M2,4 H10 L16,32 H38 L44,12 H14"/>',
-      chat: '<path d="M6,6 H42 V32 H18 L10,40 V32 H6 Z"/>',
-      home: '<polyline points="6,24 24,6 42,24"/><rect x="14" y="24" width="20" height="18"/><rect x="20" y="30" width="8" height="12"/>',
-      gear: '<circle cx="24" cy="24" r="8"/><path d="M24,4 L26,10 A14,14 0 0 1 34,14 L40,12 L36,20 A14,14 0 0 1 38,24 L44,24 L38,28 A14,14 0 0 1 36,32 L40,36 L34,34 A14,14 0 0 1 26,38 L24,44 L22,38 A14,14 0 0 1 14,34 L8,36 L12,32 A14,14 0 0 1 10,28 L4,24 L10,20 A14,14 0 0 1 12,14 L8,12 L14,14 A14,14 0 0 1 22,10 Z"/>',
-      map: '<polygon points="4,8 16,14 32,8 44,14 44,40 32,34 16,40 4,34"/><line x1="16" y1="14" x2="16" y2="40"/><line x1="32" y1="8" x2="32" y2="34"/>',
-      globe: '<circle cx="24" cy="24" r="20"/><ellipse cx="24" cy="24" rx="10" ry="20"/><line x1="4" y1="24" x2="44" y2="24"/>',
-      search: '<circle cx="20" cy="20" r="14"/><line x1="30" y1="30" x2="42" y2="42"/>',
+  // ── Files: what the server lists from the website's own folders (GET /api/asset-manifest) ──
+  var files = [], kind = '', type = '', asList = false, playing = null, sound = new Audio();
+  var PICTURES = ['png', 'jpg', 'jpeg', 'gif', 'webp', 'svg', 'ico'], SOUNDS = ['ogg', 'flac', 'mp3', 'wav'];
+  var FONTS = ['ttf', 'woff2', 'woff', 'otf'], CODE = ['wgsl', 'glsl', 'frag', 'vert'];
+  /** A file's size, as the Files page says one. */
+  function size(bytes) {
+    var units = ['B', 'KB', 'MB', 'GB'], i = 0;
+    while (bytes >= 1024 && i < units.length - 1) { bytes /= 1024; i++; }
+    return (i ? bytes.toFixed(1) : bytes) + ' ' + units[i];
+  }
+  /** The address a file opens at: web/ is the website's own root. */
+  function address(f) { return f.path.replace(/^\/web\//, '/'); }
+  function kindWord(k) {
+    var words = window.i18n.t('dev_page.kinds.' + k);
+    return words === 'dev_page.kinds.' + k ? k : words;
+  }
+  /** What a file looks like: its picture, letters in its font, or the icon of its kind. */
+  function face(f, big) {
+    var box = el('div', 'dev-face'), at = address(f);
+    if (PICTURES.indexOf(f.extension) >= 0) {
+      box.appendChild(el('img', '', null, { src: at, alt: '', loading: 'lazy' }));
+    } else if (big && SOUNDS.indexOf(f.extension) >= 0) {
+      box.appendChild(el('audio', '', null, { controls: '', src: at }));
+    } else if (big && CODE.indexOf(f.extension) >= 0) {
+      var code = el('pre', '', '', { tabindex: '0' });
+      fetch(at).then(function (r) { if (!r.ok) throw new Error(String(r.status)); return r.text(); })
+        .then(function (t) { code.textContent = t; }, function () { code.textContent = T('no_source'); });
+      box.appendChild(code);
+    } else if (FONTS.indexOf(f.extension) >= 0) {
+      var name = 'dev-' + f.filename.replace(/[^a-zA-Z0-9]/g, '-');
+      new FontFace(name, 'url("' + encodeURI(at) + '")').load().then(function (font) { document.fonts.add(font); }, function () {});
+      var letters = el('span', '', big ? T('font_sample') : 'AaBb');
+      letters.style.fontFamily = '"' + name + '", sans-serif';
+      box.appendChild(letters);
+    } else {
+      box.insertAdjacentHTML('beforeend', hosIcon(SOUNDS.indexOf(f.extension) >= 0 ? 'music' : f.category === 'models' ? 'cube' : 'dev', asList ? 20 : 32));
+    }
+    return box;
+  }
+  function chosen() {
+    var part = $('file-search').value.trim().toLowerCase();
+    return files.filter(function (f) {
+      return (!kind || f.category === kind) && (!type || f.extension === type) && (!part || f.path.toLowerCase().indexOf(part) >= 0);
+    });
+  }
+  /** One row of choices: All, then each with how many files it holds. */
+  function choices(box, now, of, count, word, hint, pick) {
+    box.textContent = '';
+    if (of.length < 2) return;
+    [''].concat(of).forEach(function (id) {
+      var b = button('hos-button sm ' + (id === now ? 'active' : 'ghost'), (id ? word(id) : T('all')) + ' (' + count(id) + ')', hint, function () { pick(id); });
+      b.setAttribute('aria-pressed', String(id === now));
+      box.appendChild(b);
+    });
+  }
+  function kinds(list, field) {
+    return list.map(function (f) { return f[field]; }).filter(function (v, i, all) { return all.indexOf(v) === i; }).sort();
+  }
+  function drawFiles() {
+    var list = chosen(), inKind = files.filter(function (f) { return !kind || f.category === kind; });
+    choices($('file-kinds'), kind, kinds(files, 'category'), function (id) { return id ? files.filter(function (f) { return f.category === id; }).length : files.length; }, kindWord, 'kind_hint', function (id) { kind = id; type = ''; drawFiles(); });
+    choices($('file-types'), type, kinds(inKind, 'extension'), function (id) { return inKind.filter(function (f) { return !id || f.extension === id; }).length; }, function (id) { return id.toUpperCase(); }, 'type_hint', function (id) { type = id; drawFiles(); });
+    $('file-stats').textContent = window.i18n.tn('dev_page.files_count', list.length, { size: size(list.reduce(function (sum, f) { return sum + f.size_bytes; }, 0)) });
+    var grid = $('file-grid');
+    grid.className = 'dev-files' + (asList ? ' list' : '');
+    grid.style.setProperty('--tile', $('tile-size').value + 'px');
+    grid.textContent = '';
+    if (!list.length) { grid.appendChild(el('p', 'dev-small', T('files_none'))); return; }
+    list.forEach(function (f) {
+      var b = button('dev-file', null, 'file_hint', function () { open(f); });
+      b.appendChild(face(f));
+      b.appendChild(el('span', '', f.filename));
+      b.appendChild(el('span', 'dev-small', kindWord(f.category) + ', ' + size(f.size_bytes)));
+      grid.appendChild(b);
+    });
+  }
+  // One file, over the page: how it looks, its facts, and what can be done with it.
+  var cameFrom = null;
+  function close() {
+    if ($('file-shade').hidden) return;
+    $('file-shade').hidden = true;
+    $('file-shade').textContent = '';
+    if (cameFrom) cameFrom.focus();
+  }
+  function open(f) {
+    var shade = $('file-shade'), at = address(f), facts = el('dl');
+    cameFrom = document.activeElement;
+    shade.textContent = '';
+    var card = el('div', 'hos-card', null, { role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'file-name', tabindex: '-1' });
+    card.appendChild(el('h2', '', f.filename, { id: 'file-name' }));
+    card.appendChild(face(f, true));
+    [['file_path', at], ['file_kind', kindWord(f.category)], ['file_size', size(f.size_bytes)], ['file_changed', new Date(f.modified * 1000).toLocaleString()]].forEach(function (row) {
+      facts.appendChild(el('dt', '', T(row[0])));
+      facts.appendChild(el('dd', '', row[1]));
+    });
+    card.appendChild(facts);
+    var line = el('div', 'dev-line');
+    var link = function (cls, key, attrs) {
+      var a = el('a', 'hos-button ' + cls, T(key), attrs);
+      window.i18n.hint(a, 'dev_page.' + key + '_hint');
+      line.appendChild(a);
     };
-    var weightIconNames = Object.keys(WEIGHT_ICONS);
+    link('primary', 'open_full', { href: at, target: '_blank', rel: 'noopener' });
+    link('secondary', 'download', { href: at, download: f.filename });
+    line.appendChild(button('hos-button secondary', T('copy_path'), 'copy_path_hint', function () { copy(at); }));
+    line.appendChild(button('hos-button ghost', T('close'), 'close_hint', close));
+    card.appendChild(line);
+    shade.appendChild(card);
+    shade.hidden = false;
+    card.focus();
+  }
+  $('file-shade').addEventListener('click', function (e) { if (e.target === e.currentTarget) close(); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') close(); });
+  $('file-search').addEventListener('input', drawFiles);
+  $('tile-size').addEventListener('input', drawFiles);
+  $('file-view').addEventListener('change', function (e) { asList = e.detail === 1; drawFiles(); });
+  function drawTree() {
+    var folders = {};
+    files.forEach(function (f) {
+      var folder = f.path.slice(1, f.path.lastIndexOf('/') + 1);
+      (folders[folder] = folders[folder] || []).push(f.filename);
+    });
+    $('file-tree').textContent = '';
+    Object.keys(folders).sort().forEach(function (folder) {
+      var fold = el('details', 'hos-fold'), row = el('summary', '', folder + ' (' + window.i18n.tn('dev_page.tree_count', folders[folder].length) + ')');
+      window.i18n.hint(row, 'dev_page.tree_hint');
+      fold.appendChild(row);
+      folders[folder].forEach(function (name) { fold.appendChild(el('div', '', name)); });
+      $('file-tree').appendChild(fold);
+    });
+  }
+  fetch('/api/asset-manifest').then(function (r) {
+    if (!r.ok) throw new Error(String(r.status));
+    return r.json();
+  }).then(function (d) {
+    files = d.assets;
+    $('files-count').textContent = '(' + files.length + ')';
+    drawFiles();
+    drawTree();
+  }).catch(function (e) {
+    $('file-grid').textContent = '';
+    $('file-grid').appendChild(el('p', 'hos-alert danger', T('files_failed', { why: e.message })));
+  });
 
-    function makeSVG(name, size, weight) {
-      return '<svg viewBox="0 0 48 48" width="' + size + '" height="' + size +
-        '" style="stroke-width:' + weight + ';stroke:currentColor;fill:none;stroke-linecap:round;stroke-linejoin:round">' +
-        WEIGHT_ICONS[name] + '</svg>';
-    }
-
-    function populateRow(row, size, weight) {
-      var label = row.querySelector('.row-label');
-      var html = label.outerHTML;
-      weightIconNames.forEach(function(name) {
-        html += '<div class="icon-cell">' + makeSVG(name, size, weight) + '<span class="icon-name">' + name + '</span></div>';
+  // ── Shared pieces and colours: the style sheet's own names and values, as they are now ──
+  /** Every name the style sheet gives a value, in its order. */
+  function names() {
+    var out = [];
+    Array.prototype.forEach.call(document.styleSheets, function (sheet) {
+      if (!/\/shared\/theme\.css/.test(sheet.href || '')) return;
+      Array.prototype.forEach.call(sheet.cssRules, function (rule) {
+        if (rule.selectorText !== ':root') return;
+        Array.prototype.forEach.call(rule.style, function (name) { if (name.indexOf('--') === 0 && out.indexOf(name) < 0) out.push(name); });
       });
-      row.innerHTML = html;
-    }
-
-    function renderWeightRows() {
-      var slider = document.getElementById('weight-slider');
-      var sizeSelect = document.getElementById('size-select');
-      var liveWeight = parseFloat(slider.value);
-      var size = parseInt(sizeSelect.value);
-      document.getElementById('weight-val').textContent = liveWeight;
-      document.getElementById('live-weight-label').textContent = liveWeight;
-      populateRow(document.getElementById('live-row'), size, liveWeight);
-      document.querySelectorAll('.icon-row[data-weight]').forEach(function(row) {
-        populateRow(row, size, parseFloat(row.dataset.weight));
-      });
-    }
-    document.getElementById('weight-slider').addEventListener('input', renderWeightRows);
-    document.getElementById('size-select').addEventListener('change', renderWeightRows);
-    renderWeightRows();
-
-    // ═══════════════════════════════════════════════════════════════════════
-    // ASSETS TAB, Dynamic asset browser (fetches from /api/asset-manifest)
-    // ═══════════════════════════════════════════════════════════════════════
-    (function() {
-      /* Assets loaded dynamically from GET /api/asset-manifest.
-         Categories and file lists come from the server. */
-      var ASSETS = [];
-      var assetCategories = {};
-
-      // ── State ──
-      var activeCat = 'all';
-      var activeSubFilter = 'all';
-      var searchQuery = '';
-      var viewMode = 'grid';
-      var thumbSize = 120;
-
-      // Shared audio element for previews
-      var sharedAudio = new Audio();
-      var currentlyPlayingPath = null;
-
-      // ── Sub-filter definitions per category (file-type splits) ──
-      // (SVG and PNG are the same in every language.)
-      var SUB_FILTERS = {
-        'icons': { 'all': i18n.t('tasks.all'), 'svg': 'SVG', 'png': 'PNG' },
-        'audio': { 'all': i18n.t('tasks.all'), 'sfx': i18n.t('dev.workbench.sub_sfx'), 'music': i18n.t('dev.music.title'), 'dialog': i18n.t('dev.workbench.sub_dialog') },
-      };
-
-      // ── Helpers ──
-      // An asset opened full size in a new tab (its handler named window.open, which a data-on
-      // handler may not reach since BUG-331).
-      window.devOpenFullSize = function (url) { window.open(url, '_blank', 'noopener'); };
-      // An asset's path, copied by a press on it (was an inline onclick): it reads Copied!, and with
-      // `restore` shows the path again after 1.2 s.
-      window.devCopyPath = function (el, path, restore) {
-        navigator.clipboard.writeText(path);
-        el.textContent = window.i18n ? i18n.t('dev.asset_path_copied') : '';
-        if (restore) setTimeout(function () { el.textContent = path; }, 1200);
-      };
-      function formatSize(bytes) {
-        if (bytes < 1024) return bytes + ' B';
-        if (bytes < 1048576) return (bytes / 1024).toFixed(1) + ' KB';
-        return (bytes / 1048576).toFixed(1) + ' MB';
+    });
+    return out;
+  }
+  /** A name's value now, a long number cut to two places. */
+  function now(name) { return getComputedStyle(document.documentElement).getPropertyValue(name).trim().replace(/(\.\d\d)\d+/g, '$1'); }
+  function drawPieces() {
+    ['gaps', 'corners', 'letters'].forEach(function (id) { $(id).textContent = ''; });
+    names().forEach(function (name) {
+      var value = now(name), row;
+      if (name.indexOf('--space-') === 0) {
+        row = el('div', 'dev-line');
+        row.appendChild(el('span', '', name.slice(2) + ' (' + value + ')'));
+        var bar = el('div', 'dev-bar');
+        bar.style.width = 'calc(' + value + ' * 3)';
+        row.appendChild(bar);
+        $('gaps').appendChild(row);
+      } else if (/^--(widget-)?radius/.test(name)) {
+        row = el('div', 'dev-round', name.slice(2) + ' ' + value);
+        row.style.borderRadius = value;
+        $('corners').appendChild(row);
+      } else if (/^--text-(xs|sm|base|lg|\d*xl)$/.test(name)) {
+        row = el('div', 'dev-type');
+        row.appendChild(el('span', '', name.slice(2) + ' (' + value + ')'));
+        var words = el('div', '', T('font_sample'));
+        words.style.fontSize = value;
+        row.appendChild(words);
+        $('letters').appendChild(row);
       }
-
-      function getExt(name) {
-        return name.split('.').pop().toLowerCase();
+    });
+  }
+  var changes = null; // the names Settings changes, read once from settings.js itself
+  function drawColours() {
+    changes = changes || fetch('/shared/settings.js').then(function (r) { return r.text(); }).then(function (code) {
+      return (code.match(/setProperty\('--[\w-]+'/g) || []).map(function (m) { return m.slice("setProperty('".length, -1); });
+    });
+    $('swatches').textContent = '';
+    $('vars').textContent = '';
+    names().forEach(function (name) {
+      var value = now(name), row = el('tr');
+      if (CSS.supports('color', value)) {
+        var one = el('div'), patch = el('i');
+        patch.style.background = value;
+        one.appendChild(patch);
+        one.appendChild(document.createTextNode(name.slice(2)));
+        one.appendChild(el('span', '', value));
+        $('swatches').appendChild(one);
       }
-
-      function showToast(msg) {
-        var t = document.getElementById('toast');
-        t.textContent = msg;
-        t.classList.add('show');
-        setTimeout(function() { t.classList.remove('show'); }, 2000);
-      }
-
-      function copyToClipboard(text) {
-        navigator.clipboard.writeText(text).then(function() {
-          showToast(i18n.t('dev.workbench.copied_text', { text: text }));
-        });
-      }
-
-      // ── File type classification ──
-      var IMAGE_EXTS = ['png','jpg','jpeg','gif','webp','svg','ico'];
-      var AUDIO_EXTS = ['ogg','flac','wav','mp3'];
-      var MODEL_EXTS = ['glb','gltf'];
-      var SHADER_EXTS = ['wgsl'];
-      var FONT_EXTS = ['ttf','woff2','woff','otf'];
-
-      function isImageExt(ext) { return IMAGE_EXTS.indexOf(ext) !== -1; }
-      function isAudioExt(ext) { return AUDIO_EXTS.indexOf(ext) !== -1; }
-      function isModelExt(ext) { return MODEL_EXTS.indexOf(ext) !== -1; }
-      function isShaderExt(ext) { return SHADER_EXTS.indexOf(ext) !== -1; }
-      function isFontExt(ext) { return FONT_EXTS.indexOf(ext) !== -1; }
-
-      // ── Counts per category ──
-      function catCounts() {
-        var counts = { all: ASSETS.length };
-        ASSETS.forEach(function(a) {
-          counts[a.c] = (counts[a.c] || 0) + 1;
-        });
-        return counts;
-      }
-
-      // ── Filter logic ──
-      function getFiltered() {
-        var q = searchQuery.toLowerCase();
-        return ASSETS.filter(function(a) {
-          var catMatch = activeCat === 'all' || a.c === activeCat;
-          var searchMatch = !q || a.n.toLowerCase().indexOf(q) !== -1 || a.p.toLowerCase().indexOf(q) !== -1;
-          if (!catMatch || !searchMatch) return false;
-
-          // Sub-filter logic
-          if (activeSubFilter !== 'all') {
-            var ext = getExt(a.n);
-            if (activeCat === 'icons') {
-              if (activeSubFilter === 'svg' && ext !== 'svg') return false;
-              if (activeSubFilter === 'png' && ext !== 'png') return false;
-            } else if (activeCat === 'audio') {
-              var sub = (a.sub_category || '').toLowerCase();
-              if (activeSubFilter !== ext && activeSubFilter !== sub) return false;
-            }
-          }
-
-          return true;
-        });
-      }
-
-      // ── Total size of filtered set ──
-      function totalSize(list) {
-        var sum = 0;
-        list.forEach(function(a) { sum += a.s; });
-        return sum;
-      }
-
-      // ── Update tab count display ──
-      function updateAssetCount() {
-        document.getElementById('asset-count').textContent = '(' + ASSETS.length + ')';
-      }
-
-      // ── Build category pills from API response ──
-      function buildCategoryPills() {
-        var counts = catCounts();
-        var filterEl = document.getElementById('asset-filter');
-        var html = '<button class="filter-pill' + (activeCat === 'all' ? ' active' : '') +
-          '" data-cat="all">' + hosEsc(i18n.t('tasks.all')) + ' <span class="pill-count">' + ASSETS.length + '</span></button>';
-
-        var catIds = Object.keys(assetCategories);
-        catIds.forEach(function(catId) {
-          var cnt = counts[catId] || 0;
-          if (cnt === 0) return;
-          var label = assetCategories[catId] || catId;
-          html += '<button class="filter-pill' + (catId === activeCat ? ' active' : '') +
-            '" data-cat="' + catId + '">' + label +
-            ' <span class="pill-count">' + cnt + '</span></button>';
-        });
-
-        filterEl.innerHTML = html;
-      }
-
-      // ── Build sub-filter pills (SVG/PNG for icons, SFX/Music/Dialog for audio) ──
-      function renderSubFilters() {
-        var container = document.getElementById('asset-sub-filter');
-        if (!container) return;
-        var subs = SUB_FILTERS[activeCat];
-        if (!subs) {
-          container.innerHTML = '';
-          return;
-        }
-        var html = '';
-        Object.keys(subs).forEach(function(key) {
-          html += '<button class="sub-pill' + (key === activeSubFilter ? ' active' : '') +
-            '" data-sub="' + key + '">' + hosEsc(subs[key]) + '</button>';
-        });
-        container.innerHTML = html;
-      }
-
-      // ── Build preview HTML per asset type ──
-      function buildPreviewHTML(asset, previewH) {
-        var ext = getExt(asset.n);
-
-        if (isImageExt(ext)) {
-          return '<img src="' + asset.p + '" alt="' + asset.n + '" loading="lazy">';
-        }
-
-        if (isAudioExt(ext)) {
-          var playing = currentlyPlayingPath === asset.p;
-          return '<button class="audio-play-btn" data-audio-path="' + asset.p + '" title="' + hosEsc(i18n.t('dev.workbench.play_audio')) + '">' +
-            (playing ? '<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>'
-                     : '<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><polygon points="5,3 19,12 5,21"/></svg>') +
-            '</button>';
-        }
-
-        if (isModelExt(ext)) {
-          return '<div class="model-icon">' +
-            '<svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">' +
-            '<path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>' +
-            '<span>' + hosEsc(i18n.t('dev.workbench.model_3d')) + '</span></div>';
-        }
-
-        if (isShaderExt(ext)) {
-          return '<div class="code-icon" data-shader-path="' + asset.p + '" style="cursor:pointer" title="' + hosEsc(i18n.t('dev.workbench.view_source')) + '">' +
-            '<svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">' +
-            '<polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>' +
-            '<span>' + hosEsc(i18n.t('dev.workbench.shader')) + '</span></div>';
-        }
-
-        if (isFontExt(ext)) {
-          var fontId = 'font-preview-' + asset.n.replace(/[^a-zA-Z0-9]/g, '_');
-          var style = document.getElementById(fontId);
-          if (!style) {
-            style = document.createElement('style');
-            style.id = fontId;
-            style.textContent = '@font-face { font-family: "' + fontId + '"; src: url("' + asset.p + '"); }';
-            document.head.appendChild(style);
-          }
-          return '<span class="font-preview" style="font-family:\'' + fontId + '\',sans-serif">AaBb</span>'; // i18n-exempt: letters that show what the font looks like
-        }
-
-        return '<span style="font-size:0.7rem;color:var(--text-muted)">' + ext.toUpperCase() + '</span>';
-      }
-
-      // ── Render asset grid/list ──
-      function renderAssets() {
-        var grid = document.getElementById('asset-grid');
-        var filtered = getFiltered();
-
-        document.getElementById('asset-stats').textContent =
-          i18n.tn('dev.workbench.assets_total', filtered.length, { size: formatSize(totalSize(filtered)) });
-
-        grid.className = 'asset-grid' + (viewMode === 'list' ? ' list-view' : '');
-        if (viewMode === 'grid') {
-          grid.style.gridTemplateColumns = 'repeat(auto-fill, minmax(' + thumbSize + 'px, 1fr))';
-        } else {
-          grid.style.gridTemplateColumns = '';
-        }
-
-        var previewH = viewMode === 'list' ? 48 : Math.round(thumbSize * 0.7);
-
-        var html = '';
-        filtered.forEach(function(a, idx) {
-          var ext = getExt(a.n);
-
-          html += '<div class="asset-card" data-idx="' + idx + '" data-path="' + a.p + '">';
-
-          // File type badge
-          html += '<span class="ext-badge">' + ext.toUpperCase() + '</span>';
-
-          // Actions overlay
-          html += '<div class="asset-actions">' +
-            '<button class="asset-act-btn" data-action="copy" title="' + hosEsc(i18n.t('dev.workbench.copy_path')) + '">C</button>' +
-            '<button class="asset-act-btn" data-action="download" title="' + hosEsc(i18n.t('files.item_view.download')) + '">D</button>' +
-            '<button class="asset-act-btn del" data-action="delete" title="' + hosEsc(i18n.t('common.delete')) + '">X</button>' +
-            '</div>';
-
-          // Preview
-          html += '<div class="asset-preview" style="height:' + previewH + 'px">';
-          html += buildPreviewHTML(a, previewH);
-          html += '</div>';
-
-          // Info
-          html += '<div class="asset-info">' +
-            '<div class="asset-name">' + a.n + '</div>' +
-            '<div class="asset-meta">' +
-            '<span>' + (assetCategories[a.c] || a.c) + '</span>' +
-            '<span>' + formatSize(a.s) + '</span>' +
-            '</div></div></div>';
-        });
-
-        grid.innerHTML = html || '<p style="color:var(--text-muted);font-size:0.85rem;padding:16px">' + hosEsc(i18n.t('dev.workbench.none_match')) + '</p>';
-
-        renderSubFilters();
-      }
-
-      // ── Detail panel ──
-      function showDetail(asset) {
-        var overlay = document.getElementById('asset-detail-overlay');
-        var panel = document.getElementById('asset-detail-panel');
-        var ext = getExt(asset.n);
-
-        var html = '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">' +
-          '<h2 style="margin:0;font-size:1.1rem">' + asset.n + '</h2>' +
-          '<button class="demo-btn" ' + hosOn.attr('click', 'hosOn.byId(\'asset-detail-overlay\').classList.remove(\'open\')') + ' style="padding:4px 12px;font-size:0.8rem">' + hosEsc(i18n.t('common.close')) + '</button>' +
-          '</div>';
-
-        if (isImageExt(ext)) {
-          html += '<div class="detail-preview"><img src="' + asset.p + '" alt="' + asset.n + '"></div>';
-        } else if (isAudioExt(ext)) {
-          html += '<div class="detail-preview"><audio controls src="' + asset.p + '" style="width:100%"></audio></div>';
-        } else if (isFontExt(ext)) {
-          var fontId = 'font-preview-' + asset.n.replace(/[^a-zA-Z0-9]/g, '_');
-          html += '<div class="detail-preview"><p style="font-family:\'' + fontId + '\',sans-serif;font-size:2rem">AaBbCcDdEeFf 0123456789</p>' + // i18n-exempt: letters that show what the font looks like
-            '<p style="font-family:\'' + fontId + '\',sans-serif;font-size:1rem">The quick brown fox jumps over the lazy dog.</p></div>';
-        } else if (isShaderExt(ext)) {
-          html += '<div class="detail-preview" id="shader-detail-code" style="text-align:left;font-family:monospace;font-size:0.75rem;white-space:pre-wrap;max-height:300px;overflow-y:auto;color:var(--text-muted)">' + hosEsc(i18n.t('dev.workbench.shader_loading')) + '</div>';
-          fetch(asset.p).then(function(r) { return r.text(); }).then(function(code) {
-            var el = document.getElementById('shader-detail-code');
-            if (el) el.textContent = code;
-          }).catch(function() {
-            var el = document.getElementById('shader-detail-code');
-            if (el) el.textContent = i18n.t('dev.workbench.shader_failed');
-          });
-        }
-
-        html += '<div class="detail-row"><span class="detail-label">' + hosEsc(i18n.t('dev.workbench.detail_filename')) + '</span><span class="detail-val">' + asset.n + '</span></div>';
-        html += '<div class="detail-row"><span class="detail-label">' + hosEsc(i18n.t('dev.workbench.detail_path')) + '</span><span role="button" tabindex="0" class="detail-val" style="cursor:pointer;color:var(--accent)" ' + hosOn.attr('click', 'devCopyPath(this, ' + hosArg(asset.p) + ', true)') + '>' + asset.p + '</span></div>';
-        html += '<div class="detail-row"><span class="detail-label">' + hosEsc(i18n.t('bugs.category')) + '</span><span class="detail-val">' + (assetCategories[asset.c] || asset.c) + '</span></div>';
-        html += '<div class="detail-row"><span class="detail-label">' + hosEsc(i18n.t('dev.workbench.detail_size')) + '</span><span class="detail-val">' + hosEsc(i18n.tn('dev.workbench.detail_size_value', asset.s, { size: formatSize(asset.s), bytes: asset.s.toLocaleString() })) + '</span></div>';
-        html += '<div class="detail-row"><span class="detail-label">' + hosEsc(i18n.t('governance.type_label')) + '</span><span class="detail-val">' + ext.toUpperCase() + '</span></div>';
-
-        html += '<div class="detail-actions">' +
-          '<button class="demo-btn primary" ' + hosOn.attr('click', 'devOpenFullSize(' + hosArg(asset.p) + ')') + '>' + hosEsc(i18n.t('dev.workbench.open_full_size')) + '</button>' +
-          '<a class="demo-btn" href="' + asset.p + '" download="' + asset.n + '">' + hosEsc(i18n.t('files.item_view.download')) + '</a>' +
-          '<button class="demo-btn" ' + hosOn.attr('click', 'devCopyPath(this, ' + hosArg(asset.p) + ', false)') + '>' + hosEsc(i18n.t('dev.workbench.copy_path_button')) + '</button>' +
-          '</div>';
-
-        panel.innerHTML = html;
-        overlay.classList.add('open');
-      }
-
-      // ── Wire up filter pills ──
-      document.getElementById('asset-filter').addEventListener('click', function(e) {
-        var pill = e.target.closest('.filter-pill');
-        if (!pill) return;
-        activeCat = pill.dataset.cat;
-        activeSubFilter = 'all';
-        buildCategoryPills();
-        renderAssets();
-      });
-
-      // ── Wire up sub-filter pills ──
-      document.getElementById('asset-sub-filter').addEventListener('click', function(e) {
-        var pill = e.target.closest('.sub-pill');
-        if (!pill) return;
-        activeSubFilter = pill.dataset.sub;
-        renderAssets();
-      });
-
-      // ── Wire up search ──
-      document.getElementById('asset-search').addEventListener('input', function(e) {
-        searchQuery = e.target.value;
-        renderAssets();
-      });
-
-      // ── Wire up view toggle ──
-      document.getElementById('view-grid').addEventListener('click', function() {
-        viewMode = 'grid';
-        this.classList.add('active');
-        document.getElementById('view-list').classList.remove('active');
-        renderAssets();
-      });
-      document.getElementById('view-list').addEventListener('click', function() {
-        viewMode = 'list';
-        this.classList.add('active');
-        document.getElementById('view-grid').classList.remove('active');
-        renderAssets();
-      });
-
-      // ── Wire up size slider ──
-      var sizeSlider = document.getElementById('asset-size-slider');
-      var sizeVal = document.getElementById('asset-size-val');
-      sizeSlider.addEventListener('input', function() {
-        thumbSize = parseInt(this.value);
-        sizeVal.textContent = thumbSize;
-        renderAssets();
-      });
-
-      // ── Wire up upload toggle ──
-      var uploadZone = document.getElementById('upload-zone');
-      document.getElementById('asset-upload-btn').addEventListener('click', function() {
-        uploadZone.classList.toggle('visible');
-      });
-
-      // ── Upload drop zone interactions ──
-      uploadZone.addEventListener('click', function() {
-        document.getElementById('upload-file-input').click();
-      });
-      uploadZone.addEventListener('dragover', function(e) {
-        e.preventDefault();
-        this.classList.add('dragover');
-      });
-      uploadZone.addEventListener('dragleave', function() {
-        this.classList.remove('dragover');
-      });
-      uploadZone.addEventListener('drop', function(e) {
-        e.preventDefault();
-        this.classList.remove('dragover');
-        handleUpload(e.dataTransfer.files);
-      });
-      document.getElementById('upload-file-input').addEventListener('change', function(e) {
-        handleUpload(e.target.files);
-        e.target.value = '';
-      });
-
-      function handleUpload(files) {
-        if (!files || !files.length) return;
-        Array.from(files).forEach(function(file) {
-          var formData = new FormData();
-          formData.append('file', file);
-          showToast(i18n.t('dev.workbench.uploading', { name: file.name }));
-          fetch('/api/upload', { method: 'POST', body: formData })
-            .then(function(r) {
-              if (!r.ok) throw new Error('HTTP ' + r.status);
-              return r.json();
-            })
-            .then(function(data) {
-              showToast(i18n.t('dev.workbench.uploaded', { name: file.name }));
-            })
-            .catch(function(err) {
-              showToast(i18n.t('dev.workbench.upload_failed', { error: err.message }));
-            });
-        });
-      }
-
-      // ── Wire up asset grid clicks (detail, copy, download, delete, audio play, shader view) ──
-      document.getElementById('asset-grid').addEventListener('click', async function(e) {
-        // Audio play button
-        var audioBtn = e.target.closest('.audio-play-btn');
-        if (audioBtn) {
-          e.stopPropagation();
-          var audioPath = audioBtn.dataset.audioPath;
-          if (currentlyPlayingPath === audioPath) {
-            sharedAudio.pause();
-            sharedAudio.currentTime = 0;
-            currentlyPlayingPath = null;
-            renderAssets();
-          } else {
-            sharedAudio.src = audioPath;
-            sharedAudio.play();
-            currentlyPlayingPath = audioPath;
-            sharedAudio.onended = function() {
-              currentlyPlayingPath = null;
-              renderAssets();
-            };
-            renderAssets();
-          }
-          return;
-        }
-
-        // Shader code view
-        var shaderIcon = e.target.closest('.code-icon[data-shader-path]');
-        if (shaderIcon) {
-          e.stopPropagation();
-          var path = shaderIcon.dataset.shaderPath;
-          var asset = ASSETS.find(function(a) { return a.p === path; });
-          if (asset) showDetail(asset);
-          return;
-        }
-
-        var actBtn = e.target.closest('.asset-act-btn');
-        if (actBtn) {
-          e.stopPropagation();
-          var card = actBtn.closest('.asset-card');
-          var assetPath = card.dataset.path;
-          var asset = ASSETS.find(function(a) { return a.p === assetPath; });
-          if (!asset) return;
-
-          var action = actBtn.dataset.action;
-          if (action === 'copy') {
-            copyToClipboard(asset.p);
-          } else if (action === 'download') {
-            var a = document.createElement('a');
-            a.href = asset.p;
-            a.download = asset.n;
-            document.body.appendChild(a);
-            a.click();
-            document.body.removeChild(a);
-          } else if (action === 'delete') {
-            if (await holdConfirm(i18n.t('dev.workbench.delete_confirm', { name: asset.n }), { seconds: 3 })) {
-              fetch('/api/assets/' + encodeURIComponent(asset.n) + '?key=local', { method: 'DELETE' })
-                .then(function(r) {
-                  if (r.ok) showToast(i18n.t('dev.workbench.deleted', { name: asset.n }));
-                  else showToast(i18n.t('dev.workbench.delete_refused'));
-                })
-                .catch(function() { showToast(i18n.t('dev.workbench.delete_failed')); });
-            }
-          }
-          return;
-        }
-
-        var card = e.target.closest('.asset-card');
-        if (card) {
-          var assetPath = card.dataset.path;
-          var asset = ASSETS.find(function(a) { return a.p === assetPath; });
-          if (asset) showDetail(asset);
-        }
-      });
-
-      // ── Close detail overlay on background click or Escape ──
-      document.getElementById('asset-detail-overlay').addEventListener('click', function(e) {
-        if (e.target === this) this.classList.remove('open');
-      });
-      document.addEventListener('keydown', function(e) {
-        if (e.key === 'Escape') {
-          document.getElementById('asset-detail-overlay').classList.remove('open');
-        }
-      });
-
-      // ── Build file tree from current ASSETS array ──
-      function buildFileTree() {
-        var tree = document.getElementById('file-tree');
-        var dirs = {};
-        ASSETS.forEach(function(a) {
-          var parts = a.p.split('/');
-          parts.pop();
-          var dir = parts.join('/') + '/';
-          if (!dirs[dir]) dirs[dir] = [];
-          dirs[dir].push(a.n);
-        });
-
-        var treeHTML = '';
-        var sortedDirs = Object.keys(dirs).sort();
-        sortedDirs.forEach(function(dir) {
-          var files = dirs[dir];
-          treeHTML += '<div><span class="tree-folder">' + dir + '</span> <span class="tree-count">' + hosEsc(i18n.tn('dev.workbench.tree_files', files.length)) + '</span></div>';
-          files.forEach(function(f) {
-            treeHTML += '<div class="tree-file">' + f + '</div>';
-          });
-        });
-        tree.innerHTML = treeHTML || '<p style="color:var(--text-muted)">' + hosEsc(i18n.t('dev.workbench.none_loaded')) + '</p>';
-      }
-
-      // ── Fetch manifest from API ──
-      fetch('/api/asset-manifest')
-        .then(function(r) { return r.json(); })
-        .then(function(data) {
-          ASSETS = data.assets;
-          assetCategories = data.categories;
-          buildCategoryPills();
-          renderAssets();
-          updateAssetCount();
-          buildFileTree();
-        })
-        .catch(function() {
-          document.getElementById('asset-grid').innerHTML =
-            '<p style="color:var(--text-muted);padding:var(--space-xl)">' + hosEsc(i18n.t('dev.workbench.manifest_failed')) + '</p>';
-          document.getElementById('asset-count').textContent = '(0)';
-        });
-    })();
-
-    // ═══════════════════════════════════════════════════════════════════════
-    // COMPONENTS TAB, Spacing, radius, typography demos
-    // ═══════════════════════════════════════════════════════════════════════
-    (function() {
-      var cs = getComputedStyle(document.documentElement);
-
-      // Spacing scale
-      var spacingVars = [
-        ['--space-xs', 'space-xs'], ['--space-sm', 'space-sm'], ['--space-md', 'space-md'],
-        ['--space-lg', 'space-lg'], ['--space-xl', 'space-xl'], ['--space-2xl', 'space-2xl'],
-        ['--space-3xl', 'space-3xl'],
-      ];
-      var spacingHTML = '';
-      spacingVars.forEach(function(v) {
-        var val = cs.getPropertyValue(v[0]).trim();
-        var px = parseFloat(val) * 16;
-        spacingHTML += '<div class="spacing-row">' + // i18n-exempt: CSS names and their values
-          '<span class="spacing-label">' + v[1] + '</span>' +
-          '<div class="spacing-bar" style="width:' + (px * 3) + 'px"></div>' +
-          '<span class="spacing-val">' + val + ' (' + px.toFixed(1) + 'px)</span></div>';
-      });
-      document.getElementById('spacing-demo').innerHTML = spacingHTML;
-
-      // Border radius
-      var radiusVars = [['--radius-sm', 'sm'], ['--radius', 'default'], ['--radius-lg', 'lg']];
-      var radiusHTML = '';
-      radiusVars.forEach(function(v) {
-        var val = cs.getPropertyValue(v[0]).trim();
-        radiusHTML += '<div style="width:64px;height:64px;background:var(--accent-dim);border:2px solid var(--accent);' +
-          'border-radius:' + val + ';display:flex;align-items:center;justify-content:center;font-size:0.7rem;font-weight:600;color:var(--accent)">' +
-          v[1] + '<br>' + val + '</div>';
-      });
-      document.getElementById('radius-demo').innerHTML = radiusHTML;
-
-      // Typography scale
-      var typeVars = [
-        ['--text-xs', 'text-xs'], ['--text-sm', 'text-sm'], ['--text-base', 'text-base'],
-        ['--text-lg', 'text-lg'], ['--text-xl', 'text-xl'], ['--text-2xl', 'text-2xl'],
-        ['--text-3xl', 'text-3xl'],
-      ];
-      var typeHTML = '';
-      typeVars.forEach(function(v) {
-        var val = cs.getPropertyValue(v[0]).trim();
-        typeHTML += '<div style="font-size:' + val + ';margin-bottom:4px;display:flex;align-items:baseline;gap:12px">' + // i18n-exempt: letters that show each size
-          '<span style="min-width:80px;font-size:0.7rem;color:var(--text-muted)">' + v[1] + ' (' + val + ')</span>' +
-          '<span>The quick brown fox jumps over the lazy dog</span></div>';
-      });
-      document.getElementById('type-demo').innerHTML = typeHTML;
-    })();
-
-    // ═══════════════════════════════════════════════════════════════════════
-    // THEME TAB, Color palette + variable coverage
-    // ═══════════════════════════════════════════════════════════════════════
-    (function() {
-      var cs = getComputedStyle(document.documentElement);
-
-      // Color palette
-      var vars = [
-        ['--bg', 'bg'], ['--bg-secondary', 'bg-secondary'], ['--bg-card', 'bg-card'],
-        ['--bg-card-hover', 'bg-card-hover'], ['--bg-input', 'bg-input'], ['--bg-hover', 'bg-hover'],
-        ['--text', 'text'], ['--text-muted', 'text-muted'],
-        ['--accent', 'accent'], ['--accent-hover', 'accent-hover'], ['--accent-dim', 'accent-dim'],
-        ['--border', 'border'], ['--success', 'success'], ['--danger', 'danger'], ['--warning', 'warning'],
-      ];
-      var paletteHTML = '';
-      vars.forEach(function(v) {
-        var val = cs.getPropertyValue(v[0]).trim();
-        paletteHTML += '<div class="swatch">' +
-          '<div class="swatch-color" style="background:' + val + '"></div>' +
-          '<div class="swatch-info"><div class="swatch-name">' + v[1] + '</div><div class="swatch-val">' + val + '</div></div></div>';
-      });
-      document.getElementById('palette-grid').innerHTML = paletteHTML;
-
-      // Variable coverage table (`widget`: the words for its control in Settings, by key)
-      var coverage = [
-        { name: '--accent', widget: 'dev.workbench.control_accent', has: true },
-        { name: '--accent-hover', widget: 'dev.workbench.control_from_accent', has: true },
-        { name: '--accent-dim', widget: 'dev.workbench.control_from_accent', has: true },
-        { name: '--icon-weight', widget: 'dev.workbench.control_icon_weight', has: true },
-        { name: '--icon-size', widget: 'dev.workbench.control_icon_size', has: true },
-        { name: '--radius / sm / lg', widget: 'dev.workbench.control_radius', has: true },
-        { name: '--content-width', widget: 'dev.workbench.control_width', has: true },
-        { name: '--line-height', widget: 'dev.workbench.control_line_height', has: true },
-        { name: '--space-* (all 7)', widget: 'dev.workbench.control_spacing', has: true },
-        { name: '--font-size-base', widget: 'dev.workbench.control_font_size', has: true },
-        { name: '--success', widget: 'dev.workbench.control_success', has: true },
-        { name: '--danger', widget: 'dev.workbench.control_danger', has: true },
-        { name: '--warning', widget: 'dev.workbench.control_warning', has: true },
-        { name: '--bg', widget: 'dev.workbench.control_theme_modes', has: false },
-        { name: '--bg-secondary', widget: 'dev.workbench.control_theme', has: false },
-        { name: '--bg-card', widget: 'dev.workbench.control_theme', has: false },
-        { name: '--bg-card-hover', widget: 'dev.workbench.control_theme', has: false },
-        { name: '--bg-input', widget: 'dev.workbench.control_theme', has: false },
-        { name: '--bg-hover', widget: 'dev.workbench.control_theme', has: false },
-        { name: '--text', widget: 'dev.workbench.control_theme', has: false },
-        { name: '--text-muted', widget: 'dev.workbench.control_theme', has: false },
-        { name: '--border', widget: 'dev.workbench.control_theme', has: false },
-        { name: '--text-xs to --text-3xl', widget: 'dev.workbench.control_font_scaled', has: false },
-      ];
-
-      var tbody = document.getElementById('var-table-body');
-      var tbodyHTML = '';
-      coverage.forEach(function(v) {
-        var val = '';
-        var cleanName = v.name.replace(/ \/.*/,'').replace(/ \(.*/,'').replace(/ to .*/,'');
-        if (cleanName.startsWith('--')) val = cs.getPropertyValue(cleanName).trim();
-        var swatchColor = val && (val.startsWith('#') || val.startsWith('rgb')) ?
-          '<span class="swatch-inline" style="background:' + val + '"></span>' : '';
-        tbodyHTML += '<tr><td><code>' + v.name + '</code></td>' +
-          '<td>' + swatchColor + (val || '-') + '</td>' +
-          '<td class="' + (v.has ? 'has-widget' : 'no-widget') + '">' + (v.has ? '✓ ' : '') + hosEsc(i18n.t(v.widget)) + '</td></tr>';
-      });
-      tbody.innerHTML = tbodyHTML;
-    })();
+      row.appendChild(el('td', '', name));
+      row.appendChild(el('td', '', value));
+      var said = el('td', '', '');
+      changes.then(function (list) { said.textContent = list.indexOf(name) >= 0 ? T('yes') : T('no'); }, function () {});
+      row.appendChild(said);
+      $('vars').appendChild(row);
+    });
+  }
+
+  fromAddress();
+})();

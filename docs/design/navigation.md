@@ -23,23 +23,27 @@ mock-up that drew this design's pictures (section 15) was deleted with rung 2. T
 are his are in section 16, each with a recommendation; his answers are 16.1. How the frame and
 page model works as built: [gui-architecture.md](gui-architecture.md).
 
-**The four corners (checked against the code 2026-12-18, after
-[navigation-redesign.md](navigation-redesign.md) 13.19).** Since 2026-12-14 a computer has a third
+**The four corners (checked against the code 2026-12-21, after
+[navigation-redesign.md](navigation-redesign.md) 13.23).** Since 2026-12-14 a computer has a third
 choice of top bar beside this document's two rows and the one-row Menu bar: **Four corners**
 (`src/gui/pages/menu/prefs.rs` `TopBar::Corners`; a phone that has it saved shows its Menu bar).
 The two rows are still a computer's default when nothing is chosen (`top_bar`: `None` on a computer
 is `Rows`). The choice is made in the Menu page's How buttons show (with the corners, at the end of
-System's table of contents: the corners' top bar holds Back and Forward alone, 13.19) and in
+System's table of contents, which System's last button, More, opens: the corners' top bar holds Back
+and Forward alone, 13.19) and in
 Settings > Appearance, and saved as `nav_top_bar` in config.json. In the corners, `data/gui/navigation.json`'s `realms` place
 every category and item of section 3 in one of four realms: Life top left, System top right, Play
 bottom left, Society bottom right. Each realm has groups (navigation-redesign.md 13.7), and
 `src/gui/navigation.rs` refuses a file where an entry is in no group or in two. A corner opens its
-realm's table of contents on the Menu page. Beside the corners sit four bands: the clock on Life's
+realm's own page (Life's Profile, System's Settings, Play's Avatar, Society's Humanity: the file's
+`page` for each), and every page of the realm is a button after it, in the file's order, in up to two
+rows (`rows_up_to`; 13.22), by its icon alone unless "How buttons show" says otherwise. Pages that
+belong together share one button (an item's `parts`), with a strip across each to go between them
+(`menu/parts_strip.rs`; 13.23). Beside the corners sit four bands: the clock on Life's
 slanted end, which opens the Calendar on today (`menu/clock.rs`); System's WIP badge
 (`menu/wip_badge.rs`); a door on Play's that goes straight into the world (`menu/door.rs`, through
 `pages/avatar.rs` `enter_world`); and the chat button on Society's, which opens the chat box (13.17).
 Tab reads the two bars left to right, the top one first, and on a narrow window the clock gives way.
-A realm holding few pages also has them as buttons after its corner, in the file's order (13.18).
 The website mirrors the corners from the same file (`web/shared/shell.js`, rung 8, 13.15), its door
 opening the download page. The corners' own design,
 cost and tests are navigation-redesign.md section 13. This document stays the design of the two rows,
@@ -689,7 +693,7 @@ says where it goes and why (CLAUDE.md, "Dual-UI parity": a gap is documented, ne
 | `/mission` | The Mission Dashboard | Humanity > Mission | **Built on the website 2026-12-17** (c2): the desktop's Mission page's mirror (section 8), a forwarder to the Library's essay until then. |
 | `/civilization` | (deleted) | none | **Merged 2026-12-17** into Mission's "Where we stand", as the desktop did in v0.1147 (the overview's Us band comes later). |
 | `/wallet-guide` | The Wallet's "?" help page | none | **Move into the help system** on both apps (a help topic and its Library page), then retire. |
-| `/onboarding` | The learn-by-doing chains as quest cards | none: Start here on the front door opens it | One-sided until the chains become how-tos (how-to.md, increment 6); the desktop shows them as the Tasks page's suggested cards. |
+| `/onboarding` | (deleted) | none | **Merged 2026-12-22** into Tasks, whose suggested cards were the same chains; they show there with no account too. Start here on the front door, and Mission's Get oriented, open Tasks. |
 | `/ops` | Operations and monitoring | Dev > Ops (the website's row) | One-sided for now; its desktop twin is the Servers page's Yours part (health, actions, the console). |
 | `/download` | Download the desktop app | Play (the website's Play opens it) | One-sided by nature: the desktop app is what it downloads; its twin is Settings > Updates. |
 | `/hi` | The printed card's QR address | none | One-sided by nature: a card's address, never in a menu. |
@@ -711,7 +715,7 @@ the website's Chat opens it for such a visitor, and its channels are steps like 
 | The world (Play) | Play | No game runs in a browser: the website's Play opens `/download`. |
 | Characters (the picker) | Play > Characters | Desktop only by nature. |
 | Worlds *(new)* | Play > Worlds | Desktop only by nature: a browser holds no saves. |
-| Quests | Play > Quests | No game in a browser (the website's `/quests` goes to `/onboarding`). |
+| Quests | Play > Quests | No game in a browser (the website's `/quests` goes to `/tasks`). |
 | Studio | Chat > Studio | One-sided (operator, 2026-08-17): broadcasting is the desktop's; the website watches (Watch). |
 | Dev > Testing, Performance, Dev, Planet Tuner, Journal | the Dev row | One-sided by nature (they work on the running game); the website's Dev page lists them as the desktop's. |
 | Server Settings > USER and MOD | Settings > Server settings | **A gap:** the website's `/server-settings` holds the ADMIN part only. Its USER and MOD parts belong on the same website page, for a member and a moderator. |

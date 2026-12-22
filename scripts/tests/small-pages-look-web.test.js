@@ -1,0 +1,110 @@
+// The website's small pages look like the app's (2026-12-22, docs/design/web-native-parity.md, rung 4): the
+// add, join and hi pages someone new lands on, Privacy, and the page for an address that is not here. And a
+// document is drawn one way everywhere, by /shared/document.css, after the app's widgets/markdown.rs.
+//
+// Run: node --test scripts/tests/small-pages-look-web.test.js
+//
+// What it proves:
+//  1. Each page is on the shared widgets, with nothing bold and every link and button hinted.
+//  2. A document's look is document.css's alone: the Library, Files and Privacy load it and none has its own.
+//  3. /accord opens the Library at the Humanity Accord, and /accord#human-needs at that document.
+//  4. On the smallest common phone the way in shows without scrolling, clear of the notice at the bottom:
+//     Add's and hi's button, and Join's website chat.
+//  5. On the screen Privacy's own section reads as the document under it: the same sizes and colours.
+//
+// 3 to 5 run the pages in a headless browser and skip, saying so, where there is none. CI has one.
+// HOS_WEB_DIR points 1 and 2 at another copy of web/ (used to see them red).
+
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert');
+const fs = require('fs');
+const path = require('path');
+
+const ROOT = path.join(__dirname, '..', '..');
+const WEB = process.env.HOS_WEB_DIR || path.join(ROOT, 'web');
+const PW = require(path.join(ROOT, 'scripts', 'phone-web.js'));
+const read = (...p) => fs.readFileSync(path.join(WEB, ...p), 'utf8').replace(/\r\n/g, '\n');
+
+// Seen red 2026-12-22 on the website before it (HOS_WEB_DIR): "add: nothing bold".
+test('each small page is on the shared widgets, with nothing bold', () => {
+  for (const p of ['add', 'join', 'hi', 'privacy', '404']) {
+    const html = read('pages', p + '.html').replace(/<!--[\s\S]*?-->/g, '');
+    assert.doesNotMatch(html, /font-weight:\s*(500|600|700|800|900|bold)|<strong|<b[ >]/, p + ': nothing bold');
+    assert.match(html, /<main [^>]*id="page-app"/, p + ': the page part');
+    for (const m of html.matchAll(/<(a|button|input)\b[^>]*>/g)) assert.match(m[0], /data-i18n-tip=/, p + ' hints: ' + m[0].slice(0, 90));
+    for (const m of html.matchAll(/<(button|input)\b[^>]*>/g)) assert.match(m[0], /class="hos-(button|text)\b/, p + ': ' + m[0].slice(0, 90));
+  }
+});
+
+// Seen red 2026-12-22 on the website before it (HOS_WEB_DIR): "no such file ... document.css".
+test("a document's look is document.css's alone", () => {
+  assert.match(read('shared', 'document.css'), /\.md-viewer \{[^}]*font-size:var\(--text-sm\)/, "a document's text: the small size");
+  for (const p of ['library', 'files', 'privacy']) assert.ok(read('pages', p + '.html').includes('href="/shared/document.css"'), p + ' loads it');
+  for (const dir of ['pages', 'shared']) {
+    for (const f of fs.readdirSync(path.join(WEB, dir)).filter((n) => /\.(html|css)$/.test(n) && n !== 'document.css')) {
+      assert.doesNotMatch(read(dir, f), /\.md-viewer (h[1-6]|p|li|a|code|pre|strong|blockquote|table)\b[^{]*\{[^}]*(font-size|color|background)/, f + ' draws a document its own way');
+    }
+  }
+});
+
+let server = null, browser = null, last = null;
+const Browser = require(path.join(ROOT, 'scripts', 'browser-webrtc.js')).findBrowser();
+const skip = Browser ? false : 'no browser found here';
+test.after(async () => { if (browser) await browser.close(); if (server) server.close(); });
+
+/** `url` in a window `width` x `height`, once `ready` is there. Returns run(fn, arg) in the page. */
+async function open(url, width, height, ready) {
+  if (!server) server = await PW.serve();
+  if (!browser) browser = await PW.openBrowser();
+  if (last) await browser.cdp('Target.closeTarget', { targetId: last });
+  const { targetId } = await browser.cdp('Target.createTarget', { url: 'about:blank' });
+  last = targetId;
+  const { sessionId } = await browser.cdp('Target.attachToTarget', { targetId, flatten: true });
+  await browser.cdp('Page.enable', {}, sessionId);
+  const own = { '/api/server-operator': JSON.parse(fs.readFileSync(path.join(ROOT, 'scripts', 'lib', 'phone-api', 'server-operator-filled.json'), 'utf8')) };
+  const source = `(() => { const real = window.fetch, own = ${JSON.stringify(own)}; window.fetch = (u, i) => { const p = new URL(u, location.href).pathname; return own[p] ? Promise.resolve(new Response(JSON.stringify(own[p]), { status: 200, headers: { 'content-type': 'application/json' } })) : real(u, i); }; })()`;
+  await browser.cdp('Page.addScriptToEvaluateOnNewDocument', { source }, sessionId);
+  if (width < 768) await PW.emulate(browser.cdp, sessionId, width, height);
+  else await browser.cdp('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false }, sessionId);
+  await browser.cdp('Page.navigate', { url: `http://127.0.0.1:${server.address().port}${url}` }, sessionId);
+  // The page may still be the address that hands over (accord), so asked again until it is the one meant.
+  for (let i = 0; ; i++) {
+    try { if (await PW.run(browser.cdp, sessionId, (sel) => !!document.querySelector(sel), ready)) break; } catch (e) { if (i > 100) throw e; }
+    if (i > 100) throw new Error(url + ': never came: ' + ready);
+    await new Promise((r) => setTimeout(r, 100));
+  }
+  return (fn, arg) => PW.run(browser.cdp, sessionId, fn, arg);
+}
+
+test("the Accord's address opens the Library at the Accord, or at the document it names", { skip }, async () => {
+  for (const [from, to, title] of [['/accord', '#humanity-accord', 'The Humanity Accord'], ['/accord#human-needs', '#human-needs', 'Human Needs']]) {
+    const at = await (await open(from, 1280, 900, '.md-viewer h1'))(() => ({ path: location.pathname, hash: location.hash, title: document.querySelector('.md-viewer h1').textContent, shelf: document.querySelector('.lib-doc.active').textContent.trim() }));
+    assert.deepEqual([at.path, at.hash], ['/library', to], from);
+    assert.ok(at.title.includes(title) && at.shelf.length, from + ' shows ' + at.title);
+  }
+});
+
+test('the way in shows without scrolling on the smallest common phone', { skip }, async () => {
+  for (const [url, button] of [['/add#2gbQypG7iyWWdpwEJyFu7e', '#add-app'], ['/hi', '#page-app .hos-button.primary'], ['/join?name=San%20Isidro', '#join-web-chat']]) {
+    const d = await (await open(url, 375, 667, button))(async (sel) => {
+      await document.fonts.ready; await new Promise((r) => setTimeout(r, 600));
+      const r = document.querySelector(sel).getBoundingClientRect(), hit = document.elementFromPoint(r.left + r.width / 2, r.bottom - 4);
+      return { bottom: Math.round(r.bottom), tall: Math.round(r.height), hit: !!hit && !!hit.closest(sel), wide: document.documentElement.scrollWidth };
+    }, button);
+    assert.ok(d.hit && d.bottom < 667 && d.tall >= 44 && d.wide <= 375, url + ': ' + JSON.stringify(d));
+  }
+});
+
+test("Privacy's own section reads as the document under it", { skip }, async () => {
+  const p = await (await open('/privacy', 1280, 900, '#privacy-text h2'))(async () => {
+    for (let i = 0; i < 50 && !document.querySelector('.pp-op-fields'); i++) await new Promise((r) => setTimeout(r, 100));
+    const look = (s) => { const c = getComputedStyle(document.querySelector(s)); return [c.fontSize, c.color, c.fontWeight]; };
+    const card = document.querySelector('#server-operator').getBoundingClientRect(), li = document.querySelector('#server-operator li').getBoundingClientRect();
+    return { own: ['h2', 'h3', 'p'].map((t) => look('#server-operator ' + t)), doc: ['h2', 'h3', 'p'].map((t) => (document.querySelector('#privacy-text ' + t) ? look('#privacy-text ' + t) : null)), inset: Math.round(li.left - card.left) };
+  });
+  assert.deepEqual(p.own[0], p.doc[0], 'a section title');
+  if (p.doc[1]) assert.deepEqual(p.own[1], p.doc[1], 'a title under it');
+  assert.deepEqual(p.own[2], p.doc[2], 'the words');
+  assert.ok(p.inset > 14, 'the bullets stand inside the card: ' + p.inset);
+});

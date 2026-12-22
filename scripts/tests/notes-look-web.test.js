@@ -242,8 +242,7 @@ test("the website's own parts wear the shared widgets, and the page has no bold,
     assert.ok(classes(tag(id)).includes('hos-text'), id + ' is the shared text box');
   }
   assert.match(rule(CSS, '#log-entry-title-input') || '', /font-size:\s*var\(--text-xl\)/, 'the log\'s title box at the heading size too');
-  assert.match(rule(CSS, '.side-select') || '', /border:\s*1px solid var\(--text-muted\)/, 'the order of the list is a list box with egui\'s outline');
-  assert.ok(classes(tag('sort-select')).includes('side-select'));
+  assert.ok(classes(tag('sort-select')).includes('hos-select'));
   assert.match(tag('log-heading'), /^<h1\b[^>]*class="side-title"/, 'the log\'s title as the notes\' title');
 
   // No bold (egui has no bold face), no colour written in the page, no style in its markup.
