@@ -9904,7 +9904,7 @@ window.HOS_I18N_EN = {
       "ai_behavior": "Behaviour",
       "ai_behavior_hint": "What it does in the game when left to itself.",
       "antidote": "Treatment",
-      "antidote_hint": "What treats it.",
+      "antidote_hint": "What treats it. Most of it only a hospital can give: call your local emergency number or poison centre first.",
       "applicable_to": "Goes on",
       "applicable_to_hint": "The things it can be put on.",
       "area_per_plant_m2": "Room per plant",

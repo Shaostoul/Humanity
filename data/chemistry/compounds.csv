@@ -4,7 +4,7 @@ carbon_dioxide,CO2,Carbon Dioxide,gas,44.01,1.977,194.65,,1.45g/L,3.9,false,fals
 carbon_monoxide,CO,Carbon Monoxide,gas,28.01,1.25,68.15,81.65,0.027g/L,,false,false,true,2000,gas,Odorless toxic gas; binds hemoglobin 200x stronger than oxygen
 iron_oxide,Fe2O3,Iron(III) Oxide (Rust),oxide,159.69,5.24,1839,,insoluble,,false,false,false,0,solid,Common rust; red pigment; iron ore (hematite)
 alumina,Al2O3,Aluminum Oxide (Alumina),oxide,101.96,3.95,2345,3250,insoluble,,false,false,false,0,solid,Extremely hard ceramic; used in abrasives and refractories; sapphire/ruby base
-silica,SiO2,Silicon Dioxide (Silica),oxide,60.08,2.65,1986,2503,insoluble,,false,false,false,0,solid,Main component of sand and glass; most abundant mineral in earths crust
+silica,SiO2,Silicon Dioxide (Silica),oxide,60.08,2.65,1986,2503,insoluble,,false,false,false,0,solid,Main component of sand and glass; quartz is its common form and one of the most common minerals in the earths crust along with the feldspars
 titanium_dioxide,TiO2,Titanium Dioxide,oxide,79.87,4.23,2116,3245,insoluble,,false,false,false,0,solid,Brilliant white pigment; used in paint and sunscreen; photocatalyst
 calcium_oxide,CaO,Calcium Oxide (Quicklime),oxide,56.08,3.34,2886,3123,reacts,,false,false,false,0,solid,Caustic powder; reacts exothermically with water; used in cement
 sulfur_dioxide,SO2,Sulfur Dioxide,oxide,64.07,2.62,200.75,263.05,94g/L,1.5,false,false,true,6000,gas,Pungent toxic gas; volcanic emission; used as preservative; causes acid rain
@@ -22,7 +22,7 @@ carbonic_acid,H2CO3,Carbonic Acid,acid,62.03,1.0,,,only in solution,3.6,false,fa
 hydrofluoric_acid,HF,Hydrofluoric Acid,acid,20.01,1.15,189.65,292.65,miscible,1.0,false,false,true,25,liquid,Extremely dangerous acid; dissolves glass; causes deep tissue burns
 sodium_hydroxide,NaOH,Sodium Hydroxide (Lye),hydroxide,40.0,2.13,596,1661,1110g/L,14.0,false,false,true,2000,solid,Strong base; used in soap-making and drain cleaning; caustic
 potassium_hydroxide,KOH,Potassium Hydroxide,hydroxide,56.11,2.044,633,1600,1210g/L,14.0,false,false,true,365,solid,Strong base; used in biodiesel and alkaline batteries
-calcium_hydroxide,Ca(OH)2,Calcium Hydroxide (Slaked Lime),hydroxide,74.09,2.211,853,,1.5g/L,12.4,false,false,false,7340,solid,Mild base used in mortar and water treatment
+calcium_hydroxide,Ca(OH)2,Calcium Hydroxide (Slaked Lime),hydroxide,74.09,2.211,853,,1.5g/L,12.4,false,false,false,7340,solid,Strong base used in mortar and water treatment; it burns skin and eyes so wear gloves and goggles and rinse a splash at once with plenty of water
 ammonia,NH3,Ammonia,hydroxide,17.03,0.73,195.42,239.81,899g/L,11.6,true,false,true,350,gas,Pungent gas; major fertilizer feedstock; refrigerant; toxic at high concentrations
 sodium_chloride,NaCl,Sodium Chloride (Table Salt),salt,58.44,2.165,1074,1686,360g/L,7.0,false,false,false,3000,solid,Essential mineral; food preservation; de-icing; most common salt
 potassium_chloride,KCl,Potassium Chloride,salt,74.55,1.984,1043,1693,340g/L,7.0,false,false,false,2500,solid,Fertilizer; salt substitute; used in lethal injection protocols
@@ -39,7 +39,7 @@ methane,CH4,Methane,hydrocarbon,16.04,0.657,90.69,111.66,0.022g/L,,true,true,fal
 ethane,C2H6,Ethane,hydrocarbon,30.07,1.356,90.37,184.55,0.057g/L,,true,true,false,0,gas,Second simplest alkane; petrochemical feedstock; found in natural gas
 propane,C3H8,Propane,hydrocarbon,44.10,1.83,85.46,231.04,0.039g/L,,true,true,false,0,gas,Common fuel for heating and grills; LPG component; easily liquefied
 butane,C4H10,Butane,hydrocarbon,58.12,2.48,134.85,272.66,0.061g/L,,true,true,false,0,gas,Lighter fuel; LPG component; aerosol propellant
-octane,C8H18,Octane,hydrocarbon,114.23,0.703,216.38,398.83,insoluble,,true,true,false,0,liquid,Gasoline reference compound; defines octane rating scale
+octane,C8H18,Octane,hydrocarbon,114.23,0.703,216.38,398.83,insoluble,,true,true,false,0,liquid,Part of gasoline; the octane rating is set by a branched form called isooctane which counts as 100 while heptane counts as 0
 benzene,C6H6,Benzene,hydrocarbon,78.11,0.879,278.68,353.23,1.79g/L,,true,false,true,930,liquid,Simplest aromatic hydrocarbon; carcinogenic; important chemical feedstock
 toluene,C7H8,Toluene,hydrocarbon,92.14,0.867,178.18,383.78,0.52g/L,,true,false,true,636,liquid,Aromatic solvent; paint thinner; precursor to TNT
 ethylene,C2H4,Ethylene,hydrocarbon,28.05,1.178,104.0,169.42,0.131g/L,,true,true,false,0,gas,Most-produced organic compound; fruit ripening hormone; plastic feedstock
@@ -67,7 +67,7 @@ ozone,O3,Ozone,gas,48.00,2.14,80.7,161.3,0.57g/L,,false,false,true,0,gas,Powerfu
 radon_gas,Rn,Radon,gas,222.0,9.73,202,211.3,0.23g/L,,false,false,true,0,gas,Radioactive noble gas; leading cause of lung cancer after smoking
 chlorine_gas,Cl2,Chlorine,gas,70.90,3.214,171.6,239.11,7.3g/L,,false,false,true,137,gas,Greenish-yellow toxic gas; water purification; WWI chemical weapon
 fluorine_gas,F2,Fluorine,gas,38.00,1.696,53.53,85.03,reacts,,false,false,true,0,gas,Most reactive element; pale yellow toxic gas; attacks nearly all materials
-tnt,C6H2(NO2)3CH3,Trinitrotoluene (TNT),explosive,227.13,1.654,354,,insoluble,,false,true,true,795,solid,Standard military explosive; stable and safe to handle; reference for blast yield
+tnt,C6H2(NO2)3CH3,Trinitrotoluene (TNT),explosive,227.13,1.654,354,,insoluble,,false,true,true,795,solid,Standard military explosive; hard to set off by a knock but never handle it: it can still explode and it is poisonous through the skin and harms the liver and blood; reference for blast yield
 nitroglycerin,C3H5N3O9,Nitroglycerin,explosive,227.09,1.6,286,323,1.8g/L,,false,true,true,105,liquid,Powerful but shock-sensitive explosive; vasodilator in medicine; dynamite component
 ammonium_nitrate,NH4NO3,Ammonium Nitrate,explosive,80.04,1.725,443,,1900g/L,,false,true,false,2217,solid,Fertilizer and explosive; detonates when heated under confinement
 rdx,C3H6N6O6,RDX (Cyclotrimethylenetrinitramine),explosive,222.12,1.82,477,,insoluble,,false,true,true,100,solid,Military explosive; main component of C-4 plastic explosive
@@ -96,7 +96,7 @@ penicillamine,C5H11NO2S,Penicillamine,medicine,149.21,1.16,475,,soluble,,false,f
 polyethylene,(C2H4)n,Polyethylene (PE),polymer,,,383,,,,false,false,false,0,solid,Most common plastic; bags and bottles; low and high density forms
 polypropylene,(C3H6)n,Polypropylene (PP),polymer,,,443,,,,false,false,false,0,solid,Rigid plastic for containers and automotive parts; recyclable
 pvc,(C2H3Cl)n,Polyvinyl Chloride (PVC),polymer,,,373,,,,false,false,false,0,solid,Rigid or flexible plastic for pipes and insulation; releases HCl when burned
-nylon_66,(C12H22N2O2)n,Nylon 6-6,polymer,,,538,,,,false,false,false,0,solid,Strong synthetic fiber; gears and bearings; first commercial synthetic polymer
+nylon_66,(C12H22N2O2)n,Nylon 6-6,polymer,,,538,,,,false,false,false,0,solid,Strong synthetic fiber; gears and bearings; the first fully synthetic fiber to sell widely
 aramid,(C14H10N2O2)n,Para-Aramid (Poly-p-phenylene terephthalamide),polymer,,,773,,,,false,false,false,0,solid,Ultra-strong aramid fiber; body armor and tire reinforcement; 5x stronger than steel
 teflon,(C2F4)n,Teflon (PTFE),polymer,,,600,,,,false,false,false,0,solid,Non-stick coating; extremely low friction; chemically inert; heat resistant
 silicone,(SiO(CH3)2)n,Silicone (Polydimethylsiloxane),polymer,,,230,,,,false,false,false,0,liquid,Flexible polymer; sealants and implants; heat resistant; water repellent
@@ -130,7 +130,7 @@ calcium_fluoride,CaF2,Calcium Fluoride (Fluorspar),mineral,78.07,3.18,1691,2806,
 lithium_carbonate,Li2CO3,Lithium Carbonate,salt,73.89,2.11,996,1583,13g/L,11.0,false,false,true,531,solid,Psychiatric medication for bipolar disorder; ceramic glaze; battery material
 magnesium_hydroxide,Mg(OH)2,Magnesium Hydroxide (Milk of Magnesia),hydroxide,58.32,2.345,623,,0.009g/L,10.5,false,false,false,8500,solid,Antacid and laxative; flame retardant; water treatment
 aluminum_chloride,AlCl3,Aluminum Chloride,salt,133.34,2.48,465,453,soluble,,false,false,true,3450,solid,Catalyst in chemical reactions; antiperspirant active ingredient
-tungsten_hexafluoride,WF6,Tungsten Hexafluoride,salt,297.83,12.4,275.15,290.35,reacts,,false,false,true,0,gas,Densest known gas; used in semiconductor manufacturing; highly toxic
+tungsten_hexafluoride,WF6,Tungsten Hexafluoride,salt,297.83,12.4,275.15,290.35,reacts,,false,false,true,0,gas,One of the heaviest gases known; turns liquid below about 17 C (63 F); used in semiconductor manufacturing; highly toxic and makes hydrofluoric acid with water
 melatonin,C13H16N2O2,Melatonin,medicine,232.28,1.175,390,,slightly,,false,false,false,0,solid,Sleep-regulating hormone; produced by pineal gland; dietary supplement
 acetaminophen,C8H9NO2,Acetaminophen (Paracetamol),medicine,151.16,1.293,442,,14g/L,,false,false,false,1944,solid,Common pain reliever and fever reducer; active ingredient in Tylenol; hepatotoxic in overdose
 lidocaine,C14H22N2O,Lidocaine,medicine,234.34,1.026,341,,4.1g/L,,false,false,false,292,solid,Local anesthetic and antiarrhythmic; numbing agent for dental and minor surgery
@@ -156,7 +156,7 @@ stearic_acid,C18H36O2,Stearic Acid,organic,284.48,0.941,342.75,634,,insoluble,tr
 lactic_acid,C3H6O3,Lactic Acid,organic,90.08,1.209,290,,miscible,2.4,false,false,false,3730,liquid,Produced by muscles during exercise; food preservative; biodegradable plastic
 tartaric_acid,C4H6O6,Tartaric Acid,organic,150.09,1.79,444,,1390g/L,2.2,false,false,false,4360,solid,Found in grapes; cream of tartar in baking; wine stabilizer
 salicylic_acid,C7H6O3,Salicylic Acid,organic,138.12,1.44,432,,2.0g/L,2.4,false,false,false,891,solid,Acne treatment; wart removal; precursor to aspirin; found in willow bark
-trichloroethylene,C2HCl3,Trichloroethylene (TCE),organic,131.39,1.46,200,360,1.1g/L,,false,false,true,420,liquid,Industrial degreaser; dry cleaning solvent; probable carcinogen
+trichloroethylene,C2HCl3,Trichloroethylene (TCE),organic,131.39,1.46,200,360,1.1g/L,,false,false,true,420,liquid,Industrial degreaser; spot remover in dry cleaning; known to cause kidney cancer in people
 ethylene_glycol,C2H6O2,Ethylene Glycol,organic,62.07,1.113,260.15,470.45,miscible,,true,false,true,786,liquid,Automotive antifreeze; toxic sweet liquid; polyester precursor
 propylene_glycol,C3H8O2,Propylene Glycol,organic,76.09,1.036,213.15,461.15,miscible,,true,false,false,0,liquid,Food-safe antifreeze; fog machine fluid; pharmaceutical solvent; moisturizer
 toluene_diisocyanate,C9H6N2O2,Toluene Diisocyanate (TDI),organic,174.16,1.22,284,524,reacts,,true,false,true,10,liquid,Polyurethane foam precursor; highly toxic respiratory sensitizer

@@ -343,7 +343,7 @@
             purity: 1.0,
             half_life_days: 15.0,
             max_g_per_m2: Some(97.6),
-            cap_note: Some("Iowa State and Wisconsin Extension: no more than 20 pounds of wood ash per 1,000 square feet a year"),
+            cap_note: Some("Iowa State and Wisconsin Extension: no more than 20 pounds of wood ash per 1,000 square feet (97 g a square metre) a year"),
             k2o_g_per_g: 0.03,
         ),
     ],
