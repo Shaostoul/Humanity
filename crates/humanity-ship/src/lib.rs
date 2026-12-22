@@ -116,6 +116,9 @@ pub mod ship_looks;
 /// data/ship/sunline.ron: the generated ship's own light, one shared day from each ring's axis
 /// (master plan 3.2 and 3.13; ship generator rung 3).
 pub mod sunline;
+/// How much of the far side's light reaches a spot of a ring's deck through its roofs, for the light
+/// in the shade there (ship generator rung 3f).
+pub mod ring_shade;
 /// The world ship's places: its homes' plots, its streets and spine, and the shared places of
 /// data/ship/shared_places.ron, on its generated ring's cells (the ship generator's goal 3).
 pub mod ring_plots;

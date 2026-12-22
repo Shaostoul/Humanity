@@ -87,6 +87,11 @@ struct CameraUniforms {
     // light's range, row 0 = its centre, w = 1 while it holds, row 1 = its half size. A fragment
     // outside it leaves the light loop out (80-fragment-shared.wgsl `frag_tail`).
     lamp_reach: array<vec4<f32>, 2>,
+    // THE LIGHT IN THE SHADE ON A RING'S DECK (ship generator rung 3f, 2026-12-22;
+    // renderer/ring_shade.rs): row 0 = the light from overhead, w = the deck's radius from the axis
+    // (0 outside every ring); row 1 = the light from the ground; row 2 xy = the ring's ends along
+    // the axis from ring_light's point. 80-fragment-shared.wgsl `ring_env`.
+    ring_shade: array<vec4<f32>, 3>,
 };
 
 struct ObjectUniforms {
@@ -173,7 +178,8 @@ struct EnvRegion {
 // columns, the tile (u0, v0, side, filter radius) in atlas uv, and (the light's
 // position or the direction toward it, the world texel per metre of depth or
 // negated and flat for an orthographic view), and (the light's shadow reach, 0 for
-// an orthographic view)). CPU twin and lockstep test:
+// an orthographic view; 1 with glass or film in it; the view that carries the near
+// sun view's shadows on + 1, or 0)). CPU twin and lockstep test:
 // local_shadows::pack_table, table_constants_match_the_shader.
 @group(0) @binding(8) var shadow_atlas: texture_depth_2d;
 @group(0) @binding(9) var shadow_atlas_samp: sampler_comparison;
@@ -808,7 +814,20 @@ fn near_sun_visibility(p: vec3<f32>, ndl: f32, n: vec3<f32>) -> f32 {
     if (nv == 0u) {
         return 1.0;
     }
-    let lit = shadow_atlas_view(nv - 1u, p, n, ndl);
+    // On a ring's deck the WIDE VIEW carries the shadows on (2026-12-22, local_shadows.rs): each
+    // point takes from it what the near view has faded by there. Read first, so the tint left is
+    // the near view's.
+    let near = u32(shadow_table[0].y + 0.5) + (nv - 1u) * SHADOW_VIEW_ROWS;
+    let wide = u32(shadow_table[near + 6u].z + 0.5);
+    var gone = 0.0;
+    if (wide > 0u) {
+        let at = shadow_table[near].xy * p.x + shadow_table[near + 1u].xy * p.y + shadow_table[near + 2u].xy * p.z + shadow_table[near + 3u].xy;
+        gone = smoothstep(0.87, 0.99, max(abs(at.x), abs(at.y)));
+        if (gone > 0.0) {
+            gone = gone * (1.0 - shadow_atlas_view(wide - 1u, p, n, ndl));
+        }
+    }
+    let lit = max(shadow_atlas_view(nv - 1u, p, n, ndl) - gone, 0.0);
     return mix(1.0 - shadow_u.params.y, 1.0, lit);
 }
 

@@ -2061,6 +2061,14 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
         gpu!(state).renderer.local_shadows.cull_off = t == "0";
         log::info!("Showcase: shadow_cull -> {}", !gpu!(state).renderer.local_shadows.cull_off);
     }
+    // {"ring_env":"0"}: the shade on a ring's deck has the old fixed floor and the sunline's shadows end
+    // 16 m away, as before 2026-12-22 (renderer/ring_shade.rs, the red twin); "flat" gives the light one
+    // figure for how open the deck is and draws no wide view, as Simplified does; "1" or "auto" is whole.
+    if let Some(t) = grab("ring_env") {
+        let r = &mut gpu!(state).renderer;
+        (r.ring_shade_off, r.ring_wide_off) = (t == "0", t == "flat");
+        log::info!("Showcase: ring_env -> {t}");
+    }
     if let Some(t) = grab("atlas_code") {
         gpu!(state).renderer.local_shadows.keep_code = t == "1";
         log::info!("Showcase: atlas_code -> {}", if gpu!(state).renderer.local_shadows.keep_code { "kept at Off" } else { "follows the level" });

@@ -91,6 +91,8 @@ pub mod hologram;
 /// the INTEGER lattice point, so neighbouring cells can never disagree about a shared corner).
 pub mod lattice_noise;
 pub mod light;
+/// The light in the shade on a ring's open deck (ship generator rung 3f).
+pub mod ring_shade;
 pub mod line;
 pub mod material_bind_groups;
 pub mod materials;
@@ -848,6 +850,15 @@ pub struct Renderer {
     /// ring_light`): set each frame by engine/frame_sky_light.rs from `zone_view::ring_light`, all
     /// zeros outside a ring of the world ship; stamped by `lit_uniform` into every pass it fills.
     pub ring_light: [[f32; 4]; 2],
+    /// The light in the shade on that ring's deck (renderer/ring_shade.rs, rung 3f), set beside
+    /// `ring_light`; None outside a ring.
+    pub ring_shade: Option<ring_shade::RingShade>,
+    /// Showcase pin `ring_env` "0": the deck's shade on the old fixed floor, and the sunline's shadows
+    /// ending 16 m away, as before 2026-12-22 (the red twin).
+    pub ring_shade_off: bool,
+    /// Showcase pin `ring_env` "flat": that light with one figure for how open the deck is and no wide
+    /// view, as Room light shadows' Simplified draws it.
+    pub ring_wide_off: bool,
     /// The box round every scene light's range (`light::reach_rows`, `CameraUniforms::lamp_reach`):
     /// worked out with each upload of the lights, stamped wherever their count is.
     lamp_reach: [[f32; 4]; 2],
@@ -1344,6 +1355,7 @@ impl Renderer {
                 taa_hash: [0.0; 4],
                 ring_light: [[0.0; 4]; 2],
                 lamp_reach: [[0.0; 4]; 2],
+                ring_shade: [[0.0; 4]; 3],
             }),
             usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST,
         });
@@ -2092,6 +2104,9 @@ impl Renderer {
             sea_crest_m: humanity_terrain::ocean_waves::MAX_WAVE_HEIGHT_M,
             ocean_event_rows: [[0.0; 4]; 14],
             ring_light: [[0.0; 4]; 2],
+            ring_shade: None,
+            ring_shade_off: false,
+            ring_wide_off: false,
             lamp_reach: [[0.0; 4]; 2],
             underwater_ext: 0.0,
             water_caster_mats: Vec::new(),
@@ -2639,8 +2654,14 @@ impl Renderer {
         u.fill_direction = [fd[0], fd[1], fd[2], fi];
         u.fill_color = [fc[0], fc[1], fc[2], 0.0];
         u.ring_light = self.ring_light;
+        u.ring_shade = self.ring_shade_now().map_or([[0.0; 4]; 3], |s| s.rows());
         u.lamp_reach = self.lamp_reach;
         u
+    }
+
+    /// The deck's shade this frame, None outside a ring or while the showcase pin holds it off.
+    fn ring_shade_now(&self) -> Option<ring_shade::RingShade> {
+        self.ring_shade.filter(|_| !self.ring_shade_off)
     }
 
     /// Scene illumination scalar for effects that carry no lighting of

@@ -17760,6 +17760,26 @@
         }
       ],
       "final_settle_s": 3
+    },
+    {
+      "id": "street-shade-noon",
+      "desc": "The neighbours' row along the ring from 14 m up over the home's garden at noon on the ship's clock, through a long lens: house fronts, garden walls and columns that face away from the light overhead.",
+      "expect": "Every shaded wall is clearly lit by the ground in front of it, 0.06 to 0.11 of the same surface in the light and warmer below than above, undersides of eaves lighter than the walls; the dark bronze beams and columns stay dark; no near-black house front.",
+      "regressions": [
+        "panics=0"
+      ],
+      "camera": {
+        "station": "home",
+        "pose": "36,14,17,1.5708,-0.06",
+        "time": 20.15
+      },
+      "showcase": {
+        "zone_view": "ship",
+        "zone_look": "materials",
+        "weather": "clear",
+        "fov": "18"
+      },
+      "settle_s": 25
     }
   ],
   "ladder": {
