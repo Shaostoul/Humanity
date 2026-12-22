@@ -27,21 +27,26 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
-### 2026-12-21, "A channel the desktop could not read says so, and loads by itself after the server's wait" (BUG-613)
+### 2026-12-22, "Real ore amounts, rung 1: materials are counted in grams" (BUG-NEW)
 
-What a person sees: when the desktop app cannot read a channel's messages, the top of the channel
-says so, with the server's own words and Try again; when the server asked this address to wait, it
-says for how many seconds and then loads by itself. Until now the channel stood empty.
-docs/design/chat-access.md was updated in the commit. To update: data/help/topics.json, if a topic
-about channels should say what the message means.
+What a person sees now: metal, plastic, rubber, glass and copper wire are weighed, not counted. The
+smelter gives 5 kg of Iron Beads instead of an ingot; a gold ring takes 21 g of gold; a pickup truck
+takes 2,000 kg of parts. Ingots, Rubber Sheet, Plastic Sheet and Copper Wire by the piece are gone
+(Iron Beads, Steel Beads and so on, Rubber Pellets, Plastic Pellets, Copper Wire by weight, and Glass
+Beads for lenses; a Glass Pane is still a pane). Amounts read "850 g", "3.5 kg", "2 t" on every page,
+and the trading post prices a material by the kilogram. 21 recipes that gave something else than their
+name are gone. The plan and its next rungs: `docs/design/ore-to-parts.md`.
 
-### 2026-12-21, "The desktop refreshes an open private group with two reads and waits when the server asks" (BUG-612)
+Docs it leaves out of date (what each recipe takes: `data/recipes.csv`):
 
-What a person sees: when a private group cannot be read, the desktop app keeps what it showed, and
-a group that could not be read when it was opened says "This group's messages could not be read
-just now. Trying again…". docs/design/p2p-groups.md was updated in the commit. To update:
-docs/design/desktop-network-client.md, if it should name `src/net/read_wait.rs` (the server's
-`Retry-After` on group reads) beside the other waits.
+- `docs/user/skills/heating_a_home_safely.md` (heater, heat pump and wood stove recipes)
+- `docs/user/skills/knowing_which_way_is_north.md` (the compass)
+- `docs/user/skills/making_a_tool.md` (hammer, screwdrivers, axe, crowbar, file; the ingot's description)
+- `docs/user/skills/nails_screws_and_bolts.md` (nails, screws and bolts from metal by weight)
+- `docs/user/skills/pottery_and_firing.md` (porcelain and the ceramic composite give ceramic plates;
+  `craft_floor_tile` is gone)
+- any other guide in `docs/user/` or `data/help/` that names an ingot, a sheet or a wire as an item
+- `docs/FEATURES.md` and `docs/STATUS.md` (materials by weight; every recipe weighed by a check)
 
 ### 2026-12-18, the home and ship design docs: fold the overlaps (the operator's ask)
 
@@ -75,10 +80,11 @@ branch, landing after review). The rest is yours, ranked by how often it is read
 
 1. **`docs/PRIORITIES.md` TIER 0:** done 2026-12-19 (144 KB to about 6 KB, and the fenced arcs to a
    line each; the old text word for word in `docs/history/priorities-archive-2026-12.md`).
-2. **The agent docs local sessions read on every compile or release:** `docs/ai/builds.md`
-   (47 KB), `docs/ai/release.md` (41 KB) and `docs/ai/orchestrator.md` (33 KB). Cut repetition
-   and move incident stories to `docs/history/gotcha-incidents.md`, keeping every command, path,
-   number and rule. Start after the CLAUDE.md trim lands, since it may move text into them.
+2. **The agent docs local sessions read on every compile or release:** done 2026-12-22 for
+   `docs/ai/builds.md` and `docs/ai/orchestrator.md` (the stories and measurements word for word at
+   the end of `docs/history/gotcha-incidents.md`). Left: `docs/ai/release.md` (41 KB), the same way:
+   cut repetition and move incident stories to that file, keeping every command, path, number and
+   rule.
 3. **Superseded design docs:** done 2026-12-19 for the twelve `docs/design/README.md` listed as
    superseded (each successor ends with "Earlier documents this replaces" and the commit). Then 29 more
    outside docs/design (docs/game, network, native, contributor, reference), the same way. Left
@@ -97,6 +103,12 @@ branch, landing after review). The rest is yours, ranked by how often it is read
    (95 KB), `platforms.md` (129 KB), `typography.md` (125 KB), `quest-chains.md` (124 KB) and
    `navigation-redesign.md` (108 KB; check what the four corners work has overtaken). Check
    whether each pair overlaps enough to merge.
+   - `character-animation.md`: done 2026-12-22 (179 KB to 82 KB; the build log, the measurements
+     and the questions as asked are in `docs/history/2026-11-character-animation.md`).
+   - `music.md` and `music-page.md`: done 2026-12-22 (157 KB to 105 KB and 98 KB to 63 KB; their
+     records are `docs/history/2026-11-music.md` and `docs/history/2026-11-music-page.md`). Not
+     merged: one is the engine and the other the page, they overlap only in cross-references, and
+     code cites the same section numbers in each.
 
 Leave alone: `docs/BUGS.md` (1.3 MB), `docs/FEATURES.md` (826 KB) and `docs/ai/code-map.md`
 (453 KB, generated) are only ever searched, so their size costs nothing until a line is read; the
