@@ -10402,12 +10402,14 @@ he noticed the "2+ hour task".
 - **Held by**: `scripts/tests/reading-comfort-web.test.js`, two tests, each seen red on the old rule and pages. In a browser, on the Rules page (before, then after): the page's own 1.6 became 1.5, now 1.7; a person's 2.5 became 1.5, now stays 2.5; a person's 1.0 became 1.5, now 1.7.
 - **Beside it, not changed**: a person's own line spacing reaches only text with no number of its own. About 130 places on the site set one (mostly 1.5 to 1.65), so at a choice of 2.5 the Rules page's sentences stay at 1.65 unless Reading Comfort is on.
 
-## BUG-624: keys and recovery words meant to be in fixed-width letters are not (OPEN, found 2026-12-22)
+## BUG-624: keys and recovery words meant to be in fixed-width letters were not (FIXED 2026-12-22, found 2026-12-22)
 
 - **Found**: by the same pass. Read in the code, not seen on a screen.
-- **Where**: on the website, the public key in Settings (`web/pages/settings.html`, about line 1414) and your own fingerprint (`web/shared/own-fingerprint.js`, line 43) use `--font-mono`, which no stylesheet defines. On the desktop, the title screen's restore box (`src/gui/pages/title.rs`, about line 810) and the restored-key line (`src/gui/pages/settings.rs`, about line 1164).
+- **Where**: on the website, the public key in Settings (`web/pages/settings.html`, about line 1414) and your own fingerprint (`web/shared/own-fingerprint.js`, line 43) used `--font-mono`, which no stylesheet defined. On the desktop, the title screen's restore box (`src/gui/pages/title.rs`, about line 810) and the restored-key line (`src/gui/pages/settings.rs`, about line 1164).
 - **Why it matters**: these are read letter by letter and compared, where l, I and 1 must look different.
-- **Fix (planned)**: one token for the fixed-width face in `data/gui/theme.ron`, generated into `theme.css` and used in all four places, and a check that every `var(--...)` the website uses is defined.
+- **Fix**: `theme.css` has `--font-mono` (the computer's own fixed-width face, nothing downloaded; written by `scripts/gen-theme-css.js` beside the line height, since the app's face is Hack, chosen where its fonts load, and no number in `theme.ron` drives either). The website's two places draw in it as they already asked to. The app's restore box on the title screen and the line that names the restored key are fixed-width too, as Settings' own box was.
+- **What the check found beside them**: two more names nothing defined, now names the theme has: the words in the 3D viewer's part list and on a voice room's buttons, and a chat window's ground, which stayed dark in the light theme.
+- **Held by**: `scripts/tests/style-names-web.test.js` (every `var(--name)` the website uses is one something defines), seen red on the site as it was, naming three.
 
 ## BUG-625: the Scratch Pad said "Anyone can read this, even without signing up." (FIXED 2026-12-22, found 2026-12-22)
 

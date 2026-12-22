@@ -205,6 +205,7 @@
   --text-3xl: 2.0285rem;
   --font-size-base: 1.0311rem;
   --line-height: 1.6;
+  --font-mono: ui-monospace, Consolas, Menlo, 'DejaVu Sans Mono', 'Liberation Mono', monospace;
 
   /* Icons */
   --icon-size: 32px;

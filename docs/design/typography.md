@@ -121,11 +121,6 @@ they are used here as the top of the control. Avoid all capitals for running tex
   phrase is typed back do.
 - **Letter spacing on the keys and the recovery phrase.** The phrase had it from 2026-09-07 until the
   numbered, covered grid replaced the line on 2026-10-16; the keys never did.
-- **Strings not yet in monospace (rule 4).** In the app: the box on the title screen where the recovery
-  phrase is typed (the numbered copy of the words under it is monospace), and the line that names the key
-  just restored. On the website: the public key in Settings and your own fingerprint
-  (`web/shared/own-fingerprint.js`) ask for a `--font-mono` that no stylesheet defines, so they are drawn
-  in the page's face.
 - **Bold in the app.** egui's `strong()` changes a word's colour, not its weight, so emphasis in the app
   is colour alone, which a person who sees colours differently may miss. It needs a second family and one
   helper every page uses. The static Bold was downloaded and left out on 2026-09-07 (432 KB nobody could
