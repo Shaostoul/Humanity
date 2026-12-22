@@ -1027,15 +1027,18 @@ later studies found no clear effect.
 
 ### 12.7 What the player sees, and where
 
-On **Colony**, never a new page (corrected 2026-12-22: this said Ship status, which was folded into Your
-home on 2026-12-18). The page's lane draws it; this module publishes one
-struct, `ShipAirStatus`, for the ring the player lives on:
+On **Colony**, with the mothership chosen, never a new page (corrected 2026-12-22: this said Ship status,
+which was folded into Your home on 2026-12-18). The page's lane draws it; this module publishes one
+struct, `ShipAirStatus` (DataStore `ship_air_status`, none until the first reading), for the ring the
+player lives on, every word a key in `data/i18n/en.json` (`ship_air::words` in the code):
 
-- CO2 now, with the day's low and high; oxygen; humidity; methane;
-- one word for the state (good, watch, act) and the reason;
-- who takes in and who gives back, kg a day: plants, soil, people, animals, machines;
+- which ring, counted from 1 at the bow;
+- CO2 now, with the last whole day's low and high; oxygen; humidity; methane;
+- one word for the state (good, watch, act) and the reason in one sentence: what has failed, else which
+  line is passed. The lines are `lines` in `data/ship/air.ron`;
+- who takes in and who gives back, kg over the last whole day: plants, soil, people, animals, machines;
 - if something is failing, how long until the next line is crossed, worked out by running the same
-  balance ahead.
+  balance up to 60 days ahead.
 
 ### 12.8 Cost and network
 
@@ -1043,10 +1046,14 @@ struct, `ShipAirStatus`, for the ring the player lives on:
   sums. No garden, plant or animal is stepped. Measured 2026-12-22 in the unoptimised test build:
   3.4 microseconds a ring, once every three game minutes and not every frame. A month away is caught
   up in quarter-hour steps, about 2,900 a ring, in 9.7 ms (`a_step_is_cheap`).
-- **Server worlds need one shared answer.** The relay already owns the shared clock
-  (`game_time_sync`). It will hold each ring's stocks and any failure under way, about 100 bytes a
-  ring, sent when a player joins and when a failure starts or ends. Between those, every game runs the
-  same sums on the same clock and agrees. Nothing is sent every tick.
+- **Server worlds need one shared answer, and get it from the shared clock alone** (settled 2026-12-22;
+  the first plan had the relay hold each ring's stocks). The relay already owns that clock
+  (`game_time_sync`). Every game steps the air on the day's own quarter hours, never on the moment its
+  frame falls, and starts it settled a month before it is first asked for, so whoever joins when reads
+  the same figures (`two_players_on_one_clock_agree`). Nothing is sent.
+- **Rung e must send the failures.** A lamp or a herd lost is the one thing a game cannot work out from
+  the clock. The relay will hold each failure's start, what it took and when it was mended, and send
+  them when a player joins and when one changes.
 
 ### 12.9 What the code has to face at rung c
 
@@ -1067,8 +1074,9 @@ roof since 2026-12-19 (BUG-566). So:
 |---|---|---|
 | a, **built 2026-12-22** | The ring's air as a balance: `crates/humanity-systems/src/ship_air.rs`, `data/ship/air.ron`, reusing `life_support::relax` | carbon adds up; steady for a year with nothing wrong; the table in 12.1 comes out of the code (`ship_air_tests.rs`), and a second program written apart from it gives the same numbers |
 | b, **built 2026-12-22** | Animals breathe: the home's own hens into the home's air, then the ring's herds by count | carbon out stays under carbon eaten (24% for the goat to 71% for the hen); three hens add 336 g a day to a home's air; losing all of the ring's hens takes about 18 ppm off its average |
-| c | The ship's shared places, gardens and grass read the ring's air; the house airs into it; the relay holds the shared copy | a person in the Commons breathes the ring's figure; two players agree |
-| d | The figures on Colony | with the lane that owns the page |
+| c1, **built 2026-12-22** | The ship's shared places (the Commons, the streets, the other plots) breathe the ring's temperature, humidity and oxygen (`engine/survival_env.rs`); every game on one clock works out the same air | a person in the Commons breathes the ring's figure, and foul air on the ring is not the home's (`a_person_in_the_commons_breathes_the_rings_air`); two players agree |
+| c2 | The player's own open garden and grass read the ring's air; the house airs into it (12.9) | the home's sealed air is its house and greenhouses, not its garden |
+| d, **its data built 2026-12-22** | The figures on Colony: `ShipAirStatus` is published; the card is the Colony page's lane's | the reading's own tests; the card with the lane that owns the page |
 | e | Failures that move it: lamps, condensers, a crop, a herd, and a hole in the hull, which needs the air's own pressure kept as a stock | each runs to the times in 12.1 |
 
 **Two questions were the operator's, and he answered both on 2026-12-22:**

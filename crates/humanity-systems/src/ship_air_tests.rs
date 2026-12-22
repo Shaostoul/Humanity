@@ -273,8 +273,8 @@ fn the_system_follows_the_game_clock_and_the_save_keeps_it() {
     let dusk = for_save(&data);
     assert_eq!(dusk.at_day, 3.75);
     assert!(dusk.rings[0].co2_g_m3 < dawn.rings[0].co2_g_m3, "a lit day took nothing out of the air");
-    // Under three minutes on, nothing is stepped.
-    clock(&mut data, 3.75 + 0.01 / 24.0);
+    // Inside the same quarter hour nothing is stepped.
+    clock(&mut data, 3.75 + 0.24 / 24.0);
     sys.tick(&mut world, 0.02, &data);
     assert_eq!(for_save(&data), dusk);
     // The clock set back.
@@ -286,6 +286,110 @@ fn the_system_follows_the_game_clock_and_the_save_keeps_it() {
     let text = ron::to_string(&dusk).expect("it saves");
     restore(&data, &ron::from_str(&text).expect("it loads"));
     assert_eq!(for_save(&data), dusk);
+}
+
+/// Two games on one clock read the same air with nothing sent between them: one there for two
+/// months, stepped at whatever moments its frames fell and nudged back a little by each word of the
+/// server's clock; one that joins at the end; and one whose own clock stood at the start of its first
+/// day until the server's moved it.
+#[test]
+fn two_players_on_one_clock_agree() {
+    let m = model();
+    let now = 160.6;
+    let (mut old, mut new, mut jumped) = (ShipAir::default(), ShipAir::default(), ShipAir::default());
+    let mut t = 100.3;
+    while t < now {
+        m.advance(&mut old, t);
+        // A second of the trip at 72 times the clock's speed.
+        m.advance(&mut old, t - 72.0 / 86_400.0);
+        t += 0.0137;
+    }
+    m.advance(&mut jumped, 0.31);
+    for ship in [&mut old, &mut new, &mut jumped] {
+        m.advance(ship, now);
+    }
+    for (who, other) in [("the one who joined", &new), ("the one whose clock jumped", &jumped)] {
+        assert!((old.at_day - other.at_day).abs() < 1e-9, "{who}: day {} and {}", old.at_day, other.at_day);
+        for (a, b) in old.rings.iter().zip(&other.rings) {
+            let (pa, pb) = (m.co2_ppm(a), m.co2_ppm(b));
+            println!("{who}: {pa:.3} and {pb:.3} ppm, {:.4} and {:.4} humidity", m.humidity(a), m.humidity(b));
+            assert!((pa - pb).abs() < 0.5, "{who}: {pa:.2} and {pb:.2} ppm");
+            assert!((m.humidity(a) - m.humidity(b)).abs() < 0.001, "{who}: {:.4} and {:.4} humidity", m.humidity(a), m.humidity(b));
+            assert!((m.o2_pct(a) - m.o2_pct(b)).abs() < 0.001, "{who}: {:.4} and {:.4}% oxygen", m.o2_pct(a), m.o2_pct(b));
+        }
+    }
+}
+
+/// What the Colony page's card is told: a ring with nothing wrong is good, and what its plants take
+/// in is what the rest give back; one in the dark is worth watching at once, says why and when the
+/// next line comes, and is harming people when it passes that one.
+#[test]
+fn the_status_says_how_the_ring_stands_and_what_comes_next() {
+    let r = Run::new(Working::default());
+    let s = r.m.status(HOME_RING, &r.air, 7.0);
+    assert_eq!((s.ring, s.state, s.reason, s.next), (1, words::GOOD, words::STEADY, None));
+    assert!(s.co2_low_ppm > 0.0 && s.co2_low_ppm <= s.co2_ppm && s.co2_ppm <= s.co2_high_ppm + 1.0, "{s:?}");
+    let sum = |rows: &[AirFlow]| rows.iter().map(|f| f.kg_day).sum::<f32>();
+    let keys = |rows: &[AirFlow]| rows.iter().map(|f| f.key).collect::<Vec<_>>();
+    assert_eq!(keys(&s.takes_in), [words::BY_PLANTS]);
+    assert_eq!(keys(&s.gives_back), [words::BY_SOIL, words::BY_PEOPLE, words::BY_ANIMALS], "the machines rest");
+    let (taken, given) = (sum(&s.takes_in), sum(&s.gives_back));
+    assert!((taken / given - 1.0).abs() < 0.05, "{taken:.0} kg taken in and {given:.0} given back");
+    // A person a home breathes out about 0.78 kg a day (air.ron).
+    let people = s.gives_back.iter().find(|f| f.key == words::BY_PEOPLE).expect("people breathe").kg_day;
+    assert!((people / 17_055.0 / 0.78 - 1.0).abs() < 0.05, "{people:.0} kg from 17,055 people");
+
+    let mut r = Run::new(dark());
+    let t = std::time::Instant::now();
+    let s = r.m.status(HOME_RING, &r.air, 7.0);
+    println!("the look ahead: {:.2} ms", t.elapsed().as_secs_f64() * 1e3);
+    assert_eq!((s.state, s.reason), (words::WATCH, words::LIGHTS));
+    let next = s.next.expect("the dark passes a line");
+    assert_eq!(next.line, words::LINE_CO2_WATCH);
+    // The look ahead is the balance itself: the ring passes the line on the day it was told.
+    r.to(f64::from(next.days) - 0.05);
+    assert!(r.ppm() < r.m.data.lines.watch_co2_ppm, "{:.0} ppm before the line's day", r.ppm());
+    r.to(f64::from(next.days) + 0.05);
+    assert!(r.ppm() >= r.m.data.lines.watch_co2_ppm, "{:.0} ppm on the line's day", r.ppm());
+    assert_eq!(r.m.status(HOME_RING, &r.air, 7.0 + r.day).next.map(|n| n.line), Some(words::LINE_CO2_ACT));
+    r.to(60.0);
+    assert_eq!(r.m.status(HOME_RING, &r.air, 67.0).state, words::ACT);
+
+    // Air past a line with nothing marked as failed (someone's own numbers) still says which.
+    let mut r = Run::new(Working::default());
+    r.air.vapour_g_m3 *= 1.5;
+    let s = r.m.status(HOME_RING, &r.air, 7.0);
+    assert_eq!((s.state, s.reason, s.next), (words::WATCH, words::DAMP, None));
+}
+
+/// Every key the card can be sent has its words.
+#[test]
+fn every_key_the_status_can_carry_has_words() {
+    for key in words::ALL {
+        assert!(humanity_core::i18n::has(key), "data/i18n/en.json has no {key}");
+    }
+}
+
+/// In the game: no reading before the first step, then one that moves with the air.
+#[test]
+fn the_status_is_there_once_the_air_is() {
+    let mut data = DataStore::new();
+    register(&mut data);
+    data.insert(MODEL_KEY, model());
+    let status = |data: &DataStore| data.get::<Mutex<Option<ShipAirStatus>>>(STATUS_KEY).expect("registered").lock().unwrap().clone();
+    let mut world = hecs::World::new();
+    ShipAirSystem.tick(&mut world, 0.02, &data);
+    assert_eq!(status(&data), None, "a reading with no clock");
+    assert_eq!(ring_air(&data, HOME_RING), None, "air to breathe with no clock");
+    let mut g = crate::time::GameTime::default();
+    g.set_elapsed(3.2 * g.seconds_per_day());
+    data.insert("game_time", Mutex::new(g));
+    ShipAirSystem.tick(&mut world, 0.02, &data);
+    let s = status(&data).expect("the first step reads the air");
+    assert_eq!((s.ring, s.state), (1, words::GOOD));
+    let a = ring_air(&data, HOME_RING).expect("and it can be breathed");
+    assert!(a.breathable() && a.humidity == s.humidity && a.o2_pct == s.o2_pct, "{a:?} and {s:?}");
+    assert_eq!(ring_air(&data, 7), None, "a ring the ship has not got");
 }
 
 /// What a step costs, printed, and held to the design's line (12.8) with room for a busy computer

@@ -7615,12 +7615,16 @@ ledger"; designed in docs/design/ship-life-support.md section 8).
 Each ring of the ship keeps its own carbon dioxide, oxygen and humidity, worked out on the game clock from
 what grows, burns, rots and is eaten there, with condensers for the water and scrubbers as the backup.
 Everything is counted by area and by head, never plant by plant. It is saved with the game and starts a new
-one settled. The ring's animals are in it by count, three hens a home, with their methane. Rungs a and b:
-nothing on the ship reads it yet (its places still have ordinary air) and no page shows it; those are rungs c
-and d of docs/design/ship-life-support.md section 12.
+one settled. The ring's animals are in it by count, three hens a home, with their methane. Since 2026-12-22
+the ship's shared places (the Commons, the streets, the other plots) breathe it: its temperature, humidity
+and oxygen are what a person there feels. Two players on one server read the same air with nothing sent,
+because every game steps it on the same quarter hours of the shared clock. Its reading for the Colony page's
+card (`ShipAirStatus`: good, watch or act, why, and what comes next) is published; the card is still to come.
+docs/design/ship-life-support.md section 12.
 - Native: `crates/humanity-systems/src/ship_air.rs` (`ShipAirModel`, `ShipAir`, `ShipAirSystem`, `world_ship_rings`), `src/engine/registries.rs` (loads it with the registries, so saving the file in a running game reads it again)
 - Data: `data/ship/air.ron`
-- Tests: `crates/humanity-systems/src/ship_air_tests.rs`
+- Who breathes it: `src/engine/survival_env.rs` (`in_ship_context`)
+- Tests: `crates/humanity-systems/src/ship_air_tests.rs`, `src/engine/world_sim_tests.rs` (`a_person_in_the_commons_breathes_the_rings_air`)
 
 ### Home Machine Layout
 The data-driven machine layout for the 3D home: a catalog of machine types, placed instances + arrays
