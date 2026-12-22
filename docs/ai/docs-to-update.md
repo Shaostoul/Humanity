@@ -80,6 +80,23 @@ put right (its Chinese then shows as outdated until it is translated again):
 - The how-tos (their review hash means each change needs its second reader again):
   `change_furnace_filter`'s two "Stop and call" lines say only "call 911"; `test_jar_seals` gives
   "each 1,000 feet higher" and `boil_water_safe` 6,500 feet and 1 quart with no metric beside them.
+- "Messages are end-to-end encrypted" (the protected setup's and the warnings' screens,
+  `data/gui/safety_presets.json`, `docs/design/blocking-and-safe-mode.md`) is too broad: direct and
+  group messages are, channels are not.
+- `docs/design/privacy-notice.md` and `docs/design/unlock-and-recovery-phrase-ui.md` (section 6): a
+  passphrase does not take the plain copy of the website's key away; see the "Protect Key" entry in
+  BUGS.md.
+- The website's chat, small: `chat.help.group_*` describe commands that now only point at the Groups
+  tab; `chat.controls.people_detail` names sections the list does not have;
+  `chat.controls.account_detail` is a developer's note; the first-run guide's `profile_body` and
+  `reopen` place your name and Help in the sidebar.
+- The Ops page lists `just build`, `dev-desktop` and `build-desktop`, which do not exist, and Tauri.
+- The technical front page: one crate and no workspace, an Ed25519 wallet label, a guardian setup.
+- The download page: 380 MB in one place and 600 in another; opening the app on a Mac by right-click
+  and Open, which macOS no longer offers for an unsigned app (check on the current macOS first).
+- Some lines say "Settings > Security"; the desktop's Settings has no such section.
+- The Accord's closing line ends in a stray ", Michael Boisson" (check how the Accord is versioned
+  and hashed before touching it).
 
 ### 2026-12-21, "The homesteads' gardens differ plot to plot, and dissolve between their levels" (home-grid.md 13.6 rungs 1 and 3)
 

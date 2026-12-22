@@ -281,10 +281,10 @@
               </div>
               <button id="studio-afk-btn" class="studio-pill"
                 data-on-click="toggleStudioAfk()"
-                data-i18n-tip-title="chat.studio.afk" data-tip-title="AFK Overlay" data-i18n-tip="chat.studio.afk_hint" data-tip-desc="Shows an AFK notice on your stream so viewers know you stepped away.">🌙 <span data-i18n="chat.studio.afk_off">AFK, Off</span></button>
+                data-i18n-tip-title="chat.studio.afk" data-tip-title="AFK Overlay" data-i18n-tip="chat.studio.afk_hint" data-tip-desc="Shows an away notice with a timer over your own preview. Viewers do not see it yet.">🌙 <span data-i18n="chat.studio.afk_off">AFK, Off</span></button>
               <button id="studio-brb-btn" class="studio-pill"
                 data-on-click="toggleStudioBrb()"
-                data-i18n-tip-title="chat.studio.brb" data-tip-title="BRB Timer" data-i18n-tip="chat.studio.brb_hint" data-tip-desc="Shows a 'Be Right Back' timer on your stream.">⏸️ <span data-i18n="chat.studio.brb_off">BRB, Off</span></button>
+                data-i18n-tip-title="chat.studio.brb" data-tip-title="BRB Timer" data-i18n-tip="chat.studio.brb_hint" data-tip-desc="Shows a 'Be Right Back' timer over your own preview. Viewers do not see it yet.">⏸️ <span data-i18n="chat.studio.brb_off">BRB, Off</span></button>
               <div class="studio-pill-range">
                 <span>📡 <span data-i18n="chat.studio.bitrate">Bitrate</span></span>
                 <input type="range" id="studio-bitrate-slider" min="100" max="6000" value="2500" step="100"
@@ -538,7 +538,7 @@
       <div class="cmd"><code>/revoke &lt;key_prefix&gt;</code>, <span data-i18n="chat.help.revoke">Remove a lost/stolen device from your name</span></div>
       <div class="cmd"><code>/users</code>, <span data-i18n="chat.help.users">List all registered users (online/offline)</span></div>
       <div class="cmd"><code>/report &lt;name&gt;</code>, <span data-i18n="chat.help.report">Report someone to this server's admins (opens the report form)</span></div>
-      <div class="cmd"><code>/export</code>, <span data-i18n="chat.help.export">Download your identity backup file</span></div>
+      <div class="cmd"><code>/export</code>, <span data-i18n="chat.help.export">Download your identity as a file that is not encrypted: anyone who has the file can use your account. /backup makes an encrypted one.</span></div>
       <div class="cmd"><code>/recovery</code>, <span data-i18n="chat.help.recovery">Reveal your 24-word recovery phrase (asks you to confirm first)</span></div>
       <div class="cmd"><code>/backup</code>, <span data-i18n="chat.identity_menu.backup_label">Download an encrypted backup of your identity</span></div>
       <div class="cmd"><code>/dm &lt;name&gt; &lt;message&gt;</code>, <span data-i18n="chat.help.dm">Send a direct message</span></div>
@@ -551,7 +551,7 @@
       <div class="cmd"><code>/follow &lt;name&gt;</code>, <span data-i18n="chat.help.follow">Follow a user (mutual follow = friends, unlocks DMs)</span></div>
       <div class="cmd"><code>/unfollow &lt;name&gt;</code>, <span data-i18n="chat.help.unfollow">Unfollow a user</span></div>
       <div class="cmd"><code>/friend-code</code>, <span data-i18n="chat.help.friend_code">Generate a friend code to share outside the platform</span></div>
-      <div class="cmd"><code>/redeem &lt;code&gt;</code>, <span data-i18n="chat.help.redeem">Redeem a friend code (auto-adds as friends)</span></div>
+      <div class="cmd"><code>/redeem &lt;code&gt;</code>, <span data-i18n="chat.help.redeem">Redeem a friend code: you become friends once the other person adds you back</span></div>
 
       <h4>👥 <span data-i18n="chat.page.mode_groups">Groups</span></h4>
       <div class="cmd"><code>/group-create &lt;name&gt;</code>, <span data-i18n="chat.help.group_create">Create a new group chat</span></div>
@@ -587,7 +587,7 @@
       <div class="cmd"><code>/verify &lt;name&gt;</code>, <span data-i18n="chat.help.verify">Mark user as verified</span></div>
       <div class="cmd"><code>/unverify &lt;name&gt;</code>, <span data-i18n="chat.modals.cmd.unverify">Remove verified status</span></div>
       <div class="cmd"><code>/lockdown</code>, <span data-i18n="chat.help.lockdown">Toggle registration lock</span></div>
-      <div class="cmd"><code>/wipe</code>, <span data-i18n="chat.help.wipe">Delete all chat history</span></div>
+      <div class="cmd"><code>/wipe</code>, <span data-i18n="chat.help.wipe">Delete this channel's chat history</span></div>
       <div class="cmd"><code>/gc</code>, <span data-i18n="chat.modals.cmd.gc">Garbage collect inactive names (90 days)</span></div>
       <div class="cmd"><code>/channel-create &lt;name&gt; [--readonly] [desc]</code>, <span data-i18n="chat.modals.cmd.channel_create">Create a channel</span></div>
       <div class="cmd"><code>/channel-delete &lt;name&gt;</code>, <span data-i18n="chat.modals.cmd.channel_delete">Delete a channel</span></div>

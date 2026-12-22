@@ -1785,15 +1785,15 @@
         <div class="settings-group hos-card">
         <div class="setting-row">
           <div class="setting-label">
-            <strong data-i18n="settings.web.security.passphrase_lock">Passphrase Lock</strong>
-            <span data-i18n="settings.web.security.passphrase_lock_hint">Encrypt your private key in this browser with a passphrase so no one else can use it</span>
+            <strong data-i18n="settings.web.security.passphrase_lock">Passphrase and backup</strong>
+            <span data-i18n="settings.web.security.passphrase_lock_hint">To set a passphrase for the key in this browser, open Chat, then your account menu, then Protect Key. The light here shows only whether you downloaded an encrypted backup from this page.</span>
           </div>
           <span id="key-protection-status" style="font-size:0.8rem;color:var(--text-muted);"><span data-i18n="settings.web.security.checking">Checking…</span></span>
         </div>
         <div class="setting-row">
           <div class="setting-label">
             <strong data-i18n="settings.web.security.auto_lock">Auto-Lock Timer</strong>
-            <span data-i18n="settings.web.security.auto_lock_hint">Automatically lock your key after being idle</span>
+            <span data-i18n="settings.web.security.auto_lock_hint">This choice is saved but does nothing yet: the key in this browser does not lock itself. On a computer you share, clear this site's data when you leave, once your recovery phrase is written down.</span>
           </div>
           <select class="setting-select" id="pref-auto-lock" data-on-change="savePref()">
             <option value="0" data-i18n="music_page.new_piece_never">Never</option>
@@ -2017,7 +2017,7 @@
             <div class="cmd-row"><code>/group-invite</code>, <span data-i18n="settings.web.server.cmd.group_invite">Copy current group's invite code</span></div>
             <div class="cmd-row"><code>/group-leave</code>, <span data-i18n="settings.web.server.cmd.group_leave">Leave current group</span></div>
             <div class="cmd-row"><code>/friendcode</code>, <span data-i18n="settings.web.server.cmd.friendcode">Generate a one-time friend code (auto-mutual follow)</span></div>
-            <div class="cmd-row"><code>/redeem &lt;code&gt;</code>, <span data-i18n="settings.web.server.cmd.redeem">Redeem a friend code (both users follow each other)</span></div>
+            <div class="cmd-row"><code>/redeem &lt;code&gt;</code>, <span data-i18n="settings.web.server.cmd.redeem">Redeem a friend code: you become friends once the other person adds you back</span></div>
           </div>
           <div class="cmd-group">
             <h4>✏️ <span data-i18n="nav.profile">Profile</span></h4>
