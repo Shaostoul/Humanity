@@ -204,6 +204,16 @@
       "date": "2026-12-22",
       "decision": "Decided (operator): real amounts of metal in the ores, with the recipes and asteroids changed to match, designed around advanced 3D printers. \"Yeah, let's do that. We'll have really advanced 3D printers in the future so let's make sure we design around that. Like filaments and bearings and other forms of transmitting material filament like. We're not really concerned about dollar value. We need sheer volume.\" The Play pages lane (your-home-page) plans the whole chain first: rock by the ton, refinery, feedstock in standard forms, printers, parts. Measured on main: of 393 recipes, 212 give back less than half the weight put in and 52 give more; 169 use whole ingots.",
       "why": "Real gold ore holds 1 to 4 g a ton, so plenty has to come from volume. Poorer ore alone would break crafting: a 20 g ring uses a 5 kg ingot today."
+    },
+    {
+      "date": "2026-12-22",
+      "decision": "The ore and printing plan is on main (docs/design/ore-to-parts.md, 9d3b4a90f); the Play pages lane is on rung 1 (grams, and a test that weighs every recipe). Two questions for the operator, asked once in the 03:20 report: may a home printer make weapons (recommended: blades, bows and armour at home, firearms and ammunition only at the ship's Armory; until he answers no printer offers any), and are a home's leftovers pooled (recommended: yes, the district's plant credits each home with what was in its slag). Only rung 5 rests on the second.",
+      "why": "He decided the change itself; these two are taste."
+    },
+    {
+      "date": "2026-12-22",
+      "decision": "Docs condense pass, tonight: builds.md and orchestrator.md (4bb9e6a32), character-animation.md, music.md and music-page.md (98a7260c0, 5e45eb4ea) are done. Two helpers are on blocking-and-safe-mode, platforms and typography, and on game-setting-and-intro, intro-departure and quest-chains; a third checks the 25 food and first-aid lines against official sources and corrects the English (list: shared notes folder, english-food-safety-doubts.md). The food landing waits for the Chinese lane's first landing, which then needs every changed line with its row id. Left for later: release.md and files-showcase.md (four-corners has them open), navigation-redesign.md, and the home and ship docs fold (Homesteads, Mothership and Play pages are working in them).",
+      "why": "The operator asked for the cleanup on 2026-12-18; people may cook from these lines."
     }
   ],
   "active_scopes_to_avoid": [
