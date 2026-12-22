@@ -235,13 +235,11 @@ test("5a. How this page works: a toggle beside the heading, closed by default; S
   assert.ok(!byId(doc, "files-how-toggle").hidden && visibleText(doc.body).includes(HOW.LABEL), "the toggle on every place");
   // The server's data folder's caution stays on its right pane, beside the file (the place draws its
   // parts with markup, so it is made here against a document that allows it).
-  const made = [];
-  const node = (tag) => { const n = { tagName: tag.toUpperCase(), className: "", id: "", textContent: "", kids: [], set innerHTML(v) { this.html = v; }, append(...k) { this.kids.push(...k); } }; made.push(n); return n; };
   const before = globalThis.document;
-  globalThis.document = { createElement: node };
+  globalThis.document = folderDocument();
   let place;
   try { place = FFO.createFolderPlace(); } finally { globalThis.document = before; }
-  const caution = place.right.kids.find((k) => k.textContent === FFO.CAUTION);
+  const caution = place.right.children.find((k) => k.textContent === FFO.CAUTION);
   assert.ok(caution && caution.className === "files-hint", "the folder's caution stays beside the file");
   assert.match(FFO.CAUTION, /Changing one changes how the app works/);
 

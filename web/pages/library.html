@@ -281,26 +281,26 @@
 <script src="/shared/settings.js"></script>
 <script src="/shared/markdown.js"></script>
 
-<p class="page-hint">Everything we have written, in one place. Free software and help services live on the Tools page.</p>
+<p class="page-hint" data-i18n="library.web_line">Everything we have written, in one place. Free software and help services live on the Tools page.</p>
 
 <div id="page-app">
   <div class="lib-header">
-    <h1>Library</h1>
-    <p>The Humanity Accord, the reference it rests on, and a dictionary for every term. Looking for software or real-world help services? Those live on the <a href="/apps">Apps</a> page.</p>
+    <h1 data-i18n="nav.library">Library</h1>
+    <p><span data-i18n="library.web_lead">The Humanity Accord, the reference it rests on, and a dictionary for every term. Looking for software or real-world help services? Those live on the</span> <a href="/apps" data-i18n="nav.apps">Apps</a> <span data-i18n="library.web_lead_after">page.</span></p>
   </div>
 
   <div class="lib-tags" id="lib-tags" hidden></div>
 
   <div class="lib-main">
-    <nav class="lib-rail" id="lib-rail-wrap" aria-label="Documents">
-      <input type="search" id="lib-search" class="lib-search" placeholder="Search all documents  (press /)" autocomplete="off">
+    <nav class="lib-rail" id="lib-rail-wrap" aria-label="Documents" data-i18n-aria-label="library.documents_label">
+      <input type="search" id="lib-search" class="lib-search" placeholder="Search all documents  (press /)" data-i18n-placeholder="library.search_box" autocomplete="off">
       <div id="lib-results" class="lib-results" hidden></div>
       <div id="lib-rail">
-      <div class="lib-empty">Loading...</div>
+      <div class="lib-empty" data-i18n="common.loading">Loading...</div>
       </div>
     </nav>
     <div class="lib-content" id="lib-content">
-      <div class="md-viewer"><p>Select a document to read.</p></div>
+      <div class="md-viewer"><p data-i18n="library.choose_line">Select a document to read.</p></div>
     </div>
   </div>
 </div>

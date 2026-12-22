@@ -57,7 +57,7 @@
         svg.setAttribute('height', Math.round(px * 180 / 140));
         svg.setAttribute('class', 'cis-svg');
         svg.setAttribute('role', 'img');
-        svg.setAttribute('aria-label', 'Cistercian ' + value);
+        svg.setAttribute('aria-label', i18n.t('widgets_page.numerals_glyph', { n: value }));
         svg.appendChild(line(cx, cy - H, cx, cy + H, 'stave'));
         var digits = {
           units: value % 10, tens: (value / 10 | 0) % 10,
@@ -105,15 +105,15 @@
           glyphsEl.appendChild(wrap);
         });
         // Same number, other systems.
-        decEl.innerHTML = 'Decimal <b>' + fmt(n) + '</b>';
-        binEl.innerHTML = 'Binary <b>' + n.toString(2) + '</b>';
+        decEl.innerHTML = i18n.html('settings.widgets.cistercian_decimal') + ' <b>' + fmt(n) + '</b>';
+        binEl.innerHTML = i18n.html('settings.widgets.cistercian_binary') + ' <b>' + n.toString(2) + '</b>';
         // Per-place breakdown of the lowest glyph.
         var low = n % 10000;
         partsEl.innerHTML =
-          '<span class="cis-part">thousands <b>' + ((low / 1000 | 0) % 10) + '</b></span>' +
-          '<span class="cis-part">hundreds <b>' + ((low / 100 | 0) % 10) + '</b></span>' +
-          '<span class="cis-part">tens <b>' + ((low / 10 | 0) % 10) + '</b></span>' +
-          '<span class="cis-part">units <b>' + (low % 10) + '</b></span>';
+          '<span class="cis-part">' + i18n.html('widgets_page.numerals_thousands') + ' <b>' + ((low / 1000 | 0) % 10) + '</b></span>' +
+          '<span class="cis-part">' + i18n.html('widgets_page.numerals_hundreds') + ' <b>' + ((low / 100 | 0) % 10) + '</b></span>' +
+          '<span class="cis-part">' + i18n.html('widgets_page.numerals_tens') + ' <b>' + ((low / 10 | 0) % 10) + '</b></span>' +
+          '<span class="cis-part">' + i18n.html('widgets_page.numerals_units') + ' <b>' + (low % 10) + '</b></span>';
         input.value = n;
         range.value = Math.min(9999, n);
         applyToggles();

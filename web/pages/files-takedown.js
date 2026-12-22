@@ -32,6 +32,10 @@
 (function (root) {
   'use strict';
 
+  // Words by key (data/i18n/en.json): the page's i18n, which the Files page and /rules both load;
+  // under Node, files-edit.js's helper, which reads en.json itself.
+  const wordsOf = typeof module === 'object' && module && module.exports ? require('./files-edit.js').words : (key, vars) => root.i18n.t(key, vars);
+
   // The relay's limits (src/relay/files_takedown.rs NAME_MAX, CONTACT_MAX, STATEMENT_MAX, NOTE_MAX).
   const NAME_MAX = 200;
   const CONTACT_MAX = 300;
@@ -46,43 +50,43 @@
   const LOG_PAGE = '/rules#takedown-log';
 
   const WORDS = Object.freeze({
-    button: 'Report a copyright problem',
-    buttonTip: 'Is this your work, put here without your permission? Tell the admins.',
-    title: 'Report a copyright problem',
-    lead: "If something on this Files page is your work and it was put here without your permission, tell this server's admins. You do not need to be signed in.",
+    get button() { return wordsOf('files.takedown.button'); },
+    get buttonTip() { return wordsOf('files.web.takedown_hint'); },
+    get title() { return wordsOf('files.takedown.title'); },
+    get lead() { return wordsOf('files.takedown.lead'); },
     // The one sentence on what happens next (the operator's design, 2026-10-13).
-    next: 'An admin looks at it and removes the item or keeps it; the outcome appears in the public takedown log, without your name or contact.',
-    itemLabel: "The item's number or address",
-    itemHint: 'For example 12, or united-humanity.us/files/12.',
-    nameLabel: 'Your name (optional)',
-    contactLabel: 'How to reach you (optional; only the admins see it)',
-    statementLabel: 'Why the work is yours',
-    statementHint: 'For example: where and when you first published it.',
+    get next() { return wordsOf('files.takedown.next'); },
+    get itemLabel() { return wordsOf('files.takedown.item_label'); },
+    get itemHint() { return wordsOf('files.takedown.item_example'); },
+    get nameLabel() { return wordsOf('files.takedown.name_label'); },
+    get contactLabel() { return wordsOf('files.takedown.contact_label'); },
+    get statementLabel() { return wordsOf('files.takedown.statement_label'); },
+    get statementHint() { return wordsOf('files.takedown.statement_example'); },
     // The relay's GOOD_FAITH_LINE, word for word (the web test holds them together).
-    goodFaith: 'I believe in good faith that this use is not allowed by me or the law, and what I wrote is accurate.',
-    send: 'Send',
-    sending: 'Sending...',
-    cancel: 'Cancel',
-    close: 'Close',
-    needItem: "Give the item's number, or paste its address.",
-    needStatement: 'Say why the work is yours.',
-    needBox: 'Tick the box first.',
-    noAnswer: 'The server could not be reached, so the report was not sent. Try again in a moment.',
-    logLink: 'The public takedown log',
+    get goodFaith() { return wordsOf('files.takedown.good_faith_line'); },
+    get send() { return wordsOf('files.takedown.send'); },
+    get sending() { return wordsOf('files.takedown.sending'); },
+    get cancel() { return wordsOf('common.cancel'); },
+    get close() { return wordsOf('common.close'); },
+    get needItem() { return wordsOf('files.takedown.need_item'); },
+    get needStatement() { return wordsOf('files.takedown.need_statement'); },
+    get needBox() { return wordsOf('files.takedown.need_box'); },
+    get noAnswer() { return wordsOf('files.web.takedown_not_sent'); },
+    get logLink() { return wordsOf('files.takedown.log_link'); },
     // The log.
-    logEmpty: 'No copyright report has been decided yet.',
-    logFailed: 'The takedown log could not be loaded: ',
-    removed: 'Removed',
-    kept: 'Kept',
+    get logEmpty() { return wordsOf('files.takedown.log_empty'); },
+    logFailed: (why) => wordsOf('files.takedown.log_failed', { why }),
+    get removed() { return wordsOf('files.takedown.removed'); },
+    get kept() { return wordsOf('files.takedown.kept'); },
     // The admins' view.
-    adminLead: "Reports sent with Report a copyright problem. Your decision and your note go into the public takedown log; the person's name, contact and statement never do.",
-    adminNone: 'No copyright reports are waiting.',
-    adminNotePlaceholder: 'A note for the public log (optional). Do not put the person\'s name or contact in it.',
-    removeItem: 'Remove item',
-    keep: 'Keep',
-    gone: '(no longer on the Files page)',
-    removeConfirm: 'Remove this item from the Files page? The decision and your note go into the public takedown log.',
-    cannotSign: 'This page could not sign the request with your identity. Open Chat in this browser first, then try again.',
+    get adminLead() { return wordsOf('files.takedown.admin_lead'); },
+    get adminNone() { return wordsOf('files.takedown.admin_none'); },
+    get adminNotePlaceholder() { return wordsOf('files.takedown.admin_note_example'); },
+    get removeItem() { return wordsOf('files.takedown.remove_item'); },
+    get keep() { return wordsOf('files.takedown.keep'); },
+    get gone() { return wordsOf('files.takedown.gone'); },
+    get removeConfirm() { return wordsOf('files.takedown.remove_confirm'); },
+    get cannotSign() { return wordsOf('files.web.cannot_sign'); },
   });
 
   // ── Small helpers ──
@@ -119,7 +123,7 @@
     if (text.startsWith('{')) {
       try { const j = JSON.parse(text); if (j && typeof j.error === 'string' && j.error) return j.error; } catch (e) { /* not JSON */ }
     }
-    if (!text || text.startsWith('<') || text.startsWith('{')) return 'The server answered ' + res.status + '.';
+    if (!text || text.startsWith('<') || text.startsWith('{')) return wordsOf('server_settings.admin_api.answered', { code: res.status });
     return text;
   }
 
@@ -134,6 +138,11 @@
     const n = Number(ms);
     if (!Number.isFinite(n) || n <= 0) return '';
     try { return new Date(n).toISOString().slice(0, 10); } catch (e) { return ''; }
+  }
+
+  /** `dayOf`, or "on an unknown day". */
+  function dayWords(ms) {
+    return dayOf(ms) || wordsOf('files.takedown.unknown_day');
   }
 
   /**
@@ -171,7 +180,7 @@
   /** How the log names an item: its title in quotes, or "Item 12" when it shows none. */
   function itemWords(id, title) {
     const t = String(title || '').trim();
-    return t ? 'Item ' + id + ', "' + t + '"' : 'Item ' + id;
+    return t ? wordsOf('files.takedown.item_titled', { id, title: t }) : wordsOf('files.takedown.item', { id });
   }
 
   // ── The form ──
@@ -220,7 +229,7 @@
         kids.push(h('p', { className: 'files-hint', id: 'files-takedown-lead', text: WORDS.lead }));
         kids.push(h('p', { className: 'files-hint', id: 'files-takedown-next', text: WORDS.next }));
         if (f.fixed) {
-          kids.push(h('p', { className: 'files-viewer-meta', id: 'files-takedown-item', text: 'About: ' + itemWords(f.item, f.title) }));
+          kids.push(h('p', { className: 'files-viewer-meta', id: 'files-takedown-item', text: wordsOf('files.takedown.about', { item: itemWords(f.item, f.title) }) }));
         } else {
           const itemIn = h('input', { type: 'text', id: 'files-takedown-item-input', className: 'files-input', value: f.itemText, maxLength: 300, attrs: { 'aria-label': WORDS.itemLabel } });
           itemIn.addEventListener('input', () => { f.itemText = itemIn.value; f.item = itemNumberFrom(itemIn.value); });
@@ -273,7 +282,7 @@
       try {
         const a = await answerOf(await env.fetch(TAKEDOWN_URL, jsonPost(takedownBody(mine))));
         ok = true;
-        words = a && typeof a.words === 'string' && a.words ? a.words : 'Received.';
+        words = a && typeof a.words === 'string' && a.words ? a.words : wordsOf('files.takedown.received');
       } catch (e) {
         words = e && e.message ? e.message : WORDS.noAnswer;
       }
@@ -301,13 +310,13 @@
       const id = Number(r && r.id) || 0;
       const itemId = Number(r && r.item_id) || 0;
       const outcome = r && r.outcome === 'removed' ? WORDS.removed : r && r.outcome === 'kept' ? WORDS.kept : '';
-      const when = 'Reported ' + (dayOf(r && r.created_at) || 'on an unknown day') + ', decided ' + (dayOf(r && r.decided_at) || 'on an unknown day');
+      const line = wordsOf('files.takedown.reported_line', { created: dayWords(r && r.created_at), decided: dayWords(r && r.decided_at), id });
       const note = r && typeof r.note === 'string' ? r.note.trim() : '';
       list.appendChild(h('li', { className: 'takedown-log-row', dataset: { takedown: id } }, [
         h('strong', { className: 'takedown-log-outcome takedown-log-' + (r && r.outcome === 'removed' ? 'removed' : 'kept'), text: outcome }),
         ' ',
         h('span', { className: 'takedown-log-item', text: itemWords(itemId, r && r.item_title) }),
-        h('span', { className: 'takedown-log-when', text: ' · ' + when + ' · #' + id }),
+        h('span', { className: 'takedown-log-when', text: ' ' + line }),
         note ? h('p', { className: 'takedown-log-note', text: note }) : null,
       ]));
     }
@@ -321,7 +330,7 @@
       renderTakedownLog(container, a, env.document);
     } catch (e) {
       const h = makeH(env.document);
-      container.replaceChildren(h('p', { className: 'takedown-log-empty', id: 'takedown-log-error', text: WORDS.logFailed + (e && e.message ? e.message : String(e)) }));
+      container.replaceChildren(h('p', { className: 'takedown-log-empty', id: 'takedown-log-error', text: WORDS.logFailed(e && e.message ? e.message : String(e)) }));
     }
   }
 
@@ -353,7 +362,7 @@
         st.requests = Array.isArray(a.requests) ? a.requests : [];
       } catch (e) {
         st.requests = st.requests || [];
-        st.msg = 'The copyright reports could not be loaded: ' + e.message;
+        st.msg = wordsOf('files.takedown.open_failed', { why: e.message });
         st.warn = true;
       }
       render();
@@ -366,9 +375,9 @@
       render();
       try {
         const a = await signedPost(DECIDE_URL, decidePurpose(r.id, state), { id: r.id, state, note: String(st.notes.get(r.id) || '').trim() });
-        st.msg = 'Report #' + r.id + ': ' + (state === 'removed'
-          ? (a && a.item_already_gone ? 'the item was already gone; recorded as removed.' : 'the item was removed.')
-          : 'the item was kept.') + ' It is in the public takedown log.';
+        st.msg = wordsOf(state === 'removed'
+          ? (a && a.item_already_gone ? 'files.takedown.decided_gone' : 'files.takedown.decided_removed')
+          : 'files.takedown.decided_kept', { id: r.id });
         st.warn = false;
         st.notes.delete(r.id);
         if (state === 'removed' && typeof env.onChange === 'function') env.onChange();
@@ -382,19 +391,22 @@
 
     function render() {
       const kids = [h('p', { className: 'files-hint', id: 'files-takedowns-lead', text: WORDS.adminLead })];
-      if (st.requests === null) kids.push(h('p', { className: 'files-hint', text: 'Loading...' }));
+      if (st.requests === null) kids.push(h('p', { className: 'files-hint', text: wordsOf('common.loading') }));
       else if (!st.requests.length) kids.push(h('p', { className: 'files-hint', id: 'files-takedowns-none', text: WORDS.adminNone }));
       for (const r of st.requests || []) {
         const busy = st.busy.has(r.id);
         const note = h('textarea', { className: 'files-input', rows: 2, maxLength: NOTE_MAX, value: st.notes.get(r.id) || '', placeholder: WORDS.adminNotePlaceholder, dataset: { takedownNote: r.id } });
         note.addEventListener('input', () => { st.notes.set(r.id, note.value); });
         const item = h('a', { href: '/files/' + (Number(r.item_id) || 0), text: itemWords(Number(r.item_id) || 0, r.item_title) });
+        // "Report #7 about ", the item's link, then what follows it: one sentence, so a language may
+        // put the item where it belongs.
+        const [before, after] = wordsOf('files.takedown.report_head', { id: r.id, item: '\n' }).split('\n');
         kids.push(h('div', { className: 'files-admin-row files-takedown-row', dataset: { takedown: r.id } }, [
           h('div', { className: 'files-admin-row-text' }, [
-            h('strong', {}, ['Report #' + r.id + ' about ', item, r.item_on_page === false ? ' ' + WORDS.gone : '']),
-            h('div', { className: 'files-hint', text: 'Received ' + (dayOf(r.created_at) || 'on an unknown day') }),
-            h('div', { className: 'files-hint', text: 'Name: ' + (String(r.name || '').trim() || 'not given') }),
-            h('div', { className: 'files-hint', text: 'Contact: ' + (String(r.contact || '').trim() || 'not given') }),
+            h('strong', {}, [before, item, after || null, r.item_on_page === false ? ' ' + WORDS.gone : '']),
+            h('div', { className: 'files-hint', text: wordsOf('files.takedown.received_on', { day: dayWords(r.created_at) }) }),
+            h('div', { className: 'files-hint', text: wordsOf('files.takedown.name_line', { name: String(r.name || '').trim() || wordsOf('files.takedown.not_given') }) }),
+            h('div', { className: 'files-hint', text: wordsOf('files.takedown.contact_line', { contact: String(r.contact || '').trim() || wordsOf('files.takedown.not_given') }) }),
             h('p', { className: 'files-viewer-desc', text: String(r.statement || '') }),
             note,
           ]),

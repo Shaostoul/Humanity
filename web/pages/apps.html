@@ -185,23 +185,25 @@
 <script src="/shared/safe-markup.js"></script>
 </head>
 <body>
+<script src="/shared/i18n-en.js"></script>
+<script src="/shared/i18n.js"></script>
 <script src="/shared/events.js?v=1"></script>
 <script src="/shared/icons.js"></script>
 <script src=/shared/shell.js data-active=apps></script>
 <script src="/shared/defaults.js"></script>
 <script src="/shared/settings.js"></script>
-<p class="page-hint">HumanityOS's own tools, free programs from their makers, and real-world help, in one place.</p>
+<p class="page-hint" data-i18n="apps_shelf.web.line">HumanityOS's own tools, free programs from their makers, and real-world help, in one place.</p>
 
 <div id="page-app">
   <!-- The app's head (src/gui/pages/apps.rs draw_head): the title and the page's line. Its
        Refresh looks again at what is installed on the computer, which a web page cannot see.
        apps-app.js puts "How this page works" beside the title and its fold under the line. -->
   <header class="apps-head" id="apps-head">
-    <div class="apps-title"><h1>Apps</h1></div>
-    <p class="apps-intro">Your games, HumanityOS's own tools, other programs, and real-world help, in one place.</p>
+    <div class="apps-title"><h1 data-i18n="nav.apps">Apps</h1></div>
+    <p class="apps-intro" data-i18n="apps_shelf.intro">Your games, HumanityOS's own tools, other programs, and real-world help, in one place.</p>
   </header>
   <div id="apps-app">
-    <noscript><p class="apps-line">This page lists HumanityOS's own tools, the free programs and the help services with JavaScript. The same lists are in the desktop app's Apps page.</p></noscript>
+    <noscript><p class="apps-line" data-i18n="apps_shelf.web.no_script">This page lists HumanityOS's own tools, the free programs and the help services with JavaScript. The same lists are in the desktop app's Apps page.</p></noscript>
   </div>
 </div>
 

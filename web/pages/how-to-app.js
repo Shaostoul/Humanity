@@ -404,7 +404,7 @@
 
     box.appendChild(h('h2', { text: body.title }));
     box.appendChild(h('p', { className: 'howto-second', text: body.summary }));
-    box.appendChild(h('p', { className: 'howto-muted', text: W('for') + ': ' + body['for'] }));
+    box.appendChild(h('p', { className: 'howto-muted', text: W('for') + ': ' + body['for'] })); // i18n-exempt: 'for' is a key and a field
     box.appendChild(h('div', { className: 'howto-meta' }, [timeWords(body.time) + ' · ' + difficultyWord(body.difficulty), hazardBadge(body.hazard)]));
     var who = body.written_by === 'person' ? W('written_person') : W('written_ai');
     var meta2 = [reviewWords(entry), '· ' + who];
@@ -423,7 +423,7 @@
       var dl = h('dl');
       body.stop_and_call.forEach(function (c) {
         dl.appendChild(h('dt', { text: c.when }));
-        var dd = h('dd', {}, [h('div', { text: c['do'] })]);
+        var dd = h('dd', {}, [h('div', { text: c['do'] })]); // i18n-exempt: a field's name
         if (c.who) {
           if (c.who.indexOf('role:') === 0) {
             var role = c.who.slice(5);

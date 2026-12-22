@@ -6,6 +6,17 @@
 (function (root) {
   'use strict';
 
+  /** A key's words (data/i18n/en.json), its {{name}}s filled: the page's i18n (/shared/i18n.js), or
+      English under Node, where the tests run this file. */
+  function say(key, vars) {
+    if (root.i18n && typeof root.i18n.t === 'function') return root.i18n.t(key, vars);
+    let cur = root.HOS_I18N_EN;
+    if (!cur && typeof module === 'object' && module && module.exports) cur = require('../../data/i18n/en.json');
+    for (const part of key.split('.')) cur = cur && typeof cur === 'object' ? cur[part] : undefined;
+    if (typeof cur !== 'string') return key;
+    return cur.replace(/\{\{(\w+)\}\}/g, (m, name) => (vars && vars[name] !== undefined ? String(vars[name]) : m));
+  }
+
   /** The picker's rows: `levels` ({ordinal, short, name}) from the top one down, then Whole.
    *  `you` is the ordinal of the level you are on (or null), `shown` the one shown (null: Whole). */
   function pickerRows(levels, you, shown) {
@@ -16,13 +27,13 @@
         const here = you === l.ordinal;
         return {
           ordinal: l.ordinal,
-          label: here ? `${l.short}  · you` : l.short,
-          tooltip: here ? `${l.name} (you are on this level)` : l.name,
+          label: here ? say('level_picker.you', { level: l.short }) : l.short,
+          tooltip: here ? say('level_picker.you_hint', { name: l.name }) : l.name,
           selected: shown === l.ordinal,
           you: here,
         };
       });
-    rows.push({ ordinal: null, label: 'Whole', tooltip: 'The whole place, nothing cut away', selected: shown === null || shown === undefined, you: false });
+    rows.push({ ordinal: null, label: say('level_picker.whole'), tooltip: say('level_picker.whole_hint'), selected: shown === null || shown === undefined, you: false });
     return rows;
   }
 
