@@ -1447,41 +1447,38 @@ pub fn restored_crafts(save: &WorldSave, away_secs: f64) -> Vec<humanity_systems
 /// catch-up must never be silent: a garden that jumped forward with no word
 /// reads as a bug, not as the character having lived the hours.
 pub fn away_notice(r: &Resumed) -> Option<String> {
+    use humanity_core::i18n;
     if r.away_secs < 60.0 {
         return None;
     }
     let mins = (r.away_secs / 60.0) as u64;
     let span = if mins >= 48 * 60 {
-        format!("{} days", mins / (24 * 60))
+        i18n::tf("away.span_days", &[("n", &(mins / (24 * 60)))])
     } else if mins >= 60 {
-        format!("{} h {} min", mins / 60, mins % 60)
+        i18n::tf("away.span_hours", &[("h", &(mins / 60)), ("m", &(mins % 60))])
     } else {
-        format!("{mins} min")
-    };
-    let count = |n: usize, one: &str, many: &str| {
-        if n == 1 { format!("1 {one}") } else { format!("{n} {many}") }
+        i18n::tf("away.span_minutes", &[("m", &mins)])
     };
     let mut parts = Vec::new();
     if r.crops_aged > 0 {
-        parts.push(format!("{} kept growing", count(r.crops_aged, "plant", "plants")));
+        parts.push(i18n::tn("away.plants", r.crops_aged as i64, &[]));
     }
     if r.builds_advanced > 0 {
-        parts.push(format!("{} kept going up", count(r.builds_advanced, "build", "builds")));
+        parts.push(i18n::tn("away.builds", r.builds_advanced as i64, &[]));
     }
     if r.crafts_advanced > 0 {
-        parts.push(format!("{} kept working", count(r.crafts_advanced, "craft", "crafts")));
+        parts.push(i18n::tn("away.crafts", r.crafts_advanced as i64, &[]));
     }
     if r.animals_ready > 0 {
-        parts.push(format!("{} ready to collect from again", count(r.animals_ready, "animal was", "animals were")));
+        parts.push(i18n::tn("away.animals", r.animals_ready as i64, &[]));
     }
     if r.drone_hauls > 0 {
-        parts.push(format!("the drone brought home {}", count(r.drone_hauls, "haul", "hauls")));
+        parts.push(i18n::tn("away.hauls", r.drone_hauls as i64, &[]));
     }
     if parts.is_empty() {
         return None;
     }
-    let list = humanity_systems::crafting::away::join_list(&parts);
-    Some(format!("While you were away ({span}), {list}."))
+    Some(i18n::tf("away.notice", &[("span", &span), ("list", &i18n::list_and(&parts))]))
 }
 
 /// The GUI half of applying a save (lib.rs, at startup and on character

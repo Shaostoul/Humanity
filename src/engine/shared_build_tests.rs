@@ -249,14 +249,14 @@ fn the_gate_in_and_out_of_the_shared_world() {
         row("joined, the rank, a wall in the Commons", true, false, &p1, "wood_wall", commons, rank, Gate::Shared("zone:commons".into())),
         row("joined, the rank, a chest in the Commons", true, false, &p1, "storage_chest", commons, rank, shells.clone()),
         row("joined, a corridor, no rank", true, false, &p1, "wood_wall", corridor, none, plot_rule(false)),
-        row("joined, the rank, a corridor", true, false, &p1, "wood_wall", corridor, rank, Gate::Refused(NOT_IN_A_CORRIDOR.into())),
+        row("joined, the rank, a corridor", true, false, &p1, "wood_wall", corridor, rank, Gate::Refused(not_in_a_corridor().into())),
         row("joined Dev, the Commons, no rank", true, true, &p1, "wood_wall", commons, none, theirs(Why::ShipRank)),
         row("joined Dev, someone else's plot", true, true, &p1, "wood_wall", their_plot, none, theirs(Why::NotYourPlot)),
         row("joined guest, the default plot's yard", true, false, &guest, "wood_wall", yard, none, theirs(Why::Guest)),
         row("joined guest, the rank, a wall in the Commons", true, false, &guest, "wood_wall", commons, rank, Gate::Shared("zone:commons".into())),
         // The Commons is 34 m wide (x 65 to 99 on the seed ship): a wall centred on its east edge
         // running east-west reaches 2 m past it.
-        row("joined, the rank, a wall past the Commons' edge", true, false, &p1, "wood_wall", xz(in_commons(34.0, 30.0)), rank, Gate::Refused(ZONE_EDGE.into())),
+        row("joined, the rank, a wall past the Commons' edge", true, false, &p1, "wood_wall", xz(in_commons(34.0, 30.0)), rank, Gate::Refused(zone_edge().into())),
     ];
     rows.push(Row { planet: true, ..row("joined, on a planet's ground", true, false, &p1, "wood_wall", commons, none, Gate::Private) });
     let site = PlanetSite { body: "earth".into(), origin: glam::DVec3::new(6.371e6, 0.0, 0.0) };
@@ -1465,7 +1465,7 @@ fn the_gate_opens_a_plot_you_hold_a_working_permit_for() {
     let rows: Vec<(&str, bool, &ShipStructure, &str, (f32, f32), Gate)> = vec![
         ("a wall on p2", true, &p1, "wood_wall", at_plot(2), Gate::Shared("plot:p2".into())),
         // A 4 m foundation centred on p2's far edge, 34 m along (21 m until 2026-12-19).
-        ("a foundation over p2's line", true, &p1, "wood_foundation", (in_plot("p2", 34.0, 17.0).x, at_plot(2).1), Gate::Refused(PERMIT_PLOT_EDGE.into())),
+        ("a foundation over p2's line", true, &p1, "wood_foundation", (in_plot("p2", 34.0, 17.0).x, at_plot(2).1), Gate::Refused(permit_plot_edge().into())),
         ("a chest on p2", true, &p1, "storage_chest", at_plot(2), Gate::Refused(shared::only_shell_pieces_words(&reg))),
         ("p3, being checked", true, &p1, "wood_wall", at_plot(3), checking.clone()),
         ("p4, not judged yet", true, &p1, "wood_wall", at_plot(4), checking),
@@ -1500,7 +1500,7 @@ fn the_gate_opens_a_plot_you_hold_a_working_permit_for() {
     }
     assert!(wrong.is_empty(), "{wrong:#?}");
     assert_eq!(household_glue::plot_permit(&hh, &permits, "p8", now), PlotPermit::None);
-    assert_eq!(kept_words("plot:p2", &hh), KEPT_WITH_YOUR_PERMIT, "the hint names the permit");
+    assert_eq!(kept_words("plot:p2", &hh), kept_with_your_permit(), "the hint names the permit");
     assert_eq!(kept_words("plot:p1", &hh), shared::KEPT_BY_THE_SERVER);
     assert_eq!(kept_words("zone:commons", &hh), shared::KEPT_BY_THE_SERVER);
 }

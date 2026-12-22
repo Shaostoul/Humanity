@@ -1119,9 +1119,9 @@ impl MusicRuntime {
         let spawned = std::thread::Builder::new().name("music-export".into()).spawn(move || -> Result<PathBuf, String> {
             let mut bank = SampleBank::default();
             let built = build(&data_dir, a4, true, &mut bank, std::slice::from_ref(&job.favourite.genre))?;
-            let res = built.score.ok_or_else(|| "the music did not resolve".to_string())?;
+            let res = built.score.ok_or_else(|| humanity_core::i18n::t("music_page.why_not_resolved").to_string())?;
             if let Some(dir) = job.path.parent() {
-                std::fs::create_dir_all(dir).map_err(|e| format!("{} could not be made: {e}", dir.display()))?;
+                std::fs::create_dir_all(dir).map_err(|e| humanity_core::i18n::tf("music_page.why_no_folder", &[("folder", &dir.display()), ("error", &e)]))?;
             }
             let clipped = humanity_music::render::export_favourite(res, &built.lib, &job.favourite, a4, job.minutes.max(0.1) as f64 * 60.0, &job.path)?;
             log::info!("[Music] exported {:?} ({} min, seed {}) to {} ({clipped} samples clipped)", job.favourite.name, job.minutes, job.favourite.seed, job.path.display());
@@ -1139,7 +1139,7 @@ impl MusicRuntime {
             return None;
         }
         let h = self.export.take()?;
-        Some(h.join().unwrap_or_else(|_| Err("the export stopped unexpectedly".to_string())))
+        Some(h.join().unwrap_or_else(|_| Err(humanity_core::i18n::t("music_page.why_stopped").to_string())))
     }
 
     /// Whether a build is in flight (tests).

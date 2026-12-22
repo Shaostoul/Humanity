@@ -139,7 +139,9 @@ pub(crate) fn join_denied_sentence(reason: &str) -> Option<&'static str> {
 
 /// The sentence for a welcome that gives a plot with no id, which only a server of another
 /// version sends. Round 4 of the 1b review: it used to read as another ship.
-pub(crate) const WELCOME_WITHOUT_PLOT_ID: &str = "Not joining the shared world: this server's welcome gave a plot with no id, as a server of another version can, so update whichever of the app and the server is older and reconnect.";
+pub(crate) fn welcome_without_plot_id() -> &'static str {
+    i18n::t("shared_world.plot_without_id")
+}
 
 /// How far the game may stand from where the relay holds the player before a welcome stands
 /// them back there, metres, whatever else it says: one place for the game and the relay since
@@ -179,11 +181,15 @@ pub(crate) enum WelcomeHome {
 
 /// The notice when a guest presses B (engine/editor.rs `toggle_build_editor`): its home is put
 /// away, so there is nothing aboard to edit.
-pub(crate) const GUEST_NO_EDITOR: &str = "You are a guest on this ship, with no plot of your own, so your home is not aboard to build on; it comes back when you step out of the shared world or the server gives you a plot.";
+pub(crate) fn guest_no_editor() -> &'static str {
+    i18n::t("shared_world.guest_no_editor")
+}
 
-/// The first words of the sentence a player reads when a welcome makes them a guest
-/// (`guest_arrival`). They start unlike `GUEST_NO_EDITOR` on purpose: the copresence rig knows the
-/// sentence by them (scripts/lib/copresence-judge.js GUEST_ARRIVAL_START).
+/// The first words, in English, of the sentence a player reads when a welcome makes them a guest
+/// (`guest_arrival`, the `shared_world.guest_arrival` keys). They start unlike `guest_no_editor` on
+/// purpose: the copresence rig, which runs in English, knows the sentence by them
+/// (scripts/lib/copresence-judge.js GUEST_ARRIVAL_START).
+#[cfg(test)]
 pub(crate) const GUEST_ARRIVAL_START: &str = "This server has no home plot free for you";
 
 /// The sentence a player reads when a welcome makes them a guest (first-hour audit 2026-10-04,
@@ -197,12 +203,10 @@ pub(crate) const GUEST_ARRIVAL_START: &str = "This server has no home plot free 
 pub(crate) fn guest_arrival(welcome: &serde_json::Value, starts: &Starts) -> String {
     let id_of = |v: &serde_json::Value| v.as_str().filter(|s| humanity_ship::starts::is_start_id(s)).map(str::to_string);
     let name = |id: &str| starts.get(id).map(|s| s.name.to_lowercase()).unwrap_or_else(|| id.replace(['_', '-'], " "));
-    let mut said = GUEST_ARRIVAL_START.to_string();
-    match welcome.get("home_full").and_then(id_of) {
-        Some(full) => said.push_str(&format!(": no {} is free on its ship, so you are a guest for now.", name(&full))),
-        None => said.push_str(", so you are a guest on its ship for now."),
-    }
-    said.push_str(" You cannot build, and the ship's shared places are open to you.");
+    let mut said = match welcome.get("home_full").and_then(id_of) {
+        Some(full) => i18n::tf("shared_world.guest_arrival_full", &[("home", &name(&full))]),
+        None => i18n::t("shared_world.guest_arrival").to_string(),
+    };
     // The kinds still free, in the starts file's order, then any this game does not know.
     let free: Vec<String> = welcome
         .get("home_free")
@@ -218,15 +222,12 @@ pub(crate) fn guest_arrival(welcome: &serde_json::Value, starts: &Starts) -> Str
         })
         .unwrap_or_default();
     if !free.is_empty() {
-        let plural: Vec<String> = free.iter().map(|id| format!("{}s", name(id))).collect();
-        let list = match plural.split_last() {
-            Some((last, [])) => last.clone(),
-            Some((last, rest)) => format!("{} and {last}", rest.join(", ")),
-            None => String::new(),
-        };
+        let kinds: Vec<String> = free.iter().map(|id| i18n::tf("shared_world.guest_kinds", &[("home", &name(id))])).collect();
+        let list = i18n::list_and(&kinds);
         let mut chars = list.chars();
         let list = chars.next().map(|c| c.to_uppercase().collect::<String>() + chars.as_str()).unwrap_or_default();
-        said.push_str(&format!(" {list} are free: choose one on this server's card under Choose who and where, on the Avatar page."));
+        said.push(' ');
+        said.push_str(&i18n::tf("shared_world.guest_free", &[("homes", &list)]));
     }
     said
 }
@@ -399,7 +400,7 @@ pub(crate) fn plan_welcome(ship: Option<&ShipStructure>, welcome: &serde_json::V
         return WelcomeHome::Guest { door, stand_at, away: ship.put_home_away(), join_afresh };
     };
     let Some(id) = hp.get("id").and_then(|i| i.as_str()) else {
-        return refuse(WELCOME_WITHOUT_PLOT_ID, false);
+        return refuse(welcome_without_plot_id(), false);
     };
     if ship.home.as_ref().is_some_and(|a| a.plot == id) {
         let door = own_door(ship);
@@ -555,19 +556,13 @@ fn plain_plot_id(id: &str) -> &str {
 /// every piece it keeps on it, whoever built them (ship homes increment 5, relay home_plots.rs
 /// `give_up_plot_if_asked`), so the sentence says that too (the review of increment 5, finding 7).
 fn cannot_place_sentence(id: &str) -> String {
-    format!(
-        "Not joining the shared world: your home could not be placed on the plot this server gave you ({}), so the plot went back to the server and anything built on it in the shared world was taken down; restart the app, and if it happens again the reason is in logs/game.log.",
-        plain_plot_id(id)
-    )
+    i18n::tf("shared_world.cannot_place", &[("plot", &plain_plot_id(id))])
 }
 
 /// The refusal for a plot our home does not fit (the assembly refused it). The plot goes back,
 /// and what the server kept on it comes down with it (as [`cannot_place_sentence`]).
 fn does_not_fit_sentence(id: &str) -> String {
-    format!(
-        "Not joining the shared world: your home does not fit the plot this server gave you ({}), so the plot went back to the server and anything built on it in the shared world was taken down; change your home's design to fit this ship's plots and reconnect, and logs/game.log says which part did not fit.",
-        plain_plot_id(id)
-    )
+    i18n::tf("shared_world.does_not_fit", &[("plot", &plain_plot_id(id))])
 }
 
 /// Where the holder of the plot this home stands on arrives with it: its door there, else the
@@ -933,12 +928,12 @@ pub(crate) fn apply_welcome_home(state: &mut EngineState, welcome: &serde_json::
             if let Some(ship) = away {
                 log::info!("Co-presence: our home is put away while we are a guest");
                 move_home(state, ship);
-                // A guest cannot build aboard (`GUEST_NO_EDITOR`): an editor opened while the home
+                // A guest cannot build aboard (`guest_no_editor`): an editor opened while the home
                 // was still on a plot (pressed between a reconnect and its welcome) shuts, and its
                 // close stands the player where this welcome does (lib.rs, `editor_close_spot`).
                 if state.gui_state.build.construction_active {
                     state.gui_state.build.construction_active = false;
-                    state.gui_state.shell.pending_notices.push(GUEST_NO_EDITOR.to_string());
+                    state.gui_state.shell.pending_notices.push(guest_no_editor().to_string());
                 }
             }
             // Respawn brings them back to the Commons, where the relay put them.
@@ -1670,23 +1665,19 @@ fn editor_spot_note(why: &humanity_ship::standing::NoStanding, k: usize, moved: 
     use humanity_ship::standing::NoStanding;
     let storey = humanity_ship::storey_edits::storey_name(k).to_lowercase();
     let what = match why {
-        NoStanding::GlassRoof(Some(label)) => format!("on a glass roof ({label}), and nobody stands on a roof"),
-        NoStanding::GlassRoof(None) => "on a glass roof, and nobody stands on a roof".to_string(),
-        NoStanding::Opening => "over an opening in the floor (a stairwell, a shaft or a room open to the roof)".to_string(),
-        NoStanding::OutsideRooms => "on a roof, outside the rooms of that storey".to_string(),
-        NoStanding::InStair => "inside the flight of a stair, under steps too high to stand on there".to_string(),
-        NoStanding::InPiece => "inside a solid piece (a platform, a deck or a wall piece) too high to step onto, with no room to stand on top of it".to_string(),
-        NoStanding::InShaft => "in an elevator's shaft, with its car on another floor".to_string(),
-        NoStanding::Low => "where there is not room to stand up".to_string(),
-        NoStanding::NoStorey => "on a storey the home does not have".to_string(),
+        NoStanding::GlassRoof(Some(label)) => i18n::tf("construction.spot.glass_roof_named", &[("roof", &label)]),
+        NoStanding::GlassRoof(None) => i18n::t("construction.spot.glass_roof").to_string(),
+        NoStanding::Opening => i18n::t("construction.spot.opening").to_string(),
+        NoStanding::OutsideRooms => i18n::t("construction.spot.outside_rooms").to_string(),
+        NoStanding::InStair => i18n::t("construction.spot.in_stair").to_string(),
+        NoStanding::InPiece => i18n::t("construction.spot.in_piece").to_string(),
+        NoStanding::InShaft => i18n::t("construction.spot.in_shaft").to_string(),
+        NoStanding::Low => i18n::t("construction.spot.low").to_string(),
+        NoStanding::NoStorey => i18n::t("construction.spot.no_storey").to_string(),
         NoStanding::Edge if moved => return None,
-        NoStanding::Edge => "against a wall".to_string(),
+        NoStanding::Edge => i18n::t("construction.spot.edge").to_string(),
     };
-    Some(if moved {
-        format!("Your build spot was {what}, so you are on the nearest floor of {storey} you can stand on instead.")
-    } else {
-        format!("Your build spot was {what}, and {storey} has no floor inside its rooms to stand on, so you are back where you stood before building.")
-    })
+    Some(i18n::tf(if moved { "construction.spot.moved" } else { "construction.spot.stayed" }, &[("where", &what), ("storey", &storey)]))
 }
 
 /// What closing the build editor makes of the build-mode avatar (lib.rs, the editor's close): the
@@ -1729,7 +1720,9 @@ pub(crate) fn editor_close_pick(state: &EngineState) -> (Option<Vec3>, Option<St
 
 /// The notice when closing the build editor leaves the player where they stood
 /// (`editor_close_spot`), so the build-mode avatar's spot not being used is explained.
-pub(crate) const EDITOR_HELD_BACK: &str = "You are back where you stood before building: in the shared world, shutting the editor only puts you at your build spot when it is on your own plot and within 90 m, so walk there.";
+pub(crate) fn editor_held_back() -> &'static str {
+    i18n::t("shared_world.editor_held_back")
+}
 
 /// Where closing the build editor stands the player (lib.rs, the editor's close), and whether
 /// it held them back from the editor's own pick.
@@ -1758,7 +1751,7 @@ pub(crate) struct EditorClose {
 ///
 /// `home_away`: the home is put away (a guest, increment 2), so a pick in it (the build-mode
 /// avatar's spot is in the home) is no place to stand, and they stay at `back` with nothing to
-/// explain: the welcome that put the home away shut the editor and said why (`GUEST_NO_EDITOR`).
+/// explain: the welcome that put the home away shut the editor and said why (`guest_no_editor`).
 /// Increment 2 review, finding 1: an editor opened between a reconnect and its guest welcome.
 ///
 /// `own_plot`: the box of the plot the home stands on (None for none). Increment 4: the relay
@@ -2322,7 +2315,7 @@ mod tests {
             assert!(said.contains(words), "the guest sentence does not say {words:?}: {said}");
         }
         // The rig tells the build editor's refusal apart from this one by its first words.
-        assert!(!GUEST_ARRIVAL_START.starts_with(humanity_core::text::prefix(&GUEST_NO_EDITOR, 40)), "the two guest sentences start alike");
+        assert!(!GUEST_ARRIVAL_START.starts_with(humanity_core::text::prefix(&guest_no_editor(), 40)), "the two guest sentences start alike");
         // Once: a reconnect (or a Respawn) while still a guest says nothing more.
         let reconnect = plan_welcome(Some(&ship), &welcome_full(None, &hash, Some(commons().into()), true), &again(commons()));
         assert!(matches!(reconnect, WelcomeHome::Guest { join_afresh: false, .. }), "{reconnect:?}");
@@ -2354,7 +2347,7 @@ mod tests {
             .nth(1)
             .and_then(|s| s.split('"').next())
             .expect("the judge names the sentence's start");
-        assert!(start.len() > 20 && GUEST_NO_EDITOR.starts_with(start), "the rig looks for {start:?}");
+        assert!(start.len() > 20 && guest_no_editor().starts_with(start), "the rig looks for {start:?}");
     }
 
     /// The same for the sentence a guest reads on ARRIVING (`GUEST_ARRIVAL_START`). The rig's guest leg

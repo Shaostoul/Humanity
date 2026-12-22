@@ -426,9 +426,9 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
                 }
                 if let Some(gw) = state.gui_state.world.weather.as_mut() {
                     gw.warning = if inside {
-                        format!("{} - TAKE COVER!", w.event_name)
+                        humanity_core::i18n::tf("hud.take_cover", &[("event", &w.event_name)])
                     } else if near {
-                        format!("{} nearby!", w.event_name)
+                        humanity_core::i18n::tf("hud.event_near", &[("event", &w.event_name)])
                     } else {
                         String::new()
                     };
