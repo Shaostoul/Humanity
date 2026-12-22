@@ -289,6 +289,21 @@
       "date": "2026-12-22",
       "decision": "Whole vehicles are printed at the ship's dock and ordered from home, not printed at home.",
       "why": "The operator: \"We'll start with the dock.\""
+    },
+    {
+      "date": "2026-12-22",
+      "decision": "The discs jump, the rings do not. A disc is like a tow truck with habitats on it for its crew, and it carries the rings with it. A crossing is several jumps of some set distance, with a stop between stars after each one to gather material while the jump recharges. This settles question 10b and the open part of question 26 of docs/design/mothership-master-plan.md; the fleet-design lane writes it there.",
+      "why": "The operator: \"The discs were what allowed the jumping. The rings don't have jump ability themselves. The discs are kinda like tow trucks with habitats on them for the crew. They wouldn't make the full jump in one go. It'd be some arbitrary distance so that we have stops between stars for gathering material and a recharge time for the jump.\""
+    },
+    {
+      "date": "2026-12-22",
+      "decision": "The opening's transport is one 72-seat ferry from the ground to the ship, the same seat the whole way (docs/design/intro-departure.md question 9).",
+      "why": "The operator, to that recommendation: \"Yeah, let's do that.\""
+    },
+    {
+      "date": "2026-12-22",
+      "decision": "The 0.9 m street fence in front of each homestead comes down: open green along the street, a fence only for owners who add one, and the fences that hold the hens stay (docs/design/home-grid.md question 14). The Homesteads lane builds it after the day's second release.",
+      "why": "The operator, to that recommendation: \"Agreed.\" It matches his 2026-11-13 choice of open green for the row houses."
     }
   ],
   "active_scopes_to_avoid": [
