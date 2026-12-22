@@ -1435,7 +1435,7 @@ test("the setup's state stays on this device: not in the self notes, the account
   const code = settings.slice(start, settings.indexOf("// ── Keyboard Shortcuts", start));
   const ls = fakeStorage();
   const ictx = vm.createContext({
-    localStorage: ls, JSON, holdConfirm: async () => true, alert() {}, loadPrefs() {}, applyPrefs() {},
+    localStorage: ls, JSON, i18n: { t: (k) => k }, holdConfirm: async () => true, alert() {}, loadPrefs() {}, applyPrefs() {},
     FileReader: class { readAsText(f) { this.onload({ target: { result: f.text } }); } },
   });
   vm.runInContext(code + "\n;this.importData = importData;", ictx);
@@ -1678,6 +1678,7 @@ function loadSettingsPage(storage, presets) {
     generateMnemonic: async () => { calls.mnemonic++; return PAGE_WORDS.join(" "); },
     exportEncryptedIdentityBackup: async () => { calls.backup++; },
     checkBackupStatus: () => {},
+    i18n: { t: (k) => k, html: (k) => k }, hosEsc: escHtml,
     // The cover (/shared/phrase-cover.js), as a stand-in that keeps what it was handed.
     HosPhraseCover: { words: (host, phrase) => { calls.covered = phrase; } },
     fetch: async (url) => { calls.fetches.push(String(url)); return { ok: true, json: async () => clone(presets || SHIPPED_PRESETS) }; },
