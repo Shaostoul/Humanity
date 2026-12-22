@@ -1,26 +1,57 @@
 # The game's setting and its intro: why the fleet is between the stars, and how you arrive
 
-<!-- planned files: data/senses/implants.ron data/fleet/upgrades.ron data/ship/arrivals.ron data/world/link.ron -->
+<!-- planned files: data/senses/implants.ron data/fleet/upgrades.ron data/ship/arrivals.ron data/world/link.ron data/jump.ron -->
 
-**Status: a design, written 2026-11-02 against main at 5aefdb02f. Rungs 1 and 2 of section 9 are
-built (2026-11-21): the Library shelf "The Game's Story" (docs/user/story/), the glossary terms, the
-respawner's purpose by key; respawners as places, General Services, `wake_at`, the death screen's
-list, guests waking in General Services and the `body` ledger line (docs/FEATURES.md, "Respawners as
-places"). The pages use "the lifeline" (question 11, agreed) and the field lifeline of
-[respawn-and-revival.md](respawn-and-revival.md) in place of this design's recorder (his 10.1 words).
-The rest is not built.** The departure before the arrival (2026-12-08/09) is designed in
-[intro-departure.md](intro-departure.md). The operator decides. Every recommendation here is the author's (an agent's) unless it is marked as the
-orchestrator's or as the operator's own words. Section 10 holds the questions only he can answer,
-each with a recommendation.
+**Status (2026-12-22):** the setting is decided, the main story arc included (10.5). Rungs 1 and 2 of
+section 9 are built (2026-11-21): the Library shelf "The Game's Story", respawners as places, General
+Services, a chosen place to wake, and the ledger's line for a new body. The rest is not built: the
+ride, the Arrivals desk, the edge of the link, beacons, and the fleet's upgrades.
 
-**How claims are marked** (the convention of [ship-homes-and-logistics.md](ship-homes-and-logistics.md)
-and [leaving-the-ship.md](leaving-the-ship.md)):
-- Repo facts cite a file, and a line where it helps, read at 5aefdb02f. Lines drift.
-- World facts cite a source and the source's own date.
-- "Computed" means arithmetic on cited figures; Appendix B shows the working.
-- "Assumption" means a number of ours that data or a measurement should replace.
-- Draft words (what a person would read) are marked as drafts. Words people read come from
-  `data/i18n/en.json` by key when built; this design writes no UI.
+**Code:** `crates/humanity-ship/src/respawners.rs` (where a person may wake), `src/engine/wake.rs`
+and `src/gui/wake_view.rs` (the death screen's list, and E at a pod), `src/engine/home_plot.rs`
+(guests, and respawn in a shared world), `src/relay/handlers/game_state.rs` and
+`src/relay/handlers/fleet_ledger.rs` (the server's half).
+**Data:** `data/homes/starts.ron`, `data/ship/shared_places.ron` (General Services),
+`data/ship/fleet_ledger.ron`, `data/quests/getting_started.ron`, `data/planets/agartha.ron`.
+**The pages a player reads:** [The Fleet](../user/story/the_fleet.md),
+[Coming Back as Yourself](../user/story/coming_back_as_yourself.md) and
+[What Is Made Up in This Game](../user/story/what_is_made_up_in_this_game.md).
+
+**Its neighbours:**
+- [intro-departure.md](intro-departure.md) is the opening before the arrival: watching the strike
+  from Mount Rainier, then the climb to orbit and the gate. It ends in beat 1 of section 5 here. The
+  two stay two documents: both number their sections from 1, code and data cite those numbers, and
+  they overlap only where one hands over to the other.
+- [respawn-and-revival.md](respawn-and-revival.md): dying beyond the link, and what Hardcore costs.
+- [forward-operating-base.md](forward-operating-base.md) and
+  [artificial-planet.md](artificial-planet.md): the base and the planet of the main story arc.
+- [alien-invasions.md](alien-invasions.md): the beings that attack, and the drills that prepare for
+  them.
+
+**The record:** the plan as first written, the draft pages, the orchestrator's first answers, the
+real ideas behind "it is still you" with their sources, the recorder that the field lifeline
+replaced, the questions as asked, the widths the planet might have had, and the sums are word for
+word in [the record](../history/2026-11-game-setting-and-intro.md), under the section numbers used
+here.
+
+**Checked against the code 2026-12-22**, when this document was split from its record. Corrected:
+- the ship is generated since 2026-12-18, so the districts this design built on (Hangar Bay 1,
+  Medical Bay, Cargo Freight, the Concourse, the Arena, the Armory, First Street) do not exist, and
+  neither does the hull wrap (3.4, 3.5, 4.3, 5.1 to 5.3, 7);
+- there is one start, the Homestead for one person; the Cabin and the Apartment are gone (5.4);
+- the respawner stands in the home's warm greenhouse, not beside a bedroom, and General Services is
+  its own place halfway along the ring (2.4, 5.5, 5.6);
+- death has three levels, Off, Simplified and Realistic (2.4, 5.4);
+- the death screen, the list of places to wake and the ledger's body line exist (2.2, 2.4, 7);
+- the desk would step in front of one opening, not two (5.8);
+- the motherships cross by a jump and push only to manoeuvre, so there is no drive glow on the
+  approach (0, 1.2, 3.1, 5.1).
+
+**Whose words are whose.** The operator decides. His words are quoted exactly, with their date. A
+recommendation is the author's (an agent's) unless it is marked as the orchestrator's. "Computed"
+means arithmetic, worked in the record's Appendix B; "Assumption" and (J) mark a number of ours that
+data or a measurement should replace. Words people read come from `data/i18n/en.json` by key when
+built.
 
 ---
 
@@ -28,42 +59,38 @@ and [leaving-the-ship.md](leaving-the-ship.md)):
 
 - **The setting.** Centuries from now humanity is one people, at peace. Earth is healthy; nobody had
   to leave. The fleet left by choice, to see what is out there and to learn to live well anywhere.
-  Its motherships cruise between the stars under a drive that never stops, and every home aboard is
-  a working Earth homestead: Earth's weight at the drum's rim, Earth's day, Earth's crops in real
-  soil. That makes the fleet the largest experiment in living well people have ever run, and the
-  best designs go two ways: ahead to the worlds the fleet will settle, and home to Earth. That is the
-  tie the operator asked for between interstellar space and "designing the best Earth homesteads
-  possible" (section 1).
-- **Coming back as yourself: one mind on two supports, never copied** (the orchestrator's answer,
-  adopted). Three rules a player can feel: the first-person feed never cuts (death dims it, and you
-  wake in a burst of white light); there
-  are never two of you; the fleet never wakes a copy. The third rule is what makes a final death
-  possible without banning anyone (section 2).
+  Every home aboard is a working Earth homestead: Earth's weight at the drum's rim, Earth's day,
+  Earth's crops in real soil. That makes the fleet the largest experiment in living well people have
+  ever run, and the best designs go two ways: ahead to the worlds the fleet will settle, and home to
+  Earth. That is the tie the operator asked for between interstellar space and "designing the best
+  Earth homesteads possible" (section 1).
+- **People do not fight people.** Humanity is united in peaceful harmony. The only fighting between
+  people is sport in the Arena and drills. Whatever attacks the fleet is not human (3.5).
+- **Coming back as yourself: one mind on two supports, never copied.** Three rules a player can feel:
+  the first-person feed never cuts (death dims it, and you wake in a burst of white light); there are
+  never two of you; the fleet never wakes a copy. The third rule is what makes a final death possible
+  without banning anyone (section 2).
 - **The link has an edge:** 1 light-year around each mothership to start, the operator's number.
-  The jump (if he adopts FTL, question 1) reaches 1 light-year to start too, so at first nothing a
-  new player can reach is beyond the link. The fleet's upgrades are four separate lines (link range,
+  People read "the lifeline" for it. The jump reaches 1 light-year to start too, so at first nothing
+  a new player can reach is beyond the link. The fleet's upgrades are four separate lines (link range,
   jump reach, cruise speed, point defense), chosen by the crew's vote and built from their
-  contributions. When the jump reach grows past the link, the band between them is the frontier,
-  and beacons that players build pull the link out into it (section 3).
-- **Beyond the link, a recorder keeps you.** Simplified and Realistic issue one to everyone and it
-  cannot fail; Hardcore makes it real gear that can. Nobody is banned for dying: a Hardcore
-  character can end, the person never does, and they arrive again as a new crew member on the next
-  transport (section 4, the table in 4.2).
-- **The intro:** a ride in a transport's window seat with a dozen other arrivals and a hold of cargo,
-  the ship loading behind the view; stepping off into the hangar as the cargo comes out; the
-  Arrivals desk (a bedroom of your own, where you live, how hard the world pushes back, where you
-  wake); general services for anyone who walks past the desk; the walk home into the opening quests
-  that already exist. Skippable after the first time (section 5).
+  contributions. When the jump reach grows past the link, the band between them is the frontier, and
+  beacons that players build pull the link out into it (section 3).
+- **Beyond the link, a team carries the lifeline with it:** one heavy machine, worn like a backpack.
+  Nobody is banned for dying: a Hardcore character can end, the person never does, and they arrive
+  again as a new crew member on the next transport (section 4).
+- **The intro:** a ride in a transport's window seat with other arrivals and a hold of cargo, the ship
+  loading behind the view; stepping off into the hangar as the cargo comes out; the Arrivals desk
+  (where you live, how hard the world pushes back, where you wake); General Services for anyone who
+  walks past the desk; the walk home into the opening quests that already exist. Skippable after the
+  first time (section 5).
 - **Multiplayer:** the ride is client-local. The server holds only a seat on a scheduled trip, a
   few hundred bytes per arrival and nothing per frame; the same shape serves a dozen friends, an MMO
   and a solo game (section 6).
-- **Nine rungs, each with its gate;** the first seven need no FTL decision (section 9).
-- **Thirteen questions for the operator** (section 10).
-- **His main story arc (years old; restated and its questions decided 2026-12-20):** at v1.0 the
-  fleet is caught by the cloaked barrier round Agartha's manufactured system and sealed in; players
-  land on the storm-bound desert planet, four times Earth's width at 1.5 g and hollow, and build a
-  colony in a lava tube, the base whose barracks is where they wake, and look for the way out. Its
-  canon, his answers, the planet as a server of its own, and the jump's gravity limit: 10.5. The base: [forward-operating-base.md](forward-operating-base.md).
+- **His main story arc** (years old; restated and decided 2026-12-20): at v1.0 the fleet is caught by
+  the cloaked barrier round Agartha's manufactured system and sealed in; players land on the
+  storm-bound desert planet, four times Earth's width at 1.5 g and hollow, and build a colony in a
+  lava tube, the base whose barracks is where they wake, and look for the way out (10.5).
 
 ## 0.1 The operator's words (quoted exactly)
 
@@ -79,45 +106,25 @@ and [leaving-the-ship.md](leaving-the-ship.md)):
 
 > The intro of Half-Life 1 has really stuck with me but, I wanted to take it to the next level. I was thinking the intro could actually be arriving as a new crew member to the main colony ship. They could be sitting at a window seat or like a front passenger seat is it's a small spacecraft like the Star Trek runabout ships. Flying in from space on a transport spacecraft with other people and cargo. Exiting the craft they see the cargo being unloaded and what not. A single cargo ship could hold as many players as we want, like a doze or more so that many people can join a new server at once without spawning 12 transport ships Start the player off with a bedroom of their own. Then upon leaving the ship they check in with admin guy like a receptionist and choose their play style (simple home, advanced, or whatever). If they never check in and something happens to them they go to general services like a barracks and medbay. With a proper home players could respawn at their home or choose where they want to respawn.
 
-**What the orchestrator answered, the same day. These are recommendations, never his decisions:**
+The orchestrator's answers to these, (b), (d) and its notes on (e), are in the record. What this
+design kept of them is in 2.1 (from (b)), 4.3 (from (d)) and section 5.
 
-- (b), to (a): one mind on two supports, never copied; every crew member's mind runs on their brain
-  AND on the fleet's network at once, all the time, "the way the brain's two halves are one person",
-  not a backup taken now and then. Death dims the feed and does not end it; the respawner grows a new
-  body, the mind settles in, and you wake. It is still you because identity is the pattern that keeps
-  running, not the matter. Knowledge stays because it is the mind; everything physical is lost; body
-  mods are gone because the new body is grown from the genes you were born with; each new body costs
-  the fleet matter and energy (the used/contributed ledger). And the line he replied to: "The link
-  needs the fleet's relays, so missions out of range are the real danger: a hardcore setting where
-  death out there is final, and a softened one where you come back."
-- (d), to (c): four options, of which option 1 was wrong (it woke the player "from the last backup"
-  taken on leaving range, which is a copy waking, the very paradox (b) removes). The consistent
-  version, which this design uses and extends in section 4: nobody is banned for dying; out of range
-  the mind has only the brain unless it carries a RECORDER, a portable second support; with one, a
-  death out there is still sleep until the recorder comes back into range; Hardcore, chosen per
-  character at check-in, ends a character whose recorder is destroyed or never comes home in its
-  power life, and the person arrives again as a new crew member; Simplified, the default, brings the
-  recorder home by itself and costs what a Realistic death costs now.
-- On (e): the ride can hide the loading; checking in is where the mechanic is explained, so the
-  story teaches it without a tutorial; the ride is skippable after the first time.
-
-**Earlier decisions this builds on (his words where quoted):**
+**His earlier decisions this builds on:**
 
 - **The fleet's usual state, 2026-09-15** ([gravity-and-movement.md](gravity-and-movement.md)): "The
   most common state of the fleet is going to be in the perpetually forward motion going between stars
-  so it makes sense the spine has gravity."
-- **No FTL, decided 2026-09-15; reopened by him 2026-10-05 as a proposal** (the same document): "What
+  so it makes sense the spine has gravity." *Changed 2026-11-07:* the cruise is a jump with no thrust
+  (10.1).
+- **Faster than light, 2026-10-05** (the same document): "What
   do you think about having FTL but, designing the ships to survive indefinitely in case the FTL
-  engines become permanently unavailable? Y'know, just incase the apocalypse happens... again." The
-  orchestrator recommended adopting it; it is awaiting his answer (docs/PRIORITIES.md, "FTL
-  reopened"). His 2026-11-02 words "jump 1 light year out" read as that direction, but he has not
-  said so: question 1.
+  engines become permanently unavailable? Y'know, just incase the apocalypse happens... again." He
+  agreed to the jump on 2026-11-03 (10.1), which replaced "no FTL" of 2026-09-15.
 - **The mothership, 2026-09-19** ([the-mothership.md](the-mothership.md)): "the homeship is meant to be
   premade. Kind of like a giant flying lived in city", and "The player just happens to be one of the
   crew members."
 - **The starts, 2026-10-03** ([ship-homes-and-logistics.md](ship-homes-and-logistics.md) section 1):
-  Cabin, Apartment and Homestead (the full list of home kinds as data), "the default full homestead
-  with everything".
+  "the default full homestead with everything". Today there is one start, the Homestead, for one
+  person on one plot (5.4).
 - **Arriving on a server, 2026-10-04** (docs/history/journal-archive-2026-10.md, the answers to
   ship-homes section 9): a server home is fresh; one mothership gateway, which at first only lets
   players arrive; and, quoted, "only their appearance is kept. Any upgrades, cybernetics, genetic
@@ -137,53 +144,20 @@ and [leaving-the-ship.md](leaving-the-ship.md)):
 
 ## 1. The setting
 
-### 1.1 The page a new player could read
+### 1.1 The page a new player reads
 
-A draft for a Library page and for the words the game shows on first arrival. Final words go into
-the Library and `data/i18n/en.json` by key when built.
+The page is [The Fleet](../user/story/the_fleet.md), on the Library's shelf "The Game's Story". It is
+the setting in the words a player meets, so a change to the setting is a change to that page first.
+Its first draft is in the record. Three things in the draft changed before or after it was built, and
+the page has them right:
 
-> **The Fleet**
->
-> It is centuries from now, and humanity is one people.
->
-> We did not get here by beating each other. What kept people poor and afraid was never other
-> people. It was pollution, poverty, corruption, fraud and tyranny, and we ended them the way you fix
-> a machine: by building ways of living in which they stopped paying. People still disagree. We
-> settle it by talking and by voting, not by fighting. Peaceful harmony is not the absence of
-> conflict.
->
-> Earth is healthy. Nobody had to leave. We left anyway, the way people always have: to see what is
-> out there, and to learn to live well anywhere.
->
-> The fleet is that leaving. Its motherships are cities flying between the stars, each one home to
-> more people than most countries, with transports, freighters and scouts running between them. The
-> drives never stop. They push the fleet forward day and night, and that push is the weight you feel
-> in a ship's spine. The great drums turn, and at their rims you weigh what you weighed on Earth.
->
-> Between the stars there is no sun, no soil and no shop. Everything a person needs, the fleet makes
-> for itself: air, water, food, power, tools and homes. That makes the fleet the biggest experiment
-> in living well that people have ever run. Every home aboard is a real home: an Earth homestead
-> under Earth's weight, on Earth's day, growing Earth's crops in real soil, with real water, real
-> power and real repairs. What works is kept. What fails is fixed. The best of it goes two ways:
-> ahead, to the worlds the fleet will settle, and back home to Earth, where people build the same
-> designs on the same kind of land.
->
-> So your home matters. What you learn keeping it alive is not made up. The plants, the numbers and
-> the skills are real, and you can use them where you really live.
->
-> You are crew, and nobody aboard goes without. Help in whatever way you enjoy: grow food, build,
-> fix, haul, cook, teach, explore, look after people. There is no wrong way to help.
->
-> Crew live long. When you come aboard you are joined to the link, and from then on your mind runs
-> on your brain and on the link together. If your body dies, you do not: you fall asleep, and you
-> wake in a new body grown from the genes you were born with. You keep everything you know. You lose
-> everything physical: what you carried, and anything that was added to your body, except the
-> crew's standard implants, which the fleet fits in every new body.
->
-> The link has an edge. Past it, carry a recorder, and go with friends.
->
-> Today you arrive. A transport is bringing you in with a dozen other new crew and a hold full of
-> cargo. Welcome aboard.
+- the drives no longer push the fleet "forward day and night": a mothership crosses in a jump, and
+  nothing pushes on it while it travels (his 2026-11-07 answer, 10.1);
+- "the link" is "the lifeline" to a reader (10.1, question 11);
+- past the edge you take a field lifeline, not "a recorder" (10.1, section 4).
+
+One line of the draft waits for its thing to exist, so the page does not say it yet: "except the
+crew's standard implants, which the fleet fits in every new body" (2.4).
 
 ### 1.2 Why each line is there (for whoever builds it)
 
@@ -198,17 +172,15 @@ the Library and `data/i18n/en.json` by key when built.
   the ship is established, lived-in, home") and the subtext of
   [docs/game/intro_sequence.md](../game/intro_sequence.md) ("No apocalypse backstory, no trauma
   motivation, just curiosity, ambition, and the deep human need to explore and create"). This design
-  keeps that subtext and replaces that document's intro (Appendix C).
-- **Between the stars, under a drive that never stops.** His 2026-09-15 words above. The spine's
-  weight is the drive's thrust and the drum's is spin
-  ([gravity-and-movement.md](gravity-and-movement.md); the hyperboloid table there gives 1.00 g at
-  the drum's flared ends).
+  keeps that subtext.
+- **Between the stars, by a jump.** Weight in a home is the drum's spin
+  ([gravity-and-movement.md](gravity-and-movement.md)). The drives push only for manoeuvring, so the
+  spine is weightless on the way ([mothership-master-plan.md](mothership-master-plan.md) 3.14).
 - **No sun between the stars.** [closed-loop-test.md](closed-loop-test.md) already says every ship
-  farm out there is lit by lamps. The game does not meet this yet: today the ship hangs over
-  Silverdale in a synchronous orbit (data/stations/home.ron:33-45) and First Street is lit through
-  its glass roof (data/blueprints/ship_structure.ron, header). Where the fleet is becomes a property
-  of each world (question 2), and the interior lighting that does not need the Sun is a rung
-  (section 9, rung 7).
+  farm out there is lit by lamps. The ship has its own light since 2026-12-18, one shared day for
+  every home on its ring (`data/ship/sunline.ron`). The game's place does not meet the story yet:
+  today the ship hangs over Silverdale in a synchronous orbit (`data/stations/home.ron`). Where the
+  fleet is becomes a property of each world (question 2; section 9, rung 7).
 - **The experiment, and the two directions.** This is the tie (a) asked for. "Ahead" is the fleet's
   purpose. "Home" is honest either way: if the link reaches Earth through the beacons the fleet left
   behind it (question 3), designs arrive at once; if not, they travel at light speed and arrive years
@@ -216,9 +188,8 @@ the Library and `data/i18n/en.json` by key when built.
   stays true.
 - **Real for you.** The person playing is a person on Earth. [two-realities.md](two-realities.md):
   "we teach real-life skills by mirroring them in the game." The game is a door (Play); the app
-  around it is the person's real life, where the real side of the same skill is tracked. (The brief
-  and CLAUDE.md call this the Real/Sim toggle; two-realities.md removed the toggle on 2026-07-16.
-  Appendix C.)
+  around it is the person's real life, where the real side of the same skill is tracked. There is no
+  Real/Sim toggle (removed 2026-07-16).
 - **Crew, and nobody goes without.** (a): "Contribute to the fleet in whatever way they enjoy/can."
   the-mothership.md: the ship runs without any one player. The fleet ledger counts what each person
   used and gave without ever refusing anyone (data/ship/fleet_ledger.ron); a new body is one more
@@ -283,13 +254,10 @@ the light is the mind arriving, not the body being made.
 - **What others see:** the respawner flares, and the person stands at its door (where the game
   wakes you today). In a home or general
   services that flare is how people know someone has come back.
-- **Why not a body made of light** (D): light makes matter only in pairs of matter and antimatter,
-  so a body made from light would come with an equal body of antimatter. And its energy, mc^2 for
-  70 kg, is 6.3e18 J, about 1,500 megatons. That is a quarter of what building a whole ring of
-  100,000 homes takes, and 520 times the charge that jumps a 10-ring train a light-year (master
-  plan 3.22.8 and 3.22.7).
-- **So nothing new is made up:** the light shows the link reaching you, which section 2.5's first
-  item already covers. A body that grows in moments stays item 4.
+- **Not a body made of light:** light makes matter only in pairs of matter and antimatter, and the
+  energy would be about 1,500 megatons a body (worked in the record). So nothing new is made up: the
+  light shows the link reaching you, which section 2.5's first item already covers. A body that grows
+  in moments stays item 4.
 - **Flashes:** one burst a respawn stays under the usual limit of three flashes a second. Even so,
   it gets a softer setting for people sensitive to bright flashes.
 
@@ -299,102 +267,63 @@ without any ban (section 4.3): there is nothing to restore.
 
 ### 2.2 How a player meets it
 
-Three places, in the order a new player reaches them. All words are drafts.
+Three places, in the order a new player reaches them.
 
-1. **The Arrivals desk** (section 5.4), the receptionist: "You were joined to the link when you
-   boarded. From now on your mind runs on your brain and on the link together. If your body dies,
-   you won't: it'll feel like falling asleep, and you'll wake in a respawner. Let's choose which
-   one."
-2. **The first death.** Today the death screen says "YOU DIED", the cause and a Respawn button
-   (src/gui/pages/hud.rs `draw_death_screen`). Drafted for the lore: "Your body died. You did not."
-   / "You are asleep on the link." / where you will wake, and in Realistic what stayed where you
-   fell (the existing lines) / a button to wake.
-3. **A Library page, "Coming back as yourself":**
-
-> People have always asked the teleporter question. If a machine takes you apart here and builds a
-> perfect copy over there, did you travel, or did you die while someone new woke up? The copy would
-> say it was you. But your own view of the world would have ended.
->
-> The fleet never does that. It never copies anyone.
->
-> When you joined the link, your mind began to run in two places at once: on your brain, and on the
-> link. Not a backup taken now and then: both at once, every moment, the way the two halves of your
-> brain carry one person now. Children who lose half their brain to surgery grow up as themselves.
-> One support was enough to carry them.
->
-> So when your body dies, nothing stops. Your mind loses one support and keeps running on the other.
-> It feels like the edge of sleep. The respawner grows a new body from the genes you were born with,
-> your mind settles into it, and you wake in a burst of white light. You remember falling asleep.
-> You remember everything.
->
-> It is still you for a plain reason: you are the pattern that keeps running, not the stuff it runs
-> on. The molecules in your brain are replaced again and again through your life, and you stay you.
->
-> Three rules keep it honest. Your view of the world never cuts out. There are never two of you. And
-> the fleet never wakes a copy: if a mind ever has no support left, that person has died, and the
-> fleet will not make someone new and give them your name.
->
-> That last rule is why the link's edge matters. Beyond it, your mind has only your brain, unless
-> you carry a recorder.
->
-> The link carries your mind. What else a person is, the fleet leaves to each person.
+1. **The Arrivals desk** (section 5.4, not built), the receptionist, a draft: "You were joined to the
+   link when you boarded. From now on your mind runs on your brain and on the link together. If your
+   body dies, you won't: it'll feel like falling asleep, and you'll wake in a respawner. Let's choose
+   which one."
+2. **The first death** (built, `src/gui/pages/hud.rs` `draw_death_screen`): "Your body died. You did
+   not.", asleep on the lifeline, and the places you may wake, your usual place first. In Realistic it
+   also says what stayed where you fell.
+3. **The Library page** (built): [Coming Back as Yourself](../user/story/coming_back_as_yourself.md).
 
 ### 2.3 Why it is still you: the real ideas underneath
 
 The lore is fiction (section 2.5), but the argument it makes is real philosophy and real biology,
-and a teaching game should be able to show its working.
+and a teaching game should be able to show its working. The Library page gives it in short; the
+record gives it in full with every source. What a writer must keep to:
 
-- **His teleporter question is Derek Parfit's.** *Reasons and Persons* (Oxford, 1984), chapter 10,
-  "Simple Teletransportation and the Branch-Line Case": in the branch line the scanner fails, the
-  original is left on Earth, fatally harmed, while a replica lives on Mars. The two cases this
-  design forbids, a gap and a second, are exactly the two that make his question hard.
-- **Gradual transfer.** Hans Moravec, *Mind Children* (Harvard, 1988), chapter 4: a robot surgeon
-  replaces a brain neuron by neuron while the patient stays awake, so the person who gets up is the
-  one who lay down. The link is the same intuition without the operation: both supports run all
-  along, so there is no moment of transfer at all.
-- **The ship of Theseus.** Plutarch's old question (*Life of Theseus*): a ship rebuilt plank by plank
-  over the years is still the ship.
-- **Matter changes, the person does not.** Brain proteins in mice last about 9 days on average:
-  Price, Guan, Burlingame, Prusiner and Ghaemmaghami, "Analysis of proteome dynamics in the mouse
-  brain", *PNAS* 107(32):14508-13, 2010-08-10 (1,010 proteins measured). To be exact about it: the
-  cells themselves mostly last a lifetime. Neurons of the human occipital cortex are as old as the
-  person (Spalding and others, "Retrospective birth dating of cells in humans", *Cell*, 2005-07-15).
-  So the page says the brain's molecules are replaced, never that the brain is.
-- **One support is enough.** People who had one cerebral hemisphere removed in childhood, to stop
-  severe epilepsy, grow up as themselves. Kliemann and others, "Intrinsic Functional Connectivity of
-  the Brain in Adults with a Single Cerebral Hemisphere", *Cell Reports* 29:2398-2407, 2019-11-19,
-  scanned six such adults and found the networks within their remaining half as strongly connected
-  as in people with two. The link is the made-up part; losing one support and staying yourself is not.
-- **The honest caveat.** Philosophers still disagree, and Parfit himself argued that identity is not
-  what matters. The game does not need to win the argument. It needs one rule a player can feel:
-  the camera never cuts.
+- **The two cases this design forbids, a gap and a second, are exactly the two that make his teleporter
+  question hard** (Derek Parfit, *Reasons and Persons*, 1984). Both supports run all along, so there is
+  no moment of transfer at all.
+- **Say the brain's molecules are replaced, never that the brain is.** Brain proteins in mice last
+  about 9 days on average (Price and others, *PNAS*, 2010); most of the cells last a lifetime.
+- **One support is enough** is real: adults who had one half of their brain removed as children grow up
+  as themselves (Kliemann and others, *Cell Reports*, 2019). The link is the made-up part.
+- **Philosophers still disagree**, and the game does not need to win the argument. It needs one rule a
+  player can feel: the camera never cuts.
 
 ### 2.4 The rules this implies
 
-| What | The rule | Today (code) | New |
+| What | The rule | Today (code) | Still to build |
 |---|---|---|---|
 | Knowledge: skills, quests, recipes, what was learned | Kept: it is the mind. | Kept through death (death-and-your-pack.md, "What is kept") | nothing |
-| What you carried | Simplified: the fleet brings it back with you. Realistic and Hardcore: one pack where you fell, 60 minutes of play to fetch it. | Exactly this (crates/humanity-systems/src/death_pack.rs, data/world/death.ron) | the lore's words for it |
-| What you wore and had equipped | Re-issued to you from the fleet's stores, as crew kit, so you never wake with nothing. | Kept on you in Realistic (death-and-your-pack.md); the operator accepted that rule | a ledger line for the re-issue; the lore's words |
+| What you carried | Simplified: the fleet brings it back with you. Realistic and Hardcore: one pack where you fell, 60 minutes of play to fetch it. | Exactly this for Simplified and Realistic (crates/humanity-systems/src/death_pack.rs, data/world/death.ron). A third level, Off, means you cannot die: health stops at 1 | Hardcore |
+| What you wore and had equipped | Re-issued to you from the fleet's stores, as crew kit, so you never wake with nothing. | Kept on you in Realistic (death-and-your-pack.md); the operator accepted that rule. The Library page says the fleet gives it back | a ledger line for the re-issue |
 | Your look | Kept. The fleet grows you from your genes and the look you keep at the mirror. This matches his arrival rule of 2026-10-04: "only their appearance is kept". | The look (name, appearance, outfit) already crosses into every world (src/engine/save_slot.rs `Look`) | nothing |
 | The crew's standard implants (the alarms for dose, solar flares, gases and pressure, the body's alarms, and basic near-infrared, thermal and ultraviolet sight: docs/design/sky-spectrum-and-senses.md section 10) | Refitted in every new body as crew issue, like the kit you wore, in Simplified and Realistic; in Hardcore they are your own kit like any other implant. Operator, 2026-12-08, agreeing to exactly this: "Agreed." | No implant system exists | the standard set as data (`data/senses/implants.ron`, planned) |
 | Evolved traits (sharper sight, a fourth colour cone, thin-air and breath-hold genes) | Kept: they are in the genes the new body is grown from. Operator, 2026-12-08: "Yes. With the option to gene modify to adjust aspects genes can." | No trait system exists | the traits as data |
 | Body mods: specialty implants, augments, cybernetics, genetic modifications (his 2026-10-04 list), and wounds, illness, scars, conditioning | Gone. They were added to the body, not born in the genes, so a new body does not have them. A mod can be fitted again at its own cost. Rare finds are lost too: "Specialty implants could be lost. Like an alien implant that was found while on mission." (operator, 2026-12-08) | No body-mod system exists. Respawn already restores health, raises vitals to at least 60 and clears status effects (src/lib.rs, the `pending_respawn` block) | the rule, when mods exist |
-| The body itself | One "body" line in the fleet ledger, Used, at a named placeholder price of 0 until body materials exist as goods (the pattern leaving-the-ship.md uses for a seat). Nobody is ever refused a body, in the red or in the black (question 8). | The ledger exists (data/ship/fleet_ledger.ron: meal, item, power) | a ledger kind `body` (and `reissue`) |
-| Where you wake | Your home's respawner by default; general services with no home; any respawner you are allowed to use (section 5.6). | You stand at your own front door; a guest at the Commons (src/engine/home_plot.rs, `fps_spawn`); through the relay in a shared world (`respawn_through_relay`) | respawners as places; a chosen wake place in the save |
+| The body itself | One "body" line in the fleet ledger, Used, at a named placeholder price of 0 until body materials exist as goods (the pattern leaving-the-ship.md uses for a seat). Nobody is ever refused a body, in the red or in the black (question 8). | Exactly this, after every death in a shared world (data/ship/fleet_ledger.ron `body`) | a line `reissue` |
+| Where you wake | Your home's respawner by default; General Services with no home; any respawner you are allowed to use (section 5.6). | Exactly this. With no respawner yours to use, your own front door | a friend's pod, a mission base's |
 | How long it takes inside the link | At once, in every mode (recommended, question 9). The cost of a death is what it loses, never a wait for its own sake. | At once (the Respawn button) | nothing |
 | Two of you | Impossible: a body is grown only for a mind whose body has died. | Respawn exists only on the death screen | a server check once respawners are shared places |
 
 ### 2.5 What is made up, said plainly
 
-A teaching game must never teach a fiction as fact. Four things here are made up, and the Library
-should say so on one page, "What is made up in this game", in the spirit of the operator's
-2026-09-18 rule about saying plainly what we will not build:
+A teaching game must never teach a fiction as fact, in the spirit of the operator's 2026-09-18 rule
+about saying plainly what we will not build. The Library says so on one page,
+[What Is Made Up in This Game](../user/story/what_is_made_up_in_this_game.md). For the story, four
+things are made up:
 
 1. A mind can run on a machine as well as on a brain. Nobody knows how, or whether it can be done.
 2. The link reaches further than light could carry it (section 3.1).
-3. The jump, if he adopts it (question 1).
+3. The jump, and the gravity limit on it (10.5.8.1).
 4. A respawner grows an adult body in moments. Real bodies take about two decades.
+
+What the main story arc adds, a world no known material could hold up and the barrier round its
+system, joins that page when the arc is built (10.5.6).
 
 Everything else (the crops, the water, the air, the power, the gravity of a spinning drum, the
 distances between the stars, the dust that hits like a bomb at the fleet's speed) is as real as the
@@ -406,7 +335,7 @@ project can make it.
 
 ### 3.1 Why the link has to be made up past a few thousand kilometres
 
-("The link" is this design's working name, as in the brief. What people read is question 11,
+("The link" is this design's working name. What people read is "the lifeline", agreed 2026-11-03,
 because "link" already means a web address on the app's screens.)
 
 Two supports of one mind have to agree quickly. Assumption: within about 10 ms, the order of time
@@ -416,29 +345,26 @@ obeyed the speed of light would end before the Moon. His light-year range is onl
 fiction, and the design should say so once (2.5) and then treat it as a rule of the world.
 
 One property of the jump also has to be stated, because without it no mission could stop
-anywhere: **a jump ends moving with whatever it jumped to.** The fleet cruises at a few per cent of
-light speed (gravity-and-movement.md: "Getting a mothership to 0.05c"), while a body out there is
-nearly at rest. A craft that kept the fleet's speed could never land on anything, and could never
-come home.
+anywhere: **a jump ends moving with whatever it jumped to.** This was written when the fleet was to
+cruise at a few per cent of light speed (gravity-and-movement.md: "Getting a mothership to 0.05c")
+past bodies nearly at rest. It is still needed now that motherships cross by a jump (10.1), since a
+ship and a body out there move at different speeds. A craft that kept the speed it left with could
+never land on anything, and could never come home.
 
 ### 3.2 The starting range, and what lies inside it
 
 **X = 1 light-year around each mothership to start**, his number. That is 63,241 astronomical units
 (AU, the Earth-Sun distance) in every direction (computed).
 
-What a light-year sphere between the stars holds (computed from these sources, Appendix B):
+What a light-year sphere between the stars holds (computed; the sources are in the record's section
+3.2 and Appendix B):
 - **Small icy and rocky bodies, uncountably many.** Objects like 1I/'Oumuamua (a few hundred metres
-  across) are estimated at about 0.2 per cubic AU of interstellar space: Do, Tucker and Tonry,
-  "Interstellar Interlopers: Number Density and Origins of 'Oumuamua-like Objects", *ApJ Letters*,
-  2018 (arXiv:1801.02821, posted January 2018); a later review quotes about 0.1. A 1-light-year sphere is
-  about 1.06e15 cubic AU, so it holds on the order of 1e14 such bodies. Water, carbon and metals
-  for the fleet: the everyday mission.
+  across) are estimated at about 0.1 to 0.2 per cubic AU of interstellar space (Do, Tucker and Tonry,
+  2018, and a later review), so the sphere holds on the order of 1e14 of them. Water, carbon and
+  metals for the fleet: the everyday mission.
 - **A planet, rarely.** Free-floating planets may number about 21 for every star (Sumi and others,
-  "Free-floating Planet Mass Function from MOA-II 9 yr Survey toward the Galactic Bulge", *AJ* 166,
-  2023), though a 2024 model predicts about 2 (arXiv:2407.05992). At an assumed 0.1 stars per cubic
-  parsec near the Sun, a 1-light-year sphere holds about a hundredth of a star's share, so roughly
-  one chance in four (or in forty) of a rogue planet. A planet inside the link is an event, the kind
-  a server remembers.
+  2023), though a 2024 model predicts about 2. That gives roughly one chance in four (or in forty) of
+  a rogue planet. A planet inside the link is an event, the kind a server remembers.
 
 [closed-loop-test.md](closed-loop-test.md) says "There is no mine between the stars". That is true
 without jumps, and it is the honest reason the fleet's loops are closed. With jumps, the mine is every
@@ -470,8 +396,8 @@ saying why.
 link except when a beacon fails while people are past it, or in a story place. Flying the last
 stretch past the edge under a craft's own drive is not a way out either: at 0.1 g from rest, 10 days
 of thrust covers 2.45 AU, a 26,000th of a light-year (computed), and on the real-time server that
-is ten real days. So the coupled rule makes recorders and Hardcore nearly meaningless, which his
-"How would death out there be final?" suggests he does not want. Question 4 asks.
+is ten real days. So the coupled rule makes the field lifeline and Hardcore nearly meaningless, which
+his "How would death out there be final?" suggests he does not want. Question 4 asks.
 
 ### 3.4 The fleet's upgrades: range, reach, speed and "better guns"
 
@@ -483,10 +409,13 @@ is ten real days. So the coupled rule makes recorders and Hardcore nearly meanin
 | Point defense | how much dust and debris the fleet can clear ahead of itself | enough for the starting speed | cruise speed |
 
 **Speed and defense are one problem.** A grain's energy grows with the square of its speed. At 0.05c
-a 1 mg grain carries 1.1e8 J, about 27 kg of TNT; a 1 g pebble carries about 27 tonnes. At 0.1c the
-same grains carry about 108 kg and 108 tonnes (computed, Appendix B). So "fly faster" is only safe
+a 1 mg grain carries as much energy as about 27 kg of TNT, and a 1 g pebble about 27 tonnes; at 0.1c
+the same grains carry about 108 kg and 108 tonnes (computed). So "fly faster" is only safe
 with "better guns", and the fleet's top safe speed should be a function of its point-defense level,
-in data. Two of his wishes become one honest piece of engineering.
+in data. Two of his wishes become one honest piece of engineering. *Since 2026-11-07* the motherships
+cross by a jump, so the plan reads "cruise speed" as their jump reach
+([mothership-master-plan.md](mothership-master-plan.md) 3.14), and grains at a few per cent of light
+speed are the danger to whatever still flies between the stars under its own drive.
 
 **How an upgrade happens, all from systems that exist:**
 - Anyone proposes one, and the crew votes on which comes next: signed governance proposals and
@@ -496,31 +425,41 @@ in data. Two of his wishes become one honest piece of engineering.
 - Each upgrade is a data row (proposed: `data/fleet/upgrades.ron`, with id, line, level, effect,
   cost and what it needs first); a server's fleet holds its own levels in a small table; a solo
   game's fleet is the player's own.
-- Progress shows on a fleet projects board in the Concourse and on a page in the app, so it is
-  reachable without entering the world (the GUI-first rule; the web mirrors it).
+- Progress shows on a fleet projects board in one of the ship's shared places and on a page in the
+  app, so it is reachable without entering the world (the GUI-first rule; the web mirrors it).
 
-### 3.5 What weapons are for, in a humanity at peace (question 5)
+### 3.5 What weapons are for, in a humanity at peace (agreed 2026-11-03)
 
-His list includes "better guns". The recommendation: **the fleet's weapons point at things that are
-not people.**
-- **Dust and debris at cruise speed.** The real reason a starship needs guns (3.4). Crews man the
-  point-defense turrets through a debris storm: the turret minigame already designed
-  ([docs/game/turret-defense-minigame.md](../game/turret-defense-minigame.md); a `defense_turret`
-  marker sits in data/machines/home.ron) becomes the fleet's, not one home's.
+His list includes "better guns". **The fleet's weapons point at things that are not people** (his
+"Agreed", 10.1). His words since:
+
+> "strictly PvE content that is humans vs nonhumans to symbolize a united humanity" (2026-11-14)
+
+> "Just to specify there will be a PvP arena. However the lore of the story is humanity is united in peaceful harmony. We don't want humans doing anything reckless on the fleet ships but, by all means blow holes in the derelict alien station they're raiding." (2026-12-22)
+
+- **People against people: the Arena and drills, and nowhere else.** The Arena is sport, between
+  people who both chose it. A drill is an attack with crew playing the raiders, in bright vests with
+  marker weapons ([alien-invasions.md](alien-invasions.md) section 5). There are no human enemies and
+  no player war: people settle conflict by vote and by the Accord.
+- **Beings that attack are not human.** An invasion "is an event that'll happen" (2026-12-22), by
+  endlessly varied species made from data. They are never all enemies: some attacks end by talking or
+  giving, and some kinds may become neighbours. That design holds all of it, and the rule that nobody
+  can be reckless on a fleet ship (its 4.1).
+- **Dust and debris.** The real reason a starship needs guns (3.4). Crews man the point-defense turrets
+  through a debris storm: the turret minigame already designed
+  ([docs/game/turret-defense-minigame.md](../game/turret-defense-minigame.md)) becomes the fleet's, not
+  one home's. Its "raiders" are attackers that are not human, or a drill.
 - **Animals and hazards on strange worlds.** Combat exists for exactly this: predators hunt the
-  player and bites land as damage (CombatSystem v0.760, AISystem v0.761; tests/engine_wiring_lint.rs),
-  behind the Hostile wildlife setting.
+  player and bites land as damage ([creatures-and-combat.md](creatures-and-combat.md)), behind the
+  Hostile wildlife setting, which starts at Off.
 - **Tools that cut and drill.** A mining laser and a cutting torch are the same machines.
 - **The unknown.** The galaxy is silent, not proven safe. The main story's destination mystery,
-  Agartha, is ringed by the wreckage of others' wars (the film's canon). Preparedness without an
-  enemy is the most realistic reason of all.
-- **Sport, by consent.** The ship already has an Arena and an Armory (districts in
-  data/blueprints/ship_structure.ron). Duels and target shooting happen there, between people who
-  both chose it.
+  Agartha, is ringed by the wreckage of others' wars (the film's canon). On the story servers there are
+  only drills, debris and derelict stations before the trap, so the first real attack lands as a shock
+  (decided 2026-12-22, alien-invasions.md section 11).
 
-**Never people against people.** No raiders and no player war: people settle conflict by vote and by
-the Accord. The turret design's "raiders" should become debris and the unknown. Consensual sport in
-the Arena is the only fighting between people.
+The Arena and the Armory were districts of the hand-made ship. On the generated ship they are room
+types with no place yet (`data/blueprints/zone_types.ron`).
 
 ### 3.6 Beacons, which players build
 
@@ -549,10 +488,12 @@ the Arena is the only fighting between people.
   state; the jump reach as an outline; the frontier band between them; every destination marked
   inside the link or beyond it by how far.
 - **The HUD.** A small link mark appears in the last tenth of the range and beyond it (strong, thin,
-  none), and beyond the link it shows the recorder: who holds it, and in Hardcore the power left.
+  none), and beyond the link it shows the field lifeline: who carries it, and in Hardcore the power
+  left.
 - **The departure board.** A trip that ends beyond the link says so before you board, with what a
   death there would cost in your mode.
-- **The death screen.** Inside the link or not, and where you will wake, or where your recorder is.
+- **The death screen.** Inside the link or not, and where you will wake, or where the field lifeline
+  you sleep on is.
 - **Precision.** Positions in light-years are f64 (`DVec3`) end to end, the CLAUDE.md planet-scale
   rule. "Is this point inside the link" is a union of spheres over a handful of sources, tested
   about once a second.
@@ -561,51 +502,26 @@ the Arena is the only fighting between people.
 
 ## 4. Death beyond the link
 
-**Reworked by [respawn-and-revival.md](respawn-and-revival.md) (2026-11-03), after his answer in
-10.1:** the recorder below is replaced by one heavy field lifeline per team, taking every back slot;
-that design's section 2.11 holds the table that replaces 4.2, and its section 3 holds Hardcore's
-costs. This section stays as written until he accepts it.
+**What holds you out there is a machine a team carries.** The operator, 2026-11-03: "And any way of
+bringing dead people back to life is someone bringing the heavy portable gear piece that makes it
+possible but weighs a ton. Like maybe it takes all back slots while on mission. Like a backpack." So
+one field lifeline goes with a team, and there is no small recorder on every collar, which is what
+this design first proposed. [respawn-and-revival.md](respawn-and-revival.md) designs it, with its
+numbers, what every case costs, and what Hardcore costs. He has not accepted that design yet, and its
+questions are open. The recorder and its table of cases are in the record.
 
-### 4.1 The recorder
+### 4.1 While you sleep out there
 
-A recorder is a portable second support for the mind: a small hardened unit worn at the collar.
-While you live it runs beside your brain as the link does. When you die beyond the link it keeps
-you, dimmed. When it comes back inside the link it rejoins, a respawner grows your body, and you wake
-remembering everything, the dark time included, because nothing stopped. (It takes the aviation
-"black box" as a form, and only that.)
-
-- **Where it lives.** Simplified and Realistic: crew issue. Everyone whose trip leaves the link is
-  fitted with one at departure; it cannot come off out there, and it cannot fail. Hardcore: real gear
-  in an equipment slot, carried by choice, which can be left behind, lost or destroyed, and which
-  runs on a battery.
-- **How it comes home.**
-  - Simplified: by itself, in about a minute (assumption; data).
-  - Realistic: the fleet's recovery run collects it from where your trip said you were going, on a
-    timetable (assumption: within an hour of real time), or sooner if anyone carries it into the link.
-  - Hardcore: the same run and the same carrying, but the recorder can fail. It is destroyed with
-    the body by a cause that leaves nothing (a list in data: inside a star, a drive or reactor blast,
-    burning up on entry, and so on); its power runs out first (assumption: 72 hours of real time); or
-    it is somewhere the run cannot find, because you went off your trip's plan, and nobody who knows
-    brings it.
-- **While you sleep.** A dim view of what the recorder senses, faint and slow: the dark, the hum, the
-  voices of whoever is near it on voice chat. You cannot act; you can sign off and the recorder
-  carries on. In a solo game the wait can be slept through like a night (as leaving-the-ship.md lets
-  a solo player wait out a trip); in a shared world it is real time.
-- **What ends a character.** Only the mind's last support stopping, which only Hardcore allows.
-- **Every number above is data**, and question 6 asks him to confirm them.
+A dim view of what the field lifeline senses, faint and slow: the dark, the hum, the voices of whoever
+is near it on voice chat. You cannot act; you can sign off and it carries on. In a solo game the wait
+can be slept through like a night; in a shared world it is real time. What ends a character is only
+the mind's last support stopping, which only Hardcore allows.
 
 ### 4.2 Every case
 
-| | **Simplified** (the default) | **Realistic** | **Hardcore** (chosen per character at check-in) |
-|---|---|---|---|
-| **Inside the link** | You wake at once in your chosen respawner. Nothing is lost: the fleet brings what you carried back with you. A body line in the ledger. | You wake at once. Your backpack lies where you fell, in one pack, for 60 minutes of play; what you wore and had equipped is re-issued. A body line. | Exactly as Realistic. Inside the link Hardcore costs nothing more: the mind never stopped. |
-| **Beyond the link, with a recorder** | You sleep about a minute while the recorder comes home by itself, then wake remembering everything. The pack lies where you fell (what a Realistic death costs today). A body line. | You sleep until the recorder is carried into the link: by anyone, sooner, or by the fleet's recovery run. The pack lies where you fell; what you wore is re-issued; a body line; the time asleep. | As Realistic, but the recorder can fail. Destroyed, out of power, or never found: the character ends (4.3). |
-| **Beyond the link, without a recorder** | Cannot happen: everyone whose trip leaves the link is fitted with one, and it cannot come off out there. | Cannot happen, for the same reason. | The character ends at that death: the mind had one support. The departure board and the HUD say so before and while you are out there. Nothing stops you going. |
-| **What a death can cost** | a little time, beyond the link | the pack, and the time asleep | everything the character was, if the last support stops |
-| **What the person always keeps** | everything they know | everything they know | their account, name, look, friends and standing, even when the character ends |
-
-This answers (d)'s open case: someone beyond the link with no recorder at all is final in Hardcore,
-and in Simplified (and Realistic) cannot exist.
+The table is [respawn-and-revival.md](respawn-and-revival.md) section 2.11. In every mode the person
+always keeps everything they know; in Hardcore, even when the character ends, they keep their account,
+name, look, friends and standing.
 
 ### 4.3 A final death without banning anyone
 
@@ -628,7 +544,9 @@ His questions in (c), one at a time:
   2. A cooldown before a new character: rejected; it punishes the person, not the character, and
      the next transport's wait is already a natural pause.
   3. A skill or experience penalty on respawn: rejected; it breaks "They maintain all of their
-     knowledge".
+     knowledge". *Reopened by his own words of 2026-11-03* (10.1), for Hardcore:
+     [respawn-and-revival.md](respawn-and-revival.md) section 3 answers it without breaking that
+     rule.
   4. Waking from a backup: rejected; it is a copy, the orchestrator's corrected option 1.
   5. **The character ends and the person continues: chosen.**
 
@@ -640,7 +558,8 @@ His questions in (c), one at a time:
   stores. Recommended: the heir cannot be the person's own next character, because the stake of
   Hardcore is the whole life (question 7).
 - **Its memory.** If the person agreed at check-in (off by default: the safe-by-default rule), a
-  memorial in the Concourse names the character, the days they lived aboard and what they built.
+  memorial in one of the ship's shared places names the character, the days they lived aboard and
+  what they built.
 - **Its save** is set aside, never deleted, as an erased account's server save already is
   (crates/humanity-systems/src/persistence/live_save.rs, `set_aside_erased`).
 
@@ -648,12 +567,8 @@ His questions in (c), one at a time:
 change), but a character never goes back in, and its record shows how long it was Hardcore
 (question 7).
 
-### 4.4 What changed from the orchestrator's answers, and why
+### 4.4 Two rules that keep it safe
 
-- **Option 1 of (d) woke a copy.** (d) corrected it; this design uses the correction.
-- **Realistic was left undefined.** Defined here: the recorder is crew issue and cannot fail, but
-  nothing brings it home by itself; the fleet's recovery run or a friend does.
-- **The no-recorder case.** Answered: final in Hardcore; impossible otherwise.
 - **Joined to the link at boarding, not at check-in.** The orchestrator's note on (e) made check-in
   the moment you join the link. Then a new arrival who walked past the desk and died inside the link
   would have no second support, and by rule 3 would be dead for good: a new player's first death
@@ -690,12 +605,12 @@ The departure from Earth that plays before these beats, ending in beat 1, is in
 |---|---|---|---|---|
 | 1 | Out of the jump | Black, then sound: the hum of a small craft coming out of its jump at the mothership's gateway (question 12), the pilot's voice naming the mothership ahead. | The ride's own small scene loads first (cabin, seats, window, stars); the world starts loading behind it. | a few seconds |
 | 2 | The window seat | You sit at a window, or in the front passenger seat. The camera is yours: look around, never leave the seat. Others sit with you; cargo is strapped down behind a net. Out the window: 5.2. | The ship's meshes, the plots and homes, shader warm-up, and in a shared world the join, all behind the view. | 60 to 120 s the first time; it fits the trip and the loading |
-| 3 | The approach | The mothership grows from a point of light into a city. The drums turn. The drive glows far aft. The transport matches the ship's push, lines up with Hangar Bay 1 and passes in. | If loading is not done, the transport holds outside the doors: "waiting for a docking slot", which is true, since it is waiting for your world. | about 30 s |
+| 3 | The approach | The mothership grows from a point of light into a city. The drums turn. The transport matches the ship's motion, lines up with its bay and passes in. | If loading is not done, the transport holds outside the doors: "waiting for a docking slot", which is true, since it is waiting for your world. | about 30 s |
 | 4 | Docking | Clamps, the hiss of air, the door opens. | The server's welcome stands each passenger at the transport's door, in seat order. | about 10 s |
-| 5 | Stepping off | The hangar, as the cargo comes out: loaders and crew moving crates away, other craft in their parking spots, people. **Full control from here: the first free minute starts as you step off.** A sign and a crew member point to Arrivals. | Cargo is drawn on your machine; the crew are the relay's ambient crew. | yours |
+| 5 | Stepping off | The hangar, as the cargo comes out: loaders and crew moving crates away, other craft in their parking spots, people. **Full control from here: the first free minute starts as you step off.** A Welcomer at the bottom of the ramp greets you by the ship's name (10.3). A sign and a crew member point to Arrivals. | Cargo is drawn on your machine; the crew are the relay's ambient crew. | yours |
 | 6 | The Arrivals desk | Walk up, press E: the receptionist (5.4). | The plot is claimed here, not at join. | 1 to 3 minutes, as long as you like |
-| 7 | The way home | The receptionist gives the opening quest; its first step is "Go home". The HUD marks the way. The walk shows the ship's inside: the Concourse, the drum's curve, First Street. | The Travel objective with `OwnFrontDoor` exists already (docs/FEATURES.md, "The opening"). | a few minutes |
-| 8 | Your door | Your home. The start's opening carries on (First Steps; the Cabin's Settling In went with the cabin on 2026-12-18) and ends, as now, at your front door looking out. | unchanged | |
+| 7 | The way home | The receptionist gives the opening quest; its first step is "Go home". The HUD marks the way. The walk shows the ship's inside: the shared places and the ring's curve overhead. | The Travel objective with `OwnFrontDoor` exists already (docs/FEATURES.md, "The opening"). | a few minutes |
+| 8 | Your door | Your home. The start's opening carries on (First Steps) and ends, as now, at your front door looking out. | unchanged | |
 
 ### 5.2 The ride
 
@@ -704,18 +619,19 @@ The departure from Earth that plays before these beats, ending in beat 1, is in
 - **The craft.** A small transport with a dozen seats or more (his "a doze or more") and a cargo hold.
   It is a design file built with the same construction tools as homes and the ship, which is the
   leverage the-mothership.md names ("A bad building experience for player or dev means we don't get
-  as good as looking spaceships"). Its look is our own (Appendix A).
+  as good as looking spaceships"). Its look is our own (Appendix A). The departure recommends his
+  later "large human transport" instead, one 72-seat craft the whole way
+  ([intro-departure.md](intro-departure.md), question 9, his answer pending).
 - **Out the window, by where the fleet is** (question 2):
   - *Between the stars:* the real stars as seen from the fleet's own position (the HYG catalogue in
     data/stars-map.bin, drawn by src/renderer/stars.rs; a few light-years out the near stars have
     shifted and the Sun is one bright star behind). No sun, so the mothership is lit by itself: the
-    windows of homes and farms, the drum rims, the drive's glow. Other ships of the fleet far off. A
-    beacon's light, where one is near.
+    windows of homes and farms, the drum rims. Other ships of the fleet far off. A beacon's light,
+    where one is near.
   - *At Earth (today's code):* the ship in its synchronous orbit over Silverdale, Earth below. This
     view renders now.
-- **The mothership from outside.** The hull wrap exists but is visual only and wraps the built part
-  of the ship (crates/humanity-ship/src/hull.rs; docs/FEATURES.md "The Hull Wrap"). A true-scale
-  exterior of a ship that is home to more than a billion people is new work (rung 6).
+- **The mothership from outside.** A true-scale exterior of the ship for the ride is new work (rung 6).
+  The generated ring has its own structure and look; nothing draws the whole ship from far off yet.
 - **The people beside you.** Other players on the same trip sit in their seats with their own look;
   their idle movement is drawn on each machine and never sent; names show only as each person's
   nameplate choice allows. A solo game fills the seats with crew figures, the cosmetic tier
@@ -723,6 +639,9 @@ The departure from Earth that plays before these beats, ending in beat 1, is in
 - **The pilot's lines** name the mothership you are arriving at (the server's name) and where the
   fleet is. Arriving somewhere is never silent, which answers the first-hour audit's first blocker
   (the first session that quietly joined the shared world).
+- **The Captain speaks once** and a Welcomer greets you in person (10.3). The Captain is called
+  Captain until a name is chosen (his words, 2026-12-20: "We'll just call him Captain for now."), and
+  he is a person you can later find aboard ([crowd-simulation.md](crowd-simulation.md)).
 - **Loading, hidden.** The ride is a timeline that ends at the trip's docking time. Its scene loads
   first; everything else loads behind it. If loading finishes early, the ride plays at its natural
   length; if it is late, the transport holds outside the bay until your world is ready. No loading
@@ -730,10 +649,11 @@ The departure from Earth that plays before these beats, ending in beat 1, is in
 
 ### 5.3 Stepping off
 
-- **The hangar.** Hangar Bay 1 exists as a district (data/blueprints/ship_structure.ron: origin
-  (200, 0, 0), 50 by 12 by 40 m, drawn with parking spots for craft by `structure::filler_parts`). New: a
-  walkable bay with an Arrivals hall beside it, and a way from there to the Concourse and First
-  Street. Cargo Freight is a district already (origin (-190, 0, 60)): where the crates go.
+- **The hangar.** New: a bay you can walk, with an Arrivals hall beside it and a way from there to the
+  homes. The generated ship has a hangar under each pair of facing homes (`data/ship/gen_rules.ron`,
+  `hangar_m`), for the people who live over it. Where transports dock is the mothership plan's: the
+  still disc at the stern, with its docks, Arrivals and the gateway
+  ([mothership-master-plan.md](mothership-master-plan.md) 1.18).
 - **The cargo.** First, client-local animation: crates onto loaders, carried away (cosmetic, no
   network). Later, once shipments exist (ship-homes increment 9), the hold carries the arrivals'
   own things: each new home's starting storage arrives as a real shipment, so "goods always sit in
@@ -755,24 +675,22 @@ What the desk does, in order. Every card has its default, so pressing on through
    E in the world, so the desk says so, and shows the keys the first-hour audit found nobody is
    told: I for the inventory, E to use things, F1 for every key, and the help button.
 2. **A bedroom of your own.** "Everyone aboard has a room of their own." This is the reading of his
-   "Start the player off with a bedroom of their own" (question 10): every start includes a bedroom
-   that is yours alone, given here. A Cabin is exactly one; a Homestead has one.
+   "Start the player off with a bedroom of their own" (question 10): every start includes a place to
+   sleep that is yours alone, given here.
 3. **Where you live**, his "play style (simple home, advanced, or whatever)". The existing "Choose
-   where you live" cards (src/gui/pages/where_you_live.rs, the same widget Characters and Settings >
-   Gameplay use), read from data/homes/starts.ron:
-   - "simple home" is the **Cabin** (one private room; free crew meals in the mess hall; nothing at
-     home can break or die);
-   - the **Apartment** stays greyed until the first apartment block exists, as today;
-   - "advanced" is the **Homestead**, the default ("most people start here");
-   - the household where a start has one (Just you, or A family of three).
-   - The server claims the plot here, through the message that already lets a player choose while
-     holding none (`game_choose_home`, src/relay/handlers/home_plots.rs), and no longer at join.
-   - If that kind of home is full, the waiting list of ship-homes 1.5, and general services meanwhile.
+   where you live" cards (`src/gui/pages/where_you_live.rs`, the same widget Characters and Settings >
+   Gameplay use), read from `data/homes/starts.ron`:
+   - today there is one, the **Homestead**: one person, one plot, one lift. The Cabin ("simple home")
+     and the Apartment went with the hand-made ship on his yes of 2026-12-18 ("Yes, delete them"). A
+     simpler start is a new row, never new code;
+   - the server claims the plot here, through the message that already lets a player choose while
+     holding none (`game_choose_home`, `src/relay/handlers/home_plots.rs`), and no longer at join;
+   - if that kind of home is full, the waiting list of ship-homes 1.5, and General Services meanwhile.
 4. **How hard the world pushes back:** Simplified (the default), Realistic, or Hardcore for this
    character (the rules of 4.3: leave it any time, never go back; name an heir; a memorial only if
-   you say yes). Settings > Gameplay > Death keeps Simplified and Realistic; Hardcore shows there as
-   a fact with its "leave Hardcore" button. For children the desk suggests the Cabin and Simplified
-   as a pair, as ship-homes question 18 recommends.
+   you say yes). Settings > Gameplay > Death keeps its own levels (Off, Simplified, Realistic,
+   `data/gameplay/levels.json`); Hardcore shows there as a fact with its "leave Hardcore" button. For
+   children the desk suggests Simplified.
 5. **Where you wake:** your home's respawner (the default) or general services; more places later
    (5.6).
 6. **What others see of you.** The privacy choice that today opens mid-screen in the world, with the
@@ -784,44 +702,38 @@ What the desk does, in order. Every card has its default, so pressing on through
 Gameplay, Characters), so nobody has to walk to a desk to change it, and a later visit to the desk
 changes the same settings. The receptionist's lines and the desk's cards are data, never code.
 
-### 5.5 Never checked in: general services
+### 5.5 Never checked in: General Services
 
-- **Who:** anyone who walked past the desk, and anyone whose kind of home is full (today's guest).
-- **Where:** a General Services hall beside the Medical Bay (a district already, origin (200, 0,
-  93)) and near Arrivals: the ship's public respawner, a barracks of bunks, the medbay. The room
-  type for shared bunks already exists as "quarters" in data/rooms.ron (ship-homes 1.2 notes it).
-  The bunks are beds you can sleep in; the first-hour audit found that only a bed you built works
-  today (`built_uses.rs`).
+- **Who:** anyone who walked past the desk, and anyone whose kind of home is full (a guest).
+- **Where (built):** General Services, one of the ship's shared places (`data/ship/shared_places.ron`),
+  halfway along the ring's homes: its hall with the ship's public respawner, a barracks of bunks you
+  can sleep in, and a medbay.
 - **What they can do:** everything shared (meals in the mess hall, recreation, the market, missions
   inside the link). Not building, since there is no home; not Hardcore, which is chosen at the desk.
 - **If they die:** they wake at the public respawner and a bunk is theirs for the night. Never
   final, because they were linked when they boarded (4.4).
 - **Reminders:** once on stepping off ("Arrivals is this way") and once after a first death ("Check
   in at Arrivals for a room of your own"). Never more.
-- **Today's guest becomes this.** The guest's sentence (src/engine/home_plot.rs `guest_arrival`: "You
-  cannot build, and the ship's shared places are open to you.") and the guest's respawn at the
-  Commons become general services.
+- **A guest is told so** (built, `src/engine/home_plot.rs` `guest_arrival`: "You cannot build, and the
+  ship's shared places are open to you."). A guest arrives in the Commons and wakes in General Services
+  after a death.
 
 ### 5.6 Choosing where you wake
 
-- **Respawners are places, in data.** A respawner pod is a machine in a home design: in the
-  Homestead beside the bedroom (recommended: you wake at home, where you sleep); for the Cabin block,
-  one shared pod by the washroom, since a 7.5 m2 cabin has no room for one; the public pod in general
-  services; later one in a planet field's shelter (leaving-the-ship.md question 8).
-- **What exists.** data/rooms.ron has the room type `respawner` ("Respawn Chamber", equipment
-  `respawn_pod`), used by the older layouts (data/blueprints/homestead_layout.ron,
-  fibonacci_homestead.ron) and looked for by src/engine/world_load.rs for the avatar's podium. The
-  shipped Homestead and Cabin have none, and today's respawn stands you at your front door (the
-  Entry, data/homes/shipped/homestead.ron `spawn`). The room type's purpose reads "Molecular
-  reconstruction pod for player respawn after death"; "reconstruction" reads like a copy, so its
-  words should follow the lore: a pod that grows a new body for a mind that never stopped.
-- **Allowed places:** your own pod; general services, always; a friend's pod if they gave you a
-  permit (the certificate pattern of plot permits); a mission base's pod while you are on that
-  mission.
-- **The choice:** a default in the save (`wake_at`), changed at any respawner, at the desk or in
-  Settings; the death screen lists the allowed places with the default first.
-- **In a shared world** the server checks the choice (a permit, a place that exists) and stands you
-  there through today's respawn path (`respawn_through_relay`).
+- **Respawners are places, in data (built).** A respawner is a machine whose type says
+  `provides: Some("respawn")` (`respawn_pod` in `data/machines/catalog.ron`): in the Homestead, one in
+  the warm greenhouse, near the lift (`data/machines/home_cell.ron`); the public pod in General
+  Services (`data/machines/ship.ron`); later one in a planet field's shelter (leaving-the-ship.md
+  question 8) and at a mission's base (10.5.3).
+- **Allowed places:** your own pod; General Services, always. Still to build: a friend's pod if they
+  gave you a permit (the certificate pattern of plot permits); a mission base's pod while you are on
+  that mission.
+- **The choice (built):** a default in the save (`wake_at`), changed by pressing E at a respawner; the
+  death screen lists the allowed places with the default first. Still to build: the same choice at the
+  desk and in Settings.
+- **In a shared world (built)** the server checks the choice (a permit, a place that exists) and stands
+  you there: the join a respawn causes carries `wake`
+  (`src/relay/handlers/game_state.rs`, `wake_spawn`).
 
 ### 5.7 Skipping it after the first time
 
@@ -838,11 +750,10 @@ changes the same settings. The receptionist's lines and the desk's cards are dat
 
 - **The opening quests start at home today** (docs/FEATURES.md, "The opening: the first ten
   minutes"): First Steps is check your vitals, eat, plant, craft a tool, get iron ore, smelt it,
-  build a storage chest, step out of your own front door. (The Cabin's Settling In, your vitals, the
-  mess hall, a meal, the recreation room, home, went with the cabin start on 2026-12-18.) The intro adds one step in front, "Go home" (Travel
-  to `OwnFrontDoor`, an objective kind that exists), handed over by the receptionist. Nothing else
-  in them changes. The opening now begins and ends at your door: you reach it from outside, and you
-  finish looking out from it.
+  build a storage chest, step out of your own front door. The intro adds one step in front, "Go home"
+  (Travel to `OwnFrontDoor`, an objective kind that exists), handed over by the receptionist. Nothing
+  else in it changes. The opening then begins and ends at your door: you reach it from outside, and
+  you finish looking out from it.
 - **The first-hour audit's findings** ([first-hour-audit-2026-10-04.md](first-hour-audit-2026-10-04.md)):
   - Blocker 1, the first session silently joined the shared world: fixed since by onboarding's
     pairing; the pilot's lines now also name where you are arriving.
@@ -910,31 +821,24 @@ changes the same settings. The receptionist's lines and the desk's cards are dat
 
 | Piece | Exists today (where) | New in this design |
 |---|---|---|
-| Death, the death screen, Respawn | since v0.745: death at 0 health with a cause, "YOU DIED", a Respawn button (src/gui/pages/hud.rs `draw_death_screen`); Respawn restores health, raises vitals to at least 60, clears effects (src/lib.rs, `pending_respawn`) | the lore's words; a list of where to wake; inside or beyond the link; the dim view |
-| Where you wake | your own front door (`fps_spawn`, src/engine/home_plot.rs; the shipped designs' `spawn`); a guest at the Commons; through the relay in a shared world (`respawn_through_relay`) | respawner pods as places; `wake_at` in the save; general services |
-| The respawner room type | data/rooms.ron `respawner`, used by older layouts and looked for by src/engine/world_load.rs | in the shipped Homestead and the Cabin block; purpose words that follow the lore |
-| The death pack | crates/humanity-systems/src/death_pack.rs, src/engine/death_pack.rs, data/world/death.ron | unchanged; also the cost of a Simplified death beyond the link |
-| The death mode | Settings > Gameplay > Death, Simplified or Realistic (`death_realistic`) | Hardcore, per character, chosen at the desk, leave-only |
-| Starts and "Choose where you live" | data/homes/starts.ron; crates/humanity-ship/src/starts.rs; src/gui/pages/where_you_live.rs; Characters; the relay's `assign_home` (src/relay/handlers/game_state.rs) and `game_choose_home` (src/relay/handlers/home_plots.rs) | the same cards at the desk; the plot claimed at check-in instead of at join |
-| One save per world; the look crosses | src/engine/save_slot.rs (`Look`, `fresh_save`); crates/humanity-systems/src/persistence/live_save.rs (`set_aside_erased`) | save fields: checked in, `wake_at`, Hardcore, heir, a generation per person per world; the person's "arrival seen" flag |
-| Guests | src/engine/home_plot.rs `guest_arrival`; respawn at the Commons | general services |
-| The opening quests | data/quests/getting_started.ron (`gs_first_steps`; `gs_first_steps_cabin` went with the cabin on 2026-12-18); destinations `OwnFrontDoor` and `NearestVolume` | a "Go home" step in front |
+| Death and the death screen | `src/gui/pages/hud.rs` `draw_death_screen`, with the lore's words and the places to wake | inside or beyond the link; the dim view |
+| Respawners, General Services, `wake_at` | 5.5 and 5.6 | a friend's pod, a mission base's pod |
+| The death pack and the death levels | crates/humanity-systems/src/death_pack.rs, src/engine/death_pack.rs, data/world/death.ron; Off, Simplified and Realistic in data/gameplay/levels.json | Hardcore, per character, chosen at the desk, leave-only |
+| Starts and "Choose where you live" | data/homes/starts.ron (one start); crates/humanity-ship/src/starts.rs; src/gui/pages/where_you_live.rs; Characters; the relay's `assign_home` (src/relay/handlers/game_state.rs) and `game_choose_home` (src/relay/handlers/home_plots.rs) | the same cards at the desk; the plot claimed at check-in instead of at join |
+| One save per world; the look crosses | src/engine/save_slot.rs (`Look`, `fresh_save`); crates/humanity-systems/src/persistence/live_save.rs (`set_aside_erased`) | save fields: checked in, Hardcore, heir, a generation per person per world; the person's "arrival seen" flag |
+| The opening quest | data/quests/getting_started.ron (`gs_first_steps`); destinations `OwnFrontDoor` and `NearestVolume` | a "Go home" step in front |
 | The onboarding tour | data/onboarding/tour.json, src/gui/first_minutes.rs | its world step ticks at docking |
-| The ship's districts | Hangar Bay 1, Medical Bay, Cargo Freight, the Concourse, Transit Hub, Armory, Arena, as labelled volumes drawn with filler parts (data/blueprints/ship_structure.ron) | a walkable bay, an Arrivals hall, General Services, the way to First Street |
-| Ambient crew | relay-side crew working chores at sites, with nameplates (docs/FEATURES.md, "Crew Chore AI") | the receptionist's desk; crew in the hangar |
+| The ship's shared places | the Commons, General Services and the South Commons (data/ship/shared_places.ron) | a bay you can walk, an Arrivals hall, the way to the homes |
+| Ambient crew | relay-side crew working chores at sites, with nameplates (docs/FEATURES.md, "Crew Chore AI") | the receptionist's desk; the Welcomer; crew in the hangar |
 | Mission departures | designed (ship-homes-and-logistics.md sections 3 and 5.10), not built | arrivals in the same shape |
-| The fleet ledger | data/ship/fleet_ledger.ron; src/relay/handlers/fleet_ledger.rs (meal, item, power) | kinds `body` and `reissue`; contributions to fleet projects |
+| The fleet ledger | data/ship/fleet_ledger.ron; src/relay/handlers/fleet_ledger.rs (meal, item, power, body) | a kind `reissue`; contributions to fleet projects |
 | Governance | live: signed proposals and votes (docs/FEATURES.md, "Native Governance page") | votes on the fleet's next upgrade |
 | The galaxy and the stars | the Maps Galaxy view on the HYG catalogue (data/stars-map.bin); src/renderer/stars.rs | the fleet's position, the link's bubbles, beacons, the frontier |
 | Positions between the stars | `ContainerRef::Deep` designed (cosmos-architecture.md sections 4d and 10), with no call sites (gravity-and-movement.md) | the fleet between the stars, in light-years, f64 |
-| Where the ship is | a synchronous orbit over Silverdale (data/stations/home.ron:33-45); First Street lit through glass | where the fleet is, per world; light aboard that does not need the Sun |
-| The ship from outside | the hull wrap, visual only (crates/humanity-ship/src/hull.rs) | a true-scale exterior for the ride |
-| Combat | CombatSystem (v0.760) and AISystem (v0.761): predators, bites; the Hostile wildlife setting | point defense; the turret minigame retargeted at debris |
-| The jump | none: no FTL decided 2026-09-15, reopened 2026-10-05, awaiting his answer | the jump, if adopted (question 1) |
-| Body mods | none | the rule for when they exist |
-| The link, beacons, recorders, the recovery run | none | all new |
-| The older intro, "The Dream" | designed, never built (docs/game/intro_sequence.md) | replaced by this, if he approves (question 13) |
-| Rig verbs | `{"die":...}` and `{"respawn":"1"}` (src/engine/ipc.rs) | `{"arrive":"skip"}`; verbs to stand a rig beyond the link and to switch a beacon off |
+| Where the ship is | a synchronous orbit over Silverdale (data/stations/home.ron); the ship lights its own ring (data/ship/sunline.ron) | where the fleet is, per world |
+| Combat | [creatures-and-combat.md](creatures-and-combat.md): predators, bites; the Hostile wildlife setting | point defense; the turret minigame |
+| The jump, the link, beacons, field lifelines, body mods | none | all new |
+| Rig verbs | `{"die":...}` and `{"respawn":...}` (src/engine/ipc.rs) | `{"arrive":"skip"}`; verbs to stand a rig beyond the link and to switch a beacon off |
 
 ---
 
@@ -957,41 +861,34 @@ built. The target is the operator's machine at his display's 2560x1440 and 120 f
 | The dim view while asleep | each machine, a post-process | 0.3 ms | none (voice as today) |
 | Waking in a pod | each machine | 0.3 ms | the existing respawn path |
 | The map's bubbles, beacons and frontier | each machine, on the Maps page | 1 ms on that page | the beacon table once on joining, then changes |
-| Recovery runs and recorder clocks | the server | nothing per frame: a sweep once a second, like ship-homes 5.10's deliveries | a row per waiting recorder; one message when it comes home or the character ends |
+| Recovery runs and field lifelines' clocks | the server | nothing per frame: a sweep once a second, like ship-homes 5.10's deliveries | a row for each one waiting; one message when it comes home or the character ends |
 | The fleet's upgrades | the server | nothing per frame | a row per line, told on change |
 
 Everything cosmetic (the ride, the cargo, the people's idle movement, the dim view) is drawn on each
-machine and never networked; only gameplay state (a seat, a plot, a wake place, a recorder's fate)
-is synced, at a low rate. Rung 4's gate measures the ride's frame time while the world loads, on his
-PC, with his share of it kept (no raised priorities).
+machine and never networked; only gameplay state (a seat, a plot, a wake place, a field lifeline's
+fate) is synced, at a low rate. Rung 4's gate measures the ride's frame time while the world loads, on
+his PC, with his share of it kept (no raised priorities).
 
 ---
 
 ## 9. The rungs to build it
 
 Each rung is playable and is a rung of the real thing, not a throwaway (the realistic-first rule).
-Rungs 1 to 7 need no FTL decision.
 
-0. **His answers** to section 10. Gate: his review of this document.
-1. **The words.** The Library pages "The Fleet", "Coming back as yourself" and "What is made up in
-   this game"; glossary terms (the link or his word for it, beacon, recorder, respawner, general
-   services, frontier); the respawner room type's purpose words. Gate: `node
-   scripts/check-doc-links.js` at 0, the Library freshness check, the glossary and i18n tests, the
-   terminology lint; he reads the pages.
-2. **Respawners as places, and general services.** Pods in the shipped Homestead and the Cabin block;
-   General Services (a public pod, barracks bunks you can sleep in, the medbay) in
-   data/blueprints/ship_structure.ron by the Medical Bay; `wake_at` in the save; the death screen's
-   list; guests wake in general services; the `body` ledger line. Gate: lib tests (a respawn lands on
-   the chosen pod's floor on every storey; a guest wakes in general services; a bunk is a bed);
-   `verify-copresence --plots` still passes in every order (Respawn goes through the relay); a rig
-   dies with `{"die":...}`, respawns, and is judged where it stands.
-3. **Arrivals and the desk.** A walkable Hangar Bay 1 with an Arrivals hall and a way to First
-   Street; the desk and its panel (welcome and keys, where you live, the death mode, where you wake,
-   privacy, the opening); the plot claimed at check-in; "Go home" in front of both openings; a new
-   arrival who walks past the desk lives in general services. Gate: relay tests (no plot until check
-   in; check-in claims one; a full kind waits); the opening tests (src/engine/crossing_tests/quests_opening.rs)
-   walk both openings with the new step; the shared widget's tests; a copresence run where two
-   arrivals check in, in both orders; a snapshot of the desk at 2560x1440.
+0. **His answers.** Done: section 10 says which are given.
+1. **The words. BUILT 2026-11-21:** the Library shelf "The Game's Story", the glossary's terms
+   (lifeline, field lifeline, beacon, respawner, general services, frontier) and the respawner's
+   purpose by key.
+2. **Respawners as places, and General Services. BUILT 2026-11-21** (docs/FEATURES.md, "Respawners as
+   places, and General Services"; rig `just verify-respawn`), moved onto the generated ship on
+   2026-12-18.
+3. **Arrivals and the desk.** A bay you can walk, with an Arrivals hall and a way to the homes; the
+   desk and its panel (welcome and keys, where you live, the death mode, where you wake, privacy, the
+   opening); the plot claimed at check-in; "Go home" in front of the opening; a new arrival who walks
+   past the desk lives in General Services. Gate: relay tests (no plot until check-in; check-in claims
+   one; a full kind waits); the opening tests (src/engine/crossing_tests/quests_opening.rs) walk the
+   opening with the new step; the shared widget's tests; a copresence run where two arrivals check in,
+   in both orders; a snapshot of the desk at 2560x1440.
 4. **The ride.** The transport's design; the ride's scene and timeline; loading behind it, with the
    hold; the arrivals line and seats on the relay; docking into the hangar; the skip; the cargo, drawn
    locally. Gate: `just verify-runtime` boots and enters the world THROUGH the ride; a frame-cost run
@@ -1005,41 +902,50 @@ Rungs 1 to 7 need no FTL decision.
 6. **The mothership from outside, at true scale.** A data-driven exterior of the drums, the spine
    and the drive at the size the lore states, with its levels of detail, for the ride and every
    outside view. Gate: the fidelity-expert's reference technique before the rung is fenced; visual
-   sweep vantages from the transport and from First Street looking up; `just verify-runtime`; frame
-   costs.
-7. **Where the fleet is, per world.** "At Earth" and "Between the stars" as rows; light aboard that
-   does not need the Sun; the sky drawn from the fleet's real position. The default flips to between
-   the stars when this passes, if he chose it (question 2). Gate: both rows boot and enter the world;
-   the planet trips of leaving-the-ship.md are offered only to a world at a planet; vantage
-   screenshots of First Street and a farm under each row.
-8. **Recorders and death beyond the link.** Needs a way past the link: the jump (question 1) and
-   missions from the hangar. The recorder by mode; the dim view; the recovery run; Hardcore at the
-   desk; ended characters held by the server, the heir, the memorial. Gate: a lib test for every cell
-   of the table in 4.2 (nine); relay tests (an ended character cannot join as itself; the next arrival
-   is new; the heir receives the home); rig verbs to stand beyond the link and to switch a beacon off,
-   and a rig per mode.
+   sweep vantages from the transport and from a home looking up; `just verify-runtime`; frame costs.
+7. **Where the fleet is, per world.** "At Earth" and "Between the stars" as rows; the sky drawn from
+   the fleet's real position. The default flips to between the stars before release, once the basics
+   work in our own solar system (question 2). Gate: both rows boot and enter the world; the planet
+   trips of leaving-the-ship.md are offered only to a world at a planet; vantage screenshots of a
+   home and a farm under each row.
+8. **Death beyond the link.** Needs a way past the link: the jump and missions from the hangar. The
+   field lifeline and Hardcore's costs are rungs 4 to 6 of
+   [respawn-and-revival.md](respawn-and-revival.md); here: the dim view; Hardcore at the desk; ended
+   characters held by the server, the heir, the memorial. Gate: relay tests (an ended character cannot
+   join as itself; the next arrival is new; the heir receives the home); rig verbs to stand beyond the
+   link and to switch a beacon off.
 9. **The fleet's upgrades and beacons.** The four lines as data; votes; contributions; the projects
    board and page in both apps; beacons with upkeep and failure; the turret minigame on point
    defense. Gate: relay tests (a vote picks the next upgrade; contributions complete it; a failed
    beacon puts the players past it beyond the link); snapshots of the projects page on both apps.
+10. **The story arc** (10.5): the prologue's date in a server's story schedule, a start aboard for a
+    player who begins after the tragedy (10.5.6, 4), the cinematic, the planet's server and the base.
+    Each part has its own document; of all of it, only the planet's data file exists.
 
 ---
 
 ## 10. Questions only the operator can answer
 
-Each has a recommendation.
+The questions as first asked are in the record. Where each one stands:
 
-1. **The jump.** Adopt your 2026-10-05 proposal, scoped like this: small craft jump, the motherships
-   never do and cruise between the stars under thrust (which keeps the spine's gravity of
-   2026-09-15), and the fleet can live without the jump forever. Recommend yes, with the jump named
-   as made up (2.5). Without it the link still works (it is made up either way), but nothing can be
-   reached beyond a few days' flight, and sections 3.3, 4 and rungs 8 and 9 wait.
-2. **Where is the fleet now?** Recommend: between the stars, as the story's present and your MMO
-   server's, once rung 7 passes; "At Earth" stays a row that a world can choose, which is what the
-   code is today and what the Silverdale trips of leaving-the-ship.md need. This also answers
-   leaving-the-ship.md's question 1 ("When is now?").
-   *Answered 2026-12-20 (10.5): between the stars before release, once the basics work in our own
-   solar system; at v1.0, sealed in Agartha's system. Closed.*
+| Question | Where it stands |
+|---|---|
+| 1. The jump | "Agreed" 2026-11-03: small craft jump. His 2026-11-07 answer let the motherships cross without thrust (10.1); [mothership-master-plan.md](mothership-master-plan.md) question 10b asks him to confirm that they jump too |
+| 2. Where is the fleet now? | Answered 2026-12-20 (10.5): between the stars before release, once the basics work in our own solar system; at v1.0, sealed in Agartha's system. "At Earth" stays a row a world can choose |
+| 3. Does the link reach Earth? | Open, below |
+| 4. Can a jump end beyond the link? | Open, below |
+| 5. What are weapons for? | "Agreed" 2026-11-03 (3.5), and narrower since: 2026-11-14 and 2026-12-22 |
+| 6. The recorder's numbers | Gone with the recorder: [respawn-and-revival.md](respawn-and-revival.md) questions 2 and 3 |
+| 7. Hardcore's rules | Open, below. On its costs he has spoken (10.1) |
+| 8. A body in the ledger | Built as recommended (2026-11-21): a Used line at 0, and nobody is ever refused a body. Not confirmed by him |
+| 9. How long does waking take inside the link? | Built as recommended: at once, in every mode. A death's cost is what it loses, never a wait for its own sake. Not confirmed by him |
+| 10. "Start the player off with a bedroom of their own." | Open: read here as a place to sleep that is yours alone in every start, given at the desk (5.4) |
+| 11. What do people call the link? | "Agreed" 2026-11-03: "the lifeline" |
+| 12. The gateway | Open, below; [intro-departure.md](intro-departure.md) questions 6 and 13 go with it |
+| 13. The older intro, "The Dream" | Waits. His 2026-12-09 answer: the collision effect first, then whether the strike is a dream (intro-departure.md, question 12) |
+
+The open ones, each with a recommendation:
+
 3. **Does the link reach Earth?** If the fleet set down a beacon behind it every light-year since it
    left, Earth is inside the link: new crew can come from Earth, designs arrive at once, and a trip
    home is a chain of jumps. Recommend yes; it is the strongest tie between the fleet and Earth's
@@ -1049,36 +955,13 @@ Each has a recommendation.
    equal (your 1 light-year, so nothing a new player can reach is beyond the link) and are upgraded
    separately, so a frontier can open and beacons can close it (3.3). The other way, jumps that end
    only inside the link, leaves almost no way for a death to be final.
-5. **What are weapons for?** Recommend: things that are not people (dust and debris at cruise
-   speed, animals and hazards on worlds, cutting and drilling, the unknown) and sport by consent in
-   the Arena. No human enemies and no player war; the turret design's "raiders" become debris and the
-   unknown (3.5).
-6. **The recorder's numbers.** Recommend, all real time and all data: Simplified brings it home in
-   about a minute; Realistic's recovery run comes within an hour; Hardcore's battery lasts 72 hours;
-   and a short list of causes that destroy a Hardcore recorder with its body.
 7. **Hardcore's rules.** Recommend: a character may leave Hardcore at any time and never go back;
    the heir cannot be the person's own next character; the memorial only with a yes at check-in, off
    by default.
-8. **A body in the ledger.** Recommend: each new body is a Used line at a placeholder price of 0
-   until body materials are goods, and re-issued clothes and gear a line beside it; nobody is ever
-   refused a body, in the red or not.
-9. **How long does waking take inside the link?** Recommend at once, in every mode. A death's cost is
-   what it loses, never a wait for its own sake.
-10. **"Start the player off with a bedroom of their own."** Read here as: every start includes a
-    bedroom that is yours alone, given at the desk (the Cabin is one; the Homestead has one).
-    Recommend that reading. The other reading, a bedroom aboard the transport, does not fit a small
-    craft with a window seat.
-11. **What do people call the link?** "Link" already means a web address on the app's screens ("One
-    link a message"), and the terminology rule wants one word for one thing. Recommend "the
-    lifeline" as the word people read, with "link" kept only in this design. If you prefer "the
-    link", the glossary card should say it is not a web link.
 12. **The gateway.** The journal's summary of your 2026-10-04 answers records one gateway per
     mothership, like a stargate, not one per player, which at first only lets players arrive.
     Recommend: the gateway is the point outside each mothership where transports come out of their
     jump; you arrive through it on the transport, not by walking through a door.
-13. **The older intro.** docs/game/intro_sequence.md ("The Dream": a meteor, a dream of Earth
-    destroyed, waking aboard) was never built. Recommend retiring it as the intro, keeping its
-    subtext (Earth is fine; humanity left by choice), which this setting carries.
 
 ---
 
@@ -1094,70 +977,12 @@ people and the lore are original.
 | Star Trek | a small passenger craft with a front seat and a window; a humanity at peace that explores | every name (the craft is not called a runabout), ship design, uniform, insignia, organisation, species, device and story |
 | Battlestar Galactica | a people who come back after death, as a fact of their lives | the Cylons, their ships, their "download", every name, character, design and story. Our mechanism is the opposite of theirs in the one point that matters: it never carries a mind across to a new body, because the mind never stops where it is |
 | Stargate (the journal's summary of his 2026-10-04 answers: a gateway "like a stargate") | one fixed arrival point per mothership | the ring, its look, every name |
-| The aviation flight recorder | a hardened unit that survives what its carrier does not, as a form; the name "recorder" is a plain word | nothing else |
+| The aviation flight recorder | a hardened unit that survives what its carrier does not, as a form | nothing else |
 
 Parfit, Moravec, Plutarch and the hemispherectomy research are cited as real thought and real
 science, not as borrowed fiction. The beacon and the expansion loop are the project's own, from its
 film. When this is built, references for the look come from real engineering (the fidelity-expert's
 brief), never from another work's assets.
-
-## Appendix B. Sources and computations
-
-**Constants:** c = 299,792,458 m/s; 1 light-year = 9.4607e15 m; 1 AU = 1.495978707e11 m; 1 parsec
-= 3.0857e16 m = 3.2616 light-years; 1 tonne of TNT = 4.184e9 J; g = 9.80665 m/s2.
-
-- **A light-year in AU:** 9.4607e15 / 1.4960e11 = 63,241 AU.
-- **A 1-light-year sphere:** (4/3) pi (63,241)^3 = 1.059e15 cubic AU.
-- **Small bodies in it:** at 0.1 to 0.2 per cubic AU (Do, Tucker and Tonry, 2018; the later review's
-  0.1), 1.06e14 to 2.12e14.
-- **Rogue planets in it:** an assumed 0.1 stars per cubic parsec is 0.1 / 3.2616^3 = 2.88e-3 stars
-  per cubic light-year; the sphere's 4.19 cubic light-years hold 0.0121 stars' worth; at 21 planets
-  per star (Sumi and others, 2023) that is 0.25, at 2 per star (arXiv:2407.05992) 0.024.
-- **A grain at cruise speed:** kinetic energy (gamma - 1) m c^2. At 0.05c (gamma = 1.00125): 1 mg,
-  1.13e8 J = 27 kg TNT; 1 g, 1.13e11 J = 26.9 t. At 0.1c (gamma = 1.00504): 1 mg, 4.53e8 J = 108 kg;
-  1 g, 4.53e11 J = 108 t.
-- **A light-speed link:** in 10 ms light covers 2,998 km; the Moon at 384,400 km is 1.28
-  light-seconds away.
-- **Flying past the edge:** from rest at 0.1 g for 10 days, s = (1/2) a t^2 = 0.5 x 0.981 x
-  (864,000 s)^2 = 3.66e11 m = 2.45 AU, which is 1/25,847 of a light-year.
-
-**Sources** (each with its own date): Parfit, *Reasons and Persons*, Oxford, 1984; Moravec, *Mind
-Children*, Harvard University Press, 1988; Plutarch, *Life of Theseus*; Price and others, *PNAS*
-107(32):14508-13, 2010-08-10; Spalding and others, *Cell* 122(1), 2005-07-15 (PubMed 16009139);
-Kliemann and others, *Cell Reports* 29:2398-2407, 2019-11-19 (doi:10.1016/j.celrep.2019.10.067);
-Do, Tucker and Tonry, arXiv:1801.02821, 2018-01; Sumi and others, *AJ* 166, 2023
-(doi:10.3847/1538-3881/ace688); arXiv:2407.05992, 2024-07. Read 2026-11-02 through search summaries
-of the papers and their abstracts, not the full texts; a build that quotes a number from them should
-check the paper itself.
-
-## Appendix C. Stale or conflicting items found while writing this
-
-1. **CLAUDE.md's "Real/Sim toggle" section** describes a toggle that
-   [two-realities.md](two-realities.md) says was removed on 2026-07-16 ("do NOT bring it back"); the
-   two realities are separated by navigation. engagement-modes.md, quest-chains.md and
-   app-bottom-strip.md also still speak of a toggle. For the handbook's keeper and a doc-truth pass.
-2. **docs/game/intro_sequence.md** ("The Dream") is replaced by this design if he approves (question
-   13); it now carries a pointer here.
-3. **docs/game/humanity_one.md's scale** (a 500 km ship for 10 billion) and
-   [habitat-generation.md](habitat-generation.md)'s first drum (250 m by 2 km, about 780 acres)
-   describe very different ships. Rung 6 must pick the exterior's real size.
-4. **leaving-the-ship.md question 1** ("When is now?") is the same question as question 2 here.
-5. **closed-loop-test.md's "There is no mine between the stars"** stays true without the jump and
-   stops being true with it (3.2).
-6. **docs/game/turret-defense-minigame.md's "raiders"** are human enemies, which a humanity at peace
-   does not have (3.5).
-7. **data/rooms.ron's respawner purpose**, "Molecular reconstruction pod", reads as a copy (5.6).
-8. **game-modes.md section E** says "Health hits 0 and nothing happens today"; death has been real
-   since v0.745 and has costs by mode since 2026-10-04.
-9. **docs/FEATURES.md, "Where you live"**, cited the old `src/persistence/live_save.rs`; since the crate
-   split the file is crates/humanity-systems/src/persistence/live_save.rs.
-10. **data/world/spawn.ron** is still read by nothing (embedded only,
-    crates/humanity-core/src/embedded_data.rs), as the first-hour audit found.
-11. **"Relay" for the range extenders.** The orchestrator's (b) and (d) said "the fleet's relays";
-    this design says beacons, because the relay is the server program (3.6).
-12. **gravity-and-movement.md's "Decision: torch-ship brachistochrone, no FTL"** still stands while
-    his FTL proposal waits. The jump of question 1 is for small craft only, which keeps that
-    section's reasoning about gravity whole: the motherships never coast.
 
 ## 10.1 His answers (2026-11-03)
 
@@ -1232,13 +1057,25 @@ Verbatim: "I guess it's kind of like what responsibilities do we want. If we jus
 
 **Coordinator's notes (proposals):** gate-building as an open-ended fleet project (bills of materials, power, crews), colonisation sending a gate plus a colony module, and crew NPCs leaving for colonies for good (with new volunteers arriving on transports) so the crowd turns over naturally; the gate opens only while the ship is not thrusting, which matches the decided "the cruise is a jump with no thrust" (mothership-master-plan.md 3.14). Homestead ships docking for gravity: a craft cannot dock at the spinning rim (Drum 1's rim moves at about 50 m/s), so it docks at the hub where nothing is moving and rides a rail down a spoke to a berth at the rim, where it sits under 1 g with its floors facing outward.
 
-## 10.5 His main story arc: the fleet trapped in Agartha's system (years old; restated 2026-12-20, open)
+## 10.5 His main story arc: the fleet trapped in Agartha's system (years old; restated 2026-12-20)
 
-**The story is his, and years old.** The first version of this section (2026-12-20, ed1b2f763)
-wrote it up as new and asked questions its sources already answer. His words on that: "That's
+**The story is his, and years old.** The project first wrote it up as new and asked questions its
+sources already answer. His words on that: "That's
 peculiar, I thought we had the lore transferred from the old website. That story has been around
 for years, I'm not sure why you lost it." The lore was in the repo all along. Search for the
 canon before writing any story as new.
+
+**The arc as it stands, in order:**
+1. Before release the fleet flies between the stars, colonising system after system.
+2. At v1.0 the big servers open on an ordinary day: you arrive as an immigrant (section 5, the
+   prologue).
+3. The same day or days later the whole fleet meets an invisible barrier. It slows them without
+   killing everyone, some ships collide, and they are inside a manufactured system that lets nothing
+   out.
+4. At its heart is Agartha: 4 times Earth's width, 1.5 g, hollow, a storm-bound desert wrapped in the
+   wreckage of a war lasting millennia. Players go down, which is an ordeal, and build a colony in a
+   lava tube, under regular attack by beings that are not human.
+5. Others have found the way out, a secret that lets a ship pass the barrier. Finding it is the story.
 
 ### 10.5.1 The canon, from its sources
 
@@ -1267,6 +1104,9 @@ canon before writing any story as new.
   - [terrain-detail.md](terrain-detail.md) (2026-07-17) reserves it for "the main story arc
     artificial planet". It also names lava tubes among the caves built as voxel volumes behind a
     portal in the heightmap.
+  - *Its size and gravity changed on 2026-12-20* (10.5.9): 4 times Earth's radius at 1.5 g. The
+    figures above are the first canon, of 2026-08-12, and the film's "twice Earth's size" follows
+    them.
 - **This document, 1.2**, which already agreed with the film and borrowed its beacon. Also
   [respawn-and-revival.md](respawn-and-revival.md) M2: "magic" is the crew's word for the devices
   of Agartha's makers.
@@ -1348,7 +1188,7 @@ investigate?"
   - It stops ships that try to leave. Fly into it too fast and a ship explodes "like hitting a
     concrete wall".
   - Nobody knows who built it. Its stations are shielded beyond reach.
-  - So the barrier is gentle going in and deadly going out (question 2 below).
+  - So the barrier is gentle going in and deadly going out, on purpose (10.5.6, 2).
 - **The link and the jump** (section 3). The whole system lies inside a mothership's
   1 light-year link, so a death there is never final by section 4's rules. That is what lets
   players "return to the homeship when they die". What the shield cuts is everything beyond:
@@ -1362,7 +1202,7 @@ investigate?"
     anywhere, and "a seeming dead volcano with a long lava tube" for the base.
   - New in orbit: among the dead ships, many aliens are alive and trying to get out, and some have
     left "since they found the secret". So there is a way out, and others have found it.
-  - Its size is open (question 1 below).
+  - Its size: 4 times Earth's width at 1.5 g (10.5.9).
   - "Multiple planets" may come later; only this one is partly designed.
 - **Arriving and waking.**
   - Players arrive on the mothership first, as section 5 has it, "so that it's not too hectic".
@@ -1383,7 +1223,7 @@ investigate?"
 - **Weapons** (3.5). Aliens attacking the base are among the "things that are not people" that
   section allows. There are still no human enemies and no player war.
 
-### 10.5.4 The servers: the planet as a server of its own (proposal, 2026-12-20, open)
+### 10.5.4 The servers: the planet as a server of its own (proposal, 2026-12-20)
 
 The orchestrator's answer to his question. Checked here against
 [federation-ux.md](federation-ux.md), [characters-and-servers.md](characters-and-servers.md),
@@ -1405,10 +1245,8 @@ The orchestrator's answer to his question. Checked here against
 - **It splits into regions as it grows.** Each region is a server, handing over at its borders the
   same way as the descent.
 - **Offline, the planet runs locally,** with the story recorded from the MMO.
-- **Open: what a player carries between servers.** Today each server keeps its own save for you,
-  held on your device, and only your name and look cross over (characters-and-servers.md,
-  per-server saves). A shared planet cannot trust a backpack held by a client that may be
-  modified. The proposal follows the certificate pattern (client-held, statelessly verified):
+- **What a player carries between servers** follows the certificate pattern (client-held, statelessly
+  verified), and his answer the same day settled it as his dual net (10.5.6, 5):
   - On the story servers (the closed net), the mothership's server signs a manifest of what you
     carry down.
   - The planet's server accepts manifests only from the mothership servers it peers with, and
@@ -1416,56 +1254,19 @@ The orchestrator's answer to his question. Checked here against
   - When you go back up, the planet's server signs a manifest for the return.
   - Open-net visitors bring only their name and look. This keeps the dual-net rule that the two
     economies never mix.
-  - *Answered the same day* (10.5.6, question 5): his dual net, with transfers signed between the
-    closed-net servers of our network.
 
-### 10.5.5 Open on 2026-12-20 (all five answered the same day: 10.5.6)
+### 10.5.6 His answers (2026-12-20, quoted exactly)
 
-1. **The planet's size.** Canon has 2.0 times Earth's radius, 4 times its mass, 1 g. His "Maybe
-   1.5x Earth and like 3-5x Earth" reads two ways:
-
-   | Reading | Radius | Mass | Surface gravity | Escape speed | Density |
-   |---|---|---|---|---|---|
-   | Canon (artificial-planet.md) | 2.0x Earth's | 4x | 1.00 g | 15.8 km/s | 0.50x Earth's |
-   | (a) 1.5x radius, 3x mass | 1.5x | 3x | 1.33 g | 15.8 km/s | 0.89x |
-   | (a) 1.5x radius, 4x mass | 1.5x | 4x | 1.78 g | 18.3 km/s | 1.19x |
-   | (a) 1.5x radius, 5x mass | 1.5x | 5x | 2.22 g | 20.4 km/s | 1.48x |
-   | (b) 1.5x mass, 3x radius | 3x | 1.5x | 0.17 g | 7.9 km/s | 0.06x |
-   | (b) 1.5x mass, 3x to 5x the surface | 1.73x to 2.24x | 1.5x | 0.50 to 0.30 g | 10.4 to 9.2 km/s | 0.29x to 0.13x |
-
-   Gravity goes as mass over radius squared (g = GM/R2), escape speed as the square root of mass
-   over radius, from Earth's 11.2 km/s. Reading (a) gives a heavier body and a harder climb to
-   orbit, and its realistic and simplified modes need tuning for both. It also loses the canon's
-   clue that the world was made, since 0.89 to 1.48 times Earth's density is what a rocky world
-   can have. Reading (b) keeps the clue, more strongly. Asked of him in one line: which he means.
-2. **The barrier, both ways.** Going in, it caught the fleet gently. Going out, a ship too fast
-   explodes. Is it meant to be merciful one way only, a trap that lets in and never out?
-3. **Jumps inside the bubble.** Do the fleet's jumps work between places inside the system, or
-   does the shield stop them there too, leaving only flight?
-4. **A player who starts after the tragedy.** He wants every new player to arrive on the
-   mothership first. With the system sealed, does their transport come in through the barrier
-   (which lets ships in, as it let the fleet in), or do they start aboard?
-5. **What crosses between servers** (10.5.4): the manifests proposed there, or another way.
-
-### 10.5.6 His answers to 10.5.5 (2026-12-20, quoted exactly)
+The five questions as asked (10.5.5) are in the record.
 
 1. **The planet's size.** To the orchestrator's one-line question: "I meant like 1.5x gravity with
    3-5x size. Since it's manufactured we could have it be kind of hollow. I'm not sure, I want it
    to be unique, not just a standard planet." And to reading (b): "Maybe more like this? Larger
    but, some how lighter. I'm not sure on the exact values. What do you think?"
 
-   Read as: 3 to 5 times Earth's width, 1.5 g at the surface, and light for its size because it is
-   hollow. With the gravity fixed, the mass is 1.5 times the width squared, in Earth's units:
-
-   | Width | Mass | Density | Surface | Speed for a low orbit | Escape speed | Its shell, if as dense as steel |
-   |---|---|---|---|---|---|---|
-   | 3x Earth's | 13.5 Earths | 0.50x Earth's | 9 Earths | 16.8 km/s | 23.7 km/s | 2,560 km thick, 65% of it hollow |
-   | 4x Earth's | 24 Earths | 0.37x Earth's | 16 Earths | 19.4 km/s | 27.4 km/s | 2,470 km thick, 74% hollow |
-   | 5x Earth's | 37.5 Earths | 0.30x Earth's | 25 Earths | 21.6 km/s | 30.6 km/s | 2,410 km thick, 79% hollow |
-
-   Earth's are 7.9 and 11.2 km/s. (Computed: g = GM/R2, a low orbit's speed sqrt(gR), escape
-   speed sqrt(2) times that. A shell as dense as rock, 3,000 kg/m3, would be 7,500 to 10,800 km
-   thick and 8 to 45% hollow.)
+   Decided the same day (10.5.9): **4 times Earth's width, 1.5 g at the surface, a hollow shell.** The
+   three widths side by side are in the record, and the spec is in
+   [artificial-planet.md](artificial-planet.md). What follows from it:
 
    - **Why it reads as made.** Neptune is 3.9 times Earth's width and 17 times its mass, a giant
      of gas and ice with no ground to stand on
@@ -1482,23 +1283,13 @@ The orchestrator's answer to his question. Checked here against
      about 1 GPa (J). The canon's own hollow world of 2 widths already needs about 94 GPa. The
      makers' materials do it, which is what the crew call magic (respawn-and-revival.md M2).
    - **Leaving is the ordeal.** A low orbit at 4 widths needs 19.4 km/s, 2.5 times Earth's.
-     - A hydrogen-oxygen rocket (about 4.4 km/s of exhaust) would have to weigh about 140 times
-       what reaches orbit, against about 8 from Earth. At 3 widths it would be 80 times; at 5
-       widths, 240. (J: 2.5 km/s lost to gravity and air on the way up.)
-     - So nothing climbs out on a chemical rocket. The landers are the fleet's own high-thrust
-       craft, and a launch track up the volcano is a late goal for the colony.
+     - A hydrogen-oxygen rocket would have to weigh about 140 times what reaches orbit, against
+       about 8 from Earth. So nothing climbs out on a chemical rocket. The landers are the fleet's
+       own high-thrust craft, and a launch track up the volcano is a late goal for the colony.
    - **On the body.** 1.5 g is half as much weight again, so the realistic and simplified modes
      both need it.
    - **The horizon.** At 4 widths a standing person sees 9.3 km, against Earth's 4.7, where the
      storm lets them see at all.
-   - *Recommendation (the orchestrator's, checked here):* **4 widths, 1.5 g, a hollow shell.**
-     - It is the middle of his range.
-     - 16 Earths of surface is room for an MMO.
-     - Neptune's width with a desert on it reads as made at a glance.
-     - 3 widths only keeps the canon's density. 5 widths makes the climb out harder still (a
-       rocket of 240 times its payload against 140) for half again the surface.
-     - Recorded in [artificial-planet.md](artificial-planet.md) as a proposal, not decided, since
-       he said "I'm not sure on the exact values". *Decided the same day* (10.5.9): 4 widths.
 2. **The barrier.** "Only merciful on entry. No one can leave without like a tech upgrade that
    grants a ship the ability to pass through. Kind of like the system was intentionally made a
    trap." Closed. Read with his "some are able to leave since they found the secret", the secret is
@@ -1506,7 +1297,7 @@ The orchestrator's answer to his question. Checked here against
 3. **Jumps.** "Yes, only inside the bubble." Closed: jumps carry craft between places in the
    system, never through the barrier. One thing follows. A jump starts from a mothership or a
    beacon (3.3), so a jump that could end on the planet's surface would skip the descent he wants
-   to be an ordeal (10.5.7, question 2).
+   to be an ordeal. Decided the same day: a jump ends only in empty space (10.5.8).
 4. **Players who start after the tragedy.** "We can just treat them as one of the unnamed NPCs
    already inhabiting the fleet." Closed. A player who starts after the trap begins as one of the
    fleet's people already aboard the mothership. So the intro's transport ride (5.1 to 5.3) is for
@@ -1517,7 +1308,7 @@ The orchestrator's answer to his question. Checked here against
    > "For MMO servers I figured the inventories would be fixed. Like the open net vs closed battle net discussion we had a long while ago in a different chat. Open net is like people playing from their own computer and able to join some servers. Like joining a different world with your character inventory/skills still intact. Though for a MMO the transferring to a different world could be the point where the player is stripped of their open net gear and gets locked to their closed net gear on the MMO server (ours or a private one, I think we have a toggle for it.) We don't want people cheating while switching between MMO servers. I'd probably only allow people's inventories from servers in our network. Any server/character from outside starts fresh or whatever they had last time they played. Like if we have players transferring servers via a stargate like thing then the transitioning through the worm hole would be the inventory/character management step. I'm not sure, what do you think?"
 
    This is the dual net as [characters-and-servers.md](characters-and-servers.md) designed it
-   (2026-06-16 and 2026-07-10), and it settles 10.5.4's open point. Closed.
+   (2026-06-16 and 2026-07-10). Closed.
    - **On MMO servers the server holds the character.** An MMO server, ours or a private one that
      chooses it, is closed net: it holds each character and its inventory itself, so a modified
      app cannot invent gear.
@@ -1542,20 +1333,11 @@ The orchestrator's answer to his question. Checked here against
 
      Inventories held by the server are ship homes increment 8.
 
-### 10.5.7 Open on 2026-12-20 (questions 2 and 3 answered the same day: 10.5.8)
+### 10.5.8 Jumps, our network, and the prologue (2026-12-20, quoted exactly)
 
-1. **The planet's exact values.** Proposed: 4 widths, 1.5 g, a hollow shell (10.5.6). He said "I'm
-   not sure on the exact values".
-2. **Jumps and the descent.** *Recommendation:* jumps end in space outside the debris shells, and
-   the way down through the shells and the storm is always flown. That keeps the arrival an ordeal,
-   and gives the descent the time the hand-off between servers needs (10.5.4).
-3. **Which servers are "in our network".** *Recommendation:* the closed-net servers whose
-   operators both opt in to trust each other's transfers, as both opt in to a federated room today
-   ([federation-ux.md](federation-ux.md)), with ours as the first.
+His answers to the three questions of 10.5.7, which are in the record. The first, the planet's exact
+values, is in 10.5.9.
 
-### 10.5.8 His answers to 10.5.7 (2026-12-20, quoted exactly)
-
-1. **The planet's exact values.** Still open: he has not chosen from 10.5.6's three widths.
 2. **Jumps.** "Agreed, the jump is only allowed to empty space. Maybe we add like a limit to
    gravity wells. Only allowed within X distance of a gravity field that's at X strength?"
    Decided: a jump starts and ends only in empty space. His limit is worked out below
@@ -1588,22 +1370,21 @@ the proposal he accepted. `data/jump.ron` (planned) stays unwritten until the ju
   - Distance stays as an override, for a story place that needs a wider berth than the pull
     gives. An example is the debris shells round Agartha, if they lie farther out than its
     sphere.
-- **What each value means.** The distance from each body's centre within which no jump may end,
-  with the height above its surface in brackets:
+- **What it means.** The distance from each body's centre within which no jump may end, with the
+  height above its surface in brackets (the other two values weighed, 0.1 and 3 m/s2, are in the
+  record):
 
-  | Body | Surface pull | Limit 0.1 m/s2 | Limit 1 m/s2 | Limit 3 m/s2 |
-  |---|---|---|---|---|
-  | Earth | 9.8 m/s2 | 63,100 km (56,800 up) | 20,000 km (13,600 up) | 11,500 km (5,200 up) |
-  | The Moon | 1.6 m/s2 | 7,000 km (5,300 up) | 2,200 km (480 up) | none: weaker than the limit at its surface |
-  | Agartha, 4 widths, 1.5 g (10.5.6) | 14.7 m/s2 | 309,000 km (284,000 up) | 97,800 km (72,300 up) | 56,500 km (31,000 up) |
-  | A star like the Sun (Agartha's star is not designed yet) | 274 m/s2 | 36 million km (0.24 AU) | 11.5 million km (0.077 AU) | 6.7 million km (0.044 AU) |
-  | Ceres, the largest asteroid | 0.28 m/s2 | 790 km (320 up) | none | none |
-  | A mothership, 0.82 Gt | 0.00001 m/s2 | none | none | none |
+  | Body | Surface pull | No jump within |
+  |---|---|---|
+  | Earth | 9.8 m/s2 | 20,000 km (13,600 up) |
+  | The Moon | 1.6 m/s2 | 2,200 km (480 up) |
+  | Agartha, 4 widths, 1.5 g (10.5.6) | 14.7 m/s2 | 97,800 km (72,300 up) |
+  | A star like the Sun (Agartha's star is not designed yet) | 274 m/s2 | 11.5 million km (0.077 AU) |
+  | Ceres, the largest asteroid | 0.28 m/s2 | none |
+  | A mothership, 0.82 Gt | 0.00001 m/s2 | none |
 
-  At 1.5 g, Agartha's sphere is always the same number of its own widths across, whichever width
-  he picks: 3.8 times its radius at 1 m/s2. A mothership holding a one-day orbit feels Earth's
-  pull at 0.22 m/s2 and Agartha's at 0.64 (4 widths; 0.53 to 0.75 at 3 to 5 widths). Computed from
-  GM/r2; Ceres's figures are approximate.
+  A mothership holding a one-day orbit feels Earth's pull at 0.22 m/s2 and Agartha's at 0.64.
+  Computed from GM/r2.
 - **Decided: 1 m/s2, about a tenth of Earth's gravity.** Why it was recommended:
   - Every planet's and every large moon's surface and low orbit lie inside a no-jump sphere, so
     every landing is flown. On Agartha the descent then starts at least 72,300 km up, and takes
@@ -1616,8 +1397,6 @@ the proposal he accepted. `data/jump.ron` (planned) stays unwritten until the ju
     end right beside one. That is his "at least jump to discovered nearby asteroids/comets"
     (10.1, [drone-mining.md](drone-mining.md)).
   - A star's sphere is small: only its close neighbourhood is shut.
-  - At 0.1 m/s2 no jump could leave a one-day orbit, and the Agartha descent would start
-    284,000 km up. At 3 m/s2 the Moon would have no flown approach at all.
 - **In data, editable in Notepad:** `data/jump.ron` (planned), reloaded live, with a row on the
   Server Settings page for a server's world and on the Dev page for a solo one, each writing the
   file (the moddable rule and the GUI-first rule). A sketch:
@@ -1643,7 +1422,7 @@ the proposal he accepted. `data/jump.ron` (planned) stays unwritten until the ju
   prologue.
 - **At v1.0** the big servers open in the prologue. Everyone who joins arrives as an immigrant on
   an ordinary day, settles in, and learns the ship. He said the tragedy comes "maybe same day or
-  days later" (10.5.6, question 1), so the prologue's length is a date in the server's story
+  days later" (10.5.2, question 1), so the prologue's length is a date in the server's story
   schedule (J: one row in its data), set by the server's operator. Then the tragedy plays as the
   cinematic for everyone aboard.
 - **Players who are away when it strikes** see the cinematic when they next sign in, then wake
