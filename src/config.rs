@@ -1471,7 +1471,7 @@ pub fn decrypt_private_key(encrypted: &str, salt: &str, passphrase: &str, iterat
     let cipher = Aes256Gcm::new((&derived_key).into());
     let nonce = Nonce::<Aes256Gcm>::try_from(iv).map_err(|_| "Encrypted data too short".to_string())?;
     let plaintext = cipher.decrypt(&nonce, ciphertext)
-        .map_err(|_| "Decryption failed: wrong passphrase or corrupted data".to_string())?;
+        .map_err(|_| humanity_core::i18n::t("passphrase.decrypt_failed").to_string())?;
 
     if plaintext.len() != 32 {
         return Err(format!("Expected 32-byte key, got {}", plaintext.len()));

@@ -35,12 +35,7 @@ use crate::gui::widgets::web_view::{ViewStatus, WebViewState};
 use crate::gui::widgets::{self, AlertKind};
 use crate::gui::GuiState;
 use crate::web_reader::Block;
-
-/// Where the switch lives, for the off notice. Matches the Websites page's
-/// own button ("Turn on in-app reading (Settings > Privacy)") and the
-/// Settings toggle's label, so the wall names the same control.
-const SWITCH_LOCATION: &str = "Settings > Privacy";
-const SWITCH_LABEL: &str = "Read websites inside HumanityOS";
+use humanity_core::i18n::{t, tf};
 
 pub struct WebProvider {
     /// The url from the data file (`web:<url>`), the screen's page.
@@ -222,7 +217,7 @@ fn refused_notice(ctx: &egui::Context, theme: &Theme, note: &str) {
         .show(root, |ui| {
             ui.add_space(theme.spacing_md);
             ui.label(
-                egui::RichText::new("This site is not shown on screens")
+                egui::RichText::new(t("screen_web.refused"))
                     .size(theme.font_size_title)
                     .color(theme.text_primary())
                     .strong(),
@@ -241,14 +236,14 @@ fn off_notice(ctx: &egui::Context, theme: &Theme, url: &str) {
         .show(root, |ui| {
             ui.add_space(theme.spacing_md);
             ui.label(
-                egui::RichText::new("In-app web reading is off")
+                egui::RichText::new(t("screen_web.off"))
                     .size(theme.font_size_title)
                     .color(theme.text_primary())
                     .strong(),
             );
             ui.add_space(theme.spacing_sm);
             ui.label(
-                egui::RichText::new(format!("This screen shows {url} when it is on."))
+                egui::RichText::new(tf("screen_web.shows", &[("url", &url)]))
                     .size(theme.font_size_body)
                     .color(theme.text_secondary()),
             );
@@ -257,7 +252,8 @@ fn off_notice(ctx: &egui::Context, theme: &Theme, url: &str) {
                 ui,
                 theme,
                 AlertKind::Info,
-                &format!("Turn it on in {SWITCH_LOCATION}: \"{SWITCH_LABEL}\". Until then nothing is fetched."),
+                // Names the switch by its own label on the Settings page.
+                &tf("screen_web.turn_on", &[("label", &t("settings.readable_web.toggle"))]),
             );
         }));
 }
@@ -319,10 +315,10 @@ mod tests {
         // The notice names the switch so a person at the wall knows where
         // to go. Read back from the drawn shapes, the same way the rig's
         // `find` verb would.
-        core.find_text(SWITCH_LABEL);
+        core.find_text(t("settings.readable_web.toggle"));
         p.tick(&mut core, &theme, &mut state);
         let found = core.take_found_text().flatten().expect("the notice names the switch");
-        assert!(found.text.contains(SWITCH_LOCATION), "and where it lives: {:?}", found.text);
+        assert!(found.text.contains("Settings > Privacy"), "and where it lives: {:?}", found.text);
     }
 
     /// With the switch on, the screen navigates to its url exactly once:
