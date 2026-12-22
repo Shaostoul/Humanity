@@ -45,7 +45,7 @@ atomic_number,symbol,name,category,atomic_mass,density_g_cm3,melting_point_k,boi
 44,Ru,Ruthenium,transition_metal,101.07,12.37,2607,4423,117,1.37e7,0.238,2.20,7.361,0.001,solid,false,false,true,Hard platinum group metal; used in electronics and catalysis; toxic oxide
 45,Rh,Rhodium,transition_metal,102.91,12.41,2237,3968,150,2.12e7,0.243,2.28,7.459,0.001,solid,false,false,false,Rare precious metal; used in catalytic converters; highly reflective
 46,Pd,Palladium,transition_metal,106.42,12.023,1828.05,3236,71.8,9.5e6,0.244,2.20,8.337,0.015,solid,false,false,false,Precious metal; absorbs hydrogen; used in catalytic converters and electronics
-47,Ag,Silver,transition_metal,107.87,10.501,1234.93,2435,429,6.30e7,0.235,1.93,7.576,0.075,solid,false,false,false,Highest electrical and thermal conductivity of any element; precious metal
+47,Ag,Silver,transition_metal,107.87,10.501,1234.93,2435,429,6.30e7,0.235,1.93,7.576,0.075,solid,false,false,false,Conducts electricity and heat better than any other metal; diamond (carbon) conducts heat better still; precious metal
 48,Cd,Cadmium,transition_metal,112.41,8.69,594.22,1040,96.6,1.36e7,0.232,1.69,8.994,0.15,solid,false,false,true,Toxic heavy metal; used in batteries and pigments; carcinogenic
 49,In,Indium,post_transition_metal,114.82,7.31,429.75,2345,81.8,1.19e7,0.233,1.78,5.786,0.25,solid,false,false,false,Soft metal; used in touchscreens and solders; makes a cry when bent
 50,Sn,Tin,post_transition_metal,118.71,7.287,505.08,2875,66.8,9.17e6,0.228,1.96,7.344,2.3,solid,false,false,false,Used in solder and tin cans; two allotropes (white and gray tin)
@@ -67,7 +67,7 @@ atomic_number,symbol,name,category,atomic_mass,density_g_cm3,melting_point_k,boi
 66,Dy,Dysprosium,lanthanide,162.50,8.55,1680,2840,10.7,1.08e6,0.17,1.22,5.939,5.2,solid,false,false,false,Used in nuclear control rods and magnets; highly magnetic
 67,Ho,Holmium,lanthanide,164.93,8.795,1734,2993,16.2,1.14e6,0.165,1.23,6.022,1.3,solid,false,false,false,Highest magnetic moment of any element; used in lasers
 68,Er,Erbium,lanthanide,167.26,9.066,1802,3141,14.5,1.17e6,0.168,1.24,6.108,3.5,solid,false,false,false,Pink-colored salts; used in fiber optic amplifiers
-69,Tm,Thulium,lanthanide,168.93,9.321,1818,2223,16.9,1.5e6,0.16,1.25,6.184,0.52,solid,false,false,false,Rarest naturally occurring lanthanide; used in portable X-ray sources
+69,Tm,Thulium,lanthanide,168.93,9.321,1818,2223,16.9,1.5e6,0.16,1.25,6.184,0.52,solid,false,false,false,One of the two rarest stable lanthanides; used in portable X-ray sources
 70,Yb,Ytterbium,lanthanide,173.05,6.965,1097,1469,38.5,3.51e6,0.155,1.10,6.254,3.2,solid,false,false,false,Soft metal; used in stress gauges and metallurgy
 71,Lu,Lutetium,lanthanide,174.97,9.84,1925,3675,16.4,1.85e6,0.154,1.27,5.426,0.8,solid,false,false,false,Hardest and densest lanthanide; used in PET scan detectors
 72,Hf,Hafnium,transition_metal,178.49,13.31,2506,4876,23.0,3.12e6,0.144,1.30,6.825,3.0,solid,false,false,false,Used in nuclear reactor control rods; always found with zirconium
@@ -94,15 +94,15 @@ atomic_number,symbol,name,category,atomic_mass,density_g_cm3,melting_point_k,boi
 93,Np,Neptunium,actinide,237,20.45,917,4273,6.3,8.3e5,0.12,1.36,6.266,0,solid,true,false,true,First transuranium element; produced in nuclear reactors; radioactive
 94,Pu,Plutonium,actinide,244,19.84,912.5,3501,6.74,6.7e5,0.13,1.28,6.026,0,solid,true,true,true,Nuclear weapons and reactor fuel; extremely toxic and radioactive; pyrophoric
 95,Am,Americium,actinide,243,12.0,1449,2880,10,0,0.12,1.30,5.974,0,solid,true,false,true,Used in smoke detectors; radioactive; produced in nuclear reactors
-96,Cm,Curium,actinide,247,13.51,1613,3383,10,0,0.12,1.30,5.992,0,solid,true,false,true,Named after Marie and Pierre Curie; intensely radioactive; glows red
+96,Cm,Curium,actinide,247,13.51,1613,3383,10,0,0.12,1.30,5.992,0,solid,true,false,true,Named after Marie and Pierre Curie; intensely radioactive; glows purple in the dark
 97,Bk,Berkelium,actinide,247,14.79,1259,2900,10,0,0.12,1.30,6.198,0,solid,true,false,true,Named after Berkeley California; produced in microgram quantities
 98,Cf,Californium,actinide,251,15.1,1173,1743,10,0,0.12,1.30,6.282,0,solid,true,false,true,Strong neutron emitter; used in nuclear reactor startup and cancer treatment
-99,Es,Einsteinium,actinide,252,8.84,1133,1269,10,0,0.12,1.30,6.42,0,solid,true,false,true,Named after Einstein; produced in thermonuclear explosions; very short-lived
+99,Es,Einsteinium,actinide,252,8.84,1133,1269,10,0,0.12,1.30,6.42,0,solid,true,false,true,Named after Einstein; produced in thermonuclear explosions; its longest-lived form has a half-life of about 472 days
 100,Fm,Fermium,actinide,257,9.7,1800,,10,0,0.12,1.30,6.50,0,solid,true,false,true,Named after Enrico Fermi; produced in nuclear explosions; no bulk uses
 101,Md,Mendelevium,actinide,258,10.3,1100,,10,0,0.12,1.30,6.58,0,solid,true,false,true,Named after Mendeleev; only produced in atom quantities
 102,No,Nobelium,actinide,259,9.9,1100,,10,0,0.12,1.30,6.65,0,solid,true,false,true,Named after Alfred Nobel; most stable isotope has 58-minute half-life
 103,Lr,Lawrencium,actinide,266,15.6,1900,,10,0,0.12,1.30,4.90,0,solid,true,false,true,Last actinide; named after Ernest Lawrence; very short-lived
-104,Rf,Rutherfordium,transition_metal,267,23.2,2400,,23,0,0.12,0,6.01,0,solid,true,false,true,First transactinide; named after Ernest Rutherford; seconds-long half-life
+104,Rf,Rutherfordium,transition_metal,267,23.2,2400,,23,0,0.12,0,6.01,0,solid,true,false,true,First transactinide; named after Ernest Rutherford; its longest-lived form has a half-life of about an hour
 105,Db,Dubnium,transition_metal,268,29.3,,,35,0,0.12,0,6.8,0,solid,true,false,true,Named after Dubna Russia; produced only in particle accelerators
 106,Sg,Seaborgium,transition_metal,269,35.0,,,35,0,0.12,0,7.8,0,solid,true,false,true,Named after Glenn Seaborg; half-life of minutes
 107,Bh,Bohrium,transition_metal,270,37.1,,,35,0,0.12,0,7.7,0,solid,true,false,true,Named after Niels Bohr; extremely short-lived synthetic element

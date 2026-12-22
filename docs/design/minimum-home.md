@@ -489,7 +489,9 @@ So the design:
 
 - **Steady ventilation** sized by the US residential standard, ASHRAE 62.2: "Q fan = 0.03A floor +
   7.5 (BR + 1)" in cubic feet a minute (via DOE Building America's summary). For the 40 m2 house with
-  one bedroom, that is 47 m3 an hour, 0.4 air changes an hour (derived).
+  one bedroom, that is 47 m3 an hour, 0.4 air changes an hour (derived). **Built 2026-12-22:** the
+  homestead's house airs into its ring at that rate, all the time (`airing_m3_h` in
+  data/life_support.ron; [ship-life-support.md](ship-life-support.md) 12.9). The button below is not.
 - One person breathes out 0.75 to 1.09 kg of CO2 a day (data/closed_loop/person.ron). At that
   airflow the house sits 360 to 520 ppm above the drum's own level (derived).
 - **"Air the house", one button**, the operator's "one system":
@@ -497,7 +499,8 @@ So the design:
   - the fans run at four air changes an hour or more for 15 minutes (adjustable in data)
   - the air panel shows CO2, humidity and particles falling
 - Each greenhouse purges to the drum, not into the house. Its door into the house stays a door you
-  walk through.
+  walk through. (Built 2026-12-22: the greenhouses' leak goes into the ring's air, none of it into the
+  house.)
 
 **What plants do for air, honestly.**
 

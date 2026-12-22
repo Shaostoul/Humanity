@@ -137,7 +137,8 @@ fn the_ships_air_follows_the_worlds_clock() {
 /// THE COMMONS BREATHES THE RING'S AIR (2026-12-22, docs/design/ship-life-support.md 12.10, rung c):
 /// the survival context there is the first ring's own temperature, humidity and oxygen, as the
 /// ship's air stands; it reads the ring the home is on and not the other; and foul air on the ring is
-/// not the home's, which keeps its own.
+/// not the home's, which keeps its own. Seen red 2026-12-22 with the shared places given the fixed
+/// good air they had until then: "left: (21.0, 0.4, true), right: (20.0, 0.5, true)".
 #[test]
 fn a_person_in_the_commons_breathes_the_rings_air() {
     use humanity_core::ecs::components::EnvironmentContext;
@@ -154,6 +155,7 @@ fn a_person_in_the_commons_breathes_the_rings_air() {
     };
     let (env, ring) = breathe(commons);
     assert_eq!((env.ambient_temp_c, env.relative_humidity, env.oxygenated), (ring.temp_c, ring.humidity, true));
+    assert_eq!((env.co2_ppm, env.o2_pct), (ring.co2_ppm, ring.o2_pct), "the gases a person breathes there");
     assert!(env.sealed && env.pressure_kpa > 100.0, "{env:?}");
     drop(breathe);
     // The first ring's oxygen halved and its water doubled; the second left alone.
@@ -169,8 +171,68 @@ fn a_person_in_the_commons_breathes_the_rings_air() {
     };
     let foul = breathe(commons);
     assert!(!foul.oxygenated && foul.relative_humidity > 1.5 * env.relative_humidity, "the Commons, on a ring short of oxygen: {foul:?}");
+    assert!(foul.o2_pct < 13.0, "half the oxygen: {foul:?}");
     let home_air = breathe(at_home);
     assert!(home_air.oxygenated && home_air.relative_humidity < foul.relative_humidity, "the home keeps its own air: {home_air:?}");
+    assert!(home_air.o2_pct > 20.0 && (100.0..3000.0).contains(&home_air.co2_ppm), "and its own gases: {home_air:?}");
+}
+
+/// THE HOMESTEAD'S THREE HENS LIVE IN THEIR RUN (2026-12-22, data/entities/livestock.ron's
+/// `Room("room-coop")`): a new home has three, standing on the coop's own floor, and two minutes of
+/// their wandering keeps each one inside the run's fences, clear of them by a hen's width, and clear
+/// of the composter in its corner. The home's animals page has a row for each, fed and watered from
+/// the home. Until then the flock stood by the old acre's grain field, which this home does not have,
+/// so the coop was empty.
+///
+/// Seen red 2026-12-22 with `home_content` empty: "the homestead keeps 0 hens"; and with a spread of
+/// 3 m: "after 0 s a hen stands at Vec3(17.512276, 0.0, 33.511486), at or through the fence".
+#[test]
+fn the_homesteads_three_hens_live_in_their_run() {
+    use humanity_core::ecs::components::{Creature, Transform};
+    let mut home = crate::engine::sim_home::enter(&data_dir(), scratch_saves("hens"));
+    // The run as the design draws it, whose edges ARE its fences. The game's own room box is found on
+    // a half-metre grid and stops short of them.
+    let (min, max) = {
+        let ship = home.gui.build.ship_structure.as_ref().expect("the ship");
+        let plot = &ship.zones[ship.home_zone_index()];
+        let run = plot.body.zones.iter().find(|z| z.id == "room-coop").expect("the homestead's coop");
+        let min = Vec3::from(plot.origin) + Vec3::from(run.origin);
+        (min, min + Vec3::from(run.size))
+    };
+    let composter = home.built.machines.as_ref().expect("the household's machines").world_pos["composter_1"];
+    let hens = |home: &crate::engine::sim_home::Homestead| -> Vec<(Vec3, f32)> {
+        home.sim
+            .game_world
+            .world
+            .query::<(&Creature, &Transform, &humanity_systems::livestock::HerdSlot)>()
+            .iter()
+            .map(|(c, t, _)| {
+                assert_eq!(c.def_id, "chicken", "only hens live at this home");
+                (t.position, c.body_side)
+            })
+            .collect()
+    };
+    let first = hens(&home);
+    assert_eq!(first.len(), 3, "the homestead keeps {} hens", first.len());
+    let mut walked = 0.0f32;
+    for s in 0..120 {
+        for (at, side) in hens(&home) {
+            // Her body and the half of a fence that stands inside the run's edge.
+            let clear = side + 0.1;
+            assert!(
+                (min.x + clear..=max.x - clear).contains(&at.x) && (min.z + clear..=max.z - clear).contains(&at.z),
+                "after {s} s a hen stands at {at:?}, at or through the fence of {min:?} to {max:?}"
+            );
+            assert!((at.y - composter.y).abs() < 0.05, "a hen at height {}, the coop's floor at {}", at.y, composter.y);
+            assert!(Vec3::new(at.x - composter.x, 0.0, at.z - composter.z).length() > 0.6, "a hen stands in the composter at {at:?}");
+        }
+        let was = hens(&home);
+        home.step(1.0);
+        walked += was.iter().zip(hens(&home)).map(|((a, _), (b, _))| (*a - b).length()).sum::<f32>();
+    }
+    assert!(walked > 3.0, "three hens walked {walked} m in two minutes");
+    let rows = humanity_systems::animal_care::herd_rows(&home.sim.game_world.world, &home.sim.data_store);
+    assert_eq!(rows.len(), 3, "a row for each hen: {rows:?}");
 }
 
 /// BUG-578: THE STARTER CAR PARKS ON ITS HOME'S STREET, at the berth its design names

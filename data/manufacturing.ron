@@ -422,7 +422,7 @@
         (
             id: "slag",
             name: "Slag",
-            description: "Glass-like byproduct of metal smelting. Can be crusite into aggregate for construction.",
+            description: "Glass-like byproduct of metal smelting. Can be crushed into aggregate for construction.",
             source_processes: ["refining", "alloying"],
             recyclable: true,
             recycle_yield: 0.30,

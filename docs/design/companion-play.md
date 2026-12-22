@@ -439,7 +439,7 @@ Native first (CLAUDE.md, Rust-first canonical UI). One page, `src/gui/pages/your
 
 ### What Host a node does today (read 2026-11-27)
 
-Servers > Host a node on this PC (`src/gui/pages/host_node.rs`) runs the relay inside this app, on
+Servers you run > Host a node on this PC (`src/gui/pages/host_node.rs`) runs the relay inside this app, on
 its own thread with its own runtime: the same `run_relay()` that `HumanityOS --headless` calls. It
 reports Running only once `/health` answers. "Who can connect" chooses "Only this computer"
 (127.0.0.1) or "Devices on my network" (every interface). A Public address field names the

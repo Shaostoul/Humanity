@@ -237,7 +237,7 @@ when each row is added.
 | Skill | What it covers | Trains from | Can rise | Origin |
 |---|---|---|---|---|
 | `music` Music making | Rhythm, melody, harmony, arranging and composing | `music` | wire | new |
-| `dance` Dance | Dance, split by style once the game teaches more than one | `dance` | build | new |
+| `dance` Dance | Moving in time to music, from a few simple steps to dances of your own | `dance` | build | new |
 | `drawing_painting` Drawing and painting | Line, form, colour, composition | `painting` | build | new |
 | `photography` Photography and film | Light, framing, exposure, editing | `photography_film` | wire | new |
 | `writing` Writing | Clear, structured writing for any purpose | `writing` | build | new |

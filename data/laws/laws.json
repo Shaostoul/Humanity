@@ -309,7 +309,7 @@
       "jurisdiction": "usa",
       "kind": "real",
       "category": "Rights",
-      "title": "Right to vote regardless of race, sex, or age 18+",
+      "title": "Right to vote from age 18, regardless of race or sex",
       "summary": "The right to vote cannot be denied based on race (15th Amendment), sex (19th Amendment), failure to pay a poll tax (24th Amendment), or being 18 or older (26th Amendment). The Voting Rights Act adds further protection against discriminatory voting practices.",
       "source": "U.S. Constitution, Amendments XV, XIX, XXIV, XXVI; Voting Rights Act of 1965 (52 U.S.C. ch. 103)",
       "tags": [
@@ -1011,7 +1011,7 @@
       "jurisdiction": "wa",
       "kind": "real",
       "category": "Safety and bodily integrity",
-      "title": "Assault is a crime (any unwanted harmful or offensive touching)",
+      "title": "Assault is a crime (harmful or offensive touching, trying to hurt someone, or making them fear harm)",
       "summary": "Intentionally injuring, striking, or even threatening someone with apparent ability to harm them is assault, graded first through fourth degree by severity and intent. Fourth-degree assault (the most common) is a gross misdemeanor; using a weapon or causing serious injury raises it to a felony.",
       "source": "RCW 9A.36 (Assault) and RCW 9A.36.041 (Assault in the fourth degree)",
       "tags": [
@@ -1580,7 +1580,7 @@
       "jurisdiction": "wa",
       "kind": "real",
       "category": "Property and housing",
-      "title": "Month-to-month tenants get 20 days to give notice; written rental terms required",
+      "title": "Month-to-month tenants must give 20 days' written notice; a rental with a deposit must be in writing",
       "summary": "A tenant on a month-to-month tenancy must give at least 20 days' written notice before the end of a rental period to move out. Landlords ending such a tenancy generally need a just cause and longer notice. Key terms should be in writing.",
       "source": "RCW 59.18.200 / RCW 59.18.650",
       "tags": [
@@ -2626,7 +2626,7 @@
       "jurisdiction": "wa",
       "kind": "real",
       "category": "Everyday conduct",
-      "title": "Cannabis: legal to possess, not in public",
+      "title": "Cannabis: small amounts are legal from age 21, but not to open or use in public",
       "summary": "Adults 21+ may possess limited amounts of cannabis, but using or consuming it in public ('in view of the general public') is a civil infraction, and it can't be opened in a vehicle. Treat it like alcohol: private use only, never while driving.",
       "source": "RCW 69.50.445 and 69.50.4013",
       "tags": [
@@ -3191,8 +3191,8 @@
       "kind": "real",
       "category": "Environment and land",
       "title": "Kitsap requires buffers around wetlands and streams",
-      "summary": "Kitsap's Critical Areas Ordinance sets no-clearing native vegetation buffers around wetlands and streams (for example, larger fish-bearing 'Type F' streams generally get a 150-foot buffer plus a 15-foot building setback). Buffers can sometimes be reduced (often up to about 25%) only with an approved request. Check with Kitsap DCD before clearing or building near water or wet ground.",
-      "source": "Kitsap County Code Title 19 (Critical Areas Ordinance)",
+      "summary": "Kitsap's Critical Areas Ordinance sets no-clearing native vegetation buffers around wetlands and streams. Since April 1, 2025, streams with fish habitat ('Type F') get 200 feet, and streams without it ('Type Np', which flow all year, and 'Type Ns', which are seasonal) get 100 feet; buildings stay another 15 feet back. The largest streams, bigger lakes and the saltwater shore ('Type S') follow the county's Shoreline Master Program instead, and a few kinds of project in urban growth areas may use narrower buffers. A buffer can be reduced only with the county's approval, by up to 25% in the simplest kind of request. Check with Kitsap DCD before clearing or building near water or wet ground.",
+      "source": "Kitsap County Code 19.300.315 and Title 19 (Critical Areas Ordinance), as amended by Ordinance 633-2024",
       "tags": [
         "buffers",
         "wetlands",

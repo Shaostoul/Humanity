@@ -16,7 +16,8 @@
 // per cubic metre of air. Every tick it GAINS the water its growing,
 // watered crops breathe out (plants.csv water_liters_per_day x the plants in
 // each unit x vapour_share, over the room's volume) and LOSES vapour to air
-// exchange with the home's air: air changes an hour (the room's own leakage,
+// exchange with the home's air (the ring's, round a home that stands open under
+// the ship's roof): air changes an hour (the room's own leakage,
 // base_air_changes_per_hour, plus any powered exhaust fans) times the
 // difference from the home air's vapour. It is solved exactly per tick, so a
 // frame and a clock jump agree, and it cannot pass saturation (the rest
@@ -231,7 +232,10 @@
     // whole box it put twice the water into the house and the house's air
     // handlers held 53% instead of 50% (crates/humanity-systems/src/farming/
     // life_support_tests.rs, the_shipped_homes_hold_their_air_and_return_their_water).
-    // Every room a storey tall or less leaks 0.5, as before.
+    // Every room a storey tall or less leaks 0.5, as before. So does a greenhouse of any height in
+    // a home that stands open under the ship's roof (the one-person homestead, 2026-12-22): the
+    // ring's air is on every side of it and over its glass, so its whole box leaks, and into the
+    // ring (AirMap::leak_per_hour; docs/design/ship-life-support.md 12.9).
     //
     // With that alone the home's 3-person greenhouse does not stay healthy: at
     // its full planting (about 540 L a day breathed out into a room that

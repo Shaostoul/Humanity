@@ -271,7 +271,7 @@ pub(crate) fn build(parts: Parts<'_>) -> WorldSim {
             let power_islands = home.electrical_islands(&all_instances);
             let water_islands = home.water_islands(&all_instances);
             // Instance id -> world position, for anchoring the starter
-            // livestock near the fields below. (v0.751, ladder rung 7)
+            // livestock and the decoration plants below. (v0.751, ladder rung 7)
             let mut machine_world_pos: std::collections::HashMap<String, Vec3> =
                 std::collections::HashMap::new();
             // Every machine that is placed (its catalog entry known, its zone or room found), with
@@ -335,12 +335,13 @@ pub(crate) fn build(parts: Parts<'_>) -> WorldSim {
             // rather than at the next step's bridges.
             humanity_systems::home_actions::enforce(world, data_store);
 
-            // ── Starter livestock (v0.751, ladder rung 7) ── farm animals near the outdoor
-            // fields, only for a home whose start carries a herd (`spawn_herd`).
+            // ── Starter livestock (v0.751, ladder rung 7) ── farm animals in the home's rooms and by
+            // its machines, only for a home whose start carries a herd (`spawn_herd`).
             spawn_herd(
                 world,
                 data_store,
                 &machine_world_pos,
+                &gui.world.room_bounds,
                 content.contains(&HomeContent::Herd),
             );
             Some(MachinesPlaced { world_pos: machine_world_pos })
@@ -385,8 +386,22 @@ pub(crate) fn build(parts: Parts<'_>) -> WorldSim {
     }
 }
 
+/// Where a livestock row's animals stand in this home: at the machine it names, or in the middle of
+/// the floor of the room it names. None when this home has no such machine or room.
+pub(crate) fn herd_place(
+    at: &humanity_systems::livestock::HerdPlace,
+    machine_world_pos: &std::collections::HashMap<String, Vec3>,
+    rooms: &[humanity_ship::room_types::RoomBounds],
+) -> Option<Vec3> {
+    use humanity_systems::livestock::HerdPlace;
+    match at {
+        HerdPlace::Machine(id) => machine_world_pos.get(id).copied(),
+        HerdPlace::Room(id) => rooms.iter().find(|r| &r.id == id).map(|r| Vec3::new((r.min.x + r.max.x) * 0.5, r.min.y, (r.min.z + r.max.z) * 0.5)),
+    }
+}
+
 /// ── Starter livestock (v0.751, ladder rung 7) ── farm animals
-/// near the outdoor fields, from data/entities/livestock.ron rows
+/// at the home's places (`herd_place`), from data/entities/livestock.ron rows
 /// against creatures.csv species. Spawned READY to collect so a
 /// fresh homestead demonstrates the loop immediately. Idempotent
 /// across world reloads (previous herd despawns first).
@@ -402,6 +417,7 @@ pub(crate) fn spawn_herd(
     world: &mut hecs::World,
     data: &humanity_core::hot_reload::data_store::DataStore,
     machine_world_pos: &std::collections::HashMap<String, Vec3>,
+    rooms: &[humanity_ship::room_types::RoomBounds],
     carries: bool,
 ) -> usize {
     let saved_timers = humanity_systems::livestock::take_pending_herd(data)
@@ -436,8 +452,9 @@ pub(crate) fn spawn_herd(
                 log::warn!("livestock.ron: {} has no renewable product", p.creature);
                 continue;
             };
-            let Some(&anchor) = machine_world_pos.get(&p.near) else {
-                log::warn!("livestock.ron: anchor {} not placed", p.near);
+            // Not a fault: the goats' and sheep's fields are the acre's, and this home may have none.
+            let Some(anchor) = herd_place(&p.at, machine_world_pos, rooms) else {
+                log::info!("livestock.ron: this home has no {}, so its row of {} is not placed", p.at, p.creature);
                 continue;
             };
             for i in 0..p.count {

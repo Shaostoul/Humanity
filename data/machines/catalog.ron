@@ -539,7 +539,7 @@
                 ),
                 (
                     kind: "water",
-                    value: "+155 L/d greywater",
+                    value: "+155 L/d from greywater",
                     status: "ok",
                 ),
             ],
@@ -554,7 +554,7 @@
             shape: "box", size: (0.7, 0.55, 0.7), color: (0.35, 0.25, 0.14),
             label: "Composter (one person)",
             category: "Food",
-            stats: [(kind: "nutrient", value: "+0.6 kg/d", status: "ok"), (kind: "water", value: "+52 L/d greywater", status: "ok")],
+            stats: [(kind: "nutrient", value: "+0.6 kg/d", status: "ok"), (kind: "water", value: "+52 L/d from greywater", status: "ok")],
         ),
         "defense_turret": (
             shape: "cylinder",
@@ -1040,7 +1040,7 @@
             stats: [
                 (
                     kind: "power",
-                    value: "-1.4 kWh/d (100 W x 14 h)",
+                    value: "-0.6 kWh/d (100 W x 6 h)",
                     status: "warn",
                 ),
                 (

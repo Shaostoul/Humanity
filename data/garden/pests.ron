@@ -1014,7 +1014,7 @@
             lasts_days: 28.0,
             indoors_only: true,
             stays_without_prey: true,
-            note: "Sachets of predatory mites that eat young thrips larvae for weeks, living on the bran in the sachet and on pollen while there are none. They cannot kill adult thrips, so hang them early, before the thrips build up. They are for greenhouses, and a soap spray kills them.",
+            note: "Sachets of predatory mites that eat young thrips larvae for weeks, living on the food in the sachet and on pollen while there are none. They cannot kill adult thrips, so hang them early, before the thrips build up. They are for greenhouses, and a soap spray kills them.",
         ),
 
         // -- DISEASE CONTROLS (2026-09-26), in the IPM order -----------------
@@ -1107,7 +1107,7 @@
             removes: {"powdery_mildew": 0.6},
             protects: {"gray_mold": 0.7, "downy_mildew": 0.7},
             lasts_days: 7.0,
-            note: "A tablespoon to a gallon of water kills the powdery mildew it wets and guards the leaves against gray mold and downy mildew for about a week. Use it early: on badly mildewed leaves it burns them.",
+            note: "A tablespoon (15 ml) to a US gallon (3.8 litres) of water kills the powdery mildew it wets and guards the leaves against gray mold and downy mildew for about a week. Use it early: on badly mildewed leaves it burns them.",
         ),
     ],
 )

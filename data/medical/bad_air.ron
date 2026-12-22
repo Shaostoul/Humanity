@@ -1,0 +1,36 @@
+// WHAT BAD AIR DOES TO A PERSON: too much carbon dioxide, or too little oxygen, in the ring's air or
+// the home's (docs/design/ship-life-support.md 12.6). Read by crates/humanity-systems/src/bad_air.rs
+// with the other lists, and again whenever it is saved while the game runs. If it is missing or does not
+// parse the game uses the copy built into it.
+//
+// TWO MODES, the Ship life support setting's: Realistic does all of this; Station-supplied only
+// warns. Neither changes today's danger lines (carbon dioxide 5%, oxygen 10%), past which nobody can
+// breathe the air at all.
+//
+// Every source was read on 2026-12-21; the links are in section 12.12 of the design.
+(
+    // HOW FAST A BODY FOLLOWS THE AIR, hours on the game clock: after this long in new air it has gone
+    // about two thirds of the way, and the same coming back out of it.
+    //   co2_follow_h   the headaches NASA counts go by the air's average over days ("average 7-day CO2",
+    //                  NASA 2026), and a person walking into stuffy air feels it sooner than that. A
+    //                  day is assumed.
+    //   o2_follow_h    thin air is felt "rapidly" (OSHA 2007). A quarter of an hour is assumed.
+    co2_follow_h: 24.0,
+    o2_follow_h: 0.25,
+
+    // THE LINES, one row an effect. The effect is a row of data/status_effects.csv, which says what it
+    // does to the body (walking slower, energy running down faster); its words are bad_air.<effect> in
+    // data/i18n/en.json.
+    //   co2_above_ppm    felt while the carbon dioxide a body has followed is above this
+    //   o2_below_pct     felt while the oxygen it has followed is below this
+    lines: [
+        // "Headaches at levels between 2.8-4.5 mmHg" (NASA): 3,700 to 5,900 ppm.
+        (effect: "air_headache", co2_above_ppm: Some(3700.0), o2_below_pct: None),
+        // "Fatigue malaise, decreased sleep, and nausea reported at levels above 4.5 mmHg" (NASA).
+        (effect: "air_tiredness", co2_above_ppm: Some(5900.0), o2_below_pct: None),
+        // Under 19.5% "workers engaged in any form of exertion can rapidly become symptomatic" (OSHA).
+        (effect: "short_of_breath", co2_above_ppm: None, o2_below_pct: Some(19.5)),
+        // 12 to 16%: faster breathing and heartbeat, poor attention, thinking and coordination (OSHA).
+        (effect: "thin_air", co2_above_ppm: None, o2_below_pct: Some(16.0)),
+    ],
+)
