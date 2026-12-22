@@ -90,8 +90,10 @@ test("the details' facts stand beside their names, and the boxes over the list s
   });
   assert.equal(d.facts[0], d.facts[1], 'a fact on its name\'s line');
   assert.ok(d.gap >= 0 && d.gap < 12, 'right after it: ' + d.gap);
-  assert.equal(new Set(d.names).size, 1, 'the names level: ' + d.names);
-  assert.equal(new Set(d.boxes).size, 1, 'the boxes level: ' + d.boxes);
+  // To a pixel: on Linux one name rounds to 362 beside three at 361 (GitHub, 2026-12-22).
+  const level = (tops) => Math.max(...tops) - Math.min(...tops) <= 1;
+  assert.ok(level(d.names), 'the names level: ' + d.names);
+  assert.ok(level(d.boxes), 'the boxes level: ' + d.boxes);
   assert.equal(d.boxes.length, 4);
 });
 

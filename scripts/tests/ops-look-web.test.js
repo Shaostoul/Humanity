@@ -46,7 +46,7 @@ test("the frame and the controls are the shared ones, and the words are the app'
 });
 
 test('every command Ops lists is in the justfile, and none opens a server\'s database', () => {
-  const just = read(ROOT, 'justfile'), list = JSON.parse(read(ROOT, 'data', 'admin', 'dev_commands.json'));
+  const just = read(ROOT, 'Justfile'), list = JSON.parse(read(ROOT, 'data', 'admin', 'dev_commands.json'));
   const all = list.groups.flatMap((g) => g.commands);
   assert.ok(all.length > 10, 'the list was read');
   for (const c of all) {
