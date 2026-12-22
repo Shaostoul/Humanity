@@ -129,9 +129,18 @@ async fn a_refused_name_changes_nothing_and_says_why() {
     }
     assert_eq!(state.db.current_name_for_key(&key).unwrap().as_deref(), Some("Ada"));
 
-    // Typed in a room, once past the minute a new account waits: spaces become dashes there, as they
-    // do in Settings.
-    state.db.with_conn(|c| c.execute("UPDATE registered_names SET registered_at = 1", [])).unwrap();
+    // Typed in a room, in a new account's first minute: words wait, an unknown command is answered to
+    // them alone, and /nick works (spaces become dashes there, as they do in Settings).
+    type_line(&state, &mut ada, 3, "Hello").await;
+    assert_eq!(next_of(&mut ada, "chat_refused").await["reason"], "new_account_wait", "words wait");
+    type_line(&state, &mut ada, 3, "/hello").await;
+    loop {
+        let told = next_of(&mut ada, "system").await; // how a private answer arrives
+        assert!(!told.is_null(), "an unknown command is answered");
+        if told["message"].as_str().unwrap().starts_with("Unknown command: /hello") {
+            break;
+        }
+    }
     let ask = |n: usize| if n == 0 { "/nick Ada Lovelace".to_string() } else { format!("/nick Ada{n}") };
     for n in 0..NAME_CHANGES_PER_DAY {
         type_line(&state, &mut ada, 3, &ask(n)).await;
@@ -143,7 +152,7 @@ async fn a_refused_name_changes_nothing_and_says_why() {
     }
     say(&mut ada, json!({ "type": "name_change", "name": "Once-More" })).await;
     assert_eq!(next_of(&mut ada, "my_name").await["refused"], "too_often");
-    assert_eq!(state.db.with_read_conn(|c| c.query_row("SELECT COUNT(*) FROM messages", [], |r| r.get::<_, i64>(0))).unwrap(), 0, "a command is never posted");
+    assert_eq!(state.db.with_read_conn(|c| c.query_row("SELECT COUNT(*) FROM messages", [], |r| r.get::<_, i64>(0))).unwrap(), 0, "nothing was posted: neither a command nor the words that waited");
 }
 
 /// Someone signed in with no name of their own is told so, and may choose a first one; not while the

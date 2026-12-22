@@ -59,3 +59,4 @@ you add a folder.
 - [`2026-12-19-home-items/`](2026-12-19-home-items/README.md): The home's linens, bathroom and cleaning things: real masses (2026-12-19)
 - [`2026-12-21-real-market-data/`](2026-12-21-real-market-data/README.md): Earth's real market: machine-readable sources for prices and production (read 2026-12-21)
 - [`2026-12-22-alien-invasions/`](2026-12-22-alien-invasions/README.md): Alien invasions: the species test and the sums (2026-12-22)
+- [`2026-12-22-ore-and-printing/`](2026-12-22-ore-and-printing/README.md): Ore and printing: the sums (2026-12-22)
