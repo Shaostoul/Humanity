@@ -569,6 +569,13 @@ here and built in rungs, each checked side by side before the next: the app's sn
      app's Settings > Widgets test bench. The version is the shell's, so a release stamps one file less.
      Tests: `scripts/tests/ops-look-web.test.js`, five: one seen red on main at b14c3e8c8, four with the
      rule for each taken out.
+   - **Server settings, 2026-12-22.** The ADMIN section of the app's page (`server_settings.rs`), its panels in
+     that order and those words; the numbers that were six boxes, a panel of health and three more are one
+     System health card with the last day under it. Remove, Pause and Stop keeping ask on the button
+     itself, as the app's do, where the browser's plain box asked. A server is no longer offered to itself
+     as a peer. Only the website has the suggested peers and what a server goes without when it has none:
+     kept, and the app could take them. Tests: `scripts/tests/server-settings-look-web.test.js`,
+     five: one seen red on main at b14c3e8c8, four with the rule for each taken out.
 
 **How each rung is checked:** the node tests of the website's mirrors (`just rig-tests`), the app's
 lib tests and snapshots, and side-by-side screenshots at 2560 x 1440 and 412 x 915. Auto mode refused

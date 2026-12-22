@@ -27,6 +27,15 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-22, "The website's Server settings looks like the app's" (web-native-parity.md rung 4)
+
+What a person sees on united-humanity.us/server-settings: the panels in the desktop app's order, in its
+words, and Remove, Pause and Stop keeping asking on the button itself. PAGES.md and server-settings-page.md
+are updated.
+
+Check: `docs/admin/` guides that name a panel or a button of this page ("Add by key" is Pair now, "Copy the
+key from that server's Host Node page" is Server settings, Federation).
+
 ### 2026-12-21, "The website's Ops and Widget Playground look like the app's" (web-native-parity.md rung 4)
 
 What a person sees on united-humanity.us/ops: this server and this browser with Copy, the admin map, the
