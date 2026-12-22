@@ -1932,6 +1932,11 @@ any of these pages?" Asked whether to fold the app's 45 corner buttons down to 2
    calendar.
 6. **What the strip makes repeated goes**: the website's Dev page hides its own row of the same links
    while the strip shows, and the Profile page's side list no longer has Wallet.
+7. **A phone held sideways, on the website** (2026-12-22; the app's phone has the one-row bar either
+   way up): it is wide enough for the corners and 412 tall, where two rows above, two below and the
+   strip took 232. On a screen under 500 tall each corner has one row (`navRowsUpTo`), every icon
+   there is 44 wide, and with the keyboard up (under 260 tall) the bottom bar and the strip give way.
+   Test: `scripts/tests/corners-sideways-web.test.js`.
 
 **Next, in this order** (each is a deeper blend than the strip, and the strip stays until it lands):
 Studio as the "Go live" part of Watch, Laws as part of Rules, the Devlog's updates in the Roadmap,

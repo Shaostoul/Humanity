@@ -1223,6 +1223,8 @@
        control is there (theme.css "pointer: coarse"; the phone check found Back 54 x 36, 2026-12-20). */
     @media (pointer: coarse) {
       .hos-sec .hos-bar-btn { min-height: var(--touch-target); min-width: var(--touch-target); }
+      /* The pages' own buttons, icons alone, were 38 wide (found 2026-12-22 by the same check). */
+      .hos-corner-pages.hos-icons .hos-corner-page { box-sizing: border-box; min-width: var(--touch-target); justify-content: center; }
       .hos-sec[data-corner="top_left"] .hos-bar-back, .hos-sec[data-corner="top_left"] .hos-bar-forward { min-width: calc(var(--touch-target) * 1.5); }
     }
     /* A corner: its triangle in the window's corner, the icon in the very corner in the corner ink,
@@ -1297,7 +1299,10 @@
     .hos-part[aria-current] { background: color-mix(in srgb-linear, var(--realm) 16%, var(--bg-card)); box-shadow: inset 4px 0 0 var(--realm); color: var(--text-strong); }
     .hos-part-desktop .hos-w { color: var(--text-muted); }
     .hos-parts.hos-icons .hos-w { display: none; }
-    @media (max-width: 768px) { .hos-parts { height: 44px; } .hos-part { min-width: 44px; justify-content: center; } }
+    @media (max-width: 768px), (pointer: coarse) { .hos-parts { height: calc(var(--touch-target) + 1px); } .hos-part { min-width: var(--touch-target); justify-content: center; } }
+    /* With the keyboard up a phone held sideways keeps 190 of its 412: what is left is the page's, not
+       the bottom bar's or the strip's (2026-12-22). */
+    @media (max-height: 260px) { .hos-corners-bottom, .hos-parts { display: none !important; } }
     /* The realm you are in: its word in the menu's cycling colours (the two rows' active button's),
        underlined in its realm's colour so it is said without colour too; white where motion is off. */
     .hos-corner.hos-lit .hos-corner-word { text-decoration: underline 2px var(--realm); text-underline-offset: 3px; animation: hos-lit-word 6s linear infinite; }
@@ -2262,11 +2267,17 @@
   // order (the first rows the fuller); else with their icons alone; else the icons in every row, the
   // last place More (the realm's table of contents, every page A to Z). Each section and the band on
   // its end are then its rows tall, and each bar its taller section's.
+  // The most rows a corner's buttons take: the file's number, one on a screen under NAV_SHORT_HEIGHT tall
+  // (a phone held sideways, 412: two rows above and two below left the page 180; found 2026-12-22).
+  var NAV_SHORT_HEIGHT = 500;
+  function navRowsUpTo() {
+    return window.innerHeight < NAV_SHORT_HEIGHT ? 1 : Math.max(1, NAV_REALM_ROWS_UP_TO);
+  }
   // Every way the corner's buttons can stand without More, the best first: the names in 1 row, ...,
   // the names in rows_up_to rows, the icons alone in 1 row, ... (`rank` counts down that list).
   // `names: false` (the icons alone chosen, navCornerDisplay) leaves the names' looks out.
   function navCornerLooks(c) {
-    var up = Math.max(1, NAV_REALM_ROWS_UP_TO), n = c.name.length, looks = [];
+    var up = navRowsUpTo(), n = c.name.length, looks = [];
     function split(widths, more, k) {
       var count = n + (more >= 0 ? 1 : 0), per = Math.ceil(count / k), rows = [], width = 0;
       for (var start = 0; start < count; start += per) {
@@ -2289,7 +2300,7 @@
   // How a corner's buttons stand in `room` (corners.rs `block`): the best look that fits; where even
   // the icons alone need more rows, as many as fit in each, the last place More (-1).
   function navCornerBlock(c, room) {
-    var looks = navCornerLooks(c), up = Math.max(1, NAV_REALM_ROWS_UP_TO), n = c.name.length;
+    var looks = navCornerLooks(c), up = navRowsUpTo(), n = c.name.length;
     for (var l = 0; l < looks.length; l++) {
       if (looks[l].width <= room) return { icons: looks[l].icons, rows: looks[l].rows, width: looks[l].width };
     }
@@ -2370,7 +2381,7 @@
         box.classList.remove('hos-icons');
         var sec = box.closest('.hos-sec');
         var band = document.querySelector(bands[corner]);
-        var fixed = (corn ? corn.offsetWidth : 0) + 12 + h * Math.max(1, NAV_REALM_ROWS_UP_TO);
+        var fixed = (corn ? corn.offsetWidth : 0) + 12 + h * navRowsUpTo();
         if (counted[corner] && band) fixed += band.offsetWidth;
         if (corner === 'top_left' && sec) sec.querySelectorAll('.hos-bar-back, .hos-bar-forward').forEach(function (b) { fixed += b.offsetWidth + 4; });
         return { corner: corner, box: box, rowsEl: rowsEl, sec: sec, band: band, h: h, name: name, icon: icon, moreName: moreName, moreIcon: moreIcon, names: navCornerDisplay() !== 'icon', chapters: box._hosChapters, fixed: fixed };
