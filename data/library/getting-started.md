@@ -11,7 +11,8 @@ Settings > Notifications' Stay connected while HumanityOS is closed) are where i
 the four corners again on 2026-12-19 (version 0.1593.0):
 the words come from the app's own word list, `data/i18n/en.json`. Checked against the code again
 2026-12-19: with the four corners the top bar has no Menu button, so where to choose the top bar and
-find each page's help now names System's corner, `src/gui/pages/menu/bar.rs` and `mod.rs`.)
+find each page's help now names System's corner, `src/gui/pages/menu/bar.rs` and `mod.rs`. Again
+2026-12-21: Play's four pages, `data/gui/navigation.json`.)
 
 ---
 
@@ -122,7 +123,10 @@ Everything in HumanityOS sits in one of four groups:
   you are learning.
 - **Society**: you and other people. Chat, groups and organisations, rules and votes, and
   HumanityOS itself.
-- **Play**: the game. Your characters, the worlds, quests, inventory and crafting.
+- **Play**: the game, in four pages. **Avatar** is you: your character, the way into the world, what
+  you wear and carry, your skills, quests and crafting. **Your home** is your home there, with its
+  storage, garden, mining and vehicles. **Colony** is the place your home stands in, and **Market** is
+  where players trade game items.
 - **System**: how the app itself works. Its settings, the servers you run, and the developer's
   tools.
 

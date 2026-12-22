@@ -15,8 +15,9 @@ show**, where you choose pictures, names or both on the buttons and which top ba
 four corners (on a computer; the website starts with them) there is no Menu button: each corner opens its own pages, and
 Help and How buttons show are at the end of System's corner, top right.
 
-Rest the pointer on any button or box and a short hint says what it does. A word underlined in
-colour shows what it means.
+Rest the pointer on any button or box and a short hint says what it does. On the website, reaching
+it with the Tab key shows the hint too, and a click or a tap closes it. A word underlined in colour
+shows what it means.
 
 Two things to know:
 

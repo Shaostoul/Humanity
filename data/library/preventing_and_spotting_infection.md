@@ -512,10 +512,11 @@ happens to you.
   Matter](/library#the-germs-that-matter)).
 - **The Medicine skill rises by crafting.** Crafting a recipe trains the
   skill that recipe names, and the medical recipes name Medicine
-  (`crates/humanity-systems/src/crafting/mod.rs`). The Profile page's "Dev: max skills"
-  button, which sets every skill to its maximum, shows only in the Dev
-  play mode (Settings > Gameplay > Play mode), not in Normal, where the
-  game starts (`src/gui/pages/profile.rs`).
+  (`crates/humanity-systems/src/crafting/mod.rs`). The Cheats page's "Every
+  skill to Master" button, which puts every skill at the level its Master
+  stage starts, works only in the Dev play mode (Settings > Gameplay >
+  Play mode), not in Normal, where the game starts
+  (`src/gui/pages/cheats.rs`).
 
 **The default settings.** Every play mode has wounds that can go bad.
 Settings > Gameplay > Illness and injury decides how often: Forgiving,
@@ -714,8 +715,8 @@ were read on 5 October 2026.
   `data/medical/treatments.ron` and `crates/humanity-systems/src/treatment.rs`. Where the
   game's antibiotics come from: `data/trade_goods.ron`, and the note in
   `data/recipes.csv` on the recipe it no longer has. Skills from crafting and
-  the Dev button: `crates/humanity-systems/src/crafting/mod.rs` and
-  `src/gui/pages/profile.rs`. What is saved: `src/save_load.rs`.
+  the Cheats page's button: `crates/humanity-systems/src/crafting/mod.rs` and
+  `src/gui/pages/cheats.rs`. What is saved: `src/save_load.rs`.
 - [Bleeding and Wounds](/library#bleeding-and-wounds), [How Your Body
   Works](/library#how-your-body-works), [The Germs That
   Matter](/library#the-germs-that-matter), [When Food or Water Makes You

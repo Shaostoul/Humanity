@@ -51,7 +51,7 @@ About forty pages, in the desktop app and mirrored on the website.
 |---|---|
 | Talk | Chat rooms on servers, end-to-end encrypted private messages, voice and video calls, voice rooms, voice messages, notifications |
 | Organise | Tasks, a calendar, notes, your files on your own computer and on a server |
-| Your things | Stuff (what you own, how many and where, encrypted on your device), the Market (signed listings and trades; it introduces buyers and sellers and never touches the money), an optional Wallet kept apart from your identity |
+| Your things | Stuff (what you own, how many and where, encrypted on your device), the Market (signed listings of real things; it introduces buyers and sellers and never touches the money), an optional Wallet kept apart from your identity |
 | Community | Organisations with members, roles and a signed log of changes; proposals and signed votes on a server's Governance page; the Laws page (the laws where you live, jurisdiction inside jurisdiction) |
 | Learn | The Library (well over a hundred practical guides on food, water, shelter, power, first aid, making and repair, plus the Humanity Accord and the project's own documents), How-to, and a dictionary that explains any marked word on every page |
 | Safety | Blocking (which also hides a blocked person in the game), reports, choosing who can find you, hide and keep |

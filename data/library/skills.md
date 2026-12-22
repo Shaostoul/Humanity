@@ -2,7 +2,8 @@
 
 **Checked against the code 2026-12-11 (hot reload):** the skill files and `recipes.csv` are now read
 again a moment after you save them; the words in `en.json` still need a restart; removing a skill
-now drops its progress as soon as the game reads the file.
+now drops its progress as soon as the game reads the file. **Again 2026-12-21:** your skills are
+shown on the Avatar page, under You, in Skills (`src/gui/pages/avatar/skills.rs`).
 
 This guide shows you how to add a skill to the game, give it named stages, and make something in the
 game train it. You do not need any programming experience: everything here is editing text files.
@@ -104,7 +105,7 @@ Open `i18n/en.json`. It is one big file of words in nested `{ }` groups. Find th
 ```
 
 Keep the comma after the closing `}`, because more skills follow. Every word inside quotes; no quote
-marks inside a sentence. `name` is what you see on the Profile page, `desc` the line under it, and
+marks inside a sentence. `name` is what you see on the Avatar page, under Skills, `desc` the line under it, and
 the `s` lines are the "I can" sentences the ladder points to next.
 
 ### 3. Give it a ladder
@@ -168,11 +169,11 @@ driving, building, harvesting, trading and the rest already in the file). Two ki
    and `recipes.csv` are read again a moment after you save them, so without a restart Basketry
    already appears, but under its raw word key, `skills.basketry.name`, until the game reads
    `en.json` at its next start.)
-3. Enter the world, open the **Profile** page and its **Skills** section, and open the "Materials
+3. Enter the world, open the **Avatar** page and its **Skills** section, and open the "Materials
    and making" group (a group starts closed until you have practised one of its skills). Basketry
    is there, marked "Not practised yet".
-4. Gather three fibre bundles, open the Avatar page's Crafting section and make a Proofing Basket. Back on the Skills
-   section, Basketry has reached Novice, with your first "I can" sentence.
+4. Gather three fibre bundles and make a Proofing Basket in the same page's Crafting section. Back in
+   the Skills section, Basketry has reached Novice, with your first "I can" sentence.
 
 To look at every stage at once without the practice, the Cheats page has an **Every skill to
 Master** button, usable when Settings > Gameplay **Play mode** is **Dev** and the Cheats page's

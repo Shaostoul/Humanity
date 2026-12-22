@@ -2,7 +2,7 @@
 
 Run your own Humanity Network server in under 10 minutes. Single binary, zero external dependencies, SQLite built-in.
 
-**Checked against the code 2026-12-11:** where the owner claim code file lives (the relay's working folder, not beside the database), and what turning `voice` off refuses (`call_credentials` and the call forwarder's UDP port too).
+**Checked against the code 2026-12-11:** where the owner claim code file lives (the relay's working folder, not beside the database), and what turning `voice` off refuses (`call_credentials` and the call forwarder's UDP port too). **Again 2026-12-21:** what a linked server copies of a shared room's earlier posts (`src/relay/handlers/federation_history.rs`).
 
 ## What you get (in plain words)
 
@@ -1139,7 +1139,11 @@ exchange **signed profiles** (so people on both servers can recognise each
 other) and discover one another's existence. Your messages and data stay
 on your server, except in the rooms you mark **Federated** (Server
 Settings > Channels): those rooms are shared, so what is said there is
-also kept by the linked servers that share them. In a shared room, the
+also kept by the linked servers that share them. That goes for what was
+said before the link too: once two servers are linked, each copies the
+other's own earlier posts in the shared rooms that are open to Anyone
+(not posts older than your server keeps messages), and a copy your
+moderators remove is not copied again. In a shared room, the
 server a message was posted on decides its edits and deletes everywhere,
 and a person banned on one server cannot post in the rooms it shares
 (each server's own rooms stay its own call). The details are in

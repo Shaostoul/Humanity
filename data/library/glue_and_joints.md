@@ -531,7 +531,7 @@ updated in place. Web pages and documents were read on 4 October 2026.
   `data/crafting/tools.ron` asks for.
 - The Play mode setting and free materials (`PlayMode` and
   `play_mode_allows` in `src/config.rs`; the Creative mode switch on the
-  Avatar page, `src/gui/pages/inventory.rs`); the "Start every session
+  Avatar page, `src/gui/pages/avatar.rs`); the "Start every session
   from the default home" setting (`src/config.rs`, `src/save_load.rs`).
 - [Nails, Screws and Bolts](/library#nails-screws-and-bolts), [Working with
   Wood](/library#working-with-wood), [Hand

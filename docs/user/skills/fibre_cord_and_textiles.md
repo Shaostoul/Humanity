@@ -478,8 +478,8 @@ The game has fibre, rope and cloth as materials and ingredients.
   materials and wears no tools while the Creative mode switch on the
   Avatar page is on, which it is unless you turn it off, though the
   Avatar page's Crafting section still wants the fibre, the station and the tools on hand
-  before it lets you press Craft; in Dev, its "Dev: stock all materials"
-  button supplies the fibre.
+  before it lets you press Craft; in Dev, the Cheats page's "Stock all
+  materials" button supplies the fibre.
 - **Starting from the default home.** Settings > Gameplay > "Start every
   session from the default home" is off by default, so your progress is
   kept between launches, your fibre, rope and cloth included. With the
@@ -624,7 +624,8 @@ is updated in place. Web pages and documents were read on 4 October
 
 ### Inside this project
 
-*Code locations (checked against the code 2026-12-16): code this list places in `src/lib.rs` may
+*Code locations (checked against the code 2026-12-16, and the Avatar page's files
+again 2026-12-21): code this list places in `src/lib.rs` may
 have moved since. That file is now about 1,200 lines, and the frame's work lives in the engine's
 frame stages (`src/engine/frame_*.rs`) and the crates; the generated `docs/ai/code-map.md` says
 where each piece lives now.*
@@ -646,7 +647,7 @@ where each piece lives now.*
 - The Play mode setting (`PlayMode` and `play_mode_allows` in
   `src/config.rs`), the creative-mode checks in
   `crates/humanity-systems/src/crafting/mod.rs`, the Creative mode switch on the
-  Avatar page (`src/gui/pages/inventory.rs`), and the "Start every
+  Avatar page (`src/gui/pages/avatar.rs`), and the "Start every
   session from the default home" setting (`src/config.rs`,
   `src/save_load.rs`).
 - [Force, Levers and Mechanical

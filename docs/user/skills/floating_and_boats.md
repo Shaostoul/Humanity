@@ -568,9 +568,9 @@ buoyancy and no boating.
   rope, short of the sailboat's 72 and 12, and no logs, glue, nails,
   paint, bolts, cloth or steel. In Normal the rest comes from what you
   craft and from the trading post, and the skill levels from doing the
-  work. In the Dev play mode, if you choose it, the buttons "Dev: stock
-  all materials" in the Avatar page's Crafting section and "Dev: max skills" on the
-  Profile page supply the parts and the skill levels, but not the tools.
+  work. In the Dev play mode, if you choose it, the Cheats page's buttons "Stock
+  all materials" and "Every skill to Master" supply the parts and the
+  skill levels, but not the tools.
   The stock button fills your backpack, and the home's
   sawmill, which saws logs into planks by itself, takes its logs from
   home storage only, never from your backpack, so the stocked logs wait
@@ -773,7 +773,8 @@ facts are used here and the wording is not.
 
 ### Inside this project
 
-*Code locations (checked against the code 2026-12-16): code this list places in `src/lib.rs` may
+*Code locations (checked against the code 2026-12-16, and the Avatar and Cheats pages' files
+again 2026-12-21): code this list places in `src/lib.rs` may
 have moved since. That file is now about 1,200 lines, and the frame's work lives in the engine's
 frame stages (`src/engine/frame_*.rs`) and the crates; the generated `docs/ai/code-map.md` says
 where each piece lives now.*
@@ -797,17 +798,16 @@ where each piece lives now.*
   assembly at the workbench needs (`data/crafting/tools.ron`), carried by
   a new character (`data/world/player.ron`); the Crafting section's check
   for parts, tools and skill, with tools counted only in the backpack,
-  which no play mode lifts, and its "Dev: stock all materials" button
-  (`src/gui/pages/crafting.rs`), which stocks one stack of every recipe
-  input and no tools; the craft itself, which uses up its parts and
+  which no play mode lifts (`src/gui/pages/crafting.rs`); the Cheats
+  page's "Stock all materials" button (`src/gui/pages/cheats.rs`), which
+  stocks one stack of every recipe input and no tools; the craft itself, which uses up its parts and
   wears its tools in the Normal play mode and neither in Creative or Dev
   (`crates/humanity-systems/src/crafting/mod.rs`); the trading post's goods
   (`data/trade_goods.ron`); the home's sawmill, which runs Saw
   Planks by itself (`data/machines/home.ron`, `data/recipes.csv`), and
   automated machines taking their inputs from home storage only, never
-  the backpack, in every play mode (`crates/humanity-systems/src/crafting/mod.rs`); "Dev:
-  max skills"
-  (`src/gui/pages/profile.rs`); skills starting at level 0
+  the backpack, in every play mode (`crates/humanity-systems/src/crafting/mod.rs`); "Every
+  skill to Master" (`src/gui/pages/cheats.rs`); skills starting at level 0
   (`crates/humanity-systems/src/skills/`); the default home's stock
   (`data/places/seed.json`); a boat too big for the backpack going to
   home storage, which counts only aboard, with your own home on the ship

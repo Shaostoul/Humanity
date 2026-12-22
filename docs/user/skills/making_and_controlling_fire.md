@@ -536,9 +536,9 @@ that goes.
   15, but nothing you do in the game earns it experience: no recipe,
   ability or quest names it (`data/skills/skills.csv`; a search of the
   game's data and code finds it nowhere else that counts). Only the
-  Profile page's "Dev: max skills" button, shown only in the Dev play
-  mode and not in Normal, where the game starts, raises it, along with
-  every other skill (`src/gui/pages/profile.rs`,
+  Cheats page's "Every skill to Master" button, which works only in the
+  Dev play mode and not in Normal, where the game starts, raises it,
+  along with every other skill (`src/gui/pages/cheats.rs`,
   `crates/humanity-systems/src/skills/mod.rs`).
 - **A campfire you build.** The Abilities list has a Campfire ability,
   and for a new character it sits in the first slot of the hotbar, so
@@ -825,17 +825,18 @@ not.
 
 ### Inside this project
 
-*Code locations (checked against the code 2026-12-16): code this list places in `src/lib.rs` may
+*Code locations (checked against the code 2026-12-16, and the Avatar and Cheats pages' files
+again 2026-12-21): code this list places in `src/lib.rs` may
 have moved since. That file is now about 1,200 lines, and the frame's work lives in the engine's
 frame stages (`src/engine/frame_*.rs`) and the crates; the generated `docs/ai/code-map.md` says
 where each piece lives now.*
 
 - The Fire Making skill (`data/skills/skills.csv`) and the experience
   calls in the code (`crates/humanity-systems/src/skills/mod.rs` and its callers); the
-  Profile page's "Dev: max skills" button (`src/gui/pages/profile.rs`,
-  shown while `cheats_active` in `src/gui/mod.rs` holds, which the
-  Dev play mode with the cheats setting on makes true), which sets every
-  skill to its maximum (`crates/humanity-systems/src/skills/mod.rs`); the Campfire
+  Cheats page's "Every skill to Master" button (`src/gui/pages/cheats.rs`,
+  greyed with the reason unless `cheats_active` in `src/gui/mod.rs`
+  holds, which the Dev play mode with the cheats switch on makes true),
+  which puts every skill at the level its Master stage starts (`crates/humanity-systems/src/skills/mod.rs`); the Campfire
   ability and what casting it does (`data/abilities.csv`,
   `crates/humanity-systems/src/abilities.rs`) and its place on the hotbar (sorted in
   `src/lib.rs`, drawn in `src/gui/pages/hud.rs`); the campfire it builds,
