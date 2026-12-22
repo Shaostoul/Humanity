@@ -34,8 +34,8 @@ make sure you inform the duet to update docs as you develop them."
   "Home 23, Main Street" to "Home 47" on the website until this commit wrote
   data/maps/ship_find.json again. A walk to one goes in at its door. The Find box's hint now names
   parks among what can be found. The design doc and FEATURES.md were fixed in the commit.
-- **Out of date:** the in-app help's `maps` topic (already queued below for Find itself): when it
-  gains Find, name the parks among what it finds.
+- **Out of date:** none found. The in-app help's `maps` topic names a park among what a person can
+  type under "Find aboard" in the same push.
 
 ### 2026-12-21, "The homesteads' gardens differ plot to plot, and dissolve between their levels" (home-grid.md 13.6 rungs 1 and 3)
 
