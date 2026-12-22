@@ -12674,7 +12674,6 @@ window.HOS_I18N_EN = {
       "hull": "Hull wall",
       "locomotive_frame": "Locomotive frame",
       "radiators": "Radiators",
-      "rail": "Rail along the ring",
       "roof": "Glass roof",
       "roof_arches": "Deep roof arches",
       "roof_columns": "Roof columns",
@@ -12688,8 +12687,8 @@ window.HOS_I18N_EN = {
       "still_shield_aft": "Still shield, back end",
       "still_shield_fore": "Still shield, front end",
       "stringers": "Stringers",
-      "underside": "Underside: lifts, pods and stores",
-      "underside_lanes": "Freight lanes under the floor"
+      "tram_lines": "Tram lines along the ring, under the floor",
+      "underside": "Underside: lifts, pods and stores"
     },
     "refusals": {
       "hull_cannot_hold_itself": "{{material}} cannot carry its own spinning weight here: its own pull is {{own}} MPa, more than the {{working}} MPa it can safely work at. It can hold itself only in rings up to {{widest}} km in radius.",

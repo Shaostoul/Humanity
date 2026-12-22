@@ -201,20 +201,12 @@ fn ring_parts(p: &mut Parts, id: &str, order: &Order, rules: &GenRules, fig: &Fi
     });
     p.add(id, "cross_paths", "ways", Shape::BarsAround { x0, x1, r_in: r - PATH_DEPTH_M, r_out: r, count: grid.blocks, width_m: grid.path_around_m });
     p.add(id, "cores", "ways", Shape::CellCores { ring: index, r_in: r - g.house_height_m, r_out: underside_floor });
-    // The underside's freight lanes, round the ring in the strips between the hangars, under the
-    // middle of each row pair where its two rows' backs meet and their cores stand (master plan
-    // 1.12; the hangars take the floor under the round paths).
-    p.add(id, "underside_lanes", "ways", Shape::RingsAlong {
-        x0: x0 + grid.round_path_x(0) + g.path_min_m + g.cell_along_m - rules.underside_lane_m / 2.0,
-        pitch_m: grid.pair_pitch_m,
-        count: grid.pairs,
-        width_m: rules.underside_lane_m,
-        r_in: underside_floor - PATH_DEPTH_M,
-        r_out: underside_floor,
-    });
-    if r >= rules.rail.from_radius_m && rules.rail.every_m > 0.0 {
-        let lines = ((2.0 * PI * r) / rules.rail.every_m).ceil() as u64;
-        p.add(id, "rail", "ways", Shape::BarsAround { x0, x1, r_in: underside_floor - 1.0, r_out: underside_floor, count: lines, width_m: 4.0 });
+    // The tram's lines along the ring, on the underside's floor under every third cross path
+    // (home-grid.md 12.6). Freight goes round the ring in the hangar halls: the strips between them
+    // hold the homes' pods, back to back.
+    let lines = grid.tram_lines(rules);
+    if lines > 0 {
+        p.add(id, "tram_lines", "ways", Shape::BarsAround { x0, x1, r_in: underside_floor - 1.0, r_out: underside_floor, count: lines, width_m: rules.trams.width_m });
     }
 
     // The support structure (ship-generator.md 4.2): hoop ribs under every round path, stringers

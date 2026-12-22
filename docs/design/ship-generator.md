@@ -116,8 +116,9 @@ homes a ring, a turn every 96 s (0.63 rpm). The tests in `tests.rs` pin these.
 **Under the homes** (master plan 1.12, 2026-12-19): the underside is a hangar 55 m long under each
 pair of facing homes, centred under the round path between them and running round the ring
 (`gen_rules.ron`'s `stack.hangar_m`, the part `hangars`); between two hangars a 19 m strip under
-the backs of each row pair's homes holds their lifts and pods and the freight lanes (the part
-`underside`, the lanes `underside_lane_m` wide). At the ring's ends the hangars stop at the end
+the backs of each row pair's homes holds their lifts and pods (the part `underside`). Two pods
+back to back take 16 m of it, so freight goes round the ring in the hangars, not in the strip
+(home-grid.md 12.6; the strips' freight lanes were dropped 2026-12-22). At the ring's ends the hangars stop at the end
 walls, 30.5 m long. They are 13 m tall, `stack.underside_m`, which is still home-grid.md section
 7's proposal, not a decision. Not yet: walls between a hangar and its strips, and crossings under
 the cross paths.
@@ -258,13 +259,20 @@ the structural solver or the operator to correct).
    - **Topside:** round paths of 6 m or more and cross paths of 6.8 m, for people, bicycles,
      carts and an emergency vehicle (home-grid.md section 8).
    - **In the underside:** since master plan 1.12 (2026-12-19) a hangar under each pair of facing
-     homes and, between the hangars, 19 m strips under the homes' backs for their lifts, pods and
-     freight lanes; 45 m clear spans under the bands with no homes, and boulevards on the edges of
+     homes and, between the hangars, 19 m strips under the homes' backs for their lifts and pods;
+     45 m clear spans under the bands with no homes, and boulevards on the edges of
      each neighbourhood of about 262 m (home-grid.md section 7).
-   - **Rail along the ring:** a walker at 1.4 m/s takes 3.6 minutes along a 300 m sector ring but
-     111 minutes along a 9.3 km ring (derived). So rings past about 1 km get rail along their
-     length, and the number of lines is judgement (`rail_every_m`). The rail is the superstructure's
-     transit line (mothership-superstructure.md, M2).
+   - **Trams along the ring** (home-grid.md 12.6; built 2026-12-22): a walker at 1.4 m/s takes 3.6
+     minutes along a 300 m sector ring but 111 minutes along a 9.3 km ring (derived). So rings of 1
+     km in radius and up have tram lines along their length on the underside's floor, one under
+     every third cross path, Main Street's first (`gen_rules.ron`'s `trams`; the part
+     `tram_lines`): 21 on the steel ship, 684 m apart. Each stops under the middle row pair and the
+     next, and every fourth pair outward, 10 stops a line, and a public stair stands over each of
+     the 210 (`RingGrid::stop_cells`): the stair is the last plot before the line's cross path, or
+     the one before it where a park or another shared cell stands there. The other shared cells do
+     not move for them; 8 of the ring's 218 stairs stay evenly spread. A ring whose blocks three does
+     not divide takes the largest number under three that does. The lines are the superstructure's
+     transit line (mothership-superstructure.md, M2). Not yet: the stops, the cars, the round line.
 5. **Lifts.**
    - **One per cell,** from the house down to the underside (home-grid.md section 4).
    - **Shared:** a helix ramp every so many blocks, and freight lifts at the landings sized for

@@ -449,8 +449,12 @@ on the Maps page's **Compare ships** view. Its sections:
 - `stack`: what lies under the grass: `deck_m` (soil and the deck), `underside_m` (the open space
   under the homes, 13 m, a proposal), `floor_zone_m` (the tanks over the hull) and `hangar_m` (how
   long each hangar under the homes is along the ship, 55 m: one under each pair of facing homes,
-  0 for one open hall). `underside_lane_m` (19 m) is the width of the freight lanes in the strips
-  between the hangars, under the homes' backs.
+  0 for one open hall).
+- `trams`: the tram lines along the big rings, under the floor. `from_radius_m` (1,000 m): rings this
+  wide and wider have them. `every_cross_paths` (3): a line under every third cross path, Main
+  Street's first; 0 for no tram. `stop_every_pairs` (4): each line stops under the middle of the ring
+  and every fourth pair of rows outward. `width_m` (5.9 m): a line's two tracks. A public stair
+  stands over each stop: the kind in `shared_cells` that says `at_tram_stops: true`.
 - `hull_materials`: what a hull can be made of, each with the stress it is allowed to take
   (`working_mpa`) and its weight (`density_kg_m3`). An order picks one by its `id`.
 - `structure`: the steel that holds the ship together, the glass roof's included (below).
@@ -463,8 +467,8 @@ on the Maps page's **Compare ships** view. Its sections:
   `hull_materials`); `skirt_m` (120 m) is how far the disc's skirt of water reaches back over the
   last ring; `collar_m` (120 m) is how wide the collar of water over each gap between two rings is;
   `collar_past_floor_m` (45 m) is how far out from the floor the skirts and collars sit.
-- `hubs`, `loads`, `rail`, `power`, `air` and `locomotive`: the still hub at the middle, the weights
-  the hull carries, the rail lines along the big rings, the power and heat, the air, and the engine
+- `hubs`, `loads`, `power`, `air` and `locomotive`: the still hub at the middle, the weights
+  the hull carries, the power and heat, the air, and the engine
   car at the front. Their comments say what each number is.
 
 **The glass roof's steel** (in `structure`). The steel ship you live in, and the big colony ships,

@@ -709,6 +709,75 @@ fn ship_gen_shared_cells_number_exactly_what_the_grid_keeps() {
     assert!(seen.iter().all(|&n| n > 0), "every kind of shared cell appears: {seen:?}");
 }
 
+/// THE TRAMS AND THEIR STAIRS (home-grid.md 12.6, 2026-12-22). On the steel ship: 21 lines, one
+/// under every third cross path, each stopping under ten row pairs, and over every stop a public
+/// stair, in the last plots before the line's path. Every other kind's cells stand where the even
+/// spread puts them, and every kind numbers what it did.
+#[test]
+fn ship_gen_a_public_stair_stands_over_every_tram_stop() {
+    let d = data();
+    let p = plan(&d, "steel_ship");
+    let g = &p.rings[0].grid;
+    let stair = d.rules.shared_cells.iter().position(|c| c.at_tram_stops).expect("a kind stands at the stops");
+    assert_eq!(d.rules.shared_cells[stair].id, "stair");
+    assert_eq!((g.blocks, g.tram_lines(&d.rules), g.mid_pair()), (63, 21, 17));
+    let line = p.parts.iter().find(|q| q.role == "tram_lines").expect("the tram's lines are a part");
+    let Shape::BarsAround { count, width_m, .. } = line.shape else { panic!("the lines are bars round") };
+    assert_eq!((count, width_m), (21, 5.9));
+    assert!(width_m < g.path_around_m, "a line fits under its cross path, {} m wide", g.path_around_m);
+    let stops = g.stop_cells(&d.rules);
+    let pairs: std::collections::BTreeSet<u64> = stops.iter().map(|&(row, _)| row / 2).collect();
+    assert_eq!(pairs.into_iter().collect::<Vec<_>>(), [1, 5, 9, 13, 17, 18, 22, 26, 30, 34], "pairs 0 and +1 and every fourth outward");
+    assert_eq!(stops.iter().collect::<std::collections::HashSet<_>>().len(), 210, "a cell of its own for each stop");
+    for &(row, col) in &stops {
+        assert_eq!(g.cell_kind(&d.rules, row, col), Some(stair), "a stair over the stop at row {row}, column {col}");
+        assert_eq!((col / 4 + 1) % 3, 0, "column {col} is in the block before a line's path");
+        assert!(col % 4 >= 2, "column {col} is one of the two plots nearest the path");
+    }
+    // Without the stops: the even spread.
+    let mut even = d.rules.clone();
+    even.shared_cells[stair].at_tram_stops = false;
+    let (mut now, mut before) = (vec![0u64; d.rules.shared_cells.len()], vec![0u64; d.rules.shared_cells.len()]);
+    for row in 0..g.rows {
+        for col in 0..g.cells_around {
+            let (a, b) = (g.cell_kind(&d.rules, row, col), g.cell_kind(&even, row, col));
+            if let Some(k) = a { now[k] += 1; }
+            if let Some(k) = b { before[k] += 1; }
+            if a != b {
+                assert!(a.is_none_or(|k| k == stair) && b.is_none_or(|k| k == stair), "row {row}, column {col} was {b:?} and is {a:?}: only stairs and homes change places");
+            }
+        }
+    }
+    assert_eq!(now, before, "each kind numbers what it did");
+    assert_eq!(now.iter().sum::<u64>(), g.shared);
+    assert!(now[stair] > 210, "a few stairs stay spread: {}", now[stair]);
+}
+
+/// A ring whose blocks three does not divide keeps its lines evenly round, under cross paths; a
+/// ring with more stops than stairs gives every line its middle stops first; a small ring has none.
+#[test]
+fn ship_gen_trams_fit_any_ring() {
+    let d = data();
+    let lines = |r: f64| {
+        let g = RingGrid::new(&d.rules, r, ring_length(&d.rules, r));
+        (g.blocks, g.tram_lines(&d.rules), g.stop_cells(&d.rules), g)
+    };
+    let (_, none, stops, _) = lines(500.0);
+    assert_eq!((none, stops.len()), (0, 0), "a ring under trams.from_radius_m has no tram");
+    let mut short = false;
+    for r in [1000.0, 1050.0, 1100.0, 1500.0, 2286.0] {
+        let (blocks, lines, stops, g) = lines(r);
+        assert!(lines > 0 && blocks % lines == 0 && blocks / lines <= 3, "{r} m: {lines} lines under {blocks} cross paths");
+        let share = g.shared * d.rules.shared_cells.iter().find(|c| c.at_tram_stops).unwrap().weight as u64 / 10;
+        assert!(stops.len() as u64 <= share + 2, "{r} m: {} stops, {share} stairs", stops.len());
+        // Every line has its middle stop.
+        let middle = stops.iter().filter(|&&(row, _)| row == g.mid_pair() * 2).count() as u64;
+        assert_eq!(middle, lines, "{r} m: a stair over every line's middle stop");
+        short |= (stops.len() as u64) < lines * g.pairs.div_ceil(4);
+    }
+    assert!(short, "one of these rings has more stops than stairs");
+}
+
 #[test]
 fn ship_gen_every_part_names_a_zone_kind_and_every_word_exists() {
     // Every part's kind is a row of zone_kinds.ron, and every word the lineup shows (orders, kinds,

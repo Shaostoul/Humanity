@@ -286,16 +286,8 @@ fn layout(plan: &ShipPlan, at: glam::DVec3, rules: &GenRules, door: (f32, f32), 
     let top_at = |s: f64| (at.y - r + ship_gen::PATH_DEPTH_M + (r - r * det_math::cos(s / r))) as f32;
     let cols_y = |cols: u64| top_at(g.cell_s(0) + cols as f64 * grid.cell_around_m);
     let y_home = cols_y(1);
-    // The pair nearest halfway along.
-    let middle = (ring.x1 - ring.x0) / 2.0;
     let pairs = g.rows / 2;
-    let mid_pair = (0..pairs)
-        .min_by(|&a, &b| {
-            let da = (g.row_x(rules, a * 2) + grid.cell_along_m - middle).abs();
-            let db = (g.row_x(rules, b * 2) + grid.cell_along_m - middle).abs();
-            da.total_cmp(&db)
-        })
-        .unwrap_or(0) as i64;
+    let mid_pair = g.mid_pair() as i64;
     let pair_at = |offset: i64| -> Result<u64, String> {
         let p = mid_pair + offset;
         if p < 0 || p >= pairs as i64 {

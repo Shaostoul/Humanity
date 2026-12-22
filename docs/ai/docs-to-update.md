@@ -133,3 +133,13 @@ smallest first, keeps each reviewable.
   hull loads (255 and 43 kPa; the generator 266 and 55), and 1.21's "columns every 21 m" (28.5 m,
   to clear the berths). A help topic or guide that describes looking up at the roof may want the
   turned ribs.
+
+### 2026-12-22, "Tram lines under every third cross path, and a public stair over each stop" (ship generator, home-grid.md 12.6)
+
+What a person sees: on the Maps page, the ship lineup's "Rail along the ring" is now "Tram lines
+along the ring, under the floor", and "Freight lanes under the floor" is gone (freight goes round the
+ring in the hangars). The ship's 218 public stair plots stand over the tram's 210 stops, 8 spread
+elsewhere; homes near Main Street, the parks and the other shared plots did not move. Nothing of the
+trams can be ridden yet. Updated in the commit: ship-generator.md, home-grid.md section 14,
+FEATURES.md, the modder guide ship-and-home.md and its Library copy. Out of date:
+mothership-master-plan.md 1.12's freight lanes under the homes' backs (they go in the hangars).

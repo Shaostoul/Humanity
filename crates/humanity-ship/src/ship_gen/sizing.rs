@@ -7,7 +7,7 @@
 
 use serde::Serialize;
 
-use super::{BowPer, BowProgram, GenRules, Head, Order, Parking, Refusal, Shield, Tail, VaultLayout, Vaults, VaultsRun};
+use super::{BowPer, BowProgram, GenRules, Head, Order, Parking, Refusal, SharedCell, Shield, Tail, VaultLayout, Vaults, VaultsRun};
 use crate::det_math;
 
 const PI: f64 = std::f64::consts::PI;
@@ -141,11 +141,100 @@ impl RingGrid {
         strips
     }
 
+    /// The row pair nearest halfway along the ring, the fore one of the two on a tie: the shared
+    /// places, the homes and the tram's stops count from it.
+    pub fn mid_pair(&self) -> u64 {
+        self.pairs.saturating_sub(1) / 2
+    }
+
+    /// How many cross paths apart the tram's lines run: `trams.every_cross_paths`, or the largest
+    /// number under it that divides the ring's blocks, so the lines stay evenly round.
+    fn tram_every(&self, rules: &GenRules) -> u64 {
+        (1..=rules.trams.every_cross_paths).rev().find(|e| self.blocks % e == 0).unwrap_or(1)
+    }
+
+    /// The tram's lines along the ring, each under a cross path, the first under the lowest (line l
+    /// under cross path l x `tram_every`): 0 on a ring under `trams.from_radius_m`.
+    pub fn tram_lines(&self, rules: &GenRules) -> u64 {
+        if self.radius_m < rules.trams.from_radius_m || rules.trams.every_cross_paths == 0 {
+            return 0;
+        }
+        self.blocks / self.tram_every(rules)
+    }
+
+    /// The row pairs a tram line stops under, the middle ones first (`trams.stop_every_pairs`).
+    fn stop_pairs(&self, rules: &GenRules) -> Vec<u64> {
+        let (mid, n) = (self.mid_pair(), rules.trams.stop_every_pairs);
+        if n == 0 {
+            return Vec::new();
+        }
+        let mut pairs: Vec<u64> = (0..self.pairs).filter(|&p| if p <= mid { (mid - p) % n == 0 } else { (p - mid - 1) % n == 0 }).collect();
+        pairs.sort_by_key(|&p| (p.abs_diff(mid), p));
+        pairs
+    }
+
+    /// The cells standing over the tram's stops, the middle stops of every line first (home-grid.md
+    /// 12.6): in the fore row of the stop's pair, the last plot before the line's cross path, or where
+    /// the even spread holds a shared cell of another kind there, the nearest before it that it does
+    /// not, so nothing else the spread placed moves. At most as many as the stop kind's share of the
+    /// cells: past that the stops nearest the ring's ends go without.
+    pub fn stop_cells(&self, rules: &GenRules) -> Vec<(u64, u64)> {
+        let Some(kind) = rules.shared_cells.iter().position(|c| c.at_tram_stops) else { return Vec::new() };
+        let (lines, every) = (self.tram_lines(rules), self.tram_every(rules));
+        let per = self.cells_around / self.blocks.max(1);
+        let mut cells = Vec::new();
+        for p in self.stop_pairs(rules) {
+            for path in (0..lines).map(|l| l * every) {
+                // The block before the path: the last one round for the path at the lowest point.
+                let block = (path + self.blocks - 1) % self.blocks;
+                let free = (0..per).rev().map(|c| (p * 2, block * per + c)).find(|&(row, col)| self.spread(rules, row, col).is_none_or(|(k, _)| k == kind));
+                cells.extend(free);
+            }
+        }
+        cells.truncate(self.of_kind(rules, kind, self.shared) as usize);
+        cells
+    }
+
     /// What cell (`row`, `col`) holds: None for a home, Some(i) for a shared cell of the rules'
-    /// `shared_cells[i]`. The shared cells are spread evenly over every cell in turn (a cell is
-    /// shared when the running count of shared cells steps up at it), so a ring has exactly
-    /// `shared` of them; their kinds take turns by weight.
+    /// `shared_cells[i]`. A ring has exactly `shared` of them, their kinds by weight, spread evenly
+    /// (`spread`); but the kind that stands `at_tram_stops` takes the stops' cells first
+    /// (`stop_cells`), and of its evenly spread cells only as many stay as its share has left.
     pub fn cell_kind(&self, rules: &GenRules, row: u64, col: u64) -> Option<usize> {
+        let spread = self.spread(rules, row, col);
+        let Some(stair) = rules.shared_cells.iter().position(|c| c.at_tram_stops) else { return spread.map(|(k, _)| k) };
+        if spread.is_some_and(|(k, _)| k != stair) || (spread.is_none() && row % 2 == 1) {
+            return spread.map(|(k, _)| k);
+        }
+        let stops = self.stop_cells(rules);
+        if stops.contains(&(row, col)) {
+            return Some(stair);
+        }
+        // One of the spread's own, not over a stop: which of those it is, and how many stay.
+        let (_, turn) = spread?;
+        let nth = |turn: u64| self.of_kind(rules, stair, turn);
+        let met: Vec<u64> = stops.iter().filter_map(|&(r, c)| self.spread(rules, r, c)).map(|(_, t)| nth(t)).collect();
+        let total = nth(self.shared);
+        let (keep, free) = (total - stops.len() as u64, total - met.len() as u64);
+        let i = nth(turn) - met.iter().filter(|&&m| m < nth(turn)).count() as u64;
+        ((i + 1) * keep / free > i * keep / free).then_some(stair)
+    }
+
+    /// How many of the first `turns` shared cells of the even spread are of kind `kind`.
+    fn of_kind(&self, rules: &GenRules, kind: usize, turns: u64) -> u64 {
+        let weight = |c: &SharedCell| c.weight as u64;
+        let total: u64 = rules.shared_cells.iter().map(weight).sum();
+        if total == 0 {
+            return 0;
+        }
+        let before: u64 = rules.shared_cells[..kind].iter().map(weight).sum();
+        let own = weight(&rules.shared_cells[kind]);
+        turns / total * own + (turns % total).saturating_sub(before).min(own)
+    }
+
+    /// The even spread, before the tram's stops: every cell in turn, a cell shared when the running
+    /// count of shared cells steps up at it, the kinds taking turns by weight. The kind, and how many
+    /// shared cells come before this one.
+    fn spread(&self, rules: &GenRules, row: u64, col: u64) -> Option<(usize, u64)> {
         if self.cells == 0 || self.shared == 0 || row >= self.rows || col >= self.cells_around {
             return None;
         }
@@ -163,7 +252,7 @@ impl RingGrid {
         let mut turn = before % total;
         for (k, c) in rules.shared_cells.iter().enumerate() {
             if turn < c.weight as u128 {
-                return Some(k);
+                return Some((k, before as u64));
             }
             turn -= c.weight as u128;
         }

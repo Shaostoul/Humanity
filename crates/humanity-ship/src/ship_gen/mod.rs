@@ -263,6 +263,10 @@ pub struct SharedCell {
     pub id: String,
     pub zone: String,
     pub weight: u32,
+    /// This kind's cells stand over the tram's stops first (`RingGrid::stop_cells`); what is left of
+    /// its share is spread evenly with the others. One kind at most: the public stairs.
+    #[serde(default)]
+    pub at_tram_stops: bool,
     /// The home design a cell of this kind is drawn with where it stands beside the drawn homes
     /// (data/homes/shipped/<design>.ron, built into the exe so every computer and the relay make the
     /// same plots): a plot of the design's kind, which no start offers, so nobody claims it
@@ -364,12 +368,21 @@ pub struct StructureRules {
     pub roof_arch_wall_m: f64,
 }
 
-/// Rail along the big rings.
+/// The tram's lines along the big rings, under the floor (home-grid.md section 12.6).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
-pub struct RailRules {
+pub struct TramRules {
+    /// Rings this wide and wider have them.
     pub from_radius_m: f64,
-    pub every_m: f64,
+    /// A line under every this many cross paths, the lowest's (Main Street's) first; 0 for none.
+    /// On a ring whose blocks this does not divide, the largest number under it that does, so the
+    /// lines stay evenly round (`RingGrid::tram_lines`).
+    pub every_cross_paths: u64,
+    /// Each line stops under the ring's middle row pair and the next aft, and every this many pairs
+    /// outward from those two; 0 for no stops.
+    pub stop_every_pairs: u64,
+    /// A line's width, both tracks.
+    pub width_m: f64,
 }
 
 /// Power and heat per sector ring.
@@ -458,8 +471,7 @@ pub struct GenRules {
     pub loads: Loads,
     pub hull_materials: Vec<HullMaterial>,
     pub structure: StructureRules,
-    pub rail: RailRules,
-    pub underside_lane_m: f64,
+    pub trams: TramRules,
     pub power: PowerRules,
     pub air: AirRules,
     pub discs: DiscRules,
@@ -628,7 +640,7 @@ pub enum Shape {
     /// fore face): hoop ribs, round paths.
     RingsAlong { x0: f64, pitch_m: f64, count: u64, width_m: f64, r_in: f64, r_out: f64 },
     /// `count` bars spaced evenly round the axis, each running `x0` to `x1` along it and `r_in` to
-    /// `r_out` out from it, `width_m` across: stringers, cross paths, rail, spokes, spoke lifts.
+    /// `r_out` out from it, `width_m` across: stringers, cross paths, tram lines, spokes, spoke lifts.
     BarsAround { x0: f64, x1: f64, r_in: f64, r_out: f64, count: u64, width_m: f64 },
     /// Posts `width_m` square from `r_in` to `r_out`, `count_around` evenly round the axis (the
     /// first `phase` radians round from the cut plane, the way the floor's cells are counted) and

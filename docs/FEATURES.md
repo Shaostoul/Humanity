@@ -3931,7 +3931,9 @@ sized for its 225 m end vaults.
   is seen at (`looks.ron`'s `surfaces` and `coated`).
 - **The underside** (2026-12-19): a 55 m hangar under each pair of facing homes, round the ring
   (`gen_rules.ron`'s `stack.hangar_m`), 13 m tall (still a proposal), and between the hangars
-  19 m strips under the homes' backs for their lifts, pods and freight lanes.
+  19 m strips under the homes' backs for their lifts and pods. Since 2026-12-22 tram lines run along
+  the ring under every third cross path (21 on the steel ship, home-grid.md 12.6), and a public
+  stair cell stands over each of their 210 stops (`gen_rules.ron`'s `trams`, `at_tram_stops`).
 - **The disc at the stern** (2026-12-19, one disc since 2026-12-20): one still disc past the last
   ring, 4,682 m across and 30 m off it, the bow open (master plan 1.18: one disc a train, so one side
   of the ship always looks out at the stars, a planet or the Sun). Dry by master plan 1.16 (no
@@ -3983,7 +3985,7 @@ ring on both sides, the glass roof's panes letting the sky and the sun through, 
   workshop (workbench, smelter, electronics bench, mushroom cabinet), its battery, CO2 scrubber,
   cistern, greywater recycler and composter, and its stores (the Barn). Your lift stands in it:
   call it from the landing beside the house, step in, Shift rides down 18 m in 18 seconds, Space
-  rides up. First Steps is walked to its end at home. The pod's roller door onto the freight lane
+  rides up. First Steps is walked to its end at home. The pod's roller door onto the underside
   stays shut until the underside can be walked; Maps shows the pods as Basement 1. No loops between
   the machines yet.
 - **The ship's places** (crates/humanity-ship/src/ring_plots.rs): twelve homestead plots on the
