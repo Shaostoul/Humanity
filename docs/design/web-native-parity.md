@@ -588,6 +588,13 @@ here and built in rungs, each checked side by side before the next: the app's sn
      serve the app too. Its hints said radians, its pow key could not be finished, and the app's + - * /
      could not be read (BUG-632). Tests: `scripts/tests/calculator-look-web.test.js`, five: one seen red
      on main at b14c3e8c8, four with the rule for each taken out.
+   - **Music, 2026-12-22.** The app's look (`src/gui/pages/music/`): the keys folded over the tabs, the
+     group titles in Apps' colour with their tick, each card named at the heading size, and the written
+     pieces in one box beside the details. The first piece's details showed with no piece marked in the
+     list; it is marked now, as the app's. The lines over Explore's cards said "click a card to choose
+     it" where no card here can be chosen; they say the desktop app plays the one chosen there. Tests:
+     `scripts/tests/music-look-web.test.js`, four: one seen red on main at b14c3e8c8, three with the rule
+     for each taken out.
 
 **How each rung is checked:** the node tests of the website's mirrors (`just rig-tests`), the app's
 lib tests and snapshots, and side-by-side screenshots at 2560 x 1440 and 412 x 915. Auto mode refused

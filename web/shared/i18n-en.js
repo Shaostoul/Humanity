@@ -17610,7 +17610,6 @@ window.HOS_I18N_EN = {
     "roll_empty": "The piano roll shows the piece once it plays.",
     "theme_role": "Music page: {{part}}",
     "web_styles_intro": "Any written piece, played through one palette of our own instruments: the notes stay the same, only the sound changes. The desktop app plays written music in the style you choose there; this website plays no sound yet.",
-    "web_styles_note": "The desktop app plays written music in the style you choose on its Music page; this website plays no sound yet, so here each card only says what its style does.",
     "web_title": "Music",
     "web_transport": "Music controls",
     "web_transport_note": "These are the desktop app's music controls, along the bottom of its Music page: previous, play or pause, next, shuffle, repeat, like, Up next and the volume, with a seek bar above them. They work there; this website plays no music yet.",
