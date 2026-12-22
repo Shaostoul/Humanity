@@ -515,6 +515,20 @@ here and built in rungs, each checked side by side before the next: the app's sn
      no Licences and attributions button (the website has no such list); the boxes are at the body
      size on a phone. Tests: `scripts/tests/people-look-web.test.js`, four: one seen red on main at
      b14c3e8c8, three with the page's rule for each taken out.
+   - **Governance, 2026-12-21.** As the app's (`governance.rs`): the two tab rows with New proposal and
+     Refresh (new here) at the right, the form in the app's order with its slider for the voting
+     window, and each proposal a row that opens, saying how long it has left, how many voted and
+     whether it is passing; inside, the text, the kind and the proposer, the three weights as bars,
+     and how many must vote. The quorum and the standing were nowhere on the website. A browser with
+     no key says so where the vote buttons go, and Submit stays off until there is a key, a title and
+     a body. The proposals are asked for once and the tabs choose among them, as the app does. The
+     row is a shared widget now (`widgets::expandable_row`, `details.hos-fold`), shown on /widgets.
+     Gone: the orange box about the Accord, whose words the app's two lines carry; the object's id;
+     the note about the signature, which Submit's hint says; 22 words no page used any more. Kept
+     apart: the link to the Humanity Accord after the two lines; the exact closing time, on the row's
+     hint; what became of a vote is said on its own row (the app says it above the list). Tests:
+     `scripts/tests/governance-look-web.test.js`, four: one seen red on main at b14c3e8c8, three with
+     the page's rule for each taken out.
 
 **How each rung is checked:** the node tests of the website's mirrors (`just rig-tests`), the app's
 lib tests and snapshots, and side-by-side screenshots at 2560 x 1440 and 412 x 915. Auto mode refused

@@ -27,6 +27,16 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-21, "The website's Governance looks like the app's" (web-native-parity.md rung 4)
+
+What a person sees on united-humanity.us/governance: proposals are rows that open, each saying how
+long it has left, how many voted and whether it is passing; Refresh is new; a browser with no key is
+told so where the vote buttons go. The website has a new shared piece, `details.hos-fold` (the app's
+row that opens), listed in `docs/design/ui-system.md` and on /widgets.
+
+Check: guides that say a proposal on the website shows its closing date, or that name the filter
+pills: grep "governance" and "proposal" in `docs/user/` and `data/help/`.
+
 ### 2026-12-21, "The website's People looks like the app's" (web-native-parity.md rung 4)
 
 What a person sees on united-humanity.us/people: the same five parts in the app's look; a server that

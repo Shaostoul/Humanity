@@ -1,44 +1,82 @@
 // Moved out of web/pages/governance.html (2026-11-20) so the site's Content-Security-Policy can refuse
 // inline script (docs/PRIORITIES.md item 6b). It runs at the same place in the page as before.
     'use strict';
+    // The desktop's Governance (src/gui/pages/governance.rs), its parts in its order. Every proposal is
+    // asked for once; the two tab rows choose among them here, as the desktop's do.
     let activeScope = '';
     let activeFilter = 'open';
+    let proposals = null; // [{ row, title, body, tally }], null until the server has answered
+    const listEl = document.getElementById('proposal-list');
+    const statusEl = document.getElementById('gov-status');
 
-    document.querySelectorAll('.scope-tab').forEach(function(btn){
-      btn.addEventListener('click', function(){
-        document.querySelectorAll('.scope-tab').forEach(function(b){ b.classList.remove('active'); });
-        btn.classList.add('active');
-        activeScope = btn.dataset.scope;
-        loadProposals();
-      });
+    document.getElementById('gov-scopes').addEventListener('change', function (e) {
+      activeScope = ['', 'local', 'civilization'][e.detail] || '';
+      showProposals();
     });
+    document.getElementById('gov-filters').addEventListener('change', function (e) {
+      activeFilter = e.detail === 1 ? 'all' : 'open';
+      showProposals();
+    });
+    document.getElementById('gov-refresh').addEventListener('click', function () { loadProposals(); });
 
-    document.querySelectorAll('.filter-pill').forEach(function(btn){
-      btn.addEventListener('click', function(){
-        document.querySelectorAll('.filter-pill').forEach(function(b){ b.classList.remove('active'); });
-        btn.classList.add('active');
-        activeFilter = btn.dataset.filter;
-        loadProposals();
-      });
-    });
+    function el(tag, cls, text) {
+      const e = document.createElement(tag);
+      if (cls) e.className = cls;
+      if (text !== undefined) e.textContent = text;
+      return e;
+    }
+    function setStatus(text, kind) {
+      statusEl.textContent = text || '';
+      statusEl.className = 'gov-status' + (kind ? ' ' + kind : '');
+    }
 
     function fmtTime(ms) {
       try { return new Date(ms).toLocaleString(); } catch(_) { return String(ms); }
     }
 
-    function tallyHtml(tally) {
-      const total = tally.total_weight || 1;
-      return '<div class="tally-bar">' +
-          '<div class="yes" style="width:' + (tally.yes_weight / total * 100) + '%"></div>' +
-          '<div class="no" style="width:' + (tally.no_weight / total * 100) + '%"></div>' +
-          '<div class="abstain" style="width:' + (tally.abstain_weight / total * 100) + '%"></div>' +
-        '</div>' +
-        '<div class="tally-numbers">' +
-          '<span class="yes">' + i18n.t('governance.tally_yes', { n: tally.yes_weight.toFixed(2) }) + '</span>' +
-          '<span class="no">' + i18n.t('governance.tally_no', { n: tally.no_weight.toFixed(2) }) + '</span>' +
-          '<span>' + i18n.t('governance.tally_abstain', { n: tally.abstain_weight.toFixed(2) }) + '</span>' +
-          '<span>' + i18n.tn('governance.voters', tally.vote_count) + '</span>' +
-        '</div>';
+    /** [open for votes, "closes in 4d"]: governance.rs fmt_window. */
+    function windowWords(opensAt, closesAt, now) {
+      function span(ms) {
+        const mins = Math.floor(ms / 60000);
+        if (mins >= 2880) return i18n.t('governance.span_days', { n: Math.floor(mins / 1440) });
+        if (mins >= 120) return i18n.t('governance.span_hours', { n: Math.floor(mins / 60) });
+        return i18n.t('governance.span_minutes', { n: Math.max(1, mins) });
+      }
+      if (now < opensAt) return [false, i18n.t('governance.opens_in', { time: span(opensAt - now) })];
+      if (now < closesAt) return [true, i18n.t('governance.closes_in', { time: span(closesAt - now) })];
+      return [false, i18n.t('governance.closed')];
+    }
+
+    /** What a row says after its title: when it closes, how many voted, and how it stands. */
+    function metaWords(windowLabel, tally) {
+      let meta = windowLabel;
+      if (tally) {
+        meta += ' \u00b7 ' + i18n.tn('governance.votes_count', tally.vote_count);
+        if (typeof tally.quorum_met === 'boolean' && typeof tally.passing === 'boolean') {
+          meta += ' \u00b7 ' + i18n.t(!tally.quorum_met ? 'governance.verdict_below_quorum'
+            : tally.passing ? 'governance.verdict_passing' : 'governance.verdict_not_passing');
+        }
+      }
+      return meta;
+    }
+
+    /** The three weights as bars, their sum, and how many votes it needs. */
+    function drawTally(box, tally) {
+      if (!tally) { box.replaceChildren(); return; }
+      const grid = el('div', 'gov-tally');
+      [['yes', tally.yes_weight], ['no', tally.no_weight], ['abstain', tally.abstain_weight]].forEach(function (r) {
+        grid.appendChild(el('span', '', i18n.t('governance.' + r[0])));
+        const meter = el('div', 'gov-meter'), part = el('i', r[0]);
+        part.style.width = (tally.total_weight > 0 ? r[1] / tally.total_weight * 100 : 0) + '%';
+        meter.append(part, el('b', '', r[1].toFixed(2)));
+        grid.appendChild(meter);
+      });
+      const parts = [grid, el('div', 'gov-small', i18n.tn('governance.tally_summary', tally.vote_count, { weight: tally.total_weight.toFixed(2) }))];
+      if (typeof tally.quorum_fraction === 'number' && typeof tally.electorate === 'number') {
+        const needed = Math.max(1, Math.ceil(tally.quorum_fraction * tally.electorate));
+        parts.push(el('div', 'gov-small', i18n.t('governance.quorum', { needed: needed, electorate: tally.electorate, n: tally.vote_count })));
+      }
+      box.replaceChildren.apply(box, parts);
     }
 
     /* ── Proposal titles ──────────────────────────────────────────────────
@@ -92,73 +130,72 @@
     }
 
     async function loadProposals() {
-      var list = document.getElementById('proposal-list');
-      list.innerHTML = '<div class="empty-state">' + i18n.t('governance.loading') + '</div>';
+      setStatus(i18n.t('governance.loading'));
       try {
-        var opts = { limit: 100 };
-        if (activeScope) opts.scope = activeScope;
-        if (activeFilter === 'open') opts.onlyOpen = true;
-        var propsAndTexts = await Promise.all([
-          window.HumOS.pq.listProposals(opts),
-          loadProposalTexts(),
-        ]);
-        var props = propsAndTexts[0];
-        var texts = propsAndTexts[1];
-        if (!props || !props.length) {
-          list.innerHTML = '<div class="empty-state">' +
-            i18n.t('governance.web_empty', { button: '<strong>' + escapeHtml(i18n.t('governance.new_proposal')) + '</strong>' }) +
-            '</div>';
-          return;
-        }
-        list.innerHTML = '';
-        for (const p of props) {
-          let tally = { yes_weight: 0, no_weight: 0, abstain_weight: 0, total_weight: 0, vote_count: 0 };
-          try { tally = await window.HumOS.pq.getProposalTally(p.proposal_object_id); } catch(_) {}
-          const isOpen = Number(p.closes_at) > Date.now();
-          const card = document.createElement('div');
-          card.className = 'proposal-card';
-          card.dataset.pid = p.proposal_object_id;
-          const t = texts[p.proposal_object_id] || {};
-          // Fall back to the type heading when a payload could not be read, so
-          // a card is never blank; the type then reads as the label it always was.
-          const heading = t.title ? t.title : typeWords(p.proposal_type);
-          card.innerHTML =
-            '<h3>' + escapeHtml(heading) + '</h3>' +
-            '<div class="proposal-meta">' +
-              '<span class="scope-badge ' + p.scope + '">' + p.scope + '</span>' +
-              (t.title ? ' <span class="prop-type-tag">' + escapeHtml(typeWords(p.proposal_type)) + '</span>' : '') +
-              ' ' + i18n.t('governance.proposer_label') + ' <code>' + escapeHtml(p.proposer_did.slice(0, 24)) + '...</code>' +
-              ' \u2022 ' + i18n.t('governance.closes_at', { time: fmtTime(p.closes_at) }) +
-            '</div>' +
-            '<div class="proposal-body">' +
-              (t.body
-                ? escapeHtml(t.body)
-                : '<em>' + i18n.t('governance.no_text') + '</em>') +
-            '</div>' +
-            '<div class="proposal-id">object_id: <code>' + // i18n-exempt: the wire format's field name, shown as code
-              escapeHtml(p.proposal_object_id.slice(0, 16)) + '...</code></div>' +
-            '<div class="tally-wrap">' + tallyHtml(tally) + '</div>' +
-            (isOpen
-              ? '<div class="vote-actions">' +
-                  '<button class="btn-vote" data-choice="yes" data-id="' + escapeHtml(p.proposal_object_id) + '" data-i18n-tip="governance.vote_yes_hint">' + i18n.t('governance.vote_yes') + '</button>' +
-                  '<button class="btn-vote" data-choice="no" data-id="' + escapeHtml(p.proposal_object_id) + '" data-i18n-tip="governance.vote_no_hint">' + i18n.t('governance.vote_no') + '</button>' +
-                  '<button class="btn-vote" data-choice="abstain" data-id="' + escapeHtml(p.proposal_object_id) + '" data-i18n-tip="governance.abstain_hint">' + i18n.t('governance.abstain') + '</button>' +
-                '</div>' +
-                '<div class="vote-status">' + i18n.t('governance.votes_final') + '</div>'
-              : '<div class="vote-status">' + i18n.t('governance.voting_closed') + '</div>');
-          i18n.apply(card);
-          list.appendChild(card);
-        }
-        list.querySelectorAll('.btn-vote').forEach(function(b){
-          b.addEventListener('click', function(){
-            castVote(b.dataset.id, b.dataset.choice, b.closest('.proposal-card'));
-          });
-        });
-        applyMyVotes();
+        const got = await Promise.all([window.HumOS.pq.listProposals({ limit: 100 }), loadProposalTexts()]);
+        const texts = got[1];
+        proposals = await Promise.all((got[0] || []).map(async function (row) {
+          const said = texts[row.proposal_object_id] || {};
+          let tally = null;
+          try { tally = await window.HumOS.pq.getProposalTally(row.proposal_object_id); } catch (_) { /* the row shows without its count */ }
+          return { row: row, title: said.title || i18n.t('governance.untitled'), body: said.body || '', tally: tally };
+        }));
+        setStatus('');
+        showProposals();
       } catch (err) {
-        list.innerHTML = '<div class="empty-state">' +
-          escapeHtml(i18n.t('governance.load_failed', { error: String(err && err.message || err) })) + '</div>';
+        setStatus(i18n.t('governance.load_failed', { error: String(err && err.message || err) }), 'err');
       }
+    }
+
+    /** The proposals the two tab rows choose, each a row that opens; those open stay open. */
+    function showProposals() {
+      if (!proposals) return;
+      if (!proposals.length) { listEl.replaceChildren(el('div', 'hos-card', i18n.t('governance.no_proposals'))); return; }
+      const opened = new Set([...listEl.querySelectorAll('.hos-fold[open]')].map(function (d) { return d.dataset.pid; }));
+      const now = Date.now(), rows = [];
+      proposals.forEach(function (p) {
+        const w = windowWords(Number(p.row.opens_at) || 0, Number(p.row.closes_at), now);
+        if (activeScope && p.row.scope !== activeScope) return;
+        if (activeFilter === 'open' && !w[0]) return;
+        rows.push(proposalRow(p, w[0], w[1], opened.has(p.row.proposal_object_id)));
+      });
+      if (!rows.length) rows.push(el('p', 'gov-small', i18n.t('governance.no_match')));
+      listEl.replaceChildren.apply(listEl, rows);
+      showMyVotes();
+    }
+
+    function proposalRow(p, isOpen, windowLabel, opened) {
+      const id = p.row.proposal_object_id;
+      const row = el('details', 'hos-fold');
+      row.dataset.pid = id;
+      row.open = opened;
+      const head = el('summary');
+      const meta = el('span', 'gov-meta', metaWords(windowLabel, p.tally));
+      meta.dataset.tipDesc = i18n.t('governance.closes_at', { time: fmtTime(Number(p.row.closes_at)) });
+      head.append(el('span', 'gov-chip' + (isOpen ? ' open' : ''), i18n.t(isOpen ? 'governance.chip_open' : 'governance.chip_closed')),
+        el('span', 'gov-small', p.row.scope), el('span', 'gov-name', p.title), meta);
+      const inside = el('div', 'gov-in');
+      if (p.body) inside.appendChild(el('div', 'gov-body', p.body));
+      inside.appendChild(el('div', 'gov-by', i18n.t('governance.type_proposer', { type: typeWords(p.row.proposal_type), proposer: p.row.proposer_did })));
+      const tally = el('div', 'gov-tally-wrap');
+      drawTally(tally, p.tally);
+      inside.appendChild(tally);
+      if (isOpen) {
+        const votes = el('div', 'gov-line gov-votes');
+        [['yes', 'vote_yes'], ['no', 'vote_no'], ['abstain', 'abstain']].forEach(function (c) {
+          const b = el('button', 'hos-button secondary', i18n.t('governance.' + c[1]));
+          b.type = 'button';
+          b.dataset.choice = c[0];
+          b.dataset.tipDesc = i18n.t('governance.' + c[1] + '_hint');
+          b.addEventListener('click', function () { castVote(p, c[0], row); });
+          votes.appendChild(b);
+        });
+        votes.appendChild(el('span', 'gov-small', i18n.t('governance.votes_final')));
+        inside.appendChild(votes);
+      }
+      inside.appendChild(el('p', 'gov-status'));
+      row.append(head, inside);
+      return row;
     }
 
     /* \u2500\u2500 Real voting: Dilithium3-signed vote_v1 objects \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500
@@ -228,49 +265,36 @@
 
     /** The words for a vote choice ("yes", "no", "abstain" on the wire). */
     function choiceWord(choice) {
-      if (choice === 'yes') return i18n.t('governance.choice_yes');
-      if (choice === 'no') return i18n.t('governance.choice_no');
-      if (choice === 'abstain') return i18n.t('governance.choice_abstain');
-      return String(choice);
+      return i18n.has('governance.choice_' + choice) ? i18n.t('governance.choice_' + choice) : String(choice);
     }
 
-    function markVoted(card, choice) {
-      card.querySelectorAll('.btn-vote').forEach(function(b){
-        b.disabled = true;
-        if (b.dataset.choice === choice) b.classList.add('voted-' + choice);
-      });
-      const st = card.querySelector('.vote-status');
-      if (st) {
-        st.textContent = i18n.t('governance.web_your_vote', { choice: choiceWord(choice) });
-        st.className = 'vote-status ok';
-      }
+    /** In place of the vote buttons: what was voted, or that this browser has no key to vote with. */
+    function insteadOfVotes(row, words, cls) {
+      const votes = row.querySelector('.gov-votes');
+      if (votes) votes.replaceChildren(el('span', cls, words));
     }
 
-    async function applyMyVotes() {
+    async function showMyVotes() {
       const me = await myIdentity();
-      if (!me) return;
-      const votes = readMyVotes(me.fp);
-      document.querySelectorAll('.proposal-card').forEach(function(card){
-        const v = votes[card.dataset.pid];
-        if (v && v.choice) markVoted(card, v.choice);
+      const votes = me ? readMyVotes(me.fp) : {};
+      listEl.querySelectorAll('.hos-fold').forEach(function (row) {
+        const v = votes[row.dataset.pid];
+        if (v && v.choice) insteadOfVotes(row, i18n.t('governance.your_vote', { choice: choiceWord(v.choice) }), 'gov-mine');
+        else if (!me) insteadOfVotes(row, i18n.t('governance.web_sign_in_vote'), 'gov-small');
       });
     }
 
-    async function castVote(proposalId, choice, card) {
-      const st = card.querySelector('.vote-status');
-      const buttons = card.querySelectorAll('.btn-vote');
+    async function castVote(p, choice, row) {
+      const proposalId = p.row.proposal_object_id;
+      const st = row.querySelector('.gov-status');
+      const buttons = row.querySelectorAll('.gov-votes button');
+      const say = function (words, kind) { st.textContent = words; st.className = 'gov-status' + (kind ? ' ' + kind : ''); };
       buttons.forEach(function(b){ b.disabled = true; });
-      st.className = 'vote-status';
-      st.textContent = i18n.t('governance.checking_identity');
+      say(i18n.t('governance.checking_identity'));
       try {
         const me = await myIdentity();
-        if (!me) {
-          st.textContent = i18n.t('governance.web_sign_in_vote');
-          st.className = 'vote-status err';
-          buttons.forEach(function(b){ b.disabled = false; });
-          return;
-        }
-        st.textContent = i18n.t('governance.signing_vote');
+        if (!me) { say(''); insteadOfVotes(row, i18n.t('governance.web_sign_in_vote'), 'gov-small'); return; }
+        say(i18n.t('governance.signing_vote'));
         const mods = await pqMods();
         const built = await mods.obj.buildVoteV1({
           proposalId: proposalId,
@@ -283,23 +307,25 @@
           },
           blake3: mods.blake3,
         });
-        st.textContent = i18n.t('governance.submitting_vote');
+        say(i18n.t('governance.submitting_vote'));
         await window.HumOS.pq.postObject(built.submission);
         recordMyVote(me.fp, proposalId, choice);
-        markVoted(card, choice);
-        refreshTally(proposalId, card);
+        insteadOfVotes(row, i18n.t('governance.your_vote', { choice: choiceWord(choice) }), 'gov-mine');
+        // The server keeps the first vote per person and answers a second one the same way, so the
+        // words say so, as the desktop's do.
+        say(i18n.t('governance.vote_submitted'), 'ok');
+        refreshTally(p, row);
       } catch (err) {
-        st.textContent = i18n.t('governance.vote_failed', { error: String(err && err.message || err) });
-        st.className = 'vote-status err';
+        say(i18n.t('governance.vote_failed', { error: String(err && err.message || err) }), 'err');
         buttons.forEach(function(b){ b.disabled = false; });
       }
     }
 
-    async function refreshTally(proposalId, card) {
+    async function refreshTally(p, row) {
       try {
-        const t = await window.HumOS.pq.getProposalTally(proposalId);
-        const wrap = card.querySelector('.tally-wrap');
-        if (wrap && t) wrap.innerHTML = tallyHtml(t);
+        p.tally = await window.HumOS.pq.getProposalTally(p.row.proposal_object_id);
+        drawTally(row.querySelector('.gov-tally-wrap'), p.tally);
+        row.querySelector('.gov-meta').textContent = metaWords(windowWords(Number(p.row.opens_at) || 0, Number(p.row.closes_at), Date.now())[1], p.tally);
       } catch (_e) { /* tally refresh is best-effort; the vote itself succeeded */ }
     }
 
@@ -312,9 +338,6 @@
 
     const TITLE_MAX = 200;
     const BODY_MAX = 8000;
-    // The days input offers 1 to 30, the same range as the native slider. This
-    // is the backstop for a value typed past the spinner, not the normal range.
-    const WINDOW_MAX_DAYS = 365;
 
     const proposeForm = document.getElementById('propose-form');
     const proposeToggle = document.getElementById('toggle-propose');
@@ -326,7 +349,20 @@
     const fType = document.getElementById('prop-type');
     const fScope = document.getElementById('prop-scope');
     const fNoKinds = document.getElementById('prop-no-kinds');
-    const fDays = document.getElementById('prop-days');
+    const fDays = document.getElementById('prop-days'); // 1 to 30, the desktop's slider
+    const fDaysSaid = document.getElementById('prop-days-said');
+    let canSign = false, sending = false;
+
+    function showDays() {
+      fDaysSaid.textContent = fDays.value + ' ' + i18n.t('governance.days_unit');
+      if (window.HosWidgets) window.HosWidgets.sliderFill(fDays);
+    }
+    /** Submit is on once there is a key, a kind, a title and a body (the desktop's `ready`). */
+    function showReady() {
+      proposeSubmit.disabled = !canSign || sending || !chosenKind() || !fTitle.value.trim() || !fBody.value.trim();
+    }
+    fDays.addEventListener('input', showDays);
+    [fTitle, fBody].forEach(function (f) { f.addEventListener('input', showReady); });
 
     function fillSelect(sel, pairs) {
       pairs.forEach(function(pair){
@@ -366,6 +402,8 @@
         const days = Math.round(Number(k.default_duration_ms) / 86400000);
         fDays.value = String(Math.min(30, Math.max(1, Number.isFinite(days) ? days : 7)));
       }
+      showDays();
+      showReady();
     }
     async function loadKinds() {
       let kinds = [];
@@ -380,17 +418,17 @@
       proposalKinds = kinds;
       fType.innerHTML = '';
       fillSelect(fType, kinds.map(function(k){ return [k.id, typeWords(k.id)]; }));
+      fType.hidden = !kinds.length;
       const kept = kinds.some(function(k){ return k.id === before; });
       if (kept) fType.value = before;
       fNoKinds.hidden = kinds.length > 0;
       showChosenKind(!kept);
     }
     fType.addEventListener('change', function(){ showChosenKind(true); });
-    loadKinds();
 
     function setProposeStatus(text, kind) {
       proposeStatus.textContent = text || '';
-      proposeStatus.className = 'vote-status' + (kind ? ' ' + kind : '');
+      proposeStatus.className = 'gov-status' + (kind ? ' ' + kind : '');
     }
 
     // Gate the submit button on an identity, using the SAME cached myIdentity()
@@ -398,20 +436,16 @@
     // who signs in via Chat in another tab should not have to reload this one
     // (myIdentity only caches successes, so a re-check is cheap and truthful).
     async function refreshProposeIdentity() {
-      proposeSubmit.disabled = true;
+      canSign = false;
+      showReady();
       proposeNote.hidden = false;
-      proposeNote.className = 'propose-note';
+      proposeNote.className = 'gov-small';
       proposeNote.textContent = i18n.t('governance.checking_identity');
-      const me = await myIdentity();
-      if (!me) {
-        proposeNote.className = 'propose-note warn';
-        proposeNote.textContent = i18n.t('governance.web_sign_in_propose');
-        return false;
-      }
-      proposeNote.hidden = true;
-      proposeNote.textContent = '';
-      proposeSubmit.disabled = false;
-      return true;
+      canSign = !!(await myIdentity());
+      proposeNote.hidden = canSign;
+      proposeNote.className = 'gov-warn';
+      proposeNote.textContent = canSign ? '' : i18n.t('governance.web_sign_in_propose');
+      showReady();
     }
 
     proposeToggle.addEventListener('click', function(){
@@ -445,16 +479,6 @@
         fBody.focus();
         return null;
       }
-      if (!Number.isFinite(days) || days <= 0) {
-        setProposeStatus(i18n.t('governance.err_days'), 'err');
-        fDays.focus();
-        return null;
-      }
-      if (days > WINDOW_MAX_DAYS) {
-        setProposeStatus(i18n.t('governance.err_days_max', { max: WINDOW_MAX_DAYS }), 'err');
-        fDays.focus();
-        return null;
-      }
       return { title: title, body: body, type: kind.id, scope: kind.scope, days: days };
     }
 
@@ -466,15 +490,14 @@
     async function submitProposal() {
       const fields = readProposalForm();
       if (!fields) return;
-      proposeSubmit.disabled = true;
+      sending = true;
+      showReady();
       setProposeStatus(i18n.t('governance.checking_identity'));
       try {
         const me = await myIdentity();
         if (!me) {
-          setProposeStatus(i18n.t('governance.web_sign_in_propose'), 'err');
-          // Leaves the button disabled with the sign-in note: there is nothing
-          // to retry until an identity exists.
-          await refreshProposeIdentity();
+          setProposeStatus('');
+          await refreshProposeIdentity(); // says why, with the button off: there is nothing to retry
           return;
         }
         setProposeStatus(i18n.t('governance.signing_proposal'));
@@ -495,24 +518,21 @@
         });
         setProposeStatus(i18n.t('governance.submitting_proposal'));
         await window.HumOS.pq.postObject(built.submission);
-        setProposeStatus(i18n.t('governance.proposal_submitted'), 'ok');
+        setProposeStatus('');
         fTitle.value = '';
         fBody.value = '';
         proposeForm.hidden = true;
         proposeToggle.textContent = i18n.t('governance.new_proposal');
-        proposeSubmit.disabled = false;
         // The new proposal is open, so it shows under either filter.
-        loadProposals();
+        await loadProposals();
+        setStatus(i18n.t('governance.proposal_submitted'), 'ok');
       } catch (err) {
         setProposeStatus(i18n.t('governance.proposal_failed', { error: String(err && err.message || err) }), 'err');
-        proposeSubmit.disabled = false;
+      } finally {
+        sending = false;
+        showReady();
       }
     }
 
-    function escapeHtml(s) {
-      return String(s).replace(/[&<>"']/g, function(c){
-        return ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' })[c];
-      });
-    }
-
-    loadProposals();
+    showDays();
+    loadKinds().then(loadProposals); // a proposal's kind is named by the list

@@ -832,6 +832,16 @@ input[type="range"]:focus-visible {
 .hos-alert.warning::before { content: '\26A0\FE0E' / ''; }
 .hos-alert.danger::before { content: '\2715' / ''; }
 
+/* details.hos-fold: widgets::expandable_row, a row that opens: egui's small triangle before what the
+   row says, and what it holds set in past a line down its left side. */
+.hos-fold > summary { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--space-md); min-height: 24px; padding: 0 4px; list-style: none; cursor: pointer; border-radius: var(--radius); }
+.hos-fold > summary::-webkit-details-marker { display: none; }
+.hos-fold > summary::before { content: '\25BC' / ''; flex: none; color: var(--text-muted); font-size: 8px; line-height: 1; transform: rotate(-90deg); }
+.hos-fold[open] > summary::before { transform: none; }
+.hos-fold > summary:hover { background: var(--bg-hover); }
+.hos-fold > summary + * { margin-left: 8px; padding-left: 10px; border-left: 1px solid var(--border); }
+@media (pointer: coarse) { .hos-fold > summary { min-height: var(--touch-target); } }
+
 /* .hos-badge: widgets::badge, a pill of colour in the badge corner and padding, its words in the
    small size in the ink that reads on it (Theme::ink_on, which is the accent's ink for every state
    colour in both themes). The accent unless .success, .danger, .warning or .info; .sm is badge_sm,

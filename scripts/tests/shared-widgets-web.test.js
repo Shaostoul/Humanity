@@ -41,7 +41,7 @@ const CSS = read(path.join(WEB, 'shared', 'theme.css'));
 const RULES_CSS = CSS.replace(/\/\*[\s\S]*?\*\//g, ''); // its rules without their comments
 const GEN = require(path.join(ROOT, 'scripts', 'gen-theme-css.js'));
 
-const CLASSES = ['.hos-page', '.hos-card', '.hos-badge', '.hos-alert', '.hos-tabs', '.hos-check', '.hos-radio', '.hos-toggle', '.hos-slider', '.hos-text', '.hos-row', '.hos-section-header', '.hos-section-nav'];
+const CLASSES = ['.hos-page', '.hos-card', '.hos-badge', '.hos-alert', '.hos-fold', '.hos-tabs', '.hos-check', '.hos-radio', '.hos-toggle', '.hos-slider', '.hos-text', '.hos-row', '.hos-section-header', '.hos-section-nav'];
 
 /** Every rule of theme.css whose selector names `cls` (as itself, not a longer class name). */
 function rulesOf(cls) {
