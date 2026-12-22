@@ -906,7 +906,7 @@ pub(crate) fn hologram_spot(home_min: Vec3) -> Vec3 {
 /// of save, engine/save_slot.rs `build_home`, or a welcome giving a plot of another kind,
 /// engine/home_plot.rs): the herd, the wild spawns, the decoration plants and the hologram its
 /// start carries (`spawn_herd`, `spawn_wilds`, `place_decorations`, `build_hologram`), anchored to
-/// the machines as they stand now, and its own air when it breathes its own (`replace_home_air`).
+/// the machines and the rooms as they stand now, and its own air when it breathes its own (`replace_home_air`).
 /// What the start does not carry is taken away: a homestead's herd does not follow a player into
 /// a cabin.
 pub(crate) fn refresh_home_content(state: &mut EngineState) {
@@ -917,7 +917,7 @@ pub(crate) fn refresh_home_content(state: &mut EngineState) {
         .into_iter()
         .map(|p| (p.id, Vec3::new(p.pos.0, p.pos.1, p.pos.2)))
         .collect();
-    spawn_herd(&mut state.game_world.world, &state.data_store, &anchors, carries(HomeContent::Herd));
+    spawn_herd(&mut state.game_world.world, &state.data_store, &anchors, &state.gui_state.world.room_bounds, carries(HomeContent::Herd));
     place_decorations(state, &anchors, carries(HomeContent::Decorations));
     spawn_wilds(&mut state.game_world.world, &state.data_store, state.gui_state.prefs.settings.level_value("hostile_wildlife"), carries(HomeContent::WildSpawns));
     if let Some(b) = state.gui_state.build.ship_structure.as_ref().and_then(crate::engine::home_plot::home_box) {

@@ -165,14 +165,35 @@ impl CreatureRegistry {
 
 // ── Homestead placement (data/entities/livestock.ron) ──────────────
 
-/// One livestock.ron row: place `count` of a species near a home machine
-/// instance (the outdoor fields), scattered within `spread` metres.
+/// Where a livestock.ron row's animals stand in the home.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+pub enum HerdPlace {
+    /// Round one of the household's machines, by its instance id (data/machines/<household>.ron).
+    Machine(String),
+    /// Round the middle of one of the home's rooms, by its id (data/homes/<design>.ron). A pen or a
+    /// run has no machine in its middle to stand by (the homestead's coop, 2026-12-22).
+    Room(String),
+}
+
+impl std::fmt::Display for HerdPlace {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            HerdPlace::Machine(id) => write!(f, "machine {id}"),
+            HerdPlace::Room(id) => write!(f, "room {id}"),
+        }
+    }
+}
+
+/// One livestock.ron row: place `count` of a species at a place of the home,
+/// scattered within `spread` metres of it.
 #[derive(Debug, Clone, Deserialize)]
 pub struct LivestockPlacement {
     pub creature: String,
     pub count: u32,
-    /// Machine instance id from data/machines/home.ron to anchor near.
-    pub near: String,
+    /// The place they stay round: a machine or a room of the home.
+    pub at: HerdPlace,
+    /// How far from it they are placed, and then wander, metres: at most this along each wall's
+    /// direction, so a square of twice it, on the place, must fit inside a pen's fences.
     pub spread: f32,
     /// Placeholder body colour until real models land.
     pub tint: (f32, f32, f32),
@@ -897,8 +918,12 @@ mod tests {
     }
 
     /// The homestead spawn list references only real species (with a real
-    /// renewable yield - a starter animal you cannot collect from is a bug)
-    /// and real home.ron machine instances to anchor near.
+    /// renewable yield - a starter animal you cannot collect from is a bug),
+    /// and places a home has: a room of the shipped homestead's design, or a machine of the acre's
+    /// household (home.ron), whose fields the goats and sheep stood by.
+    ///
+    /// Seen red 2026-12-22 with the hens' room written "room-coup": "chicken: room room-coup is no
+    /// place in the homestead".
     #[test]
     fn shipped_spawn_list_resolves_species_and_anchors() {
         let reg = shipped_registry();
@@ -915,6 +940,7 @@ mod tests {
             .iter()
             .map(|i| i.id.clone())
             .collect();
+        let design = std::fs::read_to_string(std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data/homes/homestead.ron")).expect("homestead.ron reads");
 
         for p in &list.animals {
             let def = reg
@@ -926,12 +952,11 @@ mod tests {
                 p.creature
             );
             assert!(p.count >= 1, "{}: zero-count placement", p.creature);
-            assert!(
-                instance_ids.contains(&p.near),
-                "{}: anchor {} is not a home.ron instance",
-                p.creature,
-                p.near
-            );
+            let there = match &p.at {
+                HerdPlace::Machine(id) => instance_ids.contains(id),
+                HerdPlace::Room(id) => design.contains(&format!("(id: \"{id}\",")),
+            };
+            assert!(there, "{}: {} is no place in the homestead", p.creature, p.at);
         }
     }
 

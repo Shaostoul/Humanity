@@ -255,6 +255,13 @@ pub struct StoveOxygen {
     pub ship_g: f64,
 }
 
+impl StoveOxygen {
+    /// The same fires in a home open to the ring: the air they burn is the ship's either way.
+    pub fn from_the_ship(self) -> Self {
+        StoveOxygen { home_g: 0.0, ship_g: self.home_g + self.ship_g }
+    }
+}
+
 impl std::ops::AddAssign for StoveOxygen {
     fn add_assign(&mut self, o: Self) {
         self.home_g += o.home_g;

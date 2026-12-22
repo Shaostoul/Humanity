@@ -15,6 +15,9 @@
 //! has its own air, sized from its own design (`home_air_volume_m3`), a player is in it only
 //! inside their own home, and the ship's shared spaces (its zones, corridors and the other plots)
 //! breathe the ship's air: the ring's own balance since 2026-12-22 (humanity_systems::ship_air).
+//! A home that stands open under its ship's roof (`HomeStructure::open_roof`) has its own air only
+//! under a lid of its own, a slab in `floors`: the homestead's house and greenhouses. Its garden is
+//! the ring's air (docs/design/ship-life-support.md 12.9).
 
 use crate::home_structure::HomeStructure;
 use crate::ship_structure::{CorridorAxis, CorridorGeom, HomeDesign, ShipStructure, HOME_ZONE_ID};
@@ -77,12 +80,15 @@ pub fn aboard_at(bounds: Option<Aabb>, rel: glam::DVec3) -> bool {
 ///   space over a lid nobody uses is no one's air (home-and-ship-structure.md section 2.5; about
 ///   11,000 m3 of it over the acre homestead's lids).
 ///
+/// - A body with no roof of its own (`open_roof`) holds its own air only under a lid (`under_a_lid`):
+///   the rest is open to the ring's.
+///
 /// With no slab it is the body's box, floor to roof, exactly as before storeys: the homestead's
 /// 55 by 89 by 3 m, 14,685 m3, where one 14,000 m3 space used to stand for every home. Measured on
 /// the same 0.5 m grid the rooms are flooded on.
 pub fn home_air_volume_m3(body: &HomeStructure) -> f32 {
     if body.floors.is_empty() {
-        return (body.width * body.depth * body.height).max(0.0);
+        return if body.open_roof { 0.0 } else { (body.width * body.depth * body.height).max(0.0) };
     }
     const CELL: f32 = 0.5;
     let (w, d) = (body.width.max(0.0), body.depth.max(0.0));
@@ -104,7 +110,7 @@ pub fn home_air_volume_m3(body: &HomeStructure) -> f32 {
                 let (x, z) = ((cx as f32 + 0.5) * CELL, (cz as f32 + 0.5) * CELL);
                 let ci = cz * nx + cx;
                 let air = if k == 0 {
-                    true
+                    !body.open_roof || under_a_lid(body, x, z)
                 } else if slab_at(k, x, z).is_some() {
                     zones.iter().any(|(zk, zone)| *zk == k && zone.contains_xz(x, z))
                 } else {
@@ -124,6 +130,11 @@ pub fn home_air_volume_m3(body: &HomeStructure) -> f32 {
         below = here;
     }
     volume as f32
+}
+
+/// True when a slab of the body stands over (x, z): a lid over that ground, whatever its height.
+fn under_a_lid(body: &HomeStructure, x: f32, z: f32) -> bool {
+    body.floors.iter().any(|s| s.contains(x, z))
 }
 
 /// How high above its floor a space's AIR reaches (the box whose air a person breathes): its roof,
@@ -156,9 +167,13 @@ pub fn air_top(body: &HomeStructure) -> f32 {
 /// The ship's air spaces as this game sees them (`ShipStructure::air_spaces`).
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct AirSpaces {
-    /// This player's own home: its box. None for a guest (the home is put away) or a ship with no
+    /// This player's own home: its box, or, when it stands open under the ship's roof, what is
+    /// under each lid of its own. None for a guest (the home is put away) or a ship with no
     /// home assembled.
-    pub home: Option<Aabb>,
+    pub home: Vec<Aabb>,
+    /// True when the home stands open under the ship's roof (`HomeStructure::open_roof`): what is
+    /// not under a lid is the ship's air, and what is airs into it.
+    pub home_open: bool,
     /// The ship's shared spaces: every zone but the home, every corridor tube, and every plot but
     /// the home's own (a neighbour's home, which this game does not simulate: its air is part of
     /// the ship's as far as anyone here can tell).
@@ -180,7 +195,7 @@ impl AirSpaces {
     /// Whose air `p` breathes: the home's own inside it (a home's box can overlap its own door
     /// corridor's mouth, and the home wins there), else the ship's inside any shared space.
     pub fn at(&self, p: Vec3) -> AirAt {
-        if self.home.as_ref().is_some_and(|b| in_box(b, p)) {
+        if self.home.iter().any(|b| in_box(b, p)) {
             AirAt::OwnHome
         } else if self.shared.iter().any(|b| in_box(b, p)) {
             AirAt::Ship
@@ -233,8 +248,20 @@ impl ShipStructure {
             // Up to where a person standing on its tallest piece can be (`air_top`), every zone,
             // so a teleporter, stairs or a deck built in a shared zone one day reaches its air too.
             let b = (o, o + Vec3::new(z.body.width, air_top(&z.body), z.body.depth));
-            if z.id == HOME_ZONE_ID && own_air {
-                spaces.home = Some(b);
+            if z.id == HOME_ZONE_ID && own_air && z.body.open_roof {
+                spaces.home_open = true;
+                spaces.home = z
+                    .body
+                    .floors
+                    .iter()
+                    .map(|s| {
+                        let (x0, z0, x1, z1) = s.rect();
+                        (o + Vec3::new(x0, 0.0, z0), o + Vec3::new(x1, s.top, z1))
+                    })
+                    .collect();
+                spaces.shared.push(b);
+            } else if z.id == HOME_ZONE_ID && own_air {
+                spaces.home = vec![b];
             } else {
                 spaces.shared.push(b);
             }
@@ -317,10 +344,17 @@ mod tests {
     fn each_home_breathes_its_own_air() {
         let ship = shipped("p1");
         let air = ship.air_spaces();
-        let home = air.home.expect("p1's home has a box");
-        assert_eq!(home.0, Vec3::ZERO, "the home stands on p1");
         let p1 = ship.plots.iter().find(|p| p.id == "p1").expect("p1").clone();
-        assert_eq!(air.at(plot_middle(&ship, "p1")), AirAt::OwnHome);
+        // Its house and greenhouses, each under a lid of its own, and not its garden or its grass,
+        // which stand open under the ring's roof (2026-12-22).
+        assert!(air.home_open && air.home.len() == 5, "the house and four greenhouses: {:?}", air.home);
+        let on_p1 = |x: f32, y: f32, z: f32| Vec3::new(p1.origin.0 + x, p1.origin.1 + y, p1.origin.2 + z);
+        for (what, p) in [("the living room", on_p1(31.5, 1.7, 36.5)), ("the cool greenhouse", on_p1(25.0, 1.7, 38.0)), ("the lift's hall", on_p1(29.5, 1.7, 43.0))] {
+            assert_eq!(air.at(p), AirAt::OwnHome, "{what}");
+        }
+        for (what, p) in [("the garden", on_p1(15.0, 1.7, 15.0)), ("the grass", on_p1(6.0, 1.7, 45.0)), ("the house's roof", on_p1(31.5, 4.7, 36.5))] {
+            assert_eq!(air.at(p), AirAt::Ship, "{what} is open to the ring");
+        }
         let commons = middle_of(&ship, "commons");
         assert_eq!(air.at(commons), AirAt::Ship, "the Commons breathes the ship's air, not the home's: {:?}", air.at(commons));
         assert_eq!(air.at(middle_of(&ship, &p1.door.zone)), AirAt::Ship, "p1's street");
@@ -328,30 +362,31 @@ mod tests {
         assert_eq!(air.at(plot_middle(&ship, "p2")), AirAt::Ship, "the neighbour's plot, p2");
         let over = plot_middle(&ship, "p1") + Vec3::new(0.0, 30.0, 0.0);
         assert_eq!(air.at(over), AirAt::Outside, "far over the roof");
-        // The home's air is its own design's rooms, storey by storey (`home_air_volume_m3`): the
-        // plot's box, 34 x 55 x 5 m (9,350 m3), less the house's ceiling slab over its 40 m2 and the
-        // 2 m over that lid, which no room stands on (docs/design/home-and-ship-structure.md
-        // section 2.5): 9,260 m3 as measured on its 0.5 m grid (2026-12-19). The 21 x 34 m cell's
-        // was 3,480 m3 (2026-12-18), the two-storey acre's 17,454 m3.
+        // The home's air is its own design's rooms, storey by storey (`home_air_volume_m3`): what is
+        // under the house's ceiling, 40 m2 by 2.75 m, and under the greenhouses' glass, 361 m2 by
+        // 5 m, on its 0.5 m grid (2026-12-22). It was 9,260 m3 while the open garden counted as the
+        // home's (2026-12-19), the 21 x 34 m cell's 3,480 m3 and the two-storey acre's 17,454 m3.
         let body = &ship.zones[ship.home_zone_index()].body;
         let v = home_air_volume_m3(body);
         assert!((v - HOME_AIR_M3).abs() < 1.0, "the home's air is {v} m3");
         // On p2 the home's air moves with the home, and p1 is a neighbour's.
         let on_p2 = shipped("p2");
         let air2 = on_p2.air_spaces();
-        assert_eq!(air2.at(plot_middle(&on_p2, "p2")), AirAt::OwnHome);
+        let p2 = on_p2.plots.iter().find(|p| p.id == "p2").expect("p2");
+        let living = Vec3::new(p2.origin.0 + 31.5, p2.origin.1 + 1.7, p2.origin.2 + 36.5);
+        assert_eq!(air2.at(living), AirAt::OwnHome, "the living room on p2");
         assert_eq!(air2.at(plot_middle(&on_p2, "p1")), AirAt::Ship);
         // A guest: the home is put away, so nowhere aboard is home air, and the place it is kept
         // is not a space anyone breathes in.
         let guest = ship.put_home_away().expect("the home stood on a plot").air_spaces();
-        assert_eq!(guest.home, None);
+        assert!(guest.home.is_empty());
         assert_eq!(guest.at(plot_middle(&ship, "p1")), AirAt::Ship, "p1 is a neighbour's now");
         let kept = Vec3::from(crate::ship_structure::HOME_AWAY_ORIGIN) + Vec3::new(5.0, 1.7, 5.0);
         assert_eq!(guest.at(kept), AirAt::Outside);
     }
 
     /// The shipped homestead's air, m3 (`each_home_breathes_its_own_air`).
-    const HOME_AIR_M3: f32 = 9_260.0;
+    const HOME_AIR_M3: f32 = 1_915.0;
 
     /// EVERY PLOT IS ABOARD AND BREATHES ITS OWN AIR (the twelve plots of the generated ring since
     /// 2026-12-18; along First Street from 2026-10-04). With the home on any plot: that plot's whole box and its door are aboard (the
@@ -371,7 +406,9 @@ mod tests {
     /// shipped cabin: plot 'c1' takes a cabin home, not a homestead".
     /// (This is the own-air answer, `air_spaces`, for every plot: whether a home breathes its own
     /// air is its start's `own_air` in data/homes/starts.ron,
-    /// `a_home_on_the_ships_ventilation_breathes_the_ships_air` below.)
+    /// `a_home_on_the_ships_ventilation_breathes_the_ships_air` below.) Its garden, open under the ring's
+    /// roof, is the ship's air since 2026-12-22: seen red that day with the home counted as sealed, "p1:
+    /// its garden, [15, 1.7, 15], left: OwnHome, right: Ship".
     #[test]
     fn every_plot_is_aboard_and_breathes_its_own_air() {
         let file = ShipStructure::load_ship_file(&data()).expect("the ship file loads");
@@ -389,10 +426,17 @@ mod tests {
             let door = ship.home_spawn_world().unwrap_or_else(|| panic!("the shipped {} names its door", p.kind));
             assert!(ship.is_aboard(door), "{}'s door {door} is aboard", p.id);
             let air = ship.air_spaces();
-            assert_eq!(air.home.map(|b| b.0), Some(lo), "{}: the home's air box stands on its plot", p.id);
-            assert_eq!(air.at(door), AirAt::OwnHome, "{}'s door breathes its own home's air", p.id);
-            let middle = (lo + hi) * 0.5 + Vec3::new(0.0, 1.7 - (hi.y - lo.y) * 0.5, 0.0);
-            assert_eq!(air.at(middle), AirAt::OwnHome, "{}'s middle breathes its own home's air", p.id);
+            assert_eq!(air.at(door), AirAt::OwnHome, "{}'s arrival point, in its house, breathes its own home's air", p.id);
+            // Each lid of its own is a box on its plot, and its air is the home's; its open garden is
+            // the ring's (2026-12-22).
+            assert!(!air.home.is_empty(), "{}: no air of its own", p.id);
+            for b in &air.home {
+                assert!(b.0.cmpge(lo).all() && b.1.x <= hi.x && b.1.z <= hi.z, "{}: {b:?} stands off its plot {lo} to {hi}", p.id);
+                let middle = Vec3::new((b.0.x + b.1.x) * 0.5, b.0.y + 1.7, (b.0.z + b.1.z) * 0.5);
+                assert_eq!(air.at(middle), AirAt::OwnHome, "{}: {middle}, under its own lid", p.id);
+            }
+            let garden = Vec3::new(p.origin.0 + 15.0, p.origin.1 + 1.7, p.origin.2 + 15.0);
+            assert_eq!(air.at(garden), AirAt::Ship, "{}: its garden, {garden}", p.id);
             // Out of the door, a metre into the zone its corridor runs to: the ship's air.
             let door_corridor = ship.corridors.iter().find(|c| c.from_zone == HOME_ZONE_ID || c.to_zone == HOME_ZONE_ID).expect("the home has its door corridor");
             let g = ship.corridor_geometry(door_corridor).expect("the home's door corridor resolves");
@@ -469,7 +513,8 @@ mod tests {
     /// 3.7): a start that says `own_air: false` (data/homes/starts.ron; the cabin's, a berth on the
     /// ship's ventilation, until the cabins went on 2026-12-18) is no sealed space of its own:
     /// standing in it is the ship's air, as in the street outside, and the game simulates no box
-    /// its people would use up. The homestead, whose start says `own_air: true`, keeps its own.
+    /// its people would use up. The homestead, whose start says `own_air: true`, keeps its own in
+    /// its house; its garden, open under the ring's roof, is the ship's air since 2026-12-22.
     ///
     /// Seen red 2026-10-12 with `air_spaces_for` ignoring `own_air` (the home zone always the
     /// home's own): "a cabin has 20.474998 m3 of its own air: Some((Vec3(80.5, 0.0, 88.0),
@@ -480,7 +525,7 @@ mod tests {
         let ship = shipped("p1");
         let air = ship.air_spaces_for(false);
         let body = &ship.zones[ship.home_zone_index()].body;
-        assert!(air.home.is_none(), "a home on the ship's ventilation has {} m3 of its own air: {:?}", home_air_volume_m3(body), air.home);
+        assert!(air.home.is_empty(), "a home on the ship's ventilation has {} m3 of its own air: {:?}", home_air_volume_m3(body), air.home);
         let middle = plot_middle(&ship, "p1");
         assert_eq!(air.at(middle), AirAt::Ship, "standing in it is the ship's air");
         let door = ship.home_spawn_world().expect("the homestead names its door");
@@ -488,6 +533,7 @@ mod tests {
         // The homestead keeps its own air.
         let own = starts.get("homestead").expect("the homestead start").own_air;
         assert!(own, "the homestead's start breathes its own air");
-        assert_eq!(ship.air_spaces_for(own).at(middle), AirAt::OwnHome, "a homestead breathes its own air");
+        assert_eq!(ship.air_spaces_for(own).at(door), AirAt::OwnHome, "a homestead breathes its own air in its house");
+        assert_eq!(ship.air_spaces_for(own).at(middle), AirAt::Ship, "and the ring's in its open garden");
     }
 }

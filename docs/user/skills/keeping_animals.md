@@ -606,10 +606,10 @@ These rhythms are general practice, built on the sources above.
 The game keeps a few animals at the home, in the simplest way that still
 lets you collect from them.
 
-- **The home's animals.** Three hens wander by the grain field, two goats
-  by the tuber field and two sheep by the legume field
-  (`data/entities/livestock.ron`). Look at one up close and the prompt
-  reads, for example, "[E] collect Milk (Goat)" when it has something,
+- **The home's animals.** Three hens wander in the run of the home's coop
+  (`data/entities/livestock.ron`). The ship's homestead keeps no goats or
+  sheep yet: there is no field for them. Look at a hen up close and the prompt
+  reads "[E] collect Egg (Chicken)" when she has one,
   or how long until the next. Press E to take it; collecting earns
   farming experience.
 - **What they give.** A goat gives a litre of milk, then needs 400 seconds
@@ -893,8 +893,8 @@ have moved since. That file is now about 1,200 lines, and the frame's work lives
 frame stages (`src/engine/frame_*.rs`) and the crates; the generated `docs/ai/code-map.md` says
 where each piece lives now.*
 
-- The home's animals: `data/entities/livestock.ron` (three chickens,
-  two goats, two sheep and the fields they stand by); the `chicken`,
+- The home's animals: `data/entities/livestock.ron` (three chickens
+  in the coop's run, and the two goats and two sheep of a home with fields); the `chicken`,
   `goat` and `sheep` rows of `data/creatures.csv` (`renewable_product`
   `egg_0:1:300`, `milk_0:1:400` and `wool_0:2:600`, and their loot
   tables); `milk_0` as 1 litre in `data/items.csv`; the collect prompt

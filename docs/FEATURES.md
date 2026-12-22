@@ -6201,8 +6201,9 @@ up.
 
 ### Livestock (v0.751)
 CreatureRegistry parses all 92 `data/creatures.csv` species (new `renewable_product`
-column: `item:amount:regrow_seconds`). Starter herd (chickens/goats/sheep) placed by
-`data/entities/livestock.ron` near the outdoor field plots, wandering on per-animal
+column: `item:amount:regrow_seconds`). Starter herd placed by `data/entities/livestock.ron`, each
+row in a room of the home or by one of its machines (`at`): since 2026-12-22 the ring homestead's three
+hens, in its coop's run (the file's goats and sheep need the old acre's fields). They wander on per-animal
 lissajous graze paths. Walk-up `[E]` collects the regrown product (egg/milk/wool)
 volume-gated into the pack, grants farming XP + a `harvest_<creature>` quest event.
 Placeholder block bodies sized from real species mass.
@@ -7744,14 +7745,24 @@ what grows, burns, rots and is eaten there, with condensers for the water and sc
 Everything is counted by area and by head, never plant by plant. It is saved with the game and starts a new
 one settled. The ring's animals are in it by count, three hens a home, with their methane. Since 2026-12-22
 the ship's shared places (the Commons, the streets, the other plots) breathe it: its temperature, humidity
-and oxygen are what a person there feels. Two players on one server read the same air with nothing sent,
-because every game steps it on the same quarter hours of the shared clock. Its reading for the Colony page's
+and oxygen are what a person there feels. So do the open garden and grass of a home that stands under the
+ring's roof: the homestead's own air is its house and greenhouses, and the house airs into the ring at
+47 m3 an hour, so one person's breath holds it a few hundred ppm of carbon dioxide above the ring. Two players on one server read the same air with nothing sent,
+because every game steps it on the same quarter hours of the shared clock. What fails in it is sent: a
+world's owner can start and end a drill (Every admin action > The ship's air: a ring's lamps, condensers,
+scrubbers, garden beds' crop or hens), and the air changes for everyone over the hours, days or weeks that
+takes. Hours in stuffy or thin air tell on a person: a headache, then tiredness from carbon dioxide, a
+short breath and then a light head from too little oxygen, coming on and going slowly in the Realistic level
+of Settings > Gameplay > Ship life support, and only a warning in Station-supplied, the default. Its reading
+for the Colony page's
 card (`ShipAirStatus`: good, watch or act, why, and what comes next) is published; the card is still to come.
 docs/design/ship-life-support.md section 12.
 - Native: `crates/humanity-systems/src/ship_air.rs` (`ShipAirModel`, `ShipAir`, `ShipAirSystem`, `world_ship_rings`), `src/engine/registries.rs` (loads it with the registries, so saving the file in a running game reads it again)
-- Data: `data/ship/air.ron`
-- Who breathes it: `src/engine/survival_env.rs` (`in_ship_context`)
-- Tests: `crates/humanity-systems/src/ship_air_tests.rs`, `src/engine/world_sim_tests.rs` (`a_person_in_the_commons_breathes_the_rings_air`)
+- Failures: `src/relay/handlers/ship_air_events.rs` (the server's list), `src/relay/admin/air.rs` (the owner's drill), `src/engine/ship_air_events.rs` (the game's side)
+- What it does to a person: `crates/humanity-systems/src/bad_air.rs` (`BadAirSystem`), `data/medical/bad_air.ron` (the lines, how fast a body follows the air), `data/status_effects.csv` (what each effect does)
+- Data: `data/ship/air.ron` (`failures`: what can fail), `data/admin/actions.json` (`air.*`)
+- Who breathes it: `src/engine/survival_env.rs` (`in_ship_context`), `crates/humanity-ship/src/ship_space.rs` (`AirSpaces`), `crates/humanity-systems/src/farming/humidity.rs` (`AirMap::ring`), `crates/humanity-systems/src/life_support.rs` (`HomeInputs::ring`)
+- Tests: `crates/humanity-systems/src/ship_air_tests.rs`, `crates/humanity-systems/src/bad_air_tests.rs`, `src/engine/world_sim_tests.rs` (`a_person_in_the_commons_breathes_the_rings_air`)
 
 ### Home Machine Layout
 The data-driven machine layout for the 3D home: a catalog of machine types, placed instances + arrays

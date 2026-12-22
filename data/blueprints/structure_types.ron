@@ -4,6 +4,7 @@
 //   shape = the placeholder GEOMETRY builder (Box/Steps/Ramp/Ladder/Frame/Slab).
 //   size  = (width X, height Y, depth Z) in metres.   color = rgb.   steps = step/rung count.
 // Wall is special: selecting it enters the wall-DRAW tool (segment chains), it is never "placed".
+// The stairs', guard's and handrail's measures: docs/reference/findings/2026-10-20-stairs-guards-and-headroom.md.
 [
     (
         id: "wall", label: "Wall", category: "Structure",
@@ -13,12 +14,12 @@
     (
         id: "stairs", label: "Stairs", category: "Structure",
         kind: Stairs, shape: Steps, size: (1.2, 3.0, 4.5), color: (0.55, 0.55, 0.58), steps: 16,
-        note: "A staircase climbing one 3.0 m storey: 16 risers of 187.5 mm on 281 mm treads, 33.7 degrees, 1.2 m wide, inside the 2021 IRC and England's Approved Document K (docs/reference/findings/2026-10-20-stairs-guards-and-headroom.md). Both codes ask for handrails, and it carries them on both sides (the handrail row below). Walk up it (the ground-height sampler lifts you step to step).",
+        note: "A staircase climbing one 3.0 m storey: 16 risers of 187.5 mm on 281 mm treads, 33.7 degrees, 1.2 m wide, inside two building codes: the 2021 IRC (used in much of the USA) and England's Approved Document K. Both ask for handrails, and it carries them on both sides. Just walk up it.",
     ),
     (
         id: "stairs_house", label: "House stairs", category: "Structure",
         kind: Stairs, shape: Steps, size: (1.0, 3.0, 4.064), color: (0.55, 0.55, 0.58), steps: 16,
-        note: "A house staircase climbing one 3.0 m storey in a 1.0 m wide stairwell: 16 risers of 187.5 mm on 254 mm goings (the last tread level with the floor above), 36.4 degrees, inside the 2021 IRC (riser at most 196 mm, going at least 254 mm) and England's Approved Document K (docs/reference/findings/2026-10-20-stairs-guards-and-headroom.md). The homestead for a household climbs it (docs/design/home-grid.md section 17). Handrails on both sides at 1.0 m wide.",
+        note: "A house staircase climbing one 3.0 m storey in a 1.0 m wide stairwell: 16 risers of 187.5 mm on 254 mm goings (the last tread level with the floor above), 36.4 degrees, inside the 2021 IRC (riser at most 196 mm, going at least 254 mm) and England's Approved Document K. It is the staircase of the homestead for a household. Handrails on both sides.",
     ),
     (
         id: "ramp", label: "Ramp", category: "Structure",
@@ -61,7 +62,7 @@
     (
         id: "road", label: "Road", category: "Structure",
         kind: Road, shape: Slab, size: (4.0, 0.12, 6.0), color: (0.22, 0.22, 0.24), steps: 0,
-        note: "A paved road segment. Carries a fixed top-to-bottom material stack (asphalt / base / subgrade).",
+        note: "A paved road segment. Built in layers: a concrete surface on a base of crushed granite, with a second concrete layer under the base on every road heavier than a footpath.",
     ),
     (
         id: "deck", label: "Floor / deck", category: "Structure",
@@ -72,12 +73,12 @@
         id: "guard", label: "Guard (balustrade)", category: "Structure",
         kind: Guard, shape: Balustrade, size: (1.2, 1.0, 0.06), color: (0.55, 0.57, 0.62), steps: 0,
         guard: Some((post_m: 0.05, post_spacing_m: 1.2, baluster_m: 0.02, opening_m: 0.1, rail: (0.06, 0.05), shoe_m: 0.04)),
-        note: "A guard where a floor edge drops: posts, upright balusters closer than the 100 mm sphere the building rules name (no rails a child can climb), and a top rail. Draw one with the wall tool as a Steel balustrade or Oak balustrade wall, as tall as the guard: at least 0.914 m (the IRC), 1.0 m in the homestead. Placed on its own it is a 1.2 m section that stops a walk the same way. Sources: docs/reference/findings/2026-10-20-stairs-guards-and-headroom.md.",
+        note: "A guard where a floor edge drops: posts, upright balusters closer than the 100 mm sphere the building rules name (no rails a child can climb), and a top rail. Draw one with the wall tool as a Steel balustrade or Oak balustrade wall, as tall as the guard: at least 0.914 m (the IRC), 1.0 m in the homestead. Placed on its own it is a 1.2 m section that stops you the same way.",
     ),
     (
         id: "handrail", label: "Handrail", category: "Structure",
         kind: Handrail, shape: Handrail, size: (1.2, 0.93, 0.092), color: (0.52, 0.36, 0.21), steps: 0,
         handrail: Some((diameter_m: 0.042, clearance_m: 0.05, bracket_spacing_m: 1.2, min_risers: 4, both_sides_from_m: 1.0)),
-        note: "A round wall rail, its top 0.93 m over the floor, 50 mm off the wall, its ends turned back to the wall. Every stair carries this rail on both sides at 0.93 m over the line of its tread edges (one side when it is under 1 m wide, none under four risers), inside both the IRC (864 to 965 mm) and England (900 to 1000 mm). Sources: docs/reference/findings/2026-10-20-stairs-guards-and-headroom.md.",
+        note: "A round wall rail, its top 0.93 m over the floor, 50 mm off the wall, its ends turned back to the wall. Every stair carries this rail on both sides at 0.93 m over the line of its tread edges (one side when it is under 1 m wide, none under four risers), inside both the IRC (864 to 965 mm) and England's rules (900 to 1000 mm).",
     ),
 ]

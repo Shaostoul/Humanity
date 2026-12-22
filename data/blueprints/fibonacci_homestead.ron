@@ -10,7 +10,7 @@
 // Home page silently showed "no blueprint loaded". (Fixed alongside the live-power work.)
 (
     name: "Fibonacci Homestead",
-    description: "Spiral homestead following the Fibonacci sequence. Rooms scale from 1x1 personal space to 233+ ranch land.",
+    description: "Spiral homestead following the Fibonacci sequence. Rooms grow from a 1 by 1 m personal space to ranch land 233 m and more on a side.",
     version: 1,
 
     rooms: [

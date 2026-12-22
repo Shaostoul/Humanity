@@ -22,8 +22,8 @@
 // WHAT IS NOT YET. The pod's machines stand without their pipes and cables: `loops` holds only the
 // Food loop (BUG-568, 2026-12-20) and `connections` holds one cable (the trunk's board to the pod's
 // battery), so the Home page shows the Food loop alone for this home; the power, water, air and
-// nutrient loops and the trunk's lines as pipe rows come with the pipes (home-grid.md section 5). The hens wait for their coop's birds (the acre's
-// flock, home_solo.ron). The rest of section 2's machines wait: the electrolyser, the printers,
+// nutrient loops and the trunk's lines as pipe rows come with the pipes (home-grid.md section 5). The coop's three hens
+// are data/entities/livestock.ron's (2026-12-22). The rest of section 2's machines wait: the electrolyser, the printers,
 // the mill and the shredder have no catalog rows yet, and the kiln has no room on the pod's floor.
 //
 // The overrides below are the one-person fixtures' own definitions, kept whole from the acre's solo
@@ -393,14 +393,17 @@
             dehumidifies_m3_h: 1842.0,
             stats: [(kind: "power", value: "325 W flat out, about 0.19 W per m3/h on its Low speed", status: "ok"), (kind: "water", value: "condensate back to the tanks", status: "ok"), (kind: "air", value: "holds a grow room at 75% humidity, the home's air at 50%", status: "ok")],
             // average_watts: the power meter's estimate for a day until it has run one (then what
-            // it drew, crates/humanity-systems/src/day_energy.rs), about 99 W a unit over a day at
+            // it drew, crates/humanity-systems/src/day_energy.rs), about 55 W a unit over a day at
             // full planting for this home's six (the four greenhouses, the tropical one with two,
-            // and the home's own air), measured 2026-12-19 by
+            // and the house's own air), measured by
             // src/engine/crossing_tests/farming_life_support.rs
             // `the_cell_home_holds_every_air_and_returns_its_water`, which holds this figure to the
             // measured draw (BUG-549; it was the acre's solo home's 192.3, copied with the rest);
-            // 98.2 then, 99.1 measured again 2026-12-20 with the resident breathing (BUG-568).
-            power: Some(Consumer(watts: 325.0, priority: 2, average_watts: Some(99.1))),
+            // 98.2 on 2026-12-19, 99.1 on 2026-12-20 with the resident breathing (BUG-568), and 54.6 on
+            // 2026-12-22, when the garden came to breathe the ring's air: the greenhouses' glass and
+            // the house's airing hand the ring 80 L of water a day these coils no longer take, and the
+            // handler over the living room holds the house alone, not the whole plot.
+            power: Some(Consumer(watts: 325.0, priority: 2, average_watts: Some(54.6))),
             ports: [
                 (utility: Electricity, dir: In, label: "fan", watts: 325.0),
                 (utility: Water, dir: Out, label: "condensate"),
@@ -621,7 +624,7 @@
             supply: "the four greenhouses: 25 soil beds of potatoes, 16 variety towers and a mushroom rack. The calories are the grown line, computed from the crops placed",
             closes: true,
             weakest: true,
-            note: "Closes on calories (2026-12-20): the placed crops grow about 3,170 kcal a day against the 2,200 one person needs, 144%: the 25 potato beds about 1,540, the 16 variety towers about 1,610, the mushroom rack 28. That is an upper bound: each plant at its cited yield, cropped back to back all year, with no discount yet for the light the canopy really gets. Complete nutrition does not close yet: nothing here makes vitamin B12 (the acre's solo household has its fish tank and hens; this home's hens wait for their coop's birds), and no grain, oil or pulse crop stands in the greenhouses.",
+            note: "Closes on calories (2026-12-20): the placed crops grow about 3,170 kcal a day against the 2,200 one person needs, 144%: the 25 potato beds about 1,540, the 16 variety towers about 1,610, the mushroom rack 28. That is an upper bound: each plant at its cited yield, cropped back to back all year, with no discount yet for the light the canopy really gets. Complete nutrition does not close yet: nothing here makes vitamin B12 (the acre's solo household has its fish tank and hens; this home's coop has no hens in it yet), and no grain, oil or pulse crop stands in the greenhouses.",
             food_demand_kcal: Some(2200.0),
         ),
     ],

@@ -106,8 +106,8 @@
         (
             item: "antiseptic_0",
             cares: true,
-            used: "You clean your wounds with antiseptic.",
-            no_help: "Antiseptic cleans a wound so that it does not go bad, and you have none that needs it, so you keep it. It also goes into a Medkit.",
+            used: "You rinse your wounds with clean water, wipe the skin around them with antiseptic and cover them.",
+            no_help: "Antiseptic cleans the skin around a wound, which makes the wound less likely to go bad, and you have none that needs it, so you keep it. It also goes into a Medkit. In life, rinse the wound itself under clean running water and keep antiseptic out of it: it can harm the skin and slow healing (NI Direct, MedlinePlus).",
         ),
         (
             item: "poultice_0",
@@ -127,7 +127,7 @@
         ),
         (
             item: "defibrillator_0",
-            no_help: "A defibrillator is for someone whose heart has stopped. Yours has not, so it would do nothing, and you keep it.",
+            no_help: "A defibrillator is for cardiac arrest: the heart has stopped pumping blood, and the person has collapsed and is not breathing normally. Yours is beating, so it would do nothing, and you keep it.",
         ),
     ],
 )

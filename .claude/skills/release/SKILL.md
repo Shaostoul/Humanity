@@ -36,18 +36,32 @@ settings-app.js) a fresh `?v=` on every page that loads it at one and records it
 `scripts/tests/fixtures/script-versions.json`, so `script-versions-web.test.js` stays green and
 browsers fetch the new copy. It lists every file it changed in `target/release-bump-files.txt`.
 
-## 2. Web bundle and release build
+## 2. Web bundle, the release commit, then the build
+
+**Push the release commit BEFORE the build (2026-12-22).** Lanes land while a release builds, and one in
+the middle of a long turn reads a "hold pushes" message only when that turn ends. v0.1596.0 was built
+first and committed last, as this skill used to say: main moved under it twice, and with one edit made
+after the build began that was three builds lost. The tag needs only that its commit is on main, so once
+the release commit is pushed, whatever lands after it changes nothing here. So: `just lints` first
+(GitHub runs only some of them, so main can be red here), the fixes, the bundle, commit and push as
+section 4 shows, then build and check. A failed check is a new commit on top and a new build.
+
+**Edit no compiled-in file once cargo has started.** The build script takes the sources' fingerprint in
+its first seconds, so a file changed after that is compiled but not in the label, and every rig and the
+tag refuse the exe.
 
 ```bash
+just lints
 node scripts/bundle-web.js                        # refreshes app/web, the desktop's offline copy
+# section 4's commit and push go here; then:
 CARGO_BUILD_JOBS=4 cargo build --features native --release
 node scripts/warnings-ratchet.js relay            # CI's relay check (the deploy feature set, every crate's tests); also settles Cargo.lock
 ```
 
 ## 3. Checks (on the release exe)
 
-- `just lints` and `just rig-tests`.
-- The lib tests unless they already passed on this exact tree: `just test-lib`.
+- `just rig-tests`, unless GitHub's "dev tooling" job passed on the release commit.
+- The lib tests unless they already passed on this exact tree, here or in GitHub's Verify: `just test-lib`.
 - `just verify-runtime` (boots the release exe, enters the world, fails on any PANIC). Run it ONLY
   when the batch touched the renderer, shaders, pipelines, bind groups, startup, config or identity
   loading, the updater, or the main loop; otherwise skip it and say so in the release commit
@@ -67,10 +81,9 @@ node scripts/warnings-ratchet.js relay            # CI's relay check (the deploy
 - One HumanityOS instance at a time: `tasklist | grep -i humanityos`; close the operator's game
   gracefully if it is open (`taskkill //PID <pid>`, force only after ~15 s).
 
-A failed check: fix it (or take the change out of the batch) before tagging. The bump can stay
-uncommitted meanwhile; do not tag a red batch.
+A failed check: fix it (or take the change out of the batch) before tagging; do not tag a red batch.
 
-## 4. Commit, push, tag
+## 4. Commit and push (before the build), then the notes and the tag (after the checks)
 
 Write the notes to a file in the scratchpad (what changed for a person using it, from
 `git log --oneline $LAST..HEAD`; no em dashes; never a line about signing). Then:
@@ -79,7 +92,8 @@ Write the notes to a file in the scratchpad (what changed for a person using it,
 git add -- $(cat target/release-bump-files.txt)   # every file the bump changed, pages and table included
 git add -A -- app/web                              # scoped: only the bundle
 git commit -F <msg-file>                           # never -m; ends with the Co-Authored-By line
-git push origin main
+git push origin main                               # BEFORE the build (section 2)
+# ... the build and its checks, then:
 node scripts/tag-release.js --release <notes-file> # reads the version from the committed Cargo.toml; delivers first
 gh release list --limit 3                          # the new tag is a Draft (published once every file is on it, docs/ai/release.md), nothing stray
 ```

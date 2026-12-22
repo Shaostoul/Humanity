@@ -150,16 +150,18 @@ Keep the comma at the end. [Skills](skills.md) explains this file.
 
 ## Farm animals: `entities/livestock.ron`
 
-Each line places some animals of one species near one of the homestead's machines:
+Each line places some animals of one species in one of the homestead's rooms, or by one of its machines:
 
 ```
-(creature: "chicken", count: 3, near: "grain_field_1", spread: 2.5, tint: (0.92, 0.88, 0.80)),
+(creature: "chicken", count: 3, at: Room("room-coop"), spread: 2.0, tint: (0.92, 0.88, 0.80)),
 ```
 
-- `near` is a machine's id in the home's machine file (`data/machines/home.ron`, or `home_solo.ron`
-  for a home of just you): the shipped lines use the outdoor fields, `grain_field_1`,
-  `tuber_field_1` and `legume_field_1`.
-- `spread` is how far around it they wander, in metres.
+- `at` is where they stay. `Room("room-coop")` is the middle of a room, by its id in the home's design
+  (`data/homes/homestead.ron`: `room-coop` is the hens' run, `room-grass` the open grass).
+  `Machine("composter_1")` is round a machine, by its id in the home's machine file
+  (`data/machines/home_cell.ron`). If the home has no such place, that line's animals are left out.
+- `spread` is how far from it they wander, in metres. Animals walk through fences, so in a pen keep it
+  under half the pen's shorter side: the run is 8 by 5 m, so 2.0.
 - **A farm animal must have a `renewable_product`.** A species without one is skipped (the log
   says `livestock.ron: <id> has no renewable product`).
 - What each species eats and drinks, what it breathes into the home's air, and what going without
@@ -167,7 +169,7 @@ Each line places some animals of one species near one of the homestead's machine
 - Animals of the herd that die stay dead in that save.
 
 Adding a duck, which already has a line in `creatures.csv`:
-`(creature: "duck", count: 2, near: "grain_field_1", spread: 3.0, tint: (0.55, 0.45, 0.30)),`
+`(creature: "duck", count: 2, at: Room("room-grass"), spread: 3.0, tint: (0.55, 0.45, 0.30)),`
 
 ## Placing one by hand: the Cheats page
 

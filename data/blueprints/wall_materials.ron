@@ -7,7 +7,7 @@
 // Categories: metal, stone, wood, plastic, glass. The construction editor shows the picker + these
 // properties on the right panel.
 [
-    (id: 1, name: "Steel",          category: "metal",   color: (0.55, 0.57, 0.62, 1.0),  density_kg_m3: 7850.0, tensile_mpa: 400.0, cost_per_kg: 2.5, renewable: false, default_thickness_m: 0.06,  note: "Strong structural metal; the default mothership allotment. High strength, conducts heat."),
+    (id: 1, name: "Steel",          category: "metal",   color: (0.55, 0.57, 0.62, 1.0),  density_kg_m3: 7850.0, tensile_mpa: 400.0, cost_per_kg: 2.5, renewable: false, default_thickness_m: 0.06,  note: "Strong structural metal, the usual choice aboard the ship. High strength, conducts heat."),
     (id: 2, name: "Concrete",       category: "stone",   color: (0.64, 0.64, 0.62, 1.0),  density_kg_m3: 2400.0, tensile_mpa: 3.0,   cost_per_kg: 0.1, renewable: false, default_thickness_m: 0.15,  note: "Cheap + fire-resistant; very strong in compression, weak in tension (so it is reinforced)."),
     (id: 3, name: "Oak",            category: "wood",    color: (0.55, 0.40, 0.24, 1.0),  density_kg_m3: 750.0,  tensile_mpa: 90.0,  cost_per_kg: 1.2, renewable: true,  default_thickness_m: 0.10,  note: "Dense renewable hardwood; warm, workable, good along the grain."),
     // A glass ROOF is laid on glazing bars, as every glass roof is: panes of `pane_m` (across the

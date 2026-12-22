@@ -109,7 +109,8 @@
             storage: "places/seed.json",
             opening: Some("gs_first_steps"),
             own_air: true,
-            home_content: [],
+            // Its three hens, in the coop's run (data/entities/livestock.ron, 2026-12-22).
+            home_content: [Herd],
         ),
     ],
 )

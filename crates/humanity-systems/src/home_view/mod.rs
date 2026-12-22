@@ -877,7 +877,8 @@ fn air(world: &hecs::World, data: &DataStore) -> Air {
     let Some(d) = data.get::<farming::humidity::HumidityData>(farming::humidity::DATA_KEY) else { return a };
     let state: HashMap<String, humanity_core::ecs::components::RoomAir> = world.query::<&SoilMemory>().iter().next().map(|m| m.rooms.clone()).unwrap_or_default();
     let map = farming::humidity::AirMap::new(world, data, d);
-    for (i, room) in map.rooms.iter().enumerate() {
+    // (Not the rooms open to the ring: that air is the ring's, on the Colony page.)
+    for (i, room) in map.rooms.iter().enumerate().filter(|(_, r)| !r.open) {
         let Some(st) = state.get(&room.id) else { continue };
         let t = farming::humidity::room_temp_at(d, st.warmed_k);
         a.rooms.push(RoomAirView {

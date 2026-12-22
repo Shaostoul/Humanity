@@ -1069,6 +1069,20 @@ what we will say about it.
   licence, so they are cited as facts only. Prices companies gather and the USGS prints: one yearly
   average per metal and no more, a judgement. Not used: the World Bank's and FAO's CC BY 4.0 data,
   FRED, OICA, and every source that refuses automated reading. A new source needs its own finding.
+- [`2026-12-22-chemistry-and-medical-wording.md`](2026-12-22-chemistry-and-medical-wording.md),
+  whether the app's short lines about chemicals, metals, gases, poisons and wound care are true and warn
+  a person who might act on them: the second half of the Chinese translators' list. Thirty-seven lines
+  changed. Slaked lime is a strong base and burns; TNT is not safe to handle; trichloroethylene is a known
+  cause of cancer; radiation kills about half of people at 2.5 to 5 gray; beryllium copper dust causes
+  lung disease; antiseptic stays out of the wound itself. A second pass took the poisons table: only the
+  CALCIUM salt of EDTA treats lead (the plain disodium salt has killed), cadmium and chromium have no
+  antidote, phosgene's lungs can fill from 30 minutes, and the first aid for a snake bite, a jellyfish
+  sting and a swallowed poison is now in the cells; the table's cut-off last row (staph enterotoxin B) is
+  complete. Also wrong facts (nylon, octane, silver, curium, tungsten hexafluoride, steels and bronzes),
+  FSANZ's day counts for bitter cassava, and metric beside US garden measures. Sources: NIOSH, OSHA, CDC,
+  NCI, EPA, FDA, NIST, USGS, NOAA, ATSDR, NHS, MedlinePlus, healthdirect, FSANZ, NCCIH and Los Alamos.
+  Still open: the densest gas, quartz against feldspar, whether the CDC's radiation figures assume hospital
+  care, and pralidoxime for a carbamate alone. Not medical advice.
 - [`2026-12-22-food-and-first-aid-wording.md`](2026-12-22-food-and-first-aid-wording.md),
   whether the app's short lines about food, garden plants, medicine plants, first aid and chemicals are
   safe to follow in life. All 25 doubts the Chinese translators wrote down led to a change, two of them
@@ -1092,3 +1106,12 @@ what we will say about it.
   90 g of copper, 0.22 g of gold and 0.06 g of silver (Lodders 2021); fine metal printing is 0.1 to 0.5
   kg an hour, wire 2 to 18, coarse steel grain 5.2 in a real three-day run. Names the sources that
   refused this reader.
+- [`2026-12-22-wallet-laws-and-sky-wording.md`](2026-12-22-wallet-laws-and-sky-wording.md),
+  whether the app's lines about crypto wallets, some laws, the night sky, eight garden plants and its
+  own licences are true. The wallet guide had the most to fix: Circle and Tether can freeze USDC and
+  USDT, USDC fell below 90 cents in March 2023, the 24 words typed into another wallet app show an empty
+  wallet and give away the identity, and crypto trading is illegal in mainland China (notice 42 of 2026),
+  so the guide now says to check the law. Eleven southern constellations carried the northern season. Two
+  official sources disagree on the comet with the shortest orbit. Kitsap County's buffer for streams with
+  fish habitat has been 200 feet, not 150, since April 1, 2025. Still open: bank withdrawal costs, and
+  what the Chinese page should say. Not legal or investment advice.

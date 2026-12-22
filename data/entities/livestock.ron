@@ -1,17 +1,29 @@
-// Starter livestock for the homestead (v0.751, closure ladder rung 7).
+// The animals a homestead starts with (v0.751, closure ladder rung 7).
 //
-// Each entry places `count` animals of a creatures.csv species near a machine
-// instance from data/machines/home.ron (the outdoor field plots), scattered
-// within `spread` metres. What each animal yields on walk-up + E comes from
-// the creature's renewable_product column in creatures.csv (egg, milk, wool),
-// NOT from this file - this file is placement only.
+// Each entry places `count` animals of a creatures.csv species at a place of
+// the home, `at`, scattered within `spread` metres of it, where they then wander:
+//   Room("room-coop")          round the middle of a room of the home's design
+//                              (data/homes/homestead.ron, its zones' ids);
+//   Machine("grain_field_1")   round one of the household's machines
+//                              (data/machines/, its instances' ids).
+// They keep within `spread` of that place along each wall's direction, so in a
+// pen keep it under half the pen's shorter side. A home without the place a row
+// names does not get that row's animals. What each animal yields on walk-up + E
+// comes from the creature's renewable_product column in creatures.csv (egg,
+// milk, wool), NOT from this file - this file is placement only.
 //
 // tint is the placeholder body colour [r, g, b] until real models land.
-// Adding an animal species to the homestead = adding a row here.
+// Adding an animal species to the homestead = adding a row here. Only a start
+// that lists Herd in its home_content (data/homes/starts.ron) has any.
 (
     animals: [
-        (creature: "chicken", count: 3, near: "grain_field_1", spread: 2.5, tint: (0.92, 0.88, 0.80)),
-        (creature: "goat", count: 2, near: "tuber_field_1", spread: 3.0, tint: (0.62, 0.52, 0.38)),
-        (creature: "sheep", count: 2, near: "legume_field_1", spread: 3.0, tint: (0.88, 0.86, 0.82)),
+        // The coop's run is 8 x 5 m behind a 2 m fence, so 2 m from its middle leaves half a metre to
+        // the two long fences. Three hens, the fewest a flock should be (docs/design/home-grid.md
+        // section 3); data/ship/air.ron counts three at every home on the ring.
+        (creature: "chicken", count: 3, at: Room("room-coop"), spread: 2.0, tint: (0.92, 0.88, 0.80)),
+        // The acre's, by its fields. The ring's homestead has no such field, so it has none of these:
+        // sheep and goats aboard belong on the ring's pasture (docs/design/ship-animals.md).
+        (creature: "goat", count: 2, at: Machine("tuber_field_1"), spread: 3.0, tint: (0.62, 0.52, 0.38)),
+        (creature: "sheep", count: 2, at: Machine("legume_field_1"), spread: 3.0, tint: (0.88, 0.86, 0.82)),
     ],
 )

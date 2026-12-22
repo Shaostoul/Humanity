@@ -438,9 +438,9 @@ fn published_rooms_are_named_for_the_player() {
     let mut data = DataStore::new();
     humidity::register(&mut data);
     let rooms = [
-        ("room-greenhouse", "Garden", [10.0, 0.0, 51.0], [55.0, 3.0, 73.0]),
-        ("room-mushroom", "Garden", [0.0, 0.0, 51.0], [10.0, 3.0, 61.0]),
-        ("galley", "Kitchen", [0.0, 0.0, 0.0], [5.0, 3.0, 5.0]),
+        ("room-greenhouse", "Garden", [10.0, 0.0, 51.0], [55.0, 3.0, 73.0], false),
+        ("room-mushroom", "Garden", [0.0, 0.0, 51.0], [10.0, 3.0, 61.0], false),
+        ("galley", "Kitchen", [0.0, 0.0, 0.0], [5.0, 3.0, 5.0], false),
     ];
     humidity::publish_rooms(&data, rooms.iter().copied());
     humidity::publish_rooms(&data, rooms.iter().copied());

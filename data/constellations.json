@@ -376,7 +376,7 @@
     "season": "Summer (N)",
     "keyStars": [
       "Antares (red supergiant, \"rival of Mars\")",
-      "Shaula (binary system)"
+      "Shaula (triple star system)"
     ],
     "objects": [
       "Butterfly Cluster (M6)",
@@ -1045,7 +1045,7 @@
     "myth": "The Water Bearer, Ganymede, cupbearer to the gods. An ancient constellation recognized across cultures.",
     "season": "Autumn (N)",
     "objects": [
-      "Helix Nebula (NGC 7293, nearest planetary nebula)"
+      "Helix Nebula (NGC 7293, one of the nearest planetary nebulae)"
     ]
   },
   {
@@ -1322,13 +1322,13 @@
       ]
     ],
     "myth": "The Centaur, Chiron, the wise centaur teacher of Greek heroes. Contains the closest star system to our Sun.",
-    "season": "Spring (S)",
+    "season": "Autumn (S)",
     "keyStars": [
       "Alpha Centauri (4.37 ly, closest star system)",
       "Proxima Centauri (closest star, has exoplanet)"
     ],
     "objects": [
-      "Omega Centauri (largest globular cluster)"
+      "Omega Centauri (largest globular cluster in the Milky Way)"
     ]
   },
   {
@@ -1871,7 +1871,7 @@
       ]
     ],
     "myth": "The Toucan, A South American bird. Contains the Small Magellanic Cloud.",
-    "season": "Autumn (S)",
+    "season": "Spring (S)",
     "objects": [
       "Small Magellanic Cloud",
       "47 Tucanae (2nd brightest globular cluster)"
@@ -1911,7 +1911,7 @@
       ]
     ],
     "myth": "The Phoenix, The mythical bird reborn from its ashes.",
-    "season": "Autumn (S)"
+    "season": "Spring (S)"
   },
   {
     "name": "Grus",
@@ -1955,7 +1955,7 @@
       ]
     ],
     "myth": "The Crane, A wading bird of the southern sky.",
-    "season": "Autumn (S)"
+    "season": "Spring (S)"
   },
   {
     "name": "Carina",
@@ -2240,7 +2240,7 @@
     "myth": "The River, A great celestial river, the 6th largest constellation. Winds from Orion's foot to deep south.",
     "season": "Winter (N)",
     "keyStars": [
-      "Achernar (flattest known star, spins so fast it bulges)"
+      "Achernar (one of the flattest stars known, spins so fast it bulges)"
     ]
   },
   {
@@ -2257,7 +2257,7 @@
       ]
     ],
     "myth": "The Furnace, A chemical furnace. Faint but contains the Fornax galaxy cluster.",
-    "season": "Autumn (S)",
+    "season": "Spring (S)",
     "objects": [
       "Fornax Cluster (galaxies)"
     ]
@@ -2284,7 +2284,7 @@
       ]
     ],
     "myth": "The Sculptor, A sculptor's studio. Contains the south galactic pole.",
-    "season": "Autumn (S)",
+    "season": "Spring (S)",
     "objects": [
       "Sculptor Galaxy (NGC 253)"
     ]
@@ -2866,7 +2866,7 @@
         "gam-2 nor"
       ]
     ],
-    "myth": "The Square, A carpenter's level. Lies in the Milky Way.",
+    "myth": "The Square, A carpenter's square. Lies in the Milky Way.",
     "season": "Winter (S)"
   },
   {
@@ -2947,7 +2947,7 @@
       ]
     ],
     "myth": "The Fly, A small constellation just south of Crux.",
-    "season": "Spring (S)"
+    "season": "Autumn (S)"
   },
   {
     "name": "Chamaeleon",
@@ -3014,7 +3014,7 @@
         "bet pic"
       ]
     ],
-    "myth": "The Painter's Easel, Contains Beta Pictoris, famous for its protoplanetary disk.",
+    "myth": "The Painter's Easel, Contains Beta Pictoris, famous for its debris disk.",
     "season": "Summer (S)",
     "objects": [
       "Beta Pictoris debris disk (directly imaged)"
@@ -3045,7 +3045,7 @@
     "season": "Summer (S)",
     "objects": [
       "Large Magellanic Cloud",
-      "Tarantula Nebula (30 Doradus, most active star-forming region known)"
+      "Tarantula Nebula (30 Doradus, largest and brightest star-forming region in the Local Group)"
     ]
   },
   {
@@ -3098,7 +3098,7 @@
       ]
     ],
     "myth": "The Clock, A pendulum clock, very faint.",
-    "season": "Autumn (S)"
+    "season": "Spring (S)"
   },
   {
     "name": "Caelum",
@@ -3194,7 +3194,7 @@
       ]
     ],
     "myth": "The Telescope, A small faint constellation south of Corona Australis.",
-    "season": "Summer (S)"
+    "season": "Winter (S)"
   },
   {
     "name": "Microscopium",
@@ -3214,7 +3214,7 @@
       ]
     ],
     "myth": "The Microscope, A small scientific instrument constellation.",
-    "season": "Autumn (S)"
+    "season": "Spring (S)"
   },
   {
     "name": "Indus",
@@ -3238,7 +3238,7 @@
       ]
     ],
     "myth": "The Indian, Represents a native figure, near the south celestial pole.",
-    "season": "Autumn (S)"
+    "season": "Spring (S)"
   },
   {
     "name": "Antlia",

@@ -141,7 +141,7 @@ fn a_trip_to_m12_leaves_the_refinery_as_metal() {
 /// gone, and at the real pace the aluminium, chromium and titanium of the longer setting arrive with the
 /// rest, to the gram. The oxygen each frees is in the ring's air, no more and no less.
 ///
-/// Seen red with the plant sending nothing back: "the light metals come home".
+/// Seen red 2026-12-22 with the plant sending nothing back: "the light metals come home".
 #[test]
 fn slag_over_what_the_home_keeps_comes_back_as_light_metals() {
     let mut data = store(Pace::Realistic);
