@@ -607,7 +607,7 @@
             supply: "the four greenhouses: 25 soil beds of potatoes, 16 variety towers and a mushroom rack. The calories are the grown line, computed from the crops placed",
             closes: true,
             weakest: true,
-            note: "Closes on calories (2026-12-20): the placed crops grow about 3,170 kcal a day against the 2,200 one person needs, 144%: the 25 potato beds about 1,540, the 16 variety towers about 1,610, the mushroom rack 28. That is an upper bound: each plant at its cited yield, cropped back to back all year, with no discount yet for the light the canopy really gets. Complete nutrition does not close yet: nothing here makes vitamin B12 (the acre's solo household has its fish tank and hens; this home's hens wait for their coop's birds), and no grain, oil or pulse crop stands in the greenhouses.",
+            note: "Closes on calories (2026-12-20): the placed crops grow about 3,170 kcal a day against the 2,200 one person needs, 144%: the 25 potato beds about 1,540, the 16 variety towers about 1,610, the mushroom rack 28. That is an upper bound: each plant at its cited yield, cropped back to back all year, with no discount yet for the light the canopy really gets. Complete nutrition does not close yet: nothing here makes vitamin B12 (the acre's solo household has its fish tank and hens; this home's coop has no hens in it yet), and no grain, oil or pulse crop stands in the greenhouses.",
             food_demand_kcal: Some(2200.0),
         ),
     ],

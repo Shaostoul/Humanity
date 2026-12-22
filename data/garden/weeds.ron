@@ -300,7 +300,7 @@
             blocks: 0.9,
             smothers: 0.5,
             n_tie_g_per_kg: 20.0,
-            note: "About an inch of sawdust (2.4 kg a square metre) stops most new weeds for a season. It takes nitrogen from the soil as it rots, so feed the bed: Oklahoma State adds a pound of nitrogen for every 50 pounds of sawdust. Hoe first.",
+            note: "About an inch (2.5 cm) of sawdust (2.4 kg a square metre) stops most new weeds for a season. It takes nitrogen from the soil as it rots, so feed the bed: Oklahoma State adds a pound of nitrogen for every 50 pounds of sawdust (20 g for every kilogram). Hoe first.",
         ),
         // BARK MULCH, from the sawmill (bark_0). Clemson Mulch: "A 2- to 3-inch
         // layer of pine bark is good for weed control" (2.5 inches, 6.35 cm; at
@@ -327,7 +327,7 @@
             blocks: 0.9,
             smothers: 0.5,
             n_tie_g_per_kg: 20.0,
-            note: "Two to three inches of bark (about 19 kg a square metre) stops most new weeds for two to four years. It is the lasting mulch for paths and perennial beds; Cornell does not recommend it for vegetable beds because it takes nitrogen from the soil as it rots. Hoe first.",
+            note: "Two to three inches (5 to 7.5 cm) of bark (about 19 kg a square metre) stops most new weeds for two to four years. It is the lasting mulch for paths and perennial beds; Cornell does not recommend it for vegetable beds because it takes nitrogen from the soil as it rots. Hoe first.",
         ),
     ],
 )

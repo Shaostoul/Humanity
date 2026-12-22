@@ -1,8 +1,8 @@
 id,name,composition,density_g_cm3,melting_point_k,tensile_strength_mpa,hardness_mohs,thermal_conductivity,electrical_conductivity,corrosion_resistance,description
-carbon_steel,Carbon Steel,Fe:99|C:1,7.85,1753,400,4.5,51.9,5.96e6,poor,General-purpose structural steel with 0.5-1.5% carbon
+carbon_steel,Carbon Steel,Fe:99|C:1,7.85,1753,400,4.5,51.9,5.96e6,poor,High-carbon steel with 0.5-1.5% carbon; hard and wear resistant; springs and blades and tools; cracks easily when welded; buildings use low-carbon steel instead
 mild_steel,Mild Steel,Fe:99.6|C:0.2|Mn:0.2,7.86,1783,370,4.0,51.9,5.96e6,poor,Low-carbon steel used in construction and automotive; easily weldable
-stainless_304,Stainless Steel 304,Fe:71|Cr:18|Ni:8|Mn:2|C:0.08,8.0,1673,505,5.5,16.2,1.39e6,good,Most common stainless steel; food-grade; corrosion-resistant in ordinary service but pits in salt water where 316 does not
-stainless_316,Stainless Steel 316,Fe:68|Cr:16|Ni:10|Mo:2|Mn:2,8.0,1648,515,5.5,16.3,1.35e6,very_good,Marine-grade stainless; molybdenum adds pitting resistance
+stainless_304,Stainless Steel 304,Fe:71|Cr:18|Ni:8|Mn:2|C:0.08,8.0,1673,505,5.5,16.2,1.39e6,good,Most common stainless steel; food-grade; corrosion-resistant in ordinary service but pits in salt water; 316 resists that better
+stainless_316,Stainless Steel 316,Fe:68|Cr:16|Ni:10|Mo:2|Mn:2,8.0,1648,515,5.5,16.3,1.35e6,very_good,Marine-grade stainless; molybdenum adds pitting resistance but in seawater it can still rust in tight gaps such as under bolts
 stainless_440c,Stainless Steel 440C,Fe:80|Cr:17|C:1.1|Mo:0.75,7.7,1648,760,6.0,24.2,1.74e6,fair,High-carbon martensitic stainless; used for knife blades and bearings
 tool_steel_d2,Tool Steel D2,Fe:86|Cr:12|C:1.5|Mo:0.8|V:0.9,7.7,1673,690,6.5,20.0,4.0e6,fair,Cold-work tool steel; excellent wear resistance; used in dies and punches
 spring_steel,Spring Steel,Fe:98|C:0.9|Mn:0.8|Si:0.3,7.85,1753,1200,5.5,46.0,5.0e6,poor,High-carbon steel with excellent elasticity; used in springs and blades
@@ -21,7 +21,7 @@ naval_brass,Naval Brass,Cu:60|Zn:39.25|Sn:0.75,8.41,1173,380,3.5,116,1.45e7,mode
 phosphor_bronze,Phosphor Bronze,Cu:95|Sn:5|P:0.2,8.86,1273,380,4.0,50,6.0e6,moderate,Spring alloy with excellent fatigue life; electrical connectors
 silicon_bronze,Silicon Bronze,Cu:96|Si:3|Mn:1,8.53,1173,380,3.5,36,4.0e6,moderate,Corrosion-resistant; used in marine hardware and sculpture
 aluminum_bronze,Aluminum Bronze,Cu:90|Al:10,7.45,1323,590,4.5,56,7.0e6,excellent,High-strength copper alloy; used in marine propellers and bearings
-beryllium_copper,Beryllium Copper,Cu:98|Be:2,8.25,1143,1200,5.5,115,1.5e7,moderate,Non-sparking tools; springs; highest strength copper alloy
+beryllium_copper,Beryllium Copper,Cu:98|Be:2,8.25,1143,1200,5.5,115,1.5e7,moderate,Non-sparking tools; springs; highest strength copper alloy; never grind or file or weld it: breathing its dust or fume can cause lung disease and lung cancer
 inconel_625,Inconel 625,Ni:61|Cr:21.5|Mo:9|Nb:3.6|Fe:2.5,8.44,1573,827,4.5,9.8,8.0e5,excellent,Superalloy for extreme environments; jet engines and chemical processing
 inconel_718,Inconel 718,Ni:52.5|Cr:19|Fe:18.5|Nb:5.1|Mo:3,8.19,1573,1241,5.0,11.4,8.0e5,excellent,Precipitation-hardened superalloy; turbine discs and rocket engines
 monel_400,Monel 400,Ni:67|Cu:31.5|Fe:1.25,8.80,1573,517,3.5,21.8,1.96e6,excellent,Seawater-resistant alloy; marine engineering and chemical plants
@@ -72,4 +72,4 @@ l605,L605 (Haynes 25),Co:51|Cr:20|W:15|Ni:10|Fe:3,9.13,1583,1000,5.5,10.7,1.2e6,
 zircaloy_4,Zircaloy-4,Zr:98.2|Sn:1.5|Fe:0.2|Cr:0.1,6.56,2098,413,5.0,12.6,1.4e6,excellent,Nuclear fuel rod cladding; low neutron absorption; resists corrosion in reactor water
 tumbaga,Tumbaga,Au:30|Cu:70,11.0,1213,350,3.5,85,1.2e7,moderate,Pre-Columbian gold-copper alloy; surface-enriched gilding; ancient metalworking
 red_brass,Red Brass (C230),Cu:85|Zn:15,8.75,1273,340,3.0,159,2.0e7,moderate,Plumbing and decorative hardware; better corrosion resistance than yellow brass
-tin_bronze,Tin Bronze (C510),Cu:95|Sn:5,8.86,1273,550,4.0,67,7.5e6,moderate,Load-bearing bushings and gears; good fatigue resistance; traditional bell metal
+tin_bronze,Tin Bronze (C510),Cu:95|Sn:5,8.86,1273,550,4.0,67,7.5e6,moderate,Also called phosphor bronze; bushings and springs and electrical connectors; good fatigue resistance; bell metal is a different bronze with about 22% tin

@@ -1018,7 +1018,8 @@ working before the next:
   the minutes on foot and each place walked through. Where no way reaches yet, the card says why:
   the ship has no way down to a hangar yet (rung 5; until rung 2 your pod was the same), you are on
   no floor aboard, or you are already there. Standing in a doorway, between two places' boxes, you are at the nearer one
-  within 2 m. The list of finds is kept the same way.
+  within 2 m. The list of finds is kept the same way. The box and the level picker are floating cards
+  (`src/gui/widgets/floating_card.rs`): as tall as what is in them, and the names keep off where they stand.
 - **The website** (`web/shared/ship-find.js`, in the ship plan's dialog on `web/pages/maps.html`)
   reads the same finds and ways from `data/maps/ship_find.json`, which the app writes
   (`the_web_ship_plan_finds_are_current`). It cannot know where you stand, so a walk starts from

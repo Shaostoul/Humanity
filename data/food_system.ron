@@ -365,7 +365,7 @@
             minerals: (iron: 0.27, calcium: 16.0, zinc: 0.34, potassium: 271.0),
             spoilage_rate_hours: 168.0,
             raw_consumption_risk: 0.30,
-            description: "Fresh cassava root. A staple for hundreds of millions of people, and it spoils within days of digging. Never eat it raw: it can release cyanide. Peel sweet cassava, cut it small, soak it, boil it until soft and pour the water away. Bitter cassava, or any you are not sure of, needs days of soaking or fermenting first; boiling alone does not make it safe.",
+            description: "Fresh cassava root. A staple for hundreds of millions of people, and it spoils within days of digging. Never eat it raw: it can release cyanide. Peel sweet cassava, cut it small, soak it, boil it until soft and pour the water away. Bitter cassava, or any you are not sure of, needs six days of soaking, then grating and four days of fermenting (this takes out 98% of the poison), and then cooking. Shorter ways leave more of it in, and cooking alone is not reliable (Food Standards Australia New Zealand).",
         ),
 
         // --- Legumes, nuts and seeds ---
@@ -410,7 +410,7 @@
             minerals: (iron: 1.47, calcium: 25.0, zinc: 1.24, potassium: 244.0),
             spoilage_rate_hours: 72.0,
             raw_consumption_risk: 0.02,
-            description: "Green peas and other legumes picked fresh. Sweet and tender, and gone within days. Never eat green beans or runner beans raw: boil them until soft.",
+            description: "Green peas and other legumes picked fresh. Sweet and tender, and gone within days. Never eat green beans or runner beans raw: boil them until soft. Fresh fava beans are never safe for anyone with G6PD deficiency (favism), and cooking does not change that.",
         ),
 
         // Base: USDA SR Legacy NDB 12135 "Nuts, mixed nuts, dry roasted, with

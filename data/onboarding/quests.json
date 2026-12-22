@@ -23,7 +23,7 @@
         {
           "id": "backup",
           "title": "Back up your recovery phrase",
-          "description": "In Settings, write down your 24-word recovery phrase. This is the only way to recover your identity if you lose your device. Store it somewhere safe, offline.",
+          "description": "In Settings, write down your 24-word recovery phrase. It is your main way back in if you lose your device (trusted people you choose, or an encrypted backup file, can help too). Store it somewhere safe, offline.",
           "link": "/settings",
           "how_to": "back_up_recovery_phrase"
         },
@@ -197,7 +197,7 @@
         {
           "id": "contribute",
           "title": "Help build HumanityOS",
-          "description": "Code, writing, design, translation, testing, feedback. This is a public-domain project. Everything built here belongs to everyone.",
+          "description": "Code, writing, design, translation, testing, feedback. HumanityOS is free and open source: the code is under the AGPL, the docs and Library under CC BY-SA, and our own plain data under CC0 (public domain).",
           "link": "https://github.com/Shaostoul/Humanity/blob/main/docs/user/ONBOARDING.md"
         },
         {

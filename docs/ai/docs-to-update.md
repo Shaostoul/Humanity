@@ -363,6 +363,16 @@ next change to that file, never alone:
   src/updater.rs `InstallMode`, web/shared/theme.css about 14, src/gui/ui_snapshots.rs about 32,
   src/gui/pages/settings.rs about 980.
 
+### 2026-12-22, two climate sums in the home plan to work out again
+
+Not a code landing. data/home_outline.json, the climate loop, from the helper that redid the plan's sums; it
+checked these two only roughly, with monthly temperatures from memory. Use a published climate normal for
+the plan's own place, and follow any change through every line that quotes it:
+- "About 900" heating degree days at base 8.9 C came out near 400, which would lower the small home's 650 kWh.
+- Four people cutting the heating bill "about 12 percent" came out near 20.
+- The 2 kWh a day beyond the heat pump is itemised nowhere, and the heat recovery ventilator's fan is in no
+  budget.
+
 ### 2026-12-22, stale lines the story and quest docs' split turned up
 
 Not a code landing. Check each against the code or the setting, then correct it:
@@ -405,12 +415,9 @@ look wrong (food safety, chemistry, growing, recipe products) goes to the operat
 Third part (2026-12-22): the website's pages that still showed English lists in Chinese no longer do
 (the Laws page's 188 summaries, in the app too; the front page's search, How-to, Library, Maps, Files, Avatar, Your home, Colony, the wallet guide). In
 English too, the website's recipe book now names things as the item table does ("Raw Clay", not "Clay
-Raw"). To update: none found. The wallet guide's English (`data/wallet/guide.json`) has claims its second
-reader found untrue or misleading, not changed here: "worth exactly $1" and "nobody can freeze it" (the
-companies behind USDC and USDT can freeze an address, and USDC fell to about $0.88 in March 2023);
-"slightly higher fees" for card services; "any Solana-based tokens" (the Send tab offers SOL and USDC); the
-24 words "double as a Solana wallet" (another wallet app would show a different, empty one); and no word that
-buying is not allowed in some countries, which needs a dated finding first.
+Raw"). To update: none found. The wallet guide's English (`data/wallet/guide.json`) was then
+corrected, with the other lines in `docs/reference/findings/2026-12-22-wallet-laws-and-sky-wording.md`:
+their translations are out of date until done again.
 
 Two of the app's own sentences were false about someone's safety and now say what is true, words only,
 each logged in BUGS.md with the fix wanted: the website's "Protect Key" (a readable copy of the key
@@ -456,8 +463,6 @@ put right (its Chinese then shows as outdated until it is translated again):
   same sentence is in `src/net/file_offer.rs`, `src/engine/file_transfer.rs` and the spec their tests quote.
 - The Ops page lists `just build`, `dev-desktop` and `build-desktop`, which do not exist, and Tauri.
 - The technical front page: one crate and no workspace, an Ed25519 wallet label, a guardian setup.
-- The download page: 380 MB in one place and 600 in another; opening the app on a Mac by right-click
-  and Open, which macOS no longer offers for an unsigned app (check on the current macOS first).
 - Some lines say "Settings > Security"; the desktop's Settings has no such section.
 - The Accord's closing line ends in a stray ", Michael Boisson" (check how the Accord is versioned
   and hashed before touching it).

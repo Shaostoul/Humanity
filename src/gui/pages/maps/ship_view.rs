@@ -378,17 +378,12 @@ fn picker_levels(state: &GuiState) -> Option<(Vec<PickerLevel>, Option<i32>)> {
     Some((list, state.tools.maps.me.as_ref().and_then(|m| m.level)))
 }
 
-/// The picker's rectangle this frame, when it shows (the names keep off it).
-pub(super) fn picker_rect(theme: &Theme, state: &GuiState, canvas: Rect) -> Option<Rect> {
-    picker_levels(state).map(|(l, _)| level_picker::rect_for(theme, picker_corner(canvas), l.len() + 1))
-}
-
 /// Draw the level picker and act on a click (`pick_level`, `set_plan`).
 pub(super) fn draw_picker(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, canvas: Rect) {
     let Some((list, you)) = picker_levels(state) else { return };
     let rows = level_picker::picker_rows(&list, you, shown_level(&state.tools.maps));
     let title = state.tools.maps.me.as_ref().map(|m| m.ship_name.clone()).unwrap_or_default();
-    let (_, click) = level_picker::show(ui, theme, picker_corner(canvas), &title, &rows, state.tools.maps.plan);
+    let click = level_picker::show(ui, theme, picker_corner(canvas), &title, &rows, state.tools.maps.plan);
     match click {
         Some(PickerClick::Level(o)) => pick_level(&mut state.tools.maps, o),
         Some(PickerClick::Plan(on)) => {
