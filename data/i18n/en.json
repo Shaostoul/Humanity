@@ -380,6 +380,7 @@
     "sim": "Sim",
     "search_label": "Search:",
     "view_table": "Table",
+    "two_sentences": "{{first}} {{second}}",
     "view_cards": "Cards",
     "view_table_hint": "Shows the list as a table: one row each, with its facts in columns, to compare them at a glance.",
     "view_cards_hint": "Shows the list as cards: one card each, easier on the eye."
@@ -5785,6 +5786,24 @@
       "send_hint": "Asks them to trade. Nothing changes hands until both of you confirm.",
       "sending": "Sending the trade request...",
       "sent": "Trade request sent. It shows under Your trades.",
+      "settled": {
+        "items": {
+          "one": "{{n}} item",
+          "other": "{{n}} items"
+        },
+        "moved": {
+          "one": "Trade completed: {{gave}} left your backpack and {{got}} arrived.",
+          "other": "{{n}} trades completed: {{gave}} left your backpack and {{got}} arrived."
+        },
+        "short": {
+          "one": "{{n}} item you offered had already left your backpack; the other player still receives it, because the server cannot hold traded items yet.",
+          "other": "{{n}} items you offered had already left your backpack; the other player still receives them, because the server cannot hold traded items yet."
+        },
+        "unmovable": {
+          "one": "{{n}} line could not move (typed as text, or an item this game does not know).",
+          "other": "{{n}} lines could not move (typed as text, or an item this game does not know)."
+        }
+      },
       "sign_in_no_identity": "Not signed in on this page. Open Chat in this browser first (it keeps your identity here), then press Try again. A passphrase-protected identity cannot be read by this page yet.",
       "sign_in_refused": "The server did not accept this page's sign-in: {{why}}",
       "signing_in": "Signing in to the server...",
@@ -14669,7 +14688,6 @@
       "takedown_hint": "Is this your work, put here without your permission? Tell the admins.",
       "takedown_not_sent": "The server could not be reached, so the report was not sent. Try again in a moment.",
       "this_item": "This item",
-      "two_sentences": "{{first}} {{second}}",
       "upload": {
         "cannot_sign": "This page could not sign the request.",
         "unreachable": "The server could not be reached.",

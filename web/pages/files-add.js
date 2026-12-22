@@ -29,7 +29,7 @@
   // The rest of the page's words, by key too, English where no words are loaded (files-edit.js).
   const { words: wordsOf, wordsN } = typeof module === 'object' && module && module.exports ? require('./files-edit.js') : root.FilesEdit;
   /** One sentence after another, either of them possibly empty. */
-  const both = (first, second) => (first && second ? wordsOf('files.web.two_sentences', { first, second }) : first || second || '');
+  const both = (first, second) => (first && second ? wordsOf('common.two_sentences', { first, second }) : first || second || '');
 
   // ── "Also post in chat" (the operator, 2026-10-17; the desktop's files/add.rs draw_post_row,
   // post_choices, post_text and post_published, in its words) ──

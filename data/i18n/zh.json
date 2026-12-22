@@ -381,6 +381,7 @@
     "sim": "模拟",
     "search_label": "搜索：",
     "view_table": "表格",
+    "two_sentences": "{{first}}{{second}}",
     "view_cards": "卡片",
     "view_table_hint": "以表格显示列表：每项一行，各项信息分列显示，方便一眼比较。",
     "view_cards_hint": "以卡片显示列表：每项一张卡片，看起来更轻松。"
@@ -5786,6 +5787,24 @@
       "send_hint": "请对方和你交易。双方都确认之前，任何东西都不会转手。",
       "sending": "正在发送交易请求……",
       "sent": "交易请求已发送。它显示在“你的交易”里。",
+      "settled": {
+        "items": {
+          "one": "{{n}} 件物品",
+          "other": "{{n}} 件物品"
+        },
+        "moved": {
+          "one": "交易已完成：{{gave}}离开了你的背包，{{got}}已送到。",
+          "other": "{{n}} 笔交易已完成：{{gave}}离开了你的背包，{{got}}已送到。"
+        },
+        "short": {
+          "one": "你给出的物品中，有 {{n}} 件早已不在你的背包里；对方仍会收到它，因为服务器目前还不能代为保管交易的物品。",
+          "other": "你给出的物品中，有 {{n}} 件早已不在你的背包里；对方仍会收到它们，因为服务器目前还不能代为保管交易的物品。"
+        },
+        "unmovable": {
+          "one": "有 {{n}} 行无法转移（是手动输入的文字，或者是这个游戏不认识的物品）。",
+          "other": "有 {{n}} 行无法转移（是手动输入的文字，或者是这个游戏不认识的物品）。"
+        }
+      },
       "sign_in_no_identity": "此页面尚未登录。请先在这个浏览器中打开“聊天”（你的身份保存在这里），然后按“重试”。受口令保护的身份，此页面目前还无法读取。",
       "sign_in_refused": "服务器没有接受此页面的登录：{{why}}",
       "signing_in": "正在登录服务器……",
@@ -14670,7 +14689,6 @@
       "takedown_hint": "这是你的作品，却未经你许可放在这里吗？告诉管理员。",
       "takedown_not_sent": "无法连接到服务器，所以举报没有发送。请稍后再试。",
       "this_item": "这个项目",
-      "two_sentences": "{{first}}{{second}}",
       "upload": {
         "cannot_sign": "这个页面无法为这个请求签名。",
         "unreachable": "无法连接到服务器。",
@@ -23829,6 +23847,7 @@
       "sim": "bc500b",
       "search_label": "32849d",
       "view_table": "0ceba8",
+      "two_sentences": "099cec",
       "view_cards": "273ace",
       "view_table_hint": "68ded1",
       "view_cards_hint": "3a04e4"
@@ -29234,6 +29253,24 @@
         "send_hint": "badc84",
         "sending": "61e6e7",
         "sent": "402edb",
+        "settled": {
+          "items": {
+            "one": "ff725f",
+            "other": "20a637"
+          },
+          "moved": {
+            "one": "7c7854",
+            "other": "7556af"
+          },
+          "short": {
+            "one": "ac1832",
+            "other": "ca4002"
+          },
+          "unmovable": {
+            "one": "db96dd",
+            "other": "3f10c0"
+          }
+        },
         "sign_in_no_identity": "b8309e",
         "sign_in_refused": "9d4ce0",
         "signing_in": "b3b99a",
@@ -38118,7 +38155,6 @@
         "takedown_hint": "cb5eba",
         "takedown_not_sent": "30d83f",
         "this_item": "baf21c",
-        "two_sentences": "099cec",
         "upload": {
           "cannot_sign": "eb7a58",
           "unreachable": "148186",

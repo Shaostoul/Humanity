@@ -7044,7 +7044,7 @@ pad lanes automatically reuse the slot a summoned vehicle vacates.
   web client does not render.
 Remaining Stage 3: follow-cam, take-over driving (VehicleSystem's dormant
 enter/exit arms), the buy-side order flow (gated on the wallet/currency decision).
-- Native: `crates/humanity-systems/src/vehicles/mod.rs` (summon + `tick_routes`), `crates/humanity-systems/src/crafting/mod.rs` (`auto_craft_status`), `src/gui/pages/inventory.rs` (Vehicles section), `src/net/sync.rs` (crew grounding, v0.681), `src/lib.rs` (sync + bridges + `drone_dock_anim`)
+- Native: `crates/humanity-systems/src/vehicles/mod.rs` (summon + `tick_routes`), `crates/humanity-systems/src/crafting/auto_lines.rs` (`auto_craft_lines`), `src/gui/pages/inventory.rs` (Vehicles section), `src/net/sync.rs` (crew grounding, v0.681), `src/lib.rs` (sync + bridges + `drone_dock_anim`)
 - Native: `crates/humanity-systems/src/vehicles/mod.rs` (registry + deploy arm), `crates/humanity-core/src/ecs/components.rs` (`Vehicle`), `src/lib.rs` (registry load + channel + bridge + render pass), `src/gui/pages/inventory.rs` (Deploy button), `crates/humanity-systems/src/persistence.rs` + `src/save_load.rs` (`deployed_vehicles`)
 - Data: `data/vehicles/kits.ron`, `data/items.csv` (kit rows), `data/recipes.csv` (kit recipes)
 
