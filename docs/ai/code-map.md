@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-2157 Rust files (1,022,207 lines) under `src/` and `crates/*/src/`; 230 JavaScript files (140,393 lines) under `web/`.
+2157 Rust files (1,022,221 lines) under `src/` and `crates/*/src/`; 230 JavaScript files (140,393 lines) under `web/`.
 
 ## Folders
 
