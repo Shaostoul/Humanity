@@ -828,7 +828,7 @@
   <script src="/shared/chat-links.js?v=1"></script>
   <!-- message-links.js: which part of a message is a link, and the site a named link opens
        (2026-12-22, the desktop app's rules). Before app.js, whose formatBody draws them. -->
-  <script src="/shared/message-links.js?v=2026122220"></script>
+  <script src="/shared/message-links.js?v=1"></script>
   <!-- A posted video's poster picture (2026-11-06): made when a video is posted (chat-messages.js),
        and where a card finds it (app.js). Before app.js. -->
   <script src="/shared/video-poster.js?v=1"></script>
@@ -847,16 +847,16 @@
   <script src="/shared/ogg-opus.js?v=1"></script>
   <script src="/chat/chat-voice-notes.js?v=2"></script>
   <script src="/shared/chat-commands.js?v=1"></script>
-  <script src="/chat/app.js?v=2026122220"></script>
+  <script src="/chat/app.js?v=2026122201"></script>
   <!-- Who I am here, and what a typed command does (2026-12-21), sharing app.js's name and socket. -->
   <script src="/chat/chat-my-name.js?v=1"></script>
-  <script src="/chat/chat-messages.js?v=2026122220"></script>
+  <script src="/chat/chat-messages.js?v=2026122201"></script>
   <!-- The open room read again when the relay says this socket fell behind, or on a new socket
        (BUG-466, 2026-12-08). After app.js and chat-messages.js, whose functions it calls. -->
   <script src="/chat/chat-room-history.js?v=2026122002"></script>
-  <script src="/chat/chat-dms.js?v=2026122220"></script>
+  <script src="/chat/chat-dms.js?v=2026122201"></script>
   <script src="/chat/chat-social.js?v=2026122154"></script>
-  <script src="/chat/chat-groups-p2p.js?v=2026122220"></script>
+  <script src="/chat/chat-groups-p2p.js?v=2026122201"></script>
   <!-- Organisations rung 3g: each organisation's chat and announcements in this Chat. The engine
        (/shared/org-engine.js, on its own relay session, as on the Organisations and Calendar pages)
        keeps and sends; chat-orgs.js draws the Groups rows and the conversation. After
@@ -864,7 +864,7 @@
        wrapper hands an organisation's line on to this one). -->
   <script src="/shared/relay-session.js?v=2026122201"></script>
   <script src="/shared/org-engine.js?v=2026121421"></script>
-  <script src="/chat/chat-orgs.js?v=2026122220"></script>
+  <script src="/chat/chat-orgs.js?v=2026122201"></script>
   <script src="/shared/over-limit.js?v=1"></script>
   <!-- notify-rules.js: THE notification rule, shared with Node tests and twin of the desktop's
        src/notifications/decide.rs (2026-10-30, docs/design/notifications.md); chat-notify.js: the

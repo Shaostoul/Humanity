@@ -106,21 +106,29 @@ test("a row says what the app's row says, and the tabs choose without asking aga
 test('no key: words where the vote buttons go; a key: one vote, said on its row', { skip }, async () => {
   const run = await open(1280);
   const d = await run(async () => {
-    const wait = (ms) => new Promise((r) => setTimeout(r, ms)), votes = () => document.querySelector('.gov-votes'), submit = document.getElementById('prop-submit');
-    await wait(300);
+    // Each step waits for what it waits for, not for a time: a busy machine is slower than any number here.
+    const until = async (f, what) => { for (let i = 0; i < 300; i++) { if (f()) return; await new Promise((r) => setTimeout(r, 50)); } throw new Error('never came: ' + what); };
+    const votes = () => document.querySelector('.gov-votes'), submit = document.getElementById('prop-submit'), note = document.getElementById('propose-identity-note'), checking = window.i18n.t('governance.checking_identity');
+    const refresh = async (what, f) => { const old = votes(); document.getElementById('gov-refresh').click(); await until(() => votes() && votes() !== old && f(), what); };
+    await until(() => votes() && votes().textContent, 'the row');
     const none = { buttons: votes().querySelectorAll('button').length, words: votes().textContent };
-    document.getElementById('toggle-propose').click(); await wait(300);
+    document.getElementById('toggle-propose').click(); await until(() => note.textContent && note.textContent !== checking, 'the words with no key');
     document.getElementById('prop-title').value = 'T'; document.getElementById('prop-body').value = 'B'; document.getElementById('prop-body').dispatchEvent(new Event('input', { bubbles: true }));
-    none.submit = submit.disabled; none.note = document.getElementById('propose-identity-note').textContent;
+    none.submit = submit.disabled; none.note = note.textContent;
+    // A look that began before the key was here and answers after it: closing and opening the form again
+    // asks anew, and the late "no key" changes nothing (BUG-639).
+    let late; window.getPqIdentity = () => new Promise((r) => { late = () => r(null); });
+    document.getElementById('toggle-propose').click(); document.getElementById('toggle-propose').click();
     window.getPqIdentity = async () => ({ dilithiumPublicHex: 'ab'.repeat(1952), dilithiumSecret: new Uint8Array(4032) });
     window.pqSignMessage = async () => new Uint8Array(3309).fill(7);
-    document.getElementById('toggle-propose').click(); document.getElementById('toggle-propose').click(); await wait(600);
+    document.getElementById('toggle-propose').click(); document.getElementById('toggle-propose').click(); late();
+    await until(() => !submit.disabled, 'Submit, with a key, a title and a body');
     const ready = !submit.disabled;
-    document.getElementById('gov-refresh').click(); await wait(600);
+    await refresh('the vote buttons', () => votes().querySelector('button'));
     const buttons = [...votes().querySelectorAll('button')].map((b) => [b.textContent, !!b.dataset.tipDesc]);
-    votes().querySelector('button').click(); await wait(600);
+    votes().querySelector('button').click(); await until(() => votes() && !votes().querySelector('button') && document.querySelector('.hos-fold .gov-status').textContent, 'the vote, said');
     const after = votes().textContent, sent = window.asked.filter((a) => a.startsWith('POST')).length, status = document.querySelector('.hos-fold .gov-status').textContent;
-    document.getElementById('gov-refresh').click(); await wait(600);
+    await refresh('the vote after a refresh', () => votes().textContent);
     return { none, ready, buttons, after, sent, status, later: votes().textContent };
   });
   assert.deepEqual(d.none, { buttons: 0, words: EN.web_sign_in_vote, submit: true, note: EN.web_sign_in_propose }, 'no key');

@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-2150 Rust files (1,019,387 lines) under `src/` and `crates/*/src/`; 229 JavaScript files (137,487 lines) under `web/`.
+2150 Rust files (1,019,387 lines) under `src/` and `crates/*/src/`; 229 JavaScript files (137,495 lines) under `web/`.
 
 ## Folders
 
@@ -2244,7 +2244,7 @@
 - `files-space.js` (107): ── files-space.js ──────────────────────────────────────────────────────── Main items: oneDecimal, sizeWords, shareLeftWords, shareStop, limitStop, togetherStop, moreWords, budgetStop (+3 more).
 - `files-takedown.js` (448): ── files-takedown.js ───────────────────────────────────────────────────── Main items: makeH, jsonPost, refusalWords, answerOf, dayOf, dayWords, itemNumberFrom, takedownBody (+8 more).
 - `files-upload.js` (689): ── files-upload.js ─────────────────────────────────────────────────────── Main items: hex, readSlice, defaultDigest, fingerprint, readRemembered, writeRemembered, rememberUpload, touchUpload (+8 more).
-- `governance-app.js` (539): Moved out of web/pages/governance.html (2026-11-20) so the site's Content-Security-Policy can refuse
+- `governance-app.js` (547): Moved out of web/pages/governance.html (2026-11-20) so the site's Content-Security-Policy can refuse
 - `home-app.js` (113): Moved out of web/pages/home.html (2026-11-20) so the site's Content-Security-Policy can refuse Main items: esc, reqRow, card, table, draw.
 - `how-to-app.js` (769): How-to page (web): the web mirror of the desktop app's How-to page (src/gui/pages/how_to.rs and Main items: createHowToPage, W, WF, getKept, keep, readLayout, saveRun, openRun (+38 more).
 - `humanity-app.js` (65): The Humanity page (web/pages/humanity.html, 2026-12-17): one card per page of the Humanity row, Main items: fillCards, bootInBrowser.

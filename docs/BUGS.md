@@ -10507,3 +10507,10 @@ he noticed the "2+ hour task".
 - **Cause**: `scripts/bug-numbers.js` took a heading on a changed line, whose number main also heads, for a second bug under a number main took meanwhile. Marking an entry FIXED changes its heading's line.
 - **Fix**: a number counts as taken twice only when the push heads it more often than the commit it started from. When one of the two is main's own entry with its heading changed, the script cannot tell which is new, and says so instead of guessing.
 - **Tests**: 6b and 6c in `scripts/tests/bug-numbers.test.js`, both seen failing first ("BUG-579 -> BUG-580 (origin/main took BUG-579 meanwhile)").
+
+## BUG-639: the website's Governance could keep Submit off for someone signed in (FIXED 2026-12-22, found 2026-12-22)
+
+- **Found by**: the four-corners lane, a check of the page that failed now and then on a busy machine.
+- **Cause**: opening the proposal form looks for your key. Opened again while the first look was still under way, it shared that look, and its "no key" (true when it began) stood for good: the form went on asking you to sign in, with Submit off.
+- **Fix**: a look's "no key" is never handed to a later asker, who looks again, and only the latest opening of the form writes its answer (`web/pages/governance-app.js`).
+- **Held by**: `scripts/tests/governance-look-web.test.js`, "no key: words where the vote buttons go", which lets the first look answer last; seen red before the fix.

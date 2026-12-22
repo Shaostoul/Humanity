@@ -232,24 +232,28 @@
     // "sign in first".
     let _me = null;
     function myIdentity() {
-      if (!_me) {
-        _me = (async function(){
-          if (typeof window.getPqIdentity !== 'function') return null;
-          const id = await window.getPqIdentity();
-          if (!id) return null;
-          const mods = await pqMods();
-          const pub = hexToBytes(id.dilithiumPublicHex);
-          const h = mods.blake3(pub);
-          let fp = '';
-          for (let i = 0; i < 16; i++) fp += h[i].toString(16).padStart(2, '0');
-          return { id: id, pub: pub, fp: fp };
-        })().catch(function(e){
-          console.warn('governance: identity load failed', e);
-          return null;
-        });
-        _me.then(function(r){ if (!r) _me = null; });
-      }
-      return _me;
+      // A look already under way is shared, but its "no key" is not: the key may have come since it began.
+      const under = _me;
+      return under ? under.then(function(r){ return r || (_me && _me !== under ? _me : lookForIdentity()); }) : lookForIdentity();
+    }
+    function lookForIdentity() {
+      const look = (async function(){
+        if (typeof window.getPqIdentity !== 'function') return null;
+        const id = await window.getPqIdentity();
+        if (!id) return null;
+        const mods = await pqMods();
+        const pub = hexToBytes(id.dilithiumPublicHex);
+        const h = mods.blake3(pub);
+        let fp = '';
+        for (let i = 0; i < 16; i++) fp += h[i].toString(16).padStart(2, '0');
+        return { id: id, pub: pub, fp: fp };
+      })().catch(function(e){
+        console.warn('governance: identity load failed', e);
+        return null;
+      });
+      _me = look;
+      look.then(function(r){ if (!r && _me === look) _me = null; });
+      return look;
     }
 
     // Votes are final; remember mine (per identity) so a reload keeps the label.
@@ -435,13 +439,17 @@
     // path the vote buttons use. Re-run every time the form is opened: a user
     // who signs in via Chat in another tab should not have to reload this one
     // (myIdentity only caches successes, so a re-check is cheap and truthful).
+    let identityTurn = 0;
     async function refreshProposeIdentity() {
+      const turn = ++identityTurn;
       canSign = false;
       showReady();
       proposeNote.hidden = false;
       proposeNote.className = 'gov-small';
       proposeNote.textContent = i18n.t('governance.checking_identity');
-      canSign = !!(await myIdentity());
+      const mine = !!(await myIdentity());
+      if (turn !== identityTurn) return; // the form was opened again since; that look answers
+      canSign = mine;
       proposeNote.hidden = canSign;
       proposeNote.className = 'gov-warn';
       proposeNote.textContent = canSign ? '' : i18n.t('governance.web_sign_in_propose');
