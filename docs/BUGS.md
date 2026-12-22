@@ -10443,3 +10443,10 @@ he noticed the "2+ hour task".
 - **Cause**: `scripts/bug-numbers.js` took a heading on a changed line, whose number main also heads, for a second bug under a number main took meanwhile. Marking an entry FIXED changes its heading's line.
 - **Fix**: a number counts as taken twice only when the push heads it more often than the commit it started from. When one of the two is main's own entry with its heading changed, the script cannot tell which is new, and says so instead of guessing.
 - **Tests**: 6b and 6c in `scripts/tests/bug-numbers.test.js`, both seen failing first ("BUG-579 -> BUG-580 (origin/main took BUG-579 meanwhile)").
+
+## BUG-654: the website showed the Library's Chinese documents in English, without a word (FIXED 2026-12-22, found 2026-12-22)
+
+- **Found by**: Grok (GitHub #95), on the live site the morning the translations landed. All twelve translated documents answered 404 there, and the page showed the English.
+- **Cause**: `scripts/sync-web-root.sh` publishes only the data files the repo tracks, and of `data/i18n/` only the JSON ones. The documents are Markdown. On a developer's own computer the whole folder is served, so they worked there. `i18n.texts` fell back to the English and told nobody.
+- **Fix**: the script publishes `data/i18n/<language>/library/*.md` too. A document shown in English to a reader of another language now says why under its title, in both apps: it is not translated yet, or (the website) its translation could not be loaded.
+- **Held by**: `scripts/tests/web-root-retired.test.js`, "the data step publishes every translated file the pages ask for": the list the pages ask by (`window.HOS_I18N_LANGUAGES`) against the list the script publishes. Seen red with the old line, naming the twelve files. `scripts/tests/i18n-texts.test.js` holds the two notes.

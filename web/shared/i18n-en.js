@@ -16108,6 +16108,7 @@ window.HOS_I18N_EN = {
     "none_built": "No documents found. Run scripts/build-library.js.",
     "none_tagged": "No documents carry that tag yet.",
     "not_in_dictionary": "\"{{word}}\" isn't in the dictionary yet.",
+    "not_translated": "This document is not in your language yet, so it is shown in English.",
     "nothing_loaded": "Nothing loaded. Run scripts/build-library.js to populate data/library/.",
     "order": "Order",
     "order_az": "A to Z",
@@ -16142,6 +16143,7 @@ window.HOS_I18N_EN = {
     "things_hint": "Every thing the app knows about, real and made up: plants, creatures, items, materials and more, each with what it is and where it is used.",
     "topic_in": "{{topic}} ({{subject}})",
     "translated_by_ai": "AI translated this document, and no native speaker has checked all of it. Where it differs from the English original, the English is the one that counts.",
+    "translation_not_loaded": "This document is in your language too, but the translation could not be loaded, so this is the English. Reload the page to try again.",
     "web_lead": "The Humanity Accord, the reference it rests on, and a dictionary for every term. Looking for software or real-world help services? Those live on the",
     "web_lead_after": "page.",
     "web_line": "Everything we have written, in one place. Free software and help services live on the Apps page."

@@ -80,9 +80,13 @@ fn table<'a>(file: &str, english: &'a [u8]) -> Cow<'a, [u8]> {
 
 /// A Markdown data file in the person's language, section by section. One AI translated says so
 /// under its title, and that the English original is the one that counts (2026-12-21): the Library
-/// holds the privacy policy and the content rules.
+/// holds the privacy policy and the content rules. One nobody has translated says that instead, to
+/// a reader of another language (2026-12-22).
 pub fn markdown(file: &str, english: String) -> String {
-    let Some(text) = read(file) else { return english };
+    if language() == "en" {
+        return english;
+    }
+    let Some(text) = read(file) else { return under_title(&english, crate::i18n::t("library.not_translated")) };
     let laid = lay_markdown(&text, &english);
     if crate::i18n::made_by() == Some("ai") {
         with_note(&laid, &english, crate::i18n::t("library.translated_by_ai"))
@@ -96,9 +100,14 @@ fn with_note(laid: &str, english: &str, note: &str) -> String {
     if laid.trim() == sections(english).join("\n\n") {
         return laid.to_string();
     }
-    match laid.split_once('\n') {
+    under_title(laid, note)
+}
+
+/// A document with `note` as a quote under its title.
+fn under_title(text: &str, note: &str) -> String {
+    match text.split_once('\n') {
         Some((title, rest)) if title.starts_with("# ") => format!("{title}\n\n> {note}\n{rest}"),
-        _ => format!("> {note}\n\n{laid}"),
+        _ => format!("> {note}\n\n{text}"),
     }
 }
 
@@ -353,6 +362,7 @@ mod tests {
             assert_eq!(laid.trim(), words("shown"), "{}", case["why"]);
             assert_eq!(with_note(&laid, &words("english"), "By AI.").trim(), words("noted"), "noted: {}", case["why"]);
         }
+        assert_eq!(under_title("# A\n\nB", "In English."), "# A\n\n> In English.\n\nB", "why a document shows in English");
     }
 
     #[test]

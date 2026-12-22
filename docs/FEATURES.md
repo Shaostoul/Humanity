@@ -2691,7 +2691,8 @@ key, and ratchets keep the hardcoded words shrinking (`tests/i18n_lint.rs`,
   `data/i18n/<code>/<the English file's path>`, laid over the English as it is read
   (`humanity_core::i18n_texts`, `src/gui/texts.rs`; web `i18n.texts`). A document goes section by
   section, and one AI translated says so under its title, and that the English original counts
-  (`library.translated_by_ai`). A translated how-to says its translation was not checked. The chat's
+  (`library.translated_by_ai`). One shown in English says there that it is not translated yet, or
+  that its translation could not be loaded. A translated how-to says its translation was not checked. The chat's
   command list (`data/commands.json`) is one of them. The safety words translate too (report
   reasons, warnings about scams and files, help outside the server, the protected setup) in
   both apps. Which files:

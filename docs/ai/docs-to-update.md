@@ -95,6 +95,10 @@ companies behind USDC and USDT can freeze an address, and USDC fell to about $0.
 24 words "double as a Solana wallet" (another wallet app would show a different, empty one); and no word that
 buying is not allowed in some countries, which needs a dated finding first.
 
+Fourth part (2026-12-22, GitHub #95): the website serves the Library's Chinese documents, which had shown
+in English there, and a document shown in English to a reader of another language says why under its
+title, in the app too. To update: none found.
+
 Two of the app's own sentences were false about someone's safety and now say what is true, words only,
 each logged in BUGS.md with the fix wanted: the website's "Protect Key" (a readable copy of the key
 stays in the browser) and the Studio's Go Live (it always sends the whole window to the HumanityOS

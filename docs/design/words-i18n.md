@@ -319,7 +319,10 @@ fields are words. Every command of section 9 takes `--texts` with a name from th
 number, and `merge` refuses one that lost a heading, a link, a list item, a table row or a code
 sample. The Library shows the titles of translated documents in the reader's language and the others
 in English, so a reader sees from the shelf which are translated. A document AI translated says so under its
-title, and that the English original is the one that counts (`library.translated_by_ai`).
+title, and that the English original is the one that counts (`library.translated_by_ai`). A document shown
+in English to a reader of another language says why in the same place (2026-12-22): nobody has translated it
+yet (`library.not_translated`), or its translation could not be loaded (`library.translation_not_loaded`,
+the website only).
 
 The chat's command list on the website (`data/commands.json`) is among them: its labels change, what
 each one does never.

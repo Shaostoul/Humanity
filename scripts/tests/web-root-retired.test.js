@@ -242,6 +242,18 @@ function webDataFiles(text) {
   return out.split('\u0000').filter(Boolean);
 }
 
+// EVERY TRANSLATION A PAGE MAY ASK FOR IS ON THE SITE (2026-12-22). The pages ask for the files listed
+// in web/shared/i18n-en.js (`texts` in window.HOS_I18N_LANGUAGES). Only JSON was published, so the
+// Library's twelve Chinese documents answered 404 there and worked on every developer's own copy.
+test('the data step publishes every translated file the pages ask for', () => {
+  const window = {};
+  new Function('window', fs.readFileSync(path.join(REPO, 'web', 'shared', 'i18n-en.js'), 'utf8'))(window);
+  const files = new Set(webDataFiles(scriptText()));
+  const asked = window.HOS_I18N_LANGUAGES.flatMap((l) => (l.texts || []).map((f) => `data/i18n/${l.code}/${f}`));
+  assert.ok(asked.some((f) => f.endsWith('.md')) && asked.length > 50, `the pages ask for ${asked.length} translated files`);
+  assert.deepStrictEqual(asked.filter((f) => !files.has(f)), []);
+});
+
 // ONLY THE CSVS A PAGE READS (the seam review, 2026-12-09). The CSVs went out by a wildcard over the
 // tracked data/*.csv for the Library's catalog of things, which published data/stars.csv (33.9 MB)
 // that no page reads. Now: the catalog's two files, every list categories.csv names, and the Profile

@@ -87,7 +87,7 @@ test('a page asks only for a translation that is there, and shows English when i
   const en = { meta: { language: 'English' } };
   const store = { humanity_language: 'zh' };
   const document = { currentScript: { async: false }, readyState: 'complete', documentElement: { setAttribute() {} }, querySelectorAll: () => [], addEventListener() {}, dispatchEvent() {} };
-  const window = { HOS_I18N_EN: en, HOS_I18N_LANGUAGES: [{ code: 'en', name: 'English' }, { code: 'zh', name: '简体中文', texts: ['a.json', 'broken.json', 'own.json'] }], document };
+  const window = { HOS_I18N_EN: en, HOS_I18N_LANGUAGES: [{ code: 'en', name: 'English' }, { code: 'zh', name: '简体中文', texts: ['a.json', 'broken.json', 'own.json', 'library/broken.md'] }], document };
   const fetch = (url) => { asked.push(url); return Promise.resolve(answers[url] ? { ok: true, json: async () => answers[url] } : { ok: false, status: 404 }); };
   class XMLHttpRequest { open() {} send() { this.status = 200; this.responseText = '{"meta":{"language":"简体中文"}}'; } }
   const localStorage = { getItem: (k) => store[k] || null, setItem() {} };
@@ -99,6 +99,9 @@ test('a page asks only for a translation that is there, and shows English when i
   assert.deepStrictEqual(asked, ['/data/i18n/zh/a.json'], 'nothing is asked for a file no one translated');
   assert.deepStrictEqual(await window.i18n.texts('broken.json', { t: 'A' }), { t: 'A' }, 'a failed answer shows the English');
   assert.deepStrictEqual(await window.i18n.texts('own.json', { same: [['a', 'b']] }), { same: [['水']] }, "a language's own list stands whole");
+  // A document shown in English to a reader of another language says why, under its title.
+  assert.strictEqual(await window.i18n.texts('library/none.md', '# A\n\nB'), '# A\n\n> library.not_translated\n\nB');
+  assert.strictEqual(await window.i18n.texts('library/broken.md', '# A\n\nB'), '# A\n\n> library.translation_not_loaded\n\nB');
 });
 
 test('a search written without spaces is cut into its words, and one with spaces stays as it is', () => {

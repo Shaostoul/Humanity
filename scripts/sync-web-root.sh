@@ -164,11 +164,13 @@ fi
 # items.csv, chemistry/elements.csv, ...), the same files the app reads; the Profile page
 # (web/pages/profile-app.js) reads data/skills/skills.csv. Tracked only, for the reason above: git
 # lists only the tracked files among the names. NUL-separated, for rsync --from0.
+# And the Library's translated documents, data/i18n/<code>/library/*.md (2026-12-22: only JSON went
+# out, so every one answered 404 and the page showed the English).
 # (scripts/tests/web-root-retired.test.js runs this function on the checkout.)
 web_data_files() {
   lists=$(grep -v '^#' "$SRC/data/things/categories.csv" | tail -n +2 | cut -d, -f3 | tr -d '\r' | sed -e '/^$/d' -e 's#^#data/#')
   # shellcheck disable=SC2086 # one name per word: the lists' file names hold no spaces
-  src_git ls-files -z -- 'data/*.json' data/things/categories.csv data/things/columns.csv data/skills/skills.csv $lists
+  src_git ls-files -z -- 'data/*.json' 'data/i18n/*/library/*.md' data/things/categories.csv data/things/columns.csv data/skills/skills.csv $lists
 }
 web_data_files | rsync -a --from0 --files-from=- "$SRC/" "$DST/"
 # The Library ships its markdown so the web library renders the SAME documents

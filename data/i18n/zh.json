@@ -16463,6 +16463,7 @@
     "none_built": "没有找到文档。请运行 scripts/build-library.js。",
     "none_tagged": "还没有文档带有这个标签。",
     "not_in_dictionary": "词典里还没有“{{word}}”。",
+    "not_translated": "这份文档还没有中文译文，所以显示英文原文。",
     "nothing_loaded": "没有加载任何内容。运行 scripts/build-library.js 来生成 data/library/。",
     "order": "顺序",
     "order_az": "A 到 Z",
@@ -16497,6 +16498,7 @@
     "things_hint": "应用所知道的每一样东西，真实的和虚构的：植物、生物、物品、材料等等，每样都说明它是什么、用在哪里。",
     "topic_in": "{{topic}}（{{subject}}）",
     "translated_by_ai": "这份文档由 AI 翻译，还没有母语者从头到尾核对过。如果与英文原文有出入，以英文原文为准。",
+    "translation_not_loaded": "这份文档有中文译文，但没能加载出来，所以显示英文原文。请重新加载页面再试一次。",
     "web_lead": "《人类公约》、它所依据的参考资料，还有解释每个术语的词典。在找软件，或现实生活中的帮助服务？请到",
     "web_lead_after": "页面。",
     "web_line": "我们写下的一切，都在这里。免费软件和帮助服务在“应用”页面。"
@@ -40390,6 +40392,7 @@
       "none_built": "80ef60",
       "none_tagged": "2a5609",
       "not_in_dictionary": "bd2e3a",
+      "not_translated": "d78579",
       "nothing_loaded": "fb1086",
       "order": "e7822f",
       "order_az": "957b8a",
@@ -40424,6 +40427,7 @@
       "things_hint": "7eb6aa",
       "topic_in": "d63e49",
       "translated_by_ai": "0e645e",
+      "translation_not_loaded": "362854",
       "web_lead": "16fd4f",
       "web_lead_after": "f11876",
       "web_line": "cace27"

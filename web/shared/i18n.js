@@ -164,10 +164,14 @@
   /** `laid` with `note` as a quote under its title, unless every section still shows in English.
    *  The desktop app's twin is humanity_core::i18n_texts with_note. */
   function withNote(laid, english, note) {
-    if (laid.trim() === sections(english).join('\n\n')) return laid;
-    var end = laid.indexOf('\n');
-    if (end > 0 && laid.slice(0, 2) === '# ') return laid.slice(0, end) + '\n\n> ' + note + '\n' + laid.slice(end + 1);
-    return '> ' + note + '\n\n' + laid;
+    return laid.trim() === sections(english).join('\n\n') ? laid : underTitle(laid, note);
+  }
+
+  /** A document with `note` as a quote under its title. */
+  function underTitle(text, note) {
+    var end = text.indexOf('\n');
+    if (end > 0 && text.slice(0, 2) === '# ') return text.slice(0, end) + '\n\n> ' + note + '\n' + text.slice(end + 1);
+    return '> ' + note + '\n\n' + text;
   }
 
   /** Split a marked string into text and glossary terms:
@@ -509,12 +513,16 @@
      *  document's text) in the reader's language, as a promise. Asks the site for a
      *  translation only when gen-i18n.js listed one (`texts` in window.HOS_I18N_LANGUAGES),
      *  so English costs nothing and no page asks for a file that is not there. A document AI
-     *  translated says so under its title, and that the English original is the one that counts.
+     *  translated says so under its title, and that the English original is the one that counts;
+     *  one shown in English to a reader of another language says why there (2026-12-22: the server
+     *  had none of the translated documents, and the page showed the English without a word).
      *  A language's file with no `words` in it is that language's own list, not a translation of the
      *  English one (front_door/search_words.json), and stands in its place whole. */
     texts(file, english) {
-      if (!english || !this.hasText(file)) return Promise.resolve(english);
+      if (!english || currentLang === DEFAULT_LANG) return Promise.resolve(english);
       var doc = typeof english === 'string';
+      var inEnglish = function (why) { return doc ? underTitle(english, i18n.t(why)) : english; };
+      if (!this.hasText(file)) return Promise.resolve(inEnglish('library.not_translated'));
       return fetch('/data/i18n/' + currentLang + '/' + file, { cache: 'no-cache' })
         .then(function (r) { if (!r.ok) throw new Error(String(r.status)); return doc ? r.text() : r.json(); })
         .then(function (over) {
@@ -522,7 +530,7 @@
           var laid = layMarkdown(over, english);
           return i18n.madeBy() === 'ai' ? withNote(laid, english, i18n.t('library.translated_by_ai')) : laid;
         })
-        .catch(function () { return english; });
+        .catch(function () { return inEnglish('library.translation_not_loaded'); });
     },
 
     /** One of the game's tables ('items.csv') in the reader's language, as a promise of
