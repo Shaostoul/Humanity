@@ -27,7 +27,7 @@ pub fn level_color(theme: &Theme, level: Level) -> Color32 {
 pub fn hover_words(t: &FileType) -> String {
     let what = if t.ending.is_empty() { t.label.clone() } else { format!("{} ({})", t.label, t.ending) };
     if t.disguised {
-        format!("{what}: this file pretends to be something else.")
+        humanity_core::i18n::tf("file_picker.disguised", &[("what", &what)])
     } else {
         what
     }
@@ -92,7 +92,7 @@ pub fn paint(painter: &egui::Painter, theme: &Theme, t: &FileType, at: Pos2) -> 
 
 /// A folder's badge: its drawing and the word, grey (a folder is opened, never run).
 pub fn folder() -> FileType {
-    FileType { id: "folder".into(), label: "Folder".into(), icon: "folder".into(), level: Level::Unknown, ending: String::new(), disguised: false }
+    FileType { id: "folder".into(), label: humanity_core::i18n::t("drop_files.folder").into(), icon: "folder".into(), level: Level::Unknown, ending: String::new(), disguised: false }
 }
 
 /// Paint the drawing named `icon` (the list's 48 by 48 shapes) into `rect`, in `color`.

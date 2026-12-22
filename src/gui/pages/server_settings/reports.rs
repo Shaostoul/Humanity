@@ -323,7 +323,7 @@ pub(crate) fn media_words(m: &report::ListedMedia, label_name: impl Fn(&str) -> 
     }
     if !m.labels.is_empty() {
         let names: Vec<String> = m.labels.iter().map(|l| label_name(l)).collect();
-        words = tf("server_settings.reports.media_labels", &[("words", &words), ("labels", &names.join(", "))]);
+        words = tf("server_settings.reports.media_labels", &[("words", &words), ("labels", &names.join(t("common.list_separator")))]);
     }
     match m.visibility.as_str() {
         "members" => words = tf("server_settings.reports.media_members", &[("words", &words)]),

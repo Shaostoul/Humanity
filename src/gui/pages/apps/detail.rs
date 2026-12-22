@@ -4,6 +4,7 @@
 //! own tools' (here: its banner, its line, and Open).
 
 use egui::{RichText, Sense, Vec2};
+use humanity_core::i18n::{t, tf};
 
 use super::{entry_detail, game_detail, own_tools, Act, Picked};
 use crate::gui::theme::Theme;
@@ -44,7 +45,7 @@ fn tool_body(ui: &mut egui::Ui, theme: &Theme, tool: &own_tools::OwnTool, acts: 
     ui.horizontal(|ui| {
         ui.label(RichText::new(super::Section::Tools.words()).size(theme.font_size_small).color(theme.text_secondary()));
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-            if widgets::Button::ghost(super::CLOSE).size(widgets::ButtonSize::Small).tooltip("Close its details.").show(ui, theme) {
+            if widgets::Button::ghost(t("common.close")).size(widgets::ButtonSize::Small).tooltip(t("apps_shelf.close_hint")).show(ui, theme) {
                 acts.push(Act::CloseDetails);
             }
         });
@@ -53,13 +54,13 @@ fn tool_body(ui: &mut egui::Ui, theme: &Theme, tool: &own_tools::OwnTool, acts: 
     ui.add_space(theme.spacing_sm);
     match tool.gui_page() {
         Some(page) => {
-            if widgets::Button::primary(own_tools::OPEN).size(widgets::ButtonSize::Large).tooltip("Opens its page here.").show(ui, theme) {
+            if widgets::Button::primary(t("settings.data.open")).size(widgets::ButtonSize::Large).tooltip(t("apps_shelf.tool_open_hint")).show(ui, theme) {
                 acts.push(Act::OpenPage(page));
             }
-            ui.label(RichText::new("Part of HumanityOS: it opens here, and nothing is installed or started outside the app.").size(theme.font_size_small).color(theme.text_muted()));
+            ui.label(RichText::new(t("apps_shelf.tool_line")).size(theme.font_size_small).color(theme.text_muted()));
         }
         None => {
-            ui.label(RichText::new(format!("This version of HumanityOS has no page named \"{}\".", tool.page)).size(theme.font_size_small).color(theme.warning()));
+            ui.label(RichText::new(tf("apps_shelf.no_such_page", &[("page", &tool.page)])).size(theme.font_size_small).color(theme.warning()));
         }
     }
 }

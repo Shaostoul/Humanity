@@ -15,6 +15,7 @@
 
 use egui::{Align2, FontId, Pos2, Stroke, Vec2};
 use glam::DVec3;
+use humanity_core::i18n::{t, tf};
 
 use crate::gui::state_types::MapSelf;
 use crate::gui::theme::Theme;
@@ -102,8 +103,8 @@ fn box_edges(proj: &MapProjector, me: &MapSelf) -> Option<Vec<[Pos2; 2]>> {
 /// The ship's label: its name, then whose it is and its height.
 pub fn ship_label(me: &MapSelf, parent_radius_m: f64) -> (String, String) {
     let alt_km = (me.ship_pos_m.length() - parent_radius_m) / 1000.0;
-    let you = if me.aboard { "your home, you are aboard" } else { "your home" };
-    (me.ship_name.clone(), format!("{you} · {} km up", format_with_commas(alt_km.round() as i64)))
+    let whose = if me.aboard { "maps.you.ship_aboard" } else { "maps.you.ship" };
+    (me.ship_name.clone(), tf(whose, &[("km", &format_with_commas(alt_km.round() as i64))]))
 }
 
 /// Everything about you and your ship. Returns the asteroid markers (id,
@@ -178,7 +179,7 @@ pub(super) fn draw_you(
         if let Some((you, _)) = proj.project(me.you_world_m) {
             paint.circle_filled(you, 3.5, theme.info());
             paint.circle_stroke(you, 6.0, Stroke::new(1.2_f32, theme.info()));
-            paint.text(you + Vec2::new(8.0, 0.0), Align2::LEFT_CENTER, "You", FontId::proportional(11.0), theme.info());
+            paint.text(you + Vec2::new(8.0, 0.0), Align2::LEFT_CENTER, t("chat_find.you"), FontId::proportional(11.0), theme.info());
         }
     }
 
@@ -198,7 +199,7 @@ pub(super) fn draw_you(
             continue;
         }
         paint.circle_filled(p, 3.0, crate::gui::widgets::swatch_color(&ast.classification));
-        let galley = paint.layout_no_wrap(format!("{} · {:.0} km", ast.name, ast.distance), FontId::proportional(9.5), theme.text_secondary());
+        let galley = paint.layout_no_wrap(format!("{} · {:.0} km", ast.name, ast.distance), FontId::proportional(9.5), theme.text_secondary()); // i18n-exempt: a name and a distance in km
         if let Some(spot) = labels.place(crate::gui::widgets::label_placer::point_candidates(p, 3.0, galley.size(), 3.0)) {
             paint.galley(spot.min, galley, theme.text_secondary());
         }
@@ -208,14 +209,14 @@ pub(super) fn draw_you(
     // A drone in flight, along its leg between the ship and its rock.
     for drone in &state.homes.drones {
         let Some(&rock) = placed.get(&drone.target) else { continue };
-        let t = drone.phase_progress.clamp(0.0, 1.0);
+        let done = drone.phase_progress.clamp(0.0, 1.0);
         let dp = match drone.phase.as_str() {
-            "Outbound" => at + (rock - at) * t,
-            "Returning" => rock + (at - rock) * t,
+            "Outbound" => at + (rock - at) * done,
+            "Returning" => rock + (at - rock) * done,
             _ => rock,
         };
         paint.circle_filled(dp, 2.5, theme.info());
-        paint.text(dp + Vec2::new(5.0, -4.0), Align2::LEFT_BOTTOM, "Drone", FontId::proportional(9.0), theme.info());
+        paint.text(dp + Vec2::new(5.0, -4.0), Align2::LEFT_BOTTOM, t("maps.you.drone"), FontId::proportional(9.0), theme.info());
     }
     markers
 }

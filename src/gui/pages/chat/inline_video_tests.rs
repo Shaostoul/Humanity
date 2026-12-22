@@ -200,7 +200,7 @@ fn a_chat_full_of_videos_fetches_and_decodes_nothing_until_play() {
     let count = |w: &str| texts.iter().filter(|t| t.as_str() == w).count();
     assert!(count(t("chat_video.play")) >= 2 && count(t("chat_video.full_window")) >= 2 && count(t("chat_video.mute")) >= 2, "each row draws its player: {texts:?}");
     assert!(texts.iter().any(|t| t == t_press_play()), "the box says how to watch it: {texts:?}");
-    assert!(!texts.iter().any(|t| t == crate::gui::widgets::video_view::PLAY_HERE), "no Play here button: {texts:?}");
+    assert!(!texts.iter().any(|t| t == humanity_core::i18n::t("player.play_here")), "no Play here button: {texts:?}");
     assert_eq!(chat.state.chat.chat_video.fetches, 0, "nothing is fetched before Play");
     assert_eq!(chat.state.chat.chat_video.live_count(), 0, "no player is made before Play");
 }

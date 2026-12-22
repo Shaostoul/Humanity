@@ -33,9 +33,9 @@ fn the_grids_tiles() {
     // Its name under the cover (the lower of the two while the cover's picture is read: the plain
     // panel shows the name too).
     let name = texts(&out).into_iter().filter(|(t, _)| t == "Orbital Farmstead").map(|(_, r)| r).max_by(|a, b| a.center().y.total_cmp(&b.center().y)).expect("its name");
-    let under = texts(&out).into_iter().any(|(t, r)| t == g::PLAY && (r.center().x - name.center().x).abs() < 160.0 && r.center().y > name.center().y && r.center().y - name.center().y < 100.0);
+    let under = texts(&out).into_iter().any(|(t, r)| t == humanity_core::i18n::t("apps_shelf.play") && (r.center().x - name.center().x).abs() < 160.0 && r.center().y > name.center().y && r.center().y - name.center().y < 100.0);
     assert!(under, "Play is on its tile, under its name");
-    assert_eq!(count(&out, g::PLAY), 4, "Play on the four that can start");
+    assert_eq!(count(&out, t("apps_shelf.play")), 4, "Play on the four that can start");
     assert!(exact(&out, "Being installed by Steam") && exact(&out, "Being installed by Epic"), "a game being installed says so in Play's place");
     assert_eq!(count(&out, "Its folder is not there"), 2);
     let x = |n: &str| at(&out, n).unwrap().center();
@@ -75,7 +75,7 @@ fn the_sort_and_the_search() {
     assert!(pos("Orbital Farmstead").x < pos("Old Lighthouse").x && pos("Old Lighthouse").x < pos("Deep Rover").x, "the tiles follow the sort");
     assert!(exact(&out, "Steam \u{b7} 12.6 hours"));
 
-    let field = at(&out, SEARCH_HINT).expect("the search field's hint").center();
+    let field = at(&out, t("apps_shelf.search")).expect("the search field's hint").center();
     click_at(&ctx, &theme, &mut state, field);
     frame(&ctx, &theme, &mut state, 0.0, vec![egui::Event::Text("light".into())]);
     let out = settled(&ctx, &theme, &mut state);
@@ -98,7 +98,7 @@ fn the_view_and_the_sort_survive_a_restart() {
     let mut state = page_with(&fx, Vec::new());
     read_in(&ctx, &theme, &mut state);
     assert_eq!(state.prefs.settings.apps_view.layout, Layout::Grid, "the Grid first");
-    click(&ctx, &theme, &mut state, LIST);
+    click(&ctx, &theme, &mut state, t("shelf.list"));
     assert_eq!(state.prefs.settings.apps_view.layout, Layout::List);
     assert!(state.prefs.settings_dirty);
     click(&ctx, &theme, &mut state, "Size");
@@ -141,15 +141,15 @@ fn a_games_details() {
     let folder = fx.steam.root.join("steamapps").join("common").join("Orbital Farmstead");
     // The folder is a long path, wrapped over several lines beside its label: drawn whole.
     assert!(exact(&out, "Installed in") && exact(&out, &folder.display().to_string()), "its folder");
-    assert!(in_row(&out, detail::ACHIEVEMENTS, "3 of 5").is_some(), "three of five");
+    assert!(in_row(&out, t("apps_shelf.achievements"), "3 of 5").is_some(), "three of five");
     let y = |n: &str| at(&out, n).unwrap_or_else(|| panic!("{n} is drawn")).center().y;
     let order = ["Seedling", "First Harvest", "Long Night", "Deep Roots", "Secret Garden"];
     assert!(order.windows(2).all(|w| y(w[0]) < y(w[1])), "the unlocked first, newest first, then the rest");
     assert!(in_row(&out, "Seedling", "21 Sep 2026").is_some() && in_row(&out, "First Harvest", "10 Sep 2026").is_some(), "each with the day it was unlocked");
-    assert!(exact(&out, "Plant your first seed.") && exact(&out, detail::HIDDEN), "descriptions, a hidden one's replaced");
+    assert!(exact(&out, "Plant your first seed.") && exact(&out, t("apps_shelf.achievement_hidden")), "descriptions, a hidden one's replaced");
     assert!(!exact(&out, "Find the garden behind the waterfall."), "a hidden one's description is kept hidden");
-    assert!(in_row(&out, SCREENSHOTS_HEADING, "3").is_some(), "three screenshots");
-    assert!(exact(&out, "Steam Workshop: 3 items, 1.4 GB") && exact(&out, detail::MODS_NOTE));
+    assert!(in_row(&out, t("apps_shelf.screenshots"), "3").is_some(), "three screenshots");
+    assert!(exact(&out, "Steam Workshop: 3 items, 1.4 GB") && exact(&out, t("apps_shelf.mods_note")));
     assert!(y("Item 3000002") < y("Item 3000001") && y("Item 3000001") < y("Item 3000003"), "the mods by number, the most recently updated first");
     for link in ["Store page", "Community hub", "Steam store on the web", "PCGamingWiki", "SteamDB"] {
         assert!(exact(&out, link), "the {link} link");
@@ -159,13 +159,10 @@ fn a_games_details() {
     open_details(&ctx, &theme, &mut state, "Lantern Valley");
     let out = settled(&ctx, &theme, &mut state);
     assert!(in_row(&out, "Version", "2.4.1-CL-118").is_some() && in_row(&out, "Size on disk", "8 GB").is_some(), "an Epic game's version and size");
-    assert!(!exact(&out, detail::LINKS) && !exact(&out, detail::ACHIEVEMENTS), "no links and no achievements for it");
-    click(&ctx, &theme, &mut state, CLOSE);
+    assert!(!exact(&out, t("profile_links.links_heading")) && !exact(&out, t("apps_shelf.achievements")), "no links and no achievements for it");
+    click(&ctx, &theme, &mut state, t("common.close"));
     assert!(state.tools.apps.selected.is_none(), "Close closes them");
 }
-
-/// The screenshots' heading (the details' own word).
-const SCREENSHOTS_HEADING: &str = detail::SCREENSHOTS;
 
 /// The web pages a frame asked egui to open (egui 0.31 sends them as output commands; the app's
 /// window opens them in the browser), each with whether in a new tab.
@@ -209,7 +206,7 @@ fn every_link_in_the_details_opens_exactly_its_address() {
     click_at(&ctx, &theme, &mut state, mod_button.center());
     assert_eq!(recorder::recorded(), vec![Launch::Link("steam://url/CommunityFilePage/3000002".into())]);
 
-    let mut folders: Vec<egui::Rect> = texts(&settled(&ctx, &theme, &mut state)).into_iter().filter(|(t, _)| t == SHOW_IN_FOLDER).map(|(_, r)| r).collect();
+    let mut folders: Vec<egui::Rect> = texts(&settled(&ctx, &theme, &mut state)).into_iter().filter(|(t, _)| t == humanity_core::i18n::t("chat.transfer_rows.show_in_folder")).map(|(_, r)| r).collect();
     folders.sort_by(|a, b| a.center().y.total_cmp(&b.center().y));
     assert_eq!(folders.len(), 3, "the game's, its screenshots' and its mods'");
     click_at(&ctx, &theme, &mut state, folders[1].center());
@@ -238,8 +235,8 @@ fn a_screenshot_shown_large() {
     open_details(&ctx, &theme, &mut state, "Orbital Farmstead");
     let out = pictures_in(&ctx, &theme, &mut state);
     // The pictures sit between their heading and their Show in folder.
-    let heading = at(&out, SCREENSHOTS_HEADING).unwrap();
-    let mut folders: Vec<egui::Rect> = texts(&out).into_iter().filter(|(t, _)| t == SHOW_IN_FOLDER).map(|(_, r)| r).collect();
+    let heading = at(&out, t("apps_shelf.screenshots")).unwrap();
+    let mut folders: Vec<egui::Rect> = texts(&out).into_iter().filter(|(t, _)| t == humanity_core::i18n::t("chat.transfer_rows.show_in_folder")).map(|(_, r)| r).collect();
     folders.sort_by(|a, b| a.center().y.total_cmp(&b.center().y));
     let first = egui::pos2(heading.left() + 30.0, (heading.bottom() + folders[1].top()) / 2.0);
     click_at(&ctx, &theme, &mut state, first);
@@ -259,7 +256,7 @@ fn a_screenshot_shown_large() {
     // The window's own Show in folder is the last one drawn (over the page), where it stands once
     // the window holds its picture.
     let out = pictures_in(&ctx, &theme, &mut state);
-    let in_window = texts(&out).into_iter().filter(|(t, _)| t == SHOW_IN_FOLDER).map(|(_, r)| r).last().unwrap();
+    let in_window = texts(&out).into_iter().filter(|(t, _)| t == humanity_core::i18n::t("chat.transfer_rows.show_in_folder")).map(|(_, r)| r).last().unwrap();
     let _ = recorder::recorded();
     click_at(&ctx, &theme, &mut state, in_window.center());
     let oldest = state.tools.apps.selected_game().unwrap().details.screenshots.as_ref().unwrap().shots[2].path.clone();
@@ -326,7 +323,7 @@ fn the_second_why_opens_the_pictures_finding() {
     state.prefs.settings.apps_how_open = true;
     read_in(&ctx, &theme, &mut state);
     let out = settled(&ctx, &theme, &mut state);
-    let mut whys: Vec<egui::Rect> = texts(&out).into_iter().filter(|(t, _)| t == WHY).map(|(_, r)| r).collect();
+    let mut whys: Vec<egui::Rect> = texts(&out).into_iter().filter(|(t, _)| t == humanity_core::i18n::t("apps_shelf.why")).map(|(_, r)| r).collect();
     whys.sort_by(|a, b| a.center().y.total_cmp(&b.center().y));
     click_at(&ctx, &theme, &mut state, whys[1].center());
     assert_eq!(state.shell.active_page, GuiPage::Library, "the second Why opens the Library: {:?}", state.tools.apps.status);

@@ -27,6 +27,7 @@
 
 use crate::net::http::RequestExt;
 use egui::{ColorImage, Context, TextureHandle};
+use humanity_core::i18n::{t, tf};
 use std::collections::{HashMap, HashSet};
 use std::sync::mpsc;
 use std::thread;
@@ -513,10 +514,7 @@ pub(crate) fn download_bytes_with(url: &str, max_bytes: usize, header: Option<(&
     // Check 1: an honest server tells us up front.
     if let Some(declared) = crate::net::http::header(&resp, "Content-Length").and_then(|v| v.trim().parse::<usize>().ok()) {
         if declared > max_bytes {
-            return Err(format!(
-                "GET {shown}: image is {declared} bytes, over the {} MB limit",
-                max_bytes / (1024 * 1024)
-            ));
+            return Err(tf("image_viewer.too_big", &[("url", &shown), ("bytes", &declared), ("limit", &(max_bytes / (1024 * 1024)))]));
         }
     }
     // Check 2: the bytes themselves, whatever the header said.
@@ -524,7 +522,7 @@ pub(crate) fn download_bytes_with(url: &str, max_bytes: usize, header: Option<(&
     let mut bytes = Vec::with_capacity(64 * 1024);
     std::io::Read::read_to_end(&mut reader, &mut bytes).map_err(|e| format!("read body: {e}"))?;
     if bytes.len() > max_bytes {
-        return Err(format!("GET {shown}: image exceeds the {} MB limit", max_bytes / (1024 * 1024)));
+        return Err(tf("image_viewer.over_limit", &[("url", &shown), ("limit", &(max_bytes / (1024 * 1024)))]));
     }
     Ok(bytes)
 }
@@ -548,13 +546,13 @@ pub(crate) fn download_to(url: &str, max_bytes: u64, out: &mut dyn std::io::Writ
     let resp = req.call().map_err(|e| hide_token(&format!("GET {shown}: {e}")))?;
     if let Some(declared) = crate::net::http::header(&resp, "Content-Length").and_then(|v| v.trim().parse::<u64>().ok()) {
         if declared > max_bytes {
-            return Err(format!("GET {shown}: the file is {declared} bytes, over the {} MB limit", max_bytes / (1024 * 1024)));
+            return Err(tf("image_viewer.file_too_big", &[("url", &shown), ("bytes", &declared), ("limit", &(max_bytes / (1024 * 1024)))]));
         }
     }
     let mut reader = std::io::Read::take(resp.into_body().into_reader(), max_bytes + 1);
     let n = std::io::copy(&mut reader, out).map_err(|e| format!("read body: {e}"))?;
     if n > max_bytes {
-        return Err(format!("GET {shown}: the file exceeds the {} MB limit", max_bytes / (1024 * 1024)));
+        return Err(tf("image_viewer.file_over_limit", &[("url", &shown), ("limit", &(max_bytes / (1024 * 1024)))]));
     }
     Ok(n)
 }
@@ -863,7 +861,7 @@ pub fn route_image(raw: &str, server_url: &str) -> ImageRoute {
         .filter(|u| matches!(u.scheme(), "http" | "https"));
     let Some(picture) = picture else {
         // Nothing the fetcher could load, and nothing to name.
-        return ImageRoute::AskFirst { url, host: "another website".to_string() };
+        return ImageRoute::AskFirst { url, host: t("image_viewer.another_website").to_string() };
     };
     let own = origin_of(&base);
     let theirs = picture
@@ -876,7 +874,7 @@ pub fn route_image(raw: &str, server_url: &str) -> ImageRoute {
     let host = match (picture.host_str(), picture.port()) {
         (Some(h), Some(p)) => format!("{h}:{p}"),
         (Some(h), None) => h.to_string(),
-        (None, _) => "another website".to_string(),
+        (None, _) => t("image_viewer.another_website").to_string(),
     };
     ImageRoute::AskFirst { url, host }
 }

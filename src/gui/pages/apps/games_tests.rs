@@ -45,9 +45,9 @@ fn the_three_stores_and_an_added_game_with_their_buttons() {
     read_in(&ctx, &theme, &mut state);
     let out = settled(&ctx, &theme, &mut state);
 
-    assert!(exact(&out, TITLE) && exact(&out, g::STORES_LINE) && exact(&out, WHY), "the heading, the line about the stores and Why");
-    assert!(exact(&out, g::PICTURES_LINE) && exact(&out, g::NOT_AFFILIATED), "what the pictures are, why no logos, and that HumanityOS is not affiliated with the stores");
-    assert_eq!(count(&out, WHY), 2, "a Why for each line");
+    assert!(exact(&out, t("nav.apps")) && exact(&out, g::stores_line()) && exact(&out, t("apps_shelf.why")), "the heading, the line about the stores and Why");
+    assert!(exact(&out, g::pictures_line()) && exact(&out, g::not_affiliated()), "what the pictures are, why no logos, and that HumanityOS is not affiliated with the stores");
+    assert_eq!(count(&out, t("apps_shelf.why")), 2, "a Why for each line");
     for pill in ["All 8", "Steam 4", "Epic Games Store 2", "GOG 2", "Added by you 1", "Games 8"] {
         assert!(exact(&out, pill), "the {pill} pill");
     }
@@ -56,20 +56,20 @@ fn the_three_stores_and_an_added_game_with_their_buttons() {
     }
     assert!(!exact(&out, "Steamworks Common Redistributables"), "Steam's redistributables are not a game");
     for name in ["Orbital Farmstead", "Old Lighthouse", "Lantern Valley", "Old Forge"] {
-        assert!(in_row(&out, name, g::PLAY).is_some(), "{name} has Play");
+        assert!(in_row(&out, name, t("apps_shelf.play")).is_some(), "{name} has Play");
     }
     for name in ["Deep Rover", "Sunken Archive", "Night Courier", "Gone Valley"] {
-        assert!(in_row(&out, name, g::PLAY).is_none(), "{name} has no Play");
+        assert!(in_row(&out, name, t("apps_shelf.play")).is_none(), "{name} has no Play");
     }
-    assert_eq!(count(&out, g::PLAY), 4, "Play on the four that can start, no more");
-    assert!(in_row(&out, "Dwarf Fortress Classic", g::LAUNCH).is_some() && in_row(&out, "Dwarf Fortress Classic", g::PLAY).is_none(), "Launch on what was added");
+    assert_eq!(count(&out, t("apps_shelf.play")), 4, "Play on the four that can start, no more");
+    assert!(in_row(&out, "Dwarf Fortress Classic", t("apps_shelf.launch")).is_some() && in_row(&out, "Dwarf Fortress Classic", t("apps_shelf.play")).is_none(), "Launch on what was added");
     assert!(in_row(&out, "Deep Rover", "Installing").is_some() && in_row(&out, "Night Courier", "Installing").is_some(), "a game being installed says so in Play's place");
     assert!(in_row(&out, "Sunken Archive", "Folder missing").is_some(), "a folder gone says so in Play's place");
     assert_eq!(count(&out, crate::games::OPEN_IN_STEAM), 4, "Open in Steam on every Steam game");
     assert_eq!(count(&out, crate::games::OPEN_IN_EPIC), 2, "Open in the Epic Games Store on every Epic game");
     assert!(in_row(&out, "Old Forge", crate::games::OPEN_IN_STEAM).is_none() && in_row(&out, "Old Forge", crate::games::OPEN_IN_EPIC).is_none(), "no store button on a GOG game");
     assert!(!texts(&out).iter().any(|(t, _)| t.contains("GALAXY")), "nothing offers to open GOG GALAXY");
-    assert_eq!((count(&out, g::RENAME), count(&out, g::REMOVE)), (0, 0), "Rename and Remove are in an added game's details, not on its row");
+    assert_eq!((count(&out, t("files.edit.rename")), count(&out, t("files.edit.remove"))), (0, 0), "Rename and Remove are in an added game's details, not on its row");
     assert!(recorder::recorded().is_empty(), "drawing the page starts nothing");
 }
 
@@ -93,15 +93,15 @@ fn a_missing_folder_or_program_says_so_and_has_no_play() {
     for name in ["Sunken Archive", "Gone Valley"] {
         open_details(&ctx, &theme, &mut state, name);
         let out = settled(&ctx, &theme, &mut state);
-        assert_eq!(count(&out, g::FOLDER_GONE), 1, "{name}'s details say its folder is gone");
-        assert!(!exact(&out, SHOW_IN_FOLDER), "no Show in folder for a folder that is not there");
+        assert_eq!(count(&out, t("apps_shelf.folder_gone")), 1, "{name}'s details say its folder is gone");
+        assert!(!exact(&out, t("chat.transfer_rows.show_in_folder")), "no Show in folder for a folder that is not there");
     }
     open_details(&ctx, &theme, &mut state, "Dwarf Fortress");
     let out = settled(&ctx, &theme, &mut state);
-    assert_eq!(count(&out, g::PROGRAM_GONE), 1, "a program gone says so");
-    assert_eq!(count(&out, g::PLAY), 4, "Play on the four tiles that can start (Orbital Farmstead, Old Lighthouse, Lantern Valley, Old Forge)");
-    assert_eq!(count(&out, g::LAUNCH), 0, "none on the one added, and none in its details");
-    click(&ctx, &theme, &mut state, SHOW_IN_FOLDER);
+    assert_eq!(count(&out, t("apps_shelf.program_gone")), 1, "a program gone says so");
+    assert_eq!(count(&out, t("apps_shelf.play")), 4, "Play on the four tiles that can start (Orbital Farmstead, Old Lighthouse, Lantern Valley, Old Forge)");
+    assert_eq!(count(&out, t("apps_shelf.launch")), 0, "none on the one added, and none in its details");
+    click(&ctx, &theme, &mut state, t("chat.transfer_rows.show_in_folder"));
     assert_eq!(recorder::recorded(), vec![Launch::ShowInFolder(dir.to_path_buf())], "its program gone, Show in folder shows the folder");
 }
 
@@ -123,23 +123,23 @@ fn play_on_each_store_sends_exactly_its_link_or_program() {
     read_in(&ctx, &theme, &mut state);
     let _ = recorder::recorded();
 
-    click_in_row(&ctx, &theme, &mut state, "Orbital Farmstead", g::PLAY);
+    click_in_row(&ctx, &theme, &mut state, "Orbital Farmstead", t("apps_shelf.play"));
     assert_eq!(recorder::recorded(), vec![Launch::Link("steam://rungameid/1000010".into())], "Steam: rungameid");
     assert_eq!(state.tools.apps.status, Some(("Asked Steam to start Orbital Farmstead.".into(), false)));
 
-    click_in_row(&ctx, &theme, &mut state, "Lantern Valley", g::PLAY);
+    click_in_row(&ctx, &theme, &mut state, "Lantern Valley", t("apps_shelf.play"));
     assert_eq!(recorder::recorded(), vec![Launch::Link("com.epicgames.launcher://apps/ns1%3Aitem1%3ALantern?action=launch&silent=true".into())], "Epic: its launch link");
 
-    click_in_row(&ctx, &theme, &mut state, "Old Forge", g::PLAY);
+    click_in_row(&ctx, &theme, &mut state, "Old Forge", t("apps_shelf.play"));
     assert_eq!(
         recorder::recorded(),
         vec![Launch::Program { exe: fx.gog.forge.join("bin").join("forge.exe"), args: "-windowed -lang en".into(), dir: fx.gog.forge.join("bin") }],
         "GOG: its own primary program, its arguments, its working directory"
     );
 
-    click_in_row(&ctx, &theme, &mut state, "Dwarf Fortress Classic", g::LAUNCH);
+    click_in_row(&ctx, &theme, &mut state, "Dwarf Fortress Classic", t("apps_shelf.launch"));
     assert_eq!(recorder::recorded(), vec![Launch::Program { exe: exe.clone(), args: String::new(), dir: dir.to_path_buf() }], "added: its own program");
-    click_in_row(&ctx, &theme, &mut state, "Dwarf Fortress Classic", g::LAUNCH);
+    click_in_row(&ctx, &theme, &mut state, "Dwarf Fortress Classic", t("apps_shelf.launch"));
     assert!(recorder::recorded().is_empty(), "a second press straight after is the same press");
 
     click_in_row(&ctx, &theme, &mut state, "Deep Rover", crate::games::OPEN_IN_STEAM);
@@ -147,11 +147,11 @@ fn play_on_each_store_sends_exactly_its_link_or_program() {
     click_in_row(&ctx, &theme, &mut state, "Night Courier", crate::games::OPEN_IN_EPIC);
     assert_eq!(recorder::recorded(), vec![Launch::Link("com.epicgames.launcher://store".into())], "Open in the Epic Games Store");
     open_details(&ctx, &theme, &mut state, "Old Forge");
-    click(&ctx, &theme, &mut state, SHOW_IN_FOLDER);
+    click(&ctx, &theme, &mut state, t("chat.transfer_rows.show_in_folder"));
     assert_eq!(recorder::recorded(), vec![Launch::ShowInFolder(fx.gog.forge.clone())], "Show in folder shows its folder");
 
     recorder::answer_with(Err("Windows could not start it (test)".into()));
-    click_in_row(&ctx, &theme, &mut state, "Old Lighthouse", g::PLAY);
+    click_in_row(&ctx, &theme, &mut state, "Old Lighthouse", t("apps_shelf.play"));
     assert_eq!(state.tools.apps.status, Some(("Old Lighthouse did not start: Windows could not start it (test).".into(), true)), "a game that will not start says why");
     assert!(exact(&settled(&ctx, &theme, &mut state), "Old Lighthouse did not start: Windows could not start it (test)."));
     recorder::answer_with(Ok(()));
@@ -174,9 +174,9 @@ fn add_rename_and_remove_survive_a_restart() {
     std::fs::write(dir.join("notes.txt"), "not a program").unwrap();
     let mut state = page_with(&fx, Vec::new());
     read_in(&ctx, &theme, &mut state);
-    assert!(exact(&settled(&ctx, &theme, &mut state), g::ADDED_NONE), "with none added, it says how");
+    assert!(exact(&settled(&ctx, &theme, &mut state), t("apps_shelf.added_none")), "with none added, it says how");
 
-    click(&ctx, &theme, &mut state, g::ADD);
+    click(&ctx, &theme, &mut state, t("apps_shelf.add"));
     let picker = state.tools.apps.games.picker.as_mut().expect("Add a program opens the file picker");
     #[cfg(windows)]
     assert_eq!(picker.allowed_exts, vec!["exe".to_string()], "it offers programs");
@@ -195,18 +195,18 @@ fn add_rename_and_remove_survive_a_restart() {
         fresh.prefs.settings.apps_added
     };
     assert_eq!(restart(&state), state.prefs.settings.apps_added, "the added program survives a restart");
-    assert_eq!(count(&settled(&ctx, &theme, &mut state), g::LAUNCH), 2, "its tile has Launch, and its details too");
+    assert_eq!(count(&settled(&ctx, &theme, &mut state), t("apps_shelf.launch")), 2, "its tile has Launch, and its details too");
 
     state.prefs.settings_dirty = false;
-    click(&ctx, &theme, &mut state, g::RENAME);
+    click(&ctx, &theme, &mut state, t("files.edit.rename"));
     assert_eq!(state.tools.apps.games.renaming, Some((exe.clone(), "Dwarf Fortress".into())), "Rename edits its name");
     // Type at the end of the name (the field holding it is on Save's line), then press Enter.
-    let field = in_row(&settled(&ctx, &theme, &mut state), g::SAVE, "Dwarf Fortress").expect("the name is in its field, beside Save").center();
+    let field = in_row(&settled(&ctx, &theme, &mut state), t("common.save"), "Dwarf Fortress").expect("the name is in its field, beside Save").center();
     click_at(&ctx, &theme, &mut state, field);
     let key = |k: egui::Key| egui::Event::Key { key: k, physical_key: None, pressed: true, repeat: false, modifiers: egui::Modifiers::default() };
     frame(&ctx, &theme, &mut state, 0.0, vec![key(egui::Key::End)]);
     frame(&ctx, &theme, &mut state, 0.0, vec![egui::Event::Text(" Classic".into())]);
-    click(&ctx, &theme, &mut state, g::SAVE);
+    click(&ctx, &theme, &mut state, t("common.save"));
     assert_eq!(state.prefs.settings.apps_added[0].name, "Dwarf Fortress Classic", "the new name is kept");
     assert!(state.tools.apps.games.renaming.is_none() && state.prefs.settings_dirty, "and saved");
     assert_eq!(restart(&state)[0].name, "Dwarf Fortress Classic", "the new name survives a restart");
@@ -216,7 +216,7 @@ fn add_rename_and_remove_survive_a_restart() {
     assert_eq!(state.tools.apps.status, Some(("Dwarf Fortress is already on the list.".into(), false)));
 
     state.prefs.settings_dirty = false;
-    click(&ctx, &theme, &mut state, g::REMOVE);
+    click(&ctx, &theme, &mut state, t("files.edit.remove"));
     assert!(state.prefs.settings.apps_added.is_empty() && state.prefs.settings_dirty, "Remove takes it off, and that is saved");
     assert!(restart(&state).is_empty(), "and stays off after a restart");
     assert!(exe.is_file(), "the program itself is not touched");
@@ -244,15 +244,15 @@ fn a_store_not_installed_has_no_pill() {
     assert!(exact(&out, "Steam 4") && exact(&out, "Orbital Farmstead"), "Steam is there");
     assert!(!texts(&out).iter().any(|(t, _)| t.starts_with("Epic Games Store")), "no Epic Games Store pill");
     assert!(!texts(&out).iter().any(|(t, _)| t.starts_with("GOG")), "no GOG pill");
-    assert!(!exact(&out, g::NO_STORES));
+    assert!(!exact(&out, t("apps_shelf.no_stores")));
 
     let mut none = page_with(&fx, Vec::new());
     none.tools.apps.games.sources = Where::These(Sources::default());
     read_in(&ctx, &theme, &mut none);
     let out = settled(&ctx, &theme, &mut none);
-    assert!(exact(&out, g::NO_STORES), "with no store found, it says so");
+    assert!(exact(&out, t("apps_shelf.no_stores")), "with no store found, it says so");
     assert!(!texts(&out).iter().any(|(t, _)| t.starts_with("Steam")), "and has no store pill");
-    assert!(exact(&out, "Added by you 0") && exact(&out, g::ADDED_NONE), "Added by you is still there");
+    assert!(exact(&out, "Added by you 0") && exact(&out, t("apps_shelf.added_none")), "Added by you is still there");
 }
 
 /// THE STORES ARE READ WHEN THE PAGE OPENS AND ON REFRESH, NEVER EVERY FRAME: thirty frames of the
@@ -281,7 +281,7 @@ fn the_stores_are_read_on_open_and_refresh_never_every_frame() {
 
     std::fs::remove_file(fx.steam.root.join("steamapps").join("appmanifest_1000010.acf")).unwrap();
     assert!(exact(&settled(&ctx, &theme, &mut state), "Orbital Farmstead"), "until it reads again it shows what it read");
-    click(&ctx, &theme, &mut state, REFRESH);
+    click(&ctx, &theme, &mut state, t("common.refresh"));
     assert_eq!(state.tools.apps.games.reads_started, 3, "Refresh reads again");
     read_in(&ctx, &theme, &mut state);
     assert!(!exact(&settled(&ctx, &theme, &mut state), "Orbital Farmstead"), "and shows what changed");
@@ -305,7 +305,7 @@ fn why_opens_the_finding_in_the_library() {
     // The Whys are in "How this page works" (2026-10-20).
     state.prefs.settings.apps_how_open = true;
     read_in(&ctx, &theme, &mut state);
-    click(&ctx, &theme, &mut state, WHY);
+    click(&ctx, &theme, &mut state, t("apps_shelf.why"));
     assert_eq!(state.shell.active_page, GuiPage::Library, "Why opens the Library: {:?}", state.tools.apps.status);
     assert!(state.tools.library.iter().flat_map(|s| s.categories.iter()).flat_map(|c| c.entries.iter()).any(|e| e.slug == g::FINDING_SLUG && e.body.contains("Researched 13 October 2026")), "the document is the finding itself");
 }

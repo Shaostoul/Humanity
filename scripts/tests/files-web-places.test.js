@@ -163,13 +163,6 @@ test("4. files dragged over Shared files go to Shared Files, not Add to Files; o
 // ── 5. How this page works ───────────────────────────────────────────────
 
 const readText = (p) => fs.readFileSync(p, "utf8").replace(/\r\n/g, "\n");
-/** A `pub const NAME: &str = "...";` string out of one of the desktop's files. */
-function rustConst(name, ...file) {
-  const src = readText(path.join(ROOT, "src", "gui", ...file));
-  const m = src.match(new RegExp("pub const " + name + ': &str = "((?:[^"\\\\]|\\\\.)*)";'));
-  assert.ok(m, file.join("/") + " has " + name);
-  return m[1].replace(/\\"/g, '"').replace(/\\\\/g, "\\");
-}
 /** The words a person sees: every text not inside a hidden element. */
 function visibleText(n) {
   if (n.nodeType === 3) return n.textContent;
@@ -207,8 +200,8 @@ const PAGE_LINE = desktopWord("files.how.page_line");
 // unless "0" is kept (how-it-works.js), "closed by default" failed (actual 'true'). Since
 // 2026-10-20 the folder and its part in the fold are an admin's (BUG-206): 6 holds them.
 test("5a. How this page works: a toggle beside the heading, closed by default; Shared files' line and the folder's caution stay where they are acted on; opened, the page's line and each place's", async () => {
-  assert.equal(HOW.LABEL, rustConst("LABEL", "widgets", "how_it_works.rs"), "the desktop's LABEL");
-  assert.equal(HOW.TIP, rustConst("TIP", "widgets", "how_it_works.rs"), "the desktop's TIP");
+  assert.equal(HOW.LABEL, desktopWord("how_it_works.label"), "the desktop's label");
+  assert.equal(HOW.TIP, desktopWord("how_it_works.label_hint"), "the desktop's hover words");
   assert.equal(media.FILES_WORDS.pageLine, PAGE_LINE, "the desktop's PAGE_LINE, word for word");
   const storage = fakeStorage();
   const { doc } = await openPage({ view: "panes", storage, routes: routes() });

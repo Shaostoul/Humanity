@@ -738,14 +738,14 @@ fn draw_tower(ui: &mut egui::Ui, theme: &Theme, tower: &TowerConfig, compat: Opt
         ui.add_space(theme.spacing_xs);
         if !tower.covers.is_empty() {
             ui.label(
-                RichText::new(tf("home.tower_covers", &[("list", &tower.covers.join(", "))]))
+                RichText::new(tf("home.tower_covers", &[("list", &tower.covers.join(t("common.list_separator")))]))
                     .size(theme.font_size_small)
                     .color(theme.success()),
             );
         }
         if !tower.gaps.is_empty() {
             ui.label(
-                RichText::new(tf("home.tower_gaps", &[("list", &tower.gaps.join(", "))]))
+                RichText::new(tf("home.tower_gaps", &[("list", &tower.gaps.join(t("common.list_separator")))]))
                     .size(theme.font_size_small)
                     .color(theme.warning()),
             );
@@ -775,14 +775,14 @@ fn draw_tower(ui: &mut egui::Ui, theme: &Theme, tower: &TowerConfig, compat: Opt
             .collect();
             if c.conflicts.is_empty() {
                 ui.label(
-                    RichText::new(format!("✓ {}", tf("home.tower_share", &[("n", &c.species), ("list", &shared.join(", "))])))
+                    RichText::new(format!("✓ {}", tf("home.tower_share", &[("n", &c.species), ("list", &shared.join(t("common.list_separator")))])))
                         .size(theme.font_size_small)
                         .color(theme.success()),
                 );
             } else {
                 if !shared.is_empty() {
                     ui.label(
-                        RichText::new(tf("home.tower_shared_where", &[("list", &shared.join(", "))]))
+                        RichText::new(tf("home.tower_shared_where", &[("list", &shared.join(t("common.list_separator")))]))
                             .size(theme.font_size_small)
                             .color(theme.text_secondary()),
                     );

@@ -2057,7 +2057,7 @@ fn draw_commons_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) 
                             .iter()
                             .map(|u| server_display_name(u))
                             .collect::<Vec<_>>()
-                            .join(", "))],
+                            .join(t("common.list_separator")))],
                     ));
                 }
                 // Right edge: unread dot, else the carrier count.

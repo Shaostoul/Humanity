@@ -127,7 +127,7 @@ fn a_broken_file_is_refused_in_words_never_read_outside_the_file() {
     let mut draco = json.clone();
     draco["extensionsUsed"] = serde_json::json!(["KHR_draco_mesh_compression"]);
     draco["extensionsRequired"] = serde_json::json!(["KHR_draco_mesh_compression"]);
-    assert_eq!(refused(&glb_from(&draco, &bin)), load::DRACO_WORDS);
+    assert_eq!(refused(&glb_from(&draco, &bin)), load::draco_words());
     let mut looped = json.clone();
     looped["nodes"][1]["children"] = serde_json::json!([0]);
     refused(&glb_from(&looped, &bin));
@@ -164,12 +164,12 @@ fn each_texture_is_read_as_its_file_says_and_the_limits_hold() {
     let mut repeat = json.clone();
     let nodes: Vec<serde_json::Value> = (0..21).map(|i| if i < 20 { serde_json::json!({ "children": [i + 1, i + 1] }) } else { serde_json::json!({ "mesh": 0 }) }).collect();
     repeat["nodes"] = serde_json::Value::Array(nodes);
-    assert_eq!(load::load("x.glb", &glb_from(&repeat, &bin)).expect_err("repeats"), load::NODES_REPEAT_WORDS, "nodes that repeat each other");
+    assert_eq!(load::load("x.glb", &glb_from(&repeat, &bin)).expect_err("repeats"), load::nodes_repeat_words(), "nodes that repeat each other");
 
     let mut draco = json.clone();
     draco["extensionsUsed"] = serde_json::json!(["KHR_draco_mesh_compression"]);
     draco["accessors"][0].as_object_mut().unwrap().remove("bufferView");
-    assert_eq!(load::load("x.glb", &glb_from(&draco, &bin)).expect_err("draco"), load::DRACO_WORDS, "positions only in the compressed copy");
+    assert_eq!(load::load("x.glb", &glb_from(&draco, &bin)).expect_err("draco"), load::draco_words(), "positions only in the compressed copy");
     assert_eq!(fetch_failed("timed out"), "This model could not be fetched: timed out.");
 }
 

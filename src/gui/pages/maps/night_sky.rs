@@ -6,6 +6,8 @@
 use egui::{Align2, Color32, Pos2, RichText, CornerRadius, Stroke, Vec2};
 use std::sync::OnceLock;
 
+use humanity_core::i18n::{t, tf};
+
 use crate::gui::theme::Theme;
 use crate::gui::GuiState;
 
@@ -201,9 +203,9 @@ pub(super) fn draw_night_sky_view(ui: &mut egui::Ui, theme: &Theme, state: &mut 
         response.on_hover_ui_at_pointer(|ui| {
             ui.set_max_width(280.0);
             ui.label(RichText::new(&s.name).size(theme.font_size_body).color(theme.text_primary()).strong());
-            ui.label(RichText::new(format!("RA {:.3}h  ·  Dec {:+.2}°", s.ra_hours, s.dec_deg))
+            ui.label(RichText::new(tf("maps.night.coordinates", &[("ra", &format!("{:.3}", s.ra_hours)), ("dec", &format!("{:+.2}", s.dec_deg))]))
                 .size(theme.font_size_small).color(theme.text_secondary()).monospace());
-            ui.label(RichText::new(format!("Magnitude {:.2}  ·  Spectral {}", s.magnitude, s.spectral))
+            ui.label(RichText::new(tf("maps.night.magnitude", &[("n", &format!("{:.2}", s.magnitude)), ("type", &s.spectral)]))
                 .size(theme.font_size_small).color(theme.text_muted()));
         });
     } else if let Some(c) = hovered_constellation {
@@ -218,14 +220,14 @@ pub(super) fn draw_night_sky_view(ui: &mut egui::Ui, theme: &Theme, state: &mut 
             }
             if !c.key_stars.is_empty() {
                 ui.add_space(6.0);
-                ui.label(RichText::new("Key stars:").size(theme.font_size_small).color(theme.text_primary()).strong());
+                ui.label(RichText::new(t("maps.night.key_stars")).size(theme.font_size_small).color(theme.text_primary()).strong());
                 for ks in &c.key_stars {
                     ui.label(RichText::new(format!("  • {}", ks)).size(theme.font_size_small).color(theme.text_muted()));
                 }
             }
             if !c.objects.is_empty() {
                 ui.add_space(6.0);
-                ui.label(RichText::new("Notable objects:").size(theme.font_size_small).color(theme.text_primary()).strong());
+                ui.label(RichText::new(t("maps.night.objects")).size(theme.font_size_small).color(theme.text_primary()).strong());
                 for o in &c.objects {
                     ui.label(RichText::new(format!("  • {}", o)).size(theme.font_size_small).color(theme.text_muted()));
                 }
@@ -237,7 +239,7 @@ pub(super) fn draw_night_sky_view(ui: &mut egui::Ui, theme: &Theme, state: &mut 
     paint.text(
         Pos2::new(rect.left() + 8.0, rect.bottom() - 8.0),
         Align2::LEFT_BOTTOM,
-        format!("Equirectangular celestial sphere · {} bright stars · {} constellations", stars.len(), cons.len()),
+        tf("maps.night.footer", &[("stars", &stars.len()), ("constellations", &cons.len())]),
         egui::FontId::proportional(10.0),
         theme.text_muted(),
     );

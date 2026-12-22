@@ -18,6 +18,7 @@ use crate::gui::theme::Theme;
 use crate::gui::widgets;
 use crate::gui::widgets::file_picker_memory as memory;
 use egui::RichText;
+use humanity_core::i18n::{t, tf, tn};
 use crate::gui::widgets::window_fit::Fitted as _; // every window fits a phone (2026-11-23)
 
 /// One entry in a directory listing.
@@ -127,13 +128,13 @@ pub fn quick_roots() -> Vec<(String, PathBuf)> {
         .map(PathBuf::from);
     if let Some(h) = home {
         for (label, sub) in [
-            ("Home", ""),
-            ("Downloads", "Downloads"),
-            ("Documents", "Documents"),
-            ("Desktop", "Desktop"),
+            (t("file_picker.place_home"), ""),
+            (t("file_picker.place_downloads"), "Downloads"),
+            (t("file_picker.place_documents"), "Documents"),
+            (t("file_picker.place_desktop"), "Desktop"),
             // Where a person's own films live; the in-world video screens'
             // Open picker starts here (2026-09-18).
-            ("Videos", "Videos"),
+            (t("settings.videos"), "Videos"),
         ] {
             let p = if sub.is_empty() { h.clone() } else { h.join(sub) };
             if p.is_dir() {
@@ -143,12 +144,12 @@ pub fn quick_roots() -> Vec<(String, PathBuf)> {
     }
     if let Some(data) = humanity_core::storage::writable_data_dir() {
         if data.is_dir() {
-            roots.push(("Game data".to_string(), data));
+            roots.push((t("file_picker.place_game_data").to_string(), data));
         }
     }
     let exe = humanity_core::storage::exe_dir();
     if exe.is_dir() {
-        roots.push(("App folder".to_string(), exe));
+        roots.push((t("file_picker.place_app").to_string(), exe));
     }
     // Every drive on the machine, so a picker can reach one without anyone
     // typing a drive letter, which this picker has nowhere to do
@@ -242,7 +243,7 @@ impl FilePickerState {
             allowed_exts: allowed_exts.iter().map(|s| s.to_string()).collect(),
             max_size,
             dir_mode: false,
-            pick_verb: "Attach".to_string(),
+            pick_verb: t("file_picker.attach").to_string(),
             extra_roots: Vec::new(),
             folder_markers: Vec::new(),
             folder_pick_label: String::new(),
@@ -354,7 +355,7 @@ pub fn file_picker_modal(
         if state.dir_mode {
             // A folder picker chooses folders, which are not dropped files.
         } else if fits.is_empty() {
-            crate::gui::drop_files::say(ctx, DROPPED_NONE_FIT);
+            crate::gui::drop_files::say(ctx, t("file_picker.none_fit"));
         } else {
             return FilePickerResult::Picked(if state.multiple { fits } else { fits.into_iter().take(1).collect() });
         }
@@ -385,7 +386,7 @@ pub fn file_picker_modal(
         )
         .show_fitted(ctx, |ui| {
             // Places: the person's own folders, the app's, every drive (the DMs' red).
-            section(ui, theme, Tint::Red, "Places", |ui| {
+            section(ui, theme, Tint::Red, t("files.places.label"), |ui| {
                 ui.horizontal_wrapped(|ui| {
                     let extra: Vec<(String, PathBuf)> =
                         state.extra_roots.iter().filter(|(_, p)| p.is_dir()).cloned().collect();
@@ -403,7 +404,7 @@ pub fn file_picker_modal(
             let favorites = memory::favorite_labels(&memory::with(|m| m.favorites.clone()));
             if !favorites.is_empty() {
                 ui.add_space(theme.spacing_xs);
-                section(ui, theme, Tint::Green, "Favorites", |ui| {
+                section(ui, theme, Tint::Green, t("file_picker.favorites"), |ui| {
                     ui.horizontal_wrapped(|ui| {
                         for (label, path) in favorites {
                             let tip = path.display().to_string();
@@ -418,10 +419,10 @@ pub fn file_picker_modal(
             ui.add_space(theme.spacing_xs);
 
             // The open folder and what is in it (the servers' blue).
-            section(ui, theme, Tint::Blue, "This folder", |ui| {
+            section(ui, theme, Tint::Blue, t("file_picker.this_folder"), |ui| {
             // Current path + up.
             ui.horizontal(|ui| {
-                if widgets::Button::secondary("Up").show(ui, theme) {
+                if widgets::Button::secondary(t("files.your_folders.up")).show(ui, theme) {
                     if let Some(parent) = state.current_dir.parent() {
                         state.current_dir = parent.to_path_buf();
                         state.selected = None;
@@ -434,15 +435,15 @@ pub fn file_picker_modal(
                 );
                 let dir = state.current_dir.clone();
                 if memory::with(|m| m.is_favorite(&dir)) {
-                    if widgets::Button::secondary(REMOVE_FAVORITE)
-                        .tooltip("Take this folder out of the Favorites row.")
+                    if widgets::Button::secondary(t("files.add.remove_favorite"))
+                        .tooltip(t("file_picker.unfavorite_hint"))
                         .show(ui, theme)
                     {
                         memory::with(|m| m.remove_favorite(&dir));
                     }
                 } else if dir.is_dir()
-                    && widgets::Button::secondary(ADD_FAVORITE)
-                        .tooltip("Keep this folder in the Favorites row of every file picker on this computer.")
+                    && widgets::Button::secondary(t("files.add.add_favorite"))
+                        .tooltip(t("file_picker.favorite_hint"))
                         .show(ui, theme)
                 {
                     memory::with(|m| m.add_favorite(&dir));
@@ -457,7 +458,7 @@ pub fn file_picker_modal(
                     .filter(|e| !e.is_dir && !(state.max_size > 0 && e.size > state.max_size))
                     .cloned()
                     .collect();
-                if !fitting.is_empty() && widgets::Button::secondary(CHOOSE_ALL_HERE).tooltip("Tick every file in this folder.").show(ui, theme) {
+                if !fitting.is_empty() && widgets::Button::secondary(t("file_picker.choose_all")).tooltip(t("file_picker.choose_all_hint")).show(ui, theme) {
                     for e in fitting {
                         if !state.is_chosen(&e) {
                             state.chosen.push(e);
@@ -489,13 +490,13 @@ pub fn file_picker_modal(
                 .show(ui, |ui| {
                     if !state.current_dir.is_dir() {
                         ui.label(
-                            RichText::new("This folder is not there right now: its drive may be unplugged, or the folder moved or deleted.")
+                            RichText::new(t("files.your_folders.missing"))
                                 .size(theme.font_size_small)
                                 .color(theme.text_muted()),
                         );
                     } else if entries.is_empty() {
                         ui.label(
-                            RichText::new("Nothing here (or nothing matching the allowed types).")
+                            RichText::new(t("file_picker.empty"))
                                 .size(theme.font_size_small)
                                 .color(theme.text_muted()),
                         );
@@ -530,7 +531,7 @@ pub fn file_picker_modal(
             ui.add_space(theme.spacing_xs);
             if state.max_size > 0 {
                 ui.label(
-                    RichText::new(format!("Max file size: {}", human_size(state.max_size)))
+                    RichText::new(tf("file_picker.max_size", &[("size", &human_size(state.max_size))]))
                         .size(theme.font_size_small)
                         .color(theme.text_muted()),
                 );
@@ -542,7 +543,7 @@ pub fn file_picker_modal(
                             .size(theme.font_size_small)
                             .color(theme.text_secondary()),
                     );
-                    if widgets::Button::secondary(CLEAR_CHOSEN).tooltip("Untick every file.").show(ui, theme) {
+                    if widgets::Button::secondary(t("files.your_folders.clear")).tooltip(t("file_picker.clear_hint")).show(ui, theme) {
                         state.chosen.clear();
                     }
                 });
@@ -562,13 +563,11 @@ pub fn file_picker_modal(
                 // Folder mode confirms the directory currently open; file
                 // mode confirms the selected entry.
                 let (pick_label, can_pick) = if state.dir_mode {
-                    let name = state
-                        .current_dir
-                        .file_name()
-                        .and_then(|n| n.to_str())
-                        .unwrap_or("this folder")
-                        .to_string();
-                    (format!("Use folder: {name}"), true)
+                    let words = match state.current_dir.file_name().and_then(|n| n.to_str()) {
+                        Some(name) => tf("file_picker.use_folder", &[("name", &name)]),
+                        None => t("file_picker.use_this_folder").to_string(),
+                    };
+                    (words, true)
                 } else if state.multiple {
                     (pick_words(&state.pick_verb, &state.chosen), !state.chosen.is_empty())
                 } else {
@@ -576,7 +575,7 @@ pub fn file_picker_modal(
                         state
                             .selected
                             .as_ref()
-                            .map(|s| format!("{} {}", state.pick_verb, s.name))
+                            .map(|s| tf("file_picker.pick_one", &[("verb", &state.pick_verb), ("name", &s.name)]))
                             .unwrap_or_else(|| state.pick_verb.clone()),
                         state.selected.is_some(),
                     )
@@ -591,7 +590,7 @@ pub fn file_picker_modal(
                         result = FilePickerResult::Picked(vec![sel.path.clone()]);
                     }
                 }
-                if widgets::Button::secondary("Cancel").show(ui, theme) {
+                if widgets::Button::secondary(t("common.cancel")).show(ui, theme) {
                     result = FilePickerResult::Cancelled;
                 }
             });
@@ -611,9 +610,6 @@ pub fn file_picker_modal(
     result
 }
 
-/// Said when files dropped on an open picker are all of kinds or sizes it does not take.
-pub const DROPPED_NONE_FIT: &str = "None of those files can be chosen here: this asks for other kinds of file, or smaller ones.";
-
 /// The picker window's id (its shade is `with("shade")`, gui/layers.rs).
 pub const PICKER_ID: &str = "file_picker_modal";
 /// How dark the screen behind the picker goes: the dialogs' own dimming (widgets/dialog.rs).
@@ -623,35 +619,28 @@ fn section<R>(ui: &mut egui::Ui, theme: &Theme, tint: Tint, title: &str, add: im
     super::tint_section::show(ui, theme, tint, title, add)
 }
 
-/// The button that ticks every file in the open folder (a `multiple` picker).
-pub const CHOOSE_ALL_HERE: &str = "Choose all here";
-/// The button that unticks every file.
-pub const CLEAR_CHOSEN: &str = "Clear";
-
 /// The line saying what is ticked: how many, their size, and the first few names.
 pub fn chosen_line(chosen: &[FsEntry]) -> String {
     const NAMED: usize = 3;
     let total: u64 = chosen.iter().map(|c| c.size).sum();
     let names: Vec<&str> = chosen.iter().take(NAMED).map(|c| c.name.as_str()).collect();
     let more = chosen.len().saturating_sub(NAMED);
-    let count = if chosen.len() == 1 { "1 file".to_string() } else { format!("{} files", chosen.len()) };
-    let tail = if more > 0 { format!(", and {more} more") } else { String::new() };
-    format!("Chosen: {count}, {}: {}{tail}", human_size(total), names.join(", "))
+    let (size, names) = (human_size(total), names.join(t("common.list_separator")));
+    if more > 0 {
+        tf("file_picker.chosen_more", &[("n", &chosen.len()), ("size", &size), ("names", &names), ("more", &more)])
+    } else {
+        tn("file_picker.chosen", chosen.len() as i64, &[("size", &size), ("names", &names)])
+    }
 }
 
 /// The confirm button of a `multiple` picker: the verb, then the one file's name or the count.
 pub fn pick_words(verb: &str, chosen: &[FsEntry]) -> String {
     match chosen {
         [] => verb.to_string(),
-        [one] => format!("{verb} {}", one.name),
-        many => format!("{verb} {} files", many.len()),
+        [one] => tf("file_picker.pick_one", &[("verb", &verb), ("name", &one.name)]),
+        many => tf("file_picker.pick_many", &[("verb", &verb), ("n", &many.len())]),
     }
 }
-
-/// The button beside the path that keeps the open folder in the Favorites row.
-pub const ADD_FAVORITE: &str = "Add to favorites";
-/// The same button while the open folder is a favorite.
-pub const REMOVE_FAVORITE: &str = "Remove from favorites";
 
 #[cfg(test)]
 mod tests {
@@ -714,10 +703,10 @@ mod tests {
         let mut picker = FilePickerState::new(&[], 0).with_pick_verb("Add");
         assert!(!same(&picker.current_dir, &models), "a first picker does not start in the test folder");
         picker.current_dir = models.clone();
-        click_text(&ctx, &theme, &mut picker, ADD_FAVORITE);
+        click_text(&ctx, &theme, &mut picker, t("files.add.add_favorite"));
         assert!(memory::with(|m| m.is_favorite(&models)), "Add to favorites keeps the folder");
         let (out, _) = picker_frame(&ctx, &theme, &mut picker, vec![]);
-        assert!(text_at(&out, REMOVE_FAVORITE).is_some(), "the button now offers to remove it");
+        assert!(text_at(&out, t("files.add.remove_favorite")).is_some(), "the button now offers to remove it");
 
         picker.current_dir = root.to_path_buf();
         click_text(&ctx, &theme, &mut picker, "models_fav_test");
@@ -731,7 +720,7 @@ mod tests {
         assert!(same(&next.current_dir, &models), "a new picker opens in the folder the file was picked from: {:?}", next.current_dir);
 
         let mut picker = next;
-        click_text(&ctx, &theme, &mut picker, REMOVE_FAVORITE);
+        click_text(&ctx, &theme, &mut picker, t("files.add.remove_favorite"));
         assert!(!memory::with(|m| m.is_favorite(&models)), "Remove from favorites takes it out");
         let (out, _) = picker_frame(&ctx, &theme, &mut picker, vec![]);
         assert!(text_at(&out, "Favorites").is_none(), "and with none left there is no Favorites row");
@@ -745,7 +734,7 @@ mod tests {
             text_at(&out, "This folder is not there right now: its drive may be unplugged, or the folder moved or deleted.").is_some(),
             "a missing folder says so"
         );
-        click_text(&ctx, &theme, &mut picker, REMOVE_FAVORITE);
+        click_text(&ctx, &theme, &mut picker, t("files.add.remove_favorite"));
         assert!(!memory::with(|m| m.is_favorite(&gone)), "and can be taken out the same way");
     }
 
@@ -887,7 +876,7 @@ mod tests {
 
         let mut picker = FilePickerState::new(&[], 10).with_pick_verb("Add").multiple();
         picker.current_dir = parts.clone();
-        click_text(&ctx, &theme, &mut picker, CHOOSE_ALL_HERE);
+        click_text(&ctx, &theme, &mut picker, t("file_picker.choose_all"));
         assert_eq!(names(&picker), ["one.stl", "two.stl"], "Choose all here ticks every file that fits");
         click_text(&ctx, &theme, &mut picker, "one.stl  (3 B)");
         assert_eq!(names(&picker), ["two.stl"], "a click unticks a ticked file");
@@ -902,17 +891,17 @@ mod tests {
 
         let mut picker = FilePickerState::new(&[], 10).with_pick_verb("Add").multiple();
         picker.current_dir = parts.clone();
-        click_text(&ctx, &theme, &mut picker, CHOOSE_ALL_HERE);
-        click_text(&ctx, &theme, &mut picker, CLEAR_CHOSEN);
+        click_text(&ctx, &theme, &mut picker, t("file_picker.choose_all"));
+        click_text(&ctx, &theme, &mut picker, t("files.your_folders.clear"));
         assert!(picker.chosen.is_empty(), "Clear unticks everything");
         let (out, _) = picker_frame(&ctx, &theme, &mut picker, vec![]);
-        assert!(text_at(&out, "Add").is_some() && text_at(&out, CLEAR_CHOSEN).is_none(), "nothing to pick and nothing to clear");
+        assert!(text_at(&out, "Add").is_some() && text_at(&out, t("files.your_folders.clear")).is_none(), "nothing to pick and nothing to clear");
 
         // A one-file picker is unchanged: no ticks, a click selects, and it picks exactly one.
         let mut single = FilePickerState::new(&[], 10).with_pick_verb("Add");
         single.current_dir = parts.clone();
         let (out, _) = picker_frame(&ctx, &theme, &mut single, vec![]);
-        assert!(text_at(&out, CHOOSE_ALL_HERE).is_none(), "a one-file picker has no Choose all here");
+        assert!(text_at(&out, t("file_picker.choose_all")).is_none(), "a one-file picker has no Choose all here");
         click_text(&ctx, &theme, &mut single, "one.stl  (3 B)");
         assert_eq!(click_text(&ctx, &theme, &mut single, "Add one.stl"), FilePickerResult::Picked(vec![parts.join("one.stl")]));
     }
