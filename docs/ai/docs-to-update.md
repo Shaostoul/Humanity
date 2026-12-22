@@ -31,8 +31,14 @@ make sure you inform the duet to update docs as you develop them."
 
 "The Commons and the streets breathe the ring's air" (fleet design lane). The Commons, the streets and the
 neighbours' plots had a fixed good air; they now have the ring's own temperature, humidity and oxygen, worked
-out from its plants, people, animals and machines, and the same for everyone on a server. Your home keeps its
-own air. No page shows it yet: a card on Colony comes next. Out of date:
+out from its plants, people, animals and machines, and the same for everyone on a server. "The homestead's
+open garden breathes the ring's air" (the same day): your house and greenhouses keep their own air, and your
+garden, grass and coop breathe the ring's. No page shows it yet: a card on Colony comes next. Out of date:
+- docs/user/skills/heating_a_home_safely.md, about lines 657, 689, 746 and 766 to 779: calls the home's air
+  sealed and gives a whole home's cubic metres and its 3,100 kg of oxygen. In the homestead a stove in a
+  greenhouse or outdoors burns the ring's oxygen, and only one in the house burns the house's;
+- docs/user/skills/cold_storage_without_a_fridge.md, about lines 429, 440 and 577: check whether food left
+  in the open garden still counts as in the home's air;
 - docs/user/creating/ship-and-home.md: does not name `data/ship/air.ron`, which a modder can now edit to
   change what the ring's air does (its comments explain every number, the card's `lines` included);
 - docs/STATUS.md: the ship's own air is not listed.

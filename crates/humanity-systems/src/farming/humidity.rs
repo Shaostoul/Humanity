@@ -799,6 +799,16 @@ impl AirMap {
             .map_or(self.ring.map_or(self.home_vapour, |r| r.vapour_g_m3), |a| a.vapour_g_m3)
     }
 
+    /// The air changes an hour `room` leaks by itself (`HumidityData::leak_air_changes_per_hour`).
+    /// In a home open to the ring a room meets that air on every side and overhead, so its whole box
+    /// leaks, not only the storey it shares with the home's own air.
+    fn leak_per_hour(&self, d: &HumidityData, room: &GrowRoom) -> f64 {
+        match (&self.ring, room.air_changes_per_hour) {
+            (Some(_), None) => d.base_air_changes_per_hour.max(0.0),
+            _ => d.leak_air_changes_per_hour(room),
+        }
+    }
+
     /// Is room `i` a room of the home (not a tent inside one)?
     pub fn is_root(&self, i: usize) -> bool {
         self.parent.get(i).map_or(false, |p| p.is_none())
@@ -1296,7 +1306,7 @@ pub fn step_rooms(
             let t_room = room_temp_at(d, st.warmed_k);
             let sat = d.vapour_at(1.0, t_room);
             let hum_set = d.humidifier_setpoint_rh.clamp(0.0, 1.0) * sat;
-            let base = d.leak_air_changes_per_hour(room);
+            let base = map.leak_per_hour(d, room);
             // Its carbon dioxide's sources at the slice's start (with the
             // life-support data): what its tents vented into it, its fungi's
             // breath, less its crops' uptake at their light and its CO2.
@@ -1666,7 +1676,7 @@ pub fn ventilate(world: &mut hecs::World, data: &DataStore, d: &HumidityData, ar
     let fan_max = |co2: bool| -> f64 {
         fans.iter().filter(|f| Some(f.room) == ri && f.powered && f.on_co2() == co2).map(|f| f.airflow).sum::<f64>() / volume
     };
-    let n = d.leak_air_changes_per_hour(&room)
+    let n = map.leak_per_hour(d, &room)
         + st.fan_speed * fan_max(false)
         + st.co2_fan * fan_max(true);
     let target = before.min(d.notice_above_rh * d.vapour_at(1.0, t_room));

@@ -818,10 +818,10 @@ have since section 7 (`life_support::pull_share`, `a_pull_machine_lands_its_air_
 
 ## 12. The whole ship's air (the plan, 2026-12-21)
 
-**Status: rungs a and b are built (2026-12-22): each ring's air runs on the game clock with its
-animals counted, and is saved, and a home's own animals breathe the home's air. Nothing reads the
-ring's air yet, so the ship's places still have ordinary air.** The rungs are at the end of this
-section; each says when it is built.
+**Status: rungs a, b and c are built (2026-12-22), and d's data: each ring's air runs on the game clock
+with its animals counted, and is saved. The ship's shared places breathe it, and so do the open garden
+and grass of a home that stands under the ring's roof; its house airs into it. Rung e, the failures
+that move it, is to come.** The rungs are at the end of this section; each says when it is built.
 
 The operator, 2026-12-21, asked "Is the game setup to use the plants to scrub carbon dioxide?" His
 home's plants do; the ship's did nothing. Offered a lane for the ship's air: "Yes, give it to a
@@ -1055,18 +1055,29 @@ player lives on, every word a key in `data/i18n/en.json` (`ship_air::words` in t
   the clock. The relay will hold each failure's start, what it took and when it was mended, and send
   them when a player joins and when one changes.
 
-### 12.9 What the code has to face at rung c
+### 12.9 A home that stands open under the ring's roof
 
-**The home counts its open garden as sealed air.** `own_home_air_m3` measures the whole 34 x 55 m
+**The home counted its open garden as sealed air.** `own_home_air_m3` measured the whole 34 x 55 m
 plot, 7,640 m3, though 1,429 of its 1,870 m2 is garden and grass that has stood open under the ring's
-roof since 2026-12-19 (BUG-566). So:
+roof since 2026-12-19 (BUG-566). Since 2026-12-22 (rung c2) a home whose design says `open_roof`
+has air of its own only under its own lids, the slabs in its design's `floors`:
 
-- the garden and grass should breathe the ring's air, and the house, the greenhouses and the pod keep
-  their own;
-- the living rooms are then only about 150 m3, where one person's breath adds about 2,800 ppm a day
-  with nothing open. **The house is where air becomes something a player acts on**, in hours, and "Air
-  the house" (minimum-home.md 6.1) starts to mean something;
-- the house airs into the ring at the 47 m3 an hour minimum-home.md 6.1 already sets.
+- **Its own air is its house and its four greenhouses**, 1,915 m3 with the rooms in them
+  (`ship_space::home_air_volume_m3`). A person in the garden, on the grass or in the coop breathes the
+  ring's air, and so does a crop planted there.
+- **The greenhouses leak into the ring**, not into the house: the ring's air is on every side of them
+  and over their glass, so each leaks half its whole box an hour (`AirMap::leak_per_hour`), where a
+  tall room inside a sealed home leaks only its lowest storey's (section 9).
+- **The house airs into the ring at 47 m3 an hour**, all the time (`airing_m3_h` in
+  data/life_support.ron, the figure minimum-home.md 6.1 sets). One person's breath then holds it a few
+  hundred ppm of carbon dioxide above the ring's. With the airing stopped it would climb by the hour,
+  which is where air becomes something a player acts on: a rung e matter, when an air handler fails.
+- **Nothing of it leaks overboard by itself.** The ring's hull does that, for the whole ring.
+- **The water it airs away is counted** (`AirWaterLedger::aired_l`) and the ship's main makes it up. The
+  ring counts its gardens by area already (12.4), so a home hands the ring nothing: it would be counted
+  twice.
+- **A home's animals breathe the ring's air**, since they live in its open rooms, and the ring counts
+  them by the head. In a sealed home they still breathe the home's.
 
 ### 12.10 The rungs
 
@@ -1075,7 +1086,7 @@ roof since 2026-12-19 (BUG-566). So:
 | a, **built 2026-12-22** | The ring's air as a balance: `crates/humanity-systems/src/ship_air.rs`, `data/ship/air.ron`, reusing `life_support::relax` | carbon adds up; steady for a year with nothing wrong; the table in 12.1 comes out of the code (`ship_air_tests.rs`), and a second program written apart from it gives the same numbers |
 | b, **built 2026-12-22** | Animals breathe: the home's own hens into the home's air, then the ring's herds by count | carbon out stays under carbon eaten (24% for the goat to 71% for the hen); three hens add 336 g a day to a home's air; losing all of the ring's hens takes about 18 ppm off its average |
 | c1, **built 2026-12-22** | The ship's shared places (the Commons, the streets, the other plots) breathe the ring's temperature, humidity and oxygen (`engine/survival_env.rs`); every game on one clock works out the same air | a person in the Commons breathes the ring's figure, and foul air on the ring is not the home's (`a_person_in_the_commons_breathes_the_rings_air`); two players agree |
-| c2 | The player's own open garden and grass read the ring's air; the house airs into it (12.9) | the home's sealed air is its house and greenhouses, not its garden |
+| c2, **built 2026-12-22** | The player's own open garden and grass read the ring's air; the house airs into it (12.9) | the home's own air is its house and greenhouses, not its garden (`each_home_breathes_its_own_air`); the house settles above the ring by one person's breath, and the water adds up (`a_home_open_to_the_ring_airs_into_it`, `the_cell_home_holds_every_air_and_returns_its_water`) |
 | d, **its data built 2026-12-22** | The figures on Colony: `ShipAirStatus` is published; the card is the Colony page's lane's | the reading's own tests; the card with the lane that owns the page |
 | e | Failures that move it: lamps, condensers, a crop, a herd, and a hole in the hull, which needs the air's own pressure kept as a stock | each runs to the times in 12.1 |
 
