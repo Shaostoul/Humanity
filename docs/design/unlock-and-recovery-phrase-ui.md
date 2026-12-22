@@ -206,8 +206,8 @@ Tests: `src/gui/widgets/passphrase_modal_tests.rs`, `phrase_cover_tests.rs`,
   no-backwards-compatibility rule it may be a candidate for removal (a question for the operator,
   not decided here).
 - **The website keeps a plain copy of the key in the browser** by default (`humanity_key_backup` in
-  localStorage) until a passphrase wraps it; [cryptography.md](../reference/cryptography.md) records
-  this.
+  localStorage). Setting a passphrase in Chat takes that copy away (2026-12-22, BUG-621): "In a
+  browser" in [client_side_identity_keys.md](client_side_identity_keys.md).
 
 ## 7. What is next
 

@@ -248,7 +248,7 @@ async function settle() {
 
 // ── Chat, in this browser: saves the seed and keeps a pass ──────────────
 
-// Chat's own code (crypto.js saveSeedBackup + getDmStoreKey, chat-dm-store.js) writes the seed
+// Chat's own code (key-store.js store + crypto.js getDmStoreKey, chat-dm-store.js) writes the seed
 // backup and, when given, the passes into the shared localStorage and IndexedDB.
 async function chatKeeps({ storage, idb, me, passes }) {
   const ctx = {
@@ -281,9 +281,10 @@ async function chatKeeps({ storage, idb, me, passes }) {
   const run = (rel) => vm.runInContext(fs.readFileSync(path.join(WEB, rel), "utf8"), ctx, { filename: rel });
   run("shared/friend-pass.js");
   run("shared/strict-json.js");
+  run("shared/key-store.js");
   run("chat/crypto.js");
   run("chat/chat-dm-store.js");
-  vm.runInContext("(s) => { saveSeedBackup(s); mySeed32 = s; }", ctx)(me.seed);
+  vm.runInContext("(s) => { HosKey.store(s); mySeed32 = s; }", ctx)(me.seed);
   if (passes) {
     const store = vm.runInContext("hosDmStore", ctx);
     assert.ok(await store.init(me.key, HOST), "Chat's store loads");
@@ -372,6 +373,7 @@ async function loadMarketPage({ storage, idb, members }) {
   run("shared/i18n-en.js");
   run("shared/i18n.js");
   run("chat/pq.js", (s) => s.replace(/\bimport\(/g, "__testImport("));
+  run("shared/key-store.js");
   run("shared/pq-relay-auth.js");
   run("shared/relay-session.js");
   run("shared/reach.js");

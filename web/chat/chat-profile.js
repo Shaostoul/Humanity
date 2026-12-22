@@ -1082,7 +1082,7 @@ async function openSeedPhraseModal() {
     return;
   }
   if (!mnemonic) {
-    addSystemMessage(i18n.t('identity.phrase.unavailable'));
+    addSystemMessage(i18n.t('identity.unlock.needed'));
     return;
   }
 
@@ -1654,27 +1654,29 @@ async function doRestoreIdentity() {
 }
 
 // ── Passphrase Key Protection UI ──
-// Goal: let users wrap their in-browser key with a passphrase so the raw private
-// key material isn't sitting in plaintext localStorage.
+// Set, change or take off the passphrase the key in this browser is locked with. The keeping and
+// the locking are /shared/key-store.js; this is its window in Chat.
+
+/** Whether a passphrase is set and what that means, as the window's first lines say it. */
+function drawKeyProtectionState() {
+  document.getElementById('kp-state').innerHTML = HosKey.isProtected()
+    ? wordsWithMarkup(i18n.t('identity.protect.on'), { state: `<span style="color:var(--success);font-weight:600">${hosIcon('check', 14)} ${esc(i18n.t('identity.protect.on_state'))}</span>` })
+    : wordsWithMarkup(i18n.t('identity.protect.off'), { state: `<span style="color:var(--accent);font-weight:600">⚠️ ${esc(i18n.t('identity.protect.off_state'))}</span>`, storage: '<code style="color:var(--text-muted)">localStorage</code>' });
+}
 
 /**
  * Open the key-protection modal. Shows current status and lets the user
  * enable, change, or (with care) remove passphrase protection.
  */
 function openKeyProtectionModal() {
-  const wrapped = isKeyWrapped();
+  const wrapped = HosKey.isProtected();
   const overlay = document.createElement('div');
   overlay.id = 'key-protection-overlay';
   overlay.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.8);z-index:var(--z-shade);display:flex;align-items:center;justify-content:center;';
   overlay.innerHTML = `
     <div style="background:var(--bg-secondary);border:1px solid var(--border);border-radius:var(--radius-lg);padding:var(--space-2xl);width:100%;max-width:500px;font-family:'Segoe UI',system-ui,sans-serif;color:var(--text)">
       <h2 style="font-size:1rem;font-weight:700;color:var(--accent);margin-bottom:var(--space-md)">${hosIcon('lock', 14)} ${esc(i18n.t('identity.protect.title'))}</h2>
-      <div style="font-size:.78rem;color:var(--text-muted);line-height:1.6;margin-bottom:var(--space-xs)">
-        ${wrapped
-          ? wordsWithMarkup(i18n.t('identity.protect.on'), { state: `<span style="color:var(--success);font-weight:600">${hosIcon('check', 14)} ${esc(i18n.t('identity.protect.on_state'))}</span>` })
-          : wordsWithMarkup(i18n.t('identity.protect.off'), { state: `<span style="color:var(--accent);font-weight:600">⚠️ ${esc(i18n.t('identity.protect.off_state'))}</span>`, storage: '<code style="color:var(--text-muted)">localStorage</code>' })
-        }
-      </div>
+      <div id="kp-state" style="font-size:.78rem;color:var(--text-muted);line-height:1.6;margin-bottom:var(--space-xs)"></div>
       <div style="margin-bottom:var(--space-xl)">
         <label style="display:block;font-size:.72rem;font-weight:600;color:var(--text-muted);text-transform:uppercase;letter-spacing:.05em;margin-bottom:var(--space-sm)">${wrapped ? esc(i18n.t('identity.protect.new_passphrase')) : esc(i18n.t('identity.protect.set_passphrase'))}</label>
         <input id="kp-pass1" type="password" placeholder="${esc(i18n.t('identity.backup.passphrase_min'))}" autocomplete="new-password"
@@ -1686,7 +1688,9 @@ function openKeyProtectionModal() {
       <div style="display:flex;gap:var(--space-md);flex-wrap:wrap;justify-content:flex-end">
         <button ${hosOn.attr('click', `hosOn.byId('key-protection-overlay').remove()`)}
           style="background:none;border:1px solid var(--border);color:var(--text-muted);border-radius:var(--radius);padding:var(--space-md) var(--space-xs);font-size:.82rem;cursor:pointer">${esc(i18n.t('common.cancel'))}</button>
-        ${wrapped ? `<button id="kp-remove-btn" ${hosOn.attr('click', `doRemoveKeyProtection()`)}
+        ${wrapped ? `<button id="kp-lock-btn" data-i18n-tip="identity.protect.lock_now_hint" data-tip-desc="${esc(i18n.t('identity.protect.lock_now_hint'))}" ${hosOn.attr('click', `HosKey.lock()`)}
+          style="background:none;border:1px solid var(--border);color:var(--text);border-radius:var(--radius);padding:var(--space-md) var(--space-xs);font-size:.82rem;cursor:pointer">${esc(i18n.t('identity.protect.lock_now'))}</button>
+        <button id="kp-remove-btn" ${hosOn.attr('click', `doRemoveKeyProtection()`)}
           style="background:none;border:1px solid var(--danger);color:var(--danger);border-radius:var(--radius);padding:var(--space-md) var(--space-xs);font-size:.82rem;cursor:pointer"
           title="${esc(i18n.t('identity.protect.remove_hint'))}">${esc(i18n.t('identity.protect.remove'))}</button>` : ''}
         <button id="kp-save-btn" ${hosOn.attr('click', `doEnableKeyProtection()`)}
@@ -1696,6 +1700,7 @@ function openKeyProtectionModal() {
     </div>
   `;
   document.body.appendChild(overlay);
+  drawKeyProtectionState();
   overlay.addEventListener('click', e => { if (e.target === overlay) overlay.remove(); });
   document.getElementById('kp-pass1').focus();
 }
@@ -1709,11 +1714,11 @@ async function doEnableKeyProtection() {
   if (p1 !== p2)     { msg.innerHTML = '<span style="color:var(--danger)">' + esc(i18n.t('passphrase.no_match')) + '</span>'; return; }
   btn.disabled = true; btn.textContent = i18n.t('identity.backup.encrypting'); msg.innerHTML = '';
   try {
-    await wrapAndStoreKey(p1);
+    await HosKey.protect(p1);
     // Update sidebar status immediately.
     const protBtn = document.getElementById('key-protect-btn');
     if (protBtn) { protBtn.innerHTML = hosIcon('lock', 14) + ' ' + esc(i18n.t('identity.protect.on_state')); protBtn.style.color = 'var(--success)'; }
-    // Show success briefly then close.
+    drawKeyProtectionState();
     msg.innerHTML = '<span style="color:var(--success)">' + hosIcon('check', 14) + ' ' + esc(i18n.t('identity.protect.encrypted')) + '</span>';
     btn.textContent = i18n.t('identity.protect.done'); btn.disabled = false;
     // Change onclick to close instead of re-running protection.
@@ -1730,12 +1735,18 @@ async function doEnableKeyProtection() {
 async function doRemoveKeyProtection() {
   if (!await holdConfirm(i18n.t('identity.protect.confirm_remove'), { seconds: 5 })) return;
   try {
-    localStorage.removeItem(WRAPPED_KEY_LS);
+    await HosKey.unprotect();
     const msg = document.getElementById('kp-msg');
-    if (msg) msg.innerHTML = '<span style="color:var(--accent)">' + esc(i18n.t('identity.protect.removed')) + '</span>';
+    if (msg) {
+      msg.innerHTML = '<span style="color:var(--accent)">' + esc(i18n.t('identity.protect.removed')) + '</span>';
+      drawKeyProtectionState();
+    }
     const protBtn = document.getElementById('key-protect-btn');
     if (protBtn) { protBtn.innerHTML = hosIcon('unlock', 14) + ' ' + esc(i18n.t('chat.identity_menu.protect_key')); protBtn.style.color = ''; }
-  } catch(e) {}
+  } catch(e) {
+    const msg = document.getElementById('kp-msg');
+    if (msg) msg.innerHTML = `<span style="color:var(--danger)">${esc(i18n.t('identity.backup.error', { error: e.message }))}</span>`;
+  }
 }
 
 // (Key-rotation UI removed v0.845.2: the relay's key_rotation WS route was

@@ -598,6 +598,7 @@ function guardWith(seed, opts) {
   vm.createContext(ctx);
   if (!o.noWords) vm.runInContext(fs.readFileSync(path.join(WEB, "chat", "bip39-english.js"), "utf8"), ctx);
   vm.runInContext(fs.readFileSync(path.join(WEB, "shared", "warnings.js"), "utf8"), ctx);
+  vm.runInContext(fs.readFileSync(path.join(WEB, "shared", "key-store.js"), "utf8"), ctx);
   vm.runInContext(fs.readFileSync(path.join(WEB, "shared", "pq-relay-auth.js"), "utf8"), ctx);
   return (texts) => ctx.pqRecoveryPhraseIn(texts);
 }

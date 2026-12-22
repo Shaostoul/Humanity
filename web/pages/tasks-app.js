@@ -580,7 +580,7 @@ function refuseTaskWs(ws, reason) {
 /** What to tell the person when an edit needs the signed-in socket and it is not there. */
 function taskSignInHelp() {
   if (taskWsRefusal) return i18n.t('tasks.signin_refused', { reason: taskWsRefusal });
-  if (!localStorage.getItem('humanity_key_backup')) {
+  if (!HosKey.has()) {
     return i18n.t('tasks.signin_open_chat');
   }
   return i18n.t('tasks.signin_failed');

@@ -882,49 +882,9 @@
     return seed ? HosWallet.walletKeyFromSeed(seed) : null;
   }
 
-  // The identity's 32-byte seed: the localStorage backup (/shared/pq-relay-auth.js
-  // getPqRecoverySeed, as the Recovery page reads it), or else crypto.js's IndexedDB record
-  // (db 'humanity-keys', store 'identity', key 'primary'), whose key holds the seed as its
-  // PKCS8 private half. Null when neither is readable here (a passphrase-locked identity:
-  // unlock it in Chat).
-  async function identitySeed() {
-    if (typeof window.getPqRecoverySeed === 'function') {
-      var fromBackup = await window.getPqRecoverySeed();
-      if (fromBackup) return fromBackup;
-    }
-    try {
-      var db = await openIdentityDB();
-      if (db.objectStoreNames.contains('identity')) {
-        var tx = db.transaction('identity', 'readonly');
-        var store = tx.objectStore('identity');
-        var result = await promisifyRequest(store.get('primary'));
-        if (result && result.privateKey) {
-          var pkcs8 = new Uint8Array(await crypto.subtle.exportKey('pkcs8', result.privateKey));
-          if (pkcs8.length === 48) return pkcs8.slice(16, 48);
-        }
-      }
-    } catch (e) {
-      console.warn('IndexedDB key access failed:', e);
-    }
-    return null;
-  }
-
-  function openIdentityDB() {
-    return new Promise(function (resolve, reject) {
-      // Open at the CURRENT version with no upgrade handler: this is a
-      // read-only consumer of crypto.js's database, never its creator.
-      var req = indexedDB.open('humanity-keys');
-      req.onsuccess = function () { resolve(req.result); };
-      req.onerror = function () { reject(req.error); };
-    });
-  }
-
-  function promisifyRequest(req) {
-    return new Promise(function (resolve, reject) {
-      req.onsuccess = function () { resolve(req.result); };
-      req.onerror = function () { reject(req.error); };
-    });
-  }
+  // The identity's 32-byte seed (/shared/pq-relay-auth.js getPqRecoverySeed, as the Recovery page
+  // reads it). Null with no account in this browser, or with its key left locked.
+  async function identitySeed() { return window.getPqRecoverySeed(); }
 
   // ── Token Helpers ──
 

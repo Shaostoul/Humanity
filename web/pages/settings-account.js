@@ -126,7 +126,7 @@
   /** This browser's account, once settings-app.js has it: on a first visit it makes the key as the
       page loads, and asked before that, Account said there was none. */
   async function pageIdentity() {
-    await root.settingsIdentityReady;
+    await root.settingsIdentity();
     return typeof root.getPqIdentity === 'function' ? root.getPqIdentity().catch(() => null) : null;
   }
 
@@ -152,11 +152,11 @@
   /**
    * What this browser keeps that says who the account is: its name, its public profile and who each
    * field is shown to, who it wrote to, how open it was, its passphrase copy, and that its phrase was
-   * written down. The person's own things (notes, garden, settings) stay: they are theirs, not the
+   * written down or saved. The person's own things (notes, garden, settings) stay: they are theirs, not the
    * account's.
    */
   const OLD_ACCOUNT_KEYS = [
-    'hos_dm_recent', 'hos_vault_seed_nudge_dismissed', 'humanity_hide_presence', 'humanity_key_wrapped', 'humanity_name',
+    'hos_backup_saved', 'hos_dm_recent', 'hos_vault_seed_nudge_dismissed', 'humanity_hide_presence', 'humanity_key_wrapped', 'humanity_name',
     'humanity_privacy_tier', 'humanity_profile', 'humanity_profile_changes', 'humanity_profile_privacy',
   ];
   /** The Profile page's own store, and which of its fields go out to servers. The rest (sizes, medical

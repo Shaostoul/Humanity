@@ -790,14 +790,16 @@
        key and the messages), with what to do. Before crypto.js, whose requestPersistentStorage
        shows it. -->
   <script src="/chat/chat-storage-card.js?v=1"></script>
-  <script src="/chat/crypto.js?v=2026122154"></script>
+  <!-- key-store.js: the account's key in this browser, and the passphrase it can be locked with. -->
+  <script src="/shared/key-store.js?v=1"></script>
+  <script src="/chat/crypto.js?v=2026122240"></script>
   <!-- pq.js: post-quantum (Dilithium3) identity, derived from the same
        BIP39 seed as the Ed25519 key. Must load before app.js calls
        attachPqIdentity(). Self-loads the vendored same-origin bundle. -->
   <script src="/chat/pq.js?v=2026121301"></script>
   <!-- pq-relay-auth.js: the identity, storage and DM keys the organisation engine reads
        (window.getPqIdentity, getPqOrgsKey, getPqDmKeys), as on the Organisations page (rung 3g). -->
-  <script src="/shared/pq-relay-auth.js?v=20261217"></script>
+  <script src="/shared/pq-relay-auth.js?v=2026122240"></script>
   <!-- notes-store.js: your notes and log, sealed, which the own-device sync carries as they are
        (chat-p2p.js NOTES_SYNC_KEY, 2026-12-18). -->
   <script src="/shared/notes-store.js?v=2026121801"></script>
@@ -847,7 +849,7 @@
   <script src="/shared/ogg-opus.js?v=1"></script>
   <script src="/chat/chat-voice-notes.js?v=3"></script>
   <script src="/shared/chat-commands.js?v=1"></script>
-  <script src="/chat/app.js?v=2026122201"></script>
+  <script src="/chat/app.js?v=2026122240"></script>
   <!-- Who I am here, and what a typed command does (2026-12-21), sharing app.js's name and socket. -->
   <script src="/chat/chat-my-name.js?v=1"></script>
   <script src="/chat/chat-messages.js?v=2026122201"></script>
@@ -891,7 +893,7 @@
        calls them. -->
   <script src="/shared/text-find.js?v=1"></script>
   <script src="/chat/chat-local-search.js?v=1"></script>
-  <script src="/chat/chat-ui.js?v=2026122201"></script>
+  <script src="/chat/chat-ui.js?v=2026122240"></script>
   <script src="/chat/chat-voice-rooms.js?v=2026122201"></script>
   <script src="/chat/chat-voice-calls.js?v=2026122154"></script>
   <script src="/chat/chat-voice-webrtc.js?v=3"></script>
@@ -900,11 +902,11 @@
        live streams are listed on /watch, and Go Live is the desktop Studio page's.) -->
   <!-- Per-user voice control modal: volume/mute/squelch + role-tiered actions -->
   <script src="/chat/chat-voice-modal.js?v=6"></script>
-  <script src="/chat/chat-profile.js?v=2026122154"></script>
+  <script src="/chat/chat-profile.js?v=2026122240"></script>
   <!-- chat-privacy.js: privacy tiers (2026-08-23) — first-connect chooser
        (default: maximum privacy) + tier application. Needs chat-profile.js
        (profile privacy merge) and /shared/privacy-tiers.js loaded first. -->
-  <script src="/chat/chat-privacy.js?v=2026122205"></script>
+  <script src="/chat/chat-privacy.js?v=2026122240"></script>
   <!-- Game Admin: game-world bans (separate from chat moderation), admin-only -->
   <script src="/chat/chat-funding-admin.js?v=1"></script>
   <script src="/chat/chat-game-admin.js?v=6"></script>

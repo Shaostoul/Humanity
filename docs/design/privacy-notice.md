@@ -110,8 +110,8 @@ copy (the scripts copy only the database).
 | The browser maker's push service | Any page where the person turned notifications on | Each push (sealed; it sees size and time) |
 
 No cookies are set by the website, nginx or the relay. The browser keeps the person's own data in
-its storage: the identity (`humanity_key_backup`, in plain form until a passphrase is set,
-`web/chat/crypto.js` `saveKeyBackupToLocalStorage`), the private profile (`humanity_profile_full_v1`), DM history in IndexedDB
+its storage: the identity (`humanity_key_backup`, in plain form until a passphrase is set, and only
+sealed with the passphrase from then on, `web/shared/key-store.js`), the private profile (`humanity_profile_full_v1`), DM history in IndexedDB
 (sealed), notes and settings.
 
 ### The desktop app

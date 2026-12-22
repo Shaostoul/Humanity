@@ -397,6 +397,7 @@ async function loadChat(opts = {}) {
   run("shared/upload-window.js"); // the item window a Media card's Open brings up (2026-10-17)
   run("shared/key-card.js");
   run("shared/strict-json.js");
+  run("shared/key-store.js");
   run("chat/crypto.js");
   run("chat/chat-dm-store.js");
   run("chat/chat-key-cards.js");

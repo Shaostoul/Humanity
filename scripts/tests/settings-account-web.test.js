@@ -70,7 +70,8 @@ async function settings(opts = {}) {
     HosOwnFingerprint: { showOnSettings: () => fingerprints.push(!opts.firstVisit || made) },
   };
   ctx.window = ctx;
-  if (opts.firstVisit) ctx.settingsIdentityReady = new Promise((r) => setTimeout(() => { made = true; r(); }, 20));
+  const identity = opts.firstVisit ? new Promise((r) => setTimeout(() => { made = true; r(); }, 20)) : Promise.resolve();
+  ctx.settingsIdentity = () => identity; // one at a time, as settings-app.js keeps it
   vm.createContext(ctx);
   for (const rel of ["shared/roles.js", "shared/relay-session.js", "pages/settings-account.js"]) vm.runInContext(fs.readFileSync(path.join(WEB, rel), "utf8"), ctx, { filename: rel });
   for (const f of ready) f();
