@@ -200,7 +200,8 @@ keeps a name of its own.
   link to change it. Settings > Account shows the name, the public key and its fingerprint.
 - The Profile page shows the name and links to Settings, where it is changed.
 
-**Changing it.** One place, Settings > Account, or `/nick NAME` typed in a room. The app sends
+**Changing it.** One place, Settings > Account, or `/nick NAME` typed in a room, from the account's
+first minute on (that minute holds back words, not commands: `chat_gate.rs`). The app sends
 `name_change { name }` on its signed-in socket and the server answers `my_name { name, was, asked,
 refused }` (`src/relay/handlers/names.rs`; the website's `web/pages/settings-account.js` and
 `web/chat/chat-my-name.js`, the desktop's `src/gui/pages/own_name.rs`). The desktop asks every server

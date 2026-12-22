@@ -83,7 +83,7 @@ function openEditProfileModal() {
   if (opened) {
     try { opened.opener = null; } catch (e) { /* cross-origin guard, same-origin here */ }
     if (typeof addSystemMessage === 'function') {
-      addSystemMessage('Opened your profile page in a new tab. Anything you save there syncs back here right away.');
+      addSystemMessage(i18n.t('chat.card.page_opened'));
     }
     return;
   }
@@ -570,7 +570,7 @@ async function pushProfileToRelay() {
   // two pushes at once still send once. Said here, in the chat, because the
   // profile page itself holds no identity to check with.
   if (typeof recoveryPhraseGuardStops === 'function'
-      && await recoveryPhraseGuardStops(profileFieldTexts(local), 'Your profile was not sent to this server.')) return;
+      && await recoveryPhraseGuardStops(profileFieldTexts(local), i18n.t('chat.card.not_sent'))) return;
   if (!ws || ws.readyState !== WebSocket.OPEN) return;
 
   const waitMs = 30000 - (Date.now() - lastProfileUpdateSent);
@@ -681,7 +681,7 @@ function requestViewProfile(name, publicKey) {
     if (cached) return; // the cached card stays up until the answer redraws it
     // Show loading state.
     document.getElementById('view-profile-content').innerHTML =
-      '<div style="color:var(--text-muted);font-style:italic;">Loading profile…</div>';
+      '<div style="color:var(--text-muted);font-style:italic;">' + esc(i18n.t('chat.loading_profile')) + '</div>';
     document.getElementById('view-profile-overlay').classList.add('open');
   }
 }
@@ -778,22 +778,22 @@ function showViewProfileCard(name, publicKey, profile) {
   }
 
   if (!hasAnything) {
-    html += '<div class="profile-card-empty">This user hasn\'t set up their profile yet.</div>';
+    html += '<div class="profile-card-empty">' + esc(i18n.t('chat.card.empty')) + '</div>';
   } else {
     if (hasBio) {
       html += '<div class="profile-card-bio">' + esc(bio) + '</div>';
     }
     // Location shown inline (privacy-filtered fields simply won't be present in profile).
     if (hasLocation) {
-      html += '<div class="profile-card-socials"><div class="social-item"><span class="social-label">📍 Location</span> ' + esc(location) + '</div></div>';
+      html += '<div class="profile-card-socials"><div class="social-item"><span class="social-label">📍 ' + esc(i18n.t('profile.location_label')) + '</span> ' + esc(location) + '</div></div>';
     }
     if (hasWebsite || hasSocials) {
       html += '<div class="profile-card-socials">';
       if (hasWebsite) {
         if (website.startsWith('https://')) {
-          html += '<div class="social-item"><span class="social-label">🌐 Website</span> <a href="' + esc(website) + '" target="_blank" rel="noopener">' + esc(website) + '</a></div>';
+          html += '<div class="social-item"><span class="social-label">🌐 ' + esc(i18n.t('profile.website_label')) + '</span> <a href="' + esc(website) + '" target="_blank" rel="noopener">' + esc(website) + '</a></div>';
         } else {
-          html += '<div class="social-item"><span class="social-label">🌐 Website</span> ' + esc(website) + '</div>';
+          html += '<div class="social-item"><span class="social-label">🌐 ' + esc(i18n.t('profile.website_label')) + '</span> ' + esc(website) + '</div>';
         }
       }
       // Every link, any site: its mark on the one tile (the site's real logo where the brand allows
@@ -819,7 +819,7 @@ function showViewProfileCard(name, publicKey, profile) {
   // Public key (click to copy), use DOM API instead of inline onclick.
   if (publicKey) {
     const shortPk = publicKey.length > 24 ? publicKey.substring(0, 24) + '…' : publicKey;
-    html += '<div class="profile-card-key" id="profile-pk-copy" title="Click to copy full key">🔑 ' + esc(shortPk) + '</div>';
+    html += '<div class="profile-card-key" id="profile-pk-copy" title="' + esc(i18n.t('chat.card.copy_key_hint')) + '">🔑 ' + esc(shortPk) + '</div>';
   }
 
   // No wallet section here (removed 2026-11-19): it made a "Solana address" out of this
@@ -834,17 +834,17 @@ function showViewProfileCard(name, publicKey, profile) {
     const following = isFollowing(publicKey);
     const followsYou = myFollowers.has(publicKey);
     let statusText = '';
-    if (friend) statusText = hosIcon('users', 14) + ' Friends (mutual follow)';
-    else if (following && followsYou) statusText = hosIcon('users', 14) + ' Friends';
-    else if (following) statusText = hosIcon('eye', 14) + ' You follow this user';
-    else if (followsYou) statusText = hosIcon('eye', 14) + ' Follows you';
+    if (friend) statusText = hosIcon('users', 14) + ' ' + esc(i18n.t('chat.card.friends_mutual'));
+    else if (following && followsYou) statusText = hosIcon('users', 14) + ' ' + esc(i18n.t('chat.people.friends'));
+    else if (following) statusText = hosIcon('eye', 14) + ' ' + esc(i18n.t('chat.card.you_follow'));
+    else if (followsYou) statusText = hosIcon('eye', 14) + ' ' + esc(i18n.t('chat.card.follows_you'));
     html += '<div style="margin-top:var(--space-md);padding-top:var(--space-md);border-top:1px solid var(--border);">';
     if (statusText) html += '<div style="font-size:0.75rem;color:var(--text-muted);margin-bottom:var(--space-sm);">' + statusText + '</div>';
     html += '<div style="display:flex;gap:var(--space-md);flex-wrap:wrap">';
     // Add (a stranger: the contact request), Follow back or Unfollow, and a friend's Invite
     // (chat-people.js; the card's Follow sent frames the relay stopped reading on 2026-08-24).
     if (typeof hosPeople !== 'undefined') html += hosPeople.followHtml(publicKey, name);
-    html += '<button id="profile-endorse-btn" style="background:var(--bg-input);color:var(--text);border:1px solid var(--border);border-radius:var(--radius);padding:var(--space-sm) var(--space-xl);font-size:0.78rem;cursor:pointer;" title="Ask this user to verify one of your skills">🏅 Ask to Endorse</button>';
+    html += '<button id="profile-endorse-btn" style="background:var(--bg-input);color:var(--text);border:1px solid var(--border);border-radius:var(--radius);padding:var(--space-sm) var(--space-xl);font-size:0.78rem;cursor:pointer;" title="' + esc(i18n.t('chat.card.endorse_hint')) + '">🏅 ' + esc(i18n.t('chat.card.endorse')) + '</button>';
     html += '</div></div>';
   }
 
@@ -858,7 +858,7 @@ function showViewProfileCard(name, publicKey, profile) {
     const pkEl = document.getElementById('profile-pk-copy');
     if (pkEl) {
       pkEl.addEventListener('click', () => {
-        navigator.clipboard.writeText(publicKey).then(() => addSystemMessage('Public key copied.'));
+        navigator.clipboard.writeText(publicKey).then(() => addSystemMessage(i18n.t('chat.card.key_copied')));
       });
     }
   }
@@ -869,9 +869,9 @@ function showViewProfileCard(name, publicKey, profile) {
     const endorseBtn = document.getElementById('profile-endorse-btn');
     if (endorseBtn) {
       endorseBtn.addEventListener('click', () => {
-        const skillId = prompt(`Ask ${name} to endorse which of your skills? (Enter skill ID, e.g. "Cooking", "Coding")`);
+        const skillId = prompt(i18n.t('chat.card.endorse_ask', { name }));
         if (!skillId || !skillId.trim()) return;
-        const levelStr = prompt(`Your current level in "${skillId}":`, '1');
+        const levelStr = prompt(i18n.t('chat.card.endorse_level', { skill: skillId }), '1');
         const level = parseInt(levelStr, 10) || 1;
         if (typeof requestSkillEndorsement === 'function') {
           requestSkillEndorsement(name, skillId.trim(), level);
@@ -886,22 +886,22 @@ function showViewProfileCard(name, publicKey, profile) {
       var funding = info.funding;
       var sources = funding.sources || [];
       var fhtml = '<div id="profile-funding-section" style="margin-top:var(--space-md);padding-top:var(--space-md);border-top:1px solid var(--border);">';
-      fhtml += '<div style="font-size:0.72rem;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.1em;margin-bottom:var(--space-sm);">Support This Project</div>';
+      fhtml += '<div style="font-size:0.72rem;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.1em;margin-bottom:var(--space-sm);">' + esc(i18n.t('chat.card.funding')) + '</div>';
       for (var i = 0; i < sources.length; i++) {
         var src = sources[i];
         fhtml += '<div style="display:flex;align-items:center;justify-content:space-between;gap:var(--space-md);padding:var(--space-xs) 0;font-size:0.8rem;">';
         if (src.type === 'github_sponsors' && src.url) {
           fhtml += '<span style="color:var(--text);">\uD83D\uDC9C ' + esc(src.label || 'GitHub Sponsors') + '</span>';
-          fhtml += '<a href="' + esc(src.url) + '" target="_blank" rel="noopener" style="color:var(--accent);font-size:0.72rem;text-decoration:none;">Sponsor \u2192</a>';
+          fhtml += '<a href="' + esc(src.url) + '" target="_blank" rel="noopener" style="color:var(--accent);font-size:0.72rem;text-decoration:none;">' + esc(i18n.t('chat.card.sponsor')) + ' \u2192</a>';
         } else if (src.address) {
           var shortAddr = src.address.length > 12 ? src.address.substring(0, 4) + '...' + src.address.substring(src.address.length - 4) : src.address;
           var icon = src.type === 'solana' ? '\u25CE' : src.type === 'bitcoin' ? '\u20BF' : '\uD83D\uDCB0';
           fhtml += '<span style="color:var(--text);">' + icon + ' ' + esc(src.label || src.type) + ': <span style="font-family:monospace;font-size:0.72rem;">' + esc(shortAddr) + '</span></span>';
-          fhtml += '<button class="profile-funding-copy" data-addr="' + esc(src.address) + '" style="background:none;border:1px solid var(--border);border-radius:var(--radius);padding:2px 6px;font-size:0.68rem;color:var(--text-muted);cursor:pointer;">Copy</button>';
+          fhtml += '<button class="profile-funding-copy" data-addr="' + esc(src.address) + '" style="background:none;border:1px solid var(--border);border-radius:var(--radius);padding:2px 6px;font-size:0.68rem;color:var(--text-muted);cursor:pointer;">' + esc(i18n.t('common.copy')) + '</button>';
         }
         fhtml += '</div>';
       }
-      fhtml += '<a href="/donate" style="font-size:0.72rem;color:var(--accent);text-decoration:none;margin-top:var(--space-sm);display:inline-block;">View Funding Page \u2192</a>';
+      fhtml += '<a href="/donate" style="font-size:0.72rem;color:var(--accent);text-decoration:none;margin-top:var(--space-sm);display:inline-block;">' + esc(i18n.t('chat.card.funding_page')) + ' \u2192</a>';
       fhtml += '</div>';
       var contentEl = document.getElementById('view-profile-content');
       if (contentEl) {
@@ -912,8 +912,8 @@ function showViewProfileCard(name, publicKey, profile) {
           (function(btn) {
             btn.addEventListener('click', function() {
               navigator.clipboard.writeText(btn.getAttribute('data-addr')).then(function() {
-                btn.textContent = 'Copied!';
-                setTimeout(function() { btn.textContent = 'Copy'; }, 2000);
+                btn.textContent = i18n.t('donate.copied');
+                setTimeout(function() { btn.textContent = i18n.t('common.copy'); }, 2000);
               });
             });
           })(copyBtns[j]);
@@ -1078,11 +1078,11 @@ async function openSeedPhraseModal() {
   try {
     mnemonic = await generateMnemonic();
   } catch (e) {
-    addSystemMessage('⚠️ Recovery phrase unavailable, ' + e.message);
+    addSystemMessage(i18n.t('identity.phrase.unavailable_why', { error: e.message }));
     return;
   }
   if (!mnemonic) {
-    addSystemMessage('⚠️ Recovery phrase unavailable, key may be non-extractable.');
+    addSystemMessage(i18n.t('identity.phrase.unavailable'));
     return;
   }
 
@@ -1093,38 +1093,37 @@ async function openSeedPhraseModal() {
 
   overlay.innerHTML = `
     <div style="background:var(--bg-secondary);border:1px solid var(--border);border-radius:var(--radius-lg);padding:var(--space-2xl);width:100%;max-width:600px;font-family:'Segoe UI',system-ui,sans-serif;color:var(--text);max-height:90vh;overflow-y:auto">
-      <h2 style="font-size:1rem;font-weight:700;color:var(--accent);margin:0 0 var(--space-sm)">🔑 Account Recovery Phrase (24 words)</h2>
+      <h2 style="font-size:1rem;font-weight:700;color:var(--accent);margin:0 0 var(--space-sm)">🔑 ${esc(i18n.t('identity.phrase.title'))}</h2>
       <p style="font-size:.76rem;color:var(--text-muted);line-height:1.5;margin:0 0 var(--space-xl)">
-        These 24 words <em>are</em> your identity, anyone who has them can use your account.
-        Store at least one copy somewhere safe. <strong style="color:var(--danger)">Never photograph this screen.</strong>
+        ${wordsWithMarkup(i18n.t('identity.phrase.intro'), { are: `<em>${esc(i18n.t('identity.phrase.intro_are'))}</em>`, never: `<strong style="color:var(--danger)">${esc(i18n.t('identity.phrase.intro_never'))}</strong>` })}
       </p>
 
       <!-- The words go here covered, until Show the words (/shared/phrase-cover.js). -->
       <div id="sp-phrase-cover" style="margin-bottom:var(--space-xl)"></div>
 
-      <p style="font-size:.7rem;color:var(--text-muted);margin:0 0 var(--space-lg)">Pick at least one storage method:</p>
+      <p style="font-size:.7rem;color:var(--text-muted);margin:0 0 var(--space-lg)">${esc(i18n.t('identity.phrase.pick'))}</p>
 
       <div style="display:grid;gap:var(--space-md);margin-bottom:var(--space-xl)">
         <!-- Paper -->
         <div style="background:var(--bg);border:1px solid var(--border);border-radius:var(--radius);padding:var(--space-lg) var(--space-xl);display:flex;align-items:center;justify-content:space-between;gap:var(--space-lg);flex-wrap:wrap">
           <div>
-            <p style="font-size:.8rem;color:var(--text);font-weight:600;margin:0 0 var(--space-xs)">📝 Paper, write it down</p>
-            <p style="font-size:.72rem;color:var(--text-muted);margin:0">Offline. Can't be hacked. Fireproof box or safe.</p>
+            <p style="font-size:.8rem;color:var(--text);font-weight:600;margin:0 0 var(--space-xs)">📝 ${esc(i18n.t('identity.phrase.paper'))}</p>
+            <p style="font-size:.72rem;color:var(--text-muted);margin:0">${esc(i18n.t('identity.phrase.paper_note'))}</p>
           </div>
           <div style="display:flex;align-items:center;gap:var(--space-md)">
-            <button id="sp-copy-btn" style="background:none;border:1px solid var(--border);color:var(--text-muted);border-radius:var(--radius);padding:var(--space-sm) var(--space-xl);font-size:.75rem;cursor:pointer">${hosIcon('copy', 14)} Copy</button>
+            <button id="sp-copy-btn" style="background:none;border:1px solid var(--border);color:var(--text-muted);border-radius:var(--radius);padding:var(--space-sm) var(--space-xl);font-size:.75rem;cursor:pointer">${hosIcon('copy', 14)} ${esc(i18n.t('common.copy'))}</button>
             <span id="sp-copy-msg" style="font-size:.68rem;color:var(--success)"></span>
           </div>
         </div>
 
         <!-- Encrypted file -->
         <div style="background:var(--bg);border:1px solid var(--border);border-radius:var(--radius);padding:var(--space-lg) var(--space-xl)">
-          <p style="font-size:.8rem;color:var(--text);font-weight:600;margin:0 0 var(--space-xs)">${hosIcon('save', 14)} Encrypted file, store in cloud</p>
-          <p style="font-size:.72rem;color:var(--text-muted);margin:0 0 var(--space-md)">Lock the words with a passphrase → download a tiny file → store in Google Drive, Dropbox, etc. Useless without the passphrase, so keep them separate.</p>
+          <p style="font-size:.8rem;color:var(--text);font-weight:600;margin:0 0 var(--space-xs)">${hosIcon('save', 14)} ${esc(i18n.t('identity.phrase.file'))}</p>
+          <p style="font-size:.72rem;color:var(--text-muted);margin:0 0 var(--space-md)">${esc(i18n.t('identity.phrase.file_note'))}</p>
           <div style="display:flex;gap:var(--space-md);align-items:center;flex-wrap:wrap">
-            <input id="sp-enc-pass" type="password" placeholder="Choose a passphrase (8+ chars)…" autocomplete="new-password"
+            <input id="sp-enc-pass" type="password" placeholder="${esc(i18n.t('identity.phrase.file_passphrase'))}" autocomplete="new-password"
               style="flex:1;min-width:150px;background:var(--bg-input);border:1px solid var(--border);border-radius:var(--radius);padding:var(--space-sm) var(--space-lg);color:var(--text);font-size:.76rem;outline:none">
-            <button id="sp-enc-btn" style="background:none;border:1px solid var(--border);color:var(--text-muted);border-radius:var(--radius);padding:var(--space-sm) var(--space-xl);font-size:.75rem;cursor:pointer;white-space:nowrap">${hosIcon('save', 14)} Download</button>
+            <button id="sp-enc-btn" style="background:none;border:1px solid var(--border);color:var(--text-muted);border-radius:var(--radius);padding:var(--space-sm) var(--space-xl);font-size:.75rem;cursor:pointer;white-space:nowrap">${hosIcon('save', 14)} ${esc(i18n.t('nav.download'))}</button>
           </div>
           <span id="sp-enc-msg" style="font-size:.7rem;color:var(--success);display:block;margin-top:var(--space-sm);min-height:1em"></span>
         </div>
@@ -1132,22 +1131,22 @@ async function openSeedPhraseModal() {
         <!-- Password manager -->
         <div style="background:var(--bg);border:1px solid var(--border);border-radius:var(--radius);padding:var(--space-lg) var(--space-xl);display:flex;align-items:center;justify-content:space-between;gap:var(--space-lg);flex-wrap:wrap">
           <div>
-            <p style="font-size:.8rem;color:var(--text);font-weight:600;margin:0 0 var(--space-xs)">🔐 Password manager Secure Note</p>
-            <p style="font-size:.72rem;color:var(--text-muted);margin:0">Copy → paste into <strong style="color:var(--text-muted)">Bitwarden</strong> or <strong style="color:var(--text-muted)">1Password</strong> as a Secure Note. Syncs everywhere.</p>
+            <p style="font-size:.8rem;color:var(--text);font-weight:600;margin:0 0 var(--space-xs)">🔐 ${esc(i18n.t('identity.phrase.manager'))}</p>
+            <p style="font-size:.72rem;color:var(--text-muted);margin:0">${wordsWithMarkup(i18n.t('identity.phrase.manager_note'), { first: '<strong translate="no" style="color:var(--text-muted)">Bitwarden</strong>', second: '<strong translate="no" style="color:var(--text-muted)">1Password</strong>' })}</p>
           </div>
           <div style="display:flex;align-items:center;gap:var(--space-md);flex-shrink:0">
-            <button id="sp-pm-btn" style="background:none;border:1px solid var(--border);color:var(--text-muted);border-radius:var(--radius);padding:var(--space-sm) var(--space-xl);font-size:.75rem;cursor:pointer">${hosIcon('copy', 14)} Copy</button>
+            <button id="sp-pm-btn" style="background:none;border:1px solid var(--border);color:var(--text-muted);border-radius:var(--radius);padding:var(--space-sm) var(--space-xl);font-size:.75rem;cursor:pointer">${hosIcon('copy', 14)} ${esc(i18n.t('common.copy'))}</button>
             <span id="sp-pm-msg" style="font-size:.68rem;color:var(--success)"></span>
           </div>
         </div>
       </div>
 
       <p style="font-size:.66rem;color:var(--text-muted);margin:0 0 var(--space-xl)">
-        Identity: <code style="color:var(--text-muted)">${(window.myIdentity && myIdentity.publicKeyHex || '').slice(0,20)}…</code>
+        ${wordsWithMarkup(i18n.t('identity.phrase.identity'), { key: `<code style="color:var(--text-muted)">${(window.myIdentity && myIdentity.publicKeyHex || '').slice(0,20)}…</code>` })}
       </p>
       <div style="display:flex;justify-content:flex-end">
         <button ${hosOn.attr('click', `hosOn.byId('seed-phrase-overlay').remove()`)}
-          style="background:var(--accent);color:#000;border:none;border-radius:var(--radius);padding:var(--space-md) var(--space-md);font-size:.82rem;font-weight:700;cursor:pointer">Done</button>
+          style="background:var(--accent);color:#000;border:none;border-radius:var(--radius);padding:var(--space-md) var(--space-md);font-size:.82rem;font-weight:700;cursor:pointer">${esc(i18n.t('chat.modals.done'))}</button>
       </div>
     </div>
   `;
@@ -1169,32 +1168,32 @@ async function openSeedPhraseModal() {
   overlay.querySelector('#sp-copy-btn').addEventListener('click', () => {
     if (!wordsShown()) return;
     navigator.clipboard.writeText(_mn).then(() => {
-      overlay.querySelector('#sp-copy-msg').textContent = '✓ Copied';
-      overlay.querySelector('#sp-copy-btn').textContent = 'Copied!';
-    }).catch(() => { overlay.querySelector('#sp-copy-msg').textContent = 'Failed'; });
+      overlay.querySelector('#sp-copy-msg').textContent = i18n.t('identity.phrase.copied');
+      overlay.querySelector('#sp-copy-btn').textContent = i18n.t('donate.copied');
+    }).catch(() => { overlay.querySelector('#sp-copy-msg').textContent = i18n.t('identity.phrase.copy_failed'); });
   });
 
   overlay.querySelector('#sp-pm-btn').addEventListener('click', () => {
     if (!wordsShown()) return;
     navigator.clipboard.writeText(_mn).then(() => {
-      overlay.querySelector('#sp-pm-msg').textContent = '✓ Copied, paste into a Secure Note';
-      overlay.querySelector('#sp-pm-btn').textContent = 'Copied!';
-    }).catch(() => { overlay.querySelector('#sp-pm-msg').textContent = 'Failed'; });
+      overlay.querySelector('#sp-pm-msg').textContent = i18n.t('identity.phrase.copied_manager');
+      overlay.querySelector('#sp-pm-btn').textContent = i18n.t('donate.copied');
+    }).catch(() => { overlay.querySelector('#sp-pm-msg').textContent = i18n.t('identity.phrase.copy_failed'); });
   });
 
   overlay.querySelector('#sp-enc-btn').addEventListener('click', async () => {
     const pass = overlay.querySelector('#sp-enc-pass').value.trim();
     const encMsg = overlay.querySelector('#sp-enc-msg');
     const encBtn = overlay.querySelector('#sp-enc-btn');
-    if (pass.length < 8) { encMsg.innerHTML = '<span style="color:var(--danger)">Passphrase must be at least 8 characters.</span>'; return; }
-    encBtn.disabled = true; encBtn.textContent = 'Encrypting…'; encMsg.textContent = '';
+    if (pass.length < 8) { encMsg.innerHTML = '<span style="color:var(--danger)">' + esc(i18n.t('identity.backup.passphrase_short')) + '</span>'; return; }
+    encBtn.disabled = true; encBtn.textContent = i18n.t('identity.backup.encrypting'); encMsg.textContent = '';
     try {
       await downloadEncryptedMnemonic(_mn, pass);
-      encMsg.textContent = '✓ Downloaded, store the file in cloud, passphrase stays in your head.';
-      encBtn.textContent = 'Downloaded!';
+      encMsg.textContent = i18n.t('identity.phrase.file_downloaded');
+      encBtn.textContent = i18n.t('identity.phrase.file_downloaded_button');
     } catch(e) {
       encMsg.innerHTML = `<span style="color:var(--danger)">${esc(e.message)}</span>`;
-      encBtn.disabled = false; encBtn.innerHTML = hosIcon('save', 14) + ' Download';
+      encBtn.disabled = false; encBtn.innerHTML = hosIcon('save', 14) + ' ' + esc(i18n.t('nav.download'));
     }
   });
 }
@@ -1210,32 +1209,33 @@ function openRestoreFromMnemonicModal() {
   overlay.id = 'restore-mnemonic-overlay';
   overlay.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.85);z-index:var(--z-shade);display:flex;align-items:center;justify-content:center;padding:var(--space-xl);box-sizing:border-box;';
 
+  const fileNote = wordsAround(i18n.t('identity.restore.phrase_file_note'), 'file');
   overlay.innerHTML = `
     <div style="background:var(--bg-secondary);border:1px solid var(--border);border-radius:var(--radius-lg);padding:var(--space-2xl);width:100%;max-width:540px;font-family:'Segoe UI',system-ui,sans-serif;color:var(--text);max-height:90vh;overflow-y:auto">
-      <h2 style="font-size:1rem;font-weight:700;color:var(--accent);margin:0 0 var(--space-sm)">🔑 Restore from Recovery Phrase</h2>
+      <h2 style="font-size:1rem;font-weight:700;color:var(--accent);margin:0 0 var(--space-sm)">🔑 ${esc(i18n.t('settings.account.restore_open'))}</h2>
       <p style="font-size:.78rem;color:var(--text-muted);line-height:1.5;margin:0 0 var(--space-xl)">
-        ${myIdentity && myIdentity.canSign ? '<strong style="color:var(--danger)">This will permanently replace your current identity on this device.</strong>' : 'Restore your identity using one of the two methods below:'}
+        ${myIdentity && myIdentity.canSign ? '<strong style="color:var(--danger)">' + esc(i18n.t('identity.restore.replaces_forever')) + '</strong>' : esc(i18n.t('identity.restore.two_methods'))}
       </p>
 
       <!-- Tab: type words -->
       <div style="border:1px solid var(--border);border-radius:var(--radius);padding:var(--space-xl) var(--space-xs);margin-bottom:var(--space-lg)">
-        <p style="font-size:.82rem;color:var(--text);font-weight:600;margin:0 0 var(--space-md)">✍️ Type or paste your 24 words</p>
-        <textarea id="rm-words" rows="3" placeholder="word1 word2 word3 … word24" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"
+        <p style="font-size:.82rem;color:var(--text);font-weight:600;margin:0 0 var(--space-md)">✍️ ${esc(i18n.t('identity.restore.type_words'))}</p>
+        <textarea id="rm-words" rows="3" placeholder="${esc(i18n.t('identity.restore.phrase_placeholder'))}" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"
           style="width:100%;background:var(--bg);border:1px solid var(--border);border-radius:var(--radius);padding:var(--space-md) var(--space-lg);color:var(--text);font-size:.85rem;font-family:'Courier New',monospace;resize:vertical;outline:none;box-sizing:border-box;line-height:1.6"></textarea>
-        <div id="rm-word-count" style="font-size:.7rem;color:var(--text-muted);margin:var(--space-sm) 0 0">0 / 24 words</div>
+        <div id="rm-word-count" style="font-size:.7rem;color:var(--text-muted);margin:var(--space-sm) 0 0">${esc(i18n.t('identity.restore.words_typed', { count: 0, total: 24 }))}</div>
       </div>
 
       <!-- Tab: decrypt encrypted file -->
       <div style="border:1px solid var(--border);border-radius:var(--radius);padding:var(--space-xl) var(--space-xs);margin-bottom:var(--space-xl)">
-        <p style="font-size:.82rem;color:var(--text);font-weight:600;margin:0 0 var(--space-sm)">${hosIcon('save', 14)} Restore from encrypted phrase file</p>
-        <p style="font-size:.72rem;color:var(--text-muted);margin:0 0 var(--space-md)">If you saved a <code>humanity-phrase-backup.json</code> earlier, upload it here with the passphrase you chose.</p>
+        <p style="font-size:.82rem;color:var(--text);font-weight:600;margin:0 0 var(--space-sm)">${hosIcon('save', 14)} ${esc(i18n.t('identity.restore.phrase_file'))}</p>
+        <p style="font-size:.72rem;color:var(--text-muted);margin:0 0 var(--space-md)">${esc(fileNote[0])}<code>humanity-phrase-backup.json</code>${esc(fileNote[1])}</p>
         <div style="display:flex;gap:var(--space-md);align-items:center;flex-wrap:wrap">
           <input id="rm-file" type="file" accept=".json,application/json"
             style="flex:1;min-width:120px;background:var(--bg);border:1px solid var(--border);border-radius:var(--radius);padding:var(--space-sm) var(--space-md);color:var(--text-muted);font-size:.74rem;cursor:pointer">
-          <input id="rm-file-pass" type="password" placeholder="Passphrase…" autocomplete="current-password"
+          <input id="rm-file-pass" type="password" placeholder="${esc(i18n.t('identity.restore.passphrase_box'))}" autocomplete="current-password"
             style="flex:1;min-width:110px;background:var(--bg);border:1px solid var(--border);border-radius:var(--radius);padding:var(--space-sm) var(--space-lg);color:var(--text);font-size:.76rem;outline:none">
           <button id="rm-file-btn"
-            style="background:none;border:1px solid var(--border);color:var(--text-muted);border-radius:var(--radius);padding:var(--space-sm) var(--space-xl);font-size:.74rem;cursor:pointer;white-space:nowrap">Decrypt</button>
+            style="background:none;border:1px solid var(--border);color:var(--text-muted);border-radius:var(--radius);padding:var(--space-sm) var(--space-xl);font-size:.74rem;cursor:pointer;white-space:nowrap">${esc(i18n.t('identity.restore.phrase_file_button'))}</button>
         </div>
         <div id="rm-file-msg" style="font-size:.7rem;color:var(--success);min-height:1em;margin-top:var(--space-sm)"></div>
       </div>
@@ -1243,9 +1243,9 @@ function openRestoreFromMnemonicModal() {
       <div id="rm-msg" style="font-size:.75rem;min-height:1.2em;margin-bottom:var(--space-lg)"></div>
       <div style="display:flex;gap:var(--space-lg);justify-content:flex-end">
         <button ${hosOn.attr('click', `hosOn.byId('restore-mnemonic-overlay').remove()`)}
-          style="background:none;border:1px solid var(--border);color:var(--text-muted);border-radius:var(--radius);padding:var(--space-md) var(--space-xs);font-size:.82rem;cursor:pointer">Cancel</button>
+          style="background:none;border:1px solid var(--border);color:var(--text-muted);border-radius:var(--radius);padding:var(--space-md) var(--space-xs);font-size:.82rem;cursor:pointer">${esc(i18n.t('common.cancel'))}</button>
         <button id="rm-btn" ${hosOn.attr('click', `doRestoreFromMnemonic()`)}
-          style="background:var(--accent);color:#000;border:none;border-radius:var(--radius);padding:var(--space-md) var(--space-xs);font-size:.82rem;font-weight:700;cursor:pointer">Restore Identity</button>
+          style="background:var(--accent);color:#000;border:none;border-radius:var(--radius);padding:var(--space-md) var(--space-xs);font-size:.82rem;font-weight:700;cursor:pointer">${esc(i18n.t('identity.restore.restore_button'))}</button>
       </div>
     </div>
   `;
@@ -1256,7 +1256,7 @@ function openRestoreFromMnemonicModal() {
   const counter = document.getElementById('rm-word-count');
   ta.addEventListener('input', () => {
     const count = ta.value.trim().split(/\s+/).filter(Boolean).length;
-    counter.textContent = `${count} / 24 words`;
+    counter.textContent = i18n.t('identity.restore.words_typed', { count, total: 24 });
     counter.style.color = count === 24 ? 'var(--success)' : 'var(--text-muted)';
   });
   ta.focus();
@@ -1266,15 +1266,15 @@ function openRestoreFromMnemonicModal() {
     const fileInput = document.getElementById('rm-file');
     const pass      = document.getElementById('rm-file-pass').value;
     const fileMsg   = document.getElementById('rm-file-msg');
-    if (!fileInput.files.length) { fileMsg.innerHTML = '<span style="color:var(--danger)">Select a file first.</span>'; return; }
-    if (!pass) { fileMsg.innerHTML = '<span style="color:var(--danger)">Enter your passphrase.</span>'; return; }
+    if (!fileInput.files.length) { fileMsg.innerHTML = '<span style="color:var(--danger)">' + esc(i18n.t('identity.restore.select_file')) + '</span>'; return; }
+    if (!pass) { fileMsg.innerHTML = '<span style="color:var(--danger)">' + esc(i18n.t('identity.restore.enter_passphrase')) + '</span>'; return; }
     try {
       const text   = await fileInput.files[0].text();
       const blob   = JSON.parse(text);
       const words  = await decryptMnemonic(blob, pass);
       ta.value = words;
       ta.dispatchEvent(new Event('input'));
-      fileMsg.textContent = '✓ Decrypted, verify the words above, then click Restore Identity.';
+      fileMsg.textContent = i18n.t('identity.restore.words_decrypted');
     } catch(e) {
       fileMsg.innerHTML = `<span style="color:var(--danger)">⚠ ${esc(e.message)}</span>`;
     }
@@ -1289,19 +1289,19 @@ async function doRestoreFromMnemonic() {
 
   const wordCount = mnemonic.split(' ').filter(Boolean).length;
   if (wordCount !== 24) {
-    msg.innerHTML = `<span style="color:var(--danger)">Expected 24 words, got ${wordCount}. Check for extra spaces or missing words.</span>`;
+    msg.innerHTML = `<span style="color:var(--danger)">${esc(i18n.t('identity.restore.word_count', { total: 24, count: wordCount }))}</span>`;
     return;
   }
 
-  btn.disabled = true; btn.textContent = 'Restoring…'; msg.innerHTML = '';
+  btn.disabled = true; btn.textContent = i18n.t('identity.restore.restoring'); msg.innerHTML = '';
 
   try {
     const identity = await restoreIdentityFromMnemonic(mnemonic);
-    msg.innerHTML = `<span style="color:var(--success)">✓ Identity restored! Public key: <code>${identity.publicKeyHex.slice(0,16)}…</code><br>Reloading in 2 seconds…</span>`;
+    msg.innerHTML = `<span style="color:var(--success)">${wordsWithMarkup(i18n.t('identity.restore.restored'), { key: `<code>${identity.publicKeyHex.slice(0,16)}…</code>` })}<br>${esc(i18n.t('identity.restore.reloading_in'))}</span>`;
     setTimeout(() => location.reload(), 2000);
   } catch (e) {
     msg.innerHTML = `<span style="color:var(--danger)">⚠ ${esc(e.message)}</span>`;
-    btn.disabled = false; btn.textContent = 'Restore Identity';
+    btn.disabled = false; btn.textContent = i18n.t('identity.restore.restore_button');
   }
 }
 
@@ -1319,9 +1319,7 @@ async function doRestoreFromMnemonic() {
  */
 async function confirmRevealSeedPhrase() {
   if (!await holdConfirm(
-    'Reveal your 24-word recovery phrase?\n\n' +
-    'Anyone who reads these words controls your identity permanently.\n' +
-    'Make sure you are NOT screen-sharing, streaming, or being recorded.',
+    i18n.t('identity.phrase.confirm_reveal'),
     { seconds: 5 }
   )) return;
   openSeedPhraseModal();
@@ -1345,29 +1343,29 @@ function openEncryptedBackupModal() {
     position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:var(--z-shade);
     display:flex;align-items:center;justify-content:center;
   `;
+  const intro = wordsAround(i18n.t('identity.backup.intro'), 'separate');
   overlay.innerHTML = `
     <div style="background:var(--bg-secondary);border:1px solid var(--border);border-radius:var(--radius-lg);padding:var(--space-2xl);width:100%;max-width:480px;font-family:'Segoe UI',system-ui,sans-serif;color:var(--text)">
-      <h2 style="font-size:1rem;font-weight:700;color:var(--accent);margin-bottom:var(--space-md)">${hosIcon('lock', 14)} Encrypted Identity Backup</h2>
+      <h2 style="font-size:1rem;font-weight:700;color:var(--accent);margin-bottom:var(--space-md)">${hosIcon('lock', 14)} ${esc(i18n.t('identity.backup.title'))}</h2>
       <p style="font-size:.82rem;color:var(--text-muted);line-height:1.6;margin-bottom:var(--space-2xl)">
-        Choose a passphrase to protect your backup. Anyone with the file AND passphrase can use your identity -
-        so keep them <strong style="color:var(--text)">separate</strong> (file in cloud, passphrase memorised or in password manager).
+        ${esc(intro[0])}<strong style="color:var(--text)">${esc(i18n.t('identity.backup.intro_separate'))}</strong>${esc(intro[1])}
       </p>
       <div style="margin-bottom:var(--space-xl)">
-        <label style="display:block;font-size:.72rem;font-weight:600;color:var(--text-muted);text-transform:uppercase;letter-spacing:.05em;margin-bottom:var(--space-sm)">Passphrase</label>
-        <input id="eb-passphrase" type="password" placeholder="At least 8 characters…" autocomplete="new-password"
+        <label style="display:block;font-size:.72rem;font-weight:600;color:var(--text-muted);text-transform:uppercase;letter-spacing:.05em;margin-bottom:var(--space-sm)">${esc(i18n.t('identity.restore.passphrase'))}</label>
+        <input id="eb-passphrase" type="password" placeholder="${esc(i18n.t('identity.backup.passphrase_min'))}" autocomplete="new-password"
           style="width:100%;background:var(--bg-input);border:1px solid var(--border);border-radius:var(--radius);padding:var(--space-md) var(--space-lg);color:var(--text);font-size:.85rem;outline:none">
       </div>
       <div style="margin-bottom:var(--space-2xl)">
-        <label style="display:block;font-size:.72rem;font-weight:600;color:var(--text-muted);text-transform:uppercase;letter-spacing:.05em;margin-bottom:var(--space-sm)">Confirm Passphrase</label>
-        <input id="eb-passphrase2" type="password" placeholder="Repeat passphrase…" autocomplete="new-password"
+        <label style="display:block;font-size:.72rem;font-weight:600;color:var(--text-muted);text-transform:uppercase;letter-spacing:.05em;margin-bottom:var(--space-sm)">${esc(i18n.t('identity.backup.passphrase_confirm'))}</label>
+        <input id="eb-passphrase2" type="password" placeholder="${esc(i18n.t('identity.backup.passphrase_repeat'))}" autocomplete="new-password"
           style="width:100%;background:var(--bg-input);border:1px solid var(--border);border-radius:var(--radius);padding:var(--space-md) var(--space-lg);color:var(--text);font-size:.85rem;outline:none">
       </div>
       <div id="eb-msg" style="font-size:.75rem;margin-bottom:var(--space-xl)"></div>
       <div style="display:flex;gap:var(--space-lg);justify-content:flex-end">
         <button ${hosOn.attr('click', `this.closest('#encrypted-backup-overlay').remove()`)}
-          style="background:none;border:1px solid var(--border);color:var(--text-muted);border-radius:var(--radius);padding:var(--space-md) var(--space-xs);font-size:.82rem;cursor:pointer">Cancel</button>
+          style="background:none;border:1px solid var(--border);color:var(--text-muted);border-radius:var(--radius);padding:var(--space-md) var(--space-xs);font-size:.82rem;cursor:pointer">${esc(i18n.t('common.cancel'))}</button>
         <button id="eb-btn" ${hosOn.attr('click', `doEncryptedBackup()`)}
-          style="background:var(--accent);color:#000;border:none;border-radius:var(--radius);padding:var(--space-md) var(--space-xs);font-size:.82rem;font-weight:700;cursor:pointer">Download Encrypted Backup</button>
+          style="background:var(--accent);color:#000;border:none;border-radius:var(--radius);padding:var(--space-md) var(--space-xs);font-size:.82rem;font-weight:700;cursor:pointer">${esc(i18n.t('identity.backup.download_button'))}</button>
       </div>
     </div>
   `;
@@ -1381,21 +1379,21 @@ async function doEncryptedBackup() {
   const p2 = document.getElementById('eb-passphrase2').value;
   const msg = document.getElementById('eb-msg');
 
-  if (p1.length < 8) { msg.innerHTML = '<span style="color:var(--danger)">Passphrase must be at least 8 characters.</span>'; return; }
-  if (p1 !== p2)     { msg.innerHTML = '<span style="color:var(--danger)">Passphrases do not match.</span>'; return; }
+  if (p1.length < 8) { msg.innerHTML = '<span style="color:var(--danger)">' + esc(i18n.t('identity.backup.passphrase_short')) + '</span>'; return; }
+  if (p1 !== p2)     { msg.innerHTML = '<span style="color:var(--danger)">' + esc(i18n.t('passphrase.no_match')) + '</span>'; return; }
 
   const btn = document.getElementById('eb-btn');
-  btn.disabled = true; btn.textContent = 'Encrypting…';
+  btn.disabled = true; btn.textContent = i18n.t('identity.backup.encrypting');
   msg.innerHTML = '';
 
   try {
     await exportEncryptedIdentityBackup(p1);
-    msg.innerHTML = '<span style="color:var(--success)">✓ Backup downloaded. Keep the file and passphrase safe, separately.</span>';
-    btn.textContent = 'Done';
+    msg.innerHTML = '<span style="color:var(--success)">' + esc(i18n.t('identity.backup.downloaded')) + '</span>';
+    btn.textContent = i18n.t('chat.modals.done');
     setTimeout(() => document.getElementById('encrypted-backup-overlay')?.remove(), 2500);
   } catch (e) {
-    msg.innerHTML = `<span style="color:var(--danger)">Error: ${esc(e.message)}</span>`;
-    btn.disabled = false; btn.textContent = 'Download Encrypted Backup';
+    msg.innerHTML = `<span style="color:var(--danger)">${esc(i18n.t('identity.backup.error', { error: e.message }))}</span>`;
+    btn.disabled = false; btn.textContent = i18n.t('identity.backup.download_button');
   }
 }
 
@@ -1410,29 +1408,29 @@ function openRestoreIdentityModal() {
     position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:var(--z-shade);
     display:flex;align-items:center;justify-content:center;
   `;
+  const intro = wordsAround(i18n.t('identity.restore.file_intro'), 'warning');
   overlay.innerHTML = `
     <div style="background:var(--bg-secondary);border:1px solid var(--border);border-radius:var(--radius-lg);padding:var(--space-2xl);width:100%;max-width:480px;font-family:'Segoe UI',system-ui,sans-serif;color:var(--text)">
-      <h2 style="font-size:1rem;font-weight:700;color:var(--accent);margin-bottom:var(--space-md)">${hosIcon('save', 14)} Restore Identity</h2>
+      <h2 style="font-size:1rem;font-weight:700;color:var(--accent);margin-bottom:var(--space-md)">${hosIcon('save', 14)} ${esc(i18n.t('identity.restore.restore_button'))}</h2>
       <p style="font-size:.82rem;color:var(--text-muted);line-height:1.6;margin-bottom:var(--space-2xl)">
-        Upload your identity backup file. If it was encrypted, enter the passphrase you used when creating it.
-        <strong style="color:var(--danger)">This will replace your current identity.</strong>
+        ${esc(intro[0])}<strong style="color:var(--danger)">${esc(i18n.t('identity.restore.file_replaces'))}</strong>${esc(intro[1])}
       </p>
       <div style="margin-bottom:var(--space-xl)">
-        <label style="display:block;font-size:.72rem;font-weight:600;color:var(--text-muted);text-transform:uppercase;letter-spacing:.05em;margin-bottom:var(--space-sm)">Backup File (.json)</label>
+        <label style="display:block;font-size:.72rem;font-weight:600;color:var(--text-muted);text-transform:uppercase;letter-spacing:.05em;margin-bottom:var(--space-sm)">${esc(i18n.t('identity.restore.file_box'))}</label>
         <input id="ri-file" type="file" accept=".json,application/json"
           style="width:100%;background:var(--bg-input);border:1px solid var(--border);border-radius:var(--radius);padding:var(--space-md) var(--space-lg);color:var(--text);font-size:.82rem;cursor:pointer">
       </div>
       <div style="margin-bottom:var(--space-2xl)">
-        <label style="display:block;font-size:.72rem;font-weight:600;color:var(--text-muted);text-transform:uppercase;letter-spacing:.05em;margin-bottom:var(--space-sm)">Passphrase (if encrypted)</label>
-        <input id="ri-passphrase" type="password" placeholder="Leave blank for plain backups…" autocomplete="current-password"
+        <label style="display:block;font-size:.72rem;font-weight:600;color:var(--text-muted);text-transform:uppercase;letter-spacing:.05em;margin-bottom:var(--space-sm)">${esc(i18n.t('identity.restore.passphrase_if'))}</label>
+        <input id="ri-passphrase" type="password" placeholder="${esc(i18n.t('identity.restore.passphrase_blank'))}" autocomplete="current-password"
           style="width:100%;background:var(--bg-input);border:1px solid var(--border);border-radius:var(--radius);padding:var(--space-md) var(--space-lg);color:var(--text);font-size:.85rem;outline:none">
       </div>
       <div id="ri-msg" style="font-size:.75rem;margin-bottom:var(--space-xl)"></div>
       <div style="display:flex;gap:var(--space-lg);justify-content:flex-end">
         <button ${hosOn.attr('click', `this.closest('#restore-identity-overlay').remove()`)}
-          style="background:none;border:1px solid var(--border);color:var(--text-muted);border-radius:var(--radius);padding:var(--space-md) var(--space-xs);font-size:.82rem;cursor:pointer">Cancel</button>
+          style="background:none;border:1px solid var(--border);color:var(--text-muted);border-radius:var(--radius);padding:var(--space-md) var(--space-xs);font-size:.82rem;cursor:pointer">${esc(i18n.t('common.cancel'))}</button>
         <button id="ri-btn" ${hosOn.attr('click', `doRestoreIdentity()`)}
-          style="background:var(--accent);color:#000;border:none;border-radius:var(--radius);padding:var(--space-md) var(--space-xs);font-size:.82rem;font-weight:700;cursor:pointer">Restore Identity</button>
+          style="background:var(--accent);color:#000;border:none;border-radius:var(--radius);padding:var(--space-md) var(--space-xs);font-size:.82rem;font-weight:700;cursor:pointer">${esc(i18n.t('identity.restore.restore_button'))}</button>
       </div>
     </div>
   `;
@@ -1533,13 +1531,13 @@ function decodeDeviceLinkPayload(str) {
 async function importIdentityFromLinkString(str) {
   let parsed;
   try { parsed = decodeDeviceLinkPayload(str); }
-  catch (e) { alert('That doesn\'t look like a valid identity code.'); return; }
+  catch (e) { alert(i18n.t('identity.link.not_a_code')); return; }
   try {
     const result = await importIdentityBackup(parsed);
-    alert('✓ This device is now linked to ' + (result && result.name ? result.name : 'your identity') + '. Reloading…');
+    alert(result && result.name ? i18n.t('identity.link.linked_named', { name: result.name }) : i18n.t('identity.link.linked_unnamed'));
     setTimeout(() => location.reload(), 1200);
   } catch (e) {
-    alert('Could not import: ' + e.message + '\n(If the code was encrypted, use "Encrypted backup file" with your passphrase instead.)');
+    alert(i18n.t('identity.link.import_failed', { error: e.message }));
   }
 }
 
@@ -1563,23 +1561,23 @@ function openLinkThisDeviceModal() {
   const groupLabel = (text) => `<div style="font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--text-muted);margin:var(--space-lg) 0 var(--space-sm)">${text}</div>`;
   overlay.innerHTML = `
     <div style="background:var(--bg-secondary);border:1px solid var(--border);border-radius:var(--radius-lg);padding:var(--space-2xl);width:100%;max-width:460px;max-height:90vh;overflow-y:auto;font-family:'Segoe UI',system-ui,sans-serif;color:var(--text)">
-      <h2 style="font-size:1rem;font-weight:700;color:var(--accent);margin-bottom:var(--space-sm)">🔗 Link this device to your identity</h2>
+      <h2 style="font-size:1rem;font-weight:700;color:var(--accent);margin-bottom:var(--space-sm)">🔗 ${esc(i18n.t('identity.link.title'))}</h2>
       <p style="font-size:.78rem;color:var(--text-muted);line-height:1.55;margin-bottom:0">
-        Two ways to do this. The first four make this device fully <em>become</em> you (same key: chat, uploads, DMs, history).
+        ${wordsWithMarkup(i18n.t('identity.link.intro'), { become: `<em>${esc(i18n.t('identity.link.intro_become'))}</em>` })}
       </p>
-      ${groupLabel('Fully become this identity (recommended)')}
-      ${method('📷', 'Scan a QR code', 'Fastest, no typing. Gets everything incl. DMs.', 'Needs your other device to show its identity QR + a camera here.', 'ltd-scan')}
-      ${method('📋', 'Paste identity code', 'Works on any browser.', 'Copy the code text from your other device\'s "Show my identity" screen.', 'ltd-paste')}
-      ${method('🔑', 'Enter recovery phrase', 'From your written 24-word backup; no other device needed.', 'You type/paste 24 words.', 'ltd-seed')}
-      ${method('💾', 'Encrypted backup file', 'A file you saved, protected by your passphrase.', 'You transfer the file to this device first.', 'ltd-file')}
-      ${groupLabel('Companion device (keep this device\'s own key)')}
+      ${groupLabel(esc(i18n.t('identity.link.group_full')))}
+      ${method('📷', esc(i18n.t('identity.link.scan')), esc(i18n.t('identity.link.scan_good')), esc(i18n.t('identity.link.scan_needs')), 'ltd-scan')}
+      ${method('📋', esc(i18n.t('identity.link.paste')), esc(i18n.t('identity.link.paste_good')), esc(i18n.t('identity.link.paste_needs')), 'ltd-paste')}
+      ${method('🔑', esc(i18n.t('identity.link.phrase')), esc(i18n.t('identity.link.phrase_good')), esc(i18n.t('identity.link.phrase_needs')), 'ltd-seed')}
+      ${method('💾', esc(i18n.t('identity.link.file')), esc(i18n.t('identity.link.file_good')), esc(i18n.t('identity.link.file_needs')), 'ltd-file')}
+      ${groupLabel(esc(i18n.t('identity.link.group_companion')))}
       <p style="font-size:.72rem;color:var(--text-muted);line-height:1.5;margin:0 0 var(--space-sm)">
-        On your other device type <code style="color:var(--accent)">/link</code> in chat to get a one-time code, then enter it here. This device shows under your name and can post + upload, but keeps its own key (it can't read your private DMs).
+        ${wordsWithMarkup(i18n.t('identity.link.companion_note'), { command: '<code style="color:var(--accent)">/link</code>' })}
       </p>
-      ${method('🔗', 'Enter a link code', 'No recovery phrase or QR code needed.', 'Get the code by typing /link on your other device (5-minute, one-time).', 'ltd-code')}
+      ${method('🔗', esc(i18n.t('identity.link.code')), esc(i18n.t('identity.link.code_good')), esc(i18n.t('identity.link.code_needs')), 'ltd-code')}
       <div style="text-align:right;margin-top:var(--space-md)">
         <button ${hosOn.attr('click', `hosOn.byId('link-this-device-overlay').remove()`)}
-          style="background:none;border:1px solid var(--border);color:var(--text-muted);border-radius:var(--radius);padding:var(--space-md) var(--space-xl);font-size:.82rem;cursor:pointer">Close</button>
+          style="background:none;border:1px solid var(--border);color:var(--text-muted);border-radius:var(--radius);padding:var(--space-md) var(--space-xl);font-size:.82rem;cursor:pointer">${esc(i18n.t('common.close'))}</button>
       </div>
     </div>`;
   document.body.appendChild(overlay);
@@ -1588,7 +1586,7 @@ function openLinkThisDeviceModal() {
   document.getElementById('ltd-scan').onclick = () => { close(); scanQrWithCamera(importIdentityFromLinkString); };
   document.getElementById('ltd-paste').onclick = () => {
     close();
-    const s = prompt('Paste your identity code (the JSON from the other device\'s "Show my identity" screen):');
+    const s = prompt(i18n.t('identity.link.paste_ask'));
     if (s) importIdentityFromLinkString(s);
   };
   document.getElementById('ltd-seed').onclick = () => { close(); openRestoreFromMnemonicModal(); };
@@ -1605,14 +1603,14 @@ function openLinkThisDeviceModal() {
  * identify message (app.js consumes `pendingLinkCode`).
  */
 function linkThisDeviceWithCode() {
-  const name = prompt('Your name (the same name as on your other device):');
+  const name = prompt(i18n.t('identity.link.code_name'));
   if (!name) return;
   const trimmedName = name.trim();
   if (!/^[A-Za-z0-9_-]{1,24}$/.test(trimmedName)) {
-    alert('Names can only contain letters (A-Z), numbers, underscores, and dashes. Max 24 characters.');
+    alert(i18n.t('chat.login.name_rule'));
     return;
   }
-  const code = prompt('Link code from your other device (type /link there to get one):');
+  const code = prompt(i18n.t('identity.link.code_ask'));
   if (!code || !code.trim()) return;
 
   // Set the display name locally + persist it so it survives a reload, then push
@@ -1628,7 +1626,7 @@ function linkThisDeviceWithCode() {
     ws = null;
   }
   openSocket();
-  alert('Linking this device as "' + trimmedName + '"…\nIf the code is valid it will reconnect under that name with your permissions.');
+  alert(i18n.t('identity.link.code_linking', { name: trimmedName }));
 }
 
 async function doRestoreIdentity() {
@@ -1637,20 +1635,21 @@ async function doRestoreIdentity() {
   const msg = document.getElementById('ri-msg');
   const btn = document.getElementById('ri-btn');
 
-  if (!fileInput.files.length) { msg.innerHTML = '<span style="color:var(--danger)">Please select a backup file.</span>'; return; }
+  if (!fileInput.files.length) { msg.innerHTML = '<span style="color:var(--danger)">' + esc(i18n.t('identity.restore.file_needed')) + '</span>'; return; }
 
-  btn.disabled = true; btn.textContent = 'Restoring…'; msg.innerHTML = '';
+  btn.disabled = true; btn.textContent = i18n.t('identity.restore.restoring'); msg.innerHTML = '';
 
   try {
     const text = await fileInput.files[0].text();
     const parsed = JSON.parse(text);
     const result = await importIdentityBackup(parsed, passphrase || undefined);
 
-    msg.innerHTML = `<span style="color:var(--success)">✓ Identity restored for <strong>${esc(result.name)}</strong>. Reloading…</span>`;
+    const done = wordsAround(i18n.t('identity.restore.restored_for'), 'name');
+    msg.innerHTML = `<span style="color:var(--success)">${esc(done[0])}<strong>${esc(result.name)}</strong>${esc(done[1])}</span>`;
     setTimeout(() => location.reload(), 1800);
   } catch (e) {
-    msg.innerHTML = `<span style="color:var(--danger)">Error: ${esc(e.message)}</span>`;
-    btn.disabled = false; btn.textContent = 'Restore Identity';
+    msg.innerHTML = `<span style="color:var(--danger)">${esc(i18n.t('identity.backup.error', { error: e.message }))}</span>`;
+    btn.disabled = false; btn.textContent = i18n.t('identity.restore.restore_button');
   }
 }
 
@@ -1669,30 +1668,30 @@ function openKeyProtectionModal() {
   overlay.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.8);z-index:var(--z-shade);display:flex;align-items:center;justify-content:center;';
   overlay.innerHTML = `
     <div style="background:var(--bg-secondary);border:1px solid var(--border);border-radius:var(--radius-lg);padding:var(--space-2xl);width:100%;max-width:500px;font-family:'Segoe UI',system-ui,sans-serif;color:var(--text)">
-      <h2 style="font-size:1rem;font-weight:700;color:var(--accent);margin-bottom:var(--space-md)">${hosIcon('lock', 14)} Key Protection</h2>
+      <h2 style="font-size:1rem;font-weight:700;color:var(--accent);margin-bottom:var(--space-md)">${hosIcon('lock', 14)} ${esc(i18n.t('identity.protect.title'))}</h2>
       <div style="font-size:.78rem;color:var(--text-muted);line-height:1.6;margin-bottom:var(--space-xs)">
         ${wrapped
-          ? `<span style="color:var(--success);font-weight:600">${hosIcon('check', 14)} Protected</span>, your private key in localStorage is encrypted with a passphrase. It is safe even if someone accesses your browser storage.`
-          : `<span style="color:var(--accent);font-weight:600">⚠️ Not protected</span>, your private key is stored as readable plaintext in your browser's <code style="color:var(--text-muted)">localStorage</code>. Anyone with DevTools access, a malicious browser extension, or physical access to your browser profile directory could extract it. Set a passphrase to encrypt it at rest.`
+          ? wordsWithMarkup(i18n.t('identity.protect.on'), { state: `<span style="color:var(--success);font-weight:600">${hosIcon('check', 14)} ${esc(i18n.t('identity.protect.on_state'))}</span>` })
+          : wordsWithMarkup(i18n.t('identity.protect.off'), { state: `<span style="color:var(--accent);font-weight:600">⚠️ ${esc(i18n.t('identity.protect.off_state'))}</span>`, storage: '<code style="color:var(--text-muted)">localStorage</code>' })
         }
       </div>
       <div style="margin-bottom:var(--space-xl)">
-        <label style="display:block;font-size:.72rem;font-weight:600;color:var(--text-muted);text-transform:uppercase;letter-spacing:.05em;margin-bottom:var(--space-sm)">${wrapped ? 'New passphrase' : 'Set passphrase'}</label>
-        <input id="kp-pass1" type="password" placeholder="At least 8 characters…" autocomplete="new-password"
+        <label style="display:block;font-size:.72rem;font-weight:600;color:var(--text-muted);text-transform:uppercase;letter-spacing:.05em;margin-bottom:var(--space-sm)">${wrapped ? esc(i18n.t('identity.protect.new_passphrase')) : esc(i18n.t('identity.protect.set_passphrase'))}</label>
+        <input id="kp-pass1" type="password" placeholder="${esc(i18n.t('identity.backup.passphrase_min'))}" autocomplete="new-password"
           style="width:100%;background:var(--bg-input);border:1px solid var(--border);border-radius:var(--radius);padding:var(--space-md) var(--space-lg);color:var(--text);font-size:.85rem;outline:none;margin-bottom:var(--space-md)">
-        <input id="kp-pass2" type="password" placeholder="Confirm passphrase…" autocomplete="new-password"
+        <input id="kp-pass2" type="password" placeholder="${esc(i18n.t('identity.protect.confirm_passphrase'))}" autocomplete="new-password"
           style="width:100%;background:var(--bg-input);border:1px solid var(--border);border-radius:var(--radius);padding:var(--space-md) var(--space-lg);color:var(--text);font-size:.85rem;outline:none">
       </div>
       <div id="kp-msg" style="font-size:.75rem;margin-bottom:var(--space-md);min-height:1.2em"></div>
       <div style="display:flex;gap:var(--space-md);flex-wrap:wrap;justify-content:flex-end">
         <button ${hosOn.attr('click', `hosOn.byId('key-protection-overlay').remove()`)}
-          style="background:none;border:1px solid var(--border);color:var(--text-muted);border-radius:var(--radius);padding:var(--space-md) var(--space-xs);font-size:.82rem;cursor:pointer">Cancel</button>
+          style="background:none;border:1px solid var(--border);color:var(--text-muted);border-radius:var(--radius);padding:var(--space-md) var(--space-xs);font-size:.82rem;cursor:pointer">${esc(i18n.t('common.cancel'))}</button>
         ${wrapped ? `<button id="kp-remove-btn" ${hosOn.attr('click', `doRemoveKeyProtection()`)}
           style="background:none;border:1px solid var(--danger);color:var(--danger);border-radius:var(--radius);padding:var(--space-md) var(--space-xs);font-size:.82rem;cursor:pointer"
-          title="Remove passphrase protection, key will be stored in plaintext again">Remove Protection</button>` : ''}
+          title="${esc(i18n.t('identity.protect.remove_hint'))}">${esc(i18n.t('identity.protect.remove'))}</button>` : ''}
         <button id="kp-save-btn" ${hosOn.attr('click', `doEnableKeyProtection()`)}
           style="background:var(--accent);color:#000;border:none;border-radius:var(--radius);padding:var(--space-md) var(--space-xs);font-size:.82rem;font-weight:700;cursor:pointer">
-          ${wrapped ? 'Change Passphrase' : 'Protect Key'}</button>
+          ${wrapped ? esc(i18n.t('identity.protect.change')) : esc(i18n.t('chat.identity_menu.protect_key'))}</button>
       </div>
     </div>
   `;
@@ -1706,36 +1705,36 @@ async function doEnableKeyProtection() {
   const p2  = document.getElementById('kp-pass2').value;
   const msg = document.getElementById('kp-msg');
   const btn = document.getElementById('kp-save-btn');
-  if (p1.length < 8) { msg.innerHTML = '<span style="color:var(--danger)">Passphrase must be at least 8 characters.</span>'; return; }
-  if (p1 !== p2)     { msg.innerHTML = '<span style="color:var(--danger)">Passphrases do not match.</span>'; return; }
-  btn.disabled = true; btn.textContent = 'Encrypting…'; msg.innerHTML = '';
+  if (p1.length < 8) { msg.innerHTML = '<span style="color:var(--danger)">' + esc(i18n.t('identity.backup.passphrase_short')) + '</span>'; return; }
+  if (p1 !== p2)     { msg.innerHTML = '<span style="color:var(--danger)">' + esc(i18n.t('passphrase.no_match')) + '</span>'; return; }
+  btn.disabled = true; btn.textContent = i18n.t('identity.backup.encrypting'); msg.innerHTML = '';
   try {
     await wrapAndStoreKey(p1);
     // Update sidebar status immediately.
     const protBtn = document.getElementById('key-protect-btn');
-    if (protBtn) { protBtn.innerHTML = hosIcon('lock', 14) + ' Protected'; protBtn.style.color = 'var(--success)'; }
+    if (protBtn) { protBtn.innerHTML = hosIcon('lock', 14) + ' ' + esc(i18n.t('identity.protect.on_state')); protBtn.style.color = 'var(--success)'; }
     // Show success briefly then close.
-    msg.innerHTML = '<span style="color:var(--success)">' + hosIcon('check', 14) + ' Key encrypted with your passphrase.</span>';
-    btn.textContent = 'Done ✓'; btn.disabled = false;
+    msg.innerHTML = '<span style="color:var(--success)">' + hosIcon('check', 14) + ' ' + esc(i18n.t('identity.protect.encrypted')) + '</span>';
+    btn.textContent = i18n.t('identity.protect.done'); btn.disabled = false;
     // Change onclick to close instead of re-running protection.
     btn.onclick = () => document.getElementById('key-protection-overlay').remove();
     // Also update the remove-protection button text to be accurate.
     const removeBtn = document.getElementById('kp-remove-btn');
-    if (removeBtn) removeBtn.title = 'Remove passphrase encryption, key reverts to plaintext in localStorage';
+    if (removeBtn) removeBtn.title = i18n.t('identity.protect.revert_hint');
   } catch(e) {
-    msg.innerHTML = `<span style="color:var(--danger)">Error: ${esc(e.message)}</span>`;
-    btn.disabled = false; btn.textContent = 'Protect Key';
+    msg.innerHTML = `<span style="color:var(--danger)">${esc(i18n.t('identity.backup.error', { error: e.message }))}</span>`;
+    btn.disabled = false; btn.textContent = i18n.t('chat.identity_menu.protect_key');
   }
 }
 
 async function doRemoveKeyProtection() {
-  if (!await holdConfirm('Remove passphrase protection? Your private key will be stored in plaintext in localStorage again.', { seconds: 5 })) return;
+  if (!await holdConfirm(i18n.t('identity.protect.confirm_remove'), { seconds: 5 })) return;
   try {
     localStorage.removeItem(WRAPPED_KEY_LS);
     const msg = document.getElementById('kp-msg');
-    if (msg) msg.innerHTML = '<span style="color:var(--accent)">⚠️ Protection removed. Key is now stored in plaintext.</span>';
+    if (msg) msg.innerHTML = '<span style="color:var(--accent)">' + esc(i18n.t('identity.protect.removed')) + '</span>';
     const protBtn = document.getElementById('key-protect-btn');
-    if (protBtn) { protBtn.innerHTML = hosIcon('unlock', 14) + ' Protect Key'; protBtn.style.color = ''; }
+    if (protBtn) { protBtn.innerHTML = hosIcon('unlock', 14) + ' ' + esc(i18n.t('chat.identity_menu.protect_key')); protBtn.style.color = ''; }
   } catch(e) {}
 }
 
@@ -1792,15 +1791,15 @@ function openSystemInfoModal() {
   // Render detected specs as read-only rows
   const container = document.getElementById('system-info-detected');
   const rows = [
-    ['OS / Platform', detected.os],
-    ['CPU Cores', detected.cpuCores || 'Unknown'],
-    ['RAM (GB)', detected.ramGB || 'Unknown'],
-    ['GPU', detected.gpuRenderer || 'Unknown'],
-    ['GPU Vendor', detected.gpuVendor || 'Unknown'],
-    ['Screen', `${detected.screenWidth} x ${detected.screenHeight} @${detected.devicePixelRatio}x`],
-    ['Color Depth', (detected.colorDepth || '?') + '-bit'],
-    ['Timezone', detected.timezone],
-    ['Language', detected.language],
+    [i18n.t('chat.system_info.os'), detected.os],
+    [i18n.t('chat.system_info.cpu_cores'), detected.cpuCores || i18n.t('chat.system_info.unknown')],
+    [i18n.t('chat.system_info.ram'), detected.ramGB || i18n.t('chat.system_info.unknown')],
+    [i18n.t('chat.system_info.gpu'), detected.gpuRenderer || i18n.t('chat.system_info.unknown')],
+    [i18n.t('chat.system_info.gpu_vendor'), detected.gpuVendor || i18n.t('chat.system_info.unknown')],
+    [i18n.t('chat.system_info.screen'), `${detected.screenWidth} x ${detected.screenHeight} @${detected.devicePixelRatio}x`],
+    [i18n.t('chat.system_info.color_depth'), i18n.t('chat.system_info.bits', { count: detected.colorDepth || '?' })],
+    [i18n.t('chat.system_info.timezone'), detected.timezone],
+    [i18n.t('settings.language'), detected.language],
   ];
   container.innerHTML = rows.map(([label, val]) =>
     `<div style="display:flex;justify-content:space-between;padding:var(--space-sm) 0;border-bottom:1px solid var(--border);font-size:0.8rem;">
@@ -1828,7 +1827,7 @@ function saveSystemOverrides() {
   };
   saveSystemProfile(profile);
   document.getElementById('system-info-overlay').classList.remove('open');
-  if (typeof addSystemMessage === 'function') addSystemMessage('System profile saved.');
+  if (typeof addSystemMessage === 'function') addSystemMessage(i18n.t('chat.system_info.saved'));
 }
 
 /** Format system specs as plain text and copy to clipboard for AI chats. */
@@ -1837,44 +1836,44 @@ function copySystemContext() {
   const detected = detectSystemSpecs();
   const p = { ...detected, ...saved };
 
-  const lines = ['My Computer'];
-  if (p.os) lines.push('OS: ' + p.os);
-  if (p.cpuCores) lines.push('CPU Cores: ' + p.cpuCores);
-  if (p.ramGB) lines.push('RAM: ' + p.ramGB + ' GB');
-  if (p.gpuRenderer) lines.push('GPU: ' + p.gpuRenderer);
-  if (p.gpuVram) lines.push('GPU VRAM: ' + p.gpuVram + ' GB');
-  if (p.diskGB) lines.push('Disk: ' + p.diskGB + ' GB');
-  lines.push('Display: ' + p.screenWidth + 'x' + p.screenHeight);
-  if (p.timezone) lines.push('Timezone: ' + p.timezone);
-  if (p.language) lines.push('Language: ' + p.language);
-  if (p.notes) lines.push('Notes: ' + p.notes);
+  const lines = [i18n.t('chat.system_info.copy_title')];
+  if (p.os) lines.push(i18n.t('chat.system_info.copy_os', { os: p.os }));
+  if (p.cpuCores) lines.push(i18n.t('chat.system_info.copy_cpu', { count: p.cpuCores }));
+  if (p.ramGB) lines.push(i18n.t('chat.system_info.copy_ram', { size: p.ramGB }));
+  if (p.gpuRenderer) lines.push(i18n.t('chat.system_info.copy_gpu', { gpu: p.gpuRenderer }));
+  if (p.gpuVram) lines.push(i18n.t('chat.system_info.copy_vram', { size: p.gpuVram }));
+  if (p.diskGB) lines.push(i18n.t('chat.system_info.copy_disk', { size: p.diskGB }));
+  lines.push(i18n.t('chat.system_info.copy_display', { width: p.screenWidth, height: p.screenHeight }));
+  if (p.timezone) lines.push(i18n.t('chat.system_info.copy_timezone', { zone: p.timezone }));
+  if (p.language) lines.push(i18n.t('chat.system_info.copy_language', { language: p.language }));
+  if (p.notes) lines.push(i18n.t('chat.system_info.copy_notes', { notes: p.notes }));
 
   navigator.clipboard.writeText(lines.join('\n')).then(() => {
-    if (typeof addSystemMessage === 'function') addSystemMessage('System context copied to clipboard.');
+    if (typeof addSystemMessage === 'function') addSystemMessage(i18n.t('chat.system_info.copied'));
   });
 }
 
 /** Sync system profile to the server using Ed25519 auth (same pattern as vault sync). */
 async function syncSystemProfile() {
   if (!myIdentity || !myIdentity.canSign) {
-    alert('Cannot sync, no signing key available. Generate or restore a key first.');
+    alert(i18n.t('chat.system_info.no_key'));
     return;
   }
   const saved = loadSystemProfile();
   if (!Object.keys(saved).length) {
-    alert('No system profile saved yet. Click Save first.');
+    alert(i18n.t('chat.system_info.nothing_saved'));
     return;
   }
   // Never my recovery phrase in a field I typed (step F, chat-warnings.js).
   if (typeof recoveryPhraseGuardStops === 'function'
-      && await recoveryPhraseGuardStops(Object.values(saved).map((v) => (typeof v === 'string' ? v : JSON.stringify(v))), 'Your system profile was not sent.')) return;
+      && await recoveryPhraseGuardStops(Object.values(saved).map((v) => (typeof v === 'string' ? v : JSON.stringify(v))), i18n.t('chat.system_info.not_sent'))) return;
   const timestamp = pqRequestTimestamp();
   // A signed request naming the method and a BLAKE3 hash of the profile it stores (the relay's
   // method_purpose, 2026-11-21), never a chat line's shape.
   const profile = JSON.stringify(saved);
   const hash = typeof pqBlake3 === 'function' ? await pqBlake3(new TextEncoder().encode(profile)) : null;
   const sig = hash ? await pqSignMyRequest('system_profile\nPUT\n' + Array.from(hash, (b) => b.toString(16).padStart(2, '0')).join(''), timestamp) : null;
-  if (!sig) { alert('Signing failed.'); return; }
+  if (!sig) { alert(i18n.t('chat.system_info.sign_failed')); return; }
 
   try {
     const resp = await fetch('/api/me/system', {
@@ -1888,9 +1887,9 @@ async function syncSystemProfile() {
       }),
     });
     if (!resp.ok) throw new Error(await resp.text());
-    if (typeof addSystemMessage === 'function') addSystemMessage('System profile synced to server.');
+    if (typeof addSystemMessage === 'function') addSystemMessage(i18n.t('chat.system_info.synced'));
   } catch (e) {
-    alert('Sync failed: ' + e.message);
+    alert(i18n.t('chat.system_info.sync_failed', { error: e.message }));
   }
 }
 

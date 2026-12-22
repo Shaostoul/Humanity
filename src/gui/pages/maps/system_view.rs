@@ -23,6 +23,7 @@ use egui::epaint::Mesh;
 use egui::{Align2, Color32, Pos2, Rect, RichText, Sense, Shape, Vec2};
 
 use humanity_core::cosmos::{body_world_position_3d_au, eccentric_anomaly_at, find_body, orbit_axes_au, sol_bodies, SolBody, M_PER_AU};
+use humanity_core::i18n::{t, tf};
 use crate::gui::theme::Theme;
 use crate::gui::widgets::label_placer::{LabelPlacer, LABEL_GAP};
 use crate::gui::GuiState;
@@ -37,7 +38,7 @@ use super::sky_events::{
 };
 use super::time_bar::{current_real_time_seconds_since_j2000, draw_time_controls, format_sim_time};
 use super::you_layer::{self, WorldDrawn};
-use super::{controls, format_km, format_with_commas, titlecase};
+use super::{body_type_word, controls, format_km, format_with_commas, titlecase};
 
 /// How far to stand from a body a Focus flies to: its disc about a sixth of
 /// the view's height (and never inside 10 km).
@@ -482,21 +483,21 @@ pub(super) fn draw_system_view(ui: &mut egui::Ui, theme: &Theme, state: &mut Gui
         response.on_hover_ui_at_pointer(|ui| {
             ui.set_max_width(280.0);
             ui.label(RichText::new(&body.name).size(theme.font_size_body).color(theme.text_primary()).strong());
-            ui.label(RichText::new(format!("{} · {}", titlecase(&body.body_type), distance_line(body))).size(theme.font_size_small).color(theme.text_secondary()));
+            ui.label(RichText::new(format!("{} · {}", body_type_word(&body.body_type), distance_line(body))).size(theme.font_size_small).color(theme.text_secondary()));
             if body.radius_km > 0.0 {
-                ui.label(RichText::new(format!("Radius: {}", format_km(body.radius_km))).size(theme.font_size_small).color(theme.text_muted()));
+                ui.label(RichText::new(tf("maps.detail.radius_line", &[("size", &format_km(body.radius_km))])).size(theme.font_size_small).color(theme.text_muted()));
             }
-            ui.label(RichText::new("Click its name to open details · drag to rotate · scroll to zoom · shift+drag to pan").size(theme.font_size_small).color(theme.accent()).italics());
+            ui.label(RichText::new(t("maps.detail.hover_help")).size(theme.font_size_small).color(theme.accent()).italics());
         });
     }
 
     // ── The readouts, the Diagram banner, the credit, the switches. ──
     hud.paint(&paint);
     if state.tools.maps.diagram {
-        labels::paint_with_halo(&paint, theme, rect.center_top() + Vec2::new(-150.0, 70.0), "Diagram: distances and sizes are not to scale".to_string(), 13.0, theme.warning());
+        labels::paint_with_halo(&paint, theme, rect.center_top() + Vec2::new(-150.0, 70.0), t("maps.diagram.banner").to_string(), 13.0, theme.warning());
     }
     if stats.belt_points > 0 {
-        let credit = "Belts: real orbits from the Minor Planet Center (IAU MPCORB)";
+        let credit = t("maps.belts_credit");
         paint.text(Pos2::new(rect.right() - 8.0, rect.top() + 66.0), Align2::RIGHT_TOP, credit, egui::FontId::proportional(9.5), theme.text_muted());
     }
     overlays::draw_layer_bar(ui, theme, state, rect, band);
@@ -511,9 +512,9 @@ pub(super) fn draw_system_view(ui: &mut egui::Ui, theme: &Theme, state: &mut Gui
 /// "5.20 AU from Sun" or "384,400 km from Earth".
 fn distance_line(body: &SolBody) -> String {
     if body.semi_major_axis_au > 0.0 {
-        format!("{:.2} AU from Sun", body.semi_major_axis_au)
+        tf("maps.detail.au_from_sun", &[("n", &format!("{:.2}", body.semi_major_axis_au))])
     } else if body.semi_major_axis_km > 0.0 {
-        format!("{} km from {}", format_with_commas(body.semi_major_axis_km as i64), body.parent.as_deref().map(titlecase).unwrap_or_default())
+        tf("maps.detail.km_from", &[("km", &format_with_commas(body.semi_major_axis_km as i64)), ("body", &body.parent.as_deref().map(titlecase).unwrap_or_default())])
     } else {
         String::new()
     }
@@ -539,7 +540,7 @@ fn paint_body_events(
         match d.body.id.as_str() {
             "earth" => {
                 paint.circle_stroke(d.screen, r + 8.0, Stroke::new(2.0_f32, theme.danger()));
-                paint.text(d.screen + Vec2::new(0.0, r + 22.0), Align2::CENTER_TOP, "ECLIPSE", egui::FontId::proportional(11.0), theme.danger());
+                paint.text(d.screen + Vec2::new(0.0, r + 22.0), Align2::CENTER_TOP, t("maps.sky.eclipse"), egui::FontId::proportional(11.0), theme.danger());
             }
             "sun" => {
                 let dark_r = (r as f64 * ev.coverage.sqrt()).clamp(0.0, r as f64) as f32;
@@ -574,16 +575,14 @@ impl Hud {
     fn layout(ui: &egui::Ui, theme: &Theme, state: &GuiState, rect: Rect, proj: &MapProjector, sky: SkyNow) -> Self {
         let font = egui::FontId::proportional(10.0);
         let wrap = (rect.width() - 16.0).max(40.0);
-        let cam_text = format!(
-            "Camera {} from {} · yaw {:+.0}° · pitch {:+.0}°",
-            format_distance(proj.pose.distance),
-            anchor_name(&state.tools.maps),
-            state.tools.maps.camera.yaw.to_degrees(),
-            state.tools.maps.camera.pitch.to_degrees()
+        let (yaw, pitch) = (state.tools.maps.camera.yaw.to_degrees(), state.tools.maps.camera.pitch.to_degrees());
+        let cam_text = tf(
+            "maps.camera.line",
+            &[("distance", &format_distance(proj.pose.distance)), ("what", &anchor_name(&state.tools.maps)), ("yaw", &format!("{yaw:+.0}")), ("pitch", &format!("{pitch:+.0}"))],
         );
         let cam_g = ui.fonts_mut(|f| f.layout(cam_text, font.clone(), theme.text_muted(), wrap));
         let help_g = ui.fonts_mut(|f| {
-            f.layout("Drag to turn · scroll to zoom · shift+drag to pan (stops following) · Home: back to me · click a name for details".to_string(), font.clone(), theme.text_muted(), wrap)
+            f.layout(t("maps.camera.controls").to_string(), font.clone(), theme.text_muted(), wrap)
         });
         let help_top = rect.bottom() - 8.0 - help_g.size().y;
         let cam_top = help_top - 2.0 - cam_g.size().y;
@@ -621,15 +620,15 @@ impl Hud {
 /// heading, the ring legend when a ring is on screen, any eclipse, the
 /// tightest conjunctions now, and the next ones coming.
 fn sky_lines(theme: &Theme, state: &GuiState, (sim_time, conjunctions, eclipse): SkyNow) -> Vec<(String, Color32)> {
-    let mut lines: Vec<(String, Color32)> = vec![("Sky events (from Earth's POV)".to_string(), theme.text_primary())];
+    let mut lines: Vec<(String, Color32)> = vec![(t("maps.sky.title").to_string(), theme.text_primary())];
     if !conjunctions.is_empty() || eclipse.is_some() {
-        lines.push(("orange ring = body in a current conjunction / close approach".to_string(), theme.warning()));
+        lines.push((t("maps.sky.ring_legend").to_string(), theme.warning()));
     }
     if let Some(ev) = eclipse {
-        lines.push((format!("ECLIPSE: {} · {:.0}% coverage · Sun-Moon sep {:.3}°", ev.kind.label(), (ev.coverage * 100.0).round(), ev.separation_deg), theme.danger()));
+        lines.push((tf("maps.sky.eclipse_now", &[("kind", &ev.kind.label()), ("percent", &format!("{:.0}", (ev.coverage * 100.0).round())), ("deg", &format!("{:.3}", ev.separation_deg))]), theme.danger()));
         if let (Some(earth), Some(moon)) = (find_body("earth"), find_body("moon")) {
             let (lat, lon) = subpoint_lat_lon_deg(body_world_position_3d_au(moon, sim_time), body_world_position_3d_au(earth, sim_time), sim_time);
-            lines.push((format!("  shadow axis over ~{} (approx)", format_geo(lat, lon)), theme.warning()));
+            lines.push((format!("  {}", tf("maps.sky.eclipse_shadow", &[("place", &format_geo(lat, lon))])), theme.warning()));
         }
     }
     let mut any = false;
@@ -642,17 +641,17 @@ fn sky_lines(theme: &Theme, state: &GuiState, (sim_time, conjunctions, eclipse):
             ConjunctionTightness::Tight | ConjunctionTightness::Conjunction => theme.warning(),
             ConjunctionTightness::Close => theme.text_secondary(),
         };
-        lines.push((format!("{} + {}  {:.2}°  ({})", ev.body_a_name, ev.body_b_name, ev.angular_sep_deg, ev.tightness.label()), color));
+        lines.push((tf("maps.sky.pair_now", &[("a", &ev.body_a_name), ("b", &ev.body_b_name), ("deg", &format!("{:.2}", ev.angular_sep_deg)), ("how", &ev.tightness.label())]), color));
         any = true;
     }
     if !any && eclipse.is_none() {
-        lines.push(("Sky is quiet now (no conjunctions within 5°)".to_string(), theme.text_muted()));
+        lines.push((t("maps.sky.quiet").to_string(), theme.text_muted()));
     }
     if !state.tools.maps.upcoming_events.is_empty() {
-        lines.push(("Upcoming".to_string(), theme.text_muted()));
+        lines.push((t("maps.sky.upcoming").to_string(), theme.text_muted()));
         for ue in state.tools.maps.upcoming_events.iter().take(5) {
             let delta = (ue.when_sim_seconds - sim_time).max(0.0);
-            let when = if delta < 86_400.0 { format!("in {:.0}h", (delta / 3600.0).max(1.0)) } else { format!("in {:.0}d", delta / 86_400.0) };
+            let when = if delta < 86_400.0 { tf("maps.sky.in_hours", &[("n", &format!("{:.0}", (delta / 3600.0).max(1.0)))]) } else { tf("maps.sky.in_days", &[("n", &format!("{:.0}", delta / 86_400.0))]) };
             let date = format_sim_time(ue.when_sim_seconds);
             let date = date.split("  ").next().unwrap_or(&date).to_string();
             let color = match ue.severity {
@@ -660,7 +659,7 @@ fn sky_lines(theme: &Theme, state: &GuiState, (sim_time, conjunctions, eclipse):
                 1 => theme.warning(),
                 _ => theme.text_secondary(),
             };
-            lines.push((format!("{} ({}) {}", when, date, ue.label), color));
+            lines.push((tf("maps.sky.upcoming_line", &[("when", &when), ("date", &date), ("what", &ue.label)]), color));
         }
     }
     lines
@@ -681,15 +680,15 @@ fn format_distance(m: f64) -> String {
 fn anchor_name(maps: &crate::gui::state_types::MapsState) -> String {
     use super::camera::MapAnchor;
     match &maps.camera.anchor {
-        MapAnchor::You => "you (following)".to_string(),
+        MapAnchor::You => t("maps.camera.you").to_string(),
         MapAnchor::Me => match maps.me.as_ref() {
-            Some(me) if me.aboard => format!("{} (following you)", me.ship_name),
-            Some(_) => "you (following)".to_string(),
-            None => "the Sun".to_string(),
+            Some(me) if me.aboard => tf("maps.camera.ship", &[("ship", &me.ship_name)]),
+            Some(_) => t("maps.camera.you").to_string(),
+            None => t("maps.camera.sun").to_string(),
         },
-        MapAnchor::Aboard(_) => maps.find.chosen.as_ref().map(|f| f.name.clone()).unwrap_or_else(|| humanity_core::i18n::t("maps.find.aboard").to_string()),
+        MapAnchor::Aboard(_) => maps.find.chosen.as_ref().map(|f| f.name.clone()).unwrap_or_else(|| t("maps.find.aboard").to_string()),
         MapAnchor::Body(id) => find_body(id).map(|b| b.name.clone()).unwrap_or_else(|| id.clone()),
-        MapAnchor::Point { body, .. } => format!("a point near {}", titlecase(body)),
+        MapAnchor::Point { body, .. } => tf("maps.camera.near", &[("body", &titlecase(body))]),
     }
 }
 
@@ -711,15 +710,15 @@ fn draw_body_info_card_v2(
 
     let dist_str = distance_line(body);
     let period_str = if body.orbital_period_days > 365.25 {
-        format!("{:.2} y period", body.orbital_period_days / 365.25)
+        tf("maps.detail.period_years", &[("n", &format!("{:.2}", body.orbital_period_days / 365.25))])
     } else if body.orbital_period_days > 1.0 {
-        format!("{:.1} d period", body.orbital_period_days)
+        tf("maps.detail.period_days", &[("n", &format!("{:.1}", body.orbital_period_days))])
     } else if body.orbital_period_days > 0.0 {
-        format!("{:.1} h period", body.orbital_period_days * 24.0)
+        tf("maps.detail.period_hours", &[("n", &format!("{:.1}", body.orbital_period_days * 24.0))])
     } else {
         String::new()
     };
-    let mut subtitle_parts: Vec<String> = vec![titlecase(&body.body_type)];
+    let mut subtitle_parts: Vec<String> = vec![body_type_word(&body.body_type)];
     if !dist_str.is_empty() {
         subtitle_parts.push(dist_str);
     }
@@ -728,20 +727,20 @@ fn draw_body_info_card_v2(
     }
     let mut stats: Vec<(String, String)> = Vec::new();
     if body.radius_km > 0.0 {
-        stats.push(("Radius".to_string(), format_km(body.radius_km)));
+        stats.push((t("maps.detail.radius").to_string(), format_km(body.radius_km)));
     }
     if body.mean_temperature_k > 0.0 {
-        stats.push(("Mean temp".to_string(), format!("{:.0} °C ({:.0} K)", body.mean_temperature_k - 273.15, body.mean_temperature_k)));
+        stats.push((t("maps.detail.temperature_short").to_string(), format!("{:.0} °C ({:.0} K)", body.mean_temperature_k - 273.15, body.mean_temperature_k)));
     }
     if body.surface_gravity_ms2 > 0.0 {
-        stats.push(("Surface gravity".to_string(), format!("{:.2} m/s²", body.surface_gravity_ms2)));
+        stats.push((t("maps.detail.gravity").to_string(), format!("{:.2} m/s²", body.surface_gravity_ms2)));
     }
     let is_tracking = state.tools.maps.tracked_body.as_deref() == Some(body.id.as_str());
     let data = BodyCardData {
         subtitle: Some(subtitle_parts.join(" · ")),
         stats,
         description: (!body.description.is_empty()).then_some(body.description.as_str()),
-        actions: vec![("Focus".to_string(), true), (if is_tracking { "Stop Tracking".to_string() } else { "Track".to_string() }, true)],
+        actions: vec![(t("maps.detail.focus").to_string(), true), (t(if is_tracking { "maps.detail.track_stop" } else { "maps.detail.track" }).to_string(), true)],
     };
     let resp = paint_card_extension(ui, paint, theme, pp, &data, canvas_rect);
     if resp.closed {

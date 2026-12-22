@@ -86,6 +86,7 @@ names are `WorldSave`'s):
 | The home | `home` (the character's own design and machines, when built outside the Dev mode), `placed_items` (home storage's contents), `constructions` (builds, with progress, doors and fires), `deployed_vehicles`, `machine_settings` (recipes, keep targets, switches, thermostats), `machine_levels` (battery charge, tank litres, vessel contents), `machine_day_energy`, `ship_supply`, `ship_meals` |
 | Making things | `crafts` (batches in flight, from `active_crafts_export`: [crafting.md](crafting.md)) |
 | The garden and animals | `crops` with the parallel `crop_soil`, `crop_pollination` and `crop_picking`, `soil_memory`, `farm_owed` ([farm-clock.md](farm-clock.md)), `herd`, `herd_care`, `herd_lost` |
+| The ship | `ship_air` (each ring's air and the day it stands at, 2026-12-22, [ship-life-support.md](ship-life-support.md) section 12) |
 | Mining | `asteroids`, `drone`, `mining_order`, `mining_drone` |
 | The clock | `game_time` (game seconds) |
 

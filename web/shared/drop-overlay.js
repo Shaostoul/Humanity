@@ -48,26 +48,35 @@
 (function (root) {
   'use strict';
 
-  // The desktop app's words, exactly.
+  const NODE = typeof module === 'object' && module && module.exports;
+  /** The words by key (data/i18n/en.json): from i18n.js on a page, from the file itself under Node. */
+  function word(key, vars) {
+    if (root.i18n && typeof root.i18n.t === 'function') return root.i18n.t(key, vars);
+    let cur = NODE ? require('../../data/i18n/en.json') : root.HOS_I18N_EN;
+    for (const part of key.split('.')) cur = cur && typeof cur === 'object' ? cur[part] : undefined;
+    if (typeof cur !== 'string') return key;
+    return cur.replace(/\{\{(\w+)\}\}/g, (m, k) => (vars && vars[k] !== undefined ? String(vars[k]) : m));
+  }
+  // The desktop app's words, exactly: the same keys, asked for when they are shown.
   const WORDS = Object.freeze({
-    cannot: 'Files cannot be dropped here.',
-    uploadToFiles: 'Drop to upload to Files',
-    sharedFiles: 'Drop to upload to Shared Files',
+    get cannot() { return word('drop_files.refused'); },
+    get uploadToFiles() { return word('files.add.drop_to_upload'); },
+    get sharedFiles() { return word('files.shared_files.drop_to_share'); },
   });
   /** "Drop to send in Ben": `name` is how the chat names the private conversation. */
   function sendIn(name) {
-    return 'Drop to send in ' + String(name == null ? '' : name);
+    return word('chat.attach_send.drop_to_send', { place: name == null ? '' : name });
   }
   /**
    * "Drop to upload to Files and post in #global": a channel of the chat open (the desktop's
-   * media/add.rs drop_and_post_words). `name` is how the chat names the channel.
+   * key files.add.drop_and_post). `name` is how the chat names the channel.
    */
   function uploadAndPostIn(name) {
-    return 'Drop to upload to Files and post in ' + String(name == null ? '' : name);
+    return word('files.add.drop_and_post', { channel: name == null ? '' : name });
   }
   /** "Drop to add to Dusk on the beach": `title` is the item's title. */
   function addTo(title) {
-    return 'Drop to add to ' + String(title == null ? '' : title);
+    return word('files.edit.drop_to_add', { title: title == null ? '' : title });
   }
 
   // No dragover for this long: the drag has gone (the last dragleave never came).
@@ -228,6 +237,6 @@
   }
 
   const api = { WORDS, STALE_MS, sendIn, uploadAndPostIn, addTo, carriesFiles, filesOf, attach };
-  if (typeof module === 'object' && module && module.exports) module.exports = api;
+  if (NODE) module.exports = api;
   else root.HosDropOverlay = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

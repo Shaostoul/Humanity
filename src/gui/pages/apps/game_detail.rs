@@ -12,6 +12,7 @@
 //! screenshots; its Workshop mods; and its links, in Steam and on the web.
 
 use egui::{Rect, RichText, Sense, Stroke, Vec2};
+use humanity_core::i18n::{t, tf, tn};
 
 use super::games::{self as g, ShowAll};
 use super::{Act, AppsState};
@@ -32,21 +33,6 @@ const MOST_SCREENSHOTS: usize = 60;
 /// Screenshots to a row.
 const SHOTS_ACROSS: usize = 3;
 
-/// The section headings.
-pub(super) const ABOUT: &str = "About";
-pub(super) const ACHIEVEMENTS: &str = "Achievements";
-pub(super) const SCREENSHOTS: &str = "Screenshots";
-pub(super) const MODS: &str = "Mods";
-pub(super) const LINKS: &str = "Links";
-/// Said under the mods: why they are numbers.
-pub(super) const MODS_NOTE: &str = "Steam keeps each mod's name on its own servers, so here each is shown by its number. Open in Steam shows its page.";
-/// Said under the achievements when which are unlocked is not known.
-pub(super) const ACHIEVEMENTS_UNKNOWN: &str = "Steam has not saved which of these you have on this computer.";
-/// A hidden achievement's description, until it is unlocked.
-pub(super) const HIDDEN: &str = "Hidden: its description shows once you unlock it.";
-/// Over the web links.
-pub(super) const ON_THE_WEB: &str = "On the web";
-pub(super) const IN_STEAM: &str = "In Steam";
 
 /// A section's heading, a note beside it, and a line under it (the shelf's).
 fn heading(ui: &mut egui::Ui, theme: &Theme, text: &str, note: Option<&str>) {
@@ -84,9 +70,9 @@ pub(super) fn body(ui: &mut egui::Ui, theme: &Theme, page: &AppsState, game: &Ga
     }
 
     ui.horizontal(|ui| {
-        ui.label(RichText::new(game.store.name()).size(theme.font_size_small).color(theme.text_secondary()));
+        ui.label(RichText::new(if game.store == Store::Added { super::Section::Added.words() } else { game.store.name() }).size(theme.font_size_small).color(theme.text_secondary()));
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-            if widgets::Button::ghost(super::CLOSE).size(widgets::ButtonSize::Small).tooltip("Close its details.").show(ui, theme) {
+            if widgets::Button::ghost(t("common.close")).size(widgets::ButtonSize::Small).tooltip(t("apps_shelf.close_hint")).show(ui, theme) {
                 acts.push(Act::CloseDetails);
             }
         });
@@ -118,7 +104,7 @@ fn actions(ui: &mut egui::Ui, theme: &Theme, page: &g::GamesPart, game: &Game, a
         }
         // With its program gone, the folder itself is what is there to show.
         let shown = if game.state == State::ProgramGone { game.folder.clone() } else { game.show.clone() };
-        if game.folder_here && widgets::Button::ghost(super::SHOW_IN_FOLDER).tooltip("Show it in the computer's file manager.").show(ui, theme) {
+        if game.folder_here && widgets::Button::ghost(t("chat.transfer_rows.show_in_folder")).tooltip(t("apps_shelf.show_in_folder_hint")).show(ui, theme) {
             acts.push(Act::Open(crate::games::Launch::ShowInFolder(shown)));
         }
     });
@@ -129,23 +115,23 @@ fn actions(ui: &mut egui::Ui, theme: &Theme, page: &g::GamesPart, game: &Game, a
     ui.horizontal_wrapped(|ui| match editing {
         Some(typed) => {
             let mut typed = typed;
-            let edit = ui.add(egui::TextEdit::singleline(&mut typed).desired_width(240.0).hint_text("Its name"));
+            let edit = ui.add(egui::TextEdit::singleline(&mut typed).desired_width(240.0).hint_text(t("apps_shelf.its_name")));
             let enter = edit.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
             if edit.changed() {
                 acts.push(Act::StartRename(game.show.clone(), typed.clone()));
             }
-            if widgets::Button::primary(g::SAVE).size(widgets::ButtonSize::Small).show(ui, theme) || enter {
+            if widgets::Button::primary(t("common.save")).size(widgets::ButtonSize::Small).show(ui, theme) || enter {
                 acts.push(Act::Rename(game.show.clone(), typed.clone()));
             }
-            if widgets::Button::secondary(super::CANCEL).size(widgets::ButtonSize::Small).show(ui, theme) {
+            if widgets::Button::secondary(t("common.cancel")).size(widgets::ButtonSize::Small).show(ui, theme) {
                 acts.push(Act::CancelRename);
             }
         }
         None => {
-            if widgets::Button::ghost(g::RENAME).size(widgets::ButtonSize::Small).tooltip("Change the name it shows here.").show(ui, theme) {
+            if widgets::Button::ghost(t("files.edit.rename")).size(widgets::ButtonSize::Small).tooltip(t("apps_shelf.rename_hint")).show(ui, theme) {
                 acts.push(Act::StartRename(game.show.clone(), game.name.clone()));
             }
-            if widgets::Button::ghost(g::REMOVE).size(widgets::ButtonSize::Small).tooltip("Take it off this list. The program itself is not touched.").show(ui, theme) {
+            if widgets::Button::ghost(t("files.edit.remove")).size(widgets::ButtonSize::Small).tooltip(t("apps_shelf.remove_hint")).show(ui, theme) {
                 acts.push(Act::Remove(game.show.clone()));
             }
         }
@@ -157,22 +143,22 @@ fn about(ui: &mut egui::Ui, theme: &Theme, game: &Game) {
     let d = &game.details;
     let mut rows: Vec<(&str, String)> = Vec::new();
     if let Some(m) = d.played_minutes.filter(|m| *m > 0) {
-        rows.push(("Played", g::played_words(m)));
+        rows.push((t("apps_shelf.played"), g::played_words(m)));
     }
-    if let Some(t) = d.last_played {
-        rows.push(("Last played", g::day_words(t, false)));
+    if let Some(at) = d.last_played {
+        rows.push((t("characters.last_played"), g::day_words(at, false)));
     }
     if let Some(s) = d.size {
-        rows.push(("Size on disk", g::size_words(s)));
+        rows.push((t("apps_shelf.size_on_disk"), g::size_words(s)));
     }
-    if let Some(t) = d.updated {
-        rows.push(("Last updated", g::day_words(t, false)));
+    if let Some(at) = d.updated {
+        rows.push((t("apps_shelf.last_updated"), g::day_words(at, false)));
     }
     if let Some(v) = &d.version {
-        rows.push(("Version", v.clone()));
+        rows.push((t("diagnostics.version"), v.clone()));
     }
-    rows.push(("Installed in", game.folder.display().to_string()));
-    heading(ui, theme, ABOUT, None);
+    rows.push((t("apps_shelf.installed_in"), game.folder.display().to_string()));
+    heading(ui, theme, t("apps_shelf.about"), None);
     shelf::facts(ui, theme, ("apps_game_about", &game.id), &rows);
 }
 
@@ -180,14 +166,14 @@ fn about(ui: &mut egui::Ui, theme: &Theme, game: &Game) {
 fn achievements(ui: &mut egui::Ui, theme: &Theme, page: &g::GamesPart, game: &Game, acts: &mut Vec<Act>) {
     let Some(a) = &game.details.achievements else { return };
     let count = match a.unlocked() {
-        Some(n) => format!("{n} of {}", a.total()),
+        Some(n) => tf("apps_shelf.n_of", &[("n", &n), ("total", &a.total())]),
         None => format!("{}", a.total()),
     };
-    heading(ui, theme, ACHIEVEMENTS, Some(&count));
+    heading(ui, theme, t("apps_shelf.achievements"), Some(&count));
     match a.unlocked() {
         Some(n) => cover_tile::thin_bar(ui, theme, n as f32 / a.total().max(1) as f32, ui.available_width()),
         None => {
-            ui.label(RichText::new(ACHIEVEMENTS_UNKNOWN).size(theme.font_size_small).color(theme.text_muted()));
+            ui.label(RichText::new(t("apps_shelf.achievements_unknown")).size(theme.font_size_small).color(theme.text_muted()));
         }
     }
     ui.add_space(theme.spacing_sm);
@@ -211,7 +197,7 @@ fn achievements(ui: &mut egui::Ui, theme: &Theme, page: &g::GamesPart, game: &Ga
                         });
                     }
                 });
-                let description = if item.hidden && !unlocked { HIDDEN } else { item.description.as_str() };
+                let description = if item.hidden && !unlocked { t("apps_shelf.achievement_hidden") } else { item.description.as_str() };
                 if !description.is_empty() {
                     ui.add(egui::Label::new(RichText::new(description).size(theme.font_size_small).color(theme.text_muted())).wrap());
                 }
@@ -220,7 +206,7 @@ fn achievements(ui: &mut egui::Ui, theme: &Theme, page: &g::GamesPart, game: &Ga
         ui.add_space(theme.spacing_xs);
     }
     if a.list.len() > FIRST_ACHIEVEMENTS {
-        let words = if page.show_all.achievements { "Show fewer".to_string() } else { format!("Show all {}", a.list.len()) };
+        let words = if page.show_all.achievements { t("apps_shelf.show_fewer").to_string() } else { tf("apps_shelf.show_all", &[("n", &a.list.len())]) };
         if widgets::Button::ghost(&words).size(widgets::ButtonSize::Small).show(ui, theme) {
             acts.push(Act::ShowAll(ShowAll { achievements: !page.show_all.achievements, ..page.show_all }));
         }
@@ -230,7 +216,7 @@ fn achievements(ui: &mut egui::Ui, theme: &Theme, page: &g::GamesPart, game: &Ga
 /// The person's screenshots: small, newest first; a click shows one large.
 fn screenshots(ui: &mut egui::Ui, theme: &Theme, page: &g::GamesPart, game: &Game, acts: &mut Vec<Act>) {
     let Some(s) = &game.details.screenshots else { return };
-    heading(ui, theme, SCREENSHOTS, Some(&s.total.to_string()));
+    heading(ui, theme, t("apps_shelf.screenshots"), Some(&s.total.to_string()));
     let gap = theme.spacing_sm;
     let cell_w = ((ui.available_width() - gap * (SHOTS_ACROSS as f32 - 1.0)) / SHOTS_ACROSS as f32).floor();
     let cell = Vec2::new(cell_w, (cell_w * 9.0 / 16.0).round());
@@ -248,24 +234,24 @@ fn screenshots(ui: &mut egui::Ui, theme: &Theme, page: &g::GamesPart, game: &Gam
                 if resp.clicked() {
                     acts.push(Act::ShowShot(index));
                 }
-                resp.on_hover_text("Show it large");
+                resp.on_hover_text(t("apps_shelf.show_large"));
             }
         });
         ui.add_space(gap);
     }
     ui.horizontal_wrapped(|ui| {
         if s.shots.len() > FIRST_SCREENSHOTS {
-            let words = if page.show_all.screenshots { "Show fewer".to_string() } else { format!("Show all {}", s.total) };
+            let words = if page.show_all.screenshots { t("apps_shelf.show_fewer").to_string() } else { tf("apps_shelf.show_all", &[("n", &s.total)]) };
             if widgets::Button::ghost(&words).size(widgets::ButtonSize::Small).show(ui, theme) {
                 acts.push(Act::ShowAll(ShowAll { screenshots: !page.show_all.screenshots, ..page.show_all }));
             }
         }
-        if widgets::Button::ghost(super::SHOW_IN_FOLDER).size(widgets::ButtonSize::Small).tooltip("Show the folder Steam keeps them in.").show(ui, theme) {
+        if widgets::Button::ghost(t("chat.transfer_rows.show_in_folder")).size(widgets::ButtonSize::Small).tooltip(t("apps_shelf.steam_shots_hint")).show(ui, theme) {
             acts.push(Act::Open(crate::games::Launch::ShowInFolder(s.folder.clone())));
         }
     });
     if page.show_all.screenshots && s.total > MOST_SCREENSHOTS {
-        ui.label(RichText::new(format!("The newest {MOST_SCREENSHOTS} are shown here; Show in folder has them all.")).size(theme.font_size_small).color(theme.text_muted()));
+        ui.label(RichText::new(tf("apps_shelf.newest_shots", &[("n", &MOST_SCREENSHOTS)])).size(theme.font_size_small).color(theme.text_muted()));
     }
 }
 
@@ -290,27 +276,27 @@ fn paint_shot(ui: &egui::Ui, theme: &Theme, rect: Rect, picture: Option<(egui::T
 fn mods(ui: &mut egui::Ui, theme: &Theme, page: &g::GamesPart, game: &Game, acts: &mut Vec<Act>) {
     let Some(w) = &game.details.workshop else { return };
     let n = w.items.len();
-    let note = format!("Steam Workshop: {n} {}, {}", if n == 1 { "item" } else { "items" }, g::size_words(w.total_size));
-    heading(ui, theme, MODS, Some(&note));
+    let note = tn("apps_shelf.workshop", n as i64, &[("size", &g::size_words(w.total_size))]);
+    heading(ui, theme, t("apps_shelf.mods"), Some(&note));
     let shown = if page.show_all.mods { n } else { FIRST_MODS.min(n) };
     for item in &w.items[..shown] {
         ui.horizontal(|ui| {
             let (icon, _) = ui.allocate_exact_size(Vec2::splat(theme.font_size_body), Sense::hover());
             icons::paint_wrench(ui.painter(), icon.shrink(1.0), theme.text_muted());
-            ui.label(RichText::new(format!("Item {}", item.id)).size(theme.font_size_body).color(theme.text_primary()));
+            ui.label(RichText::new(tf("apps_shelf.mod_item", &[("id", &item.id)])).size(theme.font_size_body).color(theme.text_primary()));
             let mut facts = Vec::new();
             if let Some(size) = item.size {
                 facts.push(g::size_words(size));
             }
-            if let Some(t) = item.updated {
-                facts.push(format!("updated {}", g::day_words(t, true)));
+            if let Some(at) = item.updated {
+                facts.push(tf("apps_shelf.updated_on", &[("day", &g::day_words(at, true))]));
             }
             if !facts.is_empty() {
-                ui.label(RichText::new(facts.join(", ")).size(theme.font_size_small).color(theme.text_muted()));
+                ui.label(RichText::new(facts.join(t("common.list_separator"))).size(theme.font_size_small).color(theme.text_muted()));
             }
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                 if let Some(open) = links::workshop_item(&item.id) {
-                    if widgets::Button::ghost("Open in Steam").size(widgets::ButtonSize::Small).tooltip("Shows its page in Steam.").show(ui, theme) {
+                    if widgets::Button::ghost(t("apps_shelf.open_in_steam")).size(widgets::ButtonSize::Small).tooltip(t("apps_shelf.mod_open_hint")).show(ui, theme) {
                         acts.push(Act::Open(open));
                     }
                 }
@@ -319,16 +305,16 @@ fn mods(ui: &mut egui::Ui, theme: &Theme, page: &g::GamesPart, game: &Game, acts
     }
     ui.horizontal_wrapped(|ui| {
         if n > FIRST_MODS {
-            let words = if page.show_all.mods { "Show fewer".to_string() } else { format!("Show all {n}") };
+            let words = if page.show_all.mods { t("apps_shelf.show_fewer").to_string() } else { tf("apps_shelf.show_all", &[("n", &n)]) };
             if widgets::Button::ghost(&words).size(widgets::ButtonSize::Small).show(ui, theme) {
                 acts.push(Act::ShowAll(ShowAll { mods: !page.show_all.mods, ..page.show_all }));
             }
         }
-        if w.folder_here && widgets::Button::ghost(super::SHOW_IN_FOLDER).size(widgets::ButtonSize::Small).tooltip("Show the folder Steam keeps its mods in.").show(ui, theme) {
+        if w.folder_here && widgets::Button::ghost(t("chat.transfer_rows.show_in_folder")).size(widgets::ButtonSize::Small).tooltip(t("apps_shelf.steam_mods_hint")).show(ui, theme) {
             acts.push(Act::Open(crate::games::Launch::ShowInFolder(w.folder.clone())));
         }
     });
-    ui.label(RichText::new(MODS_NOTE).size(theme.font_size_small).color(theme.text_muted()));
+    ui.label(RichText::new(t("apps_shelf.mods_note")).size(theme.font_size_small).color(theme.text_muted()));
 }
 
 /// Its links: in the store's own app, and on the web (each opened only on a click).
@@ -337,10 +323,10 @@ fn links_section(ui: &mut egui::Ui, theme: &Theme, game: &Game, acts: &mut Vec<A
     if all.is_empty() {
         return;
     }
-    heading(ui, theme, LINKS, None);
+    heading(ui, theme, t("profile_links.links_heading"), None);
     let in_store: Vec<_> = all.iter().filter(|l| matches!(l.opens, Opens::InStore(_))).collect();
     let web: Vec<_> = all.iter().filter(|l| matches!(l.opens, Opens::Web(_))).collect();
-    for (title, group) in [(IN_STEAM, in_store), (ON_THE_WEB, web)] {
+    for (title, group) in [(t("apps_shelf.in_steam"), in_store), (t("apps_shelf.on_the_web"), web)] {
         if group.is_empty() {
             continue;
         }
@@ -366,7 +352,7 @@ pub(super) fn viewer(ctx: &egui::Context, theme: &Theme, state: &GuiState) -> Ve
     let Some(shots) = &game.details.screenshots else { return acts };
     let Some(shot) = shots.shots.get(index) else { return acts };
     let mut open = true;
-    let title = format!("{}: screenshot {} of {}", game.name, index + 1, shots.shots.len());
+    let title = tf("apps_shelf.shot_title", &[("name", &game.name), ("n", &(index + 1)), ("total", &shots.shots.len())]);
     let screen = ctx.content_rect().size();
     let max = Vec2::new((screen.x * 0.8).max(320.0), (screen.y * 0.7).max(200.0));
     widgets::dialog(ctx, theme, "apps_screenshot", &title, &mut open, |ui| {
@@ -383,13 +369,13 @@ pub(super) fn viewer(ctx: &egui::Context, theme: &Theme, state: &GuiState) -> Ve
         ui.add_space(theme.spacing_sm);
         let (left, right) = ui.input(|i| (i.key_pressed(egui::Key::ArrowLeft), i.key_pressed(egui::Key::ArrowRight)));
         ui.horizontal(|ui| {
-            if (widgets::Button::secondary("Previous").disabled(index == 0).show(ui, theme) || left) && index > 0 {
+            if (widgets::Button::secondary(t("apps_shelf.shot_previous")).disabled(index == 0).show(ui, theme) || left) && index > 0 {
                 acts.push(Act::ShowShot(index - 1));
             }
-            if (widgets::Button::secondary("Next").disabled(index + 1 >= shots.shots.len()).show(ui, theme) || right) && index + 1 < shots.shots.len() {
+            if (widgets::Button::secondary(t("apps_shelf.shot_next")).disabled(index + 1 >= shots.shots.len()).show(ui, theme) || right) && index + 1 < shots.shots.len() {
                 acts.push(Act::ShowShot(index + 1));
             }
-            if widgets::Button::ghost(super::SHOW_IN_FOLDER).tooltip("Show it in the computer's file manager.").show(ui, theme) {
+            if widgets::Button::ghost(t("chat.transfer_rows.show_in_folder")).tooltip(t("apps_shelf.show_in_folder_hint")).show(ui, theme) {
                 acts.push(Act::Open(crate::games::Launch::ShowInFolder(shot.path.clone())));
             }
         });

@@ -451,7 +451,7 @@ pub fn paint_card_extension(
                 ui.with_layout(
                     egui::Layout::right_to_left(egui::Align::Center),
                     |ui| {
-                        if crate::gui::widgets::touch::small_button(ui, "Close").clicked() {
+                        if crate::gui::widgets::touch::small_button(ui, humanity_core::i18n::t("common.close")).clicked() {
                             response.closed = true;
                         }
                     },
@@ -460,7 +460,7 @@ pub fn paint_card_extension(
 
             for (k, v) in &card.stats {
                 ui.label(
-                    RichText::new(format!("{}: {}", k, v))
+                    RichText::new(humanity_core::i18n::tf("common.label_value", &[("label", k), ("value", v)]))
                         .size(theme.font_size_small)
                         .color(theme.text_muted()),
                 );

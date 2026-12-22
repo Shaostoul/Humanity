@@ -1069,3 +1069,10 @@ what we will say about it.
   licence, so they are cited as facts only. Prices companies gather and the USGS prints: one yearly
   average per metal and no more, a judgement. Not used: the World Bank's and FAO's CC BY 4.0 data,
   FRED, OICA, and every source that refuses automated reading. A new source needs its own finding.
+- [`2026-12-22-real-ore-and-printing.md`](2026-12-22-real-ore-and-printing.md),
+  how much metal real ore and real asteroid rock hold, and how fast real printers lay metal and plastic.
+  Not a legal question: it is here because the game's numbers rest on it. Gold mines dig 1.29 g a tonne
+  from open pits and 4.15 underground (2021); a tonne of common stony asteroid holds 272 kg of iron but
+  90 g of copper, 0.22 g of gold and 0.06 g of silver (Lodders 2021); fine metal printing is 0.1 to 0.5
+  kg an hour, wire 2 to 18, coarse steel grain 5.2 in a real three-day run. Names the sources that
+  refused this reader.

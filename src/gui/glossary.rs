@@ -14,7 +14,8 @@
 //! foundation is wired — incremental adoption across pages follows.
 
 use std::collections::HashMap;
-use std::sync::OnceLock;
+
+use humanity_core::i18n_texts::PerLanguage;
 
 /// One glossary entry. Mirrors the shape of `data/glossary.json::terms[*]`.
 #[derive(Debug, Clone, serde::Deserialize)]
@@ -47,9 +48,9 @@ struct GlossaryFile {
 }
 
 /// Lazily-loaded global glossary. First call to `lookup` parses the JSON
-/// from `data/glossary.json` and caches the result. Subsequent calls hit
-/// the cache.
-static GLOSSARY: OnceLock<Glossary> = OnceLock::new();
+/// from `data/glossary.json` and caches the result, one for each language
+/// asked for. Subsequent calls hit the cache.
+static GLOSSARY: PerLanguage<Glossary> = PerLanguage::new();
 
 pub struct Glossary {
     /// Lowercased term key → entry. Lookup is case-insensitive so
@@ -112,7 +113,7 @@ impl Glossary {
 /// installs an empty glossary so lookups return None silently —
 /// definition tooltips just don't appear, app still works.
 pub fn install() -> &'static Glossary {
-    GLOSSARY.get_or_init(|| {
+    GLOSSARY.get(|| {
         // Disk first (hot-editable, mods can extend it), but ALWAYS fall
         // back to the compile-time embedded copy - an install whose data
         // dir lacks glossary.json used to get a silently EMPTY Dictionary
@@ -129,11 +130,13 @@ pub fn install() -> &'static Glossary {
                 humanity_core::embedded_data::GLOSSARY_JSON.as_bytes().to_vec()
             }
         };
-        let parsed: GlossaryFile = match serde_json::from_slice(&bytes) {
+        // In the person's language where it is translated.
+        let read = |bytes: &[u8]| serde_json::from_slice::<GlossaryFile>(&humanity_core::i18n_texts::json("glossary.json", bytes));
+        let parsed: GlossaryFile = match read(&bytes) {
             Ok(g) => g,
             Err(e) => {
                 humanity_core::embedded_data::note_builtin_copy("glossary.json", format_args!("{} does not parse ({e})", path.display()));
-                match serde_json::from_str(humanity_core::embedded_data::GLOSSARY_JSON) {
+                match read(humanity_core::embedded_data::GLOSSARY_JSON.as_bytes()) {
                     Ok(g) => g,
                     Err(e2) => {
                         log::warn!("Embedded glossary also failed ({e2}); dictionary blank.");

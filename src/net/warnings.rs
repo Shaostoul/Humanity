@@ -153,7 +153,7 @@ pub fn parse_warnings(bytes: &[u8]) -> Result<Warnings, String> {
 /// Load the warnings from the data folder (`data/safety/warnings.json`), or the copy built into
 /// the exe when the folder's copy is missing or this version cannot read it.
 pub fn load_warnings(data_dir: &std::path::Path) -> Result<Warnings, String> {
-    humanity_core::embedded_data::load_data_or_embedded(data_dir, WARNINGS_FILE, parse_warnings)
+    humanity_core::embedded_data::load_data_or_embedded(data_dir, WARNINGS_FILE, |bytes| parse_warnings(&humanity_core::i18n_texts::json(WARNINGS_FILE, bytes)))
 }
 
 /// 10g's normalising: lower-case `text` (standard Unicode lower-casing), turn every run of

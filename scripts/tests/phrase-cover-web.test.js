@@ -113,11 +113,19 @@ test("the device-link code is covered until shown, and drawn into the page", () 
   assert.ok(!host.all().some((e) => e.tagName === "CANVAS"), "switching windows takes it off the page");
 });
 
+/** The first-run guide (chat-onboarding.js) with what the page gives it: the words by key, and
+ *  app.js's helper for a sentence with markup in it. */
+function loadIntro(ctx) {
+  ctx.window.i18n = ctx.i18n = { t: (key) => key };
+  ctx.wordsWithMarkup = (words, pieces) => words + Object.values(pieces).join("");
+  vm.runInContext(fs.readFileSync(path.join(repo, "web/chat/chat-onboarding.js"), "utf8"), ctx);
+}
+
 test("the intro's step 1 holds none of the words until Show the words", () => {
   const ctx = { window: {}, console };
   ctx.globalThis = ctx;
   vm.createContext(ctx);
-  vm.runInContext(fs.readFileSync(path.join(repo, "web/chat/chat-onboarding.js"), "utf8"), ctx);
+  loadIntro(ctx);
   const html = ctx.step1(PHRASE, false);
   assert.ok(html.includes('id="ob-phrase-cover"'), "a place for the covered words");
   assert.ok(!PHRASE.split(" ").some((w) => new RegExp("\\b" + w + "\\b").test(html)), "the intro's step 1 holds none of the words");
@@ -177,7 +185,7 @@ test("the intro's Copy is there only while the words are shown", async () => {
   const ctx = { window: {}, console, navigator: { clipboard: { writeText: async (t) => { copied.push(t); } } } };
   ctx.globalThis = ctx;
   vm.createContext(ctx);
-  vm.runInContext(fs.readFileSync(path.join(repo, "web/chat/chat-onboarding.js"), "utf8"), ctx);
+  loadIntro(ctx);
   const page = fakePage();
   const host = page.doc.body.appendChild(page.doc.createElement("div"));
   const copyBtn = page.doc.createElement("button");

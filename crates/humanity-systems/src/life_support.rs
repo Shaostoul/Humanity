@@ -149,6 +149,13 @@ pub struct Breath {
     pub water_g_day: f64,
 }
 
+impl Breath {
+    /// This and `other` together.
+    pub fn plus(self, other: Breath) -> Breath {
+        Breath { o2_g_day: self.o2_g_day + other.o2_g_day, co2_g_day: self.co2_g_day + other.co2_g_day, water_g_day: self.water_g_day + other.water_g_day }
+    }
+}
+
 impl LifeSupportData {
     pub fn parse(text: &str) -> Result<Self, String> {
         let mut d: Self = ron::from_str(text).map_err(|e| e.to_string())?;
@@ -601,6 +608,8 @@ pub struct HomeInputs {
     pub temp_c: f64,
     /// The household's food energy, kcal a day (their breath).
     pub kcal_per_day: f64,
+    /// The home's animals' breath a day (2026-12-21, `animal_care::herd_breath`).
+    pub animals: Breath,
     /// The home's modules for the leak (its rooms).
     pub modules: f64,
     /// Grams of vapour and of carbon dioxide the grow rooms passed to it over
@@ -625,9 +634,9 @@ pub struct HomeInputs {
 
 /// Step the home's own air `hours` game hours: vapour (sources: the rooms'
 /// exhaust, its crops, the people; sinks: its air handlers, the leak), carbon
-/// dioxide (sources: the rooms, the people; sinks: its crops, its scrubbers,
-/// the leak) and oxygen (the crops' out, the people's and mushrooms' in, the
-/// leak). Sets its machines' draw and returns their condensate. Its water goes
+/// dioxide (sources: the rooms, the people, the animals; sinks: its crops, its
+/// scrubbers, the leak) and oxygen (the crops' out, the people's, the animals'
+/// and the mushrooms' in, the leak). Sets its machines' draw and returns their condensate. Its water goes
 /// into `state.ledger`.
 #[allow(clippy::too_many_arguments)]
 pub fn step_home(
@@ -644,7 +653,7 @@ pub fn step_home(
     let v = inp.volume_m3.max(1.0);
     let t = inp.temp_c;
     let sat = hd.vapour_at(1.0, t);
-    let breath = ld.breath(inp.kcal_per_day);
+    let breath = ld.breath(inp.kcal_per_day).plus(inp.animals);
     // The leak overboard, a share of the air an hour.
     let leak_kg_day = ld.leak_kg_per_day_per_module.max(0.0) * inp.modules.max(0.0);
     let f_leak = leak_kg_day / (air_kg_m3(hd, t) * v) / 24.0;

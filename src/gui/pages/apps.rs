@@ -54,6 +54,7 @@ use std::path::PathBuf;
 use std::time::{Duration, Instant};
 
 use egui::RichText;
+use humanity_core::i18n::t;
 use serde::{Deserialize, Serialize};
 
 use crate::games::{Game, Launch, Store};
@@ -62,7 +63,7 @@ use crate::gui::widgets;
 use crate::gui::widgets::tint_section::Tint;
 use crate::gui::{GuiPage, GuiState};
 
-pub use crate::gui::widgets::shelf::{Layout, GRID, LIST};
+pub use crate::gui::widgets::shelf::Layout;
 
 pub mod covers;
 mod detail;
@@ -75,22 +76,6 @@ pub mod programs;
 
 pub use games::ShowAll;
 
-/// The page's heading.
-pub const TITLE: &str = "Apps";
-/// The page's first line.
-pub const INTRO: &str = "Your games, HumanityOS's own tools, other programs, and real-world help, in one place.";
-/// Read the stores and the installed programs again.
-pub const REFRESH: &str = "Refresh";
-/// Opens a finding in the Library.
-pub const WHY: &str = "Why";
-pub const CLOSE: &str = "Close";
-pub const CANCEL: &str = "Cancel";
-pub const SHOW_IN_FOLDER: &str = "Show in folder";
-/// The search field's hint.
-pub const SEARCH_HINT: &str = "Search your apps and help";
-/// The chip for every part, and the one that keeps only what is on this computer.
-pub const ALL: &str = "All";
-pub const INSTALLED_ONLY: &str = "Only what is on this computer";
 /// A page not drawn for longer than this was closed: drawing it again is opening it.
 const OPEN_GAP: Duration = Duration::from_secs(2);
 
@@ -112,12 +97,12 @@ impl Section {
     /// Its band's title and its chip's words: it always carries its name, never its colour alone.
     pub fn words(self) -> &'static str {
         match self {
-            Section::Games => "Games",
-            Section::Tools => "HumanityOS tools",
-            Section::Programs => "Other programs",
-            Section::Help => "Help",
-            Section::Services => "Services",
-            Section::Added => "Added by you",
+            Section::Games => t("apps_shelf.part_games"),
+            Section::Tools => t("apps_shelf.part_tools"),
+            Section::Programs => t("apps_shelf.part_programs"),
+            Section::Help => t("apps_shelf.part_help"),
+            Section::Services => t("apps_shelf.part_services"),
+            Section::Added => t("apps_shelf.part_added"),
         }
     }
 
@@ -136,12 +121,12 @@ impl Section {
     /// Its chip's hover words.
     pub fn tip(self) -> &'static str {
         match self {
-            Section::Games => "Only the games from Steam, the Epic Games Store and GOG.",
-            Section::Tools => "Only HumanityOS's own tools: each opens its page here.",
-            Section::Programs => "Only the other programs: free programs from their makers.",
-            Section::Help => "Only help for urgent and protective needs: crisis lines, health, emergencies, legal aid.",
-            Section::Services => "Only services for everyday needs: water, food, housing, money, work, learning.",
-            Section::Added => "Only what you added yourself, games or any other program.",
+            Section::Games => t("apps_shelf.part_games_hint"),
+            Section::Tools => t("apps_shelf.part_tools_hint"),
+            Section::Programs => t("apps_shelf.part_programs_hint"),
+            Section::Help => t("apps_shelf.part_help_hint"),
+            Section::Services => t("apps_shelf.part_services_hint"),
+            Section::Added => t("apps_shelf.part_added_hint"),
         }
     }
 
@@ -182,24 +167,24 @@ impl SortBy {
     /// The words on its pill.
     pub fn words(self) -> &'static str {
         match self {
-            SortBy::Name => "Name",
-            SortBy::RecentlyPlayed => "Recently played",
-            SortBy::MostPlayed => "Most played",
-            SortBy::Size => "Size",
-            SortBy::InstalledFirst => "Installed first",
-            SortBy::Category => "Category",
+            SortBy::Name => t("things.sort_name"),
+            SortBy::RecentlyPlayed => t("apps_shelf.sort_recent"),
+            SortBy::MostPlayed => t("apps_shelf.sort_most"),
+            SortBy::Size => t("apps_shelf.size"),
+            SortBy::InstalledFirst => t("apps_shelf.sort_installed"),
+            SortBy::Category => t("bugs.category"),
         }
     }
 
     /// Its pill's hover words.
     pub fn tip(self) -> &'static str {
         match self {
-            SortBy::Name => "A to Z.",
-            SortBy::RecentlyPlayed => "The game you played last first.",
-            SortBy::MostPlayed => "The game you have played longest first.",
-            SortBy::Size => "The largest game on the disk first.",
-            SortBy::InstalledFirst => "The programs on this computer first.",
-            SortBy::Category => "By category, each under its name.",
+            SortBy::Name => t("apps_shelf.sort_name_hint"),
+            SortBy::RecentlyPlayed => t("apps_shelf.sort_recent_hint"),
+            SortBy::MostPlayed => t("apps_shelf.sort_most_hint"),
+            SortBy::Size => t("apps_shelf.sort_size_hint"),
+            SortBy::InstalledFirst => t("apps_shelf.sort_installed_hint"),
+            SortBy::Category => t("apps_shelf.sort_category_hint"),
         }
     }
 
@@ -481,13 +466,13 @@ fn draw_head(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) -> Vec<Act>
     let mut refresh = false;
     let mut how = false;
     ui.horizontal_wrapped(|ui| {
-        ui.label(RichText::new(TITLE).size(theme.font_size_title).color(theme.text_primary()));
+        ui.label(RichText::new(t("nav.apps")).size(theme.font_size_title).color(theme.text_primary()));
         ui.add_space(theme.spacing_md);
-        refresh = widgets::Button::ghost(REFRESH).tooltip("Look again for the games and programs installed on this computer.").show(ui, theme);
+        refresh = widgets::Button::ghost(t("common.refresh")).tooltip(t("apps_shelf.refresh_hint")).show(ui, theme);
         ui.add_space(theme.spacing_sm);
         how = widgets::how_it_works::toggle(ui, theme, state.prefs.settings.apps_how_open);
     });
-    ui.label(RichText::new(INTRO).size(theme.font_size_small).color(theme.text_secondary()));
+    ui.label(RichText::new(t("apps_shelf.intro")).size(theme.font_size_small).color(theme.text_secondary()));
     if how {
         state.prefs.settings.apps_how_open = !state.prefs.settings.apps_how_open;
         state.prefs.settings_dirty = true;

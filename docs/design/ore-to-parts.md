@@ -1,0 +1,318 @@
+# Ore to parts: real rock, feedstock, and 3D printing as the way most things are made
+
+<!-- planned files: data/asteroids/rock.ron data/feedstock/materials.ron data/feedstock/forms.ron data/printing/printers.ron data/printing/made_how.ron data/recipe_mass_notes.ron data/mining/drones.ron tests/recipe_mass_lint.rs -->
+
+**Status (2026-12-22): the whole plan; nothing here is built yet.** Section 9 lists the rungs in
+order. **Owns:** how rock becomes material, how material moves, what prints it, and the rule that no
+recipe makes matter from nothing. **Beside it:** [crafting.md](crafting.md) (recipes, hand tools,
+grades, the queue), [drone-mining.md](drone-mining.md) (the trip to the rock), [slag.md](slag.md)
+(what is left), [minimum-home.md](minimum-home.md) section 7 and [home-grid.md](home-grid.md) section 3
+(the machines and where they stand), [home-machines.md](home-machines.md) (what a machine row holds).
+**The facts:** [2026-12-22-real-ore-and-printing.md](../reference/findings/2026-12-22-real-ore-and-printing.md).
+**The sums:** [rock-to-things.js and chain-sums.js](../reference/research/2026-12-22-ore-and-printing/README.md);
+a number marked "computed" comes from there, and one marked "proposed" is this plan's own.
+
+## 1. What the operator said, and how it is read
+
+2026-12-22, asked whether to change the ores, the recipes and the asteroids together:
+
+> "Yeah, let's do that. We'll have really advanced 3D printers in the future so let's make sure we
+> design around that. Like filaments and bearings and other forms of transmitting material filament
+> like. We're not really concerned about dollar value. We need sheer volume."
+
+2026-11-24 ([minimum-home.md](minimum-home.md)):
+
+> "We obviously have 3D printers, refineries, etc. But we want to scale all of that tech to be usable
+> for a single human up to building stuff like the mothership."
+
+**How this plan reads it** (a reading, not his words; correct it if it is wrong):
+
+- "Bearings" are small balls that roll and pour down a pipe to a printer, beside filament on a spool.
+  The game calls them **beads**. A real machine already prints steel from grains like these.
+- "Sheer volume" is tons. Rare metals stay rare in the rock, and people get enough by working
+  through a great deal of rock, never by finding rich ore.
+- Price steers nothing here. Colony's market page stays as it is: facts about Earth.
+
+## 2. The answers in short
+
+- **Rock is just rock.** The gold ore, copper ore and iron ore items go. A drone brings home stony,
+  carbonaceous, metallic or icy rock by weight, and a table says what is in every tonne of each.
+- **A refinery takes a tonne apart and throws nothing away.** One tonne of stony rock gives about 272
+  kg of iron, 17 kg of nickel, 90 g of copper and 0.22 g of gold; what is left is slag, which is
+  hull armour, blocks, glass and soil.
+- **One home refinery running all year** works through 88 t of rock (computed): 24 t of iron, 1.5 t of
+  nickel, up to 1 t of aluminium, 8 kg of copper, 139 g of platinum, 19 g of gold and 5 g of silver.
+  So steel and aluminium are never short, **platinum is easier to come by than silver**, and copper is
+  the metal to be careful with. House wiring becomes aluminium.
+- **Material is counted in grams**, shown as g, kg or t. A gold ring takes 21 g of gold, not a 5 kg bar.
+- **A printer works out a part by itself**: the part's own weight of its own material plus a small
+  loss. No recipe to write. Of about 320 simple things of one metal, plastic, glass or ceramic (tools,
+  cookware, dishes, helmets, jewelry), only 55 have a recipe today; most of the rest become things a
+  person can make (section 6 says which do not, and why).
+- **The same chain at every size**, from the pod's printer (5 kg an hour) to the yard that lays a new
+  ring (40,000 t an hour, computed from the master plan). Each size prints the parts of the next.
+- **Where this is beyond today:** the home printer is fast and fine at once, about 10 times today's fine
+  metal printers for a fifth of the electricity of today's coarse ones, and the yard's heads are about
+  550 times the fastest real one read. Section 5 has the table, and the game shows it.
+- **A test weighs every recipe.** Today 53 of 393 make more than goes in and 212 lose over half.
+
+## 3. Grams come first
+
+Everything else rests on this. Amounts in the game are whole numbers of items, and they stay so.
+
+- **An item id that ends in `_g` is counted in grams** (`steel_beads_g`); every other id ends in `_0` as
+  now and is counted each (a hammer is one). The name itself says it, so a save, a trade message, a page
+  on the website and a mod all know without looking anything up. Such a row weighs 0.001 kg, and its
+  volume comes from its material's density in `data/materials.csv` (steel in a heap: 0.00021 litres a
+  gram), never rounded to 0. A test holds every row to that.
+- **The ceiling** is 4,295 t of one material in one place (a 32-bit whole number), far past any home.
+  The rock in an asteroid and the ship's own stores are tonnes in 64-bit decimals.
+- **Less than a gram is kept, not lost.** A refinery holds the fraction of each metal it has not poured
+  yet, the way the garden's basket keeps a part of a radish (`farming/basket.rs`).
+- **One place turns an amount into words** ("850 g", "12.4 kg", "3.1 t", or "x3" for things counted
+  each), and every page uses it. Buttons that step by one step by a useful lump of a material: 100 g,
+  1 kg, 100 kg.
+- **Prices are per kilogram** for a material, rounded once for the whole amount.
+- **Found while surveying, fixed in rung 1:** finishing a craft tells the quests once for every unit made,
+  so pouring 3 kg would send 3,000 messages; it sends one with a count.
+
+Why not kilograms with decimals: every count in the save, the network messages, the trades and the
+fleet ledger is a whole number today, and whole grams keep them exact. Why not keep the ingot: a 5 kg
+bar is the reason a 20 g ring costs 5 kg.
+
+**Bars do not vanish.** A cast bar stays an item, for the smith's forge and for show, and any bar, tool
+or broken thing goes in the recycler and comes back as its weight in material.
+
+## 4. The chain
+
+```
+ asteroid ──hauler──> rock ──refinery──> metals, water, gases, slag
+                                            │
+                           beads, wire, rod, powder, pellets
+                                            │
+        worn parts ──recycler──>      printers  ──> parts ──> assembly ──> things
+```
+
+### 4.1 Rock
+
+- `data/asteroids/rock.ron` replaces `data/asteroids/types.csv` (which nothing reads): one row a class
+  with its density, its size range and the grams of each element in a tonne, from the finding. The four
+  kinds a person meets: **stony, carbonaceous, metallic, icy**. A pallasite is half metallic, half
+  stony.
+- `data/asteroids/belt.ron` gives each asteroid a class and a **diameter**; its weight follows. M-12 at
+  100 m across is 2.1 million tonnes (computed at 4 t a cubic metre), where today it holds 1.3 t of ore.
+  Nobody mines one out alone; the ship's harvesters can.
+- **Precious metal is spread evenly**, as it is in real asteroids: no gold vein, no lucky rock. What makes
+  one asteroid better than another is its class and the length of the trip.
+- Ore dug by hand on a planet stays richer in the rare metals, because a planet's heat and water gathered
+  them into veins. Those ores get real grades too, by weight, from the finding.
+
+### 4.2 The refinery
+
+One machine takes rock and gives everything in it. What it does in what order, from
+[slag.md](slag.md) and the ship-sizing research:
+
+1. **Bake.** Water, carbon gases, nitrogen and sulfur come off as the rock heats.
+2. **Take the metals.** Hydrogen strips the oxygen from the iron; carbon monoxide then carries nickel and
+   iron away as gas and leaves copper, cobalt, platinum metals and gold behind.
+3. **Take the light metals**, when there is power to spare: aluminium, silicon, magnesium, titanium and
+   the oxygen they hold, by electricity.
+4. **The rest is slag**, poured as blocks, fibre or gravel.
+
+- **At home: steps 1 and 2 always, 10 kg of rock an hour on 10 kW** (proposed; inside
+  minimum-home.md's 3 to 10 kW). That is 1 MWh a tonne; the parts of it that can be worked out add to 0.75.
+  Step 3 is a second setting, for a home with power to spare: taking all the oxygen out of a tonne costs
+  about 34 MWh by today's best measured cell, so a home takes a little aluminium and leaves the rest.
+- **On the ship:** a district's plant and the yard's do all four steps at full scale.
+- **Leftovers are pooled** (proposed, question 2): slag goes out of the pod's freight door to the
+  district's plant, which finishes it and credits the home with the copper, silver and tin in it.
+- The machine shows a table before it starts: this rock, this many kilograms, these grams of each metal,
+  these hours, this much power.
+- **By hand** stays: the smelter on the bench takes hand-dug ore and charcoal and gives a bar, as people
+  did long before there were factories. It trains metallurgy and wastes more.
+
+### 4.3 Feedstock: the standard forms
+
+`data/feedstock/forms.ron` has one row a form, `data/feedstock/materials.ron` one row a material with the
+item each form is. The mix of an alloy comes from `data/chemistry/alloys.csv`, which exists and nothing
+reads (brass is copper and zinc, stainless is iron, chromium and nickel).
+
+| Form | What it is | How it travels | Best for | Real today |
+|---|---|---|---|---|
+| **Beads** | metal balls 0.3 to 3 mm | pours down a pipe, a hopper, a drum | nearly everything; the standard | grains over 0.2 mm, printed at 5.2 kg an hour for three days |
+| **Wire** | filament on a spool | by the spool, or straight from the die | big coarse parts, electrical wire, mesh, springs, cable | arc printers, 2 to 12 kg an hour |
+| **Rod and strip** | bar 3 to 30 mm, flat strip | on a rack, end to end | the forge, the lathe, blades, sheet | friction stir and ultrasonic printers |
+| **Powder** | under 0.1 mm, in a sealed can | by the can; it burns, and is bad to breathe | the finest parts; ceramics | laser powder printers, 0.1 to 0.5 kg an hour |
+| **Pellets** | plastic or glass grains 2 to 5 mm | pours like beads | plastic parts, glass | 13.6 to 18 kg an hour |
+| **Fibre** | carbon, glass or basalt thread on a spool | by the spool | strong light parts, with a plastic | drawn from melt |
+| **Paste** | wet clay or slag cement | pumped | walls, blocks, pots | concrete printers |
+| **Melt** | metal straight from the refinery, never cooled | a heated channel, metres only | the yard and the biggest printers | molten aluminium, coarse |
+
+- **Beads are the standard** because they pour. A 50 mm pipe moves about 10 t of steel beads an hour
+  (computed), so one pipe serves a home many times over and one main serves a district.
+- **At the yard nothing is made into beads only to be melted again**: the refinery's melt goes straight to
+  the head. That is where the energy is saved.
+- **Changing form** is a small machine: a drawing die turns rod into wire, a mill rolls strip, an atomiser
+  makes powder.
+
+### 4.4 How it moves
+
+- **In the pod:** rock and drums of beads come in at the freight door; a bead pipe runs from the refinery's
+  hopper to the printers; spools, rods and cans go by hand to a rack. Finished parts ride the goods lift.
+- **Along the ring:** the freight lanes carry rock, slag and drums of beads by cart
+  ([home-grid.md](home-grid.md)); a bead main beside the lane serves the workshops.
+- **In the game:** the pipe is a new kind of line beside water and power, so the build tools, the
+  line colours and the checks treat it like the others. Until rung 5 the machines draw from home storage.
+
+### 4.5 Haulers
+
+`data/mining/drones.ron`: the drone stays, and grows a family. The most each can bring home is worked out
+by the rocket sums of [drone-mining.md](drone-mining.md) section 4 (computed, 300 s engine):
+
+| Hauler | Brings home a trip | Whose |
+|---|---|---|
+| Drone (today's) | 85 kg | yours, with the home |
+| Tug: 300 kg, 200 kg of propellant | 9.7 t near by, 4.4 t further out | yours, built from printed parts |
+| Hauler: 30 t, 45 t of propellant | 1,000 t (its hold is the limit) | a district's; your share is what you book |
+| Harvester | 100,000 t | the fleet's |
+
+A sector of a mothership is 2.6 million tonnes: 2,600 hauler loads or 26 harvester loads.
+
+## 5. The printers
+
+`data/printing/printers.ron`, one row each: the machine, the forms and materials it takes, kilograms an
+hour, the largest part, the finest detail, power, the share lost, and **today's real figure with its
+source beside the game's**, so the card can show both. All proposed:
+
+| Printer | Where | Takes | An hour | Largest part | Power | Beside today |
+|---|---|---|---|---|---|---|
+| **Metal printer** | the pod | beads, powder | 5 kg | 0.4 m cube | 5 kW | 10 times a fine printer (0.5 kg), as fine; 1.0 kWh a kg, where coarse arc printing measured 5.4 and fine titanium 17 to 104. Melting alone needs 0.37 |
+| **Plastic printer** | the pod | pellets, fibre | 5 kg | 0.4 m cube | 2 kW | today's big pellet machine does 13.6 kg, a filament one 0.9 |
+| **Ceramic and glass printer** | the pod | powder, paste, pellets | 1 kg | 0.3 m cube, then the kiln | 1 kW | about today's |
+| **Workshop printer** | shared, one a district hall | beads, wire | 100 kg | 2 x 2 x 1 m | 100 kW | 20 times the one real machine that size (5.2 kg) |
+| **Dock printer** | the docks and hangars | wire, melt | 5 t | 30 x 12 x 12 m | 5 MW | about 275 times the fastest real head (18 kg), by using many |
+| **Yard head** | the disc that builds rings | melt | 10 t a head | no limit: it travels | from the yard's 57 GW | 550 times |
+
+- **The yard:** a new steel ring is 348 Mt in a year's leg, so 0.95 Mt a day, 40,000 t an hour, or 2.7 t an
+  hour for each metre of the disc's 14.8 km rim: one 10 t head every 3.7 m, 4,000 of them (computed). The
+  master plan's energy for it, 1.44 kWh a kilogram from rock to ring, still holds.
+- **People and ship on the same rules:** the 34,110 homes of the steel ship, each with its refinery
+  running, work through 3.0 Mt of rock a year, a little more than one sector's 2.6 Mt.
+- **Each size prints the next.** Pod printers make the workshop printer's parts, and so on up. Vehicles
+  are printed at the docks, because a truck does not fit in a pod.
+- **A part bigger than the printer** is refused with the reason and the printer that can.
+
+### What a print costs, and how long
+
+- **Material:** the thing's own weight plus the printer's loss (2 to 5%), and the loss goes back in the
+  hopper as scrap for the recycler. A 0.6 kg hammer head: 618 g of steel, 7 minutes, 0.6 kWh.
+- **Grade:** a printer makes standard goods, always. A person's hands can do better, so a craft is still
+  worth learning ([crafting.md](crafting.md) section 2.4).
+- **Assembled things** (a truck, a pump, a computer) keep a recipe: so many kilograms of steel, aluminium,
+  rubber and glass, and the parts that are not printed (motor, circuit board, bearings, cable). The
+  machine that assembles prints what it needs as it goes.
+- **The queue:** a printer works down a list a person puts together from the Crafting column's own list of
+  things to make, or keeps so many of something in stock, as machines do today. It runs while they are away on the
+  power the home can spare.
+
+## 6. What is not printed, and why
+
+`data/printing/made_how.ron` sorts every kind of item in `items.csv` into one of these, and the item's
+card says it in a line. A test makes sure none is left out.
+
+| How it is made | What | Why it is not simply printed |
+|---|---|---|
+| **Printed** | one material, no moving parts: tools, cutlery, pots, hinges, brackets, jars, statues, blades | it is |
+| **Printed, then assembled** | machines, vehicles, lamps, locks | many materials; a recipe lists them |
+| **Drawn, rolled or forged** | electrical wire, cable, rope wire, springs, sheet | printing sets metal from a melt; drawing makes it three times as strong (1,960 MPa against 653 to 670) |
+| **Grown** | food, wood, cotton, leather, medicine from plants | living cells do the work; the garden, the orchard and the animals |
+| **Woven, sewn, cured** | cloth, clothing, rubber | the strength is in the threads |
+| **The ship's fab** | chips, screens, solar cells, batteries' cells | they need a clean factory; [home-grid.md](home-grid.md) already says so |
+| **Mixed** | medicine, glue, powder, propellant | chemistry, at its own bench |
+| **Not made here** | alien and creature parts, a found stone | found, never made |
+
+- **Hand crafts stay as skills people learn.** The forge, the bench, the wheel and the needle keep their
+  recipes, corrected by weight. Printing is the quick way, not the only way, and the only way to a
+  masterwork is still a person.
+- **Weapons (question 1):** until he answers, a printer offers none, and they are made as today.
+
+## 7. Two modes
+
+| | Full | Simplified (the default) |
+|---|---|---|
+| Forms | a printer takes only the forms in its row; wire is not beads | any form of a material counts as that material |
+| Refinery | bake, metals and light metals are separate settings with their own power | one button: rock in, everything out |
+| Speed | real: 5 kg an hour is 5 kg an hour | 60 times faster, from one number in the data |
+| Power | the machine stops without it | as machines do today |
+| Losses | scrap collects and must be recycled | scrap goes back in by itself |
+| The rock | the same | the same: rare metals are rare in both |
+
+The amounts never differ, only the handling: a ring weighs the same in both.
+
+## 8. The scales: a test that weighs every recipe
+
+`tests/recipe_mass_lint.rs` reads the shipped files and holds all of them:
+
+1. **Nothing makes more than goes in**, unless the row's new `mass_note` names a reason that adds weight
+   (water taken up by dough, air taken up by rust or fire, rock already on the site).
+2. **Nothing loses more than a tenth without saying where it went**: steam, smoke, the peel in the compost,
+   chips to the recycler. A loss worth having is an output instead of a note.
+3. `data/recipe_mass_notes.ron` holds the reasons, each with whether it adds or takes away and its line
+   for the recipe's card.
+4. **Each metal balances on its own**: no gold comes out of a recipe that took none.
+5. **Every printable thing** balances by its rule; every kind of item is in `made_how.ron`; every feedstock
+   item is made by something and used by something.
+6. The refinery's table for each class adds to 1,000 kg or less.
+
+It starts with a list of the recipes that are wrong today, and the list may only shrink.
+
+## 9. The rungs
+
+Each one works in the game and is checked before the next.
+
+1. **Grams, and the scales.** Ids ending in `_g`, the words for amounts, the sliders and prices per kilogram, one
+   quest message a craft; the feedstock items (beads, pellets, powder) made by the smelter from today's
+   ores by true weight; **every recipe that takes a whole bar takes grams**, and every recipe that makes
+   matter from nothing is corrected. *Done when:* the ring takes 21 g, the truck 2,000 kg, and the
+   test's first rule holds for all 393 with no exceptions.
+2. **Real rock.** `rock.ron`, asteroids by class and size, the drone's 85 kg of rock by weight, the
+   refinery machine and its table, slag. The old asteroid ores go. *Done when:* a drone trip to M-12 comes
+   home as rock and leaves the refinery as iron, nickel, slag and a trace of platinum that adds up.
+3. **The home's printers.** `printers.ron`, `made_how.ron`, the metal and the plastic printer as machines, the
+   list of things to print in Crafting with a search, the queue. *Done when:* a hammer, a pot and a chair
+   leg are printed from rock mined that day, in the home and while away.
+4. **Forms and the recycler.** Wire, rod and strip, powder, fibre; the drawing die and the rolling mill; the
+   recycler takes anything back to its material; Full mode's forms; the test's second rule reaches zero.
+5. **Lines and the freight door.** The bead pipe in the pod, drums and rock through the freight door, the
+   district's plant and the pooled leftovers.
+6. **Volume.** The tug and the shared hauler, the workshop and dock printers, the largest part, vehicles
+   printed at the dock.
+7. **The yard.** The harvesters, melt heads, a sector and then a ring built from real tonnes, shown on
+   Colony beside what the ship makes and uses.
+
+The ceramic printer comes with rung 4. The look and place of every machine belong to Homesteads and
+the Mothership lane; this plan gives them the rows.
+
+**The budget:** nothing here draws or ticks per bead. A machine is one timer; the pipe's flow is one
+number a second; the printer's glow is the only effect, local and never sent over the network.
+Asteroids, hauls and queues are a few numbers each, saved with the home.
+
+## 10. For the operator to decide
+
+1. **Should a home printer be able to make weapons?** Swords, bows and guns are game items, and invasions are
+   coming. **Recommendation:** blades, bows and armour at home, as the forge makes today; firearms and
+   ammunition only at the ship's Armory, where a crew can see to them. Until he answers, no printer
+   offers any.
+2. **Are leftovers pooled?** A home gets its iron from its own rock, but a kilogram of its silver is in 17,000 t of stony
+   rock. **Recommendation:** yes, by default: slag goes to the district's plant, which credits each home
+   with what was in it. A home may keep its own. Rung 5 rests on this; nothing before it does.
+
+## 11. What this changes elsewhere
+
+- [crafting.md](crafting.md) section 3 (the new columns) and section 5 (the scales).
+- [drone-mining.md](drone-mining.md): its planned `drones.ron` holds every hauler, and its fields hold
+  classes and sizes, not ore counts.
+- [slag.md](slag.md) question 6 (realistic slag from stony rock) is answered here: yes, in both modes.
+- [minimum-home.md](minimum-home.md) section 7: machines 11 to 14 get their rows here. Its rock bin of 1 m3
+  is about nine days of a refinery at full work, so a busy home needs the freight door, not a bigger bin.
+- [closed-loop-test.md](closed-loop-test.md): spare parts can now be made aboard by weight.

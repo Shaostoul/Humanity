@@ -103,6 +103,8 @@
 </head>
 <body>
 <script src="/shared/events.js?v=1"></script>
+<script src="/shared/i18n-en.js"></script>
+<script src="/shared/i18n.js"></script>
 <script src="/shared/icons.js"></script>
 <script src="/shared/shell.js" data-active="library"></script>
 <script src="/shared/defaults.js"></script>
@@ -111,16 +113,16 @@
 
 <div id="page-app">
   <div class="accord-topbar">
-    <h1>Humanity Accord</h1>
+    <h1 data-i18n="humanity.card_accord">Humanity Accord</h1>
   </div>
 
   <div class="accord-main">
     <div class="accord-nav" id="accord-nav">
-      <div class="loading">Loading...</div>
+      <div class="loading" data-i18n="common.loading">Loading...</div>
     </div>
     <div class="accord-content" id="accord-content">
       <div class="md-viewer">
-        <p>Select a document to read.</p>
+        <p data-i18n="accord_page.select">Select a document to read.</p>
       </div>
     </div>
   </div>

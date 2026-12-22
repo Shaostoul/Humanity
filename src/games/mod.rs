@@ -62,6 +62,8 @@ pub mod workshop;
 
 use std::path::{Path, PathBuf};
 
+use humanity_core::i18n::t;
+
 pub use launch::{launch, Launch};
 pub use other::AddedApp;
 
@@ -84,7 +86,7 @@ impl Store {
             Store::Steam => "Steam",
             Store::Epic => "Epic Games Store",
             Store::Gog => "GOG",
-            Store::Added => "Added by you",
+            Store::Added => t("apps_shelf.part_added"),
         }
     }
 }
@@ -161,11 +163,6 @@ pub struct StoreButton {
     pub open: Launch,
 }
 
-/// "Open in Steam" on a Steam game.
-pub const OPEN_IN_STEAM: &str = "Open in Steam";
-/// "Open in the Epic Games Store" on an Epic game.
-pub const OPEN_IN_EPIC: &str = "Open in the Epic Games Store";
-
 impl Game {
     /// The store's own button, where the store documents a link that opens it. Steam's opens the
     /// game's page in the person's Steam library; Epic's opens the store. GOG has none: GOG does
@@ -173,13 +170,13 @@ impl Game {
     pub fn store_button(&self) -> Option<StoreButton> {
         match self.store {
             Store::Steam => Some(StoreButton {
-                label: OPEN_IN_STEAM,
-                tip: "Shows it in Steam, where its downloads, updates and settings are.",
+                label: t("apps_shelf.open_in_steam"),
+                tip: t("apps_shelf.open_in_steam_hint"),
                 open: Launch::Link(format!("steam://nav/games/details/{}", self.id)),
             }),
             Store::Epic => Some(StoreButton {
-                label: OPEN_IN_EPIC,
-                tip: "Opens the Epic Games Store, where its downloads and updates are.",
+                label: t("apps_shelf.open_epic_store"),
+                tip: t("apps_shelf.open_epic_store_hint"),
                 open: Launch::Link("com.epicgames.launcher://store".to_string()),
             }),
             Store::Gog | Store::Added => None,

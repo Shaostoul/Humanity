@@ -44,9 +44,9 @@
     const d = Math.floor(seconds / 86400);
     const h = Math.floor((seconds % 86400) / 3600);
     const m = Math.floor((seconds % 3600) / 60);
-    if (d > 0) return d + 'd ' + h + 'h';
-    if (h > 0) return h + 'h ' + m + 'm';
-    return m + 'm';
+    if (d > 0) return i18n.t('server_settings.web.uptime_days', { d: d, h: h });
+    if (h > 0) return i18n.t('server_settings.page.uptime_hours', { h: h, m: m });
+    return i18n.t('tasks.time_minutes', { n: m });
   }
 
   function formatNumber(n) {
@@ -55,12 +55,20 @@
     return String(n);
   }
 
+  // The server's own roles by key; a role a server made itself shows as the server wrote it.
+  const ROLE_WORDS = {
+    admin: 'server_settings.page.prefill_admin', mod: 'server_settings.page.prefill_mod', verified: 'server_settings.page.prefill_verified',
+    member: 'server_settings.web.role_member', donor: 'server_settings.web.role_donor', owner: 'server_settings.web.role_owner',
+  };
+  /** A word of the server's by key where `keys` has it, else as the server sent it. */
+  const wordOf = (keys, id) => (keys[id] ? i18n.t(keys[id]) : id);
+
   function roleBadge(role) {
     const cls = role === 'admin' ? 'badge-admin'
       : role === 'mod' ? 'badge-mod'
       : role === 'verified' ? 'badge-verified'
       : 'badge-member';
-    return `<span class="badge ${cls}">${role || 'member'}</span>`;
+    return `<span class="badge ${cls}">${escapeHtml(wordOf(ROLE_WORDS, role || 'member'))}</span>`;
   }
 
   function escapeHtml(str) {
@@ -74,7 +82,7 @@
   async function fetchStats() {
     const auth = await getSignedAuth('admin_stats');
     if (!auth) {
-      showAuthGate('No Humanity identity found. Sign in via Chat first.');
+      showAuthGate(i18n.t('server_settings.web.auth_no_identity'));
       return null;
     }
 
@@ -92,23 +100,23 @@
         }),
       });
       if (res.status === 403) {
-        showAuthGate('Your account does not have admin privileges.');
+        showAuthGate(i18n.t('server_settings.web.auth_not_admin'));
         return null;
       }
       if (res.status === 401) {
-        showAuthGate('Authentication failed. Please sign in again via Chat.');
+        showAuthGate(i18n.t('server_settings.web.auth_failed'));
         return null;
       }
       if (!res.ok) {
         const text = await res.text();
         console.error('Admin stats error:', text);
-        showAuthGate('Failed to load admin stats: ' + text);
+        showAuthGate(i18n.t('server_settings.web.auth_stats_failed', { error: text }));
         return null;
       }
       return await res.json();
     } catch (e) {
       console.error('Admin stats fetch error:', e);
-      showAuthGate('Network error loading admin stats.');
+      showAuthGate(i18n.t('server_settings.web.auth_network'));
       return null;
     }
   }
@@ -129,17 +137,18 @@
     document.getElementById('stat-users').textContent = formatNumber(data.user_count);
     document.getElementById('stat-online').textContent = data.online_count;
     document.getElementById('stat-messages-24h').textContent = formatNumber(data.message_count_24h);
-    document.getElementById('stat-messages-total').textContent = formatNumber(data.total_messages) + ' total';
+    document.getElementById('stat-messages-total').textContent = i18n.t('server_settings.web.messages_total', { n: formatNumber(data.total_messages) });
     document.getElementById('stat-storage').textContent = formatBytes(data.db_size_bytes + (data.upload_size_bytes || 0));
     document.getElementById('stat-storage-detail').textContent =
-      'DB: ' + formatBytes(data.db_size_bytes) + ' / Uploads: ' + formatBytes(data.upload_size_bytes || 0);
+      i18n.t('server_settings.web.storage_detail', { db: formatBytes(data.db_size_bytes), uploads: formatBytes(data.upload_size_bytes || 0) });
     document.getElementById('stat-uptime').textContent = formatUptime(data.uptime_seconds);
 
     // Game world
-    document.getElementById('stat-game').textContent = data.game_players + ' players';
-    document.getElementById('stat-game-detail').textContent =
-      data.game_entities + ' entities, t=' + (data.game_time || 0).toFixed(0) + 's' +
-      (data.game_time_scale ? ', clock at ' + data.game_time_scale + 'x' : '');
+    document.getElementById('stat-game').textContent = i18n.tn('server_settings.web.game_players', data.game_players);
+    const world = { entities: data.game_entities, time: (data.game_time || 0).toFixed(0), scale: data.game_time_scale };
+    document.getElementById('stat-game-detail').textContent = data.game_time_scale
+      ? i18n.t('server_settings.web.game_detail_clock', world)
+      : i18n.t('server_settings.web.game_detail', world);
 
     // Activity chart (24 bars, one per hour)
     renderActivityChart(data.hourly_messages || []);
@@ -161,52 +170,57 @@
     renderSystem(data.system || null, data.continuous_backup || null);
   }
 
+  // The watchdog's states (src/relay/api.rs `watchdog_state`) by key.
+  const WATCHDOG_WORDS = {
+    up: 'server_settings.web.watchdog_up', suspect: 'server_settings.web.watchdog_suspect', healing: 'server_settings.web.watchdog_healing',
+    'down-critical': 'server_settings.web.watchdog_down', unknown: 'server_settings.page.health_unknown',
+  };
+
   // Render the System Health panel from the admin-stats `system` object.
   // Replaces the operator's SSH for disk / version / watchdog / backup.
   function renderSystem(sys, cb) {
     const el = document.getElementById('system-health');
     if (!el) return;
-    if (!sys) { el.innerHTML = '<p style="color:#666">No system data.</p>'; return; }
+    if (!sys) { el.innerHTML = '<p style="color:#666">' + escapeHtml(i18n.t('server_settings.web.system_none')) + '</p>'; return; }
     const rows = [];
-    rows.push(['Relay version', sys.version || '?']);
+    rows.push([i18n.t('server_settings.web.relay_version'), sys.version || '?']);
     // Watchdog state with a color cue.
     const wd = sys.watchdog_state || 'unknown';
     const wdColor = wd === 'up' ? '#2ecc71' : (wd === 'unknown' ? '#888' : '#e67e22');
-    rows.push(['Watchdog', '<span style="color:' + wdColor + '">' + escapeHtml(wd) + '</span>']);
+    rows.push([i18n.t('server_settings.web.watchdog'), '<span style="color:' + wdColor + '">' + escapeHtml(wordOf(WATCHDOG_WORDS, wd)) + '</span>']);
     // Disk.
     if (sys.disk) {
       const d = sys.disk;
       const pct = d.used_pct != null ? d.used_pct : '?';
       const pctColor = pct >= 90 ? '#e74c3c' : (pct >= 80 ? '#e67e22' : '#2ecc71');
-      rows.push(['Disk', '<span style="color:' + pctColor + '">' + pct + '% used</span> (' +
-        formatBytes(d.used_bytes) + ' / ' + formatBytes(d.total_bytes) + ', ' +
-        formatBytes(d.avail_bytes) + ' free)']);
+      rows.push([i18n.t('server_settings.web.disk'), '<span style="color:' + pctColor + '">' + escapeHtml(i18n.t('server_settings.web.disk_used', { pct: pct })) + '</span> ' +
+        escapeHtml(i18n.t('server_settings.web.disk_detail', { used: formatBytes(d.used_bytes), total: formatBytes(d.total_bytes), free: formatBytes(d.avail_bytes) }))]);
     } else {
-      rows.push(['Disk', '<span style="color:#888">unavailable</span>']);
+      rows.push([i18n.t('server_settings.web.disk'), '<span style="color:#888">' + escapeHtml(i18n.t('server_settings.web.disk_unavailable')) + '</span>']);
     }
     // Backup freshness.
     if (sys.backup) {
       const b = sys.backup;
       const ageMin = Math.floor((b.newest_age_secs || 0) / 60);
-      const ageStr = ageMin < 60 ? ageMin + 'm ago' : Math.floor(ageMin / 60) + 'h ago';
+      const ageStr = ageMin < 60 ? i18n.t('notes.minutes_ago', { n: ageMin }) : i18n.t('notes.hours_ago', { n: Math.floor(ageMin / 60) });
       // Backups run every 30 min; flag if the newest is much older.
       const stale = (b.newest_age_secs || 0) > 3600;
       const ageColor = stale ? '#e67e22' : '#2ecc71';
-      rows.push(['Newest backup', '<span style="color:' + ageColor + '">' + ageStr + '</span> (' +
-        formatBytes(b.newest_size_bytes) + ', ' + b.count + ' kept)']);
+      rows.push([i18n.t('server_settings.web.newest_backup'), '<span style="color:' + ageColor + '">' + escapeHtml(ageStr) + '</span> ' +
+        escapeHtml(i18n.t('server_settings.web.newest_backup_detail', { size: formatBytes(b.newest_size_bytes), n: b.count }))]);
     } else {
-      rows.push(['Backups', '<span style="color:#e67e22">none found</span>']);
+      rows.push([i18n.t('server_settings.page.backups_title'), '<span style="color:#e67e22">' + escapeHtml(i18n.t('server_settings.web.backups_none_found')) + '</span>']);
     }
     // Continuous backup (2026-10-22): its state in one row; the Backups panel below has the rest.
     if (cb && cb.state && cb.state !== 'off') {
       const good = cb.state === 'up_to_date' || cb.state === 'catching_up';
-      rows.push(['Continuous backup', '<span style="color:' + (good ? 'var(--success)' : 'var(--danger)') + '">' + escapeHtml(cb.words || cb.state) + '</span>']);
+      rows.push([i18n.t('server_settings.continuous_backup.title'), '<span style="color:' + (good ? 'var(--success)' : 'var(--danger)') + '">' + escapeHtml(cb.words || cb.state) + '</span>']);
     } else if (cb) {
-      rows.push(['Continuous backup', '<span style="color:var(--text-muted)">off (see Backups below)</span>']);
+      rows.push([i18n.t('server_settings.continuous_backup.title'), '<span style="color:var(--text-muted)">' + escapeHtml(i18n.t('server_settings.web.continuous_off')) + '</span>']);
     }
     el.innerHTML = '<table style="width:100%;border-collapse:collapse">' +
       rows.map(r => '<tr><td style="padding:4px 12px 4px 0;color:#888;white-space:nowrap">' +
-        r[0] + '</td><td style="padding:4px 0">' + r[1] + '</td></tr>').join('') +
+        escapeHtml(r[0]) + '</td><td style="padding:4px 0">' + r[1] + '</td></tr>').join('') +
       '</table>';
   }
 
@@ -229,7 +243,7 @@
       bar.className = 'chart-bar';
       const pct = (buckets[i] / max) * 100;
       bar.style.height = Math.max(2, pct) + '%';
-      bar.setAttribute('data-count', buckets[i] + ' msgs');
+      bar.setAttribute('data-count', i18n.tn('server_settings.web.chart_messages', buckets[i]));
       chart.appendChild(bar);
     }
   }
@@ -237,7 +251,7 @@
   function renderTopChannels(channels) {
     const tbody = document.getElementById('top-channels');
     if (!channels.length) {
-      tbody.innerHTML = '<tr><td colspan="2" style="color:#666">No data</td></tr>';
+      tbody.innerHTML = '<tr><td colspan="2" style="color:#666">' + escapeHtml(i18n.t('server_settings.web.no_data')) + '</td></tr>';
       return;
     }
     tbody.innerHTML = channels.map(ch =>
@@ -248,11 +262,11 @@
   function renderRecentJoins(joins) {
     const tbody = document.getElementById('recent-joins');
     if (!joins.length) {
-      tbody.innerHTML = '<tr><td colspan="3" style="color:#666">No data</td></tr>';
+      tbody.innerHTML = '<tr><td colspan="3" style="color:#666">' + escapeHtml(i18n.t('server_settings.web.no_data')) + '</td></tr>';
       return;
     }
     tbody.innerHTML = joins.map(j =>
-      `<tr><td>${escapeHtml(j.name || 'Anonymous')}</td><td>${roleBadge(j.role)}</td><td style="color:#888;font-size:0.75rem">${escapeHtml(j.joined_at)}</td></tr>`
+      `<tr><td>${escapeHtml(j.name || i18n.t('market.anonymous'))}</td><td>${roleBadge(j.role)}</td><td style="color:#888;font-size:0.75rem">${escapeHtml(j.joined_at)}</td></tr>`
     ).join('');
   }
 

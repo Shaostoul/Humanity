@@ -369,6 +369,39 @@ fn the_household_breathes_and_the_scrubber_answers() {
     assert!((o2_lost / 2.0 - b.o2_g_day).abs() < 0.03 * b.o2_g_day, "two game days of breath: {o2_lost} g of oxygen");
 }
 
+/// The home's animals breathe its air too (2026-12-21, docs/design/ship-life-support.md 12.4): three
+/// hens in a home with nobody in it add their carbon dioxide and take their oxygen, and a home with
+/// neither keeps the air it had.
+#[test]
+fn the_homes_hens_breathe_its_air() {
+    let d = air();
+    let after_two_days = |hens: usize| {
+        let mut data = store(Vec::new(), Vec::new());
+        let dir = std::path::Path::new(concat!(env!("HUMANITY_REPO_ROOT"), "/data"));
+        data.insert(crate::animal_care::DATA_KEY, crate::animal_care::CareData::load(dir));
+        data.insert("creature_registry", crate::livestock::CreatureRegistry::from_csv(&std::fs::read(dir.join("creatures.csv")).unwrap()).unwrap());
+        let mut world = hecs::World::new();
+        world.spawn((HomeAir { metabolic_kcal_per_day: 0.0, ..Default::default() }, EnclosedSpace::new_sealed(1000.0)));
+        world.spawn((Irrigator,));
+        for _ in 0..hens {
+            world.spawn((humanity_core::ecs::components::Creature { def_id: "chicken".into(), anchor: glam::Vec3::ZERO, range: 2.0, phase: 0.0, speed: 0.5, tint: [1.0; 3], body_side: 0.2 },));
+        }
+        let mut sys = FarmingSystem::new();
+        sys.tick(&mut world, 0.001, &data);
+        let v = humidity::AirMap::new(&world, &data, &d).home_volume_m3;
+        let start = home(&world);
+        for _ in 0..2400 {
+            advance(&data, 1.0);
+            sys.tick(&mut world, 1.0, &data);
+        }
+        let end = home(&world);
+        ((end.co2_g_m3 - start.co2_g_m3) * v / 2.0, (start.o2_g_m3 - end.o2_g_m3) * v / 2.0)
+    };
+    let ((c0, o0), (c3, o3)) = (after_two_days(0), after_two_days(3));
+    assert!((c3 - c0 - 336.0).abs() < 10.0, "three hens add {:.0} g of carbon dioxide a day", c3 - c0);
+    assert!((o3 - o0 - 277.6).abs() < 10.0, "three hens take {:.0} g of oxygen a day", o3 - o0);
+}
+
 /// Crops take up carbon dioxide and give out oxygen in their lit hours, in
 /// proportion to the water they breathe out (NASA's ratio: lettuce 5.1 g of
 /// CO2 and 3.7 g of O2 a litre), twice over in daylight (the whole day's in

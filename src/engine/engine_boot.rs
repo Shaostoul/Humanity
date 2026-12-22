@@ -111,6 +111,7 @@ impl EngineState {
         // Load data-driven catalogs into GUI state
         gui_state.tools.external_catalog = crate::gui::load_external_catalog(&data_dir);
         gui_state.tools.apps.own_tools = crate::gui::pages::apps::own_tools::load(&data_dir);
+        gui_state.shell.texts_language = humanity_core::i18n::language();
         gui_state.shell.help_registry = help_modal::load_help_registry(&data_dir);
         // Keymaps used to load lazily on the first F1 press. The top-right help
         // button can open the same panel without F1 ever being touched, so they

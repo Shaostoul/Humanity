@@ -188,6 +188,11 @@ is not built (`webrtc::DIRECT_CONNECTIONS` is false).
 
 - **A dropped socket** shows in the status line and arms the backoff (2.3). Nothing is sent on a
   socket that is not signed in: frames wait in `before_sign_in`.
+- **A server that asks this app to slow down** is obeyed (BUG-612 and BUG-613, 2026-12-21). When a read
+  of a channel or a private group is refused with a wait (`Retry-After`), `src/net/read_wait.rs` holds
+  every such read of that server until it is over, because asking sooner makes the wait longer for
+  every device behind the address. Meanwhile an open group keeps what it showed, and a channel that
+  could not be read says so at its top, with Try again, and loads by itself when the wait is over.
 - **What was written offline** waits in the outbox, in the order written, once each. A direct
   message is sealed at Send and its two sealed `dm_put`s wait in the DM store, surviving a
   restart; a room line is not sealed and waits only while the app runs. Full rules, including the

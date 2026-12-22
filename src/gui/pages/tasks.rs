@@ -907,7 +907,9 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                     ui.horizontal(|ui| {
                         if widgets::Button::primary(t("tasks.create")).hint("tasks.create_hint").show(ui, theme) && !state.tools.task_new_title.trim().is_empty() {
                             let labels: Vec<String> = with_state(|ps| {
-                                let mut all_labels: Vec<String> = ps.new_labels_input.split(',')
+                                let mut all_labels: Vec<String> = ps.new_labels_input
+                                    // The comma of an English keyboard, and the two of a Chinese or Japanese one.
+                                    .split([',', '\u{FF0C}', '\u{3001}'])
                                     .map(|s| s.trim().to_string())
                                     .filter(|s| !s.is_empty())
                                     .collect();

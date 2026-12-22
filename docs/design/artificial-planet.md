@@ -40,8 +40,9 @@ planet." The world is now four times Earth's width at 1.5 g (the spec below).
 
 **Decided 2026-12-20.** The operator asked for "1.5x gravity with 3-5x size", hollow and "unique,
 not just a standard planet", then took the recommended middle of that range: "Let's go with your
-recs for the open questions." The three widths side by side, and the reasoning, are in
-[game-setting-and-intro.md](game-setting-and-intro.md) 10.5.6 and 10.5.9. The first spec, of
+recs for the open questions." What follows from it is in
+[game-setting-and-intro.md](game-setting-and-intro.md) 10.5.6 and 10.5.9, and the three widths side by
+side are in [its record](../history/2026-11-game-setting-and-intro.md), 10.5.6. The first spec, of
 2026-08-12, was 2.0 times Earth's radius at 1.00 g and 4 Earth masses. This replaces it.
 
 | Property | Value | Why |

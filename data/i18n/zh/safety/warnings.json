@@ -1,0 +1,36 @@
+{
+  "words": {
+    "warnings/money/title": "在向你要钱",
+    "warnings/money/explain": "诈骗最后几乎都会要钱：礼品卡、汇款、加密货币，或“稳赚不赔”的投资。",
+    "warnings/money/advice": "不要把钱或礼品卡的卡密发给没有当面见过的人。如果是好友开口，先换一种方式联系，确认是本人。",
+    "warnings/recovery_phrase/title": "在索要你的恢复短语或密钥",
+    "warnings/recovery_phrase/explain": "恢复短语就是你的身份。谁拿到它，谁就拥有你的账号和其中的一切。",
+    "warnings/recovery_phrase/advice": "HumanityOS 或任何服务器的人都绝不会向你索要恢复短语。绝不要把它输入到消息里。",
+    "warnings/staff_claim/title": "自称工作人员",
+    "warnings/staff_claim/explain": "自称 HumanityOS 工作人员、客服或服务器管理员的人，不一定真的是。服务器里真正的角色会显示在成员列表的名字旁边。",
+    "warnings/staff_claim/advice": "在成员列表里核对对方的角色。真正的管理员绝不需要你的恢复短语、密码或钱。",
+    "warnings/move_elsewhere/title": "想把对话转到别处",
+    "warnings/move_elsewhere/explain": "要你换到别的应用、打电话或私下视频继续聊，会让你离开这里保护你的工具：拉黑、举报和你的安全设置。",
+    "warnings/move_elsewhere/advice": "你可以拒绝。弄清对方是谁之前，就留在这里聊。",
+    "warnings/urgency_secrecy/title": "催促或要求保密",
+    "warnings/urgency_secrecy/explain": "催你马上行动、拿你的账号来威胁，或要你保守秘密，都是常见手段，目的是让你来不及多想，也不去问信任的人。",
+    "warnings/urgency_secrecy/advice": "慢慢来。做任何事之前，都可以先和你信任的人谈谈。"
+  },
+  "made_from": {
+    "warnings/money/title": "d97e33",
+    "warnings/money/explain": "e49db0",
+    "warnings/money/advice": "48a276",
+    "warnings/recovery_phrase/title": "c4a656",
+    "warnings/recovery_phrase/explain": "41906b",
+    "warnings/recovery_phrase/advice": "ae2118",
+    "warnings/staff_claim/title": "f3beee",
+    "warnings/staff_claim/explain": "2b2b9f",
+    "warnings/staff_claim/advice": "5b59ae",
+    "warnings/move_elsewhere/title": "0fc497",
+    "warnings/move_elsewhere/explain": "46770b",
+    "warnings/move_elsewhere/advice": "4a41e7",
+    "warnings/urgency_secrecy/title": "523f09",
+    "warnings/urgency_secrecy/explain": "5ab791",
+    "warnings/urgency_secrecy/advice": "656616"
+  }
+}

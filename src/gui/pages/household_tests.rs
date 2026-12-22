@@ -310,7 +310,7 @@ fn real_friend(gs: &mut GuiState, seed: &[u8], key: &str, name: &str, me: &str) 
 /// person; then the permits I hold, one for each thing the server can say, and one for a plot not
 /// on this ship. Outside the shared world nothing is offered for giving, but a standing permit can
 /// still be taken back. Locked, not connected, a guest, and nobody to list each say so.
-/// Seen red 2026-10-12 with " You can take a permit back at any time." removed from INTRO: "the
+/// Seen red 2026-10-12 with " You can take a permit back at any time." removed from the intro: "the
 /// card in the shared world draws every row of 3.9; missing:\nA household permit lets a friend
 /// build on your plot on this server, ... You can take a permit back at any time." failed.
 #[test]
@@ -384,7 +384,7 @@ fn the_household_card_in_words() {
 
     // Joining: in the shared world, the welcome not here yet. The card says so, not that the
     // player is a guest (it used to flash the guest line on every join). Seen red 2026-10-12 with
-    // the JOINING arm taken out of draw_your_plot: "joining; missing: [Joining this server's
+    // the joining arm taken out of draw_your_plot: "joining; missing: [Joining this server's
     // shared world...]".
     gs.world_people.copresence_active = true;
     gs.homes.household.welcomed = false;
@@ -428,7 +428,7 @@ fn the_household_card_in_words() {
 /// NO SECURITY WORDS ON THE CARD (plan 3.9): in every state the card can be in, both questions
 /// open included, no word it draws is certificate, signature, key, token, revoke or verify (or a
 /// form of one).
-/// Seen red 2026-10-12 with "certificate" added to INTRO ("Permits are kept on your devices as a
+/// Seen red 2026-10-12 with "certificate" added to the intro ("Permits are kept on your devices as a
 /// certificate"): "the card says \"certificate\" in \"A household permit lets a friend build on
 /// your plot on this server, ... Permits are kept on your devices as a certificate; ...\"" failed.
 #[test]
@@ -639,9 +639,9 @@ fn a_permit_for_my_own_plot_and_the_protected_setup_in_words() {
     held(&mut gs, "k-ada", "p2", 4_000_000_000, None);
     named(&mut gs, "k-ada", "Ada");
     let out = body_frame(&ctx, &theme, &mut gs);
-    let gone = missing(&out, &[YOUR_OWN_PLOT.into()]);
+    let gone = missing(&out, &[t("household.your_own_plot").into()]);
     assert!(gone.is_empty(), "own plot; missing: {gone:?}");
-    assert!(!texts(&out).iter().any(|t| t == CHECKING), "no Checking line for my own plot");
+    assert!(!texts(&out).iter().any(|w| w == t("household.checking")), "no Checking line for my own plot");
 
     friend(&mut gs, "k-lee", "Lee", true);
     assert!(texts(&body_frame(&ctx, &theme, &mut gs)).iter().any(|t| t == "Give a permit"), "Give is offered before the setup");

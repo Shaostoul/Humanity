@@ -30,7 +30,7 @@ pub(super) fn draw(ui: &mut egui::Ui, theme: &Theme, packs: &mut MapPacksUi, pho
         let words = tf("map_packs.offer_body", &[("size", &size(packs.needed_bytes()))]);
         ui.add(egui::Label::new(RichText::new(words).color(theme.text_secondary())).wrap());
         if !packs.refused.is_empty() {
-            let list = packs.refused.iter().cloned().collect::<Vec<_>>().join(", ");
+            let list = packs.refused.iter().cloned().collect::<Vec<_>>().join(t("common.list_separator"));
             ui.add(egui::Label::new(RichText::new(tf("map_packs.refused", &[("list", &list)])).color(theme.warning()).size(theme.font_size_small)).wrap());
         }
         ui.add_space(theme.spacing_xs);

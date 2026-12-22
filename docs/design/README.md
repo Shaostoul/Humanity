@@ -79,6 +79,8 @@ the guides for people who want to change the game are [docs/user/creating/](../u
 - [HumanityOS Staged Download + Trusted Seeding Model](staged_download_and_trusted_seeding.md)
 - [Downloadable packs: optional content the person chooses to fetch](downloadable-packs.md)
 - [Platforms: HumanityOS on every device](platforms.md)
+  (each system's free route, the phone app's rungs, the updater's rules and what protects a person;
+  how it was built, the reviews and the measurements: [the build record](../history/2026-11-platforms.md))
 - [The base service: HumanityOS running light in the background, tools opened from the tray (planned, 2026-12-13)](base-service.md)
 - [HumanityOS Linux: HumanityOS as the whole screen of a computer, never a distribution of its own (planned, 2026-12-16)](humanityos-linux.md)
 - [Developing on macOS and Linux: what the dev tooling needs (feasibility, 2026-11-16)](cross-platform-dev.md)
@@ -174,7 +176,10 @@ the guides for people who want to change the game are [docs/user/creating/](../u
 - [Drone mining: distant asteroids are the ship's ore, drones fetch it, and anyone may fly one](drone-mining.md)
 - [Slag: every use aboard the fleet, and why mining's waste is an endless sink](slag.md)
 - [The game's setting and its intro: why the fleet is between the stars, and how you arrive](game-setting-and-intro.md)
+  (the drafts, the first answers, the questions as asked and the sources:
+  [the record](../history/2026-11-game-setting-and-intro.md))
 - [The departure: watching the strike from Mount Rainier, then the journey to the Kintsugi](intro-departure.md)
+  (the physics in full, its working and its sources: [the record](../history/2026-12-intro-departure.md))
 - [The forward operating base: the fleet's colony in a lava tube on Agartha (proposal, 2026-12-20)](forward-operating-base.md)
 - [First Playable: multiplayer co-presence gap list](first-playable.md)
 
@@ -191,6 +196,7 @@ the guides for people who want to change the game are [docs/user/creating/](../u
 - [Cooking: heat, time and doneness](cooking.md)
 - [Ingredients and labels: a real-life ingredient record, and a label reader that runs on your own device](ingredients-and-labels.md)
 - [Crafting: recipes, hand tools, grades and the craft queue](crafting.md)
+- [Ore to parts: real rock, feedstock, and 3D printing as the way most things are made](ore-to-parts.md)
 - [Pulleys: the block and tackle as real gear](pulleys.md)
 - [Building in the world: the rules a built piece follows](building-in-the-world.md)
 - [Construction Architecture (next-generation)](construction-architecture.md)
@@ -213,6 +219,7 @@ the guides for people who want to change the game are [docs/user/creating/](../u
 - [Skills: the base set, how a skill levels, what a level gives](skills.md)
 - [Progression: skills, abilities, gear](progression-skills-gear.md)
 - [Survival quest chains: water, food, warmth, air, cleanliness, first aid and rest](quest-chains.md)
+  (each fact's sources and the build notes: [the record](../history/2026-10-quest-chains.md))
 - [Offline progression](offline-progression.md)
 - [The world save: what a home's save file holds, where it lives, how it is kept safe](world-save-format.md)
 - [Resource budgets: allocate your machine](resource-budgets.md)
@@ -266,6 +273,8 @@ the guides for people who want to change the game are [docs/user/creating/](../u
 - [HumanityOS UI System](ui-system.md)
 - [Words (i18n): every word a person reads, by key, from one file for both apps](words-i18n.md)
 - [Typography: one typeface, and why the dyslexia font is not it](typography.md)
+  (the rules, the numbers to hold to, what is still open, and how every writing system is drawn; the
+  evaluations, their studies and the measurements: [the record](../history/2026-09-typography.md))
 - [The markdown reader: drawing documents in the app and on the website](markdown-reader.md)
 - [The web shell: how the website's pages load and share one frame](web-shell.md)
 - [Web ⇄ Native Parity: rebuild plan](web-native-parity.md)
@@ -337,6 +346,8 @@ the guides for people who want to change the game are [docs/user/creating/](../u
 - [Roles System (data-driven custom roles + per-role capabilities)](roles-system.md)
 - [A server's gameplay rules](server-rules.md)
 - [Blocking, safety settings, reports and who can see your address](blocking-and-safe-mode.md)
+  (every rule that protects a person, and the messages behind each; the survey, the options and the
+  proofs: [the build record](../history/2026-10-blocking-and-safe-mode.md))
 - [Per-person controls: your settings for one person](per-person-controls.md)
 - [Signed Moderation Logs And Space-Declared Authority](signed_moderation_logs.md)
 - [design/action_log.md](action_log.md)
@@ -389,7 +400,7 @@ documents this replaces", naming the commit where the old text can still be read
 
 ## Folders
 
-- [intro-departure/](intro-departure/): the departure intro's shot list and notes, beside
-  [intro-departure.md](intro-departure.md).
+- [intro-departure/](intro-departure/): the script that computes every strike figure of
+  [intro-departure.md](intro-departure.md) (`impact.js`), and its saved output.
 - [sun-cascades-wip/](sun-cascades-wip/): draft code for the sun's shadow cascades, kept as the record
   [sun-cascades.md](sun-cascades.md) and PRIORITIES cite; not compiled.

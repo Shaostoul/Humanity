@@ -28,13 +28,17 @@
 
 use std::sync::mpsc::Sender;
 
+use humanity_core::i18n::{t, tf};
+
 /// winget's first line before every install that is not from the Store, quoted exactly (its
 /// `InstallationDisclaimer1`, the finding's 2.2).
 pub const DISCLAIMER_OWNER: &str = "This application is licensed to you by its owner.";
 /// Its second (`InstallationDisclaimer2`), quoted exactly.
 pub const DISCLAIMER_MICROSOFT: &str = "Microsoft is not responsible for, nor does it grant any licenses to, third-party packages.";
 /// Said when winget is not on this computer.
-pub const WINGET_MISSING: &str = "winget, Windows' own package manager, was not found on this computer. It comes with Microsoft's App Installer, from the Microsoft Store. Until then, Download opens the maker's own page.";
+pub fn winget_missing() -> &'static str {
+    t("apps_shelf.winget_missing")
+}
 
 /// What winget says about a package (`winget show`), shown in the consent step. Each `None` where
 /// winget did not say.
@@ -178,26 +182,26 @@ pub struct Failure {
 /// last line beside it when it said one.
 pub fn failure_words(code: Option<u32>, last_line: &str) -> String {
     let plain = match code {
-        Some(0x8A15_0010) => "winget has no installer of it for this kind of computer.".to_string(),
-        Some(0x8A15_0011) => "The installer winget downloaded was not the one it expected, so it was not run. Nothing was installed.".to_string(),
-        Some(0x8A15_0041) => "Its agreements were not accepted, so nothing was installed.".to_string(),
-        Some(0x8A15_0046) => "winget's package source asks for its own agreement to be accepted first. HumanityOS does not accept that for you: run winget yourself to read it, or use Download.".to_string(),
-        Some(ALREADY_INSTALLED) => "winget found it already installed, and left it as it is.".to_string(),
-        Some(0x8A15_010C) => "The installation was cancelled. Nothing was installed.".to_string(),
-        Some(0x8A15_0109) => "Restart your computer to finish installing it.".to_string(),
-        Some(0x8A15_003A) | Some(0x8A15_010F) => "This computer's own settings (its organization's policy) do not allow installing it.".to_string(),
-        Some(0x8A15_0101) => "It is running: close it, then try again.".to_string(),
-        Some(0x8A15_0105) => "There is not enough room on the disk. Make space, then try again.".to_string(),
-        Some(0x8A15_0108) => "Its installer ran into a problem. Its maker's own website may help.".to_string(),
-        Some(0x8A15_0014) => "winget did not find the package. Download opens the maker's own page.".to_string(),
-        Some(c) => format!("It did not install (winget's code 0x{c:08X}). If Windows asked for permission and it was not given, nothing was installed."),
-        None => "It did not install.".to_string(),
+        Some(0x8A15_0010) => t("apps_shelf.winget_fail_no_installer").to_string(),
+        Some(0x8A15_0011) => t("apps_shelf.winget_fail_wrong_file").to_string(),
+        Some(0x8A15_0041) => t("apps_shelf.winget_fail_agreements").to_string(),
+        Some(0x8A15_0046) => t("apps_shelf.winget_fail_source_agreement").to_string(),
+        Some(ALREADY_INSTALLED) => t("apps_shelf.winget_fail_already").to_string(),
+        Some(0x8A15_010C) => t("apps_shelf.winget_fail_cancelled").to_string(),
+        Some(0x8A15_0109) => t("apps_shelf.winget_fail_restart").to_string(),
+        Some(0x8A15_003A) | Some(0x8A15_010F) => t("apps_shelf.winget_fail_policy").to_string(),
+        Some(0x8A15_0101) => t("apps_shelf.winget_fail_running").to_string(),
+        Some(0x8A15_0105) => t("apps_shelf.winget_fail_disk").to_string(),
+        Some(0x8A15_0108) => t("apps_shelf.winget_fail_installer").to_string(),
+        Some(0x8A15_0014) => t("apps_shelf.winget_fail_not_found").to_string(),
+        Some(c) => tf("apps_shelf.winget_fail_code", &[("code", &format!("0x{c:08X}"))]),
+        None => t("apps_shelf.winget_fail_unknown").to_string(),
     };
     let last = clean_line(last_line);
     if last.is_empty() {
         plain
     } else {
-        format!("{plain} winget said: \"{last}\"")
+        tf("apps_shelf.winget_fail_said", &[("words", &plain), ("line", &last)])
     }
 }
 
@@ -227,7 +231,8 @@ pub fn run(plan: &Plan, tx: &Sender<Event>) {
 /// Running winget (not compiled into test builds).
 #[cfg(not(test))]
 mod real {
-    use super::{clean_line, failure_words, Event, Failure, Plan, WINGET_MISSING};
+    use super::{clean_line, failure_words, winget_missing, Event, Failure, Plan};
+    use humanity_core::i18n::tf;
     use std::io::Read;
     use std::process::{Command, Stdio};
     use std::sync::mpsc::Sender;
@@ -245,11 +250,11 @@ mod real {
         let mut child = match cmd.spawn() {
             Ok(c) => c,
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
-                let _ = tx.send(Event::Done(Err(Failure { code: None, words: WINGET_MISSING.to_string() })));
+                let _ = tx.send(Event::Done(Err(Failure { code: None, words: winget_missing().to_string() })));
                 return;
             }
             Err(e) => {
-                let _ = tx.send(Event::Done(Err(Failure { code: None, words: format!("winget could not be started ({e}).") })));
+                let _ = tx.send(Event::Done(Err(Failure { code: None, words: tf("apps_shelf.winget_not_started", &[("why", &e)]) })));
                 return;
             }
         };
@@ -302,7 +307,7 @@ mod real {
                 let code = s.code().map(|c| c as u32);
                 Err(Failure { code, words: failure_words(code, &last) })
             }
-            Err(e) => Err(Failure { code: None, words: format!("winget's end could not be read ({e}).") }),
+            Err(e) => Err(Failure { code: None, words: tf("apps_shelf.winget_end_unread", &[("error", &e)]) }),
         };
         let _ = tx.send(Event::Done(done));
     }

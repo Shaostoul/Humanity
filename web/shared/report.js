@@ -42,22 +42,6 @@
   // docs/design/hide-and-keep.md) carries the decider's signed action, so web/chat/chat-held.js
   // draws and sends it, never the plain decision buttons.
   const REPORT_DECISIONS = ['dismiss', 'warn', 'mute', 'kick', 'ban', 'delete_post', 'hide_and_keep'];
-  const REPORT_DECISION_LABELS = Object.freeze({
-    dismiss: 'Dismiss',
-    warn: 'Warn',
-    mute: 'Mute',
-    kick: 'Kick',
-    ban: 'Ban',
-    delete_post: 'Delete the post',
-    hide_and_keep: 'Hide and keep',
-  });
-  const REPORT_CONTEXT_LABELS = Object.freeze({
-    dm: 'Direct messages',
-    post: 'A public post',
-    group: 'A group',
-    profile: 'Their profile',
-    media: 'The Files page',
-  });
   const REPORT_MAX_ITEMS = 20;
   const REPORT_MAX_EVIDENCE_BYTES = 64 * 1024;
   const REPORT_NOTE_MAX = 500;
@@ -65,15 +49,18 @@
   const REPORT_REASONS_URL = '/data/safety/report_reasons.json';
 
   // ── Words ──
-  // The privacy explanation's sentence (10e), said to everyone.
-  const REPORT_PRIVACY_SENTENCE = 'Any direct message you send carries your signature, so the person you sent it to can prove to others that you wrote it.';
-  // The short confirmation when the relay answers report_received.
-  const REPORT_RECEIVED_LINE = "Report sent. This server's admins and moderators will look at it. The person you reported is not told who reported them.";
-  // What a checked signature does not prove (section 8.2), on the Reports view.
-  const REPORT_SIGNATURE_LIMITS = 'A checked signature proves that the reported person wrote exactly those words and sent them to the reporter. It does not prove when: the time is the sender\'s own clock. And the reporter chose which messages to include, so messages that give context may be missing.';
-  const REPORT_NOT_PROVEN = 'Not proven';
-  const REPORT_GROUP_UNPROVEN = 'From a group: this server cannot check who wrote these words, so they are sent as you saw them and marked as not proven.';
-  const REPORT_DM_EVIDENCE_HELP = 'Tick the messages to include. Each carries their signature, so the admins can check they wrote it and sent it to you. Nothing else in the conversation is sent.';
+  // By key (data/i18n/en.json), each read when it is shown, never once at load, so choosing another
+  // language changes it. The ones with names of their own are at the end, in `api`.
+
+  /** A word by its key: the page's own i18n, or the English table where there is none (the tests). */
+  function say(key, vars) {
+    if (root.i18n && typeof root.i18n.t === 'function') return root.i18n.t(key, vars);
+    let cur = root.HOS_I18N_EN;
+    if (!cur && typeof module === 'object' && module && module.exports) cur = require('../../data/i18n/en.json');
+    for (const part of key.split('.')) cur = cur && typeof cur === 'object' ? cur[part] : undefined;
+    if (typeof cur !== 'string') return key;
+    return cur.replace(/\{\{(\w+)\}\}/g, (m, name) => (vars && vars[name] !== undefined ? String(vars[name]) : m));
+  }
 
   // Messages with files are never evidence. A DM's encrypted-file marker
   // ([[hum:file:v1]], crypto.js FILE_MARKER) carries the key that opens the
@@ -82,22 +69,21 @@
   // which belongs with official hotlines, not a server's volunteers. Any
   // version of the marker counts. The relay refuses such evidence too.
   const REPORT_FILE_MARKER_PREFIX = '[[hum:file:';
-  const REPORT_NO_FILES = 'Messages with files cannot be included in a report.';
   function reportTextHasFile(text) {
     return typeof text === 'string' && text.includes(REPORT_FILE_MARKER_PREFIX);
   }
 
   /** The badge on a proven DM item (10e). */
   function reportCheckedBadge(name) {
-    return 'Signature checked: sent by ' + name + ' to the reporter';
+    return say('report.badge.dm', { name });
   }
   /** The badge on a post the server found: it holds the post, signed by its author. */
   function reportPostFoundBadge(name) {
-    return 'Checked: posted by ' + name + ' on this server';
+    return say('chat.report_web.badge_post', { name });
   }
   /** The badge on a Media item the server found, put there by the person reported. */
   function reportFilesFoundBadge(name) {
-    return 'Checked: on the Files page, put there by ' + name;
+    return say('chat.report_web.badge_media', { name });
   }
   /**
    * Where the Reports view opens a reported Media item: its own page, /files/<n> (Media round 5,
@@ -184,25 +170,25 @@
 
   /** Why this evidence would be refused, or null when it is fine. */
   function reportEvidenceProblem(evidence) {
-    if (!Array.isArray(evidence)) return 'The evidence is not a list.';
-    if (evidence.length > REPORT_MAX_ITEMS) return `At most ${REPORT_MAX_ITEMS} items can be included. Untick some.`;
+    if (!Array.isArray(evidence)) return say('report.problem.web_not_a_list');
+    if (evidence.length > REPORT_MAX_ITEMS) return say('chat.report_web.too_many_items');
     for (const it of evidence) {
-      if (!it || typeof it !== 'object') return 'An item of evidence is empty.';
+      if (!it || typeof it !== 'object') return say('report.problem.web_item_empty');
       if (it.kind === 'dm') {
-        if (!['from', 'to', 'text', 'sig'].every((k) => typeof it[k] === 'string') || typeof it.ts !== 'number') return 'A message is missing its signature.';
+        if (!['from', 'to', 'text', 'sig'].every((k) => typeof it[k] === 'string') || typeof it.ts !== 'number') return say('report.problem.web_no_signature');
       } else if (it.kind === 'post') {
-        if (typeof it.from !== 'string' || typeof it.timestamp !== 'number') return 'The post is not named.';
+        if (typeof it.from !== 'string' || typeof it.timestamp !== 'number') return say('report.problem.web_post_not_named');
       } else if (it.kind === 'group_text') {
-        if (typeof it.from !== 'string' || typeof it.text !== 'string' || typeof it.ts !== 'number') return 'The group message is not named.';
+        if (typeof it.from !== 'string' || typeof it.text !== 'string' || typeof it.ts !== 'number') return say('report.problem.web_group_message_not_named');
       } else if (it.kind === 'media') {
-        if (!Number.isSafeInteger(it.id) || it.id <= 0) return 'The item on the Files page is not named.';
+        if (!Number.isSafeInteger(it.id) || it.id <= 0) return say('report.problem.web_item_not_named');
       } else {
-        return 'An item of evidence is of a kind this server does not take.';
+        return say('report.problem.web_item_kind');
       }
-      if (reportTextHasFile(it.text)) return REPORT_NO_FILES;
+      if (reportTextHasFile(it.text)) return api.REPORT_NO_FILES;
     }
     if (utf8(reportEvidenceJson(evidence)).length > REPORT_MAX_EVIDENCE_BYTES) {
-      return 'The messages chosen are too long to send together (64 KB at most). Untick some.';
+      return say('chat.report_web.too_long');
     }
     return null;
   }
@@ -217,26 +203,26 @@
     const f = fields || {};
     const reporter = reportKeyNorm(f.reporter);
     const target = reportKeyNorm(f.target);
-    if (!reporter) return { error: 'Your identity is not ready yet. Try again in a moment.' };
-    if (!target) return { error: 'This person cannot be reported from here: their key is not known.' };
-    if (reporter === target) return { error: "You can't report yourself." };
-    if (!REPORT_CONTEXTS.includes(f.context)) return { error: 'Where this report was made is not known.' };
-    if (typeof f.reason !== 'string' || !REPORT_REASON_RE.test(f.reason)) return { error: 'Choose a reason first.' };
+    if (!reporter) return { error: say('chat.report_web.not_ready') };
+    if (!target) return { error: say('group_report.error.unknown_target') };
+    if (reporter === target) return { error: say('chat.report_web.self') };
+    if (!REPORT_CONTEXTS.includes(f.context)) return { error: say('report.problem.web_place_unknown') };
+    if (typeof f.reason !== 'string' || !REPORT_REASON_RE.test(f.reason)) return { error: say('report.problem.no_reason') };
     const evidence = Array.isArray(f.evidence) ? f.evidence : [];
     const problem = reportEvidenceProblem(evidence);
     if (problem) return { error: problem };
     const ts = Number(f.ts);
-    if (!Number.isSafeInteger(ts) || ts <= 0) return { error: 'The time is not known.' };
+    if (!Number.isSafeInteger(ts) || ts <= 0) return { error: say('report.problem.web_time_unknown') };
     if (!deps || typeof deps.blake3 !== 'function' || typeof deps.sign !== 'function') {
-      return { error: 'Signing is not ready yet. Try again in a moment.' };
+      return { error: say('chat.report_web.signing_not_ready') };
     }
     const evidenceJson = reportEvidenceJson(evidence);
     const digest = await deps.blake3(utf8(evidenceJson));
-    if (!digest || digest.length !== 32) return { error: 'The evidence could not be hashed.' };
+    if (!digest || digest.length !== 32) return { error: say('report.problem.web_not_hashed') };
     const evidenceHash = toHex(digest);
     const preimage = reportPreimage(reporter, target, f.reason, evidenceHash, ts);
     const sig = await deps.sign(utf8(preimage));
-    if (!sig || !sig.length) return { error: 'Your report could not be signed.' };
+    if (!sig || !sig.length) return { error: say('chat.report_web.not_signed') };
     const frame = {
       type: 'report_v2',
       target,
@@ -330,7 +316,7 @@
 
   /** The badge on one item of evidence: the checked wording or "Not proven". */
   function reportEvidenceBadge(ev, name) {
-    if (!ev || ev.checked !== true) return { checked: false, text: REPORT_NOT_PROVEN };
+    if (!ev || ev.checked !== true) return { checked: false, text: api.REPORT_NOT_PROVEN };
     if (ev.kind === 'post') return { checked: true, text: reportPostFoundBadge(name) };
     if (ev.kind === 'media') return { checked: true, text: reportFilesFoundBadge(name) };
     return { checked: true, text: reportCheckedBadge(name) };
@@ -356,12 +342,6 @@
   const OUTSIDE_HELP_OTHER = 'other';
   // Where the web keeps the last pick (localStorage; native keeps it in its config).
   const OUTSIDE_HELP_SAVED_KEY = 'humanity_outside_help_country';
-  const OUTSIDE_HELP_TITLE = 'Help outside this server';
-  const OUTSIDE_HELP_OTHER_LABEL = 'Another country';
-  const OUTSIDE_HELP_FIND_HOTLINE = 'Find the hotline for your country';
-  // Said before the child line's link: what that body takes reports of, in the
-  // data file's own description of the field.
-  const OUTSIDE_HELP_CHILD_LEAD = 'To report a child being sexually exploited or abused online:';
   const OUTSIDE_HELP_CODE_RE = /^[A-Z]{2}$/;
   const OUTSIDE_HELP_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -453,7 +433,7 @@
 
   /** The block's last line, with the date read from the file. */
   function outsideHelpDateLine(researched) {
-    return `Numbers checked on ${researched}. If one is wrong, tell us.`;
+    return say('outside_help.date_line', { date: researched });
   }
 
   /**
@@ -472,20 +452,20 @@
       // named for what it does; "Another country" is the default entry itself,
       // so it shows the default's own name.
       child = entry
-        ? { name: OUTSIDE_HELP_FIND_HOTLINE, url: help.default.child.url, fallback: true, title: help.default.child.name }
+        ? { name: api.OUTSIDE_HELP_FIND_HOTLINE, url: help.default.child.url, fallback: true, title: help.default.child.name }
         : { name: help.default.child.name, url: help.default.child.url, fallback: true };
     }
     return {
-      title: OUTSIDE_HELP_TITLE,
+      title: api.OUTSIDE_HELP_TITLE,
       choices: help.countries.map((c) => ({ code: c.code, name: c.name }))
-        .concat([{ code: OUTSIDE_HELP_OTHER, name: OUTSIDE_HELP_OTHER_LABEL }]),
+        .concat([{ code: OUTSIDE_HELP_OTHER, name: api.OUTSIDE_HELP_OTHER_LABEL }]),
       code: chosen,
-      name: entry ? entry.name : OUTSIDE_HELP_OTHER_LABEL,
+      name: entry ? entry.name : api.OUTSIDE_HELP_OTHER_LABEL,
       emergency: entry ? entry.emergency : null,
       emergencyText: entry ? '' : help.default.emergencyText,
       also: entry ? entry.also.map((a) => ({ ...a })) : [],
       child,
-      childLead: OUTSIDE_HELP_CHILD_LEAD,
+      childLead: api.OUTSIDE_HELP_CHILD_LEAD,
       // For someone in danger the child line is there too, smaller (10e-ii).
       childSmall: reason === 'someone_in_danger',
       note: entry ? entry.note : help.default.note,
@@ -494,19 +474,34 @@
   }
 
   const api = {
-    REPORT_DOMAIN, REPORT_CONTEXTS, REPORT_DECISIONS, REPORT_DECISION_LABELS, REPORT_CONTEXT_LABELS,
+    REPORT_DOMAIN, REPORT_CONTEXTS, REPORT_DECISIONS,
     REPORT_MAX_ITEMS, REPORT_MAX_EVIDENCE_BYTES, REPORT_NOTE_MAX, REPORT_REASONS_URL,
-    REPORT_PRIVACY_SENTENCE, REPORT_RECEIVED_LINE, REPORT_SIGNATURE_LIMITS, REPORT_NOT_PROVEN,
-    REPORT_GROUP_UNPROVEN, REPORT_DM_EVIDENCE_HELP, REPORT_FILE_MARKER_PREFIX, REPORT_NO_FILES,
+    // The privacy explanation's sentence (10e), said to everyone.
+    get REPORT_PRIVACY_SENTENCE() { return say('privacy.web_modal_signed'); },
+    // The short confirmation when the relay answers report_received.
+    get REPORT_RECEIVED_LINE() { return say('chat.report_web.received'); },
+    // What a checked signature does not prove (section 8.2), on the Reports view.
+    get REPORT_SIGNATURE_LIMITS() { return say('chat.report_web.signature_limits'); },
+    get REPORT_NOT_PROVEN() { return say('report.badge.not_proven'); },
+    get REPORT_GROUP_UNPROVEN() { return say('chat.report_web.group_not_proven'); },
+    get REPORT_DM_EVIDENCE_HELP() { return say('chat.report_web.include_help'); },
+    get REPORT_NO_FILES() { return say('report.files_not_included'); },
+    REPORT_FILE_MARKER_PREFIX,
     reportTextHasFile, reportCheckedBadge, reportPostFoundBadge, reportFilesFoundBadge, reportFilesHref, reportKeyNorm,
     reportPreimage, reportEvidenceJson,
     reportNoteNorm, dmEvidenceItem, postEvidenceItem, groupEvidenceItem, mediaEvidenceItem, reportEvidenceProblem,
     buildReportFrame, reportReasonsFrom, reportItemView, reportEvidenceBadge, reportMs,
-    OUTSIDE_HELP_URL, OUTSIDE_HELP_REASONS, OUTSIDE_HELP_OTHER, OUTSIDE_HELP_SAVED_KEY, OUTSIDE_HELP_TITLE,
-    OUTSIDE_HELP_OTHER_LABEL, OUTSIDE_HELP_FIND_HOTLINE, OUTSIDE_HELP_CHILD_LEAD,
+    OUTSIDE_HELP_URL, OUTSIDE_HELP_REASONS, OUTSIDE_HELP_OTHER, OUTSIDE_HELP_SAVED_KEY,
+    get OUTSIDE_HELP_TITLE() { return say('outside_help.title'); },
+    get OUTSIDE_HELP_OTHER_LABEL() { return say('outside_help.other'); },
+    get OUTSIDE_HELP_FIND_HOTLINE() { return say('outside_help.find_hotline'); },
+    // Said before the child line's link: what that body takes reports of, in the
+    // data file's own description of the field.
+    get OUTSIDE_HELP_CHILD_LEAD() { return say('outside_help.child_lead'); },
     outsideHelpShows, outsideHelpFrom, outsideHelpRegion, outsideHelpFirstCountry, outsideHelpDateLine,
     outsideHelpView,
   };
   if (typeof module === 'object' && module && module.exports) module.exports = api;
-  else Object.assign(root, api);
+  // The getters themselves go on window (Object.assign would read each word once, now).
+  else Object.defineProperties(root, Object.getOwnPropertyDescriptors(api));
 })(typeof globalThis !== 'undefined' ? globalThis : this);

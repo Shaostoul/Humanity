@@ -24,6 +24,7 @@
 //! encrypted file per identity (net/block_list.rs).
 
 use egui::RichText;
+use humanity_core::i18n::{t, tf};
 
 use crate::gui::theme::Theme;
 use crate::gui::widgets;
@@ -42,16 +43,14 @@ pub(crate) fn draw_safety_content(ui: &mut egui::Ui, theme: &Theme, state: &mut 
         ui,
         theme,
         accent,
-        "Who can reach me",
-        "Choose who may contact you on this server. The server checks every message, call and trade \
-         request against these choices, for everyone: admins and moderators included.",
+        t("chat.my_code.who_can_reach"),
+        t("safety.reach_intro"),
     );
     if !crate::engine::dm::ensure_dm_store(state) {
         widgets::body_hint(
             ui,
             theme,
-            "Connect to a server (with your identity unlocked) to choose who can reach you there. \
-             Each server keeps its own settings.",
+            t("safety.reach_offline"),
         );
         // The warnings switch and the block list are this device's, not a server's, so they are
         // shown offline too.
@@ -68,10 +67,10 @@ pub(crate) fn draw_safety_content(ui: &mut egui::Ui, theme: &Theme, state: &mut 
     let note = match state.chat.reach.asked {
         Some((_, at)) if at.elapsed() < crate::engine::reach::REACH_ANSWER_WAIT => {
             ui.ctx().request_repaint_after(std::time::Duration::from_millis(500));
-            Some("Saving: waiting for the server to confirm.")
+            Some(t("safety.reach_saving"))
         }
-        Some(_) => Some("The server has not confirmed the change. It may not support these settings yet."),
-        None if server_said.is_none() => Some("These are the safe defaults. The server has not sent your settings yet."),
+        Some(_) => Some(t("safety.reach_unconfirmed")),
+        None if server_said.is_none() => Some(t("safety.reach_defaults")),
         None => None,
     };
     if let Some(note) = note {
@@ -113,9 +112,8 @@ pub(crate) fn draw_safety_content(ui: &mut egui::Ui, theme: &Theme, state: &mut 
         ui,
         theme,
         accent,
-        "Requests",
-        "People who are not your friends can ask to be in contact. A request shows only a name. \
-         Accept follows them back, which makes you friends; Ignore removes it and tells no one.",
+        t("safety.requests"),
+        t("safety.requests_intro"),
     );
     widgets::card(ui, theme, |ui| {
         ui.set_min_width(ui.available_width());
@@ -140,15 +138,13 @@ pub(crate) fn draw_warnings_switch(ui: &mut egui::Ui, theme: &Theme, state: &mut
         ui,
         theme,
         accent,
-        "Warnings",
-        "A short explanation under a direct message or a group message that asks for money or for \
-         your recovery phrase, claims to be staff, wants to move you to another app, or pushes you \
-         to hurry or keep a secret. A warning never blocks a message and never reports anyone.",
+        t("safety.warnings"),
+        t("safety.warnings_intro"),
     );
     widgets::card(ui, theme, |ui| {
         ui.set_min_width(ui.available_width());
         let mut on = state.prefs.settings.warnings_on_messages;
-        if widgets::toggle(ui, theme, "Warnings on messages", &mut on) {
+        if widgets::toggle(ui, theme, t("safety.warnings_switch"), &mut on) {
             if on {
                 state.prefs.settings.warnings_on_messages = true;
                 state.prefs.settings_dirty = true;
@@ -160,28 +156,22 @@ pub(crate) fn draw_warnings_switch(ui: &mut egui::Ui, theme: &Theme, state: &mut
         widgets::body_hint(
             ui,
             theme,
-            "On: warnings show under messages from people who are not your friends, and the ones about \
-             money and your recovery phrase under friends' messages too, because a friend's account can \
-             be taken over. Off: no warnings are shown.",
+            t("safety.warnings_on_off"),
         );
         widgets::body_hint(
             ui,
             theme,
-            "Whatever this switch says, links in a direct message from someone who is not your friend \
-             open only when you choose Open, the way their pictures wait for a click.",
+            t("safety.links_note"),
         );
         widgets::body_hint(
             ui,
             theme,
-            "Messages are end-to-end encrypted. Nobody, including server admins, can read them to look \
-             for danger. Warnings are checked on this device only.",
+            t("safety.encrypted_note"),
         );
         widgets::body_hint(
             ui,
             theme,
-            "Your recovery phrase is never sent, and this has no switch: if anything you are about to \
-             send holds four or more of its words in order, it stops and nothing leaves this device. \
-             This works while your identity is unlocked.",
+            t("safety.phrase_note"),
         );
     });
 }
@@ -226,10 +216,8 @@ fn draw_chosen_list(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, acce
         ui,
         theme,
         accent,
-        "People I choose",
-        "Everyone you have given a pass, each with what they may do: message you, call you, or send \
-         you trade requests. Changing a tick re-issues the pass they hold from you, so the server \
-         goes by it at once. Unticking everything does not end a friendship.",
+        t("reach.audience.chosen"),
+        t("safety.chosen_intro"),
     );
     if state.chat.dm_store.is_none() {
         return;
@@ -247,7 +235,7 @@ fn draw_chosen_list(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, acce
             widgets::body_hint(
                 ui,
                 theme,
-                "No friends on this server yet. People you follow who follow you back appear here, and so does anyone you send a contact request.",
+                t("safety.chosen_none"),
             );
         }
         // A fixed name column, so the three ticks line up down the list; narrower on a narrow
@@ -279,7 +267,7 @@ fn draw_chosen_list(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, acce
                     ui.add_space(theme.spacing_sm);
                 }
                 if *updating {
-                    ui.label(RichText::new("(updating their pass)").size(theme.font_size_small).color(theme.text_muted()));
+                    ui.label(RichText::new(t("safety.chosen_updating")).size(theme.font_size_small).color(theme.text_muted()));
                 }
             });
         }
@@ -296,7 +284,7 @@ pub(crate) fn draw_requests_list(ui: &mut egui::Ui, theme: &Theme, state: &mut G
     // Step G: while the protected setup is on, Accept says it needs the PIN (10h).
     let accept = super::safety_protected::accept_label(state);
     if requests.is_empty() {
-        widgets::body_hint(ui, theme, "No requests.");
+        widgets::body_hint(ui, theme, t("safety.requests_none"));
         return;
     }
     enum Act {
@@ -312,19 +300,19 @@ pub(crate) fn draw_requests_list(ui: &mut egui::Ui, theme: &Theme, state: &mut G
         ui.horizontal_wrapped(|ui| {
             crate::gui::widgets::emoji::label(ui, RichText::new(&name).size(theme.font_size_body).color(theme.text_primary()).strong());
             if !on_list {
-                ui.label(RichText::new("(not on this server's member list right now)").size(theme.font_size_small).color(theme.text_muted()));
+                ui.label(RichText::new(t("safety.not_on_member_list")).size(theme.font_size_small).color(theme.text_muted()));
             }
         });
         ui.horizontal_wrapped(|ui| {
-            if widgets::Button::success(&accept).tooltip("Follow them back: you become friends and can message each other.").show(ui, theme) {
+            if widgets::Button::success(&accept).tooltip(t("safety.request_accept_hint")).show(ui, theme) {
                 act = Some(Act::Accept(req.key.clone()));
             }
-            if widgets::Button::secondary("Ignore").tooltip("Remove this request. They are not told.").show(ui, theme) {
+            if widgets::Button::secondary(t("safety.request_ignore")).tooltip(t("safety.request_ignore_hint")).show(ui, theme) {
                 act = Some(Act::Ignore(req.key.clone()));
             }
             // Instead of Ignore, for someone you never want to hear from (step C).
-            if widgets::Button::danger("Block")
-                .tooltip("Remove this request and hide everything from them from now on. They are not told.")
+            if widgets::Button::danger(t("chat.block"))
+                .tooltip(t("safety.request_block_hint"))
                 .show(ui, theme)
             {
                 act = Some(Act::Block(req.key.clone()));
@@ -348,19 +336,17 @@ pub(crate) fn draw_blocked_people(ui: &mut egui::Ui, theme: &Theme, state: &mut 
         ui,
         theme,
         accent,
-        "Blocked people",
-        "You see nothing from someone you block: no messages, posts, reactions, calls, trade requests \
-         or contact requests, on every server you use from this device. Blocking also takes back the \
-         pass you gave them. They are not told. Your other devices on the same server learn it too.",
+        t("safety.blocked"),
+        t("safety.blocked_intro"),
     );
     widgets::card(ui, theme, |ui| {
         ui.set_min_width(ui.available_width());
         crate::engine::block::ensure_block_list(state);
         let entries = state.chat.block_list.as_ref().map(|l| l.entries()).unwrap_or_default();
         if state.chat.block_list.is_none() {
-            widgets::body_hint(ui, theme, "Unlock your identity to see the people you blocked.");
+            widgets::body_hint(ui, theme, t("safety.blocked_locked"));
         } else if entries.is_empty() {
-            widgets::body_hint(ui, theme, "Nobody. Block someone from a message's menu, their profile, a DM or a contact request.");
+            widgets::body_hint(ui, theme, t("safety.blocked_none"));
         }
         let mut lift: Option<String> = None;
         for (key, at) in &entries {
@@ -368,11 +354,11 @@ pub(crate) fn draw_blocked_people(ui: &mut egui::Ui, theme: &Theme, state: &mut 
             ui.horizontal_wrapped(|ui| {
                 crate::gui::widgets::emoji::label(ui, RichText::new(&name).size(theme.font_size_body).color(theme.text_primary()).strong());
                 if !on_list {
-                    ui.label(RichText::new("(not on this server's member list right now)").size(theme.font_size_small).color(theme.text_muted()));
+                    ui.label(RichText::new(t("safety.not_on_member_list")).size(theme.font_size_small).color(theme.text_muted()));
                 }
-                ui.label(RichText::new(format!("Blocked {}", blocked_on(*at))).size(theme.font_size_small).color(theme.text_muted()));
-                if widgets::Button::secondary("Unblock")
-                    .tooltip("Show their messages again. They are not told, and nothing is given back: to be friends again, follow them.")
+                ui.label(RichText::new(tf("safety.blocked_on", &[("date", &blocked_on(*at))])).size(theme.font_size_small).color(theme.text_muted()));
+                if widgets::Button::secondary(t("chat.blocking.unblock"))
+                    .tooltip(t("chat.blocking.unblock_hint"))
                     .show(ui, theme)
                 {
                     lift = Some(key.clone());
@@ -387,9 +373,7 @@ pub(crate) fn draw_blocked_people(ui: &mut egui::Ui, theme: &Theme, state: &mut 
     widgets::body_hint(
         ui,
         theme,
-        "What blocking cannot do: it cannot stop them seeing your public posts or public profile, cannot stop \
-         someone making a new key, cannot remove them from a public channel, voice room or group you do not \
-         run, and cannot stop them standing near you in a shared world.",
+        t("safety.blocked_limits"),
     );
 }
 

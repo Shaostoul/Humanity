@@ -74,8 +74,9 @@ Each frame `world_prep::frame` spends its share of the frame (meant to stay unde
 `ON_FRAME_BUDGET`; nothing enforces it: `frame` measures the share and logs the worst against the
 budget, and `just verify-phone-start` judges it) looking whether they are done (`peek` re-wraps a finished result for `load_world`) and, once, installing the renderer
 (`renderer_slot::poll_world`, which hands it the window's surface). Ready means the renderer installed
-and both prebuilds reported. The deep account, with measurements and the causes of slow page frames,
-is in [platforms.md](platforms.md) ("The desktop starts pages-first too").
+and both prebuilds reported. The rules are in [platforms.md](platforms.md) ("The desktop starts
+pages-first too"), the measurements and the causes of slow page frames in
+[its build record](../history/2026-11-platforms.md).
 
 ### 2.3 Pressing Play
 
@@ -251,7 +252,7 @@ Useful timing lines: `[WorldPrep] the 3D world is ready: N ms after the window o
 opening the world N ms after Play was pressed`, "3D world loaded in N ms", and `debug/boot_timing.json`.
 Measured 2026-11-20 on the operator's PC (default start): Play to the world ready 8,765 ms, to the world
 loaded 10,403 ms; with the background choice Play loaded the prepared world in 1,147 ms
-([platforms.md](platforms.md)).
+([the platforms record](../history/2026-11-platforms.md)).
 
 ## 7. Limits and known gaps
 

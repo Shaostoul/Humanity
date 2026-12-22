@@ -5,6 +5,7 @@
 //! Moved out of `gui/pages/cosmos.rs` in Maps increment 0 (2026-10-20).
 
 use humanity_core::cosmos::{body_world_position_3d_au, find_body, KM_PER_AU};
+use humanity_core::i18n::{t, tf};
 
 // ─────────────────────── Sky events: conjunctions + eclipses (Phase 4d-tri, v0.210.0) ──
 
@@ -21,10 +22,10 @@ pub(super) enum ConjunctionTightness {
 impl ConjunctionTightness {
     pub(super) fn label(self) -> &'static str {
         match self {
-            ConjunctionTightness::Close => "close",
-            ConjunctionTightness::Conjunction => "conjunction",
-            ConjunctionTightness::Tight => "tight",
-            ConjunctionTightness::Occultation => "occultation",
+            ConjunctionTightness::Close => t("maps.sky.near_close"),
+            ConjunctionTightness::Conjunction => t("maps.sky.near_conjunction"),
+            ConjunctionTightness::Tight => t("maps.sky.near_tight"),
+            ConjunctionTightness::Occultation => t("maps.sky.near_occultation"),
         }
     }
     /// Visual emphasis multiplier — drives ring brightness + thickness.
@@ -58,9 +59,9 @@ pub(super) enum EclipseKind {
 impl EclipseKind {
     pub(super) fn label(self) -> &'static str {
         match self {
-            EclipseKind::SolarPartial => "partial solar eclipse",
-            EclipseKind::SolarAnnular => "annular solar eclipse",
-            EclipseKind::SolarTotal => "total solar eclipse",
+            EclipseKind::SolarPartial => t("maps.sky.eclipse_partial"),
+            EclipseKind::SolarAnnular => t("maps.sky.eclipse_annular"),
+            EclipseKind::SolarTotal => t("maps.sky.eclipse_total"),
         }
     }
 }
@@ -221,7 +222,7 @@ fn refine_eclipse_peak(coarse_t: f64, coarse_step: f64) -> (f64, f64, &'static s
     let mut best_t = coarse_t;
     let mut best_sep = f64::MAX;
     let mut best_cov = 0.0_f64;
-    let mut best_kind = "solar eclipse";
+    let mut best_kind = t("maps.sky.eclipse_solar");
     let fine = (coarse_step / 30.0).max(60.0); // ≥1-min resolution
     let mut t = coarse_t - coarse_step;
     let end = coarse_t + coarse_step;
@@ -280,7 +281,7 @@ pub(super) fn scan_upcoming_sky_events(start_sim: f64) -> Vec<UpcomingSkyEvent> 
                     let (rt, rc, rk) = refine_eclipse_peak(peak_t, STEP);
                     out.push(UpcomingSkyEvent {
                         when_sim_seconds: rt,
-                        label: format!("{} ({:.0}% max coverage)", rk, rc * 100.0),
+                        label: tf("maps.sky.eclipse_coming", &[("kind", &rk), ("percent", &format!("{:.0}", rc * 100.0))]),
                         severity: 2,
                     });
                     in_window = false;
@@ -297,7 +298,7 @@ pub(super) fn scan_upcoming_sky_events(start_sim: f64) -> Vec<UpcomingSkyEvent> 
             let (rt, rc, rk) = refine_eclipse_peak(peak_t, STEP);
             out.push(UpcomingSkyEvent {
                 when_sim_seconds: rt,
-                label: format!("{} ({:.0}% max coverage)", rk, rc * 100.0),
+                label: tf("maps.sky.eclipse_coming", &[("kind", &rk), ("percent", &format!("{:.0}", rc * 100.0))]),
                 severity: 2,
             });
         }
@@ -355,18 +356,18 @@ pub(super) fn scan_upcoming_sky_events(start_sim: f64) -> Vec<UpcomingSkyEvent> 
                             }
                             k += fine;
                         }
-                        let (tight_label, sev) = if bs < 0.1 {
-                            ("occultation", 2u8)
+                        let (how, sev) = if bs < 0.1 {
+                            (ConjunctionTightness::Occultation, 2u8)
                         } else if bs < 0.5 {
-                            ("tight", 1u8)
+                            (ConjunctionTightness::Tight, 1u8)
                         } else {
-                            ("conjunction", 1u8)
+                            (ConjunctionTightness::Conjunction, 1u8)
                         };
                         out.push(UpcomingSkyEvent {
                             when_sim_seconds: bt,
-                            label: format!(
-                                "{} + {} {:.2}° ({})",
-                                ev.body_a_name, ev.body_b_name, bs, tight_label
+                            label: tf(
+                                "maps.sky.pair_coming",
+                                &[("a", &ev.body_a_name), ("b", &ev.body_b_name), ("deg", &format!("{bs:.2}")), ("how", &how.label())],
                             ),
                             severity: sev,
                         });
