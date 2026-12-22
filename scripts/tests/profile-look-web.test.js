@@ -71,7 +71,7 @@ test("the side list is the app's: its panel, the title, the groups in their colo
   assert.match(BODY, /<div id="profile-sidebar">\s*<h1 data-i18n="nav\.profile">Profile<\/h1>/, 'its title is the page\'s');
   assert.match(rule(CSS, '#profile-sidebar > h1'), /font-size:\s*var\(--text-xl\)/, 'at the heading size');
 
-  const groups = [...BODY.matchAll(/<div class="hos-section-nav (\w+)">\s*<div class="hos-section-nav-group">(\w+)<\/div>([\s\S]*?)<\/div>/g)];
+  const groups = [...BODY.matchAll(/<div class="hos-section-nav (\w+)">\s*<div class="hos-section-nav-group"[^>]*>(\w+)<\/div>([\s\S]*?)<\/div>/g)];
   assert.deepEqual(groups.map((g) => [g[2], g[1]]), [['PRIVATE', 'danger'], ['PERSONAL', 'accent'], ['PUBLIC', 'success']], 'the app\'s groups in its colours');
   const parts = groups.map((g) => [...g[3].matchAll(/data-tab="([^"]+)"/g)].map((m) => m[1]));
   assert.deepEqual(parts, [['body', 'personal-details', 'notes'], ['profile', 'interests', 'skills'], ['social', 'streaming']], 'each part in its group');
@@ -106,7 +106,7 @@ test("a part is the app's: the title at the title size, cards of rows, two colum
   for (const id of ['body', 'personal-details', 'notes', 'profile', 'interests', 'skills', 'social', 'streaming']) {
     assert.match(part(id), /<h2 class="prof-title"/, id + ' has its title');
   }
-  assert.deepEqual([...part('body').matchAll(/<h3 class="hos-card-title">([^<]+)<\/h3>/g)].map((m) => m[1]), ['General', 'Hair', 'Clothing Measurements'], 'Body & Measurements\' cards are the app\'s');
+  assert.deepEqual([...part('body').matchAll(/<h3 class="hos-card-title"[^>]*>([^<]+)<\/h3>/g)].map((m) => m[1]), ['General', 'Hair', 'Clothing Measurements'], 'Body & Measurements\' cards are the app\'s');
   assert.equal((part('body').match(/class="prof-column"/g) || []).length, 2, 'in two columns');
   assert.match(CSS, /@container \(min-width: 760px\) \{\s*\.prof-columns \{ flex-direction: row;/, 'from 760 wide, as the app\'s');
 

@@ -990,7 +990,7 @@
         '<h2 class="hos-card-title">' + hosEsc(skillName) + '</h2>' +
         '<p class="prof-small">Community members with this skill (from relay database):</p>' +
         '<div id="skill-find-results">Loading…</div>' +
-        '<form method="dialog" class="prof-buttons"><button class="hos-button secondary">Close</button></form>';
+        '<form method="dialog" class="prof-buttons"><button class="hos-button secondary" data-i18n-tip="profile_form.skill_people_close_hint" data-tip-desc="Closes this list.">Close</button></form>';
       document.body.appendChild(box);
       box.addEventListener('close', function () { box.remove(); });
       box.addEventListener('click', function (e) { if (e.target === box) box.close(); });
