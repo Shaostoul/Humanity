@@ -76,7 +76,7 @@ impl Followed {
     /// After `hours` more in air holding `co2_ppm` and `o2_pct`. Exact, so many frames and one night
     /// asleep agree.
     pub fn after(self, d: &BadAirData, co2_ppm: f64, o2_pct: f64, hours: f64) -> Self {
-        let toward = |was: f64, now: f64, follow_h: f64| now + (was - now) * (-hours.max(0.0) / follow_h).exp();
+        let toward = |was: f64, now: f64, follow_h: f64| now + (was - now) * crate::det_math::exp(-hours.max(0.0) / follow_h);
         Followed { co2_ppm: toward(self.co2_ppm, co2_ppm, d.co2_follow_h), o2_pct: toward(self.o2_pct, o2_pct, d.o2_follow_h) }
     }
 
