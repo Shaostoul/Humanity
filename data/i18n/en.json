@@ -10082,7 +10082,7 @@
       "adverse_plants_hint": "Plants said to grow badly beside it.",
       "ai_behavior": "Behaviour",
       "ai_behavior_hint": "What it does in the game when left to itself.",
-      "antidote": "Treatment (get medical help first)",
+      "antidote": "Treatment (get medical help at once)",
       "antidote_hint": "What treats it. Most of it only a hospital can give. Get medical help at once, even if the person feels well, because some poisons take hours to show. Call an ambulance if they collapse, have a seizure, have trouble breathing or cannot be woken.",
       "applicable_to": "Goes on",
       "applicable_to_hint": "The things it can be put on.",

@@ -611,7 +611,7 @@ The same reader again. Each page below was read on 2026-12-22.
 
 **50. Every poison's Treatment** (`en.json`, `things.field.antidote`). Found while checking the next two: 57 of the
 78 rows name a drug and nobody to call. The label beside every row now reads "Treatment (get medical help
-first)", and its hint gives the signs that mean an ambulance (number 47's source). One label, so no row can miss it.
+at once)" (first written "first", see number 55), and its hint gives the signs that mean an ambulance (number 47's source). One label, so no row can miss it.
 
 **51. Insecticides that go in through the skin** (`toxins.csv`: carbofuran, parathion, chlorpyrifos, malathion).
 Right: rinsing came third, and clothes were not named. The EPA
@@ -636,6 +636,39 @@ dilute bleach, is "a long-standing topical antiseptic" (International Wound Jour
 ingredients stay and the line says what is done to them. It also says to buy it ready made, because the same current
 makes chlorine and hydrogen (EPA, https://www.epa.gov/sites/default/files/2020-09/documents/8.11_chlor-alkali.pdf:
 "used in the manufacture of chlorine, hydrogen, and sodium hydroxide").
+
+## Fifth pass: the poisons that act within minutes (the same day)
+
+**55. "First" became "at once"** (`en.json`, `things.field.antidote`). Right: "get medical help first" argued with rows where
+rinsing, fresh air or CPR cannot wait for a phone call.
+
+**56. The fast poisons say what to do now** (`toxins.csv`, 33 rows: every one whose own onset is 30 minutes or less and
+that named nobody to call, and yew's taxine, which kills without warning; slow lead, asbestos and aflatoxin, and
+ordinary food poisoning, are left as they were). Right. When it is an ambulance:
+"Call 911 for emergency medical help immediately if someone stops breathing, collapses, or has a seizure" (New York
+State, https://www.health.ny.gov/environmental/emergency/chemical_terrorism/nerve_agents.htm). By group:
+
+- Nerve agents: the same page (fresh air, "quickly wash", soap and water) and https://www.ready.gov/chemical: "Cut off
+  clothing normally removed over the head".
+- Cyanide: NIOSH, https://www.cdc.gov/niosh/ershdb/emergencyresponsecard_29750038.html: "Avoid mouth-to-mouth
+  resuscitation regardless of route of exposure".
+- Lewisite: NIOSH, https://www.cdc.gov/niosh/ershdb/emergencyresponsecard_29750006.html: washing "within minutes of
+  exposure" is "the only way to limit injury". Chlorine: https://medlineplus.gov/ency/article/002772.htm.
+- Blue-ringed octopus, cone snails, sea snakes: https://healthdirect.gov.au/sea-creature-stings (ambulance, pressure
+  bandage, keep still) and https://www.poisonsinfo.nsw.gov.au/bites-and-stings/blue-ringed-octopus-cone-snails (CPR).
+  Funnel-web spider: https://healthdirect.gov.au/spider-bites (an ambulance and the same bandage).
+- Cobras, mambas and pit vipers: https://medlineplus.gov/ency/article/000031.htm and
+  https://www.nhs.uk/conditions/snake-bites/ (still, loose splint, rings off, no cutting, sucking or tying). The
+  pressure bandage is not given for these, because neither page gives it.
+- Shellfish and pufferfish: https://medlineplus.gov/ency/article/002851.htm. Nicotine: 002510 there ("wash with soap
+  and lots of water for at least 15 minutes"). Widow spiders: 002858. Strychnine: NIOSH card 29750018.
+- Radiation: https://www.cdc.gov/radiation-emergencies/about/index.html (get inside) and https://www.ready.gov/radiation
+  ("Removing your outer layer of clothing can remove up to 90% of radioactive material").
+- No page of its own was read for batrachotoxin, curare, aconitine, hemlock, yew, manchineel, muscarine, palytoxin,
+  nightshade, formaldehyde or the deathstalker: their rows carry the general rule above and the drug they already had.
+
+**57. "Clothes it got on"** (the four insecticides), wider than "soaked" and the EPA's own "contaminated clothing". And the
+antiseptic recipe now says to buy "a ready made skin antiseptic", so nobody reads it as household bleach.
 
 ## Checked, and left alone
 
