@@ -510,14 +510,13 @@ restart:
 relay-status:
     ssh humanity-vps "systemctl status humanity-relay --no-pager"
 
-# Open the live SQLite database in an interactive shell
-db:
-    ssh humanity-vps "sqlite3 /opt/Humanity/data/relay.db"
-
-# Run a SQL query on the live database
+# Run a SQL query on a private copy of the server's database, deleted afterwards. Never on the live
+# file: on 2026-11-22 a read-only sqlite3 check deleted relay.db's -wal and -shm under both running
+# relays, and every save failed until they restarted (docs/ai/storage.md). `just db`, which opened the
+# live file in a shell, was removed for the same reason (2026-12-22).
 # Usage: just sql "SELECT count(*) FROM messages"
 sql query:
-    ssh humanity-vps "sqlite3 /opt/Humanity/data/relay.db '{{query}}'"
+    ssh humanity-vps 'D=$(mktemp -d) && trap "rm -rf $D" EXIT && cp /opt/Humanity/data/relay.db /opt/Humanity/data/relay.db-wal $D/ && sqlite3 $D/relay.db "{{query}}"'
 
 # Disk and memory usage on VPS
 vps-health:
