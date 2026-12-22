@@ -27,6 +27,7 @@ use serde::Deserialize;
 
 use crate::crafting::{Recipe, RecipeRegistry};
 use crate::farming::basket::HarvestBasket;
+use crate::crafting::losses;
 use crate::{feedstock, printing, recycling};
 
 /// The rock table, relative to the data directory.
@@ -325,7 +326,7 @@ pub fn makes_of<'a>(data: &'a DataStore, kind: &str, grams: f64) -> Option<(&'a 
 
 /// Put the rock table, the printers' two (`crate::printing`), the rolling mill's (`crate::feedstock`) and
 /// the recycler's (`crate::recycling`) in the store, and what those machines make (at their real pace) in the
-/// recipe registry. The items and the recipes must be loaded first. Run where the registries load;
+/// recipe registry; and beside them where a recipe's lost weight goes (`crafting::losses`). The items and the recipes must be loaded first. Run where the registries load;
 /// `set_pace` then follows the person's level.
 pub fn load_into(data: &mut DataStore, data_dir: &std::path::Path) {
     if let Some(book) = RockBook::load(data_dir) {
@@ -340,6 +341,7 @@ pub fn load_into(data: &mut DataStore, data_dir: &std::path::Path) {
     if let Some(book) = recycling::Recycler::load(data_dir) {
         data.insert(recycling::BOOK_KEY, book);
     }
+    data.insert(losses::KEY, losses::Losses::load(data_dir));
     if let Some(made) = printing::MadeHow::load(data_dir) {
         if let Some(mut items) = data.get::<crate::inventory::ItemRegistry>("item_registry").cloned() {
             for item in items.items.values_mut() {

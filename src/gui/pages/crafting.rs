@@ -7,7 +7,7 @@
 use egui::{Color32, RichText, CornerRadius, ScrollArea, Stroke};
 use crate::gui::home_acts::{self, Surface};
 use crate::gui::{names, GuiState, GuiRecipe};
-use humanity_core::i18n::{t, tf};
+use humanity_core::i18n::{t, t_dyn, tf};
 use crate::gui::theme::Theme;
 use crate::gui::widgets::{self, with_hint, Hint};
 use humanity_systems::crafting::home_store::Draw;
@@ -724,6 +724,10 @@ fn draw_recipe_detail(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, re
         }
         if !recipe.parts.is_empty() {
             ui.label(RichText::new(t("crafting.parts_kept")).size(theme.font_size_small).color(theme.text_secondary()));
+        }
+        // Where the rest of the weight went (data/recipe_mass_notes.ron).
+        for line in &recipe.lost {
+            ui.label(RichText::new(t_dyn(line)).size(theme.font_size_small).color(theme.text_secondary()));
         }
         ui.label(
             RichText::new(destination)

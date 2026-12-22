@@ -8742,6 +8742,13 @@
     "crafting_status": "正在制作 {{name}}……",
     "not_enough_ingredients": "材料不够：上面写着缺什么",
     "no_room": "这里没有地方放成品：{{why}}",
+    "lost": {
+      "drained": "其余的流走了，或被滤掉了。",
+      "gas": "其余的变成气体跑掉了。",
+      "smoke": "其余的烧掉了，变成烟和气体。",
+      "steam": "其余的是水分，晾干或煮沸时跑掉了。",
+      "trimmings": "其余的是果皮、骨头和边角料。"
+    },
     "make_room": "请在背包里腾出空间",
     "needs_tool": "需要背包里有 {{tool}}",
     "no_power_site": "{{station}} 没有电：这个地点没有任何东西发电，而家里的电网在轨道上",
@@ -32671,6 +32678,13 @@
       "crafting_status": "df8377",
       "not_enough_ingredients": "a18fd6",
       "no_room": "926c99",
+      "lost": {
+        "drained": "b7aae1",
+        "gas": "369660",
+        "smoke": "566425",
+        "steam": "5414f9",
+        "trimmings": "4d5797"
+      },
       "make_room": "8c45cd",
       "needs_tool": "38ac2a",
       "no_power_site": "dec03d",

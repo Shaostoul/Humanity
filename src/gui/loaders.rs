@@ -1219,6 +1219,7 @@ pub fn load_crafting_recipes(data_dir: &std::path::Path) -> Vec<GuiRecipe> {
             inputs: humanity_systems::crafting::Recipe::parse_ingredients(&r.inputs),
             outputs,
             parts,
+            lost: Vec::new(),
             choice: false,
             by_machine: false,
             craft_time_sec: r.craft_time_sec,
@@ -1240,9 +1241,10 @@ pub fn load_crafting_recipes(data_dir: &std::path::Path) -> Vec<GuiRecipe> {
 
 /// The Crafting page's rows as the store's recipes are now: recipes.csv's keep their places and ask for
 /// what the pace has them ask for (`RecipeRegistry::ask_for`), and what the machines' tables work out
-/// comes after them.
+/// comes after them; each with where the weight it loses goes.
 #[cfg(feature = "native")]
 pub fn follow_recipes(rows: &mut Vec<GuiRecipe>, data: &humanity_core::hot_reload::data_store::DataStore) {
+    use humanity_systems::crafting::losses;
     let Some(recipes) = data.get::<humanity_systems::crafting::RecipeRegistry>("recipe_registry") else { return };
     let worked_out: std::collections::HashSet<&String> = recipes.worked_out.iter().collect();
     rows.retain(|r| recipes.recipes.contains_key(&r.id) && !worked_out.contains(&r.id));
@@ -1250,6 +1252,11 @@ pub fn follow_recipes(rows: &mut Vec<GuiRecipe>, data: &humanity_core::hot_reloa
         row.inputs.clone_from(&recipes.recipes[&row.id].inputs);
     }
     rows.extend(worked_out_rows(data));
+    if let Some(losses) = data.get::<losses::Losses>(losses::KEY) {
+        for row in rows.iter_mut() {
+            row.lost = losses.of(&row.id);
+        }
+    }
 }
 
 /// The recipes the refinery's, the printers', the rolling mill's and the recycler's tables work out
@@ -1274,6 +1281,7 @@ fn worked_out_rows(data: &humanity_core::hot_reload::data_store::DataStore) -> V
                 output_volume_l: outputs.iter().map(|(o, q)| litres(o) * *q as f32).sum(),
                 outputs,
                 parts: r.parts.clone(),
+                lost: Vec::new(),
                 choice: !r.one_of.is_empty() || r.to_order(),
                 by_machine: r.by_machine,
                 craft_time_sec: r.craft_time,

@@ -1607,9 +1607,9 @@ builds for offline progression (2026-09-25).
 **Cause:** there was no separate item for tanned leather in the recipe; the
 output reused the input id.
 
-**Fix:** tanning now turns one raw hide into one `leather_0` (tanned
+**Fix:** tanning now turns one raw hide into leather (`leather_g`) (tanned
 leather, 35% of the raw hide's mass per UNIDO's leather mass balance), and
-16 leatherwork recipes take `leather_0`. `tests/byproduct_use_lint.rs`
+16 leatherwork recipes take it. `tests/byproduct_use_lint.rs`
 fails any recipe that hands back more of an input than it takes (four older
 multipliers are allowlisted with reasons; the list may only shrink).
 

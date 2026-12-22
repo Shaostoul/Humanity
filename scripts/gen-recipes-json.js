@@ -8,6 +8,7 @@
 'use strict';
 const fs = require('fs');
 const path = require('path');
+const { parseRon } = require('./lib/ron-read.js');
 const { rockBook, makes } = require('./lib/rock.js');
 const { printBook, prints, rolled } = require('./lib/print.js');
 
@@ -188,6 +189,13 @@ for (const [category, p] of machineMade) {
     dish: null,
     preserve: null,
   });
+}
+
+// Where the weight a recipe loses goes: the lines its card shows (data/recipe_mass_notes.ron).
+const notes = parseRon(fs.readFileSync(path.join('data', 'recipe_mass_notes.ron'), 'utf8'));
+for (const r of recipes) {
+  const lost = notes.lost.filter((l) => l.recipes.includes(r.id)).map((l) => l.words);
+  if (lost.length) r.lost = lost;
 }
 
 const categories = [...new Set(recipes.map((r) => r.category))].sort();

@@ -104,6 +104,7 @@
             (element: "S", item: "sulfur_0"),
             (element: "Cu", item: "copper_beads_g"),
             (element: "Sn", item: "tin_beads_g"),
+            (element: "Zn", item: "zinc_beads_g"),
             (element: "Pt", item: "platinum_beads_g"),
             (element: "Au", item: "gold_beads_g"),
             (element: "Ag", item: "silver_beads_g"),

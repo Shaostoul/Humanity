@@ -1873,6 +1873,11 @@
           "qty": 0.0331
         },
         {
+          "id": "zinc_beads_g",
+          "name": "Zinc Beads",
+          "qty": 4
+        },
+        {
           "id": "platinum_beads_g",
           "name": "Platinum Beads",
           "qty": 0.134
@@ -1949,6 +1954,11 @@
           "id": "tin_beads_g",
           "name": "Tin Beads",
           "qty": 0.079
+        },
+        {
+          "id": "zinc_beads_g",
+          "name": "Zinc Beads",
+          "qty": 15
         },
         {
           "id": "platinum_beads_g",

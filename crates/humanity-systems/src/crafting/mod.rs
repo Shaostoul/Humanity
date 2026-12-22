@@ -12,6 +12,7 @@ mod away_tests;
 pub mod home_store;
 #[cfg(test)]
 mod home_store_tests;
+pub mod losses;
 #[cfg(test)]
 mod machine_inputs_tests;
 pub mod quality;

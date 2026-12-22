@@ -8759,6 +8759,13 @@ window.HOS_I18N_EN = {
     "crafting_status": "Crafting {{name}}...",
     "not_enough_ingredients": "Not enough ingredients: see what is short above",
     "no_room": "No room for the result here: {{why}}",
+    "lost": {
+      "drained": "The rest runs off or is strained out.",
+      "gas": "The rest leaves as gas.",
+      "smoke": "The rest burns away as smoke and gas.",
+      "steam": "The rest is water that dries or boils away.",
+      "trimmings": "The rest is peel, bones and trimmings."
+    },
     "make_room": "make room in your backpack",
     "needs_tool": "Needs a {{tool}} in your backpack",
     "no_power_site": "The {{station}} has no power: nothing at this site makes power, and the home's grid is in orbit",

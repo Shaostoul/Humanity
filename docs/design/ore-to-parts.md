@@ -1,9 +1,9 @@
 # Ore to parts: real rock, feedstock, and 3D printing as the way most things are made
 
-<!-- planned files: data/recipe_mass_notes.ron data/mining/drones.ron -->
+<!-- planned files: data/mining/drones.ron -->
 
 **Status (2026-12-22): rungs 1 to 3 are built** (true weights in grams; real rock and the refinery; the
-home's metal and plastic printers), and of rung 4 the recycler and the rolling mill; the rest is the plan. Section 9 lists the rungs in order. **Owns:** how rock becomes material, how material moves, what prints it, and the rule that no
+home's metal and plastic printers), and of rung 4 the recycler, the rolling mill and the scales; the rest is the plan. Section 9 lists the rungs in order. **Owns:** how rock becomes material, how material moves, what prints it, and the rule that no
 recipe makes matter from nothing. **Beside it:** [crafting.md](crafting.md) (recipes, hand tools,
 grades, the queue), [drone-mining.md](drone-mining.md) (the trip to the rock), [slag.md](slag.md)
 (what is left), [minimum-home.md](minimum-home.md) section 7 and [home-grid.md](home-grid.md) section 3
@@ -150,7 +150,7 @@ One machine takes rock and gives everything in it. What it does in what order, f
 
 `data/feedstock/forms.ron` has one row a metal with the item each form of it is, what the home's rolling mill
 needs to make them, and which things want which form. The mix of an alloy comes from `data/chemistry/alloys.csv`, which exists and nothing
-reads (brass is copper and zinc, stainless is iron, chromium and nickel).
+read until the scales did (section 8): brass is copper and zinc, stainless is iron, chromium and nickel.
 
 | Form | What it is | How it travels | Best for | Real today |
 |---|---|---|---|---|
@@ -305,8 +305,14 @@ The amounts never differ, only the handling: a ring weighs the same in both.
    item is made by something and used by something.
 6. The refinery's table for each class adds to 1,000 kg or less.
 
-Rule 1 and the check on every item counted in grams are in the test now; the others come with the rung
-that needs them, rule 2 with a list of the recipes that lose today, which may only shrink.
+Rules 1 to 4 and the check on every item counted in grams are in the test; rules 5 and 6 are held by the
+printers' and the refinery's own tests. **As built (rung 4):** 174 of the 378 recipes lost over a tenth. Half of
+them did because cloth, leather and planks were counted in whole pieces, so a T-shirt took 2 kg of cloth: cloth
+and leather are weighed now, and woodwork gives its sawdust and stone its chips. The rest say on their cards
+where it goes: steam, smoke, gas, peel, or what runs off. Fifteen dishes are left that take a half kilogram of
+salt or sugar or a bottle of oil; the test counts them, and the number may only fall. The metals balance too:
+zinc and tin are smelted, the refinery catches both, and it melts brass, bronze and stainless steel together in the
+shares of `data/chemistry/alloys.csv`, so a brass tap takes brass.
 
 ## 9. The rungs
 
@@ -341,7 +347,8 @@ Each one works in the game and is checked before the next.
    Still to come: the printers' own models (they are plain boxes).
 4. **Forms and the recycler.** Wire, rod and strip, powder, fibre; the drawing die and the rolling mill; the
    recycler takes anything back to its material; Full mode's forms; the test's second rule reaches zero.
-   **The recycler was built 2026-12-22** (section 4.3); its model is still to come (it is a plain box).
+   **The recycler, the rolling mill and the scales were built 2026-12-22** (sections 4.3 and 8); their models are
+   still to come (they are plain boxes), and fifteen dishes are still to be weighed.
 5. **Lines and the freight door.** The bead pipe in the pod, drums and rock through the freight door, the
    district's plant and the pooled leftovers.
 6. **Volume.** The tug and the shared hauler, the workshop and dock printers, the largest part, vehicles
