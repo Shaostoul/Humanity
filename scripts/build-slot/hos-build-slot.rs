@@ -22,7 +22,7 @@
 //!   1. ADMIT. It waits until the machine has room for the compile's expected peak plus a
 //!      margin, counting what the compiles already admitted may still grow by, and the needs
 //!      of compiles that started waiting before it (first come, first served; a smaller one
-//!      may pass a bigger one only when both fit). The room is the smaller of the free
+//!      may pass a bigger one when both fit, or, small, while a big one runs: 2026-12-21). The room is the smaller of the free
 //!      physical memory (what a compile can get without paging; no paging is allowed by
 //!      default) and the free commit memory (what an allocation can get at all). With none of
 //!      our compiles running, the first in line that fits on its own with a smaller margin
@@ -331,6 +331,9 @@ struct Policy {
     /// how long the head of the line waits for room it cannot get even with none of ours
     /// running before it starts anyway (decide, rule 3)
     overdue_ms: u64,
+    /// a compile whose whole need is at most this is small: it may pass bigger ones that wait
+    /// for a running compile to end (decide, rule 4)
+    small_mb: u64,
 }
 
 /// The rule's numbers, from the environment or the defaults: 2 GB kept free beyond the
@@ -344,6 +347,7 @@ fn policy() -> Policy {
         paging_mb: env_u64("HOS_BUILD_SLOT_PAGING_MB", 0),
         idle_margin_mb: env_u64("HOS_BUILD_SLOT_IDLE_MARGIN_MB", margin_mb / 2).min(margin_mb),
         overdue_ms: env_u64("HOS_BUILD_SLOT_IDLE_WAIT_MIN", 10) * 60_000,
+        small_mb: env_u64("HOS_BUILD_SLOT_SMALL_MB", 3072),
     }
 }
 
@@ -404,17 +408,20 @@ enum Verdict {
     /// None of ours is running, it is the head of the line, it cannot fit even on its own, and
     /// it has waited the overdue time: it starts anyway (rule 3).
     Overdue,
+    /// It is small, a big one of ours runs, and it fits beside that one with the full margin;
+    /// `passed` bigger compiles ahead of it wait for the running one to end (rule 4).
+    Small { passed: usize },
     /// Wait and look again.
     Wait,
 }
 
 /// THE ADMISSION RULE (pure; the queue simulation in the tests runs it). `line` is every
-/// compile waiting for room, `me` among them; `running` how many of ours hold room now and
-/// `growth` what they may still grow by.
+/// compile waiting for room, `me` among them; `running` the needs of ours that hold room now
+/// and `growth` what they may still grow by.
 ///
 /// 1. FIRST COME, FIRST SERVED. A compile starts when it fits, with the full margin, beside
 ///    what the running ones may still grow by AND the needs of every compile ahead of it in
-///    line. A later compile passes an earlier one only when there is room for both.
+///    line. A later compile passes an earlier one only when there is room for both, or by rule 4.
 /// 2. WITH NONE OF OURS RUNNING (2026-11-14). Then the rule above can deadlock: the head of
 ///    the line waits for memory that is not ours to free, and everyone behind it counts the
 ///    head's need as promised, so nothing runs at all. On 2026-11-14 a lib-test expected at
@@ -441,8 +448,20 @@ enum Verdict {
 ///    of ours runs it starts, and nobody behind it is passed ahead of it from then on. The
 ///    ceiling stays the backstop for a head that never sees none of ours running, and the
 ///    out-of-memory retry stays the net under a compile that outgrows the room.
+/// 4. A SMALL ONE PASSES WHILE A BIG ONE RUNS (2026-12-21). Under rule 1 alone, a head waiting for
+///    the running compile's memory held everyone behind it, though that memory frees only when the
+///    running one ends, whatever the small ones do. On 2026-12-21, with eight sessions building,
+///    one release compile ran, 11.0 GB was free, the head needed 9.5 GB, and 17 compiles of about
+///    1.5 GB (10 to 60 s each) waited behind it; each also held one of its cargo's four jobs, so
+///    whole builds stood still, and nothing had landed for two hours. So a compile of at most
+///    `small_mb` starts when it fits, with the full margin, beside what the running ones may still
+///    grow by and the small ones ahead of it, as long as a bigger one than that is running, and
+///    unless a bigger one ahead of it could start this moment (which then goes first).
+///    What it costs the head is bounded: small ones pass only while a big one runs, so from the
+///    moment that one ends none passes any more, and the head waits at most for the small ones
+///    already compiling.
 /// `now_ms` is the clock the line's `since_ms` are on.
-fn decide(mem: &Mem, policy: &Policy, running: usize, growth: Need, line: &[InLine], me: u32, now_ms: u64) -> Verdict {
+fn decide(mem: &Mem, policy: &Policy, running: &[Need], growth: Need, line: &[InLine], me: u32, now_ms: u64) -> Verdict {
     let mut line: Vec<InLine> = line.to_vec();
     line.sort_by_key(|w| (w.since_ms, w.pid));
     let Some(pos) = line.iter().position(|w| w.pid == me) else {
@@ -452,7 +471,19 @@ fn decide(mem: &Mem, policy: &Policy, running: usize, growth: Need, line: &[InLi
     if fits(mem, policy, growth.plus(ahead), line[pos].need, policy.margin_mb) {
         return Verdict::Start;
     }
-    if running > 0 {
+    if !running.is_empty() {
+        let small = |n: &Need| n.phys_mb <= policy.small_mb && n.commit_mb <= policy.small_mb;
+        let bigger: Vec<usize> = (0..pos).filter(|&i| !small(&line[i].need)).collect();
+        if small(&line[pos].need) && running.iter().any(|n| !small(n)) {
+            let could_go = |&i: &usize| {
+                let before = line[..i].iter().fold(growth, |a, w| a.plus(w.need));
+                fits(mem, policy, before, line[i].need, policy.margin_mb)
+            };
+            let small_ahead = line[..pos].iter().filter(|w| small(&w.need)).fold(growth, |a, w| a.plus(w.need));
+            if !bigger.iter().any(could_go) && fits(mem, policy, small_ahead, line[pos].need, policy.margin_mb) {
+                return Verdict::Small { passed: bigger.len() };
+            }
+        }
         return Verdict::Wait;
     }
     let alone = |w: &InLine| fits(mem, policy, Need::default(), w.need, policy.idle_margin_mb);
@@ -1669,7 +1700,8 @@ fn admit<'a>(slot: &'a Slot, unit: &Unit, need: Need, arrived_ms: u64, policy: &
             let mut line: Vec<InLine> = waiters.iter().filter(|w| w.pid != slot.me).map(|w| InLine { pid: w.pid, since_ms: w.since_ms, need: w.need() }).collect();
             line.push(InLine { pid: slot.me, since_ms: arrived_ms, need });
             let growth = promised_by_holders(&holders, slot.me);
-            let verdict = decide(&mem, policy, holders.len(), growth, &line, slot.me, now_ms());
+            let running: Vec<Need> = holders.iter().map(Record::need).collect();
+            let verdict = decide(&mem, policy, &running, growth, &line, slot.me, now_ms());
             let over_ceiling = t0.elapsed() >= ceiling;
             if verdict != Verdict::Wait || over_ceiling {
                 let held = Record { since_ms: now_ms(), ..mine.clone() };
@@ -1713,6 +1745,15 @@ fn admit<'a>(slot: &'a Slot, unit: &Unit, need: Need, arrived_ms: u64, policy: &
                         unit.crate_name, unit.kind, waited, why, need_text(need), gb(mem.avail_phys_mb), gb(mem.avail_commit_mb)
                     );
                     say(&msg);
+                    slot.log(&msg);
+                } else if let Verdict::Small { passed } = verdict {
+                    let msg = format!(
+                        "{} ({}): starting after {} s: it is small and fits beside what runs, so it does not wait with the {passed} bigger one(s) ahead of it. Needs {}; physical free {}, commit free {}.",
+                        unit.crate_name, unit.kind, waited, need_text(need), gb(mem.avail_phys_mb), gb(mem.avail_commit_mb)
+                    );
+                    if announced {
+                        say(&msg);
+                    }
                     slot.log(&msg);
                 } else if announced {
                     let msg = format!("{} ({}): room for {} after waiting {} s; compiling.", unit.crate_name, unit.kind, need_text(need), waited);
@@ -2022,8 +2063,9 @@ fn print_status() -> i32 {
     let line: Vec<InLine> = waiters.iter().map(|w| InLine { pid: w.pid, since_ms: w.since_ms, need: w.need() }).collect();
     let growth = promised_by_holders(&holders, 0);
     println!("waiting         {} (first in line first)", waiters.len());
+    let running: Vec<Need> = holders.iter().map(Record::need).collect();
     for w in &waiters {
-        let v = decide(&m, &policy, holders.len(), growth, &line, w.pid, now_ms());
+        let v = decide(&m, &policy, &running, growth, &line, w.pid, now_ms());
         println!("  {} ({}) pid {}: needs {}, waiting {} s, rule says {:?}, in {}", w.crate_name, w.kind, w.pid, need_text(w.need()), now_ms().saturating_sub(w.since_ms) / 1000, v, w.cwd);
     }
     let kinds = ["lib-check-native", "lib-build-native", "lib-test-native", "lib-release-native", "lib-check-relay", "lib-test-relay", "bin-release-native", "bin-build-native"];
@@ -2199,7 +2241,7 @@ mod tests {
         Mem { avail_commit_mb: commit, avail_phys_mb: phys, commit_limit_mb: 0, total_phys_mb: 0 }
     }
     // The defaults: 2 GB margin, no paging, half the margin with none of ours running.
-    const P: Policy = Policy { margin_mb: 2048, paging_mb: 0, idle_margin_mb: 1024, overdue_ms: 10 * 60_000 };
+    const P: Policy = Policy { margin_mb: 2048, paging_mb: 0, idle_margin_mb: 1024, overdue_ms: 10 * 60_000, small_mb: 3072 };
 
     #[test]
     fn admission_keys_on_physical_memory_then_commit_and_counts_promises() {
@@ -2215,7 +2257,7 @@ mod tests {
         assert!(!fits(&mem(118_000, 24_000), &P, Need::both(12_000), Need::both(11_000), P.margin_mb));
         assert!(fits(&mem(118_000, 24_000), &P, Need::both(10_000), Need::both(11_000), P.margin_mb));
         // A paging allowance, when someone sets one, is counted on the physical side only.
-        let paging = Policy { margin_mb: 2048, paging_mb: 8192, idle_margin_mb: 1024, overdue_ms: 10 * 60_000 };
+        let paging = Policy { margin_mb: 2048, paging_mb: 8192, idle_margin_mb: 1024, overdue_ms: 10 * 60_000, small_mb: 3072 };
         assert!(fits(&mem(118_000, 6_000), &paging, Need::both(0), Need::both(11_000), paging.margin_mb));
         assert!(!fits(&mem(6_000, 6_000), &paging, Need::both(0), Need::both(11_000), paging.margin_mb));
     }
@@ -2374,7 +2416,8 @@ mod tests {
                     .filter(|&j| jobs[j].arrive <= t && started[j].is_none())
                     .map(|j| InLine { pid: j as u32 + 1, since_ms: jobs[j].arrive * 2000, need: jobs[j].need })
                     .collect();
-                if decide(&mem, policy, running.len(), growth, &line, i as u32 + 1, t * 2000) != Verdict::Wait {
+                let needs: Vec<Need> = running.iter().map(|&j| jobs[j].need).collect();
+                if decide(&mem, policy, &needs, growth, &line, i as u32 + 1, t * 2000) != Verdict::Wait {
                     started[i] = Some(t);
                 }
             }
@@ -2475,6 +2518,64 @@ mod tests {
             let jumped: Vec<usize> = (1..jobs.len()).filter(|&i| matches!(s[i], Some(st) if st >= 300 && st < h)).collect();
             assert!(jumped.is_empty(), "compiles {jumped:?} started after the head was overdue and before it (tick {h})");
         }
+    }
+
+    /// The 2026-12-21 standstill, in its own numbers (`just build-slot-status`, 23:15): a release
+    /// compile running (5.3 GB of 9.0 GB), 11.0 GB free, two 9.5 GB checks first in line, and the
+    /// small crates and lints behind them. The small ones go while the release runs, the checks go
+    /// as soon as it ends and the small ones compiling then are done, and a steady arrival of small
+    /// ones never holds a big one up for longer than one small compile.
+    ///
+    /// RED on the rule before (rule 4 taken out), seen running this test that day: "small compile
+    /// 3 (arrived at tick 3) had not started when the big one ended".
+    #[test]
+    fn small_compiles_pass_while_a_big_one_runs_and_never_hold_up_the_next_big_one() {
+        let release = SimJob { arrive: 0, need: Need { commit_mb: 10_511, phys_mb: 9_182 }, uses: Need { commit_mb: 6_451, phys_mb: 5_427 }, ticks: 300 };
+        let small = |arrive: u64| SimJob { arrive, need: Need::both(1_536), uses: Need::both(700), ticks: 15 };
+        let outside = |_t: u64| 32_768 - 16_691;
+        // The next big one fits beside a few small ones (a check), or only alone (a lib test).
+        for (name, big) in [
+            ("a check", SimJob { arrive: 1, need: Need { commit_mb: 10_957, phys_mb: 9_728 }, uses: Need { commit_mb: 9_900, phys_mb: 8_800 }, ticks: 61 }),
+            ("a lib test", SimJob { arrive: 1, need: Need { commit_mb: 19_046, phys_mb: 20_685 }, uses: Need { commit_mb: 15_385, phys_mb: 14_000 }, ticks: 172 }),
+        ] {
+            let mut jobs = vec![release, big, big];
+            // 12 at once, then one every 10 ticks for as long as the test runs.
+            jobs.extend((0..12).map(|k| small(3 + k)));
+            jobs.extend((0..80).map(|k| small(20 + 10 * k)));
+            for newest_first in [true, false] {
+                let s = simulate(&jobs, &outside, &P, 1_500, newest_first);
+                assert_eq!(s[0], Some(0), "{s:?}");
+                for (i, j) in jobs.iter().enumerate().skip(3).filter(|(_, j)| j.arrive < 200) {
+                    let st = s[i].filter(|&st| st < 300);
+                    assert!(st.is_some(), "{name}: small compile {i} (arrived at tick {}) had not started when the big one ended", j.arrive);
+                }
+                let first = s[1].unwrap_or_else(|| panic!("{name}: the next big one never started: {s:?}"));
+                assert!((300..=316).contains(&first), "{name}: the next big one started at tick {first}, more than one small compile after the running one ended (tick 300)");
+                let second = s[2].unwrap_or_else(|| panic!("{name}: the one after it never started: {s:?}"));
+                assert!(second <= first + big.ticks + 16, "{name}: the one after it started at tick {second}, the first at {first}");
+                assert!(s.iter().all(|x| x.is_some()), "{name}: every compile ran in the end: {s:?}");
+            }
+        }
+    }
+
+    /// Rule 4 one decision at a time: the machine as it was that night, one thing changed in each.
+    #[test]
+    fn a_small_one_passes_only_beside_a_big_one_and_with_its_margin() {
+        let mem = |phys: u64| Mem { avail_commit_mb: 100_000, avail_phys_mb: phys, commit_limit_mb: 132_000, total_phys_mb: 32_768 };
+        let at = |pid: u32, mb: u64| InLine { pid, since_ms: pid as u64, need: Need::both(mb) };
+        let line = [at(1, 9_728), at(2, 1_536), at(3, 1_536), at(4, 5_000)];
+        let big = [Need::both(9_182)];
+        let ask = |phys: u64, running: &[Need], growth: u64, me: u32| decide(&mem(phys), &P, running, Need::both(growth), &line, me, 1_000);
+        assert_eq!(ask(11_264, &big, 3_755, 2), Verdict::Small { passed: 1 });
+        assert_eq!(ask(11_264, &big, 3_755, 3), Verdict::Small { passed: 1 }, "there is room for both small ones");
+        assert_eq!(ask(8_000, &big, 3_755, 3), Verdict::Wait, "the small one ahead of it takes the room");
+        assert_eq!(ask(7_000, &big, 3_755, 2), Verdict::Wait, "3,245 MB beside the running one: less than its need and the margin");
+        assert_eq!(ask(14_755, &big, 3_755, 4), Verdict::Wait, "5 GB is not small, though there is room for it beside the running one and not for the head");
+        assert_eq!(ask(14_755, &big, 3_755, 3), Verdict::Small { passed: 1 }, "the same room, a small one");
+        assert_eq!(ask(11_264, &[Need::both(1_536)], 1_000, 2), Verdict::Wait, "only a small one runs: it ends soon, and the head is next");
+        assert_eq!(ask(16_000, &big, 0, 2), Verdict::Start, "room for the head and it: first come, first served");
+        assert_eq!(ask(12_500, &big, 0, 2), Verdict::Wait, "the head can start this moment: it goes first");
+        assert_eq!(ask(12_500, &big, 0, 1), Verdict::Start);
     }
 
     // ── Linux's /proc, on captured text and a fake tree (2026-11-20). These run on every platform:

@@ -164,7 +164,7 @@ For each compile of our crate (the 700 dependency crates are not gated) it:
 - **waits** until free physical memory (and, second, free commit memory) has room for the
   compile's expected peak plus 2 GB, counting what compiles already running may still grow by
   and what compiles waiting longer need. First come, first served; a small compile passes a big
-  one only when both fit. It says so on the build's output, with the numbers and what is
+  one when both fit, or while a big one runs (below). It says so on the build's output, with the numbers and what is
   running, and gives up waiting after 60 minutes (compiling anyway, loudly).
 - **never waits on room only the head of the line could free** (2026-11-14). With NONE of our
   compiles running, the first compile in line that fits on its own with half the margin starts.
@@ -175,6 +175,13 @@ For each compile of our crate (the 700 dependency crates are not gated) it:
   nothing compiling held 14 compiles behind it for 17 minutes, and then peaked at 10.7 GB. The
   rule is `decide()` in the wrapper's source; its tests simulate the line, red on the old rule.
   `just build-slot-status` lists the line in order with what the rule says to each.
+- **lets a small compile pass while a big one runs** (2026-12-21). A compile that needs at most 3 GB
+  (`HOS_BUILD_SLOT_SMALL_MB`) starts when it fits, with the full margin, beside what the running one
+  may still grow by, ahead of bigger ones that wait for that one to end. It never goes ahead of one
+  that could start that moment. Once the big one ends no small one passes, so the next big one waits
+  at most for the small ones already compiling. Before this, one 9 GB release compile ran with 11 GB
+  free while 17 compiles of 1.5 GB (10 to 60 s each) stood behind a 9.5 GB one that could not start
+  before it ended, and nothing landed for two hours.
 - **stops waiting for room the machine never has** (2026-12-08). A head that cannot fit even
   with none of ours running starts once it has waited 10 minutes (`HOS_BUILD_SLOT_IDLE_WAIT_MIN`),
   at the next moment none of ours runs, and nobody behind it is passed ahead of it after that.
@@ -226,9 +233,9 @@ compiles stop too. A cold build of the workspace's lib tests compiled 453 depend
 minutes, then sat 26 minutes and more with nothing compiling: its four jobs were four small compiles
 of ours (three of the crates' shared build script and one of `humanity_core`, 1.5 GB each) waiting
 with 10.7 GB free, behind three other sessions' lib tests that each needed 20.1 GB, which a small
-compile may pass only when both fit. Open work: let the line's head-of-line rule weigh what waiting
-costs the rest of each build, or give the slot's builds more cargo jobs than four while their
-compiles wait.
+compile could then pass only when both fit. Since 2026-12-21 it also passes while a big one runs
+(above). Still open: with none of ours running and a head that never fits, the small ones go one at a
+time until the head is overdue.
 
 **Off Windows (2026-11-20).** On Linux the same rule runs from /proc: free physical memory is
 `MemAvailable`; free commit is `CommitLimit - Committed_AS` only when the kernel enforces commit

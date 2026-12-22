@@ -478,10 +478,12 @@ function readContext(root, { members } = {}) {
 
 /** The changed paths that can alter what rustc says: a warning gained or lost, or a build that no
  *  longer compiles. `gone(p)` is whether the path is no longer there: any file a source embeds
- *  (include_str!, include_bytes!) stops the build when it goes, whatever kind it is. */
+ *  (include_str!, include_bytes!) stops the build when it goes, whatever kind it is. The build
+ *  slot's own programs (scripts/build-slot/) are no part of the workspace: plain rustc builds them
+ *  with warnings off, and build-slot.test.js runs their tests. */
 function ratchetHits(paths, gone = () => false) {
   const speaks = /\.rs$|(^|\/)Cargo\.toml$|^Cargo\.lock$|^rust-toolchain(\.toml)?$|(^|\/)\.?clippy\.toml$|^\.cargo\/|^vendor\/|^scripts\/warnings-(ratchet\.js|budget\.json)$/;
-  return paths.filter((p) => speaks.test(p) || gone(p));
+  return paths.filter((p) => gone(p) || (speaks.test(p) && !/^scripts\/build-slot\//.test(p)));
 }
 
 const node = (...a) => ["node", ...a];

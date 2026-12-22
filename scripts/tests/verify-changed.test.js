@@ -154,7 +154,7 @@ test("the warnings ratchets run when the change can alter what rustc says, and o
   for (const f of ["src/lib.rs", "crates/humanity-ship/src/gardens.rs", "tests/emdash_lint.rs", "crates/repo_root.rs", "Cargo.toml", "crates/humanity-dm/Cargo.toml", "Cargo.lock", "rust-toolchain.toml", ".cargo/config.toml", "vendor/egui/src/lib.rs", "scripts/warnings-ratchet.js", "scripts/warnings-budget.json"]) {
     for (const id of RATCHETS) assert.ok(ids(V.plan([f], here)).includes(id), `${f}: ${id} runs`);
   }
-  for (const f of ["docs/ai/builds.md", "data/life_support.ron", "data/i18n/en.json", "web/pages/chat.html", "scripts/lib-tests.js", "assets/shaders/pbr/90-fragment-main.wgsl"]) {
+  for (const f of ["docs/ai/builds.md", "data/life_support.ron", "data/i18n/en.json", "web/pages/chat.html", "scripts/lib-tests.js", "assets/shaders/pbr/90-fragment-main.wgsl", "scripts/build-slot/hos-build-slot.rs"]) {
     const p = V.plan([f], here);
     for (const id of RATCHETS) {
       assert.ok(!ids(p).includes(id), `${f} adds no warning: ${id} does not run`);
