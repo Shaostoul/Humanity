@@ -583,6 +583,28 @@ get another kind of omega-3, ALA, in some oils, nuts, and plants."
 - Now, the tank: "...and the omega-3s EPA and DHA: plants make neither, and seeds like flax give only the
   shorter omega-3 ALA."
 
+## Third pass: who to call, peeling, and the antiseptic (the same day)
+
+A second reader of the Chinese put 74 risky lines back into English and found these. Each page below was
+read on 2026-12-22.
+
+**47. Oleander, methanol and carbofuran** (`toxins.csv`). Right: the Treatment cells said "call poison
+control" or named nobody, for poisons that stop the heart or the breathing. MedlinePlus says "Seek immediate
+medical help" for oleander (https://medlineplus.gov/ency/article/002884.htm) and methanol
+(https://medlineplus.gov/ency/article/002680.htm), and "Get medical help right away" for insecticides,
+carbamates among them (https://medlineplus.gov/ency/article/002832.htm). That page also says to flush skin or
+eyes "with lots of water for at least 15 minutes". Poison Control (https://www.poison.org/) says when to call
+911: "If the individual collapses, has a seizure, has trouble breathing or can't be awakened". The three cells
+now start "Get medical help at once" and name those four signs; carbofuran's has the rinsing too.
+
+**48. Every cassava root is peeled** (`items.csv`, `plants.csv`, `food_system.ron`). Right: "peel" was said of the
+sweet kinds only. Food Standards Australia New Zealand (number 43's page) says cassava is sold with a statement
+that it "must be fully cooked (and peeled in the case of cassava) before eating", with no exception for a kind.
+The lines now say to always peel it.
+
+**49. Antiseptic** (`items.csv`, `recipes.csv`). Right: "Wound disinfectant solution" went against this finding's own
+corrected line, which keeps antiseptic out of the wound. The item now says it cleans the skin around a wound.
+
 ## Checked, and left alone
 
 - **Corrected already by the finding above**, and read again here: potassium iodide (only the thyroid,
