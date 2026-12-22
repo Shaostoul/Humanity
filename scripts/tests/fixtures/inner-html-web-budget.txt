@@ -2,7 +2,7 @@
 # outerHTML, insertAdjacentHTML) hold a value scripts/tests/inner-html-web.test.js cannot see is
 # escaped. Its header says how to lower these. The numbers only go DOWN; a file not listed has a
 # budget of zero.
-# Total: 167 in 40 files
+# Total: 165 in 40 files
 11 web/chat/app.js
 4 web/chat/chat-dms.js
 8 web/chat/chat-messages.js
@@ -38,7 +38,7 @@
 20 web/pages/tasks-app.js
 6 web/pages/wallet-app.js
 2 web/pages/wallet-guide-app.js
-3 web/pages/websites-app.js
+1 web/pages/websites-app.js
 1 web/shared/accessibility.js
 1 web/shared/file-risk.js
 1 web/shared/front-door.js

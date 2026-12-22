@@ -2,7 +2,7 @@
 # still writes straight into a UI call instead of asking data/i18n/en.json by key.
 # Checked by tests/i18n_lint.rs (its header says how to lower these). The numbers
 # only go DOWN; a file not listed has a budget of zero.
-# Total: 831
+# Total: 822
 2 src/gui/model_view/mod.rs
 1 src/gui/pages/apps.rs
 4 src/gui/pages/apps/detail.rs
@@ -43,7 +43,6 @@
 13 src/gui/pages/vendor.rs
 15 src/gui/pages/watch.rs
 30 src/gui/pages/weather_panel.rs
-9 src/gui/pages/websites.rs
 1 src/gui/widgets/body_pill.rs
 9 src/gui/widgets/file_browser.rs
 2 src/gui/widgets/file_views.rs

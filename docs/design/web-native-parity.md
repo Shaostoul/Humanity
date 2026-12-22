@@ -595,6 +595,13 @@ here and built in rungs, each checked side by side before the next: the app's sn
      it" where no card here can be chosen; they say the desktop app plays the one chosen there. Tests:
      `scripts/tests/music-look-web.test.js`, four: one seen red on main at b14c3e8c8, three with the rule
      for each taken out.
+   - **Websites, 2026-12-22, both sides.** The app's page still called itself BROWSER over "The readable
+     web", with every word in the code; both pages now say Websites and ask for the same words
+     (`websites_page`). The website takes the app's look: each website's own icon where it drew letters
+     in made-up colours, the topics as buttons and their titles in the topics' colours. Adding one is a
+     card on the page, not a round + and a window over it. The search and a person's own websites are
+     only here; both would serve the app too. Tests: `scripts/tests/websites-look-web.test.js`, five: one
+     seen red on main at b14c3e8c8, four with the rule for each taken out.
 
 **How each rung is checked:** the node tests of the website's mirrors (`just rig-tests`), the app's
 lib tests and snapshots, and side-by-side screenshots at 2560 x 1440 and 412 x 915. Auto mode refused
