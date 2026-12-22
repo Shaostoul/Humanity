@@ -12,7 +12,9 @@
 //! neighbours are drawn from) is made once into a few pieces, one a colour or glass (`pieces`), and
 //! each piece is drawn at every cell that shows it, from a list of 48-byte placements
 //! (src/renderer/copies.rs). Two details: WHOLE, with its doors and windows, and PLAIN, its walls
-//! without openings, for homes a few hundred metres off, where a window is a pixel or two.
+//! without openings and its glass roofs without their bars, for homes a few hundred metres off, where
+//! a window is a pixel or two and a 10 cm rafter a third of one. The plain glass takes on the bars'
+//! colour by the share of the roof they cover (`with_bars`), so a roof is as light either way.
 //!
 //! ON A CURVED FLOOR. A home is drawn flat and the ring's floor is not: across a plot's 55 m it
 //! rises 17 cm at the edges (r - sqrt(r^2 - 27.5^2) at 2,286 m). So each piece is bent to the ring
@@ -32,7 +34,7 @@ use glam::{DVec3, Vec3};
 use humanity_core::det_math;
 use humanity_core::vertex::Vertex;
 
-use crate::home_structure::{glass_slab_face_alpha, HomeStructure, GLASS_ROOF_RGBA};
+use crate::home_structure::{glass_roof_glazing, glass_slab_face_alpha, HomeStructure, GLASS_ROOF_RGBA};
 use crate::plot_floor::PlotFloor;
 use crate::ship_gen::sizing::RingGrid;
 use crate::ship_gen::GenRules;
@@ -116,10 +118,37 @@ pub fn pieces(body: &HomeStructure, detail: Detail) -> Vec<Piece> {
         add(Skin::GlassWall(rgba), (v, i));
     }
     let [r, g, b, _] = GLASS_ROOF_RGBA;
-    add(Skin::GlassRoof([r, g, b, glass_slab_face_alpha()]), shell.glass_slabs);
-    add(Skin::GlassRoof(GLASS_ROOF_RGBA), shell.glass_roof);
-    add(Skin::RoofBars, shell.glass_roof_frame);
+    let (slab, mut roof) = ([r, g, b, glass_slab_face_alpha()], GLASS_ROOF_RGBA);
+    if detail == Detail::Plain {
+        roof = with_bars(roof, seen_from_above(&shell.glass_roof_frame) / seen_from_above(&shell.glass_roof).max(1e-3));
+    }
+    add(Skin::GlassRoof(slab), shell.glass_slabs);
+    add(Skin::GlassRoof(roof), shell.glass_roof);
+    if detail == Detail::Whole {
+        add(Skin::RoofBars, shell.glass_roof_frame);
+    }
     out
+}
+
+/// How much ground the faces of a mesh that look up cover, square metres.
+fn seen_from_above((vertices, indices): &(Vec<Vertex>, Vec<u32>)) -> f32 {
+    let at = |k: u32| Vec3::from(vertices[k as usize].position);
+    indices
+        .chunks_exact(3)
+        .filter(|t| vertices[t[0] as usize].normal[1] > 0.1)
+        .map(|t| (at(t[1]) - at(t[0])).cross(at(t[2]) - at(t[0])).y.abs() / 2.0)
+        .sum()
+}
+
+/// Glass of colour `pane` whose bars, drawn no more, cover `share` of it: the colour and the share of
+/// the view stopped that the two made together.
+fn with_bars(pane: [f32; 4], share: f32) -> [f32; 4] {
+    let share = share.clamp(0.0, 1.0);
+    let bar = HomeStructure::material_color(glass_roof_glazing().map_or(5, |g| g.bar_material));
+    let glass = pane[3] * (1.0 - share);
+    let stops = glass + share;
+    let rgb = [0, 1, 2].map(|k| if stops > 0.0 { (pane[k] * glass + bar[k] * share) / stops } else { pane[k] });
+    [rgb[0], rgb[1], rgb[2], stops]
 }
 
 /// The ground a design stands on: its plot, and the floor's radius.
@@ -390,6 +419,27 @@ mod tests {
                 }
             }
         }
+    }
+
+    /// A GLASS ROOF IS AS LIGHT WITHOUT ITS BARS (2026-12-22): the light a pane and its bars send back
+    /// and the share of what is under them they let through are the same drawn apart or as one pane.
+    #[test]
+    fn plot_copies_glass_keeps_its_bars_lightness() {
+        let bar = HomeStructure::material_color(glass_roof_glazing().map_or(5, |g| g.bar_material));
+        for share in [0.0f32, 0.05, 0.3, 1.0] {
+            let one = with_bars(GLASS_ROOF_RGBA, share);
+            for (k, &under) in [0.0f32, 0.2, 1.0].iter().enumerate() {
+                let pane = GLASS_ROOF_RGBA[k] * GLASS_ROOF_RGBA[3] + under * (1.0 - GLASS_ROOF_RGBA[3]);
+                let apart = bar[k] * share + pane * (1.0 - share);
+                let together = one[k] * one[3] + under * (1.0 - one[3]);
+                assert!((apart - together).abs() < 1e-5, "{share} of it bars: {apart} apart, {together} as one");
+            }
+        }
+        let flat = |half: f32| {
+            let v = |x: f32, z: f32| Vertex { position: [x, 5.0, z], normal: [0.0, 1.0, 0.0], uv: [0.0; 2] };
+            (vec![v(-half, -half), v(half, -half), v(half, half), v(-half, half)], vec![0, 2, 1, 0, 3, 2])
+        };
+        assert!((seen_from_above(&flat(3.0)) - 36.0).abs() < 1e-3);
     }
 
     /// A HOME STANDS ON ITS OWN PICTURE (2026-12-22): for homes all over the ring, the middle and the
