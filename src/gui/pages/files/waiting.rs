@@ -102,7 +102,7 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     let sending = state.tools.files.form.as_ref().is_some_and(|f| f.sending);
     for w in waiting {
         ui.horizontal_wrapped(|ui| {
-            ui.label(RichText::new(format!("{}, {}", w.shown_name(), api::size_words(w.size_bytes))).size(theme.font_size_small).color(theme.text_primary()));
+            ui.label(RichText::new(humanity_core::i18n::clauses(&[w.shown_name(), &api::size_words(w.size_bytes)])).size(theme.font_size_small).color(theme.text_primary()));
             if widgets::Button::secondary(t("files.uploading.publish")).size(small).disabled(sending).hint("files.waiting.publish_hint").show(ui, theme) {
                 let source = Source::Waiting { filename: w.filename.clone(), name: w.shown_name().to_string(), len: w.size_bytes.max(0) as u64 };
                 state.tools.files.form = Some(Form::new(source));

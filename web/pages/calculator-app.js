@@ -357,7 +357,7 @@ function setConvCategory(cat) {
 function populateUnitSelects() {
   const units = UNITS[convCategory].units, keys = Object.keys(units);
   for (const id of ['conv-from-unit', 'conv-to-unit']) {
-    at(id).replaceChildren(...keys.map((k) => { const o = make('option', '', units[k].name === k ? k : k + ' (' + units[k].name + ')'); o.value = k; return o; }));
+    at(id).replaceChildren(...keys.map((k) => { const o = make('option', '', units[k].name === k ? k : i18n.t('common.aside', { words: k, aside: units[k].name })); o.value = k; return o; }));
   }
   if (keys.length > 1) at('conv-to-unit').value = keys[1];
 }

@@ -49,8 +49,13 @@ pub(crate) fn peer_state_words(p: &Value) -> String {
             (None, None) => t("server_settings.federation.linked").to_string(),
         };
     }
-    // The status is the relay's own word for the link ("unreachable", "online").
-    let status = p["status"].as_str().unwrap_or(t("server_settings.federation.status_unknown"));
+    // The relay's own word for the link; one this app has no words for is shown as it came.
+    let status = match p["status"].as_str() {
+        Some("online") => t("server_settings.federation.status_online"),
+        Some("unreachable") => t("server_settings.federation.status_unreachable"),
+        None | Some("unknown") => t("server_settings.federation.status_unknown"),
+        Some(other) => other,
+    };
     let low_trust = p["trust_tier"].as_i64().unwrap_or(0) < 2;
     match (ago, low_trust) {
         (Some(ago), true) => tf("server_settings.federation.not_linked_since_low_trust", &[("status", &status), ("ago", &ago)]),
@@ -84,7 +89,7 @@ pub(crate) fn link_words(p: &Value) -> Option<String> {
     if let Some(seq) = p["link"]["cursor"]["seq"].as_u64() {
         parts.push(tf("server_settings.federation.read_log", &[("seq", &seq)]));
     }
-    Some(tf("server_settings.federation.link_line", &[("parts", &parts.join("; "))]))
+    Some(tf("server_settings.federation.link_line", &[("parts", &parts.join(t("common.long_list_separator")))]))
 }
 
 pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {

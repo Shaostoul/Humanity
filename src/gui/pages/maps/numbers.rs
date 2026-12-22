@@ -24,6 +24,12 @@ pub(super) fn body_type_word(body_type: &str) -> String {
     if has(&key) { t_dyn(&key).to_string() } else { titlecase(&body_type.replace('_', " ")) }
 }
 
+/// A body's name in the person's language ("Earth"), from its id; the id with a capital where the star
+/// system file holds no such body.
+pub(super) fn body_name(id: &str) -> String {
+    humanity_core::cosmos::find_body(id).map_or_else(|| titlecase(id), |b| b.shown.clone())
+}
+
 pub(super) fn format_with_commas(n: i64) -> String {
     let s = n.abs().to_string();
     let mut out = String::with_capacity(s.len() + s.len() / 3);

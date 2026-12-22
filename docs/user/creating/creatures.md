@@ -211,7 +211,7 @@ two spawn files are used only when the game builds your home's world. So:
   world again: restart the game, or switch to another save.
 
 Two things look the row up every time and change at once: the hunting rule (the `type` and
-`hostility` columns) and a species' name on the Home page's Animals card.
+`hostility` columns) and a species' name on the Home plans page's Animals card.
 [The hot reload design](../../design/hot-reload.md) explains what changes while the game runs.
 
 ## If something goes wrong

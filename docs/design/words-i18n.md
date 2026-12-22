@@ -319,7 +319,10 @@ fields are words. Every command of section 9 takes `--texts` with a name from th
 number, and `merge` refuses one that lost a heading, a link, a list item, a table row or a code
 sample. The Library shows the titles of translated documents in the reader's language and the others
 in English, so a reader sees from the shelf which are translated. A document AI translated says so under its
-title, and that the English original is the one that counts (`library.translated_by_ai`).
+title, and that the English original is the one that counts (`library.translated_by_ai`). A document shown
+in English to a reader of another language says why in the same place (2026-12-22): nobody has translated it
+yet (`library.not_translated`), or its translation could not be loaded (`library.translation_not_loaded`,
+the website only).
 
 The chat's command list on the website (`data/commands.json`) is among them: its labels change, what
 each one does never.
@@ -387,12 +390,31 @@ the characters round them are: egui's icon font also holds them, narrow and heav
 **What a new loader must do:**
 
 - A file read through `embedded_data::load_data_or_embedded` needs only its line in `texts.json`
-  (`tables`, or `files` for JSON of one shape).
+  (`tables`, or `files` for JSON of one shape). In a field's path `*` is one step and never crosses a
+  slash: where ids hold slashes (`lift:pod-p1/lift/0`) write `**`, or those lines are missed without a
+  word, as `status` cannot count what the list does not name.
 - A loader that reads its file by hand calls `humanity_core::data_words::text("garden/pests.ron", text)`
   on what it read, before parsing it. The call compiles into the server too, where it changes nothing.
 - A static that keeps what it read for the whole run is a `data_words::PerLanguage`, not a `OnceLock`, so
   choosing another language shows at once.
 - A CSV is read with the csv crate, never split at its commas: a translated cell may stand in quotes.
+- A sentence made outside `src/gui`, in a crate the server compiles too, asks `humanity_core::words`
+  (`t`, `tf`, `tn`, `list_and`), never `format!` with English in it: the app answers in the person's
+  language, the server in English.
+- Two sentences, or the pieces of a line, are never joined with `" "` or `", "`: `sentences(&[a, b])`,
+  `sentences_of(&list)`, `add_sentence(&mut line, more)`, `clauses` and `list_and` (both `i18n` and
+  `words` have them; web `common.two_sentences`, `common.list_separator`). Chinese has no space after
+  a full stop and a comma of its own. The same for a remark in brackets and a label before its value:
+  `aside(words, remark)` and `labelled(label, value)` (web `common.aside`, `common.label_value`),
+  never `"{} ({})"` or `"{}: {}"`, because Chinese writes both signs full width.
+- A key built at run time from an id (`construction.door_style.{id}`) is asked for with
+  `known(&key)`, which answers `None` for an id a mod added; show that id as it is written.
+- Nothing finds a word by looking for spaces: `text::word_count`, `text::wrap` and `Glossary::cut`
+  (web `i18n.wordCount`, `i18n.spaced`, `glossary.cut`) know the scripts that have none.
+- A string that reached the page another way than through its file (kept in a static read once in
+  English, saved with a home, sent by the server) is said where it is drawn:
+  `data_words::said(&["machines/home.ron"], &text)` gives the words that file has for that English,
+  and the text as it came when it has none. Never store what `said` returned.
 
 **A name that is also an id needs both.** Some English names are what code compares, stores or sends: a
 listing's category, a planet's name in the orbit math, a room type the music looks for. There the
@@ -404,7 +426,10 @@ file's value stays, and the translation is a second field beside it: `MarketCate
 through `src/gui/names.rs`: the registry's name for an item, a plant or a station, and `kinds.<id>` in
 `en.json` for a category, a material or a shelf. Never make words of an id by taking its underscores
 out: that is English in every language, and often not the thing's name. A new kind without words
-fails `names::tests::every_kind_the_data_names_has_words`. The Market's own choices (units, conditions,
+fails `names::tests::every_kind_the_data_names_has_words`. An id in the Library's Things lists (a
+plant's stage `root_fill`, a creature's habitat) is `things.value.<column>.<id>` first, then `kinds.<id>`,
+so one id can mean different things in two lists (a rifle's rail is no railway); the garden's tiles say a
+plant's stage from the same words. A new id without words shows as its own words, in English. The Market's own choices (units, conditions,
 ways to deliver) are `market.words.<id>` through `names::market`, held by
 `names::tests::every_market_choice_has_words`; a listing still stores and sends the id. A machine or
 garden bed the simulation knows only by its id ("grow_bed_2") is named by

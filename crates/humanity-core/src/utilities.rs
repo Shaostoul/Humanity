@@ -22,6 +22,7 @@
 //! (electricity = ampacity + voltage drop; water = flow + pressure), so adding one is a real code
 //! decision. Infinite-of-X lives in the material CATALOG and in machine ports.
 
+use crate::words;
 use serde::{Deserialize, Serialize};
 
 /// A utility that flows through a cable/pipe. Closed on purpose -- distinct physics per kind.
@@ -205,6 +206,11 @@ pub struct ConduitType {
 }
 
 impl ConduitType {
+    /// Its name in the person's language: the catalog itself is read once, in English.
+    pub fn label_words(&self) -> String {
+        crate::data_words::said(&["piping/pipe_materials.ron"], &self.label)
+    }
+
     /// The view of one size row of a material.
     pub fn from_size(material: &crate::run_materials::RunMaterial, size: &crate::run_materials::RunSize) -> ConduitType {
         ConduitType {
@@ -312,8 +318,31 @@ pub struct CableCheck {
 /// Warn up to ampacity / 5% drop; Fail beyond, or if the cable's voltage rating is below the circuit.
 pub fn check_cable(cable: &ConduitType, load_watts: f32, volts: f32, length_m: f32) -> CableCheck {
     if cable.utility != Utility::Electricity {
-        return CableCheck { verdict: CableVerdict::Fail, amps: 0.0, drop_pct: 0.0, reason: format!("{} is not an electrical cable", cable.label) };
+        return CableCheck { verdict: CableVerdict::Fail, amps: 0.0, drop_pct: 0.0, reason: words::tf("construction.checks.not_a_cable", &[("name", &cable.label_words())]) };
     }
+    let volts = volts.max(1.0);
+    let (verdict, amps, drop_pct) = cable_figures(cable, load_watts, volts, length_m);
+    let ampacity = cable.ampacity_a.max(0.001);
+    let reason = if cable.voltage_max > 0.0 && volts > cable.voltage_max {
+        words::tf("construction.checks.cable_volts", &[("volts", &format!("{volts:.0}")), ("max", &format!("{:.0}", cable.voltage_max))])
+    } else {
+        words::tf(
+            "construction.checks.cable_load",
+            &[
+                ("amps", &format!("{amps:.1}")),
+                ("rated", &format!("{ampacity:.0}")),
+                ("cable", &cable.label_words()),
+                ("drop", &format!("{drop_pct:.1}")),
+                ("metres", &format!("{length_m:.1}")),
+            ],
+        )
+    };
+    CableCheck { verdict, amps, drop_pct, reason }
+}
+
+/// `check_cable`'s numbers without its words: the verdict, the amps and the voltage drop in percent.
+/// The auto-picker asks it of every cable in the registry for every run, and shows no words.
+fn cable_figures(cable: &ConduitType, load_watts: f32, volts: f32, length_m: f32) -> (CableVerdict, f32, f32) {
     let volts = volts.max(1.0);
     let amps = load_watts.max(0.0) / volts;
     // Round-trip voltage drop: out + return conductor.
@@ -328,12 +357,7 @@ pub fn check_cable(cable: &ConduitType, load_watts: f32, volts: f32, length_m: f
     } else {
         CableVerdict::Pass
     };
-    let reason = if over_voltage {
-        format!("{:.0} V exceeds the cable's {:.0} V rating", volts, cable.voltage_max)
-    } else {
-        format!("{:.1} A on a {:.0} A cable ({}), {:.1}% drop over {:.1} m", amps, ampacity, cable.label, drop_pct, length_m)
-    };
-    CableCheck { verdict, amps, drop_pct, reason }
+    (verdict, amps, drop_pct)
 }
 
 /// Pick the CHEAPEST electrical cable in the registry that PASSES the load (the auto-picker the
@@ -342,7 +366,7 @@ pub fn cheapest_cable_for(load_watts: f32, volts: f32, length_m: f32) -> Option<
     conduit_types()
         .iter()
         .filter(|c| c.utility == Utility::Electricity)
-        .filter(|c| check_cable(c, load_watts, volts, length_m).verdict == CableVerdict::Pass)
+        .filter(|c| cable_figures(c, load_watts, volts, length_m).0 == CableVerdict::Pass)
         .min_by(|a, b| a.cost_per_m.partial_cmp(&b.cost_per_m).unwrap_or(std::cmp::Ordering::Equal))
 }
 
@@ -387,12 +411,30 @@ pub fn data_medium(id: &str) -> Option<&'static ConduitType> {
 /// "length" is the distance to the far node (its signal range); a wired link's is the cable run.
 pub fn check_data_link(link: &ConduitType, demand_mbps: f32, length_m: f32) -> DataCheck {
     if link.utility != Utility::Data {
-        return DataCheck { verdict: DataVerdict::Fail, load_frac: 0.0, range_frac: 0.0, reason: format!("{} is not a data medium", link.label) };
+        return DataCheck { verdict: DataVerdict::Fail, load_frac: 0.0, range_frac: 0.0, reason: words::tf("construction.checks.not_a_medium", &[("name", &link.label_words())]) };
     }
-    let bw = link.bandwidth_mbps.max(0.001);
-    let range = link.range_m.max(0.001);
-    let load_frac = demand_mbps.max(0.0) / bw;
-    let range_frac = length_m.max(0.0) / range;
+    let (verdict, load_frac, range_frac) = link_figures(link, demand_mbps, length_m);
+    let medium = link.label_words();
+    let (demand, bandwidth) = (format!("{demand_mbps:.0}"), format!("{:.0}", link.bandwidth_mbps));
+    let (metres, reach) = (format!("{length_m:.0}"), format!("{:.0}", link.range_m));
+    let reason = if load_frac > 1.0 {
+        words::tf("construction.checks.link_slow", &[("demand", &demand), ("bandwidth", &bandwidth), ("medium", &medium)])
+    } else if range_frac > 1.0 {
+        words::tf("construction.checks.link_far", &[("metres", &metres), ("medium", &medium), ("range", &reach)])
+    } else {
+        words::tf(
+            "construction.checks.link_ok",
+            &[("demand", &demand), ("bandwidth", &bandwidth), ("metres", &metres), ("range", &reach), ("medium", &medium)],
+        )
+    };
+    DataCheck { verdict, load_frac, range_frac, reason }
+}
+
+/// `check_data_link`'s numbers without its words: the verdict, and the demand and the length as
+/// fractions of what the link carries and reaches.
+fn link_figures(link: &ConduitType, demand_mbps: f32, length_m: f32) -> (DataVerdict, f32, f32) {
+    let load_frac = demand_mbps.max(0.0) / link.bandwidth_mbps.max(0.001);
+    let range_frac = length_m.max(0.0) / link.range_m.max(0.001);
     let verdict = if load_frac > 1.0 || range_frac > 1.0 {
         DataVerdict::Fail
     } else if load_frac > 0.8 || range_frac > 0.8 {
@@ -400,21 +442,14 @@ pub fn check_data_link(link: &ConduitType, demand_mbps: f32, length_m: f32) -> D
     } else {
         DataVerdict::Pass
     };
-    let reason = if load_frac > 1.0 {
-        format!("{:.0} Mbps demand over a {:.0} Mbps {} link", demand_mbps, link.bandwidth_mbps, link.label)
-    } else if range_frac > 1.0 {
-        format!("{:.0} m exceeds the {} {:.0} m range", length_m, link.label, link.range_m)
-    } else {
-        format!("{:.0}/{:.0} Mbps, {:.0}/{:.0} m on {}", demand_mbps, link.bandwidth_mbps, length_m, link.range_m, link.label)
-    };
-    DataCheck { verdict, load_frac, range_frac, reason }
+    (verdict, load_frac, range_frac)
 }
 
 /// The cheapest data medium that PASSES the demand over the length (the auto-picker for data runs).
 /// Wireless media (no cable) are compared on `cost_per_m` too -- treat it as an amortised per-metre cost.
 pub fn cheapest_data_link_for(demand_mbps: f32, length_m: f32) -> Option<&'static ConduitType> {
     data_media()
-        .filter(|m| check_data_link(m, demand_mbps, length_m).verdict == DataVerdict::Pass)
+        .filter(|m| link_figures(m, demand_mbps, length_m).0 == DataVerdict::Pass)
         .min_by(|a, b| a.cost_per_m.partial_cmp(&b.cost_per_m).unwrap_or(std::cmp::Ordering::Equal))
 }
 

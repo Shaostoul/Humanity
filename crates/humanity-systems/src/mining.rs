@@ -963,7 +963,7 @@ fn commission_with_costs(
                     None => words::tf("mining.cannot_no_power", &[("have", &kwh(u.pack_wh)), ("kwh", &kwh(spec.trip_wh))]),
                 };
                 let then = if keep { words::t("mining.keep_sends_it") } else { words::t("mining.launch_again") };
-                reply(data, format!("{why} {then}"));
+                reply(data, words::sentences(&[&why, then]));
             }
         }
         return;
@@ -1283,8 +1283,7 @@ fn came_back_empty(world: &hecs::World, data: &DataStore, target: &str) {
         .unwrap_or_else(|| target.to_string());
     let mut line = words::tf("mining.came_back_empty", &[("rock", &rock)]);
     if ended {
-        line.push(' ');
-        line.push_str(words::t("mining.keep_is_off"));
+        words::add_sentence(&mut line, words::t("mining.keep_is_off"));
     }
     log::info!("[Mining] {line}");
     if let Some(slot) = data.get::<std::sync::Mutex<Vec<String>>>("player_notices") {

@@ -392,7 +392,7 @@ fn garden_medium_editor(
                 for p in &tc.plantings {
                     ui.horizontal(|ui| {
                         ui.label(RichText::new(format!("{}x", p.slots)).color(theme.accent()).size(theme.font_size_small));
-                        ui.label(RichText::new(&p.plant).color(theme.text_primary()).size(theme.font_size_small));
+                        ui.label(RichText::new(crate::gui::names::plant(&state.prefs.plant_names, &p.plant)).color(theme.text_primary()).size(theme.font_size_small));
                         if !p.role.is_empty() {
                             ui.label(RichText::new(&p.role).color(theme.text_muted()).size(theme.font_size_small));
                         }
@@ -946,7 +946,7 @@ fn draw_item_card(
             }
             // A preserved food's state (preserving rung 1): never a safe-looking botulism jar.
             if let Some((words, risky)) = crate::gui::pages::preserving_panel::state_words(&item.item_id, item.quality) {
-                let shown = if risky { format!("{words} {}", t("preserving.state_botulism_more")) } else { words };
+                let shown = if risky { humanity_core::i18n::sentences(&[&words, t("preserving.state_botulism_more")]) } else { words };
                 widgets::detail_row(ui, theme, t("preserving.card_preserved"), &shown);
             }
         }
@@ -3255,7 +3255,7 @@ fn status_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, tree_f
             1 => theme.warning(),
             _ => theme.danger(),
         };
-        ui.label(RichText::new(format!("{}: {}", c.name, c.line)).size(theme.font_size_small).color(color));
+        ui.label(RichText::new(humanity_core::i18n::labelled(&c.name, &c.line)).size(theme.font_size_small).color(color));
     }
     // A medbay's treatment, while an illness it treats is on you (2026-11-21, botulism).
     super::medbay::draw(ui, theme);

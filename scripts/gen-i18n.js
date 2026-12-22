@@ -28,6 +28,7 @@
 const fs = require('fs');
 const path = require('path');
 const { fingerprint } = require('../web/shared/i18n.js');
+const { layTable } = require('./lib/data-tables.js');
 
 const ROOT = path.resolve(__dirname, '..');
 const I18N_DIR = path.join(ROOT, 'data', 'i18n');
@@ -75,6 +76,16 @@ function howToIndex(dir, code) {
   return out;
 }
 
+/** The files the Library's catalog of things reads: its lists of columns, and every file a row of
+ *  data/things/categories.csv names. */
+function thingsTables(dataDir) {
+  const list = path.join(dataDir, 'things', 'categories.csv');
+  if (!fs.existsSync(list)) return [];
+  const files = new Set(['things/columns.csv']);
+  layTable('things/categories.csv', fs.readFileSync(list, 'utf8'), (column, value) => { if (column === 'file') files.add(value); });
+  return [...files];
+}
+
 /** Every language file's code and own name, English first, then by code. */
 function languageList(dir) {
   dir = dir || I18N_DIR;
@@ -84,9 +95,11 @@ function languageList(dir) {
     try { meta = JSON.parse(fs.readFileSync(path.join(dir, file), 'utf8')).meta || {}; } catch (_) { continue; }
     const code = file.slice(0, -'.json'.length);
     const row = { code, name: meta.language || code };
-    // The game's own tables are the desktop app's, but for the two the website's recipe book names
-    // things from (web/shared/i18n.js `table`).
-    const texts = textsOf(path.join(dir, code)).filter((f) => !/\.(csv|ron)\.json$/.test(f) || /^(items|recipes)\.csv\.json$/.test(f));
+    // The game's own tables are the desktop app's, but for those the website names things from
+    // (web/shared/i18n.js `table`): its recipe book's four, the homes a server offers, and the lists
+    // the Library's catalog of things shows.
+    const tables = new Set(['items.csv', 'recipes.csv', 'asteroids/rock.ron', 'machines/catalog.ron', 'homes/starts.ron', ...thingsTables(path.dirname(dir))].map((f) => f + '.json'));
+    const texts = textsOf(path.join(dir, code)).filter((f) => !/\.(csv|ron)\.json$/.test(f) || tables.has(f));
     if (texts.length) row.texts = texts;
     out.push(row);
   }
@@ -130,4 +143,4 @@ function main() {
 }
 
 if (require.main === module) main();
-module.exports = { build, languageList, howToIndex, textsOf, EN_PATH, OUT_PATH };
+module.exports = { build, languageList, howToIndex, textsOf, thingsTables, EN_PATH, OUT_PATH };

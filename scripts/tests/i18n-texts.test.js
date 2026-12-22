@@ -87,7 +87,7 @@ test('a page asks only for a translation that is there, and shows English when i
   const en = { meta: { language: 'English' } };
   const store = { humanity_language: 'zh' };
   const document = { currentScript: { async: false }, readyState: 'complete', documentElement: { setAttribute() {} }, querySelectorAll: () => [], addEventListener() {}, dispatchEvent() {} };
-  const window = { HOS_I18N_EN: en, HOS_I18N_LANGUAGES: [{ code: 'en', name: 'English' }, { code: 'zh', name: '简体中文', texts: ['a.json', 'broken.json', 'own.json'] }], document };
+  const window = { HOS_I18N_EN: en, HOS_I18N_LANGUAGES: [{ code: 'en', name: 'English' }, { code: 'zh', name: '简体中文', texts: ['a.json', 'broken.json', 'own.json', 'library/broken.md'] }], document };
   const fetch = (url) => { asked.push(url); return Promise.resolve(answers[url] ? { ok: true, json: async () => answers[url] } : { ok: false, status: 404 }); };
   class XMLHttpRequest { open() {} send() { this.status = 200; this.responseText = '{"meta":{"language":"简体中文"}}'; } }
   const localStorage = { getItem: (k) => store[k] || null, setItem() {} };
@@ -99,12 +99,24 @@ test('a page asks only for a translation that is there, and shows English when i
   assert.deepStrictEqual(asked, ['/data/i18n/zh/a.json'], 'nothing is asked for a file no one translated');
   assert.deepStrictEqual(await window.i18n.texts('broken.json', { t: 'A' }), { t: 'A' }, 'a failed answer shows the English');
   assert.deepStrictEqual(await window.i18n.texts('own.json', { same: [['a', 'b']] }), { same: [['水']] }, "a language's own list stands whole");
+  // A document shown in English to a reader of another language says why, under its title.
+  assert.strictEqual(await window.i18n.texts('library/none.md', '# A\n\nB'), '# A\n\n> library.not_translated\n\nB');
+  assert.strictEqual(await window.i18n.texts('library/broken.md', '# A\n\nB'), '# A\n\n> library.translation_not_loaded\n\nB');
 });
 
 test('a search written without spaces is cut into its words, and one with spaces stays as it is', () => {
   assert.strictEqual(i18n.spaced('boil water'), 'boil water');
   assert.deepStrictEqual(i18n.spaced('番茄 24 mm水').split(/\s+/).filter(Boolean), ['番茄', '24', 'mm', '水']);
   assert.ok(i18n.spaced('罐头盖鼓起来了').trim().split(/\s+/).length > 2);
+});
+
+test('words are counted by character in Chinese and by the spaces elsewhere, as the desktop app counts them', () => {
+  // The same lines as crates/humanity-core/src/text.rs words_are_counted_with_and_without_spaces.
+  assert.strictEqual(i18n.wordCount('Water the beans - twice.'), 5);
+  assert.strictEqual(i18n.wordCount('给豆子浇水。'), 5);
+  assert.strictEqual(i18n.wordCount('用 HumanityOS 0.1595 版浇水'), 6);
+  assert.strictEqual(i18n.wordCount('把pH调到6'), 5);
+  assert.strictEqual(i18n.wordCount('  \n'), 0);
 });
 
 test("each language's How-to list is made from its how-tos (node scripts/gen-i18n.js)", () => {
@@ -169,6 +181,44 @@ test("a data table's words are laid over by their field and English, as the desk
   const { layTable } = require(path.join(ROOT, 'scripts', 'lib', 'data-tables.js'));
   assert.ok(cases.tables.length > 1);
   for (const c of cases.tables) assert.strictEqual(layTable(c.file, lines(c.english), (field, s) => c.translated.words[field + '/' + s]), lines(c.shown), c.why);
+});
+
+// Red, 2026-12-22, with the generator naming only the recipe book's tables and the homes: "zh:
+// data/i18n/zh/things/columns.csv.json" (the Library's lists of things kept their English names).
+test("the website is told of every table the Library's things are named from", () => {
+  const files = gen.thingsTables(path.join(ROOT, 'data'));
+  assert.ok(files.includes('plants.csv') && files.includes('things/columns.csv'), files.join(' '));
+  for (const l of gen.languageList().filter((x) => x.texts)) {
+    for (const f of files.filter((x) => fs.existsSync(path.join(ROOT, 'data', 'i18n', l.code, x + '.json')))) {
+      assert.ok(l.texts.includes(f + '.json'), l.code + ': data/i18n/' + l.code + '/' + f + '.json');
+    }
+  }
+});
+
+// Red, 2026-12-22, with "finds/*/name": "Lift, Your home pod, Lift, Your home" (their ids hold slashes, and
+// * is one step of the way; ** is any number of them). Found by a reader of the website, GitHub #99.
+test('the ship\'s list to find a place in is offered for translation whole, whatever its ids hold', () => {
+  const { finds } = JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'maps', 'ship_find.json'), 'utf8'));
+  const offered = new Set(tool.textsEnglish('lists in files').en.keys());
+  const left = finds.filter((f) => /\p{L}/u.test(f.name) && !offered.has('maps/ship_find.json#finds/' + f.id + '/name'));
+  assert.ok(finds.length > 100);
+  assert.deepStrictEqual(left.map((f) => f.name).join(', '), '');
+});
+
+// The website's recipe book asks each name of the table it comes from, so a name made up from an id
+// ("Rock Stony", "Vehicle Assembler") would stay English in every language. Red on both, 2026-12-22.
+test('every name in the website\'s recipe book is one its tables hold', () => {
+  const en = tool.textsEnglish('things in the game').en;
+  const held = (said, ways) => ways.some(([file, field]) => en.has(file + '#' + field + '/' + said));
+  const odd = new Set();
+  const ask = (said, ...ways) => { if (said && !held(said, ways)) odd.add(said); };
+  for (const r of JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'recipes.json'), 'utf8')).recipes) {
+    ask(r.name, ['recipes.csv', 'name'], ['asteroids/rock.ron', 'recipe']);
+    ask(r.description, ['recipes.csv', 'description'], ['asteroids/rock.ron', 'about']);
+    ask(r.station, ['items.csv', 'name'], ['machines/catalog.ron', 'label']);
+    for (const x of [...r.inputs, ...r.outputs, ...(r.tools || [])]) ask(x.label, ['items.csv', 'name']);
+  }
+  assert.deepStrictEqual([...odd], []);
 });
 
 test('one English name in the tables is translated once', () => {

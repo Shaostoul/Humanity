@@ -141,17 +141,17 @@ pub fn act_words(act: &Act, state: &GuiState) -> String {
                 Some(k) => tf("home_acts.makes_keeps", &[("recipe", &recipe_name(state, recipe)), ("n", &humanity_core::amount::amount(&made_by(state, recipe), *k))]),
                 None => tf("home_acts.makes", &[("recipe", &recipe_name(state, recipe))]),
             };
-            format!("{}: {what}", machines_words(state, machines))
+            humanity_core::i18n::labelled(machines_words(state, machines), what)
         }
         Act::Order { machine, recipe, count } => {
             let what = match count {
                 0 => tf("home_acts.order_off", &[("recipe", &recipe_name(state, recipe))]),
                 n => tf("home_acts.order_n", &[("recipe", &recipe_name(state, recipe)), ("n", n)]),
             };
-            format!("{}: {what}", machine_kind_of(state, machine))
+            humanity_core::i18n::labelled(machine_kind_of(state, machine), what)
         }
-        Act::Power { machines, on } => format!("{}: {}", machines_words(state, machines), t(if *on { "home_acts.on" } else { "home_acts.off" })),
-        Act::Setpoint { machines, celsius } => format!("{}: {}", machines_words(state, machines), tf("home_acts.set_to", &[("n", &format!("{celsius:.0}"))])),
+        Act::Power { machines, on } => humanity_core::i18n::labelled(machines_words(state, machines), t(if *on { "home_acts.on" } else { "home_acts.off" })),
+        Act::Setpoint { machines, celsius } => humanity_core::i18n::labelled(machines_words(state, machines), tf("home_acts.set_to", &[("n", &format!("{celsius:.0}"))])),
         Act::DroneTrip { target, .. } => tf("home_acts.drone_trip", &[("target", &asteroid_name(state, target))]),
         Act::KeepMining { target: Some(target) } => tf("home_acts.keep_mining", &[("target", &asteroid_name(state, target))]),
         Act::KeepMining { target: None } => t("home_acts.keep_mining_off").to_string(),

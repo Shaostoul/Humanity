@@ -697,7 +697,7 @@ is updated in place. Web pages and documents were read on 4 October
   `data/machines/home_solo.ron`; whether a machine's water needs power,
   `src/engine/home_spawn.rs`; the plumbing balance per connected group of
   machines, with no height or distance in it, `crates/humanity-systems/src/plumbing.rs`;
-  the Live water card on the Home page, `src/gui/pages/homes.rs`.
+  the Live water card on the Home plans page, `src/gui/pages/homes.rs`.
 - Carryable water: `water_jerrycan_0` and `water_bottle_0` in
   `data/items.csv`, the vessels in `data/containers/fluids.ron`, read by
   `crates/humanity-systems/src/fluids.rs`.

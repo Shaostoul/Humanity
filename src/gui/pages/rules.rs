@@ -377,7 +377,7 @@ fn powers_table(ui: &mut egui::Ui, theme: &Theme, powers: &[Power]) {
             widgets::card(ui, theme, |ui| {
                 ui.set_min_width(ui.available_width());
                 ui.label(RichText::new(t_dyn(&p.action)).size(theme.font_size_body).strong().color(theme.text_primary()));
-                ui.label(RichText::new(format!("{}: {}", t("rules.col_who"), t_dyn(&p.who))).size(theme.font_size_small).color(theme.text_muted()));
+                ui.label(RichText::new(humanity_core::i18n::labelled(t("rules.col_who"), t_dyn(&p.who))).size(theme.font_size_small).color(theme.text_muted()));
                 ui.label(RichText::new(t_dyn(&p.does)).size(theme.font_size_small).color(theme.text_primary()));
                 ui.horizontal_wrapped(|ui| {
                     ui.label(RichText::new(format!("{}:", t("rules.col_undo"))).size(theme.font_size_small).color(theme.text_muted()));

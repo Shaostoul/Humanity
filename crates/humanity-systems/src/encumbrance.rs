@@ -266,7 +266,7 @@ impl CarryState {
         } else if self.mode == CarryMode::Realistic && self.jump_scale < 0.995 {
             said.push(words::tf("carry.jumps_lower", &[("speed", &pct(self.jump_scale))]));
         }
-        said.join(" ")
+        words::sentences_of(&said)
     }
 
     /// The HUD's line, only while overloaded: what is wrong and what it does.

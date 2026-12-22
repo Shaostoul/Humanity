@@ -17,7 +17,7 @@
     "label/Agriculture": "农业区",
     "purpose/Food production at scale: grow towers, fields, aquaponics feeding the population.": "大规模生产食物：栽培塔、田地和鱼菜共生，供养船上的居民。",
     "label/Power / generation": "发电区",
-    "purpose/The mothership's generators + grid backbone (grid-hierarchy.md top tier).": "母舰的发电机 + 电网主干（grid-hierarchy.md 里的最高一级）。",
+    "purpose/The mothership's generators and the backbone of its power grid.": "母舰的发电机，以及母舰电网的主干。",
     "label/Medical": "医疗区",
     "purpose/Clinics + life support for the population.": "为船上的居民提供诊所 + 生命维持。",
     "label/Transit hub": "交通枢纽",

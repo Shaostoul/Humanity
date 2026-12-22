@@ -118,8 +118,8 @@ fn draw_engine(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                     ("secs", &since.elapsed().as_secs()),
                 ],
             ),
-            State::Crashed { why } => format!("{} {}", t("ai.state.crashed"), super::settings::ai::why_words(why)),
-            State::Halted { why } => format!("{} {}", t("ai.state.halted"), super::settings::ai::why_words(why)),
+            State::Crashed { why } => humanity_core::i18n::sentences(&[t("ai.state.crashed"), &super::settings::ai::why_words(why)]),
+            State::Halted { why } => humanity_core::i18n::sentences(&[t("ai.state.halted"), &super::settings::ai::why_words(why)]),
             State::Refused { error } => {
                 let fill = error.fill();
                 let vars: Vec<(&str, &dyn std::fmt::Display)> = fill.iter().map(|(k, v)| (*k, v as &dyn std::fmt::Display)).collect();
@@ -179,7 +179,7 @@ fn draw_engine(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
             row(ui, theme, t("dev.ai.timing"), tf("dev.ai.timing_value", &[("prefill", &prefill), ("generate", &generate), ("rate", &format!("{rate:.1}"))]));
         }
         if let Some((code, detail)) = &c.last_error {
-            row(ui, theme, t("dev.ai.last_error"), format!("{} ({detail})", humanity_core::i18n::t_dyn(code.words_key())));
+            row(ui, theme, t("dev.ai.last_error"), humanity_core::i18n::aside(humanity_core::i18n::t_dyn(code.words_key()), detail));
         }
         // The installed model (rung 2): checked, loaded with its hash, threads and cap.
         if !fake {

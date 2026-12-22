@@ -138,7 +138,7 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, page:
         }
         if !opened.sound.started() {
             // Before Play here: the pane says what it is and how long a fetch it is.
-            ui.label(RichText::new(format!("{name}, {}", api::size_words(item.size_bytes))).size(theme.font_size_small).color(theme.text_secondary()));
+            ui.label(RichText::new(humanity_core::i18n::clauses(&[&name, &api::size_words(item.size_bytes)])).size(theme.font_size_small).color(theme.text_secondary()));
         }
         pressed.play_sound = opened.sound.draw(ui, theme, egui::vec2(area.x, ui.available_height().min(wave_h)));
         return;
@@ -172,7 +172,7 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, page:
                 widgets::file_caution::show(ui, theme, &caution);
             }
         }
-        ui.label(RichText::new(format!("{name}, {}", api::size_words(own.size_bytes))).size(theme.font_size_small).color(theme.text_secondary()));
+        ui.label(RichText::new(humanity_core::i18n::clauses(&[&name, &api::size_words(own.size_bytes)])).size(theme.font_size_small).color(theme.text_secondary()));
         ui.label(RichText::new(kind_words(&item)).size(theme.font_size_heading).color(theme.text_primary()).strong());
         ui.add_space(theme.spacing_sm);
         ui.with_layout(egui::Layout::top_down(egui::Align::Center), |ui| {

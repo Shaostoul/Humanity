@@ -23,12 +23,37 @@
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::sync::atomic::{AtomicU64, Ordering};
 
-use humanity_core::i18n::{t, tf};
+use humanity_core::i18n::{has, t, t_dyn, tf};
 
 /// The lists of things (`data/things/categories.csv`): the file both apps read first.
 pub const CATEGORIES_FILE: &str = "things/categories.csv";
 /// The columns each list shows (`data/things/columns.csv`).
 pub const COLUMNS_FILE: &str = "things/columns.csv";
+
+/// A value a list's file writes as an id ("root_fill", "wetland"), as words: `things.value.<column>.<id>`
+/// in data/i18n/en.json, else the kind's own (`kinds.<id>`) or a skill's name, else the id with spaces
+/// ("Gallus domesticus"). A cell that is no id (a formula, a standard's name, a sentence, which a language's own
+/// file translates) is shown as the file writes it. The website's twin: library-things.js valueWord.
+pub fn value_word(field: &str, value: &str) -> String {
+    let id_shaped = value.starts_with(|c: char| c.is_ascii_lowercase()) && value.chars().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || "_-".contains(c));
+    if !id_shaped {
+        return value.to_string();
+    }
+    let id = value.replace('-', "_");
+    let (kind, skill) = (format!("kinds.{id}"), format!("skills.{id}.name"));
+    let shared = if field.starts_with("skill") { [skill, kind] } else { [kind, skill] };
+    for key in std::iter::once(format!("things.value.{field}.{id}")).chain(shared) {
+        if has(&key) {
+            return t_dyn(&key).to_string();
+        }
+    }
+    if !value.contains('_') {
+        return value.to_string();
+    }
+    let words = value.replace('_', " ");
+    let mut chars = words.chars();
+    chars.next().map(|c| c.to_uppercase().collect::<String>() + chars.as_str()).unwrap_or_default()
+}
 
 /// A data CSV read as text: its header and its rows, each cell trimmed. The rules are
 /// `humanity_core::data_parse::parse_csv`'s, so the catalog reads a file exactly as the game does:
@@ -223,7 +248,7 @@ pub struct Thing {
     pub sub: String,
     /// Made up for the game (magic, alien life, monsters): marked wherever it shows.
     pub made_up: bool,
-    /// What a search looks in: name, id, kinds and sentence, lower case.
+    /// What a search looks in: name, id, kinds (as ids and as words) and sentence, lower case.
     hay: String,
     /// The name as it sorts (lower case, a leading The, A or An set aside, as the Library's rail).
     sort_name: String,
@@ -477,11 +502,13 @@ impl Things {
                     }
                 }
             }
+            let (group, sub) = (self.categories[ci].group.clone(), self.categories[ci].sub.clone());
             for t in self.categories[ci].things.iter_mut() {
                 if t.name.is_empty() {
                     t.name = t.key.clone();
                 }
-                t.hay = format!("{} {} {} {} {}", t.name, t.key, t.group, t.sub, t.text).to_lowercase();
+                let kinds = [value_word(&group, &t.group), value_word(&sub, &t.sub)].join(" ");
+                t.hay = format!("{} {} {} {} {kinds} {}", t.name, t.key, t.group, t.sub, t.text).to_lowercase();
                 t.sort_name = super::title_sort_key(&t.name);
             }
         }

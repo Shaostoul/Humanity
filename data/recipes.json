@@ -12140,7 +12140,7 @@
         }
       ],
       "craft_time_sec": 22,
-      "station": "Dock Printer",
+      "station": "Dock printer",
       "skill": "",
       "skill_level": 5,
       "description": "Assemble a battery-powered four-seat sedan",
@@ -12258,7 +12258,7 @@
         }
       ],
       "craft_time_sec": 42,
-      "station": "Dock Printer",
+      "station": "Dock printer",
       "skill": "",
       "skill_level": 5,
       "description": "Assemble a battery-powered cargo hauler",
@@ -12467,7 +12467,7 @@
         }
       ],
       "craft_time_sec": 960,
-      "station": "Dock Printer",
+      "station": "Dock printer",
       "skill": "",
       "skill_level": 5,
       "description": "Construct a diesel-electric rail engine",
@@ -12616,7 +12616,7 @@
         }
       ],
       "craft_time_sec": 2,
-      "station": "Dock Printer",
+      "station": "Dock printer",
       "skill": "",
       "skill_level": 4,
       "description": "Assemble a two-wheel combustion cycle",
@@ -12714,7 +12714,7 @@
         }
       ],
       "craft_time_sec": 7,
-      "station": "Dock Printer",
+      "station": "Dock printer",
       "skill": "",
       "skill_level": 5,
       "description": "Construct an air-cushion surface vehicle",
@@ -12832,7 +12832,7 @@
         }
       ],
       "craft_time_sec": 6,
-      "station": "Dock Printer",
+      "station": "Dock printer",
       "skill": "",
       "skill_level": 5,
       "description": "Assemble an all-terrain exploration vehicle",
@@ -12970,7 +12970,7 @@
         }
       ],
       "craft_time_sec": 36,
-      "station": "Dock Printer",
+      "station": "Dock printer",
       "skill": "",
       "skill_level": 5,
       "description": "Assemble a bipedal exosuit for rough terrain",
@@ -13113,7 +13113,7 @@
         }
       ],
       "craft_time_sec": 96,
-      "station": "Dock Printer",
+      "station": "Dock printer",
       "skill": "",
       "skill_level": 5,
       "description": "Construct an armored combat walker",
@@ -13246,7 +13246,7 @@
         }
       ],
       "craft_time_sec": 72,
-      "station": "Dock Printer",
+      "station": "Dock printer",
       "skill": "",
       "skill_level": 5,
       "description": "Assemble an industrial lifter with crane arms",
@@ -13384,7 +13384,7 @@
         }
       ],
       "craft_time_sec": 84,
-      "station": "Dock Printer",
+      "station": "Dock printer",
       "skill": "",
       "skill_level": 5,
       "description": "Construct a drill-equipped tunnel borer",
@@ -13517,7 +13517,7 @@
         }
       ],
       "craft_time_sec": 24,
-      "station": "Dock Printer",
+      "station": "Dock printer",
       "skill": "",
       "skill_level": 5,
       "description": "Assemble a fast recon walker with sensors",
@@ -13670,7 +13670,7 @@
         }
       ],
       "craft_time_sec": 60,
-      "station": "Dock Printer",
+      "station": "Dock printer",
       "skill": "",
       "skill_level": 5,
       "description": "Assemble a light combat vessel with dual thrusters",
@@ -13833,7 +13833,7 @@
         }
       ],
       "craft_time_sec": 600,
-      "station": "Dock Printer",
+      "station": "Dock printer",
       "skill": "",
       "skill_level": 5,
       "description": "Construct a large modular cargo hauler",
@@ -14001,7 +14001,7 @@
         }
       ],
       "craft_time_sec": 96,
-      "station": "Dock Printer",
+      "station": "Dock printer",
       "skill": "",
       "skill_level": 5,
       "description": "Assemble a personnel transport shuttle",
@@ -14169,7 +14169,7 @@
         }
       ],
       "craft_time_sec": 180,
-      "station": "Dock Printer",
+      "station": "Dock printer",
       "skill": "",
       "skill_level": 5,
       "description": "Construct a fast multi-role warship",
@@ -14337,7 +14337,7 @@
         }
       ],
       "craft_time_sec": 300,
-      "station": "Dock Printer",
+      "station": "Dock printer",
       "skill": "",
       "skill_level": 5,
       "description": "Assemble an asteroid ore extraction ship",
@@ -14505,7 +14505,7 @@
         }
       ],
       "craft_time_sec": 144,
-      "station": "Dock Printer",
+      "station": "Dock printer",
       "skill": "",
       "skill_level": 5,
       "description": "Construct a long-range survey vessel with sensors",
@@ -14668,7 +14668,7 @@
         }
       ],
       "craft_time_sec": 240,
-      "station": "Dock Printer",
+      "station": "Dock printer",
       "skill": "",
       "skill_level": 5,
       "description": "Fabricate a habitable orbital station segment",
@@ -14826,7 +14826,7 @@
         }
       ],
       "craft_time_sec": 24,
-      "station": "Dock Printer",
+      "station": "Dock printer",
       "skill": "",
       "skill_level": 5,
       "description": "Assemble a single-seat orbital vehicle",
@@ -14909,7 +14909,7 @@
         }
       ],
       "craft_time_sec": 4,
-      "station": "Dock Printer",
+      "station": "Dock printer",
       "skill": "",
       "skill_level": 4,
       "description": "Build a small uncrewed craft that brings home tonnes of rock",
@@ -16891,7 +16891,7 @@
         }
       ],
       "craft_time_sec": 24,
-      "station": "Dock Printer",
+      "station": "Dock printer",
       "skill": "",
       "skill_level": 2,
       "description": "Assemble a complete pickup truck",
@@ -17026,7 +17026,7 @@
         }
       ],
       "craft_time_sec": 18,
-      "station": "Dock Printer",
+      "station": "Dock printer",
       "skill": "",
       "skill_level": 3,
       "description": "Assemble a complete 1975 Chevy Nova",
@@ -17182,7 +17182,7 @@
       "inputs": [
         {
           "id": "rock_stony_g",
-          "label": "Rock Stony",
+          "label": "Stony Rock",
           "qty": 5000
         }
       ],
@@ -17199,7 +17199,7 @@
         },
         {
           "id": "water_purified_0",
-          "label": "Water Purified",
+          "label": "Purified Water",
           "qty": 0.0357
         },
         {
@@ -17283,7 +17283,7 @@
       "inputs": [
         {
           "id": "rock_carbon_g",
-          "label": "Rock Carbon",
+          "label": "Carbon-Rich Rock",
           "qty": 5000
         }
       ],
@@ -17300,7 +17300,7 @@
         },
         {
           "id": "water_purified_0",
-          "label": "Water Purified",
+          "label": "Purified Water",
           "qty": 0.514
         },
         {
@@ -17384,7 +17384,7 @@
       "inputs": [
         {
           "id": "rock_metal_g",
-          "label": "Rock Metal",
+          "label": "Metallic Rock",
           "qty": 5000
         }
       ],

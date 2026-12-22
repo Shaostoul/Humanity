@@ -216,7 +216,7 @@ fn first_run_shows_the_backup_card_with_the_words_covered() {
     let mut frame = |events: Vec<egui::Event>| pass(&ctx, true, events, |ctx: &egui::Context| crate::gui::pages::title::draw(ctx, &theme, &mut state));
     frame(vec![]);
     let out = frame(vec![]);
-    assert!(texts(&out).iter().any(|t| t == crate::gui::pages::title::FIRST_RUN_DONE), "the first-run backup card is up");
+    assert!(texts(&out).iter().any(|w| w == humanity_core::i18n::t(crate::gui::pages::title::FIRST_RUN_DONE)), "the first-run backup card is up");
     assert_eq!(words_on_screen(&out, &phrase), 0, "nothing of the phrase on the first-run screen");
     let [press, release] = click(at(&out, show_words()));
     frame(press);

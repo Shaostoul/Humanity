@@ -259,7 +259,7 @@ fn draw_installed_summary(ui: &mut egui::Ui, theme: &Theme, cat: &AiCatalog, hav
 fn draw_engine_trouble(ui: &mut egui::Ui, theme: &Theme) {
     let mut c = shared::client();
     let words = match c.state() {
-        State::Halted { why } => format!("{} {}", t("ai.state.halted"), why_words(why)),
+        State::Halted { why } => humanity_core::i18n::sentences(&[t("ai.state.halted"), &why_words(why)]),
         State::Refused { error } => {
             let fill = error.fill();
             let vars: Vec<(&str, &dyn std::fmt::Display)> = fill.iter().map(|(k, v)| (*k, v as &dyn std::fmt::Display)).collect();

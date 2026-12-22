@@ -354,7 +354,7 @@ impl Illnesses {
             again.as_str()
         };
         if after_s < 45.0 * 60.0 {
-            return format!("{line} {}", words::t("illness.within_the_hour"));
+            return words::sentences(&[line, words::t("illness.within_the_hour")]);
         }
         let left = duration_words(after_s as f32);
         let passes = if after_s > before_s {
@@ -362,7 +362,7 @@ impl Illnesses {
         } else {
             words::tf("illness.still_passes_in", &[("time", &left)])
         };
-        format!("{line} {passes}")
+        words::sentences(&[line, &passes])
     }
 
     /// The share of a drink's water a body keeps: all of it while well, and while an illness
@@ -378,7 +378,7 @@ impl Illnesses {
     /// What the player is told when they fall ill: the data's onset line, how long it lasts
     /// (`course_s` game seconds, in `mode`) and what helps.
     pub fn onset_notice(illness: &Illness, course_s: f32, mode: Mode) -> String {
-        format!("{} {} {}", illness.onset_words(), illness.course_words(mode, course_s), illness.helps_words())
+        words::sentences(&[&illness.onset_words(), &illness.course_words(mode, course_s), &illness.helps_words()])
     }
 
     /// What helps with each illness on a body, named, for a medicine that cannot help:

@@ -11,7 +11,7 @@
  * at something rings it without blocking it.
  *
  * Opt-in, as it has been since that bug: the help button (?) and the footer's
- * "Take Tour" start it (window.startOnboardingTour). RESUMABLE: where the person
+ * "Take the tour" start it (window.startOnboardingTour). RESUMABLE: where the person
  * is lives in localStorage (hos_first_minutes), so "Take me there" can open
  * another page and the card carries on there; "Hide for now" puts it away until
  * the next start, which resumes rather than restarts; "Skip the tour" ends it.
@@ -224,5 +224,5 @@
   // The old tour fired 2 s after load for every first-time visitor, on every page,
   // and its overlay was a full-viewport click catcher, so it stole the first tap
   // anywhere on the page. The tour is reached deliberately: window.startOnboardingTour(),
-  // the help panel, and the footer's "Take Tour". The card never covers the page.
+  // the help panel, and the footer's "Take the tour". The card never covers the page.
 })();

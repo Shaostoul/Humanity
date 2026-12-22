@@ -1,0 +1,22 @@
+{
+  "words": {
+    "scenes/0/name": "主场景",
+    "scenes/1/name": "即将开始",
+    "scenes/2/name": "马上回来",
+    "scenes/3/name": "中场休息",
+    "scenes/4/name": "即将结束",
+    "scenes/5/name": "屏幕共享",
+    "scenes/6/name": "仅摄像头",
+    "scenes/7/name": "仅聊天"
+  },
+  "made_from": {
+    "scenes/0/name": "707979",
+    "scenes/1/name": "246b2f",
+    "scenes/2/name": "9c5f68",
+    "scenes/3/name": "ba9382",
+    "scenes/4/name": "28d0ed",
+    "scenes/5/name": "6c2786",
+    "scenes/6/name": "620723",
+    "scenes/7/name": "60cd4c"
+  }
+}

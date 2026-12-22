@@ -172,10 +172,8 @@ pub(crate) fn demo_state() -> GuiState {
     // inventory/mod.rs). The website's example Avatar page reads the same kit through
     // scripts/gen-game-example.js, so the two show one backpack. Its twenty-odd stacks still fill
     // the pack's multi-column leaf layout, which the snapshot exists to exercise.
-    let registry = humanity_systems::inventory::ItemRegistry::from_csv(
-        &std::fs::read(data.join("items.csv")).expect("data/items.csv"),
-    )
-    .expect("data/items.csv parses");
+    let registry = humanity_core::embedded_data::load_data_or_embedded(data, "items.csv", humanity_systems::inventory::ItemRegistry::from_csv)
+        .expect("data/items.csv parses");
     let kit = humanity_ship::starts::Starts::load(data).default_start().kit.clone();
     let mut backpack = humanity_systems::inventory::Inventory::new(36);
     for (id, qty) in &kit {
@@ -253,7 +251,7 @@ pub(crate) fn demo_state() -> GuiState {
     s.player.quests = vec![snapshot_quest(&shipped_quests(), "gs_first_steps", 1)];
 
     // ── Chat ──
-    s.chat.ws_status = "Connected".into();
+    s.chat.ws_status = humanity_core::i18n::t("chat.connected").into();
     s.chat.chat_active_channel = "global".into();
     let mk_channel = |id: &str, name: &str, voice: bool, ro: bool| ChatChannel {
         id: id.into(),
@@ -1495,7 +1493,7 @@ fn protected_fixture(state: &mut GuiState, on: bool) {
     use crate::net::dm_store::SentPass;
     use crate::net::reach::{ContactRequest, ReachSettings};
     state.profile.profile_public_key = "me".to_string();
-    let preset = crate::net::protected::parse_presets(humanity_core::embedded_data::SAFETY_PRESETS_JSON.as_bytes()).expect("the built-in presets");
+    let preset = crate::net::protected::load_preset(std::path::Path::new("data")).expect("the shipped presets");
     if on {
         let quick = crate::net::protected::PinVerifier::with_salt("1234", &[1u8; 16], 1_000);
         state.chat.protected.setup = crate::net::protected::ProtectedSetup::applied(&preset, quick, "me", vec!["ann".into(), "ben".into()]);
@@ -2164,17 +2162,9 @@ fn snapshot_chat_media_card() {
     });
 }
 
-/// Reasons for the report snapshots, built here (the real list is data/safety/report_reasons.json,
-/// written by the relay half of step D): enough to show the list and one help text.
+/// The shipped reasons (data/safety/report_reasons.json), for the report snapshots.
 fn snapshot_report_reasons() -> Vec<crate::net::report::ReportReason> {
-    crate::net::report::parse_reasons(
-        br#"[{"id":"spam","label":"Spam","help":"Unwanted ads or the same message again and again."},
-             {"id":"harassment","label":"Harassment","help":"Someone keeps contacting you after you asked them to stop, or tries to frighten or shame you."},
-             {"id":"threats","label":"Threats","help":"A threat of harm to you or anyone else."},
-             {"id":"child_danger","label":"A child may be in danger","help":"If anyone is in danger right now, contact your local emergency number. This server's admins are volunteers, not police."},
-             {"id":"other","label":"Something else","help":"Say what is happening in the note."}]"#,
-    )
-    .expect("the snapshot reasons")
+    crate::net::report::load_reasons(std::path::Path::new("data")).expect("the shipped reasons")
 }
 
 // The Report dialog for a DM report (step D of docs/design/blocking-and-safe-mode.md 10e,
@@ -2230,7 +2220,7 @@ fn snapshot_report_reasons() -> Vec<crate::net::report::ReportReason> {
             state.profile.profile_public_key = "me".to_string();
             state.chat.reports.reasons = snapshot_report_reasons();
             state.chat.reports.outside_help = Some(
-                crate::net::outside_help::parse(humanity_core::embedded_data::OUTSIDE_HELP_JSON.as_bytes()).expect("the shipped outside help"),
+                crate::net::outside_help::load(std::path::Path::new("data")).expect("the shipped outside help"),
             );
             state.chat.reports.dialog = Some(ReportDialog {
                 target: "dana".into(),
@@ -3184,7 +3174,7 @@ fn apps_fill(ctx: &egui::Context, state: &mut GuiState, fx: &AppsSnapshot, view:
     }
     state.tools.apps.games.sources = apps::games::Where::These(fx.games.sources());
     state.tools.apps.programs.sources = apps::programs::Where::These(fx.programs.sources.clone());
-    state.tools.external_catalog = apps::programs_tests::shipped_catalog();
+    state.tools.external_catalog = crate::gui::load_external_catalog(std::path::Path::new("data"));
     state.tools.apps.own_tools = apps::own_tools::shipped();
     state.prefs.settings.apps_added = fx.added.clone();
     state.prefs.settings.apps_view = view;
@@ -5187,7 +5177,7 @@ fn snapshot_chat_warning() {
         if state.chat.chat_active_channel != "dm:dana0" {
             state.profile.profile_public_key = "me".into();
             state.chat.warnings.list = Some(
-                crate::net::warnings::parse_warnings(humanity_core::embedded_data::WARNINGS_JSON.as_bytes()).expect("the shipped warnings"),
+                crate::net::warnings::load_warnings(std::path::Path::new("data")).expect("the shipped warnings"),
             );
             let dm = |text: &str, ts: u64, at: &str| ChatMessage {
                 sender_name: "Dana".into(),
@@ -7397,7 +7387,8 @@ fn snapshot_quests() {
 
 /// The shipped quests (data/quests), for the Avatar page's Quests section's snapshots.
 fn shipped_quests() -> humanity_systems::quests::QuestRegistry {
-    humanity_systems::quests::QuestRegistry::from_ron_dir(std::path::Path::new("data/quests"))
+    in_asked_language("quests"); // Before they are read: their words are laid over as they load.
+    humanity_systems::quests::QuestRegistry::load(std::path::Path::new("data"))
 }
 
 /// The words a snapshot reads without the game's registries: the front door opens on the

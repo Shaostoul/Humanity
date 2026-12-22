@@ -97,7 +97,7 @@ pub fn draw_vendor_modal(ctx: &egui::Context, theme: &Theme, state: &mut GuiStat
                             let m = state.world_dev.quality_levels.price_multiplier(grade);
                             let price = humanity_systems::economy::parts::graded_pay(g.sell_price, g.making, m).unwrap_or(0);
                             let name = match state.world_dev.quality_levels.name(grade) {
-                                Some(grade) => format!("{} ({grade})", it.name),
+                                Some(grade) => humanity_core::i18n::aside(&it.name, grade),
                                 None => it.name.clone(),
                             };
                             (it.item_id.clone(), name, it.quantity, price, it.quality)

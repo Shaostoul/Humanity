@@ -182,7 +182,7 @@ fn result_card(ui: &mut egui::Ui, theme: &Theme, state: &GuiState, hit: &Hit) ->
         });
         widgets::marked_text::marked_text(ui, theme, &hit.snippet.text, &hit.snippet.marks, theme.font_size_body, theme.text_secondary());
     }).hint("chat_find.result_hint");
-    let words = format!("{place}, {from}, {when}: {}", hit.snippet.text);
+    let words = humanity_core::i18n::tf("common.label_value", &[("label", &humanity_core::i18n::clauses(&[&place, &from, &when])), ("value", &hit.snippet.text)]);
     resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, &words));
     resp.clicked()
 }

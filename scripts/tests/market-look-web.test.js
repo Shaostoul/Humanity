@@ -154,7 +154,7 @@ test("a row opens in its list's place, the keyboard on its title, and Back retur
   assert.deepEqual(d.place, [0, true], 'in its place');
   assert.equal(d.held, 'Cordless drill', 'the keyboard on its title');
   assert.deepEqual(d.cards, ['Details', 'Provider']);
-  assert.match(d.says, /used good[\s\S]*Riverside Tool Library[\s\S]*https:\/\/riverside\.example/);
+  assert.match(d.says, /used, good[\s\S]*Riverside Tool Library[\s\S]*https:\/\/riverside\.example/);
   assert.equal(d.links, 0, "a stranger's address is copied, not linked, as in the app");
   assert.deepEqual(d.back, [true, 0, 'p1/drill'], 'Back, and the keyboard on the row it opened');
   assert.deepEqual(d.shop, ['Storefront: Riverside Tool Library All providers', 2], 'a shop shows what it offers');

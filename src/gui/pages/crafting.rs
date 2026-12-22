@@ -221,7 +221,7 @@ fn machine_line(ui: &mut egui::Ui, theme: &Theme, state: &GuiState, m: &humanity
     if !m.doing.is_empty() {
         words = format!("{words}{}{}", t("common.list_separator"), m.doing);
     }
-    ui.add(egui::Label::new(RichText::new(format!("{}: {words}", machine_name(state, &m.machine))).size(theme.font_size_small).color(theme.text_secondary())).wrap());
+    ui.add(egui::Label::new(RichText::new(humanity_core::i18n::labelled(machine_name(state, &m.machine), words)).size(theme.font_size_small).color(theme.text_secondary())).wrap());
 }
 
 /// Making a recipe on the home's own machine: which machine, what it is doing, how many are on its

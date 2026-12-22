@@ -104,7 +104,7 @@ pub(super) fn phone_tools(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState
             state.chat.chat_search_open = true;
         }
         let pins = state.chat.chat_pins.get(&state.chat.chat_active_channel).map(|p| p.len()).unwrap_or(0);
-        let pins_words = if pins > 0 { format!("{} ({pins})", t("chat.phone.pins")) } else { t("chat.phone.pins").to_string() };
+        let pins_words = if pins > 0 { humanity_core::i18n::aside(t("chat.phone.pins"), pins) } else { t("chat.phone.pins").to_string() };
         if ui.button(pins_words).hint("chat.phone.pins_hint").clicked() {
             state.chat.chat_pins_open = true;
         }

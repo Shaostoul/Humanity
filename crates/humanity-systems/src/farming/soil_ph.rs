@@ -562,7 +562,7 @@ impl PhRuntime {
             if acid {
                 said.push(words::t("garden.ph.nitrogen_acidifies").to_string());
             }
-            super::push_notice(data, said.join(" "));
+            super::push_notice(data, words::sentences_of(&said));
             self.told.insert(area.clone());
         }
     }
@@ -739,7 +739,7 @@ pub(super) fn handle_request(
         });
     }
     log::info!("[Farming] {} on {area}: {:.1} g over {} units", am.id, total_g, plan.len());
-    super::push_reply(data, said.join(" "));
+    super::push_reply(data, words::sentences_of(&said));
 }
 
 /// Add the potash an amendment carries (`k2o_per_g` grams of K2O per gram,

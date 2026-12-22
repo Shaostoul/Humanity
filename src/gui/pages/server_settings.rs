@@ -1020,7 +1020,7 @@ fn draw_admin_map(ui: &mut egui::Ui, theme: &Theme) {
         if acts.is_empty() {
             continue;
         }
-        let header = format!("{} ({})", surface_label(surface), acts.len());
+        let header = humanity_core::i18n::aside(surface_label(surface), acts.len());
         egui::CollapsingHeader::new(
             egui::RichText::new(header).size(theme.font_size_body).color(theme.text_primary()),
         )

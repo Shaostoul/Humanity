@@ -60,13 +60,12 @@ pub fn keep_line(
         (Some(lo), Some(hi)) => tf("quests.keep_between", &[("low", &num(*lo)), ("high", &num(*hi)), ("unit", &unit)]),
         (None, None) => String::new(),
     };
-    let mut line = format!("{now} {band}").trim().to_string();
+    let mut line = humanity_core::i18n::sentences(&[&now, &band]);
     if *hours > 0.0 {
         let held = progress
             .get(&humanity_systems::quests::keep_since_key(step))
             .map_or(0.0, |since| ((body.now_s - f64::from(*since)).max(0.0) / 3600.0) as f32);
-        line.push(' ');
-        line.push_str(&tf("quests.keep_held", &[("held", &format!("{:.0}", held.floor().min(*hours))), ("hours", &num(*hours))]));
+        humanity_core::i18n::add_sentence(&mut line, &tf("quests.keep_held", &[("held", &format!("{:.0}", held.floor().min(*hours))), ("hours", &num(*hours))]));
     }
     Some(line)
 }

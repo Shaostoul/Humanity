@@ -29,7 +29,7 @@
     "action/Talk in a call (push to talk; Settings > Audio)": "通话时说话（按键说话；设置 > 音频）",
     "keys/{push_to_talk} (hold)": "{push_to_talk}（按住）",
     "action/Menu / back": "菜单 / 返回",
-    "action/Peek through walls (hold)": "透视墙后面（按住）",
+    "action/Reveal labels (hold)": "透视标签（按住）",
     "keys/{reveal_peek} (hold)": "{reveal_peek}（按住）",
     "action/Free the cursor (hold)": "释放鼠标（按住）",
     "keys/{free_cursor} (hold)": "{free_cursor}（按住）",

@@ -440,7 +440,7 @@ fn draw_failed(ui: &mut egui::Ui, theme: &crate::gui::theme::Theme, gs: &mut Gui
             humanity_core::i18n::tf("chat.room_read_busy", &[("seconds", &left.as_secs_f32().ceil())])
         }
         None if reading => humanity_core::i18n::t("chat.rows.commons_loading").to_string(),
-        None => format!("{} {}", humanity_core::i18n::t("chat.room_read_failed"), f.why).trim_end().to_string(),
+        None => humanity_core::i18n::sentences(&[humanity_core::i18n::t("chat.room_read_failed"), &f.why]),
     };
     ui.add_space(6.0);
     let again = ui.vertical_centered(|ui| {

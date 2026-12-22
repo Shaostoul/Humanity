@@ -20,6 +20,7 @@
 
 use egui::{Frame, Label, RichText};
 use crate::gui::theme::Theme;
+use crate::gui::widgets::hint::Hint;
 
 /// One heading found in a document: its level (1, 2 or 3), its visible text,
 /// its slug, and the source line it sits on.
@@ -621,7 +622,8 @@ fn render_markdown_impl(
 
 /// One prose line as clickable words, wrapping like normal text. Dictionary
 /// hits are underlined accent; misses stay body-colored but still click
-/// (the popup then says the word isn't defined yet - honest, not silent).
+/// (the popup then says the word isn't defined yet - honest, not silent). In Chinese only the
+/// dictionary's terms click: nothing marks where any other word begins.
 fn defining_words(
     ui: &mut egui::Ui,
     theme: &Theme,
@@ -630,6 +632,27 @@ fn defining_words(
     clicked: &mut Option<&mut Option<String>>,
 ) {
     let gl = crate::gui::glossary::glossary();
+    // Chinese has no spaces to cut at, so its text is cut at the dictionary's own terms instead:
+    // they are underlined and click, and the text between them is one plain piece.
+    if text.contains(humanity_core::text::unspaced) {
+        ui.horizontal_wrapped(|ui| {
+            ui.spacing_mut().item_spacing.x = 0.0;
+            for (piece, known) in gl.cut(text) {
+                if !known {
+                    ui.label(RichText::new(piece).size(size).color(theme.text_secondary()));
+                    continue;
+                }
+                let rt = RichText::new(piece).size(size).color(theme.accent()).underline();
+                let resp = ui.add(egui::Label::new(rt).sense(egui::Sense::click())).hint("library.word_hint");
+                if resp.on_hover_cursor(egui::CursorIcon::PointingHand).clicked() {
+                    if let Some(slot) = clicked.as_deref_mut() {
+                        *slot = Some(piece.to_string());
+                    }
+                }
+            }
+        });
+        return;
+    }
     ui.horizontal_wrapped(|ui| {
         ui.spacing_mut().item_spacing.x = 4.0;
         for word in text.split_whitespace() {
@@ -639,7 +662,7 @@ fn defining_words(
             } else {
                 RichText::new(word).size(size).color(theme.text_secondary())
             };
-            let resp = ui.add(egui::Label::new(rt).sense(egui::Sense::click()));
+            let resp = ui.add(egui::Label::new(rt).sense(egui::Sense::click())).hint("library.word_hint");
             if resp.on_hover_cursor(egui::CursorIcon::PointingHand).clicked() {
                 if let Some(slot) = clicked.as_deref_mut() {
                     *slot = Some(word.to_string());

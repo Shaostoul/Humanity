@@ -84,7 +84,7 @@
   <script src="/shared/icons.js?v=8"></script>
   <script src="/shared/events.js?v=1"></script>
   <script src="/shared/hold-confirm.js?v=2"></script>
-  <script src="/shared/shell.js?v=2026122221" data-active="chat"></script>
+  <script src="/shared/shell.js?v=2026122230" data-active="chat"></script>
   <!-- Which server this page is on, held under the nav (media-round-5-plan.md 3.11). Needs nothing
        from the chat scripts; asks Chat's protectedHidesRooms only when Switch opens, long after load. -->
   <script src="/shared/server-strip.js?v=2026122220"></script>
@@ -707,7 +707,7 @@
   <!-- admin-erase.js: an admin erases another person's data (10i, 2026-10-10): who is offered
        it, the name check, the frame, the receipt and the erased person's words, shared with Node
        tests. Before app.js (account_erased) and chat-ui.js (the member menu and its confirm). -->
-  <script src="/shared/admin-erase.js?v=2026122201"></script>
+  <script src="/shared/admin-erase.js?v=2026122230"></script>
   <!-- roles.js: who counts as an admin or a moderator (BUG-332's sweep, 2026-11-20); the owner
        is an admin everywhere. Every chat script's role gate asks it: before app.js. -->
   <script src="/shared/roles.js?v=1"></script>
@@ -845,7 +845,7 @@
        and the browser recording's rewrap, then the Voice button, the recording bar and the player
        row. Before app.js, chat-messages.js, chat-dms.js and chat-privacy.js, which call them. -->
   <script src="/shared/ogg-opus.js?v=1"></script>
-  <script src="/chat/chat-voice-notes.js?v=2"></script>
+  <script src="/chat/chat-voice-notes.js?v=3"></script>
   <script src="/shared/chat-commands.js?v=1"></script>
   <script src="/chat/app.js?v=2026122201"></script>
   <!-- Who I am here, and what a typed command does (2026-12-21), sharing app.js's name and socket. -->
@@ -876,7 +876,7 @@
   <!-- widgets.js (2026-12-20): the shared sliders' filled part (the sound levels' sliders). -->
   <script src="/shared/widgets.js?v=1"></script>
   <script src="/shared/sound-levels.js?v=2"></script>
-  <script src="/chat/chat-notify.js?v=2026121901"></script>
+  <script src="/chat/chat-notify.js?v=2026122230"></script>
   <!-- The Calendar's reminders (organisations rung 3f, 2026-12-14): this tab rings them, one Chat tab
        at a time (chat-reminders.js). My events' sealed record (calendar-event.js, calendar-remind.js,
        calendar-mine.js); the identity's keys as the Calendar page reads them (pq-relay-auth.js) and the
@@ -910,7 +910,7 @@
   <script src="/chat/chat-game-admin.js?v=6"></script>
   <!-- Reports (step D, 2026-10-09): the Report dialog and the Reports view for admins
        and moderators. After chat-privacy.js (Block, which the dialog can run). -->
-  <script src="/chat/chat-reports.js?v=2026122206"></script>
+  <script src="/chat/chat-reports.js?v=2026122230"></script>
   <!-- Hide and keep (2026-11-20, docs/design/hide-and-keep.md rung 5): the signed decision on a
        report and Held copies for admins, built as DOM. After chat-reports.js, which it decorates. -->
   <script src="/chat/chat-held.js?v=20261127"></script>
@@ -938,7 +938,7 @@
   <!-- Where you live (ship homes increment 6): your own home on this server's ship, or the kinds of
        home it offers with how many are free and a Choose for each; every name and sentence is the
        server's own (command palette). Like chat-fleet.js, it builds its window when first opened. -->
-  <script src="/chat/chat-home.js?v=2"></script>
+  <script src="/chat/chat-home.js?v=3"></script>
   <!-- Onboarding wizard: first-time user guide (ELI5 identity + recovery phrase) -->
   <script src="/chat/chat-onboarding.js?v=2026122154"></script>
   <!-- qrcode-generator (public domain, ~18 KB), used by chat-p2p.js (the device link) and chat-people.js (My code) -->

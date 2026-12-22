@@ -704,6 +704,13 @@ The CDC does allow it on the way ("Actions you can take before going to the hosp
 charcoal or Fuller's earth") and also says to "Get medical care as quickly as possible" (number 62's page), so the row
 says it can help and never to delay the hospital for it.
 
+**65. Who must not be given charcoal** (paraquat; an eighth pass). Right, and a gap in number 64's own line. The
+toxicologists' position paper: "Unless a patient has an intact or protected airway, the administration of charcoal is
+contraindicated" (Clinical Toxicology 2005, PubMed 15822758). Poison Control goes further
+(https://www.poison.org/articles/activated-charcoal): "It is not recommended to use these products at home to treat a
+poisoning." The CDC's paraquat page allows it before the hospital. The row takes the careful reading of the three: only
+when a poison centre or a doctor says so, and only for someone fully awake who can swallow.
+
 **Open question:** the reader recalls guidance, the WHO's for South-East Asia among it, that does advise a pressure bandage
 for snakes whose venom mainly paralyses. It was not read; the cobra and mamba rows keep number 56's sources.
 

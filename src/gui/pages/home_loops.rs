@@ -27,6 +27,12 @@ use humanity_core::i18n::{t, tf, tn};
 use crate::gui::theme::Theme;
 use crate::gui::widgets::{self, cards, data_table, view_toggle};
 
+/// A home loop's words in the person's language. A home's file is read in English, because the
+/// build editor writes it back, so its words are said where they are drawn (2026-12-22).
+fn said(words: &str) -> String {
+    humanity_core::data_words::said(&["machines/home_cell.ron", "machines/home.ron", "machines/home_solo.ron"], words)
+}
+
 /// Where the ideal loop's list keeps its view (a snapshot sets it to show the table).
 pub const OUTLINE_VIEW_ID: &str = "homes_outline_view";
 
@@ -113,7 +119,7 @@ pub fn draw_home_loops(ui: &mut Ui, theme: &Theme, loops: &[humanity_ship::machi
         if l.weakest {
             pills.push((t("home.loop_weakest"), theme.warning()));
         }
-        title_row(ui, theme, &l.name, &pills);
+        title_row(ui, theme, &said(&l.name), &pills);
         ui.add_space(theme.spacing_xs);
         if let Some(g) = gauge_for(l, grown_kcal, power) {
             let colour = if g.have >= g.need || closes { theme.success() } else { theme.warning() };
@@ -121,8 +127,8 @@ pub fn draw_home_loops(ui: &mut Ui, theme: &Theme, loops: &[humanity_ship::machi
             ui.label(RichText::new(gauge_words(g)).size(theme.font_size_small).strong().color(theme.text_primary()));
             ui.add_space(theme.spacing_xs);
         }
-        labelled(ui, theme, t("home.loop_needs"), &l.demand, 2);
-        labelled(ui, theme, t("home.loop_has"), &l.supply, 2);
+        labelled(ui, theme, t("home.loop_needs"), &said(&l.demand), 2);
+        labelled(ui, theme, t("home.loop_has"), &said(&l.supply), 2);
         ui.add_space(theme.spacing_xs);
         cards::fold(ui, theme, ("homes_loop_how", i), t("home.how_worked_out"), "home.how_worked_out_hint")
     };
@@ -130,11 +136,11 @@ pub fn draw_home_loops(ui: &mut Ui, theme: &Theme, loops: &[humanity_ship::machi
     // loop's row at a width that reads.
     let words = |ui: &mut Ui, i: usize| {
         let l = &loops[i];
-        cards::detail_heading(ui, theme, &l.name, t("home.how_worked_out"));
+        cards::detail_heading(ui, theme, &said(&l.name), t("home.how_worked_out"));
         cards::Grid::new(("homes_loop_detail", i)).plain().min_width(380.0).max_columns(2).gap(theme.spacing_lg).show(ui, theme, 2, |ui, part| {
             if part == 0 {
-                widgets::detail_row(ui, theme, t("home.loop_needs"), &l.demand);
-                widgets::detail_row(ui, theme, t("home.loop_has"), &l.supply);
+                widgets::detail_row(ui, theme, t("home.loop_needs"), &said(&l.demand));
+                widgets::detail_row(ui, theme, t("home.loop_has"), &said(&l.supply));
                 if let Some(d) = l.food_demand_kcal.filter(|d| *d > 0.0) {
                     let grown = tf(
                         "home.loop_grown_value",
@@ -147,7 +153,7 @@ pub fn draw_home_loops(ui: &mut Ui, theme: &Theme, loops: &[humanity_ship::machi
                     widgets::detail_row(ui, theme, t("home.loop_running"), line);
                 }
             } else {
-                cards::prose(ui, theme, &l.note, theme.text_secondary());
+                cards::prose(ui, theme, &said(&l.note), theme.text_secondary());
             }
         });
     };

@@ -696,7 +696,7 @@ impl PickRow {
 /// (`ready`, which for a picked crop means a pick is ready); "bearing" and
 /// when the next pick comes for a ripe picked plant between picks (its
 /// growth stage is its last, "ripe", but nothing on it can be harvested
-/// yet); else its growth stage. The tile's form is two short lines ("bearing"
+/// yet); else its growth stage, in words. The tile's form is two short lines ("bearing"
 /// over "next 1.5d"); the card's is a phrase.
 pub fn stage_word(dead: bool, ready: bool, stage: &str, row: &PickRow, long: bool) -> String {
     let mut out = String::new();
@@ -747,24 +747,48 @@ pub fn write_stage_word(
             out.write_str(after)
         }
     } else {
-        out.write_str(stage)
+        // The stage's words by key (`things.value.growth_stages.<id>`, which the Library's catalog
+        // shows too), said mid-line as the words above are; a mod's own stage as its file writes it.
+        let mut key = OnStack::<96>::default();
+        let words = match write!(key, "things.value.growth_stages.{stage}") {
+            Ok(()) => words::known(key.as_str()),
+            Err(_) => None,
+        };
+        let mut said = words.unwrap_or(stage).chars();
+        match said.next() {
+            Some(first) => {
+                for c in first.to_lowercase() {
+                    out.write_char(c)?;
+                }
+                out.write_str(said.as_str())
+            }
+            None => Ok(()),
+        }
     }
 }
 
 /// A short number printed onto the stack, for [`write_stage_word`]: up to 32 bytes, else an error.
-#[derive(Default)]
-struct ShortNumber {
-    buf: [u8; 32],
+type ShortNumber = OnStack<32>;
+
+/// A short text written onto the stack: up to `N` bytes, else an error.
+struct OnStack<const N: usize> {
+    buf: [u8; N],
     len: usize,
 }
 
-impl ShortNumber {
+impl<const N: usize> Default for OnStack<N> {
+    fn default() -> Self {
+        Self { buf: [0; N], len: 0 }
+    }
+}
+
+impl<const N: usize> OnStack<N> {
     fn as_str(&self) -> &str {
         std::str::from_utf8(&self.buf[..self.len]).unwrap_or("")
     }
 }
 
-impl std::fmt::Write for ShortNumber {
+impl<const N: usize> std::fmt::Write for OnStack<N> {
     fn write_str(&mut self, s: &str) -> std::fmt::Result {
         let end = self.len + s.len();
         if end > self.buf.len() {

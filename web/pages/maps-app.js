@@ -143,7 +143,7 @@ if (window.HosSol) {
   HosSol.loadSol().then((s) => {
     SOL = s;
     for (const p of PLANETS) {
-      const b = s && s.bodies.get(p.name.toLowerCase());
+      const b = s && s.bodies.get(p.solId || p.name.toLowerCase());
       if (b && b.map_color) p.color = b.map_color;
     }
     fillBodies();
@@ -187,6 +187,7 @@ fetch('/data/solar-system.json')
         if (!m) continue;
         const moon = {
           name: m.name,
+          solId: mid === 'luna' ? 'moon' : mid, // sol.json's id: the name is in the reader's language
           type: 'maps.type_moon',
           get desc() { return mapT('maps.moon_of', { name: nameOf(local) }); },
           radiusKm: m.radius,
@@ -207,6 +208,7 @@ fetch('/data/solar-system.json')
       if (PLANETS.some(x => x.name.toLowerCase() === d.id)) continue;
       PLANETS.push({
         name: d.name,
+        solId: d.id,
         semiMajor: d.orbit.semiMajor,
         period: +(d.orbit.period / 365.25).toFixed(2),
         ecc: d.orbit.eccentricity,
@@ -1374,7 +1376,7 @@ function closeInfo() { if (state.selectedObject) showInfo(null); }
 /** Take the map to a body of sol.json: a planet up close, a moon by its planet, the Sun or an asteroid
  *  in the whole solar system. */
 function focusBody(b) {
-  const near = (id) => PLANETS.find((p) => p.name.toLowerCase() === id);
+  const near = (id) => PLANETS.find((p) => (p.solId || p.name.toLowerCase()) === id);
   const planet = near(b.id) || (b.type === 'moon' && near(b.parent));
   if (planet) { state.focusStar = STARS[0]; zoomToPlanet(planet); } else goToView('system');
 }

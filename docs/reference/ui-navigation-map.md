@@ -137,7 +137,7 @@ settings). Outside the rows: `/menu`, `/`, `/accord`,
 the file. See OPEN item 9.
 
 **Footer:** the licence (LICENSING.md), GitHub, the Forgejo mirror, Privacy (`/privacy`), the
-content policy (`/library#content-policy`) and Take Tour. Routes: every `web/pages/X.html` serves
+content policy (`/library#content-policy`) and Take the tour. Routes: every `web/pages/X.html` serves
 at `/X`.
 
 ## Naming rule (adopted 2026-08-16)

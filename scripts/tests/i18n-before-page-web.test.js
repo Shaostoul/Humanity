@@ -155,8 +155,9 @@ function englishKeys() {
 }
 
 /** The keys shell.js names in script, outside its generated block, that have no English of their
- *  own there: not in NAV_WORDS (gen-navigation.js BAR_KEYS) and not a markup attribute
- *  (data-i18n…="key") written beside its English. Each as "key (line n)". */
+ *  own there: not in NAV_WORDS (gen-navigation.js BAR_KEYS), not a markup attribute
+ *  (data-i18n…="key", or set in script) written beside its English, and not a phone menu link, whose
+ *  English stands before its key (mobileLink(path, 'English', key)). Each as "key (line n)". */
 function shellKeysWithoutEnglish(shell, keys) {
   const lines = shell.split('\n');
   const from = lines.findIndex((l) => l.includes('BEGIN GENERATED NAVIGATION'));
@@ -171,7 +172,7 @@ function shellKeysWithoutEnglish(shell, keys) {
   const out = [];
   lines.forEach((l, i) => {
     if (i >= from && i <= to) return;
-    for (const m of l.matchAll(/(data-i18n[\w-]*=)?(['"])([a-z_]+(?:\.[a-z0-9_]+)+)\2/g)) {
+    for (const m of l.matchAll(/(data-i18n[\w-]*(?:=|', )|mobileLink\('[^']*',\s*'[^']+', )?(['"])([a-z_]+(?:\.[a-z0-9_]+)+)\2/g)) {
       const key = m[3];
       if (!keys.has(key) || carried.has(key) || m[1]) continue;
       out.push(key + ' (line ' + (i + 1) + ')');
@@ -189,6 +190,11 @@ test('shell.js carries the English of every word it draws before i18n.js (BUG-58
   const shell = fs.readFileSync(path.join(WEB, 'shared', 'shell.js'), 'utf8');
   assert.deepStrictEqual(shellKeysWithoutEnglish(shell, englishKeys()), [],
     'add each to BAR_KEYS in scripts/gen-navigation.js, then run node scripts/gen-navigation.js');
+  // A phone menu link's English is the key's own.
+  const en = JSON.parse(fs.readFileSync(path.join(WEB, '..', 'data', 'i18n', 'en.json'), 'utf8'));
+  const links = [...shell.matchAll(/mobileLink\('[^']*',\s*'([^']+)', '([\w.]+)'\)/g)];
+  assert.ok(links.length > 30, 'the phone menu read');
+  assert.deepStrictEqual(links.filter((m) => m[2].split('.').reduce((o, k) => o && o[k], en) !== m[1]).map((m) => m[2] + ': ' + m[1]), [], "its words are the key's");
   // The check can fail: a key named in script with no English, and one in markup, which has its own.
   const block = '// BEGIN GENERATED NAVIGATION\n  var NAV_WORDS = {\n    "nav.back_hint": "Goes back."\n  };\n// END GENERATED NAVIGATION\n';
   const keys = new Set(['nav.back_hint', 'nav.back_none_hint', 'footer.privacy']);

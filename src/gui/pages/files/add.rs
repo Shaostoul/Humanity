@@ -320,14 +320,14 @@ pub(crate) fn draw_form(ctx: &egui::Context, theme: &Theme, state: &mut GuiState
             ui.horizontal_wrapped(|ui| {
                 // Its type first, always (widgets/file_badge.rs, 2026-10-17).
                 widgets::file_badge::show(ui, theme, &crate::net::file_risk::file_type(name, None));
-                ui.label(RichText::new(format!("{name} ({})", api::size_words(len as i64))).size(theme.font_size_body).color(theme.text_primary()).strong());
+                ui.label(RichText::new(humanity_core::i18n::aside(&name, api::size_words(len as i64))).size(theme.font_size_body).color(theme.text_primary()).strong());
             });
             if !form.more.is_empty() {
                 ui.label(RichText::new(more_lead()).size(theme.font_size_small).color(theme.text_secondary()));
                 for m in &form.more {
                     ui.horizontal_wrapped(|ui| {
                         widgets::file_badge::show(ui, theme, &crate::net::file_risk::file_type(&m.name, None));
-                        ui.label(RichText::new(format!("{} ({})", m.name, api::size_words(m.size as i64))).size(theme.font_size_small).color(theme.text_primary()));
+                        ui.label(RichText::new(humanity_core::i18n::aside(&m.name, api::size_words(m.size as i64))).size(theme.font_size_small).color(theme.text_primary()));
                     });
                 }
             }
@@ -594,7 +594,7 @@ pub(crate) fn post_published(state: &mut GuiState, answer: &serde_json::Value, c
     } else {
         tf("files.add.not_posted_not_sent", &[("name", &name)])
     };
-    state.tools.files.status = format!("{} {words}", state.tools.files.status).trim().to_string();
+    state.tools.files.status = humanity_core::i18n::sentences(&[&state.tools.files.status, &words]);
 }
 
 /// The form's send button.

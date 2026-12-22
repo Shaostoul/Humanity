@@ -24,6 +24,13 @@ const col = Object.fromEntries(header.map((h, i) => [h, i]));
 const itemNames = Object.fromEntries(fs.readFileSync(path.join('data', 'items.csv'), 'utf8').split(/\r?\n/)
   .filter((l) => l && !l.startsWith('#')).map((l) => l.split(',').map((c) => c.trim())));
 const nameOf = (id) => itemNames[id] || pretty(id);
+// A station's name as the desktop says it (src/gui/names.rs `station`): the item it is carried as, else
+// its machine's label (data/machines/catalog.ron), as the vehicle assembler has.
+const machines = parseRon(fs.readFileSync(path.join('data', 'machines', 'catalog.ron'), 'utf8')).machines;
+const stationName = (id) => {
+  const machine = id.replace(/_0$/, '');
+  return itemNames[machine + '_0'] || (machines[machine] || {}).label || pretty(id);
+};
 
 // Prettify an item id like "iron_ore_0" -> "Iron Ore" for display ("steel_beads_g", a material
 // counted in grams, -> "Steel Beads").
@@ -130,7 +137,7 @@ const recipes = lines.map((line) => {
     inputs: parseItems(f[col.inputs]),
     outputs: parseItems(f[col.outputs]),
     craft_time_sec: Number(f[col.craft_time_sec]) || 0,
-    station: f[col.station_required] ? itemNames[f[col.station_required] + '_0'] || pretty(f[col.station_required]) : '',
+    station: f[col.station_required] ? stationName(f[col.station_required]) : '',
     skill: f[col.skill_required] ? pretty(f[col.skill_required]) : '',
     skill_level: Number(f[col.skill_level]) || 1,
     description: (f[col.description] || '').trim(),
@@ -147,15 +154,15 @@ const weights = Object.fromEntries(fs.readFileSync(path.join('data', 'items.csv'
 const book = rockBook();
 for (const k of book.kinds) {
   const r = book.refinery;
-  const outputs = makes(book, k, r.batch_kg * 1000, (id) => (/_g$/.test(id) ? 1 : weights[id])).map(([id, qty]) => ({ id, label: pretty(id), qty }));
+  const outputs = makes(book, k, r.batch_kg * 1000, (id) => (/_g$/.test(id) ? 1 : weights[id])).map(([id, qty]) => ({ id, label: nameOf(id), qty }));
   recipes.push({
     id: k.recipe[0],
     name: k.recipe[1],
     category: 'refining',
-    inputs: [{ id: k.item, label: pretty(k.item), qty: r.batch_kg * 1000 }],
+    inputs: [{ id: k.item, label: nameOf(k.item), qty: r.batch_kg * 1000 }],
     outputs,
     craft_time_sec: Math.round((r.batch_kg / r.kg_an_hour) * 3600 / book.faster),
-    station: pretty(r.station),
+    station: stationName(r.station),
     skill: pretty(r.skill),
     skill_level: r.skill_level,
     description: r.about,

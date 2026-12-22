@@ -50,7 +50,7 @@ const LOOK_TIMEOUT: Duration = Duration::from_secs(60);
 /// What it says when the file will not play: what the file is and why (`begin_ingest`'s words, or
 /// the player's), then what will play it.
 pub fn cannot_play_words(why: &str) -> String {
-    format!("{} {}", why.trim_end(), t("video.elsewhere"))
+    humanity_core::i18n::sentences(&[why.trim_end(), t("video.elsewhere")])
 }
 
 /// What the worker hands back: the temporary copy and what `begin_ingest` decided for it.

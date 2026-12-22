@@ -346,7 +346,7 @@ pub(crate) fn may_edit(state: &GuiState, item: &Item) -> bool {
 
 /// "4 picks, 12 views, 3 downloads", each in the singular when it is one.
 pub(crate) fn counts_line(item: &Item) -> String {
-    format!("{}, {}, {}", tn("files.tiles.picks", item.picks, &[]), tn("files.item_view.views", item.views, &[]), tn("files.tiles.downloads", item.downloads, &[]))
+    humanity_core::i18n::clauses(&[&tn("files.tiles.picks", item.picks, &[]), &tn("files.item_view.views", item.views, &[]), &tn("files.tiles.downloads", item.downloads, &[])])
 }
 
 /// "by Ann in Fire flow arts" (the category left out when the server named none).
@@ -566,7 +566,7 @@ fn draw_files(ui: &mut egui::Ui, theme: &Theme, state: &GuiState, opened: &Opene
         };
         ui.horizontal_wrapped(|ui| {
             widgets::file_badge::show(ui, theme, &file_type);
-            let line = if cover { tf("files.item_view.cover_line", &[("name", &name), ("size", &api::size_words(f.size_bytes))]) } else { format!("{name}, {}", api::size_words(f.size_bytes)) };
+            let line = if cover { tf("files.item_view.cover_line", &[("name", &name), ("size", &api::size_words(f.size_bytes))]) } else { humanity_core::i18n::clauses(&[&name, &api::size_words(f.size_bytes)]) };
             ui.label(RichText::new(line).size(theme.font_size_small).color(theme.text_primary()));
             if opened.downloading(f.file) {
                 ui.label(RichText::new(t("files.item_view.downloading")).size(theme.font_size_small).color(theme.text_muted()));
@@ -932,7 +932,7 @@ pub(crate) fn remove_question(item: &Item, f: &ItemFile) -> String {
             }
             // Kept by the server (A7): a next file added after the keep ends it (the relay's
             // detach_media_file), which this app cannot see, so it is said as an if.
-            format!("{question} {}", humanity_core::i18n::tf("files.edit.remove_main_kept_note", &[("next", &next)]))
+            humanity_core::i18n::sentences(&[&question, &humanity_core::i18n::tf("files.edit.remove_main_kept_note", &[("next", &next)])])
         }
         None => humanity_core::i18n::tf("files.edit.remove_question", &[("name", &name)]),
     }

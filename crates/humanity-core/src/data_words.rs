@@ -31,6 +31,20 @@ pub fn text(file: &str, english: impl Into<String>) -> String {
     english
 }
 
+/// `english`, a string that is in one of `files` (CSV or RON, under data/) but reached the app
+/// some other way, in the person's language where one of them is translated (2026-12-22): what a
+/// server's answer carries, which is always English, or a home's own file, which the app keeps in
+/// English because it writes it back. Anything else, a person's own words included, stays as it is.
+pub fn said(files: &[&str], english: &str) -> String {
+    #[cfg(feature = "native")]
+    if let Some(words) = files.iter().find_map(|file| crate::i18n_texts::said(file, english)) {
+        return words;
+    }
+    #[cfg(not(feature = "native"))]
+    let _ = files;
+    english.to_string()
+}
+
 /// Something made from a data file's words, once for each language asked for: read on the first
 /// call after a language is chosen, then kept as long as the app runs, as the words of `i18n.rs`
 /// are, so choosing a language shows it at once and going back costs nothing.
@@ -83,14 +97,48 @@ mod tests {
         crate::i18n::set_language("en");
     }
 
+    /// An item's name and its Chinese, whichever the shipped file holds: a test that wrote one down
+    /// ("Iron Ingot") failed when that item was replaced.
+    fn a_translated_name() -> (String, String) {
+        let at = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data/i18n/zh/items.csv.json");
+        let file: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(at).expect("the Chinese items")).expect("JSON");
+        let plain = |s: &str| s.contains(' ') && s.chars().all(|c| c.is_ascii_alphabetic() || c == ' ');
+        file["words"].as_object().expect("words").iter()
+            .filter_map(|(k, v)| Some((k.strip_prefix("name/")?, v.as_str()?)))
+            .find(|(en, zh)| plain(en) && !zh.is_ascii())
+            .map(|(en, zh)| (en.to_string(), zh.to_string()))
+            .expect("an item with a Chinese name")
+    }
+
     /// A file read by hand has its words in the person's language, and in English it is untouched.
     #[test]
     fn a_file_read_by_hand_speaks_the_language() {
-        let file = "id,name,description\niron_ingot,Iron Ingot,x\n";
-        assert_eq!(text("items.csv", file), file);
+        let (en, zh) = a_translated_name();
+        let file = &format!("id,name,description\nthing,{en},x\n");
+        assert_eq!(&text("items.csv", file), file);
         assert!(crate::i18n::set_language("zh"));
         let laid = text("items.csv", file);
         crate::i18n::set_language("en");
-        assert!(laid.contains("iron_ingot,\"铁锭\",x"), "{laid}");
+        assert!(laid.contains(&format!("thing,\"{zh}\",x")), "{laid}");
+    }
+
+    /// A string a server sent, or a home's file kept in English, is said in the person's language
+    /// from the file that holds it; what no file holds, a person's own words included, stays as it is.
+    #[test]
+    fn a_string_that_came_another_way_is_said_too() {
+        let (en, zh) = a_translated_name();
+        assert_eq!(said(&["items.csv"], &en), en);
+        assert!(crate::i18n::set_language("zh"));
+        let answers = [
+            said(&["items.csv"], &en),
+            said(&["recipes.csv", "items.csv"], &en),
+            said(&["items.csv"], "My own ingot"),
+            said(&["no_such_file.ron"], &en),
+        ];
+        crate::i18n::set_language("en");
+        assert_eq!(answers[0], zh);
+        assert_ne!(answers[1], en, "a later file is asked too: {answers:?}");
+        assert_eq!(answers[2], "My own ingot");
+        assert_eq!(answers[3], en);
     }
 }

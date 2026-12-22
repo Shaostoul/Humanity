@@ -475,7 +475,7 @@ pub(crate) fn run(state: &mut EngineState) {
                 if let Some(r) = refused.take() {
                     parts.push(r);
                 }
-                if parts.is_empty() { None } else { Some(parts.join(" ")) }
+                if parts.is_empty() { None } else { Some(humanity_core::i18n::sentences_of(&parts)) }
             });
             // Fill and pour at a water tank (2026-09-26): crates/humanity-systems/src/fluids.rs. The
             // card's button is carried out by the frame's bridges, before the tick

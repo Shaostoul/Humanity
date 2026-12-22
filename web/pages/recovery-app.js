@@ -56,7 +56,7 @@ function day(ms) {
 }
 function names(list) {
   if (list.length <= 1) return list.join('');
-  return t('common.list_and', { rest: list.slice(0, -1).join(', '), last: list[list.length - 1] });
+  return t('common.list_and', { rest: list.slice(0, -1).join(t('common.list_separator')), last: list[list.length - 1] });
 }
 
 async function getJson(path) {

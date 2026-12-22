@@ -464,7 +464,7 @@ fn draw_files(ui: &mut egui::Ui, theme: &Theme, item: &Item, own: bool, uploads:
             } else if cover {
                 tf("files.edit.cover_line", &[("name", &name), ("size", &size)])
             } else {
-                format!("{name}, {size}")
+                humanity_core::i18n::clauses(&[&name, &size])
             };
             ui.label(RichText::new(line).size(theme.font_size_small).color(theme.text_primary()));
             if widgets::Button::secondary(t("files.edit.rename")).size(small).hint("files.edit.rename_hint").show(ui, theme) {
@@ -490,7 +490,7 @@ fn draw_files(ui: &mut egui::Ui, theme: &Theme, item: &Item, own: bool, uploads:
         }
     }
     for (heading, words) in uploads {
-        ui.label(RichText::new(format!("{heading}: {words}")).size(theme.font_size_small).color(theme.text_secondary()));
+        ui.label(RichText::new(humanity_core::i18n::labelled(&heading, &words)).size(theme.font_size_small).color(theme.text_secondary()));
     }
     if own {
         ui.horizontal_wrapped(|ui| {
@@ -584,7 +584,7 @@ pub(crate) fn picked_all(state: &mut GuiState, form: &mut EditForm, role: FileRo
         }
     }
     let started = paths.len() - problems.len();
-    form.problem = problems.join(" ");
+    form.problem = humanity_core::i18n::sentences_of(&problems);
     if started > 1 {
         state.tools.files.status = tf("files.edit.uploading_many", &[("count", &started)]);
     }

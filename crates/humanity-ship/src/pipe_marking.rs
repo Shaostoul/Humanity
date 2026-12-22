@@ -36,6 +36,7 @@
 //! it compiles under `relay` too. The meshes are built in `engine::pipe_markers`.
 
 use glam::Vec3;
+use humanity_core::words;
 use serde::Deserialize;
 
 /// Which marker a pipe carries: one band of the main colour, or the scheme's whole marker.
@@ -226,49 +227,48 @@ impl MarkingSchemes {
     /// each main colour's group by the first row that uses it; Full gives the whole marker of
     /// the first three rows whose marker is more than their main colour, in file order.
     pub fn settings_hint(&self) -> String {
-        let mut out = format!(
-            "Pipes, hoses and cables show what they are made of, and coloured bands say what flows \
-             inside them: beside each machine, just past each bend and never more than {:.1} m apart \
-             along a run",
-            self.placement.interval_m
-        );
+        let metres = format!("{:.1}", self.placement.interval_m);
         let Some(s) = self.default_scheme() else {
-            out.push('.');
-            return out;
+            return words::tf("settings.pipe_marking.bands", &[("metres", &metres)]);
         };
-        out.push_str(&format!(", the way {} marks a ship's piping.", s.name));
-        let colour = |id: &str| s.colour(id).map(|c| c.name.to_lowercase()).unwrap_or_else(|| id.to_string());
+        // The registry is read once, in English: its names are said in the person's language here.
+        let said = |name: &str| humanity_core::data_words::said(&["piping/marking_schemes.ron"], name);
+        let mut out = words::tf("settings.pipe_marking.bands_by", &[("metres", &metres), ("scheme", &said(&s.name))]);
+        let mut say = |sentence: String| out = words::tf("common.two_sentences", &[("first", &out), ("second", &sentence)]);
+        let colour = |id: &str| s.colour(id).map(|c| said(&c.name).to_lowercase()).unwrap_or_else(|| id.to_string());
         let what = |r: &ContentMarking| {
-            let mut c = r.name.chars();
+            let name = said(&r.name);
+            let mut c = name.chars();
             c.next().map(|f| f.to_lowercase().chain(c).collect::<String>()).unwrap_or_default()
         };
-        // "a, b and c"; with sep ";" (items that hold commas themselves) "a; b; and c".
-        let and_list = |items: &[String], sep: &str| match items {
-            [] => String::new(),
-            [one] => one.clone(),
-            [rest @ .., last] if sep == ";" => format!("{}; and {last}", rest.join("; ")),
-            [rest @ .., last] => format!("{} and {last}", rest.join(", ")),
-        };
+        let meaning = |colour: String, r: &ContentMarking| words::tf("settings.pipe_marking.means", &[("colour", &colour), ("what", &what(r))]);
         let marked = || s.contents.iter().filter(|r| !r.unmarked);
         let mut seen = std::collections::HashSet::new();
         let groups: Vec<String> =
-            marked().filter(|r| seen.insert(r.main.as_str())).map(|r| format!("{} for {}", colour(&r.main), what(r))).collect();
+            marked().filter(|r| seen.insert(r.main.as_str())).map(|r| meaning(colour(&r.main), r)).collect();
         if !groups.is_empty() {
-            out.push_str(&format!(" Simplified shows one band of the main colour, which names a group: {}.", and_list(&groups, ",")));
+            say(words::tf("settings.pipe_marking.simplified", &[("groups", &words::list_and(&groups))]));
         }
         let full: Vec<String> = marked()
             .filter_map(|r| {
                 let ids = r.band_ids(MarkingMode::Full);
-                (ids != [r.main.as_str()]).then(|| format!("{} for {}", ids.iter().map(|i| colour(i)).collect::<Vec<_>>().join(", "), what(r)))
+                (ids != [r.main.as_str()]).then(|| meaning(ids.iter().map(|i| colour(i)).collect::<Vec<_>>().join(words::t("common.list_separator")), r))
             })
             .take(3)
             .collect();
-        if !full.is_empty() {
-            out.push_str(&format!(" Full shows the whole marker, which names the medium, such as {}.", and_list(&full, ";")));
+        // Each marker holds commas of its own, so the list is "a; b; and c".
+        let markers = match full.as_slice() {
+            [rest @ .., last] if !rest.is_empty() => {
+                words::tf("common.long_list_and", &[("rest", &rest.join(words::t("common.long_list_separator"))), ("last", last)])
+            }
+            one => one.concat(),
+        };
+        if !markers.is_empty() {
+            say(words::tf("settings.pipe_marking.full", &[("markers", &markers)]));
         }
         let unmarked: Vec<String> = s.contents.iter().filter(|r| r.unmarked).map(what).collect();
         if !unmarked.is_empty() {
-            out.push_str(&format!(" The scheme has no colour for {}, so those lines carry no marker.", and_list(&unmarked, ",")));
+            say(words::tf("settings.pipe_marking.unmarked", &[("what", &words::list_and(&unmarked))]));
         }
         out
     }
@@ -369,10 +369,11 @@ pub fn marking() -> &'static MarkingSchemes {
     REG.get_or_init(load_marking)
 }
 
-/// The Settings > Gameplay > Pipe markings explanation for the loaded registry, built once.
+/// The Settings > Gameplay > Pipe markings explanation for the loaded registry, built once for each
+/// language.
 pub fn settings_hint_text() -> &'static str {
-    static HINT: std::sync::OnceLock<String> = std::sync::OnceLock::new();
-    HINT.get_or_init(|| marking().settings_hint())
+    static HINT: humanity_core::data_words::PerLanguage<String> = humanity_core::data_words::PerLanguage::new();
+    HINT.get(|| marking().settings_hint())
 }
 
 fn load_marking() -> MarkingSchemes {

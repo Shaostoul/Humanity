@@ -11,13 +11,14 @@
 //! named are the player's own binds (Settings > Controls); Alt and F1 are fixed keys.
 
 use crate::gui::{GuiPage, GuiState, LauncherWhere};
+use humanity_core::i18n::{t, tf};
 use humanity_core::input::bindings::{pretty_key_name, GameAction, Keybinds};
 
 /// The key an action is bound to, as the player reads it ("I", "E"): its first key, else its
 /// second; an action with neither says where to set one.
 fn bound_key(kb: &Keybinds, action: GameAction) -> String {
     match kb.pair(action) {
-        ("", "") => "its key (set one in Settings > Controls)".to_string(),
+        ("", "") => t("first_steps.no_key").to_string(),
         ("", second) => pretty_key_name(second),
         (first, _) => pretty_key_name(first),
     }
@@ -26,12 +27,14 @@ fn bound_key(kb: &Keybinds, action: GameAction) -> String {
 /// The controls hint for these binds: the inventory, use, free-the-mouse and key-list keys as the
 /// player has them (all four are the keymap's since 2026-12-08: Alt and F1 were fixed before).
 pub(crate) fn controls_hint(kb: &Keybinds) -> String {
-    format!(
-        "Press {} for your inventory and {} to use what you are facing. A window with buttons frees the mouse by itself; anywhere else, hold {} to free the mouse and click. Hold {} to see every key.",
-        bound_key(kb, GameAction::Inventory),
-        bound_key(kb, GameAction::Interact),
-        bound_key(kb, GameAction::FreeCursor),
-        bound_key(kb, GameAction::KeymapOverlay),
+    tf(
+        "first_steps.controls_hint",
+        &[
+            ("inventory", &bound_key(kb, GameAction::Inventory)),
+            ("use", &bound_key(kb, GameAction::Interact)),
+            ("mouse", &bound_key(kb, GameAction::FreeCursor)),
+            ("keys", &bound_key(kb, GameAction::KeymapOverlay)),
+        ],
     )
 }
 
