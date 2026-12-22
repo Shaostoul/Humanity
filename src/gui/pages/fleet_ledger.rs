@@ -33,6 +33,7 @@
 //! it has no game world: viewing never needed one.)
 
 use egui::RichText;
+use humanity_core::i18n::{t, tf, tn};
 
 use crate::gui::theme::Theme;
 use crate::gui::{widgets, GuiState};
@@ -260,13 +261,13 @@ pub fn credits(v: f64) -> String {
 pub fn standing_sentence(l: &FleetLedger) -> String {
     let diff = (l.contributed - l.used).abs();
     if l.used == 0.0 && l.contributed == 0.0 {
-        return "Nothing yet: you have not used anything from the fleet or given it anything.".to_string();
+        return t("fleet.nothing_yet").to_string();
     }
     match l.standing.as_str() {
-        _ if credits(diff) == "0 CR" => "Even: you have given the fleet as much as you have used from it.".to_string(),
-        "black" => format!("In the black: you have given the fleet {} more than you have used from it.", credits(diff)),
-        "red" => format!("In the red: you have used {} more from the fleet than you have given it.", credits(diff)),
-        _ => "Even: you have given the fleet as much as you have used from it.".to_string(),
+        _ if credits(diff) == "0 CR" => t("fleet.even").to_string(),
+        "black" => tf("fleet.in_black", &[("amount", &credits(diff))]),
+        "red" => tf("fleet.in_red", &[("amount", &credits(diff))]),
+        _ => t("fleet.even").to_string(),
     }
 }
 
@@ -274,18 +275,19 @@ pub fn standing_sentence(l: &FleetLedger) -> String {
 /// the ledger can say a meal was taken, but whether the player eats is the game's, finding 7.)
 pub fn supply_sentence(supply: &str) -> &'static str {
     match supply {
-        "stocked" => "This server's fleet is stocked: its stores hold only what is in them, and an empty store means a missed meal.",
-        _ => "This server's fleet is unlimited: its stores never run out. This ledger is how you see what you take from it and what you give it.",
+        "stocked" => t("fleet.supply_stocked"),
+        _ => t("fleet.supply_unlimited"),
     }
 }
 
 /// The intro, and how power is counted (finding 18 of the 2026-10-04 review: power is most of a
 /// ledger, and nothing said it is counted without the player doing anything).
-pub const INTRO: &str = "The ship's fleet supplies everyone aboard: meals from the mess hall's stores and power from \
-     the ship's reactor. Its ledger keeps what you used and what you gave back, so you can see whether \
-     you are in the red or in the black.";
-pub const POWER_NOTE: &str = "Power for your home is counted by itself every minute you are in the shared world, and \
-     power your home's own panels send back to the ship counts as given.";
+pub fn intro() -> &'static str {
+    t("fleet.intro")
+}
+pub fn power_note() -> &'static str {
+    t("fleet.power_note")
+}
 
 /// One kind of thing the fleet's ledger counts, as data/ship/fleet_ledger.ron lists it (the relay
 /// reads the same file; serde passes over the fields this does not need): a row of the fleet's
@@ -351,7 +353,6 @@ pub fn stock_kinds() -> std::sync::Arc<Vec<StockKind>> {
 /// server) still gets its row, by the server's own words.
 pub fn draw_stock(ui: &mut egui::Ui, theme: &Theme, kinds: &[StockKind], ledger: Option<&FleetLedger>, supply: &str) {
     use crate::gui::widgets::Hint;
-    use humanity_core::i18n::{t, tf};
     // The infinity sign is one of the glyphs the egui font draws (docs/ai/code-patterns.md, "Theme
     // and glyph lints"); it is en.json's like every word, with a hint that says it in words.
     let (has, has_hint) = if supply == "stocked" { (t("inventory.stock_limited"), "inventory.stock_limited_hint") } else { (t("inventory.stock_unlimited"), "inventory.stock_unlimited_hint") };
@@ -387,14 +388,16 @@ pub fn draw_stock(ui: &mut egui::Ui, theme: &Theme, kinds: &[StockKind], ledger:
 
 /// How many of a thing: "3 meals", "2.25 kWh", "2 Bread".
 pub fn amount_text(quantity: f64, unit: &str, item_name: Option<&str>) -> String {
-    let n = if (quantity - quantity.round()).abs() < 1e-6 { format!("{}", quantity.round()) } else { format!("{:.2}", quantity) };
+    let whole = (quantity - quantity.round()).abs() < 1e-6;
+    let n = if whole { format!("{}", quantity.round()) } else { format!("{:.2}", quantity) };
     match (item_name, unit) {
         (Some(name), _) => format!("{n} {name}"),
-        (None, "meal") if (quantity - 1.0).abs() < 1e-6 => "1 meal".to_string(),
-        (None, "meal") => format!("{n} meals"),
+        // A part of a thing ("2.25 meals") takes the plural.
+        (None, "meal") if whole => tn("fleet.meals", quantity.round() as i64, &[]),
+        (None, "meal") => tf("fleet.meals.other", &[("n", &n)]),
         // A kind counted in items (what was given): its total names no one item.
-        (None, "") if (quantity - 1.0).abs() < 1e-6 => "1 item".to_string(),
-        (None, "") => format!("{n} items"),
+        (None, "") if whole => tn("inventory.items_count", quantity.round() as i64, &[]),
+        (None, "") => tf("inventory.items_count.other", &[("n", &n)]),
         (None, u) => format!("{n} {u}"),
     }
 }
@@ -404,7 +407,7 @@ pub fn amount_text(quantity: f64, unit: &str, item_name: Option<&str>) -> String
 pub fn when_text(game_time: f64, real_day: i64) -> String {
     let day = (game_time / 86_400.0).floor() as i64 + 1;
     let date = super::game_admin::format_ban_date(real_day * 86_400_000);
-    format!("Day {day} ({})", humanity_core::text::prefix(&date, 10))
+    tf("fleet.when", &[("day", &day), ("date", &humanity_core::text::prefix(&date, 10))])
 }
 
 /// The fleet store nearest the player, and how far it is in a straight line: the nearest of the
@@ -420,21 +423,39 @@ pub fn nearest_store(view: &FleetView) -> Option<(&FleetStore, f32)> {
         .map(|(s, d, _)| (s, d))
 }
 
-/// Why the player cannot use `store` (`dist` metres from them) for what `to_do` says ("to take a
-/// meal", "to give"), as a sentence with what to do about it; None when it is in reach. The shared
+/// What the player wants at a fleet store: the sentences about a store out of reach say it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum StoreUse {
+    /// To take a meal.
+    Meal,
+    /// To give.
+    Give,
+}
+
+/// Why the player cannot use `store` (`dist` metres from them) for `what` (to take a meal, to
+/// give), as a sentence with what to do about it; None when it is in reach. The shared
 /// reach rule (crates/humanity-ship/src/moves.rs `in_reach`): within 5 m AND on the player's floor, which is what
 /// the relay checks too.
-pub fn out_of_reach_sentence(view: &FleetView, store: &FleetStore, dist: f32, to_do: &str) -> Option<String> {
+pub fn out_of_reach_sentence(view: &FleetView, store: &FleetStore, dist: f32, what: StoreUse) -> Option<String> {
     let me = glam::Vec3::from(view.my_position?);
     let at = glam::Vec3::from(store.position);
     if humanity_ship::moves::in_reach(me, at, INTERACT_REACH_M) {
         return None;
     }
     if !humanity_ship::moves::on_my_storey(me.y, at.y) {
-        let way = if at.y > me.y { "up" } else { "down" };
-        return Some(format!("{} is on another floor: go {way} to it {to_do}.", store.name));
+        let go = match (what, at.y > me.y) {
+            (StoreUse::Meal, true) => "fleet.meal_go_up",
+            (StoreUse::Meal, false) => "fleet.meal_go_down",
+            (StoreUse::Give, true) => "fleet.give_go_up",
+            (StoreUse::Give, false) => "fleet.give_go_down",
+        };
+        return Some(tf(go, &[("store", &store.name)]));
     }
-    Some(format!("Walk within {} m of {} {to_do} (you are {:.0} m away).", INTERACT_REACH_M, store.name, dist))
+    let walk = match what {
+        StoreUse::Meal => "fleet.meal_walk",
+        StoreUse::Give => "fleet.give_walk",
+    };
+    Some(tf(walk, &[("reach", &INTERACT_REACH_M), ("store", &store.name), ("distance", &format!("{dist:.0}"))]))
 }
 
 /// How many of `item_id` the backpack has free to give: less what a give asked this frame
@@ -480,24 +501,23 @@ pub fn request_ledger(state: &GuiState) -> bool {
 /// sentence, why nothing was asked.
 pub fn take_meal_at_nearest(state: &GuiState) -> Result<serde_json::Value, String> {
     let Some((store, dist)) = nearest_store(&state.homes.fleet) else {
-        return Err("No fleet store is known in this world yet.".into());
+        return Err(t("fleet.no_store_yet").into());
     };
-    if let Some(why) = out_of_reach_sentence(&state.homes.fleet, store, dist, "to take a meal") {
+    if let Some(why) = out_of_reach_sentence(&state.homes.fleet, store, dist, StoreUse::Meal) {
         return Err(why);
     }
     let msg = serde_json::json!({ "type": "game_interact", "entity_id": store.entity_id, "action": "take_meal" });
     if send(state, &msg) {
         Ok(msg)
     } else {
-        Err("Not connected to the server.".into())
+        Err(t("world_clock.not_connected").into())
     }
 }
 
 /// "On this computer the ship's stores have fed you 3 meals and 1.5 L of water." (Avatar >
 /// The fleet out of a server's world: the mess hall's counter counts here then.)
 pub fn meals_here_sentence(m: &humanity_systems::persistence::ShipMeals) -> String {
-    let meals = if m.taken == 1 { "1 meal".to_string() } else { format!("{} meals", m.taken) };
-    format!("On this computer the ship's stores have fed you {meals} and {} of water.", humanity_systems::ship_meals::litres_text(m.water_l))
+    tn("fleet.meals_here", m.taken as i64, &[("water", &humanity_systems::ship_meals::litres_text(m.water_l))])
 }
 
 /// Give `qty` of `item_id` from the backpack to the fleet at the nearest store: checked here
@@ -506,29 +526,29 @@ pub fn meals_here_sentence(m: &humanity_systems::persistence::ShipMeals) -> Stri
 /// sentence to show.
 pub fn start_give(state: &mut GuiState, item_id: &str, qty: u32) -> String {
     if !state.world_people.copresence_active {
-        return "Join a server's shared world to give to its fleet.".into();
+        return t("fleet.give_join_first").into();
     }
     let Some((store, dist)) = nearest_store(&state.homes.fleet).map(|(s, d)| (s.clone(), d)) else {
-        return "No fleet store is known in this world.".into();
+        return t("fleet.no_store").into();
     };
-    if let Some(why) = out_of_reach_sentence(&state.homes.fleet, &store, dist, "to give") {
+    if let Some(why) = out_of_reach_sentence(&state.homes.fleet, &store, dist, StoreUse::Give) {
         return why;
     }
     if qty == 0 {
-        return "Choose how many to give.".into();
+        return t("fleet.give_choose_count").into();
     }
     if let Some(w) = waiting_give(state) {
-        return format!("Waiting for the server to record {w}; one give at a time.");
+        return tf("fleet.give_waiting", &[("items", &w)]);
     }
     let free = free_to_give(state, item_id);
     if qty > free {
-        return format!("You carry only {free} of that free to give.");
+        return tf("fleet.give_only_free", &[("free", &free)]);
     }
     let Some(slot) = state.world.inventory_items.iter().flatten().find(|s| s.item_id == item_id).cloned() else {
-        return "That is no longer in your backpack.".into();
+        return t("fleet.give_gone").into();
     };
     if !state.chat.ws_client.as_ref().is_some_and(|c| c.is_connected()) {
-        return "Not connected to the server.".into();
+        return t("world_clock.not_connected").into();
     }
     state.homes.fleet.outbox.push(FleetGive {
         give_id: format!("give-{:016x}", rand::random::<u64>()),
@@ -539,7 +559,7 @@ pub fn start_give(state: &mut GuiState, item_id: &str, qty: u32) -> String {
         wear: slot.wear,
         quality: slot.quality,
     });
-    format!("Giving {qty} {} to the fleet...", slot.name)
+    tf("fleet.giving", &[("items", &format!("{qty} {}", slot.name))])
 }
 
 /// The `game_fleet_give` message for a held give, from the home `home` (sent again with the
@@ -553,8 +573,8 @@ pub fn give_message(h: &FleetHeld, home: &str) -> serde_json::Value {
 
 /// Avatar > The fleet: the player's own ledger, and taking a meal or giving at a store.
 pub fn draw_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
-    widgets::body_hint(ui, theme, INTRO);
-    widgets::body_hint(ui, theme, POWER_NOTE);
+    widgets::body_hint(ui, theme, intro());
+    widgets::body_hint(ui, theme, power_note());
     ui.add_space(theme.spacing_xs);
     let joined = state.world_people.copresence_active;
     // What the fleet has and your part in it, first (the stock table); the ledger's words under it.
@@ -566,7 +586,7 @@ pub fn draw_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         if !joined {
             // Kept from the last visit to this server's shared world (a switch to another
             // server forgets it, finding 16): say so, so old numbers never read as current.
-            widgets::body_hint(ui, theme, "Your ledger on this server, as of your last visit to its shared world.");
+            widgets::body_hint(ui, theme, t("fleet.last_visit"));
         }
         // The server's settings, when this game has them, say the mode as it is NOW (an admin's
         // change reaches every connected app as `server_settings_state`); the ledger says it as
@@ -574,9 +594,9 @@ pub fn draw_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         let supply = state.servers.server_settings.as_ref().map_or_else(|| l.supply.clone(), |s| s.fleet_supply_mode.clone());
         draw_ledger(ui, theme, &l, &supply);
     } else if joined {
-        widgets::body_hint(ui, theme, "Asking the server for your ledger...");
+        widgets::body_hint(ui, theme, t("fleet.asking_ledger"));
     } else {
-        widgets::body_hint(ui, theme, "The ledger is kept by the server whose shared world you play in. Join one to see yours.");
+        widgets::body_hint(ui, theme, t("fleet.join_to_see"));
     }
     if !joined {
         // Away from a server the mess hall's counter counts on this computer (increment 6).
@@ -600,21 +620,22 @@ pub fn draw_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
 /// newest lines.
 fn draw_ledger(ui: &mut egui::Ui, theme: &Theme, l: &FleetLedger, supply: &str) {
     let color = match l.standing.as_str() {
-        _ if standing_sentence(l).starts_with("Even") => theme.text_primary(),
+        // A difference that prints as 0 CR reads as even (standing_sentence).
+        _ if credits((l.contributed - l.used).abs()) == "0 CR" => theme.text_primary(),
         "black" => theme.success(),
         "red" => theme.danger(),
         _ => theme.text_primary(),
     };
     ui.label(RichText::new(standing_sentence(l)).size(theme.font_size_heading).strong().color(color));
     ui.horizontal_wrapped(|ui| {
-        ui.label(RichText::new(format!("Used from the fleet: {}", credits(l.used))).color(theme.text_primary()));
+        ui.label(RichText::new(tf("fleet.used_total", &[("amount", &credits(l.used))])).color(theme.text_primary()));
         ui.add_space(theme.spacing_md);
-        ui.label(RichText::new(format!("Given to the fleet: {}", credits(l.contributed))).color(theme.text_primary()));
+        ui.label(RichText::new(tf("fleet.given_total", &[("amount", &credits(l.contributed))])).color(theme.text_primary()));
     });
     let (power_used, power_given) = l.power_values();
     if power_used > 0.0 || power_given > 0.0 {
         ui.label(
-            RichText::new(format!("Of which power: {} used, {} given back.", credits(power_used), credits(power_given)))
+            RichText::new(tf("fleet.of_which_power", &[("used", &credits(power_used)), ("given", &credits(power_given))]))
                 .size(theme.font_size_small)
                 .color(theme.text_secondary()),
         );
@@ -624,7 +645,7 @@ fn draw_ledger(ui: &mut egui::Ui, theme: &Theme, l: &FleetLedger, supply: &str) 
     // until 2026-12-19).
     if !l.recent.is_empty() {
         ui.add_space(theme.spacing_sm);
-        widgets::subsection_label(ui, theme, "Newest lines");
+        widgets::subsection_label(ui, theme, t("fleet.newest_lines"));
         egui::Grid::new("fleet_recent").num_columns(4).spacing([theme.spacing_md, theme.spacing_xs]).show(ui, |ui| {
             for line in &l.recent {
                 let used = line.direction == "used";
@@ -647,13 +668,11 @@ fn draw_held(ui: &mut egui::Ui, theme: &Theme, state: &GuiState) {
     ui.add_space(theme.spacing_xs);
     let here = &state.chat.connected_server_url;
     for h in &state.homes.fleet.held {
+        let items = format!("{} {}", h.qty, h.name);
         let text = if &h.server == here {
-            format!("Waiting for the server to record {} {}. They are out of your backpack; if the fleet refuses them, they come back.", h.qty, h.name)
+            tf("fleet.held_here", &[("items", &items)])
         } else {
-            format!(
-                "{} {} are held for the fleet of the server at {}. They are sent there when you next join its shared world, and come back to your backpack if it refuses them.",
-                h.qty, h.name, h.server
-            )
+            tf("fleet.held_elsewhere", &[("items", &items), ("server", &h.server)])
         };
         ui.label(RichText::new(text).size(theme.font_size_small).color(theme.text_muted()));
     }
@@ -661,35 +680,35 @@ fn draw_held(ui: &mut egui::Ui, theme: &Theme, state: &GuiState) {
 
 /// Taking a meal and giving, at the nearest fleet store.
 fn draw_actions(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
-    widgets::subsection_label(ui, theme, "At a fleet store");
+    widgets::subsection_label(ui, theme, t("fleet.at_store"));
     let near = nearest_store(&state.homes.fleet).map(|(s, d)| (s.clone(), d));
     let in_reach = match &near {
-        Some((s, d)) if out_of_reach_sentence(&state.homes.fleet, s, *d, "").is_none() => {
-            widgets::body_hint(ui, theme, &format!("You are at {} ({:.1} m away).", s.name, d));
+        Some((s, d)) if out_of_reach_sentence(&state.homes.fleet, s, *d, StoreUse::Meal).is_none() => {
+            widgets::body_hint(ui, theme, &tf("fleet.you_are_at", &[("store", &s.name), ("distance", &format!("{d:.1}"))]));
             Some(s.clone())
         }
         Some((s, _)) if state.homes.fleet.my_position.is_some_and(|me| !humanity_ship::moves::on_my_storey(me[1], s.position[1])) => {
-            widgets::body_hint(ui, theme, &format!("The nearest fleet store is {}, on another floor. Go to its floor to take a meal or give.", s.name));
+            widgets::body_hint(ui, theme, &tf("fleet.nearest_other_floor", &[("store", &s.name)]));
             None
         }
         Some((s, d)) => {
-            widgets::body_hint(ui, theme, &format!("The nearest fleet store is {}, {:.0} m away. Walk within {} m of it to take a meal or give.", s.name, d, INTERACT_REACH_M));
+            widgets::body_hint(ui, theme, &tf("fleet.nearest_walk", &[("store", &s.name), ("distance", &format!("{d:.0}")), ("reach", &INTERACT_REACH_M)]));
             None
         }
         None => {
-            widgets::body_hint(ui, theme, "No fleet store is known in this world yet.");
+            widgets::body_hint(ui, theme, t("fleet.no_store_yet"));
             None
         }
     };
     ui.horizontal_wrapped(|ui| {
-        if widgets::Button::primary("Take a meal").disabled(in_reach.is_none()).tooltip("Eat one crew meal from the ship's stores, one a meal time. It is a line in your ledger.").show(ui, theme) {
+        if widgets::Button::primary(t("fleet.take_meal")).disabled(in_reach.is_none()).tooltip(t("fleet.take_meal_hint")).show(ui, theme) {
             state.homes.fleet.status = match take_meal_at_nearest(state) {
-                Ok(_) => "Asking for a meal...".into(),
+                Ok(_) => t("fleet.asking_meal").into(),
                 Err(why) => why,
             };
         }
-        if widgets::Button::secondary("Refresh").tooltip("Ask the server for your ledger again.").show(ui, theme) {
-            state.homes.fleet.status = if request_ledger(state) { String::new() } else { "Not connected to the server.".into() };
+        if widgets::Button::secondary(t("common.refresh")).tooltip(t("fleet.refresh_hint")).show(ui, theme) {
+            state.homes.fleet.status = if request_ledger(state) { String::new() } else { t("world_clock.not_connected").into() };
         }
     });
 
@@ -704,7 +723,7 @@ fn draw_actions(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         }
     }
     if givable.is_empty() {
-        widgets::body_hint(ui, theme, "Nothing in your backpack has a price the fleet knows, so there is nothing to give yet.");
+        widgets::body_hint(ui, theme, t("fleet.nothing_to_give"));
         return;
     }
     if !givable.iter().any(|(id, _, _)| *id == state.homes.fleet.give_item) {
@@ -714,28 +733,27 @@ fn draw_actions(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     state.homes.fleet.give_qty = state.homes.fleet.give_qty.clamp(1, free.max(1));
     let picked = givable.iter().find(|(id, _, _)| *id == state.homes.fleet.give_item).cloned().unwrap_or_default();
     ui.horizontal_wrapped(|ui| {
-        ui.label(RichText::new("Give").color(theme.text_primary()));
+        ui.label(RichText::new(t("fleet.give_label")).color(theme.text_primary()));
         egui::ComboBox::from_id_salt("fleet_give_item").selected_text(picked.1.clone()).show_ui(ui, |ui| {
             for (id, name, _) in &givable {
                 ui.selectable_value(&mut state.homes.fleet.give_item, id.clone(), name);
             }
         });
         ui.add(egui::DragValue::new(&mut state.homes.fleet.give_qty).range(1..=free.max(1)));
-        ui.label(RichText::new(format!("of {free}")).color(theme.text_secondary()));
+        ui.label(RichText::new(tf("fleet.give_of", &[("free", &free)])).color(theme.text_secondary()));
     });
-    widgets::body_hint(ui, theme, &format!("The fleet values {} at {} each: {} for {}.", picked.1, credits(picked.2), credits(picked.2 * f64::from(state.homes.fleet.give_qty)), state.homes.fleet.give_qty));
+    widgets::body_hint(ui, theme, &tf("fleet.give_worth", &[("item", &picked.1), ("each", &credits(picked.2)), ("total", &credits(picked.2 * f64::from(state.homes.fleet.give_qty))), ("count", &state.homes.fleet.give_qty)]));
     if state.player.creative_mode {
         widgets::body_hint(
             ui,
             theme,
-            "Creative mode is on: the fleet records what you give but does not count it, because Creative mode makes things \
-             from nothing. Turn it off at the top of this page for your gifts to count.",
+            t("fleet.creative_note"),
         );
     }
     let waiting = waiting_give(state);
-    if widgets::Button::primary("Give to the fleet")
+    if widgets::Button::primary(t("fleet.give_button"))
         .disabled(in_reach.is_none() || free == 0 || waiting.is_some())
-        .tooltip("Hand these to the fleet's store. They leave your backpack at once and are given when the server records them; if it refuses, they come back.")
+        .tooltip(t("fleet.give_button_hint"))
         .show(ui, theme)
     {
         let (item, qty) = (state.homes.fleet.give_item.clone(), state.homes.fleet.give_qty);
@@ -747,15 +765,11 @@ fn draw_actions(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
 /// whole fleet's totals (called from `game_admin::draw_section`, inside the admin-gated
 /// section; the relay checks the role again).
 pub fn draw_admin(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
-    widgets::section_header(ui, theme, "Fleet supply");
+    widgets::section_header(ui, theme, t("fleet.supply_title"));
     widgets::body_hint(
         ui,
         theme,
-        "Whether the fleet's stores can run out in this server's shared world. Unlimited (the \
-         default during early development): they never run out, no meal is ever refused, and each \
-         player's ledger shows what they used and gave. Stocked (the realistic mode): the stores \
-         hold only what the ship's farms put in, and an empty store means a missed meal, crew \
-         included. A change applies at once and never touches anyone's ledger.",
+        t("fleet.supply_about"),
     );
     ui.add_space(theme.spacing_sm);
     let current = state.servers.server_settings.as_ref().map(|s| s.fleet_supply_mode.clone());
@@ -765,8 +779,8 @@ pub fn draw_admin(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         }
     }
     match &current {
-        Some(c) => ui.label(RichText::new(format!("Now: {}", mode_name(c))).size(theme.font_size_small).color(theme.text_primary())),
-        None => ui.label(RichText::new("Connect to a server to see its fleet's supply.").size(theme.font_size_small).color(theme.text_secondary())),
+        Some(c) => ui.label(RichText::new(tf("fleet.supply_now", &[("mode", &mode_name(c))])).size(theme.font_size_small).color(theme.text_primary())),
+        None => ui.label(RichText::new(t("fleet.supply_connect")).size(theme.font_size_small).color(theme.text_secondary())),
     };
     let chosen = state.homes.fleet.admin_draft.clone().or(current.clone()).unwrap_or_else(|| crate::relay::storage::DEFAULT_FLEET_SUPPLY_MODE.to_string());
     ui.horizontal_wrapped(|ui| {
@@ -778,20 +792,21 @@ pub fn draw_admin(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     });
     let differs = current.as_deref() != Some(chosen.as_str());
     ui.add_enabled_ui(differs, |ui| {
-        if widgets::Button::primary("Apply to the fleet").tooltip("Run the fleet's stores this way, for every player, from now on.").show(ui, theme) {
+        if widgets::Button::primary(t("fleet.supply_apply")).tooltip(t("fleet.supply_apply_hint")).show(ui, theme) {
             state.servers.game_admin_status = if send(state, &serde_json::json!({ "type": "server_settings_update", "fleet_supply_mode": chosen })) {
-                format!("Asked the server to make the fleet {}.", chosen)
+                t(if chosen == "stocked" { "fleet.supply_asked_stocked" } else { "fleet.supply_asked_unlimited" }).into()
             } else {
-                "Not connected to the server.".into()
+                t("world_clock.not_connected").into()
             };
         }
     });
     ui.add_space(theme.spacing_sm);
-    widgets::body_hint(ui, theme, TOTALS_NOTE);
+    // What the totals do and do not hide (finding 9 of the 2026-10-04 review).
+    widgets::body_hint(ui, theme, t("fleet.totals_note"));
     ui.horizontal_wrapped(|ui| {
-        if widgets::Button::secondary("Show the fleet's totals").tooltip("Everything every player has used from the fleet and given it, summed. Names no one.").show(ui, theme) {
+        if widgets::Button::secondary(t("fleet.totals_show")).tooltip(t("fleet.totals_show_hint")).show(ui, theme) {
             if !send(state, &serde_json::json!({ "type": "game_fleet_totals_request" })) {
-                state.servers.game_admin_status = "Not connected to the server.".into();
+                state.servers.game_admin_status = t("world_clock.not_connected").into();
             }
         }
         if let Some(t) = state.homes.fleet.totals {
@@ -800,27 +815,20 @@ pub fn draw_admin(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     });
 }
 
-/// What the admin's totals do and do not hide (finding 9 of the 2026-10-04 review).
-pub const TOTALS_NOTE: &str = "The fleet's totals are sums over every player with a ledger. They are shown only once at \
-     least three players other than you have one, because with fewer, the totals minus your own lines would \
-     be someone's own ledger. Even then, watching them change while you know who is online can hint at who did \
-     what.";
-
 /// "Unlimited" / "Stocked", as the control names them.
 pub fn mode_name(mode: &str) -> &'static str {
     match mode {
-        "stocked" => "Stocked (realistic: stores can run empty)",
-        _ => "Unlimited (never runs out)",
+        "stocked" => t("fleet.mode_stocked"),
+        _ => t("fleet.mode_unlimited"),
     }
 }
 
 /// The fleet's totals in a sentence (or why they are held back).
 pub fn totals_sentence(t: &FleetTotals) -> String {
-    let who = if t.players == 1 { "1 player has".to_string() } else { format!("{} players have", t.players) };
     if t.withheld {
-        return format!("{who} a ledger. The totals are shown once at least {} players other than you have one.", t.others_needed);
+        return tn("fleet.totals_withheld", t.players, &[("needed", &t.others_needed)]);
     }
-    format!("{who} a ledger: {} used from the fleet, {} given to it.", credits(t.used), credits(t.contributed))
+    tn("fleet.totals", t.players, &[("used", &credits(t.used)), ("given", &credits(t.contributed))])
 }
 
 #[cfg(test)]

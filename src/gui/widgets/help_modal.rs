@@ -101,7 +101,9 @@ pub fn load_help_registry(data_dir: &Path) -> HelpRegistry {
             return HelpRegistry::new();
         }
     };
-    let parsed: HelpTopicsFile = match serde_json::from_str(&bytes) {
+    // In the person's language where it is translated (humanity_core::i18n_texts).
+    let bytes = humanity_core::i18n_texts::json("help/topics.json", bytes.as_bytes());
+    let parsed: HelpTopicsFile = match serde_json::from_slice(&bytes) {
         Ok(p) => p,
         Err(e) => {
             eprintln!("[help] Could not parse topics.json: {}", e);
@@ -238,7 +240,7 @@ pub fn draw(
                     egui::Layout::right_to_left(egui::Align::Center),
                     |ui| {
                         let btn = egui::Button::new(
-                            RichText::new("Got it")
+                            RichText::new(humanity_core::i18n::t("chat.warnings.got_it"))
                                 .color(theme.text_on_accent())
                                 .size(theme.font_size_body),
                         )

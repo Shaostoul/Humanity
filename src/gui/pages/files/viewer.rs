@@ -61,7 +61,7 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, page:
         }
         tiles::Show::Label(names) => {
             centred(ui, theme, |ui| {
-                ui.label(RichText::new(tf("files.viewer.labelled", &[("labels", &names.join(", "))])).size(theme.font_size_body).color(theme.warning()));
+                ui.label(RichText::new(tf("files.viewer.labelled", &[("labels", &names.join(t("common.list_separator")))])).size(theme.font_size_body).color(theme.warning()));
                 if widgets::Button::secondary(t("files.viewer.show_it")).hint("files.viewer.show_label_hint").show(ui, theme) {
                     state.chat.image_cache.allow(&key);
                 }

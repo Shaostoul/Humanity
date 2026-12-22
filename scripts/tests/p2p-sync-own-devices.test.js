@@ -168,7 +168,7 @@ test("a stranger's sync request gets nothing back and changes nothing", async ()
 
   await handle(ctx, { type: "sync_data", data: foreignEvent }, STRANGER);
   assert.deepStrictEqual(todosOf(ctx).map((e) => e.id), ["dentist"], "a stranger's data is not merged");
-  assert.ok(notes.some((n) => n.startsWith("Ignored a data-sync request")), "the person is told it was ignored");
+  assert.ok(notes.includes("chat.p2p_sync_ignored"), "the person is told it was ignored (by key)");
 });
 
 test("your own device's offer is answered with a two-way sync", async () => {

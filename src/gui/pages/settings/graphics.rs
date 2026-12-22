@@ -95,7 +95,7 @@ fn pass_names(reg: &Registry, ids: &[String]) -> String {
             names.push(name);
         }
     }
-    names.join(", ")
+    names.join(t("common.list_separator"))
 }
 
 /// The cost line for `row` from `snap` (the engine's measurements), in words.
@@ -380,7 +380,7 @@ fn draw_local_shadows(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hi
                 DrawPath::CpuPinned => muted(ui, theme, t("graphics.local_shadows_gpu_pinned")),
                 DrawPath::CpuNoFeature => {
                     let missing: Vec<String> = mask_ids(s.gpu_missing).iter().map(|id| t_dyn(&format!("graphics.local_shadows_feature.{id}")).to_string()).collect();
-                    muted(ui, theme, tf("graphics.local_shadows_gpu_missing", &[("missing", &missing.join(", "))]));
+                    muted(ui, theme, tf("graphics.local_shadows_gpu_missing", &[("missing", &missing.join(t("common.list_separator")))]));
                 }
             }
         }
@@ -616,7 +616,7 @@ fn draw_page(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint: crate
             // This block deletes itself the moment the engine reads them; a
             // test fails if it is left standing after that.
             let names: Vec<&str> = VEG_AWAITING_WIRING.iter().map(|(_, label)| *label).collect();
-            warn(ui, theme, tf("graphics.not_connected", &[("names", &names.join(", "))]));
+            warn(ui, theme, tf("graphics.not_connected", &[("names", &names.join(t("common.list_separator")))]));
         }
         let tree_label = humanity_core::lod_registry::category("tree").map_or(t("graphics.trees"), |c| c.label.as_str());
         if widgets::labeled_slider_entry(ui, theme, &tf("graphics.tree_model_distance", &[("tree", &tree_label)]), &mut state.prefs.settings.tree_model_distance, 0.0..=400.0, crate::config::TREE_MODEL_MAX_M, 2.0) {

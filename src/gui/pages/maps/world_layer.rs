@@ -6,6 +6,7 @@
 //! draws it and says why it is missing), so they never disagree.
 
 use egui::{Color32, Pos2, Rect};
+use humanity_core::i18n::t;
 
 use crate::gui::state_types::MapsState;
 
@@ -65,12 +66,10 @@ impl WorldLayerWant {
     /// What the page says when the world layer is missing at ship scale.
     pub fn reason(self) -> Option<&'static str> {
         match self {
-            WorldLayerWant::NotLoaded => Some("Enter your home to see your ship up close."),
-            WorldLayerWant::NotAboard => Some("Your ship is drawn from its real meshes while you are aboard it."),
-            WorldLayerWant::NotLive => {
-                Some("Off the live clock the ship and Earth are drawn as symbols. Press Live to see them for real.")
-            }
-            WorldLayerWant::NoFeed => Some("The ship is shown as an outline here; in the game it is drawn for real."),
+            WorldLayerWant::NotLoaded => Some(t("maps.world.not_loaded")),
+            WorldLayerWant::NotAboard => Some(t("maps.world.not_aboard")),
+            WorldLayerWant::NotLive => Some(t("maps.world.not_live")),
+            WorldLayerWant::NoFeed => Some(t("maps.world.no_feed")),
             _ => None,
         }
     }

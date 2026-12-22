@@ -41,6 +41,8 @@ pub mod sites;
 pub use fetch::{check_url, fetch_page, spawn_fetch};
 pub use parse::parse_html;
 
+use humanity_core::i18n::tf;
+
 /// Largest response body the reader will accept, in bytes (4 MB). A readable
 /// page is tens of kilobytes; the cap is there so a hostile or broken server
 /// cannot make the app hold an unbounded buffer.
@@ -158,27 +160,18 @@ pub enum WebError {
 
 impl std::fmt::Display for WebError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            WebError::BlockedScheme(s) => write!(
-                f,
-                "Blocked: only http and https pages can be read here (this link is \"{s}:\")"
-            ),
-            WebError::BadUrl(s) => write!(f, "Not a web address: {s}"),
-            WebError::TooLarge { limit } => write!(
-                f,
-                "Page too large to read here (over {} MB). Open it in your system browser.",
-                limit / (1024 * 1024)
-            ),
-            WebError::NotHtml(t) => write!(
-                f,
-                "Not a readable page (server sent \"{t}\"). Open it in your system browser."
-            ),
-            WebError::Http { status } => write!(f, "The site answered HTTP {status}"),
-            WebError::Network(s) => write!(f, "Could not reach the site: {s}"),
-            WebError::TooManyRedirects => {
-                write!(f, "The site redirected more than {MAX_REDIRECTS} times; gave up")
+        let words = match self {
+            WebError::BlockedScheme(s) => tf("web_view.err_blocked", &[("scheme", s)]),
+            WebError::BadUrl(s) => tf("web_view.err_address", &[("what", s)]),
+            WebError::TooLarge { limit } => {
+                tf("web_view.err_too_large", &[("mb", &(limit / (1024 * 1024)))])
             }
-        }
+            WebError::NotHtml(kind) => tf("web_view.err_not_readable", &[("kind", kind)]),
+            WebError::Http { status } => tf("web_view.err_http", &[("status", status)]),
+            WebError::Network(s) => tf("web_view.err_network", &[("why", s)]),
+            WebError::TooManyRedirects => tf("web_view.err_redirects", &[("max", &MAX_REDIRECTS)]),
+        };
+        f.write_str(&words)
     }
 }
 

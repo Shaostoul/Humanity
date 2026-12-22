@@ -3,6 +3,7 @@
 use egui::{Align2, Color32, FontId, Pos2, Rect, RichText, CornerRadius, Vec2};
 use crate::gui::layers;
 use glam::{Mat4, Vec3};
+use humanity_core::i18n::{t, tf, tn};
 use crate::gui::GuiState;
 use crate::gui::theme::Theme;
 use crate::updater::UpdateState;
@@ -23,53 +24,26 @@ pub(crate) fn death_screen_lines(
     rules: &humanity_systems::death_pack::DeathRules,
     key: &str,
 ) -> Vec<String> {
-    use humanity_systems::death_pack::{items_words, minutes_words, DeathNote, Landing};
+    use humanity_systems::death_pack::{DeathNote, Landing};
     match note {
-        None | Some(DeathNote::NothingLost) => vec![
-            "You wake in the respawner. Nothing was lost, but the body remembers: keep fed, \
-             hydrated, warm, and breathing."
-                .to_string(),
-        ],
-        Some(DeathNote::NothingCarried) => vec![
-            "You wake in the respawner. Your backpack was empty, so nothing was left where you \
-             fell. What you wear and what you have equipped stay on you."
-                .to_string(),
-            "The body remembers: keep fed, hydrated, warm, and breathing.".to_string(),
-        ],
+        None | Some(DeathNote::NothingLost) => vec![t("hud.death_nothing_lost").to_string()],
+        Some(DeathNote::NothingCarried) => {
+            vec![t("hud.death_nothing_carried").to_string(), t("hud.death_body_remembers").to_string()]
+        }
         Some(DeathNote::Left { items, place_words, landing }) => {
             let at = match landing {
-                Landing::WhereYouFell => format!("It lies where you fell, {place_words}."),
-                Landing::FromAir { drop_m } => format!(
-                    "You died above the ground, so it fell to the ground below you, {} down, {place_words}.",
-                    marker_distance(*drop_m)
-                ),
-                Landing::FromOpenSpace { dist_m } => format!(
-                    "You died in open space, where no one can walk, so it lies on the nearest floor \
-                     you can walk to, {} away, {place_words}.",
-                    marker_distance(*dist_m)
-                ),
-                Landing::FromDeepWater { dist_m } => format!(
-                    "You died in deep water, so it lies on the nearest dry ground, {} away, {place_words}.",
-                    marker_distance(*dist_m)
-                ),
-                Landing::FromNoGround { dist_m } => format!(
-                    "There was no ground you could walk to near where you died, so it lies on the \
-                     ship's nearest floor, {} away, {place_words}.",
-                    marker_distance(*dist_m)
-                ),
+                Landing::WhereYouFell => tf("hud.death_pack_fell", &[("place", place_words)]),
+                Landing::FromAir { drop_m } => tf("hud.death_pack_air", &[("distance", &marker_distance(*drop_m)), ("place", place_words)]),
+                Landing::FromOpenSpace { dist_m } => tf("hud.death_pack_space", &[("distance", &marker_distance(*dist_m)), ("place", place_words)]),
+                Landing::FromDeepWater { dist_m } => tf("hud.death_pack_water", &[("distance", &marker_distance(*dist_m)), ("place", place_words)]),
+                Landing::FromNoGround { dist_m } => tf("hud.death_pack_no_ground", &[("distance", &marker_distance(*dist_m)), ("place", place_words)]),
             };
+            // Rounded up, as `death_pack::minutes_words` is, so "gone in 0 minutes" is never said.
+            let minutes = rules.keep_minutes_of_play.max(0.0).ceil().max(1.0) as i64;
             vec![
-                format!(
-                    "You wake in the respawner. Everything in your backpack, {}, stays behind in your \
-                     pack. What you wear and what you have equipped stay on you.",
-                    items_words(*items)
-                ),
+                tf("hud.death_left", &[("items", &tn("inventory.items_count", i64::from(*items), &[]))]),
                 at,
-                format!(
-                    "It is marked on your screen. Walk to it and press {key} to take back what fits. \
-                     It stays for {} of play, then it is gone.",
-                    minutes_words(rules.keep_minutes_of_play)
-                ),
+                tf("hud.death_take_back", &[("key", &key), ("time", &tn("settings.time.real_minutes", minutes, &[]))]),
             ]
         }
     }
@@ -88,7 +62,7 @@ pub(crate) fn death_screen_lines(
 /// to use, one button wakes them at their front door, as before. Words by key, each button with
 /// its hint.
 pub fn draw_death_screen(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
-    use humanity_core::i18n::{fill, t, t_marked};
+    use humanity_core::i18n::{fill, t_marked};
     let Some(cause) = state.world.player_death_cause.clone() else { return };
     let key = humanity_core::input::bindings::pretty_key_name(state.prefs.keybinds.pair(humanity_core::input::bindings::GameAction::Interact).0);
     let lines = death_screen_lines(state.world.death_pack.note.as_ref(), &state.world.death_pack.rules, &key);
@@ -264,26 +238,26 @@ pub fn draw(
                 // row and chat sidebar use server_display_name; a third inline
                 // trim chain here would drift on the next URL-shape change.
                 let header = if state.servers.server_url.is_empty() {
-                    "Shared world".to_string()
+                    t("hud.shared_world").to_string()
                 } else {
                     let host = crate::gui::pages::chat::server_display_name(&state.servers.server_url);
-                    format!("Shared world · {host}")
+                    tf("hud.shared_world_at", &[("server", &host)])
                 };
                 text_shadowed(painter, Pos2::new(16.0, y), Align2::LEFT_TOP, &header, 12.0, theme.accent());
                 let others = state.world_people.copresence_names.len();
                 let (roster, col) = if others == 0 {
-                    ("no one else here yet".to_string(), theme.text_muted())
+                    (t("hud.others_none").to_string(), theme.text_muted())
                 } else {
                     // truncate_chars (below in this file) is char-safe AND trims
                     // a dangling ", " before the ellipsis (v0.779 reuse fix).
-                    let names = truncate_chars(&state.world_people.copresence_names.join(", "), 48);
-                    (format!("{others} here: {names}"), theme.success())
+                    let names = truncate_chars(&state.world_people.copresence_names.join(t("common.list_separator")), 48);
+                    (tf("hud.others_here", &[("n", &others), ("names", &names)]), theme.success())
                 };
                 text_shadowed(painter, Pos2::new(16.0, y + 16.0), Align2::LEFT_TOP, &roster, 11.0, col);
             } else if let Some(note) = &state.world_people.copresence_refused_note {
                 // Not joining this server's shared world, and why, for as long as that holds
                 // (ship homes 1b, the third review: the only word of it was a 12 s notice).
-                text_shadowed(painter, Pos2::new(16.0, y), Align2::LEFT_TOP, "Not in the shared world", 12.0, theme.warning());
+                text_shadowed(painter, Pos2::new(16.0, y), Align2::LEFT_TOP, t("hud.not_in_shared_world"), 12.0, theme.warning());
                 for (i, line) in wrap_words(note, 64).iter().enumerate() {
                     text_shadowed(painter, Pos2::new(16.0, y + 16.0 + 14.0 * i as f32), Align2::LEFT_TOP, line, 11.0, theme.text_secondary());
                 }
@@ -310,8 +284,8 @@ pub fn draw(
             // tag owns up to.
             if state.prefs.settings.play_mode != crate::config::PlayMode::Normal {
                 let tag = match state.prefs.settings.play_mode {
-                    crate::config::PlayMode::Dev => "DEV",
-                    _ => "CREATIVE",
+                    crate::config::PlayMode::Dev => t("hud.mode_dev"),
+                    _ => t("hud.mode_creative"),
                 };
                 text_shadowed(
                     painter,
@@ -332,12 +306,13 @@ pub fn draw(
                 // lon-0 time and at Silverdale printed "20:04" beside a
                 // noon sun. Off-planet falls back to the global hour.
                 let wall = gt.local_hour.unwrap_or(gt.hour);
-                let time_str = format!(
-                    "Day {} {:02}:{:02} {}",
-                    gt.day_count + 1,
-                    wall as u32,
-                    ((wall.fract()) * 60.0) as u32,
-                    gt.season,
+                let time_str = tf(
+                    "hud.clock",
+                    &[
+                        ("day", &(gt.day_count + 1)),
+                        ("time", &format!("{:02}:{:02}", wall as u32, ((wall.fract()) * 60.0) as u32)),
+                        ("season", &season_word(&gt.season)),
+                    ],
                 );
                 let day_color = if gt.is_daytime { theme.warning() } else { theme.info() };
                 let clock_pos = Pos2::new(screen.right() - 16.0, 32.0);
@@ -386,15 +361,21 @@ pub fn draw(
                 // On the ship's reactor (Station-supplied) a deficit is covered, not a fault.
                 let ship = state.world.power_ship;
                 let col = if state.world.power_balance >= 0.0 || ship.fed { theme.success() } else { theme.danger() };
-                let reactor = if ship.fed { format!("  reactor {:.0}W", ship.drawn_w) } else { String::new() };
+                let (made, used, net) = (
+                    format!("{:.0}", state.world.power_generation),
+                    format!("{:.0}", state.world.power_consumption),
+                    format!("{:+.0}", state.world.power_balance),
+                );
+                let line = if ship.fed {
+                    tf("hud.power_reactor", &[("made", &made), ("used", &used), ("net", &net), ("reactor", &format!("{:.0}", ship.drawn_w))])
+                } else {
+                    tf("hud.power", &[("made", &made), ("used", &used), ("net", &net)])
+                };
                 text_shadowed(
                     painter,
                     Pos2::new(screen.right() - 16.0, 60.0),
                     Align2::RIGHT_TOP,
-                    &format!(
-                        "Power: gen {:.0}W  use {:.0}W  net {:+.0}W{reactor}",
-                        state.world.power_generation, state.world.power_consumption, state.world.power_balance
-                    ),
+                    &line,
                     11.0,
                     col,
                 );
@@ -408,11 +389,13 @@ pub fn draw(
                         painter,
                         Pos2::new(screen.right() - 16.0, 75.0),
                         Align2::RIGHT_TOP,
-                        &format!(
-                            "Battery: {:.0}%  {:.1} kWh  ~{:.1} h autonomy",
-                            soc,
-                            state.world.power_battery_wh / 1000.0,
-                            state.world.power_autonomy_hours
+                        &tf(
+                            "hud.battery",
+                            &[
+                                ("percent", &format!("{soc:.0}")),
+                                ("kwh", &format!("{:.1}", state.world.power_battery_wh / 1000.0)),
+                                ("hours", &format!("{:.1}", state.world.power_autonomy_hours)),
+                            ],
                         ),
                         11.0,
                         bcol,
@@ -427,15 +410,15 @@ pub fn draw(
             // operator could not judge height or scale while landing.
             if let Some(alt) = state.world.surface_altitude_m {
                 let alt_text = if alt >= 1000.0 {
-                    format!("Alt: {:.1} km", alt / 1000.0)
+                    format!("{:.1} km", alt / 1000.0)
                 } else {
-                    format!("Alt: {:.0} m", alt)
+                    format!("{:.0} m", alt)
                 };
                 text_shadowed(
                     painter,
                     Pos2::new(screen.right() - 16.0, 90.0),
                     Align2::RIGHT_TOP,
-                    &format!("{alt_text}  Gear: x{:.0}", state.world.surface_speed_mult),
+                    &tf("hud.altitude", &[("height", &alt_text), ("gear", &format!("{:.0}", state.world.surface_speed_mult))]),
                     11.0,
                     theme.accent(),
                 );
@@ -464,7 +447,7 @@ pub fn draw(
                 if diff.abs() < std::f32::consts::FRAC_PI_2 {
                     let x = center.x + diff / std::f32::consts::FRAC_PI_2 * (compass_width / 2.0);
                     let color = if *label == "N" { theme.danger() } else { theme.text_secondary() };
-                    text_shadowed(painter, Pos2::new(x, compass_y), Align2::CENTER_TOP, label, 14.0, color);
+                    text_shadowed(painter, Pos2::new(x, compass_y), Align2::CENTER_TOP, compass_word(label), 14.0, color);
                 }
             }
 
@@ -799,7 +782,7 @@ pub fn draw(
                         size,
                     );
                     draw_machine_card_body(painter, theme, card, label, true);
-                    text_shadowed(painter, Pos2::new(card.left() + 2.0, card.bottom() + 9.0), Align2::LEFT_CENTER, "[E] close", 10.0, theme.text_muted());
+                    text_shadowed(painter, Pos2::new(card.left() + 2.0, card.bottom() + 9.0), Align2::LEFT_CENTER, t("hud.card_close"), 10.0, theme.text_muted());
                 }
             }
 
@@ -933,11 +916,11 @@ pub fn draw(
                 // offline / locked-identity state is legible in-world instead
                 // of a silently empty box.
                 let status = if connected {
-                    format!("{label} - connected")
+                    tf("hud.chat_connected", &[("channel", &label)])
                 } else if !state.chat.ws_status.is_empty() {
                     format!("{label} - {}", state.chat.ws_status)
                 } else {
-                    format!("{label} - offline")
+                    tf("hud.chat_offline", &[("channel", &label)])
                 };
                 let line_h = CHAT_FEED_LINE_H;
                 let width = CHAT_FEED_WIDTH;
@@ -1017,9 +1000,9 @@ pub fn draw(
                 }
                 if recent.is_empty() {
                     let hint = if connected {
-                        "No messages yet - say hi (Enter opens chat)."
+                        t("hud.chat_empty")
                     } else {
-                        "Sign in (Settings > Security > Unlock) to join chat."
+                        t("hud.chat_sign_in")
                     };
                     text_shadowed(painter, Pos2::new(x0, top + line_h + 2.0), Align2::LEFT_TOP, hint, 11.0, theme.text_muted());
                 }
@@ -1181,11 +1164,11 @@ pub(crate) fn lift_card(
             min: Vec3::new(lift.base.x - half, lift.base.y, lift.base.z - half),
             max: Vec3::new(lift.base.x + half, top, lift.base.z + half),
             display_name: lift.ty.label.clone(),
-            purpose: if rides && stops.len() > 1 { format!("Stops: {}", stops.join(", ")) } else { String::new() },
+            purpose: if rides && stops.len() > 1 { tf("hud.lift_stops", &[("places", &stops.join(t("common.list_separator")))]) } else { String::new() },
             actions: if rides {
                 vec![
-                    format!("{} up a floor", pretty_key_name(keys.pair(GameAction::Jump).0)),
-                    format!("{} down a floor", pretty_key_name(keys.pair(GameAction::Sprint).0)),
+                    tf("hud.lift_up", &[("key", &pretty_key_name(keys.pair(GameAction::Jump).0))]),
+                    tf("hud.lift_down", &[("key", &pretty_key_name(keys.pair(GameAction::Sprint).0))]),
                 ]
             } else {
                 Vec::new()
@@ -1245,6 +1228,47 @@ pub(crate) fn wind_from(east: f32, north: f32) -> &'static str {
     COMPASS_POINTS[((from / 45.0).round() as usize) % COMPASS_POINTS.len()]
 }
 
+/// The compass point the player reads ("N", "NE") for one of `COMPASS_POINTS`.
+fn compass_word(point: &str) -> &str {
+    match point {
+        "N" => t("hud.compass.n"),
+        "NE" => t("hud.compass.ne"),
+        "E" => t("hud.compass.e"),
+        "SE" => t("hud.compass.se"),
+        "S" => t("hud.compass.s"),
+        "SW" => t("hud.compass.sw"),
+        "W" => t("hud.compass.w"),
+        "NW" => t("hud.compass.nw"),
+        other => other,
+    }
+}
+
+/// The word for a season, from the engine's own name for it (`GuiGameTime.season`).
+fn season_word(season: &str) -> &str {
+    match season {
+        "Spring" => t("hud.season.spring"),
+        "Summer" => t("hud.season.summer"),
+        "Autumn" => t("hud.season.autumn"),
+        "Winter" => t("hud.season.winter"),
+        other => other,
+    }
+}
+
+/// The word for a weather condition, from the engine's own name for it (`GuiWeather.condition`).
+/// Any other name (a running event's, from data/weather/events.ron) is given back as it is.
+pub(crate) fn condition_word(condition: &str) -> &str {
+    match condition {
+        "Clear" => t("weather.condition.clear"),
+        "Cloudy" => t("weather.condition.cloudy"),
+        "Rain" => t("weather.condition.rain"),
+        "Storm" => t("weather.condition.storm"),
+        "Snow" => t("weather.condition.snow"),
+        "Fog" => t("weather.condition.fog"),
+        "Sandstorm" => t("weather.condition.sandstorm"),
+        other => other,
+    }
+}
+
 /// THE HUD'S WEATHER LINE (2026-09-27): the air the player stands in, from the
 /// at-player values the weather exports. The condition as it falls HERE (a
 /// Rain system in freezing air reads Snow: `Weather::condition_at_player`), or
@@ -1267,9 +1291,9 @@ pub(crate) fn wind_from(east: f32, north: f32) -> &'static str {
 /// why the body warms in the open and why shade helps.
 pub(crate) fn hud_weather_text(v: &crate::gui::GuiVitals, w: &crate::gui::GuiWeather) -> String {
     if v.sealed {
-        format!("Indoors {:.0}C, still air", v.air_c)
+        tf("weather.indoors", &[("temperature", &format!("{:.0}", v.air_c))])
     } else if (v.feels_c - v.air_c).abs() >= FEELS_NOTE_C {
-        format!("{}  feels {:.0}C", weather_line(w), v.feels_c)
+        tf("weather.feels", &[("weather", &weather_line(w)), ("temperature", &format!("{:.0}", v.feels_c))])
     } else {
         weather_line(w)
     }
@@ -1296,22 +1320,31 @@ pub(crate) fn weather_line(w: &crate::gui::GuiWeather) -> String {
     // v0.1035); the icon still keys off the condition.
     let base = if w.event.is_empty() { w.condition.as_str() } else { w.event.as_str() };
     let label = if phase.is_empty() {
-        base.to_string()
+        condition_word(base).to_string()
     } else if w.event.is_empty() && matches!(base, "Rain" | "Snow") {
         // The condition IS the phase; say the mix when it is one.
-        let mut c = phase.chars();
-        c.next().map(|f| f.to_ascii_uppercase().to_string() + c.as_str()).unwrap_or_default()
+        match phase {
+            "rain" => t("weather.condition.rain"),
+            "snow" => t("weather.condition.snow"),
+            _ => t("weather.rain_and_snow"),
+        }
+        .to_string()
     } else {
-        format!("{base}, {phase}")
+        let falling = match phase {
+            "rain" => t("weather.falling_rain"),
+            "snow" => t("weather.falling_snow"),
+            _ => t("weather.falling_both"),
+        };
+        tf("weather.with_falling", &[("sky", &condition_word(base)), ("falling", &falling)])
     };
     let (east, north) = w.wind_at_player;
     let speed = east.hypot(north);
     let wind = if speed < CALM_M_S {
-        "calm".to_string()
+        t("weather.calm").to_string()
     } else {
-        format!("wind {speed:.0} m/s from {}", wind_from(east, north))
+        tf("weather.wind", &[("speed", &format!("{speed:.0}")), ("from", &compass_word(wind_from(east, north)))])
     };
-    format!("{icon} {label} {:.0}C  {wind}", w.temperature)
+    tf("weather.line", &[("icon", &icon), ("sky", &label), ("temperature", &format!("{:.0}", w.temperature)), ("wind", &wind)])
 }
 
 /// Crew nameplate visibility (v0.667). The NAME shows out to this range; beyond it the
@@ -1509,32 +1542,41 @@ pub(crate) fn movement_line(
         return None;
     }
     // One source for the two words: the surface movement model's own.
-    let word = if flying { MoveMode::DevFlight.hud_word() } else { MoveMode::Walk.hud_word() };
+    let mode = if flying { MoveMode::DevFlight } else { MoveMode::Walk };
+    let word = match mode.hud_word() {
+        "FLY" => t("hud.move_fly"),
+        "WALK" => t("hud.move_walk"),
+        other => other,
+    };
     let mut label = format!("{word} {}", humanity_core::dev_travel::format_multiplier(speed_mult));
     if !flying {
         // On a planet this is the real walking model (gravity, the ground
         // clamp, walls, footsteps), so say how to leave it. Off a planet the
         // line only shows for a raised speed gear.
-        label.push_str(if on_surface { " [F9 to fly]" } else { " (fly mode off)" });
+        label.push(' ');
+        label.push_str(if on_surface { t("hud.move_f9_fly") } else { t("hud.move_fly_off") });
     } else {
         if on_surface {
+            label.push(' ');
             label.push_str(if hover {
-                " - hover, no gravity [F9 to walk]"
+                t("hud.move_hover")
             } else {
                 // Land, Travel, a dev teleport: fly mode without the hover.
                 // Gravity and the ground clamp still hold (MoveMode::Walk),
                 // so this is not hovering, and F9 turns the hover on.
-                " - gravity on [F9 to hover]"
+                t("hud.move_gravity")
             });
         }
         // The ship itself flies (FTL) only on the controller's fly bit
         // (lib.rs's FTL block), above the local fly speed cap.
         if fly_mode && speed_mult > crate::renderer::camera::LOCAL_FLY_MULT_MAX {
-            label.push_str(" FTL - ship flying");
+            label.push(' ');
+            label.push_str(t("hud.move_ftl"));
         }
     }
     if away {
-        label.push_str(" - away from home");
+        label.push(' ');
+        label.push_str(t("hud.move_away"));
     }
     Some((label, flying || speed_mult > 1.0))
 }
@@ -1585,9 +1627,9 @@ pub(crate) fn vital_rows(v: &crate::gui::GuiVitals, mode: crate::config::HudVita
     let always = mode == HudVitals::Always;
     let sev = |f: f32| if f > 0.5 { 0 } else if f > 0.25 { 1 } else { 2 };
     for (label, value, max) in [
-        ("Food", v.satiation, v.satiation_max),
-        ("Water", v.hydration, v.hydration_max),
-        ("Energy", v.energy, v.energy_max),
+        (t("hud.vital.food"), v.satiation, v.satiation_max),
+        (t("hud.vital.water"), v.hydration, v.hydration_max),
+        (t("hud.vital.energy"), v.energy, v.energy_max),
     ] {
         let f = if max > 0.0 { (value / max).clamp(0.0, 1.0) } else { 0.0 };
         if always || f < 0.5 {
@@ -1596,28 +1638,34 @@ pub(crate) fn vital_rows(v: &crate::gui::GuiVitals, mode: crate::config::HudVita
     }
     let air = if v.oxygen_max > 0.0 { (v.oxygen / v.oxygen_max).clamp(0.0, 1.0) } else { 1.0 };
     if always || !v.breathing || air < 0.999 {
-        rows.push(VitalRow { label: "Air", frac: Some(air), text: String::new(), severity: if v.breathing { sev(air) } else { sev(air).max(1) } });
+        rows.push(VitalRow { label: t("hud.vital.air"), frac: Some(air), text: String::new(), severity: if v.breathing { sev(air) } else { sev(air).max(1) } });
     }
-    let t = v.body_temp_c;
-    let t_out = t < BODY_TEMP_OK.0 || t > BODY_TEMP_OK.1;
-    if always || t_out {
-        let severity = if t < BODY_TEMP_DANGER.0 || t > BODY_TEMP_DANGER.1 { 2 } else if t_out { 1 } else { 0 };
-        rows.push(VitalRow { label: "Body", frac: None, text: format!("{t:.1} °C"), severity });
+    let body_c = v.body_temp_c;
+    let body_out = body_c < BODY_TEMP_OK.0 || body_c > BODY_TEMP_OK.1;
+    if always || body_out {
+        let severity = if body_c < BODY_TEMP_DANGER.0 || body_c > BODY_TEMP_DANGER.1 { 2 } else if body_out { 1 } else { 0 };
+        rows.push(VitalRow { label: t("hud.vital.body"), frac: None, text: format!("{body_c:.1} °C"), severity });
     }
     // Shelter (2026-09-27): outside, under a built roof, say whether the
     // walls keep the wind off too, or how many are still missing. In the
     // open (no roof) and indoors there is nothing to say.
     if !v.sealed && !v.shelter_note.is_empty() {
-        rows.push(VitalRow { label: "Shelter", frac: None, text: v.shelter_note.clone(), severity: if v.sheltered { 0 } else { 1 } });
+        rows.push(VitalRow { label: t("hud.vital.shelter"), frac: None, text: v.shelter_note.clone(), severity: if v.sheltered { 0 } else { 1 } });
     }
     let waste = if v.waste_max > 0.0 { (v.waste / v.waste_max).clamp(0.0, 1.0) } else { 0.0 };
     if always || waste > 0.5 {
         // Shown as how full it is; the colour runs the other way.
-        rows.push(VitalRow { label: "Waste", frac: Some(waste), text: String::new(), severity: sev(1.0 - waste) });
+        rows.push(VitalRow { label: t("hud.vital.waste"), frac: Some(waste), text: String::new(), severity: sev(1.0 - waste) });
     }
     for c in &v.care {
         let text = if c.short.is_empty() { c.name.clone() } else { format!("{}: {}", c.name, c.short) };
-        rows.push(VitalRow { label: c.kind, frac: None, text, severity: c.severity.min(2) });
+        // `CareLine.kind` is the wounds model's own name for the row.
+        let label = match c.kind {
+            "Wound" => t("hud.vital.wound"),
+            "Ill" => t("hud.vital.ill"),
+            other => other,
+        };
+        rows.push(VitalRow { label, frac: None, text, severity: c.severity.min(2) });
     }
     rows
 }
@@ -1871,7 +1919,7 @@ pub fn draw_construction_overlay(ctx: &egui::Context, theme: &Theme, state: &Gui
                         continue;
                     }
                     if let Some(sp) = world_to_screen(world, view_proj, screen) {
-                        text_shadowed(painter, sp, Align2::CENTER_CENTER, &format!("{:.0} deg", slice.to_degrees()), 12.0, theme.warning());
+                        text_shadowed(painter, sp, Align2::CENTER_CENTER, &tf("hud.angle", &[("n", &format!("{:.0}", slice.to_degrees()))]), 12.0, theme.warning());
                     }
                 }
             }
@@ -1927,8 +1975,8 @@ pub fn draw_construction_overlay(ctx: &egui::Context, theme: &Theme, state: &Gui
                 let s = op.at + op.width * 0.5;
                 let world = Vec3::new(ax + ux * s, bottom + op.height * 0.5, az + uz * s) + zo;
                 if let Some(sp) = world_to_screen(world, view_proj, screen) {
-                    let lock = if op.locked { " [locked]" } else { "" };
-                    text_shadowed(painter, sp, Align2::CENTER_CENTER, &format!("{}{}", op.style, lock), 11.0, theme.text_primary());
+                    let label = if op.locked { tf("hud.opening_locked", &[("door", &op.style)]) } else { op.style.to_string() };
+                    text_shadowed(painter, sp, Align2::CENTER_CENTER, &label, 11.0, theme.text_primary());
                 }
             }
         }
@@ -2067,13 +2115,12 @@ pub fn draw_machine_recipe_selector(ctx: &egui::Context, theme: &Theme, state: &
                 if let Some((_, name, qty)) = state.build.machine_card_container.clone() {
                     ui.horizontal(|ui| {
                         ui.label(
-                            RichText::new(format!("Holds: {}x {}", qty, name))
+                            RichText::new(tf("hud.vessel_holds", &[("n", &qty), ("item", &name)]))
                                 .size(theme.font_size_small)
                                 .color(theme.text_primary()),
                         );
-                        if crate::gui::widgets::Button::secondary("Take")
-                            .tooltip("Move as much as fits into your backpack \
-                                      (limited by your pack's free volume).")
+                        if crate::gui::widgets::Button::secondary(t("hud.vessel_take"))
+                            .tooltip(t("hud.vessel_take_hint"))
                             .show(ui, theme)
                         {
                             state.build.machine_card_take_pending = true;
@@ -2091,8 +2138,8 @@ pub fn draw_machine_recipe_selector(ctx: &egui::Context, theme: &Theme, state: &
                     );
                 }
                 if state.build.machine_card_can_clean
-                    && crate::gui::widgets::Button::secondary("Clean")
-                        .tooltip("Clean out the residue (it uses water from the home tanks) so it can hold something else. A toxic history stays.")
+                    && crate::gui::widgets::Button::secondary(t("hud.vessel_clean"))
+                        .tooltip(t("hud.vessel_clean_hint"))
                         .show(ui, theme)
                 {
                     state.build.machine_card_clean_pending = true;
@@ -2116,9 +2163,8 @@ pub fn draw_machine_recipe_selector(ctx: &egui::Context, theme: &Theme, state: &
                 let storable = state.build.machine_card_storable.clone();
                 for (id, name, qty) in storable {
                     ui.horizontal(|ui| {
-                        if crate::gui::widgets::Button::secondary(&format!("Store {}x {}", qty, name))
-                            .tooltip("Pour this from your backpack into the vessel \
-                                      (as much as fits).")
+                        if crate::gui::widgets::Button::secondary(&tf("hud.vessel_store", &[("n", &qty), ("item", &name)]))
+                            .tooltip(t("hud.vessel_store_hint"))
                             .show(ui, theme)
                         {
                             state.build.machine_card_store_pending = Some(id.clone());
@@ -2128,8 +2174,8 @@ pub fn draw_machine_recipe_selector(ctx: &egui::Context, theme: &Theme, state: &
                 // Trade (v0.747, ladder rung 3): the trading post's card opens
                 // the vendor modal (buy at 125% of base, sell at 50%).
                 if state.build.machine_card_vendor {
-                    if crate::gui::widgets::Button::primary("Trade")
-                        .tooltip("Buy and sell goods for credits.")
+                    if crate::gui::widgets::Button::primary(t("talk.trade"))
+                        .tooltip(t("hud.trade_hint"))
                         .show(ui, theme)
                     {
                         state.acting.vendor_open = true;
@@ -2145,19 +2191,13 @@ pub fn draw_machine_recipe_selector(ctx: &egui::Context, theme: &Theme, state: &
         });
 }
 
-/// The counter's meal line in a server's shared world: the server counts it.
-pub const COUNTER_MEAL_SHARED: &str = "Free crew meals, one a meal time; each is a line in your fleet ledger (Avatar > The fleet).";
-/// The counter's meal line away from a server: this computer counts it.
-pub const COUNTER_MEAL_HERE: &str = "Free crew meals from the ship's stores, one a meal time, counted on this computer.";
-/// The counter's water line.
-pub const COUNTER_WATER: &str = "Drinking water from the ship, free.";
-
-/// The meal line for where the player is.
+/// The counter's meal line for where the player is: in a server's shared world the server counts
+/// the meal, away from one this computer does.
 pub fn counter_meal_line(in_shared_world: bool) -> &'static str {
     if in_shared_world {
-        COUNTER_MEAL_SHARED
+        t("hud.counter_meal_shared")
     } else {
-        COUNTER_MEAL_HERE
+        t("hud.counter_meal_here")
     }
 }
 
@@ -2165,14 +2205,14 @@ pub fn counter_meal_line(in_shared_world: bool) -> &'static str {
 fn draw_counter_actions(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     ui.vertical(|ui| {
         ui.set_max_width(300.0);
-        if crate::gui::widgets::Button::primary("Take a meal").tooltip("Eat one free crew meal now; one a meal time.").show(ui, theme) {
+        if crate::gui::widgets::Button::primary(t("fleet.take_meal")).tooltip(t("hud.counter_meal_hint")).show(ui, theme) {
             state.homes.fleet.counter_ask = Some(crate::gui::pages::fleet_ledger::CounterAsk::Meal);
         }
         ui.label(RichText::new(counter_meal_line(state.world_people.copresence_active)).size(theme.font_size_small).color(theme.text_muted()));
-        if crate::gui::widgets::Button::secondary("Fill your bottles").tooltip("Fill every empty water bottle and jerrycan you carry.").show(ui, theme) {
+        if crate::gui::widgets::Button::secondary(t("hud.counter_fill")).tooltip(t("hud.counter_fill_hint")).show(ui, theme) {
             state.homes.fleet.counter_ask = Some(crate::gui::pages::fleet_ledger::CounterAsk::Water);
         }
-        ui.label(RichText::new(COUNTER_WATER).size(theme.font_size_small).color(theme.text_muted()));
+        ui.label(RichText::new(t("hud.counter_water")).size(theme.font_size_small).color(theme.text_muted()));
         if !state.homes.fleet.counter_status.is_empty() {
             ui.label(RichText::new(state.homes.fleet.counter_status.clone()).size(theme.font_size_small).color(theme.accent()));
         }
@@ -3199,7 +3239,7 @@ mod counter_card_tests {
         // An Area's first frame is egui's sizing pass, drawn invisibly: read the second.
         frame(&ctx, &theme, &mut gs, Vec::new());
         let out = frame(&ctx, &theme, &mut gs, Vec::new());
-        for text in ["Take a meal", COUNTER_MEAL_HERE, "Fill your bottles", COUNTER_WATER] {
+        for text in [t("fleet.take_meal"), t("hud.counter_meal_here"), t("hud.counter_fill"), t("hud.counter_water")] {
             assert!(find_text_in_shapes(&out.shapes, text).is_some(), "away from a server the card says {text:?}");
         }
         assert!(find_text_in_shapes(&out.shapes, "fleet ledger").is_none(), "no ledger line away from a server");

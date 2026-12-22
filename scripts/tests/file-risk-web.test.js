@@ -74,3 +74,31 @@ test("before the list is in there is no word, and the list loads once", async ()
   assert.ok(risk.ready());
   assert.equal(risk.assess("setup.exe", null).kind, "program");
 });
+
+// Seen red 2026-12-21 with the i18n.texts step of load() taken out: "这是一个程序" was not in the words.
+test("the warnings are in the person's language where there is a translation", async () => {
+  const vm = require("node:vm");
+  const over = fs.readFileSync(path.join(repo, "data/i18n/zh/safety/file_risks.json"), "utf8");
+  const answer = (text) => ({ ok: true, json: async () => JSON.parse(text), text: async () => text });
+  const store = { humanity_language: "zh" };
+  const ctx = {
+    console, setTimeout, clearTimeout, URL,
+    localStorage: { getItem: (k) => (k in store ? store[k] : null), setItem() {}, removeItem() {} },
+    fetch: async (url) => {
+      const u = String(url).split("?")[0];
+      if (u === "/data/safety/file_risks.json") return answer(JSON.stringify(list));
+      if (u === "/data/i18n/zh/safety/file_risks.json") return answer(over);
+      if (u === "/data/i18n/zh.json") return answer(fs.readFileSync(path.join(repo, "data/i18n/zh.json"), "utf8"));
+      return { ok: false, status: 404 };
+    },
+  };
+  ctx.window = ctx;
+  vm.createContext(ctx);
+  for (const s of ["web/shared/i18n-en.js", "web/shared/i18n.js", "web/shared/file-risk.js"]) vm.runInContext(fs.readFileSync(path.join(repo, s), "utf8"), ctx, { filename: s });
+  await ctx.i18n.setLanguage("zh");
+  await ctx.HosFileRisk.load();
+  const got = ctx.HosFileRisk.assess("setup.exe", null);
+  assert.equal(got.kind, "program", "the check itself is the same in every language");
+  assert.ok(got.words.includes("这是一个程序"), got.words);
+  assert.ok(got.words.includes(".exe"), "the ending is filled in: " + got.words);
+});

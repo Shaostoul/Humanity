@@ -6,6 +6,8 @@
 use egui::{Align2, Color32, Pos2, Rect, RichText, CornerRadius, Stroke, Vec2};
 use std::sync::OnceLock;
 
+use humanity_core::i18n::{t, tf};
+
 use crate::gui::theme::Theme;
 use crate::gui::widgets::label_placer::{self, LabelPlacer};
 use crate::gui::GuiState;
@@ -182,7 +184,7 @@ pub(super) fn draw_galactic_view(ui: &mut egui::Ui, theme: &Theme, state: &mut G
         let r = (ring_ly * scale) as f32;
         if r > 12.0 && r < rect.width().max(rect.height()) {
             paint.circle_stroke(center, r, Stroke::new(0.5_f32, Color32::from_rgb(25, 25, 40)));  // theme-exempt: distance-ring — faint backdrop
-            rings.push((r, format!("{} ly", ring_ly as i64)));
+            rings.push((r, tf("maps.stars.ring", &[("n", &(ring_ly as i64))])));
         }
     }
 
@@ -193,7 +195,7 @@ pub(super) fn draw_galactic_view(ui: &mut egui::Ui, theme: &Theme, state: &mut G
     let sol_label = paint.text(
         center + Vec2::new(8.0, 0.0),
         Align2::LEFT_CENTER,
-        "Sol",
+        t("maps.stars.sol"),
         egui::FontId::proportional(11.0),
         theme.text_primary(),
     );
@@ -257,12 +259,9 @@ pub(super) fn draw_galactic_view(ui: &mut egui::Ui, theme: &Theme, state: &mut G
             &paint,
             theme,
             rect,
-            format!(
-                "Top-down galactic plane · HYG catalog, {} stars · showing {} to mag {:.1} within {:.0} ly · scroll to zoom",
-                catalog.len(),
-                drawn,
-                mag_cutoff,
-                view_radius_ly,
+            tf(
+                "maps.stars.footer",
+                &[("stars", &catalog.len()), ("shown", &drawn), ("mag", &format!("{mag_cutoff:.1}")), ("radius", &format!("{view_radius_ly:.0}"))],
             ),
         );
         labels.reserve(footer.backing);
@@ -276,13 +275,13 @@ pub(super) fn draw_galactic_view(ui: &mut egui::Ui, theme: &Theme, state: &mut G
                 .sqrt();
             response.on_hover_ui_at_pointer(|ui| {
                 ui.set_max_width(300.0);
-                let title = star.name.as_deref().unwrap_or("Catalog star");
+                let title = star.name.as_deref().unwrap_or(t("maps.stars.star"));
                 ui.label(RichText::new(title).size(theme.font_size_body).color(theme.text_primary()).strong());
-                ui.label(RichText::new(format!("{dist:.1} ly from Sol"))
+                ui.label(RichText::new(tf("maps.stars.from_sol", &[("n", &format!("{dist:.1}"))]))
                     .size(theme.font_size_small).color(theme.text_secondary()));
-                ui.label(RichText::new(format!("Apparent magnitude {:.2}  ·  B-V {:+.2}", star.mag, star.ci))
+                ui.label(RichText::new(tf("maps.stars.magnitude_colour", &[("n", &format!("{:.2}", star.mag)), ("colour", &format!("{:+.2}", star.ci))]))
                     .size(theme.font_size_small).color(theme.text_muted()));
-                ui.label(RichText::new(format!("Galactic position: ({:.1}, {:.1}, {:.1}) ly", star.x, star.y, star.z))
+                ui.label(RichText::new(tf("maps.stars.position", &[("x", &format!("{:.1}", star.x)), ("y", &format!("{:.1}", star.y)), ("z", &format!("{:.1}", star.z))]))
                     .size(theme.font_size_small).color(theme.text_muted()).monospace());
             });
         }
@@ -314,7 +313,7 @@ pub(super) fn draw_galactic_view(ui: &mut egui::Ui, theme: &Theme, state: &mut G
         &paint,
         theme,
         rect,
-        format!("Top-down galactic plane · curated list, {} stars (stars-map.bin not found)", stars.len()),
+        tf("maps.stars.footer_nearby", &[("stars", &stars.len())]),
     );
     labels.reserve(footer.backing);
     // The curated list is nearest-first, not brightest-first: label the
@@ -328,14 +327,14 @@ pub(super) fn draw_galactic_view(ui: &mut egui::Ui, theme: &Theme, state: &mut G
             ui.set_max_width(300.0);
             ui.label(RichText::new(&star.name).size(theme.font_size_body).color(theme.text_primary()).strong());
             if star.alt_name != star.name {
-                ui.label(RichText::new(format!("aka {}", &star.alt_name))
+                ui.label(RichText::new(tf("maps.stars.aka", &[("name", &star.alt_name)]))
                     .size(theme.font_size_small).color(theme.text_secondary()).italics());
             }
-            ui.label(RichText::new(format!("{:.2} ly from Sol  ·  spectral type {}", star.distance_ly, star.spectral))
+            ui.label(RichText::new(tf("maps.stars.from_sol_type", &[("n", &format!("{:.2}", star.distance_ly)), ("type", &star.spectral)]))
                 .size(theme.font_size_small).color(theme.text_secondary()));
-            ui.label(RichText::new(format!("Apparent magnitude {:.2}", star.apparent_magnitude))
+            ui.label(RichText::new(tf("maps.stars.magnitude", &[("n", &format!("{:.2}", star.apparent_magnitude))]))
                 .size(theme.font_size_small).color(theme.text_muted()));
-            ui.label(RichText::new(format!("Galactic position: ({:.3}, {:.3}, {:.3}) ly", star.pos_ly.x, star.pos_ly.y, star.pos_ly.z))
+            ui.label(RichText::new(tf("maps.stars.position", &[("x", &format!("{:.3}", star.pos_ly.x)), ("y", &format!("{:.3}", star.pos_ly.y)), ("z", &format!("{:.3}", star.pos_ly.z))]))
                 .size(theme.font_size_small).color(theme.text_muted()).monospace());
         });
     }

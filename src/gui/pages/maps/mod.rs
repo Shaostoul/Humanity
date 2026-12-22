@@ -33,6 +33,7 @@
 //! stars-catalog.json, sol.json, stars-map.bin, data/maps/packs/).
 
 use egui::{Align2, Color32, Frame, Pos2, Rect, RichText, Sense, Stroke, Vec2};
+use humanity_core::i18n::t;
 
 use crate::gui::theme::Theme;
 use crate::gui::widgets;
@@ -49,7 +50,7 @@ mod labels;
 pub mod lineup_view;
 mod night_sky;
 mod numbers;
-use numbers::{format_km, format_with_commas, titlecase};
+use numbers::{body_type_word, format_km, format_with_commas, titlecase};
 mod orbits;
 pub mod overlays;
 mod panes;
@@ -182,25 +183,25 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                 // planets (future GPS/OSM view) -> solar system -> galaxy ->
                 // some day the cosmic web.
                 ui.label(
-                    RichText::new("Maps")
+                    RichText::new(t("nav.maps"))
                         .size(theme.font_size_heading)
                         .color(theme.text_primary())
                         .strong(),
                 );
                 ui.add_space(theme.spacing_lg);
-                view_tab(ui, theme, state, MapView::Planet,    "Planet",          "Real Earth regions from OpenStreetMap: roads and buildings, GPS-map style (2D).");
-                view_tab(ui, theme, state, MapView::System,    "Solar System",    "Sol, Sun + planets + moons in 3D. Drag to rotate, scroll to zoom, shift+drag to pan.");
-                view_tab(ui, theme, state, MapView::Galactic,  "Galaxy",          "Sol-centered map of real catalog stars, light-year scale (2D top-down).");
-                view_tab(ui, theme, state, MapView::NightSky,  "Night Sky",       "Earth-centered celestial sphere with constellation lines (2D RA/Dec projection).");
+                view_tab(ui, theme, state, MapView::Planet,    t("maps.view_planet"),    t("maps.view_planet_hint"));
+                view_tab(ui, theme, state, MapView::System,    t("maps.view_system"),    t("maps.view_system_hint"));
+                view_tab(ui, theme, state, MapView::Galactic,  t("maps.view_galaxy"),    t("maps.view_galaxy_hint"));
+                view_tab(ui, theme, state, MapView::NightSky,  t("maps.view_night_sky"), t("maps.view_night_sky_hint"));
                 lineup_view::tab(ui, theme, state);
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                     ui.add_space(theme.spacing_md);
                     let hint = match state.tools.maps.view {
-                        MapView::Planet    => "2D map · scroll to zoom · click-drag to pan",
-                        MapView::System    => "3D camera · drag to turn · scroll to zoom · Home: back to me",
-                        MapView::Galactic  => "2D top-down · scroll to zoom · click-drag to pan",
-                        MapView::NightSky  => "2D celestial sphere · scroll to zoom · click-drag to pan",
-                        MapView::CompareShips => humanity_core::i18n::t("maps.compare_ships_controls"),
+                        MapView::Planet    => t("maps.planet_controls"),
+                        MapView::System    => t("maps.system_controls"),
+                        MapView::Galactic  => t("maps.galaxy_controls"),
+                        MapView::NightSky  => t("maps.night_sky_controls"),
+                        MapView::CompareShips => t("maps.compare_ships_controls"),
                     };
                     // Truncated to the room left beside the view tabs (full
                     // text on hover). Untruncated it ran leftward over the

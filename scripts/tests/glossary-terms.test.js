@@ -24,7 +24,9 @@ const W = require(path.join(ROOT, 'scripts', 'i18n-web.js'));
 
 const glossary = JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'glossary.json'), 'utf8'));
 const TERMS = new Set(Object.keys(glossary.terms).map((k) => k.toLowerCase()));
-const EN = W.flatten(JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'i18n', 'en.json'), 'utf8')));
+const i18n = require(path.join(ROOT, 'web', 'shared', 'i18n.js'));
+const english = JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'i18n', 'en.json'), 'utf8'));
+const EN = W.flatten(english);
 const MARKED = new Set(Object.keys(EN).filter((k) => EN[k].includes('[[')));
 // The two readers themselves: their doc comments show data-term examples, not marks on a page.
 const OVERLAY_DOCS = /[\\/]shared[\\/](glossary|i18n)\.js$/;
@@ -107,7 +109,10 @@ function webMarkedReads(file) {
 test('every [[term]] mark in every language file names a glossary entry', () => {
   const bad = [];
   for (const f of fs.readdirSync(path.join(ROOT, 'data', 'i18n')).filter((n) => n.endsWith('.json'))) {
-    bad.push(...badMarks(f, W.flatten(JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'i18n', f), 'utf8')))));
+    const data = JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'i18n', f), 'utf8'));
+    // A translation whose English has changed since shows in English (i18n.current), so a glossary
+    // entry renamed in English and the glossary never fails on the old translation.
+    bad.push(...badMarks(f, W.flatten(f === 'en.json' ? data : i18n.current(data, english))));
   }
   assert.deepStrictEqual(bad, [], 'marks whose term data/glossary.json lacks (add the entry, or fix the mark):\n' + bad.join('\n'));
 });

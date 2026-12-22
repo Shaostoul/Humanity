@@ -59,6 +59,10 @@ const NOT_KEYS = new Map([
   ['orgs.log', 'admin action id'],
   // Other names.
   ['studio.stream_key', 'the stream key field\'s egui id (SecretField::new)'],
+  ['protected.pin_first', 'a PIN or phrase field\'s egui id (SecretField::new)'],
+  ['protected.pin_second', 'a PIN or phrase field\'s egui id (SecretField::new)'],
+  ['protected.prompt_input', 'a PIN or phrase field\'s egui id (SecretField::new)'],
+  ['protected.forgot_phrase', 'a PIN or phrase field\'s egui id (SecretField::new)'],
   ['chat.public.guide', 'a host name in relay/origins_tests'],
   ['calls.example', 'a host name in the relay tests'],
   ['files.example.com', 'a host name in public_files_tests'],

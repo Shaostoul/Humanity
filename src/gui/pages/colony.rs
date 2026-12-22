@@ -283,7 +283,7 @@ fn draw_page(ui: &mut Ui, theme: &Theme, state: &GuiState) -> Option<Press> {
     };
     let bad = refused(&layout);
     if !bad.is_empty() {
-        widgets::alert(ui, theme, widgets::AlertKind::Warning, &tf("colony.layout_refused", &[("ids", &bad.join(", "))]));
+        widgets::alert(ui, theme, widgets::AlertKind::Warning, &tf("colony.layout_refused", &[("ids", &bad.join(t("common.list_separator")))]));
     }
     let mut seen: Vec<&str> = Vec::new();
     let shown: Vec<&Slot> = layout

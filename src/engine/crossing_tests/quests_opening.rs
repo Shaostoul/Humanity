@@ -1274,7 +1274,9 @@ fn every_step_of_the_opening_names_what_the_game_shows() {
                 QuestObjective::Eat { .. } if food.is_some() => {
                     has(t, "press I", "the key");
                     has(t, "then Eat", "the button");
-                    assert!(inventory.contains("\"Eat\""), "food in the backpack has an Eat button");
+                    // Its words by key since 2026-12-21, like the sections' own.
+                    assert!(inventory.contains("t(\"inventory.act_eat\")"), "food in the backpack has an Eat button");
+                    assert_eq!(humanity_core::i18n::t("inventory.act_eat"), "Eat", "and it reads Eat, the word the step names");
                     has(t, &items.items[food.unwrap()].name, "the food in the starting kit");
                 }
                 // No food carried: the meal is the mess hall's.
@@ -1294,7 +1296,7 @@ fn every_step_of_the_opening_names_what_the_game_shows() {
                     has(t, "press I", "the key");
                     has(t, "Garden", "the section");
                     assert!(inventory.contains("(\"inv_sec\", \"garden\"), t(\"inventory.garden\")"), "the Avatar page has the inventory's Garden section");
-                    assert!(inventory.contains("\"Plant this tower\""), "a tower design's button plants it");
+                    assert!(inventory.contains("t(\"inventory.garden_plant_tower\")"), "a tower design's button plants it");
                     let tower = towers.iter().find(|tw| t.contains(&tw.name)).unwrap_or_else(|| panic!("the opening's line {t:?} names a tower design"));
                     assert!(
                         tower.plantings.iter().any(|p| kit.contains(&format!("seed_{}_0", p.plant))),

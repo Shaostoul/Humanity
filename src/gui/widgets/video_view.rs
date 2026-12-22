@@ -35,20 +35,12 @@ use crate::gui::theme::Theme;
 use crate::gui::widgets;
 use crate::media::ffmpeg::Ready;
 
-/// The player's buttons and lines.
-pub const PLAY_HERE: &str = "Play here";
-pub const PLAY_HERE_TIP: &str = "Fetch the video and play it in the app.";
-pub const MUTE: &str = "Mute";
-pub const UNMUTE: &str = "Unmute";
-pub const FETCHING: &str = "Fetching the video...";
-pub const STARTING: &str = "Starting...";
-
 /// How wide a player's volume bar is, in points.
 pub const VOLUME_BAR_WIDTH: f32 = 72.0;
 
 /// What the view says under a video whose sound the computer cannot play here.
 pub fn sound_lost_words(codec: &str) -> String {
-    format!("Its sound ({codec}) is in a format this computer cannot play here. Download it to hear it in another player.")
+    tf("player.video_sound_lost", &[("codec", &codec)])
 }
 
 /// How long the fetch's worker waits for ffmpeg's short look at a video (a slow disc can take a
@@ -274,7 +266,7 @@ impl VideoView {
                 Err(std::sync::mpsc::TryRecvError::Empty) => ctx.request_repaint_after(Duration::from_millis(200)),
                 Err(std::sync::mpsc::TryRecvError::Disconnected) => {
                     self.fetch_rx = None;
-                    self.problem = "The video stopped coming.".to_string();
+                    self.problem = t("player.video_stopped_coming").to_string();
                 }
             }
         }
@@ -344,21 +336,21 @@ impl VideoView {
             egui::Image::new((tex.id(), egui::vec2(width, height))).paint_at(ui, egui::Rect::from_center_size(row.center(), egui::vec2(width, height)));
             ui.horizontal(|ui| {
                 if player.is_playing() {
-                    if widgets::Button::secondary("Pause").show(ui, theme) {
+                    if widgets::Button::secondary(t("chat_video.pause")).show(ui, theme) {
                         player.pause();
                     }
-                } else if widgets::Button::secondary("Play").show(ui, theme) {
+                } else if widgets::Button::secondary(t("chat_video.play")).show(ui, theme) {
                     if player.at_end() {
                         player.seek_to_start();
                     }
                     player.play();
                 }
-                if widgets::Button::ghost("Start again").show(ui, theme) {
+                if widgets::Button::ghost(t("player.start_again")).show(ui, theme) {
                     player.seek_to_start();
                 }
                 // Sound once the mixer has it (`sync_sound`); an app started in the background by a
                 // script opens no sound device, so it has none to mute.
-                if player.has_audio() && widgets::Button::ghost(if self.muted { UNMUTE } else { MUTE }).show(ui, theme) {
+                if player.has_audio() && widgets::Button::ghost(if self.muted { t("chat_video.unmute") } else { t("chat_video.mute") }).show(ui, theme) {
                     self.muted = !self.muted;
                 }
                 // Its own volume (2026-11-06): a new video starts at Settings > Audio's start volume,
@@ -369,18 +361,18 @@ impl VideoView {
                         humanity_core::audio::start_volume::note_volume(v);
                     }
                 }
-                ui.label(small(&format!("{} of {}", clock(player.position_s()), clock(player.duration_s()))));
+                ui.label(small(&tf("chat_video.time", &[("at", &clock(player.position_s())), ("length", &clock(player.duration_s()))])));
             });
             if let Some(codec) = player.info().sound_lost.as_deref() {
                 widgets::body_hint(ui, theme, &sound_lost_words(codec));
             }
         } else if self.fetch_rx.is_some() {
-            ui.label(small(FETCHING));
+            ui.label(small(t("chat_video.fetching")));
         } else if self.player.is_some() {
-            ui.label(small(STARTING));
+            ui.label(small(t("chat_video.starting")));
             ui.ctx().request_repaint_after(Duration::from_millis(100));
         } else if self.problem.is_empty() {
-            play_here = widgets::Button::primary(PLAY_HERE).tooltip(PLAY_HERE_TIP).show(ui, theme);
+            play_here = widgets::Button::primary(t("player.play_here")).tooltip(t("player.video_hint")).show(ui, theme);
         }
         if !self.problem.is_empty() {
             ui.add(egui::Label::new(RichText::new(&self.problem).size(theme.font_size_small).color(theme.danger())).wrap());

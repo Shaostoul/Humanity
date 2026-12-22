@@ -97,7 +97,7 @@
       data.live = pageLive;
       localStorage.setItem(STORE_KEY, JSON.stringify(data));
       var st = document.getElementById('save-status');
-      st.textContent = '✓ Saved';
+      st.textContent = i18n.t('profile.saved');
       st.className = 'saved';
       setTimeout(function() { st.textContent = ''; st.className = ''; }, 2500);
     }
@@ -139,16 +139,20 @@
       var isPrivate = privacyWord(field) === 'private';
       btn.classList.toggle('is-private', isPrivate);
       btn.setAttribute('aria-pressed', isPrivate ? 'true' : 'false');
-      var name = field.charAt(0).toUpperCase() + field.slice(1);
-      if (isPrivate) {
-        btn.textContent = '🔒 Friends';
-        btn.title = 'Visible to friends only, click to make it public';
-        btn.setAttribute('aria-label', name + ' visibility: friends only. Activate to make it public.');
-      } else {
-        btn.textContent = '🌐 Public';
-        btn.title = 'Visible to everyone, click to make it friends only';
-        btn.setAttribute('aria-label', name + ' visibility: public. Activate to make it visible to friends only.');
-      }
+      // What the lock says in this state, by key: its words, its tooltip, and what a screen reader
+      // says for each field. The keys go on the button too, so a later translation of the page
+      // writes this state's words and not the ones the page was served with.
+      var words = isPrivate
+        ? { text: 'profile.lock.friends', title: 'profile.lock.friends_title',
+            pronouns: 'profile.lock.pronouns_friends', location: 'profile.lock.location_friends', website: 'profile.lock.website_friends' }
+        : { text: 'profile.lock.public', title: 'profile.lock.public_title',
+            pronouns: 'profile.lock.pronouns_public', location: 'profile.lock.location_public', website: 'profile.lock.website_public' };
+      btn.textContent = linkWord(words.text);
+      btn.title = linkWord(words.title);
+      btn.setAttribute('aria-label', linkWord(words[field]));
+      btn.setAttribute('data-i18n', words.text);
+      btn.setAttribute('data-i18n-title', words.title);
+      btn.setAttribute('data-i18n-aria-label', words[field]);
     }
 
     function togglePrivacy(field) {
@@ -525,14 +529,14 @@
         return { name: p.name, enabled: enabled && enabled.checked, key: key && key.value, rtmp: rtmp && rtmp.value };
       }).filter(function(p) { return p.enabled && p.key && p.rtmp; });
       if (platforms.length === 0) {
-        alert('Enter at least one stream key + RTMP server first.');
+        alert(i18n.t('profile.streaming.copy_need_key'));
         return;
       }
       var config = platforms.map(function(p) {
         return '# ' + p.name + '\n[rtmp]\nServer=' + p.rtmp + '\nKey=' + p.key + '\n';
       }).join('\n');
       navigator.clipboard.writeText(config).then(function() {
-        alert('OBS multistream config copied to clipboard!\n\nPaste into OBS → Tools → obs-multi-rtmp or your multistream plugin config.');
+        alert(i18n.t('profile.streaming.copied'));
       }).catch(function() {
         var textarea = document.createElement('textarea');
         textarea.value = config;
@@ -540,7 +544,7 @@
         textarea.select();
         document.execCommand('copy');
         document.body.removeChild(textarea);
-        alert('Copied!');
+        alert(i18n.t('dev.asset_path_copied'));
       });
     }
 
@@ -823,7 +827,9 @@
         var done = skill_practised(f);
         var pct = total ? (done / total * 100).toFixed(1) : 0;
         var isActive = skill_activeFamily === f;
-        return '<div class="domain-item' + (isActive ? ' active' : '') + '" style="--domain-color:var(--accent)" data-id="' + f + '" role="button" tabindex="0"' +
+        return '<div class="domain-item' +
+          (isActive ? ' active' : '') + // i18n-exempt: ' active' is a class name
+          '" style="--domain-color:var(--accent)" data-id="' + f + '" role="button" tabindex="0"' +
           ' data-i18n-tip="skills_page.family_hint" data-tip-desc="' + skill_t('skills_page.family_hint') + '" ' + hosOn.attr('click', 'skill_selectFamily(' + hosArg(f) + ')') + '>' +
           '<div class="domain-dot"></div>' +
           '<div style="flex:1;min-width:0">' +
@@ -982,10 +988,10 @@
       overlay.innerHTML =
         '<div style="background:var(--pg-card-bg);border:1px solid var(--pg-line);border-radius:12px;padding:var(--space-2xl);width:100%;max-width:420px;max-height:80vh;overflow-y:auto;font-family:\'Segoe UI\',system-ui,sans-serif;color:var(--pg-card-ink);">' +
           '<h2 style="font-size:0.95rem;font-weight:700;color:var(--accent);margin-bottom:var(--space-sm)">' + hosIcon('users', 16) + ' ' + skillName + '</h2>' +
-          '<p style="font-size:0.73rem;color:var(--pg-dim-ink);margin-bottom:var(--space-xl)">Community members with this skill (from relay database):</p>' +
-          '<div id="skill-find-results" style="font-size:0.82rem;">Loading…</div>' +
+          '<p style="font-size:0.73rem;color:var(--pg-dim-ink);margin-bottom:var(--space-xl)">' + hosEsc(skill_t('skills_page.find_intro')) + '</p>' +
+          '<div id="skill-find-results" style="font-size:0.82rem;">' + hosEsc(skill_t('chat.rows.group_loading')) + '</div>' +
           '<div style="display:flex;justify-content:flex-end;margin-top:var(--space-xl);">' +
-            '<button ' + hosOn.attr('click', 'this.closest(\'[style*=fixed]\').remove()') + ' style="background:none;border:1px solid var(--pg-quiet-line);color:var(--pg-quiet-ink);border-radius:7px;padding:var(--space-md) var(--space-xl);font-size:0.82rem;cursor:pointer;">Close</button>' +
+            '<button ' + hosOn.attr('click', 'this.closest(\'[style*=fixed]\').remove()') + ' style="background:none;border:1px solid var(--pg-quiet-line);color:var(--pg-quiet-ink);border-radius:7px;padding:var(--space-md) var(--space-xl);font-size:0.82rem;cursor:pointer;">' + hosEsc(skill_t('common.close')) + '</button>' +
           '</div>' +
         '</div>';
       document.body.appendChild(overlay);
@@ -996,7 +1002,7 @@
         .then(function(res) { if (!res.ok) throw new Error('HTTP ' + res.status); return res.json(); })
         .then(function(users) {
           if (!users || users.length === 0) {
-            resultsEl.innerHTML = '<span style="color:var(--pg-faint-ink)">No community members found with this skill yet. Be the first to level it up!</span>';
+            resultsEl.innerHTML = '<span style="color:var(--pg-faint-ink)">' + hosEsc(skill_t('skills_page.find_none')) + '</span>';
             return;
           }
           var lvColors = ['#555','#888','#aaa','#6ab0f5','#4ec87a','#f0c040','#f0a500','#e57c00','#e53935','#c62828','#9c27b0'];
@@ -1006,12 +1012,12 @@
             return '<div style="display:flex;align-items:center;gap:var(--space-md);padding:var(--space-sm) 0;border-bottom:1px solid var(--pg-row-line);">' +
               '<div style="width:28px;height:28px;border-radius:50%;background:var(--pg-chip-bg);display:flex;align-items:center;justify-content:center;font-size:0.75rem;font-weight:700;flex-shrink:0;color:' + c + '">' + lv + '</div>' +
               '<span style="flex:1;font-weight:600">' + hosEsc(u.display_name || u.public_key.slice(0,12) + '…') + '</span>' +
-              '<span style="font-size:0.68rem;color:var(--pg-faint-ink)">' + (u.reality_xp|0) + ' XP</span>' +
+              '<span style="font-size:0.68rem;color:var(--pg-faint-ink)">' + hosEsc(skill_t('tasks.quest_xp_amount', { n: u.reality_xp|0 })) + '</span>' +
             '</div>';
           }).join('');
         })
         .catch(function(e) {
-          resultsEl.innerHTML = '<span style="color:#e55">Error: ' + hosEsc(e.message) + '</span>';
+          resultsEl.innerHTML = '<span style="color:#e55">' + hosEsc(skill_t('skills_page.find_error', { error: e.message })) + '</span>';
         });
     }
 

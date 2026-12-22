@@ -83,7 +83,7 @@ fn finish_pickers(ui: &mut egui::Ui, theme: &Theme, f: &mut Finish, inherited: &
     }
     let unknown = cat.unknown_ids(f);
     if !unknown.is_empty() {
-        ui.label(RichText::new(tf("construction.finish_unknown", &[("ids", &unknown.join(", "))])).size(theme.font_size_small).color(theme.warning()));
+        ui.label(RichText::new(tf("construction.finish_unknown", &[("ids", &unknown.join(t("common.list_separator")))])).size(theme.font_size_small).color(theme.warning()));
     }
     changed
 }

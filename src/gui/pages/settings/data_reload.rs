@@ -66,7 +66,7 @@ pub(super) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint:
                 }
             }
             None if last.swapped => {
-                small(ui, theme, &tf("data_reload.last_swapped", &[("when", &when), ("files", &last.changed.join(", "))]), theme.success());
+                small(ui, theme, &tf("data_reload.last_swapped", &[("when", &when), ("files", &last.changed.join(t("common.list_separator")))]), theme.success());
             }
             None => small(ui, theme, &tf("data_reload.last_unchanged", &[("when", &when)]), theme.text_muted()),
         }

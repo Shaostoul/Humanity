@@ -90,7 +90,7 @@ pub fn instruments(e: &ScoreEntry) -> String {
             named.push(w);
         }
     }
-    named.join(", ")
+    named.join(t("common.list_separator"))
 }
 
 /// A length in minutes and seconds ("2:36").
@@ -261,7 +261,7 @@ pub(super) fn written(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, ac
                     if e.length_s > 0.0 {
                         line.push(length_words(e.length_s));
                     }
-                    ui.label(RichText::new(line.into_iter().filter(|s| !s.is_empty()).collect::<Vec<_>>().join(", ")).color(theme.text_secondary()));
+                    ui.label(RichText::new(line.into_iter().filter(|s| !s.is_empty()).collect::<Vec<_>>().join(t("common.clause_separator"))).color(theme.text_secondary()));
                     status(ui, theme, state, e, accent);
                 });
             }

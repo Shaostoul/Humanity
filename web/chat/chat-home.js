@@ -33,35 +33,19 @@
   // does not know the request and never answers it.
   var NO_ANSWER_MS = 10000;
 
-  // The window's own words. None of them names a kind of home.
-  var WORDS = {
-    title: 'Where you live',
-    intro: 'Your home on this server\'s ship. The server tells you about your own home only: nobody is told who lives where.',
-    none: 'You have no home on this server yet.',
-    noneOffered: 'This server has no homes to choose from right now.',
-    note: 'On a server you start fresh: only your name and look come with you. ' +
-      'The game keeps your things there on the computer you play on.',
-    choosing: 'Choosing here keeps that home for you on this server: the game takes you to it the next time you enter this server\'s world.',
-    held: 'Where you live here: ',
-    asking: 'Asking the server where you live...',
-    askingFor: 'Asking the server for ',
-    chosen: 'Chosen: this is your home on this server now.',
-    refusedNoWords: 'The server did not give you that home.',
-    noAnswer: 'This server has not answered. It may not offer homes yet.',
-    notConnected: 'Not connected to the server.',
-    choose: 'Choose',
-    refresh: 'Refresh',
-    close: 'Close'
-  };
+  // The window's own words, by key (data/i18n/en.json): the desktop's own (where_you_live), and the
+  // few only this window says (chat.home_web). None of them names a kind of home.
+  function T(key, vars) { return i18n.t(key, vars); }
 
-  // "a Cabin", "an Apartment": a name from the answer, with its article.
+  // "a Cabin", "an Apartment": a name from the answer, with its article (a language without
+  // articles leaves the name alone).
   function aOrAn(name) {
-    return (/^[aeiou]/i.test(name) ? 'an ' : 'a ') + name;
+    return T(/^[aeiou]/i.test(name) ? 'chat.home_web.an' : 'chat.home_web.a', { name: name });
   }
 
   // "12 free", "1 free", "none free".
   function freeText(n) {
-    return n > 0 ? n + ' free' : 'none free';
+    return n > 0 ? i18n.tn('where_you_live.free', n) : T('where_you_live.none_free');
   }
 
   // ── The answer, read ────────────────────────────────────────────────────────
@@ -119,7 +103,7 @@
     for (var i = 0; i < view.starts.length; i++) {
       if (view.starts[i].id === p.start) return { name: view.starts[i].name, sentence: view.starts[i].sentence };
     }
-    return { name: (p.kind || p.start || 'home').replace(/[_-]/g, ' '), sentence: '' };
+    return { name: (p.kind || p.start || T('chat.home_web.home')).replace(/[_-]/g, ' '), sentence: '' };
   }
 
   function startName(id) {
@@ -143,20 +127,20 @@
     overlay.id = 'where-overlay';
     var modal = el('div', 'profile-modal');
     modal.setAttribute('role', 'dialog');
-    modal.setAttribute('aria-label', WORDS.title);
+    modal.setAttribute('aria-label', T('where_you_live.heading'));
     var close = el('button', 'close-btn', '×');
     close.id = 'where-close';
-    close.setAttribute('aria-label', WORDS.close);
+    close.setAttribute('aria-label', T('common.close'));
     close.addEventListener('click', closeWhereYouLive);
     modal.appendChild(close);
-    modal.appendChild(el('h2', '', WORDS.title));
-    modal.appendChild(el('p', 'gameadmin-hint', WORDS.intro));
+    modal.appendChild(el('h2', '', T('where_you_live.heading')));
+    modal.appendChild(el('p', 'gameadmin-hint', T('chat.home_web.intro')));
     var body = el('div');
     body.id = 'where-body';
     modal.appendChild(body);
-    modal.appendChild(el('p', 'gameadmin-hint', WORDS.note));
+    modal.appendChild(el('p', 'gameadmin-hint', T('chat.home_web.note')));
     var bar = el('div', 'gameadmin-toolbar');
-    var refresh = el('button', 'gameadmin-refresh-btn', WORDS.refresh);
+    var refresh = el('button', 'gameadmin-refresh-btn', T('common.refresh'));
     refresh.id = 'where-refresh';
     refresh.addEventListener('click', requestHome);
     bar.appendChild(refresh);
@@ -182,7 +166,7 @@
       if (!asking) return;
       asking = null;
       renderWhereYouLive();
-      setStatus(WORDS.noAnswer);
+      setStatus(T('where_you_live.no_answer'));
     }, NO_ANSWER_MS);
   }
 
@@ -193,16 +177,16 @@
 
   // Where do I live here, and what is free?
   function requestHome() {
-    if (!connected()) { setStatus(WORDS.notConnected); return; }
+    if (!connected()) { setStatus(T('world_clock.not_connected')); return; }
     ws.send(JSON.stringify({ type: HOME_REQUEST }));
     asking = 'request';
-    setStatus(WORDS.asking);
+    setStatus(T('where_you_live.asking'));
     waitForAnswer();
   }
 
   // [Choose]: a home of this start, by its id (never its name, which is only words).
   function chooseHome(id) {
-    if (!connected()) { setStatus(WORDS.notConnected); return; }
+    if (!connected()) { setStatus(T('world_clock.not_connected')); return; }
     ws.send(JSON.stringify({ type: CHOOSE_HOME, start: id }));
     asking = id;
     renderWhereYouLive();
@@ -231,9 +215,9 @@
     side.style.alignItems = 'center';
     side.style.gap = 'var(--space-md)';
     side.appendChild(el('span', 'gameadmin-count', freeText(s.free)));
-    var btn = el('button', 'gameadmin-refresh-btn', WORDS.choose);
+    var btn = el('button', 'gameadmin-refresh-btn', T('where_you_live.choose'));
     btn.setAttribute('data-start', s.id);
-    btn.setAttribute('aria-label', WORDS.choose + ' ' + aOrAn(s.name));
+    btn.setAttribute('aria-label', T('chat.home_web.choose_this', { home: aOrAn(s.name) }));
     btn.disabled = s.free === 0 || asking !== null;
     btn.addEventListener('click', function () { chooseHome(s.id); });
     side.appendChild(btn);
@@ -257,24 +241,24 @@
     if (shown) {
       if (shown.plot) {
         var held = heldName(shown);
-        body.appendChild(el('h3', 'fleet-headline', WORDS.held + aOrAn(held.name) + ', ' + shown.plot.id + '.'));
+        body.appendChild(el('h3', 'fleet-headline', T('where_you_live.held', { home: aOrAn(held.name), plot: shown.plot.id })));
         if (held.sentence) body.appendChild(el('p', 'gameadmin-hint', held.sentence));
       } else {
-        body.appendChild(el('h3', 'fleet-headline', WORDS.none));
+        body.appendChild(el('h3', 'fleet-headline', T('where_you_live.no_home_here')));
         if (shown.starts.length) {
           shown.starts.forEach(function (s) { body.appendChild(startRow(s)); });
-          var choosing = el('p', 'gameadmin-hint', WORDS.choosing);
+          var choosing = el('p', 'gameadmin-hint', T('chat.home_web.choosing'));
           choosing.style.marginTop = 'var(--space-sm)';
           body.appendChild(choosing);
         } else if (!shown.refused) {
-          body.appendChild(el('p', 'gameadmin-hint', WORDS.noneOffered));
+          body.appendChild(el('p', 'gameadmin-hint', T('where_you_live.none_offered')));
         }
       }
-      if (shown.refused) status = shown.message || WORDS.refusedNoWords;
-      else if (shown.chose && shown.plot) status = WORDS.chosen;
+      if (shown.refused) status = shown.message || T('where_you_live.refused_no_words');
+      else if (shown.chose && shown.plot) status = T('where_you_live.chosen');
     }
-    if (asking === 'request') status = WORDS.asking;
-    else if (asking) status = WORDS.askingFor + aOrAn(startName(asking)) + '...';
+    if (asking === 'request') status = T('where_you_live.asking');
+    else if (asking) status = T('chat.home_web.asking_for', { home: aOrAn(startName(asking)) });
     setStatus(status);
   }
 

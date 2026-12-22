@@ -130,7 +130,9 @@ function walkExt(dir, exts, acc) {
   }
   return acc;
 }
-const DOC_REF_RE = /\b(docs\/[\w./-]+\.md)\b/g;
+// (?!\/): a way into a data file goes on past the name (`categories/*/docs/water.md/title` in
+// data/i18n/, words-i18n.md section 10), and names no document.
+const DOC_REF_RE = /\b(docs\/[\w./-]+\.md)\b(?!\/)/g;
 // Frozen historical records: their embedded links are a record of what was
 // said at the time, not live pointers - fixing them would be revisionism (same
 // reason the markdown pass skips docs/history/). announcements_archive.json is

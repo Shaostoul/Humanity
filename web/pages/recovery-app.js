@@ -39,7 +39,7 @@ function day(ms) {
 }
 function names(list) {
   if (list.length <= 1) return list.join('');
-  return list.slice(0, -1).join(', ') + ' and ' + list[list.length - 1];
+  return i18n.t('common.list_and', { rest: list.slice(0, -1).join(i18n.t('common.list_separator')), last: list[list.length - 1] });
 }
 
 async function getJson(path) {
@@ -58,7 +58,7 @@ async function postJson(path, data) {
   return { status: res.status, body };
 }
 function errorOf(r, fallback) {
-  return (r.body && r.body.error) || fallback || ('The server answered with an error (' + r.status + ').');
+  return (r.body && r.body.error) || fallback || i18n.t('recovery_page.server_error', { status: r.status });
 }
 
 // ── This browser's account ──
@@ -121,27 +121,27 @@ async function loadMySetup() {
   const acct = await myAccount();
   const area = $('mine-status');
   if (!acct) {
-    area.innerHTML = '<p class="rec-muted">This browser is not signed in to an account yet, so there is nothing to protect here. Open Chat and sign in first. (Lost your device? See the last part of this page.)</p>';
+    area.innerHTML = '<p class="rec-muted">' + esc(i18n.t('recovery_page.not_signed_in')) + '</p>';
     $('mine-actions').hidden = true;
     return;
   }
   $('mine-actions').hidden = false;
-  area.innerHTML = '<p class="rec-muted">Looking up who keeps your pieces…</p>';
+  area.innerHTML = '<p class="rec-muted">' + esc(i18n.t('recovery_page.looking_up_keepers')) + '</p>';
   const r = await getJson(API + '/setup/' + encodeURIComponent(acct.did));
   const mm = await noble();
   let html = '';
   if (r.status === 404) {
-    html = '<p>No one keeps a piece of your recovery phrase yet.</p>';
-    $('mine-choose').textContent = 'Choose trusted people';
+    html = '<p>' + esc(i18n.t('settings.recovery.no_keepers')) + '</p>';
+    $('mine-choose').textContent = i18n.t('settings.recovery.choose');
     $('mine-withdraw').hidden = true;
   } else if (r.status !== 200) {
-    html = '<p class="rec-warn">' + esc(errorOf(r, 'Could not look it up.')) + '</p>';
+    html = '<p class="rec-warn">' + esc(errorOf(r, i18n.t('recovery_page.look_up_failed'))) + '</p>';
   } else {
     const active = r.body.active;
     if (active) {
       const rows = [];
       for (const p of active.pieces) {
-        let who = 'someone (this piece\'s note could not be read)';
+        let who = i18n.t('settings.recovery_net.note_unreadable');
         try {
           const sp = await R.servedPiece(mm, p.object);
           const note = sp.holderDid === acct.did ? await R.openNote(mm, acct.kyber.secretKey, sp) : null;
@@ -150,22 +150,22 @@ async function loadMySetup() {
         rows.push(who);
       }
       const short = rows.map((w) => w.replace(/ \(did:hum:.*\)$/, ''));
-      html += '<p>' + esc(names(short)) + ' each keep a piece. It takes ' + active.needed + ' of them to put your recovery phrase back together.</p>';
-      html += '<ul class="rec-list">' + rows.map((w, i) => '<li>Piece ' + (i + 1) + ': ' + esc(w) + '</li>').join('') + '</ul>';
-      $('mine-choose').textContent = 'Change who keeps the pieces';
+      html += '<p>' + esc(i18n.t('settings.recovery.keepers', { names: names(short), needed: active.needed })) + '</p>';
+      html += '<ul class="rec-list">' + rows.map((w, i) => '<li>' + esc(i18n.t('settings.recovery.piece', { n: i + 1, keeper: w })) + '</li>').join('') + '</ul>';
+      $('mine-choose').textContent = i18n.t('settings.recovery.change_keepers');
       $('mine-withdraw').hidden = false;
     }
     if (r.body.sending) {
-      html += '<p class="rec-muted">Sending new pieces: ' + r.body.sending.have + ' of ' + r.body.sending.total + ' have arrived. Until all have, the pieces before them stay.</p>';
+      html += '<p class="rec-muted">' + esc(i18n.t('settings.recovery.sending', { have: r.body.sending.have, total: r.body.sending.total })) + '</p>';
     }
   }
   // Someone asking for help with my own account.
   const asks = await getJson(API + '/asks').catch(() => ({ status: 0 }));
   const mine = asks.status === 200 && Array.isArray(asks.body) ? asks.body.filter((a) => a.holder_did === acct.did) : [];
   if (mine.length) {
-    html += '<div class="rec-alert"><strong>Someone asked your trusted people for help to get into your account</strong> (on ' +
-      esc(day(mine[0].opened_at)) + '). If that was not you, tell your trusted people not to send anything, and press the button below.' +
-      '<br><button type="button" id="mine-not-me" class="rec-btn">That was not me: stop it</button></div>';
+    html += '<div class="rec-alert"><strong>' + esc(i18n.t('recovery_page.asked_lead')) + '</strong>' +
+      esc(i18n.t('recovery_page.asked_rest', { day: day(mine[0].opened_at) })) +
+      '<br><button type="button" id="mine-not-me" class="rec-btn">' + esc(i18n.t('settings.recovery.not_me')) + '</button></div>';
   }
   area.innerHTML = html;
   const notMe = $('mine-not-me');
@@ -174,9 +174,9 @@ async function loadMySetup() {
 
 async function notMeClicked() {
   const auth = typeof window.getPqSignedAuth === 'function' ? await window.getPqSignedAuth(R.NOT_ME_PURPOSE) : null;
-  if (!auth) { say('mine-msg', 'This browser could not sign for your account. Open Chat and sign in first.', 'warn'); return; }
+  if (!auth) { say('mine-msg', i18n.t('recovery_page.cannot_sign'), 'warn'); return; }
   const r = await postJson(API + '/not-me', auth);
-  say('mine-msg', r.status === 200 ? 'Stopped. Every request for help with your account on this server is closed.' : errorOf(r), r.status === 200 ? 'ok' : 'warn');
+  say('mine-msg', r.status === 200 ? i18n.t('settings.recovery_net.stopped') : errorOf(r), r.status === 200 ? 'ok' : 'warn');
   loadMySetup();
 }
 
@@ -184,17 +184,18 @@ async function openEditor() {
   const acct = await myAccount();
   if (!acct) return;
   $('editor').hidden = false;
-  $('editor-list').innerHTML = '<p class="rec-muted">Reading your friends…</p>';
+  $('editor-list').innerHTML = '<p class="rec-muted">' + esc(i18n.t('recovery_page.reading_friends')) + '</p>';
   friends = await myFriends(acct);
   if (!friends.length) {
-    $('editor-list').innerHTML = '<p>You have no friends in Chat on this browser yet. Trusted people are friends: people you follow who follow you back.</p>';
+    $('editor-list').innerHTML = '<p>' + esc(i18n.t('recovery_page.no_friends')) + '</p>';
     return;
   }
   $('editor-list').innerHTML = friends.map((f, i) =>
-    '<label class="rec-person' + (f.kyberPublic ? '' : ' rec-off') + '"><input type="checkbox" data-i="' + i + '"' + (f.kyberPublic ? '' : ' disabled') + '> ' +
-    esc(f.name) + (f.kyberPublic ? '' : ' <span class="rec-muted">' + (f.changed
-      ? '(their encryption key changed: accept it in your conversation with them in Chat first)'
-      : '(they have no signed key card on this server yet: it appears once they sign in with a current version of the app)') + '</span>') + '</label>').join('');
+    '<label class="rec-person' + (f.kyberPublic ? '' : ' rec-off') + '"><input type="checkbox" data-i="' + i + '"' +
+    (f.kyberPublic ? '' : ' disabled') + '> ' + // i18n-exempt: an attribute, not words
+    esc(f.name) + (f.kyberPublic ? '' : ' <span class="rec-muted">' + esc(i18n.t(f.changed
+      ? 'recovery_page.friend_key_changed'
+      : 'recovery_page.friend_no_card')) + '</span>') + '</label>').join('');
   $('editor-list').querySelectorAll('input[type=checkbox]').forEach((c) => c.addEventListener('change', refreshNeeded));
   refreshNeeded();
 }
@@ -211,13 +212,13 @@ function refreshNeeded() {
   for (let k = R.MIN_NEEDED; k <= Math.max(R.MIN_NEEDED, n); k++) {
     const o = document.createElement('option');
     o.value = String(k);
-    o.textContent = k + ' of ' + Math.max(n, R.MIN_NEEDED);
+    o.textContent = i18n.t('settings.recovery.needed_of', { needed: k, total: Math.max(n, R.MIN_NEEDED) });
     sel.appendChild(o);
   }
   // Suggested: more than half of them (2 of 3, 3 of 5), never fewer than 2.
   sel.value = String(was >= R.MIN_NEEDED && was <= n ? was : Math.max(R.MIN_NEEDED, Math.min(n, Math.floor(n / 2) + 1)));
   $('editor-send').disabled = n < R.MIN_PEOPLE || n > R.MAX_PEOPLE;
-  say('editor-msg', n > R.MAX_PEOPLE ? 'At most ' + R.MAX_PEOPLE + ' trusted people.' : n < R.MIN_PEOPLE ? 'Choose at least ' + R.MIN_PEOPLE + '.' : '');
+  say('editor-msg', n > R.MAX_PEOPLE ? i18n.t('recovery_page.at_most', { max: R.MAX_PEOPLE }) : n < R.MIN_PEOPLE ? i18n.t('recovery_page.at_least', { min: R.MIN_PEOPLE }) : '');
 }
 
 async function sendPieces() {
@@ -226,31 +227,31 @@ async function sendPieces() {
   const needed = Number($('editor-needed').value);
   if (!acct || people.length < R.MIN_PEOPLE) return;
   $('editor-send').disabled = true;
-  say('editor-msg', 'Locking the pieces…');
+  say('editor-msg', i18n.t('recovery_page.locking'));
   try {
     const mm = await noble();
     const { submissions } = await R.buildSetup(mm, { secret: acct.secret, people, needed, createdAt: Date.now() });
     for (let i = 0; i < submissions.length; i++) {
-      say('editor-msg', 'Sending piece ' + (i + 1) + ' of ' + submissions.length + '…');
+      say('editor-msg', i18n.t('recovery_page.sending_piece', { n: i + 1, total: submissions.length }));
       const r = await postJson('/api/v2/objects', submissions[i]);
       if (r.status !== 200) throw new Error(errorOf(r));
     }
-    say('editor-msg', 'Done. ' + names(people.map((p) => p.name)) + ' each keep a piece now. Tell them, so they know what it is if you ever call.', 'ok');
+    say('editor-msg', i18n.t('settings.recovery_net.sent', { names: names(people.map((p) => p.name)) }), 'ok');
     $('editor').hidden = true;
     loadMySetup();
   } catch (e) {
-    say('editor-msg', 'The pieces were not all sent: ' + (e.message || e) + ' Your earlier setup, if any, still stands.', 'warn');
+    say('editor-msg', i18n.t('recovery_page.send_failed', { why: e.message || e }), 'warn');
   } finally {
     $('editor-send').disabled = false;
   }
 }
 
 async function withdrawAll() {
-  if (!confirm('Take every piece off the server? Nobody will be able to help you back in until you choose trusted people again.')) return;
+  if (!confirm(i18n.t('recovery_page.withdraw_confirm'))) return;
   const auth = typeof window.getPqSignedAuth === 'function' ? await window.getPqSignedAuth(R.WITHDRAW_PURPOSE) : null;
-  if (!auth) { say('mine-msg', 'This browser could not sign for your account. Open Chat and sign in first.', 'warn'); return; }
+  if (!auth) { say('mine-msg', i18n.t('recovery_page.cannot_sign'), 'warn'); return; }
   const r = await postJson(API + '/withdraw', auth);
-  say('mine-msg', r.status === 200 ? 'Taken back: the server no longer keeps any piece of your recovery phrase.' : errorOf(r), r.status === 200 ? 'ok' : 'warn');
+  say('mine-msg', r.status === 200 ? i18n.t('settings.recovery_net.withdrawn') : errorOf(r), r.status === 200 ? 'ok' : 'warn');
   loadMySetup();
 }
 
@@ -284,12 +285,12 @@ async function checkAsking() {
   const acct = await myAccount();
   const area = $('help-asking');
   if (!acct) {
-    area.innerHTML = '<p class="rec-muted">Open this page in the browser where you use your account to help someone.</p>';
+    area.innerHTML = '<p class="rec-muted">' + esc(i18n.t('recovery_page.help_not_signed_in')) + '</p>';
     $('help-form').hidden = true;
     return;
   }
   $('help-form').hidden = false;
-  area.innerHTML = '<p class="rec-muted">Checking who is asking for help…</p>';
+  area.innerHTML = '<p class="rec-muted">' + esc(i18n.t('recovery_page.checking_asking')) + '</p>';
   const asks = await getJson(API + '/asks').catch(() => ({ status: 0 }));
   const lines = [];
   if (asks.status === 200 && Array.isArray(asks.body)) {
@@ -298,11 +299,11 @@ async function checkAsking() {
       if (seen.has(a.holder_did) || a.holder_did === acct.did) continue;
       seen.add(a.holder_did);
       if (await myPieceFor(acct, a.holder_did)) {
-        lines.push('<p class="rec-asking"><strong>' + esc(await nameOf(acct, a.holder_did)) + ' is asking for your help to recover their account</strong> (since ' + esc(day(a.opened_at)) + ').</p>');
+        lines.push('<p class="rec-asking"><strong>' + esc(i18n.t('recovery_page.asking_lead', { name: await nameOf(acct, a.holder_did) })) + '</strong>' + esc(i18n.t('recovery_page.asking_since', { day: day(a.opened_at) })) + '</p>');
       }
     }
   }
-  area.innerHTML = lines.length ? lines.join('') : '<p class="rec-muted">Nobody whose piece you keep is asking for help right now.</p>';
+  area.innerHTML = lines.length ? lines.join('') : '<p class="rec-muted">' + esc(i18n.t('settings.recovery.nobody_asking')) + '</p>';
 }
 
 let lookup = null; // { code, holderDid, key, name, slot, share, token, needed }
@@ -317,27 +318,27 @@ async function lookUpCode() {
   $('help-confirm').checked = false;
   $('help-send').disabled = true;
   const code = R.normalizeCode($('help-code').value);
-  if (!code) { say('help-msg', 'That is not a code: it is 16 letters and numbers, like ABCD-EFGH-JKMN-PQRS.', 'warn'); return; }
-  say('help-msg', 'Looking up the request…');
+  if (!code) { say('help-msg', i18n.t('settings.recovery_net.not_a_code'), 'warn'); return; }
+  say('help-msg', i18n.t('recovery_page.looking_up_request'));
   try {
     const r = await getJson(API + '/ask/' + encodeURIComponent(code));
-    if (r.status !== 200) { say('help-msg', r.status === 404 ? 'There is no open request for help with that code on this server. Check the code with them.' : errorOf(r), 'warn'); return; }
+    if (r.status !== 200) { say('help-msg', r.status === 404 ? i18n.t('settings.recovery_net.no_request') : errorOf(r), 'warn'); return; }
     const mm = await noble();
     const key = R.unb64(r.body.one_time_key_b64);
     if (R.askCode(mm, r.body.holder_did, key) !== code) {
-      say('help-msg', 'This request does not match the code they read you, so nothing can be sent. Tell them, and do not send anything for this code.', 'warn');
+      say('help-msg', i18n.t('settings.recovery_net.mismatch'), 'warn');
       return;
     }
     const mine = await myPieceFor(acct, r.body.holder_did);
-    if (!mine) { say('help-msg', 'You do not keep a piece for the account that made this request, so there is nothing to send.', 'warn'); return; }
+    if (!mine) { say('help-msg', i18n.t('settings.recovery_net.no_piece'), 'warn'); return; }
     const name = await nameOf(acct, r.body.holder_did);
     lookup = { code, holderDid: r.body.holder_did, key, name, slot: mine.piece.payload.slot, share: mine.opened.share, token: mine.opened.token, needed: mine.needed };
-    $('help-who').textContent = name + ' is asking for your help to recover their account.';
-    $('help-confirm-words').textContent = 'I spoke to ' + name + ' myself, by a call on a number I already had or face to face, and they read me this code.';
+    $('help-who').textContent = i18n.t('settings.recovery.is_asking', { name });
+    $('help-confirm-words').textContent = i18n.t('settings.recovery.spoke_to', { name });
     $('help-found').hidden = false;
     say('help-msg', '');
   } catch (e) {
-    say('help-msg', 'Could not look it up: ' + (e.message || e), 'warn');
+    say('help-msg', i18n.t('settings.recovery.look_up_failed', { why: e.message || e }), 'warn');
   }
 }
 
@@ -350,12 +351,12 @@ async function sendMyPiece() {
     const sealed = await R.sealAnswer(mm, lookup.key, lookup.code, lookup.holderDid, lookup.slot, lookup.share);
     const a = await postJson(API + '/answer', { code: lookup.code, slot: lookup.slot, token_b64: R.b64(lookup.token), sealed_b64: R.b64(sealed) });
     if (a.status !== 200) { say('help-msg', errorOf(a), 'warn'); $('help-send').disabled = false; return; }
-    say('help-msg', 'Sent to ' + lookup.name + '\'s new device. It needs ' + lookup.needed + ' pieces in all; ' + a.body.answered + ' have arrived.', 'ok');
+    say('help-msg', i18n.t('settings.recovery_net.piece_sent', { name: lookup.name, needed: lookup.needed, arrived: a.body.answered }), 'ok');
     lookup = null;
     $('help-found').hidden = true;
     $('help-code').value = '';
   } catch (e) {
-    say('help-msg', 'Nothing was sent: ' + (e.message || e), 'warn');
+    say('help-msg', i18n.t('recovery_page.nothing_sent', { why: e.message || e }), 'warn');
     $('help-send').disabled = false;
   }
 }
@@ -364,14 +365,14 @@ async function piecesIKeep() {
   const acct = await myAccount();
   if (!acct) return;
   const area = $('help-kept');
-  area.innerHTML = '<p class="rec-muted">Checking your friends…</p>';
+  area.innerHTML = '<p class="rec-muted">' + esc(i18n.t('recovery_page.checking_friends')) + '</p>';
   const kept = [];
   for (const f of await myFriends(acct)) {
     if (await myPieceFor(acct, f.did)) kept.push(f.name);
   }
   area.innerHTML = kept.length
-    ? '<p>You keep a piece for ' + esc(names(kept)) + '.</p>'
-    : '<p class="rec-muted">You keep no piece for any of your friends on this server.</p>';
+    ? '<p>' + esc(i18n.t('settings.recovery.keep_for', { names: names(kept) })) + '</p>'
+    : '<p class="rec-muted">' + esc(i18n.t('settings.recovery.keep_none')) + '</p>';
 }
 
 // ── 3. Lost your device? Ask for help ──
@@ -387,7 +388,7 @@ async function findAccount() {
   const r = await getJson('/api/members?search=' + encodeURIComponent(typed) + '&limit=20');
   const mm = await noble();
   const matches = (r.body && r.body.members ? r.body.members : []).filter((x) => x.name && x.name.toLowerCase() === typed.toLowerCase());
-  if (!matches.length) { area.innerHTML = '<p class="rec-warn">No one named "' + esc(typed) + '" is listed on this server. Check the spelling, or type your account ID.</p>'; return; }
+  if (!matches.length) { area.innerHTML = '<p class="rec-warn">' + esc(i18n.t('settings.recovery_net.no_one_named', { name: typed })) + '</p>'; return; }
   area.innerHTML = matches.map((x, i) => {
     let did = '';
     try { did = R.didForPublicKey(mm, R.unhex(x.public_key)); } catch (_) { did = ''; }
@@ -400,12 +401,12 @@ async function findAccount() {
 async function chooseAccount(did, name) {
   const r = await getJson(API + '/setup/' + encodeURIComponent(did));
   if (r.status !== 200 || !r.body.active) {
-    $('ask-found').innerHTML = '<p class="rec-warn">This account has no trusted people on this server, so there is no one to ask here.</p>';
+    $('ask-found').innerHTML = '<p class="rec-warn">' + esc(i18n.t('settings.recovery_net.no_trusted')) + '</p>';
     return;
   }
   ask = { holderDid: did, name, needed: r.body.active.needed, total: r.body.active.total };
-  $('ask-found').innerHTML = '<p>' + esc(name) + ': it takes ' + ask.needed + ' of your ' + ask.total + ' trusted people.</p>' +
-    '<button type="button" id="ask-open" class="rec-btn rec-primary">Ask my trusted people for help</button>';
+  $('ask-found').innerHTML = '<p>' + esc(i18n.t('recovery_page.it_takes', { name, needed: ask.needed, total: ask.total })) + '</p>' +
+    '<button type="button" id="ask-open" class="rec-btn rec-primary">' + esc(i18n.t('settings.recovery.ask_help')) + '</button>';
   $('ask-open').addEventListener('click', openAsk);
 }
 
@@ -415,7 +416,7 @@ async function openAsk() {
   const r = await postJson(API + '/ask', { holder_did: ask.holderDid, one_time_key_b64: R.b64(one.publicKey), close_hash: R.closeHash(mm, one.closeSecret) });
   if (r.status !== 200) { $('ask-found').innerHTML += '<p class="rec-warn">' + esc(errorOf(r)) + '</p>'; return; }
   const code = R.askCode(mm, ask.holderDid, one.publicKey);
-  if (r.body.code !== code) { $('ask-found').innerHTML += '<p class="rec-warn">The server filed this request under another code, so it was not used.</p>'; return; }
+  if (r.body.code !== code) { $('ask-found').innerHTML += '<p class="rec-warn">' + esc(i18n.t('settings.recovery_net.other_code')) + '</p>'; return; }
   Object.assign(ask, { code, oneTime: one, needed: r.body.needed, total: r.body.total });
   $('ask-step1').hidden = true;
   $('ask-step2').hidden = false;
@@ -443,7 +444,7 @@ function drawQr(canvas, text) {
 async function pollAnswers() {
   if (!ask || !ask.code) return;
   const r = await getJson(API + '/ask/' + encodeURIComponent(ask.code)).catch(() => ({ status: 0 }));
-  if (r.status === 404) { say('ask-progress', 'This request has ended (it lasts ' + R.ASK_DAYS + ' days). Ask again for a new code.', 'warn'); return; }
+  if (r.status === 404) { say('ask-progress', i18n.t('settings.recovery.ended', { days: R.ASK_DAYS }), 'warn'); return; }
   if (r.status === 200) {
     const mm = await noble();
     const shares = [];
@@ -451,11 +452,11 @@ async function pollAnswers() {
       const s = await R.openAnswer(mm, ask.oneTime.secretKey, ask.code, ask.holderDid, a.slot, R.unb64(a.sealed_b64));
       if (s) shares.push(s);
     }
-    say('ask-progress', 'Pieces arrived: ' + shares.length + ' of the ' + r.body.needed + ' needed.');
+    say('ask-progress', i18n.t('settings.recovery.arrived', { arrived: shares.length, needed: r.body.needed }));
     if (r.body.needed && shares.length >= r.body.needed) {
       const secret = R.rebuild(mm, shares, r.body.needed, ask.holderDid);
       if (secret) { await rebuilt(secret); return; }
-      say('ask-progress', 'The pieces that arrived do not fit together. Ask your trusted people to check it was your account they helped.', 'warn');
+      say('ask-progress', i18n.t('recovery_page.do_not_fit'), 'warn');
     }
   }
   ask.timer = setTimeout(pollAnswers, POLL_MS);
@@ -467,7 +468,7 @@ async function rebuilt(secret) {
   await postJson(API + '/close', { code: ask.code, close_secret_b64: R.b64(ask.oneTime.closeSecret) }).catch(() => null);
   $('ask-step2').hidden = true;
   $('ask-step3').hidden = false;
-  if (!words) { say('ask-done-msg', 'Your account is back together, but this page could not write out its recovery phrase. Reload and ask again.', 'warn'); return; }
+  if (!words) { say('ask-done-msg', i18n.t('recovery_page.no_phrase'), 'warn'); return; }
   $('ask-restore').onclick = () => {
     try {
       sessionStorage.setItem('hum_restore_words', words.join(' '));

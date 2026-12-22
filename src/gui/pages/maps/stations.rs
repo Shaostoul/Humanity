@@ -19,6 +19,7 @@
 use egui::RichText;
 
 use humanity_core::cosmos::find_body;
+use humanity_core::i18n::{t, tf};
 use crate::gui::theme::Theme;
 use crate::gui::GuiState;
 use humanity_ship::station::orbit::{self, PeriodSpec, StationDef};
@@ -76,41 +77,32 @@ pub fn station_rows(data_dir: &std::path::Path) -> Vec<StationRow> {
 /// The row's second line: "35,870 km up · synchronous over one place".
 pub fn row_detail(row: &StationRow) -> String {
     let alt = format_with_commas(row.altitude_km.round() as i64);
-    if row.synchronous {
-        format!("{alt} km up · synchronous, hangs over one place")
-    } else {
-        format!("{alt} km up")
-    }
+    tf(if row.synchronous { "maps.stations.up_synchronous" } else { "maps.stations.up" }, &[("km", &alt)])
 }
 
 /// The Stations rows at the top of the body list.
 pub(super) fn draw_station_rows(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
-    ui.label(RichText::new("Stations").size(theme.font_size_small).color(theme.accent()).strong());
+    ui.label(RichText::new(t("maps.stations.title")).size(theme.font_size_small).color(theme.accent()).strong());
     let rows = state.tools.maps.stations.get_or_insert_with(|| station_rows(&humanity_core::storage::data_dir())).clone();
     if rows.is_empty() {
-        ui.label(RichText::new("No stations in data/stations.").size(theme.font_size_small).color(theme.text_muted()));
+        ui.label(RichText::new(t("maps.stations.none")).size(theme.font_size_small).color(theme.text_muted()));
     }
     for row in &rows {
         let yours = state.tools.maps.me.as_ref().is_some_and(|m| m.ship_id == row.id);
         ui.horizontal(|ui| {
-            let name = if yours { format!("{} · your home", row.name) } else { row.name.clone() };
+            let name = if yours { tf("maps.stations.yours", &[("name", &row.name)]) } else { row.name.clone() };
             ui.label(RichText::new(name).size(theme.font_size_body).color(theme.text_primary()));
-            if row.id == "home" && crate::gui::widgets::toggle(ui, theme, "Track", &mut state.prefs.settings.track_station) {
+            if row.id == "home" && crate::gui::widgets::toggle(ui, theme, t("maps.detail.track"), &mut state.prefs.settings.track_station) {
                 state.prefs.settings_dirty = true;
             }
         });
         let detail = ui.label(RichText::new(row_detail(row)).size(theme.font_size_small).color(theme.text_secondary()));
         if row.synchronous && row.parent == "earth" {
-            detail.on_hover_text(
-                "One orbit per 24-hour game day, so it stays over the same place on Earth. Real \
-                 geostationary satellites sit at 35,786 km because they keep pace with the 23 h 56 min \
-                 turn of the Earth against the stars; this ship keeps pace with the day you see, \
-                 which puts it a little higher.",
-            );
+            detail.on_hover_text(t("maps.stations.why_higher"));
         }
     }
     ui.label(
-        RichText::new("Tracking shows a ring and label on your ship in the world, so you can always find home.")
+        RichText::new(t("maps.stations.track_help"))
             .size(theme.font_size_small)
             .color(theme.text_muted()),
     );

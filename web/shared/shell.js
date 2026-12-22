@@ -170,6 +170,8 @@
   (function loadHelpTopics() {
     fetch('/data/help/topics.json', { cache: 'no-cache' })
       .then(function (r) { return r.ok ? r.json() : Promise.reject('HTTP ' + r.status); })
+      // In the reader's language where it is translated (web/shared/i18n.js `texts`).
+      .then(function (data) { return window.i18n && window.i18n.texts ? window.i18n.texts('help/topics.json', data) : data; })
       .then(function (data) {
         if (!data || !data.topics) return;
         // Which topics belong to which page. Data, not code: a new page gets

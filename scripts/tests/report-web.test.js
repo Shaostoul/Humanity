@@ -766,6 +766,28 @@ test("the member list and /report report a profile; a group message is sent as s
   void ctx;
 });
 
+// The shared report modules answer with sentences the dialog shows as they come, so each is asked
+// for by its key when it is said: in the reader's language on a page, and in English without one.
+test("the shared report rules speak the reader's language, and change with it", () => {
+  const EN = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "..", "data", "i18n", "en.json"), "utf8"));
+  const groupReport = require(path.join(WEB, "shared", "group-report.js"));
+assert.equal(report.REPORT_RECEIVED_LINE, EN.chat.report_web.received, "the English, with no page");
+  const had = Object.getOwnPropertyDescriptor(globalThis, "i18n");
+  try {
+    globalThis.i18n = { t: (key, vars) => "zh:" + key + (vars ? JSON.stringify(vars) : ""), tn: (key, n) => "zh:" + key + ":" + n };
+    assert.equal(report.REPORT_PRIVACY_SENTENCE, "zh:privacy.web_modal_signed");
+    assert.equal(report.REPORT_RECEIVED_LINE, "zh:chat.report_web.received");
+    assert.equal(report.outsideHelpDateLine("2031-02-03"), 'zh:outside_help.date_line{"date":"2031-02-03"}');
+    assert.equal(report.reportEvidenceProblem(null), "zh:report.problem.web_not_a_list");
+    assert.equal(groupReport.GROUP_REPORT_DESTINATION_LABELS.creator, "zh:group_report.dest.creator");
+    assert.equal(groupReport.GROUP_REPORT_ACTION_LABELS.block, "zh:group_report.block");
+    assert.equal(groupReport.groupReportCountTitle(2), "zh:group_report.count:2");
+  } finally {
+    if (had) Object.defineProperty(globalThis, "i18n", had); else delete globalThis.i18n;
+  }
+  assert.equal(report.REPORT_RECEIVED_LINE, EN.chat.report_web.received, "and back");
+});
+
 test("the reasons file not loading means no report can be sent, and says so", async () => {
   const { sock, fn, el, dialog } = await loadChat({ noReasons: true });
   await fn("openReportDialog")({ target: BEN, context: "profile" });

@@ -63,6 +63,8 @@ function loadProtectedPreset() {
   protectedPresetLoading = Promise.resolve()
     .then(() => fetch(PROTECTED_PRESETS_URL, { cache: 'no-cache' }))
     .then((r) => (r && r.ok ? r.json() : null))
+    // Its words in the person's language, where there is a translation (docs/design/words-i18n.md, section 10).
+    .then((j) => (window.i18n && window.i18n.texts ? window.i18n.texts('gui/safety_presets.json', j) : j))
     .then((j) => protectedPresetFrom(j))
     .catch(() => null)
     .then((p) => {

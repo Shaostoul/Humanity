@@ -105,6 +105,9 @@ pub struct ShellArea {
     pub nav_top_category: String,
     /// Registry of help topics. Populated at startup from data/help/topics.json.
     pub help_registry: crate::gui::widgets::help_modal::HelpRegistry,
+    /// The language the help topics and the Library's documents were read in (gui/texts.rs reads
+    /// them again when the person chooses another).
+    pub texts_language: &'static str,
     /// ID of the currently-open help topic, if any. Setting this opens the help modal.
     pub active_help_topic: Option<String>,
     /// Map of "chain_id:step_id" -> done?. Persisted via
@@ -154,6 +157,7 @@ impl Default for ShellArea {
             nav_two_tier: true,
             nav_top_category: "reality".to_string(),
             help_registry: crate::gui::widgets::help_modal::HelpRegistry::new(),
+            texts_language: "en",
             active_help_topic: None,
             onboarding_quest_progress: std::collections::HashMap::new(),
             avatar_focus: None,

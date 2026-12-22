@@ -190,7 +190,7 @@ test("the log renders without personal fields", async () => {
   assert.strictEqual(text(box), TD.WORDS.logEmpty);
   const down = fakeFetch([[at("/api/files/takedowns"), () => respond(503, "<html>nginx</html>")]]);
   await TD.loadTakedownLog(box, { document: doc, fetch: down.fetch });
-  assert.strictEqual(text(box), TD.WORDS.logFailed + "The server answered 503.");
+  assert.strictEqual(text(box), TD.WORDS.logFailed("The server answered 503."));
 
   // The rules page holds the log's place and loads this file, and no longer sends people to GitHub
   // to report a copyright problem.

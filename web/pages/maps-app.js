@@ -33,6 +33,14 @@ const ACCENT = (getComputedStyle(document.documentElement).getPropertyValue('--a
 // The static galaxy backdrop still draws; it only moves with user input.
 const REDUCED_MOTION = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+// ---- Words, by key (data/i18n/en.json) ----
+const mapT = (k, v) => (window.i18n ? window.i18n.t(k, v) : k);
+// A body built into this file carries `key`: what it is called is maps.body.<key> and its line
+// maps.body.<key>_line. Its `name` is only how the code and the data files know it. A body read from
+// a data file (a moon, a dwarf planet, a fleet ship) has the file's own words.
+const nameOf = (o) => (o.key ? mapT('maps.body.' + o.key) : o.name);
+const lineOf = (o) => (o.key ? mapT('maps.body.' + o.key + '_line') : o.desc);
+
 // ---- Zoom state ----
 // zoomLevel: 0 = galaxy, 60 = street. Continuous float.
 const state = {
@@ -67,49 +75,49 @@ const ZOOM_TILE_MIN = 22;
 
 // ---- Star catalog (30 named stars with galactic x,y,z in parsecs) ----
 const STARS = [
-  { name: 'Sol', x: 0, y: 0, z: 0, mag: -26.74, absMag: 4.83, spectral: 'G2V', color: '#fff8e7', radius: 1, temp: 5778, desc: 'Our home star' },
-  { name: 'Alpha Centauri A', x: -0.50, y: -0.36, z: -1.17, mag: -0.01, absMag: 4.38, spectral: 'G2V', color: '#fff8e7', temp: 5790, desc: 'Nearest Sun-like star' },
-  { name: 'Alpha Centauri B', x: -0.50, y: -0.36, z: -1.17, mag: 1.33, absMag: 5.71, spectral: 'K1V', color: '#ffd2a1', temp: 5260, desc: 'Binary companion of Alpha Cen A' },
-  { name: 'Proxima Centauri', x: -0.47, y: -0.36, z: -1.15, mag: 11.13, absMag: 15.53, spectral: 'M5.5V', color: '#ffb56c', temp: 3042, desc: 'Closest star to Sun, red dwarf' },
-  { name: "Barnard's Star", x: -0.01, y: -1.82, z: -0.02, mag: 9.51, absMag: 13.22, spectral: 'M4V', color: '#ffb56c', temp: 3134, desc: 'Fast-moving red dwarf' },
-  { name: 'Sirius', x: -1.61, y: 0.47, z: -1.05, mag: -1.46, absMag: 1.42, spectral: 'A1V', color: '#cad8ff', temp: 9940, desc: 'Brightest star in the night sky' },
-  { name: 'Procyon', x: -2.05, y: -0.88, z: -0.66, mag: 0.34, absMag: 2.66, spectral: 'F5IV', color: '#f8f7ff', temp: 6530, desc: 'Binary star in Canis Minor' },
-  { name: 'Vega', x: 0.86, y: -3.60, z: 7.11, mag: 0.03, absMag: 0.58, spectral: 'A0V', color: '#cad8ff', temp: 9602, desc: 'Former pole star, bright blue' },
-  { name: 'Altair', x: -2.32, y: -3.36, z: 2.04, mag: 0.76, absMag: 2.21, spectral: 'A7V', color: '#d3e0ff', temp: 7670, desc: 'Fast-rotating star in Aquila' },
-  { name: 'Arcturus', x: -9.90, y: 3.19, z: 10.26, mag: -0.05, absMag: -0.31, spectral: 'K1.5III', color: '#ffd2a1', temp: 4286, desc: 'Orange giant, brightest in Bootes' },
-  { name: 'Capella', x: 2.94, y: 4.22, z: 12.17, mag: 0.08, absMag: -0.48, spectral: 'G8III', color: '#fff4e8', temp: 4970, desc: 'Yellow giant binary in Auriga' },
-  { name: 'Rigel', x: -81, y: -135, z: -241, mag: 0.13, absMag: -7.84, spectral: 'B8Ia', color: '#aabfff', temp: 12100, desc: 'Blue supergiant in Orion' },
-  { name: 'Betelgeuse', x: -38, y: -108, z: -197, mag: 0.42, absMag: -6.05, spectral: 'M1Ia', color: '#ffb56c', temp: 3600, desc: 'Red supergiant, Orion shoulder' },
-  { name: 'Aldebaran', x: -8.08, y: -7.38, z: 11.71, mag: 0.85, absMag: -0.63, spectral: 'K5III', color: '#ffc56c', temp: 3910, desc: 'Orange giant, eye of Taurus' },
-  { name: 'Spica', x: -30.2, y: -17.5, z: 77.1, mag: 0.97, absMag: -3.55, spectral: 'B1III', color: '#aabfff', temp: 22400, desc: 'Blue giant binary in Virgo' },
-  { name: 'Antares', x: -35.8, y: -15.4, z: -145, mag: 1.09, absMag: -5.28, spectral: 'M1.5Iab', color: '#ffb56c', temp: 3660, desc: 'Red supergiant, heart of Scorpius' },
-  { name: 'Pollux', x: -4.89, y: 1.30, z: 9.37, mag: 1.14, absMag: 1.09, spectral: 'K0III', color: '#ffd2a1', temp: 4666, desc: 'Orange giant in Gemini' },
-  { name: 'Fomalhaut', x: -2.21, y: -6.06, z: -3.76, mag: 1.16, absMag: 1.72, spectral: 'A3V', color: '#d3e0ff', temp: 8590, desc: 'Southern star with debris disk' },
-  { name: 'Deneb', x: 113, y: 267, z: 431, mag: 1.25, absMag: -8.38, spectral: 'A2Ia', color: '#cad8ff', temp: 8525, desc: 'Distant blue-white supergiant' },
-  { name: 'Regulus', x: -11.9, y: -0.99, z: 23.4, mag: 1.40, absMag: -0.52, spectral: 'B7V', color: '#aabfff', temp: 12460, desc: 'Blue-white star, heart of Leo' },
-  { name: 'Castor', x: 2.73, y: 5.50, z: 14.5, mag: 1.58, absMag: 0.59, spectral: 'A1V', color: '#cad8ff', temp: 10286, desc: 'Sextuple star system in Gemini' },
-  { name: 'Polaris', x: 14.2, y: 50.2, z: 117, mag: 1.98, absMag: -3.64, spectral: 'F7Ib', color: '#f8f7ff', temp: 6015, desc: 'Current north pole star' },
-  { name: 'Tau Ceti', x: -2.73, y: -2.05, z: -1.54, mag: 3.50, absMag: 5.69, spectral: 'G8.5V', color: '#fff4e8', temp: 5344, desc: 'Nearby Sun-like star, planet host' },
-  { name: 'Epsilon Eridani', x: -1.82, y: -1.90, z: -0.99, mag: 3.73, absMag: 6.19, spectral: 'K2V', color: '#ffd2a1', temp: 5084, desc: 'Young nearby star with planets' },
-  { name: 'Wolf 359', x: -0.97, y: -1.89, z: 0.49, mag: 13.54, absMag: 16.64, spectral: 'M6.5V', color: '#ffb56c', temp: 2800, desc: 'Very faint red dwarf nearby' },
-  { name: '61 Cygni A', x: 1.94, y: -2.38, z: 2.25, mag: 5.21, absMag: 7.49, spectral: 'K5V', color: '#ffd2a1', temp: 4526, desc: 'First star with measured parallax' },
-  { name: 'Ross 128', x: -1.39, y: -2.98, z: 0.46, mag: 11.13, absMag: 13.51, spectral: 'M4V', color: '#ffb56c', temp: 3192, desc: 'Red dwarf with temperate exoplanet' },
-  { name: "Luyten's Star", x: -0.85, y: -3.26, z: -1.55, mag: 9.86, absMag: 11.97, spectral: 'M3.5V', color: '#ffb56c', temp: 3382, desc: 'Red dwarf in Canis Minor' },
-  { name: 'Canopus', x: -19.4, y: 5.64, z: -94.2, mag: -0.74, absMag: -5.71, spectral: 'A9II', color: '#f8f7ff', temp: 7400, desc: 'Second brightest star, in Carina' },
-  { name: 'Achernar', x: -7.31, y: -25.1, z: -38.5, mag: 0.46, absMag: -1.46, spectral: 'B6V', color: '#aabfff', temp: 14500, desc: 'Flattest known star, in Eridanus' },
+  { key: 'sol', name: 'Sol', x: 0, y: 0, z: 0, mag: -26.74, absMag: 4.83, spectral: 'G2V', color: '#fff8e7', radius: 1, temp: 5778 },
+  { key: 'alpha_centauri_a', name: 'Alpha Centauri A', x: -0.50, y: -0.36, z: -1.17, mag: -0.01, absMag: 4.38, spectral: 'G2V', color: '#fff8e7', temp: 5790 },
+  { key: 'alpha_centauri_b', name: 'Alpha Centauri B', x: -0.50, y: -0.36, z: -1.17, mag: 1.33, absMag: 5.71, spectral: 'K1V', color: '#ffd2a1', temp: 5260 },
+  { key: 'proxima_centauri', name: 'Proxima Centauri', x: -0.47, y: -0.36, z: -1.15, mag: 11.13, absMag: 15.53, spectral: 'M5.5V', color: '#ffb56c', temp: 3042 },
+  { key: 'barnards_star', name: "Barnard's Star", x: -0.01, y: -1.82, z: -0.02, mag: 9.51, absMag: 13.22, spectral: 'M4V', color: '#ffb56c', temp: 3134 },
+  { key: 'sirius', name: 'Sirius', x: -1.61, y: 0.47, z: -1.05, mag: -1.46, absMag: 1.42, spectral: 'A1V', color: '#cad8ff', temp: 9940 },
+  { key: 'procyon', name: 'Procyon', x: -2.05, y: -0.88, z: -0.66, mag: 0.34, absMag: 2.66, spectral: 'F5IV', color: '#f8f7ff', temp: 6530 },
+  { key: 'vega', name: 'Vega', x: 0.86, y: -3.60, z: 7.11, mag: 0.03, absMag: 0.58, spectral: 'A0V', color: '#cad8ff', temp: 9602 },
+  { key: 'altair', name: 'Altair', x: -2.32, y: -3.36, z: 2.04, mag: 0.76, absMag: 2.21, spectral: 'A7V', color: '#d3e0ff', temp: 7670 },
+  { key: 'arcturus', name: 'Arcturus', x: -9.90, y: 3.19, z: 10.26, mag: -0.05, absMag: -0.31, spectral: 'K1.5III', color: '#ffd2a1', temp: 4286 },
+  { key: 'capella', name: 'Capella', x: 2.94, y: 4.22, z: 12.17, mag: 0.08, absMag: -0.48, spectral: 'G8III', color: '#fff4e8', temp: 4970 },
+  { key: 'rigel', name: 'Rigel', x: -81, y: -135, z: -241, mag: 0.13, absMag: -7.84, spectral: 'B8Ia', color: '#aabfff', temp: 12100 },
+  { key: 'betelgeuse', name: 'Betelgeuse', x: -38, y: -108, z: -197, mag: 0.42, absMag: -6.05, spectral: 'M1Ia', color: '#ffb56c', temp: 3600 },
+  { key: 'aldebaran', name: 'Aldebaran', x: -8.08, y: -7.38, z: 11.71, mag: 0.85, absMag: -0.63, spectral: 'K5III', color: '#ffc56c', temp: 3910 },
+  { key: 'spica', name: 'Spica', x: -30.2, y: -17.5, z: 77.1, mag: 0.97, absMag: -3.55, spectral: 'B1III', color: '#aabfff', temp: 22400 },
+  { key: 'antares', name: 'Antares', x: -35.8, y: -15.4, z: -145, mag: 1.09, absMag: -5.28, spectral: 'M1.5Iab', color: '#ffb56c', temp: 3660 },
+  { key: 'pollux', name: 'Pollux', x: -4.89, y: 1.30, z: 9.37, mag: 1.14, absMag: 1.09, spectral: 'K0III', color: '#ffd2a1', temp: 4666 },
+  { key: 'fomalhaut', name: 'Fomalhaut', x: -2.21, y: -6.06, z: -3.76, mag: 1.16, absMag: 1.72, spectral: 'A3V', color: '#d3e0ff', temp: 8590 },
+  { key: 'deneb', name: 'Deneb', x: 113, y: 267, z: 431, mag: 1.25, absMag: -8.38, spectral: 'A2Ia', color: '#cad8ff', temp: 8525 },
+  { key: 'regulus', name: 'Regulus', x: -11.9, y: -0.99, z: 23.4, mag: 1.40, absMag: -0.52, spectral: 'B7V', color: '#aabfff', temp: 12460 },
+  { key: 'castor', name: 'Castor', x: 2.73, y: 5.50, z: 14.5, mag: 1.58, absMag: 0.59, spectral: 'A1V', color: '#cad8ff', temp: 10286 },
+  { key: 'polaris', name: 'Polaris', x: 14.2, y: 50.2, z: 117, mag: 1.98, absMag: -3.64, spectral: 'F7Ib', color: '#f8f7ff', temp: 6015 },
+  { key: 'tau_ceti', name: 'Tau Ceti', x: -2.73, y: -2.05, z: -1.54, mag: 3.50, absMag: 5.69, spectral: 'G8.5V', color: '#fff4e8', temp: 5344 },
+  { key: 'epsilon_eridani', name: 'Epsilon Eridani', x: -1.82, y: -1.90, z: -0.99, mag: 3.73, absMag: 6.19, spectral: 'K2V', color: '#ffd2a1', temp: 5084 },
+  { key: 'wolf_359', name: 'Wolf 359', x: -0.97, y: -1.89, z: 0.49, mag: 13.54, absMag: 16.64, spectral: 'M6.5V', color: '#ffb56c', temp: 2800 },
+  { key: 'cygni_61_a', name: '61 Cygni A', x: 1.94, y: -2.38, z: 2.25, mag: 5.21, absMag: 7.49, spectral: 'K5V', color: '#ffd2a1', temp: 4526 },
+  { key: 'ross_128', name: 'Ross 128', x: -1.39, y: -2.98, z: 0.46, mag: 11.13, absMag: 13.51, spectral: 'M4V', color: '#ffb56c', temp: 3192 },
+  { key: 'luytens_star', name: "Luyten's Star", x: -0.85, y: -3.26, z: -1.55, mag: 9.86, absMag: 11.97, spectral: 'M3.5V', color: '#ffb56c', temp: 3382 },
+  { key: 'canopus', name: 'Canopus', x: -19.4, y: 5.64, z: -94.2, mag: -0.74, absMag: -5.71, spectral: 'A9II', color: '#f8f7ff', temp: 7400 },
+  { key: 'achernar', name: 'Achernar', x: -7.31, y: -25.1, z: -38.5, mag: 0.46, absMag: -1.46, spectral: 'B6V', color: '#aabfff', temp: 14500 },
 ];
 
 // ---- Planet data ----
 const PLANETS = [
-  { name: 'Mercury', semiMajor: 0.387, period: 0.241, ecc: 0.206, incl: 7.0, color: '#a0a0a0', radius: 2440, mass: '3.30e23 kg', gravity: '3.7 m/s2', atmo: 'None (trace)', temp: 167, moons: 0, type: 'Terrestrial', desc: 'Smallest planet, extreme temps' },
-  { name: 'Venus', semiMajor: 0.723, period: 0.615, ecc: 0.007, incl: 3.4, color: '#e8c87a', radius: 6052, mass: '4.87e24 kg', gravity: '8.87 m/s2', atmo: 'CO2 (96.5%), N2 (3.5%)', temp: 464, moons: 0, type: 'Terrestrial', desc: 'Hottest planet, thick atmosphere' },
-  { name: 'Earth', semiMajor: 1.000, period: 1.000, ecc: 0.017, incl: 0.0, color: '#4488cc', radius: 6371, mass: '5.97e24 kg', gravity: '9.81 m/s2', atmo: 'N2 (78%), O2 (21%)', temp: 15, moons: 1, type: 'Terrestrial', desc: 'Our home world', hasMap: true },
-  { name: 'Mars', semiMajor: 1.524, period: 1.881, ecc: 0.093, incl: 1.9, color: '#cc6644', radius: 3390, mass: '6.42e23 kg', gravity: '3.72 m/s2', atmo: 'CO2 (95%), N2 (2.7%)', temp: -65, moons: 2, type: 'Terrestrial', desc: 'The Red Planet' },
-  { name: 'Jupiter', semiMajor: 5.203, period: 11.86, ecc: 0.049, incl: 1.3, color: '#d4a574', radius: 69911, mass: '1.90e27 kg', gravity: '24.79 m/s2', atmo: 'H2 (90%), He (10%)', temp: -110, moons: 95, type: 'Gas giant', desc: 'Largest planet, gas giant' },
-  { name: 'Saturn', semiMajor: 9.537, period: 29.46, ecc: 0.054, incl: 2.5, color: '#e8d5a0', radius: 58232, mass: '5.68e26 kg', gravity: '10.44 m/s2', atmo: 'H2 (96%), He (3%)', temp: -140, moons: 146, type: 'Gas giant', desc: 'Ringed gas giant' },
-  { name: 'Uranus', semiMajor: 19.19, period: 84.01, ecc: 0.047, incl: 0.8, color: '#7ec8c8', radius: 25362, mass: '8.68e25 kg', gravity: '8.87 m/s2', atmo: 'H2 (83%), He (15%), CH4 (2%)', temp: -195, moons: 28, type: 'Ice giant', desc: 'Tilted ice giant' },
-  { name: 'Neptune', semiMajor: 30.07, period: 164.8, ecc: 0.009, incl: 1.8, color: '#4466dd', radius: 24622, mass: '1.02e26 kg', gravity: '11.15 m/s2', atmo: 'H2 (80%), He (19%), CH4 (1%)', temp: -200, moons: 16, type: 'Ice giant', desc: 'Windiest planet' },
-  { name: 'Pluto', semiMajor: 39.48, period: 247.9, ecc: 0.249, incl: 17.2, color: '#c8b89a', radius: 1188, mass: '1.31e22 kg', gravity: '0.62 m/s2', atmo: 'N2, CH4, CO (thin)', temp: -230, moons: 5, type: 'Dwarf planet', desc: 'Dwarf planet in Kuiper belt', dwarf: true },
+  { key: 'mercury', name: 'Mercury', semiMajor: 0.387, period: 0.241, ecc: 0.206, incl: 7.0, color: '#a0a0a0', radius: 2440, mass: '3.30e23 kg', gravity: '3.7 m/s2', get atmo() { return mapT('maps.fact.atmosphere_trace'); }, temp: 167, moons: 0, type: 'maps.type_terrestrial' },
+  { key: 'venus', name: 'Venus', semiMajor: 0.723, period: 0.615, ecc: 0.007, incl: 3.4, color: '#e8c87a', radius: 6052, mass: '4.87e24 kg', gravity: '8.87 m/s2', atmo: 'CO2 (96.5%), N2 (3.5%)', temp: 464, moons: 0, type: 'maps.type_terrestrial' },
+  { key: 'earth', name: 'Earth', semiMajor: 1.000, period: 1.000, ecc: 0.017, incl: 0.0, color: '#4488cc', radius: 6371, mass: '5.97e24 kg', gravity: '9.81 m/s2', atmo: 'N2 (78%), O2 (21%)', temp: 15, moons: 1, type: 'maps.type_terrestrial', hasMap: true },
+  { key: 'mars', name: 'Mars', semiMajor: 1.524, period: 1.881, ecc: 0.093, incl: 1.9, color: '#cc6644', radius: 3390, mass: '6.42e23 kg', gravity: '3.72 m/s2', atmo: 'CO2 (95%), N2 (2.7%)', temp: -65, moons: 2, type: 'maps.type_terrestrial' },
+  { key: 'jupiter', name: 'Jupiter', semiMajor: 5.203, period: 11.86, ecc: 0.049, incl: 1.3, color: '#d4a574', radius: 69911, mass: '1.90e27 kg', gravity: '24.79 m/s2', atmo: 'H2 (90%), He (10%)', temp: -110, moons: 95, type: 'maps.type_gas_giant' },
+  { key: 'saturn', name: 'Saturn', semiMajor: 9.537, period: 29.46, ecc: 0.054, incl: 2.5, color: '#e8d5a0', radius: 58232, mass: '5.68e26 kg', gravity: '10.44 m/s2', atmo: 'H2 (96%), He (3%)', temp: -140, moons: 146, type: 'maps.type_gas_giant' },
+  { key: 'uranus', name: 'Uranus', semiMajor: 19.19, period: 84.01, ecc: 0.047, incl: 0.8, color: '#7ec8c8', radius: 25362, mass: '8.68e25 kg', gravity: '8.87 m/s2', atmo: 'H2 (83%), He (15%), CH4 (2%)', temp: -195, moons: 28, type: 'maps.type_ice_giant' },
+  { key: 'neptune', name: 'Neptune', semiMajor: 30.07, period: 164.8, ecc: 0.009, incl: 1.8, color: '#4466dd', radius: 24622, mass: '1.02e26 kg', gravity: '11.15 m/s2', atmo: 'H2 (80%), He (19%), CH4 (1%)', temp: -200, moons: 16, type: 'maps.type_ice_giant' },
+  { key: 'pluto', name: 'Pluto', semiMajor: 39.48, period: 247.9, ecc: 0.249, incl: 17.2, color: '#c8b89a', radius: 1188, mass: '1.31e22 kg', gravity: '0.62 m/s2', get atmo() { return mapT('maps.fact.atmosphere_thin', { gases: 'N2, CH4, CO' }); }, temp: -230, moons: 5, type: 'maps.type_dwarf_planet', dwarf: true },
 ];
 
 PLANETS.forEach((p, i) => {
@@ -141,12 +149,10 @@ if (window.HosSol) {
 
 // ---- Belt landmarks (facts from data/world/solar_system.ron) ----
 const BELTS = [
-  { name: 'Asteroid Belt', type: 'Belt region', landmarkAU: 2.77, labelAngle: 2.4,
-    desc: 'Main belt between Mars and Jupiter, roughly 2.1 to 3.3 AU out. Ceres is its largest member.',
-    mass: '2.39e21 kg (total)' },
-  { name: 'Kuiper Belt', type: 'Belt region', landmarkAU: 40, labelAngle: 5.5,
-    desc: 'Icy debris disk beyond Neptune, roughly 30 to 55 AU out. Home of Pluto, Haumea, Makemake and countless comets.',
-    mass: '3.0e22 kg (est. total)' },
+  { key: 'asteroid_belt', name: 'Asteroid Belt', type: 'maps.type_belt', landmarkAU: 2.77, labelAngle: 2.4,
+    get mass() { return mapT('maps.fact.mass_total', { mass: '2.39e21 kg' }); } },
+  { key: 'kuiper_belt', name: 'Kuiper Belt', type: 'maps.type_belt', landmarkAU: 40, labelAngle: 5.5,
+    get mass() { return mapT('maps.fact.mass_total_estimated', { mass: '3.0e22 kg' }); } },
 ];
 
 // ---- Moons + dwarf planets from the repo dataset (/data/solar-system.json) ----
@@ -175,8 +181,8 @@ fetch('/data/solar-system.json')
         if (!m) continue;
         const moon = {
           name: m.name,
-          type: 'Moon',
-          desc: 'Moon of ' + local.name,
+          type: 'maps.type_moon',
+          get desc() { return mapT('maps.moon_of', { name: nameOf(local) }); },
           radiusKm: m.radius,
           mass: formatMass(m.mass),
           gravity: m.gravity + ' m/s2',
@@ -202,7 +208,7 @@ fetch('/data/solar-system.json')
         color: d.color,
         radius: d.radius,
         mass: formatMass(d.mass),
-        type: 'Dwarf planet',
+        type: 'maps.type_dwarf_planet',
         desc: d.description || '',
         dwarf: true,
         startAngle: (PLANETS.length * 137.508 * DEG2RAD) % TWO_PI,
@@ -579,15 +585,15 @@ function renderGalaxy(ctx, alpha) {
   ctx.fillStyle = '#ffcc33';
   ctx.font = '11px sans-serif';
   ctx.textAlign = 'left';
-  ctx.fillText('Sol (You are here)', solX + 8, solY + 4);
+  ctx.fillText(mapT('maps.you_are_here'), solX + 8, solY + 4);
 
   if (state.zoomLevel < 2) {
     ctx.fillStyle = 'rgba(200,200,255,0.5)';
     ctx.font = '14px sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText('Milky Way Galaxy', cx, cy - Math.min(W, H) / 2.3);
+    ctx.fillText(mapT('maps.galaxy_title'), cx, cy - Math.min(W, H) / 2.3);
     ctx.font = '10px sans-serif';
-    ctx.fillText('~100,000 ly diameter | ~200 billion stars', cx, cy - Math.min(W, H) / 2.3 + 16);
+    ctx.fillText(mapT('maps.galaxy_facts'), cx, cy - Math.min(W, H) / 2.3 + 16);
   }
 
   ctx.restore();
@@ -634,7 +640,7 @@ function renderStellar(ctx, alpha) {
       ctx.beginPath();
       ctx.arc(cx, cy, pr, 0, TWO_PI);
       ctx.stroke();
-      rings.push({ pr, text: `${r} pc` });
+      rings.push({ pr, text: `${r} pc` }); // i18n-exempt: a unit (parsecs)
     }
   }
 
@@ -685,9 +691,9 @@ function renderStellar(ctx, alpha) {
   ctx.textBaseline = 'top';
   for (const n of named) {
     ctx.font = (n.star.name === 'Sol' ? 'bold ' : '') + '10px sans-serif';
-    const w = ctx.measureText(n.star.name).width;
+    const w = ctx.measureText(nameOf(n.star)).width;
     const spot = labels.place(HosLabels.pointCandidates(n.x, n.y, n.r, w, 12, 3));
-    if (spot) ctx.fillText(n.star.name, spot.x0, spot.y0);
+    if (spot) ctx.fillText(nameOf(n.star), spot.x0, spot.y0);
   }
 
   // Ring labels: just outside the ring where it crosses the horizontal
@@ -963,11 +969,11 @@ function renderSystem3D(ctx, alpha) {
   ctx.font = `${cssVar('--map-label-size', '12.5px')} sans-serif`;
   ctx.textAlign = 'left';
   ctx.textBaseline = 'top';
-  const named = [{ name: 'Sun', x: cx, y: cy, r: sunR, minor: false }].concat(
+  const named = [{ name: mapT('maps.body.sun'), x: cx, y: cy, r: sunR, minor: false }].concat(
     renderOrder
       .slice()
       .sort((a, b) => (a.planet.dwarf ? 1 : 0) - (b.planet.dwarf ? 1 : 0) || b.planetR - a.planetR)
-      .map((o) => ({ name: o.planet.name, x: o.px, y: o.py, r: o.planetR, minor: !!o.planet.dwarf }))
+      .map((o) => ({ name: nameOf(o.planet), x: o.px, y: o.py, r: o.planetR, minor: !!o.planet.dwarf }))
   );
   for (const n of named) {
     const w = ctx.measureText(n.name).width;
@@ -983,8 +989,8 @@ function renderSystem3D(ctx, alpha) {
   ctx.fillStyle = 'rgba(200,200,220,0.55)';
   ctx.font = '10px sans-serif';
   ctx.textAlign = 'left';
-  ctx.fillText(SOL ? 'Real positions today; distances not to scale (compressed)' : 'Loading the real orbits...', 10, H - 26);
-  if (BELTSET) ctx.fillText('Belts: real orbits from the Minor Planet Center (IAU MPCORB)', 10, H - 12);
+  ctx.fillText(SOL ? mapT('maps.real_positions') : mapT('maps.loading_orbits'), 10, H - 26);
+  if (BELTSET) ctx.fillText(mapT('maps.belts_source'), 10, H - 12);
 
   // Belt landmarks (clickable labels; facts from data/world/solar_system.ron)
   for (const belt of BELTS) {
@@ -998,7 +1004,7 @@ function renderSystem3D(ctx, alpha) {
     ctx.fillStyle = 'rgba(170,160,140,0.55)';
     ctx.font = 'italic 9px sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText(belt.name, bx, by - 4);
+    ctx.fillText(nameOf(belt), bx, by - 4);
     belt._sx = bx;
     belt._sy = by;
   }
@@ -1029,7 +1035,7 @@ function renderSystem3D(ctx, alpha) {
       ctx.fill();
       ctx.font = '10px sans-serif';
       ctx.textAlign = 'left';
-      ctx.fillText(ship.name + ' (' + ship.status + ')', fx + 8, fy + 3);
+      ctx.fillText(mapT('maps.ship_status', { name: ship.name, status: ship.status }), fx + 8, fy + 3);
       ship._sx = fx;
       ship._sy = fy;
     }
@@ -1042,13 +1048,13 @@ function renderSystem3D(ctx, alpha) {
     ctx.fillStyle = 'rgba(255,180,60,0.7)';
     ctx.font = '13px sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText('Click a planet to explore it', W / 2, H - 30);
+    ctx.fillText(mapT('maps.click_planet'), W / 2, H - 30);
   }
 
   ctx.fillStyle = 'rgba(200,200,220,0.4)';
   ctx.font = '9px sans-serif';
   ctx.textAlign = 'right';
-  ctx.fillText('3D Orbit View (drag to rotate)', W - 10, H - 10);
+  ctx.fillText(mapT('maps.orbit_view'), W - 10, H - 10);
 
   ctx.restore();
 }
@@ -1173,12 +1179,12 @@ function renderGlobe(ctx, alpha) {
   ctx.fillStyle = 'rgba(220,220,240,0.8)';
   ctx.font = 'bold 14px sans-serif';
   ctx.textAlign = 'center';
-  ctx.fillText(planet.name, cx, cy - globeR - 20);
+  ctx.fillText(nameOf(planet), cx, cy - globeR - 20);
 
   if (planet.name === 'Earth' && state.zoomLevel < ZOOM_TILE_MIN) {
     ctx.fillStyle = 'rgba(200,200,220,0.4)';
     ctx.font = '11px sans-serif';
-    ctx.fillText('Keep zooming for street-level map', cx, cy + globeR + 30);
+    ctx.fillText(mapT('maps.keep_zooming'), cx, cy + globeR + 30);
   }
 
   ctx.restore();
@@ -1239,23 +1245,23 @@ function renderTiles(ctx, alpha) {
 function updateBreadcrumbs() {
   const z = state.zoomLevel;
   let html = '';
-  html += `<span role="button" tabindex="0" class="crumb${z < ZOOM_STELLAR_MIN ? ' current' : ''}" ${hosOn.attr('click', `navigateTo('galaxy')`)}>Galaxy</span>`;
+  html += `<span role="button" tabindex="0" class="crumb${z < ZOOM_STELLAR_MIN ? ' current' : ''}" ${hosOn.attr('click', `navigateTo('galaxy')`)}>${mapT('maps.galaxy')}</span>`;
 
   if (z >= ZOOM_STELLAR_MIN) {
     html += '<span class="sep">&rsaquo;</span>';
-    html += `<span role="button" tabindex="0" class="crumb${z < ZOOM_SYSTEM_MIN || !state.focusStar ? ' current' : ''}" ${hosOn.attr('click', `navigateTo('stellar')`)}>Milky Way</span>`;
+    html += `<span role="button" tabindex="0" class="crumb${z < ZOOM_SYSTEM_MIN || !state.focusStar ? ' current' : ''}" ${hosOn.attr('click', `navigateTo('stellar')`)}>${mapT('maps.milky_way')}</span>`;
   }
   if (z >= ZOOM_SYSTEM_MIN && state.focusStar) {
     html += '<span class="sep">&rsaquo;</span>';
-    html += `<span role="button" tabindex="0" class="crumb${z < ZOOM_GLOBE_MIN || !state.focusPlanet ? ' current' : ''}" ${hosOn.attr('click', `navigateTo('system')`)}>${state.focusStar.name}</span>`;
+    html += `<span role="button" tabindex="0" class="crumb${z < ZOOM_GLOBE_MIN || !state.focusPlanet ? ' current' : ''}" ${hosOn.attr('click', `navigateTo('system')`)}>${nameOf(state.focusStar)}</span>`;
   }
   if (z >= ZOOM_GLOBE_MIN && state.focusPlanet) {
     html += '<span class="sep">&rsaquo;</span>';
-    html += `<span role="button" tabindex="0" class="crumb${z < ZOOM_TILE_MIN ? ' current' : ''}" ${hosOn.attr('click', `navigateTo('globe')`)}>${state.focusPlanet.name}</span>`;
+    html += `<span role="button" tabindex="0" class="crumb${z < ZOOM_TILE_MIN ? ' current' : ''}" ${hosOn.attr('click', `navigateTo('globe')`)}>${nameOf(state.focusPlanet)}</span>`;
   }
   if (z >= ZOOM_TILE_MIN && state.focusPlanet && state.focusPlanet.hasMap) {
     html += '<span class="sep">&rsaquo;</span>';
-    html += '<span class="crumb current">Surface</span>';
+    html += `<span class="crumb current">${mapT('maps.surface')}</span>`;
   }
 
   html += `<span id="scale-readout">${getScaleText()}</span>`;
@@ -1276,7 +1282,7 @@ function getScaleText() {
 
 function updateAttribution() {
   if (state.zoomLevel >= ZOOM_TILE_MIN && state.focusPlanet && state.focusPlanet.hasMap) {
-    attribution.innerHTML = '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap</a> contributors | &copy; <a href="https://carto.com/" target="_blank">CARTO</a>';
+    attribution.innerHTML = '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap</a> contributors | &copy; <a href="https://carto.com/" target="_blank">CARTO</a>'; // i18n-exempt: the credit the map's makers ask for, in their words
   } else {
     attribution.innerHTML = '';
   }
@@ -1332,44 +1338,45 @@ function animateZoomTo(targetZoom, duration = 600) {
 
 function showInfo(obj) {
   state.selectedObject = obj;
-  let html = `<h3>${obj.name}</h3>`;
-  if (obj.desc) html += `<p style="color:var(--text-muted);margin-bottom:10px">${obj.desc}</p>`;
+  let html = `<h3>${nameOf(obj)}</h3>`;
+  const line = lineOf(obj);
+  if (line) html += `<p style="color:var(--text-muted);margin-bottom:10px">${line}</p>`;
 
   const rows = [];
-  if (obj.type) rows.push(['Type', obj.type]);
-  if (obj.status) rows.push(['Status', obj.status]);
-  if (obj.orbitBody) rows.push(['Orbiting', obj.orbitBody]);
-  if (obj.spectral) rows.push(['Spectral Type', obj.spectral]);
-  if (obj.temp !== undefined) rows.push(['Temperature', `${obj.temp}${obj.spectral ? ' K' : ' C'}`]);
-  if (obj.tempRange && obj.tempRange.min !== obj.tempRange.max) rows.push(['Temp Range', `${obj.tempRange.min} to ${obj.tempRange.max} C`]);
-  if (obj.radius) rows.push(['Radius', typeof obj.radius === 'number' && obj.radius > 100 ? `${obj.radius.toLocaleString()} km` : `${obj.radius} R\u2609`]);
-  if (obj.radiusKm !== undefined) rows.push(['Radius', `${obj.radiusKm.toLocaleString()} km`]);
-  if (obj.gravity) rows.push(['Gravity', obj.gravity]);
-  if (obj.atmo) rows.push(['Atmosphere', obj.atmo]);
-  if (obj.mass) rows.push(['Mass', obj.mass]);
-  if (obj.semiMajor) rows.push(['Semi-major Axis', `${obj.semiMajor} AU`]);
-  if (obj.period) rows.push(['Orbital Period', `${obj.period} yr`]);
-  if (obj.orbitKm !== undefined) rows.push(['Orbit Distance', `${obj.orbitKm.toLocaleString()} km`]);
-  if (obj.periodDays !== undefined) rows.push(['Orbital Period', `${obj.periodDays} days`]);
-  if (obj.dayLength !== undefined) rows.push(['Day Length', `${obj.dayLength} h`]);
-  if (obj.ecc !== undefined) rows.push(['Eccentricity', obj.ecc.toFixed(3)]);
-  if (obj.moons !== undefined) rows.push(['Known Moons', obj.moons]);
-  if (obj.moonNames && obj.moonNames.length) rows.push(['Major Moons', obj.moonNames.join(', ')]);
-  if (obj.resources && obj.resources.length) rows.push(['Resources', obj.resources.join(', ')]);
-  if (obj.mag !== undefined) rows.push(['Apparent Mag', obj.mag.toFixed(2)]);
-  if (obj.absMag !== undefined) rows.push(['Absolute Mag', obj.absMag.toFixed(2)]);
+  if (obj.type) rows.push([mapT('maps.fact.type'), mapT(obj.type)]);
+  if (obj.status) rows.push([mapT('maps.fact.status'), obj.status]);
+  if (obj.orbitBody) rows.push([mapT('maps.fact.orbiting'), obj.orbitBody]);
+  if (obj.spectral) rows.push([mapT('maps.fact.spectral_type'), obj.spectral]);
+  if (obj.temp !== undefined) rows.push([mapT('maps.fact.temperature'), `${obj.temp}${obj.spectral ? ' K' : ' C'}`]);
+  if (obj.tempRange && obj.tempRange.min !== obj.tempRange.max) rows.push([mapT('maps.fact.temperature_range'), mapT('maps.fact.from_to_c', { min: obj.tempRange.min, max: obj.tempRange.max })]);
+  if (obj.radius) rows.push([mapT('maps.fact.radius'), typeof obj.radius === 'number' && obj.radius > 100 ? `${obj.radius.toLocaleString()} km` : `${obj.radius} R\u2609`]);
+  if (obj.radiusKm !== undefined) rows.push([mapT('maps.fact.radius'), `${obj.radiusKm.toLocaleString()} km`]);
+  if (obj.gravity) rows.push([mapT('maps.fact.gravity'), obj.gravity]);
+  if (obj.atmo) rows.push([mapT('maps.fact.atmosphere'), obj.atmo]);
+  if (obj.mass) rows.push([mapT('maps.fact.mass'), obj.mass]);
+  if (obj.semiMajor) rows.push([mapT('maps.fact.semi_major_axis'), `${obj.semiMajor} AU`]);
+  if (obj.period) rows.push([mapT('maps.fact.orbital_period'), mapT('maps.fact.years', { n: obj.period })]);
+  if (obj.orbitKm !== undefined) rows.push([mapT('maps.fact.orbit_distance'), `${obj.orbitKm.toLocaleString()} km`]);
+  if (obj.periodDays !== undefined) rows.push([mapT('maps.fact.orbital_period'), mapT('maps.fact.days', { n: obj.periodDays })]);
+  if (obj.dayLength !== undefined) rows.push([mapT('maps.fact.day_length'), mapT('maps.fact.hours', { n: obj.dayLength })]);
+  if (obj.ecc !== undefined) rows.push([mapT('maps.fact.eccentricity'), obj.ecc.toFixed(3)]);
+  if (obj.moons !== undefined) rows.push([mapT('maps.fact.known_moons'), obj.moons]);
+  if (obj.moonNames && obj.moonNames.length) rows.push([mapT('maps.fact.major_moons'), obj.moonNames.join(mapT('common.list_separator'))]);
+  if (obj.resources && obj.resources.length) rows.push([mapT('maps.fact.resources'), obj.resources.join(mapT('common.list_separator'))]);
+  if (obj.mag !== undefined) rows.push([mapT('maps.fact.apparent_magnitude'), obj.mag.toFixed(2)]);
+  if (obj.absMag !== undefined) rows.push([mapT('maps.fact.absolute_magnitude'), obj.absMag.toFixed(2)]);
 
   for (const [label, val] of rows) {
     html += `<div class="info-row"><span class="info-label">${label}</span><span class="info-value">${val}</span></div>`;
   }
 
   if (STARS.includes(obj)) {
-    html += `<button class="info-action-btn" ${hosOn.attr('click', `zoomToStarAt(${hosNum(STARS.indexOf(obj))})`)}>Zoom to System</button>`;
+    html += `<button class="info-action-btn" ${hosOn.attr('click', `zoomToStarAt(${hosNum(STARS.indexOf(obj))})`)}>${mapT('maps.zoom_to_system')}</button>`;
   }
   if (PLANETS.includes(obj)) {
-    html += `<button class="info-action-btn" ${hosOn.attr('click', `zoomToPlanetAt(${hosNum(PLANETS.indexOf(obj))})`)}>Zoom to ${obj.name}</button>`;
+    html += `<button class="info-action-btn" ${hosOn.attr('click', `zoomToPlanetAt(${hosNum(PLANETS.indexOf(obj))})`)}>${mapT('maps.zoom_to', { name: nameOf(obj) })}</button>`;
     if (obj.hasMap) {
-      html += `<button class="info-action-btn" ${hosOn.attr('click', `viewSurfaceMapAt(${hosNum(PLANETS.indexOf(obj))})`)} style="margin-top:4px">View Surface Map</button>`;
+      html += `<button class="info-action-btn" ${hosOn.attr('click', `viewSurfaceMapAt(${hosNum(PLANETS.indexOf(obj))})`)} style="margin-top:4px">${mapT('maps.view_surface')}</button>`;
     }
   }
 
@@ -1721,12 +1728,13 @@ function handleClick(mx, my) {
       const dx = mx - ship._sx, dy = my - ship._sy;
       if (dx * dx + dy * dy < 12 * 12) {
         const body = String(ship.orbit_body || '');
+        const host = PLANETS.find(p => p.name.toLowerCase() === body.toLowerCase());
         showInfo({
           name: ship.name,
-          type: 'Fleet vessel',
+          type: 'maps.type_fleet_vessel',
           desc: ship.note || '',
           status: ship.status,
-          orbitBody: body ? body.charAt(0).toUpperCase() + body.slice(1) : undefined,
+          orbitBody: host ? nameOf(host) : body ? body.charAt(0).toUpperCase() + body.slice(1) : undefined,
         });
         return;
       }
@@ -1765,7 +1773,7 @@ function handleClick(mx, my) {
     const sunR = Math.max(8, baseScale * 0.3);
     const dx = mx - cx, dy = my - cy;
     if (dx * dx + dy * dy < sunR * sunR * 4) {
-      showInfo({ name: 'Sun', type: 'G-type Main Sequence', desc: 'Center of our solar system', spectral: 'G2V', temp: 5778, radius: '696,340 km', mass: '1.989e30 kg', gravity: '274 m/s2', atmo: 'H/He plasma', color: '#ffee88' });
+      showInfo({ key: 'sun', name: 'Sun', type: 'maps.type_g_star', spectral: 'G2V', temp: 5778, radius: '696,340 km', mass: '1.989e30 kg', gravity: '274 m/s2', atmo: mapT('maps.fact.atmosphere_plasma'), color: '#ffee88' });
       return;
     }
   }
@@ -1790,7 +1798,7 @@ function handleHover(mx, my, clientX, clientY) {
     for (const ship of FLEET) {
       if (ship._sx === undefined) continue;
       const dx = mx - ship._sx, dy = my - ship._sy;
-      if (dx * dx + dy * dy < 12 * 12) { found = { name: ship.name + ' (' + ship.status + ')' }; break; }
+      if (dx * dx + dy * dy < 12 * 12) { found = { name: mapT('maps.ship_status', { name: ship.name, status: ship.status }) }; break; }
     }
     if (!found) for (const moon of MOONS) {
       if (moon._sx === undefined) continue;
@@ -1814,7 +1822,7 @@ function handleHover(mx, my, clientX, clientY) {
     tooltip.style.display = 'block';
     tooltip.style.left = (clientX - canvas.getBoundingClientRect().left + 12) + 'px';
     tooltip.style.top = (clientY - canvas.getBoundingClientRect().top - 10) + 'px';
-    tooltip.textContent = found.name + (found.spectral ? ` (${found.spectral})` : '') + (found.semiMajor ? ` - ${found.semiMajor} AU` : '');
+    tooltip.textContent = nameOf(found) + (found.spectral ? ` (${found.spectral})` : '') + (found.semiMajor ? ` - ${found.semiMajor} AU` : ''); // i18n-exempt: a unit (AU)
     canvas.style.cursor = 'pointer';
   } else {
     tooltip.style.display = 'none';
@@ -1886,7 +1894,7 @@ function openShipPlan() {
   if (!shipFind.sf) HosShipFind.load().then((sf) => { shipFind.sf = sf; fillShipFindFrom(); listShipFinds(); }).catch(() => {});
   if (shipPlan.plan) show();
   else HosShipPlan.loadPlan().then((p) => { shipPlan.plan = p; show(); }).catch((e) => {
-    document.getElementById('ship-plan-note').textContent = `The ship's plan could not be loaded (${e.message}).`;
+    document.getElementById('ship-plan-note').textContent = mapT('maps.ship_plan_failed', { why: e.message });
   });
 }
 function closeShipPlan() {
@@ -1919,7 +1927,6 @@ window.addEventListener('resize', () => { if (document.getElementById('ship-plan
 // the walk starts first; choosing one shows its level, draws the walk from "From" (your home
 // unless you pick another: the web cannot know where you stand) and frames it.
 const shipFind = { sf: null, chosen: null, way: null };
-const shipT = (k, v) => (window.i18n ? window.i18n.t(k, v) : k);
 function shipFindFrom() {
   const sf = shipFind.sf;
   const id = document.getElementById('ship-find-from').value || sf.home;
@@ -1944,18 +1951,18 @@ function listShipFinds() {
   if (!found.length) {
     const none = document.createElement('div');
     none.id = 'ship-find-none';
-    none.textContent = shipT('maps.find.none');
+    none.textContent = mapT('maps.find.none');
     out.appendChild(none);
     return;
   }
   for (const f of found) {
     const b = document.createElement('button');
     b.type = 'button';
-    b.setAttribute('data-tip-desc', shipT('maps.find.result_hint'));
+    b.setAttribute('data-tip-desc', mapT('maps.find.result_hint'));
     b.appendChild(document.createTextNode(f.name + '  \u00B7  '));
     const kind = document.createElement('span');
     kind.className = 'ship-find-kind';
-    kind.textContent = HosShipFind.kindWords(shipT, f);
+    kind.textContent = HosShipFind.kindWords(mapT, f);
     b.appendChild(kind);
     b.addEventListener('click', () => chooseShipFind(f));
     out.appendChild(b);
@@ -1976,13 +1983,13 @@ function chooseShipFind(f) {
   const card = document.getElementById('ship-find-card');
   card.hidden = false;
   document.getElementById('ship-find-name').textContent = f.name;
-  document.getElementById('ship-find-kind').textContent = HosShipFind.kindWords(shipT, f);
-  document.getElementById('ship-find-walk').textContent = shipFind.way.not ? shipT(shipFind.way.not) : HosShipFind.walkWords(shipT, sf, shipFind.way.length_m);
+  document.getElementById('ship-find-kind').textContent = HosShipFind.kindWords(mapT, f);
+  document.getElementById('ship-find-walk').textContent = shipFind.way.not ? mapT(shipFind.way.not) : HosShipFind.walkWords(mapT, sf, shipFind.way.length_m);
   const legs = document.getElementById('ship-find-legs');
   legs.textContent = '';
   for (const [p, m] of shipFind.way.legs || []) {
     const li = document.createElement('li');
-    li.textContent = shipT('maps.find.leg', { place: sf.places[p].words, distance: HosShipFind.distanceWords(shipT, m) });
+    li.textContent = mapT('maps.find.leg', { place: sf.places[p].words, distance: HosShipFind.distanceWords(mapT, m) });
     legs.appendChild(li);
   }
   listShipFinds();
