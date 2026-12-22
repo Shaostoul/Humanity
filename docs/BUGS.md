@@ -10492,7 +10492,7 @@ he noticed the "2+ hour task".
 
 ## BUG-634: the website's Download page gave a Mac with an Apple chip the Intel program, and steps that no longer open it (FIXED 2026-12-22, found 2026-12-22)
 
-- **Found by**: the four-corners lane, reading the page before moving it into the app's look.
+- **Found by**: the four-corners lane, reading the page before moving it into the app's look. Its old size was also reported by Grok the same day (GitHub issue 97), from the page as it was before this fix.
 - **Seen**: Chrome and Edge on a Mac answer "arm" when asked for the processor, and the page looked for "arm64", so the big button was the Intel zip. Safari and Firefox cannot be asked and always say "Intel", so they got it too. An iPad, which calls itself a Macintosh, was offered a Mac program. The steps said to right-click the program and choose Open, which macOS stopped allowing with Sequoia (macOS 15); `docs/design/platforms.md` had said so since the phone work, and the page did not. It also said the download is about 380 MB (it is 640).
 - **Fix**: `deviceOf` in `web/pages/download-app.js`. A Mac that will not say its chip is offered the Apple file with a second button for an Intel chip, an iPad and a Linux computer with an Arm processor get the website, and the Mac steps go through System Settings, Privacy & Security. Sizes come from the release list, never typed.
 - **Held by**: `scripts/tests/download-web.test.js`, "each kind of device gets its own card"; seen red with the old rule put back.
@@ -10571,3 +10571,36 @@ does something: optical fibre with the fibre machine (ore-to-parts.md rung 4), e
 - **Fix**: `web/pages/how-to-app.js` draws once the words are here, before the lists; if they cannot be read it shows the error alone. The desktop app keeps the words built in.
 - **Held by**: `scripts/tests/how-to-web.test.js`, "until the page's words come it shows none of their names", red on the page as it was. Every other page was listened to the same way (`HOS_SLOW=1500`): none does it.
 - **Found by**: the four corners lane, looking at the live site after its landing.
+
+## BUG-645: the Maps help read as if the website had Guide me (FIXED 2026-12-22, found 2026-12-22)
+
+- **Found by**: Grok (GitHub #98). "On the website the Ship plan has the same" was written about Find and Directions; the sentences about Guide me, a desktop feature, were later put in just before it.
+- **Fix**: the website's sentence stands before Guide me and names what it has, "the same Find box and Directions", and Guide me says "(in the desktop app)". The words are `data/help/topics.json`, which both apps show.
+
+## BUG-646: the website's Server Info never said who is connected, how many members or how long it has run (FIXED 2026-12-22, found 2026-12-22)
+
+- **Found by**: Grok (GitHub #102). In Settings, Server Info, "Online", "Registered" and "Uptime" stayed "-".
+- **Cause**: the page asked `/api/stats` for `online`, `registered` and `uptime`. The server has never sent those names there. The desktop app reads the right ones.
+- **Fix**: connections and members come from `/api/server-info`, the uptime from `/health`, in the app's words for a length of time. The two counts are named as the People page names them, "Connected now" and "In the member directory": the server's public count leaves out members who did not choose to be listed (BUG-241), so "Registered" would have been wrong.
+- **Held by**: `scripts/tests/settings-server-info-web.test.js`, which also looks for each field in the server's own code; seen red on the old page and with a field misspelled.
+
+## BUG-647: on the website's How-to cards the difficulty ran into the review line (FIXED 2026-12-22, found 2026-12-22)
+
+- **Found by**: Grok (GitHub #100): "5 min · EasySourced, not yet checked" on every card without a hazard mark, 9 of 16.
+- **Cause**: the line's parts are set apart by a gap between elements, and two of them were bare text. With no mark between them the browser joined them into one.
+- **Fix**: each part is an element of its own, as in the open how-to.
+- **Held by**: `scripts/tests/how-to-web.test.js`, "a card's time, hazard and review are each in a piece of their own"; seen red on the old page.
+
+## BUG-648: with the ship's plan open, the website's Maps still told you how to drive the galaxy (FIXED 2026-12-22, found 2026-12-22)
+
+- **Found by**: Grok (GitHub #101). The Galaxy's or the Solar System's words stayed at the top right. Its scale and its zoom buttons were behind the plan, where the keyboard still reached them and a screen reader still read them.
+- **Cause**: opening the plan lit its own button and nothing else; the page's one place that says which view is showing did not know the plan.
+- **Fix**: the plan is a view like the others (`updateView` in `web/pages/maps-app.js`): its own words ("2D plan · drag to move · scroll to zoom"), and the map's columns, line and zoom buttons away until it is closed.
+- **Held by**: `scripts/tests/maps-look-web.test.js`, "the ship's plan leaves nothing of the map's words and controls", in a browser; seen red on the old page.
+
+## BUG-649: the Map's "Guide me" button was cut off at the foot of the Find box (FIXED 2026-12-22, found 2026-12-22)
+
+- **Found by**: the desktop pages lane, looking at the `maps_find` and `maps_find_lift` snapshots after "Guide me" landed. On a way with a lift in it only the top edge of the button showed. Results with long names were cut off the same way, and the level picker's "Whole" hung below its frame.
+- **Cause**: both cards worked their height out before drawing, as so many pixels a row (`rows` in `src/gui/pages/maps/search.rs`, `rect_for` in `src/gui/widgets/level_picker.rs`). A line that wrapped or a button taller than the guess was cut off or ran out.
+- **Fix**: one widget for both, `src/gui/widgets/floating_card.rs`: a card is as tall as what is in it, and says where it stood a frame ago for the names that keep off it. The guesses are gone.
+- **Held by**: `every_line_and_button_of_the_find_box_is_inside_it` (`src/gui/pages/maps/search_tests.rs`, on three widths of map) and `every_level_and_whole_are_inside_the_card` (`src/gui/widgets/level_picker.rs`). Seen red, 2026-12-22, with the card held at the old 165 points: five results below its foot.

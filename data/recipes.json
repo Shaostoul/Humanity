@@ -12139,23 +12139,15 @@
           "qty": 1
         }
       ],
-      "craft_time_sec": 600,
-      "station": "Workbench",
-      "skill": "Mechanics",
+      "craft_time_sec": 22,
+      "station": "Dock Printer",
+      "skill": "",
       "skill_level": 5,
       "description": "Assemble a battery-powered four-seat sedan",
-      "tools": [
-        {
-          "id": "wrench_adjustable_0",
-          "label": "Adjustable Wrench"
-        },
-        {
-          "id": "screwdriver_flat_0",
-          "label": "Flat Screwdriver"
-        }
-      ],
+      "tools": [],
       "dish": null,
-      "preserve": null
+      "preserve": null,
+      "by_machine": true
     },
     {
       "id": "build_electric_truck",
@@ -12265,23 +12257,15 @@
           "qty": 1
         }
       ],
-      "craft_time_sec": 600,
-      "station": "Workbench",
-      "skill": "Mechanics",
+      "craft_time_sec": 42,
+      "station": "Dock Printer",
+      "skill": "",
       "skill_level": 5,
       "description": "Assemble a battery-powered cargo hauler",
-      "tools": [
-        {
-          "id": "wrench_adjustable_0",
-          "label": "Adjustable Wrench"
-        },
-        {
-          "id": "screwdriver_flat_0",
-          "label": "Flat Screwdriver"
-        }
-      ],
+      "tools": [],
       "dish": null,
-      "preserve": null
+      "preserve": null,
+      "by_machine": true
     },
     {
       "id": "build_electric_scooter",
@@ -12482,23 +12466,15 @@
           "qty": 1
         }
       ],
-      "craft_time_sec": 1200,
-      "station": "Workbench",
-      "skill": "Mechanics",
+      "craft_time_sec": 960,
+      "station": "Dock Printer",
+      "skill": "",
       "skill_level": 5,
       "description": "Construct a diesel-electric rail engine",
-      "tools": [
-        {
-          "id": "wrench_adjustable_0",
-          "label": "Adjustable Wrench"
-        },
-        {
-          "id": "screwdriver_flat_0",
-          "label": "Flat Screwdriver"
-        }
-      ],
+      "tools": [],
       "dish": null,
-      "preserve": null
+      "preserve": null,
+      "by_machine": true
     },
     {
       "id": "build_bicycle_full",
@@ -12639,23 +12615,15 @@
           "qty": 1
         }
       ],
-      "craft_time_sec": 300,
-      "station": "Workbench",
-      "skill": "Mechanics",
+      "craft_time_sec": 2,
+      "station": "Dock Printer",
+      "skill": "",
       "skill_level": 4,
       "description": "Assemble a two-wheel combustion cycle",
-      "tools": [
-        {
-          "id": "wrench_adjustable_0",
-          "label": "Adjustable Wrench"
-        },
-        {
-          "id": "screwdriver_flat_0",
-          "label": "Flat Screwdriver"
-        }
-      ],
+      "tools": [],
       "dish": null,
-      "preserve": null
+      "preserve": null,
+      "by_machine": true
     },
     {
       "id": "build_hovercraft",
@@ -12745,23 +12713,15 @@
           "qty": 1
         }
       ],
-      "craft_time_sec": 480,
-      "station": "Workbench",
-      "skill": "Mechanics",
+      "craft_time_sec": 7,
+      "station": "Dock Printer",
+      "skill": "",
       "skill_level": 5,
       "description": "Construct an air-cushion surface vehicle",
-      "tools": [
-        {
-          "id": "wrench_adjustable_0",
-          "label": "Adjustable Wrench"
-        },
-        {
-          "id": "screwdriver_flat_0",
-          "label": "Flat Screwdriver"
-        }
-      ],
+      "tools": [],
       "dish": null,
-      "preserve": null
+      "preserve": null,
+      "by_machine": true
     },
     {
       "id": "build_rover",
@@ -12871,23 +12831,15 @@
           "qty": 1
         }
       ],
-      "craft_time_sec": 480,
-      "station": "Workbench",
-      "skill": "Mechanics",
+      "craft_time_sec": 6,
+      "station": "Dock Printer",
+      "skill": "",
       "skill_level": 5,
       "description": "Assemble an all-terrain exploration vehicle",
-      "tools": [
-        {
-          "id": "wrench_adjustable_0",
-          "label": "Adjustable Wrench"
-        },
-        {
-          "id": "screwdriver_flat_0",
-          "label": "Flat Screwdriver"
-        }
-      ],
+      "tools": [],
       "dish": null,
-      "preserve": null
+      "preserve": null,
+      "by_machine": true
     },
     {
       "id": "build_mech_light",
@@ -13017,23 +12969,15 @@
           "qty": 1
         }
       ],
-      "craft_time_sec": 900,
-      "station": "Workbench",
-      "skill": "Mechanics",
+      "craft_time_sec": 36,
+      "station": "Dock Printer",
+      "skill": "",
       "skill_level": 5,
       "description": "Assemble a bipedal exosuit for rough terrain",
-      "tools": [
-        {
-          "id": "wrench_adjustable_0",
-          "label": "Adjustable Wrench"
-        },
-        {
-          "id": "screwdriver_flat_0",
-          "label": "Flat Screwdriver"
-        }
-      ],
+      "tools": [],
       "dish": null,
-      "preserve": null
+      "preserve": null,
+      "by_machine": true
     },
     {
       "id": "build_mech_heavy",
@@ -13168,23 +13112,15 @@
           "qty": 1
         }
       ],
-      "craft_time_sec": 1200,
-      "station": "Workbench",
-      "skill": "Mechanics",
+      "craft_time_sec": 96,
+      "station": "Dock Printer",
+      "skill": "",
       "skill_level": 5,
       "description": "Construct an armored combat walker",
-      "tools": [
-        {
-          "id": "wrench_adjustable_0",
-          "label": "Adjustable Wrench"
-        },
-        {
-          "id": "screwdriver_flat_0",
-          "label": "Flat Screwdriver"
-        }
-      ],
+      "tools": [],
       "dish": null,
-      "preserve": null
+      "preserve": null,
+      "by_machine": true
     },
     {
       "id": "build_mech_construction",
@@ -13309,23 +13245,15 @@
           "qty": 1
         }
       ],
-      "craft_time_sec": 1050,
-      "station": "Workbench",
-      "skill": "Mechanics",
+      "craft_time_sec": 72,
+      "station": "Dock Printer",
+      "skill": "",
       "skill_level": 5,
       "description": "Assemble an industrial lifter with crane arms",
-      "tools": [
-        {
-          "id": "wrench_adjustable_0",
-          "label": "Adjustable Wrench"
-        },
-        {
-          "id": "screwdriver_flat_0",
-          "label": "Flat Screwdriver"
-        }
-      ],
+      "tools": [],
       "dish": null,
-      "preserve": null
+      "preserve": null,
+      "by_machine": true
     },
     {
       "id": "build_mech_mining",
@@ -13455,23 +13383,15 @@
           "qty": 1
         }
       ],
-      "craft_time_sec": 1050,
-      "station": "Workbench",
-      "skill": "Mechanics",
+      "craft_time_sec": 84,
+      "station": "Dock Printer",
+      "skill": "",
       "skill_level": 5,
       "description": "Construct a drill-equipped tunnel borer",
-      "tools": [
-        {
-          "id": "wrench_adjustable_0",
-          "label": "Adjustable Wrench"
-        },
-        {
-          "id": "screwdriver_flat_0",
-          "label": "Flat Screwdriver"
-        }
-      ],
+      "tools": [],
       "dish": null,
-      "preserve": null
+      "preserve": null,
+      "by_machine": true
     },
     {
       "id": "build_mech_scout",
@@ -13596,23 +13516,15 @@
           "qty": 1
         }
       ],
-      "craft_time_sec": 750,
-      "station": "Workbench",
-      "skill": "Mechanics",
+      "craft_time_sec": 24,
+      "station": "Dock Printer",
+      "skill": "",
       "skill_level": 5,
       "description": "Assemble a fast recon walker with sensors",
-      "tools": [
-        {
-          "id": "wrench_adjustable_0",
-          "label": "Adjustable Wrench"
-        },
-        {
-          "id": "screwdriver_flat_0",
-          "label": "Flat Screwdriver"
-        }
-      ],
+      "tools": [],
       "dish": null,
-      "preserve": null
+      "preserve": null,
+      "by_machine": true
     },
     {
       "id": "build_spacecraft_fighter",
@@ -13757,23 +13669,15 @@
           "qty": 1
         }
       ],
-      "craft_time_sec": 1200,
-      "station": "Workbench",
-      "skill": "Mechanics",
+      "craft_time_sec": 60,
+      "station": "Dock Printer",
+      "skill": "",
       "skill_level": 5,
       "description": "Assemble a light combat vessel with dual thrusters",
-      "tools": [
-        {
-          "id": "wrench_adjustable_0",
-          "label": "Adjustable Wrench"
-        },
-        {
-          "id": "screwdriver_flat_0",
-          "label": "Flat Screwdriver"
-        }
-      ],
+      "tools": [],
       "dish": null,
-      "preserve": null
+      "preserve": null,
+      "by_machine": true
     },
     {
       "id": "build_spacecraft_freighter",
@@ -13928,23 +13832,15 @@
           "qty": 1
         }
       ],
-      "craft_time_sec": 1800,
-      "station": "Workbench",
-      "skill": "Mechanics",
+      "craft_time_sec": 600,
+      "station": "Dock Printer",
+      "skill": "",
       "skill_level": 5,
       "description": "Construct a large modular cargo hauler",
-      "tools": [
-        {
-          "id": "wrench_adjustable_0",
-          "label": "Adjustable Wrench"
-        },
-        {
-          "id": "screwdriver_flat_0",
-          "label": "Flat Screwdriver"
-        }
-      ],
+      "tools": [],
       "dish": null,
-      "preserve": null
+      "preserve": null,
+      "by_machine": true
     },
     {
       "id": "build_spacecraft_shuttle",
@@ -14104,23 +14000,15 @@
           "qty": 1
         }
       ],
-      "craft_time_sec": 1050,
-      "station": "Workbench",
-      "skill": "Mechanics",
+      "craft_time_sec": 96,
+      "station": "Dock Printer",
+      "skill": "",
       "skill_level": 5,
       "description": "Assemble a personnel transport shuttle",
-      "tools": [
-        {
-          "id": "wrench_adjustable_0",
-          "label": "Adjustable Wrench"
-        },
-        {
-          "id": "screwdriver_flat_0",
-          "label": "Flat Screwdriver"
-        }
-      ],
+      "tools": [],
       "dish": null,
-      "preserve": null
+      "preserve": null,
+      "by_machine": true
     },
     {
       "id": "build_spacecraft_corvette",
@@ -14280,23 +14168,15 @@
           "qty": 1
         }
       ],
-      "craft_time_sec": 1500,
-      "station": "Workbench",
-      "skill": "Mechanics",
+      "craft_time_sec": 180,
+      "station": "Dock Printer",
+      "skill": "",
       "skill_level": 5,
       "description": "Construct a fast multi-role warship",
-      "tools": [
-        {
-          "id": "wrench_adjustable_0",
-          "label": "Adjustable Wrench"
-        },
-        {
-          "id": "screwdriver_flat_0",
-          "label": "Flat Screwdriver"
-        }
-      ],
+      "tools": [],
       "dish": null,
-      "preserve": null
+      "preserve": null,
+      "by_machine": true
     },
     {
       "id": "build_spacecraft_mining",
@@ -14456,23 +14336,15 @@
           "qty": 1
         }
       ],
-      "craft_time_sec": 1350,
-      "station": "Workbench",
-      "skill": "Mechanics",
+      "craft_time_sec": 300,
+      "station": "Dock Printer",
+      "skill": "",
       "skill_level": 5,
       "description": "Assemble an asteroid ore extraction ship",
-      "tools": [
-        {
-          "id": "wrench_adjustable_0",
-          "label": "Adjustable Wrench"
-        },
-        {
-          "id": "screwdriver_flat_0",
-          "label": "Flat Screwdriver"
-        }
-      ],
+      "tools": [],
       "dish": null,
-      "preserve": null
+      "preserve": null,
+      "by_machine": true
     },
     {
       "id": "build_spacecraft_explorer",
@@ -14632,23 +14504,15 @@
           "qty": 1
         }
       ],
-      "craft_time_sec": 1200,
-      "station": "Workbench",
-      "skill": "Mechanics",
+      "craft_time_sec": 144,
+      "station": "Dock Printer",
+      "skill": "",
       "skill_level": 5,
       "description": "Construct a long-range survey vessel with sensors",
-      "tools": [
-        {
-          "id": "wrench_adjustable_0",
-          "label": "Adjustable Wrench"
-        },
-        {
-          "id": "screwdriver_flat_0",
-          "label": "Flat Screwdriver"
-        }
-      ],
+      "tools": [],
       "dish": null,
-      "preserve": null
+      "preserve": null,
+      "by_machine": true
     },
     {
       "id": "build_station_module",
@@ -14803,23 +14667,15 @@
           "qty": 1
         }
       ],
-      "craft_time_sec": 1800,
-      "station": "Workbench",
-      "skill": "Mechanics",
+      "craft_time_sec": 240,
+      "station": "Dock Printer",
+      "skill": "",
       "skill_level": 5,
       "description": "Fabricate a habitable orbital station segment",
-      "tools": [
-        {
-          "id": "wrench_adjustable_0",
-          "label": "Adjustable Wrench"
-        },
-        {
-          "id": "screwdriver_flat_0",
-          "label": "Flat Screwdriver"
-        }
-      ],
+      "tools": [],
       "dish": null,
-      "preserve": null
+      "preserve": null,
+      "by_machine": true
     },
     {
       "id": "build_spacecraft_pod",
@@ -14969,23 +14825,98 @@
           "qty": 1
         }
       ],
-      "craft_time_sec": 900,
-      "station": "Workbench",
-      "skill": "Mechanics",
+      "craft_time_sec": 24,
+      "station": "Dock Printer",
+      "skill": "",
       "skill_level": 5,
       "description": "Assemble a single-seat orbital vehicle",
-      "tools": [
+      "tools": [],
+      "dish": null,
+      "preserve": null,
+      "by_machine": true
+    },
+    {
+      "id": "build_mining_tug",
+      "name": "Build Mining Tug",
+      "category": "assembly",
+      "inputs": [
         {
-          "id": "wrench_adjustable_0",
-          "label": "Adjustable Wrench"
+          "id": "titanium_beads_g",
+          "label": "Titanium Beads",
+          "qty": 110000
         },
         {
-          "id": "screwdriver_flat_0",
-          "label": "Flat Screwdriver"
+          "id": "aluminum_beads_g",
+          "label": "Aluminum Beads",
+          "qty": 120000
+        },
+        {
+          "id": "steel_beads_g",
+          "label": "Steel Beads",
+          "qty": 37000
+        },
+        {
+          "id": "carbon_fiber_sheet_0",
+          "label": "Carbon Fiber Sheet",
+          "qty": 60
+        },
+        {
+          "id": "copper_wire_g",
+          "label": "Copper Wire",
+          "qty": 10000
+        },
+        {
+          "id": "rubber_pellets_g",
+          "label": "Rubber Pellets",
+          "qty": 5000
+        },
+        {
+          "id": "battery_large_0",
+          "label": "Large Battery",
+          "qty": 1
+        },
+        {
+          "id": "servo_motor_0",
+          "label": "Servo Motor",
+          "qty": 8
+        },
+        {
+          "id": "circuit_board_0",
+          "label": "Circuit Board",
+          "qty": 4
+        },
+        {
+          "id": "sensor_module_0",
+          "label": "Sensor Module",
+          "qty": 4
+        },
+        {
+          "id": "camera_0",
+          "label": "Camera",
+          "qty": 2
+        },
+        {
+          "id": "antenna_0",
+          "label": "Antenna",
+          "qty": 2
         }
       ],
+      "outputs": [
+        {
+          "id": "mining_tug_0",
+          "label": "Mining Tug",
+          "qty": 1
+        }
+      ],
+      "craft_time_sec": 4,
+      "station": "Dock Printer",
+      "skill": "",
+      "skill_level": 4,
+      "description": "Build a small uncrewed craft that brings home tonnes of rock",
+      "tools": [],
       "dish": null,
-      "preserve": null
+      "preserve": null,
+      "by_machine": true
     },
     {
       "id": "craft_wall_wood",
@@ -16912,58 +16843,6 @@
       "preserve": null
     },
     {
-      "id": "assemble_rover",
-      "name": "Assemble Rover",
-      "category": "crafting",
-      "inputs": [
-        {
-          "id": "steel_beads_g",
-          "label": "Steel Beads",
-          "qty": 170000
-        },
-        {
-          "id": "aluminum_beads_g",
-          "label": "Aluminum Beads",
-          "qty": 220000
-        },
-        {
-          "id": "rubber_pellets_g",
-          "label": "Rubber Pellets",
-          "qty": 50000
-        },
-        {
-          "id": "plastic_pellets_g",
-          "label": "Plastic Pellets",
-          "qty": 40000
-        },
-        {
-          "id": "copper_beads_g",
-          "label": "Copper Beads",
-          "qty": 30000
-        },
-        {
-          "id": "copper_wire_g",
-          "label": "Copper Wire",
-          "qty": 15000
-        }
-      ],
-      "outputs": [
-        {
-          "id": "rover_0",
-          "label": "Rover",
-          "qty": 1
-        }
-      ],
-      "craft_time_sec": 120,
-      "station": "Vehicle Assembler",
-      "skill": "Mechanics",
-      "skill_level": 2,
-      "description": "Assemble a complete rover on the factory pad",
-      "tools": [],
-      "dish": null,
-      "preserve": null
-    },
-    {
       "id": "assemble_truck",
       "name": "Assemble Pickup Truck",
       "category": "crafting",
@@ -17011,14 +16890,15 @@
           "qty": 1
         }
       ],
-      "craft_time_sec": 180,
-      "station": "Vehicle Assembler",
-      "skill": "Mechanics",
+      "craft_time_sec": 24,
+      "station": "Dock Printer",
+      "skill": "",
       "skill_level": 2,
-      "description": "Assemble a complete pickup truck on the factory pad",
+      "description": "Assemble a complete pickup truck",
       "tools": [],
       "dish": null,
-      "preserve": null
+      "preserve": null,
+      "by_machine": true
     },
     {
       "id": "smelt_iron_graphite",
@@ -17145,14 +17025,15 @@
           "qty": 1
         }
       ],
-      "craft_time_sec": 240,
-      "station": "Vehicle Assembler",
-      "skill": "Mechanics",
+      "craft_time_sec": 18,
+      "station": "Dock Printer",
+      "skill": "",
       "skill_level": 3,
-      "description": "Assemble a complete 1975 Chevy Nova on the factory pad",
+      "description": "Assemble a complete 1975 Chevy Nova",
       "tools": [],
       "dish": null,
-      "preserve": null
+      "preserve": null,
+      "by_machine": true
     },
     {
       "id": "bundle_cotton",
