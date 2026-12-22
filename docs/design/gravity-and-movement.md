@@ -323,6 +323,11 @@ crossed, and then convert them. Same trick as the crowd's promotion boundary in
 
 ## Interstellar travel: no FTL, decided 2026-09-15
 
+**Replaced 2026-11-03:** the operator agreed to a jump between stars, first for small craft. The current
+statement is [game-setting-and-intro.md](game-setting-and-intro.md) 10.1, and
+[mothership-master-plan.md](mothership-master-plan.md) question 10b holds what is still his to confirm.
+The torch-ship sums below still hold for every voyage inside a system.
+
 The operator asked whether a blink drive or a warp bubble is better, on the
 grounds that "I don't want gameplay between stars to take literal years". The
 arithmetic says the premise does not hold, and both candidates would break the

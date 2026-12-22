@@ -16,12 +16,11 @@
 //! and `far_trees::effective_card_far_m` still pulls the cutoff back to the reach the walk really
 //! built, so a budget that runs out first shortens the stage honestly instead of promising cards.
 //! Past the card distance the cap is the planet's own, so base-only ground far away costs nothing
-//! new. Off where no tree can grow (the forest slider at 0, or a body whose data says its air is
-//! not breathable: the planet-level stand-in for "the vegetation pass can grow trees here"). The bake
-//! itself asks nothing about air: it decides per tree from the ground's colour (`veg_biome_weight`).
-//! Of the shipped worlds Earth grows trees; Agartha's desert reads barren, so its floor only costs it
-//! patches (`agarthas_desert_grows_no_trees`); and the Moon's grey imagery passes the gate in places,
-//! where it should not (BUG-605).
+//! new. Off where no tree can grow: the forest slider at 0, or a world that grows no plants
+//! (`PlanetDef::grows_plants`, which the bake and the other plant streams ask too since BUG-605).
+//! Where plants can grow, the bake decides per tree from the ground's colour (`veg_biome_weight`).
+//! Of the shipped worlds Earth grows trees, and Agartha's desert reads barren, so its floor only
+//! costs it patches (`agarthas_desert_grows_no_trees`).
 //!
 //! THE COUNTER ([`CardTally`]). What a frame's draw list carries: the drawn patches, the ones that
 //! carry cards, how many trees they carry as cards, and how many of those sit in patches that

@@ -217,6 +217,14 @@ jobs:
           node scripts/sim-walk-route.js --out target/sim-walk-route.json
           ./target/debug/HumanityOS --sim walk --route target/sim-walk-route.json
 
+      # Two whole servers in one process, linked over real loopback sockets (tests/federation_two_relays.rs):
+      # a post, a profile and an erased account crossing between them. Nothing ran it until 2026-12-22,
+      # and two of its three tests had been red for seven weeks (BUG-628). It links the app's library,
+      # so it sits here, beside the build it can share dependencies with, not among the lib tests.
+      - name: Two linked servers (cargo test --test federation_two_relays)
+        timeout-minutes: 15
+        run: cargo test --features native --test federation_two_relays
+
   # The desktop app's own lib tests on Linux (2026-12-12): every workspace member's, with the
   # `native` features, exactly as `just test-lib` runs them (scripts/lib-tests.js: one build of
   # every member's test program, one to five failures rerun alone and logged FLAKY when they pass).

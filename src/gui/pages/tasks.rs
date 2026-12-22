@@ -46,6 +46,11 @@
 //! docs/design/how-to.md turns the chains into how-tos, and then this page lists
 //! the how-tos in progress and the Getting started ones the same way.
 //!
+//! ON A PHONE, ONE THING AT A TIME (BUG-601, 2026-12-22). In a window narrower than
+//! `window_fit::SMALL` points the columns stand one under another at the page's width and the whole
+//! page scrolls as one; a task's details take the board's place until X, or the phone's own Back
+//! ([`close_details`]).
+//!
 //! Web mirror: web/pages/tasks.html + tasks-app.js (renderSuggestions), the
 //! same data and the same words.
 
@@ -349,6 +354,12 @@ fn draw_steps(
             let words_w = ui.available_width().max(60.0);
             ui.vertical(|ui| {
                 ui.set_max_width(words_w);
+                // On a phone the tick box stands in the middle of a finger's square, so the title
+                // comes down level with it.
+                if let Some(finger) = widgets::touch::target(ui.ctx()) {
+                    let line = ui.fonts_mut(|f| f.row_height(&egui::FontId::proportional(theme.font_size_small)));
+                    ui.add_space((finger - line).max(0.0) / 2.0);
+                }
                 let title = RichText::new(&step.title)
                     .size(theme.font_size_small)
                     .strong()
@@ -535,6 +546,9 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     let mut delete_task: Option<String> = None;
     let mut actions: Vec<ChainAction> = Vec::new();
     let chains = with_state(|ps| ps.chains.clone());
+    // A phone held upright, or a window as narrow (the module docs; Settings does the same).
+    let narrow = ctx.content_rect().width() < widgets::window_fit::SMALL;
+    let reduce = state.prefs.settings.reduce_motion;
 
     // A click on a task notice (notifications rung 3) names a board task: the board is shown and
     // that task opened once the board has it.
@@ -554,163 +568,158 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     let mine_open = kind == Kind::Mine && crate::engine::mine_tasks::ensure(state);
 
     // Draw detail side panel if a task is selected
-    with_state(|ps| {
-        let Some(sel) = ps.selected_task.clone() else { return };
+    let details_drawn = with_state(|ps| {
+        let Some(sel) = ps.selected_task.clone() else { return false };
         let Some(task) = shown(state, kind).iter().find(|t| t.id == sel) else {
             ps.selected_task = None;
-            return;
+            return false;
         };
-        ctx.root_ui(|root| egui::Panel::right("task_detail_panel")
-            .min_size(280.0)
-            .max_size(360.0)
-            .frame(Frame::NONE.fill(theme.bg_sidebar()).inner_margin(12.0))
-            .show(root, |ui| {
-                ScrollArea::vertical().show(ui, |ui| {
-                    ui.horizontal(|ui| {
-                        ui.label(RichText::new(t("tasks.detail_title")).size(theme.font_size_heading).color(theme.text_primary()));
-                        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                            if with_hint(ui, "tasks.close_detail_hint", |ui| widgets::secondary_button(ui, theme, "X")) {
-                                close_detail = true;
-                            }
-                        });
-                    });
-                    ui.add_space(theme.spacing_sm);
-
-                    // Title
-                    ui.label(RichText::new(&task.title).size(theme.font_size_title).color(theme.accent()));
-                    ui.add_space(theme.spacing_xs);
-
-                    // Priority badge
-                    widgets::badge(ui, theme, priority_label(task.priority), priority_color(theme, task.priority));
-
-                    ui.add_space(theme.spacing_sm);
-
-                    // Status
-                    ui.horizontal(|ui| {
-                        ui.label(RichText::new(t("tasks.status_label")).color(theme.text_secondary()));
-                        if ps.editing {
-                            egui::ComboBox::from_id_salt("edit_status")
-                                .selected_text(status_label(ps.edit_status))
-                                .width(120.0)
-                                .show_ui(ui, |ui| {
-                                    for s in [TaskStatus::Todo, TaskStatus::InProgress, TaskStatus::Done] {
-                                        if ui.selectable_label(ps.edit_status == s, status_label(s)).hint("tasks.status_option_hint").clicked() {
-                                            ps.edit_status = s;
-                                        }
-                                    }
-                                })
-                                .response
-                                .hint("tasks.edit_status_hint");
-                        } else {
-                            ui.label(RichText::new(status_label(task.status)).color(theme.text_primary()));
-                        }
-                    });
-
-                    // Priority (editable)
-                    ui.horizontal(|ui| {
-                        ui.label(RichText::new(t("tasks.priority_label")).color(theme.text_secondary()));
-                        if ps.editing {
-                            egui::ComboBox::from_id_salt("edit_priority")
-                                .selected_text(priority_label(ps.edit_priority))
-                                .width(120.0)
-                                .show_ui(ui, |ui| {
-                                    for p in [TaskPriority::Low, TaskPriority::Medium, TaskPriority::High, TaskPriority::Critical] {
-                                        if ui.selectable_label(ps.edit_priority == p, priority_label(p)).hint("tasks.priority_option_hint").clicked() {
-                                            ps.edit_priority = p;
-                                        }
-                                    }
-                                })
-                                .response
-                                .hint("tasks.edit_priority_hint");
-                        } else {
-                            ui.label(RichText::new(priority_label(task.priority)).color(theme.text_primary()));
-                        }
-                    });
-
-                    // Assignee (a board task's; my own tasks are mine)
-                    if !task.assignee.is_empty() {
-                        ui.horizontal(|ui| {
-                            ui.label(RichText::new(t("tasks.assignee_label")).color(theme.text_secondary()));
-                            ui.label(RichText::new(&task.assignee).color(theme.text_primary()));
-                        });
+        details_panel(ctx, theme, narrow, reduce, |ui| {
+            ui.horizontal(|ui| {
+                ui.label(RichText::new(t("tasks.detail_title")).size(theme.font_size_heading).color(theme.text_primary()));
+                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                    if with_hint(ui, "tasks.close_detail_hint", |ui| widgets::secondary_button(ui, theme, "X")) {
+                        close_detail = true;
                     }
-
-                    ui.add_space(theme.spacing_sm);
-
-                    // Full description
-                    if !task.description.is_empty() {
-                        ui.label(RichText::new(t("tasks.description")).size(theme.font_size_body).color(theme.text_secondary()));
-                        widgets::card(ui, theme, |ui| {
-                            ui.label(RichText::new(&task.description).color(theme.text_primary()));
-                        });
-                    }
-
-                    // A task made from a suggested card: its chain's
-                    // steps, tickable here as on the card.
-                    if let Some(chain) = task.chain.as_deref().and_then(|id| chains.iter().find(|c| c.id == id)) {
-                        ui.add_space(theme.spacing_sm);
-                        ui.label(RichText::new(t("tasks.detail_steps")).size(theme.font_size_body).color(theme.text_secondary()));
-                        ui.add_space(theme.spacing_xs);
-                        let open = ps.open_step.get(&chain.id).map(String::as_str);
-                        draw_steps(ui, theme, chain, &state.shell.onboarding_quest_progress, open, &mut actions);
-                    }
-
-                    ui.add_space(theme.spacing_xs);
-
-                    // Labels
-                    let shown_tags = shown_labels(task);
-                    if !shown_tags.is_empty() {
-                        ui.label(RichText::new(t("tasks.labels")).size(theme.font_size_body).color(theme.text_secondary()));
-                        ui.horizontal_wrapped(|ui| {
-                            for label in shown_tags {
-                                widgets::badge_sm(ui, theme, label, Theme::c32(&theme.info));
-                            }
-                        });
-                    }
-
-                    ui.add_space(theme.spacing_sm);
-
-                    if kind == Kind::Board {
-                        // The board's number for the task (my own tasks' ids are random and
-                        // mean nothing to read).
-                        ui.horizontal(|ui| {
-                            ui.label(RichText::new(t("tasks.task_id_label")).color(theme.text_muted()));
-                            ui.label(RichText::new(format!("#{}", task.id)).color(theme.text_muted()));
-                        });
-                        ui.add_space(theme.spacing_md);
-                        // Comments section
-                        ui.label(RichText::new(t("tasks.comments")).size(theme.font_size_body).color(theme.text_secondary()));
-                        widgets::card(ui, theme, |ui| {
-                            ui.label(RichText::new(t("tasks.no_comments")).color(theme.text_muted()));
-                        });
-                        return;
-                    }
-
-                    ui.add_space(theme.spacing_md);
-
-                    // Edit / Save / Delete: my own tasks only (the board is read-only here).
-                    ui.horizontal(|ui| {
-                        if ps.editing {
-                            if widgets::Button::primary(t("common.save")).hint("tasks.save_edit_hint").show(ui, theme) {
-                                apply_edit = Some((task.id.clone(), ps.edit_status, ps.edit_priority));
-                                ps.editing = false;
-                            }
-                            if widgets::Button::secondary(t("common.cancel")).hint("tasks.cancel_edit_hint").show(ui, theme) {
-                                ps.editing = false;
-                            }
-                        } else {
-                            if widgets::Button::primary(t("common.edit")).hint("tasks.edit_hint").show(ui, theme) {
-                                ps.edit_status = task.status;
-                                ps.edit_priority = task.priority;
-                                ps.editing = true;
-                            }
-                            if widgets::Button::danger(t("common.delete")).hint("tasks.delete_mine_hint").show(ui, theme) {
-                                delete_task = Some(task.id.clone());
-                            }
-                        }
-                    });
                 });
-            }));
+            });
+            ui.add_space(theme.spacing_sm);
+
+            // Title
+            ui.label(RichText::new(&task.title).size(theme.font_size_title).color(theme.accent()));
+            ui.add_space(theme.spacing_xs);
+
+            // Priority badge
+            widgets::badge(ui, theme, priority_label(task.priority), priority_color(theme, task.priority));
+
+            ui.add_space(theme.spacing_sm);
+
+            // Status
+            ui.horizontal(|ui| {
+                ui.label(RichText::new(t("tasks.status_label")).color(theme.text_secondary()));
+                if ps.editing {
+                    egui::ComboBox::from_id_salt("edit_status")
+                        .selected_text(status_label(ps.edit_status))
+                        .width(120.0)
+                        .show_ui(ui, |ui| {
+                            for s in [TaskStatus::Todo, TaskStatus::InProgress, TaskStatus::Done] {
+                                if ui.selectable_label(ps.edit_status == s, status_label(s)).hint("tasks.status_option_hint").clicked() {
+                                    ps.edit_status = s;
+                                }
+                            }
+                        })
+                        .response
+                        .hint("tasks.edit_status_hint");
+                } else {
+                    ui.label(RichText::new(status_label(task.status)).color(theme.text_primary()));
+                }
+            });
+
+            // Priority (editable)
+            ui.horizontal(|ui| {
+                ui.label(RichText::new(t("tasks.priority_label")).color(theme.text_secondary()));
+                if ps.editing {
+                    egui::ComboBox::from_id_salt("edit_priority")
+                        .selected_text(priority_label(ps.edit_priority))
+                        .width(120.0)
+                        .show_ui(ui, |ui| {
+                            for p in [TaskPriority::Low, TaskPriority::Medium, TaskPriority::High, TaskPriority::Critical] {
+                                if ui.selectable_label(ps.edit_priority == p, priority_label(p)).hint("tasks.priority_option_hint").clicked() {
+                                    ps.edit_priority = p;
+                                }
+                            }
+                        })
+                        .response
+                        .hint("tasks.edit_priority_hint");
+                } else {
+                    ui.label(RichText::new(priority_label(task.priority)).color(theme.text_primary()));
+                }
+            });
+
+            // Assignee (a board task's; my own tasks are mine)
+            if !task.assignee.is_empty() {
+                ui.horizontal(|ui| {
+                    ui.label(RichText::new(t("tasks.assignee_label")).color(theme.text_secondary()));
+                    ui.label(RichText::new(&task.assignee).color(theme.text_primary()));
+                });
+            }
+
+            ui.add_space(theme.spacing_sm);
+
+            // Full description
+            if !task.description.is_empty() {
+                ui.label(RichText::new(t("tasks.description")).size(theme.font_size_body).color(theme.text_secondary()));
+                widgets::card(ui, theme, |ui| {
+                    ui.label(RichText::new(&task.description).color(theme.text_primary()));
+                });
+            }
+
+            // A task made from a suggested card: its chain's
+            // steps, tickable here as on the card.
+            if let Some(chain) = task.chain.as_deref().and_then(|id| chains.iter().find(|c| c.id == id)) {
+                ui.add_space(theme.spacing_sm);
+                ui.label(RichText::new(t("tasks.detail_steps")).size(theme.font_size_body).color(theme.text_secondary()));
+                ui.add_space(theme.spacing_xs);
+                let open = ps.open_step.get(&chain.id).map(String::as_str);
+                draw_steps(ui, theme, chain, &state.shell.onboarding_quest_progress, open, &mut actions);
+            }
+
+            ui.add_space(theme.spacing_xs);
+
+            // Labels
+            let shown_tags = shown_labels(task);
+            if !shown_tags.is_empty() {
+                ui.label(RichText::new(t("tasks.labels")).size(theme.font_size_body).color(theme.text_secondary()));
+                ui.horizontal_wrapped(|ui| {
+                    for label in shown_tags {
+                        widgets::badge_sm(ui, theme, label, Theme::c32(&theme.info));
+                    }
+                });
+            }
+
+            ui.add_space(theme.spacing_sm);
+
+            if kind == Kind::Board {
+                // The board's number for the task (my own tasks' ids are random and
+                // mean nothing to read).
+                ui.horizontal(|ui| {
+                    ui.label(RichText::new(t("tasks.task_id_label")).color(theme.text_muted()));
+                    ui.label(RichText::new(format!("#{}", task.id)).color(theme.text_muted()));
+                });
+                ui.add_space(theme.spacing_md);
+                // Comments section
+                ui.label(RichText::new(t("tasks.comments")).size(theme.font_size_body).color(theme.text_secondary()));
+                widgets::card(ui, theme, |ui| {
+                    ui.label(RichText::new(t("tasks.no_comments")).color(theme.text_muted()));
+                });
+                return;
+            }
+
+            ui.add_space(theme.spacing_md);
+
+            // Edit / Save / Delete: my own tasks only (the board is read-only here).
+            ui.horizontal(|ui| {
+                if ps.editing {
+                    if widgets::Button::primary(t("common.save")).hint("tasks.save_edit_hint").show(ui, theme) {
+                        apply_edit = Some((task.id.clone(), ps.edit_status, ps.edit_priority));
+                        ps.editing = false;
+                    }
+                    if widgets::Button::secondary(t("common.cancel")).hint("tasks.cancel_edit_hint").show(ui, theme) {
+                        ps.editing = false;
+                    }
+                } else {
+                    if widgets::Button::primary(t("common.edit")).hint("tasks.edit_hint").show(ui, theme) {
+                        ps.edit_status = task.status;
+                        ps.edit_priority = task.priority;
+                        ps.editing = true;
+                    }
+                    if widgets::Button::danger(t("common.delete")).hint("tasks.delete_mine_hint").show(ui, theme) {
+                        delete_task = Some(task.id.clone());
+                    }
+                }
+            });
+        });
+        true
     });
 
     // Apply edits outside borrow
@@ -722,12 +731,18 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
         close_detail = true;
     }
     if close_detail {
-        with_state(|ps| ps.selected_task = None);
+        close_details();
+        ctx.request_repaint();
+    }
+    if narrow && details_drawn {
+        // The details had the board's place this frame.
+        apply_chain_actions(ctx, state, &chains, actions);
+        return;
     }
 
     ctx.root_ui(|root| egui::CentralPanel::default()
         .frame(Frame::NONE.fill(theme.bg_panel()).inner_margin(theme.card_padding))
-        .show(root, |ui| {
+        .show(root, |ui| one_scroll(ui, narrow, reduce, |ui| {
             // Header
             ui.horizontal(|ui| {
                 // Heading matches the nav button ("Tasks"): one page, one name.
@@ -813,7 +828,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
 
             // Filter bar
             with_hint(ui, "tasks.filter_tasks_hint", |ui| widgets::search_bar(ui, theme, &mut state.tools.task_search, t("tasks.filter_tasks")));
-            ui.horizontal(|ui| {
+            ui.horizontal_wrapped(|ui| {
                 ui.label(RichText::new(t("tasks.priority_label")).color(theme.text_secondary()));
                 let current_label = state.tools.task_filter_priority.map_or(t("tasks.all"), priority_label);
                 egui::ComboBox::from_id_salt("priority_filter")
@@ -851,13 +866,13 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                     ui.add_space(theme.spacing_xs);
                     ui.horizontal(|ui| {
                         ui.label(RichText::new(t("tasks.title_label")).color(theme.text_secondary()));
-                        widgets::emoji::text_box::show(egui::TextEdit::singleline(&mut state.tools.task_new_title).desired_width(300.0).char_limit(crate::gui::mine_tasks::TITLE_MAX).layouter(&mut widgets::emoji::text_box::one_line), ui).response.response
+                        widgets::emoji::text_box::show(egui::TextEdit::singleline(&mut state.tools.task_new_title).desired_width(ui.available_width().min(300.0)).char_limit(crate::gui::mine_tasks::TITLE_MAX).layouter(&mut widgets::emoji::text_box::one_line), ui).response.response
                             .hint("tasks.new_title_hint");
                     });
                     ui.horizontal(|ui| {
                         ui.label(RichText::new(t("tasks.description_label")).color(theme.text_secondary()));
                         widgets::emoji::text_box::show(egui::TextEdit::multiline(&mut state.tools.task_new_description)
-                            .desired_width(300.0)
+                            .desired_width(ui.available_width().min(300.0))
                             .desired_rows(2)
                             .char_limit(crate::gui::mine_tasks::DESCRIPTION_MAX)
                             .layouter(&mut widgets::emoji::text_box::lines), ui).response.response
@@ -878,7 +893,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                             .hint("tasks.new_priority_hint");
                     });
                     with_state(|ps| {
-                        ui.horizontal(|ui| {
+                        ui.horizontal_wrapped(|ui| {
                             ui.label(RichText::new(t("tasks.labels_label")).color(theme.text_secondary()));
                             ui.add(egui::TextEdit::singleline(&mut ps.new_labels_input)
                                 .desired_width(200.0)
@@ -972,13 +987,14 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
             let open = with_state(|ps| ps.open_step.clone());
             let board = Board {
                 kind,
+                narrow,
                 filtered: &filtered,
                 chains: &chains,
                 suggestions: &suggestions,
                 open: &open,
             };
             draw_board(ui, theme, state, &board, &mut select_task, &mut actions);
-        }));
+        })));
 
     apply_chain_actions(ctx, state, &chains, actions);
 
@@ -991,17 +1007,54 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     }
 }
 
-/// What the board draws besides `GuiState`: the kind shown, the tasks that pass the filters, the
-/// chains (for a linked task's steps line) and the suggestions to show.
+/// Close the open task's details. True when they were open: on a phone they stand in the board's
+/// place, so the phone's own Back comes here before it leaves the page (pages/menu/mod.rs
+/// `phone_back`).
+pub(crate) fn close_details() -> bool {
+    with_state(|ps| ps.selected_task.take()).is_some()
+}
+
+/// Where a task's details stand: beside the board, or in its place when `narrow`.
+fn details_panel(ctx: &egui::Context, theme: &Theme, narrow: bool, reduce_motion: bool, add: impl FnOnce(&mut egui::Ui)) {
+    let frame = Frame::NONE.fill(theme.bg_sidebar()).inner_margin(12.0);
+    ctx.root_ui(|root| {
+        if narrow {
+            egui::CentralPanel::default().frame(frame).show(root, |ui| {
+                let area = ScrollArea::vertical().auto_shrink([false, false]);
+                widgets::fling::vertical(ui, "task_details", reduce_motion, area, add);
+            });
+        } else {
+            egui::Panel::right("task_detail_panel").min_size(280.0).max_size(360.0).frame(frame).show(root, |ui| {
+                ScrollArea::vertical().show(ui, add);
+            });
+        }
+    });
+}
+
+/// Draw the board's page: when `narrow`, all of it in one scroll, so the title and the filters move
+/// out of the cards' way (a flick keeps it going, widgets/fling.rs); otherwise as it stands, its
+/// columns scrolling on their own.
+fn one_scroll(ui: &mut egui::Ui, narrow: bool, reduce_motion: bool, add: impl FnOnce(&mut egui::Ui)) {
+    if narrow {
+        widgets::fling::vertical(ui, "tasks_page", reduce_motion, ScrollArea::vertical().auto_shrink([false, false]), add);
+    } else {
+        add(ui);
+    }
+}
+
+/// What the board draws besides `GuiState`: the kind shown, whether its columns stand one under
+/// another (the module docs), the tasks that pass the filters, the chains (for a linked task's steps
+/// line) and the suggestions to show.
 struct Board<'a> {
     kind: Kind,
+    narrow: bool,
     filtered: &'a [usize],
     chains: &'a [Chain],
     suggestions: &'a [&'a Chain],
     open: &'a HashMap<String, String>,
 }
 
-/// The three-column kanban itself, with the suggested cards at the top of Todo.
+/// The three columns, side by side or one under another, with the suggested cards at the top of Todo.
 fn draw_board(
     ui: &mut egui::Ui,
     theme: &Theme,
@@ -1018,122 +1071,19 @@ fn draw_board(
         ("task_col_in_progress", TaskStatus::InProgress),
         ("task_col_done", TaskStatus::Done),
     ];
-    let progress = &state.shell.onboarding_quest_progress;
 
-    ui.columns(3, |cols| {
-        for (col_idx, (col_id, col_status)) in columns.iter().enumerate() {
-            cols[col_idx].vertical(|ui| {
-                let col_tasks: Vec<usize> = board.filtered.iter()
-                    .copied()
-                    .filter(|&i| tasks[i].status == *col_status)
-                    .collect();
-
-                // Column header with count (the tasks only, not the suggestions)
-                ui.horizontal(|ui| {
-                    ui.label(RichText::new(status_label(*col_status)).size(theme.font_size_heading).color(theme.text_primary()));
-                    widgets::badge(ui, theme, &col_tasks.len().to_string(), theme.bg_secondary());
-                });
-                ui.add_space(theme.spacing_xs);
-                ui.separator();
-                ui.add_space(theme.spacing_xs);
-
-                // Each kanban column needs its OWN ScrollArea id — they
-                // live inside ui.columns(3,..) which gives each the same
-                // auto-id, so egui flags a duplicate-id clash and the
-                // columns can stop scrolling independently. Salt by column.
-                let scrolled = ScrollArea::vertical().id_salt(*col_id).show(ui, |ui| {
-                    // Suggestions first, above the person's own tasks.
-                    if *col_status == TaskStatus::Todo {
-                        for chain in board.suggestions {
-                            let open = board.open.get(&chain.id).map(String::as_str);
-                            draw_suggestion(ui, theme, chain, progress, open, actions);
-                            ui.add_space(theme.spacing_xs);
-                        }
-                    }
-                    if col_tasks.is_empty() {
-                        ui.label(RichText::new(t("tasks.no_tasks_column")).color(theme.text_muted()));
-                    }
-                    for &idx in &col_tasks {
-                        let task = &tasks[idx];
-                        let pc = priority_color(theme, task.priority);
-                        widgets::card(ui, theme, |ui| {
-                            // The title WRAPS in the room left beside the
-                            // priority badge, which keeps the top-right corner.
-                            // As a plain label in a horizontal row it could not
-                            // wrap: the card grew past its column and the
-                            // "Medium" badge sat in the Done column (2026-09-27
-                            // snapshot review).
-                            ui.horizontal_top(|ui| {
-                                let prio = priority_label(task.priority);
-                                let badge_w = ui
-                                    .fonts_mut(|f| {
-                                        f.layout_no_wrap(
-                                            prio.to_string(),
-                                            egui::FontId::proportional(theme.small_size),
-                                            theme.text_primary(),
-                                        )
-                                    })
-                                    .size()
-                                    .x
-                                    + 8.0 // badge_sm's inner margin, 4 px a side
-                                    + ui.spacing().item_spacing.x;
-                                let title_w = (ui.available_width() - badge_w).max(60.0);
-                                ui.scope(|ui| {
-                                    ui.set_max_width(title_w);
-                                    ui.add(
-                                        egui::Label::new(
-                                            RichText::new(&task.title)
-                                                .size(theme.font_size_body)
-                                                .color(theme.text_primary()),
-                                        )
-                                        .wrap(),
-                                    );
-                                });
-                                widgets::badge_sm(ui, theme, prio, pc);
-                            });
-                            // Description preview (first 80 chars)
-                            if !task.description.is_empty() {
-                                let preview: String = task.description.chars().take(80).collect();
-                                let suffix = if task.description.chars().count() > 80 { "..." } else { "" };
-                                ui.label(RichText::new(format!("{}{}", preview, suffix)).color(theme.text_muted()).size(theme.font_size_small));
-                            }
-                            // A task made from a suggested card: how far along its steps are.
-                            if let Some(chain) = task.chain.as_deref().and_then(|id| board.chains.iter().find(|c| c.id == id)) {
-                                let done = steps_done(chain, progress);
-                                let line = tf("tasks.card_steps", &[("done", &done), ("total", &chain.steps.len())]);
-                                ui.label(RichText::new(line).color(theme.text_secondary()).size(theme.font_size_small));
-                            }
-                            if !task.assignee.is_empty() {
-                                ui.label(RichText::new(tf("tasks.card_assignee", &[("name", &task.assignee)])).color(theme.text_secondary()).size(theme.font_size_small));
-                            }
-                            // Labels as small badges
-                            let shown_tags = shown_labels(task);
-                            if !shown_tags.is_empty() {
-                                ui.horizontal_wrapped(|ui| {
-                                    for label in shown_tags {
-                                        widgets::badge_sm(ui, theme, label, Theme::c32(&theme.info));
-                                    }
-                                });
-                            }
-                            // The board's number for the task, and View
-                            ui.horizontal(|ui| {
-                                if board.kind == Kind::Board {
-                                    ui.label(RichText::new(format!("#{}", task.id)).color(theme.text_muted()).size(theme.font_size_small));
-                                }
-                                if widgets::Button::secondary(t("tasks.view")).hint("tasks.view_hint").show(ui, theme) {
-                                    *select_task = Some(task.id.clone());
-                                }
-                            });
-                        });
-                        ui.add_space(theme.spacing_xs);
-                    }
-                });
-                // A column taller than the window scrolls, and egui then makes
-                // its scroll bar a Tab stop with no name: give it one.
-                widgets::hint::name_scroll_area(ui, scrolled.id, t("tasks.column_scroll"), "tasks.column_scroll_hint");
-            });
+    if board.narrow {
+        for (col_id, status) in columns {
+            draw_column(ui, theme, state, board, col_id, status, select_task, actions);
+            ui.add_space(theme.spacing_md);
         }
-    });
+    } else {
+        ui.columns(3, |cols| {
+            for (col, (col_id, status)) in cols.iter_mut().zip(columns) {
+                col.vertical(|ui| draw_column(ui, theme, state, board, col_id, status, select_task, actions));
+            }
+        });
+    }
 
     // Empty state. Not while suggestions fill the Todo column: they are the
     // empty state then, and this line would sit under them, off the screen.
@@ -1147,6 +1097,152 @@ fn draw_board(
                 ui.label(RichText::new(t("tasks.empty_body")).color(theme.text_secondary()));
             }
         });
+    }
+}
+
+/// One column: its name and count, then its cards, in a scroll of their own unless the whole page
+/// scrolls (`board.narrow`).
+#[allow(clippy::too_many_arguments)]
+fn draw_column(
+    ui: &mut egui::Ui,
+    theme: &Theme,
+    state: &GuiState,
+    board: &Board,
+    col_id: &str,
+    status: TaskStatus,
+    select_task: &mut Option<String>,
+    actions: &mut Vec<ChainAction>,
+) {
+    let tasks = shown(state, board.kind);
+    let col_tasks: Vec<usize> = board.filtered.iter()
+        .copied()
+        .filter(|&i| tasks[i].status == status)
+        .collect();
+
+    // Column header with count (the tasks only, not the suggestions)
+    ui.horizontal(|ui| {
+        ui.label(RichText::new(status_label(status)).size(theme.font_size_heading).color(theme.text_primary()));
+        widgets::badge(ui, theme, &col_tasks.len().to_string(), theme.bg_secondary());
+    });
+    ui.add_space(theme.spacing_xs);
+    ui.separator();
+    ui.add_space(theme.spacing_xs);
+
+    if board.narrow {
+        draw_cards(ui, theme, state, board, status, &col_tasks, select_task, actions);
+        return;
+    }
+    // Each kanban column needs its OWN ScrollArea id: they
+    // live inside ui.columns(3,..) which gives each the same
+    // auto-id, so egui flags a duplicate-id clash and the
+    // columns can stop scrolling independently. Salt by column.
+    let scrolled = ScrollArea::vertical().id_salt(col_id).show(ui, |ui| {
+        draw_cards(ui, theme, state, board, status, &col_tasks, select_task, actions);
+    });
+    // A column taller than the window scrolls, and egui then makes
+    // its scroll bar a Tab stop with no name: give it one.
+    widgets::hint::name_scroll_area(ui, scrolled.id, t("tasks.column_scroll"), "tasks.column_scroll_hint");
+}
+
+/// A column's cards: the suggestions at the top of Todo, then its tasks (`col_tasks`, places in
+/// [`shown`]'s list).
+#[allow(clippy::too_many_arguments)]
+fn draw_cards(
+    ui: &mut egui::Ui,
+    theme: &Theme,
+    state: &GuiState,
+    board: &Board,
+    status: TaskStatus,
+    col_tasks: &[usize],
+    select_task: &mut Option<String>,
+    actions: &mut Vec<ChainAction>,
+) {
+    let tasks = shown(state, board.kind);
+    let progress = &state.shell.onboarding_quest_progress;
+    // Suggestions first, above the person's own tasks.
+    if status == TaskStatus::Todo {
+        for chain in board.suggestions {
+            let open = board.open.get(&chain.id).map(String::as_str);
+            draw_suggestion(ui, theme, chain, progress, open, actions);
+            ui.add_space(theme.spacing_xs);
+        }
+    }
+    if col_tasks.is_empty() {
+        ui.label(RichText::new(t("tasks.no_tasks_column")).color(theme.text_muted()));
+    }
+    for &idx in col_tasks {
+        let task = &tasks[idx];
+        let pc = priority_color(theme, task.priority);
+        widgets::card(ui, theme, |ui| {
+            // The title WRAPS in the room left beside the
+            // priority badge, which keeps the top-right corner.
+            // As a plain label in a horizontal row it could not
+            // wrap: the card grew past its column and the
+            // "Medium" badge sat in the Done column (2026-09-27
+            // snapshot review).
+            ui.horizontal_top(|ui| {
+                let prio = priority_label(task.priority);
+                let badge_w = ui
+                    .fonts_mut(|f| {
+                        f.layout_no_wrap(
+                            prio.to_string(),
+                            egui::FontId::proportional(theme.small_size),
+                            theme.text_primary(),
+                        )
+                    })
+                    .size()
+                    .x
+                    + 8.0 // badge_sm's inner margin, 4 px a side
+                    + ui.spacing().item_spacing.x;
+                let title_w = (ui.available_width() - badge_w).max(60.0);
+                ui.scope(|ui| {
+                    ui.set_max_width(title_w);
+                    ui.add(
+                        egui::Label::new(
+                            RichText::new(&task.title)
+                                .size(theme.font_size_body)
+                                .color(theme.text_primary()),
+                        )
+                        .wrap(),
+                    );
+                });
+                widgets::badge_sm(ui, theme, prio, pc);
+            });
+            // Description preview (first 80 chars)
+            if !task.description.is_empty() {
+                let preview: String = task.description.chars().take(80).collect();
+                let suffix = if task.description.chars().count() > 80 { "..." } else { "" };
+                ui.label(RichText::new(format!("{}{}", preview, suffix)).color(theme.text_muted()).size(theme.font_size_small));
+            }
+            // A task made from a suggested card: how far along its steps are.
+            if let Some(chain) = task.chain.as_deref().and_then(|id| board.chains.iter().find(|c| c.id == id)) {
+                let done = steps_done(chain, progress);
+                let line = tf("tasks.card_steps", &[("done", &done), ("total", &chain.steps.len())]);
+                ui.label(RichText::new(line).color(theme.text_secondary()).size(theme.font_size_small));
+            }
+            if !task.assignee.is_empty() {
+                ui.label(RichText::new(tf("tasks.card_assignee", &[("name", &task.assignee)])).color(theme.text_secondary()).size(theme.font_size_small));
+            }
+            // Labels as small badges
+            let shown_tags = shown_labels(task);
+            if !shown_tags.is_empty() {
+                ui.horizontal_wrapped(|ui| {
+                    for label in shown_tags {
+                        widgets::badge_sm(ui, theme, label, Theme::c32(&theme.info));
+                    }
+                });
+            }
+            // The board's number for the task, and View
+            ui.horizontal(|ui| {
+                if board.kind == Kind::Board {
+                    ui.label(RichText::new(format!("#{}", task.id)).color(theme.text_muted()).size(theme.font_size_small));
+                }
+                if widgets::Button::secondary(t("tasks.view")).hint("tasks.view_hint").show(ui, theme) {
+                    *select_task = Some(task.id.clone());
+                }
+            });
+        });
+        ui.add_space(theme.spacing_xs);
     }
 }
 
