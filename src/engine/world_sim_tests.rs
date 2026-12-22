@@ -247,3 +247,49 @@ fn the_starter_car_parks_on_its_home_s_street() {
         }
     }
 }
+
+/// WHAT THE DOCK'S PRINTER FINISHED PARKS BESIDE WHAT STANDS THERE. Two trucks arrive at a home whose starters
+/// are on its berth: each takes a free place in the same row, on nobody, and the starters stay where they are. One
+/// of the starters driven off, the next arrival takes its place.
+///
+/// The printer itself is one machine of the world, named for its type, with no pose, and no line of the home's.
+#[test]
+fn what_the_docks_printer_finished_parks_beside_what_stands_there() {
+    use humanity_core::ecs::components::{MachineInstanceId, SharedMachine, ToPark, Transform, Vehicle};
+    let (mut sim, gui, _) = enter_homestead("arrivals");
+    let ship = gui.build.ship_structure.as_ref().expect("the ship assembled");
+    let world = &mut sim.game_world.world;
+    let shared: Vec<String> = world.query::<(&MachineInstanceId, &SharedMachine)>().without::<&Transform>().iter().map(|(i, _)| i.0.clone()).collect();
+    assert_eq!(shared, ["dock_printer"]);
+
+    let truck = (4.9, 1.9);
+    let arrive = |world: &mut hecs::World| {
+        let at = Transform { position: Vec3::ZERO, rotation: glam::Quat::IDENTITY, scale: Vec3::ONE };
+        world.spawn((Vehicle { item_id: "truck_pickup_0".into() }, at, ToPark { size: truck }))
+    };
+    let places = |world: &hecs::World| world.query::<(hecs::Entity, &Vehicle, &Transform)>().iter().map(|(e, _, t)| (e, t.position)).collect::<std::collections::BTreeMap<_, _>>();
+    let before = places(world);
+    let new = [arrive(world), arrive(world)];
+    sim_boot::park_arrivals(world, Some(ship));
+    let after = places(world);
+    assert!(before.iter().all(|(e, at)| after[e] == *at), "the starters stay where they are");
+    assert_eq!(world.query::<&ToPark>().iter().count(), 0, "nobody waits any more");
+    let (first, second) = (ship.home_berth_spots(&[truck])[0].0, ship.home_berth_spots(&[truck, truck])[1].0);
+    let along = (second - first).normalize();
+    for (e, at) in &after {
+        let off = *at - first;
+        assert!((off - along * off.dot(along)).length() < 0.1, "{at} is out of the row");
+        for (o, other) in &after {
+            assert!(e == o || (*other - *at).length() > truck.0, "{at} and {other} overlap");
+        }
+    }
+
+    let starter = *before.keys().next().expect("a starter");
+    let left = after[&starter];
+    world.despawn(starter).expect("driven off");
+    let next = arrive(world);
+    sim_boot::park_arrivals(world, Some(ship));
+    let now = places(world);
+    assert!((now[&next] - left).length() < 0.2, "the next takes the place left free: {} against {left}", now[&next]);
+    assert!(new.iter().all(|e| now[e] == after[e]), "and nobody else moves");
+}

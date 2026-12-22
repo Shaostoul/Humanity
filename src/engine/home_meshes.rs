@@ -773,6 +773,8 @@ pub(crate) fn sync_machine_entities(state: &mut EngineState, placements: &[human
         .game_world
         .world
         .query::<(hecs::Entity, &MachineInstanceId)>()
+        // The ship's own are in no home's layout, so no edit of one takes them away.
+        .without::<&humanity_core::ecs::components::SharedMachine>()
         .iter()
         .map(|(e, mid)| (mid.0.clone(), e))
         .collect();

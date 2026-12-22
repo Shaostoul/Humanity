@@ -36,7 +36,7 @@ mod tests {
         gui.prefs.settings.set_level("mining_drone", "realistic");
         gui.acting.pending_drone_request = Some(DroneRequest::Repair);
         bridge_gui(&mut gui, &data);
-        let handed = *data.get::<Mutex<Option<DroneRequest>>>(REQUEST_KEY).unwrap().lock().unwrap();
+        let handed = data.get::<Mutex<Option<DroneRequest>>>(REQUEST_KEY).unwrap().lock().unwrap().clone();
         assert_eq!(handed, Some(DroneRequest::Repair), "the panel's Repair is handed over");
         assert_eq!(gui.acting.pending_drone_request, None, "and taken off the panel");
         assert_eq!(Mode::from_store(&data), Mode::Realistic, "the Settings mode is published");

@@ -587,15 +587,12 @@ impl CraftingSystem {
             return Start::Blocked;
         }
         if let (Some(k), Some(out)) = (keep, recipe.product()) {
-            if ledger.on_hand(world, out) >= k {
+            if ledger.on_hand(world, out) + Self::standing(world, out) >= k {
                 return Start::Blocked;
             }
         }
-        if Self::has_vehicle_output(recipe, kits) {
-            let (base, rot) = m.pad.unwrap_or((glam::Vec3::ZERO, glam::Quat::IDENTITY));
-            if Self::free_pad_lane(world, base, rot).is_none() {
-                return Start::Blocked;
-            }
+        if Self::has_vehicle_output(recipe, kits) && !Self::room_for_vehicle(world, m.pad) {
+            return Start::Blocked;
         }
         if m.electric {
             if balance_w < 0.0 {

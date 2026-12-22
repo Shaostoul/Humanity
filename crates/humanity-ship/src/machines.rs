@@ -186,6 +186,10 @@ pub struct MachineDef {
     /// it the same way. False for a machine whose draw is its own: a pump, a tower, the irrigation.
     #[serde(default, skip_serializing_if = "is_false")]
     pub household_use: bool,
+    /// The ship's own, that every home may put work on and none has a place for (the dock's printer,
+    /// 2026-12-22): it takes orders like a machine at home, is never placed, and the build palette leaves it out.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub shared: bool,
     /// With `auto_recipe`: stop while this many of its first output are on
     /// hand (2026-09-26; `AutoRefine::keep`). None = run whenever it can.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -3325,7 +3329,7 @@ impl MachineHome {
     /// Data-driven: the categories are whatever the catalog's `category` fields contain. (v0.527)
     pub fn palette_categories(&self) -> Vec<(String, Vec<(String, String)>)> {
         let mut by_cat: BTreeMap<String, Vec<(String, String)>> = BTreeMap::new();
-        for (id, def) in &self.catalog {
+        for (id, def) in self.catalog.iter().filter(|(_, d)| !d.shared) {
             let label = if def.label.is_empty() { id.clone() } else { def.label.clone() };
             by_cat.entry(def.category.clone()).or_default().push((id.clone(), label));
         }
@@ -3604,6 +3608,7 @@ mod tests {
             ("plastic_printer", "it makes only what a person puts on its list"),
             ("ceramic_printer", "it makes only what a person puts on its list"),
             ("rolling_mill", "it makes only what a person puts on its list"),
+            ("dock_printer", "it makes only what a person puts on its list"),
             ("recycler", "scrap has no other use, and a whole thing goes in only when a person asks"),
         ];
         let root = std::path::Path::new(env!("HUMANITY_REPO_ROOT"));
@@ -3702,6 +3707,7 @@ mod tests {
             auto_recipe: None,
             irrigates: false,
             household_use: false,
+            shared: false,
             auto_keep: None,
             lights_crops: false,
             pollinates_crops: false,
@@ -5722,8 +5728,8 @@ mod tests {
         assert_eq!(hangar_placement.shape, "box", "the hangar pad renders as its authored box shape");
     }
 
-    /// v0.527: palette_categories groups the catalog by `category`, sorted, with every machine in
-    /// exactly one category -- the data the footer placement palette renders.
+    /// v0.527: palette_categories groups the catalog by `category`, sorted, with every machine a home
+    /// can place in exactly one category -- the data the footer placement palette renders.
     #[test]
     fn palette_groups_catalog_by_category() {
         let path = std::path::Path::new(env!("HUMANITY_REPO_ROOT"))
@@ -5733,7 +5739,9 @@ mod tests {
         let home = MachineHome::load(&path).expect("home.ron parses");
         let cats = home.palette_categories();
         let total: usize = cats.iter().map(|(_, items)| items.len()).sum();
-        assert_eq!(total, home.catalog.len(), "every machine appears in exactly one category");
+        let shared: Vec<&String> = home.catalog.iter().filter(|(_, d)| d.shared).map(|(id, _)| id).collect();
+        assert_eq!(shared, ["dock_printer"], "the ship's own, which no home places");
+        assert_eq!(total, home.catalog.len() - shared.len(), "every machine appears in exactly one category");
         let power = cats.iter().find(|(c, _)| c == "Power").expect("a Power category");
         assert!(power.1.iter().any(|(id, _)| id == "solar_panel"), "solar panel is under Power");
         let names: Vec<String> = cats.iter().map(|(c, _)| c.clone()).collect();

@@ -701,7 +701,9 @@ fn draw_recipe_detail(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, re
     let too_big = !recipe.rolls_out && recipe.output_volume_l > free_l && state.world.carry.input.volume_capacity_l > 0.0;
     let size = format!("{:.0}", recipe.output_volume_l);
     let free = format!("{:.0}", free_l);
-    let destination = if recipe.by_machine {
+    let destination = if recipe.by_machine && recipe.rolls_out {
+        t("crafting.parks_at_home").to_string()
+    } else if recipe.by_machine {
         t("crafting.into_home_storage").to_string()
     } else if recipe.rolls_out {
         t("crafting.rolls_out").to_string()

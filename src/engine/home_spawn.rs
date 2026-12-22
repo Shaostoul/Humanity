@@ -45,11 +45,36 @@ pub(crate) fn spawn_home_power_entities_for(world: &mut hecs::World, home: &huma
         spawn_home_machine_entity(world, inst, def, &power_islands, &water_islands, None, None);
     }
     mark_the_bead_pipe(world, home, &all);
+    spawn_shared_machines(world, home);
     spawn_home_feed_taps(world, home, &all, &power_islands);
     // Only a home that breathes its own air has a sealed space (a cabin is on the ship's air,
     // ship homes increment 6, data/homes/starts.ron `own_air`).
     if crate::engine::save_slot::live_own_air() {
         spawn_home_air_space(world, home_metabolic_kcal(home), own_home_air_m3(data_dir, None));
+    }
+}
+
+/// The ship's machines this home may put work on (`MachineDef::shared`): each a machine like the home's, named
+/// for its type, but with no place here and no wire to the home's grid.
+pub(crate) fn spawn_shared_machines(world: &mut hecs::World, home: &humanity_ship::machines::MachineHome) {
+    use humanity_core::ecs::components::{MachineInstanceId, SharedMachine, Transform};
+    for (id, def) in home.catalog.iter().filter(|(_, d)| d.shared) {
+        let inst = humanity_ship::machines::MachineInstance {
+            id: id.clone(),
+            machine: id.clone(),
+            room: String::new(),
+            offset: (0.0, 0.0, 0.0),
+            rotation: 0.0,
+            zone: String::new(),
+            screen_source: None,
+            screen_size_m: None,
+        };
+        spawn_home_machine_entity(world, &inst, def, &Default::default(), &Default::default(), None, None);
+        let spawned = world.query::<(hecs::Entity, &MachineInstanceId)>().iter().find(|(_, i)| i.0 == *id).map(|(e, _)| e);
+        if let Some(e) = spawned {
+            let _ = world.remove_one::<Transform>(e);
+            let _ = world.insert_one(e, SharedMachine);
+        }
     }
 }
 

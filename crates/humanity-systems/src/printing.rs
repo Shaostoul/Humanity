@@ -183,6 +183,19 @@ impl PrintBook {
         Ok(p)
     }
 
+    /// Have the printers make every recipe of recipes.csv whose station is one of theirs (the dock's: whole
+    /// vehicles): only the machine makes one, in the time it takes to lay down what comes out, and nobody needs
+    /// a skill for it.
+    pub fn take_on(&self, registry: &mut crate::crafting::RecipeRegistry, items: &ItemRegistry, pace: Pace) {
+        for r in registry.recipes.values_mut().filter(|r| r.category != CATEGORY) {
+            let Some(p) = self.printers.iter().find(|p| Some(&p.station) == r.required_station.as_ref()) else { continue };
+            let kg: f64 = r.outputs.iter().filter_map(|(id, n)| Some(f64::from(items.items.get(id)?.mass_kg) * f64::from(*n))).sum();
+            r.by_machine = true;
+            r.skill_required = None;
+            r.craft_time = (kg / p.kg_an_hour * 3600.0 / pace.faster().max(1.0)) as f32;
+        }
+    }
+
     /// The print of every item a printer makes, by name, then each printer's own list, at `pace`.
     /// `recycler` says what the scrap of each material is and what melting it loses; without it the
     /// scrap is lost.

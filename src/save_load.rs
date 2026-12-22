@@ -290,13 +290,15 @@ pub fn extract_world_save(world: &hecs::World) -> WorldSave {
             &humanity_core::ecs::components::Vehicle,
             &humanity_core::ecs::components::Transform,
             Option<&NotTheHomes>,
+            Option<&humanity_core::ecs::components::ToPark>,
         )>()
         .iter()
-        .map(|(v, t, mark)| humanity_systems::persistence::VehicleSave {
+        .map(|(v, t, mark, waiting)| humanity_systems::persistence::VehicleSave {
             item_id: v.item_id.clone(),
             position: t.position.to_array(),
             yaw: t.rotation.to_euler(glam::EulerRot::YXZ).0,
             outside_home: still_not_the_homes(mark, t.position),
+            to_park: waiting.map(|w| w.size),
         })
         .collect();
     // Wallet (v0.747, ladder rung 3): credits survive restarts.
@@ -680,6 +682,9 @@ pub fn apply_save_to_world(world: &mut hecs::World, save: &WorldSave) {
         if vs.outside_home {
             let at = glam::Vec3::from_array(vs.position);
             let _ = world.insert_one(vehicle, crate::engine::home_plot::NotTheHomes { at });
+        }
+        if let Some(size) = vs.to_park {
+            let _ = world.insert_one(vehicle, humanity_core::ecs::components::ToPark { size });
         }
     }
     // Crops (v0.863): save is AUTHORITATIVE, same clear-then-rebuild rule as
@@ -1106,9 +1111,11 @@ pub(crate) fn save_home_at(
     save.keep_mining = humanity_systems::mining::standing_order(data);
     // And the parts of a gram the refinery has made so far (systems::refining).
     save.machine_parts_kept = humanity_systems::refining::kept(data);
-    // And so does the drone itself between trips: its charge and its wear
+    // And so do the home's mining craft between trips: their charge and their wear
     // (first-hour audit S5, 2026-10-12).
-    save.mining_drone = humanity_systems::mining::unit(data);
+    save.mining_craft = humanity_systems::mining::hangar(data);
+    // And the share of the ship's hauler the home asked for (systems::hauler).
+    save.hauler_share = humanity_systems::hauler::share(data);
     // And what the person set on the home's machines (companion play rung 2): the recipes and keep
     // targets, the switches, the thermostats, the host's record (BUG-433).
     save.machine_settings = humanity_systems::home_actions::settings_for_save(data);
@@ -1315,6 +1322,8 @@ pub struct Resumed {
     pub animals_ready: usize,
     /// Hauls the drone brought home during `away_secs` (2026-09-27).
     pub drone_hauls: usize,
+    /// Loads of the home's share of the ship's hauler that came (systems::hauler).
+    pub hauler_loads: usize,
 }
 
 /// Offline progression (operator, 2026-09-21; docs/design/offline-progression.md).
@@ -1498,6 +1507,9 @@ pub fn away_notice(r: &Resumed) -> Option<String> {
     if r.drone_hauls > 0 {
         parts.push(i18n::tn("away.hauls", r.drone_hauls as i64, &[]));
     }
+    if r.hauler_loads > 0 {
+        parts.push(i18n::tn("away.hauler_loads", r.hauler_loads as i64, &[]));
+    }
     if parts.is_empty() {
         return None;
     }
@@ -1576,11 +1588,13 @@ pub fn resume_home(
     humanity_systems::mining::set_standing_order(data, save.keep_mining.clone());
     // The parts of a gram the refinery had made, which the time away adds to (systems::refining).
     humanity_systems::refining::set_kept(data, save.machine_parts_kept.clone());
-    // The drone itself comes back as saved, its charge and its wear (a save
-    // from before gets a new drone), and its dock charges it through the time
+    // The mining craft come back as saved, their charge and their wear (a save
+    // without them gets a new drone), and the dock charges the one that flies through the time
     // away on the power the home could spare it: the ship's reactor where the
     // home is tied to it, else the home's own day surplus (first-hour audit S5).
-    humanity_systems::mining::set_unit(data, save.mining_drone.clone());
+    humanity_systems::mining::set_hangar(data, save.mining_craft.clone());
+    // The share of the ship's hauler too: its loads go on coming while away.
+    humanity_systems::hauler::set_share(data, save.hauler_share.clone());
     // WHAT THE PERSON SET ON THE MACHINES comes back as saved (companion play rung 2, BUG-433): the
     // host's record, put back on the machines now and on every step after (`home_actions::enforce`),
     // whenever they spawn from the layout.
@@ -1608,8 +1622,13 @@ pub fn resume_home(
     // (in Station-supplied the reactor covers it, metered through the same balance).
     let dock_w = if r.away_secs > 0.0 { (drone_away.drawn_wh * 3600.0 / r.away_secs) as f32 } else { 0.0 };
     let balance_w = [balance_w[0] - dock_w, balance_w[1] - dock_w];
-    let hauls = drone_away.hauls;
+    let mut hauls = drone_away.hauls;
     r.drone_hauls = hauls.len();
+    // The home's share of the ship's hauler came while away too, until the storage this save holds had enough.
+    let on_planets = humanity_systems::construction::uses::planet_store_paths(world);
+    let stock = humanity_systems::inventory::placed::stock_counts(save.placed_items.as_deref().unwrap_or_default(), &on_planets);
+    hauls.extend(humanity_systems::hauler::while_away(data, r.away_secs, |id| u64::from(stock.get(id).copied().unwrap_or(0))));
+    r.hauler_loads = hauls.len() - r.drone_hauls;
     // LIVESTOCK: each animal's timer as saved, moved on by the time away (by
     // nothing when it does not count), onto the herd now or at world entry.
     // An animal that had stopped making anything for want of feed or water
@@ -3022,42 +3041,39 @@ mod tests {
     /// THE DRONE'S CHARGE AND WEAR SURVIVE A SAVE (first-hour audit S5,
     /// 2026-10-12): a save writes its battery, its wear and a launch waiting
     /// for the battery, and resuming it puts them back, so quitting neither
-    /// recharges nor services the drone. A save from before them gets a new
-    /// drone, full and unworn.
+    /// recharges nor services the drone, and a tug the home built is still
+    /// there. A save without them gets a new drone, full and unworn.
     ///
-    /// Seen red 2026-10-12 with `save_home_at` not writing `mining_drone`:
+    /// Seen red 2026-10-12 with `save_home_at` not writing it:
     /// "the save holds the drone" (left: None).
     #[test]
     fn the_drones_charge_and_wear_survive_a_save() {
-        use humanity_systems::mining::{DroneSpec, DroneUnit, SPEC_KEY, UNIT_KEY};
+        use humanity_systems::mining::{hangar, DroneUnit, Drones, Hangar, CRAFT_KEY, HANGAR_KEY};
         use std::sync::Mutex;
-        let spec = DroneSpec::from_ron(include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/mining/drone.ron"))).unwrap();
-        let with = |u: DroneUnit| {
+        let all = Drones::from_ron(include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/mining/drones.ron"))).unwrap();
+        let with = |h: Hangar| {
             let mut data = humanity_core::hot_reload::data_store::DataStore::new();
-            data.insert(SPEC_KEY, spec.clone());
-            data.insert(UNIT_KEY, Mutex::new(u));
+            data.insert(CRAFT_KEY, all.clone());
+            data.insert(HANGAR_KEY, Mutex::new(h));
             data
         };
-        let used = DroneUnit {
-            pack_wh: 1200.0,
-            wear_trips: 37.5,
-            waiting_for: Some("m12".into()),
-            told_worn: false,
-        };
+        let mut used = Hangar::new(&all);
+        used.craft.insert("tug".into(), DroneUnit { pack_wh: 1200.0, wear_trips: 37.5, waiting_for: Some("m12".into()), told_worn: false });
+        used.flies = "tug".into();
         let root = std::env::temp_dir().join(format!("hos_drone_unit_{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&root);
         let path = root.join("saves").join("offline_home.json");
         save_home_at(&path, &hecs::World::new(), &[], &with(used.clone()), true, None);
         let mut save = persistence::load_world(&path).unwrap();
-        assert_eq!(save.mining_drone, Some(used.clone()), "the save holds the drone");
+        assert_eq!(save.mining_craft, Some(used.clone()), "the save holds the drone");
 
-        let fresh = with(DroneUnit::new(&spec));
+        let fresh = with(Hangar::new(&all));
         resume_home(&mut hecs::World::new(), &fresh, &save, false, 1.0, None);
-        assert_eq!(humanity_systems::mining::unit(&fresh), Some(used), "resumed as it was left");
+        assert_eq!(hangar(&fresh), Some(used), "resumed as it was left");
 
-        save.mining_drone = None;
+        save.mining_craft = None;
         resume_home(&mut hecs::World::new(), &fresh, &save, false, 1.0, None);
-        assert_eq!(humanity_systems::mining::unit(&fresh), Some(DroneUnit::new(&spec)), "a save from before: a new drone");
+        assert_eq!(hangar(&fresh), Some(Hangar::new(&all)), "a save without them: a new drone");
         let _ = std::fs::remove_dir_all(&root);
     }
 

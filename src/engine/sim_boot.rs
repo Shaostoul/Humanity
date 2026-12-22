@@ -482,8 +482,8 @@ pub(crate) fn boot(opts: SimBootOptions) -> SimBoot {
 /// none exist -- an owned fleet is never duplicated or resurrected).
 /// Called by lib.rs `resumed` once the data registries are in (the kits are one of them).
 ///
-/// There is no ship yet, so they are spawned waiting (`StarterToPark`), in kit order, and the
-/// world's build parks them at the home's berth on its street (`park_starters`, BUG-578). A save
+/// There is no ship yet, so they are spawned waiting (`ToPark`), in kit order, and the
+/// world's build parks them at the home's berth on its street (`park_arrivals`, BUG-578). A save
 /// applied in between is authoritative: it despawns them for its own vehicles, so a home whose
 /// save keeps no vehicle gets none back. Until they are parked they stand where the legacy
 /// layout's frontage was, which is where they stay if the ship does not assemble.
@@ -518,7 +518,7 @@ pub(crate) fn starter_vehicles(game_world: &mut GameWorld, data_store: &DataStor
                         seat_type: "pilot".to_string(),
                     },
                     humanity_core::ecs::components::Name(def.display_name.clone()),
-                    StarterToPark { size: (def.body_m.0, def.body_m.2) },
+                    humanity_core::ecs::components::ToPark { size: (def.body_m.0, def.body_m.2) },
                 ));
                 log::info!("Starter vehicle ready: {}", def.display_name);
             }
@@ -526,39 +526,45 @@ pub(crate) fn starter_vehicles(game_world: &mut GameWorld, data_store: &DataStor
     }
 }
 
-/// A starter vehicle not parked yet (`starter_vehicles`): its body's length and width, metres
-/// (`VehicleKitDef::body_m`), for the berth to fit it. Never saved: once parked it is a vehicle
-/// like any other.
-pub(crate) struct StarterToPark {
-    pub size: (f32, f32),
-}
-
-/// Park the waiting starter vehicles at the home's berth on its street (BUG-578;
+/// Park the vehicles waiting for it (`ToPark`: a new home's starters, and what the dock's printer finished)
+/// at the home's berth on its street (BUG-578;
 /// `HomeDesign::berth`, docs/design/home-grid.md section 12.10), in the order they were spawned,
-/// nose to tail, facing along the row. Called by the world's build (`world_sim::build`) once the
-/// home stands on its plot and the save is carried. Before, every starter stood at a fixed
+/// nose to tail, facing along the row, in the places nothing stands on. Called by the world's build
+/// (`world_sim::build`) once the home stands on its plot and the save is carried, and each step after for
+/// what arrives. Before, every starter stood at a fixed
 /// (14, 0, 10): on the generated ship, in the homestead's garden among its beds. Nothing happens
 /// with no ship or a home with no berth: they stay where they wait, marked, for a later build. A
 /// row too long for the berth is still parked, past its end, and said in the log.
-pub(crate) fn park_starters(world: &mut hecs::World, ship: Option<&humanity_ship::ship_structure::ShipStructure>) {
-    let mut waiting: Vec<(hecs::Entity, (f32, f32))> = world.query::<(hecs::Entity, &StarterToPark)>().iter().map(|(e, s)| (e, s.size)).collect();
+pub(crate) fn park_arrivals(world: &mut hecs::World, ship: Option<&humanity_ship::ship_structure::ShipStructure>) {
+    use humanity_core::ecs::components::{ToPark, Transform, Vehicle};
+    /// The length of a place on the berth where vehicles stand already: a pickup's 4.9 m and a little.
+    const PLACE_M: f32 = 5.0;
+    let mut waiting: Vec<(hecs::Entity, (f32, f32))> = world.query::<(hecs::Entity, &ToPark)>().iter().map(|(e, s)| (e, s.size)).collect();
     let Some((ship, berth)) = ship.and_then(|s| Some((s, s.home_berth()?))) else { return };
     if waiting.is_empty() {
         return;
     }
     waiting.sort_by_key(|(e, _)| e.id());
-    let sizes: Vec<(f32, f32)> = waiting.iter().map(|(_, s)| *s).collect();
-    if !berth.holds(&sizes) {
-        log::warn!("The home's berth ({:.1} m) is too short for its {} starter vehicles: the last park past its end, on the street", berth.length(), sizes.len());
+    let mut sizes: Vec<(f32, f32)> = waiting.iter().map(|(_, s)| *s).collect();
+    let parked: Vec<Vec3> = world.query::<(&Vehicle, &Transform)>().without::<&ToPark>().iter().map(|(_, t)| t.position).collect();
+    let near = |at: Vec3, m: f32| parked.iter().any(|p| (*p - at).length() < m);
+    // On an empty berth each takes its own length. Beside others the row is of even places, and the
+    // arrivals take the free ones. A vehicle left between two places takes both.
+    if ship.home_berth_spots(&sizes).iter().any(|(at, _)| near(*at, berth.length())) {
+        let place = sizes.iter().fold((PLACE_M, 0.0_f32), |m, s| (m.0.max(s.0), m.1.max(s.1)));
+        sizes = vec![place; waiting.len() + 2 * parked.len()];
     }
-    for ((e, _), (at, yaw)) in waiting.iter().zip(ship.home_berth_spots(&sizes)) {
+    let spots: Vec<(Vec3, f32)> = ship.home_berth_spots(&sizes).into_iter().filter(|(at, _)| !near(*at, PLACE_M)).take(waiting.len()).collect();
+    for ((e, _), (at, yaw)) in waiting.iter().zip(&spots) {
         if let Ok(mut t) = world.get::<&mut humanity_core::ecs::components::Transform>(*e) {
-            t.position = at;
-            t.rotation = Quat::from_rotation_y(yaw);
+            t.position = *at;
+            t.rotation = Quat::from_rotation_y(*yaw);
         }
-        let _ = world.remove_one::<StarterToPark>(*e);
+        let _ = world.remove_one::<ToPark>(*e);
     }
-    log::info!("Parked {} starter vehicles at the home's berth", waiting.len());
+    let start = ship.home_berth_spots(&[(0.0, 0.0)])[0].0;
+    let past = spots.iter().filter(|(at, _)| (*at - start).length() > berth.length()).count();
+    log::info!("Parked {} vehicles at the home's berth ({past} of them past its {:.1} m, on the street)", waiting.len(), berth.length());
 }
 
 /// Home storage at the start: the places the live save's start holds (`save_load::start_places`, a

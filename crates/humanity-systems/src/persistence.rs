@@ -194,12 +194,15 @@ pub struct WorldSave {
     /// (2026-12-22, systems::refining): a batch of rock holds a thousandth of a gram of gold.
     #[serde(default)]
     pub machine_parts_kept: crate::refining::Kept,
-    /// The drone itself between trips (first-hour audit S5, 2026-10-12,
-    /// systems::mining::DroneUnit): its battery's charge, its wear since its
-    /// last service and a launch waiting for the battery. None (a save from
-    /// before) is a new drone, full and unworn.
+    /// The home's mining craft between trips (systems::mining::Hangar): which one flies, and each
+    /// one's battery charge, wear since its last service and launch waiting for the battery. None is a
+    /// new drone, full and unworn.
     #[serde(default)]
-    pub mining_drone: Option<crate::mining::DroneUnit>,
+    pub mining_craft: Option<crate::mining::Hangar>,
+    /// The share of the ship's hauler the home asked for, and how far the next load has come
+    /// (systems::hauler).
+    #[serde(default)]
+    pub hauler_share: crate::hauler::Share,
     /// What the person set on the home's machines (companion play rung 2, 2026-11-29,
     /// `home_actions::MachineSetting`): what each automated machine makes and keeps, what is
     /// switched off, each thermostat. Put back on the machines after they spawn from the layout
@@ -413,6 +416,9 @@ pub struct VehicleSave {
     /// truck into the home on the next launch. Absent from older saves: not marked.
     #[serde(default)]
     pub outside_home: bool,
+    /// Delivered and not parked yet (`ToPark`): its length and width, metres.
+    #[serde(default)]
+    pub to_park: Option<(f32, f32)>,
 }
 
 fn default_kind() -> String {
@@ -483,7 +489,8 @@ impl WorldSave {
             drone: None,
             keep_mining: None,
             machine_parts_kept: Default::default(),
-            mining_drone: None,
+            mining_craft: None,
+            hauler_share: Default::default(),
             machine_settings: Vec::new(),
             machine_levels: Vec::new(),
             machine_day_energy: Default::default(),
@@ -1138,7 +1145,8 @@ mod tests {
             drone: None,
             keep_mining: None,
             machine_parts_kept: Default::default(),
-            mining_drone: None,
+            mining_craft: None,
+            hauler_share: Default::default(),
             machine_settings: Vec::new(),
             machine_levels: Vec::new(),
             machine_day_energy: Default::default(),

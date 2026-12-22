@@ -606,6 +606,31 @@
                 brightness: 1.2,
             )),
         ),
+        // The ship's own, at its docks (docs/design/ore-to-parts.md section 5): every home puts what it wants
+        // on its list and pays in its own materials, and nobody builds one at home (`shared`). Its speed and
+        // room are in data/printing/printers.ron. Until 2026-12-22 a "vehicle assembler" stood in the family
+        // home's yard.
+        "dock_printer": (
+            shape: "box",
+            size: (30.0, 12.0, 12.0),
+            color: (0.35, 0.42, 0.5),
+            label: "Dock printer",
+            category: "Production",
+            stats: [
+                (
+                    kind: "power",
+                    value: "5 MW from the ship while it prints",
+                    status: "ok",
+                ),
+            ],
+            shared: true,
+            power: None,
+            ports: [],
+            storage: [],
+            auto_recipe: Some("dock_prints"),
+            container_type: None,
+            model: None,
+        ),
         "drone_hangar": (
             shape: "box",
             size: (3.0, 0.2, 3.0),
@@ -2571,29 +2596,6 @@
             ports: [],
             storage: [],
             auto_recipe: None,
-            container_type: None,
-            model: None,
-        ),
-        "vehicle_assembler": (
-            shape: "box",
-            size: (2.0, 1.4, 1.2),
-            color: (0.35, 0.42, 0.5),
-            label: "Vehicle assembler",
-            category: "Production",
-            stats: [
-                (
-                    kind: "progress",
-                    value: "auto-assembly line",
-                    status: "ok",
-                ),
-            ],
-            power: None,
-            ports: [],
-            storage: [],
-            auto_recipe: Some("assemble_rover"),
-            // One rover on hand, then it stops (2026-10-12): unlimited, it turned all the
-            // metal and rubber in the home into rovers, one after another.
-            auto_keep: Some(1),
             container_type: None,
             model: None,
         ),

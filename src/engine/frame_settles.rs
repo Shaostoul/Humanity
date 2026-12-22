@@ -9,6 +9,11 @@ use crate::engine::frame_prelude::*;
 /// Settles this frame's world results into the GUI and the GUI's intents into the world.
 pub(crate) fn run(state: &mut EngineState) {
     humanity_core::frame_costs::span("cpu.span.settles");
+    // A vehicle the dock's printer finished parks at the home's berth (before the world is built, its build does
+    // it, once the home stands on its plot).
+    if state.world_loaded {
+        crate::engine::sim_boot::park_arrivals(&mut state.game_world.world, state.gui_state.build.ship_structure.as_ref());
+    }
     // ── Bridge ECS/DataStore state into GuiState for GUI pages ──
 
     // The world's game clock, for what below runs on game time (the attack alert does not: it

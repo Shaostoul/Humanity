@@ -1520,14 +1520,6 @@
             zone: "home",
         ),
         (
-            id: "vehicle_assembler_1",
-            machine: "vehicle_assembler",
-            room: "room-vehicle",
-            offset: (21.5, 0.0, -22.5),
-            rotation: 0.0,
-            zone: "home",
-        ),
-        (
             id: "trading_1",
             machine: "trading_post",
             room: "room-vehicle",

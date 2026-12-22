@@ -71,5 +71,19 @@
             largest_l: 27.0,
             lost: 0.03,
         ),
+        // The ship's, at its docks: every home may order from it, and it draws on that home's storage. It has no
+        // things of one material to print (all of those fit a home's own printer), so it `takes` none by itself:
+        // what it makes is every recipe of data/recipes.csv whose station it is, vehicles all of them, and it
+        // prints the parts they list by weight as it goes. 5 t an hour is the plan's guess, about 275 times the
+        // fastest real head (F7), by using many; its room is 30 x 12 x 12 m.
+        (
+            station: "dock_printer_0",
+            list: ("dock_prints", "Print to Order"),
+            about: "The dock printer builds whole vehicles at the ship's docks, out of the materials in your home's storage.",
+            takes: {},
+            kg_an_hour: 5000.0,
+            largest_l: 4320000.0,
+            lost: 0.03,
+        ),
     ],
 )

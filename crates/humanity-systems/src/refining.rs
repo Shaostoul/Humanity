@@ -325,6 +325,13 @@ impl RockBook {
         out
     }
 
+    /// The oxygen a tonne of `kind` frees, taken apart as `a`, grams. Nitrogen is a gas of the rock's own: the rest
+    /// of what is freed is oxygen.
+    fn oxygen_g(&self, kind: &RockKind, a: &Apart) -> f64 {
+        let nitrogen: f64 = self.refinery.gases.iter().filter(|g| *g != "O").filter_map(|g| kind.holds.get(g)).sum();
+        (a.gas_g - nitrogen).max(0.0)
+    }
+
     /// The rest of what a batch of `recipe` gives; None for a recipe that takes no rock apart.
     fn batch(&self, recipe: &Recipe, light_too: bool) -> Option<Batch> {
         let (kind, light) = self.kinds.iter().find_map(|k| match &k.light {
@@ -334,9 +341,7 @@ impl RockBook {
         })?;
         let share = self.refinery.batch_kg / 1000.0;
         let (home, all) = (self.apart(kind, light), self.apart(kind, true));
-        // Nitrogen is a gas of the rock's own: the rest of what is freed is oxygen.
-        let nitrogen: f64 = self.refinery.gases.iter().filter(|g| *g != "O").filter_map(|g| kind.holds.get(g)).sum();
-        let oxygen = |a: &Apart| (a.gas_g - nitrogen).max(0.0) * share;
+        let oxygen = |a: &Apart| self.oxygen_g(kind, a) * share;
         Some(Batch {
             sent_back: all.taken.iter().filter(|(id, _)| !home.taken.iter().any(|(h, _)| h == id)).map(|(id, g)| (id.clone(), g * share)).collect(),
             oxygen_g: (oxygen(&home), oxygen(&all)),
@@ -435,6 +440,7 @@ pub fn set_pace(data: &mut DataStore, pace: Pace) {
     }
     if let (Some(book), Some(made), Some(items)) = tables {
         registry.work_out(book.recipes(made, items, pace, recycler));
+        book.take_on(&mut registry, items, pace);
     }
     if let (Some(book), (_, Some(made), Some(items))) = (recycler, tables) {
         let taken_apart = book.recipes(made, items, &registry, pace.faster());
@@ -482,6 +488,29 @@ pub fn goods_of<'a>(data: &DataStore, recipe: &'a Recipe, at_home: impl Fn(&str)
         }
     }
     Cow::Owned(std::mem::take(full))
+}
+
+/// What the district's plant takes out of `tonnes` of `kind`, light metals and all: everything but the slag, which
+/// stays there. How many of each item, the parts of one as well.
+fn plant_takes(data: &DataStore, kind: &RockKind, tonnes: f64) -> Vec<(String, f64)> {
+    let Some(book) = data.get::<RockBook>(BOOK_KEY) else { return Vec::new() };
+    let items = data.get::<crate::inventory::ItemRegistry>("item_registry");
+    book.apart(kind, true).taken.into_iter().map(|(id, g)| { let n = g * tonnes / grams_of(items, &id).max(1e-9); (id, n) }).collect()
+}
+
+/// The same in whole items, worked out only.
+pub fn plant_would_make(data: &DataStore, kind: &RockKind, tonnes: f64) -> Vec<(String, u32)> {
+    plant_takes(data, kind, tonnes).into_iter().map(|(id, n)| (id, n as u32)).filter(|(_, n)| *n > 0).collect()
+}
+
+/// The district's plant takes `tonnes` of `kind` apart for a home (`crate::hauler`): what the home gets, in whole
+/// items, the parts short of one kept with its own refinery's. The oxygen goes to the ship's air.
+pub fn plant_makes(data: &DataStore, kind: &RockKind, tonnes: f64) -> Vec<(String, u32)> {
+    if let Some(book) = data.get::<RockBook>(BOOK_KEY) {
+        crate::ship_air::free_oxygen(data, book.oxygen_g(kind, &book.apart(kind, true)) * tonnes);
+    }
+    let Some(Ok(mut kept)) = data.get::<Mutex<Kept>>(KEPT_KEY).map(|m| m.lock()) else { return plant_would_make(data, kind, tonnes) };
+    plant_takes(data, kind, tonnes).into_iter().map(|(id, n)| { let whole = kept.add(&id, n); (id, whole) }).filter(|(_, n)| *n > 0).collect()
 }
 
 /// The parts of whole items kept, for the save.

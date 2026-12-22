@@ -143,6 +143,37 @@ fn the_website_lists_the_same_prints() {
     }
 }
 
+/// THE DOCK'S PRINTER BUILDS WHOLE VEHICLES BY ITSELF, at 5 t an hour: every recipe of its station is one only a
+/// machine makes, needs nobody's skill, and takes the time its weight does. A pickup of 2,000 kg is 24 minutes
+/// on the real machine and 24 seconds sped up sixty times; the tug's 300 kg is 3.6 minutes. Everything it makes
+/// fits its room, and the website lists the same.
+#[test]
+fn the_docks_printer_builds_vehicles_by_itself_by_their_weight() {
+    let site: serde_json::Value = serde_json::from_slice(&std::fs::read(data_dir().join("recipes.json")).unwrap()).unwrap();
+    for (pace, faster) in [(Pace::Realistic, 1.0), (SIMPLIFIED, 60.0)] {
+        let data = store(pace, &[]);
+        let (book, _, items) = tables(&data);
+        let dock = book.printers.iter().find(|p| p.station == "dock_printer_0").expect("the dock's printer");
+        let registry = data.get::<RecipeRegistry>("recipe_registry").unwrap();
+        let built: Vec<&Recipe> = registry.recipes.values().filter(|r| r.required_station.as_deref() == Some("dock_printer_0") && !r.to_order()).collect();
+        assert!(built.len() > 20, "{} vehicles", built.len());
+        for r in &built {
+            let made = &items.items[&r.outputs[0].0];
+            assert!(r.by_machine && r.skill_required.is_none() && made.volume_l <= dock.largest_l, "{}", r.id);
+            let secs = f64::from(made.mass_kg) / 5000.0 * 3600.0 / faster;
+            assert!((f64::from(r.craft_time) - secs).abs() <= secs * 1e-3, "{}: {} s, not {secs}", r.id, r.craft_time);
+            if pace == SIMPLIFIED {
+                let theirs = site["recipes"].as_array().unwrap().iter().find(|t| t["id"] == r.id.as_str()).expect("on the website");
+                assert_eq!((theirs["by_machine"].as_bool(), theirs["skill"].as_str()), (Some(true), Some("")), "{}", r.id);
+                assert!((theirs["craft_time_sec"].as_f64().unwrap() - secs).abs() <= 1.0, "{} on the website", r.id);
+            }
+        }
+        for (id, minutes) in [("assemble_truck", 24.0), ("build_mining_tug", 3.6)] {
+            assert!((f64::from(recipe(&data, id).craft_time) * faster / 60.0 - minutes).abs() < 0.01, "{id}: {} s", recipe(&data, id).craft_time);
+        }
+    }
+}
+
 /// A table that does not hold together is refused, with what is wrong said.
 #[test]
 fn a_table_that_does_not_hold_together_is_refused() {

@@ -135,8 +135,8 @@ pub(crate) fn build(parts: Parts<'_>) -> WorldSim {
     crate::engine::home_plot::publish_home_frame_on(gui.build.ship_structure.as_ref(), data_store);
     crate::engine::home_plot::carry_loaded_save_home(gui.build.ship_structure.as_ref(), world, data_store);
     // A brand-new home's starter vehicles, spawned before there was a ship, park at its berth on
-    // its street (engine/sim_boot.rs `park_starters`, BUG-578).
-    crate::engine::sim_boot::park_starters(world, gui.build.ship_structure.as_ref());
+    // its street (engine/sim_boot.rs `park_arrivals`, BUG-578).
+    crate::engine::sim_boot::park_arrivals(world, gui.build.ship_structure.as_ref());
     // Wall collision segments so the player can't walk through walls from the first frame
     // (v0.556; per-zone origin offsets v0.754).
     let wall_colliders = match &gui.build.ship_structure {
@@ -321,6 +321,7 @@ pub(crate) fn build(parts: Parts<'_>) -> WorldSim {
                 placed += 1;
             }
             crate::engine::home_spawn::mark_the_bead_pipe(world, &home, &all_instances);
+            crate::engine::home_spawn::spawn_shared_machines(world, &home);
             crate::engine::home_spawn::spawn_home_feed_taps(world, &home, &all_instances, &power_islands);
             log::info!("Machines: placed {placed} machines");
             // Their levels back, by instance id. What is left belongs to a machine

@@ -1261,6 +1261,7 @@ pub(crate) fn draw_drone_rows(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiS
     crate::gui::home_acts::draw_refusal(ui, theme, state, crate::gui::home_acts::Surface::Mining);
     if state.homes.drones.is_empty() {
         draw_docked_drone(ui, theme, state);
+        draw_share(ui, theme, state);
         return;
     }
     let keep_mining = state.homes.auto_mine_enabled;
@@ -1312,6 +1313,7 @@ pub(crate) fn draw_drone_rows(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiS
             drone_cost_rows(ui, theme, r);
         }
     }
+    draw_share(ui, theme, state);
     if stop {
         state.homes.auto_mine_enabled = false;
     }
@@ -1336,13 +1338,61 @@ fn drone_cost_rows(ui: &mut egui::Ui, theme: &Theme, r: &humanity_systems::minin
     widgets::detail_row(ui, theme, t("inventory.drone_service_takes"), &parts.join(t("common.list_separator")));
 }
 
+/// Which craft flies, where the file has more than one (data/mining/drones.ron): a button for each, and
+/// for one the home has not built yet what brings it into service. Returns what was asked.
+fn draw_craft(ui: &mut egui::Ui, theme: &Theme, r: &humanity_systems::mining::DroneReadout) -> Option<humanity_systems::mining::DroneRequest> {
+    use humanity_systems::mining::DroneRequest;
+    let mut req = None;
+    if r.craft.len() > 1 {
+        ui.horizontal_wrapped(|ui| {
+            for c in &r.craft {
+                let button = if c.flies { widgets::Button::primary(&c.name) } else { widgets::Button::secondary(&c.name) };
+                let hint = match (c.owned, c.built) {
+                    (true, _) => "mining.craft.fly_hint",
+                    (false, true) => "mining.craft.new_hint",
+                    (false, false) => "mining.craft.build_hint",
+                };
+                if button.hint(hint).show(ui, theme) && !c.flies {
+                    req = Some(DroneRequest::Fly(c.id.clone()));
+                }
+            }
+        });
+    }
+    if let Some(about) = &r.about {
+        ui.label(RichText::new(about).size(theme.font_size_small).color(theme.text_secondary()));
+    }
+    req
+}
+
+/// The home's share of the ship's hauler (`systems::hauler`): which rock it asks for, and when the next load
+/// comes. Nothing without the hauler's data.
+fn draw_share(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
+    use humanity_systems::mining::DroneRequest;
+    let Some(s) = state.homes.drone_readout.as_ref().and_then(|r| r.share.clone()) else { return };
+    ui.add_space(theme.spacing_sm);
+    ui.label(RichText::new(t("mining.share.title")).size(theme.font_size_small).strong().color(theme.text_primary()));
+    let mut pick = |ui: &mut egui::Ui, name: &str, hint: &'static str, chosen: bool, rock: Option<&str>| {
+        let button = if chosen { widgets::Button::primary(name) } else { widgets::Button::secondary(name) };
+        if button.hint(hint).show(ui, theme) && !chosen {
+            state.acting.pending_drone_request = Some(DroneRequest::Share(rock.map(str::to_string)));
+        }
+    };
+    ui.horizontal_wrapped(|ui| {
+        for (id, name, chosen) in &s.kinds {
+            pick(ui, name, "mining.share.rock_hint", *chosen, Some(id));
+        }
+        pick(ui, t("mining.share.none"), "mining.share.none_hint", s.kinds.iter().all(|(_, _, c)| !c), None);
+    });
+    ui.add(egui::Label::new(RichText::new(&s.line).size(theme.font_size_small).color(theme.text_muted())).wrap());
+}
+
 /// The docked drone's row (first-hour audit S5): its battery and what the dock is
 /// doing, the energy a trip takes, its wear, what its service takes, Repair, and a
 /// Launch waiting for the battery with its Cancel. Nothing without the drone's data.
 fn draw_docked_drone(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     use humanity_systems::mining::{kwh, DroneRequest};
     let Some(r) = state.homes.drone_readout.clone() else { return };
-    let mut req: Option<DroneRequest> = None;
+    let mut req: Option<DroneRequest> = draw_craft(ui, theme, &r);
     ui.horizontal_wrapped(|ui| {
         ui.label(RichText::new(t("inventory.drone_at_dock")).size(theme.font_size_small).strong().color(theme.text_primary()));
         ui.label(
@@ -2802,7 +2852,7 @@ mod drone_row_tests {
     /// energy a trip takes is drawn".
     #[test]
     fn the_docked_drone_row_shows_its_costs_and_repairs() {
-        use humanity_systems::mining::{DroneReadout, DroneRequest, ServicePart};
+        use humanity_systems::mining::{Craft, DroneReadout, DroneRequest, ServicePart};
         let (ctx, theme) = ctx_and_theme();
         let mut gs = GuiState::default();
         let out = frame(&ctx, &theme, &mut gs, Vec::new());
@@ -2824,14 +2874,23 @@ mod drone_row_tests {
             ],
             can_service: true,
             held_target: None,
-            blocked: Some("Its battery holds 1.2 kWh of the 4.3 kWh a trip needs.".into()),
+            blocked: Some("It holds 1.2 kWh of the 4.3 kWh a trip needs.".into()),
+            craft: vec![
+                Craft { id: "drone".into(), name: "Drone".into(), flies: true, owned: true, built: false },
+                Craft { id: "tug".into(), name: "Mining tug".into(), flies: false, owned: false, built: true },
+            ],
+            about: None,
+            share: Some(humanity_systems::hauler::Shown {
+                kinds: vec![("stony".into(), "Stony rock".into(), false), ("metallic".into(), "Metallic rock".into(), true)],
+                line: "10 t of Metallic rock is yours on every load.".into(),
+            }),
         });
         let out = frame(&ctx, &theme, &mut gs, Vec::new());
         for text in [
             "4.3 kWh from the home's power",
-            "battery 1.2 kWh of 4.3 kWh",
+            "charge 1.2 kWh of 4.3 kWh",
             "Not charging: the home has no power to spare",
-            "Its battery holds 1.2 kWh",
+            "It holds 1.2 kWh",
             "63%: 63 trips to its next service",
             "Carbon Fiber Sheet x2 (you have 3), Rubber Pellets 1 kg (you have 1 kg)",
         ] {
@@ -2839,6 +2898,13 @@ mod drone_row_tests {
         }
         click(&ctx, &theme, &mut gs, "Repair");
         assert_eq!(gs.acting.pending_drone_request, Some(DroneRequest::Repair), "Repair is handed on");
+        click(&ctx, &theme, &mut gs, "Mining tug");
+        assert_eq!(gs.acting.pending_drone_request, Some(DroneRequest::Fly("tug".into())), "and so is which craft flies");
+        assert!(find_text_in_shapes(&out.shapes, "10 t of Metallic rock is yours").is_some(), "the share of the ship's hauler is drawn");
+        for (press, rock) in [("Stony rock", Some("stony".to_string())), ("No share", None)] {
+            click(&ctx, &theme, &mut gs, press);
+            assert_eq!(gs.acting.pending_drone_request, Some(DroneRequest::Share(rock)), "{press} asks for it");
+        }
     }
 
     /// The box follows an order the drone ended by itself (an empty trip, or

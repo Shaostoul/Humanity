@@ -952,7 +952,9 @@ fn drone(world: &hecs::World, data: &DataStore, now: f64) -> Option<DroneView> {
     if readout.is_none() && flying.is_none() {
         return None;
     }
-    let mut v = DroneView { capacity: crate::mining::load_g(data.get::<crate::mining::DroneSpec>(crate::mining::SPEC_KEY)), ..Default::default() };
+    // What it can bring home from where it is going; from no distance at all, the hold.
+    let km = flying.as_ref().map_or(0.0, |d| d.distance());
+    let mut v = DroneView { capacity: crate::mining::load_g(data, km), ..Default::default() };
     if let Some(r) = &readout {
         v.pack_pct = if r.pack_capacity_wh > 0.0 { r0((r.pack_wh / r.pack_capacity_wh * 100.0).clamp(0.0, 100.0)) } else { 100.0 };
         v.trips_left = r.trips_left;

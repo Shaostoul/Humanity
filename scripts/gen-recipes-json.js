@@ -191,6 +191,18 @@ for (const [category, p] of machineMade) {
   });
 }
 
+// What the dock's printer builds: recipes.csv's own rows, by the machine alone and at its speed
+// (crates/humanity-systems/src/printing.rs `take_on`).
+const stationOf = Object.fromEntries(lines.map((line) => { const f = splitRow(line); return [f[col.id], f[col.station_required]]; }));
+for (const r of recipes) {
+  const p = tables.printers.find((q) => q.station === stationOf[r.id]);
+  if (!p) continue;
+  const kg = r.outputs.reduce((sum, o) => sum + (weights[o.id] / 1000) * o.qty, 0);
+  r.by_machine = true;
+  r.skill = '';
+  r.craft_time_sec = Math.max(1, Math.round((kg / p.kg_an_hour) * 3600 / book.faster));
+}
+
 // Where the weight a recipe loses goes: the lines its card shows (data/recipe_mass_notes.ron).
 const notes = parseRon(fs.readFileSync(path.join('data', 'recipe_mass_notes.ron'), 'utf8'));
 for (const r of recipes) {
