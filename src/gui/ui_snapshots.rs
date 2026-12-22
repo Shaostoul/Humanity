@@ -6808,6 +6808,27 @@ fn snapshot_avatar_skills() {
     });
 }
 
+/// A ring's air as it stands with nothing wrong, by docs/design/ship-life-support.md section 12.3's
+/// balance for the steel ship's 17,055 homes.
+fn steady_air() -> humanity_systems::ship_air::ShipAirStatus {
+    use humanity_systems::ship_air::{words, AirFlow, ShipAirStatus};
+    let flow = |key, kg_a_home: f32| AirFlow { key, kg_day: kg_a_home * 17_055.0 };
+    ShipAirStatus {
+        ring: 1,
+        state: words::GOOD,
+        reason: words::STEADY,
+        next: None,
+        co2_ppm: 412.0,
+        co2_low_ppm: 360.0,
+        co2_high_ppm: 445.0,
+        o2_pct: 20.9,
+        humidity: 0.55,
+        methane_ppm: 1.9,
+        takes_in: vec![flow(words::BY_PLANTS, 16.7)],
+        gives_back: vec![flow(words::BY_SOIL, 15.6), flow(words::BY_PEOPLE, 0.78), flow(words::BY_ANIMALS, 0.34)],
+    }
+}
+
 /// The Colony page (2026-12-20, top-menu-and-game-pages.md section 10): where your home is on the
 /// shipped ship assembled at p1 (its address, as the Map's Find gives it), the colony's plant and a
 /// home tied to it, drawing now and with a day's totals, the button to the Map, and the spaces for
@@ -6822,6 +6843,7 @@ fn snapshot_colony() {
         }
         state.world.colony_plant = Some(humanity_systems::ship_power::ShipPowerData::load());
         state.world.power_ship = humanity_systems::electrical::ShipFeedReading { fed: true, drawn_w: 1840.0, returned_w: 0.0, drawn_wh: 21_600.0, returned_wh: 3_250.0 };
+        state.world.ship_air = Some(steady_air());
         crate::gui::pages::colony::draw(ctx, theme, state);
     });
 }

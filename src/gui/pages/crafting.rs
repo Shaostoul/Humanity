@@ -558,8 +558,8 @@ impl GuiRecipe {
         self.category == humanity_systems::recycling::CATEGORY
     }
 
-    /// Everything it makes with its amount, the parts under one added in: 1,356.8 g of iron, 0.0011 g
-    /// of gold.
+    /// Everything it makes with its amount, what it is for first and the parts under one added in:
+    /// 0.16 g of gold, then 37 kg of slag.
     pub fn makes(&self) -> Vec<(String, f64)> {
         let mut all: Vec<(String, f64)> = self.outputs.iter().map(|(id, n)| (id.clone(), f64::from(*n))).collect();
         for (id, part) in &self.parts {
@@ -568,6 +568,7 @@ impl GuiRecipe {
                 None => all.push((id.clone(), *part)),
             }
         }
+        all.sort_by_key(|(id, _)| *id != self.product);
         all
     }
 }

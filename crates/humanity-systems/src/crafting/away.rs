@@ -583,7 +583,7 @@ impl CraftingSystem {
         if recipe.inputs.iter().any(|(id, q)| ledger.available(world, id) + in_vessel(id) < *q) {
             return Start::Blocked;
         }
-        if let (Some(k), Some((out, _))) = (keep, recipe.outputs.first()) {
+        if let (Some(k), Some(out)) = (keep, recipe.product()) {
             if ledger.on_hand(world, out) >= k {
                 return Start::Blocked;
             }
