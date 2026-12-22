@@ -260,7 +260,8 @@ source beside the game's**, so the card can show both. All proposed:
   could hold it back, and the least of them sets its pace: five harvesters bring 100,000 t of metal rock each, ten hours
   there and back; 4,000 heads lay 10 t an hour each; and 57 GW melts 39,583 t an hour, which is the least. So a ring is
   366 days, and it eats one metal asteroid 543 m across (computed). It runs at the real speed whatever a home's
-  machine speed is set to, because everyone aboard sees the same ring. **A home can give it metal** from home storage, which counts
+  machine speed is set to, because the ring is the whole ship's; players on one server's clock see the same ring, but each home counts only
+  its own gifts so far. **A home can give it metal** from home storage, which counts
   toward the ring for good: a hauler share of metallic rock is 9.9 t, about 2 square metres of hull. When a ring is
   whole the next begins. No ring is added to the ship a person walks in yet: that is the ship generator's.
 - **People and ship on the same rules:** the 34,110 homes of the steel ship, each with its refinery

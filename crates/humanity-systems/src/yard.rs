@@ -4,8 +4,8 @@
 //!
 //! IT IS A SUM, NOT A SIMULATION: the least of what the harvesters bring, what the heads lay and what the reactors
 //! can melt sets one pace ([`Yard::pace`]), and how far the ring has come is that pace times the game's clock, plus
-//! what homes gave it. So it costs nothing a tick, the time away counts by itself, and every player on a server sees
-//! the same ring. The amounts are the real ones (a ring is 348 million tonnes, a year's work), so Machine speed,
+//! what this home gave it. So it costs nothing a tick, the time away counts by itself, and players on one server's
+//! clock see the same ring but for the few tonnes of their own gifts, which each home counts for itself. The amounts are the real ones (a ring is 348 million tonnes, a year's work), so Machine speed,
 //! which is a home's own setting, does not touch it.
 //!
 //! A HOME CAN GIVE IT METAL ([`give`]), out of home storage by the freight door: what it gave is saved with the home
