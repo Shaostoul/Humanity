@@ -27,6 +27,14 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-22, "The website's front door is dressed as the app's title screen"
+
+What a person sees on united-humanity.us: the name HumanityOS in orange, smaller, with "End poverty. Unite
+humanity." under it; the same search, Start here button, eight doors and update cards, in the app's sizes.
+front-door.md and web-native-parity.md are updated.
+
+Check: a guide with a picture or a description of the old front page ("the big white HumanityOS").
+
 ### 2026-12-22, "The website's Onboarding page is folded into Tasks"
 
 What a person sees on united-humanity.us: no Onboarding page and no Onboarding link. Tasks shows the same six

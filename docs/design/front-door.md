@@ -13,6 +13,12 @@ chat on the front page** (section 4), **a signed release's card dressed its own 
 section 8. This answers decision 6 of [app-bottom-strip.md](app-bottom-strip.md) (section 7), the
 journal's open LANDING PAGE question.
 
+**Dressed as the app's title screen, 2026-12-22** (web-native-parity.md, rung 4; `src/gui/pages/title.rs`
+`draw_hub`): the name in the title size and the accent, the mission under it in the body size where it stood
+over it in bold capitals, the facts small, Start here 300 wide in the heading size as Enter World is, and
+nothing bold. Its cards, buttons and text boxes are the shared widgets. What it holds and the order below the
+title are unchanged. Held by `scripts/tests/front-door-look-web.test.js`.
+
 ## 0. The operator's words
 
 2026-10-30, after neither a game-first nor a tools-first hero got people to care:

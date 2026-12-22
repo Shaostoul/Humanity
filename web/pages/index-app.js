@@ -132,7 +132,7 @@
       var nav = byId('fd-menu');
       clear(nav);
       list.forEach(function (d) {
-        var a = el('a', 'fd-tile');
+        var a = el('a', 'fd-tile hos-card clickable');
         a.setAttribute('href', d.href);
         env.hint(a, d.hint);
         a.appendChild(icon(d.icon, 26));
@@ -277,9 +277,9 @@
       box.hidden = false;
       var left = el('div', '');
       left.appendChild(el('h3', '', T('front_door.goal_first')));
-      if (goal.emergency) left.appendChild(el('p', 'fd-emergency', T('front_door.goal_emergency')));
+      if (goal.emergency) left.appendChild(el('p', 'hos-alert danger', T('front_door.goal_emergency')));
       left.appendChild(el('p', '', T(goal.answer)));
-      var open = el('a', 'fd-open', T(goal.first.label));
+      var open = el('a', 'fd-open hos-button primary', T(goal.first.label));
       open.setAttribute('href', FD.firstHref(goal.first));
       env.hint(open, 'front_door.goal_open_hint');
       left.appendChild(open);
@@ -293,7 +293,7 @@
       var p = progress();
       var st = FD.progressOf(chain, p);
       var line = el('p', '');
-      line.appendChild(el('span', 'fd-chain-name', chain.title));
+      line.appendChild(el('span', '', chain.title));
       line.appendChild(el('span', 'fd-chain-count', st.next < 0 ? T('quests.state_done') : T('quests.step_count', { n: st.next + 1, total: chain.steps.length })));
       right.appendChild(line);
       var meter = el('span', 'fd-meter');
@@ -325,7 +325,7 @@
       var grid = byId('fd-goals');
       clear(grid);
       list.forEach(function (g) {
-        var b = el('button', 'fd-goal');
+        var b = el('button', 'fd-goal fd-tile hos-card clickable');
         b.setAttribute('type', 'button');
         b.dataset.goal = g.id;
         b.setAttribute('aria-pressed', 'false');

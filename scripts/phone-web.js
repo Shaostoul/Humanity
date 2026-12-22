@@ -255,16 +255,18 @@ async function COVER() {
  *  `answers.current` (set before each page) maps a route to the repo file it answers with. */
 function serve(answers = { current: null }) {
   const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.ico': 'image/x-icon', '.woff2': 'font/woff2', '.ttf': 'font/ttf', '.txt': 'text/plain', '.md': 'text/markdown', '.webp': 'image/webp', '.jpg': 'image/jpeg' };
+  // HOS_WEB_DIR serves another copy of web/, to see a test red on it.
+  const WEB = process.env.HOS_WEB_DIR || path.join(ROOT, 'web');
   const candidates = (p) => {
-    if (p === '/chat' || p === '/chat/') return [path.join(ROOT, 'web', 'chat', 'index.html')];
-    if (p.startsWith('/chat/')) return [path.join(ROOT, 'web', p), path.join(ROOT, 'web', p + '.html')];
-    if (p === '/') return [path.join(ROOT, 'web', 'pages', 'index.html')];
-    if (p.startsWith('/shared/')) return [path.join(ROOT, 'web', p)];
+    if (p === '/chat' || p === '/chat/') return [path.join(WEB, 'chat', 'index.html')];
+    if (p.startsWith('/chat/')) return [path.join(WEB, p), path.join(WEB, p + '.html')];
+    if (p === '/') return [path.join(WEB, 'pages', 'index.html')];
+    if (p.startsWith('/shared/')) return [path.join(WEB, p)];
     if (p.startsWith('/assets/')) return [path.join(ROOT, p)];
     if (p.startsWith('/data/')) return [path.join(ROOT, p)];
-    if (p.startsWith('/pages/')) return [path.join(ROOT, 'web', p)];
+    if (p.startsWith('/pages/')) return [path.join(WEB, p)];
     const base = p.replace(/^\/+/, '');
-    return [path.join(ROOT, 'web', 'pages', base), path.join(ROOT, 'web', 'pages', base + '.html'), path.join(ROOT, 'web', base)];
+    return [path.join(WEB, 'pages', base), path.join(WEB, 'pages', base + '.html'), path.join(WEB, base)];
   };
   const server = http.createServer((req, res) => {
     const p = decodeURIComponent((req.url || '/').split('?')[0].split('#')[0]);

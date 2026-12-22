@@ -10391,3 +10391,10 @@ he noticed the "2+ hour task".
 - **Seen**: Chrome and Edge on a Mac answer "arm" when asked for the processor, and the page looked for "arm64", so the big button was the Intel zip. Safari and Firefox cannot be asked and always say "Intel", so they got it too. An iPad, which calls itself a Macintosh, was offered a Mac program. The steps said to right-click the program and choose Open, which macOS stopped allowing with Sequoia (macOS 15); `docs/design/platforms.md` had said so since the phone work, and the page did not. It also said the download is about 380 MB (it is 640).
 - **Fix**: `deviceOf` in `web/pages/download-app.js`. A Mac that will not say its chip is offered the Apple file with a second button for an Intel chip, an iPad and a Linux computer with an Arm processor get the website, and the Mac steps go through System Settings, Privacy & Security. Sizes come from the release list, never typed.
 - **Held by**: `scripts/tests/download-web.test.js`, "each kind of device gets its own card"; seen red with the old rule put back.
+
+## BUG-635: the welcome step's name box covered its own Join button on a phone, and a card's hint ran its lines together (FIXED 2026-12-22, found 2026-12-22)
+
+- **Found by**: the four-corners lane, in pictures of the front door before and after its new look.
+- **Cause**: two rules of the shared hints in `web/shared/shell.js`. A hint opened on any focus not given by a press, so a box the page itself puts the cursor in opened one at once, over Join the community. And a control with no name of its own was titled by its `textContent`, which runs a card's lines together ("Grow foodOn a balcony or a doorstep").
+- **Fix**: focus opens a hint only once a key has been pressed; the title is the first line on the screen with a word in it.
+- **Held by**: `scripts/tests/hints-web.test.js`, "a box the page itself puts the cursor in"; `scripts/tests/front-door-look-web.test.js`. Both seen red.

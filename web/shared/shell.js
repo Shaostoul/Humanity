@@ -3285,7 +3285,9 @@
       } else if (tag === 'input' || tag === 'textarea') {
         own = el.getAttribute('placeholder') || '';
       } else {
-        own = (el.textContent || '').trim().slice(0, 48);
+        // A card's first line with a word in it: textContent runs its lines together ("Grow foodOn a
+        // balcony"), innerText breaks them where the screen does (2026-12-22).
+        own = ((el.innerText || '').split('\n').filter(function(line) { return /[\p{L}\p{N}]/u.test(line); })[0] || el.textContent || '').trim().slice(0, 48);
       }
       var name = el.getAttribute('data-tip-title') || el.getAttribute('data-native-title') ||
                  el.getAttribute('aria-label') || el.getAttribute('data-tip') || own;
@@ -3378,7 +3380,9 @@
     // A press closes the hint; the focus a press gives (a click or a tap) opens none, the pointer
     // having had its hint while it rested there, until a key is pressed again; and a finger rests
     // nowhere, so the mouse events a phone makes up after a tap open none either.
-    var pressed = false, touched = false;
+    // It starts true: a box the page itself puts the cursor in opens none either, before any key
+    // (2026-12-22: on a phone the welcome step's name box covered its own Join button).
+    var pressed = true, touched = false;
     document.addEventListener('pointerdown', function(e) {
       pressed = true;
       touched = e.pointerType === 'touch' || e.pointerType === 'pen';
