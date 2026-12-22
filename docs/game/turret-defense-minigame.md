@@ -30,7 +30,7 @@ minigame teaches the same buildable-thing literacy as the plumbing and electrica
   loop), wears its barrel/optics, and consumes ammo or capacitor charge. Maintenance is a
   recurring sink for the production economy and a reason to keep the power loop healthy.
 - **Operate** — the actual minigame: man the turret (walk up, press E, enter a turret view),
-  track and engage incoming threats (debris, raiders, hostile drones) before they damage
+  track and engage incoming threats (debris, hostile drones, alien craft; never people, see [alien-invasions.md](../design/alien-invasions.md)) before they damage
   the ring. Skill + upgrades improve traverse speed, range, cooling, auto-track.
 
 ## Hooks into existing systems

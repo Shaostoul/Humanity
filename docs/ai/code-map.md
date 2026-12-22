@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-2150 Rust files (1,019,387 lines) under `src/` and `crates/*/src/`; 229 JavaScript files (137,531 lines) under `web/`.
+2150 Rust files (1,019,385 lines) under `src/` and `crates/*/src/`; 229 JavaScript files (137,531 lines) under `web/`.
 
 ## Folders
 
@@ -1250,7 +1250,7 @@
 - `wallet.rs` (330): Wallet page, SOL balance, address with copy, network selector, a send card that names the website's Wallet page (the desktop cannot send yet, BUG-541), transaction history, token list. Main items: draw.
 - `watch.rs` (257): Watch page (v0.857), the in-app stream viewer. Main items: draw, start_watching, poll_directory.
 - `weather_panel.rs` (626): Live weather panel (v0.1050, F11). Main items: WeatherPreset, test_stop_rect, sea_description, fmt_day_length, draw, PRESETS.
-- `websites.rs` (286): Websites: the websites database as site cards, and the readable web view. Main items: draw.
+- `websites.rs` (284): Websites: the websites database as site cards, and the readable web view. Main items: draw.
 - `where_you_live.rs` (622): "Choose where you live" (ship homes increment 6, lane 1E, 2026-10-12; docs/design/ship-homes-increment-6-plan.md section 3.9): the one widget that says where you live and lets you choose, drawn in... Main items: Choice, Place, starts, a_or_an, row_name, first_sentence, shared_line, engagement_line (+19 more).
 - `world_clock_admin.rs` (384): Server Settings > ADMIN > Shared world clock (2026-10-04). Main items: draw, explainer, real_duration, crop_growth_days.
 - `your_home.rs` (1139): YOUR HOME (companion play rung 1, 2026-11-28; the dashboard, 2026-12-18; docs/design/companion-play.md sections 7 and 11 and "The dashboard"): the whole home in the game on one page, under Play. Main items: Standing, Domain, NeedLine, draw, present, overall, need_lines, need_words (+6 more).

@@ -6844,6 +6844,9 @@ fell for a while, to go back for."). Either way you wake in the respawner with f
 - Design: `docs/design/death-and-your-pack.md`
 
 ### Respawners as places, and General Services (2026-11-21)
+**Since then:** the hand-made ship is gone, and the places below with it (First Street, Cabin Block A, the Medical
+Bay, the upstairs bedroom). The home's respawner stands in its warm greenhouse (`data/machines/home_cell.ron`), and
+General Services is its own place about halfway along the ring (`data/ship/shared_places.ron`).
 Rung 2 of `docs/design/game-setting-and-intro.md` (rung 1 is the Library shelf "The Game's Story": The Fleet,
 Coming Back as Yourself, What Is Made Up in This Game, and the glossary's lifeline, field lifeline, beacon, respawner,
 general services and frontier). Where you wake after a death is a place, in data:

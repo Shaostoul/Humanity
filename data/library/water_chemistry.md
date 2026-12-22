@@ -1279,8 +1279,8 @@ usually the reason the expensive stage works.
 surface area, and molecules that are not very comfortable dissolved in
 water stick to that surface as they pass. `compounds.csv` lists it as
 `activated_charcoal`, described there as "Highly porous carbon; water
-filtration; poison antidote; odor removal", which is a fair summary of
-what the material is for.
+filtration; odor removal", which is a fair summary of what the material
+is for. The line goes on to say never to treat a poisoning with it at home.
 
 **Removes:** CDC's Yellow Book says granular activated carbon adsorbs
 "organic and inorganic chemicals", naming "chlorine compounds, iodine
