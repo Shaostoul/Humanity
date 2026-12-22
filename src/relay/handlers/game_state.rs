@@ -2033,7 +2033,7 @@ mod tests {
             world.assign_home(&db, key, &JoinHome::from_join(&raw))
         };
         let near = |a: [f32; 3], b: glam::Vec3| (glam::Vec3::from(a) - b).length() < 1e-3;
-        let gs = world.ship_plots.wake_eye("general-services-1", None).expect("General Services' pod");
+        let gs = world.ship_plots.wake_eye("town-centre", None).expect("General Services' pod");
 
         let ann = respawn("a11ce0", Some("homestead"), serde_json::json!({ "place": "home", "at": [10.0, 3.0, 20.0] }));
         let plot = ann.plot.clone().expect("Ann holds a homestead");
@@ -2044,7 +2044,7 @@ mod tests {
         assert!(near(gone.spawn, plot.arrival(None)), "a pod outside her plot is not hers, so she arrives as usual: {:?}", gone.spawn);
         let not_hers = respawn("a11ce0", None, serde_json::json!({ "place": bo_street }));
         assert!(near(not_hers.spawn, plot.arrival(None)), "the residents' pod of Bo's street is not Ann's: {:?}", not_hers.spawn);
-        let ann_gs = respawn("a11ce0", None, serde_json::json!({ "place": "general-services-1" }));
+        let ann_gs = respawn("a11ce0", None, serde_json::json!({ "place": "town-centre" }));
         assert!(near(ann_gs.spawn, gs), "anyone may wake in General Services: {:?}", ann_gs.spawn);
 
         let bo = respawn("b0b0b0", None, serde_json::json!({ "place": bo_street }));
@@ -2074,7 +2074,7 @@ mod tests {
     fn a_joins_wake_is_read_strictly() {
         let w = |v: serde_json::Value| JoinHome::from_join(&serde_json::json!({ "wake": v })).wake;
         assert_eq!(w(serde_json::json!({ "place": "home", "at": [1, 2.5, 3] })), Some(JoinWake { place: "home".into(), at: Some((1.0, 2.5, 3.0)) }));
-        assert_eq!(w(serde_json::json!({ "place": "general-services-1" })), Some(JoinWake { place: "general-services-1".into(), at: None }));
+        assert_eq!(w(serde_json::json!({ "place": "town-centre" })), Some(JoinWake { place: "town-centre".into(), at: None }));
         for bad in [serde_json::json!({ "place": "Home" }), serde_json::json!({ "place": "" }), serde_json::json!({ "place": "home", "at": [1, 2] }), serde_json::json!({ "at": [1, 2, 3] }), serde_json::json!("home")] {
             assert_eq!(w(bad.clone()), None, "{bad}");
         }

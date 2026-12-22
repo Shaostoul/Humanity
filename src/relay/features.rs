@@ -2523,9 +2523,10 @@ mod tests {
         rooms.sort();
         assert_eq!(rooms, want, "the welcome's rooms are not the ship's: {rooms:?}");
         let ship_plots = humanity_ship::ship_structure::ShipPlots::load(std::path::Path::new("data")).unwrap();
-        // The shared places of game-setting-and-intro.md (General Services since 2026-11-21, the
-        // South Commons since ship homes increment 6), Main Street, and every plot's street.
-        for must in ["commons", "mess-hall", "recreation", "general-services-1", "gs-barracks", "gs-medbay", "commons-2", "mess-hall-2", humanity_ship::ring_plots::SPINE_ID] {
+        // The shared places (the town centre with General Services' rooms, the town hall's and its
+        // square since 2026-12-22, home-grid.md section 11; the South Commons since ship homes
+        // increment 6), Main Street, and every plot's street.
+        for must in ["commons", "mess-hall", "recreation", "town-centre", "gs-hall", "gs-barracks", "gs-medbay", "council-chamber", "town-square", "commons-2", "mess-hall-2", humanity_ship::ring_plots::SPINE_ID] {
             assert!(rooms.iter().any(|r| r == must), "{must} is one of the ship's rooms: {rooms:?}");
         }
         for (plot, street) in &ship_plots.door_zones {
@@ -5547,17 +5548,21 @@ mod tests {
     }
 
     /// GIVING BACK A PLOT TAKES DOWN WHAT STOOD ON IT (decision 2 of the increment 5 plan), and an
-    /// erased account's pieces come down wherever they stand. Ann holds p1, Bo p2, Cy p3; Ann and
-    /// Cy each give Bo a permit. On p1 stand Ann's foundation and Bo's wall; on p2 Bo's
-    /// foundation; on p3 Bo's wall and Cy's foundation. Ann steps out and an admin gives p1 back:
-    /// the notice says the 2 pieces came down, p1 keeps no row, and Cy, with p1 in view, is sent
+    /// erased account's pieces come down wherever they stand. Ann holds p2, Bo p3, Cy p1; Ann and
+    /// Cy each give Bo a permit. On p2 stand Ann's foundation and Bo's wall; on p3 Bo's
+    /// foundation; on p1 Bo's wall and Cy's foundation. Ann steps out and an admin gives p2 back:
+    /// the notice says the 2 pieces came down, p2 keeps no row, and Cy, with p2 in view, is sent
     /// its empty list. Bo erases his account: his plot's foundation comes down with the plot, his
     /// wall on Cy's plot comes down with the account, the receipt counts the 2, no row of his is
-    /// left, Cy's foundation stays, and Cy is sent the new lists of p2 and p3.
+    /// left, Cy's foundation stays, and Cy is sent the new lists of p3 and p1.
     ///
     /// Seen red 2026-10-05 with a released plot's pieces left standing (no `take_down_plot` in
     /// the admin's release by plot id): "the release takes p1's pieces down / left: [1, 3] /
     /// right: []".
+    ///
+    /// Restated 2026-12-22 (Ann had p1, Bo p2 and Cy p3 until then): with the mall on a pair of its own,
+    /// p2 and p3 stand on either side of the town centre, 262 m apart, so a player on p3 is sent nothing
+    /// about p2.
     #[tokio::test]
     async fn giving_back_a_plot_takes_down_what_stood_on_it() {
         let path = plots_db("sb_give_back");
@@ -5565,20 +5570,21 @@ mod tests {
         let clock = limit_clock(&state);
         let (mut admin, admin_key) = bind_socket_from(&state, port, [69u8; 32], Some("GiveBackAdmin"), 1, Some("10.55.0.69")).await;
         state.db.set_role(&admin_key, "admin").expect("make admin");
+        // Cy first, onto p1, which stands between the other two with both in view.
+        let (mut cy, cy_key, _) = joiner(&state, port, 72, "GiveBackCy").await;
         let (mut ann, ann_key, _) = joiner(&state, port, 70, "GiveBackAnn").await;
         let (mut bo, bo_key, _) = joiner(&state, port, 71, "GiveBackBo").await;
-        let (mut cy, cy_key, _) = joiner(&state, port, 72, "GiveBackCy").await;
         let here = crate::relay::audience::test_pass_audience(&state);
         let bo_did = crate::relay::storage::plot_owner_id(&bo_key);
         let now = unix_now();
-        let from_ann = mint_permit(70, &ann_key, &here, "p1", &bo_did, now + 86_400, now);
-        let from_cy = mint_permit(72, &cy_key, &here, "p3", &bo_did, now + 86_400, now);
+        let from_ann = mint_permit(70, &ann_key, &here, "p2", &bo_did, now + 86_400, now);
+        let from_cy = mint_permit(72, &cy_key, &here, "p1", &bo_did, now + 86_400, now);
 
-        send_json(&mut ann, build_msg(1, "plot:p1", "wood_foundation", [6.0, 0.0, 20.0], 0)).await;
+        send_json(&mut ann, build_msg(1, "plot:p2", "wood_foundation", [6.0, 0.0, 20.0], 0)).await;
         assert_eq!(answer(&mut ann, 1).await["type"], "game_built");
-        send_json(&mut cy, build_msg(2, "plot:p3", "wood_foundation", [6.0, 0.0, 20.0], 0)).await;
+        send_json(&mut cy, build_msg(2, "plot:p1", "wood_foundation", [6.0, 0.0, 20.0], 0)).await;
         let cys = answer(&mut cy, 2).await["piece"]["piece_id"].as_u64().unwrap();
-        for (k, (frame, permit)) in [("plot:p1", Some(&from_ann)), ("plot:p2", None), ("plot:p3", Some(&from_cy))].into_iter().enumerate() {
+        for (k, (frame, permit)) in [("plot:p2", Some(&from_ann)), ("plot:p3", None), ("plot:p1", Some(&from_cy))].into_iter().enumerate() {
             later(&clock);
             let req = 10 + k as u32;
             let at = if permit.is_some() { [14.0, 0.2, 18.0] } else { [6.0, 0.0, 20.0] };
@@ -5587,20 +5593,20 @@ mod tests {
             send_json(&mut bo, match permit { Some(p) => with_permit(msg, p), None => msg }).await;
             assert_eq!(answer(&mut bo, req).await["type"], "game_built", "Bo's piece on {frame}");
         }
-        assert_eq!(rows_in(&state, "plot:p1").len(), 2);
+        assert_eq!(rows_in(&state, "plot:p2").len(), 2);
         let _ = shared_build_messages_for(&mut cy, 300).await;
 
-        // Ann steps out; the admin gives p1 back.
+        // Ann steps out; the admin gives p2 back.
         send_json(&mut ann, serde_json::json!({ "type": "game_leave" })).await;
         assert!(wait_until(|| async { state.game_world.read().await.find_player_entity(&ann_key).is_none() }).await, "Ann stepped out");
-        send_json(&mut admin, serde_json::json!({ "type": "game_release_plot", "target": "p1" })).await;
+        send_json(&mut admin, serde_json::json!({ "type": "game_release_plot", "target": "p2" })).await;
         let notice = next_game_of(&mut admin, &["game_admin_notice", "game_admin_error"]).await.expect("the admin is answered");
-        let left = rows_in(&state, "plot:p1");
-        assert!(left.is_empty(), "the release takes p1's pieces down / left: {left:?} / right: []");
+        let left = rows_in(&state, "plot:p2");
+        assert!(left.is_empty(), "the release takes p2's pieces down / left: {left:?} / right: []");
         let said = notice["message"].as_str().unwrap_or("");
-        assert!(said.contains("Released plot p1") && said.contains("The 2 pieces built on it came down with it."), "{notice}");
-        let (_, p1, _) = whole_list(&mut cy, "plot:p1").await;
-        assert!(p1.is_empty(), "Cy, with p1 in view, is sent its empty list: {p1:?}");
+        assert!(said.contains("Released plot p2") && said.contains("The 2 pieces built on it came down with it."), "{notice}");
+        let (_, p2, _) = whole_list(&mut cy, "plot:p2").await;
+        assert!(p2.is_empty(), "Cy, with p2 in view, is sent its empty list: {p2:?}");
 
         // Bo erases his account.
         erase_and_wait(&state, &mut bo, &bo_key, "GiveBackBo").await;
@@ -5612,13 +5618,13 @@ mod tests {
         let ship = state.game_world.read().await.ship_plots.ship_id.clone();
         let rows = state.db.load_world_pieces(&ship).unwrap();
         assert!(rows.iter().all(|p| p.owner_did != bo_did), "no row of Bo's is left: {rows:?}");
-        assert_eq!(rows_in(&state, "plot:p3"), vec![cys], "Cy's foundation stays");
-        assert!(rows_in(&state, "plot:p2").is_empty(), "Bo's plot is empty");
-        let (_, p2, _) = whole_list(&mut cy, "plot:p2").await;
-        assert!(p2.is_empty(), "Cy is sent p2's empty list: {p2:?}");
+        assert_eq!(rows_in(&state, "plot:p1"), vec![cys], "Cy's foundation stays");
+        assert!(rows_in(&state, "plot:p3").is_empty(), "Bo's plot is empty");
         let (_, p3, _) = whole_list(&mut cy, "plot:p3").await;
-        assert_eq!(ids_of(&p3), vec![cys], "Cy is sent p3's list without Bo's wall");
-        let still = state.game_world.read().await.pieces.pieces_in("plot:p3").iter().map(|p| p.piece_id).collect::<Vec<_>>();
+        assert!(p3.is_empty(), "Cy is sent p3's empty list: {p3:?}");
+        let (_, p1, _) = whole_list(&mut cy, "plot:p1").await;
+        assert_eq!(ids_of(&p1), vec![cys], "Cy is sent p1's list without Bo's wall");
+        let still = state.game_world.read().await.pieces.pieces_in("plot:p1").iter().map(|p| p.piece_id).collect::<Vec<_>>();
         assert_eq!(still, vec![cys], "and the relay's own copy agrees");
 
         for mut s in [admin, ann, bo, cy] {

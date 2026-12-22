@@ -46,7 +46,7 @@ const SHIPPED_HOUSEHOLD: &str = "home_cell.ron";
 fn two_storey_with_general_services() -> ShipStructure {
     let mut ship = humanity_ship::test_homes::two_storey_ship();
     let shipped = ShipStructure::load_ship_file(&data()).expect("the world ship's places");
-    let mut gs = shipped.zones.iter().find(|z| z.id == "general-services-1").expect("General Services stands on the world ship").clone();
+    let mut gs = shipped.zones.iter().find(|z| z.id == "town-centre").expect("General Services stands on the world ship").clone();
     gs.origin = (182.0, 0.0, 93.0);
     ship.zones.push(gs);
     ship
@@ -105,7 +105,7 @@ fn a_respawn_lands_on_the_chosen_pods_floor_on_every_storey() {
         }
         let places = places_on(&ship, &found);
         assert!(places.iter().any(|w| w.is_home()), "{what}: a home place");
-        assert!(places.iter().any(|w| w.place == "general-services-1"), "{what}: General Services");
+        assert!(places.iter().any(|w| w.place == "town-centre"), "{what}: General Services");
         let aboard = Aboard::of(ship.clone());
         let footing = aboard.footing();
         for w in &places {
@@ -152,7 +152,7 @@ fn every_place_the_death_screen_offers_is_a_pod_the_world_draws() {
         let listed = respawners::usual_first(&places_for(&ship, Some(&home)), None);
         let list = entries(&listed);
         assert!(list.iter().any(|e| e.place == respawners::HOME && e.usual), "{what}: the home's own pod, first: {list:?}");
-        assert!(list.iter().any(|e| e.place == "general-services-1"), "{what}: General Services: {list:?}");
+        assert!(list.iter().any(|e| e.place == "town-centre"), "{what}: General Services: {list:?}");
         let placed = home.placements(&std::collections::HashMap::new(), Some(&zones));
         for w in &listed {
             let id = &w.respawner.machine_id;
@@ -186,13 +186,13 @@ fn a_guest_wakes_in_general_services() {
     let all = respawners::respawners_in(&away, &machines(SHIPPED_HOUSEHOLD));
     let places = places_on(&away, &all);
     let ids: Vec<&str> = places.iter().map(|w| w.place.as_str()).collect();
-    assert_eq!(ids, vec!["general-services-1"], "a guest's places");
+    assert_eq!(ids, vec!["town-centre"], "a guest's places");
     let w = respawners::choose(&places, Some("home"), Some("home")).expect("somewhere to wake");
-    let gs = away.zones.iter().find(|z| z.id == "general-services-1").unwrap();
+    let gs = away.zones.iter().find(|z| z.id == "town-centre").unwrap();
     let (x, z) = (w.respawner.floor.x - gs.origin.0, w.respawner.floor.z - gs.origin.2);
     assert!(x > 0.0 && x < gs.body.width && z > 0.0 && z < gs.body.depth, "inside General Services: {:?}", w.respawner.floor);
     // The relay is told the place by its zone, and stands the guest there itself.
-    assert_eq!(join_field(Some(&away), w), Some(serde_json::json!({ "place": "general-services-1" })));
+    assert_eq!(join_field(Some(&away), w), Some(serde_json::json!({ "place": "town-centre" })));
 }
 
 /// The home's pod goes to the relay in plot-local metres, its floor included, so a pod upstairs
@@ -224,7 +224,7 @@ fn a_bunk_is_a_bed() {
     let sleepers: Vec<String> = rows
         .all_instances()
         .into_iter()
-        .filter(|i| i.zone == "general-services-1")
+        .filter(|i| i.zone == "town-centre")
         .filter(|i| rows.catalog.get(&i.machine).and_then(crate::engine::built_uses::machine_use) == Some(humanity_systems::construction::uses::StructureUse::Sleep))
         .map(|i| i.id)
         .collect();
@@ -251,9 +251,9 @@ fn a_bunk_is_a_bed() {
 #[test]
 fn the_usual_place_is_kept_in_the_save() {
     let mut data = DataStore::new();
-    assert_eq!(usual_for_save(&data, || Some("general-services-1".into())), Some("general-services-1".into()), "the file's, before any");
+    assert_eq!(usual_for_save(&data, || Some("town-centre".into())), Some("town-centre".into()), "the file's, before any");
     put_usual(&mut data, None);
-    assert_eq!(usual_for_save(&data, || Some("general-services-1".into())), None, "home, as the game holds it");
-    set_usual(&data, Some("general-services-1".into()));
-    assert_eq!(usual(&data), Some(Some("general-services-1".into())));
+    assert_eq!(usual_for_save(&data, || Some("town-centre".into())), None, "home, as the game holds it");
+    set_usual(&data, Some("town-centre".into()));
+    assert_eq!(usual(&data), Some(Some("town-centre".into())));
 }

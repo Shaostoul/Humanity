@@ -30,7 +30,7 @@ owns it (made 2026-12-20).
 - **One roof overhead, 2026-12-19:** the plot stands open under the ring's band roof (BUG-566);
   each greenhouse keeps a glass lid of its own at 5 m.
 - **Gardens and parks, 2026-12-20 and 21** (section 15's rung 9): every plot nobody gardens is
-  drawn planted, on grass and soil. Each homestead is dealt one of three gardens (section 13.1), and
+  drawn planted, on grass and soil. Each homestead is dealt one of five gardens (section 13.1), and
   a park or commons cell across Main Street from the drawn homes stands as a plot of its own kind:
   on the steel ship, four parks.
 - **The car at the kerb, 2026-12-20** (section 12.10): a new home's car parks on its street.
@@ -506,8 +506,8 @@ altogether.
 underside, a ramp, a ventilation shaft. So the grid stays one grid and a neighbourhood's centre is a
 cell or a block of cells. Which cells hold what is data (`gen_rules.ron`'s `shared_cells`,
 `data/ship/shared_places.ron`), the way the master plan's bands are (infinite-of-x). The larger
-places (the commons halls and General Services today, the town centre in section 11) take a whole
-row pair, up to four cells round (`ring_plots.rs`).
+places (the commons halls and the town centre of section 11) take a whole row pair, up to four cells
+round (`ring_plots.rs`).
 
 **The ramp, honestly.** The operator wrote "elevator/ramp". A ramp of his own for each home cannot
 fit. The US accessibility standard allows a ramp no steeper than 1 in 12 and no more than 760 mm
@@ -617,11 +617,17 @@ new kind of place. The Commons and the South Commons stay as two of them, the la
   Round the ring no place is better than another, so the centre takes the one the ring already
   treats as its front.
 - **Two blocks facing each other across the middle street**, each one row pair deep (68 m along the
-  axis) and four cells round (220 m) from Main Street: the town hall's block on pair 0 (where
-  General Services stands today) and the mall's block on pair +1. Each is the largest place a
-  shared place may be (`ring_plots.rs`: a pair's two rows, at most four cells round, one place a
-  pair), so the centre needs only two places' data and no new kind of place. Together with the
-  street between them it is 142 x 220 m, 31,240 m2 (derived).
+  axis) and four cells round (220 m) from Main Street: the town hall's block on pair 0 and the
+  mall's block on pair +1. Together with the street between them it is 142 x 220 m, 31,240 m2
+  (derived).
+- **Built one cell round at a time** (corrected 2026-12-22; this page first called each block one
+  place four cells round). A shared place has one flat floor, and the ring's curves up under it. A
+  cell's floor stands at the path's height at its far edge, so the four cells round stand 0.76,
+  2.84, 6.24 and 10.97 m over the ring's lowest point (the generator's own rule, from the 2,286 m
+  radius): 2.08 m from the first to the second. So each cell round is a place of its own at its
+  own level, joined to the next by steps and a ramp, and column 0, the cell on Main Street, comes
+  first. A pair holds one place today (`ring_plots.rs`); the ship generator's lane takes on several
+  to a pair, each at its own column and height, with the stretch of street between them.
 - **General Services folds in**: its public respawner and barracks stand in the town hall's block,
   and its medbay grows into the clinic.
 - **Under it**, in the middle hangar band given to the round tram line (section 12.6), the central
@@ -1043,6 +1049,11 @@ again; nothing is saved from it.
 three gardens dealt 2 : 1 : 1, the kitchen garden, the market garden (fourteen long beds of one crop
 each) and the orchard (five rows of the minimum home's trees with grass between), so the twelve
 homesteads show six, three and three.
+**Two more on 2026-12-22**: the lawn and beds (a mown lawn, looks.ron's `mown_lawn`, 24 m by 21 m between two borders two beds
+deep, the trees along the far fence and two on the grass) and the wild garden (a copse of palms and
+bananas with coffee under it, a bramble, loose fruit trees round two glades, two short rows of
+kitchen beds). The deal is 2 : 2 : 1 : 1 : 1, the market garden as often as the kitchen garden, so
+the homes keep the 144 m2 of beds each that the ring's air balance counts on.
 
 | Choice | Options (first set; each is data) | What changes |
 |---|---|---|
@@ -1110,8 +1121,8 @@ Checked against the code 2026-12-21.
    request to the generator). Checked by walking a flipped plot of each kind.
 3. Gardens: the garden plans as data, the near plots planted from them. **Built 2026-12-21**: each
    plot draws the garden it was dealt (`plot_gardens::plot_plans`), one bake a garden whatever the
-   plot count; the meadow and pond, the lawn and beds, and the wild garden are plans still to write
-   (a pond waits for water a garden can hold).
+   plot count. **The lawn and beds and the wild garden: written 2026-12-22.** The meadow and pond is still to
+   write (a pond waits for water a garden can hold).
 4. Cladding, roof and trees: materials and pieces per pick.
 5. The person's own picks on the Homes page (native first, then the web mirror).
 6. More designs (13.3), one at a time, each walked and its air and water balanced like the first.
@@ -1124,8 +1135,10 @@ Each in its own lane's files, sent through the orchestrator (2026-12-20):
 - **The ship generator** (`gen_rules.ron`, `ring_plots.rs`, `ship_gen`, ship-generator.md):
   - the words: "level 0", "the deck below" and "hangar deck" in its comments and doc become
     topside, the underside and the hangar hall;
-  - the town centre (section 11.2): General Services' row in `shared_places.ron` becomes the town
-    hall's block and a market hall's block joins it on pair +1, both four cells round at column 0;
+  - the town centre (section 11.2): General Services' row in `shared_places.ron` became the town
+    centre's first cell on 2026-12-22 (rung 6; one place on pair 0, so the generator changed
+    nothing). The mall's first cell took pair +1 the same day (p1 stayed, the other homes moved out by
+    the generator's own rule). Still asked: a second cell round on a pair that has one;
   - tram stops (section 12.6): a stair cell over each of the 210 stops (in the works strips beside
     every third cross path, at pairs 0 and +1 and every fourth pair outward) instead of evenly spread
     (built 2026-12-22, `RingGrid::stop_cells`: the last plot before the path, on the pair's fore
@@ -1183,6 +1196,28 @@ working before many"):
    park), then the whole ring, unclaimed cells lived in by NPC households.
 6. **The town centre** (section 11): its two blocks' plans as data, the square, the town hall and
    the market hall furnished and walked; their rows in `shared_places.ron` by the generator.
+   **The first cell: built 2026-12-22** (`town-centre` in `data/ship/shared_places.ron`, 68 x 55 m
+   on pair 0, on Main Street). Its fore half is the town hall, one storey of rooms under a roof: the
+   foyer with the public counter, the council chamber (130 m2, 60 public seats and the council's
+   table), a meeting room (56 m2), a quiet room, the offices, a reading room (192 m2) with its own
+   door on Main Street, and General Services as its fore end, its hall, barracks and medbay where
+   they stood before, so the public respawner has not moved. Its aft half is the square, 34 x 55 m,
+   open its whole length on Main Street and on the next street, with nine lamps and six fruit trees,
+   each in a planter whose wall is a seat. Its rooms, like the mall's, are lit by large panels about
+   6 m apart (`hall_panel`), on the ship's power. The furniture is rows of `data/machines/ship.ron`; the
+   trees are a garden plan like a plot's (`data/homes/gardens/town_square.ron`, whose `place` names
+   the town centre), drawn near, far and as pictures by the same path, its soil raised to the
+   planters' rims (a ground area's `height`).
+   **The mall's first cell: built 2026-12-22** (`mall` in the same file, 68 x 55 m on pair +1, across
+   the middle street from the square; the homes that stood there moved out by the generator's rule).
+   A walk 8 m wide runs round the ring between two blocks, open at both ends, with five lemon trees
+   down its middle in planters whose walls are seats. On the square's side: a cafe on the corner of
+   Main Street, three shops 6 x 18 m, and the food hall (1,110 m2, 120 seats of section 11.3's 500,
+   open to the band roof). On the other: three shops, the provisions market (888 m2) and the service
+   yard behind them. One storey for now; the shops' second is section 11.3's.
+   Still to do: the clinic, the sports hall, the hall for 1,000, the hearing room and the full
+   library, in the cells farther round; the central station under the square; the mall's second
+   storey and its next cells.
 7. **The ways** (section 12), each built and walked before the next: a stair cell with its public
    stair and two lifts; a ramp cell's helix; one along line with one tram and its stops; the round
    line; the hub crossing to the other ring; one hall road and one lane along the axis, driven,

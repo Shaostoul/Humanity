@@ -18605,10 +18605,6 @@
     }
   },
   "ship_rooms": {
-    "general_services_1": {
-      "gs_barracks": "营房",
-      "gs_medbay": "医疗舱"
-    },
     "home_pod": {
       "pod_lift": "升降梯",
       "pod_services": "水和空气",
@@ -18616,6 +18612,11 @@
       "pod_trunk": "主干管线",
       "pod_water": "备用水",
       "pod_works": "工坊"
+    },
+    "town_centre": {
+      "gs_barracks": "营房",
+      "gs_hall": "综合服务厅",
+      "gs_medbay": "医疗舱"
     }
   },
   "home_systems": {
@@ -18657,7 +18658,6 @@
   "ship_zones": {
     "commons": "公共广场",
     "commons_2": "南公共广场",
-    "general_services_1": "综合服务厅",
     "home": "你的家",
     "home_pod": "家用舱",
     "spine": "主街",
@@ -43198,10 +43198,6 @@
       }
     },
     "ship_rooms": {
-      "general_services_1": {
-        "gs_barracks": "962d3d",
-        "gs_medbay": "5f4d9b"
-      },
       "home_pod": {
         "pod_lift": "f539ea",
         "pod_services": "0b522d",
@@ -43209,6 +43205,11 @@
         "pod_trunk": "480c16",
         "pod_water": "3adb90",
         "pod_works": "2bccce"
+      },
+      "town_centre": {
+        "gs_barracks": "962d3d",
+        "gs_hall": "805054",
+        "gs_medbay": "5f4d9b"
       }
     },
     "home_systems": {
@@ -43250,7 +43251,6 @@
     "ship_zones": {
       "commons": "bb9656",
       "commons_2": "915b5a",
-      "general_services_1": "805054",
       "home": "1b2ec6",
       "home_pod": "ff4259",
       "spine": "61dcc2",
