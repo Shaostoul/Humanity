@@ -227,8 +227,11 @@ jobs:
   # Measured on its first runs (ubuntu-latest: 4 cores, 16 GB, 85 GB of disk free): the build peaked
   # at 11.8 GB of memory (the Windows PC's 16.7 GB was MSVC's), cold 8 min 14 s; the tests ran in
   # about 13 min (the engine's 7.8 min); the disk grew by 5 GB. Every push, not nightly: a red test
-  # is found on its own commit. A newer push to the same branch cancels this job's older run, whose
-  # commit the newer one contains. No GPU here: the tests that open one ask
+  # is found on its own commit. On a side branch or a pull request a newer push cancels this job's
+  # older run, whose commit the newer one contains. On main a run that has started finishes, and the
+  # newest push waits its turn (one waits at a time; a newer one takes its place): on 2026-12-22 pushes
+  # came faster than the 20 minutes this job needs, and eight in a row were cancelled, so nothing on main
+  # had been tested whole for two hours. No GPU here: the tests that open one ask
   # crates/humanity-core/src/test_gpu.rs first and stand down (gpu_test_gate_lint holds that).
   # No CJK font is installed, on purpose: the app ships its own (data/fonts/noto-cjk/, since
   # 2026-12-13), so the tests that draw Chinese, Japanese and Korean pass here only if the bundled
@@ -239,7 +242,7 @@ jobs:
     timeout-minutes: 60
     concurrency:
       group: native-tests-${{ github.ref }}
-      cancel-in-progress: true
+      cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
     steps:
       - uses: actions/checkout@v4
 
