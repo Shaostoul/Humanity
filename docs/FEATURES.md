@@ -3790,10 +3790,12 @@ orbits, v0.647.0).
 - **Guide me (Maps increment 4, rung 3, 2026-12-22).** A button on the Directions card that takes you
   into the world and leads you there. A ring on the HUD stands on the way's next turn, with the
   place's name, the metres left and what comes next ("Next: Lift down to Your home pod, 18 s"), and
-  the way lies on the floor as a thin line. It is worked out again at every step, so wandering off
+  the way lies on the floor as a strip as wide as a hand. A machine's card that would lie under the
+  guide's words is left out while it would. It is worked out again at every step, so wandering off
   finds a new way, and it ends with a notice when you are there. A crew member's "Show me the way"
   is the same guide; the newest replaces the last, and "Stop showing the way" ends either. Code:
-  `src/engine/guide.rs`, `Guide` in `src/gui/state_types/maps.rs`, `crates/humanity-ship/src/route.rs`
+  `src/engine/guide.rs`, `src/gui/pages/hud_markers.rs` (every ring on the HUD), `Guide` in
+  `src/gui/state_types/maps.rs`, `crates/humanity-ship/src/route.rs`
   (`next_turn`, `next_leg`, `go_on`); words `maps.find.guide*`, `talk.guide_*`. Proven on every push by
   the headless walk's guided legs. The website has no world to be guided in, so it has none.
 
