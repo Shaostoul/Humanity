@@ -96,6 +96,7 @@
       status: 'idle',
       key: '',
       role: '',
+      name: null, // who this person is here, as the server says (`my_name`): null before, or for no name
       uploadToken: '',
       uploadLimitBytes: 0,
       settings: null,
@@ -105,6 +106,7 @@
     };
     let ws = null;
     let identity = null;
+    let offered = ''; // a name to offer at the sign-in in place of the saved one (`retry`)
     let retryMs = RETRY_FIRST_MS;
     let retryTimer = null;
     const later = o.setTimeout || ((fn, ms) => setTimeout(fn, ms));
@@ -208,6 +210,8 @@
       } else if (m.type === 'server_settings_state' && m.settings && typeof m.settings === 'object') {
         state.settings = m.settings;
         changed();
+      } else if (m.type === 'my_name') {
+        state.name = m.name || null;
       } else if (m.type === 'role_list' && Array.isArray(m.roles)) {
         // Every role's rights and limits (Server Settings > Roles): what the person's own role
         // allows, such as whether it may upload (roleDef below).
@@ -243,8 +247,8 @@
         // A placeholder name is never sent: the relay registers any real-looking
         // name to the key. The name is the one Chat saved in this browser; with
         // none, the relay signs the socket in under the name already registered.
-        let name = null;
-        try { name = ((o.storage && o.storage.getItem('humanity_name')) || '').trim() || null; } catch (e) { name = null; }
+        let name = offered || null;
+        try { name = name || ((o.storage && o.storage.getItem('humanity_name')) || '').trim() || null; } catch (e) { /* no storage */ }
         sock.send(JSON.stringify({ type: 'identify', public_key: identity.dilithiumPublicHex, display_name: name }));
       });
       sock.addEventListener('message', (e) => {
@@ -268,8 +272,12 @@
       return true;
     }
 
-    /** Try again pressed: an earlier refusal gets one more try. */
-    function retry() {
+    /**
+     * Try again pressed: an earlier refusal gets one more try. With `name`, that name is offered from
+     * now on: the saved one may be what was refused.
+     */
+    function retry(name) {
+      if (name) offered = name;
       state.refusal = '';
       retryMs = RETRY_FIRST_MS;
       cancel(retryTimer);

@@ -473,14 +473,13 @@ month" can be checked by anyone who walks into the kitchen.
 
 ## How HumanityOS and the game model it
 
-(Checked against the code on 2026-12-17: trades with other players are on the Market page since
-27 November 2026, `src/gui/pages/market_trades.rs`.)
+(Checked against the code on 2026-12-21: trades with other players are on Play's Market since
+20 December 2026, `src/gui/pages/game_market.rs` and `market_trades.rs`.)
 
 **In the game, trades with other players are a small, strict
-agreement.** When you are connected to a server, the Market page lets
-you send another player a trade request (Trade with someone, or Make an
-offer on their listing), with an optional short
-message. Once they accept, each of you lists items from your own
+agreement.** When you are connected to a server, Play's Market (the
+Market page under Play) lets you send another player a trade request,
+with Trade with someone, and an optional short message. Once they accept, each of you lists items from your own
 backpack. Any change to either side's offer clears both confirmations,
 so nobody can agree to one offer and receive another; you can confirm
 only while you are carrying what you offered; and the trade completes
@@ -644,7 +643,7 @@ and documents were read on 4 October 2026.
 
 ### Inside this project
 
-- The Market's trades (the Trade page until 2026-11-27): `src/gui/pages/market_trades.rs` (the optional message on a
+- The trades on Play's Market: `src/gui/pages/market_trades.rs` (the optional message on a
   trade request; offers listed from your own backpack; confirming only
   while carrying what you offered) and `src/relay/storage/trading.rs`
   (any change to an offer resets both confirmations; a trade completes

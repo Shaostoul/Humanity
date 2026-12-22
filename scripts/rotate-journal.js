@@ -20,7 +20,15 @@
 const fs = require('fs');
 const path = require('path');
 
-const KEEP = Math.max(1, parseInt(process.argv[2], 10) || 30);
+// Anything but one whole number is refused, `--help` included: until 2026-12-21 it was read as "keep
+// 30", so asking the script what it does ran it (held by scripts/tests/rotate-journal.test.js).
+const args = process.argv.slice(2);
+if (args.length > 1 || (args.length === 1 && !/^[1-9]\d*$/.test(args[0]))) {
+  const help = args.length === 1 && /^(-h|--help)$/.test(args[0]);
+  console.log('usage: node scripts/rotate-journal.js [keep]\nMoves all but the newest `keep` decisions (30 when not given) from the journal into docs/history/. Nothing was moved.');
+  process.exit(help ? 0 : 2);
+}
+const KEEP = args.length ? Number(args[0]) : 30;
 const ROOT = path.join(__dirname, '..');
 const JOURNAL = path.join(ROOT, 'data', 'coordination', 'orchestrator_state.json');
 const HIST = path.join(ROOT, 'docs', 'history');

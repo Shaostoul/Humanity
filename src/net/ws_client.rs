@@ -706,13 +706,16 @@ fn run_connection(
 /// `RelayMessage::Identify`). Full-PQ: `public_key` IS the Dilithium3 hex; `key_card` is this
 /// identity's key card (`key_card_json`, the JSON its own app signed, core/key_card.rs), which
 /// the relay keeps and serves once the sign-in is proven; left out when empty or not JSON.
-/// `sign_up_again` is present only when true: the person's Connect after an erase (BUG-135).
+/// `sign_up_again` is present only when true: the person's Connect after an erase (BUG-135). With no
+/// `name` none is offered, and the server signs the person in without one.
 pub fn identify_frame(pubkey: &str, name: &str, key_card_json: &str, sign_up_again: bool) -> serde_json::Value {
     let mut identify = serde_json::json!({
         "type": "identify",
         "public_key": pubkey,
-        "display_name": name,
     });
+    if !name.is_empty() {
+        identify["display_name"] = serde_json::json!(name);
+    }
     if let Ok(card) = serde_json::from_str::<serde_json::Value>(key_card_json) {
         identify["key_card"] = card;
     }

@@ -88,6 +88,9 @@ function serialize(en) {
 function merge(base, frag, replace, prefix = '', out = { added: [], same: [], conflicts: [] }) {
   for (const [k, v] of Object.entries(frag)) {
     const key = prefix ? prefix + '.' + k : k;
+    // Words are looked up group by group, so a key with a dot in its own name is never found and its
+    // raw name shows on the page (2026-12-21: 22 words went in this way before a page showed them).
+    if (k.includes('.')) { out.conflicts.push(key + ' (a dot in a key: write it as groups, {"' + k.split('.').join('": {"') + '": ...)'); continue; }
     if (v && typeof v === 'object' && !Array.isArray(v)) {
       if (base[k] === undefined) insertKey(base, k, {});
       if (typeof base[k] !== 'object') { out.conflicts.push(key + ' (a word here, an object in the fragment)'); continue; }

@@ -1,0 +1,100 @@
+{
+  "_purpose": "Every command a person can type in the chat, once. The help lists in both apps, the website's Settings page and the server's /help are drawn from it (docs/design/accounts-on-a-server.md 2.7). A group says who may use its commands (everyone, staff or admin) and where they run: 'server' (typed in a room; the server answers only you), 'website' (the website's own chat, anywhere in it) or 'scratchpad' (the website's scratch pad). 'does' is a word key in data/i18n/en.json. A test holds the server's to what the server answers (src/relay/chat_commands_tests.rs).",
+  "groups": [
+    {
+      "id": "general", "title": "chat.modals.help_general", "who": "everyone", "runs": "server",
+      "commands": [
+        { "cmd": "/claim", "args": "<code>", "does": "chat.modals.cmd.claim" },
+        { "cmd": "/edit", "args": "<text>", "does": "chat.modals.cmd.edit" },
+        { "cmd": "/friend-code", "args": "", "does": "chat.modals.cmd.friend_code" },
+        { "cmd": "/help", "args": "", "does": "chat.modals.cmd.help" },
+        { "cmd": "/link", "args": "", "does": "chat.modals.cmd.link" },
+        { "cmd": "/nick", "args": "<name>", "does": "chat.modals.cmd.nick" },
+        { "cmd": "/pins", "args": "", "does": "chat.modals.cmd.pins" },
+        { "cmd": "/redeem", "args": "<code>", "does": "chat.modals.cmd.redeem" },
+        { "cmd": "/report", "args": "<name>", "does": "chat.modals.cmd.report" },
+        { "cmd": "/revoke", "args": "<key_prefix>", "does": "chat.modals.cmd.revoke" },
+        { "cmd": "/server-list", "args": "", "does": "chat.modals.cmd.server_list" },
+        { "cmd": "/users", "args": "", "does": "chat.modals.cmd.users" }
+      ]
+    },
+    {
+      "id": "website", "title": "chat.modals.help_website", "who": "everyone", "runs": "website",
+      "commands": [
+        { "cmd": "/backup", "args": "", "does": "chat.modals.cmd.backup" },
+        { "cmd": "/block", "args": "<name>", "does": "chat.modals.cmd.block" },
+        { "cmd": "/blocklist", "args": "", "does": "chat.modals.cmd.blocklist" },
+        { "cmd": "/export", "args": "", "does": "chat.modals.cmd.export" },
+        { "cmd": "/follow", "args": "<name>", "does": "chat.modals.cmd.follow" },
+        { "cmd": "/profile", "args": "", "does": "chat.modals.cmd.profile" },
+        { "cmd": "/recovery", "args": "", "does": "chat.modals.cmd.recovery" },
+        { "cmd": "/unblock", "args": "<name>", "does": "chat.modals.cmd.unblock" },
+        { "cmd": "/unfollow", "args": "<name>", "does": "chat.modals.cmd.unfollow" }
+      ]
+    },
+    {
+      "id": "scratchpad", "title": "chat.modals.help_scratchpad", "who": "everyone", "runs": "scratchpad",
+      "commands": [
+        { "cmd": "/clear", "args": "", "does": "chat.modals.cmd.scratch_clear" },
+        { "cmd": "/count", "args": "", "does": "chat.modals.cmd.scratch_count" },
+        { "cmd": "/echo", "args": "<text>", "does": "chat.modals.cmd.scratch_echo" },
+        { "cmd": "/export", "args": "", "does": "chat.modals.cmd.scratch_export" },
+        { "cmd": "/help", "args": "", "does": "chat.modals.cmd.help" },
+        { "cmd": "/md", "args": "<text>", "does": "chat.modals.cmd.scratch_md" },
+        { "cmd": "/time", "args": "", "does": "chat.modals.cmd.scratch_time" }
+      ]
+    },
+    {
+      "id": "moderator", "title": "chat.modals.help_moderator", "who": "staff", "runs": "server",
+      "commands": [
+        { "cmd": "/invite", "args": "", "does": "chat.modals.cmd.invite" },
+        { "cmd": "/kick", "args": "<name>", "does": "chat.modals.cmd.kick" },
+        { "cmd": "/mute", "args": "<name>", "does": "chat.modals.cmd.mute" },
+        { "cmd": "/pin", "args": "", "does": "chat.modals.cmd.pin" },
+        { "cmd": "/reports", "args": "", "does": "chat.modals.cmd.reports" },
+        { "cmd": "/unmute", "args": "<name>", "does": "chat.modals.cmd.unmute" },
+        { "cmd": "/unpin", "args": "<N>", "does": "chat.modals.cmd.unpin" }
+      ]
+    },
+    {
+      "id": "admin", "title": "chat.modals.admin", "who": "admin", "runs": "server",
+      "commands": [
+        { "cmd": "/ban", "args": "<name>", "does": "chat.modals.cmd.ban" },
+        { "cmd": "/category-create", "args": "<name>", "does": "chat.modals.cmd.category_create" },
+        { "cmd": "/category-delete", "args": "<name>", "does": "chat.modals.cmd.category_delete" },
+        { "cmd": "/category-rename", "args": "<old> <new>", "does": "chat.modals.cmd.category_rename" },
+        { "cmd": "/channel-category", "args": "<channel> <category>", "does": "chat.modals.cmd.channel_category" },
+        { "cmd": "/channel-create", "args": "<name> [--readonly] [desc]", "does": "chat.modals.cmd.channel_create" },
+        { "cmd": "/channel-delete", "args": "<name>", "does": "chat.modals.cmd.channel_delete" },
+        { "cmd": "/channel-edit", "args": "<old> name <new>", "does": "chat.modals.cmd.channel_edit" },
+        { "cmd": "/channel-readonly", "args": "<name>", "does": "chat.modals.cmd.channel_readonly" },
+        { "cmd": "/channel-reorder", "args": "<name> <pos>", "does": "chat.modals.cmd.channel_reorder" },
+        { "cmd": "/donor", "args": "<name>", "does": "chat.modals.cmd.donor" },
+        { "cmd": "/gc", "args": "", "does": "chat.modals.cmd.gc" },
+        { "cmd": "/lockdown", "args": "", "does": "chat.modals.cmd.lockdown" },
+        { "cmd": "/mod", "args": "<name>", "does": "chat.modals.cmd.mod" },
+        { "cmd": "/name-release", "args": "<name>", "does": "chat.modals.cmd.name_release" },
+        { "cmd": "/name-unhold", "args": "<name>", "does": "chat.modals.cmd.name_unhold" },
+        { "cmd": "/reports-clear", "args": "", "does": "chat.modals.cmd.reports_clear" },
+        { "cmd": "/unban", "args": "<name>", "does": "chat.modals.cmd.unban" },
+        { "cmd": "/unmod", "args": "<name>", "does": "chat.modals.cmd.unmod" },
+        { "cmd": "/unverify", "args": "<name>", "does": "chat.modals.cmd.unverify" },
+        { "cmd": "/verify", "args": "<name>", "does": "chat.modals.cmd.verify" },
+        { "cmd": "/wipe", "args": "", "does": "chat.modals.cmd.wipe" },
+        { "cmd": "/wipe-all", "args": "", "does": "chat.modals.cmd.wipe_all" }
+      ]
+    },
+    {
+      "id": "federation", "title": "chat.modals.help_federation", "who": "admin", "runs": "server",
+      "commands": [
+        { "cmd": "/server-add", "args": "<url> [name]", "does": "chat.modals.cmd.server_add" },
+        { "cmd": "/server-add-key", "args": "<server_key> [name]", "does": "chat.modals.cmd.server_add_key" },
+        { "cmd": "/server-connect", "args": "", "does": "chat.modals.cmd.server_connect" },
+        { "cmd": "/server-federate", "args": "<channel>", "does": "chat.modals.cmd.server_federate" },
+        { "cmd": "/server-recheck", "args": "<id>", "does": "chat.modals.cmd.server_recheck" },
+        { "cmd": "/server-remove", "args": "<id>", "does": "chat.modals.cmd.server_remove" },
+        { "cmd": "/server-trust", "args": "<id> <0-3>", "does": "chat.modals.cmd.server_trust" }
+      ]
+    }
+  ]
+}

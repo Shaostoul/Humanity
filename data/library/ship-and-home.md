@@ -8,7 +8,8 @@ files in `data/ship/`, your home is `data/homes/homestead.ron`, and the home pod
 included, and Part 4's keys and server check corrected against the code. **And again 2026-12-19:**
 the world's ship is now the steel ship (`data/ship/orders/steel_ship.ron`), a home's plot is 34 m
 along and 55 m round, a ship's rings are as long as their whole row pairs, and an order's shield can
-be `Bare`.
+be `Bare`. **Checked against the code 2026-12-21:** the homesteads' three gardens and the parks across
+Main Street.
 
 This guide shows you how to change your own home in HumanityOS (move a wall, add a door or a window,
 name a room) and explains how the ship around it works. You do not need any programming experience.
@@ -22,7 +23,9 @@ Everyone in HumanityOS lives aboard one big ship. The game keeps the two apart:
 - **The ship** is the shared part, and it is generated: the steel ship, two steel rings 4.6 km
   across holding 17,055 homes each, whose first ring's floor is a grid of **plots** (34 metres
   along the ship by 55 round it) with numbered streets between
-  them ("Street N") and **Main Street**, the cross path at the floor's lowest point. Which ship stands
+  them ("Street N") and **Main Street**, the cross path at the floor's lowest point. Across Main
+  Street from the homes stand four **parks**, each a plot with an orchard round an open lawn: nobody
+  lives in one or can claim it. Which ship stands
   in the world is `world_ship` in `data/ship/drums.ron` (one of the order files in
   `data/ship/orders/`, built by the rules in `data/ship/gen_rules.ron`), and `home_at` there puts
   your home's corner at the world's origin. The ship's shared places (the Commons with its mess hall,
@@ -38,7 +41,7 @@ Everyone in HumanityOS lives aboard one big ship. The game keeps the two apart:
   plot.
 - **The home pod** is the room under your plot: an 8 by 8 metre concrete room, 3 metres tall, 18
   metres below the floor, where the home's machines and stores stand. The ship builds one under
-  every plot, from `data/ship/home_pod.ron` (its header says what each part is and where every size
+  every home's plot, from `data/ship/home_pod.ron` (its header says what each part is and where every size
   comes from; `at` is the pod's corner measured from its plot's corner). Your home's lift rides
   down to it.
 - **The machines and furniture** in a home (beds, grow towers, screens, the pod's workbench and
@@ -194,7 +197,7 @@ file is a new size) and the rules in `data/ship/gen_rules.ron`. The **Compare sh
 **Maps** page shows every order side by side, and its **Change** button edits an order's fields in
 place. The shared places are `data/ship/shared_places.ron`, edited the same two ways as a home: the
 build editor in the Dev mode while you are not connected to a server, or a text editor. The pod under
-every plot is `data/ship/home_pod.ron`.
+every home's plot is `data/ship/home_pod.ron`.
 
 Before you change it, know what it costs: **a changed ship cannot join a server.** The game checks
 that its ship matches the server's ship, number for number, and refuses to join when it does not
@@ -540,3 +543,7 @@ sheet that hides the view out. To paint the ribs, gutters and columns red, chang
 `glass_laminated`: panes 0.5 m round by 2 m along, `size_m: (0.5, 2.0)`, in 60 mm frames of the
 same dark bronze (its `second` colour). Two rows
 for one material are refused like any other mistake.
+
+The gardens on the ring stand on these looks too. A garden plan's `ground` (Part 2b above) names a
+row by its `material`, `soil_on_steel_deck` today, so a row you add here is also a ground you can give
+a garden.

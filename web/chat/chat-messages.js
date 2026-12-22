@@ -1432,6 +1432,11 @@ async function sendThreadReply() {
     else redeemFriendCode(typed.code);
     return;
   }
+  // Nor is any other command a reply (chat-my-name.js).
+  if (takeWebsiteCommand(content) || await takeRoomCommand(content)) {
+    input.value = '';
+    return;
+  }
 
   const timestamp = Date.now();
 

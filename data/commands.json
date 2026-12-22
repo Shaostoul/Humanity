@@ -15,46 +15,33 @@
       ]
     },
     {
-      "name": "💬 Messaging",
-      "requires_role": null,
-      "items": [
-        { "icon": "📩", "label": "Direct Message",   "desc": "/dm",            "cmd": "/dm ",            "prefill": true },
-        { "icon": "👥", "label": "Create Group",     "desc": "/group-create",  "cmd": "/group-create ",  "prefill": true },
-        { "icon": "📨", "label": "Invite to Group",  "desc": "/group-invite",  "cmd": "/group-invite ",  "prefill": true },
-        { "icon": "🚪", "label": "Leave Group",      "desc": "Leave current",  "cmd": "/group-leave" }
-      ]
-    },
-    {
       "name": "👤 Profile",
       "requires_role": null,
       "items": [
-        { "icon": "📝", "label": "Set Bio",          "desc": "/bio",     "cmd": "/bio ",     "prefill": true },
-        { "icon": "🔗", "label": "Set Social Link",  "desc": "/social",  "cmd": "/social ",  "prefill": true },
-        { "icon": "👀", "label": "View Profile",     "desc": "/profile", "cmd": "/profile ", "prefill": true }
+        { "icon": "📛", "label": "Change Name",      "desc": "/nick",    "cmd": "/nick ",    "prefill": true },
+        { "icon": "📝", "label": "Edit Profile",     "desc": "/profile", "cmd": "/profile" }
       ]
     },
     {
       "name": "🔍 Search",
       "requires_role": null,
       "items": [
-        { "icon": "🔍", "label": "Search Messages",  "desc": "Open search panel", "action_id": "toggleSearch" },
-        { "icon": "🔎", "label": "Search Command",   "desc": "/search query",     "cmd": "/search ", "prefill": true }
+        { "icon": "🔍", "label": "Search Messages",  "desc": "Open search panel", "action_id": "toggleSearch" }
       ]
     },
     {
       "name": "📌 Pins",
       "requires_role": null,
       "items": [
-        { "icon": "📌", "label": "Pin Message",  "desc": "/pin",   "cmd": "/pin ",   "prefill": true },
-        { "icon": "📌", "label": "Personal Pin", "desc": "/mypin", "cmd": "/mypin ", "prefill": true }
+        { "icon": "📌", "label": "Pinned Messages", "desc": "/pins", "cmd": "/pins" }
       ]
     },
     {
       "name": "🛡️ Moderation",
       "requires_role": "mod",
       "items": [
+        { "icon": "📌", "label": "Pin the Last Message", "desc": "/pin", "cmd": "/pin" },
         { "icon": "👢", "label": "Kick", "desc": "/kick", "cmd": "/kick ", "prefill": true },
-        { "icon": "🔨", "label": "Ban",  "desc": "/ban",  "cmd": "/ban ",  "prefill": true },
         { "icon": "🔇", "label": "Mute", "desc": "/mute", "cmd": "/mute ", "prefill": true },
         { "icon": "📋", "label": "View Reports", "desc": "See reports", "cmd": "/reports" }
       ]
@@ -63,6 +50,7 @@
       "name": "⚙️ Admin",
       "requires_role": "admin",
       "items": [
+        { "icon": "🔨", "label": "Ban",            "desc": "/ban",             "cmd": "/ban ",             "prefill": true },
         { "icon": "✅", "label": "Verify User",    "desc": "/verify",          "cmd": "/verify ",          "prefill": true },
         { "icon": "🛡️", "label": "Make Mod",      "desc": "/mod",             "cmd": "/mod ",             "prefill": true },
         { "icon": "🔒", "label": "Lockdown",      "desc": "Toggle lock",      "cmd": "/lockdown" },

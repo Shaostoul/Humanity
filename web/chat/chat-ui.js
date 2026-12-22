@@ -1590,29 +1590,28 @@ function openRestoreFromAddress() {
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', takeRecoveredPhrase);
 else takeRecoveredPhrase();
 
-// Handle /profile, /block, /unblock, /blocklist commands.
-// Patching into the existing sendMessage to intercept client-side commands.
-const _origSendMessage2 = sendMessage;
-sendMessage = async function() {
+/**
+ * A command the website itself does (data/chat_commands.json, the website group), done, with the
+ * message box emptied. True when the line was one. Every composer asks this, whatever is open.
+ */
+function takeWebsiteCommand(val) {
   const input = document.getElementById('msg-input');
-  const val = input.value.trim();
-  // A typed /claim, with or without a code, before ANY routing: the server alone, never the DM or
-  // group on screen (app.js takeTypedClaim, the owner review's finding 6). /claim alone opens Claim
-  // ownership.
-  if (takeTypedClaim(val)) {
+  // The help window lists every command, laid out; a server's own answer is one long line, since
+  // nothing it writes may start a line (addServerMessage). It is asked only while the list is missing.
+  if (HosChatCommands.typed(val) === '/help' && !isScratchPad() && HosChatCommands.onTheServer('/help')) {
     input.value = '';
-    input.style.height = 'auto';
-    return;
+    document.getElementById('help-modal-overlay').classList.add('open');
+    return true;
   }
   if (val === '/profile') {
     input.value = '';
     openEditProfileModal();
-    return;
+    return true;
   }
-  if (val === '/export') {
+  if (val === '/export' && !isScratchPad()) { // the scratch pad's own /export copies its notes
     input.value = '';
     downloadIdentityBackup(myName);
-    return;
+    return true;
   }
   // Security & recovery, always available (mirrors the Account & Identity menu in
   // the header). Reuses the existing modals in chat-profile.js; the /recovery reveal
@@ -1620,17 +1619,17 @@ sendMessage = async function() {
   if (val === '/recovery') {
     input.value = '';
     confirmRevealSeedPhrase();
-    return;
+    return true;
   }
   if (val === '/backup') {
     input.value = '';
     openEncryptedBackupModal();
-    return;
+    return true;
   }
   if (val === '/blocklist') {
     input.value = '';
     showBlockList();
-    return;
+    return true;
   }
   // /report <name> opens the Report dialog (chat-reports.js, step D); /reports
   // opens the Reports view for admins and mods (anyone else's goes to the
@@ -1640,27 +1639,19 @@ sendMessage = async function() {
     if (name) {
       input.value = '';
       reportByName(name);
-      return;
+      return true;
     }
   }
   if (val === '/reports' && typeof reportsAmStaff === 'function' && reportsAmStaff()) {
     input.value = '';
     openReportsView();
-    return;
+    return true;
   }
   // Held copies (hide and keep, chat-held.js): admins only; it says so to anyone else.
   if (val === '/held' && typeof window.openHeldView === 'function') {
     input.value = '';
     window.openHeldView();
-    return;
-  }
-  if (val === '/dms') {
-    input.value = '';
-    // Request updated DM list from server.
-    if (ws && ws.readyState === WebSocket.OPEN) {
-      ws.send(JSON.stringify({ type: 'chat', from: myKey, from_name: myName, content: '/dms', timestamp: Date.now(), channel: activeChannel }));
-    }
-    return;
+    return true;
   }
   // /block and /unblock resolve the name through the member list to a key
   // (chat-privacy.js blockByName, step C); the list never holds names.
@@ -1669,7 +1660,7 @@ sendMessage = async function() {
     if (name) {
       input.value = '';
       blockByName(name);
-      return;
+      return true;
     }
   }
   if (val.startsWith('/unblock ')) {
@@ -1677,7 +1668,7 @@ sendMessage = async function() {
     if (name) {
       input.value = '';
       unblockByName(name);
-      return;
+      return true;
     }
   }
   if (val.startsWith('/follow ') && !val.startsWith('/follow-')) {
@@ -1691,7 +1682,7 @@ sendMessage = async function() {
       } else {
         addSystemMessage(i18n.t('chat.composer_note.user_not_found', { name }));
       }
-      return;
+      return true;
     }
   }
   if (val.startsWith('/unfollow ')) {
@@ -1704,18 +1695,26 @@ sendMessage = async function() {
       } else {
         addSystemMessage(i18n.t('chat.composer_note.user_not_found', { name }));
       }
-      return;
+      return true;
     }
   }
-  if (val.startsWith('/group-create') || val.startsWith('/group-join')
-      || val.startsWith('/group-leave') || val.startsWith('/group-invite')) {
-    // Legacy relay-group commands died 2026-08-23. Groups are the E2EE
-    // P2P system: use the Groups tab's Create/Join buttons (invite is a
-    // signed ticket via right-click, leave/disband via right-click too).
+  return false;
+}
+
+// The composer: a claim, then the website's own commands, then wherever the message goes.
+const _origSendMessage2 = sendMessage;
+sendMessage = async function() {
+  const input = document.getElementById('msg-input');
+  const val = input.value.trim();
+  // A typed /claim, with or without a code, before ANY routing: the server alone, never the DM or
+  // group on screen (app.js takeTypedClaim, the owner review's finding 6). /claim alone opens Claim
+  // ownership.
+  if (takeTypedClaim(val)) {
     input.value = '';
-    addSystemMessage(i18n.t('chat.composer_note.groups_moved'));
+    input.style.height = 'auto';
     return;
   }
+  if (takeWebsiteCommand(val)) return;
   // Group or DM view: route through the single content-routing authority
   // (sendComposedContent) so a typed message and a file attachment follow
   // the EXACT same path. The DM/group send logic (incl. Kyber E2EE fail-
@@ -1723,7 +1722,7 @@ sendMessage = async function() {
   // once, so it can never drift from the attachment path (privacy bug
   // 2026-07-04). Input is cleared only on a successful send.
   if (activeGroupId || activeDmPartner) {
-    if (val) {
+    if (val && !stopPrivateCommand(val)) {
       const ok = await sendComposedContent(val);
       if (ok) { input.value = ''; input.style.height = 'auto'; }
     }

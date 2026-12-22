@@ -105,10 +105,8 @@ pub struct OwnProfile {
     /// The fields the last save sent without, because the server would have refused them as typed
     /// (`checked_mine`), so the note its echo brings names them.
     pub(crate) left_out: Vec<&'static str>,
-    /// The name the server settled this socket on, from its own entry of `peer_list`, with the
-    /// server (normalised) and the name the socket offered: `(server, offered, settled)`
-    /// (`socket_name`).
-    pub(crate) settled: Option<(String, String, String)>,
+    /// The name this person goes by on each server, and the change being asked for (own_name.rs).
+    pub(crate) name: crate::gui::pages::own_name::OwnName,
     /// This account's OTHER devices on a server (normalised), each named by its label or the start
     /// of its key, from the server's `device_list` (`note_devices`): for the words under Unfollow
     /// and Block (`other_devices_words`, BUG-437).
@@ -616,36 +614,14 @@ pub(crate) fn save_frame(state: &GuiState, copy: &ServerProfile) -> serde_json::
     whole_update(copy, &mine, state.profile.profile_directory_listed, accept)
 }
 
-/// The name this app's socket is signed in under on the server it is on: the one the server settled
-/// on (its own entry of `peer_list`, `note_settled_name`), which is the name offered unless that was
-/// empty or a placeholder and the key is known by another (the relay's `live_conns::settled_name`);
-/// the name offered until the list comes. Empty with no socket. (2026-11-29, the second critic's
-/// review: the offered name was read, so a socket offered "DesktopUser_1234" and settled on the
-/// person's own name was told it could not save, and its own copy, which names the settled name,
-/// was never taken.)
+/// The name this app's socket is signed in under on the server it is on: the one the server says is
+/// this person's (`my_name`, own_name.rs), whatever name was offered; the name offered until it has
+/// said. Empty with no socket. (2026-11-29, the second critic's review: the offered name was read, so
+/// a socket offered "DesktopUser_1234" and settled on the person's own name was told it could not
+/// save, and its own copy, which names the settled name, was never taken.)
 pub(crate) fn socket_name(state: &GuiState) -> String {
     let Some(offered) = state.chat.ws_client.as_ref().map(|c| c.user_name()) else { return String::new() };
-    match &state.profile.own_profile.settled {
-        Some((server, was_offered, settled)) if was_offered == offered && *server == current_server(state) => settled.clone(),
-        _ => offered.to_string(),
-    }
-}
-
-/// Keep the name the server settled this socket on, from this person's own entry of `peer_list`.
-/// Another entry, or none, changes nothing.
-pub(crate) fn note_settled_name(state: &mut GuiState, peer_list: &Value) {
-    let me = state.profile.profile_public_key.as_str();
-    let settled = peer_list
-        .get("peers")
-        .and_then(Value::as_array)
-        .and_then(|peers| peers.iter().find(|p| p.get("public_key").and_then(Value::as_str) == Some(me)))
-        .and_then(|p| p.get("display_name"))
-        .and_then(Value::as_str)
-        .filter(|n| !n.is_empty())
-        .map(str::to_string);
-    if let (Some(settled), Some(offered)) = (settled, state.chat.ws_client.as_ref().map(|c| c.user_name().to_string())) {
-        state.profile.own_profile.settled = Some((current_server(state), offered, settled));
-    }
+    super::own_name::on_server(state, &current_server(state)).unwrap_or_else(|| offered.to_string())
 }
 
 /// The name this app's socket is signed in under (`socket_name`), when it is a placeholder nobody

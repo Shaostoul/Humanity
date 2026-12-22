@@ -18,6 +18,8 @@ steel ship on 2026-12-19, and its rung 1 (Find and Directions on the deck, on fo
 apps) is built: `src/gui/pages/maps/search.rs`, `crates/humanity-ship/src/finds.rs`,
 `crates/humanity-ship/src/route.rs`. Increments 5 to 8 carry no BUILT line.
 
+**Checked against the code 2026-12-21:** Find's parks and commons (increment 4, rung 1) against the shipped ship with `park.ron` built in: `finds::finds`, the call the desktop Maps page makes, names the four parks "Park 1, Main Street" to "Park 4", and the website's Find and walks read the same from `data/maps/ship_find.json`.
+
 **Checked against the code 2026-12-18:** the ship's files. The hand-made seed ship (`data/blueprints/ship_structure.ron` (removed)) and its hull wrap are gone; the ship is generated from `data/ship/` at every load ([ship-generator.md](ship-generator.md)).
 
 The operator, verbatim (2026-10-20, with a screenshot of the Solar System view):
@@ -976,6 +978,14 @@ working before the next:
   - every shared place, every street and Main Street, by their own words (`zone_words`);
   - every home by its address ("Home 3, Street 16": its plot's number and the street its door
     opens on), with yours as "Your home";
+  - every park and commons across Main Street (the generator's plots of a shared cell's kind,
+    home-grid.md rung 9) by its kind, never as a home: "Park 1, Main Street", its kind's words the
+    generator's (`ship_gen.shared.<kind>`), numbered fore first among its kind. Everyone may walk
+    into one, so its walk goes in at its door and arrives anywhere in it, as a shared place's does
+    (added 2026-12-20, `finds_tests.rs` `a_park_or_a_commons_is_found_by_its_kind_never_as_a_home`;
+    with `park.ron` built in on 2026-12-21, the shipped ship's four parks read "Park 1, Main Street" to
+    "Park 4" in `data/maps/ship_find.json` and on the website's Find, where they had read "Home 23,
+    Main Street" to "Home 47"; no commons is built on this ship yet);
   - the named rooms of the shared places and of your home (a neighbour's are private), one find
     for each name in each place ("Hydroponics Bay (4)" for your home's four climate bays);
   - the lifts of the shared places, and your home's own;

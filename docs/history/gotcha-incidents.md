@@ -144,6 +144,19 @@ before any push, `git log origin/main..HEAD` must list only your own commits (th
 session's fix for its side, the same day). Integrating someone else's pushed commit first is a
 `git rebase` of an unpushed commit; do that before the checks, not after. `just ship` now refuses to commit while anything waits unpushed under HEAD (`node scripts/lanes.js --check-push`, before the commit, so a refusal strands nothing; seen red on a scratch clone with a planted commit).
 
+## A launched session in the shared checkout (2026-12-21)
+
+The orchestrator launched the Chinese translation session without naming a folder of its own, so it
+started in `C:\Humanity` itself, where four of the orchestrator's commits stood unpushed with their
+checks still running. A commit and a push from it would have sent those out unchecked, and its edits
+would have changed the tree under the running tests. The orchestrator noticed from its first report and
+told it to move, and it made its own worktree before it edited anything. The operator: "We need to put
+in a fix to make sure that doesn't accidentally happen again."
+Rule (CLAUDE.md, shared checkout): a session launched by another works in a worktree of its own. Told
+at its start and held by the guard since then (`scripts/hooks/main-checkout.js`): Claude Code marks a
+launched session in the first line of its transcript, which is how the guard knows it from one the
+operator opened.
+
 ## The Known gotchas as CLAUDE.md stated them on 2026-12-18
 
 (Moved here from CLAUDE.md on 2026-12-18, word for word, when it was trimmed again; operator: "Maybe it'll save tokens and reading time?" CLAUDE.md keeps the rule's name and a short form, with its full force.) Where the two differ, CLAUDE.md wins.

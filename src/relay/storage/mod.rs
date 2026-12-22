@@ -3410,6 +3410,7 @@ pub(crate) mod dms;
 mod key_rotation;
 mod marketplace;
 mod messages;
+pub mod names;
 /// Rung 2 of the signed moderation logs: verify a signed action against the
 /// space authority and apply it. See docs/design/signed_moderation_logs.md.
 pub mod moderation;

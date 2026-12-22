@@ -336,7 +336,10 @@ Settings, Graphics, "Ship look":
 - **Zone colours,** above: flat and unlit, for reading the plan.
 - **Materials,** the default: each surface drawn as what it is made of, in sunlight and shadow.
   What a surface is made of is `data/ship/drums.ron`'s `materials`, by its part's role; how each
-  material looks is `data/ship/looks.ron`, one row a material:
+  material looks is `data/ship/looks.ron`, one row a material. The gardens on the plots use the same
+  rows: a garden plan's `ground` names the look it stands on (`soil_on_steel_deck` today), so a new
+  row here is also a ground a garden can name ([home-grid.md](home-grid.md) section 15, rung 9). A row
+  holds:
   - its pattern: plates in a running bond (a steel hull's strakes), a grid of panels (glass panes
     in their frames, composite panels, radiators), mottle (grass and soil), smooth (water), or
     void (air, left out of the shell so a cut shows the space empty);
@@ -366,7 +369,8 @@ Settings, Graphics, "Ship look":
   the operator chooses. The glass lets the light through (its `alpha` in looks.ron), drawn in the
   transparent list with its frames solid. The Maps page's layer is always zone colours.
   (Checked against the code 2026-12-18: `engine/zone_view.rs`, `drums.rs`, `ship_gen/shell.rs`;
-  again after the roof's members, the same day.)
+  again after the roof's members, the same day. The gardens' ground 2026-12-21:
+  `crates/humanity-ship/src/gardens.rs`, `src/engine/plot_gardens.rs`.)
 
   The pattern's numbers ride in the material's `params2`, the second colour in its `w`. The shared
   shader tail reads a material with `params2.w` above zero as a body in the sky lit by its own sun
@@ -578,6 +582,8 @@ cells across and along, never one size in code. Rung 2 below waits for the third
        Commons with no corridor between the ways. Each plot and place stands on the path's top at its far edge round, the
        floor's highest point under it (9 cm over the grass at column 0's far edge). The plots
        use the SHIPPED design's door, so every computer and the relay make the same ship hash.
+       Since 2026-12-20 the park and commons cells across Main Street from the homes stand as plots
+       too, four parks on the steel ship (section 4, "Shared cells").
      - **The home:** `data/homes/homestead.ron`, one person on one cell (21 x 34 m): a 5 x 8 m
        house round the pillar at the eye of the Fibonacci spiral (a 3 x 2 m command center holding
        the trunk's shaft, the command seat and the spiral stair's well, with a 1,600 kg lift's shaft
@@ -589,7 +595,7 @@ cells across and along, never one size in code. Rung 2 below waits for the third
        section 6). Its household is `data/machines/home_cell.ron`: the furniture, the respawn pod by the
        lift, the greenhouses' beds and towers, and the ship's water main and 400 V feed where they
        come up the trunk (`trunk_water`, `trunk_power` in the catalog). One start.
-     - **The home pod and the lift** (the same day, the end of goal 3): a pod under every plot,
+     - **The home pod and the lift** (the same day, the end of goal 3): a pod under every home's plot,
        18 m down on the underside's floor (`data/ship/home_pod.ron`, `ring_plots::HomePod`, zone
        `pod-<plot>` after the shared places and the streets), the one under the home furnished by its
        household (zone `home-pod`): the workbench, smelter, electronics bench, mushroom cabinet,

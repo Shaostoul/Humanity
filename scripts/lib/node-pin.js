@@ -12,7 +12,7 @@
 // nothing open but stdout and stderr (Verify on 339e71ef2). A newer Node is the fix; nothing in our
 // scripts can make process.exit safe on an older one.
 //
-// Used by scripts/check-updates.js and scripts/tests/node-version.test.js.
+// Used by scripts/check-updates.js, scripts/lib/doctor-checks.js and scripts/tests/node-version.test.js.
 'use strict';
 
 const fs = require('fs');

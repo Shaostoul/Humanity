@@ -1211,6 +1211,8 @@
         input.style.height = 'auto';
         return;
       }
+      // Nor does any other command: the website's own runs here, the rest are for rooms.
+      if (takeWebsiteCommand(text) || stopPrivateCommand(text)) return;
       // Never my recovery phrase (step F, chat-warnings.js): stopped, the text stays to edit.
       if (typeof recoveryPhraseGuardStops === 'function' && await recoveryPhraseGuardStops(text)) return;
       if (!p2pGroupCanSend()) return;

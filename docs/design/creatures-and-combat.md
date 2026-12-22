@@ -281,6 +281,8 @@ Written plans, summarised:
   "Current state" list predates the combat arc and is stale.
 - **[respawn-and-revival.md](respawn-and-revival.md):** recommends spells as an Arena sport rather
   than in the fleet's world; designed, not built.
+- **Invasions:** [alien-invasions.md](alien-invasions.md) (proposal, 2026-12-22): species drawn from
+  parts in data, an attack from warning to clean-up, and rungs that start from this page's gaps.
 - **Point defense:** [turret-defense-minigame.md](../game/turret-defense-minigame.md), an idea, unbuilt.
 - **Sensing** for creatures and players: [detection-sensing.md](detection-sensing.md), a design, unbuilt.
 

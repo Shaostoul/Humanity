@@ -782,9 +782,11 @@
           <h3 data-i18n="profile.network.identity">Identity on the Network</h3>
           <div class="field-grid">
             <div class="field-group personal-field">
-              <label for="f-display-name" data-i18n="profile.network.display_name">Display Name</label>
-              <input type="text" id="f-display-name" maxlength="24" data-i18n-placeholder="profile.network.display_name_placeholder" placeholder="How others see you" aria-describedby="display-name-hint">
-              <p class="field-hint" id="display-name-hint" data-i18n="profile.network.display_name_note">Your network name is bound to your identity key and is set when you connect in Chat. This copy is kept on this device.</p>
+              <!-- Shown, never kept here: the server holds the name and Settings changes it (2026-12-21, GitHub #87). -->
+              <span class="field-hint" data-i18n="profile.name_label">Name</span>
+              <strong id="network-name"></strong>
+              <p class="field-hint" data-i18n="profile.name_where">Everyone on a server you use sees your name and your key. You change your name in Settings, under Account.</p>
+              <a class="hos-button secondary" href="/settings#account" data-i18n="profile.change_name" data-i18n-tip="profile.change_name_hint" data-tip-desc="Opens Settings at Account, where you change the name people see.">Change name</a>
             </div>
             <div class="field-group personal-field">
               <div class="field-label-row">

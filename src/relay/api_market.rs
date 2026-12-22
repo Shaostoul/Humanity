@@ -321,7 +321,7 @@ pub async fn create_listing_review(
     let sig_content = review_purpose(&listing_id, body.rating, &body.comment);
     crate::relay::signed_request::check(&state, &body.public_key, body.timestamp, &body.signature, &sig_content, "review").await?;
 
-    let reviewer_name = state.db.name_for_key(&body.public_key)
+    let reviewer_name = state.db.current_name_for_key(&body.public_key)
         .ok().flatten().unwrap_or_else(|| "Anonymous".to_string());
 
     match state.db.create_review(&listing_id, &body.public_key, &reviewer_name, body.rating, &body.comment) {

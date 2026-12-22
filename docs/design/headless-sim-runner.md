@@ -206,11 +206,13 @@ the same code in both paths:
 - `src/engine/sim_boot.rs` (`boot(SimBootOptions) -> SimBoot`, then `starter_vehicles` and
   `apply_home_save`): the ECS world, the DataStore's slots, the 24 systems in tick order, the live
   save chosen, the fresh player, the asteroids, the menu's live home power, the starter vehicles
+  (since 2026-12-20 only made here, waiting for the ship: the world's build parks them, next bullet)
   and the save's progress with its time-away catch-up. Moved verbatim from lib.rs `resumed`
   (lib.rs 2,372 to 1,871 lines; sim_boot.rs 584). The options carry the data folder, the saves folder
   (a test gives a scratch one) and the config as read.
 - `src/engine/world_sim.rs` (`build(Parts) -> WorldSim`): at world entry, the ship assembled with
-  the home on its plot, the save's pieces carried to it, the walls and sight walls, the room
+  the home on its plot, the save's pieces carried to it, a brand-new home's starter vehicles parked
+  at its kerb (`sim_boot::park_starters`, BUG-578, 2026-12-20), the walls and sight walls, the room
   boxes, whose air each place breathes, where the player arrives, the household's machines as
   live entities with their levels, the herd, the wilds and the home's air space, with the home's
   geometry returned as data (world_sim.rs about 600 lines with the herd and the wilds; world_load.rs

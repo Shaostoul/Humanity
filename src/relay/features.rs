@@ -458,6 +458,8 @@ pub const WS_ALWAYS_ON: &[&str] = &[
     // Like account security, privacy controls must never be switch-off-able
     // by a feature toggle - hiding yourself has to work on every server.
     "privacy_update",
+    // The name a person goes by, and changing it (2026-12-21, handlers/names.rs): their own to choose.
+    "name_change", "my_name",
     // Taking back a friendship pass you gave (2026-10-09, handlers/friend_passes.rs), and the
     // server's answer that it is done. Withdrawing consent must work whatever the owner offers,
     // for the same reason as privacy and account security above.
@@ -1055,10 +1057,14 @@ mod tests {
         async fn notices(sock: &mut TestSocket) -> Vec<String> {
             use futures::StreamExt;
             let mut heard = Vec::new();
+            let mut signed_in = false;
             let _ = tokio::time::timeout(std::time::Duration::from_millis(800), async {
                 while let Some(Ok(msg)) = sock.next().await {
                     if let Ok(text) = msg.into_text() {
+                        signed_in |= text.contains("\"type\":\"peer_list\"");
                         if text.contains("has no owner yet") {
+                            // A page takes a System line before the peer list for a refusal (BUG-611).
+                            assert!(signed_in, "the notice came before the peer list");
                             heard.push(text.to_string());
                         }
                     }
@@ -1500,24 +1506,22 @@ mod tests {
     }
 
     /// A NAMELESS SIGN-IN AFTER A RENAME (review, 2026-10-02). The person
-    /// signed in as Aold, later as Znew; then a nameless socket (the Tasks
+    /// signed in as Aold and changed to Znew; then a nameless socket (the Tasks
     /// board) signs in. It must be registered as Znew, and the member row must
     /// stay Znew: the fallback used to take the key's OLDEST registered name
     /// and write it over the member row, undoing the rename. Also: closing the
     /// Znew socket clears the status text saved under Znew.
-    /// Seen red 2026-10-02 twice: with `name_for_key` back in `settle_name`
-    /// the registration came back "Aold"; with it back in the teardown's
+    /// Seen red 2026-10-02 twice: with the key's oldest name taken in `settle_name`
+    /// the registration came back "Aold"; with it taken in the teardown's
     /// status clear, "the status text was cleared under the name in use"
     /// failed (it cleared Aold's).
     #[tokio::test]
     async fn a_nameless_sign_in_after_a_rename_keeps_the_new_name() {
         let (state, port) = spawn_relay("renamed", Features::all_enabled()).await;
         let seed = [47u8; 32];
-        let (mut old, key) = bind_socket(&state, port, seed, Some("Aold"), 1).await;
-        old.close(None).await.ok();
-        assert!(wait_until(|| async { live_count(&state, &key).await == 0 }).await, "Aold left");
-
-        let (mut renamed, _) = bind_socket(&state, port, seed, Some("Znew"), 1).await;
+        let (mut renamed, key) = bind_socket(&state, port, seed, Some("Aold"), 1).await;
+        send_json(&mut renamed, serde_json::json!({ "type": "name_change", "name": "Znew" })).await;
+        assert!(wait_until(|| async { state.db.current_name_for_key(&key).ok().flatten().as_deref() == Some("Znew") }).await, "renamed");
         send_json(&mut renamed, serde_json::json!({ "type": "set_status", "status": "away", "text": "brb" })).await;
         let status = |name: &'static str| {
             let state = state.clone();
@@ -3526,12 +3530,12 @@ mod tests {
         expect("the owner", admin_erase_from(&mut admin, "0b0b", "TheOwner").await, Refused::TheOwner);
         expect("a name in other letters", admin_erase_from(&mut admin, &target_key, "stayshere").await, Refused::WrongName);
         expect("a different name", admin_erase_from(&mut admin, &target_key, "Stays Here").await, Refused::WrongName);
-        let erased_target = state.db.name_for_key(&target_key).unwrap().is_none() || !state.db.is_member(&target_key);
+        let erased_target = state.db.current_name_for_key(&target_key).unwrap().is_none() || !state.db.is_member(&target_key);
         assert!(!erased_target, "the target was erased by a refused admin_erase");
         assert!(wrong.is_empty(), "a refusal was not said as it should be:\n{}", wrong.join("\n"));
         assert!(!state.db.erased_account_remembered(&target_key), "a refused erase was remembered");
         for (key, name) in [(admin_key.as_str(), "RefusingAdmin"), ("0a0a", "OtherAdmin"), ("0b0b", "TheOwner"), (mod_key.as_str(), "JustAModerator")] {
-            assert_eq!(state.db.name_for_key(key).unwrap().as_deref(), Some(name), "{name} lost their registration");
+            assert_eq!(state.db.current_name_for_key(key).unwrap().as_deref(), Some(name), "{name} lost their registration");
         }
         assert!(
             heard_all.iter().all(|f| f["type"] != "admin_erase_done" && f["type"] != "account_erased"),
@@ -3641,7 +3645,7 @@ mod tests {
 
         // Both accounts are gone, and both erases are remembered.
         for (key, name) in [(&own_key, "ErasesSelf"), (&gone_key, "ErasedByAdmin")] {
-            assert_eq!(state.db.name_for_key(key).unwrap(), None, "{name} is still registered");
+            assert_eq!(state.db.current_name_for_key(key).unwrap(), None, "{name} is still registered");
             assert!(!state.db.erase_left_rows(key), "{name}'s erase left rows behind");
             assert!(state.db.erased_account_remembered(key), "{name}'s erase is not remembered");
         }
@@ -3766,7 +3770,7 @@ mod tests {
     /// Erase `name`'s account from its socket and wait until the relay has erased it.
     async fn erase_and_wait(state: &std::sync::Arc<crate::relay::relay::RelayState>, sock: &mut TestSocket, key: &str, name: &str) {
         send_json(sock, serde_json::json!({ "type": "account_delete", "confirm_name": name })).await;
-        let erased = wait_until(|| async { state.db.name_for_key(key).ok().flatten().is_none() }).await;
+        let erased = wait_until(|| async { state.db.current_name_for_key(key).ok().flatten().is_none() }).await;
         assert!(erased, "the erase ran");
     }
 
@@ -3804,7 +3808,7 @@ mod tests {
         assert_eq!(told["earlier"], true, "it says the erase was earlier");
         assert_eq!(told["partial"], false);
         assert!(heard.iter().all(|f| f["type"] != "peer_list"), "the erased key was signed in: {heard:?}");
-        assert_eq!(state.db.name_for_key(&key).unwrap(), None, "the name was registered again");
+        assert_eq!(state.db.current_name_for_key(&key).unwrap(), None, "the name was registered again");
         assert!(!state.db.is_member(&key), "a member row was made again");
         assert_eq!(live_count(&state, &key).await, 0, "the socket signed in");
         // Told, then closed at once (review finding 10): left open, the socket sat until the
@@ -3817,7 +3821,7 @@ mod tests {
 
         // A different key, at the same time, signs up as usual.
         let (mut other, other_key) = bind_socket(&state, port, [141u8; 32], Some("NewcomerHere"), 1).await;
-        assert_eq!(state.db.name_for_key(&other_key).unwrap().as_deref(), Some("NewcomerHere"), "another key was not signed up");
+        assert_eq!(state.db.current_name_for_key(&other_key).unwrap().as_deref(), Some("NewcomerHere"), "another key was not signed up");
         let theirs = frames_until_quiet(&mut other, 500).await;
         assert!(theirs.iter().all(|f| f["type"] != "account_erased"), "another key was told it was erased: {theirs:?}");
 
@@ -3848,7 +3852,7 @@ mod tests {
         assert!(wait_until(|| async { live_count(&state, &key).await == 1 }).await, "the socket never signed in (1 live expected)");
         let heard = frames_until_quiet(&mut back, 800).await;
         assert!(heard.iter().all(|f| f["type"] != "account_erased"), "the person's Connect was refused: {heard:?}");
-        assert_eq!(state.db.name_for_key(&key).unwrap().as_deref(), Some("BackAgain"), "signed up again under the name");
+        assert_eq!(state.db.current_name_for_key(&key).unwrap().as_deref(), Some("BackAgain"), "signed up again under the name");
         assert!(!state.db.erased_account_remembered(&key), "the erase is forgotten once they came back");
         let w = welcome_after_join(&mut back, "BackAgain").await;
         assert!(welcome_plot(&w).is_some(), "their game gets a plot again");
@@ -3918,7 +3922,7 @@ mod tests {
         // The periodic world save ran while they stood in the world.
         state.game_world.read().await.save_to_db(&state.db).expect("the world saves");
         send_json(&mut holder, serde_json::json!({ "type": "account_delete", "confirm_name": "PlotErasedCrash" })).await;
-        let erased = wait_until(|| async { state.db.name_for_key(&holder_key).ok().flatten().is_none() }).await;
+        let erased = wait_until(|| async { state.db.current_name_for_key(&holder_key).ok().flatten().is_none() }).await;
         assert!(erased, "the erase ran");
         assert!(state.db.load_player_progress(&holder_key).unwrap().is_none(), "the erase deleted their progress");
         // The relay crashes here, before its next world save; the next start restores the world.

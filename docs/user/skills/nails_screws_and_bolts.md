@@ -721,7 +721,8 @@ were read on 3 October 2026.
 
 ### Inside this project
 
-*Code locations (checked against the code 2026-12-16): code this list places in `src/lib.rs` may
+*Code locations (checked against the code 2026-12-16, and the Avatar page's files
+again 2026-12-21): code this list places in `src/lib.rs` may
 have moved since. That file is now about 1,200 lines, and the frame's work lives in the engine's
 frame stages (`src/engine/frame_*.rs`) and the crates; the generated `docs/ai/code-map.md` says
 where each piece lives now.*
@@ -736,7 +737,7 @@ where each piece lives now.*
 - The Play mode setting and free materials (`PlayMode` and
   `play_mode_allows` in `src/config.rs`, the creative checks in
   `crates/humanity-systems/src/crafting/mod.rs`, the Creative mode switch on the
-  Avatar page in `src/gui/pages/inventory.rs`, off by default in
+  Avatar page in `src/gui/pages/avatar.rs`, off by default in
   `src/gui/mod.rs` because Normal is the default play mode, and forced
   off in Normal in `src/lib.rs`); the "Start every session from the
   default home" setting (`src/config.rs`, `src/save_load.rs`).

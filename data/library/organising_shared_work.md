@@ -458,12 +458,15 @@ belongs to, appears in the skill list, but nothing in the game levels
 it yet.
 
 Outside the game, HumanityOS's Tasks page lays a job out as a board in
-three columns, Todo, In Progress and Done, with a priority, an
-assignee and labels on each task: the who-does-what list this guide
-recommends. On the desktop app, a task you add there is not yet saved
-or shared: it lasts only while the app is open, and connecting to a
-server replaces the board with that server's own task list. For a work
-day, keep the plan on paper as well.
+three columns, Todo, In Progress and Done, with a priority and labels
+on each task. It has two boards. My tasks are your own: kept encrypted
+on your devices, carried sealed from one to the next, and seen by
+nobody else, so they are a good place for your own list for the day.
+This server's board is shared: every member of the server you are on
+can see it, its moderators and admins change it, and a task there also
+has an assignee, the who-does-what this guide recommends. Sharing a
+list with only the people you pick is planned, not built. For a work
+day, keep the plan on paper as well, where the whole crew can see it.
 
 ## You own this when
 
@@ -594,10 +597,11 @@ were read on 4 October 2026.
 
 ### Inside this project
 
-- The Tasks page: `src/gui/pages/tasks.rs` (the three columns, and the
-  priority, assignee and labels on a task; a new task added to the
-  page's in-memory list) and `src/engine/frame_ws_poll.rs` (on connect,
-  the board is replaced with the server's task list).
+- The Tasks page: `src/gui/pages/tasks.rs` (the three columns, My tasks
+  and This server's board, and the priority, assignee and labels),
+  `src/engine/mine_tasks.rs` (My tasks sealed to your other devices),
+  the website's `web/pages/tasks-app.js`, and the plan,
+  `docs/design/tasks.md`; checked 2026-12-21.
 - The Leadership skill: `data/skills/skills.csv`; nothing in `src/`
   awards it experience.
 - [Estimating](/library#estimating), [Making an Agreement That

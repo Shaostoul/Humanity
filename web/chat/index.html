@@ -141,9 +141,9 @@
           data-i18n-tip-title="chat.controls.people" data-tip-title="People & Streams"
           data-i18n-tip="chat.controls.people_hint" data-tip-desc="Opens the sidebar showing online members, voice participants, and streaming controls."><span class="pg-ico" data-icon="users" data-size="16"></span></button>
         <button id="account-toggle" data-on-click="toggleIdentityMenu()"
-          data-i18n-tip-title="chat.controls.account" data-tip-title="Account &amp; Identity"
-          data-i18n-tip="chat.controls.account_hint" data-tip-desc="Your profile, public key, contact card, devices, and security."
-          style="background:none;border:none;color:var(--text);cursor:pointer;font-size:1.1rem;padding:0.2rem;">👤</button>
+          data-i18n-tip-title="names.you_are_title" data-tip-title="Who you are here"
+          data-i18n-tip="names.menu_hint" data-tip-desc="The name people see on this server. Opens your profile, key, contact card, devices and security."
+          style="background:none;border:none;color:var(--text);cursor:pointer;font-size:1.1rem;padding:0.2rem;">👤 <span id="account-name" style="font-size:0.85rem;"></span></button>
         <div id="status" class="disconnected"><span class="dot"></span><span id="status-text"><span data-i18n="chat.disconnected">Disconnected</span></span></div>
       </div>
       <div id="sound-menu" style="display:none;position:absolute;top:3rem;right:5rem;background:var(--bg-secondary);border:1px solid var(--border);border-radius:8px;padding:0.6rem;z-index:var(--z-page-float);min-width:200px;box-shadow:0 4px 12px rgba(0,0,0,0.3);">
@@ -168,6 +168,11 @@
       <div id="sidebar-overlay"></div>
       <div id="sidebar">
         <div id="my-identity" style="font-size:0.7rem; color:var(--text-muted); margin-bottom:0.5rem; word-break:break-all;">
+          <!-- Who I am here and where to change it (2026-12-21, chat-my-name.js). -->
+          <div style="display:flex;align-items:center;gap:0.5rem;margin-bottom:0.4rem;font-size:0.85rem;">
+            <strong id="identity-name" style="color:var(--text);" data-i18n-tip="names.you_are_hint" data-tip-desc="The name people see on this server, on what you post and beside what you do."></strong>
+            <a href="/settings#account" style="color:var(--accent);" data-i18n="names.change" data-i18n-tip="names.change_hint" data-tip-desc="Opens Settings at Account, where you change the name people see.">Change name</a>
+          </div>
           <div style="display:flex;align-items:center;gap:0.35rem;margin-bottom:0.3rem;">
             <span id="my-sign-status" style="font-size:0.65rem;"></span>
             <a href="/profile" id="edit-profile-btn" style="font-size:0.7rem;color:var(--accent);text-decoration:none;font-weight:600;"
@@ -444,9 +449,9 @@
           </div>
           <div id="composer-box">
             <button id="cmd-palette-btn" class="hos-button ghost" data-on-click="toggleCmdPalette()"
-              data-i18n-tip-title="chat.controls.palette" data-tip-title="Command Palette"
+              data-i18n-tip-title="chat.commands.button" data-tip-title="Commands and quick actions"
               data-tip-hotkey="Ctrl + K"
-              data-i18n-tip="chat.controls.palette_hint" data-tip-desc="Opens slash commands and quick actions for this channel.">+</button>
+              data-i18n-tip="chat.commands.button_hint" data-tip-desc="Opens a list of commands and quick actions for this room. Type to filter it. The ? button lists every command there is.">+</button>
             <input type="file" id="file-upload-input" multiple style="display:none;" accept=".png,.jpg,.jpeg,.gif,.webp,.heic,.heif,.avif,.pdf,.txt,.md,.json,.zip,.tar.gz,.mp3,.mp4,.webm,.ogg,.wav,.blend,.stl,.obj,.gltf,.glb" data-on-change="handleFileAttachment(event)">
             <textarea id="msg-input" rows="1" disabled data-i18n-aria-label="chat.controls.message_box" aria-label="Message"></textarea>
             <button id="composer-search-btn" class="hos-button ghost composer-ghost" data-on-click="toggleSearch()" data-i18n-aria-label="chat.phone.search" aria-label="Search messages"
@@ -531,34 +536,6 @@
           style="flex-shrink:0;background:var(--accent);color:#000;border:none;border-radius:7px;padding:.4rem .9rem;font-size:.78rem;font-weight:700;cursor:pointer;white-space:nowrap" data-i18n="chat.help.getting_started">Getting Started</button>
       </div>
 
-      <h4>💬 <span data-i18n="chat.help.basic">Basic Commands</span></h4>
-      <div class="cmd"><code>/help</code>, <span data-i18n="chat.modals.cmd.help">Show available commands</span></div>
-      <div class="cmd"><code>/profile</code>, <span data-i18n="chat.help.profile">Open your profile editor (bio &amp; socials)</span></div>
-      <div class="cmd"><code>/link</code>, <span data-i18n="chat.modals.cmd.link">Generate a code to link another device</span></div>
-      <div class="cmd"><code>/revoke &lt;key_prefix&gt;</code>, <span data-i18n="chat.help.revoke">Remove a lost/stolen device from your name</span></div>
-      <div class="cmd"><code>/users</code>, <span data-i18n="chat.help.users">List all registered users (online/offline)</span></div>
-      <div class="cmd"><code>/report &lt;name&gt;</code>, <span data-i18n="chat.help.report">Report someone to this server's admins (opens the report form)</span></div>
-      <div class="cmd"><code>/export</code>, <span data-i18n="chat.help.export">Download your identity as a file that is not encrypted: anyone who has the file can use your account. /backup makes an encrypted one.</span></div>
-      <div class="cmd"><code>/recovery</code>, <span data-i18n="chat.help.recovery">Reveal your 24-word recovery phrase (asks you to confirm first)</span></div>
-      <div class="cmd"><code>/backup</code>, <span data-i18n="chat.identity_menu.backup_label">Download an encrypted backup of your identity</span></div>
-      <div class="cmd"><code>/dm &lt;name&gt; &lt;message&gt;</code>, <span data-i18n="chat.help.dm">Send a direct message</span></div>
-      <div class="cmd"><code>/dms</code>, <span data-i18n="chat.modals.cmd.dms">List your DM conversations</span></div>
-      <div class="cmd"><code>/block &lt;name&gt;</code>, <span data-i18n="chat.help.block">Block a user (hides their messages)</span></div>
-      <div class="cmd"><code>/unblock &lt;name&gt;</code>, <span data-i18n="chat.help.unblock">Unblock a user</span></div>
-      <div class="cmd"><code>/blocklist</code>, <span data-i18n="chat.help.blocklist">Show your blocked users</span></div>
-
-      <h4>👥 <span data-i18n="chat.help.social">Social</span></h4>
-      <div class="cmd"><code>/follow &lt;name&gt;</code>, <span data-i18n="chat.help.follow">Follow a user (mutual follow = friends, unlocks DMs)</span></div>
-      <div class="cmd"><code>/unfollow &lt;name&gt;</code>, <span data-i18n="chat.help.unfollow">Unfollow a user</span></div>
-      <div class="cmd"><code>/friend-code</code>, <span data-i18n="chat.help.friend_code">Generate a friend code to share outside the platform</span></div>
-      <div class="cmd"><code>/redeem &lt;code&gt;</code>, <span data-i18n="chat.help.redeem">Redeem a friend code: you become friends once the other person adds you back</span></div>
-
-      <h4>👥 <span data-i18n="chat.page.mode_groups">Groups</span></h4>
-      <div class="cmd"><code>/group-create &lt;name&gt;</code>, <span data-i18n="chat.help.group_create">Create a new group chat</span></div>
-      <div class="cmd"><code>/group-join &lt;invite_code&gt;</code>, <span data-i18n="chat.help.group_join">Join a group by invite code</span></div>
-      <div class="cmd"><code>/group-invite</code>, <span data-i18n="chat.help.group_invite">Copy the current group's invite code</span></div>
-      <div class="cmd"><code>/group-leave</code>, <span data-i18n="chat.help.group_leave">Leave the current group</span></div>
-
       <h4>✍️ <span data-i18n="chat.help.formatting">Formatting</span></h4>
       <div class="cmd" translate="no"><code>**bold**</code> → <strong>bold</strong></div>
       <div class="cmd" translate="no"><code>*italic*</code> → <em>italic</em></div>
@@ -566,37 +543,10 @@
       <div class="cmd" translate="no"><code>`code`</code> → <code style="background:var(--bg-hover);padding:0.1rem 0.3rem;border-radius:3px;">code</code></div>
       <div class="cmd" data-i18n="chat.help.quote_reply">Click ↩ on a message to quote-reply</div>
       <div class="cmd" data-i18n="chat.help.edit_own">Click ✏️ on your own message to edit it</div>
-      <div class="cmd"><code>/edit &lt;text&gt;</code>, <span data-i18n="chat.modals.cmd.edit">Edit your last message</span></div>
       <div class="cmd" data-i18n="chat.help.paste_image">Paste or drag an image to upload</div>
 
-      <h4>📌 <span data-i18n="chat.help.pins">Pins</span></h4>
-      <div class="cmd"><code>/pins</code>, <span data-i18n="chat.help.pins_list">List pinned messages in this channel</span></div>
-      <div class="cmd"><code>/pin</code>, <span data-i18n="chat.help.pin_last">Pin the last message (mod/admin)</span></div>
-      <div class="cmd"><code>/unpin &lt;N&gt;</code>, <span data-i18n="chat.help.unpin_index">Unpin message by index (mod/admin)</span></div>
-
-      <h4>🛡️ <span data-i18n="chat.help.moderator">Moderator Commands</span></h4>
-      <div class="cmd"><code>/kick &lt;name&gt;</code>, <span data-i18n="chat.modals.cmd.kick">Disconnect a user</span></div>
-      <div class="cmd"><code>/mute &lt;name&gt;</code>, <span data-i18n="chat.modals.cmd.mute">Mute a user</span></div>
-      <div class="cmd"><code>/unmute &lt;name&gt;</code>, <span data-i18n="chat.modals.cmd.unmute">Unmute a user</span></div>
-
-      <h4>👑 <span data-i18n="chat.help.admin">Admin Commands</span></h4>
-      <div class="cmd"><code>/ban &lt;name&gt;</code>, <span data-i18n="chat.modals.cmd.ban">Ban a user</span></div>
-      <div class="cmd"><code>/unban &lt;name&gt;</code>, <span data-i18n="chat.modals.cmd.unban">Unban a user</span></div>
-      <div class="cmd"><code>/mod &lt;name&gt;</code>, <span data-i18n="chat.modals.cmd.mod">Make a user a moderator</span></div>
-      <div class="cmd"><code>/unmod &lt;name&gt;</code>, <span data-i18n="chat.modals.cmd.unmod">Remove moderator role</span></div>
-      <div class="cmd"><code>/verify &lt;name&gt;</code>, <span data-i18n="chat.help.verify">Mark user as verified</span></div>
-      <div class="cmd"><code>/unverify &lt;name&gt;</code>, <span data-i18n="chat.modals.cmd.unverify">Remove verified status</span></div>
-      <div class="cmd"><code>/lockdown</code>, <span data-i18n="chat.help.lockdown">Toggle registration lock</span></div>
-      <div class="cmd"><code>/wipe</code>, <span data-i18n="chat.help.wipe">Delete this channel's chat history</span></div>
-      <div class="cmd"><code>/gc</code>, <span data-i18n="chat.modals.cmd.gc">Garbage collect inactive names (90 days)</span></div>
-      <div class="cmd"><code>/channel-create &lt;name&gt; [--readonly] [desc]</code>, <span data-i18n="chat.modals.cmd.channel_create">Create a channel</span></div>
-      <div class="cmd"><code>/channel-delete &lt;name&gt;</code>, <span data-i18n="chat.modals.cmd.channel_delete">Delete a channel</span></div>
-      <div class="cmd"><code>/channel-readonly &lt;name&gt;</code>, <span data-i18n="chat.help.channel_readonly">Toggle read-only on a channel</span></div>
-      <div class="cmd"><code>/channel-reorder &lt;name&gt; &lt;pos&gt;</code>, <span data-i18n="chat.help.channel_reorder">Set channel sort position (lower = higher)</span></div>
-      <div class="cmd"><code>/invite</code>, <span data-i18n="chat.help.invite">Generate an invite code for lockdown bypass</span></div>
-      <div class="cmd"><code>/name-release &lt;name&gt;</code>, <span data-i18n="chat.help.name_release">Release a name for re-registration</span></div>
-      <div class="cmd"><code>/reports</code>, <span data-i18n="chat.help.reports">Open the Reports view (admins and moderators)</span></div>
-      <div class="cmd"><code>/reports-clear</code>, <span data-i18n="chat.modals.cmd.reports_clear">Clear all reports</span></div>
+      <!-- Every command, from data/chat_commands.json (/shared/chat-commands.js). -->
+      <div data-chat-commands></div>
     </div>
   </div>
 
@@ -893,7 +843,10 @@
        row. Before app.js, chat-messages.js, chat-dms.js and chat-privacy.js, which call them. -->
   <script src="/shared/ogg-opus.js?v=1"></script>
   <script src="/chat/chat-voice-notes.js?v=2"></script>
+  <script src="/shared/chat-commands.js?v=1"></script>
   <script src="/chat/app.js?v=2026122154"></script>
+  <!-- Who I am here, and what a typed command does (2026-12-21), sharing app.js's name and socket. -->
+  <script src="/chat/chat-my-name.js?v=1"></script>
   <script src="/chat/chat-messages.js?v=2026122154"></script>
   <!-- The open room read again when the relay says this socket fell behind, or on a new socket
        (BUG-466, 2026-12-08). After app.js and chat-messages.js, whose functions it calls. -->
@@ -908,7 +861,7 @@
        wrapper hands an organisation's line on to this one). -->
   <script src="/shared/relay-session.js?v=2026122201"></script>
   <script src="/shared/org-engine.js?v=2026121421"></script>
-  <script src="/chat/chat-orgs.js?v=2026121901"></script>
+  <script src="/chat/chat-orgs.js?v=2026122101"></script>
   <script src="/shared/over-limit.js?v=1"></script>
   <!-- notify-rules.js: THE notification rule, shared with Node tests and twin of the desktop's
        src/notifications/decide.rs (2026-10-30, docs/design/notifications.md); chat-notify.js: the

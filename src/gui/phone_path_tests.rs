@@ -709,6 +709,23 @@ pub(super) fn scenes() -> Vec<Scene> {
         }),
         draw: page_draw(GuiPage::Calendar),
     });
+    // Earth's Colony page (2026-12-21, docs/design/colonies.md rung 3): the sweep's page_colony shows the
+    // colony new homes start in, which has no market; here Earth is chosen and milk's details are open,
+    // so the market's tables, a pressed row and the details stand at a phone's width.
+    out.push(Scene {
+        name: "page_colony_earth".to_string(),
+        held: true,
+        setup: Box::new(|s| {
+            s.chat.connected_server_url = "https://united-humanity.us".into();
+            s.servers.server_connected = true;
+            s.go(GuiPage::Colony, crate::gui::How::Replace);
+        }),
+        draw: Box::new(|ctx, theme, state| {
+            crate::gui::pages::colony::choose(ctx, "earth".to_string());
+            crate::gui::pages::colony::market::open(ctx, "milk");
+            page_draw(GuiPage::Colony)(ctx, theme, state)
+        }),
+    });
     // The Menu page (2026-11-30, docs/design/navigation-redesign.md section 4), opened over Notes:
     // where a phone finds every page, so held at no fault.
     out.push(Scene {

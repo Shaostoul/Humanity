@@ -887,7 +887,8 @@ documents were read on 4 October 2026.
 
 ### Inside this project
 
-*Code locations (checked against the code 2026-12-16): code this list places in `src/lib.rs` may
+*Code locations (checked against the code 2026-12-16, and the Avatar page's files
+again 2026-12-21): code this list places in `src/lib.rs` may
 have moved since. That file is now about 1,200 lines, and the frame's work lives in the engine's
 frame stages (`src/engine/frame_*.rs`) and the crates; the generated `docs/ai/code-map.md` says
 where each piece lives now.*
@@ -912,7 +913,7 @@ where each piece lives now.*
 - The game clock and its default Realistic speed (`DEFAULT_TIME_SPEED` in
   `crates/humanity-systems/src/time.rs`); the Play mode setting and free materials
   (`PlayMode` and `play_mode_allows` in `src/config.rs`; the Creative
-  mode switch on the Avatar page, `src/gui/pages/inventory.rs`); the
+  mode switch on the Avatar page, `src/gui/pages/avatar.rs`); the
   "Start every session from the default home" setting (`src/config.rs`,
   `src/save_load.rs`).
 - [How Animals Work](/library#how-animals-work), [Animal Health and

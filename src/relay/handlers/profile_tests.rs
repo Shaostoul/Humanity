@@ -1738,30 +1738,30 @@ fn an_erase_passes_on_only_the_persons_own_withdrawal() {
     assert_eq!(copy_in(&got[0]), withdrawal(), "nothing in it but the mark: {}", got[0]);
     assert_eq!((got[0]["public_key"].as_str(), got[0]["timestamp"].as_u64()), (Some(ann.as_str()), Some(mine.at)));
     assert!(verify_copy(&ann, &withdrawal(), mine.at, got[0]["signature"].as_str().unwrap()), "signed by her key");
-    assert_eq!(st.db.name_for_key(&ann).unwrap(), None, "her account is erased");
+    assert_eq!(st.db.current_name_for_key(&ann).unwrap(), None, "her account is erased");
     assert!(st.db.get_signed_profile(&ann).unwrap().is_none(), "and the copy held here with it");
 
     let (bo, bo_at) = listed_and_passed_on(&st, &mut other_server, 8, "Bo");
     erase(&st, &bo, "Bo", Some(withdrawal_by(9, 8, bo_at)));
     assert!(gossip_got(&mut other_server).is_empty(), "a withdrawal another key signed was passed on");
-    assert_eq!(st.db.name_for_key(&bo).unwrap(), None, "Bo is erased all the same");
+    assert_eq!(st.db.current_name_for_key(&bo).unwrap(), None, "Bo is erased all the same");
 
     let (cy, cy_at) = listed_and_passed_on(&st, &mut other_server, 10, "Cy");
     let listed = public_copy("Cy", "hi", "", "", "{}", "", "Lisbon", "", LISTED);
     let at = next_copy_time(now_millis(), cy_at, 0);
     erase(&st, &cy, "Cy", Some(Withdrawal { at, signature: sign_copy(&[10; 32], &cy, &listed, at) }));
     assert!(gossip_got(&mut other_server).is_empty(), "her signature over her listed copy is not a withdrawal");
-    assert_eq!(st.db.name_for_key(&cy).unwrap(), None);
+    assert_eq!(st.db.current_name_for_key(&cy).unwrap(), None);
 
     let (di, _) = listed_and_passed_on(&st, &mut other_server, 11, "Di");
     erase(&st, &di, "Di", None);
     assert!(gossip_got(&mut other_server).is_empty(), "no withdrawal sent, nothing passed on");
-    assert_eq!(st.db.name_for_key(&di).unwrap(), None, "an older app's erase still erases");
+    assert_eq!(st.db.current_name_for_key(&di).unwrap(), None, "an older app's erase still erases");
 
     let (eve, _) = listed_and_passed_on(&st, &mut other_server, 12, "Eve");
     sign_in(&st, "admin_key", "Admin");
     st.db.set_role("admin_key", "admin").unwrap();
     block(crate::relay::handlers::account_erase::handle_admin_erase(&st, "admin_key", eve.clone(), "Eve".to_string()));
-    assert_eq!(st.db.name_for_key(&eve).unwrap(), None, "the admin erased Eve");
+    assert_eq!(st.db.current_name_for_key(&eve).unwrap(), None, "the admin erased Eve");
     assert!(gossip_got(&mut other_server).is_empty(), "an admin's erase has no withdrawal to pass on");
 }

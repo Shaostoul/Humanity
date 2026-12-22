@@ -396,8 +396,8 @@ You have more honey than the household needs and want to sell some.
 
 ## How the game models it
 
-(Checked against the code on 2026-12-17: trades with other players are on the Market page since
-27 November 2026, `src/gui/pages/market_trades.rs`.)
+(Checked against the code on 2026-12-21: trades with other players are on Play's Market since
+20 December 2026, `src/gui/pages/game_market.rs` and `market_trades.rs`.)
 
 The game has two ways to trade, and both teach something.
 
@@ -431,10 +431,12 @@ The game has two ways to trade, and both teach something.
   more for fine work. The grades are in `data/manufacturing.ron` and the
   rule in `crates/humanity-systems/src/economy/parts.rs`. Condition is part of value, in
   the game as in life.
-- **Trades with other players.** When you are connected to a server,
-  the Market page lets you trade items directly with another player:
-  Make an offer on someone's listing, or Trade with someone you know
-  (until 27 November 2026 this was a page of its own, called Trade).
+- **Trades with other players.** Play's Market, the Market page under
+  Play, lets you trade game items directly with another player: press
+  Trade with someone. (The Market page under Life is for real things,
+  and moves nothing in the game.) You both need the desktop app, the
+  same server, and to be online, and your request reaches them if you
+  are friends in Chat or they let anyone send them trade requests.
   One of you proposes a trade and the other accepts; each side then
   lists items from their own backpack. Any change to either side's
   offer clears both confirmations, so nobody can agree to one offer and

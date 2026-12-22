@@ -80,7 +80,8 @@ const MEMBERS = V.membersFromMetadata(fakeMetadata(REPO), REPO);
 const CTX = { ...V.readContext(REPO, { members: MEMBERS }) };
 const ids = (p) => p.steps.map((s) => s.id);
 const libStep = (p) => p.steps.find((s) => s.id === "lib-tests");
-const ALWAYS = ["unreferenced", "doc-paths", "doc-links", "lints", "ratchet-native", "ratchet-relay"];
+const ALWAYS = ["unreferenced", "doc-paths", "doc-links", "lints"];
+const RATCHETS = ["ratchet-native", "ratchet-relay"];
 
 function assertAlways(p) {
   for (const id of ALWAYS) assert.ok(ids(p).includes(id), `${id} runs on every change`);
@@ -143,6 +144,33 @@ test("tests/ (the std-only lints) and docs/ run only the always checks", () => {
   assertAlways(p);
   assert.ok(!libStep(p));
   for (const id of ["validate-data", "rig-tests", "vote-kat", "library-fresh"]) assert.ok(!ids(p).includes(id), `${id} does not run`);
+});
+
+// Seen red 2026-12-21: against the plan that always ran them, "docs/ai/builds.md adds no warning:
+// ratchet-native does not run"; with `gone` left out of ratchetHits, "data/life_support.ron, deleted:
+// ratchet-native runs"; with manifests left out, "Cargo.toml: ratchet-native runs".
+test("the warnings ratchets run when the change can alter what rustc says, and only then", () => {
+  const here = { ...CTX, gone: () => false };
+  for (const f of ["src/lib.rs", "crates/humanity-ship/src/gardens.rs", "tests/emdash_lint.rs", "crates/repo_root.rs", "Cargo.toml", "crates/humanity-dm/Cargo.toml", "Cargo.lock", "rust-toolchain.toml", ".cargo/config.toml", "vendor/egui/src/lib.rs", "scripts/warnings-ratchet.js", "scripts/warnings-budget.json"]) {
+    for (const id of RATCHETS) assert.ok(ids(V.plan([f], here)).includes(id), `${f}: ${id} runs`);
+  }
+  for (const f of ["docs/ai/builds.md", "data/life_support.ron", "data/i18n/en.json", "web/pages/chat.html", "scripts/lib-tests.js", "assets/shaders/pbr/90-fragment-main.wgsl", "scripts/build-slot/hos-build-slot.rs"]) {
+    const p = V.plan([f], here);
+    for (const id of RATCHETS) {
+      assert.ok(!ids(p).includes(id), `${f} adds no warning: ${id} does not run`);
+      assert.ok(p.skipped.some((s) => s.id === id), `${f}: the plan says ${id} was left out, and why`);
+    }
+  }
+  // An embedded file that is gone stops the build, whatever kind of file it was.
+  const p = V.plan(["data/life_support.ron"], { ...CTX, gone: (f) => f === "data/life_support.ron" });
+  for (const id of RATCHETS) assert.ok(ids(p).includes(id), `data/life_support.ron, deleted: ${id} runs`);
+  // One Rust file among documents is enough.
+  for (const id of RATCHETS) assert.ok(ids(V.plan(["docs/ai/builds.md", "src/lib.rs"], here)).includes(id));
+});
+
+test("the real context knows a path that is gone", () => {
+  assert.strictEqual(CTX.gone("Cargo.toml"), false);
+  assert.strictEqual(CTX.gone("data/no-such-file-here.ron"), true);
 });
 
 test("web/ and scripts/ run the rig tests", () => {

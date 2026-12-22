@@ -27,27 +27,6 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
-### 2026-12-21, "Opened, a Commons room waits for the server you are on" (BUG-603, GitHub #84)
-
-What a person sees: opening a room under Commons in the desktop app says "Loading this room's
-newest messages from your server…" until the server it is on answers, instead of showing another
-server's old lines for a second and then jumping. docs/design/federation-ux.md and docs/FEATURES.md
-were updated in the commit. To update: data/help/topics.json's "Shared rooms (the Commons)" line
-could say that a room just opened says it is loading until the server you are on answers.
-
-### 2026-12-21, "The #feedback room takes long feedback from anyone: a channel's own longest line" (BUG-602, GitHub #85)
-
-What a person sees: a first-time visitor can post up to 10,000 characters in #feedback (before,
-280 there as everywhere for a new name). Server Settings > Channels has a "Longest line" column in
-both apps (0 shows "By role", each person's role limit); an admin can give any channel its own
-limit, up to 10,000, and the registry action `channels.length` does the same. The message box
-counts against the room's own limit there, and an edit is held to the same limit as a new line
-(before, up to 2,000 for anyone but an admin). docs/design/chat-channels.md (section 3 and the section
-4 table), docs/design/chat-access.md and docs/FEATURES.md were updated in the commit. Docs that may
-say otherwise: an admin guide or help topic that lists Server Settings > Channels' columns, or says
-a person's role sets their message length everywhere (none found in docs/user/, docs/admin/ or
-data/help/ on 2026-12-21).
-
 ### 2026-12-21, "Simplified Chinese: a translation that knows its English" (words-i18n.md section 9)
 
 What a person sees: choosing 简体中文 shows most of the app and the website in Chinese; a line AI
@@ -115,324 +94,38 @@ put right (its Chinese then shows as outdated until it is translated again):
 - The Accord's closing line ends in a stray ", Michael Boisson" (check how the Accord is versioned
   and hashed before touching it).
 
-### 2026-12-21, "The homesteads' gardens differ plot to plot, and dissolve between their levels" (home-grid.md 13.6 rungs 1 and 3)
+### 2026-12-21, "Colony shows two colonies, Earth and the mothership, each a file in data/colonies/" (colonies.md rung 1)
 
-What a person sees: the twelve homesteads no longer share one garden. Each is dealt a kitchen
-garden, a market garden (long beds of one crop each) or an orchard (rows of fruit trees with grass
-between), half, a quarter and a quarter, the same on every computer; and walking away from a
-garden it thins smoothly instead of popping at 30 m or vanishing at 72 m. Which garden a plot gets
-is data/homes/variety/homestead.ron (Notepad: a weight a plan). Updated in the commit: home-grid.md
-13.1, 13.5, 13.6 and rung 9, FEATURES.md, the modder guide ship-and-home.md (and its Library
-copy). Out of date: none found (a search of docs/user and docs/design for the garden plans
-and the kitchen garden found no other page that names one fixed layout).
+What a person sees: buttons at the top of Colony (under Play) name the colonies, the mothership
+first and marked (your home), then Earth. The mothership's cards are as before; Earth's are where
+your home is (not here), the planet (12,742 km across, gravity 1.00 times Earth's, a 24-hour day,
+read from the game's own data/planets/earth.ron) and the way to the Map. On a phone the page now
+shows what reads only data files instead of a notice alone. The website's /colony has the same
+buttons. A new colony is a new file in data/colonies/ and its words (Notepad). Updated in the
+commit: docs/design/colonies.md (new), top-menu-and-game-pages.md section 10, in-app-ops.md, the
+design README, FEATURES.md, the in-app help's Colony topic and docs/user/every-page.md (with its
+Library copy). Out of date: none found (a search of docs/user, docs/admin, data/help and
+docs/OVERVIEW.md for the Colony page found no other page that describes it). Rungs 2 and 3 (the same
+day): with Earth chosen, a wide card, "What things really cost", lists 38 goods by kind with their real
+prices and what the world and the United States produce in a year; pressing a row shows what each number
+counts and where it comes from (`data/market/earth.json`, read again by `node scripts/market-data.js`).
 
-### 2026-12-21, "A member's signed read of a conversation has its own allowance at the relay, not the writes'" (BUG-593)
+### 2026-12-21, "The server holds your name, both apps show and change it, and a command is never a message" (BUG-606 to BUG-610, GitHub #87 to #91)
 
-What a person sees: one device in a home reading a lot (the desktop app with a private group open)
-no longer gets the other devices behind the same address refused when they open a room or post.
-The relay counts signed reads of a room or group apart from writes, 120 at once and then 10 a second
-per address. docs/design/relay-request-checks.md (section 2.7's table), docs/dev/adding-a-relay-route.md
-and docs/admin/SELF-HOSTING.md were updated in the commit. Nothing else is out of date.
-
-### 2026-12-21, "The website's Tasks looks like the app's" (web-native-parity.md rung 4)
-
-The website's Tasks page is drawn as the desktop's: "Tasks" big at the top with "Hide
-suggestions" and "+ New Task" at its right, the kinds as tabs, and on My tasks "Project:" (the
-names in data/tasks/default_projects.json), "Search:" and "Priority:" above the columns. "+ New
-Task" shows the form as a card above the columns instead of a pop-up. A task's card has its
-priority as a small coloured badge beside the title and a "View" button (clicking the card itself
-no longer opens it, and it shows no age). View opens "Task Detail" as a panel at the right of the
-board instead of a drawer over the page; there "Edit" turns Status and Priority into lists with
-"Save" and "Cancel" (a task no longer changes the moment a list moves), and "Delete" removes one
-of mine. docs/design/tasks.md section 7, FEATURES.md and the parity doc were updated in the
-commit. Out of date, found on the way: docs/user/skills/organising_shared_work.md (its paragraph
-"Outside the game, HumanityOS's Tasks page") still says a task added in the desktop app is not
-saved and a server's list replaces it, true only before BUG-217 was fixed on 2026-11-02: My tasks
-are kept on the device and travel sealed between a person's devices (docs/design/tasks.md).
-
-### 2026-12-21, "The website's Notes looks like the app's" (web-native-parity.md rung 4)
-
-The website's Notes page is drawn as the desktop's: "Notes" big at the top of the list, "+ New Note"
-(was "+ New"), "Search:" before the search box, each note a card saying when it changed ("Just
-now", "5m ago") and its first line, the count under the list; above the note its title box with
-"Saved" or "Unsaved changes" at the right, B and I, the word count and "Modified:", and "Delete
-Note" under it, which now asks "Delete this note?" with Yes, Delete and Cancel instead of a
-press-and-hold box. The save words and counts left the strip at the bottom. The Log tab looks the
-same, in green. Docs that may say otherwise: a guide or how-to that describes the website's Notes
-buttons (`docs/user/`, `data/help/topics.json`'s "notes" already says "New Note").
-
-### 2026-12-20, "Play's Market: trading game items between players" (top-menu-and-game-pages.md section 10)
-
-What a person sees: a new page under Play, Market (desktop and website, `/game-market`), holding how a
-trade works, your trades of game items with other players (Trade with someone, the trade box, the
-history) and the sell orders, now in the desktop app too. Life's Market keeps only the real listings
-(the Directory and the Classifieds), with a line pointing to Play's Market; a listing has no Make an
-offer any more, and the website's Market has no Sell orders tab. The design docs
-(top-menu-and-game-pages.md, two-realities.md), PAGES.md, FEATURES.md and the help topics (Market,
-the new Play's Market) were updated in the commit. Out of date:
-
-- Player guides and Library sources that send people to the Market to trade game items or to find
-  sell orders (`docs/user/`, how-tos): both are on Play's Market now; the Market under Life is real
-  listings only.
-- Guides that describe Make an offer on a listing: it is gone; a trade starts with Trade with someone.
-- A how-to for trading with another player can follow section 10's "What two people need" list.
-
-### 2026-12-20, "Parks and commons across Main Street" (ship generator, home-grid.md rung 9)
-
-- **What changed:** a park or commons cell that the ship's grid puts across Main Street from the
-  homes (the last column round, on the rows of the drawn homes) now stands as a plot of its own
-  kind: on the steel ship, four parks. Nobody can claim one and none has a home pod. Each is drawn
-  with the park's or the commons' home design (`data/homes/shipped/park.ron` and `commons.ron`,
-  with their garden plans): an orchard round a lawn across the street from the drawn homes.
-  Main Street is 1 m narrower on its far side, the parks' front walks. The design doc, the modder
-  guide and FEATURES.md were fixed in the commit.
-- **Out of date:** none found yet. A help topic or guide that shows the ship's places (Maps,
-  Find) may want the parks named.
-
-### 2026-12-20, "The gardens stand on soil and grass, not the deck" (home-grid.md rung 9's ground)
-
-What a person sees: every homestead's garden and the open grass beside its house, the park's green
-and the commons' green now lie on grass and soil in patches, at any distance, instead of the
-design's white-grey steel floor; the patches run on from plot to plot. A garden plan names its
-`ground` (areas and a look from data/ship/looks.ron), which a person can change in Notepad.
-Updated in the commit: home-grid.md rung 9, FEATURES.md, the modder guide ship-and-home.md (and
-its Library copy). Out of date:
-
-- docs/design/ship-generator.md, where it introduces data/ship/looks.ron ("material looks is
-  `data/ship/looks.ron`, one row a material"): the garden plans' `ground` now draws its rows too,
-  so a new look row is also a ground a garden can name.
-### 2026-12-20, "Numbering a bug keeps a versioned web script's new version true to its bytes" (BUG-591)
-
-What changed: `just bug-numbers` (scripts/bug-numbers.js), when it numbers a bug inside a web
-script a page loads by version, also records the numbered bytes under the version this push added
-in scripts/tests/fixtures/script-versions.json. Nobody using the app sees it; it is contributor
-tooling. The rules at the top of docs/BUGS.md and the versioned-scripts note in
-docs/ai/code-patterns.md were updated in the commit. Nothing else is out of date.
-
-### 2026-12-20, "The website's chat says when a room could not be read, and a quick switch shows only the room opened" (BUG-590)
-
-What a person sees: in the website's chat, a room whose messages the server refused shows why at
-the top of the room instead of an empty room. When too many requests came from the person's
-address at once, it says so and loads the room by itself after the server's wait; any other failure
-says the messages could not be read, with Try again. Switching rooms quickly shows the room opened
-last and only its messages and pins. Posts copied from a linked server show under that server's
-name in a room's history, as they do when they arrive live. The design doc
-(docs/design/chat-access.md section 7) was updated in the commit. Out of date:
-
-- docs/FEATURES.md's chat history line ("Reading a room back...") says nothing of the newest read's
-  failure being said, or of the read again after a "too many requests" refusal.
-- No user guide covers the chat's refusal words; a chat guide could say what "Too many requests
-  came from your address" means (several devices behind one home address share one allowance).
-### 2026-12-20, "Colony: the place your home stands in" (top-menu-and-game-pages.md section 10)
-
-What a person sees: a new page under Play, Colony (desktop and website), between Your home and the
-Market in the operator's order. It says which colony your home is in and its address, shows the
-colony's power plant and your home's meter on it (drawn now, given back now, the totals), has a
-button to the Map, and holds spaces for the captain, the crew and the hangars. Your home's power
-widget no longer shows the "Ship's reactor: Connected" and the drawn and given-back totals rows:
-they are Colony's. The design docs (top-menu-and-game-pages.md, two-realities.md, in-app-ops.md),
-PAGES.md, FEATURES.md and the help topics (Colony, Your home) were updated in the commit. Out of
-date:
-
-- Player guides and Library sources that send people to Your home for the ship's reactor or the
-  meter's totals (`docs/user/`, how-tos): they are on Colony, in The colony's power.
-- Guides that list Play's pages: Colony comes after Your home.
-
-### 2026-12-20, "Zooming the website's map in never blanks it; the error note says what failed" (BUG-589, GitHub #52)
-
-What a person sees: on the website's Maps page, scrolling in from the galaxy to the street no
-longer blanks the map and shows "Something went wrong" partway (it did on about a third of window
-heights, near "6 AU/px" and elsewhere in the solar system). On any page, the "Something went wrong.
-Try refreshing." note now also names what failed, the error and the file and line, when Show
-Expert Details is on in Settings or the page runs on a developer's own computer. The design doc
-(docs/design/web-shell.md section 2.2) was updated in the commit. Out of date:
-
-- Settings' Show Expert Details is described as "Technical info for developers and power users"
-  and no guide says what it shows. A guide covering Settings could say it also makes the error
-  note name what went wrong, which helps when reporting a bug.
-- docs/FEATURES.md has no line for the error note naming what failed.
-
-### 2026-12-20, "A locked note shows a lock in the website's note list" (BUG-588, GitHub #55)
-
-What a person sees: on the website's Notes page, a note locked with a passphrase shows a drawn
-lock and "Locked with a passphrase" as its line in the list, where it showed a block of SVG markup
-as text. Nothing else about notes changed. Out of date:
-
-- None found: the Notes help topic (data/help/topics.json) says a note can be locked with a
-  passphrase on the website and does not describe the list.
-- The desktop app's Notes page has no per-note passphrase lock (only the website has one), a
-  difference no guide mentions. Say so wherever a guide tells people to lock a note, until the
-  app has it.
-
-### 2026-12-20, "The Library opens on HumanityOS on One Page" (markdown-reader.md section 2.3)
-
-What a person sees: with nothing named in the address, both apps open the Library on "HumanityOS on
-One Page" (`/library#overview`), not the catalog's first document (Silverdale, Washington). Which
-document is named in `data/library/catalog.json` (`default`). "What there is to learn" lives at
-`/library#what-there-is-to-learn` now, and `/library#curriculum` opens the Accord's "Curriculum:
-How Humans Learn". (For a few hours on 2026-12-20, 53997e518 had the Library open on What there is
-to learn instead, renamed "Overview" at `/library#overview`; this corrects that.) The design doc,
-FEATURES.md, how-to.md and the Teaching What You Know guide were updated in the commit. Out of date:
-
-- Any help topic, guide or post that says the Library opens on a document other than HumanityOS
-  on One Page, or links `/library#curriculum` meaning the syllabus view. None found in
-  data/help/topics.json.
-
-### 2026-12-20, "Pages load their words first; a click closes a hint" (BUG-586, BUG-587; GitHub issues 56 and 57)
-
-- **What changed**: the website's chat no longer shows word keys (`notifications.channel`,
-  `storage_card.title` and the like) while it connects, and its "keep this site's data" card reads
-  in words. The Add, Dev, Maps, Files and Settings pages load their words before they draw too, and
-  the Back and Forward hints say "Nothing to go back to yet." instead of a key while a page loads.
-  A hint now closes when you click or tap, and a click or tap no longer opens one: on
-  `/chat/read`, clicking a channel tab used to leave "Shows this channel's posts." over the posts.
-  The keyboard still gets hints (Tab to a control and its hint shows).
-- **Docs it leaves out of date**: `docs/user/every-page.md` says "Rest the pointer on any button
-  or box and a short hint says what it does": on the website, reaching it with the Tab key shows the
-  hint too, and a click or tap closes it. `docs/contributor/words-and-docs.md` could say that a
-  web page which builds with `i18n.t()` loads `/shared/i18n-en.js` then `/shared/i18n.js` at
-  the top of `<body>` (`scripts/tests/i18n-before-page-web.test.js` refuses a page that does not).
-  The design docs (web-shell.md, words-i18n.md, ui-system.md "Hints") were updated in the change.
-
-### 2026-12-20, "The project pins Node 26.15.1: Node 24's process.exit can deadlock" (BUG-574)
-
-What a person sees: `just brief` names a computer whose Node is not the pinned 26.15.1, and the
-Linux setup installs Node 26. Updated in the commit: docs/BUGS.md (BUG-574), docs/SOP.md (Node
-under "Keeping components up to date"), docs/ai/game-boots.md, docs/ai/linux-dev-box.md. Out of
-date, each still saying Node 24 where the project now pins Node 26 (26.15.1 or newer):
-- docs/contributor/setup-linux.md (lines 9, 83 to 93, 201);
-- docs/contributor/setup-windows.md (Step 4);
-- docs/user/install-linux.md (line 132);
-- docs/admin/SELF-HOSTING.md (line 1014);
-- docs/FEATURES.md (line 7947, the doctor's checks).
-
-All but FEATURES.md are Library copies: run `node scripts/build-library.js`. Node 24 still runs
-everything; only its `process.exit` can hang, rarely and mostly under heavy load.
-
-### 2026-12-20, "A hospital bed grows no food" (BUG-573)
-
-What a person sees: nothing changes in a shipped home. A hospital bed (or any machine whose id
-happens to end in "_bed" or "_field") placed in a home no longer counts as a potato bed or a grain
-field in the home's food a day, its garden card or the planned gardens. Updated in the commit:
-data/garden/grow_media.ron's header, BUGS.md. Out of date: none found (no doc outside BUGS.md
-and the history describes the "_bed" suffix); listed so the cloud project knows the matching changed.
-
-### 2026-12-20, "The contact request goes by itself" (blocking-and-safe-mode.md 10c, "Changed 2026-12-20")
-
-What a person sees: when someone's "Who can reach me" refuses their Follow or a message they
-wrote, a contact request goes to that person by itself, once, carrying only their name; the notice
-in the conversation has no Send request button any more and says the request went, and that the
-refused message stays in their conversation marked Not sent, to send again once they accept.
-Nothing is sent to someone not taking requests. Both apps. Updated in the commit: 10c, 10l and 10m
-of blocking-and-safe-mode.md, FEATURES.md's Safety entry, and the how-to "Send a direct message"
-(`data/how_to/humanityos/send_a_direct_message.json`, its fix and source). Out of date: none found
-(grepped docs/user, docs/admin, data/help, docs/OVERVIEW.md and the glossary for "Send request",
-"contact request", "only accepts messages" and "Who can reach me"); a cloud thread may delete this
-entry once it agrees.
-
-### 2026-12-20, "A new home's car parks at its kerb, not in its garden" (BUG-578)
-
-What a person sees: a brand-new homestead's car (the 1975 Nova) stands on the street beside the
-garden, nose along the kerb, a few metres from the garden's gate, instead of among the garden's
-beds. When the home moves to another plot, or away while its player is a guest elsewhere, a car
-parked at its kerb goes with it. A home design names where its vehicles park, its `berth`, which a
-person can move in Notepad. Updated in the commit: home-grid.md 12.10, vehicles-and-flight.md,
-world-load-sequence.md, FEATURES.md, the modder guides ship-and-home.md and vehicle.md (and their
-Library copies). Out of date:
-
-- docs/design/home-and-ship-structure.md and ship-homes-and-logistics.md describe what a home's move
-  carries (pieces and vehicles in the plot's box) without the berth beside it.
-- docs/design/headless-sim-runner.md's list of what `sim_boot` does names `starter_vehicles` but not
-  that the world's build parks them (`park_starters`).
-- docs/STATUS.md, if it lists the starter car.
-### 2026-12-20, "Skills on Avatar" (top-menu-and-game-pages.md section 10)
-
-What a person sees: the game's skill sheet (every skill by family, its stage in words, what it lets
-you do, the next stage) and the abilities with their Cast buttons moved from the Profile page's Skills
-part to a Skills section on the Avatar page, under You. The app's Profile has no Skills part now. The
-website's Avatar example shows the same section, every skill Untrained. The website's Profile Skills
-tab (the real-life record) is unchanged. The design docs (skills.md, top-menu-and-game-pages.md,
-two-realities.md), PAGES.md, FEATURES.md, the Profile and Avatar help topics and the modder guide
-`docs/user/creating/skills.md` were updated in the commit. Out of date:
-
-- Player guides that send people to Profile > Skills for their skill levels or abilities in the game
-  (`docs/user/`, `data/library/` sources, how-tos): they are on Avatar, under You, in Skills.
-
-### 2026-12-20, "Your home keeps your things" (top-menu-and-game-pages.md section 10, the second of Play's four pages)
-
-What a person sees: the home's storage, garden, mining and vehicles moved from the Avatar page to
-the Your home page, under a new heading, Your things. Avatar is now you: your character, what you
-wear and carry, quests, the fleet and crafting, in three columns. Opening a stored chest or an
-asteroid on the Maps page opens Your home there. The website has a new page, `/your-home`, an
-example of the desktop page like `/avatar`. The design doc, PAGES.md, FEATURES.md, two-realities.md,
-the Avatar and Your home help topics and the generated every-page list were updated in the commit.
-Out of date:
-
-- Player guides that send people to the Avatar (or Play, or Inventory) page for the home's storage,
-  the garden, mining or vehicles (`docs/user/`, `data/library/` sources, how-tos): they are on Your
-  home now, under Your things.
-- `docs/user/getting-started.md` (line 125: "Your characters, the worlds, quests, inventory and
-  crafting") and `docs/user/ONBOARDING.md` (lines 30 to 31) list Play's contents; Play is now
-  Avatar, Your home, and Colony and Play's Market still to come.
-### 2026-12-20, "The freshness gate runs in the rig's own process" (BUG-574)
-
-What a person sees: nothing; this is dev tooling. Every rig judges its exe with the freshness gate
-inside its own process instead of starting the gate as a second program, after a rig on CI waited
-two minutes for that program to end. `node scripts/check-fresh-exe.js` and the `just` recipes
-that run it print the same words as before. docs/ai/game-boots.md and docs/BUGS.md were updated in
-the commit. Out of date: none found (docs/contributor/first-build-and-run.md describes the command
-line, which is unchanged). Delete this entry.
-
-### 2026-12-20, "A shared room's history holds every linked server's posts" (BUG-580)
-
-What a person sees: a room two servers share holds both servers' posts in its history, the ones
-from before they were linked included, and a bot's posts (the release notes in #announcements)
-reach every linked server. public.guide's #announcements holds HumanityOS's whole update list once
-both servers run this version. The design docs (docs/design/federation-ux.md, "The Commons", and
-docs/design/federation-activation.md, "Filling in a shared room's history") and docs/ai/storage.md
-were updated in the commit. Out of date:
-
-- docs/admin/federation-live-check.md could add a step: after linking, the shared rooms' earlier
-  posts arrive on the other server within a minute or two (the log says "copied N of <server>'s
-  earlier posts in #room").
-- The self-hosting guide's federation section (docs/admin/SELF-HOSTING.md) could say that linking
-  copies the shared rooms' history both ways, and that a copy a moderator removes stays removed.
-
-### 2026-12-20, "Play's corner is a button like Life's, its pages after it" (navigation-redesign.md 13.18)
-
-What a person sees, on both apps with the four corners: Play's corner is the same button as Life's
-again, its triangle, its word "Play" and its hint, and a press opens the list of everything in
-Play, as Life's does. After its word, Play's pages stand as buttons in its green section in the
-order the file lists them (today Avatar, then Your home, the operator's order "Avatar · Home ·
-Colony · Market"; Colony and Market join as their pages land), then the door. The first button says
-Avatar, not Play a second time: Play's realm gives the Play category's page Avatar's words. With the
-words slanted there are no buttons, and no list opens beside a corner any more. Play's hint now ends
-"Opens everything in Play.", as the other corners' do. The design doc, the modder guide (`docs/user/creating/top-menu.md`),
-`docs/user/getting-started.md`, `docs/design/navigation.md` and FEATURES.md were updated in the
-commit, and the Library's copies rebuilt. Out of date: none found.
-
-### 2026-12-20, BUG numbers are given at the push, not when the work starts (BUG-581)
-
-- **What changed:** a new bug no longer takes a number while its work is in progress. It carries a
-  placeholder until the push (the rules are at the top of `docs/BUGS.md`), and
-  `scripts/bug-numbers.js` then gives it the next free number from main as it is at that moment:
-  `just ship` runs it, `just bug-numbers` by hand, and the orchestrator's merge for an agent's
-  branch or a cloud pull request. `node scripts/bug-numbers.js --check` (in `just lints` and
-  GitHub's Verify) fails when main holds a placeholder or `docs/BUGS.md` gives one number two
-  entries, and the hook on `git push` warns a session about to push one by hand. The commit
-  updated `docs/BUGS.md`, `docs/ai/builds.md`, `docs/ai/orchestrator.md`,
-  `docs/ai/cloud-project.md` and `docs/contributor/checks-and-lints.md`.
-- **Out of date:** `docs/contributor/first-pull-request.md`, section 4's "Which docs you updated":
-  a contributor who records a bug fix in `docs/BUGS.md` should head the entry with the placeholder,
-  never a number of their own (the merge numbers it), and its section 5 could name the new Verify
-  step.
-
-### 2026-12-20, "The ship holds still under a still camera" (BUG-579)
-
-- **What changed:** the generated ship no longer flickers coarse and back when you stop and look
-  at it after flying round. The bug list, the design doc (ship-geometry.md, rung 1) and the code
-  were fixed in the commit.
-- **Out of date:** none found.
+What a person sees, in both apps: in a room the empty message box says the name a line goes out
+under ("Post as Ada in #general"). Settings > Account changes the name on the server at once
+(letters, numbers, - and _, up to 24; a space becomes a dash), or `/nick NAME` typed in a room does;
+the old name stays theirs and their old messages show the new one; a refusal says why and changes
+nothing. The desktop asks every server it is connected to and shows each one's answer. On the
+website: the account button at the top of Chat shows the name; Settings > Account shows the real
+public key and has Replace Identity (the desktop's "Generate New Identity"); Clear Data and Erase say
+the key stays on the device. A typed command is no longer drawn as a message; one that does not exist
+is not sent; and in a direct message, a group or an organisation's chat a command is stopped instead
+of being sent to the people there. The help window, the website's Settings and `/help` all list the
+same commands, from data/chat_commands.json. docs/design/accounts-on-a-server.md (2.2, 2.7, 3 and 4)
+and docs/FEATURES.md and docs/ai/onboarding.md were updated in the commit. To update:
+data/help/topics.json's Chat and Settings topics, if they should say where the name is changed and
+what `/nick` does; a glossary or how-to that says a name is chosen once, when you connect.
 
 ### 2026-12-18, the home and ship design docs: fold the overlaps (the operator's ask)
 
@@ -501,9 +194,6 @@ smallest first, keeps each reviewable.
   page opening it straight from its corner, and the title menu drawn as the four corners for
   people who use them (the four corners lane, in that order). The chat box (13.17) and the top
   left's Back and Forward beside Life (13.19) have landed and their docs are done.
-- **Play holds all of Play** (the Your home lane, operator 2026-12-19): Crafting, Inventory,
-  Quests and Characters fold into the Play page as working panels. Until it lands, leave every
-  doc that names those pages alone.
 - **The fleet as a train** (2026-12-18, the mothership master plan's section 3.22): a design
   proposal, with nothing built, waiting for the operator's answers to its questions 23 to 30.
   Question 31 was decided on 2026-12-19 in two steps: the rings are bare (1.11), then no shield
@@ -523,14 +213,3 @@ smallest first, keeps each reviewable.
   - the in-app help and the glossary: "sunline", "yard disc", "end disc", "mirror-relay
     window";
   - if the fleet ledger's rungs are built, the Fleet ledger page's help.
-- **The 34 x 55 m home with a 55 x 55 m hangar on the deck below** (decided 2026-12-19, the master
-  plan's 1.12; home-grid.md's note at the top). The built plots, the homestead and the home pod are
-  still on the 21 x 34 m cell until the generator's lane rebuilds them. When it lands, these go out
-  of date: `docs/FEATURES.md`'s homestead line ("one person on one 21 x 34 m cell"),
-  `docs/user/creating/ship-and-home.md` if it gives the cell's size, and the in-app help for the
-  plot and the hangar.
-- **The player's home moves to the steel ship** (decided 2026-12-19, the master plan's 1.14; ring D
-  removed). The game still builds the 1,000,000 module ring (7,765 x 9,318 m) until the generator's
-  lane rebuilds. When it lands, these go out of date: `docs/design/ship-generator.md`'s status and
-  its five orders, `docs/STATUS.md`'s ship generator row, `docs/FEATURES.md`'s lines on the
-  1,000,000 module as the player's ship, and the in-app help that names the ring's size.

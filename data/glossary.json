@@ -1356,12 +1356,12 @@
     "sell order": {
       "term": "Sell Order",
       "category": "platform",
-      "definition": "A standing offer, on the website's Market page, to sell a number of one kind of game item, such as wood or iron, at a set price for each one, in Credits or SOL. Orders are listed cheapest first, and other players can buy some or all of what is left of one until it runs out or the seller takes it down. For now the server only records each sale and the last price paid; it holds no one's items or money, so nothing changes hands by itself."
+      "definition": "A standing offer, on Play's Market, to sell a number of one kind of game item, such as wood or iron, at a set price for each one, in Credits or SOL. Orders are listed cheapest first, and other players can buy some or all of what is left of one until it runs out or the seller takes it down. For now the server only records each sale and the last price paid; it holds no one's items or money, so nothing changes hands by itself: to get the items, trade with the seller."
     },
     "listing": {
       "term": "Listing",
       "category": "platform",
-      "definition": "One thing offered on the Market page, such as an item, a service or something given away, with a title, a price, up to 5 photos and the seller's reviews. Anyone signed in on that server can publish one, and a buyer either messages the seller privately or makes an offer, which opens a trade with them."
+      "definition": "One real thing offered on the Market page under Life, such as an item, a service or something given away, with a title, a price, up to 5 photos and the seller's reviews. Anyone signed in on that server can publish one, and a buyer messages the seller privately. Game items are traded on Play's Market instead."
     },
     "trust_score": {
       "term": "Trust Score",
@@ -1974,7 +1974,7 @@
     "fibonacci_homestead": {
       "term": "Fibonacci Homestead",
       "category": "homestead",
-      "definition": "The homestead design that ships with HumanityOS: square rooms whose sides follow the Fibonacci sequence, spiraling out from a one meter workstation to 233 meter ranch land. The F number on a room is its size in meters per side, so the Solo, Family, and Community scales simply stop the spiral at F8, F13, and F55."
+      "definition": "An early homestead design for HumanityOS: square rooms whose sides follow the Fibonacci sequence, spiraling out from a one meter workstation to 233 meter ranch land. The home you start with today is a different design. What it kept is the plot's size: 34 by 55 meters, two neighbors in the sequence."
     },
     "fibonacci_sequence": {
       "term": "Fibonacci Sequence",
@@ -2895,7 +2895,7 @@
     "ship_reactor": {
       "term": "Ship's Reactor",
       "category": "gaming",
-      "definition": "The mothership's nuclear power plant, which every home aboard is tied to in the default Station-supplied life support mode. Your home uses its own panels and batteries first, the reactor covers whatever is still needed, and power your home makes beyond what its batteries can hold goes back to the ship, both metered on the Your home page. In the Realistic mode the tie is off and your home lives on what it makes and stores."
+      "definition": "The mothership's nuclear power plant, which every home aboard is tied to in the default Station-supplied life support mode. Your home uses its own panels and batteries first, the reactor covers whatever is still needed, and power your home makes beyond what its batteries can hold goes back to the ship, both metered on the Your home and Colony pages. In the Realistic mode the tie is off and your home lives on what it makes and stores."
     },
     "frontier": {
       "term": "Frontier",
@@ -2910,7 +2910,7 @@
     "garden plan": {
       "term": "Garden plan",
       "category": "homestead",
-      "definition": "A text file in data/homes/gardens/ that says what grows where in a garden: blocks of soil beds, each with its crops, and trees and bushes standing alone. Every homestead on the ring starts planted from one, the kitchen garden and orchard, and parks and commons have their own. Anyone can edit one in Notepad."
+      "definition": "A text file in data/homes/gardens/ that says what a garden stands on and what grows where in it: blocks of soil beds, each with its crops, and trees and bushes standing alone. Each homestead on the ring starts planted from one of three (a kitchen garden, a market garden or an orchard), so they are not all alike, and parks and commons have their own. Anyone can edit one in Notepad."
     },
     "sunline": {
       "term": "Sunline",

@@ -729,7 +729,7 @@ pub async fn handle_peer_message(
             // friends-only, to every server that has the copy. It cannot loop: a copy that is
             // not newer than the one held is not kept, so it goes no further. A copy of someone
             // with no account here is kept but not passed on: their own server sends it.
-            let ours = match state.db.name_for_key(&public_key) {
+            let ours = match state.db.current_name_for_key(&public_key) {
                 Ok(name) => name.is_some(),
                 Err(e) => {
                     tracing::error!("Federation: could not look up the account of a profile copy, so it is not passed on: {e}");

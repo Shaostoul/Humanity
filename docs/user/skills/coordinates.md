@@ -332,8 +332,8 @@ the lines are marked before you start (PHMSA).
 The game uses real latitude and longitude in a few places you can see,
 and in more that you cannot.
 
-- **Your home's coordinate.** On the Avatar page, under "You and your
-  places", the Home card shows "Silverdale, WA" and the coordinate
+- **Your home's coordinate.** On the Your home page, under Your
+  things, Home storage's Home card shows "Silverdale, WA" and the coordinate
   47.645, -122.695: decimal degrees, latitude first, a minus sign for
   west, three decimal places. By the table above, three places name a
   spot to within about 55 metres north-south and 37 metres east-west

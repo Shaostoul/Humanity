@@ -243,7 +243,7 @@ async function eraseMemoryDays() {
 async function deleteMyAccount() {
   const remembered = eraseMemorySentence(await eraseMemoryDays());
   // What stays, and why: one text with the desktop app's Settings (BUG-279, 2026-11-07).
-  const stays = i18n.t('privacy.erase_what_stays');
+  const stays = i18n.t('privacy.erase_what_stays') + '\n\n' + i18n.t('settings.account.erase_key_stays');
   const confirm = i18n.t('privacy.erase.confirm');
   const question = remembered ? i18n.t('privacy.erase.confirm_remembered', { confirm, remembered }) : confirm;
   if (!await holdConfirm(question + '\n\n' + stays, { seconds: 5, confirmLabel: i18n.t('privacy.erase.hold') })) return;

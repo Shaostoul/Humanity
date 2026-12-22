@@ -32,6 +32,7 @@ pub mod tasks;
 pub mod privacy;
 /// This person's own profile on their server: which copy is theirs, and the whole profile every
 /// save sends (2026-10-11, BUG-193 and BUG-194).
+pub mod own_name;
 pub mod own_profile;
 /// Settings > Safety: who can reach me, People I choose, contact requests (step B, 2026-10-09).
 pub mod safety;

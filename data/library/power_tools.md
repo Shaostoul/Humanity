@@ -718,8 +718,9 @@ regulations were read in the eCFR's text in force on 1 October 2026.
   `crates/humanity-systems/src/crafting/mod.rs` (no inputs taken and no tool worn in the
   Creative and Dev modes); the Avatar page's Crafting section, `src/gui/pages/crafting.rs`
   (its Craft button needs the parts in the backpack or home storage and
-  the tools in the backpack in every mode, and its "Dev: stock all
-  materials" button stocks every recipe's parts); the starting kit,
+  the tools in the backpack in every mode); the Cheats page's "Stock all
+  materials" button, which stocks every recipe's parts,
+  `src/gui/pages/cheats.rs`; the starting kit,
   `data/world/player.ron`.
 - The Electric Drill and Circular Saw rows in `data/items.csv`; the home
   outline, `data/home_outline.json`, shown on the Home page.

@@ -6,7 +6,8 @@ second inventory: each area gets one line on what works today and one on what co
 the status line of its design document (most were checked against the code on 2026-12-11 or later,
 and each says so), and the design document is where to go for detail. How it was checked: the
 `GuiPage` count against `src/gui/mod.rs`, the website's page count against `web/pages/*.html`, the
-version against `Cargo.toml`, every other line against the named design document. Nothing here
+version against `Cargo.toml`, every other line against the named design document. The page counts,
+the Market and Play's pages were checked against the code again on 2026-12-21. Nothing here
 was booted from the cloud thread that wrote it.
 
 **Where the other answers live.** What exists, feature by feature, with its files:
@@ -21,9 +22,9 @@ here.
 
 ## The app in numbers
 
-- **The desktop app** (native egui): 41 `GuiPage` variants, 40 pages plus `None` (the world with no
+- **The desktop app** (native egui): 43 `GuiPage` variants, 42 pages plus `None` (the world with no
   page open). The list is [PAGES.md](PAGES.md); the source is `src/gui/mod.rs`.
-- **The website**: 48 standalone pages under `web/pages/`, each mirroring a page of the desktop app
+- **The website**: 49 standalone pages under `web/pages/`, each mirroring a page of the desktop app
   or saying why it does not ([design/web-native-parity.md](design/web-native-parity.md)).
 - **Platforms**: the desktop app on Windows, Linux and macOS, and an Android app (its APK built by
   `.github/workflows/build-android.yml`); the website as an installable web app. Not built: iOS and
@@ -42,7 +43,7 @@ here.
 | Hide and keep | Rungs 1 to 5 built (2026-11-20) | Rung 6 decided, not built | [hide-and-keep.md](design/hide-and-keep.md) |
 | Tasks | Rung 1, Mine, in both apps (2026-11-02) | Later rungs | [tasks.md](design/tasks.md) |
 | Stuff | Rung 1 (2026-12-10): your things, kept encrypted on the device | Later rungs | [stuff.md](design/stuff.md) |
-| Market | One Market page since 2026-11-27 (listings, trades in progress, trade history) | The federated directory of providers | [market-directory.md](design/market-directory.md) |
+| Market | Real listings, in the Directory and the Classifieds; game items trade on Play's Market since 2026-12-20 (The game, below) | The federated directory of providers | [market-directory.md](design/market-directory.md) |
 | Wallet | A wallet key under its own label from the same seed, never the identity's root (since 2026-11-19) | The phases its design lists | [wallet.md](design/wallet.md) |
 | Organisations | Rung 1 (members, roles, invitations, the directory, the audit log) and rung 2, both apps | Organisation votes (rung 6), not built | [organisations.md](design/organisations.md) |
 | Laws | The page, the data model and nested jurisdictions (v0.496); the web mirror (2026-07-01) | More content, location auto-detect | [laws.md](design/laws.md) |
@@ -64,10 +65,11 @@ here.
 | Game modes | Powers and difficulty shipped (18 settings, server presets); offline worlds shipped | A shared world live-tested; a named solo preset | [game-modes.md](design/game-modes.md) |
 | Multiplayer | Wired, never live-tested as a whole | The first-playable gap list | [first-playable.md](design/first-playable.md) |
 | Ship homes | Increments 1 to 7 built (stacked homes and decks, v0.1537.0) | Increments 8 onward | [ship-homes-and-logistics.md](design/ship-homes-and-logistics.md) |
-| The ship generator | Rungs 0 and 1 built 2026-12-17/18: every colony ship size from one order file, its figures tested against the master plan, side by side on Maps > Compare ships and at full size in the world's zone view (Z, F9 to fly round); goal 2 built 2026-12-18: the ships in their materials (X), from data/ship/looks.ron; goal 3 built 2026-12-18: the hand-built seed ship deleted, twelve plots and the shared places made from the plan (ring_plots.rs); 2026-12-19 and 20: the steel ship is your ship (two bare steel rings, 17,055 homes a ring, the 34 x 55 m plot, the hangars underneath, one dry disc at the stern), the colony orders removed | Walking the curved floor and the underside, the refuge under each home, the home's water, air and nutrient machines in its pod, the odd rows, furnishing; the plot's ground is still level | [ship-generator.md](design/ship-generator.md) |
+| The ship generator | Rungs 0 and 1 built 2026-12-17/18: every colony ship size from one order file, its figures tested against the master plan, side by side on Maps > Compare ships and at full size in the world's zone view (Z, F9 to fly round); goal 2 built 2026-12-18: the ships in their materials (X), from data/ship/looks.ron; goal 3 built 2026-12-18: the hand-built seed ship deleted, twelve plots and the shared places made from the plan (ring_plots.rs); 2026-12-19 and 20: the steel ship is your ship (two bare steel rings, 17,055 homes a ring, the 34 x 55 m plot, the hangars underneath, one dry disc at the stern), the colony orders removed; 2026-12-20 and 21: the gardens beside the homes planted, three kinds dealt plot by plot, and four parks across Main Street | Walking the curved floor and the underside, the refuge under each home, the home's water, air and nutrient machines in its pod, the odd rows, furnishing; the plot's ground is still level | [ship-generator.md](design/ship-generator.md) |
 | The homestead | Built (v0.1023 to v0.1028): the shipped home with power, water and plumbing | The minimum home | [home-grid.md](design/home-grid.md) (section 17 holds the earlier home docs' decisions) |
 | The minimum home | Direction approved 2026-12-11; rung 1, the data model, built 2026-12-12 | The rest of its section 15 | [minimum-home.md](design/minimum-home.md), [home-grid.md](design/home-grid.md) |
-| Your home (without the 3D world) | Rungs 1 and 2 (2026-11-28 and 29): the whole home on one page, with its actions | Rungs 3 to 14 | [companion-play.md](design/companion-play.md) |
+| Play's pages | Four, in both apps (2026-12-20): Avatar (you, your pack, skills, quests, crafting), Your home, Colony (the place your home stands in) and Market (trades between players and sell orders); items move only in the desktop app | People and hangars on Colony | [top-menu-and-game-pages.md](design/top-menu-and-game-pages.md) |
+| Your home (without the 3D world) | Rungs 1 and 2 (2026-11-28 and 29): the whole home on one page, with its actions; its storage, garden, mining and vehicles too (2026-12-20) | Rungs 3 to 14 | [companion-play.md](design/companion-play.md) |
 | Farming | Built: one system grows every crop in the home's grow machines | Farm clock rungs 3 and 4 | [farming-crop-model.md](design/farming-crop-model.md), [farm-clock.md](design/farm-clock.md) |
 | Farm animals | Built: starter animals and their yields | Butchering and aquaponics fish (no design yet) | [farm-animals.md](design/farm-animals.md) |
 | Offline progress | Built for crops and builds (2026-09-25) | The server clock for multiplayer | [offline-progression.md](design/offline-progression.md) |

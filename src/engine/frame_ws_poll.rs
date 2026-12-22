@@ -200,7 +200,6 @@ pub(crate) fn on_frame(
             humanity_core::debug::push_debug(format!("Identified OK, {} peers online", peer_count));
             gs.chat.chat_users.clear();
             crate::gui::pages::chat::note_upload_limit(gs, &val); // this person's own upload limit here
-            crate::gui::pages::own_profile::note_settled_name(gs, &val); // and the name this socket was settled on
             gs.chat.ws_status = "Connected".to_string();
             gs.servers.server_connected = true;
             // First post-bind message: the identify handshake is
@@ -1281,7 +1280,7 @@ pub(crate) fn on_frame(
         // The name cannot be used just now (an admin released it from this identity for a day, or this
         // device lost it while signing in): the server's words in the chat and the status line, the
         // saved name kept, no placeholder, nothing saved, and no redial by itself, so the person
-        // chooses (2026-11-29, the fifth critic's review; `name_taken` below renames).
+        // chooses (2026-11-29, the fifth critic's review).
         Some("name_held") => {
             let msg = val.get("message").and_then(|v| v.as_str()).unwrap_or("");
             log::warn!("Name held: {}", clip(msg, 160));
@@ -1302,54 +1301,16 @@ pub(crate) fn on_frame(
             crate::engine::friend_code::server_line(gs, msg);
             gs.chat.ws_status = msg.to_string();
         }
+        // Who this person is on this server, at sign-in and after a change (pages/own_name.rs).
+        Some("my_name") => {
+            let server = gs.servers.server_url.clone();
+            crate::gui::pages::own_name::on_my_name(gs, &server, &val);
+        }
+        // Not signed in under the name offered: it is kept, and the app signs in without one.
         Some("name_taken") => {
-            let msg = val.get("message").and_then(|v| v.as_str()).unwrap_or("Name taken");
-            log::warn!("Name taken: {}. Disconnecting and reconnecting with unique name.", msg);
-            humanity_core::debug::push_debug(format!("Name taken, reconnecting: {}", msg));
-
-            // Generate a fallback name: "DesktopUser_XXXX"
-            let suffix: u16 = (std::time::SystemTime::now()
-                .duration_since(std::time::UNIX_EPOCH)
-                .unwrap_or_default()
-                .subsec_nanos() % 10000) as u16;
-            let fallback = format!("DesktopUser_{:04}", suffix);
-            gs.profile.profile_name = fallback.clone();
-            // Persist the fallback as the user_name + save the
-            // config so the NEXT launch reuses this name (relay
-            // accepts re-registration from the same key, so no
-            // collision). Previously, profile_name was set but
-            // user_name stayed at the conflicting value, so each
-            // boot tried "Shaostoul" → name_taken → a brand-new
-            // DesktopUser_NNNN → permanent server-side drip
-            // (operator reported 6+ entries on one key).
-            // The user can rename back to a preferred name from
-            // Settings once the conflicting registration clears.
-            gs.profile.user_name = fallback.clone();
-            gs.save_settings();
-
-            // Disconnect current connection
-            if let Some(ref mut client) = gs.chat.ws_client {
-                client.disconnect();
-            }
-            gs.chat.ws_client = None;
-
-            // Reconnect with new name (full fresh handshake so
-            // server sends channel_list, dm_list, group_list, etc.)
-            let url = gs.servers.server_url.clone();
-            let ws_url = url.replace("https://", "wss://").replace("http://", "ws://");
-            let ws_url = format!("{}/ws", ws_url.trim_end_matches('/'));
-            // Full-PQ: keep advertising our Kyber key on the
-            // name-collision reconnect — the 3-arg connect()
-            // sent empty kyber, which silently broke DMs for
-            // any DesktopUser-fallback session.
-            let new_client = crate::net::ws_client::WsClient::connect_with_key_card(&ws_url, &fallback, &gs.profile.profile_public_key, &gs.identity.own_key_card);
-            gs.chat.ws_client = Some(new_client);
-            gs.chat.connected_server_url = url.clone();
-            // Fresh socket: identify handshake not yet complete (v0.794).
-            gs.chat.ws_identified = false;
-            gs.chat.dm_fetch = Default::default();
-            gs.chat.ws_status = format!("Reconnecting as {}...", fallback);
-            log::info!("Reconnecting as: {}", fallback);
+            let msg = val.get("message").and_then(|v| v.as_str()).unwrap_or("");
+            log::warn!("Name refused at sign-in: {}", clip(msg, 160));
+            crate::gui::pages::own_name::refused_at_sign_in(gs, msg);
         }
         // A task given to me, or one of mine changed (notifications rung 3).
         Some("task_notice") => {
@@ -1546,11 +1507,9 @@ mod name_held_tests {
 
     /// A NAME HELD KEEPS THE NAME AND WAITS FOR THE PERSON (2026-11-29, the fifth critic's review): on
     /// `name_held` (a day's hold after an admin's release, or the name lost while signing in) the app
-    /// keeps its name, saves nothing, says the server's words, and does not redial by itself; on
-    /// `name_taken` it renamed itself to "DesktopUser_" and digits and saved that for good.
+    /// keeps its name, saves nothing, says the server's words, and does not redial by itself.
     ///
-    /// Seen red 2026-11-29 with the `name_held` arm taken out: "no redial by itself" failed. (Not
-    /// run red as `name_taken`: that arm saves the config, which a test must not write.)
+    /// Seen red 2026-11-29 with the `name_held` arm taken out: "no redial by itself" failed.
     #[test]
     fn a_name_held_keeps_the_name_and_waits_for_the_person() {
         let mut gs = GuiState::default();

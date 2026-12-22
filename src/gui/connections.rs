@@ -307,7 +307,7 @@ impl GuiState {
                 self.profile.profile_public_key.clone()
             };
             self.chat.ws_client =
-                Some(crate::net::ws_client::WsClient::connect_with_key_card(&ws_url, &self.profile.user_name, &pubkey, &self.identity.own_key_card));
+                Some(crate::net::ws_client::WsClient::connect_with_key_card(&ws_url, &pages::own_name::offered(self, url), &pubkey, &self.identity.own_key_card));
             self.chat.connected_server_url = url.to_string();
             // A fresh socket: its sign-in, and the mailbox fetch that follows it, are still to come.
             self.chat.ws_identified = false;
@@ -322,6 +322,7 @@ impl GuiState {
             self.chat.history_fetched = false;
             Switched::Dialling
         };
+        pages::own_name::show_current(self);
         self.save_settings();
         switched
     }
@@ -607,7 +608,7 @@ impl GuiState {
         if self.may_auto_connect() {
             let address = self.dial_address().unwrap_or_default().to_string();
             let ws_url = crate::gui::pages::chat::derive_ws_url(&address);
-            let name = self.profile.user_name.clone();
+            let name = pages::own_name::offered(self, &address);
             let pubkey = if self.profile.profile_public_key.is_empty() {
                 crate::gui::pages::chat::generate_random_hex_key()
             } else {
@@ -652,7 +653,7 @@ impl GuiState {
                 // (`dial_address`), never to an address still being typed.
                 let address = self.dial_address().unwrap_or_default().to_string();
                 let ws_url = crate::gui::pages::chat::derive_ws_url(&address);
-                let name = self.profile.user_name.clone();
+                let name = pages::own_name::offered(self, &address);
                 let pubkey = if self.profile.profile_public_key.is_empty() {
                     crate::gui::pages::chat::generate_random_hex_key()
                 } else {

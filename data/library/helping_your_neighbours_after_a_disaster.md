@@ -608,10 +608,10 @@ The game does not model a disaster or a neighbourhood yet.
 - **No neighbours to check on.** Nobody in the game gets hurt, trapped or
   frightened in a way you can help with. The Leadership skill, which this
   topic belongs to, appears in the skill list (`data/skills/skills.csv`),
-  but nothing in the game awards it experience; only the Profile page's
-  "Dev: max skills" button, shown only in the Dev play mode and not in
-  Normal, where the game starts, raises it, along with every other skill
-  (`src/gui/pages/profile.rs`,
+  but nothing in the game awards it experience; only the Cheats page's
+  "Every skill to Master" button, which works only in the Dev play mode
+  and not in Normal, where the game starts, raises it, along with every
+  other skill (`src/gui/pages/cheats.rs`,
   `crates/humanity-systems/src/skills/mod.rs`). The Medicine skill rises by crafting
   medical supplies, not by helping anyone ([First Aid Until Help
   Arrives](/library#first-aid-until-help-arrives) has the detail).
@@ -620,7 +620,7 @@ The game does not model a disaster or a neighbourhood yet.
   that would spread fire and let it be put out (`crates/humanity-systems/src/fire.rs`),
   but nothing registers it either. A Fire Extinguisher appears in the item
   list and in some recipes (`data/items.csv`, `data/recipes.csv`), but it
-  has no Use button in the Inventory: only the medical items have one
+  has no Use button in your pack: only the medical items have one
   (`src/gui/pages/inventory.rs`, `data/medical/treatments.ron`).
 - **Starting from the default home.** Settings > Gameplay > "Start every
   session from the default home" is off by default, so your progress is
@@ -785,7 +785,8 @@ used here and the wording is not.
 
 ### Inside this project
 
-*Code locations (checked against the code 2026-12-16): code this list places in `src/lib.rs` may
+*Code locations (checked against the code 2026-12-16, and the Avatar and Cheats pages' files
+again 2026-12-21): code this list places in `src/lib.rs` may
 have moved since. That file is now about 1,200 lines, and the frame's work lives in the engine's
 frame stages (`src/engine/frame_*.rs`) and the crates; the generated `docs/ai/code-map.md` says
 where each piece lives now.*
@@ -801,8 +802,8 @@ where each piece lives now.*
   the ordinary weather (`falling_at_player` in
   `crates/humanity-systems/src/precipitation.rs`). The Leadership and
   Medicine skills: `data/skills/skills.csv`, with skill experience from
-  crafting in `crates/humanity-systems/src/crafting/mod.rs` and the "Dev: max skills"
-  button in `src/gui/pages/profile.rs` and `crates/humanity-systems/src/skills/mod.rs`. The Fire
+  crafting in `crates/humanity-systems/src/crafting/mod.rs` and the "Every skill to
+  Master" button in `src/gui/pages/cheats.rs` and `crates/humanity-systems/src/skills/mod.rs`. The Fire
   Extinguisher: `data/items.csv`, `data/recipes.csv`; which items have a
   Use button: `src/gui/pages/inventory.rs`, `data/medical/treatments.ron`.
   The "Start every session from the default

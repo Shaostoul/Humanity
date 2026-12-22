@@ -36,7 +36,7 @@
         ]
       },
       {
-        "matcher": "Bash|PowerShell",
+        "matcher": "Bash|PowerShell|Write|Edit|NotebookEdit",
         "hooks": [
           {
             "type": "command",
@@ -54,6 +54,11 @@
             "command": "git worktree list",
             "timeout": 30,
             "statusMessage": "Listing worktrees (read-only)"
+          },
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/scripts/hooks/main-checkout.js\"",
+            "timeout": 10
           }
         ]
       }

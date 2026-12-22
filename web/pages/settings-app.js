@@ -63,16 +63,6 @@ function applyPrefs() {
     if (el.type === 'checkbox') el.checked = !!prefs[k];
     else el.value = prefs[k] !== undefined ? prefs[k] : DEFAULTS[k];
   });
-  // My own key's fingerprint (2026-11-21, the owner branch's fifth review, H1): the groups an owner
-  // who names me asks me to read out, from here (/shared/own-fingerprint.js).
-  if (window.HosOwnFingerprint) window.HosOwnFingerprint.showOnSettings();
-  // Show public key if available
-  try {
-    const id = JSON.parse(localStorage.getItem('hos_identity'));
-    if (id && id.publicKeyHex) {
-      document.getElementById('pubkey-display').textContent = id.publicKeyHex.slice(0, 16) + '…' + id.publicKeyHex.slice(-8);
-    }
-  } catch(e) {}
   // Load ELI5 prefs
   var es = document.getElementById('pref-show-simple');
   var ee = document.getElementById('pref-show-expert');
@@ -489,7 +479,7 @@ function beginPttRebind() {
 }
 
 async function clearAllData() {
-  if (!await holdConfirm(i18n.t('settings.web.account.clear_confirm'), { seconds: 5 })) return;
+  if (!await holdConfirm(i18n.t('settings.account.clear_data_confirm'), { seconds: 5 })) return;
   const keys = ['hos_skills_v1','hos_quests_v1'];
   keys.forEach(k => localStorage.removeItem(k));
   // The Notes page's notes and log, sealed in their own database since BUG-534 (/shared/notes-store.js).
@@ -508,7 +498,7 @@ async function exportData() {
   const keys = [
     'hos_skills_v1','hos_quests_v1',
     'hos_homes_v2','hos_home_todos','hos_home_notes',
-    'humanity_settings','hos_identity','hos_profile_v1',
+    'humanity_settings','hos_profile_v1',
     'map_pins_v1','map_polygons_v1','map_home_location',
     'humanity_name','hos_dm_recent',
   ];
@@ -806,7 +796,8 @@ function calculateStorage() {
   if (!container) return;
   const modules = [
     { key: 'humanity_settings', label: i18n.t('nav.settings') },
-    { key: 'hos_identity', label: i18n.t('settings.account.identity') },
+    // The account's key: plain, or locked with a passphrase (/chat/crypto.js).
+    { key: ['humanity_key_backup', 'humanity_key_wrapped'], label: i18n.t('settings.account.identity') },
     { key: 'hos_profile_v1', label: i18n.t('nav.profile') },
     { key: 'hos_skills_v1', label: i18n.t('skills_page.title') },
     { key: 'hos_quests_v1', label: i18n.t('quests.title') },
@@ -817,7 +808,7 @@ function calculateStorage() {
   ];
   let totalBytes = 0;
   const rows = modules.map(m => {
-    const val = localStorage.getItem(m.key);
+    const val = [].concat(m.key).map((k) => localStorage.getItem(k) || '').join('');
     const bytes = val ? new Blob([val]).size : 0;
     totalBytes += bytes;
     const sizeStr = bytes < 1024 ? bytes + ' B' : (bytes / 1024).toFixed(1) + ' KB';
@@ -1930,7 +1921,7 @@ document.querySelectorAll('#sec-server-info .info-section h2').forEach(h2 => {
     const banner = document.getElementById('vault-sec-seed-nudge-banner');
     if (!banner) return;
     if (localStorage.getItem('hos_vault_seed_nudge_dismissed')) { banner.style.display = 'none'; return; }
-    if (!localStorage.getItem('humanity_key')) { banner.style.display = 'none'; return; }
+    if (!localStorage.getItem('humanity_key_backup')) { banner.style.display = 'none'; return; }
     const hasSeed = vault && vault.entries.some(e => e.type === 'seed_phrase');
     if (hasSeed) { banner.style.display = 'none'; return; }
     banner.style.display = 'flex';

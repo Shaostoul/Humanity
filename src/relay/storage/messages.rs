@@ -322,6 +322,8 @@ pub(super) fn redeem_link_code_on(conn: &rusqlite::Connection, code: &str, publi
                 "INSERT OR IGNORE INTO registered_names (name, public_key, registered_at) VALUES (?1, ?2, ?3)",
                 params![name, public_key, now],
             )?;
+            // A device that was here under a name of its own goes by this one from now on.
+            conn.execute("UPDATE server_members SET name = ?1 WHERE public_key = ?2", params![name, public_key])?;
             // Role inheritance: a linked device keeps its OWN key, and every
             // capability gate (uploads, mod/admin actions) checks the KEY's
             // role via user_roles, NOT the name. Without this, a device you

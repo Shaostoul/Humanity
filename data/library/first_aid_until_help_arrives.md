@@ -802,9 +802,9 @@ spot, and little else of what this guide is about.
   fantasy one: for 15 energy it puts 35 health back immediately, and it
   can be used again 10 seconds later (`data/abilities.csv`,
   `crates/humanity-systems/src/abilities.rs`). You use it with its Cast button on the
-  Profile page, or with the number keys 1 to 9 on the HUD, which cast the
-  first nine abilities you are able to use (`src/gui/pages/profile.rs`,
-  `src/lib.rs`). The same list holds fantasy healing spells, such as Heal
+  Avatar page, under Skills, or with the number keys 1 to 9 on the HUD,
+  which cast the first nine abilities you are able to use
+  (`src/gui/pages/avatar/skills.rs`, `src/lib.rs`). The same list holds fantasy healing spells, such as Heal
   and Holy Light. Both are open from the start too, and put back more than
   First Aid: 50 and 55 health for 30 energy. Real first aid heals nobody.
   It keeps a person breathing, stops them losing blood, keeps them warm and
@@ -815,7 +815,7 @@ spot, and little else of what this guide is about.
   Wound that heals over days and can go bad if nobody cleans and covers
   it; a fire leaves a burn that is red skin, blistered or deep by how long
   you stood in it (no fire in the game burns anyone yet). The HUD names
-  each wound and what helps, and the Inventory says how it passes
+  each wound and what helps, and the Avatar page says how it passes
   (`data/medical/wounds.ron`, `crates/humanity-systems/src/wounds.rs`; [Bleeding and
   Wounds](/library#bleeding-and-wounds) has the detail). A body that is fed,
   watered and unhurt heals by itself, slowly, faster asleep. Since 20
@@ -831,8 +831,8 @@ spot, and little else of what this guide is about.
 - **Medical items put health back, treat wounds, or say why not.** The
   item list includes a Bandage, a Medkit, a Splint, Antiseptic,
   Painkillers and a Defibrillator (`data/items.csv`), and the Avatar
-  page's Crafting section has recipes that make some of them (`data/recipes.csv`). In the
-  Inventory each one has a Use button. A Bandage puts back 5 health, a
+  page's Crafting section has recipes that make some of them (`data/recipes.csv`). In your
+  pack, on the same page, each one has a Use button. A Bandage puts back 5 health, a
   Medkit 30 and an Advanced Medkit 50, up to full; each stops Bleeding and
   cleans and covers your wounds, and so does Antiseptic. Antibiotics end
   an Infected Wound. The rest do nothing yet, because nothing in the game
@@ -848,11 +848,11 @@ spot, and little else of what this guide is about.
   names (`crates/humanity-systems/src/crafting/mod.rs`), and the medical recipes name
   Medicine. So in the game, Medicine rises by making supplies, not by
   helping anyone, and a high Medicine level says nothing about whether you
-  can do CPR (our reading). The Profile page's "Dev: max skills" button,
-  which sets every skill, Medicine included, to its maximum in one click,
-  shows only in the Dev play mode (Settings > Gameplay > Play mode), not
-  in Normal, where the game starts (`src/gui/pages/profile.rs`,
-  `crates/humanity-systems/src/skills/mod.rs`).
+  can do CPR (our reading). The Cheats page's "Every skill to
+  Master" button, which puts every skill, Medicine included, at the level
+  its Master stage starts, works only in the Dev play mode (Settings >
+  Gameplay > Play mode), not in Normal, where the game starts
+  (`src/gui/pages/cheats.rs`, `crates/humanity-systems/src/skills/mod.rs`).
 - **Your body carries over.** Your health, your vitals and the conditions
   on you are saved with your game, so quitting heals nothing
   (`src/save_load.rs`), and with Settings > Gameplay > "Start every
@@ -1121,7 +1121,8 @@ were read on 4 October 2026 and are cited with the date they carry.
 
 ### Inside this project
 
-*Code locations (checked against the code 2026-12-16): code this list places in `src/lib.rs` may
+*Code locations (checked against the code 2026-12-16, and the Avatar and Cheats pages' files
+again 2026-12-21): code this list places in `src/lib.rs` may
 have moved since. That file is now about 1,200 lines, and the frame's work lives in the engine's
 frame stages (`src/engine/frame_*.rs`) and the crates; the generated `docs/ai/code-map.md` says
 where each piece lives now.*
@@ -1133,9 +1134,9 @@ where each piece lives now.*
   `crates/humanity-systems/src/abilities.rs` (35 health for 15 energy, 10 seconds between
   casts; Heal and Holy Light 50 and 55 health for 30 energy, open from the
   start because a level-1 skill gate is always met), listed with a Cast
-  button in `src/gui/pages/profile.rs` and bound
-  to the HUD's number keys in `src/lib.rs`. The "Dev: max skills" button:
-  `src/gui/pages/profile.rs`, applied in `crates/humanity-systems/src/skills/mod.rs`. The
+  button in `src/gui/pages/avatar/skills.rs` and bound
+  to the HUD's number keys in `src/lib.rs`. The "Every skill to Master"
+  button: `src/gui/pages/cheats.rs`, applied in `crates/humanity-systems/src/skills/mod.rs`. The
   wounds and healing by itself: `data/medical/wounds.ron`, applied each
   tick by `crates/humanity-systems/src/food.rs` through `crates/humanity-systems/src/wounds.rs`, a bite's
   wounds given by `crates/humanity-systems/src/combat/mod.rs`; a fall's, by its landing

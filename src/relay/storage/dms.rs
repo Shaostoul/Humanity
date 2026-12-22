@@ -229,22 +229,6 @@ impl Storage {
 
     // The Kyber768 key a sender seals a DM to is no longer kept here: it travels in the person's
     // own signed key card (storage/key_cards.rs, 2026-10-22), which every app checks itself.
-
-    /// Look up the name for a public key.
-    pub fn name_for_key(&self, public_key: &str) -> Result<Option<String>, rusqlite::Error> {
-        // Read-only single-row lookup. Read pool.
-        self.with_read_conn(|conn| {
-            match conn.query_row(
-                "SELECT name FROM registered_names WHERE public_key = ?1 LIMIT 1",
-                params![public_key],
-                |row| row.get(0),
-            ) {
-                Ok(name) => Ok(Some(name)),
-                Err(rusqlite::Error::QueryReturnedNoRows) => Ok(None),
-                Err(e) => Err(e),
-            }
-        })
-    }
 }
 
 #[cfg(test)]

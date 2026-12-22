@@ -570,6 +570,7 @@ function loadChat() {
     addEventListener() {}, removeEventListener() {}, matchMedia: () => anything(), requestAnimationFrame: () => 0,
     innerWidth: 1280, innerHeight: 800, crypto: globalThis.crypto, TextEncoder, TextDecoder, URL, URLSearchParams,
     btoa: globalThis.btoa, atob: globalThis.atob, Notification: anything(), Audio: function () { return anything(); },
+    i18n: require('./words.js'),
   };
   ctx.window = ctx;
   ctx.self = ctx;
@@ -585,7 +586,9 @@ function loadChat() {
   run("chat/view/timestampPill.js");
   run("chat/view/messageRow.js");
   run("shared/chat-access.js"); // who can read and post (2026-11-02), as web/chat/index.html loads it before app.js
+  run("shared/chat-commands.js"); // what a typed command is (2026-12-21), as web/chat/index.html loads it before app.js
   run("chat/app.js");
+  run("chat/chat-my-name.js"); // who I am here, and what a command does
   run("chat/chat-messages.js");
   run("chat/chat-dms.js");
   for (const name of ["hosIcon", "roleBadge", "updateStats", "isMobile"]) if (typeof ctx[name] !== "function") ctx[name] = () => "";

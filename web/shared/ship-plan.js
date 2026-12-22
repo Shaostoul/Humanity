@@ -49,10 +49,10 @@
     return i;
   }
 
-  /** A body with its design resolved: {id, label, origin, size, storeys, walls}. */
+  /** A body with its design resolved: {id, origin, size, storeys, walls}. */
   function resolve(plan, b) {
     const d = b.design ? plan.designs[b.design] : b;
-    return { id: b.id, label: b.label, origin: b.origin, size: d.size, storeys: d.storeys, walls: d.walls };
+    return { id: b.id, origin: b.origin, size: d.size, storeys: d.storeys, walls: d.walls };
   }
 
   /** Every body's wall segments on the level with this ordinal, ship metres: [[ax, az, bx, bz], ...]. */

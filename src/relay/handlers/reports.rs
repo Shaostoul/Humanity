@@ -235,7 +235,7 @@ fn name_of(state: &RelayState, key: &str) -> String {
     if key.is_empty() {
         return String::new();
     }
-    state.db.name_for_key(key).ok().flatten().unwrap_or_default()
+    state.db.current_name_for_key(key).ok().flatten().unwrap_or_default()
 }
 
 /// The JSON text of the top-level member `key` of the object `text`, exactly as it was sent, or

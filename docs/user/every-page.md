@@ -15,8 +15,9 @@ show**, where you choose pictures, names or both on the buttons and which top ba
 four corners (on a computer; the website starts with them) there is no Menu button: each corner opens its own pages, and
 Help and How buttons show are at the end of System's corner, top right.
 
-Rest the pointer on any button or box and a short hint says what it does. A word underlined in
-colour shows what it means.
+Rest the pointer on any button or box and a short hint says what it does. On the website, reaching
+it with the Tab key shows the hint too, and a click or a tap closes it. A word underlined in colour
+shows what it means.
 
 Two things to know:
 
@@ -99,7 +100,7 @@ so it always matches the app. (Contributors: `node scripts/gen-every-page.js` af
 |---|---|---|---|
 | **Play** (the category's own page) | Play: the game. Opens Avatar, your character, with the world you go into and its Enter the world button. It never starts the game by itself. | Desktop and website | `/avatar` |
 | Your home | Your home in the game, all of it on one page: crops, animals, water, power, air, the machines, what needs you in the world, and Your things: the storage, the garden, mining and your vehicles. | Desktop and website | `/your-home` |
-| Colony | The place your home stands in, the mothership today: where your home is, the colony's power and your home's tie to it, the way to the Map, and its captain, crew and hangars. | Desktop and website | `/colony` |
+| Colony | The colonies, chosen by the buttons at the top: the mothership, where your home stands (its address, its power and your home's tie to it, its captain, crew and hangars), and Earth (how big it is, its gravity and its day, and what steel, milk, cars and other things really cost there); for each, the way to the Map. | Desktop and website | `/colony` |
 | Market | Trade game items with other players, and find or post sell orders for game items. | Desktop and website | `/game-market` |
 
 Planned, not built yet: Worlds, Servers.

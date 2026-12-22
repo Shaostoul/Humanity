@@ -71,6 +71,8 @@ pub mod storage;
 pub mod chat_access;
 /// The channels every server makes for itself, from data/server/default_channels.json (2026-11-02,
 /// docs/design/chat-channels.md): #announcements, #local, #global, #feedback.
+/// The server's `/help`, from the one list of commands (2026-12-21).
+pub mod chat_commands;
 pub mod default_channels;
 /// Continuous backup of the database: WAL shipping to a folder, a bucket or another server (2026-10-22).
 pub mod backup_stream;

@@ -1270,7 +1270,7 @@ pub async fn handle_mod_action(
     }
     // The first eight characters, never bytes: a byte cut through a character panics.
     let display_name = if !target.is_empty() {
-        state.db.name_for_key(target).ok().flatten().unwrap_or_else(|| target.chars().take(8).collect())
+        state.db.current_name_for_key(target).ok().flatten().unwrap_or_else(|| target.chars().take(8).collect())
     } else {
         target_name.to_string()
     };
@@ -1697,7 +1697,7 @@ pub async fn handle_friend_code_redeem(
                 });
                 return;
             }
-            let my_name = state.db.name_for_key(my_key).ok().flatten().unwrap_or_else(|| "Someone".to_string());
+            let my_name = state.db.current_name_for_key(my_key).ok().flatten().unwrap_or_else(|| "Someone".to_string());
             let oname = owner_name.clone().unwrap_or_else(|| "Unknown".to_string());
 
             // Follows-graph removal (2026-08-24): the relay creates NO
@@ -1761,7 +1761,7 @@ pub async fn handle_account_delete(
     confirm_name: String,
     withdrawal: Option<crate::relay::handlers::profile::Withdrawal>,
 ) {
-    let name = state.db.name_for_key(my_key).ok().flatten().unwrap_or_default();
+    let name = state.db.current_name_for_key(my_key).ok().flatten().unwrap_or_default();
     if name.is_empty() || confirm_name.trim() != name {
         let _ = state.broadcast_tx.send(RelayMessage::Private {
             to: my_key.to_string(),
@@ -1864,7 +1864,7 @@ pub async fn handle_listing_create(
         let _ = state.broadcast_tx.send(private);
         return;
     }
-    let seller_name = state.db.name_for_key(my_key).ok().flatten().unwrap_or_else(|| "Anonymous".to_string());
+    let seller_name = state.db.current_name_for_key(my_key).ok().flatten().unwrap_or_else(|| "Anonymous".to_string());
     if let Err(e) = state.db.create_listing(&id, my_key, &seller_name, title.trim(), &description, &category, &condition, &price, &payment_methods, &location) {
         tracing::error!("Failed to create listing: {e}");
         return;
@@ -1939,7 +1939,7 @@ pub async fn handle_review_create(
         return;
     }
 
-    let reviewer_name = state.db.name_for_key(my_key).ok().flatten().unwrap_or_else(|| "Anonymous".to_string());
+    let reviewer_name = state.db.current_name_for_key(my_key).ok().flatten().unwrap_or_else(|| "Anonymous".to_string());
 
     match state.db.create_review(&listing_id, my_key, &reviewer_name, rating, &comment) {
         Ok(review_id) => {
@@ -2050,7 +2050,7 @@ pub async fn handle_device_list_request(
     state: &Arc<RelayState>,
     my_key: &str,
 ) {
-    if let Ok(Some(name)) = state.db.name_for_key(my_key) {
+    if let Ok(Some(name)) = state.db.current_name_for_key(my_key) {
         match state.db.keys_for_name_detailed(&name) {
             Ok(keys) => {
                 let peers = state.peers.read().await;
@@ -2084,7 +2084,7 @@ pub async fn handle_device_label(
     public_key: String,
     label: String,
 ) {
-    if let Ok(Some(name)) = state.db.name_for_key(my_key) {
+    if let Ok(Some(name)) = state.db.current_name_for_key(my_key) {
         let keys = state.db.keys_for_name(&name).unwrap_or_default();
         if keys.contains(&public_key) {
             let label_trimmed = label.trim();
@@ -2132,7 +2132,7 @@ pub async fn handle_device_revoke(
     let shown = state.peers.read().await.get(my_key).and_then(|p| p.display_name.clone());
     let name = match shown {
         Some(n) => Some(n),
-        None => state.db.name_for_key(my_key).ok().flatten(),
+        None => state.db.current_name_for_key(my_key).ok().flatten(),
     };
     let (message, revoked_keys) = crate::relay::handlers::profile_gate::revoke_command(state, my_key, name.as_deref(), &key_prefix).await;
     let _ = state.broadcast_tx.send(RelayMessage::Private { to: my_key.to_string(), message });

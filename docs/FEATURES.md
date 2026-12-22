@@ -141,6 +141,13 @@ Real-time text chat with channels, threads, and message history.
   messages. The relay's `before` page and `older` cursor (`Storage::load_channel_page`,
   docs/design/chat-access.md section 8); `src/gui/pages/chat/room_history.rs` `read_back`,
   `web/chat/chat-room-history.js` `roomReadBack`, `web/chat/read.js` `loadOlder`.
+- **A room that could not be read says why (website, 2026-12-20, BUG-590):** when the newest messages of
+  a room do not come, the top of the room says so instead of showing an empty room. After "too many
+  requests" it says how long the wait is and reads the room again by itself; after anything else it
+  offers Try again. Switching rooms quickly shows the room opened last, with only its messages and
+  pins, and a post copied from a linked server stands under that server's name. `web/chat/app.js`
+  `loadHistory` and `loadRoomReads`, `web/chat/chat-room-history.js`; test
+  `scripts/tests/room-read-back-web.test.js`.
 - **Who can read and who can post (2026-11-02, docs/design/chat-access.md):** each channel has a
   read level (Anyone, Members, Verified) and a post level (Members, Verified, Moderators and admins),
   enforced by the relay (`src/relay/chat_access.rs`, rules shared in
@@ -232,6 +239,28 @@ Real-time text chat with channels, threads, and message history.
   first-time visitor can send several paragraphs of feedback. Server Settings > Channels' Longest
   line column in both apps (registry `channels.length`); the composers count against the room's own
   limit there. `docs/design/chat-channels.md` section 3.
+
+- **Your name on a server, seen and changed (GitHub #87 and #89, 2026-12-21):** the server holds the
+  name and tells every app of yours (`my_name`), so a device with an old name saved undoes nothing.
+  In a room the empty message box says it ("Post as Ada in #general") in both apps, and the
+  website's account button at the top of Chat shows it. Settings > Account changes it at once in
+  both apps, and so does `/nick NAME` typed in a room: letters, digits, `-` and `_`, up to 24, a space
+  becoming a dash; up to five changes a day. The old name stays yours, your old messages show the new
+  one, and a name somebody else has is refused with the reason and nothing changed. The desktop asks
+  every server it is on and shows each one's answer. Relay `src/relay/handlers/names.rs`,
+  `src/relay/storage/names.rs`; desktop `src/gui/pages/own_name.rs`; web `web/chat/chat-my-name.js`,
+  `web/pages/settings-account.js`. `docs/design/accounts-on-a-server.md` 2.7.
+- **Typed commands, one list (GitHub #91, 2026-12-21):** `data/chat_commands.json` holds every command
+  once, and the desktop's help window, the website's help window, Settings and quick actions, and the
+  server's `/help` are all drawn from it. In a room a command goes to the server, which answers you
+  alone, and no message is drawn; one that does not exist is not sent; in a direct message, a group or
+  an organisation's chat a command is stopped and stays in the box. `/help` opens the help
+  window anywhere. A path (`/home/me`) is words.
+  `crates/humanity-core/src/chat_commands.rs`, `src/gui/pages/chat/typed_commands.rs`,
+  `web/shared/chat-commands.js`; a test compares the list with what the relay answers.
+- **Replace Identity on the website (GitHub #88, 2026-12-21):** Settings > Account, the desktop's
+  "Generate New Identity": a warning, the current recovery phrase one press away and a five-second hold
+  first, then a new key and its recovery phrase. The same place shows this account's public key.
 
 ### Direct Messages (E2E Encrypted)
 Private 1-on-1 conversations encrypted with pure Kyber768 / ML-KEM-768 →
@@ -1783,23 +1812,21 @@ the listing_messages table is dropped by migration). The relay stores no
 marketplace correspondence.
 - Native: `src/gui/pages/market.rs` (Contact card -> `chat::open_dm_conversation`)
 
-### P2P Trading: both people confirm (part of the Market since 2026-11-27)
+### P2P Trading: both people confirm (on Play's Market since 2026-12-20)
 Direct player-to-player item exchange with dual confirmation. Not escrow: the server holds nobody's
 items (each player's backpack lives in their own game). What guards a trade is that it happens only
 when both people confirm, a changed offer clears both confirmations (`update_trade_items`), and the
 desktop game will not let you confirm items you no longer carry, withdrawing a confirmation whose
-items have left the backpack (`market_trades::tick`). Since 2026-11-27 it is part of the
-Market page, not a page of its own (page audit 2026-11-24, section 5 item 1): your trades in progress
-at the top of the Market, Trade with someone, Make an offer on a listing (a trade request to the
-seller naming the listing, opened by itself when the relay sends it back), the trade box, and the
-finished trades in your trade history. The website's order book (sell orders, `/api/trade/*`) is the
-Market's Sell orders view, and what you bought and sold from it sits in the same history. Buying from
-a sell order only RECORDS the sale (no items and no money move), and the page says so and how to get
+items have left the backpack (`market_trades::tick`). It is on Play's Market (see Play's Market
+below), a page of its own until 2026-11-27 and part of Life's Market until 2026-12-20: your trades in
+progress, Trade with someone, the trade box, and the finished trades in your trade history, with the
+sell orders (`/api/trade/*`) beneath, in both apps. A listing on Life's Market has no Make an offer
+any more: its buyer messages the seller. Buying from a sell order only RECORDS the sale (no items and no money move), and the page says so and how to get
 the items, a trade with the seller (`market.orders.sale_recorded`; 2026-11-28, BUG-421). The web
 page now signs in through `/shared/relay-session.js` for listings and trades alike (BUG-411).
-- Native: `src/gui/pages/market_trades.rs` (the band, the open trade, the offer on a listing, and the
-  relay flow: `tick`, `route_trade_frame`, `settle_completed`), `src/gui/pages/market.rs`
-- Web: `web/pages/market.html`, `web/pages/market-trades.js`, `web/pages/market-app.js`
+- Native: `src/gui/pages/market_trades.rs` (the band, the open trade, and the relay flow: `tick`,
+  `route_trade_frame`, `settle_completed`), `src/gui/pages/game_market.rs`, `game_market/orders.rs`
+- Web: `web/pages/game-market.html`, `web/pages/market-trades.js`, `web/shared/market-session.js`
 - Server: `src/relay/storage/trading.rs`, `src/relay/relay.rs`
 - Tests: `scripts/tests/market-trades-web.test.js`, `src/gui/pages/market_trades_tests.rs`,
   `tests/market_merge_lint.rs` (nothing routes to a Trade page again)
@@ -2506,6 +2533,13 @@ Galaxy to street level zoom on 2D canvas. Galaxy spiral, solar system, planet gl
 ### Shell Navigation
 Color-coded nav groups (red=identity, green=contextual, blue=system) with icon tooltips.
 - Web: `web/shared/shell.js`
+
+### The website's "Something went wrong" note names what failed (2026-12-20, BUG-589)
+When a page's script fails, every web page shows "Something went wrong. Try refreshing." With Show
+Expert Details on in Settings (Page Hints), or on a developer's own computer, the note also names the
+error and the file and line it came from, so a report can quote it.
+- Web: `web/shared/shell.js` (`errorDetailsShown`, the `[error-banner]` lines)
+- Test: `scripts/tests/error-banner-web.test.js`
 
 ### Unfinished-software warning (both apps, 2026-10-30)
 One amber line fixed to the bottom of every page until version 1.0 (rung 1 of
@@ -3388,7 +3422,7 @@ Development can run on a Linux laptop while the Windows PC keeps the Claude app 
 - Tests: `scripts/tests/platform-sweep.test.js` (archive-build's Windows-only reason; check-delivery off the list), `scripts/tests/check-delivery.test.js`
 
 ### Linux in one line, for people who have never used Linux (2026-12-16)
-The operator: "Let's do a fresh linux install to full HOS gameplay and dev environment? Maybe a script that someone can download and does everything." One guide, the Library's Install on Linux (`docs/user/install-linux.md`), goes from a Windows PC to playing: back up, make the Linux Mint stick with Etcher, boot it, install, the first start (updates, the NVIDIA driver, a snapshot), then one line pasted into the Terminal: `wget -qO install-linux.sh https://united-humanity.us/install-linux.sh && bash install-linux.sh` (the website serves the script, copied by every deploy). It says what the computer has (processor, memory, disk, C library, graphics card, NVIDIA driver, Vulkan devices; an ARM computer is told plainly the app has no build for it), asks 1 Play or 2 Play and develop and every other question at once (git name and email, Claude Code: optional, default no), uses the password once for the system packages (waiting out a fresh system's package lock), downloads the newest release from the project's own server (newest tag with a Linux archive, checked, unpacked, the one before kept as `~/Games/HumanityOS.previous`), and adds HumanityOS to the menu with its icon. Developing adds the code in `~/Humanity`, Rust at the pinned version, Node 24, gh, just, the build slot, the hooks, the hourly build-folder guard, and `just doctor` at the end. `--play` works on any 64-bit Linux (no apt needed); `--check` only looks; `--uninstall` keeps the person's data; `--yes` takes the defaults; everything printed is kept in `~/humanityos-install.log`. The Download page's Linux card shows the line and links the guide. It replaced the old `scripts/linux-dev-box-setup.sh` (now `--dev-box`).
+The operator: "Let's do a fresh linux install to full HOS gameplay and dev environment? Maybe a script that someone can download and does everything." One guide, the Library's Install on Linux (`docs/user/install-linux.md`), goes from a Windows PC to playing: back up, make the Linux Mint stick with Etcher, boot it, install, the first start (updates, the NVIDIA driver, a snapshot), then one line pasted into the Terminal: `wget -qO install-linux.sh https://united-humanity.us/install-linux.sh && bash install-linux.sh` (the website serves the script, copied by every deploy). It says what the computer has (processor, memory, disk, C library, graphics card, NVIDIA driver, Vulkan devices; an ARM computer is told plainly the app has no build for it), asks 1 Play or 2 Play and develop and every other question at once (git name and email, Claude Code: optional, default no), uses the password once for the system packages (waiting out a fresh system's package lock), downloads the newest release from the project's own server (newest tag with a Linux archive, checked, unpacked, the one before kept as `~/Games/HumanityOS.previous`), and adds HumanityOS to the menu with its icon. Developing adds the code in `~/Humanity`, Rust at the pinned version, Node 26 (the pinned version's line, `.node-version`), gh, just, the build slot, the hooks, the hourly build-folder guard, and `just doctor` at the end. `--play` works on any 64-bit Linux (no apt needed); `--check` only looks; `--uninstall` keeps the person's data; `--yes` takes the defaults; everything printed is kept in `~/humanityos-install.log`. The Download page's Linux card shows the line and links the guide. It replaced the old `scripts/linux-dev-box-setup.sh` (now `--dev-box`).
 - Script: `scripts/install-linux.sh`; served by `scripts/sync-web-root.sh`
 - Web: `web/pages/download.html` (the Linux card); `data/i18n/en.json` (`download.linux_*`)
 - Docs: `docs/user/install-linux.md` (in the Library), `docs/contributor/setup-linux.md` (the one-step way), `docs/ai/linux-dev-box.md`
@@ -3435,6 +3469,48 @@ plant from `data/ship_power.ron`, your home's tie, what it draws and gives back 
 totals: these rows left Your home's power widget), Find your way (opens the Map, its Find and
 Directions), and spaces for the captain, the crew and the hangars. The website's `/colony`
 (`colony.html`, `colony-app.js`) is a read-only example from `data/game_example.json`.
+
+**Two colonies, as data (2026-12-21, docs/design/colonies.md rung 1).** The operator: "let's start
+with 2 colonies. The first one is Earth and the other is the mothership." Each colony is a file in
+`data/colonies/` (`mothership.json`, `earth.json`: name and line by key, kind `ship` or `planet`,
+`first_home`, a planet's file); a switch at the top of Colony names them, yours first and marked "(your
+home)", and the cards below are the chosen one's, those that fit its kind (`colony::fits`). Earth's
+new planet card reads the in-game Earth's own file, `data/planets/earth.ron` (12,742 km across,
+gravity 1.00 times Earth's, a 24-hour day). On a phone the page now shows what reads only data files
+and names the lines that need the 3D world. The folder is read by `KeptJsonDir` and the planet by
+`KeptRon` (`src/gui/kept_json.rs`), both kept by modified time under the reuse switch. The website's
+`/colony` has the same switch (`colonies` in `data/game_example.json`).
+- Tests: `colony.rs` `earth_and_the_mothership_ship_as_colonies_with_the_mothership_first`,
+  `every_colony_has_its_words_and_its_planet_file_reads`, `earths_card_reads_the_games_earth`,
+  `which_widgets_fit_each_kind`, `the_website_example_fits_as_the_desktop_does`,
+  `with_no_first_home_none_is_yours`; `scripts/tests/game-example.test.js` (the colonies).
+
+**What things really cost, the market card on Colony (2026-12-21, docs/design/colonies.md rung 3).** The
+operator: "we want to present all of that info in a nice clean fashion." Choose Earth on Colony (under
+Play): a table for each kind of good (building materials, energy, food, metals and ores, vehicles), A to
+Z, side by side where they fit, each row a good, its real price in US dollars and what the world and the
+United States produce in a year, in words a person reads ("$1.07 a liter", "686 million tonnes").
+Pressing a row opens what each number counts, how its source prints it, the source, its table, the day
+it was read and a button to open it. Any colony whose file names a `market` gets the card; the website's
+/colony draws the same one from the same file (`web/pages/colony-market.js`). A table whose rows open is a
+shared widget: `data_table::show_with_details`, and `.data-table tr.row-opens` on the website.
+- Tests: `colony/market.rs` (`a_number_is_said_as_the_website_says_it`,
+  `every_good_of_earths_market_reads_in_words`, `steel_milk_and_a_car_read_plainly`,
+  `tables_go_under_the_shortest_column`), `data_table.rs`
+  (`a_row_that_opens_is_pressed_anywhere_and_shows_its_details_under_it`), the phone check's
+  `page_colony_earth`, and `scripts/tests/market-data.test.js` (the website's half).
+
+**Earth's real market, the data (2026-12-21, docs/design/colonies.md section 3.2).** The operator: "how
+to provide real market data on things like steel and milk and automobiles and everything ... filling
+in data with whatever we can actually find." `data/market/earth.json`: 38 goods (food, metals and ores,
+energy, building materials, vehicles), 101 numbers: a price in US dollars, and what the world and the
+United States produce in a year, almost all for 2025. Each was read at its source and keeps the
+address, the table, the figure as printed and the day. `node scripts/market-data.js` reads them again
+(recipes: `scripts/market-recipes.json`; readers: `scripts/lib/market-read.js`), refusing a table that
+changed rather than guessing. Where the numbers may come from:
+docs/reference/findings/2026-12-21-real-market-data.md.
+- Tests: `scripts/tests/market-data.test.js` (the readers on the sources' own text, the units, the
+  refusals, and that every number has a registered source, an address, a day and its words).
 
 ### Your things: what your home keeps, on Your home (2026-12-20)
 The brief of 2026-12-20, Play's second page: "Home is where you wake and keep your things." The home's storage (every room and container with what is in it, Stash to and Take to backpack), the garden (its grow areas and towers, with its sow, harvest and hoe buttons), the asteroids the mining drone can reach and the vehicles moved from the Avatar page's Your home column to a **Your things** widget on the Your home page, under its own heading, side by side as many as fit at the layout's card width (all four on his TV, two in a 1280 window). Which sections it holds, in what order, is `data/gui/your_home.ron`'s `things` (Notepad); the widget itself shows, hides and moves with the others in Arrange. It is drawn even before the home's view is built, since the places come from the save. What opened Avatar at one of these (a chest's Open storage, an asteroid on the Maps page) opens Your home there, scrolled to it and outlined (`GuiState::go_your_home_at`); the inventory wall screen (`wall_screen_1`) shows Your home, and the Garden data is built only while Your home is drawn. The website's `/your-home` (new) is a read-only example: the home as the default start gives it (who lives there, what stands in each room) and Your things, from `data/game_example.json`, drawn by `web/shared/game-example.js` and `.css`, which the website's Avatar now shares. Open for the operator: the garden's own hand-job buttons beside the dashboard's crops view, which only lists them (docs/design/top-menu-and-game-pages.md section 10).
@@ -3652,7 +3728,8 @@ orbits, v0.647.0).
 - **Find and Directions aboard (Maps increment 4, rung 1, 2026-12-20).** The operator's "GPS"
   for the mothership. A Find box at the Map page's top left while you are aboard lists what
   matches aboard, the nearest first: the shared places, the streets and Main Street, every home by
-  its address ("Home 3, Street 16", yours "Your home"), the named rooms of the shared places and
+  its address ("Home 3, Street 16", yours "Your home"), the parks and commons across Main Street by
+  their kind ("Park 1, Main Street", walked into), the named rooms of the shared places and
   your home, the lifts, your home pod, every hangar (numbered like the street above it) and the
   ship's machines and stores. A name standing many times in one place is one find with its count
   ("Chair (16)" in the Commons, "Hydroponics Bay (4)" in your home), and each result says what it
@@ -3904,7 +3981,8 @@ ring's floor, in a homestead built round its lift. The hand-made seed ship (moth
 Street, the 55 x 89 m homesteads, the cabins and the hull wrap) is gone, on the operator's yes. The
 ship is drawn round you in its materials, always: the floor's soil running away up the curve of the
 ring on both sides, the glass roof's panes letting the sky and the sun through, the hull beyond.
-- **The home** (data/homes/homestead.ron): one person on one 21 x 34 m cell. A 5 x 8 m house of
+- **The home** (data/homes/homestead.ron): one person on one plot, 34 x 55 m since 2026-12-19
+  (built on a 21 x 34 m cell, then turned, with a 34 x 34 m garden to the street). A 5 x 8 m house of
   wood round the pillar (the trunk of utility lines, the spiral stair and a 1,600 kg lift's shaft
   in one column at the eye of the Fibonacci spiral), four greenhouses (cool, warm, temperate,
   tropical), a hens' coop and open grass. Its furniture and growing beds are
@@ -5581,15 +5659,15 @@ by key. Tests: `showroom_tests.rs` (`the_picker_reads_evenly_at_the_operators_si
 - Native: `src/engine/neighbour_rooms.rs` (which neighbours are lit, their rooms and lamps), `src/engine/plot_gardens.rs` (renamed from `neighbour_gardens.rs` 2026-12-20; the gardens' jobs, beds and draws), `src/renderer/room_probes.rs` (`room_ambient_with_unlit`, `ROOM_UNLIT_SHIFT`, `table_order`, `pick_room_counted`, `pack_plot`), `assets/shaders/pbr/85-room-gi.wgsl` (`gi_pick_room`'s plot rows), `src/renderer/room_probes_gpu.rs` (`set_room_gi_neighbours`, ambient-only rooms), `assets/shaders/room_probes_update.wgsl` (`cs_ambient`'s unlit first arrival), `src/engine/plant_pass.rs` (`GroupJob::cap_share`), `crates/humanity-ship/src/home_structure.rs` (`OpenSpan::thickness`), `src/relay/handlers/ship_world.rs` (`quest_places`)
 - Tests: `room_probes::tests::an_unlit_lamp_lights_its_room_with_its_first_arrival`, `neighbour_rooms::tests::a_neighbour_s_room_is_lit_within_range_and_dark_beyond`, `neighbour_rooms::tests::a_fragment_outside_every_room_tests_each_plot_once`, `plot_gardens::tests::a_plot_s_garden_draws`, `plot_gardens::tests::a_design_s_garden_plan_is_its_garden`, `ship_world::tests::the_explore_quest_lists_no_passage`
 
-**Gardens planted from garden plans (2026-12-20, docs/design/home-grid.md rung 9, "Real plants on the topside").** The operator, 2026-12-20: "We could also get orchards planted so it's not just glass. Might as well make the greenery area actually have plants." Every homestead's 34 x 34 m garden stood bare. A garden plan (`data/homes/gardens/<id>.ron`, Notepad-editable: blocks of soil beds sown with crops, and trees and bushes standing alone) now says what grows there, and every plot nobody gardens draws it: the neighbours', and the player's own until they place a bed of their own in the garden. The start plan, the kitchen garden and orchard, holds 56 grow beds in columns of one crop and an orchard of dwarf figs, oranges, lemons and bananas with raspberries along the street fence (minimum-home.md's "dwarf fig, citrus and banana"). The ring's shared cells got designs of their own the same day: the park (`data/homes/shipped/park.ron`: one green with a community orchard round its edges, two blocks of allotment beds and an open lawn, low walls a seat's height) and the neighbourhood commons (`data/homes/shipped/commons.ron`: a 23 x 12 m hall facing Main Street with a mess hall for about 78, parcel lockers and the notice board, a laundry, a tool shed and a first-aid room, on a green of fruit trees and kitchen beds), each with its garden plan; the generator places them as plots of kinds "park" and "commons". Drawn through the neighbours' levelled garden path: one merged mesh a design and a level, two draws a plot.
+**Gardens planted from garden plans (2026-12-20, docs/design/home-grid.md rung 9, "Real plants on the topside").** The operator, 2026-12-20: "We could also get orchards planted so it's not just glass. Might as well make the greenery area actually have plants." Every homestead's 34 x 34 m garden stood bare. A garden plan (`data/homes/gardens/<id>.ron`, Notepad-editable: blocks of soil beds sown with crops, and trees and bushes standing alone) now says what grows there, and every plot nobody gardens draws it: the neighbours', and the player's own until they place a bed of their own in the garden. The first plan, the kitchen garden and orchard (one of the three a homestead can be dealt since 2026-12-21, below), holds 56 grow beds in columns of one crop and an orchard of dwarf figs, oranges, lemons and bananas with raspberries along the street fence (minimum-home.md's "dwarf fig, citrus and banana"). The ring's shared cells got designs of their own the same day: the park (`data/homes/shipped/park.ron`: one green with a community orchard round its edges, two blocks of allotment beds and an open lawn, low walls a seat's height) and the neighbourhood commons (`data/homes/shipped/commons.ron`: a 23 x 12 m hall facing Main Street with a mess hall for about 78, parcel lockers and the notice board, a laundry, a tool shed and a first-aid room, on a green of fruit trees and kitchen beds), each with its garden plan; the generator places them as plots of kinds "park" and "commons". Drawn through the neighbours' levelled garden path: one merged mesh a garden and a level, two draws a plot.
 - Data: `data/homes/gardens/kitchen_garden.ron`, `park_orchard.ron`, `commons_green.ron`; `data/homes/shipped/park.ron`, `commons.ron` (embedded beside the homestead, `embedded_data::SHIPPED_HOMES`); fig and banana recipes in `data/plants_visual.ron`
 - Native: `crates/humanity-ship/src/gardens.rs` (`GardenPlan`, `for_design`, `placed`, `problems`), `src/engine/plot_gardens.rs` (renamed from `neighbour_gardens.rs`: `design_beds` from the plan, `garden_job`'s lone plants, `own_unworked`, `planted_gardens`, `draws`)
 - Tests: `gardens::tests::every_homestead_garden_is_planted`, `gardens::tests::a_plan_s_beds_are_sown_in_turn`, `gardens::tests::every_garden_plan_fits_its_designs`, `plot_gardens::tests::a_design_s_garden_plan_is_its_garden`, `plot_gardens::tests::a_lone_plant_is_one_plant`, `plot_gardens::tests::the_own_plot_shows_its_plan_until_gardened`, `plot_gardens::tests::a_plot_s_garden_draws`
 - Vantage: `home-garden-noon` (tests/visual/vantages.json)
 
-**The gardens stand on soil and grass, not the deck (2026-12-20, docs/design/home-grid.md rung 9's ground).** In the first rig picture of the planted gardens the orchard and beds stood on a white-grey floor, the design's own floor in its shell's steel, so a garden read as a pavement. A garden plan now names its `ground`: areas of the design's floor, each drawn in a look of `data/ship/looks.ron` (the three shipped plans use `soil_on_steel_deck`, grass and soil in patches up to 30 m), so a person changes the colours in the ship's one looks file. An area may cover only an open garden of its design (room type `garden`), never a house's rooms, its greenhouses or its coop; on the player's own home, a room built where the garden was keeps its own floor. Every planted plot's ground, the player's own included whether or not they garden it, is one quad an area a centimetre over the floor, merged into one mesh a look and drawn at every distance (the floor under it is), its texture coordinates its ship metres so the patches run on from plot to plot instead of repeating at each. The homestead's ground covers its garden and the open grass beside the house; the park's its whole green; the commons' its green before the hall.
+**The gardens stand on soil and grass, not the deck (2026-12-20, docs/design/home-grid.md rung 9's ground).** In the first rig picture of the planted gardens the orchard and beds stood on a white-grey floor, the design's own floor in its shell's steel, so a garden read as a pavement. A garden plan now names its `ground`: areas of the design's floor, each drawn in a look of `data/ship/looks.ron` (every shipped plan uses `soil_on_steel_deck`, grass and soil in patches up to 30 m), so a person changes the colours in the ship's one looks file. An area may cover only an open garden of its design (room type `garden`), never a house's rooms, its greenhouses or its coop; on the player's own home, a room built where the garden was keeps its own floor. Every planted plot's ground, the player's own included whether or not they garden it, is one quad an area a centimetre over the floor, merged into one mesh a look and drawn at every distance (the floor under it is), its texture coordinates its ship metres so the patches run on from plot to plot instead of repeating at each. The homestead's ground covers its garden and the open grass beside the house; the park's its whole green; the commons' its green before the hall.
 - Native: `crates/humanity-ship/src/gardens.rs` (`GroundArea`, `GardenPlan::ground_on`, `problems`), `src/engine/plot_gardens.rs` (`ground_meshes`, `prepare_planted`, `push_draws`)
-- Data: `ground` in `data/homes/gardens/kitchen_garden.ron`, `park_orchard.ron`, `commons_green.ron`
+- Data: `ground` in every plan in `data/homes/gardens/`
 - Tests: `gardens::tests::a_garden_s_ground_stands_only_in_an_open_garden`, `gardens::tests::every_garden_plan_fits_its_designs`, `plot_gardens::tests::every_planted_plot_stands_on_its_ground`
 - Vantage: `home-garden-noon` (tests/visual/vantages.json)
 
@@ -6946,7 +7024,8 @@ home when it moves to another plot or is put away, saves included.
 - Data: `data/homes/shipped/homestead.ron`, `data/homes/homestead.ron`
 
 ### Economy Automation Phase 2, Stage 3 slice 1: Vehicles Move (v0.680-v0.682)
-The first moving vehicles. The Inventory page's **Vehicles section** lists every
+The first moving vehicles. The **Vehicles section** (on Your home, under Your things, since
+2026-12-20; the Inventory page's until then) lists every
 vehicle standing in the world (name, live distance, status); **Summon** a distant
 one and it drives itself to you -- straight-line travel on game time, yawing to
 face its motion, parking within 4 m ("En route to you..." while moving). Stage 2's
@@ -8043,9 +8122,9 @@ restart.
 ### `just doctor`, and the work only on this computer (2026-12-16)
 `just doctor` (`scripts/doctor.js`, `scripts/lib/doctor-checks.js`) answers "is this computer ready
 to develop HumanityOS?" in one read-only run: one line per check, the fix under each one that needs
-it, exit 1 when anything is MISSING. It checks the git identity, Rust at the pinned version, Node 24,
-just, gh installed and signed in (by exit code: no token, email or key is ever printed), GitHub
-reachable, Claude Code, the build slot, the git hooks, the disk guard scheduled and recent (Task
+it, exit 1 when anything is MISSING. It checks the git identity, Rust and Node at the
+pinned versions (`rust-toolchain.toml`, `.node-version`), just, gh
+installed and signed in (by exit code: no token, email or key is ever printed), GitHub reachable, Claude Code, the build slot, the git hooks, the disk guard scheduled and recent (Task
 Scheduler, or the laptop's crontab), the share guard running (Windows), free disk, memory, the
 graphics driver (a GTX 10 card on NVIDIA's 590 Linux series is MISSING), the optional game downloads,
 Claude's memory folder, the server and laptop SSH aliases, and the work only here. Its first run found

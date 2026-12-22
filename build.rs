@@ -44,7 +44,7 @@ use std::path::Path;
 ///                        materials, opening styles): parsed from the embedded
 ///                        copy only, and they shape the ship every rig photographs
 ///   data/lighting/light_types.ron, data/lod/categories.ron,
-///   data/reactions.json,
+///   data/reactions.json, data/chat_commands.json,
 ///   data/performance/budget_systems.ron   the same: embedded-only registries
 ///   data/fonts/NotoSans-Regular.ttf       the UI font
 ///   data/fonts/OpenMoji-black-glyf.ttf    the emoji fallback font (2026-12-05, src/gui/fonts/mod.rs)
@@ -101,6 +101,9 @@ const FINGERPRINT_INPUTS: &[&str] = &[
     // The admin action registry (src/relay/admin/mod.rs): built in on purpose, so the actions a
     // relay runs, and the role each needs, are its build's and not a file edited on its disk.
     "data/admin/actions.json",
+    // The commands a person can type in the chat (humanity-core chat_commands.rs, 2026-12-21): built in
+    // for the same reason, a command being code.
+    "data/chat_commands.json",
     // The bug reporter's severities and categories (src/relay/bug_taxonomy.rs): built in for the
     // same reason, so a relay accepts the list it was built with, never a disk edit.
     "data/bugs/taxonomy.json",

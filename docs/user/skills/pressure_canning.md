@@ -620,10 +620,10 @@ were read on 4 October 2026.
   `data/crafting/tools.ron`; the Canned Food item and the other items:
   `data/items.csv`; the Stove in the default home's kitchen:
   `data/machines/home.ron`; the starting kit: `data/world/player.ron`.
-  The Avatar page's Crafting section's checks and its "Dev: stock all materials" button:
-  `src/gui/pages/crafting.rs`; the craft rules, the skill gate from level
-  2, and the skill experience a craft earns: `crates/humanity-systems/src/crafting/mod.rs`;
-  the "Dev: max skills" button: `src/gui/pages/profile.rs`. The unread
+  The checks in the Avatar page's Crafting section:
+  `src/gui/pages/crafting.rs`; the Cheats page's "Stock all materials"
+  and "Every skill to Master" buttons: `src/gui/pages/cheats.rs`; the craft rules, the skill gate from level
+  2, and the skill experience a craft earns: `crates/humanity-systems/src/crafting/mod.rs`. The unread
   toxin record: `data/chemistry/toxins.csv`. The canning row no code reads
   yet: `data/food_system.ron`.
 - [Water-Bath Canning](water_bath_canning.md), [Why Canning Has

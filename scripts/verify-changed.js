@@ -18,10 +18,14 @@
 // WHAT RUNS. "Changed" is every path that differs from the merge base with origin/main: commits
 // not on main, staged, unstaged, deleted and untracked files alike. A stale origin/main only makes
 // the list longer (a superset), never shorter; `git fetch` refreshes it.
-//   - Always (seconds of node, then two cargo checks): the unreferenced-pub ratchet, the doc path
-//     and link checks, CI's other quick node checks (the page list, the website's example of the
-//     game, the BIP39 lists, the headless walk's route), `just lints`, and the warnings ratchet
-//     native and relay.
+//   - Always (seconds of node): the unreferenced-pub ratchet, the doc path and link checks, CI's
+//     other quick node checks (the page list, the website's example of the game, the BIP39 lists,
+//     the headless walk's route) and `just lints`.
+//   - The warnings ratchet, native and relay (two cargo checks of the whole workspace), when the
+//     change can alter what rustc says (ratchetHits): Rust source, a manifest, the toolchain, cargo's
+//     config, vendor/, the ratchet itself, or a path that is gone, since an include_str! of a deleted
+//     file stops the build. A document, a data file, a page or a script adds no warning, and each
+//     check waits in the build slot for about 10 GB (2026-12-21: a docs push stood 50 minutes there).
 //   - Lib tests, for the workspace members whose files changed AND every member that depends on
 //     one of them (normal, build or dev dependency), read from `cargo metadata`, never a hand list:
 //     humanity-engine (src/) depends on nearly every crate, so a change in a crate runs that crate's
@@ -466,10 +470,21 @@ function readContext(root, { members } = {}) {
     kats: KATS.map((k) => ({ ...k, inputs: scriptInputs(root, k.script) })),
     library: librarySources(root),
     dataReaders: dataReaders(root, members),
+    gone: (p) => !fs.existsSync(path.join(root, p)),
   };
 }
 
 // ── the plan ─────────────────────────────────────────────────────────────────────
+
+/** The changed paths that can alter what rustc says: a warning gained or lost, or a build that no
+ *  longer compiles. `gone(p)` is whether the path is no longer there: any file a source embeds
+ *  (include_str!, include_bytes!) stops the build when it goes, whatever kind it is. The build
+ *  slot's own programs (scripts/build-slot/) are no part of the workspace: plain rustc builds them
+ *  with warnings off, and build-slot.test.js runs their tests. */
+function ratchetHits(paths, gone = () => false) {
+  const speaks = /\.rs$|(^|\/)Cargo\.toml$|^Cargo\.lock$|^rust-toolchain(\.toml)?$|(^|\/)\.?clippy\.toml$|^\.cargo\/|^vendor\/|^scripts\/warnings-(ratchet\.js|budget\.json)$/;
+  return paths.filter((p) => gone(p) || (speaks.test(p) && !/^scripts\/build-slot\//.test(p)));
+}
 
 const node = (...a) => ["node", ...a];
 const just = (...a) => ["just", ...a];
@@ -522,8 +537,10 @@ function plan(paths, ctx) {
   when("library-fresh", "the in-app Library matches its sources", node("scripts/check-library-fresh.js"), libHits, "no Library document changed");
 
   // Cargo last: each can wait in the build slot.
-  always("ratchet-native", "warnings ratchet, native", node("scripts/warnings-ratchet.js", "native"), true);
-  always("ratchet-relay", "warnings ratchet, relay (CI deploys it)", node("scripts/warnings-ratchet.js", "relay"), true);
+  const speaks = ratchetHits(paths, ctx.gone);
+  const silent = "no Rust source, manifest, toolchain or cargo config changed, and no file is gone";
+  when("ratchet-native", "warnings ratchet, native", node("scripts/warnings-ratchet.js", "native"), speaks, silent, true);
+  when("ratchet-relay", "warnings ratchet, relay (CI deploys it)", node("scripts/warnings-ratchet.js", "relay"), speaks, silent, true);
   // validate-data builds the test programs (a filtered lib-tests run): after the ratchets, so a
   // compile error costs one wait in the slot, not two.
   when("validate-data", "just validate-data", just("validate-data"), paths.filter((p) => /^data\//.test(p)), "nothing under data/", true);
@@ -641,4 +658,4 @@ function main(argv) {
 
 if (require.main === module) process.exit(main(process.argv.slice(2)));
 
-module.exports = { norm, changedPaths, membersFromMetadata, membersOfPath, affectedMembers, scriptInputs, librarySources, isDataPath, memberSourceFiles, dataIndex, dataReadersOf, dataReaders, readContext, plan, describe, run, KATS };
+module.exports = { norm, changedPaths, membersFromMetadata, membersOfPath, affectedMembers, scriptInputs, librarySources, isDataPath, memberSourceFiles, dataIndex, dataReadersOf, dataReaders, readContext, ratchetHits, plan, describe, run, KATS };

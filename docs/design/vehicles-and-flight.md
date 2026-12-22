@@ -275,7 +275,8 @@ either use `MechState` or remove it under the KISS rule once a mech design exist
 - `src/engine/frame_collide_drive.rs`: driving and the follow camera.
 - `src/engine/frame_look_env.rs:92-131`: the vehicle you face and its prompt.
 - `src/engine/frame_lists_world.rs:40-75`: vehicles drawn.
-- `src/engine/sim_boot.rs:481`: starter vehicles.
+- `src/engine/sim_boot.rs`: starter vehicles made (`starter_vehicles`) and parked at the home's
+  berth (`park_starters`); `src/engine/home_plot.rs`: carried with the home (`carry_berth_vehicles`).
 - `src/save_load.rs:284`, `:646`: vehicles saved and restored.
 - `crates/humanity-systems/src/crafting/mod.rs:1840`: a factory vehicle on the pad.
 - `src/gui/pages/inventory.rs`: Deploy, the Vehicles section, Summon and Follow.
