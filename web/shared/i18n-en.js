@@ -4202,7 +4202,6 @@ window.HOS_I18N_EN = {
         "limit_uploads_lead": "Uploads:",
         "limits": "Rate Limits",
         "moderator_can": "All above + DM anyone · Kick/mute/ban · Create/edit channels · Manage reports",
-        "registered": "Registered",
         "roles": "Roles & Permissions",
         "social": "Social System",
         "stats": "Server Stats",
@@ -21057,6 +21056,7 @@ window.HOS_I18N_EN = {
     "compressed": "Real positions today; distances not to scale (compressed)",
     "controls_galaxy": "Scroll to zoom · click a star for details",
     "controls_planet": "2D map · scroll to zoom · click-drag to pan",
+    "controls_ship": "2D plan · drag to move · scroll to zoom",
     "controls_system": "3D camera · drag to turn · scroll to zoom",
     "help_system": "Drag to turn · scroll to zoom · click a body for details",
     "layer": {

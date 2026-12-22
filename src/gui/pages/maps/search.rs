@@ -15,7 +15,7 @@
 //! and ways written into data/maps/ship_find.json. The way itself, its words and its line on the decks
 //! are in directions.rs.
 
-use egui::{Rect, RichText, Stroke, Vec2};
+use egui::{Rect, RichText, Vec2};
 use glam::{DVec3, Vec3};
 use humanity_core::i18n::t;
 use humanity_ship::finds::{self, Find, FindInputs, MOST_RESULTS};
@@ -23,7 +23,7 @@ use humanity_ship::ship_structure::ShipStructure;
 
 use crate::gui::state_types::{FindAboard, Guide, GuideTo, MapDirections, MapsState};
 use crate::gui::theme::Theme;
-use crate::gui::widgets::{self, hint::Hint};
+use crate::gui::widgets::{self, floating_card, hint::Hint};
 use crate::gui::GuiState;
 
 use super::camera::{MapAnchor, MapScene};
@@ -31,10 +31,12 @@ use super::directions::{directions, refresh_ways, walk_words};
 use super::ship_view::{INSIDE_PITCH_RAD, INSIDE_VIEW_M};
 use super::MapView;
 
-/// The panel's widest, its top (under the follow row) and one row's height, px.
+/// The panel's widest, its top (under the follow row) and the Find box's height, px.
 const PANEL_W: f32 = 300.0;
 const PANEL_TOP: f32 = 38.0;
-const ROW_H: f32 = 24.0;
+const BOX_H: f32 = 20.0;
+/// The panel's card (`floating_card::drawn_rect` says where it stands, for the names to keep off it).
+pub(super) const CARD: &str = "maps_find";
 /// Whether Find shows: aboard, in the System view, at true scale.
 pub(super) fn shown(maps: &MapsState) -> bool {
     maps.me.as_ref().is_some_and(|m| m.aboard) && maps.view == MapView::System && !maps.diagram
@@ -44,25 +46,6 @@ pub(super) fn shown(maps: &MapsState) -> bool {
 /// so on its own button.
 fn guide_shows(state: &GuiState) -> bool {
     state.world.guide.as_ref().is_some_and(|g| !state.tools.maps.find.chosen.as_ref().is_some_and(|f| g.is_find(f)))
-}
-
-/// The panel's rows: the box, then the results, or the find chosen and its Directions, and what the
-/// game guides you to.
-fn rows(state: &GuiState) -> f32 {
-    let f = &state.tools.maps.find;
-    1.0 + if guide_shows(state) { 1.2 } else { 0.0 } + match (&f.chosen, &f.directions) {
-        (Some(_), Some(MapDirections::Walk { legs, .. })) => 3.0 + legs.len() as f32 * 0.8,
-        (Some(_), Some(MapDirections::Not(_))) => 5.0,
-        (Some(_), None) => 2.0,
-        (None, _) if f.query.trim().is_empty() => 0.0,
-        (None, _) => f.results.len().max(1) as f32,
-    }
-}
-
-/// The panel's rectangle this frame, when it shows (the names keep off it).
-pub(super) fn panel_rect(theme: &Theme, state: &GuiState, canvas: Rect) -> Option<Rect> {
-    let w = PANEL_W.min(canvas.width() * 0.35 - 16.0).max(180.0);
-    shown(&state.tools.maps).then(|| Rect::from_min_size(canvas.min + Vec2::new(8.0, PANEL_TOP), Vec2::new(w, rows(state) * ROW_H + theme.spacing_sm * 2.0)))
 }
 
 /// The ship as it stands and every machine in it: your household's as you have arranged it, with the
@@ -142,21 +125,24 @@ pub fn search(state: &mut GuiState) {
 
 /// THE PANEL: the Find box, then what it found, or the find chosen with its Directions and Clear.
 pub(super) fn draw_panel(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, canvas: Rect) {
-    let Some(rect) = panel_rect(theme, state, canvas) else { return };
-    ui.painter().rect(rect, theme.border_radius, theme.bg_panel().gamma_multiply(0.92), Stroke::new(theme.border_width, theme.border()), egui::StrokeKind::Inside);
-    let mut child = ui.new_child(egui::UiBuilder::new().max_rect(rect.shrink(theme.spacing_sm)).layout(egui::Layout::top_down(egui::Align::Min)));
-    child.set_clip_rect(rect);
-    child.spacing_mut().item_spacing.y = 2.0;
+    if !shown(&state.tools.maps) {
+        return;
+    }
+    let width = PANEL_W.min(canvas.width() * 0.35 - 16.0).max(180.0);
+    floating_card::show(ui, theme, CARD, canvas.min + Vec2::new(8.0, PANEL_TOP), width, |ui| draw_find(ui, theme, state));
+}
+
+fn draw_find(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     let mut typed = false;
-    child.horizontal(|ui| {
+    ui.horizontal(|ui| {
         ui.label(RichText::new(t("maps.find.title")).strong().color(theme.text_primary())).hint("maps.find.box_hint");
         let field = ui
-            .add_sized([ui.available_width(), ROW_H - 4.0], egui::TextEdit::singleline(&mut state.tools.maps.find.query).hint_text(t("maps.find.box")))
+            .add_sized([ui.available_width(), BOX_H], egui::TextEdit::singleline(&mut state.tools.maps.find.query).hint_text(t("maps.find.box")))
             .hint("maps.find.box_hint");
         typed = field.changed();
     });
     if guide_shows(state) {
-        crate::gui::talk::card::draw_guide(&mut child, theme, state);
+        crate::gui::talk::card::draw_guide(ui, theme, state);
     }
     if typed {
         state.tools.maps.find.chosen = None;
@@ -165,20 +151,20 @@ pub(super) fn draw_panel(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState,
     }
     let maps = &state.tools.maps;
     if let (Some(find), Some(dirs)) = (maps.find.chosen.clone(), maps.find.directions.clone()) {
-        draw_directions(&mut child, theme, state, &find, &dirs);
+        draw_directions(ui, theme, state, &find, &dirs);
         return;
     }
     if maps.find.query.trim().is_empty() {
         return;
     }
     if maps.find.results.is_empty() {
-        child.label(RichText::new(t("maps.find.none")).size(theme.font_size_small).color(theme.text_muted()));
+        ui.label(RichText::new(t("maps.find.none")).size(theme.font_size_small).color(theme.text_muted()));
         return;
     }
     let mut picked = None;
     for f in &maps.find.results {
         let label = format!("{}  \u{00B7}  {}", f.name, f.kind_words());
-        if widgets::Button::ghost(&label).full_width().hint("maps.find.result_hint").show(&mut child, theme) {
+        if widgets::Button::ghost(&label).full_width().hint("maps.find.result_hint").show(ui, theme) {
             picked = Some(f.clone());
         }
     }
@@ -189,7 +175,7 @@ pub(super) fn draw_panel(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState,
 
 /// The find chosen, its Directions (the walk's length, time and legs, or why there is none) and Clear.
 fn draw_directions(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, find: &Find, dirs: &MapDirections) {
-    ui.horizontal(|ui| {
+    ui.horizontal_wrapped(|ui| {
         ui.label(RichText::new(&find.name).strong().color(theme.text_primary()));
         ui.label(RichText::new(find.kind_words()).size(theme.font_size_small).color(theme.text_muted()));
     });
@@ -205,7 +191,7 @@ fn draw_directions(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, find:
             ui.add(egui::Label::new(RichText::new(t(key)).size(theme.font_size_small).color(theme.text_secondary())).wrap());
         }
     }
-    ui.horizontal(|ui| {
+    ui.horizontal_wrapped(|ui| {
         if state.world.guide.as_ref().is_some_and(|g| g.is_find(find)) {
             if widgets::Button::secondary(t("talk.guide_clear")).hint("talk.guide_clear_hint").show(ui, theme) {
                 state.world.guide = None;
