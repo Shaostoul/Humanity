@@ -22143,7 +22143,7 @@
     "death_simplified": "Simplified: you wake in the respawner with full health and keep everything you carried.",
     "death_realistic": "Realistic: you wake in the respawner, and everything in your backpack stays where you fell, in a pack to go back for.",
     "making": "Machine speed",
-    "making_note": "How fast the home's refinery works. What comes out of a kilogram of rock is the same at every speed.",
+    "making_note": "How fast your home's refinery, printers, rolling mill and recycler work. What comes out of a kilogram of rock is the same at every speed.",
     "making_realistic": "Realistic: the real machine's hours, about 8 for a trip's rock. Aluminium, titanium and chromium are a setting of their own that takes about 17 hours for each 5 kg of rock, because they need so much electricity.",
     "making_simplified": "Simplified: {{n}} times faster than the real machine, and one setting takes everything out of the rock.",
     "mining_drone": "Mining drone",
