@@ -134,8 +134,9 @@ A park could still ask for a visiting flock, as an event.
   general. Those are large housed herds, not 60 goats on grass, but a ring's air is shared. So: few
   goats, tested founders, kidding in the Yard.
 - **The air flows from the homes to the belt**, and leaves through intakes in the edge wall (J). In a ring
-  this size the herds change the air very little: 1.2 t of CO2 a day beside the plants' 710 t, and methane
-  that would reach 77 ppm in ten years if nothing removed it.
+  this size the herds change the air very little: 1.2 t of CO2 a day beside the 710 t the plants catch (285 t
+  after what they burn again themselves, the figure Colony shows), and methane that would
+  reach 77 ppm in ten years if nothing removed it.
 - **Water:** no manure within 10 m (33 ft) of open water, and 5 m of bank left untrodden.
 - **After touching animals, wash your hands.** Taps stand at the gates, and the game says why.
 
