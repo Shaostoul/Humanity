@@ -64,7 +64,7 @@ same loop serves a person in Notepad, the build editor (which writes the same fi
   parse of a machine file and `MachineCatalog::parse` for the catalog. The catalog's own loader
   turns a catalog that does not parse into an empty one, so a half-saved catalog would empty the home
   of its machines; the strict parse refuses it first. The start-up loaders move a file that does not parse aside
-  (`quarantine`), right at boot, where it would stop the game; mid-edit a half-saved file must never
+  (`quarantine`; not in a git checkout, BUG-615), right at boot, where it would stop the game; mid-edit a half-saved file must never
   be renamed away, so the live readers only read.
 - **Decide** (`read_saved`, pure but for reading the files). The design and the ship file are put
   together again on the plot the home stands on (`ShipStructure::assemble`), which checks the kind,

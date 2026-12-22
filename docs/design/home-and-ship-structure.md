@@ -228,7 +228,11 @@ corridors that do not resolve and keeps every zone; anything worse moves the fil
 
 A ship file or home design that does not parse (or a ship file invalid beyond dropping corridors) is
 **moved aside, never overwritten**: renamed to `<name>.invalid-<unix seconds>.ron` with a log line
-"QUARANTINED to ..." (`quarantine`, `ship_structure.rs`). The built-in copy loads on the next read. If
+"QUARANTINED to ..." (`quarantine`, `ship_structure.rs`). The built-in copy loads on the next read.
+Inside a git checkout it is left where it is, with a log line "LEFT IN PLACE" (BUG-615, 2026-12-21:
+a test run renamed the repository's own home design mid-edit), so nothing of it is used until it
+loads. Everywhere, a Save of the home refuses to write over a design file that does not load
+(`save_assembled`), and says which file and line. If
 the ship cannot be assembled at all, the world loads the old Fibonacci layout instead and says so in
 an error toast that stays up 12 s, the same words kept on the build editor's page: the file, its line
 and the parser's words, then "the old default home is showing instead", and for a field or variant
