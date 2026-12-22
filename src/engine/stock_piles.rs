@@ -387,6 +387,47 @@ pub(crate) fn take_stock(
     humanity_systems::inventory::placed::take_consumed(placed, before, &after, &away);
 }
 
+/// Send `grams` of metal from home storage to the ship's yard (`systems::yard`): the same grams come out of the
+/// containers, in a home-storage window of its own, as a sale's do.
+pub(crate) fn give_to_the_yard(
+    world: &hecs::World,
+    data: &mut humanity_core::hot_reload::data_store::DataStore,
+    placed: &mut Vec<humanity_systems::inventory::placed::PlacedItem>,
+    grams: u32,
+) -> Result<String, String> {
+    let before = publish_stock(world, data, placed);
+    let said = humanity_systems::yard::give(data, &humanity_systems::crafting::home_store::HomeStore::here(data), grams);
+    take_stock(world, data, placed, &before);
+    said
+}
+
+/// Sell `qty` of the material `id` out of home storage at the trading post: the post pays into the player's
+/// wallet and the same grams come out of the containers, in a home-storage window of its own (as
+/// [`settle_farm`]'s, and for its reason: a sale runs outside the systems tick).
+pub(crate) fn sell_from_storage(
+    world: &hecs::World,
+    data: &mut humanity_core::hot_reload::data_store::DataStore,
+    placed: &mut Vec<humanity_systems::inventory::placed::PlacedItem>,
+    id: &str,
+    qty: u32,
+) -> Result<String, String> {
+    use humanity_core::ecs::components::{Controllable, Wallet};
+    use humanity_systems::economy;
+    let before = publish_stock(world, data, placed);
+    let sold = (|| {
+        let no_wallet = || humanity_core::i18n::t("inventory.wear.no_wallet").to_string();
+        let player = world.query::<(hecs::Entity, &Controllable)>().iter().map(|(e, _)| e).next().ok_or_else(no_wallet)?;
+        let mut wallet = world.get::<&mut Wallet>(player).map_err(|_| no_wallet())?;
+        let goods = data.get::<economy::TradeGoodsRegistry>("trade_goods_registry").ok_or_else(|| humanity_core::i18n::t("vendor.no_stock").to_string())?;
+        economy::vendor_sell_from_home(&humanity_systems::crafting::home_store::HomeStore::here(data), &mut wallet.credits, goods, id, qty)
+    })();
+    take_stock(world, data, placed, &before);
+    if sold.is_ok() {
+        humanity_systems::skills::practice(data, "vendor_trade", None);
+    }
+    sold
+}
+
 /// Bring the farm within `within_s` game seconds of now from OUTSIDE the systems tick (2026-10-31,
 /// the seam review's finding A): the readers that show the garden (the Garden page's data,
 /// engine/garden_mirror.rs; the plant meshes, home_meshes.rs) call this, never `farming::settle`
@@ -673,6 +714,34 @@ mod tests {
         assert_eq!(unit_counts([0.0, 0.0, 0.0]), [0, 0, 0]);
         assert_eq!(unit_counts([1.0, 1.0, 1.0]), [1, 1, 1]);
         assert_eq!(unit_counts([CRATE_VOLUME_L * 3.0, 0.0, 0.0])[CRATE], 3);
+    }
+
+    /// A TONNE SOLD FROM HOME LEAVES ONCE AND IS PAID ONCE (the freight door, 2026-12-22): the grams come out
+    /// of the containers themselves, so the next frame's count of them does not bring them back; a chest on
+    /// a planet is not at home.
+    ///
+    /// Seen red 2026-12-22 without the take: "out of the containers for good".
+    #[test]
+    fn a_tonne_sold_from_home_storage_leaves_the_containers() {
+        use humanity_core::ecs::components::{Controllable, Wallet};
+        let mut data = humanity_core::hot_reload::data_store::DataStore::new();
+        let ron = r#"[(id: "steel_beads_g", name: "Steel Beads", base_value: 8)]"#;
+        data.insert("trade_goods_registry", humanity_systems::economy::TradeGoodsRegistry::from_ron(ron.as_bytes()).unwrap());
+        let mut world = hecs::World::new();
+        let me = world.spawn((Controllable, Wallet { credits: 5 }));
+        let mut placed = vec![item("steel_beads_g", 700_000), item("steel_beads_g", 600_000)];
+        assert!(sell_from_storage(&world, &mut data, &mut placed, "steel_beads_g", 2_000_000).is_err(), "more than there is");
+        let said = sell_from_storage(&world, &mut data, &mut placed, "steel_beads_g", 1_000_000).unwrap();
+        assert_eq!(world.get::<&Wallet>(me).unwrap().credits, 4_005, "4 CR a kilogram, once: {said}");
+        let left = publish_stock(&world, &mut data, &placed);
+        assert_eq!(left.get("steel_beads_g"), Some(&300_000), "out of the containers for good");
+
+        // Metal given to the yard leaves the same way, and is counted as the home's.
+        humanity_systems::yard::register(&mut data);
+        assert!(give_to_the_yard(&world, &mut data, &mut placed, 300_001).is_err(), "more than there is");
+        give_to_the_yard(&world, &mut data, &mut placed, 200_000).unwrap();
+        assert_eq!(publish_stock(&world, &mut data, &placed).get("steel_beads_g"), Some(&100_000), "given for good");
+        assert!((humanity_systems::yard::given_t(&data) - 0.2).abs() < 1e-9);
     }
 
     /// Stock is drawn by kind (2026-09-26): grain and flour in sacks, milk

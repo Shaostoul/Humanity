@@ -180,6 +180,8 @@ pub fn understood(setting: &str, level: &str) -> bool {
         "mining_drone" => sys::mining::Mode::from_level(level).is_some(),
         // How fast the refinery works (2026-12-22): the level's own number, so it is read with it.
         "making" => sys::refining::Pace::from_level(level, number_of(setting, level).unwrap_or(0.0)).is_some(),
+        // What becomes of the refinery's slag (2026-12-22): Pooled's own number is how much stays.
+        "slag" => sys::refining::SlagKept::from_level(level, number_of(setting, level).unwrap_or(-1.0)).is_some(),
         "animation" => matches!(level, "realistic" | "simplified"),
         // Its id names data/game.csv's rows: any id is read, and the test checks the rows exist.
         "walk_pace" => !level.is_empty(),

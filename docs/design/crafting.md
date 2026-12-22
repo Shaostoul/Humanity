@@ -268,8 +268,7 @@ entry.
 
 **`data/machines/*.ron`**: a machine's `auto_recipe` (a recipe id) and `auto_keep` (how many of its
 first output to keep on hand). Shipped: the fuel refinery (`refine_crude`), grain mill
-(`grind_flour`, keep 20), sawmill (`saw_planks`, keep 40), refinery (`refine_rock`), vehicle assembler
-(`assemble_rover`, keep 1) and workbench (`craft_hammer`, keep 2) in `home.ron`; the refinery and
+(`grind_flour`, keep 20), sawmill (`saw_planks`, keep 40), refinery (`refine_rock`) and workbench (`craft_hammer`, keep 2) in `home.ron`; the refinery and
 workbench in `home_solo.ron`. A machine whose row says `works_as: ["smelter"]` runs that station's
 recipes too, which is how the refinery took the smelter's place.
 
@@ -379,8 +378,9 @@ fails the economy checks ([game-economy.md](game-economy.md) section 5).
 
 Written plans:
 
-- **Real weights, material counted in grams, and printers that need no recipe** (planned 2026-12-22, being
-  built): [ore-to-parts.md](ore-to-parts.md). Recipes stay for hand crafts and for assembled things.
+- **More forms of material, the recycler, and bigger printers** (rungs 4 to 7 of
+  [ore-to-parts.md](ore-to-parts.md); its first three, real weights in grams, the refinery and the home's
+  printers, are built). Recipes stay for hand crafts and for assembled things.
 - **The right station for each vehicle class**, and real bills of materials for the `assemble_*` kit
   recipes (PRIORITIES, "Economy and crafting follow-ups").
 - **The crafting system speaks in word keys and arguments** instead of English (PRIORITIES TIER 0,

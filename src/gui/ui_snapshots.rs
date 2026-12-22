@@ -5496,6 +5496,47 @@ fn snapshot_mining_modal() {
     });
 }
 
+/// The Mining panel with the tug at its dock and a share of the ship's hauler asked for (2026-12-22,
+/// docs/design/ore-to-parts.md rung 6): which craft flies, its charge and wear, and the three kinds of rock.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots` (single-threaded)"]
+fn snapshot_mining_panel() {
+    use humanity_core::i18n::{t_dyn, tf};
+    use humanity_systems::mining::{Craft, DroneReadout, ServicePart};
+    render_page_png("mining_panel", 640, 430, |ctx, theme, state| {
+        let named = |key: &str| t_dyn(key).to_string();
+        state.homes.drone_readout = Some(DroneReadout {
+            realistic: true,
+            craft: vec![
+                Craft { id: "drone".into(), name: named("mining.craft.drone"), flies: false, owned: true, built: false },
+                Craft { id: "tug".into(), name: named("mining.craft.tug"), flies: true, owned: true, built: false },
+            ],
+            about: Some(named("mining.craft.tug_about")),
+            share: Some(humanity_systems::hauler::Shown {
+                kinds: ["carbonaceous", "metallic", "stony"].iter().map(|k| (k.to_string(), named(&format!("mining.rock.{k}")), *k == "metallic")).collect(),
+                line: tf("mining.share.next", &[("t", &"10 t"), ("rock", &named("mining.rock.metallic")), ("when", &"6 days")]),
+            }),
+            docked: true,
+            trip_wh: 1_240_000.0,
+            pack_wh: 768_000.0,
+            pack_capacity_wh: 1_240_000.0,
+            ready_in_s: Some(3600.0),
+            power_line: tf("mining.power_charging", &[("kw", &"50")]),
+            wear_trips: 12.0,
+            service_trips: 100.0,
+            trips_left: 88,
+            service_parts: vec![ServicePart { id: "carbon_fiber_sheet_0".into(), name: "Carbon Fiber Sheet".into(), need: 4, have: 6 }],
+            can_service: true,
+            held_target: None,
+            blocked: None,
+        });
+        theme.apply_to_egui(ctx);
+        ctx.root_ui(|root| egui::CentralPanel::default()
+            .frame(egui::Frame::NONE.fill(theme.bg_primary()).inner_margin(12.0))
+            .show(root, |ui| crate::gui::pages::inventory::draw_drone_rows(ui, theme, state, None)));
+    });
+}
+
 #[test]
 #[ignore = "GPU snapshot; run via `just snapshots` (single-threaded)"]
 fn snapshot_mining_map() {
@@ -6834,6 +6875,23 @@ fn snapshot_colony() {
         state.world.colony_plant = Some(humanity_systems::ship_power::ShipPowerData::load());
         state.world.power_ship = humanity_systems::electrical::ShipFeedReading { fed: true, drawn_w: 1840.0, returned_w: 0.0, drawn_wh: 21_600.0, returned_wh: 3_250.0 };
         state.world.ship_air = Some(steady_air());
+        state.world.yard = Some(humanity_systems::yard::Shown {
+            built: 0,
+            sector: 37,
+            sectors: 134,
+            laid_t: 95_000_000.0,
+            ring_t: 348_000_000.0,
+            t_an_hour: 39_583.0,
+            days_left: 266.3,
+            limit: humanity_systems::yard::Limit::Power,
+            load_every_h: 2.49,
+            load_t: 100_000.0,
+            asteroid_m: 543.0,
+            power_gw: 57.0,
+            given_t: 12.0,
+            given_m2: 12.0 / 4.65,
+            to_give_g: 4_000_000,
+        });
         crate::gui::pages::colony::draw(ctx, theme, state);
     });
 }
@@ -7170,9 +7228,10 @@ fn the_preserving_card_says_what_the_level_allows() {
 #[test]
 fn crafting_names_tools_like_parts() {
     let mut state = demo_state();
-    let idx = state.acting.craft_recipes.iter().position(|r| r.id == "build_spacecraft_pod").expect("the pod recipe ships");
+    // A bicycle is put together by hand at the bench (whole vehicles are the dock's printer's, with no hand tools).
+    let idx = state.acting.craft_recipes.iter().position(|r| r.id == "build_bicycle").expect("the bicycle recipe ships");
     let recipe = state.acting.craft_recipes[idx].clone();
-    assert!(!recipe.tools.is_empty(), "the pod needs hand tools");
+    assert!(!recipe.tools.is_empty(), "the bicycle needs hand tools");
     state.acting.craft_selected = Some(idx);
     state.homes.home_storage_here = true;
     state.world.stations_where = humanity_systems::construction::StationsWhere::Home;

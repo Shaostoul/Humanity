@@ -171,6 +171,15 @@
                     note: "Ours. No ship scheme covers compost lines (ISO 14726 excludes cargo, F10). Compost is made from the home's organic waste, which is ISO 14726's black group, and ISO 20560-1 also puts powders and granulates in black (F15). The green middle band says it goes to the growing beds. In simplified mode it shows plain black, like the waste it was made from.",
                 ),
                 (
+                    content: "beads",
+                    name: "Beads, pellets and powder",
+                    main: "black",
+                    additional: Some("grey"),
+                    cite: "F10 (ISO 14726 does not apply to cargo), F15 (ISO 20560-1: black for fixed materials, powder and granulates)",
+                    game_choice: true,
+                    note: "Ours. What a printer melts pours down a pipe as grains, which no ship scheme covers (F10); ISO 20560-1 puts powders and granulates in black (F15), as the compost line beside it does. The grey middle band says metal. In simplified mode it shows plain black, like the compost's and the sewage's: the pipe itself, two inches of black steel, is what tells it from them.",
+                ),
+                (
                     content: "food",
                     name: "Harvested grain and produce",
                     unmarked: true,
@@ -238,6 +247,7 @@
                 (content: "waste", name: "Liquids", main: "black", cite: "F15"),
                 (content: "nutrient", name: "Fixed materials", main: "black", cite: "F15 (powder, granulates)"),
                 (content: "food", name: "Fixed materials", main: "black", cite: "F15 (powder, granulates)"),
+                (content: "beads", name: "Fixed materials", main: "black", cite: "F15 (powder, granulates)"),
             ],
         ),
         (
@@ -383,6 +393,14 @@
                     additional: Some("black"),
                     cite: "F20",
                     note: "Our reading that compost belongs in group 9.",
+                ),
+                (
+                    content: "beads",
+                    name: "Non-flammable solids (group 9)",
+                    main: "brown",
+                    additional: Some("black"),
+                    cite: "F20",
+                    note: "Our reading that metal, glass and plastic grains belong in group 9 (plastic can burn, which may put it in group 8).",
                 ),
                 (
                     content: "food",

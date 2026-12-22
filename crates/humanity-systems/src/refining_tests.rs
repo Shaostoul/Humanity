@@ -136,6 +136,62 @@ fn a_trip_to_m12_leaves_the_refinery_as_metal() {
     assert_eq!(world.get::<&Inventory>(player).unwrap().slots.iter().flatten().count(), 0, "the backpack was never touched");
 }
 
+/// LEFTOVER SLAG GOES TO THE DISTRICT'S PLANT AND ITS LIGHT METALS COME BACK (2026-12-22). A home with less
+/// slag than it keeps, or one that keeps it all, gets the recipe's own goods; past that the batch's slag is
+/// gone, and at the real pace the aluminium, chromium and titanium of the longer setting arrive with the
+/// rest, to the gram. The oxygen each frees is in the ring's air, no more and no less.
+///
+/// Seen red 2026-12-22 with the plant sending nothing back: "the light metals come home".
+#[test]
+fn slag_over_what_the_home_keeps_comes_back_as_light_metals() {
+    let mut data = store(Pace::Realistic);
+    let air = crate::ship_air::ShipAirModel::load(&data_dir()).expect("the ship's air");
+    let volume = air.size.volume_m3;
+    let mut ship = crate::ship_air::ShipAir::default();
+    air.advance(&mut ship, 10.0);
+    crate::ship_air::register(&mut data);
+    data.insert(crate::ship_air::MODEL_KEY, air);
+    crate::ship_air::restore(&data, &ship);
+    let oxygen = |d: &DataStore| crate::ship_air::for_save(d).rings[crate::ship_air::HOME_RING].o2_g_m3 * volume;
+    let recipes = data.get::<RecipeRegistry>("recipe_registry").unwrap().recipes.clone();
+    let (plain, light) = (&recipes["refine_stony"], &recipes["refine_stony_light"]);
+    let slag = &book(&data).refinery.slag.clone();
+    // What a batch hands over with `held` grams of slag at home, its kept parts counted.
+    let run = |data: &DataStore, r: &Recipe, held: u32| {
+        set_kept(data, Kept::default());
+        let before = oxygen(data);
+        let got = goods_of(data, r, |id| if id == slag { held } else { 0 }).into_owned();
+        let mut all: BTreeMap<String, f64> = got.outputs.iter().map(|(id, n)| (id.clone(), f64::from(*n))).collect();
+        for (id, part) in kept(data).toward {
+            *all.entry(id).or_insert(0.0) += part;
+        }
+        (all, oxygen(data) - before)
+    };
+
+    data.insert(SLAG_KEY, SlagKept::Pooled { keep_g: 500_000 });
+    let (little, o_home) = run(&data, plain, 499_999);
+    assert!((little[slag] - makes(plain)[slag]).abs() < 1e-6 && !little.contains_key("aluminum_beads_g"), "under what it keeps, the slag stays: {little:?}");
+    assert!((o_home - 119.0).abs() < 1.0, "5 kg of stony rock frees {o_home:.1} g of oxygen (23.8 kg a tonne)");
+
+    let (pooled, o_all) = run(&data, plain, 500_000);
+    assert!(!pooled.contains_key(slag), "past it, the slag leaves: {pooled:?}");
+    let mut want = makes(light);
+    want.remove(slag);
+    assert!(pooled.contains_key("aluminum_beads_g"), "the light metals come home: {pooled:?}");
+    for (id, n) in &want {
+        assert!((pooled[id] - n).abs() < 1e-6, "{id}: {} back, {n} in the longer setting", pooled[id]);
+    }
+    assert_eq!(pooled.len(), want.len(), "and nothing else");
+    let (_, o_light) = run(&data, light, 0);
+    assert!((o_all - o_light).abs() < 1e-3 && o_all > o_home, "with the plant's oxygen: {o_all:.1} g, {o_light:.1} g");
+
+    data.insert(SLAG_KEY, SlagKept::All);
+    assert!(run(&data, plain, u32::MAX).0.contains_key(slag), "a home that keeps it all keeps it all");
+    data.insert(SLAG_KEY, SlagKept::Pooled { keep_g: 0 });
+    let crowbar = &recipes["craft_crowbar"];
+    assert!(matches!(goods_of(&data, crowbar, |_| u32::MAX), Cow::Borrowed(_)), "and nothing else is touched");
+}
+
 /// The website's recipe list has the refinery's recipes as a new player meets them: the same names,
 /// time and amounts (scripts/gen-recipes-json.js works them out from the same table; three figures).
 #[test]

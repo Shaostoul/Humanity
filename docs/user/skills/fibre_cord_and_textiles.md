@@ -632,7 +632,7 @@ where each piece lives now.*
 
 - Fibre items and crops: `fiber_bundle_0`, `fiber_cotton_0`,
   `fiber_flax_0`, `fiber_hemp_0`, `fiber_jute_0`, `wool_0`, `rope_0` and
-  `cloth_bolt_0` in `data/items.csv`; the crops in `data/plants.csv`;
+  `cloth_g` in `data/items.csv`; the crops in `data/plants.csv`;
   the wild flax stand in `data/creatures.csv` and
   `data/entities/wild_spawns.ron`; the sheep in
   `data/entities/livestock.ron` and their wool in `data/creatures.csv`;

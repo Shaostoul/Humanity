@@ -19,6 +19,7 @@ use crate::words;
 use humanity_core::amount::amount;
 use serde::Deserialize;
 use std::collections::HashMap;
+use std::sync::Mutex;
 
 /// One tradeable good's base value (a data/trade_goods.ron row). NPC prices
 /// derive from base_value per the file's own formulas: vendors SELL at 1.25x
@@ -43,13 +44,13 @@ pub struct TradeGood {
 #[derive(Debug, Default)]
 pub struct TradeGoodsRegistry {
     pub goods: HashMap<String, TradeGood>,
-    /// The parts price of each good some recipe makes from goods the post
-    /// sells: the least its parts cost bought there (BUG-146,
+    /// What each good some recipe makes from goods the post sells costs to make:
+    /// its parts bought there, and the work (BUG-146, BUG-643,
     /// `parts::parts_prices`). It caps what a better grade fetches
     /// (`vendor_buy_price_graded`). Empty until `with_parts_prices` fills it,
     /// as `engine::registries` does at load; empty, every grade is paid its
     /// full multiple, the pricing that looped.
-    pub parts: HashMap<String, f64>,
+    pub parts: HashMap<String, parts::Making>,
 }
 
 impl TradeGoodsRegistry {
@@ -63,39 +64,43 @@ impl TradeGoodsRegistry {
         Ok(Self { goods, parts: HashMap::new() })
     }
 
-    /// Work out every good's parts price from the items and recipes the game
+    /// Work out what every good costs to make from the items and recipes the game
     /// loaded (BUG-146). Call once all three are loaded; `engine::registries`
     /// does, so the trading post never pays a grade more than its parts cost.
     /// Tap water is counted at nothing, as a craft draws it from the home's
     /// tanks (`parts::tap_water`, 2026-10-05): its items come from the same
     /// data/containers/fluids.ron the crafts read (disk first, the copy built
     /// into the game when it is missing), read here because the loader reaches
-    /// the trade goods before the fluid table.
+    /// the trade goods before the fluid table. What the work is worth, and which
+    /// stations a machine runs with nobody there, are read the same way
+    /// (`parts::Work`, BUG-643).
     pub fn with_parts_prices(
         self,
         items: &crate::inventory::ItemRegistry,
         recipes: &crate::crafting::RecipeRegistry,
     ) -> Self {
         let fluids = crate::fluids::FluidTable::load(&humanity_core::storage::data_dir());
-        self.with_parts_prices_and_tap(items, recipes, &parts::tap_water(&fluids))
+        let work = parts::Work::load(&humanity_core::storage::data_dir(), recipes);
+        self.with_parts_prices_from(items, recipes, &parts::tap_water(&fluids), &work)
     }
 
-    /// `with_parts_prices` with the tap water items given (`parts::tap_water`).
-    pub fn with_parts_prices_and_tap(
+    /// `with_parts_prices` with the tap water items and the work given.
+    pub fn with_parts_prices_from(
         mut self,
         items: &crate::inventory::ItemRegistry,
         recipes: &crate::crafting::RecipeRegistry,
         tap: &[String],
+        work: &parts::Work,
     ) -> Self {
-        self.parts = parts::parts_prices(items, &self, recipes, tap);
+        self.parts = parts::parts_prices(items, &self, recipes, tap, work);
         self
     }
 
-    /// The least the parts of one `id` cost at the post (of one kilogram, for a
-    /// material), bought or made from goods bought there; None when nothing it
-    /// sells can be made into `id`.
-    pub fn parts_price(&self, id: &str) -> Option<f64> {
-        self.parts.get(id).map(|each| each * f64::from(humanity_core::amount::price_unit(id)))
+    /// What making one `id` (one kilogram, for a material) costs from goods bought
+    /// at the post, or made from goods bought there; None when nothing it sells
+    /// can be made into `id`.
+    pub fn parts_price(&self, id: &str) -> Option<parts::Making> {
+        self.parts.get(id).map(|each| each.times(f64::from(humanity_core::amount::price_unit(id))))
     }
 
     pub fn get(&self, id: &str) -> Option<&TradeGood> {
@@ -119,7 +124,7 @@ impl TradeGoodsRegistry {
     /// craft grade `quality` (0 = ungraded), by `parts::graded_pay`: the
     /// standard price for ungraded and standard goods, a lower grade's multiple
     /// of it below standard, the grade's multiple above, and never more than
-    /// the parts cost (BUG-146). None when the vendor does not trade `id`, or
+    /// it costs to make, the work included (BUG-146, BUG-643). None when the vendor does not trade `id`, or
     /// does not buy that grade at all (defective). `levels` None: everything is
     /// ungraded.
     pub fn vendor_buy_price_graded(
@@ -314,10 +319,12 @@ impl EquipmentRegistry {
     }
 }
 
-/// Buy `qty` of `item_id` from an NPC vendor: charges the wallet, adds the
-/// items volume-gated (a full pack refuses rather than losing paid goods).
-/// Pure over the borrowed parts so it is directly testable; lib.rs's vendor
-/// bridge calls it. Returns a human-readable receipt or refusal.
+/// Buy `qty` of `item_id` from an NPC vendor: charges the wallet and fills the
+/// pack; what does not fit goes home by the freight door (`to_home`, the list of
+/// goods the home's storage takes in), and with no home to send it to the whole
+/// purchase is refused rather than losing paid goods. Pure over the borrowed parts
+/// so it is directly testable; engine/frame_settles.rs calls it. Returns a
+/// human-readable receipt or refusal.
 pub fn vendor_buy(
     inv: &mut crate::inventory::Inventory,
     credits: &mut i64,
@@ -325,6 +332,7 @@ pub fn vendor_buy(
     items: Option<&crate::inventory::ItemRegistry>,
     item_id: &str,
     qty: u32,
+    to_home: Option<&Mutex<Vec<(String, u32)>>>,
 ) -> Result<String, String> {
     let total = goods.charge(item_id, qty).ok_or_else(|| words::tf("vendor.not_traded", &[("item", &trade_name(goods, item_id))]))?;
     if *credits < total {
@@ -335,12 +343,43 @@ pub fn vendor_buy(
     // Refuse on overflow BEFORE charging: paid goods must never be lost.
     let lost = inv.add_item_volume_gated(item_id, qty, max_stack, unit_vol);
     if lost > 0 {
-        // Roll back what did fit.
-        inv.remove_item(item_id, qty - lost);
-        return Err(words::t("vendor.no_room").to_string());
+        let Some(Ok(mut door)) = to_home.map(|m| m.lock()) else {
+            // Roll back what did fit, and its room.
+            inv.remove_item(item_id, qty - lost);
+            inv.volume_current_l = (inv.volume_current_l - (qty - lost) as f32 * unit_vol).max(0.0);
+            return Err(words::t("vendor.no_room").to_string());
+        };
+        door.push((item_id.to_string(), lost));
     }
     *credits -= total;
-    Ok(words::tf("vendor.bought", &[("n", &amount(item_id, qty)), ("item", &trade_name(goods, item_id)), ("total", &total)]))
+    let bought = words::tf("vendor.bought", &[("n", &amount(item_id, qty)), ("item", &trade_name(goods, item_id)), ("total", &total)]);
+    Ok(if lost > 0 { format!("{bought} {}", words::tf("vendor.sent_home", &[("n", &amount(item_id, lost))])) } else { bought })
+}
+
+/// Sell `qty` of a material out of home storage, which leaves by the freight door:
+/// tonnes no backpack could carry (docs/design/ore-to-parts.md rung 5). Materials
+/// only, for they have no grade and home storage does not say which of its hammers
+/// is the good one. The caller takes it out of the containers
+/// (engine::stock_piles::sell_from_storage).
+pub fn vendor_sell_from_home(
+    home: &crate::crafting::home_store::HomeStore,
+    credits: &mut i64,
+    goods: &TradeGoodsRegistry,
+    item_id: &str,
+    qty: u32,
+) -> Result<String, String> {
+    let not_traded = || words::tf("vendor.not_traded", &[("item", &trade_name(goods, item_id))]);
+    if !humanity_core::amount::in_grams(item_id) {
+        return Err(not_traded());
+    }
+    let total = goods.pay(item_id, qty, 0, None).ok_or_else(not_traded)?;
+    let have = home.count(item_id);
+    if have < qty {
+        return Err(words::tf("vendor.only_have", &[("n", &amount(item_id, have)), ("item", &trade_name(goods, item_id))]));
+    }
+    home.take(item_id, qty);
+    *credits += total;
+    Ok(words::tf("vendor.sold", &[("n", &amount(item_id, qty)), ("item", &trade_name(goods, item_id)), ("total", &total)]))
 }
 
 /// What a receipt calls a good: its own name, the id when the post does not know it.
@@ -512,6 +551,11 @@ mod tests {
         crate::crafting::RecipeRegistry::from_csv(&std::fs::read(path).unwrap()).unwrap()
     }
 
+    /// What the work of making a thing is worth, as the shipped data has it (BUG-643).
+    fn shipped_work(recipes: &crate::crafting::RecipeRegistry) -> parts::Work {
+        parts::Work::load(&std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data"), recipes)
+    }
+
     // What the vendor charges for an item it stocks, and what a recipe's
     // inputs cost at a set of prices: the walk's own helpers, shared with the
     // game's parts prices since BUG-146 (2026-10-05).
@@ -540,7 +584,7 @@ mod tests {
         use crate::fluids::FluidTable;
         let path = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data").join(FluidTable::FILE);
         let tap = parts::tap_water(&FluidTable::from_ron(&std::fs::read(path).unwrap()).unwrap());
-        let walk = parts::cheapest_costs(items, goods, recipes, &tap, &|id: &str| vendor_pays(goods, id));
+        let walk = parts::cheapest_costs(items, goods, recipes, &tap, &shipped_work(recipes), &|id: &str| vendor_pays(goods, id));
         assert!(walk.settled, "item costs never settle: a cycle of recipes makes goods from nothing");
         (parts::recipe_book(recipes), walk.costs)
     }
@@ -648,11 +692,13 @@ mod tests {
         let goods = shipped_goods().with_parts_prices(&items, &recipes);
         assert!(recipes.recipes.len() >= 300, "expected the full recipe book, got {}", recipes.recipes.len());
         let (book, cheapest) = cheapest_costs(&items, &goods, &recipes);
+        let work = shipped_work(&recipes);
 
         let mut checked = 0;
         let mut loops = Vec::new();
         for r in &book {
-            let Some(cost) = inputs_cost(r, &cheapest) else { continue };
+            // The work of a recipe no machine makes is paid for, and nothing more (BUG-643).
+            let Some(cost) = inputs_cost(r, &cheapest).map(|c| c + work.least(r)) else { continue };
             checked += 1;
             let sells = r.outputs.iter().filter_map(|(id, q)| goods.pay(id, *q, 0, None)).sum::<i64>() as f64;
             if sells > cost + 1e-9 {
@@ -801,8 +847,8 @@ mod tests {
     /// A sale is priced by grade (2026-09-26): a good tool fetches more than
     /// an ungraded one, a defective one nothing. Since BUG-146 the price above
     /// standard is `vendor_buy_price_graded`'s (the grade's multiple, capped by
-    /// the parts price), on the registry as the game loads it. The tool is the
-    /// first durable good whose parts cost well over what a standard one
+    /// what it costs to make), on the registry as the game loads it. The tool is
+    /// the first durable good whose parts cost well over what a standard one
     /// fetches (a hammer's no longer do, now its iron is weighed truly).
     #[test]
     fn a_sale_is_priced_by_grade() {
@@ -815,7 +861,7 @@ mod tests {
         let items = shipped_items();
         let mut tools: Vec<&str> = goods.goods.keys().map(String::as_str).filter(|id| items.durability_for(id) > 0).collect();
         tools.sort_unstable();
-        let dear = |id: &str| goods.vendor_buy_price(id).is_some_and(|b| b >= 5 && goods.parts_price(id).is_some_and(|p| p > 2.0 * b as f64));
+        let dear = |id: &str| goods.vendor_buy_price(id).is_some_and(|b| b >= 5 && goods.parts_price(id).is_some_and(|p| p.least > 2.0 * b as f64));
         let tool = tools.into_iter().find(|id| dear(id)).expect("a durable good whose parts cost more than twice what it fetches");
         let base = goods.vendor_buy_price(tool).unwrap();
         let graded = |q: u8| goods.vendor_buy_price_graded(tool, q, Some(&levels)).unwrap();
@@ -863,11 +909,47 @@ mod tests {
         assert_eq!((goods.charge("hammer_0", 2), goods.pay("hammer_0", 2, 0, None)), (Some(38), Some(14)), "a thing counted each, as ever");
 
         let (mut inv, mut credits) = (Inventory::new(4), 100i64);
-        let said = vendor_buy(&mut inv, &mut credits, &goods, None, "steel_beads_g", 3_500).unwrap();
+        let said = vendor_buy(&mut inv, &mut credits, &goods, None, "steel_beads_g", 3_500, None).unwrap();
         assert_eq!((said.as_str(), credits), ("Bought 3.5 kg Steel Beads for 35 CR", 65));
         assert_eq!(vendor_sell(&mut inv, &mut credits, &goods, "steel_beads_g", 4_000, 0, None), Err("You only have 3.5 kg Steel Beads".to_string()));
         assert_eq!(vendor_sell(&mut inv, &mut credits, &goods, "steel_beads_g", 3_500, 0, None).unwrap(), "Sold 3.5 kg Steel Beads for 14 CR");
         assert_eq!((credits, inv.count_item("steel_beads_g")), (79, 0));
+    }
+
+    /// THE FREIGHT DOOR (2026-12-22): 100 kg of steel beads is more than a pack holds. Aboard, what does not
+    /// fit goes home, every gram bought is somewhere, and the receipt says where; away from the ship the
+    /// whole purchase is refused and nothing is charged. A tonne leaves home storage the same way.
+    ///
+    /// Seen red 2026-12-22 with a refused purchase keeping the pack's room: "some in the pack and some home:
+    /// ... 100 kg of it did not fit your pack".
+    #[test]
+    fn what_a_pack_cannot_take_goes_home_by_the_freight_door() {
+        use crate::inventory::{Inventory, ItemRegistry};
+        let goods = shipped_goods();
+        let items = ItemRegistry::from_csv(&std::fs::read(std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data/items.csv")).unwrap()).unwrap();
+        let pack = || Inventory { volume_capacity_l: 10.0, ..Inventory::new(4) };
+        let (id, qty) = ("steel_beads_g", 100_000);
+        let price = goods.charge(id, qty).unwrap();
+
+        let (mut inv, mut credits) = (pack(), price);
+        assert!(vendor_buy(&mut inv, &mut credits, &goods, Some(&items), id, qty, None).is_err(), "no home here: it does not fit");
+        assert_eq!((credits, inv.count_item(id)), (price, 0), "and nothing is charged");
+
+        let door = Mutex::new(Vec::new());
+        let said = vendor_buy(&mut inv, &mut credits, &goods, Some(&items), id, qty, Some(&door)).unwrap();
+        let sent: u32 = door.lock().unwrap().iter().map(|(_, n)| n).sum();
+        assert!(sent > 0 && inv.count_item(id) > 0, "some in the pack and some home: {said}");
+        assert_eq!((sent + inv.count_item(id), credits), (qty, 0), "every gram bought is somewhere, and paid for once");
+        assert!(said.contains(&amount(id, sent)), "{said}");
+
+        let mut data = DataStore::new();
+        data.insert("home_stock", Mutex::new(HashMap::from([(id.to_string(), 1_000_000u32), ("hammer_0".to_string(), 3)])));
+        let home = crate::crafting::home_store::HomeStore::here(&data);
+        assert!(vendor_sell_from_home(&home, &mut credits, &goods, id, 1_000_001).is_err(), "no more than there is");
+        assert!(vendor_sell_from_home(&home, &mut credits, &goods, "hammer_0", 1).is_err(), "a hammer has a grade: it is sold from the pack");
+        assert_eq!((credits, home.count(id)), (0, 1_000_000), "nothing sold yet");
+        vendor_sell_from_home(&home, &mut credits, &goods, id, 1_000_000).unwrap();
+        assert_eq!((credits, home.count(id)), (goods.pay(id, 1_000_000, 0, None).unwrap(), 0), "a tonne out, paid for by the kilogram");
     }
 
     /// Buying charges the wallet + lands the items; refusals (broke, full pack)
@@ -880,13 +962,13 @@ mod tests {
         let mut credits: i64 = 20;
 
         // Buy 2 iron ore at 7 CR each.
-        let receipt = vendor_buy(&mut inv, &mut credits, &goods, None, "iron_ore_0", 2).unwrap();
+        let receipt = vendor_buy(&mut inv, &mut credits, &goods, None, "iron_ore_0", 2, None).unwrap();
         assert!(receipt.contains("14 CR"), "{receipt}");
         assert_eq!(credits, 6);
         assert_eq!(inv.count_item("iron_ore_0"), 2);
 
         // Too broke for 2 more: refused, nothing changes.
-        let err = vendor_buy(&mut inv, &mut credits, &goods, None, "iron_ore_0", 2).unwrap_err();
+        let err = vendor_buy(&mut inv, &mut credits, &goods, None, "iron_ore_0", 2, None).unwrap_err();
         assert!(err.contains("Not enough credits"), "{err}");
         assert_eq!(credits, 6);
         assert_eq!(inv.count_item("iron_ore_0"), 2);

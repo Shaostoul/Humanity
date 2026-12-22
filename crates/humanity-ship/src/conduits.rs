@@ -30,12 +30,15 @@ pub enum ConduitKind {
     /// A data cable (ethernet and the like), thin and flexible (2026-10-04: it was drawn as a
     /// 32 mm rubber hose before).
     DataCable,
+    /// The bead pipe (ore-to-parts.md section 4.4): a 2 inch steel pipe that beads, pellets and powder
+    /// pour down.
+    BeadPipe,
 }
 
 impl ConduitKind {
     /// Every kind, for registries that must cover them all.
-    pub const ALL: [ConduitKind; 4] =
-        [ConduitKind::RigidCopper, ConduitKind::FlexibleHose, ConduitKind::PowerCord, ConduitKind::DataCable];
+    pub const ALL: [ConduitKind; 5] =
+        [ConduitKind::RigidCopper, ConduitKind::FlexibleHose, ConduitKind::PowerCord, ConduitKind::DataCable, ConduitKind::BeadPipe];
 
     /// The id `data/piping/pipe_materials.ron` keys this kind's material by.
     pub fn id(self) -> &'static str {
@@ -44,6 +47,7 @@ impl ConduitKind {
             ConduitKind::FlexibleHose => "flexible_hose",
             ConduitKind::PowerCord => "power_cord",
             ConduitKind::DataCable => "data_cable",
+            ConduitKind::BeadPipe => "bead_pipe",
         }
     }
 
@@ -59,6 +63,8 @@ impl ConduitKind {
             ConduitKind::PowerCord
         } else if r == "data" || r.contains("ethernet") || r.contains("fibre") || r.contains("fiber") {
             ConduitKind::DataCable
+        } else if r == "beads" {
+            ConduitKind::BeadPipe
         } else {
             ConduitKind::FlexibleHose
         }
@@ -66,7 +72,7 @@ impl ConduitKind {
 
     /// Is this a rigid run (straight segments + elbows) vs a flexible one (it may sag)?
     pub fn is_rigid(self) -> bool {
-        matches!(self, ConduitKind::RigidCopper)
+        matches!(self, ConduitKind::RigidCopper | ConduitKind::BeadPipe)
     }
 
     /// Outer radius (metres) for the run.
@@ -77,6 +83,8 @@ impl ConduitKind {
             ConduitKind::PowerCord => 0.008,
             // A Cat6 cable is about 6 mm across.
             ConduitKind::DataCable => 0.004,
+            // Half a 2 inch Schedule 40 pipe's 60.3 mm (data/piping/pipe_materials.ron steel_sch40_2).
+            ConduitKind::BeadPipe => 0.030,
         }
     }
 }
@@ -255,6 +263,10 @@ mod tests {
         assert_eq!(ConduitKind::for_resource("data"), ConduitKind::DataCable);
         assert!(!ConduitKind::DataCable.is_rigid());
         assert!(ConduitKind::DataCable.radius() < ConduitKind::PowerCord.radius());
+        // Beads pour down a straight steel pipe, twice as wide as the water's (2026-12-22).
+        assert_eq!(ConduitKind::for_resource("beads"), ConduitKind::BeadPipe);
+        assert!(ConduitKind::BeadPipe.is_rigid());
+        assert!(ConduitKind::BeadPipe.radius() > ConduitKind::RigidCopper.radius());
     }
 
     #[test]

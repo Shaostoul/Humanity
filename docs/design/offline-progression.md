@@ -187,7 +187,7 @@ itself, so shaping the starting home keeps working. Revisit at launch.
 ### The automated machines, the drone and livestock (2026-09-27)
 
 - **Automated machines** (the Barn's `AutoRefine` machines: the grain mill,
-  smelter, workbench, sawmill, fuel refinery, vehicle assembler).
+  smelter, workbench, sawmill, fuel refinery, the dock's printer).
   `resume_home` hands them the time away (`crafting::away::AwayWork`), and
   the CraftingSystem runs it once the machines exist, before it starts any
   batch of its own. The hours are run moment by moment by the session's own
@@ -212,12 +212,12 @@ itself, so shaping the starting home keeps working. Revisit at launch.
   rebuilt fresh at every launch, which refilled every asteroid and lost the
   ore in a flying drone's hold. Since 2026-10-12 (first-hour audit S5) the
   drone has running costs, and the time away pays them too: each trip needs
-  a full charge of its battery (4.3 kWh, data/mining/drone.ron), which its
+  a full charge of its battery (4.3 kWh, data/mining/drones.ron), which its
   dock charges at its 3 kW but no faster than the power the home could spare
   (the ship's reactor where the home is tied to it, else the home's own day
   surplus); what the dock took is taken off the spare power the machines get
   afterwards. Each trip wears it, and one due for its service stays docked.
-  Its charge and wear are saved (`WorldSave::mining_drone`).
+  Its charge and wear are saved (`WorldSave::mining_craft`).
 - **Livestock** (`livestock::timers_after_away`). Each homestead animal's
   yield timer (egg, milk, wool) is saved by its herd slot ("chicken#0") and
   moves on by the time away, to ONE yield waiting: the same cap as a player

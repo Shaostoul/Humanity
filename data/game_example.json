@@ -73,6 +73,7 @@
       "planet",
       "power",
       "air",
+      "yard",
       "ways",
       "captain",
       "crew",
@@ -84,6 +85,7 @@
       "planet": "🌍",
       "power": "⚡",
       "air": "🍃",
+      "yard": "🏗",
       "ways": "🧭",
       "captain": "⭐",
       "crew": "👥",
@@ -95,7 +97,7 @@
     ]
   },
   "colony_plant": {
-    "reactor": "KLT-40S (Akademik Lomonosov class)",
+    "reactor": "a small ship's reactor (KLT-40S, the kind that powers the town of Pevek in Russia)",
     "mw": 30
   },
   "colonies": [
@@ -108,6 +110,7 @@
         "where",
         "power",
         "air",
+        "yard",
         "ways",
         "captain",
         "crew",
@@ -604,6 +607,12 @@
           "count": 1
         },
         {
+          "label": "Glass and ceramic printer",
+          "kind": "machine",
+          "category": "Production",
+          "count": 1
+        },
+        {
           "label": "Battery bank",
           "kind": "machine",
           "category": "Power",
@@ -613,6 +622,36 @@
           "label": "CO2 scrubber (molecular sieve)",
           "kind": "machine",
           "category": "Life support",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "zone": "home-pod",
+      "room": "Printers",
+      "things": [
+        {
+          "label": "Metal printer",
+          "kind": "machine",
+          "category": "Production",
+          "count": 1
+        },
+        {
+          "label": "Plastic printer",
+          "kind": "machine",
+          "category": "Production",
+          "count": 1
+        },
+        {
+          "label": "Recycler",
+          "kind": "machine",
+          "category": "Production",
+          "count": 1
+        },
+        {
+          "label": "Rolling mill",
+          "kind": "machine",
+          "category": "Production",
           "count": 1
         }
       ]
@@ -1852,6 +1891,11 @@
           "qty": 0.0331
         },
         {
+          "id": "zinc_beads_g",
+          "name": "Zinc Beads",
+          "qty": 4
+        },
+        {
           "id": "platinum_beads_g",
           "name": "Platinum Beads",
           "qty": 0.134
@@ -1928,6 +1972,11 @@
           "id": "tin_beads_g",
           "name": "Tin Beads",
           "qty": 0.079
+        },
+        {
+          "id": "zinc_beads_g",
+          "name": "Zinc Beads",
+          "qty": 15
         },
         {
           "id": "platinum_beads_g",

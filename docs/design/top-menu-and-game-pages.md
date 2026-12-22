@@ -676,6 +676,10 @@ with its picture and hint:
   (made, used, stored, the one flow chart in which the colony's feed is one band, and the graph's
   drawn and given-back lines), since that is the home's; the meter on the colony's plant is the
   colony's. Ship status's water and air were the home's own already and stay there.
+- **The yard** (2026-12-22, [ore-to-parts.md](ore-to-parts.md) rung 7): the sector of the ship's next ring being
+  laid and how much of the ring there is, the rock coming in, what sets the pace, the days left, and what your home
+  gave, with a press that sends one tonne or ten of its iron, steel or nickel (`world.yard`, `systems::yard`,
+  `data/ship/yard.ron`).
 - **Find your way**: a button to the Map, whose Find and Directions (Maps increment 4, 8101f7c70) find
   the colony's places, streets, homes, rooms, lifts and hangars; nothing of the map is drawn here.
 - **The captain**, **The crew** and **The hangars**: spaces the crew-with-lives and logistics lanes
@@ -684,7 +688,7 @@ with its picture and hint:
 The page has no Arrange control yet: the file is how its widgets are shown, hidden and moved, a gap
 logged in [in-app-ops.md](in-app-ops.md) (the plan: Your home's Arrange lifted into a widget both
 pages share, rather than a third copy). On a phone it says which lines read the 3D world, which is
-not on phones yet (the address and the power meter), and shows the rest. The website's example draws
+not on phones yet (the address, the power meter, the air and the yard), and shows the rest. The website's example draws
 the same switch and cards from `data/game_example.json` (`colonies`, `colony_layout`,
 `colony_plant`), its Map button the website's own Map page, and says what the desktop adds (the
 address, the meter). Checked against the code 2026-12-21.

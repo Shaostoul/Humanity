@@ -1607,9 +1607,9 @@ builds for offline progression (2026-09-25).
 **Cause:** there was no separate item for tanned leather in the recipe; the
 output reused the input id.
 
-**Fix:** tanning now turns one raw hide into one `leather_0` (tanned
+**Fix:** tanning now turns one raw hide into leather (`leather_g`) (tanned
 leather, 35% of the raw hide's mass per UNIDO's leather mass balance), and
-16 leatherwork recipes take `leather_0`. `tests/byproduct_use_lint.rs`
+16 leatherwork recipes take it. `tests/byproduct_use_lint.rs`
 fails any recipe that hands back more of an input than it takes (four older
 multipliers are allowlisted with reasons; the list may only shrink).
 
@@ -10571,12 +10571,13 @@ and the ceramic composite now give ceramic plates. A real one comes back when it
 does something: optical fibre with the fibre machine (ore-to-parts.md rung 4), enchanting with
 `data/enchantments.csv`, which nothing reads yet.
 
-## BUG-643: the trading post pays next to nothing for good work on small things (OPEN, found 2026-12-22)
+## BUG-643: the trading post pays next to nothing for good work on small things (FIXED 2026-12-22)
 
 - **Found**: by GitHub's check of the real ore amounts (rung 1 of `docs/design/ore-to-parts.md`): `a_masterwork_still_fetches_more_than_a_standard_good` counted 46 goods that pay for skill where it wanted 75. Then measured over the two versions of the data.
 - **What a person meets**: selling a masterwork hammer brings 3 credits, the same as a plain one. 38 of the 90 lasting goods the trading post buys pay no premium for skill any more, and a processor or a circuit board brings 0.
 - **Cause**: the post never pays more for a thing than its parts cost there (BUG-146: a person could otherwise buy the parts, make the thing and sell it back for more, for ever). Since rung 1 a recipe takes the material's real weight, and a hammer's parts (560 g of iron and a plank) cost 3 credits where they cost 16. The rule counts the material alone and the work as nothing, so a thing that is mostly work is worth nothing.
-- **Fix (planned, with rung 3's printers, which give every thing its real hours)**: the parts price takes the hours of work as well as the material, at a wage in a data file, so making things to sell pays that wage and no more. The check that no round of buying, making and selling is free money stays, with the hours in it.
+- **Fix**: what a thing costs to make counts the work as well as the material (`economy::parts::Work`): a second of a recipe's making time is a credit (`making_pays_per_second`, `data/manufacturing.ron`), from `data/trade_goods.ron`'s own scale of a credit a minute of a person's work, with a second at the bench standing for a minute. So making things to sell pays a person that wage and no more. What a machine makes with nobody there (a print, or any recipe of a station `data/machines/catalog.ron` runs by itself) is worth its materials, or a home would earn all night; only a grade above standard, which no machine gives, is priced by the hand's time.
+- **Test**: `a_masterwork_still_fetches_more_than_a_standard_good` (at least 75 goods pay for skill, the hammer and the processor by name), `no_grade_sells_back_for_more_than_its_parts_cost` (no round of buying, making and selling is free money, the work counted), `the_grade_rule_on_hand_numbers`.
 
 ## BUG-644: on a slow connection the website's How-to page showed the names of its words ("title", "line", "loading") until they came (FIXED 2026-12-22, found 2026-12-22)
 

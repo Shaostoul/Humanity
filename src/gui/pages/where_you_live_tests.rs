@@ -128,7 +128,7 @@ fn ctx_and_theme() -> (egui::Context, Theme) {
 }
 
 fn screen(events: Vec<egui::Event>) -> egui::RawInput {
-    egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::pos2(0.0, 0.0), egui::vec2(1000.0, 4000.0))), events, ..Default::default() }
+    egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::pos2(0.0, 0.0), egui::vec2(1000.0, 8000.0))), events, ..Default::default() }
 }
 
 /// One frame of `draw` in a tall panel (so every row is on screen).

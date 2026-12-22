@@ -975,7 +975,7 @@ rectangle in home-local metres, and the homestead's is the near half of its stre
 street runs from -6 to -1, past the 1 m verge), z 17.5 to 29.0, room for two cars nose to tail (the
 1975 Nova is 4.85 x 1.83 m) and 0.5 m short of the garden gate's 3 m walk. The open grass is no
 place for it: it is fenced, the hens' forage. A new home's starter vehicles park there once the home
-stands on its plot (`sim_boot::park_starters`), and a car on the berth goes with the home when it
+stands on its plot (`sim_boot::park_arrivals`), and a car on the berth goes with the home when it
 moves plots or is put away (`home_plot::carry_berth_vehicles`, `carry_saved_berth`). This follows
 open question 13's recommendation, small cars on the streets at walking pace. When vehicles reach the
 hangar by the ramp cells (12.3), the berth moves there: one line of the design file. A mirrored pod

@@ -1,0 +1,19 @@
+// THE SHIP'S HAULER: a mining ship that no home owns, and a share of every load for each home that asks for
+// one (docs/design/ore-to-parts.md section 4.5). The district's plant takes the load apart, as a home's refinery
+// does, and each home's share of what was in it comes by the freight door. It costs a home nothing, and its slag
+// stays at the plant. Read by crates/humanity-systems/src/hauler.rs; edit here, no code.
+//
+// All four numbers are the plan's guesses:
+//   hold_t          the most it brings home on a trip, tonnes of rock: a 30 t ship with 45 t of propellant, whose
+//                   hold is the limit (drone-mining.md section 4 has the rocket sums).
+//   homes           how many homes share a load. A share is hold_t over homes: 10 t.
+//   plant_t_an_hour what the plant takes apart, tonnes an hour, and so how long until the next load: 200 hours,
+//                   8.3 days, at the realistic machine speed (sixty times sooner at Simplified). That is 50 kg an
+//                   hour for each home, five times what its own refinery does.
+//   enough_t        a home with this much of what it gets most of has enough: the next loads go to other homes.
+(
+    hold_t: 1000.0,
+    homes: 100,
+    plant_t_an_hour: 5.0,
+    enough_t: 1000.0,
+)

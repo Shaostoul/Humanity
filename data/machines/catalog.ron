@@ -606,6 +606,31 @@
                 brightness: 1.2,
             )),
         ),
+        // The ship's own, at its docks (docs/design/ore-to-parts.md section 5): every home puts what it wants
+        // on its list and pays in its own materials, and nobody builds one at home (`shared`). Its speed and
+        // room are in data/printing/printers.ron. Until 2026-12-22 a "vehicle assembler" stood in the family
+        // home's yard.
+        "dock_printer": (
+            shape: "box",
+            size: (30.0, 12.0, 12.0),
+            color: (0.35, 0.42, 0.5),
+            label: "Dock printer",
+            category: "Production",
+            stats: [
+                (
+                    kind: "power",
+                    value: "5 MW from the ship while it prints",
+                    status: "ok",
+                ),
+            ],
+            shared: true,
+            power: None,
+            ports: [],
+            storage: [],
+            auto_recipe: Some("dock_prints"),
+            container_type: None,
+            model: None,
+        ),
         "drone_hangar": (
             shape: "box",
             size: (3.0, 0.2, 3.0),
@@ -2010,10 +2035,167 @@
                 priority: 5,
                 idle_watts: Some(0.0),
             )),
-            ports: [],
+            ports: [(utility: Beads, dir: Out, label: "hopper")],
             storage: [],
             auto_recipe: Some("refine_rock"),
             works_as: ["smelter"],
+            container_type: None,
+            model: None,
+        ),
+        // THE HOME'S TWO 3D PRINTERS (2026-12-22, docs/design/ore-to-parts.md section 5): what each
+        // melts, how fast and how big a part, is data/printing/printers.ron's. THE SIZE is a real metal
+        // printer's, the Xact Metal XM200C: 610 x 610 x 1,295 mm, about 205 kg
+        // (docs/reference/research/2026-12-15-one-person-needs/README.md, S14); the plastic one takes
+        // the same frame until a real one is chosen. THE POWER, 5 and 2 kW, is the plan's guess at
+        // printers of the ship's day: 1.0 and 0.4 kWh a kilogram.
+        "metal_printer": (
+            shape: "box",
+            size: (0.61, 1.295, 0.61),
+            color: (0.62, 0.64, 0.68),
+            label: "Metal printer",
+            category: "Production",
+            stats: [
+                (
+                    kind: "heat",
+                    value: "metal beads into tools and parts",
+                    status: "ok",
+                ),
+                (
+                    kind: "power",
+                    value: "5 kW while it prints",
+                    status: "warn",
+                ),
+            ],
+            power: Some(Consumer(
+                watts: 5000.0,
+                priority: 5,
+                idle_watts: Some(0.0),
+            )),
+            ports: [(utility: Beads, dir: In, label: "metal beads")],
+            storage: [],
+            // Its own list, which a person fills from the recipe book: it starts nothing by itself.
+            auto_recipe: Some("metal_prints"),
+            container_type: None,
+            model: None,
+        ),
+        "plastic_printer": (
+            shape: "box",
+            size: (0.61, 1.295, 0.61),
+            color: (0.62, 0.64, 0.68),
+            label: "Plastic printer",
+            category: "Production",
+            stats: [
+                (
+                    kind: "heat",
+                    value: "plastic pellets into boxes and handles",
+                    status: "ok",
+                ),
+                (
+                    kind: "power",
+                    value: "2 kW while it prints",
+                    status: "warn",
+                ),
+            ],
+            power: Some(Consumer(
+                watts: 2000.0,
+                priority: 5,
+                idle_watts: Some(0.0),
+            )),
+            ports: [(utility: Beads, dir: In, label: "plastic pellets")],
+            storage: [],
+            // Its own list, which a person fills from the recipe book: it starts nothing by itself.
+            auto_recipe: Some("plastic_prints"),
+            container_type: None,
+            model: None,
+        ),
+        "ceramic_printer": (
+            shape: "box",
+            size: (0.5, 1.2, 0.5),
+            color: (0.7, 0.66, 0.6),
+            label: "Glass and ceramic printer",
+            category: "Production",
+            stats: [
+                (
+                    kind: "heat",
+                    value: "glass and ceramic into cups, jars and tiles",
+                    status: "ok",
+                ),
+                (
+                    kind: "power",
+                    value: "1 kW while it prints",
+                    status: "warn",
+                ),
+            ],
+            power: Some(Consumer(
+                watts: 1000.0,
+                priority: 5,
+                idle_watts: Some(0.0),
+            )),
+            ports: [(utility: Beads, dir: In, label: "glass beads and ceramic powder")],
+            storage: [],
+            // Its own list, which a person fills from the recipe book: it starts nothing by itself.
+            auto_recipe: Some("ceramic_prints"),
+            container_type: None,
+            model: None,
+        ),
+        "recycler": (
+            shape: "box",
+            size: (0.7, 1.2, 0.7),
+            color: (0.42, 0.5, 0.46),
+            label: "Recycler",
+            category: "Production",
+            stats: [
+                (
+                    kind: "heat",
+                    value: "scrap and worn-out things into beads",
+                    status: "ok",
+                ),
+                (
+                    kind: "power",
+                    value: "7 kW while it melts",
+                    status: "warn",
+                ),
+            ],
+            power: Some(Consumer(
+                watts: 7000.0,
+                priority: 5,
+                idle_watts: Some(0.0),
+            )),
+            ports: [(utility: Beads, dir: Out, label: "hopper")],
+            storage: [],
+            // Whatever scrap is in home storage. A whole thing goes in only when a person puts it on the
+            // machine's list from the recipe book.
+            auto_recipe: Some("recycle_scrap"),
+            container_type: None,
+            model: None,
+        ),
+        "rolling_mill": (
+            shape: "box",
+            size: (0.9, 1.1, 0.6),
+            color: (0.5, 0.46, 0.42),
+            label: "Rolling mill",
+            category: "Production",
+            stats: [
+                (
+                    kind: "heat",
+                    value: "beads into rod, strip and wire",
+                    status: "ok",
+                ),
+                (
+                    kind: "power",
+                    value: "3 kW while it rolls",
+                    status: "warn",
+                ),
+            ],
+            power: Some(Consumer(
+                watts: 3000.0,
+                priority: 5,
+                idle_watts: Some(0.0),
+            )),
+            ports: [(utility: Beads, dir: In, label: "metal beads")],
+            storage: [],
+            // Its own list, which a person fills from the recipe book, or so much wire kept in stock.
+            auto_recipe: Some("forms_to_order"),
             container_type: None,
             model: None,
         ),
@@ -2414,29 +2596,6 @@
             ports: [],
             storage: [],
             auto_recipe: None,
-            container_type: None,
-            model: None,
-        ),
-        "vehicle_assembler": (
-            shape: "box",
-            size: (2.0, 1.4, 1.2),
-            color: (0.35, 0.42, 0.5),
-            label: "Vehicle assembler",
-            category: "Production",
-            stats: [
-                (
-                    kind: "progress",
-                    value: "auto-assembly line",
-                    status: "ok",
-                ),
-            ],
-            power: None,
-            ports: [],
-            storage: [],
-            auto_recipe: Some("assemble_rover"),
-            // One rover on hand, then it stops (2026-10-12): unlimited, it turned all the
-            // metal and rubber in the home into rovers, one after another.
-            auto_keep: Some(1),
             container_type: None,
             model: None,
         ),

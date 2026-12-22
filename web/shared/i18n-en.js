@@ -354,7 +354,7 @@ window.HOS_I18N_EN = {
     "market_hint": "What steel, milk, cars and other things cost on the real Earth, and how much of each is produced in a year.",
     "name_earth": "Earth",
     "name_mothership": "The mothership",
-    "phone": "Some of this page reads the 3D world running on this device, which does not run on phones yet: your home's address, its power meter and the ship's air. Those show in the desktop app on Windows, macOS or Linux.",
+    "phone": "Some of this page reads the 3D world running on this device, which does not run on phones yet: your home's address, its power meter, the ship's air and its yard. Those show in the desktop app on Windows, macOS or Linux.",
     "planet": "The planet",
     "planet_day": "A day there lasts {{hours}} hours.",
     "planet_gravity": "Gravity here pulls {{times}} times as hard as on Earth: a dropped thing speeds up by {{g}} metres per second every second.",
@@ -384,7 +384,9 @@ window.HOS_I18N_EN = {
     "where_elsewhere": "Your home is not in this colony. Yours is the first one at the top.",
     "where_here": "Your home is here: every new home starts in this colony for now.",
     "where_hint": "Which colony your home is in, and its address there.",
-    "where_unknown": "Its address shows here while you are in the world."
+    "where_unknown": "Its address shows here while you are in the world.",
+    "yard": "The yard",
+    "yard_hint": "The part of the ship that builds more ship. Its harvesters bring whole loads of asteroid, and its melt heads lay the metal down as the hull of a new ring of homes."
   },
   "combat": {
     "hits": "{{with}} hits {{target}} for {{damage}}",
@@ -5065,6 +5067,7 @@ window.HOS_I18N_EN = {
     "food_processed": "Processed food",
     "food_raw": "Raw food",
     "footwear": "Footwear",
+    "form": "Rod, strip and wire",
     "foundation": "Foundation",
     "frozen": "Frozen",
     "fruit": "Fruit",
@@ -5143,6 +5146,7 @@ window.HOS_I18N_EN = {
     "ore": "Ore",
     "outdoor": "Outdoor",
     "outerwear": "Outerwear",
+    "part": "Part",
     "personal": "Personal",
     "pine": "Pine",
     "plant_fiber": "Plant fiber",
@@ -5157,6 +5161,7 @@ window.HOS_I18N_EN = {
     "porcelain": "Porcelain",
     "power": "Power",
     "preserved": "Preserved",
+    "printing": "Printing",
     "processed": "Processed",
     "processed_stone": "Processed stone",
     "processed_wood": "Processed wood",
@@ -5176,6 +5181,7 @@ window.HOS_I18N_EN = {
     "raw_wood": "Raw wood",
     "rawhide": "Rawhide",
     "recording": "Recording",
+    "recycling": "Recycling",
     "reference": "Reference",
     "refining": "Refining",
     "resin": "Resin",
@@ -5183,6 +5189,7 @@ window.HOS_I18N_EN = {
     "rock_carbon": "Carbon-rich rock",
     "rock_metal": "Metallic rock",
     "rock_stony": "Stony rock",
+    "rolling": "Rolling",
     "roof": "Roof",
     "rubber": "Rubber",
     "safety": "Safety",
@@ -5191,6 +5198,7 @@ window.HOS_I18N_EN = {
     "salvage": "Salvage",
     "sand": "Sand",
     "science": "Science",
+    "scrap": "Scrap",
     "sculpture": "Sculpture",
     "seasoning": "Seasoning",
     "seating": "Seating",
@@ -6496,11 +6504,24 @@ window.HOS_I18N_EN = {
       "metallic": "Metallic rock",
       "stony": "Stony rock"
     },
-    "blocked_battery": "Its battery holds {{have}} of the {{kwh}} a trip needs.",
+    "blocked_battery": "It holds {{have}} of the {{kwh}} a trip needs.",
     "blocked_service": "Due for its service: it stays docked until it is repaired.",
     "came_back_empty": "The drone came back empty from {{rock}}: there is no rock left there.",
-    "cannot_charging": "The drone cannot take off yet: its battery is charging and holds a trip's {{kwh}} in {{when}}.",
-    "cannot_no_power": "The drone cannot take off yet: its battery holds {{have}} of the {{kwh}} a trip needs, and the home has no power to spare to charge it.",
+    "cannot_charging": "The drone cannot take off yet: it is charging, and holds a trip's {{kwh}} in {{when}}.",
+    "cannot_dry": "The drone cannot take off yet: its dock makes a trip's fuel out of {{l}} L of water, and the home's tanks hold less.",
+    "cannot_no_power": "The drone cannot take off yet: it holds {{have}} of the {{kwh}} a trip needs, and the home has no power to spare to charge it.",
+    "cannot_too_far": "That rock is too far: the drone's fuel would only bring the drone itself home. Choose a nearer one.",
+    "craft": {
+      "build_first": "You have no {{name}} yet. The dock's printer builds one from the materials in your home storage: put it on its list on the Crafting page.",
+      "build_hint": "You have none yet. The dock's printer builds one from the materials in your home storage: put it on its list on the Crafting page.",
+      "drone": "Cargo drone",
+      "flies_now": "{{name}} flies your trips from now on.",
+      "fly_hint": "Flies your trips from now on. The one you put away keeps its charge and its wear.",
+      "new_hint": "You have one built. Bring it into service, and it flies your trips from now on.",
+      "tug": "Mining tug",
+      "tug_about": "Flies on hydrogen and oxygen that its dock splits out of water. The further the rock, the less of it comes home.",
+      "wait_home": "Wait until the drone is home. Then you can change which one flies."
+    },
     "hint_half_as_fast": "Each trip takes a full charge of the drone's battery, {{kwh}}, which its dock takes from the home's power at {{kw}} kW: {{time}} of game time for a trip's charge. Every {{trips}} trips it needs a service, with parts you can make. Realistic: a dock the home cannot power does not charge it, and without a trip's charge it cannot take off. Simplified: the dock charges it anyway, so a flat home only delays a trip, and it wears half as fast ({{easy_trips}} trips a service).",
     "hint_no_data": "No drone data is loaded, so the drone flies free in both modes.",
     "hint_share_of_rate": "Each trip takes a full charge of the drone's battery, {{kwh}}, which its dock takes from the home's power at {{kw}} kW: {{time}} of game time for a trip's charge. Every {{trips}} trips it needs a service, with parts you can make. Realistic: a dock the home cannot power does not charge it, and without a trip's charge it cannot take off. Simplified: the dock charges it anyway, so a flat home only delays a trip, and it wears at {{pct}}% of the rate ({{easy_trips}} trips a service).",
@@ -6513,15 +6534,25 @@ window.HOS_I18N_EN = {
     "power_anyway": "The home has no power to spare, so the dock charges it anyway (Simplified): a trip's charge in {{when}}.",
     "power_charging": "Charging from the home's power at {{kw}} kW.",
     "power_charging_in": "Charging from the home's power at {{kw}} kW: a trip's charge in {{when}}.",
-    "power_full": "Battery full: ready for a trip.",
+    "power_full": "Charged: ready for a trip.",
     "power_no_bank": "Not charging: the home has no battery bank for the dock to charge it from.",
     "power_no_bank_anyway": "The home has no battery bank, so the dock charges it anyway (Simplified): a trip's charge in {{when}}.",
     "power_none_to_spare": "Not charging: the home has no power to spare. It charges again when the home's panels or batteries can give it power.",
-    "power_out": "Its battery is aboard; the dock charges it when it is home.",
+    "power_out": "It is out flying. The dock charges it when it is home.",
     "service_needs_more": "The drone's service needs {{parts}} more.",
     "serviced": "The drone is serviced ({{parts}}): good for {{trips}} more trips.",
+    "share": {
+      "ask": "The ship's hauler brings home rock by the thousand tonnes. Choose a kind, and {{t}} of every load is yours: the district's plant takes it apart, and what was in it comes to your home storage by the freight door. It costs you nothing.",
+      "came": "The freight door brought your share of the ship's hauler: what was in {{t}} of {{rock}}.",
+      "enough": "Your home holds {{have}} of {{item}} or more, so the loads go to other homes until you use some.",
+      "next": "{{t}} of {{rock}} is yours on every load. The next one comes in {{when}}.",
+      "none": "No share",
+      "none_hint": "The loads go to other homes from now on.",
+      "rock_hint": "Asks for this kind of rock from now on. The load already on its way becomes it.",
+      "title": "Your share of the ship's hauler"
+    },
     "stays_docked": "The drone stays docked: it is due for its service, which takes {{parts}}. Repair it from the Mining panel.",
-    "takes_off_in": "The drone takes off when its battery holds a trip's {{kwh}}, in {{when}}."
+    "takes_off_in": "The drone takes off when it holds a trip's {{kwh}}, in {{when}}."
   },
   "mission": {
     "title": "Mission",
@@ -7646,6 +7677,7 @@ window.HOS_I18N_EN = {
       "held_machine_standalone": "(standalone: no utility hookups)",
       "held_structure_click": "Click the floor to place. [ and ] rotate it. Right-click cancels.",
       "kind_airlock": "Airlock",
+      "kind_beads": "Beads",
       "kind_data": "Data",
       "kind_door": "Door",
       "kind_gas": "Gas",
@@ -7948,6 +7980,7 @@ window.HOS_I18N_EN = {
       "tier_subsub_hint": "Makes this a sub-sub line node: the last branch, which reaches the fixtures.",
       "type_line": "Type  {{id}}",
       "utility_air": "air",
+      "utility_beads": "beads",
       "utility_data": "data",
       "utility_fuel": "fuel",
       "utility_hot_water": "hot water",
@@ -8584,6 +8617,7 @@ window.HOS_I18N_EN = {
     "kind_hint": "Which recipes the list shows: all of them, the structures you build in place, or one kind.",
     "line": "{{recipe}}: {{doing}}",
     "load_failed": "Could not load recipes right now. Please try again.",
+    "by_machine": "Your home's printer makes this by itself, once you put it on its list.",
     "card": {
       "full": "inventory full",
       "no_home": "no home inventory",
@@ -8592,7 +8626,9 @@ window.HOS_I18N_EN = {
       "resting": "{{n}} {{item}} on hand, resting",
       "starting": "starting",
       "unknown_recipe": "unknown recipe",
-      "waiting": "waiting for {{n}} {{item}}"
+      "waiting": "waiting for {{n}} {{item}}",
+      "no_pipe": "no bead pipe reaches it",
+      "nothing_listed": "nothing on its list"
     },
     "categories": "Categories",
     "all": "All",
@@ -8621,6 +8657,10 @@ window.HOS_I18N_EN = {
     "and_separator": " and ",
     "build": "Build",
     "build_hint": "Puts this piece in your hands so you can place it in the world.",
+    "nothing_to_recycle": "Nothing you have can be taken apart. Search for a thing by name to see what it would come back as.",
+    "on_list": "{{n}} on its list already.",
+    "on_machine": "On your machine",
+    "parks_at_home": "Parks by your home when it is done.",
     "parts_kept": "Amounts under a whole one are kept for you until they add up to one.",
     "paused_no_power": "{{name}} is paused: its station lost power. It carries on when power returns.",
     "placing": "Placing {{name}}...",
@@ -8637,6 +8677,7 @@ window.HOS_I18N_EN = {
     "makes_too_big_why": "{{name}} makes something too big for your backpack ({{litres}} L; it holds {{holds}} L): craft it at your home, where home storage takes it ({{why}}).",
     "makes_with": "{{materials}}  ·  makes {{outputs}}",
     "makes": "makes {{outputs}}",
+    "into_home_storage": "Goes into home storage.",
     "item_count": "{{item}} {{n}}",
     "recipe_row_hint": "Shows this recipe's details on the right, with a button to craft it.",
     "hand_craftable": "Hand-craftable",
@@ -8646,7 +8687,13 @@ window.HOS_I18N_EN = {
     "hours": "{{n}} h",
     "in_backpack_count": "{{n}} in backpack",
     "in_home_storage_count": "+ {{n}} in home storage",
+    "first": {
+      "rod": "First the beads are welded or cast into a bar, which is then heated and worked into shape.",
+      "strip": "First the beads are welded or cast into a bar, which is then worked flat.",
+      "wire": "First the beads are welded or cast into a bar, and drawn out into wire."
+    },
     "from_tanks": "+ {{n}} from the tanks",
+    "needs_printer": "This takes a {{station}}, and your home has none yet. Build one at a workbench, then place it from the Construction page.",
     "needs_qty": "/ needs {{n}}",
     "short_count": "{{n}} short",
     "minutes": "{{n}} min",
@@ -8678,6 +8725,13 @@ window.HOS_I18N_EN = {
     "crafting_status": "Crafting {{name}}...",
     "not_enough_ingredients": "Not enough ingredients: see what is short above",
     "no_room": "No room for the result here: {{why}}",
+    "lost": {
+      "drained": "The rest runs off or is strained out.",
+      "gas": "The rest leaves as gas.",
+      "smoke": "The rest burns away as smoke and gas.",
+      "steam": "The rest is water that dries or boils away.",
+      "trimmings": "The rest is peel, bones and trimmings."
+    },
     "make_room": "make room in your backpack",
     "needs_tool": "Needs a {{tool}} in your backpack",
     "no_power_site": "The {{station}} has no power: nothing at this site makes power, and the home's grid is in orbit",
@@ -9352,6 +9406,10 @@ window.HOS_I18N_EN = {
     "crafts": {
       "one": "{{n}} craft kept working",
       "other": "{{n}} crafts kept working"
+    },
+    "hauler_loads": {
+      "one": "{{n}} load from the ship's hauler came",
+      "other": "{{n}} loads from the ship's hauler came"
     },
     "hauls": {
       "one": "the drone brought home {{n}} haul",
@@ -12029,6 +12087,33 @@ window.HOS_I18N_EN = {
     "hint_falls": "Falls hurt by how fast you land, so a drop is gentler where gravity is weaker: in Earth's gravity a drop of {{drops}}. A broken bone or a sprain slows your walking while it heals. Forgiving reads every fall at {{speed}}% of its speed, as if from {{height}}% of the height.",
     "hint_no_data": "No wound data is loaded, so nothing leaves a wound and nothing heals by itself."
   },
+  "yard": {
+    "an_hour": "{{t}} an hour",
+    "asteroid": "One ring takes",
+    "asteroid_wide": "a metal asteroid {{m}} m across",
+    "built": {
+      "one": "It has finished {{n}} ring since your world began.",
+      "other": "It has finished {{n}} rings since your world began."
+    },
+    "example": "In the desktop app this card shows how far the ship's next ring has come, and your home can give it metal.",
+    "gave": "{{n}} of metal has gone to the yard, for the ship's next ring.",
+    "give": "Give {{n}}",
+    "give_hint": "Sends this much iron, steel or nickel from your home storage to the yard, by the freight door. You do not get it back. Greyed out when your home storage has less, or when you are not aboard.",
+    "given": "Your home has given {{t}} of metal: {{m2}} square metres of the ring's hull.",
+    "given_none": "Your home can give iron, steel and nickel from its home storage. What it gives is in the ring for good.",
+    "laid": "Metal laid",
+    "left": "Until the ring is whole",
+    "limit": "What sets its pace",
+    "limit_heads": "how fast its melt heads lay metal",
+    "limit_power": "power: the {{gw}} GW of its own reactors",
+    "limit_rock": "how fast its harvesters bring rock",
+    "loads": "{{t}} every {{h}} hours",
+    "none": "The yard's figures come once the world has loaded.",
+    "now": "The yard is laying sector {{sector}} of {{of}} of the ship's next ring: {{laid}} of {{ring}}.",
+    "rock": "Rock coming in",
+    "short": "Your home storage does not have {{n}} of iron, steel or nickel.",
+    "tonnes": "{{n}} t"
+  },
   "your_home": {
     "air_in_band": "in its good range",
     "air_out_of_band": "outside its good range",
@@ -12064,6 +12149,8 @@ window.HOS_I18N_EN = {
     "arrange_up_hint": "Move this widget up the page.",
     "auto_full": "Paused: there is no room for what it makes",
     "auto_no_home": "Stopped: there is no home storage to work from",
+    "auto_no_pipe": "Stopped: no bead pipe reaches it. Join it to the refinery or the recycler on the Construction page.",
+    "auto_nothing_listed": "Nothing on its list",
     "auto_off": "Switched off",
     "auto_pad_full": "Paused: its pad is full",
     "auto_resting": "Resting: {{n}} {{item}} on hand",
@@ -12105,8 +12192,8 @@ window.HOS_I18N_EN = {
     "days_stored": "{{n}} days stored",
     "drone": "Mining drone",
     "drone_back": "Back {{when}}",
-    "drone_docked": "Docked, battery {{pct}}%",
-    "drone_held": "Waiting for its battery to fly to {{target}}",
+    "drone_docked": "Docked, charge {{pct}}%",
+    "drone_held": "Waiting for its charge to fly to {{target}}",
     "drone_keep": "Keeps mining {{target}}",
     "drone_mining": "Mining {{target}}, back {{when}}",
     "drone_outbound": "Flying to {{target}}, back {{when}}",
@@ -12174,14 +12261,15 @@ window.HOS_I18N_EN = {
     "litres": "{{n}} L",
     "loops": "How your home closes its loops",
     "machine_makes": "Makes {{recipe}}",
+    "machine_on": "On: {{recipe}}",
     "machines": "Machines",
     "machines_off": {
       "one": "{{n}} switched off",
       "other": "{{n}} switched off"
     },
     "machines_resting": {
-      "one": "{{n}} resting, enough on hand",
-      "other": "{{n}} resting, enough on hand"
+      "one": "{{n}} resting",
+      "other": "{{n}} resting"
     },
     "machines_stopped": {
       "one": "{{n}} stopped",
@@ -14021,12 +14109,13 @@ window.HOS_I18N_EN = {
   },
   "vendor": {
     "buy_some": "Buy {{n}}",
-    "buy_some_hint": "Buy this much at the price shown. It goes into your backpack; if there is no room, nothing is charged.",
+    "buy_some_hint": "Buy this much at the price shown. It goes into your backpack, and what does not fit goes to your home's storage by the freight door. Away from your ship it has to fit your pack.",
     "price_kg": "{{price}} CR a kilogram",
     "sell_some": "Sell {{n}}",
     "sell_some_hint": "Sell this much of it to the trading post at the price shown.",
     "bought": "Bought {{n}} {{item}} for {{total}} CR",
-    "grade_note": "A better grade fetches more, but never more than its parts cost at this post. Other players may pay more on the Market page.",
+    "from_home": "In your home's storage: materials leave by the freight door, however much there is.",
+    "grade_note": "A better grade fetches more, but never more than its parts and your time are worth to this post. Other players may pay more on the Market page.",
     "no_defective": "The vendor will not buy defective goods: scrap or recycle them.",
     "no_room": "Not enough room in your pack",
     "no_stock": "The vendor has nothing in stock (trade_goods.ron).",
@@ -14038,6 +14127,7 @@ window.HOS_I18N_EN = {
     "rates": "buy 125% of base · sell 50% of base",
     "sell": "Sell",
     "sell_all": "Sell all",
+    "sent_home": "{{n}} of it did not fit your pack and went home by the freight door.",
     "short_of_credits": "Not enough credits ({{total}} CR needed)",
     "sold": "Sold {{n}} {{item}} for {{total}} CR",
     "title": "Trading post"
@@ -15481,6 +15571,7 @@ window.HOS_I18N_EN = {
     "bad_shape": "This game and your home disagree about that setting; update whichever is older.",
     "drone_busy": "The drone is out on another trip, to {{target}}: it flies one trip at a time.",
     "keep_out_of_range": "A keep target is a number from 1 to {{max}}, or no limit.",
+    "list_full": "This machine's list already holds {{max}} different things. Take one off first.",
     "no_such_asteroid": "No asteroid called {{target}} is known any more.",
     "no_such_control": "{{machine}} has no such setting.",
     "no_such_machine": "{{machine}} is not in this home any more.",
@@ -15497,6 +15588,7 @@ window.HOS_I18N_EN = {
     "colder_hint": "A degree cooler.",
     "drone_trip": "the drone's trip to {{target}}",
     "every": "{{machine}} (every one)",
+    "fewer_hint": "Make fewer.",
     "hours_ago": {
       "one": "{{n}} hour ago",
       "other": "{{n}} hours ago"
@@ -15509,6 +15601,8 @@ window.HOS_I18N_EN = {
     "keep_more_hint": "Keep more on hand before the machine rests.",
     "keep_none": "no limit",
     "keep_set_hint": "Give the machine this keep target.",
+    "list": "Still to make:",
+    "list_empty": "Nothing on its list. Pick something in the recipe book and put it here.",
     "machines_n": {
       "one": "{{n}} machine",
       "other": "{{n}} machines"
@@ -15519,14 +15613,24 @@ window.HOS_I18N_EN = {
       "one": "{{n}} minute ago",
       "other": "{{n}} minutes ago"
     },
+    "more_hint": "Make more.",
     "off": "Off",
     "on": "On",
     "on_of": "{{on}} of {{n}} on",
+    "order": "Put on its list",
+    "order_hint": "The machine makes this many by itself, one after another, while you do something else or are away. It takes the material from home storage and puts what it makes there.",
+    "order_n": "{{n}} of {{recipe}} on its list",
+    "order_off": "{{recipe}} off its list",
+    "order_print": "Print",
+    "order_recycle": "Recycle",
+    "order_recycle_hint": "The recycler takes this many apart, one after another, and puts the material in home storage. They have to be in home storage first. A thing taken apart is gone.",
     "recipe_hint": "What this machine makes by itself from home storage. It makes only what its own station makes, and needs no skill: owning the machine is enough.",
     "recipe_option_hint": "Make this instead, from now on.",
     "set": "Set",
     "set_to": "set to {{n}} °C",
     "setpoint_set_hint": "Set the thermostat to this temperature: the heater then runs only while the air around it is cooler.",
+    "take_off": "Take off",
+    "take_off_hint": "Take this off the machine's list. One it has already started is finished.",
     "thermostat": "Thermostat:",
     "turn_off": "Turn off",
     "turn_off_hint": "Switch it off: it stops and draws no power until it is switched on again.",
@@ -16546,6 +16650,9 @@ window.HOS_I18N_EN = {
     "pick_account_hint": "Chooses this account as the one to recover. Nobody is asked anything yet.",
     "restore_hint": "Opens Chat with your recovery phrase filled in, ready to restore your account in this browser.",
     "write_down_again": "Then write down your recovery phrase again (in Chat: Settings, or the /recovery command) and keep it somewhere safe."
+  },
+  "recycling": {
+    "left_of_it": "What is left of it is in your backpack: {{pieces}}. The recycler can melt it again."
   },
   "relay_control": {
     "add": "+ Add relay",
@@ -21269,6 +21376,23 @@ window.HOS_I18N_EN = {
     "passphrase": "passphrase",
     "wrong": "Wrong passphrase"
   },
+  "made_how": {
+    "arms": "Made at the forge and the bench. The printers offer no weapons and no armor.",
+    "assembled": "Put together from parts.",
+    "by_hand": "Made by hand at a bench.",
+    "cooked": "Cooked, baked or preserved.",
+    "fab": "Made in the ship's clean factory: chips, screens and power cells.",
+    "fired": "Shaped from clay, then fired.",
+    "found": "Found or dug up. Nobody makes it.",
+    "grown": "Grown, or raised.",
+    "label": "How it is made",
+    "left_over": "Left over from making something else.",
+    "mixed": "Mixed from other materials.",
+    "printed": "Printed, from its own weight of metal, plastic, glass or ceramic.",
+    "refined": "Taken out of rock, ore or oil, and cleaned.",
+    "sewn": "Cut and sewn, woven or molded.",
+    "worked": "Rolled, drawn, cast or pressed into shape."
+  },
   "map_packs": {
     "about": "The Planet view on the Maps page draws streets, buildings and water from the map packs. The phone app comes without them, so its first download stays small, and downloads them when you ask. The computer download already has them.",
     "continue_on_data": "Continue on mobile data",
@@ -22815,7 +22939,7 @@ window.HOS_I18N_EN = {
     "death_simplified": "Simplified: you wake in the respawner with full health and keep everything you carried.",
     "death_realistic": "Realistic: you wake in the respawner, and everything in your backpack stays where you fell, in a pack to go back for.",
     "making": "Machine speed",
-    "making_note": "How fast the home's refinery works. What comes out of a kilogram of rock is the same at every speed.",
+    "making_note": "How fast your home's refinery, printers, rolling mill and recycler work. What comes out of a kilogram of rock is the same at every speed.",
     "making_realistic": "Realistic: the real machine's hours, about 8 for a trip's rock. Aluminium, titanium and chromium are a setting of their own that takes about 17 hours for each 5 kg of rock, because they need so much electricity.",
     "making_simplified": "Simplified: {{n}} times faster than the real machine, and one setting takes everything out of the rock.",
     "mining_drone": "Mining drone",
@@ -22854,6 +22978,12 @@ window.HOS_I18N_EN = {
     "skill_learning_off": "Every practice counts the same: repeating a task never wears thin, and guides and teachers add nothing.",
     "skill_learning_realistic": "Repeating the same task counts for less sooner and falls further, back to full the next day, and the first time you ever do something counts extra. The guide for your stage and a teacher help as in Simplified.",
     "skill_learning_simplified": "Repeating the same task many times in a day counts for less, but never much less, and is back to full the next day. Reading the guide for your stage or practising beside a teacher makes practice count more.",
+    "slag": "Leftover slag",
+    "slag_kept": "All the slag stays in your home's storage, about 650 kg from every tonne of stony rock, until you use it.",
+    "slag_level_kept": "Keep it all",
+    "slag_level_pooled": "Send the rest on",
+    "slag_note": "Slag is the glassy stone left when the metal is out of rock. The ceramic printer and slag concrete are made from it.",
+    "slag_pooled": "Your home keeps {{n}} kg of slag. What comes on top leaves by the freight door for the district's plant, and at the realistic machine speed the aluminium, titanium and chromium in it come back to you.",
     "soil_ph": "Soil pH",
     "soil_ph_note": "Each bed has a pH. Nitrogen fertilizer, stored urine too, slowly turns it acid; lime raises it and sulfur lowers it, over weeks. A tower's nutrient solution is held at its setpoint at every level.",
     "soil_ph_off": "Off: pH is not modelled. It never drifts, no harvest is lost to it, there is no lime or sulfur to add, and the Garden panel does not show it.",
@@ -23043,17 +23173,17 @@ window.HOS_I18N_EN = {
     "crop_weeds": "Weeds",
     "drone_already_out": "A drone is already out.",
     "drone_at_dock": "Drone at its dock",
-    "drone_battery": "· battery {{have}} of {{full}}",
+    "drone_battery": "· charge {{have}} of {{full}}",
     "drone_cancel_launch": "Cancel launch",
     "drone_cargo": "Cargo",
     "drone_cargo_rock": "{{n}} of rock",
-    "drone_charging": "Its battery is charging: it takes off by itself when it holds a trip.",
-    "drone_charging_in": "Its battery is charging: it takes off by itself in {{when}}.",
-    "drone_charging_keep": "Its battery is charging and holds a trip in {{when}}; with Keep mining ticked it goes then.",
+    "drone_charging": "It is charging: it takes off by itself when it holds a trip's charge.",
+    "drone_charging_in": "It is charging: it takes off by itself in {{when}}.",
+    "drone_charging_keep": "It is charging and holds a trip's charge in {{when}}; with Keep mining ticked it goes then.",
     "drone_each_trip": "Each trip",
     "drone_next_again": "Keep mining is on: after each delivery the drone flies this trip again. Stop turns it off; the trip in the air still comes home.",
     "drone_next_docks": "The drone brings this load home and stays docked.",
-    "drone_no_power": "Its battery is not charging: the home has no power to spare for it.",
+    "drone_no_power": "It is not charging: the home has no power to spare for it.",
     "drone_out_on_run": "Your drone is out on a run, one asteroid at a time.",
     "drone_phase_mining": "mining",
     "drone_phase_outbound": "outbound",
@@ -23068,8 +23198,8 @@ window.HOS_I18N_EN = {
     "drone_service_part": "{{name}} {{need}} (you have {{have}})",
     "drone_service_takes": "Service takes",
     "drone_to": "Drone → {{name}}",
-    "drone_trip_power": "{{kwh}} from the home's power (a full battery)",
-    "drone_waiting": "Waiting to take off for {{target}} when its battery holds a trip.",
+    "drone_trip_power": "{{kwh}} from the home's power (a full charge)",
+    "drone_waiting": "Waiting to take off for {{target}} when it holds a trip's charge.",
     "drone_wear_left": "Wear left",
     "drone_wear_trips": {
       "one": "{{pct}}%: {{n}} trip to its next service",
@@ -24473,4 +24603,4 @@ window.HOS_I18N_EN = {
   }
 };
 // The languages there are, each by its own name, English first (data/i18n/*.json).
-window.HOS_I18N_LANGUAGES = [{"code":"en","name":"English"},{"code":"es","name":"Español"},{"code":"fr","name":"Français"},{"code":"ja","name":"日本語"},{"code":"zh","name":"简体中文","texts":["admin/dev_commands.json","admin/ops_registry.json","asteroids/rock.ron.json","attachments.csv.json","chemistry/alloys.csv.json","chemistry/compounds.csv.json","chemistry/elements.csv.json","chemistry/gases.csv.json","chemistry/toxins.csv.json","commands.json","components.csv.json","constellations.json","crafting/categories.json","creatures.csv.json","curriculum/syllabus.json","donate/faq.json","donate/methods.json","donate/routes.json","enchantments.csv.json","equipment.csv.json","external/catalog.json","federation/seed_servers.json","files/kinds.json","files/labels.json","files/licences.json","fleet.json","front_door/search_words.json","game_example.json","glossary.json","gui/bounced_light_detail.json","gui/graphics_presets.json","gui/humanityos_tools.json","gui/safety_presets.json","help/topics.json","home_outline.json","homes/starts.ron.json","how_to/categories.json","how_to/food/cook_meat_to_a_safe_temperature.json","how_to/food/test_jar_seals.json","how_to/health/mix_ors_packet.json","how_to/household/change_furnace_filter.json","how_to/humanityos/back_up_recovery_phrase.json","how_to/humanityos/change_a_number_in_your_data_folder.json","how_to/humanityos/check_which_data_edits_were_kept.json","how_to/humanityos/join_a_server.json","how_to/humanityos/report_a_bug.json","how_to/humanityos/restore_from_recovery_phrase.json","how_to/humanityos/restore_save_snapshot.json","how_to/humanityos/send_a_direct_message.json","how_to/humanityos/share_a_file.json","how_to/humanityos/start_an_organisation.json","how_to/humanityos/trade_with_another_player.json","how_to/index.json","how_to/planned.json","how_to/water/boil_water_safe.json","how_to/words.json","inventory/equipment_slots.json","items.csv.json","laws/laws.json","library/OVERVIEW.md","library/absolute_prohibitions.md","library/content-policy.md","library/getting-started.md","library/how_humanityos_helps.md","library/humanity_accord.md","library/humanitys_mission.md","library/index.json","library/privacy_policy.md","library/unfinished_software.md","library/what_is_protected.md","library/what_to_expect_playing.md","library/who_can_read_your_messages.md","machines/catalog.ron.json","maps/ship_find.json","maps/ship_plan.json","market/categories.json","materials.csv.json","mount_kinds.csv.json","net/call_connection.json","onboarding/quests.json","planets/tooltips.json","plants.csv.json","recipes.csv.json","safety/file_risks.json","safety/outside_help.json","safety/report_reasons.json","safety/warnings.json","solar-system.json","star_systems/sol.json","status_effects.csv.json","studio/scenes.json","studio/sources.json","tasks/scopes.json","things/columns.csv.json","wallet/guide.json","web/sites.json"]}];
+window.HOS_I18N_LANGUAGES = [{"code":"en","name":"English"},{"code":"es","name":"Español"},{"code":"fr","name":"Français"},{"code":"ja","name":"日本語"},{"code":"zh","name":"简体中文","texts":["admin/dev_commands.json","admin/ops_registry.json","asteroids/rock.ron.json","attachments.csv.json","chemistry/alloys.csv.json","chemistry/compounds.csv.json","chemistry/elements.csv.json","chemistry/gases.csv.json","chemistry/toxins.csv.json","commands.json","components.csv.json","constellations.json","crafting/categories.json","creatures.csv.json","curriculum/syllabus.json","donate/faq.json","donate/methods.json","donate/routes.json","enchantments.csv.json","equipment.csv.json","external/catalog.json","federation/seed_servers.json","feedstock/forms.ron.json","files/kinds.json","files/labels.json","files/licences.json","fleet.json","front_door/search_words.json","game_example.json","glossary.json","gui/bounced_light_detail.json","gui/graphics_presets.json","gui/humanityos_tools.json","gui/safety_presets.json","help/topics.json","home_outline.json","homes/starts.ron.json","how_to/categories.json","how_to/food/cook_meat_to_a_safe_temperature.json","how_to/food/test_jar_seals.json","how_to/health/mix_ors_packet.json","how_to/household/change_furnace_filter.json","how_to/humanityos/back_up_recovery_phrase.json","how_to/humanityos/change_a_number_in_your_data_folder.json","how_to/humanityos/check_which_data_edits_were_kept.json","how_to/humanityos/join_a_server.json","how_to/humanityos/report_a_bug.json","how_to/humanityos/restore_from_recovery_phrase.json","how_to/humanityos/restore_save_snapshot.json","how_to/humanityos/send_a_direct_message.json","how_to/humanityos/share_a_file.json","how_to/humanityos/start_an_organisation.json","how_to/humanityos/trade_with_another_player.json","how_to/index.json","how_to/planned.json","how_to/water/boil_water_safe.json","how_to/words.json","inventory/equipment_slots.json","items.csv.json","laws/laws.json","library/OVERVIEW.md","library/absolute_prohibitions.md","library/content-policy.md","library/getting-started.md","library/how_humanityos_helps.md","library/humanity_accord.md","library/humanitys_mission.md","library/index.json","library/privacy_policy.md","library/unfinished_software.md","library/what_is_protected.md","library/what_to_expect_playing.md","library/who_can_read_your_messages.md","machines/catalog.ron.json","maps/ship_find.json","maps/ship_plan.json","market/categories.json","materials.csv.json","mount_kinds.csv.json","net/call_connection.json","onboarding/quests.json","planets/tooltips.json","plants.csv.json","printing/printers.ron.json","recipes.csv.json","safety/file_risks.json","safety/outside_help.json","safety/report_reasons.json","safety/warnings.json","solar-system.json","star_systems/sol.json","status_effects.csv.json","studio/scenes.json","studio/sources.json","tasks/scopes.json","things/columns.csv.json","wallet/guide.json","web/sites.json"]}];

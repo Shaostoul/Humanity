@@ -442,16 +442,16 @@
       "note": "ore-to-parts.md: a recycler takes any bar, tool or broken thing back to its weight in material (its rung 4). Today no recipe takes a finished item apart. closed-loop-test.md and the one-person home (home_solo.ron) recycle water and air, not goods."
     },
     {
-      "id": "fabrication_printing", "family": "materials", "name": "Fabrication and 3D printing", "skills": ["machining", "drafting"], "status": "designed",
-      "evidence": ["data/recipes.csv"],
-      "features_heading": null,
+      "id": "fabrication_printing", "family": "materials", "name": "Fabrication and 3D printing", "skills": ["machining", "drafting"], "status": "partial",
+      "evidence": ["data/printing/printers.ron", "crates/humanity-systems/src/printing.rs"],
+      "features_heading": "The home's 3D printers (2026-12-22)",
       "design_doc": "docs/design/ore-to-parts.md", "levels_setting": null, "tier": "T2",
       "real_life_twin": "The Files page can hold 3D models; printing is not linked",
       "real_life_twin_path": null,
       "engagement_modes": ["direct", "trade", "automation"],
       "consumes": ["beads, wire, powder or pellets", "power"], "produces": ["parts"],
       "budget": { "frame": "none", "network": "state" }, "operator_to_decide": null,
-      "note": "ore-to-parts.md: a printer makes a part from its own weight of its own material (its rung 3). Today build_3d_printer makes a printer item and nothing prints with it."
+      "note": "ore-to-parts.md: a printer makes a part from its own weight of its own material: the home's metal and plastic printers print tools, pots and parts from beads and pellets, each from its own list. Wire, powder and scrap come next (its rung 4)."
     },
     {
       "id": "electronics", "family": "materials", "name": "Electronics", "skills": ["electronics"], "status": "partial",

@@ -1220,8 +1220,10 @@ pub fn load_crafting_recipes(data_dir: &std::path::Path) -> Vec<GuiRecipe> {
             inputs: humanity_systems::crafting::Recipe::parse_ingredients(&r.inputs),
             outputs,
             parts,
+            notes: Vec::new(),
             product: humanity_systems::crafting::Recipe::first_of(&r.outputs),
             choice: false,
+            by_machine: false,
             craft_time_sec: r.craft_time_sec,
             station_required: r.station_required,
             skill_required: {
@@ -1239,20 +1241,38 @@ pub fn load_crafting_recipes(data_dir: &std::path::Path) -> Vec<GuiRecipe> {
         .collect()
 }
 
-/// The refinery's recipes as the recipe registry has them now (`systems::refining`), as rows after
-/// recipes.csv's: one for each rock and setting, and the choice between them a machine is set to,
-/// which carries its first rock's products so its keep target has something to count.
+/// The Crafting page's rows as the store's recipes are now: recipes.csv's keep their places and ask for
+/// what the pace has them ask for (`RecipeRegistry::ask_for`), and what the machines' tables work out
+/// comes after them; each with the lines its card shows.
 #[cfg(feature = "native")]
-pub fn refinery_rows(data: &humanity_core::hot_reload::data_store::DataStore) -> Vec<GuiRecipe> {
-    let (Some(book), Some(recipes)) = (
-        data.get::<humanity_systems::refining::RockBook>(humanity_systems::refining::BOOK_KEY),
-        data.get::<humanity_systems::crafting::RecipeRegistry>("recipe_registry"),
-    ) else {
-        return Vec::new();
-    };
+pub fn follow_recipes(rows: &mut Vec<GuiRecipe>, data: &humanity_core::hot_reload::data_store::DataStore) {
+    use humanity_systems::{crafting::losses, feedstock::{self, Forms}};
+    let Some(recipes) = data.get::<humanity_systems::crafting::RecipeRegistry>("recipe_registry") else { return };
+    let worked_out: std::collections::HashSet<&String> = recipes.worked_out.iter().collect();
+    rows.retain(|r| recipes.recipes.contains_key(&r.id) && !worked_out.contains(&r.id));
+    for row in rows.iter_mut() {
+        row.inputs.clone_from(&recipes.recipes[&row.id].inputs);
+    }
+    rows.extend(worked_out_rows(data));
+    let losses = data.get::<losses::Losses>(losses::KEY);
+    let smith = data.get::<Forms>(feedstock::BOOK_KEY).zip(data.get::<humanity_systems::inventory::ItemRegistry>("item_registry"));
+    for row in rows.iter_mut() {
+        let bar = smith.and_then(|(forms, items)| forms.shaped_first(&recipes.recipes[&row.id], items)).map(|form| format!("crafting.first.{form}"));
+        // A form a mod adds has no words of its own, and the card then says nothing.
+        row.notes = bar.into_iter().filter(|key| humanity_core::i18n::has(key)).chain(losses.map_or_else(Vec::new, |l| l.of(&row.id))).collect();
+    }
+}
+
+/// The recipes the refinery's, the printers', the rolling mill's and the recycler's tables work out
+/// (`RecipeRegistry::worked_out`), as rows. The choice between rocks a refinery is set to carries its
+/// first rock's products, so its keep target has something to count.
+#[cfg(feature = "native")]
+fn worked_out_rows(data: &humanity_core::hot_reload::data_store::DataStore) -> Vec<GuiRecipe> {
+    let Some(recipes) = data.get::<humanity_systems::crafting::RecipeRegistry>("recipe_registry") else { return Vec::new() };
     let items = data.get::<humanity_systems::inventory::ItemRegistry>("item_registry");
     let litres = |id: &str| items.and_then(|r| r.items.get(id)).map_or(0.0, |d| d.volume_l);
-    book.recipe_ids()
+    recipes
+        .worked_out
         .iter()
         .filter_map(|id| recipes.recipes.get(id))
         .map(|r| {
@@ -1266,8 +1286,10 @@ pub fn refinery_rows(data: &humanity_core::hot_reload::data_store::DataStore) ->
                 output_volume_l: outputs.iter().map(|(o, q)| litres(o) * *q as f32).sum(),
                 outputs,
                 parts: r.parts.clone(),
+                notes: Vec::new(),
                 product: made.and_then(|c| c.product()).unwrap_or("").to_string(),
-                choice: !r.one_of.is_empty(),
+                choice: !r.one_of.is_empty() || r.to_order(),
+                by_machine: r.by_machine,
                 craft_time_sec: r.craft_time,
                 station_required: r.required_station.clone().unwrap_or_default(),
                 skill_required: r.skill_required.clone(),

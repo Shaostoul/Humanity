@@ -3517,6 +3517,14 @@ what comes next if something has failed, carbon dioxide now and over the last da
 methane, and what takes carbon dioxide in and gives it back, each with its mass a day. It draws what
 `ship_air::ShipAirStatus` publishes (copied by `engine/frame_cards.rs` while the page shows).
 
+**The yard (2026-12-22, docs/design/ore-to-parts.md rung 7).** A card of the mothership's: the disc that builds the
+ship's next ring out of whole asteroids. 348 million tonnes in 134 sectors, about 39,600 t an hour, a year's work, on
+the game's own clock; the card says which sector it is on, how often a harvester's 100,000 t comes in, what sets the
+pace (its power), and the days left. Your home can give it iron, steel or nickel from home storage, one tonne or ten at
+a press, and the card counts what it gave as square metres of hull. The ring is counted, not drawn outside the ship yet.
+- Native: `crates/humanity-systems/src/yard.rs`, `src/gui/pages/colony.rs`, `src/engine/stock_piles.rs` (`give_to_the_yard`); data: `data/ship/yard.ron`
+- Tests: `yard_tests.rs`, `the_yard_card_says_how_far_the_ring_is_and_what_your_home_gave`
+
 **Two colonies, as data (2026-12-21, docs/design/colonies.md rung 1).** The operator: "let's start
 with 2 colonies. The first one is Earth and the other is the mothership." Each colony is a file in
 `data/colonies/` (`mothership.json`, `earth.json`: name and line by key, kind `ship` or `planet`,
@@ -7083,8 +7091,44 @@ The operator: "We're not really concerned about dollar value. We need sheer volu
 - **Asteroids are rock.** Each is a lump of one kind (stony, carbonaceous, metallic) and weighs what its size says; a drone brings home 85 kg of it, and its window says what that makes. What a tonne of each kind holds is real, with its source (`data/asteroids/rock.ron`).
 - **The refinery** takes any of it apart: iron, nickel, water, carbon, sulfur, a trace of copper, tin, silver, gold and platinum, and slag; aluminum, chromium and titanium too. What is less than a gram is kept in the machine until it makes one. It smelts as well, and stands where the smelter did.
 - **Settings > Gameplay > Machine speed**: Simplified (60 times faster, one number in `data/gameplay/levels.json`) or Realistic.
-- Native: `crates/humanity-core/src/amount.rs`, `crates/humanity-systems/src/refining.rs`, `crates/humanity-systems/src/mining.rs`, `src/engine/refinery.rs`; web: `scripts/lib/rock.js` (the recipe book's rows)
+- Native: `crates/humanity-core/src/amount.rs`, `crates/humanity-systems/src/refining.rs`, `crates/humanity-systems/src/mining.rs`, `src/engine/machine_speed.rs`; web: `scripts/lib/rock.js` (the recipe book's rows)
 - Tests: `a_trip_to_m12_leaves_the_refinery_as_metal`, `a_tonne_of_rock_comes_apart_into_a_tonne` (refining_tests.rs), `scripts/tests/rock-web.test.js`
+
+### The home's 3D printers (2026-12-22)
+The operator: "We'll have really advanced 3D printers in the future so let's make sure we design around that." Rung 3 of docs/design/ore-to-parts.md.
+- **Two printers**, metal and plastic, stand in the pod beside the refinery (and in the forge room of both older homes); each can be built at a workbench and placed from the Construction page.
+- **A print needs no recipe**: it takes the part's own weight of its own material and 3% more. The game works out one for everything `data/printing/made_how.ron` calls printed: 128 tools, pots, knives, buckets and parts. `data/printing/printers.ron` says what each printer melts, how fast and how big a part.
+- **A list for every machine that works by itself**: put things on it from Crafting (On your machine), the machine's own card or Your home; it works through them in order, at home and while you are away, and then goes back to what it keeps in stock.
+- **Every item's card says how it is made**: printed, put together, forged, grown, found and so on. No printer offers weapons or armor.
+- **The trading post pays for skill again** (BUG-643): a hand-made thing is worth its material and its maker's time.
+- Native: `crates/humanity-systems/src/printing.rs`, `crates/humanity-systems/src/home_actions/` (the lists), `src/gui/home_acts.rs`, `src/gui/pages/crafting.rs`; web: the recipe book lists the prints (`scripts/lib/print.js`)
+- Tests: `crates/humanity-systems/src/printing_tests.rs` (`a_hammer_a_pot_and_a_chair_leg_from_a_days_rock_at_home`, and the same while away)
+
+### The recycler, the rolling mill, and glass and ceramic prints (2026-12-22)
+Rung 4 of docs/design/ore-to-parts.md.
+- **The recycler** melts scrap back into beads by itself, and takes a whole thing apart only when a person asks (Crafting, Recycling, or the Recycle button): a thing of one material comes back as its own weight, a thing put together as the parts every recipe for it took. A worn-out tool leaves its metal as scrap. `data/printing/recycler.ron`.
+- **The rolling mill** makes rod, strip and wire. With Machine speed on Realistic, a recipe worked by hand asks for the form a smith would use; in Simplified it takes beads and its card says the bar comes first, and only wire is made. The home is wired in aluminium. `data/feedstock/forms.ron`.
+- **The glass and ceramic printer** makes cups, jars, plates, pots and tiles from glass beads or ceramic powder, which is ground from the refinery's slag.
+- **Every recipe balances**: cloth and leather are counted by weight, brass takes brass, and a recipe that loses over a tenth of its weight says where it went (`data/recipe_mass_notes.ron`).
+- Native: `crates/humanity-systems/src/recycling.rs`, `feedstock.rs`, `printing.rs`, `crafting/losses.rs`; web: `scripts/lib/print.js`
+- Tests: `recycling_tests.rs`, `feedstock_tests.rs`, `printing_tests.rs`; `tests/recipe_mass_lint.rs`
+
+### The bead pipe, the freight door and the district's plant (2026-12-22)
+Rung 5 of docs/design/ore-to-parts.md.
+- **The bead pipe** is a line like water and power: draw it on the Construction page from the refinery or the recycler to the printers and the rolling mill. The homes come with it. With Machine speed on Realistic a printer no pipe reaches waits and says so; in Simplified it needs none.
+- **The freight door at the trading post**: what your pack cannot take of a purchase goes home, and the Sell tab lists the materials in your home's storage, sold by the kilogram or all at once. Aboard your ship only.
+- **Leftover slag** (Settings > Gameplay): a home keeps 500 kg, and the district's plant takes the rest and, at the real speed, sends back the aluminium, titanium and chromium in it. Or keep it all.
+- **The refinery's oxygen** joins the ring's air.
+- Native: `crates/humanity-ship/src/machines.rs` (`off_the_bead_pipe`), `crates/humanity-systems/src/refining.rs` (`SlagKept`), `crates/humanity-systems/src/economy/mod.rs` (`vendor_sell_from_home`), `src/engine/stock_piles.rs` (`sell_from_storage`), `src/gui/pages/vendor.rs`
+- Tests: `at_the_real_speed_a_printer_waits_for_its_bead_pipe`, `what_a_pack_cannot_take_goes_home_by_the_freight_door`, `a_tonne_sold_from_home_storage_leaves_the_containers`, `slag_over_what_the_home_keeps_comes_back_as_light_metals`
+
+### The tug, the dock's printer and the ship's hauler (2026-12-22)
+Rung 6 of docs/design/ore-to-parts.md: tonnes instead of kilograms.
+- **The mining tug**: a 300 kg craft printed at the dock that brings home about 8 t of rock a trip, less from further out, where the drone brings 85 kg. The Mining panel chooses which one flies. Its propellant is your home's own water, on Realistic. `data/mining/drones.ron`.
+- **The dock's printer** makes whole vehicles from their materials, 5 t an hour, asked for on the Crafting page. It is the ship's, so it takes no room at home, and what it finishes parks by your home or waits for a free place there.
+- **Your share of the ship's hauler**: choose a kind of rock on the Mining panel, and what was in 10 t of it comes to your home storage by the freight door with every load, while you are away too, until you hold 1,000 t. `data/mining/hauler.ron`.
+- Native: `crates/humanity-systems/src/mining.rs`, `crates/humanity-systems/src/hauler.rs`, `crates/humanity-systems/src/crafting/mod.rs`, `src/engine/sim_boot.rs` (`park_arrivals`), `src/engine/home_spawn.rs` (`spawn_shared_machines`), `src/gui/pages/inventory.rs`
+- Tests: `mining_costs_tests.rs`, `hauler_tests.rs`, `the_docks_printer_builds_vehicles_by_itself_by_their_weight`, `what_the_docks_printer_finished_parks_beside_what_stands_there`
 
 ### Economy Automation Phase 2, Stage 1: Vehicle Kits (v0.677)
 The operator's staged vehicle pipeline (decision 2026-07-02: BOTH item and world-spawn
@@ -7110,10 +7154,8 @@ Next: Stage 3 (physical transport the player can follow or take over).
 
 ### Economy Automation Phase 2, Stage 2: Factory World-Spawn (v0.679)
 Factories now END the production chain in a vehicle standing on the lot, not an item
-on a shelf. The new `vehicle_assembler` machine (data/machines/home.ron, placeable
-from the build palette) auto-runs `assemble_rover`: steel/iron ingots + rubber in the
-home stock become a REAL rover that rolls out onto the pad 3 m in front of the
-machine -- so drone -> smelter -> assembler is now mine-ore-to-vehicle, untouched.
+on a shelf. (Its machine, a vehicle factory on the home's plot, was retired on 2026-12-22 for the
+ship's printer at the dock, above; the rest stands.)
 - **Vehicle-class outputs**: any recipe output the kit registry resolves as an
   assembled vehicle world-spawns at the factory pad instead of the inventory
   (`CraftingSystem::deliver_outputs`, shared by timed + instant completion). A full
@@ -7127,7 +7169,7 @@ machine -- so drone -> smelter -> assembler is now mine-ore-to-vehicle, untouche
   (rendered by the same pass, saved in `WorldSave.deployed_vehicles`).
 Locked by 5 tests incl. the full-backpack line, mid-batch despawn, and a data lint.
 - Native: `crates/humanity-systems/src/crafting/mod.rs` (`deliver_outputs`, `ActiveCraft::pad`), `src/lib.rs` (machine Transform)
-- Data: `data/machines/home.ron` (`vehicle_assembler`), `data/recipes.csv` (`assemble_rover`/`assemble_truck`)
+- Data: `data/recipes.csv` (`assemble_truck` and the rest at `dock_printer_0`)
 
 ### The home's berth: where its vehicles park (2026-12-20, BUG-578)
 A home design names its berth (`berth` in `data/homes/homestead.ron`, `HomeBerth`), a rectangle in
@@ -7136,7 +7178,7 @@ street beside the garden, clear of the gate's walk, until the hangar under the h
 (docs/design/home-grid.md section 12.10). A brand-new home's starter vehicles (the Nova) park there
 once the home stands on its plot, instead of in the garden, and a vehicle on the berth goes with the
 home when it moves to another plot or is put away, saves included.
-- Native: `crates/humanity-ship/src/ship_structure.rs` (`HomeBerth`, `home_berth_spots`), `src/engine/sim_boot.rs` (`park_starters`), `src/engine/home_plot.rs` (`carry_berth_vehicles`, `carry_saved_berth`)
+- Native: `crates/humanity-ship/src/ship_structure.rs` (`HomeBerth`, `home_berth_spots`), `src/engine/sim_boot.rs` (`park_arrivals`), `src/engine/home_plot.rs` (`carry_berth_vehicles`, `carry_saved_berth`)
 - Data: `data/homes/shipped/homestead.ron`, `data/homes/homestead.ron`
 
 ### Economy Automation Phase 2, Stage 3 slice 1: Vehicles Move (v0.680-v0.682)

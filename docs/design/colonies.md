@@ -156,7 +156,7 @@ We're not really concerned about dollar value. We need sheer volume." So the ore
 asteroids changed together ([ore-to-parts.md](ore-to-parts.md)), and this section was worked out again.
 
 **One drone today.** It brings home 85 kg of rock a trip, and a trip takes a full
-charge: 4,264 watt-hours at 3,000 watts, 1 hour 25 minutes (`data/mining/drone.ron`); the flight itself
+charge: 4,264 watt-hours at 3,000 watts, 1 hour 25 minutes (`data/mining/drones.ron`); the flight itself
 takes about 16 seconds. A game day is a real day by default, so a drone sent out again the moment it is
 charged makes about 17 trips a day, some 6,100 a year: 520 t of rock. In the table it flies all year to
 the kind of asteroid that holds the most of that metal, and everything it brings goes through the

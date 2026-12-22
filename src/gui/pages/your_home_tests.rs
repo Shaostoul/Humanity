@@ -671,6 +671,17 @@ fn the_power_chart_counts_the_ships_power_once() {
     assert_eq!(ink(power_view(500.0, 300.0, (3_000.0, 3_000.0), None)), theme.success(), "made more than used");
 }
 
+/// A PRINTER WITH NOTHING ON ITS LIST IS AT REST, NOT STOPPED: it was counted among the machines that need
+/// someone, so a home where nothing was wrong read "2 stopped" with the warning colour.
+#[test]
+fn a_printer_with_an_empty_list_is_resting_not_stopped() {
+    let machine = |state| humanity_systems::home_view::AutoMachine { ids: vec!["a".into(), "b".into()], state: Some(state), ..Default::default() };
+    let mut view = HomeView { machines: vec![machine(AutoState::NothingListed)], ..Default::default() };
+    assert_eq!(machines_standing(&view), (Standing::Good, "2 resting".to_string()));
+    view.machines.push(machine(AutoState::InventoryFull));
+    assert_eq!(machines_standing(&view).0, Standing::Watch, "one with nowhere to put its goods needs someone");
+}
+
 /// A MACHINE'S LINE SAYS A WEIGHT AS A WEIGHT: a material is counted in grams, so a machine short of
 /// 170 kg of steel read "Waiting for 170000 more Steel Beads", and one with enough "20000 Iron Beads on
 /// hand", on this page only (its card in the world was right; found 2026-12-22 merging the Chinese

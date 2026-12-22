@@ -840,6 +840,17 @@ impl BreathedAir {
     }
 }
 
+/// Let `grams` of oxygen into the home ring's air: what a refinery frees from rock. Nothing with no ship, or
+/// before its air has first run (it then starts settled).
+pub fn free_oxygen(data: &DataStore, grams: f64) {
+    let Some(model) = data.get::<ShipAirModel>(MODEL_KEY) else { return };
+    if let Some(Ok(mut ship)) = data.get::<Mutex<ShipAir>>(STATE_KEY).map(|m| m.lock()) {
+        if let Some(air) = ship.rings.get_mut(HOME_RING) {
+            air.o2_g_m3 += grams / model.size.volume_m3;
+        }
+    }
+}
+
 /// The gases of a ring's air, g a cubic metre: what a home that stands open under the ship's roof
 /// airs into (`farming::humidity`).
 #[derive(Debug, Clone, Copy, Default, PartialEq)]

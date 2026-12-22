@@ -212,7 +212,7 @@
             medium: "painting",
             skill_required: "drawing_painting",
             skill_level: 2,
-            materials_consumed: [("cloth_bolt_0", 1), ("wood_log_0", 2)],
+            materials_consumed: [("cloth_g", 1000), ("wood_log_0", 2)],
         ),
         (
             id: "chisel_set",

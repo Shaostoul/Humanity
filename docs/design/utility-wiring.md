@@ -23,8 +23,9 @@ shielded industrial feeder for a lamp).
 ## Data model (`crates/humanity-core/src/utilities.rs`)
 
 - **`Utility`** -- a deliberately CLOSED enum (Electricity, Water, HotWater, Air, Data, Fuel, Nutrient,
-  Waste). Closed on purpose: each utility has *distinct physics* (electricity = ampacity + voltage
-  drop; water = flow + pressure), so adding one is a real code decision. Infinite-of-X lives in the
+  Waste, and since 2026-12-22 Beads: metal and plastic beads poured down a pipe to the printers,
+  [ore-to-parts.md](ore-to-parts.md) section 4.4). Closed on purpose: each utility has *distinct physics*
+  (electricity = ampacity + voltage drop; water = flow + pressure), so adding one is a real code decision. Infinite-of-X lives in the
   conduit *catalog*, not here.
 - **`Port { utility, dir: In|Out|Bidirectional, label, watts, flow_lpm, anchor }`** -- a physical
   connection point on a machine, with a local `anchor` offset so it has a real SPOT on the body.

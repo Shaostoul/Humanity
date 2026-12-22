@@ -307,11 +307,39 @@
 
         // --- Machines (500-5000W) ---
         (
-            id: "3d_printer",
-            name: "3D Printer",
+            id: "metal_printer",
+            name: "Metal Printer",
             category: "machines",
-            power_draw_watts: 500,
-            description: "Additive manufacturing from plastic, metal, or ceramic feedstock",
+            power_draw_watts: 5000,
+            description: "Prints tools and parts from metal beads",
+        ),
+        (
+            id: "plastic_printer",
+            name: "Plastic Printer",
+            category: "machines",
+            power_draw_watts: 2000,
+            description: "Prints boxes and handles from plastic pellets",
+        ),
+        (
+            id: "ceramic_printer",
+            name: "Glass and ceramic printer",
+            category: "machines",
+            power_draw_watts: 1000,
+            description: "Prints glass and ceramic and fires them in its own oven",
+        ),
+        (
+            id: "recycler",
+            name: "Recycler",
+            category: "machines",
+            power_draw_watts: 7000,
+            description: "Melts scrap and worn-out things back into beads",
+        ),
+        (
+            id: "rolling_mill",
+            name: "Rolling mill",
+            category: "machines",
+            power_draw_watts: 3000,
+            description: "Rolls beads into rod and strip and draws wire",
         ),
         (
             id: "cnc_mill",

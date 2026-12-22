@@ -75,6 +75,7 @@ pub(super) fn utility_word(id: &str) -> &str {
         Some(Utility::Fuel) => t("construction.page.utility_fuel"),
         Some(Utility::Nutrient) => t("construction.page.utility_nutrient"),
         Some(Utility::Waste) => t("construction.page.utility_waste"),
+        Some(Utility::Beads) => t("construction.page.utility_beads"),
         None => id,
     }
 }
@@ -88,6 +89,7 @@ pub(super) fn kind_word(kind: &str) -> &str {
         "data" => t("construction.page.kind_data"),
         "greywater" => t("construction.page.kind_greywater"),
         "gas" => t("construction.page.kind_gas"),
+        "beads" => t("construction.page.kind_beads"),
         other => other,
     }
 }

@@ -1,0 +1,43 @@
+// WHERE THE REST OF THE WEIGHT GOES (docs/design/ore-to-parts.md section 8, 2026-12-22).
+//
+// A recipe never makes more than goes in, and one that loses over a tenth of its weight says where the
+// rest went: its card shows the line here (`words`, a key in data/i18n/en.json), and
+// tests/recipe_mass_lint.rs refuses a recipe that loses as much with no line. A loss worth having is not
+// a line here but an output of the recipe: sawdust, slag, whey, chips of stone.
+//
+// To say it for a recipe of your own, put its id in a list. A recipe can be in more than one.
+(
+    lost: [
+        // Fired clay, dried fruit, stews and roasts: the water in them leaves.
+        (words: "crafting.lost.steam", recipes: [
+            "craft_ceramic_composite", "fire_brick", "fire_porcelain", "craft_planter", "craft_toilet", "craft_sink",
+            "coagulate_latex", "mold_salt_block", "make_glue", "render_tallow", "craft_painting",
+            "craft_bandage_sterile", "craft_painkillers", "craft_stim_pack", "craft_healing_potion",
+            "dry_apples", "dry_carrots", "cook_jerky", "cook_dried_meat", "cook_fish", "cook_roast_chicken",
+            "cook_bread", "cook_bread_whey", "cook_soup_vegetable", "cook_stew_meat", "cook_beans", "cook_coffee",
+        ]),
+        // The fuel burns, and in an ore smelt it takes the ore's oxygen with it.
+        (words: "crafting.lost.smoke", recipes: [
+            "smelt_iron", "smelt_iron_graphite", "smelt_tin", "smelt_zinc", "smelt_platinum", "smelt_stainless", "smelt_steel",
+            "smelt_aluminum", "smelt_titanium", "smelt_glass", "smelt_glass_beads", "draw_glass_fiber",
+            "fire_brick", "fire_porcelain", "make_charcoal", "make_charcoal_slabs", "vulcanize_rubber",
+            "craft_bullets_pistol", "craft_bullets_rifle",
+        ]),
+        // Limestone and compost give off carbon dioxide, plastic and carbon fibre their hydrogen or oxygen,
+        // crude oil the light gases that heat its still, and rock its oxygen and nitrogen.
+        (words: "crafting.lost.gas", recipes: [
+            "make_cement", "refine_crude", "make_plastic", "make_plastic_from_rock", "make_paint", "craft_bioplastic",
+            "craft_carbon_fiber", "craft_fiberglass",
+            "craft_fertilizer", "compost_bran", "compost_pomace", "compost_apple_pomace", "compost_rice_hulls", "compost_cereal_hulls",
+            "refine_stony", "refine_stony_light", "refine_carbon", "refine_carbon_light",
+        ]),
+        (words: "crafting.lost.trimmings", recipes: [
+            "can_applesauce", "can_carrots", "can_potatoes", "dry_apples", "dry_carrots", "cook_coffee", "make_glue", "render_tallow",
+            "cook_fried_egg",
+        ]),
+        (words: "crafting.lost.drained", recipes: [
+            "extract_fiber", "tan_leather", "press_oil_olive", "cook_jerky", "cook_dried_meat",
+            "cook_cheese", "cook_butter", "cook_boiled_eggs", "craft_painkillers",
+        ]),
+    ],
+)

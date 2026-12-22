@@ -338,7 +338,7 @@
         purpose: "Crafting, fabrication, and hands-on repair of tools, equipment, and components",
         default_color: (0.4, 0.35, 0.3, 1.0),
         default_material: "concrete",
-        equipment: ["workbench", "anvil", "grinder", "drill_press", "3d_printer", "parts_storage"],
+        equipment: ["workbench", "anvil", "grinder", "drill_press", "metal_printer", "plastic_printer", "ceramic_printer", "recycler", "rolling_mill", "parts_storage"],
         power_draw_watts: 600,
         requires_life_support: true,
         ambient_sound: "ambient.space_station",

@@ -238,12 +238,23 @@ test('every name in the website\'s recipe book is one its tables hold', () => {
   const odd = new Set();
   const ask = (said, ...ways) => { if (said && !held(said, ways)) odd.add(said); };
   for (const r of JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'recipes.json'), 'utf8')).recipes) {
-    ask(r.name, ['recipes.csv', 'name'], ['asteroids/rock.ron', 'recipe']);
-    ask(r.description, ['recipes.csv', 'description'], ['asteroids/rock.ron', 'about']);
+    if (r.named) ask(r.named, ['printing/printers.ron', 'name'], ['feedstock/forms.ron', 'name']);
+    else ask(r.name, ['recipes.csv', 'name'], ['asteroids/rock.ron', 'recipe']);
+    assert.ok(!r.named || r.name === r.named.replace('{item}', r.outputs[0].label), r.name + ' is not named from its words and what it makes');
+    ask(r.description, ['recipes.csv', 'description'], ['asteroids/rock.ron', 'about'], ['printing/printers.ron', 'about'], ['feedstock/forms.ron', 'about']);
     ask(r.station, ['items.csv', 'name'], ['machines/catalog.ron', 'label']);
     for (const x of [...r.inputs, ...r.outputs, ...(r.tools || [])]) ask(x.label, ['items.csv', 'name']);
   }
   assert.deepStrictEqual([...odd], []);
+});
+
+// The words over the book's kinds of recipe, in the app and on the website. Red, 2026-12-22: "printing", a
+// kind the home's printers make up by themselves, so that no table names it.
+test('every kind of recipe in the recipe book has words', () => {
+  const { kinds } = JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'i18n', 'en.json'), 'utf8'));
+  const { categories } = JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'recipes.json'), 'utf8'));
+  assert.ok(categories.length > 5);
+  assert.deepStrictEqual(categories.filter((c) => !kinds[c]), []);
 });
 
 test('one English name in the tables is translated once', () => {

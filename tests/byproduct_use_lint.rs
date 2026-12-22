@@ -125,7 +125,7 @@ const SUNFLOWER_CAKE_OIL: (f64, f64) = (0.15, 0.20);
 /// craft_titanium_alloy and craft_nanomaterial were removed; each only
 /// multiplied an item and made nothing any recipe used.) Fixing one means removing its row; a NEW recipe
 /// that does this fails. The honest fix is a second item for the changed state
-/// (tan_leather now makes leather_0 from leather_hide_0), not a bigger number.
+/// (tan_leather now makes leather from leather_hide_0), not a bigger number.
 const KNOWN_MULTIPLIERS: &[(&str, &str)] = &[];
 
 // -------------------------------------------------------------------------
@@ -207,8 +207,9 @@ fn field(row: &[String], idx: usize) -> &str {
 
 /// `iron_ore_0:2|coal_0:1` -> [("iron_ore_0", 2), ("coal_0", 1)]. Mirrors
 /// `Recipe::parse_ingredients`: the id is everything before the first `:`, a
-/// missing or unparsable quantity counts as 1, and empty ids are skipped.
-fn ingredients(cell: &str) -> Vec<(String, u32)> {
+/// missing or unparsable quantity counts as 1, and empty ids are skipped. What a recipe makes may have
+/// decimals (`Recipe::parse_outputs`): nine tenths of a kilogram of sawdust.
+fn ingredients(cell: &str) -> Vec<(String, f64)> {
     cell.split('|')
         .filter_map(|pair| {
             let mut parts = pair.splitn(2, ':');
@@ -218,8 +219,8 @@ fn ingredients(cell: &str) -> Vec<(String, u32)> {
             }
             let qty = parts
                 .next()
-                .and_then(|q| q.trim().parse::<u32>().ok())
-                .unwrap_or(1);
+                .and_then(|q| q.trim().parse::<f64>().ok())
+                .unwrap_or(1.0);
             Some((id.to_string(), qty))
         })
         .collect()
@@ -230,8 +231,8 @@ struct Recipe {
     id: String,
     category: String,
     station: String,
-    inputs: Vec<(String, u32)>,
-    outputs: Vec<(String, u32)>,
+    inputs: Vec<(String, f64)>,
+    outputs: Vec<(String, f64)>,
 }
 
 struct Data {
@@ -251,7 +252,7 @@ impl Data {
             .unwrap_or_else(|| panic!("{id} has no weight_kg in data/items.csv"))
     }
 
-    fn mass(&self, list: &[(String, u32)]) -> f64 {
+    fn mass(&self, list: &[(String, f64)]) -> f64 {
         list.iter().map(|(id, q)| self.weight(id) * f64::from(*q)).sum()
     }
 
@@ -330,11 +331,11 @@ fn profile_block(name: &str) -> BTreeSet<String> {
         .collect()
 }
 
-fn has(list: &[(String, u32)], id: &str) -> bool {
+fn has(list: &[(String, f64)], id: &str) -> bool {
     list.iter().any(|(i, _)| i == id)
 }
 
-fn qty(list: &[(String, u32)], id: &str) -> u32 {
+fn qty(list: &[(String, f64)], id: &str) -> f64 {
     list.iter().filter(|(i, _)| i == id).map(|(_, q)| *q).sum()
 }
 
@@ -427,15 +428,15 @@ fn charcoal_fires_leave_their_ash_and_ore_smelts_do_not() {
     let mut problems = Vec::new();
     let (mut fuel_only, mut ore_smelts) = (0, 0);
     for r in d.recipes.iter().filter(|r| FIRE_STATIONS.contains(&r.station.as_str())) {
-        let burnt = i64::from(qty(&r.inputs, "coal_0")) - i64::from(qty(&r.outputs, "coal_0"));
-        if burnt <= 0 {
+        let burnt = qty(&r.inputs, "coal_0") - qty(&r.outputs, "coal_0");
+        if burnt <= 0.0 {
             continue; // make_charcoal: charcoal comes out of the kiln
         }
-        let ash = i64::from(qty(&r.outputs, "wood_ash_0"));
+        let ash = qty(&r.outputs, "wood_ash_0");
         let charges_ore = r.inputs.iter().any(|(id, _)| d.subcategory.get(id).map(String::as_str) == Some("ore"));
         if charges_ore {
             ore_smelts += 1;
-            if ash != 0 {
+            if ash != 0.0 {
                 problems.push(format!("  {} charges ore, so its ash is in its slag, but it leaves {ash} wood_ash_0", r.id));
             }
         } else {
@@ -463,7 +464,7 @@ fn paddy_is_milled_at_irris_split_before_it_is_eaten() {
     let paddy = d.mass(&mill.inputs);
     assert!((d.mass(&mill.outputs) - paddy).abs() < 1e-9, "milling neither makes nor loses mass");
     for (item, lo, hi) in RICE_MILLING {
-        let share = d.weight(item) * f64::from(qty(&mill.outputs, item)) / paddy;
+        let share = d.weight(item) * qty(&mill.outputs, item) / paddy;
         assert!(
             (lo - 1e-9..=hi + 1e-9).contains(&share),
             "mill_rice gives {item} at {share:.3} of the paddy; IRRI gives {lo} to {hi}"
@@ -503,12 +504,12 @@ fn hulled_grains_are_dehulled_at_their_sourced_split_before_they_are_eaten() {
         assert_eq!(r.inputs[0].0, *harvest);
         let whole = d.mass(&r.inputs);
         assert!((d.mass(&r.outputs) - whole).abs() < 1e-9, "{recipe} neither makes nor loses mass");
-        let hull = d.weight("cereal_hulls_0") * f64::from(qty(&r.outputs, "cereal_hulls_0")) / whole;
+        let hull = d.weight("cereal_hulls_0") * qty(&r.outputs, "cereal_hulls_0") / whole;
         assert!(
             (lo - 1e-9..=hi + 1e-9).contains(&hull),
             "{recipe} leaves {hull:.3} of the harvest as hull; the sources give {lo} to {hi}"
         );
-        assert!(qty(&r.outputs, dehulled) > 0, "{recipe} makes {dehulled}");
+        assert!(qty(&r.outputs, dehulled) > 0.0, "{recipe} makes {dehulled}");
         let cooks: Vec<&str> =
             d.recipes.iter().filter(|r| r.category == "cooking" && has(&r.inputs, harvest)).map(|r| r.id.as_str()).collect();
         assert!(cooks.is_empty(), "these cook {harvest} hull and all: {cooks:?}");
@@ -541,7 +542,7 @@ fn hulled_grains_are_dehulled_at_their_sourced_split_before_they_are_eaten() {
 fn the_cereal_hull_compost_is_balanced() {
     let d = load();
     let r = d.recipe("compost_cereal_hulls");
-    let kg = |id: &str| d.weight(id) * f64::from(qty(&r.inputs, id));
+    let kg = |id: &str| d.weight(id) * qty(&r.inputs, id);
     let (hulls, cake, water) = (kg("cereal_hulls_0"), kg("press_cake_0"), kg("water_purified_0"));
     assert!(hulls > 0.0 && cake > 0.0, "the compost is hulls and cake: {:?}", r.inputs);
     let carbon = hulls * HULL_DM * HULL_C_OF_DM + cake * CAKE_DM * CAKE_C_OF_DM;
@@ -571,9 +572,9 @@ fn the_cereal_hull_compost_is_balanced() {
 fn cooked_rice_takes_up_water_at_usdas_ratio() {
     let d = load();
     let r = d.recipe("cook_rice");
-    let rice = d.weight("rice_0") * f64::from(qty(&r.inputs, "rice_0"));
-    let water = d.weight("water_purified_0") * f64::from(qty(&r.inputs, "water_purified_0"));
-    let cooked = d.weight("cooked_rice_0") * f64::from(qty(&r.outputs, "cooked_rice_0"));
+    let rice = d.weight("rice_0") * qty(&r.inputs, "rice_0");
+    let water = d.weight("water_purified_0") * qty(&r.inputs, "water_purified_0");
+    let cooked = d.weight("cooked_rice_0") * qty(&r.outputs, "cooked_rice_0");
     assert!(rice > 0.0 && cooked > 0.0, "cook_rice boils rice_0 into cooked_rice_0: {:?} -> {:?}", r.inputs, r.outputs);
     let ratio = cooked / rice;
     assert!((ratio - RICE_COOKED_PER_RAW).abs() < 0.02, "cooked rice weighs {ratio:.3} times the raw; USDA's rows give {RICE_COOKED_PER_RAW:.3}");
@@ -596,8 +597,8 @@ fn the_sunflower_press_matches_the_seed_it_presses() {
     let seed = d.mass(&press.inputs);
     assert_eq!(press.inputs, vec![("fruit_sunflower_0".to_string(), qty(&press.inputs, "fruit_sunflower_0"))]);
     let oil_in = seed * SUNFLOWER_SEED_OIL;
-    let oil_out = d.weight("cooking_oil_0") * f64::from(qty(&press.outputs, "cooking_oil_0"));
-    let cake = d.weight("press_cake_0") * f64::from(qty(&press.outputs, "press_cake_0"));
+    let oil_out = d.weight("cooking_oil_0") * qty(&press.outputs, "cooking_oil_0");
+    let cake = d.weight("press_cake_0") * qty(&press.outputs, "press_cake_0");
     assert!((oil_out + cake - seed).abs() < 1e-9, "oil and cake are the seed");
     let left = (oil_in - oil_out) / cake;
     let (lo, hi) = SUNFLOWER_CAKE_OIL;
@@ -612,7 +613,7 @@ fn the_sunflower_press_matches_the_seed_it_presses() {
 fn byproduct_recipes_do_not_create_mass() {
     let d = load();
     let ids: BTreeSet<&str> = BYPRODUCTS.iter().map(|(id, _)| *id).collect();
-    let mass = |list: &[(String, u32)], problems: &mut Vec<String>, rid: &str| -> f64 {
+    let mass = |list: &[(String, f64)], problems: &mut Vec<String>, rid: &str| -> f64 {
         list.iter()
             .map(|(id, q)| match d.items.get(id) {
                 Some(Some(w)) => w * f64::from(*q),
@@ -697,11 +698,12 @@ fn no_recipe_multiplies_its_own_input() {
 #[test]
 fn ingredient_parser_matches_the_crafting_loader() {
     assert_eq!(
-        ingredients("iron_ore_0:2| coal_0 :1||x"),
+        ingredients("iron_ore_0:2| coal_0 :1||x|sawdust_0:0.9"),
         vec![
-            ("iron_ore_0".to_string(), 2),
-            ("coal_0".to_string(), 1),
-            ("x".to_string(), 1)
+            ("iron_ore_0".to_string(), 2.0),
+            ("coal_0".to_string(), 1.0),
+            ("x".to_string(), 1.0),
+            ("sawdust_0".to_string(), 0.9),
         ]
     );
     assert_eq!(

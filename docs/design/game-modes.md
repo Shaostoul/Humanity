@@ -136,6 +136,7 @@ know. There are **18 settings** today (counted in the file and in `understood`, 
 | Survival | `death`, `mining_drone`, `skill_learning` | off, **simplified**, realistic |
 | Survival | `cooking`, `preserving` | **simplified**, guided, realistic |
 | Making | `making` (Machine speed) | **simplified** (60 times faster, one number), realistic |
+| Making | `slag` (Leftover slag) | **pooled** (a home keeps 500 kg, one number), kept (`personal`: always the person's own, never a server's) |
 | Garden | `garden_pests`, `pollination`, `soil_ph` | off, **gentle**, realistic (the share of a loss a crop takes) |
 | Garden | `picking` | off, **forgiving**, realistic |
 | Garden | `life_support` | **station_supplied**, realistic |

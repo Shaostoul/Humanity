@@ -39,7 +39,7 @@
 //   storage    the start's storage (data/places/seed.json): the home's rooms and what each keeps
 //   garden     the household's growing machines (category Food) in its greenhouses
 //   asteroids  data/asteroids/belt.ron, what a new world starts with to mine, each with its kind of rock
-//              and the drone's one load of it (data/asteroids/rock.ron, data/mining/drone.ron)
+//              and the drone's one load of it (data/asteroids/rock.ron, data/mining/drones.ron)
 //   vehicles   the storage file's vehicles
 //   quest      the start's opening quest (data/quests/*.ron)
 //   fleet      what the fleet's ledger counts (data/ship/fleet_ledger.ron)
@@ -234,7 +234,7 @@ function build() {
 
   // What a new world starts with to mine: the rock, and what one trip of the drone brings home as.
   const book = rockBook();
-  const loadKg = parseRon(read('data', 'mining', 'drone.ron')).payload_kg;
+  const loadKg = parseRon(read('data', 'mining', 'drones.ron')).drones[0].payload_kg;
   const belt = parseRon(read('data', 'asteroids', 'belt.ron'));
   const asteroids = belt.asteroids.map((a) => {
     const kind = book.kinds.find((k) => k.id === a.kind);
@@ -309,7 +309,7 @@ function build() {
 // src/gui/pages/colony.rs (what a widget can draw depends on what it reads). The engine test
 // `the_website_example_fits_as_the_desktop_does` holds the two to the same answers.
 function colonyFits(id, colony) {
-  if (['power', 'air', 'captain', 'crew', 'hangars'].includes(id)) return colony.kind === 'ship';
+  if (['power', 'air', 'yard', 'captain', 'crew', 'hangars'].includes(id)) return colony.kind === 'ship';
   if (id === 'planet') return colony.kind === 'planet';
   if (id === 'market') return Boolean(colony.market);
   return true;

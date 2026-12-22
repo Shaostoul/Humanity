@@ -45,7 +45,6 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
     {
         state.gui_state.homes.asteroids.clear();
         // What one trip brings home from each, and what the refinery makes of it (systems::refining).
-        let load_g = humanity_systems::mining::load_g(state.data_store.get::<humanity_systems::mining::DroneSpec>(humanity_systems::mining::SPEC_KEY));
         for ast in state
             .game_world
             .world
@@ -54,6 +53,7 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
         {
             let p = ast.position;
             let dist = (p[0] * p[0] + p[1] * p[1] + p[2] * p[2]).sqrt();
+            let load_g = humanity_systems::mining::load_g(&state.data_store, dist);
             let (rock, load_makes) = humanity_systems::refining::makes_of(&state.data_store, &ast.kind, f64::from(load_g)).map_or((None, Vec::new()), |(k, m)| (Some(k), m));
             state.gui_state.homes.asteroids.push(crate::gui::GuiAsteroid {
                 id: ast.id.clone(),

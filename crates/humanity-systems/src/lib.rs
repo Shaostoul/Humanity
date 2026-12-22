@@ -136,7 +136,14 @@ pub mod fluids;
 /// The words a person reads, by key, in the app's build and the server's (2026-12-22).
 pub mod words;
 pub mod mining;
+/// A home's share of the ship's hauler (2026-12-22, ore-to-parts.md rung 6).
+pub mod hauler;
+/// The yard that builds the ship's next ring, and what a home gives it (2026-12-22, ore-to-parts.md rung 7).
+pub mod yard;
 /// What rock is made of, and what the refinery makes of it (2026-12-22, ore-to-parts.md rung 2).
+pub mod printing;
+pub mod feedstock;
+pub mod recycling;
 pub mod refining;
 pub mod governance;
 pub mod docking;
