@@ -122,7 +122,7 @@ pub(super) fn compact_line(state: &GuiState, msg: &ChatMessage) -> Option<String
     let titles: Vec<&str> = crate::engine::warnings::shown_under(state, msg).into_iter().map(|w| w.title.as_str()).collect();
     match titles.len() {
         0 => None,
-        n => Some(tn("chat.warnings.compact", n as i64, &[("titles", &titles.join(", "))])),
+        n => Some(tn("chat.warnings.compact", n as i64, &[("titles", &titles.join(t("common.list_separator")))])),
     }
 }
 

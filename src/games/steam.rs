@@ -18,6 +18,8 @@
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 
+use humanity_core::i18n::tf;
+
 use super::keyvalues::{self, Value};
 use super::{on_disk, read_small, sort_by_name, Details, Game, Launch, State, Store};
 
@@ -159,7 +161,7 @@ fn read_manifest(path: &Path, file_id: &str, steamapps: &Path) -> Option<Game> {
     let installdir = keyvalues::find_text(app, "installdir").map(str::trim).unwrap_or("");
     let name = keyvalues::find_text(app, "name").map(str::trim).filter(|n| !n.is_empty()).map(str::to_string).unwrap_or_else(|| {
         if installdir.is_empty() {
-            format!("Steam game {appid}")
+            tf("apps_shelf.steam_game_unnamed", &[("id", &appid)])
         } else {
             installdir.to_string()
         }

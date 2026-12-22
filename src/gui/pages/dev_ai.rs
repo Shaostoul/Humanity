@@ -137,9 +137,9 @@ fn draw_engine(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
             ui.label(RichText::new(words).size(theme.font_size_small).color(color));
         });
         if let State::Running { hello, .. } = c.state() {
-            let backends = if hello.backends.is_empty() { t("dev.ai.no_backends").to_string() } else { hello.backends.iter().map(|b| format!("{b:?}")).collect::<Vec<_>>().join(", ") };
+            let backends = if hello.backends.is_empty() { t("dev.ai.no_backends").to_string() } else { hello.backends.iter().map(|b| format!("{b:?}")).collect::<Vec<_>>().join(t("common.list_separator")) };
             row(ui, theme, t("dev.ai.backends"), backends);
-            row(ui, theme, t("dev.ai.cpu_features"), hello.cpu_features.join(", "));
+            row(ui, theme, t("dev.ai.cpu_features"), hello.cpu_features.join(t("common.list_separator")));
         }
         match c.containment() {
             Some((in_job, priority)) => {
@@ -195,7 +195,7 @@ fn draw_engine(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
             }
         }
         if let Some(EngineMessage::Status { counters, reuse, loaded, .. }) = &c.last_status {
-            let models = loaded.iter().map(|m| format!("{} {} MB", m.id, m.memory_mb)).collect::<Vec<_>>().join(", ");
+            let models = loaded.iter().map(|m| format!("{} {} MB", m.id, m.memory_mb)).collect::<Vec<_>>().join(t("common.list_separator"));
             row(ui, theme, t("dev.ai.status_label"), tf("dev.ai.status_value", &[("requests", &counters.requests), ("tokens", &counters.tokens), ("cancelled", &counters.cancelled), ("errors", &counters.errors), ("reuse", &if *reuse { t("dev.ai.word_on") } else { t("dev.ai.word_off") }), ("models", &models)]));
         }
         let reuse = humanity_core::reuse::enabled();

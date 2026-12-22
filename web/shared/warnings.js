@@ -35,18 +35,38 @@
   const PHRASE_RUN_MIN = 4;
 
   // ── Words on screen ──
-  // What a stopped send says (10g). There is no "send anyway".
-  const PHRASE_GUARD_SENTENCE = 'This is your recovery phrase. Anyone who has it owns your identity and everything in it. Nobody legitimate will ever ask for it. Remove it to send the rest.';
-  const WARNINGS_SWITCH_LABEL = 'Warnings on messages';
-  const WARNINGS_SWITCH_HELP = 'Explains common tricks, such as asking for money or for your recovery phrase, under direct and group messages from people who are not your friends. Some show on friends\' messages too, because an account can be taken over. A warning never blocks a message and never reports anything.';
-  // Section 6.5: said on screen in Settings > Safety, not only in docs.
-  const WARNINGS_ON_DEVICE_SENTENCE = 'Messages are end-to-end encrypted. Nobody, including server admins, can read them to look for danger. Warnings are checked on this device only.';
-  const WARNING_GOT_IT = 'Got it';
-  const LINK_OPEN = 'Open';
+  // By key (data/i18n/en.json, the words the desktop app says), each read when it is shown, never
+  // once at load, so choosing another language changes it.
+
+  /** A word by its key: the page's own i18n, or the English table where there is none (the tests). */
+  function say(key, vars) {
+    if (root.i18n && typeof root.i18n.t === 'function') return root.i18n.t(key, vars);
+    let cur = root.HOS_I18N_EN;
+    if (!cur && typeof module === 'object' && module && module.exports) cur = require('../../data/i18n/en.json');
+    for (const part of key.split('.')) cur = cur && typeof cur === 'object' ? cur[part] : undefined;
+    if (typeof cur !== 'string') return key;
+    return cur.replace(/\{\{(\w+)\}\}/g, (m, name) => (vars && vars[name] !== undefined ? String(vars[name]) : m));
+  }
+
+  // The guard's sentence in English, for when its words are not there: the same words as en.json's
+  // `chat.warnings.guard_line` (scripts/tests/warnings-web.test.js compares them).
+  const GUARD_ENGLISH = 'This is your recovery phrase. Anyone who has it owns your identity and everything in it. Nobody legitimate will ever ask for it. Remove it to send the rest.';
+
+  /**
+   * What a stopped send says (10g). This is the sentence that stops someone sending their recovery
+   * phrase, so it is never empty and never a bare key: where the words are missing, blank or not
+   * text, or the lookup throws, it is said in English.
+   */
+  function phraseGuardSentence() {
+    const key = 'chat.warnings.guard_line';
+    let words = '';
+    try { words = say(key); } catch (e) { words = ''; }
+    return typeof words === 'string' && words !== key && /\p{L}/u.test(words) ? words : GUARD_ENGLISH;
+  }
 
   /** The line under a stranger's direct message that holds a link (10g). */
   function strangerLinkLine(name) {
-    return `${name} is not your friend. Links open only when you choose.`;
+    return say('chat.warnings.link_line', { name });
   }
 
   // ── Matching ──
@@ -159,11 +179,18 @@
 
   const api = {
     WARNINGS_URL, WARNING_AUDIENCES, PHRASE_RUN_MIN,
-    PHRASE_GUARD_SENTENCE, WARNINGS_SWITCH_LABEL, WARNINGS_SWITCH_HELP, WARNINGS_ON_DEVICE_SENTENCE,
-    WARNING_GOT_IT, LINK_OPEN,
+    // What a stopped send says (10g). There is no "send anyway".
+    get PHRASE_GUARD_SENTENCE() { return phraseGuardSentence(); },
+    get WARNINGS_SWITCH_LABEL() { return say('safety.warnings_switch'); },
+    get WARNINGS_SWITCH_HELP() { return say('safety.warnings_switch_help'); },
+    // Section 6.5: said on screen in Settings > Safety, not only in docs.
+    get WARNINGS_ON_DEVICE_SENTENCE() { return say('safety.encrypted_note'); },
+    get WARNING_GOT_IT() { return say('chat.warnings.got_it'); },
+    get LINK_OPEN() { return say('chat.warnings.open'); },
     strangerLinkLine, warningNormalize, warningAudience, warningsFrom, warningMatches, phraseRunFound,
     messageHasLink, holdLinksHtml,
   };
   if (typeof module === 'object' && module && module.exports) module.exports = api;
-  else Object.assign(root, api);
+  // The getters themselves go on window (Object.assign would read each word once, now).
+  else Object.defineProperties(root, Object.getOwnPropertyDescriptors(api));
 })(typeof globalThis !== 'undefined' ? globalThis : this);

@@ -48,8 +48,6 @@
 /** How long to wait for the relay's `call_credentials` reply. */
 const CALL_CREDENTIALS_WAIT_MS = 8000;
 
-/** What a person sees when a call cannot go through the server (10f, word for word). */
-const CALLS_NEED_SERVER = 'Calls go through the server to keep your address private; this server is not set up for that yet.';
 
 /** Requests waiting for their reply: "room:<id>", "call:<key>" or "file:<id>" -> { promise, resolve, timer }. */
 const callCredentialWaits = new Map();
@@ -177,9 +175,10 @@ function sayCallsDirectOnly(scopeKey) {
   addSystemMessage(C.directWithoutServerLine(C.words()));
 }
 
-/** Say, in the call bar's status line and in the chat, that the server cannot carry the call. */
+/** Say, in the call bar's status line and in the chat, that the server cannot carry the call (10f's
+ *  sentence, word for word; the desktop app says the same, src/net/call_relay.rs). */
 function sayCallsNeedServer() {
-  sayCallLine(CALLS_NEED_SERVER);
+  sayCallLine(i18n.t('chat.voice_web.needs_server'));
 }
 
 /** A line about the calls, in the call bar's status line for a while and in the chat. */
@@ -208,7 +207,7 @@ function callWord(key) {
  * server's setup (2026-12-08; the desktop app says the same, RelayStatus::Unreachable).
  */
 function sayCallsUnreachable() {
-  sayCallLine(callWord('calls.unreachable_line') || CALLS_NEED_SERVER);
+  sayCallLine(callWord('calls.unreachable_line'));
 }
 
 // The calls and rooms already told they go over a web connection ("room:<id>" or "call:<key>").
@@ -268,10 +267,10 @@ window._roomLocalStream = null;
 window._currentRoomId = null;
 
 async function createVoiceRoom() {
-  const name = prompt('Voice channel name:');
+  const name = prompt(i18n.t('chat.voice_web.new_name'));
   if (!name || !name.trim()) return;
   // Never my recovery phrase (step F, chat-warnings.js).
-  if (typeof recoveryPhraseGuardStops === 'function' && await recoveryPhraseGuardStops(name, 'The voice channel was not created.')) return;
+  if (typeof recoveryPhraseGuardStops === 'function' && await recoveryPhraseGuardStops(name, i18n.t('chat.voice_web.not_created'))) return;
   if (ws && ws.readyState === WebSocket.OPEN) {
     ws.send(JSON.stringify({ type: 'voice_room', action: 'create', room_name: name.trim() }));
   }
@@ -279,7 +278,7 @@ async function createVoiceRoom() {
 
 async function joinVoiceRoom(roomId) {
   if (window._currentRoomId) {
-    addSystemMessage('Leave your current voice channel first.');
+    addSystemMessage(i18n.t('chat.voice_web.leave_first'));
     return;
   }
   // With the protected setup on, joining a voice room needs the PIN (10h,
@@ -343,7 +342,7 @@ function leaveVoiceRoom() {
 }
 
 async function deleteVoiceChannel(vcId) {
-  if (!await holdConfirm('Delete this voice channel permanently?', { seconds: 3 })) return;
+  if (!await holdConfirm(i18n.t('chat.voice_web.delete_confirm'), { seconds: 3 })) return;
   if (ws && ws.readyState === WebSocket.OPEN) {
     ws.send(JSON.stringify({ type: 'voice_room', action: 'delete', room_id: String(vcId) }));
   }
@@ -387,11 +386,11 @@ async function setupRoomAudio() {
   try {
     window._roomLocalStream = await navigator.mediaDevices.getUserMedia({ audio: getMicConstraints(), video: false });
   } catch (e) {
-    addSystemMessage('⚠️ Microphone access denied.');
+    addSystemMessage('⚠️ ' + i18n.t('chat.voice_web.mic_denied'));
     leaveVoiceRoom();
     return;
   }
-  addSystemMessage('🎧 Echo tip: headphones recommended for the clearest VOIP.');
+  addSystemMessage('🎧 ' + i18n.t('chat.voice_web.headphones'));
   // Wait for voice_room_update to know who is in the room, then connect
 }
 
@@ -469,7 +468,7 @@ async function connectToRoomPeer(peerKey, peerName, roomId, isCaller) {
         };
         document.addEventListener('click', resumeAudio, { once: true });
         document.addEventListener('touchstart', resumeAudio, { once: true });
-        addSystemMessage('⚠️ Tap anywhere to unmute incoming audio (browser autoplay restriction).');
+        addSystemMessage('⚠️ ' + i18n.t('chat.voice_web.tap_to_unmute'));
       });
     }
   };
@@ -492,7 +491,7 @@ async function connectToRoomPeer(peerKey, peerName, roomId, isCaller) {
   pc.onconnectionstatechange = () => {
     console.log(`Voice peer ${peerKey.substring(0,8)}: ${pc.connectionState}`);
     if (pc.connectionState === 'connected') {
-      addSystemMessage(`🔊 Voice connected to peer`);
+      addSystemMessage('🔊 ' + i18n.t('chat.voice_web.connected'));
       // Over a web connection to the server (the network blocks UDP): said once for the room.
       noteCallRoute(pc, 'room:' + id, null);
     } else if (pc.connectionState === 'failed') {
@@ -503,7 +502,7 @@ async function connectToRoomPeer(peerKey, peerName, roomId, isCaller) {
       // Never a direct retry: in the Private mode the connection is through the
       // server or not at all. Credentials came, so it is the network or the relay.
       if (relayAddresses === 0 && !direct) roomCannotConnect(true);
-      else addSystemMessage('⚠️ Voice connection to a peer failed.');
+      else addSystemMessage('⚠️ ' + i18n.t('chat.voice_web.peer_failed'));
     } else if (pc.connectionState === 'disconnected') {
       // Give it a moment, might recover
       setTimeout(() => {
@@ -705,7 +704,7 @@ async function handleVoiceRoomSignal(msg) {
     const btn = document.getElementById('vc-mute-btn');
     btn.innerHTML = vcMuted ? hosIcon('mic', 16) : hosIcon('mic', 16);
     btn.classList.toggle('vc-muted', vcMuted);
-    btn.title = vcMuted ? 'Unmute' : 'Mute';
+    btn.title = i18n.t(vcMuted ? 'chat.modals.call_unmute' : 'chat.modals.call_mute');
   };
 
   window.setVoiceRoomVolume = function(val) {
@@ -736,66 +735,36 @@ async function handleVoiceRoomSignal(msg) {
   }
 
   function refreshVoiceButtons() {
+    const T = (key, vars) => i18n.t('chat.voice_web.' + key, vars);
     const modeBtn = document.getElementById('vc-mode-btn');
     const sqBtn = document.getElementById('vc-squelch-btn');
     const presetBtn = document.getElementById('vc-mic-preset-btn');
     if (modeBtn) {
-      const MODE_INFO = {
-        open: {
-          label: '🗣️ Open',
-          desc: 'Open Mic, your mic transmits continuously whenever you are unmuted.',
-          detail: `Best for: quiet rooms, casual chat · Next: PTT [${pttKeyLabel()}]`
-        },
-        ptt: {
-          label: hosIcon('mic', 14) + ` PTT [${pttKeyLabel()}]`,
-          desc: `Push-to-Talk, hold ${pttKeyLabel()} to transmit. Mic is silent when the key is released.`,
-          detail: 'Best for: noisy rooms, background audio, gaming · Next: VAD'
-        },
-        vad: {
-          label: '🗣️ VAD',
-          desc: 'Voice Activated, mic gates open automatically when your voice exceeds the noise threshold.',
-          detail: 'Best for: hands-free use · Adjust threshold with Noise Gate · Next: Open'
-        }
-      };
-      const mi = MODE_INFO[vcInputMode] || MODE_INFO.open;
-      modeBtn.innerHTML = mi.label;
-      modeBtn.setAttribute('data-tip-title', 'Input Mode, ' + mi.label.replace(/<svg[^>]*>.*?<\/svg>\s*/g, '').replace(/[🗣️🎙️]\s*/, ''));
-      modeBtn.setAttribute('data-tip-desc', mi.desc);
-      modeBtn.setAttribute('data-tip-detail', mi.detail);
+      // Each mode's name, sentence and detail are chat.voice_web.mode_<mode>, _desc and _detail.
+      const mode = ['open', 'ptt', 'vad'].includes(vcInputMode) ? vcInputMode : 'open';
+      const key = pttKeyLabel();
+      const modeName = T('mode_' + mode, { key });
+      modeBtn.innerHTML = (mode === 'ptt' ? hosIcon('mic', 14) : '🗣️') + ' ' + esc(modeName);
+      modeBtn.setAttribute('data-tip-title', T('mode', { mode: modeName }));
+      modeBtn.setAttribute('data-tip-desc', T('mode_' + mode + '_desc', { key }));
+      modeBtn.setAttribute('data-tip-detail', T('mode_' + mode + '_detail', { key }));
     }
     if (sqBtn) {
       const gateOn = vcSquelch;
-      sqBtn.innerHTML = gateOn ? hosIcon('block', 14) + ' Gate On' : hosIcon('block', 14) + ' Gate Off';
-      sqBtn.setAttribute('data-tip-title', gateOn ? 'Noise Gate, On' : 'Noise Gate, Off');
-      sqBtn.setAttribute('data-tip-desc', gateOn
-        ? 'Gate is active, audio below the volume threshold is muted before it reaches others.'
-        : 'Gate is off, all audio above the mic floor passes through (use with PTT or a quiet room).');
-      sqBtn.setAttribute('data-tip-detail', 'Best for: suppressing keyboard clicks, mouse noise, breathing · Works alongside VAD mode');
+      sqBtn.innerHTML = hosIcon('block', 14) + ' ' + esc(T(gateOn ? 'gate_on' : 'gate_off'));
+      sqBtn.setAttribute('data-tip-title', T(gateOn ? 'gate_title_on' : 'gate_title_off'));
+      sqBtn.setAttribute('data-tip-desc', T(gateOn ? 'gate_on_desc' : 'gate_off_desc'));
+      sqBtn.setAttribute('data-tip-detail', T('gate_detail'));
     }
     if (presetBtn) {
-      const p = localStorage.getItem('humanity-mic-preset') || 'clarity';
-      const PRESET_INFO = {
-        clarity: {
-          label: '🎚️ Clarity',
-          desc: 'Best for most calls. Removes background noise while keeping your volume natural, no pumping or over-compression.',
-          detail: 'Echo cancel ✓ · Noise suppress ✓ · Auto-gain off · Next: Noise Block'
-        },
-        noise_block: {
-          label: '🎚️ Noise Block',
-          desc: 'Best for loud rooms (fans, keyboard, AC, café). Auto-adjusts your volume level and aggressively filters all background sound.',
-          detail: 'Echo cancel ✓ · Noise suppress ✓ · Auto-gain ✓ · Next: Natural'
-        },
-        natural: {
-          label: '🎚️ Natural',
-          desc: 'Minimal processing, ideal for music, podcasting, or a quality mic in a quiet room. Captures your voice exactly as the mic hears it.',
-          detail: 'Echo cancel ✓ · Noise suppress off · Auto-gain off · Use headphones to avoid echo · Next: Clarity'
-        }
-      };
-      const info = PRESET_INFO[p] || PRESET_INFO.clarity;
-      presetBtn.innerHTML = info.label;
-      presetBtn.setAttribute('data-tip-title', 'Mic Preset, ' + info.label.replace(/<svg[^>]*>.*?<\/svg>\s*/g, '').replace('🎚️ ', ''));
-      presetBtn.setAttribute('data-tip-desc', info.desc);
-      presetBtn.setAttribute('data-tip-detail', info.detail);
+      // As the modes above: chat.voice_web.preset_<preset>, _desc and _detail.
+      const saved = localStorage.getItem('humanity-mic-preset');
+      const preset = ['clarity', 'noise_block', 'natural'].includes(saved) ? saved : 'clarity';
+      const presetName = T('preset_' + preset);
+      presetBtn.innerHTML = '🎚️ ' + esc(presetName);
+      presetBtn.setAttribute('data-tip-title', T('preset', { preset: presetName }));
+      presetBtn.setAttribute('data-tip-desc', T('preset_' + preset + '_desc'));
+      presetBtn.setAttribute('data-tip-detail', T('preset_' + preset + '_detail'));
     }
   }
 
@@ -818,7 +787,7 @@ async function handleVoiceRoomSignal(msg) {
     const next = cur === 'clarity' ? 'noise_block' : (cur === 'noise_block' ? 'natural' : 'clarity');
     localStorage.setItem('humanity-mic-preset', next);
     refreshVoiceButtons();
-    addSystemMessage('🎚️ Mic preset set to ' + next + '. Rejoin channel to fully apply capture constraints.');
+    addSystemMessage('🎚️ ' + i18n.t('chat.voice_web.preset_set', { preset: i18n.t('chat.voice_web.preset_' + next) }));
   };
 
   setTimeout(refreshVoiceButtons, 0);
@@ -835,7 +804,7 @@ async function handleVoiceRoomSignal(msg) {
   /** Capture the next keypress and assign it as the PTT key. */
   window.startVcPttRebind = function(onDone) {
     const btn = document.getElementById('vc-mode-btn');
-    if (btn) btn.textContent = '⌨️ Press key…';
+    if (btn) btn.textContent = '⌨️ ' + i18n.t('chat.voice_web.press_key');
     function capture(e) {
       if (['Escape','Tab','Enter'].includes(e.key)) {
         document.removeEventListener('keydown', capture, true);
@@ -861,10 +830,10 @@ async function handleVoiceRoomSignal(msg) {
     if (!bar) return;
     if (window._currentRoomId && window._roomLocalStream) {
       const ch = (window._voiceChannels || []).find(c => String(c.id) === String(window._currentRoomId));
-      const name = ch ? ch.name : 'Unknown';
+      const name = ch ? ch.name : i18n.t('chat.thread_web.unknown');
       // The room's name is whatever an admin typed, relayed as typed: escaped (BUG-331, it ran
       // markup here, and through safe-markup.js script, until 2026-11-20).
-      document.getElementById('vc-bar-channel-name').innerHTML = hosIcon('speaker', 16) + ' Connected to: ' + esc(name);
+      document.getElementById('vc-bar-channel-name').innerHTML = hosIcon('speaker', 16) + ' ' + esc(i18n.t('chat.voice_web.connected_to', { name }));
       bar.classList.add('active');
     } else {
       bar.classList.remove('active');
@@ -1034,35 +1003,35 @@ async function handleVoiceRoomSignal(msg) {
 
     if (type === 'text') {
       dropdown.innerHTML = `
-        <div class="cog-item" data-cog-action="rename">✏️ Rename</div>
-        <div class="cog-item danger" data-cog-action="delete">🗑️ Delete</div>
+        <div class="cog-item" data-cog-action="rename">✏️ ${esc(i18n.t('files.edit.rename'))}</div>
+        <div class="cog-item danger" data-cog-action="delete">🗑️ ${esc(i18n.t('common.delete'))}</div>
       `;
       dropdown.addEventListener('click', async function(ev) {
         const item = ev.target.closest('.cog-item');
         if (!item) return;
         const action = item.dataset.cogAction;
         if (action === 'rename') {
-          const newName = prompt('New channel name:', name);
+          const newName = prompt(i18n.t('chat.channel_web.new_name'), name);
           if (newName && newName.trim() && newName.trim() !== name) {
             if (!ws || ws.readyState !== WebSocket.OPEN) {
-              addNotice('Not connected. Reconnect, then retry rename.', 'red', 8);
+              addNotice(i18n.t('chat.channel_web.retry_rename'), 'red', 8);
               return;
             }
             if (!beginChannelAdminCmd('rename')) return;
-            addSystemMessage('⏳ Renaming #' + name + ' → #' + newName.trim().toLowerCase() + ' ...');
-            sendChatCommand('/channel-edit ' + name + ' name ' + newName.trim(), 'global').then(ok => { if (!ok) failChannelAdminCmd('Rename command failed to send.'); }).catch(console.error);
+            addSystemMessage('⏳ ' + i18n.t('chat.channel_web.renaming', { from: name, to: newName.trim().toLowerCase() }));
+            sendChatCommand('/channel-edit ' + name + ' name ' + newName.trim(), 'global').then(ok => { if (!ok) failChannelAdminCmd(i18n.t('chat.channel_web.rename_not_sent')); }).catch(console.error);
           }
         } else if (action === 'delete') {
-          if (await holdConfirm('Delete channel "' + name + '"? This cannot be undone.', { seconds: 3 })) {
+          if (await holdConfirm(i18n.t('chat.channel_web.delete_confirm', { name }), { seconds: 3 })) {
             if (!ws || ws.readyState !== WebSocket.OPEN) {
-              addNotice('Not connected. Reconnect, then retry delete.', 'red', 8);
+              addNotice(i18n.t('chat.channel_web.retry_delete'), 'red', 8);
               return;
             }
             const normalized = String(name || '').trim().replace(/^#/, '').toLowerCase();
             if (!beginChannelAdminCmd('delete')) return;
-            addSystemMessage('⏳ Deleting #' + normalized + ' ...');
+            addSystemMessage('⏳ ' + i18n.t('chat.channel_web.deleting', { name: normalized }));
             // Route admin channel-management commands through #global for consistent server handling.
-            sendChatCommand('/channel-delete ' + normalized, 'global').then(ok => { if (!ok) failChannelAdminCmd('Delete command failed to send.'); }).catch(console.error);
+            sendChatCommand('/channel-delete ' + normalized, 'global').then(ok => { if (!ok) failChannelAdminCmd(i18n.t('chat.channel_web.delete_not_sent')); }).catch(console.error);
           }
         }
         dropdown.remove();
@@ -1070,33 +1039,33 @@ async function handleVoiceRoomSignal(msg) {
       });
     } else if (type === 'voice') {
       dropdown.innerHTML = `
-        <div class="cog-item" data-cog-action="rename">✏️ Rename</div>
-        <div class="cog-item danger" data-cog-action="delete">🗑️ Delete</div>
+        <div class="cog-item" data-cog-action="rename">✏️ ${esc(i18n.t('files.edit.rename'))}</div>
+        <div class="cog-item danger" data-cog-action="delete">🗑️ ${esc(i18n.t('common.delete'))}</div>
       `;
       dropdown.addEventListener('click', async function(ev) {
         const item = ev.target.closest('.cog-item');
         if (!item) return;
         const action = item.dataset.cogAction;
         if (action === 'rename') {
-          const newName = prompt('New voice channel name:', name);
+          const newName = prompt(i18n.t('chat.channel_web.new_voice_name'), name);
           if (newName && newName.trim() && newName.trim() !== name) {
             if (!ws || ws.readyState !== WebSocket.OPEN) {
-              addNotice('Not connected. Reconnect, then retry voice rename.', 'red', 8);
+              addNotice(i18n.t('chat.channel_web.retry_voice_rename'), 'red', 8);
               return;
             }
             // Never my recovery phrase (step F, chat-warnings.js).
-            if (typeof recoveryPhraseGuardStops === 'function' && await recoveryPhraseGuardStops(newName, 'The voice channel was not renamed.')) return;
+            if (typeof recoveryPhraseGuardStops === 'function' && await recoveryPhraseGuardStops(newName, i18n.t('chat.channel_web.voice_not_renamed'))) return;
             ws.send(JSON.stringify({ type: 'voice_room', action: 'rename', room_id: String(id), room_name: newName.trim() }));
-            addNotice('Voice channel rename sent.', 'cyan', 4);
+            addNotice(i18n.t('chat.channel_web.voice_rename_sent'), 'cyan', 4);
           }
         } else if (action === 'delete') {
-          if (await holdConfirm('Delete voice channel "' + name + '"?', { seconds: 3 })) {
+          if (await holdConfirm(i18n.t('chat.channel_web.delete_voice_confirm', { name }), { seconds: 3 })) {
             if (!ws || ws.readyState !== WebSocket.OPEN) {
-              addNotice('Not connected. Reconnect, then retry voice delete.', 'red', 8);
+              addNotice(i18n.t('chat.channel_web.retry_voice_delete'), 'red', 8);
               return;
             }
             ws.send(JSON.stringify({ type: 'voice_room', action: 'delete', room_id: String(id) }));
-            addNotice('Voice channel delete sent.', 'cyan', 4);
+            addNotice(i18n.t('chat.channel_web.voice_delete_sent'), 'cyan', 4);
           }
         }
         dropdown.remove();
@@ -1187,18 +1156,18 @@ function renderUnifiedRightSidebar() {
     const dot = `<span class="status-dot ${presence}" aria-hidden="true"></span>`;
     let badges = '';
     if (showCall) {
-      badges += `<button class="ulist-icon" ${hosOn.attr('click', `openDmConversation(${hosArg(pk)},${hosArg(name)})`)} title="Message ${esc(name)}">${hosIcon('chat', 16)}</button>`;
+      badges += `<button class="ulist-icon" ${hosOn.attr('click', `openDmConversation(${hosArg(pk)},${hosArg(name)})`)} title="${esc(T('chat.composer_hint.dm', { name }))}">${hosIcon('chat', 16)}</button>`;
     }
     if (voiceMap.has(pk)) {
       const vcId = voiceMap.get(pk);
       const vc = (window._voiceChannels || []).find(c => String(c.id) === String(vcId));
-      const vcName = vc ? esc(vc.name) : 'Voice';
-      badges += `<button class="ulist-icon" ${hosOn.attr('click', `joinVoiceRoom(${hosNum(vcId)})`)} title="Join ${vcName}">${hosIcon('mic', 16)}</button>`;
+      const vcName = vc ? vc.name : T('chat.voice_web.unnamed');
+      badges += `<button class="ulist-icon" ${hosOn.attr('click', `joinVoiceRoom(${hosNum(vcId)})`)} title="${esc(T('chat.voice_web.join', { name: vcName }))}">${hosIcon('mic', 16)}</button>`;
     }
     if (streamMap.has(pk)) {
       const sid = streamMap.get(pk);
       const s = active.get(sid);
-      badges += `<button class="ulist-icon" ${hosOn.attr('click', `toggleStreamVisibilityById(${hosArg(sid)})`)} title="${s && !s.hidden ? 'Hide stream' : 'Watch stream'}">📺</button>`;
+      badges += `<button class="ulist-icon" ${hosOn.attr('click', `toggleStreamVisibilityById(${hosArg(sid)})`)} title="${esc(T(s && !s.hidden ? 'chat.voice_web.hide_stream' : 'chat.voice_web.watch_stream'))}">📺</button>`;
     }
     const role = showCall ? '' : (typeof roleBadge === 'function' ? roleBadge(u.role) : '');
     const live = typeof streamingBadge === 'function' ? streamingBadge(u.streaming_live) : '';
@@ -1272,7 +1241,7 @@ function addCallButtonsToPeerList() {
     const btn = document.createElement('button');
     btn.className = 'call-btn';
     btn.innerHTML = hosIcon('phone-call', 16);
-    btn.title = `Call ${name}`;
+    btn.title = i18n.t('chat.voice_web.call_person', { name });
     btn.onclick = (e) => {
       e.stopPropagation();
       startCall(pk, name);

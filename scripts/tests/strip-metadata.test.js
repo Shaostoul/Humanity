@@ -993,6 +993,7 @@ test("loaded as a classic browser script, HosStrip lands on window and takes byt
   const window = {};
   window.window = window;
   vm.createContext(window);
+  vm.runInContext(fs.readFileSync(path.join(WEB, "shared", "i18n-en.js"), "utf8"), window); // its words, by key
   vm.runInContext(fs.readFileSync(path.join(WEB, "shared", "strip-metadata.js"), "utf8"), window);
   assert.strictEqual(typeof window.HosStrip, "object", "HosStrip lands on window");
   const pic = jpeg([exifApp1(phoneExif())]);

@@ -196,7 +196,7 @@ fn the_chat_page_shows_a_posted_video_as_a_card_not_a_bare_path() {
     // Since 2026-11-06 the video plays inside its card (chat/inline_video.rs): its player, not Play here.
     let play = humanity_core::i18n::t("chat_video.play");
     assert!(texts.contains(play) && texts.contains(humanity_core::i18n::t("chat_video.full_window")) && !texts.contains("patents"), "its player in the card, not the patent line: {texts}");
-    assert!(!texts.contains(crate::gui::widgets::video_view::PLAY_HERE), "no Play here button: {texts}");
+    assert!(!texts.contains(humanity_core::i18n::t("player.play_here")), "no Play here button: {texts}");
     assert!(texts.contains("Found this one"), "the message's own words stay: {texts}");
     assert!(!texts.contains("/uploads/"), "the bare address is not drawn: {texts}");
 }

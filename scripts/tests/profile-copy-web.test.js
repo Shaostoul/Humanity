@@ -523,8 +523,9 @@ test("the page's erase sends the withdrawal with it, on the socket it was confir
     addSystemMessage: (m) => notes.push(m),
     setTimeout: () => 0,
   };
+  const WITH_WORDS = ["shared/i18n-en.js", "shared/i18n.js", "chat/chat-privacy.js"]; // its question and its lines are words by key
   {
-    const { ctx, sent, me } = await page(extra, ["chat/chat-privacy.js"]);
+    const { ctx, sent, me } = await page(extra, WITH_WORDS);
     await ctx.deleteMyAccount();
     assert.equal(sent.length, 1, "one frame went");
     assert.equal(sent[0].type, "account_delete");
@@ -533,7 +534,7 @@ test("the page's erase sends the withdrawal with it, on the socket it was confir
     assert.ok(await verifies(me.key, PC.copyText(me.key, PC.withdrawal(), sent[0].withdrawal.at), sent[0].withdrawal.signature), "signed by my key");
   }
   {
-    const { ctx, sent } = await page(extra, ["chat/chat-privacy.js"]);
+    const { ctx, sent } = await page(extra, WITH_WORDS);
     const sign = ctx.pqSignMessage;
     const later = [];
     ctx.pqSignMessage = async (secret, bytes) => {

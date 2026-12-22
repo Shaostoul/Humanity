@@ -3126,7 +3126,7 @@ fn draw_object_browser(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                 let mut names: Vec<&str> = locked_types.iter().map(|s| object_group_word(s)).collect();
                 names.sort_unstable();
                 ui.horizontal_wrapped(|ui| {
-                    ui.label(RichText::new(tf("construction.page.objects_locked", &[("types", &names.join(", "))]))
+                    ui.label(RichText::new(tf("construction.page.objects_locked", &[("types", &names.join(t("common.list_separator")))]))
                         .size(theme.font_size_small).strong().color(theme.warning()));
                     if crate::gui::widgets::touch::small_button(ui, t("construction.page.objects_unlock_all")).hint("construction.page.objects_unlock_all_hint").clicked() {
                         act = Some(Act::UnlockAll);

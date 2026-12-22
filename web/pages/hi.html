@@ -100,6 +100,8 @@
 </head>
 <body>
 <script src="/shared/events.js?v=1"></script>
+<script src="/shared/i18n-en.js"></script>
+<script src="/shared/i18n.js"></script>
 <script src="/shared/icons.js"></script>
 <script src="/shared/shell.js" data-active="hi"></script>
 <script src="/shared/defaults.js"></script>
@@ -107,34 +109,34 @@
 
 <div class="hi">
 
-  <h1>Hi.</h1>
+  <h1 data-i18n="hi_page.greeting">Hi.</h1>
 
-  <p class="lede">
+  <p class="lede" data-i18n="hi_page.lede">
     This is a free library of plain, practical guides for growing food,
     collecting water and making power.
   </p>
 
-  <p class="sub">
+  <p class="sub" data-i18n="hi_page.sub">
     Nothing to buy, nothing to sign up for, no advertising. It is public and it
     stays free.
   </p>
 
   <a class="cta" href="/library#your-first-tomato">
-    Grow one tomato
-    <small>A short guide. Start today, on a windowsill.</small>
+    <span data-i18n="hi_page.tomato">Grow one tomato
+    </span><small data-i18n="hi_page.tomato_sub">A short guide. Start today, on a windowsill.</small>
   </a>
 
   <hr>
 
   <p class="addr">
-    Come back any time at<br>
+    <span data-i18n="hi_page.come_back">Come back any time at</span><br>
     <a href="/">united-humanity.us</a>
   </p>
 
   <p class="more">
-    <a href="/library#collecting-rainwater">Collecting rainwater</a>
-    <a href="/library">All the guides</a>
-    <a href="/humanity">Why this exists</a>
+    <a href="/library#collecting-rainwater" data-i18n="hi_page.rainwater">Collecting rainwater</a>
+    <a href="/library" data-i18n="hi_page.all_guides">All the guides</a>
+    <a href="/humanity" data-i18n="mission.why_exists">Why this exists</a>
   </p>
 
 </div>

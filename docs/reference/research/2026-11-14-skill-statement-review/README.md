@@ -94,7 +94,10 @@ Each entry: the statement as it was, what it says now (or why it was rejected), 
 #### `skills.first_aid.s3_a` (competent, high, safety)
 
 - Was: "I can check whether a person is responding and breathing, and place them in the recovery position."
-- Now: "I can check whether a person is responding and breathing normally. If they are unresponsive but breathing normally, I put them in the recovery position and keep checking their breathing; if they are not breathing normally (gasps do not count), I call the emergency number and start CPR."
+- Now: "I can check whether a person is responding and breathing normally. If they are unresponsive but breathing normally, I put them in the recovery position, call the emergency number and keep checking their breathing; if they are unresponsive and not breathing normally (gasps do not count), I call the emergency number and start CPR."
+- Changed 2026-12-22: the words applied in November named the emergency call only for someone not
+  breathing normally. The same page (read again that day, same review date) says to "Call 999 or 112
+  for emergency help if it hasn't already been done" for someone in the recovery position too.
 - Source: https://www.sja.org.uk/get-advice/first-aid-advice/recovery-position/, clinically reviewed 2025-04-28: "It’s safe to place someone in the recovery position who is not responding to you but is breathing normally."
 
 #### `skills.first_aid.s3_b` (competent, medium, vague)

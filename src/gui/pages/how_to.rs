@@ -193,7 +193,8 @@ pub(crate) fn load_now(state: &mut GuiState) {
 
 fn poll_loading(state: &mut GuiState) {
     let h = &mut state.tools.how_to;
-    if h.lib.is_some() {
+    // Read once, and again in another language when the person chooses one.
+    if h.lib.as_ref().is_some_and(|l| l.language == humanity_core::i18n::language()) {
         return;
     }
     if h.loading.is_none() {
@@ -201,10 +202,13 @@ fn poll_loading(state: &mut GuiState) {
         let data_dir = humanity_core::storage::data_dir();
         let store = h.store.clone();
         let pages = app_pages();
+        let language = humanity_core::i18n::language();
         std::thread::Builder::new()
             .name("how-to-load".into())
             .spawn(move || {
-                let lib = Library::load(&data_dir, Some(pages));
+                let mut lib = Library::load(&data_dir, Some(pages));
+                // The one the page asked in (a test's language is its own thread's, not this one's).
+                lib.language = language;
                 let _ = tx.send((lib, store.list()));
             })
             .ok();
@@ -349,8 +353,18 @@ pub fn difficulty_word(d: u8) -> &'static str {
     }
 }
 
-/// The review state in words.
+/// The review state in words, and that a translation AI made has not been checked itself: a review
+/// is of the English, so a translated how-to never passes for a checked one.
 pub fn review_words(l: &crate::how_to::library::Loaded) -> String {
+    let review = review_of_the_english(l);
+    if l.translated && humanity_core::i18n::made_by() == Some("ai") {
+        format!("{review} \u{00B7} {}", w("review_translated"))
+    } else {
+        review
+    }
+}
+
+fn review_of_the_english(l: &crate::how_to::library::Loaded) -> String {
     use crate::how_to::model::Status;
     if !l.review_current {
         return w("review_changed").to_string();

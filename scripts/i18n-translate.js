@@ -1,0 +1,587 @@
+#!/usr/bin/env node
+/**
+ * i18n-translate.js: write a translation of the app's and the website's words, and keep it current
+ * (docs/design/words-i18n.md, section 9). English is data/i18n/en.json; a translation is
+ * data/i18n/<code>.json, and beside its words it keeps `made_from`: for each key, the fingerprint of
+ * the English its words were made from (web/shared/i18n.js `fingerprint`; the desktop app's twin is
+ * humanity_core::i18n::fingerprint). When the English changes, the fingerprints differ: that line is
+ * OUTDATED, both apps show the English until it is translated again, and `status` counts it. Nothing
+ * here ever fails because English changed, so a translation never stops another lane's push.
+ *
+ *   node scripts/i18n-translate.js status [zh] [--list]     what is translated, outdated and missing
+ *   node scripts/i18n-translate.js check [zh]               fails on a broken translation (below)
+ *   node scripts/i18n-translate.js batch zh --out <dir>     write what needs translating into files
+ *        [--groups chat,settings] [--not dev,ops] [--words 4500] [--name <stem>]
+ *   node scripts/i18n-translate.js merge zh <answers.txt> [...] [--partial] [--dry]
+ *                                                           --partial: a file of corrections; --dry: check, write nothing
+ *   node scripts/i18n-translate.js pairs zh --out <dir> [--groups ..] [--careful] [--words 4500]
+ *                                                           English and translation side by side, to review
+ *   node scripts/i18n-translate.js set zh nav.home "首页"   one corrected line, by hand
+ *   node scripts/i18n-translate.js terms zh                 lines that do not use the terms list's word
+ *   node scripts/i18n-translate.js labels zh                lines that name a button by another name than the button's
+ *
+ * A BATCH is two files: <name>.en.txt, `<number>|<key>|<English>` a line (a line break in the words
+ * is written \n), for whoever translates; and <name>.json, which keeps each line's key and exact
+ * English for `merge`. The answer is <name>.zh.txt beside them: `<number>|<translation>` a line.
+ * `merge` refuses a line that breaks a rule, says why, and merges the rest. The person or agent
+ * translating reads data/i18n/translating/<code>-terms.json first: the rules and the terms.
+ *
+ * THE LONGER TEXTS (the dictionary, the help, the how-tos: words that live in a data file of their
+ * own) are listed in data/i18n/translating/texts.json. Every command takes `--texts <name>` for one of
+ * them, or `--texts all`: a line's key is then `<file>#<the way to it>`, and the translation of
+ * data/<file> is data/i18n/<code>/<file> (docs/design/words-i18n.md, section 10). A Library document goes
+ * by sections: its key is `library/water.md#Boiling`, and a batch or an answer file holds each section
+ * as Markdown under a line `<!-- 3 -->` with its number, in place of `3|...`.
+ *
+ * WHAT `check` FAILS ON (scripts/tests/i18n-translate.test.js runs it): a translation whose English
+ * is unchanged and that lost, gained or altered a {{placeholder}}, a [[term]] mark, an HTML tag or a
+ * line break; an empty one; one half of a .one / .other pair; and a key English never had. A key
+ * whose English changed or went away is outdated, never an error.
+ */
+'use strict';
+
+const fs = require('fs');
+const path = require('path');
+const { fingerprint, places, sections } = require('../web/shared/i18n.js');
+
+const ROOT = path.resolve(__dirname, '..');
+const DIR = process.env.HOS_I18N_DIR || path.join(ROOT, 'data', 'i18n');
+const NOTES = path.join(DIR, 'translating');
+const DATA = path.dirname(DIR);
+
+// ── Reading and writing the files ───────────────────────────────────────────
+
+const read = (file) => JSON.parse(fs.readFileSync(file, 'utf8'));
+const langFile = (code) => path.join(DIR, code + '.json');
+
+/** Every word of a language file by its dotted key, in the file's order (`meta` and `made_from` aside). */
+function flatten(obj, prefix = '', out = new Map()) {
+  for (const [k, v] of Object.entries(obj)) {
+    if (!prefix && (k === 'meta' || k === 'made_from')) continue;
+    const key = prefix ? prefix + '.' + k : k;
+    if (typeof v === 'string') out.set(key, v);
+    else if (v && typeof v === 'object') flatten(v, key, out);
+  }
+  return out;
+}
+
+function put(obj, key, value) {
+  const parts = key.split('.');
+  const last = parts.pop();
+  let at = obj;
+  for (const p of parts) at = at[p] && typeof at[p] === 'object' ? at[p] : (at[p] = {});
+  at[last] = value;
+}
+
+/** A translation as { meta, words: Map, made: Map }. */
+function load(code) {
+  const file = langFile(code);
+  if (!fs.existsSync(file)) return { meta: { language: code, code, direction: 'ltr' }, words: new Map(), made: new Map(), keepsMade: true };
+  const data = read(file);
+  return { meta: data.meta || {}, words: flatten(data), made: flatten(data.made_from || {}), keepsMade: !!data.made_from };
+}
+
+/** The file's text: meta, the words in English's order, then what each was made from. A key English
+ *  no longer has is left out. */
+function serialize(lang, en) {
+  const words = {};
+  const made = {};
+  for (const key of en.keys()) {
+    if (!lang.words.has(key)) continue;
+    put(words, key, lang.words.get(key));
+    if (lang.made.has(key)) put(made, key, lang.made.get(key));
+  }
+  const out = { meta: lang.meta, ...words };
+  if (Object.keys(made).length) out.made_from = made;
+  return JSON.stringify(out, null, 2) + '\n';
+}
+
+// ── The longer texts ────────────────────────────────────────────────────────
+
+/** The files under data/ that match `pattern` (* for any one name), with forward slashes, sorted. */
+function filesLike(pattern) {
+  let found = [''];
+  for (const part of pattern.split('/')) {
+    const re = new RegExp('^' + part.split('*').map(escapeRe).join('[^/]*') + '$');
+    found = found.flatMap((at) => {
+      const dir = path.join(DATA, at);
+      if (!fs.statSync(dir).isDirectory()) return [];
+      return fs.readdirSync(dir).filter((n) => re.test(n)).sort().map((n) => (at ? at + '/' : '') + n);
+    });
+  }
+  return found.filter((f) => fs.statSync(path.join(DATA, f)).isFile());
+}
+
+/** A field of texts.json as a test of a place: * is one step of the way, ** any number of them. */
+const fieldRe = (f) => new RegExp('^' + f.split('/').map((p) => (p === '**' ? '(?:.*)' : p.split('*').map(escapeRe).join('[^/]+'))).join('/') + '$');
+
+const isDoc = (file) => file.endsWith('.md');
+
+/** A document's sections by name: the heading's words, or "top" for what stands before the first. */
+function docSections(text) {
+  const out = new Map();
+  for (const s of sections(text)) {
+    const name = s.startsWith('## ') ? s.slice(3).split('\n')[0].trim() : 'top';
+    let key = name;
+    for (let n = 2; out.has(key); n++) key = name + ' (' + n + ')';
+    out.set(key, s);
+  }
+  return out;
+}
+
+/** The longer texts called `name` ("all" for every one) in the shape of the words' file:
+ *  { en: Map(file#place -> English), files }. */
+function textsEnglish(name) {
+  const list = read(path.join(NOTES, 'texts.json')).texts;
+  if (name !== 'all' && !list[name]) throw new Error('texts.json lists ' + Object.keys(list).join(', ') + ', not ' + name);
+  const en = new Map();
+  const files = [];
+  for (const [n, t] of Object.entries(list)) {
+    if (name !== 'all' && n !== name) continue;
+    for (const file of t.documents || []) {
+      files.push(file);
+      for (const [at, s] of docSections(fs.readFileSync(path.join(DATA, file), 'utf8'))) en.set(file + '#' + at, s);
+    }
+    if (!t.files) continue;
+    const fields = t.fields.map(fieldRe);
+    const not = t.not ? new RegExp(t.not) : null;
+    for (const file of filesLike(t.files)) {
+      if ((t.skip || []).includes(file)) continue;
+      files.push(file);
+      places(read(path.join(DATA, file)), (at, text) => {
+        if (text.trim() && fields.some((re) => re.test(at)) && !(not && not.test(text))) en.set(file + '#' + at, text);
+      });
+    }
+  }
+  return { en, files };
+}
+
+/** Their translation (under `dir`), every file's together, as `load` gives the words' file. */
+function textsLoad(code, files, dir = DIR) {
+  const lang = { meta: load(code).meta, words: new Map(), made: new Map(), keepsMade: true };
+  for (const file of files) {
+    const f = path.join(dir, code, file);
+    if (!fs.existsSync(f)) continue;
+    if (isDoc(file)) {
+      for (const part of fs.readFileSync(f, 'utf8').replace(/\r\n/g, '\n').split('<!-- made_from ').slice(1)) {
+        const end = part.indexOf('-->');
+        const [, made, at] = /^(\S+) ?(.*)$/.exec(part.slice(0, end).trim());
+        lang.words.set(file + '#' + at, part.slice(end + 3).trim());
+        lang.made.set(file + '#' + at, made);
+      }
+      continue;
+    }
+    const data = read(f);
+    for (const [at, s] of Object.entries(data.words || {})) lang.words.set(file + '#' + at, s);
+    for (const [at, s] of Object.entries(data.made_from || {})) lang.made.set(file + '#' + at, s);
+  }
+  return lang;
+}
+
+/** Write each file that has a translated line. */
+function textsSave(code, lang, en, files, dir = DIR) {
+  for (const file of files) {
+    const out = { words: {}, made_from: {} };
+    for (const key of en.keys()) {
+      if (!key.startsWith(file + '#') || !lang.words.has(key)) continue;
+      const at = key.slice(file.length + 1);
+      out.words[at] = lang.words.get(key);
+      if (lang.made.has(key)) out.made_from[at] = lang.made.get(key);
+    }
+    if (!Object.keys(out.words).length) continue;
+    const f = path.join(dir, code, file);
+    fs.mkdirSync(path.dirname(f), { recursive: true });
+    fs.writeFileSync(f, isDoc(file)
+      ? Object.entries(out.words).map(([at, s]) => '<!-- made_from ' + out.made_from[at] + ' ' + at + ' -->\n' + s + '\n').join('\n')
+      : JSON.stringify(out, null, 2) + '\n');
+  }
+}
+
+/** The page a word is on: a key's first part, or a longer text's file. */
+const groupOf = (key) => (key.includes('#') ? key.split('#')[0] : key.split('.')[0]);
+
+// ── What a translation must keep ────────────────────────────────────────────
+
+const all = (s, re) => (s.match(re) || []).sort();
+const same = (a, b) => a.length === b.length && a.every((x, i) => x === b[i]);
+
+/** The glossary terms a string marks, sorted; null when a mark is half written. */
+function terms(s) {
+  if (all(s, /\[\[/g).length !== all(s, /\]\]/g).length) return null;
+  return (s.match(/\[\[[^[\]]*\]\]/g) || []).map((m) => m.slice(2, -2).split('|').pop()).sort();
+}
+
+const list = (a) => (a.length ? a.join(' ') : 'none');
+
+/** What is wrong with a translated section of a document: it keeps the shape the page draws, and
+ *  every link, picture and code sample. */
+function sectionProblems(en, text) {
+  if (!text.trim()) return ['it is empty'];
+  const out = [];
+  const keep = (what, re) => {
+    const a = [...en.matchAll(re)].map((m) => m[1]).sort();
+    const b = [...text.matchAll(re)].map((m) => m[1]).sort();
+    if (!same(a, b)) out.push(what + ': the English has ' + list(a.filter((x) => !b.includes(x))) + ', this has ' + list(b.filter((x) => !a.includes(x))) + ' (' + a.length + ' and ' + b.length + ')');
+  };
+  keep('headings', /^(#{1,6}) /gm);
+  keep('links', /\]\(([^)\s]+)/g);
+  keep('code samples', /```([\s\S]*?)```/g);
+  keep('list items', /^( *(?:[-*]|\d+\.)) /gm);
+  keep('table rows', /^(\|)/gm);
+  keep('quotes', /(?:^(>) .*(?:\n|$))+/gm); // a quote, however many lines it is broken over
+  if (/<!--/.test(text)) out.push('a comment mark <!--');
+  return out;
+}
+
+/** What is wrong with `text` as a translation of `en`: a list of plain sentences, empty when fine. */
+function problems(en, text, key = '') {
+  if (isDoc(key.split('#')[0])) return sectionProblems(en, text);
+  const out = [];
+  if (!text.trim() && en.trim()) return ['it is empty'];
+  const ph = /\{\{[^{}]*\}\}|\{[a-z_]+\}/g;
+  const a = all(en, ph);
+  const b = all(text, ph);
+  if (!same(a, b)) out.push('placeholders: the English has ' + list(a) + ', this has ' + list(b));
+  const doubles = b.filter((x) => x.startsWith('{{')).length;
+  if (all(text, /\{\{/g).length !== doubles || all(text, /\}\}/g).length !== doubles) out.push('a half-written {{placeholder}}');
+  const ta = terms(en);
+  const tb = terms(text);
+  if (tb === null) out.push('a half-written [[mark]]');
+  else if (ta && !same(ta, tb)) out.push('glossary marks: the English marks ' + list(ta) + ', this marks ' + list(tb));
+  const tag = /<\/?[a-z][^<>]*>/gi;
+  if (!same(all(en, tag), all(text, tag))) out.push('tags: the English has ' + list(all(en, tag)) + ', this has ' + list(all(text, tag)));
+  const nl = /\n/g;
+  if (all(en, nl).length !== all(text, nl).length) out.push('line breaks: the English has ' + all(en, nl).length + ', this has ' + all(text, nl).length);
+  return out;
+}
+
+/** 'current', 'outdated' (its English changed or went away), or 'unknown' (no fingerprint kept). */
+function state(key, en, lang) {
+  const made = lang.made.get(key);
+  if (made === undefined) return 'unknown';
+  return en.has(key) && fingerprint(en.get(key)) === made ? 'current' : 'outdated';
+}
+
+/** Every broken line of a translation: [{ key, why }]. */
+function checkLanguage(en, lang) {
+  const bad = [];
+  for (const [key, text] of lang.words) {
+    const st = state(key, en, lang);
+    if (st === 'outdated') continue; // shown in English; never an error
+    if (!en.has(key)) { bad.push({ key, why: 'English has no such key' }); continue; }
+    if (st === 'unknown' && lang.keepsMade) {
+      bad.push({ key, why: 'it does not say which English it was made from: write it with `node scripts/i18n-translate.js set ' + lang.meta.code + ' ' + key + ' "..."`' });
+    }
+    for (const why of problems(en.get(key), text, key)) bad.push({ key, why });
+    const pair = /\.(one|other)$/.exec(key);
+    if (pair) {
+      const twin = key.slice(0, -pair[1].length) + (pair[1] === 'one' ? 'other' : 'one');
+      if (en.has(twin) && !lang.words.has(twin)) bad.push({ key, why: 'its pair ' + twin + ' is not translated' });
+    }
+  }
+  return bad;
+}
+
+/**
+ * A line of a longer text is known by its place ("topics/identity/body/2"), so one new paragraph
+ * moves every line after it. Give each line that only moved the translation its English had before,
+ * found by the English's fingerprint in the same file; returns the keys it filled.
+ */
+function followMoves(en, lang) {
+  const were = new Map();
+  for (const [key, made] of lang.made) {
+    const at = groupOf(key) + '#' + made;
+    if (lang.words.has(key) && !were.has(at)) were.set(at, lang.words.get(key));
+  }
+  const moved = [];
+  for (const [key, english] of en) {
+    if (lang.words.has(key) && state(key, en, lang) !== 'outdated') continue;
+    const made = fingerprint(english);
+    const text = were.get(groupOf(key) + '#' + made);
+    if (text === undefined) continue;
+    lang.words.set(key, text);
+    lang.made.set(key, made);
+    moved.push(key);
+  }
+  return moved;
+}
+
+/** Counts per group: { total, current, outdated, missing } and the keys of the last two. */
+function statusOf(en, lang) {
+  const groups = new Map();
+  const sum = { total: 0, done: 0, outdated: [], missing: [], gone: [] };
+  for (const key of en.keys()) {
+    const g = groupOf(key);
+    if (!groups.has(g)) groups.set(g, { total: 0, done: 0, outdated: 0, missing: 0 });
+    const row = groups.get(g);
+    row.total++; sum.total++;
+    if (!lang.words.has(key)) { row.missing++; sum.missing.push(key); }
+    else if (state(key, en, lang) === 'outdated') { row.outdated++; sum.outdated.push(key); }
+    else { row.done++; sum.done++; }
+  }
+  for (const key of lang.words.keys()) if (!en.has(key)) sum.gone.push(key);
+  return { groups, sum };
+}
+
+// ── Batches and answers ─────────────────────────────────────────────────────
+
+const oneLine = (s) => s.replace(/\n/g, '\\n');
+const wordsIn = (s) => s.split(/\s+/).filter(Boolean).length;
+
+/** Is `key` in one of `picks` (a group such as "chat", or the start of a key such as "settings.account")? */
+const inside = (key, picks) => picks.some((p) => key === p || key.startsWith(p + '.') || key.startsWith(p + '#') || key.startsWith(p + '/'));
+
+/** Split keys into runs of about `limit` words, never inside a group unless the group is bigger. */
+function split(keys, en, limit) {
+  const byGroup = new Map();
+  for (const k of keys) {
+    const g = groupOf(k);
+    if (!byGroup.has(g)) byGroup.set(g, []);
+    byGroup.get(g).push(k);
+  }
+  const out = [];
+  let cur = [];
+  let n = 0;
+  const flush = () => { if (cur.length) out.push(cur); cur = []; n = 0; };
+  for (const list of byGroup.values()) {
+    const size = list.reduce((a, k) => a + wordsIn(en.get(k)) + 1, 0);
+    if (n && n + size > limit) flush();
+    for (const k of list) {
+      cur.push(k);
+      n += wordsIn(en.get(k)) + 1;
+      if (n >= limit) flush();
+    }
+  }
+  flush();
+  return out;
+}
+
+/** An answer file's lines as Map(number -> text). */
+function readAnswers(text) {
+  const out = new Map();
+  if (/^<!-- \d+ -->\s*$/m.test(text)) {
+    const parts = text.replace(/^\uFEFF/, '').replace(/\r\n/g, '\n').split(/^<!-- (\d+) -->[ \t]*$/m);
+    for (let i = 1; i < parts.length; i += 2) out.set(Number(parts[i]), parts[i + 1].trim());
+    return out;
+  }
+  for (const line of text.replace(/^﻿/, '').split(/\r?\n/)) {
+    const m = /^\s*(\d+)\|(.*)$/.exec(line);
+    if (m) out.set(Number(m[1]), m[2].replace(/\\n/g, '\n'));
+  }
+  return out;
+}
+
+/** Merge one batch's answers into `lang` in place: { merged, refused: [{ key, why }], absent: [key] }. */
+function mergeAnswers(lang, batch, answers) {
+  const res = { merged: 0, refused: [], absent: [] };
+  batch.forEach((row, i) => {
+    const text = answers.get(i + 1);
+    if (text === undefined) { res.absent.push(row.key); return; }
+    const why = problems(row.en, text, row.key);
+    if (why.length) { res.refused.push({ key: row.key, line: i + 1, why: why.join('; ') }); return; }
+    lang.words.set(row.key, text);
+    lang.made.set(row.key, fingerprint(row.en));
+    res.merged++;
+  });
+  return res;
+}
+
+// ── Reports for a reviewer (they never fail) ────────────────────────────────
+
+const plain = (s) => s.replace(/\[\[([^\]|]*)(\|[^\]]*)?\]\]/g, '$1');
+const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+/** Lines whose English uses a term and whose translation uses none of the term's words. */
+function termReport(en, lang, list) {
+  const out = [];
+  for (const [name, entry] of Object.entries(list.terms)) {
+    const forms = name.replace(/\(.*?\)/g, '').split(',').map((s) => s.trim()).filter(Boolean);
+    const re = new RegExp('\\b(' + forms.map(escapeRe).join('|') + ')s?\\b', /[A-Z]{2}|^[A-Z]/.test(forms[0]) ? '' : 'i');
+    const zh = [].concat(entry.zh);
+    const lines = [];
+    let uses = 0;
+    for (const [key, text] of lang.words) {
+      if (!en.has(key) || !re.test(plain(en.get(key)))) continue;
+      uses++;
+      if (!zh.some((w) => text.includes(w))) lines.push(key);
+    }
+    if (lines.length) out.push({ name, zh, uses, lines });
+  }
+  return out;
+}
+
+/** Lines that name another control by its English label and not by that label's translation. */
+function labelReport(en, lang) {
+  const labels = new Map();
+  for (const [key, e] of en) {
+    const s = plain(e);
+    if (!lang.words.has(key) || !/^[A-Z]/.test(s) || s.length < 5 || /[.:!?{]/.test(s)) continue;
+    const n = wordsIn(s);
+    if (n < 2 || n > 5) continue;
+    if (!labels.has(s)) labels.set(s, new Set());
+    labels.get(s).add(plain(lang.words.get(key)));
+  }
+  const out = [];
+  for (const [key, text] of lang.words) {
+    if (!en.has(key)) continue;
+    const s = plain(en.get(key));
+    for (const [label, zh] of labels) {
+      const at = s.indexOf(label);
+      if (at < 0 || s === label || /\w/.test(s[at + label.length] || '')) continue;
+      // Named inside a sentence ("press Try again"), not merely how a sentence begins ("Try again later").
+      if (/(^|[.:!?\n(])\s*$/.test(s.slice(0, at))) continue;
+      if (![...zh].some((w) => plain(text).includes(w))) out.push({ key, label, zh: [...zh] });
+    }
+  }
+  return out;
+}
+
+// ── The command line ────────────────────────────────────────────────────────
+
+function options(args) {
+  const o = { _: [] };
+  for (let i = 0; i < args.length; i++) {
+    const m = /^--(out|groups|not|words|name|texts)$/.exec(args[i]);
+    if (m) o[m[1]] = args[++i];
+    else if (args[i].startsWith('--')) o[args[i].slice(2)] = true;
+    else o._.push(args[i]);
+  }
+  o.pick = o.groups ? o.groups.split(',') : null;
+  o.skip = o.not ? o.not.split(',') : [];
+  return o;
+}
+
+const codes = () => fs.readdirSync(DIR).filter((f) => f.endsWith('.json') && f !== 'en.json').map((f) => f.slice(0, -5)).sort();
+
+/** The keys a mistake in costs someone something (data/i18n/translating/careful.json). */
+function carefulKeys(en) {
+  const c = read(path.join(NOTES, 'careful.json'));
+  const said = new RegExp(c.words.map(escapeRe).join('|'), 'i');
+  return [...en.keys()].filter((k) => inside(k, c.keys) || said.test(en.get(k)));
+}
+
+function writeBatch(dir, stem, keys, en, line) {
+  fs.writeFileSync(path.join(dir, stem + '.json'), JSON.stringify(keys.map((k) => ({ key: k, en: en.get(k) })), null, 1));
+  fs.writeFileSync(path.join(dir, stem + '.en.txt'), keys.map((k, i) => line(k, i + 1)).join('\n') + '\n');
+  console.log(stem + '.en.txt: ' + keys.length + ' lines, ' + keys.reduce((a, k) => a + wordsIn(en.get(k)), 0) + ' words, ' + [...new Set(keys.map(groupOf))].join(' '));
+}
+
+function main() {
+  const [cmd, ...rest] = process.argv.slice(2);
+  const o = options(rest);
+  const code = o._[0];
+  const texts = o.texts ? textsEnglish(o.texts) : null;
+  const en = texts ? texts.en : flatten(read(langFile('en')));
+  const loadOne = (c) => (texts ? textsLoad(c, texts.files) : load(c));
+
+  if (cmd === 'status') {
+    for (const c of code ? [code] : codes()) {
+      const lang = loadOne(c);
+      const { groups, sum } = statusOf(en, lang);
+      console.log((lang.meta.language || c) + ' (' + c + '): ' + sum.done + ' of ' + sum.total + ' lines translated, ' +
+        sum.outdated.length + ' outdated (their English changed; shown in English), ' + sum.missing.length + ' missing' +
+        (sum.gone.length ? ', ' + sum.gone.length + ' for words English no longer has' : ''));
+      if (code) {
+        for (const [g, r] of groups) if (r.outdated || r.missing) console.log('  ' + g + ': ' + r.done + ' of ' + r.total + (r.outdated ? ', ' + r.outdated + ' outdated' : ''));
+      }
+      if (o.list) for (const k of sum.outdated) console.log('  OUTDATED ' + k + '\n    English now: ' + oneLine(en.get(k)) + '\n    was: ' + oneLine(lang.words.get(k)));
+    }
+    return 0;
+  }
+
+  if (cmd === 'check') {
+    let n = 0;
+    for (const c of code ? [code] : codes()) {
+      const bad = checkLanguage(en, loadOne(c));
+      n += bad.length;
+      for (const b of bad) console.log('data/i18n/' + c + (texts ? '/' : '.json ') + b.key + ': ' + b.why);
+    }
+    console.log(n ? 'FAILED: ' + n + ' broken line(s)' : 'every translation keeps its placeholders, marks, tags, line breaks and pairs');
+    return n ? 1 : 0;
+  }
+
+  if (!cmd || !code) {
+    console.log(fs.readFileSync(__filename, 'utf8').split('*/')[0].replace(/^.*\n\/\*\*\n/, '').replace(/^ \* ?/gm, ''));
+    return 2;
+  }
+
+  const lang = loadOne(code);
+  const save = () => (texts ? textsSave(code, lang, en, texts.files) : fs.writeFileSync(langFile(code), serialize(lang, en)));
+
+  if (cmd === 'batch' || cmd === 'pairs') {
+    if (!o.out) throw new Error('--out <dir> says where the files go');
+    fs.mkdirSync(o.out, { recursive: true });
+    const moved = texts && cmd === 'batch' ? followMoves(en, lang) : [];
+    if (moved.length) {
+      save();
+      console.log(moved.length + ' line(s) had only moved within their file: their translation moved with them');
+    }
+    const wanted = cmd === 'batch'
+      ? [...en.keys()].filter((k) => !lang.words.has(k) || state(k, en, lang) === 'outdated')
+      : (o.careful ? carefulKeys(en) : [...en.keys()]).filter((k) => lang.words.has(k) && state(k, en, lang) !== 'outdated');
+    const keys = wanted.filter((k) => (!o.pick || inside(k, o.pick)) && !inside(k, o.skip));
+    split(keys, en, Number(o.words) || 4500).forEach((run, i) => {
+      const stem = (o.name || (cmd === 'batch' ? 'batch' : 'pairs')) + '-' + String(i + 1).padStart(2, '0');
+      writeBatch(o.out, stem, run, en, (k, n) => {
+        if (isDoc(groupOf(k))) {
+          const was = lang.words.get(k);
+          const theirs = cmd === 'pairs' ? '\n<!-- ' + n + ' = -->\n' + was + '\n' : was ? '\n<!-- ' + n + ' was translated, before the English changed -->\n' + was + '\n' : '';
+          return '<!-- ' + n + ' | ' + k + ' -->\n' + en.get(k) + '\n' + theirs;
+        }
+        const line = n + '|' + k + '|' + oneLine(en.get(k));
+        if (cmd === 'pairs') return line + '\n   = ' + oneLine(lang.words.get(k));
+        return lang.words.has(k) ? line + '\n   (was translated, before the English changed: ' + oneLine(lang.words.get(k)) + ')' : line;
+      });
+    });
+    return 0;
+  }
+
+  if (cmd === 'merge') {
+    let bad = 0;
+    for (const file of o._.slice(1)) {
+      const stem = file.replace(/\.[a-zA-Z-]+\.txt$/, '');
+      const res = mergeAnswers(lang, read(stem + '.json'), readAnswers(fs.readFileSync(file, 'utf8')));
+      const absent = o.partial ? [] : res.absent;
+      console.log(path.basename(file) + ': ' + res.merged + ' merged, ' + res.refused.length + ' refused, ' + absent.length + ' unanswered');
+      for (const r of res.refused) console.log('  line ' + r.line + ' ' + r.key + ': ' + r.why);
+      if (absent.length) console.log('  unanswered: ' + absent.slice(0, 20).join(', ') + (absent.length > 20 ? ' ...' : ''));
+      bad += res.refused.length + absent.length;
+    }
+    if (!o.dry) save();
+    return bad ? 1 : 0;
+  }
+
+  if (cmd === 'set') {
+    const [, key, text] = o._;
+    if (!en.has(key)) throw new Error('English has no key ' + key);
+    const value = String(text).replace(/\\n/g, '\n');
+    const why = problems(en.get(key), value, key);
+    if (why.length) { console.error('NOT WRITTEN: ' + why.join('; ')); return 1; }
+    lang.words.set(key, value);
+    lang.made.set(key, fingerprint(en.get(key)));
+    save();
+    console.log(key + ' is now ' + JSON.stringify(value));
+    return 0;
+  }
+
+  if (cmd === 'terms') {
+    for (const r of termReport(en, lang, read(path.join(NOTES, code + '-terms.json')))) {
+      console.log(r.name + ' (' + r.zh.join(', ') + '): ' + r.lines.length + ' of ' + r.uses + ' lines use another word');
+      if (o.list) for (const k of r.lines) console.log('    ' + k + ' | ' + oneLine(en.get(k)) + '\n      = ' + oneLine(lang.words.get(k)));
+    }
+    return 0;
+  }
+
+  if (cmd === 'labels') {
+    const rows = labelReport(en, lang);
+    for (const r of rows) console.log(r.key + ': "' + r.label + '" is ' + r.zh.join(' or ') + '\n    ' + oneLine(en.get(r.key)) + '\n  = ' + oneLine(lang.words.get(r.key)));
+    console.log(rows.length + ' line(s) name a control by another name than its own');
+    return 0;
+  }
+  throw new Error('unknown command ' + cmd);
+}
+
+if (require.main === module) {
+  try { process.exitCode = main(); } catch (e) { console.error(e.message); process.exitCode = 2; }
+}
+module.exports = { followMoves, textsEnglish, textsLoad, textsSave, docSections, flatten, load, serialize, problems, state, checkLanguage, statusOf, split, readAnswers, mergeAnswers, termReport, labelReport, inside, codes, DIR };

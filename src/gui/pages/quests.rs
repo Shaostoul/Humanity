@@ -312,7 +312,7 @@ fn now_block(ui: &mut egui::Ui, theme: &Theme, step: &str, keep: Option<&str>) {
 pub(super) fn reward_list(items: &[(String, String)], xp: &[(String, u32)]) -> String {
     let mut parts: Vec<String> = items.iter().map(|(name, n)| tf("quests.reward_item", &[("n", n), ("item", name)])).collect();
     parts.extend(xp.iter().map(|(skill, n)| tf("quests.reward_xp", &[("n", n), ("skill", skill)])));
-    parts.join(", ")
+    parts.join(t("common.list_separator"))
 }
 
 /// Available quests (v0.748, ladder rung 4): accept-able content the

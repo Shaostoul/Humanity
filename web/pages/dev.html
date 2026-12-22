@@ -402,30 +402,30 @@
   <script src="/shared/shell.js" data-active="dev"></script>
   <script src="/shared/defaults.js"></script>
   <script src="/shared/settings.js"></script>
-  <script src="/shared/hold-confirm.js?v=1"></script>
-  <p class="page-hint" style="text-align:center; margin-bottom: 16px;">Asset browser, icon testing, component showcase, and design tokens. For development use.</p>
+  <script src="/shared/hold-confirm.js?v=2"></script>
+  <p class="page-hint" style="text-align:center; margin-bottom: 16px;" data-i18n="dev.workbench.intro">Asset browser, icon testing, component showcase, and design tokens. For development use.</p>
 
   <div class="container">
-    <h1>Dev Workbench</h1>
-    <p class="page-sub">Browse assets, test icons, preview components, and inspect theme tokens.</p>
-    <nav class="devtools" aria-label="Dev tools">
-      <a href="/bugs">Bugs</a>
-      <span class="desktop-only" title="In the desktop app's Dev tab">Testing (desktop app)</span>
-      <span class="desktop-only" title="In the desktop app's Dev tab">Performance (desktop app)</span>
-      <span class="here" aria-current="page">Dev</span>
-      <span class="desktop-only" title="In the desktop app's Dev tab">Planet Tuner (desktop app)</span>
-      <a href="/dev#claude" title="What Claude is doing: the part a website can reach; the rest is in the desktop app's Dev tab">Claude</a>
+    <h1 data-i18n="dev.workbench.title">Dev Workbench</h1>
+    <p class="page-sub" data-i18n="dev.workbench.about">Browse assets, test icons, preview components, and inspect theme tokens.</p>
+    <nav class="devtools" data-i18n-aria-label="chat.right_panel.dev_tools" aria-label="Dev tools">
+      <a href="/bugs" data-i18n="nav.bugs">Bugs</a>
+      <span class="desktop-only" data-i18n="dev.workbench.testing_app" data-i18n-title="dev.workbench.in_desktop_app" title="In the desktop app's Dev tab">Testing (desktop app)</span>
+      <span class="desktop-only" data-i18n="dev.workbench.performance_app" data-i18n-title="dev.workbench.in_desktop_app" title="In the desktop app's Dev tab">Performance (desktop app)</span>
+      <span class="here" aria-current="page" data-i18n="nav.dev">Dev</span>
+      <span class="desktop-only" data-i18n="dev.workbench.planet_tuner_app" data-i18n-title="dev.workbench.in_desktop_app" title="In the desktop app's Dev tab">Planet Tuner (desktop app)</span>
+      <a href="/dev#claude" data-i18n="nav.claude" data-i18n-title="dev.workbench.claude_title" title="What Claude is doing: the part a website can reach; the rest is in the desktop app's Dev tab">Claude</a>
       <span class="desktop-only" data-i18n="dev_journal.web_nav" data-i18n-title="dev_journal.web_nav_title" title="In the desktop app's Dev tab: what the game recorded while it ran, and the F8 marks">Journal (desktop app)</span>
-      <a href="/widgets">Widget Playground</a>
+      <a href="/widgets" data-i18n="nav.widgets">Widget Playground</a>
     </nav>
 
     <!-- ── Tab Bar ── -->
     <div class="tab-bar" id="tab-bar">
-      <button class="tab-btn active" data-tab="icons">Icons <span class="count" id="icon-count"></span></button>
-      <button class="tab-btn" data-tab="assets">Assets <span class="count" id="asset-count"></span></button>
-      <button class="tab-btn" data-tab="components">Components</button>
-      <button class="tab-btn" data-tab="theme">Theme</button>
-      <button class="tab-btn" data-tab="claude">Claude</button>
+      <button class="tab-btn active" data-tab="icons"><span data-i18n="dev.workbench.icons">Icons</span> <span class="count" id="icon-count"></span></button>
+      <button class="tab-btn" data-tab="assets"><span data-i18n="dev.workbench.assets">Assets</span> <span class="count" id="asset-count"></span></button>
+      <button class="tab-btn" data-tab="components" data-i18n="dev.workbench.components">Components</button>
+      <button class="tab-btn" data-tab="theme" data-i18n="settings.theme">Theme</button>
+      <button class="tab-btn" data-tab="claude" data-i18n="nav.claude">Claude</button>
     </div>
 
     <!-- ════════════════════════════════════════════════════════════════════ -->
@@ -433,20 +433,20 @@
     <!-- ════════════════════════════════════════════════════════════════════ -->
     <div class="tab-panel active" id="tab-icons">
 
-      <div class="section-label">hosIcon System</div>
-      <h2>All Registered Icons</h2>
-      <p class="section-desc">Click any icon to copy <code>hosIcon('name')</code> to clipboard. These are the SVG icons available via <code>shared/icons.js</code>.</p>
+      <div class="section-label" data-i18n="dev.workbench.icon_system">hosIcon System</div>
+      <h2 data-i18n="dev.workbench.all_icons">All Registered Icons</h2>
+      <p class="section-desc"><span data-i18n="dev.workbench.all_icons_copy">Click any icon to copy</span> <code>hosIcon('name')</code> <span data-i18n="dev.workbench.all_icons_source">to clipboard. These are the SVG icons available via</span> <code>shared/icons.js</code>.</p>
       <div class="all-icons-grid" id="all-icons-grid"></div>
 
-      <div class="section-label">Stroke Weight Comparison</div>
-      <h2>Thickness Testing</h2>
-      <p class="section-desc">All icons use the same SVG paths. Stroke-width is changed in real-time via CSS.</p>
+      <div class="section-label" data-i18n="dev.workbench.stroke">Stroke Weight Comparison</div>
+      <h2 data-i18n="dev.workbench.thickness">Thickness Testing</h2>
+      <p class="section-desc" data-i18n="dev.workbench.thickness_about">All icons use the same SVG paths. Stroke-width is changed in real-time via CSS.</p>
 
       <div class="icon-controls">
-        <label>Live Weight:</label>
+        <label data-i18n="dev.workbench.live_weight">Live Weight:</label>
         <input type="range" id="weight-slider" min="0.5" max="6" step="0.25" value="2">
         <span class="val" id="weight-val">2</span>
-        <label>Size:</label>
+        <label data-i18n="dev.workbench.size_label">Size:</label>
         <select id="size-select">
           <option value="24">24px</option>
           <option value="32">32px</option>
@@ -457,14 +457,14 @@
       </div>
 
       <div class="icon-row" id="live-row">
-        <span class="row-label">Live (<span id="live-weight-label">2</span>)</span>
+        <span class="row-label"><span data-i18n="dev.workbench.live">Live</span> (<span id="live-weight-label">2</span>)</span>
       </div>
-      <div class="icon-row" data-weight="1"><span class="row-label">Weight 1</span></div>
-      <div class="icon-row" data-weight="1.5"><span class="row-label">Weight 1.5</span></div>
-      <div class="icon-row" data-weight="2"><span class="row-label">Weight 2</span></div>
-      <div class="icon-row" data-weight="2.5"><span class="row-label">Weight 2.5</span></div>
-      <div class="icon-row" data-weight="3"><span class="row-label">Weight 3</span></div>
-      <div class="icon-row" data-weight="4"><span class="row-label">Weight 4</span></div>
+      <div class="icon-row" data-weight="1"><span class="row-label"><span data-i18n="dev.workbench.weight">Weight</span> 1</span></div>
+      <div class="icon-row" data-weight="1.5"><span class="row-label"><span data-i18n="dev.workbench.weight">Weight</span> 1.5</span></div>
+      <div class="icon-row" data-weight="2"><span class="row-label"><span data-i18n="dev.workbench.weight">Weight</span> 2</span></div>
+      <div class="icon-row" data-weight="2.5"><span class="row-label"><span data-i18n="dev.workbench.weight">Weight</span> 2.5</span></div>
+      <div class="icon-row" data-weight="3"><span class="row-label"><span data-i18n="dev.workbench.weight">Weight</span> 3</span></div>
+      <div class="icon-row" data-weight="4"><span class="row-label"><span data-i18n="dev.workbench.weight">Weight</span> 4</span></div>
     </div>
 
     <!-- ════════════════════════════════════════════════════════════════════ -->
@@ -472,28 +472,28 @@
     <!-- ════════════════════════════════════════════════════════════════════ -->
     <div class="tab-panel" id="tab-assets">
 
-      <div class="section-label">Asset Management</div>
-      <h2>Project Assets</h2>
-      <p class="section-desc">Browse all project assets. Data loaded dynamically from the server.</p>
+      <div class="section-label" data-i18n="dev.workbench.asset_management">Asset Management</div>
+      <h2 data-i18n="dev.workbench.project_assets">Project Assets</h2>
+      <p class="section-desc" data-i18n="dev.workbench.project_assets_about">Browse all project assets. Data loaded dynamically from the server.</p>
 
       <!-- Action Toolbar -->
       <div class="asset-toolbar" id="asset-toolbar">
-        <input type="text" id="asset-search" placeholder="Search files..." autocomplete="off">
+        <input type="text" id="asset-search" data-i18n-placeholder="dev.workbench.search_files" placeholder="Search files..." autocomplete="off">
         <div class="tb-sep"></div>
-        <button class="asset-view-btn active" id="view-grid" title="Grid view">
+        <button class="asset-view-btn active" id="view-grid" data-i18n-title="dev.workbench.grid_view" title="Grid view">
           <svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor"><rect x="1" y="1" width="6" height="6" rx="1"/><rect x="9" y="1" width="6" height="6" rx="1"/><rect x="1" y="9" width="6" height="6" rx="1"/><rect x="9" y="9" width="6" height="6" rx="1"/></svg>
         </button>
-        <button class="asset-view-btn" id="view-list" title="List view">
+        <button class="asset-view-btn" id="view-list" data-i18n-title="dev.workbench.list_view" title="List view">
           <svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor"><rect x="1" y="2" width="14" height="3" rx="1"/><rect x="1" y="7" width="14" height="3" rx="1"/><rect x="1" y="12" width="14" height="3" rx="1"/></svg>
         </button>
         <div class="tb-sep"></div>
-        <label>Size</label>
+        <label data-i18n="construction.page.size_label">Size</label>
         <input type="range" id="asset-size-slider" min="48" max="256" step="16" value="120">
         <span class="val" id="asset-size-val">120</span>
         <div class="tb-sep"></div>
-        <button class="asset-upload-btn" id="asset-upload-btn" title="Upload new asset">
+        <button class="asset-upload-btn" id="asset-upload-btn" data-i18n-title="dev.workbench.upload_title" title="Upload new asset">
           <svg viewBox="0 0 16 16" width="14" height="14" fill="currentColor"><path d="M8 1L4 5h3v6h2V5h3L8 1zM2 12v2h12v-2H2z"/></svg>
-          Upload
+          <span data-i18n="files.shared_files.upload_verb">Upload</span>
         </button>
         <span class="asset-stats" id="asset-stats"></span>
       </div>
@@ -501,8 +501,8 @@
       <!-- Upload Drop Zone (hidden by default) -->
       <div class="upload-zone" id="upload-zone">
         <div class="upload-icon"><svg viewBox="0 0 48 48" width="48" height="48" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M24 32V8M16 16l8-8 8 8M8 36h32M8 40h32"/></svg></div>
-        <p>Drop files here or click to browse</p>
-        <p style="font-size:0.72rem">Supported: PNG, SVG, JPG, WebP, GLB, OGG, FLAC, WAV, WGSL, TTF, WOFF2</p>
+        <p data-i18n="dev.workbench.drop_files">Drop files here or click to browse</p>
+        <p style="font-size:0.72rem" data-i18n="dev.workbench.supported">Supported: PNG, SVG, JPG, WebP, GLB, OGG, FLAC, WAV, WGSL, TTF, WOFF2</p>
         <input type="file" id="upload-file-input" multiple accept="image/*,.svg,.ico,.glb,.gltf,.ogg,.flac,.wav,.mp3,.wgsl,.ttf,.woff2,.woff,.otf" style="display:none">
       </div>
 
@@ -520,8 +520,8 @@
         <div class="asset-detail-panel" id="asset-detail-panel"></div>
       </div>
 
-      <div class="section-label" style="margin-top:32px">File Tree</div>
-      <h2>Asset Directory Structure</h2>
+      <div class="section-label" style="margin-top:32px" data-i18n="dev.workbench.file_tree">File Tree</div>
+      <h2 data-i18n="dev.workbench.directory_structure">Asset Directory Structure</h2>
       <div class="file-tree" id="file-tree"></div>
     </div>
 
@@ -533,39 +533,39 @@
     <!-- ════════════════════════════════════════════════════════════════════ -->
     <div class="tab-panel" id="tab-components">
 
-      <div class="section-label">Buttons</div>
-      <h2>Button Styles</h2>
-      <p class="section-desc">Standard button styles used across the app.</p>
+      <div class="section-label" data-i18n="settings.widgets.bench_buttons">Buttons</div>
+      <h2 data-i18n="dev.workbench.button_styles">Button Styles</h2>
+      <p class="section-desc" data-i18n="dev.workbench.button_styles_about">Standard button styles used across the app.</p>
       <div class="btn-row">
-        <button class="demo-btn">Default</button>
-        <button class="demo-btn primary">Primary</button>
-        <button class="demo-btn success">Success</button>
-        <button class="demo-btn danger">Danger</button>
-        <button class="demo-btn disabled">Disabled</button>
-        <button class="demo-btn rgb">RGB Channeling</button>
+        <button class="demo-btn" data-i18n="dev.workbench.button_default">Default</button>
+        <button class="demo-btn primary" data-i18n="settings.widgets.bench_primary">Primary</button>
+        <button class="demo-btn success" data-i18n="settings.appearance.colors.success">Success</button>
+        <button class="demo-btn danger" data-i18n="settings.widgets.bench_danger">Danger</button>
+        <button class="demo-btn disabled" data-i18n="ops.state_disabled">Disabled</button>
+        <button class="demo-btn rgb" data-i18n="dev.workbench.button_rgb">RGB Channeling</button>
       </div>
 
-      <div class="section-label">Badges</div>
-      <h2>Badge Styles</h2>
+      <div class="section-label" data-i18n="widgets_page.badges">Badges</div>
+      <h2 data-i18n="dev.workbench.badge_styles">Badge Styles</h2>
       <div class="badge-row">
-        <span class="badge core">Core</span>
-        <span class="badge game">Game</span>
-        <span class="badge integration">Integration</span>
-        <span class="badge installed">✓ Installed</span>
-        <span class="badge planned">Planned</span>
+        <span class="badge core" data-i18n="dev.workbench.badge_core">Core</span>
+        <span class="badge game" data-i18n="bugs.cat_game">Game</span>
+        <span class="badge integration" data-i18n="dev.workbench.badge_integration">Integration</span>
+        <span class="badge installed" data-i18n="dev.workbench.badge_installed">✓ Installed</span>
+        <span class="badge planned" data-i18n="roadmap.status_planned">Planned</span>
       </div>
 
-      <div class="section-label">Spacing Scale</div>
-      <h2>Current Spacing Values</h2>
-      <p class="section-desc">Live values from CSS variables. Adjustable via Settings → UI Spacing slider.</p>
+      <div class="section-label" data-i18n="dev.workbench.spacing_scale">Spacing Scale</div>
+      <h2 data-i18n="dev.workbench.spacing_values">Current Spacing Values</h2>
+      <p class="section-desc" data-i18n="dev.workbench.spacing_about">Live values from CSS variables. Adjustable via Settings → UI Spacing slider.</p>
       <div id="spacing-demo"></div>
 
-      <div class="section-label">Border Radius</div>
-      <h2>Radius Scale</h2>
+      <div class="section-label" data-i18n="settings.widgets.border_radius">Border Radius</div>
+      <h2 data-i18n="dev.workbench.radius_scale">Radius Scale</h2>
       <div class="btn-row" id="radius-demo"></div>
 
-      <div class="section-label">Typography</div>
-      <h2>Font Size Scale</h2>
+      <div class="section-label" data-i18n="dev.workbench.typography">Typography</div>
+      <h2 data-i18n="dev.workbench.font_scale">Font Size Scale</h2>
       <div id="type-demo"></div>
     </div>
 
@@ -574,16 +574,16 @@
     <!-- ════════════════════════════════════════════════════════════════════ -->
     <div class="tab-panel" id="tab-theme">
 
-      <div class="section-label">Color Palette</div>
-      <h2>CSS Custom Properties</h2>
-      <p class="section-desc">Live values from theme.css. Toggle light/dark mode to see changes.</p>
+      <div class="section-label" data-i18n="dev.workbench.palette">Color Palette</div>
+      <h2 data-i18n="dev.workbench.css_properties">CSS Custom Properties</h2>
+      <p class="section-desc" data-i18n="dev.workbench.css_properties_about">Live values from theme.css. Toggle light/dark mode to see changes.</p>
       <div class="palette-grid" id="palette-grid"></div>
 
-      <div class="section-label">Variable Coverage</div>
-      <h2>Settings Widget Mapping</h2>
-      <p class="section-desc">Which CSS variables have user-facing controls in Settings.</p>
+      <div class="section-label" data-i18n="dev.workbench.coverage">Variable Coverage</div>
+      <h2 data-i18n="dev.workbench.coverage_title">Settings Widget Mapping</h2>
+      <p class="section-desc" data-i18n="dev.workbench.coverage_about">Which CSS variables have user-facing controls in Settings.</p>
       <table class="var-table" id="var-table">
-        <thead><tr><th>Variable</th><th>Current Value</th><th>Widget</th></tr></thead>
+        <thead><tr><th data-i18n="dev.workbench.col_variable">Variable</th><th data-i18n="dev.workbench.col_value">Current Value</th><th data-i18n="dev.workbench.col_widget">Widget</th></tr></thead>
         <tbody id="var-table-body"></tbody>
       </table>
     </div>

@@ -75,7 +75,7 @@ fn instrument_words(lib: &MusicLibrary, g: &humanity_music::genre::Genre, mood: 
         }
     }
     named.truncate(6);
-    named.join(", ")
+    named.join(t("common.list_separator"))
 }
 
 /// Every genre's card, in the data's order (the engine's list before the data is read: names only).
@@ -219,7 +219,7 @@ pub(super) fn explore(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, sh
                                 None => t_dyn(&s.part).to_string(),
                             })
                             .collect();
-                        ui.label(RichText::new(t("music_page.genre_stand_ins").replace("{{parts}}", &parts.join(", "))).size(theme.font_size_small).color(theme.text_muted()));
+                        ui.label(RichText::new(t("music_page.genre_stand_ins").replace("{{parts}}", &parts.join(t("common.list_separator")))).size(theme.font_size_small).color(theme.text_muted()));
                     }
                 }
             });

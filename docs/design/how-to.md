@@ -697,11 +697,11 @@ Built last, after a dated legal finding (see the decisions), on infrastructure t
   labels, a live region for timers.
 - **Later rungs**: read aloud (the browser's speech on the web; Windows speech loaded at run
   time on the desktop), and a hands-busy view with one step per screen in very large text.
-- **Languages**: English only for now. The page's own words go through the i18n table when the
-  native app gains one (`data/i18n/` holds web strings today). The content is translated per
-  how-to: a sibling file `<id>.<lang>.json` holds only text fields keyed by step id, so a
-  translation can never change a quantity, a time, a step's order or a safety level. A how-to's
-  review covers its English; a translation carries its own review state.
+- **Languages** (2026-12-21, [words-i18n.md](words-i18n.md) section 10): the page's own words and each
+  how-to are translated in a file of their own, `data/i18n/<code>/how_to/...`, which holds only text
+  fields keyed by step id, so a translation can never change a quantity a timer uses, a step's order
+  or a safety level. A line whose English has changed shows in English. A how-to's review covers its
+  English: a translated one adds "translated by AI, the translation not checked" beside it.
 
 ## Sizes and budgets
 

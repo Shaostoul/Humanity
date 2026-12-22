@@ -134,7 +134,8 @@ fn draw_page(size: Vec2, snap: &Snapshot, scroll: bool) -> Drawn {
 fn columns(d: &Drawn, screen_w: f32) -> Vec<(&'static str, &'static str, Rect)> {
     let titles: Vec<(&'static str, &'static str, Rect)> = CATEGORIES
         .iter()
-        .filter_map(|(cat, title)| d.texts.iter().find(|(s, _)| s == title).map(|(_, r)| (*cat, *title, *r)))
+        .map(|(cat, title)| (cat, t(*title)))
+        .filter_map(|(cat, title)| d.texts.iter().find(|(s, _)| s == title).map(|(_, r)| (*cat, title, *r)))
         .collect();
     titles
         .iter()
@@ -178,7 +179,7 @@ fn sweep(a0: f32, a1: f32) -> f32 {
 fn check(d: &Drawn, screen_w: f32, snap: &Snapshot, at: &str) -> usize {
     let theme = load_theme();
     let cols = columns(d, screen_w);
-    let specs: Vec<PieSpec> = CATEGORIES.iter().map(|(cat, title)| build_spec(&theme, snap, cat, title)).collect();
+    let specs: Vec<PieSpec> = CATEGORIES.iter().map(|(cat, title)| build_spec(&theme, snap, cat, t(*title))).collect();
     let row_name = |s: &PieSlice| if s.locked { format!("{} (locked)", s.label) } else { s.label.clone() };
     // Every legend name of every pie, wherever it was drawn: the names a number could be read with.
     let all_names: Vec<String> = specs.iter().flat_map(|s| s.slices.iter().map(row_name)).collect();

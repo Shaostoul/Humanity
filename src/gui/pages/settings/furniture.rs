@@ -119,7 +119,7 @@ fn draw_packs(ui: &mut egui::Ui, theme: &Theme, hint: HintDisplay, packs: &mut M
 fn draw_pack(ui: &mut egui::Ui, theme: &Theme, pack: &ModelPack, packs: &mut ModelPacksUi) {
     ui.label(RichText::new(t_dyn(&pack.words)).color(theme.text_secondary()));
     let names: Vec<&str> = pack.models.iter().map(|m| t_dyn(&format!("model_packs.model.{m}"))).collect();
-    muted(ui, theme, tf("model_packs.holds", &[("list", &names.join(", "))]));
+    muted(ui, theme, tf("model_packs.holds", &[("list", &names.join(t("common.list_separator")))]));
     if pack.is_built() {
         muted(ui, theme, tf("model_packs.size", &[("mb", &mb(pack.bytes))]));
     }

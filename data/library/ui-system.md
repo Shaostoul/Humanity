@@ -630,6 +630,8 @@ the link-free parts also run in CI (`.github/workflows/verify.yml`).
 `just snapshots` renders pages to `tests/snapshots/*.png` via an offscreen wgpu
 device (`src/gui/ui_snapshots.rs::render_page_png`). Read the PNGs to review layout.
 These need a GPU, so they are `#[ignore]`d and run single-threaded.
+`HUMANITY_SNAPSHOT_LANG=zh just snapshot tasks` draws the page in another language, into
+`tests/snapshots/tasks.zh.png` (never committed): how a translation is checked for clipped buttons.
 
 ### Interaction tests (does it WORK)
 

@@ -403,6 +403,21 @@ pub(crate) fn demo_state() -> GuiState {
     s
 }
 
+/// Any snapshot in another language (2026-12-21): `HUMANITY_SNAPSHOT_LANG=zh just snapshot tasks`
+/// draws the page with that language's words into `tests/snapshots/tasks.zh.png`, beside the English
+/// one, so a translation is looked at for clipped buttons and bad line breaks. The words are the
+/// files in `data/i18n/` as they are now. Returns the picture's name; an unknown code fails here,
+/// where an English picture would otherwise pass for the translation.
+fn in_asked_language(name: &str) -> String {
+    match std::env::var("HUMANITY_SNAPSHOT_LANG") {
+        Ok(code) if !code.is_empty() && code != "en" => {
+            assert!(humanity_core::i18n::set_language(&code), "HUMANITY_SNAPSHOT_LANG={code}: data/i18n has no such language");
+            format!("{name}.{code}")
+        }
+        _ => name.to_string(),
+    }
+}
+
 thread_local! {
     /// What covers the snapshot's window, a phone's bars and keyboard (gui/visible_area.rs): taken
     /// off every pass's screen the way the app's frame loop takes them. Nothing for every snapshot
@@ -500,6 +515,7 @@ pub(crate) fn render_page_png_checked(
     frame: impl Fn(&egui::Context, &mut Theme, &mut GuiState),
     check: impl Fn(&egui::Context, &egui::FullOutput) -> Result<(), String>,
 ) {
+    let name = &in_asked_language(name);
     pollster::block_on(async move {
         // ── wgpu device (offscreen) ──
         // Not while the operator's GPU game runs: the page is then not written (crates/humanity-core/src/test_gpu.rs).

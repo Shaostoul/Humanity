@@ -59,6 +59,8 @@ pub(crate) fn run(state: &mut EngineState, event_loop: &ActiveEventLoop) -> egui
         // Files dropped on the window this frame, held for whichever page or
         // window takes them (gui/drop_files.rs; routed at the frame's end).
         crate::gui::drop_files::begin_frame(ctx);
+        // The help and the Library's documents, in the language in use (gui/texts.rs).
+        crate::gui::texts::follow_language(&mut state.gui_state);
         crate::gui::pages::files::offer_drop_anywhere(ctx, &state.gui_state);
         // Back and Forward (gui/history.rs): the step a page moved to, the
         // mouse's side buttons and Alt+arrows. On pages only: in the world

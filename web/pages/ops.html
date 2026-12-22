@@ -79,127 +79,128 @@
 </head>
 <body>
 <script src="/shared/events.js?v=1"></script>
+<!-- The words by key (data/i18n/en.json), here before this page's own scripts: they ask for words
+     as they build (BUG-586, GitHub #56; web/shared/i18n.js says why both, in this order). -->
+<script src="/shared/i18n-en.js"></script>
+<script src="/shared/i18n.js"></script>
 <script src="/shared/icons.js"></script>
 <script src=/shared/shell.js data-active=debug></script>
 <script src="/shared/defaults.js"></script>
 <script src="/shared/settings.js"></script>
 <script src="/shared/eli5.js"></script>
 <div class="eli5-block">
-  <div class="eli5-simple">Behind-the-scenes info about how the app is running right now.</div>
-  <div class="eli5-expert">Diagnostic dashboard showing client state: identity keys, WebSocket connection status, localStorage usage, service worker version, cached assets, and browser capabilities. Useful for debugging connectivity and cache issues.</div>
+  <div class="eli5-simple" data-i18n="ops.eli5_simple">Behind-the-scenes info about how the app is running right now.</div>
+  <div class="eli5-expert" data-i18n="ops.eli5_expert">Diagnostic dashboard showing client state: identity keys, WebSocket connection status, localStorage usage, service worker version, cached assets, and browser capabilities. Useful for debugging connectivity and cache issues.</div>
 </div>
 <div id=page-app>
 <div class="panel">
-   <h2>Admin map: what lives where</h2>
-   <p>Every server-owner action, grouped by where you do it: in the HumanityOS app,
-   a chat /command, a config file, or the VPS shell. If it is not under "VPS shell",
-   you never need a terminal for it. Mirrors the native Server Settings Admin map;
-   the data is <code>/data/admin/ops_registry.json</code>.</p>
-   <div id="ops-admin-map"><em>Loading the admin map...</em></div>
+   <h2 data-i18n="server_settings.page.map_title">Admin map: what lives where</h2>
+   <p><span data-i18n="ops.map_intro">Every server-owner action, grouped by where you do it: in the HumanityOS app, a chat /command, a config file, or the VPS shell. If it is not under &quot;VPS shell&quot;, you never need a terminal for it. Mirrors the native Server Settings Admin map; the data is</span> <code>/data/admin/ops_registry.json</code>.</p>
+   <div id="ops-admin-map"><em data-i18n="ops.map_loading">Loading the admin map...</em></div>
 </div>
 <script src="/pages/ops-admin-map.js"></script>
 <div class="panel">
-   <h2>🔧 System Information</h2>
-   <p>Version, connection status, and system diagnostics.</p>
+   <h2>🔧 <span data-i18n="ops.system_info">System Information</span></h2>
+   <p data-i18n="ops.system_info_intro">Version, connection status, and system diagnostics.</p>
    <dl class="debug-info">
-    <dt>Client Version</dt>
+    <dt data-i18n="ops.client_version">Client Version</dt>
     <dd id="debug-version">-</dd>
-    <dt>Server</dt>
+    <dt data-i18n="diagnostics.server">Server</dt>
     <dd id="debug-server">-</dd>
-    <dt>Connection</dt>
-    <dd id="debug-connection">Checking…</dd>
-    <dt>User Agent</dt>
+    <dt data-i18n="ops.connection">Connection</dt>
+    <dd id="debug-connection" data-i18n="ops.connection_checking">Checking…</dd>
+    <dt data-i18n="ops.user_agent">User Agent</dt>
     <dd id="debug-ua">-</dd>
-    <dt>Screen</dt>
+    <dt data-i18n="ops.screen">Screen</dt>
     <dd id="debug-screen">-</dd>
-    <dt>Page Loaded</dt>
+    <dt data-i18n="ops.page_loaded">Page Loaded</dt>
     <dd id="debug-loaded">-</dd>
    </dl>
   </div>
 
   <div class="panel">
-   <h2>🎨 Button Design System</h2>
-   <p>Interactive preview of all button states. These are the standard interaction patterns for the entire game UI.</p>
+   <h2>🎨 <span data-i18n="ops.buttons_title">Button Design System</span></h2>
+   <p data-i18n="ops.buttons_intro">Interactive preview of all button states. These are the standard interaction patterns for the entire game UI.</p>
 
-   <h3>All States (static preview)</h3>
+   <h3 data-i18n="ops.states_title">All States (static preview)</h3>
    <div class="btn-grid">
     <div class="btn-demo">
-     <button class="btn btn-clickable">Clickable</button>
-     <span class="btn-label">Default · 1px green</span>
+     <button class="btn btn-clickable" data-i18n="ops.state_clickable">Clickable</button>
+     <span class="btn-label" data-i18n="ops.state_clickable_look">Default · 1px green</span>
     </div>
     <div class="btn-demo">
-     <button class="btn btn-channeling">Channeling</button>
-     <span class="btn-label">Active/looping · 1px rainbow</span>
+     <button class="btn btn-channeling" data-i18n="ops.state_channeling">Channeling</button>
+     <span class="btn-label" data-i18n="ops.state_channeling_look">Active/looping · 1px rainbow</span>
     </div>
     <div class="btn-demo">
-     <button class="btn btn-activated">Activated</button>
-     <span class="btn-label">Pressed · 5px red</span>
+     <button class="btn btn-activated" data-i18n="ops.state_activated">Activated</button>
+     <span class="btn-label" data-i18n="ops.state_activated_look">Pressed · 5px red</span>
     </div>
     <div class="btn-demo">
-     <button class="btn btn-disabled">Disabled</button>
-     <span class="btn-label">Unclickable · 2px black</span>
+     <button class="btn btn-disabled" data-i18n="ops.state_disabled">Disabled</button>
+     <span class="btn-label" data-i18n="ops.state_disabled_look">Unclickable · 2px black</span>
     </div>
     <div class="btn-demo">
      <button class="btn btn-cooldown">
-      Cooldown
+      <span data-i18n="ops.state_cooldown">Cooldown</span>
       <span class="btn-cooldown-timer top">3.2s</span>
       <span class="btn-cooldown-timer bottom">3.2s</span>
      </button>
-     <span class="btn-label">Waiting · 7px purple + timer</span>
+     <span class="btn-label" data-i18n="ops.state_cooldown_look">Waiting · 7px purple + timer</span>
     </div>
    </div>
 
-   <h3>Interactive Test, Hover &amp; Click</h3>
-   <p>Hover to see the blue border. Click and hold to see the red activated state.</p>
+   <h3 data-i18n="ops.hover_test_title">Interactive Test, Hover &amp; Click</h3>
+   <p data-i18n="ops.hover_test_intro">Hover to see the blue border. Click and hold to see the red activated state.</p>
    <div class="btn-grid">
-    <button class="btn" data-on-click="testBtnClick(this)">Hover / Click Me</button>
-    <button class="btn" data-on-click="testBtnClick(this)">Another Button</button>
-    <button class="btn" data-on-click="testBtnClick(this)">And Another</button>
+    <button class="btn" data-on-click="testBtnClick(this)" data-i18n="ops.hover_test_first">Hover / Click Me</button>
+    <button class="btn" data-on-click="testBtnClick(this)" data-i18n="ops.hover_test_second">Another Button</button>
+    <button class="btn" data-on-click="testBtnClick(this)" data-i18n="ops.hover_test_third">And Another</button>
    </div>
 
-   <h3>Toggle Test, Click to Cycle States</h3>
-   <p>Click to cycle: clickable → channeling → activated → cooldown → clickable</p>
+   <h3 data-i18n="ops.cycle_test_title">Toggle Test, Click to Cycle States</h3>
+   <p data-i18n="ops.cycle_test_intro">Click to cycle: clickable → channeling → activated → cooldown → clickable</p>
    <div class="btn-grid">
-    <button class="btn btn-clickable" data-on-click="cycleState(this)">Cycle Me</button>
-    <button class="btn btn-clickable" data-on-click="cycleState(this)">Cycle Me Too</button>
-    <button class="btn btn-clickable" data-on-click="cycleState(this)">And Me</button>
+    <button class="btn btn-clickable" data-on-click="cycleState(this)" data-i18n="ops.cycle_test_first">Cycle Me</button>
+    <button class="btn btn-clickable" data-on-click="cycleState(this)" data-i18n="ops.cycle_test_second">Cycle Me Too</button>
+    <button class="btn btn-clickable" data-on-click="cycleState(this)" data-i18n="ops.cycle_test_third">And Me</button>
    </div>
 
-   <h3>Cooldown Test, Click to Start Cooldown</h3>
+   <h3 data-i18n="ops.cooldown_test_title">Cooldown Test, Click to Start Cooldown</h3>
    <div class="btn-grid">
-    <button class="btn btn-clickable" data-on-click="startCooldown(this, 5)">5s Cooldown</button>
-    <button class="btn btn-clickable" data-on-click="startCooldown(this, 10)">10s Cooldown</button>
-    <button class="btn btn-clickable" data-on-click="startCooldown(this, 3)">3s Cooldown</button>
+    <button class="btn btn-clickable" data-on-click="startCooldown(this, 5)" data-i18n="ops.cooldown_test_5s">5s Cooldown</button>
+    <button class="btn btn-clickable" data-on-click="startCooldown(this, 10)" data-i18n="ops.cooldown_test_10s">10s Cooldown</button>
+    <button class="btn btn-clickable" data-on-click="startCooldown(this, 3)" data-i18n="ops.cooldown_test_3s">3s Cooldown</button>
    </div>
 
-   <h3>Channeling Test, Click to Start/Stop</h3>
+   <h3 data-i18n="ops.channel_test_title">Channeling Test, Click to Start/Stop</h3>
    <div class="btn-grid">
-    <button class="btn btn-clickable" data-on-click="toggleChannel(this)">Channel Me</button>
-    <button class="btn btn-clickable" data-on-click="toggleChannel(this)">Channel This</button>
+    <button class="btn btn-clickable" data-on-click="toggleChannel(this)" data-i18n="ops.channel_test_first">Channel Me</button>
+    <button class="btn btn-clickable" data-on-click="toggleChannel(this)" data-i18n="ops.channel_test_second">Channel This</button>
    </div>
   </div>
 
   <div class="panel">
-   <h2>🎨 Color Reference</h2>
-   <p>The visual language for button borders:</p>
+   <h2>🎨 <span data-i18n="ops.colors_title">Color Reference</span></h2>
+   <p data-i18n="ops.colors_intro">The visual language for button borders:</p>
    <div style="display:grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: var(--space-xl); margin-top: var(--space-md);">
     <div style="padding:var(--space-md);border-left:3px solid #44cc66;background:rgba(68,204,102,0.05);border-radius:4px;font-size:0.8rem;">
-     <strong style="color:#44cc66;">Green 1px</strong>, Clickable / ready
+     <strong style="color:#44cc66;" data-i18n="ops.border_green">Green 1px</strong><span data-i18n="ops.border_green_means">, Clickable / ready</span>
     </div>
     <div style="padding:var(--space-md);border-left:3px solid #4488ff;background:rgba(68,136,255,0.05);border-radius:4px;font-size:0.8rem;">
-     <strong style="color:#4488ff;">Blue 3px</strong>, Hovered / focused
+     <strong style="color:#4488ff;" data-i18n="ops.border_blue">Blue 3px</strong><span data-i18n="ops.border_blue_means">, Hovered / focused</span>
     </div>
     <div style="padding:var(--space-md);border-left:3px solid #ee3333;background:rgba(238,51,51,0.05);border-radius:4px;font-size:0.8rem;">
-     <strong style="color:#ee3333;">Red 5px</strong>, Activated / pressed
+     <strong style="color:#ee3333;" data-i18n="ops.border_red">Red 5px</strong><span data-i18n="ops.border_red_means">, Activated / pressed</span>
     </div>
     <div style="padding:var(--space-md);border-left:3px solid #222;background:rgba(0,0,0,0.1);border-radius:4px;font-size:0.8rem;">
-     <strong style="color:#666;">Black 2px</strong>, Disabled / locked
+     <strong style="color:#666;" data-i18n="ops.border_black">Black 2px</strong><span data-i18n="ops.border_black_means">, Disabled / locked</span>
     </div>
     <div style="padding:var(--space-md);border-left:3px solid #8844cc;background:rgba(136,68,204,0.05);border-radius:4px;font-size:0.8rem;">
-     <strong style="color:#8844cc;">Purple 7px</strong>, Cooldown + timer
+     <strong style="color:#8844cc;" data-i18n="ops.border_purple">Purple 7px</strong><span data-i18n="ops.border_purple_means">, Cooldown + timer</span>
     </div>
     <div style="padding:var(--space-md);border-left:3px solid;border-image:linear-gradient(90deg,#f00,#ff0,#0f0,#0ff,#00f,#f0f,#f00) 1;background:rgba(255,255,255,0.03);border-radius:0 4px 4px 0;font-size:0.8rem;">
-     <strong style="background:linear-gradient(90deg,#f00,#ff0,#0f0,#0ff,#00f,#f0f);-webkit-background-clip:text;-webkit-text-fill-color:transparent;">Rainbow 1px</strong>, Channeling / active
+     <strong style="background:linear-gradient(90deg,#f00,#ff0,#0f0,#0ff,#00f,#f0f);-webkit-background-clip:text;-webkit-text-fill-color:transparent;" data-i18n="ops.border_rainbow">Rainbow 1px</strong><span data-i18n="ops.border_rainbow_means">, Channeling / active</span>
     </div>
    </div>
   </div>
@@ -209,68 +210,68 @@
  <!-- Dev Tools Reference -->
  <!-- ══════════════════════════════════════ -->
  <div class="panel" style="margin-top:var(--space-xl);">
-  <h2>⚡ Dev Command Runner (just)</h2>
-  <p style="color:var(--text-muted);font-size:0.82rem;margin-bottom:var(--space-lg);">Install: <code style="background:var(--bg);padding:2px 6px;border-radius:3px;">winget install Casey.Just</code>, then run from the repo root.</p>
+  <h2>⚡ <span data-i18n="ops.runner_title">Dev Command Runner (just)</span></h2>
+  <p style="color:var(--text-muted);font-size:0.82rem;margin-bottom:var(--space-lg);"><span data-i18n="ops.runner_install">Install:</span> <code style="background:var(--bg);padding:2px 6px;border-radius:3px;">winget install Casey.Just</code><span data-i18n="ops.runner_then">, then run from the repo root.</span></p>
   <!-- Two columns where they fit, one on a phone: the command lines cannot wrap (2026-10-12). -->
   <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:var(--space-md) var(--space-2xl);">
 
    <div>
-    <div style="font-size:0.7rem;font-weight:700;letter-spacing:0.1em;color:var(--accent);text-transform:uppercase;margin-bottom:var(--space-md);">Daily workflow</div>
+    <div style="font-size:0.7rem;font-weight:700;letter-spacing:0.1em;color:var(--accent);text-transform:uppercase;margin-bottom:var(--space-md);" data-i18n="ops.runner_daily">Daily workflow</div>
     <div style="font-family:monospace;font-size:0.82rem;line-height:1.9;color:var(--text-muted);">
-     <span style="color:var(--pg-cmd-ink);">just ship "message"</span> &nbsp;- commit + push + sync VPS<br>
-     <span style="color:var(--pg-cmd-ink);">just sync</span> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;- force-sync VPS (no commit)<br>
-     <span style="color:var(--pg-cmd-ink);">just sync-web</span> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;- HTML/JS/CSS only (fast)<br>
-     <span style="color:var(--pg-cmd-ink);">just deploy "msg"</span> &nbsp;&nbsp;- push only, wait for CI<br>
+     <span translate="no" style="color:var(--pg-cmd-ink);">just ship "message"</span> &nbsp;- <span data-i18n="ops.runner_ship">commit + push + sync VPS</span><br>
+     <span translate="no" style="color:var(--pg-cmd-ink);">just sync</span> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;- <span data-i18n="ops.runner_sync">force-sync VPS (no commit)</span><br>
+     <span translate="no" style="color:var(--pg-cmd-ink);">just sync-web</span> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;- <span data-i18n="ops.runner_sync_web">HTML/JS/CSS only (fast)</span><br>
+     <span translate="no" style="color:var(--pg-cmd-ink);">just deploy "msg"</span> &nbsp;&nbsp;- <span data-i18n="ops.runner_deploy">push only, wait for CI</span><br>
     </div>
    </div>
 
    <div>
-    <div style="font-size:0.7rem;font-weight:700;letter-spacing:0.1em;color:var(--accent);text-transform:uppercase;margin-bottom:var(--space-md);">Status &amp; monitoring</div>
+    <div style="font-size:0.7rem;font-weight:700;letter-spacing:0.1em;color:var(--accent);text-transform:uppercase;margin-bottom:var(--space-md);" data-i18n="ops.runner_status_title">Status &amp; monitoring</div>
     <div style="font-family:monospace;font-size:0.82rem;line-height:1.9;color:var(--text-muted);">
-     <span style="color:var(--pg-cmd-ink);">just status</span> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;- git + CI + API health<br>
-     <span style="color:var(--pg-cmd-ink);">just ci</span> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;- recent CI deploy runs<br>
-     <span style="color:var(--pg-cmd-ink);">just ping</span> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;- is the site alive?<br>
-     <span style="color:var(--pg-cmd-ink);">just logs</span> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;- tail live server logs<br>
+     <span translate="no" style="color:var(--pg-cmd-ink);">just status</span> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;- <span data-i18n="ops.runner_status">git + CI + API health</span><br>
+     <span translate="no" style="color:var(--pg-cmd-ink);">just ci</span> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;- <span data-i18n="ops.runner_ci">recent CI deploy runs</span><br>
+     <span translate="no" style="color:var(--pg-cmd-ink);">just ping</span> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;- <span data-i18n="ops.runner_ping">is the site alive?</span><br>
+     <span translate="no" style="color:var(--pg-cmd-ink);">just logs</span> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;- <span data-i18n="ops.runner_logs">tail live server logs</span><br>
     </div>
    </div>
 
    <div>
-    <div style="font-size:0.7rem;font-weight:700;letter-spacing:0.1em;color:var(--accent);text-transform:uppercase;margin-bottom:var(--space-md);">Server &amp; database</div>
+    <div style="font-size:0.7rem;font-weight:700;letter-spacing:0.1em;color:var(--accent);text-transform:uppercase;margin-bottom:var(--space-md);" data-i18n="ops.runner_server_title">Server &amp; database</div>
     <div style="font-family:monospace;font-size:0.82rem;line-height:1.9;color:var(--text-muted);">
-     <span style="color:var(--pg-cmd-ink);">just server</span> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;- SSH into VPS<br>
-     <span style="color:var(--pg-cmd-ink);">just restart</span> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;- restart relay (instant)<br>
-     <span style="color:var(--pg-cmd-ink);">just db</span> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;- SQLite shell on live DB<br>
-     <span style="color:var(--pg-cmd-ink);">just sql "SELECT…"</span>, run query on live DB<br>
+     <span translate="no" style="color:var(--pg-cmd-ink);">just server</span> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;- <span data-i18n="ops.runner_server">SSH into VPS</span><br>
+     <span translate="no" style="color:var(--pg-cmd-ink);">just restart</span> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;- <span data-i18n="ops.runner_restart">restart relay (instant)</span><br>
+     <span translate="no" style="color:var(--pg-cmd-ink);">just db</span> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;- <span data-i18n="ops.runner_db">SQLite shell on live DB</span><br>
+     <span translate="no" style="color:var(--pg-cmd-ink);">just sql "SELECT…"</span><span data-i18n="ops.runner_sql">, run query on live DB</span><br>
     </div>
    </div>
 
    <div>
-    <div style="font-size:0.7rem;font-weight:700;letter-spacing:0.1em;color:var(--accent);text-transform:uppercase;margin-bottom:var(--space-md);">Rust &amp; desktop</div>
+    <div style="font-size:0.7rem;font-weight:700;letter-spacing:0.1em;color:var(--accent);text-transform:uppercase;margin-bottom:var(--space-md);" data-i18n="ops.runner_rust_title">Rust &amp; desktop</div>
     <div style="font-family:monospace;font-size:0.82rem;line-height:1.9;color:var(--text-muted);">
-     <span style="color:var(--pg-cmd-ink);">just check</span> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;- catch Rust errors fast<br>
-     <span style="color:var(--pg-cmd-ink);">just build</span> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;- build relay binary<br>
-     <span style="color:var(--pg-cmd-ink);">just dev-desktop</span> &nbsp;&nbsp;&nbsp;- run Tauri app (dev)<br>
-     <span style="color:var(--pg-cmd-ink);">just build-desktop</span> &nbsp;- build .exe installer<br>
+     <span translate="no" style="color:var(--pg-cmd-ink);">just check</span> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;- <span data-i18n="ops.runner_check">catch Rust errors fast</span><br>
+     <span translate="no" style="color:var(--pg-cmd-ink);">just build</span> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;- <span data-i18n="ops.runner_build">build relay binary</span><br>
+     <span translate="no" style="color:var(--pg-cmd-ink);">just dev-desktop</span> &nbsp;&nbsp;&nbsp;- <span data-i18n="ops.runner_dev_desktop">run Tauri app (dev)</span><br>
+     <span translate="no" style="color:var(--pg-cmd-ink);">just build-desktop</span> &nbsp;- <span data-i18n="ops.runner_build_desktop">build .exe installer</span><br>
     </div>
    </div>
 
    <div>
-    <div style="font-size:0.7rem;font-weight:700;letter-spacing:0.1em;color:var(--accent);text-transform:uppercase;margin-bottom:var(--space-md);">Shortcuts</div>
+    <div style="font-size:0.7rem;font-weight:700;letter-spacing:0.1em;color:var(--accent);text-transform:uppercase;margin-bottom:var(--space-md);" data-i18n="ops.runner_shortcuts_title">Shortcuts</div>
     <div style="font-family:monospace;font-size:0.82rem;line-height:1.9;color:var(--text-muted);">
-     <span style="color:var(--pg-cmd-ink);">just tasks</span> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;- list tasks from API<br>
-     <span style="color:var(--pg-cmd-ink);">just loc</span> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;- lines of code breakdown<br>
-     <span style="color:var(--pg-cmd-ink);">just grep "pattern"</span>- search all JS/RS/HTML<br>
-     <span style="color:var(--pg-cmd-ink);">just open</span> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;- open site in browser<br>
+     <span translate="no" style="color:var(--pg-cmd-ink);">just tasks</span> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;- <span data-i18n="ops.runner_tasks">list tasks from API</span><br>
+     <span translate="no" style="color:var(--pg-cmd-ink);">just loc</span> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;- <span data-i18n="ops.runner_loc">lines of code breakdown</span><br>
+     <span translate="no" style="color:var(--pg-cmd-ink);">just grep "pattern"</span>- <span data-i18n="ops.runner_grep">search all JS/RS/HTML</span><br>
+     <span translate="no" style="color:var(--pg-cmd-ink);">just open</span> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;- <span data-i18n="ops.runner_open">open site in browser</span><br>
     </div>
    </div>
 
    <div>
-    <div style="font-size:0.7rem;font-weight:700;letter-spacing:0.1em;color:var(--accent);text-transform:uppercase;margin-bottom:var(--space-md);">App cache (if UI looks wrong)</div>
+    <div style="font-size:0.7rem;font-weight:700;letter-spacing:0.1em;color:var(--accent);text-transform:uppercase;margin-bottom:var(--space-md);" data-i18n="ops.cache_title">App cache (if UI looks wrong)</div>
     <div style="font-family:monospace;font-size:0.82rem;line-height:1.9;color:var(--text-muted);">
-     <span style="color:var(--pg-key-ink);">Ctrl+Shift+Delete</span>, clear cache &amp; reload<br>
-     <span style="color:var(--pg-key-ink);">F12</span> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;- open DevTools<br>
-     <span style="color:var(--pg-key-ink);">Settings → Advanced</span>- Clear Cache button<br>
-     Manual: delete <code style="font-size:0.75rem;background:var(--bg);padding:1px 4px;border-radius:3px;">%LOCALAPPDATA%\HumanityOS\EBWebView\Default\Cache</code><br>
+     <span translate="no" style="color:var(--pg-key-ink);">Ctrl+Shift+Delete</span><span data-i18n="ops.cache_reload">, clear cache &amp; reload</span><br>
+     <span translate="no" style="color:var(--pg-key-ink);">F12</span> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;- <span data-i18n="ops.cache_devtools">open DevTools</span><br>
+     <span style="color:var(--pg-key-ink);" data-i18n="ops.cache_settings">Settings → Advanced</span>- <span data-i18n="ops.cache_settings_does">Clear Cache button</span><br>
+     <span data-i18n="ops.cache_manual">Manual: delete</span> <code style="font-size:0.75rem;background:var(--bg);padding:1px 4px;border-radius:3px;">%LOCALAPPDATA%\HumanityOS\EBWebView\Default\Cache</code><br>
     </div>
    </div>
 

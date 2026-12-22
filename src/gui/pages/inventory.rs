@@ -11,7 +11,7 @@ use crate::gui::{GardenArea, GuiAsteroid, GuiDrone, GuiState};
 use crate::gui::theme::Theme;
 use crate::gui::widgets;
 use crate::gui::widgets::Hint;
-use humanity_core::i18n::t;
+use humanity_core::i18n::{t, tf, tn};
 use std::cell::RefCell;
 
 
@@ -198,7 +198,7 @@ fn garden_area_tile(ui: &mut egui::Ui, theme: &Theme, a: &GardenArea) -> bool {
                         .color(theme.text_secondary()),
                 );
             }
-            ui.label(RichText::new("Edit").size(theme.font_size_small).color(theme.accent()));
+            ui.label(RichText::new(t("common.edit")).size(theme.font_size_small).color(theme.accent()));
         });
     let resp = inner.response.interact(egui::Sense::click());
     if resp.hovered() {
@@ -333,11 +333,14 @@ fn garden_edit_modal(ctx: &egui::Context, theme: &Theme, state: &GuiState) {
                 ui.label(RichText::new(format!("×{}", area.count)).color(theme.accent()).strong());
             });
             if !area.food.is_empty() {
-                ui.label(RichText::new(format!("Output per unit: {}", area.food)).color(theme.text_secondary()).size(theme.font_size_small));
+                ui.label(RichText::new(tf("inventory.garden_output", &[("food", &area.food)])).color(theme.text_secondary()).size(theme.font_size_small));
             }
             if area.size != (0.0, 0.0, 0.0) {
                 ui.label(
-                    RichText::new(format!("Footprint: {:.1} x {:.1} x {:.1} m", area.size.0, area.size.1, area.size.2))
+                    RichText::new(tf(
+                        "inventory.garden_footprint",
+                        &[("x", &format!("{:.1}", area.size.0)), ("y", &format!("{:.1}", area.size.1)), ("z", &format!("{:.1}", area.size.2))],
+                    ))
                         .color(theme.text_muted())
                         .size(theme.font_size_small),
                 );
@@ -345,7 +348,7 @@ fn garden_edit_modal(ctx: &egui::Context, theme: &Theme, state: &GuiState) {
             ui.separator();
             garden_medium_editor(ui, theme, &machine_id, medium.as_ref(), state);
             ui.add_space(theme.spacing_sm);
-            if widgets::primary_button(ui, theme, "Done") {
+            if widgets::primary_button(ui, theme, t("chat.modals.done")) {
                 with_garden_edit(|s| s.open = None);
             }
         });
@@ -365,7 +368,7 @@ fn garden_medium_editor(
 ) {
     let Some(medium) = medium else {
         ui.label(
-            RichText::new("No medium-specific controls for this area yet.")
+            RichText::new(t("inventory.garden_no_controls"))
                 .size(theme.font_size_small)
                 .color(theme.text_muted()),
         );
@@ -381,7 +384,7 @@ fn garden_medium_editor(
     if medium.show_slots {
         let cfg_id = machine_id.strip_prefix("aeroponic_tower_").unwrap_or("");
         if let Some(tc) = state.build.tower_configs.iter().find(|t| t.id == cfg_id) {
-            ui.label(RichText::new(format!("{} slots planted as:", tc.slots)).color(theme.text_primary()).size(theme.font_size_small));
+            ui.label(RichText::new(tn("inventory.garden_slots_planted", tc.slots as i64, &[])).color(theme.text_primary()).size(theme.font_size_small));
             egui::ScrollArea::vertical().id_salt("ga_slots").max_height(150.0).show(ui, |ui| {
                 for p in &tc.plantings {
                     ui.horizontal(|ui| {
@@ -547,7 +550,7 @@ fn item_tile(
 /// plus the grabbing cursor — the drag's visual feedback (v0.736).
 fn drag_feedback(ui: &egui::Ui, theme: &Theme, item_id: &str, name: &str, qty: u32) {
     ui.ctx().set_cursor_icon(egui::CursorIcon::Grabbing);
-    let text = if qty > 1 { format!("Moving {}", humanity_core::amount::named(item_id, qty, name)) } else { format!("Moving {name}") };
+    let text = if qty > 1 { tf("inventory.moving_many", &[("n", &humanity_core::amount::badge(item_id, qty)), ("name", &name)]) } else { tf("inventory.moving_one", &[("name", &name)]) };
     egui::Tooltip::always_open(ui.ctx().clone(), ui.layer_id(), egui::Id::unique("inv_drag_feedback"), egui::PopupAnchor::Pointer)
         .gap(12.0)
         .show(|ui| {
@@ -613,12 +616,12 @@ fn draw_container(
     let sub_count = place.children.iter().filter(|c| c.kind != "item").count();
     let mut hint_parts: Vec<String> = Vec::new();
     if item_count > 0 {
-        hint_parts.push(format!("{item_count} item{}", if item_count == 1 { "" } else { "s" }));
+        hint_parts.push(tn("inventory.items_count", item_count as i64, &[]));
     }
     if sub_count > 0 {
-        hint_parts.push(format!("{sub_count} container{}", if sub_count == 1 { "" } else { "s" }));
+        hint_parts.push(tn("inventory.containers_count", sub_count as i64, &[]));
     }
-    let hint = hint_parts.join(", ");
+    let hint = hint_parts.join(t("common.list_separator"));
 
     let open_id = egui::Id::unique(("place_open", path));
     let mut open = ui.data_mut(|d| d.get_temp::<bool>(open_id).unwrap_or(depth < 2));
@@ -765,7 +768,7 @@ fn draw_container(
                                     if !containers.is_empty() {
                                         resp.context_menu(|ui| {
                                             ui.label(
-                                                RichText::new("Stash to")
+                                                RichText::new(t("inventory.stash_to"))
                                                     .size(theme.font_size_small)
                                                     .color(theme.text_muted()),
                                             );
@@ -801,7 +804,7 @@ fn draw_container(
                                 // Right-click on a stored item: pull it back into the
                                 // backpack or shift it to another container, in place.
                                 resp.context_menu(|ui| {
-                                    if ui.button("Take to backpack").clicked() {
+                                    if ui.button(t("inventory.take_to_backpack")).clicked() {
                                         out.take_placed = Some(idx);
                                     }
                                     let others =
@@ -811,7 +814,7 @@ fn draw_container(
                                         if !any {
                                             ui.separator();
                                             ui.label(
-                                                RichText::new("Move to")
+                                                RichText::new(t("inventory.move_to"))
                                                     .size(theme.font_size_small)
                                                     .color(theme.text_muted()),
                                             );
@@ -909,28 +912,28 @@ fn draw_item_card(
     ui.add_space(theme.spacing_xs);
     // Details grid.
     widgets::card(ui, theme, |ui| {
-        widgets::detail_row(ui, theme, "ID", &item.item_id);
-        widgets::detail_row(ui, theme, "Quantity", &humanity_core::amount::amount(&item.item_id, item.quantity));
+        widgets::detail_row(ui, theme, "ID", &item.item_id); // i18n-exempt: "ID" in every language
+        widgets::detail_row(ui, theme, t("market.publish.quantity"), &humanity_core::amount::amount(&item.item_id, item.quantity));
         if let Some(d) = &details {
-            widgets::detail_row(ui, theme, "Category", &d.category);
-            widgets::detail_row(ui, theme, "Subcategory", &d.subcategory);
-            widgets::detail_row(ui, theme, "Weight", &format!("{:.2} kg", d.mass_kg));
+            widgets::detail_row(ui, theme, t("market.form_category"), &d.category);
+            widgets::detail_row(ui, theme, t("inventory.card_subcategory"), &d.subcategory);
+            widgets::detail_row(ui, theme, t("inventory.weight"), &format!("{:.2} kg", d.mass_kg)); // i18n-exempt: a unit
             if d.volume_l > 0.0 {
                 // Storage volume (v0.726, material-storage Stage A).
-                widgets::detail_row(ui, theme, "Volume", &format!("{:.2} L", d.volume_l));
+                widgets::detail_row(ui, theme, t("inventory.volume"), &format!("{:.2} L", d.volume_l));
             }
-            widgets::detail_row(ui, theme, "Stack Size", &d.max_stack.to_string());
-            widgets::detail_row(ui, theme, "Material", &d.base_material);
+            widgets::detail_row(ui, theme, t("inventory.card_stack_size"), &d.max_stack.to_string());
+            widgets::detail_row(ui, theme, t("inventory.card_material"), &d.base_material);
             if d.durability > 0 {
                 // Tools wear one use per craft and break at 0; the grade sets
                 // how many uses a tool has (2026-09-26).
                 let full = quality_levels.durability(d.durability, item.quality);
                 let left = full.saturating_sub(item.wear);
-                widgets::detail_row(ui, theme, "Uses left", &format!("{left} of {full}"));
+                widgets::detail_row(ui, theme, t("inventory.card_uses_left"), &tf("inventory.card_uses_left_of", &[("left", &left), ("full", &full)]));
             }
             // Food's grade byte is a hand-cooked dish's state, not a craft grade (cooking rung 1).
             if let Some(grade) = quality_levels.name(humanity_systems::cooking::craft_grade(&item.item_id, item.quality)) {
-                widgets::detail_row(ui, theme, "Quality", grade);
+                widgets::detail_row(ui, theme, t("inventory.card_quality"), grade);
             }
             if let Some(words) = crate::gui::pages::cooking_panel::dish_words(&item.item_id, item.quality) {
                 widgets::detail_row(ui, theme, t("cooking.card_cooked"), &words);
@@ -977,33 +980,33 @@ fn draw_item_card(
             .map(|d| d.category == "vehicle" && d.subcategory == "kit")
             .unwrap_or(false);
         if is_vehicle_kit {
-            if widgets::compact_button(ui, theme, "Deploy", widgets::ButtonVariant::Primary) {
+            if widgets::compact_button(ui, theme, t("inventory.act_deploy"), widgets::ButtonVariant::Primary) {
                 acts.deploy = Some(item.item_id.clone());
             }
         } else if is_drink {
-            if widgets::compact_button(ui, theme, "Drink", widgets::ButtonVariant::Primary) {
+            if widgets::compact_button(ui, theme, t("inventory.act_drink"), widgets::ButtonVariant::Primary) {
                 acts.drink = Some(item.item_id.clone());
             }
         } else if is_food {
-            if widgets::compact_button(ui, theme, "Eat", widgets::ButtonVariant::Primary) {
+            if widgets::compact_button(ui, theme, t("inventory.act_eat"), widgets::ButtonVariant::Primary) {
                 acts.eat = Some(item.item_id.clone());
             }
         } else if is_seed {
-            if widgets::compact_button(ui, theme, "Plant", widgets::ButtonVariant::Primary) {
+            if widgets::compact_button(ui, theme, t("inventory.act_plant"), widgets::ButtonVariant::Primary) {
                 acts.plant = Some(item.item_id.clone());
             }
         } else if humanity_systems::treatment::has_use(&item.item_id) {
             // Use (BUG-162): offered only for an item with a row in
             // data/medical/treatments.ron, which says what it does. It used
             // to show on every other item and discard its click.
-            if widgets::compact_button(ui, theme, "Use", widgets::ButtonVariant::Primary) {
+            if widgets::compact_button(ui, theme, t("inventory.act_use"), widgets::ButtonVariant::Primary) {
                 acts.use_item = Some(item.item_id.clone());
             }
         }
-        if widgets::compact_button(ui, theme, "Equip", widgets::ButtonVariant::Secondary) {
+        if widgets::compact_button(ui, theme, t("inventory.act_equip"), widgets::ButtonVariant::Secondary) {
             acts.equip = true;
         }
-        if widgets::compact_button(ui, theme, "Drop", widgets::ButtonVariant::Danger) {
+        if widgets::compact_button(ui, theme, t("inventory.act_drop"), widgets::ButtonVariant::Danger) {
             acts.drop = true;
         }
     });
@@ -1031,16 +1034,16 @@ fn asteroid_card(ui: &mut egui::Ui, theme: &Theme, ast: &GuiAsteroid) -> bool {
                 ui.add(egui::Label::new(RichText::new(&ast.name).strong().color(theme.text_primary()).size(theme.font_size_small)).wrap());
             });
             ui.label(
-                RichText::new(format!("Class {} · {:.0} km", ast.classification, ast.distance))
+                RichText::new(tf("inventory.asteroid_class", &[("class", &ast.classification), ("km", &format!("{:.0}", ast.distance))]))
                     .size(theme.font_size_small)
                     .color(theme.text_muted()),
             );
             ui.label(
-                RichText::new(if summary.is_empty() { "depleted".to_string() } else { summary.join(", ") })
+                RichText::new(if summary.is_empty() { t("inventory.asteroid_depleted").to_string() } else { summary.join(t("common.list_separator")) })
                     .size(theme.font_size_small)
                     .color(theme.text_secondary()),
             );
-            ui.label(RichText::new("Mine").size(theme.font_size_small).color(theme.accent()));
+            ui.label(RichText::new(t("inventory.asteroid_mine")).size(theme.font_size_small).color(theme.accent()));
         });
     let resp = inner.response.interact(egui::Sense::click());
     if resp.hovered() {
@@ -1176,13 +1179,13 @@ fn mining_modal(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                 ui.label(RichText::new(&ast.name).size(theme.font_size_heading).strong().color(theme.text_primary()));
             });
             ui.label(
-                RichText::new(format!("Class {} · {:.0} km away (a farther rock is a longer trip)", ast.classification, ast.distance))
+                RichText::new(tf("inventory.asteroid_class_away", &[("class", &ast.classification), ("km", &format!("{:.0}", ast.distance))]))
                     .color(theme.text_secondary())
                     .size(theme.font_size_small),
             );
             let total: u32 = draft.iter().map(|(_, u)| u).sum();
             ui.label(
-                RichText::new(format!("Drone hold: {total}/{cap} units. The drone mines ONLY this asteroid; the haul is capped by what it holds."))
+                RichText::new(tf("inventory.drone_hold", &[("total", &total), ("cap", &cap)]))
                     .color(theme.text_muted())
                     .size(theme.font_size_small),
             );
@@ -1195,7 +1198,7 @@ fn mining_modal(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                     widgets::row_cell(ui, 150.0, |ui| {
                         ui.label(RichText::new(ore_short(ore)).size(theme.font_size_small).color(theme.text_primary()));
                     });
-                    ui.label(RichText::new(format!("{:.0} left", avail)).size(theme.font_size_small).color(theme.text_muted()));
+                    ui.label(RichText::new(tf("inventory.ore_left", &[("n", &format!("{:.0}", avail))])).size(theme.font_size_small).color(theme.text_muted()));
                     ui.spacing_mut().item_spacing.x = 4.0;
                     if widgets::stepper_button(ui, theme, "-", cur > 0, false) {
                         set_draft_units(&mut draft, ore, cur.saturating_sub(1));
@@ -1213,7 +1216,7 @@ fn mining_modal(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
             // until the asteroid runs out or the box is unchecked.
             ui.checkbox(
                 &mut state.homes.auto_mine_enabled,
-                RichText::new("Keep mining (auto-relaunch this trip after each delivery)")
+                RichText::new(t("inventory.keep_mining"))
                     .size(theme.font_size_small)
                     .color(theme.text_secondary()),
             );
@@ -1224,27 +1227,27 @@ fn mining_modal(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
             ui.horizontal(|ui| {
                 let any = draft.iter().any(|(_, u)| *u > 0);
                 ui.add_enabled_ui(any && !drone_active && !worn, |ui| {
-                    if widgets::primary_button(ui, theme, "Launch drone") {
+                    if widgets::primary_button(ui, theme, t("inventory.launch_drone")) {
                         launch = true;
                     }
                 });
-                if widgets::secondary_button(ui, theme, "Cancel") {
+                if widgets::secondary_button(ui, theme, t("common.cancel")) {
                     cancel = true;
                 }
                 if drone_active {
-                    ui.label(RichText::new("A drone is already out.").size(theme.font_size_small).color(theme.text_muted()));
+                    ui.label(RichText::new(t("inventory.drone_already_out")).size(theme.font_size_small).color(theme.text_muted()));
                 }
             });
             if let Some(r) = state.homes.drone_readout.as_ref().filter(|_| !drone_active) {
                 let note = if worn {
-                    Some("The drone is due for its service: Repair it from the Mining panel first.".to_string())
+                    Some(t("inventory.drone_service_due").to_string())
                 } else if r.pack_wh < r.trip_wh - 1e-3 {
                     let when = r.ready_in_s.map(humanity_systems::mining::duration_words);
                     Some(match (r.realistic, when) {
-                        (false, Some(w)) => format!("Its battery is charging: it takes off by itself in {w}."),
-                        (false, None) => "Its battery is charging: it takes off by itself when it holds a trip.".to_string(),
-                        (true, Some(w)) => format!("Its battery is charging and holds a trip in {w}; with Keep mining ticked it goes then."),
-                        (true, None) => "Its battery is not charging: the home has no power to spare for it.".to_string(),
+                        (false, Some(w)) => tf("inventory.drone_charging_in", &[("when", &w)]),
+                        (false, None) => t("inventory.drone_charging").to_string(),
+                        (true, Some(w)) => tf("inventory.drone_charging_keep", &[("when", &w)]),
+                        (true, None) => t("inventory.drone_no_power").to_string(),
                     })
                 } else {
                     None
@@ -1309,11 +1312,12 @@ pub(crate) fn draw_drone_rows(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiS
     let keep_mining = state.homes.auto_mine_enabled;
     let mut stop = false;
     for (di, drone) in state.homes.drones.iter().enumerate() {
-        let (stage, desc) = match drone.phase.as_str() {
-            "Outbound" => ("1/3", "outbound"),
-            "Mining" => ("2/3", "mining"),
-            "Returning" => ("3/3", "returning"),
-            _ => ("done", "delivering"),
+        let km = format!("{:.0}", drone.distance);
+        let status = match drone.phase.as_str() {
+            "Outbound" => tf("inventory.drone_row_outbound", &[("km", &km)]),
+            "Mining" => tf("inventory.drone_row_mining", &[("km", &km)]),
+            "Returning" => tf("inventory.drone_row_returning", &[("km", &km)]),
+            _ => tf("inventory.drone_row_delivering", &[("km", &km)]),
         };
         let target_name = state
             .homes.asteroids
@@ -1327,10 +1331,10 @@ pub(crate) fn draw_drone_rows(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiS
             false,
             tree_force,
             |ui| {
-                ui.label(RichText::new(format!("Drone → {target_name}")).size(theme.font_size_small).strong().color(theme.text_primary()));
-                ui.label(RichText::new(format!("· {desc} (stage {stage}) · {:.0} km", drone.distance)).size(theme.font_size_small).color(theme.text_secondary()));
+                ui.label(RichText::new(tf("inventory.drone_to", &[("name", &target_name)])).size(theme.font_size_small).strong().color(theme.text_primary()));
+                ui.label(RichText::new(status).size(theme.font_size_small).color(theme.text_secondary()));
                 ui.add(egui::ProgressBar::new(drone.phase_progress.clamp(0.0, 1.0)).fill(theme.accent()).desired_width(theme.status_bar_width).desired_height(theme.status_bar_height));
-                if keep_mining && widgets::compact_button(ui, theme, "Stop", widgets::ButtonVariant::Secondary) {
+                if keep_mining && widgets::compact_button(ui, theme, t("your_home.keep_mining_stop"), widgets::ButtonVariant::Secondary) {
                     stop = true;
                 }
             },
@@ -1342,23 +1346,23 @@ pub(crate) fn draw_drone_rows(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiS
                     .collect();
                 ui.horizontal(|ui| {
                     widgets::row_cell(ui, theme.cell_name_width, |ui| {
-                        ui.label(RichText::new("Fetching").size(theme.font_size_small).color(theme.text_muted()));
+                        ui.label(RichText::new(t("inventory.drone_fetching")).size(theme.font_size_small).color(theme.text_muted()));
                     });
-                    ui.label(RichText::new(fetching.join(", ")).size(theme.font_size_small).color(theme.text_secondary()));
+                    ui.label(RichText::new(fetching.join(t("common.list_separator"))).size(theme.font_size_small).color(theme.text_secondary()));
                 });
                 ui.horizontal(|ui| {
                     widgets::row_cell(ui, theme.cell_name_width, |ui| {
-                        ui.label(RichText::new("Cargo").size(theme.font_size_small).color(theme.text_muted()));
+                        ui.label(RichText::new(t("inventory.drone_cargo")).size(theme.font_size_small).color(theme.text_muted()));
                     });
-                    ui.label(RichText::new(format!("{} units", drone.cargo_total)).size(theme.font_size_small).color(theme.text_secondary()));
+                    ui.label(RichText::new(tn("inventory.units_count", drone.cargo_total as i64, &[])).size(theme.font_size_small).color(theme.text_secondary()));
                 });
             },
         );
         // What happens when this trip is home, said under the row.
         let next = if keep_mining {
-            "Keep mining is on: after each delivery the drone flies this trip again. Stop turns it off; the trip in the air still comes home."
+            t("inventory.drone_next_again")
         } else {
-            "The drone brings this load home and stays docked."
+            t("inventory.drone_next_docks")
         };
         ui.label(RichText::new(next).size(theme.font_size_small).color(theme.text_muted()));
         if let Some(r) = &state.homes.drone_readout {
@@ -1374,20 +1378,19 @@ pub(crate) fn draw_drone_rows(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiS
 /// its service and what the service takes (first-hour audit S5).
 fn drone_cost_rows(ui: &mut egui::Ui, theme: &Theme, r: &humanity_systems::mining::DroneReadout) {
     use humanity_systems::mining::kwh;
-    widgets::detail_row(ui, theme, "Each trip", &format!("{} from the home's power (a full battery)", kwh(r.trip_wh)));
+    widgets::detail_row(ui, theme, t("inventory.drone_each_trip"), &tf("inventory.drone_trip_power", &[("kwh", &kwh(r.trip_wh))]));
     widgets::detail_row(
         ui,
         theme,
-        "Wear left",
-        &format!(
-            "{:.0}%: {} {} to its next service",
-            r.wear_left() * 100.0,
-            r.trips_left,
-            if r.trips_left == 1 { "trip" } else { "trips" }
-        ),
+        t("inventory.drone_wear_left"),
+        &tn("inventory.drone_wear_trips", r.trips_left as i64, &[("pct", &format!("{:.0}", r.wear_left() * 100.0))]),
     );
-    let parts: Vec<String> = r.service_parts.iter().map(|p| format!("{} (you have {})", humanity_core::amount::named(&p.id, p.need, &p.name), humanity_core::amount::amount(&p.id, p.have))).collect();
-    widgets::detail_row(ui, theme, "Service takes", &parts.join(", "));
+    let parts: Vec<String> = r
+        .service_parts
+        .iter()
+        .map(|p| tf("inventory.drone_service_part", &[("need", &humanity_core::amount::badge(&p.id, p.need)), ("name", &p.name), ("have", &humanity_core::amount::amount(&p.id, p.have))]))
+        .collect();
+    widgets::detail_row(ui, theme, t("inventory.drone_service_takes"), &parts.join(t("common.list_separator")));
 }
 
 /// The docked drone's row (first-hour audit S5): its battery and what the dock is
@@ -1398,9 +1401,9 @@ fn draw_docked_drone(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     let Some(r) = state.homes.drone_readout.clone() else { return };
     let mut req: Option<DroneRequest> = None;
     ui.horizontal_wrapped(|ui| {
-        ui.label(RichText::new("Drone at its dock").size(theme.font_size_small).strong().color(theme.text_primary()));
+        ui.label(RichText::new(t("inventory.drone_at_dock")).size(theme.font_size_small).strong().color(theme.text_primary()));
         ui.label(
-            RichText::new(format!("· battery {} of {}", kwh(r.pack_wh), kwh(r.pack_capacity_wh)))
+            RichText::new(tf("inventory.drone_battery", &[("have", &kwh(r.pack_wh)), ("full", &kwh(r.pack_capacity_wh))]))
                 .size(theme.font_size_small)
                 .color(theme.text_secondary()),
         );
@@ -1408,19 +1411,19 @@ fn draw_docked_drone(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         ui.add(egui::ProgressBar::new(fill).fill(theme.accent()).desired_width(theme.status_bar_width).desired_height(theme.status_bar_height));
         if r.wear_trips > 0.0 {
             ui.add_enabled_ui(r.can_service, |ui| {
-                if widgets::compact_button(ui, theme, "Repair", widgets::ButtonVariant::Secondary) {
+                if widgets::compact_button(ui, theme, t("inventory.drone_repair"), widgets::ButtonVariant::Secondary) {
                     req = Some(DroneRequest::Repair);
                 }
             });
         }
-        if r.held_target.is_some() && widgets::compact_button(ui, theme, "Cancel launch", widgets::ButtonVariant::Secondary) {
+        if r.held_target.is_some() && widgets::compact_button(ui, theme, t("inventory.drone_cancel_launch"), widgets::ButtonVariant::Secondary) {
             req = Some(DroneRequest::CancelHeld);
         }
     });
     ui.label(RichText::new(&r.power_line).size(theme.font_size_small).color(theme.text_muted()));
     if let Some(target) = &r.held_target {
         ui.label(
-            RichText::new(format!("Waiting to take off for {target} when its battery holds a trip."))
+            RichText::new(tf("inventory.drone_waiting", &[("target", &target)]))
                 .size(theme.font_size_small)
                 .color(theme.text_secondary()),
         );
@@ -1431,7 +1434,7 @@ fn draw_docked_drone(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     drone_cost_rows(ui, theme, &r);
     if r.wear_trips > 0.0 && !r.can_service {
         ui.label(
-            RichText::new("Repair takes the parts from your backpack, then from home storage.")
+            RichText::new(t("inventory.drone_repair_note"))
                 .size(theme.font_size_small)
                 .color(theme.text_muted()),
         );
@@ -1454,6 +1457,17 @@ pub(crate) fn sync_keep_mining(state: &mut GuiState, store_has_order: bool) {
     if state.homes.auto_mine_enabled && state.homes.prev_auto_mine_enabled && !store_has_order && state.homes.last_drone_order.is_some() {
         state.homes.auto_mine_enabled = false;
         state.homes.prev_auto_mine_enabled = false;
+    }
+}
+
+/// A drone's phase (`DronePhase`'s own name, as frame_mirrors_world.rs copies it) as the word the
+/// mining map shows.
+fn drone_phase_word(phase: &str) -> String {
+    match phase {
+        "Outbound" => t("inventory.drone_phase_outbound").to_string(),
+        "Mining" => t("inventory.drone_phase_mining").to_string(),
+        "Returning" => t("inventory.drone_phase_returning").to_string(),
+        other => other.to_lowercase(),
     }
 }
 
@@ -1488,7 +1502,7 @@ fn draw_mining_map(ui: &mut egui::Ui, theme: &Theme, asteroids: &[GuiAsteroid], 
     for a in asteroids {
         let sp = proj(a.position);
         painter.circle_filled(sp, 4.0, widgets::swatch_color(&a.classification));
-        let label = painter.layout_no_wrap(format!("{} · {:.0}km", a.name, a.distance), font.clone(), theme.text_secondary());
+        let label = painter.layout_no_wrap(format!("{} · {:.0}km", a.name, a.distance), font.clone(), theme.text_secondary()); // i18n-exempt: its name and its distance in km
         let size = label.size();
         let x = if sp.x + 8.0 + size.x <= rect.right() - 4.0 { sp.x + 8.0 } else { sp.x - 8.0 - size.x };
         painter.galley(egui::pos2(x, sp.y - size.y / 2.0), label, theme.text_secondary());
@@ -1496,7 +1510,7 @@ fn draw_mining_map(ui: &mut egui::Ui, theme: &Theme, asteroids: &[GuiAsteroid], 
     // Home at the centre. Label sits to the LEFT so it never collides with an outbound
     // drone (which heads right toward the asteroids).
     painter.circle_filled(center, 5.0, theme.accent());
-    painter.text(center + Vec2::new(-8.0, 0.0), egui::Align2::RIGHT_CENTER, "Home", font.clone(), theme.text_muted());
+    painter.text(center + Vec2::new(-8.0, 0.0), egui::Align2::RIGHT_CENTER, t("home.title"), font.clone(), theme.text_muted());
     // The drone(s), mid-journey. Skip drawing when parked at home (the Home dot already
     // marks that spot); otherwise label ABOVE the dot with its phase + cargo so its
     // status reads without overlapping the home or asteroid labels.
@@ -1507,9 +1521,9 @@ fn draw_mining_map(ui: &mut egui::Ui, theme: &Theme, asteroids: &[GuiAsteroid], 
         }
         painter.circle_filled(dp, 4.0, theme.warning());
         let label = if d.cargo_total > 0 {
-            format!("drone · {} · {} ore", d.phase.to_lowercase(), d.cargo_total)
+            tf("inventory.map_drone_ore", &[("phase", &drone_phase_word(&d.phase)), ("n", &d.cargo_total)])
         } else {
-            format!("drone · {}", d.phase.to_lowercase())
+            tf("inventory.map_drone", &[("phase", &drone_phase_word(&d.phase))])
         };
         painter.text(dp + Vec2::new(0.0, -8.0), egui::Align2::CENTER_BOTTOM, label, font.clone(), theme.warning());
     }
@@ -1564,7 +1578,7 @@ pub(crate) fn draw_garden_section(
         // The Home page's food total, computed from the crops (one figure, one source).
         let grown = state.homes.home_machines.as_ref().map_or(0.0, |h| h.grown_kcal_per_day());
         ui.label(
-            RichText::new(format!("{} grow areas, {} kinds, {:.0} kcal/day grown", total, areas.len(), grown))
+            RichText::new(tf("inventory.garden_total", &[("areas", &total), ("kinds", &areas.len()), ("kcal", &format!("{grown:.0}"))]))
                 .size(theme.font_size_small)
                 .color(theme.text_muted()),
         );
@@ -1592,7 +1606,7 @@ pub(crate) fn draw_garden_section(
         });
         ui.add_space(theme.spacing_sm);
         ui.label(
-            RichText::new("Plantable tower designs")
+            RichText::new(t("inventory.garden_tower_designs"))
                 .strong()
                 .color(theme.text_secondary()),
         );
@@ -1605,7 +1619,7 @@ pub(crate) fn draw_garden_section(
     // Seed-planted crops fall under "Other crops".
     if state.build.tower_configs.is_empty() && state.homes.crops.is_empty() {
         ui.label(
-            RichText::new("No garden plots yet. Add an aeroponic tower design at Home.")
+            RichText::new(t("inventory.garden_none"))
                 .color(theme.text_muted()),
         );
     } else {
@@ -1674,7 +1688,7 @@ pub(crate) fn draw_garden_section(
             }
         }
         if by_group.contains_key(&None) {
-            groups.push((None, "Other crops".to_string()));
+            groups.push((None, t("inventory.garden_other_crops").to_string()));
         }
         // Each grow area's rows, looked up by area once a frame (2026-10-31): every group searched
         // every list, and copied what it found, every frame. The first row for an area wins, as
@@ -1707,6 +1721,14 @@ pub(crate) fn draw_garden_section(
             &[theme.font_size_small, theme.font_size_body, theme.font_size_heading],
             &[theme.spacing_xs, theme.spacing_sm, theme.compact_button_height, ui.ctx().content_rect().width(), ui.available_width()],
         );
+        // And the language the section's words are in: the same line wraps differently in another.
+        let section_key = {
+            use std::hash::Hasher;
+            let mut h = widgets::offscreen::KeyHasher::default();
+            h.write_u64(section_key);
+            h.write(humanity_core::i18n::language().as_bytes());
+            h.finish()
+        };
         // Each slot tile's key, and the crop in each slot of a tower or bed, for the group being
         // drawn (kept between groups so they are allocated once a frame, not once a group).
         let mut slot_keys: Vec<u64> = Vec::new();
@@ -1787,15 +1809,15 @@ pub(crate) fn draw_garden_section(
             // hashes the numbers and names they are made from).
             let count_txt = || {
                 if slot_count == 0 {
-                    "no slots".to_string()
+                    t("inventory.garden_no_slots").to_string()
                 } else if crops.is_empty() {
-                    format!("{} slots · not planted", slot_count)
+                    tn("inventory.garden_slots_unplanted", slot_count as i64, &[])
                 } else if bearing > 0 {
                     // Picked plants between picks (farming::picking): bearing,
                     // not ready, so counted apart from the ready ones.
-                    format!("{}/{} ready · {} bearing · {} slots", ready, crops.len(), bearing, slot_count)
+                    tn("inventory.garden_slots_bearing", slot_count as i64, &[("ready", &ready), ("crops", &crops.len()), ("bearing", &bearing)])
                 } else {
-                    format!("{}/{} ready · {} slots", ready, crops.len(), slot_count)
+                    tn("inventory.garden_slots_ready", slot_count as i64, &[("ready", &ready), ("crops", &crops.len())])
                 }
             };
             // Make/model/version subtitle for the tower title row (operator
@@ -1816,7 +1838,7 @@ pub(crate) fn draw_garden_section(
                 })
                 .unwrap_or_default()
             };
-            let planted_label = if crops.is_empty() { "Plant this tower" } else { "Plant again" };
+            let planted_label = if crops.is_empty() { t("inventory.garden_plant_tower") } else { t("inventory.garden_plant_again") };
             let area_tag: &str = tid.as_deref().unwrap_or("");
             let pests_here = pests_by_area.get(area_tag).copied();
             let pollinate_here = pollinate_by_area.get(area_tag).copied();
@@ -1959,7 +1981,7 @@ pub(crate) fn draw_garden_section(
                     // Bed/tray/field Plant button (v0.738 grain loop):
                     // sows the area's crop into every empty unit.
                     if let Some((mid, crop, count)) = &bed {
-                        let label = format!("Plant {crop} x{count}");
+                        let label = tf("inventory.garden_plant_crop", &[("crop", crop), ("n", count)]);
                         if widgets::compact_button(ui, theme, &label, widgets::ButtonVariant::Secondary) {
                             act.plant_bed =
                                 Some((mid.clone(), crop.clone(), *count));
@@ -1968,7 +1990,7 @@ pub(crate) fn draw_garden_section(
                     // Bulk harvest (v0.739): the whole ready set in one
                     // click, no per-slot clicking.
                     if ready_n > 0 {
-                        let label = format!("Harvest {} ready", ready_n);
+                        let label = tf("inventory.garden_harvest_ready", &[("n", &ready_n)]);
                         if widgets::compact_button(ui, theme, &label, widgets::ButtonVariant::Primary) {
                             act.harvest_many =
                                 Some(crops.iter().filter(|c| c.mature && !c.dead).map(|c| c.entity_bits).collect());
@@ -1983,7 +2005,7 @@ pub(crate) fn draw_garden_section(
                     if ph_units > 0 && !ph_amendments.is_empty() {
                         let (lo, hi) = (ph_lo, ph_hi);
                         ui.horizontal_wrapped(|ui| {
-                            let range = if hi - lo < 0.05 { format!("Soil pH {lo:.1}") } else { format!("Soil pH {lo:.1} to {hi:.1}") };
+                            let range = if hi - lo < 0.05 { tf("inventory.garden_soil_ph", &[("ph", &format!("{lo:.1}"))]) } else { tf("inventory.garden_soil_ph_range", &[("lo", &format!("{lo:.1}")), ("hi", &format!("{hi:.1}"))]) };
                             ui.label(RichText::new(range).size(theme.font_size_small).color(theme.text_secondary()));
                             for (id, label) in ph_amendments {
                                 if widgets::compact_button(ui, theme, label, widgets::ButtonVariant::Secondary) {
@@ -2001,7 +2023,7 @@ pub(crate) fn draw_garden_section(
                         if !p.waiting.is_empty() {
                             ui.horizontal_wrapped(|ui| {
                                 ui.label(RichText::new(&p.waiting).size(theme.font_size_small).color(theme.warning()));
-                                if widgets::compact_button(ui, theme, "Hand-pollinate", widgets::ButtonVariant::Secondary) {
+                                if widgets::compact_button(ui, theme, t("inventory.garden_hand_pollinate"), widgets::ButtonVariant::Secondary) {
                                     act.pollinate = Some(humanity_systems::farming::pollination::Request::Hand(area_tag.to_string()));
                                 }
                             });
@@ -2010,7 +2032,7 @@ pub(crate) fn draw_garden_section(
                             ui.horizontal_wrapped(|ui| {
                                 let col = if h.needs_colony { theme.warning() } else { theme.text_secondary() };
                                 ui.label(RichText::new(&h.line).size(theme.font_size_small).color(col));
-                                if h.needs_colony && widgets::compact_button(ui, theme, "Introduce colony", widgets::ButtonVariant::Secondary) {
+                                if h.needs_colony && widgets::compact_button(ui, theme, t("inventory.garden_introduce_colony"), widgets::ButtonVariant::Secondary) {
                                     act.pollinate = Some(humanity_systems::farming::pollination::Request::Colony(h.id.clone()));
                                 }
                             });
@@ -2068,7 +2090,7 @@ pub(crate) fn draw_garden_section(
                         }
                         for (rname, days) in &ap.releases {
                             ui.label(
-                                RichText::new(format!("{rname}: working, {days:.0} garden days left"))
+                                RichText::new(tf("inventory.garden_release_left", &[("name", rname), ("days", &format!("{days:.0}"))]))
                                     .size(theme.font_size_small)
                                     .color(theme.text_secondary()),
                             );
@@ -2076,7 +2098,7 @@ pub(crate) fn draw_garden_section(
                     }
                     if slot_count == 0 {
                         ui.label(
-                            RichText::new("Nothing growing here yet.")
+                            RichText::new(t("inventory.garden_nothing_growing"))
                                 .size(theme.font_size_small)
                                 .color(theme.text_muted()),
                         );
@@ -2127,7 +2149,7 @@ pub(crate) fn draw_garden_section(
                             .unwrap_or_default();
                         let name = crop.map(|c| c.name.clone()).unwrap_or_else(|| {
                             if plant_id.is_empty() {
-                                format!("Slot {}", s + 1)
+                                tf("inventory.garden_slot", &[("n", &(s + 1))])
                             } else {
                                 prettify(&plant_id)
                             }
@@ -2165,7 +2187,7 @@ pub(crate) fn draw_garden_section(
                                         let col = if c.dead { theme.danger() } else if c.mature { theme.accent() } else { theme.text_secondary() };
                                         (word, col)
                                     }
-                                    None => ("planned".to_string(), theme.text_muted()),
+                                    None => (t("inventory.garden_slot_planned").to_string(), theme.text_muted()),
                                 };
                                 let selected = sel == Some(s);
                                 let stroke = if selected {
@@ -2216,11 +2238,11 @@ pub(crate) fn draw_garden_section(
                                 // A plant between picks: the tile's short "next 1.5d"
                                 // in full on hover.
                                 let hover = match crop.filter(|c| !c.dead && !c.mature && c.picking.bearing_next_in.is_some()) {
-                                    Some(c) => format!("Slot {} · {name} · {}", s + 1, humanity_systems::farming::picking::stage_word(false, false, &c.stage, &c.picking, true)),
+                                    Some(c) => tf("inventory.garden_slot_stage", &[("n", &(s + 1)), ("name", &name), ("stage", &humanity_systems::farming::picking::stage_word(false, false, &c.stage, &c.picking, true))]),
                                     None => match crop.and_then(|c| outlook_here.get(&c.entity_bits)).filter(|o| !o.grown && !o.ripens.is_empty()) {
                                         // Its wait in full (farming::outlook, 2026-10-12).
-                                        Some(o) => format!("Slot {} · {name} · ripe in {}", s + 1, o.ripens),
-                                        None => format!("Slot {} · {name}", s + 1),
+                                        Some(o) => tf("inventory.garden_slot_ripe_in", &[("n", &(s + 1)), ("name", &name), ("when", &o.ripens)]),
+                                        None => tf("inventory.garden_slot_name", &[("n", &(s + 1)), ("name", &name)]),
                                     },
                                 };
                                 let resp = inner
@@ -2260,7 +2282,7 @@ pub(crate) fn draw_garden_section(
                             ui.add_space(theme.spacing_sm);
                             ui.vertical(|ui| {
                                 ui.label(
-                                    RichText::new(format!("{name} · Slot {}", s + 1))
+                                    RichText::new(tf("inventory.garden_name_slot", &[("n", &(s + 1)), ("name", &name)]))
                                         .size(theme.font_size_heading)
                                         .strong()
                                         .color(theme.accent()),
@@ -2302,66 +2324,72 @@ pub(crate) fn draw_garden_section(
                                                         ui.end_row();
                                                     };
                                                 let stage = humanity_systems::farming::picking::stage_word(c.dead, c.mature, &c.stage, &c.picking, true);
-                                                stat(ui, "Stage", stage);
-                                                stat(ui, "Plants", c.plants.to_string());
-                                                stat(ui, "Growth", format!("{:.0}%", c.progress * 100.0));
+                                                stat(ui, t("inventory.crop_stage"), stage);
+                                                stat(ui, t("inventory.crop_plants"), c.plants.to_string());
+                                                stat(ui, t("inventory.crop_growth"), format!("{:.0}%", c.progress * 100.0));
                                                 // Its wait and its water in plain words (2026-10-12,
                                                 // first-hour audit F11, farming::outlook).
                                                 if let Some(o) = outlook_here.get(&c.entity_bits) {
                                                     if !o.ripens.is_empty() && !o.grown {
-                                                        stat(ui, "Ripe in", o.ripens.clone());
+                                                        stat(ui, t("inventory.crop_ripe_in"), o.ripens.clone());
                                                     }
                                                     if !o.water.is_empty() {
-                                                        ui.label(RichText::new("Water").size(theme.font_size_small).color(theme.text_muted()));
+                                                        ui.label(RichText::new(t("inventory.crop_water")).size(theme.font_size_small).color(theme.text_muted()));
                                                         let col = if o.thirsty { theme.warning() } else { theme.text_secondary() };
                                                         ui.label(RichText::new(&o.water).size(theme.font_size_small).color(col));
                                                         ui.end_row();
                                                     }
                                                 }
                                                 // Grams in the unit against the season's need (2026-09-26).
-                                                stat(ui, "Soil N·P·K", format!("{:.1} · {:.1} · {:.1} g", c.soil[0], c.soil[1], c.soil[2]));
-                                                stat(ui, "Season needs", format!("{:.1} · {:.1} · {:.1} g", c.need[0], c.need[1], c.need[2]));
+                                                stat(ui, t("inventory.crop_soil_npk"), format!("{:.1} · {:.1} · {:.1} g", c.soil[0], c.soil[1], c.soil[2]));
+                                                stat(ui, t("inventory.crop_season_needs"), format!("{:.1} · {:.1} · {:.1} g", c.need[0], c.need[1], c.need[2]));
                                                 if let Some(n) = &c.short_of {
-                                                    stat(ui, "Short of", n.clone());
+                                                    stat(ui, t("inventory.crop_short_of"), n.clone());
                                                 }
                                                 // What each kg of this harvest takes out of the soil.
-                                                stat(ui, "Each kg takes", format!("{:.1} · {:.1} · {:.1} g", c.n, c.p, c.k));
-                                                stat(ui, "Light", c.light.clone());
+                                                stat(ui, t("inventory.crop_each_kg"), format!("{:.1} · {:.1} · {:.1} g", c.n, c.p, c.k));
+                                                stat(ui, t("inventory.crop_light"), c.light.clone());
                                                 if !c.light_need.is_empty() {
-                                                    stat(ui, "Light need", c.light_need.clone());
+                                                    stat(ui, t("inventory.crop_light_need"), c.light_need.clone());
                                                 }
                                                 // The unit's pH against the crop's window (farming::soil_ph).
                                                 if let Some(ph) = c.ph {
                                                     let (k, v) = if c.ph_held {
-                                                        ("Solution pH", format!("{ph:.1}, held by the tower"))
+                                                        (t("inventory.crop_solution_ph"), tf("inventory.crop_ph_held", &[("ph", &format!("{ph:.1}"))]))
                                                     } else {
-                                                        ("Soil pH", format!("{ph:.1} (grows best at {:.1} to {:.1})", c.ph_window[0], c.ph_window[1]))
+                                                        (
+                                                            t("gameplay.soil_ph"),
+                                                            tf(
+                                                                "inventory.crop_ph_best",
+                                                                &[("ph", &format!("{ph:.1}")), ("lo", &format!("{:.1}", c.ph_window[0])), ("hi", &format!("{:.1}", c.ph_window[1]))],
+                                                            ),
+                                                        )
                                                     };
                                                     stat(ui, k, v);
                                                     if c.ph_cap < 99.5 {
-                                                        stat(ui, "pH holds health to", format!("{:.0}%", c.ph_cap));
+                                                        stat(ui, t("inventory.crop_ph_cap"), format!("{:.0}%", c.ph_cap));
                                                     }
                                                 }
                                                 if !c.pollination.is_empty() {
-                                                    stat(ui, "Pollination", c.pollination.clone());
+                                                    stat(ui, t("gameplay.pollination"), c.pollination.clone());
                                                 }
                                                 // Picked over a season (farming::picking).
                                                 if !c.picking.is_empty() {
-                                                    stat(ui, "Picking", c.picking.card.clone());
+                                                    stat(ui, t("gameplay.picking"), c.picking.card.clone());
                                                 }
                                                 // The air it grows in against its window (farming::humidity).
                                                 if !c.humidity.is_empty() {
-                                                    stat(ui, "Humidity", c.humidity.clone());
+                                                    stat(ui, t("your_home.humidity"), c.humidity.clone());
                                                 }
                                                 if !c.weeds.is_empty() {
-                                                    stat(ui, "Weeds", c.weeds.clone()); // farming::weeds
+                                                    stat(ui, t("inventory.crop_weeds"), c.weeds.clone()); // farming::weeds
                                                 }
-                                                stat(ui, "Water/day", format!("{:.1} L", c.water_per_day));
-                                                stat(ui, "Temp window", format!("{:.0}-{:.0} °C", c.temp_min, c.temp_max));
-                                                stat(ui, "Reservoir", format!("{:.0}%", c.water * 100.0));
-                                                stat(ui, "Health", format!("{:.0}%", c.health));
+                                                stat(ui, t("inventory.crop_water_day"), format!("{:.1} L", c.water_per_day));
+                                                stat(ui, t("inventory.crop_temp_window"), format!("{:.0}-{:.0} °C", c.temp_min, c.temp_max));
+                                                stat(ui, t("inventory.crop_reservoir"), format!("{:.0}%", c.water * 100.0));
+                                                stat(ui, t("inventory.health"), format!("{:.0}%", c.health));
                                                 // What the harvest will be scaled by (2026-09-26).
-                                                stat(ui, "Season health", format!("{:.0}%", c.season_health * 100.0));
+                                                stat(ui, t("inventory.crop_season_health"), format!("{:.0}%", c.season_health * 100.0));
                                                 // What the harvest basket keeps toward the next whole
                                                 // item of its produce (2026-11-21, farming/basket.rs).
                                                 if !c.kept.is_empty() {
@@ -2383,24 +2411,24 @@ pub(crate) fn draw_garden_section(
                                         ui.add_space(theme.spacing_xs);
                                         ui.horizontal(|ui| {
                                             ui.spacing_mut().item_spacing.x = 4.0;
-                                            if c.mature && widgets::compact_button(ui, theme, "Harvest", widgets::ButtonVariant::Primary) {
+                                            if c.mature && widgets::compact_button(ui, theme, t("inventory.act_harvest"), widgets::ButtonVariant::Primary) {
                                                 act.harvest_crop = Some(c.entity_bits);
                                             }
-                                            if !c.dead && widgets::compact_button(ui, theme, "Water", widgets::ButtonVariant::Secondary) {
+                                            if !c.dead && widgets::compact_button(ui, theme, t("inventory.act_water"), widgets::ButtonVariant::Secondary) {
                                                 act.water_crop = Some(c.entity_bits);
                                             }
-                                            if !c.dead && widgets::compact_button(ui, theme, "Fertilize", widgets::ButtonVariant::Secondary) {
+                                            if !c.dead && widgets::compact_button(ui, theme, t("inventory.act_fertilize"), widgets::ButtonVariant::Secondary) {
                                                 act.fertilize_crop = Some(c.entity_bits);
                                             }
                                             // A ripe picked plant can be pulled early to free its plot.
-                                            if !c.dead && c.progress >= 1.0 && !c.picking.is_empty() && widgets::compact_button(ui, theme, "Clear", widgets::ButtonVariant::Secondary) {
+                                            if !c.dead && c.progress >= 1.0 && !c.picking.is_empty() && widgets::compact_button(ui, theme, t("inventory.act_clear"), widgets::ButtonVariant::Secondary) {
                                                 act.clear_crop = Some(c.entity_bits);
                                             }
                                         });
                                     }
                                     None => {
                                         ui.label(
-                                            RichText::new("Not yet planted. Use the Plant button above to fill empty slots.")
+                                            RichText::new(t("inventory.garden_slot_empty"))
                                                 .size(theme.font_size_small)
                                                 .color(theme.text_muted()),
                                         );
@@ -3037,7 +3065,7 @@ fn status_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, tree_f
     // ── Status (collapsible) — the live player vitals. Body renders only
     //    when the section is open; closes just before the Equipment divider. ──
     crate::gui::widgets::tint_section::frame(ui, theme, crate::gui::widgets::tint_section::Tint::Red, |ui| {
-    if widgets::section_disclosure(ui, theme, ("inv_sec", "status"), t("inventory.status"), tree_force) {
+    if widgets::section_disclosure(ui, theme, ("inv_sec", "status"), t("inventory.status"), tree_force) { // i18n-exempt: "status" is the section's id
 
     // Live player vitals as a GRID OF TILES (name + value + a chunky
     // colour-by-level bar) instead of thin text rows — using the width and
@@ -3241,7 +3269,7 @@ fn fleet_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, tree_fo
     // ── The fleet (2026-10-04): what you used from the ship's fleet and gave it, in the
     //    red or the black, and taking a meal or giving at a fleet store (fleet_ledger.rs).
     crate::gui::widgets::tint_section::frame(ui, theme, crate::gui::widgets::tint_section::Tint::Blue, |ui| {
-    if widgets::section_disclosure(ui, theme, ("inv_sec", "fleet"), t("inventory.fleet"), tree_force) {
+    if widgets::section_disclosure(ui, theme, ("inv_sec", "fleet"), t("inventory.fleet"), tree_force) { // i18n-exempt: "fleet" is the section's id
         super::fleet_ledger::draw_section(ui, theme, state);
     }
     });
@@ -3251,7 +3279,7 @@ fn fleet_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, tree_fo
 fn equipment_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, tree_force: Option<bool>) {
     // ── Equipment (collapsible) — closes before the You & places divider ──
     crate::gui::widgets::tint_section::frame(ui, theme, crate::gui::widgets::tint_section::Tint::Yellow, |ui| {
-    if widgets::section_disclosure(ui, theme, ("inv_sec", "equipment"), t("inventory.equipment"), tree_force) {
+    if widgets::section_disclosure(ui, theme, ("inv_sec", "equipment"), t("inventory.equipment"), tree_force) { // i18n-exempt: "equipment" is the section's id
     ui.add_space(theme.spacing_xs);
 
     // v0.750 (ladder rung 8): slots render the REAL worn state — the
@@ -3339,7 +3367,7 @@ fn places_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, tree_f
         ui.label(RichText::new(t("inventory.storage_empty")).color(theme.text_muted()));
     } else if state.world.inventory_items.iter().all(|s| s.is_none()) {
         ui.label(
-            RichText::new("Empty, mine, craft, or dev-stock to fill it.")
+            RichText::new(t("inventory.backpack_empty"))
                 .color(theme.text_muted()),
         );
     } else {
@@ -3437,12 +3465,12 @@ fn places_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, tree_f
                     ui.add_space(theme.spacing_xs);
                     ui.horizontal_wrapped(|ui| {
                         ui.label(
-                            RichText::new("Stash to")
+                            RichText::new(t("inventory.stash_to"))
                                 .size(theme.font_size_small)
                                 .color(theme.text_secondary()),
                         );
                         egui::ComboBox::from_id_salt("backpack_stash_to")
-                            .selected_text("a container")
+                            .selected_text(t("inventory.stash_where"))
                             .show_ui(ui, |ui| {
                                 for (p, label) in &containers {
                                     if ui.selectable_label(false, label.as_str()).clicked() {
@@ -3495,7 +3523,7 @@ fn places_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, tree_f
                 // Wraps: the combo and the button are wider than a narrow column (2026-12-19).
                 ui.horizontal_wrapped(|ui| {
                     ui.label(
-                        RichText::new("Move to")
+                        RichText::new(t("inventory.move_to"))
                             .size(theme.font_size_small)
                             .color(theme.text_secondary()),
                     );
@@ -3503,7 +3531,7 @@ fn places_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, tree_f
                         .iter()
                         .find(|(p, _)| *p == pi.container)
                         .map(|(_, l)| l.clone())
-                        .unwrap_or_else(|| "(here)".to_string());
+                        .unwrap_or_else(|| t("inventory.move_here").to_string());
                     egui::ComboBox::from_id_salt("placed_move_to")
                         .selected_text(cur)
                         .show_ui(ui, |ui| {
@@ -3516,7 +3544,7 @@ fn places_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, tree_f
                             }
                         });
                     // Pull this item INTO the live backpack.
-                    if widgets::secondary_button(ui, theme, "Take to backpack") {
+                    if widgets::secondary_button(ui, theme, t("inventory.take_to_backpack")) {
                         take_to_backpack = true;
                     }
                 });
@@ -3556,7 +3584,7 @@ fn garden_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, tree_f
     //    slot to expand its multi-row plant card. The Dev seed/grow
     //    buttons sit in the body. Closes before the Mining divider. ──
     crate::gui::widgets::tint_section::frame(ui, theme, crate::gui::widgets::tint_section::Tint::Cyan, |ui| {
-    if widgets::section_disclosure(ui, theme, ("inv_sec", "garden"), t("inventory.garden"), tree_force) {
+    if widgets::section_disclosure(ui, theme, ("inv_sec", "garden"), t("inventory.garden"), tree_force) { // i18n-exempt: "garden" is the section's id
     draw_garden_section(ui, theme, state, tree_force, tree_default_open, &mut acts.garden);
     } // ── end Garden ──
     });
@@ -3567,17 +3595,17 @@ fn mining_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, tree_f
     // ── Mining (collapsible) — commission drones to fetch ore from
     //    finite asteroids. Closes before the panel's scroll area. ──
     crate::gui::widgets::tint_section::frame(ui, theme, crate::gui::widgets::tint_section::Tint::Magenta, |ui| {
-    if widgets::section_disclosure(ui, theme, ("inv_sec", "mining"), t("inventory.mining"), tree_force) {
+    if widgets::section_disclosure(ui, theme, ("inv_sec", "mining"), t("inventory.mining"), tree_force) { // i18n-exempt: "mining" is the section's id
     ui.add_space(theme.spacing_xs);
     if state.homes.asteroids.is_empty() {
-        ui.label(RichText::new("No asteroids in range.").color(theme.text_muted()));
+        ui.label(RichText::new(t("inventory.no_asteroids")).color(theme.text_muted()));
     } else {
         let drone_active = state.homes.drone_active;
         ui.label(
             RichText::new(if drone_active {
-                "Your drone is out on a run, one asteroid at a time."
+                t("inventory.drone_out_on_run")
             } else {
-                "Pick an asteroid to mine. A drone mines ONE asteroid per run; the haul is capped by what that rock holds."
+                t("inventory.pick_asteroid")
             })
             .size(theme.font_size_small)
             .color(theme.text_muted()),
@@ -3603,7 +3631,7 @@ fn mining_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, tree_f
         // Unified map (v0.688): this mini-map is a preview; the
         // Maps page carries the same Home marker, asteroid fan,
         // and drone dot on the REAL solar-system map.
-        if ui.link(RichText::new("Open the full map on the Maps page").size(theme.font_size_small).color(theme.accent())).clicked() {
+        if ui.link(RichText::new(t("inventory.open_full_map")).size(theme.font_size_small).color(theme.accent())).clicked() {
             state.go(crate::gui::GuiPage::Maps, crate::gui::How::From);
         }
     }
@@ -3624,7 +3652,7 @@ fn vehicles_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, tree
     }
     {
         crate::gui::widgets::tint_section::frame(ui, theme, crate::gui::widgets::tint_section::Tint::Red, |ui| {
-        if widgets::section_disclosure(ui, theme, ("inv_sec", "vehicles"), t("inventory.vehicles"), tree_force) {
+        if widgets::section_disclosure(ui, theme, ("inv_sec", "vehicles"), t("inventory.vehicles"), tree_force) { // i18n-exempt: "vehicles" is the section's id
             ui.add_space(theme.spacing_xs);
             // Live production lines (v0.681): what every auto machine is
             // doing RIGHT NOW and, when idle, exactly why ("waiting for
@@ -3645,7 +3673,7 @@ fn vehicles_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, tree
                 ui.add_space(theme.spacing_xs);
             }
             ui.label(
-                RichText::new("Your vehicles in the world. Summon one and it drives itself to you.")
+                RichText::new(t("inventory.vehicles_intro"))
                     .size(theme.font_size_small)
                     .color(theme.text_muted()),
             );
@@ -3670,22 +3698,22 @@ fn vehicles_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, tree
                     });
                     if v.in_transit {
                         ui.label(
-                            RichText::new("En route to you...")
+                            RichText::new(t("inventory.vehicle_en_route"))
                                 .size(theme.font_size_small)
                                 .color(theme.accent()),
                         );
                         // Stage 3: watch the delivery -- chase-cam until
                         // you move or it arrives.
-                        if widgets::compact_button(ui, theme, "Follow", widgets::ButtonVariant::Secondary) {
+                        if widgets::compact_button(ui, theme, t("inventory.vehicle_follow"), widgets::ButtonVariant::Secondary) {
                             acts.follow_vehicle = Some(v.bits);
                         }
                     } else if v.distance > 6.0 {
-                        if widgets::compact_button(ui, theme, "Summon", widgets::ButtonVariant::Primary) {
+                        if widgets::compact_button(ui, theme, t("inventory.vehicle_summon"), widgets::ButtonVariant::Primary) {
                             acts.summon_vehicle = Some(v.bits);
                         }
                     } else {
                         ui.label(
-                            RichText::new("Parked here")
+                            RichText::new(t("inventory.vehicle_parked"))
                                 .size(theme.font_size_small)
                                 .color(theme.text_muted()),
                         );

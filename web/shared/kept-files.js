@@ -35,6 +35,17 @@
 (function (root) {
   'use strict';
 
+  /** A key's words (data/i18n/en.json), its {{name}}s filled: the page's i18n (/shared/i18n.js), or
+      English under Node, where the tests run this file. */
+  function say(key, vars) {
+    if (root.i18n && typeof root.i18n.t === 'function') return root.i18n.t(key, vars);
+    let cur = root.HOS_I18N_EN;
+    if (!cur && typeof module === 'object' && module && module.exports) cur = require('../../data/i18n/en.json');
+    for (const part of key.split('.')) cur = cur && typeof cur === 'object' ? cur[part] : undefined;
+    if (typeof cur !== 'string') return key;
+    return cur.replace(/\{\{(\w+)\}\}/g, (m, name) => (vars && vars[name] !== undefined ? String(vars[name]) : m));
+  }
+
   const DB_NAME = 'humanity_kept_files';
   const DB_VERSION = 1;
   const FILES = 'files';
@@ -47,15 +58,15 @@
   const ID_DOMAIN = 'hum/kept-file/v1';
 
   const WORDS = Object.freeze({
-    title: 'Files kept from messages',
-    explain: 'Pictures and files you open in a direct message or a group are kept on this device, encrypted with your identity, so they still open after the server removes its copy (after 30 days on most servers). When the space below is full, the ones opened longest ago go first.',
-    capLabel: 'Keep at most',
-    capNone: 'Nothing (do not keep copies)',
-    clear: 'Clear kept files',
-    clearConfirm: 'Clear every file kept from messages on this device? Files the server no longer holds will not open again.',
-    cleared: 'Cleared. No files from messages are kept on this device now.',
-    nothing: 'Nothing is kept on this device yet.',
-    unavailable: 'This browser cannot keep files here (its storage is turned off or full).',
+    get title() { return say('kept_files.title'); },
+    get explain() { return say('kept_files.explain'); },
+    get capLabel() { return say('kept_files.cap'); },
+    get capNone() { return say('kept_files.cap_none'); },
+    get clear() { return say('files.in_messages.clear'); },
+    get clearConfirm() { return say('kept_files.clear_confirm'); },
+    get cleared() { return say('kept_files.cleared'); },
+    get nothing() { return say('kept_files.nothing'); },
+    get unavailable() { return say('kept_files.unavailable'); },
   });
 
   const enc = new TextEncoder();
@@ -277,7 +288,7 @@
 
   function usageWords(u) {
     if (!u || !u.count) return WORDS.nothing;
-    return `Kept on this device: ${u.count} ${u.count === 1 ? 'file' : 'files'}, ${sizeWords(u.bytes)}.`;
+    return say(u.count === 1 ? 'kept_files.usage.one' : 'kept_files.usage.other', { n: u.count, size: sizeWords(u.bytes) });
   }
 
   /**

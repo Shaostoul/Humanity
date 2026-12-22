@@ -25,7 +25,7 @@ thread_local! {
 /// A price at the post: "14 CR each", or "10 CR a kilogram" for a material.
 fn price_words(item_id: &str, price: i64) -> String {
     let key = if humanity_core::amount::in_grams(item_id) { "vendor.price_kg" } else { "vendor.price_each" };
-    tf(key, &[("n", &price)])
+    tf(key, &[("price", &price)])
 }
 
 pub fn draw_vendor_modal(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
@@ -41,7 +41,7 @@ pub fn draw_vendor_modal(ctx: &egui::Context, theme: &Theme, state: &mut GuiStat
         state.acting.vendor_status.clear();
         return;
     }
-    let window = crate::gui::layers::window(ctx, egui::Id::unique("Trading post"), "Trading post", crate::gui::layers::Layer::PopupWindow)
+    let window = crate::gui::layers::window(ctx, egui::Id::unique("Trading post"), t("vendor.title"), crate::gui::layers::Layer::PopupWindow)
         .collapsible(false)
         .resizable(false)
         .anchor(Align2::CENTER_CENTER, [0.0, 0.0])
@@ -52,13 +52,13 @@ pub fn draw_vendor_modal(ctx: &egui::Context, theme: &Theme, state: &mut GuiStat
             // Wallet + status header.
             ui.horizontal(|ui| {
                 ui.label(
-                    RichText::new(format!("{} CR", state.market.wallet_credits))
+                    RichText::new(format!("{} CR", state.market.wallet_credits)) // i18n-exempt: CR is the unit of credits
                         .size(theme.font_size_heading)
                         .strong()
                         .color(theme.accent()),
                 );
                 ui.label(
-                    RichText::new("buy 125% of base · sell 50% of base")
+                    RichText::new(t("vendor.rates"))
                         .size(theme.font_size_small)
                         .color(theme.text_muted()),
                 );
@@ -72,10 +72,10 @@ pub fn draw_vendor_modal(ctx: &egui::Context, theme: &Theme, state: &mut GuiStat
             }
             ui.add_space(theme.spacing_xs);
             ui.horizontal(|ui| {
-                if ui.selectable_label(!sell_tab, "Buy").clicked() {
+                if ui.selectable_label(!sell_tab, t("market.orders.buy")).clicked() {
                     sell_tab = false;
                 }
-                if ui.selectable_label(sell_tab, "Sell").clicked() {
+                if ui.selectable_label(sell_tab, t("vendor.sell")).clicked() {
                     sell_tab = true;
                 }
             });
@@ -108,7 +108,7 @@ pub fn draw_vendor_modal(ctx: &egui::Context, theme: &Theme, state: &mut GuiStat
                 // here: said where the prices are, not left to a guide.
                 ui.label(
                     RichText::new(
-                        "A better grade fetches more, but never more than its parts cost at this post. Other players may pay more on the Trade page.",
+                        t("vendor.grade_note"),
                     )
                     .size(theme.font_size_small)
                     .color(theme.text_muted()),
@@ -116,7 +116,7 @@ pub fn draw_vendor_modal(ctx: &egui::Context, theme: &Theme, state: &mut GuiStat
                 ScrollArea::vertical().id_salt("vendor_sell").show(ui, |ui| {
                     if sellable.is_empty() {
                         ui.label(
-                            RichText::new("Nothing in your pack the vendor trades.")
+                            RichText::new(t("vendor.nothing_to_sell"))
                                 .color(theme.text_muted()),
                         );
                     }
@@ -130,7 +130,7 @@ pub fn draw_vendor_modal(ctx: &egui::Context, theme: &Theme, state: &mut GuiStat
                             );
                             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                                 if sellable_grade
-                                    && widgets::compact_button(ui, theme, "Sell all", widgets::ButtonVariant::Secondary)
+                                    && widgets::compact_button(ui, theme, t("vendor.sell_all"), widgets::ButtonVariant::Secondary)
                                 {
                                     state.acting.pending_vendor_sell = Some((id.clone(), *qty, *grade));
                                 }
@@ -156,7 +156,7 @@ pub fn draw_vendor_modal(ctx: &egui::Context, theme: &Theme, state: &mut GuiStat
                 ScrollArea::vertical().id_salt("vendor_buy").show(ui, |ui| {
                     if goods.is_empty() {
                         ui.label(
-                            RichText::new("The vendor has nothing in stock (trade_goods.ron).")
+                            RichText::new(t("vendor.no_stock"))
                                 .color(theme.text_muted()),
                         );
                     }

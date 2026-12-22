@@ -85,6 +85,7 @@ function anything() {
       if (prop === Symbol.toPrimitive) return () => "";
       if (prop === Symbol.iterator) return function* () {};
       if (prop === "then") return undefined;
+      if (prop === "firstChild") return null; // nothing inside: i18n.fill empties an element first
       if (prop === "length") return 0;
       return anything();
     },
@@ -105,6 +106,7 @@ function fakeElement(tag) {
   return new Proxy(own, {
     get(t, prop) {
       if (prop === "then") return undefined;
+      if (prop === "firstChild") return null; // nothing inside: i18n.fill empties an element first
       if (prop === "innerHTML") return "innerHTML" in t ? t.innerHTML : escapeText(t.textContent);
       if (prop in t) return t[prop];
       return anything();
@@ -277,7 +279,11 @@ async function loadChat() {
   vm.createContext(ctx);
   const run = (rel) => vm.runInContext(fs.readFileSync(path.join(WEB, rel), "utf8"), ctx, { filename: rel });
   // In index.html's order.
+  run("shared/i18n-en.js");
+  run("shared/i18n.js");
   run("shared/safe-markup.js"); // as the pages load it in their <head> (hosArg, hosNum, hosOn; 2026-11-20)
+  run("shared/i18n-en.js"); // the words, which app.js and the chat's scripts ask for as they load
+  run("shared/i18n.js");
   run("shared/events.js");
   run("shared/roles.js"); // who counts as an admin, as web/chat/index.html loads it before app.js (BUG-332)
   run("shared/friend-pass.js");
@@ -777,17 +783,11 @@ test("Settings > Safety > Blocked people, the commands, the menus, and a Block m
   // Call in the conversation's header (BUG-453, 2026-12-01), as the phone app's direct-message menu
   // has it, with the same hint by key. Seen red before the fix: "the DM header offers Call".
   {
-    const EN = JSON.parse(fs.readFileSync(path.join(ROOT, "data", "i18n", "en.json"), "utf8"));
-    const word = (k) => k.split(".").reduce((o, p) => (o ? o[p] : undefined), EN);
-    ctx.i18n = { t: (k) => word(k) || k };
-    fn("renderDmHeader")();
-    const withCall = showHandlers(el("channel-header").innerHTML, fn("hosOn"));
-    assert.ok(withCall.includes("callActiveDm()") && withCall.includes(">" + word("chat.phone.call") + "</button>"), "the DM header offers Call");
-    assert.ok(withCall.includes(word("chat.phone.call_hint")), "with the hint that it rings only if they allowed calls from you");
+    assert.ok(dmHeader.includes("callActiveDm()") && dmHeader.includes(">" + ctx.i18n.t("chat.phone.call") + "</button>"), "the DM header offers Call");
+    assert.ok(dmHeader.includes(ctx.i18n.html("chat.phone.call_hint")), "with the hint that it rings only if they allowed calls from you");
     vm.runInContext("startCall = function (k, n) { globalThis.__rang = [k, n]; };", ctx);
     fn("callActiveDm")();
     assert.deepEqual(vm.runInContext("globalThis.__rang", ctx), [CY, "Cy"], "Call rings the person this conversation is with");
-    delete ctx.i18n;
   }
   fn("toggleBlockActiveDm")();
   await settle();
@@ -866,8 +866,6 @@ test("a ring my call setting refuses shows nothing and sends nothing back; one i
 // (HOS_WEB_DIR): "the ring ends at once" (callState stayed ringing-out).
 test("BUG-456: a ring to someone offline ends at once and says so", async () => {
   const { ctx, handle } = await loadChat();
-  const EN = JSON.parse(fs.readFileSync(path.join(ROOT, "data", "i18n", "en.json"), "utf8"));
-  ctx.i18n = { t: (k, v) => String(k.split(".").reduce((o, q) => (o ? o[q] : undefined), EN) || k).replace(/\{\{(\w+)\}\}/g, (_, n) => v[n]) };
   vm.runInContext("globalThis.__said = []; addSystemMessage = function (t) { globalThis.__said.push(String(t)); };", ctx);
   vm.runInContext("callState = 'ringing-out'; callPeerKey = " + JSON.stringify(BEN) + "; callPeerName = 'Ben'", ctx);
   await handle({ type: "voice_call", from: CY, from_name: "Cy", to: ME, action: "offline" });
@@ -876,7 +874,6 @@ test("BUG-456: a ring to someone offline ends at once and says so", async () => 
   assert.equal(vm.runInContext("callState", ctx), "idle", "the ring ends at once");
   const said = vm.runInContext("globalThis.__said", ctx);
   assert.ok(said.some((t) => t.startsWith("Ben is not online right now")), "in plain words: " + JSON.stringify(said));
-  delete ctx.i18n;
 });
 
 // 10m R8 (2026-10-10, docs/design/blocking-and-safe-mode.md): group membership in the app's own

@@ -26,7 +26,7 @@ use egui::{RichText, ScrollArea};
 use serde::Deserialize;
 
 use crate::gui::theme::Theme;
-use humanity_core::i18n::t;
+use humanity_core::i18n::{t, tf, tn};
 use crate::gui::widgets::{self, pie::{fmt_bytes, fmt_ms, PieSlice, PieSpec}, with_hint};
 use crate::gui::GuiState;
 use humanity_core::frame_costs::{self, GpuTiming, Snapshot};
@@ -50,12 +50,12 @@ pub struct BudgetSystem {
     pub note: String,
 }
 
-/// The four pies, in the order they are drawn.
+/// The four pies, in the order they are drawn: each one's category, and its title's key.
 pub const CATEGORIES: [(&str, &str); 4] = [
-    ("gpu", "GPU frame time"),
-    ("cpu", "CPU frame time"),
-    ("vram", "Graphics memory"),
-    ("ram", "System memory"),
+    ("gpu", "performance.cat_gpu"),
+    ("cpu", "performance.cat_cpu"),
+    ("vram", "performance.cat_vram"),
+    ("ram", "performance.cat_ram"),
 ];
 
 /// The registry, parsed once. Embedded at compile time like the other small
@@ -103,11 +103,6 @@ pub fn row_value(snap: &Snapshot, row: &BudgetSystem) -> f64 {
     row.sources.iter().map(|s| snap.value(s)).sum()
 }
 
-/// The legend text of a GPU row none of whose passes can be measured on this
-/// adapter (no timestamp queries AND no `cpu.*` twin to read). Shown in the
-/// value column in place of a "0.0 ms" that would read as free.
-pub const NOT_MEASURABLE: &str = "not measurable on this adapter";
-
 /// How many of a GPU row's sources are real measurements in this snapshot
 /// (all of them with timestamp queries; in the CPU fallback only the ids with
 /// a `cpu.*` twin). `(measurable, total)`.
@@ -124,8 +119,7 @@ pub fn row_measurable(snap: &Snapshot, row: &BudgetSystem) -> (usize, usize) {
 pub fn untimed_note(untimed: u32) -> String {
     match untimed {
         0 => String::new(),
-        1 => "1 pass untimed this frame: raise MAX_TIMED_PASSES.".to_string(),
-        n => format!("{n} passes untimed this frame: raise MAX_TIMED_PASSES."),
+        n => tn("performance.untimed", n as i64, &[]),
     }
 }
 
@@ -156,19 +150,12 @@ pub fn build_spec(
             // on the row (all sources twin-less) or in its hover (some).
             let (m, total) = row_measurable(snap, row);
             if m == 0 {
-                display = NOT_MEASURABLE.to_string();
-                note = format!(
-                    "{note}\nNot measurable here: this adapter has no GPU timestamp \
-                     queries and none of this row's passes has a CPU-side stage to \
-                     read instead."
-                );
+                // In place of a "0.0 ms" that would read as free.
+                display = t("performance.not_measurable").to_string();
+                note = format!("{note}\n{}", t("performance.note_not_measurable"));
                 unmeasurable.push(row.display.clone());
             } else if m < total {
-                note = format!(
-                    "{note}\nPartial on this adapter: {} of {total} passes have no \
-                     CPU-side stage and read 0 here.",
-                    total - m
-                );
+                note = format!("{note}\n{}", tf("performance.note_partial", &[("missing", &(total - m)), ("total", &total)]));
             }
         }
         // Zero rows are kept: a system that costs nothing right now is exactly
@@ -191,26 +178,22 @@ pub fn build_spec(
             let rest = (snap.frame_ms as f64 - tracked).max(0.0);
             slices.push(remainder_slice(
                 theme,
-                "Elsewhere (present, drivers, untimed passes)",
+                t("performance.gpu_rest"),
                 rest,
                 fmt(rest),
-                "Frame time not accounted for by a timed pass: swapchain present, \
-                 driver work, and passes submitted outside the renderer module.",
+                t("performance.gpu_rest_note"),
             ));
             let mut foot = match snap.gpu_timing {
                 GpuTiming::Timestamps => {
-                    "Measured with GPU timestamp queries, resolved one frame late."
-                        .to_string()
+                    t("performance.gpu_foot_timestamps").to_string()
                 }
                 GpuTiming::CpuFallback => {
-                    let mut s = "This adapter has no GPU timestamp queries, so these are \
-                                 CPU-side pass submission times, which do NOT include GPU \
-                                 execution."
-                        .to_string();
+                    let mut s = t("performance.gpu_foot_fallback").to_string();
                     if !unmeasurable.is_empty() {
-                        s.push_str(&format!(
-                            " Not measurable on this adapter (no CPU-side stage): {}.",
-                            unmeasurable.join(", ")
+                        s.push(' ');
+                        s.push_str(&tf(
+                            "performance.gpu_foot_unmeasurable",
+                            &[("rows", &unmeasurable.join(t("common.list_separator")))],
                         ));
                     }
                     s
@@ -223,23 +206,20 @@ pub fn build_spec(
                 foot.push(' ');
                 foot.push_str(&untimed);
             }
-            (format!("{} per frame", fmt_ms(snap.frame_ms as f64)), foot)
+            (tf("performance.per_frame", &[("ms", &fmt_ms(snap.frame_ms as f64))]), foot)
         }
         "cpu" => {
             let rest = (snap.frame_ms as f64 - tracked).max(0.0);
             slices.push(remainder_slice(
                 theme,
-                "Elsewhere (engine, interface, waiting)",
+                t("performance.cpu_rest"),
                 rest,
                 fmt(rest),
-                "Everything not yet given its own stage timer, plus any time spent \
-                 waiting for the display.",
+                t("performance.cpu_rest_note"),
             ));
             (
-                format!("{} per frame", fmt_ms(snap.frame_ms as f64)),
-                "Stage timers measure wall time inside the frame loop. Rows with no \
-                 timer yet read zero until their call site is wired."
-                    .to_string(),
+                tf("performance.per_frame", &[("ms", &fmt_ms(snap.frame_ms as f64))]),
+                t("performance.cpu_foot").to_string(),
             )
         }
         "vram" => {
@@ -248,40 +228,29 @@ pub fn build_spec(
             if driver > 0.0 {
                 slices.push(remainder_slice(
                     theme,
-                    "Untracked / driver",
+                    t("performance.vram_rest"),
                     rest,
                     fmt(rest),
-                    "Graphics memory the driver holds that this inventory does not \
-                     name yet: the star field, shader and pipeline objects, staging \
-                     buffers, and allocator padding.",
+                    t("performance.vram_rest_note"),
                 ));
             }
             let reserved = snap.value("vram.patch_arena_reserved");
             let foot = if driver > 0.0 {
-                format!(
-                    "Tracked allocations against the {} the graphics allocator reports. \
-                     The terrain arena reserves {} up front.",
-                    fmt_bytes(driver),
-                    fmt_bytes(reserved)
-                )
+                tf("performance.vram_foot", &[("driver", &fmt_bytes(driver)), ("reserved", &fmt_bytes(reserved))])
             } else {
-                "Tracked allocations only: this backend does not report an allocator \
-                 total, so untracked memory cannot be shown."
-                    .to_string()
+                t("performance.vram_foot_untracked").to_string()
             };
             (
-                format!("{} tracked", fmt_bytes(tracked)),
+                tf("performance.vram_tracked", &[("size", &fmt_bytes(tracked))]),
                 foot,
             )
         }
         _ => (
-            format!("{} in use", fmt_bytes(snap.value("ram.resident"))),
+            tf("performance.ram_in_use", &[("size", &fmt_bytes(snap.value("ram.resident")))]),
             if snap.value("ram.resident") > 0.0 {
-                "Process memory read from the operating system once a second while \
-                 this page is open."
-                    .to_string()
+                t("performance.ram_foot").to_string()
             } else {
-                "Process memory is not available on this platform.".to_string()
+                t("performance.ram_unavailable").to_string()
             },
         ),
     };
@@ -342,22 +311,20 @@ pub fn draw_content(ui: &mut egui::Ui, theme: &Theme) {
 /// numbers, which need not touch the process-wide store other tests read.
 pub fn draw_content_from(ui: &mut egui::Ui, theme: &Theme, snap: &Snapshot) {
     ui.label(
-        RichText::new("Performance")
+        RichText::new(t("nav.performance"))
             .size(theme.font_size_title)
             .color(theme.text_primary()),
     );
     ui.label(
         RichText::new(
-            "Where your machine goes, measured live. Each pie is one budget: a \
-             slice can only grow by taking from its neighbours.",
+            t("performance.intro"),
         )
         .size(theme.font_size_small)
         .color(theme.text_muted()),
     );
     ui.label(
         RichText::new(
-            "This page does not render the world, so the frame numbers below are \
-             held at your LAST rendered world frame. Memory is still live.",
+            t("performance.last_frame_note"),
         )
         .size(theme.font_size_small)
         .color(theme.text_secondary()),
@@ -374,15 +341,14 @@ pub fn draw_content_from(ui: &mut egui::Ui, theme: &Theme, snap: &Snapshot) {
     if !snap.has_frames {
         widgets::card(ui, theme, |ui| {
             ui.label(
-                RichText::new("No frames measured yet.")
+                RichText::new(t("performance.no_frames"))
                     .size(theme.font_size_body)
                     .strong()
                     .color(theme.text_primary()),
             );
             ui.label(
                 RichText::new(
-                    "Enter the world once; the pies fill in as soon as the renderer \
-                     draws a frame.",
+                    t("performance.no_frames_hint"),
                 )
                 .size(theme.font_size_small)
                 .color(theme.text_muted()),
@@ -393,16 +359,14 @@ pub fn draw_content_from(ui: &mut egui::Ui, theme: &Theme, snap: &Snapshot) {
 
     let specs: Vec<PieSpec> = CATEGORIES
         .iter()
-        .map(|(cat, title)| build_spec(theme, snap, cat, title))
+        .map(|(cat, title)| build_spec(theme, snap, cat, t(*title)))
         .collect();
     widgets::pie::pie_grid(ui, theme, &specs);
 
     ui.add_space(theme.spacing_sm);
     ui.label(
         RichText::new(
-            "Read-only for now. Allocating a share to each system (dragging the \
-             slices) arrives with the budget editor, and the governor that keeps \
-             systems inside their share arrives after it.",
+            t("performance.read_only_note"),
         )
         .size(theme.font_size_small)
         .color(theme.text_secondary()),
@@ -927,7 +891,7 @@ let b = stage(\"cpu.after\");\n";
             gpu_untimed_passes: 0,
         };
         for (cat, title) in CATEGORIES.iter() {
-            let spec = build_spec(&theme, &snap, cat, title);
+            let spec = build_spec(&theme, &snap, cat, t(*title));
             let rows = systems().iter().filter(|r| r.category == *cat).count();
             assert!(
                 spec.slices.len() >= rows,
@@ -988,7 +952,7 @@ let b = stage(\"cpu.after\");\n";
         let theme = crate::gui::theme::load_theme();
         let fallback = build_spec(&theme, &empty_snap(GpuTiming::CpuFallback, 0), "gpu", "GPU");
         let clouds = fallback.slices.iter().find(|s| s.label == "Clouds").expect("Clouds row");
-        assert_eq!(clouds.display, NOT_MEASURABLE, "the Clouds passes have no CPU twin");
+        assert_eq!(clouds.display, t("performance.not_measurable"), "the Clouds passes have no CPU twin");
         assert!(clouds.note.contains("Not measurable here"), "hover: {}", clouds.note);
         assert!(
             fallback.footer.contains("Not measurable on this adapter") && fallback.footer.contains("Clouds"),
@@ -997,14 +961,14 @@ let b = stage(\"cpu.after\");\n";
         );
         // Partial rows keep a number and explain the gap in the hover.
         let world = fallback.slices.iter().find(|s| s.label == "World surface").unwrap();
-        assert_ne!(world.display, NOT_MEASURABLE, "gpu.celestial has cpu.celestial");
+        assert_ne!(world.display, t("performance.not_measurable"), "gpu.celestial has cpu.celestial");
         assert!(world.note.contains("Partial on this adapter"), "hover: {}", world.note);
         // Fully twinned rows are untouched.
         let screens = fallback.slices.iter().find(|s| s.label == "In-world screens").unwrap();
         assert!(!screens.note.contains("adapter"), "every screen pass has a twin: {}", screens.note);
         // With timestamps every row is a measurement.
         let real = build_spec(&theme, &empty_snap(GpuTiming::Timestamps, 0), "gpu", "GPU");
-        assert!(real.slices.iter().all(|s| s.display != NOT_MEASURABLE));
+        assert!(real.slices.iter().all(|s| s.display != t("performance.not_measurable")));
         assert!(!real.footer.contains("Not measurable"));
     }
 

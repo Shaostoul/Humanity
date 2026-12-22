@@ -340,7 +340,7 @@ fn draw_recipes(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, list_h: 
                                 format!("{} {}/{}", pretty_id(id), humanity_core::amount::amount(id, have), humanity_core::amount::amount(id, *qty))
                             })
                             .collect::<Vec<_>>()
-                            .join(", ");
+                            .join(t("common.list_separator"));
                         if !mats.is_empty() {
                             ui.label(
                                 RichText::new(mats)
@@ -500,14 +500,14 @@ fn materials_line(state: &GuiState, recipe: &GuiRecipe) -> String {
     let mats = recipe.inputs.iter().map(|(id, qty)| {
         let have = count_in_inventory(state, id);
         format!("{} {}/{}", pretty_id(id), humanity_core::amount::amount(id, have), humanity_core::amount::amount(id, *qty))
-    }).collect::<Vec<_>>().join(", ");
+    }).collect::<Vec<_>>().join(t("common.list_separator"));
     let outs = recipe.outputs.iter().map(|(id, qty)| {
         if *qty > 1 {
             tf("crafting.item_count", &[("item", &pretty_id(id)), ("n", &humanity_core::amount::badge(id, *qty))])
         } else {
             pretty_id(id)
         }
-    }).collect::<Vec<_>>().join(", ");
+    }).collect::<Vec<_>>().join(t("common.list_separator"));
     match (mats.is_empty(), outs.is_empty()) {
         (false, false) => tf("crafting.makes_with", &[("materials", &mats), ("outputs", &outs)]),
         (true, false) => tf("crafting.makes", &[("outputs", &outs)]),
@@ -591,7 +591,7 @@ fn draw_recipe_detail(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, re
             ui.add_space(theme.spacing_xs);
             let held = if not_here.is_none() { t("crafting.held_both") } else { t("crafting.held_backpack") };
             ui.label(small(
-                tf("crafting.not_enough", &[("list", &short.join(", ")), ("held", &held)]),
+                tf("crafting.not_enough", &[("list", &short.join(t("common.list_separator"))), ("held", &held)]),
                 theme.danger(),
             ));
         }

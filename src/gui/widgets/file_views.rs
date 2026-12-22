@@ -19,6 +19,7 @@ use super::file_picker_memory::PickerView;
 use crate::gui::theme::Theme;
 use crate::net::file_risk::{self, FileType};
 use egui::{Pos2, Rect, RichText, Sense, Stroke, Vec2};
+use humanity_core::i18n::t;
 use std::path::{Path, PathBuf};
 
 /// What was pressed in a view.
@@ -103,9 +104,9 @@ impl Look<'_> {
 }
 
 /// The views' names, as their buttons say them.
-pub const VIEW_NAMES: [(&str, PickerView); 3] = [("List", PickerView::List), ("Details", PickerView::Details), ("Pictures", PickerView::Pictures)];
-/// The slider's word.
-pub const ACROSS: &str = "Across";
+pub fn view_names() -> [(&'static str, PickerView); 3] {
+    [(t("shelf.list"), PickerView::List), (t("file_picker.view_details"), PickerView::Details), (t("file_picker.view_pictures"), PickerView::Pictures)]
+}
 /// How many pictures to a row at most.
 pub const MAX_ACROSS: u8 = 8;
 
@@ -123,8 +124,8 @@ pub fn type_of(e: &FsEntry) -> FileType {
 pub fn toolbar(ui: &mut egui::Ui, theme: &Theme, view: &mut PickerView, across: &mut u8) -> bool {
     let mut changed = false;
     ui.horizontal_wrapped(|ui| {
-        ui.label(RichText::new("Show").size(theme.font_size_small).color(theme.text_secondary()));
-        for (name, v) in VIEW_NAMES {
+        ui.label(RichText::new(t("shelf.show")).size(theme.font_size_small).color(theme.text_secondary()));
+        for (name, v) in view_names() {
             if ui.selectable_label(*view == v, RichText::new(name).size(theme.font_size_small)).clicked() && *view != v {
                 *view = v;
                 changed = true;
@@ -132,8 +133,8 @@ pub fn toolbar(ui: &mut egui::Ui, theme: &Theme, view: &mut PickerView, across: 
         }
         if *view == PickerView::Pictures {
             ui.add_space(theme.spacing_sm);
-            let moved = crate::gui::widgets::slider(ui, theme, egui::Slider::new(across, 1..=MAX_ACROSS).text(ACROSS).integer());
-            if moved.on_hover_text("How many pictures to a row: 1 shows one at a time, as large as the window.").changed() {
+            let moved = crate::gui::widgets::slider(ui, theme, egui::Slider::new(across, 1..=MAX_ACROSS).text(t("file_picker.across")).integer());
+            if moved.on_hover_text(t("file_picker.across_hint")).changed() {
                 changed = true;
             }
         }
@@ -209,13 +210,13 @@ pub fn details(ui: &mut egui::Ui, theme: &Theme, entries: &[FsEntry], look: &Loo
     let small = |t: &str| RichText::new(t).size(theme.font_size_small);
     let columns = if look.notes.is_some() { 5 } else { 4 };
     egui::Grid::new("file_picker_details").num_columns(columns).striped(true).spacing([theme.spacing_md, theme.spacing_xs]).show(ui, |ui| {
-        for (name, key) in [("Type", SortBy::Kind), ("Name", SortBy::Name), ("Size", SortBy::Size), ("Changed", SortBy::Changed)] {
+        for (name, key) in [(t("file_picker.col_type"), SortBy::Kind), (t("things.col_name"), SortBy::Name), (t("file_picker.col_size"), SortBy::Size), (t("file_picker.col_changed"), SortBy::Changed)] {
             let on = *by == key;
             let text = if on { small(name).strong().color(theme.accent()) } else { small(name).color(theme.text_secondary()) };
             let tip = if on {
-                if *desc { "Sorted by this, the other way round. Click to reverse." } else { "Sorted by this. Click to reverse." }
+                if *desc { t("file_picker.sorted_reversed") } else { t("file_picker.sorted") }
             } else {
-                "Click to sort by this."
+                t("file_picker.sort_by_this")
             };
             if ui.add(egui::Label::new(text).sense(Sense::click())).on_hover_text(tip).clicked() {
                 if on {

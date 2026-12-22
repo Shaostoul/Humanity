@@ -9,6 +9,8 @@
 //! holds both clients to it. The loader is `crate::gui::load_web_sites`.
 //! Workflow for the legality fields: docs/design/readable-web.md.
 
+use humanity_core::i18n::tf;
+
 /// One site in the database.
 #[derive(Debug, Clone, serde::Deserialize)]
 pub struct WebSite {
@@ -129,23 +131,16 @@ impl EmbedVerdict {
     pub fn note(&self) -> Option<String> {
         match self {
             EmbedVerdict::Allowed => None,
-            EmbedVerdict::Forbidden { name, basis } => Some(format!(
-                "Not shown inside HumanityOS: {name}'s own terms do not allow its pages to be \
-                 shown inside other software ({basis}). That is the site's rule, not a law and \
-                 not a HumanityOS setting; your system browser can still open it."
-            )),
-            EmbedVerdict::Unreviewed { name, terms_not_found: false } => Some(format!(
-                "Review pending: nobody has checked yet whether {name}'s terms allow its pages \
-                 to be shown here."
-            )),
-            EmbedVerdict::Unreviewed { name, terms_not_found: true } => Some(format!(
-                "{name}'s terms could not be found, so whether it allows its pages to be shown \
-                 here is unknown."
-            )),
-            EmbedVerdict::NotListed { host } => Some(format!(
-                "{host} is not in the sites list, so whether its terms allow its pages to be \
-                 shown here has not been checked."
-            )),
+            EmbedVerdict::Forbidden { name, basis } => {
+                Some(tf("web_view.note_forbidden", &[("name", name), ("basis", basis)]))
+            }
+            EmbedVerdict::Unreviewed { name, terms_not_found: false } => {
+                Some(tf("web_view.note_pending", &[("name", name)]))
+            }
+            EmbedVerdict::Unreviewed { name, terms_not_found: true } => {
+                Some(tf("web_view.note_terms_not_found", &[("name", name)]))
+            }
+            EmbedVerdict::NotListed { host } => Some(tf("web_view.note_not_listed", &[("host", host)])),
         }
     }
 }
