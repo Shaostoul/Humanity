@@ -16508,7 +16508,7 @@
     "trade": "Trade",
     "trade_hint": "Buy and sell with them at the trading post's prices.",
     "show_way": "Show me the way",
-    "show_way_hint": "They point the way to a place, and your screen marks it until you get there.",
+    "show_way_hint": "They point the way to a place, and your screen marks each turn until you get there.",
     "more": "More (E)",
     "more_hint": "Hear their next line. Pressing E does the same.",
     "goodbye": "Goodbye (Esc)",
@@ -16530,7 +16530,7 @@
       "locked": "First finish: {{name}}"
     },
     "ways_intro": "Where to?",
-    "way_hint": "They point the way, and your screen marks the place until you get there.",
+    "way_hint": "They point the way, and your screen marks each turn until you get there.",
     "guide_on": "Marked on your screen: {{place}}",
     "guide_clear": "Stop showing the way",
     "guide_clear_hint": "Take the marker off your screen.",
