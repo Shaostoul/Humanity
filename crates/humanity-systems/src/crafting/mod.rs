@@ -42,6 +42,10 @@ pub struct Recipe {
     /// are kept until they make a whole one (`refining::goods_of`).
     #[serde(default)]
     pub parts: Vec<(String, f64)>,
+    /// What it is for: the first thing its line names, which a machine's keep target counts. Read it
+    /// through [`Recipe::product`].
+    #[serde(default)]
+    pub first: String,
     /// Seconds to complete crafting.
     pub craft_time: f32,
     /// Required workstation type (None = hand-craftable).
@@ -83,6 +87,17 @@ impl Recipe {
     /// Does a machine on it only work through its list (a printer with nothing to keep in stock)?
     pub fn to_order(&self) -> bool {
         self.by_machine && self.outputs.is_empty()
+    }
+
+    /// What it is for: gold for Smelt Gold, whose five lumps of ore give 0.16 g of it and 37 kg of slag.
+    /// A recipe the game works out names no first thing, and is for the first of its outputs.
+    pub fn product(&self) -> Option<&str> {
+        if self.first.is_empty() { self.outputs.first().map(|(id, _)| id.as_str()) } else { Some(&self.first) }
+    }
+
+    /// The first id a line of ingredients or products names.
+    pub fn first_of(line: &str) -> String {
+        line.split(['|', ':']).next().unwrap_or("").trim().to_string()
     }
 
     /// What a recipe makes, from the same pipe-separated list as its ingredients: whole things, and the
@@ -226,6 +241,7 @@ impl RecipeRegistry {
                     inputs: Recipe::parse_ingredients(&row.inputs),
                     outputs,
                     parts,
+                    first: Recipe::first_of(&row.outputs),
                     craft_time: row.craft_time_sec,
                     required_station: if station.is_empty() {
                         None
@@ -1295,12 +1311,12 @@ impl System for CraftingSystem {
                         // hand counts the backpack as well (counting is not
                         // taking): a mill rests while the player carries the
                         // flour its keep target asks for.
-                        let stocked = keep.zip(recipe.outputs.first()).and_then(|(k, (out, _))| {
+                        let stocked = keep.zip(recipe.product()).and_then(|(k, out)| {
                             (inv.count_item(out) + home_count(out) >= k).then(|| {
                                 let name = item_registry
                                     .and_then(|r| r.items.get(out).map(|d| d.name.clone()))
-                                    .unwrap_or_else(|| out.clone());
-                                AutoState::Resting { item: out.clone(), name, keep: k }
+                                    .unwrap_or_else(|| out.to_string());
+                                AutoState::Resting { item: out.to_string(), name, keep: k }
                             })
                         });
                         if let Some(m) = missing {

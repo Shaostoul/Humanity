@@ -615,6 +615,8 @@ pub struct GuiRecipe {
     pub outputs: Vec<(String, u32)>,
     /// Parts of a whole item it also makes, each under 1 (`Recipe::parts`).
     pub parts: Vec<(String, f64)>,
+    /// What it is for (`Recipe::product`): named first, and what a machine's keep target counts.
+    pub product: String,
     /// What a machine is set to and nobody crafts, so the list leaves it out: a choice of other
     /// recipes (`Recipe::one_of`), or the machine's own list (`Recipe::to_order`).
     pub choice: bool,
@@ -644,8 +646,8 @@ pub struct GuiRecipe {
 
 #[cfg(feature = "native")]
 impl GuiRecipe {
-    /// Everything it makes with its amount, the parts under one added in: 1,356.8 g of iron, 0.0011 g
-    /// of gold.
+    /// Everything it makes with its amount, what it is for first and the parts under one added in:
+    /// 0.16 g of gold, then 37 kg of slag.
     pub fn makes(&self) -> Vec<(String, f64)> {
         let mut all: Vec<(String, f64)> = self.outputs.iter().map(|(id, n)| (id.clone(), f64::from(*n))).collect();
         for (id, part) in &self.parts {
@@ -654,6 +656,7 @@ impl GuiRecipe {
                 None => all.push((id.clone(), *part)),
             }
         }
+        all.sort_by_key(|(id, _)| *id != self.product);
         all
     }
 }

@@ -1219,6 +1219,7 @@ pub fn load_crafting_recipes(data_dir: &std::path::Path) -> Vec<GuiRecipe> {
             inputs: humanity_systems::crafting::Recipe::parse_ingredients(&r.inputs),
             outputs,
             parts,
+            product: humanity_systems::crafting::Recipe::first_of(&r.outputs),
             choice: false,
             by_machine: false,
             craft_time_sec: r.craft_time_sec,
@@ -1251,7 +1252,8 @@ pub fn worked_out_rows(data: &humanity_core::hot_reload::data_store::DataStore) 
         .iter()
         .filter_map(|id| recipes.recipes.get(id))
         .map(|r| {
-            let outputs = recipes.choices(&r.id).first().map_or_else(Vec::new, |c| c.outputs.clone());
+            let made = recipes.choices(&r.id).first().copied();
+            let outputs = made.map_or_else(Vec::new, |c| c.outputs.clone());
             GuiRecipe {
                 id: r.id.clone(),
                 name: r.name.clone(),
@@ -1260,6 +1262,7 @@ pub fn worked_out_rows(data: &humanity_core::hot_reload::data_store::DataStore) 
                 output_volume_l: outputs.iter().map(|(o, q)| litres(o) * *q as f32).sum(),
                 outputs,
                 parts: r.parts.clone(),
+                product: made.and_then(|c| c.product()).unwrap_or("").to_string(),
                 choice: !r.one_of.is_empty() || r.to_order(),
                 by_machine: r.by_machine,
                 craft_time_sec: r.craft_time,

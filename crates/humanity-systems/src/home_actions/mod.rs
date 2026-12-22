@@ -497,8 +497,8 @@ fn makes_ok(world: &hecs::World, recipes: Option<&RecipeRegistry>, e: hecs::Enti
     if recipe.is_empty() || recipe.len() > MAX_ID_LEN {
         return Err(Reason::BadShape);
     }
-    // The keep watches the recipe's first output (crafting::auto_lines), a choice's by its first.
-    let item = recipes.and_then(|r| r.choices(recipe).first()?.outputs.first()).map_or("", |(id, _)| id.as_str());
+    // The keep watches what the recipe is for (crafting::auto_lines), a choice's by its first.
+    let item = recipes.and_then(|r| r.choices(recipe).first()?.product()).unwrap_or("");
     let max = max_keep(item);
     if keep.is_some_and(|k| k == 0 || k > max) {
         return Err(Reason::KeepOutOfRange { item: item.to_string(), max });
