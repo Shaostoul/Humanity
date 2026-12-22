@@ -64,7 +64,7 @@ fn the_most_specific_place_gets_a_drop_and_only_it() {
     assert_eq!(got[0].0, "Edit window", "the Edit window, not the page, got the files");
     assert_eq!(got[0].1, vec![a, b], "the files, the folder left out");
     let note = note_now(&ctx).expect("a folder left out is said");
-    assert!(note.starts_with(FOLDERS_LEFT_OUT) && note.contains("a folder"), "{note}");
+    assert!(note.starts_with(t("drop_files.folders_left_out")) && note.contains("a folder"), "{note}");
 }
 
 /// A DROP THAT NOTHING TAKES IS SAID, NOT LOST SILENTLY: with no taker the note says where files can
@@ -80,7 +80,7 @@ fn a_drop_that_nothing_takes_is_said() {
         begin_frame(ctx);
         finish(ctx, &theme, &mut state);
     });
-    assert_eq!(note_now(&ctx).as_deref(), Some(NOTHING_HERE), "nothing here: said");
+    assert_eq!(note_now(&ctx).as_deref(), Some(t("drop_files.nothing_here")), "nothing here: said");
 
     let ctx = crate::gui::headless::context();
     let _ = ctx.run_pass(input(&[a.clone()], &[]), |ctx| {
@@ -134,7 +134,7 @@ fn while_files_are_dragged_the_window_says_where_they_will_go() {
             finish(ctx, &theme, &mut state);
         }));
     }
-    assert!(texts(out.as_ref().unwrap()).contains(NOTHING_HERE), "nothing here takes them: said while dragging");
+    assert!(texts(out.as_ref().unwrap()).contains(humanity_core::i18n::t("drop_files.nothing_here")), "nothing here takes them: said while dragging");
 }
 
 /// A FILE DROPPED ON THE CHAT GOES TO THE OPEN CONVERSATION AS ATTACH SENDS IT: a photo dropped in a

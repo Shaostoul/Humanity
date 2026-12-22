@@ -8,9 +8,10 @@
 
 use crate::net::http::RequestExt;
 use crate::gui::theme::Theme;
-use crate::gui::widgets;
+use crate::gui::widgets::{self, Hint};
 use crate::gui::GuiState;
 use egui::{RichText, ScrollArea};
+use humanity_core::i18n::{t, tf, tn};
 
 /// How often to re-poll the directory of live streams, in seconds.
 const DIRECTORY_REFRESH_SECS: f64 = 5.0;
@@ -42,13 +43,8 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
             // egui's built-in heading (18 px, not a theme token), so the
             // "Live now" section below, at `font_size_heading`, stood taller
             // than the page it belongs to (2026-09-27 snapshot review).
-            ui.label(RichText::new("Watch").size(theme.font_size_title).color(theme.text_primary()));
-            widgets::body_hint(
-                ui,
-                theme,
-                "Live streams broadcast from the Studio page, on this server. Pick one below to \
-                 watch it here in the app. Anyone can also watch on the web at /watch.",
-            );
+            ui.label(RichText::new(t("nav.watch")).size(theme.font_size_title).color(theme.text_primary()));
+            widgets::body_hint(ui, theme, t("watch.intro"));
             ui.add_space(theme.section_gap);
 
             if state.tools.watch_viewer.is_some() {
@@ -70,16 +66,16 @@ fn draw_player(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
 
     ui.horizontal(|ui| {
         if connected {
-            ui.label(RichText::new("LIVE").color(theme.danger()).strong());
+            ui.label(RichText::new(t("profile_links.badge")).color(theme.danger()).strong());
         } else if status.is_empty() {
-            ui.label(RichText::new("Connecting...").color(theme.text_muted()));
+            ui.label(RichText::new(t("chat.left_panel.connecting")).color(theme.text_muted()));
         } else {
             ui.label(RichText::new(status.clone()).color(theme.warning()));
         }
         ui.label(RichText::new(stream_id).color(theme.text_secondary()).strong());
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-            if widgets::Button::danger("Stop watching")
-                .tooltip("Disconnect from this stream and return to the list.")
+            if widgets::Button::danger(t("watch.stop"))
+                .hint("watch.stop_hint")
                 .show(ui, theme)
             {
                 state.tools.watch_viewer = None;
@@ -112,7 +108,7 @@ fn draw_player(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         ui.painter().text(
             rect.center(),
             egui::Align2::CENTER_CENTER,
-            if status.is_empty() { "Waiting for video..." } else { &status },
+            if status.is_empty() { t("watch.waiting") } else { status.as_str() },
             egui::FontId::proportional(theme.font_size_body),
             theme.text_muted(),
         );
@@ -120,7 +116,7 @@ fn draw_player(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
 
     ui.add_space(theme.panel_margin);
     ui.label(
-        RichText::new(format!("{frames} frames received"))
+        RichText::new(tn("watch.frames", frames as i64, &[]))
             .size(theme.font_size_small)
             .color(theme.text_muted()),
     );
@@ -130,12 +126,12 @@ fn draw_player(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
 fn draw_directory(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     // A section heading: one step under the page title, in the same ink as
     // `widgets::section_header`, so it never outranks the title above it.
-    ui.label(RichText::new("Live now").size(theme.font_size_heading).color(theme.text_primary()).strong());
+    ui.label(RichText::new(t("watch.live_now")).size(theme.font_size_heading).color(theme.text_primary()).strong());
     ui.add_space(theme.panel_margin);
 
     if state.tools.watch_streams.is_empty() {
         ui.label(
-            RichText::new("Nobody is streaming right now.")
+            RichText::new(t("watch.nobody"))
                 .color(theme.text_muted()),
         );
     } else {
@@ -151,9 +147,9 @@ fn draw_directory(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                 let label = if title.is_empty() { id.clone() } else { title.clone() };
                 ui.label(RichText::new(label).strong());
                 let meta = if chat.is_empty() {
-                    format!("{viewers} watching")
+                    tf("watch.viewers", &[("n", &viewers)])
                 } else {
-                    format!("{viewers} watching, chat {chat}")
+                    tf("watch.viewers_chat", &[("n", &viewers), ("chat", &chat)])
                 };
                 ui.label(
                     RichText::new(meta)
@@ -162,9 +158,9 @@ fn draw_directory(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                 );
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                     let btn = if currently {
-                        widgets::Button::secondary("Watching").disabled(true)
+                        widgets::Button::secondary(t("watch.watching")).disabled(true)
                     } else {
-                        widgets::Button::primary("Watch")
+                        widgets::Button::primary(t("nav.watch")).hint("watch.watch_hint")
                     };
                     if btn.show(ui, theme) && !currently {
                         start_watching(state, &id);
@@ -181,17 +177,19 @@ fn draw_directory(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
 
     // Watch by name: a stream is published under the operator's registered name, so
     // you can watch a known streamer even before the directory refreshes.
-    ui.label(RichText::new("Watch by name").size(theme.font_size_small).color(theme.text_secondary()));
+    ui.label(RichText::new(t("watch.by_name")).size(theme.font_size_small).color(theme.text_secondary()));
     ui.horizontal(|ui| {
         ui.add(
             egui::TextEdit::singleline(&mut state.tools.watch_input)
                 .desired_width(200.0)
                 // A finger tall on a phone (phone_path_tests.rs: 22 points was too short to tap).
                 .min_size(widgets::touch::min(ui))
-                .hint_text("stream name"),
-        );
+                .hint_text(t("watch.name_placeholder")),
+        )
+        .hint("watch.name_hint");
         let name = state.tools.watch_input.trim().to_lowercase();
-        if widgets::Button::secondary("Watch")
+        if widgets::Button::secondary(t("nav.watch"))
+            .hint("watch.watch_hint")
             .disabled(name.is_empty())
             .show(ui, theme)
             && !name.is_empty()

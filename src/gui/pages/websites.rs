@@ -21,6 +21,7 @@
 //! sites are. Design: docs/design/readable-web.md.
 
 use egui::{Frame, RichText, ScrollArea, Stroke};
+use humanity_core::i18n::{t, tf};
 
 use crate::gui::theme::Theme;
 use crate::gui::widgets::{self, ButtonVariant};
@@ -82,11 +83,11 @@ fn draw_sites(ctx: &egui::Context, ui: &mut egui::Ui, theme: &Theme, state: &mut
 
 fn draw_header(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     ui.add_space(theme.spacing_xl);
-    ui.label(RichText::new("BROWSER").size(theme.font_size_small).color(theme.accent()).strong());
+    ui.label(RichText::new(t("websites.eyebrow")).size(theme.font_size_small).color(theme.accent()).strong());
     ui.add_space(theme.spacing_sm);
     let on = state.prefs.settings.readable_web;
     ui.label(
-        RichText::new(if on { "The readable web" } else { "Curated sites, opens in your default browser" })
+        RichText::new(if on { t("websites.title_readable") } else { t("websites.title_curated") })
             .size(theme.font_size_title)
             .color(theme.text_primary())
             .strong(),
@@ -94,15 +95,9 @@ fn draw_header(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     ui.add_space(theme.spacing_sm);
     if on {
         ui.label(
-            RichText::new(
-                "Sites open inside HumanityOS as readable text, links, images and tables: no \
-                 scripts, no cookies, no trackers. Only the address you open (and its images) \
-                 leaves your machine, from your own connection. Pages that are only a \
-                 JavaScript app will look empty here; the view's \"Open in browser\" button \
-                 covers those.",
-            )
-            .size(theme.font_size_body)
-            .color(theme.text_secondary()),
+            RichText::new(t("websites.intro_readable"))
+                .size(theme.font_size_body)
+                .color(theme.text_secondary()),
         );
         ui.add_space(theme.spacing_sm);
         // A typed address, for pages that are not on a card.
@@ -111,11 +106,11 @@ fn draw_header(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
             let field = ui.add_sized(
                 egui::vec2(field_w, theme.input_height),
                 egui::TextEdit::singleline(&mut state.tools.web_view.url_input)
-                    .hint_text("Open an address: https://")
+                    .hint_text(t("websites.address_placeholder"))
                     .font(egui::FontId::monospace(theme.font_size_small)),
             );
             let entered = field.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
-            if widgets::compact_button(ui, theme, "Go", ButtonVariant::Primary) || entered {
+            if widgets::compact_button(ui, theme, t("onboarding.go"), ButtonVariant::Primary) || entered {
                 let u = state.tools.web_view.url_input.clone();
                 if !u.trim().is_empty() {
                     state.tools.web_view.navigate(&u);
@@ -124,17 +119,13 @@ fn draw_header(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         });
     } else {
         ui.label(
-            RichText::new(
-                "These sites open in your system browser. HumanityOS can also read them \
-                 inside the app (text, links, images and tables, with no scripts or \
-                 trackers); that is off until you turn it on.",
-            )
-            .size(theme.font_size_body)
-            .color(theme.text_secondary()),
+            RichText::new(t("websites.intro_curated"))
+                .size(theme.font_size_body)
+                .color(theme.text_secondary()),
         );
         ui.add_space(theme.spacing_xs);
         // GUI-first: the switch is one click away, not a doc reference.
-        if widgets::Button::secondary("Turn on in-app reading (Settings > Privacy)")
+        if widgets::Button::secondary(t("websites.turn_on"))
             .size(widgets::ButtonSize::Small)
             .show(ui, theme)
         {
@@ -145,7 +136,7 @@ fn draw_header(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
 
 fn draw_filter_bar(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     ui.horizontal_wrapped(|ui| {
-        if widgets::Button::secondary("All").active(state.tools.websites_filter == "all").show(ui, theme) {
+        if widgets::Button::secondary(t("library.dict_all")).active(state.tools.websites_filter == "all").show(ui, theme) {
             state.tools.websites_filter = "all".to_string();
         }
         let cats: Vec<(String, String)> =
@@ -162,7 +153,7 @@ fn draw_filter_bar(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
 fn draw_categories(ctx: &egui::Context, ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     if state.tools.web_sites.sites.is_empty() {
         ui.label(
-            RichText::new("No sites loaded. Check data/web/sites.json.")
+            RichText::new(t("websites.none"))
                 .size(theme.font_size_small)
                 .color(theme.text_muted())
                 .italics(),
@@ -307,12 +298,12 @@ fn draw_site_card(
     }
     // The hover text carries the embed-review state so the backlog is visible
     // where the sites are, not only in the data file.
-    let opens = if readable { "Opens inside HumanityOS" } else { "Opens in your system browser" };
+    let opens = if readable { t("websites.opens_inside") } else { t("websites.opens_browser") };
     let review = match site.embed.status.as_str() {
-        "allowed" => format!("Embedding: allowed ({})", site.embed.basis),
-        "forbidden" => format!("Embedding: forbidden ({})", site.embed.basis),
-        "unknown" => "Embedding: terms could not be found".to_string(),
-        _ => "Embedding: not yet reviewed".to_string(),
+        "allowed" => tf("websites.embed_allowed", &[("basis", &site.embed.basis)]),
+        "forbidden" => tf("websites.embed_forbidden", &[("basis", &site.embed.basis)]),
+        "unknown" => t("websites.embed_unknown").to_string(),
+        _ => t("websites.embed_unreviewed").to_string(),
     };
     resp.on_hover_text(format!("{}\n{}\n{opens}\n{review}", site.name, site.url));
 }
