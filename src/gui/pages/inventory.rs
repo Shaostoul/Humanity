@@ -11,7 +11,7 @@ use crate::gui::{GardenArea, GuiAsteroid, GuiDrone, GuiState};
 use crate::gui::theme::Theme;
 use crate::gui::widgets;
 use crate::gui::widgets::Hint;
-use humanity_core::i18n::{t, tf, tn};
+use humanity_core::i18n::{t, t_dyn, tf, tn};
 use std::cell::RefCell;
 
 

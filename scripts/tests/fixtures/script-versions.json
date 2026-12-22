@@ -983,7 +983,8 @@
     "2026122201": "53f88a2843562682f360d4985bc810378b2fba659e11338e6fd909a175ddd911"
   },
   "shared/amount.js": {
-    "1": "cf375f0fc0a2e1e464d5de91d016b98ef11c3589c83ff8842c6e45ddbca22470"
+    "1": "cf375f0fc0a2e1e464d5de91d016b98ef11c3589c83ff8842c6e45ddbca22470",
+    "2": "eef82e685c6f33446a5388de8202241add8fe22a375d76cf0f9a62fd1be06847"
   },
   "shared/blake3.js": {
     "1": "git:4c01c15db8c4",
@@ -1064,7 +1065,8 @@
   "shared/game-example.js": {
     "1": "886ba2134c8e46b0dab0a4424e72b4b01f733f96c127b9ab668f210d4ed89625",
     "2": "9db07d47716fa221dd9b615e9aaa68f5360bb7a487ccf11288235cd96c11a83e",
-    "3": "4bd2527432d5b7ad863d59a7e43cbcc407396f51002f26fa4f8d61edcd0047be"
+    "3": "4bd2527432d5b7ad863d59a7e43cbcc407396f51002f26fa4f8d61edcd0047be",
+    "4": "9d0256e656516a1001ce44577eca3444165dfafd778dcf8abb208c93b5e29343"
   },
   "shared/group-report.js": {
     "1": "git:250e57e37d53",
