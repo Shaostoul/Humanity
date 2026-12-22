@@ -64,6 +64,7 @@ impl Renderer {
             entries: &[wgpu::BindGroupEntry { binding: 0, resource: self.particle_frame_buffer.as_entire_binding() }],
         });
         self.line_pipeline = line::build_line_pipeline(&self.device, scene_format, &self.pipeline.camera_bind_group_layout);
+        self.plant_impostors.rebuild_for_scene_format(&self.device, scene_format, &self.pipeline.camera_bind_group_layout);
         // The megashader family, from the source this boot builds from (the
         // disk parts under HUMANITY_SHADERS_FROM_DISK, as the rig runs).
         let module = self.device.create_shader_module(wgpu::ShaderModuleDescriptor {

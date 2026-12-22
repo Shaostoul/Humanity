@@ -100,6 +100,7 @@ the guides for people who want to change the game are [docs/user/creating/](../u
 - [Water rendering: how the sea, lakes and the view underwater are drawn](water-rendering.md)
 - [Ground materials: what the planet's surface is made of up close](ground-materials.md)
 - [Procedural trees: how a species row becomes a 3D tree, a card and a far stand](procedural-trees.md)
+- [Plant impostors: a garden's trees seen from far off, as pictures lit live](plant-impostors.md)
 - [The renderer roadmap: what is missing, the 2030 technique for each, and the order](renderer-roadmap.md)
 - [The frame cost arc: where the frame goes, and the order to take it back](frame-cost-arc.md)
 - [Graphics settings: every one says what it changes and what it costs](graphics-settings.md)
