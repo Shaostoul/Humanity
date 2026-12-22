@@ -28,8 +28,7 @@
   flex: none;
 }
 .file-badge-icon { display: block; flex: none; }
-.file-badge-label { font-weight: 700; }
-.file-badge-ending { color: var(--text-secondary); font-weight: 400; }
+.file-badge-ending { color: var(--text-secondary); }
 .file-badge.level-view { --badge: var(--success); }
 .file-badge.level-care { --badge: var(--warning); }
 .file-badge.level-danger { --badge: var(--danger); }

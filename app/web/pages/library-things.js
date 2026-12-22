@@ -634,7 +634,7 @@
     var wrap = el(doc, 'div', 'things');
     var head = el(doc, 'div', 'things-head');
     head.appendChild(el(doc, 'h2', 'things-title', w('things.title')));
-    head.appendChild(button(doc, 'lib-step', w('things.reload'), 'things.reload_hint', function () {
+    head.appendChild(button(doc, 'hos-button secondary', w('things.reload'), 'things.reload_hint', function () {
       self.read(function () { self.draw(); });
     }));
     wrap.appendChild(head);
@@ -642,7 +642,7 @@
     if (root.i18n && root.i18n.fill) root.i18n.fill(intro, 'things.intro'); else intro.textContent = w('things.intro');
     wrap.appendChild(intro);
 
-    var search = el(doc, 'input', 'lib-search things-search');
+    var search = el(doc, 'input', 'hos-text things-search');
     search.type = 'search';
     search.value = q.text;
     search.placeholder = w('things.search');
@@ -747,7 +747,7 @@
       });
       sel.addEventListener('change', function () { q.sort = sel.value; self.draw(); });
       bar.appendChild(sel);
-      bar.appendChild(button(doc, 'lib-tag', q.descending ? w('things.descending') : w('things.ascending'), 'things.direction_hint', function () {
+      bar.appendChild(button(doc, 'hos-button ghost', q.descending ? w('things.descending') : w('things.ascending'), 'things.direction_hint', function () {
         q.descending = !q.descending; self.draw();
       }));
     }
@@ -777,7 +777,7 @@
       else if (this.view === 'list') wrap.appendChild(this.rows(doc, page, openRef));
       else wrap.appendChild(this.table(doc, page, openRef));
       if (order.length > this.shown) {
-        wrap.appendChild(button(doc, 'lib-step things-more', w('things.more', { n: Math.min(PAGE, order.length - this.shown) }), 'things.more_hint', function () {
+        wrap.appendChild(button(doc, 'hos-button secondary things-more', w('things.more', { n: Math.min(PAGE, order.length - this.shown) }), 'things.more_hint', function () {
           self.shown += PAGE; self.draw();
         }));
       }
@@ -887,7 +887,7 @@
     };
     var linkChip = function (to) { return chip(doc, thing(things, to).name, false, 'things.open_hint', function () { go(to); }); };
     var wrap = el(doc, 'article', 'things-entry');
-    wrap.appendChild(button(doc, 'lib-step', w('things.back_to_list'), 'things.back_to_list_hint', function () {
+    wrap.appendChild(button(doc, 'hos-button secondary', w('things.back_to_list'), 'things.back_to_list_hint', function () {
       self.open = null; self.setPlace(true); self.draw();
     }));
     var h = el(doc, 'h2', 'things-entry-name', t.name);

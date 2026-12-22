@@ -21,158 +21,56 @@
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
   <link rel="stylesheet" href="/shared/theme.css">
   <style>
-    /* Colours this page uses that have no theme token. The dark values are
-       exactly the page's look before the light theme worked (2026-10-19);
-       the light ones serve the light theme. */
-    :root {
-      --pg-yes-ink: #2ab870;
-      --pg-no-ink: #ef4f4f;
-      --pg-local-ink: #4a9eff;
+    /* The desktop's Governance (src/gui/pages/governance.rs): the page's name, two lines on how voting
+       works, the two tab rows with New proposal and Refresh at the right, the form, then the proposals
+       as rows that open. The frame, the tabs, the buttons, the boxes, the slider and the rows are the
+       shared widgets (theme.css). */
+    body { background: var(--bg); color: var(--text); min-height: 100vh; }
+    #page-app > * { margin: 0 0 var(--space-sm); }
+    .gov-small { font-size: var(--text-sm); color: var(--text-muted); }
+    .gov-sub { font-size: var(--text-sm); color: var(--text-secondary); }
+    #page-app > .gov-explainer { margin-bottom: var(--space-md); }
+    .gov-explainer a { color: var(--accent); }
+    .gov-bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-sm) var(--space-md); }
+    .gov-bar-end { margin-left: auto; display: flex; gap: var(--space-sm); }
+    .gov-status:empty { display: none; }
+    .gov-status { font-size: var(--text-sm); color: var(--text-muted); }
+    .gov-status.err { color: var(--danger); }
+    .gov-status.ok { color: var(--success); }
+    /* As wide as what it holds, the boxes 420 points in the app. */
+    .gov-form { width: fit-content; max-width: 100%; box-sizing: border-box; font-size: var(--text-sm); }
+    .gov-form[hidden] { display: none; }
+    .gov-form > * { margin: 0 0 var(--space-xs); }
+    .gov-form label, .gov-form .gov-scope-words { color: var(--text-secondary); }
+    .gov-form > label { display: block; }
+    .gov-form > .hos-text { display: block; width: 420px; max-width: 100%; font-size: var(--text-sm); }
+    .gov-form textarea { resize: vertical; }
+    .gov-warn { color: var(--warning); }
+    .gov-line { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-sm); }
+    .gov-line .hos-slider { width: 100px; }
+    .gov-form > .gov-line { margin-bottom: var(--space-sm); }
+    .gov-list { font-size: var(--text-sm); }
+    .gov-list > .hos-card { color: var(--text-muted); width: fit-content; }
+    .gov-list .hos-fold > summary { gap: 0 var(--space-md); }
+    .gov-chip { color: var(--text-muted); }
+    .gov-chip.open { color: var(--success); }
+    .gov-name { color: var(--text); overflow-wrap: anywhere; }
+    .gov-meta { color: var(--text-muted); }
+    .gov-in > * { margin: var(--space-xs) 0; }
+    .gov-body { color: var(--text-secondary); white-space: pre-wrap; overflow-wrap: anywhere; }
+    .gov-by { color: var(--text-muted); white-space: pre-wrap; overflow-wrap: anywhere; }
+    /* egui's ProgressBar, 180 points, the weight written over it. */
+    .gov-tally { display: grid; grid-template-columns: 56px 180px; gap: var(--space-xs) var(--space-sm); align-items: center; color: var(--text-secondary); }
+    .gov-tally > span { text-align: center; }
+    .gov-meter { position: relative; height: 18px; border-radius: 9px; overflow: hidden; background: var(--bg-tertiary); color: var(--text); line-height: 18px; }
+    .gov-meter i { position: absolute; inset: 0 auto 0 0; border-radius: 9px; background: var(--c, var(--text-muted)); }
+    .gov-meter .yes { --c: var(--success); }
+    .gov-meter .no { --c: var(--danger); }
+    .gov-meter b { position: relative; padding-left: 9px; font-weight: 400; }
+    .gov-mine { color: var(--accent); }
+    @media (pointer: coarse) {
+      .gov-form > .hos-text { font-size: var(--text-base); }
     }
-    :root[data-theme="light"] {
-      --pg-yes-ink: var(--success);
-      --pg-no-ink: var(--danger);
-      --pg-local-ink: var(--info);
-    }
-    body { line-height: 1.6; min-height: 100vh; padding-bottom: 80px; }
-    .container { max-width: 1100px; margin: 0 auto; padding: 0 24px; }
-
-    .gov-hero { padding: 40px 0 24px; }
-    .gov-hero h1 { font-size: clamp(1.6rem, 3.5vw, 2.4rem); font-weight: 800; margin-bottom: 8px; }
-    .gov-hero h1 em { font-style: normal; color: var(--accent); }
-    .gov-hero p { color: var(--text-muted); max-width: 720px; }
-
-    .scope-tabs { display: flex; gap: 8px; margin-bottom: 18px; flex-wrap: wrap; }
-    .scope-tab {
-      padding: 8px 18px; border-radius: var(--radius);
-      background: var(--bg-card); border: 1px solid var(--border);
-      color: var(--text); font-weight: 600; font-size: 0.9rem;
-      cursor: pointer; transition: all 0.15s;
-    }
-    .scope-tab:hover { border-color: var(--accent); }
-    .scope-tab.active { background: var(--accent); color: var(--text-on-accent); border-color: var(--accent); }
-
-    .filter-row {
-      display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 18px;
-      font-size: 0.85rem;
-    }
-    .filter-pill {
-      padding: 4px 12px; border-radius: 20px;
-      background: var(--bg-card); border: 1px solid var(--border);
-      color: var(--text-muted); cursor: pointer;
-    }
-    .filter-pill.active { background: var(--accent); color: var(--text-on-accent); border-color: var(--accent); }
-
-    .proposal-list { display: flex; flex-direction: column; gap: 12px; }
-    .proposal-card {
-      background: var(--bg-card); border: 1px solid var(--border);
-      border-radius: var(--radius); padding: 18px 22px;
-    }
-    .proposal-card h3 { font-size: 1.05rem; font-weight: 700; margin: 0 0 4px; }
-    .proposal-meta { font-size: 0.8rem; color: var(--text-muted); margin-bottom: 10px; }
-    .proposal-meta .scope-badge {
-      display: inline-block; padding: 2px 8px; border-radius: 4px;
-      font-size: 0.72rem; font-weight: 600; margin-right: 6px;
-    }
-    .scope-badge.local { background: rgba(74,158,255,0.15); color: var(--pg-local-ink); }
-    .scope-badge.civilization { background: rgba(255,136,17,0.15); color: var(--accent); }
-    .proposal-body { color: var(--text-muted); font-size: 0.9rem; margin-bottom: 12px; white-space: pre-wrap; overflow-wrap: anywhere; }
-    .proposal-id { color: var(--text-muted); font-size: 0.75rem; opacity: 0.7; margin-bottom: 12px; }
-    .prop-type-tag { color: var(--text-muted); font-size: 0.75rem; }
-
-    .tally-bar {
-      display: flex; height: 8px; border-radius: 4px; overflow: hidden;
-      background: var(--bg); margin-bottom: 8px;
-    }
-    .tally-bar .yes { background: #2ab870; }
-    .tally-bar .no { background: #ef4f4f; }
-    .tally-bar .abstain { background: var(--text-muted); }
-    .tally-numbers {
-      display: flex; gap: 16px; font-size: 0.78rem;
-      color: var(--text-muted); margin-bottom: 12px;
-    }
-    .tally-numbers .yes { color: var(--pg-yes-ink); }
-    .tally-numbers .no { color: var(--pg-no-ink); }
-
-    .vote-actions { display: flex; gap: 8px; flex-wrap: wrap; }
-    .btn-vote {
-      padding: 7px 16px; border-radius: var(--radius);
-      border: 1px solid var(--border); background: transparent;
-      color: var(--text); font-size: 0.85rem; font-weight: 600; cursor: pointer;
-      transition: all 0.15s;
-    }
-    .btn-vote:hover { border-color: var(--accent); }
-    .btn-vote:disabled { opacity: 0.55; cursor: default; }
-    .btn-vote:disabled:hover { border-color: var(--border); }
-    .btn-vote.voted-yes { background: rgba(42,184,112,0.2); border-color: var(--pg-yes-ink); color: var(--pg-yes-ink); opacity: 1; }
-    .btn-vote.voted-no { background: rgba(239,79,79,0.2); border-color: var(--pg-no-ink); color: var(--pg-no-ink); opacity: 1; }
-    .btn-vote.voted-abstain { background: rgba(160,160,160,0.15); border-color: var(--text-muted); color: var(--text); opacity: 1; }
-
-    .vote-status { font-size: 0.8rem; margin-top: 8px; color: var(--text-muted); }
-    .vote-status.err { color: var(--pg-no-ink); }
-    .vote-status.ok { color: var(--pg-yes-ink); }
-
-    .empty-state {
-      padding: 40px 24px; text-align: center;
-      background: var(--bg-card); border: 1px dashed var(--border);
-      border-radius: var(--radius); color: var(--text-muted);
-    }
-
-    /* New-proposal form. Mirrors the native "New proposal" card
-       (src/gui/pages/governance.rs): toggle button beside the filters, then a
-       card with title, body, type, scope and voting window. */
-    .btn-propose {
-      margin-left: auto; padding: 4px 14px; border-radius: 20px;
-      background: var(--accent); border: 1px solid var(--accent);
-      color: var(--text-on-accent); font-weight: 600; font-size: 0.85rem;
-      cursor: pointer; transition: all 0.15s;
-    }
-    .btn-propose:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
-
-    .propose-card {
-      background: var(--bg-card); border: 1px solid var(--border);
-      border-radius: var(--radius); padding: 18px 22px; margin-bottom: 18px;
-      display: flex; flex-direction: column; gap: 10px;
-    }
-    /* Author styles beat the browser's own [hidden] { display: none }, so the
-       display:flex above would keep the closed form visible. Spell it out. */
-    .propose-card[hidden] { display: none; }
-    .propose-card h2 { font-size: 1.05rem; font-weight: 700; margin: 0; }
-    .propose-card label { font-size: 0.8rem; font-weight: 600; color: var(--text-secondary); }
-    .propose-card input, .propose-card textarea, .propose-card select {
-      width: 100%; box-sizing: border-box;
-      background: var(--bg-input); color: var(--text);
-      border: 1px solid var(--border); border-radius: var(--radius);
-      padding: 8px 10px; font: inherit; font-size: 0.9rem;
-    }
-    .propose-card input:focus, .propose-card textarea:focus, .propose-card select:focus {
-      outline: none; border-color: var(--border-focus);
-    }
-    .propose-card textarea { resize: vertical; min-height: 90px; }
-    .propose-row { display: flex; gap: 12px; flex-wrap: wrap; }
-    .propose-field { display: flex; flex-direction: column; gap: 4px; }
-    /* Only the side-by-side row shares width. A basis on the card's own column
-       children would be read as a HEIGHT (the card is a column flex box) and
-       pad every field out to 180px tall. */
-    .propose-row > .propose-field { flex: 1 1 180px; }
-    .propose-note { font-size: 0.78rem; color: var(--text-muted); margin: 0; }
-    .propose-note.warn { color: var(--warning); }
-    .btn-submit {
-      align-self: flex-start; padding: 8px 20px; border-radius: var(--radius);
-      background: var(--accent); border: 1px solid var(--accent);
-      color: var(--text-on-accent); font-weight: 700; font-size: 0.9rem;
-      cursor: pointer; transition: all 0.15s;
-    }
-    .btn-submit:hover:enabled { background: var(--accent-hover); border-color: var(--accent-hover); }
-    .btn-submit:disabled { opacity: 0.5; cursor: default; }
-
-    .accord-callout {
-      background: rgba(255,136,17,0.08); border: 1px solid rgba(255,136,17,0.25);
-      border-radius: var(--radius); padding: 16px 20px; margin-bottom: 24px;
-      font-size: 0.88rem; color: var(--text);
-    }
-    .accord-callout strong { color: var(--accent); }
-    .accord-callout a { color: var(--accent); }
   </style>
 <script src="/shared/safe-markup.js"></script>
 </head>
@@ -188,81 +86,53 @@
   <script src="/chat/pq.js?v=2026121301"></script>
   <script src="/shared/pq-relay-auth.js?v=20261217"></script>
 
-  <div class="container">
-    <header class="gov-hero">
-      <h1 data-i18n="governance.title">Governance</h1>
-      <p class="page-hint" data-i18n="governance.subtitle">Civic participation: propose, deliberate, vote.</p>
-      <p data-i18n="governance.web_scope_note">Local-scope proposals run on this <span data-term="server">server</span>. Civilization-scope proposals (Accord <span data-term="amendment">amendments</span>, <span data-term="federation">federation</span> floor policy) federate to all servers and need federation-wide <span data-term="quorum">quorum</span> to pass.</p>
-    </header>
+  <main id="page-app" class="hos-page dense">
+    <h1 class="hos-section-header" data-i18n="governance.title">Governance</h1>
+    <p class="gov-sub" data-i18n="governance.subtitle">Civic participation: propose, deliberate, vote.</p>
+    <p class="gov-small gov-explainer"><span data-i18n="governance.explainer">Local-scope proposals run on this <span data-term="server">server</span>. Civilization-scope proposals (Accord <span data-term="amendment">amendments</span>, <span data-term="federation">federation</span> floor policy) federate to all servers and need federation-wide <span data-term="quorum">quorum</span> to pass. <span data-term="vote_weight">Vote weight</span> equals your <span data-term="trust_score">trust score</span> at vote time, capped at 0.95, so no single high-trust voter can dominate. AI agents are excluded from tallies per the Accord: votes require sentient consent.</span> <a href="/library#humanity-accord" data-i18n="humanity.card_accord" data-i18n-tip="governance.web_accord_link_hint" data-tip-desc="Opens the Humanity Accord, the agreement that sets these voting rules.">Humanity Accord</a></p>
 
-    <div class="accord-callout">
-      <strong data-i18n="governance.web_callout_heading">Accord power-asymmetry mitigation.</strong>
-      <span data-i18n="governance.web_callout_a"><span data-term="vote_weight">Vote weight</span> equals your <span data-term="trust_score">trust score</span> at vote time,</span> <strong data-i18n="governance.web_callout_cap">capped at 0.95</strong>. <span data-i18n="governance.web_callout_b">No single high-trust voter can dominate. AI agents are excluded from voting per Accord, votes require sentient <span data-term="consent">consent</span>. See the</span>
-      <a href="/accord#humanity-accord" data-i18n="humanity.card_accord" data-i18n-tip="governance.web_accord_link_hint" data-tip-desc="Opens the Humanity Accord, the agreement that sets these voting rules.">Humanity Accord</a>.
-    </div>
-
-    <div class="scope-tabs" id="scope-tabs">
-      <button class="scope-tab active" data-scope="" data-i18n="governance.scope_all" data-i18n-tip="governance.web_scope_all_hint" data-tip-desc="Shows every proposal, whoever votes on it.">All scopes</button>
-      <button class="scope-tab" data-scope="local" data-i18n="governance.scope_local" data-i18n-tip="governance.web_scope_local_hint" data-tip-desc="Shows only the proposals for this server, voted on by its own members.">Local (this server)</button>
-      <button class="scope-tab" data-scope="civilization" data-i18n="governance.scope_civilization" data-i18n-tip="governance.web_scope_civilization_hint" data-tip-desc="Shows only the proposals that every server votes on together.">Civilization-wide</button>
-    </div>
-
-    <div class="filter-row">
-      <button class="filter-pill active" data-filter="open" data-i18n="governance.filter_open" data-i18n-tip="governance.web_filter_open_hint" data-tip-desc="Shows only the proposals you can still vote on.">Open</button>
-      <button class="filter-pill" data-filter="all" data-i18n="governance.filter_all" data-i18n-tip="governance.web_filter_all_hint" data-tip-desc="Shows every proposal, closed ones too.">All</button>
-      <button class="btn-propose" id="toggle-propose" type="button" data-i18n="governance.new_proposal" data-i18n-tip="governance.toggle_form_hint" data-tip-desc="Opens or closes the form for writing a new proposal. Closing it keeps what you typed.">New proposal</button>
-    </div>
-
-    <!-- novalidate: the browser's own constraint bubble would fire before the
-         submit handler and report an unstyled message beside the field, so the
-         page never got to say anything. All checks live in readProposalForm and
-         report in the same status style the vote buttons use. min/max/maxlength
-         stay as input affordances (spinner range, paste truncation). -->
-    <form class="propose-card" id="propose-form" novalidate hidden>
-      <h2 data-i18n="governance.new_proposal">New proposal</h2>
-      <p class="propose-note" id="propose-identity-note" hidden></p>
-
-      <div class="propose-field">
-        <label for="prop-title" data-i18n="governance.title_label">Title</label>
-        <input type="text" id="prop-title" maxlength="200" autocomplete="off"
-               placeholder="One line: what are you proposing?" data-i18n-placeholder="governance.title_placeholder"
-               data-i18n-tip="governance.title_hint" data-tip-desc="Type a short line that says what you are proposing. People see it first.">
+    <div class="gov-bar">
+      <div class="hos-tabs" id="gov-scopes" role="tablist">
+        <button type="button" role="tab" class="hos-button ghost" aria-selected="true" data-scope="" data-i18n="governance.scope_all" data-i18n-tip="governance.web_scope_all_hint" data-tip-desc="Shows every proposal, whoever votes on it.">All scopes</button>
+        <button type="button" role="tab" class="hos-button ghost" aria-selected="false" data-scope="local" data-i18n="governance.tab_local" data-i18n-tip="governance.web_scope_local_hint" data-tip-desc="Shows only the proposals for this server, voted on by its own members.">Local</button>
+        <button type="button" role="tab" class="hos-button ghost" aria-selected="false" data-scope="civilization" data-i18n="governance.tab_civilization" data-i18n-tip="governance.web_scope_civilization_hint" data-tip-desc="Shows only the proposals that every server votes on together.">Civilization</button>
       </div>
-
-      <div class="propose-field">
-        <label for="prop-body" data-i18n="governance.body_label">Body</label>
-        <textarea id="prop-body" rows="5" maxlength="8000"
-                  placeholder="What changes, why, and what happens if it passes." data-i18n-placeholder="governance.body_placeholder"
-                  data-i18n-tip="governance.body_hint" data-tip-desc="Explain what would change, why, and what happens if it passes. People read this before they vote."></textarea>
+      <div class="hos-tabs" id="gov-filters" role="tablist">
+        <button type="button" role="tab" class="hos-button ghost" aria-selected="true" data-filter="open" data-i18n="governance.filter_open" data-i18n-tip="governance.web_filter_open_hint" data-tip-desc="Shows only the proposals you can still vote on.">Open</button>
+        <button type="button" role="tab" class="hos-button ghost" aria-selected="false" data-filter="all" data-i18n="governance.filter_all" data-i18n-tip="governance.web_filter_all_hint" data-tip-desc="Shows every proposal, closed ones too.">All</button>
       </div>
-
-      <div class="propose-row">
-        <div class="propose-field">
-          <label for="prop-type" data-i18n="governance.type_label">Type</label>
-          <select id="prop-type" data-i18n-tip="governance.type_hint" data-tip-desc="Chooses what kind of proposal this is. This server's own list: each kind has its own scope and its own rules for how many people must vote and how many must agree."></select>
-          <span id="prop-scope" class="prop-type-tag"></span>
-          <span id="prop-no-kinds" class="prop-type-tag" data-i18n="governance.no_kinds" hidden>This server has not said which kinds of proposal it takes, so a proposal cannot be made here yet.</span>
-        </div>
-        <div class="propose-field">
-          <label for="prop-days" data-i18n="governance.days_label">Voting window (days)</label>
-          <input type="number" id="prop-days" min="1" max="30" step="1" value="7" data-i18n-tip="governance.web_days_hint" data-tip-desc="Type how many days people have to vote, from 1 to 30, before the proposal closes.">
-        </div>
+      <div class="gov-bar-end">
+        <button class="hos-button primary" id="toggle-propose" type="button" data-i18n="governance.new_proposal" data-i18n-tip="governance.toggle_form_hint" data-tip-desc="Opens or closes the form for writing a new proposal. Closing it keeps what you typed.">New proposal</button>
+        <button class="hos-button secondary" id="gov-refresh" type="button" data-i18n="common.refresh" data-i18n-tip="governance.refresh_hint" data-tip-desc="Asks the server again for the latest proposals and vote counts.">Refresh</button>
       </div>
+    </div>
+    <p class="gov-status" id="gov-status" aria-live="polite"></p>
 
-      <p class="propose-note">
-        <span data-i18n="governance.web_sign_note_a">Your proposal is signed with your <span data-term="dilithium">Dilithium3</span> key and posted as a</span>
-        <code>proposal_v1</code> <span data-i18n="governance.web_sign_note_b">object. It cannot be edited or withdrawn once posted.</span>
-      </p>
-
-      <button type="submit" class="btn-submit" id="prop-submit" disabled data-i18n="governance.submit_proposal" data-i18n-tip="governance.submit_proposal_hint" data-tip-desc="Signs your proposal with your key and sends it to this server. Voting on it starts right away, and it cannot be changed or taken back.">Submit proposal</button>
-      <div class="vote-status" id="propose-status"></div>
+    <!-- novalidate: the browser's own bubble would say a missing title in its own words beside the
+         field; readProposalForm says it in the page's. -->
+    <form class="hos-card gov-form" id="propose-form" novalidate hidden>
+      <h2 class="hos-card-title" data-i18n="governance.new_proposal">New proposal</h2>
+      <p id="propose-identity-note" hidden></p>
+      <label for="prop-title" data-i18n="governance.title_label">Title</label>
+      <input type="text" id="prop-title" class="hos-text" maxlength="200" autocomplete="off" data-i18n-tip="governance.title_hint" data-tip-desc="Type a short line that says what you are proposing. People see it first.">
+      <label for="prop-body" data-i18n="governance.body_label">Body</label>
+      <textarea id="prop-body" class="hos-text" rows="4" maxlength="8000" data-i18n-tip="governance.body_hint" data-tip-desc="Explain what would change, why, and what happens if it passes. People read this before they vote."></textarea>
+      <p id="prop-no-kinds" class="gov-small" data-i18n="governance.no_kinds" hidden>This server has not said which kinds of proposal it takes, so a proposal cannot be made here yet.</p>
+      <div class="gov-line">
+        <select id="prop-type" class="hos-select" aria-label="Type" data-i18n-aria-label="governance.type_label" data-i18n-tip="governance.type_hint" data-tip-desc="Chooses what kind of proposal this is. This server's own list: each kind has its own scope and its own rules for how many people must vote and how many must agree."></select>
+        <span id="prop-scope" class="gov-scope-words"></span>
+        <input type="range" class="hos-slider" id="prop-days" min="1" max="30" step="1" value="7" aria-label="voting window" data-i18n-aria-label="governance.voting_window" data-i18n-tip="governance.days_hint" data-tip-desc="Sets how many days people have to vote before the proposal closes.">
+        <output id="prop-days-said" for="prop-days"></output>
+        <span data-i18n="governance.voting_window">voting window</span>
+      </div>
+      <button type="submit" class="hos-button primary" id="prop-submit" disabled data-i18n="governance.submit_proposal" data-i18n-tip="governance.submit_proposal_hint" data-tip-desc="Signs your proposal with your key and sends it to this server. Voting on it starts right away, and it cannot be changed or taken back.">Submit proposal</button>
+      <p class="gov-status" id="propose-status" aria-live="polite"></p>
     </form>
 
-    <div class="proposal-list" id="proposal-list">
-      <div class="empty-state" data-i18n="governance.loading">Loading proposals...</div>
-    </div>
-  </div>
+    <div class="gov-list" id="proposal-list" aria-live="polite"></div>
+  </main>
 
+  <script src="/shared/widgets.js"></script>
   <script src="/pages/governance-app.js"></script>
 </body>
 </html>

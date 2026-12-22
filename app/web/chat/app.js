@@ -14,7 +14,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   if (location.hash.indexOf('devicelink=') === -1) return;
   const raw = location.hash;
   try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
-  if (!await holdConfirm('Bring an existing identity onto THIS device?\n\nOnly continue if you just scanned your OWN device-link QR. This replaces any identity currently on this device.', { seconds: 5 })) {
+  if (!await holdConfirm(i18n.t('identity.link.confirm_scanned'), { seconds: 5 })) {
     return;
   }
   try {
@@ -22,10 +22,10 @@ document.addEventListener('DOMContentLoaded', async () => {
       ? decodeDeviceLinkPayload(raw)
       : JSON.parse(raw);
     const result = await importIdentityBackup(parsed);
-    alert('✓ This device is now ' + (result && result.name ? result.name : 'your identity') + '. Reloading…');
+    alert(result && result.name ? i18n.t('identity.link.now_named', { name: result.name }) : i18n.t('identity.link.now_unnamed'));
     setTimeout(() => location.reload(), 1000);
   } catch (e) {
-    alert('Could not import identity from the scanned code: ' + e.message);
+    alert(i18n.t('identity.link.scanned_failed', { error: e.message }));
   }
 });
 
@@ -65,6 +65,9 @@ let reconnectDelay = 1000;
 const MAX_RECONNECT_DELAY = 30000;
 // The status dot's CSS class for "not connected" (layout.css #status.disconnected).
 const STATUS_DOT_OFF = 'disconnected';
+// And for "coming back" and "connected" (#status.reconnecting, #status.connected).
+const STATUS_DOT_WAIT = 'reconnecting';
+const STATUS_DOT_ON = 'connected';
 // Last system message text shown, to suppress a repeated identical banner (a reconnect
 // storm against the relay's rate limit would otherwise print the same line over and over).
 let lastSystemMessageText = '';
@@ -105,7 +108,7 @@ if (savedName && location.hash.indexOf('devicelink=') === -1) {
   // Skip login screen immediately, show chat with "Connecting..." status.
   document.getElementById('login-screen').style.display = 'none';
   document.getElementById('chat-screen').style.display = 'flex';
-  setStatus('reconnecting', 'Connecting…');
+  setStatus(STATUS_DOT_WAIT, i18n.t('chat.status.connecting'));
   // Auto-connect after a tick (let DOM settle).
   setTimeout(() => connect(), 50);
 }
@@ -121,8 +124,8 @@ if (savedName && location.hash.indexOf('devicelink=') === -1) {
 // docs/design/blocking-and-safe-mode.md): the note then says so in its own words
 // (/shared/admin-erase.js ERASED_BY_ADMIN_NOTE) instead of the self-erase words.
 const ERASED_FLAG = 'humanity_account_erased';
-const ERASED_ENTER_NOTE = 'Your account on this server was erased, so pressing Enter signs you up again as a new account on this server.';
-const ERASE_UNFINISHED_NOTE = 'The erase of your account on this server did not finish, so press Enter and use Erase account again.';
+const ERASED_ENTER_NOTE = i18n.t('chat.login.erased_note');
+const ERASE_UNFINISHED_NOTE = i18n.t('chat.login.erase_unfinished_note');
 function showErasedNote(kind) {
   const el = document.getElementById('login-note');
   if (!el) return;
@@ -153,7 +156,7 @@ try {
 // which loads after this file, hence the typeof guards.
 function endCallBeforeLeaving() {
   if (typeof cleanupCall === 'function' && typeof callState !== 'undefined' && callState !== 'idle') {
-    addSystemMessage('Call ended (disconnected).');
+    addSystemMessage(i18n.t('chat.call_bar.ended_disconnected'));
     cleanupCall();
   }
 }
@@ -171,11 +174,11 @@ const SCRATCH_PAD_ID = '__scratch__';
 // channel description, its row's tooltip (chat-ui.js) and its empty-pad line
 // (10m R10): a note stays in this browser; a file is uploaded, but only as
 // ciphertext, and its key is kept only here.
-const SCRATCH_PAD_NOTE = 'Notes stay in this browser. A file is stored encrypted on the server, and only this browser has its key.';
+const SCRATCH_PAD_NOTE = i18n.t('chat.scratch_pad.note');
 const SCRATCH_PAD_CHANNEL = {
   id: SCRATCH_PAD_ID,
   name: 'scratch-pad',
-  description: SCRATCH_PAD_NOTE + ' Take notes, test formatting, run /commands.',
+  description: i18n.t('chat.scratch_pad.description'),
   read_level: 'members',
   post_level: 'members',
   voice_enabled: false,
@@ -223,7 +226,7 @@ const SCRATCH_PAD_ROW = Object.freeze({ privateFiles: true, privateRow: true });
 // `hos_scratch_msgs`, in the clear (a file's key included) and shared by every
 // identity in this browser; that key is removed, not read.
 try { localStorage.removeItem('hos_scratch_msgs'); } catch (e) { /* storage off */ }
-const SCRATCH_PAD_LOADING = 'Your scratch pad is still loading. Its notes are kept encrypted with your messages, and open once this page has connected.';
+const SCRATCH_PAD_LOADING = i18n.t('chat.scratch_pad.loading');
 
 /** Is the store that keeps the scratch pad's notes loaded (this identity on this server)? */
 function scratchPadReady() {
@@ -256,7 +259,7 @@ function scratchPadKeep(content, replyTo) {
 
 /** Who a scratch pad note is drawn as written by: me. */
 function scratchPadAuthor() {
-  return { name: myName || 'You', key: myKey || '__local__' };
+  return { name: myName || i18n.t('chat_find.you'), key: myKey || '__local__' };
 }
 window.scratchPadKeep = scratchPadKeep;
 window.scratchPadReady = scratchPadReady;
@@ -272,7 +275,7 @@ function renderScratchPadNotes() {
   if (msgsEl) msgsEl.innerHTML = '';
   if (typeof resetMsgStripe === 'function') resetMsgStripe();
   if (!scratchPadReady()) {
-    addSystemMessage('Scratch Pad: your private workspace. ' + SCRATCH_PAD_LOADING);
+    addSystemMessage(i18n.t('chat.scratch_pad.opening'));
     return;
   }
   const msgs = loadScratchPadMessages();
@@ -282,7 +285,7 @@ function renderScratchPadNotes() {
     addChatMessage(by.name, m.content, m.timestamp, by.key, false, false, replyTo, null, false, null, SCRATCH_PAD_ROW);
   });
   if (msgs.length === 0) {
-    addSystemMessage('Scratch Pad: your private workspace. ' + SCRATCH_PAD_NOTE + ' Type /help for commands.');
+    addSystemMessage(i18n.t('chat.scratch_pad.empty'));
   }
 }
 
@@ -302,33 +305,26 @@ function handleScratchCommand(content) {
       if (!scratchPadReady()) { addSystemMessage(SCRATCH_PAD_LOADING); return true; }
       hosDmStore.clearScratch();
       document.getElementById('messages').innerHTML = '';
-      addSystemMessage('Scratch pad cleared.');
+      addSystemMessage(i18n.t('chat.scratch_pad.cleared'));
       return true;
     case '/echo':
-      addChatMessage('Echo', arg || '(empty)', Date.now(), '__system__', false, false, null, null, false, null, SCRATCH_PAD_ROW);
+      addChatMessage(i18n.t('chat.scratch_pad.echo'), arg || i18n.t('server_settings.page.user_mgmt_empty'), Date.now(), '__system__', false, false, null, null, false, null, SCRATCH_PAD_ROW);
       return true;
     case '/time':
-      addChatMessage('System', new Date().toLocaleString(), Date.now(), '__system__', false, false, null, null, false, null, SCRATCH_PAD_ROW);
+      addChatMessage(i18n.t('diagnostics.system'), new Date().toLocaleString(), Date.now(), '__system__', false, false, null, null, false, null, SCRATCH_PAD_ROW);
       return true;
     case '/markdown':
     case '/md':
-      addChatMessage('Preview', arg || '**bold** *italic* `code` ~~strike~~', Date.now(), '__system__', false, false, null, null, false, null, SCRATCH_PAD_ROW);
+      addChatMessage(i18n.t('notes.preview'), arg || i18n.t('chat.scratch_pad.markdown_sample'), Date.now(), '__system__', false, false, null, null, false, null, SCRATCH_PAD_ROW);
       return true;
     case '/help':
       addSystemMessage(
-        'Scratch Pad Commands:\\n' +
-        '/clear - Clear all scratch messages\\n' +
-        '/echo <text> - Echo text back\\n' +
-        '/md <text> - Preview markdown rendering\\n' +
-        '/time - Show current time\\n' +
-        '/count - Show message count\\n' +
-        '/export - Copy all messages to clipboard\\n' +
-        '/help - Show this help'
+        HosChatCommands.lines('scratchpad').join('\n') || i18n.t('chat.commands.list_failed')
       );
       return true;
     case '/count': {
       const msgs = loadScratchPadMessages();
-      addSystemMessage('Scratch pad has ' + msgs.length + ' message(s).');
+      addSystemMessage(i18n.t('chat.scratch_pad.count', { count: msgs.length }));
       return true;
     }
     case '/export': {
@@ -336,13 +332,13 @@ function handleScratchCommand(content) {
       const by = scratchPadAuthor().name;
       const text = msgs.map(m => '[' + new Date(m.timestamp).toLocaleString() + '] ' + by + ': ' + m.content).join('\n');
       navigator.clipboard.writeText(text).then(() => {
-        addSystemMessage('Copied ' + msgs.length + ' messages to clipboard.');
+        addSystemMessage(i18n.t('chat.scratch_pad.copied', { count: msgs.length }));
       });
       return true;
     }
     default:
       if (content.startsWith('/')) {
-        addSystemMessage('Unknown command: ' + cmd + '. Type /help for available commands.');
+        addSystemMessage(i18n.t('chat.scratch_pad.unknown_command', { command: cmd }));
         return true;
       }
       return false;
@@ -403,6 +399,23 @@ function replyQuoteText(body) {
   return /\[\[hum:file:/i.test(s) ? '' : s;
 }
 
+/**
+ * A sentence from the words file with pieces of markup in its places: the sentence is escaped here,
+ * each piece is markup its caller escaped. In one pass, so a piece holding "{{...}}" of its own
+ * (a name, a message) is never filled in again.
+ */
+function wordsWithMarkup(words, pieces) {
+  return esc(words).replace(/\{\{(\w+)\}\}/g, (all, name) => (name in pieces ? pieces[name] : all));
+}
+
+/** The same sentence as its two halves, before and after {{name}}, for a page that writes its own
+ *  element between them and escapes each half where it writes it (inner-html-web.test.js reads that
+ *  it does). A sentence without the name keeps its element, at its end. */
+function wordsAround(words, name) {
+  const at = words.indexOf('{{' + name + '}}');
+  return at < 0 ? [words, ''] : [words.slice(0, at), words.slice(at + name.length + 4)];
+}
+
 function setReplyTarget(author, body, fromKey, timestamp, element) {
   const quoted = replyQuoteText(body);
   const shortBody = quoted.length > 80 ? quoted.substring(0, 80) + '…' : quoted;
@@ -410,7 +423,7 @@ function setReplyTarget(author, body, fromKey, timestamp, element) {
   const bar = document.getElementById('reply-bar');
   // Native's banner over the box: "↩ Replying to Ada: words" (chat.rs, the input bar).
   document.getElementById('reply-preview').innerHTML =
-    `&#x21A9;&#xFE0E; Replying to <span class="reply-author">${esc(author)}</span>: ${esc(shortBody)}`;
+    '&#x21A9;&#xFE0E; ' + wordsWithMarkup(i18n.t('chat.reply_bar'), { name: `<span class="reply-author">${esc(author)}</span>`, words: esc(shortBody) });
   bar.style.display = 'flex';
   if (window.hosEmoji) hosEmoji.parse(bar);
 }
@@ -510,11 +523,11 @@ function buildLinkPreviewCard(p) {
     // inline because the card sits outside the message body, where the
     // .img-placeholder styles in messages.css do not reach.
     html += `<button type="button" class="lp-load-picture" data-lp-picture="${esc(pic.url)}"`
-      + ` title="${esc('The picture is on ' + pic.site + '. Loading it lets that site see your network address.')}"`
+      + ` title="${esc(i18n.t('chat.link_preview.picture_hint', { site: pic.site }))}"`
       + ` style="width:80px;min-height:60px;flex-shrink:0;align-self:center;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;`
       + `padding:var(--space-xs);background:var(--bg-hover);border:1px solid var(--border);border-radius:var(--radius-sm);`
       + `color:var(--accent);font-size:var(--text-xs);cursor:pointer;">`
-      + `<span>${hosIcon('image', 12)} Load picture</span>`
+      + `<span>${hosIcon('image', 12)} ${esc(i18n.t('chat.link_preview.load_picture'))}</span>`
       + `<span style="color:var(--text-muted);word-break:break-all;">${esc(pic.site)}</span></button>`;
   }
   card.innerHTML = html;
@@ -595,12 +608,14 @@ async function connect(how) {
   // Validate name: only ASCII letters, numbers, underscores, dashes. Max 24 chars.
   if (!/^[A-Za-z0-9_-]{1,24}$/.test(myName)) {
     const errEl = document.getElementById('login-error');
-    errEl.textContent = 'Names can only contain letters (A-Z), numbers, underscores, and dashes. Max 24 characters.';
+    errEl.textContent = i18n.t('chat.login.name_rule');
     errEl.style.display = 'block';
     return;
   }
 
   localStorage.setItem('humanity_name', myName);
+  // The server says who this key goes by here, which may be another name (chat-my-name.js).
+  if (how === 'enter') nameEntered = myName;
   // Entering after an erase is the person choosing to sign up again (BUG-135): only this
   // connect's first socket tells the server so (openSocket's `signUpAgain`).
   let erasedFlag = null;
@@ -611,7 +626,7 @@ async function connect(how) {
 
   // Hide any previous error, show connecting status.
   document.getElementById('login-error').style.display = 'none';
-  document.getElementById('crypto-status').textContent = 'Connecting…';
+  document.getElementById('crypto-status').textContent = i18n.t('chat.status.connecting');
   document.getElementById('crypto-status').style.color = 'var(--text-muted)';
 
   // The identity's 32-byte seed (held in an Ed25519 CryptoKey purely as its
@@ -625,9 +640,7 @@ async function connect(how) {
   // is mandatory; if it fails we do not connect (no Ed25519 fallback).
   const pqOk = await attachPqIdentity();
   if (!pqOk) {
-    alert('Post-quantum identity could not be initialized.\n'
-      + 'This client cannot connect without it. Reload to retry; '
-      + 'if it persists the vendored PQ bundle failed to load.');
+    alert(i18n.t('chat.login.pq_failed'));
     return;
   }
   myKey = myIdentity.publicKeyHex; // now the Dilithium3 public-key hex
@@ -640,7 +653,7 @@ async function connect(how) {
   // words does not connect.
   if (typeof recoveryPhraseIn === 'function' && await recoveryPhraseIn(myName)) {
     const errEl = document.getElementById('login-error');
-    errEl.textContent = 'That name was not used. ' + PHRASE_GUARD_SENTENCE;
+    errEl.textContent = i18n.t('chat.login.name_not_used', { why: i18n.t('chat.warnings.guard_line') });
     errEl.style.display = 'block';
     document.getElementById('crypto-status').textContent = '';
     return;
@@ -842,14 +855,14 @@ function onIdentityConfirmed() {
   // Show identity in sidebar.
   document.getElementById('my-key-display').textContent = myKey;
   document.getElementById('my-sign-status').innerHTML = myIdentity.canSign
-    ? '<span style="color:var(--success)">✓ Signing enabled</span>'
-    : '<span style="color:var(--warning)">⚠ Unsigned mode</span>';
+    ? '<span style="color:var(--success)">✓ ' + esc(i18n.t('chat.identity_menu.signing_on')) + '</span>'
+    : '<span style="color:var(--warning)">⚠ ' + esc(i18n.t('chat.identity_menu.signing_off')) + '</span>';
 
   // Update key-protection button to reflect current state.
   const kpBtn = document.getElementById('key-protect-btn');
   if (kpBtn && typeof isKeyWrapped === 'function') {
     if (isKeyWrapped()) {
-      kpBtn.innerHTML = hosIcon('lock', 14) + ' Key Protected';
+      kpBtn.innerHTML = hosIcon('lock', 14) + ' ' + esc(i18n.t('identity.protect.button_on'));
       kpBtn.style.color = 'var(--success)';
     }
   }
@@ -867,7 +880,7 @@ function onIdentityConfirmed() {
       } else {
         // Fallback: just download the backup file if wizard script didn't load.
         const ok = await downloadIdentityBackup(myName);
-        if (ok) addNotice("🔑 Identity backup downloaded, save it somewhere safe.", 'red', 60);
+        if (ok) addNotice(i18n.t('identity.backup.downloaded_notice'), 'red', 60);
       }
       requestPersistentStorage();
     }, 1200);
@@ -875,7 +888,7 @@ function onIdentityConfirmed() {
 
   // Notify if identity was restored from backup
   if (myIdentity && myIdentity.restored) {
-    addNotice("🔑 Your identity was restored from a local backup. Your IndexedDB was cleared but we recovered your key. Please export a backup file for safety.", 'yellow', 30);
+    addNotice(i18n.t('identity.backup.restored_notice'), 'yellow', 30);
   }
 
   // Request persistent storage to prevent browser eviction of keys.
@@ -889,7 +902,7 @@ function onIdentityConfirmed() {
     if (!hasProtection && !hasVault && !seedDismissed) {
       sessionStorage.setItem('backup_nudge_shown', '1');
       setTimeout(function() {
-        addNotice("⚠️ Your identity is not backed up. If you clear browser data, it's gone forever. Go to Settings → Security to back up now.", 'red', 30);
+        addNotice(i18n.t('identity.backup.missing_notice'), 'red', 30);
       }, 5000);
     }
   }
@@ -941,8 +954,9 @@ function onIdentityConfirmed() {
   if (channelList.length > 0) {
     if (!openChannelLink(false)) switchChannel(activeChannel);
   } else if (!pendingChannelLink) {
-    // Fallback: load history for current channel, then reactions.
-    loadHistory().then(() => loadReactionsForChannel(activeChannel));
+    // Fallback: the current channel's reads (its pins too: until 2026-12-20 a page opened this way
+    // never read them).
+    loadRoomReads(activeChannel);
   }
 }
 
@@ -1095,7 +1109,7 @@ function chatRankOf(key) {
 /** Whether `key`'s links and picture and file addresses show as such here: verified and up, or not a channel. */
 function posterShowsLinks(key) {
   const A = window.HosChatAccess;
-  if (!A || activeDmPartner || isScratchPad() || String(activeChannel || '').startsWith('p2pgroup:') || window.activeOrgChat) return true;
+  if (!A || !roomViewOpen() || isScratchPad()) return true;
   return A.showsLinks(chatRankOf(key));
 }
 
@@ -1122,13 +1136,14 @@ function chatLevelBadgeHtml(ch) {
 /**
  * The line above the box you type in: who can read this channel, then why I cannot post here or,
  * below verified, the one-link rule with the Verified glossary card. Empty for a direct message, a
- * group or the scratch pad. The desktop app draws the same (src/gui/pages/chat/access.rs).
+ * group or the scratch pad, which nobody else reads. The desktop app draws the same
+ * (src/gui/pages/chat/access.rs).
  */
 function renderAudienceLine() {
   const el = document.getElementById('chat-audience');
   const A = window.HosChatAccess;
   if (!el || !A || !window.i18n) return; // the words come by key (shell.js loads i18n.js)
-  const ch = (activeDmPartner || isScratchPad()) ? null : channelList.find(c => c.id === activeChannel);
+  const ch = !roomViewOpen() || isScratchPad() ? null : channelList.find(c => c.id === activeChannel);
   if (!ch) { el.textContent = ''; el.hidden = true; return; }
   const keys = A.audienceKeys(ch.read_level, ch.post_level, chatRankOf(myKey));
   el.textContent = '';
@@ -1156,6 +1171,56 @@ function renderAudienceLine() {
   el.hidden = false;
 }
 
+/**
+ * A linked server's copy as a line (`federated_chat`): under its server's key, the server's name as
+ * a badge before the poster's. One drawing for the live case and a room's history
+ * (chat-room-history.js roomDrawLine), so the two cannot drift apart again (BUG-590).
+ */
+function drawFederatedLine(msg, isHistory) {
+  const badgeHtml = `<span class="fed-badge" title="${esc(i18n.t('chat.message.from_server_hint', { server: msg.server_name }))}">[${esc(msg.server_name)}]</span> `;
+  addChatMessage(badgeHtml + esc(msg.from_name), msg.content, msg.timestamp, 'fed:' + msg.server_id, isHistory, !!msg.signature, null, null, true);
+}
+
+/**
+ * A room line's key in seenTimestamps: who wrote it and when (the `chat` case's key), and
+ * for a linked server's copy (`federated_chat`, which has no `from`) its server and when, as
+ * the live `federated_chat` case keys it, so the same copy coming live is not drawn twice.
+ */
+function roomRowKey(msg) {
+  if (msg.type === 'federated_chat') return 'fed:' + msg.server_id + ':' + msg.timestamp;
+  return msg.from + ':' + msg.timestamp;
+}
+
+/**
+ * Draw one line of a room's history (loadHistory, roomPutOlder, takeRoomPage) as the live case of
+ * its kind draws it: a line posted here under its poster, a linked server's copy under its server
+ * with the server's name beside the poster's (drawFederatedLine, above). Until 2026-12-20 a copy
+ * in the history was drawn as a line posted here with no sender (BUG-590).
+ */
+function roomDrawLine(msg) {
+  if (msg.type === 'federated_chat') {
+    drawFederatedLine(msg, true);
+    return;
+  }
+  addChatMessage(
+    resolveSenderName(msg.from_name, msg.from), msg.content, msg.timestamp, msg.from,
+    true, false, msg.reply_to || null, msg.thread_count || null, false, msg.message_id || null
+  );
+}
+
+/**
+ * A room's three reads, as opening it makes them: its pins, its newest lines, then their reactions
+ * (switchChannel, the first room of a page, and a read again after a refusal: chat-room-history.js
+ * roomOpenFailed).
+ */
+function loadRoomReads(channelId) {
+  // Both live in chat-messages.js, which a page or test may leave out (as the history module is).
+  if (typeof loadPinsForChannel === 'function') loadPinsForChannel(channelId);
+  return loadHistory().then(() => {
+    if (typeof loadReactionsForChannel === 'function') return loadReactionsForChannel(channelId);
+  });
+}
+
 // ── History ──
 async function loadHistory() {
   // Ensure channel context tint on initial load (switchChannel sets this too, but
@@ -1169,13 +1234,27 @@ async function loadHistory() {
   // The scratch pad is kept in this browser; the server is never asked for it.
   if (isScratchPad()) return;
   const channel = activeChannel;
+  // This read's ticket (chat-room-history.js, OPENING A ROOM): only the latest read of the room
+  // shown draws its answer (BUG-590).
+  const ticket = typeof roomOpenBegin === 'function' ? roomOpenBegin(channel) : null;
+  let resp = null;
+  let data = null;
   try {
-    const resp = await chatRead('messages', channel, { limit: 100 });
-    const data = await resp.json();
-    // Reading the room back to its first post (BUG-552, chat-room-history.js): what lies before
-    // this page, and the top of the list that says a page is coming, failed, or the start.
-    if (typeof roomReachStart === 'function') roomReachStart(channel, data);
-    if (data.messages && data.messages.length > 0) {
+    resp = await chatRead('messages', channel, { limit: 100 });
+    // A refusal may not be JSON at all (the relay's 429 is a sentence): read as no answer.
+    data = await resp.json().catch(() => null);
+  } catch (e) {
+    console.warn('Failed to load history:', e);
+  }
+  // Another room opened while this read was on its way, or this one again: not for what is shown.
+  if (ticket && !roomOpenCurrent(ticket)) return;
+  // A refused or broken answer is said at the top of the list, never an empty room without a word.
+  if (!resp || !resp.ok || !data || !Array.isArray(data.messages)) {
+    if (ticket) roomOpenFailed(ticket, resp, data);
+    return;
+  }
+  try {
+    if (data.messages.length > 0) {
       // "New messages" divider: show where user left off last time.
       const lastSeen = parseInt(localStorage.getItem('humanity_last_seen') || '0');
       let newMsgDividerShown = false;
@@ -1192,12 +1271,12 @@ async function loadHistory() {
         if (!newMsgDividerShown && lastSeen > 0 && msg.timestamp > lastSeen && msg.from !== myKey) {
           const divider = document.createElement('div');
           divider.className = 'new-messages-divider';
-          divider.textContent = 'New messages';
+          divider.textContent = i18n.t('chat.message.new_divider');
           document.getElementById('messages').appendChild(divider);
           newMsgDividerShown = true;
         }
 
-        const key = msg.from + ':' + msg.timestamp;
+        const key = roomRowKey(msg);
         // Each line once: one that came live while this read was on its way is shown already.
         if (seenTimestamps.has(key)) continue;
         seenTimestamps.add(key);
@@ -1205,16 +1284,28 @@ async function loadHistory() {
         // checks the Dilithium3 `pq_signature` server-side before it
         // stores/replays history (Inc3). The dead Ed25519 client-verify
         // path was removed; no per-message client crypto on the hot path.
-        addChatMessage(
-          resolveSenderName(msg.from_name, msg.from), msg.content, msg.timestamp, msg.from,
-          true, false, msg.reply_to || null, msg.thread_count || null, false, msg.message_id || null
-        );
+        // A linked server's copy is drawn as its live copy is (chat-room-history.js roomDrawLine).
+        roomDrawLine(msg);
       }
 
       // Update last-seen to the newest message timestamp.
       const newest = data.messages[data.messages.length - 1];
       if (newest) localStorage.setItem('humanity_last_seen', String(newest.timestamp));
-
+    }
+  } catch (e) {
+    console.warn('Failed to draw history:', e);
+  }
+  // Reading the room back to its first post (BUG-552, chat-room-history.js): what lies before this
+  // page, and the top of the list that says a page is coming, failed, or the start. After the lines,
+  // so nothing about the top can keep them from being drawn (BUG-590: before the page's words had
+  // loaded, the top's words threw here and a room whose history fits one read stayed empty).
+  try {
+    if (typeof roomReachStart === 'function') roomReachStart(channel, data);
+  } catch (e) {
+    console.warn('Failed to draw the top of the history:', e);
+  }
+  try {
+    if (data.messages.length > 0) {
       // Scroll: if there's a "New messages" divider, scroll to it; otherwise scroll to bottom.
       const messagesDiv = document.getElementById('messages');
       const newDivider = messagesDiv.querySelector('.new-messages-divider');
@@ -1310,7 +1401,7 @@ function openSocket(opts) {
   };
 
   ws.onclose = () => {
-    setStatus('disconnected', 'Disconnected');
+    setStatus(STATUS_DOT_OFF, i18n.t('chat.disconnected'));
     myUploadToken = ''; // ended with this socket on the server
     // Once signed in, the box stays open while the connection is gone: what is written waits in
     // the outbox and goes when it returns (chat-outbox.js, 2026-11-30). What went without an
@@ -1330,9 +1421,9 @@ function openSocket(opts) {
 
 function scheduleReconnect() {
   clearTimeout(reconnectTimer);
-  setStatus('reconnecting', `Reconnecting in ${Math.round(reconnectDelay/1000)}s…`);
+  setStatus(STATUS_DOT_WAIT, i18n.t('chat.status.reconnecting_in', { seconds: Math.round(reconnectDelay/1000) }));
   reconnectTimer = setTimeout(() => {
-    setStatus('reconnecting', 'Reconnecting…');
+    setStatus(STATUS_DOT_WAIT, i18n.t('chat.status.reconnecting'));
     openSocket();
     reconnectDelay = Math.min(reconnectDelay * 1.5, MAX_RECONNECT_DELAY);
   }, reconnectDelay);
@@ -1545,7 +1636,8 @@ async function handleMessage(msg) {
       if (window.hosOutbox && hosOutbox.lineRefused(msg.timestamp, msg.reason)) break;
       // The server did not post one of my lines (relay ChatRefused, 2026-10-24).
       markLineNotSent(msg.timestamp, msg.reason, msg.limit);
-      if (msg.reason === 'too_long' && msg.limit) setMyMaxChars(msg.limit);
+      // A room's own limit (`channel_limit`, GitHub #85) is that room's, never mine everywhere.
+      if (msg.reason === 'too_long' && msg.limit && !msg.channel_limit) setMyMaxChars(msg.limit);
       break;
     case 'my_limits':
       // My role's line limit, said on sign-in (2026-10-24): counted against and shown in red.
@@ -1555,12 +1647,10 @@ async function handleMessage(msg) {
       // Cross-server federated message, display with server badge.
       const fedChannel = msg.channel || HosChatAccess.MAIN_CHANNEL;
       if (fedChannel !== activeChannel || !roomViewOpen()) return;
-      const fedKey = 'fed:' + msg.server_id + ':' + msg.timestamp;
+      const fedKey = roomRowKey(msg);
       if (seenTimestamps.has(fedKey)) return;
       seenTimestamps.add(fedKey);
-      const badgeHtml = `<span class="fed-badge" title="From ${esc(msg.server_name)}">[${esc(msg.server_name)}]</span> `;
-      const fedAuthor = badgeHtml + esc(msg.from_name);
-      addChatMessage(fedAuthor, msg.content, msg.timestamp, 'fed:' + msg.server_id, false, !!msg.signature, null, null, true);
+      drawFederatedLine(msg, false);
       break;
     }
     case 'federation_status': {
@@ -1592,8 +1682,12 @@ async function handleMessage(msg) {
       // The server sends my own profile, when it has one, before this: by now it has been heard.
       if (typeof ownProfileSettled === 'function') ownProfileSettled();
       updateChannelList(msg.channels || []);
-      updateChannelHeader();
-      updateInputForChannel();
+      // Only while a room is the view open: a direct message or a group keeps its own header and box
+      // (the list comes again on every reconnect and every change an admin makes to a channel).
+      if (roomViewOpen()) {
+        updateChannelHeader();
+        updateInputForChannel();
+      }
       // A link the chat was opened with (/chat#fire-disciples) opens its channel now that the list
       // is here; one naming no channel says so, and the channel open here loads instead.
       if (pendingChannelLink) {
@@ -1715,16 +1809,12 @@ async function handleMessage(msg) {
         roomSocketsBefore = true;
       }
       // Always re-enable input and update status (handles reconnects too).
-      setStatus('connected', 'Connected');
+      setStatus(STATUS_DOT_ON, i18n.t('chat.connected'));
       document.getElementById('msg-input').disabled = false;
       document.getElementById('send-btn').disabled = false;
       document.getElementById('msg-input').focus();
       updateStats();
       updatePeerList(msg.peers);
-      // Refresh DM list on connect/reconnect. Groups are sent automatically by the server.
-      if (ws && ws.readyState === WebSocket.OPEN) {
-        ws.send(JSON.stringify({ type: 'chat', from: myKey, from_name: myName, content: '/dms', timestamp: Date.now(), channel: HosChatAccess.MAIN_CHANNEL }));
-      }
       break;
     case 'full_user_list':
       updateUserList(msg.users || []);
@@ -1879,7 +1969,7 @@ async function handleMessage(msg) {
       // Confirmation of our own server-mailbox scrub.
       const n = Number(msg.count) || 0;
       if (typeof addSystemMessage === 'function') {
-        addSystemMessage(`Server mailbox cleared (${n} envelope${n === 1 ? '' : 's'} deleted).`);
+        addSystemMessage(i18n.tn('chat.mailbox_cleared', n));
       }
       break;
     }
@@ -2029,6 +2119,9 @@ async function handleMessage(msg) {
       }
       break;
     }
+    case 'my_name':
+      takeMyName(msg); // who I am here, at sign-in and after a change (chat-my-name.js)
+      break;
     case 'retry_later':
       // A fault that passes on the server (a database error while checking the name, 2026-11-29):
       // the server's words as a notice; the socket closes and redials with the usual backoff, the
@@ -2051,7 +2144,7 @@ async function handleMessage(msg) {
       identityConfirmed = false;
       endCallBeforeLeaving();
       if (ws) { ws.onclose = null; ws.close(); ws = null; }
-      setStatus('disconnected', window.i18n ? i18n.t('chat.name_held_status') : ''); // i18n-exempt: 'disconnected' is the status dot's class; the words come by key
+      setStatus(STATUS_DOT_OFF, window.i18n ? i18n.t('chat.name_held_status') : '');
       break;
     }
     case 'name_taken': {
@@ -2070,7 +2163,7 @@ async function handleMessage(msg) {
       identityConfirmed = false;
       endCallBeforeLeaving();
       if (ws) { ws.onclose = null; ws.close(); ws = null; }
-      setStatus('disconnected', 'Choose a different name');
+      setStatus(STATUS_DOT_OFF, i18n.t('chat.status.other_name'));
       break;
     }
     case 'server_settings_state':
@@ -2121,8 +2214,8 @@ async function handleMessage(msg) {
       if (window.hosDmStore && typeof hosDmStore.resetReadPosition === 'function') hosDmStore.resetReadPosition();
       endCallBeforeLeaving();
       if (ws) { ws.onclose = null; ws.close(); ws = null; }
-      setStatus('disconnected', erasedKind === 'unfinished' ? 'Erase not finished'
-        : erasedKind === 'admin' ? 'Erased by a server admin' : 'Account erased');
+      setStatus(STATUS_DOT_OFF, erasedKind === 'unfinished' ? i18n.t('chat.status.erase_unfinished')
+        : erasedKind === 'admin' ? i18n.t('chat.status.erased_by_admin') : i18n.t('chat.status.account_erased'));
       document.getElementById('login-screen').style.display = 'flex';
       document.getElementById('chat-screen').style.display = 'none';
       document.getElementById('login-error').style.display = 'none';
@@ -2224,7 +2317,7 @@ async function sendMessage() {
   const offline = !ws || ws.readyState !== WebSocket.OPEN;
   if (offline && !window.hosOutbox) return;
   if (!identityConfirmed || !myKey || !myName || myName.toLowerCase() === 'anonymous') {
-    addNotice('Identity still initializing. Please retry in a moment.', 'yellow', 6);
+    addNotice(i18n.t('chat.composer_note.identity_starting'), 'yellow', 6);
     return;
   }
 
@@ -2233,13 +2326,21 @@ async function sendMessage() {
   const charLimit = getMaxMsgLength();
   const charCount = Array.from(content).length;
   if (charCount > charLimit) {
-    addSystemMessage(`Message too long (${charCount}/${charLimit} chars). Please shorten it.`);
+    addSystemMessage(i18n.t('chat.composer_note.too_long', { count: charCount, limit: charLimit }));
     return;
   }
 
   // Never my recovery phrase (step F, chat-warnings.js): a post, a reply or a
   // command for the server is stopped, and the text and the reply stay to edit.
   if (typeof recoveryPhraseGuardStops === 'function' && await recoveryPhraseGuardStops(content)) return;
+
+  // A command goes to the server as itself, and is never a message (chat-my-name.js).
+  if (await takeRoomCommand(content)) {
+    input.value = '';
+    input.style.height = 'auto';
+    input.focus();
+    return;
+  }
 
   // Build reply_to reference if replying: only a reply made in this channel
   // (replyRefForChannel), never one made in a group or a DM.
@@ -2298,12 +2399,12 @@ let channelAdminCmdInFlight = null;
 
 function beginChannelAdminCmd(opLabel) {
   if (channelAdminCmdInFlight) {
-    addNotice('Another channel action is still in progress. Please wait.', 'yellow', 6);
+    addNotice(i18n.t('chat.composer_note.channel_busy'), 'yellow', 6);
     return false;
   }
   const timeout = setTimeout(() => {
     if (channelAdminCmdInFlight) {
-      addNotice('Channel action timed out. Please retry.', 'red', 8);
+      addNotice(i18n.t('chat.composer_note.channel_timeout'), 'red', 8);
       channelAdminCmdInFlight = null;
     }
   }, 12000);
@@ -2419,10 +2520,10 @@ function handleSkillVerifyResponse(d) {
  * @param {number} level - Current level of the skill
  */
 function requestSkillEndorsement(peerName, skillId, level) {
-  if (!ws || ws.readyState !== WebSocket.OPEN) { alert('Not connected.'); return; }
+  if (!ws || ws.readyState !== WebSocket.OPEN) { alert(i18n.t('chat.composer_note.not_connected')); return; }
   ws.send(JSON.stringify({ type: 'skill_verify_request', to_name: peerName, skill_id: skillId, level }));
   // The name is the relay's to list: shown only when honest (the eighth review's low finding).
-  addSystemMessage(`📤 Endorsement request sent to ${shownName(peerName)} for skill "${skillId}".`);
+  addSystemMessage(i18n.t('chat.composer_note.endorsement_asked', { name: shownName(peerName), skill: skillId }));
 }
 
 /**
@@ -2451,7 +2552,7 @@ function requestSkillEndorsements(userKey) {
 async function sendGameBan(targetKey, reason) {
   if (!ws || ws.readyState !== WebSocket.OPEN) return false;
   // Never my recovery phrase (step F, chat-warnings.js): the reason is something I wrote.
-  if (typeof recoveryPhraseGuardStops === 'function' && await recoveryPhraseGuardStops(reason || '', 'The ban was not sent.')) return false;
+  if (typeof recoveryPhraseGuardStops === 'function' && await recoveryPhraseGuardStops(reason || '', i18n.t('chat.composer_note.ban_not_sent'))) return false;
   ws.send(JSON.stringify({ type: 'game_ban', target: targetKey, reason: reason || '' }));
   return true;
 }
@@ -2474,11 +2575,12 @@ function sendGameBannedListRequest() {
 async function sendChatCommand(command, channelOverride) {
   if (!command) return false;
   if (!identityConfirmed || !myKey || !myName || myName.toLowerCase() === 'anonymous') {
-    addSystemMessage('Identity not ready yet. Please wait a moment and retry.');
+    // A passing notice, as drawSystemLine makes of "please wait" in English, whatever the language.
+    addNotice(i18n.t('chat.composer_note.identity_not_ready'), 'cyan', 15);
     return false;
   }
   if (!ws || ws.readyState !== WebSocket.OPEN) {
-    addSystemMessage('Not connected. Please reconnect and try again.');
+    addSystemMessage(i18n.t('chat.composer_note.reconnect_first'));
     return false;
   }
   // Never my recovery phrase (step F): a channel's new name is something I wrote.
@@ -2507,9 +2609,15 @@ async function sendChatCommand(command, channelOverride) {
     return true;
   } catch (e) {
     console.error('sendChatCommand: ws.send failed', e);
-    addSystemMessage('Command failed to send. Check connection and try again.');
+    addSystemMessage(i18n.t('chat.composer_note.command_failed'));
     return false;
   }
+}
+
+/** A word on a chat line, escaped. Nothing when the words are not here: the line is drawn all the
+ *  same (BUG-590). */
+function lineWord(ask) {
+  return window.i18n ? esc(ask()) : '';
 }
 
 // ── Rendering ──
@@ -2546,11 +2654,11 @@ function addChatMessage(author, body, timestamp, fromKey, isHistory, signed, rep
 
   // signed can be: true (verified), 'invalid' (sig present but failed), false/falsy (unsigned)
   const sigBadge = signed === true
-    ? '<span class="sig-badge" title="Signature verified, this message was genuinely sent by this identity">✓</span>'
+    ? '<span class="sig-badge" title="' + lineWord(() => i18n.t('chat.message.signed_ok')) + '">✓</span>'
     : signed === 'invalid'
-      ? '<span class="sig-badge invalid" title="⚠ Signature invalid, this message may have been tampered with">⚠</span>'
+      ? '<span class="sig-badge invalid" title="⚠ ' + lineWord(() => i18n.t('chat.message.signed_bad')) + '">⚠</span>'
       : signed // legacy truthy (history, unverified-yet)
-        ? '<span class="sig-badge unverified" title="Signed, not yet verified">~</span>'
+        ? '<span class="sig-badge unverified" title="' + lineWord(() => i18n.t('chat.message.signed_unchecked')) + '">~</span>'
         : '';
 
   // Action buttons: react, reply, edit (own), pin (admin/mod), delete (own).
@@ -2565,24 +2673,24 @@ function addChatMessage(author, body, timestamp, fromKey, isHistory, signed, rep
   // The relay refuses the server-side ones too.
   const privateRow = !!(opts && opts.privateRow);
   let actions = '<div class="msg-actions">';
-  if (!privateRow) actions += '<button class="react-btn" title="React">😀</button>';
-  actions += '<button class="reply-btn" title="Reply">&#x21A9;&#xFE0E;</button>';
+  if (!privateRow) actions += '<button class="react-btn" title="' + lineWord(() => i18n.t('chat.message.react')) + '">😀</button>';
+  actions += '<button class="reply-btn" title="' + lineWord(() => i18n.t('chat.reply')) + '">&#x21A9;&#xFE0E;</button>';
   if (isMe && !privateRow) {
-    actions += '<button class="edit-btn" title="Edit">✏️</button>';
+    actions += '<button class="edit-btn" title="' + lineWord(() => i18n.t('common.edit')) + '">✏️</button>';
   }
   if (isStaff && !privateRow) {
-    actions += '<button class="pin-btn" title="Pin (server)">' + hosIcon('pin', 14) + '</button>';
+    actions += '<button class="pin-btn" title="' + lineWord(() => i18n.t('chat.message.pin_server')) + '">' + hosIcon('pin', 14) + '</button>';
   }
-  if (!privateRow) actions += '<button class="mypin-btn" title="Pin for me">⭐</button>';
+  if (!privateRow) actions += '<button class="mypin-btn" title="' + lineWord(() => i18n.t('chat.message.pin_mine')) + '">⭐</button>';
   if (privateRow) {
     // nothing: see above
   } else if (isMe) {
-    actions += '<button class="delete-btn" title="Delete">✕</button>';
+    actions += '<button class="delete-btn" title="' + lineWord(() => i18n.t('common.delete')) + '">✕</button>';
   } else if (isStaff) {
     // Moderators/admins can delete others' messages (native parity). The relay
     // authorizes this when the sent `from` is the ORIGINAL sender's key and the
     // caller's role is admin/mod; the send site below picks the right `from`.
-    actions += '<button class="delete-btn" title="Delete (moderator)">✕</button>';
+    actions += '<button class="delete-btn" title="' + lineWord(() => i18n.t('chat.message.delete_moderator')) + '">✕</button>';
   }
   actions += '</div>';
 
@@ -2618,10 +2726,10 @@ function addChatMessage(author, body, timestamp, fromKey, isHistory, signed, rep
     const quotesBlocked = isBlockedKey(replyTo.from);
     const replyPreview = quotesBlocked ? ''
       : (replyTo.content || '').substring(0, 60) + ((replyTo.content || '').length > 60 ? '…' : '');
-    const replyAuthor = quotesBlocked ? 'Someone you blocked' : (replyTo.from_name || 'Unknown');
+    const replyAuthor = quotesBlocked ? lineWord(() => i18n.t('chat.message.author_blocked')) : (esc(replyTo.from_name) || lineWord(() => i18n.t('chat.message.author_unknown')));
     replyIndicatorHtml = `<div class="reply-indicator" data-reply-from="${esc(replyTo.from)}" data-reply-ts="${replyTo.timestamp}">
       <span>&#x21A9;&#xFE0E;</span>
-      <span class="reply-indicator-author">${esc(replyAuthor)}</span>
+      <span class="reply-indicator-author">${replyAuthor}</span>
       <span class="reply-indicator-preview">${esc(replyPreview)}</span>
     </div>`;
     el.classList.add('has-reply');
@@ -2630,7 +2738,7 @@ function addChatMessage(author, body, timestamp, fromKey, isHistory, signed, rep
   // Thread count badge HTML.
   let threadBadgeHtml = '';
   if (threadCount && threadCount > 0) {
-    threadBadgeHtml = `<div class="thread-badge" data-thread-from="${esc(fromKey)}" data-thread-ts="${timestamp}">${hosIcon('chat', 16)} ${threadCount} ${threadCount === 1 ? 'reply' : 'replies'}</div>`;
+    threadBadgeHtml = `<div class="thread-badge" data-thread-from="${esc(fromKey)}" data-thread-ts="${timestamp}">${hosIcon('chat', 16)} ${lineWord(() => i18n.tn('chat.message.replies', threadCount))}</div>`;
   }
 
   const metaHtml = `<div class="meta">
@@ -3205,22 +3313,22 @@ function updateUserList(users) {
     const badge = isBot ? ' <span style="font-size:10px;vertical-align:middle;">🪶</span> ' : roleBadge(u.role);
     const escapedName = esc(u.name);
     const escapedKey = esc(u.public_key);
-    const deviceCount = (!isBot && u.key_count > 1) ? ` <span style="font-size:0.6rem;color:var(--text-muted)">(${u.key_count} devices)</span>` : '';
+    const deviceCount = (!isBot && u.key_count > 1) ? ` <span style="font-size:0.6rem;color:var(--text-muted)">${esc(i18n.t('chat.member_list.devices', { count: u.key_count }))}</span>` : '';
     const blocked = isBlockedKey(u.public_key);
-    const blockIndicator = blocked ? ' <span class="block-indicator" title="Blocked" style="font-size:0.65rem;">' + hosIcon('block', 14) + '</span>' : '';
+    const blockIndicator = blocked ? ' <span class="block-indicator" title="' + esc(i18n.t('chat.people.blocked')) + '" style="font-size:0.65rem;">' + hosIcon('block', 14) + '</span>' : '';
     const dimStyle = u.online ? (blocked ? ' style="opacity:0.5;text-decoration:line-through"' : '') : (blocked ? ' style="opacity:0.5;text-decoration:line-through"' : ' style="opacity:0.5"');
     const botClass = isBot ? ' is-bot' : '';
     return `<div class="peer${isMe ? ' is-you' : ''}${botClass}" data-username="${escapedName}" data-pubkey="${escapedKey}"${dimStyle}>
-      ${icon} ${escapedName}${badge}${isMe ? ' (you)' : ''}${deviceCount}${blockIndicator}
+      ${icon} ${escapedName}${badge}${isMe ? ' ' + esc(i18n.t('chat.left_panel.voice_you')) : ''}${deviceCount}${blockIndicator}
     </div>`;
   }
 
   let html = '';
-  html += `<div style="font-size:0.6rem;text-transform:uppercase;color:var(--text-muted);letter-spacing:0.08em;margin-bottom:var(--space-sm);">Online (${online.length})</div>`;
+  html += `<div style="font-size:0.6rem;text-transform:uppercase;color:var(--text-muted);letter-spacing:0.08em;margin-bottom:var(--space-sm);">${esc(i18n.t('chat.member_list.online', { count: online.length }))}</div>`;
   html += online.map(renderUser).join('');
   if (offline.length > 0) {
     html += `<div style="height:1px;background:var(--border);margin:var(--space-md) 0;"></div>`;
-    html += `<div style="font-size:0.6rem;text-transform:uppercase;color:var(--text-muted);letter-spacing:0.08em;margin-bottom:var(--space-sm);">Offline (${offline.length})</div>`;
+    html += `<div style="font-size:0.6rem;text-transform:uppercase;color:var(--text-muted);letter-spacing:0.08em;margin-bottom:var(--space-sm);">${esc(i18n.t('chat.member_list.offline', { count: offline.length }))}</div>`;
     html += offline.map(renderUser).join('');
   }
 
@@ -3256,10 +3364,10 @@ function renderChannelList() {
     ? protectedChannelsShown(channelList, protectedCurrent()).shown : channelList;
   list.innerHTML = shown.map(ch => {
     const isActive = ch.id === activeChannel && !activeDmPartner;
-    const title = ch.description ? ` title="${esc(ch.description)}"` : '';
+    const title = ch.description ? ` title="${esc(ch.description)}"` : ''; // i18n-exempt: markup around the channel's own description
     const lock = HosChatAccess.staffOnly(ch) ? ' ' + hosIcon('lock', 14) : '';
-    const fedIcon = ch.federated ? '<span class="fed-icon" title="Federated">🌐</span>' : '';
-    return `<div class="channel-item${isActive ? ' active' : ''}"${title} data-channel-id="${esc(ch.id)}" ${hosOn.attr('click', `switchChannel(${hosArg(ch.id)})`)}>${esc(ch.name)}${lock}${fedIcon}</div>`;
+    const fedIcon = ch.federated ? '<span class="fed-icon" title="' + esc(i18n.t('chat.channel_list.federated')) + '">🌐</span>' : '';
+    return `<div class="channel-item${isActive ? ' active' : ''}"${title} data-channel-id="${esc(ch.id)}" ${hosOn.attr('click', `switchChannel(${hosArg(ch.id)})`)}>${esc(ch.name)}${lock}${fedIcon}</div>`; // i18n-exempt: markup, a class name and the channel's own name
   }).join('');
   if (window.hosEmoji) hosEmoji.parse(list);
   // Re-apply unread dots after re-rendering.
@@ -3298,19 +3406,19 @@ function switchChannel(channelId) {
 
   // ── Scratch Pad: drawn from the encrypted DM store, never the server (10n N8) ──
   if (channelId === SCRATCH_PAD_ID) {
+    leaveRoomForPrivateView(); // chat-messages.js
     renderScratchPadNotes();
     return;
   }
 
-  // Load pins for the new channel.
-  loadPinsForChannel(channelId);
   // Close pin list when switching channels.
   document.getElementById('pin-list').classList.remove('open');
-  loadHistory().then(() => {
-    // Load persisted reactions after messages are rendered.
-    loadReactionsForChannel(channelId);
-  });
+  // Its pins, its newest lines, then their reactions once the lines are drawn.
+  loadRoomReads(channelId);
 }
+
+// What the box says before the first room opens: the main room's hint.
+document.getElementById('msg-input').placeholder = i18n.t('chat.composer_hint.room', { room: 'global' });
 
 function updateInputForChannel() {
   const input = document.getElementById('msg-input');
@@ -3321,7 +3429,7 @@ function updateInputForChannel() {
   // Scratch pad is always writable with a custom placeholder.
   if (isScratchPad()) {
     input.disabled = false;
-    input.placeholder = 'Scratch pad: type anything or /help for commands...';
+    input.placeholder = i18n.t('chat.scratch_pad.placeholder');
     sendBtn.disabled = false;
     return;
   }
@@ -3337,7 +3445,9 @@ function updateInputForChannel() {
   } else {
     input.disabled = false;
     // Native's hint names where the message goes ("Message #global", chat.rs, the input bar).
-    input.placeholder = 'Message #' + (ch ? ch.name : activeChannel);
+    // And who it goes as, so nobody posts under a name they did not know they had (GitHub #89).
+    const room = ch ? ch.name : activeChannel;
+    input.placeholder = identityConfirmed && myName ? i18n.t('chat.composer_hint.room_as', { room, name: myName }) : i18n.t('chat.composer_hint.room', { room });
     sendBtn.disabled = false;
   }
 }
@@ -3348,7 +3458,7 @@ function updateChannelHeader() {
   // Native's header (chat.rs draw_center_panel): "# name" at the heading size, then
   // "|  description" small and muted (the bar comes from sidebar.css .ch-desc::before).
   if (isScratchPad()) {
-    header.innerHTML = '<span class="ch-name">' + esc(window.i18n ? i18n.t('chat.left_panel.scratchpad') : '# scratchpad') + '</span><span class="ch-desc">' + esc(SCRATCH_PAD_NOTE) + '</span>';
+    header.innerHTML = '<span class="ch-name">' + esc(i18n.t('chat.left_panel.scratchpad')) + '</span><span class="ch-desc">' + esc(SCRATCH_PAD_NOTE) + '</span>';
     header.style.display = 'block';
     return;
   }
@@ -3373,7 +3483,7 @@ function updateChannelHeader() {
 // ── #rules agree/disagree banner ──
 function updateRulesBanner() {
   let banner = document.getElementById('rules-agree-banner');
-  if (activeChannel !== 'rules') { if (banner) banner.style.display = 'none'; return; }
+  if (activeChannel !== 'rules' || !roomViewOpen()) { if (banner) banner.style.display = 'none'; return; }
   if (!banner) {
     banner = document.createElement('div');
     banner.id = 'rules-agree-banner';
@@ -3388,33 +3498,30 @@ function updateRulesBanner() {
   // visible. The rules live at /rules since 2026-09-06 (with the moderator
   // powers and the appeals route alongside them), so every state of this banner
   // carries the link. Agreeing to unreadable rules is not consent.
-  const readLink = ' <a href="/rules" target="_blank" rel="noopener" style="color:var(--accent);font-size:0.82rem;">Read the rules and how appeals work</a>';
+  const readLink = ' <a href="/rules" target="_blank" rel="noopener" style="color:var(--accent);font-size:0.82rem;">' + esc(i18n.t('chat.rules_banner.read')) + '</a>';
   if (agreed === 'true') {
-    banner.innerHTML = '<span style="color:var(--success);font-size:0.85rem;">' + hosIcon('check', 14) + ' You have agreed to the community rules.</span>' + readLink +
-      '<button ' + hosOn.attr('click', 'rulesDisagree()') + ' style="margin-left:auto;background:rgba(220,50,50,0.15);border:1px solid rgba(220,50,50,0.4);color:var(--danger);padding:var(--space-sm) var(--space-xl);border-radius:var(--radius);cursor:pointer;font-size:0.78rem;">' + hosIcon('close', 14) + ' Withdraw</button>';
+    banner.innerHTML = '<span style="color:var(--success);font-size:0.85rem;">' + hosIcon('check', 14) + ' ' + esc(i18n.t('chat.rules_banner.agreed')) + '</span>' + readLink +
+      '<button ' + hosOn.attr('click', 'rulesDisagree()') + ' style="margin-left:auto;background:rgba(220,50,50,0.15);border:1px solid rgba(220,50,50,0.4);color:var(--danger);padding:var(--space-sm) var(--space-xl);border-radius:var(--radius);cursor:pointer;font-size:0.78rem;">' + hosIcon('close', 14) + ' ' + esc(i18n.t('chat.rules_banner.withdraw')) + '</button>';
   } else if (agreed === 'false') {
-    banner.innerHTML = '<span style="color:var(--danger);font-size:0.85rem;">' + hosIcon('close', 14) + ' You have not agreed to the rules.</span>'+ readLink +
-      '<button ' + hosOn.attr('click', 'rulesAgree()') + ' style="background:rgba(34,170,102,0.15);border:1px solid var(--success);color:var(--success);padding:var(--space-sm) var(--space-xl);border-radius:var(--radius);cursor:pointer;font-size:0.78rem;">' + hosIcon('check', 14) + ' I Agree</button>';
+    banner.innerHTML = '<span style="color:var(--danger);font-size:0.85rem;">' + hosIcon('close', 14) + ' ' + esc(i18n.t('chat.rules_banner.not_agreed')) + '</span>'+ readLink +
+      '<button ' + hosOn.attr('click', 'rulesAgree()') + ' style="background:rgba(34,170,102,0.15);border:1px solid var(--success);color:var(--success);padding:var(--space-sm) var(--space-xl);border-radius:var(--radius);cursor:pointer;font-size:0.78rem;">' + hosIcon('check', 14) + ' ' + esc(i18n.t('chat.rules_banner.agree')) + '</button>';
   } else {
-    banner.innerHTML = '<span style="font-size:0.85rem;font-weight:600;">Do you agree to the community rules?</span>' + readLink +
-      '<button ' + hosOn.attr('click', 'rulesAgree()') + ' style="background:rgba(34,170,102,0.9);border:none;color:#fff;padding:var(--space-sm) var(--space-2xl);border-radius:var(--radius);cursor:pointer;font-size:0.85rem;font-weight:600;">' + hosIcon('check', 14) + ' I Agree</button>' +
-      '<button ' + hosOn.attr('click', 'rulesDisagree()') + ' style="background:rgba(220,50,50,0.15);border:1px solid rgba(220,50,50,0.4);color:var(--danger);padding:var(--space-sm) var(--space-xl);border-radius:var(--radius);cursor:pointer;font-size:0.85rem;">' + hosIcon('close', 14) + ' Disagree</button>';
+    banner.innerHTML = '<span style="font-size:0.85rem;font-weight:600;">' + esc(i18n.t('chat.rules_banner.ask')) + '</span>' + readLink +
+      '<button ' + hosOn.attr('click', 'rulesAgree()') + ' style="background:rgba(34,170,102,0.9);border:none;color:#fff;padding:var(--space-sm) var(--space-2xl);border-radius:var(--radius);cursor:pointer;font-size:0.85rem;font-weight:600;">' + hosIcon('check', 14) + ' ' + esc(i18n.t('chat.rules_banner.agree')) + '</button>' +
+      '<button ' + hosOn.attr('click', 'rulesDisagree()') + ' style="background:rgba(220,50,50,0.15);border:1px solid rgba(220,50,50,0.4);color:var(--danger);padding:var(--space-sm) var(--space-xl);border-radius:var(--radius);cursor:pointer;font-size:0.85rem;">' + hosIcon('close', 14) + ' ' + esc(i18n.t('chat.rules_banner.disagree')) + '</button>';
   }
 }
 
 function rulesAgree() {
   localStorage.setItem('humanity_rules_agreed', 'true');
   updateRulesBanner();
-  addSystemMessage('✅ You have agreed to the Humanity Network community rules. Welcome! 💚');
-  if (ws && ws.readyState === WebSocket.OPEN) {
-    ws.send(JSON.stringify({type:'chat',from:myKey,from_name:myName,content:'/rules_agreed',timestamp:Date.now(),channel:'rules'}));
-  }
+  addSystemMessage(i18n.t('chat.rules_banner.agreed_line'));
 }
 
 function rulesDisagree() {
   localStorage.setItem('humanity_rules_agreed', 'false');
   updateRulesBanner();
-  addSystemMessage('❌ You have not agreed to the rules. You can change your mind any time in #rules.');
+  addSystemMessage(i18n.t('chat.rules_banner.not_agreed_line'));
 }
 function setStatus(cls, text) {
   const el = document.getElementById('status');
@@ -3424,6 +3531,19 @@ function setStatus(cls, text) {
   // Reflect connection state on the nav Chat tab for visibility from any scroll position
   updateNavDot(cls);
 }
+
+// A language chosen while this page is open (the first-run guide asks for one): the page's marked
+// words follow it by themselves (i18n.apply); what this file wrote by hand is written again here.
+function redrawInLanguage() {
+  if (!identityConfirmed || !ws || ws.readyState !== WebSocket.OPEN) return;
+  setStatus(STATUS_DOT_ON, i18n.t('chat.connected'));
+  renderChannelList();
+  // A direct message or a group has its own header and its own hint in the box.
+  if (activeDmPartner || (typeof activeGroupId !== 'undefined' && activeGroupId)) return;
+  updateChannelHeader();
+  updateInputForChannel();
+}
+if (typeof window.addEventListener === 'function') window.addEventListener('languagechange', redrawInLanguage);
 
 function updateNavDot(cls) {
   let dot = document.getElementById('hos-ws-dot');
@@ -3437,7 +3557,7 @@ function updateNavDot(cls) {
     chatTab.appendChild(dot);
   }
   dot.style.background = cls === 'connected' ? 'var(--success)' : cls === 'reconnecting' ? '#f0c040' : 'var(--danger)';
-  dot.title = cls === 'connected' ? 'Connected' : cls === 'reconnecting' ? 'Reconnecting…' : 'Disconnected';
+  dot.title = cls === STATUS_DOT_ON ? i18n.t('chat.connected') : cls === STATUS_DOT_WAIT ? i18n.t('chat.status.reconnecting') : i18n.t('chat.disconnected');
 }
 
 function formatTime(ts) {
@@ -3505,10 +3625,13 @@ const FILE_LINK_RE = new RegExp(
   '((?:https?:\\/\\/[^\\s<]+|\\/uploads\\/[^\\s<]+)\\.(' + FILE_LINK_EXTS.map((e) => e.replace(/\./g, '\\.')).join('|') + ')(?:\\?[^\\s<]*)?)(?![A-Za-z0-9_\\/-])',
   'gi'
 );
+// The same for a picture, drawn as one: its path must end there too (the desktop's is_image_url), so
+// an address on a site named like `www.webpages.example` is a link, not a picture cut short.
+const IMAGE_LINK_RE = /((?:https?:\/\/[^\s<]+|\/uploads\/[^\s<]+)\.(?:png|jpe?g|gif|webp)(?:\?[^\s<]*)?)(?![A-Za-z0-9_\/-])/gi;
 
 // What a video or a sound card says when this browser cannot play it.
-const FILE_VIDEO_CANNOT_PLAY = 'This browser cannot play this video. Download it to watch it in another player.';
-const FILE_SOUND_CANNOT_PLAY = 'This browser cannot play this sound. Download it to play it in another player.';
+const FILE_VIDEO_CANNOT_PLAY = i18n.t('chat.message.video_cannot_play');
+const FILE_SOUND_CANNOT_PLAY = i18n.t('chat.message.sound_cannot_play');
 
 /** `s` with the five escapes esc() writes turned back into their characters. */
 function fileUnescape(s) {
@@ -3569,7 +3692,7 @@ function fileCardHtml(url, ext) {
     + '<div class="file-caution" hidden></div>'
     + (sound || video ? '<div class="file-note" hidden></div>' : '')
     + '</div>';
-  const download = `<a href="${url}" download="${name}" target="_blank" rel="noopener" class="file-download">Download</a>`;
+  const download = `<a href="${url}" download="${name}" target="_blank" rel="noopener" class="file-download">${lineWord(() => i18n.t('nav.download'))}</a>`;
   if (sound || video) {
     // A sound on this server is read before its player is pressed (its length), never another
     // website before a click. A VIDEO is never read before Play (2026-11-06, the inline player:
@@ -3969,6 +4092,21 @@ function formatBody(text, fromKey) {
     return CODE_PLACEHOLDER + (codeBlocks.length - 1) + CODE_PLACEHOLDER;
   });
 
+  // Links (/shared/message-links.js, the desktop app's rules): a named link is its words, then the
+  // site it opens beside them (where links stay plain words, its whole address); an address on its
+  // own is itself. Each is set aside behind a placeholder until the markdown below is done, so a
+  // `__`, `*` or `@` in an address stays part of it. A picture's or a file's own address waits for
+  // step 3.
+  const links = [];
+  const holdLink = (html) => '\x00LK' + (links.push(html) - 1) + '\x00LK';
+  const linkHtml = (url, words) => `<a href="${esc(url)}" target="_blank" rel="noopener" style="color:var(--accent)">${esc(words)}</a>`;
+  processedText = HosMessageLinks.parts(processedText).map((p) => {
+    if (typeof p === 'string') return p;
+    if (plainLinks) return p.words ? p.words + ' (' + holdLink(esc(p.url)) + ')' : holdLink(esc(p.url));
+    if (p.words) return holdLink(linkHtml(p.url, p.words) + ` <span class="link-site">(${esc(p.site)})</span>`);
+    return p.url.search(IMAGE_LINK_RE) !== -1 || p.url.search(FILE_LINK_RE) !== -1 ? p.url : holdLink(linkHtml(p.url, p.url));
+  }).join('');
+
   // Step 2: Escape HTML for the non-code parts.
   let safe = esc(processedText);
 
@@ -3985,14 +4123,8 @@ function formatBody(text, fromKey) {
 
   // Image URLs → collapsed image placeholders.
   if (!plainLinks) safe = safe.replace(
-    /((?:https?:\/\/[^\s<]+|\/uploads\/[^\s<]+)\.(?:png|jpe?g|gif|webp)(?:\?[^\s<]*)?)/gi,
-    '<span class="img-placeholder" data-img-url="$1">' + hosIcon('image', 14) + ' Image (click to load)</span>'
-  );
-
-  // Other URLs → clickable links.
-  if (!plainLinks) safe = safe.replace(
-    /(?<!["=])(https?:\/\/[^\s<]+)(?![^<]*<\/a>|[^<]*<\/span>|[^<]*<\/audio>|[^<]*<\/video>)/g,
-    '<a href="$1" target="_blank" rel="noopener" style="color:var(--accent)">$1</a>'
+    IMAGE_LINK_RE,
+    '<span class="img-placeholder" data-img-url="$1">' + hosIcon('image', 14) + ' ' + lineWord(() => i18n.t('chat.message.image_click')) + '</span>'
   );
 
   // Step 4: Markdown formatting.
@@ -4026,14 +4158,17 @@ function formatBody(text, fromKey) {
       const full = quoteLines.join('<br>');
       const plainLen = quoteLines.join(' ').length;
       if (plainLen > 120 || quoteLines.length > 2) {
-        const previewText = quoteLines[0].substring(0, 80) + (plainLen > 80 ? '…' : '');
+        // The first line's words, without their markup: cut inside a tag, or before its end, the
+        // markup would run on over what follows.
+        const previewWords = quoteLines[0].replace(/<[^>]*>/g, '');
+        const previewText = previewWords.slice(0, 80).replace(/&[^;]*$/, '') + (previewWords.length > 80 || quoteLines.length > 1 ? '…' : '');
         result.push(
           '<div class="quote-block" ' + hosOn.attr('click', 'this.classList.toggle(\'expanded\')') + '>' +
             '<span class="quote-preview">' + previewText +
-              '<span class="quote-expand">▸ show more</span>' +
+              '<span class="quote-expand">▸ ' + lineWord(() => i18n.t('chat.message.show_more')) + '</span>' +
             '</span>' +
             '<span class="quote-full">' + full +
-              '<br><span class="quote-expand">▴ show less</span>' +
+              '<br><span class="quote-expand">▴ ' + lineWord(() => i18n.t('chat.message.show_less')) + '</span>' +
             '</span>' +
           '</div>'
         );
@@ -4079,12 +4214,13 @@ function formatBody(text, fromKey) {
     if (!block) return match;
     const escapedCode = esc(block.code);
     const langLabel = block.lang ? `<span class="code-lang">${esc(block.lang)}</span>` : '';
-    return `<div class="code-block-wrapper">${langLabel}<button class="code-copy" ${hosOn.attr('click', `copyCodeBlock(this)`)}>${hosIcon('copy', 14)} Copy</button><pre><code>${escapedCode}</code></pre></div>`;
+    return `<div class="code-block-wrapper">${langLabel}<button class="code-copy" ${hosOn.attr('click', `copyCodeBlock(this)`)}>${hosIcon('copy', 14)} ${lineWord(() => i18n.t('chat.code_copy'))}</button><pre><code>${escapedCode}</code></pre></div>`;
   });
-  // And the file cards set aside in step 3 (a long quote's short preview may hold only part of
-  // one: that part goes, and the card shows in the quote's full text).
-  safe = safe.replace(/\x00FC(\d+)\x00FC/g, (match, idx) => fileCards[parseInt(idx, 10)] || '')
-    .replace(/\x00FC\d*/g, '');
+  // And the links, and the file cards set aside in step 3 (a long quote's short preview may hold
+  // only part of one: that part goes, and the whole of it shows in the quote's full text).
+  safe = safe.replace(/\x00LK(\d+)\x00LK/g, (match, idx) => links[parseInt(idx, 10)] || '')
+    .replace(/\x00FC(\d+)\x00FC/g, (match, idx) => fileCards[parseInt(idx, 10)] || '')
+    .replace(/\x00(?:FC|LK)\d*/g, '');
 
   // Step 7: with the protected setup on, pictures and files from someone who is
   // not a friend are not shown at all, one line in place of each (10h,
@@ -4123,7 +4259,7 @@ function formatTodoMessage(text) {
     const nextStart = (i + 1 < matches.length) ? matches[i + 1].index : text.length;
     const sectionContent = text.substring(m.end, nextStart).trim();
     const cssClass = 'todo-' + m.type.toLowerCase();
-    const label = m.type.charAt(0) + m.type.slice(1).toLowerCase();
+    const label = m.type === 'ACTIVE' ? i18n.t('chat.todo.active') : m.type === 'COMPLETED' ? i18n.t('chat.todo.completed') : i18n.t('chat.todo.inactive');
     const icon = m.type === 'ACTIVE' ? '🔵' : m.type === 'COMPLETED' ? hosIcon('check', 14) : hosIcon('dot-red', 10);
     parts.push(
       '<details class="todo-section ' + cssClass + '" open>' +

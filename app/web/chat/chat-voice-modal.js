@@ -181,6 +181,9 @@
     return b;
   }
 
+  /** This window's own words (chat.voice_person in data/i18n/en.json). */
+  function T(key) { return i18n.t('chat.voice_person.' + key); }
+
   function section(parent, title, tierClass) {
     var s = document.createElement('div');
     s.className = 'vmodal-section ' + tierClass;
@@ -206,13 +209,13 @@
 
     var close = document.createElement('button');
     close.className = 'close-btn';
-    close.setAttribute('aria-label', 'Close');
+    close.setAttribute('aria-label', i18n.t('common.close'));
     close.innerHTML = '&times;';
     close.addEventListener('click', closeVoiceUserModal);
     modal.appendChild(close);
 
     var h2 = document.createElement('h2');
-    h2.textContent = name || 'User';
+    h2.textContent = name || T('user');
     modal.appendChild(h2);
 
     var isMe = key === myKey;
@@ -221,14 +224,14 @@
     var amAdmin = HosRoles.isAdminRole(role);
 
     // STANDARD (red): local audio + personal actions.
-    var std = section(modal, 'You', 'vmodal-tier-standard');
+    var std = section(modal, i18n.t('chat_find.you'), 'vmodal-tier-standard');
     if (!isMe) {
       var pa = (window._peerAudio || {})[key] || loadPeerPrefs(key);
       // Volume 0 to 200 percent.
       var vWrap = document.createElement('div');
       vWrap.className = 'vmodal-slider';
       var vLabel = document.createElement('label');
-      vLabel.textContent = 'Volume';
+      vLabel.textContent = T('volume');
       var vVal = document.createElement('span');
       vVal.className = 'vmodal-val';
       vVal.textContent = (pa.volume || 100) + '%';
@@ -245,13 +248,13 @@
       vWrap.appendChild(vLabel); vWrap.appendChild(slider); vWrap.appendChild(vVal);
       std.appendChild(vWrap);
       // Mute (local) toggle.
-      toggleRow(std, 'Mute (you stop hearing them)', !!pa.muted, function (on) {
+      toggleRow(std, T('mute'), !!pa.muted, function (on) {
         var e = (window._peerAudio || {})[key];
         if (e) { e.muted = on; applyPeerGain(key); savePeerPrefs(key); }
         else { persistOnly(key, { muted: on }); }
       });
       // Squelch toggle.
-      toggleRow(std, 'Squelch (cut background noise)', !!pa.squelch, function (on) {
+      toggleRow(std, T('squelch'), !!pa.squelch, function (on) {
         var e = (window._peerAudio || {})[key];
         if (e) { e.squelch = on; e.gated = false; applyPeerGain(key); savePeerPrefs(key); ensureSquelchPoll(); }
         else { persistOnly(key, { squelch: on }); }
@@ -259,48 +262,48 @@
       if (!(window._peerAudio || {})[key]) {
         var note = document.createElement('p');
         note.className = 'vmodal-note';
-        note.textContent = 'Audio controls take effect once they are speaking in your channel.';
+        note.textContent = T('audio_note');
         std.appendChild(note);
       }
-      row(std, 'View profile', 'tier-standard', function () { withTarget(name, key, function () { if (typeof requestViewProfile === 'function') requestViewProfile(name, key); else if (typeof viewProfileFromCtx === 'function') viewProfileFromCtx(); }); });
-      row(std, 'Direct message', 'tier-standard', function () { closeVoiceUserModal(); withTarget(name, key, function () { if (typeof dmFromCtx === 'function') dmFromCtx(); else if (typeof openDmConversation === 'function') openDmConversation(key, name); }); });
+      row(std, T('view_profile'), 'tier-standard', function () { withTarget(name, key, function () { if (typeof requestViewProfile === 'function') requestViewProfile(name, key); else if (typeof viewProfileFromCtx === 'function') viewProfileFromCtx(); }); });
+      row(std, T('direct_message'), 'tier-standard', function () { closeVoiceUserModal(); withTarget(name, key, function () { if (typeof dmFromCtx === 'function') dmFromCtx(); else if (typeof openDmConversation === 'function') openDmConversation(key, name); }); });
       // Follow / Unfollow: same wording + state as the right-side user list and
       // the right-click menu (operator: keep terminology consistent).
       var isFollowing = (typeof myFollowing !== 'undefined' && myFollowing.has(key));
-      row(std, isFollowing ? 'Unfollow' : 'Follow', 'tier-standard', function () { withTarget(name, key, function () { if (typeof followFromCtx === 'function') followFromCtx(!isFollowing); }); });
+      row(std, i18n.t(isFollowing ? 'chat.card.unfollow' : 'chat.follow_web.follow'), 'tier-standard', function () { withTarget(name, key, function () { if (typeof followFromCtx === 'function') followFromCtx(!isFollowing); }); });
       var blocked = (typeof isBlockedKey === 'function' && isBlockedKey(key));
-      row(std, blocked ? 'Unblock' : 'Block', 'tier-standard', function () { withTarget(name, key, function () { if (blocked) { if (typeof unblockFromCtx === 'function') unblockFromCtx(); } else { if (typeof blockFromCtx === 'function') blockFromCtx(); } }); }, { danger: !blocked });
+      row(std, i18n.t(blocked ? 'chat.blocking.unblock' : 'chat.block'), 'tier-standard', function () { withTarget(name, key, function () { if (blocked) { if (typeof unblockFromCtx === 'function') unblockFromCtx(); } else { if (typeof blockFromCtx === 'function') blockFromCtx(); } }); }, { danger: !blocked });
       // Report opens the Report dialog by key, as a profile report (chat-reports.js, step D).
-      row(std, 'Report', 'tier-standard', function () { closeVoiceUserModal(); if (typeof openReportDialog === 'function') openReportDialog({ target: key, name: name, context: 'profile' }); }, { danger: true });
+      row(std, i18n.t('chat.report'), 'tier-standard', function () { closeVoiceUserModal(); if (typeof openReportDialog === 'function') openReportDialog({ target: key, name: name, context: 'profile' }); }, { danger: true });
     } else {
       var meNote = document.createElement('p');
       meNote.className = 'vmodal-note';
-      meNote.textContent = 'This is you. You are connected to this channel\'s voice.';
+      meNote.textContent = T('this_is_you');
       std.appendChild(meNote);
     }
 
     // MOD (green): server moderation.
     if (amMod && !isMe) {
-      var mod = section(modal, 'Moderation', 'vmodal-tier-mod');
-      row(mod, 'Voice mute (their mic off for everyone)', 'tier-mod', null, { disabled: true, title: 'Arrives with the voice moderation update.' });
-      row(mod, 'Disconnect from voice', 'tier-mod', null, { disabled: true, title: 'Arrives with the voice moderation update.' });
-      row(mod, 'Text mute', 'tier-mod', function () { withTarget(name, key, function () { if (typeof ctxCommand === 'function') ctxCommand('/mute'); }); });
-      row(mod, 'Kick from server', 'tier-mod', function () { closeVoiceUserModal(); withTarget(name, key, function () { if (typeof ctxCommand === 'function') ctxCommand('/kick'); }); }, { danger: true });
+      var mod = section(modal, i18n.t('chat.modals.moderation'), 'vmodal-tier-mod');
+      row(mod, T('voice_mute'), 'tier-mod', null, { disabled: true, title: T('later') });
+      row(mod, T('voice_disconnect'), 'tier-mod', null, { disabled: true, title: T('later') });
+      row(mod, T('text_mute'), 'tier-mod', function () { withTarget(name, key, function () { if (typeof ctxCommand === 'function') ctxCommand('/mute'); }); });
+      row(mod, T('kick'), 'tier-mod', function () { closeVoiceUserModal(); withTarget(name, key, function () { if (typeof ctxCommand === 'function') ctxCommand('/kick'); }); }, { danger: true });
     }
 
     // ADMIN (blue): heavy or permanent.
     if (amAdmin && !isMe) {
-      var adm = section(modal, 'Admin', 'vmodal-tier-admin');
+      var adm = section(modal, i18n.t('chat.modals.admin'), 'vmodal-tier-admin');
       var banNote = document.createElement('p');
       banNote.className = 'vmodal-note';
-      banNote.textContent = 'Chat is a right, so ban from chat sparingly. A game ban blocks the 3D world only and leaves chat untouched.';
+      banNote.textContent = T('ban_note');
       adm.appendChild(banNote);
-      row(adm, 'Ban from chat', 'tier-admin', function () { closeVoiceUserModal(); withTarget(name, key, function () { if (typeof ctxCommand === 'function') ctxCommand('/ban'); }); }, { danger: true });
-      row(adm, 'Unban from chat', 'tier-admin', function () { withTarget(name, key, function () { if (typeof ctxCommand === 'function') ctxCommand('/unban'); }); });
-      row(adm, 'Game ban (3D world only)', 'tier-admin', function () { closeVoiceUserModal(); if (typeof sendGameBan === 'function') sendGameBan(key, ''); }, { danger: true });
-      row(adm, 'Verify', 'tier-admin', function () { withTarget(name, key, function () { if (typeof ctxCommand === 'function') ctxCommand('/verify'); }); });
-      row(adm, 'Promote to mod', 'tier-admin', function () { withTarget(name, key, function () { if (typeof ctxCommand === 'function') ctxCommand('/mod'); }); });
-      row(adm, 'Demote', 'tier-admin', function () { withTarget(name, key, function () { if (typeof ctxCommand === 'function') ctxCommand('/unmod'); }); });
+      row(adm, T('ban_chat'), 'tier-admin', function () { closeVoiceUserModal(); withTarget(name, key, function () { if (typeof ctxCommand === 'function') ctxCommand('/ban'); }); }, { danger: true });
+      row(adm, T('unban_chat'), 'tier-admin', function () { withTarget(name, key, function () { if (typeof ctxCommand === 'function') ctxCommand('/unban'); }); });
+      row(adm, T('game_ban'), 'tier-admin', function () { closeVoiceUserModal(); if (typeof sendGameBan === 'function') sendGameBan(key, ''); }, { danger: true });
+      row(adm, i18n.t('chat.modals.verify'), 'tier-admin', function () { withTarget(name, key, function () { if (typeof ctxCommand === 'function') ctxCommand('/verify'); }); });
+      row(adm, i18n.t('server_settings.page.promote_mod'), 'tier-admin', function () { withTarget(name, key, function () { if (typeof ctxCommand === 'function') ctxCommand('/mod'); }); });
+      row(adm, T('demote'), 'tier-admin', function () { withTarget(name, key, function () { if (typeof ctxCommand === 'function') ctxCommand('/unmod'); }); });
       // 10i: erase everything this server stores about them (chat-ui.js opens the confirm).
       // Never on an admin's or the owner's row (/shared/admin-erase.js).
       if (typeof adminEraseOfferedFor === 'function' && adminEraseOfferedFor(key)) {

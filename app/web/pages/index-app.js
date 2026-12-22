@@ -15,7 +15,7 @@
        /data/how_to/planned.json and /data/library/index.json (titles and tags, about 90 KB with
        the words file; never the Library's 9.5 MB full-text index). "Search the whole Library"
        hands the words to /library?q=.
-     - /data/onboarding/quests.json for Start here's steps, with the Onboarding page's own progress
+     - /data/onboarding/quests.json for Start here's steps, with the Tasks page's own progress
        (localStorage humanity_quest_progress), so a tick here is a tick there.
    Kept on this device, in try/catch so a private window still works: the goal picked
    (hos_front_door_goal). Nothing is sent anywhere.
@@ -67,7 +67,7 @@
       return env.fetch(url, { cache: 'no-cache' }).then(function (r) {
         if (!r.ok) throw new Error(url + ': ' + r.status);
         return r.json();
-      });
+      }).then(function (j) { return env.texts ? env.texts(url.replace('/data/', ''), j) : j; });
     }
     function store(key, value) {
       try { if (value == null) env.storage.removeItem(key); else env.storage.setItem(key, value); } catch (e) { /* private window */ }
@@ -132,7 +132,7 @@
       var nav = byId('fd-menu');
       clear(nav);
       list.forEach(function (d) {
-        var a = el('a', 'fd-tile');
+        var a = el('a', 'fd-tile hos-card clickable');
         a.setAttribute('href', d.href);
         env.hint(a, d.hint);
         a.appendChild(icon(d.icon, 26));
@@ -189,6 +189,7 @@
         getJson('/data/front_door/search_words.json')
       ]).then(function (g) {
         state.idx = FD.buildIndex(g[0], g[1], g[2], g[3]);
+        state.idx.spaced = env.spaced;
         return state.idx;
       }, function (e) { state.idxLoading = null; throw e; });
       return state.idxLoading;
@@ -277,9 +278,9 @@
       box.hidden = false;
       var left = el('div', '');
       left.appendChild(el('h3', '', T('front_door.goal_first')));
-      if (goal.emergency) left.appendChild(el('p', 'fd-emergency', T('front_door.goal_emergency')));
+      if (goal.emergency) left.appendChild(el('p', 'hos-alert danger', T('front_door.goal_emergency')));
       left.appendChild(el('p', '', T(goal.answer)));
-      var open = el('a', 'fd-open', T(goal.first.label));
+      var open = el('a', 'fd-open hos-button primary', T(goal.first.label));
       open.setAttribute('href', FD.firstHref(goal.first));
       env.hint(open, 'front_door.goal_open_hint');
       left.appendChild(open);
@@ -293,7 +294,7 @@
       var p = progress();
       var st = FD.progressOf(chain, p);
       var line = el('p', '');
-      line.appendChild(el('span', 'fd-chain-name', chain.title));
+      line.appendChild(el('span', '', chain.title));
       line.appendChild(el('span', 'fd-chain-count', st.next < 0 ? T('quests.state_done') : T('quests.step_count', { n: st.next + 1, total: chain.steps.length })));
       right.appendChild(line);
       var meter = el('span', 'fd-meter');
@@ -302,7 +303,7 @@
       right.appendChild(meter);
       if (st.next >= 0) right.appendChild(el('p', 'fd-chain-next', chain.steps[st.next].title));
       var steps = el('a', 'fd-chain-link', T('quests.see_chain'));
-      steps.setAttribute('href', '/onboarding');
+      steps.setAttribute('href', '/tasks');
       env.hint(steps, 'front_door.goal_steps_hint');
       right.appendChild(steps);
       box.appendChild(right);
@@ -325,7 +326,7 @@
       var grid = byId('fd-goals');
       clear(grid);
       list.forEach(function (g) {
-        var b = el('button', 'fd-goal');
+        var b = el('button', 'fd-goal fd-tile hos-card clickable');
         b.setAttribute('type', 'button');
         b.dataset.goal = g.id;
         b.setAttribute('aria-pressed', 'false');
@@ -405,6 +406,9 @@
         document: doc, fetch: function (u, i) { return win.fetch(u, i); }, storage: storage,
         t: function (k, v) { return i18n ? i18n.t(k, v) : k; },
         hint: function (e, k) { if (i18n) i18n.hint(e, k); },
+        // Each data file in the reader's language where it is translated, and a search's words apart.
+        texts: function (file, j) { return i18n ? i18n.texts(file, j) : j; },
+        spaced: function (q) { return i18n ? i18n.spaced(q) : q; },
         icon: win.hosIcon ? function (n, s) { return win.hosIcon(n, s); } : null,
         fd: win.HosFrontDoor, location: win.location, history: win.history,
         now: function () { return Date.now(); },

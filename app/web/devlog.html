@@ -30,25 +30,21 @@
        The desktop's twin is its Devlog page (src/gui/pages/devlog.rs, 2026-12-17), with the same
        card (src/gui/widgets/update_card.rs) and the same follow list (data/devlog/follow.json). -->
   <style>
-    body { line-height: 1.6; padding-bottom: 80px; }
-    .container { max-width: 1100px; margin: 0 auto; padding: 0 16px; }
-    .page-head { padding: 48px 0 10px; text-align: center; }
-    .page-head h1 { font-size: clamp(1.8rem, 4vw, 2.6rem); font-weight: 900; margin: 0 0 10px; color: var(--text-strong); }
-    .page-head p { color: var(--text-secondary); max-width: 640px; margin: 0 auto; }
-    .follow-bar { text-align: center; margin: 14px 0 6px; font-size: 0.92rem; color: var(--text-muted); }
-    .follow-bar a { color: var(--accent); margin: 0 8px; }
+    body { background: var(--bg); color: var(--text); min-height: 100vh; display: flex; flex-direction: column; }
+    #page-app { flex: 1; }
+    #page-app h1 { font-size: var(--text-xl); }
+    #page-app > p { margin: 0; font-size: var(--text-sm); }
+    #page-app .devlog-intro { max-width: calc(var(--text-sm) * 60); color: var(--text-secondary); }
+    .follow-bar { display: flex; flex-wrap: wrap; gap: var(--space-xs) var(--space-sm); margin: var(--space-sm) 0; font-size: var(--text-sm); color: var(--text-muted); }
     .follow-bar[hidden] { display: none; }
-    .devlog-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; margin-top: 18px; }
-    .devlog-note { text-align: center; color: var(--text-muted); font-size: 0.85rem; margin-top: 14px; }
-    .devlog-status { text-align: center; color: var(--text-muted); padding: 32px 0; }
-    .devlog-status[hidden] { display: none; }
-    .load-more {
-      display: block; margin: 22px auto 0; padding: 10px 26px; min-height: 44px;
-      background: transparent; color: var(--text); border: 1px solid var(--border);
-      border-radius: var(--radius); font: inherit; font-weight: 700; font-size: 0.95rem; cursor: pointer;
-    }
-    .load-more[hidden] { display: none; }
-    .load-more:hover, .load-more:focus-visible { border-color: var(--accent); color: var(--accent); }
+    .follow-bar a { color: var(--accent); text-decoration: none; }
+    .follow-bar a:hover, .follow-bar a:focus-visible { text-decoration: underline; }
+    @media (pointer: coarse) { .follow-bar { align-items: center; gap: 0; } .follow-bar a { display: inline-flex; align-items: center; justify-content: center; min-width: var(--touch-target); min-height: var(--touch-target); } }
+    .devlog-note { color: var(--text-muted); }
+    .devlog-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 12px; margin-top: var(--space-md); }
+    #page-app .devlog-status { margin-top: var(--space-lg); text-align: center; font-size: var(--text-base); color: var(--text-muted); }
+    .devlog-more { margin: var(--space-md) 0; text-align: center; }
+    .devlog-status[hidden], #devlog-more[hidden] { display: none; }
   </style>
 <script src="/shared/safe-markup.js"></script>
 </head>
@@ -61,28 +57,21 @@
   <script src="/shared/defaults.js"></script>
   <script src="/shared/settings.js"></script>
 
-  <header class="page-head">
-    <div class="container">
-      <h1 data-i18n="devlog.title">Devlog</h1>
-      <p data-i18n="devlog.intro">Every release, as it ships. HumanityOS is built in the open, usually several releases a day, and this page is the receipt.</p>
-      <!-- Where to follow the releases: data/devlog/follow.json, the desktop's list too, drawn by
-           devlog-app.js followBar (the links appear once the file is read). -->
-      <div class="follow-bar" id="devlog-follow" hidden>
-        <span data-i18n="devlog.follow">Follow:</span>
-      </div>
+  <main id="page-app" class="hos-page dense">
+    <h1 data-i18n="devlog.title">Devlog</h1>
+    <p class="devlog-intro" data-i18n="devlog.intro">Every release, as it ships. HumanityOS is built in the open, usually several releases a day, and this page is the receipt.</p>
+    <!-- Where to follow the releases: data/devlog/follow.json, the desktop's list too, drawn by
+         devlog-app.js followBar (the links appear once the file is read). -->
+    <div class="follow-bar" id="devlog-follow" hidden>
+      <span data-i18n="devlog.follow">Follow:</span>
     </div>
-  </header>
-
-  <section>
-    <div class="container">
-      <p class="devlog-note" data-i18n="devlog.note">One card per release, from this server's #announcements <span data-term="channel">channel</span>. A signed release is one the desktop app will offer as an update. Each card's Release notes link opens its full notes on GitHub.</p>
-      <div class="devlog-list" id="devlog-list" role="list" data-i18n-aria-label="devlog.list_label" aria-label="Every release"></div>
-      <p class="devlog-status" id="devlog-status" aria-live="polite"></p>
-      <button type="button" class="load-more" id="devlog-more" hidden
-              data-i18n-tip="devlog.more_hint" data-tip-desc="Shows the next older releases."
-              data-i18n="devlog.more">Load older releases</button>
-    </div>
-  </section>
+    <p class="devlog-note" data-i18n="devlog.note">One card per release, from this server's #announcements <span data-term="channel">channel</span>. A signed release is one the desktop app will offer as an update. Each card's Release notes link opens its full notes on GitHub.</p>
+    <div class="devlog-list" id="devlog-list" role="list" data-i18n-aria-label="devlog.list_label" aria-label="Every release"></div>
+    <p class="devlog-status" id="devlog-status" aria-live="polite"></p>
+    <div class="devlog-more"><button type="button" class="hos-button secondary" id="devlog-more" hidden
+            data-i18n-tip="devlog.more_hint" data-tip-desc="Shows the next older releases."
+            data-i18n="devlog.more">Load older releases</button></div>
+  </main>
 
   <script src="/shared/front-door.js"></script>
   <script src="/pages/devlog-app.js"></script>

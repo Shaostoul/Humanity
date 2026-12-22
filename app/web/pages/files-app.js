@@ -154,82 +154,78 @@
   // How far below the screen the grid's end may still be when its next page is asked for.
   const SENTINEL_MARGIN = '600px';
   // The relay's sorts (3.3; newest first when none is sent) and where an admin may feature an
-  // item (3.4), each with the words both apps show.
-  const SORTS = [['new', 'Newest'], ['picks', 'Most picked'], ['downloads', 'Most downloaded']];
-  const FEATURE_CHOICES = [['none', 'Not featured'], ['main', 'Featured'], ['category', 'Featured in its category']];
+  // item (3.4), each with the key of the words both apps show.
+  const SORTS = [['new', 'files.filters.newest'], ['picks', 'files.filters.most_picked'], ['downloads', 'files.filters.most_downloaded']];
+  const FEATURE_CHOICES = [['none', 'files.filters.not_featured'], ['main', 'files.filters.featured'], ['category', 'files.filters.featured_in_category']];
 
-  // ── Words (the design's own, shared with the desktop page) ──
+  // ── Words (the design's own, shared with the desktop page; by key, through files-edit.js) ──
   const FILES_WORDS = Object.freeze({
     // The page's own line, in "How this page works" (the desktop's files/how.rs PAGE_LINE).
-    pageLine: 'Pictures, videos, 3D models and files the people on this server chose to show. Nothing is here unless the person who uploaded it put it here, and nothing from a private conversation can be.',
-    membersLine: "Sign in to this server to see its members' media.",
-    membersOnlyServer: "This server's Files page is for its members.",
-    alreadyPublic: 'This file is already public where it was shared.',
-    serverMembersOnly: "This server's Files page is for its members, so this goes on it as members only.",
-    removeKeeps: 'Remove from Files. The file stays where it came from.',
-    removeDeletes: 'Remove from Files and delete the file.',
-    removeEither: 'Remove from Files. A file shared in a chat or in Shared Files stays there; a file uploaded on this page is deleted.',
-    removedKept: 'Removed from Files. The file stays where it came from.',
-    removedDeleted: 'Removed from Files, and the file was deleted.',
-    removed: 'Removed from Files.',
-    removeWaiting: 'Remove this upload and delete the file.',
-    removedWaiting: 'Removed, and the file was deleted.',
-    empty: 'Nothing is on the Files page yet.',
-    emptyFiltered: 'Nothing here matches these filters.',
-    notThisServer: 'Not shown: this file is not on this server.',
-    waitingToken: 'This members-only file shows once this page is signed in to the server.',
-    loadingFile: 'Loading...',
-    fileFailed: 'This file could not be loaded: ',
-    noIdentity: 'Not signed in on this page. Open Chat in this browser first (it keeps your identity here), then press Try again. A passphrase-protected identity cannot be read by this page yet.',
-    signingIn: 'Signing in to this server...',
-    cannotSign: 'This page could not sign the request with your identity. Open Chat in this browser first, then try again.',
-    notSignedInUpload: 'This page is not signed in to this server yet, so nothing was uploaded. Try again in a moment.',
-    cannotUpload: 'Your role on this server cannot upload files, so Add to Files is not offered. An admin can change that in Server Settings > Roles.',
-    published: 'It is on the Files page now.',
-    suggestSent: 'Suggestion sent. You are told here, and in Chat, when an admin decides.',
-    clickToShow: 'Click to show',
-    loading: 'Loading...',
-    keep: 'Keep on the server',
-    stopKeeping: 'Stop keeping',
-    keptBadge: 'Kept by the server',
-    keptNow: "Kept on the server: it no longer counts against its uploader's share.",
-    keptStopped: "No longer kept by the server: it counts against its uploader's share again.",
-    reloaded: 'That was not the item you were looking at: the page was out of date, so it has been loaded again. Nothing was changed.',
-    noFileName: "The server's answer does not name this item's file, so this page will not act on it. Load the page again later.",
-    notFound: 'That item is not there, or this page cannot show it to you.',
-    waitingTitle: 'Your uploads waiting to be published',
-    waitingHint: 'Uploaded, but not on the Files page yet. Publish one, or remove it: an upload nobody publishes is deleted a day after it was uploaded.',
-    uploadStarting: 'Starting the upload...',
-    uploadPausing: 'Pausing once this piece has arrived...',
-    uploadPaused: 'Paused. Resume carries on from here.',
-    uploadWaitingConnection: 'Waiting for this page to be signed in to the server again...',
-    uploadResumed: 'This file was part way up already, so it carries on from where it stopped.',
-    uploadFinishing: 'All sent. The server is storing it...',
-    uploadPublishing: 'Uploaded. Putting it on the Files page...',
-    uploadWaits: ' The file is uploaded and waits a day for you to try again; after that it is deleted.',
-    uploadCancelling: 'Cancelling...',
-    uploadAllowanceThen: 'It carries on by itself then.',
-    uploadServerErrorTail: ' The server gave this answer ten times running, so the upload waits for you: Retry carries on from where it stopped.',
-    alreadyUploading: ' is uploading already: its progress is below.',
-    unfinishedTitle: 'Unfinished uploads on the server',
-    unfinishedHint: 'These stopped part way. Add to Files with the same file carries one on from where it stopped; Cancel deletes what arrived. Each is deleted a day after its last piece arrived.',
-    unfinishedCancel: 'Cancel this upload and delete what arrived.',
-    unfinishedCancelled: 'Cancelled, and what arrived was deleted.',
-    notSignedInCancel: 'This page is not signed in to this server yet, so nothing was cancelled. Try again in a moment.',
-    cancelledStored: 'Cancelled. The file had already been stored, so it was deleted too.',
-    cancelledPublished: 'Cancelled, but the file was already on the Files page, so it stays there. Remove on its tile takes it off.',
-    cancelUnconfirmed: 'The cancel could not reach the server, so what arrived may still be there. It is listed on this page with Cancel or Remove once the server answers again, and the server deletes it by itself within a day.',
-    cancelNotFinished: 'The server could not finish the cancel, so what arrived may still be there. It is listed on this page with Cancel or Remove, to try again. The server said: ',
-    cancellingUnfinished: 'Cancelling...',
-    ticketOdd: 'The server did not give this page an address for the file.',
-    reportLeadTail: ' is not told who reported them.',
-    reportWhat: 'The report names this item. The server keeps a note of it (its title, kind, labels and who can see it), never the file.',
-    reportNotSignedIn: 'This page is not signed in to this server yet, so the report was not sent. Try again in a moment.',
-    reportNoAnswer: 'The server did not answer, so it is not known whether the report arrived. Try again in a moment.',
-    reportReasonsFailed: 'The list of reasons could not be loaded from this server, so a report cannot be sent yet. Close this and try again in a moment.',
-    checkerMissing: 'This page could not load its file checker, so nothing can be added. Reload the page and try again.',
+    get pageLine() { return wordsOf('files.how.page_line'); },
+    get membersLine() { return wordsOf('files.page.sign_in_line'); },
+    get membersOnlyServer() { return wordsOf('files.web.page.members_only_server'); },
+    get alreadyPublic() { return wordsOf('files.add.already_public_line'); },
+    get serverMembersOnly() { return wordsOf('files.web.page.server_members_only'); },
+    get removeKeeps() { return wordsOf('files.api.remove_keeps'); },
+    get removeDeletes() { return wordsOf('files.api.remove_deletes'); },
+    get removeEither() { return wordsOf('files.web.page.remove_either'); },
+    get removedKept() { return wordsOf('files.web.page.removed_kept'); },
+    get removedDeleted() { return wordsOf('files.web.page.removed_deleted'); },
+    get removed() { return wordsOf('files.page.removed_from_files'); },
+    get removeWaiting() { return wordsOf('files.web.admin.remove_waiting'); },
+    get removedWaiting() { return wordsOf('files.web.removed_and_deleted'); },
+    get empty() { return wordsOf('files.web.page.empty'); },
+    get emptyFiltered() { return wordsOf('files.web.page.empty_filtered'); },
+    get notThisServer() { return wordsOf('files.web.page.not_this_server'); },
+    get waitingToken() { return wordsOf('files.web.page.waiting_sign_in'); },
+    get loadingFile() { return wordsOf('common.loading'); },
+    get noIdentity() { return wordsOf('market.trades.sign_in_no_identity'); },
+    get signingIn() { return wordsOf('files.web.page.signing_in'); },
+    get cannotSign() { return wordsOf('files.web.cannot_sign'); },
+    get notSignedInUpload() { return wordsOf('files.web.page.not_signed_in_upload'); },
+    get cannotUpload() { return wordsOf('files.web.page.cannot_upload'); },
+    get published() { return wordsOf('files.publishing.on_files'); },
+    get suggestSent() { return wordsOf('files.web.page.suggest_sent'); },
+    get clickToShow() { return wordsOf('files.web.page.click_to_show'); },
+    get loading() { return wordsOf('common.loading'); },
+    get keep() { return wordsOf('files.tiles.keep'); },
+    get stopKeeping() { return wordsOf('files.tiles.stop_keeping'); },
+    get keptBadge() { return wordsOf('files.tiles.kept_badge'); },
+    get keptNow() { return wordsOf('files.page.kept_on_server'); },
+    get keptStopped() { return wordsOf('files.web.page.kept_stopped'); },
+    get reloaded() { return wordsOf('files.web.page.reloaded'); },
+    get noFileName() { return wordsOf('files.web.page.no_file_name'); },
+    get notFound() { return wordsOf('files.web.page.not_found'); },
+    get waitingTitle() { return wordsOf('files.web.page.waiting_title'); },
+    get waitingHint() { return wordsOf('files.web.page.waiting_line'); },
+    get uploadStarting() { return wordsOf('files.web.add.starting'); },
+    get uploadPausing() { return wordsOf('files.web.add.pausing'); },
+    get uploadPaused() { return wordsOf('files.web.add.paused'); },
+    get uploadWaitingConnection() { return wordsOf('files.web.add.waiting_connection'); },
+    get uploadResumed() { return wordsOf('files.web.add.resumed'); },
+    get uploadFinishing() { return wordsOf('files.web.add.finishing'); },
+    get uploadPublishing() { return wordsOf('files.upload_run.done'); },
+    get uploadWaits() { return wordsOf('files.web.add.upload_waits'); },
+    get uploadCancelling() { return wordsOf('files.uploading.cancelling'); },
+    get uploadAllowanceThen() { return wordsOf('files.web.add.allowance_then'); },
+    get uploadServerErrorTail() { return wordsOf('files.web.add.server_error_then'); },
+    get unfinishedTitle() { return wordsOf('files.web.page.unfinished_title'); },
+    get unfinishedHint() { return wordsOf('files.web.page.unfinished_line'); },
+    get unfinishedCancel() { return wordsOf('files.web.page.unfinished_cancel'); },
+    get unfinishedCancelled() { return wordsOf('files.web.page.unfinished_cancelled'); },
+    get notSignedInCancel() { return wordsOf('files.web.page.not_signed_in_cancel'); },
+    get cancelledStored() { return wordsOf('files.web.page.cancelled_stored'); },
+    get cancelledPublished() { return wordsOf('files.web.page.cancelled_published'); },
+    get cancelUnconfirmed() { return wordsOf('files.web.page.cancel_unconfirmed'); },
+    get cancellingUnfinished() { return wordsOf('files.uploading.cancelling'); },
+    get ticketOdd() { return wordsOf('files.web.page.no_address'); },
+    get reportWhat() { return wordsOf('files.web.page.report_what'); },
+    get reportNotSignedIn() { return wordsOf('files.web.page.report_not_signed_in'); },
+    get reportNoAnswer() { return wordsOf('files.web.page.report_no_answer'); },
+    get reportReasonsFailed() { return wordsOf('files.web.page.report_no_reasons'); },
+    get checkerMissing() { return wordsOf('files.web.page.no_checker'); },
     // Why files dropped on the Admin tab do nothing (2026-10-17): Add to Files is not on it.
-    addOnFilesTab: 'Add to Files is with what is shared on this server, the first place.',
+    get addOnFilesTab() { return wordsOf('files.web.page.add_on_files'); },
   });
 
   // Add to Files, its uploads, publishing and "Also post in chat": /pages/files-add.js (2026-10-17).
@@ -245,27 +241,9 @@
   const SP = typeof module === 'object' && module && module.exports ? require('./files-space.js') : root.FilesSpace;
   const { sizeWords, shareLeftWords, shareStop, limitStop, togetherStop, MORE_LEAD, moreWords, budgetStop, meterWords, keptMeterWords, resetsWords } = SP;
 
-  // ── The kinds (data/files/kinds.json) ──
-
-  /** The kinds file read into [{id, label, one, mark}]; an empty list when it is not one. */
-  function parseKinds(data) {
-    const list = data && Array.isArray(data.kinds) ? data.kinds : [];
-    return list
-      .filter((k) => k && typeof k.id === 'string' && k.id.trim() && typeof k.label === 'string' && k.label.trim())
-      .map((k) => ({
-        id: k.id,
-        label: k.label,
-        one: typeof k.one === 'string' && k.one ? k.one : k.label,
-        mark: typeof k.mark === 'string' && k.mark ? k.mark : 'page',
-      }));
-  }
-
-  /** A kind in words, from the kinds file: as one, as many, and its mark. A kind it does not list reads as the server named it. */
-  function kindWords(kind, kinds) {
-    const k = (Array.isArray(kinds) ? kinds : []).find((x) => x.id === kind);
-    if (k) return { one: k.one, many: k.label, mark: k.mark };
-    return { one: String(kind || ''), many: String(kind || ''), mark: 'page' };
-  }
+  // The kinds, and what an item and its file are called (/pages/files-names.js, 2026-12-22).
+  const NM = typeof module === 'object' && module && module.exports ? require('./files-names.js') : root.FilesNames;
+  const { parseKinds, kindWords, storedName, itemFileName, itemName, downloadName, labelsOf, isFeatured, itemIdOf } = NM;
 
   /**
    * The confirmation for Remove, naming what happens to the file: each item
@@ -317,47 +295,6 @@
     return { public: path };
   }
 
-  /** The stored file name from an upload's address ("/uploads/x.png" is "x.png"). */
-  function storedName(url) {
-    const s = String(url || '');
-    return s.startsWith('/uploads/') ? s.slice('/uploads/'.length) : s;
-  }
-
-  /**
-   * The item's stored file name, which every write on an item names (the
-   * relay's W5): the item's `filename` when the server's answer carries one,
-   * else the name in its /uploads/ address. '' when neither says it (a
-   * members-only item's address is its number, not its file).
-   */
-  function itemFileName(item) {
-    const bare = (s) => (/^[^/\\]+$/.test(s) && s !== '.' && s !== '..' ? s : '');
-    if (item && typeof item.filename === 'string' && item.filename) return bare(storedName(item.filename.trim()));
-    const url = String((item && item.url) || '');
-    return url.startsWith('/uploads/') ? bare(storedName(url)) : '';
-  }
-
-  /** What an item is called: its title, else its file's name, else its kind. */
-  function itemName(item, kinds) {
-    if (item && typeof item.title === 'string' && item.title.trim()) return item.title.trim();
-    if (item && typeof item.original_name === 'string' && item.original_name.trim()) return item.original_name.trim();
-    const url = String((item && item.url) || '');
-    if (url.startsWith('/uploads/')) return storedName(url);
-    return kindWords(item && item.kind, kinds).one || 'This item';
-  }
-
-  /** The name a downloaded file is saved under: the uploader's own name for it, else its stored name. */
-  function downloadName(item, kinds) {
-    if (item && typeof item.original_name === 'string' && item.original_name.trim()) return item.original_name.trim();
-    return itemFileName(item) || itemName(item, kinds);
-  }
-
-  /** An item's labels as the server describes them, in its order; an unknown id as itself. */
-  function labelsOf(item, labels) {
-    const ids = Array.isArray(item && item.labels) ? item.labels : [];
-    const known = Array.isArray(labels) ? labels : [];
-    return ids.map((id) => known.find((l) => l && l.id === id) || { id, label: id, desc: '' });
-  }
-
   // Who counts as an admin or a moderator, the owner an admin (BUG-332's sweep).
   const ROLES = typeof module === 'object' && module && module.exports ? require('../shared/roles.js') : root.HosRoles;
   function isAdminRole(role) {
@@ -367,20 +304,6 @@
   /** Admins and moderators: the people who may keep an item on the server (media.rs keep_core). */
   function isStaffRole(role) {
     return ROLES.isStaffRole(role);
-  }
-
-  /**
-   * Whether an item is on a featured shelf (round 5: the relay sends "main", "category" or
-   * "none"; it was a bool).
-   */
-  function isFeatured(item) {
-    return !!item && (item.featured === 'main' || item.featured === 'category');
-  }
-
-  /** The item an address names: /files/<n> is item n (3.6, the shape nginx sends to the relay); else null. */
-  function itemIdOf(path) {
-    const m = /^\/files\/(\d{1,15})$/.exec(String(path || ''));
-    return m ? Number(m[1]) : null;
   }
 
   /** The licence an item gets when none is chosen (the relay's DEFAULT_LICENCE). */
@@ -451,7 +374,7 @@
     let json = null;
     if (text.startsWith('{')) { try { json = JSON.parse(text); } catch (e) { json = null; } }
     if (json && typeof json.error === 'string' && json.error) return { words: json.error, json };
-    if (!text || text.startsWith('<') || json) return { words: 'The server answered ' + res.status + '.', json };
+    if (!text || text.startsWith('<') || json) return { words: wordsOf('server_settings.admin_api.answered', { code: res.status }), json };
     return { words: text, json: null };
   }
 
@@ -460,14 +383,17 @@
     return (await refusalOf(res)).words;
   }
 
+  /** A data file's words in the person's language, where there is a translation (docs/design/words-i18n.md, section 10). */
+  const inLanguage = (file, data) => (typeof window !== 'undefined' && window.i18n && window.i18n.texts ? window.i18n.texts(file, data) : data);
   /** A JSON answer, or throws Error(the relay's words) with `status` on it. */
   async function answerOf(res) {
     if (!res || !res.ok) {
-      const err = new Error(res ? await refusalWords(res) : 'The server could not be reached.');
+      const err = new Error(res ? await refusalWords(res) : wordsOf('files.web.upload.unreachable'));
       err.status = res ? res.status : 0;
       throw err;
     }
-    return res.json();
+    const a = await res.json();
+    return a && Array.isArray(a.labels) ? inLanguage('files/labels.json', a) : a; // a label the operator wrote stays in their words
   }
 
   /**
@@ -493,6 +419,7 @@
   // (/pages/files-edit.js), round 5, lane 2A.
   const MI = typeof module === 'object' && module && module.exports ? require('./files-item.js') : root.FilesItem;
   const ED = typeof module === 'object' && module && module.exports ? require('./files-edit.js') : root.FilesEdit;
+  const { words: wordsOf, wordsN } = ED; // the page's words, by key
   // "Report a copyright problem" (2026-10-13, /pages/files-takedown.js): the form anyone may send,
   // signed in or not, from an item's page and from the page's foot; and the admins' view of them.
   const TD = typeof module === 'object' && module && module.exports ? require('./files-takedown.js') : root.FilesTakedown;
@@ -596,7 +523,7 @@
     // The heading and the tab's title name the server (3.10): "Files on united-humanity.us".
     let host = '';
     try { host = new URL(env.origin).host; } catch (e) { host = ''; }
-    const mediaOn = 'Files on ' + host;
+    const mediaOn = wordsOf('files.page.heading_on', { host });
     // The item window keeps its address: a frame's steps would join the chat's own Back.
     const hist = itemMode ? null : env.history || null;
     let watcher = null; // the IntersectionObserver on the sentinel after the grid
@@ -713,7 +640,7 @@
       els.takedown = h('div', { id: 'files-takedown', className: 'files-viewer-wrap' });
       els.foot = h('p', { id: 'files-foot', className: 'files-hint files-foot' }, TD ? [
         h('button', {
-          type: 'button', id: 'files-foot-takedown', className: 'files-btn files-btn-small', text: TD.WORDS.button,
+          type: 'button', id: 'files-foot-takedown', className: 'hos-button secondary sm', text: TD.WORDS.button,
           title: TD.WORDS.buttonTip, on: { click: () => openTakedown(null) },
         }),
         ' ',
@@ -721,11 +648,11 @@
       ] : []);
       els.tabs = h('div', { id: 'files-tabs-wrap' });
       // The view switch, Panes or Gallery (the desktop's panes.rs draw_switch), at the end of the actions row.
-      els.viewSwitch = h('div', { id: 'files-view-switch', className: 'files-view-switch', attrs: { role: 'group', 'aria-label': MP ? MP.WORDS.viewLabel : 'View' } });
+      els.viewSwitch = h('div', { id: 'files-view-switch', className: 'files-view-switch', attrs: { role: 'group', 'aria-label': MP ? MP.WORDS.viewLabel : wordsOf('files.web.view_label') } });
       // The three panes (2026-10-19): the list on the left (the featured shelf, the filters and every
       // item as a row, More and the page's foot: placeView puts them there), the item to fit in the
       // middle and its details on the right (els.viewer, files-item.js).
-      els.listPane = h('div', { id: 'files-list-pane', className: 'files-pane files-list-pane', attrs: { role: 'region', 'aria-label': 'Every item' } });
+      els.listPane = h('div', { id: 'files-list-pane', className: 'files-pane files-list-pane', attrs: { role: 'region', 'aria-label': wordsOf('files.web.page.every_item') } });
       // A long list loads on as its end comes near in the pane, as the page's sentinel does.
       els.listPane.addEventListener('scroll', () => {
         const p = els.listPane;
@@ -739,7 +666,7 @@
       }) : null;
       if (panes) panes.el.append(els.listPane, panes.handle(0), els.viewer);
       // The Shared on place, and the Admin tab (the admins' section, mounted in renderAdmin).
-      els.main = h('div', { id: 'files-main' }, [els.members, els.actions, els.form, els.uploads, els.waiting, els.suggest,
+      els.main = h('div', { id: 'files-main' }, [els.members, els.form, els.uploads, els.waiting, els.suggest,
         els.featured, els.filters, els.catDesc, els.grid, els.more, els.sentinel, els.foot, panes ? panes.el : null]);
       els.admin = h('div', { id: 'files-admin-wrap', className: 'files-admin-wrap', hidden: true });
       /** Shared files, or with `mine` Your shared files (files-shared.js). */
@@ -793,10 +720,12 @@
       }) : null;
       env.root.replaceChildren(
         els.head = h('div', { className: 'files-head' }, [
-          h('div', { className: 'files-title-row' }, [h('h1', { id: 'files-title', text: mediaOn }), how ? how.toggle : null]),
+          h('div', { className: 'files-title-row' }, [h('h1', { id: 'files-title', text: mediaOn }), els.actions, how ? how.toggle : null]),
           how ? how.panel : null,
         ]),
-        ...[els.status, els.notice, els.tabs, els.main, els.admin, places ? places.area : null, panes ? null : els.viewer, els.report, els.takedown, els.ask, fileInput].filter(Boolean)
+        // The places beside the Gallery and the Admin section, in a card of their own; in the panes
+        // they are at the top of the left one (files-places.js show), and this is one column.
+        ...[els.status, els.notice, h('div', { id: 'files-columns', className: 'files-columns' }, [els.tabs, els.main, els.admin]), places ? places.area : null, panes ? null : els.viewer, els.report, els.takedown, els.ask, fileInput].filter(Boolean)
       );
       const Watch = env.IntersectionObserver || null;
       if (Watch) {
@@ -899,7 +828,7 @@
       if (!MP || framed) return;
       const v = viewNow();
       const button = (id, gallery, words, tip) => h('button', {
-        type: 'button', id, className: 'files-btn files-btn-small' + ((v === 'gallery') === gallery ? ' files-btn-primary' : ''),
+        type: 'button', id, className: 'hos-button secondary sm' + ((v === 'gallery') === gallery ? ' active' : ''),
         text: words, title: tip, attrs: { 'aria-pressed': String((v === 'gallery') === gallery) },
         on: { click: () => setView(gallery) },
       });
@@ -1078,8 +1007,8 @@
       if (!myKey) return { words: FILES_WORDS.noIdentity, retry: env.retryIdentity || null };
       if (s) {
         if (s.status === 'connecting' || s.status === 'idle') return { words: FILES_WORDS.signingIn, retry: null };
-        if (s.status === 'refused') return { words: 'The server did not accept this page\'s sign-in: ' + s.refusal, retry: () => session.retry() };
-        if (s.status === 'closed') return { words: 'Lost the connection to the server. Trying again in ' + (s.retryInSeconds || 5) + ' seconds.', retry: null };
+        if (s.status === 'refused') return { words: wordsOf('market.trades.sign_in_refused', { why: s.refusal }), retry: () => session.retry() };
+        if (s.status === 'closed') return { words: wordsOf('market.trades.lost_connection', { n: s.retryInSeconds || 5 }), retry: null };
         if (s.status === 'no_identity') return { words: FILES_WORDS.noIdentity, retry: env.retryIdentity || null };
       }
       return { words: '', retry: null };
@@ -1091,7 +1020,7 @@
       const p = h('p', { className: 'files-status-text', text: words });
       if (retry) {
         p.appendChild(doc.createTextNode(' '));
-        p.appendChild(h('button', { type: 'button', className: 'files-btn files-btn-small', id: 'files-retry', text: 'Try again', on: { click: retry } }));
+        p.appendChild(h('button', { type: 'button', className: 'hos-button secondary sm', id: 'files-retry', text: wordsOf('files.viewer.try_again'), on: { click: retry } }));
       }
       els.status.appendChild(p);
     }
@@ -1100,6 +1029,9 @@
       if (!st.answered || st.membersView) return;
       els.members.appendChild(h('p', { id: 'files-members-line', className: 'files-members-line', text: FILES_WORDS.membersLine }));
     }
+
+    /** A word by its key (data/i18n/en.json), through files-places.js, which reads them for the page. */
+    const word = (key) => (FPL ? FPL.words(key) : key);
 
     // ── Actions bar ──
     function renderActions() {
@@ -1112,16 +1044,20 @@
       if (!myKey) { withSwitch(); return; }
       if (st.membersView && canUpload()) {
         els.actions.appendChild(h('button', {
-          type: 'button', id: 'files-add-btn', className: 'files-btn files-btn-primary', text: 'Add to Files',
+          type: 'button', id: 'files-add-btn', className: 'hos-button primary', text: wordsOf('files.page.add'),
           on: { click: () => fileInput.click() },
         }));
       }
       if (st.membersView && !yours) {
         els.actions.appendChild(h('button', {
-          type: 'button', id: 'files-suggest-btn', className: 'files-btn', text: 'Suggest a category',
+          type: 'button', id: 'files-suggest-btn', className: 'hos-button secondary', text: wordsOf('files.page.suggest'),
           on: { click: openSuggest },
         }));
       }
+      els.actions.appendChild(h('button', {
+        type: 'button', id: 'files-refresh', className: 'hos-button ghost', text: word('common.refresh'),
+        dataset: { tipDesc: word('files.page.refresh_hint') }, on: { click: () => { load(true); loadFeatured(); } },
+      }));
       withSwitch();
       if (st.membersView && knownCannotUpload()) {
         els.actions.appendChild(h('p', { id: 'files-cannot-upload', className: 'files-hint files-actions-line', text: FILES_WORDS.cannotUpload }));
@@ -1145,28 +1081,28 @@
       els.catDesc.hidden = !desc || yoursShown();
       const keepQ = els.search ? els.search.value : st.filters.q;
       const option = (value, text, chosen) => h('option', { value: String(value), text, selected: String(chosen) === String(value) });
-      const category = h('select', { id: 'files-filter-category', className: 'files-select', attrs: { 'aria-label': 'Category' } },
-        [option('', 'All categories', st.filters.category)].concat(st.categories.map((c) => option(c.id, c.name, st.filters.category))));
+      const category = h('select', { id: 'files-filter-category', className: 'hos-text files-select', attrs: { 'aria-label': wordsOf('files.add.category') } },
+        [option('', wordsOf('files.filters.all_categories'), st.filters.category)].concat(st.categories.map((c) => option(c.id, c.name, st.filters.category))));
       category.addEventListener('change', () => setFilter('category', category.value));
-      const kind = h('select', { id: 'files-filter-kind', className: 'files-select', attrs: { 'aria-label': 'Kind' } },
-        [option('', 'All kinds', st.filters.kind)].concat(kindsOffered().map((k) => option(k, kindWords(k, st.kinds).many, st.filters.kind))));
+      const kind = h('select', { id: 'files-filter-kind', className: 'hos-text files-select', attrs: { 'aria-label': wordsOf('files.web.page.kind') } },
+        [option('', wordsOf('files.filters.all_kinds'), st.filters.kind)].concat(kindsOffered().map((k) => option(k, kindWords(k, st.kinds).many, st.filters.kind))));
       kind.addEventListener('change', () => setFilter('kind', kind.value));
-      const person = h('select', { id: 'files-filter-person', className: 'files-select', attrs: { 'aria-label': 'Person' } },
-        [option('', 'Everyone', st.filters.by)].concat(peopleList.map(([k, name]) => option(k, name || 'Someone without a name', st.filters.by))));
+      const person = h('select', { id: 'files-filter-person', className: 'hos-text files-select', attrs: { 'aria-label': wordsOf('files.web.page.person') } },
+        [option('', wordsOf('files.filters.everyone'), st.filters.by)].concat(peopleList.map(([k, name]) => option(k, name || wordsOf('files.web.page.unnamed_person'), st.filters.by))));
       person.addEventListener('change', () => setFilter('by', person.value));
-      const sort = h('select', { id: 'files-filter-sort', className: 'files-select', attrs: { 'aria-label': 'Sort' } },
-        SORTS.map(([v, words]) => option(v, words, st.filters.sort)));
+      const sort = h('select', { id: 'files-filter-sort', className: 'hos-text files-select', attrs: { 'aria-label': wordsOf('files.web.page.sort') } },
+        SORTS.map(([v, key]) => option(v, wordsOf(key), st.filters.sort)));
       sort.addEventListener('change', () => setFilter('sort', sort.value));
       const kids = [category, kind, person, sort];
       if (myKey) {
-        const picks = h('input', { type: 'checkbox', id: 'files-filter-picks', checked: !!st.filters.picks });
+        const picks = h('input', { type: 'checkbox', className: 'hos-check', id: 'files-filter-picks', checked: !!st.filters.picks });
         picks.addEventListener('change', () => setFilter('picks', !!picks.checked));
-        kids.push(h('label', { className: 'files-check' }, [picks, ' My picks']));
+        kids.push(h('label', { className: 'files-check' }, [picks, ' ' + wordsOf('files.filters.my_picks')]));
       }
-      els.search = h('input', { type: 'search', id: 'files-search', className: 'files-search', value: keepQ || '', placeholder: 'Search titles', attrs: { 'aria-label': 'Search titles' } });
+      els.search = h('input', { type: 'search', id: 'files-search', className: 'hos-text files-search', value: keepQ || '', placeholder: wordsOf('files.filters.search_titles'), attrs: { 'aria-label': wordsOf('files.filters.search_titles') } });
       els.search.addEventListener('keydown', (e) => { if (e.key === 'Enter') setFilter('q', els.search.value); });
       kids.push(els.search);
-      kids.push(h('button', { type: 'button', id: 'files-search-btn', className: 'files-btn', text: 'Search', on: { click: () => setFilter('q', els.search.value) } }));
+      kids.push(h('button', { type: 'button', id: 'files-search-btn', className: 'hos-button secondary', text: wordsOf('common.search'), on: { click: () => setFilter('q', els.search.value) } }));
       els.filters.replaceChildren(...kids);
     }
     /** A filter changed: the list is asked for afresh (no cursor), and a category its own shelf. */
@@ -1215,7 +1151,7 @@
         res = await env.fetch(e.path, Object.assign({ headers: { 'X-Upload-Token': t } }, e.ctl ? { signal: e.ctl.signal } : {}));
         if (blobs.get(id) !== e) return; // no longer shown (and stopped)
         if (!res || !res.ok) {
-          const words = res ? await refusalWords(res) : 'The server could not be reached.';
+          const words = res ? await refusalWords(res) : wordsOf('files.web.upload.unreachable');
           if (blobs.get(id) !== e) return; // no longer shown
           // A token from before the page signed in again, or one the chat lent that the server no
           // longer knows (the chat signed in again: it is asked for its new one): wait for the new one.
@@ -1231,7 +1167,7 @@
       } catch (err) {
         if (blobs.get(id) !== e) return;
         e.state = 'error';
-        e.why = FILES_WORDS.fileFailed + (err && err.message ? err.message : String(err));
+        e.why = wordsOf('files.web.file_failed', { why: err && err.message ? err.message : String(err) });
       } finally {
         e.ctl = null;
       }
@@ -1318,44 +1254,45 @@
     function tileActions(item, onPage) {
       const row = h('div', { className: 'files-tile-actions' });
       const mine = !!myKey && item.uploader_key === myKey;
+      const size = onPage ? '' : ' sm'; // the desktop's: small on a tile, a button's own size on the item's page
       // Edit, for the uploader and admins (round 5): it opens the item's page with its Edit form.
       if (!onPage && itemView.mayEdit(item)) {
         row.appendChild(h('button', {
-          type: 'button', className: 'files-btn files-btn-small files-btn-primary', dataset: { action: 'edit' },
-          text: 'Edit', title: MI.WORDS.editTip, on: { click: () => itemView.openEdit(item) },
+          type: 'button', className: 'hos-button primary sm', dataset: { action: 'edit' },
+          text: wordsOf('common.edit'), title: MI.WORDS.editTip, on: { click: () => itemView.openEdit(item) },
         }));
       }
       if (myKey && st.membersView && !mine) {
         const on = item.picked_by_me === true;
         row.appendChild(h('button', {
-          type: 'button', className: 'files-btn files-btn-small', dataset: { action: on ? 'unpick' : 'pick' },
-          text: on ? 'Unpick' : 'Pick', on: { click: () => pick(item, !on) },
+          type: 'button', className: 'hos-button secondary' + size, dataset: { action: on ? 'unpick' : 'pick' },
+          text: on ? wordsOf('files.tiles.unpick') : wordsOf('files.tiles.pick'), on: { click: () => pick(item, !on) },
         }));
       }
       if (mine || isAdmin()) {
         row.appendChild(h('button', {
-          type: 'button', className: 'files-btn files-btn-small files-btn-danger', dataset: { action: 'remove' },
-          text: 'Remove', on: { click: () => remove(item) },
+          type: 'button', className: 'hos-button danger' + size, dataset: { action: 'remove' },
+          text: word(onPage ? 'files.item_view.remove_item' : 'files.tiles.remove'), on: { click: () => remove(item) },
         }));
       }
       if (isAdmin()) {
         // Three ways (round 5): not featured, on the main shelf, or on its category's shelf only.
         const now = isFeatured(item) ? item.featured : 'none';
-        const where = h('select', { className: 'files-select files-select-small', dataset: { action: 'feature' }, attrs: { 'aria-label': 'Feature' } },
-          FEATURE_CHOICES.map(([v, words]) => h('option', { value: v, text: words, selected: v === now })));
+        const where = h('select', { className: 'hos-text files-select files-select-small', dataset: { action: 'feature' }, attrs: { 'aria-label': wordsOf('files.item_view.feature') } },
+          FEATURE_CHOICES.map(([v, key]) => h('option', { value: v, text: wordsOf(key), selected: v === now })));
         where.addEventListener('change', () => feature(item, where.value));
         row.appendChild(where);
       }
       if (isStaff()) {
         row.appendChild(h('button', {
-          type: 'button', className: 'files-btn files-btn-small', dataset: { action: item.kept ? 'unkeep' : 'keep' },
+          type: 'button', className: 'hos-button secondary' + size, dataset: { action: item.kept ? 'unkeep' : 'keep' },
           text: item.kept ? FILES_WORDS.stopKeeping : FILES_WORDS.keep, on: { click: () => keep(item, !item.kept) },
         }));
       }
       if (myKey && !mine && R && typeof item.uploader_key === 'string' && item.uploader_key) {
         row.appendChild(h('button', {
-          type: 'button', className: 'files-btn files-btn-small', dataset: { action: 'report' },
-          text: 'Report', on: { click: () => openReport(item) },
+          type: 'button', className: 'hos-button ghost' + size, dataset: { action: 'report' },
+          text: wordsOf('files.tiles.report'), on: { click: () => openReport(item) },
         }));
       }
       return row.childNodes.length ? row : null;
@@ -1400,20 +1337,22 @@
       for (const l of labelsOf(item, st.labels)) {
         badges.appendChild(h('span', { className: 'files-badge files-badge-label', text: l.label, title: l.desc || l.label }));
       }
-      if (item.visibility === 'members') badges.appendChild(h('span', { className: 'files-badge', text: 'Members only' }));
+      if (isFeatured(item)) badges.appendChild(h('span', { className: 'files-badge files-badge-featured', text: word(item.featured === 'main' ? 'files.filters.featured' : 'files.filters.featured_in_category') }));
+      if (item.visibility === 'members') badges.appendChild(h('span', { className: 'files-badge', text: wordsOf('files.tiles.members_only') }));
       if (item.kept) badges.appendChild(h('span', { className: 'files-badge files-badge-kept', dataset: { kept: item.id }, text: FILES_WORDS.keptBadge }));
       const picks = Number(item.picks) || 0;
       const downloads = Number(item.downloads) || 0;
       // The description's first line, cut at a word (the item's page has the rest), and "3 files".
       const line = MI.firstLine(item.description);
       const files = MI.filesBadge(item);
-      return h('div', { className: 'files-tile', dataset: { id: item.id } }, [
+      return h('div', { className: 'files-tile' + (isFeatured(item) ? ' files-tile-featured' : ''), dataset: { id: item.id } }, [
         thumb(item),
-        badges.childNodes.length ? badges : null,
         h('div', { className: 'files-tile-title', text: itemName(item, st.kinds) }),
         line ? h('div', { className: 'files-tile-line', text: line }) : null,
-        h('div', { className: 'files-tile-meta', text: 'by ' + (item.uploader_name || 'someone') + ' · ' + picks + (picks === 1 ? ' pick' : ' picks') +
-          (downloads ? ', ' + downloads + (downloads === 1 ? ' download' : ' downloads') : '') + (files ? ' · ' + files : '') }),
+        h('div', { className: 'files-tile-line files-tile-by', text: wordsOf('files.tiles.by', { name: item.uploader_name || wordsOf('files.api.someone') }) }),
+        h('div', { className: 'files-tile-meta', text: wordsN('files.tiles.picks', picks) +
+          (downloads ? wordsOf('common.list_separator') + wordsN('files.tiles.downloads', downloads) : '') + (files ? ' · ' + files : '') + ' · ' + sizeWords(item.total_bytes || item.size_bytes) }),
+        badges.childNodes.length ? badges : null,
         tileActions(item),
       ]);
     }
@@ -1436,7 +1375,7 @@
       if (!st.featured.length) return;
       // The main shelf, or the shelf of the category it was asked for (3.9: "Featured in Fire flow arts").
       const cat = st.shelfOf ? st.categories.find((c) => String(c.id) === String(st.shelfOf)) : null;
-      els.featured.appendChild(h('h2', { id: 'files-featured-title', text: cat ? 'Featured in ' + cat.name : 'Featured' }));
+      els.featured.appendChild(h('h2', { id: 'files-featured-title', text: cat ? wordsOf('files.filters.shelf_featured_in', { name: cat.name }) : wordsOf('files.filters.shelf_featured') }));
       els.featured.appendChild(panesShown()
         ? h('div', { id: 'files-featured-row', className: 'files-rows' }, st.featured.map((i) => row(i, 'featured')))
         : h('div', { id: 'files-featured-row', className: 'files-featured-row' }, st.featured.map(tile)));
@@ -1464,7 +1403,7 @@
       els.more.replaceChildren();
       if (st.nextCursor != null && !st.listError) {
         els.more.appendChild(h('button', {
-          type: 'button', id: 'files-more', className: 'files-btn', text: st.loading ? FILES_WORDS.loading : 'More',
+          type: 'button', id: 'files-more', className: 'hos-button secondary', text: st.loading ? FILES_WORDS.loading : wordsOf('files.page.more'),
           disabled: st.loading, on: { click: more },
         }));
       }
@@ -1582,7 +1521,7 @@
         takeAnswer(a);
       } catch (e) {
         if (seq !== loadSeq) return;
-        st.listError = 'The list of files could not be loaded: ' + (e && e.message ? e.message : String(e));
+        st.listError = wordsOf('files.web.page.list_failed', { why: e && e.message ? e.message : String(e) });
       }
       st.loading = false;
       st.reloadKeep = null;
@@ -1619,7 +1558,7 @@
     async function loadKinds() {
       try {
         const res = await env.fetch(KINDS_URL);
-        if (res && res.ok) st.kinds = parseKinds(await res.json());
+        if (res && res.ok) st.kinds = parseKinds(await inLanguage('files/kinds.json', await res.json()));
       } catch (e) {
         st.kinds = [];
       }
@@ -1667,7 +1606,7 @@
       try {
         res = await env.fetch(path, jsonPost(Object.assign({ id: item.id, filename }, body || {}, auth)));
       } catch (e) {
-        say('The server could not be reached: ' + (e && e.message ? e.message : String(e)), true);
+        say(wordsOf('files.web.page.unreachable_why', { why: e && e.message ? e.message : String(e) }), true);
         return null;
       }
       if (res && res.status === 409) {
@@ -1695,7 +1634,7 @@
       const a = await act(on ? '/api/files/pick' : '/api/files/unpick', purposes.pick(item.id), item);
       if (a) {
         for (const c of copiesOf(item.id)) { c.picks = Number(a.picks) || 0; c.picked_by_me = on; }
-        say(on ? 'Picked. It is on your Picks now.' : 'Unpicked.');
+        say(on ? wordsOf('files.web.page.picked') : wordsOf('files.web.page.unpicked'));
       }
       renderGrid();
       renderFeatured();
@@ -1703,7 +1642,7 @@
     }
 
     async function remove(item) {
-      const ok = await env.confirm('"' + itemName(item, st.kinds) + '"\n\n' + removeWords(item));
+      const ok = await env.confirm(wordsOf('files.web.admin.remove_question', { name: itemName(item, st.kinds), words: removeWords(item) }));
       if (!ok) return;
       const a = await act('/api/files/remove', purposes.remove(item.id), item);
       if (!a) return;
@@ -1721,8 +1660,8 @@
       const a = await act('/api/files/feature', purposes.feature(item.id, to), item, { featured: to });
       if (a) {
         for (const c of copiesOf(item.id)) c.featured = to;
-        say(to === 'main' ? 'Featured: it leads the Files page now.'
-          : to === 'category' ? "Featured in its category: it leads that category's shelf now." : 'Taken off the featured shelves.');
+        say(to === 'main' ? wordsOf('files.web.page.featured_main')
+          : to === 'category' ? wordsOf('files.web.page.featured_category') : wordsOf('files.web.page.featured_none'));
         loadFeatured();
       }
       renderGrid();
@@ -1754,10 +1693,10 @@
       if (waiting.length) {
         const rows = waiting.map((w) => h('div', { className: 'files-admin-row', dataset: { waiting: w.filename } }, [
           h('div', { className: 'files-admin-row-text', text: (w.original_name || w.filename) + ' · ' + sizeWords(w.size_bytes) }),
-          h('button', { type: 'button', className: 'files-btn files-btn-small', dataset: { waitingPublish: w.filename }, text: 'Publish', on: { click: () => openWaitingForm(w) } }),
-          h('button', { type: 'button', className: 'files-btn files-btn-small files-btn-danger', dataset: { waitingRemove: w.filename }, text: 'Remove', on: { click: () => removeWaiting(w) } }),
+          h('button', { type: 'button', className: 'hos-button secondary sm', dataset: { waitingPublish: w.filename }, text: wordsOf('files.web.page.publish'), on: { click: () => openWaitingForm(w) } }),
+          h('button', { type: 'button', className: 'hos-button danger sm', dataset: { waitingRemove: w.filename }, text: wordsOf('files.tiles.remove'), on: { click: () => removeWaiting(w) } }),
         ]));
-        els.waiting.appendChild(h('div', { className: 'files-panel', id: 'files-waiting-list' }, [
+        els.waiting.appendChild(h('div', { className: 'hos-card files-panel', id: 'files-waiting-list' }, [
           h('h2', { text: FILES_WORDS.waitingTitle }),
           h('p', { className: 'files-hint', text: FILES_WORDS.waitingHint }),
           h('div', { className: 'files-admin-rows' }, rows),
@@ -1767,14 +1706,14 @@
         // The person's own resumable sessions the server holds (the relay's R3-7) that no upload
         // on this page is carrying: one left by a closed tab, another browser or a failure.
         const rows = unfinished.map((p) => h('div', { className: 'files-admin-row', dataset: { unfinished: p.id } }, [
-          h('div', { className: 'files-admin-row-text', text: String(p.filename || '') + ' · ' + sizeWords(p.offset) + ' of ' + sizeWords(p.size) + ' sent' }),
+          h('div', { className: 'files-admin-row-text', text: String(p.filename || '') + ' · ' + wordsOf('files.web.page.sent', { done: sizeWords(p.offset), size: sizeWords(p.size) }) }),
           h('button', {
-            type: 'button', className: 'files-btn files-btn-small files-btn-danger', dataset: { unfinishedCancel: p.id },
-            text: cancellingUnfinished.has(p.id) ? FILES_WORDS.cancellingUnfinished : 'Cancel', disabled: cancellingUnfinished.has(p.id),
+            type: 'button', className: 'hos-button danger sm', dataset: { unfinishedCancel: p.id },
+            text: cancellingUnfinished.has(p.id) ? FILES_WORDS.cancellingUnfinished : wordsOf('common.cancel'), disabled: cancellingUnfinished.has(p.id),
             on: { click: () => cancelUnfinished(p) },
           }),
         ]));
-        els.waiting.appendChild(h('div', { className: 'files-panel', id: 'files-unfinished-list' }, [
+        els.waiting.appendChild(h('div', { className: 'hos-card files-panel', id: 'files-unfinished-list' }, [
           h('h2', { text: FILES_WORDS.unfinishedTitle }),
           h('p', { className: 'files-hint', text: FILES_WORDS.unfinishedHint }),
           h('div', { className: 'files-admin-rows' }, rows),
@@ -1792,7 +1731,7 @@
     function sayCancelled(answer, words) {
       if (answer === 'removed_stored') say(FILES_WORDS.cancelledStored);
       else if (answer === 'published') say(FILES_WORDS.cancelledPublished);
-      else if (answer === 'unconfirmed') say(words ? FILES_WORDS.cancelNotFinished + words : FILES_WORDS.cancelUnconfirmed, true);
+      else if (answer === 'unconfirmed') say(words ? wordsOf('files.web.page.cancel_not_finished', { words }) : FILES_WORDS.cancelUnconfirmed, true);
       else if (answer === 'refused') say(words, true);
     }
 
@@ -1802,7 +1741,7 @@
      */
     async function cancelUnfinished(p) {
       if (cancellingUnfinished.has(p.id)) return;
-      if (!await env.confirm('"' + String(p.filename || '') + '"\n\n' + FILES_WORDS.unfinishedCancel)) return;
+      if (!await env.confirm(wordsOf('files.web.admin.remove_question', { name: String(p.filename || ''), words: FILES_WORDS.unfinishedCancel }))) return;
       if (!token()) { say(FILES_WORDS.notSignedInCancel, true); return; }
       cancellingUnfinished.add(p.id);
       renderWaiting();
@@ -1824,7 +1763,7 @@
     }
 
     async function removeWaiting(w) {
-      if (!await env.confirm('"' + (w.original_name || w.filename) + '"\n\n' + FILES_WORDS.removeWaiting)) return;
+      if (!await env.confirm(wordsOf('files.web.admin.remove_question', { name: w.original_name || w.filename, words: FILES_WORDS.removeWaiting }))) return;
       const auth = await signed(purposes.remove(w.filename));
       if (!auth) return;
       try {
@@ -1859,7 +1798,7 @@
       if (reasonsCache && reasonsCache.length) return reasonsCache;
       try {
         const res = await env.fetch(R.REPORT_REASONS_URL, { cache: 'no-cache' });
-        const list = res && res.ok ? R.reportReasonsFrom(await res.json()) : [];
+        const list = res && res.ok ? R.reportReasonsFrom(await inLanguage('safety/report_reasons.json', await res.json())) : [];
         if (list.length) reasonsCache = list;
         return list;
       } catch (e) {
@@ -1870,7 +1809,7 @@
       if (helpCache) return helpCache;
       try {
         const res = await env.fetch(R.OUTSIDE_HELP_URL, { cache: 'no-cache' });
-        helpCache = res && res.ok ? R.outsideHelpFrom(await res.json()) : null;
+        helpCache = res && res.ok ? R.outsideHelpFrom(await inLanguage('safety/outside_help.json', await res.json())) : null;
       } catch (e) {
         helpCache = null;
       }
@@ -1910,15 +1849,15 @@
     function outsideHelpBlock(r) {
       const v = R.outsideHelpView(r.help, r.reason, r.country);
       if (!v) return null;
-      const select = h('select', { className: 'files-select', id: 'files-report-country', attrs: { 'aria-label': 'Country' } },
+      const select = h('select', { className: 'hos-text files-select', id: 'files-report-country', attrs: { 'aria-label': wordsOf('files.web.page.country') } },
         v.choices.map((c) => h('option', { value: c.code, text: c.name, selected: c.code === v.code })));
       select.addEventListener('change', () => { r.country = select.value; saveCountry(select.value); renderReport(); });
       const kids = [
         h('strong', { text: v.title }),
-        h('label', { className: 'files-field' }, ['Country', select]),
-        v.emergency ? h('p', { className: 'files-report-emergency', text: 'Emergency: ' + v.emergency }) : h('p', { className: 'files-report-emergency', text: v.emergencyText }),
+        h('label', { className: 'files-field' }, [wordsOf('files.web.page.country'), select]),
+        v.emergency ? h('p', { className: 'files-report-emergency', text: wordsOf('outside_help.emergency', { number: v.emergency }) }) : h('p', { className: 'files-report-emergency', text: v.emergencyText }),
       ];
-      for (const a of v.also) kids.push(h('p', { className: 'files-hint', text: a.number + (a.for ? ': ' + a.for : '') }));
+      for (const a of v.also) kids.push(h('p', { className: 'files-hint', text: a.for ? wordsOf('files.web.named_line', { name: a.number, words: a.for }) : a.number }));
       if (v.child) {
         kids.push(h('p', { className: v.childSmall ? 'files-hint' : 'files-report-child' }, [
           v.childLead + ' ',
@@ -1933,22 +1872,22 @@
       els.report.replaceChildren();
       const r = st.report;
       if (!r) return;
-      const name = r.item.uploader_name || 'The person who put it there';
+      const name = r.item.uploader_name;
       const kids = [
-        h('button', { type: 'button', id: 'files-report-close', className: 'files-btn files-viewer-close', text: 'Close', on: { click: closeReport } }),
-        h('h2', { className: 'files-viewer-title', text: 'Report "' + itemName(r.item, st.kinds) + '"' }),
-        h('p', { className: 'files-hint', id: 'files-report-lead', text: "This goes to this server's admins and moderators. " + name + FILES_WORDS.reportLeadTail }),
+        h('button', { type: 'button', id: 'files-report-close', className: 'hos-button secondary files-viewer-close', text: wordsOf('common.close'), on: { click: closeReport } }),
+        h('h2', { className: 'files-viewer-title', text: wordsOf('files.web.page.report_title', { name: itemName(r.item, st.kinds) }) }),
+        h('p', { className: 'files-hint', id: 'files-report-lead', text: name ? wordsOf('files.web.page.report_lead', { name }) : wordsOf('files.web.page.report_lead_unnamed') }),
         h('p', { className: 'files-hint', text: FILES_WORDS.reportWhat }),
-        h('h3', { text: 'What happened' }),
+        h('h3', { text: wordsOf('files.web.page.what_happened') }),
       ];
       if (r.reasons === null) {
-        kids.push(h('p', { className: 'files-hint', text: 'Loading the reasons...' }));
+        kids.push(h('p', { className: 'files-hint', text: wordsOf('files.web.page.loading_reasons') }));
       } else if (!r.reasons.length) {
         kids.push(h('p', { className: 'files-warn', id: 'files-report-no-reasons', text: FILES_WORDS.reportReasonsFailed }));
       } else {
-        const box = h('div', { className: 'files-field', id: 'files-report-reasons', attrs: { role: 'radiogroup', 'aria-label': 'What happened' } });
+        const box = h('div', { className: 'files-field', id: 'files-report-reasons', attrs: { role: 'radiogroup', 'aria-label': wordsOf('files.web.page.what_happened') } });
         for (const reason of r.reasons) {
-          const radio = h('input', { type: 'radio', name: 'files-report-reason', value: reason.id, dataset: { reportReason: reason.id }, checked: reason.id === r.reason });
+          const radio = h('input', { type: 'radio', className: 'hos-radio', name: 'files-report-reason', value: reason.id, dataset: { reportReason: reason.id }, checked: reason.id === r.reason });
           radio.addEventListener('change', () => { if (radio.checked) { r.reason = reason.id; r.error = ''; renderReport(); } });
           box.appendChild(h('label', { className: 'files-check' }, [radio, ' ' + reason.label]));
         }
@@ -1960,20 +1899,20 @@
           if (block) kids.push(block);
         }
       }
-      const note = h('textarea', { id: 'files-report-note', className: 'files-input', maxLength: R.REPORT_NOTE_MAX, rows: 3, value: r.note, placeholder: 'What the admins should know', attrs: { 'aria-label': 'A note for the admins' } });
+      const note = h('textarea', { id: 'files-report-note', className: 'hos-text files-input', maxLength: R.REPORT_NOTE_MAX, rows: 3, value: r.note, placeholder: wordsOf('files.web.page.report_note_example'), attrs: { 'aria-label': wordsOf('files.web.page.report_note_label') } });
       note.addEventListener('input', () => { r.note = note.value; });
-      kids.push(h('label', { className: 'files-field' }, ['Anything to add (optional)', note]));
+      kids.push(h('label', { className: 'files-field' }, [wordsOf('files.web.page.report_note_field'), note]));
       if (r.error) kids.push(h('p', { className: 'files-warn', id: 'files-report-error', attrs: { role: 'alert' }, text: r.error }));
       const send = h('button', {
-        type: 'button', id: 'files-report-send', className: 'files-btn files-btn-danger', text: r.sending ? 'Sending...' : 'Send report',
+        type: 'button', id: 'files-report-send', className: 'hos-button danger', text: r.sending ? wordsOf('files.takedown.sending') : wordsOf('chat.report_dialog.send'),
         disabled: r.sending || !r.reason || !(r.reasons && r.reasons.length),
       });
       send.addEventListener('click', sendReport);
       kids.push(h('div', { className: 'files-form-buttons' }, [
         send,
-        h('button', { type: 'button', id: 'files-report-cancel', className: 'files-btn', text: 'Cancel', on: { click: closeReport } }),
+        h('button', { type: 'button', id: 'files-report-cancel', className: 'hos-button secondary', text: wordsOf('common.cancel'), on: { click: closeReport } }),
       ]));
-      const overlay = h('div', { id: 'files-report-open', className: 'files-viewer', attrs: { role: 'dialog', 'aria-label': 'Report' } }, [
+      const overlay = h('div', { id: 'files-report-open', className: 'files-viewer', attrs: { role: 'dialog', 'aria-label': wordsOf('files.tiles.report') } }, [
         h('div', { className: 'files-viewer-box files-report-box' }, kids),
       ]);
       overlay.addEventListener('click', (e) => { if (e.target === overlay) closeReport(); });
@@ -1983,7 +1922,7 @@
       const r = st.report;
       if (!r || r.sending) return;
       const failWith = (words) => { r.sending = false; r.error = words; if (st.report === r) renderReport(); };
-      if (!r.reason) return failWith('Choose a reason first.');
+      if (!r.reason) return failWith(wordsOf('report.problem.no_reason'));
       if (!bound() || !session) return failWith(FILES_WORDS.reportNotSignedIn);
       r.sending = true;
       r.error = '';
@@ -1994,7 +1933,7 @@
         evidence: evidence ? [evidence] : [], ts: now(),
       }, { blake3: env.blake3, sign: env.signBytes });
       if (st.report !== r) return;
-      if (!built || !built.frame) return failWith((built && built.error) || 'Your report could not be built.');
+      if (!built || !built.frame) return failWith((built && built.error) || wordsOf('files.web.page.report_not_built'));
       if (!session.send(built.frame)) return failWith(FILES_WORDS.reportNotSignedIn);
       r.timer = later(() => { if (st.report === r && r.sending) failWith(FILES_WORDS.reportNoAnswer); }, ANSWER_WAIT_MS);
     }
@@ -2052,28 +1991,28 @@
       els.suggest.replaceChildren();
       const s = st.suggest;
       if (!s) return;
-      const name = h('input', { type: 'text', id: 'files-suggest-name', className: 'files-input', maxLength: 60, value: s.name || '' });
-      const note = h('textarea', { id: 'files-suggest-note', className: 'files-input', maxLength: 500, rows: 2, value: s.note || '' });
-      const go = h('button', { type: 'button', id: 'files-suggest-go', className: 'files-btn files-btn-primary', text: s.busy ? 'Sending...' : 'Send suggestion', disabled: s.busy });
+      const name = h('input', { type: 'text', id: 'files-suggest-name', className: 'hos-text files-input', maxLength: 60, value: s.name || '' });
+      const note = h('textarea', { id: 'files-suggest-note', className: 'hos-text files-input', maxLength: 500, rows: 2, value: s.note || '' });
+      const go = h('button', { type: 'button', id: 'files-suggest-go', className: 'hos-button primary', text: s.busy ? wordsOf('files.takedown.sending') : wordsOf('files.web.page.send_suggestion'), disabled: s.busy });
       go.addEventListener('click', () => { s.name = name.value; s.note = note.value; sendSuggestion(); });
       const kids = [
-        h('h2', { text: 'Suggest a category' }),
-        h('p', { className: 'files-hint', text: "This server's admins choose its categories. Suggest one, and they accept or decline it." }),
-        h('label', { className: 'files-field' }, ['Name', name]),
-        h('label', { className: 'files-field' }, ['Note (optional)', note]),
+        h('h2', { text: wordsOf('files.page.suggest') }),
+        h('p', { className: 'files-hint', text: wordsOf('files.web.page.suggest_lead') }),
+        h('label', { className: 'files-field' }, [wordsOf('files.add.suggest_name'), name]),
+        h('label', { className: 'files-field' }, [wordsOf('files.add.suggest_note'), note]),
       ];
       if (s.error) kids.push(h('p', { className: 'files-warn', id: 'files-suggest-error', text: s.error }));
       kids.push(h('div', { className: 'files-form-buttons' }, [
         go,
-        h('button', { type: 'button', className: 'files-btn', text: 'Close', on: { click: () => { st.suggest = null; renderSuggest(); } } }),
+        h('button', { type: 'button', className: 'hos-button secondary', text: wordsOf('common.close'), on: { click: () => { st.suggest = null; renderSuggest(); } } }),
       ]));
       if (s.mine && s.mine.length) {
-        const words = { open: 'waiting for an admin', accepted: 'accepted', declined: 'declined' };
-        kids.push(h('h3', { text: 'Your suggestions' }));
+        const words = { open: wordsOf('files.web.page.suggestion_waiting'), accepted: wordsOf('files.web.page.suggestion_accepted'), declined: wordsOf('files.web.page.suggestion_declined') };
+        kids.push(h('h3', { text: wordsOf('files.web.page.your_suggestions') }));
         kids.push(h('ul', { className: 'files-list', id: 'files-suggest-mine' },
-          s.mine.map((m) => h('li', { text: m.name + ': ' + (words[m.state] || m.state) }))));
+          s.mine.map((m) => h('li', { text: wordsOf('files.web.named_line', { name: m.name, words: words[m.state] || m.state }) }))));
       }
-      els.suggest.appendChild(h('div', { className: 'files-panel files-form' }, kids));
+      els.suggest.appendChild(h('div', { className: 'hos-card files-panel files-form' }, kids));
     }
     async function sendSuggestion() {
       const s = st.suggest;
@@ -2108,16 +2047,16 @@
       if (!st.adminMounted && isAdmin() && typeof env.mountAdmin === 'function') {
         st.adminMounted = true;
         const body = h('div', { id: 'files-admin-body', className: 'files-admin-body' });
-        els.admin.appendChild(h('div', { className: 'files-panel files-admin', id: 'files-admin' }, [
-          h('h2', { text: 'Files page settings, categories and space' }),
+        els.admin.appendChild(h('div', { className: 'hos-card files-panel files-admin', id: 'files-admin' }, [
+          h('h2', { text: wordsOf('files.web.page.admin_heading') }),
           body,
         ]));
         env.mountAdmin(body);
         // The copyright reports waiting for a decision (/pages/files-takedown.js), on the same tab.
         if (typeof env.mountTakedowns === 'function') {
           const reports = h('div', { id: 'files-admin-takedowns-body', className: 'files-admin-body' });
-          els.admin.appendChild(h('div', { className: 'files-panel files-admin', id: 'files-admin-takedowns' }, [
-            h('h2', { text: 'Copyright reports' }),
+          els.admin.appendChild(h('div', { className: 'hos-card files-panel files-admin', id: 'files-admin-takedowns' }, [
+            h('h2', { text: wordsOf('files.takedown.admin_heading') }),
             reports,
           ]));
           env.mountTakedowns(reports);
@@ -2138,6 +2077,7 @@
       // Everyone's list and Yours on <server> (the same list, yours alone) are the page's own.
       const list = FPL ? FPL.showsTheList(tab) : tab === 'shared';
       els.main.hidden = !list;
+      els.actions.hidden = !list; // the list's own; the other places have theirs
       els.admin.hidden = tab !== 'admin';
       if (places) {
         places.show(tab, admin, { listPane: list && st.placed === 'panes' ? els.listPane : null, top: els.tabs });
@@ -2152,7 +2092,7 @@
         attrs: { role: 'tab', 'aria-selected': String(tab === id) },
         on: { click: () => { st.tab = id; go(id === 'admin' ? '/files#admin' : '/files', false); renderTabs(); } },
       });
-      els.tabs.appendChild(h('div', { id: 'files-tabs', className: 'files-tabs', attrs: { role: 'tablist' } }, [button('shared', 'Files'), button('admin', 'Admin')]));
+      els.tabs.appendChild(h('div', { id: 'files-tabs', className: 'files-tabs', attrs: { role: 'tablist' } }, [button('shared', wordsOf('files.page.heading')), button('admin', wordsOf('files.places.admin'))]));
     }
 
     function renderAll() {
@@ -2402,7 +2342,7 @@
         : null;
       const ownSign = (purpose) => (typeof root.getPqSignedAuth === 'function' ? root.getPqSignedAuth(purpose) : Promise.resolve(null));
       const confirm = (words) => (typeof root.holdConfirm === 'function'
-        ? root.holdConfirm(words, { seconds: 2, confirmLabel: 'Hold to remove' })
+        ? root.holdConfirm(words, { seconds: 2, confirmLabel: wordsOf('files.web.page.hold_remove') })
         : Promise.resolve(root.confirm(words)));
       let storage = null;
       try { storage = root.localStorage; } catch (e) { storage = null; }
