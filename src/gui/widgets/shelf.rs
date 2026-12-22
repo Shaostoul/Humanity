@@ -19,6 +19,7 @@
 //! Tools page mirrors this shelf in HTML (web/pages/tools-app.js, since v0.1521.1).
 
 use egui::{Rect, RichText, Sense, Stroke, Ui, Vec2};
+use humanity_core::i18n::t;
 use serde::{Deserialize, Serialize};
 
 use super::cover_tile;
@@ -34,10 +35,6 @@ pub enum Layout {
     /// A row per thing, its facts in columns.
     List,
 }
-
-/// The views' names on their pills.
-pub const GRID: &str = "Grid";
-pub const LIST: &str = "List";
 
 /// What the toolbar's pills picked this frame (each `None` when that pill row was not clicked).
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -56,17 +53,17 @@ pub fn toolbar<S: Copy + PartialEq>(ui: &mut Ui, theme: &Theme, search: &mut Str
         // A finger tall on a phone (phone_path_tests.rs: 22 points was too short to tap).
         ui.add(egui::TextEdit::singleline(search).hint_text(hint).desired_width(220.0).min_size(super::touch::min(ui)));
         ui.add_space(theme.spacing_md);
-        ui.label(RichText::new("Sort").size(theme.font_size_small).color(theme.text_secondary()));
+        ui.label(RichText::new(t("shelf.sort")).size(theme.font_size_small).color(theme.text_secondary()));
         let words: Vec<String> = sorts.iter().map(|(_, w, _)| w.to_string()).collect();
-        let tips: Vec<&str> = sorts.iter().map(|(_, _, t)| *t).collect();
+        let tips: Vec<&str> = sorts.iter().map(|(_, _, tip)| *tip).collect();
         let chosen = sorts.iter().position(|(s, _, _)| *s == sort).unwrap_or(0);
         if let Some(i) = cover_tile::choice_pills(ui, theme, &words, chosen, &tips) {
             picked.sort = Some(sorts[i].0);
         }
         ui.add_space(theme.spacing_md);
-        ui.label(RichText::new("Show").size(theme.font_size_small).color(theme.text_secondary()));
+        ui.label(RichText::new(t("shelf.show")).size(theme.font_size_small).color(theme.text_secondary()));
         let layouts = [Layout::Grid, Layout::List];
-        let names = vec![GRID.to_string(), LIST.to_string()];
+        let names = vec![t("shelf.grid").to_string(), t("shelf.list").to_string()];
         let chosen = layouts.iter().position(|l| *l == layout).unwrap_or(0);
         if let Some(i) = cover_tile::choice_pills(ui, theme, &names, chosen, &layout_tips) {
             picked.layout = Some(layouts[i]);
@@ -142,7 +139,7 @@ pub fn list_headings(ui: &mut Ui, theme: &Theme, cells: &[Heading]) -> Option<us
                 let color = if cell.on { theme.accent() } else { theme.text_muted() };
                 let label = egui::Label::new(RichText::new(cell.text).size(theme.font_size_small).color(color)).truncate();
                 if cell.sorts {
-                    if ui.add(label.sense(Sense::click())).on_hover_text("Sort by this").clicked() {
+                    if ui.add(label.sense(Sense::click())).on_hover_text(t("shelf.sort_hint")).clicked() {
                         clicked = Some(i);
                     }
                 } else {

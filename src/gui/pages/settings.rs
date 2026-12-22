@@ -4084,7 +4084,7 @@ pub(crate) fn draw_credits_content(ui: &mut egui::Ui, theme: &Theme, state: &mut
         );
         if !src.shown_in.is_empty() {
             ui.label(
-                RichText::new(humanity_core::i18n::tf("settings.credits.shown_in", &[("places", &src.shown_in.join(", "))]))
+                RichText::new(humanity_core::i18n::tf("settings.credits.shown_in", &[("places", &src.shown_in.join(humanity_core::i18n::t("common.list_separator")))]))
                     .size(theme.font_size_small)
                     .color(theme.text_muted()),
             );

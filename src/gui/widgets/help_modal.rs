@@ -240,7 +240,7 @@ pub fn draw(
                     egui::Layout::right_to_left(egui::Align::Center),
                     |ui| {
                         let btn = egui::Button::new(
-                            RichText::new("Got it")
+                            RichText::new(humanity_core::i18n::t("chat.warnings.got_it"))
                                 .color(theme.text_on_accent())
                                 .size(theme.font_size_body),
                         )

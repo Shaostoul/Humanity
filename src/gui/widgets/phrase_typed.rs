@@ -55,7 +55,7 @@ pub fn numbered(ui: &mut Ui, theme: &Theme, id_salt: &str, typed: &str) {
         });
     let unknown: Vec<String> = words.iter().enumerate().filter(|(_, (_, known))| !known).map(|(i, _)| (i + 1).to_string()).collect();
     if !unknown.is_empty() {
-        let list = unknown.join(", ");
+        let list = unknown.join(t("common.list_separator"));
         ui.add(egui::Label::new(RichText::new(tf("phrase_typed.unknown", &[("list", &list)])).size(theme.font_size_small).color(theme.danger())).wrap());
     }
 }

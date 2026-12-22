@@ -15,9 +15,6 @@ use crate::gui::GuiPage;
 /// The data file, under the data folder.
 pub const FILE: [&str; 2] = ["gui", "humanityos_tools.json"];
 
-/// Open: go to its page.
-pub const OPEN: &str = "Open";
-
 /// One of HumanityOS's own tools.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
 pub struct OwnTool {

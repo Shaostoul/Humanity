@@ -1221,7 +1221,7 @@ fn draw_delivery(ui: &mut egui::Ui, theme: &Theme, st: &OrgState, page: &OrgsPag
         .map(|k| shown_word(&Shown::Named { did: humanity_protocol::did::did_for_pubkey(&k), name: st.member(&k).and_then(|m| m.name.clone()), role: None }))
         .collect();
     if !names.is_empty() {
-        ui.label(RichText::new(tf("orgs.mail.unreachable", &[("names", &names.join(", "))])).size(theme.font_size_small).color(theme.warning()));
+        ui.label(RichText::new(tf("orgs.mail.unreachable", &[("names", &names.join(t("common.list_separator")))])).size(theme.font_size_small).color(theme.warning()));
     }
     if st.held > 0 {
         ui.label(RichText::new(tn("orgs.held", st.held as i64, &[])).size(theme.font_size_small).color(theme.text_muted()));

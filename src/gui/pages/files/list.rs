@@ -167,7 +167,7 @@ pub(crate) fn row(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, item: 
     let labels = tiles::label_names(state, item);
     let color = if labels.is_empty() { theme.text_muted() } else { theme.warning() };
     facts.extend(labels);
-    line(&facts.join(", "), theme.font_size_small, color);
+    line(&facts.join(t("common.list_separator")), theme.font_size_small, color);
     resp.clicked()
 }
 

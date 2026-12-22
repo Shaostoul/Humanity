@@ -257,7 +257,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                             );
                             if !r.tags.is_empty() {
                                 ui.label(
-                                    RichText::new(tf("laws.tags", &[("tags", &r.tags.join(", "))]))
+                                    RichText::new(tf("laws.tags", &[("tags", &r.tags.join(t("common.list_separator")))]))
                                         .color(theme.text_muted())
                                         .size(theme.font_size_small),
                                 );
