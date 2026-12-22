@@ -1681,28 +1681,28 @@ document.querySelectorAll('#sec-server-info .info-section h2').forEach(h2 => {
   });
 });
 
-// Fetch server stats (ki_ prefix to avoid conflicts)
+/** What GET /api/server-info and GET /health answered, as the cards' words. /health says how long the
+ *  server has run; the lengths are the app's (server_settings.rs humanize_uptime). A figure the server
+ *  did not send keeps its dash. */
+function serverFigures(info, health) {
+  const figures = {}, up = health && health.uptime_seconds;
+  if (info && Number.isFinite(info.users_online)) figures['ki-info-connected'] = String(info.users_online);
+  if (info && Number.isFinite(info.member_count)) figures['ki-info-directory'] = String(info.member_count);
+  if (info && info.version) figures['ki-info-version'] = info.version;
+  if (Number.isFinite(up)) {
+    const d = Math.floor(up / 86400), h = Math.floor((up % 86400) / 3600), m = Math.floor((up % 3600) / 60);
+    figures['ki-info-uptime'] = window.i18n.t('server_settings.page.uptime_' + (d ? 'days' : h ? 'hours' : 'minutes'), { d, h, m, s: up % 60 });
+  }
+  return figures;
+}
+
+// Server Info's cards (ki_ prefix to avoid conflicts). /health answers in words even when it is not well (503).
 (async function ki_loadInfoStats() {
-  try {
-    const [statsRes, infoRes] = await Promise.all([
-      fetch('/api/stats').then(r => r.ok ? r.json() : null).catch(() => null),
-      fetch('/api/server-info').then(r => r.ok ? r.json() : null).catch(() => null)
-    ]);
-    if (statsRes) {
-      if (statsRes.online !== undefined) document.getElementById('ki-info-online').textContent = statsRes.online;
-      if (statsRes.registered !== undefined) document.getElementById('ki-info-registered').textContent = statsRes.registered;
-      if (statsRes.uptime) {
-        const s = statsRes.uptime;
-        const h = Math.floor(s / 3600);
-        const m = Math.floor((s % 3600) / 60);
-        document.getElementById('ki-info-uptime').textContent = h + 'h ' + m + 'm';
-      }
-    }
-    if (infoRes) {
-      if (infoRes.version) document.getElementById('ki-info-version').textContent = infoRes.version;
-      else if (infoRes.name) document.getElementById('ki-info-version').textContent = infoRes.name;
-    }
-  } catch(e) { console.warn('Server info stats fetch failed:', e); }
+  const ask = (address) => fetch(address).then(r => r.json()).catch(() => null);
+  const [info, health] = await Promise.all([ask('/api/server-info'), ask('/health')]);
+  const draw = () => { for (const [id, words] of Object.entries(serverFigures(info, health))) document.getElementById(id).textContent = words; };
+  draw();
+  window.addEventListener('languagechange', draw);
 })();
 
 // ══════════════════════════════════════════════════════════════════════════════

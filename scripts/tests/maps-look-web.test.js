@@ -14,6 +14,7 @@
 //  4. Every control is a shared widget with a hint, in the page's columns; the lone colours are the
 //     map's own tokens, and nothing is bold.
 //  5. The list opens a planet's moons, marks the chosen body and answers a press.
+//  6. In a browser: with the ship's plan open, only the plan's own words and controls are there.
 //
 // HOS_WEB_DIR points the checks at another copy of web/ (used to see each one red).
 
@@ -139,4 +140,40 @@ test("the list opens a planet's moons, marks what is chosen and answers a press"
   assert.match(side.textContent, /^MarsFocusTerrestrial · orbits SunPhysicalRadius: 3,3\d\d km/);
   P.show(side, null, {});
   assert.match(side.textContent, /^Select a body/);
+});
+
+const PW = require(path.join(ROOT, 'scripts', 'phone-web.js'));
+const skip = require(path.join(ROOT, 'scripts', 'browser-webrtc.js')).findBrowser() ? false : 'no browser found here';
+
+// Seen red 2026-12-22 on the page before it (HOS_WEB_DIR): the Galaxy's words over the plan, its scale and
+// zoom buttons still reached by the keyboard behind it (BUG-648).
+test("the ship's plan leaves nothing of the map's words and controls, and closing it brings them back", { skip }, async () => {
+  const server = await PW.serve(), browser = await PW.openBrowser();
+  try {
+    const { targetId } = await browser.cdp('Target.createTarget', { url: 'about:blank' });
+    const { sessionId } = await browser.cdp('Target.attachToTarget', { targetId, flatten: true });
+    await browser.cdp('Page.enable', {}, sessionId);
+    await browser.cdp('Emulation.setDeviceMetricsOverride', { width: 1280, height: 800, deviceScaleFactor: 1, mobile: false }, sessionId);
+    await browser.cdp('Page.navigate', { url: `http://127.0.0.1:${server.address().port}/maps` }, sessionId);
+    const ready = () => { const p = document.getElementById('page-app'); return !!(p && p.dataset.view && window.openShipPlan && document.querySelector('#maps-bodies button')); };
+    for (let i = 0; !(await PW.run(browser.cdp, sessionId, ready).catch(() => false)); i++) {
+      assert.ok(i < 100, 'the page never drew its map');
+      await new Promise((r) => setTimeout(r, 100));
+    }
+    const seen = await PW.run(browser.cdp, sessionId, async () => {
+      const shown = (q) => [...document.querySelectorAll(q)].some((e) => e.getClientRects().length > 0);
+      const now = () => ({ words: document.getElementById('maps-controls-words').textContent, lit: [...document.querySelectorAll('[data-map-view].active')].map((b) => b.dataset.mapView), foot: shown('#map-footer'), zoom: shown('#map-controls'), columns: shown('.maps-side'), plan: shown('#ship-plan') });
+      const press = async (view) => { document.querySelector('[data-map-view="' + view + '"]').click(); await new Promise((r) => setTimeout(r, 900)); return now(); };
+      const out = { fromSystem: await press('ship'), galaxy: await press('galaxy'), fromGalaxy: await press('ship') };
+      document.getElementById('ship-plan-close').click();
+      await new Promise((r) => setTimeout(r, 300));
+      return { ...out, closed: now() };
+    });
+    const plan = { words: EN.controls_ship, lit: ['ship'], foot: false, zoom: false, columns: false, plan: true };
+    const galaxy = { words: EN.controls_galaxy, lit: ['galaxy'], foot: true, zoom: true, columns: false, plan: false };
+    assert.deepEqual(seen, { fromSystem: plan, galaxy, fromGalaxy: plan, closed: galaxy });
+  } finally {
+    await browser.close();
+    server.close();
+  }
 });
