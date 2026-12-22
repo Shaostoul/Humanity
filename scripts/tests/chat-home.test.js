@@ -235,7 +235,8 @@ function loadPage({ open = true, timersOut } = {}) {
   };
   ctx.window = ctx;
   vm.createContext(ctx);
-  vm.runInContext(fs.readFileSync(path.join(WEB, "chat", "chat-home.js"), "utf8"), ctx, { filename: "chat-home.js" });
+  // The words first, as web/chat/index.html loads them.
+  for (const rel of ["shared/i18n-en.js", "shared/i18n.js", "chat/chat-home.js"]) vm.runInContext(fs.readFileSync(path.join(WEB, rel), "utf8"), ctx, { filename: rel });
   const page = {
     ctx, dom, sock, timers,
     overlay: () => dom.getElementById("where-overlay"),

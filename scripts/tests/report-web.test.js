@@ -764,6 +764,24 @@ test("the member list and /report report a profile; a group message is sent as s
   void ctx;
 });
 
+// The shared report modules answer with English sentences; the dialog shows each in the reader's
+// language through REPORT_SHARED_KEYS. A sentence reworded in one place alone would silently show in
+// English for everyone, so its key's English is the sentence, and the sentence is one they still say.
+test("each sentence of the shared report rules shown here has a key whose English is that sentence", async () => {
+  const { ctx, fn } = await loadChat();
+  const keys = fn("REPORT_SHARED_KEYS");
+  const shared = ["report.js", "group-report.js"].map((f) => fs.readFileSync(path.join(WEB, "shared", f), "utf8")).join("\n");
+  assert.ok(Object.keys(keys).length > 10, "the sentences are listed");
+  for (const [sentence, key] of Object.entries(keys)) {
+    assert.equal(ctx.i18n.t(key), sentence, key);
+    // Two carry a limit the module writes from its constant (20 items or messages).
+    const inCode = sentence.replace(/^At most \d+ /, "");
+    assert.ok(shared.includes(inCode) || shared.includes(inCode.replace(/'/g, "\\'")), `the shared modules still say: ${sentence}`);
+  }
+  assert.equal(fn("repShared")("Choose a reason first."), "Choose a reason first.");
+  assert.equal(fn("repShared")("words with no key"), "words with no key", "one with no key shows as it came");
+});
+
 test("the reasons file not loading means no report can be sent, and says so", async () => {
   const { sock, fn, el, dialog } = await loadChat({ noReasons: true });
   await fn("openReportDialog")({ target: BEN, context: "profile" });
