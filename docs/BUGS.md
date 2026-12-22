@@ -10398,3 +10398,11 @@ he noticed the "2+ hour task".
 - **Cause**: two rules of the shared hints in `web/shared/shell.js`. A hint opened on any focus not given by a press, so a box the page itself puts the cursor in opened one at once, over Join the community. And a control with no name of its own was titled by its `textContent`, which runs a card's lines together ("Grow foodOn a balcony or a doorstep").
 - **Fix**: focus opens a hint only once a key has been pressed; the title is the first line on the screen with a word in it.
 - **Held by**: `scripts/tests/hints-web.test.js`, "a box the page itself puts the cursor in"; `scripts/tests/front-door-look-web.test.js`. Both seen red.
+
+## BUG-617: the opening quest sends a new player to places that have moved (OPEN, found 2026-12-22)
+
+- **Found**: by the pass that split `docs/design/quest-chains.md`, reading the shipped quests against the pages. Read in the code, not seen in a boot.
+- **What a person meets**: four steps name the garden and the mining drone where they were before 2026-12-20, when both moved from Avatar to Your home (`src/gui/pages/your_home/garden.rs`, `machines.rs`): "Plant: press I, Garden > Variety Greens and Beans > Plant" and "Avatar > Mining" in `data/quests/getting_started.ron`, and two steps in `data/quests/survival.ron` ("press I, Garden"). Pressing I opens Avatar, which has neither.
+- **Why no test saw it**: `every_step_of_the_opening_names_what_the_game_shows` looks for a Garden section anywhere in the source, not on the page the step names.
+- **Fix (planned)**: the steps say where the garden and the drone are now, in the words of the page's own buttons; the test checks each "press X, Section" against the sections of the page that key opens, for every shipped quest, not the opening alone.
+- **Note**: the corner pages are being folded, so check the names again once that has landed. The Chinese quests follow the English.

@@ -239,6 +239,17 @@ just now. Trying again…". docs/design/p2p-groups.md was updated in the commit.
 docs/design/desktop-network-client.md, if it should name `src/net/read_wait.rs` (the server's
 `Retry-After` on group reads) beside the other waits.
 
+### 2026-12-22, stale lines the story and quest docs' split turned up
+
+Not a code landing. Check each against the code or the setting, then correct it:
+- docs/user/story/coming_back_as_yourself.md, lines 60 to 62: main bedroom pod, cabin block, Medical Bay (the hand-made ship's places).
+- docs/FEATURES.md, 6796 to 6825 (First Street, Cabin Block A) and 6908 (the opening's old steps).
+- docs/BUGS.md, BUG-216: says the game has no pressure canner; it has had one since 2026-11-21 (add a dated note, leave the entry).
+- docs/game/turret-defense-minigame.md, line 33: "raiders" (attackers are never human, alien-invasions.md).
+- docs/design/gravity-and-movement.md, 324 and 401: "no FTL" (the jump was agreed 2026-11-03).
+- docs/design/respawn-and-revival.md, 3.6 and Appendix C item 7: cite the setting's 4.2, now in its record.
+- docs/design/mothership-master-plan.md: cites the setting by old line numbers (1045, 1091, 1215, 1218, 1221, 3657) and still puts Hangar Bay 1 in the bow (76 to 79, 963, 1043 to 1046, 1199, 1260, 3848). The Mothership session has this doc open: ask it first.
+
 ### 2026-12-18, the home and ship design docs: fold the overlaps (the operator's ask)
 
 Not a code landing: a cleanup the operator asked for. When the home pod landing (3ee6b2c90) had to
@@ -300,6 +311,15 @@ branch, landing after review). The rest is yours, ranked by how often it is read
      records are `docs/history/2026-11-music.md` and `docs/history/2026-11-music-page.md`). Not
      merged: one is the engine and the other the page, they overlap only in cross-references, and
      code cites the same section numbers in each.
+   - `game-setting-and-intro.md` and `intro-departure.md`: done 2026-12-22 (135 KB to 115 KB and
+     155 KB to 96 KB; their records are `docs/history/2026-11-game-setting-and-intro.md` and
+     `docs/history/2026-12-intro-departure.md`). Not merged or re-sorted: they overlap only where
+     the departure hands over to the arrival, both number their sections from 1, and code and data
+     cite the setting's numbers (5.5 and 5.6 above all). The setting stays the larger half because
+     the operator's canon and his words are kept in it whole.
+   - `quest-chains.md`: done 2026-12-22 (128 KB to 95 KB; each fact's sources, the steps as first
+     designed and the build notes are in `docs/history/2026-10-quest-chains.md`). The design keeps
+     every fact itself, since a step is written from it.
 
 Leave alone: `docs/BUGS.md` (1.3 MB), `docs/FEATURES.md` (826 KB) and `docs/ai/code-map.md`
 (453 KB, generated) are only ever searched, so their size costs nothing until a line is read; the
