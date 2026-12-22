@@ -165,7 +165,7 @@ fn room_box(ship: Option<&ShipStructure>, r: &RoomInfo) -> RoomBox {
         })
     });
     let Some(z) = ship.zip(zone).map(|(s, zi)| &s.zones[zi]) else {
-        return RoomBox { min, max, refl: [[DEFAULT_REFL; 3]; 6], lid_transmittance: 0.0 };
+        return RoomBox { min, max, refl: [[DEFAULT_REFL; 3]; 6], lid_transmittance: 0.0, open: false };
     };
     room_box_in(&z.body, z.origin_vec(), r)
 }
@@ -203,7 +203,7 @@ pub fn room_box_in(body: &HomeStructure, o: Vec3, r: &RoomInfo) -> RoomBox {
     for (a, b) in [((0.0, 0.0), (w, 0.0)), ((w, 0.0), (w, d)), ((w, d), (0.0, d)), ((0.0, d), (0.0, 0.0))] {
         segs.push(Seg { a: (a.0 + o.x, a.1 + o.z), b: (b.0 + o.x, b.1 + o.z), half, refl: shell });
     }
-    let mut out = RoomBox { min, max, refl: [shell; 6], lid_transmittance: 0.0 };
+    let mut out = RoomBox { min, max, refl: [shell; 6], lid_transmittance: 0.0, open: false };
     // The four walls, each from the UNSNAPPED box so the faces do not depend
     // on the order they are visited in.
     for face in [FACE_NEG_X, FACE_POS_X, FACE_NEG_Z, FACE_POS_Z] {
@@ -221,11 +221,16 @@ pub fn room_box_in(body: &HomeStructure, o: Vec3, r: &RoomInfo) -> RoomBox {
     out.refl[FACE_FLOOR] = shell;
     let roof = HomeStructure::material_color(body.roof_material);
     // What the roof passes: 1 - alpha for glass (what the renderer's blend
-    // lets through a pane), nothing for an opaque roof. A body with no roof of
-    // its own (`open_roof`, 2026-12-19) stands under the ring's band roof, one
-    // layer of glass, which `roof_material` (glass) stands for here.
-    let roof_t = if body.roof_is_glass() { (1.0 - roof[3]).clamp(0.0, 1.0) } else { 0.0 };
-    if body.roof_is_glass() {
+    // lets through a pane), nothing for an opaque roof, everything for no roof at all.
+    let roof_t = if body.open_roof {
+        1.0
+    } else if body.roof_is_glass() { (1.0 - roof[3]).clamp(0.0, 1.0) } else { 0.0 };
+    if body.open_roof {
+        // No roof of its own (`open_roof`, 2026-12-19): under the ring's, in the deck's open air,
+        // whose light it gets as everything standing there does (renderer/ring_shade.rs).
+        out.open = true;
+        out.refl[FACE_LID] = [0.0; 3];
+    } else if body.roof_is_glass() {
         out.lid_transmittance = roof_t;
         out.refl[FACE_LID] = surface_refl(roof);
     } else {
@@ -288,8 +293,15 @@ pub fn room_box_in(body: &HomeStructure, o: Vec3, r: &RoomInfo) -> RoomBox {
             }
             covered += a;
         }
-        out.lid_transmittance = (t_sum / footprint).clamp(0.0, 1.0);
-        out.refl[FACE_LID] = refl.map(|c| (c / covered.max(1e-6)).clamp(0.0, MAX_REFL));
+        // PER ROOM, never per body (2026-12-22): one body holds a roofed hall and an open square (the
+        // town centre, the mall). An open one with a roof over less than half of it, an awning over a
+        // garden's corner, stays open, and how much of the sky each spot of it sees is measured there
+        // (ring_visibility, 80-fragment-shared.wgsl).
+        out.open &= covered < 0.5 * footprint;
+        if !out.open {
+            out.lid_transmittance = (t_sum / footprint).clamp(0.0, 1.0);
+            out.refl[FACE_LID] = refl.map(|c| (c / covered.max(1e-6)).clamp(0.0, MAX_REFL));
+        }
         let underside = lid_slabs.iter().map(|(s, _)| s.underside() + o.y).fold(f32::INFINITY, f32::min);
         if underside < out.max.y && underside > out.min.y {
             out.max.y = underside;
@@ -372,7 +384,7 @@ mod tests {
 
     /// The shipped ship: every detected room becomes a box with sane
     /// reflectances, its faces never move more than the snap reach, and the
-    /// glass-roofed home passes light through its lid.
+    /// home's rooms with no ceiling stand open to the deck's air.
     #[test]
     fn the_shipped_ship_yields_sane_room_boxes() {
         // Assembled the way the game does it: the homestead design on the ship's default plot. The
@@ -386,7 +398,7 @@ mod tests {
         // A lid may come DOWN to the underside of the slab over its room
         // (ship homes increment 7): by that slab's thickness at most.
         let drop = ship.zones.iter().flat_map(|z| z.body.floors.iter()).map(|s| s.thickness.max(0.0)).fold(0.0f32, f32::max);
-        let mut glass = 0;
+        let mut open = 0;
         for (r, b) in meshes.room_info.iter().zip(&boxes) {
             let rmin = r.center - r.dimensions * 0.5;
             let rmax = r.center + r.dimensions * 0.5;
@@ -397,12 +409,39 @@ mod tests {
             for f in b.refl {
                 assert!(f.iter().all(|c| (0.0..=MAX_REFL).contains(c)), "{}: reflectance {f:?}", r.id);
             }
-            if b.lid_transmittance > 0.0 {
-                glass += 1;
-                assert!(b.lid_transmittance < 1.0);
+            assert!(b.lid_transmittance < 1.0, "{}: passes {}", r.id, b.lid_transmittance);
+            if b.open {
+                open += 1;
+                assert!(b.lid_transmittance == 0.0 && b.refl[FACE_LID] == [0.0; 3], "{}: the deck's light would be counted twice", r.id);
             }
         }
-        assert!(glass > 0, "the home's glass roof reaches the probes");
+        assert!(open > 0, "the home has rooms with no ceiling, open to the deck's air");
+    }
+
+    /// A ROOM IS OPEN BY WHAT IS OVER IT, not by its body (2026-12-22): one `open_roof` body with a
+    /// roofed hall, an open square beside it, and a yard with an awning over one corner. The hall is
+    /// closed, the other two stand open, and no lid of theirs passes or turns back light.
+    #[test]
+    fn a_roofed_hall_and_an_open_square_in_one_body() {
+        let body: HomeStructure = ron::from_str(
+            "(width: 30.0, depth: 10.0, height: 5.0, open_roof: true, walls: [
+                (a: (10.0, 0.0), b: (10.0, 10.0), height: 3.5),
+                (a: (20.0, 0.0), b: (20.0, 10.0), height: 3.5),
+            ], floors: [
+                (a: (0.0, 0.0), b: (10.0, 10.0), top: 3.5),
+                (a: (27.0, 7.0), b: (30.0, 10.0), top: 3.5),
+            ])",
+        )
+        .expect("the body reads");
+        let rooms = body.detect_rooms();
+        let boxes: Vec<RoomBox> = rooms.iter().map(|r| room_box_in(&body, Vec3::ZERO, r)).collect();
+        let at = |x: f32| boxes.iter().find(|b| b.min.x < x && b.max.x > x).unwrap_or_else(|| panic!("no room at {x}"));
+        assert_eq!(boxes.len(), 3, "a hall, a square and a yard");
+        assert_eq!([at(5.0).open, at(15.0).open, at(25.0).open], [false, true, true], "hall, square, yard");
+        assert!(at(5.0).refl[FACE_LID][0] > 0.0 && at(5.0).lid_transmittance == 0.0, "the hall's roof is a ceiling");
+        for x in [15.0, 25.0] {
+            assert!(at(x).refl[FACE_LID] == [0.0; 3] && at(x).lid_transmittance == 0.0, "{x}: open to the deck's air");
+        }
     }
 
     /// The shipped ship with the shipped homestead on its default plot p1, as the game assembles
@@ -798,10 +837,10 @@ mod tests {
         assert!(most > 3, "some light reaches more than three slabs (the reason for runs)");
         assert!(rows + slabs.len() < crate::renderer::room_probes_gpu::MAX_SLAB_RUN_ROWS, "the home fits the run cap");
         // Every ground room under a solid slab is lidded at 2.75; the
-        // greenhouse, under no slab, keeps its 6 m and the roof's light.
+        // greenhouse, under no slab, keeps its 6 m and this home's own glass roof's light.
         let greenhouse = room_at(&rooms, Vec3::new(30.0, 1.0, 60.0));
-        assert!((greenhouse.max.y - 6.0).abs() < 1e-4 && greenhouse.lid_transmittance > 0.0, "the greenhouse: {} T {}", greenhouse.max.y, greenhouse.lid_transmittance);
+        assert!((greenhouse.max.y - 6.0).abs() < 1e-4 && greenhouse.lid_transmittance > 0.0 && !greenhouse.open, "the greenhouse: {} T {} open {}", greenhouse.max.y, greenhouse.lid_transmittance, greenhouse.open);
         let workshop = room_at(&rooms, Vec3::new(27.0, 1.0, 40.0));
-        assert!((workshop.max.y - 2.75).abs() < 1e-4 && workshop.lid_transmittance == 0.0, "the workshop: {} T {}", workshop.max.y, workshop.lid_transmittance);
+        assert!((workshop.max.y - 2.75).abs() < 1e-4 && workshop.lid_transmittance == 0.0 && !workshop.open, "the workshop: {} T {} open {}", workshop.max.y, workshop.lid_transmittance, workshop.open);
     }
 }

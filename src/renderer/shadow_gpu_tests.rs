@@ -1,7 +1,7 @@
 //! Tests for the GPU-driven shadow casters (renderer/shadow_gpu.rs).
 
 use super::*;
-use crate::renderer::local_shadows::{cube_face_view, face_keeps, face_test, frustum_planes, near_sun_view, sun_keeps, FaceTest};
+use crate::renderer::local_shadows::{cube_face_view, face_keeps, face_test, frustum_planes, sun_keeps, view_from_above, FaceTest, SUN_REACH_M};
 #[cfg(feature = "native")]
 use glam::Mat4;
 use glam::{Vec3, Vec4};
@@ -82,7 +82,7 @@ fn the_gpu_test_keeps_exactly_the_casters_the_processor_rule_keeps() {
         }
         // The near sun tile.
         let eye = Vec3::new(1.0, 1.7, 1.0);
-        let svp = near_sun_view(eye, Vec3::new(0.3, 1.0, 0.2).normalize(), 6.0, 1024);
+        let svp = view_from_above(eye, Vec3::new(0.3, 1.0, 0.2).normalize(), 6.0, 1024, SUN_REACH_M, 9.0);
         let splanes = frustum_planes(&svp);
         let stexel = 12.0 / 1024.0;
         let sv = CullView::sun(&splanes, eye, stexel, 0);
@@ -348,7 +348,7 @@ fn the_gpu_cull_writes_the_draws_the_old_loop_made() {
     let faces = [0usize, 4];
     let mut planes: Vec<[Vec4; 6]> = faces.iter().map(|&f| frustum_planes(&cube_face_view(light, f, reach, res, margin))).collect();
     let eye = Vec3::new(1.0, 1.7, 1.0);
-    let splanes = frustum_planes(&near_sun_view(eye, Vec3::new(0.3, 1.0, 0.2).normalize(), 4.0, 1024));
+    let splanes = frustum_planes(&view_from_above(eye, Vec3::new(0.3, 1.0, 0.2).normalize(), 4.0, 1024, SUN_REACH_M, 6.0));
     let stexel = 8.0 / 1024.0;
     planes.push(splanes);
     let mut views: Vec<CullView> = faces.iter().zip(&planes).map(|(&f, p)| CullView::face(p, light, reach, texel_m, 10 + f as u32)).collect();
@@ -466,7 +466,7 @@ fn each_new_caster_class_is_culled_by_the_processor_rule() {
     let faces = [0usize, 4];
     let mut planes: Vec<[Vec4; 6]> = faces.iter().map(|&f| frustum_planes(&cube_face_view(light, f, reach, res, margin))).collect();
     let eye = Vec3::new(1.0, 1.7, 1.0);
-    let splanes = frustum_planes(&near_sun_view(eye, Vec3::new(0.3, 1.0, 0.2).normalize(), 4.0, 1024));
+    let splanes = frustum_planes(&view_from_above(eye, Vec3::new(0.3, 1.0, 0.2).normalize(), 4.0, 1024, SUN_REACH_M, 6.0));
     let stexel = 8.0 / 1024.0;
     planes.push(splanes);
     let mut views: Vec<CullView> = faces.iter().zip(&planes).map(|(&f, p)| CullView::face(p, light, reach, texel_m, 10 + f as u32)).collect();

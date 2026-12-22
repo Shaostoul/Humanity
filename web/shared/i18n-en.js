@@ -22510,6 +22510,7 @@ window.HOS_I18N_EN = {
       "card_cull": "the far tree cards' cull (it picks the cards that can show before any is drawn)",
       "celestial": "the world surface pass (ground, planets, sky and water)",
       "celestial_t": "the water pass",
+      "shadow_wide": "the shadow pass over the ship's open deck",
       "sky_view": "the sky's lookup table",
       "shadow": "the sun's shadow pass",
       "film_far": "the far sides of frosted plastic",
@@ -22782,7 +22783,7 @@ window.HOS_I18N_EN = {
     "show_roof_hint": "Off: the sky (stars and the real solar system) shows through the open top; on: the home is sealed, for an indoor look.",
     "trees": "Trees",
     "local_shadows": "Room light shadows",
-    "local_shadows_hint": "Shadows cast by people, furniture and walls from the room lights, and from the sun near you (through a glass roof, or outdoors on a planet). The lights that matter most where you look cast them; the rest still light the room, without shadows. Glass and frosted plastic let part of the light through, so they cast a faint shadow tinted by their colour: a fruiting tent's cover takes about a fifth of a lamp's light from the shelves inside, a window under a tenth. Off: no room light shadows, and the people and furniture near you cast no sun shadow. Simplified: four lights, smaller maps, harder edges. Full: eight lights, soft edges. Works on every graphics card the game runs on: it needs only depth textures, which all of them have.",
+    "local_shadows_hint": "Shadows cast by people, furniture and walls from the room lights, and from the sun near you (through a glass roof, or outdoors on a planet). The lights that matter most where you look cast them; the rest still light the room, without shadows. Glass and frosted plastic let part of the light through, so they cast a faint shadow tinted by their colour: a fruiting tent's cover takes about a fifth of a lamp's light from the shelves inside, a window under a tenth. Off: no room light shadows, and the people and furniture near you cast no sun shadow. Simplified: four lights, smaller maps, harder edges. Full: eight lights, soft edges, and on the ship's open deck the shadows reach 128 m instead of 16 m, and a wall under deep eaves is darker than one in the open (one to two and a half milliseconds of graphics time a frame there). Works on every graphics card the game runs on: it needs only depth textures, which all of them have.",
     "local_shadows_choice": {
       "off": "Off",
       "simplified": "Simplified",

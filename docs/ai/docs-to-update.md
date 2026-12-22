@@ -27,6 +27,16 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-22, "The light in the shade on the ship's deck" (ship generator rung 3f)
+
+What a person sees: at noon the neighbours' house fronts, garden walls and the undersides of their
+eaves are lit by the grass below them and the ring's far side overhead, where they were near black;
+at Full the ship's light casts shadows out to 128 m instead of 16. Updated in the commit:
+ship-generator.md section 9 (3f), room-gi.md section 5, FEATURES.md, the Settings hint for Room light
+shadows. The new pass has a name on the Performance page and under the shadow settings. Out of date: any
+picture of the ship's deck taken before today, and the Chinese of the Room light shadows hint
+(`graphics.local_shadows_hint`) with the new `graphics.pass.shadow_wide`.
+
 ### 2026-12-22, "One attacker that behaves" (alien invasions rung 1, alien-invasions.md section 10)
 
 What a person sees: on the Cheats page, above the list of creatures, a new switch "Spawn as an

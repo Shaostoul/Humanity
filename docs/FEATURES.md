@@ -4047,6 +4047,12 @@ sized for its 225 m end vaults.
   drawn at start by a worker thread from the same walls, beds, plants and lamps a near plot is drawn
   from, so at night the far side is a town of small lights and glowing greenhouses
   (`drums.ron`'s `far_plots`, `plot_bake.rs`, `plot_floor.rs`, `src/engine/far_plots.rs`).
+- **Light in the shade on the deck** (2026-12-22, rung 3f): house fronts, garden walls and the
+  undersides of eaves are lit by the sunlit grass below them and the far side overhead, following the
+  hour, where they were near black at noon. A wall under a deep eave is darker than one in the open,
+  and the sunline's shadows reach 128 m (Settings > Graphics > Room light shadows at Full; Simplified
+  has the light without either). `crates/humanity-ship/src/ring_shade.rs`,
+  `src/renderer/ring_shade.rs`.
 - **The underside** (2026-12-19): a 55 m hangar under each pair of facing homes, round the ring
   (`gen_rules.ron`'s `stack.hangar_m`), 13 m tall (still a proposal), and between the hangars
   19 m strips under the homes' backs for their lifts and pods. Since 2026-12-22 tram lines run along

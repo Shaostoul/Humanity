@@ -61,9 +61,11 @@ struct Inputs {
     media: Vec<GrowMedium>,
 }
 
-/// What it makes: each ring's table and every garden's picture, smaller copies included.
+/// What it makes: each ring's table, what its floor reflects over all, and every garden's picture,
+/// smaller copies included.
 struct Baked {
     floors: Vec<PlotFloor>,
+    reflects: Vec<[f32; 3]>,
     pictures: Vec<Vec<Level>>,
     names: Vec<Picture>,
     ms: f64,
@@ -77,6 +79,9 @@ pub(crate) struct FarPlots {
     // from (`files_stamp`); with the switch off they are baked again on the worker as soon as the
     // last bake is `AGAIN` old, the rule's schedule form.
     ready: Option<(Vec<PlotFloor>, PlotPictures)>,
+    /// What each ring's floor reflects over all, linear, for the light in the shade on its deck
+    /// (`ground`); of the same bake as `ready`.
+    reflects: Vec<[f32; 3]>,
     /// The files' stamp the pictures (or the bake at work) were made from, and when it started.
     made_from: Option<(u64, Instant)>,
     checked: Option<Instant>,
@@ -184,6 +189,7 @@ pub(crate) fn step(state: &mut EngineState, ship_stamp: u64) {
             let names: Vec<String> = b.names.iter().map(|(kind, plan)| format!("{kind}/{}", plan.as_deref().unwrap_or("bare"))).collect();
             log::info!("the far homes: {} pictures from above in {:.0} ms on the worker ({})", b.pictures.len(), b.ms, names.join(", "));
             far.report = FarReport { pictures: b.pictures.len(), bytes: uploaded.as_ref().map_or(0, |p| p.bytes), bake_ms: b.ms, error: None };
+            far.reflects = b.reflects;
             far.ready = uploaded.map(|p| (b.floors, p));
             far.bound.clear();
         }
@@ -249,8 +255,29 @@ fn bake_all(inputs: &Inputs) -> Result<Baked, String> {
     }
     let g = &data.rules.grid;
     let ground = Ground { along_m: g.cell_along_m as f32, around_m: g.cell_around_m as f32 };
-    let pictures = names.iter().map(|p| picture(p, ground, drums.far_plots.px, &looks, inputs)).collect();
-    Ok(Baked { floors, pictures, names, ms: start.elapsed().as_secs_f64() * 1000.0 })
+    let pictures: Vec<Vec<Level>> = names.iter().map(|p| picture(p, ground, drums.far_plots.px, &looks, inputs)).collect();
+    let grass = look_colour(&looks, GRASS).0;
+    let reflects = floors.iter().map(|f| over_all(f, &pictures, grass)).collect();
+    Ok(Baked { floors, reflects, pictures, names, ms: start.elapsed().as_secs_f64() * 1000.0 })
+}
+
+/// What a floor reflects over all, linear: each cell its picture's smallest copy (one texel, the square
+/// root of the linear colour), or `bare` where it shows none.
+fn over_all(floor: &PlotFloor, pictures: &[Vec<Level>], bare: [f32; 3]) -> [f32; 3] {
+    let whole = |p: &Vec<Level>| p.last().map_or(bare, |l| [0, 1, 2].map(|c| (l.colour[c] as f32 / 255.0).powi(2)));
+    let each: Vec<[f32; 3]> = pictures.iter().map(whole).collect();
+    let cells = floor.texels.get(floor.width as usize..).unwrap_or_default();
+    let mut sum = [0.0f32; 3];
+    for t in cells {
+        let c = (t[0] as usize).checked_sub(1).and_then(|n| each.get(n)).unwrap_or(&bare);
+        (0..3).for_each(|k| sum[k] += c[k]);
+    }
+    sum.map(|v| v / cells.len().max(1) as f32)
+}
+
+/// What ring `i`'s floor reflects over all: its bake's, or its grass until there is one.
+pub(crate) fn ground(far: &FarPlots, ring: usize, looks: &ShipLooks) -> [f32; 3] {
+    far.reflects.get(ring).copied().unwrap_or_else(|| look_colour(looks, GRASS).0)
 }
 
 /// A look's own colour from far away, linear, and its roughness: a mottled one's two colours in
@@ -374,6 +401,12 @@ mod tests {
         let b = bake_all(&inputs()).expect("the shipped files bake");
         assert!(b.floors.len() >= 2, "a table a ring");
         assert_eq!(b.pictures.len(), b.names.len());
+        // What the first ring's floor reflects over all: gardens and roofs, between bare soil and
+        // concrete, green above red (the light in the shade on the deck takes its colour from it).
+        assert_eq!(b.reflects.len(), b.floors.len());
+        let [r, g, bl] = b.reflects[0];
+        eprintln!("the first ring's floor reflects {r:.3} {g:.3} {bl:.3}");
+        assert!((0.05..0.4).contains(&g) && g > r && r > bl, "the floor reflects {:?}", b.reflects[0]);
         assert!(b.names.len() >= 4 && b.names.len() <= humanity_ship::plot_floor::MOST_PICTURES, "{:?}", b.names);
         for f in &b.floors {
             let most = f.texels.iter().skip(f.width as usize).map(|t| t[0]).max();
