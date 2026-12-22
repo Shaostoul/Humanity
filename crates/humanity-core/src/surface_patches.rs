@@ -142,20 +142,39 @@ pub fn screen_error_px(error_m: f64, centre: DVec3, radius: f64, cam: DVec3, px_
     error_m / d * px_per_rad
 }
 
+/// What the tree asks of one patch (`PatchSurface`), read in one go: the same every frame for as long
+/// as the surface is, so a `PatchCache` keeps it.
+#[derive(Debug, Clone, Copy, PartialEq)]
+struct Measure {
+    centre: DVec3,
+    radius: f64,
+    error_m: f64,
+    by_angle: bool,
+    draws: bool,
+}
+
+impl Measure {
+    fn of(s: &dyn PatchSurface, key: &PatchKey) -> Self {
+        let (centre, radius) = s.bound(key);
+        Self { centre, radius, error_m: s.error_m(key), by_angle: s.splits_by_angle(key), draws: s.draws(key) }
+    }
+}
+
 /// How much a patch wants splitting: past 1 it splits (past `keep_split` if it was split).
-fn want(s: &dyn PatchSurface, key: &PatchKey, cam: DVec3, p: &SelectParams) -> f64 {
-    let (c, r) = s.bound(key);
+fn want(m: &Measure, cam: DVec3, p: &SelectParams) -> f64 {
+    let (c, r) = (m.centre, m.radius);
     let d = (c - cam).length();
-    let by_error = screen_error_px(s.error_m(key), c, r, cam, p.px_per_rad) / p.split_px.max(1e-6);
+    let by_error = screen_error_px(m.error_m, c, r, cam, p.px_per_rad) / p.split_px.max(1e-6);
     // The angle the bounding sphere fills (inside it: the whole view).
-    if !s.splits_by_angle(key) {
+    if !m.by_angle {
         return by_error;
     }
     let angle = if d <= r { std::f64::consts::PI } else { 2.0 * crate::det_math::asin((r / d).min(1.0)) };
     by_error.max(angle / p.max_angle_rad.max(1e-6))
 }
 
-struct Ranked(f64, PatchKey);
+/// A patch by how much it is wanted, and whether it draws (which takes no part in the order).
+struct Ranked(f64, PatchKey, bool);
 impl PartialEq for Ranked {
     fn eq(&self, o: &Self) -> bool {
         self.0.total_cmp(&o.0) == Ordering::Equal && self.1 == o.1
@@ -185,64 +204,73 @@ pub fn select(
     is_built: &dyn Fn(&PatchKey) -> bool,
     p: &SelectParams,
 ) -> Selection {
-    let ready = |k: &PatchKey| !s.draws(k) || is_built(k);
+    choose(s.root_count(), &mut |k| Measure::of(s, k), cam, visible, was_split, is_built, p)
+}
+
+/// `select`, with each patch's measure from `measure`, asked for once a patch.
+fn choose(
+    roots: u32,
+    measure: &mut dyn FnMut(&PatchKey) -> Measure,
+    cam: DVec3,
+    visible: &dyn Fn(DVec3, f64) -> bool,
+    was_split: &HashSet<PatchKey>,
+    is_built: &dyn Fn(&PatchKey) -> bool,
+    p: &SelectParams,
+) -> Selection {
+    let ready = |k: &PatchKey, m: &Measure| !m.draws || is_built(k);
     let mut sel = Selection::default();
     let mut heap = BinaryHeap::new();
     // What to build: true for a patch with nothing drawn in its place (missing), which goes before
     // every finer patch of something already drawn, whatever each is wanted by.
     let mut wanted: Vec<(bool, Ranked)> = Vec::new();
-    for root in 0..s.root_count() {
+    for root in 0..roots {
         let key = PatchKey::root(root);
-        let (c, r) = s.bound(&key);
-        if !visible(c, r) {
+        let m = measure(&key);
+        if !visible(m.centre, m.radius) {
             sel.culled += 1;
             continue;
         }
-        if !ready(&key) {
+        if !ready(&key, &m) {
             // A root is asked for first of all: nothing of its square can be drawn without it.
-            wanted.push((true, Ranked(f64::INFINITY, key)));
+            wanted.push((true, Ranked(f64::INFINITY, key, m.draws)));
             continue;
         }
-        heap.push(Ranked(want(s, &key, cam, p), key));
+        heap.push(Ranked(want(&m, cam, p), key, m.draws));
     }
     // The leaves that draw: the budget counts draws, so a patch with nothing to draw is not one.
-    let draws = |k: &PatchKey| s.draws(k) as usize;
-    let mut leaves: usize = heap.iter().map(|r| draws(&r.1)).sum();
-    while let Some(Ranked(w, key)) = heap.pop() {
+    let mut leaves: usize = heap.iter().map(|r| r.2 as usize).sum();
+    while let Some(Ranked(w, key, draws)) = heap.pop() {
         let line = if was_split.contains(&key) { p.keep_split } else { 1.0 };
         let mut split = false;
         // A split adds at most three draws; one of a patch that draws nothing may add four, so its
         // children's own count is checked below.
-        if w > line && key.depth < p.max_depth.min(MAX_DEPTH) && (leaves + 3 <= p.max_leaves || draws(&key) == 0) {
-            let kids: Vec<(PatchKey, DVec3, f64)> = (0..4u8)
-                .map(|q| {
-                    let k = key.child(q);
-                    let (c, r) = s.bound(&k);
-                    (k, c, r)
-                })
-                .collect();
-            let seen: Vec<&(PatchKey, DVec3, f64)> = kids.iter().filter(|(_, c, r)| visible(*c, *r)).collect();
-            let after = leaves + seen.iter().map(|(k, ..)| draws(k)).sum::<usize>() - draws(&key);
+        if w > line && key.depth < p.max_depth.min(MAX_DEPTH) && (leaves + 3 <= p.max_leaves || !draws) {
+            let kids = [0u8, 1, 2, 3].map(|q| {
+                let k = key.child(q);
+                (k, measure(&k))
+            });
+            let seen: Vec<&(PatchKey, Measure)> = kids.iter().filter(|(_, m)| visible(m.centre, m.radius)).collect();
+            let after = leaves + seen.iter().filter(|(_, m)| m.draws).count() - draws as usize;
             if after > p.max_leaves {
                 // Over the budget: drawn as it is.
-            } else if draws(&key) == 0 || seen.iter().all(|(k, ..)| ready(k)) {
+            } else if !draws || seen.iter().all(|(k, m)| ready(k, m)) {
                 split = true;
                 sel.split.insert(key);
                 sel.culled += 4 - seen.len();
                 leaves = after;
-                for (k, ..) in seen {
-                    if ready(k) {
-                        heap.push(Ranked(want(s, k, cam, p), *k));
+                for (k, m) in seen {
+                    if ready(k, m) {
+                        heap.push(Ranked(want(m, cam, p), *k, m.draws));
                     } else {
                         // Under a patch that draws nothing: missing, its place in the budget kept,
                         // and its brothers drawn without it.
-                        wanted.push((true, Ranked(w, *k)));
+                        wanted.push((true, Ranked(w, *k, m.draws)));
                     }
                 }
             } else {
-                for (k, ..) in seen {
-                    if !ready(k) {
-                        wanted.push((false, Ranked(w, *k)));
+                for (k, m) in seen {
+                    if !ready(k, m) {
+                        wanted.push((false, Ranked(w, *k, m.draws)));
                     }
                 }
             }
@@ -292,6 +320,8 @@ pub struct CacheFrame {
 /// frame uses, and past a cap let go of what has gone unused longest. The engine's zone view runs
 /// it each frame (src/engine/zone_view.rs) with its meshes as `T`; a test runs it with nothing,
 /// frame after frame from a still camera, to prove the drawn set holds still (BUG-579).
+///
+/// A cache is of ONE surface: when the surface changes, `clear` it or `rekey` it.
 #[derive(Debug, Clone)]
 pub struct PatchCache<T> {
     pub built: HashMap<PatchKey, Kept<T>>,
@@ -299,11 +329,15 @@ pub struct PatchCache<T> {
     pub split: HashSet<PatchKey>,
     /// The frames run so far.
     pub frame: u64,
+    // reuse: site: what each patch the tree considered measures (its bound, its error) and the frame
+    // it was last asked for. A patch's measure changes only with its surface, and `clear` and
+    // `rekey` drop every one with it; with the switch off each frame measures afresh.
+    measured: HashMap<PatchKey, (Measure, u64)>,
 }
 
 impl<T> Default for PatchCache<T> {
     fn default() -> Self {
-        Self { built: HashMap::new(), split: HashSet::new(), frame: 0 }
+        Self { built: HashMap::new(), split: HashSet::new(), frame: 0, measured: HashMap::new() }
     }
 }
 
@@ -313,7 +347,16 @@ impl<T> PatchCache<T> {
         for (_, k) in self.built.drain() {
             let_go(k.item);
         }
+        self.rekey(HashMap::new());
+    }
+
+    /// The surface changed: `built` holds the patches that still stand, under their keys in the new
+    /// one. The split set and the measures name the old surface's patches, so both go (the tree
+    /// finds its splits again in a frame).
+    pub fn rekey(&mut self, built: HashMap<PatchKey, Kept<T>>) {
+        self.built = built;
         self.split.clear();
+        self.measured.clear();
     }
 
     /// One frame for a camera at `cam` (the surface's frame), `visible` and `p` as `select`'s.
@@ -335,7 +378,25 @@ impl<T> PatchCache<T> {
     ) -> CacheFrame {
         self.frame += 1;
         let frame = self.frame;
-        let sel = select(s, cam, visible, &self.split, &|k| self.built.contains_key(k), p);
+        // Each patch measured once and kept: on the steel ship a still camera's frame takes 1.7 ms so,
+        // and 8.6 ms measuring every patch it considers again (BUG-630, 2026-12-22, one run).
+        if !c.reuse {
+            self.measured.clear();
+        }
+        let (built, measured) = (&self.built, &mut self.measured);
+        let mut asked = 0;
+        let mut measure = |k: &PatchKey| {
+            asked += 1;
+            let kept = measured.entry(*k).or_insert_with(|| (Measure::of(s, k), frame));
+            kept.1 = frame;
+            kept.0
+        };
+        let sel = choose(s.root_count(), &mut measure, cam, visible, &self.split, &|k| built.contains_key(k), p);
+        // Never many more than one frame asks for: the ones it did not ask for go once they outnumber
+        // it, so a flight round the ship holds no more than a still camera.
+        if self.measured.len() > 2 * asked + 4096 {
+            self.measured.retain(|_, m| m.1 == frame);
+        }
         // Builds, the most wanted first; with reuse off, then the drawn patches built longest ago,
         // again.
         let mut queue: Vec<PatchKey> = sel.requests.clone();
@@ -578,6 +639,80 @@ mod tests {
         assert!(sel.draws.is_empty());
         assert_eq!(sel.culled, 1);
     }
+    /// The flat square, counting how often it is asked to measure a patch.
+    #[derive(Default)]
+    struct Counted(std::cell::Cell<usize>);
+    impl PatchSurface for Counted {
+        fn root_count(&self) -> u32 {
+            1
+        }
+        fn bound(&self, key: &PatchKey) -> (DVec3, f64) {
+            self.0.set(self.0.get() + 1);
+            Flat.bound(key)
+        }
+        fn error_m(&self, key: &PatchKey) -> f64 {
+            Flat.error_m(key)
+        }
+    }
+
+    /// EACH PATCH IS MEASURED ONCE (BUG-630). A patch's bound and error are the same every frame, and
+    /// on the steel ship working them out for every patch considered took most of the choosing's
+    /// time, frame after frame. So a cache measures a patch the first time it meets it: a camera that moves a little asks for few
+    /// more, a still one for none, and the choice is the one a fresh measure makes. With the reuse
+    /// switch off every frame measures afresh.
+    #[test]
+    fn surface_patch_cache_measures_each_patch_once() {
+        let p = params();
+        for reuse in [true, false] {
+            let keep = CacheParams { reuse, cap: 100_000, idle_frames: 3 };
+            let s = Counted::default();
+            let mut cache: PatchCache<()> = PatchCache::default();
+            let mut run = |cam: DVec3| {
+                let before = s.0.get();
+                let was = cache.split.clone();
+                let built: HashSet<PatchKey> = cache.built.keys().copied().collect();
+                let f = cache.step(&s, cam, &|_, _| true, &p, &keep, &mut |_| true, &mut |_, _| Some(()), &mut |_| {});
+                let asked = s.0.get() - before;
+                assert_eq!(f.sel, select(&Flat, cam, &|_, _| true, &was, &|k| built.contains(k), &p), "the choice a fresh measure makes");
+                asked
+            };
+            let cam = DVec3::new(10.0, 2.0, 10.0);
+            for _ in 0..30 {
+                run(cam);
+            }
+            let (still, moved) = (run(cam), run(cam + DVec3::new(1.0, 0.0, 0.0)));
+            if reuse {
+                assert_eq!(still, 0, "a still camera measures nothing again");
+                assert!(moved < 40, "a metre on, {moved} patches measured");
+            } else {
+                assert!(still > 100, "with reuse off every patch is measured each frame ({still})");
+            }
+        }
+    }
+
+    /// A MEASURE GOES WITH ITS SURFACE (BUG-630). Give the cache another surface (`rekey`, `clear`) and it
+    /// chooses as if it had never met the first: the same key names a different patch there.
+    #[test]
+    fn surface_patch_cache_forgets_its_measures_with_its_surface() {
+        let p = params();
+        let keep = CacheParams { reuse: true, cap: 100_000, idle_frames: 3 };
+        let cam = DVec3::new(10.0, 2.0, 10.0);
+        let fresh = select(&Members, cam, &|_, _| true, &HashSet::new(), &|_| false, &p);
+        for by_clear in [true, false] {
+            let mut cache: PatchCache<()> = PatchCache::default();
+            for _ in 0..30 {
+                cache.step(&Flat, cam, &|_, _| true, &p, &keep, &mut |_| true, &mut |_, _| Some(()), &mut |_| {});
+            }
+            if by_clear {
+                cache.clear(&mut |_| {});
+            } else {
+                cache.rekey(HashMap::new());
+            }
+            let f = cache.step(&Members, cam, &|_, _| true, &p, &keep, &mut |_| true, &mut |_, _| Some(()), &mut |_| {});
+            assert_eq!(f.sel, fresh, "cleared {by_clear}");
+        }
+    }
+
     /// THE PATCHES A FRAME SPLITS ARE IN USE (BUG-579). A cache past its cap under a still camera:
     /// first a camera over the far corner fills it, then one over the near corner holds still.
     /// Every patch the near view split stays built (its children stand on it), so from the first

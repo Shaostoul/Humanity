@@ -396,9 +396,7 @@ impl ZoneViewState {
                 None => release(&mut self.free_meshes, renderer, b.item.mesh),
             }
         }
-        self.cache.built = kept;
-        // The split set names the old roots; the tree finds its splits again in a frame.
-        self.cache.split.clear();
+        self.cache.rekey(kept);
     }
 
     /// Every kind's material set to zone_kinds.ron's colour again, and every material id's to its
@@ -557,8 +555,10 @@ pub(crate) fn push(state: &mut EngineState, objects: &mut Vec<RenderObject>, tra
     // The frame's patches (PatchCache::step): chosen, the most wanted built inside the frame's
     // build time (with reuse off, then the drawn patches built longest ago, again), and past the
     // cap the ones longest unused let go.
+    // The clock starts at the first build, not before the choosing: choosing alone could use the
+    // time up, and then one patch was built a frame however many were wanted (BUG-630).
     let budget = Duration::from_secs_f64(world.drums.patches.build_ms.max(0.1) / 1000.0);
-    let build_start = Instant::now();
+    let build_start = std::cell::Cell::new(None::<Instant>);
     let (zv, renderer) = (&mut state.zone_view, &mut gpu!(state).renderer);
     let ZoneViewState { cache, free_meshes, materials, look_materials, .. } = zv;
     let step = {
@@ -570,8 +570,11 @@ pub(crate) fn push(state: &mut EngineState, objects: &mut Vec<RenderObject>, tra
             &visible,
             &params,
             &keep,
-            &mut |_| build_start.elapsed() < budget,
+            &mut |_| build_start.get().is_none_or(|t| t.elapsed() < budget),
             &mut |key, old| {
+                if build_start.get().is_none() {
+                    build_start.set(Some(Instant::now()));
+                }
                 let old = old.and_then(|b: Built| b.mesh);
                 let (mut free, mut renderer) = (free.borrow_mut(), renderer.borrow_mut());
                 let Some(pm) = world.shell.patch_mesh(key) else {

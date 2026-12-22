@@ -754,9 +754,12 @@ cells across and along, never one size in code. Rung 2 below waits for the third
      turn showed the deep arches ending in mid-air: 841 frames at 4 patches a frame, now 59
      (`drums_the_roof_near_the_eye_is_drawn_within_seconds`). The far glass still sharpens last:
      after a quarter turn on Main Street the far side's vaults show coarse blocks at 8 s, few at
-     20 s and none at 40 s (measured 2026-12-22 at 25 to 30 frames a second). Open: build patches
-     faster than the 2 ms a frame of one core. A rib draws within about 230 m of the eye, a column within
-     about 1.1 km, a gutter within about 1.5 km. Past that the glass's own lines carry the roof's
+     20 s and none at 40 s (measured 2026-12-22 at 25 to 30 frames a second). Since then each patch
+     is measured once and kept (BUG-630), so choosing takes 1.7 ms a frame where it took 8.6 (one
+     optimised run off the game, a still camera at the home). The 2 ms a frame allowed for building
+     started before the choosing, which used it up, so one patch was built a frame; the clock now
+     starts at the first build, and the far side is settled 1 to 2 s after the same turn (measured
+     in the game 2026-12-22 at three spots, at 24 to 30 frames a second). A rib draws within about 230 m of the eye, a column within about 1.1 km, a gutter within about 1.5 km. Past that the glass's own lines carry the roof's
      frame: its panes are 2 m between the ribs with no mullions (question 39), a thin seam every 3
      m the other way, and the ribs are centred on its lines every 2 m, so the drawn rib covers the
      painted one. A turned vault (`SurfaceShape::RoundVault`) measures along the axis first, so
