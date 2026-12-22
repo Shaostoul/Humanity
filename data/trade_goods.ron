@@ -157,7 +157,7 @@
     (id: "aluminum_wire_g",   name: "Aluminum Wire",      category: "processed",       base_value: 24,   weight_kg: 0.001, description: "Drawn aluminum wire, by the kilogram, for a home's own wiring"),
     (id: "nail_box_0",        name: "Nail Box",           category: "processed",       base_value: 2,    weight_kg: 0.5,   description: "Steel fasteners, box of 100"),
     (id: "bolt_box_0",        name: "Bolts",              category: "processed",       base_value: 3,    weight_kg: 0.3,   description: "Steel bolt and nut sets, box of 50"),
-    (id: "pipe_metal_0",      name: "Metal Pipe",         category: "processed",       base_value: 10,   weight_kg: 3.0,   description: "Hollow steel tube for plumbing and structure"),
+    (id: "pipe_metal_0",      name: "Metal Pipe",         category: "processed",       base_value: 11,   weight_kg: 3.0,   description: "Hollow steel tube for plumbing and structure"),
     (id: "steel_plate_0",     name: "Steel Plate",        category: "processed",       base_value: 18,   weight_kg: 5.0,   description: "Flat steel sheet for armor and construction"),
     (id: "carbon_fiber_sheet_0",name: "Carbon Fiber Sheet", category: "processed",       base_value: 15,   weight_kg: 0.3,   description: "Ultra-strong lightweight composite material"),
     (id: "ceramic_plate_0",   name: "Ceramic Plate",      category: "processed",       base_value: 12,   weight_kg: 1.5,   description: "Heat-resistant fired ceramic for armor and insulation"),
@@ -331,16 +331,18 @@
     // MACHINES, Crafting stations and production equipment
     // =========================================================================
 
+    // No good here may sell for less than the pieces a recycler makes of it, or people would buy anvils
+    // for their steel: economy/parts.rs works every one out from the real grams (2026-12-22).
     (id: "workbench_0",       name: "Workbench",          category: "machine",         base_value: 30,   weight_kg: 20.0,  description: "Basic crafting station for hand assembly"),
     (id: "smelter_0",         name: "Smelter",            category: "machine",         base_value: 80,   weight_kg: 50.0,  description: "High-heat furnace for ore processing"),
     (id: "forge_0",           name: "Forge",              category: "machine",         base_value: 100,  weight_kg: 60.0,  description: "Metalworking station for shaping hot metal"),
-    (id: "anvil_0",           name: "Anvil",              category: "machine",         base_value: 50,   weight_kg: 80.0,  description: "Heavy iron block for hammering and shaping"),
+    (id: "anvil_0",           name: "Anvil",              category: "machine",         base_value: 110,  weight_kg: 80.0,  description: "Heavy iron block for hammering and shaping"),
     (id: "loom_0",            name: "Loom",               category: "machine",         base_value: 40,   weight_kg: 25.0,  description: "Weaving frame for cloth production"),
-    (id: "stove_0",           name: "Stove",              category: "machine",         base_value: 60,   weight_kg: 20.0,  description: "Four-burner cooking range"),
+    (id: "stove_0",           name: "Stove",              category: "machine",         base_value: 72,   weight_kg: 20.0,  description: "Four-burner cooking range"),
     (id: "chemistry_set_0",   name: "Chemistry Set",      category: "machine",         base_value: 90,   weight_kg: 5.0,   description: "Laboratory glassware for chemical processing"),
     (id: "electronics_bench_0",name: "Electronics Bench", category: "machine",         base_value: 50,   weight_kg: 25.0,  description: "Precision workstation for circuit assembly"),
     (id: "metal_printer_0",   name: "Metal Printer",      category: "machine",         base_value: 900,  weight_kg: 205.0, description: "Prints tools and pots and brackets from metal beads"),
-    (id: "plastic_printer_0", name: "Plastic Printer",    category: "machine",         base_value: 450,  weight_kg: 120.0, description: "Prints boxes and handles and buckets from plastic pellets"),
+    (id: "plastic_printer_0", name: "Plastic Printer",    category: "machine",         base_value: 530,  weight_kg: 120.0, description: "Prints boxes and handles and buckets from plastic pellets"),
     (id: "ceramic_printer_0", name: "Glass and Ceramic Printer", category: "machine",  base_value: 500,  weight_kg: 90.0,  description: "Prints cups, jars, plates and tiles and fires them"),
     (id: "recycler_0",        name: "Recycler",           category: "machine",         base_value: 750,  weight_kg: 180.0, description: "Melts scrap and worn-out things back into beads"),
     (id: "rolling_mill_0",    name: "Rolling Mill",       category: "machine",         base_value: 700,  weight_kg: 240.0, description: "Rolls beads into rod and strip and draws wire"),

@@ -53,11 +53,13 @@
         (way: "worked", kinds: ["material/form"]),
         // Pipe is drawn through a die, sheet and plate are rolled, a coated pan is dipped and baked.
         (way: "worked", items: ["pipe_metal_0", "pipe_pvc_0", "steel_plate_0", "copper_wire_g", "aluminum_wire_g", "glass_fiber_g", "glass_pane_0", "carbon_fiber_sheet_0", "fiberglass_sheet_0", "frying_pan_nonstick_0"]),
+        // Reeds in a body, and a burner under a glass: put together, though they are mostly brass.
+        (way: "assembled", items: ["harmonica_0", "lantern_oil_0"]),
         (way: "worked", materials: ["cast_iron", "brass", "enameled_steel", "aluminized_steel", "silicone"], kinds: ["tool/kitchen", "tool/container", "decoration/*", "furniture/plumbing"]),
         // More than one material, a motor, a gauge, a seal, or bigger than the printer: put together from parts.
         (way: "assembled", items: [
             "saw_circular_0", "drill_electric_0", "tape_measure_0", "level_0", "spirit_level_0", "ladder_0",
-            "mirror_0", "harmonica_0", "lantern_oil_0",
+            "mirror_0",
             "pressure_canner_0", "pressure_cooker_0", "toaster_0", "kitchen_scale_0", "food_thermometer_0",
             "candy_thermometer_0", "oven_thermometer_0", "fridge_thermometer_0", "kitchen_timer_0",
             "vacuum_food_jar_0", "canning_lid_0", "pendant_gem_0", "earrings_pearl_0", "splint_0",
