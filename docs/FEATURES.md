@@ -2097,13 +2097,13 @@ own recovery phrase's words in a row is stopped. **An admin erases another perso
 ## Wallet and Funding
 
 ### Solana Wallet
-The wallet's Ed25519 key is derived from the identity seed under its own label (`hum/ed25519-wallet/v1`, since 2026-11-19; before, the seed itself was the wallet key). Send, receive, balance queries on the website; the desktop page shows the address and says sending is on the website's Wallet page (it cannot send yet, BUG-541).
+The wallet's Ed25519 key is derived from the identity seed under its own label (`hum/ed25519-wallet/v1`, since 2026-11-19; before, the seed itself was the wallet key). The website shows the address, balances and history, and sends SOL, USDC and NFTs on a server whose owner turned payments on (`wallet_payments`, off at first; BUG-636, 2026-12-22): it asks its own server, which asks Solana. The desktop page shows the address and says sending is on the website's Wallet page (it cannot send yet, BUG-541). Design: docs/design/wallet.md.
 - Web: `web/shared/wallet.js` (`walletKeyFromSeed`), `web/pages/wallet.html`, `web/pages/wallet-app.js`
 - Native: `src/net/identity.rs` (`wallet_address`), `src/gui/pages/wallet.rs`, Settings > Wallet
+- Relay: `src/relay/api_v2_solana.rs` (`/api/v2/solana/read` and `/pay`)
 
-### Token Swaps (Jupiter)
-Swap tokens via Jupiter aggregator API.
-- Web: `web/shared/wallet.js`
+### Token Swaps (not offered)
+Jupiter's terms rule it out (docs/reference/findings/2026-12-22-jupiter-trades.md); the Swap tab says so.
 
 ### Staking (shown, not built)
 The website's Wallet page lists a wallet's stakes and the validators. Staking and unstaking from it are
@@ -2111,7 +2111,8 @@ not built, and the page says so (2026-12-22, BUG-619).
 - Web: `web/shared/wallet.js`
 
 ### NFT Support
-Detect and display NFTs with Metaplex metadata.
+Lists the NFTs a wallet holds by name (Metaplex) and sends one. Their pictures are on other sites, which the
+page does not contact.
 - Web: `web/shared/wallet.js`
 
 ### Donation Page
@@ -2127,7 +2128,7 @@ no link or address are not shown. Native and web read the same four data files.
 - Tests: `tests/page_parity_lint.rs` (both sides read all four files: it matches the read calls, the native loader, the startup line and the web fetch, not just a mention of the path), `src/gui/pages/donate.rs` tests (each route's sentence agrees with its tax flag, no route listed twice, never the viewer's own wallet, and, drawn headlessly, no card for a route with no link and no FAQ heading over an empty FAQ)
 
 ### Wallet Guide
-Step-by-step beginner guide for all wallet operations (receive, send, buy, sell, swap, backup, glossary).
+Step-by-step beginner guide for all wallet operations (receive, send, buy, sell, tokens, backup, glossary).
 - Web: `web/pages/wallet-guide.html`, `web/pages/wallet-guide-app.js`
 - Access: "?" help icon on wallet page tab bar
 
@@ -4046,6 +4047,12 @@ sized for its 225 m end vaults.
   drawn at start by a worker thread from the same walls, beds, plants and lamps a near plot is drawn
   from, so at night the far side is a town of small lights and glowing greenhouses
   (`drums.ron`'s `far_plots`, `plot_bake.rs`, `plot_floor.rs`, `src/engine/far_plots.rs`).
+- **Light in the shade on the deck** (2026-12-22, rung 3f): house fronts, garden walls and the
+  undersides of eaves are lit by the sunlit grass below them and the far side overhead, following the
+  hour, where they were near black at noon. A wall under a deep eave is darker than one in the open,
+  and the sunline's shadows reach 128 m (Settings > Graphics > Room light shadows at Full; Simplified
+  has the light without either). `crates/humanity-ship/src/ring_shade.rs`,
+  `src/renderer/ring_shade.rs`.
 - **The underside** (2026-12-19): a 55 m hangar under each pair of facing homes, round the ring
   (`gen_rules.ron`'s `stack.hangar_m`), 13 m tall (still a proposal), and between the hangars
   19 m strips under the homes' backs for their lifts and pods. Since 2026-12-22 tram lines run along

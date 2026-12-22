@@ -27,6 +27,16 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-22, "The light in the shade on the ship's deck" (ship generator rung 3f)
+
+What a person sees: at noon the neighbours' house fronts, garden walls and the undersides of their
+eaves are lit by the grass below them and the ring's far side overhead, where they were near black;
+at Full the ship's light casts shadows out to 128 m instead of 16. Updated in the commit:
+ship-generator.md section 9 (3f), room-gi.md section 5, FEATURES.md, the Settings hint for Room light
+shadows. The new pass has a name on the Performance page and under the shadow settings. Out of date: any
+picture of the ship's deck taken before today, and the Chinese of the Room light shadows hint
+(`graphics.local_shadows_hint`) with the new `graphics.pass.shadow_wide`.
+
 ### 2026-12-22, "One attacker that behaves" (alien invasions rung 1, alien-invasions.md section 10)
 
 What a person sees: on the Cheats page, above the list of creatures, a new switch "Spawn as an
@@ -38,6 +48,18 @@ commit: alien-invasions.md, creatures-and-combat.md, dev-ipc.md, FEATURES.md, ST
 guide creatures.md and its Library copy. Out of date: the help topic for the Cheats page may want the
 switch, and the note in `data/entities/wild_spawns.ron` saying the
 wolves wait for walls (they now wait only for the home being a safe zone).
+
+### 2026-12-22, "The website's Wallet reaches Solana" (BUG-636)
+
+What a person sees on united-humanity.us/wallet: balances, history (Sent or Received, how much, with whom),
+stakes, NFT names and a QR code, none of which worked before. The Send tab sends SOL and USDC only where the
+server's owner has turned payments on (`wallet_payments`, off at first), and otherwise says why not. The Swap
+form is gone, with the reason (Jupiter's terms). A payment left behind by a closed page is looked for when it is
+opened again. A server's owner sees two new switches in
+`data/server-config.json`, `wallet` and `wallet_payments`. Updated in the commit: BUGS.md, wallet.md, FEATURES.md,
+privacy-notice.md, SELF-HOSTING.md, in-app-ops.md, the two findings, the Wallet Guide (data/wallet/guide.json:
+its section 7 is now about tokens, and its Chinese is gone until it is translated again). Out of date: nothing
+known.
 
 ### 2026-12-22, voice rooms: who may be in one, and a lost connection made again (BUG-659, BUG-660)
 

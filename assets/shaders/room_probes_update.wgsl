@@ -447,6 +447,11 @@ fn gi_box_form_factor(size: vec3<f32>, i: u32, j: u32) -> f32 {
 // wg_amb[7 * 64] the unlit lamps' first arrival over the counted faces.
 var<workgroup> wg_amb: array<vec3<f32>, 512>;
 
+// Whether the room's lid is no surface a fragment can stand on: glass, or none at all.
+fn gi_no_ceiling(ri: u32) -> bool {
+    return room_gi.rooms[ri].bmax.w > 0.0 || (room_gi.rooms[ri].lights.z & GI_ROOM_OPEN) != 0u;
+}
+
 // THE ROOM'S AMBIENT COLOUR from the summed flux (room_probes::ambient_from_faces):
 // the six-face radiosity solve, then the area-weighted mean over the opaque
 // faces of the light arriving indirectly, as E / pi. Thread 0 only.
@@ -503,7 +508,7 @@ fn gi_ambient_from_faces(ri: u32, sky_mean: vec3<f32>) -> vec3<f32> {
     var sum = vec3<f32>(0.0);
     var area = 0.0;
     for (var i = 0u; i < 6u; i = i + 1u) {
-        if (i == 3u && lid_t > 0.0) {
+        if (i == 3u && gi_no_ceiling(ri)) {
             continue;
         }
         var incident = vec3<f32>(0.0);
@@ -540,6 +545,7 @@ fn cs_ambient(@builtin(workgroup_id) wg: vec3<u32>, @builtin(local_invocation_in
     let run = room_gi.rooms[ri].lights;
     let unlit = run.z >> GI_UNLIT_SHIFT;
     let glass = room_gi.rooms[ri].bmax.w > 0.0;
+    let bare = gi_no_ceiling(ri);
     var first = vec3<f32>(0.0);
     for (var f = 0u; f < 6u; f = f + 1u) {
         let h = gi_amb_cell_point(bmin, bmax, f, li);
@@ -548,7 +554,7 @@ fn cs_ambient(@builtin(workgroup_id) wg: vec3<u32>, @builtin(local_invocation_in
         var e = gi_lights_irradiance(ri, h, n);
         e = e + sun_e * max(dot(n, sun), 0.0) * gi_sun_path(ri, h, n);
         wg_amb[f * 64u + li] = e * cell_area;
-        if (unlit > 0u && !(f == 3u && glass)) {
+        if (unlit > 0u && !(f == 3u && bare)) {
             first = first + gi_lights_run(run.x + run.y - unlit, unlit, h, n) * cell_area;
         }
     }
@@ -572,7 +578,7 @@ fn cs_ambient(@builtin(workgroup_id) wg: vec3<u32>, @builtin(local_invocation_in
         if (unlit > 0u) {
             var area = 0.0;
             for (var f = 0u; f < 6u; f = f + 1u) {
-                if (!(f == 3u && glass)) {
+                if (!(f == 3u && bare)) {
                     area = area + gi_face_area(bmin, bmax, f);
                 }
             }

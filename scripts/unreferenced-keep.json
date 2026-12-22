@@ -19,7 +19,6 @@
     "src/relay/api_v2_liveness.rs::AttestedSessionPayload": "wire shape: the recommended attested_session_v1 VC payload (data/identity/schemas.ron); kiss-pass",
     "src/relay/api_v2_zk.rs::StarkPresentationPayload": "wire shape: the STARK presentation payload; kiss-pass",
     "crates/humanity-protocol/src/kdf.rs::SALT_LEN": "cryptography constant (docs/reference/cryptography.md governs any change)",
-    "crates/humanity-protocol/src/solana_rpc.rs::with_timeout_ms": "wallet RPC builder option; kiss-pass",
     "crates/humanity-ship/src/build_frames.rs::SITE_PREFIX": "reserved data word: the `site:<id>` frame key for planet build sites (later)",
     "crates/humanity-systems/src/body_heat.rs::SEVERE_HYPOTHERMIA_C": "sourced physiological threshold beside its siblings (StatPearls); kiss-pass",
 

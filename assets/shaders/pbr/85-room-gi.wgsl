@@ -69,7 +69,7 @@ struct GiRoom {
     // only while the weight is above 0).
     counts: vec4<u32>,
     // x = first light in the update's light list, y = how many, z = flags
-    // (GI_ROOM_VISIBILITY), w = the room's own index: its texel in the
+    // (GI_ROOM_VISIBILITY, GI_ROOM_OPEN), w = the room's own index: its texel in the
     // ambient row (the table is in pick order, which changes every frame).
     lights: vec4<u32>,
     // Diffuse reflectance per face, in face order -x, +x, floor, lid, -z, +z.
@@ -146,6 +146,9 @@ fn gi_atlas_uv(origin: vec2<u32>, n: f32, d: vec3<f32>) -> vec2<f32> {
 // traces a room's contents, sets the bit for its rooms; the dev switch
 // showcase {"room_gi_vis":"1"} sets it everywhere for A/B.
 const GI_ROOM_VISIBILITY: u32 = 1u;
+// Bit 1 (room_probes::ROOM_FLAG_OPEN): the room has no lid and stands open to a ring's deck, whose
+// light frag_tail adds to the room's own (ring_env).
+const GI_ROOM_OPEN: u32 = 2u;
 fn gi_sample_room(ri: u32, p: vec3<f32>, n: vec3<f32>) -> vec3<f32> {
     let vis = (room_gi.rooms[ri].lights.z & GI_ROOM_VISIBILITY) != 0u;
     let bmin = room_gi.rooms[ri].bmin.xyz;
@@ -305,6 +308,11 @@ fn room_gi_irradiance(p: vec3<f32>, n: vec3<f32>) -> vec4<f32> {
         probes = gi_sample_room(u32(ri), p, n) * w;
     }
     return vec4<f32>(probes, f32(ri) + 1.0);
+}
+
+// Whether the room `tag` names (room_gi_irradiance's alpha) stands open to a ring's deck.
+fn room_gi_open(tag: f32) -> bool {
+    return (room_gi.rooms[u32(tag - 0.5)].lights.z & GI_ROOM_OPEN) != 0u;
 }
 
 // THE ROOM'S AMBIENT COLOUR (2026-10-21, room_probes::room_ambient): one

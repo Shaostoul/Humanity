@@ -88,6 +88,8 @@ rm -f "$DST/onboarding.html" "$DST/pages/onboarding-app.js" "$DST/pages/onboardi
 rm -f "$DST/data/resources.json" "$DST/data/resources/catalog.json" "$DST/data/tools/catalog.json"
 # Ops draws the admin map itself since 2026-12-21 (ops-app.js).
 rm -f "$DST/pages/ops-admin-map.js"
+# The Wallet page loads /shared/qrcode.js itself since 2026-12-22 (BUG-636).
+rm -f "$DST/pages/wallet-qrcode-loader.js"
 
 # Standalone pages: HTML flattened to the root (the site's URLs are
 # /profile.html style), their JS under pages/.

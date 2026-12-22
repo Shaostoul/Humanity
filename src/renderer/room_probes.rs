@@ -168,9 +168,18 @@ pub struct RoomBox {
     /// renderer draws glass with an alpha blend that passes `1 - alpha` of
     /// whatever is behind the pane, so that is what the engine passes here.
     pub lid_transmittance: f32,
+    /// No lid at all: a garden or a stretch of street under a ring's open air (2026-12-22). Its
+    /// lamps' light is its own; the deck's (renderer/ring_shade.rs) is added in the shader, so none
+    /// of the sunline is counted here (`lid_transmittance` 0, a lid that reflects nothing).
+    pub open: bool,
 }
 
 impl RoomBox {
+    /// Whether its lid is no surface anything can stand against: glass, or none at all.
+    pub fn no_ceiling(&self) -> bool {
+        self.open || self.lid_transmittance > 0.0
+    }
+
     pub fn size(&self) -> Vec3 {
         self.max - self.min
     }
@@ -1358,7 +1367,7 @@ pub fn ambient_from_faces(room: &RoomBox, phi: [Vec3; 6], sky_mean: Vec3) -> Vec
     }
     let (mut sum, mut area) = (Vec3::ZERO, 0.0f32);
     for i in 0..6 {
-        if i == FACE_LID && room.lid_transmittance > 0.0 {
+        if i == FACE_LID && room.no_ceiling() {
             continue;
         }
         let incident = (0..6).fold(Vec3::ZERO, |acc, j| acc + b[j] * f[i][j]);
@@ -1397,7 +1406,7 @@ pub fn room_ambient_with_unlit(room: &RoomBox, direct: &DirectSource, unlit: &[R
         let n = face_normal(face);
         let cell_area = face_area(room, face) / AMBIENT_CELLS as f32;
         // The mean is over the faces the fragment can stand on: not a glass lid.
-        let counted = !(face == FACE_LID && room.lid_transmittance > 0.0);
+        let counted = !(face == FACE_LID && room.no_ceiling());
         for cell in 0..AMBIENT_CELLS {
             let h = face_cell_point(room, face, cell);
             let mut e = direct_irradiance(room, direct, h, n);
@@ -1805,11 +1814,14 @@ pub const ROOM_BYTES: u64 = std::mem::size_of::<GiRoomGpu>() as u64;
 /// whose contents it traces, and the dev switch `{"room_gi_vis":"1"}` sets it
 /// everywhere.
 pub const ROOM_FLAG_VISIBILITY: u32 = 1;
+/// Room flag (WGSL `GI_ROOM_OPEN`): `RoomBox::open`.
+pub const ROOM_FLAG_OPEN: u32 = 2;
 
 /// Where the UNLIT count sits in `GiRoomGpu::lights[2]` (WGSL `GI_UNLIT_SHIFT`, 2026-11-14): bits
 /// 8 and up say how many of the LAST lights of the room's run the fragment loop does not light (a
 /// neighbour's lamps, `room_ambient_with_unlit`), so `cs_ambient` adds their first arrival to the
-/// room's ambient colour. Bit 0 stays `ROOM_FLAG_VISIBILITY`.
+/// room's ambient colour. Bits 0 and 1 stay `ROOM_FLAG_VISIBILITY` and
+/// `ROOM_FLAG_OPEN`.
 pub const ROOM_UNLIT_SHIFT: u32 = 8;
 
 /// Where a room stands in the probe atlas this frame, for its table row:
@@ -1842,7 +1854,7 @@ pub fn pack_room(
         bmin: [r.min.x, r.min.y, r.min.z, at.weight.clamp(0.0, 1.0)],
         bmax: [r.max.x, r.max.y, r.max.z, r.lid_transmittance],
         counts: [counts[0], counts[1], counts[2], at.first_probe],
-        lights: [first_light, light_count, if visibility { ROOM_FLAG_VISIBILITY } else { 0 }, index],
+        lights: [first_light, light_count, if visibility { ROOM_FLAG_VISIBILITY } else { 0 } | if r.open { ROOM_FLAG_OPEN } else { 0 }, index],
         refl,
     }
 }
@@ -2285,7 +2297,7 @@ mod tests {
     use super::*;
 
     fn grey_box(min: Vec3, max: Vec3, rho: f32) -> RoomBox {
-        RoomBox { min, max, refl: [[rho; 3]; 6], lid_transmittance: 0.0 }
+        RoomBox { min, max, refl: [[rho; 3]; 6], lid_transmittance: 0.0, open: false }
     }
 
     /// The octahedral map round-trips: every texel centre decodes to a

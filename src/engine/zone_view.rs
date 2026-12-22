@@ -42,7 +42,8 @@ use std::time::{Duration, Instant};
 use glam::{DVec3, Quat, Vec3};
 use humanity_core::surface_patches::{PatchCache, PatchKey};
 use humanity_ship::drums::Drums;
-use humanity_ship::ship_gen::shell::{Cutaway, Shell};
+use humanity_ship::ring_shade::{lit_by, FarShare, Ring, RoofGlass};
+use humanity_ship::ship_gen::shell::{Cutaway, Face, Shell};
 use humanity_ship::ship_gen::{self, GenData, ZoneKinds};
 use humanity_ship::ship_looks::{Pattern, ShipLooks};
 use humanity_ship::sunline::Sunline;
@@ -51,6 +52,7 @@ use crate::engine::far_plots;
 use crate::engine::state::EngineState;
 use crate::gui::areas::world::{ZoneLook, ZoneView};
 use crate::renderer::mesh::Mesh;
+use crate::renderer::ring_shade::RingShade;
 use crate::renderer::RenderObject;
 
 /// Material type 28, a zone view surface: its base colour exactly as zone_kinds.ron writes it, no
@@ -179,6 +181,10 @@ pub struct ZoneReport {
 /// What `Loaded::ship` says when no one ship is asked for: every order, side by side.
 const LINEUP: &str = "(lineup)";
 
+/// How far over a drum's deck nothing hangs, metres: its hub is hundreds of metres up, and what stands
+/// on the deck is under this.
+const DRUM_CLEAR_M: f64 = 60.0;
+
 struct Loaded {
     stamp: u64,
     ship: String,
@@ -208,13 +214,18 @@ struct World {
 
 /// A ring of the world ship in the ship's frame: its axis runs along x through (`axis_y`,
 /// `axis_z`), from `x0` to `x1`; its hull is `hull_radius_m` from the axis.
-#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Debug, Clone, PartialEq)]
 pub(crate) struct RingSpace {
     pub x0: f64,
     pub x1: f64,
     pub axis_y: f64,
     pub axis_z: f64,
     pub hull_radius_m: f64,
+    /// The deck's radius from the axis, and the lowest of the roof over it.
+    pub floor_radius_m: f64,
+    pub roof_m: f64,
+    /// How much of the far side's light reaches the deck, along the ring (the light in the shade).
+    pub far_side: FarShare,
 }
 
 impl RingSpace {
@@ -243,6 +254,8 @@ pub(crate) struct RingLight {
     /// The camera uniform's two `ring_light` rows: the axis point nearest the camera (render
     /// frame, w = 1: on) and the axis's direction.
     pub rows: [[f32; 4]; 2],
+    /// The light in the shade on the deck at this hour (renderer/ring_shade.rs).
+    pub shade: RingShade,
 }
 
 /// The sunline's light at `hour` (a 24-hour dial) when the camera is inside one of the world
@@ -255,7 +268,7 @@ pub(crate) fn ring_light(state: &EngineState, hour: f32) -> Option<RingLight> {
     let to_ship = home.off.as_dvec3();
     let turn = home.rot.as_dquat();
     let cam_ship = turn.inverse() * (state.camera.position.as_dvec3() - to_ship);
-    let ring = world.rings.iter().find(|r| r.holds(cam_ship))?;
+    let (nth, ring) = world.rings.iter().enumerate().find(|(_, r)| r.holds(cam_ship))?;
     let up = ring.up_at(cam_ship);
     if up == DVec3::ZERO {
         return None;
@@ -263,8 +276,23 @@ pub(crate) fn ring_light(state: &EngineState, hour: f32) -> Option<RingLight> {
     let point = turn * DVec3::new(cam_ship.x, ring.axis_y, ring.axis_z) + to_ship;
     let along = turn * DVec3::X;
     let up_r = (turn * up).as_vec3();
+    let light = sunline.light_at(hour);
+    let (from_above, from_below) = lit_by(
+        light.colour.map(|c| c * light.strength),
+        crate::engine::far_plots::ground(&state.zone_view.far, nth, &world.looks),
+        ring.far_side.at(cam_ship.x - ring.x0),
+    );
+    let shade = RingShade {
+        from_above,
+        from_below,
+        floor_radius_m: ring.floor_radius_m as f32,
+        ends_m: [(ring.x0 - cam_ship.x) as f32, (ring.x1 - cam_ship.x) as f32],
+        eye_m: (ring.floor_radius_m - (cam_ship.y - ring.axis_y).hypot(cam_ship.z - ring.axis_z)) as f32,
+        roof_m: ring.roof_m as f32,
+    };
     Some(RingLight {
-        light: sunline.light_at(hour),
+        light,
+        shade,
         up_at_camera: up_r,
         rows: [[point.x as f32, point.y as f32, point.z as f32, 1.0], [along.x as f32, along.y as f32, along.z as f32, 0.0]],
     })
@@ -329,10 +357,26 @@ fn load(data_dir: &std::path::Path, want_ship: Option<&str>, cut: ZoneView, look
     };
     // The world ship's rings, where its sunline lights (only the ship standing where the home does:
     // the lineup's ships beside it are seen from outside, in the Sun's light).
+    // A drum's glass is its end caps', far from the deck, so nothing hides its far side; its deck
+    // stands open to the axis.
+    let vaults = plan.shape.vaults();
+    let glass = vaults.map(|_| RoofGlass::of(looks.of(&drums.face_material("roof", 0.0, "", Face::Inner).0)));
     let rings = plan
         .rings
         .iter()
-        .map(|r| RingSpace { x0: at.x + r.x0, x1: at.x + r.x1, axis_y: at.y, axis_z: at.z, hull_radius_m: r.hull_radius_m })
+        .map(|r| {
+            let floor = Ring { radius_m: r.radius_m, length_m: r.x1 - r.x0, roof_m: vaults.map_or(0.0, |v| v.spring_m + v.rise_m / 2.0) };
+            RingSpace {
+                x0: at.x + r.x0,
+                x1: at.x + r.x1,
+                axis_y: at.y,
+                axis_z: at.z,
+                hull_radius_m: r.hull_radius_m,
+                floor_radius_m: r.radius_m,
+                roof_m: vaults.map_or(DRUM_CLEAR_M, |v| v.spring_m),
+                far_side: FarShare::new(&floor, glass.as_ref()),
+            }
+        })
         .collect();
     let sunline = Sunline::load(data_dir);
     if let Err(why) = &sunline {

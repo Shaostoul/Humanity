@@ -1115,3 +1115,11 @@ what we will say about it.
   official sources disagree on the comet with the shortest orbit. Kitsap County's buffer for streams with
   fish habitat has been 200 feet, not 150, since April 1, 2025. Still open: bank withdrawal costs, and
   what the Chinese page should say. Not legal or investment advice.
+- [`2026-12-22-passing-on-payments.md`](2026-12-22-passing-on-payments.md),
+  whether whoever runs a server becomes a "money transmitter" by passing on a crypto payment a person made
+  and signed themselves. Most likely not under the United States' federal guidance, which asks who controls
+  the money, but it is not settled (18 U.S.C. 1960 is written more broadly; a bill has not passed), and state
+  law and other countries were not read. So passing payments on is off until a server's owner turns it on.
+- [`2026-12-22-jupiter-trades.md`](2026-12-22-jupiter-trades.md),
+  whether the Wallet page may trade coins through Jupiter. No: a platform holder's rule. Its terms leave out
+  the United States and other countries, and ask whoever builds on it to monitor every wallet.

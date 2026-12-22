@@ -185,7 +185,8 @@ just merge chores (`docs/ai/orchestrator.md`, section 4).
 - **The resolve** (`taa_resolve`, after the transparent pass, before the overlay, lines and particles)
   is timed as `gpu.taa` (compute resolve plus the sharpen pass, summed). With
   `humanity_core::reuse::enabled()` false the history and the motion book are discarded every frame.
-  A rig window capture waits `taa::SETTLE_FRAMES` resolved frames after a reset (`poll_screenshot_request`).
+  A rig window capture waits `taa::SETTLE_FRAMES` resolved frames after a reset (`poll_screenshot_request`),
+  20 s at most: then it is taken as it is, and its done file says `"settled": false` (BUG-583).
 - **Hashed alpha (rung 1b, 2026-11-13, `renderer/hashed_alpha.rs`)**: `camera.taa_hash` (x the jitter
   phase, y = 1 while on) is stamped beside `taa` by `taa_camera`, so it is on only in the main view's
   colour passes under Temporal (off at Off, with the showcase `taa_hashed` "0", the red twin, and

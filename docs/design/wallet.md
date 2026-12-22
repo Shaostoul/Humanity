@@ -4,23 +4,18 @@ Solana keys are Ed25519. The wallet's key is made from the same 32 bytes the rec
 
 > **Changed 2026-11-19** (the PQC review's item 2, docs/reference/research/2026-11-16-pqc-review/; decided by the operator on 2026-11-16). Until then the identity key WAS the wallet: the seed itself was the Ed25519 private key, so exporting the wallet key to any wallet tool handed over the whole identity and every past private message. Every wallet address changed with the fix, with no migration and no notice in the apps, since nobody uses the app yet (operator, 2026-11-20). The canonical row: docs/reference/cryptography.md, "Solana wallet".
 
-**Checked against the code 2026-12-11:** "Relationship to Existing Systems" said the wallet IS the
-identity with the same keys; it is not (see the paragraph above). The phases below carried no
-status; what each app has today, read from the code:
+**Checked against the code 2026-12-22** (BUG-636). What each app has today:
 
-| Phase | Website (`web/pages/wallet-app.js` on `web/shared/wallet.js`) | Desktop (`src/gui/pages/wallet.rs`) |
+| | Website (`web/pages/wallet-app.js` on `web/shared/wallet.js`) | Desktop (`src/gui/pages/wallet.rs`) |
 |---|---|---|
-| 1, view | Address, QR, SOL and token balances, history (`getSignaturesForAddress`) | Derived address and QR. No balance is fetched: nothing outside the snapshot test sets `wallet_balance` |
-| 2, send | `sendSOL`, `sendSPLToken` | None: the send card says the desktop cannot send yet and names the website's Wallet page on this app's server. (Until 2026-12-17 a send form stood there whose Send button only added a "Sent" line to the local list and lowered the shown balance; removed as BUG-541, GitHub issue 24, held by `src/gui/pages/wallet_tests.rs`.) |
-| 3, swaps | Jupiter (`getSwapQuote`, `executeSwap`) | None |
-| 4, staking | Shows the stakes and the validators. Staking and unstaking are **not built**, and the page says so (BUG-619, 2026-12-22) | None |
-| 5, NFTs | An NFTs tab (`getNFTs`, Metaplex metadata) | None |
+| View | Address, QR, SOL and USDC balances, the 10 newest transactions with what each moved | Derived address and QR. No balance is fetched: nothing outside the snapshot test sets `wallet_balance` |
+| Send | SOL, USDC and NFTs, on a server whose owner turned payments on (below) | None: the send card says the desktop cannot send yet and names the website's Wallet page on this app's server (BUG-541, GitHub issue 24, held by `src/gui/pages/wallet_tests.rs`) |
+| Trade | Not offered, because of Jupiter's terms: [the finding](../reference/findings/2026-12-22-jupiter-trades.md). The Swap tab says so | None |
+| Stake | Shows the stakes and the validators. Staking and unstaking are **not built**, and the page says so (BUG-619) | None |
+| NFTs | Their names (Metaplex), not their pictures, which are on other sites | None |
 
-**Checked against the code 2026-12-17** (BUG-541): the desktop's phase 2 row above.
-
-The desktop page is behind the website in every phase, against the rule that native leads (CLAUDE.md,
-"Web MIRRORS native"). The relay also has a read-only balance route,
-`/api/v2/solana/balance/{address}` (`src/relay/api_v2_solana.rs`), which neither app calls.
+The desktop page is behind the website in all of them, against the rule that native leads (CLAUDE.md,
+"Web MIRRORS native"). It can use the same two doors below.
 
 ## Key Derivation
 
@@ -40,109 +35,141 @@ Ed25519 Public Key (32 bytes)
 - BIP39 24-word recovery phrase backs up both identity AND wallet
 - The wallet key is re-derived from the seed when needed and never stored; the seed itself is protected by the same PBKDF2-600k vault
 
-## Features (Phased)
+## Asking Solana: through this page's own server
 
-### Phase 1: View Only (ship first)
+Solana's public servers answer 403 "Access forbidden" to any request that says which website it comes
+from, which every browser's does (measured 2026-12-22). So the page asks its own server, and the server asks
+Solana (`src/relay/api_v2_solana.rs`). Neither door passes on whatever a page sends: each takes one of a
+few named questions. Anybody can ask those, so what they can cost is bounded: 60 a minute from one network
+address, 8 KB a question, the first 128 bytes of an account, and six reads with each network's servers at a time
+for everyone together: 2 histories and 4 of the rest. The others wait their turn, and none holds a place for more
+than 12 seconds.
 
-Zero libraries required. Ships fast.
+**What became of payments is asked for everybody in one question**, every 3 seconds at the most (`Looks`).
+Measured on 2026-12-22: Solana's public servers let one address ask this about five times in ten seconds, and count
+the refused ones too, while all of a server's people share its address. With a question for each, one stranger or
+three people paying at once would use that up, and a person who paid would not hear that it went through. One
+question takes up to 256 payments and is answered in under 0.2 seconds, from Solana's memory of the last minute
+(it held payments 290 slots old and none 300 old; 250 is what is trusted). That holds every payment that can still
+go through. Only for one from before that, on a page opened again later, are Solana's records asked: four payments a
+question, every 9 seconds, because each one they do not have takes one to two seconds. Strangers asking about made-up
+payments can crowd *that* question. Then, or when a server cannot look so far back at all, the page is told *over*:
+it is over, how it ended is not known now. The page asks again, and lets go of the payment only at the fifth such
+answer or later, two minutes or more after the first (*long_ago*, below). One is never enough: the next look may say
+that it went through, and a phone that slept used up the time without looking. They are counted with the payment the
+browser keeps, so a phone that locks after half a minute gets there on a later visit.
 
-- **Derive Solana address** from the wallet's own derived Ed25519 public key (base58 encode, ~30 lines of vanilla JS)
-- **Display address** in profile + settings with QR code and copy button
-- **Show SOL balance**, query Solana mainnet RPC via fetch()
-- **Show USDC balance**, query SPL token accounts via fetch()
-- **Transaction history**, recent sends/receives with timestamps and amounts
-- **No private key exposure**, view-only, no signing yet
+Everything else a page asks still counts against what Solana's public servers allow one address: a few strangers can
+make balances and histories say that Solana did not answer. A busy server needs a Solana server of its own
+(`SOLANA_RPC_URL`).
 
-### Phase 2: Send & Receive
+| Door | Feature switch | Takes |
+|---|---|---|
+| `POST /api/v2/solana/read` | `wallet`, on | `balance`, `tokens`, `history`, `accounts`, `follow`, `stakes`, `validators` |
+| `POST /api/v2/solana/pay` | `wallet_payments`, **off** until the owner says yes | `start`, `try`, `send` |
 
-- **Receive**, show address + QR (already done in Phase 1)
-- **Send SOL**, amount input, recipient address, confirm dialog, sign transaction
-- **Send USDC**, SPL token transfer
-- **Transaction signing**, derive the wallet key from the seed, build transaction, sign with Ed25519
-- **Confirmation modal**, show amount, recipient, estimated fee (~$0.00025), require explicit confirm
-- **Transaction status**, pending -> confirmed -> finalized
+- The body is `{"network": "mainnet" | "devnet" | "testnet", "ask": ...}`; Settings, Wallet picks the network,
+  and the page says so while it is a practice one. A server's owner may name another Solana server for
+  mainnet (`SOLANA_RPC_URL`).
+- **The history** asks about two addresses: the wallet's, and where it keeps its USDC. USDC paid into an account
+  that is already there is listed under that account alone.
+- The server cuts Solana's answers down to what the page shows: the validators are 314 KB as Solana
+  sends them, ten transactions about 300 KB.
+- **Why payments are off at first:** in some places passing payments on for other people may need a licence:
+  [the finding](../reference/findings/2026-12-22-passing-on-payments.md). `/api/server-info` says whether this
+  server does, and the Send tab gives the reason instead of the form where it does not.
+- **What a payment may be:** SOL, or a token (opening the other person's account for it if need be), one
+  signer, in Solana's older transaction form. The server reads each one and refuses anything else.
+- What the server learns: the address asked about, and from which network address, as any website learns
+  what is asked of it. It keeps no record of either.
 
-### Phase 3: Token Swaps (DEX)
+## Making a payment
 
-Trade one crypto for another (SOL <-> USDC) via decentralized exchange.
+First it is **looked over**. The page asks who the address belongs to: a coin's own address, or an account that
+holds tokens, belongs to a program, and money sent there would be lost, so it is refused. The amount is read as
+a whole number of the coin's smallest part (a billionth of a SOL) and shown back from that number, so the box
+shows exactly what will be signed. The box names the network, the whole addresses it leaves and goes to, the amount
+and any account it opens; for an NFT, the NFT's own address too, since anybody can copy a name. Marks that cannot
+be seen are taken out of the name: one that turns the reading direction would show the address after it backwards.
+**What the box shows is what is signed.** `send()` takes that one record and asks the server about none of it
+again, whatever the form, the server or another tab says by then. If another tab has signed somebody else in, the
+wallet that would sign is not the one shown, and nothing is sent. Payments are made one at a time: until one has one of the
+first four ends below, nothing else is looked over or sent, in any tab.
 
-- **Implementation:** Jupiter aggregator API (aggregates all Solana DEXes for best price)
-- **UI:** Simple swap interface, "Swap [amount] [SOL] -> [USDC]", show rate, confirm
-- **Why useful:** Users can convert volatile SOL to stable USDC, or buy SOL with USDC
-- **Jupiter API:** Free, no API key needed, returns transaction to sign client-side
+Then `pay()` in `web/shared/wallet.js`, for every kind:
 
-### Phase 4: Staking
+1. **Start**: a recent blockhash, which makes the payment valid for 150 blocks (about half a minute on
+   2026-12-22), the slot it is from, and the last block it is valid in.
+2. **Build** the message: its accounts, the ones that change first, and its steps.
+3. **Try** it on Solana with 64 empty bytes where the signature goes. A payment that cannot work (too little
+   SOL) stops here, with Solana's own reason, unsigned and unsent.
+4. **Sign** on this device, and **send**.
+5. **Follow** it by its own signature, every 3 seconds, until it is one of:
+   - *confirmed*: it went through.
+   - *failed*: Solana took it and then refused it. Only the fee is gone.
+   - *expired*: it can never go through, so paying again is safe. This is said only when it is certain: a block
+     after the payment's last one must be final, and the server that has not seen the payment must itself have got
+     that far and look back to when it was made. Solana's address has many servers behind it, so all of it is
+     looked up on the one that answers. What is final is asked first, and is the same on all of them.
+   - *long_ago*: it is over, but from before that server's own records begin (a little over 4 hours back on mainnet
+     on 2026-12-22), or those records could not be asked, five times over. Behind the records is a store a server
+     may fail to reach, and "not seen" from it would not be certain. So whether it went through cannot be told, and
+     the page says to look it up on Solscan before paying again.
+   - *unknown*: nobody could say within two and a half minutes. Paying again now could pay twice.
 
-Lock SOL to help secure the Solana network, earn ~7% annual yield.
+When the answer to **send** is lost, or is a no that Solana may give after passing a payment on, the payment may
+be on its way, so it is followed rather than called failed. An answer cut off on its way, or a word the page does
+not know, is no end either. The page says "nothing was sent" only when that is certain. Before it is sent, the
+browser keeps its signature (`hos_wallet_unfinished_<network>`) until it has one of the first four ends, and so does the open page: a page closed or reloaded meanwhile looks for it when it is opened again. One for each network, so that a practice
+payment nobody can account for holds up no real one. A browser with no room to keep it sends nothing, and says so, since a payment
+out of sight could be paid twice.
 
-- **Implementation:** Native Solana staking via stake program instructions
-- **UI:** "Stake [amount] SOL" -> pick validator -> confirm -> show rewards
-- **Why useful:** Project treasury earns passive income on idle SOL reserves
-- **Minimum:** 0.01 SOL (practically no minimum)
+**Addresses.** A token lives at an address worked out from the owner's: a hash that must not be a point on
+Ed25519's curve, tried from 255 down until one is not (about half the first tries are). `isOnCurve` checks it.
+The same check refuses to send to an address nobody can hold the key to. The confirm box shows the whole
+address, because one made to look like another shares its first and last letters.
 
-### Phase 5: NFT & Digital Assets
+**Held by** `scripts/tests/wallet-payments-web.test.js` (every payment is read back by a second reader of
+Solana's format, and its signature checked by Node), `scripts/tests/wallet-page-web.test.js` (the page's own
+buttons, pressed) and `src/relay/api_v2_solana_tests.rs`, which takes the
+same payments from `scripts/tests/fixtures/wallet-payments.json`. On 2026-12-22 Solana's mainnet also dry-ran
+all three kinds built by this code (`simulateTransaction`, unsigned, nothing sent) and accepted each. No real
+payment has been made with it yet.
 
-Unique on-chain items (game items, land deeds, certificates, art).
+### Before an owner turns payments on
 
-- **Implementation:** Metaplex standard on Solana
-- **Use cases for HumanityOS:**
-  - In-game items as NFTs (tradeable between players)
-  - Skill certifications as on-chain credentials
-  - Land/property deeds in the game world
-  - Achievement badges
-- **UI:** Gallery view of owned NFTs, send/receive, marketplace integration
+Nobody has made a real payment with this. First:
 
-## Architecture
+1. Make one small real payment of each kind, in a browser on a computer and on a phone: SOL, USDC to someone who
+   has a USDC account, USDC to someone who has none, an NFT.
+2. With a Solana server of your own (`SOLANA_RPC_URL`): ask it, with `getSignatureStatuses` and
+   `searchTransactionHistory`, about a payment you know went through, some hours old but newer than its
+   `minimumLedgerSlot`. It must find it. A server that keeps no history and answers "not seen" instead of an error
+   would have this code say *expired*, "you can send it again", of a payment that went through.
+3. Read `docs/reference/findings/2026-12-22-passing-on-payments.md`.
 
-```
-+-- HumanityOS App -----------------------------------------+
-|                                                            |
-|  Identity (crypto.js)                                      |
-|  +-- 32-byte seed (in an Ed25519 CryptoKey, storage only)  |
-|  +-- BIP39 recovery phrase (24 words)                          |
-|  +-- PKCS8/JWK storage (IndexedDB)                        |
-|           |                                                |
-|           v                                                |
-|  Wallet Module (wallet.js) <-- NEW                         |
-|  +-- walletKeyFromSeed(seed) -> key + base58 address       |
-|  +-- getBalance(address) -> SOL amount                      |
-|  +-- getTokenBalance(address, mint) -> amount               |
-|  +-- getTransactions(address) -> history                    |
-|  +-- sendSOL(to, amount, privateKey) -> txHash              |
-|  +-- sendToken(to, amount, mint, privateKey)                |
-|  +-- signTransaction(tx, privateKey) -> signed              |
-|           |                                                |
-|           v                                                |
-|  Solana RPC (JSON-RPC over HTTPS)                          |
-|  +-- mainnet-beta.solana.com (default)                      |
-|  +-- Helius free tier (100k req/day)                        |
-|  +-- Custom RPC (configurable in settings)                  |
-+------------------------------------------------------------+
-```
+### What can still go wrong
 
-## RPC Endpoints (no library needed, just fetch)
+Known on 2026-12-22 and left as it is.
 
-```javascript
-// Get SOL balance
-fetch('https://api.mainnet-beta.solana.com', {
-  method: 'POST',
-  body: JSON.stringify({
-    jsonrpc: '2.0', id: 1,
-    method: 'getBalance',
-    params: [solanaAddress]
-  })
-});
+- **The same recovery phrase on two devices.** A payment whose end is not known yet is known only to the browser that
+  made it. The same account on another device or in another browser, or restored after clearing the site's data, can
+  pay again. The page says so when it cannot tell how a payment ended (`wallet.tx_unknown`).
+- **A payment let go that did go through.** At the fifth *over* or a later one, the page stops waiting even if the
+  next look would have said *confirmed*. A device clock that jumps ahead cuts the two minutes short, never the five
+  looks. The page then says that it cannot tell, and to look on Solscan before paying again.
+- **A server of Solana's on a dead branch** of the chain, cut off before the payment, could have it called *expired*.
+- **The person's own HumanityOS server is trusted**: it serves the page itself, so a dishonest one could say or show anything.
+- **Slow, with nothing lost.** Strangers can crowd the question about older payments, and use up what Solana's public
+  servers allow this server for balances, histories and new payments. Four or more people behind one address (a home,
+  a school), all waiting for a payment at once, reach this server's own limit for an address, and wait longer.
 
-// Get USDC balance (SPL token)
-fetch('https://api.mainnet-beta.solana.com', {
-  method: 'POST',
-  body: JSON.stringify({
-    jsonrpc: '2.0', id: 1,
-    method: 'getTokenAccountsByOwner',
-    params: [solanaAddress, { mint: 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v' }]
-  })
-});
-```
+## What was planned, and is not built
+
+- **Staking**: Solana's stake program (pick a validator, stake, unstake, see the rewards).
+- **Trading**: only with a service whose terms fit free software, after a new finding.
+- **NFTs of our own**: game items, skill certificates, deeds. In-game things need no blockchain today.
+- **Double confirmation** for large amounts.
 
 ## Base58 Encoding (no library needed)
 
@@ -165,7 +192,7 @@ function base58Decode(str) {
 ### Key Protection
 
 - Private key never leaves the device
-- Transaction signing happens client-side only
+- Transaction signing happens client-side only; the server is handed a payment already signed, which it cannot change
 - No private key sent over network (ever)
 - The wallet key is derived from the seed under its own label, one way: exporting it exposes the wallet and nothing else (since 2026-11-19; before, it WAS the identity's seed)
 - The recovery phrase restores wallet access (same 24 words)
@@ -173,11 +200,8 @@ function base58Decode(str) {
 ### Transaction Safety
 
 - Confirmation modal for all outgoing transactions
-- Show USD equivalent (via CoinGecko price API)
-- Show network fee estimate
-- "Are you sure?" for amounts > $100
-- Double-confirm for amounts > $1000
-- Transaction simulation before broadcast (Solana supports this)
+- The whole address of the other person, the amount, the fee, and the worth in US dollars (CoinGecko)
+- Every payment is tried on Solana before it is signed (above)
 
 ### Warnings (displayed prominently)
 
@@ -191,50 +215,29 @@ Use at your own risk.
 
 ## UI Integration
 
-### Profile Page
-
-```
-+-- Wallet ---------------------------------+
-| SOL  12.45 SOL (~$1,245.00)              |
-| USDC $500.00                              |
-|                                           |
-| Your address:                             |
-| [7xK9m...abc123] [Copy]                  |
-| [QR Code]                                 |
-|                                           |
-| [Send] [Receive] [History]                |
-+-------------------------------------------+
-```
-
 ### Settings Page
 
 ```
 -- Wallet ----------------------------------
   Solana Address    7xK9m...abc123  [Copy]
   Network           [Mainnet]
-  Custom RPC        [                    ]
   Show balance      [  ON  ]
 --------------------------------------------
 ```
 
-## Files to Create/Modify
+## Files
 
-| File | Change |
+| File | What |
 |------|--------|
-| `web/shared/wallet.js` | NEW, Solana wallet module (base58, RPC queries, tx building) |
-| `web/shared/wallet.js` | `walletKeyFromSeed()` and `exportSolanaKeypair()`: the wallet key derived from the seed (2026-11-19; crypto.js's old `extractSolanaKeypair`, which exported the seed itself, is gone) |
-| `web/pages/settings-app.js` | Add wallet section (address display, network config) |
+| `web/shared/wallet.js` | The wallet's key, its addresses, every question and payment |
+| `web/pages/wallet-app.js`, `wallet.html` | The page |
+| `src/relay/api_v2_solana.rs` | The two doors, and what a payment may be |
+| `src/relay/features.rs` | The two switches |
+| `web/pages/settings-app.js` | Settings, Wallet: the address and the network |
 | `web/chat/chat-profile.js` | No wallet on another person's profile card: an address cannot be worked out from a public identity key (removed 2026-11-19) |
-| `web/pages/donate-app.js` | Use derived address instead of hardcoded placeholder |
 
-## Dependencies
-
-- ZERO npm packages
-- ZERO build step
-- All crypto done via Web Crypto API (already available)
-- Base58 encoding: ~30 lines of vanilla JS
-- Solana RPC: standard fetch() calls
-- Price data: CoinGecko public API (free, no key)
+No npm packages and no build step: the Web Crypto API, about 30 lines of base58, and SOL's price from
+CoinGecko's public API.
 
 ## Relationship to Existing Systems
 
@@ -246,7 +249,9 @@ Use at your own risk.
 
 ## Legal Disclaimer
 
-HumanityOS is not a registered money services business (MSB). The wallet is a self-custody tool, users control their own keys. HumanityOS never has access to user funds. This is equivalent to a user running their own Solana CLI wallet.
+The wallet is a self-custody tool: people hold their own keys, and HumanityOS never has their money. Whether a
+server that passes payments on needs a licence is a question for each owner
+([finding of 2026-12-22](../reference/findings/2026-12-22-passing-on-payments.md)).
 
 Standard self-custody disclaimer (displayed on first wallet use + in settings):
 
