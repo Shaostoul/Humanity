@@ -8640,7 +8640,7 @@
     "no_active_crafts": "No active crafts",
     "seconds_remaining": "{{s}}s remaining",
     "filter_placeholder": "Filter recipes...",
-    "filter_hint": "Type part of a name to show only the recipes and blueprints that match.",
+    "filter_hint": "Type a name, a kind of thing such as armor, a material, a station or a skill, to show only what matches.",
     "build_help": "Build puts the piece in your hands: aim at the floor, [{{turn}}] turns it, [{{build}}] builds it there, [{{remove}}] takes down the piece you look at (all its materials come back, except that a fire gives back only its stones and the whole logs it has not burned), [Esc] when done. Built pieces are solid. A roof rests on top of the walls it covers; three walls and a roof keep out the wind and rain when the open side faces away from the wind.",
     "no_blueprints": "No blueprints loaded (data/blueprints/basic.ron).",
     "provides": "provides {{what}}",
@@ -8684,6 +8684,7 @@
     "in_backpack_count": "{{n}} in backpack",
     "in_home_storage_count": "+ {{n}} in home storage",
     "first": {
+      "parts": "First the home's printers make the metal, plastic and ceramic parts from this.",
       "rod": "First the beads are welded or cast into a bar, which is then heated and worked into shape.",
       "strip": "First the beads are welded or cast into a bar, which is then worked flat.",
       "wire": "First the beads are welded or cast into a bar, and drawn out into wire."
@@ -21373,7 +21374,6 @@
     "wrong": "Wrong passphrase"
   },
   "made_how": {
-    "arms": "Made at the forge and the bench. The printers offer no weapons and no armor.",
     "assembled": "Put together from parts.",
     "by_hand": "Made by hand at a bench.",
     "cooked": "Cooked, baked or preserved.",
@@ -21381,6 +21381,7 @@
     "fired": "Shaped from clay, then fired.",
     "found": "Found or dug up. Nobody makes it.",
     "grown": "Grown, or raised.",
+    "kit": "Put together at the workbench. The home's printers make its hard parts, and the rest is cut to fit.",
     "label": "How it is made",
     "left_over": "Left over from making something else.",
     "mixed": "Mixed from other materials.",

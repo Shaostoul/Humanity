@@ -78,10 +78,10 @@ fn everything_is_made_some_way_and_every_rule_is_somebodys() {
 }
 
 /// Everything called printed has a printer that melts its material and has room for it, every feed is
-/// an item counted in grams, and no printer makes a weapon or armour (the plan's question 1 is the
-/// operator's to answer).
+/// an item counted in grams. A sword is printed like a hammer (the operator, 2026-12-22, on what home printers
+/// offer: "They'd offer everything").
 #[test]
-fn everything_printed_has_a_printer_and_nothing_printed_is_a_weapon() {
+fn everything_printed_has_a_printer() {
     let data = store(SIMPLIFIED, &[]);
     let (book, made, items) = tables(&data);
     for p in &book.printers {
@@ -92,18 +92,19 @@ fn everything_printed_has_a_printer_and_nothing_printed_is_a_weapon() {
     let mut printed = 0;
     for i in items.items.values() {
         match book.printer_for(made, i) {
+            // Parts for the workbench are Realistic's (kits_tests.rs).
+            Ok(_) if humanity_core::amount::in_grams(&i.id) => {}
             Ok(p) => {
                 printed += 1;
                 assert!(recipe(&data, &print_id(&i.id)).required_station.as_deref() == Some(p.station.as_str()));
-                assert!(i.category != "weapon", "{} is a weapon", i.id);
             }
             Err(NoPrint::MadeAnotherWay) => {}
             Err(why) => panic!("{} is called printed, and no printer makes it: {why:?}", i.id),
         }
     }
-    assert!(printed > 100, "only {printed} things are printed");
-    let sword = &items.items["sword_0"];
-    assert_eq!(book.printer_for(made, sword).unwrap_err(), NoPrint::MadeAnotherWay, "a sword is made at the forge");
+    assert!(printed > 250, "only {printed} things are printed");
+    assert_eq!(book.printer_for(made, &items.items["sword_0"]).map(|p| p.station.as_str()), Ok("metal_printer_0"));
+    assert_eq!(book.printer_for(made, &items.items["musket_0"]).unwrap_err(), NoPrint::MadeAnotherWay, "a musket is iron and wood");
 }
 
 /// A PRINT TAKES THE PART'S OWN WEIGHT AND A SMALL LOSS: on the real machine a hammer of 0.8 kg takes 824 g

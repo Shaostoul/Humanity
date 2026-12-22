@@ -3,7 +3,7 @@
 // (data/printing/printers.ron). Edit this in Notepad and save: the game reads it again.
 //
 // `ways`   each way a thing is made: its id, the key of its line in data/i18n/en.json, and whether a
-//          printer makes it.
+//          printer makes it (`prints`) or a person puts it together from printed parts (`kit`).
 // `rules`  read from the top; a thing takes the FIRST rule that fits it. A rule fits when everything it
 //          names fits: `items` (these ids), `kinds` ("category/subcategory", or "category/*" for all of
 //          one) and `materials` (items.csv base_material).
@@ -15,6 +15,8 @@
     ways: [
         (id: "printed", words: "made_how.printed", prints: true),
         (id: "assembled", words: "made_how.assembled"),
+        // Put together at the workbench from printed parts (data/printing/put_together.ron).
+        (id: "kit", words: "made_how.kit", kit: true),
         (id: "worked", words: "made_how.worked"),
         (id: "fired", words: "made_how.fired"),
         (id: "by_hand", words: "made_how.by_hand"),
@@ -25,17 +27,37 @@
         (id: "refined", words: "made_how.refined"),
         (id: "left_over", words: "made_how.left_over"),
         (id: "fab", words: "made_how.fab"),
-        (id: "arms", words: "made_how.arms"),
         (id: "found", words: "made_how.found"),
         // Found as well, and a machine once: the recycler takes it (data/printing/recycler.ron).
         (id: "salvage", words: "made_how.found"),
     ],
     rules: [
-        // ── Arms and armour: no printer offers any until the operator decides (ore-to-parts.md section 10,
-        // question 1). They are made at the forge and the bench, as before.
-        (way: "arms", kinds: ["weapon/*", "clothing/arm_armor", "clothing/body_armor", "clothing/leg_armor", "clothing/neck_armor"]),
-        (way: "arms", kinds: ["clothing/headwear", "clothing/hands", "clothing/footwear"], materials: ["steel", "iron", "bronze", "brass", "bone"]),
-        (way: "arms", items: ["helmet_combat_0", "helmet_riot_0", "helmet_bomb_disposal_0", "ballistic_visor_0", "visor_riot_0", "mandible_guard_0", "crest_horsehair_0", "bomb_suit_jacket_0", "bomb_suit_trousers_0", "nvg_shroud_0", "nvg_mount_0", "helmet_counterweight_0"]),
+        // ── Arms and armour, all of them at home (the operator, 2026-12-22: "They'd offer everything since players
+        // need to be able to print everything at their home."). Of one metal or one plastic, a printer makes it
+        // whole. Of several materials, or of one no printer takes, a person puts it together from printed parts:
+        // data/printing/put_together.ron says of what.
+        (way: "kit", items: [
+            // Sights and lights have lenses in them.
+            "red_dot_sight_0", "holographic_sight_0", "pistol_reflex_sight_0", "prism_sight_4x_0", "scope_3_9x40_0", "scope_1_6x24_0",
+            "scope_5_25x56_0", "scope_pso1_0", "flip_magnifier_3x_0", "weapon_light_0", "pistol_light_0", "laser_aiming_module_0",
+            "shotshell_birdshot_0", "shotshell_buckshot_0", "shotshell_slug_0",
+            // Plates and rings on cloth or leather.
+            "brigandine_0", "coat_of_plates_0", "scale_armor_0", "lamellar_iron_0", "laced_plate_cuirass_0", "sode_0", "manica_0",
+            "mail_mittens_0", "suneate_0", "haidate_0",
+            "plate_sapi_m_0", "plate_esapi_m_0", "plate_ceramic_rf2_0", "side_armor_plate_0",
+            // Too big for the printer in one piece.
+            "shield_tower_0",
+            "helmet_combat_0", "helmet_riot_0", "helmet_bomb_disposal_0", "ballistic_visor_0", "visor_riot_0", "mandible_guard_0",
+            "crest_horsehair_0", "bomb_suit_jacket_0", "bomb_suit_trousers_0", "helmet_counterweight_0",
+        ]),
+        (way: "kit", kinds: ["weapon/firearm", "weapon/artillery", "weapon/polearm", "weapon/ranged"]),
+        (way: "printed", kinds: ["weapon/*", "clothing/arm_armor", "clothing/body_armor", "clothing/leg_armor", "clothing/neck_armor"], materials: ["steel", "iron", "bronze", "aluminum", "stainless_steel", "ceramic", "plastic", "abs_plastic"]),
+        (way: "printed", kinds: ["clothing/headwear", "clothing/hands", "clothing/footwear"], materials: ["steel", "iron", "bronze"]),
+        (way: "printed", items: ["nvg_shroud_0", "nvg_mount_0"]),
+        (way: "kit", kinds: ["weapon/*", "clothing/arm_armor", "clothing/body_armor", "clothing/leg_armor", "clothing/neck_armor"]),
+        (way: "kit", kinds: ["clothing/headwear", "clothing/hands", "clothing/footwear"], materials: ["brass", "bone"]),
+        // The parts themselves, by weight (data/feedstock/forms.ron, `printed`).
+        (way: "printed", items: ["steel_parts_g", "iron_parts_g", "aluminum_parts_g", "bronze_parts_g", "plastic_parts_g", "ceramic_parts_g"]),
 
         // ── Food first, whatever its jar is made of, and what grows.
         (way: "refined", items: ["water_bottle_0", "water_jerrycan_0", "water_purified_0", "graphite_g"]),

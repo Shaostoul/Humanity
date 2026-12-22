@@ -645,6 +645,9 @@ pub struct GuiRecipe {
     /// (backpack, or home storage when too big, BUG-147).
     pub output_volume_l: f32,
     pub rolls_out: bool,
+    /// What the list's search looks through, in lower case: its name, its kind and its thing's ("weapon",
+    /// "body armor"), its station, its skill, and what goes in and comes out (`gui::follow_recipes`).
+    pub find: String,
 }
 
 /// One vendor-tradeable good for GUI display (v0.747, ladder rung 3).

@@ -213,10 +213,10 @@ test('every name in the website\'s recipe book is one its tables hold', () => {
   const odd = new Set();
   const ask = (said, ...ways) => { if (said && !held(said, ways)) odd.add(said); };
   for (const r of JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'recipes.json'), 'utf8')).recipes) {
-    if (r.named) ask(r.named, ['printing/printers.ron', 'name'], ['feedstock/forms.ron', 'name']);
+    if (r.named) ask(r.named, ['printing/printers.ron', 'name'], ['feedstock/forms.ron', 'name'], ['printing/put_together.ron', 'name']);
     else ask(r.name, ['recipes.csv', 'name'], ['asteroids/rock.ron', 'recipe']);
     assert.ok(!r.named || r.name === r.named.replace('{item}', r.outputs[0].label), r.name + ' is not named from its words and what it makes');
-    ask(r.description, ['recipes.csv', 'description'], ['asteroids/rock.ron', 'about'], ['printing/printers.ron', 'about'], ['feedstock/forms.ron', 'about']);
+    ask(r.description, ['recipes.csv', 'description'], ['asteroids/rock.ron', 'about'], ['printing/printers.ron', 'about'], ['feedstock/forms.ron', 'about'], ['printing/put_together.ron', 'about']);
     ask(r.station, ['items.csv', 'name'], ['machines/catalog.ron', 'label']);
     for (const x of [...r.inputs, ...r.outputs, ...(r.tools || [])]) ask(x.label, ['items.csv', 'name']);
   }

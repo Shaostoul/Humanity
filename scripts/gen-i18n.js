@@ -98,7 +98,7 @@ function languageList(dir) {
     // The game's own tables are the desktop app's, but for those the website names things from
     // (web/shared/i18n.js `table`): its recipe book's six, the homes a server offers, and the lists
     // the Library's catalog of things shows.
-    const tables = new Set(['items.csv', 'recipes.csv', 'asteroids/rock.ron', 'printing/printers.ron', 'feedstock/forms.ron', 'machines/catalog.ron', 'homes/starts.ron', ...thingsTables(path.dirname(dir))].map((f) => f + '.json'));
+    const tables = new Set(['items.csv', 'recipes.csv', 'asteroids/rock.ron', 'printing/printers.ron', 'printing/put_together.ron', 'feedstock/forms.ron', 'machines/catalog.ron', 'homes/starts.ron', ...thingsTables(path.dirname(dir))].map((f) => f + '.json'));
     const texts = textsOf(path.join(dir, code)).filter((f) => !/\.(csv|ron)\.json$/.test(f) || tables.has(f));
     if (texts.length) row.texts = texts;
     out.push(row);

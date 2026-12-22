@@ -35,6 +35,8 @@ pub const BOOK_KEY: &str = "print_book";
 pub const MADE_KEY: &str = "made_how";
 /// The recipe category every print is in: its own kind on the Crafting page.
 pub const CATEGORY: &str = "printing";
+/// How many grams of parts for the workbench are printed at a time.
+const PARTS_G: u32 = 500;
 
 /// One printer: what it melts and how much of it.
 #[derive(Debug, Clone, PartialEq, Deserialize)]
@@ -63,7 +65,8 @@ pub struct PrintBook {
     pub printers: Vec<Printer>,
 }
 
-/// One way a thing is made: the key of its line, and whether a printer makes it.
+/// One way a thing is made: the key of its line, whether a printer makes it, and whether a person puts it
+/// together from printed parts (`crate::kits`).
 #[derive(Debug, Clone, PartialEq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Way {
@@ -71,6 +74,8 @@ pub struct Way {
     pub words: String,
     #[serde(default)]
     pub prints: bool,
+    #[serde(default)]
+    pub kit: bool,
 }
 
 /// Which things go a way: those that fit everything it names.
@@ -91,11 +96,14 @@ pub struct Rule {
 
 impl Rule {
     pub(crate) fn fits(&self, item: &ItemDef) -> bool {
-        let kind = |k: &String| k.split_once('/').is_some_and(|(c, s)| c == item.category && (s == "*" || s == item.subcategory));
-        (self.items.is_empty() || self.items.contains(&item.id))
-            && (self.kinds.is_empty() || self.kinds.iter().any(kind))
-            && (self.materials.is_empty() || self.materials.contains(&item.base_material))
+        fits(&self.items, &self.kinds, &self.materials, item)
     }
+}
+
+/// Whether `item` fits everything a line names: its ids, its kinds and its materials, each of which may be left out.
+pub(crate) fn fits(items: &[String], kinds: &[String], materials: &[String], item: &ItemDef) -> bool {
+    let kind = |k: &String| k.split_once('/').is_some_and(|(c, s)| c == item.category && (s == "*" || s == item.subcategory));
+    (items.is_empty() || items.contains(&item.id)) && (kinds.is_empty() || kinds.iter().any(kind)) && (materials.is_empty() || materials.contains(&item.base_material))
 }
 
 /// data/printing/made_how.ron.
@@ -198,19 +206,25 @@ impl PrintBook {
 
     /// The print of every item a printer makes, by name, then each printer's own list, at `pace`.
     /// `recycler` says what the scrap of each material is and what melting it loses; without it the
-    /// scrap is lost.
+    /// scrap is lost. Parts for the workbench are counted in grams and come [`PARTS_G`] at a time, in
+    /// Realistic only: in Simplified nothing asks for them (`crate::kits`).
     pub fn recipes(&self, made: &MadeHow, items: &ItemRegistry, pace: Pace, recycler: Option<&Recycler>) -> Vec<Recipe> {
         let mut out: Vec<Recipe> = items
             .items
             .values()
             .filter_map(|item| {
                 let p = self.printer_for(made, item).ok()?;
-                let cut = off_cuts(pace, recycler.and_then(|r| r.scrap_of(item)), f64::from(item.mass_kg) * 1000.0, p.lost);
+                let by_weight = humanity_core::amount::in_grams(&item.id);
+                if by_weight && pace != Pace::Realistic {
+                    return None;
+                }
+                let n = if by_weight { PARTS_G } else { 1 };
+                let cut = off_cuts(pace, recycler.and_then(|r| r.scrap_of(item)), f64::from(item.mass_kg) * 1000.0 * f64::from(n), p.lost);
                 Some(Recipe {
                     id: print_id(&item.id),
                     name: self.name.replace("{item}", &item.name),
                     inputs: vec![(p.takes[&item.base_material].clone(), cut.takes)],
-                    outputs: std::iter::once((item.id.clone(), 1)).chain(cut.scrap).collect(),
+                    outputs: std::iter::once((item.id.clone(), n)).chain(cut.scrap).collect(),
                     parts: cut.part.into_iter().collect(),
                     craft_time: (f64::from(cut.takes) / 1000.0 / p.kg_an_hour * 3600.0 / pace.faster().max(1.0)) as f32,
                     required_station: Some(p.station.clone()),

@@ -1,0 +1,141 @@
+// Things a person puts together at the workbench from printed parts (docs/design/ore-to-parts.md section 6,
+// 2026-12-22; crates/humanity-systems/src/kits.rs). Nobody writes a recipe for a musket: the game works one
+// out for everything data/printing/made_how.ron sorts as `kit: true`, from the thing's own weight and what it
+// is made of. Edit this in Notepad and save: the game reads it again.
+//
+// `from`   what each material goes in as. Metal, plastic and ceramic parts come off the home's printers
+//          first: in Realistic the recipe asks for printed parts (data/feedstock/forms.ron, `printed`), and in
+//          Simplified for the material they are printed from.
+// `rest`   what is left of a thing that only comes whole: a bow does not use up its plank.
+// `kits`   read from the top; a thing takes the FIRST line that fits it, as in made_how.ron.
+//          `of`     its materials, as shares of its weight that come to 1.
+//          `with`   whole things that go in as well. Their weight comes off first.
+//          `makes`  how many are made at a time, when one alone is too small to bother with.
+//          `skill`  when it is not the bench's own: a coat is sewn.
+//
+// THE SHARES ARE THIS PLAN'S GUESS, from what each thing's description says it is made of. Nobody weighed one.
+//
+// These are things in a game. A round of ammunition lists its metal and nothing else, and no line here says how
+// a real one is made or loaded: that is left out on purpose. Lead is as rare in asteroid rock as silver
+// (docs/reference/findings/2026-12-22-real-ore-and-printing.md), so what was cast in lead is cast in iron.
+//
+// A thing recipes.csv already has a recipe for keeps that one, and none is worked out.
+(
+    // What it is called in the recipe book; {item} is the thing's own name.
+    name: "Put Together {item}",
+    station: "workbench_0",
+    // The skill it takes and teaches; a line below may name its own.
+    skill: "mechanics",
+    seconds: 30,
+    about: "The metal, plastic and ceramic parts are printed. Wood, cloth and leather are cut to fit, and a person puts it all together at the workbench.",
+    from: {
+        "steel": "steel_beads_g",
+        "iron": "iron_beads_g",
+        "aluminum": "aluminum_beads_g",
+        "bronze": "bronze_beads_g",
+        "brass": "brass_beads_g",
+        "copper": "copper_beads_g",
+        "plastic": "plastic_pellets_g",
+        "rubber": "rubber_pellets_g",
+        "ceramic": "ceramic_powder_g",
+        "glass": "glass_beads_g",
+        "carbon": "graphite_g",
+        // Stone tools are cast from what the refinery leaves: a dark glass that takes an edge.
+        "stone": "slag_g",
+        "cloth": "cloth_g",
+        "leather": "leather_g",
+        "wood": "wood_plank_0",
+    },
+    rest: {"wood_plank_0": "sawdust_0"},
+    kits: [
+        // ── Guns: metal and a stock.
+        (of: {"bronze": 0.5, "wood": 0.4, "iron": 0.1}, kinds: ["weapon/artillery"]),
+        (of: {"iron": 0.6, "wood": 0.4}, kinds: ["weapon/firearm"], materials: ["iron"]),
+        (of: {"brass": 0.6, "wood": 0.4}, kinds: ["weapon/firearm"], materials: ["brass"]),
+        (of: {"steel": 0.85, "plastic": 0.15}, items: ["pistol_0", "rifle_0", "sniper_0", "rifle_semi_0", "revolver_0"]),
+        (of: {"steel": 0.7, "wood": 0.3}, kinds: ["weapon/firearm"]),
+
+        // ── Ammunition, by its metal alone.
+        (of: {"brass": 0.6, "copper": 0.4}, makes: 50, kinds: ["weapon/ammo"], materials: ["brass"]),
+        (of: {"plastic": 0.15, "brass": 0.1, "iron": 0.75}, makes: 25, kinds: ["weapon/ammo"], materials: ["plastic"]),
+        (of: {"iron": 0.95, "cloth": 0.05}, makes: 25, items: ["patched_round_ball_0", "paper_cartridge_0"]),
+        (of: {"iron": 1.0}, makes: 200, items: ["air_pellet_0"]),
+        (of: {"iron": 1.0}, makes: 25, kinds: ["weapon/ammo"], materials: ["lead"]),
+        (of: {"stone": 1.0}, makes: 10, items: ["sling_stone_0"]),
+        // Arrows, bolts and darts: a shaft and a point.
+        (of: {"carbon": 0.4, "plastic": 0.3, "steel": 0.3}, makes: 20, kinds: ["weapon/ammo"], materials: ["carbon_fiber_mat"]),
+        (of: {"wood": 0.7, "stone": 0.3}, skill: Some("woodworking"), makes: 20, items: ["arrow_stone_point_0"]),
+        (of: {"wood": 0.8, "rubber": 0.2}, skill: Some("woodworking"), makes: 20, items: ["arrow_blunt_0"]),
+        (of: {"wood": 0.95, "cloth": 0.05}, skill: Some("woodworking"), makes: 50, items: ["blowgun_dart_0"]),
+        (of: {"wood": 0.7, "iron": 0.3}, skill: Some("woodworking"), makes: 10, kinds: ["weapon/ammo"]),
+
+        // ── Long and heavy arms with a wooden haft.
+        (of: {"wood": 0.8, "stone": 0.2}, skill: Some("woodworking"), items: ["spear_stone_0"]),
+        (of: {"wood": 0.75, "iron": 0.25}, skill: Some("woodworking"), kinds: ["weapon/polearm"], materials: ["ash_wood", "cornel"]),
+        (of: {"steel": 0.45, "wood": 0.55}, kinds: ["weapon/polearm"]),
+        (of: {"wood": 0.8, "iron": 0.2}, skill: Some("woodworking"), items: ["morning_star_0", "flail_military_0"]),
+        (of: {"wood": 0.9, "cloth": 0.1}, skill: Some("woodworking"), items: ["nunchaku_0"]),
+        (of: {"wood": 0.4, "stone": 0.6}, items: ["mace_stone_0"]),
+        (of: {"wood": 1.0}, skill: Some("woodworking"), kinds: ["weapon/blunt"], materials: ["oak", "maple"]),
+        (of: {"wood": 0.8, "stone": 0.2}, skill: Some("woodworking"), items: ["macuahuitl_0"]),
+        (of: {"stone": 1.0}, kinds: ["weapon/axe", "weapon/blade", "weapon/blunt"], materials: ["stone"]),
+
+        // ── Bows and what throws.
+        (of: {"steel": 0.6, "wood": 0.38, "cloth": 0.02}, items: ["arbalest_0"]),
+        (of: {"steel": 0.7, "wood": 0.3}, items: ["air_rifle_0"]),
+        (of: {"wood": 0.6, "leather": 0.35, "cloth": 0.05}, skill: Some("woodworking"), items: ["bow_horse_0"]),
+        (of: {"wood": 0.85, "leather": 0.15}, skill: Some("woodworking"), items: ["staff_sling_0"]),
+        (of: {"cloth": 1.0}, skill: Some("tailoring"), items: ["sling_braided_0"]),
+        (of: {"wood": 1.0}, skill: Some("woodworking"), items: ["blowgun_0"]),
+        (of: {"wood": 0.97, "cloth": 0.03}, skill: Some("woodworking"), kinds: ["weapon/ranged"]),
+        (of: {"wood": 0.7, "iron": 0.3}, skill: Some("woodworking"), items: ["javelin_0", "pilum_0", "harpoon_0"]),
+        (of: {"iron": 0.8, "wood": 0.2}, items: ["plumbata_0"]),
+        (of: {"stone": 0.85, "leather": 0.15}, items: ["bola_0"]),
+        (of: {"wood": 1.0}, skill: Some("woodworking"), makes: 4, items: ["boomerang_return_0"]),
+        (of: {"wood": 1.0}, skill: Some("woodworking"), kinds: ["weapon/thrown"]),
+
+        // ── Shields.
+        (of: {"steel": 0.85, "leather": 0.15}, items: ["shield_tower_0"]),
+        (of: {"wood": 0.8, "leather": 0.1, "iron": 0.1}, skill: Some("woodworking"), items: ["shield_round_wooden_0", "shield_kite_0", "shield_heater_0", "scutum_0"]),
+        (of: {"wood": 0.8, "leather": 0.15, "brass": 0.05}, skill: Some("woodworking"), items: ["targe_0"]),
+        (of: {"wood": 0.85, "bronze": 0.15}, skill: Some("woodworking"), items: ["hoplon_0"]),
+        (of: {"wood": 0.9, "cloth": 0.1}, skill: Some("woodworking"), items: ["pavise_0"]),
+        (of: {"leather": 0.85, "wood": 0.15}, skill: Some("tailoring"), items: ["shield_cowhide_0"]),
+        (of: {"leather": 1.0}, skill: Some("tailoring"), items: ["shield_rawhide_plains_0"]),
+        (of: {"plastic": 1.0}, kinds: ["weapon/defense"]),
+
+        // ── Armor of more than one material.
+        (of: {"steel": 0.75, "leather": 0.25}, items: ["brigandine_0"]),
+        (of: {"iron": 0.75, "leather": 0.25}, items: ["coat_of_plates_0"]),
+        (of: {"bronze": 0.8, "cloth": 0.2}, items: ["scale_armor_0"]),
+        (of: {"iron": 0.9, "leather": 0.1}, items: ["lamellar_iron_0", "laced_plate_cuirass_0", "sode_0", "manica_0", "mail_mittens_0"]),
+        (of: {"iron": 0.6, "cloth": 0.4}, items: ["suneate_0", "haidate_0"]),
+        (of: {"ceramic": 0.7, "plastic": 0.3}, kinds: ["clothing/body_armor"], materials: ["ceramic"]),
+        // Woven or pressed from strong plastic thread.
+        (of: {"plastic": 1.0}, skill: Some("tailoring"), kinds: ["clothing/*"], materials: ["aramid", "uhmwpe", "nylon", "polycarbonate"]),
+        (of: {"rubber": 1.0}, items: ["trauma_pad_0"]),
+        (of: {"leather": 0.6, "ceramic": 0.4}, skill: Some("tailoring"), items: ["helmet_boar_tusk_0"]),
+        (of: {"cloth": 0.8, "brass": 0.2}, skill: Some("tailoring"), items: ["crest_horsehair_0"]),
+        (of: {"brass": 1.0}, items: ["maedate_0"]),
+        (of: {"iron": 0.8, "cloth": 0.2}, items: ["helmet_counterweight_0"]),
+        (of: {"cloth": 1.0}, skill: Some("tailoring"), kinds: ["clothing/*"], materials: ["linen", "cotton", "wool", "plant_fiber"]),
+        (of: {"leather": 1.0}, skill: Some("tailoring"), kinds: ["clothing/*"], materials: ["leather", "rawhide"]),
+
+        // ── What goes on a weapon. Sights are a tube and its lenses; the lit ones have a circuit board.
+        (of: {"aluminum": 0.8, "glass": 0.2}, with: {"circuit_board_0": 1}, items: ["red_dot_sight_0", "holographic_sight_0", "laser_aiming_module_0"]),
+        (of: {"aluminum": 0.8, "glass": 0.2}, with: {"circuit_board_0": 1}, makes: 4, items: ["weapon_light_0", "pistol_light_0", "pistol_reflex_sight_0"]),
+        (of: {"aluminum": 0.7, "glass": 0.3}, items: ["prism_sight_4x_0", "scope_3_9x40_0", "scope_1_6x24_0", "scope_5_25x56_0", "scope_pso1_0", "flip_magnifier_3x_0"]),
+        (of: {"steel": 0.2, "leather": 0.65, "wood": 0.15}, skill: Some("tailoring"), items: ["scabbard_sword_0", "kukri_scabbard_0"]),
+        (of: {"leather": 0.7, "wood": 0.3}, skill: Some("tailoring"), items: ["cartridge_box_0"]),
+        (of: {"leather": 1.0}, skill: Some("tailoring"), kinds: ["weapon/accessory"], materials: ["leather", "rawhide", "horn"]),
+        (of: {"cloth": 1.0}, skill: Some("tailoring"), kinds: ["weapon/accessory"], materials: ["cotton", "canvas"]),
+        (of: {"brass": 0.5, "cloth": 0.5}, items: ["pull_through_0"]),
+        (of: {"brass": 1.0}, makes: 50, items: ["nocking_point_0"]),
+        (of: {"brass": 1.0}, kinds: ["weapon/accessory"], materials: ["brass"]),
+        (of: {"carbon": 0.5, "plastic": 0.3, "steel": 0.2}, items: ["bow_stabiliser_0"]),
+        (of: {"rubber": 1.0}, kinds: ["weapon/accessory"], materials: ["rubber"]),
+        (of: {"plastic": 1.0}, makes: 50, items: ["d_loop_0"]),
+        (of: {"plastic": 1.0}, skill: Some("tailoring"), kinds: ["weapon/accessory"], materials: ["nylon", "pvc", "polycarbonate"]),
+        (of: {"wood": 1.0}, skill: Some("woodworking"), kinds: ["weapon/accessory"]),
+    ],
+)

@@ -1236,6 +1236,7 @@ pub fn load_crafting_recipes(data_dir: &std::path::Path) -> Vec<GuiRecipe> {
             },
             skill_level: r.skill_level,
             description: r.description,
+            find: String::new(),
             }
         })
         .collect()
@@ -1259,12 +1260,15 @@ pub fn follow_recipes(rows: &mut Vec<GuiRecipe>, data: &humanity_core::hot_reloa
     for row in rows.iter_mut() {
         let bar = smith.and_then(|(forms, items)| forms.shaped_first(&recipes.recipes[&row.id], items)).map(|form| format!("crafting.first.{form}"));
         // A form a mod adds has no words of its own, and the card then says nothing.
+        if let Some((_, items)) = smith {
+            row.find = find_words(row, items);
+        }
         row.notes = bar.into_iter().filter(|key| humanity_core::i18n::has(key)).chain(losses.map_or_else(Vec::new, |l| l.of(&row.id))).collect();
     }
 }
 
-/// The recipes the refinery's, the printers', the rolling mill's and the recycler's tables work out
-/// (`RecipeRegistry::worked_out`), as rows. The choice between rocks a refinery is set to carries its
+/// The recipes the refinery's, the workbench's, the printers', the rolling mill's and the recycler's tables work
+/// out (`RecipeRegistry::worked_out`), as rows. The choice between rocks a refinery is set to carries its
 /// first rock's products, so its keep target has something to count.
 #[cfg(feature = "native")]
 fn worked_out_rows(data: &humanity_core::hot_reload::data_store::DataStore) -> Vec<GuiRecipe> {
@@ -1297,11 +1301,24 @@ fn worked_out_rows(data: &humanity_core::hot_reload::data_store::DataStore) -> V
                 description: r.description.clone(),
                 tools: Vec::new(),
                 tools_at_home: Vec::new(),
-                graded: false,
+                graded: !r.by_machine && r.outputs.iter().any(|(o, _)| items.is_some_and(|i| i.durability_for(o) > 0)),
                 rolls_out: false,
+                find: String::new(),
             }
         })
         .collect()
+}
+
+/// What a search finds `row` by, in the reader's language (the website's page looks through the same).
+#[cfg(feature = "native")]
+fn find_words(row: &GuiRecipe, items: &humanity_systems::inventory::ItemRegistry) -> String {
+    use crate::gui::names;
+    let mut words = vec![row.name.clone(), names::kind(&row.category), names::item(items, &row.station_required)];
+    let skill = row.skill_required.as_ref().map(|s| format!("skills.{s}.name")).filter(|key| humanity_core::i18n::has(key));
+    words.extend(skill.map(|key| humanity_core::i18n::t_dyn(&key).to_string()));
+    words.extend(items.items.get(&row.product).into_iter().flat_map(|i| [names::kind(&i.category), names::kind(&i.subcategory)]));
+    words.extend(row.inputs.iter().chain(&row.outputs).map(|(id, _)| id).chain(row.parts.iter().map(|(id, _)| id)).map(|id| names::item(items, id)));
+    words.join("\n").to_lowercase()
 }
 
 /// Load the hierarchical crafting category tree from `data/crafting/categories.json`

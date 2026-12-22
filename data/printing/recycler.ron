@@ -40,7 +40,7 @@
     // The scrap it melts at a time, grams.
     batch_g: 100,
     whole: ["printed", "worked", "fired", "salvage"],
-    apart: ["assembled", "arms", "sewn", "fab"],
+    apart: ["assembled", "kit", "sewn", "fab"],
     comes_off: ["printed", "worked", "assembled", "fab", "fired", "by_hand"],
     materials: [
         (of: ["steel", "enameled_steel", "aluminized_steel"], into: "steel_beads_g", scrap: "steel_scrap_g", lost: 0.02, left: "slag_g"),

@@ -142,6 +142,8 @@ pub mod hauler;
 pub mod yard;
 /// What rock is made of, and what the refinery makes of it (2026-12-22, ore-to-parts.md rung 2).
 pub mod printing;
+/// Things a person puts together from printed parts (2026-12-22, ore-to-parts.md section 6).
+pub mod kits;
 pub mod feedstock;
 pub mod recycling;
 pub mod refining;

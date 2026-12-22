@@ -70,7 +70,7 @@
         var filtered=recipes.filter(function(r){
           if(activeCat!=='all' && r.category!==activeCat) return false;
           if(!q) return true;
-          var hay=(r.name+' '+categoryName(r.category)+' '+r.station+' '+r.skill+' '+
+          var hay=(r.name+' '+categoryName(r.category)+' '+(r.kinds||[]).map(kindName).join(' ')+' '+r.station+' '+r.skill+' '+
             r.inputs.map(function(i){return i.label;}).join(' ')+' '+
             r.outputs.map(function(i){return i.label;}).join(' ')).toLowerCase();
           return hay.indexOf(q)!==-1;
@@ -103,24 +103,25 @@
 
       // A recipe's category and skill in the words the desktop uses for them, by key.
       function categoryName(c){var k='kinds.'+c;return i18n.has(k)?i18n.t(k):c;}
+      function kindName(k){return categoryName(k).replace(/_/g,' ');}
       function skillName(s){var k='skills.'+s.toLowerCase().replace(/ /g,'_')+'.name';return i18n.has(k)?i18n.t(k):s;}
 
       // The names in the reader's language, from the tables they come from.
       Promise.all([
         fetch('/data/recipes.json',{cache:'no-cache'}).then(function(r){return r.json();}),
         i18n.table('items.csv'), i18n.table('recipes.csv'), i18n.table('asteroids/rock.ron'), i18n.table('machines/catalog.ron'),
-        i18n.table('printing/printers.ron'), i18n.table('feedstock/forms.ron')
+        i18n.table('printing/printers.ron'), i18n.table('feedstock/forms.ron'), i18n.table('printing/put_together.ron')
       ]).then(function(got){
-        var d=got[0], item=got[1], recipe=got[2], rock=got[3], machine=got[4], printer=got[5], mill=got[6];
+        var d=got[0], item=got[1], recipe=got[2], rock=got[3], machine=got[4], printer=got[5], mill=got[6], kit=got[7];
         // The first table that holds these words: a refinery's recipe is in rock.ron, not recipes.csv, and
         // a machine nobody can carry is in the machines' catalog only.
         function said(english,ways){for(var i=0;i<ways.length;i++){var w=ways[i][0](ways[i][1],english);if(w!==english)return w;}return english;}
         recipes=(d&&d.recipes)||[];
         recipes.forEach(function(r){
-          // A machine's own product is named from its words and the thing: "Print {item}".
-          r.name=r.named?said(r.named,[[printer,'name'],[mill,'name']]).replace('{item}',item('name',r.outputs[0].label))
+          // What is worked out is named from its words and the thing: "Print {item}", "Put Together {item}".
+          r.name=r.named?said(r.named,[[printer,'name'],[mill,'name'],[kit,'name']]).replace('{item}',item('name',r.outputs[0].label))
             :said(r.name,[[recipe,'name'],[rock,'recipe'],[rock,'light']]);
-          r.description=said(r.description,[[recipe,'description'],[rock,'about'],[rock,'about_light'],[printer,'about'],[mill,'about']]);
+          r.description=said(r.description,[[recipe,'description'],[rock,'about'],[rock,'about_light'],[printer,'about'],[mill,'about'],[kit,'about']]);
           r.station=said(r.station,[[item,'name'],[machine,'label']]);
           r.skill=r.skill&&skillName(r.skill);
           r.inputs.concat(r.outputs,r.tools||[]).forEach(function(x){x.label=item('name',x.label);});

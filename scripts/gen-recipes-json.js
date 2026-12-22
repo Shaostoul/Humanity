@@ -10,7 +10,7 @@ const fs = require('fs');
 const path = require('path');
 const { parseRon } = require('./lib/ron-read.js');
 const { rockBook, makes } = require('./lib/rock.js');
-const { printBook, prints, rolled, shapedFirst } = require('./lib/print.js');
+const { printBook, prints, rolled, kits, shapedFirst } = require('./lib/print.js');
 
 const CSV = path.join('data', 'recipes.csv');
 const OUT = path.join('data', 'recipes.json');
@@ -200,6 +200,29 @@ for (const [category, p] of machineMade) {
   });
 }
 
+// What a person puts together from printed parts, for everything of several materials that recipes.csv has no
+// recipe for.
+for (const k of kits(tables, itemObjects, new Set(lines.map((line) => splitRow(line)[col.outputs].split(/[|:]/)[0])))) {
+  const goods = (list) => list.map(([id, qty]) => ({ id, label: nameOf(id), qty }));
+  recipes.push({
+    id: k.id,
+    name: k.name,
+    named: k.template,
+    category: 'assembly',
+    inputs: goods(k.inputs),
+    outputs: goods(k.outputs),
+    craft_time_sec: k.seconds,
+    station: stationName(k.station),
+    skill: pretty(k.skill),
+    skill_level: 1,
+    description: k.about,
+    tools: [],
+    dish: null,
+    preserve: null,
+    kept: k.outputs.some(([, n]) => n % 1 > 0),
+  });
+}
+
 // What the dock's printer builds: recipes.csv's own rows, by the machine alone and at its speed
 // (crates/humanity-systems/src/printing.rs `take_on`).
 const stationOf = Object.fromEntries(lines.map((line) => { const f = splitRow(line); return [f[col.id], f[col.station_required]]; }));
@@ -215,8 +238,11 @@ for (const r of recipes) {
 // The lines a card shows under what the recipe makes: the bar a smith makes of the beads first
 // (data/feedstock/forms.ron), and where the weight it loses goes (data/recipe_mass_notes.ron).
 const losses = parseRon(fs.readFileSync(path.join('data', 'recipe_mass_notes.ron'), 'utf8')).lost;
+// And the kinds its thing is of, so that a search for "armor" finds every piece.
 for (const r of recipes) {
-  const form = shapedFirst(tables.forms, stationOf[r.id], r.inputs.map((i) => i.id), itemObjects.find((i) => i.id === (r.outputs[0] || {}).id));
+  const made = itemObjects.find((i) => i.id === (r.outputs[0] || {}).id);
+  if (made) r.kinds = [made.category, made.subcategory].filter(Boolean);
+  const form = shapedFirst(tables.forms, r.id, stationOf[r.id], r.inputs.map((i) => i.id), made);
   const notes = [...(form ? [`crafting.first.${form}`] : []), ...losses.filter((l) => l.recipes.includes(r.id)).map((l) => l.words)];
   if (notes.length) r.notes = notes;
 }

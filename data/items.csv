@@ -309,6 +309,12 @@ iron_rod_g,Iron Rod,material,form,iron,0.001,1000000,0,Round iron bar counted by
 iron_strip_g,Iron Strip,material,form,iron,0.001,1000000,0,Flat iron strip counted by weight: for blades and sheet and pipe,solid,0.000152
 iron_wire_g,Iron Wire,material,form,iron,0.001,1000000,0,Iron wire off a spool and counted by weight,solid,0.000211
 aluminum_rod_g,Aluminum Rod,material,form,aluminum,0.001,1000000,0,Round aluminum bar counted by weight: what a smith forges most tools from,solid,0.000481
+steel_parts_g,Steel Parts,material,form,steel,0.001,1000000,0,Printed parts counted by weight: what a person puts things together from at the workbench,solid,0.000255
+iron_parts_g,Iron Parts,material,form,iron,0.001,1000000,0,Printed parts counted by weight: what a person puts things together from at the workbench,solid,0.000254
+aluminum_parts_g,Aluminum Parts,material,form,aluminum,0.001,1000000,0,Printed parts counted by weight: what a person puts things together from at the workbench,solid,0.000741
+bronze_parts_g,Bronze Parts,material,form,bronze,0.001,1000000,0,Printed parts counted by weight: what a person puts things together from at the workbench,solid,0.000227
+plastic_parts_g,Plastic Parts,material,form,plastic,0.001,1000000,0,Printed parts counted by weight: what a person puts things together from at the workbench,solid,0.0021
+ceramic_parts_g,Ceramic Parts,material,form,ceramic,0.001,1000000,0,Printed parts counted by weight: what a person puts things together from at the workbench,solid,0.000833
 silver_wire_g,Silver Wire,material,form,silver,0.001,1000000,0,Silver wire off a spool and counted by weight,solid,0.000158
 gold_wire_g,Gold Wire,material,form,gold,0.001,1000000,0,Gold wire off a spool and counted by weight,solid,0.000086
 nail_box_0,Nail Box,material,fastener,steel,0.5,20,0,Box of 100 steel nails,solid,0.11

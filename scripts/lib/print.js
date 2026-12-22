@@ -1,5 +1,6 @@
-// What the home's printers can make (data/printing/printers.ron and made_how.ron,
-// docs/design/ore-to-parts.md sections 5 and 6), what its rolling mill draws (data/feedstock/forms.ron) and
+// What the home's printers can make (data/printing/printers.ron and made_how.ron), what a person puts together
+// from their parts (put_together.ron), docs/design/ore-to-parts.md
+// sections 5 and 6, what its rolling mill draws (data/feedstock/forms.ron) and
 // what the recycler loses of their scrap (data/printing/recycler.ron), for the scripts that write the website's data:
 // gen-recipes-json.js lists the prints beside recipes.csv's recipes. The same sums as
 // crates/humanity-systems/src/printing.rs, whose test `the_website_lists_the_same_prints` holds
@@ -27,17 +28,22 @@ function wayOf(made, item) {
 }
 
 /** The form a person working `made` by hand at `station` makes of its beads first, or null: a smith does not
- *  hammer beads (feedstock.rs `shaped_first`, held to it by `the_smiths_bar_comes_first`). */
-function shapedFirst(forms, station, inputs, made) {
+ *  hammer beads, and a kit's parts are printed (feedstock.rs `shaped_first`, held to it by
+ *  `the_smiths_bar_comes_first`). `id` is the recipe's. */
+function shapedFirst(forms, id, station, inputs, made) {
+  if (isKit(id)) return inputs.some((feed) => forms.materials.some((m) => m.beads === feed && m.forms[forms.printed])) ? forms.printed : null;
   if (!made || !forms.worked_at.includes(station)) return null;
   const rule = forms.wants.find((w) => fits(w, made));
-  return rule && inputs.some((id) => forms.materials.some((m) => m.beads === id && m.forms[rule.form])) ? rule.form : null;
+  return rule && inputs.some((feed) => forms.materials.some((m) => m.beads === feed && m.forms[rule.form])) ? rule.form : null;
 }
 
-/** The four tables. */
+/** Whether a recipe is a kit's: put together from printed parts (kits.rs `is_kit`). */
+const isKit = (id) => id.startsWith('kit_');
+
+/** The five tables. */
 function printBook() {
   const table = (...p) => parseRon(read(...p));
-  return { ...table('printing', 'printers.ron'), made: table('printing', 'made_how.ron'), recycler: table('printing', 'recycler.ron'), forms: table('feedstock', 'forms.ron') };
+  return { ...table('printing', 'printers.ron'), made: table('printing', 'made_how.ron'), recycler: table('printing', 'recycler.ron'), forms: table('feedstock', 'forms.ron'), kits: table('printing', 'put_together.ron') };
 }
 
 /** Whole grams that go in for `grams` of a thing of `item`'s material when `lost` of it, on top, is cut off:
@@ -55,11 +61,43 @@ const byName = (a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0);
 function prints(book, items) {
   const out = [];
   for (const item of items) {
-    if (!wayOf(book.made, item)?.prints) continue;
+    // Parts by weight are Realistic's: a new player's recipes ask for what they are printed from.
+    if (!wayOf(book.made, item)?.prints || /_g$/.test(item.id)) continue;
     const p = book.printers.find((q) => q.takes[item.base_material]);
     if (!p || Number(item.volume_l) > p.largest_l) continue;
     const grams = takes(book, item, Number(item.weight_kg) * 1000, p.lost);
     out.push({ id: `print_${item.id}`, item: item.id, qty: 1, name: book.name.replace('{item}', item.name), template: book.name, about: p.about, station: p.station, feed: p.takes[item.base_material], grams, hours: grams / 1000 / p.kg_an_hour });
+  }
+  return out.sort(byName);
+}
+
+/** Every kit, by name: what the workbench puts together that nothing in `hasOne` makes already (kits.rs). */
+function kits(book, items, hasOne) {
+  const k = book.kits;
+  const grams = (id) => (/_g$/.test(id) ? 1 : Math.round(Number(items.find((i) => i.id === id).weight_kg) * 1e7) / 1e4);
+  const out = [];
+  for (const item of items) {
+    if (!wayOf(book.made, item)?.kit || hasOne.has(item.id)) continue;
+    const kit = k.kits.find((r) => fits(r, item));
+    if (!kit) continue;
+    const makes = kit.makes || 1;
+    const whole = Object.entries(kit.with || {});
+    const left = Math.max(0, grams(item.id) * makes - whole.reduce((sum, [id, n]) => sum + grams(id) * n, 0));
+    const inputs = [];
+    const outputs = [[item.id, makes]];
+    for (const material of Object.keys(kit.of).sort()) {
+      const feed = k.from[material];
+      const g = Math.max(1, Math.ceil(left * kit.of[material] * (1 - 1e-6)));
+      if (/_g$/.test(feed)) { inputs.push([feed, g]); continue; }
+      const n = Math.ceil(g / grams(feed));
+      inputs.push([feed, n]);
+      const rest = k.rest[feed];
+      const over = rest ? (n * grams(feed) - g) / grams(rest) : 0;
+      if (over > 1e-9) outputs.push([rest, Math.round(over * 1000) / 1000]);
+    }
+    inputs.sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1));
+    inputs.push(...whole);
+    out.push({ id: `kit_${item.id}`, item: item.id, name: k.name.replace('{item}', item.name), template: k.name, about: k.about, station: k.station, skill: kit.skill || k.skill, inputs, outputs, seconds: k.seconds });
   }
   return out.sort(byName);
 }
@@ -75,4 +113,4 @@ function rolled(book, items) {
   return out.sort(byName);
 }
 
-module.exports = { printBook, wayOf, prints, rolled, shapedFirst };
+module.exports = { printBook, wayOf, prints, rolled, kits, shapedFirst };

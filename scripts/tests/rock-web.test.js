@@ -9,6 +9,8 @@
 "use strict";
 const { test } = require("node:test");
 const assert = require("node:assert");
+const fs = require("fs");
+const path = require("path");
 const { rockBook, makes } = require("../lib/rock.js");
 const { parseRon } = require("../lib/ron-read.js");
 
@@ -34,4 +36,17 @@ test("a trip to the metal asteroid is nine tenths iron", () => {
 test("the reader takes RON's maps with keys in quotes", () => {
   assert.deepStrictEqual(parseRon('(a: { "Fe": 1.5, "Ni": 2.0, }, b: {})'), { a: { Fe: 1.5, Ni: 2 }, b: {} });
   assert.throws(() => parseRon("{ Fe: 1.5 }"), /a key in quotes/);
+});
+
+// The recipe book's search finds a thing by its kind, so "armor" shows every piece whatever it is called
+// (web/pages/crafting-app.js looks through `kinds`; the app through `GuiRecipe::find`). Seen red 2026-12-22 on the
+// book before the kits, and on one with the musket taken out: "musket_0".
+test("every recipe says what kind of thing it makes, and every weapon and piece of armor is in the book", () => {
+  const { recipes } = JSON.parse(fs.readFileSync(path.join(__dirname, "../../data/recipes.json"), "utf8"));
+  const [head, ...rows] = fs.readFileSync(path.join(__dirname, "../../data/items.csv"), "utf8").split(/\r?\n/).filter((l) => l && !l.startsWith("#")).map((l) => l.split(","));
+  const at = Object.fromEntries(head.map((name, i) => [name, i]));
+  const arms = rows.filter((f) => f[at.category] === "weapon" || f[at.subcategory].endsWith("_armor"));
+  assert.ok(arms.length > 300, `${arms.length} weapons and pieces of armor`);
+  const found = new Set(recipes.filter((r) => r.kinds.some((k) => k === "weapon" || k.endsWith("_armor"))).map((r) => r.outputs[0].id));
+  assert.deepStrictEqual(arms.map((f) => f[at.id]).filter((id) => !found.has(id)), []);
 });

@@ -443,6 +443,7 @@ fn draw_recipes(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, list_h: 
                     search_term.is_empty()
                         || r.name.to_lowercase().contains(&search_term)
                         || r.id.to_lowercase().contains(&search_term)
+                        || r.find.contains(&search_term)
                 })
                 .map(|(i, r)| (i, r.clone()))
                 .collect();
@@ -459,7 +460,15 @@ fn draw_recipes(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, list_h: 
                 );
             }
 
+            // Every row is as tall as the first, so of about a thousand only those in view are drawn.
+            let mut row_h = None;
             for (idx, recipe) in &filtered {
+                let place = egui::vec2(ui.available_width(), row_h.unwrap_or(0.0));
+                if row_h.is_some() && !ui.is_rect_visible(egui::Rect::from_min_size(ui.cursor().min, place)) {
+                    ui.allocate_space(place);
+                    ui.add_space(1.0);
+                    continue;
+                }
                 let is_selected = state.acting.craft_selected == Some(*idx);
                 let fill = if is_selected { theme.bg_card() } else { Color32::TRANSPARENT };
                 let stroke = if is_selected {
@@ -518,6 +527,7 @@ fn draw_recipes(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, list_h: 
                         ).truncate());
                     });
                 });
+                row_h.get_or_insert(inner.response.rect.height());
                 if inner.response.interact(egui::Sense::click()).hint("crafting.recipe_row_hint").clicked() {
                     state.acting.craft_selected = Some(*idx);
                 }

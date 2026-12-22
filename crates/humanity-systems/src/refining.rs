@@ -28,7 +28,7 @@ use serde::Deserialize;
 use crate::crafting::{Recipe, RecipeRegistry};
 use crate::farming::basket::HarvestBasket;
 use crate::crafting::losses;
-use crate::{feedstock, printing, recycling};
+use crate::{feedstock, kits, printing, recycling};
 
 /// The rock table, relative to the data directory.
 pub const FILE: &str = "asteroids/rock.ron";
@@ -426,9 +426,10 @@ pub fn asteroid_belt(data_dir: &std::path::Path) -> Vec<humanity_core::ecs::comp
     })
 }
 
-/// Put the rock table, the printers' two (`crate::printing`), the rolling mill's (`crate::feedstock`) and
-/// the recycler's (`crate::recycling`) in the store, and what those machines make (at their real pace) in the
-/// recipe registry; and beside them where a recipe's lost weight goes (`crafting::losses`). The items and the recipes must be loaded first. Run where the registries load;
+/// Put the rock table, the printers' two (`crate::printing`), the rolling mill's (`crate::feedstock`), the
+/// recycler's (`crate::recycling`) and the workbench's (`crate::kits`) in the store, and what they make (at
+/// the machines' real pace) in the recipe registry; and beside them where a recipe's lost weight goes
+/// (`crafting::losses`). The items and the recipes must be loaded first. Run where the registries load;
 /// `set_pace` then follows the person's level.
 pub fn load_into(data: &mut DataStore, data_dir: &std::path::Path) {
     if let Some(book) = RockBook::load(data_dir) {
@@ -442,6 +443,9 @@ pub fn load_into(data: &mut DataStore, data_dir: &std::path::Path) {
     }
     if let Some(book) = recycling::Recycler::load(data_dir) {
         data.insert(recycling::BOOK_KEY, book);
+    }
+    if let Some(book) = kits::Kits::load(data_dir) {
+        data.insert(kits::BOOK_KEY, book);
     }
     data.insert(losses::KEY, losses::Losses::load(data_dir));
     if let Some(made) = printing::MadeHow::load(data_dir) {
@@ -466,8 +470,8 @@ pub fn at_the_real_speed(data: &DataStore) -> bool {
     matches!(pace(data), Some(Pace::Realistic))
 }
 
-/// Work the refinery's, the printers', the rolling mill's and the recycler's recipes out anew for `pace`, and
-/// have a smith's ask for the form it wants at the real one. Nothing without a recipe registry.
+/// Work the refinery's, the workbench's, the printers', the rolling mill's and the recycler's recipes out anew
+/// for `pace`, and have what a person makes ask for the form it wants at the real one. Nothing without a recipe registry.
 pub fn set_pace(data: &mut DataStore, pace: Pace) {
     let Some(mut registry) = data.get::<RecipeRegistry>("recipe_registry").cloned() else { return };
     let items = data.get::<crate::inventory::ItemRegistry>("item_registry");
@@ -477,6 +481,11 @@ pub fn set_pace(data: &mut DataStore, pace: Pace) {
     }
     let tables = (data.get::<printing::PrintBook>(printing::BOOK_KEY), data.get::<printing::MadeHow>(printing::MADE_KEY), items);
     let recycler = data.get::<recycling::Recycler>(recycling::BOOK_KEY);
+    // Before the forms, which ask for a kit's printed parts.
+    if let (Some(book), (_, Some(made), Some(items))) = (data.get::<kits::Kits>(kits::BOOK_KEY), tables) {
+        let together = book.recipes(made, items, &registry);
+        registry.work_out(together);
+    }
     if let (Some(forms), Some(items)) = (data.get::<feedstock::Forms>(feedstock::BOOK_KEY), items) {
         if pace == Pace::Realistic {
             registry.ask_for(|r| forms.asked(r, items));

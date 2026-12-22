@@ -27,7 +27,7 @@ pub const BOOK_KEY: &str = "feedstock_forms";
 /// The recipe category the mill's recipes are in: its own kind on the Crafting page.
 pub const CATEGORY: &str = "rolling";
 
-/// One metal: its beads, and the item each other form of it is.
+/// One metal, or what else a printer lays down: its beads, and the item each other form of it is.
 #[derive(Debug, Clone, PartialEq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Material {
@@ -51,6 +51,9 @@ pub struct Forms {
     /// How much one go makes, grams.
     pub batch_g: u32,
     pub materials: Vec<Material>,
+    /// The form the home's printers make and the mill does not: parts by weight, for what a person puts
+    /// together (`crate::kits`).
+    pub printed: String,
     /// Forms made in Simplified as well: things ask for these by name.
     pub both: Vec<String>,
     /// Where a person works a metal by hand, and which things want which form there. The first line that
@@ -71,6 +74,9 @@ impl Forms {
             if forms.materials[..i].iter().any(|o| o.beads == m.beads) {
                 return Err(format!("two rows are for {:?}", m.beads));
             }
+        }
+        if !forms.materials.iter().any(|m| m.forms.contains_key(&forms.printed)) {
+            return Err(format!("no metal has the form {:?}, which `printed` names", forms.printed));
         }
         for w in &forms.wants {
             if !forms.materials.iter().any(|m| m.forms.contains_key(&w.way)) {
@@ -105,11 +111,15 @@ impl Forms {
     /// (`crafting.first.<form>`). None when nothing it asks for is beads that have that form, as in
     /// Realistic, where the rolling mill made it.
     pub fn shaped_first(&self, r: &Recipe, items: &ItemRegistry) -> Option<&str> {
-        if !r.required_station.as_ref().is_some_and(|s| self.worked_at.contains(s)) {
-            return None;
-        }
-        let made = items.items.get(&r.outputs.first()?.0)?;
-        let form = self.wants.iter().find(|w| w.fits(made))?.way.as_str();
+        let form = if crate::kits::is_kit(r) {
+            self.printed.as_str()
+        } else {
+            if !r.required_station.as_ref().is_some_and(|s| self.worked_at.contains(s)) {
+                return None;
+            }
+            let made = items.items.get(&r.outputs.first()?.0)?;
+            self.wants.iter().find(|w| w.fits(made))?.way.as_str()
+        };
         r.inputs.iter().any(|(id, _)| self.formed(id, form).is_some()).then_some(form)
     }
 
@@ -130,7 +140,7 @@ impl Forms {
             by_machine: true,
             ..Recipe::default()
         };
-        let made = self.materials.iter().flat_map(|m| m.forms.values().map(move |f| (&m.beads, f)));
+        let made = self.materials.iter().flat_map(|m| m.forms.iter().filter(|(way, _)| **way != self.printed).map(move |(_, f)| (&m.beads, f)));
         let mut out: Vec<Recipe> = made
             .filter(|(_, form)| pace == Pace::Realistic || self.both.contains(form))
             .filter_map(|(beads, form)| {

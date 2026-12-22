@@ -35,6 +35,7 @@ pub const TOXINS_CSV: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/
 pub const PRINTERS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/printing/printers.ron"));
 pub const MADE_HOW_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/printing/made_how.ron"));
 pub const RECIPE_MASS_NOTES_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/recipe_mass_notes.ron"));
+pub const PUT_TOGETHER_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/printing/put_together.ron"));
 pub const RECYCLER_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/printing/recycler.ron"));
 pub const FEEDSTOCK_FORMS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/feedstock/forms.ron"));
 pub const ASTEROID_ROCK_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/asteroids/rock.ron"));
@@ -438,6 +439,7 @@ pub fn get_embedded(path: &str) -> Option<&'static str> {
         "printing/printers.ron" => Some(PRINTERS_RON),
         "printing/made_how.ron" => Some(MADE_HOW_RON),
         "recipe_mass_notes.ron" => Some(RECIPE_MASS_NOTES_RON),
+        "printing/put_together.ron" => Some(PUT_TOGETHER_RON),
         "printing/recycler.ron" => Some(RECYCLER_RON),
         "feedstock/forms.ron" => Some(FEEDSTOCK_FORMS_RON),
         "asteroids/rock.ron" => Some(ASTEROID_ROCK_RON),
@@ -975,6 +977,7 @@ pub const EMBEDDED_KEYS: &[&str] = &[
     "printing/printers.ron",
     "printing/made_how.ron",
     "recipe_mass_notes.ron",
+    "printing/put_together.ron",
     "printing/recycler.ron",
     "feedstock/forms.ron",
     "asteroids/rock.ron",
