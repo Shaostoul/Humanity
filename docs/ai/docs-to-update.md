@@ -57,6 +57,15 @@ Station-supplied, the default. Out of date:
 - docs/user/: no guide says what too much carbon dioxide or too little oxygen does to a person. The sources
   are in docs/design/ship-life-support.md 12.6 and 12.12.
 
+"The homestead keeps three hens" (the same day): they live in the coop's run. The guides and lessons that
+name their place are corrected in the same change. Older than it, and still out of date since farm animals
+began to eat (2026-10-12; docs/design/farm-animals.md has today's numbers):
+- docs/user/skills/chickens_and_eggs.md, about lines 484 to 490: an egg every five minutes. A hen lays about
+  one a day (93,600 s), and only fed and watered;
+- docs/user/skills/keeping_animals.md, about lines 615 to 625 and 644 to 647: milk every 400 seconds and wool
+  every 600 (a day and a year), and a killed animal coming back (it stays dead in that save);
+- docs/user/skills/how_animals_work.md, about lines 455 to 457: "no animal eats".
+
 ### 2026-12-22, stale lines the safety, platforms and typography split turned up
 
 Not a code landing. Check each against the code, then correct it. The comments in code files go with the

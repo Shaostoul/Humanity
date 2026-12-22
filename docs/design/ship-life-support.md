@@ -950,9 +950,10 @@ counts its litres at 0 C: its hen's 43 L, ratio of 0.88 and 1,012 kJ of heat agr
 `data/livestock/care.ron`. `animal_care::herd_breath` adds up the living animals of the home, and
 `life_support::step_home` puts them in the home's air beside the people. `data/ship/air.ron`'s
 `animals` list counts the ring's by the head: three hens a home, and a `sheep`, a `goat` and a `cow`
-row at 0 until the operator decides. **The ring homestead keeps no hens yet**: the shipped flock
-stands by the old acre's fields (`data/entities/livestock.ron`), which this home does not have, so
-the home's part shows only once the coop has its birds.
+row at 0 until the operator decides. **The ring homestead's three hens stand in its coop's run** since
+2026-12-22 (`data/entities/livestock.ron`, `at: Room("room-coop")`; until then the flock stood by the old
+acre's fields, which this home does not have). The run is open to the ring, so they breathe the ring's air,
+which already counted them (12.9). A home sealed off from the ring breathes with its own animals.
 
 **What animals do to the ring's air: almost nothing.** The ring's 51,165 hens breathe out 5.7 t a day
 against the plants' and soil's 710 t. Methane is duller still:

@@ -22,8 +22,8 @@
 // WHAT IS NOT YET. The pod's machines stand without their pipes and cables: `loops` holds only the
 // Food loop (BUG-568, 2026-12-20) and `connections` holds one cable (the trunk's board to the pod's
 // battery), so the Home page shows the Food loop alone for this home; the power, water, air and
-// nutrient loops and the trunk's lines as pipe rows come with the pipes (home-grid.md section 5). The hens wait for their coop's birds (the acre's
-// flock, home_solo.ron). The rest of section 2's machines wait: the electrolyser, the printers,
+// nutrient loops and the trunk's lines as pipe rows come with the pipes (home-grid.md section 5). The coop's three hens
+// are data/entities/livestock.ron's (2026-12-22). The rest of section 2's machines wait: the electrolyser, the printers,
 // the mill and the shredder have no catalog rows yet, and the kiln has no room on the pod's floor.
 //
 // The overrides below are the one-person fixtures' own definitions, kept whole from the acre's solo

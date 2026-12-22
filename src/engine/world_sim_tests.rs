@@ -177,6 +177,57 @@ fn a_person_in_the_commons_breathes_the_rings_air() {
     assert!(home_air.o2_pct > 20.0 && (100.0..3000.0).contains(&home_air.co2_ppm), "and its own gases: {home_air:?}");
 }
 
+/// THE HOMESTEAD'S THREE HENS LIVE IN THEIR RUN (2026-12-22, data/entities/livestock.ron's
+/// `Room("room-coop")`): a new home has three, standing on the coop's own floor, and two minutes of
+/// their wandering keeps each one inside the run's fences, clear of them by a hen's width, and clear
+/// of the composter in its corner. The home's animals page has a row for each, fed and watered from
+/// the home. Until then the flock stood by the old acre's grain field, which this home does not have,
+/// so the coop was empty.
+///
+/// Seen red 2026-12-22 with `home_content` empty: "the homestead keeps 0 hens".
+#[test]
+fn the_homesteads_three_hens_live_in_their_run() {
+    use humanity_core::ecs::components::{Creature, Transform};
+    let mut home = crate::engine::sim_home::enter(&data_dir(), scratch_saves("hens"));
+    let run = home.gui.world.room_bounds.iter().find(|r| r.id == "room-coop").cloned().expect("the homestead's coop");
+    let composter = home.built.machines.as_ref().expect("the household's machines").world_pos["composter_1"];
+    let hens = |home: &crate::engine::sim_home::Homestead| -> Vec<(Vec3, f32)> {
+        home.sim
+            .game_world
+            .world
+            .query::<(&Creature, &Transform, &humanity_systems::livestock::HerdSlot)>()
+            .iter()
+            .map(|(c, t, _)| {
+                assert_eq!(c.def_id, "chicken", "only hens live at this home");
+                (t.position, c.body_side)
+            })
+            .collect()
+    };
+    let first = hens(&home);
+    assert_eq!(first.len(), 3, "the homestead keeps {} hens", first.len());
+    let mut walked = 0.0f32;
+    for s in 0..120 {
+        for (at, side) in hens(&home) {
+            // Half her length and the half of a fence that stands inside the room's edge.
+            let clear = side + 0.1;
+            assert!(
+                (run.min.x + clear..=run.max.x - clear).contains(&at.x) && (run.min.z + clear..=run.max.z - clear).contains(&at.z),
+                "after {s} s a hen stands at {at:?}, at or through the fence of {:?} to {:?}",
+                run.min,
+                run.max
+            );
+            assert!((at.y - composter.y).abs() < 0.05, "a hen at height {}, the coop's floor at {}", at.y, composter.y);
+            assert!(Vec3::new(at.x - composter.x, 0.0, at.z - composter.z).length() > 0.6, "a hen stands in the composter at {at:?}");
+        }
+        let was = hens(&home);
+        home.step(1.0);
+        walked += was.iter().zip(hens(&home)).map(|((a, _), (b, _))| (*a - b).length()).sum::<f32>();
+    }
+    assert!(walked > 3.0, "three hens walked {walked} m in two minutes");
+    let rows = humanity_systems::animal_care::herd_rows(&home.sim.game_world.world, &home.sim.data_store);
+    assert_eq!(rows.len(), 3, "a row for each hen: {rows:?}");
+}
+
 /// BUG-578: THE STARTER CAR PARKS ON ITS HOME'S STREET, at the berth its design names
 /// (data/homes/shipped/homestead.ron `berth`, docs/design/home-grid.md section 12.10), not in the
 /// garden. `sim_boot::starter_vehicles` stood every starter at a fixed (14, 0, 10), which on the

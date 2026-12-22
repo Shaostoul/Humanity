@@ -6129,8 +6129,9 @@ up.
 
 ### Livestock (v0.751)
 CreatureRegistry parses all 92 `data/creatures.csv` species (new `renewable_product`
-column: `item:amount:regrow_seconds`). Starter herd (chickens/goats/sheep) placed by
-`data/entities/livestock.ron` near the outdoor field plots, wandering on per-animal
+column: `item:amount:regrow_seconds`). Starter herd placed by `data/entities/livestock.ron`, each
+row in a room of the home or by one of its machines (`at`): since 2026-12-22 the ring homestead's three
+hens, in its coop's run (the file's goats and sheep need the old acre's fields). They wander on per-animal
 lissajous graze paths. Walk-up `[E]` collects the regrown product (egg/milk/wool)
 volume-gated into the pack, grants farming XP + a `harvest_<creature>` quest event.
 Placeholder block bodies sized from real species mass.

@@ -35,41 +35,59 @@ fn registries() -> DataStore {
 /// Seen red 2026-10-12 with `spawn_herd` ignoring `carries` (the herd spawned for every home, as
 /// before increment 6): "a cabin home has the homestead's world: herd 7, wilds 0, creatures 7".
 ///
-/// Since 2026-12-18 the one shipped start, the one-person Homestead on a cell of the generated
-/// ship, carries none of that world (its `home_content` is empty: the herd and the wilds stood on
-/// the acre, which went with the seed ship, and the Cabin with it), so the home that carries all
-/// of it is a list made here, and the shipped start's own list is held to spawning nothing.
+/// Since 2026-12-18 the one shipped start is the one-person Homestead on a cell of the generated
+/// ship (the acre went with the seed ship, and the Cabin with it), so the home that carries all of it
+/// and the one that carries none are lists made here. The shipped start carries its hens and nothing
+/// else since 2026-12-22 (`the_homesteads_three_hens_live_in_their_run`, world_sim_tests.rs).
 #[test]
 fn a_home_that_carries_none_of_the_homesteads_world_spawns_none_of_it() {
     let starts = Starts::load(&repo_data());
     let all = vec![HomeContent::Herd, HomeContent::WildSpawns, HomeContent::Decorations, HomeContent::ShowcaseGarden, HomeContent::Hologram];
-    let (homestead, shipped) = (all.clone(), starts.default_start().home_content.clone());
-    for c in &all {
-        assert!(!shipped.contains(c), "the shipped start carries {c:?}");
-    }
+    let (homestead, cabin) = (all.clone(), Vec::<HomeContent>::new());
+    assert_eq!(starts.default_start().home_content, vec![HomeContent::Herd], "the shipped start carries its hens and nothing else");
     let data = registries();
-    // Every machine the herd is placed near, standing in the home.
-    let anchors: HashMap<String, Vec3> = data
-        .get::<humanity_systems::livestock::LivestockSpawnList>("livestock_spawn_list")
-        .expect("the herd's list")
-        .animals
-        .iter()
-        .map(|a| (a.near.clone(), Vec3::new(20.0, 0.0, 30.0)))
-        .collect();
+    // Every machine and every room the herd is placed at, standing in the home.
+    let mut anchors: HashMap<String, Vec3> = HashMap::new();
+    let mut rooms: Vec<humanity_ship::room_types::RoomBounds> = Vec::new();
+    let mut heads = 0;
+    for a in &data.get::<humanity_systems::livestock::LivestockSpawnList>("livestock_spawn_list").expect("the herd's list").animals {
+        heads += a.count as usize;
+        match &a.at {
+            humanity_systems::livestock::HerdPlace::Machine(id) => {
+                anchors.insert(id.clone(), Vec3::new(20.0, 0.0, 30.0));
+            }
+            humanity_systems::livestock::HerdPlace::Room(id) => rooms.push(room(id)),
+        }
+    }
     let mut world = hecs::World::new();
-    let herd = spawn_herd(&mut world, &data, &anchors, homestead.contains(&HomeContent::Herd));
+    let herd = spawn_herd(&mut world, &data, &anchors, &rooms, homestead.contains(&HomeContent::Herd));
     let wilds = spawn_wilds(&mut world, &data, 0.0, homestead.contains(&HomeContent::WildSpawns));
-    assert!(herd > 0, "a homestead home has its herd");
+    assert!(herd > 0 && herd == heads, "a homestead home has its whole herd: {herd} of {heads}");
     assert!(wilds > 0, "a homestead home has its wilds (the berry bushes, the wild flax, the clay pit)");
-    // The shipped start's: the same spawns take every one of them away and put none back.
-    let herd = spawn_herd(&mut world, &data, &anchors, shipped.contains(&HomeContent::Herd));
-    let wilds = spawn_wilds(&mut world, &data, 0.0, shipped.contains(&HomeContent::WildSpawns));
+    // The cabin's: the same spawns take every one of them away and put none back.
+    let herd = spawn_herd(&mut world, &data, &anchors, &rooms, cabin.contains(&HomeContent::Herd));
+    let wilds = spawn_wilds(&mut world, &data, 0.0, cabin.contains(&HomeContent::WildSpawns));
     let creatures = world.query::<&humanity_core::ecs::components::Creature>().iter().count();
     assert_eq!(
         (herd, wilds, creatures),
         (0, 0, 0),
-        "the shipped home has the homestead's world: herd {herd}, wilds {wilds}, creatures {creatures}"
+        "a cabin home has the homestead's world: herd {herd}, wilds {wilds}, creatures {creatures}"
     );
+}
+
+/// A room of a home's, 8 x 5 m, as the world load has it.
+fn room(id: &str) -> humanity_ship::room_types::RoomBounds {
+    humanity_ship::room_types::RoomBounds {
+        id: id.into(),
+        min: Vec3::new(13.0, 0.0, 34.0),
+        max: Vec3::new(21.0, 3.0, 39.0),
+        display_name: String::new(),
+        purpose: String::new(),
+        actions: Vec::new(),
+        action_pages: Vec::new(),
+        access: String::new(),
+        fill: None,
+    }
 }
 
 /// A home on the ship's ventilation has no sealed air of its own: the old space goes and none

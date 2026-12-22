@@ -33,10 +33,16 @@ own comments. The animals also feed the home's other loops: eggs and milk are fo
 ### 2.1 Where the animals come from
 
 At world entry `src/engine/world_sim.rs` spawns the herd from `data/entities/livestock.ron`: each row
-places `count` animals of a `creatures.csv` species near a home machine (`near`, a machine instance
-id from `data/machines/home.ron`), scattered within `spread` metres. The shipped homestead keeps 3
-chickens near `grain_field_1`, 2 goats near `tuber_field_1` and 2 sheep near `legume_field_1`. A row
-whose species has no `renewable_product` is skipped with a warning.
+places `count` animals of a `creatures.csv` species at a place of the home (`at`): the middle of a room
+of its design, `Room("room-coop")`, or one of its machines, `Machine("tuber_field_1")`, scattered within
+`spread` metres. Only a start with `Herd` in its `home_content` (`data/homes/starts.ron`) has any.
+
+The shipped homestead keeps 3 chickens in its coop's run, 8 x 5 m behind a 2 m fence, 2 m from its middle
+at most (since 2026-12-22; the ring's homestead had none before). The file's 2 goats and 2 sheep stand by
+the old acre's fields, which the ring's homestead does not have, so it has none of them: a row whose place
+the home lacks is not placed, and the log says so. Goats and sheep aboard are the ring's pasture's
+([ship-animals.md](ship-animals.md)). A row whose species has no `renewable_product` is skipped with a
+warning.
 
 Each animal is an entity with `Creature` (species id, anchor, wander range, amble speed, tint, body
 size from its weight), `Transform`, `Name`, `Harvestable` (what it yields and its timer), `HerdSlot`
@@ -158,8 +164,8 @@ the game's own choices.
 | sheep | 1.6 kg | 3.5 L | 48 / 168 / 336 / 720 | 24 / 72 / 120 / 168 |
 | cow | 19.1 kg | 83.3 L | 12 / 96 / 336 / 720 | 6 / 24 / 72 / 120 |
 
-**`data/entities/livestock.ron`**: `creature`, `count`, `near` (a home machine instance), `spread`
-(m), `tint` (r, g, b). Placement only; the yield comes from the CSV.
+**`data/entities/livestock.ron`**: `creature`, `count`, `at` (`Room` or `Machine`, and its id), `spread`
+(m, under half a pen's shorter side), `tint` (r, g, b). Placement only; the yield comes from the CSV.
 
 **`data/places/seed.json`**: the starting Barn, which must hold 30 days of every starter species'
 first feed (a test, section 5).
@@ -208,6 +214,8 @@ world the level is the server's ([server-rules.md](server-rules.md)).
   product and loot item is a real item. `livestock.rs` tests `shipped_spawn_list_resolves_species_and_anchors`,
   `every_renewable_product_resolves_to_a_real_item`, `every_loot_drop_resolves_to_a_real_item`;
   `animal_care_tests.rs::the_shipped_care_data_holds_together`.
+- **The coop's hens stay in their run**, on its floor and clear of its fences and its composter.
+  `src/engine/world_sim_tests.rs::the_homesteads_three_hens_live_in_their_run`.
 - **A full pack loses nothing.** `livestock.rs::a_yield_too_big_for_the_pack_is_taken_in_part`.
 - **Every level is understood.** `src/gui/gameplay_levels.rs::every_level_is_understood_by_its_system`.
 
