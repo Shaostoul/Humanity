@@ -24,7 +24,7 @@ use serde::Deserialize;
 
 use crate::crafting::Recipe;
 use crate::inventory::{ItemDef, ItemRegistry};
-use crate::recycling::{whole_and_part, Recycler};
+use crate::recycling::{off_cuts, Recycler};
 use crate::refining::Pace;
 
 /// The two tables, relative to the data directory.
@@ -77,6 +77,8 @@ pub struct Way {
 #[derive(Debug, Clone, Default, PartialEq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Rule {
+    /// The way's id; in data/feedstock/forms.ron, the form's.
+    #[serde(alias = "form")]
     pub way: String,
     #[serde(default)]
     pub items: Vec<String>,
@@ -88,7 +90,7 @@ pub struct Rule {
 }
 
 impl Rule {
-    fn fits(&self, item: &ItemDef) -> bool {
+    pub(crate) fn fits(&self, item: &ItemDef) -> bool {
         let kind = |k: &String| k.split_once('/').is_some_and(|(c, s)| c == item.category && (s == "*" || s == item.subcategory));
         (self.items.is_empty() || self.items.contains(&item.id))
             && (self.kinds.is_empty() || self.kinds.iter().any(kind))
@@ -190,34 +192,14 @@ impl PrintBook {
             .values()
             .filter_map(|item| {
                 let p = self.printer_for(made, item).ok()?;
-                let part = f64::from(item.mass_kg) * 1000.0;
-                let scrap = recycler.and_then(|r| r.scrap_of(item));
-                // The scrap goes back in by itself, all but what melting it loses.
-                let over = match (pace, scrap) {
-                    (Pace::Simplified { .. }, Some((_, melted_away))) => p.lost * melted_away,
-                    _ => p.lost,
-                };
-                // A millionth over a whole gram is the sum's rounding, not a gram more.
-                let grams = (part * (1.0 + over) * (1.0 - 1e-6)).ceil().max(1.0);
-                let (mut outputs, mut parts) = (vec![(item.id.clone(), 1)], Vec::new());
-                if let (Pace::Realistic, Some((scrap, _))) = (pace, scrap) {
-                    // A 32-bit weight in kilograms is not exact in grams: a thousandth is as near as it is.
-                    let (whole, bit) = whole_and_part(((grams - part) * 1000.0).round() / 1000.0);
-                    if whole > 0 {
-                        outputs.push((scrap.to_string(), whole));
-                    }
-                    if bit > 0.0 {
-                        parts.push((scrap.to_string(), bit));
-                    }
-                }
-                let faster = pace.faster();
+                let cut = off_cuts(pace, recycler.and_then(|r| r.scrap_of(item)), f64::from(item.mass_kg) * 1000.0, p.lost);
                 Some(Recipe {
                     id: print_id(&item.id),
                     name: self.name.replace("{item}", &item.name),
-                    inputs: vec![(p.takes[&item.base_material].clone(), grams as u32)],
-                    outputs,
-                    parts,
-                    craft_time: (grams / 1000.0 / p.kg_an_hour * 3600.0 / faster.max(1.0)) as f32,
+                    inputs: vec![(p.takes[&item.base_material].clone(), cut.takes)],
+                    outputs: std::iter::once((item.id.clone(), 1)).chain(cut.scrap).collect(),
+                    parts: cut.part.into_iter().collect(),
+                    craft_time: (f64::from(cut.takes) / 1000.0 / p.kg_an_hour * 3600.0 / pace.faster().max(1.0)) as f32,
                     required_station: Some(p.station.clone()),
                     category: CATEGORY.to_string(),
                     description: p.about.clone(),

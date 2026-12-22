@@ -1,5 +1,5 @@
 {
-  "count": 508,
+  "count": 511,
   "categories": [
     "assembly",
     "chemistry",
@@ -9,6 +9,7 @@
     "electronics",
     "printing",
     "refining",
+    "rolling",
     "smelting",
     "textile"
   ],
@@ -8301,6 +8302,57 @@
       "skill": "Electronics",
       "skill_level": 3,
       "description": "Build the machine that melts scrap back into beads",
+      "tools": [
+        {
+          "id": "wrench_adjustable_0",
+          "label": "Adjustable Wrench"
+        },
+        {
+          "id": "screwdriver_flat_0",
+          "label": "Flat Screwdriver"
+        }
+      ],
+      "dish": null,
+      "preserve": null
+    },
+    {
+      "id": "build_rolling_mill",
+      "name": "Build Rolling Mill",
+      "category": "assembly",
+      "inputs": [
+        {
+          "id": "steel_beads_g",
+          "label": "Steel Beads",
+          "qty": 231000
+        },
+        {
+          "id": "copper_beads_g",
+          "label": "Copper Beads",
+          "qty": 9000
+        },
+        {
+          "id": "copper_wire_g",
+          "label": "Copper Wire",
+          "qty": 7000
+        },
+        {
+          "id": "circuit_board_0",
+          "label": "Circuit Board",
+          "qty": 1
+        }
+      ],
+      "outputs": [
+        {
+          "id": "rolling_mill_0",
+          "label": "Rolling Mill",
+          "qty": 1
+        }
+      ],
+      "craft_time_sec": 75,
+      "station": "Workbench",
+      "skill": "Electronics",
+      "skill_level": 3,
+      "description": "Build the machine that rolls rod and strip and draws wire",
       "tools": [
         {
           "id": "wrench_adjustable_0",
@@ -20582,6 +20634,62 @@
       "skill": "",
       "skill_level": 1,
       "description": "The metal printer melts beads with a laser and mills the part true. It makes a sound standard part from the part's own weight of metal. Anything longer than 40 cm comes out in pieces that lock together.",
+      "tools": [],
+      "dish": null,
+      "preserve": null
+    },
+    {
+      "id": "roll_aluminum_wire_g",
+      "name": "Make Aluminum Wire",
+      "category": "rolling",
+      "inputs": [
+        {
+          "id": "aluminum_beads_g",
+          "label": "Aluminum Beads",
+          "qty": 1001
+        }
+      ],
+      "outputs": [
+        {
+          "id": "aluminum_wire_g",
+          "label": "Aluminum Wire",
+          "qty": 1000
+        }
+      ],
+      "craft_time_sec": 3,
+      "station": "Rolling Mill",
+      "by_machine": true,
+      "skill": "",
+      "skill_level": 1,
+      "description": "The rolling mill squeezes hot metal between grooved rollers into rod and flat strip, and pulls rod through a die into wire, which makes it stronger. The ends it cuts off are scrap.",
+      "tools": [],
+      "dish": null,
+      "preserve": null
+    },
+    {
+      "id": "roll_copper_wire_g",
+      "name": "Make Copper Wire",
+      "category": "rolling",
+      "inputs": [
+        {
+          "id": "copper_beads_g",
+          "label": "Copper Beads",
+          "qty": 1001
+        }
+      ],
+      "outputs": [
+        {
+          "id": "copper_wire_g",
+          "label": "Copper Wire",
+          "qty": 1000
+        }
+      ],
+      "craft_time_sec": 3,
+      "station": "Rolling Mill",
+      "by_machine": true,
+      "skill": "",
+      "skill_level": 1,
+      "description": "The rolling mill squeezes hot metal between grooved rollers into rod and flat strip, and pulls rod through a die into wire, which makes it stronger. The ends it cuts off are scrap.",
       "tools": [],
       "dish": null,
       "preserve": null

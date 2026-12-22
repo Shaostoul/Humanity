@@ -9,7 +9,7 @@
 const fs = require('fs');
 const path = require('path');
 const { rockBook, makes } = require('./lib/rock.js');
-const { printBook, prints } = require('./lib/print.js');
+const { printBook, prints, rolled } = require('./lib/print.js');
 
 const CSV = path.join('data', 'recipes.csv');
 const OUT = path.join('data', 'recipes.json');
@@ -165,16 +165,19 @@ for (const k of book.kinds) {
   });
 }
 
-// What the home's printers can print, each from its own weight of beads or pellets.
+// What the home's printers can print, each from its own weight of beads or pellets, and the wire its rolling
+// mill draws.
 const itemRows = fs.readFileSync(path.join('data', 'items.csv'), 'utf8').split(/\r?\n/).filter((l) => l.trim() && !l.startsWith('#')).map((l) => l.split(','));
 const itemObjects = itemRows.slice(1).map((f) => Object.fromEntries(itemRows[0].map((name, i) => [name, f[i]])));
-for (const p of prints(printBook(), itemObjects)) {
+const tables = printBook();
+const machineMade = [...prints(tables, itemObjects).map((p) => ['printing', p]), ...rolled(tables, itemObjects).map((p) => ['rolling', p])];
+for (const [category, p] of machineMade) {
   recipes.push({
-    id: `print_${p.item}`,
+    id: p.id,
     name: p.name,
-    category: 'printing',
+    category,
     inputs: [{ id: p.feed, label: pretty(p.feed), qty: p.grams }],
-    outputs: [{ id: p.item, label: pretty(p.item), qty: 1 }],
+    outputs: [{ id: p.item, label: pretty(p.item), qty: p.qty }],
     craft_time_sec: Math.max(1, Math.round((p.hours * 3600) / book.faster)),
     station: pretty(p.station),
     by_machine: true,

@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-2164 Rust files (1,024,479 lines) under `src/` and `crates/*/src/`; 230 JavaScript files (140,455 lines) under `web/`.
+2166 Rust files (1,024,800 lines) under `src/` and `crates/*/src/`; 230 JavaScript files (140,459 lines) under `web/`.
 
 ## Folders
 
@@ -31,7 +31,7 @@
 - `crates/humanity-ship/src/machines/` (6 files): Data-driven machine layout for the 3D home (First-Playable groundwork, v0.427).
 - `crates/humanity-ship/src/ship_gen/` (5 files): The SHIP GENERATOR: every size of colony ship from one short order (docs/design/ship-generator.md).
 - `crates/humanity-ship/src/station/` (5 files): Crewed stations: the player's homestead as a real orbiting, pointed object.
-- `crates/humanity-systems/src/` (84 files)
+- `crates/humanity-systems/src/` (86 files)
 - `crates/humanity-systems/src/ai/` (1 files): AI system, behavior state machine for NPCs and creatures.
 - `crates/humanity-systems/src/combat/` (3 files): Combat system, damage processing, hit detection, death, status effects.
 - `crates/humanity-systems/src/construction/` (10 files): Construction system: blueprint placement, building progress, snap grid.
@@ -393,7 +393,7 @@
 - `lib.rs` (158): humanity-ship: the home and the ship as places a person stands in (the crate split, docs/design/crate-split.md; its card is docs/crates/humanity-ship.md).
 - `lifts.rs` (164): The ship's ELEVATORS as plain data (v0.590, ship homes increment 7): each one aboard with its key, its base, its turn, its type and the STOPS its shaft spans, read from the ship's zones. Main items: LiftKey, Lift, lifts, LANDING_DOOR_REACH_M, ELEVATOR_SPEED_M_S.
 - `lock_types.rs` (120): Lock TYPES registry (v0.570): the data-driven catalog of locks a door (or wall) can carry, loaded from `data/blueprints/lock_types.ron`. Main items: LockType, LockInteraction, DefeatMethod, LockState, lock_types, lock_type.
-- `machines.rs` (6264): Data-driven machine layout for the 3D home (First-Playable groundwork, v0.427). Main items: MachineStat, MachinePower, MachineDef, MirrorDef, FuelBurn, CameraPose, ScreenDef, MachineStorage (+53 more).
+- `machines.rs` (6265): Data-driven machine layout for the 3D home (First-Playable groundwork, v0.427). Main items: MachineStat, MachinePower, MachineDef, MirrorDef, FuelBurn, CameraPose, ScreenDef, MachineStorage (+53 more).
 - `moves.rs` (375): Moving aboard the shared ship (increment 4 of docs/design/ship-homes-and-logistics.md, "getting around at ship scale", and its section 5.10): how fast the relay lets a person go, how a game says a... Main items: SharedWorldRules, MovingRules, DeliveryRules, MoveDecl, floor_distance, feet_y, on_my_storey, in_reach (+7 more).
 - `neighbours.rs` (816): NEIGHBOURS (increment 2 of docs/design/ship-homes-and-logistics.md, "Meet in the Commons"). Main items: Neighbour, NeighbourView, glass_drawn, set_glass_drawn, views_made, neighbour_view, neighbour_view_at.
 - `pipe_marking.rs` (917): Pipe MARKING (2026-10-04): the coloured bands that say what flows inside a pipe, the way real piping is marked, generated from what the line actually carries. Main items: MarkingMode, PlacementRules, SchemeColour, ContentMarking, MarkingScheme, MarkingSchemes, MarkerReason, MarkerSite (+7 more).
@@ -478,6 +478,7 @@
 - `encumbrance.rs` (445): CARRYING WEIGHT (BUG-136, 2026-10-04): how much the player can carry where they stand, and what carrying more than that does to them. Main items: CarryMode, CarryInput, CarryState, setting_path, limit_here_kg, overload_ratio, walk_speed_factor, mass_jump_scale (+6 more).
 - `env_layer1.rs` (457): Environment LAYER 1: each world's analytic climate, the continuous base field under all weather (docs/design/environment-fields.md, "The layering" and "Layer 1 as built"). Main items: ClimateRow, ClimateTable, AirAt, sine_series_basis, land_fraction_around, east_north, wind_body, DATA_FILE (+6 more).
 - `falls.rs` (196): Falls: how hard a body lands, and what that does to it (2026-10-20). Main items: ForgivingFalls, HarmPoint, FallStep, Falls, player_landed.
+- `feedstock.rs` (144): The forms a material comes in (docs/design/ore-to-parts.md section 4.3, 2026-12-22): beads pour to the machines, wire carries power, and a smith works rod and strip. Main items: Material, Forms, FILE, BOOK_KEY, CATEGORY.
 - `fire.rs` (293): Fire system, fire ignition, intensity, spread, suppression. Main items: FireData, Burn, FireSystem, burn_step.
 - `flight.rs` (505): Fleet flight state and felt gravity. Main items: DriveDef, DampenerDef, GToleranceDef, FlightData, FlightState, FeltGravity, felt_gravity, harm_per_sec (+1 more).
 - `fluids.rs` (370): Fluids are litres (2026-09-26; the containers arc, increment 3d, docs/design/containers.md). Main items: Fillable, FluidTable, FluidAction, tank_litres, draw_from_tanks, tap_units, card_actions, apply_action.
@@ -491,7 +492,7 @@
 - `illness.rs` (604): Illness: what an illness does to the body's water, and what helps (BUG-162, 2026-10-05). Main items: Mode, Shares, Illness, DrinksWhileIll, Illnesses, duration_words, mode_hint, MODE_KEY (+1 more).
 - `intake.rs` (141): The intake ledger (2026-11-20, engine piece P3 of docs/design/quest-chains.md, sections 2.10 and 4.2): what the body took in over the last game day, hour by hour. Main items: Intake, IntakeHour, IntakeLedger, hour_of, WINDOW_H.
 - `interaction.rs` (77): Interaction system, raycasts from camera to find interactable entities. Main items: InteractionSystem.
-- `lib.rs` (207): humanity-systems: the simulation, what happens in the world and why (the crate split, docs/design/crate-split.md; its card is docs/crates/humanity-systems.md). Main items: push_game_event, push_sfx_event, GAME_EVENTS_KEY.
+- `lib.rs` (208): humanity-systems: the simulation, what happens in the world and why (the crate split, docs/design/crate-split.md; its card is docs/crates/humanity-systems.md). Main items: push_game_event, push_sfx_event, GAME_EVENTS_KEY.
 - `life_support.rs` (905): Ship life support (2026-09-26): the home's air and the garden's water as closed loops, aboard the station the home is (data/stations/home.ron). Main items: CropGas, Exchange, LifeSupportData, Breath, Mode, Relaxed, Slice, Unit (+19 more).
 - `livestock.rs` (1167): Livestock system (v0.751, closure ladder rung 7 - creatures, passive first). Main items: CreatureDef, RenewableProduct, CreatureRegistry, LivestockPlacement, LivestockSpawnList, WildSpawn, WildSpawnList, LeftBehind (+18 more).
 - `machine_levels.rs` (387): What the home's machines HOLD, kept across a restart and across world entry (2026-09-27): each battery bank's charge, each water tank's litres, and the contents of each machine's vessel (a genset's... Main items: MachineLevels, HeldMachineLevels, levels, apply, restore, land_held, reset_all, take_all (+1 more).
@@ -506,9 +507,9 @@
 - `plumbing.rs` (629): Plumbing system -- water production, storage, and demand, PER PLUMBING ISLAND (v0.608). Main items: WaterStatus, PlumbingSystem, WATER_LOW_SHARE.
 - `precipitation.rs` (347): What falls from the sky, and in which phase (2026-09-27). Main items: Falling, snow_share, falling, SEA_LEVEL_KPA.
 - `preserving.rs` (520): PRESERVING FOOD AS A PROCEDURE (preserving rung 1, 2026-11-21; docs/design/preserving.md). Main items: Mode, DryingMethod, DryingClass, Band, Tested, Kind, Procedure, PreservingData (+19 more).
-- `printing.rs` (263): The home's 3D printers, and how every kind of thing is made (docs/design/ore-to-parts.md sections 5 and 6, 2026-12-22). Main items: Printer, PrintBook, Way, Rule, MadeHow, NoPrint, print_id, PRINTERS_FILE (+4 more).
-- `recycling.rs` (333): The home's recycler: a thing back into what it was made of (docs/design/ore-to-parts.md sections 6 and 7, 2026-12-22). Main items: Row, Recycler, Apart, whole_and_part, recycle_id, worn_out, left_of, FILE (+2 more).
-- `refining.rs` (413): Rock and the refinery (docs/design/ore-to-parts.md sections 4.1 and 4.2, 2026-12-22). Main items: Kept, RockKind, Take, Refinery, RockBook, Pace, Apart, makes_of (+10 more).
+- `printing.rs` (245): The home's 3D printers, and how every kind of thing is made (docs/design/ore-to-parts.md sections 5 and 6, 2026-12-22). Main items: Printer, PrintBook, Way, Rule, MadeHow, NoPrint, print_id, PRINTERS_FILE (+4 more).
+- `recycling.rs` (363): The home's recycler: a thing back into what it was made of (docs/design/ore-to-parts.md sections 6 and 7, 2026-12-22). Main items: Row, Recycler, Apart, OffCuts, whole_and_part, off_cuts, recycle_id, worn_out (+4 more).
+- `refining.rs` (424): Rock and the refinery (docs/design/ore-to-parts.md sections 4.1 and 4.2, 2026-12-22). Main items: Kept, RockKind, Take, Refinery, RockBook, Pace, Apart, makes_of (+10 more).
 - `self_sufficiency.rs` (387): Self-sufficiency data layer (v0.663) -- the per-crop nutrition bridge + the editable component-output / location tables that turn the homestead design from prose into a computable score. Main items: CropNutritionEntry, CropNutrition, ComponentOutput, ComponentOutputs, Location, food_supply_kcal_per_day, crop_is_tabulated, household_energy_balance.
 - `ship_air.rs` (913): The whole ship's air (2026-12-21): what each ring's plants, soil, people and machines do to the air everyone in it breathes. Main items: PlantCover, StartAir, AnimalRow, Condensers, Scrubbers, Lines, ShipAirData, RingSize (+22 more).
 - `ship_meals.rs` (236): THE MESS HALL'S COUNTER ON THIS COMPUTER (ship homes increment 6, lane 1D, docs/design/ship-homes-increment-6-plan.md 3.8): a free crew meal, one a meal time, and drinking water, when no server is... Main items: MealRules, Served, Filled, serve, not_yet_sentence, litres_text, fill_vessels, STORES_FILE (+1 more).
@@ -527,7 +528,7 @@
 - `weather.rs` (1327): Weather system: dynamic weather simulation driven by season, randomness, and (increment 4) the frame-locked body's environment. Main items: WeatherCondition, Weather, WeatherControl, ManualWeather, WeatherSystem, AtPlayerInputs, AtPlayer, ocean_fft_wind_target (+2 more).
 - `words.rs` (160): The words a person reads, by key, for code both builds compile (2026-12-22). Main items: t_dyn, placed, list_or.
 - `wounds.rs` (780): Wounds, and how a body heals (first-hour audit S8, 2026-10-12). Main items: Shares, Healing, GoesBad, Wound, BurnStep, Burns, Care, Wounds (+12 more).
-- tests: `animal_care_tests.rs`, `body_heat_tests.rs`, `cooking_tests.rs`, `day_energy_tests.rs`, `env_layer1_tests.rs`, `food_frame_rate_tests.rs`, `food_spoilage_tests.rs`, `illness_tests.rs`, `mining_costs_tests.rs`, `preserving_tests.rs`, `printing_tests.rs`, `recycling_tests.rs`, `refining_tests.rs`, `ship_air_tests.rs`, `ship_meals_tests.rs`, `ship_power_tests.rs`, `wounds_tests.rs`
+- tests: `animal_care_tests.rs`, `body_heat_tests.rs`, `cooking_tests.rs`, `day_energy_tests.rs`, `env_layer1_tests.rs`, `feedstock_tests.rs`, `food_frame_rate_tests.rs`, `food_spoilage_tests.rs`, `illness_tests.rs`, `mining_costs_tests.rs`, `preserving_tests.rs`, `printing_tests.rs`, `recycling_tests.rs`, `refining_tests.rs`, `ship_air_tests.rs`, `ship_meals_tests.rs`, `ship_power_tests.rs`, `wounds_tests.rs`
 
 ## crates/humanity-systems/src/ai/
 
@@ -557,7 +558,7 @@
 - `auto_lines.rs` (119): What each automated machine is doing, as facts rather than a sentence (2026-11-28, companion play rung 1, docs/design/companion-play.md section 11). Main items: AutoState, AutoLine, publish, lines, LINES_KEY.
 - `away.rs` (616): Automated machines through the time the player was away (offline progression, 2026-09-27; docs/design/offline-progression.md). Main items: AwayWork, AwayReport, day_power_balance, meter_away_reactor, hand_over, take, machines_present, notice (+1 more).
 - `home_store.rs` (170): A hand craft draws on the home's storage too (BUG-147, 2026-10-04). Main items: Draw, HomeStore, register, not_here_reason, send_to_storage, HOME_STORAGE_HERE, HAND_MADE_TO_STORAGE.
-- `mod.rs` (3663): Crafting system, recipe validation, crafting queue, and output production. Main items: Recipe, RecipeRegistry, CraftSave, ActiveCraft, CraftRequest, CraftingSystem, register.
+- `mod.rs` (3681): Crafting system, recipe validation, crafting queue, and output production. Main items: Recipe, RecipeRegistry, CraftSave, ActiveCraft, CraftRequest, CraftingSystem, register.
 - `quality.rs` (225): Quality grades for crafted goods (2026-09-26; crafting depth, the last item of the gameplay arc's step 5, docs/design/gameplay-gaps-2026-09-25.md). Main items: QualityLevel, QualityLevels, skill_factor, score, load, BEGINNER_FACTOR.
 - `tools.rs` (244): Hand tools a craft needs (2026-09-26; crafting depth, rung 1 of the gameplay arc, docs/design/gameplay-gaps-2026-09-25.md). Main items: ToolRule, ToolRules, load.
 - tests: `away_tests.rs`, `home_store_tests.rs`, `machine_inputs_tests.rs`
@@ -871,7 +872,7 @@
 - `launch_focus.rs` (440): Launch-focus policy: does this boot deserve the foreground? Main items: launch_audio, open_audio_on_click, launch_in_background, launch_show, quiet_asked, show_window_behind, show_window_behind_as, show_window_behind.
 - `look_textures.rs` (120): THE GARMENTS' TEXTURES (character animation's "the look", 2026-11-09; BC7 and the slot pool 2026-11-10; docs/design/character-animation.md section 16): each worn garment's texture read off the fram... Main items: Loaded, tick, class_for, read.
 - `low_impact.rs` (556): LOW IMPACT: the game a verification rig boots while the operator is using his PC (2026-10-22). Main items: Spec, simplest, parse, spec, both, on, window, holds_pin (+16 more).
-- `machine_speed.rs` (70): The Settings > Gameplay > Machine speed level into what the refinery and the printers make (docs/design/ore-to-parts.md rungs 2 and 3, 2026-12-22), and those recipes into the Crafting page's list. Main items: bridge_gui.
+- `machine_speed.rs` (69): The Settings > Gameplay > Machine speed level into what the refinery, the printers, the rolling mill and the recycler make (docs/design/ore-to-parts.md rungs 2 to 4, 2026-12-22) and what a smith's... Main items: bridge_gui.
 - `mailbox.rs` (180): The sealed-sender mailbox of the server we are on, page by page and live (10n N7 and 10o O1 of docs/design/blocking-and-safe-mode.md, 2026-10-10): the `dm_fetch` that goes out once per connection,... Main items: begin_fetch, on_resync, on_batch, on_new.
 - `map_cut.rs` (69): THE CUTAWAY for the Maps page (Maps increment 3, docs/design/maps-zoom-to-anything.md 5.7): picking a level on the map cuts everything above it away, hull, roof, ceilings and upper storeys, so the... Main items: map_level, map_cuts, map_level_meshes, inside_lists.
 - `map_feed.rs` (194): The engine tells the Maps page where you are (Maps increment 1, docs/design/maps-zoom-to-anything.md, "The engine says where you are"). Main items: FeedInputs, build, publish, frame_update.
@@ -1051,7 +1052,7 @@
 - `kept_json.rs` (253): A data file a page reads, read again whenever the file's modified time changes (written 2026-12-17 for the Humanity row's pages: the Roadmap, Rules and Humanity pages read their words and lists fro... Main items: KeptJson, KeptRon, KeptJsonAt, DirRead, KeptJsonDir.
 - `laws.rs` (321): Location-aware rules ("Laws") loader (v0.496). Main items: Jurisdiction, Rule, Verified, Laws, install.
 - `layers.rs` (523): THE LAYERS: what is drawn over what, one order for the whole app (navigation rung 3, 2026-11-04; docs/design/navigation.md section 6). Main items: Layer, Close, Shade, area, window, painter, urgent_top, shade (+8 more).
-- `loaders.rs` (1591): Every `data/` file the GUI reads, and the shapes it reads them into. Main items: StudioScenePreset, StudioSourcePreset, Place, HomesteadDesign, DesignRoom, Size3, RoomRequirements, DesignTier (+54 more).
+- `loaders.rs` (1605): Every `data/` file the GUI reads, and the shapes it reads them into. Main items: StudioScenePreset, StudioSourcePreset, Place, HomesteadDesign, DesignRoom, Size3, RoomRequirements, DesignTier (+54 more).
 - `map_credit.rs` (104): THE MAP CREDIT, drawn by its own layer (whole-Earth maps rung 1, 2026-11-09; docs/design/whole-earth-maps.md section 11 and the finding docs/reference/findings/2026-11-08-whole-earth-map-data.md, i... Main items: visible, draw.
 - `mine_tasks.rs` (602): Tasks of my own ("Mine", docs/design/tasks.md rung 1, 2026-11-02; fixes BUG-217): the records, the merge, the notes to myself that carry them between my devices, and the encrypted file that keeps t... Main items: Record, MineTasks, is_id, new_id, wins, is_note, note_texts, pack_notes (+7 more).
 - `mod.rs` (1080): egui GUI system for the native desktop client. Main items: DonateAddress, PassphraseMode, ServerInfo, LauncherWhere, LauncherHome, GuiPage, GuiState, VERSION.
@@ -2334,7 +2335,7 @@
 - `hold-confirm.js` (172): hold-confirm.js, press-and-HOLD confirmation for destructive actions. Main items: say, holdToConfirm, holdConfirm, injectStyle.
 - `how-it-works.js` (158): ── how-it-works.js ─────────────────────────────────────────────────────── Main items: say, readOpen, writeOpen, createFold.
 - `how-to-logic.js` (523): How-to rules, shared by the website's How-to page (web/pages/how-to-app.js) and the build Main items: rank, isGrave, inShort, visibleSteps, shown, isDone, currentStep, position (+34 more).
-- `i18n-en.js` (23998): GENERATED from data/i18n/en.json by scripts/gen-i18n.js. Do not edit by hand:
+- `i18n-en.js` (24002): GENERATED from data/i18n/en.json by scripts/gen-i18n.js. Do not edit by hand:
 - `i18n.js` (578): HumanityOS words, by key, from /data/i18n/{lang}.json (the ELI5 mandate, Main items: resolve, fingerprint, current, places, layJson, sections, layMarkdown, withNote (+15 more).
 - `icons.js` (170): HumanityOS Shared Icon System
 - `kept-files.js` (375): ── kept-files.js ───────────────────────────────────────────────────────── Main items: say, cryptoOf, mbWords, sizeWords, capMb, capBytes, setCapMb, req (+16 more).

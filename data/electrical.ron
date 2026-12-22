@@ -328,6 +328,13 @@
             description: "Melts scrap and worn-out things back into beads",
         ),
         (
+            id: "rolling_mill",
+            name: "Rolling mill",
+            category: "machines",
+            power_draw_watts: 3000,
+            description: "Rolls beads into rod and strip and draws wire",
+        ),
+        (
             id: "cnc_mill",
             name: "CNC Mill",
             category: "machines",

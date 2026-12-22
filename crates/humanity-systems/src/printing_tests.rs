@@ -121,16 +121,16 @@ fn a_print_takes_its_own_weight_and_a_small_loss() {
     assert!((hammer.craft_time / fast.craft_time - 60.0 * 824.0 / 801.0).abs() < 0.01);
 }
 
-/// The website's recipe list has the same prints as a new player meets them
-/// (scripts/gen-recipes-json.js works them out from the same tables).
+/// The website's recipe list has the same prints, and the same wire from the rolling mill, as a new player
+/// meets them (scripts/gen-recipes-json.js works them out from the same tables).
 #[test]
 fn the_website_lists_the_same_prints() {
     let data = store(SIMPLIFIED, &[]);
     let site: serde_json::Value = serde_json::from_slice(&std::fs::read(data_dir().join("recipes.json")).unwrap()).unwrap();
     let theirs: HashMap<&str, &serde_json::Value> =
-        site["recipes"].as_array().unwrap().iter().filter(|r| r["category"] == CATEGORY).map(|r| (r["id"].as_str().unwrap(), r)).collect();
+        site["recipes"].as_array().unwrap().iter().filter(|r| r["category"] == CATEGORY || r["category"] == crate::feedstock::CATEGORY).map(|r| (r["id"].as_str().unwrap(), r)).collect();
     let registry = data.get::<RecipeRegistry>("recipe_registry").unwrap();
-    let ours: Vec<&Recipe> = registry.recipes.values().filter(|r| r.category == CATEGORY && !r.to_order()).collect();
+    let ours: Vec<&Recipe> = registry.recipes.values().filter(|r| (r.category == CATEGORY || r.category == crate::feedstock::CATEGORY) && !r.to_order()).collect();
     let ids = |v: Vec<&str>| v.into_iter().map(str::to_string).collect::<BTreeSet<_>>();
     assert_eq!(ids(theirs.keys().copied().collect()), ids(ours.iter().map(|r| r.id.as_str()).collect()), "run node scripts/gen-recipes-json.js");
     for r in ours {

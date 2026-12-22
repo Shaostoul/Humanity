@@ -591,7 +591,7 @@ medicine. Where pines fit:
 | 11 | Refinery | F | asteroid rock into water, gases, metal powder, polymer resin, ceramic powder, phosphate and nitrogen salts | in part (`refinery` since 2026-12-22: rock into metals, water, carbon, sulfur and slag, [ore-to-parts.md](ore-to-parts.md); fuel_refinery) |
 | 12 | Metal printer-mill | F | prints metal parts from powder and mills them true | yes (`metal_printer`, 2026-12-22, fed with beads: [ore-to-parts.md](ore-to-parts.md) section 5) |
 | 13 | Polymer and ceramic printer | F | seals, gaskets, containers, insulation, glass, ceramic | in part (`plastic_printer`, 2026-12-22: plastic only) |
-| 14 | Recycler | F | worn parts and scrap back into feedstock | **no** |
+| 14 | Recycler | F | worn parts and scrap back into feedstock | yes (`recycler`, 2026-12-22, and beside it a `rolling_mill` for rod, strip and wire: [ore-to-parts.md](ore-to-parts.md) section 4.3) |
 | 15 | Electronics bench | F | assembles and repairs boards | yes |
 
 **Corrected 2026-12-15** (the [one-person needs scan](../reference/research/2026-12-15-one-person-needs/README.md),

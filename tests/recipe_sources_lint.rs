@@ -387,8 +387,8 @@ fn load() -> Data {
     for item in asteroid_items() {
         add(&item, "asteroid rock, or what the refinery makes of it (asteroids/rock.ron)".to_string());
     }
-    for item in printed() {
-        add(&item, "printed at home (data/printing/)".to_string());
+    for item in machine_made("print_").into_iter().chain(machine_made("roll_")) {
+        add(&item, "made by a machine at home (data/printing/, data/feedstock/)".to_string());
     }
 
     // What a new character carries: every start's `kit` (ship homes increment 6 moved the
@@ -703,9 +703,10 @@ fn every_recipe_category_has_exactly_one_sidebar_entry() {
             *m.entry(r.category.to_ascii_lowercase()).or_default() += 1;
             m
         });
-    // The prints, a kind of their own (printing.rs `CATEGORY`).
-    recipe_cats.insert("printing".to_string(), printed().len());
-    assert!(recipe_cats["printing"] > 100, "data/recipes.json lists the prints");
+    // The prints and what the rolling mill draws, kinds of their own (printing.rs and feedstock.rs `CATEGORY`).
+    recipe_cats.insert("printing".to_string(), machine_made("print_").len());
+    recipe_cats.insert("rolling".to_string(), machine_made("roll_").len());
+    assert!(recipe_cats["printing"] > 100 && recipe_cats["rolling"] >= 2, "data/recipes.json lists the prints and the wire");
     // And everything taken apart (recycling.rs `CATEGORY`), which the app works out by material.
     recipe_cats.insert("recycling".to_string(), quoted_after_key(&strip_line_comments(&read("data/printing/recycler.ron")), "into").len());
     assert!(recipe_cats["recycling"] > 10, "data/printing/recycler.ron lists its materials");
@@ -835,11 +836,12 @@ fn showcase_bed_crops_name_real_machines_and_plants() {
     );
 }
 
-/// What the home's printers print: the recipes data/recipes.json lists as `print_<item>`, which
-/// crates/humanity-systems/src/printing_tests.rs holds to the app's own.
-fn printed() -> Vec<String> {
+/// What a home's machine makes by a recipe nobody wrote: those data/recipes.json lists as `print_<item>` (the
+/// printers) and `roll_<item>` (the rolling mill), which crates/humanity-systems/src/printing_tests.rs holds
+/// to the app's own.
+fn machine_made(prefix: &str) -> Vec<String> {
     let ids = quoted_after_key(&read("data/recipes.json"), "id");
-    ids.iter().filter_map(|id| id.strip_prefix("print_")).map(str::to_string).collect()
+    ids.iter().filter_map(|id| id.strip_prefix(prefix)).map(str::to_string).collect()
 }
 
 /// The rock items and everything the refinery takes out of them, its slag included: the `item:` and

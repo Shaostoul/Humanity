@@ -299,6 +299,16 @@ concrete_block_0,Concrete Block,material,processed_stone,concrete,12.0,5,0,Cured
 glass_pane_0,Glass Pane,material,processed,glass,2.5,10,0,Flat transparent glass sheet,solid,1.67
 rope_0,Rope,material,cordage,hemp,0.5,20,0,Braided hemp line 10m,solid,0.56
 copper_wire_g,Copper Wire,material,electrical,copper,0.001,1000000,0,Copper wire off a spool and counted by weight,solid,0.000186
+aluminum_wire_g,Aluminum Wire,material,electrical,aluminum,0.001,1000000,0,Aluminum wire off a spool and counted by weight: half the weight of copper carries the same power,solid,0.000615
+steel_rod_g,Steel Rod,material,form,steel,0.001,1000000,0,Round steel bar counted by weight: what a smith forges most tools from,solid,0.000166
+steel_strip_g,Steel Strip,material,form,steel,0.001,1000000,0,Flat steel strip counted by weight: for blades and sheet and pipe,solid,0.000153
+steel_wire_g,Steel Wire,material,form,steel,0.001,1000000,0,Steel wire off a spool and counted by weight,solid,0.000211
+iron_rod_g,Iron Rod,material,form,iron,0.001,1000000,0,Round iron bar counted by weight: what a smith forges most tools from,solid,0.000165
+iron_strip_g,Iron Strip,material,form,iron,0.001,1000000,0,Flat iron strip counted by weight: for blades and sheet and pipe,solid,0.000152
+iron_wire_g,Iron Wire,material,form,iron,0.001,1000000,0,Iron wire off a spool and counted by weight,solid,0.000211
+aluminum_rod_g,Aluminum Rod,material,form,aluminum,0.001,1000000,0,Round aluminum bar counted by weight: what a smith forges most tools from,solid,0.000481
+silver_wire_g,Silver Wire,material,form,silver,0.001,1000000,0,Silver wire off a spool and counted by weight,solid,0.000158
+gold_wire_g,Gold Wire,material,form,gold,0.001,1000000,0,Gold wire off a spool and counted by weight,solid,0.000086
 nail_box_0,Nail Box,material,fastener,steel,0.5,20,0,Box of 100 steel nails,solid,0.11
 screw_box_0,Screw Box,material,fastener,steel,0.5,20,0,Box of 100 steel screws,solid,0.11
 bolt_box_0,Bolt Box,material,fastener,steel,0.8,20,0,Box of 50 steel bolts,solid,0.17
@@ -425,6 +435,7 @@ computer_terminal_0,Computer Terminal,machine,computing,aluminum,8.0,1,200,Netwo
 metal_printer_0,Metal Printer,machine,fabrication,steel,205.0,1,500,Melts metal beads with a laser and mills the part true: tools and pots and brackets,solid,65.3
 plastic_printer_0,Plastic Printer,machine,fabrication,steel,120.0,1,500,Melts plastic pellets and lays them down in a thin bead: boxes and handles and buckets,solid,38.2
 recycler_0,Recycler,machine,fabrication,steel,180.0,1,500,Melts scrap and worn-out things back into beads: each material by itself,solid,57.3
+rolling_mill_0,Rolling Mill,machine,fabrication,steel,240.0,1,500,Rolls beads into rod and strip and draws wire,solid,94.0
 sawmill_0,Sawmill,machine,processing,steel,80.0,1,400,Powered lumber cutting station,solid,25.5
 smelter_0,Smelter,machine,processing,brick,70.0,1,400,Furnace that melts metal out of ore,solid,92.1
 refinery_0,Refinery,machine,processing,steel,300.0,1,500,The home's machine that takes asteroid rock apart into metals and water and slag,solid,95.5

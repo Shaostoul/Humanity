@@ -1,9 +1,9 @@
 # Ore to parts: real rock, feedstock, and 3D printing as the way most things are made
 
-<!-- planned files: data/feedstock/materials.ron data/feedstock/forms.ron data/recipe_mass_notes.ron data/mining/drones.ron -->
+<!-- planned files: data/recipe_mass_notes.ron data/mining/drones.ron -->
 
 **Status (2026-12-22): rungs 1 to 3 are built** (true weights in grams; real rock and the refinery; the
-home's metal and plastic printers), and of rung 4 the recycler; the rest is the plan. Section 9 lists the rungs in order. **Owns:** how rock becomes material, how material moves, what prints it, and the rule that no
+home's metal and plastic printers), and of rung 4 the recycler and the rolling mill; the rest is the plan. Section 9 lists the rungs in order. **Owns:** how rock becomes material, how material moves, what prints it, and the rule that no
 recipe makes matter from nothing. **Beside it:** [crafting.md](crafting.md) (recipes, hand tools,
 grades, the queue), [drone-mining.md](drone-mining.md) (the trip to the rock), [slag.md](slag.md)
 (what is left), [minimum-home.md](minimum-home.md) section 7 and [home-grid.md](home-grid.md) section 3
@@ -148,8 +148,8 @@ One machine takes rock and gives everything in it. What it does in what order, f
 
 ### 4.3 Feedstock: the standard forms
 
-`data/feedstock/forms.ron` has one row a form, `data/feedstock/materials.ron` one row a material with the
-item each form is. The mix of an alloy comes from `data/chemistry/alloys.csv`, which exists and nothing
+`data/feedstock/forms.ron` has one row a metal with the item each form of it is, what the home's rolling mill
+needs to make them, and which things want which form. The mix of an alloy comes from `data/chemistry/alloys.csv`, which exists and nothing
 reads (brass is copper and zinc, stainless is iron, chromium and nickel).
 
 | Form | What it is | How it travels | Best for | Real today |
@@ -169,6 +169,14 @@ reads (brass is copper and zinc, stainless is iron, chromium and nickel).
   the head. That is where the energy is saved.
 - **Changing form** is a small machine: a drawing die turns rod into wire, a mill rolls strip, an atomiser
   makes powder.
+- **The rolling mill, as built (rung 4):** one machine rolls rod and strip and draws wire, 20 kg an hour on 3 kW
+  (this plan's guess), from beads and from a person's list, or keeps so much wire in stock. In Simplified a
+  recipe asks for beads whatever the form, and the mill makes only the wire that things ask for by name:
+  copper for machines, **aluminium for the home's own wiring** (half the weight of copper carries the same
+  power, computed from `data/chemistry/elements.csv`). In Realistic the recipes a person works by hand, over
+  fifty of them, ask for the form a smith would use: a crowbar from rod, a sword from strip, nails from wire,
+  a ring from gold wire. `data/recipes.csv` says beads and stays as it is; the table says who wants what.
+  A form nobody wants any more goes in the recycler.
 - **The recycler, as built (rung 4):** `data/printing/recycler.ron` says what each material comes back as and
   what the melt loses ([the finding](../reference/findings/2026-12-22-recycling-losses.md)), and everything
   the machine has room for (64 litres) can go in, with no recipe to write. A thing of one material comes back

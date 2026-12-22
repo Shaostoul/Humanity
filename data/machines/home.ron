@@ -1148,6 +1148,14 @@
             zone: "home",
         ),
         (
+            id: "rolling_mill_1",
+            machine: "rolling_mill",
+            room: "room-forge",
+            offset: (10.2, 0.0, 5.2),
+            rotation: 270.0,
+            zone: "home",
+        ),
+        (
             id: "anvil_1",
             machine: "anvil_station",
             room: "room-forge",
@@ -2149,6 +2157,12 @@
         (
             from: "battery_8",
             to: "recycler_1",
+            kind: "power",
+            spec: None,
+        ),
+        (
+            from: "battery_8",
+            to: "rolling_mill_1",
             kind: "power",
             spec: None,
         ),

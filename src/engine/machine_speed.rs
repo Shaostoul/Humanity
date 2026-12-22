@@ -1,10 +1,10 @@
-//! The Settings > Gameplay > Machine speed level into what the refinery and the printers make
-//! (docs/design/ore-to-parts.md rungs 2 and 3, 2026-12-22), and those recipes into the Crafting page's
-//! list. The rules live in systems::refining and systems::printing.
+//! The Settings > Gameplay > Machine speed level into what the refinery, the printers, the rolling mill and
+//! the recycler make (docs/design/ore-to-parts.md rungs 2 to 4, 2026-12-22) and what a smith's recipes ask
+//! for, and all of it into the Crafting page's list. The rules live in systems::refining, printing, feedstock
+//! and recycling.
 
 use crate::gui::GuiState;
 use humanity_core::hot_reload::data_store::DataStore;
-use humanity_systems::crafting::RecipeRegistry;
 use humanity_systems::refining::{self, Pace};
 
 /// The pace the level in play asks for (a server's in its shared world, else the person's own).
@@ -22,14 +22,10 @@ pub(crate) fn bridge_gui(gui: &mut GuiState, data: &mut DataStore) {
     if refining::pace(data).is_none_or(|now| now == pace) {
         return;
     }
-    let worked_out = |data: &DataStore| data.get::<RecipeRegistry>("recipe_registry").map(|r| r.worked_out.clone()).unwrap_or_default();
-    let old = worked_out(data);
     refining::set_pace(data, pace);
-    // The Crafting page holds the chosen recipe by its place in the list, so the ones before these
-    // keep theirs (the worked-out rows are the list's last).
-    let rows = &mut gui.acting.craft_recipes;
-    rows.retain(|r| !old.contains(&r.id));
-    rows.extend(crate::gui::worked_out_rows(data));
+    // The Crafting page holds the chosen recipe by its place in the list, so the ones before the
+    // worked-out rows keep theirs.
+    crate::gui::follow_recipes(&mut gui.acting.craft_recipes, data);
 }
 
 #[cfg(test)]
@@ -50,12 +46,15 @@ mod tests {
         let real = row(&gui, "refine_stony").expect("the refinery's recipes are listed when the data loads");
         assert!(row(&gui, "refine_stony_light").is_some(), "at the real pace the light metals are a setting of their own");
         let all = gui.acting.craft_recipes.len();
+        let crowbar = |gui: &GuiState| row(gui, "craft_crowbar").expect("a crowbar is forged").inputs[0].0.clone();
+        assert_eq!(crowbar(&gui), "steel_rod_g", "at the real pace a smith works rod");
 
         bridge_gui(&mut gui, &mut data);
         let quick = row(&gui, "refine_stony").expect("still listed");
         assert_eq!((real.craft_time_sec / quick.craft_time_sec).round(), 60.0, "a new player's is sixty times faster");
         assert!(quick.outputs.iter().any(|(id, _)| id == "aluminum_beads_g"), "and takes the light metals too: {:?}", quick.outputs);
         assert!(row(&gui, "refine_stony_light").is_none(), "in the one setting");
+        assert_eq!(crowbar(&gui), "steel_beads_g", "any form of steel is steel");
         assert!(row(&gui, "refine_rock").is_some_and(|r| r.choice), "the machine's own choice of rock is listed");
         let hammer = row(&gui, "print_hammer_0").expect("a hammer is listed as a print");
         assert!(hammer.by_machine && !hammer.choice, "for a machine's list, and on the page");

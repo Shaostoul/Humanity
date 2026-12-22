@@ -50,8 +50,9 @@
         // ── Single things that go another way than the rest of their kind.
         // A clear lens or a visor is pressed: a print is built in layers, and layers scatter the light.
         (way: "worked", materials: ["polycarbonate"], kinds: ["clothing/headwear", "clothing/eyewear"]),
+        (way: "worked", kinds: ["material/form"]),
         // Pipe is drawn through a die, sheet and plate are rolled, a coated pan is dipped and baked.
-        (way: "worked", items: ["pipe_metal_0", "pipe_pvc_0", "steel_plate_0", "copper_wire_g", "glass_fiber_0", "carbon_fiber_sheet_0", "fiberglass_sheet_0", "frying_pan_nonstick_0"]),
+        (way: "worked", items: ["pipe_metal_0", "pipe_pvc_0", "steel_plate_0", "copper_wire_g", "aluminum_wire_g", "glass_fiber_0", "carbon_fiber_sheet_0", "fiberglass_sheet_0", "frying_pan_nonstick_0"]),
         (way: "worked", materials: ["cast_iron", "brass", "enameled_steel", "aluminized_steel", "silicone"], kinds: ["tool/kitchen", "tool/container", "decoration/*", "furniture/plumbing"]),
         // More than one material, a motor, a gauge, a seal, or bigger than the printer: put together from parts.
         (way: "assembled", items: [

@@ -625,6 +625,12 @@
           "count": 1
         },
         {
+          "label": "Rolling mill",
+          "kind": "machine",
+          "category": "Production",
+          "count": 1
+        },
+        {
           "label": "CO2 scrubber (molecular sieve)",
           "kind": "machine",
           "category": "Life support",

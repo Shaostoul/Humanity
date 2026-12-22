@@ -34,6 +34,8 @@ pub const TOXINS_CSV: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/
 /// The home's 3D printers, and how every kind of thing is made (docs/design/ore-to-parts.md rung 3).
 pub const PRINTERS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/printing/printers.ron"));
 pub const MADE_HOW_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/printing/made_how.ron"));
+pub const RECYCLER_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/printing/recycler.ron"));
+pub const FEEDSTOCK_FORMS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/feedstock/forms.ron"));
 pub const ASTEROID_ROCK_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/asteroids/rock.ron"));
 /// The asteroids a new world starts with (ship homes increment 6: moved out of lib.rs's startup so
 /// a server save made fresh starts with the same belt; src/save_load.rs `fresh_asteroids`).
@@ -428,6 +430,8 @@ pub fn get_embedded(path: &str) -> Option<&'static str> {
         "chemistry/toxins.csv" => Some(TOXINS_CSV),
         "printing/printers.ron" => Some(PRINTERS_RON),
         "printing/made_how.ron" => Some(MADE_HOW_RON),
+        "printing/recycler.ron" => Some(RECYCLER_RON),
+        "feedstock/forms.ron" => Some(FEEDSTOCK_FORMS_RON),
         "asteroids/rock.ron" => Some(ASTEROID_ROCK_RON),
         "asteroids/belt.ron" => Some(ASTEROID_BELT_RON),
         "food/ship_stores.ron" => Some(SHIP_STORES_RON),
@@ -959,6 +963,8 @@ pub const EMBEDDED_KEYS: &[&str] = &[
     "chemistry/toxins.csv",
     "printing/printers.ron",
     "printing/made_how.ron",
+    "printing/recycler.ron",
+    "feedstock/forms.ron",
     "asteroids/rock.ron",
     "asteroids/belt.ron",
     "food/ship_stores.ron",

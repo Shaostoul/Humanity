@@ -156,6 +156,8 @@ pub struct RecipeRegistry {
     /// The recipes worked out from a table and not listed in recipes.csv, in the order they are shown
     /// (`work_out`).
     pub worked_out: Vec<String>,
+    /// What the recipes asked for as they were written, where the pace changed it (`ask_for`).
+    pub written: HashMap<String, Vec<(String, u32)>>,
 }
 
 impl RecipeRegistry {
@@ -170,8 +172,24 @@ impl RecipeRegistry {
         }
     }
 
-    /// Take out every worked-out recipe, to work them out again.
+    /// Change what recipes ask for: `asked` gives a recipe's new inputs, or None to leave it
+    /// (`feedstock::Forms::asked`).
+    pub fn ask_for(&mut self, asked: impl Fn(&Recipe) -> Option<Vec<(String, u32)>>) {
+        for r in self.recipes.values_mut() {
+            if let Some(inputs) = asked(r) {
+                self.written.insert(r.id.clone(), std::mem::replace(&mut r.inputs, inputs));
+            }
+        }
+    }
+
+    /// Take out every worked-out recipe and put back what the others asked for as they were written, to
+    /// work them out again.
     pub fn forget_worked_out(&mut self) {
+        for (id, inputs) in self.written.drain() {
+            if let Some(r) = self.recipes.get_mut(&id) {
+                r.inputs = inputs;
+            }
+        }
         for id in self.worked_out.drain(..) {
             self.recipes.remove(&id);
         }

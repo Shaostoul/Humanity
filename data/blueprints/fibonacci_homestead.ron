@@ -2,6 +2,8 @@
 // Spiral homestead following the Fibonacci sequence.
 // Rooms scale from 1x1 personal space to 233+ ranch land.
 // Material IDs reference items.csv and materials.csv.
+// The rooms are wired in aluminum (docs/design/ore-to-parts.md section 2): half the weight of copper carries
+// the same power (computed from data/chemistry/elements.csv), and rock holds a hundred times more of it.
 
 // Top-level is an anonymous struct so it deserializes into `HomesteadDesign`
 // (load_homestead_design). A named `FibonacciHomestead(...)` made RON reject it -> the
@@ -24,7 +26,7 @@
                 materials: [
                     ("steel_beads_g", 14000),
                     ("glass_pane_0", 1),
-                    ("copper_wire_g", 600),
+                    ("aluminum_wire_g", 300),
                     ("computer_terminal_0", 1),
                 ],
                 power_watts: 500,
@@ -44,7 +46,7 @@
             requirements: (
                 materials: [
                     ("steel_beads_g", 14000),
-                    ("copper_wire_g", 1200),
+                    ("aluminum_wire_g", 600),
                     ("radio_0", 1),
                     ("battery_pack_0", 2),
                 ],
@@ -66,7 +68,7 @@
                 materials: [
                     ("steel_beads_g", 56000),
                     ("glass_pane_0", 2),
-                    ("copper_wire_g", 1200),
+                    ("aluminum_wire_g", 600),
                     ("surgical_kit_0", 1),
                     ("medkit_0", 2),
                     ("water_purifier_0", 1),
@@ -89,7 +91,7 @@
                 materials: [
                     ("steel_beads_g", 42000),
                     ("glass_pane_0", 2),
-                    ("copper_wire_g", 900),
+                    ("aluminum_wire_g", 450),
                     ("water_pump_0", 1),
                     ("water_purifier_0", 1),
                     ("washing_machine_0", 1),
@@ -114,7 +116,7 @@
                     ("wood_plank_0", 40),
                     ("steel_beads_g", 28000),
                     ("glass_pane_0", 2),
-                    ("copper_wire_g", 600),
+                    ("aluminum_wire_g", 300),
                     ("bed_double_0", 1),
                     ("wardrobe_0", 1),
                     ("nightstand_0", 2),
@@ -139,7 +141,7 @@
                     ("wood_plank_0", 30),
                     ("steel_beads_g", 56000),
                     ("glass_pane_0", 4),
-                    ("copper_wire_g", 1800),
+                    ("aluminum_wire_g", 900),
                     ("stove_0", 1),
                     ("oven_0", 1),
                     ("fridge_0", 1),
@@ -167,7 +169,7 @@
                     ("wood_plank_0", 60),
                     ("steel_beads_g", 35000),
                     ("glass_pane_0", 6),
-                    ("copper_wire_g", 1200),
+                    ("aluminum_wire_g", 600),
                     ("couch_0", 2),
                     ("chair_0", 4),
                     ("table_dining_0", 1),
@@ -194,13 +196,14 @@
                     ("wood_plank_0", 50),
                     ("steel_beads_g", 84000),
                     ("glass_pane_0", 8),
-                    ("copper_wire_g", 3000),
+                    ("aluminum_wire_g", 1500),
                     ("concrete_block_0", 20),
                     ("workbench_0", 2),
                     ("electronics_bench_0", 1),
                     ("metal_printer_0", 1),
                     ("plastic_printer_0", 1),
                     ("recycler_0", 1),
+                    ("rolling_mill_0", 1),
                     ("desk_0", 2),
                     ("shelf_0", 6),
                     ("toolbox_0", 2),
@@ -223,7 +226,7 @@
                 materials: [
                     ("steel_beads_g", 105000),
                     ("glass_pane_0", 40),
-                    ("copper_wire_g", 2400),
+                    ("aluminum_wire_g", 1200),
                     ("concrete_block_0", 30),
                     ("soil_bag_0", 50),
                     ("fertilizer_0", 20),
@@ -252,7 +255,7 @@
                     ("steel_beads_g", 210000),
                     ("concrete_block_0", 80),
                     ("glass_pane_0", 8),
-                    ("copper_wire_g", 3600),
+                    ("aluminum_wire_g", 1800),
                     ("workbench_0", 2),
                     ("anvil_station_0", 1),
                     ("forge_0", 1),
@@ -278,7 +281,7 @@
                 materials: [
                     ("steel_beads_g", 350000),
                     ("concrete_block_0", 120),
-                    ("copper_wire_g", 4800),
+                    ("aluminum_wire_g", 2400),
                     ("grain_silo_0", 2),
                     ("water_tank_0", 4),
                     ("fuel_drum_0", 8),
@@ -307,7 +310,7 @@
                     ("concrete_block_0", 200),
                     ("aluminum_beads_g", 40000),
                     ("glass_pane_0", 20),
-                    ("copper_wire_g", 9000),
+                    ("aluminum_wire_g", 4500),
                     ("fuel_drum_0", 16),
                     ("battery_bank_0", 2),
                     ("solar_panel_0", 12),
@@ -334,7 +337,7 @@
                 materials: [
                     ("wood_plank_0", 200),
                     ("steel_beads_g", 175000),
-                    ("copper_wire_g", 12000),
+                    ("aluminum_wire_g", 6000),
                     ("concrete_block_0", 40),
                     ("rope_0", 30),
                     ("irrigation_system_0", 4),

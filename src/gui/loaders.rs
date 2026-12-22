@@ -1238,11 +1238,25 @@ pub fn load_crafting_recipes(data_dir: &std::path::Path) -> Vec<GuiRecipe> {
         .collect()
 }
 
-/// The recipes the refinery's, the printers' and the recycler's tables work out (`RecipeRegistry::worked_out`), as rows
-/// after recipes.csv's. The choice between rocks a refinery is set to carries its first rock's
-/// products, so its keep target has something to count.
+/// The Crafting page's rows as the store's recipes are now: recipes.csv's keep their places and ask for
+/// what the pace has them ask for (`RecipeRegistry::ask_for`), and what the machines' tables work out
+/// comes after them.
 #[cfg(feature = "native")]
-pub fn worked_out_rows(data: &humanity_core::hot_reload::data_store::DataStore) -> Vec<GuiRecipe> {
+pub fn follow_recipes(rows: &mut Vec<GuiRecipe>, data: &humanity_core::hot_reload::data_store::DataStore) {
+    let Some(recipes) = data.get::<humanity_systems::crafting::RecipeRegistry>("recipe_registry") else { return };
+    let worked_out: std::collections::HashSet<&String> = recipes.worked_out.iter().collect();
+    rows.retain(|r| recipes.recipes.contains_key(&r.id) && !worked_out.contains(&r.id));
+    for row in rows.iter_mut() {
+        row.inputs.clone_from(&recipes.recipes[&row.id].inputs);
+    }
+    rows.extend(worked_out_rows(data));
+}
+
+/// The recipes the refinery's, the printers', the rolling mill's and the recycler's tables work out
+/// (`RecipeRegistry::worked_out`), as rows. The choice between rocks a refinery is set to carries its
+/// first rock's products, so its keep target has something to count.
+#[cfg(feature = "native")]
+fn worked_out_rows(data: &humanity_core::hot_reload::data_store::DataStore) -> Vec<GuiRecipe> {
     let Some(recipes) = data.get::<humanity_systems::crafting::RecipeRegistry>("recipe_registry") else { return Vec::new() };
     let items = data.get::<humanity_systems::inventory::ItemRegistry>("item_registry");
     let litres = |id: &str| items.and_then(|r| r.items.get(id)).map_or(0.0, |d| d.volume_l);

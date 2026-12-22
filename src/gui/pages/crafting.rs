@@ -140,7 +140,7 @@ fn kind_picker(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     let shown = match current.as_deref() {
         None => t("crafting.all").to_string(),
         Some(STRUCTURES_CATEGORY) => t("crafting.structures").to_string(),
-        Some(c) => c.to_string(),
+        Some(c) => names::kind(c),
     };
     let groups = state.prefs.crafting_category_groups.clone();
     let mut picked: Option<Option<String>> = None;

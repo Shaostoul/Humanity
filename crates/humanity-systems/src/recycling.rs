@@ -22,6 +22,7 @@ use serde::Deserialize;
 use crate::crafting::{Recipe, RecipeRegistry};
 use crate::inventory::{Inventory, ItemDef, ItemRegistry};
 use crate::printing::{self, MadeHow};
+use crate::refining::Pace;
 use crate::words;
 
 /// The table, relative to the data directory.
@@ -89,6 +90,34 @@ pub(crate) fn whole_and_part(n: f64) -> (u32, f64) {
     let whole = (n + 1e-9).floor().max(0.0);
     let part = n - whole;
     (whole as u32, if part > 1e-9 { part } else { 0.0 })
+}
+
+/// What a machine takes and leaves for the thing it cuts out of one material ([`off_cuts`]).
+pub(crate) struct OffCuts {
+    /// Whole grams that go in.
+    pub takes: u32,
+    /// The scrap beside the thing: whole grams, and the part of one.
+    pub scrap: Option<(String, u32)>,
+    pub part: Option<(String, f64)>,
+}
+
+/// Making `grams` of a thing when `lost` of that, on top of it, is milled or cut off. At the real pace that
+/// comes out as `scrap` (its item, and the share a melt loses: [`Recycler::scrap_of`]). In Simplified it goes
+/// back in by itself, all but what the melt loses.
+pub(crate) fn off_cuts(pace: Pace, scrap: Option<(&str, f64)>, grams: f64, lost: f64) -> OffCuts {
+    let over = match (pace, scrap) {
+        (Pace::Simplified { .. }, Some((_, melted_away))) => lost * melted_away,
+        _ => lost,
+    };
+    // A millionth over a whole gram is the sum's rounding, not a gram more.
+    let takes = (grams * (1.0 + over) * (1.0 - 1e-6)).ceil().max(1.0);
+    let (mut whole, mut part) = (0, 0.0);
+    if pace == Pace::Realistic {
+        // A 32-bit weight in kilograms is not exact in grams: a thousandth is as near as it is.
+        (whole, part) = whole_and_part(((takes - grams) * 1000.0).round() / 1000.0);
+    }
+    let of = scrap.map(|(id, _)| id.to_string());
+    OffCuts { takes: takes as u32, scrap: of.clone().filter(|_| whole > 0).map(|id| (id, whole)), part: of.filter(|_| part > 0.0).map(|id| (id, part)) }
 }
 
 impl Recycler {
@@ -228,8 +257,8 @@ impl Recycler {
         }
     }
 
-    /// The recipe of everything the machine takes, by name, then each kind of scrap's and the one it
-    /// stands on. `registry` holds the recipes the things are made by; `faster` is how many times quicker
+    /// The recipe of everything the machine takes, by name, then each kind of scrap's and other form's (a
+    /// rod nobody wants any more, `crate::feedstock`), and the one it stands on, which is only the scrap's. `registry` holds the recipes the things are made by; `faster` is how many times quicker
     /// than the real machine it runs.
     pub fn recipes(&self, made: &MadeHow, items: &ItemRegistry, registry: &RecipeRegistry, faster: f64) -> Vec<Recipe> {
         let mut made_by: HashMap<&str, Vec<&Recipe>> = HashMap::new();
@@ -249,15 +278,16 @@ impl Recycler {
             .collect();
         out.sort_by(|a, b| a.name.cmp(&b.name).then_with(|| a.id.cmp(&b.id)));
         let grams = f64::from(self.batch_g);
-        let scrap: Vec<Recipe> = self
-            .materials
-            .iter()
-            .enumerate()
-            .filter_map(|(row, r)| {
-                let apart = Apart { parts: Vec::new(), melts: vec![(row, grams)] };
-                Some(self.recipe(items.items.get(&r.scrap)?, self.batch_g, grams, &apart, &self.about_scrap, faster))
-            })
-            .collect();
+        let melt = |id: &str| {
+            let item = items.items.get(id)?;
+            let apart = Apart { parts: Vec::new(), melts: vec![(self.row_of(&item.base_material)?, grams)] };
+            Some(self.recipe(item, self.batch_g, grams, &apart, &self.about_scrap, faster))
+        };
+        let scrap: Vec<Recipe> = self.materials.iter().filter_map(|r| melt(&r.scrap)).collect();
+        let form = |i: &&ItemDef| humanity_core::amount::in_grams(&i.id) && made.way_of(i).is_some_and(|w| self.whole.contains(&w.id));
+        let mut forms: Vec<Recipe> = items.items.values().filter(form).filter_map(|i| melt(&i.id)).collect();
+        forms.sort_by(|a, b| a.name.cmp(&b.name).then_with(|| a.id.cmp(&b.id)));
+        out.extend(forms);
         let any = Recipe {
             id: self.scrap.0.clone(),
             name: self.scrap.1.clone(),

@@ -3571,6 +3571,7 @@ mod tests {
             ("fuel_refinery", "crude oil has no other use than refining"),
             ("metal_printer", "it makes only what a person puts on its list"),
             ("plastic_printer", "it makes only what a person puts on its list"),
+            ("rolling_mill", "it makes only what a person puts on its list"),
             ("recycler", "scrap has no other use, and a whole thing goes in only when a person asks"),
         ];
         let root = std::path::Path::new(env!("HUMANITY_REPO_ROOT"));

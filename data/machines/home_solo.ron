@@ -1126,6 +1126,14 @@
             zone: "home",
         ),
         (
+            id: "rolling_mill_1",
+            machine: "rolling_mill",
+            room: "room-forge",
+            offset: (10.2, 0.0, 5.2),
+            rotation: 270.0,
+            zone: "home",
+        ),
+        (
             id: "workbench_1",
             machine: "workbench",
             room: "room-workshop",
@@ -1263,6 +1271,7 @@
         (from: "battery_2", to: "metal_printer_1", kind: "power"),
         (from: "battery_2", to: "plastic_printer_1", kind: "power"),
         (from: "battery_2", to: "recycler_1", kind: "power"),
+        (from: "battery_2", to: "rolling_mill_1", kind: "power"),
         (from: "battery_1", to: "irrigation_1", kind: "power"),
         (from: "battery_1", to: "mushhum_0", kind: "power"),
         (from: "battery_1", to: "mushhum_1", kind: "power"),
