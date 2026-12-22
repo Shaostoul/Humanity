@@ -24,8 +24,6 @@
 use egui::{Frame, RichText, ScrollArea, Stroke};
 use humanity_core::i18n::{t, tf};
 
-use humanity_core::i18n::{t, tf};
-
 use crate::gui::theme::Theme;
 use crate::gui::widgets::hint::{self, Hint};
 use crate::gui::widgets;
