@@ -18,9 +18,9 @@
 //   - "home" wakes upstairs: the floor stood on is the homestead's upper floor (3.0 m, the
 //     bedroom room's own floor in data/homes/shipped/homestead.ron), the HUD names the Bedroom,
 //     and the camera stands within reach of the home pod's door;
-//   - "general-services-1" wakes on the ship's deck (floor 0) inside General Services' box
+//   - "town-centre" wakes on the ship's deck (floor 0) inside General Services' box
 //     (data/blueprints/ship_structure.ron), and the HUD names the hall by the place's words, the
-//     key ship_zones.general_services_1 in data/i18n/en.json (2026-11-21: it said
+//     key ship_rooms.town_centre.gs_hall in data/i18n/en.json (2026-11-21: it said
 //     "general-services-1:room_3", the hall's anonymous id);
 //   - the death screen listed both places, home first (the usual place);
 //   - with the one-person homestead's household (the showcase `household` verb, 2026-11-21),
@@ -48,7 +48,7 @@ function treeData(repo, readFile = (p) => fs.readFileSync(p, "utf8")) {
   const words = JSON.parse(readFile(path.join(repo, "data/i18n/en.json")));
   const num = (s) => s.split(",").map((v) => Number(v.trim()));
   const room = home.match(/id: "room-bedroom",\s*type_id: "[^"]*",\s*origin: \(([^)]*)\),\s*size: \(([^)]*)\)/);
-  const gs = ship.match(/id: "general-services-1",[\s\S]*?origin: \(([^)]*)\),\s*body: \(\s*width: ([\d.]+),\s*depth: ([\d.]+),/);
+  const gs = ship.match(/id: "town-centre",[\s\S]*?origin: \(([^)]*)\),\s*body: \(\s*width: ([\d.]+),\s*depth: ([\d.]+),/);
   const pod = machines.match(/id: "respawn_pod_1",\s*machine: "respawn_pod",\s*room: "[^"]*",\s*offset: \(([^)]*)\)/);
   if (!room || !gs || !pod) throw new Error(`the tree lacks what the rig judges: bedroom ${!!room}, General Services ${!!gs}, home pod ${!!pod}`);
   // The pod's row is measured from the design's trunk (minimum-home rung 1, 2026-12-12): add it back
@@ -63,7 +63,7 @@ function treeData(repo, readFile = (p) => fs.readFileSync(p, "utf8")) {
     services: { min: [go[0], go[1], go[2]], max: [go[0] + Number(gs[2]), go[1] + 3, go[2] + Number(gs[3])] },
     pod: [podAt[0] + tx, podAt[1], podAt[2] + tz],
     // The words the HUD names General Services' hall with (room_types.rs `zone_words`).
-    servicesName: (words.ship_zones || {}).general_services_1 || null,
+    servicesName: ((words.ship_rooms || {}).town_centre || {}).gs_hall || null,
   };
 }
 
@@ -86,7 +86,7 @@ function judge(manifest, data) {
   const ids = byId("respawn-death-screen")?.probe?.wake?.listed || null;
   add(
     "death_screen_lists_both",
-    Array.isArray(ids) && ids[0] === "home" && ids.includes("general-services-1"),
+    Array.isArray(ids) && ids[0] === "home" && ids.includes("town-centre"),
     `the death screen listed ${ids ? JSON.stringify(ids) : "nothing (no wake block in the probe)"}; home (the usual place) first and General Services are expected`,
   );
 
@@ -111,12 +111,12 @@ function judge(manifest, data) {
   const gfloor = gw.storey ? gw.storey.floor : null;
   add("services_on_the_deck", typeof gfloor === "number" && Math.abs(gfloor) < 0.05, `after waking in General Services the floor stood on is ${gfloor === null ? "unknown" : Number(gfloor).toFixed(2)} m`);
   add("services_inside", inXZ(gcam, data.services), `the camera at ${fmt(gcam)} is ${inXZ(gcam, data.services) ? "inside" : "NOT inside"} General Services (x ${data.services.min[0]}..${data.services.max[0]}, z ${data.services.min[2]}..${data.services.max[2]})`);
-  add("services_last_place", gw.last && gw.last.place === "general-services-1", `the game says it woke at ${JSON.stringify(gw.last ? gw.last.place : null)}`);
+  add("services_last_place", gw.last && gw.last.place === "town-centre", `the game says it woke at ${JSON.stringify(gw.last ? gw.last.place : null)}`);
   const gName = gw.storey && gw.storey.room ? gw.storey.room.name : null;
   add(
     "services_hud_names_the_place",
     !!data.servicesName && gName === data.servicesName,
-    `the HUD names ${JSON.stringify(gName)}; the hall is ${JSON.stringify(data.servicesName)} (en.json ship_zones.general_services_1)`,
+    `the HUD names ${JSON.stringify(gName)}; the hall is ${JSON.stringify(data.servicesName)} (en.json ship_rooms.town_centre.gs_hall)`,
   );
 
   // The one-person homestead's household, looking at General Services' pod (2026-11-21).
@@ -130,7 +130,7 @@ function judge(manifest, data) {
   const soloDrawn = Array.isArray(sw.pods_drawn) ? sw.pods_drawn : null;
   add(
     "solo_draws_the_general_services_pod",
-    !!soloListed && soloListed.includes("general-services-1") && !!soloDrawn && soloDrawn.includes("general-services-1") && soloDrawn.includes("home"),
+    !!soloListed && soloListed.includes("town-centre") && !!soloDrawn && soloDrawn.includes("town-centre") && soloDrawn.includes("home"),
     `the solo household's death screen listed ${JSON.stringify(soloListed)}, and the world drew the pods of ${JSON.stringify(soloDrawn)}; General Services listed, and both its pod and the home's own drawn, are expected (a game from before 2026-11-21 drew no pod of the ship's for this household)`,
   );
   const back = byId("respawn-family-again")?.probe || {};

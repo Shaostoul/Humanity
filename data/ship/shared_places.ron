@@ -1,5 +1,5 @@
-// THE SHARED PLACES on the world ship (the ship generator's goal 3, 2026-12-18): the seed ship's
-// Commons, General Services and South Commons, each standing on cells of the generated ring's floor
+// THE SHARED PLACES on the world ship (the ship generator's goal 3, 2026-12-18): the Commons, the
+// town centre and the South Commons, each standing on cells of the generated ring's floor
 // (crates/humanity-ship/src/ring_plots.rs). The seed ship (data/blueprints/ship_structure.ron,
 // mothership-1) was deleted on the operator's yes of 2026-12-18 ("Yes, delete them"), and its
 // places became cells on the ring; their bodies are moved here as they were, word for word, so every
@@ -27,27 +27,40 @@
 // metres, so moving the mess hall or the room block means checking them (the relay test
 // `every_crew_walk_between_its_sites_is_clear_of_walls` says which one a wall now crosses).
 //
-// GENERAL SERVICES (docs/design/game-setting-and-intro.md 5.5): the ship's public hall, local
-// z 34..48, where the corridor comes in and the ship's PUBLIC RESPAWNER stands against its west wall
+// THE TOWN CENTRE (docs/design/home-grid.md section 11 and its rung 6, 2026-12-22; the operator:
+// "We also need to come up with a centralized gathering zone like a mall and town hall"), its first
+// cell: a pair's two rows, 68 m along the ship and 55 m round, in the ring's middle.
+//   Its fore half (local x 0..34) is the TOWN HALL, one storey of rooms under a roof. Its foyer with
+//   the public counter (`town-foyer`), the council chamber (`council-chamber`), a meeting room, a
+//   quiet room, the offices and the reading room open on each other, on Main Street (z = 0) and on
+//   the square.
+//   Its aft half (local x 34..68) is THE SQUARE (`town-square`): paved, open its whole length onto
+//   Main Street and onto the next street, so it is walked into, not through a door. Six trees stand
+//   in it, each in a planter whose wall is a seat (data/homes/gardens/town_square.ron), and nine lamps.
+// GENERAL SERVICES (docs/design/game-setting-and-intro.md 5.5) is the town hall's fore end, its
+// rooms where they stood when it was a place of its own: its hall (`gs-hall`, local z 34..48), where
+// the corridor from the street comes in and the ship's PUBLIC RESPAWNER stands against the west wall
 // (data/machines/ship.ron `respawn_pod_gs`): anyone may wake there, and a player with no home
 // aboard always does. Behind a wall with a door, the BARRACKS (`gs-barracks`, local z 18..34):
-// bunks anyone may sleep in. Behind another, the MEDBAY (`gs-medbay`, local z 0..18).
+// bunks anyone may sleep in. Behind another, the MEDBAY (`gs-medbay`, local z 0..18), with a door
+// of its own on Main Street.
 //
 // THE SOUTH COMMONS: a second mess hall, `mess-hall-2`, its north strip with a serving counter and
 // a food store of its own (data/food/ship_stores.ron), for the rule that every home is within five
 // minutes' walk of a mess hall (docs/design/ship-homes-and-logistics.md section 2.9).
 //
 // WHERE THEY STAND. The homes take the twelve pairs nearest halfway on both sides of it, so the two
-// mess halls stand one on each side, three pairs fore and four aft, and General Services, which
-// every guest and every death reaches, in the middle: no home is more than four pairs (168 m)
+// mess halls stand one on each side, three pairs fore and four aft, and the town centre, whose General
+// Services every guest and every death reaches, in the middle: no home is more than four pairs (168 m)
 // along the ring from a mess hall. With the Commons halfway and the South Commons at the aft end
 // the farthest fore home walked 467 m, 5.6 minutes (the test
 // `every_home_reaches_a_mess_hall_within_five_minutes`, 2026-12-18).
 //
 // No roof of their own since 2026-12-19 (`open_roof`): the ring's band roof of glass vaults is the
 // only one over them, as over the homes and the streets (the operator saw two layers of glass and
-// asked "is that intentional?": it was not). A solid roof over a hall is a later rung of the
-// shared places, and room lighting takes the roof above to be `roof_material`'s, the band's glass.
+// asked "is that intentional?": it was not). Room lighting takes the roof above to be
+// `roof_material`'s, the band's glass. The town hall's rooms have a roof of their own over them, slabs
+// on their walls (`floors`), as the homestead's house has; the two Commons have none yet.
 //
 // Materials: 0 = grid, 1 = steel/metal, 2 = concrete, 3 = wood, 4 = glass.
 (
@@ -985,93 +998,578 @@
                 ),
             ),
         ),
-        // General Services, on the pair nearest halfway: the corridor comes in through its west wall
-        // into the hall (local z 34..48), 4 m from the public respawner, as it did from First Street.
+        // The town centre's first cell (home-grid.md 11.2, 2026-12-22): the town hall and the square,
+        // on the pair halfway along the ring; its corridor comes in at the hall's door, z 45.
         (
             pair: 0,
             door: 45,
             zone: (
-                id: "general-services-1",
-                label: "General Services",
+                id: "town-centre",
+                label: "The town centre",
                 purpose: "commons",
                 body: (
-                    width: 18.0,
-                    depth: 48.0,
-                    height: 3.0,
+                    width: 68.0,
+                    depth: 55.0,
+                    height: 5.0,
                     shell_material: 1,
                     roof_material: 4,
                     open_roof: true,
+                    open_shell: [
+                        // Main Street's side: the town hall's own wall, then the square, open its whole
+                        // length onto Main Street.
+                        (a: (0.0, 0.0), b: (68.0, 0.0), height: 0.0, material: 2),
+                        // The next street's side: the square, open onto it.
+                        (a: (68.0, 0.0), b: (68.0, 55.0), height: 0.0, material: 2),
+                        // The far side round the floor: the square's low wall, and the green's behind the hall.
+                        (a: (68.0, 55.0), b: (34.0, 55.0), height: 0.45, material: 2, thickness: Some(0.4)),
+                        (a: (34.0, 55.0), b: (18.0, 55.0), height: 0.0, material: 2),
+                        (a: (18.0, 55.0), b: (0.0, 55.0), height: 0.45, material: 2, thickness: Some(0.3)),
+                        // The street's side: the green's low wall, then the town hall's own wall.
+                        (a: (0.0, 55.0), b: (0.0, 48.0), height: 0.45, material: 2, thickness: Some(0.3)),
+                        (a: (0.0, 48.0), b: (0.0, 0.0), height: 0.0, material: 2),
+                    ],
                     walls: [
+                        // ---- THE TOWN HALL (wood, 3.25 m to its ceiling) ----
+                        // Main Street's side: the medbay's own street door, wide enough for a stretcher, and the
+                        // reading room's.
+                        (
+                            a: (0.0, 0.1),
+                            b: (34.0, 0.1),
+                            height: 3.25,
+                            material: 3,
+                            openings: [
+                                (kind: Window, at: 1.5, width: 2.0, sill: 0.9, height: 1.8, style: "fixed", open_dist: 2.6, locked: false, auto_open: true, control_panel: false, locks: []),
+                                (kind: Window, at: 4.5, width: 2.0, sill: 0.9, height: 1.8, style: "fixed", open_dist: 2.6, locked: false, auto_open: true, control_panel: false, locks: []),
+                                (kind: Door, at: 8.1, width: 1.8, sill: 0.0, height: 2.1, style: "swing", open_dist: 2.6, locked: false, auto_open: true, control_panel: false, locks: []),
+                                (kind: Window, at: 11.5, width: 2.0, sill: 0.9, height: 1.8, style: "fixed", open_dist: 2.6, locked: false, auto_open: true, control_panel: false, locks: []),
+                                (kind: Window, at: 14.7, width: 2.0, sill: 0.9, height: 1.8, style: "fixed", open_dist: 2.6, locked: false, auto_open: true, control_panel: false, locks: []),
+                                (kind: Window, at: 19.5, width: 2.4, sill: 0.9, height: 1.8, style: "fixed", open_dist: 2.6, locked: false, auto_open: true, control_panel: false, locks: []),
+                                (kind: Door, at: 25.1, width: 1.8, sill: 0.0, height: 2.1, style: "swing", open_dist: 2.6, locked: false, auto_open: true, control_panel: false, locks: []),
+                                (kind: Window, at: 28.8, width: 2.4, sill: 0.9, height: 1.8, style: "fixed", open_dist: 2.6, locked: false, auto_open: true, control_panel: false, locks: []),
+                            ],
+                            thickness: Some(0.2),
+                            layers: [],
+                        ),
+                        // The street's side: the hall's door, where the walk from the street comes in (the place's door,
+                        // z 45), and windows.
+                        (
+                            a: (0.1, 0.0),
+                            b: (0.1, 48.0),
+                            height: 3.25,
+                            material: 3,
+                            openings: [
+                                (kind: Window, at: 3.0, width: 2.0, sill: 0.9, height: 1.8, style: "fixed", open_dist: 2.6, locked: false, auto_open: true, control_panel: false, locks: []),
+                                (kind: Window, at: 8.0, width: 2.0, sill: 0.9, height: 1.8, style: "fixed", open_dist: 2.6, locked: false, auto_open: true, control_panel: false, locks: []),
+                                (kind: Window, at: 13.0, width: 2.0, sill: 0.9, height: 1.8, style: "fixed", open_dist: 2.6, locked: false, auto_open: true, control_panel: false, locks: []),
+                                (kind: Window, at: 20.8, width: 1.4, sill: 0.9, height: 1.8, style: "fixed", open_dist: 2.6, locked: false, auto_open: true, control_panel: false, locks: []),
+                                (kind: Window, at: 23.8, width: 1.4, sill: 0.9, height: 1.8, style: "fixed", open_dist: 2.6, locked: false, auto_open: true, control_panel: false, locks: []),
+                                (kind: Window, at: 26.8, width: 1.4, sill: 0.9, height: 1.8, style: "fixed", open_dist: 2.6, locked: false, auto_open: true, control_panel: false, locks: []),
+                                (kind: Window, at: 29.8, width: 1.4, sill: 0.9, height: 1.8, style: "fixed", open_dist: 2.6, locked: false, auto_open: true, control_panel: false, locks: []),
+                                (kind: Window, at: 36.5, width: 2.4, sill: 0.9, height: 1.8, style: "fixed", open_dist: 2.6, locked: false, auto_open: true, control_panel: false, locks: []),
+                                (kind: Door, at: 44.0, width: 2.0, sill: 0.0, height: 2.1, style: "slide", open_dist: 2.6, locked: false, auto_open: true, control_panel: false, locks: []),
+                            ],
+                            thickness: Some(0.2),
+                            layers: [],
+                        ),
+                        // The square's side: the reading room's windows, the offices', the council chamber's double door
+                        // between its windows, the foyer's double doors, and the quiet room's window.
+                        (
+                            a: (33.9, 0.0),
+                            b: (33.9, 55.0),
+                            height: 3.25,
+                            material: 3,
+                            openings: [
+                                (kind: Window, at: 2.0, width: 3.0, sill: 1.0, height: 2.0, style: "fixed", open_dist: 2.6, locked: false, auto_open: true, control_panel: false, locks: []),
+                                (kind: Window, at: 7.0, width: 3.0, sill: 1.0, height: 2.0, style: "fixed", open_dist: 2.6, locked: false, auto_open: true, control_panel: false, locks: []),
+                                (kind: Window, at: 13.5, width: 2.0, sill: 0.9, height: 1.8, style: "fixed", open_dist: 2.6, locked: false, auto_open: true, control_panel: false, locks: []),
+                                (kind: Window, at: 17.5, width: 2.0, sill: 0.9, height: 1.8, style: "fixed", open_dist: 2.6, locked: false, auto_open: true, control_panel: false, locks: []),
+                                (kind: Window, at: 22.0, width: 2.4, sill: 0.6, height: 2.4, style: "fixed", open_dist: 2.6, locked: false, auto_open: true, control_panel: false, locks: []),
+                                (kind: Door, at: 26.4, width: 2.2, sill: 0.0, height: 2.1, style: "swing", open_dist: 2.6, locked: false, auto_open: true, control_panel: false, locks: []),
+                                (kind: Window, at: 30.6, width: 2.4, sill: 0.6, height: 2.4, style: "fixed", open_dist: 2.6, locked: false, auto_open: true, control_panel: false, locks: []),
+                                (kind: Window, at: 35.0, width: 2.4, sill: 0.6, height: 2.4, style: "fixed", open_dist: 2.6, locked: false, auto_open: true, control_panel: false, locks: []),
+                                (kind: Door, at: 39.9, width: 2.4, sill: 0.0, height: 2.1, style: "swing", open_dist: 2.6, locked: false, auto_open: true, control_panel: false, locks: []),
+                                (kind: Window, at: 44.8, width: 2.4, sill: 0.6, height: 2.4, style: "fixed", open_dist: 2.6, locked: false, auto_open: true, control_panel: false, locks: []),
+                                (kind: Window, at: 50.0, width: 2.4, sill: 0.9, height: 1.8, style: "fixed", open_dist: 2.6, locked: false, auto_open: true, control_panel: false, locks: []),
+                            ],
+                            thickness: Some(0.2),
+                            layers: [],
+                        ),
+                        // The back, on the green behind: General Services' and the meeting and quiet rooms'.
+                        (
+                            a: (0.0, 47.9),
+                            b: (18.0, 47.9),
+                            height: 3.25,
+                            material: 3,
+                            openings: [
+                                (kind: Window, at: 3.0, width: 2.4, sill: 0.9, height: 1.8, style: "fixed", open_dist: 2.6, locked: false, auto_open: true, control_panel: false, locks: []),
+                                (kind: Window, at: 8.0, width: 1.6, sill: 0.9, height: 1.8, style: "fixed", open_dist: 2.6, locked: false, auto_open: true, control_panel: false, locks: []),
+                                (kind: Window, at: 12.0, width: 2.4, sill: 0.9, height: 1.8, style: "fixed", open_dist: 2.6, locked: false, auto_open: true, control_panel: false, locks: []),
+                            ],
+                            thickness: Some(0.2),
+                            layers: [],
+                        ),
+                        (
+                            a: (18.0, 54.9),
+                            b: (34.0, 54.9),
+                            height: 3.25,
+                            material: 3,
+                            openings: [
+                                (kind: Window, at: 2.8, width: 2.4, sill: 0.9, height: 1.8, style: "fixed", open_dist: 2.6, locked: false, auto_open: true, control_panel: false, locks: []),
+                                (kind: Window, at: 10.8, width: 2.4, sill: 0.9, height: 1.8, style: "fixed", open_dist: 2.6, locked: false, auto_open: true, control_panel: false, locks: []),
+                            ],
+                            thickness: Some(0.2),
+                            layers: [],
+                        ),
+                        (
+                            a: (18.1, 48.0),
+                            b: (18.1, 55.0),
+                            height: 3.25,
+                            material: 3,
+                            openings: [
+                                (kind: Window, at: 2.3, width: 2.4, sill: 0.9, height: 1.8, style: "fixed", open_dist: 2.6, locked: false, auto_open: true, control_panel: false, locks: []),
+                            ],
+                            thickness: Some(0.2),
+                            layers: [],
+                        ),
+                        // Between the hall and the barracks, and the barracks and the medbay.
                         (
                             a: (0.0, 34.0),
                             b: (18.0, 34.0),
-                            height: 3.0,
-                            material: 1,
+                            height: 3.25,
+                            material: 3,
                             openings: [
-                                (
-                                    kind: Door,
-                                    at: 8.0,
-                                    width: 2.0,
-                                    sill: 0.0,
-                                    height: 2.1,
-                                    style: "slide",
-                                    open_dist: 2.6,
-                                    locked: false,
-                                    auto_open: true,
-                                    control_panel: false,
-                                    locks: [],
-                                ),
+                                (kind: Door, at: 8.0, width: 2.0, sill: 0.0, height: 2.1, style: "slide", open_dist: 2.6, locked: false, auto_open: true, control_panel: false, locks: []),
                             ],
-                            thickness: None,
+                            thickness: Some(0.15),
                             layers: [],
                         ),
                         (
                             a: (0.0, 18.0),
                             b: (18.0, 18.0),
-                            height: 3.0,
-                            material: 1,
+                            height: 3.25,
+                            material: 3,
                             openings: [
-                                (
-                                    kind: Door,
-                                    at: 8.0,
-                                    width: 2.0,
-                                    sill: 0.0,
-                                    height: 2.1,
-                                    style: "slide",
-                                    open_dist: 2.6,
-                                    locked: false,
-                                    auto_open: true,
-                                    control_panel: false,
-                                    locks: [],
-                                ),
+                                (kind: Door, at: 8.0, width: 2.0, sill: 0.0, height: 2.1, style: "slide", open_dist: 2.6, locked: false, auto_open: true, control_panel: false, locks: []),
                             ],
-                            thickness: None,
+                            thickness: Some(0.15),
+                            layers: [],
+                        ),
+                        // Between General Services and the town hall's rooms: shut along the medbay and the barracks, and
+                        // one wide opening from the hall into the foyer.
+                        (
+                            a: (18.0, 0.0),
+                            b: (18.0, 48.0),
+                            height: 3.25,
+                            material: 3,
+                            openings: [
+                                (kind: Door, at: 38.5, width: 5.0, sill: 0.0, height: 2.8, style: "slide", open_dist: 2.6, locked: false, auto_open: true, control_panel: false, locks: []),
+                            ],
+                            thickness: Some(0.15),
+                            layers: [],
+                        ),
+                        // The reading room's end.
+                        (
+                            a: (18.0, 12.0),
+                            b: (34.0, 12.0),
+                            height: 3.25,
+                            material: 3,
+                            openings: [
+                                (kind: Door, at: 0.6, width: 1.4, sill: 0.0, height: 2.1, style: "swing", open_dist: 2.6, locked: false, auto_open: true, control_panel: false, locks: []),
+                            ],
+                            thickness: Some(0.15),
+                            layers: [],
+                        ),
+                        // The passage from the foyer to the reading room, with the washrooms', the store's and the
+                        // offices' doors.
+                        (
+                            a: (20.5, 12.0),
+                            b: (20.5, 34.0),
+                            height: 3.25,
+                            material: 3,
+                            openings: [
+                                (kind: Door, at: 4.0, width: 1.0, sill: 0.0, height: 2.1, style: "swing", open_dist: 2.6, locked: false, auto_open: true, control_panel: false, locks: []),
+                                (kind: Door, at: 12.5, width: 1.0, sill: 0.0, height: 2.1, style: "swing", open_dist: 2.6, locked: false, auto_open: true, control_panel: false, locks: []),
+                                (kind: Door, at: 19.0, width: 1.0, sill: 0.0, height: 2.1, style: "swing", open_dist: 2.6, locked: false, auto_open: true, control_panel: false, locks: []),
+                            ],
+                            thickness: Some(0.15),
+                            layers: [],
+                        ),
+                        // The offices' side of the council chamber and the washrooms.
+                        (
+                            a: (20.5, 21.0),
+                            b: (34.0, 21.0),
+                            height: 3.25,
+                            material: 3,
+                            openings: [
+                                (kind: Door, at: 8.0, width: 1.0, sill: 0.0, height: 2.1, style: "swing", open_dist: 2.6, locked: false, auto_open: true, control_panel: false, locks: []),
+                            ],
+                            thickness: Some(0.15),
+                            layers: [],
+                        ),
+                        // The washrooms and the store beside the chamber.
+                        (
+                            a: (24.0, 21.0),
+                            b: (24.0, 34.0),
+                            height: 3.25,
+                            material: 3,
+                            thickness: Some(0.15),
+                            layers: [],
+                        ),
+                        (
+                            a: (20.5, 29.0),
+                            b: (24.0, 29.0),
+                            height: 3.25,
+                            material: 3,
+                            thickness: Some(0.15),
+                            layers: [],
+                        ),
+                        // The foyer's end: the passage, and the chamber's double door.
+                        (
+                            a: (18.0, 34.0),
+                            b: (34.0, 34.0),
+                            height: 3.25,
+                            material: 3,
+                            openings: [
+                                (kind: Door, at: 0.55, width: 1.4, sill: 0.0, height: 2.1, style: "swing", open_dist: 2.6, locked: false, auto_open: true, control_panel: false, locks: []),
+                                (kind: Door, at: 10.0, width: 2.2, sill: 0.0, height: 2.1, style: "swing", open_dist: 2.6, locked: false, auto_open: true, control_panel: false, locks: []),
+                            ],
+                            thickness: Some(0.15),
+                            layers: [],
+                        ),
+                        // The foyer's back: the meeting room's and the quiet room's doors.
+                        (
+                            a: (18.0, 48.0),
+                            b: (34.0, 48.0),
+                            height: 3.25,
+                            material: 3,
+                            openings: [
+                                (kind: Door, at: 3.4, width: 1.2, sill: 0.0, height: 2.1, style: "swing", open_dist: 2.6, locked: false, auto_open: true, control_panel: false, locks: []),
+                                (kind: Door, at: 11.4, width: 1.2, sill: 0.0, height: 2.1, style: "swing", open_dist: 2.6, locked: false, auto_open: true, control_panel: false, locks: []),
+                            ],
+                            thickness: Some(0.15),
+                            layers: [],
+                        ),
+                        (
+                            a: (26.0, 48.0),
+                            b: (26.0, 55.0),
+                            height: 3.25,
+                            material: 3,
+                            thickness: Some(0.15),
+                            layers: [],
+                        ),
+                        // ---- THE SQUARE ----
+                        // Six planters 4 m square, a tree in each (data/homes/gardens/town_square.ron), their walls 0.45 m
+                        // tall and 0.4 m wide: the square's seats, about 96 m of them.
+                        (
+                            a: (41.0, 9.2),
+                            b: (45.0, 9.2),
+                            height: 0.45,
+                            material: 2,
+                            thickness: Some(0.4),
+                            layers: [],
+                        ),
+                        (
+                            a: (41.0, 12.8),
+                            b: (45.0, 12.8),
+                            height: 0.45,
+                            material: 2,
+                            thickness: Some(0.4),
+                            layers: [],
+                        ),
+                        (
+                            a: (41.2, 9.4),
+                            b: (41.2, 12.6),
+                            height: 0.45,
+                            material: 2,
+                            thickness: Some(0.4),
+                            layers: [],
+                        ),
+                        (
+                            a: (44.8, 9.4),
+                            b: (44.8, 12.6),
+                            height: 0.45,
+                            material: 2,
+                            thickness: Some(0.4),
+                            layers: [],
+                        ),
+                        (
+                            a: (41.0, 25.7),
+                            b: (45.0, 25.7),
+                            height: 0.45,
+                            material: 2,
+                            thickness: Some(0.4),
+                            layers: [],
+                        ),
+                        (
+                            a: (41.0, 29.3),
+                            b: (45.0, 29.3),
+                            height: 0.45,
+                            material: 2,
+                            thickness: Some(0.4),
+                            layers: [],
+                        ),
+                        (
+                            a: (41.2, 25.9),
+                            b: (41.2, 29.1),
+                            height: 0.45,
+                            material: 2,
+                            thickness: Some(0.4),
+                            layers: [],
+                        ),
+                        (
+                            a: (44.8, 25.9),
+                            b: (44.8, 29.1),
+                            height: 0.45,
+                            material: 2,
+                            thickness: Some(0.4),
+                            layers: [],
+                        ),
+                        (
+                            a: (41.0, 42.2),
+                            b: (45.0, 42.2),
+                            height: 0.45,
+                            material: 2,
+                            thickness: Some(0.4),
+                            layers: [],
+                        ),
+                        (
+                            a: (41.0, 45.8),
+                            b: (45.0, 45.8),
+                            height: 0.45,
+                            material: 2,
+                            thickness: Some(0.4),
+                            layers: [],
+                        ),
+                        (
+                            a: (41.2, 42.4),
+                            b: (41.2, 45.6),
+                            height: 0.45,
+                            material: 2,
+                            thickness: Some(0.4),
+                            layers: [],
+                        ),
+                        (
+                            a: (44.8, 42.4),
+                            b: (44.8, 45.6),
+                            height: 0.45,
+                            material: 2,
+                            thickness: Some(0.4),
+                            layers: [],
+                        ),
+                        (
+                            a: (57.0, 9.2),
+                            b: (61.0, 9.2),
+                            height: 0.45,
+                            material: 2,
+                            thickness: Some(0.4),
+                            layers: [],
+                        ),
+                        (
+                            a: (57.0, 12.8),
+                            b: (61.0, 12.8),
+                            height: 0.45,
+                            material: 2,
+                            thickness: Some(0.4),
+                            layers: [],
+                        ),
+                        (
+                            a: (57.2, 9.4),
+                            b: (57.2, 12.6),
+                            height: 0.45,
+                            material: 2,
+                            thickness: Some(0.4),
+                            layers: [],
+                        ),
+                        (
+                            a: (60.8, 9.4),
+                            b: (60.8, 12.6),
+                            height: 0.45,
+                            material: 2,
+                            thickness: Some(0.4),
+                            layers: [],
+                        ),
+                        (
+                            a: (57.0, 25.7),
+                            b: (61.0, 25.7),
+                            height: 0.45,
+                            material: 2,
+                            thickness: Some(0.4),
+                            layers: [],
+                        ),
+                        (
+                            a: (57.0, 29.3),
+                            b: (61.0, 29.3),
+                            height: 0.45,
+                            material: 2,
+                            thickness: Some(0.4),
+                            layers: [],
+                        ),
+                        (
+                            a: (57.2, 25.9),
+                            b: (57.2, 29.1),
+                            height: 0.45,
+                            material: 2,
+                            thickness: Some(0.4),
+                            layers: [],
+                        ),
+                        (
+                            a: (60.8, 25.9),
+                            b: (60.8, 29.1),
+                            height: 0.45,
+                            material: 2,
+                            thickness: Some(0.4),
+                            layers: [],
+                        ),
+                        (
+                            a: (57.0, 42.2),
+                            b: (61.0, 42.2),
+                            height: 0.45,
+                            material: 2,
+                            thickness: Some(0.4),
+                            layers: [],
+                        ),
+                        (
+                            a: (57.0, 45.8),
+                            b: (61.0, 45.8),
+                            height: 0.45,
+                            material: 2,
+                            thickness: Some(0.4),
+                            layers: [],
+                        ),
+                        (
+                            a: (57.2, 42.4),
+                            b: (57.2, 45.6),
+                            height: 0.45,
+                            material: 2,
+                            thickness: Some(0.4),
+                            layers: [],
+                        ),
+                        (
+                            a: (60.8, 42.4),
+                            b: (60.8, 45.6),
+                            height: 0.45,
+                            material: 2,
+                            thickness: Some(0.4),
+                            layers: [],
+                        ),
+                        // Its lamp posts, each lamp at its head (`lights`).
+                        (
+                            a: (37.95, 6.0),
+                            b: (38.05, 6.0),
+                            height: 3.6,
+                            material: 1,
+                            thickness: Some(0.1),
+                            layers: [],
+                        ),
+                        (
+                            a: (37.95, 27.5),
+                            b: (38.05, 27.5),
+                            height: 3.6,
+                            material: 1,
+                            thickness: Some(0.1),
+                            layers: [],
+                        ),
+                        (
+                            a: (37.95, 49.0),
+                            b: (38.05, 49.0),
+                            height: 3.6,
+                            material: 1,
+                            thickness: Some(0.1),
+                            layers: [],
+                        ),
+                        (
+                            a: (50.95, 6.0),
+                            b: (51.05, 6.0),
+                            height: 3.6,
+                            material: 1,
+                            thickness: Some(0.1),
+                            layers: [],
+                        ),
+                        (
+                            a: (50.95, 27.5),
+                            b: (51.05, 27.5),
+                            height: 3.6,
+                            material: 1,
+                            thickness: Some(0.1),
+                            layers: [],
+                        ),
+                        (
+                            a: (50.95, 49.0),
+                            b: (51.05, 49.0),
+                            height: 3.6,
+                            material: 1,
+                            thickness: Some(0.1),
+                            layers: [],
+                        ),
+                        (
+                            a: (63.95, 6.0),
+                            b: (64.05, 6.0),
+                            height: 3.6,
+                            material: 1,
+                            thickness: Some(0.1),
+                            layers: [],
+                        ),
+                        (
+                            a: (63.95, 27.5),
+                            b: (64.05, 27.5),
+                            height: 3.6,
+                            material: 1,
+                            thickness: Some(0.1),
+                            layers: [],
+                        ),
+                        (
+                            a: (63.95, 49.0),
+                            b: (64.05, 49.0),
+                            height: 3.6,
+                            material: 1,
+                            thickness: Some(0.1),
                             layers: [],
                         ),
                     ],
+                    floors: [
+                        // The town hall's roofs, on its walls: the medbay and General Services, the reading
+                        // room to the foyer, and the meeting and quiet rooms.
+                        (a: (0.0, 0.0), b: (18.0, 48.0), top: 3.5, thickness: 0.25, label: Some("General Services' roof")),
+                        (a: (18.0, 0.0), b: (34.0, 55.0), top: 3.5, thickness: 0.25, label: Some("The town hall's roof")),
+                    ],
                     shell_thickness: None,
-                    lights: [],
+                    lights: [
+                        // One lamp a room.
+                        (type_id: "ceiling_panel", pos: (9.0, 3.2, 9.0), dir: (0.0, -1.0, 0.0), on: true, color: None, intensity: None, range: None, path: [], subdivision: 0),
+                        (type_id: "ceiling_panel", pos: (9.0, 3.2, 26.0), dir: (0.0, -1.0, 0.0), on: true, color: None, intensity: None, range: None, path: [], subdivision: 0),
+                        (type_id: "ceiling_panel", pos: (9.0, 3.2, 41.0), dir: (0.0, -1.0, 0.0), on: true, color: None, intensity: None, range: None, path: [], subdivision: 0),
+                        (type_id: "warm_lamp", pos: (26.0, 2.8, 6.0), dir: (0.0, -1.0, 0.0), on: true, color: None, intensity: None, range: None, path: [], subdivision: 0),
+                        (type_id: "ceiling_panel", pos: (27.0, 3.2, 16.5), dir: (0.0, -1.0, 0.0), on: true, color: None, intensity: None, range: None, path: [], subdivision: 0),
+                        (type_id: "warm_lamp", pos: (29.0, 2.8, 27.5), dir: (0.0, -1.0, 0.0), on: true, color: None, intensity: None, range: None, path: [], subdivision: 0),
+                        (type_id: "ceiling_panel", pos: (26.0, 3.2, 41.0), dir: (0.0, -1.0, 0.0), on: true, color: None, intensity: None, range: None, path: [], subdivision: 0),
+                        (type_id: "ceiling_panel", pos: (22.0, 3.2, 51.5), dir: (0.0, -1.0, 0.0), on: true, color: None, intensity: None, range: None, path: [], subdivision: 0),
+                        (type_id: "warm_lamp", pos: (30.0, 2.8, 51.5), dir: (0.0, -1.0, 0.0), on: true, color: None, intensity: None, range: None, path: [], subdivision: 0),
+                        // The square's posts, a lamp on each.
+                        (type_id: "warm_lamp", pos: (38.0, 3.7, 6.0), dir: (0.0, -1.0, 0.0), on: true, color: None, intensity: None, range: None, path: [], subdivision: 0),
+                        (type_id: "warm_lamp", pos: (38.0, 3.7, 27.5), dir: (0.0, -1.0, 0.0), on: true, color: None, intensity: None, range: None, path: [], subdivision: 0),
+                        (type_id: "warm_lamp", pos: (38.0, 3.7, 49.0), dir: (0.0, -1.0, 0.0), on: true, color: None, intensity: None, range: None, path: [], subdivision: 0),
+                        (type_id: "warm_lamp", pos: (51.0, 3.7, 6.0), dir: (0.0, -1.0, 0.0), on: true, color: None, intensity: None, range: None, path: [], subdivision: 0),
+                        (type_id: "warm_lamp", pos: (51.0, 3.7, 27.5), dir: (0.0, -1.0, 0.0), on: true, color: None, intensity: None, range: None, path: [], subdivision: 0),
+                        (type_id: "warm_lamp", pos: (51.0, 3.7, 49.0), dir: (0.0, -1.0, 0.0), on: true, color: None, intensity: None, range: None, path: [], subdivision: 0),
+                        (type_id: "warm_lamp", pos: (64.0, 3.7, 6.0), dir: (0.0, -1.0, 0.0), on: true, color: None, intensity: None, range: None, path: [], subdivision: 0),
+                        (type_id: "warm_lamp", pos: (64.0, 3.7, 27.5), dir: (0.0, -1.0, 0.0), on: true, color: None, intensity: None, range: None, path: [], subdivision: 0),
+                        (type_id: "warm_lamp", pos: (64.0, 3.7, 49.0), dir: (0.0, -1.0, 0.0), on: true, color: None, intensity: None, range: None, path: [], subdivision: 0),
+                    ],
                     spawn: None,
                     structures: [],
                     road_nodes: [],
                     road_edges: [],
                     zones: [
-                        (
-                            id: "gs-medbay",
-                            type_id: "medical",
-                            origin: (0.0, 0.0, 0.0),
-                            size: (18.0, 3.0, 18.0),
-                            label: "Medbay",
-                            room_type: Some("medbay"),
-                        ),
-                        (
-                            id: "gs-barracks",
-                            type_id: "barracks",
-                            origin: (0.0, 0.0, 18.0),
-                            size: (18.0, 3.0, 16.0),
-                            label: "Barracks",
-                            room_type: Some("quarters"),
-                        ),
+                        (id: "gs-medbay", type_id: "medical", origin: (0.0, 0.0, 0.0), size: (18.0, 3.0, 18.0), label: "Medbay", room_type: Some("medbay")),
+                        (id: "gs-barracks", type_id: "barracks", origin: (0.0, 0.0, 18.0), size: (18.0, 3.0, 16.0), label: "Barracks", room_type: Some("quarters")),
+                        (id: "gs-hall", type_id: "civic_mall", origin: (0.0, 0.0, 34.0), size: (18.0, 3.0, 14.0), label: "General Services", room_type: Some("commons")),
+                        (id: "reading-room", type_id: "library", origin: (18.0, 0.0, 0.0), size: (16.0, 3.0, 12.0), label: "Reading room", room_type: Some("library")),
+                        (id: "town-offices", type_id: "town_hall", origin: (20.5, 0.0, 12.0), size: (13.5, 3.0, 9.0), label: "Town offices", room_type: Some("town_hall")),
+                        (id: "council-chamber", type_id: "town_hall", origin: (24.0, 0.0, 21.0), size: (10.0, 3.0, 13.0), label: "Council chamber", room_type: Some("town_hall")),
+                        (id: "town-foyer", type_id: "town_hall", origin: (18.0, 0.0, 34.0), size: (16.0, 3.0, 14.0), label: "Town hall", room_type: Some("town_hall")),
+                        (id: "meeting-room", type_id: "town_hall", origin: (18.0, 0.0, 48.0), size: (8.0, 3.0, 7.0), label: "Meeting room", room_type: Some("town_hall")),
+                        (id: "quiet-room", type_id: "quiet_room", origin: (26.0, 0.0, 48.0), size: (8.0, 3.0, 7.0), label: "Quiet room", room_type: Some("quiet_room")),
+                        (id: "town-square", type_id: "square", origin: (34.0, 0.0, 0.0), size: (34.0, 3.0, 55.0), label: "The square", room_type: Some("square")),
                     ],
                     rail_nodes: [],
                     rail_edges: [],

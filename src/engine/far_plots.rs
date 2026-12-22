@@ -295,7 +295,7 @@ fn picture((kind, plan_id): &Picture, ground: Ground, px: u32, looks: &ShipLooks
         let (rgb, rough) = look_colour(looks, look);
         sheets.push(Sheet { vertices: v, indices: i, paint: flat(rgb, rough), at: Vec3::ZERO });
     }
-    let beds = plan_id.as_deref().map(|id| plot_gardens::design_beds(dir, id, design, &inputs.media)).unwrap_or_default();
+    let beds = plan_id.as_deref().map(|id| plot_gardens::design_beds(dir, id, &design.body.zones, &inputs.media)).unwrap_or_default();
     let (bed_v, bed_i) = plot_gardens::bed_boxes(&beds);
     sheets.push(Sheet { vertices: &bed_v, indices: &bed_i, paint: flat(plot_gardens::bed_colour(dir, &beds), 0.9), at: Vec3::ZERO });
 

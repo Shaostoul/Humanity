@@ -2523,9 +2523,10 @@ mod tests {
         rooms.sort();
         assert_eq!(rooms, want, "the welcome's rooms are not the ship's: {rooms:?}");
         let ship_plots = humanity_ship::ship_structure::ShipPlots::load(std::path::Path::new("data")).unwrap();
-        // The shared places of game-setting-and-intro.md (General Services since 2026-11-21, the
-        // South Commons since ship homes increment 6), Main Street, and every plot's street.
-        for must in ["commons", "mess-hall", "recreation", "general-services-1", "gs-barracks", "gs-medbay", "commons-2", "mess-hall-2", humanity_ship::ring_plots::SPINE_ID] {
+        // The shared places (the town centre with General Services' rooms, the town hall's and its
+        // square since 2026-12-22, home-grid.md section 11; the South Commons since ship homes
+        // increment 6), Main Street, and every plot's street.
+        for must in ["commons", "mess-hall", "recreation", "town-centre", "gs-hall", "gs-barracks", "gs-medbay", "council-chamber", "town-square", "commons-2", "mess-hall-2", humanity_ship::ring_plots::SPINE_ID] {
             assert!(rooms.iter().any(|r| r == must), "{must} is one of the ship's rooms: {rooms:?}");
         }
         for (plot, street) in &ship_plots.door_zones {

@@ -29,7 +29,8 @@ Everyone in HumanityOS lives aboard one big ship. The game keeps the two apart:
   in the world is `world_ship` in `data/ship/drums.ron` (one of the order files in
   `data/ship/orders/`, built by the rules in `data/ship/gen_rules.ron`), and `home_at` there puts
   your home's corner at the world's origin. The ship's shared places (the Commons with its mess hall,
-  General Services with the public respawner, and the South Commons) are
+  the town centre with its square, its town hall and General Services' public respawner, and the
+  South Commons) are
   `data/ship/shared_places.ron`: each place's row pair, its door and its rooms, explained in the
   file's header. Everyone in a shared world must have exactly the same ship, so the ship is the part
   you should leave alone unless you play on your own.
@@ -163,7 +164,9 @@ column), the market garden (long beds of one crop each) or the orchard (rows of 
 grass between). Your own garden shows the planting your plot was dealt until you put down a bed of
 your own there. The ring's parks and neighbourhood commons have plans of their own. Each plan is a
 text file in `data/homes/gardens/`: `kitchen_garden.ron`, `market_garden.ron` and `orchard.ron`
-(the homesteads), `park_orchard.ron` (a park) and `commons_green.ron` (a commons). Each file's
+(the homesteads), `park_orchard.ron` (a park), `commons_green.ron` (a commons) and
+`town_square.ron` (the trees in the town centre's square; its `place` line names the shared place it
+belongs to). Each file's
 header says where its garden lies and which walks must stay clear; read it first.
 
 Which homestead gets which garden is `data/homes/variety/homestead.ron`: its `garden` choice lists

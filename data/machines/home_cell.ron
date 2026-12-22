@@ -3,7 +3,7 @@
 // data/homes/starts.ron). The acre's two households (home.ron for a family, home_solo.ron for one)
 // stay beside this file as they were: they are laid out for the 55 x 89 m acre, which went with the
 // seed ship on the operator's yes of 2026-12-18, and no start names them now.
-// Every position is measured from the home's TRUNK, (5.5, 24.35) in the design: the shaft at the
+// Every position is measured from the home's TRUNK, (30.65, 39.5) in the design: the shaft at the
 // pillar's foot where every line from the ship comes up (home-grid.md section 5).
 //
 // WHAT IS HERE: the house's furniture and fixtures (home-grid.md section 2's "Living" row: the bed,
@@ -444,7 +444,7 @@
     },
 
     // Placed instances: the cell home's furniture, fixtures and growing (the header above).
-    // OFFSETS are metres from the design's trunk, (5.5, 24.35) in data/homes/homestead.ron (the
+    // OFFSETS are metres from the design's trunk, (30.65, 39.5) in data/homes/homestead.ron (the
     // header above).
     instances: [
         // The ship's lines in the trunk's shaft: the water main's header tank, and the power board

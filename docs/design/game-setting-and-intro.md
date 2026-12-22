@@ -705,8 +705,8 @@ changes the same settings. The receptionist's lines and the desk's cards are dat
 ### 5.5 Never checked in: General Services
 
 - **Who:** anyone who walked past the desk, and anyone whose kind of home is full (a guest).
-- **Where (built):** General Services, one of the ship's shared places (`data/ship/shared_places.ron`),
-  halfway along the ring's homes: its hall with the ship's public respawner, a barracks of bunks you
+- **Where (built):** General Services, in the ship's town centre since 2026-12-22
+  (`data/ship/shared_places.ron`; home-grid.md section 11), halfway along the ring's homes: its hall with the ship's public respawner, a barracks of bunks you
   can sleep in, and a medbay.
 - **What they can do:** everything shared (meals in the mess hall, recreation, the market, missions
   inside the link). Not building, since there is no home; not Hardcore, which is chosen at the desk.
@@ -828,7 +828,7 @@ changes the same settings. The receptionist's lines and the desk's cards are dat
 | One save per world; the look crosses | src/engine/save_slot.rs (`Look`, `fresh_save`); crates/humanity-systems/src/persistence/live_save.rs (`set_aside_erased`) | save fields: checked in, Hardcore, heir, a generation per person per world; the person's "arrival seen" flag |
 | The opening quest | data/quests/getting_started.ron (`gs_first_steps`); destinations `OwnFrontDoor` and `NearestVolume` | a "Go home" step in front |
 | The onboarding tour | data/onboarding/tour.json, src/gui/first_minutes.rs | its world step ticks at docking |
-| The ship's shared places | the Commons, General Services and the South Commons (data/ship/shared_places.ron) | a bay you can walk, an Arrivals hall, the way to the homes |
+| The ship's shared places | the Commons, the town centre (General Services among its rooms) and the South Commons (data/ship/shared_places.ron) | a bay you can walk, an Arrivals hall, the way to the homes |
 | Ambient crew | relay-side crew working chores at sites, with nameplates (docs/FEATURES.md, "Crew Chore AI") | the receptionist's desk; the Welcomer; crew in the hangar |
 | Mission departures | designed (ship-homes-and-logistics.md sections 3 and 5.10), not built | arrivals in the same shape |
 | The fleet ledger | data/ship/fleet_ledger.ron; src/relay/handlers/fleet_ledger.rs (meal, item, power, body) | a kind `reissue`; contributions to fleet projects |

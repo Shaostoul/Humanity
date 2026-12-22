@@ -10717,3 +10717,10 @@ does something: optical fibre with the fibre machine (ore-to-parts.md rung 4), e
 - **Now**: whoever may read a channel may be in its voice room and see who is there, and nobody else. Someone who loses that is taken out of the room and told why. A server has this from v0.1596.0 on, so an older one should be updated.
 - **Fix**: `src/relay/handlers/voice_access.rs`, one rule asked on joining, on each signal in a room, before the call port's credentials, for each socket's own copy of the voice list, and again every two seconds for everyone seated. `read_refusal` in `src/relay/chat_access.rs` holds the words, shared with a signed read. Both apps hang up on whoever has been off the room's list for 15 seconds (`web/chat/chat-voice-rooms.js`, `src/engine/voice_roster.rs`). How it works: `docs/design/chat-access.md` section 8.
 - **Tests**, each seen failing without its part: `src/relay/handlers/voice_access_tests.rs`, `each_person_is_sent_only_the_voice_rooms_they_may_join` in `src/relay/features.rs`, `scripts/tests/voice-room-list-web.test.js`, and those in `src/engine/voice_roster.rs`.
+
+## BUG-662: the home pod's trunk shaft stood open on three sides, its walls a metre away (FIXED 2026-12-22)
+
+- **Found by**: the homestead lane, checking where the ore-to-parts lane's two printers could stand in the pod.
+- **Cause**: when the homestead turned on its plot (315a554fe, 2026-12-18), the pod's trunk moved to x 4.3 to 5.0 with its access door's wall, but its other three walls were written at x 3.3 to 4.0. The ship's lines came down beside a stub of wall instead of inside a shaft.
+- **Fix**: the three walls in `data/ship/home_pod.ron` stand round the shaft. The old corner figures in that file's header and in `data/machines/home_cell.ron` were put right too.
+- **Tests**: `the_pod_s_trunk_shaft_is_shut_and_below_the_house_s` (`crates/humanity-ship/src/furniture_fit_tests.rs`), seen failing first: "the pod's trunk shaft is open along its side from (4.3, 1.0) to (5.0, 1.0)".

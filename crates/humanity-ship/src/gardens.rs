@@ -25,13 +25,18 @@
 //! of the design's floor and the look each is drawn in, a material id of data/ship/looks.ron, so the
 //! garden's soil and grass are the ship's own looks, changed in one place. An area stands only in an
 //! open garden zone (`GROUND_ROOM`), never over a house's floor (`ground_on`).
+//!
+//! A SHARED PLACE'S GARDEN (2026-12-22, home-grid.md section 11 and its rung 6): a plan whose `place`
+//! names a shared place (data/ship/shared_places.ron, by its zone id) is that place's garden, in the
+//! place's own metres: the trees of the town centre's square. Its ground lies in the plan's own zone,
+//! whatever that room is (a paved square is no garden), so a planter is one small area of soil, raised
+//! to the planter's rim (`GroundArea::height`), and what stands on an area stands at its height.
 
 use std::path::Path;
 
 use serde::{Deserialize, Serialize};
 
 use crate::home_structure::Zone;
-use crate::ship_structure::HomeDesign;
 
 /// The garden plans' folder, relative to the data dir.
 pub const GARDENS_DIR: &str = "homes/gardens";
@@ -74,9 +79,14 @@ pub struct GardenPlan {
     /// The name a person reads ("Kitchen garden and orchard").
     pub name: String,
     /// The design kinds (`HomeDesign::kind`) this is the garden of, until a plot picks its own.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub default_for: Vec<String>,
-    /// The design's zone the garden fills (its id in the design's `zones`): every bed and plant
-    /// stands inside it.
+    /// The shared place this is the garden of (its zone id in data/ship/shared_places.ron); None: a
+    /// design's.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub place: Option<String>,
+    /// The zone the garden fills (its id in the design's, or the place's, `zones`): every bed and
+    /// plant stands inside it.
     pub zone: String,
     /// Blocks of soil beds.
     #[serde(default)]
@@ -92,13 +102,20 @@ pub struct GardenPlan {
 
 /// One area of a garden's ground: a rectangle of the design's floor from one corner to the
 /// opposite one, (x, z) design metres, drawn in `look`, a material id of data/ship/looks.ron (its
-/// colours and pattern: "soil_on_steel_deck" is grass and soil in patches).
+/// colours and pattern: "soil_on_steel_deck" is grass and soil in patches). `height`, metres over
+/// the floor, 0 unless written: the soil in a raised planter, and the beds and plants on it.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct GroundArea {
     pub look: String,
     pub from: (f32, f32),
     pub to: (f32, f32),
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub height: f32,
+}
+
+fn is_zero(v: &f32) -> bool {
+    *v == 0.0
 }
 
 impl GroundArea {
@@ -107,15 +124,16 @@ impl GroundArea {
         (self.from.0.min(self.to.0), self.from.1.min(self.to.1), self.from.0.max(self.to.0), self.from.1.max(self.to.1))
     }
 
-    /// The open garden zone of `zones` this area lies inside (room type `GROUND_ROOM`), if any, and
-    /// it has an area at all.
-    pub fn zone_in<'a>(&self, zones: &'a [Zone]) -> Option<&'a Zone> {
+    /// The zone of `zones` this area may be drawn in, if it lies inside one and has an area at all: an
+    /// open garden zone (room type `GROUND_ROOM`), or `own`, a shared place's planted zone
+    /// (`GardenPlan::ground_zone`).
+    fn zone_in<'a>(&self, zones: &'a [Zone], own: Option<&str>) -> Option<&'a Zone> {
         let (x0, z0, x1, z1) = self.rect();
         if x1 - x0 < GROUND_EPS_M || z1 - z0 < GROUND_EPS_M {
             return None;
         }
         zones.iter().find(|z| {
-            z.room_type.as_deref() == Some(GROUND_ROOM)
+            (z.room_type.as_deref() == Some(GROUND_ROOM) || own == Some(z.id.as_str()))
                 && x0 >= z.origin.0 - GROUND_EPS_M
                 && z0 >= z.origin.2 - GROUND_EPS_M
                 && x1 <= z.origin.0 + z.size.0 + GROUND_EPS_M
@@ -218,12 +236,33 @@ impl GardenPlan {
         Self::load_all(data_dir).into_iter().find(|(_, p)| p.default_for.iter().any(|k| k == kind))
     }
 
-    /// The plan's ground on a design with `zones`: each area that lies inside one of its open garden
-    /// zones (`GroundArea::zone_in`), with that zone's floor height, in the plan's order. An area that
-    /// lies in none is left out: on a player's own design, a room built where the garden was keeps
-    /// its own floor.
+    /// The garden of the shared place whose zone id is `place`: the first plan, by id, that names it.
+    pub fn for_place(data_dir: &Path, place: &str) -> Option<(String, GardenPlan)> {
+        Self::load_all(data_dir).into_iter().find(|(_, p)| p.place.as_deref() == Some(place))
+    }
+
+    /// The zone of `zones` area `g` is drawn in (`GroundArea::zone_in`): an open garden zone, or in
+    /// a shared place the zone the plan fills.
+    fn ground_zone<'a>(&self, g: &GroundArea, zones: &'a [Zone]) -> Option<&'a Zone> {
+        g.zone_in(zones, self.place.as_ref().map(|_| self.zone.as_str()))
+    }
+
+    /// The plan's ground on a design, or a shared place, with `zones`: each area that lies where it
+    /// may (`ground_zone`), with the height it is drawn at (its zone's floor and its own height), in
+    /// the plan's order. An area that lies in none is left out: on a player's own design, a room
+    /// built where the garden was keeps its own floor.
     pub fn ground_on<'a>(&'a self, zones: &[Zone]) -> Vec<(&'a GroundArea, f32)> {
-        self.ground.iter().filter_map(|g| g.zone_in(zones).map(|z| (g, z.origin.1))).collect()
+        self.ground.iter().filter_map(|g| self.ground_zone(g, zones).map(|z| (g, z.origin.1 + g.height))).collect()
+    }
+
+    /// How high over its zone's floor a bed or plant at `at` stands: its ground's height there (the
+    /// highest area holding it), 0 on none.
+    pub fn height_at(&self, at: (f32, f32)) -> f32 {
+        let holds = |g: &&GroundArea| {
+            let (x0, z0, x1, z1) = g.rect();
+            at.0 >= x0 && at.0 <= x1 && at.1 >= z0 && at.1 <= z1
+        };
+        self.ground.iter().filter(holds).map(|g| g.height).fold(0.0, f32::max)
     }
 
     /// Every bed and plant where it stands: the beds block by block, row by row, then the plants.
@@ -251,15 +290,15 @@ impl GardenPlan {
         out
     }
 
-    /// What is wrong with the plan for `design`, one sentence each: a zone the design does not
-    /// have, a bed block with no crops, a growth outside 0 to 1, a bed or plant outside its zone
-    /// (a bed by its `footprint` turned by its rotation; `footprint(machine)` gives (x, z) metres,
-    /// None for a machine the catalog does not know), a ground area that lies in none of the
-    /// design's open garden zones.
-    pub fn problems(&self, design: &HomeDesign, footprint: &dyn Fn(&str) -> Option<(f32, f32)>) -> Vec<String> {
+    /// What is wrong with the plan on a design, or a shared place, with `zones`, one sentence each: a
+    /// zone it does not have, a bed block with no crops, a growth outside 0 to 1, a bed or plant
+    /// outside its zone (a bed by its `footprint` turned by its rotation; `footprint(machine)` gives
+    /// (x, z) metres, None for a machine the catalog does not know), a ground area that lies where
+    /// none may (`ground_zone`).
+    pub fn problems(&self, zones: &[Zone], footprint: &dyn Fn(&str) -> Option<(f32, f32)>) -> Vec<String> {
         let mut out = Vec::new();
-        let Some(zone) = design.body.zones.iter().find(|z| z.id == self.zone) else {
-            out.push(format!("{}: the design has no zone {}", self.name, self.zone));
+        let Some(zone) = zones.iter().find(|z| z.id == self.zone) else {
+            out.push(format!("{}: there is no zone {}", self.name, self.zone));
             return out;
         };
         let (x0, z0) = (zone.origin.0, zone.origin.2);
@@ -270,8 +309,8 @@ impl GardenPlan {
             }
         }
         for g in &self.ground {
-            if g.zone_in(&design.body.zones).is_none() {
-                out.push(format!("{}: the {} ground from {:?} to {:?} lies in none of the design's open garden zones (room type {GROUND_ROOM})", self.name, g.look, g.from, g.to));
+            if self.ground_zone(g, zones).is_none() {
+                out.push(format!("{}: the {} ground from {:?} to {:?} lies in no open garden zone (room type {GROUND_ROOM}), nor in a shared place's {}", self.name, g.look, g.from, g.to, self.zone));
             }
         }
         for p in &self.plants {
@@ -306,6 +345,7 @@ impl GardenPlan {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::ship_structure::HomeDesign;
 
     fn data() -> std::path::PathBuf {
         Path::new(env!("HUMANITY_REPO_ROOT")).join("data")
@@ -361,7 +401,7 @@ mod tests {
         };
         for id in &gardens {
             let plan = GardenPlan::load(&data(), id).unwrap_or_else(|| panic!("{id} loads"));
-            let problems = plan.problems(design, &footprint);
+            let problems = plan.problems(&design.body.zones, &footprint);
             assert!(problems.is_empty(), "{id}: {problems:#?}");
             let placed = plan.placed();
             assert!(placed.iter().any(|p| p.machine.is_some()), "{id} has soil beds");
@@ -392,6 +432,25 @@ mod tests {
         ("commons", &[(12.0, 16.0), (21.5, 16.0), (31.0, 17.0)]),
     ];
 
+    /// The same for each shared place a plan names: the ways across it, each from one point to
+    /// another, in the place's metres.
+    const PLACE_WALKS: &[(&str, &[((f32, f32), (f32, f32))])] = &[
+        // Across the town centre's square: in from Main Street to the council chamber's doors and to
+        // the town hall's, from the next street to both, and along each side of the planters.
+        (
+            "town-centre",
+            &[
+                ((51.0, 0.0), (51.0, 55.0)),
+                ((37.0, 0.0), (37.0, 55.0)),
+                ((65.0, 0.0), (65.0, 55.0)),
+                ((68.0, 19.0), (34.0, 19.0)),
+                ((68.0, 35.5), (34.0, 35.5)),
+                ((36.0, 35.5), (34.0, 41.1)),
+                ((36.0, 19.0), (34.0, 27.5)),
+            ],
+        ),
+    ];
+
     /// How far `q` stands from the segment a..b.
     fn off_segment(a: (f32, f32), b: (f32, f32), q: (f32, f32)) -> f32 {
         let (dx, dz) = (b.0 - a.0, b.1 - a.1);
@@ -402,7 +461,7 @@ mod tests {
 
     /// EVERY GARDEN PLAN FITS ITS DESIGNS (2026-12-20, home-grid.md rung 9; the park and the commons
     /// cells, ship-gen's answer to the homestead lane's request 9). Each plan in data/homes/gardens/
-    /// is some design's garden: one its `default_for` names, or one whose recipe deals it
+    /// is a shared place's garden (`place`, held by `every_place_s_garden_fits_it`) or some design's: one its `default_for` names, or one whose recipe deals it
     /// (data/homes/variety/, `dealt_to`); for each, the shipped design file (data/homes/shipped/<kind>.ron,
     /// read from the checkout) parses as that kind, has the plan's zone, and the plan has no problem
     /// there (`GardenPlan::problems`: every bed a catalog machine inside the zone, every growth 0 to 1,
@@ -423,7 +482,7 @@ mod tests {
         let footprint = |m: &str| defs.get(m).map(|d| (d.size.0, d.size.2));
         let ids = plant_ids();
         let looks = crate::ship_looks::ShipLooks::load(&data()).expect("data/ship/looks.ron");
-        for (id, plan) in &plans {
+        for (id, plan) in plans.iter().filter(|(_, p)| p.place.is_none()) {
             let mut kinds = plan.default_for.clone();
             kinds.extend(dealt_to(id).into_iter().filter(|k| !plan.default_for.contains(k)));
             assert!(!kinds.is_empty(), "{id} is no design's garden: its default_for names none and no recipe deals it");
@@ -436,7 +495,7 @@ mod tests {
                 let path = data().join("homes").join("shipped").join(format!("{kind}.ron"));
                 let text = std::fs::read_to_string(&path).unwrap_or_else(|_| panic!("{id}: data/homes/shipped/{kind}.ron"));
                 let design = HomeDesign::parse(&text, kind).unwrap_or_else(|e| panic!("{id}: data/homes/shipped/{kind}.ron: {e}"));
-                let problems = plan.problems(&design, &footprint);
+                let problems = plan.problems(&design.body.zones, &footprint);
                 assert!(problems.is_empty(), "{id} on {kind}: {problems:#?}");
                 let zone = design.body.zones.iter().find(|z| z.id == plan.zone).expect("problems found the zone");
                 let covered: f32 = plan.ground_on(&design.body.zones).iter().map(|(g, _)| {
@@ -453,6 +512,58 @@ mod tests {
                         let off = off_segment(design.door, *to, p.at) - half;
                         assert!(off >= 1.2, "{id} on {kind}: the {} at {:?} stands {off:.2} m from the walk from the gate to {to:?}", p.crop, p.at);
                     }
+                }
+            }
+        }
+    }
+
+    /// EVERY SHARED PLACE'S GARDEN FITS IT (2026-12-22, home-grid.md rung 6): each plan that names a
+    /// `place` names one of data/ship/shared_places.ron, and no design besides; it has no problem
+    /// there; every plant is a row of data/plants.csv and stands on the plan's own ground, so none
+    /// grows out of the paving; that ground's looks are drawn rows of data/ship/looks.ron; a raised
+    /// area lies inside walls taller than its soil and no more than 0.3 m taller (the planter round
+    /// it), so no soil hangs in the air; and nothing grows within 1.2 m of a way across the place
+    /// (`PLACE_WALKS`).
+    #[test]
+    fn every_place_s_garden_fits_it() {
+        let shared = crate::ring_plots::SharedPlaces::load(&data()).expect("data/ship/shared_places.ron");
+        let looks = crate::ship_looks::ShipLooks::load(&data()).expect("data/ship/looks.ron");
+        let ids = plant_ids();
+        let plans = GardenPlan::load_all(&data());
+        assert_eq!(GardenPlan::for_place(&data(), "town-centre").map(|(id, _)| id).as_deref(), Some("town_square"), "the town centre has its trees");
+        for (id, plan) in &plans {
+            let Some(place) = &plan.place else { continue };
+            assert!(plan.default_for.is_empty() && dealt_to(id).is_empty(), "{id} is {place}'s garden and a design's too");
+            let body = &shared.places.iter().find(|p| &p.zone.id == place).unwrap_or_else(|| panic!("{id}: no shared place {place}")).zone.body;
+            let problems = plan.problems(&body.zones, &|_| None);
+            assert!(problems.is_empty(), "{id} on {place}: {problems:#?}");
+            for g in &plan.ground {
+                let row = looks.looks.iter().find(|l| l.material == g.look);
+                assert!(row.is_some_and(|l| l.pattern != crate::ship_looks::Pattern::Void), "{id}: its ground's look {} is no drawn row of data/ship/looks.ron", g.look);
+                if g.height == 0.0 {
+                    continue;
+                }
+                // Each side of a raised area runs along a wall that hides it.
+                let (x0, z0, x1, z1) = g.rect();
+                for mid in [((x0 + x1) * 0.5, z0), ((x0 + x1) * 0.5, z1), (x0, (z0 + z1) * 0.5), (x1, (z0 + z1) * 0.5)] {
+                    let walled = body.walls.iter().any(|w| {
+                        let rise = w.height - g.height;
+                        off_segment(w.a, w.b, mid) <= w.thickness.unwrap_or(0.1) * 0.5 + 0.02 && rise > 0.0 && rise <= 0.3
+                    });
+                    assert!(walled, "{id}: the soil {} m up from {:?} to {:?} shows its open side at {mid:?}", g.height, g.from, g.to);
+                }
+            }
+            let walks = PLACE_WALKS.iter().find(|(p, _)| p == place).unwrap_or_else(|| panic!("{id}: {place} has no walks in PLACE_WALKS")).1;
+            for p in plan.placed() {
+                assert!(ids.contains(&p.crop), "{id}: {} is not a row of data/plants.csv", p.crop);
+                let on_ground = plan.ground.iter().any(|g| {
+                    let (x0, z0, x1, z1) = g.rect();
+                    p.at.0 > x0 && p.at.0 < x1 && p.at.1 > z0 && p.at.1 < z1
+                });
+                assert!(on_ground, "{id}: the {} at {:?} grows out of the paving", p.crop, p.at);
+                for (a, b) in walks {
+                    let off = off_segment(*a, *b, p.at);
+                    assert!(off >= 1.2, "{id}: the {} at {:?} stands {off:.2} m from the way from {a:?} to {b:?}", p.crop, p.at);
                 }
             }
         }
@@ -480,8 +591,30 @@ mod tests {
         zones.iter_mut().filter(|z| z.id == "room-garden").for_each(|z| z.origin.1 = 0.25);
         let on: Vec<((f32, f32, f32, f32), f32)> = plan.ground_on(&zones).iter().map(|(g, y)| (g.rect(), *y)).collect();
         assert_eq!(on, vec![((0.0, 0.0, 34.0, 34.0), 0.25), ((0.0, 34.0, 13.0, 55.0), 0.0)]);
-        let problems = plan.problems(design, &|_| None);
-        assert_eq!(problems.iter().filter(|p| p.contains("lies in none")).count(), 3, "{problems:#?}");
+        let problems = plan.problems(&design.body.zones, &|_| None);
+        assert_eq!(problems.iter().filter(|p| p.contains("lies in no open garden")).count(), 3, "{problems:#?}");
+        // The same plan as a shared place's garden may be laid in its own zone whatever that room is
+        // (a paved square), and in no other room for that.
+        let mut paved = design.body.zones.clone();
+        paved.iter_mut().filter(|z| z.id == "room-garden").for_each(|z| z.room_type = Some("square".into()));
+        assert_eq!(plan.ground_on(&paved).len(), 1, "a design's garden built over: only its open grass");
+        let place = GardenPlan { place: Some("town-centre".into()), ..plan.clone() };
+        assert_eq!(place.ground_on(&paved).len(), 2, "a place's planted zone holds its ground");
+    }
+
+    /// WHAT STANDS IN A PLANTER STANDS ON ITS SOIL (2026-12-22): a ground area's height raises it and
+    /// what stands on it; off every raised area the floor is 0.
+    #[test]
+    fn a_raised_area_raises_what_stands_on_it() {
+        let plan = GardenPlan::parse(
+            r#"(name: "t", place: Some("town-centre"), zone: "town-square", ground: [
+                (look: "soil_on_steel_deck", from: (0.0, 0.0), to: (10.0, 10.0)),
+                (look: "soil_on_steel_deck", from: (4.0, 4.0), to: (6.0, 6.0), height: 0.38),
+            ])"#,
+        )
+        .expect("parses");
+        assert_eq!((plan.height_at((5.0, 5.0)), plan.height_at((1.0, 1.0)), plan.height_at((20.0, 5.0))), (0.38, 0.0, 0.0));
+        assert!(plan.default_for.is_empty(), "a place's plan names no design");
     }
 
     /// A PLAN'S BEDS ARE SOWN IN TURN AND ITS PLANTS STAND ALONE: a block of 2 x 3 beds with two

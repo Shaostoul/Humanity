@@ -264,6 +264,35 @@
         purpose: "Rows of bunks anyone may sleep in, for crew with no home of their own aboard yet.",
         default_size: (18.0, 3.0, 16.0),
     ),
+    // The town centre (docs/design/home-grid.md section 11, rung 6, 2026-12-22).
+    (
+        id: "town_hall",
+        label: "Town hall",
+        color: (0.85, 0.72, 0.45),
+        purpose: "The ring's public counter, offices, meeting rooms and council chamber.",
+        default_size: (16.0, 3.0, 14.0),
+    ),
+    (
+        id: "library",
+        label: "Library",
+        color: (0.72, 0.60, 0.44),
+        purpose: "Books, and tables and quiet to read them at.",
+        default_size: (16.0, 3.0, 12.0),
+    ),
+    (
+        id: "quiet_room",
+        label: "Quiet room",
+        color: (0.66, 0.68, 0.74),
+        purpose: "Somewhere to sit alone, think or pray.",
+        default_size: (8.0, 3.0, 7.0),
+    ),
+    (
+        id: "square",
+        label: "Square",
+        color: (0.72, 0.74, 0.68),
+        purpose: "Open paved ground with trees and seats, for meeting, trading and events.",
+        default_size: (34.0, 3.0, 55.0),
+    ),
     (
         id: "street",
         label: "Street",

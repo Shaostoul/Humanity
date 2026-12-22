@@ -629,11 +629,11 @@ cells across and along, never one size in code. Rung 2 below waits for the third
      - **The world ship's places** (`crates/humanity-ship/src/ring_plots.rs`), made again from the
        files at every load, on the game and the relay alike: the ship `drums.ron` names
        (`world_ship`: colony_1m when built, the steel ship since 2026-12-19) is planned, and its first ring's grid holds the seed ship's shared
-       places (`data/ship/shared_places.ron`: the Commons with its mess hall, General Services and
-       the South Commons, keeping their zone ids so the data keyed to them still finds them),
+       places (`data/ship/shared_places.ron`: the Commons with its mess hall, the town centre
+       (General Services alone until 2026-12-22, home-grid.md rung 6) and the South Commons),
        twelve homestead plots on the row pairs nearest halfway along (p1 nearest), each pair's
        street (its round path, read "Street N") and the spine (the cross path at the floor's lowest
-       point, read "Main Street") joining every street. General Services stands on the pair nearest
+       point, read "Main Street") joining every street. The town centre stands on the pair nearest
        halfway, the Commons four pairs fore (three until 2026-12-19, when a pair grew to 74 m) and the South Commons four aft, so both mess halls
        stand among the homes and none is more than four pairs from one (the five-minute walk rule,
        ship-homes-and-logistics.md 2.9). Open spans join zones a step apart (0.6 m or less) and the

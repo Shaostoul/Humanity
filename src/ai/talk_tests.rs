@@ -180,8 +180,14 @@ fn the_prompt_names_the_ships_real_places() {
     // And since 2026-11-21 General Services, beside the Medical Bay (game-setting-and-intro.md rung 2).
     // (Row Street, its alleys and its green stood here from 2026-11-13 until the draft homes were
     // deleted on 2026-12-11; First Street and Cabin Block A until the seed ship went on 2026-12-18.)
-    for zone in ["the Commons", "the South Commons", "General Services", "Main Street"] {
-        assert!(a.contains(zone), "the prompt names the zone {zone:?}: {a}");
+    // Since 2026-12-22 it is a room of the town centre, still said by its own name: seen red that day,
+    // "the prompt names the zone \"General Services\"", when it read "the general Services", beside
+    // "the the square".
+    for place in ["the Commons", "the South Commons", "the town centre", "General Services", "the square", "Main Street"] {
+        assert!(a.contains(place), "the prompt names {place:?}: {a}");
+    }
+    for wrong in ["the the ", "the General Services"] {
+        assert!(!a.contains(wrong), "the prompt says {wrong:?}: {a}");
     }
     // Every zone by its own name, or (since 2026-12-18) in the run of numbered places said as one
     // that holds it ("Streets 90 to 104": the generated ship's numbered streets, `PlaceMap::folds`).

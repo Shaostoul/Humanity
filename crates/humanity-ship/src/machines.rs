@@ -5187,11 +5187,12 @@ mod tests {
         for id in commons_ids.iter().chain(["ctower_0", "ctower_8"].iter()) {
             assert!(ship_ids.iter().any(|i| i == id), "{id} is in ship.ron");
         }
-        assert_eq!(ship_only.arrays.len(), 1, "the Commons' nutrition towers");
+        let in_commons = ship_only.arrays.iter().filter(|a| a.zone == "commons").count();
+        assert_eq!(in_commons, 1, "the Commons' nutrition towers");
         assert_eq!(ship_only.connections.len(), 2, "the 2 connections between the ship's own rows");
         // Since 2026-11-21 (game-setting-and-intro.md rung 2) also General Services' respawner and
-        // bunks (and Cabin Block A's shared respawner, until the cabins went, 2026-12-18).
-        let shared = ["commons", "commons-2", "general-services-1"];
+        // bunks, and since 2026-12-22 the rest of the town centre's furniture round them (and Cabin Block A's shared respawner, until the cabins went, 2026-12-18).
+        let shared = ["commons", "commons-2", "town-centre"];
         assert!(ship_only.all_instances().iter().all(|i| shared.contains(&i.zone.as_str())), "every row stands in a shared zone");
         // Since 2026-11-21 (`owner`) the Commons' machines are the ship's, on the ship's own supply:
         // no household wire reaches them (home.ron's battery_7 powered three until then), and the

@@ -458,7 +458,7 @@ fn a_frame_comes_into_view_at_250_m_and_leaves_past_300() {
     };
     let want: Vec<String> =
         not_a_park(world.pieces.frames.frames.iter().filter(|f| floor_gap(f, door) <= in_m).map(|f| f.id.clone()).collect());
-    for must in ["zone:commons", "zone:general-services-1", "plot:p1", "plot:p2", "plot:p3"] {
+    for must in ["zone:commons", "zone:town-centre", "plot:p1", "plot:p2", "plot:p3"] {
         assert!(want.iter().any(|w| w == must), "{must} is in view from p1's door: {want:?}");
     }
     assert!(!want.iter().any(|w| w == "plot:p6" || *w == p6_street), "p6 and its street are out of view from p1's door: {want:?}");
