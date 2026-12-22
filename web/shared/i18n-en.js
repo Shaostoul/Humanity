@@ -903,7 +903,7 @@ window.HOS_I18N_EN = {
     },
     "follow_web": {
       "follow": "Follow",
-      "followed": "Following. If they follow you back, your clients exchange friendship credentials automatically.",
+      "followed": "Following. If they follow you back, your apps exchange friendship passes automatically.",
       "following_badge": "Following",
       "follows_you": "{{name}} is now following you.",
       "friend_badge": "Friend (mutual follow)",

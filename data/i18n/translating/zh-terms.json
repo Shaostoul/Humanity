@@ -423,6 +423,12 @@
     "design token": { "zh": "设计变量" },
     "stream key": { "zh": "推流密钥" },
     "piece (of a file)": { "zh": ["分块", "段"], "note": "段 where a page counts them for a person (最后一段); 分片 is a piece of the recovery phrase" },
-    "glossary (in a guide)": { "zh": "术语表" }
+    "glossary (in a guide)": { "zh": "术语表" },
+    "report (counting)": { "zh": "条", "note": "一条举报, never 份" },
+    "reporter (who sent a report)": { "zh": "举报人", "note": "never 举报者; the person reported: 被举报人" },
+    "(optional)": { "zh": "（选填）", "note": "after a field's name" },
+    "friendship pass": { "zh": "友谊通行证" },
+    "Noise Block (microphone preset)": { "zh": "强力降噪", "note": "降噪 is noise suppression" },
+    "remove a moderator, demote": { "zh": "撤销协管员" }
   }
 }
