@@ -140,8 +140,8 @@ In `CameraController::update_first_person` (`camera.rs:1459`):
   there. A ladder through a slab has a hatch whose gate is shut to a walk and open to a climber
   (`ladder_gates`, the gap `HATCH_SIDE_CLEAR_M` wider than the ladder each side).
 - **Elevators** (`crates/humanity-ship/src/lifts.rs` lists each lift and the stops its shaft spans;
-  `footing::elevator_tick` runs the cars, keyed by zone id and piece id): a car travels at
-  `ELEVATOR_SPEED_M_S` (1.5 m/s). On the car, Space sends it up a stop and Shift down; a body within
+  `footing::elevator_tick` runs the cars, keyed by zone id and piece id): a car travels at its
+  type's speed, else `ELEVATOR_SPEED_M_S` (1.5 m/s; the home lift's is 1.0). On the car, Space sends it up a stop and Shift down; a body within
   `LANDING_M` (0.45 m) of a landing and `CALL_REACH_M` (1.0 m) of the shaft calls it. A landing's
   door (`GATE_HEIGHT_M` 2.2 m) stays shut while the car is elsewhere, so nobody walks into the
   shaft. Car state is not saved.

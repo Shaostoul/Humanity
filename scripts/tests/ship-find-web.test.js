@@ -13,7 +13,9 @@
 // - kilometres as `(m / 1000).toFixed(1)`: "a half up, though 1.15 is a hair under it in floating
 //   point", '1.1 km' where '1.2 km' was expected; and a result without its place: "a machine says
 //   where it stands", 'Machine' where 'Machine, The Commons' was expected.
-// SEEN_RED_WEB
+// Rung 2, 2026-12-22: a ride timed as a walk of its metres, "home:p1 to thing:pod_workbench: 10.97 s,
+//   the app's 28.97 s"; and a stretch drawn full when only its far end is on the level shown, "the ride
+//   itself is on neither level, so it stays faint", 4 !== 3.
 
 const { test } = require('node:test');
 const assert = require('node:assert');
@@ -72,6 +74,7 @@ test('the way down to your pod rides your lift, and each level shows its own par
   assert.deepStrictEqual([ground.map((r) => r[0]), below.map((r) => r[0])], [[true, false], [false, true]], 'full on the level shown, faint on the other');
   const [full, faint] = ground;
   assert.deepStrictEqual(faint[1][0], full[1][full[1].length - 1], 'no gap where the lift goes down');
+  assert.strictEqual(below[1][1].length, way.line.filter((p) => p[2] === -1).length, 'the ride itself is on neither level, so it stays faint');
 });
 
 test('every search lists what the app listed, in its order', () => {

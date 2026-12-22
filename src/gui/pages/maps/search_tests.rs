@@ -82,7 +82,7 @@ fn directions_walk_from_your_front_door_and_say_why_when_there_is_none() {
 /// level below. Back up from the pod to the Commons, the lift goes up to your home. Standing in the
 /// pod, your pod is where you are.
 ///
-/// Seen red SEEN_RED_RIDE
+/// Seen red 2026-12-22 with rung 1's rule kept, that no walk starts in a pod: "no way up from the pod".
 #[test]
 fn directions_ride_your_lift_down_to_your_pod_and_say_so() {
     let (ship, _, prints, list) = shipped();
@@ -105,7 +105,8 @@ fn directions_ride_your_lift_down_to_your_pod_and_say_so() {
 /// faint one that starts where the full one ends; with the level below shown it is the other way
 /// about; with the whole ship shown it is one full run.
 ///
-/// Seen red SEEN_RED_RUNS
+/// Seen red 2026-12-22 with a stretch full when only its far end is on the level shown: with the level
+/// below shown, the shaft drawn full, "left: [(false, [(0, 0), (5, 0)]), (true, [(5, 0), (5, -18), ...".
 #[test]
 fn the_way_is_drawn_full_on_the_level_shown_and_faint_on_the_others() {
     let p = |x: f32, y: f32| Vec3::new(x, y, 0.0);
@@ -295,7 +296,7 @@ fn web_ship_find() -> serde_json::Value {
         .map(|q| serde_json::json!({ "query": q, "near": "home:p1", "ids": finds::search(&list, q, Some(near), MOST_RESULTS).iter().map(|f| f.id.clone()).collect::<Vec<_>>() }))
         .collect();
     serde_json::json!({
-        "_generated": "By the app (src/gui/pages/maps/search_tests.rs, `the_web_ship_plan_finds_are_current`) from the ship generated from data/ship/, data/homes/, data/machines/ship.ron and data/rooms.ron. Do not edit by hand: run HUMANITY_WRITE_SHIP_PLAN=1 node scripts/lib-tests.js the_web_ship_plan to write it and ship_plan.json again after a change to the ship.",
+        "_generated": "By the app (src/gui/pages/maps/search_tests.rs, `the_web_ship_plan_finds_are_current`) from the ship generated from data/ship/, data/homes/, data/machines/ship.ron, your household's data/machines/home_cell.ron and data/rooms.ron. Do not edit by hand: run HUMANITY_WRITE_SHIP_PLAN=1 node scripts/lib-tests.js the_web_ship_plan to write it and ship_plan.json again after a change to the ship or the household.",
         "ship": ship.id,
         "walk_mps": WALK_MPS,
         "most_results": MOST_RESULTS,
