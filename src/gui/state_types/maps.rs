@@ -340,7 +340,7 @@ pub struct MapsState {
     pub ship_drawn: MapShipDrawn,
 
     // ── Maps increment 4: finding your way aboard ──
-    /// Find and Directions aboard (gui/pages/maps/search.rs).
+    /// Find and Directions aboard (gui/pages/maps/search.rs, directions.rs).
     pub find: MapFind,
 }
 

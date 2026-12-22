@@ -391,7 +391,7 @@ pub(super) fn draw_system_view(ui: &mut egui::Ui, theme: &Theme, state: &mut Gui
     //    no world layer, why the ship is not drawn for real. ──
     let asteroid_markers = you_layer::draw_you(&paint, theme, &proj, &scene, state, world, &mut placer);
     super::ship_view::draw_inside(&paint, theme, &proj, state, &mut placer, world); // the level shown (Maps increment 3)
-    super::search::draw_route(&paint, theme, &proj, &state.tools.maps); // Directions aboard (Maps increment 4)
+    super::directions::draw_route(&paint, theme, &proj, &state.tools.maps); // Directions aboard (Maps increment 4)
     if world != WorldDrawn::Everything && you_layer::near_the_ship(&state.tools.maps) {
         if let Some(why) = you_layer::world_layer_want(&state.tools.maps).reason() {
             let font = egui::FontId::proportional(12.0);

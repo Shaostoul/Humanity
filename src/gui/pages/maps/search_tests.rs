@@ -1,11 +1,14 @@
-//! Find and Directions aboard on the Map page (Maps increment 4, rungs 1 and 2; search.rs). Each was seen
+//! Find and Directions aboard on the Map page (Maps increment 4; search.rs and directions.rs). Each was seen
 //! red first; what broke it and what it said is in its comment.
 
 use super::*;
 use crate::gui::pages::maps::camera::tests::feed_at;
+use crate::gui::pages::maps::directions::*;
+use egui::Pos2;
+use humanity_core::i18n::tf;
 use humanity_ship::crowd_nav::mesh::Footprint;
 use humanity_ship::finds::FindKind;
-use humanity_ship::route::WALK_MPS;
+use humanity_ship::route::{By, Goal, Ways, WALK_MPS};
 use humanity_ship::room_types::RoomBounds;
 use humanity_ship::ship_structure::HomeDesign;
 
