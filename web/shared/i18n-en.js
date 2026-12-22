@@ -3721,7 +3721,7 @@ window.HOS_I18N_EN = {
       "need_key": "Enter their name or public key.",
       "needs_server": "Connect to a server to send trade requests.",
       "no_one_named": "No one named \"{{name}}\" is listed on this server. Paste their public key instead: in Chat, open their profile and click the key to copy it.",
-      "none": "No trades in progress. Make an offer on a listing below, or start a trade with someone you know.",
+      "none": "No trades in progress. Press Trade with someone to ask a player you know to trade.",
       "none_offline": "Connect to a server (the Chat page) to see your trades.",
       "not_carrying": "You aren't carrying anything called \"{{name}}\".",
       "not_name_or_key": "That is neither a name nor a public key. In Chat, open their profile and click the key to copy it.",
