@@ -18,7 +18,7 @@
 //! server for this identity (`account_erased_on`, kept in the config so a restart does not
 //! dial it either). Nothing dials a remembered server by itself: not the boot auto-connect
 //! (lib.rs), not the background links (engine/bg_connections.rs). The Chat page's Connect does,
-//! after saying that it signs you up again (`ERASED_CONNECT_NOTE`), and pressing it forgets the
+//! after saying that it signs you up again (`erased_connect_note`), and pressing it forgets the
 //! server (`forget_account_erased`).
 //!
 //! NO SERVER (BUG-160). An empty address is no server: the person chose it by clearing the Chat
@@ -37,6 +37,7 @@
 //! live one, so after its next drop (a relay restart) that server was never dialled again.
 
 use super::{pages, GuiState, ServerConnection};
+use humanity_core::i18n;
 
 /// The official community server. A fresh install starts on it (`GuiState::default`), a saved
 /// config that never held an address reads as it (config.rs, `default_server_url`), and the
@@ -72,29 +73,34 @@ pub fn website_chat(server_url: &str) -> String {
 /// What the Chat page's connect box says under a server whose account this identity erased.
 /// One sentence, naming the control it sits above (BUG-135). The web login screen says the same
 /// with its own button's name (web/chat/app.js `ERASED_ENTER_NOTE`).
-pub const ERASED_CONNECT_NOTE: &str =
-    "Your account on this server was erased, so pressing Connect signs you up again as a new account on this server.";
+pub fn erased_connect_note() -> &'static str {
+    i18n::t("chat.erased.connect_note")
+}
 
 /// What the app says instead when the server's erase did not finish: part of it failed
 /// (`<table>_FAILED` in the relay's receipt, storage/account.rs `delete_account`), so the
 /// account may still partly exist there and "signs you up again" would not be true. One
 /// sentence with the next step; it is shown in the Chat page's connect box and kept under the
 /// game's HUD (engine/account_erase.rs). The web login screen has its own (web/chat/app.js
-/// `ERASE_UNFINISHED_NOTE`), naming its own button.
-pub const ERASE_UNFINISHED_NOTE: &str =
-    "The erase of your account on this server did not finish, so open Chat, press Connect and erase it again from Settings.";
+/// `erase_unfinished_note`), naming its own button.
+pub fn erase_unfinished_note() -> &'static str {
+    i18n::t("chat.erased.unfinished_note")
+}
 
 /// What the app says when a server ADMIN erased this identity's data there (section 10i of
 /// docs/design/blocking-and-safe-mode.md: the relay's `account_erased` with `by_admin: true`),
 /// word for word from 10i, instead of the self-erase's words, which would tell the person they
 /// did something they did not do. The web client says the same.
-pub const ERASED_BY_ADMIN_NOTE: &str =
-    "A server admin erased your data from this server. Local data on your own devices is untouched.";
+pub fn erased_by_admin_note() -> &'static str {
+    i18n::t("chat.admin_erase.by_admin")
+}
 
 /// The Chat page's connect box after an admin's erase: 10i's words, then what the button below
 /// does. Connect signs up again here just as it does after a self-erase (`take_sign_up_again` does
 /// not ask who erased), and BUG-135's rule is that the person is told so before pressing it.
-const ERASED_BY_ADMIN_CONNECT_NOTE: &str = "A server admin erased your data from this server. Local data on your own devices is untouched. Pressing Connect signs you up again as a new account on this server.";
+fn erased_by_admin_connect_note() -> &'static str {
+    i18n::t("chat.erased.by_admin_connect_note")
+}
 
 /// How an erase on a server ended, as the relay's `account_erased` said (`partial`, and since
 /// 10i `by_admin`). Either way the app leaves that server and never dials it by itself; they only
@@ -140,7 +146,9 @@ pub enum Switched {
 
 /// What the status line says when a switch is asked for with no identity unlocked (the Chat
 /// page's server rows have said it since v0.712; the strip says it too).
-pub const UNLOCK_TO_SWITCH: &str = "Unlock your identity first to connect (Settings).";
+pub fn unlock_to_switch() -> &'static str {
+    i18n::t("chat.status.unlock_to_switch")
+}
 
 /// How an erased server is remembered for an identity: its public key and the server's
 /// normalized URL (`pages::chat::norm_server_url`), so the address with or without a trailing
@@ -214,7 +222,7 @@ impl GuiState {
             self.chat.connections.retain(|c| c.url != conn.url);
             self.chat.connections.push(conn);
         }
-        self.chat.ws_status = "Not connected".to_string();
+        self.chat.ws_status = i18n::t("chat.left_panel.not_connected").to_string();
         self.servers.server_connected = false;
         // The switch puts a chosen server in the Server field (Connect's, or a saved server's
         // row): an address typed there is no longer being typed. Nothing of it was parked.
@@ -287,7 +295,7 @@ impl GuiState {
     /// them where they are.
     pub fn switch_to_server(&mut self, url: &str, name: &str) -> Switched {
         if self.identity.identity_keys.is_none() {
-            self.chat.ws_status = UNLOCK_TO_SWITCH.to_string();
+            self.chat.ws_status = unlock_to_switch().to_string();
             return Switched::Locked;
         }
         self.park_active_connection();
@@ -312,7 +320,7 @@ impl GuiState {
             // A fresh socket: its sign-in, and the mailbox fetch that follows it, are still to come.
             self.chat.ws_identified = false;
             self.chat.dm_fetch = Default::default();
-            self.chat.ws_status = format!("Switching to {name}...");
+            self.chat.ws_status = i18n::tf("chat.status.switching", &[("name", &name)]);
             self.chat.ws_manually_disconnected = false;
             self.chat.ws_reconnect_timer = 0.0;
             self.chat.ws_reconnect_delay = 5.0;
@@ -402,7 +410,7 @@ impl GuiState {
         // the next connection starts a manager with nothing left in it from this one (BUG-458).
         self.end_call_without_connection();
         self.calls.webrtc = None;
-        self.chat.ws_status = "Disconnected".to_string();
+        self.chat.ws_status = i18n::t("chat.disconnected").to_string();
         self.chat.ws_manually_disconnected = true;
         self.chat.chat_users.clear();
         self.chat.upload_token = None; // ended with the socket on the server (BUG-446)
@@ -467,7 +475,7 @@ impl GuiState {
         conn.ws = None;
         conn.identified = false;
         conn.manually_disconnected = true;
-        conn.status = "Disconnected".to_string();
+        conn.status = i18n::t("chat.disconnected").to_string();
         let url = conn.url.clone();
         self.account_erased_on_server(&url, outcome, &humanity_systems::persistence::saves_dir());
     }
@@ -493,9 +501,9 @@ impl GuiState {
     /// None for a server this identity never erased on.
     pub fn erase_note(&self, url: &str) -> Option<&'static str> {
         match self.identity.account_erased_on.get(&erased_entry(&self.profile.profile_public_key, url))? {
-            EraseOutcome::Erased => Some(ERASED_CONNECT_NOTE),
-            EraseOutcome::Unfinished => Some(ERASE_UNFINISHED_NOTE),
-            EraseOutcome::ErasedByAdmin => Some(ERASED_BY_ADMIN_CONNECT_NOTE),
+            EraseOutcome::Erased => Some(erased_connect_note()),
+            EraseOutcome::Unfinished => Some(erase_unfinished_note()),
+            EraseOutcome::ErasedByAdmin => Some(erased_by_admin_connect_note()),
         }
     }
 
@@ -592,7 +600,7 @@ impl GuiState {
         // Settings, Security, Unlock, a restore from the
         // recovery phrase, or a new identity.
         let unlocked = self.identity.identity_keys.is_some();
-        let locked_words = humanity_core::i18n::t("chat.status_identity_locked");
+        let locked_words = i18n::t("chat.status_identity_locked");
         if !unlocked
             && self.chat.ws_client.is_none()
             && !self.identity.encrypted_private_key.is_empty()
@@ -633,7 +641,7 @@ impl GuiState {
             // Fresh socket: identify handshake not yet complete (v0.794).
             self.chat.ws_identified = false;
             self.chat.dm_fetch = Default::default();
-            self.chat.ws_status = "Connecting...".to_string();
+            self.chat.ws_status = i18n::t("chat.left_panel.connecting").to_string();
         }
     }
 
@@ -646,7 +654,7 @@ impl GuiState {
         if self.backoff_reconnect_runs() {
             self.chat.ws_reconnect_timer -= dt;
             let secs_left = self.chat.ws_reconnect_timer.ceil() as u32;
-            self.chat.ws_status = format!("Reconnecting in {}s...", secs_left.max(1));
+            self.chat.ws_status = i18n::tf("chat.status.retrying_in", &[("seconds", &secs_left.max(1))]);
 
             if self.chat.ws_reconnect_timer <= 0.0 {
                 // Attempt reconnect, to the dropped connection's own server
@@ -675,7 +683,7 @@ impl GuiState {
                 self.chat.ws_rate_limited = false;
                 // Exponential backoff: 5s -> 10s -> 20s -> 40s -> 60s (max)
                 self.chat.ws_reconnect_delay = (self.chat.ws_reconnect_delay * 2.0).min(60.0);
-                self.chat.ws_status = "Reconnecting...".to_string();
+                self.chat.ws_status = i18n::t("chat.status.retrying").to_string();
             }
         }
     }
@@ -872,9 +880,9 @@ impl GuiState {
                 self.chat.ws_reconnect_attempts + 1
             );
             self.chat.ws_reconnect_timer = self.chat.ws_reconnect_delay;
-            self.chat.ws_status = format!("Reconnecting in {}s...", self.chat.ws_reconnect_delay as u32);
+            self.chat.ws_status = i18n::tf("chat.status.retrying_in", &[("seconds", &(self.chat.ws_reconnect_delay as u32))]);
         } else {
-            self.chat.ws_status = "Disconnected".to_string();
+            self.chat.ws_status = i18n::t("chat.disconnected").to_string();
         }
     }
 
@@ -1246,7 +1254,7 @@ mod park_unpark_tests {
 /// opened here (the receipt's handling never needs one: it closes whatever is there).
 #[cfg(all(test, feature = "native"))]
 mod erased_account_tests {
-    use super::{erased_entry, EraseOutcome, ERASED_CONNECT_NOTE, ERASE_UNFINISHED_NOTE};
+    use super::{erased_entry, EraseOutcome, erased_connect_note, erase_unfinished_note};
     use crate::gui::{GuiState, ServerConnection};
 
     const KEY: &str = "ab12cd34";
@@ -1413,15 +1421,15 @@ mod erased_account_tests {
     /// right` failed: Your account on this server was erased. Reconnect to come back.".
     #[test]
     fn the_connect_box_says_connecting_signs_up_again_in_one_sentence() {
-        assert_eq!(ERASED_CONNECT_NOTE.matches(". ").count(), 0, "{ERASED_CONNECT_NOTE}");
-        assert!(ERASED_CONNECT_NOTE.ends_with('.'));
-        assert!(ERASED_CONNECT_NOTE.contains("Connect") && ERASED_CONNECT_NOTE.contains("signs you up again"));
+        assert_eq!(erased_connect_note().matches(". ").count(), 0, "{}", erased_connect_note());
+        assert!(erased_connect_note().ends_with('.'));
+        assert!(erased_connect_note().contains("Connect") && erased_connect_note().contains("signs you up again"));
         // The unfinished erase's sentence: one sentence, a next step, and no promise of a
         // fresh account (the old one may still partly exist).
-        assert_eq!(ERASE_UNFINISHED_NOTE.matches(". ").count(), 0, "{ERASE_UNFINISHED_NOTE}");
-        assert!(ERASE_UNFINISHED_NOTE.ends_with('.'));
-        assert!(ERASE_UNFINISHED_NOTE.contains("did not finish") && ERASE_UNFINISHED_NOTE.contains("erase it again"));
-        assert!(!ERASE_UNFINISHED_NOTE.contains("signs you up again"));
+        assert_eq!(erase_unfinished_note().matches(". ").count(), 0, "{}", erase_unfinished_note());
+        assert!(erase_unfinished_note().ends_with('.'));
+        assert!(erase_unfinished_note().contains("did not finish") && erase_unfinished_note().contains("erase it again"));
+        assert!(!erase_unfinished_note().contains("signs you up again"));
     }
 
     /// Review of BUG-135: an erase that partly failed on the relay (`<table>_FAILED` in its
@@ -1439,11 +1447,11 @@ mod erased_account_tests {
         let whole = serde_json::json!({ "type": "account_erased", "to": KEY, "partial": false });
         let mut state = on("https://a.example");
         state.account_erased_on_active(EraseOutcome::from_receipt(&partial));
-        assert_eq!(state.erase_note("https://a.example"), Some(ERASE_UNFINISHED_NOTE), "an unfinished erase promised a fresh sign-up");
+        assert_eq!(state.erase_note("https://a.example"), Some(erase_unfinished_note()), "an unfinished erase promised a fresh sign-up");
         assert!(state.chat.ws_manually_disconnected && state.account_erased_here("https://a.example"), "still left, still undialed");
         let mut state = on("https://a.example");
         state.account_erased_on_active(EraseOutcome::from_receipt(&whole));
-        assert_eq!(state.erase_note("https://a.example"), Some(ERASED_CONNECT_NOTE));
+        assert_eq!(state.erase_note("https://a.example"), Some(erased_connect_note()));
         assert_eq!(state.erase_note("https://b.example"), None, "no note where nothing was erased");
     }
 
@@ -1457,14 +1465,14 @@ mod erased_account_tests {
     /// before `partial`, "an unfinished admin erase lost its words".
     #[test]
     fn an_admins_erase_says_an_admin_did_it() {
-        use super::ERASED_BY_ADMIN_NOTE;
+        use super::erased_by_admin_note;
         let by_admin = serde_json::json!({ "type": "account_erased", "to": KEY, "partial": false, "earlier": false, "by_admin": true });
         let mut state = on("https://a.example");
         state.account_erased_on_active(EraseOutcome::from_receipt(&by_admin));
         let note = state.erase_note("https://a.example").expect("a note above Connect");
-        assert!(note.starts_with(ERASED_BY_ADMIN_NOTE), "an admin's erase said the self-erase's words: {note}");
+        assert!(note.starts_with(erased_by_admin_note()), "an admin's erase said the self-erase's words: {note}");
         assert!(note.contains("Connect") && note.contains("signs you up again"), "it no longer says what Connect does: {note}");
-        assert!(!note.contains(ERASED_CONNECT_NOTE));
+        assert!(!note.contains(erased_connect_note()));
         assert!(state.chat.ws_manually_disconnected && state.account_erased_here("https://a.example"), "still left, still undialed");
         let saved = serde_json::to_string(&EraseOutcome::from_receipt(&by_admin)).unwrap();
         assert_eq!(serde_json::from_str::<EraseOutcome>(&saved).unwrap(), EraseOutcome::ErasedByAdmin, "lost on a restart");
@@ -1475,9 +1483,9 @@ mod erased_account_tests {
         ] {
             let mut state = on("https://a.example");
             state.account_erased_on_active(EraseOutcome::from_receipt(&self_erase));
-            assert_eq!(state.erase_note("https://a.example"), Some(ERASED_CONNECT_NOTE), "a self-erase lost its words");
+            assert_eq!(state.erase_note("https://a.example"), Some(erased_connect_note()), "a self-erase lost its words");
         }
-        assert_eq!(ERASED_BY_ADMIN_NOTE, "A server admin erased your data from this server. Local data on your own devices is untouched.");
+        assert_eq!(erased_by_admin_note(), "A server admin erased your data from this server. Local data on your own devices is untouched.");
         // An unfinished erase says so whoever made it, as on the web (`erasedKindOf`).
         let unfinished = serde_json::json!({ "type": "account_erased", "to": KEY, "partial": true, "by_admin": true });
         assert_eq!(EraseOutcome::from_receipt(&unfinished), EraseOutcome::Unfinished, "an unfinished admin erase lost its words");

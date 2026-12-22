@@ -276,14 +276,14 @@ fn fetch(base: &str, f: &Fetch, downloads: &Path, job: &Job, done_before: u64) -
             if job.stop.load(Ordering::Relaxed) {
                 return Err(Failure::Stopped);
             }
-            let n = reader.read(&mut buf).map_err(|e| Failure::Network(format!("the download stopped: {e}")))?;
+            let n = reader.read(&mut buf).map_err(|e| Failure::Network(humanity_core::i18n::tf("download_why.stopped", &[("why", &e)])))?;
             if n == 0 {
                 break;
             }
             if have + n as u64 > f.bytes {
                 drop(file);
                 let _ = std::fs::remove_file(&part);
-                return Err(Failure::Damaged(format!("{}: more than its published {} bytes arrived", f.file, f.bytes)));
+                return Err(Failure::Damaged(humanity_core::i18n::tf("download_why.file_more_than", &[("file", &f.file), ("total", &f.bytes)])));
             }
             hasher.update(&buf[..n]);
             file.write_all(&buf[..n]).map_err(|e| Failure::Disk(format!("{}: {e}", part.display())))?;
@@ -295,12 +295,12 @@ fn fetch(base: &str, f: &Fetch, downloads: &Path, job: &Job, done_before: u64) -
     job.set(|p| p.stage = Stage::Checking { file: f.file.clone() });
     if have != f.bytes {
         // Short: keep it, a later Get resumes from here.
-        return Err(Failure::Network(format!("{}: {have} of its {} bytes arrived", f.file, f.bytes)));
+        return Err(Failure::Network(humanity_core::i18n::tf("download_why.file_part", &[("file", &f.file), ("have", &have), ("total", &f.bytes)])));
     }
     let got = hex::encode(hasher.finalize());
     if got != f.sha256 {
         let _ = std::fs::remove_file(&part);
-        return Err(Failure::Damaged(format!("{}: its SHA-256 is {got}, the published one is {}", f.file, f.sha256)));
+        return Err(Failure::Damaged(humanity_core::i18n::tf("download_why.file_other_sum", &[("file", &f.file), ("got", &got), ("want", &f.sha256)])));
     }
     Ok(part)
 }

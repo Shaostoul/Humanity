@@ -24,6 +24,7 @@ use humanity_core::ecs::systems::System;
 use humanity_core::hot_reload::data_store::DataStore;
 use crate::inventory::containers;
 use crate::inventory::Inventory;
+use crate::words;
 
 /// A crafting recipe parsed from CSV.
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -627,7 +628,7 @@ impl CraftingSystem {
                 electric = true;
             }
         }
-        electric.then(|| format!("the {} has no power", machine_type.replace('_', " ")))
+        electric.then(|| words::tf("crafting.station_no_power", &[("name", &machine_type.replace('_', " "))]))
     }
 
     /// The same question for the stations WHERE THE PLAYER IS (2026-09-27,
@@ -661,8 +662,8 @@ impl CraftingSystem {
         }
         let name = machine_type.replace('_', " ");
         electric.then(|| match frame {
-            Some(_) if off_grid => format!("the {name} has no power: nothing at this site makes power, and the home's grid is in orbit"),
-            _ => format!("the {name} has no power"),
+            Some(_) if off_grid => words::tf("crafting.station_no_power_site", &[("name", &name)]),
+            _ => words::tf("crafting.station_no_power", &[("name", &name)]),
         })
     }
 
@@ -701,15 +702,16 @@ impl CraftingSystem {
     /// room could ever be enough, and otherwise home storage, once the player
     /// is back at their home, with why it does not count here.
     fn waiting_notice(name: &str, too_big: Option<(f32, f32)>, not_here: Option<&str>) -> String {
-        let why = not_here.map(|r| format!(" ({r})")).unwrap_or_default();
+        let whole = |l: f32| format!("{l:.0}");
         match (too_big, not_here) {
-            (Some((litres, holds)), _) => format!(
-                "{name} is finished, but it is too big for your backpack ({litres:.0} L; it holds {holds:.0} L): it goes to your home storage once you are back at your home{why}."
-            ),
-            (None, Some(_)) => format!(
-                "{name} is finished, but your backpack is full: make room and it will be added, or it goes to your home storage once you are back at your home{why}."
-            ),
-            (None, None) => format!("{name} is finished, but your backpack is full: make room and it will be added."),
+            (Some((litres, holds)), None) => {
+                words::tf("crafting.waiting_too_big", &[("name", &name), ("litres", &whole(litres)), ("holds", &whole(holds))])
+            }
+            (Some((litres, holds)), Some(why)) => {
+                words::tf("crafting.waiting_too_big_why", &[("name", &name), ("litres", &whole(litres)), ("holds", &whole(holds)), ("why", &why)])
+            }
+            (None, Some(why)) => words::tf("crafting.waiting_full_why", &[("name", &name), ("why", &why)]),
+            (None, None) => words::tf("crafting.waiting_full", &[("name", &name)]),
         }
     }
 
@@ -1086,9 +1088,8 @@ impl System for CraftingSystem {
         //   inputs forever and overflow-discarding every output.
         // Live production status (v0.681, operator feedback: "assembling" with
         // no percentage or reason is useless): one honest line per auto machine,
-        // published to the "auto_craft_status" channel for the GUI. Since 2026-11-28 each line
-        // is decided once as facts (`auto_lines::AutoLine`: which machine, what it is doing) and
-        // the English line made from them, so the Your home page reads the same answer by machine.
+        // decided once as facts (`auto_lines::AutoLine`: which machine, what it is doing), from
+        // which every page that says it makes its own words.
         let mut statuses: Vec<auto_lines::AutoLine> = Vec::new();
         use auto_lines::{AutoLine, AutoState};
         if let (Some(recipes), Some(player_e), false) = (recipe_registry, player, ran_away) {
@@ -1336,7 +1337,7 @@ impl System for CraftingSystem {
                         if let Some(reason) = unpowered {
                             // A reply to the craft the person pressed: shown at once, in the world
                             // or not (BUG-258, crate::notices).
-                            crate::notices::reply(data, format!("{}: {reason}", recipe.name));
+                            crate::notices::reply(data, words::tf("crafting.refused", &[("name", &recipe.name), ("why", &reason)]));
                             continue;
                         }
                     }
@@ -1373,9 +1374,11 @@ impl System for CraftingSystem {
                         // Said plainly (BUG-147): the page greys the button,
                         // but a request can still arrive short (another path,
                         // or the stock changed this frame).
-                        let held = if store.reachable() { "your backpack and home storage hold together" } else { "your backpack holds" };
-                        let why = store.not_here.map(|r| format!("; {r}")).unwrap_or_default();
-                        notice(format!("{}: needs {} more {} than {held}{why}.", recipe.name, draw.short, name_of(id)));
+                        let held = if store.reachable() { words::t("crafting.held_both") } else { words::t("crafting.held_backpack") };
+                        notice(match store.not_here {
+                            None => words::tf("crafting.short_of", &[("name", &recipe.name), ("n", &draw.short), ("item", &name_of(id)), ("held", &held)]),
+                            Some(why) => words::tf("crafting.short_of_why", &[("name", &recipe.name), ("n", &draw.short), ("item", &name_of(id)), ("held", &held), ("why", &why)]),
+                        });
                         continue;
                     }
                 }
@@ -1391,8 +1394,12 @@ impl System for CraftingSystem {
                         .ok()
                         .and_then(|inv| recipe.tools.iter().find(|t| inv.count_item(t) == 0 && !at_home(t)).cloned());
                     if let Some(t) = lacking {
-                        let place = if recipe.tools_at_home.contains(&t) { "your backpack or home storage" } else { "your backpack" };
-                        notice(format!("{} needs a {} in {place}.", recipe.name, name_of(&t)));
+                        let (name, tool) = (&recipe.name, name_of(&t));
+                        notice(if recipe.tools_at_home.contains(&t) {
+                            words::tf("crafting.needs_tool_in_backpack_or_home", &[("name", name), ("tool", &tool)])
+                        } else {
+                            words::tf("crafting.needs_tool_in_backpack", &[("name", name), ("tool", &tool)])
+                        });
                         continue;
                     }
                 }
@@ -1416,18 +1423,16 @@ impl System for CraftingSystem {
                 if !fits && !to_home {
                     // Bigger than the whole backpack, making room is no help:
                     // say where it can be made instead (the review of BUG-147).
-                    let msg = match too_big {
-                        Some((litres, holds)) => {
-                            let why = store.not_here.map(|r| format!(" ({r})")).unwrap_or_default();
-                            format!(
-                                "{} makes something too big for your backpack ({litres:.0} L; it holds {holds:.0} L): craft it at your home, where home storage takes it{why}.",
-                                recipe.name
-                            )
+                    let (name, whole) = (&recipe.name, |l: f32| format!("{l:.0}"));
+                    let msg = match (too_big, store.not_here) {
+                        (Some((litres, holds)), None) => {
+                            words::tf("crafting.makes_too_big", &[("name", name), ("litres", &whole(litres)), ("holds", &whole(holds))])
                         }
-                        None => {
-                            let why = store.not_here.map(|r| format!(" (Home storage takes what does not fit only at your home: {r}.)")).unwrap_or_default();
-                            format!("No room in your backpack for {}: make room and craft again.{why}", recipe.name)
+                        (Some((litres, holds)), Some(why)) => {
+                            words::tf("crafting.makes_too_big_why", &[("name", name), ("litres", &whole(litres)), ("holds", &whole(holds)), ("why", &why)])
                         }
+                        (None, None) => words::tf("crafting.no_room_for", &[("name", name)]),
+                        (None, Some(why)) => words::tf("crafting.no_room_for_why", &[("name", name), ("why", &why)]),
                     };
                     notice(msg);
                     continue;
@@ -1451,7 +1456,7 @@ impl System for CraftingSystem {
                             let base = item_registry.map(|r| r.durability_for(t)).unwrap_or(0);
                             let levels = data.get::<quality::QualityLevels>("quality_levels");
                             if inv.wear_item(t, |q| levels.map_or(base, |l| l.durability(base, q))) {
-                                notice(format!("Your {} wore out.", name_of(t)));
+                                notice(words::tf("crafting.tool_wore_out", &[("tool", &name_of(t))]));
                             }
                         }
                     }
@@ -1563,7 +1568,7 @@ impl System for CraftingSystem {
                         .unwrap_or_else(|| craft.recipe_id.clone());
                     if let Some(slot) = data.get::<std::sync::Mutex<Vec<String>>>("player_notices") {
                         if let Ok(mut n) = slot.lock() {
-                            n.push(format!("{name} is paused: its station lost power. It carries on when power returns."));
+                            n.push(words::tf("crafting.paused_no_power", &[("name", &name)]));
                         }
                     }
                 }
@@ -1928,11 +1933,11 @@ impl CraftingSystem {
                         .iter()
                         .map(|(id, q, _)| {
                             let name = item_registry.and_then(|r| r.items.get(id).map(|d| d.name.clone())).unwrap_or_else(|| id.clone());
-                            format!("{q} {name}")
+                            words::tf("building.count_item", &[("n", q), ("item", &name)])
                         })
                         .collect::<Vec<_>>()
-                        .join(", ");
-                    say(data, format!("{} is done: {what} went to home storage, too big for your backpack.", recipe.name));
+                        .join(words::t("common.list_separator"));
+                    say(data, words::tf("crafting.went_home", &[("name", &recipe.name), ("items", &what)]));
                 } else {
                     for (id, q, _) in &left {
                         log::warn!("Crafting output overflow: {q} of {id} lost (inventory full)");
@@ -2632,7 +2637,7 @@ mod auto_refine_tests {
         );
         data.insert("xp_grants", std::sync::Mutex::new(Vec::<SkillXPEvent>::new()));
         data.insert("home_stock_outputs", std::sync::Mutex::new(Vec::<(String, u32)>::new()));
-        data.insert("auto_craft_status", std::sync::Mutex::new(Vec::<String>::new()));
+        data.insert(auto_lines::LINES_KEY, std::sync::Mutex::new(Vec::<auto_lines::AutoLine>::new()));
         stock_home(&mut data, &[]);
         let mut world = hecs::World::new();
         world.spawn((Inventory::new(16), Controllable));
@@ -2647,7 +2652,7 @@ mod auto_refine_tests {
         let refinery = world.spawn((AutoRefine { recipe_id: "refine_crude".to_string(), keep: None }, drum));
         let mut sys = CraftingSystem::new();
         sys.tick(&mut world, 1.0, &data);
-        let status = data.get::<std::sync::Mutex<Vec<String>>>("auto_craft_status").unwrap().lock().unwrap().clone();
+        let status = auto_lines::lines(&data);
         for _ in 0..160 {
             sys.tick(&mut world, 1.0, &data); // refine_crude is a 150 s recipe
         }
@@ -3247,7 +3252,7 @@ mod vehicle_factory_tests {
     #[test]
     fn production_status_reports_why_idle_and_live_progress() {
         let mut data = factory_data();
-        data.insert("auto_craft_status", std::sync::Mutex::new(Vec::<String>::new()));
+        data.insert(auto_lines::LINES_KEY, std::sync::Mutex::new(Vec::<auto_lines::AutoLine>::new()));
         let mut world = hecs::World::new();
         // Empty stock: the line must WAIT and say what for.
         world.spawn((Inventory::new(16), Controllable));
@@ -3255,15 +3260,10 @@ mod vehicle_factory_tests {
 
         let mut sys = CraftingSystem::new();
         sys.tick(&mut world, 1.0, &data);
-        let status = data
-            .get::<std::sync::Mutex<Vec<String>>>("auto_craft_status")
-            .unwrap()
-            .lock()
-            .unwrap()
-            .clone();
+        let status = auto_lines::lines(&data);
         assert_eq!(status.len(), 1);
         assert!(
-            status[0].contains("waiting for Steel Ingot x6 in home storage"),
+            matches!(&status[0].state, auto_lines::AutoState::Waiting { name, short: 6, in_drum: false, .. } if name == "Steel Ingot"),
             "idle line names the first missing input and where it looks: {status:?}"
         );
 
@@ -3274,15 +3274,10 @@ mod vehicle_factory_tests {
         for _ in 0..59 {
             sys.tick(&mut world, 1.0, &data); // ~60s into the 120s batch
         }
-        let status = data
-            .get::<std::sync::Mutex<Vec<String>>>("auto_craft_status")
-            .unwrap()
-            .lock()
-            .unwrap()
-            .clone();
+        let status = auto_lines::lines(&data);
         assert_eq!(status.len(), 1);
         assert!(
-            status[0].contains('%'),
+            matches!(status[0].state, auto_lines::AutoState::Working { .. }),
             "mid-batch line reports live progress: {status:?}"
         );
     }

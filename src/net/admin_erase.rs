@@ -19,14 +19,19 @@
 //! - the erased person's own clients get `account_erased` with `by_admin: true`, and say so
 //!   (gui/connections.rs `EraseOutcome::ErasedByAdmin`).
 
+use humanity_core::i18n;
 use serde_json::Value;
 
 /// The member list's action, on a row this viewer may erase. The words in this file are the web
 /// client's (web/shared/admin-erase.js), byte for byte, so both apps say the same.
-pub const ACTION_LABEL: &str = "Erase their data";
+pub fn action_label() -> &'static str {
+    i18n::t("chat.admin_erase.action")
+}
 
 /// The line over the confirm's name field.
-pub const TYPE_LABEL: &str = "Type their name exactly to confirm";
+pub fn type_label() -> &'static str {
+    i18n::t("owner.confirm")
+}
 
 /// What the confirm says, word for word from 10i: what the erase does and, as important, what it
 /// does not do, so an admin who wants the person kept out knows a ban is a separate step, and
@@ -36,14 +41,7 @@ pub const TYPE_LABEL: &str = "Type their name exactly to confirm";
 /// with: only the person's own key can sign the withdrawal that takes it off, which their own
 /// erase carries and an admin's cannot.
 pub fn confirm_words(name: &str) -> String {
-    format!(
-        "This deletes everything this server stores about {name}: their messages, profile, uploads, \
-         membership and settings. Reports, bans and mutes about them are kept, as when someone \
-         erases their own account. It cannot be undone. Their profile stays on the servers this one \
-         is linked with, because only their own app can take it off there. It does not touch \
-         anything on their own devices, and it does not stop them joining again (ban them too for \
-         that)."
-    )
+    i18n::tf("chat.admin_erase.confirm", &[("name", &name)])
 }
 
 /// An admin or the owner of this server: the only roles that may erase someone else. Read the way
@@ -216,19 +214,19 @@ pub fn on_frame(ui: &mut AdminEraseUi, frame: &Value) -> bool {
 /// draws them marked as the server's, never as the app's ([`receipt_shown`]).
 pub fn receipt_words(r: &EraseReceipt) -> String {
     // Only an honest name (the relay chose it): else "this person" (the eighth review, H1).
-    let who = if humanity_protocol::key_card::honest_name(&r.name) { r.name.as_str() } else { "this person" };
+    let who = if humanity_protocol::key_card::honest_name(&r.name) { r.name.as_str() } else { i18n::t("chat.admin_erase.this_person") };
     let summary: Vec<String> = r.counts.iter().filter(|(_, n)| *n > 0).map(|(l, n)| format!("{l}: {n}")).collect();
-    let summary = if summary.is_empty() { "nothing was stored".to_string() } else { summary.join(", ") };
+    let summary = if summary.is_empty() { i18n::t("chat.admin_erase.nothing_stored").to_string() } else { summary.join(", ") };
     if r.partial {
-        return format!("The erase of {who}'s data did not finish: part of it failed ({summary}). Use {ACTION_LABEL} again to finish it.");
+        return i18n::tf("chat.admin_erase.receipt_partial", &[("name", &who), ("summary", &summary)]);
     }
-    format!("Erased {who}'s data from this server ({summary}). Anything on their own devices is untouched.")
+    i18n::tf("chat.admin_erase.receipt", &[("name", &who), ("summary", &summary)])
 }
 
 /// The receipt as the member list draws it: [`receipt_words`] marked as the server's ("From this
 /// server: ..."), the way the website draws it (chat-ui.js `showAdminEraseReceipt`).
 pub fn receipt_shown(r: &EraseReceipt) -> String {
-    humanity_core::i18n::tf("chat.from_server", &[("text", &receipt_words(r))])
+    i18n::tf("chat.from_server", &[("text", &receipt_words(r))])
 }
 
 #[cfg(test)]

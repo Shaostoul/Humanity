@@ -141,15 +141,16 @@ fn draw_screenshot_card(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) 
                             state.world_dev.screenshot_capture_request = Some((w, h));
                         }
                         _ => {
-                            state.world_dev.screenshot_last_result = Some(t("testing.shot_size_wrong").to_string());
+                            state.world_dev.screenshot_last_result = Some(Err(t("testing.shot_size_wrong").to_string()));
                         }
                     }
                 }
             });
-            if let Some(msg) = &state.world_dev.screenshot_last_result {
+            if let Some(result) = &state.world_dev.screenshot_last_result {
                 ui.add_space(theme.spacing_xs);
-                // The engine's own line (engine/ipc.rs), which is English: "Saved ..." when it worked.
-                let ok = msg.starts_with("Saved");
+                // The engine's own line (engine/ipc.rs): Ok when it worked.
+                let ok = result.is_ok();
+                let (Ok(msg) | Err(msg)) = result;
                 ui.label(
                     RichText::new(msg)
                         .size(theme.font_size_small)

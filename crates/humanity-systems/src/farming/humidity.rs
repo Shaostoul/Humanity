@@ -91,6 +91,7 @@ use humanity_core::ecs::components::{
 };
 use humanity_core::hot_reload::data_store::DataStore;
 use crate::life_support::{self, LifeSupportData};
+use crate::words;
 
 use super::lighting::GrowPlot;
 use super::pests::{Condition, PestData};
@@ -859,7 +860,7 @@ fn tent_box(d: &HumidityData, p: &GrowPlot, e: &crate::grow_machines::Enclosure)
     let (w, h, dz) = (e.size.0.max(0.01), e.size.1.max(0.01), e.size.2.max(0.01));
     let mut room = GrowRoom {
         id: format!("tent:{}", p.id),
-        name: "Fruiting tent".to_string(),
+        name: words::t("garden.air.fruiting_tent").to_string(),
         min: [p.pos[0] - w / 2.0, p.pos[1], p.pos[2] - dz / 2.0],
         max: [p.pos[0] + w / 2.0, p.pos[1] + h, p.pos[2] + dz / 2.0],
         air_changes_per_hour: None,
@@ -1429,14 +1430,13 @@ pub fn step_rooms(
                 } else if rh >= d.notice_above_rh && !st.told {
                     st.told = true;
                     let names = humid_diseases(pests, rh.min(1.0));
-                    let spread = if names.is_empty() { String::new() } else { format!(", where {} spread", names.join(", ")) };
-                    out.notices.push(format!(
-                        "The {} air is at {:.0}% humidity{spread}: its crops breathe out {:.0} L of water a day. \
-                         Ventilate it from the Garden panel, or run an exhaust fan or an air handler there.",
-                        room.name,
-                        (rh * 100.0).min(100.0),
-                        litres[i]
-                    ));
+                    let (pct, water) = (format!("{:.0}", (rh * 100.0).min(100.0)), format!("{:.0}", litres[i]));
+                    out.notices.push(if names.is_empty() {
+                        words::tf("garden.air.damp", &[("room", &room.name), ("pct", &pct), ("litres", &water)])
+                    } else {
+                        let names = names.join(words::t("common.list_separator"));
+                        words::tf("garden.air.damp_spread", &[("room", &room.name), ("pct", &pct), ("names", &names), ("litres", &water)])
+                    });
                 } else if rh < d.notice_above_rh - 0.05 {
                     st.told = false;
                 }
@@ -1578,9 +1578,9 @@ pub fn ventilate(world: &mut hecs::World, data: &DataStore, d: &HumidityData, ar
     let map = AirMap::new(world, data, d);
     let Some(room) = map.room_of(area).cloned() else {
         return if super::is_field_area(area) {
-            "An outdoor field has all the air there is: there is nothing to ventilate.".to_string()
+            words::t("garden.air.vent_field").to_string()
         } else {
-            format!("{} is not in a grow room with its own air: there is nothing to ventilate.", super::pests::place(area))
+            words::tf("garden.air.vent_no_room", &[("place", &super::capitalize(&super::pests::place(area)))])
         };
     };
     let ri = map.rooms.iter().position(|r| r.id == room.id);
@@ -1614,30 +1614,29 @@ pub fn ventilate(world: &mut hecs::World, data: &DataStore, d: &HumidityData, ar
     } else {
         (source > 0.0 && st.vapour_g_m3 < target).then(|| (target - st.vapour_g_m3) / source)
     };
-    let tail = match back {
-        Some(h) => format!(
-            " Its crops breathe out {:.0} L of water a day, so it is back to {:.0}% in about {}. An exhaust fan does this all the time.",
-            st.breathed_l_day,
-            d.rh_of(target, t_room).min(1.0) * 100.0,
-            hours_word(h)
+    let vented = words::tf("garden.air.vented", &[("room", &room.name), ("from", &format!("{:.0}", rh0 * 100.0)), ("to", &format!("{:.0}", rh1 * 100.0))]);
+    let then = match back {
+        Some(h) => words::tf(
+            "garden.air.vent_back",
+            &[
+                ("litres", &format!("{:.0}", st.breathed_l_day)),
+                ("pct", &format!("{:.0}", d.rh_of(target, t_room).min(1.0) * 100.0)),
+                ("time", &hours_word(h)),
+            ],
         ),
-        None => " At this air change it stays drier than that.".to_string(),
+        None => words::t("garden.air.vent_stays").to_string(),
     };
-    format!(
-        "Heat and vent in the {}: its air went from {:.0}% to {:.0}% humidity.{tail}",
-        room.name,
-        rh0 * 100.0,
-        rh1 * 100.0
-    )
+    format!("{vented} {then}")
 }
 
-/// "40 minutes", "2 hours" (game time).
+/// "40 minutes of game time", "2.0 hours of game time".
 fn hours_word(h: f64) -> String {
-    if h < 1.0 {
-        format!("{:.0} minutes of game time", (h * 60.0).max(1.0))
+    let time = if h < 1.0 {
+        words::tn("your_home.span_minutes", (h * 60.0).max(1.0).round() as i64, &[])
     } else {
-        format!("{:.1} hours of game time", h)
-    }
+        words::tf("home_systems.hours", &[("n", &format!("{h:.1}"))])
+    };
+    words::tf("garden.wait_game", &[("time", &time)])
 }
 
 // -- What the Garden panel shows ------------------------------------------------------
@@ -1668,7 +1667,6 @@ fn home_lines(
     handlers: &[life_support::Unit],
     scrubbers: &[life_support::Unit],
 ) -> Vec<(String, u8)> {
-    let watts_word = |w: f64| format!("{w:.0} W");
     let Some((h, rooms)) = world.query::<&SoilMemory>().iter().next().map(|m| (m.home_air.clone(), m.rooms.clone())) else {
         return Vec::new();
     };
@@ -1684,43 +1682,40 @@ fn home_lines(
     let mut parts = Vec::new();
     let mut level = 0u8;
     if own_h.is_empty() {
-        parts.push("no air handler in it".to_string());
+        parts.push(words::t("garden.air.handler_none").to_string());
     } else if !own_h.iter().any(|u| u.powered) {
-        parts.push("air handler off (no power)".to_string());
+        parts.push(words::t("garden.air.handler_off").to_string());
         level = 1;
     } else if h.air_handler <= 0.0 {
-        parts.push("air handler idle".to_string());
+        parts.push(words::t("garden.air.handler_idle").to_string());
     } else {
         let w: f64 = own_h.iter().filter(|u| u.powered).map(|u| u.watts * ld.fan_power_share(h.air_handler)).sum();
-        parts.push(format!(
-            "air handler{} at {:.0}%, {}, {:.0} L of water a day back to the tanks",
-            if own_h.len() > 1 { "s" } else { "" },
-            h.air_handler * 100.0,
-            watts_word(w),
-            h.condensate_l_day
-        ));
+        parts.push(handlers_on_words(own_h.len(), h.air_handler, w, h.condensate_l_day));
     }
     if own_s.is_empty() {
-        parts.push("no CO2 scrubber".to_string());
+        parts.push(words::t("garden.air.scrubber_none").to_string());
     } else if !own_s.iter().any(|u| u.powered) {
-        parts.push("CO2 scrubber off (no power)".to_string());
+        parts.push(words::t("garden.air.scrubber_off").to_string());
         level = 1;
     } else if h.scrubber <= 0.0 {
-        parts.push(format!("CO2 scrubber idle (it runs above {} ppm)", thousands(ld.scrubber_setpoint_ppm)));
+        parts.push(words::tf("garden.air.scrubber_idle", &[("ppm", &thousands(ld.scrubber_setpoint_ppm))]));
     } else {
         let w: f64 = own_s.iter().filter(|u| u.powered).map(|u| u.watts * h.scrubber).sum();
-        parts.push(format!("CO2 scrubber at {:.0}%, {}, {:.1} kg of CO2 a day overboard", h.scrubber * 100.0, watts_word(w), h.scrubbed_kg_day));
+        let (pct, w, kg) = (format!("{:.0}", h.scrubber * 100.0), format!("{w:.0}"), format!("{:.1}", h.scrubbed_kg_day));
+        parts.push(words::tf("garden.air.scrubber_on", &[("pct", &pct), ("w", &w), ("kg", &kg)]));
     }
     if rh > ld.home_setpoint_rh + 0.05 || ppm > ld.scrubber_setpoint_ppm * 1.02 {
         level = 1;
     }
     let mut lines = vec![(
-        format!(
-            "Home air {:.0}% humidity, {} ppm CO2, {:.2}% oxygen: {}",
-            (rh * 100.0).clamp(0.0, 100.0),
-            thousands(ppm),
-            o2,
-            parts.join("; ")
+        words::tf(
+            "garden.air.home",
+            &[
+                ("pct", &format!("{:.0}", (rh * 100.0).clamp(0.0, 100.0))),
+                ("ppm", &thousands(ppm)),
+                ("o2", &format!("{o2:.2}")),
+                ("parts", &parts.join(words::t("garden.air.join"))),
+            ],
         ),
         level,
     )];
@@ -1728,60 +1723,63 @@ fn home_lines(
     // What a stove's fire burns is not breathing (2026-10-20): say it apart.
     let stove = h.stove_o2_kg_day.max(0.0);
     let used = if stove >= 0.05 {
-        format!("{:.1} kg is breathed in and {:.1} kg burned by the stove", h.o2_used_kg_day - stove, stove)
+        words::tf("garden.air.breathed_burned", &[("kg", &format!("{:.1}", h.o2_used_kg_day - stove)), ("stove", &format!("{stove:.1}"))])
     } else {
-        format!("{:.1} kg is breathed in", h.o2_used_kg_day)
+        words::tf("garden.air.breathed", &[("kg", &format!("{:.1}", h.o2_used_kg_day))])
     };
     // A stove fed from outside through its kit (2026-10-20) burns the ship's
     // air's oxygen, not the home's: said after the home's balance, which it is
     // not part of.
     let ship = h.stove_ship_o2_kg_day.max(0.0);
-    let from_ship = if ship >= 0.05 {
-        format!("; the stove burns {ship:.1} kg more from the ship's air, through its outside air kit")
+    let (out, taken, made, net) = (
+        format!("{:.1}", h.co2_out_kg_day),
+        format!("{:.1}", h.co2_uptake_kg_day),
+        format!("{:.1}", h.o2_made_kg_day),
+        format!("{:.2}", net_o2.abs()),
+    );
+    let mut day = vec![if net_o2 >= 0.0 {
+        words::tf("garden.air.day_gains", &[("out", &out), ("taken", &taken), ("o2", &made), ("used", &used), ("net", &net)])
     } else {
-        String::new()
-    };
-    lines.push((
-        format!(
-            "A day: the household and the mushrooms breathe out {:.1} kg of CO2 and the crops take up {:.1} kg; the crops give out {:.1} kg of oxygen and {used}, so the home's oxygen {} {:.2} kg a day{from_ship}",
-            h.co2_out_kg_day,
-            h.co2_uptake_kg_day,
-            h.o2_made_kg_day,
-            if net_o2 >= 0.0 { "gains" } else { "loses" },
-            net_o2.abs()
-        ),
-        0,
-    ));
+        words::tf("garden.air.day_loses", &[("out", &out), ("taken", &taken), ("o2", &made), ("used", &used), ("net", &net)])
+    }];
+    if ship >= 0.05 {
+        day.push(words::tf("garden.air.stove_ship", &[("kg", &format!("{ship:.1}"))]));
+    }
+    lines.push((day.join(words::t("garden.air.join")), 0));
     let drawn = data
         .get::<Mutex<f32>>("irrigation_demand_lpm")
         .and_then(|m| m.lock().ok().map(|v| f64::from(*v) * 1440.0))
         .unwrap_or(0.0);
     let returned = h.condensate_l_day + rooms.values().map(|a| a.condensate_l_day).sum::<f64>();
     lines.push((
-        format!(
-            "Water a day: the garden draws {:.0} L from the tanks (its crops' breath and tissue, the humidifiers) and the air handlers give {:.0} L back; the air leaks {:.1} kg overboard",
-            drawn, returned, h.leak_kg_day
-        ),
+        words::tf("garden.air.water_day", &[("drawn", &format!("{drawn:.0}")), ("back", &format!("{returned:.0}")), ("leak", &format!("{:.1}", h.leak_kg_day))]),
         0,
     ));
     lines
 }
 
+/// A running air handler's words, or `count` of them together: its speed, its watts and the water it
+/// gives back a day, for the home's line and a grow room's.
+fn handlers_on_words(count: usize, speed: f64, watts: f64, litres_a_day: f64) -> String {
+    let (pct, w, litres) = (format!("{:.0}", speed * 100.0), format!("{watts:.0}"), format!("{litres_a_day:.0}"));
+    words::tn("garden.air.handler_on", count as i64, &[("pct", &pct), ("w", &w), ("litres", &litres)])
+}
+
 /// Where the burning stoves' fires take their air from (2026-10-20,
-/// `CombustionAir`), for the Garden panel's heater line: " and its air from
-/// outside through its kit" for a stove fed from outside the home, " and its
-/// air from this room" for one that takes the room's air (and so the home's
-/// oxygen). Empty with no stove.
-fn stove_air_words(stoves: &[&&super::heat::Heater]) -> String {
+/// `CombustionAir`), added to what the Garden panel's heater line has `said`:
+/// " and its air from outside through its kit" for a stove fed from outside
+/// the home, " and its air from this room" for one that takes the room's air
+/// (and so the home's oxygen). Nothing added with no stove.
+fn stove_air_words(said: String, stoves: &[&&super::heat::Heater]) -> String {
     let outside = stoves.iter().filter(|h| h.outside_air).count();
     let room = stoves.len() - outside;
     match (stoves.len(), outside, room) {
-        (0, _, _) => String::new(),
-        (1, 1, _) => " and its air from outside through its kit".to_string(),
-        (1, _, _) => " and its air from this room".to_string(),
-        (_, _, 0) => " and their air from outside through their kits".to_string(),
-        (_, 0, _) => " and their air from this room".to_string(),
-        (_, o, r) => format!(" and their air from this room ({r} of them) and from outside through a kit ({o})"),
+        (0, _, _) => said,
+        (1, 1, _) => words::tf("garden.heat.air_outside", &[("said", &said)]),
+        (1, _, _) => words::tf("garden.heat.air_room", &[("said", &said)]),
+        (_, _, 0) => words::tf("garden.heat.airs_outside", &[("said", &said)]),
+        (_, 0, _) => words::tf("garden.heat.airs_room", &[("said", &said)]),
+        (_, o, r) => words::tf("garden.heat.airs_both", &[("said", &said), ("n", &r), ("m", &o)]),
     }
 }
 
@@ -1794,29 +1792,26 @@ fn stove_air_words(stoves: &[&&super::heat::Heater]) -> String {
 fn heater_part(heaters: &[super::heat::Heater], room: Option<usize>, duty: f64, temp_c: f64, warmed_k: f64) -> Option<String> {
     use super::heat::HeaterKind;
     let here: Vec<&super::heat::Heater> = heaters.iter().filter(|h| h.room == room).collect();
+    let temp = format!("{temp_c:.1}");
     if here.is_empty() {
-        return (warmed_k > 0.05).then(|| format!("the air warmed to {temp_c:.1} °C"));
+        return (warmed_k > 0.05).then(|| words::tf("garden.heat.warmed", &[("temp", &temp)]));
     }
     // Named by kind (2026-10-20): "heater", "heat pump", "stove", or
     // "heaters" for several of more than one kind.
     let kind = here[0].kind;
-    let name = match (here.len() > 1, here.iter().all(|h| h.kind == kind)) {
-        (false, _) => kind.word().to_string(),
-        (true, true) => format!("{}s", kind.word()),
-        (true, false) => "heaters".to_string(),
-    };
+    let name = if here.iter().all(|h| h.kind == kind) { kind.word(here.len() > 1) } else { HeaterKind::Electric.word(true) };
     let set = here.iter().map(|h| h.setpoint_c).fold(f64::NEG_INFINITY, f64::max);
     if !here.iter().any(|h| h.powered) {
         let stoves = here.iter().filter(|h| h.kind == HeaterKind::Stove).count();
-        let why = match stoves {
-            0 => "no power",
-            n if n == here.len() => "no wood",
-            _ => "no power or wood",
-        };
-        return Some(format!("{name} off ({why}), the air at {temp_c:.1} °C"));
+        return Some(match stoves {
+            0 => words::tf("garden.heat.off_no_power", &[("name", &name), ("temp", &temp)]),
+            n if n == here.len() => words::tf("garden.heat.off_no_wood", &[("name", &name), ("temp", &temp)]),
+            _ => words::tf("garden.heat.off_neither", &[("name", &name), ("temp", &temp)]),
+        });
     }
+    let set_words = format!("{set:.0}");
     if duty <= 0.0 {
-        return Some(format!("{name} idle, the air at {temp_c:.1} °C (it heats below {set:.0} °C)"));
+        return Some(words::tf("garden.heat.idle", &[("name", &name), ("temp", &temp), ("set", &set_words)]));
     }
     // The heat they give and the power they draw (2026-10-20): the same for a
     // resistance heater, so its line reads as it always has; a heat pump gives
@@ -1828,21 +1823,21 @@ fn heater_part(heaters: &[super::heat::Heater], room: Option<usize>, duty: f64, 
     let w = if (heat - drawn).abs() < 0.5 {
         format!("{} W", thousands(drawn))
     } else {
-        let mut s = format!("{} W of heat", thousands(heat));
+        let mut s = words::tf("garden.heat.gives", &[("heat", &thousands(heat))]);
         if drawn >= 0.5 {
-            s.push_str(&format!(" on {} W", thousands(drawn)));
+            s = words::tf("garden.heat.gives_on", &[("said", &s), ("w", &thousands(drawn))]);
         }
         if wood > 0.0 {
-            s.push_str(&format!(" from {wood:.1} kg of wood an hour"));
+            s = words::tf("garden.heat.gives_from_wood", &[("said", &s), ("kg", &format!("{wood:.1}"))]);
             let burning: Vec<&&super::heat::Heater> = on().filter(|h| h.kind == HeaterKind::Stove).collect();
-            s.push_str(&stove_air_words(&burning));
+            s = stove_air_words(s, &burning);
         }
         s
     };
     Some(if duty >= 0.999 && temp_c < set - 0.05 {
-        format!("{name} flat out, {w}, the air at {temp_c:.1} °C, short of the {set:.0} °C it is set to")
+        words::tf("garden.heat.flat_out", &[("name", &name), ("power", &w), ("temp", &temp), ("set", &set_words)])
     } else {
-        format!("{name} on {:.0}% of the time, {w}, holding the air at {set:.0} °C", duty * 100.0)
+        words::tf("garden.heat.holding", &[("name", &name), ("pct", &format!("{:.0}", duty * 100.0)), ("power", &w), ("set", &set_words)])
     })
 }
 
@@ -1902,7 +1897,6 @@ impl GuiView {
         let mut heaters = super::heat::heaters(world, &map, &fuel);
         super::heat::stoke(&mut heaters, 0.0);
         // Who powers the air machines (Settings: Ship life support).
-        let watts_word = |w: f64| format!("{w:.0} W");
         let pct = |rh: f64| format!("{:.0}%", (rh * 100.0).clamp(0.0, 100.0));
         let areas = tags
             .into_iter()
@@ -1913,7 +1907,7 @@ impl GuiView {
                 // power (2026-09-27).
                 let mut co2_warn = false;
                 let line = if super::is_field_area(&area) {
-                    format!("Outdoor air {} humidity", pct(rh))
+                    words::tf("garden.air.outdoor", &[("pct", &pct(rh))])
                 } else if let Some((i, room)) = map.area_room.get(&area).and_then(|i| map.rooms.get(*i).map(|r| (*i, r))) {
                     let st = state.get(&room.id).copied().unwrap_or_default();
                     let here: Vec<_> = fans.iter().filter(|f| f.room == i && !f.on_co2()).collect();
@@ -1922,54 +1916,52 @@ impl GuiView {
                     let mut parts = Vec::new();
                     if let Some(ach) = room.air_changes_per_hour {
                         // A fruiting tent: its own fresh air is set by its CO2.
-                        parts.push(format!("fresh air {:.0} m3 an hour for its CO2", ach * room.volume_m3()));
+                        parts.push(words::tf("garden.air.fresh", &[("n", &format!("{:.0}", ach * room.volume_m3()))]));
                     }
                     if here.is_empty() {
                         // A humidified room, a tent or a room with a CO2 fan
                         // says nothing of a fan it need not have.
                         if hum.is_empty() && room.air_changes_per_hour.is_none() && co2_fans.is_empty() {
-                            parts.push("no exhaust fan, its own leakage only".to_string());
+                            parts.push(words::t("garden.air.fan_none").to_string());
                         }
                     } else if !here.iter().any(|f| f.powered) {
-                        parts.push("exhaust fan off (no power)".to_string());
+                        parts.push(words::t("garden.air.fan_off").to_string());
                     } else if st.fan_speed <= 0.0 {
-                        parts.push("exhaust fan idle".to_string());
+                        parts.push(words::t("garden.air.fan_idle").to_string());
                     } else {
                         let w: f64 = here
                             .iter()
                             .filter(|f| f.powered)
                             .map(|f| f.watts * crate::det_math::powf(st.fan_speed, d.fan_power_exponent.max(1.0)))
                             .sum();
-                        parts.push(format!("exhaust fan at {:.0}%, {w:.0} W", st.fan_speed * 100.0));
+                        parts.push(words::tf("garden.air.fan_on", &[("pct", &format!("{:.0}", st.fan_speed * 100.0)), ("w", &format!("{w:.0}"))]));
                     }
                     // Its CO2 fans (2026-09-27): switched on by their controller.
                     if !co2_fans.is_empty() {
                         let set = co2_fans.iter().map(|f| f.co2_set).fold(f64::INFINITY, f64::min);
                         parts.push(if !co2_fans.iter().any(|f| f.powered) {
                             co2_warn = true;
-                            "CO2 fan off (no power)".to_string()
+                            words::t("garden.air.co2_fan_off").to_string()
                         } else if st.co2_fan <= 0.0 {
-                            format!("CO2 fan idle (it runs above {} ppm)", thousands(set))
+                            words::tf("garden.air.co2_fan_idle", &[("ppm", &thousands(set))])
                         } else {
                             let w: f64 = co2_fans.iter().filter(|f| f.powered).map(|f| f.watts * st.co2_fan).sum();
-                            format!("CO2 fan on {:.0}% of the time, {w:.0} W", st.co2_fan * 100.0)
+                            words::tf("garden.air.co2_fan_on", &[("pct", &format!("{:.0}", st.co2_fan * 100.0)), ("w", &format!("{w:.0}"))])
                         });
                     }
                     if !hum.is_empty() {
                         let running = hum.iter().any(|h| h.4) && !st.humidifier_dry;
                         parts.push(if !hum.iter().any(|h| h.4) {
-                            "humidifier off (no power)".to_string()
+                            words::t("garden.air.humidifier_off").to_string()
                         } else if st.humidifier_dry {
-                            "humidifier stopped: no water from the tanks".to_string()
+                            words::t("garden.air.humidifier_dry").to_string()
                         } else if st.humidifier <= 0.0 {
-                            "humidifier idle".to_string()
+                            words::t("garden.air.humidifier_idle").to_string()
                         } else {
                             let w: f64 = hum.iter().filter(|h| h.4).map(|h| h.3 * st.humidifier).sum();
-                            format!(
-                                "humidifier at {:.0}%, {w:.0} W, {:.0} L of water a day",
-                                st.humidifier * 100.0,
-                                st.humidifier_l_day
-                            )
+                            let (pct, w, litres) =
+                                (format!("{:.0}", st.humidifier * 100.0), format!("{w:.0}"), format!("{:.0}", st.humidifier_l_day));
+                            words::tf("garden.air.humidifier_on", &[("pct", &pct), ("w", &w), ("litres", &litres)])
                         });
                         humidified = Some(running);
                     }
@@ -1979,33 +1971,25 @@ impl GuiView {
                         let here: Vec<_> = handlers.iter().filter(|u| u.room == Some(i)).collect();
                         if !here.is_empty() {
                             parts.push(if !here.iter().any(|u| u.powered) {
-                                "air handler off (no power)".to_string()
+                                words::t("garden.air.handler_off").to_string()
                             } else if st.air_handler <= 0.0 {
-                                "air handler idle".to_string()
+                                words::t("garden.air.handler_idle").to_string()
                             } else {
                                 let w: f64 = here.iter().filter(|u| u.powered).map(|u| u.watts * ld.fan_power_share(st.air_handler)).sum();
-                                format!(
-                                    "air handler{} at {:.0}%, {}, {:.0} L of water a day back to the tanks",
-                                    if here.len() > 1 { "s" } else { "" },
-                                    st.air_handler * 100.0,
-                                    watts_word(w),
-                                    st.condensate_l_day
-                                )
+                                handlers_on_words(here.len(), st.air_handler, w, st.condensate_l_day)
                             });
                         }
                         if st.co2_g_m3 > 0.0 {
                             let ppm = life_support::co2_ppm(d, st.co2_g_m3, room_temp_at(d, st.warmed_k));
-                            let mut co2 = format!("CO2 {} ppm", thousands(ppm));
-                            if room.substrate_kg > 0.0 && ppm > d.fruiting_co2_limit_ppm {
+                            let ppm_words = thousands(ppm);
+                            parts.push(if room.substrate_kg > 0.0 && ppm > d.fruiting_co2_limit_ppm {
                                 co2_warn = true;
-                                co2.push_str(&format!(
-                                    ", over the {} the mushrooms fruit under: long stems, small caps and a smaller crop",
-                                    thousands(d.fruiting_co2_limit_ppm)
-                                ));
+                                words::tf("garden.air.co2_over", &[("ppm", &ppm_words), ("limit", &thousands(d.fruiting_co2_limit_ppm))])
                             } else if st.co2_uptake_g_day > 0.0 {
-                                co2.push_str(&format!(", its crops take up {:.1} kg a day", st.co2_uptake_g_day / 1000.0));
-                            }
-                            parts.push(co2);
+                                words::tf("garden.air.co2_taken", &[("ppm", &ppm_words), ("kg", &format!("{:.1}", st.co2_uptake_g_day / 1000.0))])
+                            } else {
+                                words::tf("garden.air.co2", &[("ppm", &ppm_words)])
+                            });
                         }
                     }
                     // Its space heaters and its temperature (2026-10-05, BUG-155,
@@ -2013,15 +1997,17 @@ impl GuiView {
                     if let Some(h) = heater_part(&heaters, Some(i), st.heater, room_temp_at(d, st.warmed_k), st.warmed_k) {
                         parts.push(h);
                     }
-                    format!(
-                        "Air {} humidity in the {} ({:.0} L a day breathed out): {}",
-                        pct(rh),
-                        room.name,
-                        st.breathed_l_day,
-                        parts.join("; ")
+                    words::tf(
+                        "garden.air.room",
+                        &[
+                            ("pct", &pct(rh)),
+                            ("room", &room.name),
+                            ("litres", &format!("{:.0}", st.breathed_l_day)),
+                            ("parts", &parts.join(words::t("garden.air.join"))),
+                        ],
                     )
                 } else {
-                    format!("Home air {} humidity", pct(rh))
+                    words::tf("garden.air.home_short", &[("pct", &pct(rh))])
                 };
                 // A humidified room is damp on purpose: warn only when its
                 // humidifier cannot run, or the air is past its fans' line
@@ -2044,7 +2030,7 @@ impl GuiView {
         if map.home_known {
             let h = world.query::<&SoilMemory>().iter().next().map(|m| (m.home_air.heater, m.home_air.warmed_k)).unwrap_or_default();
             if let Some(part) = heater_part(&heaters, None, h.0, map.home_temp_c, h.1) {
-                home.push((format!("Home air: {part}"), 0));
+                home.push((words::tf("garden.air.home_part", &[("part", &part)]), 0));
             }
         }
         let severity = data
@@ -2073,28 +2059,29 @@ impl GuiView {
         };
         let mut s = format!("{:.0}%", (rh * 100.0).clamp(0.0, 100.0));
         if let Some(def) = def.filter(|p| p.humidity_max > 0.0) {
-            s.push_str(&format!(
-                " (grows best at {:.0}% to {:.0}%)",
-                def.humidity_min * 100.0,
-                def.humidity_max * 100.0
-            ));
+            let (lo, hi) = (format!("{:.0}", def.humidity_min * 100.0), format!("{:.0}", def.humidity_max * 100.0));
+            s = words::tf("garden.air.grows_best", &[("said", &s), ("lo", &lo), ("hi", &hi)]);
             let cap = health_ceiling(d, Some(def), rh);
             if cap < 99.5 {
-                s.push_str(&format!(", holds health to {cap:.0}%"));
+                s = words::tf("garden.air.holds_health", &[("said", &s), ("cap", &format!("{cap:.0}"))]);
             }
         }
         // A fungus's carbon dioxide (2026-09-27): stale air costs it its crop.
         if let Some(def) = def.filter(|p| !p.needs_light) {
             if let Some(ppm) = self.map.known_co2_ppm(d, area, &self.state) {
                 let limit = d.fungus_co2_limit_ppm(&def.id);
-                s.push_str(&format!("; CO2 {} ppm", thousands(ppm)));
-                if ppm > limit {
-                    s.push_str(&format!(", over the {} it fruits under", thousands(limit)));
+                let co2 = if ppm > limit {
+                    let over = words::tf("garden.air.co2_over_fruiting", &[("ppm", &thousands(ppm)), ("limit", &thousands(limit))]);
                     let cap = co2_ceiling(d, Some(def), ppm, self.severity);
                     if cap < 99.5 {
-                        s.push_str(&format!(", holds health to {cap:.0}%"));
+                        words::tf("garden.air.holds_health", &[("said", &over), ("cap", &format!("{cap:.0}"))])
+                    } else {
+                        over
                     }
-                }
+                } else {
+                    words::tf("garden.air.co2", &[("ppm", &thousands(ppm))])
+                };
+                s = [s, co2].join(words::t("garden.air.join"));
             }
         }
         s

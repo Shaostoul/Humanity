@@ -32,6 +32,7 @@ use crate::engine::state::EngineState;
 use crate::gui::pages::fleet_ledger::{self, CounterAsk};
 use humanity_ship::moves::INTERACT_REACH_M;
 use crate::gui::GuiState;
+use humanity_core::i18n;
 use humanity_core::hot_reload::data_store::DataStore;
 use humanity_systems::ship_meals::{self, MealRules, Served};
 
@@ -39,7 +40,9 @@ use humanity_systems::ship_meals::{self, MealRules, Served};
 pub const COUNTER_TYPE: &str = "serving_counter";
 
 /// What the counter says when asked from too far away.
-pub const WALK_TO_COUNTER: &str = "Walk up to the mess hall's serving counter first.";
+pub fn walk_to_counter() -> &'static str {
+    i18n::t("fleet.walk_to_counter")
+}
 
 /// True when the machine `selected_id` (the pinned card's) is a serving counter: its card offers
 /// a meal and water. Nothing else does, however much it looks like furniture.
@@ -100,8 +103,8 @@ pub enum Meal {
 impl Meal {
     pub fn sentence(&self) -> String {
         match self {
-            Meal::Asked(_) => "Asking the ship's stores for a meal...".to_string(),
-            Meal::Served(_) => "You ate a crew meal from the ship's stores.".to_string(),
+            Meal::Asked(_) => i18n::t("fleet.meal_asked").to_string(),
+            Meal::Served(_) => i18n::t("fleet.crew_meal_eaten").to_string(),
             Meal::No(why) => why.clone(),
         }
     }
@@ -133,7 +136,7 @@ pub fn take_meal_at(c: &mut Counter) -> Meal {
         };
     }
     if !c.at_counter() {
-        return Meal::No(WALK_TO_COUNTER.into());
+        return Meal::No(walk_to_counter().into());
     }
     let rules = MealRules::load(c.data_dir);
     let now = humanity_systems::time::elapsed_now(c.data);
@@ -143,7 +146,7 @@ pub fn take_meal_at(c: &mut Counter) -> Meal {
         Served::Meal { item } => {
             let max_stack = c.data.get::<humanity_systems::inventory::ItemRegistry>("item_registry").map_or(99, |r| r.max_stack_for(&item));
             if !crate::engine::fleet::feed(c.world, c.gs, &item, max_stack) {
-                return Meal::No("No meal: you are not in the world yet.".into());
+                return Meal::No(i18n::t("fleet.meal_not_in_world").into());
             }
             crate::save_load::put_ship_meals(c.data, &after);
             Meal::Served(item)
@@ -155,7 +158,7 @@ pub fn take_meal_at(c: &mut Counter) -> Meal {
 /// the meter. The same in the shared world and away from it.
 pub fn fill_bottles_at(c: &mut Counter) -> String {
     if !c.at_counter() {
-        return WALK_TO_COUNTER.into();
+        return walk_to_counter().into();
     }
     let table = c.data.get::<humanity_systems::fluids::FluidTable>("fluid_table").cloned().unwrap_or_else(|| humanity_systems::fluids::FluidTable::load(c.data_dir));
     let filled = ship_meals::fill_vessels(&table, c.world, c.data.get::<humanity_systems::inventory::ItemRegistry>("item_registry"));

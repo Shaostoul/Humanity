@@ -19,6 +19,7 @@ use glam::{DQuat, DVec3, Quat, Vec3};
 
 use crate::engine::state::{EngineState, HomeFrame};
 use crate::gui::GuiState;
+use humanity_core::i18n;
 use crate::renderer::RenderObject;
 use humanity_systems::death_pack::{self as dp, items_words, minutes_words, DeathMode, DeathNote, Landing, LeftPack, PackEvent, PackPlace, PackSpot};
 
@@ -152,17 +153,12 @@ pub(crate) fn dev_die(state: &mut EngineState, cause: &str) -> String {
 /// The notice a pack's clock gives (`count_down`).
 pub(crate) fn pack_notice(e: &PackEvent, keep_minutes: f64) -> String {
     match e {
-        PackEvent::Warn { place_words, items, minutes_left } => format!(
-            "Your pack {place_words} will be gone in {} of play. It holds {}.",
-            minutes_words(*minutes_left),
-            items_words(*items)
-        ),
-        PackEvent::Gone { place_words, items } => format!(
-            "Your pack {place_words} is gone: it lay there for {} of play. The {} in it {} lost.",
-            minutes_words(keep_minutes),
-            items_words(*items),
-            if *items == 1 { "is" } else { "are" }
-        ),
+        PackEvent::Warn { place_words, items, minutes_left } => {
+            i18n::tf("hud.pack_soon", &[("place", place_words), ("time", &minutes_words(*minutes_left)), ("items", &items_words(*items))])
+        }
+        PackEvent::Gone { place_words, items } => {
+            i18n::tn("hud.pack_gone", i64::from(*items), &[("place", place_words), ("time", &minutes_words(keep_minutes))])
+        }
     }
 }
 
@@ -187,7 +183,7 @@ fn spot_for_death(site: &FallSite<'_>, gui: &GuiState) -> Option<PackSpot> {
             if let Some(s) = found {
                 return Some(PackSpot {
                     place: PackPlace::Ground { body: body.to_string(), at: s.at.to_array() },
-                    place_words: format!("on {}", body_name(body)),
+                    place_words: i18n::tf("hud.place_body", &[("body", &body_name(body))]),
                     landing: s.landing,
                 });
             }
@@ -229,11 +225,11 @@ pub(crate) fn aboard_landing(moved_m: Option<f32>, no_ground: bool) -> Landing {
 pub(crate) fn room_words(name: &str) -> String {
     let n = name.trim();
     if n.is_empty() || n.contains('_') {
-        "aboard the ship".to_string()
+        i18n::t("hud.place_aboard").to_string()
     } else if n.get(..4).is_some_and(|p| p.eq_ignore_ascii_case("the ")) {
-        format!("in {n}")
+        i18n::tf("hud.place_named", &[("place", &n)])
     } else {
-        format!("in the {n}")
+        i18n::tf("hud.place_room", &[("room", &n)])
     }
 }
 
@@ -313,7 +309,7 @@ pub(crate) fn faces(eye: DVec3, look: DVec3, target: DVec3, reach: f64, facing_c
 pub(crate) fn frame(state: &mut EngineState) {
     let prompt = target(state).map(|(_, n)| {
         let key = humanity_core::input::bindings::pretty_key_name(state.gui_state.prefs.keybinds.pair(humanity_core::input::bindings::GameAction::Interact).0);
-        format!("[{key}] Take back your pack ({})", items_words(n))
+        i18n::tf("hud.pack_take_back", &[("key", &key), ("items", &items_words(n))])
     });
     state.gui_state.world.death_pack.prompt = prompt.unwrap_or_default();
 }
@@ -339,14 +335,9 @@ pub(crate) fn activate(state: &mut EngineState) -> bool {
 /// What an E press at a pack says it did.
 pub(crate) fn take_back_words(r: dp::TakeBack) -> String {
     match (r.taken, r.left) {
-        (t, 0) => format!("You took back everything in your pack: {}.", items_words(t)),
-        (0, 1) => "Your backpack has no room: the 1 item is still in your pack.".to_string(),
-        (0, l) => format!("Your backpack has no room: all {} are still in your pack.", items_words(l)),
-        (t, l) => format!(
-            "You took back {}. {} still in your pack: your backpack has no room for them.",
-            items_words(t),
-            if l == 1 { "1 item is".to_string() } else { format!("{l} items are") }
-        ),
+        (back, 0) => i18n::tf("hud.pack_all_back", &[("items", &items_words(back))]),
+        (0, left) => i18n::tn("hud.pack_no_room", i64::from(left), &[]),
+        (back, left) => i18n::tn("hud.pack_some_back", i64::from(left), &[("items", &items_words(back))]),
     }
 }
 
@@ -379,7 +370,7 @@ pub(crate) fn pack_markers(packs: &[LeftPack], home: HomeFrame, frames: &[BodyAt
         .enumerate()
         .filter_map(|(i, p)| {
             let at = render_mid(p, home, frames, half)?;
-            let label = if several { format!("Your pack {}", i + 1) } else { "Your pack".to_string() };
+            let label = if several { i18n::tf("hud.pack_marker_n", &[("n", &(i + 1))]) } else { i18n::t("hud.pack_marker").to_string() };
             Some((label, at.as_vec3(), (at - camera.as_dvec3()).length()))
         })
         .collect()

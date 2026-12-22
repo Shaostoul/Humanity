@@ -81,7 +81,7 @@ pub(crate) fn on_frame(
                 }
             } else {
                 log::error!("identify_challenge received but seed not unlocked — cannot sign. Unlock identity to connect.");
-                gs.chat.ws_status = "Unlock your identity to complete connect (server requested challenge).".to_string();
+                gs.chat.ws_status = humanity_core::i18n::t("chat.status.unlock_to_finish").to_string();
             }
         }
         Some("chat") => {
@@ -200,7 +200,7 @@ pub(crate) fn on_frame(
             humanity_core::debug::push_debug(format!("Identified OK, {} peers online", peer_count));
             gs.chat.chat_users.clear();
             crate::gui::pages::chat::note_upload_limit(gs, &val); // this person's own upload limit here
-            gs.chat.ws_status = "Connected".to_string();
+            gs.chat.ws_status = humanity_core::i18n::t("chat.connected").to_string();
             gs.servers.server_connected = true;
             // First post-bind message: the identify handshake is
             // complete, game messages will now be routed (v0.794).
@@ -763,12 +763,12 @@ pub(crate) fn on_frame(
                 match std::fs::write(&path, serde_json::to_string_pretty(data).unwrap_or_default()) {
                     Ok(()) => {
                         gs.identity.account_export_status =
-                            format!("Export saved: {}", path.display());
+                            humanity_core::i18n::tf("settings.account.export_saved", &[("path", &path.display())]);
                         log::info!("Account export written to {}", path.display());
                     }
                     Err(e) => {
                         gs.identity.account_export_status =
-                            format!("Export failed to write: {e}");
+                            humanity_core::i18n::tf("settings.account.export_not_written", &[("why", &e)]);
                     }
                 }
             }
@@ -777,10 +777,7 @@ pub(crate) fn on_frame(
             // Confirmation of our own mailbox scrub
             // ("Delete my server mailbox" in DM Settings).
             let count = val.get("count").and_then(|v| v.as_u64()).unwrap_or(0);
-            gs.chat.ws_status = format!(
-                "Server mailbox cleared ({count} envelope{} deleted).",
-                if count == 1 { "" } else { "s" }
-            );
+            gs.chat.ws_status = humanity_core::i18n::tn("chat.mailbox_cleared", count as i64, &[]);
             log::info!("DM mailbox purged: {count} envelopes deleted server-side");
         }
         // (legacy group_list arm removed 2026-08-23; groups are P2P E2EE)
@@ -924,7 +921,7 @@ pub(crate) fn on_frame(
                     gs.chat.chat_users.iter()
                         .find(|u| u.public_key == from)
                         .map(|u| u.name.clone())
-                        .unwrap_or_else(|| "Someone".to_string())
+                        .unwrap_or_else(|| humanity_core::i18n::t("chat.incoming.someone").to_string())
                 } else {
                     from_name
                 };
@@ -1337,7 +1334,7 @@ pub(crate) fn on_frame(
             if let Some(l) = val.get("listing") {
                 let gl = crate::gui::GuiListing::from_relay_json(l);
                 if gl.seller_key == gs.profile.profile_public_key {
-                    gs.market.listing_status = "Listing published.".to_string();
+                    gs.market.listing_status = humanity_core::i18n::t("market.listing_published").to_string();
                 }
                 if let Some(slot) = gs
                     .market.listings
@@ -1356,8 +1353,8 @@ pub(crate) fn on_frame(
                 if gs.market.listing_selected.as_deref() == Some(id) {
                     gs.market.listing_selected = None;
                 }
-                if gs.market.listing_status == "Deleting listing..." {
-                    gs.market.listing_status = "Listing removed.".to_string();
+                if gs.market.listing_status == humanity_core::i18n::t("market.deleting_listing") {
+                    gs.market.listing_status = humanity_core::i18n::t("market.listing_removed").to_string();
                 }
             }
         }

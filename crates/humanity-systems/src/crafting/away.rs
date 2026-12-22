@@ -34,6 +34,7 @@ use std::sync::Mutex;
 use super::{ActiveCraft, CraftingSystem, Recipe, RecipeRegistry};
 use humanity_core::hot_reload::data_store::DataStore;
 use crate::inventory::{Inventory, ItemRegistry};
+use crate::words;
 
 /// DataStore key for the time away handed to the machines.
 pub const AWAY_WORK: &str = "crafting_away_work";
@@ -143,15 +144,6 @@ pub struct AwayReport {
     pub unpowered: Vec<String>,
 }
 
-/// "a", "a and b", "a, b and c".
-pub fn join_list(items: &[String]) -> String {
-    match items {
-        [] => String::new(),
-        [one] => one.clone(),
-        [rest @ .., last] => format!("{} and {last}", rest.join(", ")),
-    }
-}
-
 /// The "while you were away" line for the machines, or None when they did
 /// nothing worth telling. Never silent about a machine that sat idle for
 /// power: an idle mill with no word reads as a bug.
@@ -159,14 +151,11 @@ pub fn notice(report: &AwayReport, items: Option<&ItemRegistry>) -> Option<Strin
     let name = |id: &str| items.and_then(|r| r.items.get(id).map(|d| d.name.clone())).unwrap_or_else(|| id.to_string());
     let mut parts = Vec::new();
     if !report.made.is_empty() {
-        let list: Vec<String> = report.made.iter().map(|(id, q)| format!("{q} {}", name(id))).collect();
-        parts.push(format!("While you were away, the home's machines made {}.", join_list(&list)));
+        let list: Vec<String> = report.made.iter().map(|(id, q)| words::tf("building.count_item", &[("n", q), ("item", &name(id))])).collect();
+        parts.push(words::tf("away.machines_made", &[("items", &words::list_and(&list))]));
     }
     for kind in &report.unpowered {
-        parts.push(format!(
-            "The {} did not run while you were away: the home makes no more power than it uses, so it had none to spare.",
-            kind.replace('_', " ")
-        ));
+        parts.push(words::tf("away.machine_no_power", &[("machine", &kind.replace('_', " "))]));
     }
     (!parts.is_empty()).then(|| parts.join(" "))
 }

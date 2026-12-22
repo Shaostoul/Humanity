@@ -3655,14 +3655,13 @@ fn vehicles_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, tree
             // Steel Ingot x6") -- the operator's "no idea on percentages
             // or stages" feedback (2026-07-03).
             for line in &state.acting.factory_status {
+                use humanity_systems::crafting::auto_lines::AutoState;
+                let running = matches!(line.state, AutoState::Working { .. } | AutoState::Starting);
+                let doing = super::your_home::auto_state_words(Some(&line.state)).1;
                 ui.label(
-                    RichText::new(line)
+                    RichText::new(tf("crafting.line", &[("recipe", &line.recipe_name), ("doing", &doing)]))
                         .size(theme.font_size_small)
-                        .color(if line.contains('%') || line.ends_with("starting") {
-                            theme.accent()
-                        } else {
-                            theme.text_secondary()
-                        }),
+                        .color(if running { theme.accent() } else { theme.text_secondary() }),
                 );
             }
             if !state.acting.factory_status.is_empty() {

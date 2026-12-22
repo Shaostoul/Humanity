@@ -37,6 +37,7 @@ use humanity_core::ecs::components::{AsteroidBody, Controllable, Drone, DronePha
 use humanity_core::ecs::systems::System;
 use humanity_core::hot_reload::data_store::DataStore;
 use crate::inventory::{Inventory, ItemRegistry};
+use crate::words;
 use std::sync::Mutex;
 
 /// DataStore key of the drone's data (`DroneSpec`), registered at startup by `register`.
@@ -314,26 +315,24 @@ pub fn mode_hint() -> String {
 /// The hint's words for `spec` (none: the drone flies free in both modes).
 fn hint_text(spec: Option<&DroneSpec>) -> String {
     let Some(s) = spec else {
-        return "No drone data is loaded, so the drone flies free in both modes.".to_string();
+        return words::t("mining.hint_no_data").to_string();
     };
     let charge_s = f64::from(s.trip_wh) * 3600.0 / f64::from(s.charger_w);
-    let rate = if (s.simplified_wear_share - 0.5).abs() < 1e-3 {
-        "half as fast".to_string()
+    let whole = |v: f32| format!("{v:.0}");
+    let (power, kw, time) = (kwh(s.trip_wh), format!("{:.1}", s.charger_w / 1000.0), span(charge_s));
+    let (trips, easy_trips) = (whole(s.service_trips), whole(s.service_trips / s.simplified_wear_share));
+    if (s.simplified_wear_share - 0.5).abs() < 1e-3 {
+        words::tf(
+            "mining.hint_half_as_fast",
+            &[("kwh", &power), ("kw", &kw), ("time", &time), ("trips", &trips), ("easy_trips", &easy_trips)],
+        )
     } else {
-        format!("at {:.0}% of the rate", s.simplified_wear_share * 100.0)
-    };
-    format!(
-        "Each trip takes a full charge of the drone's battery, {}, which its dock takes from the \
-         home's power at {:.1} kW: {} of game time for a trip's charge. Every {:.0} trips it needs \
-         a service, with parts you can make. Realistic: a dock the home cannot power does not \
-         charge it, and without a trip's charge it cannot take off. Simplified: the dock charges \
-         it anyway, so a flat home only delays a trip, and it wears {rate} ({:.0} trips a service).",
-        kwh(s.trip_wh),
-        s.charger_w / 1000.0,
-        duration_words(charge_s).trim_start_matches("about ").to_string(),
-        s.service_trips,
-        s.service_trips / s.simplified_wear_share,
-    )
+        let pct = whole(s.simplified_wear_share * 100.0);
+        words::tf(
+            "mining.hint_share_of_rate",
+            &[("kwh", &power), ("kw", &kw), ("time", &time), ("trips", &trips), ("pct", &pct), ("easy_trips", &easy_trips)],
+        )
+    }
 }
 
 /// Kilowatt-hours, for the player: "4.3 kWh".
@@ -343,11 +342,16 @@ pub fn kwh(wh: f32) -> String {
 
 /// Minutes or hours, for the player: "about 43 min", "about 2.5 h".
 pub fn duration_words(secs: f64) -> String {
+    words::tf("time_words.about", &[("time", &span(secs))])
+}
+
+/// The same length alone: "43 min", "2.5 h".
+fn span(secs: f64) -> String {
     let mins = (secs / 60.0).ceil().max(1.0);
     if mins < 90.0 {
-        format!("about {mins:.0} min")
+        words::tf("away.span_minutes", &[("m", &format!("{mins:.0}"))])
     } else {
-        format!("about {:.1} h", mins / 60.0)
+        words::tf("maps.fact.hours", &[("n", &format!("{:.1}", mins / 60.0))])
     }
 }
 
@@ -411,7 +415,7 @@ impl System for DroneSystem {
                 Some(DroneRequest::Repair) => service(world, data, spec, u, item_registry),
                 Some(DroneRequest::CancelHeld) => {
                     if u.held.take().is_some() {
-                        reply(data, "The drone's waiting launch is cancelled.".to_string());
+                        reply(data, words::t("mining.launch_cancelled").to_string());
                     }
                 }
                 None => {}
@@ -617,13 +621,12 @@ fn reply(data: &DataStore, line: String) {
 fn parts_words(parts: &[(String, u32)], item_registry: Option<&ItemRegistry>) -> String {
     let named: Vec<String> = parts
         .iter()
-        .map(|(id, q)| format!("{q} {}", item_registry.and_then(|r| r.items.get(id)).map(|d| d.name.clone()).unwrap_or_else(|| id.clone())))
+        .map(|(id, q)| {
+            let name = item_registry.and_then(|r| r.items.get(id)).map(|d| d.name.clone()).unwrap_or_else(|| id.clone());
+            words::tf("building.count_item", &[("n", q), ("item", &name)])
+        })
         .collect();
-    match named.as_slice() {
-        [] => String::new(),
-        [one] => one.clone(),
-        [rest @ .., last] => format!("{} and {last}", rest.join(", ")),
-    }
+    words::list_and(&named)
 }
 
 /// The home's main power island, where the dock goes: the island holding the most
@@ -745,10 +748,7 @@ fn commission_with_costs(
     if u.stays_docked(spec, mode) {
         reply(
             data,
-            format!(
-                "The drone stays docked: it is due for its service, which takes {}. Repair it from the Mining panel.",
-                parts_words(&spec.service_parts, item_registry)
-            ),
+            words::tf("mining.stays_docked", &[("parts", &parts_words(&spec.service_parts, item_registry))]),
         );
         return;
     }
@@ -764,27 +764,17 @@ fn commission_with_costs(
         match mode {
             Mode::Simplified | Mode::Off => {
                 u.held = Some((target.to_string(), manifest.to_vec()));
-                reply(
-                    data,
-                    format!(
-                        "The drone takes off when its battery holds a trip's {}, in {}.",
-                        kwh(spec.trip_wh),
-                        when.unwrap_or_else(|| "a while".to_string())
-                    ),
-                );
+                let when = when.unwrap_or_else(|| words::t("time_words.a_while").to_string());
+                reply(data, words::tf("mining.takes_off_in", &[("kwh", &kwh(spec.trip_wh)), ("when", &when)]));
             }
             Mode::Realistic => {
                 let keep = standing_order(data).is_some_and(|(t, _)| t == target);
                 let why = match when {
-                    Some(w) => format!("its battery is charging and holds a trip's {} in {w}", kwh(spec.trip_wh)),
-                    None => format!(
-                        "its battery holds {} of the {} a trip needs, and the home has no power to spare to charge it",
-                        kwh(u.pack_wh),
-                        kwh(spec.trip_wh)
-                    ),
+                    Some(w) => words::tf("mining.cannot_charging", &[("kwh", &kwh(spec.trip_wh)), ("when", &w)]),
+                    None => words::tf("mining.cannot_no_power", &[("have", &kwh(u.pack_wh)), ("kwh", &kwh(spec.trip_wh))]),
                 };
-                let then = if keep { " Keep mining sends it when it is charged." } else { " Launch it again when it is charged." };
-                reply(data, format!("The drone cannot take off yet: {why}.{then}"));
+                let then = if keep { words::t("mining.keep_sends_it") } else { words::t("mining.launch_again") };
+                reply(data, format!("{why} {then}"));
             }
         }
         return;
@@ -801,10 +791,7 @@ fn tell_if_worn(data: &DataStore, spec: &DroneSpec, mode: Mode, u: &mut DroneUni
         u.told_worn = true;
         notice(
             data,
-            format!(
-                "The drone is due for its service and stays docked until it gets one: {}. Repair it from the Mining panel.",
-                parts_words(&spec.service_parts, item_registry)
-            ),
+            words::tf("mining.now_due", &[("parts", &parts_words(&spec.service_parts, item_registry))]),
         );
     }
 }
@@ -835,7 +822,7 @@ fn parts_on_hand(world: &hecs::World, data: &DataStore, spec: &DroneSpec, item_r
 /// told what is missing.
 fn service(world: &mut hecs::World, data: &DataStore, spec: &DroneSpec, u: &mut DroneUnit, item_registry: Option<&ItemRegistry>) {
     if u.wear_trips <= 0.0 {
-        reply(data, "The drone needs no service yet.".to_string());
+        reply(data, words::t("mining.not_due").to_string());
         return;
     }
     if !free_resources(data) {
@@ -843,7 +830,7 @@ fn service(world: &mut hecs::World, data: &DataStore, spec: &DroneSpec, u: &mut 
         let missing: Vec<(String, u32)> =
             parts.iter().filter(|p| p.have < p.need).map(|p| (p.id.clone(), p.need - p.have)).collect();
         if !missing.is_empty() {
-            reply(data, format!("The drone's service needs {} more.", parts_words(&missing, item_registry)));
+            reply(data, words::tf("mining.service_needs_more", &[("parts", &parts_words(&missing, item_registry))]));
             return;
         }
         let store = crate::crafting::home_store::HomeStore::here(data);
@@ -861,11 +848,7 @@ fn service(world: &mut hecs::World, data: &DataStore, spec: &DroneSpec, u: &mut 
     u.told_worn = false;
     reply(
         data,
-        format!(
-            "The drone is serviced ({}): good for {:.0} more trips.",
-            parts_words(&spec.service_parts, item_registry),
-            spec.service_trips
-        ),
+        words::tf("mining.serviced", &[("parts", &parts_words(&spec.service_parts, item_registry)), ("trips", &format!("{:.0}", spec.service_trips))]),
     );
 }
 
@@ -890,27 +873,22 @@ fn build_readout(
     let ready_in_s = (docked && !u.charged(spec) && rate > 0.0)
         .then(|| f64::from(spec.trip_wh - u.pack_wh) * 3600.0 / f64::from(rate) / scale);
     let when = ready_in_s.map(duration_words);
-    let rate_words = format!("{:.1} kW", spec.charger_w / 1000.0);
+    let kw = format!("{:.1}", spec.charger_w / 1000.0);
+    let in_when = when.clone().unwrap_or_else(|| words::t("time_words.a_while").to_string());
     let power_line = match charge {
-        Charging::Aboard => "Its battery is aboard; the dock charges it when it is home.".to_string(),
-        Charging::Full => "Battery full: ready for a trip.".to_string(),
+        Charging::Aboard => words::t("mining.power_out").to_string(),
+        Charging::Full => words::t("mining.power_full").to_string(),
         Charging::FromHome(_) => match &when {
-            Some(w) => format!("Charging from the home's power at {rate_words}: a trip's charge in {w}."),
-            None => format!("Charging from the home's power at {rate_words}."),
+            Some(w) => words::tf("mining.power_charging_in", &[("kw", &kw), ("when", w)]),
+            None => words::tf("mining.power_charging", &[("kw", &kw)]),
         },
         Charging::Shed => match mode {
-            Mode::Realistic => "Not charging: the home has no power to spare. It charges again when the home's panels or batteries can give it power.".to_string(),
-            Mode::Simplified | Mode::Off => format!(
-                "The home has no power to spare, so the dock charges it anyway (Simplified): a trip's charge in {}.",
-                when.clone().unwrap_or_else(|| "a while".to_string())
-            ),
+            Mode::Realistic => words::t("mining.power_none_to_spare").to_string(),
+            Mode::Simplified | Mode::Off => words::tf("mining.power_anyway", &[("when", &in_when)]),
         },
         Charging::NoGrid => match mode {
-            Mode::Realistic => "Not charging: the home has no battery bank for the dock to charge it from.".to_string(),
-            Mode::Simplified | Mode::Off => format!(
-                "The home has no battery bank, so the dock charges it anyway (Simplified): a trip's charge in {}.",
-                when.clone().unwrap_or_else(|| "a while".to_string())
-            ),
+            Mode::Realistic => words::t("mining.power_no_bank").to_string(),
+            Mode::Simplified | Mode::Off => words::tf("mining.power_no_bank_anyway", &[("when", &in_when)]),
         },
     };
     let parts = parts_on_hand(world, data, spec, item_registry);
@@ -919,9 +897,9 @@ fn build_readout(
     let per = spec.wear_per_trip(mode).max(1e-6);
     let trips_left = ((spec.service_trips - u.wear_trips).max(0.0) / per + 1e-3).floor() as u32;
     let blocked = if u.stays_docked(spec, mode) {
-        Some("Due for its service: it stays docked until it is repaired.".to_string())
+        Some(words::t("mining.blocked_service").to_string())
     } else if docked && !u.charged(spec) && mode == Mode::Realistic {
-        Some(format!("Its battery holds {} of the {} a trip needs.", kwh(u.pack_wh), kwh(spec.trip_wh)))
+        Some(words::tf("mining.blocked_battery", &[("have", &kwh(u.pack_wh)), ("kwh", &kwh(spec.trip_wh))]))
     } else {
         None
     };
@@ -1120,14 +1098,14 @@ fn came_back_empty(
         .iter()
         .map(|(ore, _)| item_registry.and_then(|r| r.items.get(ore)).map(|d| d.name.clone()).unwrap_or_else(|| ore.clone()))
         .collect();
-    let what = match ores.as_slice() {
-        [] => "ore of the kind it was sent for".to_string(),
-        [one] => one.clone(),
-        [rest @ .., last] => format!("{} or {last}", rest.join(", ")),
+    let mut line = if ores.is_empty() {
+        words::tf("mining.came_back_empty_any", &[("rock", &rock)])
+    } else {
+        words::tf("mining.came_back_empty", &[("rock", &rock), ("ores", &words::list_or(&ores))])
     };
-    let mut line = format!("The drone came back empty from {rock}: it holds no more {what}.");
     if ended {
-        line.push_str(" Keep mining is off.");
+        line.push(' ');
+        line.push_str(words::t("mining.keep_is_off"));
     }
     log::info!("[Mining] {line}");
     if let Some(slot) = data.get::<std::sync::Mutex<Vec<String>>>("player_notices") {

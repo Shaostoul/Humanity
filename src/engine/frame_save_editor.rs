@@ -171,7 +171,7 @@ pub(crate) fn run(state: &mut EngineState) {
         crate::engine::home_plot::reseat_floor(state);
         if close.held_back {
             state.gui_state.shell.pending_notices.push(
-                crate::engine::home_plot::EDITOR_HELD_BACK.to_string(),
+                crate::engine::home_plot::editor_held_back().to_string(),
             );
         } else if let Some(note) = pick_note {
             state.gui_state.shell.pending_notices.push(note);
@@ -411,16 +411,14 @@ pub(crate) fn run(state: &mut EngineState) {
                 }
                 Err(e) => {
                     log::warn!("Construction: save failed: {e}");
-                    state.gui_state.build.construction_save_note = format!("Save FAILED: {e}");
+                    state.gui_state.build.construction_save_note = humanity_core::i18n::tf("construction.keep.failed", &[("error", &e)]);
                 }
             }
         } else if !crate::engine::own_home::authors_data_files(state.gui_state.prefs.settings.play_mode) {
             // The legacy fallback layout (the ship did not assemble) has no home
             // design of the player's to keep, and outside Dev nothing is written
             // to the data files.
-            state.gui_state.build.construction_save_note = "Not kept: outside the Dev mode the fallback layout's \
-                                 changes are not saved (your home did not load from its design)."
-                .to_string();
+            state.gui_state.build.construction_save_note = humanity_core::i18n::t("construction.keep.not_kept_layout").to_string();
         } else {
             if save_structure {
                 if let Some(layout) = &state.homestead_layout {
@@ -440,12 +438,12 @@ pub(crate) fn run(state: &mut EngineState) {
                         Ok(()) => {
                             log::info!("Construction: machine layout saved to {}", path.display());
                             state.gui_state.build.construction_save_note =
-                                "Saved home structure + machines.".to_string();
+                                humanity_core::i18n::t("construction.keep.structure_machines").to_string();
                         }
                         Err(e) => {
                             log::warn!("Construction: machine save failed: {e}");
                             state.gui_state.build.construction_save_note =
-                                format!("Machine save FAILED: {e}");
+                                humanity_core::i18n::tf("construction.keep.machine_save_failed", &[("error", &e)]);
                         }
                     }
                 }

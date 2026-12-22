@@ -1471,7 +1471,7 @@ pub fn decrypt_private_key(encrypted: &str, salt: &str, passphrase: &str, iterat
     let cipher = Aes256Gcm::new((&derived_key).into());
     let nonce = Nonce::<Aes256Gcm>::try_from(iv).map_err(|_| "Encrypted data too short".to_string())?;
     let plaintext = cipher.decrypt(&nonce, ciphertext)
-        .map_err(|_| "Decryption failed: wrong passphrase or corrupted data".to_string())?;
+        .map_err(|_| humanity_core::i18n::t("passphrase.decrypt_failed").to_string())?;
 
     if plaintext.len() != 32 {
         return Err(format!("Expected 32-byte key, got {}", plaintext.len()));
@@ -2045,6 +2045,10 @@ impl AppConfig {
             humanity_core::i18n::set_language("en");
             "en".to_string()
         };
+        // The connection's first line was made before the language was known: made again in it.
+        if state.chat.ws_client.is_none() {
+            state.chat.ws_status = humanity_core::i18n::t("chat.left_panel.not_connected").to_string();
+        }
         // Rehydrate the saved-server list (identity only; channels and
         // connection state fill in when each server is actually connected).
         for s in &self.saved_servers {

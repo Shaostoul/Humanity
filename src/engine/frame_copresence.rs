@@ -81,7 +81,7 @@ pub(crate) fn run(state: &mut EngineState) {
                     // or to name. Say so under the HUD instead of joining.
                     crate::engine::home_plot::refuse_shared_world(
                         state,
-                        crate::engine::home_plot::OWN_SHIP.to_string(),
+                        crate::engine::home_plot::own_ship().to_string(),
                         None,
                     );
                 }
@@ -116,7 +116,7 @@ pub(crate) fn run(state: &mut EngineState) {
                     } else {
                         crate::engine::home_plot::refuse_shared_world(
                             state,
-                            crate::engine::home_plot::OWN_SHIP.to_string(),
+                            crate::engine::home_plot::own_ship().to_string(),
                             None,
                         );
                     }

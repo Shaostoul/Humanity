@@ -280,12 +280,12 @@ pub struct WorldArea {
     /// Settings > Graphics card sets the request fields with the tier the user clicked; lib.rs
     /// consumes them (it owns data_dir + the download thread). One download at a time: the dl
     /// slot carries (tier, progress) where progress is (downloaded_bytes, total_bytes,
-    /// status_line); None = no download running.
+    /// stage); None = no download running.
     pub star_catalog_download: Option<crate::renderer::stars::StarCatalogTier>,
     pub star_catalog_remove: Option<crate::renderer::stars::StarCatalogTier>,
     pub star_catalog_dl: Option<(
         crate::renderer::stars::StarCatalogTier,
-        std::sync::Arc<std::sync::Mutex<(u64, u64, String)>>,
+        std::sync::Arc<std::sync::Mutex<(u64, u64, SkyDownload)>>,
     )>,
     /// Installed size in bytes per DOWNLOADABLE tier, indexed by StarCatalogTier::index()
     /// (the standard catalog always ships with the app and is not tracked here). Refreshed by
@@ -295,10 +295,10 @@ pub struct WorldArea {
     /// fields above but for the single downloadable galaxy_glow_ultra.png (16384x8192,
     /// ~99 MB). The Settings > Graphics glow chooser sets the request bools; lib.rs
     /// consumes them (it owns data_dir + the download thread). Progress =
-    /// (downloaded_bytes, total_bytes, status_line); None = no download running.
+    /// (downloaded_bytes, total_bytes, stage); None = no download running.
     pub galaxy_glow_download: bool,
     pub galaxy_glow_remove: bool,
-    pub galaxy_glow_dl: Option<std::sync::Arc<std::sync::Mutex<(u64, u64, String)>>>,
+    pub galaxy_glow_dl: Option<std::sync::Arc<std::sync::Mutex<(u64, u64, SkyDownload)>>>,
     /// Installed size in bytes of data/galaxy_glow_ultra.png; None = not downloaded.
     /// Refreshed by lib.rs at init and after download/remove, not polled per frame.
     pub galaxy_glow_installed: Option<u64>,
@@ -309,6 +309,36 @@ pub struct WorldArea {
     /// What the death cost in the Death mode chosen, the pack prompt and the rules
     /// (2026-10-04, systems::death_pack; set by engine/death_pack.rs).
     pub death_pack: humanity_systems::death_pack::DeathPackHud,
+}
+
+/// Where a sky download is (a star catalogue, the sharper Milky Way glow): set by its thread
+/// (engine/frame_tail.rs) and put into words by the page that draws it, so the words follow the
+/// app's language and no code reads them back.
+#[derive(Debug, Clone, PartialEq)]
+pub enum SkyDownload {
+    Connecting,
+    Downloading,
+    Verifying,
+    Done,
+    /// It stopped, and why.
+    Failed(String),
+}
+
+impl SkyDownload {
+    pub fn failed(&self) -> bool {
+        matches!(self, Self::Failed(_))
+    }
+
+    pub fn words(&self) -> String {
+        use humanity_core::i18n::{t, tf};
+        match self {
+            Self::Connecting => t("chat.left_panel.connecting").to_string(),
+            Self::Downloading => t("graphics.sky_download.downloading").to_string(),
+            Self::Verifying => t("graphics.sky_download.verifying").to_string(),
+            Self::Done => t("tasks.status_done").to_string(),
+            Self::Failed(why) => tf("graphics.sky_download.failed", &[("why", why)]),
+        }
+    }
 }
 
 impl Default for WorldArea {

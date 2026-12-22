@@ -2138,7 +2138,7 @@ mod tests {
     /// own door on its own plot (where the game stands its camera, `game_spawn_on`); the
     /// thirteenth is a guest, as a guest has always been: its welcome's home_plot is null and it
     /// arrives in the Commons, where its game puts its home away and tells it, when it presses B,
-    /// the guest's sentence (engine/home_plot.rs `GUEST_NO_EDITOR`, which the rig's guest order
+    /// the guest's sentence (engine/home_plot.rs `guest_no_editor()`, which the rig's guest order
     /// checks on screen).
     ///
     /// (The plots stood along First Street on the seed ship; since 2026-12-18 the generated ship's

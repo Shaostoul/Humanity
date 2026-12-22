@@ -14,6 +14,7 @@
 use humanity_core::ecs::components::{Creature, Harvestable, Transform};
 use humanity_core::ecs::systems::System;
 use humanity_core::hot_reload::data_store::DataStore;
+use crate::words;
 use glam::{Quat, Vec3};
 use serde::Deserialize;
 use std::collections::HashMap;
@@ -408,15 +409,15 @@ pub fn collect_notice(
 ) -> String {
     let name = |id: &str| items.and_then(|r| r.items.get(id)).map(|d| d.name.clone()).unwrap_or_else(|| id.to_string());
     match outcome {
-        CollectOutcome::NotReady => format!("{source_name} has nothing to collect yet"),
+        CollectOutcome::NotReady => words::tf("livestock.nothing_yet", &[("name", &source_name)]),
         CollectOutcome::Took { item, taken, left, .. } if *left > 0 => {
-            format!("+{taken} {} from {source_name} ({left} left there: your pack is full)", name(item))
+            words::tf("livestock.took_some", &[("n", taken), ("item", &name(item)), ("name", &source_name), ("left", left)])
         }
-        CollectOutcome::Took { item, taken, .. } => format!("+{taken} {} from {source_name}", name(item)),
+        CollectOutcome::Took { item, taken, .. } => words::tf("livestock.took", &[("n", taken), ("item", &name(item)), ("name", &source_name)]),
         CollectOutcome::PackFull { item, unit_l, free_l } if *unit_l > 0.0 => {
-            format!("Your pack is full: one {} takes {unit_l:.1} L and {free_l:.1} L is free", name(item))
+            words::tf("livestock.full_litres", &[("item", &name(item)), ("litres", &format!("{unit_l:.1}")), ("free", &format!("{free_l:.1}"))])
         }
-        CollectOutcome::PackFull { .. } => "Your pack is full".to_string(),
+        CollectOutcome::PackFull { .. } => words::t("livestock.full").to_string(),
     }
 }
 

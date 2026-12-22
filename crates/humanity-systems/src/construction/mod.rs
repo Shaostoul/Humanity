@@ -21,6 +21,7 @@ pub use site::PlanetSite;
 use humanity_core::ecs::components::Transform;
 use humanity_core::ecs::systems::System;
 use humanity_core::hot_reload::data_store::DataStore;
+use crate::words;
 #[cfg(test)]
 use glam::Vec3;
 use serde::Deserialize;
@@ -119,20 +120,17 @@ pub enum NotOutdoors {
     UnderRoof,
 }
 
-/// Why a fire needs open sky, in the words both refusals give: a campfire's
-/// under a roof ([`NotOutdoors::UnderRoof`]) and a roof's over a campfire
-/// ([`roof_over_fire_reason`]), so the player hears one reason from either
-/// side (the BUG-153 review, 2026-10-05).
-const NEEDS_OPEN_SKY: &str = "needs open sky over it, because under a roof its smoke would fill the shelter";
-
 impl NotOutdoors {
     /// Why, in words that follow "The Campfire is not built here: " and
-    /// "Placing Campfire: ".
+    /// "Placing Campfire: ". Why a fire needs open sky is said the same way by
+    /// a campfire's refusal under a roof and by a roof's over a campfire
+    /// ([`roof_over_fire_reason`]), so the player hears one reason from either
+    /// side (the BUG-153 review, 2026-10-05).
     pub fn reason(self) -> String {
         match self {
-            NotOutdoors::Aboard => "it is built outdoors on a planet's ground, never indoors or aboard the ship".to_string(),
-            NotOutdoors::NoAir => "a fire needs air to burn, and there is no breathable air here".to_string(),
-            NotOutdoors::UnderRoof => format!("it {NEEDS_OPEN_SKY}"),
+            NotOutdoors::Aboard => words::t("building.outdoors.aboard").to_string(),
+            NotOutdoors::NoAir => words::t("building.outdoors.no_air").to_string(),
+            NotOutdoors::UnderRoof => words::t("building.outdoors.under_roof").to_string(),
         }
     }
 }
@@ -141,7 +139,7 @@ impl NotOutdoors {
 /// outdoors: a campfire), in words that follow "The Wood Roof is not built
 /// here: " and "Placing Wood Roof: " ([`roofs_over_outdoors_piece`]).
 pub fn roof_over_fire_reason(fire: &str) -> String {
-    format!("it would roof over the {fire}, which {NEEDS_OPEN_SKY}")
+    words::tf("building.outdoors.roof_over_fire", &[("fire", &fire)])
 }
 
 /// The piece built only outdoors (a campfire: burning, gone out, or still
@@ -236,14 +234,10 @@ pub fn missing_list(missing: &[(String, u32)], items: Option<&crate::inventory::
         .iter()
         .map(|(id, more)| {
             let name = items.and_then(|r| r.items.get(id)).map_or_else(|| id.clone(), |d| d.name.clone());
-            format!("{more} more {name}")
+            words::tf("crafting.more_item", &[("n", more), ("item", &name)])
         })
         .collect();
-    match parts.as_slice() {
-        [] => String::new(),
-        [one] => one.clone(),
-        [rest @ .., last] => format!("{} and {last}", rest.join(", ")),
-    }
+    words::list_and(&parts)
 }
 
 /// A glazed opening in a piece (`Blueprint::window`), metres.
@@ -620,10 +614,10 @@ impl ConstructionSystem {
 pub fn shared_build_refusal<'a>(bp: &Blueprint, data: &'a DataStore) -> Result<&'a shared::OutQueue, String> {
     if !bp.shared {
         let registry = data.get::<BlueprintRegistry>("blueprint_registry");
-        return Err(registry.map_or_else(|| "it is not a piece the server keeps".to_string(), shared::only_shell_pieces_words));
+        return Err(registry.map_or_else(|| words::t("building.not_a_kept_piece").to_string(), shared::only_shell_pieces_words));
     }
     data.get::<shared::OutQueue>(shared::OUT_CHANNEL)
-        .ok_or_else(|| "there is no way to send it to the server right now".to_string())
+        .ok_or_else(|| words::t("building.cannot_send").to_string())
 }
 
 /// Start one build: refuse it, with the reason and nothing taken, or take its
@@ -654,7 +648,7 @@ pub fn shared_build_refusal<'a>(bp: &Blueprint, data: &'a DataStore) -> Result<&
 /// refusal gives back exactly what was written down.
 pub fn begin_build(world: &mut hecs::World, data: &DataStore, req: BuildRequest) -> Result<String, String> {
     let Some(bp) = data.get::<BlueprintRegistry>("blueprint_registry").and_then(|r| r.get(&req.blueprint_id).cloned()) else {
-        return Err(format!("Unknown blueprint '{}'", req.blueprint_id));
+        return Err(words::tf("building.unknown_blueprint", &[("id", &req.blueprint_id)]));
     };
     // KEPT BY THE SERVER (ship homes increment 5): only a piece the server
     // keeps, and only with somewhere to hand it to. Asked before anything is
@@ -664,28 +658,28 @@ pub fn begin_build(world: &mut hecs::World, data: &DataStore, req: BuildRequest)
     let out = match &req.shared_frame {
         None => None,
         Some(_) => match shared_build_refusal(&bp, data) {
-            Err(why) => return Err(format!("{} not built: {why}", bp.name)),
+            Err(why) => return Err(words::tf("building.refused", &[("name", &bp.name), ("why", &why)])),
             Ok(out) => Some(out),
         },
     };
     // OUTDOORS ONLY (BUG-153): a fire is never built aboard the ship, under
     // a roof, or where there is no air to burn.
     if let Some(why) = outdoors_refusal(&bp, world, data, req.site.as_ref(), &req.pose) {
-        return Err(format!("The {} is not built here: {}", bp.name, why.reason()));
+        return Err(words::tf("building.not_here", &[("name", &bp.name), ("why", &why.reason())]));
     }
     // NOR A ROOF OVER ONE (the BUG-153 review, 2026-10-05): a fire stays in
     // the open for its whole life, so no roof is built over a campfire,
     // burning, gone out or still going up, for the campfire's own reason.
     let registry = data.get::<BlueprintRegistry>("blueprint_registry");
     if let Some(fire) = roofs_over_outdoors_piece(&bp, world, registry, req.site.as_ref(), &req.pose) {
-        return Err(format!("The {} is not built here: {}", bp.name, roof_over_fire_reason(&fire)));
+        return Err(words::tf("building.not_here", &[("name", &bp.name), ("why", &roof_over_fire_reason(&fire))]));
     }
     // ONE PIECE PER SPOT (review of the shelter commit): a piece, or a
     // scaffold still going up, with this exact box already stands here, so a
     // second press would spend the materials twice for what looks like one
     // wall. Refused before anything is taken.
     if placement::occupied(world, &req.pose, req.site.as_ref()) {
-        return Err(format!("{} not built: one already stands there", bp.name));
+        return Err(words::tf("building.refused", &[("name", &bp.name), ("why", &words::t("building.why.occupied"))]));
     }
 
     // MATERIALS ARE REAL (v0.746): the doc header always said "consumes
@@ -705,7 +699,7 @@ pub fn begin_build(world: &mut hecs::World, data: &DataStore, req: BuildRequest)
         .next()
         .map(|(e, _)| e);
     let Some(player) = player else {
-        return Err("No builder inventory".to_string());
+        return Err(words::t("building.no_backpack").to_string());
     };
     // On a planet only the pack counts: the home's storage is in orbit
     // (review of the planet build, 2026-09-27).
@@ -726,11 +720,11 @@ pub fn begin_build(world: &mut hecs::World, data: &DataStore, req: BuildRequest)
         // id, before).
         let list = missing_list(&missing, data.get::<crate::inventory::ItemRegistry>("item_registry"));
         return Err(if on_planet {
-            format!("need {list} in your pack to build {} here: on a planet you build from what you carry", bp.name)
+            words::tf("building.need_planet", &[("items", &list), ("name", &bp.name)])
         } else if let Some(why) = away {
-            format!("need {list} in your pack to build {} here: {why}", bp.name)
+            words::tf("building.need_away", &[("items", &list), ("name", &bp.name), ("why", &why)])
         } else {
-            format!("need {list} to build {}", bp.name)
+            words::tf("building.need_home", &[("items", &list), ("name", &bp.name)])
         });
     }
     // What was taken, item by item, from the pack and from the home's storage:
@@ -769,7 +763,7 @@ pub fn begin_build(world: &mut hecs::World, data: &DataStore, req: BuildRequest)
     if let (Some(frame), Some(out)) = (req.shared_frame, out) {
         let intent = shared::SharedBuildIntent { frame, blueprint_id: bp.id.clone(), pose: req.pose, spent };
         out.lock().unwrap_or_else(std::sync::PoisonError::into_inner).push(intent);
-        return Ok(format!("Placing {} in the shared world...", bp.name));
+        return Ok(words::tf("building.placing_shared", &[("name", &bp.name)]));
     }
 
     // Where it goes: the ghost's pose, as the player saw it (x and z on the
@@ -787,7 +781,7 @@ pub fn begin_build(world: &mut hecs::World, data: &DataStore, req: BuildRequest)
     if let Some(site) = req.site {
         let _ = world.insert_one(scaffold, site);
     }
-    Ok(format!("Building {}...", bp.name))
+    Ok(words::tf("building.building", &[("name", &bp.name)]))
 }
 
 impl System for ConstructionSystem {
@@ -904,7 +898,7 @@ impl System for ConstructionSystem {
         }
 
         // One honest status line for the GUI (missing materials, in-progress,
-        // completed) — same pattern as auto_craft_status.
+        // completed), the pattern of the crafting tick's machine states.
         if let Some(s) = status {
             if let Some(slot) = data.get::<std::sync::Mutex<String>>("build_status") {
                 if let Ok(mut b) = slot.lock() {

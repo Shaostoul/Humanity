@@ -61,6 +61,7 @@ use serde::Deserialize;
 
 use humanity_core::ecs::components::{CropInstance, CropPicking, STAGE_DEAD};
 use humanity_core::hot_reload::data_store::DataStore;
+use crate::words;
 
 /// The shipped copy, so a bare exe with no data folder still has it.
 pub const HARVEST_WINDOWS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/garden/harvest_windows.ron"));
@@ -628,27 +629,22 @@ impl Picking {
 /// (Realistic mode).
 fn over_notice(areas: &[String]) -> String {
     let place = match areas {
-        [one] if one.is_empty() => "your hand-planted crops".to_string(),
+        [one] if one.is_empty() => words::t("garden.hand_planted").to_string(),
         [one] => one.replace('_', " "),
-        many => format!("{} grow areas", many.len()),
+        many => words::tn("your_home.crops_areas", many.len() as i64, &[]),
     };
-    format!(
-        "Ripe produce went past its best unpicked in {place}. Picked crops (tomatoes, peppers, \
-         cut herbs...) give a share of their season at each pick, and in Realistic picking a \
-         pick not taken before the next comes ripe is lost. Harvest them often, or choose \
-         Forgiving picking in Settings."
-    )
+    words::tf("garden.pick.over_notice", &[("place", &place)])
 }
 
 /// "2.5 garden days", "1 garden day", "less than a garden day".
 fn days_words(days: f64) -> String {
     if days < 0.95 {
-        return "less than a garden day".to_string();
+        return words::t("garden.days_less").to_string();
     }
     let s = format!("{days:.1}");
     match s.strip_suffix(".0").unwrap_or(&s) {
-        "1" => "1 garden day".to_string(),
-        t => format!("{t} garden days"),
+        "1" => words::t("garden.days_one").to_string(),
+        t => words::tf("garden.days_many", &[("n", &t)]),
     }
 }
 
@@ -657,25 +653,22 @@ fn days_words(days: f64) -> String {
 /// share comes, and in Realistic mode what passed over.
 pub fn card_row(plan: &Plan, rec: Option<&CropPicking>, ripe: bool, realistic: bool) -> String {
     if !ripe {
-        return format!(
-            "picked once ripe: {} picks, one every {}",
-            plan.picks,
-            days_words(plan.every_days)
-        );
+        return words::tf("garden.pick.before", &[("picks", &plan.picks), ("days", &days_words(plan.every_days))]);
     }
     let fresh = CropPicking::default();
     let rec = rec.unwrap_or(&fresh);
     let (now, left, total) = (ready(rec, plan, realistic), left(rec, plan, realistic), plan.picks);
-    let mut s = match now {
-        0 => format!("{left} of {total} picks left, next in {}", days_words(next_in(rec, plan, realistic))),
-        1 => format!("a pick is ready now, {left} of {total} left"),
-        n => format!("{n} picks are ready now, {left} of {total} left"),
+    let row = match now {
+        0 => words::tf("garden.pick.none_now", &[("left", &left), ("total", &total), ("days", &days_words(next_in(rec, plan, realistic)))]),
+        1 => words::tf("garden.pick.one_now", &[("left", &left), ("total", &total)]),
+        n => words::tf("garden.pick.many_now", &[("n", &n), ("left", &left), ("total", &total)]),
     };
     let over = passed_over(rec, plan, realistic);
     if over > 0 {
-        s.push_str(&format!(", {over} went past their best unpicked"));
+        words::tf("garden.pick.with_over", &[("row", &row), ("n", &over)])
+    } else {
+        row
     }
-    s
 }
 
 /// What the Garden panel knows of one crop's picking (`GuiView::row`): its
@@ -726,27 +719,32 @@ pub fn write_stage_word(
 ) -> std::fmt::Result {
     use std::fmt::Write as _;
     if dead {
-        out.write_str("dead")
+        out.write_str(words::t("garden.stage.dead"))
     } else if ready {
-        out.write_str("ready")
+        out.write_str(words::t("garden.stage.ready"))
     } else if let Some(days) = row.bearing_next_in {
         if long {
-            write!(out, "bearing, next pick in {}", days_words(days))
+            out.write_str(&words::tf("garden.stage.bearing", &[("days", &days_words(days))]))
         } else if days < 0.95 {
-            out.write_str("bearing\nnext <1d")
+            out.write_str(words::t("garden.stage.bearing_soon"))
         } else {
+            // The words either side of the number, written straight out: no String (above).
+            let said = words::t("garden.stage.bearing_next");
+            let (before, after) = said.split_once("{{n}}").unwrap_or((said, ""));
+            out.write_str(before)?;
             // "1.5", or "2" for "2.0", printed onto the stack (a huge number falls back to a String).
             let mut num = ShortNumber::default();
             match write!(num, "{days:.1}") {
                 Ok(()) => {
                     let s = num.as_str();
-                    write!(out, "bearing\nnext {}d", s.strip_suffix(".0").unwrap_or(s))
+                    out.write_str(s.strip_suffix(".0").unwrap_or(s))?;
                 }
                 Err(_) => {
                     let s = format!("{days:.1}");
-                    write!(out, "bearing\nnext {}d", s.strip_suffix(".0").unwrap_or(&s))
+                    out.write_str(s.strip_suffix(".0").unwrap_or(&s))?;
                 }
             }
+            out.write_str(after)
         }
     } else {
         out.write_str(stage)

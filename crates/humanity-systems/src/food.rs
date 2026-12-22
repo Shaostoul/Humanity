@@ -1046,7 +1046,8 @@ impl FoodSystem {
                     message.push_str(&line);
                 }
                 for w in self.wounds.lines(effects, registry) {
-                    message.push_str(&format!(" For {}: {}", w.name, w.line));
+                    message.push(' ');
+                    message.push_str(&crate::words::tf("illness.for_name", &[("name", &w.name), ("help", &w.line)]));
                 }
             }
             log::info!("[Medical] {} {item_id}: {message}", if out.used { "used" } else { "kept" });

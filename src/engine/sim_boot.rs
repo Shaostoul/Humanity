@@ -302,11 +302,8 @@ pub(crate) fn boot(opts: SimBootOptions) -> SimBoot {
         "summon_vehicle",
         std::sync::Mutex::new(Option::<u64>::None),
     );
-    // Live production status (v0.681): CraftingSystem writes one honest
-    // line per auto machine each tick ("Assemble Rover — 42%", "waiting
-    // for Steel Ingot x6", "pad full, line paused"); the GUI shows them.
-    data_store.insert("auto_craft_status", std::sync::Mutex::new(Vec::<String>::new()));
-    // The same lines as facts, by machine, for the Your home page (crafting::auto_lines, 2026-11-28).
+    // Live production status (v0.681): what CraftingSystem says each auto machine is doing, each
+    // tick, as facts by machine (crafting::auto_lines, 2026-11-28); the pages make the words.
     data_store.insert(humanity_systems::crafting::auto_lines::LINES_KEY, std::sync::Mutex::new(Vec::<humanity_systems::crafting::auto_lines::AutoLine>::new()));
     // Death & recovery (v0.745, loop-map rung 1): FoodSystem writes the
     // death cause here when the player's health reaches zero; the frame
