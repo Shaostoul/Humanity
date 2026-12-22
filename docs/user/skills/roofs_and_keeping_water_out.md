@@ -543,7 +543,7 @@ for the person under it.
   the ship it takes them from your pack first, then from the home's
   storage; on a planet only what you carry counts, because the home's
   storage is in orbit. Finishing a piece gives experience in the
-  Shelter Building skill. A roof is never built over a campfire,
+  Construction skill. A roof is never built over a campfire,
   burning, gone out or still going up, because under a roof its smoke
   would fill the shelter ([Making and Controlling
   Fire](making_and_controlling_fire.md)).

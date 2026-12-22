@@ -7,7 +7,8 @@ the status line of its design document (most were checked against the code on 20
 and each says so), and the design document is where to go for detail. How it was checked: the
 `GuiPage` count against `src/gui/mod.rs`, the website's page count against `web/pages/*.html`, the
 version against `Cargo.toml`, every other line against the named design document. The page counts,
-the Market and Play's pages were checked against the code again on 2026-12-21. Nothing here
+the Market and Play's pages were checked against the code again on 2026-12-21, and the ore, mining
+and ship's air lines on 2026-12-22. Nothing here
 was booted from the cloud thread that wrote it.
 
 **Where the other answers live.** What exists, feature by feature, with its files:
@@ -79,8 +80,9 @@ here.
 | The body and health | Built: vitals and their real-scale meters, every frame | Wounds by region (loadouts rung 7), the body's load (rung 9) | [body-and-health.md](design/body-and-health.md) |
 | Creatures and combat | Built and registered, little reachable in ordinary play | PvP arenas first, then PvE | [creatures-and-combat.md](design/creatures-and-combat.md) |
 | Vehicles | Ground vehicles built (kits that deploy) | Getting down to a planet (undecided proposal); the gravity arc | [vehicles-and-flight.md](design/vehicles-and-flight.md), [leaving-the-ship.md](design/leaving-the-ship.md) |
-| Ore to parts (real amounts, the refinery, 3D printers) | Rungs 1 to 4 (2026-12-22): materials by weight; real rock and the refinery; the home's three printers; the recycler and the rolling mill | Rungs 5 to 7: lines, volume, the yard | [ore-to-parts.md](design/ore-to-parts.md) |
-| Drone mining | Design only (2026-11-06) | Its first rung | [drone-mining.md](design/drone-mining.md) |
+| Ore to parts (real amounts, the refinery, 3D printers) | All seven rungs (2026-12-22): materials by weight, and every recipe weighed by a check; real rock and the refinery; the home's three printers; the recycler and the rolling mill; the bead pipe and the freight door; the mining tug, the dock's printer and a share of the ship's hauler; the yard, on Colony | What each rung left for later (its section 9) | [ore-to-parts.md](design/ore-to-parts.md) |
+| The ship's air | Each ring's air worked out from its plants, soil, people, animals and machines, the same for everyone on a server; breathed in the streets, the Commons and your garden, and shown on Colony; a server's admin can start and end a drill (2026-12-22) | A hole in the hull; sections that seal | [ship-life-support.md](design/ship-life-support.md) |
+| Drone mining | The home's drone and tug fetch rock by weight ([ore-to-parts.md](design/ore-to-parts.md)); the flight itself is design only (2026-11-06) | Its first rung | [drone-mining.md](design/drone-mining.md) |
 | Characters | Rungs 0 and 1 of animation (2026-11-08) with real bodies; body shape sliders | Later rungs | [character-animation.md](design/character-animation.md) |
 | Saves | Built: a home's save with its backpack and systems | A saved position and a save version | [world-save-format.md](design/world-save-format.md) |
 

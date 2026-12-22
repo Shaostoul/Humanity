@@ -1099,8 +1099,8 @@ loaded ("Labelled: Flashing lights."); the desktop takes only a link to a pictur
 "render.png" in a non-friend's message no longer withholds its card) and removes it word by word;
 sizes round an exact half up on both apps, held to `scripts/tests/fixtures/size-words-cases.json`.
 Website: the thread panel shows cards; an item opened from a card in its framed window signs through
-the chat that opened it when the identity is passphrase-wrapped (`upload-window.js` `sign`, Media
-purposes only); cards no longer on the page are let go.
+the chat that opened it when it has no key of its own (`upload-window.js` `sign`, Media purposes only;
+made for a key locked with a passphrase, which since 2026-12-22 the item window opens itself, BUG-621); cards no longer on the page are let go.
 **Rename a file, and choose a picture already on an item as its cover (v0.1512.0).** In an item's
 Edit window every file has Rename (the item's own file too): a box holding the name without its
 ending, the ending shown fixed after it, so a rename can never turn a model into something else.
@@ -1359,6 +1359,19 @@ enters a handler through `hosArg`/`hosNum`, text enters markup through `hosEsc`.
 Post-quantum cryptographic keypair (Dilithium3 / ML-DSA-65, FIPS 204) IS your identity, derived deterministically from the BIP39 24-word seed. No sign-up, no passwords stored on any server. (Ed25519 survives only as the Solana wallet, its key derived from the seed under its own label since 2026-11-19, and in the hybrid release signature; see the canonical crypto table in `docs/reference/cryptography.md`.)
 - Web: `web/chat/crypto.js` (key derivation), `web/shared/pq-identity.js` (Dilithium signing)
 - Server: `src/relay/relay.rs` (signature verification), `crates/humanity-protocol/src/pq_crypto.rs`
+
+### A passphrase on the website's key (web, 2026-12-22, BUG-621)
+Chat's account menu, Protect Key, sets a passphrase. From then on the browser keeps the key only
+sealed with it: the sealed copy is written, read back and opened before the readable one goes. The
+first page that needs the key asks for the passphrase, once a visit; the site's other tabs get the key
+from the open one, and Not now leaves the page as a visitor's. It locks again when the last tab closes,
+after the time chosen in Settings, Security (Auto-Lock Timer), and with Lock now in the Protect Key
+window; never during a call. Nobody can open it without the passphrase: the recovery phrase brings the
+account back. An account with no passphrase is still kept readable, and Settings says so. The desktop
+app's own: "The base service holds the identity, and locks it", below.
+- Web: `web/shared/key-store.js` (every page that uses the key loads it), `web/chat/chat-profile.js`
+- Design: `docs/design/client_side_identity_keys.md`, "In a browser"
+- Tests: `scripts/tests/identity-unlock-web.test.js`
 
 ### BIP39 Recovery Phrase
 Since v0.1506.0 the 24 words, and the device-link code that carries the same key, start covered
@@ -7062,8 +7075,8 @@ becomes finished tools on its own. Three pieces:
 - **AutoRefine machines** (`data/machines/home.ron` `auto_recipe` -> `AutoRefine` ECS
   component): a machine continuously runs one recipe against the HOME inventory
   whenever the inputs are in stock -- the refinery auto-runs `refine_rock` (drone rock ->
-  iron and all the rest; the smelter on ore and coal until 2026-12-22), the NEW workbench machine auto-runs `craft_hammer` (iron + plank
-  -> hammer). Inputs consumed from home stock, timed batch per machine (machines run
+  iron and all the rest; the smelter on ore and coal until 2026-12-22), the NEW workbench machine auto-runs `craft_hammer` (840 g of iron
+  -> a hammer; iron and a plank until 2026-12-22). Inputs consumed from home stock, timed batch per machine (machines run
   concurrently), outputs land back in home stock. Deliberately no skill gate: owning
   the machine is the unlock. Data-driven -- any machine gains auto production by
   adding `auto_recipe` in the RON, no code.

@@ -157,8 +157,8 @@ its column and the exact English words:
 ```json
 {
   "words": {
-    "name/Iron Ingot": "Lingote de ferro",
-    "description/Smelted iron bar": "Barra de ferro fundido"
+    "name/Iron Beads": "Esferas de ferro",
+    "name/Hammer": "Martelo"
   }
 }
 ```

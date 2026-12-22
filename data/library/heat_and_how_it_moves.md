@@ -424,9 +424,11 @@ wood stove puts into the air it stands in aboard.
   body has one skin, so it spreads it all round (`crates/humanity-systems/src/construction/fires.rs`;
   [Making and Controlling Fire](/library#making-and-controlling-fire) has the
   rest).
-- **Indoors aboard.** Inside your home aboard the station the air is
-  sealed and still, at the home's own temperature, and the weather line
-  says so: "Indoors", with the temperature and "still air". In a grow
+- **Indoors aboard.** Inside your house aboard the ship the air is
+  still, at the home's own temperature, and the weather line
+  says so: "Indoors", with the temperature and "still air". Your garden,
+  the grass and the hens' run stand open under the ring's glass roof and
+  share the ring's air. In a grow
   room it is that room's own air, warmer or damper than the rest.
 - **A heater warms the air it stands in, which is not always its room.**
   The game keeps a separate air for each grow room (a room with a grow
@@ -456,8 +458,8 @@ wood stove puts into the air it stands in aboard.
   pump does, so it gives about four and a half times the heat it draws.
   A wood stove draws no power at all. It burns the Wood Logs in its own
   box, about 4 kg an hour at its full 13,040 W, and stops when the box is
-  empty. Its fire takes its oxygen from your home's sealed air, and its
-  smoke goes up the flue, out of the home
+  empty. Its fire takes its oxygen from outside the house, through a duct
+  into the firebox, and its smoke goes up the flue, out of the home
   (`crates/humanity-systems/src/farming/heat.rs`; the numbers and their sources are in
   `data/machines/home.ron`).
 - **Two modes.** Settings > Gameplay > Body heat. Forgiving, the default,

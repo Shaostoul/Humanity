@@ -454,7 +454,10 @@ resource nodes such as berry bushes and clay pits. It is in
   class (herbivore, omnivore or carnivore), how it behaves (wander, flee,
   hunt and so on), what it drops if it dies, and, for farm animals, what
   you can collect from it alive. The diet column is recorded but nothing
-  in the game reads it yet: no animal eats.
+  in the game reads it yet. What farm animals eat is in a file of its own:
+  chickens, ducks, goats, sheep and cows eat and drink every day from the
+  home's stores, and give less when they go short
+  (`data/livestock/care.ron`).
 - **Size from mass.** Animals are still simple box figures. Each one's
   body is scaled as if its typical mass were water, which gives a scale
   of about 15 centimetres for a hen and 43 for a sheep (`body_side` in

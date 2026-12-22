@@ -410,8 +410,8 @@ the calendar to check the stored seed together in a month.
 needs a skill gives experience in that skill, 10 points plus 5 for each
 level of the recipe (15 for a level-1 recipe, 35 for a level-5 one);
 recipes that need no skill train nothing. Finishing a structure from a
-blueprint trains Shelter Building, harvesting trains Farming, mining
-trains Mining, and quests can award experience too. Combat and
+blueprint trains Construction, harvesting trains Gardening and farming,
+and quests can award experience too. Combat and
 abilities train their skills as well: your killing blow trains Melee
 Combat or Ranged Combat (10 points), and using an ability that needs a
 skill gives that skill 5 points. Nothing in the game
@@ -571,7 +571,7 @@ where each piece lives now.*
 
 - Skill experience: `crates/humanity-systems/src/crafting/mod.rs` (`credit_craft`, 10
   plus 5 per recipe level), `crates/humanity-systems/src/construction/mod.rs`
-  (Shelter Building for a finished structure), `crates/humanity-systems/src/farming/mod.rs`,
+  (Construction for a finished structure), `crates/humanity-systems/src/farming/mod.rs`,
   `crates/humanity-systems/src/mining.rs`, `crates/humanity-systems/src/quests/mod.rs`,
   `crates/humanity-systems/src/combat/mod.rs` (the player's killing blow, 10 points to
   Melee Combat for kinetic damage or Ranged Combat for any other) and

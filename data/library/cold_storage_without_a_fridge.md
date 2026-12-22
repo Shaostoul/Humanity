@@ -426,7 +426,8 @@ the cold stores this guide describes.
   `data/food_system.ron`). What you carry ages in the air around you:
   room temperature aboard the ship, and on a planet, with fly mode off,
   the weather where you stand. Everything in the home's storage and
-  vessels ages in the home's air, at room temperature, except in the
+  vessels ages in the home's air, at room temperature, wherever in the
+  home it stands (the open garden included), except in the
   Freezer, which keeps its food frozen (`keeps_zone` in
   `data/containers/types.csv`), so food lasts twenty times as long there.
 
