@@ -612,6 +612,15 @@ impl CraftingSystem {
         levels.grade_for(quality::score(quality::skill_factor(level, max), rng.random::<f32>()))
     }
 
+    /// What a sentence calls the machine or station type `kind`: the name of the item it is placed
+    /// from ("grain_mill" is `grain_mill_0`), which the registry holds in the person's language,
+    /// else its id with spaces.
+    pub fn machine_words(kind: &str, items: Option<&crate::inventory::ItemRegistry>) -> String {
+        items
+            .and_then(|r| r.items.get(&format!("{kind}_0")))
+            .map_or_else(|| kind.replace('_', " "), |d| d.name.to_lowercase())
+    }
+
     /// Why the station type `machine_type` cannot work right now, or None when
     /// it can: an electric station (one with a power role) needs at least one
     /// of its machines powered. Stations with no power role always can.
@@ -642,6 +651,7 @@ impl CraftingSystem {
         world: &hecs::World,
         machine_type: &str,
         frame: Option<&crate::construction::PlanetSite>,
+        items: Option<&crate::inventory::ItemRegistry>,
     ) -> Option<String> {
         use humanity_core::ecs::components::{MachineType, PowerConsumer, StationLoad};
         use crate::construction::{site::in_frame, PlanetSite};
@@ -660,7 +670,7 @@ impl CraftingSystem {
                 None => {}
             }
         }
-        let name = machine_type.replace('_', " ");
+        let name = Self::machine_words(machine_type, items);
         electric.then(|| match frame {
             Some(_) if off_grid => words::tf("crafting.station_no_power_site", &[("name", &name)]),
             _ => words::tf("crafting.station_no_power", &[("name", &name)]),
@@ -1333,7 +1343,7 @@ impl System for CraftingSystem {
                             .get::<std::sync::Mutex<crate::construction::StationsWhere>>("stations_where")
                             .and_then(|m| m.lock().ok().map(|w| w.clone()))
                             .unwrap_or_default();
-                        let unpowered = here.frame().and_then(|f| Self::station_unpowered_at(world, machine_type, f));
+                        let unpowered = here.frame().and_then(|f| Self::station_unpowered_at(world, machine_type, f, data.get::<crate::inventory::ItemRegistry>("item_registry")));
                         if let Some(reason) = unpowered {
                             // A reply to the craft the person pressed: shown at once, in the world
                             // or not (BUG-258, crate::notices).

@@ -22,7 +22,7 @@
     "environment_notes/Ventilation critical. Fire suppression required. Separate greywater drain.": "通风至关重要。必须有灭火设施。灰水要单独排放。",
     "name/Living Room": "客厅",
     "purpose/Social gathering, recreation, community meetings": "聚会、休闲、社区会议",
-    "environment_notes/Largest indoor social space. Good acoustics. Natural light preferred.": "最大的室内社交空间。音响效果好。最好有自然光。",
+    "environment_notes/Largest indoor social space. Good acoustics. Natural light preferred.": "最大的室内社交空间。声学效果好。最好有自然光。",
     "name/Study / Workshop": "书房 / 工坊",
     "purpose/Learning, crafting, research, fabrication": "学习、制作、研究、加工",
     "environment_notes/Dust extraction needed. ESD protection for electronics area. Heavy load bearing floor.": "需要除尘。电子区要有防静电保护。地板要能承重。",

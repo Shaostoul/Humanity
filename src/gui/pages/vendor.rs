@@ -157,7 +157,7 @@ pub fn draw_vendor_modal(ctx: &egui::Context, theme: &Theme, state: &mut GuiStat
                             last_cat = g.category.clone();
                             ui.add_space(theme.spacing_xs);
                             ui.label(
-                                RichText::new(&g.category)
+                                RichText::new(crate::gui::names::kind(&g.category))
                                     .size(theme.font_size_small)
                                     .strong()
                                     .color(theme.text_muted()),

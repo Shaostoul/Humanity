@@ -1,10 +1,10 @@
 {
   "words": {
-    "used_for/Real coastlines, water, roads and building footprints on Earth from the whole-Earth map packs (the home packs around Silverdale and Seattle ship with the app), drawn both as the Maps planet view and as the ground, the shore and the 3D streets you can walk through.": "地球上真实的海岸线、水域、道路和建筑轮廓，来自全地球地图包（Silverdale 和 Seattle 周围的家附近地图包随应用提供）；既用来画“地图”页面的行星视图，也用来生成地面、海岸和你可以走进去的 3D 街道。",
+    "used_for/Real coastlines, water, roads and building footprints on Earth from the whole-Earth map packs (the home packs around Silverdale and Seattle ship with the app), drawn both as the Maps planet view and as the ground, the shore and the 3D streets you can walk through.": "地球上真实的海岸线、水域、道路和建筑轮廓，来自全地球地图包（应用自带家附近的地图包：Silverdale 和西雅图一带）；既用来画“地图”页面的行星视图，也用来生成地面、海岸和你可以走进去的 3D 街道。",
     "shown_in/Maps planet view footer": "“地图”页面行星视图的页脚",
     "shown_in/In-world map credit (in play, the construction editor and the showroom)": "世界中的地图来源标注（游玩时、建造编辑器和展厅中）",
     "shown_in/Credits": "致谢",
-    "used_for/Earth's heights on land and under the sea: the shape of the whole planet's ground and seabed, the seabed inside the map packs, and the map of which water is connected ocean.": "地球陆地和海底的高度：整个地球的地面和海床的形状、地图包里的海床，以及标明哪些水域属于相连海洋的地图。",
+    "used_for/Earth's heights on land and under the sea: the shape of the whole planet's ground and seabed, the seabed inside the map packs, and the map of which water is connected ocean.": "地球陆地和海底的高度：整个地球的地面和海床的形状、地图包里的海床，以及标明哪些水域与大洋相连的地图。",
     "used_for/Earth's land heights at 30 m inside the map packs: the bare ground under the trees and buildings, the slope down to every shore.": "地图包内精度 30 m 的地球陆地高度：树木和建筑下面的裸露地面，以及通往每一处海岸的斜坡。",
     "shown_in/Every map pack's manifest": "每个地图包的清单",
     "used_for/One of the sources GEDTM30's land heights were fused from.": "GEDTM30 的陆地高度由多个来源融合而成，这是其中之一。",

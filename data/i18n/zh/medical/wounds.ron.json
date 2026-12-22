@@ -41,7 +41,7 @@
     "helps/In life, do not move it or stand on it: a doctor holds it in a cast, or for a bad break fixes it with surgery (NHS). The game has no doctor yet, so it heals by itself.": "在现实生活中，不要移动伤腿，也不要用它站立：医生会用石膏把它固定住；如果骨折严重，就用手术把它固定好（英国 NHS）。游戏里目前还没有医生，所以它会自行愈合。",
     "healed/Your broken leg has healed.": "你骨折的腿已经愈合。",
     "onset/A wound has gone bad: it is red, hot and swollen, and hurts more each day.": "有一处伤口恶化了：又红又热又肿，而且一天比一天疼。",
-    "course/Untreated it lasts about {time}, taking your health all the while.": "不治疗的话，大约会持续 {time}，期间会一直消耗你的健康。",
+    "course/Untreated it lasts about {time}, taking your health all the while.": "不治疗的话，大约会持续 {time}，其间会一直消耗你的健康。",
     "helps/Antibiotics end it. You do not heal while it lasts.": "抗生素能治好它。在它持续期间，你不会恢复健康。",
     "hud/Antibiotics end it": "抗生素可以治好",
     "healed/The infection has cleared.": "感染已经消除。"

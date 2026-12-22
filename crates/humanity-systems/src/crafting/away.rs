@@ -155,7 +155,7 @@ pub fn notice(report: &AwayReport, items: Option<&ItemRegistry>) -> Option<Strin
         parts.push(words::tf("away.machines_made", &[("items", &words::list_and(&list))]));
     }
     for kind in &report.unpowered {
-        parts.push(words::tf("away.machine_no_power", &[("machine", &kind.replace('_', " "))]));
+        parts.push(words::tf("away.machine_no_power", &[("machine", &super::CraftingSystem::machine_words(kind, items))]));
     }
     (!parts.is_empty()).then(|| parts.join(" "))
 }

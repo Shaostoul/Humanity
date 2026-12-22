@@ -47,7 +47,7 @@
     "topics/recovery-phrase/body/2": "任何拿到你恢复短语的人都能冒充你：以你的身份登录、以你的名义发消息，还能使用你的钱包。",
     "topics/recovery-phrase/body/3": "丢了这台设备？在另一台设备上安装 HumanityOS，选择“用恢复短语恢复”。纸也丢了？“通过信任的人恢复”（在桌面应用里是“设置 > 账号”，在网站上是 /recovery）可以让你事先选好的好友帮你把它找回来。要趁你还有这台设备的时候设置好。",
     "topics/onboarding/title": "快速入门",
-    "topics/onboarding/body/0": "刚接触 HumanityOS？边做边学的任务链（“第一步”（First Steps）、“用水自立”（Water Independence）等）会带你一小步一小步地学会基础。它们是<strong>任务</strong>页面“待办”最上面的“建议”卡片；在网站上，它们也在<strong>入门</strong>页面。",
+    "topics/onboarding/body/0": "刚接触 HumanityOS？边做边学的任务链（“第一步”（First Steps）、“用水自给”（Water Independence）等）会带你一小步一小步地学会基础。它们是<strong>任务</strong>页面“待办”最上面的“建议”卡片；在网站上，它们也在<strong>入门</strong>页面。",
     "topics/onboarding/body/1": "做完一步，就给它打勾。点步骤的标题会打开它：里面写着要做什么，有一个按钮带你去相关的页面；如果这一步的教程已经写好，也会附上。",
     "topics/onboarding/body/2": "你打的勾保存在这台设备上（在网站上则保存在这个浏览器里）。与它们有关的任何内容都不会发送到服务器。",
     "topics/groups-vs-servers/title": "群组和服务器",

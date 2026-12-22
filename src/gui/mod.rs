@@ -18,6 +18,9 @@ pub mod pages;
 pub mod fonts;
 #[cfg(feature = "native")]
 pub mod glossary;
+/// What a page calls an item, a plant, a station or a kind that data names by its id.
+#[cfg(feature = "native")]
+pub mod names;
 /// The first five minutes: the short guided tour a new person meets after the
 /// first-run setup (the ELI5 mandate, 2026-10-23). See `gui/first_minutes.rs`.
 #[cfg(feature = "native")]

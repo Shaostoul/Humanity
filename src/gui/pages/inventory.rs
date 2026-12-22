@@ -901,7 +901,7 @@ fn draw_item_card(
                     .inner_margin(Vec2::new(6.0, 2.0))
                     .show(ui, |ui| {
                         ui.label(
-                            RichText::new(&d.category)
+                            RichText::new(crate::gui::names::kind(&d.category))
                                 .size(theme.font_size_small)
                                 .color(Color32::WHITE),
                         );
@@ -915,15 +915,15 @@ fn draw_item_card(
         widgets::detail_row(ui, theme, "ID", &item.item_id); // i18n-exempt: "ID" in every language
         widgets::detail_row(ui, theme, t("market.publish.quantity"), &item.quantity.to_string());
         if let Some(d) = &details {
-            widgets::detail_row(ui, theme, t("market.form_category"), &d.category);
-            widgets::detail_row(ui, theme, t("inventory.card_subcategory"), &d.subcategory);
+            widgets::detail_row(ui, theme, t("market.form_category"), &crate::gui::names::kind(&d.category));
+            widgets::detail_row(ui, theme, t("inventory.card_subcategory"), &crate::gui::names::kind(&d.subcategory));
             widgets::detail_row(ui, theme, t("inventory.weight"), &format!("{:.2} kg", d.mass_kg)); // i18n-exempt: a unit
             if d.volume_l > 0.0 {
                 // Storage volume (v0.726, material-storage Stage A).
                 widgets::detail_row(ui, theme, t("inventory.volume"), &format!("{:.2} L", d.volume_l));
             }
             widgets::detail_row(ui, theme, t("inventory.card_stack_size"), &d.max_stack.to_string());
-            widgets::detail_row(ui, theme, t("inventory.card_material"), &d.base_material);
+            widgets::detail_row(ui, theme, t("inventory.card_material"), &crate::gui::names::kind(&d.base_material));
             if d.durability > 0 {
                 // Tools wear one use per craft and break at 0; the grade sets
                 // how many uses a tool has (2026-09-26).
@@ -2100,23 +2100,6 @@ pub(crate) fn draw_garden_section(
                         );
                         return;
                     }
-                    // Prettify a plant id ("cherry_tomato" -> "Cherry Tomato")
-                    // for slots not yet grown (no GuiCrop to read a name from).
-                    let prettify = |id: &str| -> String {
-                        id.split(['_', '-', ' '])
-                            .filter(|w| !w.is_empty())
-                            .map(|w| {
-                                let mut ch = w.chars();
-                                match ch.next() {
-                                    Some(f) => {
-                                        f.to_uppercase().collect::<String>() + ch.as_str()
-                                    }
-                                    None => String::new(),
-                                }
-                            })
-                            .collect::<Vec<_>>()
-                            .join(" ")
-                    };
                     // SLOT TILE GRID (v0.739, operator field report 2:
                     // "scroll this list of slots and expand each one
                     // individually is tedious"). Every slot is a compact
@@ -2147,7 +2130,8 @@ pub(crate) fn draw_garden_section(
                             if plant_id.is_empty() {
                                 tf("inventory.garden_slot", &[("n", &(s + 1))])
                             } else {
-                                prettify(&plant_id)
+                                // Not grown yet: no GuiCrop to read a name from.
+                                crate::gui::names::plant(&state.prefs.plant_names, &plant_id)
                             }
                         });
                         (spec, crop, plant_id, name)

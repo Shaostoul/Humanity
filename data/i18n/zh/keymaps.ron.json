@@ -59,7 +59,7 @@
     "action/Undo / redo": "撤销 / 重做",
     "action/Duplicate selection": "把选中的复制一份",
     "action/Rotate held piece (15 degrees)": "转动手里的构件（15 度）",
-    "action/Top-down plan overlay": "俯视平面图叠加",
+    "action/Top-down plan overlay": "叠加俯视平面图",
     "keys/checkbox in panel": "面板里的勾选框",
     "action/Close editor": "关闭编辑器",
     "action/Orbit the avatar": "绕着化身转动镜头",

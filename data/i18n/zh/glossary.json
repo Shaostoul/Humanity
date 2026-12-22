@@ -838,7 +838,7 @@
     "terms/xp/term": "经验值（XP）",
     "terms/xp/definition": "技能在使用中得到的分数，积累到一定数量，技能就会升级。等级越高，能解锁的配方越多，做出来的结果也越好。",
     "terms/quest/term": "引导任务",
-    "terms/quest/definition": "应用给你设定的分步目标，每完成一部分就打一个勾。入门的引导任务是成系列的，例如“第一步”（First Steps）和“用水自立”（Water Independence）；世界里的引导任务则会在你游玩时自动跟踪进度。",
+    "terms/quest/definition": "应用给你设定的分步目标，每完成一部分就打一个勾。入门的引导任务是成系列的，例如“第一步”（First Steps）和“用水自给”（Water Independence）；世界里的引导任务则会在你游玩时自动跟踪进度。",
     "terms/recipe/term": "配方",
     "terms/recipe/definition": "制作一种物品的说明：要消耗哪些材料、产出什么，以及需要什么工作台或技能等级。“化身”页面的“制作”部分会把你现有的材料与配方所需的对照显示出来。",
     "terms/drone/term": "无人机",

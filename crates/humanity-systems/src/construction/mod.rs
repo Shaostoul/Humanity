@@ -1038,8 +1038,8 @@ mod tests {
         assert!(world.get::<&PowerConsumer>(on_earth).is_err(), "the Earth stove is not on the home's grid");
         assert!(world.get::<&StationLoad>(on_earth).is_ok(), "but it is a known electric station");
         assert_eq!(world.get::<&PowerCircuit>(aboard).unwrap().island, 2, "the home's stove is");
-        assert!(CraftingSystem::station_unpowered_at(&world, "stove", Some(&site)).is_some(), "no power at the site");
-        assert!(CraftingSystem::station_unpowered_at(&world, "stove", None).is_none(), "powered aboard");
+        assert!(CraftingSystem::station_unpowered_at(&world, "stove", Some(&site), None).is_some(), "no power at the site");
+        assert!(CraftingSystem::station_unpowered_at(&world, "stove", None, None).is_none(), "powered aboard");
         // Station availability follows the frame.
         let mut other = hecs::World::new();
         other.spawn((Structure { blueprint_id: "furnace".into(), health: 1.0, max_health: 1.0, provides: None, uid: 0 }, site.clone()));
@@ -1050,7 +1050,7 @@ mod tests {
         wire_built_stations(&mut world, &reg);
         assert_eq!(world.get::<&PowerCircuit>(on_earth).unwrap().island, 9, "the site's own power");
         assert_eq!(world.get::<&PowerCircuit>(aboard).unwrap().island, 2, "the home's stove is unmoved");
-        assert!(CraftingSystem::station_unpowered_at(&world, "stove", Some(&site)).is_none());
+        assert!(CraftingSystem::station_unpowered_at(&world, "stove", Some(&site), None).is_none());
     }
 
     /// A PLANET BUILD TAKES WHAT THE PLAYER CARRIES (planet-build review,
