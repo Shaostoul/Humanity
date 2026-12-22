@@ -278,6 +278,7 @@ function anything() {
       if (prop === Symbol.toPrimitive) return () => "";
       if (prop === Symbol.iterator) return function* () {};
       if (prop === "then") return undefined;
+      if (prop === "firstChild") return null; // empty, so what empties an element (i18n.fill) ends
       if (prop === "length") return 0;
       return anything();
     },
@@ -379,6 +380,7 @@ function fakeDom(state) {
     const p = new Proxy(own, {
       get(t, prop) {
         if (prop === "then") return undefined;
+        if (prop === "firstChild") return null; // empty, so what empties an element (i18n.fill) ends
         if (prop === "innerHTML") return "innerHTML" in t ? t.innerHTML : escapeText(t.textContent);
         if (prop in t) return t[prop];
         return anything();
@@ -716,6 +718,8 @@ async function loadChat(me, opts = {}) {
   };
   // In index.html's order.
   run("shared/safe-markup.js"); // as the pages load it in their <head> (hosArg, hosNum, hosOn; 2026-11-20)
+  run("shared/i18n-en.js"); // the words, which app.js and the chat's scripts ask for as they load
+  run("shared/i18n.js");
   run("shared/events.js");
   run("shared/roles.js"); // who counts as an admin, as web/chat/index.html loads it before app.js (BUG-332)
   run("chat/bip39-english.js");
@@ -2553,8 +2557,8 @@ test("files: a video cut before its movie is asked about in a room (\"Don't send
   let p = stepParts(attachStep(page));
   assert.equal(p.send.disabled, false, "Send anyway is offered");
   assert.equal(p.send.textContent, UC.WORDS.sendAnyway);
-  assert.equal(p.said.textContent, UC.askWords("mp4"), "the question: " + p.said.textContent);
-  assert.equal(p.cancel.textContent, "upload_keep.dont_send", "and \"Don't send\"");
+  assert.equal(p.said.textContent, page.ctx.i18n.t(UC.askWords("mp4")), "the question: " + p.said.textContent);
+  assert.equal(p.cancel.textContent, page.ctx.i18n.t("upload_keep.dont_send"), "and \"Don't send\"");
   const buttons = everyUnder(attachStep(page)).filter((e) => e.dataset && (e.dataset.attachStep === "send" || e.dataset.attachStep === "cancel"));
   assert.deepEqual(buttons.map((b) => b.dataset.attachStep), ["cancel", "send"], "\"Don't send\" first");
   await press(page, going, "cancel");
@@ -2622,7 +2626,7 @@ test("files: a HEIC photo, which the website cannot clean yet: to a room it is a
   const page = await loadChat(fx.ann);
   const room = await pickToStep(page, heicPhoto());
   const r = stepParts(attachStep(page));
-  assert.equal(r.said.textContent, "upload_keep.question_heif", "in a room, its own question first, by key");
+  assert.equal(r.said.textContent, page.ctx.i18n.t("upload_keep.question_heif"), "in a room, its own question first, by key");
   assert.equal(page.uploads.length, 0, "nothing sent before the answer");
   await press(page, room.going, "send");
   assert.equal(page.uploads.length, 1, "Send anyway: sent to the room's server, which cleans HEIC photos itself");
@@ -2976,6 +2980,7 @@ test("profile: a card shows every link, the friends-only ones marked, and Stream
   const page = await loadChat(fx.ann);
   const show = page.fn("showViewProfileCard");
   const now = Date.now();
+  const word = (key) => page.ctx.i18n.t(key).split("{{")[0].trim(); // a line's words, up to its first name
   show("Ben", fx.ben.key, {
     bio: "Streams on Sundays",
     socials: JSON.stringify({ links: [{ url: "https://www.twitch.tv/ben", stream: true }, { url: "https://example.org/ben" }], live: now - 60000 }),
@@ -2985,13 +2990,13 @@ test("profile: a card shows every link, the friends-only ones marked, and Stream
   for (const url of ["https://www.twitch.tv/ben", "https://example.org/ben", "https://www.facebook.com/ben"]) {
     assert.ok(html.includes('href="' + url + '" target="_blank" rel="noopener noreferrer"'), "the link to " + url + " opens in a new tab");
   }
-  assert.ok(html.includes("profile_links.kept_for_friends"), "a friends-only link is marked kept for friends");
-  assert.ok(html.includes("profile_links.live_now") && html.includes("profile_links.watch_on"), "Streaming live now, with Watch on");
-  assert.equal((html.match(/profile_links\.watch_on/g) || []).length, 1, "one Watch on per stream link");
-  assert.ok(html.indexOf("profile_links.kept_for_friends") > html.indexOf("https://example.org/ben"), "public links first");
+  assert.ok(html.includes(word("profile_links.kept_for_friends")), "a friends-only link is marked kept for friends");
+  assert.ok(html.includes(word("profile_links.live_now")) && html.includes(word("profile_links.watch_on")), "Streaming live now, with Watch on");
+  assert.equal(html.split(word("profile_links.watch_on")).length - 1, 1, "one Watch on per stream link");
+  assert.ok(html.indexOf(word("profile_links.kept_for_friends")) > html.indexOf("https://example.org/ben"), "public links first");
 
   show("Ben", fx.ben.key, { socials: JSON.stringify({ links: [{ url: "https://www.twitch.tv/ben", stream: true }], live: now - 13 * 3600 * 1000 }) });
-  assert.ok(!page.el("view-profile-content").innerHTML.includes("profile_links.live_now"), "a live time 13 hours old shows no badge");
+  assert.ok(!page.el("view-profile-content").innerHTML.includes(word("profile_links.live_now")), "a live time 13 hours old shows no badge");
 
   show("Cy", fx.cy.key, { bio: "hi", socials: '{"github":"cy","twitter":"cy"}' });
   assert.ok(!/github|twitter/.test(page.el("view-profile-content").innerHTML), "a set in the old shape shows nothing");
@@ -3005,7 +3010,7 @@ test("profile: a card shows every link, the friends-only ones marked, and Stream
   ]);
   assert.equal(page.fn("peerData")[fx.ben.key].streaming_live, true, "Ben is live");
   assert.equal(page.fn("peerData")[fx.cy.key].streaming_live, false, "Cy's live time is over 12 hours old");
-  assert.ok(page.fn("streamingBadge")(true).includes("profile_links.badge"), "the LIVE badge in en.json's word");
+  assert.ok(page.fn("streamingBadge")(true).includes(word("profile_links.badge")), "the LIVE badge in en.json's word");
 });
 
 test("files: a DM to someone who accepts files only from friends says so in the attach step; their profile is asked for once", async () => {

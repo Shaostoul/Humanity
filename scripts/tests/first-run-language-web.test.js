@@ -112,6 +112,12 @@ async function guide(languages, how) {
     protectedCurrent: () => null,
     generateMnemonic: async () => 'abandon '.repeat(23) + 'art',
   });
+  // app.js's own helpers, which the guide's sentences with markup in them use.
+  const app = read('chat/app.js');
+  for (const from of ['\nfunction esc(', '\nfunction wordsWithMarkup(']) {
+    const at = app.indexOf(from);
+    vm.runInContext(app.slice(at, app.indexOf('\n}', at) + 2), p.ctx, { filename: 'app.js' });
+  }
   vm.runInContext(read('chat/chat-onboarding.js'), p.ctx, { filename: 'chat-onboarding.js' });
   if (how === 'reopened') vm.runInContext('reopenOnboardingWizard', p.ctx)();
   else await vm.runInContext('showOnboardingWizard', p.ctx)('abandon '.repeat(23) + 'art');

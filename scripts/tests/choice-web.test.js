@@ -73,6 +73,7 @@ function anything() {
       if (prop === Symbol.toPrimitive) return () => "";
       if (prop === Symbol.iterator) return function* () {};
       if (prop === "then") return undefined;
+      if (prop === "firstChild") return null; // empty, so what empties an element (i18n.fill) ends
       if (prop === "length") return 0;
       return anything();
     },
@@ -90,6 +91,7 @@ function fakeElement(tag) {
   return new Proxy(own, {
     get(t, prop) {
       if (prop === "then") return undefined;
+      if (prop === "firstChild") return null; // empty, so what empties an element (i18n.fill) ends
       if (prop in t) return t[prop];
       return anything();
     },
@@ -299,6 +301,8 @@ async function loadDevice(opts = {}) {
   vm.createContext(ctx);
   const run = (rel) => vm.runInContext(fs.readFileSync(path.join(WEB, rel), "utf8"), ctx, { filename: rel });
   run("shared/safe-markup.js"); // as the pages load it in their <head> (hosArg, hosNum, hosOn; 2026-11-20)
+  run("shared/i18n-en.js"); // the words, which app.js and the chat's scripts ask for as they load
+  run("shared/i18n.js");
   run("shared/events.js");
   run("shared/friend-pass.js");
   run("shared/reach.js");

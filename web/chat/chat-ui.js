@@ -8,8 +8,8 @@
 // Channel property badges, mirror native's channel status icons
 // (src/gui/pages/chat.rs paint_eye / paint_federation), muted color, drawn
 // after the channel name. Eye = read-only, node-graph = federated.
-const CH_BADGE_READONLY = '<span class="ch-badge" title="Read-only, only admins/mods can post"><svg viewBox="0 0 16 16" width="11" height="11" fill="none" stroke="currentColor" stroke-width="1.3"><path d="M1.6 8C3.1 5.1 5.3 3.8 8 3.8s4.9 1.3 6.4 4.2C12.9 10.9 10.7 12.2 8 12.2S3.1 10.9 1.6 8Z"/><circle cx="8" cy="8" r="1.8" fill="currentColor" stroke="none"/></svg></span>';
-const CH_BADGE_FEDERATED = '<span class="ch-badge" title="Federated channel"><svg viewBox="0 0 16 16" width="11" height="11" fill="currentColor"><g stroke="currentColor" stroke-width="1"><line x1="8" y1="8" x2="8" y2="2.8"/><line x1="8" y1="8" x2="3.5" y2="10.6"/><line x1="8" y1="8" x2="12.5" y2="10.6"/></g><circle cx="8" cy="8" r="1.9"/><circle cx="8" cy="2.8" r="1.4"/><circle cx="3.5" cy="10.6" r="1.4"/><circle cx="12.5" cy="10.6" r="1.4"/></svg></span>';
+const CH_BADGE_READONLY = () => '<span class="ch-badge" title="' + esc(i18n.t('chat.channel_list.read_only')) + '"><svg viewBox="0 0 16 16" width="11" height="11" fill="none" stroke="currentColor" stroke-width="1.3"><path d="M1.6 8C3.1 5.1 5.3 3.8 8 3.8s4.9 1.3 6.4 4.2C12.9 10.9 10.7 12.2 8 12.2S3.1 10.9 1.6 8Z"/><circle cx="8" cy="8" r="1.8" fill="currentColor" stroke="none"/></svg></span>';
+const CH_BADGE_FEDERATED = () => '<span class="ch-badge" title="' + esc(i18n.t('chat.channel_list.federated_hint')) + '"><svg viewBox="0 0 16 16" width="11" height="11" fill="currentColor"><g stroke="currentColor" stroke-width="1"><line x1="8" y1="8" x2="8" y2="2.8"/><line x1="8" y1="8" x2="3.5" y2="10.6"/><line x1="8" y1="8" x2="12.5" y2="10.6"/></g><circle cx="8" cy="8" r="1.9"/><circle cx="8" cy="2.8" r="1.4"/><circle cx="3.5" cy="10.6" r="1.4"/><circle cx="12.5" cy="10.6" r="1.4"/></svg></span>';
 // Mic glyph, native shows a clickable mic at the START of a voice-enabled
 // channel row (left of the #), src/gui/pages/chat.rs ~1378 paint_mic. Click =
 // join voice for that channel; click again = leave (sends voice_join/voice_leave
@@ -57,6 +57,36 @@ document.getElementById('name-input').addEventListener('keydown', (e) => {
 
 // Enter to send is handled on #msg-input directly (see below).
 
+// ── The third line of the header's and the composer's hints ──
+// shell.js shows data-tip-detail under a hint. It has no data-i18n attribute of its own, so the
+// words are put on here, by key, and again when the language changes.
+function fillTipDetails() {
+  const details = {
+    'search-toggle': i18n.t('chat.controls.search_detail'),
+    'sound-toggle': i18n.t('chat.controls.sounds_detail'),
+    'people-toggle': i18n.t('chat.controls.people_detail'),
+    'account-toggle': i18n.t('chat.controls.account_detail'),
+    'seed-phrase-btn': i18n.t('chat.identity_menu.recovery_detail'),
+    'encrypted-backup-btn': i18n.t('chat.identity_menu.backup_detail'),
+    'vc-mute-btn': i18n.t('chat.voice_bar.mute_detail'),
+    'vc-mode-btn': i18n.t('chat.voice_bar.mode_detail'),
+    'left-lock-btn': i18n.t('chat.controls.lock_detail'),
+    'right-lock-btn': i18n.t('chat.controls.lock_detail'),
+    'cmd-palette-btn': i18n.t('chat.controls.palette_detail'),
+    'help-btn': i18n.t('chat.controls.help_detail'),
+    'attach-btn': i18n.t('chat.controls.attach_detail'),
+    'send-btn': i18n.t('chat.controls.send_detail'),
+    'show-identity-btn': i18n.t('chat.devices.show_identity_detail'),
+    'link-this-device-btn': i18n.t('chat.devices.link_this_detail'),
+  };
+  for (const [id, words] of Object.entries(details)) {
+    const el = document.getElementById(id);
+    if (el) el.setAttribute('data-tip-detail', words);
+  }
+}
+fillTipDetails();
+if (typeof window.addEventListener === 'function') window.addEventListener('languagechange', fillTipDetails);
+
 // ── Notifications ──
 let windowFocused = document.hasFocus();
 let unreadCount = 0;
@@ -67,7 +97,7 @@ function startTitleFlash() {
   if (titleFlashInterval) return;
   titleFlashInterval = setInterval(() => {
     document.title = document.title === originalTitle
-      ? `(${unreadCount}) New Messages`
+      ? i18n.t('chat.tab_title_new', { count: unreadCount })
       : originalTitle;
   }, 2000);
 }
@@ -189,7 +219,7 @@ function renderSoundOptions() {
   link.href = '/settings#notifications';
   link.style.cssText = 'font-size:0.75rem;color:var(--text-muted);';
   link.setAttribute('data-i18n', 'notifications.sounds_web_note');
-  link.textContent = window.i18n ? window.i18n.t('notifications.sounds_web_note') : 'Settings';
+  link.textContent = i18n.t('notifications.sounds_web_note');
   if (window.i18n && window.i18n.hint) window.i18n.hint(link, 'notifications.sound_kind_hint');
   container.replaceChildren(link);
   document.getElementById('sound-enabled').checked = soundEnabled;
@@ -286,12 +316,12 @@ function showNotificationOffer() {
   banner.style.cssText = 'padding:var(--space-md) var(--space-xl);border-top:1px solid var(--border);background:var(--bg-panel,#141414);display:flex;align-items:center;gap:var(--space-lg);flex-wrap:wrap;flex-shrink:0;';
   const words = document.createElement('span');
   words.style.cssText = 'font-size:0.85rem;flex:1 1 14rem;';
-  words.textContent = 'Get a notification when someone messages you while this tab is in the background?';
+  words.textContent = i18n.t('chat.notify_offer.ask');
   const yes = document.createElement('button');
-  yes.textContent = 'Turn on';
+  yes.textContent = i18n.t('onboarding.stay_on');
   yes.style.cssText = 'background:var(--accent);border:none;color:var(--bg,#000);padding:var(--space-sm) var(--space-xl);border-radius:var(--radius);cursor:pointer;font-size:0.82rem;font-weight:600;';
   const no = document.createElement('button');
-  no.textContent = 'Not now';
+  no.textContent = i18n.t('calls.mic_not_now');
   no.style.cssText = 'background:none;border:1px solid var(--border);color:var(--text-muted);padding:var(--space-sm) var(--space-xl);border-radius:var(--radius);cursor:pointer;font-size:0.82rem;';
   yes.onclick = function() {
     localStorage.setItem('humanity_notif_asked', '1');
@@ -300,16 +330,16 @@ function showNotificationOffer() {
       if (result === 'granted') {
         localStorage.setItem('hos_notify_enabled', 'true');
         subscribeToPush();
-        addSystemMessage('Notifications are on. Settings > Notifications turns them off.');
+        addSystemMessage(i18n.t('chat.notify_offer.on'));
       } else {
-        addSystemMessage('Your browser did not allow notifications. You can allow them in its site settings, then in Settings > Notifications.');
+        addSystemMessage(i18n.t('chat.notify_offer.refused'));
       }
     });
   };
   no.onclick = function() {
     localStorage.setItem('humanity_notif_asked', '1');
     banner.remove();
-    addSystemMessage('No notifications. You can turn them on any time in Settings > Notifications.');
+    addSystemMessage(i18n.t('chat.notify_offer.off'));
   };
   banner.append(words, yes, no);
   inputArea.parentNode.insertBefore(banner, inputArea);
@@ -416,7 +446,7 @@ handleMessage = function(msg) {
     // Notify if from someone else.
     if (msg.from !== myKey) {
       const replyFrom = msg.reply_to && typeof msg.reply_to.from === 'string' ? msg.reply_to.from : null;
-      notifyNewMessage(resolveSenderName(msg.from_name, msg.from) || 'Someone', msg.content, false, { room: msg.channel, reply_from: replyFrom, from_key: msg.from });
+      notifyNewMessage(resolveSenderName(msg.from_name, msg.from) || i18n.t('chat.incoming.someone'), msg.content, false, { room: msg.channel, reply_from: replyFrom, from_key: msg.from });
     }
   } else if (msg.type === 'federated_chat' && window.HosChatNotify) {
     // A shared room's line from a linked server (notifications rung 2): live only, never one a
@@ -527,10 +557,10 @@ function updateCharCounter(len) {
   const el = document.getElementById('crypto-status');
   if (!el) return;
   if (window.isSecureContext && window.crypto && window.crypto.subtle) {
-    el.textContent = '✓ Messages you send are signed on this device, so nobody can post as you.';
+    el.textContent = i18n.t('chat.login.signs_ok');
     el.style.color = 'var(--success)';
   } else {
-    el.textContent = '⚠ This page is not on a secure connection, so it cannot sign messages. Open it with https.';
+    el.textContent = i18n.t('chat.login.signs_no');
     el.style.color = 'var(--warning)';
   }
 })();
@@ -541,7 +571,7 @@ async function updateStats() {
     const resp = await fetch('/api/stats');
     const data = await resp.json();
     document.getElementById('stats').textContent =
-      `${data.total_messages} msgs · ${data.connected_peers} online`;
+      i18n.t('chat.header_stats', { messages: data.total_messages, online: data.connected_peers });
   } catch (e) { /* ignore, stats are cosmetic */ }
 }
 
@@ -562,10 +592,10 @@ function closeHelpModal(e) {
 // ── Role badge helper ──
 function roleBadge(role) {
   switch (role) {
-    case 'admin': return '<span class="role-badge role-admin" title="Admin">A</span>';
-    case 'mod': return '<span class="role-badge role-mod" title="Moderator">M</span>';
-    case 'verified': return '<span class="role-badge role-verified" title="Verified">V</span>';
-    case 'donor': return '<span class="role-badge role-donor" title="Donor">D</span>';
+    case 'admin': return '<span class="role-badge role-admin" title="' + esc(i18n.t('chat.modals.admin')) + '">A</span>';
+    case 'mod': return '<span class="role-badge role-mod" title="' + esc(i18n.t('chat.modals.help_moderator')) + '">M</span>';
+    case 'verified': return '<span class="role-badge role-verified" title="' + esc(i18n.t('chat.level_verified')) + '">V</span>';
+    case 'donor': return '<span class="role-badge role-donor" title="' + esc(i18n.t('chat.user_menu.donor')) + '">D</span>';
     default: return '';
   }
 }
@@ -622,9 +652,9 @@ function showUserContextMenu(e, name, publicKey, message) {
   // Badge text stays #fff (white on a saturated colored badge, legible in both
   // light and dark themes); theme.css has no "always-white" token, so it is kept.
   const roleBadge = {
-    admin: '<span style="font-size:0.68rem;background:var(--info);color:#fff;padding:1px 5px;border-radius:var(--radius-sm);margin-left:4px;">ADMIN</span>',
-    mod:   '<span style="font-size:0.68rem;background:var(--success);color:#fff;padding:1px 5px;border-radius:var(--radius-sm);margin-left:4px;">MOD</span>',
-  }[targetRole] || '<span style="font-size:0.68rem;background:var(--border);color:var(--text-muted);padding:1px 5px;border-radius:var(--radius-sm);margin-left:4px;">USER</span>';
+    admin: '<span style="font-size:0.68rem;background:var(--info);color:#fff;padding:1px 5px;border-radius:var(--radius-sm);margin-left:4px;">' + esc(i18n.t('chat.user_menu.badge_admin')) + '</span>',
+    mod:   '<span style="font-size:0.68rem;background:var(--success);color:#fff;padding:1px 5px;border-radius:var(--radius-sm);margin-left:4px;">' + esc(i18n.t('chat.user_menu.badge_mod')) + '</span>',
+  }[targetRole] || '<span style="font-size:0.68rem;background:var(--border);color:var(--text-muted);padding:1px 5px;border-radius:var(--radius-sm);margin-left:4px;">' + esc(i18n.t('chat.user_menu.badge_user')) + '</span>';
 
   const isBot = publicKey && publicKey.startsWith('bot_');
   let html = '';
@@ -632,45 +662,45 @@ function showUserContextMenu(e, name, publicKey, message) {
   if (isBot) {
     html += '<div class="ctx-item" style="font-weight:bold;color:var(--accent);pointer-events:none">\uD83E\uDD16 ' + esc(name) + '</div>';
     html += '<div class="ctx-sep"></div>';
-    html += ci("botCommand('status')", '\uD83D\uDCCA Status', 'user');
-    html += ci("botCommand('summary')", "\uD83D\uDCDD Today's Summary", 'user');
-    html += ci("botCommand('tasks')", '\uD83D\uDCCB Current Tasks', 'user');
-    html += ci("botCommand('help')", '\u2753 Help', 'user');
+    html += ci("botCommand('status')", '\uD83D\uDCCA ' + esc(i18n.t('chat.user_menu.bot_status')), 'user');
+    html += ci("botCommand('summary')", '\uD83D\uDCDD ' + esc(i18n.t('chat.user_menu.bot_summary')), 'user');
+    html += ci("botCommand('tasks')", '\uD83D\uDCCB ' + esc(i18n.t('chat.user_menu.bot_tasks')), 'user');
+    html += ci("botCommand('help')", '\u2753 ' + esc(i18n.t('menu.help')), 'user');
   } else {
     // Header with name + role badge
     html += '<div class="ctx-item" style="font-weight:600;pointer-events:none;padding-bottom:var(--space-xs);">' + esc(name) + roleBadge + '</div>';
     html += '<div class="ctx-sep"></div>';
-    html += ci("viewProfileFromCtx()", '\uD83D\uDC64 View Profile', 'user');
-    html += ci("copyPublicKey()", '\uD83D\uDCCB Copy Key', 'user');
+    html += ci("viewProfileFromCtx()", '\uD83D\uDC64 ' + esc(i18n.t('chat.left_panel.view_profile')), 'user');
+    html += ci("copyPublicKey()", '\uD83D\uDCCB ' + esc(i18n.t('chat.user_menu.copy_key')), 'user');
     if (name !== myName) {
       // Block goes by key, beside Report (step C). While someone is blocked the
       // menu offers Unblock and no Follow: following them is undone by the block.
       const blocked = typeof isBlockedKey === 'function' && isBlockedKey(publicKey);
-      html += ci("dmFromCtx()", '\uD83D\uDCAC Direct Message', 'user');
+      html += ci("dmFromCtx()", '\uD83D\uDCAC ' + esc(i18n.t('chat.user_menu.dm')), 'user');
       if (typeof myFollowing !== 'undefined' && myFollowing.has(publicKey)) {
-        html += ci("followFromCtx(false)", '\u274C Unfollow', 'user');
+        html += ci("followFromCtx(false)", '\u274C ' + esc(i18n.t('chat.card.unfollow')), 'user');
       } else if (!blocked) {
-        html += ci("followFromCtx(true)", '\uD83D\uDC41\uFE0F Follow', 'user');
+        html += ci("followFromCtx(true)", '\uD83D\uDC41\uFE0F ' + esc(i18n.t('chat.user_menu.follow')), 'user');
       }
       if (blocked) {
-        html += ci("unblockFromCtx()", '\u2705 Unblock', 'user');
+        html += ci("unblockFromCtx()", '\u2705 ' + esc(i18n.t('chat.blocking.unblock')), 'user');
       } else {
-        html += ci("blockFromCtx()", '\uD83D\uDEAB Block', 'user');
+        html += ci("blockFromCtx()", '\uD83D\uDEAB ' + esc(i18n.t('chat.block')), 'user');
       }
-      html += ci("reportUser()", '\uD83D\uDEA9 Report', 'danger');
+      html += ci("reportUser()", '\uD83D\uDEA9 ' + esc(i18n.t('chat.report')), 'danger');
       if (amMod) {
         html += '<div class="ctx-sep"></div>';
-        html += '<div class="ctx-item" style="font-size:0.68rem;color:var(--success);pointer-events:none;">\u2014 Mod Actions \u2014</div>';
-        html += ci("ctxCommand('/kick')", '\uD83D\uDC62 Kick', 'mod');
-        html += ci("ctxCommand('/mute')", '\uD83D\uDD07 Mute', 'mod');
-        html += ci("ctxCommand('/ban')", '\uD83D\uDEB7 Ban', 'danger');
+        html += '<div class="ctx-item" style="font-size:0.68rem;color:var(--success);pointer-events:none;">\u2014 ' + esc(i18n.t('chat.user_menu.mod_actions')) + ' \u2014</div>';
+        html += ci("ctxCommand('/kick')", '\uD83D\uDC62 ' + esc(i18n.t('chat.modals.kick')), 'mod');
+        html += ci("ctxCommand('/mute')", '\uD83D\uDD07 ' + esc(i18n.t('chat.modals.mute')), 'mod');
+        html += ci("ctxCommand('/ban')", '\uD83D\uDEB7 ' + esc(i18n.t('chat.modals.ban')), 'danger');
       }
       if (amAdmin) {
-        html += '<div class="ctx-item" style="font-size:0.68rem;color:var(--info);pointer-events:none;padding-top:var(--space-sm);">\u2014 Admin Actions \u2014</div>';
-        html += ci("ctxCommand('/verify')", '\u2736 Verify', 'admin');
-        html += ci("ctxCommand('/mod')", '\u2B06\uFE0F Promote to Mod', 'admin');
-        html += ci("ctxCommand('/unmod')", '\u2B07\uFE0F Demote', 'admin');
-        html += ci("ctxCommand('/unban')", '\uD83D\uDD13 Unban', 'admin');
+        html += '<div class="ctx-item" style="font-size:0.68rem;color:var(--info);pointer-events:none;padding-top:var(--space-sm);">\u2014 ' + esc(i18n.t('chat.user_menu.admin_actions')) + ' \u2014</div>';
+        html += ci("ctxCommand('/verify')", '\u2736 ' + esc(i18n.t('chat.modals.verify')), 'admin');
+        html += ci("ctxCommand('/mod')", '\u2B06\uFE0F ' + esc(i18n.t('chat.user_menu.promote')), 'admin');
+        html += ci("ctxCommand('/unmod')", '\u2B07\uFE0F ' + esc(i18n.t('chat.user_menu.demote')), 'admin');
+        html += ci("ctxCommand('/unban')", '\uD83D\uDD13 ' + esc(i18n.t('server_settings.page.unban')), 'admin');
         // 10i: never for a moderator, never on an admin's or the owner's row.
         if (adminEraseOfferedFor(publicKey)) {
           html += ci("adminEraseFromCtx()", '\uD83D\uDDD1\uFE0F ' + esc(ADMIN_ERASE_LABEL), 'danger');
@@ -698,9 +728,9 @@ function hideContextMenu() {
 function copyPublicKey() {
   if (ctxMenuTarget && ctxMenuTarget.publicKey) {
     navigator.clipboard.writeText(ctxMenuTarget.publicKey).then(() => {
-      addSystemMessage('Public key copied to clipboard.');
+      addSystemMessage(i18n.t('chat.user_menu.key_copied'));
     }).catch(() => {
-      addSystemMessage('Failed to copy key.');
+      addSystemMessage(i18n.t('chat.user_menu.key_copy_failed'));
     });
   }
   hideContextMenu();
@@ -849,7 +879,7 @@ function openAdminEraseDialog(opts) {
   const p = peers[o.target] || {};
   // The name the relay holds them under (the member list's), else the menu's.
   const name = String(p.display_name || p.name || o.name || '');
-  if (!name) { addSystemMessage('Their name is not known here yet, so their data cannot be erased from here.'); return null; }
+  if (!name) { addSystemMessage(i18n.t('chat.admin_erase.no_name')); return null; }
   const st = { target: o.target, name, typed: '' };
   adminEraseDialog = st;
 
@@ -882,7 +912,7 @@ function openAdminEraseDialog(opts) {
   const row = adminEraseButtonRow(card);
   const cancel = document.createElement('button');
   cancel.className = 'vr-btn';
-  cancel.textContent = 'Cancel';
+  cancel.textContent = i18n.t('common.cancel');
   cancel.style.fontSize = '0.8rem';
   cancel.addEventListener('click', () => closeAdminEraseDialog());
   row.appendChild(cancel);
@@ -914,15 +944,15 @@ function submitAdminEraseDialog() {
   if (!st) return false;
   if (adminEraseUi && adminEraseUi.input && typeof adminEraseUi.input.value === 'string') st.typed = adminEraseUi.input.value;
   const frame = adminEraseFrame(st.target, st.typed, st.name);
-  if (!frame) { adminEraseShowError('The name does not match. Type ' + st.name + ' exactly.'); return false; }
+  if (!frame) { adminEraseShowError(i18n.t('chat.admin_erase.name_mismatch', { name: st.name })); return false; }
   if (typeof ws === 'undefined' || !ws || ws.readyState !== WebSocket.OPEN) {
-    adminEraseShowError('Not connected to the server, so nothing was erased. Try again once connected.');
+    adminEraseShowError(i18n.t('chat.admin_erase.not_connected'));
     return false;
   }
   ws.send(JSON.stringify(frame));
   closeAdminEraseDialog();
   adminEraseAsk(st.name, st.target);
-  addSystemMessage('Asked the server to erase ' + shownName(st.name) + "'s data. Its receipt appears when it is done.");
+  addSystemMessage(i18n.t('chat.admin_erase.asked', { name: shownName(st.name) }));
   return true;
 }
 
@@ -962,7 +992,7 @@ function showAdminEraseReceipt(msg) {
   const text = i18n.t('chat.from_server', { text: serverWords(adminEraseReceiptText(msg)) });
   addServerMessage(adminEraseReceiptText(msg));
   adminEraseDialog = null;
-  const card = adminEraseCard(adminErasePartial(msg) ? 'Erase not finished' : 'Data erased');
+  const card = adminEraseCard(adminErasePartial(msg) ? i18n.t('chat.status.erase_unfinished') : i18n.t('chat.admin_erase.done_title'));
   const p = document.createElement('p');
   p.className = 'admin-erase-receipt';
   p.textContent = text;
@@ -971,7 +1001,7 @@ function showAdminEraseReceipt(msg) {
   const row = adminEraseButtonRow(card);
   const close = document.createElement('button');
   close.className = 'vr-btn';
-  close.textContent = 'Close';
+  close.textContent = i18n.t('common.close');
   close.style.fontSize = '0.8rem';
   close.addEventListener('click', () => closeAdminEraseDialog());
   row.appendChild(close);
@@ -1052,7 +1082,7 @@ async function handleImportFile(event) {
     openLoginRestoreModal({ tab: 'file', backup: jsonData, fileName: file.name });
   } catch (e) {
     if (errEl) {
-      errEl.textContent = '❌ Import failed: ' + e.message;
+      errEl.textContent = i18n.t('identity.restore.import_failed_why', { error: e.message });
       errEl.style.display = 'block';
     }
   }
@@ -1066,7 +1096,7 @@ function finishImport(identity) {
   myIdentity = identity;
   myKey = identity.publicKeyHex;
   myName = identity.name;
-  addSystemMessage('✅ Identity imported successfully! Connecting...');
+  addSystemMessage(i18n.t('identity.restore.imported'));
   connect();
 }
 
@@ -1260,58 +1290,57 @@ function openLoginRestoreModal(opts) {
       }
     </style>
     <div class="lr-card" role="dialog" aria-modal="true" aria-labelledby="lr-title">
-      <h2 id="lr-title">🔑 Restore your identity</h2>
+      <h2 id="lr-title">🔑 ${esc(i18n.t('identity.restore.title'))}</h2>
       <p class="lr-sub">
-        Two ways back in: the 24 words you wrote down, or a backup file you saved.
-        Both rebuild the same key in this browser. Nothing is uploaded.
+        ${esc(i18n.t('identity.restore.intro'))}
       </p>
 
-      <div class="lr-tabs" role="tablist" aria-label="Restore method">
+      <div class="lr-tabs" role="tablist" aria-label="${esc(i18n.t('identity.restore.method_label'))}">
         <button type="button" class="lr-tab" id="lr-tab-seed" role="tab"
-          aria-selected="true" aria-controls="lr-panel-seed">🔑 Recovery phrase</button>
+          aria-selected="true" aria-controls="lr-panel-seed">🔑 ${esc(i18n.t('identity.restore.tab_phrase'))}</button>
         <button type="button" class="lr-tab" id="lr-tab-file" role="tab"
-          aria-selected="false" aria-controls="lr-panel-file" tabindex="-1">💾 Backup file</button>
+          aria-selected="false" aria-controls="lr-panel-file" tabindex="-1">💾 ${esc(i18n.t('identity.restore.tab_file'))}</button>
       </div>
 
       <section id="lr-panel-seed" role="tabpanel" aria-labelledby="lr-tab-seed">
         <div class="lr-field">
-          <label for="lr-name">Display name</label>
-          <input id="lr-name" type="text" placeholder="Choose a name" autocomplete="off" maxlength="24">
+          <label for="lr-name">${esc(i18n.t('chat.modals.display_name'))}</label>
+          <input id="lr-name" type="text" placeholder="${esc(i18n.t('chat.login.name_placeholder'))}" autocomplete="off" maxlength="24">
         </div>
         <div class="lr-field">
-          <label for="lr-words">Recovery phrase (24 words)</label>
-          <textarea id="lr-words" rows="3" placeholder="word1 word2 word3 … word24"
+          <label for="lr-words">${esc(i18n.t('identity.restore.phrase_label'))}</label>
+          <textarea id="lr-words" rows="3" placeholder="${esc(i18n.t('identity.restore.phrase_placeholder'))}"
             autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"
             aria-describedby="lr-word-count"></textarea>
-          <div id="lr-word-count" class="lr-hint" aria-live="polite">0 / 24 words</div>
+          <div id="lr-word-count" class="lr-hint" aria-live="polite">${esc(i18n.t('identity.restore.words_typed', { count: 0, total: MNEMONIC_WORD_COUNT }))}</div>
         </div>
         <div id="lr-seed-msg" class="lr-msg" role="status" aria-live="polite"></div>
         <div class="lr-actions">
-          <button type="button" class="lr-btn" data-lr-close>Cancel</button>
-          <button type="button" class="lr-btn lr-btn-primary" id="lr-seed-submit">Recover and connect</button>
+          <button type="button" class="lr-btn" data-lr-close>${esc(i18n.t('common.cancel'))}</button>
+          <button type="button" class="lr-btn lr-btn-primary" id="lr-seed-submit">${esc(i18n.t('identity.restore.recover_button'))}</button>
         </div>
       </section>
 
       <section id="lr-panel-file" role="tabpanel" aria-labelledby="lr-tab-file" hidden>
         <div class="lr-field">
-          <label for="lr-file">Backup file (.json)</label>
+          <label for="lr-file">${esc(i18n.t('identity.restore.file_label'))}</label>
           <input id="lr-file" type="file" accept=".json,application/json" aria-describedby="lr-file-name">
           <div id="lr-file-name" class="lr-hint" aria-live="polite"></div>
         </div>
         <div class="lr-field" id="lr-pass-field">
-          <label for="lr-pass">Passphrase</label>
+          <label for="lr-pass">${esc(i18n.t('identity.restore.passphrase'))}</label>
           <div class="lr-pass-wrap">
-            <input id="lr-pass" type="password" placeholder="Passphrase" autocomplete="off" data-secret-field="own"
+            <input id="lr-pass" type="password" placeholder="${esc(i18n.t('identity.restore.passphrase'))}" autocomplete="off" data-secret-field="own"
               autocorrect="off" autocapitalize="off" spellcheck="false" aria-describedby="lr-pass-hint">
             <button type="button" class="lr-reveal" id="lr-pass-toggle"
-              aria-pressed="false" aria-label="Show passphrase">Show</button>
+              aria-pressed="false" aria-label="${esc(i18n.t('identity.restore.show_passphrase'))}">${esc(i18n.t('secret_field.show'))}</button>
           </div>
-          <div id="lr-pass-hint" class="lr-hint">Only encrypted backups need one. Leave it blank for a plain backup file.</div>
+          <div id="lr-pass-hint" class="lr-hint">${esc(i18n.t('identity.restore.passphrase_note'))}</div>
         </div>
         <div id="lr-file-msg" class="lr-msg" role="status" aria-live="polite"></div>
         <div class="lr-actions">
-          <button type="button" class="lr-btn" data-lr-close>Cancel</button>
-          <button type="button" class="lr-btn lr-btn-primary" id="lr-file-submit">Decrypt and import</button>
+          <button type="button" class="lr-btn" data-lr-close>${esc(i18n.t('common.cancel'))}</button>
+          <button type="button" class="lr-btn lr-btn-primary" id="lr-file-submit">${esc(i18n.t('identity.restore.decrypt_button'))}</button>
         </div>
       </section>
     </div>
@@ -1366,7 +1395,7 @@ function openLoginRestoreModal(opts) {
   // the counter calls "24 / 24" is exactly what gets submitted.
   wordsEl.addEventListener('input', () => {
     const shape = normalizeMnemonicInput(wordsEl.value);
-    wordCountEl.textContent = shape.wordCount + ' / ' + MNEMONIC_WORD_COUNT + ' words';
+    wordCountEl.textContent = i18n.t('identity.restore.words_typed', { count: shape.wordCount, total: MNEMONIC_WORD_COUNT });
     wordCountEl.classList.toggle('ok', shape.ok);
   });
 
@@ -1388,13 +1417,14 @@ function openLoginRestoreModal(opts) {
     const shape = normalizeMnemonicInput(wordsEl.value);
 
     if (!name || !/^[A-Za-z0-9_-]{1,24}$/.test(name)) {
-      seedMsg.textContent = 'Enter a valid name (letters, numbers, underscores, dashes, max 24 chars).';
+      seedMsg.textContent = i18n.t('identity.restore.name_rule');
       return;
     }
-    if (!shape.ok) { seedMsg.textContent = shape.error; return; }
+    // The same words as shape.error (crypto.js normalizeMnemonicInput), by key.
+    if (!shape.ok) { seedMsg.textContent = i18n.t('identity.restore.word_count', { total: MNEMONIC_WORD_COUNT, count: shape.wordCount }); return; }
 
     seedBtn.disabled = true;
-    seedBtn.textContent = 'Recovering…';
+    seedBtn.textContent = i18n.t('identity.restore.recovering');
     seedMsg.textContent = '';
 
     try {
@@ -1411,10 +1441,10 @@ function openLoginRestoreModal(opts) {
     } catch (e) {
       const isChecksum = /checksum/i.test(e.message || '');
       seedMsg.textContent = isChecksum
-        ? 'Invalid recovery phrase, check your words and try again.'
-        : (e.message || 'Recovery failed.');
+        ? i18n.t('identity.restore.phrase_wrong')
+        : (e.message || i18n.t('identity.restore.recover_failed'));
       seedBtn.disabled = false;
-      seedBtn.textContent = 'Recover and connect';
+      seedBtn.textContent = i18n.t('identity.restore.recover_button');
     }
   }
   seedBtn.addEventListener('click', doSeedRecover);
@@ -1437,20 +1467,21 @@ function openLoginRestoreModal(opts) {
       fileNameEl.textContent = '';
       fileNameEl.classList.remove('ok');
       passField.hidden = false;
-      fileBtn.textContent = 'Decrypt and import';
+      fileBtn.textContent = i18n.t('identity.restore.decrypt_button');
       return;
     }
     const encrypted = !!stagedBackup.encrypted;
-    const label = stagedFileName || 'Backup file';
+    const label = stagedFileName || i18n.t('identity.restore.tab_file');
     if (encrypted) {
-      fileNameEl.textContent = label + ' is encrypted. Enter its passphrase below.';
+      fileNameEl.textContent = i18n.t('identity.restore.file_encrypted', { file: label });
       fileNameEl.classList.remove('ok');
-      fileBtn.textContent = 'Decrypt and import';
+      fileBtn.textContent = i18n.t('identity.restore.decrypt_button');
     } else {
-      fileNameEl.textContent = label + ' is ready to import'
-        + (stagedBackup.name ? ' as "' + stagedBackup.name + '"' : '') + '.';
+      fileNameEl.textContent = stagedBackup.name
+        ? i18n.t('identity.restore.file_ready_as', { file: label, name: stagedBackup.name })
+        : i18n.t('identity.restore.file_ready', { file: label });
       fileNameEl.classList.add('ok');
-      fileBtn.textContent = 'Import identity';
+      fileBtn.textContent = i18n.t('identity.restore.import_button');
     }
     passField.hidden = !encrypted;
   }
@@ -1465,7 +1496,7 @@ function openLoginRestoreModal(opts) {
     } catch (e) {
       stagedBackup = null;
       stagedFileName = '';
-      fileMsg.textContent = 'That file is not valid JSON. Pick the .json backup you downloaded.';
+      fileMsg.textContent = i18n.t('identity.restore.not_json');
     }
     renderStagedFile();
   });
@@ -1473,24 +1504,24 @@ function openLoginRestoreModal(opts) {
   passToggle.addEventListener('click', () => {
     const wasHidden = passEl.type === 'password';
     passEl.type = wasHidden ? 'text' : 'password';
-    passToggle.textContent = wasHidden ? 'Hide' : 'Show';
+    passToggle.textContent = wasHidden ? i18n.t('secret_field.hide') : i18n.t('secret_field.show');
     passToggle.setAttribute('aria-pressed', wasHidden ? 'true' : 'false');
-    passToggle.setAttribute('aria-label', wasHidden ? 'Hide passphrase' : 'Show passphrase');
+    passToggle.setAttribute('aria-label', wasHidden ? i18n.t('identity.restore.hide_passphrase') : i18n.t('identity.restore.show_passphrase'));
     passEl.focus();
   });
 
   async function doFileImport() {
-    if (!stagedBackup) { fileMsg.textContent = 'Choose your backup file first.'; return; }
+    if (!stagedBackup) { fileMsg.textContent = i18n.t('identity.restore.choose_file'); return; }
     const encrypted = !!stagedBackup.encrypted;
     const passphrase = passEl.value;
     if (encrypted && !passphrase) {
-      fileMsg.textContent = 'Enter the passphrase you used when creating this backup.';
+      fileMsg.textContent = i18n.t('identity.restore.passphrase_needed');
       return;
     }
 
     const restoreLabel = fileBtn.textContent;
     fileBtn.disabled = true;
-    fileBtn.textContent = encrypted ? 'Decrypting…' : 'Importing…';
+    fileBtn.textContent = encrypted ? i18n.t('identity.restore.decrypting') : i18n.t('identity.restore.importing');
     fileMsg.textContent = '';
 
     try {
@@ -1501,7 +1532,7 @@ function openLoginRestoreModal(opts) {
       closeModal();
       finishImport(identity);
     } catch (e) {
-      fileMsg.textContent = e.message || 'Import failed.';
+      fileMsg.textContent = e.message || i18n.t('identity.restore.import_failed');
       fileBtn.disabled = false;
       fileBtn.textContent = restoreLabel;
     }
@@ -1658,7 +1689,7 @@ sendMessage = async function() {
       if (targetKey) {
         setFollowLocal(targetKey, true);
       } else {
-        addSystemMessage('User "' + name + '" not found in peer list.');
+        addSystemMessage(i18n.t('chat.composer_note.user_not_found', { name }));
       }
       return;
     }
@@ -1671,7 +1702,7 @@ sendMessage = async function() {
       if (targetKey) {
         setFollowLocal(targetKey, false);
       } else {
-        addSystemMessage('User "' + name + '" not found in peer list.');
+        addSystemMessage(i18n.t('chat.composer_note.user_not_found', { name }));
       }
       return;
     }
@@ -1682,7 +1713,7 @@ sendMessage = async function() {
     // P2P system: use the Groups tab's Create/Join buttons (invite is a
     // signed ticket via right-click, leave/disband via right-click too).
     input.value = '';
-    addSystemMessage('Groups moved to the encrypted P2P system: use the Groups tab (Create Group / Join Group buttons; right-click a group for invite, leave, disband).');
+    addSystemMessage(i18n.t('chat.composer_note.groups_moved'));
     return;
   }
   // Group or DM view: route through the single content-routing authority
@@ -1769,11 +1800,11 @@ async function sendComposedContent(content) {
     if (typeof isFriend === 'function' && !isFriend(activeDmPartner)
         && !knockNoticeShown.has(activeDmPartner)) {
       knockNoticeShown.add(activeDmPartner);
-      addSystemMessage('This person has not added you as a friend yet. If they accept messages from anyone, this counts toward a limited number you can send each day; if they accept messages only from people they know, it will not be delivered and you can send a contact request instead.');
+      addSystemMessage(i18n.t('chat.composer_note.not_friend_yet'));
     }
     const DM_PLAINTEXT_MAX = 2000;
     if (content.length > DM_PLAINTEXT_MAX) {
-      addSystemMessage(`Message too long (${content.length}/${DM_PLAINTEXT_MAX} chars). Please shorten it.`);
+      addSystemMessage(i18n.t('chat.composer_note.too_long', { count: content.length, limit: DM_PLAINTEXT_MAX }));
       return false;
     }
     // Their Kyber768 key, only from a key card checked here (2026-10-22): when
@@ -1783,7 +1814,7 @@ async function sendComposedContent(content) {
     if (!peerKyber && typeof hosKeyCards !== 'undefined') peerKyber = await hosKeyCards.ensure(activeDmPartner);
     if (!peerKyber) {
       if (typeof hosKeyCards !== 'undefined') hosKeyCards.say(activeDmPartner);
-      else addSystemMessage('Nothing was sent: there is no checked key for this person yet.');
+      else addSystemMessage(i18n.t('chat.dm_not_sent_no_checked_key'));
       return false;
     }
     // Sealed-sender v2: the sender's identity travels Dilithium-signed
@@ -1793,7 +1824,7 @@ async function sendComposedContent(content) {
     const sentTs = Date.now();
     const built = await pqBuildDmPuts(content, activeDmPartner, sentTs);
     if (!built) {
-      addSystemMessage("🔒 Your encryption identity isn't ready yet. Wait a moment and resend (reload the page if it persists).");
+      addSystemMessage(i18n.t('chat.composer_note.sealing_not_ready'));
       return false;
     }
     // Kept sealed in the outbox with our copy in the local store (chat-outbox.js, 2026-11-30): it
@@ -1823,7 +1854,7 @@ async function sendComposedContent(content) {
   // A file's marker holds the key that opens the file: it is never posted in a
   // public channel, even if the view changed while it was on its way (10k).
   if (typeof content === 'string' && content.startsWith('[[hum:file:')) {
-    addSystemMessage('The file was not sent.');
+    addSystemMessage(i18n.t('upload_keep.not_sent'));
     return false;
   }
 
@@ -1990,10 +2021,10 @@ var federatedRetryMs = 30000;
       scratchRow.type = 'button';
       scratchRow.className = 'unified-scratch-row';
       // The desktop's words (left_panel.rs draw_scratchpad_row, by key since rung 2). Its hint is the
-      // website's own: here a file in the scratch pad is stored sealed on the server (app.js
-      // SCRATCH_PAD_NOTE, 10m R10), so the desktop's "never sent to a server" would not be true.
-      scratchRow.textContent = window.i18n ? i18n.t('chat.left_panel.scratchpad') : '# scratchpad';
-      scratchRow.setAttribute('data-tip-desc', 'Your scratch pad. ' + SCRATCH_PAD_NOTE);
+      // website's own: here a file in the scratch pad is stored sealed on the server (as app.js
+      // SCRATCH_PAD_NOTE says, 10m R10), so the desktop's "never sent to a server" would not be true.
+      scratchRow.textContent = i18n.t('chat.left_panel.scratchpad');
+      scratchRow.setAttribute('data-tip-desc', i18n.t('chat.scratch_pad.row_hint'));
       scratchRow.onclick = function() {
         if (typeof switchChannel === 'function') switchChannel('__scratch__');
       };
@@ -2243,7 +2274,7 @@ var federatedRetryMs = 30000;
       const isActive = ch.id === activeChannel && !activeDmPartner && !activeGroupId;
       const title = ch.description ? ` title="${esc(ch.description)}"` : '';
       // The read level's badge first (chat-access.md 6.1, app.js chatLevelBadgeHtml), then eye and node-graph.
-      const badges = chatLevelBadgeHtml(ch) + (HosChatAccess.staffOnly(ch) ? CH_BADGE_READONLY : '') + (ch.federated ? CH_BADGE_FEDERATED : '');
+      const badges = chatLevelBadgeHtml(ch) + (HosChatAccess.staffOnly(ch) ? CH_BADGE_READONLY() : '') + (ch.federated ? CH_BADGE_FEDERATED() : '');
       // Mic sits LEFT of the # (native order: mic, cog, #name). Clickable -
       // joins/leaves the REAL relay voice room for the channel. "joined" reflects
       // the actual mesh connection (_currentRoomId), not the old dead per-channel
@@ -2258,15 +2289,15 @@ var federatedRetryMs = 30000;
       // which the click handler joins or leaves with; a click on an empty slot opens
       // the room like the rest of the row.
       const micHtml = ch.voice_enabled
-        ? `<span class="ch-voice-slot ch-mic${voiceJoined ? ' joined' : ''}" data-voice-channel="${esc(ch.id)}" title="${voiceJoined ? 'Leave voice' : 'Join voice'}">${MIC_SVG}</span>`
+        ? `<span class="ch-voice-slot ch-mic${voiceJoined ? ' joined' : ''}" data-voice-channel="${esc(ch.id)}" title="${esc(voiceJoined ? i18n.t('chat.channel_list.leave_voice') : i18n.t('chat.channel_list.join_voice'))}">${MIC_SVG}</span>`
         : '<span class="ch-voice-slot" aria-hidden="true"></span>';
       const cogHtml = HosRoles.isStaffRole(myRoleCh) ?`<span class="channel-cog" data-cog-type="text" data-cog-id="${esc(ch.id)}" data-cog-name="${esc(ch.name)}">⚙️</span>` : '';
       // Live voice roster under the channel: who is connected to voice here
       // (from the relay's voice_channel_list broadcast). (v0.481)
       const vpHtml = (vc && vc.participants) ? vc.participants.map(p => {
         const isMe = p.public_key === myKey;
-        const nm = esc(p.display_name || '(in voice)') + (isMe ? '  (you)' : '');
-        return `<div class="vr-participant${isMe ? ' vr-self' : ''}" data-participant-key="${esc(p.public_key)}" data-participant-name="${esc(p.display_name || 'Player')}">${nm}</div>`;
+        const nm = esc(p.display_name || i18n.t('chat.left_panel.voice_unnamed')) + (isMe ? '  ' + esc(i18n.t('chat.left_panel.voice_you')) : '');
+        return `<div class="vr-participant${isMe ? ' vr-self' : ''}" data-participant-key="${esc(p.public_key)}" data-participant-name="${esc(p.display_name || i18n.t('chat.left_panel.voice_unnamed_player'))}">${nm}</div>`;
       }).join('') : '';
       // .srv-chan suppresses the auto "# " ::before so the mic can sit before the
       // hash; the hash is rendered as part of the label instead. .in-voice marks
@@ -2280,7 +2311,7 @@ var federatedRetryMs = 30000;
     // Text channel create button (admin/mod only)
     let createChannelBtn = '';
     if (HosRoles.isStaffRole(myRoleCh)) {
-      createChannelBtn = '<div style="padding:var(--space-xs) 0;"><button class="vr-btn" data-action="create-text-channel" style="width:100%;margin-top:var(--space-xs);font-size:0.7rem;">+ Create Channel</button></div>';
+      createChannelBtn = '<div style="padding:var(--space-xs) 0;"><button class="vr-btn" data-action="create-text-channel" style="width:100%;margin-top:var(--space-xs);font-size:0.7rem;">' + esc(i18n.t('chat.channel_list.create')) + '</button></div>';
     }
 
     // Native parity: there is NO standalone "Voice Channels" section. Voice is
@@ -2315,7 +2346,7 @@ var federatedRetryMs = 30000;
         const fedLive = (window._federationStatus || {})[s.server_id];
         const up = !!(fedLive && fedLive.connected) || s.status === 'online';
         html += `<div class="server-group collapsed" data-server="${esc(s.name)}">
-          <div class="server-group-header" data-federated-url="${esc(s.url)}" title="Tier ${s.trust_tier}, ${esc(s.status)}\n${esc(s.url)}" data-tip-desc="${esc(linkedHint)}">
+          <div class="server-group-header" data-federated-url="${esc(s.url)}" title="${esc(i18n.t('chat.server_list.tier', { tier: s.trust_tier, status: linkStatusWord(s.status) }))}\n${esc(s.url)}" data-tip-desc="${esc(linkedHint)}">
             <span class="collapse-arrow collapse-blank" aria-hidden="true"></span>
             <span class="srv-dot${up ? ' srv-dot-up' : ''}" aria-hidden="true"></span>
             <span class="srv-name">${esc(s.name)}</span>
@@ -2344,14 +2375,19 @@ var federatedRetryMs = 30000;
   };
   window.switchSidebarTab = switchSidebarTab;
 
+  /** A linked server's state as the server sends it, in words; one not known here as it came. */
+  function linkStatusWord(status) {
+    return status === 'online' ? i18n.t('chat.online') : status === 'offline' ? i18n.t('chat.page.offline') : status;
+  }
+
   // Prompt to add a federated server via /server-add command.
   async function promptAddServer() {
-    const url = prompt('Enter server URL (e.g. https://chat.example.com):');
+    const url = prompt(i18n.t('chat.server_list.ask_url'));
     if (!url) return;
-    const name = prompt('Server name (optional):') || '';
+    const name = prompt(i18n.t('chat.server_list.ask_name')) || '';
     const cmd = name ? `/server-add ${url} ${name}` : `/server-add ${url}`;
     // Never my recovery phrase (step F, chat-warnings.js).
-    if (typeof recoveryPhraseGuardStops === 'function' && await recoveryPhraseGuardStops(cmd, 'The server was not added.')) return;
+    if (typeof recoveryPhraseGuardStops === 'function' && await recoveryPhraseGuardStops(cmd, i18n.t('chat.server_list.not_added'))) return;
     // Send the command as a chat message (the server intercepts slash commands).
     if (ws && ws.readyState === WebSocket.OPEN) {
       const msg = { type: 'chat', content: cmd, timestamp: Date.now(), channel: activeChannel || 'global' };
@@ -2372,7 +2408,7 @@ var federatedRetryMs = 30000;
       // a javascript: or data: one must never reach window.open (found 2026-10-12, lane 1F).
       let web = null;
       try { const u = new URL(url); if (u.protocol === 'https:' || u.protocol === 'http:') web = u.href; } catch (_) { web = null; }
-      if (web && confirm(`Switch to server: ${web}?\n\nThis will open the server in a new tab.`)) {
+      if (web && confirm(i18n.t('chat.server_list.confirm_switch', { server: web }))) {
         window.open(web, '_blank', 'noopener,noreferrer');
       }
       return;
@@ -2383,7 +2419,7 @@ var federatedRetryMs = 30000;
     const vp = e.target.closest('.vr-participant');
     if (vp) {
       const key = vp.getAttribute('data-participant-key');
-      const name = vp.getAttribute('data-participant-name') || 'Player';
+      const name = vp.getAttribute('data-participant-name') || i18n.t('chat.left_panel.voice_unnamed_player');
       if (key) {
         if (typeof openVoiceUserModal === 'function') openVoiceUserModal(name, key);
         else if (typeof showUserContextMenu === 'function') showUserContextMenu(e, name, key);
@@ -2441,21 +2477,21 @@ var federatedRetryMs = 30000;
       } else if (action === 'vc-create') {
         createVoiceRoom();
       } else if (action === 'create-text-channel') {
-        const name = prompt('Channel name (letters, numbers, dashes, underscores):');
+        const name = prompt(i18n.t('chat.channel_list.ask_name'));
         if (name && name.trim()) {
           if (!ws || ws.readyState !== WebSocket.OPEN) {
-            addNotice('Not connected. Reconnect, then retry create.', 'red', 8);
+            addNotice(i18n.t('chat.channel_list.create_offline'), 'red', 8);
             return;
           }
           const normalized = name.trim().replace(/^#/, '').toLowerCase();
           if (!/^[a-z0-9_-]{1,24}$/.test(normalized)) {
-            addSystemMessage('Invalid channel name. Use 1-24 chars: letters, numbers, dashes, underscores.');
+            addSystemMessage(i18n.t('chat.channel_list.name_rule'));
           } else {
             const cmd = '/channel-create ' + normalized;
             if (!beginChannelAdminCmd('create')) return;
-            addSystemMessage('⏳ Creating #' + normalized + ' ...');
+            addSystemMessage(i18n.t('chat.channel_list.creating', { name: normalized }));
             // Route admin channel-management commands through #global for consistent server handling.
-            sendChatCommand(cmd, 'global').then(ok => { if (!ok) failChannelAdminCmd('Create command failed to send.'); }).catch(console.error);
+            sendChatCommand(cmd, 'global').then(ok => { if (!ok) failChannelAdminCmd(i18n.t('chat.channel_list.create_failed')); }).catch(console.error);
           }
         }
       }
@@ -2627,7 +2663,7 @@ formatTime = function(ts) {
   const yesterday = new Date(now);
   yesterday.setDate(yesterday.getDate() - 1);
   if (d.toDateString() === yesterday.toDateString()) {
-    return 'Yesterday ' + time;
+    return i18n.t('chat.yesterday_at', { time });
   }
 
   // Same year.
@@ -2838,7 +2874,7 @@ async function doSearch() {
   }
   if (fromUser) msg.from = fromUser;
   // Never my recovery phrase (step F, chat-warnings.js): a search goes to the server too.
-  if (typeof recoveryPhraseGuardStops === 'function' && await recoveryPhraseGuardStops([query, fromUser], 'Not searched.')) return;
+  if (typeof recoveryPhraseGuardStops === 'function' && await recoveryPhraseGuardStops([query, fromUser], i18n.t('chat.search_results.not_searched'))) return;
   if (typeof ws !== 'undefined' && ws && ws.readyState === 1) {
     ws.send(JSON.stringify(msg));
   }
@@ -2863,12 +2899,12 @@ function renderSearchResults(data) {
   const container = document.getElementById('search-results');
   const countEl = document.getElementById('search-count');
   if (!data.results || data.results.length === 0) {
-    container.innerHTML = '<div style="padding:12px;color:var(--text-muted);text-align:center;">No results found</div>';
+    container.innerHTML = '<div style="padding:12px;color:var(--text-muted);text-align:center;">' + esc(i18n.t('chat.search_results.none')) + '</div>';
     container.classList.add('open');
-    countEl.textContent = '0 results';
+    countEl.textContent = i18n.tn('chat.search_results.count', 0);
     return;
   }
-  countEl.textContent = data.total + ' result' + (data.total !== 1 ? 's' : '');
+  countEl.textContent = i18n.tn('chat.search_results.count', data.total);
   const query = data.query.toLowerCase();
   container.innerHTML = data.results.map(r => {
     const time = new Date(r.timestamp).toLocaleString();
@@ -2878,7 +2914,7 @@ function renderSearchResults(data) {
     // Truncate content preview
     const preview = highlighted.length > 300 ? highlighted.substring(0, 300) + '…' : highlighted;
     return '<div class="search-result" data-channel="' + esc(r.channel || '') + '" data-timestamp="' + esc(r.timestamp) + '">' +
-      '<div class="sr-meta"><span class="sr-author">' + esc(r.from_name || 'Unknown') + '</span>' +
+      '<div class="sr-meta"><span class="sr-author">' + esc(r.from_name || i18n.t('chat.message.author_unknown')) + '</span>' +
       '<span class="sr-channel">#' + esc(r.channel || '?') + '</span>' +
       '<span class="sr-time">' + time + '</span></div>' +
       '<div class="sr-body">' + preview + '</div></div>';

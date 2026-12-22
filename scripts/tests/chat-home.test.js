@@ -502,6 +502,7 @@ function anything() {
       if (prop === Symbol.toPrimitive) return () => "";
       if (prop === Symbol.iterator) return function* () {};
       if (prop === "then") return undefined;
+      if (prop === "firstChild") return null; // empty, so what empties an element (i18n.fill) ends
       if (prop === "length") return 0;
       return anything();
     },
@@ -533,7 +534,7 @@ function loadApp(page) {
   ctx.window = ctx;
   vm.createContext(ctx);
   vm.runInContext(fs.readFileSync(path.join(WEB, "shared", "chat-access.js"), "utf8"), ctx, { filename: "chat-access.js" }); // who can read and post (2026-11-02), as web/chat/index.html loads it before app.js
-  vm.runInContext(fs.readFileSync(path.join(WEB, "chat", "app.js"), "utf8"), ctx, { filename: "app.js" });
+  for (const rel of ["shared/i18n-en.js", "shared/i18n.js", "chat/app.js"]) vm.runInContext(fs.readFileSync(path.join(WEB, rel), "utf8"), ctx, { filename: path.basename(rel) }); // the words, which app.js asks for as it loads
   // The page's scripts share one global scope: the window's function is the one app.js finds.
   ctx.renderWhereYouLive = page.ctx.renderWhereYouLive;
   const handle = vm.runInContext("handleMessage", ctx);
