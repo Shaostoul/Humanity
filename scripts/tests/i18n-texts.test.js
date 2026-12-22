@@ -121,6 +121,18 @@ test("each language's How-to list is made from its how-tos (node scripts/gen-i18
   assert.ok(n >= 1, 'Chinese has one');
 });
 
+test("each language's Laws page can be filtered: every rule is in a category of the list", () => {
+  // The page and the app compare the two words, so a category reworded in one place only
+  // (data/i18n/<code>/laws/laws.json) would leave its button showing nothing.
+  const english = fs.readFileSync(path.join(ROOT, 'data', 'laws', 'laws.json'), 'utf8');
+  for (const code of fs.readdirSync(path.join(ROOT, 'data', 'i18n')).filter((d) => d !== 'translating')) {
+    const file = path.join(ROOT, 'data', 'i18n', code, 'laws', 'laws.json');
+    const laws = JSON.parse(english);
+    const shown = fs.existsSync(file) ? i18n.layJson(JSON.parse(fs.readFileSync(file, 'utf8')), laws) : laws;
+    assert.deepStrictEqual(shown.rules.filter((r) => !shown.categories.includes(r.category)).map((r) => r.id + ': ' + r.category), [], code);
+  }
+});
+
 test('the chat command list is drawn in the language chosen, and does what it did', async () => {
   // The part of chat-ui.js that reads data/commands.json, run with the real file and the real Chinese.
   const src = fs.readFileSync(path.join(ROOT, 'web', 'chat', 'chat-ui.js'), 'utf8').replace(/\r\n/g, '\n');

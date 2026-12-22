@@ -90,7 +90,7 @@ old name in a picture or a sentence, if any. The translators' list of English li
 look wrong (food safety, chemistry, growing, recipe products) goes to the operator in their report.
 
 Third part (2026-12-22): the website's pages that still showed English lists in Chinese no longer do
-(the front page's search, How-to, Library, Maps, Files, Avatar, Your home, Colony, the wallet guide). In
+(the Laws page's 188 summaries, in the app too; the front page's search, How-to, Library, Maps, Files, Avatar, Your home, Colony, the wallet guide). In
 English too, the website's recipe book now names things as the item table does ("Raw Clay", not "Clay
 Raw"). To update: none found. The wallet guide's English (`data/wallet/guide.json`) has claims its second
 reader found untrue or misleading, not changed here: "worth exactly $1" and "nobody can freeze it" (the

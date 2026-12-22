@@ -207,7 +207,7 @@ local helper named like a UI call has its string arguments counted (ui-system.md
   comets are translated), the bug report's severity and category lists (the relay accepts only the
   English), the name of a room in a home already built, a room or bin a person named, what the server
   says itself (a crew member's lines, a start it offers, the fleet's ledger), a cause of death kept
-  in a save, the laws' full summaries, and the pages section 7 names.
+  in a save, and the pages section 7 names.
 - **Three translations are nearly empty.** Spanish, French and Japanese have 39 lines each;
   everything else shows in English. Languages with more than two plural forms will need more keys and a
   change to `tn` and `i18n.tn` (the module's own note).
@@ -357,7 +357,9 @@ once and gives the others the same words.
 
 Every other list with words in it goes the same way: gear, components, materials, the chemistry
 tables, wounds and treatments, garden pests, machines, building pieces, rooms, the crew, the maps'
-layers, the planets, the constellations, the donation answers, the laws' titles, the operator's map.
+layers, the planets, the constellations, the donation answers, the laws, the operator's map. A law's
+category is a word the page compares, so its lines and the category list must say the same
+(`scripts/tests/i18n-texts.test.js` checks each language).
 `texts.json` keeps them in two groups, "things in the game" (CSV, RON) and "lists in files" (JSON).
 
 **On the website, page by page (2026-12-22).** A page that fetches a data file passes it through
