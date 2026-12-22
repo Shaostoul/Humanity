@@ -820,6 +820,18 @@ input[type="range"]:focus-visible {
   .hos-section-nav-group { flex-basis: 100%; }
 }
 
+/* .hos-alert: widgets::alert, what happened or went wrong, inline: its sign at the heading size, its
+   words small, inside a 1 px line of the kind's colour over 46 of 255 of it (mixed in linear light as
+   the app mixes). The accent, or .success, .warning, .danger. */
+.hos-alert { --alert: var(--accent); display: flex; align-items: center; gap: var(--space-md); width: fit-content; max-width: 100%; box-sizing: border-box; padding: var(--card-padding); border: 1px solid var(--alert); border-radius: var(--radius); background: color-mix(in srgb-linear, var(--alert) 18%, var(--bg)); color: var(--text); font-size: var(--text-sm); }
+.hos-alert.success { --alert: var(--success); }
+.hos-alert.warning { --alert: var(--warning); }
+.hos-alert.danger { --alert: var(--danger); }
+.hos-alert::before { content: '\2139\FE0E' / ''; flex: none; color: var(--alert); font-size: var(--text-xl); line-height: 1; }
+.hos-alert.success::before { content: '\2713' / ''; }
+.hos-alert.warning::before { content: '\26A0\FE0E' / ''; }
+.hos-alert.danger::before { content: '\2715' / ''; }
+
 /* .hos-badge: widgets::badge, a pill of colour in the badge corner and padding, its words in the
    small size in the ink that reads on it (Theme::ink_on, which is the accent's ink for every state
    colour in both themes). The accent unless .success, .danger, .warning or .info; .sm is badge_sm,

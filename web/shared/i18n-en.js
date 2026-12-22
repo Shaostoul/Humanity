@@ -7876,6 +7876,11 @@ window.HOS_I18N_EN = {
     "load_error": "Could not load the outline data ({{error}}). It ships with the app and site as data/home_outline.json."
   },
   "widgets_page": {
+    "alert_danger": "That did not work.",
+    "alert_info": "Your computer will restart tonight.",
+    "alert_success": "Saved.",
+    "alert_warning": "This device is nearly full.",
+    "alerts": "Notices",
     "badge_done": "Done",
     "badge_info": "Note",
     "badge_new": "New",

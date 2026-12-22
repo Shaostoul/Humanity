@@ -27,6 +27,14 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-21, "The website's People looks like the app's" (web-native-parity.md rung 4)
+
+What a person sees on united-humanity.us/people: the same five parts in the app's look; a server that
+does not answer says so in a yellow notice. Nothing moved or changed its name. The website has a new
+shared piece, `.hos-alert` (the app's notice), listed in `docs/design/ui-system.md` and on /widgets.
+
+Check: nothing known to be out of date.
+
 ### 2026-12-21, "The website's Library looks like the app's" (web-native-parity.md rung 4)
 
 What a person sees on united-humanity.us/library: the page fills the window; on a phone two buttons,

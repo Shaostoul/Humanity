@@ -505,6 +505,16 @@ here and built in rungs, each checked side by side before the next: the app's sn
      in a document shown as the brighter colour (the app leaves the marks out and shows nothing).
      Tests: `scripts/tests/library-look-web.test.js`, five: two seen red on main at b14c3e8c8,
      three with the page's rule for each taken out.
+   - **People, 2026-12-21.** As the app's (`people.rs`, `people/look_up.rs`, `people/credits.rs`): the
+     five cards at the left in the app's column of 860, each with its heading at the heading size,
+     the counts as cards 194 wide, a name in the accent with its role and day beside it in the small
+     size, the four answers of a look-up one under the other, no bold. A server that does not answer
+     says so in the app's notice (`widgets::alert`), where the website used the same grey words as for
+     an empty list; that notice is a shared widget now, `.hos-alert`, shown on /widgets. Kept apart: a
+     name is words here (the app opens the chat's person card, which needs the chat's connection);
+     no Licences and attributions button (the website has no such list); the boxes are at the body
+     size on a phone. Tests: `scripts/tests/people-look-web.test.js`, four: one seen red on main at
+     b14c3e8c8, three with the page's rule for each taken out.
 
 **How each rung is checked:** the node tests of the website's mirrors (`just rig-tests`), the app's
 lib tests and snapshots, and side-by-side screenshots at 2560 x 1440 and 412 x 915. Auto mode refused

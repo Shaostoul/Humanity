@@ -377,6 +377,7 @@ Each widget below must exist in both native (`src/gui/widgets/`) and web (CSS cl
 | Role badge | `role_badge` | `.role-badge.role-admin\|role-mod\|role-verified\|role-donor` (`web/chat/sidebar.css`, built by `web/chat/chat-ui.js`) | `badge_admin|mod|verified|donor`, `badge_radius`, `small_size` |
 | Badge | `badge` | `.hos-badge` (the accent; `.success`, `.danger`, `.warning`, `.info`) (`web/shared/theme.css`, 2026-12-19; shown on `/widgets`); page-local `.badge` still in four pages | passed color + `badge_padding`, `badge_radius`, `small_size`, the ink on it |
 | Badge small | `badge_sm` | `.hos-badge.sm` (`web/shared/theme.css`, 2026-12-19; shown on `/widgets`) | tighter padding |
+| Notice | `alert` (`src/gui/widgets/alert.rs`) | `.hos-alert` (the accent; `.success`, `.warning`, `.danger`) (`web/shared/theme.css`, 2026-12-21; shown on `/widgets`) | the kind's colour, `card_padding`, `border_radius`, `heading_size`, `small_size` |
 | Detail row | `detail_row` | page-local `.detail-row` (`dev.html`) | `text_secondary`, `text_primary`, `small_size` |
 | Detail row bold | `detail_row_bold` | page-local `.detail-row` (`dev.html`) | above + `.strong` |
 | Search bar | `search_bar` | *none* as a shared class (the chat's message search is the element `#search-bar`, `web/chat/modals.css`) | `text_secondary`, `body_size` |
