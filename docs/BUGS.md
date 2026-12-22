@@ -10687,3 +10687,16 @@ does something: optical fibre with the fibre machine (ore-to-parts.md rung 4), e
 - **Cause**: the organisation engine (`web/shared/org-engine.js` `me()`, for Organisations, Calendar and Chat) looks for the key once and shares a look under way. A press while the page's first look was still running got that look's "nobody", which was true when it began, and nothing drew the page again. BUG-639 was the same fault in Governance.
 - **Fix**: whoever joined a look late and hears "nobody" takes the word of the look after it. One such look serves everybody who waited, and a key once found is kept as before.
 - **Held by**: `scripts/tests/org-engine-web.test.js`, "a look for the key that began too early never says nobody is signed in", seen red on the engine as it was.
+
+## BUG-658: small words that said the wrong thing (FIXED 2026-12-22, found 2026-12-22)
+
+- **Found by**: the orchestrator's list from several reviews; each was checked against the code first.
+- **What was wrong and what it says now**:
+  - What you bought from sell orders was counted under "Left", the open orders' heading, in the app and on the website. It says "How many".
+  - Server Settings said when the policy was last changed in raw milliseconds. It gives the date and time.
+  - The build editor called the same floor "Level 1", "1" and "Storey 2". Every place names it by one rule (`level_name`, crates/humanity-ship/src/levels.rs), whose words now come from en.json.
+  - A server that could not keep a sealed copy told the admin to press "Delete the post"; in the app the button is "Delete post". Both apps and the server say "Delete post".
+  - Five sentences in the app sent people to Settings, Security to unlock. The app has no such section there: it is Settings, Account. (The website has one, and its words keep it.)
+  - `scripts/humanity-smoke-check.sh` looked for the relay's code where it was before v0.90, so that step could only fail. It could not have been passing since.
+  - About 90 lines of comments in `src/gui/mod.rs` described fields that had moved away. The two findings among them (why clouds scatter light many times, and by how much) are beside their fields in `src/gui/areas/world_dev.rs`; the rest is gone.
+- **Held by**: `scripts/tests/market-trades-web.test.js` ("the history of sell orders counts what was bought"), `report-web.test.js` (the button's name), `server-scripts.test.js` (every code file a server script names is in the repo), each seen red; `held_tests.rs` in `src/relay/storage/` (the server's sentences name the button).

@@ -29,6 +29,14 @@ make sure you inform the duet to update docs as you develop them."
 
 
 
+### 2026-12-22, eight small things that said the wrong thing (BUG-658)
+
+What a person sees: an order's amount column is headed "How many", in the app and on the website; a server's
+rules say when they were last changed and by whom; the Construction page and the ship's levels name every storey
+the same way; "Delete post" is the button's one name; Settings is pointed to as "Account", the section that is
+there. Updated in the commit: BUGS.md, content-policy.md, hide-and-keep.md. Out of date:
+docs/outreach/dpg-application.md still says "Delete the post".
+
 ### 2026-12-22, "Identity backed up" only when it is (BUG-618)
 
 What a person sees: the website's Settings, Security says which backup there is (a file, the 24 words)

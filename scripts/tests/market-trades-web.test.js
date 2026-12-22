@@ -846,6 +846,21 @@ test("buying from a sell order says the sale is only recorded and nothing change
   assert.match(said, /bought 3 /, "it names how many");
 });
 
+// WHAT WAS BOUGHT IS COUNTED UNDER "How many", NOT "Left" (BUG-658): the history's table borrowed the
+// open orders' heading, where the count is what is still for sale. Seen red 2026-12-22 on the page as
+// it was: [Date, Item, Left, ...].
+test("BUG-658: the history of sell orders counts what was bought, not what is left", async () => {
+  const me = await person(11);
+  const storage = fakeStorage();
+  const idb = fakeIndexedDB();
+  await chatKeeps({ storage, idb, me });
+  const page = await signedInPage({ storage, idb });
+  page.call("renderOrderHistory", [{ timestamp: 1, item_type: "Flour", quantity: 3, price_per_unit: 2, total_price: 6, buyer_key: "a" }]);
+  const texts = (el) => (el.children && el.children.length ? el.children.flatMap(texts) : [el.textContent]);
+  const heads = texts(page.el("ob-history-container")).slice(0, 6);
+  assert.deepEqual(heads.slice(0, 3), ["Date", "Item", "How many"], "the headings over the first three columns");
+});
+
 // CANCELLING A SELL ORDER SENDS ITS SIGNATURE IN THE BODY, NEVER THE ADDRESS (BUG-518, 2026-12-11): a
 // Dilithium3 key and signature make an address of about 10 KB, which the live site's nginx refused
 // with 414 before the relay saw it, so cancelling never worked there.

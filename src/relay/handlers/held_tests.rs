@@ -221,7 +221,7 @@ fn hide_and_keep_takes_the_post_and_its_files_out_of_every_view() {
     assert_eq!(st.db.report_by_id(id).unwrap().unwrap().decision.as_deref(), Some("hide_and_keep"));
 }
 
-/// "Delete the post" sends its delete to linked servers too (the design's known limit, fixed with
+/// "Delete post" sends its delete to linked servers too (the design's known limit, fixed with
 /// rung 1): before 2026-11-20 it deleted the post here only.
 ///
 /// Seen red 2026-11-20 against the decision as it was (no `after_delete`): the outbox held no

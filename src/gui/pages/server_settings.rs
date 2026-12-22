@@ -1848,7 +1848,8 @@ fn draw_server_policy_admin(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiSta
             let by = if s.updated_by.is_empty() { "?".to_string() }
                      else if s.updated_by.len() > 16 { format!("{}…{}", humanity_core::text::prefix(&s.updated_by, 6), humanity_core::text::suffix(&s.updated_by, 6)) }
                      else { s.updated_by.clone() };
-            tf("server_settings.page.policy_last_updated", &[("ms", &s.updated_at), ("who", &by)])
+            let when = crate::gui::pages::chat::format_date_minute(s.updated_at.max(0) as u64);
+            tf("server_settings.page.policy_last_updated", &[("when", &when), ("who", &by)])
         };
         widgets::body_hint(ui, theme, &updated_text);
         ui.add_space(theme.spacing_sm);

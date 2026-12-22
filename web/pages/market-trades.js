@@ -748,7 +748,7 @@ function renderOrderHistory(history) {
   }
   var table = mtEl('table', 'ob-table');
   var head = mtEl('tr');
-  ['col_date', 'col_item', 'col_qty', 'col_price', 'col_total', 'col_role'].forEach(function(k) {
+  ['col_date', 'col_item', 'col_count', 'col_price', 'col_total', 'col_role'].forEach(function(k) {
     head.appendChild(mtEl('th', null, i18n.t('market.orders.' + k)));
   });
   var thead = mtEl('thead');

@@ -67,11 +67,10 @@ pub fn draw(ctx: &Context, theme: &Theme, state: &mut GuiState) {
             // ── Level (storey) selector (v0.471): focus the tree on one floor at a time. New
             //    rooms are created on the active level; multistory homes + the mall stack in Y.
             ui.horizontal(|ui| {
-                ui.label(RichText::new(t("construction.page.rooms_level")).size(theme.font_size_small).color(theme.text_muted()));
+                ui.label(RichText::new(t("construction.page.rooms_storey")).size(theme.font_size_small).color(theme.text_muted()));
                 if crate::gui::widgets::touch::small_button(ui, "-").hint("construction.page.rooms_level_down_hint").clicked() { state.build.construction_level -= 1; }
                 let lvl = state.build.construction_level;
-                let lbl = if lvl == 0 { t("construction.page.rooms_ground").to_string() } else { format!("{lvl}") };
-                ui.label(RichText::new(lbl).strong().color(theme.accent()));
+                ui.label(RichText::new(humanity_ship::levels::level_name(lvl)).strong().color(theme.accent()));
                 if crate::gui::widgets::touch::small_button(ui, "+").hint("construction.page.rooms_level_up_hint").clicked() { state.build.construction_level += 1; }
             });
             let active_level = state.build.construction_level;
@@ -186,8 +185,7 @@ pub fn draw(ctx: &Context, theme: &Theme, state: &mut GuiState) {
                             state.build.construction_dirty = true;
                         }
                         let rl = state.build.construction_rooms[ri].level;
-                        let rlbl = if rl == 0 { t("construction.page.rooms_ground").to_string() } else { tf("construction.page.rooms_level_n", &[("n", &rl)]) };
-                        ui.label(RichText::new(rlbl).color(theme.text_secondary()));
+                        ui.label(RichText::new(humanity_ship::levels::level_name(rl)).color(theme.text_secondary()));
                         if crate::gui::widgets::touch::small_button(ui, "+").hint("construction.page.rooms_storey_up_hint").clicked() {
                             state.build.construction_rooms[ri].level += 1;
                             state.build.construction_dirty = true;
