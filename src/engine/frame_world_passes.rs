@@ -339,6 +339,10 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) -> Result<(wgpu::S
                 // colour pyramid is made, remade for a new window size, or dropped to match.
                 gpu!(state).renderer.film_blur.on = state.gui_state.prefs.settings.film_blur;
                 gpu!(state).renderer.ensure_film_pyramid();
+                // Far gardens (2026-12-21, renderer/plant_impostors.rs): the setting, or the pin.
+                let far_gardens = state.gui_state.prefs.settings.far_gardens;
+                let imp = &mut gpu!(state).renderer.plant_impostors;
+                imp.off = !imp.pin.unwrap_or(far_gardens);
                 gpu!(state).renderer.shadow_strength =
                     state.gui_state.prefs.settings.shadow_strength.clamp(0.0, 1.0);
                 gpu!(state).renderer.godray_intensity =
@@ -571,6 +575,14 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) -> Result<(wgpu::S
                 crate::engine::room_gi::before_scene(state); // room GI probe update (engine/room_gi.rs)
                 crate::engine::furniture_detail::before_scene(state); // a changed Furniture detail or model pack rebuilds the bodies
                 gpu!(state).renderer.render_scene_onto(&state.camera, &f.all_objects, &view, main_view);
+                // Pass 2.05: THE FAR GARDENS' PICTURES (renderer/plant_impostors.rs): every lone
+                // plant past the far mesh level, one draw, into the scene's colour, motion and depth
+                // before the glass is blended over them (engine/plot_gardens.rs `impostor_instances`).
+                {
+                    let _cost = humanity_core::frame_costs::stage("cpu.impostors");
+                    let impostors = crate::engine::plot_gardens::impostor_instances(state);
+                    gpu!(state).renderer.render_impostors_onto(&impostors, &view);
+                }
                 // Pass 2.5: transparent surfaces (glass windows) blended over
                 // the opaque scene so you can see through them. (v0.456)
                 gpu!(state).renderer.render_transparent_onto(&state.camera, &f.transparent_objects, &view, main_view);

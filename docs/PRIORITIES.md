@@ -497,7 +497,7 @@ agreement), so ad-blocking defaults do not apply there.
     Next: the PC's monthly drill and alerts (each server needs node and
     data/alert-channels.secrets.json), then an in-app restore-on-restart.
 13. **PARKED (operator, 2026-10-22, with streaming). Mobile clients.** Android's key store backend and staying
-    connected while closed were BUILT 2026-11-20 (platforms.md rungs A1 and A4, waiting on the phone); iOS mostly
+    connected while closed were BUILT 2026-11-20 (platforms.md rungs A1 and A4); iOS mostly
     needs a build target. The full plan, per platform, in rungs, with the free
     routes ("Let's aim for free.", operator 2026-11-14) and the costs: `docs/design/platforms.md`, and its dated
     finding `docs/reference/findings/2026-11-14-app-distribution-costs.md`.

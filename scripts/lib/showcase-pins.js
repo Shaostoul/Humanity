@@ -34,6 +34,10 @@ const STICKY_PIN_RESETS = Object.freeze({
   // The blur behind a frosted film (2026-11-13, renderer/film_blur.rs): "0" draws the films whole over
   // a sharp view (the red twin), "1" blurs whatever Settings says; "auto" hands it back to Settings.
   film_blur: "auto",
+  // The far gardens' impostors (2026-12-21, renderer/plant_impostors.rs): "0" draws no pictures past
+  // the far mesh level (the red twin), "1" draws them whatever Settings says; "auto" hands it back to
+  // Settings > Graphics > Far gardens.
+  impostors: "auto",
   // Mirrors (2026-11-21, engine/mirrors.rs): "0" draws no reflection (every mirror plain silver),
   // a level id pins it, "auto" hands it back to Settings; mirror_me "0" leaves the player's own body
   // out of the reflection (the mirror rig's hidden picture).

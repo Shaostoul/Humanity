@@ -217,8 +217,8 @@ world follows with its own lighter settings.
 1. **M1, a proper app bundle.** CI ships a bare executable today; a `.app` bundle with an icon and an
    Info.plist is what macOS users expect. Free.
 2. **M2, the Privacy & Security steps on the download page**, in plain words, with the reason (an
-   Apple rule, the notarization fee). Free. Not built: the page still tells people to right-click the
-   app and choose Open, which macOS Sequoia no longer accepts (the table above).
+   Apple rule, the notarization fee). Free. **Built 2026-12-22**, in the words of `download.mac_arm_body`,
+   `mac_intel_body` and `warn_mac_a` to `warn_mac_c` (data/i18n/en.json); not tried on a Mac.
 3. **Needs money: notarization** (99 USD a year).
 
 ### Linux

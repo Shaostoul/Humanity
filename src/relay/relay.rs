@@ -3536,7 +3536,7 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
 
                 // Send persistent voice channel list with current participants.
                 {
-                    let vc_msg = build_voice_channel_list_msg(&state).await;
+                    let vc_msg = crate::relay::handlers::voice_access::list_for(&state, &public_key).await;
                     let _ = ws_tx.send(Message::Text(serde_json::to_string(&vc_msg).unwrap().into())).await;
                 }
                 // Who can reach them, every kind filled in (handlers/reach.rs, 10c).
@@ -3620,6 +3620,8 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
             }
             // A broadcast peer list without the presence-hidden people, but for this socket's own (BUG-278).
             let msg = crate::relay::handlers::live_conns::for_socket(msg, &my_key_for_broadcast);
+            // The voice list without the channels this person may not read (voice_access.rs).
+            let msg = crate::relay::handlers::voice_access::for_socket(&state_for_broadcast.db, msg, &my_key_for_broadcast);
             // A channel's lines, reactions and pins only to a socket that may read it (chat_access.rs).
             if crate::relay::chat_access::line_channel(&msg).is_some_and(|ch| !crate::relay::chat_access::may_see(&state_for_broadcast.db, &my_key_for_broadcast, ch)) { continue; }
 
@@ -3898,6 +3900,13 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
             let json = serde_json::to_string(&msg).unwrap();
             if ws_tx.send(Message::Text(json.into())).await.is_err() {
                 break;
+            }
+            // What this socket skipped may have been a voice list: who is in voice now (voice_access.rs).
+            if matches!(msg, RelayMessage::Resync) {
+                let list = crate::relay::handlers::voice_access::list_for(&state_for_broadcast, &my_key_for_broadcast).await;
+                if ws_tx.send(Message::Text(serde_json::to_string(&list).unwrap().into())).await.is_err() {
+                    break;
+                }
             }
         }
     });

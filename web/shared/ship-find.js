@@ -1,6 +1,6 @@
 // FIND AND DIRECTIONS ABOARD for the web Maps page's ship plan (Maps increment 4, rungs 1 and 2,
 // docs/design/maps-zoom-to-anything.md, "Increment 4: finding your way aboard"): the web twin of
-// the app's Find box and Directions (src/gui/pages/maps/search.rs).
+// the app's Find box and Directions (src/gui/pages/maps/search.rs, directions.rs).
 //
 // It reads /data/maps/ship_find.json, which the APP writes from the shipped ship by its own rules
 // (crates/humanity-ship/src/finds.rs for what can be found, crates/humanity-ship/src/route.rs for
@@ -23,7 +23,7 @@
 (function (root) {
   'use strict';
 
-  /** A walk shorter than this, metres, is no walk: you are there (search.rs ARRIVED_M). */
+  /** A walk shorter than this, metres, is no walk: you are there (directions.rs ARRIVED_M). */
   const ARRIVED_M = 2.0;
 
   /** How an edge is gone (route.rs `By`): on foot across a floor, on foot through a door, by lift,
@@ -124,7 +124,7 @@
     return { from_place: sf.nodes[from][3], length_m, time_s: dist[end], rides: legs.some((l) => l.by === BY.lift), legs, line };
   }
 
-  /** THE WAY from find `from` to find `to` (search.rs `directions`): a way as `quickest` gives it,
+  /** THE WAY from find `from` to find `to` (directions.rs `directions`): a way as `quickest` gives it,
    *  or {not: key} saying why there is none (the key of its words). */
   function directions(sf, from, to) {
     if (to.node === null || to.node === undefined) return { not: 'maps.find.below' };
@@ -138,13 +138,13 @@
     return r;
   }
 
-  /** A distance as a person reads it (search.rs `distance_words`): kilometres to one place, a
+  /** A distance as a person reads it (directions.rs `distance_words`): kilometres to one place, a
    *  half rounded up. `t(key, vars)` gives the words. */
   function distanceWords(t, m) {
     return m < 1000 ? t('maps.find.distance_m', { m: Math.round(m) }) : t('maps.find.distance_km', { km: (Math.round(m / 100) / 10).toFixed(1) });
   }
 
-  /** A way's metres on foot and its minutes, saying so when some of it is by lift (search.rs
+  /** A way's metres on foot and its minutes, saying so when some of it is by lift (directions.rs
    *  `walk_words`). */
   function walkWords(t, way) {
     const distance = distanceWords(t, way.length_m);
@@ -153,7 +153,7 @@
     return minutes <= 1 ? t(key + '_short', { distance }) : t(key, { distance, minutes });
   }
 
-  /** What a person reads for one leg (search.rs `leg_words`): a walk by its place, and by its level
+  /** What a person reads for one leg (directions.rs `leg_words`): a walk by its place, and by its level
    *  too on a floor over the place's first; a ride or a climb by where it ends, the level inside one
    *  place, else the place. `from` is the place index the leg starts in. */
   function legWords(t, sf, leg, from) {
@@ -175,7 +175,7 @@
   }
 
   /** A way's line in runs, [[full, [[x, z], ...]], ...]: full when both ends of a stretch are on the
-   *  level `shown` (its ordinal). Consecutive runs share the point they meet at (search.rs
+   *  level `shown` (its ordinal). Consecutive runs share the point they meet at (directions.rs
    *  `route_runs`). */
   function runs(line, shown) {
     const out = [];
