@@ -12041,6 +12041,7 @@ window.HOS_I18N_EN = {
     "intro": "Live streams broadcast from the Studio page, on this server. Pick one below to watch it here in the app. Anyone can also watch on the web at /watch.",
     "live_now": "Live now",
     "name_hint": "The streamer's registered name. A stream opens by it even before it shows in the list.",
+    "name_not_live": "{{name}} is not streaming right now.",
     "name_placeholder": "stream name",
     "nobody": "Nobody is streaming right now.",
     "not_live": "This stream is not live right now.",

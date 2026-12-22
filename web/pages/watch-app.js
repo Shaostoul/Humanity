@@ -82,7 +82,7 @@
           if (typeof ev.data === 'string') {
             try {
               const v = JSON.parse(ev.data);
-              if (v.ok === false) stop(v.error === 'not live' ? t('not_live', { name: id }) : String(v.error || t('unavailable')));
+              if (v.ok === false) stop(v.error === 'not live' ? t('name_not_live', { name: id }) : String(v.error || t('unavailable')));
             } catch (_) { /* ignore anything unparseable */ }
             return;
           }

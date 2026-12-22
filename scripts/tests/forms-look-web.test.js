@@ -89,7 +89,10 @@ async function open(page, width, ready) {
   await browser.cdp('Page.navigate', { url: `http://127.0.0.1:${server.address().port}/${page}` }, sessionId);
   const run = (fn, arg) => PW.run(browser.cdp, sessionId, fn, arg);
   await run(async (sel) => {
-    window.until = async (f, what) => { for (let i = 0; i < 100; i++) { if (f()) return; await new Promise((r) => setTimeout(r, 100)); } throw new Error('never came: ' + what + ' in ' + document.querySelector('#page-app').innerText.slice(0, 1500).replace(/\s+/g, ' ')); };
+    window.until = async (f, what) => { for (let i = 0; i < 100; i++) { if (f()) return; await new Promise((r) => setTimeout(r, 100)); }
+      // Who holds the organisations, should the page say another tab does (seen now and then, 2026-12-22).
+      const held = navigator.locks ? await navigator.locks.query() : null, me = navigator.locks ? await navigator.locks.request('who-am-i', async () => (await navigator.locks.query()).held.find((l) => l.name === 'who-am-i').clientId) : '', w = window.HosOrgEngine && window.HosOrgEngine.writer;
+      throw new Error('never came: ' + what + ' (locks ' + JSON.stringify(held) + ', this page ' + me + ', its writer ' + JSON.stringify(w && { held: w.held, waiting: w.waiting }) + ') in ' + document.querySelector('#page-app').innerText.slice(0, 1500).replace(/\s+/g, ' ')); };
     await until(() => document.querySelector(sel), sel);
     await document.fonts.ready;
     const probe = (css, prop) => { const p = document.createElement('p'); p.style.cssText = css; document.body.append(p); const v = getComputedStyle(p)[prop]; p.remove(); return v; };
