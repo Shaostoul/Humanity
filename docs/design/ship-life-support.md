@@ -970,6 +970,10 @@ resiliency that plants alone can't offer". Food that walks, and keeps when a cro
    parks', so 30 units would take almost all of the grazed half and give each person under half a
    kilogram of beef a year.
 
+*Replaced 2026-12-22 by [ship-animals.md](ship-animals.md).* The parks as now designed have only 37.7 ha of
+open lawn, not 78, and a grazed lawn must stay shut to play for three weeks. The 500 sheep and goats, and 40
+cows, go on a pasture belt of their own instead.
+
 ### 12.5 The machines
 
 - **Condensers are not a backup; the ring needs them every hour.** The plants breathe out about 3,500
@@ -1071,7 +1075,7 @@ roof since 2026-12-19 (BUG-566). So:
 
 1. **Herds.** "Maybe we should grid the drum and assign sections to various animals? What livestock animals
    can share a living area and which can't?" So animals live in sections by kind: a plan of its own, with
-   the 500 sheep and goats a ring of 12.4 as its first size.
+   the 500 sheep and goats a ring of 12.4 as its first size: [ship-animals.md](ship-animals.md).
 2. **Failures.** The air fails only from a cause, never by itself, and the ship is designed to seal:
    section 13.
 
