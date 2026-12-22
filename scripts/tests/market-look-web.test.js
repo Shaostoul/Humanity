@@ -116,6 +116,29 @@ test('a category narrows the Directory and the Classifieds', { skip }, async () 
   assert.deepEqual(d.none, [0, 'No listings match your search or group.'], 'and an empty one says why');
 });
 
+// As the app's market.rs `category_shown`: a listing carries the English name, a reader sees their own.
+// Seen red 2026-12-22 with the groups read without their language: "Food" in the Chinese page.
+test("the groups' names follow the reader's language, and still narrow the lists", { skip }, async () => {
+  const d = await (await open(1280, FILL, LIST))(async () => {
+    await window.i18n.setLanguage('zh');
+    loadMarketCategories();
+    const rows = () => [...document.querySelectorAll('#market-categories button')];
+    for (let i = 0; i < 100 && !rows().some((b) => b.dataset.group === 'Growing' && b.textContent !== 'Growing'); i++) await new Promise((r) => setTimeout(r, 100));
+    const names = (sel) => [...document.querySelectorAll(sel)].map((e) => e.textContent), row = (w) => rows().find((b) => b.dataset.group === w);
+    showMarketSection('marketplace');
+    const out = { food: row('Food').textContent, option: [...document.getElementById('listing-category').options].slice(0, 1).map((o) => [o.value, o.textContent])[0], badge: document.querySelector('#market-listings-grid .hos-badge').textContent };
+    row('Growing').click(); out.growing = names('#market-listings-grid .market-name');
+    out.badges = names('#market-listings-grid .hos-badge.sm'); out.named = row('Growing').textContent;
+    await window.i18n.setLanguage('en'); // kept in the browser the next test shares
+    return out;
+  });
+  const zh = JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'i18n', 'zh', 'market', 'categories.json'), 'utf8')).words;
+  assert.equal(d.food, zh['categories/food/label']);
+  assert.deepEqual(d.option, [GROUPS[0].label, zh['categories/' + GROUPS[0].id + '/label']], 'the form keeps the English name, which is what a listing carries');
+  assert.deepEqual(d.growing, ['Seed potatoes'], 'and a press narrows the list');
+  assert.ok(d.badges.includes(d.named) && d.named !== 'Growing', 'its badge too: ' + d.badges);
+});
+
 // Seen red 2026-12-22 with the list left showing under what was opened: "in its place".
 test("a row opens in its list's place, the keyboard on its title, and Back returns it", { skip }, async () => {
   const d = await (await open(1280, FILL))(async () => {

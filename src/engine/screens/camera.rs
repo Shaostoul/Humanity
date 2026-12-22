@@ -47,6 +47,7 @@ use crate::gui::GuiState;
 use humanity_ship::machines::CameraPose;
 use crate::renderer::camera::Camera;
 use crate::renderer::RenderObject;
+use humanity_core::i18n::tf;
 use std::time::{Duration, Instant};
 
 /// The least time between two renders of one camera screen: 10 Hz. A
@@ -187,7 +188,7 @@ impl CameraProvider {
         match &self.outcome {
             Some(Ok(())) => None,
             Some(Err(text)) => Some(text.clone()),
-            None => Some(format!("Camera {}: waiting for its first picture", self.instance)),
+            None => Some(tf("screen_camera.waiting", &[("name", &self.instance)])),
         }
     }
 
@@ -274,7 +275,7 @@ impl ScreenProvider for CameraProvider {
         self.last_render = Some(now);
         match world.camera_pose(&self.instance) {
             None => {
-                self.outcome = Some(Err(format!("No camera post named {} is placed", self.instance)));
+                self.outcome = Some(Err(tf("screen_camera.none_placed", &[("name", &self.instance)])));
             }
             Some(pose) => {
                 // The camera renders at ITS OWN size (`MachineDef::camera_px`,

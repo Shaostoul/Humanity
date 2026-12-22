@@ -303,7 +303,6 @@ fn the_notice_names_what_was_made() {
          The grain mill did not run while you were away: the home makes no more power than it uses, so it had none to spare."
     );
     assert_eq!(away::notice(&away::AwayReport::default(), Some(&items)), None);
-    assert_eq!(away::join_list(&["a".into(), "b".into(), "c".into()]), "a, b and c");
 }
 
 /// The refinery draws the crude oil in its own drum through the time away

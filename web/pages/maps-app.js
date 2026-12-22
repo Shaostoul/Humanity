@@ -169,6 +169,7 @@ function formatMass(kg) {
 }
 fetch('/data/solar-system.json')
   .then(r => (r.ok ? r.json() : null))
+  .then(data => i18n.texts('solar-system.json', data))
   .then(data => {
     if (!data) return;
     const moonById = {};
@@ -227,6 +228,7 @@ fetch('/data/solar-system.json')
 let FLEET = [];
 fetch('/data/fleet.json')
   .then(r => (r.ok ? r.json() : null))
+  .then(list => i18n.texts('fleet.json', list))
   .then(list => {
     if (Array.isArray(list)) { FLEET = list; requestRender(); }
   })

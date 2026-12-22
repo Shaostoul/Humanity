@@ -44,6 +44,29 @@ pub const GROUND_ROOM: &str = "garden";
 /// rounding).
 const GROUND_EPS_M: f32 = 1e-3;
 
+// THE LEVELS A GARDEN IS DRAWN AT (2026-12-21: here beside the plans since the far gardens'
+// pictures, so the engine that draws them, src/engine/plot_gardens.rs, and the setting that says
+// how far they reach, Settings > Graphics > Far gardens, read one number each).
+/// The near level is drawn while a plot is within this of the eye (metres).
+pub const NEAR_M: f32 = 30.0;
+/// The far level out to here; past it no plot's garden is drawn (the same reach as the
+/// neighbours' rooms lit, `neighbour_rooms::LIT_RANGE_M`).
+pub const FAR_M: f32 = 72.0;
+/// The share of a plot's clumps the far level draws, each widened to cover the same ground.
+pub const FAR_SHARE: f32 = 0.25;
+/// The share of a level's reach over which it dissolves into the next, or into nothing at
+/// `FAR_M`: its last 12%, 3.6 m before `NEAR_M` and 8.6 m before `FAR_M`, so the change takes the
+/// same share of the view at both. A level fading out and its partner fading in split the screen
+/// pixel by pixel (`RenderObject::fade`, the Bayer threshold), so a plot is never drawn twice over
+/// and never thinned while both are drawn. A distance-dithered hand-off, as engines cross-fade a
+/// model's levels of detail.
+pub const FADE_SHARE: f32 = 0.12;
+/// Past the far mesh level, out to here, a garden's lone plants (its trees and bushes) are drawn as
+/// pictures, the impostors (renderer/plant_impostors.rs, docs/design/plant-impostors.md): far enough
+/// that every garden of the steel ship's row is in view from any home, the drum's own curve hiding
+/// the rest. At 600 m a 2.5 m tree is about 4 pixels tall, the pictures' coarsest mip.
+pub const PICTURE_M: f32 = 600.0;
+
 /// One garden plan (`data/homes/gardens/<id>.ron`).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]

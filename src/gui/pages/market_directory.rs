@@ -464,7 +464,7 @@ fn price_line(o: &DirOffering) -> String {
     } else if o.price_unit == "each" {
         Some(t("market.directory.unit_each").to_string())
     } else {
-        let u = o.price_unit.replace('_', " ");
+        let u = crate::gui::names::market(&o.price_unit);
         Some(tf("market.directory.unit_per", &[("unit", &u)]))
     };
     let with_unit = |price: String| match &unit {
@@ -495,7 +495,7 @@ fn price_line(o: &DirOffering) -> String {
             Some(a) => with_unit(format!("{a:.2} {}", o.price_currency)),
             None => t("market.directory.price_priced").to_string(),
         },
-        other => other.replace('_', " "),
+        other => crate::gui::names::market(other),
     }
 }
 
@@ -540,11 +540,11 @@ fn now_ms() -> i64 {
 
 /// Vocabulary label for a category id (falls back to the id itself).
 fn cat_label<'a>(cats: &'a [MarketCategory], id: &'a str) -> &'a str {
-    cats.iter().find(|c| c.id == id).map(|c| c.label.as_str()).unwrap_or(id)
+    cats.iter().find(|c| c.id == id).map(|c| c.shown.as_str()).unwrap_or(id)
 }
 
 fn enum_label(s: &str) -> String {
-    s.replace('_', " ")
+    crate::gui::names::market(s)
 }
 
 // ── Draw ────────────────────────────────────────────────────────────────────

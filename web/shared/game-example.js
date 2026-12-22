@@ -241,7 +241,8 @@ var GameExample = (function () {
   /** The example, fetched fresh (no-cache: the deploy replaces it with the game's data). */
   function load() {
     return fetch('/data/game_example.json', { cache: 'no-cache' })
-      .then(function (r) { if (!r.ok) throw new Error(String(r.status)); return r.json(); });
+      .then(function (r) { if (!r.ok) throw new Error(String(r.status)); return r.json(); })
+      .then(function (j) { return window.i18n && window.i18n.texts ? window.i18n.texts('game_example.json', j) : j; });
   }
 
   /** Open or shut every section and container under `root`. */

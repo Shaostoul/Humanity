@@ -130,7 +130,7 @@ pub(crate) fn run(state: &mut EngineState) {
                     let skill = if def.skill.is_empty() { "unarmed".to_string() } else { def.skill.clone() };
                     Some((name, skill, def.damage, def.range_m.max(1.5)))
                 })
-                .unwrap_or(("Bare hands".to_string(), "unarmed".to_string(), 3.0, 1.5));
+                .unwrap_or((humanity_core::i18n::t("hud.bare_hands").to_string(), "unarmed".to_string(), 3.0, 1.5));
             let status = match state.targeted_livestock {
                 Some(target) => humanity_systems::combat::player_swing(
                     &mut state.game_world.world,
@@ -142,7 +142,7 @@ pub(crate) fn run(state: &mut EngineState) {
                     damage,
                     range,
                 ),
-                None => "Nothing in reach".to_string(),
+                None => humanity_core::i18n::t("hud.nothing_in_reach").to_string(),
             };
             state.gui_state.acting.ability_status = status;
             state.gui_state.acting.ability_status_at = now_s;
@@ -200,7 +200,7 @@ pub(crate) fn run(state: &mut EngineState) {
                 if !notice.is_empty() {
                     notice.push_str("  ");
                 }
-                notice.push_str("(pack full - some loot lost)");
+                notice.push_str(humanity_core::i18n::t("hud.loot_lost"));
             }
             state.gui_state.world_people.livestock_notice = notice;
             state.gui_state.world_people.livestock_notice_at = now_s;
@@ -331,12 +331,12 @@ pub(crate) fn run(state: &mut EngineState) {
                     .game_world
                     .world
                     .get::<&mut Inventory>(e)
-                    .map_err(|_| "no inventory".to_string())?;
+                    .map_err(|_| humanity_core::i18n::t("inventory.wear.no_inventory").to_string())?;
                 let mut wallet = state
                     .game_world
                     .world
                     .get::<&mut humanity_core::ecs::components::Wallet>(e)
-                    .map_err(|_| "no wallet".to_string())?;
+                    .map_err(|_| humanity_core::i18n::t("inventory.wear.no_wallet").to_string())?;
                 if let Some((id, qty)) = vendor_ops.0 {
                     humanity_systems::economy::vendor_buy(
                         &mut inv,
@@ -436,11 +436,11 @@ pub(crate) fn run(state: &mut EngineState) {
                             def.self_castable() || def.damage_base > 0.0;
                         let castable = has_effect && gate_ok;
                         let locked_reason = if !has_effect {
-                            "Does nothing yet - a later arc wires it".to_string()
+                            humanity_core::i18n::t("inventory.ability_no_effect").to_string()
                         } else if !gate_ok {
-                            format!(
-                                "Needs {} level {}",
-                                def.skill_required, def.skill_level
+                            humanity_core::i18n::tf(
+                                "inventory.ability_needs",
+                                &[("skill", &def.skill_required), ("level", &def.skill_level)],
                             )
                         } else {
                             String::new()
@@ -541,18 +541,18 @@ pub(crate) fn run(state: &mut EngineState) {
                     .game_world
                     .world
                     .get::<&mut Inventory>(e)
-                    .map_err(|_| "no inventory".to_string())?;
+                    .map_err(|_| humanity_core::i18n::t("inventory.wear.no_inventory").to_string())?;
                 let mut outfit = state
                     .game_world
                     .world
                     .get::<&mut humanity_core::ecs::components::Outfit>(e)
-                    .map_err(|_| "no outfit".to_string())?;
+                    .map_err(|_| humanity_core::i18n::t("inventory.wear.no_outfit").to_string())?;
                 if let Some(item_id) = equip_op.0 {
                     let def = equip_reg
                         .and_then(|r| r.get(&item_id))
-                        .ok_or("That item has no wearable stats")?;
+                        .ok_or_else(|| humanity_core::i18n::t("inventory.wear.no_stats").to_string())?;
                     if inv.count_item(&item_id) == 0 {
-                        return Err("Not in your pack".to_string());
+                        return Err(humanity_core::i18n::t("inventory.wear.not_in_pack").to_string());
                     }
                     // Swap out the current occupant first (it
                     // must FIT back in the pack, or refuse).
@@ -565,7 +565,7 @@ pub(crate) fn run(state: &mut EngineState) {
                             inv.add_item_volume_gated(&prev, 1, max_stack, vol);
                         if lost > 0 {
                             return Err(
-                                "No room to take off what you're wearing".into()
+                                humanity_core::i18n::t("inventory.wear.no_room_worn").into()
                             );
                         }
                     }
@@ -575,21 +575,21 @@ pub(crate) fn run(state: &mut EngineState) {
                     // left hand while the right holds one.
                     let takes_both = |id: &str| equip_reg.and_then(|r| r.get(id)).is_some_and(|d| two_hand_grips.iter().any(|g| *g == d.grip));
                     if def.slot == "grip_l" && outfit.equipped.get("grip_r").is_some_and(|h| takes_both(h)) {
-                        return Err("Both hands are on what you hold".into());
+                        return Err(humanity_core::i18n::t("inventory.wear.both_hands").into());
                     }
                     if def.slot == "grip_r" && takes_both(&item_id) {
                         if let Some(prev) = outfit.equipped.get("grip_l").cloned() {
                             let max_stack = items.map(|r| r.max_stack_for(&prev)).unwrap_or(99);
                             let vol = items.map(|r| r.volume_for(&prev)).unwrap_or(0.0);
                             if inv.add_item_volume_gated(&prev, 1, max_stack, vol) > 0 {
-                                return Err("No room to put down what is in your other hand".into());
+                                return Err(humanity_core::i18n::t("inventory.wear.no_room_other_hand").into());
                             }
                             outfit.equipped.remove("grip_l");
                         }
                     }
                     inv.remove_item(&item_id, 1);
                     outfit.equipped.insert(def.slot.clone(), item_id.clone());
-                    Ok(format!("Equipped {item_id}"))
+                    Ok(humanity_core::i18n::tf("inventory.wear.equipped", &[("item", &item_id)]))
                 } else if let Some(slot) = equip_op.1 {
                     let Some(prev) = outfit.equipped.get(&slot).cloned() else {
                         return Ok(String::new());
@@ -604,11 +604,11 @@ pub(crate) fn run(state: &mut EngineState) {
                         let lost =
                             inv.add_item_volume_gated(&prev, 1, max_stack, vol);
                         if lost > 0 {
-                            return Err("No room in your pack".to_string());
+                            return Err(humanity_core::i18n::t("inventory.wear.no_room").to_string());
                         }
                     }
                     outfit.equipped.remove(&slot);
-                    Ok(format!("Removed {prev}"))
+                    Ok(humanity_core::i18n::tf("inventory.wear.removed", &[("item", &prev)]))
                 } else {
                     Ok(String::new())
                 }

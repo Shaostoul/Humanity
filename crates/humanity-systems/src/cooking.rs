@@ -531,8 +531,7 @@ pub fn start(world: &hecs::World, data: &DataStore, recipe_id: &str, recipe_skil
 /// line, which says why an unsafe dish is unsafe (a temperature not reached, a boil not kept long
 /// enough, raw dough or egg not cooked through).
 pub fn finished_line(dish_name: &str, r: &CookResult, safe: Option<&Safe>) -> String {
-    // The word source the crafting system reads in both builds (the server has no i18n module).
-    let t = crate::crafting::home_store::words;
+    let t = crate::words::t;
     let unsafe_key = match safe {
         Some(s) if s.core_c.is_none() && s.boil_min.is_some() => "cooking.finished_unsafe_boil",
         Some(s) if s.core_c.is_none() && s.done => "cooking.finished_unsafe_raw",

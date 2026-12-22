@@ -203,6 +203,11 @@ local helper named like a UI call has its string arguments counted (ui-system.md
 
 ## 6. Limits and known gaps
 
+- **What stays English in Chinese** (2026-12-22): star names on the maps (planets, moons, asteroids and
+  comets are translated), the bug report's severity and category lists (the relay accepts only the
+  English), the name of a room in a home already built, a room or bin a person named, what the server
+  says itself (a crew member's lines, a start it offers, the fleet's ledger), a cause of death kept
+  in a save, and the pages section 7 names.
 - **Three translations are nearly empty.** Spanish, French and Japanese have 39 lines each;
   everything else shows in English. Languages with more than two plural forms will need more keys and a
   change to `tn` and `i18n.tn` (the module's own note).
@@ -331,9 +336,80 @@ language; the ids, numbers and rules come from the English file. The desktop app
 reports stay as they are, so a person can find them. The phrases a warning looks for are English
 still: a scam written in Chinese raises none.
 
-Another data file with words in it (item, plant and quest names are the ones a player meets most)
-needs a line there and one call where it is read. `loaders.rs` `read_data_json` already makes that
-call for every file it reads.
+**The game's own things (2026-12-22).** The names and descriptions of items, recipes, plants,
+creatures, effects and quests live in CSV and RON files. `data/items.csv` in Chinese is
+`data/i18n/zh/items.csv.json`, each line under its field and its own English, so it can be read and
+corrected in Notepad and stays right wherever a row moves:
+
+```
+"name/Iron Ingot": "铁锭"
+```
+
+`embedded_data::load_data_or_embedded`, the one loader of data files, lays a translation over every
+file it reads (JSON too), so a registry holds its words already in the person's language and no page
+asks for one. Ids, numbers and every field `texts.json` does not list stay English, so a rule that
+compares an id never meets a translation. Choosing another language reads the registries again
+(`engine/registry_reload.rs`). The server reads these files in English, since it cannot know a
+person's language; a name that comes from another player (a trade) is shown by its id, in the
+reader's own words. On the website a page that reads one asks `i18n.texts` for it. The same English
+name in two files (an item and the recipe that makes it) is translated once: `batch` hands it out
+once and gives the others the same words.
+
+Every other list with words in it goes the same way: gear, components, materials, the chemistry
+tables, wounds and treatments, garden pests, machines, building pieces, rooms, the crew, the maps'
+layers, the planets, the constellations, the donation answers, the laws, the operator's map. A law's
+category is a word the page compares, so its lines and the category list must say the same
+(`scripts/tests/i18n-texts.test.js` checks each language).
+`texts.json` keeps them in two groups, "things in the game" (CSV, RON) and "lists in files" (JSON).
+
+**On the website, page by page (2026-12-22).** A page that fetches a data file passes it through
+`i18n.texts(file, data)` before it draws or searches it: a fetch without it shows English in every
+language, and nothing says so. Three cases go another way:
+
+- **A page whose file repeats the names of a table** (`data/recipes.json`, built from the item and
+  recipe tables) asks for the table's own translation, `i18n.table('items.csv')`, so a name is
+  translated once. `gen-i18n.js` lists only the two tables the website uses.
+- **The How-to page's list** (`data/how_to/index.json`) holds each how-to's title, summary and search
+  words again. `node scripts/gen-i18n.js` writes its translation, `data/i18n/<code>/how_to/index.json`,
+  from the translated how-tos; nobody edits it by hand.
+- **A list a language must write for itself**, not translate: the front page's search words
+  (front-door.md, section 7.4). A file of the language's folder with no `words` in it is taken whole.
+
+**Searching text written without spaces.** Chinese and Japanese put none between words, so
+`i18n.spaced(text)` cuts what someone typed into words with the browser's own `Intl.Segmenter` before a
+search splits it at spaces; text with spaces comes back as it was. The front page, the How-to page and
+the Library use it.
+
+**Full-width marks.** Chinese brackets, question and exclamation marks are drawn by the Chinese font, as
+the characters round them are: egui's icon font also holds them, narrow and heavy, so
+`src/gui/fonts/mod.rs` `hide_cjk_forms` takes them out of its character map.
+
+**What a new loader must do:**
+
+- A file read through `embedded_data::load_data_or_embedded` needs only its line in `texts.json`
+  (`tables`, or `files` for JSON of one shape).
+- A loader that reads its file by hand calls `humanity_core::data_words::text("garden/pests.ron", text)`
+  on what it read, before parsing it. The call compiles into the server too, where it changes nothing.
+- A static that keeps what it read for the whole run is a `data_words::PerLanguage`, not a `OnceLock`, so
+  choosing another language shows at once.
+- A CSV is read with the csv crate, never split at its commas: a translated cell may stand in quotes.
+
+**A name that is also an id needs both.** Some English names are what code compares, stores or sends: a
+listing's category, a planet's name in the orbit math, a room type the music looks for. There the
+file's value stays, and the translation is a second field beside it: `MarketCategory.shown` beside
+`label`, `SolBody.shown` beside `name`, `RoomBounds.room_type` beside `display_name`. The page draws
+`shown`; nothing compares it.
+
+**A thing named by its id** (a recipe's `iron_ore_0`, an item's category `raw_material`) is shown
+through `src/gui/names.rs`: the registry's name for an item, a plant or a station, and `kinds.<id>` in
+`en.json` for a category, a material or a shelf. Never make words of an id by taking its underscores
+out: that is English in every language, and often not the thing's name. A new kind without words
+fails `names::tests::every_kind_the_data_names_has_words`. The Market's own choices (units, conditions,
+ways to deliver) are `market.words.<id>` through `names::market`, held by
+`names::tests::every_market_choice_has_words`; a listing still stores and sends the id. A machine or
+garden bed the simulation knows only by its id ("grow_bed_2") is named by
+`humanity_systems::words::placed`: English keeps the id's words, another language takes the machine's
+label from the catalog and keeps the number.
 
 **The Library: which documents.** It holds 305 documents, 1.6 million words, and most should not be
 translated. The proposal, in order:

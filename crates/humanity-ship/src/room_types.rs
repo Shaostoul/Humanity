@@ -75,6 +75,9 @@ pub struct RoomActionDef {
 #[derive(Clone)]
 pub struct RoomBounds {
     pub id: String,
+    /// Its type, a data/rooms.ron key ("garden", "gym"), else the id again (`RoomInfo::type_key`): what
+    /// code matches a room by, since `display_name` is in the person's language.
+    pub room_type: String,
     pub min: glam::Vec3,
     pub max: glam::Vec3,
     /// Function joined from data/rooms.ron at load (v0.439): display name, purpose text, the
@@ -103,7 +106,7 @@ impl RoomTypeRegistry {
     pub fn load(data_dir: &Path) -> Self {
         let types = std::fs::read_to_string(data_dir.join("rooms.ron"))
             .ok()
-            .and_then(|t| match ron::from_str::<HashMap<String, RoomTypeDef>>(&t) {
+            .and_then(|t| match ron::from_str::<HashMap<String, RoomTypeDef>>(&humanity_core::data_words::text("rooms.ron", t)) {
                 Ok(m) => Some(m),
                 Err(e) => {
                     log::warn!("room_types: failed to parse rooms.ron: {e}");
@@ -113,7 +116,7 @@ impl RoomTypeRegistry {
             .unwrap_or_default();
         let actions = std::fs::read_to_string(data_dir.join("rooms").join("room_actions.ron"))
             .ok()
-            .and_then(|t| ron::from_str::<HashMap<String, RoomActionDef>>(&t).ok())
+            .and_then(|t| ron::from_str::<HashMap<String, RoomActionDef>>(&humanity_core::data_words::text("rooms/room_actions.ron", t)).ok())
             .unwrap_or_default();
         Self { types, actions }
     }
@@ -189,6 +192,7 @@ impl RoomTypeRegistry {
                 let f = self.function_for(r);
                 RoomBounds {
                     id: r.id.clone(),
+                    room_type: r.type_key().to_string(),
                     min: r.center - r.dimensions * 0.5,
                     max: r.center + r.dimensions * 0.5,
                     display_name: f.display_name,

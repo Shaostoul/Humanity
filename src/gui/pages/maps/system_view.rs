@@ -325,7 +325,7 @@ pub(super) fn draw_system_view(ui: &mut egui::Ui, theme: &Theme, state: &mut Gui
         .filter(|d| state.tools.maps.expanded_body.as_deref() == Some(d.body.id.as_str()))
         .map(|d| BodyPill {
             id: d.body.id.as_str(),
-            name: d.body.name.as_str(),
+            name: d.body.shown.as_str(),
             color: bodies::map_color32(d.body.map_color),
             body_screen: d.screen,
             body_radius_px: d.r.clamp(3.0, 40.0),
@@ -391,7 +391,7 @@ pub(super) fn draw_system_view(ui: &mut egui::Ui, theme: &Theme, state: &mut Gui
     //    no world layer, why the ship is not drawn for real. ──
     let asteroid_markers = you_layer::draw_you(&paint, theme, &proj, &scene, state, world, &mut placer);
     super::ship_view::draw_inside(&paint, theme, &proj, state, &mut placer, world); // the level shown (Maps increment 3)
-    super::search::draw_route(&paint, theme, &proj, &state.tools.maps); // Directions aboard (Maps increment 4)
+    super::directions::draw_route(&paint, theme, &proj, &state.tools.maps); // Directions aboard (Maps increment 4)
     if world != WorldDrawn::Everything && you_layer::near_the_ship(&state.tools.maps) {
         if let Some(why) = you_layer::world_layer_want(&state.tools.maps).reason() {
             let font = egui::FontId::proportional(12.0);
@@ -422,7 +422,7 @@ pub(super) fn draw_system_view(ui: &mut egui::Ui, theme: &Theme, state: &mut Gui
             }
             offers.push(LabelOffer {
                 id: id.to_string(),
-                text: d.body.name.clone(),
+                text: d.body.shown.clone(),
                 at: d.screen,
                 r: d.r,
                 priority: labels::priority(id, &d.body.body_type, d.true_r, forced),
@@ -482,7 +482,7 @@ pub(super) fn draw_system_view(ui: &mut egui::Ui, theme: &Theme, state: &mut Gui
     } else if let (Some(body), Some(_)) = (hovered_body, hover_pos) {
         response.on_hover_ui_at_pointer(|ui| {
             ui.set_max_width(280.0);
-            ui.label(RichText::new(&body.name).size(theme.font_size_body).color(theme.text_primary()).strong());
+            ui.label(RichText::new(&body.shown).size(theme.font_size_body).color(theme.text_primary()).strong());
             ui.label(RichText::new(format!("{} · {}", body_type_word(&body.body_type), distance_line(body))).size(theme.font_size_small).color(theme.text_secondary()));
             if body.radius_km > 0.0 {
                 ui.label(RichText::new(tf("maps.detail.radius_line", &[("size", &format_km(body.radius_km))])).size(theme.font_size_small).color(theme.text_muted()));
@@ -687,7 +687,7 @@ fn anchor_name(maps: &crate::gui::state_types::MapsState) -> String {
             None => t("maps.camera.sun").to_string(),
         },
         MapAnchor::Aboard(_) => maps.find.chosen.as_ref().map(|f| f.name.clone()).unwrap_or_else(|| t("maps.find.aboard").to_string()),
-        MapAnchor::Body(id) => find_body(id).map(|b| b.name.clone()).unwrap_or_else(|| id.clone()),
+        MapAnchor::Body(id) => find_body(id).map(|b| b.shown.clone()).unwrap_or_else(|| id.clone()),
         MapAnchor::Point { body, .. } => tf("maps.camera.near", &[("body", &titlecase(body))]),
     }
 }

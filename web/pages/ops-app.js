@@ -68,7 +68,7 @@
     d.append(s, body);
     box.appendChild(d);
   }
-  read('/data/admin/ops_registry.json').then(function (reg) {
+  read('/data/admin/ops_registry.json').then(function (reg) { return window.i18n.texts('admin/ops_registry.json', reg); }).then(function (reg) {
     var box = $('ops-map');
     box.textContent = '';
     Object.keys(reg.surfaces).forEach(function (where) {

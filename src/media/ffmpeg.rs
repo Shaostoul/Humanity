@@ -17,7 +17,7 @@
 //!    then the well-known install spots listed in `data/media/ingest.json`) and take a short look
 //!    at the file on a worker (`stream::Opening`: its picture size, length and sound), then the
 //!    player starts ffmpeg as it plays.
-//! 4. Anything missing is an honest message naming the fix (`FFMPEG_HINT`), never a panic and
+//! 4. Anything missing is an honest message naming the fix (`ffmpeg_hint`), never a panic and
 //!    never a silent black screen.
 //!
 //! Until 2026-11-13 step 3 converted the whole file to WebM AV1 + Opus first and kept the copy
@@ -34,11 +34,13 @@ use std::process::{Command, Stdio};
 
 use super::stream::Opening;
 use super::{probe, MediaError};
-use humanity_core::i18n::tf;
+use humanity_core::i18n::{t, tf};
 
 /// The one-line fix shown whenever ffmpeg cannot be used. Names the in-app place to set the path
 /// so nobody has to open a terminal.
-pub const FFMPEG_HINT: &str = "Install ffmpeg or set its path in Settings > Media";
+pub fn ffmpeg_hint() -> &'static str {
+    t("video.ffmpeg_hint")
+}
 
 /// The executable name on this platform.
 #[cfg(target_os = "windows")]
@@ -133,7 +135,7 @@ pub fn ingest_rules() -> IngestRules {
 /// Where ffmpeg is. `configured` is the Settings > Media value: a file path or a folder holding
 /// the exe (empty means "find it for me"). After that: every directory on PATH, then the
 /// well-known spots from the data file. `None` when nothing is found, which the caller turns into
-/// `FFMPEG_HINT`.
+/// `ffmpeg_hint`.
 pub fn find_ffmpeg(configured: &str) -> Option<PathBuf> {
     let configured = configured.trim();
     if !configured.is_empty() {
@@ -250,21 +252,21 @@ fn why_ffmpeg(e: &MediaError) -> Result<String, String> {
             None => kind.why(),
         }),
         MediaError::Demux(_) => Ok(super::kind::FileKind::default().why()),
-        MediaError::UnsupportedCodec { kind, codec_id } => Ok(format!("uses the {kind} codec {codec_id}, which this player does not decode")),
-        MediaError::Audio(a) => Ok(format!("has audio the player cannot take as it is ({a})")),
-        MediaError::Decoder(d) => Ok(format!("could not be decoded as it is ({d})")),
+        MediaError::UnsupportedCodec { kind, codec_id } => Ok(tf("video.why_codec", &[("kind", &super::codec_kind(kind)), ("codec", codec_id)])),
+        MediaError::Audio(a) => Ok(tf("video.why_audio", &[("error", a)])),
+        MediaError::Decoder(d) => Ok(tf("video.why_decoder", &[("error", d)])),
         // The computer's own decoders could not play it (no decoders at all on a Windows "N"
         // edition, or H.265 without the extension): the person's own ffmpeg still can.
-        MediaError::System(s) => Ok(format!("cannot be played by this computer's own decoders ({s})")),
-        MediaError::NoVideoTrack => Err("the file has no video track".to_string()),
-        MediaError::Io(io) => Err(format!("could not read the file: {io}")),
+        MediaError::System(s) => Ok(tf("video.why_system", &[("error", s)])),
+        MediaError::NoVideoTrack => Err(t("video.no_video_track").to_string()),
+        MediaError::Io(io) => Err(tf("video.not_read", &[("error", io)])),
     }
 }
 
 /// The sentence for a film ffmpeg could not start: what it is, why ffmpeg was needed, what
 /// ffmpeg said, and the fix.
 pub fn ffmpeg_failed(name: &str, why: &str, error: &str) -> String {
-    tf("video.ffmpeg_failed", &[("name", &name), ("why", &why), ("error", &error), ("hint", &FFMPEG_HINT)])
+    tf("video.ffmpeg_failed", &[("name", &name), ("why", &why), ("error", &error), ("hint", &ffmpeg_hint())])
 }
 
 /// Hand `input` to ffmpeg to play as it goes: the short look starts on a worker. `name` and `why`
@@ -295,16 +297,13 @@ pub fn begin_ingest_as(src: &Path, name: &str, ffmpeg_setting: &str) -> Ingest {
         return super::dvd::begin_disc_ingest(src, ffmpeg_setting);
     }
     if !src.is_file() {
-        return Ingest::Failed(format!("file not found: {}", src.display()));
+        return Ingest::Failed(tf("video.no_such_file", &[("path", &src.display())]));
     }
     // A disc IMAGE is a whole filesystem in a file, not a stream: ffmpeg cannot read one and
     // neither can we. Say what to do instead rather than letting the player report a container
     // it does not know.
     if has_extension(src, "iso") {
-        return Ingest::Failed(format!(
-            "{name} is a disc image, which is a whole filesystem in one file rather than a video. Open the disc itself, or the image's {} folder once the image is opened as a drive.",
-            super::dvd::VIDEO_TS
-        ));
+        return Ingest::Failed(tf("video.is_an_image", &[("name", &name), ("folder", &super::dvd::VIDEO_TS)]));
     }
     // A file the computer's own decoders play only without its sound (2026-10-18): played with
     // its sound through ffmpeg when ffmpeg is here, else played silent rather than not at all.
@@ -314,7 +313,7 @@ pub fn begin_ingest_as(src: &Path, name: &str, ffmpeg_setting: &str) -> Ingest {
             None => return Ingest::Direct(src.to_path_buf()),
             Some(codec) => {
                 silent_fallback = true;
-                format!("has {codec} sound, which this computer's own decoders cannot play")
+                tf("video.why_sound", &[("sound", &codec)])
             }
         },
         Err(e) => match why_ffmpeg(&e) {
@@ -326,7 +325,7 @@ pub fn begin_ingest_as(src: &Path, name: &str, ffmpeg_setting: &str) -> Ingest {
         if silent_fallback {
             return Ingest::Direct(src.to_path_buf());
         }
-        return Ingest::Failed(tf("video.needs_ffmpeg", &[("name", &name), ("why", &why), ("hint", &FFMPEG_HINT)]));
+        return Ingest::Failed(tf("video.needs_ffmpeg", &[("name", &name), ("why", &why), ("hint", &ffmpeg_hint())]));
     };
     let fallback = silent_fallback.then(|| src.to_path_buf());
     stream(ffmpeg, src.to_path_buf(), fallback, &name, why)
@@ -336,7 +335,7 @@ pub fn begin_ingest_as(src: &Path, name: &str, ffmpeg_setting: &str) -> Ingest {
 /// (file checks only; ffmpeg is not run).
 pub fn ffmpeg_status_line(setting: &str) -> String {
     match find_ffmpeg(setting) {
-        None => format!("ffmpeg not found. {FFMPEG_HINT}."),
+        None => tf("video.ffmpeg_not_found", &[("hint", &ffmpeg_hint())]),
         Some(p) => tf("settings.media_ffmpeg_found", &[("path", &p.display())]),
     }
 }
@@ -480,7 +479,7 @@ mod tests {
         let mp4 = fixtures().join("moving-box-h264-aac.mp4");
         match begin_ingest(&mp4, &fake.display().to_string()).wait(std::time::Duration::from_secs(30)) {
             Ready::Failed(msg) => {
-                assert!(msg.contains(FFMPEG_HINT), "{msg}");
+                assert!(msg.contains(ffmpeg_hint()), "{msg}");
                 assert!(msg.contains("moving-box-h264-aac.mp4"), "{msg}");
             }
             Ready::Stream(_) => panic!("a text file is not ffmpeg"),

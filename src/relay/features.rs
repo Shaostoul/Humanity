@@ -1599,6 +1599,66 @@ mod tests {
         send_json(sock, serde_json::json!({ "type": "voice_room", "action": "join", "room_id": "lounge" })).await;
     }
 
+    /// EACH PERSON IS SENT ONLY THE VOICE ROOMS THEY MAY JOIN (2026-12-22, handlers/voice_access.rs), over
+    /// real sockets: at sign-in and in every list after it, someone who may not read a channel is
+    /// sent neither its voice room nor who is in it, and their join is refused in the words of a
+    /// channel they can't read; someone who may read it is sent both.
+    ///
+    /// Seen red 2026-12-22: "the list at
+    /// sign-in named a room they may not join", "the list sent to everyone named a room they may not
+    /// join", and, without the list after a skip, "the list comes right after a skip".
+    #[tokio::test]
+    async fn each_person_is_sent_only_the_voice_rooms_they_may_join() {
+        use humanity_protocol::chat_access::{PostLevel, ReadLevel};
+        let (state, port) = voice_relay("voice_list_each").await;
+        state.db.create_channel("crew", "Crew", None, "test", PostLevel::Members).unwrap();
+        state.db.set_channel_access("crew", ReadLevel::Verified, PostLevel::Verified).unwrap();
+        let rooms_in = |v: &Value| -> Option<Vec<String>> {
+            (v["type"] == "voice_channel_list")
+                .then(|| v["channels"].as_array().into_iter().flatten().filter_map(|c| c["id"].as_str().map(str::to_string)).collect())
+        };
+        // A sign-in sends its own list first: the first one each socket hears.
+        let (mut vic, vic_key) = bind_socket(&state, port, [71u8; 32], Some("Vic"), 1).await;
+        state.db.set_role(&vic_key, "verified").unwrap();
+        send_json(&mut vic, serde_json::json!({ "type": "voice_room", "action": "join", "room_id": "crew" })).await;
+        let seated = || async { state.voice_rooms.read().await.get("crew").map_or(0, |r| r.participants.len()) };
+        assert!(wait_until(|| async { seated().await == 1 }).await, "Vic, verified, is in the crew's room");
+
+        let (mut mel, _) = bind_socket(&state, port, [72u8; 32], Some("Mel"), 1).await;
+        let first = next_frame_with(&mut mel, |v| rooms_in(v).map(|r| serde_json::json!({ "rooms": r, "all": v.to_string() }))).await.expect("a list at sign-in");
+        let names = |f: &Value| f["rooms"].as_array().unwrap().iter().any(|r| r == "crew") || f["all"].as_str().unwrap().contains(&vic_key);
+        assert!(!names(&first), "the list at sign-in named a room they may not join: {first}");
+        assert!(first["rooms"].as_array().unwrap().iter().any(|r| r == "lounge"), "and has the ones they may: {first}");
+
+        // Refused, in the words of a channel they can't read, and not seated.
+        send_json(&mut mel, serde_json::json!({ "type": "voice_room", "action": "join", "room_id": "crew" })).await;
+        let words = "This channel is for verified people on this server.";
+        let told = next_frame_with(&mut mel, |v| v["message"].as_str().filter(|m| m.contains(words)).map(|m| m.into())).await;
+        assert!(told.is_some(), "Mel is told why");
+        assert_eq!(seated().await, 1, "and is not in the room");
+
+        // A list sent to everyone: each socket's own copy.
+        send_json(&mut mel, serde_json::json!({ "type": "voice_room", "action": "join", "room_id": "lounge" })).await;
+        let after = next_frame_with(&mut mel, |v| rooms_in(v).map(|r| serde_json::json!({ "rooms": r, "all": v.to_string() }))).await.expect("a list after the join");
+        assert!(!names(&after), "the list sent to everyone named a room they may not join: {after}");
+        let vics = next_frame_with(&mut vic, |v| rooms_in(v).filter(|_| v.to_string().contains("Mel")).map(|r| serde_json::json!({ "rooms": r, "all": v.to_string() }))).await;
+        assert!(vics.as_ref().is_some_and(|f| names(f)), "Vic's own copy has the crew's room: {vics:?}");
+
+        // A socket that falls behind skips messages, a list among them perhaps, so it is sent its own
+        // again right after it is told so. (Nothing else runs between these sends, so it falls behind.)
+        for n in 0..2_000 {
+            let _ = state.broadcast_tx.send(crate::relay::relay::RelayMessage::System { message: format!("line {n}") });
+        }
+        next_frame_with(&mut mel, |v| (v["type"] == "resync").then(|| v.clone())).await.expect("Mel's socket is told it skipped");
+        let next = next_frame_with(&mut mel, |v| Some(v.clone())).await.expect("a frame after it");
+        let again = rooms_in(&next).map(|r| serde_json::json!({ "rooms": r, "all": next.to_string() }));
+        assert!(again.is_some(), "the list comes right after a skip: {next}");
+        assert!(!names(&again.unwrap()), "Mel's own copy, without the crew's room");
+
+        vic.close(None).await.ok();
+        mel.close(None).await.ok();
+    }
+
     /// CALL FORWARDER CREDENTIALS OVER A REAL SOCKET (2026-10-09, call_credentials.rs,
     /// blocking-and-safe-mode.md 10f). Someone in the voice room asks and is answered on their own
     /// socket, in the shape the clients build against; someone else signed in at the same moment
@@ -2138,7 +2198,7 @@ mod tests {
     /// own door on its own plot (where the game stands its camera, `game_spawn_on`); the
     /// thirteenth is a guest, as a guest has always been: its welcome's home_plot is null and it
     /// arrives in the Commons, where its game puts its home away and tells it, when it presses B,
-    /// the guest's sentence (engine/home_plot.rs `GUEST_NO_EDITOR`, which the rig's guest order
+    /// the guest's sentence (engine/home_plot.rs `guest_no_editor()`, which the rig's guest order
     /// checks on screen).
     ///
     /// (The plots stood along First Street on the seed ship; since 2026-12-18 the generated ship's

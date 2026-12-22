@@ -14,7 +14,7 @@
 //!    key (`screens_out`, `hides_message`, `visible_reactions`); call rings are ignored with no
 //!    reject sent, direct-connection offers are never answered (`screens_out`, and the offer
 //!    gate in frame_ws_poll_offers.rs), and trade requests are left unanswered (`hides_trade`);
-//! 4. says one line, `BLOCKED_LINE`. Nothing is ever sent to the blocked person (4.7): not an
+//! 4. says one line, `blocked_line`. Nothing is ever sent to the blocked person (4.7): not an
 //!    unfollow notice, not a call hangup, not a trade refusal.
 //!
 //! Unblock takes them off the list. It does not follow them again or give a pass: becoming
@@ -37,17 +37,21 @@
 use std::borrow::Cow;
 use std::collections::HashMap;
 
+use humanity_core::i18n;
 use crate::gui::GuiState;
 use crate::net::block_list::{BlockList, BlockNote};
 use crate::net::dm_pq::DmInner;
 use crate::net::dm_store::DmStore;
 
 /// The one line Block shows (10d, word for word).
-pub(crate) const BLOCKED_LINE: &str = "Blocked. You will not see anything from them. They are not told.";
+pub(crate) fn blocked_line() -> &'static str {
+    i18n::t("chat.safety.blocked_line")
+}
 
 /// The line Unblock shows.
-pub(crate) const UNBLOCKED_LINE: &str =
-    "Unblocked. They are not told. To be friends again, follow them or send a contact request.";
+pub(crate) fn unblocked_line() -> &'static str {
+    i18n::t("chat.safety.unblocked_app")
+}
 
 fn now_ms() -> u64 {
     std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_millis() as u64).unwrap_or(0)
@@ -227,7 +231,7 @@ pub(crate) fn block(gs: &mut GuiState, key: &str) {
         return;
     }
     if !ensure_block_list(gs) {
-        gs.shell.pending_notices.push("Unlock your identity to block someone.".to_string());
+        gs.shell.pending_notices.push(i18n::t("chat.safety.block_locked").to_string());
         return;
     }
     let at = now_ms();
@@ -239,7 +243,7 @@ pub(crate) fn block(gs: &mut GuiState, key: &str) {
     take_back(gs, key);
     forget_live(gs, key);
     send_or_queue(gs, &BlockNote::Block(key.to_string()), at);
-    gs.shell.pending_notices.push(BLOCKED_LINE.to_string());
+    gs.shell.pending_notices.push(blocked_line().to_string());
 }
 
 /// Unblock `key` (Settings > Safety > Blocked people, the DM header, the profile). Nothing is
@@ -255,7 +259,7 @@ pub(crate) fn unblock(gs: &mut GuiState, key: &str) {
     list.save();
     crate::engine::dm::rebuild_dm_sidebar(gs);
     send_or_queue(gs, &BlockNote::Unblock(key.to_string()), now_ms());
-    gs.shell.pending_notices.push(UNBLOCKED_LINE.to_string());
+    gs.shell.pending_notices.push(unblocked_line().to_string());
 }
 
 /// What a block takes back on one server's store: every pass we gave them (their serials join
@@ -530,7 +534,7 @@ pub(crate) mod tests {
         assert!(store.requests().is_empty(), "their request is gone");
         assert!(gs.chat.chat_typing_users.is_empty() && gs.calls.call_incoming.is_none(), "their typing and their ring are forgotten");
         assert_eq!(gs.market.trades.iter().map(|t| t.id.as_str()).collect::<Vec<_>>(), ["t2"], "their trade request goes; a trade under way stays");
-        assert_eq!(gs.shell.pending_notices, [BLOCKED_LINE.to_string()], "the one line");
+        assert_eq!(gs.shell.pending_notices, [blocked_line().to_string()], "the one line");
         assert_eq!(gs.chat.block_list.as_ref().unwrap().entries().len(), 1);
 
         unblock(&mut gs, &ben);

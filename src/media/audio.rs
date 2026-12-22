@@ -170,10 +170,10 @@ impl OpusTrack {
     pub fn open(path: &Path, info: &MediaInfo) -> Result<Self, MediaError> {
         let track = info
             .audio_track
-            .ok_or_else(|| MediaError::Audio("the file has no audio track".into()))?;
+            .ok_or_else(|| MediaError::Audio(humanity_core::i18n::t("video.no_audio_track").into()))?;
         let channels = info.channels as usize;
         if channels == 0 || channels > 2 {
-            return Err(MediaError::Audio(format!("{channels} channels; mono and stereo only")));
+            return Err(MediaError::Audio(humanity_core::i18n::tf("video.channels_only", &[("n", &channels)])));
         }
         let packets = OpusPackets::open(path, info, track)?;
         // kira asks for frames up to num_frames and never past it, so this

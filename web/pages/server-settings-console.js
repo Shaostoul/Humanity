@@ -334,7 +334,7 @@
     let data = null;
     try {
       const res = await fetch('/data/federation/seed_servers.json', { cache: 'no-cache' });
-      if (res.ok) data = await res.json();
+      if (res.ok) data = await i18n.texts('federation/seed_servers.json', await res.json());
     } catch (e) { /* handled below */ }
     box.textContent = '';
     if (!data || !Array.isArray(data.servers)) {

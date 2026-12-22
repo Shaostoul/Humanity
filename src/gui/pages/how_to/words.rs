@@ -5,7 +5,8 @@
 
 use std::collections::HashMap;
 
-use humanity_core::i18n_texts::{self, PerLanguage};
+use humanity_core::data_words::PerLanguage;
+use humanity_core::i18n_texts;
 
 static WORDS: PerLanguage<HashMap<String, String>> = PerLanguage::new();
 

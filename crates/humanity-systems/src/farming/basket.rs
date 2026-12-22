@@ -149,7 +149,7 @@ pub fn amount_words(items: f64, kg_each: f64) -> String {
 /// name as a person reads it, `kg_each` one item's mass (items.csv).
 pub fn report_line(name: &str, kg_each: f64, got: f64, whole: u32, toward: f64) -> String {
     let fill = |key: &'static str| {
-        crate::crafting::home_store::words(key)
+        crate::words::t(key)
             .replace("{{got}}", &amount_words(got, kg_each))
             .replace("{{name}}", name)
             .replace("{{n}}", &whole.to_string())

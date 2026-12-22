@@ -143,7 +143,7 @@
         // relights the rooms' irradiance probes each frame before the scene
         // pass (renderer/room_probes_gpu.rs, 2026-09-27). gpu.instanced was
         // retired with render_instanced (HDR scene target increment 1).
-        sources: ["gpu.scene", "gpu.transparent", "gpu.film_far", "gpu.overlay", "gpu.room_probes"],
+        sources: ["gpu.scene", "gpu.transparent", "gpu.film_far", "gpu.overlay", "gpu.room_probes", "gpu.impostors"],
         locked: true,
         base_frac: 0.15,
         color: "nav_reality",
@@ -245,7 +245,7 @@
             "cpu.stars", "cpu.celestial", "cpu.scene", "cpu.transparent",
             "cpu.overlay", "cpu.lines", "cpu.celestial_lines", "cpu.particles",
             "cpu.gpu_particles", "cpu.particles_sim", "cpu.present",
-            "cpu.shadow_near", "cpu.shadow_local", "cpu.film_blur",
+            "cpu.shadow_near", "cpu.shadow_local", "cpu.film_blur", "cpu.impostors",
         ],
         locked: true,
         base_frac: 0.25,
@@ -503,11 +503,11 @@
         id: "vram_textures",
         display: "Textures",
         category: "vram",
-        sources: ["vram.textures"],
+        sources: ["vram.textures", "vram.impostors"],
         locked: false,
         base_frac: 0.15,
         color: "info",
-        note: "Planet imagery, baked bark and the garments' textures uploaded as material textures.",
+        note: "Planet imagery, baked bark and the garments' textures uploaded as material textures, and the far gardens' plant pictures.",
     ),
     (
         // The skinned bodies (renderer/skinning.rs, `skin_vram_bytes`): the shared bodies, their near

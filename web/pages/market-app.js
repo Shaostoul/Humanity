@@ -42,9 +42,15 @@ function loadMarketCategories() {
   drawMarketCategories();
   fetch('/data/market/categories.json', { cache: 'no-cache' })
     .then(function(r) { return r.json(); })
-    .then(function(j) {
+    // `shown` is a group's name in the reader's language; `label`, the English one, is what a listing carries.
+    .then(function(j) { return i18n.texts('market/categories.json', JSON.parse(JSON.stringify(j))).then(function(own) { return [j, own]; }); })
+    .then(function(got) {
+      var j = got[0], own = (got[1] && got[1].categories) || [];
       if (!j || !Array.isArray(j.categories) || !j.categories.length) return;
-      MARKET_CATEGORIES = j.categories;
+      MARKET_CATEGORIES = j.categories.map(function(c, i) {
+        var w = own[i] && own[i].id === c.id ? own[i] : c;
+        return { id: c.id, label: c.label, shown: w.label, desc: w.desc };
+      });
       drawMarketCategories();
       // Both lists show a group's label for the id its rows carry, so they are drawn again.
       renderDirectory();
@@ -58,7 +64,7 @@ function drawMarketCategories() {
   var rail = document.getElementById('market-categories');
   if (rail) {
     rail.innerHTML = [{ label: '' }].concat(MARKET_CATEGORIES).map(function(c) {
-      return '<button type="button" class="hos-button ghost" data-group="' + escHtml(c.label) + '" ' + hosOn.attr('click', 'chooseMarketCategory(' + hosArg(c.label) + ')') + ' data-i18n-tip="market.category_hint">' + escHtml(c.label || i18n.t('market.all')) + '</button>';
+      return '<button type="button" class="hos-button ghost" data-group="' + escHtml(c.label) + '" ' + hosOn.attr('click', 'chooseMarketCategory(' + hosArg(c.label) + ')') + ' data-i18n-tip="market.category_hint">' + escHtml(c.shown || c.label || i18n.t('market.all')) + '</button>';
     }).join('');
     i18n.apply(rail);
     chooseMarketCategory(marketCategory);
@@ -69,7 +75,8 @@ function drawMarketCategories() {
   pick.textContent = '';
   MARKET_CATEGORIES.forEach(function(c) {
     var o = document.createElement('option');
-    o.value = o.textContent = c.label;
+    o.value = c.label;
+    o.textContent = c.shown || c.label;
     if (c.desc) o.title = c.desc;
     pick.appendChild(o);
   });
@@ -526,7 +533,7 @@ function renderMarketListings() {
   var mine = document.getElementById('market-mine').checked;
   var rows = marketListings.filter(function(l) {
     if (mine ? l.seller_key !== marketMyKey : l.status !== 'active') return false;
-    if (marketCategory && dirCategoryLabel(l.category) !== marketCategory) return false;
+    if (marketCategory && dirCategoryId(l.category) !== dirCategoryId(marketCategory)) return false;
     if (condition && l.condition !== condition) return false;
     return !search || [l.title, l.description, l.seller_name].some(function(w) { return String(w || '').toLowerCase().includes(search); });
   });
@@ -799,10 +806,11 @@ function dirAge(updatedMs, nowMs) {
 /** Enum ids ride the wire as snake_case; humans read them with spaces. */
 function dirEnumLabel(s) { return String(s || '').replace(/_/g, ' '); }
 
-/** Vocabulary label for a category id (falls back to the id itself). */
+/** A group's name as shown, for the id an offering carries or the English name a listing does (else the word itself). */
 function dirCategoryLabel(id) {
   for (var i = 0; i < MARKET_CATEGORIES.length; i++) {
-    if (MARKET_CATEGORIES[i].id === id) return MARKET_CATEGORIES[i].label;
+    var c = MARKET_CATEGORIES[i];
+    if (c.id === id || c.label === id) return c.shown || c.label;
   }
   return id;
 }

@@ -345,7 +345,7 @@ async function loadSuggestions() {
   try {
     const res = await fetch('/data/onboarding/quests.json');
     if (!res.ok) throw new Error('HTTP ' + res.status);
-    const data = await res.json();
+    const data = await i18n.texts('onboarding/quests.json', await res.json());
     suggestionChains = Array.isArray(data.chains) ? data.chains : [];
   } catch (e) {
     console.warn('[tasks] suggested guides not loaded:', e);

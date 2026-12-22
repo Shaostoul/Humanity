@@ -74,17 +74,20 @@ test('a line that only moved keeps its translation, and a line that changed does
 test('a translated text belongs to an English file that is there', () => {
   // A translation left behind when its English file moved would never show, and no one would know.
   for (const l of gen.languageList()) {
-    for (const f of l.texts || []) assert.ok(fs.existsSync(path.join(ROOT, 'data', f)), 'data/i18n/' + l.code + '/' + f + ' translates data/' + f + ', which is gone: move or delete it');
+    for (const f of gen.textsOf(path.join(ROOT, 'data', 'i18n', l.code))) {
+      const english = f.replace(/\.(csv|ron)\.json$/, '.$1');
+      assert.ok(fs.existsSync(path.join(ROOT, 'data', english)), 'data/i18n/' + l.code + '/' + f + ' translates data/' + english + ', which is gone: move or delete it');
+    }
   }
 });
 
 test('a page asks only for a translation that is there, and shows English when it cannot be had', async () => {
   const asked = [];
-  const answers = { '/data/i18n/zh/a.json': { words: { t: '甲' }, made_from: { t: i18n.fingerprint('A') } } };
+  const answers = { '/data/i18n/zh/a.json': { words: { t: '甲' }, made_from: { t: i18n.fingerprint('A') } }, '/data/i18n/zh/own.json': { same: [['水']] } };
   const en = { meta: { language: 'English' } };
   const store = { humanity_language: 'zh' };
   const document = { currentScript: { async: false }, readyState: 'complete', documentElement: { setAttribute() {} }, querySelectorAll: () => [], addEventListener() {}, dispatchEvent() {} };
-  const window = { HOS_I18N_EN: en, HOS_I18N_LANGUAGES: [{ code: 'en', name: 'English' }, { code: 'zh', name: '简体中文', texts: ['a.json', 'broken.json'] }], document };
+  const window = { HOS_I18N_EN: en, HOS_I18N_LANGUAGES: [{ code: 'en', name: 'English' }, { code: 'zh', name: '简体中文', texts: ['a.json', 'broken.json', 'own.json'] }], document };
   const fetch = (url) => { asked.push(url); return Promise.resolve(answers[url] ? { ok: true, json: async () => answers[url] } : { ok: false, status: 404 }); };
   class XMLHttpRequest { open() {} send() { this.status = 200; this.responseText = '{"meta":{"language":"简体中文"}}'; } }
   const localStorage = { getItem: (k) => store[k] || null, setItem() {} };
@@ -95,6 +98,39 @@ test('a page asks only for a translation that is there, and shows English when i
   assert.deepStrictEqual(await window.i18n.texts('none.json', { t: 'A' }), { t: 'A' });
   assert.deepStrictEqual(asked, ['/data/i18n/zh/a.json'], 'nothing is asked for a file no one translated');
   assert.deepStrictEqual(await window.i18n.texts('broken.json', { t: 'A' }), { t: 'A' }, 'a failed answer shows the English');
+  assert.deepStrictEqual(await window.i18n.texts('own.json', { same: [['a', 'b']] }), { same: [['水']] }, "a language's own list stands whole");
+});
+
+test('a search written without spaces is cut into its words, and one with spaces stays as it is', () => {
+  assert.strictEqual(i18n.spaced('boil water'), 'boil water');
+  assert.deepStrictEqual(i18n.spaced('番茄 24 mm水').split(/\s+/).filter(Boolean), ['番茄', '24', 'mm', '水']);
+  assert.ok(i18n.spaced('罐头盖鼓起来了').trim().split(/\s+/).length > 2);
+});
+
+test("each language's How-to list is made from its how-tos (node scripts/gen-i18n.js)", () => {
+  // The names of things (`names/...`) also follow the English list, which another change may move: those show in English until the script runs again.
+  const own = (o) => Object.fromEntries(Object.entries(o.words).filter(([k]) => k.startsWith('how_tos/')));
+  let n = 0;
+  for (const l of gen.languageList()) {
+    const made = gen.howToIndex(path.join(ROOT, 'data', 'i18n'), l.code);
+    if (!made) continue;
+    n++;
+    const at = path.join(ROOT, 'data', 'i18n', l.code, 'how_to', 'index.json');
+    assert.deepStrictEqual(own(JSON.parse(fs.readFileSync(at, 'utf8'))), own(made), at + ' is behind its how-tos: run node scripts/gen-i18n.js');
+  }
+  assert.ok(n >= 1, 'Chinese has one');
+});
+
+test("each language's Laws page can be filtered: every rule is in a category of the list", () => {
+  // The page and the app compare the two words, so a category reworded in one place only
+  // (data/i18n/<code>/laws/laws.json) would leave its button showing nothing.
+  const english = fs.readFileSync(path.join(ROOT, 'data', 'laws', 'laws.json'), 'utf8');
+  for (const code of fs.readdirSync(path.join(ROOT, 'data', 'i18n')).filter((d) => d !== 'translating')) {
+    const file = path.join(ROOT, 'data', 'i18n', code, 'laws', 'laws.json');
+    const laws = JSON.parse(english);
+    const shown = fs.existsSync(file) ? i18n.layJson(JSON.parse(fs.readFileSync(file, 'utf8')), laws) : laws;
+    assert.deepStrictEqual(shown.rules.filter((r) => !shown.categories.includes(r.category)).map((r) => r.id + ': ' + r.category), [], code);
+  }
 });
 
 test('the chat command list is drawn in the language chosen, and does what it did', async () => {
@@ -127,4 +163,25 @@ test('the chat command list is drawn in the language chosen, and does what it di
   code = 'en';
   chosen();
   assert.deepStrictEqual((await drawn()).map((x) => x.label), all.map((x) => x.label), 'English again when English is chosen');
+});
+
+test("a data table's words are laid over by their field and English, as the desktop app lays them", () => {
+  const { layTable } = require(path.join(ROOT, 'scripts', 'lib', 'data-tables.js'));
+  assert.ok(cases.tables.length > 1);
+  for (const c of cases.tables) assert.strictEqual(layTable(c.file, lines(c.english), (field, s) => c.translated.words[field + '/' + s]), lines(c.shown), c.why);
+});
+
+test('one English name in the tables is translated once', () => {
+  const key = (file, field, s) => file + '#' + field + '/' + s;
+  const en = new Map([['items.csv', 'Bread'], ['recipes.csv', 'Bread'], ['items.csv', 'Rope'], ['trade_goods.ron', 'Rope']].map(([f, s]) => [key(f, 'name', s), s]));
+  const lang = { meta: { code: 'zh' }, words: new Map([[key('items.csv', 'name', 'Bread'), '面包']]), made: new Map([[key('items.csv', 'name', 'Bread'), i18n.fingerprint('Bread')]]), keepsMade: true };
+  const missing = [...en.keys()].filter((k) => !lang.words.has(k));
+  assert.deepStrictEqual(tool.sameEnglish(missing, en, lang), { left: [key('items.csv', 'name', 'Rope')], filled: [key('recipes.csv', 'name', 'Bread')] });
+  assert.strictEqual(lang.words.get(key('recipes.csv', 'name', 'Bread')), '面包');
+  // Written, a table keeps no fingerprints: the key is the English, and reads back as current.
+  const dir = fs.mkdtempSync(path.join(require('os').tmpdir(), 'hos-i18n-'));
+  tool.textsSave('zh', lang, en, ['items.csv', 'recipes.csv'], dir);
+  assert.deepStrictEqual(JSON.parse(fs.readFileSync(path.join(dir, 'zh', 'items.csv.json'), 'utf8')), { words: { 'name/Bread': '面包' } });
+  assert.deepStrictEqual([...tool.textsLoad('zh', ['items.csv', 'recipes.csv'], dir).made], [...lang.made]);
+  fs.rmSync(dir, { recursive: true });
 });

@@ -16,8 +16,8 @@ build = "../repo_root.rs"
 # The same default as the root package, so `cargo test -p humanity-systems` tests what the app builds.
 default = ["native"]
 # The desktop app's parts: which save is live (persistence::live_save), a server save's file
-# (persistence::slot_path), the rooms published with their names (farming::humidity) and the home
-# store's words from the word source (crafting::home_store). The root's `native` turns it on; the
+# (persistence::slot_path), the rooms published with their names (farming::humidity) and the words
+# in the person's language (words.rs; the server's are English). The root's `native` turns it on; the
 # server build (`--features relay --no-default-features`) leaves it off.
 native = ["humanity-core/native", "humanity-ship/native", "humanity-terrain/native"]
 # The fixtures other crates' tests share (the farm's stores, the wounds and spoilage helpers, the

@@ -41,6 +41,7 @@ use humanity_core::ecs::components::{AIBehavior, Creature, Dead, Harvestable, Na
 use humanity_core::hot_reload::data_store::DataStore;
 use crate::inventory::ItemRegistry;
 use crate::livestock::HerdSlot;
+use crate::words;
 
 /// The data file, under data/.
 pub const FILE: &str = "livestock/care.ron";
@@ -567,8 +568,8 @@ pub fn tick(world: &mut hecs::World, game_dt: f32, data: &DataStore) {
         }
         if let Some(Some(cause)) = died {
             said.say(match cause {
-                "starved" => format!("A {lower} has starved to death"),
-                _ => format!("A {lower} has died of thirst"),
+                "starved" => words::tf("animals.starved", &[("name", &lower)]),
+                _ => words::tf("animals.died_of_thirst", &[("name", &lower)]),
             });
             let _ = world.insert_one(e, Dead { cause: cause.to_string(), ..Default::default() });
         }
@@ -689,20 +690,23 @@ fn keep_the_dead(world: &mut hecs::World, data: &DataStore) {
 fn tell(care: &mut AnimalCare, said: &mut Said, sp: &SpeciesCare, cd: &CareData, items: Option<&ItemRegistry>, mode: Mode, name: &str) {
     if care.no_feed && care.told & TOLD_NO_FEED == 0 {
         care.told |= TOLD_NO_FEED;
-        said.say(format!("Your {} have nothing to eat: put {} in home storage", sp.plural, feed_names(sp, cd, items, 3)));
+        said.say(words::tf("animals.nothing_to_eat", &[("animals", &sp.plural), ("feed", &feed_names(sp, cd, items, 3))]));
     } else if !care.no_feed {
         care.told &= !TOLD_NO_FEED;
     }
     if care.no_water && care.told & TOLD_NO_WATER == 0 {
         care.told |= TOLD_NO_WATER;
-        said.say(format!("Your {} have no water: the home's water tanks are empty", sp.plural));
+        said.say(words::tf("animals.no_water", &[("animals", &sp.plural)]));
     } else if !care.no_water {
         care.told &= !TOLD_NO_WATER;
     }
     if care.sick(sp, mode) && care.told & TOLD_SICK == 0 {
         care.told |= TOLD_SICK;
-        let what = if care.hungry_h >= sp.feed.sick_h { "feed it" } else { "give it water" };
-        said.say(format!("A {name} is sick from going without: {what} soon or it will die"));
+        said.say(if care.hungry_h >= sp.feed.sick_h {
+            words::tf("animals.sick_feed_it", &[("name", &name)])
+        } else {
+            words::tf("animals.sick_water_it", &[("name", &name)])
+        });
     } else if !care.sick(sp, mode) {
         care.told &= !TOLD_SICK;
     }
@@ -711,26 +715,14 @@ fn tell(care: &mut AnimalCare, said: &mut Said, sp: &SpeciesCare, cd: &CareData,
 /// The time away's one line.
 fn away_line(away: &AwayFed, items: Option<&ItemRegistry>) -> String {
     let name = |id: &str| items.and_then(|r| r.items.get(id)).map_or_else(|| id.to_string(), |d| d.name.clone());
-    let list: Vec<String> = away.taken.iter().map(|(id, n)| format!("{n} {}", name(id))).collect();
-    let ate = if list.is_empty() {
-        "While you were away your animals found no feed in home storage".to_string()
+    let list: Vec<String> = away.taken.iter().map(|(id, n)| words::tf("building.count_item", &[("n", n), ("item", &name(id))])).collect();
+    let short = i64::from(away.short);
+    if list.is_empty() {
+        words::tn("animals.away_found_none", short, &[])
+    } else if short > 0 {
+        words::tn("animals.away_ran_out", short, &[("items", &words::list_and(&list))])
     } else {
-        format!("While you were away your animals ate {} from home storage", crate::crafting::away::join_list(&list))
-    };
-    if away.short > 0 && !list.is_empty() {
-        format!("{ate}, and it ran out: {} went hungry", count(away.short, "animal", "animals"))
-    } else if away.short > 0 {
-        format!("{ate}: {} went hungry", count(away.short, "animal", "animals"))
-    } else {
-        ate
-    }
-}
-
-fn count(n: u32, one: &str, many: &str) -> String {
-    if n == 1 {
-        format!("1 {one}")
-    } else {
-        format!("{n} {many}")
+        words::tf("animals.away_ate", &[("items", &words::list_and(&list))])
     }
 }
 
@@ -745,10 +737,10 @@ pub fn feed_names(sp: &SpeciesCare, cd: &CareData, items: Option<&ItemRegistry>,
         .take(n)
         .map(|id| items.and_then(|r| r.items.get(id)).map_or_else(|| id.clone(), |d| d.name.clone()))
         .collect();
-    match names.len() {
-        0 => "feed".to_string(),
-        1 => names[0].clone(),
-        k => format!("{} or {}", names[..k - 1].join(", "), names[k - 1]),
+    if names.is_empty() {
+        words::t("animals.any_feed").to_string()
+    } else {
+        words::list_or(&names)
     }
 }
 
@@ -778,11 +770,11 @@ fn litre_words(l: f64) -> String {
 pub fn wait_words(seconds: f64) -> String {
     let s = seconds.max(0.0);
     if s < 60.0 {
-        "under a minute".to_string()
+        words::t("time_words.under_a_minute").to_string()
     } else if s < 36.0 * HOUR_S {
         crate::construction::fires::span(s as f32)
     } else {
-        format!("{:.0} days", (s / DAY_S).round())
+        words::tn("your_home.span_days", (s / DAY_S).round() as i64, &[])
     }
 }
 
@@ -792,8 +784,8 @@ pub fn wait_words(seconds: f64) -> String {
 pub fn needs_line(sp: &SpeciesCare, cd: &CareData, items: Option<&ItemRegistry>, stock: Option<&HashMap<String, u32>>) -> String {
     let (feed, water) = needs_parts(sp, cd, items, stock);
     match feed {
-        Some(feed) => format!("Eats about {feed} and drinks about {water} of water a day."),
-        None => format!("Drinks about {water} of water a day."),
+        Some(feed) => words::tf("animals.eats_and_drinks", &[("feed", &feed), ("water", &water)]),
+        None => words::tf("animals.drinks", &[("water", &water)]),
     }
 }
 
@@ -805,7 +797,7 @@ pub fn needs_parts(sp: &SpeciesCare, cd: &CareData, items: Option<&ItemRegistry>
     let feed = pick.map(|id| {
         let as_fed = sp.dry_matter_kg_day / cd.feeds[id].max(1e-9);
         let name = items.and_then(|r| r.items.get(id)).map_or_else(|| id.clone(), |d| d.name.clone());
-        format!("{} of {name}", mass_words(as_fed))
+        words::tf("animals.mass_of", &[("mass", &mass_words(as_fed)), ("feed", &name)])
     });
     (feed, litre_words(sp.water_l_day))
 }
@@ -815,38 +807,42 @@ pub fn condition_words(care: &AnimalCare, sp: &SpeciesCare, mode: Mode) -> Strin
     let feed = if care.hungry_h <= sp.feed.slows_h {
         None
     } else if mode == Mode::Realistic && care.hungry_h >= sp.feed.sick_h {
-        Some("sick from hunger")
+        Some(words::t("animals.sick_hunger"))
     } else if care.hungry_h >= sp.feed.stops_h {
-        Some("very hungry")
+        Some(words::t("animals.very_hungry"))
     } else {
-        Some("hungry")
+        Some(words::t("animals.hungry"))
     };
-    let water = if care.thirsty_h <= sp.water.slows_h {
-        None
+    let how = if care.thirsty_h <= sp.water.slows_h {
+        feed.unwrap_or(words::t("animals.fine")).to_string()
     } else if mode == Mode::Realistic && care.thirsty_h >= sp.water.sick_h {
-        Some("sick from thirst")
+        match feed {
+            Some(hunger) => words::tf("animals.and_sick_thirst", &[("hunger", &hunger)]),
+            None => words::t("animals.sick_thirst").to_string(),
+        }
     } else if care.thirsty_h >= sp.water.stops_h {
-        Some("very thirsty")
+        match feed {
+            Some(hunger) => words::tf("animals.and_very_thirsty", &[("hunger", &hunger)]),
+            None => words::t("animals.very_thirsty").to_string(),
+        }
     } else {
-        Some("thirsty")
-    };
-    let mut line = match (feed, water) {
-        (None, None) => "Fed and watered".to_string(),
-        (Some(f), None) => capitalise(f),
-        (None, Some(w)) => capitalise(w),
-        (Some(f), Some(w)) => format!("{} and {w}", capitalise(f)),
+        match feed {
+            Some(hunger) => words::tf("animals.and_thirsty", &[("hunger", &hunger)]),
+            None => words::t("animals.thirsty").to_string(),
+        }
     };
     let mut why = Vec::new();
     if care.no_feed {
-        why.push("no feed in home storage");
+        why.push(words::t("animals.why_no_feed"));
     }
     if care.no_water {
-        why.push("the water tanks are empty");
+        why.push(words::t("animals.why_no_water"));
     }
-    if !why.is_empty() {
-        line.push_str(&format!(" ({})", why.join(", ")));
+    if why.is_empty() {
+        how
+    } else {
+        words::tf("animals.condition_why", &[("how", &how), ("why", &why.join(words::t("common.list_separator")))])
     }
-    line
 }
 
 fn capitalise(s: &str) -> String {
@@ -861,16 +857,16 @@ fn capitalise(s: &str) -> String {
 /// "Egg in about 3 days at half rate", "No Egg until it is fed and watered".
 fn yield_words(h: &Harvestable, item: &str, share: f64) -> String {
     if h.time_since_harvest + f32::EPSILON >= h.regrow_time {
-        return format!("{item} ready to collect");
+        return words::tf("animals.ready", &[("item", &item)]);
     }
     if share <= 0.0 {
-        return format!("No {item} until it is fed and watered");
+        return words::tf("animals.none_until", &[("item", &item)]);
     }
     let left = f64::from(h.regrow_time - h.time_since_harvest) / share;
     if share < 0.999 {
-        format!("{item} in about {} at its slower rate", wait_words(left))
+        words::tf("animals.in_slower", &[("item", &item), ("time", &wait_words(left))])
     } else {
-        format!("{item} in {}", wait_words(left))
+        words::tf("animals.in_time", &[("item", &item), ("time", &wait_words(left))])
     }
 }
 
@@ -878,10 +874,10 @@ fn yield_words(h: &Harvestable, item: &str, share: f64) -> String {
 /// the prompt ("[E] collect Egg (Chicken)", "Chicken: Egg in 18 h") and, for a cared-for
 /// animal, how it is and what it needs (empty otherwise). lib.rs's walk-up block shows them.
 pub fn walk_up_lines(world: &hecs::World, e: hecs::Entity, data: &DataStore) -> (String, String) {
-    let name = world.get::<&Name>(e).map(|n| n.0.clone()).unwrap_or_else(|_| "animal".to_string());
+    let name = world.get::<&Name>(e).map(|n| n.0.clone()).unwrap_or_else(|_| words::t("animals.an_animal").to_string());
     let Ok(h) = world.get::<&Harvestable>(e) else {
         // No renewable product: a wild creature, for abilities or a swing.
-        return (format!("{name} - 1-9 casts, F swings"), String::new());
+        return (words::tf("animals.wild_prompt", &[("name", &name)]), String::new());
     };
     let items = data.get::<ItemRegistry>("item_registry");
     let item = items.and_then(|r| r.items.get(&h.resource)).map_or_else(|| h.resource.clone(), |d| d.name.clone());
@@ -895,14 +891,14 @@ pub fn walk_up_lines(world: &hecs::World, e: hecs::Entity, data: &DataStore) -> 
         _ => 1.0,
     };
     let prompt = if h.time_since_harvest + f32::EPSILON >= h.regrow_time {
-        format!("[E] collect {item} ({name})")
+        words::tf("animals.collect_prompt", &[("item", &item), ("name", &name)])
     } else {
-        format!("{name}: {}", yield_words(&h, &item, share))
+        words::tf("animals.named_line", &[("name", &name), ("words", &yield_words(&h, &item, share))])
     };
     let line = match (care, sp, cd) {
         (Some(c), Some(sp), Some(cd)) => {
             let stock = data.get::<Mutex<HashMap<String, u32>>>("home_stock").and_then(|m| m.lock().ok().map(|s| s.clone()));
-            format!("{}. {}", condition_words(&c, sp, mode), needs_line(sp, cd, items, stock.as_ref()))
+            words::tf("animals.condition_and_needs", &[("how", &condition_words(&c, sp, mode)), ("needs", &needs_line(sp, cd, items, stock.as_ref()))])
         }
         _ => String::new(),
     };
@@ -986,7 +982,11 @@ pub fn herd_rows(world: &hecs::World, data: &DataStore) -> Vec<HerdRow> {
             key,
             HerdRow {
                 title,
-                status: if product.is_empty() { format!("{condition}.") } else { format!("{condition}. {product}.") },
+                status: if product.is_empty() {
+                    words::tf("animals.status_one", &[("how", &condition)])
+                } else {
+                    words::tf("animals.status_two", &[("how", &condition), ("makes", &product)])
+                },
                 needs: needs_line(sp, cd, items, stock.as_ref()),
                 alert,
                 kind: species_name(&c.def_id),
@@ -1002,15 +1002,15 @@ pub fn herd_rows(world: &hecs::World, data: &DataStore) -> Vec<HerdRow> {
     for l in lost(data) {
         let species = l.slot.split('#').next().unwrap_or_default();
         let how = match l.cause.as_str() {
-            "starved" => "Starved to death",
-            "died of thirst" => "Died of thirst",
-            _ => "Dead",
+            "starved" => words::t("animals.gone_starved"),
+            "died of thirst" => words::t("animals.gone_thirst"),
+            _ => words::t("animals.gone"),
         };
         rows.push((
             l.slot.clone(),
             HerdRow {
                 title: slot_title(&l.slot, &species_name(species)),
-                status: format!("{how}."),
+                status: words::tf("animals.status_one", &[("how", &how)]),
                 alert: true,
                 kind: species_name(species),
                 condition: how.to_string(),
@@ -1032,22 +1032,20 @@ pub fn mode_hint() -> String {
 
 fn hint_text(cd: &CareData) -> String {
     let days = |h: f64| crate::illness::duration_words((h * HOUR_S) as f32);
-    let example = cd.species.get("chicken").map(|c| {
-        format!(
-            " A chicken without water stops laying after {}, falls sick after {} and dies after {}; without feed it stops laying after {}.",
-            days(c.water.stops_h),
-            days(c.water.sick_h),
-            days(c.water.dies_h),
-            days(c.feed.stops_h)
-        )
-    });
-    format!(
-        "Your animals eat and drink every day: feed from home storage (the Barn) and water from the home's \
-         water tanks. Short of either, they make less, then nothing. Realistic: left longer, they fall sick \
-         and die.{} Forgiving: going without only stops what they make; they never fall sick or die of it, \
-         and they come back as fast as they fell off.",
-        example.unwrap_or_default()
-    )
+    let mut said = vec![words::t("animals.hint_realistic").to_string()];
+    if let Some(c) = cd.species.get("chicken") {
+        said.push(words::tf(
+            "animals.hint_chicken",
+            &[
+                ("water_stops", &days(c.water.stops_h)),
+                ("water_sick", &days(c.water.sick_h)),
+                ("water_dies", &days(c.water.dies_h)),
+                ("feed_stops", &days(c.feed.stops_h)),
+            ],
+        ));
+    }
+    said.push(words::t("animals.hint_forgiving").to_string());
+    said.join(" ")
 }
 
 #[cfg(test)]

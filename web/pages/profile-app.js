@@ -953,7 +953,8 @@
                      ladder: (stages.ladders || {})[c[col('id')]] || [] };
           }).sort(function (a, b) { return skill_t('skills.' + a.id + '.name').localeCompare(skill_t('skills.' + b.id + '.name')); });
           // Practice quality and each stage's guide (rung 2); the Library's titles for the guides.
-          return Promise.all([text('/data/skills/practice_quality.json'), text('/data/skills/guides.json'), text('/data/library/index.json')]);
+          return Promise.all([text('/data/skills/practice_quality.json'), text('/data/skills/guides.json'),
+            text('/data/library/index.json').then(function (j) { return i18n.texts('library/index.json', JSON.parse(j || '{}')); })]);
         })
         .then(function (more) {
           if (!more) return;
@@ -966,7 +967,7 @@
               if (o.file && o.title) SKILL_GUIDE_TITLES[o.file.replace(/\.md$/i, '').replace(/_/g, '-').toLowerCase()] = o.title;
               Object.keys(o).forEach(function (k) { if (typeof o[k] === 'object') walk(o[k]); });
             };
-            walk(JSON.parse(more[2] || '{}'));
+            walk(more[2]);
           } catch (e) { /* no titles: the slug stands in */ }
           skill_renderHow();
         })

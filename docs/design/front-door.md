@@ -505,7 +505,12 @@ match. The How-to page's own search against the prototype's, on the same data:
 
 A row must hold only words that truly mean the same: "runs" sat in the diarrhoea row for one
 screenshot and sent "diarrhea" to the furnace filter first ("so it runs as it should"). The list
-is English; a translation brings its own.
+is English; a translation brings its own (Chinese since 2026-12-22,
+`data/i18n/zh/front_door/search_words.json`, not a translation of this one but the words a Chinese reader
+types). A phrase of a row is found anywhere in a Chinese question, since it has no spaces, the longest
+first. Its rows were read by a second reader for the same rule: "frostbite" and "hypothermia" are two rows,
+and so are "power cut" and "tripped breaker". `scripts/tests/front-door-web.test.js` 7b types each
+example the search box itself gives, in every language with a list of its own, and each must find a guide.
 
 ## 8. Decisions for the operator
 

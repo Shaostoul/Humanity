@@ -2287,7 +2287,9 @@ var federatedRetryMs = 30000;
       // voice mark never pushes one room's name sideways. Only the mic is .ch-mic,
       // which the click handler joins or leaves with; a click on an empty slot opens
       // the room like the rest of the row.
-      const micHtml = ch.voice_enabled
+      // No mic on a channel I may not read: its voice room is not mine to join either (2026-12-22). The
+      // server's list has the rooms that are (vc); my role says so sooner when it has just changed.
+      const micHtml = ch.voice_enabled && (vc || HosChatAccess.mayRead(ch.read_level, chatRankOf(myKey)))
         ? `<span class="ch-voice-slot ch-mic${voiceJoined ? ' joined' : ''}" data-voice-channel="${esc(ch.id)}" title="${esc(voiceJoined ? i18n.t('chat.channel_list.leave_voice') : i18n.t('chat.channel_list.join_voice'))}">${MIC_SVG}</span>`
         : '<span class="ch-voice-slot" aria-hidden="true"></span>';
       const cogHtml = HosRoles.isStaffRole(myRoleCh) ?`<span class="channel-cog" data-cog-type="text" data-cog-id="${esc(ch.id)}" data-cog-name="${esc(ch.name)}">⚙️</span>` : '';

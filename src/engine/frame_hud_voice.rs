@@ -57,7 +57,7 @@ pub(crate) fn run(state: &mut EngineState) {
         // does not look stuck on. The "Failed: ..." status stays visible.
         if want
             && !crate::net::voice::mic_test_running()
-            && crate::net::voice::mic_status().starts_with("Failed")
+            && crate::net::voice::mic_test_failed()
         {
             state.gui_state.calls.mic_test_active = false;
             state.gui_state.calls.mic_test_prev = false;

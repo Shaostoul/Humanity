@@ -1,0 +1,16 @@
+{
+  "words": {
+    "groups/0/name": "生产",
+    "groups/1/name": "制造",
+    "groups/2/name": "建造",
+    "groups/3/name": "衣食",
+    "groups/4/name": "科技"
+  },
+  "made_from": {
+    "groups/0/name": "cb4fb3",
+    "groups/1/name": "92b3ec",
+    "groups/2/name": "25eee9",
+    "groups/3/name": "cb5374",
+    "groups/4/name": "fbdc5b"
+  }
+}

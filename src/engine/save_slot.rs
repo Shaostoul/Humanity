@@ -223,7 +223,7 @@ pub fn fresh_save(data_dir: &Path, starts: &Starts, start: &str, household: &str
     crate::save_load::fresh_asteroids(&mut world, data_dir);
     let new = crate::save_load::extract_world_save(&world);
 
-    let mut save = WorldSave::new_offline(format!("My {}", start.name), start.id.clone());
+    let mut save = WorldSave::new_offline(humanity_core::i18n::tf("avatar.home_save_name", &[("home", &start.name)]), start.id.clone());
     save.kind = if server.is_empty() { "offline" } else { "server" }.to_string();
     save.server = server.to_string();
     save.household = starts.household(&start.id, household).id.clone();
@@ -484,7 +484,7 @@ pub(crate) fn follow(state: &mut EngineState) {
             log::warn!("Save swap: {e}; staying in the save that is live, and trying again in {SWAP_RETRY_SECS} s");
             let told = BACKOFF.with(|b| b.borrow().as_ref().is_some_and(|(s, _)| *s == want));
             if !told {
-                state.gui_state.shell.pending_notices.push(format!("Your save for this world could not be opened ({e}); you are still in the one you were in."));
+                state.gui_state.shell.pending_notices.push(humanity_core::i18n::tf("avatar.save_not_opened", &[("error", &e)]));
             }
             BACKOFF.with(|b| *b.borrow_mut() = Some((want, std::time::Instant::now())));
         }
@@ -873,7 +873,7 @@ pub fn enter_pairing_gui(gui: &mut GuiState, pairing: &str) -> Result<(), String
         }
         "server" => {
             if !gui.chat.ws_client.as_ref().is_some_and(|w| w.is_connected()) {
-                return Err("Connect to a server in Chat first.".into());
+                return Err(humanity_core::i18n::t("avatar.connect_first").into());
             }
             if crate::gui::pages::where_you_live::server_slot(gui).is_none() {
                 // The words' own key, which says where the identity is now (BUG-540, GitHub issue 19).

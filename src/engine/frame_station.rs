@@ -229,9 +229,9 @@ pub(crate) fn run(state: &mut EngineState) {
             let period_game_h = period_s
                 / (orbit::REAL_SECONDS_PER_DAY / game_day_s)
                 / humanity_systems::time::SECONDS_PER_HOUR;
-            state.gui_state.world.station_readout = format!(
-                "{}: {:.0} km up, one orbit every {:.1} game hours.",
-                state.station_def.name, alt_km, period_game_h
+            state.gui_state.world.station_readout = humanity_core::i18n::tf(
+                "weather_panel.station_line",
+                &[("station", &state.station_def.name), ("height", &format!("{alt_km:.0}")), ("hours", &format!("{period_game_h:.1}"))],
             );
         }
 

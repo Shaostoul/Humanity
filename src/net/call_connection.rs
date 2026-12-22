@@ -22,7 +22,7 @@
 //! has no socket and no GUI: src/net/webrtc.rs acts on the mode, src/engine/call_relay.rs hands
 //! it over every frame, and src/gui/pages/settings/calls.rs draws the choice.
 
-use humanity_core::i18n_texts::PerLanguage;
+use humanity_core::data_words::PerLanguage;
 use serde::Deserialize;
 
 /// Where the words and the public STUN list live, next to the exe like the rest of `data/`.

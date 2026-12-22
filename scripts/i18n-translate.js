@@ -43,6 +43,7 @@
 const fs = require('fs');
 const path = require('path');
 const { fingerprint, places, sections } = require('../web/shared/i18n.js');
+const { layTable } = require('./lib/data-tables.js');
 
 const ROOT = path.resolve(__dirname, '..');
 const DIR = process.env.HOS_I18N_DIR || path.join(ROOT, 'data', 'i18n');
@@ -116,6 +117,13 @@ function filesLike(pattern) {
 const fieldRe = (f) => new RegExp('^' + f.split('/').map((p) => (p === '**' ? '(?:.*)' : p.split('*').map(escapeRe).join('[^/]+'))).join('/') + '$');
 
 const isDoc = (file) => file.endsWith('.md');
+/** A CSV or RON file of the game's (items, quests): its lines are kept by their field and English. */
+const isTable = (file) => /\.(csv|ron)$/.test(file);
+/** The JSON files of texts.json's `tables`: lists too, whose short words come again in each other. */
+const lists = new Set();
+const isList = (file) => isTable(file) || lists.has(file);
+/** Where the translation of data/<file> is: the same path under the language, a table's as JSON. */
+const translated = (dir, code, file) => path.join(dir, code, isTable(file) ? file + '.json' : file);
 
 /** A document's sections by name: the heading's words, or "top" for what stands before the first. */
 function docSections(text) {
@@ -142,15 +150,18 @@ function textsEnglish(name) {
       files.push(file);
       for (const [at, s] of docSections(fs.readFileSync(path.join(DATA, file), 'utf8'))) en.set(file + '#' + at, s);
     }
-    if (!t.files) continue;
-    const fields = t.fields.map(fieldRe);
-    const not = t.not ? new RegExp(t.not) : null;
-    for (const file of filesLike(t.files)) {
-      if ((t.skip || []).includes(file)) continue;
-      files.push(file);
-      places(read(path.join(DATA, file)), (at, text) => {
-        if (text.trim() && fields.some((re) => re.test(at)) && !(not && not.test(text))) en.set(file + '#' + at, text);
-      });
+    // Words, not a number, a lone {placeholder} or what `not` leaves out.
+    const words = (s) => /\p{L}/u.test(s.replace(/\{[^{}]*\}/g, '')) && !(t.not && new RegExp(t.not).test(s));
+    for (const [pattern, shown] of [...Object.entries(t.tables || {}), ...(t.files ? [[t.files, t.fields]] : [])]) {
+      const fields = shown.map(fieldRe);
+      for (const file of filesLike(pattern)) {
+        if ((t.skip || []).includes(file)) continue;
+        files.push(file);
+        if (t.tables) lists.add(file);
+        const keep = (at, s, key) => { if (words(s) && fields.some((re) => re.test(at))) en.set(file + '#' + key, s); };
+        if (isTable(file)) layTable(file, fs.readFileSync(path.join(DATA, file), 'utf8'), (field, s) => keep(field, s, field + '/' + s));
+        else places(read(path.join(DATA, file)), (at, s) => keep(at, s, at));
+      }
     }
   }
   return { en, files };
@@ -160,7 +171,7 @@ function textsEnglish(name) {
 function textsLoad(code, files, dir = DIR) {
   const lang = { meta: load(code).meta, words: new Map(), made: new Map(), keepsMade: true };
   for (const file of files) {
-    const f = path.join(dir, code, file);
+    const f = translated(dir, code, file);
     if (!fs.existsSync(f)) continue;
     if (isDoc(file)) {
       for (const part of fs.readFileSync(f, 'utf8').replace(/\r\n/g, '\n').split('<!-- made_from ').slice(1)) {
@@ -172,7 +183,11 @@ function textsLoad(code, files, dir = DIR) {
       continue;
     }
     const data = read(f);
-    for (const [at, s] of Object.entries(data.words || {})) lang.words.set(file + '#' + at, s);
+    for (const [at, s] of Object.entries(data.words || {})) {
+      lang.words.set(file + '#' + at, s);
+      // A table's key holds the English itself, so it needs no fingerprint kept beside it.
+      if (isTable(file)) lang.made.set(file + '#' + at, fingerprint(at.slice(at.indexOf('/') + 1)));
+    }
     for (const [at, s] of Object.entries(data.made_from || {})) lang.made.set(file + '#' + at, s);
   }
   return lang;
@@ -189,7 +204,8 @@ function textsSave(code, lang, en, files, dir = DIR) {
       if (lang.made.has(key)) out.made_from[at] = lang.made.get(key);
     }
     if (!Object.keys(out.words).length) continue;
-    const f = path.join(dir, code, file);
+    if (isTable(file)) delete out.made_from;
+    const f = translated(dir, code, file);
     fs.mkdirSync(path.dirname(f), { recursive: true });
     fs.writeFileSync(f, isDoc(file)
       ? Object.entries(out.words).map(([at, s]) => '<!-- made_from ' + out.made_from[at] + ' ' + at + ' -->\n' + s + '\n').join('\n')
@@ -304,6 +320,32 @@ function followMoves(en, lang) {
     moved.push(key);
   }
   return moved;
+}
+
+/**
+ * The game's lists say many names twice: an item, the recipe that makes it, the plant it comes
+ * from. One English name takes one translation: give each untranslated line of a list the words
+ * another line with the same English has, and return the lines still to do, each English once.
+ */
+function sameEnglish(keys, en, lang) {
+  const known = new Map();
+  for (const [key, words] of lang.words) {
+    if (isList(groupOf(key)) && state(key, en, lang) === 'current' && !known.has(en.get(key))) known.set(en.get(key), words);
+  }
+  const seen = new Set();
+  const filled = [];
+  const left = keys.filter((key) => {
+    if (!isList(groupOf(key))) return true;
+    const english = en.get(key);
+    if (known.has(english)) {
+      lang.words.set(key, known.get(english));
+      lang.made.set(key, fingerprint(english));
+      filled.push(key);
+      return false;
+    }
+    return !seen.has(english) && seen.add(english);
+  });
+  return { left, filled };
 }
 
 /** Counts per group: { total, current, outdated, missing } and the keys of the last two. */
@@ -516,9 +558,17 @@ function main() {
       save();
       console.log(moved.length + ' line(s) had only moved within their file: their translation moved with them');
     }
-    const wanted = cmd === 'batch'
+    let wanted = cmd === 'batch'
       ? [...en.keys()].filter((k) => !lang.words.has(k) || state(k, en, lang) === 'outdated')
       : (o.careful ? carefulKeys(en) : [...en.keys()]).filter((k) => lang.words.has(k) && state(k, en, lang) !== 'outdated');
+    if (texts && cmd === 'batch') {
+      const same = sameEnglish(wanted, en, lang);
+      wanted = same.left;
+      if (same.filled.length) {
+        save();
+        console.log(same.filled.length + ' line(s) of the tables took the words another line with the same English has');
+      }
+    }
     const keys = wanted.filter((k) => (!o.pick || inside(k, o.pick)) && !inside(k, o.skip));
     split(keys, en, Number(o.words) || 4500).forEach((run, i) => {
       const stem = (o.name || (cmd === 'batch' ? 'batch' : 'pairs')) + '-' + String(i + 1).padStart(2, '0');
@@ -528,7 +578,9 @@ function main() {
           const theirs = cmd === 'pairs' ? '\n<!-- ' + n + ' = -->\n' + was + '\n' : was ? '\n<!-- ' + n + ' was translated, before the English changed -->\n' + was + '\n' : '';
           return '<!-- ' + n + ' | ' + k + ' -->\n' + en.get(k) + '\n' + theirs;
         }
-        const line = n + '|' + k + '|' + oneLine(en.get(k));
+        // A table's key holds its English: the file and the field say where the line is.
+        const at = isTable(groupOf(k)) ? k.slice(0, k.indexOf('/', groupOf(k).length)) : k;
+        const line = n + '|' + at + '|' + oneLine(en.get(k));
         if (cmd === 'pairs') return line + '\n   = ' + oneLine(lang.words.get(k));
         return lang.words.has(k) ? line + '\n   (was translated, before the English changed: ' + oneLine(lang.words.get(k)) + ')' : line;
       });
@@ -584,4 +636,4 @@ function main() {
 if (require.main === module) {
   try { process.exitCode = main(); } catch (e) { console.error(e.message); process.exitCode = 2; }
 }
-module.exports = { followMoves, textsEnglish, textsLoad, textsSave, docSections, flatten, load, serialize, problems, state, checkLanguage, statusOf, split, readAnswers, mergeAnswers, termReport, labelReport, inside, codes, DIR };
+module.exports = { followMoves, sameEnglish, textsEnglish, textsLoad, textsSave, docSections, flatten, load, serialize, problems, state, checkLanguage, statusOf, split, readAnswers, mergeAnswers, termReport, labelReport, inside, codes, DIR };

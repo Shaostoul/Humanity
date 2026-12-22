@@ -168,10 +168,10 @@ pub struct StructureType {
 /// The structural-type registry, parsed once + embedded at compile time (same pattern as
 /// wall_materials / light_types / lock_types).
 pub fn structure_types() -> &'static [StructureType] {
-    static REG: std::sync::OnceLock<Vec<StructureType>> = std::sync::OnceLock::new();
-    REG.get_or_init(|| {
+    static REG: humanity_core::data_words::PerLanguage<Vec<StructureType>> = humanity_core::data_words::PerLanguage::new();
+    REG.get(|| {
         const SRC: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/blueprints/structure_types.ron"));
-        match ron::from_str::<Vec<StructureType>>(SRC) {
+        match ron::from_str::<Vec<StructureType>>(&humanity_core::data_words::text("blueprints/structure_types.ron", SRC)) {
             Ok(v) => v,
             Err(e) => {
                 log::error!("structure_types.ron parse error: {e}");
@@ -204,10 +204,10 @@ pub struct ZoneType {
 
 /// The zone-type registry, parsed once + embedded (same pattern as structure_types).
 pub fn zone_types() -> &'static [ZoneType] {
-    static REG: std::sync::OnceLock<Vec<ZoneType>> = std::sync::OnceLock::new();
-    REG.get_or_init(|| {
+    static REG: humanity_core::data_words::PerLanguage<Vec<ZoneType>> = humanity_core::data_words::PerLanguage::new();
+    REG.get(|| {
         const SRC: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/blueprints/zone_types.ron"));
-        match ron::from_str::<Vec<ZoneType>>(SRC) {
+        match ron::from_str::<Vec<ZoneType>>(&humanity_core::data_words::text("blueprints/zone_types.ron", SRC)) {
             Ok(v) => v,
             Err(e) => {
                 log::error!("zone_types.ron parse error: {e}");
@@ -552,10 +552,10 @@ pub struct RoadType {
 
 /// The road-class registry, parsed once + embedded (same pattern as the others).
 pub fn road_types() -> &'static [RoadType] {
-    static REG: std::sync::OnceLock<Vec<RoadType>> = std::sync::OnceLock::new();
-    REG.get_or_init(|| {
+    static REG: humanity_core::data_words::PerLanguage<Vec<RoadType>> = humanity_core::data_words::PerLanguage::new();
+    REG.get(|| {
         const SRC: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/blueprints/road_types.ron"));
-        match ron::from_str::<Vec<RoadType>>(SRC) {
+        match ron::from_str::<Vec<RoadType>>(&humanity_core::data_words::text("blueprints/road_types.ron", SRC)) {
             Ok(v) => v,
             Err(e) => {
                 log::error!("road_types.ron parse error: {e}");

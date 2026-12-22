@@ -161,6 +161,7 @@
 
   fetch(SITES_URL, { cache: 'no-cache' })
     .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+    .then(function (db) { return window.i18n.texts('web/sites.json', db); }) // in the reader's language
     .then(function (db) { topics = db.categories || []; sites = db.sites || []; })
     .catch(function (e) { console.warn('websites: could not load ' + SITES_URL + ': ' + e.message); })
     .then(draw);

@@ -319,16 +319,18 @@ pub fn parse_stock_kinds(text: &str) -> Result<Vec<StockKind>, String> {
     ron::from_str::<StockFile>(text).map(|f| f.kinds).map_err(|e| e.to_string())
 }
 
-/// The file's modified time when it was last read, and its kinds.
+/// The file's modified time and the language when it was last read, and its kinds.
 // reuse: site: kept only while the file's modified time matches (`reuse::keeps`); with all reuse
 // off, [`stock_kinds`] reads the file every frame.
-static STOCK_KEPT: std::sync::Mutex<(Option<std::time::SystemTime>, Option<std::sync::Arc<Vec<StockKind>>>)> = std::sync::Mutex::new((None, None));
+static STOCK_KEPT: std::sync::Mutex<(Option<StockMark>, Option<std::sync::Arc<Vec<StockKind>>>)> = std::sync::Mutex::new((None, None));
+/// The file's modified time and the language its words were read in.
+type StockMark = (std::time::SystemTime, &'static str);
 
 /// The kinds the fleet's ledger counts: the data folder's file (disk first, the copy built into the
 /// exe when it is missing or does not read), read again whenever its modified time changes.
 pub fn stock_kinds() -> std::sync::Arc<Vec<StockKind>> {
     let dir = humanity_core::storage::data_dir();
-    let mtime = std::fs::metadata(dir.join(humanity_systems::ship_meals::LEDGER_FILE)).and_then(|m| m.modified()).ok();
+    let mtime = std::fs::metadata(dir.join(humanity_systems::ship_meals::LEDGER_FILE)).and_then(|m| m.modified()).ok().map(|m| (m, humanity_core::i18n::language()));
     let mut k = STOCK_KEPT.lock().unwrap_or_else(|e| e.into_inner());
     if let (Some(have), Some(m)) = (&k.1, mtime) {
         if humanity_core::reuse::keeps(k.0, m, humanity_core::reuse::enabled()) {

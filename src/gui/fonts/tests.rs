@@ -240,6 +240,27 @@ fn every_cjk_character_draws_from_the_bundle() {
     }
 }
 
+/// FULL-WIDTH MARKS COME FROM THE FONT THAT DRAWS THE CHARACTERS ROUND THEM (2026-12-22). A Chinese
+/// line's brackets, question and exclamation marks take a whole character's width, as its commas
+/// do. Seen red before `hide_cjk_forms`: egui's icon font drew （ narrow and heavy. And the icon
+/// font still draws its icons.
+#[test]
+fn full_width_marks_are_as_wide_as_the_characters_round_them() {
+    let ctx = bundled_only();
+    let width = |s: &str| galley(&ctx, s).size().x;
+    let character = width("直直") - width("直");
+    for mark in "（）！？，。：；Ａ１".chars() {
+        let with = width(&format!("直{mark}直")) - width("直直");
+        assert!((with - character).abs() < 1.0, "{mark} is {with} wide, a character {character}");
+    }
+    let icons_alone = context_with(Vec::new());
+    let font_id = egui::FontId::proportional(14.0);
+    icons_alone.fonts_mut(|f| {
+        assert!("⏴⏵⏶⏷☆♡🗙🗀".chars().all(|c| f.has_glyph(&font_id, c)), "the icon font lost an icon");
+        assert!(!f.has_glyph(&font_id, '（'), "the icon font still draws （");
+    });
+}
+
 /// EVERY WORD THE APP SHIPS DRAWS WITH THE APP'S OWN FONTS (2026-12-06, on any machine since
 /// 2026-12-13). The configured faces and the bundle, no computer font, draw every character of
 /// every translation in data/i18n/. Seen red 2026-12-06 with the old single-face reading (Yu

@@ -26,6 +26,7 @@
 use crate::net::http::RequestExt;
 use std::io::{Read, Seek, SeekFrom, Write};
 
+use humanity_core::i18n::{t, tf};
 use humanity_protocol::held_seal::{self, open_manifest, send_in_pieces, Opener};
 use humanity_protocol::pq_crypto::KyberKeypair;
 use serde_json::Value;
@@ -448,7 +449,7 @@ pub fn export_with(kyber: &KyberKeypair, chosen: &held_seal::Chosen, path: &std:
     let package = chosen.package;
     let manifest = open_manifest(kyber, package, fetch(0)?)?;
     held_seal::manifest_is(&manifest, chosen)?;
-    let file = std::fs::OpenOptions::new().write(true).create_new(true).open(path).map_err(|e| format!("the file could not be made ({e})"))?;
+    let file = std::fs::OpenOptions::new().write(true).create_new(true).open(path).map_err(|e| tf("held.file_not_made", &[("why", &e)]))?;
     let result = (|| -> Result<usize, String> {
         let mut zip = ZipOut::new(std::io::BufWriter::new(file));
         let mut about = serde_json::to_value(&manifest).map_err(|e| e.to_string())?;
@@ -457,7 +458,7 @@ pub fn export_with(kyber: &KyberKeypair, chosen: &held_seal::Chosen, path: &std:
             o.remove("words");
             o.insert("exported_at".into(), Value::from(now_ms));
         }
-        let io = |e: std::io::Error| format!("the file could not be written ({e})");
+        let io = |e: std::io::Error| tf("held.file_not_written", &[("why", &e)]);
         zip.add("held-item.json", serde_json::to_string_pretty(&about).unwrap_or_default().as_bytes()).map_err(io)?;
         zip.add("post.txt", manifest.words.as_bytes()).map_err(io)?;
         let mut files = 0;
@@ -469,13 +470,13 @@ pub fn export_with(kyber: &KyberKeypair, chosen: &held_seal::Chosen, path: &std:
             }
             for (part, entry) in parts {
                 let opener = Opener::new(kyber, &held_seal::part_context(package, part), fetch(part)?)?;
-                zip.add(&entry, opener).map_err(|e| format!("part {part} could not be opened into the file ({e})"))?;
+                zip.add(&entry, opener).map_err(|e| tf("held.part_not_opened", &[("n", &part), ("why", &e)]))?;
             }
             files += 1;
         }
         let mut w = zip.finish().map_err(io)?;
         w.flush().map_err(io)?;
-        let f = w.into_inner().map_err(|e| format!("the file could not be written ({e})"))?;
+        let f = w.into_inner().map_err(|e| tf("held.file_not_written", &[("why", &e)]))?;
         f.sync_all().map_err(io)?;
         Ok(files)
     })();
@@ -559,8 +560,8 @@ pub fn fetch_part(base: &str, id: i64, part: usize, grant: &str, caller: &Caller
     let purpose = humanity_protocol::held_seal::caller_purpose("part", grant, id, part as i64, 0);
     match caller.sign(crate::net::http::get(&part_url(base, id, part, grant)), &purpose).call() {
         Ok(r) => Ok(Box::new(r.into_body().into_reader())),
-        Err(ureq::Error::StatusCode(_)) => Err("the server did not grant this (its answer is in the chat)".into()),
-        Err(e) => Err(format!("the server could not be reached ({e})")),
+        Err(ureq::Error::StatusCode(_)) => Err(t("held.not_granted_part").into()),
+        Err(e) => Err(tf("settings.recovery_net.unreachable", &[("error", &e)])),
     }
 }
 
@@ -575,7 +576,7 @@ pub fn upload_part(base: &str, id: i64, part: usize, grant: &str, key: &str, cal
     send_in_pieces(src, RESTORE_PIECE, |offset, piece| match crate::net::http::refusal(caller.sign(crate::net::http::put(&format!("{url}&offset={offset}")), &purpose(offset)).keep_refusals().header(RESTORE_KEY_HEADER, key).send(piece)) {
         Ok(_) => Ok(()),
         Err(crate::net::http::Failed::Refused(_, r)) => Err(json_of(r).get("error").and_then(Value::as_str).unwrap_or_default().to_string()),
-        Err(e) => Err(format!("the server could not be reached ({e})")),
+        Err(e) => Err(tf("settings.recovery_net.unreachable", &[("error", &e)])),
     })
 }
 
@@ -586,7 +587,7 @@ pub fn finish_restore(base: &str, id: i64, grant: &str, key: &str, caller: &Call
     match crate::net::http::refusal(caller.sign(crate::net::http::post(&restore_url(base, id, grant)), &purpose).keep_refusals().header(RESTORE_KEY_HEADER, key).send_empty()) {
         Ok(r) => Ok(words(json_of(r), "words")),
         Err(crate::net::http::Failed::Refused(_, r)) => Err(words(json_of(r), "error")),
-        Err(e) => Err(format!("the server could not be reached ({e})")),
+        Err(e) => Err(tf("settings.recovery_net.unreachable", &[("error", &e)])),
     }
 }
 

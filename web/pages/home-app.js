@@ -9,7 +9,7 @@
   try {
     const res = await fetch('/data/home_outline.json');
     if (!res.ok) throw new Error(res.status);
-    o = await res.json();
+    o = await i18n.texts('home_outline.json', await res.json()); // in the person's language
   } catch (e) {
     document.getElementById('o-loops').innerHTML = '<p class="words">' + T('home.load_error', { error: e.message }) + '</p>';
     return;

@@ -67,7 +67,7 @@
       return env.fetch(url, { cache: 'no-cache' }).then(function (r) {
         if (!r.ok) throw new Error(url + ': ' + r.status);
         return r.json();
-      });
+      }).then(function (j) { return env.texts ? env.texts(url.replace('/data/', ''), j) : j; });
     }
     function store(key, value) {
       try { if (value == null) env.storage.removeItem(key); else env.storage.setItem(key, value); } catch (e) { /* private window */ }
@@ -189,6 +189,7 @@
         getJson('/data/front_door/search_words.json')
       ]).then(function (g) {
         state.idx = FD.buildIndex(g[0], g[1], g[2], g[3]);
+        state.idx.spaced = env.spaced;
         return state.idx;
       }, function (e) { state.idxLoading = null; throw e; });
       return state.idxLoading;
@@ -405,6 +406,9 @@
         document: doc, fetch: function (u, i) { return win.fetch(u, i); }, storage: storage,
         t: function (k, v) { return i18n ? i18n.t(k, v) : k; },
         hint: function (e, k) { if (i18n) i18n.hint(e, k); },
+        // Each data file in the reader's language where it is translated, and a search's words apart.
+        texts: function (file, j) { return i18n ? i18n.texts(file, j) : j; },
+        spaced: function (q) { return i18n ? i18n.spaced(q) : q; },
         icon: win.hosIcon ? function (n, s) { return win.hosIcon(n, s); } : null,
         fd: win.HosFrontDoor, location: win.location, history: win.history,
         now: function () { return Date.now(); },

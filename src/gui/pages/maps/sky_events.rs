@@ -103,7 +103,7 @@ pub(super) fn detect_sky_events(sim_time_seconds: f64) -> (Vec<ConjunctionEvent>
         .iter()
         .filter_map(|id| {
             find_body(id).map(|b| {
-                (b.id.clone(), b.name.clone(), body_world_position_3d_au(b, sim_time_seconds))
+                (b.id.clone(), b.shown.clone(), body_world_position_3d_au(b, sim_time_seconds))
             })
         })
         .collect();

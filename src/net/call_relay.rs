@@ -32,7 +32,7 @@
 //!
 //! A reply without a usable UDP `turn:` address, a username and a credential counts as a refusal
 //! whatever else it says. When credentials are refused, or none come within [`CREDENTIALS_WAIT`]
-//! (a server older than this step answers nothing), the call says [`NOT_SET_UP_LINE`]; when they
+//! (a server older than this step answers nothing), the call says [`not_set_up_line`]; when they
 //! come and the forwarder never answers by any route the server offered, it says the call could not
 //! get through (the network may block calls, or the relay is closed), never that the server is not
 //! set up. Nothing falls back to a direct connection.
@@ -58,12 +58,14 @@ use crate::net::turn_stream::StreamRoute;
 
 /// What the call UI says when a call or a voice room cannot go through the server: no
 /// credentials came, or the forwarder did not answer. Worded in the spec (10f).
-pub const NOT_SET_UP_LINE: &str =
-    "Calls go through the server to keep your address private; this server is not set up for that yet.";
+pub fn not_set_up_line() -> &'static str {
+    humanity_core::i18n::t("chat.voice_web.needs_server")
+}
 
 /// What the call UI says when the server's forwarder stops answering in the middle of a call.
-pub const LOST_LINE: &str =
-    "The call's connection through the server was lost. Leave and join again to reconnect.";
+pub fn lost_line() -> &'static str {
+    humanity_core::i18n::t("chat.call_relay_bar.lost")
+}
 
 /// How long the app waits for its `call_credentials` answer before it says the server is not
 /// set up for calls. A server that knows the request answers in one round trip, a refusal
@@ -214,14 +216,14 @@ pub enum RelayStatus {
     Connecting,
     /// The forwarder gave this device its relayed address: calls can connect.
     Ready,
-    /// No credentials came (or they were refused): [`NOT_SET_UP_LINE`].
+    /// No credentials came (or they were refused): [`not_set_up_line`].
     Unavailable,
     /// Credentials came, but the forwarder never answered by any route the server offered (UDP,
     /// and the stream route when there is one), or refused them: the network may block calls, or
     /// the relay is closed or full. Says `calls.unreachable_line` (2026-12-08: until then this said
     /// the server was not set up, blaming the server for the network).
     Unreachable,
-    /// The forwarder stopped answering in the middle of the call: [`LOST_LINE`].
+    /// The forwarder stopped answering in the middle of the call: [`lost_line`].
     Lost,
 }
 
@@ -235,7 +237,7 @@ pub enum Step {
     /// The awaited credentials came: hand them to the WebRTC manager.
     Use(CallCredentials),
     /// The credentials were refused, or none came within [`CREDENTIALS_WAIT`]: tell the WebRTC
-    /// manager (it drops the offers it was holding) and say [`NOT_SET_UP_LINE`].
+    /// manager (it drops the offers it was holding) and say [`not_set_up_line`].
     GaveUp(CallScope),
 }
 
@@ -251,7 +253,7 @@ pub struct CallRelayUi {
     dismissed: bool,
     /// The person's calls show their address (a Direct mode, 10p): a call the
     /// server cannot relay then connects device to device where it can, and the
-    /// line says so instead of [`NOT_SET_UP_LINE`].
+    /// line says so instead of [`not_set_up_line`].
     direct: bool,
     /// The forwarder was reached over the stream route (TURN over TLS on port 443), because the
     /// network gave UDP no answer: [`route_line_for`](Self::route_line_for) says so.
@@ -292,9 +294,9 @@ impl CallRelayUi {
             RelayStatus::Unavailable | RelayStatus::Unreachable | RelayStatus::Lost if self.direct => {
                 Some(crate::net::call_connection::words().direct_without_server_line())
             }
-            RelayStatus::Unavailable => Some(NOT_SET_UP_LINE),
+            RelayStatus::Unavailable => Some(not_set_up_line()),
             RelayStatus::Unreachable => Some(humanity_core::i18n::t("calls.unreachable_line")),
-            RelayStatus::Lost => Some(LOST_LINE),
+            RelayStatus::Lost => Some(lost_line()),
             _ => None,
         }
     }
@@ -530,7 +532,7 @@ mod tests {
             vec![Step::GaveUp(call.clone())],
             "no answer in time"
         );
-        assert_eq!(ui.line_for(&call), Some(NOT_SET_UP_LINE));
+        assert_eq!(ui.line_for(&call), Some(not_set_up_line()));
         assert!(ui.update(Some(call.clone()), t1 + CREDENTIALS_WAIT * 3).is_empty(), "said once");
         let late = parse_reply(&reply(("call", "ab"))).unwrap();
         assert_eq!(ui.on_reply(late), None, "a reply after giving up is dropped");
@@ -549,7 +551,7 @@ mod tests {
         ui.update(Some(call.clone()), t0);
         let refusal = parse_reply(&json!({ "type": "call_credentials", "call": "ab", "refused": true })).unwrap();
         assert_eq!(ui.on_reply(refusal), Some(Step::GaveUp(call.clone())));
-        assert_eq!(ui.line_for(&call), Some(NOT_SET_UP_LINE));
+        assert_eq!(ui.line_for(&call), Some(not_set_up_line()));
         assert!(ui.update(Some(call.clone()), t0 + CREDENTIALS_WAIT).is_empty(), "and the backstop says nothing more");
     }
 
@@ -576,7 +578,7 @@ mod tests {
         mid_call.on_ready(&call, true);
         assert_eq!(mid_call.route_line_for(&call), Some(humanity_core::i18n::t("calls.route_tls_line")), "over the stream route, said");
         assert!(mid_call.on_unavailable(&call, true));
-        assert_eq!(mid_call.line_for(&call), Some(LOST_LINE));
+        assert_eq!(mid_call.line_for(&call), Some(lost_line()));
     }
 
     /// A person who chose Direct (10p) is told their call goes device to device instead of
@@ -593,13 +595,13 @@ mod tests {
         let line = ui.line_for(&call).expect("a line");
         assert_eq!(line, crate::net::call_connection::words().direct_without_server_line(), "the Direct line");
         assert!(line.contains("device to device") && line.contains("network address"), "{line}");
-        assert_ne!(line, NOT_SET_UP_LINE);
+        assert_ne!(line, not_set_up_line());
         ui.reset();
         assert!(ui.direct(), "the setting is the person's, not the call's");
         ui.set_direct(false);
         ui.update(Some(call.clone()), t0);
         ui.update(Some(call.clone()), t0 + CREDENTIALS_WAIT);
-        assert_eq!(ui.line_for(&call), Some(NOT_SET_UP_LINE), "Private keeps 10f's sentence");
+        assert_eq!(ui.line_for(&call), Some(not_set_up_line()), "Private keeps 10f's sentence");
     }
 
     /// No Google STUN host anywhere in the desktop app's source, the relay's or the web

@@ -49,8 +49,9 @@ use serde::Deserialize;
 use humanity_core::ecs::components::{AreaWeeds, CropInstance, Npk, OrganicCohort, SoilMemory, STAGE_DEAD};
 use humanity_core::hot_reload::data_store::DataStore;
 
-use super::soil_ph::SoilPhData;
+use super::soil_ph::{soil_of, SoilPhData};
 use super::PlantDef;
+use crate::words;
 
 /// The shipped copy, so a bare exe with no data folder still has weeds.
 pub const WEEDS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/garden/weeds.ron"));
@@ -208,7 +209,7 @@ impl WeedData {
     pub fn load() -> Self {
         let path = humanity_core::storage::data_dir().join("garden").join("weeds.ron");
         if let Ok(text) = std::fs::read_to_string(&path) {
-            match Self::parse(&text) {
+            match Self::parse(&humanity_core::data_words::text("garden/weeds.ron", text)) {
                 Ok(d) => return d,
                 Err(e) => log::warn!("[Farming] {} does not parse ({e}); using the shipped copy", path.display()),
             }
@@ -496,11 +497,11 @@ impl Weeds {
             log::warn!("[Farming] no weed control '{id}' in data/garden/weeds.ron");
             return;
         };
-        let name = area.replace('_', " ");
+        let name = words::placed(&area);
         if soil.soil_for(&area).is_none() {
             super::push_reply(
                 store,
-                format!("{name} has no soil, so no weeds: a tower grows in a nutrient mist and a mushroom rack in its own substrate."),
+                words::tf("garden.weeds.no_soil", &[("area", &name)]),
             );
             return;
         }
@@ -523,7 +524,7 @@ impl Weeds {
         let items = store.get::<crate::inventory::ItemRegistry>("item_registry");
         let item_name = |id: &str| items.and_then(|r| r.items.get(id).map(|d| d.name.clone())).unwrap_or_else(|| id.to_string());
         // What the backpack gives up: the hoe's wear, or the mulch.
-        let mut spent = String::new();
+        let mut spent: Option<String> = None;
         if !creative {
             use humanity_core::ecs::components::Controllable;
             use crate::inventory::Inventory;
@@ -547,11 +548,11 @@ impl Weeds {
                         break;
                     }
                     if !have {
-                        super::push_reply(store, format!("{} needs a {} in your backpack.", control.name, item_name(&control.tool).to_lowercase()));
+                        super::push_reply(store, words::tf("garden.weeds.needs_tool", &[("control", &control.name), ("tool", &item_name(&control.tool).to_lowercase())]));
                         return;
                     }
                     if broke > 0 {
-                        spent = format!(" Your {} wore out.", item_name(&control.tool).to_lowercase());
+                        spent = Some(words::tf("crafting.tool_wore_out", &[("tool", &item_name(&control.tool).to_lowercase())]));
                     }
                 }
                 WeedControlKind::Mulch => {
@@ -570,11 +571,11 @@ impl Weeds {
                     if !took {
                         super::push_reply(
                             store,
-                            format!("{} for {name} ({m2:.1} m2) takes {need} x {}; you have {have}.", control.name, item_name(&control.item)),
+                            words::tf("garden.weeds.needs_item", &[("control", &control.name), ("area", &name), ("m2", &format!("{m2:.1}")), ("need", &need), ("item", &item_name(&control.item)), ("have", &have)]),
                         );
                         return;
                     }
-                    spent = format!(" It took {need} x {}.", item_name(&control.item));
+                    spent = Some(words::tf("garden.weeds.took", &[("need", &need), ("item", &item_name(&control.item))]));
                 }
             }
         }
@@ -582,53 +583,47 @@ impl Weeds {
         let Ok(mut mem) = world.get::<&mut SoilMemory>(e) else { return };
         let st = mem.weeds.entry(area.clone()).or_insert_with(|| data.new_area(super::is_field_area(&area)));
         let before = st.level;
-        let mut s = match control.kind {
+        let (soil_words, m2_words) = (soil_of(&area), format!("{m2:.1}"));
+        let mut said: Vec<String> = Vec::new();
+        match control.kind {
             WeedControlKind::Hoe => {
                 st.level *= 1.0 - control.hoe_share(before);
-                let big = if control.removes_when_large.is_some() && before > control.large_above {
-                    " They were big: a hoe gets far fewer once weeds are established, so hoe while they are small."
-                } else {
-                    ""
-                };
-                format!("Hoed {} ({m2:.1} m2): weeds {} to {}.{big}", soil_of(&area), pct(before), pct(st.level))
+                said.push(words::tf("garden.weeds.hoed", &[("soil", &soil_words), ("m2", &m2_words), ("from", &pct(before)), ("to", &pct(st.level))]));
+                if control.removes_when_large.is_some() && before > control.large_above {
+                    said.push(words::t("garden.weeds.were_big").to_string());
+                }
             }
             WeedControlKind::Mulch => {
                 st.level *= 1.0 - control.smothers.clamp(0.0, 1.0);
                 let left = st.mulch.entry(control.id.clone()).or_insert(0.0);
                 *left = left.max(control.lasts_days);
-                let tie = control.mulch_kg_per_m2(items) * control.n_tie_g_per_kg;
-                let n = if tie > 0.0 {
-                    format!(" As it rots it takes about {tie:.0} g of nitrogen a square metre from the soil over that time: feed the bed.")
-                } else {
-                    String::new()
-                };
-                format!(
-                    "{} on {} ({m2:.1} m2, {:.1} kg a square metre): weeds {} to {}, and most new ones are stopped for about {:.0} garden days.{n}",
-                    control.name,
-                    soil_of(&area),
-                    control.mulch_kg_per_m2(items),
-                    pct(before),
-                    pct(st.level),
-                    control.lasts_days
-                )
+                let kg_m2 = control.mulch_kg_per_m2(items);
+                said.push(words::tf(
+                    "garden.weeds.mulched",
+                    &[
+                        ("control", &control.name),
+                        ("soil", &soil_words),
+                        ("m2", &m2_words),
+                        ("kg", &format!("{kg_m2:.1}")),
+                        ("from", &pct(before)),
+                        ("to", &pct(st.level)),
+                        ("days", &format!("{:.0}", control.lasts_days)),
+                    ],
+                ));
+                let tie = kg_m2 * control.n_tie_g_per_kg;
+                if tie > 0.0 {
+                    said.push(words::tf("garden.weeds.mulch_nitrogen", &[("n", &format!("{tie:.0}"))]));
+                }
             }
-        };
+        }
         drop(mem);
-        s.push_str(&spent);
+        said.extend(spent);
         log::info!("[Farming] {} on {area}: {before:.3} ({m2:.2} m2)", control.id);
-        super::push_reply(store, s);
+        super::push_reply(store, said.join(" "));
     }
 }
 
 // -- What the player is told ----------------------------------------------------
-
-fn soil_of(area: &str) -> String {
-    if area.is_empty() {
-        "the soil your hand-planted crops grow in".to_string()
-    } else {
-        format!("the soil in {}", area.replace('_', " "))
-    }
-}
 
 fn pct(level: f64) -> String {
     format!("{:.0}%", (level * 100.0).clamp(0.0, 100.0))
@@ -636,11 +631,7 @@ fn pct(level: f64) -> String {
 
 /// The one line said when weeds first become noticeable in `area`.
 pub fn appeared_notice(area: &str) -> String {
-    format!(
-        "Weeds are coming up in {}. Hoe them while they are small: a crop loses most to weeds in its critical period, \
-         about the first third of its growth, and weeds left to flower fill the soil with seed for years. Mulch stops most new ones.",
-        soil_of(area)
-    )
+    words::tf("garden.weeds.appeared", &[("soil", &soil_of(area))])
 }
 
 // -- The request channel, and the Garden panel's view -----------------------------
@@ -733,7 +724,7 @@ impl GuiView {
         soil.soil_for(area)?;
         let items = store.get::<crate::inventory::ItemRegistry>("item_registry");
         let st = self.weeds.get(area).cloned().unwrap_or_else(|| data.new_area(super::is_field_area(area)));
-        let mut line = format!("Weeds {}", pct(st.level));
+        let mut parts = vec![words::tf("garden.weeds.cover", &[("pct", &pct(st.level))])];
         let mut mulch: Vec<(&String, &f64)> = st.mulch.iter().collect();
         mulch.sort_by(|a, b| a.0.cmp(b.0));
         for (id, left) in mulch {
@@ -741,9 +732,10 @@ impl GuiView {
                 .control(id)
                 .map(|c| items.and_then(|r| r.items.get(&c.item).map(|d| d.name.to_lowercase())).unwrap_or_else(|| c.item.clone()))
                 .unwrap_or_else(|| id.clone());
-            line.push_str(&format!(" · {what} mulch, {left:.0} garden days left"));
+            parts.push(words::tf("garden.weeds.mulch_left", &[("name", &what), ("days", &format!("{left:.0}"))]));
         }
-        line.push_str(&format!(" · seed in the soil {:.1}x a typical field's", st.bank));
+        parts.push(words::tf("garden.weeds.seed_bank", &[("n", &format!("{:.1}", st.bank))]));
+        let line = parts.join(" · ");
         let controls: Vec<(String, String, String)> = data.controls.iter().map(|c| (c.id.clone(), c.name.clone(), c.note.clone())).collect();
         Some(WeedAreaRow { area: area.to_string(), level: st.level as f32, noticed: st.level >= data.detect_at, line, controls })
     }
@@ -788,14 +780,14 @@ impl GuiView {
             return String::new();
         }
         let (start, end) = data.window(&crop.crop_def_id, growth);
-        let phase = if days < start {
-            format!("before its critical period (days {start:.0} to {end:.0})")
+        let (cover, from, to, cap) = (pct(st.level), format!("{start:.0}"), format!("{end:.0}"), format!("{cap:.0}"));
+        if days < start {
+            words::tf("garden.weeds.row_before", &[("pct", &cover), ("from", &from), ("to", &to), ("cap", &cap)])
         } else if days <= end {
-            format!("in its critical period (days {start:.0} to {end:.0})")
+            words::tf("garden.weeds.row_in", &[("pct", &cover), ("from", &from), ("to", &to), ("cap", &cap)])
         } else {
-            "past its critical period".to_string()
-        };
-        format!("{} cover, {phase}: health held to {cap:.0}", pct(st.level))
+            words::tf("garden.weeds.row_past", &[("pct", &cover), ("cap", &cap)])
+        }
     }
 }
 
