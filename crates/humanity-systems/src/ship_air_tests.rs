@@ -1,0 +1,329 @@
+//! The ship's air, held to docs/design/ship-life-support.md section 12: its carbon adds up, it is
+//! steady with nothing wrong, and each failure takes as long as the design says.
+
+use super::*;
+use humanity_core::embedded_data::SHIP_AIR_RON;
+
+fn data_dir() -> std::path::PathBuf {
+    Path::new(env!("HUMANITY_REPO_ROOT")).join("data")
+}
+
+fn model() -> ShipAirModel {
+    ShipAirModel::load(&data_dir()).expect("the world ship has rings with homes and air")
+}
+
+/// A ring run for `days` from settled air with `working` in force, and the day each line of
+/// carbon dioxide is first passed at a day's end.
+struct Run {
+    m: ShipAirModel,
+    air: RingAir,
+    day: f64,
+}
+
+impl Run {
+    fn new(working: Working) -> Self {
+        let m = model();
+        let mut air = m.settled();
+        // A week of the ring as it is, so the day's swing is under way when something fails.
+        m.step(&mut air, 0.0, 7.0);
+        air.working = working;
+        Run { m, air, day: 0.0 }
+    }
+
+    /// On to day `day` after the failure.
+    fn to(&mut self, day: f64) -> &mut Self {
+        self.m.step(&mut self.air, 7.0 + self.day, 7.0 + day);
+        self.day = day;
+        self
+    }
+
+    fn ppm(&self) -> f64 {
+        self.m.co2_ppm(&self.air)
+    }
+
+    /// The day `reached` first holds, looked for every `every` days up to `last`.
+    fn day_when(&mut self, every: f64, last: f64, reached: impl Fn(&Self) -> bool) -> Option<f64> {
+        while self.day < last {
+            let next = self.day + every;
+            self.to(next);
+            if reached(self) {
+                return Some(self.day);
+            }
+        }
+        None
+    }
+}
+
+fn dark() -> Working {
+    Working { lights: 0.0, ..Working::default() }
+}
+
+#[test]
+fn the_shipped_file_parses_and_a_bad_one_says_why() {
+    let d = ShipAirData::parse(SHIP_AIR_RON).expect("the shipped file parses");
+    assert_eq!(d.plants.len(), 3);
+    let bad = ShipAirData::parse(&SHIP_AIR_RON.replace("burned: 0.625", "burned: 6.25")).unwrap_err();
+    assert!(bad.contains("grass_and_trees") && bad.contains("share"), "{bad}");
+    assert!(ShipAirData::parse(&SHIP_AIR_RON.replace("rot_years: 15.0", "rot_years: 0.0")).is_err());
+}
+
+/// The ring is the generator's: the design's table 12.2.
+#[test]
+fn a_ring_holds_the_air_the_generator_gives_it() {
+    let m = model();
+    assert_eq!((m.rings, m.size.homes), (2, 17_055.0));
+    assert!((m.size.volume_m3 / 2.089e9 - 1.0).abs() < 0.01, "{:.4e} m3", m.size.volume_m3);
+    assert!((m.m3_per_home() / 122_487.0 - 1.0).abs() < 0.01, "{:.0} m3 a home", m.m3_per_home());
+}
+
+/// air.ron's garden areas are the garden plans': each home garden by its weight in the homestead's
+/// recipe, with the home's share of the parks and commons by the generator's shared cells.
+#[test]
+fn the_planted_areas_are_the_garden_plans() {
+    use humanity_ship::gardens::GardenPlan;
+    let dir = data_dir();
+    const BED_M2: f64 = 2.0; // data/machines/catalog.ron "grow_bed", 2 x 1 m
+    // (beds, ground) of a plan, m2. The ground is every look laid over the design's floor.
+    let areas = |id: &str| -> (f64, f64) {
+        let p = GardenPlan::load(&dir, id).unwrap_or_else(|| panic!("no garden plan {id}"));
+        assert!(p.beds.iter().all(|b| b.machine == "grow_bed"), "{id} has a bed this test does not know the size of");
+        let beds: f64 = p.beds.iter().map(|b| f64::from(b.rows * b.cols)).sum::<f64>() * BED_M2;
+        let ground = p.ground.iter().map(|g| { let r = g.rect(); f64::from((r.2 - r.0) * (r.3 - r.1)) }).sum();
+        (beds, ground)
+    };
+    let recipe = humanity_ship::home_variety::Recipe::load(&dir, "homestead").expect("the homestead's recipe");
+    let options = &recipe.choices.iter().find(|c| c.choice == "garden").expect("a garden choice").options;
+    let total: f64 = options.iter().map(|o| f64::from(o.weight)).sum();
+    let (mut beds, mut ground) = (0.0, 0.0);
+    for o in options {
+        let (b, g) = areas(&o.pick);
+        beds += b * f64::from(o.weight) / total;
+        ground += g * f64::from(o.weight) / total;
+    }
+    let data = humanity_ship::ship_gen::GenData::load(&dir).expect("the generator's data");
+    let m = model();
+    let weights: f64 = data.rules.shared_cells.iter().map(|c| f64::from(c.weight)).sum();
+    let order = &data.orders.iter().find(|(id, _)| id == "steel_ship").expect("the steel ship's order").1;
+    let f = humanity_ship::ship_gen::generate("steel_ship", order, &data.rules, &data.bow).figures;
+    let grid = humanity_ship::ship_gen::sizing::RingGrid::new(&data.rules, f.radius_m, f.length_m);
+    let shared_per_home = grid.shared as f64 / m.size.homes;
+    for (design, plan) in [("commons", "commons_green"), ("park", "park_orchard")] {
+        let cell = data.rules.shared_cells.iter().find(|c| c.design.as_deref() == Some(design)).unwrap_or_else(|| panic!("no {design} cell"));
+        let share = f64::from(cell.weight) / weights * shared_per_home;
+        let (b, g) = areas(plan);
+        beds += b * share;
+        ground += g * share;
+    }
+    let row = |id: &str| m.data.plants.iter().find(|p| p.id == id).unwrap_or_else(|| panic!("no {id} row")).m2_per_home;
+    assert!((row("garden_beds") / beds - 1.0).abs() < 0.02, "air.ron has {} m2 of beds a home, the plans {beds:.1}", row("garden_beds"));
+    assert!(
+        (row("grass_and_trees") / (ground - beds) - 1.0).abs() < 0.02,
+        "air.ron has {} m2 of grass and trees a home, the plans {:.1}",
+        row("grass_and_trees"),
+        ground - beds
+    );
+}
+
+/// Nothing is made or lost: the carbon in the air, the plants, the soil and the scrubbers' store
+/// adds up to what it was, and the oxygen answers the carbon gram for gram, through a year with the
+/// lights, the plants and the scrubbers failing and coming back.
+#[test]
+fn the_carbon_only_moves() {
+    let m = model();
+    let mut air = m.settled();
+    let oxygen_with_carbon = |a: &RingAir| a.o2_g_m3 + (a.co2_g_m3 + a.held) * O2_PER_CO2;
+    let (carbon, oxygen) = (air.carbon(), oxygen_with_carbon(&air));
+    let mut from = 0.0;
+    for (day, working) in [
+        (30.0, Working::default()),
+        (150.0, dark()),
+        (180.0, Working::default()),
+        (260.0, Working { plants: BTreeMap::from([("grass_and_trees".to_string(), 0.2)]), scrubbers: 0.0, ..Working::default() }),
+        (365.0, Working::default()),
+    ] {
+        air.working = working;
+        m.step(&mut air, from, day);
+        from = day;
+        assert!((air.carbon() / carbon - 1.0).abs() < 1e-9, "day {day}: {} of {carbon} g/m3", air.carbon());
+        assert!((oxygen_with_carbon(&air) / oxygen - 1.0).abs() < 1e-9, "day {day}: oxygen and carbon came apart");
+    }
+    assert!(air.held > 0.0, "the scrubbers never ran, so their store was not tested");
+}
+
+/// With nothing wrong the ring stays as it started, for a year.
+#[test]
+fn a_ring_with_nothing_wrong_is_steady() {
+    let mut r = Run::new(Working::default());
+    r.to(365.0);
+    let d = r.air.yesterday;
+    assert!(d.co2_low_ppm > 330.0 && d.co2_high_ppm < 470.0, "after a year the day runs {:.0} to {:.0} ppm", d.co2_low_ppm, d.co2_high_ppm);
+    assert!((r.m.o2_pct(&r.air) - 20.95).abs() < 0.01, "{:.3}% oxygen", r.m.o2_pct(&r.air));
+    assert!(d.humidity_high < 0.6 && d.dew == 0.0, "the day reaches {:.0}% humidity", d.humidity_high * 100.0);
+    assert_eq!((d.scrubbed, d.given_back), (0.0, 0.0), "the backup ran with nothing wrong");
+}
+
+/// The design's table 12.1, each line within its own words.
+#[test]
+fn each_failure_takes_as_long_as_the_design_says() {
+    let over = |ppm: f64| move |r: &Run| r.ppm() >= ppm;
+    // All the light, the scrubbers on.
+    let d = Run::new(dark()).day_when(0.1, 30.0, over(1_000.0)).expect("the dark passes 1,000 ppm");
+    assert!((3.0..5.5).contains(&d), "all the light: 1,000 ppm on day {d:.1}, the design says about 4");
+    let d = Run::new(dark()).day_when(0.5, 100.0, over(3_700.0)).expect("the dark passes 3,700 ppm");
+    assert!((32.0..45.0).contains(&d), "all the light: 3,700 ppm on day {d:.1}, the design says about 5 weeks");
+    // Half of it.
+    let half = || Working { lights: 0.5, ..Working::default() };
+    let d = Run::new(half()).day_when(0.5, 60.0, over(1_000.0)).expect("half the light passes 1,000 ppm");
+    assert!((10.0..21.0).contains(&d), "half the light: 1,000 ppm on day {d:.1}, the design says about 2 weeks");
+    // Every food crop.
+    let crops = Working { plants: BTreeMap::from([("garden_beds".to_string(), 0.0), ("greenhouses".to_string(), 0.0)]), ..Working::default() };
+    let mut r = Run::new(crops);
+    r.to(365.0);
+    assert!((800.0..1_000.0).contains(&r.ppm()), "every food crop: {:.0} ppm after a year, the design says it levels off near 900", r.ppm());
+    // Oxygen in the dark.
+    let d = Run::new(dark()).day_when(1.0, 400.0, |r| r.m.o2_pct(&r.air) <= 19.5).expect("the dark passes 19.5% oxygen");
+    assert!((150.0..220.0).contains(&d), "all the light: 19.5% oxygen on day {d:.0}, the design says about 6 months");
+}
+
+/// The condensers are the ring's urgent machine: with them stopped the air is full in hours.
+#[test]
+fn without_the_condensers_the_ring_is_foggy_in_hours() {
+    let stopped = || Working { condensers: 0.0, ..Working::default() };
+    let foggy = |r: &Run| r.m.humidity(&r.air) >= 0.999;
+    // At dawn, then at dusk (`to` first runs the ring to that hour with them on).
+    for (hour, hours) in [(6.0, 3.0..6.0), (19.0, 13.0..18.0)] {
+        let mut r = Run::new(Working::default());
+        r.to(hour / 24.0);
+        r.air.working = stopped();
+        let from = r.day;
+        let d = r.day_when(0.25 / 24.0, 3.0, foggy).expect("it never filled");
+        let took = (d - from) * 24.0;
+        assert!(hours.contains(&took), "failing at {hour}:00 it took {took:.1} h");
+    }
+}
+
+/// The scrubbers hold the ring at their line while they can, keep what they catch, and give it
+/// back when the air is short.
+#[test]
+fn the_scrubbers_hold_a_line_and_give_back_what_they_took() {
+    let m = model();
+    let mut air = m.settled();
+    // Thick air over a ring with no plants and nothing rotting: only the scrubbers act.
+    air.fresh.values_mut().for_each(|f| *f = 0.0);
+    air.rot = 0.0;
+    air.working = dark();
+    air.co2_g_m3 *= 1_100.0 / 400.0;
+    let all = air.carbon();
+    m.step(&mut air, 0.0, 60.0);
+    assert!((m.co2_ppm(&air) - m.data.scrubbers.on_above_ppm).abs() < 15.0, "held at {:.0} ppm", m.co2_ppm(&air));
+    assert!((air.carbon() - all).abs() < 1e-9 * all && air.held > 0.0);
+    // Thin air: the store comes back up to the lower line and no further.
+    let held = air.held;
+    air.co2_g_m3 *= 0.29;
+    m.step(&mut air, 60.0, 90.0);
+    assert!(air.held < held, "nothing was given back");
+    assert!((m.co2_ppm(&air) - m.data.scrubbers.give_back_below_ppm).abs() < 5.0, "given back up to {:.0} ppm", m.co2_ppm(&air));
+}
+
+/// A frame at a time and a month at once end in the same air.
+#[test]
+fn small_steps_and_a_catch_up_agree() {
+    let m = model();
+    let (mut a, mut b) = (m.settled(), m.settled());
+    m.step(&mut a, 0.0, 10.4);
+    let n = 5_000;
+    for i in 0..n {
+        m.step(&mut b, 10.4 * f64::from(i) / f64::from(n), 10.4 * f64::from(i + 1) / f64::from(n));
+    }
+    let (pa, pb) = (m.co2_ppm(&a), m.co2_ppm(&b));
+    assert!((pa / pb - 1.0).abs() < 0.005, "at once {pa:.2} ppm, in small steps {pb:.2}");
+    assert!((a.vapour_g_m3 / b.vapour_g_m3 - 1.0).abs() < 0.01, "{} and {}", a.vapour_g_m3, b.vapour_g_m3);
+}
+
+/// In the game: the system starts the air, follows the clock, takes a clock set back without
+/// running it backward, and the save brings the same air back.
+#[test]
+fn the_system_follows_the_game_clock_and_the_save_keeps_it() {
+    let mut data = DataStore::new();
+    register(&mut data);
+    data.insert(MODEL_KEY, model());
+    let clock = |data: &mut DataStore, days: f64| {
+        let mut g = crate::time::GameTime::default();
+        g.set_elapsed(days * g.seconds_per_day());
+        data.insert("game_time", Mutex::new(g));
+    };
+    let mut world = hecs::World::new();
+    let mut sys = ShipAirSystem;
+    clock(&mut data, 3.0);
+    sys.tick(&mut world, 0.02, &data);
+    let start = for_save(&data);
+    assert_eq!((start.rings.len(), start.at_day), (2, 3.0));
+    // The dark hours to 06:00 add carbon dioxide, and the lit ones to 18:00 take it out again.
+    clock(&mut data, 3.25);
+    sys.tick(&mut world, 0.02, &data);
+    let dawn = for_save(&data);
+    assert!(dawn.rings[0].co2_g_m3 > start.rings[0].co2_g_m3, "the night added nothing to the air");
+    clock(&mut data, 3.75);
+    sys.tick(&mut world, 0.02, &data);
+    let dusk = for_save(&data);
+    assert_eq!(dusk.at_day, 3.75);
+    assert!(dusk.rings[0].co2_g_m3 < dawn.rings[0].co2_g_m3, "a lit day took nothing out of the air");
+    // Under three minutes on, nothing is stepped.
+    clock(&mut data, 3.75 + 0.01 / 24.0);
+    sys.tick(&mut world, 0.02, &data);
+    assert_eq!(for_save(&data), dusk);
+    // The clock set back.
+    clock(&mut data, 1.0);
+    sys.tick(&mut world, 0.02, &data);
+    let back = for_save(&data);
+    assert_eq!((back.at_day, &back.rings), (1.0, &dusk.rings));
+    // The save.
+    let text = ron::to_string(&dusk).expect("it saves");
+    restore(&data, &ron::from_str(&text).expect("it loads"));
+    assert_eq!(for_save(&data), dusk);
+}
+
+/// What a step costs, printed, and held to the design's line (12.8) with room for a busy computer
+/// and an unoptimised build.
+#[test]
+fn a_step_is_cheap() {
+    let m = model();
+    let mut air = m.settled();
+    m.step(&mut air, 0.0, 1.0);
+    let t = std::time::Instant::now();
+    m.step(&mut air, 1.0, 31.0);
+    let ms = t.elapsed().as_secs_f64() * 1e3;
+    let slices = 30.0 * 96.0;
+    println!("a month caught up for one ring: {ms:.2} ms, {:.2} us a slice", ms * 1e3 / slices);
+    assert!(ms < 400.0, "a month took {ms:.0} ms");
+}
+
+/// The design's tables, printed from the shipped numbers:
+/// `node scripts/lib-tests.js --crate humanity-systems print_the_rings_air -- --ignored --nocapture`.
+#[test]
+#[ignore = "prints the design's tables, checks nothing"]
+fn print_the_rings_air() {
+    let mut r = Run::new(Working::default());
+    r.to(30.0);
+    let (d, home) = (r.air.yesterday, r.m.m3_per_home() / 1000.0);
+    println!("a ring: {:.4e} m3, {:.0} m3 a home", r.m.size.volume_m3, r.m.m3_per_home());
+    println!("a home a day, kg: caught {:.1} burned {:.1} rotted {:.1} people {:.2}; water {:.0} L", d.caught * home, d.burned * home, d.rotted * home, d.people * home, d.water_in * home);
+    println!("the day: {:.0} to {:.0} ppm, up to {:.0}% humidity", d.co2_low_ppm, d.co2_high_ppm, d.humidity_high * 100.0);
+    let crops = BTreeMap::from([("garden_beds".to_string(), 0.0), ("greenhouses".to_string(), 0.0)]);
+    for (name, w) in [
+        ("all the light", dark()),
+        ("all the light, no scrubbers", Working { scrubbers: 0.0, ..dark() }),
+        ("half the light", Working { lights: 0.5, ..Working::default() }),
+        ("every food crop", Working { plants: crops, ..Working::default() }),
+    ] {
+        let mut r = Run::new(w.clone());
+        let mut line = |ppm: f64| Run::new(w.clone()).day_when(0.1, 720.0, |r| r.ppm() >= ppm).map_or("never".to_string(), |d| format!("day {d:.1}"));
+        println!("{name}: 1,000 ppm {}, 3,700 {}, 5,000 {}", line(1_000.0), line(3_700.0), line(5_000.0));
+        print!("   ");
+        for day in [1.0, 7.0, 30.0, 90.0, 180.0, 365.0, 720.0] {
+            r.to(day);
+            print!(" day {day:.0} {:.0} ppm {:.2}% O2;", r.ppm(), r.m.o2_pct(&r.air));
+        }
+        println!();
+    }
+}

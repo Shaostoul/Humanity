@@ -1,0 +1,560 @@
+//! The whole ship's air (2026-12-21): what each ring's plants, soil, people and
+//! machines do to the air everyone in it breathes.
+//!
+//! The operator, 2026-12-21, on giving the ship its own air as his home has:
+//! "Yes, give it to a lane". The design, with every figure worked and sourced, is
+//! docs/design/ship-life-support.md section 12; the numbers are
+//! data/ship/air.ron. The home's own air is `life_support` (one home, its grow
+//! rooms and its machines); this is the ring around it, and it solves with the
+//! same exact balance (`life_support::relax`, `life_support::pull_share`).
+//!
+//! ONE AIR A RING. Each ring is sealed by its own edge walls (master plan 1.16,
+//! 1.18), so each keeps its own. How much air a ring holds and how many homes
+//! stand on it are read from the ship generator's plan (`RingSize`), never
+//! written down again.
+//!
+//! WHERE THE CARBON IS. Three places, all counted in grams of carbon dioxide a
+//! cubic metre of the ring's air, so they add up as they stand:
+//!
+//! ```text
+//! the air  --caught by the plants-->  fresh sugar  --grown-->  what rots or is eaten
+//!    ^------ burned within days ----------'                          |
+//!    ^------ rotted over years, breathed out by people --------------'
+//! ```
+//!
+//! and a fourth, what the scrubbers are holding. Nothing leaves the four: a test
+//! adds them up over a year (`the_carbon_only_moves`). Without the middle two the
+//! crops would empty the air in weeks, because the ring's air holds only a few
+//! days of what they catch.
+//!
+//! OXYGEN goes the other way, 32 grams for every 44 of carbon dioxide, in every
+//! one of those steps (a person's breath too, which really takes a little more:
+//! their food's own oxygen balance is not modelled), so it closes as exactly.
+//!
+//! COST. Areas and heads are counted, never plants: a step is a few sums a ring,
+//! the same for 17,055 gardens as for one. `a_step_is_cheap` measures it. Only
+//! gameplay state; nothing is drawn, and nothing is sent yet (rung c).
+
+use std::collections::BTreeMap;
+use std::path::Path;
+use std::sync::Mutex;
+
+use serde::{Deserialize, Serialize};
+
+use crate::farming::humidity::HumidityData;
+use crate::life_support::{self, LifeSupportData, Slice};
+use humanity_core::ecs::systems::System;
+use humanity_core::hot_reload::data_store::DataStore;
+
+/// The numbers' path under the data folder. The copy built into the exe is
+/// `embedded_data::SHIP_AIR_RON`.
+pub const SHIP_AIR_FILE: &str = "ship/air.ron";
+
+/// DataStore key of the `ShipAirModel`, read with the game's registries (absent
+/// when there is no ship to size).
+pub const MODEL_KEY: &str = "ship_air_model";
+
+/// DataStore key of the air itself, `Mutex<ShipAir>`.
+pub const STATE_KEY: &str = "ship_air";
+
+/// The longest slice of a day solved in one go, in days: a quarter of an hour,
+/// the home's own (`life_support::MAX_SLICE_H`), since a plant's catch is taken
+/// from the air as the slice found it.
+const MAX_SLICE_D: f64 = life_support::MAX_SLICE_H / 24.0;
+
+/// The air is stepped once this much of a day has passed (three minutes on a
+/// 24-hour dial), not every frame: nothing in it moves faster.
+const MIN_STEP_D: f64 = 0.05 / 24.0;
+
+/// The longest gap caught up after a jump of the clock, in days. A ring left
+/// alone is steady, so a longer time away ends where this one does.
+const MAX_CATCH_UP_D: f64 = 90.0;
+
+/// Grams of oxygen for every gram of carbon dioxide, caught or given back (their
+/// molar masses, one molecule each).
+const O2_PER_CO2: f64 = 31.9988 / 44.0095;
+
+// -- Data: data/ship/air.ron -----------------------------------------------------
+
+/// One kind of planted ground (air.ron, THE PLANTS).
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PlantCover {
+    pub id: String,
+    pub m2_per_home: f64,
+    pub co2_g_m2_day: f64,
+    pub at_ppm: f64,
+    pub burned: f64,
+    pub water_l_m2_day: f64,
+}
+
+/// What the air holds when a world starts.
+#[derive(Debug, Clone, Copy, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StartAir {
+    pub co2_ppm: f64,
+    pub o2_pct: f64,
+    pub humidity: f64,
+}
+
+/// The ring's condensers.
+#[derive(Debug, Clone, Copy, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Condensers {
+    pub hold_humidity: f64,
+    pub air_changes_h: f64,
+}
+
+/// The ring's carbon dioxide scrubbers.
+#[derive(Debug, Clone, Copy, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Scrubbers {
+    pub rated_kg_day: f64,
+    pub on_above_ppm: f64,
+    pub give_back_below_ppm: f64,
+}
+
+/// What data/ship/air.ron holds. Its comments carry every source.
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ShipAirData {
+    pub temp_c: f64,
+    pub start: StartAir,
+    pub people_per_home: f64,
+    pub kcal_per_person_day: f64,
+    pub plants: Vec<PlantCover>,
+    pub fresh_days: f64,
+    pub rot_years: f64,
+    pub condensers: Condensers,
+    pub scrubbers: Scrubbers,
+}
+
+impl ShipAirData {
+    pub fn parse(text: &str) -> Result<Self, String> {
+        let d: Self = ron::from_str(text).map_err(|e| e.to_string())?;
+        if !(d.fresh_days > 0.0 && d.rot_years > 0.0) {
+            return Err("fresh_days and rot_years must be above 0".to_string());
+        }
+        if let Some(p) = d.plants.iter().find(|p| !(0.0..=1.0).contains(&p.burned) || p.m2_per_home < 0.0 || p.co2_g_m2_day < 0.0) {
+            return Err(format!("plants row {}: burned is a share from 0 to 1, and the areas and rates are not below 0", p.id));
+        }
+        Ok(d)
+    }
+
+    /// The data folder's copy, else the one built into the exe, said in the log.
+    /// Read through the shared loader, so saving the file in a running game reads it
+    /// again (`engine::registry_reload`).
+    pub fn load(data_dir: &Path) -> Result<Self, String> {
+        humanity_core::embedded_data::load_text_or_embedded(data_dir, SHIP_AIR_FILE, Self::parse)
+    }
+}
+
+// -- The ring's size, from the ship generator --------------------------------------
+
+/// One ring as the air sees it: how much air it holds and how many homes share it.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct RingSize {
+    pub volume_m3: f64,
+    pub homes: f64,
+}
+
+/// The world ship's rings, alike in size: one of them, and how many. The ship is
+/// the one data/ship/drums.ron names, planned by the generator; its air's volume is
+/// the air's mass the plan reports over the density the plan weighed it at.
+pub fn world_ship_rings(data_dir: &Path) -> Result<(RingSize, usize), String> {
+    use humanity_ship::ship_gen::{self, GenData};
+    let drums = humanity_ship::drums::Drums::load(data_dir)?;
+    let data = GenData::load(data_dir)?;
+    let (id, order) = data
+        .orders
+        .iter()
+        .find(|(id, _)| *id == drums.world_ship)
+        .ok_or_else(|| format!("no order for the world ship '{}'", drums.world_ship))?;
+    let f = ship_gen::generate(id, order, &data.rules, &data.bow).figures;
+    let (rings, density) = (f.rings as f64, data.rules.air.floor_density_kg_m3);
+    let size = RingSize { volume_m3: f.mass.air_t * 1000.0 / density / rings, homes: f.homes_per_ring as f64 };
+    if !(rings >= 1.0 && size.volume_m3.is_finite() && size.volume_m3 > 0.0 && size.homes > 0.0) {
+        return Err(format!("the world ship '{id}' has no ring with homes and air"));
+    }
+    Ok((size, f.rings as usize))
+}
+
+// -- The air -----------------------------------------------------------------------
+
+/// How much of each thing is working, 1 all of it and 0 none: what a failure turns
+/// down (rung e of the design).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Working {
+    /// The sunline, over the plants.
+    pub lights: f64,
+    pub condensers: f64,
+    pub scrubbers: f64,
+    /// The share of each kind of plant standing (air.ron's ids); one not named is whole.
+    #[serde(default)]
+    pub plants: BTreeMap<String, f64>,
+}
+
+impl Default for Working {
+    fn default() -> Self {
+        Self { lights: 1.0, condensers: 1.0, scrubbers: 1.0, plants: BTreeMap::new() }
+    }
+}
+
+/// One day's traffic in one ring's air. The gases are grams of carbon dioxide a
+/// cubic metre, the water grams a cubic metre; `ShipAirModel::kg` turns one into
+/// the ring's kilograms.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Serialize, Deserialize)]
+pub struct Day {
+    pub caught: f64,
+    pub burned: f64,
+    pub rotted: f64,
+    pub people: f64,
+    pub scrubbed: f64,
+    pub given_back: f64,
+    pub water_in: f64,
+    pub condensed: f64,
+    /// Water that found no room in the air: fog, and drips off cold panes.
+    pub dew: f64,
+    pub co2_low_ppm: f64,
+    pub co2_high_ppm: f64,
+    pub humidity_high: f64,
+}
+
+/// One ring's air and the carbon around it, all grams a cubic metre of the ring's
+/// air (the carbon as carbon dioxide).
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+pub struct RingAir {
+    pub co2_g_m3: f64,
+    pub o2_g_m3: f64,
+    pub vapour_g_m3: f64,
+    /// The sugar each kind of plant has caught and not yet used, by air.ron's id.
+    pub fresh: BTreeMap<String, f64>,
+    /// Everything grown and not yet rotted or eaten: soil, litter, stores of food.
+    pub rot: f64,
+    /// What the scrubbers have taken out and hold.
+    pub held: f64,
+    #[serde(default)]
+    pub working: Working,
+    /// The day so far, and the last whole one.
+    #[serde(default)]
+    pub today: Day,
+    #[serde(default)]
+    pub yesterday: Day,
+}
+
+impl RingAir {
+    /// All the carbon there is, as carbon dioxide, g a cubic metre of the ring.
+    pub fn carbon(&self) -> f64 {
+        self.co2_g_m3 + self.fresh.values().sum::<f64>() + self.rot + self.held
+    }
+}
+
+/// The ship's air: each ring's, and the moment of the game clock it stands at.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+pub struct ShipAir {
+    /// Days on the game clock. The day is the clock's own, whatever its length.
+    pub at_day: f64,
+    pub rings: Vec<RingAir>,
+}
+
+impl ShipAir {
+    /// Not started yet: a new game's, which its first step settles.
+    pub fn is_empty(&self) -> bool {
+        self.rings.is_empty()
+    }
+}
+
+/// Everything the balance needs that does not change while the game runs.
+#[derive(Debug, Clone)]
+pub struct ShipAirModel {
+    pub data: ShipAirData,
+    pub size: RingSize,
+    pub rings: usize,
+    life: LifeSupportData,
+    gases: HumidityData,
+    /// The sunline's day as shares of a whole one: when it lights the plants and
+    /// when it stops.
+    day: (f64, f64),
+}
+
+impl ShipAirModel {
+    pub fn new(data: ShipAirData, size: RingSize, rings: usize, life: LifeSupportData, gases: HumidityData, sunline_h: (f64, f64)) -> Self {
+        Self { data, size, rings, life, gases, day: (sunline_h.0 / 24.0, sunline_h.1 / 24.0) }
+    }
+
+    /// The world ship's, from the data folder. Err says why there is none.
+    pub fn load(data_dir: &Path) -> Result<Self, String> {
+        let (size, rings) = world_ship_rings(data_dir)?;
+        let sun = humanity_ship::sunline::Sunline::load(data_dir)?;
+        Ok(Self::new(
+            ShipAirData::load(data_dir)?,
+            size,
+            rings,
+            LifeSupportData::load(),
+            HumidityData::load(),
+            (f64::from(sun.dawn_h), f64::from(sun.dusk_h)),
+        ))
+    }
+
+    /// The ring's air a home's share of it is, m3.
+    pub fn m3_per_home(&self) -> f64 {
+        self.size.volume_m3 / self.size.homes
+    }
+
+    /// `g_m3` of anything in the whole ring's air, kg.
+    pub fn kg(&self, g_m3: f64) -> f64 {
+        g_m3 * self.size.volume_m3 / 1000.0
+    }
+
+    pub fn co2_ppm(&self, air: &RingAir) -> f64 {
+        life_support::co2_ppm(&self.gases, air.co2_g_m3, self.data.temp_c)
+    }
+
+    /// The oxygen's share of the air by volume, percent.
+    pub fn o2_pct(&self, air: &RingAir) -> f64 {
+        air.o2_g_m3 / life_support::pure_g_m3(&self.gases, self.life.o2_molar_mass, self.data.temp_c) * 100.0
+    }
+
+    /// Relative humidity, 0 to 1.
+    pub fn humidity(&self, air: &RingAir) -> f64 {
+        self.gases.rh_of(air.vapour_g_m3, self.data.temp_c)
+    }
+
+    /// What a day of full light lets `p` catch in air at `ppm`, g of carbon dioxide
+    /// a cubic metre of the ring.
+    fn catch_g_m3_day(&self, p: &PlantCover, ppm: f64) -> f64 {
+        let at = self.life.co2_factor(p.at_ppm);
+        if at <= 0.0 {
+            return 0.0;
+        }
+        p.m2_per_home * p.co2_g_m2_day * self.life.co2_factor(ppm) / at / self.m3_per_home()
+    }
+
+    /// What the ring's people breathe out a day, g of carbon dioxide a cubic metre.
+    fn people_g_m3_day(&self) -> f64 {
+        self.life.breath(self.data.kcal_per_person_day).co2_g_day * self.data.people_per_home / self.m3_per_home()
+    }
+
+    /// The water people breathe out a day, g a cubic metre.
+    fn people_water_g_m3_day(&self) -> f64 {
+        self.life.breath(self.data.kcal_per_person_day).water_g_day * self.data.people_per_home / self.m3_per_home()
+    }
+
+    /// A ring as a new world finds it: the start's air, over plants and soil that
+    /// match it, so that with nothing wrong the air stays where it starts. What has
+    /// grown and not rotted is as much as makes the rotting and the eating come to
+    /// what grows.
+    pub fn settled(&self) -> RingAir {
+        let d = &self.data;
+        let mut air = RingAir {
+            co2_g_m3: life_support::co2_g_m3(&self.gases, d.start.co2_ppm, d.temp_c),
+            o2_g_m3: d.start.o2_pct / 100.0 * life_support::pure_g_m3(&self.gases, self.life.o2_molar_mass, d.temp_c),
+            vapour_g_m3: self.gases.vapour_at(d.start.humidity, d.temp_c),
+            ..RingAir::default()
+        };
+        let mut grown = 0.0;
+        for p in &d.plants {
+            let day = self.catch_g_m3_day(p, d.start.co2_ppm);
+            air.fresh.insert(p.id.clone(), day * d.fresh_days);
+            grown += day * (1.0 - p.burned);
+        }
+        air.rot = (grown - self.people_g_m3_day()).max(0.0) * d.rot_years * 365.0;
+        air
+    }
+
+    /// The share of `from..to` (days) the sunline lights the plants, over the share
+    /// of a day it does: 1 on average, so a day's catch is the daily rate.
+    fn light(&self, from: f64, to: f64) -> f64 {
+        let (dawn, dusk) = self.day;
+        if to <= from || dusk <= dawn {
+            return 0.0;
+        }
+        let start = from.floor();
+        let mut lit = 0.0;
+        for d in [start, start + 1.0] {
+            lit += (to.min(d + dusk) - from.max(d + dawn)).max(0.0);
+        }
+        lit / (to - from) / (dusk - dawn)
+    }
+
+    /// Carry one ring's air from day `from` to day `to` of the game clock.
+    pub fn step(&self, air: &mut RingAir, from: f64, to: f64) {
+        let mut t = from;
+        while t < to {
+            // Never across midnight, so a day's figures are that day's.
+            let midnight = t.floor() + 1.0;
+            let end = to.min(t + MAX_SLICE_D).min(midnight);
+            self.slice(air, t, end);
+            if end >= midnight {
+                air.yesterday = std::mem::take(&mut air.today);
+            }
+            if end <= t {
+                break; // the clock is past what an f64 day can split
+            }
+            t = end;
+        }
+    }
+
+    /// One slice, `from..to` inside one day.
+    fn slice(&self, air: &mut RingAir, from: f64, to: f64) {
+        let d = &self.data;
+        let (days, hours) = (to - from, (to - from) * 24.0);
+        if days <= 0.0 {
+            return;
+        }
+        let ppm = self.co2_ppm(air);
+        let light = self.light(from, to) * air.working.lights.clamp(0.0, 1.0);
+
+        // THE PLANTS: what they reach for, and what they do with what they held.
+        let burn_share = 1.0 - crate::det_math::exp(-days / d.fresh_days);
+        let (mut reach, mut burned, mut grown, mut water) = (0.0, 0.0, 0.0, 0.0);
+        let mut wants = Vec::with_capacity(d.plants.len());
+        for p in &d.plants {
+            let standing = air.working.plants.get(&p.id).copied().unwrap_or(1.0).clamp(0.0, 1.0);
+            let want = self.catch_g_m3_day(p, ppm) * days * light * standing;
+            wants.push(want);
+            reach += want;
+            water += p.m2_per_home * p.water_l_m2_day * 1000.0 / self.m3_per_home() * days * light * standing;
+            if let Some(f) = air.fresh.get_mut(&p.id) {
+                let used = *f * burn_share;
+                *f -= used;
+                burned += used * p.burned;
+                grown += used * (1.0 - p.burned);
+            }
+        }
+        // WHAT ROTS AND WHAT IS EATEN comes out of what grew.
+        let rotted = air.rot * (1.0 - crate::det_math::exp(-days / (d.rot_years * 365.0)));
+        let people = (self.people_g_m3_day() * days).min((air.rot - rotted).max(0.0));
+        air.rot += grown - rotted - people;
+
+        // THE SCRUBBERS: a pull on the air above their line, and their store given
+        // back below the other.
+        let pure = life_support::co2_g_m3(&self.gases, 1.0, d.temp_c);
+        let rated = d.scrubbers.rated_kg_day * 1000.0 / 24.0 / self.size.volume_m3 / (self.life.scrubber_rated_ppm.max(1.0) * pure);
+        let gain = rated.max(0.0) * air.working.scrubbers.clamp(0.0, 1.0);
+        let given_back = if ppm < d.scrubbers.give_back_below_ppm {
+            let short = (d.scrubbers.give_back_below_ppm - ppm) * pure;
+            (d.scrubbers.rated_kg_day.max(0.0) * 1000.0 / self.size.volume_m3 * days).min(short).min(air.held)
+        } else {
+            0.0
+        };
+
+        // THE CARBON DIOXIDE.
+        let source = (burned + rotted + people + given_back - reach) / hours;
+        let slice = Slice { source, sinks: &[], hours, ceiling: f64::INFINITY };
+        let share = life_support::pull_share(air.co2_g_m3, d.scrubbers.on_above_ppm * pure, gain, 0.0, &slice);
+        let r = life_support::relax(air.co2_g_m3, source, &[(share * gain, 0.0)], hours, f64::INFINITY);
+        let scrubbed = r.to_sink(share * gain, 0.0, hours);
+        air.co2_g_m3 = r.x;
+        air.held += scrubbed - given_back;
+        // The plants caught what they reached for, less what was not there to catch.
+        let caught = (reach - r.short).max(0.0);
+        for (p, want) in d.plants.iter().zip(wants) {
+            if want > 0.0 {
+                *air.fresh.entry(p.id.clone()).or_insert(0.0) += want * caught / reach;
+            }
+        }
+
+        // THE OXYGEN, the same steps the other way.
+        air.o2_g_m3 = (air.o2_g_m3 + (caught - burned - rotted - people) * O2_PER_CO2).max(0.0);
+
+        // THE WATER: breathed out by the plants and the people, taken by the cold
+        // coils, and past saturation it is fog and dew.
+        let water_in = water + self.people_water_g_m3_day() * days;
+        let full = self.gases.vapour_at(1.0, d.temp_c);
+        let coil = life_support::coil_vapour(&self.gases, &self.life, d.temp_c);
+        let changes = d.condensers.air_changes_h.max(0.0) * air.working.condensers.clamp(0.0, 1.0);
+        let slice = Slice { source: water_in / hours, sinks: &[], hours, ceiling: full };
+        let share = life_support::pull_share(air.vapour_g_m3, d.condensers.hold_humidity * full, changes, coil, &slice);
+        let r = life_support::relax(air.vapour_g_m3, water_in / hours, &[(share * changes, coil)], hours, full);
+        air.vapour_g_m3 = r.x;
+
+        // The day's figures.
+        let now = self.co2_ppm(air);
+        let rh = self.humidity(air);
+        let day = &mut air.today;
+        let first = day.co2_high_ppm == 0.0;
+        day.co2_low_ppm = if first { now } else { day.co2_low_ppm.min(now) };
+        day.co2_high_ppm = day.co2_high_ppm.max(now);
+        day.humidity_high = day.humidity_high.max(rh);
+        day.caught += caught;
+        day.burned += burned;
+        day.rotted += rotted;
+        day.people += people;
+        day.scrubbed += scrubbed;
+        day.given_back += given_back;
+        day.water_in += water_in;
+        day.condensed += r.to_sink(share * changes, coil, hours);
+        day.dew += r.over;
+    }
+
+    /// Bring the whole ship's air up to day `now`. A ship with no air yet, or one
+    /// saved with another number of rings, starts settled; a clock set back only
+    /// takes the new time.
+    pub fn advance(&self, ship: &mut ShipAir, now: f64) {
+        if !now.is_finite() {
+            return;
+        }
+        if ship.rings.len() != self.rings {
+            *ship = ShipAir { at_day: now, rings: vec![self.settled(); self.rings] };
+            return;
+        }
+        let gone = now - ship.at_day;
+        if gone < 0.0 {
+            ship.at_day = now;
+        } else if gone >= MIN_STEP_D {
+            let from = now - gone.min(MAX_CATCH_UP_D);
+            for ring in &mut ship.rings {
+                self.step(ring, from, now);
+            }
+            ship.at_day = now;
+        }
+    }
+}
+
+// -- In the game ---------------------------------------------------------------------
+
+/// Hold an air not yet started (at startup). Its model comes with the registries
+/// (`MODEL_KEY`), so that it reloads with them and the air itself does not.
+pub fn register(data_store: &mut DataStore) {
+    data_store.insert(STATE_KEY, Mutex::new(ShipAir::default()));
+}
+
+/// The air as it stands, for the save.
+pub fn for_save(data: &DataStore) -> ShipAir {
+    data.get::<Mutex<ShipAir>>(STATE_KEY).and_then(|m| m.lock().ok().map(|a| a.clone())).unwrap_or_default()
+}
+
+/// Put a saved air back. An empty one (a new game) starts settled at the next step.
+pub fn restore(data: &DataStore, saved: &ShipAir) {
+    if let Some(Ok(mut a)) = data.get::<Mutex<ShipAir>>(STATE_KEY).map(|m| m.lock()) {
+        *a = saved.clone();
+    }
+}
+
+/// Steps the ship's air on the game clock.
+#[derive(Default)]
+pub struct ShipAirSystem;
+
+impl System for ShipAirSystem {
+    fn name(&self) -> &str {
+        "ShipAirSystem"
+    }
+
+    fn tick(&mut self, _world: &mut hecs::World, _dt: f32, data: &DataStore) {
+        let Some(model) = data.get::<ShipAirModel>(MODEL_KEY) else { return };
+        let Some(now) = data
+            .get::<Mutex<crate::time::GameTime>>("game_time")
+            .and_then(|m| m.lock().ok().map(|g| g.elapsed_seconds / g.seconds_per_day().max(1.0)))
+        else {
+            return;
+        };
+        if let Some(Ok(mut ship)) = data.get::<Mutex<ShipAir>>(STATE_KEY).map(|m| m.lock()) {
+            model.advance(&mut ship, now);
+        }
+    }
+}
+
+#[cfg(test)]
+#[path = "ship_air_tests.rs"]
+mod tests;

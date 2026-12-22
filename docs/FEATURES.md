@@ -7585,6 +7585,16 @@ ledger"; designed in docs/design/ship-life-support.md section 8).
 - Data: `data/ship_power.ron`, `data/blueprints/basic.ron` (`solar_panel`)
 - Tests: `crates/humanity-systems/src/ship_power_tests.rs`
 
+### The ship's own air: each ring's plants, people and machines in one balance (2026-12-21)
+Each ring of the ship keeps its own carbon dioxide, oxygen and humidity, worked out on the game clock from
+what grows, burns, rots and is eaten there, with condensers for the water and scrubbers as the backup.
+Everything is counted by area and by head, never plant by plant. It is saved with the game and starts a new
+one settled. Rung a: nothing on the ship reads it yet (its places still have ordinary air) and no page shows
+it; those are rungs c and d of docs/design/ship-life-support.md section 12.
+- Native: `crates/humanity-systems/src/ship_air.rs` (`ShipAirModel`, `ShipAir`, `ShipAirSystem`, `world_ship_rings`), `src/engine/registries.rs` (loads it with the registries, so saving the file in a running game reads it again)
+- Data: `data/ship/air.ron`
+- Tests: `crates/humanity-systems/src/ship_air_tests.rs`
+
 ### Home Machine Layout
 The data-driven machine layout for the 3D home: a catalog of machine types, placed instances + arrays
 (row x col grids), connections, conduit nodes/edges, and self-sufficiency loops. Machines carry a power

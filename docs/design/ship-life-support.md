@@ -818,7 +818,9 @@ have since section 7 (`life_support::pull_share`, `a_pull_machine_lands_its_air_
 
 ## 12. The whole ship's air (the plan, 2026-12-21)
 
-**Status: planned.** The rungs are at the end of this section; each says when it is built.
+**Status: rung a is built (2026-12-22): each ring's air runs on the game clock and is saved. Nothing
+reads it yet, so the ship's places still have ordinary air.** The rungs are at the end of this
+section; each says when it is built.
 
 The operator, 2026-12-21, asked "Is the game setup to use the plants to scrub carbon dioxide?" His
 home's plants do; the ship's did nothing. Offered a lane for the ship's air: "Yes, give it to a
@@ -1017,8 +1019,9 @@ struct, `ShipAirStatus`, for the ring the player lives on:
 ### 12.8 Cost and network
 
 - **Each tick**: one pass a ring over three kinds of plant, five animals and four gases, some tens of
-  sums. No garden, plant or animal is stepped. The target is under 5 microseconds a tick; rung a
-  measures it. A month away is caught up in quarter-hour steps, about 2,900, under 5 ms.
+  sums. No garden, plant or animal is stepped. Measured 2026-12-22 in the unoptimised test build:
+  3.4 microseconds a ring, once every three game minutes and not every frame. A month away is caught
+  up in quarter-hour steps, about 2,900 a ring, in 9.7 ms (`a_step_is_cheap`).
 - **Server worlds need one shared answer.** The relay already owns the shared clock
   (`game_time_sync`). It will hold each ring's stocks and any failure under way, about 100 bytes a
   ring, sent when a player joins and when a failure starts or ends. Between those, every game runs the
@@ -1041,7 +1044,7 @@ roof since 2026-12-19 (BUG-566). So:
 
 | Rung | What | Checked by |
 |---|---|---|
-| a | The ring's air as a balance: `crates/humanity-systems/src/ship_air.rs` (planned), `data/ship/air.ron` (planned), reusing `life_support::relax` | carbon adds up; steady for a year with nothing wrong; the table in 12.1 comes out of the code |
+| a, **built 2026-12-22** | The ring's air as a balance: `crates/humanity-systems/src/ship_air.rs`, `data/ship/air.ron`, reusing `life_support::relax` | carbon adds up; steady for a year with nothing wrong; the table in 12.1 comes out of the code (`ship_air_tests.rs`), and a second program written apart from it gives the same numbers |
 | b | Animals breathe: the home's own hens into the home's air, then the ring's herds by count | carbon out stays under carbon eaten; losing them changes what it should |
 | c | The ship's shared places, gardens and grass read the ring's air; the house airs into it; the relay holds the shared copy | a person in the Commons breathes the ring's figure; two players agree |
 | d | The figures on Ship status | with the lane that owns the page |
