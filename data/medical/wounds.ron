@@ -192,7 +192,7 @@
             severity: 2,
             onset: "You are bleeding.",
             course: "An ordinary bleed stops on its own in about {time}.",
-            helps: "A Bandage or a Medkit stops it now, and in life so does pressing firmly on it; if it spurts or will not stop, call an ambulance (NHS). You do not heal while it bleeds.",
+            helps: "In the game a Bandage or a Medkit stops it at once. In life, press firmly on it with a clean cloth and keep pressing; if something is stuck in it, leave it in and press either side of it. Call an ambulance if it spurts, or if 10 minutes of pressing has not stopped it (NHS, MedlinePlus). You do not heal while it bleeds.",
             hud: "a Bandage stops it",
             healed: "The bleeding has stopped.",
         ),

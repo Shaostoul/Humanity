@@ -26,7 +26,7 @@ nitrous_oxide,N2O,Nitrous Oxide,1.977,false,0,0,false,true,colorless,slightly_sw
 phosgene,COCl2,Phosgene,4.248,false,0,0,true,false,colorless,fresh_hay,,WWI chemical weapon; insidious delayed lung damage; industrial chemical
 hydrogen_cyanide,HCN,Hydrogen Cyanide,0.687,true,5.6,40.0,true,false,colorless,bitter_almonds,811,Extremely toxic; blocks cellular respiration; used in pest fumigation
 ethylene,C2H4,Ethylene,1.178,true,2.7,36.0,false,true,colorless,sweet_musky,763,Plant ripening hormone; most-produced organic chemical; plastic feedstock
-phosphine,PH3,Phosphine,1.379,true,1.8,98.0,true,false,colorless,garlic_fish,311,Extremely toxic fumigant; pyrophoric at low concentrations; semiconductor dopant
+phosphine,PH3,Phosphine,1.379,true,1.8,98.0,true,false,colorless,garlic_fish,311,Extremely toxic fumigant; can catch fire by itself in air and can explode once it is about 1.8 percent of the air; semiconductor dopant
 silane,SiH4,Silane,1.313,true,1.4,96.0,true,false,colorless,repulsive,,Pyrophoric gas; semiconductor manufacturing; ignites spontaneously in air
 diborane,B2H6,Diborane,1.131,true,0.8,98.0,true,false,colorless,sweet_nauseating,,Extremely reactive rocket fuel; toxic; reacts with water
 chlorine_trifluoride,ClF3,Chlorine Trifluoride,3.799,false,0,0,true,false,colorless,pungent,,Hypergolic with nearly everything; more reactive than fluorine; incendiary
@@ -43,6 +43,6 @@ carbonyl_sulfide,COS,Carbonyl Sulfide,2.51,true,12.0,29.0,true,false,colorless,f
 germane,GeH4,Germane,3.13,true,1.4,98.0,true,false,colorless,pungent,,Semiconductor manufacturing; decomposes to deposit germanium thin films
 nitric_oxide,NO,Nitric Oxide,1.34,false,0,0,true,false,colorless,sharp_sweet,,Biological signaling molecule; vasodilator; air pollutant; quickly oxidizes to NO2
 nitrogen_trifluoride,NF3,Nitrogen Trifluoride,2.90,false,0,0,true,false,colorless,musty,,Semiconductor etching gas; extremely potent greenhouse gas (17000x CO2)
-tungsten_hexafluoride_gas,WF6,Tungsten Hexafluoride,12.4,false,0,0,true,false,colorless,pungent,,Densest known gas at STP; chemical vapor deposition of tungsten in chip fabrication
+tungsten_hexafluoride_gas,WF6,Tungsten Hexafluoride,12.4,false,0,0,true,false,colorless,pungent,,One of the heaviest gases known; turns liquid below about 17 C (63 F); highly toxic and makes hydrofluoric acid with water; lays down tungsten in chip making
 trimethylamine,C3H9N,Trimethylamine,2.43,true,2.0,11.6,true,false,colorless,rotting_fish,463,Cause of fishy odor in spoiled fish; amine base; used in resin production
 arsine,AsH3,Arsine,3.478,true,4.5,78.0,true,false,colorless,garlic,,Extremely toxic semiconductor dopant gas; hemolytic poison; decomposes on contact with metals

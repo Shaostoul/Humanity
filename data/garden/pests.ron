@@ -1107,7 +1107,7 @@
             removes: {"powdery_mildew": 0.6},
             protects: {"gray_mold": 0.7, "downy_mildew": 0.7},
             lasts_days: 7.0,
-            note: "A tablespoon to a gallon of water kills the powdery mildew it wets and guards the leaves against gray mold and downy mildew for about a week. Use it early: on badly mildewed leaves it burns them.",
+            note: "A tablespoon (15 ml) to a US gallon (3.8 litres) of water kills the powdery mildew it wets and guards the leaves against gray mold and downy mildew for about a week. Use it early: on badly mildewed leaves it burns them.",
         ),
     ],
 )
