@@ -698,6 +698,12 @@ hardly existed; MedlinePlus (002858) says it "must be used carefully" because of
 "sometimes". Every MedlinePlus page used here says not to make a person vomit unless told to, so the hint beside every
 poison says it once. Nightshade is unchanged: no source was read on when physostigmine is used.
 
+**64. The order of two rows** (lewisite, paraquat; a seventh pass). Right: lewisite's ambulance came after a quarter of an
+hour of rinsing, and now comes with the fresh air. Paraquat's charcoal could be read as something to do before going.
+The CDC does allow it on the way ("Actions you can take before going to the hospital may include swallowing activated
+charcoal or Fuller's earth") and also says to "Get medical care as quickly as possible" (number 62's page), so the row
+says it can help and never to delay the hospital for it.
+
 **Open question:** the reader recalls guidance, the WHO's for South-East Asia among it, that does advise a pressure bandage
 for snakes whose venom mainly paralyses. It was not read; the cobra and mamba rows keep number 56's sources.
 
