@@ -32,8 +32,8 @@ ir_strobe_0,helmet_part,helmet_rear_panel:1,,0,0,0,0,0,0,0,,0,,,Sticks to the he
 vertical_foregrip_0,support,rail_picatinny:3|rail_mlok:2,,0,0,0,0,0,0,0,,0,,,Under the fore-end
 angled_foregrip_0,support,rail_picatinny:3|rail_mlok:2,,0,0,0,0,0,0,0,,0,,,Under the fore-end
 bipod_0,support,sling_swivel_stud:1|rail_picatinny:3|rail_mlok:2,,0,0,0,0,0,0,0,,0,,leg_height_cm=23-33,Clamps to the front sling stud or a rail
-sling_two_point_0,sling,sling_mount:2,,0,0,0,0,0,0,0,,0,,,Clips to two sling ends
-sling_single_point_0,sling,sling_mount:1,,0,0,0,0,0,0,0,,0,,,Clips to one sling end
+sling_two_point_0,sling,sling_mount:2,,0,0,0,0,0,0,0,,0,,,Clips to two sling mounts on the gun
+sling_single_point_0,sling,sling_mount:1,,0,0,0,0,0,0,0,,0,,,Clips to one sling mount on the gun
 sling_leather_0,sling,sling_mount:2,,0,0,0,0,0,0,0,,0,,,Threads through two swivels
 suppressor_556_0,muzzle,muzzle_thread_22cal:1|muzzle_thread_22lr:1,,0,0,0,0,0,0,0,,0,,sound_reduction_db=17-24,Screws onto a .22 calibre thread
 suppressor_762_0,muzzle,muzzle_thread_30cal:1,,0,0,0,0,0,0,0,,0,,sound_reduction_db=17-24,Screws onto a .30 calibre thread
@@ -163,9 +163,9 @@ viewport_ballistic_0,shield_part,shield_viewport_frame:1,,0,0,0,0,0,0,0,,0,,,Set
 shield_cover_plains_0,shield_part,shield_face:1,,0,0,0,0,0,0,0,,0,,,Drawn over the face
 mgobo_0,shield_part,shield_staff_loops:1,,0,0,0,0,0,0,0,,0,,,Lashed through the staff loops
 # --- Items that already existed: hosts, carried weapons and ammunition ---
-rifle_semi_0,host,long_gun_scabbard:1,top:rail_picatinny:20|fore:rail_mlok:12|muzzle:muzzle_thread_22cal:1|lug:bayonet_lug:1|magwell:magwell_stanag:1|chamber:ammo_556x45:1|sling:sling_mount:2|stock:stock_trap:1,0,0,0,0,0,0,0,,0,,,Given the M16-family pattern: flat-top rail and M-LOK handguard and butt trap
-rifle_0,host,long_gun_scabbard:1,magwell:magwell_ak:1|chamber:ammo_762x39:1|muzzle:muzzle_thread_30cal:1|lug:bayonet_lug:1|side:scope_side_rail:1|sling:sling_mount:2|stock:stock_trap:1,0,0,0,0,0,0,0,,0,,,Given the AK pattern: side scope rail and kit in the butt
-sniper_0,host,,top:rail_picatinny:20|muzzle:muzzle_thread_30cal:1|magwell:magwell_762_box:1|chamber:ammo_762x51:1|sling:sling_mount:2|fore_stud:sling_swivel_stud:1|stock:stock_sleeve:2,0,0,0,0,0,0,0,,0,,,Given a 7.62x51 mm detachable-box bolt action
+rifle_semi_0,host,long_gun_scabbard:1,top:rail_picatinny:20|fore:rail_mlok:12|muzzle:muzzle_thread_22cal:1|lug:bayonet_lug:1|magwell:magwell_stanag:1|chamber:ammo_556x45:1|sling:sling_mount:2|stock:stock_trap:1,0,0,0,0,0,0,0,,0,,,Built like the M16 family: a flat-top rail and M-LOK handguard and butt trap
+rifle_0,host,long_gun_scabbard:1,magwell:magwell_ak:1|chamber:ammo_762x39:1|muzzle:muzzle_thread_30cal:1|lug:bayonet_lug:1|side:scope_side_rail:1|sling:sling_mount:2|stock:stock_trap:1,0,0,0,0,0,0,0,,0,,,Built like the AK: a side scope rail and a cleaning kit in the butt
+sniper_0,host,,top:rail_picatinny:20|muzzle:muzzle_thread_30cal:1|magwell:magwell_762_box:1|chamber:ammo_762x51:1|sling:sling_mount:2|fore_stud:sling_swivel_stud:1|stock:stock_sleeve:2,0,0,0,0,0,0,0,,0,,,A 7.62x51 mm bolt action with a detachable box magazine
 rifle_bolt_0,host,long_gun_scabbard:1,base:rail_picatinny:10|guide:stripper_clip_guide:1|magazine:ammo_762x51:5|chamber:ammo_762x51:1|lug:bayonet_lug:1|sling:sling_mount:2|fore_stud:sling_swivel_stud:1|stock:stock_sleeve:2,0,0,0,0,0,0,0,,0,,,Five-round fixed magazine loaded singly or by stripper clip
 rifle_lever_0,host,long_gun_scabbard:1,tube:ammo_3030:6|chamber:ammo_3030:1|base:rail_weaver:5|sling:sling_mount:2|stock:stock_sleeve:2,0,0,0,0,0,0,0,,0,,,Tube magazine loaded through the side gate
 rifle_rimfire_0,host,long_gun_scabbard:1,magwell:magwell_rotary_22:1|chamber:ammo_22lr:1|top:rail_dovetail_3_8in:10|muzzle:muzzle_thread_22lr:1|sling:sling_mount:2,0,0,0,0,0,0,0,,0,,,Rotary magazine and grooved receiver
@@ -183,10 +183,10 @@ rifle_muzzleloader_0,host,,bore:ammo_rifle_ball:1|sling:sling_mount:2,0,0,0,0,0,
 cannon_0,host,,bore:ammo_round_shot_6pdr:1,0,0,0,0,0,0,0,,0,,,Muzzle-loaded with round shot
 bow_recurve_0,host,bow_case:1,nock:ammo_arrow:1|stab:bow_stabiliser_bushing:1|riser:bow_accessory_holes:3|rest:bow_rest_mount:2|string:bowstring:4,0,0,0,0,0,0,0,,0,,,Modern target riser
 bow_compound_0,host,,nock:ammo_arrow:1|stab:bow_stabiliser_bushing:1|riser:bow_accessory_holes:2|rest:bow_rest_mount:1|string:bowstring:4,0,0,0,0,0,0,0,,0,,,Modern compound riser
-bow_self_0,host,,nock:ammo_arrow:1|string:bowstring:3,0,0,0,0,0,0,0,,0,,,Shot off the hand
-bow_long_0,host,,nock:ammo_arrow:1|string:bowstring:3,0,0,0,0,0,0,0,,0,,,Shot off the hand
+bow_self_0,host,,nock:ammo_arrow:1|string:bowstring:3,0,0,0,0,0,0,0,,0,,,No arrow shelf: the arrow rests on your hand
+bow_long_0,host,,nock:ammo_arrow:1|string:bowstring:3,0,0,0,0,0,0,0,,0,,,No arrow shelf: the arrow rests on your hand
 bow_horse_0,host,bow_case:1,nock:ammo_arrow:1|string:bowstring:3,0,0,0,0,0,0,0,,0,,,Short composite bow that fits a gorytos
-bow_yumi_0,host,,nock:ammo_arrow:1|string:bowstring:3,0,0,0,0,0,0,0,,0,,,Shot off the hand
+bow_yumi_0,host,,nock:ammo_arrow:1|string:bowstring:3,0,0,0,0,0,0,0,,0,,,No arrow shelf: the arrow rests on your hand
 crossbow_0,host,,nock:ammo_crossbow_bolt:1|top:rail_picatinny:10|quiver:crossbow_quiver_bracket:1|spanning:crossbow_spanning_mount:1|sling:sling_mount:2,0,0,0,0,0,0,0,,0,,,Modern crossbow
 arbalest_0,host,,nock:ammo_crossbow_bolt:1|spanning:crossbow_spanning_mount:1,0,0,0,0,0,0,0,,0,,,Spanned by windlass or cranequin
 sling_0,host,,pouch:ammo_sling_shot:1,0,0,0,0,0,0,0,,0,,,

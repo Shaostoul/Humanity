@@ -39,14 +39,14 @@ clutch,Clutch,mechanical,steel:1.5|aramid:0.3,1.6,0,Engageable torque transfer d
 brake_pad,Brake Pad,mechanical,steel:0.3|aramid:0.2,0.4,0,Friction element for deceleration
 #
 # === ELECTRICAL ===
-wire_copper,Copper Wire,electrical,copper:0.3|pvc:0.1,0.35,0,Bare copper conductor
+wire_copper,Copper Wire,electrical,copper:0.3|pvc:0.1,0.35,0,Copper conductor in plastic insulation
 wire_insulated,Insulated Wire,electrical,copper:0.3|pvc:0.2,0.4,0,PVC-jacketed copper wire
 resistor,Resistor,electrical,carbon_fiber_mat:0.001|copper:0.001,0.002,0,Fixed-value current limiter
 capacitor,Capacitor,electrical,aluminum:0.01|polycarbonate:0.005,0.012,0,Charge storage element
 inductor,Inductor,electrical,copper:0.05|iron:0.03,0.07,0,Magnetic energy storage coil
 transformer,Transformer,electrical,copper:0.8|iron:2.0|silicone:0.1,2.5,0,Voltage conversion device
 relay,Relay,electrical,copper:0.05|iron:0.03|abs_plastic:0.02,0.08,0.5,Electromagnetic switching device
-switch_electrical,Electrical Switch,electrical,copper:0.02|abs_plastic:0.03,0.04,0,Manual circuit breaker
+switch_electrical,Electrical Switch,electrical,copper:0.02|abs_plastic:0.03,0.04,0,Turns a circuit on and off by hand
 fuse,Fuse,electrical,copper:0.005|glass:0.002,0.005,0,Overcurrent protection element
 circuit_board_component,Circuit Board,electrical,fiberglass:0.05|copper:0.02|epoxy:0.01,0.06,0,Printed wiring substrate
 led,LED,electrical,aluminum:0.001|polycarbonate:0.002,0.003,0.05,Light-emitting diode
@@ -54,7 +54,7 @@ light_bulb,Light Bulb,electrical,glass:0.02|tungsten:0.001|copper:0.005,0.025,60
 battery_small,Small Battery,electrical,zinc:0.02|manganese:0.02|steel:0.01,0.045,-5,Single-cell portable power source
 battery_medium,Medium Battery,electrical,zinc:0.1|manganese:0.1|steel:0.05,0.2,-25,Multi-cell rechargeable pack
 battery_large,Large Battery,electrical,zinc:0.5|manganese:0.5|steel:0.3,1.0,-100,High-capacity power module
-solar_cell,Solar Cell,electrical,silicon:0.2|glass:0.3|aluminum:0.1,0.5,-50,Photovoltaic electricity panel
+solar_cell,Solar Cell,electrical,silicon:0.2|glass:0.3|aluminum:0.1,0.5,-50,Photovoltaic cell that turns light into electricity
 generator_small,Small Generator,electrical,copper:2.0|iron:3.0|steel:1.5,6.0,-500,Rotary electric generator
 electric_motor_small,Small Electric Motor,electrical,copper:0.5|iron:0.3|steel:0.2,0.8,100,Compact rotary actuator
 electric_motor_medium,Medium Electric Motor,electrical,copper:1.5|iron:1.0|steel:0.8,3.0,500,Mid-range rotary actuator
