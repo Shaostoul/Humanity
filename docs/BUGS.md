@@ -10623,6 +10623,34 @@ does something: optical fibre with the fibre machine (ore-to-parts.md rung 4), e
   releases, a few of which take seconds each.
   The file before the change is `/root/nginx-git.before-old-commits-2026-12-22` there.
 
+## BUG-654: the website showed the Library's Chinese documents in English, without a word (FIXED 2026-12-22, found 2026-12-22)
+
+- **Found by**: Grok (GitHub #95), on the live site the morning the translations landed. All twelve translated documents answered 404 there, and the page showed the English.
+- **Cause**: `scripts/sync-web-root.sh` publishes only the data files the repo tracks, and of `data/i18n/` only the JSON ones. The documents are Markdown. On a developer's own computer the whole folder is served, so they worked there. `i18n.texts` fell back to the English and told nobody.
+- **Fix**: the script publishes `data/i18n/<language>/library/*.md` too. A document shown in English to a reader of another language now says why under its title, in both apps: it is not translated yet, or (the website) its translation could not be loaded.
+- **Held by**: `scripts/tests/web-root-retired.test.js`, "the data step publishes every translated file the pages ask for": the list the pages ask by (`window.HOS_I18N_LANGUAGES`) against the list the script publishes. Seen red with the old line, naming the twelve files. `scripts/tests/i18n-texts.test.js` holds the two notes.
+
+## BUG-651: the website's menu headings, footer and help panel stayed in English in every language (FIXED 2026-12-22, found 2026-12-22)
+
+- **Found by**: Grok (GitHub #96), on the live site after the Chinese landed: "Main (mirrors the app)", "Community and trade", "Tools and system" and "Take Tour".
+- **Cause**: `web/shared/shell.js` wrote these, and about forty more words of the menu, the footer, the mirror note and the keyboard help panel, straight into the page. The count of words written into the code (`scripts/tests/fixtures/i18n-web-budget.txt`) held them at 55, so nothing new was added, but nothing said they were the words on every page.
+- **Fix**: they are read by key, in the English built into `shell.js` until the chosen language is in (`BAR_KEYS` in `scripts/gen-navigation.js`). The link is now "Take the tour", the name Settings gives the same tour. The count is 22: marks, names and the developer's own notes.
+- **Held by**: the lowered count, and "shell.js carries the English of every word it draws before i18n.js" in `scripts/tests/i18n-web.test.js`.
+
+## BUG-652: about 160 lines the desktop app says stayed in English in every language (FIXED 2026-12-22, found 2026-12-22)
+
+- **Found by**: reading every string literal the app can show, after the pages were done: `tests/i18n_lint.rs` counts only what a page writes into a label, not a sentence made in the simulation, the engine or a data loader and handed to the page.
+- **What**: wounds and illness notices, a machine's faults, storage and structure notes, the first-run screens, file pages, the save notes. Where two sentences met they were glued with a space, which Chinese does not have, and the HUD broke long notes only at spaces, so a Chinese one ran off the screen.
+- **Fix**: each is said by key through `humanity_core::words` (the app in the person's language, a server in English); joins go through `sentences` and `list_and`; `text::wrap` breaks between characters.
+- **Held by**: the first run's count in `tests/i18n_literal_budget.txt`, `text.rs`'s and `words.rs`'s tests. Nothing yet stops a new English sentence outside `src/gui`: docs/design/words-i18n.md, "What a new loader must do", is the rule.
+
+## BUG-653: pages showed ids where a name belongs, in every language (FIXED 2026-12-22, found 2026-12-22)
+
+- **Found by**: looking at every page's picture in Chinese (`HUMANITY_SNAPSHOT_LANG=zh just snapshot`), where an English id stands out.
+- **What**: the craft panel named the station a recipe needs "stove_0"; a garden tile named a plant's stage by its id; the build editor offered door styles "swing" and "nanowall"; the Library's Things lists showed "root_fill", "temperate_forest" and a toxin's sources joined by "|"; on the website the Things lists kept their English names in Chinese, and the map found no orbit for a moon or a dwarf planet, because it looked the body up by its translated name.
+- **Fix**: `names::station` for the station; `things.value.<column>.<id>` for a list's ids and the garden's stages; `construction.door_style.<id>`; `toxins.source` is a list in `data/things/columns.csv`; `scripts/gen-i18n.js` lists the Things tables for the website; the web map asks by the body's id (`solId`).
+- **Held by**: `picking_tests.rs` (a stage's words), `words.rs` (`known`), `scripts/tests/i18n-texts.test.js` (the website is told of every table).
+
 ## BUG-655: the app's Calculator gave 20 for 2 + 3 * 4 (FIXED 2026-12-22, found 2026-12-22)
 
 - **Symptom**: in the app a sum was worked out strictly from the left, so 2 + 3 * 4 was 20, not 14; any bracket gave "Error"; sin, sqrt and the like worked on the number showing, never inside a sum. The website kept the order but was wrong elsewhere: sin(180) was 1.224647e-16, 1.2.3 was 0.36, 1/0 "Infinity", fact(4.5) 120, log(0) "-Infinity", and its pi key after a 2 typed 23.14159.

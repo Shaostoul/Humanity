@@ -116,7 +116,7 @@ pub(crate) fn cost_line(reg: &Registry, row: &Row, snap: &Snapshot) -> String {
         if !ids.is_empty() || frame {
             let mut what = pass_names(reg, &ids);
             if frame {
-                what = if what.is_empty() { t("graphics.cost.frames").to_string() } else { format!("{what}, {}", t("graphics.cost.frames")) };
+                what = humanity_core::i18n::clauses(&[&what, t("graphics.cost.frames")]);
             }
             parts.push(tf("graphics.cost.unmeasured", &[("what", &what)]));
         }
@@ -148,7 +148,7 @@ pub(crate) fn cost_line(reg: &Registry, row: &Row, snap: &Snapshot) -> String {
         };
         parts.push(part);
     }
-    format!("{} {}", t("graphics.cost.label"), parts.join(" "))
+    humanity_core::i18n::sentences(&std::iter::once(t("graphics.cost.label")).chain(parts.iter().map(String::as_str)).collect::<Vec<_>>())
 }
 
 thread_local! {

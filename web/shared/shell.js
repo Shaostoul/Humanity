@@ -32,6 +32,7 @@
       var b = document.createElement('div');
       b.id = 'hos-mirror-banner';
       b.style.cssText = 'background:#1e3a5f;color:#dbeafe;padding:8px 16px;font:13px/1.4 sans-serif;text-align:center;';
+      b.setAttribute('data-i18n', 'nav.mirror_note');
       b.textContent = 'You are on the read-only mirror. Pages and downloads work; ' +
         'chat and live features need the primary site: united-humanity.us';
       document.body.insertBefore(b, document.body.firstChild);
@@ -143,7 +144,7 @@
       '<div class="hos-help-modal" role="dialog" aria-modal="true">' +
         '<h3>' + entry.title + '</h3>' +
         '<div class="hos-help-body">' + entry.content + '</div>' +
-        '<button class="hos-help-close" type="button">Got it</button>' +
+        '<button class="hos-help-close" type="button">' + navWord('help.got_it') + '</button>' +
       '</div>';
     function closeHelp() {
       root.remove();
@@ -1042,14 +1043,13 @@
     }
     .mobile-hub-dev[open] > summary { border-bottom: 1px solid var(--border); }
     .mobile-hub-dev > summary::-webkit-details-marker { display: none; }
-    .mobile-hub-dev > summary::after {
-      content: 'Show';
+    .mobile-hub-dev > summary > span:last-child {
       font-size: 0.7rem;
       color: var(--accent);
       text-transform: none;
       letter-spacing: 0;
     }
-    .mobile-hub-dev[open] > summary::after { content: 'Hide'; }
+    .mobile-hub-dev:not([open]) .mobile-hub-dev-hide, .mobile-hub-dev[open] .mobile-hub-dev-show { display: none; }
     .mobile-hub-dev > summary:hover,
     .mobile-hub-dev > summary:focus-visible {
       background: var(--bg-secondary);
@@ -1566,6 +1566,9 @@
     "nav.menu": "Menu", // i18n-exempt: en.json's words for its key
     "nav.menu_name": "Menu, opens the list of every page", // i18n-exempt: en.json's words for its key
     "nav.menu_hint": "Opens the list of every page, with help for this page and how the buttons show.", // i18n-exempt: en.json's words for its key
+    "nav.leave_voice": "You are in a voice channel. Leaving this page will disconnect you. Continue?", // i18n-exempt: en.json's words for its key
+    "nav.settings": "Settings", // i18n-exempt: en.json's words for its key
+    "tour.settings_start": "Take the tour", // i18n-exempt: en.json's words for its key
     "nav.breadcrumb_name": "Where you are", // i18n-exempt: en.json's words for its key
     "nav.breadcrumb_home": "Home", // i18n-exempt: en.json's words for its key
     "nav.breadcrumb_home_hint": "Goes to the Humanity page, where the app starts.", // i18n-exempt: en.json's words for its key
@@ -1584,6 +1587,20 @@
     "realm.bottom_bar_name": "Play and Society corners", // i18n-exempt: en.json's words for its key
     "realm.view_note": "Everything in {{realm}}, A to Z. The four corners take you to the others.", // i18n-exempt: en.json's words for its key
     "realm.all_note": "Every page, in the four corners' groups, A to Z.", // i18n-exempt: en.json's words for its key
+    "keymap.close_help": "Close help", // i18n-exempt: en.json's words for its key
+    "help.got_it": "Got it", // i18n-exempt: en.json's words for its key
+    "help.keyboard": "Keyboard", // i18n-exempt: en.json's words for its key
+    "help.key_close": "Close this panel", // i18n-exempt: en.json's words for its key
+    "help.key_toggle": "Open or close this panel", // i18n-exempt: en.json's words for its key
+    "help.look_up_word": "Look up a word", // i18n-exempt: en.json's words for its key
+    "help.no_guide": "There is no written guide for this screen yet. The tour below is a good place to start.", // i18n-exempt: en.json's words for its key
+    "help.no_shortcuts": "No page shortcuts are set yet. You can choose your own under Keyboard Shortcuts in Settings.", // i18n-exempt: en.json's words for its key
+    "help.open": "Open help", // i18n-exempt: en.json's words for its key
+    "help.button_hint": "Help and shortcuts for this page", // i18n-exempt: en.json's words for its key
+    "help.page_title": "Help for this page", // i18n-exempt: en.json's words for its key
+    "nav.button_style_both": "Header buttons: icon and text", // i18n-exempt: en.json's words for its key
+    "nav.button_style_icon": "Header buttons: icon only", // i18n-exempt: en.json's words for its key
+    "nav.button_style_text": "Header buttons: text only", // i18n-exempt: en.json's words for its key
     "nav.more": "More", // i18n-exempt: en.json's words for its key
     "realm.more_hint": "Opens this corner's table of contents: every page in it, A to Z, with anything else it holds.", // i18n-exempt: en.json's words for its key
     "realm.parts_label": "The parts of this page", // i18n-exempt: en.json's words for its key
@@ -2894,7 +2911,7 @@
       /* Front door: with the Humanity tab now opening /humanity (v0.1147),
        * this is the one reliable way back to the node's own homepage. Icon
        * only; the tooltip names THIS node's domain, honest on every server. */
-      '<a href="/" class="tab" aria-label="Front door" data-tip="' + location.host + '" style="padding-left:7px;padding-right:7px;">' +
+      '<a href="/" class="tab" data-i18n-aria-label="nav.front_door" aria-label="Front door" data-tip="' + location.host + '" style="padding-left:7px;padding-right:7px;">' +
         '<span class="tab-icon" aria-hidden="true"><span class="pg-ico" data-icon="home" data-size="16"></span></span>' +
       '</a>' +
 
@@ -2907,10 +2924,10 @@
       '<div class="spacer"></div>' +
 
       /* Button-presentation cycle: icon+text -> icon -> text (v0.859). */
-      '<button class="navmode-btn" id="hos-navmode-btn" type="button" aria-label="Change how header buttons are shown" title="Header buttons: icon + text">Aa</button>' +
+      '<button class="navmode-btn" id="hos-navmode-btn" type="button" data-i18n-aria-label="nav.button_style_name" aria-label="Change how header buttons are shown">Aa</button>' +
 
       /* Mobile hamburger, only visible on small screens */
-      '<button class="mobile-menu-btn" id="mobile-hub-menu-btn" type="button" aria-label="More pages" title="More pages" data-tip="More pages">' + (window.hosIcon ? hosIcon('menu', 18) : '☰') + '</button>' +
+      '<button class="mobile-menu-btn" id="mobile-hub-menu-btn" type="button" data-i18n-aria-label="nav.more_pages" aria-label="More pages">' + (window.hosIcon ? hosIcon('menu', 18) : '☰') + '</button>' +
     '</nav>' +
     '<div id="webview-tabs-bar" style="display:none;height:32px;background:var(--hos-chrome-bg);border-bottom:1px solid var(--border);align-items:center;padding:0 var(--space-xl);gap:var(--space-sm);overflow-x:auto;"></div>' +
     '<div class="nav-separator"></div>';
@@ -2991,13 +3008,12 @@
     var navEl = nav.querySelector('.hub-nav');
     if (!navEl) return;
     var MODES = ['both', 'icon', 'text'];
-    var LABELS = { both: 'icon + text', icon: 'icon only', text: 'text only' };
     var GLYPH = { both: 'Aa', icon: 'A', text: 'aa' };
     function applyMode(m) {
       if (MODES.indexOf(m) === -1) m = 'both';
       navEl.setAttribute('data-navmode', m);
       var btn = document.getElementById('hos-navmode-btn');
-      if (btn) { btn.textContent = GLYPH[m]; btn.title = 'Header buttons: ' + LABELS[m]; }
+      if (btn) { btn.textContent = GLYPH[m]; btn.setAttribute('data-i18n-tip', 'nav.button_style_' + m); btn.setAttribute('data-tip-desc', navWord('nav.button_style_' + m)); }
       syncSpacer();
     }
     function syncSpacer() {
@@ -3042,10 +3058,11 @@
   mobileBackdrop.id = 'mobile-hub-backdrop';
   var mobileDrawer = document.createElement('aside');
   mobileDrawer.id = 'mobile-hub-drawer';
-  function mobileLink(path, label) {
+  // `label` is the English of `key`, there until the reader's language is laid over it.
+  function mobileLink(path, label, key) {
     var current = location.pathname;
     var isActive = current === path || (path !== '/' && current.startsWith(path + '/'));
-    return '<a href="' + path + '"' + (isActive ? ' class="active"' : '') + '>' + label + '</a>';
+    return '<a href="' + path + '"' + (isActive ? ' class="active"' : '') + '><span data-i18n="' + key + '">' + label + '</span></a>';
   }
 
   // Mobile drawer holds EVERYTHING: the app-mirrored main tabs PLUS the web-only
@@ -3054,6 +3071,7 @@
   // toggled in open/close so it is not announced while closed.
   mobileDrawer.setAttribute('role', 'dialog');
   mobileDrawer.setAttribute('aria-modal', 'true');
+  mobileDrawer.setAttribute('data-i18n-aria-label', 'nav.site_menu');
   mobileDrawer.setAttribute('aria-label', 'Site menu');
   mobileDrawer.setAttribute('aria-hidden', 'true');
   // inert while closed (2026-10-23, the accessibility audit): aria-hidden alone left every
@@ -3068,57 +3086,57 @@
   mobileDrawer.innerHTML =
     // Header band pins the always-reachable RGB close button at top-center.
     '<div class="mobile-hub-header">' +
-      '<button id="mobile-hub-close" type="button" aria-label="Close menu">X</button>' +
+      '<button id="mobile-hub-close" type="button" data-i18n-aria-label="nav.close_menu" aria-label="Close menu">X</button>' +
     '</div>' +
     // Scrolling body holds the full grouped page list beneath the fixed close button.
     '<div class="mobile-hub-scroll">' +
-    '<div class="mobile-hub-group group-red"><h4>Main (mirrors the app)</h4>' +
-      mobileLink('/',          location.host + ' (front door)') +
-      mobileLink('/humanity',  'Humanity') +
-      mobileLink('/chat',      'Chat') +
-      mobileLink('/avatar',      'Play') +
+    '<div class="mobile-hub-group group-red"><h4 data-i18n="nav.menu_group_main">Main (mirrors the app)</h4>' +
+      mobileLink('/',          'Front door', 'nav.front_door').replace('</a>', ' (' + location.host + ')</a>') +
+      mobileLink('/humanity',  'Humanity', 'nav.humanity') +
+      mobileLink('/chat',      'Chat', 'nav.chat') +
+      mobileLink('/avatar',      'Play', 'nav.play') +
       // Apps: HumanityOS's own tools, free programs and real-world help (2026-10-20).
-      mobileLink('/apps',      'Apps') +
-      mobileLink('/profile',   'Profile') +
-      mobileLink('/home',      'Home') +
-      mobileLink('/tasks',     'Tasks') +
-      mobileLink('/maps',      'Maps') +
-      mobileLink('/dev',       'Dev') +
-      mobileLink('/library',   'Library') +
-      mobileLink('/how-to',    'How-to') +
-      mobileLink('/library#humanity-accord', 'Humanity Accord') +
-      mobileLink('/settings',  'Settings') +
+      mobileLink('/apps',      'Apps', 'nav.apps') +
+      mobileLink('/profile',   'Profile', 'nav.profile') +
+      mobileLink('/home',      'Home', 'nav.home') +
+      mobileLink('/tasks',     'Tasks', 'nav.tasks') +
+      mobileLink('/maps',      'Maps', 'nav.maps') +
+      mobileLink('/dev',       'Dev', 'nav.dev') +
+      mobileLink('/library',   'Library', 'nav.library') +
+      mobileLink('/how-to',    'How-to', 'nav.how_to') +
+      mobileLink('/library#humanity-accord', 'Humanity Accord', 'humanity.card_accord') +
+      mobileLink('/settings',  'Settings', 'nav.settings') +
     '</div>' +
-    '<div class="mobile-hub-group group-green"><h4>Community and trade</h4>' +
+    '<div class="mobile-hub-group group-green"><h4 data-i18n="nav.menu_group_community">Community and trade</h4>' +
       // Live streams broadcast from the desktop app's Studio page, fanned out by our
       // own relay. No third-party platform, and no sign-up needed to watch. (v0.855)
-      mobileLink('/watch',   'Watch') +
+      mobileLink('/watch',   'Watch', 'nav.watch') +
       // The Files page (2026-10-11; the Media page at /media until 2026-10-19, when the data
       // browser and Shared Files joined it as its places): pictures, videos, 3D models, sounds and
       // any other files people on this server chose to share, the server's shared files and its
       // data folder; beside Watch, as on the desktop app.
-      mobileLink('/files',   'Files') +
-      mobileLink('/wallet',    'Wallet') +
-      mobileLink('/market',    'Market') +
+      mobileLink('/files',   'Files', 'nav.files') +
+      mobileLink('/wallet',    'Wallet', 'nav.wallet') +
+      mobileLink('/market',    'Market', 'nav.market') +
       // Organisations (2026-11-14; Guilds retired into them on 2026-11-15, and /guilds now leads here).
-      mobileLink('/orgs',      'Organisations') +
-      mobileLink('/donate',    'Donate') +
+      mobileLink('/orgs',      'Organisations', 'nav.orgs') +
+      mobileLink('/donate',    'Donate', 'nav.donate') +
       // Mission (2026-12-17): the Mission Dashboard, which took in the old /civilization numbers.
-      mobileLink('/mission',   'Mission') +
-      mobileLink('/governance', 'Governance') +
-      mobileLink('/rules',     'Rules and appeals') +
-      mobileLink('/laws',      'Laws') +
+      mobileLink('/mission',   'Mission', 'nav.mission') +
+      mobileLink('/governance', 'Governance', 'nav.governance') +
+      mobileLink('/rules',     'Rules', 'nav.rules') +
+      mobileLink('/laws',      'Laws', 'nav.laws') +
       // People (2026-12-19): the counts, who looks after the server, the member directory, Look
       // someone up (the Identity page until then) and who builds HumanityOS.
-      mobileLink('/people',    'People') +
-      mobileLink('/roadmap',   'Roadmap') +
+      mobileLink('/people',    'People', 'nav.people') +
+      mobileLink('/roadmap',   'Roadmap', 'nav.roadmap') +
     '</div>' +
-    '<div class="mobile-hub-group group-blue"><h4>Tools and system</h4>' +
-      mobileLink('/calculator','Calculator') +
-      mobileLink('/calendar',  'Calendar') +
-      mobileLink('/notes',     'Notes') +
-      mobileLink('/websites',  'Websites') +
-      mobileLink('/devlog',    'Devlog') +
+    '<div class="mobile-hub-group group-blue"><h4 data-i18n="nav.menu_group_tools">Tools and system</h4>' +
+      mobileLink('/calculator','Calculator', 'nav.calculator') +
+      mobileLink('/calendar',  'Calendar', 'nav.calendar') +
+      mobileLink('/notes',     'Notes', 'nav.notes') +
+      mobileLink('/websites',  'Websites', 'nav.websites') +
+      mobileLink('/devlog',    'Devlog', 'nav.devlog') +
     '</div>' +
     // Developer and operator surfaces: PERMANENT infrastructure (this project
     // is in perpetual development and these are load-bearing), but collapsed
@@ -3126,11 +3144,11 @@
     // pages of Ops/Admin/Dev. One click opens it, and the open state
     // sticks, so anyone who works here opens it once and never again.
     '<details class="mobile-hub-group group-blue mobile-hub-dev"' + (devOpen ? ' open' : '') + '>' +
-      '<summary>Developer and operator</summary>' +
-      mobileLink('/ops',       'Ops') +
-      mobileLink('/bugs',      'Bug Reports') +
-      mobileLink('/dev',       'Dev') +
-      mobileLink('/server-settings', 'Server settings') +
+      '<summary><span data-i18n="nav.menu_group_dev">Developer and operator</span><span><span class="mobile-hub-dev-show" data-i18n="secret_field.show">Show</span><span class="mobile-hub-dev-hide" data-i18n="secret_field.hide">Hide</span></span></summary>' +
+      mobileLink('/ops',       'Ops', 'nav.ops') +
+      mobileLink('/bugs',      'Bugs', 'nav.bugs') +
+      mobileLink('/dev',       'Dev', 'nav.dev') +
+      mobileLink('/server-settings', 'Server settings', 'nav.server_settings') +
     '</details>' +
     '</div>'; // close .mobile-hub-scroll
   document.body.appendChild(mobileBackdrop);
@@ -3498,7 +3516,7 @@
       if (typeof openWebviewTab === 'function') {
         openWebviewTab(href, title);
       } else {
-        if (confirm('You are in a voice channel. Leaving this page will disconnect you. Continue?')) location.href = href;
+        if (confirm(navWord('nav.leave_voice'))) location.href = href;
       }
     }
     // All other nav clicks: let the browser do a normal full-page navigation.
@@ -3522,16 +3540,16 @@
   // footer needs overflow:visible so the absolute toggle can peek above it
   footerEl.style.overflow = 'visible';
   footerEl.innerHTML =
-    '<button class="footer-toggle" id="footer-toggle" aria-label="Toggle footer" aria-expanded="' + !footerFolded + '">' + (footerFolded ? '▲' : '▼') + '</button>' +
+    '<button class="footer-toggle" id="footer-toggle" data-i18n-aria-label="footer.toggle" aria-label="Toggle footer" aria-expanded="' + !footerFolded + '">' + (footerFolded ? '▲' : '▼') + '</button>' +
     '<div class="footer-content" id="footer-content">' +
       // The licence (2026-11-14, LICENSING.md): the code AGPL-3.0-or-later, the Library and docs CC BY-SA
       // 4.0, the data CC0 (it was CC0 for everything before). The name span is what the desktop app
       // rewrites with its version below, so the licence link keeps its words and its hint.
-      '<span id="hos-footer-label"><span id="hos-footer-name">HumanityOS</span>, <a href="https://github.com/Shaostoul/Humanity/blob/main/LICENSING.md" target="_blank" data-i18n="footer.licence" data-i18n-tip="footer.licence_hint" data-tip-desc="Opens LICENSING.md on GitHub: the code is under the GNU AGPL 3.0, the Library and docs under CC BY-SA 4.0, and the data under CC0.">free and open source</a></span>' +
+      '<span id="hos-footer-label"><span id="hos-footer-name">HumanityOS</span><span data-i18n="common.clause_separator">, </span><a href="https://github.com/Shaostoul/Humanity/blob/main/LICENSING.md" target="_blank" data-i18n="footer.licence" data-i18n-tip="footer.licence_hint" data-tip-desc="Opens LICENSING.md on GitHub: the code is under the GNU AGPL 3.0, the Library and docs under CC BY-SA 4.0, and the data under CC0.">free and open source</a></span>' +
       '<div class="footer-links">' +
         '<a href="https://github.com/Shaostoul/Humanity" target="_blank">' + ghIcon + ' GitHub</a>' +
         // The project's own copy of the code, a pull mirror of GitHub (2026-09-29).
-        '<a href="https://git.united-humanity.us/shaostoul/Humanity" target="_blank" title="Our own copy of the code, on our own server" style="margin-left:var(--space-lg, 12px);">Mirror</a>' +
+        '<a href="https://git.united-humanity.us/shaostoul/Humanity" target="_blank" data-i18n="footer.mirror" data-i18n-tip="footer.mirror_hint" data-tip-desc="Our own copy of the code, on our own server." style="margin-left:var(--space-lg, 12px);">Mirror</a>' +
         // What this server keeps about a visitor (2026-11-07, docs/design/privacy-notice.md): on
         // every page, because a privacy policy has to be easy to find from wherever someone is.
         '<a href="/privacy" data-i18n="footer.privacy" data-i18n-tip="footer.privacy_hint" data-tip-desc="Opens the privacy page: what this server keeps about you, for how long, and how to erase it." style="margin-left:var(--space-lg, 12px);">Privacy</a>' +
@@ -3539,7 +3557,7 @@
         // Library): beside Privacy and for the same reason, a policy has to be one press away from
         // wherever someone is when they need it; the footer is on every page, the privacy page is one.
         '<a href="/library#content-policy" data-i18n="footer.content_policy" data-i18n-tip="footer.content_policy_hint" data-tip-desc="Opens the content policy in the Library: what is never allowed on HumanityOS servers, how to report it, and what a server\'s operator does about a report." style="margin-left:var(--space-lg, 12px);">Content policy</a>' +
-        '<a href="#" id="hos-take-tour" style="margin-left:var(--space-lg, 12px);font-size:0.72rem;">Take Tour</a>' +
+        '<a href="#" id="hos-take-tour" data-i18n="tour.settings_start" data-i18n-tip="tour.settings_tour_hint" style="margin-left:var(--space-lg, 12px);font-size:0.72rem;">Take the tour</a>' +
       '</div>' +
     '</div>';
   document.body.appendChild(footerEl);
@@ -3818,6 +3836,12 @@
         .replace(/\+/g, ' + ');
     }
 
+    // What a shortcut does, by the key Settings names it with, else the registry's English.
+    function bindName(bind) {
+      var key = 'settings.web.shortcuts.bind.' + bind.id, w = navWord(key);
+      return w === key ? (bind.label || bind.id) : w;
+    }
+
     // Only list keys that ACTUALLY do something: a registry default, or the
     // user's own rebind. Listing keys that do nothing is the exact drift the
     // keybindings registry was created to end, so do not reintroduce it here.
@@ -3829,7 +3853,7 @@
       keybindGroups.forEach(function (group) {
         (group.binds || []).forEach(function (bind) {
           var combo = stored[bind.id] !== undefined ? stored[bind.id] : bind.default;
-          if (combo) rows.push([prettyCombo(combo), bind.label || bind.id]);
+          if (combo) rows.push([prettyCombo(combo), bindName(bind)]);
         });
       });
       return rows;
@@ -3847,7 +3871,7 @@
       var path = normalisedPath();
       var pages = (window.hosHelp && window.hosHelp.pages) || {};
       var ids = pages[path] || [];
-      var html = '<h2>Help for this page</h2>';
+      var html = '<h2>' + navWord('help.page_title') + '</h2>';
 
       var shown = 0;
       ids.forEach(function (id) {
@@ -3857,25 +3881,24 @@
         html += '<div class="hos-help-sec"><h3>' + topic.title + '</h3>' + topic.content + '</div>';
       });
       if (!shown) {
-        html += '<div class="hos-help-sec"><p>There is no written guide for this ' +
-          'screen yet. The tour below is a good place to start.</p></div>';
+        html += '<div class="hos-help-sec"><p>' + navWord('help.no_guide') + '</p></div>';
       }
 
       // Universal keys are stated here rather than in the registry because they
       // are implemented in this file, a few lines below, and are not rebindable.
-      var rows = [['?', 'Open or close this panel'], ['Esc', 'Close this panel']];
+      var rows = [['?', navWord('help.key_toggle')], ['Esc', navWord('help.key_close')]];
       var live = liveShortcuts();
-      html += '<div class="hos-help-sec"><h3>Keyboard</h3>' +
+      html += '<div class="hos-help-sec"><h3>' + navWord('help.keyboard') + '</h3>' +
         keyTable(rows.concat(live));
       if (!live.length) {
-        html += '<p style="margin-top:8px">No page shortcuts are set yet. ' +
-          'You can choose your own in <a href="/settings" style="color:var(--accent)">Settings</a>.</p>';
+        html += '<p style="margin-top:8px">' + navWord('help.no_shortcuts') +
+          ' <a href="/settings" style="color:var(--accent)">' + navWord('nav.settings') + '</a></p>';
       }
       html += '</div>';
 
       html += '<div class="hos-help-sec">' +
-        '<button class="hos-help-act" type="button" id="hos-help-tour">Take the tour</button>' +
-        '<button class="hos-help-act" type="button" id="hos-help-glossary">Look up a word</button>' +
+        '<button class="hos-help-act" type="button" id="hos-help-tour">' + navWord('tour.settings_start') + '</button>' +
+        '<button class="hos-help-act" type="button" id="hos-help-glossary">' + navWord('help.look_up_word') + '</button>' +
         '</div>';
 
       panel.innerHTML = html;
@@ -3900,12 +3923,20 @@
       }
     }
 
+    // The button's name and hint, each with its key, so choosing a language changes them too.
+    function nameButton() {
+      var name = isOpen ? 'keymap.close_help' : 'help.open';
+      btn.setAttribute('data-i18n-aria-label', name);
+      btn.setAttribute('aria-label', navWord(name));
+      btn.setAttribute('data-i18n-tip', 'help.button_hint');
+      btn.setAttribute('data-tip-desc', navWord('help.button_hint'));
+    }
+
     function setOpen(next) {
       isOpen = next;
       btn.textContent = isOpen ? 'X' : '?';
       btn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
-      btn.setAttribute('aria-label', isOpen ? 'Close help' : 'Open help');
-      btn.title = isOpen ? 'Close help' : 'Help and shortcuts for this page';
+      nameButton();
       if (isOpen) {
         render();
         place();
@@ -3926,9 +3957,8 @@
       btn.type = 'button';
       btn.textContent = '?';
       btn.setAttribute('aria-expanded', 'false');
-      btn.setAttribute('aria-label', 'Open help');
       btn.setAttribute('aria-controls', 'hos-help-panel');
-      btn.title = 'Help and shortcuts for this page';
+      nameButton();
       btn.addEventListener('click', function () { setOpen(!isOpen); });
       document.body.appendChild(btn);
 
@@ -3936,7 +3966,8 @@
       panel.id = 'hos-help-panel';
       panel.style.display = 'none';
       panel.setAttribute('role', 'dialog');
-      panel.setAttribute('aria-label', 'Help for this page');
+      panel.setAttribute('data-i18n-aria-label', 'help.page_title');
+      panel.setAttribute('aria-label', navWord('help.page_title'));
       document.body.appendChild(panel);
 
       place();
@@ -4481,7 +4512,7 @@
   tourScript.src = '/shared/onboarding-tour.js';
   document.head.appendChild(tourScript);
 
-  // "Take Tour" footer link
+  // "Take the tour" footer link
   var takeTourLink = document.getElementById('hos-take-tour');
   if (takeTourLink) {
     takeTourLink.addEventListener('click', function(e) {

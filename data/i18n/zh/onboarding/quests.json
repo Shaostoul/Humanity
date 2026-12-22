@@ -8,7 +8,7 @@
     "chains/first-steps/steps/profile/title": "填写你的个人资料",
     "chains/first-steps/steps/profile/description": "写一段简介，让别人知道你有哪些技能，或者想学什么。你擅长用工具吗？懂种菜吗？对太阳能感兴趣吗？",
     "chains/first-steps/steps/backup/title": "备份你的恢复短语",
-    "chains/first-steps/steps/backup/description": "在“设置”中，把你的恢复短语（24 个单词）抄下来。如果设备丢了，这是找回你的身份的唯一办法。把它离线存放在安全的地方。",
+    "chains/first-steps/steps/backup/description": "在“设置”中，把你的恢复短语（24 个单词）抄下来。如果设备丢了，这是你重新进入账号的主要办法（你选定的信任的人，或加密的备份文件，也能帮上忙）。把它离线存放在安全的地方。",
     "chains/first-steps/steps/first-task/title": "创建你的第一个任务",
     "chains/first-steps/steps/first-task/description": "打开“任务”页面，添加一件你这周想完成的事。可以很简单，比如“了解雨水收集”或“看看我这里的气候适合种什么”。",
     "chains/water/title": "用水自给",
@@ -67,7 +67,7 @@
     "chains/advanced/steps/host-server/title": "运行自己的服务器",
     "chains/advanced/steps/host-server/description": "只要一个程序，从零到上线不到十分钟。你的社区会有自己的空间，大家换到别的服务器时，身份也保持不变。",
     "chains/advanced/steps/contribute/title": "一起建设 HumanityOS",
-    "chains/advanced/steps/contribute/description": "写代码、写作、设计、翻译、测试、反馈，都可以。这是一个公有领域项目。在这里建造的一切，属于每一个人。",
+    "chains/advanced/steps/contribute/description": "写代码、写作、设计、翻译、测试、反馈，都可以。HumanityOS 免费且开源：代码采用 AGPL，文档和图书馆采用 CC BY-SA，我们自己的普通数据采用 CC0（公有领域）。",
     "chains/advanced/steps/read-accord/title": "阅读《人类公约》",
     "chains/advanced/steps/read-accord/description": "其他一切都建立在它之上。它规定了每个系统都必须遵守的约束：尊严、同意、透明，以及不受支配的自由。篇幅短，语言浅白。"
   },
@@ -80,7 +80,7 @@
     "chains/first-steps/steps/profile/title": "80c566",
     "chains/first-steps/steps/profile/description": "754809",
     "chains/first-steps/steps/backup/title": "090898",
-    "chains/first-steps/steps/backup/description": "46a338",
+    "chains/first-steps/steps/backup/description": "9b90f4",
     "chains/first-steps/steps/first-task/title": "99a924",
     "chains/first-steps/steps/first-task/description": "5e0733",
     "chains/water/title": "a53ac3",
@@ -139,7 +139,7 @@
     "chains/advanced/steps/host-server/title": "b563b1",
     "chains/advanced/steps/host-server/description": "96aa0d",
     "chains/advanced/steps/contribute/title": "9eb5a1",
-    "chains/advanced/steps/contribute/description": "24cc60",
+    "chains/advanced/steps/contribute/description": "7a8ab0",
     "chains/advanced/steps/read-accord/title": "1ce35e",
     "chains/advanced/steps/read-accord/description": "215894"
   }

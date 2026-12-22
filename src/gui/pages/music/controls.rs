@@ -237,7 +237,7 @@ pub(super) fn tune(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, sh: &
                 let playing = sheet.as_ref().map(|s| s.leads[k]).filter(|&i| i != PIECE).and_then(|i| entries.iter().find(|e| e.0 == i as usize)).map(|e| e.1.clone());
                 let shown = match tu.lead[k] {
                     PIECE => match &playing {
-                        Some(v) => format!("{} ({v})", t("music_page.lead_piece")),
+                        Some(v) => humanity_core::i18n::aside(t("music_page.lead_piece"), v),
                         None => t("music_page.lead_piece").to_string(),
                     },
                     i => entries.iter().find(|e| e.0 == i as usize).map(|e| e.1.clone()).unwrap_or_default(),

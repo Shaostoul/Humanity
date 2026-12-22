@@ -397,6 +397,20 @@ Settings, Server settings, Watch and Websites pages and the desktop's tool pages
 in their code. A Library document AI translated says so under its title. Task labels and note tags now split on the Chinese commas
 as well. Out of date by this change: none found (no other guide names the languages).
 
+Third part (2026-12-22, GitHub #95 and #96): the website's menu, footer and keyboard help are Chinese,
+the Library's Chinese documents are served, the first run's screens and the notices the simulation
+makes (wounds, illness, machines, storage) are said by key. The footer's link reads "Take the tour",
+as Settings names it; it was "Take Tour". Updated in the commit: words-i18n.md (joining sentences,
+text without spaces), FEATURES.md, navigation-redesign.md, ui-navigation-map.md. To update: a guide
+that quotes "Take Tour", if any (none found under docs/user/).
+
+Fourth part (2026-12-22): the Library's Things lists say their kinds, units and stages in words, in English
+too ("Root fill" for "root_fill"), and in Chinese their names on the website; a plant's stage in the garden,
+the door styles in the build editor ("Swing" for "swing"), the Studio's platform and chat-corner choices and
+the craft panel's station ("Stove", where it showed "stove_0") are words as well. The home plan's
+arithmetic and assumptions are Chinese. Updated in the commit: words-i18n.md (brackets, labels, keys made
+from an id), library-catalog.md, FEATURES.md. To update: none found.
+
 Second part (2026-12-22): the game's own things are Chinese too: 1,545 items, the recipes, plants,
 creatures, abilities, effects, trade goods, foods and quests, then every other list with words in it
 (gear, chemistry, medicine, garden, machines, rooms, the crew, the maps, the sky, donations, laws, the
@@ -408,7 +422,7 @@ are said in a language's own steps (`earth_market.steps`). In English too, the C
 trading post and home pages now call a thing by its own name ("Raw Clay", "Processed food") where they
 showed an id ("Clay Raw", "food_processed"), through `src/gui/names.rs`. The desktop Market's units,
 conditions and ways to deliver are words by key too (`market.words.*`: "sq ft" now reads "square foot",
-"used good" reads "used, good"); the website's Market still shows the ids. To update: a guide with an
+"used good" reads "used, good"), the website's Market included. To update: a guide with an
 old name in a picture or a sentence, if any. The translators' list of English lines in the data that
 look wrong (food safety, chemistry, growing, recipe products) goes to the operator in their report.
 
@@ -418,6 +432,10 @@ English too, the website's recipe book now names things as the item table does (
 Raw"). To update: none found. The wallet guide's English (`data/wallet/guide.json`) was then
 corrected, with the other lines in `docs/reference/findings/2026-12-22-wallet-laws-and-sky-wording.md`:
 their translations are out of date until done again.
+
+Fourth part (2026-12-22, GitHub #95): the website serves the Library's Chinese documents, which had shown
+in English there, and a document shown in English to a reader of another language says why under its
+title, in the app too. To update: none found.
 
 Two of the app's own sentences were false about someone's safety and now say what is true, words only,
 each logged in BUGS.md with the fix wanted: the website's "Protect Key" (a readable copy of the key

@@ -53,6 +53,14 @@ fn with_alpha(c: Color32, alpha: u8) -> Color32 {
 // Platform/resolution/fps/position picker options live in
 // data/studio/streaming_config.json — load them via state.studio_streaming_config.
 
+/// A picker's option in the reader's words: `studio.picked.<id>`, the id being the option as the file
+/// writes it, in small letters with an underscore for anything else ("Top-Left": `top_left`). A
+/// name (Twitch) or an option somebody added has no key and is shown as written.
+fn picked_word(option: &str) -> &str {
+    let id: String = option.chars().map(|c| if c.is_ascii_alphanumeric() { c.to_ascii_lowercase() } else { '_' }).collect();
+    humanity_core::i18n::known(&format!("studio.picked.{id}")).unwrap_or(option)
+}
+
 /// The columns, for a window too narrow for them side by side: their words and hints (keys).
 const PANES: [widgets::one_pane::Pane; 3] = [
     widgets::one_pane::Pane { word: "studio.pane_scenes", hint: "studio.pane_scenes_hint" },
@@ -1181,11 +1189,11 @@ fn draw_right_panel(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         ui.label(RichText::new(t("studio.platform")).size(theme.font_size_small).color(theme.text_secondary()))
             .hint("studio.platform_hint");
         egui::ComboBox::from_id_salt("studio_platform")
-            .selected_text(&state.world_dev.studio.stream_platform)
+            .selected_text(picked_word(&state.world_dev.studio.stream_platform))
             .width(190.0)
             .show_ui(ui, |ui| {
                 for p in &state.world_dev.studio_streaming_config.platforms {
-                    ui.selectable_value(&mut state.world_dev.studio.stream_platform, p.clone(), p);
+                    ui.selectable_value(&mut state.world_dev.studio.stream_platform, p.clone(), picked_word(p));
                 }
             })
             .response
@@ -1307,11 +1315,11 @@ fn draw_right_panel(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
 
         ui.label(RichText::new(t("construction.page.position_label")).size(theme.font_size_small).color(theme.text_secondary()));
         egui::ComboBox::from_id_salt("studio_chat_pos")
-            .selected_text(&state.world_dev.studio.chat_overlay_position)
+            .selected_text(picked_word(&state.world_dev.studio.chat_overlay_position))
             .width(190.0)
             .show_ui(ui, |ui| {
                 for pos in &state.world_dev.studio_streaming_config.chat_positions {
-                    ui.selectable_value(&mut state.world_dev.studio.chat_overlay_position, pos.clone(), pos);
+                    ui.selectable_value(&mut state.world_dev.studio.chat_overlay_position, pos.clone(), picked_word(pos));
                 }
             })
             .response

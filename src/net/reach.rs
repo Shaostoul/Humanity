@@ -430,8 +430,7 @@ pub fn chosen_in_use_line(settings: &ReachSettings) -> String {
     }
     for audience in audiences {
         let rows: Vec<&str> = ReachKind::ALL.into_iter().filter(|k| settings.get(*k) == audience).map(ReachKind::label).collect();
-        line.push(' ');
-        line.push_str(&others_line(audience, &list_and(&rows)));
+        humanity_core::i18n::add_sentence(&mut line, &others_line(audience, &list_and(&rows)));
     }
     line
 }

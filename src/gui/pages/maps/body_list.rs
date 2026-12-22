@@ -11,7 +11,7 @@ use crate::gui::theme::Theme;
 use crate::gui::widgets;
 use crate::gui::GuiState;
 
-use super::{bodies, body_type_word, format_km, titlecase};
+use super::{bodies, body_name, body_type_word, format_km};
 
 // ─────────────────────── Body browser (left sidebar) ────────────────────────
 
@@ -217,7 +217,7 @@ pub(super) fn draw_body_details(ui: &mut egui::Ui, theme: &Theme, state: &mut Gu
     });
     ui.label(
         RichText::new(format!("{} · {}", body_type_word(&body.body_type),
-            body.parent.as_deref().map(|p| tf("maps.detail.orbits", &[("body", &titlecase(p))])).unwrap_or_else(|| "-".to_string())))
+            body.parent.as_deref().map(|p| tf("maps.detail.orbits", &[("body", &body_name(p))])).unwrap_or_else(|| "-".to_string())))
             .size(theme.font_size_small)
             .color(theme.accent()),
     );

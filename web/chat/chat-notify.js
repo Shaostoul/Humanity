@@ -655,7 +655,7 @@
     var name = T('notifications.channel');
     row.classList.toggle('active', noticesOpen);
     row.setAttribute('aria-current', noticesOpen ? 'true' : 'false');
-    row.setAttribute('aria-label', n ? name + ': ' + T('notifications.unseen_count', { count: n }) : name);
+    row.setAttribute('aria-label', n ? T('common.label_value', { label: name, value: T('notifications.unseen_count', { count: n }) }) : name);
     row.innerHTML = '<span class="notices-row-name">' + esc(name) + '</span>' + (n ? '<span class="notice-count">' + esc(n) + '</span>' : '');
   }
 

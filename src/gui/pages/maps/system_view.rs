@@ -39,7 +39,7 @@ use super::sky_events::{
 };
 use super::time_bar::{current_real_time_seconds_since_j2000, draw_time_controls, format_sim_time};
 use super::you_layer::{self, WorldDrawn};
-use super::{body_type_word, controls, format_km, format_with_commas, titlecase};
+use super::{body_name, body_type_word, controls, format_km, format_with_commas};
 
 /// How far to stand from a body a Focus flies to: its disc about a sixth of
 /// the view's height (and never inside 10 km).
@@ -516,7 +516,7 @@ fn distance_line(body: &SolBody) -> String {
     if body.semi_major_axis_au > 0.0 {
         tf("maps.detail.au_from_sun", &[("n", &format!("{:.2}", body.semi_major_axis_au))])
     } else if body.semi_major_axis_km > 0.0 {
-        tf("maps.detail.km_from", &[("km", &format_with_commas(body.semi_major_axis_km as i64)), ("body", &body.parent.as_deref().map(titlecase).unwrap_or_default())])
+        tf("maps.detail.km_from", &[("km", &format_with_commas(body.semi_major_axis_km as i64)), ("body", &body.parent.as_deref().map(body_name).unwrap_or_default())])
     } else {
         String::new()
     }
@@ -690,7 +690,7 @@ fn anchor_name(maps: &crate::gui::state_types::MapsState) -> String {
         },
         MapAnchor::Aboard(_) => maps.find.chosen.as_ref().map(|f| f.name.clone()).unwrap_or_else(|| t("maps.find.aboard").to_string()),
         MapAnchor::Body(id) => find_body(id).map(|b| b.shown.clone()).unwrap_or_else(|| id.clone()),
-        MapAnchor::Point { body, .. } => tf("maps.camera.near", &[("body", &titlecase(body))]),
+        MapAnchor::Point { body, .. } => tf("maps.camera.near", &[("body", &body_name(body))]),
     }
 }
 

@@ -403,7 +403,7 @@ pub fn draw(ctx: &Context, theme: &Theme, state: &mut GuiState) {
                                     .get(&inst.machine)
                                     .map(|d| if d.label.is_empty() { inst.machine.clone() } else { d.label.clone() })
                                     .unwrap_or_else(|| inst.machine.clone());
-                                let disp = format!("{label} ({})", inst.room);
+                                let disp = humanity_core::i18n::aside(&label, &inst.room);
                                 if inst.room == room_id {
                                     in_room.push((i, label.clone()));
                                     room_machine_ids.push((inst.id.clone(), label.clone()));
@@ -490,7 +490,7 @@ pub fn draw(ctx: &Context, theme: &Theme, state: &mut GuiState) {
                             }
                             for (ci, from_d, to_d, kind) in &conns_here {
                                 ui.horizontal(|ui| {
-                                    ui.label(RichText::new(format!("{from_d}  ->  {to_d}  ({})", utility_word(kind))).size(theme.font_size_small).color(theme.text_secondary()));
+                                    ui.label(RichText::new(humanity_core::i18n::aside(format!("{from_d}  ->  {to_d}"), utility_word(kind))).size(theme.font_size_small).color(theme.text_secondary()));
                                     if crate::gui::widgets::touch::small_button(ui, RichText::new(t("construction.page.remove")).size(theme.font_size_small).color(theme.danger())).hint("construction.page.rooms_conn_remove_hint").clicked() {
                                         remove_conn_idx = Some(*ci);
                                     }
@@ -1049,7 +1049,7 @@ fn draw_wall_editor(ctx: &Context, theme: &Theme, state: &mut GuiState) {
                         .show_ui(ui, |ui| {
                             for m in mats {
                                 changed |= ui
-                                    .selectable_value(&mut wall.material, m.id, format!("{} ({})", m.name, crate::gui::names::kind(&m.category)))
+                                    .selectable_value(&mut wall.material, m.id, humanity_core::i18n::aside(&m.name, crate::gui::names::kind(&m.category)))
                                     .hint("construction.page.wall_detail_material_option_hint")
                                     .changed();
                             }
@@ -1126,7 +1126,7 @@ fn draw_wall_editor(ctx: &Context, theme: &Theme, state: &mut GuiState) {
                     .selected_text(t("construction.page.wall_detail_add_layer"))
                     .show_ui(ui, |ui| {
                         for m in humanity_ship::home_structure::wall_materials() {
-                            if ui.selectable_label(false, format!("{} ({})", m.name, crate::gui::names::kind(&m.category))).hint("construction.page.wall_detail_add_layer_option_hint").clicked() {
+                            if ui.selectable_label(false, humanity_core::i18n::aside(&m.name, crate::gui::names::kind(&m.category))).hint("construction.page.wall_detail_add_layer_option_hint").clicked() {
                                 // New coat goes on TOP (index 0) -> it becomes the exposed face.
                                 wall.layers.insert(0, humanity_ship::home_structure::SurfaceLayer {
                                     material: m.id,
@@ -1205,10 +1205,10 @@ fn draw_wall_editor(ctx: &Context, theme: &Theme, state: &mut GuiState) {
                         ui.horizontal(|ui| {
                             ui.label(RichText::new(t("construction.page.wall_detail_style")).color(theme.text_muted()));
                             egui::ComboBox::from_id_salt(("op_style", sel, oi))
-                                .selected_text(op.style.clone())
+                                .selected_text(door_style_word(&op.style))
                                 .show_ui(ui, |ui| {
                                     for s in opening_styles() {
-                                        if ui.selectable_label(op.style == *s, s).hint("construction.page.wall_detail_style_option_hint").clicked() {
+                                        if ui.selectable_label(op.style == *s, door_style_word(s)).hint("construction.page.wall_detail_style_option_hint").clicked() {
                                             op.style = s.clone();
                                             changed = true;
                                         }
@@ -1523,7 +1523,7 @@ fn draw_building_info(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         ui.add_space(theme.spacing_xs);
         ui.label(RichText::new(t("construction.page.held_machine_readouts")).size(theme.font_size_small).strong().color(theme.text_muted()));
         for st in &stats {
-            ui.label(RichText::new(format!("  {} : {}  ({})", st.kind, st.value, st.status)).size(theme.font_size_small).color(theme.text_muted()));
+            ui.label(RichText::new(format!("  {}", humanity_core::i18n::aside(humanity_core::i18n::labelled(&st.kind, &st.value), &st.status))).size(theme.font_size_small).color(theme.text_muted()));
         }
     }
     // Connection points (v0.605): the machine's real declared PORTS -- which utility, which way it
@@ -1792,7 +1792,7 @@ fn draw_machine_detail(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     } else {
         for (from, to, kind) in &conns {
             let other = if *from == id { to } else { from };
-            ui.label(RichText::new(format!("{}: {other}", utility_word(kind))).size(theme.font_size_small).color(theme.text_muted()));
+            ui.label(RichText::new(humanity_core::i18n::labelled(utility_word(kind), other)).size(theme.font_size_small).color(theme.text_muted()));
         }
     }
 
@@ -2157,6 +2157,11 @@ fn conduit_parse_end(k: &str) -> Option<humanity_ship::machines::ConduitEnd> {
     }
 }
 
+/// An opening style's name (`construction.door_style.<id>`); one a mod added is shown by its id.
+fn door_style_word(id: &str) -> &str {
+    humanity_core::i18n::known(&format!("construction.door_style.{id}")).unwrap_or(id)
+}
+
 /// Human label for a zone type id (v0.631), falling back to the raw id.
 fn zone_label(type_id: &str) -> String {
     humanity_ship::structure::zone_type(type_id).map(|t| t.label.clone()).unwrap_or_else(|| type_id.to_string())
@@ -2329,7 +2334,7 @@ fn draw_conduit_nodes(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
             }
             for (i, (fr, to, k)) in edges.iter().enumerate() {
                 ui.horizontal(|ui| {
-                    ui.label(RichText::new(format!("{fr} -> {to} ({})", kind_word(k))).size(theme.font_size_small).color(theme.text_muted()));
+                    ui.label(RichText::new(humanity_core::i18n::aside(format!("{fr} -> {to}"), kind_word(k))).size(theme.font_size_small).color(theme.text_muted()));
                     if crate::gui::widgets::touch::small_button(ui, "x").hint("construction.page.conduit_remove_edge_hint").clicked() {
                         remove_edge = Some(i);
                     }
@@ -3052,7 +3057,7 @@ fn draw_object_browser(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         for (i, s) in hs.floors.iter().enumerate() {
             let (x0, z0, x1, z1) = s.rect();
             let c = ((x0 + x1) * 0.5, s.top, (z0 + z1) * 0.5);
-            let name = format!("{}, {}", humanity_ship::storey_edits::slab_name(i, s), humanity_ship::storey_edits::storey_name(hs.storey_of_y(s.top)).to_lowercase());
+            let name = [humanity_ship::storey_edits::slab_name(i, s), humanity_ship::storey_edits::storey_name(hs.storey_of_y(s.top)).to_lowercase()].join(t("common.clause_separator"));
             rows.push(Row { tag: "Floor", key: Key::Slab(i), name, pos: c, selected: state.build.construction_storeys.slab_selected == Some(i), removable: true, on: None, at: world(c, zo) });
         }
     }
@@ -3182,7 +3187,7 @@ fn draw_object_browser(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                         (false, true) => format!("  {}", t("construction.page.badge_hidden")),
                         (false, false) => String::new(),
                     };
-                    let title = format!("{plural} ({}){badge}", group.len());
+                    let title = humanity_core::i18n::aside(&plural, group.len()) + &badge;
                     egui::CollapsingHeader::new(RichText::new(title)
                             .color(if is_locked || is_hidden { theme.warning() } else { theme.text_secondary() }))
                         .id_salt(tag)
@@ -3516,11 +3521,11 @@ fn draw_machines_and_connections(ui: &mut egui::Ui, theme: &Theme, state: &mut G
     let cable_choices: Vec<(String, String)> = humanity_core::utilities::conduit_types()
         .iter()
         .filter(|c| c.utility == humanity_core::utilities::Utility::Electricity)
-        .map(|c| (c.id.clone(), c.label.clone()))
+        .map(|c| (c.id.clone(), c.label_words()))
         .collect();
     // The data-medium choices for the per-data-connection picker (v0.621): ethernet / fibre / WiFi.
     let data_choices: Vec<(String, String)> = humanity_core::utilities::data_media()
-        .map(|c| (c.id.clone(), c.label.clone()))
+        .map(|c| (c.id.clone(), c.label_words()))
         .collect();
     egui::CollapsingHeader::new(RichText::new(tf("construction.page.lines_title", &[("n", &conns.len())])).strong().color(theme.text_primary()))
         .id_salt("hs_conns_sec")
@@ -3604,7 +3609,7 @@ fn draw_machines_and_connections(ui: &mut egui::Ui, theme: &Theme, state: &mut G
                 let mut set_spec: Option<(usize, Option<String>)> = None;
                 for k in &kinds {
                     let count = conns.iter().filter(|(_, _, ck, _)| ck == k).count();
-                    egui::CollapsingHeader::new(RichText::new(format!("{} ({count})", kind_word(k))).color(theme.text_secondary()))
+                    egui::CollapsingHeader::new(RichText::new(humanity_core::i18n::aside(kind_word(k), count)).color(theme.text_secondary()))
                         .id_salt(format!("hs_conn_kind_{k}"))
                         .default_open(true)
                         .show(ui, |ui| {
@@ -3779,7 +3784,7 @@ fn draw_palette(ctx: &Context, theme: &Theme, state: &mut GuiState) {
                                 // The Lights category is this page's own (its name is also its id);
                                 // every other category's id comes from the data, its words by key.
                                 let cat_words = if cat == "Lights" { t("construction.page.palette_lights").to_string() } else { crate::gui::names::kind(cat) };
-                                let txt = RichText::new(format!("{cat_words} ({})", items.len()))
+                                let txt = RichText::new(humanity_core::i18n::aside(&cat_words, items.len()))
                                     .color(if selected { theme.text_on_accent() } else { theme.text_secondary() });
                                 if ui.selectable_label(selected, txt).hint("construction.page.palette_tab_hint").clicked() {
                                     state.build.construction_palette_category = cat.clone();

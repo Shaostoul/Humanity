@@ -449,14 +449,13 @@ pub(crate) fn ship_not_assembled_line(why: &str) -> String {
     };
     let words = words.trim_end().trim_end_matches('.');
     let said = match (file, line) {
-        (Some(file), Some(line)) => format!("{}: {words}", tf("home_reload.file_line", &[("file", &file), ("line", &line)])),
-        (Some(file), None) => format!("{file}: {words}"),
+        (Some(file), Some(line)) => tf("common.label_value", &[("label", &tf("home_reload.file_line", &[("file", &file), ("line", &line)])), ("value", &words)]),
+        (Some(file), None) => tf("common.label_value", &[("label", &file), ("value", &words)]),
         (None, _) => words.to_string(),
     };
     let mut out = tf("home_reload.ship_not_assembled", &[("why", &said)]);
     if names_something_unknown(words) {
-        out.push(' ');
-        out.push_str(t("home_reload.newer_data"));
+        humanity_core::i18n::add_sentence(&mut out, t("home_reload.newer_data"));
     }
     out
 }

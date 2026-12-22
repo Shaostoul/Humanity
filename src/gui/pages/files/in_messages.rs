@@ -212,7 +212,7 @@ pub(crate) fn draw_files_in_messages(ui: &mut egui::Ui, theme: &Theme, state: &m
             .iter()
             .map(|l| tf("voice_note.kb_per_minute", &[("name", &t_dyn(&l.label_key)), ("kb", &l.kb_per_minute())]))
             .collect();
-        widgets::setting_hint(ui, theme, hint, &format!("{} {}", t("voice_note.level_intro"), sizes.join(" ")));
+        widgets::setting_hint(ui, theme, hint, &humanity_core::i18n::sentences(&std::iter::once(t("voice_note.level_intro")).chain(sizes.iter().map(String::as_str)).collect::<Vec<_>>()));
     }
 
     if widgets::toggle(ui, theme, t("files.in_messages.attach_button"), &mut state.prefs.settings.files_in_messages.attach_button) {

@@ -108,12 +108,22 @@ impl Default for Licences {
     }
 }
 
+/// An answer's licences in the person's language (2026-12-22): a server answers in the English of its
+/// data/files/licences.json, whose list is `licences` where the answer says `offered`. Words the
+/// server's operator changed stay theirs.
+fn in_this_language(answer: &Value) -> Value {
+    let mut v = answer.clone();
+    v["licences"] = v["offered"].take();
+    serde_json::from_str(&humanity_core::data_words::text("files/licences.json", v.to_string())).unwrap_or(v)
+}
+
 impl Licences {
     /// Read an answer's `licences` (None or null: [`Licences::default`]).
     pub fn from_json(v: Option<&Value>) -> Licences {
-        let Some(v) = v.filter(|v| v.is_object()) else { return Licences::default() };
+        let Some(v) = v.filter(|v| v.is_object()).map(in_this_language) else { return Licences::default() };
+        let v = &v;
         let offered: Vec<Licence> = v
-            .get("offered")
+            .get("licences")
             .and_then(Value::as_array)
             .map(|a| {
                 a.iter()

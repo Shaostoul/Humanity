@@ -179,7 +179,7 @@ pub fn for_piece(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, e: &Sco
                 }
             };
             let who = match p.program {
-                Some(pr) => format!("{} ({})", staff_words(e, p.staff), program_words(pr)),
+                Some(pr) => humanity_core::i18n::aside(staff_words(e, p.staff), program_words(pr)),
                 None => staff_words(e, p.staff),
             };
             widgets::detail_row(ui, theme, &who, &plays);

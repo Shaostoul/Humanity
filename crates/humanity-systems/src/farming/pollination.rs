@@ -763,7 +763,7 @@ fn hand_pollinate(world: &mut hecs::World, data: &DataStore, d: &PollinationData
     if !done.values().any(|f| *f) {
         said.push(words::t("garden.pollen.not_yet").to_string());
     }
-    super::push_reply(data, said.join(" "));
+    super::push_reply(data, words::sentences_of(&said));
 }
 
 /// What to call a hive in a notice or a row: "bumblebee hive 1" for

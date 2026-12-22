@@ -25,7 +25,7 @@ pub fn level_color(theme: &Theme, level: Level) -> Color32 {
 
 /// The badge's hover words: its type, and for a disguised file what it is doing.
 pub fn hover_words(t: &FileType) -> String {
-    let what = if t.ending.is_empty() { t.label.clone() } else { format!("{} ({})", t.label, t.ending) };
+    let what = if t.ending.is_empty() { t.label.clone() } else { humanity_core::i18n::aside(&t.label, &t.ending) };
     if t.disguised {
         humanity_core::i18n::tf("file_picker.disguised", &[("what", &what)])
     } else {

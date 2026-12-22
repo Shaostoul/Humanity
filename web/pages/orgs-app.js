@@ -132,7 +132,7 @@
       card.append(el('p', '', t('orgs.door.former_title', { when: dayWord(Math.max(...former.map((f) => f[1]))) })), el('p', 'og-muted', t('orgs.door.former_intro')));
       for (const [w, until] of former) {
         const row = el('div', 'og-row');
-        row.append(el('span', '', nameOf(hexToBytes(w)) + ' (' + dayWord(until) + ')'), btn('orgs.door.former_off', 'orgs.door.former_off_hint', async () => { await setSwitch(orgId, w, true); pump(); render(); }));
+        row.append(el('span', '', t('common.aside', { words: nameOf(hexToBytes(w)), aside: dayWord(until) })), btn('orgs.door.former_off', 'orgs.door.former_off_hint', async () => { await setSwitch(orgId, w, true); pump(); render(); }));
         card.append(row);
       }
     }
@@ -150,7 +150,7 @@
       const mem = mods.org.memberOf(st, key);
       return (mem && mem.name) || shortDid(st.did(key));
     });
-    if (names.length) view.append(el('p', 'og-warn', t('orgs.mail.unreachable', { names: names.join(', ') })));
+    if (names.length) view.append(el('p', 'og-warn', t('orgs.mail.unreachable', { names: names.join(t('common.list_separator')) })));
     if (st.held) view.append(el('p', 'og-muted', tn('orgs.held', st.held)));
   }
 
@@ -554,7 +554,7 @@
           const role = ac.act === 'role_set' ? (ac.role.name || ac.role.id) : (ac.role ? roleWord(st, ac.role) : '');
           what = t('orgs.act.' + ac.act, { subject: subject ? shownWord(subject) : '', role });
         }
-        let text = when(line.at) + '  ' + shownWord(actor) + ': ' + what;
+        let text = when(line.at) + '  ' + t('common.label_value', { label: shownWord(actor), value: what });
         if (line.refused) text += '  ' + refusedWords(line.refused);
         body.append(el('div', line.refused ? 'og-muted' : 'og-second', text));
       }

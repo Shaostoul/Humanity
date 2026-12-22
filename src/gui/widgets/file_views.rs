@@ -148,7 +148,7 @@ pub fn list(ui: &mut egui::Ui, theme: &Theme, entries: &[FsEntry], look: &Look) 
     for e in entries {
         let too_big = look.too_big(e);
         let color = if too_big { theme.text_muted() } else if e.is_dir { theme.accent() } else { theme.text_primary() };
-        let label = if e.is_dir { e.name.clone() } else { format!("{}  ({})", e.name, human_size(e.size)) };
+        let label = if e.is_dir { e.name.clone() } else { humanity_core::i18n::aside(&e.name, human_size(e.size)) };
         ui.horizontal(|ui| {
             super::file_badge::show(ui, theme, &type_of(e));
             if look.multiple && !look.dir_mode && !e.is_dir {
@@ -362,7 +362,7 @@ fn cell(ui: &mut egui::Ui, theme: &Theme, e: &FsEntry, look: &Look, width: f32, 
     } else if resp.hovered() {
         painter.rect_stroke(preview, theme.border_radius, Stroke::new(1.0_f32, theme.border()), egui::StrokeKind::Inside);
     }
-    let resp = resp.on_hover_text(if e.is_dir { e.name.clone() } else { format!("{} ({})", e.name, human_size(e.size)) });
+    let resp = resp.on_hover_text(if e.is_dir { e.name.clone() } else { humanity_core::i18n::aside(&e.name, human_size(e.size)) });
     if resp.double_clicked() {
         look.double_click(e).or_else(|| e.is_dir.then(|| Act::Open(e.path.clone())))
     } else if resp.clicked() {

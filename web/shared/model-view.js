@@ -1731,7 +1731,7 @@ void main() {
         ins.nodes.forEach((n, slot) => {
           const kind = n.kind === 'empty' ? (n.convention ? inspectWords('model_inspect.kind_empty', { kind: n.convention }) : inspectWords('model_inspect.kind_empty_none'))
             : n.kind === 'lod' ? inspectWords('model_inspect.kind_lod', { n: n.convention }) : inspectWords('model_inspect.kind_' + n.kind);
-          const b = node('button', 'model-view-node' + (look.selected === slot ? ' selected' : ''), (n.name || inspectWords('model_inspect.unnamed')) + ' (' + kind + ')',
+          const b = node('button', 'model-view-node' + (look.selected === slot ? ' selected' : ''), inspectWords('common.aside', { words: n.name || inspectWords('model_inspect.unnamed'), aside: kind }),
             'display:block;background:' + (look.selected === slot ? 'var(--bg-tertiary)' : 'none') + ';border:0;padding:1px 4px;margin-left:' + Math.min(n.depth, 12) * 10 + 'px;cursor:pointer;font-size:var(--text-xs);text-align:left;color:' + (n.kind === 'empty' ? 'var(--accent)' : 'var(--text-primary)') + ';');
           b.type = 'button';
           b.title = inspectWords('model_inspect.node_hint');

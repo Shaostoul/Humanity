@@ -17,11 +17,11 @@
     "no_help/The game has no use for a combat stimulant yet, so you keep it.": "战斗兴奋剂在游戏里目前还没有用处，所以你把它留着。",
     "no_help/Vitamins make up for a diet that lacks them, and the game does not track vitamins yet, so you keep them.": "维生素用来补充饮食中缺少的维生素，而游戏目前还不记录维生素，所以你把它留着。",
     "no_help/A splint holds a broken bone still until a doctor can set it. A bad fall can break a bone, but the game does not model splinting or a doctor yet, so a break heals by itself either way and you keep the splint. It also goes into a Medkit.": "夹板能把骨折的骨头固定住不动，直到医生来复位。摔得重可能会骨折，但游戏目前还没有模拟上夹板，也没有医生，所以用不用夹板，骨折都会自行愈合，夹板你留着。它还可以用来制作医疗包。",
-    "used/You clean your wounds with antiseptic.": "你用伤口消毒液清洗了伤口。",
-    "no_help/Antiseptic cleans a wound so that it does not go bad, and you have none that needs it, so you keep it. It also goes into a Medkit.": "伤口消毒液用来清洗伤口，让它不会恶化，而你没有需要清洗的伤口，所以你把它留着。它还可以用来制作医疗包。",
+    "used/You rinse your wounds with clean water, wipe the skin around them with antiseptic and cover them.": "你用干净的水冲洗伤口，用皮肤消毒液擦拭伤口周围的皮肤，再把伤口盖好。",
+    "no_help/Antiseptic cleans the skin around a wound, which makes the wound less likely to go bad, and you have none that needs it, so you keep it. It also goes into a Medkit. In life, rinse the wound itself under clean running water and keep antiseptic out of it: it can harm the skin and slow healing (NI Direct, MedlinePlus).": "皮肤消毒液用来清洁伤口周围的皮肤，让伤口不那么容易恶化，而你没有需要处理的伤口，所以你把它留着。它还可以用来制作医疗包。在现实生活中，伤口本身要用干净的流动水冲洗，不要让消毒液进入伤口：它可能损伤皮肤，也可能让伤口愈合得更慢（NI Direct，MedlinePlus）。",
     "no_help/A poultice is laid on a swelling or a bruise, and the game does not model either yet, so you keep it.": "草药敷包要敷在肿胀处或瘀伤上，而游戏目前还没有模拟这两种情况，所以你把它留着。",
     "no_help/Surgery needs a trained surgeon and someone to operate on, and the game has neither yet, so you keep the kit.": "手术需要受过培训的外科医生，还要有需要做手术的人，而游戏里目前两样都没有，所以你把手术包留着。",
     "no_help/A transfusion needs blood of a matching type, someone trained to give it and a person who has lost a lot of blood; the game models none of that yet, so you keep it.": "输血需要血型相配的血液、受过输血培训的人，还要有大量失血的病人；游戏目前还没有模拟这些，所以你把它留着。",
-    "no_help/A defibrillator is for someone whose heart has stopped. Yours has not, so it would do nothing, and you keep it.": "除颤器是给心脏骤停的人用的。你的心脏没有骤停，用了也没有任何作用，所以你把它留着。"
+    "no_help/A defibrillator is for cardiac arrest: the heart has stopped pumping blood, and the person has collapsed and is not breathing normally. Yours is beating, so you do not need one, and you keep it.": "除颤器用于心脏骤停：心脏已经停止泵血，人已经倒下，没有正常呼吸。你的心脏还在跳动，不需要用它，所以你把它留着。"
   }
 }

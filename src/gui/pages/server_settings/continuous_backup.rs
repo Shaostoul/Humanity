@@ -302,7 +302,7 @@ fn draw_panel(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, p: &mut Pa
                 let summary = s["config"]["destination"]["summary"].as_str().unwrap_or(t("server_settings.continuous_backup.nowhere_yet")).to_string();
                 row(ui, t("server_settings.continuous_backup.row_where"), summary);
                 let newest = if g("restorable_to_ms") > 0 {
-                    format!("{} ({})", utc_text(g("restorable_to_ms")), ago(now, g("restorable_to_ms")))
+                    humanity_core::i18n::aside(utc_text(g("restorable_to_ms")), ago(now, g("restorable_to_ms")))
                 } else {
                     t("server_settings.continuous_backup.none_yet").into()
                 };
@@ -336,7 +336,7 @@ fn draw_panel(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, p: &mut Pa
                 // The relay's own words for its last alert, and when it was sent.
                 let last_alert = st["last_alert"].as_str().unwrap_or("");
                 if !last_alert.is_empty() {
-                    row(ui, t("server_settings.continuous_backup.row_last_alert"), format!("{} ({})", last_alert, ago(now, g("last_alert_ms"))));
+                    row(ui, t("server_settings.continuous_backup.row_last_alert"), humanity_core::i18n::aside(last_alert, ago(now, g("last_alert_ms"))));
                 }
             });
             widgets::body_hint(ui, theme, t("server_settings.continuous_backup.key_note"));

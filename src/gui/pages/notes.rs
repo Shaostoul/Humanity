@@ -267,8 +267,8 @@ fn draw_page(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                         ui.separator();
 
                         // Word count
-                        let word_count = note.content.split_whitespace().count();
-                        let char_count = note.content.len();
+                        let word_count = humanity_core::text::word_count(&note.content);
+                        let char_count = note.content.chars().count();
                         ui.label(
                             RichText::new(tf(
                                 "notes.word_char_count",

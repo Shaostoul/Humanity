@@ -1391,7 +1391,7 @@ fn draw_server_row(
         theme.text_primary()
     };
     let label = match spec.online_count {
-        Some(n) => format!("{} ({})", spec.name, n),
+        Some(n) => humanity_core::i18n::aside(&spec.name, n),
         None => spec.name.clone(),
     };
     // Elide the name against the RESERVED right cluster. The tag is

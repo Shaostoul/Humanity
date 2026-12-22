@@ -609,6 +609,7 @@ pub struct TowerCompat {
 /// else `None` plus a note naming the warmest-floor and coolest-ceiling plants.
 #[cfg(feature = "native")]
 fn intersect_axis(windows: &[(String, (f32, f32))], label: &str) -> (Option<(f32, f32)>, Option<String>) {
+    use humanity_core::i18n::tf;
     let valid: Vec<&(String, (f32, f32))> =
         windows.iter().filter(|(_, (lo, hi))| hi > lo).collect();
     if valid.is_empty() {
@@ -630,7 +631,7 @@ fn intersect_axis(windows: &[(String, (f32, f32))], label: &str) -> (Option<(f32
         .unwrap();
     (
         None,
-        Some(format!("{}: {} vs {} have no overlap", label, warm.0, cool.0)),
+        Some(tf("common.label_value", &[("label", &label), ("value", &tf("home.tower_no_overlap", &[("warm", &warm.0), ("cool", &cool.0)]))])),
     )
 }
 
@@ -662,8 +663,8 @@ pub fn compute_tower_compat(
             hum_w.push((d.name.clone(), (d.humidity_min, d.humidity_max)));
         }
     }
-    let (temp, temp_c) = intersect_axis(&temp_w, "Temp");
-    let (humidity, hum_c) = intersect_axis(&hum_w, "Humidity");
+    let (temp, temp_c) = intersect_axis(&temp_w, humanity_core::i18n::t("home.temp"));
+    let (humidity, hum_c) = intersect_axis(&hum_w, humanity_core::i18n::t("your_home.humidity"));
     let conflicts: Vec<String> = [temp_c, hum_c].into_iter().flatten().collect();
     // Total daily water draw across ALL slots (not distinct species), and the
     // harvest window across the distinct species.

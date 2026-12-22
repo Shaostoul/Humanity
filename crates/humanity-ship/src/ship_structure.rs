@@ -43,6 +43,7 @@
 //! `validate` refuses overlapping plots, zones and corridor tubes.
 
 use humanity_core::vertex::Vertex;
+use humanity_core::words;
 use crate::fibonacci::{floor_quad, wall_box, HomesteadMeshes, RoomInfo, TrimGroup};
 use crate::home_structure::{HomeStructure, ShellCut, Zone};
 use glam::Vec3;
@@ -2282,15 +2283,15 @@ impl ShipStructure {
     pub fn save_assembled(&self, data_dir: &Path) -> Result<String, String> {
         let design = self
             .home_design()
-            .ok_or_else(|| "this ship was not assembled from a plot, so it has no home file to save".to_string())?;
+            .ok_or_else(|| words::t("construction.keep.no_home_file").to_string())?;
         let home_path: PathBuf = data_dir.join(HOME_DESIGNS_DIR).join(format!("{}.ron", design.kind));
         // A file someone is halfway through editing (it does not load) is theirs, never written over
         // (BUG-615): the home stays in the game, and the next Save after the file loads writes it.
         if let Some(why) = std::fs::read_to_string(&home_path).ok().and_then(|text| HomeDesign::parse(&text, &design.kind).err()) {
-            return Err(format!("your home was not saved: {} {why}", home_path.display()));
+            return Err(words::tf("construction.keep.home_failed", &[("error", &format!("{} {why}", home_path.display()))]));
         }
-        design.save(&home_path).map_err(|e| format!("your home was not saved: {e}"))?;
-        Ok("Saved your home.".to_string())
+        design.save(&home_path).map_err(|e| words::tf("construction.keep.home_failed", &[("error", &e)]))?;
+        Ok(words::t("construction.keep.home").to_string())
     }
 
     /// Write this struct to RON as it stands (the ship-file writer), keeping an existing file's

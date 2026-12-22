@@ -59,6 +59,34 @@ pub struct Glossary {
     /// Category id → human-readable display name.
     #[allow(dead_code)]
     categories: HashMap<String, String>,
+    /// The terms' names in a language written without spaces (杠杆), each with its key, so text in
+    /// that language finds its terms too (`named_without_spaces`). Empty in English.
+    named: HashMap<char, Vec<(String, String)>>,
+}
+
+/// The names `Glossary::cut` looks for, by their first character, the longest first: a term's Chinese
+/// or Japanese name, without the letters in brackets after it (天文单位（AU）). Left out: a name of one
+/// character, which other words are full of (铁 iron, 铁路 railway), and a term with words in brackets
+/// saying which of its senses is meant (系统（ECS） is "system (ecs)", 生成（在世界里出现）), since the bare word
+/// usually means the everyday one.
+fn named_without_spaces(terms: &HashMap<String, GlossaryEntry>) -> HashMap<char, Vec<(String, String)>> {
+    let mut keys: Vec<&String> = terms.keys().filter(|k| !k.contains('(')).collect();
+    // Two terms with one name: the first by key, the same on every start.
+    keys.sort();
+    let mut named: HashMap<char, Vec<(String, String)>> = HashMap::new();
+    for key in keys {
+        let (name, brackets) = terms[key].term.split_once('（').unwrap_or((&terms[key].term, ""));
+        let name = name.trim();
+        if name.chars().count() < 2 || !name.contains(humanity_core::text::unspaced) || brackets.contains(humanity_core::text::unspaced) {
+            continue;
+        }
+        let Some(first) = name.chars().next() else { continue };
+        named.entry(first).or_default().push((name.to_string(), key.clone()));
+    }
+    for names in named.values_mut() {
+        names.sort_by_key(|(name, _)| std::cmp::Reverse(name.len()));
+    }
+    named
 }
 
 impl Glossary {
@@ -66,7 +94,38 @@ impl Glossary {
     /// in the dictionary — caller should fall back to "no definition
     /// available" or just render plain text.
     pub fn lookup(&self, term: &str) -> Option<&GlossaryEntry> {
-        self.terms.get(&term.to_lowercase())
+        self.terms.get(&term.to_lowercase()).or_else(|| {
+            let name = term.trim();
+            let (_, key) = self.named.get(&name.chars().next()?)?.iter().find(|(n, _)| n == name)?;
+            self.terms.get(key)
+        })
+    }
+
+    /// `text` cut into pieces, true for each that is a term's name in a language written without
+    /// spaces, the longest name at each place. The pieces joined are `text` again.
+    pub fn cut<'a>(&self, text: &'a str) -> Vec<(&'a str, bool)> {
+        let mut out = Vec::new();
+        // What is not in `out` yet, and how far into it no term begins.
+        let (mut rest, mut read) = (text, 0);
+        loop {
+            let (before, ahead) = rest.split_at(read);
+            let Some(c) = ahead.chars().next() else { break };
+            match self.named.get(&c).and_then(|names| names.iter().find(|(name, _)| ahead.starts_with(name.as_str()))) {
+                Some((name, _)) => {
+                    let (term, after) = ahead.split_at(name.len());
+                    if !before.is_empty() {
+                        out.push((before, false));
+                    }
+                    out.push((term, true));
+                    (rest, read) = (after, 0);
+                }
+                None => read += c.len_utf8(),
+            }
+        }
+        if !rest.is_empty() {
+            out.push((rest, false));
+        }
+        out
     }
 
     /// Look up a single word as clicked in running text (v0.989, the
@@ -140,7 +199,7 @@ pub fn install() -> &'static Glossary {
                     Ok(g) => g,
                     Err(e2) => {
                         log::warn!("Embedded glossary also failed ({e2}); dictionary blank.");
-                        return Glossary { terms: HashMap::new(), categories: HashMap::new() };
+                        return Glossary { terms: HashMap::new(), categories: HashMap::new(), named: HashMap::new() };
                     }
                 }
             }
@@ -152,7 +211,8 @@ pub fn install() -> &'static Glossary {
             .map(|(k, v)| (k.to_lowercase(), v))
             .collect();
         log::info!("Glossary loaded: {} terms across {} categories.", terms.len(), parsed.categories.len());
-        Glossary { terms, categories: parsed.categories }
+        let named = named_without_spaces(&terms);
+        Glossary { terms, categories: parsed.categories, named }
     })
 }
 
@@ -185,6 +245,24 @@ mod tests {
                 e.category
             );
         }
+    }
+
+    /// Chinese text is cut at its terms, longest name first, and a cut-out name is looked up like an
+    /// English word; English text comes back whole.
+    #[test]
+    fn terms_are_found_in_text_written_without_spaces() {
+        let entry = |term: &str| super::GlossaryEntry { term: term.into(), category: String::new(), definition: String::new(), link: String::new() };
+        let terms: std::collections::HashMap<_, _> = [("lever", "杠杆"), ("lever arm", "杠杆臂"), ("au", "天文单位（AU）"), ("iron", "铁"), ("system (ecs)", "系统（ECS）"), ("spawn", "抬起（在世界里出现）"), ("relay", "relay")]
+            .map(|(k, t)| (k.to_string(), entry(t)))
+            .into();
+        let named = super::named_without_spaces(&terms);
+        let g = super::Glossary { terms, categories: Default::default(), named };
+        assert_eq!(g.cut("用杠杆臂抬起铁路系统，再用杠杆。"), [("用", false), ("杠杆臂", true), ("抬起铁路系统，再用", false), ("杠杆", true), ("。", false)]);
+        assert_eq!(g.cut("一天文单位"), [("一", false), ("天文单位", true)], "without what stands in brackets");
+        assert_eq!(g.cut("a relay and a lever"), [("a relay and a lever", false)]);
+        assert_eq!(g.lookup("杠杆臂").map(|e| e.term.as_str()), Some("杠杆臂"));
+        assert_eq!(g.lookup("Relay").map(|e| e.term.as_str()), Some("relay"));
+        assert!(g.lookup("铁路").is_none());
     }
 
     /// The embedded fallback (v0.1030) must itself parse with the full

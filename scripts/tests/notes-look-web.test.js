@@ -88,7 +88,7 @@ async function bootNotes(notes) {
   const ctx = {
     document: doc, console: { log() {}, info() {}, warn() {}, error() {} },
     localStorage: { getItem: () => null, setItem() {}, removeItem() {} },
-    i18n: { t, tn }, setTimeout: () => 0, clearTimeout() {}, crypto: globalThis.crypto, Date,
+    i18n: { t, tn, wordCount: require(path.join(ROOT, 'web', 'shared', 'i18n.js')).wordCount }, setTimeout: () => 0, clearTimeout() {}, crypto: globalThis.crypto, Date,
     holdConfirm: async () => { throw new Error('Delete asks in its own row, never a pop-up'); },
     HosNotes: { openStore: async () => store },
     getPqIdentity: async () => ({ dilithiumPublicHex: 'abc123' }),

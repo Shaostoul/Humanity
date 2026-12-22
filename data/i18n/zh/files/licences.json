@@ -1,0 +1,36 @@
+{
+  "words": {
+    "licences/all_rights_reserved/name": "保留所有权利",
+    "licences/all_rights_reserved/line": "你保留全部权利：别人可以在这里看到它，但要复制、分享或修改，需要得到你的许可。",
+    "licences/cc_by_4/name": "CC BY 4.0",
+    "licences/cc_by_4/line": "只要署上你的名字，任何人都可以复制、分享和修改它，用于任何目的，包括商业用途。",
+    "licences/cc_by_sa_4/name": "CC BY-SA 4.0",
+    "licences/cc_by_sa_4/line": "任何人都可以复制、分享和修改它，包括用于商业用途，条件是署上你的名字，并以同样的许可证分享他们修改后的版本。",
+    "licences/cc_by_nc_4/name": "CC BY-NC 4.0",
+    "licences/cc_by_nc_4/line": "只要署上你的名字，任何人都可以复制、分享和修改它，但不能用于商业目的。",
+    "licences/cc0_1/name": "CC0 1.0",
+    "licences/cc0_1/line": "你放弃对它的权利：任何人都可以复制、分享和修改它，用于任何目的，不必署名。",
+    "game_offer/label": "提供给游戏使用",
+    "cc_warning": "对于别人已经取得的副本，知识共享（Creative Commons）许可证无法收回。",
+    "cc_members_warning": "如果内容仅限成员，知识共享（Creative Commons）许可证会允许每个收到它的成员再把它公开发布。",
+    "hosting/heading": "你上传的内容仍然属于你。",
+    "hosting/text": "你把文件放到这个服务器上时，你对它拥有的每一项权利都仍然属于你。你给予运营这个服务器的人，以及以后接手运营它的任何人，一项免费的、非独占的许可：存储你的文件，保留备份副本，制作它的预览图和较小的副本，并向你选择的人（所有人，或这个服务器的成员）展示它、提供下载；这项许可只限于这个服务器，也只在你把文件留在这里期间有效。你移除文件或删除账户时，这项许可即告终止，但备份副本除外，它们会按服务器自己的时间表到期清除。这项许可不允许其他任何人使用你的文件：别人可以怎样使用它，由你选择的许可证决定。只上传你有权分享的内容。"
+  },
+  "made_from": {
+    "licences/all_rights_reserved/name": "680c6f",
+    "licences/all_rights_reserved/line": "870697",
+    "licences/cc_by_4/name": "78f56b",
+    "licences/cc_by_4/line": "951c9e",
+    "licences/cc_by_sa_4/name": "4bd354",
+    "licences/cc_by_sa_4/line": "988c29",
+    "licences/cc_by_nc_4/name": "eafc0e",
+    "licences/cc_by_nc_4/line": "c0aedf",
+    "licences/cc0_1/name": "94aa81",
+    "licences/cc0_1/line": "605fc4",
+    "game_offer/label": "202e82",
+    "cc_warning": "fb41b8",
+    "cc_members_warning": "0fbda8",
+    "hosting/heading": "2e3a34",
+    "hosting/text": "04a72f"
+  }
+}

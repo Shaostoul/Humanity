@@ -563,7 +563,7 @@ fn top_line(ui: &mut Ui, theme: &Theme, state: &GuiState, view: &HomeView) {
         Rules::Away => t("your_home.away"),
         Rules::Held => t("your_home.held"),
     };
-    ui.add(egui::Label::new(RichText::new(format!("{} {rules}", t("your_home.source_here"))).size(theme.font_size_small).color(theme.text_muted())).wrap());
+    ui.add(egui::Label::new(RichText::new(tf("common.two_sentences", &[("first", &t("your_home.source_here")), ("second", &rules)])).size(theme.font_size_small).color(theme.text_muted())).wrap());
 }
 
 /// The status band: a tile for each part of the home the layout shows, in its order; a click goes
@@ -964,7 +964,7 @@ pub fn area_lines(a: &GrowArea, view: &HomeView) -> Vec<(String, Option<Standing
         }
         let water = if a.by_hand { t("your_home.area_hand") } else { t("your_home.area_irrigated") };
         let health = tf("your_home.area_health", &[("health", &a.health), ("water", &a.water)]);
-        out.push((format!("{health}, {water}"), None));
+        out.push((humanity_core::i18n::clauses(&[&health, water]), None));
     }
     if a.thirsty > 0 {
         out.push((tn("your_home.crops_thirsty", i64::from(a.thirsty), &[]), Some(Standing::Watch)));
@@ -999,14 +999,16 @@ fn rows(ui: &mut Ui, theme: &Theme, salt: &str, rows: &[(&str, String)]) {
 /// heater), and the air handlers' coils as water given back from the air, saying so when a coil
 /// condenses nothing.
 pub(crate) fn water_lines(state: &GuiState, w: &humanity_systems::home_view::Water) -> Vec<String> {
+    // "Tank: 120 of 1000 L", the way the language writes a label and what it says.
+    let said_of = |name: &str, words: &str| tf("common.label_value", &[("label", &name), ("value", &words)]);
     let mut out = Vec::new();
     for f in &w.tanks {
         let mut words = tf("home_systems.litres_of", &[("n", &format!("{:.0}", f.litres)), ("cap", &format!("{:.0}", f.capacity_l))]);
         if f.inflow_lpm > 0.0 {
             let what = water_inlet_name(state, &f.machine).unwrap_or_else(|| t("your_home.inflow_unnamed").to_string());
-            words = format!("{words}, {}", tf("your_home.tank_inflow", &[("what", &what), ("n", &lpm_text(f.inflow_lpm))]));
+            words = humanity_core::i18n::clauses(&[&words, &tf("your_home.tank_inflow", &[("what", &what), ("n", &lpm_text(f.inflow_lpm))])]);
         }
-        out.push(format!("{}: {words}", counted(state, &f.machine, f.count)));
+        out.push(said_of(&counted(state, &f.machine, f.count), &words));
     }
     // A rate is shown only for what runs, and never as a zero for something flowing: none
     // running says so with no rate, running with nothing flowing says that in words.
@@ -1014,10 +1016,10 @@ pub(crate) fn water_lines(state: &GuiState, w: &humanity_systems::home_view::Wat
         let words = tf("your_home.running_of", &[("running", &f.running), ("n", &f.count)]);
         let rate = match (f.running, f.lpm > 0.0) {
             (0, _) => String::new(),
-            (_, false) => format!(", {}", t("your_home.none_flowing")),
-            (_, true) => format!(", {}", tf("home_systems.lpm", &[("n", &lpm_text(f.lpm))])),
+            (_, false) => t("your_home.none_flowing").to_string(),
+            (_, true) => tf("home_systems.lpm", &[("n", &lpm_text(f.lpm))]),
         };
-        out.push(format!("{}: {words}{rate}", machine_name(state, &f.machine)));
+        out.push(said_of(&machine_name(state, &f.machine), &humanity_core::i18n::clauses(&[&words, &rate])));
     }
     for f in &w.treats {
         let words = if f.running > 0 && f.lpm > 0.0 {
@@ -1026,15 +1028,15 @@ pub(crate) fn water_lines(state: &GuiState, w: &humanity_systems::home_view::Wat
             tf("your_home.treats", &args)
         } else {
             let running = tf("your_home.running_of", &[("running", &f.running), ("n", &f.count)]);
-            if f.running > 0 { format!("{running}, {}", t("your_home.none_flowing")) } else { running }
+            humanity_core::i18n::clauses(&[&running, if f.running > 0 { t("your_home.none_flowing") } else { "" }])
         };
-        out.push(format!("{}: {words}", machine_name(state, &f.machine)));
+        out.push(said_of(&machine_name(state, &f.machine), &words));
     }
     for f in &w.from_air {
         let lpm = lpm_text(f.lpm);
         let args: [(&str, &dyn std::fmt::Display); 3] = [("running", &f.running), ("n", &f.count), ("lpm", &lpm)];
         let words = if f.lpm > 0.0 { tf("your_home.from_air", &args) } else { tf("your_home.from_air_none", &args) };
-        out.push(format!("{}: {words}", counted(state, &f.machine, f.count)));
+        out.push(said_of(&counted(state, &f.machine, f.count), &words));
     }
     out
 }

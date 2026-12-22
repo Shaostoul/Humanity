@@ -355,7 +355,7 @@ fn load_tower_cups(data_dir: &Path) -> Vec<TowerCups> {
 
 /// What one grow machine type grows: `food_supply_kcal_per_day` plots
 /// (crop, one plot's floor in m2 or `None` for a single plant, how many), and
-/// a short name for the card ("potato", "50 cups").
+/// what it grows in the person's words for the card ("Potato", "50 cups").
 #[derive(Debug, Clone, PartialEq)]
 pub struct GrowPlan {
     pub plots: Vec<(String, Option<f32>, f32)>,
@@ -411,14 +411,15 @@ impl GrowFoodModel {
             for c in &cups {
                 *per_crop.entry(c.clone()).or_insert(0.0) += 1.0;
             }
-            let grows = format!("{} cups", cups.len());
+            let grows = crate::words::tn("your_home.unit_cups", cups.len() as i64, &[]);
             return Some(GrowPlan { plots: per_crop.into_iter().map(|(c, n)| (c, None, n)).collect(), grows });
         }
         let crop = self.showcase.bed_crops.get(machine).cloned().or_else(|| medium.default_crop.clone())?;
         let n = medium.plots.max(1);
         let footprint = (size.0 * size.2).max(0.0);
         let per_plot = if medium.stacked { footprint } else { footprint / n as f32 };
-        Some(GrowPlan { plots: vec![(crop.clone(), Some(per_plot), n as f32)], grows: crop })
+        let grows = self.plants.get(&crop).map_or_else(|| crop.replace('_', " "), |p| p.name.clone());
+        Some(GrowPlan { plots: vec![(crop.clone(), Some(per_plot), n as f32)], grows })
     }
 
     /// The machine type's computed food, or `None` when it is not a grow
@@ -587,7 +588,7 @@ mod tests {
             assert!((grown.kcal_per_day - model_kcal).abs() < 1e-3, "{file}: card {} vs model {model_kcal}", grown.kcal_per_day);
             let food: Vec<_> = h.stats_for("grow_bed").into_iter().filter(|s| s.kind == "food").collect();
             assert_eq!(food.len(), 1, "{file}: one food line on the card");
-            assert_eq!(food[0].value, food_value(model_kcal, "potato"), "{file}");
+            assert_eq!(food[0].value, food_value(model_kcal, &plants.get("potato").unwrap().name), "{file}");
         }
     }
 

@@ -661,7 +661,9 @@ test("Settings > Files in messages: the level row, each with what a minute costs
   };
   const row = (label, control, explain) => { rows.push({ label, control, explain }); return { label }; };
   const box = { appendChild() {} };
-  V.drawSettingRow(box, row, select, storage);
+  // The words are their keys here, but for the joiner, which has to put its two sentences together.
+  global.i18n = { t: (k, v) => (k === "common.two_sentences" ? v.first + " " + v.second : k) };
+  try { V.drawSettingRow(box, row, select, storage); } finally { delete global.i18n; }
   assert.equal(rows.length, 1);
   assert.equal(rows[0].label, "voice_note.level_title");
   assert.deepEqual(sel.choices, ["smaller", "clearer"], "the levels are the data file's");

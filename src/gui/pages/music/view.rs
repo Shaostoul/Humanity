@@ -147,7 +147,7 @@ fn piece_words(sheet: &Sheet, playing: &Playing) -> (String, Option<String>) {
         .lib
         .genres
         .get(dominant as usize)
-        .map(|g| sheet.leads.iter().enumerate().filter_map(|(k, &i)| g.leads.get(i as usize).map(|e| (k, voice_words(e.part.as_deref().unwrap_or(&e.instrument))))).map(|(k, v)| format!("{} ({})", v, role_words(k))).collect())
+        .map(|g| sheet.leads.iter().enumerate().filter_map(|(k, &i)| g.leads.get(i as usize).map(|e| (k, voice_words(e.part.as_deref().unwrap_or(&e.instrument))))).map(|(k, v)| humanity_core::i18n::aside(v, role_words(k))).collect())
         .unwrap_or_default();
     (words, (!leads.is_empty()).then(|| t("music_page.leads_line").replace("{{leads}}", &leads.join(t("common.list_separator")))))
 }

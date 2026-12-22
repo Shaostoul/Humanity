@@ -1,14 +1,14 @@
 {
   "words": {
     "cared/It has been cared for, so it is unlikely to go bad.": "伤口已经护理过，所以不太会恶化。",
-    "uncared/Clean and cover it (a Bandage, a Medkit or Antiseptic) or it may go bad.": "请清洗并包扎好（用绷带、医疗包或伤口消毒液），否则可能会恶化。",
+    "uncared/Clean and cover it (a Bandage, a Medkit or Antiseptic) or it may go bad.": "请清洗并包扎好（用绷带、医疗包或皮肤消毒液），否则可能会恶化。",
     "cared_hud/cared for": "已护理",
     "uncared_hud/needs cleaning and covering": "需要清洗和包扎",
     "given/Your wounds are cared for, so they are unlikely to go bad.": "你的伤口已经护理好，所以不太会恶化。",
     "new_wound/The new wound is not covered yet: clean and cover it too.": "新的伤口还没有包扎：也要清洗并包扎好。",
     "onset/You are bleeding.": "你在流血。",
     "course/An ordinary bleed stops on its own in about {time}.": "普通的出血大约 {time} 后会自行止住。",
-    "helps/A Bandage or a Medkit stops it now, and in life so does pressing firmly on it; if it spurts or will not stop, call an ambulance (NHS). You do not heal while it bleeds.": "绷带或医疗包能立刻止血；在现实生活中，用力按住伤口也可以；如果血往外喷，或者止不住，就叫救护车（英国 NHS）。流血期间，你不会恢复健康。",
+    "helps/In the game a Bandage or a Medkit stops it at once. In life, press firmly on it with a clean cloth and keep pressing; if something is stuck in it, leave it in and press either side of it. Call an ambulance if it spurts, or if 10 minutes of pressing has not stopped it (NHS, MedlinePlus). You do not heal while it bleeds.": "在游戏里，绷带或医疗包能立刻止血。在现实生活中，用干净的布用力按住伤口，一直按着不放；如果有东西扎在伤口里，不要拔出来，按住它的两侧。如果血往外喷，或者按了 10 分钟还没止住，就叫救护车（英国 NHS、MedlinePlus）。流血期间，你不会恢复健康。",
     "hud/a Bandage stops it": "绷带可以止住",
     "healed/The bleeding has stopped.": "血已经止住了。",
     "onset/The bite has left a wound.": "被咬的地方留下了伤口。",

@@ -2,7 +2,7 @@
   "words": {
     "routes/0/kind": "直接给维护者",
     "routes/0/button": "在 Patreon 上支持",
-    "routes/0/goes_to": "你给的钱归维护者 Shaostoul，由他个人收取，所以不能抵税。",
+    "routes/0/goes_to": "你给的钱归维护者 Shaostoul 本人，所以不能抵税。",
     "routes/1/kind": "非营利组织",
     "routes/1/about": "通过环境卫生、回收利用和社区清洁来对抗贫困，服务无家可归者和弱势社区。",
     "routes/1/button": "捐给 Sponsor-a-Can",

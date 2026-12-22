@@ -89,7 +89,7 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         if actions.is_empty() {
             continue;
         }
-        egui::CollapsingHeader::new(RichText::new(format!("{} ({})", cat.label, actions.len())).size(theme.font_size_body).color(theme.text_primary()))
+        egui::CollapsingHeader::new(RichText::new(humanity_core::i18n::aside(&cat.label, actions.len())).size(theme.font_size_body).color(theme.text_primary()))
             .id_salt(format!("admin_cat_{}", cat.id))
             .default_open(!filter.is_empty())
             .show(ui, |ui| {
