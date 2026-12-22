@@ -122,7 +122,7 @@
       "text": "Pour it into clean, sanitised containers and cover them tightly.",
       "detail": [
         "Use containers made for food or water, never ones that held chemicals such as bleach or pesticides.",
-        "To sanitise a container, wash it with soap and rinse it. Mix 1 teaspoon of unscented household bleach (5 to 9 percent sodium hypochlorite on the label) into 1 quart (4 cups) of water, pour it in, cover the container and shake it so the mix wets every inside surface. Wait at least 30 seconds, pour it out, and let the container air-dry before you fill it.",
+        "To sanitise a container, wash it with soap and rinse it. Mix 1 teaspoon (5 ml) of unscented household bleach (5 to 9 percent sodium hypochlorite on the label) into 1 quart (4 cups, about 950 ml) of water, pour it in, cover the container and shake it so the mix wets every inside surface. Wait at least 30 seconds, pour it out, and let the container air-dry before you fill it.",
         "Pour the water out to use it. Do not touch the water or the inside of the container with your hands; if you use a scoop, use a clean one every time."
       ],
       "uses": ["water_jerrycan_empty_0"],
@@ -232,7 +232,7 @@
       "note": "Also: keep children out of the kitchen while preparing meals, or in a safe supervised area; turn pot handles inward and out of a child's reach and use the rear burners when possible; keep hot liquids away from counter and table edges. Read through a page reader; the page says revised December 2025."
     }
   ],
-  "review": { "status": "sourced", "hash": "7757c5342997ceca0e224dff6e06d0044a96ed5a1455728c39793309b003ea43", "checked": "2026-12-21", "by": "two refutation passes (AI) in October 2026, and a third on 2026-12-21 whose additions were each read at their source", "person": null },
+  "review": { "status": "sourced", "hash": "f696ed6eb3a1b0304ddf0239ed5b449076da9f3b6c5edd9f0d9ded3898dae6bc", "checked": "2026-12-22", "by": "two refutation passes (AI) in October 2026, a third on 2026-12-21 whose additions were each read at their source, and a fourth on 2026-12-22 of the storing step, where metric amounts were added", "person": null },
   "written_by": "ai",
-  "updated": "2026-12-21"
+  "updated": "2026-12-22"
 }

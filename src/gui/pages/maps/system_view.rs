@@ -147,7 +147,7 @@ pub(super) fn draw_system_view(ui: &mut egui::Ui, theme: &Theme, state: &mut Gui
     let mut placer = LabelPlacer::new(rect.shrink(2.0), LABEL_GAP);
     placer.reserve(Rect::from_min_max(rect.min, Pos2::new(rect.right(), rect.top() + 64.0)));
     let hud = Hud::layout(ui, theme, state, rect, &proj, (sim_time, &conjunctions, eclipse.as_ref()));
-    for r in hud.rects().into_iter().chain(super::ship_view::picker_rect(theme, state, rect)).chain(super::search::panel_rect(theme, &state.tools.maps, rect)) {
+    for r in hud.rects().into_iter().chain(super::ship_view::picker_rect(theme, state, rect)).chain(super::search::panel_rect(theme, state, rect)) {
         placer.reserve(r);
     }
 
@@ -395,7 +395,7 @@ pub(super) fn draw_system_view(ui: &mut egui::Ui, theme: &Theme, state: &mut Gui
     if world != WorldDrawn::Everything && you_layer::near_the_ship(&state.tools.maps) {
         if let Some(why) = you_layer::world_layer_want(&state.tools.maps).reason() {
             let font = egui::FontId::proportional(12.0);
-            match super::search::panel_rect(theme, &state.tools.maps, rect) {
+            match super::search::panel_rect(theme, state, rect) {
                 // Under the Find panel while it shows (Maps increment 4), wrapped to its width: centred
                 // at the top it ran under the panel on a narrow window.
                 Some(p) => paint.galley(p.left_bottom() + Vec2::new(0.0, 8.0), paint.layout(why.to_string(), font, theme.text_secondary(), p.width()), theme.text_secondary()),

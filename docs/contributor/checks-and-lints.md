@@ -109,8 +109,9 @@ that caused it):
 | `touch_widgets_lint` | egui's own 16-point small button is used outside the touch module; pages use `widgets::touch::small_button` |
 
 `federation_two_relays.rs` is in `tests/` but is not a lint: it runs two whole relays in one process,
-so it links the engine and is excluded from discovery. Run it with `cargo test --features relay
---no-default-features --test federation_two_relays`.
+so it links the engine and is excluded from discovery. GitHub's Verify runs it on every push (the job
+"native build + headless sim runs"); by hand, `cargo test --features relay --no-default-features --test
+federation_two_relays`.
 
 **Adding a lint:** write `tests/<name>_lint.rs` using only `std`, read the repo through
 `env!("CARGO_MANIFEST_DIR")` (the runner sets it; code under `tests/` keeps that name, while `src/`

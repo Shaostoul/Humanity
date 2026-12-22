@@ -223,6 +223,10 @@ pub struct BuildArea {
     /// the old room-AABB layout when present. Loaded in load_world (with one-time adoption of a
     /// legacy home_structure.ron).
     pub ship_structure: Option<humanity_ship::ship_structure::ShipStructure>,
+    /// Goes up by one each time the ship aboard or a home on it changes (`home_meshes::set_walls`, with
+    /// the walls a body meets), so what is kept from it (Find's list and ways) knows it is stale. The
+    /// ship's hash would not do: it is the shared ship file's, and a wall built at home leaves it as it was.
+    pub ship_rev: u64,
     /// Index into `ship_structure.zones` of the zone the construction editor is EDITING (the zone
     /// selector at the top of the Home structure panel, v0.754). All viewport tools + panel edits
     /// operate on this zone; gizmos and ray picks convert between world and zone-local space
@@ -375,6 +379,7 @@ impl Default for BuildArea {
             construction_machines_dirty: false,
             construction_unsaved: false,
             ship_structure: None,
+            ship_rev: 0,
             construction_zone: 0,
             construction_storeys: Default::default(),
             construction_zone_delete_arm: false,

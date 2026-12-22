@@ -439,11 +439,13 @@ window, no event loop and no wgpu Instance:
   `load_world`, and walks a route written as data by `scripts/sim-walk-route.js`. Until 2026-12-18
   that was the storeys rig's (the plan scripts/verify-storeys.js walks, 14 legs, the three
   screenshots left out); since the two-storey homestead went with the seed ship it is the cell
-  homestead's (`scripts/lib/cell-walk.js`, 11 legs): in at the front door into the wet corner, a
+  homestead's (`scripts/lib/cell-walk.js`, 14 legs since 2026-12-22): in at the front door into the wet corner, a
   hold into the house's street wall, a jump under the roof and one on the open grass, and the home
   lift, called from its landing in the warm greenhouse (the hold toward its shut door must not
   cross the door's line while the car is 18 m down), ridden down to the home pod, the pod walked to
-  its stores and back, ridden up. Each point is checked against the home's and the pod's data
+  its stores and back, ridden up; then three legs led by "Guide me" (the `guide` step: the body heads
+  only for the guide's ring, engine/guide.rs), from the front door to the Commons, down the lift to
+  the pod's workbench, and back up to the home. Each point is checked against the home's and the pod's data
   before the walk runs (no wall but by a door, the body's radius and 0.1 m clear of the furniture,
   each landing in the lift's call reach and outside its car). Each leg is placed as the rig's `cam` and `walk` verbs place it, turned as
   its `face` verb turns, and walked with its constants (the walk's speed, 0.25 m arrival, up to ten

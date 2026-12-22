@@ -33,7 +33,8 @@
 // rerun after a rejected push and a rebase that kept both entries) is moved too: a heading the
 // session added whose number main's list also heads gets the next free number, on the lines the
 // session added only, so main's entry and every line main had stay as they were. A numbered entry
-// already on main is never renumbered.
+// already on main is never renumbered: one whose heading the session changed (OPEN to FIXED) is the
+// same bug, so only a heading more than the push started from counts as added (2026-12-22).
 //
 // THE SHARED CHECKOUT. C:\Humanity holds other sessions' uncommitted and staged edits, sometimes in
 // the very file being numbered (their own BUG-NEW entry under yours). So the working tree and the
@@ -485,7 +486,21 @@ function number(o, log) {
   // Numbers main took meanwhile: a heading the session added whose number main also heads.
   const upNums = new Set(headings(upBugs).nums.map((h) => h.n));
   const addedInBugs = addedLines(git, base, head, BUGS);
-  const taken = [...new Set(heads.nums.filter((h) => addedInBugs.has(h.line) && upNums.has(h.n)).map((h) => h.n))].sort((a, b) => a - b);
+  // Changing an entry's heading (OPEN to FIXED) puts its line among the added ones too, and that is no
+  // new bug, so the push must head the number more often than the commit it started from did.
+  const baseNums = headings(asText(git.cat([`${base}:${BUGS}`]).get(`${base}:${BUGS}`)) || '').nums;
+  const taken = [];
+  for (const n of new Set(heads.nums.filter((h) => addedInBugs.has(h.line) && upNums.has(h.n)).map((h) => h.n))) {
+    const here = heads.nums.filter((h) => h.n === n);
+    const more = here.length - baseNums.filter((h) => h.n === n).length;
+    if (more <= 0) continue;
+    const lines = here.filter((h) => addedInBugs.has(h.line)).map((h) => h.line);
+    if (lines.length > more) {
+      throw new Refusal(`${BUGS} heads BUG-${n} on lines ${lines.join(', ')}, and one of them is main's own entry with its heading changed, so this script cannot tell which is the new bug. Write ${placeholderName(1)} in the new one, and wherever its number stands. ${THEN}`);
+    }
+    taken.push(n);
+  }
+  taken.sort((a, b) => a - b);
 
   // The numbers: after the highest main or this push already heads.
   let next = Math.max(maxNumber(upBugs), maxNumber(headBugs)) + 1;

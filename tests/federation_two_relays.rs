@@ -7,7 +7,8 @@
 //! Six independent defects, each alone fatal to the handshake.
 //!
 //! Run: cargo test --features relay --no-default-features --test federation_two_relays
-//! (also compiles under --features native, which includes relay).
+//! (also compiles under --features native, which includes relay: GitHub's Verify runs it so on
+//! every push, in the job that builds the app on Linux).
 #![cfg(feature = "relay")]
 
 use std::sync::Arc;
@@ -211,6 +212,7 @@ use humanity_protocol::profile_copy::{
     is_withdrawal, next_copy_time, public_copy, sign_copy, verify_copy, withdrawal,
 };
 use humanity_engine::relay::storage::SignedProfileRecord;
+use humanity_protocol::signed_request::{audience_of, identify_preimage};
 use serde_json::{json, Value};
 
 type Sock = tokio_tungstenite::WebSocketStream<tokio_tungstenite::MaybeTlsStream<tokio::net::TcpStream>>;
@@ -249,7 +251,9 @@ async fn link(dialer: &Arc<RelayState>, dialed: &Arc<RelayState>, dialed_port: u
 }
 
 /// Sign in to the relay on `port` as `name`, with the key of `[seed; 32]`, through `/ws` and the
-/// two-phase identify handshake (as src/relay/features.rs `bind_socket` does).
+/// two-phase identify handshake, the signature naming the relay it is for (as the relay's own tests
+/// do with `audience::test_identify_response`, which an integration test cannot see). Returns once the
+/// relay has let it in, so a sign-in the relay refuses fails here, with the relay's words.
 async fn sign_in(port: u16, seed: u8, name: &str) -> Sock {
     use base64::{engine::general_purpose::STANDARD as B64, Engine};
     use futures::{SinkExt, StreamExt};
@@ -263,8 +267,10 @@ async fn sign_in(port: u16, seed: u8, name: &str) -> Sock {
     let challenge: Value = serde_json::from_str(&sock.next().await.unwrap().unwrap().into_text().unwrap()).unwrap();
     assert_eq!(challenge["type"], "identify_challenge", "expected a challenge: {challenge}");
     let nonce = challenge["nonce"].as_str().unwrap();
-    let sig = B64.encode(dil.sign(format!("hum/identify/v1\n{nonce}\n{pubkey}").as_bytes()));
-    sock.send(WsMsg::Text(json!({ "type": "identify_response", "sig_b64": sig }).to_string().into())).await.unwrap();
+    let aud = audience_of(&format!("127.0.0.1:{port}")).expect("the relay's address");
+    let sig = B64.encode(dil.sign(identify_preimage(&aud, nonce, &pubkey).as_bytes()));
+    sock.send(WsMsg::Text(json!({ "type": "identify_response", "sig_b64": sig, "audience": aud }).to_string().into())).await.unwrap();
+    frame_where(&mut sock, "the sign-in let in", |f| f["type"] == "peer_list" || f["type"] == "channel_list").await;
     sock
 }
 
@@ -274,9 +280,11 @@ async fn send_json(sock: &mut Sock, frame: Value) {
 }
 
 /// The next frame on `sock` that `want` picks, reading past the rest (a freshly signed-in socket
-/// is sent peers, channels and history first). Panics after 10 s, naming `what`.
+/// is sent peers, channels and history first). Panics after 10 s, naming `what` and saying what the
+/// relay said meanwhile, which is where it says why it refused something.
 async fn frame_where(sock: &mut Sock, what: &str, want: impl Fn(&Value) -> bool) -> Value {
     use futures::StreamExt;
+    let mut said = Vec::new();
     let found = tokio::time::timeout(Duration::from_secs(10), async {
         while let Some(Ok(msg)) = sock.next().await {
             if let Ok(text) = msg.into_text() {
@@ -284,13 +292,16 @@ async fn frame_where(sock: &mut Sock, what: &str, want: impl Fn(&Value) -> bool)
                     if want(&frame) {
                         return Some(frame);
                     }
+                    if let Some(words) = frame["message"].as_str() {
+                        said.push(words.to_string());
+                    }
                 }
             }
         }
         None
     })
     .await;
-    found.ok().flatten().unwrap_or_else(|| panic!("never came: {what}"))
+    found.ok().flatten().unwrap_or_else(|| panic!("never came: {what}; the relay said {said:?}"))
 }
 
 /// A save from the person's app, on a NEW socket (the relay allows one profile update per 30 s per
@@ -349,6 +360,10 @@ async fn lookup(port: u16, key: &str) -> u16 {
 /// Seen red 2026-10-12 with `gossip_profile` taken out of `handle_profile_sign`: "B never had
 /// Ann's profile". And with `send_own_copies` not called (both calls, `run_inbound_peer` and the
 /// welcome, taken out): "C never heard Ann's copy".
+///
+/// Red without anyone seeing it until 2026-12-22 (BUG-628): it neither chose to be listed (since
+/// 2026-11-03, BUG-241) nor signed in to a named server (since 2026-11-22). GitHub's Verify runs it on
+/// every push now.
 #[tokio::test(flavor = "multi_thread")]
 async fn a_saved_profile_reaches_the_other_server_with_only_what_anyone_may_see() {
     let _ = tracing_subscriber::fmt().with_env_filter("info").try_init();
@@ -358,7 +373,9 @@ async fn a_saved_profile_reaches_the_other_server_with_only_what_anyone_may_see(
     let (b, b_port) = spawn_relay(&base.join("b")).await;
     link(&a, &b, b_port, "http://127.0.0.1:1").await;
     let ann = key_of(7);
-    let kept = r#"{"location":"private"}"#;
+    // Each map says "listed": only a listed person's copy goes to other servers (BUG-241).
+    let listed = r#"{"directory":"listed"}"#;
+    let kept = r#"{"directory":"listed","location":"private"}"#;
     let profile = |bio: &str, privacy: &str| json!({ "bio": bio, "pronouns": "she/her", "location": "Lisbon", "privacy": privacy });
 
     let (mut sock, at1) = save_and_sign(a_port, 7, "Ann", profile("Keeps bees.", kept), 0).await;
@@ -368,7 +385,7 @@ async fn a_saved_profile_reaches_the_other_server_with_only_what_anyone_may_see(
     assert!(verify_copy(&ann, &held.copy(), held.timestamp, &held.signature), "the signature checks on B");
     let _ = sock.close(None).await;
 
-    let (mut sock, at2) = save_and_sign(a_port, 7, "Ann", profile("Keeps bees.", "{}"), at1).await;
+    let (mut sock, at2) = save_and_sign(a_port, 7, "Ann", profile("Keeps bees.", listed), at1).await;
     let held = copy_on(&b, &ann, "B never had Ann's public location", |h| h.timestamp == at2).await;
     assert_eq!(held.location, "Lisbon", "made public, B shows it");
     let _ = sock.close(None).await;
@@ -421,7 +438,7 @@ async fn erasing_an_account_withdraws_its_copy_on_the_linked_server() {
     link(&a, &b, b_port, "http://127.0.0.1:1").await;
     let boris = key_of(8);
 
-    let (mut sock, at) = save_and_sign(a_port, 8, "Boris", json!({ "bio": "Fixes bikes.", "location": "Porto" }), 0).await;
+    let (mut sock, at) = save_and_sign(a_port, 8, "Boris", json!({ "bio": "Fixes bikes.", "location": "Porto", "privacy": r#"{"directory":"listed"}"# }), 0).await;
     copy_on(&b, &boris, "test setup: B never had Boris's profile", |h| h.timestamp == at).await;
     assert_eq!(lookup(b_port, &boris).await, 200, "test setup: B answers");
 

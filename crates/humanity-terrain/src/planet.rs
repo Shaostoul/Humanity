@@ -180,6 +180,15 @@ pub struct PlanetDef {
 pub const EARTH_SCALE_HEIGHT_RATIO: f64 = 8_500.0 / 6_371_000.0;
 
 impl PlanetDef {
+    /// Can plants grow in the open on this world? Where a person can breathe the air (`breathable`),
+    /// and nowhere else. The one question every plant stream asks before it reads the ground's
+    /// colour (BUG-605: grey Moon dust passes the colour gate): the near trees (`near_trees.rs`), the
+    /// tree cards baked into the ground (`planet_chunks.rs`), the far trees (`far_trees.rs`), the
+    /// grass (`grass.rs`) and the floor that refines the ground for the cards (`CardFloor`).
+    pub fn grows_plants(&self) -> bool {
+        self.breathable
+    }
+
     /// The atmosphere scale height in meters, defaulting to Earth's ratio of
     /// scale height to radius applied to THIS planet's radius. A ratio (not
     /// a fixed 8500 m) because a small modded world with Earth's absolute
