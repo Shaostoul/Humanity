@@ -469,8 +469,10 @@ here and built in rungs, each checked side by side before the next: the app's sn
      what was said, the licence, the files. Every button, box, tick and card is a shared widget; the
      app's small button is new among them, `.hos-button.sm`. The tinted sections' headings and a file
      badge's words lost their bold everywhere they show, the chat included, as the app has none. The
-     empty panes no longer hang down the page (its entry in docs/BUGS.md). Kept apart: the line saying
-     why this browser is not signed in, with Try again; Close over an item's details; the page's boxes
+     empty panes no longer hang down the page (its entry in docs/BUGS.md). Kept apart: Add to
+     Files opens in the page above the panes, at the app window's width, so that more files can be
+     dropped on the page while it is open; the line saying why this browser is not signed in, with Try
+     again; Close over an item's details; the page's boxes
      at the body size where the app's drop-downs are egui's own small ones; the server's data folder,
      whose three columns keep the data browser's styles. Tests: `scripts/tests/files-look-web.test.js`,
      six, each seen red on main at b14c3e8c8.

@@ -37,6 +37,9 @@
 .files-hint { color: var(--text-muted); font-size: var(--text-sm); margin: 0 0 var(--space-sm); }
 .files-share-line { margin-bottom: var(--space-md); color: var(--text-secondary); }
 /* A chosen file in Add to Files: its type's badge (/shared/file-badge.css), then its name and size (2026-10-17). */
+/* The desktop's Add to Files is a window this wide; here it stays in the page, so that more files can
+   be dropped on the page while it is open (2026-12-21). */
+.files-form { max-width: 534px; }
 .files-form-file { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-sm); color: var(--text-secondary); margin-bottom: var(--space-md); word-break: break-all; }
 .files-form-more { margin-bottom: var(--space-md); }
 .files-form-more .files-form-file { margin-bottom: var(--space-xs); }
