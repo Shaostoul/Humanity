@@ -17,6 +17,7 @@
   ],
   "terms": {
     "account": { "zh": ["账号", "账户"], "note": "账号 for a person's HumanityOS account; 账户 only for a bank account or the computer's user account" },
+    "name (what people call it)": { "zh": ["名字", "名称"], "note": "名字 for a person (the display name others see); 名称 for a server, a channel, a file or any other thing" },
     "identity": { "zh": "身份" },
     "key (cryptographic)": { "zh": "密钥", "note": "public key 公钥, private key 私钥. A keyboard key is 按键 or 键" },
     "public key": { "zh": "公钥" },
