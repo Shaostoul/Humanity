@@ -680,7 +680,7 @@ impl Pipeline {
                         count: None,
                     },
                     // The far homes' pictures from above (ship generator rung 3b, 2026-12-22,
-                    // renderer/plot_pictures.rs), two layers a garden. Only the ring floors' own
+                    // renderer/plot_pictures.rs), three layers a garden. Only the ring floors' own
                     // materials carry them; every other group binds the ground array, unread. Until
                     // that day the atmosphere's two tables rode here and at 12, read by no shader
                     // of this layout (the sky-view pass has a layout of its own), so 12 is gone:

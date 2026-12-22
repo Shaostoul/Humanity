@@ -1149,12 +1149,14 @@ struct ShipHomeAt {
     sky: f32,
     // Its normal's lean round the ring and along the axis (0, 0 is straight up).
     lean: vec2<f32>,
+    // What its own lamps make it send up (rung 3d).
+    light: vec3<f32>,
     // How much of it shows here, 0 to 1.
     shown: f32,
 }
 
 fn ship_homes(uv: vec2<f32>, uv_dx: vec2<f32>, uv_dy: vec2<f32>, dist: f32) -> ShipHomeAt {
-    var out = ShipHomeAt(vec3<f32>(0.0), 1.0, 1.0, vec2<f32>(0.0), 0.0);
+    var out = ShipHomeAt(vec3<f32>(0.0), 1.0, 1.0, vec2<f32>(0.0), vec3<f32>(0.0), 0.0);
     // A floor whose pictures are not baked yet, or of a ship with none, has the 1 x 1 white.
     if (textureDimensions(albedo_texture).x < 10u) {
         return out;
@@ -1168,13 +1170,14 @@ fn ship_homes(uv: vec2<f32>, uv_dx: vec2<f32>, uv_dy: vec2<f32>, dist: f32) -> S
     if (cell.x == 0u) {
         return out;
     }
-    let layer = i32(cell.x - 1u) * 2;
+    let layer = i32(cell.x - 1u) * 3;
     // The picture's own steps a pixel: along first, then round.
     let per_m = vec2<f32>(spot.turned / plot_head(3), 1.0 / plot_head(2));
     let gx = uv_dx.yx * per_m;
     let gy = uv_dy.yx * per_m;
     let c = textureSampleGrad(plot_pictures, albedo_sampler, spot.at, layer, gx, gy);
     let s = textureSampleGrad(plot_pictures, albedo_sampler, spot.at, layer + 1, gx, gy);
+    let l = textureSampleGrad(plot_pictures, albedo_sampler, spot.at, layer + 2, gx, gy);
     // Neighbours differ a little in tone, lighter or darker and warmer or cooler.
     let tone = f32(cell.y) / 255.0 - 0.5;
     let warm = fract(f32(cell.y) * 0.618034) - 0.5;
@@ -1182,6 +1185,7 @@ fn ship_homes(uv: vec2<f32>, uv_dx: vec2<f32>, uv_dy: vec2<f32>, dist: f32) -> S
     out.albedo = c.rgb * c.rgb * tint;
     out.rough = max(s.b, 0.02);
     out.sky = c.a;
+    out.light = l.rgb * l.rgb * tint;
     let lean = s.rg * 2.0 - 1.0;
     out.lean = vec2<f32>(lean.y, lean.x * spot.turned);
     out.shown = shown;
@@ -1334,6 +1338,8 @@ fn fs_surface(in: VertexOutput) -> FragOut {
             albedo = mix(albedo, home.albedo, home.shown);
             roughness = mix(roughness, home.rough, home.shown);
             ao = ao * mix(1.0, home.sky, home.shown);
+            // Its lamps burn day and night, as the near homes' do; by day the sunline drowns them.
+            proc_emissive = proc_emissive + home.light * home.shown;
             // Its roofs lean as they do, on the floor's own two ways: uv.x runs round it and uv.y
             // along the axis (the cotangent frame, Schueler 2013).
             let lean = home.lean * home.shown;

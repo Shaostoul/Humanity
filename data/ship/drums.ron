@@ -76,7 +76,7 @@
     // THE FAR HOMES (ship-generator.md rung 3b): a ring holds 18,144 plots and draws about a dozen as
     // themselves; the floor under every other one shows its home and garden from straight above.
     //   px        each picture is this many texels a side, a power of two: 512 is 7 cm along and 11 cm
-    //             round. Halving it takes a quarter of the memory (0.7 MB a garden instead of 2.8)
+    //             round. Halving it takes a quarter of the memory (1.1 MB a garden instead of 4.2)
     //             and blurs homes nearer than about 150 m.
     //   from_m    the pictures begin to show this far from your eye, metres, and show fully from
     //   full_m    here: nearer, a picture lying on the ground would look like a carpet.

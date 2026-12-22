@@ -1,5 +1,5 @@
 //! A PLOT SEEN FROM ABOVE (the ship generator's rung 3b, docs/design/ship-generator.md section 9): a
-//! home and its garden drawn once, straight down, into two small pictures, which the ring's floor
+//! home and its garden drawn once, straight down, into three small pictures, which the ring's floor
 //! then shows at every plot too far away to be drawn as itself. Texture-space far detail is how
 //! virtual texturing draws distant ground (Chen, "Adaptive Virtual Texture Rendering in Far Cry 4",
 //! GDC 2015).
@@ -8,11 +8,14 @@
 //! already built, and it is checked by plain tests on a machine with no graphics card. A design is a
 //! million texels at most, drawn once a run (or again whenever reuse is off).
 //!
-//! THE TWO PICTURES, both RGBA 8 bits a channel, not sRGB:
+//! THE THREE PICTURES, each RGBA 8 bits a channel, not sRGB:
 //! - `colour`: the square root of the linear colour (so dark greens keep their steps), and in alpha
 //!   how much of the sky each spot sees (1 open ground, less beside a wall).
-//! - `surface`: the normal's x and z (0.5 is straight up), the roughness, and in alpha the light the
-//!   spot gives off at night (0 until rung 3d).
+//! - `surface`: the normal's x and z (0.5 is straight up) and the roughness.
+//! - `light`: the square root of what the design's own lamps make the spot send up (rung 3d): the
+//!   same falloff the shader lights the near homes by, so a far garden has the pool of light under its
+//!   lamp and the glow through its greenhouse roof that the near ones have. A wall between a lamp and
+//!   a spot keeps it dark; plants do not, and what a lamp's light bounces off is left out.
 //!
 //! SMALLER COPIES (`mips`). A greenhouse's tilted panes average to a flat, dull patch if their
 //! normals are simply averaged; so what the average loses in length widens the roughness (Toksvig,
@@ -52,12 +55,28 @@ pub struct Ground {
     pub around_m: f32,
 }
 
-/// One level of the two pictures, `px` square, x along the first axis and z along the second.
+/// A lamp, as the near homes' lamps are drawn (`RoomLight`, src/renderer/light.rs): a point, or a line
+/// from `from` to `to`, each spot lit from the nearest place on it.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Lamp {
+    pub from: Vec3,
+    pub to: Vec3,
+    pub colour: [f32; 3],
+    pub strength: f32,
+    /// How far its light goes, metres.
+    pub reach_m: f32,
+    /// A spotlight's aim and the cosines of its cone, full inside the first and nothing past the
+    /// second.
+    pub cone: Option<(Vec3, f32, f32)>,
+}
+
+/// One level of the three pictures, `px` square, x along the first axis and z along the second.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Level {
     pub px: u32,
     pub colour: Vec<u8>,
     pub surface: Vec<u8>,
+    pub light: Vec<u8>,
 }
 
 /// One texel while it is being worked on, in linear numbers.
@@ -68,6 +87,8 @@ struct Texel {
     rough: f32,
     height: f32,
     sky: f32,
+    /// What the lamps make it send up.
+    lit: [f32; 3],
 }
 
 /// An sRGB byte as linear light.
@@ -84,23 +105,28 @@ pub fn srgb_to_linear(c: u8) -> f32 {
 const SKY_REACH_M: f32 = 6.0;
 const SKY_STEPS: u32 = 6;
 
-/// Draw `sheets` from straight above over `ground` (what nothing covers is `floor`, a linear colour
+/// Draw `sheets`, lit by `lamps`, from straight above over `ground` (what nothing covers is `floor`, a linear colour
 /// and roughness at height 0), `px` texels a side, and every smaller copy down to one texel. `px`
 /// must be a power of two; the drawing is done at twice that and brought down, so an edge is
 /// smooth.
-pub fn bake(sheets: &[Sheet], ground: Ground, floor: ([f32; 3], f32), px: u32) -> Vec<Level> {
+pub fn bake(sheets: &[Sheet], lamps: &[Lamp], ground: Ground, floor: ([f32; 3], f32), px: u32) -> Vec<Level> {
     assert!(px.is_power_of_two(), "a bake is a power of two a side");
     let side = px * 2;
-    let open = Texel { rgb: floor.0, normal: Vec3::Y, rough: floor.1, height: 0.0, sky: 1.0 };
+    let open = Texel { rgb: floor.0, normal: Vec3::Y, rough: floor.1, height: 0.0, sky: 1.0, lit: [0.0; 3] };
     let mut texels = vec![open; (side * side) as usize];
     let mut depth = vec![f32::MIN; texels.len()];
-    let see_through = |s: &&Sheet| matches!(s.paint, Paint::Glass { .. });
-    for s in sheets.iter().filter(|s| !see_through(s)) {
+    // What is built first: it alone stands between a lamp and a spot.
+    for s in sheets.iter().filter(|s| matches!(s.paint, Paint::Flat { .. })) {
         draw(s, ground, side, &mut texels, &mut depth);
     }
-    // The glass after everything solid, so it lies over what is under it.
+    let walls = depth.clone();
+    for s in sheets.iter().filter(|s| matches!(s.paint, Paint::Packed { .. } | Paint::Picture { .. })) {
+        draw(s, ground, side, &mut texels, &mut depth);
+    }
+    light(&mut texels, &walls, lamps, ground, side);
+    // The glass after everything solid, so it lies over what is under it and what lights it.
     let mut over = vec![f32::MIN; texels.len()];
-    for s in sheets.iter().filter(see_through) {
+    for s in sheets.iter().filter(|s| matches!(s.paint, Paint::Glass { .. })) {
         draw(s, ground, side, &mut texels, &mut over);
     }
     sky(&mut texels, ground, side);
@@ -149,6 +175,7 @@ fn draw(s: &Sheet, ground: Ground, side: u32, texels: &mut [Texel], depth: &mut 
                 // Seen from above, a face looks up.
                 let n = if n.y < 0.0 { -n } else { n };
                 let t = &mut texels[i];
+                let mut lit = [0.0; 3];
                 let (rgb, rough) = match s.paint {
                     Paint::Flat { rgb, rough } => (rgb, rough),
                     Paint::Packed { rough } => {
@@ -168,12 +195,63 @@ fn draw(s: &Sheet, ground: Ground, side: u32, texels: &mut [Texel], depth: &mut 
                         if height < t.height {
                             continue;
                         }
+                        lit = t.lit.map(|c| c * (1.0 - cover));
                         let mix = |a: f32, b: f32| a + (b - a) * cover;
                         ([mix(t.rgb[0], rgb[0]), mix(t.rgb[1], rgb[1]), mix(t.rgb[2], rgb[2])], rough)
                     }
                 };
                 depth[i] = height;
-                *t = Texel { rgb, normal: n, rough, height, sky: 1.0 };
+                *t = Texel { rgb, normal: n, rough, height, sky: 1.0, lit };
+            }
+        }
+    }
+}
+
+/// How much of what falls on a dull surface it sends back as its own colour (the shader's
+/// `evaluate_light`: all but the 4% its skin mirrors).
+const DULL: f32 = 0.96;
+/// How far apart a lamp's ray is looked at for a wall in its way, metres.
+const RAY_STEP_M: f32 = 0.2;
+
+/// What each lamp makes each texel in its reach send up: the shader's own falloff (80-fragment-shared.wgsl,
+/// the scene lights' loop), unless something built stands between them (`walls`, the highest built thing over each
+/// texel).
+fn light(texels: &mut [Texel], walls: &[f32], lamps: &[Lamp], ground: Ground, side: u32) {
+    let (tx, tz) = (side as f32 / ground.along_m, side as f32 / ground.around_m);
+    let clamp = |p: f32| p.clamp(0.0, side as f32) as u32;
+    let blocked = |from: Vec3, way: Vec3, far: f32| {
+        (1..).map(|k| k as f32 * RAY_STEP_M).take_while(|s| *s < far - RAY_STEP_M).any(|s| {
+            let q = from + way * s;
+            let (x, z) = (q.x * tx, q.z * tz);
+            x >= 0.0 && z >= 0.0 && x < side as f32 && z < side as f32 && walls[z as usize * side as usize + x as usize] > q.y + 0.05
+        })
+    };
+    for l in lamps {
+        let line = l.to - l.from;
+        let (lo, hi) = (l.from.min(l.to) - l.reach_m, l.from.max(l.to) + l.reach_m);
+        for y in clamp(lo.z * tz)..clamp((hi.z * tz).ceil()) {
+            for x in clamp(lo.x * tx)..clamp((hi.x * tx).ceil()) {
+                let t = &mut texels[(y * side + x) as usize];
+                let p = Vec3::new((x as f32 + 0.5) / tx, t.height, (y as f32 + 0.5) / tz);
+                let along = if line.length_squared() > 0.0 { ((p - l.from).dot(line) / line.length_squared()).clamp(0.0, 1.0) } else { 0.0 };
+                let to = l.from + line * along - p;
+                let far = to.length();
+                let way = to / far.max(1e-3);
+                let facing = t.normal.dot(way);
+                if far >= l.reach_m || facing <= 0.0 {
+                    continue;
+                }
+                let mut falls = l.strength / (1.0 + far * far) * (1.0 - far / l.reach_m) * facing;
+                if let Some((aim, inner, outer)) = l.cone {
+                    let k = ((aim.dot(-way) - outer) / (inner - outer).max(1e-4)).clamp(0.0, 1.0);
+                    falls *= k * k * (3.0 - 2.0 * k);
+                }
+                if falls <= 0.0 || blocked(p, way, far) {
+                    continue;
+                }
+                for k in 0..3 {
+                    t.lit[k] += t.rgb[k] * DULL / std::f32::consts::PI * l.colour[k] * falls;
+                }
             }
         }
     }
@@ -228,6 +306,7 @@ fn halve(from: &[Texel], side: u32) -> Vec<Texel> {
                 rough: crate::det_math::powf(alpha2.min(1.0), 0.25),
                 height: mean(&|t| t.height),
                 sky: mean(&|t| t.sky),
+                lit: [mean(&|t| t.lit[0]), mean(&|t| t.lit[1]), mean(&|t| t.lit[2])],
             });
         }
     }
@@ -238,12 +317,15 @@ fn encode(texels: &[Texel], px: u32) -> Level {
     let byte = |x: f32| (x.clamp(0.0, 1.0) * 255.0).round() as u8;
     let mut colour = Vec::with_capacity(texels.len() * 4);
     let mut surface = Vec::with_capacity(texels.len() * 4);
+    let mut light = Vec::with_capacity(texels.len() * 4);
     for t in texels {
         colour.extend(t.rgb.map(|c| byte(c.max(0.0).sqrt())));
         colour.push(byte(t.sky));
-        surface.extend([byte(t.normal.x * 0.5 + 0.5), byte(t.normal.z * 0.5 + 0.5), byte(t.rough), 0]);
+        surface.extend([byte(t.normal.x * 0.5 + 0.5), byte(t.normal.z * 0.5 + 0.5), byte(t.rough), 255]);
+        light.extend(t.lit.map(|c| byte(c.max(0.0).sqrt())));
+        light.push(255);
     }
-    Level { px, colour, surface }
+    Level { px, colour, surface, light }
 }
 
 #[cfg(test)]
@@ -266,6 +348,12 @@ mod tests {
         (l.colour[o..o + 4].try_into().unwrap(), l.surface[o..o + 4].try_into().unwrap())
     }
 
+    fn light_at(l: &Level, x: f32, z: f32) -> [u8; 4] {
+        let to = |m: f32, whole: f32| ((m / whole * l.px as f32) as u32).min(l.px - 1);
+        let o = ((to(z, GROUND.around_m) * l.px + to(x, GROUND.along_m)) * 4) as usize;
+        l.light[o..o + 4].try_into().unwrap()
+    }
+
     fn sheet<'a>(m: &'a (Vec<Vertex>, Vec<u32>), paint: Paint<'a>) -> Sheet<'a> {
         Sheet { vertices: &m.0, indices: &m.1, paint, at: Vec3::ZERO }
     }
@@ -280,7 +368,7 @@ mod tests {
         let red = Paint::Flat { rgb: [0.64, 0.04, 0.04], rough: 0.5 };
         let blue = Paint::Flat { rgb: [0.04, 0.04, 0.64], rough: 0.5 };
         for sheets in [[sheet(&house, red), sheet(&shed, blue)], [sheet(&shed, blue), sheet(&house, red)]] {
-            let l = &bake(&sheets, GROUND, GRASS, 256)[0];
+            let l = &bake(&sheets, &[], GROUND, GRASS, 256)[0];
             assert_eq!(l.px, 256);
             for (x, z) in [(2.0, 3.0), (8.0, 7.0)] {
                 assert_eq!(at(l, x, z).0[..3], [204, 51, 51], "the house at ({x}, {z})");
@@ -305,11 +393,35 @@ mod tests {
             sheet(&bed, Paint::Flat { rgb: [0.64, 0.64, 0.64], rough: 0.8 }),
             sheet(&roof, Paint::Flat { rgb: [1.0, 1.0, 1.0], rough: 0.4 }),
         ];
-        let l = &bake(&sheets, GROUND, GRASS, 128)[0];
+        let l = &bake(&sheets, &[], GROUND, GRASS, 128)[0];
         let seen = |z: f32| (at(l, 17.0, z).0[0], at(l, 17.0, z).1[2]);
         assert_eq!(seen(5.0), (255, 102), "the solid roof hides the glass under it");
         assert_eq!(seen(15.0), (102, 13), "a quarter of the bed shows through, under a smooth pane");
         assert_eq!(seen(40.0), (204, 204), "the open bed");
+    }
+
+    /// A LAMP LIGHTS WHAT IT CAN REACH (rung 3d, 2026-12-22): the grass under it as bright as the shader makes
+    /// it, dimmer farther off and nothing past its reach; not the far side of a wall, nor a roof
+    /// over it; and under glass what the pane lets up.
+    #[test]
+    fn plot_bake_a_lamp_lights_what_it_can_reach() {
+        let lamp = |x: f32, z: f32| Lamp { from: Vec3::new(x, 2.4, z), to: Vec3::new(x, 2.4, z), colour: [1.0, 0.5, 0.0], strength: 4.0, reach_m: 4.0, cone: None };
+        // A wall 3 m tall 1 m past the first lamp; a pane over the second; a roof over the third.
+        let (wall, pane, roof) = (quad(0.0, 11.0, 34.0, 11.3, 3.0), quad(10.0, 25.0, 24.0, 35.0, 5.0), quad(10.0, 42.0, 24.0, 50.0, 3.0));
+        let ground = quad(0.0, 0.0, 34.0, 55.0, 0.0);
+        let grey = Paint::Flat { rgb: [0.64, 0.64, 0.64], rough: 0.8 };
+        let sheets = [sheet(&pane, Paint::Glass { rgb: [0.0; 3], cover: 0.75, rough: 0.05 }), sheet(&ground, grey), sheet(&wall, grey), sheet(&roof, grey)];
+        let l = &bake(&sheets, &[lamp(17.0, 10.0), lamp(17.0, 30.0), lamp(17.0, 46.0)], GROUND, GRASS, 256)[0];
+        let red = |x: f32, z: f32| light_at(l, x, z)[0] as i32;
+        // 4 / (1 + 2.4^2) x (1 - 2.4 / 4) x 0.64 x 0.96 / pi = 0.0463, whose root is 55 of 255.
+        assert!((red(17.0, 10.0) - 55).abs() <= 1, "under the lamp: {}", red(17.0, 10.0));
+        let [r, g, b, _] = light_at(l, 17.0, 10.0);
+        assert!((g as f32 - r as f32 * 0.5f32.sqrt()).abs() < 1.5 && b == 0, "in the lamp's own colour: {r} {g} {b}");
+        assert!(red(17.0, 8.0) < red(17.0, 10.0) && red(17.0, 8.0) > 15, "dimmer 2 m off: {}", red(17.0, 8.0));
+        assert_eq!(red(17.0, 5.0), 0, "nothing past its reach");
+        assert_eq!(red(17.0, 11.8), 0, "nothing past the wall");
+        assert!((red(17.0, 30.0) - 27).abs() <= 1, "a quarter of the light comes up through the pane: {}", red(17.0, 30.0));
+        assert_eq!(red(17.0, 46.0), 0, "a roof over a lamp stays dark");
     }
 
     /// THE SMALLER COPIES KEEP THE LIGHT (2026-12-22): down to one texel, the average colour stays
@@ -327,7 +439,7 @@ mod tests {
             roof.0.extend(v);
             roof.1.extend(i.iter().map(|k| base + k));
         }
-        let levels = bake(&[sheet(&roof, Paint::Flat { rgb: [0.25, 0.25, 0.25], rough: 0.1 })], GROUND, GRASS, 128);
+        let levels = bake(&[sheet(&roof, Paint::Flat { rgb: [0.25, 0.25, 0.25], rough: 0.1 })], &[], GROUND, GRASS, 128);
         assert_eq!(levels.iter().map(|l| l.px).collect::<Vec<_>>(), [128, 64, 32, 16, 8, 4, 2, 1]);
         let fine = at(&levels[0], 17.05, 20.0);
         assert!(fine.1[2] < 40 && (fine.1[0] as i32 - 128).abs() > 50, "each pane is smooth and tilted: {fine:?}");

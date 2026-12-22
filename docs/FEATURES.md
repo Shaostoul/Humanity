@@ -3987,7 +3987,8 @@ sized for its 225 m end vaults.
   themselves shows its home and garden from straight above, on the ground it stands on, from 60 m
   away to the ring's far side 4.6 km overhead. Each is one of the homestead's gardens, a park or a
   commons, dealt as the near plots are, no two neighbours in quite the same tone. The pictures are
-  drawn at start by a worker thread from the same walls, beds and plants a near plot is drawn from
+  drawn at start by a worker thread from the same walls, beds, plants and lamps a near plot is drawn
+  from, so at night the far side is a town of small lights and glowing greenhouses
   (`drums.ron`'s `far_plots`, `plot_bake.rs`, `plot_floor.rs`, `src/engine/far_plots.rs`).
 - **The underside** (2026-12-19): a 55 m hangar under each pair of facing homes, round the ring
   (`gen_rules.ron`'s `stack.hangar_m`), 13 m tall (still a proposal), and between the hangars

@@ -8,10 +8,10 @@
 //! out of the same parts the near plots are drawn from: the design's shell as a neighbour's, its
 //! garden plan's ground, beds and plants (`plot_gardens`, `plant_pass::build_group`). The frame that
 //! finds it done uploads the pictures and binds each ring floor's table; until then the floor is
-//! grass. Each frame after that costs nothing here: the shader reads two layers of one picture at
+//! grass. Each frame after that costs nothing here: the shader reads three layers of one picture at
 //! each pixel of the floor (`ship_homes`, 90-fragment-main.wgsl).
 //!
-//! BUDGET (stated before it was built): 2.8 MB of video memory a garden at 512 texels a side, six or
+//! BUDGET (stated before it was built): 4.2 MB of video memory a garden at 512 texels a side, six or
 //! so gardens; under 0.15 ms a frame of shading; nothing sent, saved or kept across runs.
 
 use std::collections::{BTreeMap, BTreeSet, HashMap};
@@ -25,7 +25,7 @@ use humanity_ship::drums::Drums;
 use humanity_ship::gardens::GardenPlan;
 use humanity_ship::home_structure::{glass_roof_glazing, HomeStructure, GLASS_ROOF_RGBA};
 use humanity_ship::home_variety::Recipe;
-use humanity_ship::plot_bake::{bake, srgb_to_linear, Ground, Level, Paint, Sheet};
+use humanity_ship::plot_bake::{bake, srgb_to_linear, Ground, Lamp, Level, Paint, Sheet};
 use humanity_ship::plot_floor::{Deal, Picture, PlotFloor};
 use humanity_ship::ring_plots;
 use humanity_ship::ship_gen::{self, GenData};
@@ -263,24 +263,26 @@ fn look_colour(looks: &ShipLooks, material: &str) -> ([f32; 3], f32) {
 }
 
 /// One garden on its design, from straight above: the design's shell as a neighbour's is drawn, its
-/// glass kept, then its plan's ground, beds and plants, all in the design's own metres.
+/// glass kept, then its plan's ground, beds and plants, lit by the design's own lamps, all in the
+/// design's own metres.
 fn picture((kind, plan_id): &Picture, ground: Ground, px: u32, looks: &ShipLooks, inputs: &Inputs) -> Vec<Level> {
     let dir = &inputs.data_dir;
     let floor = look_colour(looks, GRASS);
-    let Some(design) = HomeDesign::built_in_ref(kind) else { return bake(&[], ground, floor, px) };
+    let Some(design) = HomeDesign::built_in_ref(kind) else { return bake(&[], &[], ground, floor, px) };
     let flat = |rgb: [f32; 3], rough: f32| Paint::Flat { rgb, rough };
     let shell = design.body.bake_shell(&[], true);
     let mut sheets: Vec<Sheet> = Vec::new();
     for (v, i, rgb) in &shell.opaque {
         sheets.push(Sheet { vertices: v, indices: i, paint: flat(*rgb, WALL_ROUGH), at: Vec3::ZERO });
     }
+    // The roof's bars hang over a lamp's light as the glass does, so they are drawn with it.
+    let bar = HomeStructure::material_color(glass_roof_glazing().map_or(5, |g| g.bar_material));
+    let (v, i) = &shell.glass_roof_frame;
+    sheets.push(Sheet { vertices: v, indices: i, paint: Paint::Glass { rgb: [bar[0], bar[1], bar[2]], cover: 1.0, rough: 0.55 }, at: Vec3::ZERO });
     let [r, g, b, cover] = GLASS_ROOF_RGBA;
     for (v, i) in [&shell.glass_slabs, &shell.glass_roof] {
         sheets.push(Sheet { vertices: v, indices: i, paint: Paint::Glass { rgb: [r, g, b], cover, rough: GLASS_ROUGH }, at: Vec3::ZERO });
     }
-    let bar = HomeStructure::material_color(glass_roof_glazing().map_or(5, |g| g.bar_material));
-    let (v, i) = &shell.glass_roof_frame;
-    sheets.push(Sheet { vertices: v, indices: i, paint: flat([bar[0], bar[1], bar[2]], 0.55), at: Vec3::ZERO });
 
     // The garden: its ground, a mesh a look; its beds; its plants, as many as the near garden's.
     let plan = plan_id.as_deref().and_then(|id| GardenPlan::load(dir, id));
@@ -327,7 +329,21 @@ fn picture((kind, plan_id): &Picture, ground: Ground, px: u32, looks: &ShipLooks
             sheets.push(Sheet { vertices: &m.vertices, indices: &m.indices, paint, at: Vec3::ZERO });
         }
     }
-    bake(&sheets, ground, floor, px)
+    let lamps: Vec<Lamp> = crate::engine::home_meshes::placed_room_lights(&design.body.lights, Vec3::ZERO).iter().map(lamp).collect();
+    bake(&sheets, &lamps, ground, floor, px)
+}
+
+/// A lamp the near homes are lit by, as the bake reads it (`RoomLight`'s own sentinels: under -1.5 a
+/// line whose far end rides `dir`, -1 a point, above it a spotlight's cone).
+fn lamp(l: &crate::renderer::light::RoomLight) -> Lamp {
+    Lamp {
+        from: l.pos,
+        to: if l.cos_outer < -1.5 { l.dir } else { l.pos },
+        colour: l.color,
+        strength: l.intensity,
+        reach_m: l.range,
+        cone: (l.cos_outer > -1.0).then_some((l.dir, l.cos_inner, l.cos_outer)),
+    }
 }
 
 #[cfg(test)]
@@ -349,15 +365,15 @@ mod tests {
     }
 
     /// THE WHOLE FAR FLOOR BAKES FROM THE SHIPPED FILES (2026-12-22): a table for each ring; every
-    /// picture any of them names, no more than 127 (a table's number is a byte, and a picture is two
-    /// layers of at most 256); every homestead's garden green in the middle and its home not, so
-    /// neither is missing; and gardens that differ from one another.
+    /// picture any of them names, no more than there is room for; every homestead's garden green in
+    /// the middle and its home not, so neither is missing; its lamps lighting some of it and most of
+    /// it dark (rung 3d); and gardens that differ from one another.
     #[test]
     fn far_plots_bake_every_garden_the_rings_show() {
         let b = bake_all(&inputs()).expect("the shipped files bake");
         assert!(b.floors.len() >= 2, "a table a ring");
         assert_eq!(b.pictures.len(), b.names.len());
-        assert!(b.names.len() >= 4 && b.names.len() <= 127, "{:?}", b.names);
+        assert!(b.names.len() >= 4 && b.names.len() <= humanity_ship::plot_floor::MOST_PICTURES, "{:?}", b.names);
         for f in &b.floors {
             let most = f.texels.iter().skip(f.width as usize).map(|t| t[0]).max();
             assert!(most.is_some_and(|m| m as usize <= b.names.len()), "a table names a picture there is not");
@@ -370,6 +386,9 @@ mod tests {
             let g = green(&p[0]);
             eprintln!("{kind}/{plan:?}: {:.0}% green", g * 100.0);
             if kind == ring_plots::PLOT_KIND {
+                // Lamplight in some of it, by its greenhouses and its walk, and most of it dark at night.
+                let lit = p[0].light.chunks_exact(4).filter(|c| c[0].max(c[2]) > 20).count() as f64 / (p[0].px * p[0].px) as f64;
+                assert!((0.02..0.6).contains(&lit), "{plan:?}: {:.0}% lit at night", lit * 100.0);
                 assert!((0.10..0.95).contains(&g), "{plan:?}: {:.0}% green: its garden or its home is missing", g * 100.0);
                 homes.push(&p[0]);
             }

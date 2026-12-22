@@ -37,8 +37,8 @@ FEATURES.md, the modder guide ship-and-home.md and its Library copy. Out of date
 ### 2026-12-22, "The ring's far side shows its homes and gardens" (ship generator rung 3b)
 
 What a person sees: looking up and round the ring from home, the far side is a town of homes and
-gardens, where it was bare grass; the plots near you that are not drawn show theirs on the ground from
-60 m away. New for modders: `drums.ron`'s `far_plots` and `looks.ron`'s pattern `Homes` and row
+gardens, where it was bare grass, and at night a town of small lights; the plots near you that are not drawn
+show theirs on the ground from 60 m away. New for modders: `drums.ron`'s `far_plots` and `looks.ron`'s pattern `Homes` and row
 `homes_from_above`. Updated in the commit: ship-generator.md, FEATURES.md, the modder guide
 ship-and-home.md and its Library copy, renderer.md, materials-and-pipelines.md and
 renderer-roadmap.md (14 of 16 sampled textures). Out of date: anything that says the ring's far side

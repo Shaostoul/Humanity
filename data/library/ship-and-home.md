@@ -554,7 +554,7 @@ dark lines in the glass no longer sit under the ribs.
   about a dozen homes; the ground under every other plot shows its home and garden as a picture taken
   from straight above, so looking up at the ring's far side you see a town. `px` (512) is how many
   dots wide each picture is, a power of two from 64 to 2048: half of it takes a quarter of the
-  graphics memory (0.7 MB a garden instead of 2.8) and looks softer nearer to you. The pictures begin
+  graphics memory (1.1 MB a garden instead of 4.2) and looks softer nearer to you. The pictures begin
   to show `from_m` (60) metres from your eye and show fully from `full_m` (120): bring them closer and
   the picture on the ground nearby starts to look like a carpet.
 - `members`: the parts drawn as steel members at their real sizes, by their role:

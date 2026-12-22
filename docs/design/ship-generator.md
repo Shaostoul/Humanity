@@ -743,10 +743,11 @@ cells across and along, never one size in code. Rung 2 below waits for the third
        darker, warmer or cooler than the next (within 12%).
      - **The pictures** (`humanity_ship::plot_bake`): each garden on its design drawn once, straight
        down, by a worker thread from the same parts a near plot is drawn from (the shell with its
-       glass, the ground, the beds, every plant). Two layers of 512 x 512 texels, 7 cm along and 11
-       round: colour with the share of sky each spot sees, and normal with roughness. The smaller
+       glass, the ground, the beds, every plant). Three layers of 512 x 512 texels, 7 cm along and 11
+       round: colour with the share of sky each spot sees, normal with roughness, and the light of the
+       garden's own lamps (3d). The smaller
        copies widen the roughness by what the averaged normals lose (Toksvig), so a thousand far
-       glass roofs glint as they should. The surface layer's fourth channel is kept for 3d's lights.
+       glass roofs glint as they should.
      - **How the shader finds them** (`ship_homes`, 90-fragment-main.wgsl): the floor's look is
        `homes_from_above`, pattern `Homes`: grass and soil, and over it the pictures, faded in from
        60 to 120 m from the eye (`drums.ron`'s `far_plots`), since a flat picture underfoot would read
@@ -766,8 +767,14 @@ cells across and along, never one size in code. Rung 2 below waits for the third
      roof-and-canopy mesh), instanced through `shadow_gpu.rs`'s compute cull and one
      `multi_draw_indexed_indirect_count`, coloured from 3b's bake: about 0.25 ms for the 3,000 or
      so plots in that band.
-   - **3d, lights and variety:** windows, greenhouse and street lights in the bake's light layer at
-     night; each plot's own tone; the mirrored design for the odd rows.
+   - **3d, lights and variety.** Each plot's own tone and the design turned over for the odd rows came
+     with 3b. **The homes' own lamps, built 2026-12-22:** each garden's picture carries the light of
+     the lamps its design places, by the falloff and colours the near homes' lamps are drawn with
+     (`data/lighting/light_types.ron`), kept off by walls and dimmed by the glass over them: the pools
+     on the grass by the gate, the walk and the seat, and the glow through the four greenhouses' roofs
+     (`plot_bake`'s `light`, a third layer: 4.2 MB a garden in all). They burn day and night, as the
+     near ones do. Not yet: light spilling through the houses' windows, and street lights, which the
+     near streets do not have either.
    - **3e, the glass and the lines:** the near roof's panes reflecting the lit town (28% of it), a
      mirror at night. The ship look's lines fade to their average as they close from about 3 pixels
      apart to 2 (built 2026-12-22, `ship_line` and its twin `ship_looks::line_share`; a pixel is

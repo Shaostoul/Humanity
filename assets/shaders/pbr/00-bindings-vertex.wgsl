@@ -497,9 +497,9 @@ struct ShadowUniforms {
 // that render identically to the pre-texture look.
 @group(3) @binding(9) var ground_tex: texture_2d_array<f32>;
 @group(3) @binding(10) var ground_samp: sampler;
-// The far homes seen from above (ship generator rung 3b, 2026-12-22): two layers a garden, its
-// colour (square-rooted, with the share of sky each spot sees) and its surface (normal x and z,
-// roughness, night light). Carried by the ring floors' materials alone, whose albedo_texture is
+// The far homes seen from above (ship generator rung 3b, 2026-12-22): three layers a garden, its
+// colour (square-rooted, with the share of sky each spot sees), its surface (normal x and z,
+// roughness) and its own lamps' light (square-rooted, rung 3d). Carried by the ring floors' materials alone, whose albedo_texture is
 // then their table of which garden each cell shows (renderer/plot_pictures.rs); every other
 // material has the ground array here, unread.
 @group(3) @binding(11) var plot_pictures: texture_2d_array<f32>;

@@ -25,6 +25,9 @@ use crate::ship_gen::GenRules;
 /// How many texels of the head are used.
 pub const HEAD: usize = 10;
 
+/// The most pictures the shader's one array holds: 256 layers (WebGPU's own limit), three a picture.
+pub const MOST_PICTURES: usize = 85;
+
 /// A garden picture's name: the design's kind and the garden plan on it (None: bare).
 pub type Picture = (String, Option<String>);
 
@@ -115,13 +118,14 @@ impl PlotFloor {
             for (id, at) in &cells {
                 let garden = dealt.as_ref().and_then(|l| Some(l.get(id)?.pick(GARDEN_CHOICE)?.to_string())).or_else(|| usual.clone());
                 let picture = (kind.to_string(), garden);
-                let n = pictures.iter().position(|p| *p == picture).unwrap_or_else(|| {
-                    pictures.push(picture);
-                    pictures.len() - 1
+                // Past the most there is room for, a new garden's cells stand bare.
+                let n = pictures.iter().position(|p| *p == picture).or_else(|| {
+                    (pictures.len() < MOST_PICTURES).then(|| {
+                        pictures.push(picture);
+                        pictures.len() - 1
+                    })
                 });
-                // More pictures than a byte counts: the rest stand bare.
-                let n = u8::try_from(n + 1).unwrap_or(0);
-                texels[*at] = [n, (seed_of(&[ship, id, "tone"]) >> 56) as u8, 0, 255];
+                texels[*at] = [n.map_or(0, |n| n as u8 + 1), (seed_of(&[ship, id, "tone"]) >> 56) as u8, 0, 255];
             }
         }
         PlotFloor { width: w as u32, height: rows as u32 + 1, texels }

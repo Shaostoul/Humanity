@@ -1,6 +1,6 @@
 //! THE FAR HOMES' PICTURES ON THE GPU (ship generator rung 3b, 2026-12-22,
 //! docs/design/ship-generator.md section 9): each garden seen from above
-//! (`humanity_ship::plot_bake`) as two layers of one array texture, and each ring floor's table
+//! (`humanity_ship::plot_bake`) as three layers of one array texture, and each ring floor's table
 //! (`humanity_ship::plot_floor`) saying which one every cell shows. `ship_homes` in
 //! assets/shaders/pbr/90-fragment-main.wgsl reads both.
 //!
@@ -25,15 +25,14 @@ pub struct PlotPictures {
 }
 
 impl Renderer {
-    /// Upload the pictures: layer 2n is garden n's colour, 2n + 1 its surface, each with every
-    /// smaller copy. None with nothing to upload.
+    /// Upload the pictures: layer 3n is garden n's colour, 3n + 1 its surface and 3n + 2 its
+    /// lamplight, each with every smaller copy. None with nothing to upload.
     pub fn upload_plot_pictures(&self, pictures: &[Vec<Level>]) -> Option<PlotPictures> {
         let first = pictures.first()?.first()?;
         let (px, levels) = (first.px, pictures[0].len() as u32);
-        // An array view of one layer pair is still an array: the shader's binding is one.
         let texture = self.device.create_texture(&wgpu::TextureDescriptor {
             label: Some("Far homes from above"),
-            size: wgpu::Extent3d { width: px, height: px, depth_or_array_layers: pictures.len() as u32 * 2 },
+            size: wgpu::Extent3d { width: px, height: px, depth_or_array_layers: pictures.len() as u32 * 3 },
             mip_level_count: levels,
             sample_count: 1,
             dimension: wgpu::TextureDimension::D2,
@@ -44,8 +43,8 @@ impl Renderer {
         let mut bytes = 0;
         for (n, picture) in pictures.iter().enumerate() {
             for (mip, level) in picture.iter().enumerate() {
-                for (k, texels) in [&level.colour, &level.surface].into_iter().enumerate() {
-                    let layer = (n * 2 + k) as u32;
+                for (k, texels) in [&level.colour, &level.surface, &level.light].into_iter().enumerate() {
+                    let layer = (n * 3 + k) as u32;
                     self.write_rgba8(&texture, mip as u32, layer, texels, level.px, level.px);
                     bytes += texels.len() as u64;
                 }
