@@ -16804,7 +16804,7 @@ window.HOS_I18N_EN = {
     "log_open_hint": "Opens the takedown log on the Files page: every copyright report this server has decided, the latest first.",
     "log_title": "The public takedown log",
     "mute": "Mute",
-    "mute_does": "You stay connected and can read, but cannot post in channels or send private messages.",
+    "mute_does": "You stay connected and can read, but cannot post in channels. Your private messages reach only this server's admins and moderators, so you can still ask about it.",
     "mute_undo": "Yes",
     "mute_who": "Moderator",
     "notices_intro": "Removal notices, court orders and other legal notices for this server go to the person or group responsible for it:",

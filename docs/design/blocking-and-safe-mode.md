@@ -197,8 +197,9 @@ The path is [direct-messages.md](direct-messages.md). What matters here:
 
 1. The sender's app signs the message inside the seal and sends it (`dm_put`) over its signed-in
    socket, with the pass the recipient gave it when it holds one.
-2. The relay refuses anything that is not sealed, refuses bots and muted members, then asks who can
-   reach the recipient (10c). A stranger who is let in spends one of their 20 knocks for the day
+2. The relay refuses anything that is not sealed, refuses bots, and refuses muted members unless they
+   write to one of the server's admins or moderators (their way to appeal, BUG-620, 2026-12-22; the
+   steps below still hold), then asks who can reach the recipient (10c). A stranger who is let in spends one of their 20 knocks for the day
    (`DM_KNOCKS_PER_DAY`, shared with trade requests). Sending is paced per sender
    (`src/relay/handlers/dm_rate.rs`), slower for new accounts.
 3. The recipient's app opens it, checks the signature inside, drops it if that key is blocked, and

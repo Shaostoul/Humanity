@@ -10366,12 +10366,13 @@ he noticed the "2+ hour task".
 - **Fix**: the Stake form says at its top that staking from the page is not built yet, that nothing is sent and that no SOL leaves the wallet, and the button says the same. Unstake says its own at once; before, it asked for a three-second hold first. The half-made `stakeSOL` and the words for a sent stake are gone, and the page's introduction no longer offers staking. The words come back with a transaction that is really made, signed and sent, its signature shown.
 - **Held by**: `scripts/tests/wallet-api-web.test.js`, seen red on the old page: a confirm, then `wallet.stake_submitted`, with no transaction.
 
-## BUG-620: the Rules page tells a muted person to message an admin, and the server refuses that message (OPEN, found 2026-12-21)
+## BUG-620: the Rules page tells a muted person to message an admin, and the server refused that message (FIXED 2026-12-22, found 2026-12-21)
 
 - **Found by**: the Chinese translation's back-translation of the Rules page.
-- **What shows**: "If you can still connect (muted, kicked, or a message removed): message an admin directly and ask. You do not need anyone's permission to send that message." (`rules.appeal_connected`). A muted person who does is answered "You are muted and cannot send DMs."
-- **Cause**: `src/relay/handlers/msg_handlers.rs` refuses every direct message from a muted key, with no exception for the server's own admins and moderators.
-- **Fix wanted**: let a muted person write to the server's admins and moderators (rate limited like anyone), so an appeal has a way in; the promise on the page is the right one.
+- **What showed**: "If you can still connect (muted, kicked, or a message removed): message an admin directly and ask. You do not need anyone's permission to send that message." (`rules.appeal_connected`). A muted person who did was answered "You are muted and cannot send DMs."
+- **Cause**: `src/relay/handlers/msg_handlers.rs` refused every direct message from a muted key, with no exception for the server's own admins and moderators.
+- **Fix**: a muted person's messages reach the server's admins and moderators, and nobody else; their own other devices keep a copy. Everything that holds for anyone else still holds: who the admin takes messages from, the day's budget for strangers, the pace of sending. An organisation's automatic notes ("the door") stay refused, since no person reads those. The refusal, the notice of being muted and the Rules page's line on what muting does all say so.
+- **Held by**: `bug_620_a_muted_person_can_still_write_to_the_admins` (`src/relay/handlers/msg_handlers.rs`), seen red with the old refusal, with anyone let through, without the sender's own copy, and through the door an organisation's automatic notes use; `a_muted_sender_cannot_dm` and `mute_and_the_rate_still_hold_door_notes` stand as they were.
 
 ## BUG-621: the website's "Protect Key" leaves the key readable without the passphrase (FIXED 2026-12-22, found 2026-12-21)
 
