@@ -699,3 +699,109 @@ The live journal had grown to 131 KB, read by every new orchestrator session. Th
 ]
 ```
 
+
+## 2026-12-16
+
+**Decision:** OPERATOR DECISION, the cloud project: the HumanityOS Claude Project on claude.ai/code (a coordinator and threads, each on its own clone of the GitHub repository, paid from his credits) works on DOCUMENTATION ONLY, as a trial. Verbatim: "I figure that what we can give it a decent try to see how it compares without it touching code. If all goes well we can expand it to work on database stuff. We'll save code for this computer session (or whenever I setup the other laptop) since I can test GPU stuff on them." docs/ai/cloud-project.md is its guide (scope, what a cloud thread cannot do, the doc rules, how its pull requests land); CLAUDE.md's START HERE note and Router point cloud threads to it. Its work arrives as pull requests that the local orchestrator reviews and merges; it does not edit PRIORITIES, STATUS, FEATURES, BUGS or the journal. Next scope if the trial goes well: the data files ("database stuff"). Code stays on the PC and the Linux laptop.
+
+**Why:** Cloud threads cannot boot the game or use the GPU, and every thread loads CLAUDE.md, whose START HERE steps run only on the PC; without a written scope a thread would wander into code or into the local checklist. Pull requests keep its documents reviewed before they reach main, the way the repo double-checks agents' work.
+
+
+## 2026-12-16
+
+**Decision:** PROPOSAL, master plan 3.21 (question 22): the operator's ribbed glass roof close to the floor, instead of end caps, for the big rings. One vault cannot span the 1,000,000 ring's 9.3 km (8.6 m of carbon at a 100 m rise); a greenhouse at ship scale can: vaults 142.8 m across with their valleys over the cross paths, gutters 30 m up on columns every 21 m, crown 66 m, ribs every 2 m, mullions every 0.5 m holding small four-layer panes (NASA-STD-5018 rules), double seals, rails on the gutters and ribs for repair cars and cradles (Leipzig roof robot, ISS rail car). Open ends let about half of space radiation in, so the roof carries the shield: with question 18's shield-on-the-ring, 10 m of water in sealed cells nearly cancels the air (the view deep blue, crops under lamps); with a still shield, clear glass and a hull under a fifth of the drum's load. Half the roof's view is cold space, so its coating sets its heat (bare glass loses 99 GW a ring against 27.8 GW of lamp heat). It holds 57 times less air than the 1,000,000 drum. NEW: the air's nitrogen is unbudgeted at every size (2,600 t a person in the 1,000,000 drum, 47 t under the roof; asteroid rock holds 0.24%): question 22 asks for a nitrogen-source research pass. Research F-glass-roof.md (41 findings), scripts glass-roof.js and glass-roof-panes.js.
+
+**Why:** He asked on 2026-12-16 for domes or ribbed glass over the ring close to the surface at the larger sizes, ribs also carrying repair crews, and not one smooth sheet; the numbers show his instinct is right and what it takes.
+
+
+## 2026-12-16
+
+**Decision:** RELEASED v0.1590.0 (449d7ab9a, delivered: check-delivery OK, the taskbar exe holds exactly this tree): the 181 commits since v0.1589.10, chiefly four corners 13.11 to 13.14 (what the operator asked for on his desktop), the base service from rung 0 to piece 1f step 1, BUG-521/524/525/527 and the words by key. Checks on the release build: lints; rig tests 2,588 pass 0 fail; lib tests 8,104 pass 0 fail; warnings-ratchet relay 0; verify-browser-webrtc (two WebRTC files changed); verify-runtime 3/3, 0 panics. The 63 compatible crate updates were left to the dependency-pass card. Draft on GitHub until its builds upload. Cut once the base service session wound down and the shared checkout held nobody's uncommitted work. That session pushed park/base-service-1f-step2 to origin (step 2, the Identity window: compiles, unchecked).
+
+**Why:** A release from C:\Humanity bakes in whatever is in its working tree, so it waited for the checkout to be clean rather than shipping another session's half-done files; the version moved only here, per the 2026-12-15 one-door rule.
+
+
+## 2026-12-16
+
+**Decision:** The cloud project's first seven pull requests (#3, #9, #10, #12, #13, #14, #16) reviewed and merged by the local orchestrator (merge commits, pushed 632403dee). Checked: scope, CI green on each, the file and function names #3 ties together (31 pairs, all right in context), and the small PRs' claims against the code. One error fixed in the merge: #13 put the clock between the bottom corners (clock.rs: the end of Life's top-left corner). Found and fixed: #3's gen-every-page.js --check compared bytes and failed on this PC's CRLF checkout (and so just preflight); it now ignores line ends. ui-system.md's add-a-page list gained step 8 (a help topic plus gen-every-page), the two CI gates #3 added. #16 shows Closed on GitHub, not Merged (its base was #3's branch), but its head is in main. NOTE: #3 went past documentation only: scripts/check-doc-paths.js and gen-every-page.js with CI and preflight steps, help topics and six how-tos in data/, one en.json hint, a comment in src/engine/mcp/protocol.rs. Its own text quotes the operator asking for the doc-paths check, so it was kept.
+
+**Why:** docs/ai/cloud-project.md makes the local orchestrator the reviewer of cloud work; whether the cloud's scope now formally includes checks and help data is the operator's call.
+
+
+## 2026-12-16
+
+**Decision:** OPERATOR DECISION: the cloud project's scope widens to doc and help checks and the in-app help. Asked whether its guide should allow check scripts and in-app help content or stay docs only, verbatim: "Allow both". docs/ai/cloud-project.md now gives it: the docs (and the Library copies and docs/user/every-page.md they regenerate); Node checks under scripts/ that read docs, the Library or the help files, with their tests and their verify.yml and preflight steps; data/help/topics.json, data/how_to/, data/glossary.json definitions, and wrong _hint keys in en.json (then gen-i18n.js). Still the local sessions' only: the program's code, the other game data, en.json's other words, the tracking files (a path a doc check flags may be repointed or marked) and the journal. A check it writes must be proved red first and pass on a Windows CRLF checkout. CLAUDE.md's START HERE note and Router line follow.
+
+**Why:** Its first seven pull requests were careful, and #3 had already built two doc checks and the help topics at his request; the guide now says what it may do rather than leaving each widening to a review.
+
+
+## 2026-12-17
+
+**Decision:** v0.1591.0 released (bedbf3268): the HOS question on the Donate page (a15446b5d) reaches the desktop and public.guide, and the desktop FAQ opens at last (BUG-529: a selectable label took the press for a text selection, so no question opened; click test clicking_a_question_opens_and_closes_its_answer, seen red). The lib tests ran in full before that fix; one timing test (chat local_search fifty_thousand..., longest slice 145 ms vs 103 ms) failed while two lanes compiled, on code byte-identical to v0.1590.0, and passed 3 of 3 on a quiet machine; the bug lane makes it load-proof. The same click trap in other clickable rows (crafting, inventory, quests, widgets::card_clickable, 9 ui.interact sites) and a generic whole-app check went to the bug lane at the operator's ask: "Let's check other buttons for a similar issue on all other pages."
+
+**Why:** The operator asked for the coin in both websites and the app, then found the FAQ would not open.
+
+
+## 2026-12-17
+
+**Decision:** Server check (operator: "Let's do a quick sys check of the servers."): both up, 0 relay errors in 24 h, 0 security updates. FOUND AND FIXED: git.united-humanity.us's certificate was 10 days from expiry and every renewal failed ("Connection refused"): provision-vps.sh's renewal hooks stopped nginx before EVERY certbot attempt (for the main certificate's --standalone renewal), so the webroot certificate hit a stopped nginx, and since it came due (~2026-11-28) the hooks took the site down for seconds twice a day. Now both servers renew every certificate by --webroot through the running nginx (one port-80 default server answering /.well-known/acme-challenge/ from /var/www/letsencrypt), the stop/start hooks are gone, a deploy hook reloads nginx; git cert renewed to 2027-03-18; repo c781a634d with scripts/tests/cert-renewal.test.js. Backups on each server in /root/*-20261218. STILL OPEN: (1) Forgejo burns a whole core of united-humanity.us's four, ~14 requests a second from many IPs crawling /src, /commits, /raw and /blame: a policy choice for the operator (limit anonymous access to the expensive pages, or rate-limit). (2) Both live nginx configs have drifted from scripts/nginx/humanity.conf, because only provisioning installs it: united-humanity.us lags the upload limits (live /api/upload 9m vs the repo's 1025m), public.guide lags most (no 443 front door, the pre-2026-11-20 CSP with unsafe-inline and cdn.jsdelivr.net, no 404 page, old upload limits).
+
+**Why:** A renewal that cannot work would have taken the Forgejo mirror off HTTPS on 2026-12-28, and the drift means fixes made in the repo never reached the servers.
+
+
+## 2026-12-18
+
+**Decision:** Docs hand-off to the cloud project (operator: "Since you're focusing on code and the claude duet is focusing on everything else, make sure you inform the duet to update docs as you develop them."): new docs/ai/docs-to-update.md. Whoever lands code on main adds an entry in the same commit (the docs it left out of date); a cloud thread updates them and deletes the entry in its PR; a Coming list names code still on a branch so its docs are not written twice. The code change still keeps its own design doc and agent docs true and records its own BUG (so the next agent never acts on a stale doc); the rest (user/admin guides, help, glossary, FEATURES/STATUS when untouched, OVERVIEW, outreach) goes to the queue. Why a file in the repo: no cloud session is reachable by message from here (ListAgents lists none, and SendToProject works only in a turn where the operator runs /send-to-project), and every cloud thread starts from docs/ai/cloud-project.md, which now points at the queue. Seeded with three entries (certificates c781a634d, v0.1591.0 Donate and its outreach entry, the base service guide) and the four lanes on Coming. Pointers: CLAUDE.md Router, orchestrator.md section 3 table, merge-agent skill, docs/ai/README.md.
+
+
+## 2026-12-18
+
+**Decision:** HOS coin stays out of the software (operator: "Fair. We'll turn it down for now unless something drastically changes in the future that we're not thinking of."). Someone on X suggested building the coin into HumanityOS to raise its market value. Declined because docs/reference/findings/2026-12-17-hos-coin-notice.md finds that tying a meme coin to the project's work is what can make an offer of it an investment contract under the March 2026 SEC/CFTC interpretation, and because it would put the people the project serves on the losing side of a speculative coin. The coin stays a disclosure in the Donate page's questions only. Do not re-propose an integration unless the operator raises it or the law changes; any future idea (crypto tipping, say) needs a new dated finding first.
+
+
+## 2026-12-18
+
+**Decision:** v0.1592.0 released overnight (eabd0169a, tag v0.1592.0, delivered to the operator's taskbar copy before tagging; first of the day's two release slots, Pacific). The batch: the desktop's Mission, Rules, Roadmap and Devlog pages (3e1d7583a) and the follow count removed (f28060938); the four corners at 100% (0c156be85, 3abbe34a1); the bug lane's 24 commits (notes encrypted, Identity Look up, the Wallet's honest send, moderation in the admin log, Dark Mode removed); the ship generator's goals 1 and 2 (047595262: every colony ship size at full size along +z past the world ship, F9 to fly, Z zone view, X materials look, Maps Compare ships). How the late landing went: the ship lane's commit overlapped two uncommitted release files (Cargo.lock, one toml line; app/web/manifest.json); it landed with a mixed reset plus checkout of its own 68 paths in C:\Humanity, leaving the bump untouched, and the rebuild restored the lock line and the re-bundle the manifest. Checks on the tagged tree: release build, relay ratchet 0, just lints, rig-tests 2639 pass 0 fail, test-lib pass (one flake: chat local_search's 50,000-message slice test, fixed on the bug lane's branch as BUG-544), verify-runtime 3/3 panics 0; verify-browser-webrtc skipped (nothing under WebRTC changed). The notes promise the website notes' return to the backup and own-device sync (BUG-543, on the bug lane's branch) in the next release: that and ship-gen goal 3 (the home on the ring, the seed ship deleted) are the second slot's batch.
+
+
+## 2026-12-18
+
+**Decision:** v0.1593.0 released (ab1425318, tag v0.1593.0, delivered before tagging; the day's second release slot, Pacific). The batch: ship generator goal 3 (1e61cea78, your homestead on a cell of the 1,000,000 ring, the seed ship retired) and its home pod and lift (3ee6b2c90, which also turned CI's headless walk green again); the ship's own frame reaching past the hull so it stays put when you leave it (a308f575a, BUG-548, the ship frame lane); BUG-542 to 547 from the bug lane; the website's bell and folded footer. Checks: relay ratchet 0, lints, rig-tests, test-lib 8,190 passed, verify-runtime 3/3 panics 0; WebRTC unchanged so skipped. The fleet design lane's two docs-only commits (55d4037ff, 50b48b8be) landed mid-check and were fast-forwarded under the release commit; nothing compiled in changed.
+
+**Why:** Goal 3 and the ship frame fix are what the operator was testing all evening; CI went green on 3ee6b2c90 for the first time since goal 3.
+
+
+## 2026-12-18
+
+**Decision:** Evening direction from the operator, all relayed to lanes: (1) Your home, Ship status and Play become full-width widget dashboards; Play's realm shrinks to three pages (Play hub with the universe/character picker and quests, Your home absorbing Ship status, Inventory in columns for gear, home storage, the fleet with infinity stock and used/given, and crafting) - lane local_0e74bd65 'Your home page'. (2) The four corners lane: the bell opens Chat, notifications a channel, one resizable chat box at the bottom right on every page with the vignette following it, the full-width chat strip gone; the top-left corner loses the Menu button and the bar's path (told to the operator, his to stop); a realm with few pages shows 2-4 buttons instead of its A-to-Z directory. (3) The band's roof: research 4830283fa and dd87a1f46 recommend a clear air-only roof with the shield on still clear-water discs at a train's outer ends; then his disc-locomotive idea (still shipyard discs at the train's ends, standard fixed-size rings, non-rotating homes and a hub facing space, the disc as the jump module, one ring built per star leg, combat as the fleet's resource sink, food by sunlight) - lane local_5491652f 'Fleet design', which landed master plan 3.22 (55d4037ff, 50b48b8be).
+
+**Why:** Recorded so a fresh orchestrator knows which lane owns which of these and what is still the operator's choice.
+
+
+## 2026-12-19
+
+**Decision:** OPERATOR DIRECTION, before bed: "do a system check every hour and keep an eye on potential push fails", and "Make sure the docs get updated to. The Claude Duet performance is inconsistent." Found the duet had done its work: 22 of its PRs (#23 to #45) sat unmerged because docs/ai/cloud-project.md makes the local orchestrator the one who reviews and merges them. All 21 open ones reviewed and merged (fc831c41b), the condense pass among them (PRIORITIES TIER 0 144 KB to about 6 KB; 12 superseded design docs and 29 notes deleted; the org drafts). A docs subagent then wrote the five newest entries (85a088cda); the duet had opened #47 to #51 on the same entries 15 minutes earlier, closed as superseded with a note. Pages deploy fixed after #42 deleted architecture.md (7f65a9b3c).
+
+**Why:** Review and merge the duet's PRs the same hour (the hourly check does it); step in on a docs-to-update entry only once it has waited a day with no PR, since the duet runs overnight by itself (memory feedback_docs_handoff_to_cloud.md).
+
+
+## 2026-12-19
+
+**Decision:** OPERATOR DIRECTION: Play holds all of Play. Verbatim: "How about instead of just a menu we actually move all of the data onto the play page? I'm sure it'd all fit quite nicely with how much optimizing we're doing. I have such a big TV that I use." Sent to the Your home lane: one Play page with a world banner and working panels (You; Your home; Inventory with Crafting; Quests and fleet); Crafting, Inventory, Quests and Characters fold in under the names rule. The four corners lane: a realm with one page opens it from its corner (landed ee1cbccbd).
+
+**Why:** His 65-inch 2560x1440 TV; no duplicate pages (memory project_game_pages_dashboards.md).
+
+
+## 2026-12-19
+
+**Decision:** Orchestrator call, the steel ship plan (ship generator lane): checked against master plan 1.12 to 1.14 and dae72b7b9, go in six landed steps (34 x 55 plot, the home on it, the 55 x 55 hangar deck, the steel ship's order as the world ship, bare rings with end discs and a 120 m collar, then removing colony_10k/100k/1m). The disc and collar water depth and the hangar deck's height are data values, the first because question on removing the rest of the shield water is open, the second because 13 m is home-grid.md's proposal. Removing the old orders follows his 1.14 words "stick with the latest calculations/designs for max size"; tell him in case he wants them back.
+
+**Why:** One working before many; KISS; his pending answer becomes a one-number change.
+
+
+## 2026-12-19
+
+**Decision:** Released v0.1594.0, tagged on b40be3c47 (its parent b9b14aaea), delivered by just tag. The batch since v0.1593.0: the four corners 13.17 to 13.20 (the bell as chat button, the title as the corners and its first-frame fix), Play holds all of Play (Inventory, Quests and Characters folded, reflowing columns), Your home with Ship status folded in and the ship's power counted once (6760ac056, 589a6a62c), the ship-failure notice (6097e1953), chat scroll-back (BUG-552), Commons rooms (BUG-553), BUG-554/555/556, the roof members and rung 6, the docs condense. Checked on b9b14aaea: release build, relay ratchet 0, lints, rig tests 2695/0, test-lib 8258/0, verify-runtime 3/3 panics 0. The steel ship (7cfe6ed97) landed during the checks; rather than a fourth rebuild, the release commit was joined into main beside it with a merge commit built by merge-tree/commit-tree (9436bde68), which tag-release allows (HEAD need only be an ancestor of origin/main). The steel ship goes out in the next release.
+
+**Why:** Release the tree that was checked. Three rebuilds that day came from lanes pushing to main mid-release; see things_a_fresh_orchestrator_should_NOT_redo.
+
