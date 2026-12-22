@@ -5852,7 +5852,7 @@ mod tests {
     /// THE SHIPPED HOMES' PRINTERS ARE ON THE BEAD PIPE, and one cut off it is named: pull the plastic
     /// printer's pipe and it alone is off, and the check says so; a pipe through a junction counts.
     ///
-    /// Seen red with home_cell.ron's lines left out: "home_cell.ron: no pipe reaches".
+    /// Seen red 2026-12-22 with home_cell.ron's lines left out: "home_cell.ron: no pipe reaches".
     #[test]
     fn a_bead_pipe_reaches_every_printer_and_one_cut_off_is_named() {
         let dir = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data").join("machines");

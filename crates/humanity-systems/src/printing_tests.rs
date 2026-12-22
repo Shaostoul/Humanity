@@ -256,7 +256,7 @@ fn a_hammer_a_pot_and_a_chair_leg_from_a_days_rock_while_away() {
 /// while its owner is away, and says why; joined to it, the same printer prints. Simplified pays the pipe
 /// no mind.
 ///
-/// Seen red with the crafting tick not looking at the pipe: "at the real speed: it waits for its pipe".
+/// Seen red 2026-12-22 with the crafting tick not looking at the pipe: "at the real speed: it waits for its pipe".
 #[test]
 fn at_the_real_speed_a_printer_waits_for_its_bead_pipe() {
     use crate::crafting::auto_lines::{self, AutoState};
