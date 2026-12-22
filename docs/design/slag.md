@@ -17,7 +17,8 @@ a player vote per ship".
 
 Related: [mothership-master-plan.md](mothership-master-plan.md) (1.5 item 8 the shield and the
 vote, 3.14 thrust only to manoeuvre, 3.16 the fleet), [drone-mining.md](drone-mining.md) (the ore
-loop), [closed-loop-test.md](closed-loop-test.md) (a closed loop fed only rock powder), the
+loop), [ore-to-parts.md](ore-to-parts.md) (the refinery that leaves the slag, and the printers its
+metals feed; planned 2026-12-22), [closed-loop-test.md](closed-loop-test.md) (a closed loop fed only rock powder), the
 [active-shielding research](../reference/research/2026-11-13-active-shielding/README.md) (rock and
 water per kilogram) and the [mothership sizes research](../reference/research/2026-11-13-mothership-sizes/README.md).
 

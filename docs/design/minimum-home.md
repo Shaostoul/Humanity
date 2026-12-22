@@ -619,6 +619,9 @@ furniture and items is most of the cure for "scattered furniture and machines".
 
 ## 8. The industry, and how it scales from one person to the mothership
 
+The whole plan for this chain, from rock to the ship's yard, with its numbers and rungs, is
+[ore-to-parts.md](ore-to-parts.md) (2026-12-22); this section is its start.
+
 **The chain:**
 
 1. Rock arrives through the trunk's hatch.
