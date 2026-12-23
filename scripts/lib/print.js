@@ -85,7 +85,7 @@ function kits(book, items, hasOne) {
     const station = kit.station || k.station;
     const at = k.stations[station];
     const makes = kit.makes || 1;
-    const whole = Object.entries(kit.with || {});
+    const whole = Object.entries(kit.with || {}).sort((a, b) => (a[0] < b[0] ? -1 : 1));
     const left = Math.max(0, grams(item.id) * makes - whole.reduce((sum, [id, n]) => sum + grams(id) * n, 0));
     const inputs = [];
     const outputs = [[item.id, makes]];

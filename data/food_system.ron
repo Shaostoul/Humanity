@@ -1412,6 +1412,7 @@
             ("cook_jerky", "jerky's own rule is heat to 160 F first, then dry (its text, F8); drying meat on the water curve waits for a sourced jerky dryness (rung 2)"),
             ("cook_dried_meat", "salting is rung 2: the one complete home salt-by-weight procedure found (a country ham) cures for about 60 days below 40 F"),
             ("cook_mre", "packing field rations is assembly, not a home preserving procedure"),
+            ("cook_ration", "packing food that keeps already is assembly, not a home preserving procedure"),
         ],
         // GAME CHOICE: the chance that eating one jar with a botulism risk gives Botulism. No source
         // gives a chance per jar; CDC: "You cannot see, smell, or taste the toxin that causes

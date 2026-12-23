@@ -31735,9 +31735,6 @@
       "kinds": [
         "weapon",
         "accessory"
-      ],
-      "notes": [
-        "crafting.first.parts"
       ]
     },
     {
@@ -31771,9 +31768,6 @@
       "kinds": [
         "clothing",
         "accessory"
-      ],
-      "notes": [
-        "crafting.first.parts"
       ]
     },
     {
@@ -32225,14 +32219,14 @@
       "category": "assembly",
       "inputs": [
         {
-          "id": "produce_bamboo_0",
-          "label": "Bamboo",
-          "qty": 9
-        },
-        {
           "id": "glue_0",
           "label": "Glue",
           "qty": 1
+        },
+        {
+          "id": "produce_bamboo_0",
+          "label": "Bamboo",
+          "qty": 9
         }
       ],
       "outputs": [
@@ -32301,13 +32295,13 @@
           "qty": 200
         },
         {
-          "id": "led_panel_0",
-          "label": "LED Panel",
+          "id": "battery_small_0",
+          "label": "Small Battery",
           "qty": 1
         },
         {
-          "id": "battery_small_0",
-          "label": "Small Battery",
+          "id": "led_panel_0",
+          "label": "LED Panel",
           "qty": 1
         }
       ],
@@ -32371,9 +32365,6 @@
       "kinds": [
         "furniture",
         "bedding"
-      ],
-      "notes": [
-        "crafting.first.parts"
       ]
     },
     {
@@ -32993,9 +32984,6 @@
       "kinds": [
         "clothing",
         "headwear"
-      ],
-      "notes": [
-        "crafting.first.parts"
       ]
     },
     {
@@ -33029,9 +33017,6 @@
       "kinds": [
         "clothing",
         "full_body"
-      ],
-      "notes": [
-        "crafting.first.parts"
       ]
     },
     {
@@ -33065,9 +33050,6 @@
       "kinds": [
         "clothing",
         "full_body"
-      ],
-      "notes": [
-        "crafting.first.parts"
       ]
     },
     {
@@ -33514,9 +33496,6 @@
       "kinds": [
         "weapon",
         "accessory"
-      ],
-      "notes": [
-        "crafting.first.parts"
       ]
     },
     {
@@ -33695,9 +33674,6 @@
       "kinds": [
         "clothing",
         "accessory"
-      ],
-      "notes": [
-        "crafting.first.parts"
       ]
     },
     {
@@ -34113,9 +34089,6 @@
       "kinds": [
         "clothing",
         "headwear"
-      ],
-      "notes": [
-        "crafting.first.parts"
       ]
     },
     {
@@ -34314,9 +34287,6 @@
       "kinds": [
         "clothing",
         "hands"
-      ],
-      "notes": [
-        "crafting.first.parts"
       ]
     },
     {
@@ -34401,9 +34371,6 @@
       "kinds": [
         "clothing",
         "arm_armor"
-      ],
-      "notes": [
-        "crafting.first.parts"
       ]
     },
     {
@@ -34559,9 +34526,6 @@
       "kinds": [
         "weapon",
         "accessory"
-      ],
-      "notes": [
-        "crafting.first.parts"
       ]
     },
     {
@@ -34595,9 +34559,6 @@
       "kinds": [
         "weapon",
         "accessory"
-      ],
-      "notes": [
-        "crafting.first.parts"
       ]
     },
     {
@@ -34631,9 +34592,6 @@
       "kinds": [
         "weapon",
         "accessory"
-      ],
-      "notes": [
-        "crafting.first.parts"
       ]
     },
     {
@@ -34718,9 +34676,6 @@
       "kinds": [
         "clothing",
         "accessory"
-      ],
-      "notes": [
-        "crafting.first.parts"
       ]
     },
     {
@@ -35170,9 +35125,6 @@
       "kinds": [
         "clothing",
         "full_body"
-      ],
-      "notes": [
-        "crafting.first.parts"
       ]
     },
     {
@@ -35369,9 +35321,6 @@
       "kinds": [
         "weapon",
         "accessory"
-      ],
-      "notes": [
-        "crafting.first.parts"
       ]
     },
     {
@@ -35701,9 +35650,6 @@
       "kinds": [
         "clothing",
         "body_armor"
-      ],
-      "notes": [
-        "crafting.first.parts"
       ]
     },
     {
@@ -35737,9 +35683,6 @@
       "kinds": [
         "clothing",
         "leg_armor"
-      ],
-      "notes": [
-        "crafting.first.parts"
       ]
     },
     {
@@ -35773,9 +35716,6 @@
       "kinds": [
         "clothing",
         "accessory"
-      ],
-      "notes": [
-        "crafting.first.parts"
       ]
     },
     {
@@ -35855,9 +35795,6 @@
       "kinds": [
         "material",
         "agricultural"
-      ],
-      "notes": [
-        "crafting.first.parts"
       ]
     },
     {
@@ -35999,13 +35936,13 @@
           "qty": 6910
         },
         {
-          "id": "servo_motor_0",
-          "label": "Servo Motor",
+          "id": "circuit_board_0",
+          "label": "Circuit Board",
           "qty": 1
         },
         {
-          "id": "circuit_board_0",
-          "label": "Circuit Board",
+          "id": "servo_motor_0",
+          "label": "Servo Motor",
           "qty": 1
         }
       ],
@@ -36257,9 +36194,6 @@
       "kinds": [
         "clothing",
         "body_armor"
-      ],
-      "notes": [
-        "crafting.first.parts"
       ]
     },
     {
@@ -36652,9 +36586,6 @@
       "kinds": [
         "clothing",
         "full_body"
-      ],
-      "notes": [
-        "crafting.first.parts"
       ]
     },
     {
@@ -36859,9 +36790,6 @@
       "kinds": [
         "clothing",
         "headwear"
-      ],
-      "notes": [
-        "crafting.first.parts"
       ]
     },
     {
@@ -37129,9 +37057,6 @@
       "kinds": [
         "clothing",
         "accessory"
-      ],
-      "notes": [
-        "crafting.first.parts"
       ]
     },
     {
@@ -37673,9 +37598,6 @@
       "kinds": [
         "clothing",
         "work"
-      ],
-      "notes": [
-        "crafting.first.parts"
       ]
     },
     {
@@ -38140,9 +38062,6 @@
       "kinds": [
         "clothing",
         "outerwear"
-      ],
-      "notes": [
-        "crafting.first.parts"
       ]
     },
     {
@@ -39234,9 +39153,6 @@
       "kinds": [
         "clothing",
         "body_armor"
-      ],
-      "notes": [
-        "crafting.first.parts"
       ]
     },
     {
@@ -39433,9 +39349,6 @@
       "kinds": [
         "clothing",
         "body_armor"
-      ],
-      "notes": [
-        "crafting.first.parts"
       ]
     },
     {
@@ -39650,9 +39563,6 @@
       "kinds": [
         "clothing",
         "accessory"
-      ],
-      "notes": [
-        "crafting.first.parts"
       ]
     },
     {
@@ -40407,9 +40317,6 @@
       "kinds": [
         "clothing",
         "body_armor"
-      ],
-      "notes": [
-        "crafting.first.parts"
       ]
     },
     {
@@ -40443,9 +40350,6 @@
       "kinds": [
         "clothing",
         "accessory"
-      ],
-      "notes": [
-        "crafting.first.parts"
       ]
     },
     {
@@ -41472,9 +41376,6 @@
       "kinds": [
         "clothing",
         "hands"
-      ],
-      "notes": [
-        "crafting.first.parts"
       ]
     },
     {
@@ -41616,9 +41517,6 @@
       "kinds": [
         "weapon",
         "accessory"
-      ],
-      "notes": [
-        "crafting.first.parts"
       ]
     },
     {
@@ -41690,9 +41588,6 @@
       "kinds": [
         "weapon",
         "accessory"
-      ],
-      "notes": [
-        "crafting.first.parts"
       ]
     },
     {
@@ -42529,9 +42424,6 @@
       "kinds": [
         "weapon",
         "accessory"
-      ],
-      "notes": [
-        "crafting.first.parts"
       ]
     },
     {
@@ -42881,9 +42773,6 @@
       "kinds": [
         "clothing",
         "body_armor"
-      ],
-      "notes": [
-        "crafting.first.parts"
       ]
     },
     {
@@ -42917,9 +42806,6 @@
       "kinds": [
         "clothing",
         "body_armor"
-      ],
-      "notes": [
-        "crafting.first.parts"
       ]
     },
     {
@@ -42953,9 +42839,6 @@
       "kinds": [
         "clothing",
         "body_armor"
-      ],
-      "notes": [
-        "crafting.first.parts"
       ]
     },
     {
@@ -43031,14 +42914,14 @@
           "qty": 1695
         },
         {
-          "id": "circuit_board_0",
-          "label": "Circuit Board",
-          "qty": 1
-        },
-        {
           "id": "battery_small_0",
           "label": "Small Battery",
           "qty": 2
+        },
+        {
+          "id": "circuit_board_0",
+          "label": "Circuit Board",
+          "qty": 1
         }
       ],
       "outputs": [
@@ -43221,9 +43104,6 @@
       "kinds": [
         "clothing",
         "body_armor"
-      ],
-      "notes": [
-        "crafting.first.parts"
       ]
     },
     {
@@ -43542,14 +43422,14 @@
           "qty": 78700
         },
         {
-          "id": "led_panel_0",
-          "label": "LED Panel",
-          "qty": 4
-        },
-        {
           "id": "circuit_board_0",
           "label": "Circuit Board",
           "qty": 1
+        },
+        {
+          "id": "led_panel_0",
+          "label": "LED Panel",
+          "qty": 4
         }
       ],
       "outputs": [
@@ -43997,9 +43877,6 @@
       "kinds": [
         "clothing",
         "undergarment"
-      ],
-      "notes": [
-        "crafting.first.parts"
       ]
     },
     {
@@ -44290,9 +44167,6 @@
       "kinds": [
         "weapon",
         "accessory"
-      ],
-      "notes": [
-        "crafting.first.parts"
       ]
     },
     {
@@ -44382,9 +44256,6 @@
       "kinds": [
         "clothing",
         "accessory"
-      ],
-      "notes": [
-        "crafting.first.parts"
       ]
     },
     {
@@ -44530,9 +44401,6 @@
       "kinds": [
         "tool",
         "kitchen"
-      ],
-      "notes": [
-        "crafting.first.parts"
       ]
     },
     {
@@ -44612,9 +44480,6 @@
       "kinds": [
         "clothing",
         "accessory"
-      ],
-      "notes": [
-        "crafting.first.parts"
       ]
     },
     {

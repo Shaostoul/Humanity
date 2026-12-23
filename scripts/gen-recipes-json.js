@@ -201,9 +201,11 @@ for (const [category, p] of machineMade) {
 }
 
 // What a person puts together, for everything recipes.csv has no recipe for, but at a station a new home has not.
+const kitAt = {};
 const atHome = lines.map(splitRow).filter((f) => !tables.kits.not_at_home.includes(f[col.station_required]));
 for (const k of kits(tables, itemObjects, new Set(atHome.map((f) => f[col.outputs].split(/[|:]/)[0])))) {
   const goods = (list) => list.map(([id, qty]) => ({ id, label: nameOf(id), qty }));
+  kitAt[k.id] = k.station;
   recipes.push({
     id: k.id,
     name: k.name,
@@ -242,7 +244,7 @@ const losses = parseRon(fs.readFileSync(path.join('data', 'recipe_mass_notes.ron
 for (const r of recipes) {
   const made = itemObjects.find((i) => i.id === (r.outputs[0] || {}).id);
   if (made) r.kinds = [made.category, made.subcategory].filter(Boolean);
-  const form = shapedFirst(tables.forms, r.id, stationOf[r.id], r.inputs.map((i) => i.id), made);
+  const form = shapedFirst(tables.forms, r.id, kitAt[r.id] || stationOf[r.id], r.inputs.map((i) => i.id), made);
   const notes = [...(form ? [`crafting.first.${form}`] : []), ...losses.filter((l) => l.recipes.includes(r.id)).map((l) => l.words)];
   if (notes.length) r.notes = notes;
 }

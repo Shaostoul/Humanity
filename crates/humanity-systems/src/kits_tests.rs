@@ -95,21 +95,22 @@ fn every_weapon_and_piece_of_armor_is_made_at_home() {
 
 /// EVERYTHING HAS A RECIPE, OR ITS CARD SAYS WHY NOT (the Orchestrator's brief of 2026-12-22: "If something truly
 /// can't be made at home, list it with the reason instead of leaving it out quietly"). A way of making marked
-/// `not_made` has no recipe, and every other has one. What such a card says the trading post sells, it sells.
+/// `not_made` has no recipe, and every other has one or comes off another's (whey off cheese). What such a card says the trading post sells, it sells.
 /// Seen red 2026-12-22 on the items as they were: 168 had neither.
 #[test]
 fn everything_has_a_recipe_or_says_why_not() {
     // Realistic, where the mill and the printers list the forms and the parts as well.
     let data = store(Pace::Realistic);
     let made = data.get::<MadeHow>(crate::printing::MADE_KEY).unwrap();
-    let has: HashSet<&str> = registry(&data).recipes.values().filter_map(|r| r.product()).collect();
-    // The items whose way and recipe do not agree, by name.
-    let wrong = |not_made: bool| {
-        let mut found: Vec<&str> = items(&data).items.values().filter(|i| made.way_of(i).unwrap().not_made == not_made && has.contains(i.id.as_str()) == not_made).map(|i| i.id.as_str()).collect();
+    let made_for: HashSet<&str> = registry(&data).recipes.values().filter_map(|r| r.product()).collect();
+    let comes_off: HashSet<&str> = registry(&data).recipes.values().flat_map(|r| r.outputs.iter().map(|(id, _)| id).chain(r.parts.iter().map(|(id, _)| id))).map(String::as_str).collect();
+    // The items a way says one thing of and the recipes another, by name.
+    let wrong = |not_made: bool, recipes: &HashSet<&str>| {
+        let mut found: Vec<&str> = items(&data).items.values().filter(|i| made.way_of(i).unwrap().not_made == not_made && recipes.contains(i.id.as_str()) == not_made).map(|i| i.id.as_str()).collect();
         found.sort_unstable();
         found
     };
-    let (neither, both) = (wrong(false), wrong(true));
+    let (neither, both) = (wrong(false, &comes_off), wrong(true, &made_for));
     assert!(neither.is_empty(), "{} things have no recipe, and nothing says why: {neither:?}", neither.len());
     assert!(both.is_empty(), "the card says nobody makes these, and a recipe does: {both:?}");
 
