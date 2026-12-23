@@ -20,11 +20,13 @@ use std::path::Path;
 
 use glam::{Quat, Vec3};
 use humanity_core::vertex::Vertex;
-use humanity_ship::plot_copies::{pieces, tint, without, Cells, Detail, Piece, Site, Skin};
+use humanity_ship::plot_bake::{Ground, Lamp, Walls};
+use humanity_ship::plot_copies::{lit, pieces, tint, without, Cells, Detail, Piece, Site, Skin};
 use humanity_ship::plot_floor::{Picture, PlotFloor};
 use humanity_ship::ship_gen::{GenRules, ShipPlan};
 use humanity_ship::ship_structure::HomeDesign;
 
+use crate::engine::far_plots;
 use crate::engine::home_meshes::{roof_frame_rgba, GLASS_ROOF_LOOK};
 use crate::engine::plot_gardens;
 use crate::engine::state::EngineState;
@@ -35,6 +37,10 @@ use crate::renderer::RenderObject;
 /// How far a home reaches from the middle of its plot's floor, metres, for the view's cull: half the
 /// diagonal of its 34 x 55 m, and its height.
 const HOME_RADIUS_M: f64 = 34.0;
+
+/// How finely a home's walls are looked at for what they keep a lamp's light from, squares a side (7 by
+/// 11 cm each).
+const WALLS_PX: u32 = 512;
 
 /// Which drawing of a picture's home: the picture, turned over or not, whole or plain.
 fn set_index(picture: usize, turned: bool, detail: Detail) -> usize {
@@ -68,8 +74,11 @@ pub(crate) fn make(names: &[Picture], floors: &[PlotFloor], plan: &ShipPlan, rul
             })
             .collect()
     };
-    // A design's shell is the same under every garden, so it is made once a design.
+    // A design's shell is the same under every garden, so it is made once a design; and its walls and
+    // lamps, which light its rooms at night.
     let mut shells: BTreeMap<(&str, bool, Detail), Vec<usize>> = BTreeMap::new();
+    let mut rooms: BTreeMap<&str, (Walls, Vec<Lamp>)> = BTreeMap::new();
+    let ground = Ground { along_m: site.along_m, around_m: site.around_m };
     for (n, (kind, garden)) in names.iter().enumerate() {
         let Some(design) = HomeDesign::built_in_ref(kind) else { continue };
         let beds = garden.as_deref().map(|id| plot_gardens::design_beds(data_dir, id, &design.body.zones, media)).unwrap_or_default();
@@ -77,10 +86,18 @@ pub(crate) fn make(names: &[Picture], floors: &[PlotFloor], plan: &ShipPlan, rul
         // The beds' sides alone: their crops are on the picture, which a soil bed's top would hide.
         let beds = (!indices.is_empty()).then(|| Piece { skin: Skin::Solid(plot_gardens::bed_colour(data_dir, &beds)), vertices, indices });
         let beds = beds.map(|p| without(p, |t| t.iter().all(|v| v.normal[1] > 0.9)));
+        let (walls, lamps) = &*rooms.entry(kind).or_insert_with(|| {
+            let shell = design.body.bake_shell(&[], true);
+            (Walls::of(&far_plots::shell_sheets(&shell), ground, WALLS_PX), far_plots::lamps(design))
+        });
+        let beds = beds.map(|p| lit(p, lamps, walls));
         for turned in [false, true] {
             let beds = stand(beds.as_slice(), turned);
             for detail in [Detail::Whole, Detail::Plain] {
-                let shell = shells.entry((kind.as_str(), turned, detail)).or_insert_with(|| stand(&pieces(&design.body, detail), turned));
+                let shell = shells.entry((kind.as_str(), turned, detail)).or_insert_with(|| {
+                    let list: Vec<Piece> = pieces(&design.body, detail).into_iter().map(|p| lit(p, lamps, walls)).collect();
+                    stand(&list, turned)
+                });
                 let set = &mut made.sets[set_index(n, turned, detail)];
                 set.extend(shell.iter().chain(&beds));
             }
@@ -304,4 +321,26 @@ pub(crate) fn check_made(made: &Made, names: &[Picture], rings: usize) {
     let bytes: usize = made.pieces.iter().map(|p| p.vertices.len() * std::mem::size_of::<Vertex>() + p.indices.len() * 4).sum();
     eprintln!("{} pieces, {:.1} MB", made.pieces.len(), bytes as f64 / 1e6);
     assert!(bytes < 12_000_000, "{:.1} MB of standing homes", bytes as f64 / 1e6);
+}
+
+#[cfg(test)]
+mod tests {
+    /// EVERY LAMP'S GREEN COMES BACK FROM ITS RED AND BLUE (2026-12-22): a far home's walls carry only
+    /// those two (`humanity_ship::plot_copies::lit`), and the shader's `LAMP_GREEN` makes the third. A
+    /// lamp that is no white (a green sign, a purple grow light) would come out grey here: give the
+    /// walls a third number then.
+    #[test]
+    fn plot_copies_every_lamp_keeps_its_colour() {
+        let shader = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/90-fragment-main.wgsl"));
+        let of = shader.split("const LAMP_GREEN: vec2<f32> = vec2<f32>(").nth(1).and_then(|t| t.split(')').next()).expect("LAMP_GREEN");
+        let k: Vec<f32> = of.split(',').map(|v| v.trim().parse().expect("a number")).collect();
+        let text = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/lighting/light_types.ron"));
+        let mut seen = 0;
+        for c in text.split("color: (").skip(1) {
+            let c: Vec<f32> = c.split(')').next().expect("a colour").split(',').map(|v| v.trim().parse().expect("a number")).collect();
+            assert!((k[0] * c[0] + k[1] * c[2] - c[1]).abs() < 0.04, "a lamp of {c:?} would show {}", k[0] * c[0] + k[1] * c[2]);
+            seen += 1;
+        }
+        assert!(seen >= 5, "only {seen} lamps read");
+    }
 }

@@ -1233,6 +1233,10 @@ fn ship_homes(uv: vec2<f32>, uv_dx: vec2<f32>, uv_dy: vec2<f32>, dist: f32) -> S
     return out;
 }
 
+// The green of a lamp from its red and blue: every lamp of data/lighting/light_types.ron is some white,
+// and this gives each one's green to within 0.04 (engine/plot_copies.rs tests it).
+const LAMP_GREEN: vec2<f32> = vec2<f32>(0.61, 0.4);
+
 fn surface_cover(a: f32) -> f32 {
     return select(0.0, a, material.base_color.a < 0.999);
 }
@@ -1399,6 +1403,12 @@ fn fs_surface(in: VertexOutput) -> FragOut {
         // One of many copies of a mesh (renderer/copies.rs), its colours its own shade of the
         // mesh's; every other draw of this class carries zeros here.
         albedo = albedo * in.inst_data.xyz;
+        if (material_type < 0.5) {
+            // A far home's walls carry what its own lamps send them, red and blue, where a plain
+            // colour has no use for texture coordinates (humanity_ship::plot_copies::lit): its rooms
+            // are lit at night, and by day the sunline drowns them, as the pictures' lamps.
+            proc_emissive = proc_emissive + albedo * max(vec3<f32>(in.uv.x, dot(in.uv, LAMP_GREEN), in.uv.y), vec3<f32>(0.0));
+        }
     }
     if (material_type >= 24.5 && material_type < 26.5 && material.params2.x > 0.5) {
         // Types 25 and 26 with a CHARACTER PACK (2026-11-09, character animation's "the look";

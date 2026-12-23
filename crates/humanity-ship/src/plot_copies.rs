@@ -35,6 +35,7 @@ use humanity_core::det_math;
 use humanity_core::vertex::Vertex;
 
 use crate::home_structure::{glass_roof_glazing, glass_slab_face_alpha, HomeStructure, GLASS_ROOF_RGBA};
+use crate::plot_bake::{Lamp, Walls};
 use crate::plot_floor::PlotFloor;
 use crate::ship_gen::sizing::RingGrid;
 use crate::ship_gen::GenRules;
@@ -140,6 +141,35 @@ pub fn pieces(body: &HomeStructure, detail: Detail) -> Vec<Piece> {
     }
     let on_ground = |t: [&Vertex; 3]| t.iter().all(|v| v.position[1].abs() < GROUND_M);
     out.into_iter().map(|p| without(p, on_ground)).filter(|p| !p.indices.is_empty()).collect()
+}
+
+/// `piece` lit by the home's own `lamps` (rung 3d): each corner of a solid face takes what they send it past
+/// `walls`, red and blue, in its texture coordinates, which a plain colour has no use for. The shader
+/// makes the green of the two, as every lamp here is some white (`LAMP_GREEN`,
+/// assets/shaders/pbr/90-fragment-main.wgsl). By night a far home's rooms then show lit through its
+/// windows and its glass.
+pub fn lit(mut piece: Piece, lamps: &[Lamp], walls: &Walls) -> Piece {
+    if !matches!(piece.skin, Skin::Solid(_)) {
+        return piece;
+    }
+    let mut sum = vec![([0.0f32; 2], 0.0f32); piece.vertices.len()];
+    for t in piece.indices.chunks_exact(3) {
+        let p = [0, 1, 2].map(|k| Vec3::from(piece.vertices[t[k] as usize].position));
+        let mid = (p[0] + p[1] + p[2]) / 3.0;
+        for (&k, p) in t.iter().zip(p) {
+            let n = Vec3::from(piece.vertices[k as usize].normal);
+            // Just off the face, and in from its corner, which another wall stands on.
+            for q in [p.lerp(mid, 0.25), mid] {
+                let l = walls.light(lamps, q + n * 0.1, n);
+                let s = &mut sum[k as usize];
+                *s = ([s.0[0] + l[0], s.0[1] + l[2]], s.1 + 1.0);
+            }
+        }
+    }
+    for (v, (l, n)) in piece.vertices.iter_mut().zip(sum) {
+        v.uv = l.map(|c| c / n.max(1.0));
+    }
+    piece
 }
 
 /// How much ground the faces of a mesh that look up cover, square metres.
@@ -377,6 +407,39 @@ mod tests {
     }
 
     /// The steel ship's first ring, with every cell dealt a home (none drawn as itself).
+    /// A ROOM'S LAMP LIGHTS ITS OWN WALLS (2026-12-22): under a solid ceiling, which the light from above
+    /// never passes, the faces that look at the lamp carry its red and blue; the same wall's other
+    /// face, and a wall past it, stay dark; and glass keeps its own coordinates.
+    #[test]
+    fn plot_copies_a_rooms_lamp_lights_its_own_walls() {
+        let face = |a: [f32; 3], b: [f32; 3], c: [f32; 3], d: [f32; 3], n: [f32; 3]| ([a, b, c, d].map(|position| Vertex { position, normal: n, uv: [9.0, 9.0] }), n);
+        let mut piece = Piece { skin: Skin::Solid([0.5; 3]), vertices: Vec::new(), indices: Vec::new() };
+        let mut add = |(v, _): ([Vertex; 4], [f32; 3])| {
+            let first = piece.vertices.len() as u32;
+            piece.vertices.extend(v);
+            piece.indices.extend([0, 1, 2, 0, 2, 3].map(|k| first + k));
+        };
+        // A wall 0.2 m thick at x 12: its near face, its far face and its top; a ceiling over the room;
+        // and a wall 2 m past it that faces the lamp too.
+        let wall = |x: f32, n: f32| face([x, 0.0, 10.0], [x, 3.0, 10.0], [x, 3.0, 16.0], [x, 0.0, 16.0], [n, 0.0, 0.0]);
+        add(wall(12.0, -1.0));
+        add(wall(12.2, 1.0));
+        add(face([12.0, 3.0, 10.0], [12.2, 3.0, 10.0], [12.2, 3.0, 16.0], [12.0, 3.0, 16.0], [0.0, 1.0, 0.0]));
+        add(face([6.0, 3.0, 10.0], [12.0, 3.0, 10.0], [12.0, 3.0, 16.0], [6.0, 3.0, 16.0], [0.0, 1.0, 0.0]));
+        add(wall(14.0, -1.0));
+        let ground = crate::plot_bake::Ground { along_m: 34.0, around_m: 55.0 };
+        let sheet = crate::plot_bake::Sheet { vertices: &piece.vertices, indices: &piece.indices, paint: crate::plot_bake::Paint::Flat { rgb: [0.5; 3], rough: 0.9 }, at: Vec3::ZERO };
+        let walls = Walls::of(&[sheet], ground, 512);
+        let at = Vec3::new(10.0, 2.4, 13.0);
+        let lamp = Lamp { from: at, to: at, colour: [1.0, 0.85, 0.6], strength: 9.0, reach_m: 7.0, cone: None };
+        let done = lit(piece.clone(), &[lamp], &walls);
+        let of = |n: usize| done.vertices[n * 4].uv;
+        assert!(of(0)[0] > 0.05 && (of(0)[1] / of(0)[0] - 0.6).abs() < 1e-3, "the room's own wall: {:?}", of(0));
+        assert_eq!((of(1), of(4)), ([0.0; 2], [0.0; 2]), "its far face, and the wall past it");
+        let glass = lit(Piece { skin: Skin::GlassWall([0.5; 4]), ..piece }, &[lamp], &walls);
+        assert_eq!(glass.vertices[0].uv, [9.0, 9.0]);
+    }
+
     fn ring() -> (GenData, ShipPlan, PlotFloor, Vec<Picture>) {
         let dir = data_dir();
         let d = GenData::load(&dir).expect("the generator's data loads");

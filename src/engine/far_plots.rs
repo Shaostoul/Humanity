@@ -365,7 +365,7 @@ fn look_colour(looks: &ShipLooks, material: &str) -> ([f32; 3], f32) {
 }
 
 /// A shell as it is seen from above: its walls and floors, and its glass over them.
-fn shell_sheets(shell: &ShellBake) -> Vec<Sheet<'_>> {
+pub(crate) fn shell_sheets(shell: &ShellBake) -> Vec<Sheet<'_>> {
     let mut sheets: Vec<Sheet> = Vec::new();
     for (v, i, rgb) in &shell.opaque {
         sheets.push(Sheet { vertices: v, indices: i, paint: Paint::Flat { rgb: *rgb, rough: WALL_ROUGH }, at: Vec3::ZERO });
@@ -437,8 +437,12 @@ fn picture((kind, plan_id): &Picture, ground: Ground, px: u32, looks: &ShipLooks
             sheets.push(Sheet { vertices: &m.vertices, indices: &m.indices, paint, at: Vec3::ZERO });
         }
     }
-    let lamps: Vec<Lamp> = crate::engine::home_meshes::placed_room_lights(&design.body.lights, Vec3::ZERO).iter().map(lamp).collect();
-    bake(&sheets, &lamps, ground, floor, px)
+    bake(&sheets, &lamps(design), ground, floor, px)
+}
+
+/// The lamps a design places, as the near homes' are lit.
+pub(crate) fn lamps(design: &HomeDesign) -> Vec<Lamp> {
+    crate::engine::home_meshes::placed_room_lights(&design.body.lights, Vec3::ZERO).iter().map(lamp).collect()
 }
 
 /// A lamp the near homes are lit by, as the bake reads it (`RoomLight`'s own sentinels: under -1.5 a

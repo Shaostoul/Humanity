@@ -119,7 +119,7 @@ pub fn bake(sheets: &[Sheet], lamps: &[Lamp], ground: Ground, floor: ([f32; 3], 
     for s in sheets.iter().filter(|s| matches!(s.paint, Paint::Flat { .. })) {
         draw(s, ground, side, &mut texels, &mut depth);
     }
-    let walls = depth.clone();
+    let walls = Walls { tops: depth.clone(), ground, side };
     for s in sheets.iter().filter(|s| matches!(s.paint, Paint::Packed { .. } | Paint::Picture { .. })) {
         draw(s, ground, side, &mut texels, &mut depth);
     }
@@ -213,42 +213,93 @@ const DULL: f32 = 0.96;
 /// How far apart a lamp's ray is looked at for a wall in its way, metres.
 const RAY_STEP_M: f32 = 0.2;
 
-/// What each lamp makes each texel in its reach send up: the shader's own falloff (80-fragment-shared.wgsl,
-/// the scene lights' loop), unless something built stands between them (`walls`, the highest built thing over each
-/// texel).
-fn light(texels: &mut [Texel], walls: &[f32], lamps: &[Lamp], ground: Ground, side: u32) {
-    let (tx, tz) = (side as f32 / ground.along_m, side as f32 / ground.around_m);
-    let clamp = |p: f32| p.clamp(0.0, side as f32) as u32;
-    let blocked = |from: Vec3, way: Vec3, far: f32| {
+/// What stands in a lamp's way: the highest built thing over each of `side` x `side` squares of the ground.
+pub struct Walls {
+    tops: Vec<f32>,
+    ground: Ground,
+    side: u32,
+}
+
+impl Walls {
+    /// The walls of `sheets` (their flat paint) without the ceilings and roofs over the rooms, for the
+    /// light INSIDE a home; the pictures, seen from above, keep them.
+    pub fn of(sheets: &[Sheet], ground: Ground, side: u32) -> Walls {
+        let open = Texel { rgb: [0.0; 3], normal: Vec3::Y, rough: 1.0, height: 0.0, sky: 1.0, lit: [0.0; 3] };
+        let mut texels = vec![open; (side * side) as usize];
+        let mut tops = vec![f32::MIN; texels.len()];
+        for s in sheets.iter().filter(|s| matches!(s.paint, Paint::Flat { .. })) {
+            let overhead = |t: &[u32]| {
+                let p = [0, 1, 2].map(|k| Vec3::from(s.vertices[t[k] as usize].position));
+                let (lo, hi) = (p[0].min(p[1]).min(p[2]), p[0].max(p[1]).max(p[2]));
+                // A wall's own top is as narrow as the wall.
+                lo.y + s.at.y > OVERHEAD_M && hi.y - lo.y < 0.5 * (hi.x - lo.x).max(hi.z - lo.z) && (hi.x - lo.x).min(hi.z - lo.z) > WALL_TOP_M
+            };
+            let kept: Vec<u32> = s.indices.chunks_exact(3).filter(|t| !overhead(t)).flatten().copied().collect();
+            draw(&Sheet { vertices: s.vertices, indices: &kept, paint: Paint::Flat { rgb: [0.0; 3], rough: 1.0 }, at: s.at }, ground, side, &mut texels, &mut tops);
+        }
+        Walls { tops, ground, side }
+    }
+
+    /// Whether a wall stands on the way from `from` to a lamp `far` metres off.
+    fn between(&self, from: Vec3, way: Vec3, far: f32) -> bool {
+        let side = self.side as f32;
+        let (tx, tz) = (side / self.ground.along_m, side / self.ground.around_m);
         (1..).map(|k| k as f32 * RAY_STEP_M).take_while(|s| *s < far - RAY_STEP_M).any(|s| {
             let q = from + way * s;
             let (x, z) = (q.x * tx, q.z * tz);
-            x >= 0.0 && z >= 0.0 && x < side as f32 && z < side as f32 && walls[z as usize * side as usize + x as usize] > q.y + 0.05
+            x >= 0.0 && z >= 0.0 && x < side && z < side && self.tops[z as usize * self.side as usize + x as usize] > q.y + 0.05
         })
-    };
-    for l in lamps {
+    }
+
+    /// How much of a lamp falls on the spot `p` that faces `normal`: the shader's own falloff
+    /// (80-fragment-shared.wgsl, the scene lights' loop), or nothing past a wall.
+    fn falls(&self, l: &Lamp, p: Vec3, normal: Vec3) -> f32 {
         let line = l.to - l.from;
+        let along = if line.length_squared() > 0.0 { ((p - l.from).dot(line) / line.length_squared()).clamp(0.0, 1.0) } else { 0.0 };
+        let to = l.from + line * along - p;
+        let far = to.length();
+        let way = to / far.max(1e-3);
+        let facing = normal.dot(way);
+        if far >= l.reach_m || facing <= 0.0 {
+            return 0.0;
+        }
+        let mut falls = l.strength / (1.0 + far * far) * (1.0 - far / l.reach_m) * facing;
+        if let Some((aim, inner, outer)) = l.cone {
+            let k = ((aim.dot(-way) - outer) / (inner - outer).max(1e-4)).clamp(0.0, 1.0);
+            falls *= k * k * (3.0 - 2.0 * k);
+        }
+        if falls <= 0.0 || self.between(p, way, far) {
+            return 0.0;
+        }
+        falls
+    }
+
+    /// What `lamps` together make a white surface at `p`, facing `normal`, send back.
+    pub fn light(&self, lamps: &[Lamp], p: Vec3, normal: Vec3) -> [f32; 3] {
+        let mut out = [0.0f32; 3];
+        for l in lamps {
+            let falls = self.falls(l, p, normal) * DULL / std::f32::consts::PI;
+            (0..3).for_each(|k| out[k] += l.colour[k] * falls);
+        }
+        out
+    }
+}
+
+/// Over this a level face is a ceiling or a roof, unless it is as narrow as a wall's top, metres.
+const OVERHEAD_M: f32 = 1.9;
+const WALL_TOP_M: f32 = 0.6;
+
+/// What each lamp makes each texel in its reach send up.
+fn light(texels: &mut [Texel], walls: &Walls, lamps: &[Lamp], ground: Ground, side: u32) {
+    let (tx, tz) = (side as f32 / ground.along_m, side as f32 / ground.around_m);
+    let clamp = |p: f32| p.clamp(0.0, side as f32) as u32;
+    for l in lamps {
         let (lo, hi) = (l.from.min(l.to) - l.reach_m, l.from.max(l.to) + l.reach_m);
         for y in clamp(lo.z * tz)..clamp((hi.z * tz).ceil()) {
             for x in clamp(lo.x * tx)..clamp((hi.x * tx).ceil()) {
                 let t = &mut texels[(y * side + x) as usize];
                 let p = Vec3::new((x as f32 + 0.5) / tx, t.height, (y as f32 + 0.5) / tz);
-                let along = if line.length_squared() > 0.0 { ((p - l.from).dot(line) / line.length_squared()).clamp(0.0, 1.0) } else { 0.0 };
-                let to = l.from + line * along - p;
-                let far = to.length();
-                let way = to / far.max(1e-3);
-                let facing = t.normal.dot(way);
-                if far >= l.reach_m || facing <= 0.0 {
-                    continue;
-                }
-                let mut falls = l.strength / (1.0 + far * far) * (1.0 - far / l.reach_m) * facing;
-                if let Some((aim, inner, outer)) = l.cone {
-                    let k = ((aim.dot(-way) - outer) / (inner - outer).max(1e-4)).clamp(0.0, 1.0);
-                    falls *= k * k * (3.0 - 2.0 * k);
-                }
-                if falls <= 0.0 || blocked(p, way, far) {
-                    continue;
-                }
+                let falls = walls.falls(l, p, t.normal);
                 for k in 0..3 {
                     t.lit[k] += t.rgb[k] * DULL / std::f32::consts::PI * l.colour[k] * falls;
                 }

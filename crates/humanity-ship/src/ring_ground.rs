@@ -216,7 +216,7 @@ mod tests {
         let g = ground();
         let mut moved = GroundWindow::default();
         let mut brighter = g.clone();
-        brighter.bare = [0.1; 3];
+        (brighter.bare, brighter.paving) = ([0.1; 3], [0.1; 3]);
         for (round, along) in [(3.0, 60.0), (7.0, 60.0), (-13.0, 71.0), (150.0, 90.0), (0.5, 45.0)] {
             let eye = moved.follow(&g, 1, false, round, along);
             let mut fresh = GroundWindow::default();
@@ -229,7 +229,7 @@ mod tests {
         }
         let before = moved.squares().to_vec();
         moved.follow(&brighter, 2, false, 0.5, 45.0);
-        assert_ne!(moved.squares(), before, "another ground is drawn anew");
+        assert!(moved.squares() != before, "another ground is drawn anew");
     }
 
     /// PACKED AND BACK: three numbers in one, each within a fortieth of itself or a five-hundredth.
