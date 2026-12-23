@@ -375,7 +375,8 @@ fn key_light_dir(p: vec3<f32>) -> vec3<f32> {
 // What a surface the sunline does not reach is lit by: the sunlit ground from below, the ring's far
 // side from overhead (renderer/ring_shade.rs says how, humanity_ship::ring_shade how much). Each by
 // how far the surface faces it, the form factor of a half space, times how much of it the surface
-// can see (`seen`: x overhead, y the ground), in the unit sky_ambient returns (irradiance over pi).
+// can see (`seen`: x overhead, yzw the ground, by colour: how much of it, times what it sends up over
+// the whole floor's average, `ring_ground`), in the unit sky_ambient returns (irradiance over pi).
 // Zero outside the ring and under its deck; the slack grows with distance as the drawn deck's own
 // error does.
 //
@@ -388,7 +389,7 @@ const RING_PLANT_SEEN: f32 = 0.6;
 // unmeasured and where it is no more measured at all (frag_tail).
 const RING_LIT_FROM: f32 = 0.25;
 const RING_LIT_WHOLE: f32 = 0.5;
-fn ring_env(p: vec3<f32>, n: vec3<f32>, seen: vec2<f32>) -> vec3<f32> {
+fn ring_env(p: vec3<f32>, n: vec3<f32>, seen: vec4<f32>) -> vec3<f32> {
     let above = camera.ring_shade[0];
     if (above.w < 1.0) {
         return vec3<f32>(0.0);
@@ -403,14 +404,14 @@ fn ring_env(p: vec3<f32>, n: vec3<f32>, seen: vec2<f32>) -> vec3<f32> {
         return vec3<f32>(0.0);
     }
     let w = 0.5 + 0.5 * dot(n, up) / r;
-    return above.rgb * (w * seen.x) + camera.ring_shade[1].rgb * ((1.0 - w) * seen.y);
+    return above.rgb * (w * seen.x) + camera.ring_shade[1].rgb * ((1.0 - w) * seen.yzw);
 }
 
 // What a coated surface shows of those two lights: a tenth to a thirtieth of them face on and far
 // more at a grazing angle, by the fitted curve for a rough coat (Karis, "Physically Based Shading on
 // Mobile", 2014). It is what gives a dark bronze column its shape in the shade: its paint sends back
 // a fiftieth of the light, its coat a thirtieth, and its edges a sixth.
-fn ring_gloss(p: vec3<f32>, n: vec3<f32>, v: vec3<f32>, f0: vec3<f32>, roughness: f32, seen: vec2<f32>) -> vec3<f32> {
+fn ring_gloss(p: vec3<f32>, n: vec3<f32>, v: vec3<f32>, f0: vec3<f32>, roughness: f32, seen: vec4<f32>) -> vec3<f32> {
     let dir = normalize(mix(reflect(-v, n), n, roughness * roughness));
     let r = roughness * vec4<f32>(-1.0, -0.0275, -0.572, 0.022) + vec4<f32>(1.0, 0.0425, 1.04, -0.04);
     let a = min(r.x * r.x, exp2(-9.28 * max(dot(n, v), 0.0))) * r.x + r.y;
@@ -429,6 +430,49 @@ var<private> g_pictured: f32 = 0.0;
 const RING_SLABS_M: f32 = 1.25;
 var<private> g_floor_lift: f32 = 0.0;
 
+// WHAT THE GROUND IN FRONT OF A POINT SENDS UP, over the whole floor's average: paving over four of
+// it, a garden about one. The squares of ground round the eye (humanity_ship::ring_ground) follow the
+// views in the shadow table, four a row, after two rows of head at `first` (0: none): where the eye is
+// among them, a square's side and the largest ratio they hold; and that eye, which is the main
+// view's, whatever view (a mirror, a camera screen) is being drawn. Four places are asked, round the
+// middle of what the surface faces: as far out as it is high, where a wall's light from the ground
+// mostly comes from. Past the squares the floor's average stands.
+const RING_GROUND_SIDE: i32 = 64;
+const RING_SEES_M: f32 = 24.0;
+fn ring_ground_square(first: u32, most: f32, i: vec2<i32>) -> vec3<f32> {
+    let c = i & vec2<i32>(RING_GROUND_SIDE - 1);
+    let n = u32(c.y * RING_GROUND_SIDE + c.x);
+    let v = u32(shadow_table[first + 2u + n / 4u][n % 4u]);
+    let s = vec3<f32>(f32(v & 255u), f32((v >> 8u) & 255u), f32(v >> 16u)) / 255.0;
+    return s * s * most;
+}
+fn ring_ground(first: u32, p: vec3<f32>, along: vec3<f32>, around: vec3<f32>, lean: vec3<f32>, high: f32) -> vec3<f32> {
+    if (first == 0u) {
+        return vec3<f32>(1.0);
+    }
+    let head = shadow_table[first];
+    let out = clamp(high, RING_OUT_M, RING_SEES_M);
+    let from_eye = p + lean * out - shadow_table[first + 1u].xyz;
+    let middle = vec2<f32>(dot(from_eye, around), dot(from_eye, along));
+    let reach = f32(RING_GROUND_SIDE) * 0.5 * head.z;
+    let past = smoothstep(reach - 28.0, reach - 16.0, max(abs(middle.x), abs(middle.y)));
+    if (past >= 1.0) {
+        return vec3<f32>(1.0);
+    }
+    var sum = vec3<f32>(0.0);
+    for (var k = 0u; k < 4u; k = k + 1u) {
+        let step = select(-0.5, 0.5, (k & 1u) == 0u) * out;
+        let at = head.xy + (middle + select(vec2<f32>(0.0, step), vec2<f32>(step, 0.0), k < 2u)) / head.z;
+        let i = vec2<i32>(floor(at));
+        let f = at - floor(at);
+        sum = sum + mix(
+            mix(ring_ground_square(first, head.w, i), ring_ground_square(first, head.w, i + vec2<i32>(1, 0)), f.x),
+            mix(ring_ground_square(first, head.w, i + vec2<i32>(0, 1)), ring_ground_square(first, head.w, i + vec2<i32>(1, 1)), f.x),
+            f.y);
+    }
+    return mix(sum * 0.25, vec3<f32>(1.0), past);
+}
+
 // How much of the overhead and of the sunlit ground a point of the deck can see, from the wide view
 // of the shadow atlas (renderer/local_shadows.rs), which looks down from just under the roof: a spot
 // it reaches is open to the air. Eight spots on a 4 m disc over the point for the overhead, eight on
@@ -440,8 +484,8 @@ const RING_OUT_M: f32 = 3.0;
 // The spots on the ground stand this far over the deck: a plot's flat floor is up to 0.17 m over the
 // ring's round one, and its beds stand higher.
 const RING_GROUND_M: f32 = 0.6;
-fn ring_visibility(p: vec3<f32>, n: vec3<f32>, frag_xy: vec2<f32>) -> vec2<f32> {
-    let unmeasured = vec2<f32>(RING_FAR_SEEN);
+fn ring_visibility(p: vec3<f32>, n: vec3<f32>, frag_xy: vec2<f32>) -> vec4<f32> {
+    let unmeasured = vec4<f32>(RING_FAR_SEEN);
     let atlas = HAS_SHADOW_ATLAS && shadow_table[0].z > 0.5;
     if (!atlas) {
         return unmeasured;
@@ -500,7 +544,11 @@ fn ring_visibility(p: vec3<f32>, n: vec3<f32>, frag_xy: vec2<f32>) -> vec2<f32> 
         }
         seen[side] = open / max(spots, 1.0);
     }
-    return mix(seen, unmeasured, past);
+    var ground = vec3<f32>(seen.y);
+    if (faces_up <= 0.96) {
+        ground = ground * ring_ground(u32(shadow_table[v + 6u].w + 0.5), p, along, -across, lean, camera.ring_shade[0].w - r);
+    }
+    return mix(vec4<f32>(seen.x, ground), unmeasured, past);
 }
 
 // The shared PBR lighting tail every surface class ends with. Reads the
@@ -826,13 +874,13 @@ fn frag_tail(in: VertexOutput, s: FragSetup) -> vec4<f32> {
             open_air = room_gi_open(room_light.a);
         }
         if (open_air && camera.ring_shade[0].w >= 1.0) {
-            var seen = vec2<f32>(RING_PLANT_SEEN);
+            var seen = vec4<f32>(RING_PLANT_SEEN);
             if (material_type < 18.5 || material_type >= 23.5) {
                 // Nothing is looked up where it could not be told: on the pictures, which bring their
                 // own shade, and in the sunline's own light, over ten times all of this together. A
                 // spot it reaches has open air over it, and is taken as open.
                 let unseen = max(g_pictured, smoothstep(RING_LIT_FROM, RING_LIT_WHOLE, sun_seen * sun_ndl));
-                seen = vec2<f32>(1.0);
+                seen = vec4<f32>(1.0);
                 if (unseen < 0.999) {
                     seen = mix(ring_visibility(shade_at, normal, in.clip_position.xy), seen, unseen);
                 }

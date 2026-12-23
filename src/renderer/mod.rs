@@ -858,6 +858,9 @@ pub struct Renderer {
     /// The light in the shade on that ring's deck (renderer/ring_shade.rs, rung 3f), set beside
     /// `ring_light`; None outside a ring.
     pub ring_shade: Option<ring_shade::RingShade>,
+    /// What the ground round the eye sends up, set beside it (`far_plots::ground_squares`); None
+    /// while there is no picture of the ground.
+    pub ring_ground: Option<ring_shade::GroundSquares>,
     /// Showcase pin `ring_env` "0": the deck's shade on the old fixed floor, and the sunline's shadows
     /// ending 16 m away, as before 2026-12-22 (the red twin).
     pub ring_shade_off: bool,
@@ -2112,6 +2115,7 @@ impl Renderer {
             ocean_event_rows: [[0.0; 4]; 14],
             ring_light: [[0.0; 4]; 2],
             ring_shade: None,
+            ring_ground: None,
             ring_shade_off: false,
             ring_wide_off: false,
             lamp_reach: [[0.0; 4]; 2],

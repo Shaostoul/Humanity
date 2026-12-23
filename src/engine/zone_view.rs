@@ -262,6 +262,9 @@ pub(crate) struct RingLight {
     pub rows: [[f32; 4]; 2],
     /// The light in the shade on the deck at this hour (renderer/ring_shade.rs).
     pub shade: RingShade,
+    /// Where the ground's light is worked out for (`far_plots::ground_squares`): the ring, how far
+    /// round its floor from the lowest point and how far along from its fore end the eye is, metres.
+    pub at: (usize, f64, f64),
 }
 
 /// The sunline's light at `hour` (a 24-hour dial) when the camera is inside one of the world
@@ -296,9 +299,13 @@ pub(crate) fn ring_light(state: &EngineState, hour: f32) -> Option<RingLight> {
         eye_m: (ring.floor_radius_m - (cam_ship.y - ring.axis_y).hypot(cam_ship.z - ring.axis_z)) as f32,
         roof_m: ring.roof_m as f32,
     };
+    // The eye itself, which in third person stands off from the camera's own place.
+    let eye = turn.inverse() * (state.camera.effective_position().as_dvec3() - to_ship);
+    let round = ring.floor_radius_m * (eye.z - ring.axis_z).atan2(ring.axis_y - eye.y);
     Some(RingLight {
         light,
         shade,
+        at: (nth, round, eye.x - ring.x0),
         up_at_camera: up_r,
         rows: [[point.x as f32, point.y as f32, point.z as f32, 1.0], [along.x as f32, along.y as f32, along.z as f32, 0.0]],
     })

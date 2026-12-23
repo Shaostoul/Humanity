@@ -23,14 +23,15 @@ use glam::Vec3;
 use humanity_core::vertex::Vertex;
 use humanity_ship::drums::Drums;
 use humanity_ship::gardens::GardenPlan;
-use humanity_ship::home_structure::{glass_roof_glazing, HomeStructure, GLASS_ROOF_RGBA};
+use humanity_ship::home_structure::{glass_roof_glazing, HomeStructure, ShellBake, GLASS_ROOF_RGBA};
 use humanity_ship::home_variety::Recipe;
 use humanity_ship::plot_bake::{bake, srgb_to_linear, Ground, Lamp, Level, Paint, Sheet};
 use humanity_ship::plot_floor::{Deal, Picture, PlotFloor};
+use humanity_ship::ring_ground::{self, GroundWindow, Place, RingGround, Seen};
 use humanity_ship::ring_plots;
 use humanity_ship::ship_gen::{self, GenData};
 use humanity_ship::ship_looks::{Pattern, ShipLooks};
-use humanity_ship::ship_structure::HomeDesign;
+use humanity_ship::ship_structure::{HomeDesign, ShipStructure, ShipZone};
 use humanity_systems::grow_machines::GrowMedium;
 use humanity_terrain::plant_mesh::PlantVisualRegistry;
 
@@ -40,6 +41,7 @@ use crate::engine::plot_gardens::{self, Bed};
 use crate::engine::state::EngineState;
 use crate::engine::zone_view::ZoneViewState;
 use crate::renderer::plot_pictures::{PictureLevel, PlotPictures};
+use crate::renderer::ring_shade::GroundSquares;
 
 /// How often, at most, the pictures are drawn again: after a file they come from changes, and all
 /// the time with reuse switched off (a bake takes a worker a few seconds).
@@ -53,6 +55,8 @@ const SECOND_SHARE: f32 = 0.3;
 const WALL_ROUGH: f32 = 0.7;
 const GLASS_ROUGH: f32 = 0.08;
 const LEAF_ROUGH: f32 = 0.85;
+/// How many texels a side a place that stands as itself is drawn at, for what its ground sends up.
+const PLACE_PX: u32 = 16;
 
 /// What the worker makes them from, besides the files.
 struct Inputs {
@@ -62,11 +66,11 @@ struct Inputs {
     media: Vec<GrowMedium>,
 }
 
-/// What it makes: each ring's table, what its floor reflects over all, and every garden's picture,
-/// smaller copies included.
+/// What it makes: each ring's table, what its ground sends up place by place and over all, and every
+/// garden's picture, smaller copies included.
 struct Baked {
     floors: Vec<PlotFloor>,
-    reflects: Vec<[f32; 3]>,
+    grounds: Vec<RingGround>,
     pictures: Vec<Vec<Level>>,
     names: Vec<Picture>,
     /// The homes that stand on those pictures (engine/plot_copies.rs).
@@ -82,9 +86,13 @@ pub(crate) struct FarPlots {
     // from (`files_stamp`); with the switch off they are baked again on the worker as soon as the
     // last bake is `AGAIN` old, the rule's schedule form.
     ready: Option<(Vec<PlotFloor>, PlotPictures)>,
-    /// What each ring's floor reflects over all, linear, for the light in the shade on its deck
-    /// (`ground`); of the same bake as `ready`.
-    reflects: Vec<[f32; 3]>,
+    /// What each ring's ground sends up, for the light in the shade on its deck (`ground`,
+    /// `ground_squares`); of the same bake as `ready`, the `made`th.
+    grounds: Vec<RingGround>,
+    made: u64,
+    // reuse: site: the squares of ground round the eye, tagged with the bake and the place they were
+    // worked out for; with the switch off every one is worked out again each frame.
+    squares: GroundWindow,
     /// The files' stamp the pictures (or the bake at work) were made from, and when it started.
     made_from: Option<(u64, Instant)>,
     checked: Option<Instant>,
@@ -195,7 +203,8 @@ pub(crate) fn step(state: &mut EngineState, ship_stamp: u64) {
             let names: Vec<String> = b.names.iter().map(|(kind, plan)| format!("{kind}/{}", plan.as_deref().unwrap_or("bare"))).collect();
             log::info!("the far homes: {} pictures from above in {:.0} ms on the worker ({})", b.pictures.len(), b.ms, names.join(", "));
             far.report = FarReport { pictures: b.pictures.len(), bytes: uploaded.as_ref().map_or(0, |p| p.bytes), bake_ms: b.ms, error: None };
-            far.reflects = b.reflects;
+            far.grounds = b.grounds;
+            far.made += 1;
             far.ready = uploaded.map(|p| (b.floors, p));
             far.bound.clear();
         }
@@ -262,10 +271,54 @@ fn bake_all(inputs: &Inputs) -> Result<Baked, String> {
     let g = &data.rules.grid;
     let ground = Ground { along_m: g.cell_along_m as f32, around_m: g.cell_around_m as f32 };
     let pictures: Vec<Vec<Level>> = names.iter().map(|p| picture(p, ground, drums.far_plots.px, &looks, inputs)).collect();
-    let grass = look_colour(&looks, GRASS).0;
-    let reflects = floors.iter().map(|f| over_all(f, &pictures, grass)).collect();
+    let bare = look_colour(&looks, GRASS);
+    let seen: Vec<Option<Seen>> = pictures.iter().map(|p| Seen::of(p)).collect();
+    let frame = ring_plots::frame(&plan, &drums, &data.rules, &ring_plots::SharedPlaces::load(dir)?)?;
+    let grounds = plan
+        .rings
+        .iter()
+        .zip(&floors)
+        .enumerate()
+        .map(|(i, (ring, floor))| {
+            // The homes and the places stand on the first ring alone, as above.
+            let (drawn, places) = if i == 0 {
+                let kind = |row: u64, col: u64| match ring.grid.cell_kind(&data.rules, row, col) {
+                    None => Some(ring_plots::PLOT_KIND.to_string()),
+                    Some(k) => designs.get(k)?.as_ref().map(|d| d.kind.clone()),
+                };
+                let drawn = ring_plots::drawn_cells(&ship, &data.rules, ring.grid.cells_around);
+                (ring_ground::stand_ins(&drawn, &names, &kind), places(&ship, frame, ring.x0, bare))
+            } else {
+                Default::default()
+            };
+            RingGround {
+                mean: over_all(floor, &pictures, bare.0),
+                bare: bare.0,
+                floor: floor.clone(),
+                x0: ring.x0,
+                round_m: std::f64::consts::TAU * ring.radius_m,
+                pictures: seen.clone(),
+                drawn,
+                places,
+            }
+        })
+        .collect();
     let copies = plot_copies::make(&names, &floors, &plan, &data.rules, dir, &inputs.media);
-    Ok(Baked { floors, reflects, pictures, names, copies, ms: start.elapsed().as_secs_f64() * 1000.0 })
+    Ok(Baked { floors, grounds, pictures, names, copies, ms: start.elapsed().as_secs_f64() * 1000.0 })
+}
+
+/// The places that stand as themselves (streets, halls, the square) as the light in the shade sees them
+/// from above: `frame` is where the ring's frame stands in the world, `x0` its fore end in it. The home
+/// pods hang under the deck.
+fn places(ship: &ShipStructure, frame: glam::DVec3, x0: f64, bare: ([f32; 3], f32)) -> Vec<Place> {
+    let of = |z: &ShipZone| {
+        let ground = Ground { along_m: z.body.width, around_m: z.body.depth };
+        let shell = z.body.bake_shell(&[], true);
+        let seen = Seen::of(&bake(&shell_sheets(&shell), &[], ground, bare, PLACE_PX))?;
+        let at = [f64::from(z.origin.2) - frame.z, f64::from(z.origin.0) - frame.x - x0];
+        Some(Place { at, size: [f64::from(z.body.depth), f64::from(z.body.width)], seen })
+    };
+    ship.zones.iter().filter(|z| !z.is_home_pod()).filter_map(of).collect()
 }
 
 /// What a floor reflects over all, linear: each cell its picture's smallest copy (one texel, the square
@@ -284,7 +337,17 @@ fn over_all(floor: &PlotFloor, pictures: &[Vec<Level>], bare: [f32; 3]) -> [f32;
 
 /// What ring `i`'s floor reflects over all: its bake's, or its grass until there is one.
 pub(crate) fn ground(far: &FarPlots, ring: usize, looks: &ShipLooks) -> [f32; 3] {
-    far.reflects.get(ring).copied().unwrap_or_else(|| look_colour(looks, GRASS).0)
+    far.grounds.get(ring).map_or_else(|| look_colour(looks, GRASS).0, |g| g.mean)
+}
+
+/// The squares of ring `ring`'s ground round the eye, `round` metres round its floor from the lowest
+/// point and `along` from its fore end (`eye` in the render frame), for the light in the shade; None
+/// until there is a bake.
+pub(crate) fn ground_squares(far: &mut FarPlots, (ring, round, along): (usize, f64, f64), eye: Vec3) -> Option<GroundSquares> {
+    let ground = far.grounds.get(ring)?;
+    let made = far.made * 256 + ring as u64;
+    let [r, a] = far.squares.follow(ground, made, !humanity_core::reuse::enabled(), round, along);
+    Some(GroundSquares { head: [r, a, ring_ground::STEP_M as f32, ring_ground::MOST], eye, squares: far.squares.squares().to_vec() })
 }
 
 /// A look's own colour from far away, linear, and its roughness: a mottled one's two colours in
@@ -297,18 +360,11 @@ fn look_colour(looks: &ShipLooks, material: &str) -> ([f32; 3], f32) {
     ([0, 1, 2].map(|k| a[k] + (b[k] - a[k]) * share), look.roughness)
 }
 
-/// One garden on its design, from straight above: the design's shell as a neighbour's is drawn, its
-/// glass kept, then its plan's ground, beds and plants, lit by the design's own lamps, all in the
-/// design's own metres.
-fn picture((kind, plan_id): &Picture, ground: Ground, px: u32, looks: &ShipLooks, inputs: &Inputs) -> Vec<Level> {
-    let dir = &inputs.data_dir;
-    let floor = look_colour(looks, GRASS);
-    let Some(design) = HomeDesign::built_in_ref(kind) else { return bake(&[], &[], ground, floor, px) };
-    let flat = |rgb: [f32; 3], rough: f32| Paint::Flat { rgb, rough };
-    let shell = design.body.bake_shell(&[], true);
+/// A shell as it is seen from above: its walls and floors, and its glass over them.
+fn shell_sheets(shell: &ShellBake) -> Vec<Sheet<'_>> {
     let mut sheets: Vec<Sheet> = Vec::new();
     for (v, i, rgb) in &shell.opaque {
-        sheets.push(Sheet { vertices: v, indices: i, paint: flat(*rgb, WALL_ROUGH), at: Vec3::ZERO });
+        sheets.push(Sheet { vertices: v, indices: i, paint: Paint::Flat { rgb: *rgb, rough: WALL_ROUGH }, at: Vec3::ZERO });
     }
     // The roof's bars hang over a lamp's light as the glass does, so they are drawn with it.
     let bar = HomeStructure::material_color(glass_roof_glazing().map_or(5, |g| g.bar_material));
@@ -318,6 +374,19 @@ fn picture((kind, plan_id): &Picture, ground: Ground, px: u32, looks: &ShipLooks
     for (v, i) in [&shell.glass_slabs, &shell.glass_roof] {
         sheets.push(Sheet { vertices: v, indices: i, paint: Paint::Glass { rgb: [r, g, b], cover, rough: GLASS_ROUGH }, at: Vec3::ZERO });
     }
+    sheets
+}
+
+/// One garden on its design, from straight above: the design's shell as a neighbour's is drawn, its
+/// glass kept, then its plan's ground, beds and plants, lit by the design's own lamps, all in the
+/// design's own metres.
+fn picture((kind, plan_id): &Picture, ground: Ground, px: u32, looks: &ShipLooks, inputs: &Inputs) -> Vec<Level> {
+    let dir = &inputs.data_dir;
+    let floor = look_colour(looks, GRASS);
+    let Some(design) = HomeDesign::built_in_ref(kind) else { return bake(&[], &[], ground, floor, px) };
+    let flat = |rgb: [f32; 3], rough: f32| Paint::Flat { rgb, rough };
+    let shell = design.body.bake_shell(&[], true);
+    let mut sheets = shell_sheets(&shell);
 
     // The garden: its ground, a mesh a look; its beds; its plants, as many as the near garden's.
     let plan = plan_id.as_deref().and_then(|id| GardenPlan::load(dir, id));
@@ -410,10 +479,11 @@ mod tests {
         assert_eq!(b.pictures.len(), b.names.len());
         // What the first ring's floor reflects over all: gardens and roofs, between bare soil and
         // concrete, green above red (the light in the shade on the deck takes its colour from it).
-        assert_eq!(b.reflects.len(), b.floors.len());
-        let [r, g, bl] = b.reflects[0];
+        assert_eq!(b.grounds.len(), b.floors.len());
+        let [r, g, bl] = b.grounds[0].mean;
         eprintln!("the first ring's floor reflects {r:.3} {g:.3} {bl:.3}");
-        assert!((0.05..0.4).contains(&g) && g > r && r > bl, "the floor reflects {:?}", b.reflects[0]);
+        assert!((0.05..0.4).contains(&g) && g > r && r > bl, "the floor reflects {:?}", b.grounds[0].mean);
+        check_ground(&b.grounds[0]);
         assert!(b.names.len() >= 4 && b.names.len() <= humanity_ship::plot_floor::MOST_PICTURES, "{:?}", b.names);
         for f in &b.floors {
             let most = f.texels.iter().skip(f.width as usize).map(|t| t[0]).max();
@@ -442,6 +512,37 @@ mod tests {
                 assert!(apart > 0.05, "two gardens look the same: {:.1}% of them differs", apart * 100.0);
             }
         }
+    }
+
+    /// THE GROUND SENDS UP ITS OWN COLOUR (2026-12-22): on the shipped ship the middle of every street
+    /// and of Main Street is paving, over three times as light as the floor on average and no greener
+    /// than it is red; a garden beside it is not; and a spot far round the ring has a colour too.
+    fn check_ground(g: &RingGround) {
+        assert!(g.places.len() >= 12, "{} places stand as themselves", g.places.len());
+        let ratio = |c: [f32; 3]| [0, 1, 2].map(|k| c[k] / g.mean[k]);
+        let mut streets = 0;
+        for p in &g.places {
+            // A street is a strip: far longer one way than the other.
+            let (long, short) = (p.size[0].max(p.size[1]), p.size[0].min(p.size[1]));
+            if long < 3.0 * short {
+                continue;
+            }
+            streets += 1;
+            let mid = [p.at[0] + p.size[0] / 2.0, p.at[1] + p.size[1] / 2.0];
+            let c = g.colour(mid[0], mid[1]);
+            assert!(ratio(c)[1] > 3.0 && (c[1] / c[0] - 1.0).abs() < 0.15, "the street at {mid:?} m sends up {c:?}, {:?} of the floor's average", ratio(c));
+        }
+        assert!(streets >= 12, "{streets} streets");
+        let all: Vec<[f32; 3]> = (0..400).map(|i| g.colour(7000.0 + f64::from(i) * 1.7, 400.0)).collect();
+        assert!(all.iter().any(|c| c[1] > c[0] * 1.1), "gardens on the far side");
+        eprintln!("{} places, {streets} of them streets, paving {:?} of the average", g.places.len(), ratio(g.colour(g.places[0].at[0] + 1.0, g.places[0].at[1] + 1.0)));
+    }
+
+    /// THE SHADER READS THE SQUARES AS THEY ARE LAID OUT: as many a side.
+    #[test]
+    fn far_plots_ground_squares_match_the_shader() {
+        let src = include_str!("../../assets/shaders/pbr/80-fragment-shared.wgsl");
+        assert!(src.contains(&format!("const RING_GROUND_SIDE: i32 = {};", ring_ground::SIDE)), "RING_GROUND_SIDE");
     }
 
     /// A ring floor's material id names its look and its ring, and any other id is its own look.

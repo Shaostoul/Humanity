@@ -179,7 +179,9 @@ struct EnvRegion {
 // position or the direction toward it, the world texel per metre of depth or
 // negated and flat for an orthographic view), and (the light's shadow reach, 0 for
 // an orthographic view; 1 with glass or film in it; the view that carries the near
-// sun view's shadows on + 1, or 0)). CPU twin and lockstep test:
+// sun view's shadows on + 1, or 0; the wide view's: the row the squares of ground
+// round the eye start at, or 0)), then those squares (`ring_ground`,
+// 80-fragment-shared.wgsl). CPU twin and lockstep test:
 // local_shadows::pack_table, table_constants_match_the_shader.
 @group(0) @binding(8) var shadow_atlas: texture_depth_2d;
 @group(0) @binding(9) var shadow_atlas_samp: sampler_comparison;
