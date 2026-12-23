@@ -5,7 +5,7 @@ day: "We should add a genetic vault to ever mothership ring and disc containing 
 creatures of Earth. Heavily shielded from radiation and damage. Top tier materials"
 
 **How to read it.** Each figure is marked **S** (sourced, with its number in the Sources list), **D**
-(derived; the sum is in `vault.js` beside this file, `node vault.js`) or **J** (judgement, mine, with no
+(derived; the sums are in `vault.js` beside this file, `node vault.js`, and in `cradle.js` for section 5.4) or **J** (judgement, mine, with no
 authority behind it). Where only a paper's abstract could be read, the Sources list says so.
 
 **The dose basis** is the fleet train's (`../2026-12-18-fleet-train/shield-depth.js`): Globus and Strout's
@@ -240,9 +240,8 @@ best on the inner side of a metal one (S42). The gain from that order is not cou
 
 - In a ring it stands on the underside, mid-width. The floor overhead (4.27 t/m2) and the hull beneath
   (4.65 t/m2) take 0.6 m off its top and bottom. A disc is a dry frame, so there it needs the full wall.
-- **Its weight needs a home of its own.** On the underside it presses 51 t/m2 on a hull sized for 4.27, twelve
-  times too much. Either it gets its own ring frame, or it stands near the axle where it weighs next to
-  nothing (J). One alone also pulls a ring's balance point 26 cm off the axle, so put **two on opposite sides**.
+- **Its weight needs holding.** On the underside it presses 51 t/m2 on a hull sized for a tenth of that. Section 5.4 says what
+  holds it. One alone also pulls a ring's balance point 26 cm off the axle, so put **two on opposite sides**.
 - **Where to stop.** 2 mSv a year is about what everyone on Earth lives with: 2.4 worldwide, of which radon
   is 1.2, the ground 0.5 and what is inside the body 0.3 (S38). The samples' own radioactivity is part of
   that last 0.3, so below about 0.5 mSv more steel buys nothing (J). Getting from 2 to 0.5 would take another
@@ -255,6 +254,39 @@ best on the inner side of a metal one (S42). The gain from that order is not cou
 **How long samples last behind 2 mSv a year (D):** embryos and animal cells 1,000 years near a star, and at
 least 300 between the stars at the worst (2 becomes 3.3 to 6.6 mSv). Freeze-dried sperm 15,000 years. Seeds
 16,500 by radiation, but they age in centuries first.
+
+### 5.4 What holds it up in a ring (2026-12-23, `cradle.js`)
+
+Colony spaceship asked whether homes may stay over the vault, or whether a patch of hull must be kept empty round it, as this
+research's first version said. **They may stay.** All figures (D) from the generator's rules; an independent check worked them out
+again its own way, agreed within a few per cent, and corrected several (below).
+
+- **An empty patch would not work as it was written.** The load the hull is sized for is the floor above: 1.6 t of soil, 1.0 of
+  homes and 1.37 of deck on each square metre. Hangars and the craft in them are not in it, so emptying them lightens nothing.
+  To make room for the block, the homes, soil and deck over about 12,600 m2 would have to go, nearly 7 plots' worth.
+- **A roof column already pulls the other way.** The air lifts the roof, and the columns hold it down to the hull. Each of a ring's 5,544
+  pulls the hull inward with about 55,000 t (64,000 of air, less 8,900 of roof and column). The block presses out with 50,500 t. Stood
+  under a column, it leaves the hull there with 4,700 t inward.
+- **That does not make the weight free.** The column was holding the air's push on its own 28.5 x 222 m of hull. With the block
+  on its foot, that push goes into the hull's hoop, spread evenly. The plate there feels 14 MPa more pull and up to 25 of bending over its 355.
+- **The steel:** up to about 18% more thickness, 72 to 85 cm at the worst place, back to nothing 110 m along the ring each way and
+  tapering for 100 to 200 m round it. About 44,000 t a vault, counting all ground more than 5 MPa over: nearly the weight of
+  the vault again, because a tonne carried by this hull always takes about a tonne of hull.
+- **With the ring holed and its air gone,** the column stops pulling and the hull carries 59,300 t outward there, 7% more than any column
+  pulls. The check puts the unthickened plate at 400 to 455 MPa then, over its working stress and under the steel's yield (650 to 690).
+- **The column needs legs.** On the middle of the vault's 1.8 m roof it would strain that slab to 260 to 315 MPa (the check). Split in the
+  deck's 5 m into legs that land on the walls (J), it takes about 560 t of steel and the slab carries nothing.
+- **The ring goes oval by about a metre** in its 4.6 km under the two vaults. It can be built that much the other way.
+
+**What it depends on, and nobody has designed:**
+1. **The columns must go down to the hull.** The generator ends them at the street.
+2. **The frame between the columns.** The hull's steel is sized for its hoop alone. The air's push on it, 10.3 t/m2, has to reach the
+   columns, 222 m apart along the ring. A first size: 0.6 t a square metre of hull if the frame may be 18 m deep, which would cut every
+   hangar hall, and 3.8 if it must fit the 2 m floor zone, two thirds of the hull again. The hull needs this with or
+   without a vault, and it is in no weight we give.
+
+**What the check corrected:** the airless case, the frame's room, the slab under the column, ends that nothing holds round, a buckling plate, and an
+old patch counted without what it would have taken away.
 
 ## 6. Staying cold with no power
 

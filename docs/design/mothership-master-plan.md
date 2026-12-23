@@ -3022,6 +3022,12 @@ gutters) carried on columns.
 - **The columns hold the roof down.** The air pushes the roof toward the axis, so with air alone
   each column holds it like a tent's guy rope and passes the pull down to the hull. With the
   water shield on (3.21.4) the balance changes.
+- **Not designed yet (found 2026-12-23): what carries the air's push on the hull to the columns.** The hull's steel is sized for the
+  weight in the ring, not for the air, which pushes it out with 10.3 t a square metre between columns that stand 222 m apart along the
+  steel ship's rings. A first size of that frame: 0.6 t a square metre of hull if it may be 18 m deep, through the hangar halls, and
+  3.8 if it must fit the 2 m floor zone, two thirds of the hull again. It is in no weight this plan gives. The columns also have to
+  go on from the street down to the hull, through the middle of every third hangar hall
+  ([gene vault research](../reference/research/2026-12-22-gene-vault/README.md), section 5.4).
 - **The panes are small and layered,** the way every pressure window is built (F, F1 and F5: the
   station's Cupola and NASA's standard for glass). Each has two pressure panes, either able to hold
   the air alone, an outer debris pane and an inner scratch pane, all replaceable.
