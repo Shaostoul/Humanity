@@ -38,6 +38,15 @@ owns it (made 2026-12-20).
 - **The refuge, 2026-12-22** ([ship-life-support.md](ship-life-support.md) section 13.4): a steel room
   of 25 m3 beside every pod's roller door, its own box outside the pod's 8 x 8 m, with one door that
   opens inward by hand, a window beside it, and a valve and gauge on each side.
+- **What a new home already grows, 2026-12-22.** A new person's greenhouses were 25 empty beds and 16
+  empty towers. About a third of them are sown now: `data/homes/starts.ron`'s `growing` names the
+  machines, the crops and how far along each plant is, from just sown to ripe. Some lettuce, tomatoes
+  and strawberries can be picked on the first day. Every greenhouse keeps empty beds, and the first
+  tower stays empty for the opening's Plant step. A home already lived in is never sown.
+- **The grow towers, 2026-12-22**, are drawn as what they are and not as bare cylinders: a column of
+  stacked sections on its reservoir, under a cap, with a net cup for every plant and clay pebbles in
+  the cup (`src/engine/grow_tower.rs`). `data/towers/aeroponic_configs.ron` gives the height, the
+  column's width, the cups' number, size and spiral, and the reservoir's litres.
 
 **Not built yet:** the underside's floor, lanes and columns as places to walk (the pod's roller
 door stays shut), the spiral stair, the house floor's own opening over the shaft (the ship's deck
@@ -1195,6 +1204,11 @@ Checked against the code 2026-12-22.
    for the lamps' shadows; in the scene pass from 4 ms less (over the home) to 2.5 ms more (from its
    garden), two readings of one spot differing by up to 3 ms; and inside a greenhouse 10.4 ms of glass
    where the lids cost 23.6. Ten is still dear, and worth a pass of its own.
+   *The shared roofs, the refuge and the station* were measured together the same evening: from outside
+   the ring and over the home the whole frame took no longer on the graphics card than before them (10.7
+   and 16.5 ms, against 11.4 and 22.0). Over the town square and over the mall it takes 20.3 ms, and in
+   the station's hall 19.7, 12.2 of them drawing the scene: the ring above the hall's ceiling is still
+   drawn behind its walls, which is worth a pass of its own.
 5. The person's own picks. **Built 2026-12-22**: the card "How your house looks" on the Home page
    (`src/gui/pages/home_outside.rs`) offers the roof, walls, fence and paint of
    `data/homes/finishes.ron` by name, each with its colour beside it, and "As it was built" to take one

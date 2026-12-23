@@ -68,7 +68,8 @@
                 objective: Eat(quantity: 1),
             ),
             (
-                // The tower design's group, near the top of the Garden section: its
+                // (A new home comes with other towers growing, data/homes/starts.ron `growing`; this
+                // one stands empty for it.) The tower design's group, near the top of the Garden section: its
                 // button reads "Plant this tower" (or "Plant again" once some cups
                 // hold plants), and it sows one seed from the backpack per cup whose
                 // plant the player has a seed for (lettuce, tomato, carrot and bean

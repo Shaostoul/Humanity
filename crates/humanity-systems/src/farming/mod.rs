@@ -16,6 +16,7 @@ pub mod humidity;
 pub mod heat;
 pub mod outlook;
 pub mod sowing;
+pub mod first_planting;
 pub mod step_path;
 pub mod clock;
 pub mod versions;

@@ -74,6 +74,7 @@ use humanity_ship::neighbours::NeighbourView;
 use humanity_ship::ship_looks::ShipLooks;
 use humanity_ship::ship_structure::{HomeDesign, Plot, ShipStructure, HOME_ZONE_ID};
 
+use crate::engine::grow_tower::Helix;
 use crate::engine::plant_layout::{plot_rects, PlotRect};
 use crate::engine::plant_pass::{CropDraw, GroupJob, GroupLayout};
 use crate::engine::state::EngineState;
@@ -481,11 +482,13 @@ pub fn box_mesh(boxes: &[TurnedBox]) -> (Vec<Vertex>, Vec<u32>) {
     (vs, is)
 }
 
-/// The soil in the beds, trays and fields the player's own home holds (`placed_beds`): what its mesh
-/// was built from, and the mesh.
+/// What the player's own plants stand in: the soil in the beds, trays and fields the home holds
+/// (`placed_beds`) and the clay pebbles in its grow towers' cups (`placed_towers`). What its mesh was
+/// built from, and the mesh.
 #[derive(Default)]
 struct PlacedSoil {
     beds: Vec<Bed>,
+    towers: Vec<(Vec3, Helix)>,
     mesh: Option<usize>,
 }
 
@@ -503,15 +506,28 @@ fn placed_beds(placed: &[crate::engine::state::GrowSpot], media: &[humanity_syst
         .collect()
 }
 
-/// Fill the player's own beds with soil, one mesh for them all, as the gardens' are (`bed_soil`): a
-/// placed bed was a closed wooden box with plants on its lid until 2026-12-22. Built again when a bed
-/// comes, goes or moves, and every frame with reuse switched off.
+/// The grow towers of `placed`, each where it stands, but those the build editor's cut-away leaves out.
+fn placed_towers(placed: &[crate::engine::state::GrowSpot], cut: &crate::engine::editor::Cuts) -> Vec<(Vec3, Helix)> {
+    placed.iter().filter(|g| !cut.hides(g.pos)).filter_map(|g| Some((g.pos, g.helix?))).collect()
+}
+
+/// Fill the player's own beds with soil and the cups of their towers with pebbles, one mesh for them
+/// all, as the gardens' beds are (`bed_soil`): a placed bed was a closed wooden box with plants on its
+/// lid until 2026-12-22. Built again when one comes, goes or moves, and every frame with reuse switched
+/// off.
 fn prepare_placed_soil(state: &mut EngineState) {
     let beds = placed_beds(&state.grow_positions, &state.gui_state.homes.grow_media, &state.home_draw.cut);
-    if humanity_core::reuse::enabled() && PLACED_SOIL.with(|s| s.borrow().beds == beds) {
+    let towers = placed_towers(&state.grow_positions, &state.home_draw.cut);
+    if humanity_core::reuse::enabled() && PLACED_SOIL.with(|s| s.borrow().beds == beds && s.borrow().towers == towers) {
         return;
     }
-    let (v, i) = bed_soil(&beds);
+    let (mut v, mut i) = bed_soil(&beds);
+    for (at, tower) in &towers {
+        let (tv, ti) = tower.filling(*at);
+        let first = v.len() as u32;
+        v.extend(tv);
+        i.extend(ti.into_iter().map(|k| k + first));
+    }
     let renderer = &mut gpu!(state).renderer;
     let mesh = if i.is_empty() { crate::renderer::mesh::Mesh::placeholder(&renderer.device) } else { crate::renderer::mesh::Mesh::from_vertices(&renderer.device, &v, &i) };
     PLACED_SOIL.with(|s| {
@@ -521,6 +537,7 @@ fn prepare_placed_soil(state: &mut EngineState) {
             None => s.mesh = Some(renderer.add_mesh(mesh)),
         }
         s.beds = beds;
+        s.towers = towers;
     });
     // The look every bed's soil is drawn in, made here for a home with no garden round it.
     if PLANTED.with(|p| p.borrow().soil.is_none()) {
@@ -907,7 +924,7 @@ pub fn draws(ship: &ShipStructure, plans: &SitePlans, own: Option<&Plot>, eye: V
 /// (the plant pass's meshes of `GROUP_PREFIX` keys) and beds at every planted plot near the eye;
 /// the plots drawn at the picture level are kept for this frame's impostors (`impostor_instances`).
 pub(crate) fn push_draws(state: &EngineState, out: &mut Vec<RenderObject>) {
-    let soil = PLACED_SOIL.with(|s| s.borrow().mesh.filter(|_| !s.borrow().beds.is_empty())).zip(PLANTED.with(|p| p.borrow().soil));
+    let soil = PLACED_SOIL.with(|s| s.borrow().mesh.filter(|_| !s.borrow().beds.is_empty() || !s.borrow().towers.is_empty())).zip(PLANTED.with(|p| p.borrow().soil));
     out.extend(soil.map(|(mesh, material)| RenderObject { fade: 0.0, position: Vec3::ZERO, rotation: Quat::IDENTITY, scale: Vec3::ONE, mesh, material }));
     let Some(ship) = state.gui_state.build.ship_structure.as_ref() else { return };
     if gpu_ref!(state).renderer.room_gi.neighbours_off {
@@ -1338,11 +1355,12 @@ mod tests {
     fn a_placed_bed_shows_its_soil() {
         let media = humanity_systems::grow_machines::load_grow_media(&data());
         let defs = humanity_ship::machines::catalog::MachineCatalog::load(Some(&data().join("machines"))).defs();
+        let designs = crate::gui::load_tower_configs(&data());
         let placed: Vec<crate::engine::state::GrowSpot> = defs
             .iter()
             .filter(|(ty, _)| media.iter().any(|m| m.matches(ty)))
             .enumerate()
-            .map(|(k, (ty, d))| crate::engine::state::GrowSpot { ty: ty.clone(), id: format!("{ty}_1"), pos: Vec3::new(3.0 * k as f32, 0.0, 1.0), yaw: 15.0, top_y: d.size.1, size: d.size })
+            .map(|(k, (ty, d))| crate::engine::state::GrowSpot { ty: ty.clone(), id: format!("{ty}_1"), pos: Vec3::new(3.0 * k as f32, 0.0, 1.0), yaw: 15.0, top_y: d.size.1, size: d.size, helix: Helix::of_machine(&designs, ty) })
             .collect();
         let boards = |ty: &str| ["_bed", "_field", "_tray"].iter().any(|e| ty.ends_with(e));
         assert!(placed.iter().any(|g| boards(&g.ty)) && placed.iter().any(|g| !boards(&g.ty)), "the catalog has beds and towers");
@@ -1357,6 +1375,11 @@ mod tests {
         assert_eq!(bed_soil(&beds).1.len(), beds.len() * 6, "one quad of soil a bed");
         let cut: crate::engine::editor::Cuts = Some(humanity_ship::storey_edits::CutAway { min: (-1.0, -1.0), max: (999.0, 3.0), cut_y: -0.5 }).into();
         assert!(placed_beds(&placed, &media, &cut).is_empty(), "a bed over the cut is left out");
+        // And each tower in the catalog is one whose cups are filled where it stands.
+        let towers = placed_towers(&placed, &Default::default());
+        let want: Vec<Vec3> = placed.iter().filter(|g| g.ty.contains("tower")).map(|g| g.pos).collect();
+        assert!(want.len() >= 2 && towers.iter().map(|t| t.0).collect::<Vec<_>>() == want, "{towers:?}");
+        assert!(placed_towers(&placed, &cut).is_empty(), "nor a tower over the cut");
     }
 
     /// A LONE PLANT IS ONE PLANT, AND A BED HOLDS WHAT FITS: a tree in the ground is one plot holding

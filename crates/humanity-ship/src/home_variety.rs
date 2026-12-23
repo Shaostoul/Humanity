@@ -35,7 +35,7 @@ use std::collections::BTreeMap;
 use std::path::Path;
 
 use crate::fibonacci::TrimGroup;
-use crate::home_structure::{HomeStructure, ShellGroup, ShellPart};
+use crate::home_structure::{HomeStructure, ShellPart};
 use crate::ship_looks::ShipLooks;
 use serde::{Deserialize, Serialize};
 
@@ -727,6 +727,9 @@ mod tests {
     /// shingles, wattle and sage picked: the outside of the house is brick and its rooms' side of the
     /// same walls is what it was, the hens' fence is wattle, the frames are sage, and the roof is on.
     /// One pick changes that part alone, and no pick changes nothing.
+    ///
+    /// Seen red 2026-12-22 with the picked roof left off: "a wattle fence, sage frames, a shingle roof:
+    /// (1093.0842, 289.231, 463.25485, 458.43848, -0.0)", the last the shingles' m2.
     #[test]
     fn a_home_wears_what_its_person_picks() {
         let f = Finishing::load(&data(), "test", std::iter::empty()).expect("the finishes read");

@@ -247,7 +247,7 @@ editor only).
 | `data/ship/` | the generated ship: its zones, streets, plots, home pods and ship id | world entry; the relay at start (`ship_for_relay`) | restart the game (and the relay); offline, a save to `shared_places.ron` rebuilds the home live (`home_reload.rs`) |
 | `data/homes/<kind>.ron` | your home of that kind | world entry, a save switch | restart; no file watch |
 | `data/homes/shipped/<kind>.ron` | the default every newcomer, neighbour and server gets | compiled in | rebuild the exe (it is in `build.rs` `FINGERPRINT_INPUTS`, so a rig refuses an older exe) |
-| `data/homes/starts.ron` | the starts: design, plot kind, households, kit, opening, `own_air`, `home_content` | world entry, the relay | restart |
+| `data/homes/starts.ron` | the starts: design, plot kind, households, kit, opening, `own_air`, `home_content`, what already `growing` there | world entry, the relay | restart |
 | `data/rooms.ron`, `data/rooms/room_actions.ron` | room types and their walk-up actions | the first world entry and every home rebuild | the next home rebuild picks it up (a build-editor edit, switching character or server); its header says "Hot-reloadable", but no file watch reads it |
 | `data/blueprints/wall_materials.ron`, `structure_types.ron`, `zone_types.ron`, `zone_filler.ron`, `extrusion_profiles.ron`, `road_types.ron`, `lock_types.ron`, `room_finishes.ron`, `opening_styles.ron`, `data/lighting/light_types.ron` | the catalogs a body's ids point into | compiled in with `include_str!` | rebuild the exe |
 

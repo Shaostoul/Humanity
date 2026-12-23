@@ -27,6 +27,8 @@ pub(crate) struct GrowSpot {
     pub(crate) yaw: f32,
     pub(crate) top_y: f32,
     pub(crate) size: (f32, f32, f32),
+    /// Where its cups are, for a grow tower.
+    pub(crate) helix: Option<crate::engine::grow_tower::Helix>,
 }
 
 /// Construction 3D drag state (v0.466): which editor room is grabbed + the world floor

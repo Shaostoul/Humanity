@@ -8171,6 +8171,18 @@ each room a card. The web Home page mirrors the ideal loops (cards or a table).
 - Web: `web/pages/home.html`, `web/shared/view-toggle.js`, `web/shared/list-views.css`
 - Tests: `gui::widgets::cards::tests`, `gui::widgets::view_toggle::tests::a_click_on_table_shows_the_table`, `gui::widgets::data_table::tests`, `gui::pages::home_loops::tests`, `systems::animal_care::tests::the_walk_up_lines_and_the_animals_card_say_it_plainly`, `scripts/tests/view-toggle-web.test.js`; snapshots `homes`, `homes_wide`, `homes_narrow_tables`
 
+### A new home already partly planted, and grow towers with real cups (2026-12-22)
+
+A new home's greenhouses are part sown on the first day: about a third of its beds and towers hold
+crops at every age, some ripe, and the rest wait for the person to plant (the opening's Plant step
+fills the first tower). The grow towers are columns on a reservoir with a net cup for every plant, clay
+pebbles in the cups and a cap, instead of bare cylinders; the plants stand in the cups.
+
+- Data: `data/homes/starts.ron` (`growing`: machines, crops, how far along), `data/towers/aeroponic_configs.ron` (`height_m`, `diameter_m`, `slots`, `helix_turns`, `cup_m`, `reservoir_l`)
+- Native: `crates/humanity-systems/src/farming/first_planting.rs` (`sown`), `src/save_load.rs` (`fresh_garden`), `src/engine/grow_tower.rs` (`Helix::cup`, `body`, `filling`), `src/engine/plot_gardens.rs` (`prepare_placed_soil`)
+- In Creative and Dev the showcase garden still fills every bed and tower of a new home (`engine::ipc::auto_seed_showcase`)
+- Tests: `farming::first_planting::tests`, `engine::grow_tower::tests`
+
 ### How your house looks (Home page, 2026-12-22)
 Your own house's roof, walls, fence and paint, picked by name from `data/homes/finishes.ron` (the list
 the neighbours' homes are dealt from), each with its colour beside it; "As it was built" takes one back

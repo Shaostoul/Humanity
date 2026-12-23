@@ -259,6 +259,8 @@ pub mod move_check;
 /// How a mushroom crop is drawn: its fruiting blocks or cased bed, and the
 /// mushrooms on them by stage (2026-09-27).
 pub mod fungus_mesh;
+/// A grow tower's body and where its cups are, made from its file's numbers (2026-12-22).
+pub(crate) mod grow_tower;
 /// Where a garden plot's plants stand: plots of a machine, the crop's rows at
 /// its real spacing, and the clump rule above the visual cap (2026-09-26).
 pub mod plant_layout;
