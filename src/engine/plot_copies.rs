@@ -9,12 +9,15 @@
 //! cells stand, whole or plain, inside the view, and hands the renderer one list of placements
 //! (`place`, renderer/copies.rs): a few thousand cells looked at, one draw a piece. The trees of the
 //! gardens near enough go with the near gardens' far trees, a picture each (`Grove`,
-//! plot_gardens.rs `standing_trees`, renderer/plant_impostors.rs).
+//! plot_gardens.rs `standing_trees`, renderer/plant_impostors.rs); of the few nearest
+//! (`COPY_PLANTS_M`), every plant stands itself, the far level's meshes laid on the home's own ground.
 //!
 //! BUDGET (stated before it was built): under 0.25 ms of graphics time a frame (the design's), under
 //! 0.15 ms of processor time (in `cpu.zone_view`, whose ship they stand on), at most 2.5 MB of meshes a
 //! design of house (seven stand, 13 MB in all: the homestead's five, the park's and the commons') and
-//! 48 bytes a home; nothing sent, saved or kept across runs.
+//! 48 bytes a home; nothing sent, saved or kept across runs. The nearest gardens' plants: at most
+//! 0.5 ms of graphics time beside your own street (some six gardens), and an index buffer more a
+//! garden for the odd rows.
 
 use std::collections::{BTreeMap, HashMap};
 use std::path::Path;
@@ -32,7 +35,7 @@ use humanity_ship::ship_structure::HomeDesign;
 
 use crate::engine::far_plots::{self, Worn};
 use crate::engine::home_meshes::{roof_frame_rgba, GLASS_ROOF_LOOK};
-use crate::engine::plot_gardens;
+use crate::engine::plot_gardens::{self, Level};
 use crate::engine::state::EngineState;
 use crate::renderer::copies::{CopyDraw, CopyInstance};
 use crate::renderer::mesh::Mesh;
@@ -177,15 +180,17 @@ pub(crate) struct PlotCopies {
     pub report: CopiesReport,
 }
 
-/// One far garden whose trees stand this frame: its picture's number, whether its design is turned
-/// over, the foot and the turn its home stands at (render space), and its dissolve.
+/// One far garden that stands this frame: its picture's number, whether its design is turned over, the
+/// foot and the turn its home stands at (render space), and the dissolve of its plants themselves and
+/// of its trees' pictures, each None while it isn't drawn (`plot_gardens::copy_levels_at`).
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub(crate) struct Grove {
     pub picture: usize,
     pub turned: bool,
     pub foot: Vec3,
     pub turn: Quat,
-    pub fade: f32,
+    pub plants: Option<f32>,
+    pub trees: Option<f32>,
 }
 
 /// What the last frame stood, for the probe report.
@@ -197,12 +202,15 @@ pub(crate) struct CopiesReport {
     pub draws: usize,
     pub triangles: usize,
     pub groves: usize,
+    /// How many gardens' plants stand themselves, and their triangles.
+    pub planted: usize,
+    pub plant_triangles: usize,
     pub place_ms: f64,
 }
 
 pub(crate) fn probe_json(c: &PlotCopies) -> serde_json::Value {
     let r = &c.report;
-    serde_json::json!({ "whole": r.whole, "barless": r.barless, "plain": r.plain, "draws": r.draws, "triangles": r.triangles, "groves": r.groves, "place_ms": r.place_ms, "meshes": c.slots.len(), "vram_bytes": c.bytes })
+    serde_json::json!({ "whole": r.whole, "barless": r.barless, "plain": r.plain, "draws": r.draws, "triangles": r.triangles, "groves": r.groves, "planted": r.planted, "plant_triangles": r.plant_triangles, "place_ms": r.place_ms, "meshes": c.slots.len(), "vram_bytes": c.bytes })
 }
 
 /// A skin's look, as the near homes' same part is drawn (engine/home_meshes.rs
@@ -257,7 +265,7 @@ impl PlotCopies {
 /// THE ORDER. A hidden pixel costs nothing when what hides it is drawn first. The ship's floor and
 /// frame lie behind all that stands on them, so `ship` (its place in `solids`, the scene's list) goes to
 /// the end, and the far homes, nearest first, between the rest and it.
-pub(crate) fn place(state: &mut EngineState, solids: &mut [RenderObject], ship: std::ops::Range<usize>) {
+pub(crate) fn place(state: &mut EngineState, solids: &mut Vec<RenderObject>, ship: std::ops::Range<usize>) {
     let _cost = humanity_core::frame_costs::stage("cpu.zone_view");
     let start = std::time::Instant::now();
     solids[ship.start..].rotate_left(ship.len());
@@ -282,6 +290,7 @@ pub(crate) fn place(state: &mut EngineState, solids: &mut [RenderObject], ship: 
     c.groups.iter_mut().for_each(Vec::clear);
     c.groups.resize_with(c.sets.len(), Vec::new);
     let mut report = CopiesReport::default();
+    let pictures = !renderer.plant_impostors.off;
     for (&(ring, floor_m), (cells, radius)) in rings.iter().zip(&c.rings) {
         if (floor_m - radius).abs() > 0.5 {
             continue;
@@ -292,8 +301,15 @@ pub(crate) fn place(state: &mut EngineState, solids: &mut [RenderObject], ship: 
             }
             let at = (turn * (ring + s.foot) + off).as_vec3();
             let turned = home.rot * Quat::from_rotation_x(-s.angle as f32);
-            if let Some(fade) = reach.trees(s.from_eye_m) {
-                c.groves.push(Grove { picture: s.picture, turned: s.turned, foot: at, turn: turned, fade });
+            if let Some(ends) = reach.trees(s.from_eye_m) {
+                let mut g = Grove { picture: s.picture, turned: s.turned, foot: at, turn: turned, plants: None, trees: None };
+                for (level, fade) in plot_gardens::copy_levels_at(s.outside_m as f32, pictures).into_iter().flatten() {
+                    match level {
+                        Level::Picture => g.trees = Some(if fade == 0.0 { ends } else { fade }),
+                        _ => g.plants = Some(fade),
+                    }
+                }
+                c.groves.push(g);
             }
             for (detail, fade) in reach.shown(s.from_eye_m).into_iter().flatten() {
                 if let Some(g) = c.groups.get_mut(set_index(s.picture, s.turned, detail)) {
@@ -307,6 +323,25 @@ pub(crate) fn place(state: &mut EngineState, solids: &mut [RenderObject], ship: 
             }
         });
     }
+    // The nearest gardens' plants, among the solids, before the ship.
+    let mut plants = Vec::new();
+    for g in &c.groves {
+        let (Some(fade), Some(site)) = (g.plants, c.site) else { continue };
+        for (garden, corner) in c.gardens.get(g.picture).into_iter().flatten() {
+            let (key, pass) = (plot_gardens::key(garden, true), &state.garden_draw.plants);
+            let slots = if g.turned { pass.turned_slots_of(&key) } else { pass.slots_of(&key) };
+            for (mesh, material) in slots.unwrap_or_default() {
+                let Some(m) = renderer.meshes.get(mesh) else { continue };
+                report.plant_triangles += m.index_count as usize / 3;
+                let (at, lean, scale) = site.lay(*corner, m.bounds[2], g.turned);
+                plants.push(RenderObject { fade, position: g.foot + g.turn * at, rotation: g.turn * lean, scale, mesh, material });
+            }
+        }
+        report.planted += 1;
+    }
+    let before = renderer.copies.before;
+    renderer.copies.before += plants.len();
+    solids.splice(before..before, plants);
     let mut placed = Vec::with_capacity(report.whole + report.barless + report.plain);
     let mut draws = Vec::new();
     // Nearest first: the whole homes, the barless ones past them, then the plain, and each drawing's own by

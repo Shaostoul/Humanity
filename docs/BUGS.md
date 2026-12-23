@@ -11451,3 +11451,14 @@ does something: optical fibre with the fibre machine (ore-to-parts.md rung 4), e
   (`src/updater/fetch_tests.rs`): real downloads from a server on this computer, each seen red with its part left out.
 - **Not covered**: a drive whose file system has no locks, and the phone, which takes no turns by a lock. There the app's own one
   at a time stands alone (BUG-713), and the finished file is still checked; Android checks it once more.
+
+## BUG-716: the trees and bushes across the street were blocks up close (FIXED 2026-12-23, found 2026-12-23)
+
+- **Found**: by the homestead lane, in its own street pictures.
+- **What a person met**: walking down their own street, the bushes and trees of the homes on the other side were coarse,
+  blocky pictures a few metres away, and the beds there had no plants at all. Their own garden's were real plants.
+- **Why**: a dozen homes are drawn as themselves, 74 m apart along Main Street. Every home between and behind them is a copy of
+  its design, and a copy's trees were drawn as pictures at any distance. A picture is 64 pixels a view, made for 72 m and more.
+- **Fix**: within 40 m a copied home's garden is its plants themselves, handing over to the pictures as the near gardens do
+  (`gardens::COPY_PLANTS_M`, `plot_gardens::copy_levels_at`, `plot_copies::place`).
+- **Held by**: `nobody_walks_up_to_a_picture` and `a_copied_home_s_plants_stand_where_its_beds_do`.
