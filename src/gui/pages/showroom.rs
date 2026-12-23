@@ -1118,7 +1118,7 @@ fn hint(ui: &mut egui::Ui, theme: &Theme, text: &str) {
 /// A "Label: value" detail line for the inline row summaries.
 fn detail_row(ui: &mut egui::Ui, theme: &Theme, label: &str, value: &str) {
     ui.horizontal_wrapped(|ui| {
-        ui.add(egui::Label::new(RichText::new(format!("{label}:")).size(theme.font_size_small).color(theme.text_secondary())).selectable(false));
+        ui.add(egui::Label::new(RichText::new(humanity_core::words::label_alone(label)).size(theme.font_size_small).color(theme.text_secondary())).selectable(false));
         ui.add(egui::Label::new(RichText::new(value).size(theme.font_size_small).color(theme.text_primary())).selectable(false));
     });
 }

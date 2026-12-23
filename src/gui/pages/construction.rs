@@ -3957,7 +3957,7 @@ fn draw_buildability(
             let look = legend_look(theme, &m.utility, mode);
             ui.horizontal_wrapped(|ui| {
                 legend_swatch(ui, theme, &look);
-                ui.label(RichText::new(format!("{}:", kind_word(&m.utility))).size(theme.font_size_small).strong().color(look.text));
+                ui.label(RichText::new(humanity_core::words::label_alone(kind_word(&m.utility))).size(theme.font_size_small).strong().color(look.text));
                 ui.label(RichText::new(&m.summary).size(theme.font_size_small).color(theme.text_muted()));
             });
             // Which figures are measured and which are estimated (2026-10-22).

@@ -428,7 +428,12 @@ the characters round them are: egui's icon font also holds them, narrow and heav
   `words` have them; web `common.two_sentences`, `common.list_separator`). Chinese has no space after
   a full stop and a comma of its own. The same for a remark in brackets and a label before its value:
   `aside(words, remark)` and `labelled(label, value)` (web `common.aside`, `common.label_value`),
-  never `"{} ({})"` or `"{}: {}"`, because Chinese writes both signs full width.
+  never `"{} ({})"` or `"{}: {}"`, because Chinese writes both signs full width. A label drawn apart
+  from its value takes its colon from `label_alone(label)`.
+- The space where a value meets the words around it follows the value, in Chinese: none beside Chinese,
+  one beside a Latin letter or a number (`fill`, crates/humanity-core/src/i18n.rs; web `fillVars`; both
+  pass `scripts/tests/fixtures/i18n-seams.json`). So a line is filled by `tf`, never by `format!` or
+  `replace`, which would leave the translator's guess.
 - A key built at run time from an id (`construction.door_style.{id}`) is asked for with
   `known(&key)`, which answers `None` for an id a mod added; show that id as it is written.
 - Nothing finds a word by looking for spaces: `text::word_count`, `text::wrap` and `Glossary::cut`

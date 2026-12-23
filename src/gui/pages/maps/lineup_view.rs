@@ -459,7 +459,7 @@ pub fn draw_lineup_view(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) 
             ui.add_space(theme.spacing_md);
             // Change: one button per ship, opening the order panel.
             for plan in plans {
-                let label = format!("{}: {}", t("ship_gen.lineup.edit"), t_dyn(&plan.name_key)); // i18n-exempt: two keyed words joined
+                let label = humanity_core::words::labelled(t("ship_gen.lineup.edit"), t_dyn(&plan.name_key));
                 if widgets::Button::secondary(&label).hint("ship_gen.lineup.edit_hint").show(ui, theme) {
                     open_edit = Some(plan.order_id.clone());
                 }
@@ -657,7 +657,7 @@ fn picked_words(plan: &ShipPlan, data: &GenData, part: usize, shared: Option<usi
         None => (t_dyn(&format!("ship_gen.parts.{}", p.role)), p.kind.as_str()),
     };
     let kind_name = data.kinds.get(kind).map(|k| t_dyn(&k.name_key)).unwrap_or(kind);
-    format!("{}: {}", t_dyn(&plan.name_key), tf("ship_gen.lineup.picked", &[("part", &name), ("kind", &kind_name)])) // i18n-exempt: keyed words joined
+    humanity_core::words::labelled(t_dyn(&plan.name_key), tf("ship_gen.lineup.picked", &[("part", &name), ("kind", &kind_name)]))
 }
 
 // ─────────────────────────────── The order panel ───────────────────────────────

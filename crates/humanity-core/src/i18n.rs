@@ -397,15 +397,41 @@ pub fn has(key: &str) -> bool {
 
 /// Put values into `{{name}}` placeholders. A placeholder with no value given
 /// stays as written, so a missing value is visible rather than silently empty.
+///
+/// WHERE A VALUE MEETS CHINESE (2026-12-22). Chinese stands without a space beside Chinese and with
+/// one beside a Latin letter or a number, and whoever translated the line could not know which the
+/// value would be: "对方的许可已在 {{day}} 到期" was drawn "12 月 21 日 到期", and "下一船{{when}}后到"
+/// "下一船6 天后到". So the space at that seam follows what the value turned out to be. Only a line
+/// whose own words are Chinese (or Japanese, for the space taken out) is touched. The website does the
+/// same (`fillVars`, web/shared/i18n.js; both pass scripts/tests/fixtures/i18n-seams.json).
 pub fn fill(template: &str, vars: &[(&str, &dyn std::fmt::Display)]) -> String {
+    use crate::text::{unspaced, wide};
+    let spaced = |c: char| (c.is_alphanumeric() && !unspaced(c)) || c == '%';
     let mut out = String::with_capacity(template.len() + 16);
     let mut rest = template;
+    // The last letter of the value just put in, until the words after it are.
+    let mut after: Option<char> = None;
     while let Some(open) = rest.find("{{") {
         let Some(close_rel) = rest[open + 2..].find("}}") else { break };
         let name = &rest[open + 2..open + 2 + close_rel];
-        out.push_str(&rest[..open]);
+        let words = &rest[..open];
+        push_after(&mut out, words, after.take(), &spaced);
         match vars.iter().find(|(n, _)| *n == name) {
-            Some((_, v)) => out.push_str(&v.to_string()),
+            Some((_, v)) => {
+                let value = v.to_string();
+                if let Some(first) = value.chars().next() {
+                    let mut before = words.chars().rev();
+                    match (before.next(), before.next()) {
+                        (Some(' '), Some(c)) if unspaced(c) && wide(first) => {
+                            out.pop();
+                        }
+                        (Some(c), _) if unspaced(c) && spaced(first) && chinese() => out.push(' '),
+                        _ => {}
+                    }
+                }
+                out.push_str(&value);
+                after = value.chars().next_back();
+            }
             None => {
                 out.push_str("{{");
                 out.push_str(name);
@@ -414,8 +440,28 @@ pub fn fill(template: &str, vars: &[(&str, &dyn std::fmt::Display)]) -> String {
         }
         rest = &rest[open + 2 + close_rel + 2..];
     }
-    out.push_str(rest);
+    push_after(&mut out, rest, after, &spaced);
     out
+}
+
+/// `fill`'s words after a value that ended in `last`, with the space between them as `fill` says.
+fn push_after(out: &mut String, words: &str, last: Option<char>, spaced: &dyn Fn(char) -> bool) {
+    use crate::text::{unspaced, wide};
+    let mut next = words.chars();
+    match (last, next.next(), next.next()) {
+        (Some(last), Some(' '), Some(c)) if wide(last) && unspaced(c) => out.push_str(words.trim_start_matches(' ')),
+        (Some(last), Some(c), _) if spaced(last) && unspaced(c) && chinese() => {
+            out.push(' ');
+            out.push_str(words);
+        }
+        _ => out.push_str(words),
+    }
+}
+
+/// The person reads Chinese, which puts a space between its own characters and Latin letters.
+/// Japanese does not.
+fn chinese() -> bool {
+    language().starts_with("zh")
 }
 
 /// `t` with `{{name}}` placeholders filled: `tf("x.by", &[("name", &who)])`.
@@ -730,6 +776,24 @@ mod tests {
         assert_eq!(fill("{{n}} items for {{who}}", &[("n", &n), ("who", &"Ann")]), "3 items for Ann");
         assert_eq!(fill("Hello {{who}}", &[]), "Hello {{who}}");
         assert_eq!(fill("no placeholders", &[("x", &1)]), "no placeholders");
+    }
+
+    /// The same cases as the website's (scripts/tests/i18n-web.test.js). Seen red with the seam left
+    /// as the translator wrote it: "对方的许可已在 12 月 21 日 到期。".
+    #[test]
+    fn a_value_meets_chinese_with_a_space_only_beside_latin() {
+        let text = std::fs::read_to_string(concat!(env!("HUMANITY_REPO_ROOT"), "/scripts/tests/fixtures/i18n-seams.json")).expect("the cases");
+        let cases: serde_json::Value = serde_json::from_str(&text).unwrap();
+        let cases = cases["cases"].as_array().unwrap();
+        assert!(cases.len() >= 12, "the cases are there: {}", cases.len());
+        for c in cases {
+            let s = |k: &str| c[k].as_str().unwrap();
+            assert!(set_language(s("lang")), "{} is a language", s("lang"));
+            let vars: Vec<(&str, &dyn std::fmt::Display)> =
+                c["vars"].as_object().unwrap().iter().map(|(k, v)| (k.as_str(), v.as_str().map(|v| Box::leak(Box::new(v)) as &dyn std::fmt::Display).unwrap())).collect();
+            assert_eq!(fill(s("words"), &vars), s("said"), "{}: {}", s("lang"), s("words"));
+        }
+        set_language("en");
     }
 
     /// The real `t` reads the shipped English (this test does not change the

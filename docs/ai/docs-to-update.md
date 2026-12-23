@@ -136,6 +136,8 @@ first-run words read more naturally in Chinese. For whoever adds a language: `da
 (who reads each part of the app, in what mood), `voice` in a terms file, and what each line is, printed in every
 batch. Updated in the commit: words-i18n.md section 9, translations.md and its Library copy, FEATURES.md,
 vendor/README.md, the scan docs/reference/research/2026-12-22-chinese-localisation/. Out of date: nothing known.
+Later the same day, from reading the desktop pages in Chinese: the space around a filled-in name or number follows
+what fills it, in both apps, and a vendor's receipt says in one sentence what went home by the freight door.
 
 ### 2026-12-22, names in any alphabet
 

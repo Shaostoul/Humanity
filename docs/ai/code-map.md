@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-2211 Rust files (1,042,395 lines) under `src/` and `crates/*/src/`; 232 JavaScript files (139,896 lines) under `web/`.
+2211 Rust files (1,042,468 lines) under `src/` and `crates/*/src/`; 232 JavaScript files (139,923 lines) under `web/`.
 
 ## Folders
 
@@ -186,7 +186,7 @@
 - `embedded_data.rs` (1631): Compile-time embedded data files for offline operation. Main items: UnusedFile, LoadReport, shipped_home_design, own_home_text, get_embedded, read_data_or_embedded, load_data_or_embedded, load_file_or_embedded (+223 more).
 - `frame_costs.rs` (1406): Live per-system resource measurement (resource budgets, increment 1 - MEASURE; see `docs/design/resource-budgets.md`). Main items: GpuTiming, Entry, Snapshot, Spike, StageTimer, gpu_id_has_cpu_twin, spikes, thread_times (+37 more).
 - `i18n_texts.rs` (408): The longer texts in the person's language (2026-12-21, docs/design/words-i18n.md section 10): the dictionary, the help topics, the how-tos, the Library's documents, and any other words that live in... Main items: data, json, said, markdown.
-- `i18n.rs` (827): Every word a person reads in the app, by key, from `data/i18n/<language>.json` (the ELI5 mandate, docs/PRIORITIES.md TIER 3). Main items: Segment, plain, segments, fingerprint, t, t_dyn, t_marked, t_marked_dyn (+13 more).
+- `i18n.rs` (891): Every word a person reads in the app, by key, from `data/i18n/<language>.json` (the ELI5 mandate, docs/PRIORITIES.md TIER 3). Main items: Segment, plain, segments, fingerprint, t, t_dyn, t_marked, t_marked_dyn (+13 more).
 - `lib.rs` (153): humanity-core: the bottom of the stack, which every other crate of the workspace uses (the crate split, docs/design/crate-split.md; its card is docs/crates/humanity-core.md).
 - `lod_registry.rs` (89): Per-ITEM-TYPE LOD category registry (v0.971 generalization of the vegetation rung-2a registry): every kind of thing with detail stages - vegetation, creatures, water, planet terrain - gets a row in... Main items: LodCategory, categories, category.
 - `look_data.rs` (419): THE LOOK'S DATA, read (character animation, "the look", 2026-11-09; docs/design/character-animation.md section 16). Main items: BaseShared, BodyBase, DetailTargets, Binding, GarmentData, DETAIL_UNIT_M.
@@ -211,12 +211,12 @@
 - `test_log.rs` (83): The warnings a test's own code writes to the log, read back (BUG-163). Main items: capture.
 - `test_temp.rs` (305): Temporary files and folders for tests that delete themselves (BUG-159). Main items: TempPath, db, file, path, dir, retry_left_open, PREFIX.
 - `text_find.rs` (405): Finding words inside text in every writing system the app draws (2026-12-08; gap C12 of docs/design/mobile-pilot.md, "Searching inside direct messages and groups"). Main items: Folded, Query, Snippet, fold, snippet, MAX_MARKS.
-- `text.rs` (210): Cutting text without cutting a character in half (BUG-340, 2026-11-21). Main items: prefix, suffix, prefix_bytes, suffix_bytes, clip, ends, unspaced, word_count (+1 more).
+- `text.rs` (210): Cutting text without cutting a character in half (BUG-340, 2026-11-21). Main items: prefix, suffix, prefix_bytes, suffix_bytes, clip, ends, unspaced, wide (+2 more).
 - `turning.rs` (213): HOW A PERSON TURNS (BUG-165 and BUG-166, 2026-10-05): toward a heading at no more than a stated rate, speeding up into the turn and slowing out of it, so a turn never snaps and never swings past wh... Main items: TurnLimits, Turn, shortest, LOOK, BODY, MAX_STEP_S.
 - `utilities.rs` (552): Utility wiring -- connection ports + cables/conduit with REAL specs (v0.604). Main items: Utility, PortDir, Port, ConductorMaterial, Grade, ConduitType, CableVerdict, CableCheck (+12 more).
 - `vertex.rs` (61): The one mesh vertex: position, normal and UV, the shape every CPU-side mesh builder writes (the ship's structure and hull, the terrain's patches and asteroids, the plant and tree generators, the as... Main items: Vertex, SkinnedVertex.
 - `weather_map.rs` (15): The live weather map's size (v0.874): an equirectangular grid of 1440 x 720 cells, a quarter of a degree each. Main items: WEATHER_MAP_W, WEATHER_MAP_H.
-- `words.rs` (163): The words a person reads, by key, for code both builds compile (2026-12-22). Main items: t_dyn, known, list_or, clauses, sentences, sentences_of, add_sentence, aside (+1 more).
+- `words.rs` (168): The words a person reads, by key, for code both builds compile (2026-12-22). Main items: t_dyn, known, list_or, clauses, sentences, sentences_of, add_sentence, aside (+2 more).
 - tests: `det_math_tests.rs`, `sealed_file_tests.rs`
 
 ## crates/humanity-core/src/audio/
@@ -592,7 +592,7 @@
 
 ## crates/humanity-systems/src/economy/
 
-- `mod.rs` (1063): Economy system, credits, trading, age-based starting balance. Main items: TradeGood, TradeGoodsRegistry, EquipmentDef, EquipmentRegistry, EconomySystem, vendor_buy, vendor_sell_from_home, vendor_sell.
+- `mod.rs` (1067): Economy system, credits, trading, age-based starting balance. Main items: TradeGood, TradeGoodsRegistry, EquipmentDef, EquipmentRegistry, EconomySystem, vendor_buy, vendor_sell_from_home, vendor_sell.
 - `parts.rs` (745): What the trading post pays for a better grade, and the parts price that limits it (BUG-146, 2026-10-05), the work in it included (BUG-643, 2026-12-22). Main items: Work, Making, Cheapest, tap_water, vendor_charge, standard_each, recipe_book, inputs_cost (+3 more).
 
 ## crates/humanity-systems/src/farming/
@@ -2366,7 +2366,7 @@
 - `how-it-works.js` (158): ── how-it-works.js ─────────────────────────────────────────────────────── Main items: say, readOpen, writeOpen, createFold.
 - `how-to-logic.js` (523): How-to rules, shared by the website's How-to page (web/pages/how-to-app.js) and the build Main items: rank, isGrave, inShort, visibleSteps, shown, isDone, currentStep, position (+34 more).
 - `i18n-en.js` (24672): GENERATED from data/i18n/en.json by scripts/gen-i18n.js. Do not edit by hand:
-- `i18n.js` (599): HumanityOS words, by key, from /data/i18n/{lang}.json (the ELI5 mandate, Main items: resolve, fingerprint, current, places, layJson, sections, layMarkdown, withNote (+16 more).
+- `i18n.js` (626): HumanityOS words, by key, from /data/i18n/{lang}.json (the ELI5 mandate, Main items: resolve, fingerprint, current, places, layJson, sections, layMarkdown, withNote (+17 more).
 - `icons.js` (183): HumanityOS Shared Icon System
 - `kept-files.js` (375): ── kept-files.js ───────────────────────────────────────────────────────── Main items: say, cryptoOf, mbWords, sizeWords, capMb, capBytes, setCapMb, req (+16 more).
 - `key-card.js` (330): ── key-card.js ─────────────────────────────────────────────────────────── Main items: say, cardText, canonicalB64, isKeyText, hexBytes, shapeOk, parseCard, verifyCard (+16 more).

@@ -77,7 +77,7 @@ pub fn unspaced(c: char) -> bool {
 }
 
 /// Drawn twice as wide as a Latin letter: `unspaced` text and the punctuation that goes with it.
-fn wide(c: char) -> bool {
+pub(crate) fn wide(c: char) -> bool {
     unspaced(c) || matches!(c, '\u{3000}'..='\u{303F}' | '\u{FF00}'..='\u{FF60}')
 }
 

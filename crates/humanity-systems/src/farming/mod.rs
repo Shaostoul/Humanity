@@ -897,7 +897,7 @@ fn short_notice(newly_short: &[(String, soil::Nutrient)]) -> String {
             words::tf("garden.short_in_areas", &[("n", &many.len()), ("nutrient", &most.word())])
         }
     };
-    format!("{short} {}", words::t("garden.feed_them"))
+    words::sentences(&[&short, words::t("garden.feed_them")])
 }
 
 fn capitalize(s: &str) -> String {

@@ -42,6 +42,7 @@ app draws Chinese with a font made for the simplified forms and shows no missing
 | A sentence joined from pieces may have no good order in another language (W3C, composite messages) | About 140 lines are pieces of a longer line, nearly all measurements and lists. Each was read in place and reads well in Chinese | A batch marks them as pieces. The rule: when no Chinese order works, the English is changed, never the Chinese bent |
 | Have someone else read it in place, with the mood in hand | A second reader went over the story, quest and first-run words (992 lines and sections) and corrected 195: mostly English word order, crew who all sounded alike, and 选 where one makes up a name (取). One line was wrong: it promised that nobody can ban you, where the English says a server can | Corrected. The Chinese of the 226 other lines that had changed together with their English was compared with it again, and none was wrong |
 | Text must fit its box | No page of 48 was wider than the screen at phone or desktop width. The metals of the website's example home were still in English | Those are translated |
+| A space between Chinese and Latin letters or numbers, none between Chinese and Chinese (the rule above, where a line is filled in) | A translator cannot know what will fill a placeholder, so the desktop app's pages in Chinese showed "12 月 21 日 到期" and "下一船6 天后到". A few labels there still had the English colon | The space now follows the value, in both apps; the labels take the language's own colon |
 
 ## Where we differ, on purpose
 

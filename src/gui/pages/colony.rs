@@ -572,7 +572,7 @@ fn hole_readings(air: &ShipAirStatus) -> Vec<(&'static str, String)> {
     };
     let mut rows = Vec::new();
     if !h.parts.is_empty() {
-        rows.push((t("colony.air_holed"), h.parts.iter().map(name).collect::<Vec<_>>().join(", ")));
+        rows.push((t("colony.air_holed"), h.parts.iter().map(name).collect::<Vec<_>>().join(t("common.list_separator"))));
         rows.push((t("colony.air_going_out"), tf("colony.air_going_out_now", &[("t", &mass_words(f64::from(h.lost_t_h) * 1e6))])));
     }
     let usual = f64::from(h.pressure_kpa / humanity_core::ecs::components::SEA_LEVEL_KPA) * 100.0;

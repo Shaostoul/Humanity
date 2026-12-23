@@ -14137,6 +14137,7 @@ window.HOS_I18N_EN = {
     "erase_what_stays": "Some things stay, and you should know which before you decide. Moderation records stay: a ban, a mute, or a report someone made about you does not go away, and still applies if you come back with the same key. Your votes on decisions that have already closed stay, because the result rests on them, and so do the proposals you made. Bug reports and reports you sent stay for the admins, with your name and key taken out. A group you started is closed, with what was said in it. A pin you made, a room or a project you made, and the other side of a finished trade stay for the people they belong to, with your name taken off. Anything you published as a signed object was already copied to the servers this one is linked with, and cannot be called back from here. Copies other people already downloaded are theirs. Everything in this paragraph is in your export, so you can read it before you choose."
   },
   "vendor": {
+    "bought_sent_home": "Bought {{n}} {{item}} for {{total}} CR. {{home}} of it did not fit your pack and went home by the freight door.",
     "buy_some": "Buy {{n}}",
     "buy_some_hint": "Buy this much at the price shown. It goes into your backpack, and what does not fit goes to your home's storage by the freight door. Away from your ship it has to fit your pack.",
     "price_kg": "{{price}} CR a kilogram",
@@ -14156,7 +14157,6 @@ window.HOS_I18N_EN = {
     "rates": "buy 125% of base · sell 50% of base",
     "sell": "Sell",
     "sell_all": "Sell all",
-    "sent_home": "{{n}} of it did not fit your pack and went home by the freight door.",
     "short_of_credits": "Not enough credits ({{total}} CR needed)",
     "sold": "Sold {{n}} {{item}} for {{total}} CR",
     "title": "Trading post"

@@ -2719,6 +2719,8 @@ simulation makes and the kinds, units and stages in the Library's Things lists),
   guidance read for it: `docs/reference/research/2026-12-22-chinese-localisation/`.
 - A row of Chinese never ends with an opening mark nor starts with a name's dot or a slash in the desktop
   app (2026-12-22, our patch in `vendor/epaint`), and the website says `zh-Hans` (`meta.tag`).
+- The space where a name or a number is filled into a Chinese line follows what fills it, in both apps
+  (2026-12-22: none beside Chinese, one beside Latin letters and numbers; `fill` and `fillVars`).
 - The longer texts translate too (2026-12-21, words-i18n.md section 10): the dictionary, the help
   beside each page, the how-tos and the Library's documents, each a file of its own at
   `data/i18n/<code>/<the English file's path>`, laid over the English as it is read

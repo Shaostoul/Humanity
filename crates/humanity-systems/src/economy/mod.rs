@@ -354,8 +354,12 @@ pub fn vendor_buy(
         door.push((item_id.to_string(), lost));
     }
     *credits -= total;
-    let bought = words::tf("vendor.bought", &[("n", &amount(item_id, qty)), ("item", &trade_name(goods, item_id)), ("total", &total)]);
-    Ok(if lost > 0 { format!("{bought} {}", words::tf("vendor.sent_home", &[("n", &amount(item_id, lost))])) } else { bought })
+    let (n, item, home) = (amount(item_id, qty), trade_name(goods, item_id), amount(item_id, lost));
+    Ok(if lost > 0 {
+        words::tf("vendor.bought_sent_home", &[("n", &n), ("item", &item), ("total", &total), ("home", &home)])
+    } else {
+        words::tf("vendor.bought", &[("n", &n), ("item", &item), ("total", &total)])
+    })
 }
 
 /// Sell `qty` of a material out of home storage, which leaves by the freight door:
