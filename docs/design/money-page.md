@@ -1,7 +1,9 @@
 # The Money page: one address where people see what comes in, what goes out, and what the coin is
 
-**Status:** planned 2026-12-22. The coin checker (step 4) is built, on a branch until the operator has seen it; its
-details are in [wallet.md](wallet.md), "Checking a coin". Code it grows from: `src/relay/storage/funding_figures.rs`,
+**Status:** planned 2026-12-22. The coin checker (step 4) is built; its details are in [wallet.md](wallet.md),
+"Checking a coin". The finding the page waited for is written
+([`2026-12-22-publishing-coin-income-and-a-coin-checker.md`](../reference/findings/2026-12-22-publishing-coin-income-and-a-coin-checker.md));
+the changes it made here are marked "finding". Code it grows from: `src/relay/storage/funding_figures.rs`,
 `src/gui/pages/donate_figures.rs`, `src/gui/pages/funding_admin.rs`, `web/pages/donate-figures.js`,
 `web/chat/chat-funding-admin.js` (the figures of `docs/design/live-funding.md`);
 `src/relay/api_v2_solana.rs` (how a server asks Solana); `web/pages/wallet-app.js` and
@@ -26,7 +28,8 @@ From the top, a visitor sees:
 1. **Now.** What comes in and what goes out in an ordinary month, and one sentence comparing them.
 2. **Costs**, then **income**: one bar for each company or way of giving (next section).
 3. **The coin.** What the owner gets from it and holds, with its notice first, then the coin checker's
-   facts about it. Its own part, with its own totals.
+   facts about it. Its own part, with its own totals, after everything else: never between the ways to
+   give and the goal, and with nothing from the roadmap in it (finding).
 
 A server whose owner publishes nothing shows no Money part at all.
 
@@ -52,12 +55,23 @@ A server's **books**, entered by its owner. Nothing in code names Namecheap, Pat
 
 - **Book**: `{ id, title, note, counts_for_server }`. Two on the operator's servers: running HumanityOS,
   and what Shaostoul gets from the HOS coin. Only books with `counts_for_server` enter "Now" and its
-  sentence. A book's `note` is shown above its rows, always (the coin's notice).
+  sentence. A book's `note` is shown above its rows, always, in the same size of type and never behind a
+  click (the coin's notice). It holds one text per language; where one is missing the original is shown,
+  never nothing (finding).
 - **Regular item**: `{ id, book, name, paid_to_or_by, in_or_out, amount, currency, every: month | year,
   next_due, link, ended }`.
 - **Entry** (one line of history): `{ id, book, date, name, in_or_out, amount, currency, usd_then,
-  regular_item, note }`. An amount in another currency keeps what it was worth that day.
-- **Holding** (a book may have them): `{ what, amount, as_of }`, such as coins held.
+  regular_item, note, link }`. An amount in another currency keeps what it was worth that day.
+- **Trade**: `{ id, book, date, bought_or_sold, amount, what, for_amount, for_currency }`. Both sides are
+  shown, with no profit and no value for the holding. Adding one asks for the new holding, and the two are
+  published together (finding).
+- **Paid post**: `{ id, book, date, where, link, paid_amount, paid_currency, says_it_was_paid }`, for
+  anyone paid to post about something. The owner is warned when the post itself does not say so: this list
+  does not replace the words in the post (finding).
+- **Holding** (a book may have them): `{ what, amount, as_of, covers }`, such as coins held. `covers` says
+  which wallets it counts. After 31 days it is marked "not updated since".
+- **Where the history starts**, one date per book. "Complete since" that date is shown only if the owner
+  says it is.
 
 Rules:
 
@@ -71,6 +85,8 @@ Rules:
 - **Never published by accident.** The editor has a draft and a Publish button that first shows the page
   as others will see it. It warns against names, addresses, order numbers and card numbers, and there is
   no place to attach a receipt.
+- **Somebody else's books are their own claim.** On another owner's server the page says that HumanityOS has
+  not checked them (finding).
 - These books replace the `funding_figures` lists outright (no compatibility shim before launch), so
   there is one place to write a cost.
 
@@ -88,25 +104,33 @@ words. The coin part of the Money page draws the same facts for the address its 
 | Can someone make more of it? | the mint authority |
 | Can someone freeze your coins? | the freeze authority |
 | Can its name or picture be changed? | the metadata authorities |
-| Can someone take or move your coins, charge a fee on every transfer, or stop transfers? | Token-2022's extensions: permanent delegate, transfer fee, transfer hook, pausable, default account state |
-| Who gets the creator fee, and can that change? | the launch site's own fee record (Pump.fun first) |
-| How much is there, and how much do the largest holders have? | the supply and the largest accounts, naming a trading pool as a pool |
+| Can someone take or move your coins, charge a fee on every transfer, or stop transfers? | Token-2022's extensions: permanent delegate, transfer fee, transfer hook, pausable, default account state, non-transferable, permissioned burn |
+| Does the amount shown match the amount held, and can the coin itself be closed? | Token-2022's extensions: scaled or interest-bearing amounts, confidential amounts, mint close authority |
+| Who gets the creator fee, a creator or the holders, and can that change? | the launch site's own fee record (Pump.fun first) |
+| How much is there, and how much do the largest accounts have? | the supply and the largest accounts (at most 20; an account is not a person), naming a trading pool as a pool |
 
 - **Facts, never a verdict.** No score, no "safe", no buy or sell, no price. Each answer says what it
-  means and what it does not rule out. An unknown is shown as unknown, never as a pass.
+  means and what it does not rule out, and when it was read. An unknown is shown as unknown, never as a
+  pass, and so is an extension the check does not know: new ones are added over time.
+- **The same for everybody** (finding). It never looks at the reader's own coins and never says what to do.
+  Advice shaped to one person is where the law on advisers begins.
+- **It says who made it** (finding): the maker of this app earns from one coin, HOS, and holds some. When
+  HOS is checked, its full notice is shown. Both come from the data that holds the notice, not from code.
 - **The coin's name is its own claim**: anybody can make a coin with any name, and the page says so.
 - **Our server asks Solana, never the reader's browser**, through a new kind of `Read` in
   `api_v2_solana.rs`. The answer is worked out on the server from fixed account layouts.
+- **The largest accounts need a Solana server of the owner's own** (`SOLANA_RPC_URL`). Solana's free public
+  servers have that question switched off and say they are not meant for public sites (finding, read
+  2026-12-22). Without one, the row says "not available on this server". No provider's terms have been
+  read yet.
+- **No file from Pump.fun's developer repository is copied here**: it has no licence. The layouts are written
+  down in our own words, and its website is never read by a program (finding).
 - Launch sites are rows of data where the layout allows it.
 
-**Built 2026-12-22** as the table says, and with it: whether transfers are possible at all, amounts hidden or shown
-larger than held, burning that needs somebody's yes, and deleting the coin. The coin part of the Money page draws a
-report with the same two pieces as the Wallet (`src/gui/widgets/coin_facts.rs`, `web/shared/coin-facts.js`). The
-largest accounts show only on a server whose owner named a Solana server of their own: Solana's free ones refuse
-that question.
-
-HOS is named in words and in one row of data (`disclosures`, `data/coins/known_programs.json`), never in a rule: the
-line above the box says who makes this app earns from it, and checking it shows the coin's full notice first.
+**Built 2026-12-22** as the table says. The coin part of the Money page draws a report with the same two pieces as
+the Wallet (`src/gui/widgets/coin_facts.rs`, `web/shared/coin-facts.js`). HOS is named in words and in one row of data
+(`disclosures`, `data/coins/known_programs.json`), never in a rule: the line above the box says that the maker of this
+app earns from it, and checking it shows the coin's full notice first.
 
 What it must say about HOS, read from the chain on 2026-12-22 and to be used as its first test: mint,
 freeze and name authorities are none; the fee record has one receiver, 100%, a GitHub account; the coin's
@@ -116,12 +140,20 @@ maker can no longer change it; Pump.fun still can.
 
 `docs/reference/findings/2026-12-17-hos-coin-notice.md` is the rule. The coin's part never says the coin
 funds, supports or grows with HumanityOS, promises nothing about what fees will pay for, and shows no
-price. What was already spent may be recorded as history. **Nothing about the coin goes live before a
-dated finding on publishing fee income, holdings and a coin's on-chain facts.**
+price. What was already spent may be recorded as history: single dated lines in the coin's part only,
+never as a share of the project's costs "covered", and in the project's own book the same payment is
+simply paid by Shaostoul. No promise to announce a sale first: the page says he may buy or sell at any time,
+and each trade is added afterwards.
+
+[The finding of 2026-12-22](../reference/findings/2026-12-22-publishing-coin-income-and-a-coin-checker.md)
+says both parts may go live, and ends with the list the page must meet ("What the page must do"). **Three
+things come before the coin's part is published, and they are Shaostoul's:** reading back his public posts
+about the coin for any promise, seeing that every post he paid for says so, and comparing the fees claimed
+with the chain.
 
 ## Order of work
 
-1. The finding.
+1. The finding. Done 2026-12-22.
 2. The books: storage, the signed object, the owner's editor, the Money part in both apps, `/money`.
 3. The CSV reader.
 4. The coin checker: the mint's own facts and extensions, then the fee record, then the holders. **Built.**
@@ -137,4 +169,6 @@ A member or an admin who is not the owner cannot publish. A changed line keeps i
 with no books shows nothing. A yearly bill counts one twelfth in "Now" and its whole amount once in
 history. The coin's book never enters the server's totals. A page drawn from a server that sends broken
 or huge books stays usable. The checker says "unknown" when Solana does not answer, and names each
-dangerous extension on a coin that has it.
+dangerous extension on a coin that has it. It also says "a feature this check does not know" for an
+extension number it was never taught, and gives the same answer whoever asks. The coin's notice shows in
+Chinese when the app is in Chinese. A trade cannot be published without its new holding.

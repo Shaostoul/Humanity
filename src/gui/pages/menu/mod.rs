@@ -45,6 +45,7 @@ pub mod clock;
 pub mod corners;
 pub mod crumbs;
 pub mod door;
+pub mod language_button;
 pub mod prefs;
 // The strip across a page other pages are folded into (13.23, 2026-12-21).
 pub mod parts_strip;
@@ -228,6 +229,12 @@ fn header(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                 }
             }
             p.text(egui::pos2(r.right() + 14.0, full.center().y), egui::Align2::LEFT_CENTER, t("menu.title"), FontId::proportional(theme.font_size_heading), theme.text_strong());
+            // The language button at its end, left of the chat button (which the top menu draws over
+            // this row): a phone's place for it (language_button.rs).
+            let w = language_button::width(theme).max(em::least_width(ctx));
+            let end = em::chat_button_rect(ctx, theme, state).left() - em::CORNER_GAP;
+            let at = Rect::from_min_size(egui::pos2(end - w, full.center().y - bh / 2.0), Vec2::new(w, bh));
+            language_button::draw(ui, theme, state, at, language_button::At::Bar(full.bottom()));
         }));
     // On a phone showing the realms, in the colour of the realm listed (13.21).
     em::separator(ctx, theme, "menu_page_header_sep", state.acting.attack_pulse_active, corners::line(theme, state));

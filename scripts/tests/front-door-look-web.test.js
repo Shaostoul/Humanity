@@ -9,13 +9,15 @@
 //  2. "What brought you here?" shows every goal at once, right under the search and over the menu, in the menu's
 //     columns, and a goal its answer. On a phone the choices are short but a finger's height each, and pressing
 //     one brings its answer into sight (2026-12-22, the operator: "Yeah, let's try that").
+//     The eight buttons under them have a heading of their own and more room over it (2026-12-22).
 //  3. A phone holds the page and the welcome step, whose name box does not cover its own Join button.
 //  4. A tile's hint is titled by the tile's name, not its two lines run together.
 //  5. The address united-humanity.us/#start stops at the question, loaded fresh or typed with the page already open.
 //
 // Seen red 2026-12-22 on the front door before it (HOS_WEB_DIR): 1 "the name comes first", 3 "the hint covers Join",
 // 4 "Grow foodOn a balcony or a doorstep", 5 (BUG-668) "typed with the page open: the question is open". And on the
-// front door with a button in front of the question: 2 "the choices show at once".
+// front door with a button in front of the question: 2 "the choices show at once"; and before the buttons had their
+// heading: 2 '"words":null ... "over":18'.
 
 'use strict';
 const test = require('node:test');
@@ -29,6 +31,7 @@ const Browser = require(path.join(ROOT, 'scripts', 'browser-webrtc.js')).findBro
 const skip = Browser ? false : 'no browser found here';
 const en = JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'i18n', 'en.json'), 'utf8'));
 const goals = JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'front_door', 'goals.json'), 'utf8')).goals;
+const destinations = JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'front_door', 'destinations.json'), 'utf8')).destinations;
 const word = (k) => k.split('.').reduce((o, p) => o[p], en);
 
 let server = null, browser = null, last = null;
@@ -99,6 +102,22 @@ test('the question shows its choices at once, under the search, and a goal its a
   assert.deepEqual(d.edges.slice(0, 2), d.edges.slice(2), 'in the menu\'s columns');
   assert.equal(d.tip, word(goals[0].name), 'the hint is titled by the name');
   assert.ok(d.shown && d.open && d.chosen === 1, JSON.stringify(d));
+});
+
+test('the eight buttons have a heading of their own, and stand further from the choices than the choices from each other', { skip }, async () => {
+  for (const [w, tall] of [[1280, 900], [375, 812]]) {
+    const d = await (await open(w, tall))(async () => {
+      await document.fonts.ready;
+      const at = (s) => document.querySelector(s).getBoundingClientRect(), all = [...document.querySelectorAll('.fd-goal')];
+      const h = document.getElementById('fd-menu-h'), nav = document.getElementById('fd-menu').closest('nav');
+      const row = all.find((e) => e.getBoundingClientRect().top > all[0].getBoundingClientRect().top).getBoundingClientRect().top - all[0].getBoundingClientRect().bottom;
+      return { words: h && h.textContent, size: h && getComputedStyle(h).fontSize, like: getComputedStyle(document.getElementById('fd-start-h')).fontSize, named: nav.getAttribute('aria-labelledby'), tiles: nav.querySelectorAll('.fd-tile').length,
+        over: h ? h.getBoundingClientRect().top - at('#fd-goals').bottom : at('#fd-menu').top - at('#fd-goals').bottom, under: h ? at('#fd-menu').top - h.getBoundingClientRect().bottom : 0, row };
+    });
+    assert.equal(d.words, word('front_door.menu_title'), w + ': ' + JSON.stringify(d));
+    assert.ok(d.size === d.like && d.named === 'fd-menu-h' && d.tiles === destinations.length, w + ': ' + JSON.stringify(d));
+    assert.ok(d.over > d.under * 2 && d.over > d.row * 2, w + ': ' + JSON.stringify(d));
+  }
 });
 
 test('on a phone the choices are short, a finger\'s height each, and a press shows its answer', { skip }, async () => {

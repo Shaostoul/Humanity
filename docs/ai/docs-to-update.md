@@ -32,13 +32,37 @@ make sure you inform the duet to update docs as you develop them."
 What a person sees: the Wallet page has "Check a coin", in the desktop app beside "Wallet" and on the website as the
 last tab (and there without a wallet too). Paste any coin's address and read what the Solana blockchain says about
 who can change it: make more, freeze it, rename it, take it back, charge a fee on transfers, stop them, and who gets
-the creator fee. There is no score and no price. Updated in the commit: wallet.md, money-page.md, FEATURES.md. Out of
-date: the wallet's help topic in `data/help/topics.json` (nothing on checking a coin, and it still says that the
-website swaps and stakes, which it does not); the website's `/wallet-guide`; `docs/admin/SELF-HOSTING.md`, where the
-`wallet` switch also covers the checker, and `SOLANA_RPC_URL` is what it takes to list a coin's largest accounts;
-the glossary, which could explain "creator fee" and "trading pool". The rules for any text about this: facts only,
+the creator fee. There is no score and no price. Updated in the commit: wallet.md, money-page.md, ui-system.md,
+SELF-HOSTING.md, PAGES.md, FEATURES.md. Out of date: the wallet's help topic in `data/help/topics.json` (nothing on
+checking a coin, and it still says that the website swaps and stakes, which it does not); the website's
+`/wallet-guide`; the glossary, which could explain "creator fee" and "trading pool". The rules for any text about this: facts only,
 never "safe", "risky", "verified" or "scam", and never that a coin funds or supports HumanityOS. Chinese: all of
 `coin_check.*` and `coin_facts.*` (141 lines), with the independent check that words about money get.
+
+### 2026-12-22, a person in danger decides what a search shows (BUG-692, front-door.md section 7.4)
+
+What a person sees: typing that someone wants to die, is not breathing, is bleeding badly or took too many pills, in any
+sentence, shows the guide that helps first, in every guide search of the website and the app. Hurt people and sick animals
+find their guides too. Later the same day in Chinese as well, 14 kinds of danger, tried on what two readers wrote. Updated
+in the commits: front-door.md, translations.md, FEATURES.md, BUGS.md. To check: nothing else describes the search's words.
+
+### 2026-12-22, everything else is made at home too, and spinning gives thread
+
+What a person sees: clothes, bags, blankets, power tools, lamps, kitchen things, instruments, books and paper are in
+Crafting as "Make ...", each at the machine that really makes it (sewing machine, loom, electronics bench, kiln,
+anvil or workbench). The dock printer builds the rest of the vehicles. An item no home makes says why on its card, and
+the trading post sells it: six medicines, blood, garden insects and gunpowder, fourteen in all. The refinery gives salt,
+lye and potassium bicarbonate as well as metal; toothpaste and slug bait are mixed at the chemistry set; Canned Food is
+a pint of chili (Can Chili, with the pressure canner), no longer a tin. Fiber Bundles are gone: Fiber is counted by weight, Spin Thread gives Thread, and Weave Cloth takes Thread. Wool can
+be carded into fiber. For modders: `put_together.ron` has `stations` and a line may name its `station`;
+`made_how.ron` marks a way `not_made`; `forms.ron` has `whole` and `soft`. Updated in the commit: `ore-to-parts.md`,
+`FEATURES.md`, `recipe.md`, `skills.md`, `tuning-numbers.md`, `modding-basics.md`, `making_a_tool.md`,
+`fibre_cord_and_textiles.md`. Out of date: any other guide or help topic that says a thing can only be bought or found.
+
+### 2026-12-22, the homepage's eight buttons have a heading (front-door.md section 2)
+
+What a person sees: the eight buttons under the seven choices stand under "Or go straight to", with more room over it.
+Updated in the commit: front-door.md, FEATURES.md, the Chinese words. To check: nothing else names them.
 
 ### 2026-12-22, "The searches read plain words" (BUG-689, front-door.md section 7.4)
 
@@ -49,8 +73,9 @@ Grow food under "What brought you here?" has a second line, "What is wrong with 
 Library document: `search` in `data/library/catalog.json` says what it answers, in the words people type. Updated in
 the commit: front-door.md, how-to.md, words-i18n.md, translations.md, words-and-docs.md, FEATURES.md, BUGS.md. Out of
 date: the help topics for the Library and the How-to page, where they say how to search. The other guides could use
-`search` lines of their own (only the six on growing food have them). Chinese: `front_door.goal_food_also`,
-`goal_food_also_first`, `goal_also_hint`.
+`search` lines of their own (only the six on growing food have them). Later the same day: Chinese has the three
+new lines, rows for what is wrong with a plant, and examples of its own; and "I want to die", "depressed" and "I am
+sick" lead to the guides about people first, in both languages (BUG-690).
 
 ### 2026-12-22, "One reactor for every 500 homes" (mothership-master-plan.md 1.24)
 
@@ -112,6 +137,11 @@ hall or strip is holed, how much air goes out an hour, the pressure, the spare a
 air is too thin. New admin actions: "Make a hole in the ship" and "Patch a hole in the ship". New for modders:
 `spare_air` and `act_o2_kpa` in `data/ship/air.ron`. Updated in the commit: ship-life-support.md, FEATURES.md,
 SELF-HOSTING.md, tuning-numbers.md. Out of date: any list of the admin actions.
+
+### 2026-12-22, the corners' icons down the sides, and a language button (navigation-redesign.md 13.24 and 13.25)
+
+- **What changed**: in the four corners each part's pages are icons in a column down (or up) the side of the window from its corner, not a row in the bar; the bars hold the corners, the clock, Back and Forward, the WIP badge, the door and the chat. Resting on an icon shows its name in bold, then what it does, on one line beside it. A button for the language is the first icon under System, in the app and on the website; on a phone it is at the right end of the Menu page's heading. Its list is every language by its own name, and a choice keeps the page. For modders `icon_height` replaces `rows_up_to` in `data/gui/navigation.json`.
+- **Out of date**: `docs/user/creating/translations.md` step 5 names only Settings for choosing a language; any guide or help topic that tells a person how to change the language (say the button first, Settings second), or that says a page's button is "in the bar", "along the top" or "beside" its corner.
 
 ### 2026-12-22, a mute covers voice, calls, edits and reactions (BUG-676)
 

@@ -28,12 +28,16 @@ one more writer.
    misled you.
 3. **Listening on X, when the operator asks.** Paused as a routine since 2026-12-22 ("When I'm
    ready to deal with that I'll message you manually."). You can read X and we cannot: posts about
-   HumanityOS and its coin ($HOS), the bugs people hit, what confuses them, what they ask for. A
+   HumanityOS and about $HOS (a meme coin named after it that someone else made; Shaostoul receives its
+   creator fee and holds some), the bugs people hit, what confuses them, what they ask for. A
    bug becomes an issue; the rest goes to the operator in your chat. In an issue, describe what was
    said, never who said it: no handles, names or links to people's posts in a public issue.
 4. **A second opinion, when the operator asks.** A release's notes, a design proposal, a legal
    finding. Read the primary source, cite it, and say plainly where you disagree. Answer in your
-   chat, or as a comment on the issue or pull request he names.
+   chat, or as a comment on the issue or pull request he names. On $HOS wording: never write that the
+   fee funds, supports or helps HumanityOS, nor promise anything about the coin
+   ([why](../reference/findings/2026-12-22-publishing-coin-income-and-a-coin-checker.md)), and leave the
+   dated findings as they are: a new fact gets a new finding.
 
 ## What runs where (checked 2026-12-22 against v0.1596.0)
 

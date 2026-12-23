@@ -1121,6 +1121,8 @@ pub fn named(name: &str) -> Option<fn(&egui::Painter, Rect, Color32)> {
         "refresh" => paint_refresh,
         // Organisations (2026-12-21): with the icons alone it and People showed the same two heads.
         "building" => paint_building,
+        // The language button (2026-12-22), drawn on the website's 48 grid from the same numbers.
+        "translate" => paint_translate,
         // Servers, one button for the ones you run and their settings: the website's `network` is two
         // speech bubbles, Chat's sign, so the button names this one.
         "server" => paint_server,
@@ -1368,6 +1370,17 @@ pub fn paint_building(painter: &egui::Painter, rect: Rect, color: Color32) {
     for y in [14.0, 22.0, 30.0] {
         line48(painter, rect, color, &[(15.0, y), (23.0, y)]);
     }
+}
+
+/// Two scripts side by side, the usual sign for a choice of language: the Chinese character for
+/// writing at the upper left and an A at the lower right. The `translate` name (the language button).
+pub fn paint_translate(painter: &egui::Painter, rect: Rect, color: Color32) {
+    line48(painter, rect, color, &[(15.0, 4.0), (15.0, 10.0)]);
+    line48(painter, rect, color, &[(3.0, 10.0), (27.0, 10.0)]);
+    line48(painter, rect, color, &[(22.0, 10.0), (18.5, 18.0), (12.5, 25.0), (4.0, 30.0)]);
+    line48(painter, rect, color, &[(8.0, 10.0), (11.5, 18.0), (16.0, 24.0), (21.0, 28.0)]);
+    line48(painter, rect, color, &[(22.0, 45.0), (32.5, 19.0), (43.0, 45.0)]);
+    line48(painter, rect, color, &[(25.5, 36.5), (39.5, 36.5)]);
 }
 
 /// A pencil on a slant, its tip at the lower left: the `edit` name (Notes).

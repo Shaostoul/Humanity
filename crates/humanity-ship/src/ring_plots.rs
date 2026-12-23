@@ -198,6 +198,21 @@ pub struct SharedPlace {
     /// Where its corridor comes in through its fore wall (the body's x = 0, facing the street):
     /// metres round from the body's z = 0.
     pub door: f32,
+    /// The place under this one on the lower deck, if it has one (2026-12-22, home-grid.md section
+    /// 12.3: the central station under the square), as a home's pod is under its plot.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub below: Option<PlaceBelow>,
+    pub zone: ShipZone,
+}
+
+/// A place on the lower deck under a shared place (`SharedPlace::below`): lifts and stairs in it
+/// come up through the floor of the place over it (`lifts::WayUp`).
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PlaceBelow {
+    /// Where its corner stands from the corner of the place over it, metres (y: 18 m down).
+    pub at: (f32, f32, f32),
+    /// The zone; its `origin` is ignored, as a shared place's is.
     pub zone: ShipZone,
 }
 
@@ -257,6 +272,15 @@ pub fn of_plan(plan: &ShipPlan, drums: &Drums, rules: &GenRules, door: (f32, f32
         // A home's front walk runs along the axis, so its lat is a z; a park's or a commons' runs
         // round the ring onto Main Street, so its lat is an x.
         p.door.lat = if shared_cell_plot(&p.id).is_some() { mv_x(p.door.lat) } else { mv_z(p.door.lat) };
+    }
+    // The places under the shared places, on the same floor as the pods, after the streets so a
+    // guest still arrives in the first shared place.
+    for place in &shared.places {
+        let Some(below) = &place.below else { continue };
+        let over = ship.zones.iter().find(|z| z.id == place.zone.id).map(|z| z.origin).ok_or_else(|| format!("{SHARED_PLACES_FILE}: {} is under no place", below.zone.id))?;
+        let mut zone = below.zone.clone();
+        zone.origin = (over.0 + below.at.0, over.1 + below.at.1, over.2 + below.at.2);
+        ship.zones.push(zone);
     }
     // A home pod under every home's plot, on the underside's floor (home-grid.md section 3), after
     // the shared places and the streets, so a guest still arrives in the first shared place. A park
@@ -631,14 +655,19 @@ mod tests {
             let over = p.origin.1 - path_top;
             assert!(over >= 0.0 && over < rise, "plot {} floats {over} m over the path at the lowest point (the floor rises {rise} m under column 0)", p.id);
         }
-        for z in ship.zones.iter().filter(|z| pod_plot(&z.id).is_none()) {
+        // On the lower deck: the home pods, and the places under a shared place (the station).
+        let shared = SharedPlaces::load(&data_dir()).expect("shared_places.ron");
+        let below: Vec<&str> = shared.places.iter().filter_map(|p| p.below.as_ref()).map(|b| b.zone.id.as_str()).collect();
+        assert!(below.contains(&"town-station"), "the central station is under the square: {below:?}");
+        let under = |z: &ShipZone| pod_plot(&z.id).is_some() || below.contains(&z.id.as_str());
+        for z in ship.zones.iter().filter(|z| !under(z)) {
             let over = z.origin.1 - path_top;
             assert!(over >= 0.0 && over < rise, "{} floats {over} m over the path at the lowest point (the floor rises {rise} m under column 0)", z.id);
         }
-        // The pods stand on the underside's floor, as its freight lanes do (their top PATH_DEPTH_M
+        // The pods and the station stand on the underside's floor, as its freight lanes do (their top PATH_DEPTH_M
         // over it), the deck and the underside's height under the grass (gen_rules.ron).
         let lane_top = path_top - (data.rules.stack.deck_m + data.rules.stack.underside_m) as f32;
-        for z in ship.zones.iter().filter(|z| pod_plot(&z.id).is_some()) {
+        for z in ship.zones.iter().filter(|z| under(z)) {
             let over = z.origin.1 - lane_top;
             assert!(over >= 0.0 && over < rise, "{} floats {over} m over the underside's floor at the lowest point", z.id);
         }

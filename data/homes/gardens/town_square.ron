@@ -8,8 +8,9 @@
 // and its soil here. Every plant is a row of data/plants.csv.
 //
 // WHY THESE. Oranges and apples in turn: fruit anyone may pick, small enough to stand in a planter
-// (a 3.2 m square of soil each), with clear ways between them 12 m wide along the ship and 12.5 m
-// round it, so the square still holds a crowd.
+// (a 3.2 m square of soil each), with a clear way 9 m wide between their two rows and 12.5 m between
+// them round the ship, so the square still holds a crowd. The row nearer the hall stands 2 m from
+// the station's stair and lifts (2026-12-22).
 (
     name: "The town square",
     place: Some("town-centre"),
@@ -17,21 +18,21 @@
     beds: [],
     plants: [
         // One tree in the middle of each planter.
-        (plant: "orange", at: (43.0, 11.0), growth: Some(0.85)),
-        (plant: "apple", at: (43.0, 27.5), growth: Some(0.9)),
-        (plant: "orange", at: (43.0, 44.0), growth: Some(0.85)),
-        (plant: "apple", at: (59.0, 11.0), growth: Some(0.9)),
-        (plant: "orange", at: (59.0, 27.5), growth: Some(0.85)),
-        (plant: "apple", at: (59.0, 44.0), growth: Some(0.9)),
+        (plant: "orange", at: (47.0, 11.0), growth: Some(0.85)),
+        (plant: "apple", at: (47.0, 27.5), growth: Some(0.9)),
+        (plant: "orange", at: (47.0, 44.0), growth: Some(0.85)),
+        (plant: "apple", at: (60.0, 11.0), growth: Some(0.9)),
+        (plant: "orange", at: (60.0, 27.5), growth: Some(0.85)),
+        (plant: "apple", at: (60.0, 44.0), growth: Some(0.9)),
     ],
     // The ground: soil in each planter, 7 cm under its rim (`height`, metres over the floor); the
     // square round them stays paved.
     ground: [
-        (look: "soil_on_steel_deck", from: (41.4, 9.4), to: (44.6, 12.6), height: 0.38),
-        (look: "soil_on_steel_deck", from: (41.4, 25.9), to: (44.6, 29.1), height: 0.38),
-        (look: "soil_on_steel_deck", from: (41.4, 42.4), to: (44.6, 45.6), height: 0.38),
-        (look: "soil_on_steel_deck", from: (57.4, 9.4), to: (60.6, 12.6), height: 0.38),
-        (look: "soil_on_steel_deck", from: (57.4, 25.9), to: (60.6, 29.1), height: 0.38),
-        (look: "soil_on_steel_deck", from: (57.4, 42.4), to: (60.6, 45.6), height: 0.38),
+        (look: "soil_on_steel_deck", from: (45.4, 9.4), to: (48.6, 12.6), height: 0.38),
+        (look: "soil_on_steel_deck", from: (45.4, 25.9), to: (48.6, 29.1), height: 0.38),
+        (look: "soil_on_steel_deck", from: (45.4, 42.4), to: (48.6, 45.6), height: 0.38),
+        (look: "soil_on_steel_deck", from: (58.4, 9.4), to: (61.6, 12.6), height: 0.38),
+        (look: "soil_on_steel_deck", from: (58.4, 25.9), to: (61.6, 29.1), height: 0.38),
+        (look: "soil_on_steel_deck", from: (58.4, 42.4), to: (61.6, 45.6), height: 0.38),
     ],
 )

@@ -619,7 +619,8 @@
             "food",
             "health",
             "safety"
-          ]
+          ],
+          "search": "my animals, dogs, cats, chickens, hens, goats, sheep, cows, pigs, horses, rabbits: sick, dying, died, dead, hurt, limping, not eating"
         }
       ],
       "section": "Learn"
@@ -853,7 +854,8 @@
             "power",
             "shelter",
             "safety"
-          ]
+          ],
+          "search": "electrocuted, electric shock, someone got shocked"
         },
         {
           "title": "Your First Solar Power",
@@ -985,7 +987,8 @@
             "health",
             "safety",
             "beginner"
-          ]
+          ],
+          "search": "having a stroke, signs of a stroke; severe allergic reaction, anaphylaxis; sepsis; poisoned, poisoning, swallowed or drank poison, bleach; what is normal: pulse, breathing, temperature"
         },
         {
           "title": "First Aid Until Help Arrives",
@@ -996,7 +999,8 @@
             "health",
             "safety",
             "beginner"
-          ]
+          ],
+          "search": "I am dying, someone is dying; not breathing, can't breathe; unconscious, fainted, collapsed; choking; heart attack, chest pain; overdose; someone is hurt, injured, bleeding; seizure; broken bone, head injury"
         },
         {
           "title": "Handwashing and Hygiene",
@@ -1030,7 +1034,8 @@
             "water",
             "food",
             "safety"
-          ]
+          ],
+          "search": "I am sick, I feel sick, my child is sick; vomiting, throwing up, nausea, diarrhea, diarrhoea, stomach cramps, fever; dehydrated, dehydration; food poisoning, botulism"
         },
         {
           "title": "Rats, Flies, Mosquitoes and Ticks",
@@ -1051,7 +1056,8 @@
             "real",
             "health",
             "safety"
-          ]
+          ],
+          "search": "burned, burnt, I burned my hand, a burn, scalded, sunburn"
         },
         {
           "title": "Bleeding and Wounds",
@@ -1059,7 +1065,8 @@
           "tags": [
             "guide",
             "real"
-          ]
+          ],
+          "search": "bleeding, bleeding badly, won't stop bleeding; I cut myself, a cut, a wound, a deep wound, stitches"
         },
         {
           "title": "Preventing and Spotting Infection",
@@ -1107,7 +1114,8 @@
             "real",
             "health",
             "safety"
-          ]
+          ],
+          "search": "I want to die, wanting to die, I don't want to live, dont want to live, want to kill myself, killing myself, end my life, suicide, suicidal, self-harm; my friend, my family, my child, someone wants to die, is suicidal, talks about suicide; someone died, my friend died, dead, death, grief; depressed, depression, hopeless, I can't go on, can't cope; anxious, anxiety, panic attack, stressed; lonely, loneliness; can't sleep, trouble sleeping"
         },
         {
           "title": "Helping Your Neighbours After a Disaster",
@@ -1246,7 +1254,8 @@
             "real",
             "water",
             "safety"
-          ]
+          ],
+          "search": "drowning, someone is drowning, fell in the water; life jacket, cold water"
         },
         {
           "title": "Pressure in Water, Air and Steam",
@@ -2672,6 +2681,15 @@
         {
           "title": "A Holders-Only Group for HOS: What the Invite and the Group Must Avoid (20 December 2026)",
           "file": "2026-12-20-hos-holders-group.md",
+          "tags": [
+            "reference",
+            "real",
+            "project"
+          ]
+        },
+        {
+          "title": "Publishing What the Maintainer Earns from HOS, and a Coin Checker (22 December 2026)",
+          "file": "2026-12-22-publishing-coin-income-and-a-coin-checker.md",
           "tags": [
             "reference",
             "real",

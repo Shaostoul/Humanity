@@ -21,6 +21,19 @@
         kind: Stairs, shape: Steps, size: (1.0, 3.0, 4.064), color: (0.55, 0.55, 0.58), steps: 16,
         note: "A house staircase climbing one 3.0 m storey in a 1.0 m wide stairwell: 16 risers of 187.5 mm on 254 mm goings (the last tread level with the floor above), 36.4 degrees, inside the 2021 IRC (riser at most 196 mm, going at least 254 mm) and England's Approved Document K. It is the staircase of the homestead for a household. Handrails on both sides.",
     ),
+    // A public stair's flight (2026-12-22, home-grid.md section 12.3): six of them, switched back
+    // on landings, climb the 18 m from the lower deck to the topside.
+    (
+        id: "stairs_public", label: "Public stairs", category: "Structure",
+        kind: Stairs, shape: Steps, size: (1.422, 3.0, 4.743), color: (0.62, 0.62, 0.60), steps: 17,
+        note: "One flight of a public stair, climbing 3.0 m: 17 risers of 176 mm on 279 mm treads, 1.42 m wide, inside the building code's exit stair (riser at most 178 mm, tread at least 279 mm).",
+    ),
+    // Where two flights of a public stair meet: as wide as both, a wide turn deep.
+    (
+        id: "stair_landing", label: "Stair landing", category: "Structure",
+        kind: Deck, shape: Slab, size: (2.944, 0.2, 1.65), color: (0.62, 0.62, 0.60), steps: 0,
+        note: "The landing of a public stair, where one flight ends and the next turns back. Place it with its top at the end of a flight.",
+    ),
     (
         id: "ramp", label: "Ramp", category: "Structure",
         kind: Stairs, shape: Ramp, size: (1.8, 0.4, 6.8), color: (0.5, 0.5, 0.52), steps: 0,
@@ -48,6 +61,15 @@
         kind: Elevator, shape: Frame, size: (1.4, 20.4, 2.4), color: (0.55, 0.57, 0.6), steps: 0,
         note: "A home's lift: from the home pod below deck up to the house, 18 m in 18 seconds. Step into the car: Space goes up a stop, Shift down; at a landing it comes to you.",
         speed_m_s: Some(1.0),
+    ),
+    // A public lift between the topside and the lower deck (2026-12-22, home-grid.md section 12.3):
+    // the home lift's 1,600 kg car, at 1.6 m/s, so the 18 m take under 12 seconds. Two stand side by
+    // side, so one stopped never strands anyone.
+    (
+        id: "public_lift", label: "Public lift", category: "Structure",
+        kind: Elevator, shape: Frame, size: (1.4, 20.4, 2.4), color: (0.55, 0.57, 0.6), steps: 0,
+        note: "A public lift between the topside and the lower deck, 18 m in under 12 seconds. Step into the car: Space goes up a stop, Shift down; at a landing it comes to you.",
+        speed_m_s: Some(1.6),
     ),
     (
         id: "teleporter", label: "Teleporter", category: "Structure",

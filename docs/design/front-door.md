@@ -130,6 +130,7 @@ Laws, Market, Trade, Wallet and Watch all use it), with a 16 px gutter.
  |  [Grow food]     [Safe water]    [Power at home] [Someone is sick...]   |
  |  [Play the game] [Meet people]   [Just looking]                         |
  |                                                                         |
+ |  Or go straight to                                                      |
  |  [How-to guides] [The Library] [The game]      [Chat]                   |
  |  [Everyday tools][Why this exists][Decide together][What is being built]|
  |                                                                         |
@@ -168,7 +169,10 @@ Laws, Market, Trade, Wallet and Watch all use it), with a 16 px gutter.
   buttons. Like a game's title screen, everything a person can do is on the first screen; unlike
   the current page, the useful thing (the search) comes before any persuasion.
 - **The eight buttons**, all to pages that exist, each with its line and its hint (words
-  `front_door.dest_*`), as data (`destinations.json`, a button is a row):
+  `front_door.dest_*`), as data (`destinations.json`, a button is a row). Since 2026-12-22 they stand under a
+  heading of their own, "Or go straight to" (`front_door.menu_title`), with twice a section's room over it: once the
+  seven choices showed at once, the two read as one wall of fifteen, and some pairs sound alike ("Play the game" and
+  "The game", "Meet people" and "Chat"). The choices ask what someone came for; the buttons name the places.
 
   | Button | Opens | The desktop's page |
   |---|---|---|
@@ -557,10 +561,30 @@ is dying", "basil" and "plant dying" found no guide. Four things were missing:
   Library the title counts most, then `search`, the headings, the tags and the text, and a result
   opens at the section that answers the most of what was typed.
 
+**A person in danger (2026-12-22).** Every word typed must be answered, which is right for a jar lid and wrong for
+"my husband wants to die": no guide says "husband". So `alone` in `search_words.json` holds rows of words that a
+person is in danger (wanting to die, not breathing, a heart attack, an overdose, bleeding badly). When one is typed, the
+rest of the sentence is not looked for, and the first row that is typed decides. It is only for danger to a person. It
+errs on the safe side: "I don't want to live in the city" also shows the guide on mental health. The row `someone` lets
+"my wife" or "my baby" find what a guide says of someone. A language's own list brings its own `alone`.
+
+Chinese has one, of 14 kinds of danger. A Chinese phrase is found anywhere in a sentence, so its rows are longer: one that
+also stands in everyday words is written with a word more, or with a space where the sentence ends (its `_alone` says
+how). What is happening to a body now stands before wanting to die, so "he wants to die, he took a bottle of pills" opens
+first aid. **Test such a list on sentences its writer has not seen:** the first Chinese rows caught 70 of a second reader's
+182 sentences; after two rounds they caught 143 of 182 from a reader who had not seen them, and none of that reader's
+100 harmless ones. What was still missed was added after, so the last list has no fresh count.
+
 The examples live in `tests/fixtures/plain-search-cases.json`, one list for all five searches. When
-someone's words find nothing, add them there first and see them fail. The one difference between
+someone's words find nothing, add them there first and see them fail. Another language's examples are
+`plain-search-cases.<code>.json` beside it (Chinese has them), tried with both ways of cutting. The one difference between
 the twins: the browser cuts a Chinese question into words, and the desktop cuts out the small words
 and looks for what stands between them (`text_find.rs` says why it carries no word cutter).
+
+**Words about a person come first (2026-12-22).** "Died" and "sick" are said of plants and of people, so
+"I want to die" once put a tomato guide on top (BUG-690). "Mental Health Under Strain" and "When Food or
+Water Makes You Sick" now say what they answer, and the examples hold them first. Whoever adds a `search`
+line or a row with such a word tries it as someone would say it of themselves.
 
 **What is still missing:** no guide starts from what a person can see on the plant. "Pests and
 Disease" has the method, but it is 15,000 words and starts from how to think about it; "Your First

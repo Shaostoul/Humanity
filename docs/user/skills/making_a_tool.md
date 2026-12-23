@@ -535,7 +535,8 @@ In the game, tools are something you make, use up and make again.
   make a better one, and only your own hands raise your Smithing
   (`data/printing/printers.ron`). Weapons and armor work the same way:
   one that is all metal is printed whole, and one with wood, cloth or
-  leather in it is put together by hand at the workbench
+  leather in it is put together by hand at the workbench, as a power
+  drill is from its printed parts and a motor
   (`data/printing/put_together.ron`).
 - **How long they last.** A tool breaks when its uses reach its
   durability: 200 uses for a hammer, an axe, an adjustable wrench or a

@@ -117,8 +117,8 @@ own language. An app older than its server says so in place of a sentence it doe
 | How many are there? | the coin's own account |
 | Which accounts hold the most? | Solana's list of the 20 largest accounts, and whose each is |
 
-**What it must never do** ([the plan](money-page.md), "The coin checker", and the finding of 2026-12-22 on
-publishing a coin's income and on this checker):
+**What it must never do** ([the plan](money-page.md), "The coin checker", and
+[the finding of 2026-12-22](../reference/findings/2026-12-22-publishing-coin-income-and-a-coin-checker.md)):
 
 - **No verdict.** No score, no colour for good or bad, no price, no link to buy or sell. The words "safe",
   "risky", "scam" and "verified" are not used. The same address gives everybody the same answer.

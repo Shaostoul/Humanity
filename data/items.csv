@@ -207,7 +207,7 @@ milk_0,Milk,food,dairy,plant_fiber,1.0,5,0,Fresh whole milk 1L,food,1.85
 coffee_0,Coffee,food,drink,plant_fiber,0.25,20,0,Roasted coffee beans 250g,food,0.46
 tea_0,Tea,food,drink,plant_fiber,0.1,30,0,Dried tea leaves 100g box,food,0.19
 juice_0,Juice,food,drink,plant_fiber,0.5,10,0,Fruit juice bottle 500ml,food,0.93
-canned_food_0,Canned Food,food,preserved,steel,0.4,20,0,Sealed tinned meal,solid,0.11
+canned_food_0,Canned Food,food,preserved,glass,0.8,12,0,A meal of mutton and bean chili canned at home in a sealed pint jar: throw it away untasted if the lid is loose or bulges or it leaks or spurts or smells bad; otherwise boil 10 minutes before eating and 1 minute more for every 1000 ft (300 m) above sea level,solid,0.5
 applesauce_jar_0,Applesauce (pint jar),food,preserved,glass,0.79,12,0,Home-canned applesauce in a sealed pint canning jar,solid,0.5
 canned_carrots_0,Carrots (pint jar),food,preserved,glass,0.82,12,0,Home-canned carrots in a sealed pint canning jar: throw it away untasted if the lid is loose or bulges or it leaks or spurts or smells bad; otherwise boil 10 minutes before eating and 1 minute more for every 1000 ft (300 m) above sea level,solid,0.5
 canned_potatoes_0,Potatoes (pint jar),food,preserved,glass,0.82,12,0,Home-canned potatoes in a sealed pint canning jar: throw it away untasted if the lid is loose or bulges or it leaks or spurts or smells bad; otherwise boil 10 minutes before eating and 1 minute more for every 1000 ft (300 m) above sea level,solid,0.5
@@ -340,7 +340,8 @@ seed_tree_0,Tree Sapling,material,seed,plant_fiber,0.5,10,0,Young tree for plant
 soil_bag_0,Soil Bag,material,agricultural,clay,5.0,5,0,Nutrient-enriched potting soil,dry_goods,4.63
 water_purified_0,Purified Water,material,liquid,ice,1.0,10,0,Filtered clean water jug,water,1.82
 ice_block_0,Ice Block,material,frozen,ice,10.0,5,0,Solid frozen water block,solid,18.2
-fiber_bundle_0,Fiber Bundle,material,raw,plant_fiber,0.5,20,0,Raw plant fiber bundle,solid,0.69
+fiber_g,Fiber,material,raw,plant_fiber,0.001,1000000,0,Clean loose fiber counted by weight: ready to spin into thread or twist into rope or press into paper,solid,0.00138
+thread_g,Thread,material,processed,cotton,0.001,1000000,0,Spun thread off the spool and counted by weight: woven into cloth on a loom,solid,0.00108
 rubber_pellets_g,Rubber Pellets,material,feedstock,rubber,0.001,1000000,0,Rubber grains counted by weight: pressed or printed into soles and seals and tires,solid,0.00152
 glass_beads_g,Glass Beads,material,feedstock,glass,0.001,1000000,0,Clear glass beads counted by weight: for lenses and small glass parts,solid,0.000667
 ceramic_powder_g,Ceramic Powder,material,feedstock,ceramic,0.001,1000000,0,Fine mineral powder counted by weight: for plates and pots and heat shields,solid,0.000833
@@ -1236,7 +1237,7 @@ urine_stored_0,Stored Urine,material,agricultural,hdpe,1.5,20,0,One person-day o
 # Garden pest controls (2026-09-26, gardening depth: pests; data/garden/pests.ron carries the controls and
 # their sources). insecticidal_soap_0 is one litre of the 2% spray mixed from a soap bar and 5 L of tap water
 # (data/recipes.csv mix_insecticidal_soap): 1.02 kg, volume_l 1.2 at the 20 L jerrycan's 1.2 L per litre, as
-# urine_stored_0 above. The other three are bought (data/trade_goods.ron): a 1 L ready-to-use spray of
+# urine_stored_0 above. The slug pellets are mixed at home too (mix_slug_bait). All of them are sold (data/trade_goods.ron): a 1 L ready-to-use spray of
 # Bacillus thuringiensis var. kurstaki, a shaker bottle of predatory mites (Phytoseiulus persimilis) on a
 # carrier (0.1 kg and 0.25 L, a game estimate), and a 1 kg box of iron phosphate slug pellets (1.2 L, a game
 # estimate). All four are sealed in HDPE, the base material of the pack as for urine_stored_0.
@@ -1279,8 +1280,8 @@ garden_lime_0,Garden Lime,material,agricultural,limestone,5.0,10,0,5 kg of finel
 garden_sulfur_0,Garden Sulfur,material,agricultural,hdpe,2.0,10,0,2 kg of 90% elemental sulfur: soil bacteria turn it to acid over months and lower soil pH,dry_goods,1.7
 #
 # Garden disease control (2026-09-26, greenhouse humidity; data/garden/pests.ron carries the control and its
-# sources). potassium_bicarbonate_0 is a 454 g (1 lb) jar of potassium bicarbonate fungicide powder, bought
-# (data/trade_goods.ron, and the Farming Elder in data/npcs.ron): "For smaller areas, mix at 1 tbsp per gallon
+# sources). potassium_bicarbonate_0 is a 454 g (1 lb) jar of potassium bicarbonate fungicide powder, out of
+# the refinery (data/asteroids/rock.ron) or bought (data/trade_goods.ron, and the Farming Elder in data/npcs.ron): "For smaller areas, mix at 1 tbsp per gallon
 # of water" (MilStop, as sold). The jar size and its 0.4 L volume (about 1.1 kg per litre of powder) are game
 # estimates. Sealed in HDPE, the base material of the pack as for urine_stored_0.
 potassium_bicarbonate_0,Potassium Bicarbonate,material,agricultural,hdpe,0.454,10,0,454 g of potassium bicarbonate: a tablespoon (15 ml) to a US gallon (3.8 litres) of water kills powdery mildew and guards leaves against gray mold,dry_goods,0.4

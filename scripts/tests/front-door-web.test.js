@@ -246,6 +246,8 @@ test("7a. a sick plant, in the words people use for it, finds its guides", async
   // guide's own words says it all, "basil dying: found [starting-seeds, watering-and-irrigation,
   // pests-and-disease], not watering-and-irrigation first"; and with a word found inside other words,
   // "peas" gave '/how-to#back_up_recovery_phrase' ("appears").
+  // The people in danger (BUG-692) were seen red the same day: "my baby is not breathing: found [], not
+  // first-aid-until-help-arrives first", "how to die: found [your-first-tomato, ...".
   const { doc, page, net } = await boot();
   const missed = [];
   for (const c of data("../tests/fixtures/plain-search-cases.json").library) {
@@ -263,25 +265,31 @@ test("7a. a sick plant, in the words people use for it, finds its guides", async
   }
 });
 
+/** A language's data files as the page gets them: `texts` and `table` of web/shared/i18n.js. */
+function inLanguage(code, I18N) {
+  // Each file as web/shared/i18n.js `texts` hands it over in that language.
+  const texts = (file, j) => {
+    const at = path.join(ROOT, "data", "i18n", code, file);
+    if (!fs.existsSync(at)) return j;
+    const over = JSON.parse(fs.readFileSync(at, "utf8"));
+    return over.words ? I18N.layJson(over, j) : over;
+  };
+  // A table's words in that language, as i18n.js `table` gives them.
+  const table = (file) => {
+    const at = path.join(ROOT, "data", "i18n", code, file + ".json");
+    const words = fs.existsSync(at) ? JSON.parse(fs.readFileSync(at, "utf8")).words : {};
+    return Promise.resolve((field, english) => words[field + "/" + english] || english);
+  };
+  return { texts, table };
+}
+
 test("7b. a language with its own search words finds a guide for every example its search box gives", async () => {
   const I18N = require(path.join(WEB, "shared", "i18n.js"));
   const own = fs.readdirSync(path.join(ROOT, "data", "i18n"), { withFileTypes: true })
     .filter((d) => d.isDirectory() && fs.existsSync(path.join(ROOT, "data", "i18n", d.name, "front_door", "search_words.json"))).map((d) => d.name);
   assert.ok(own.includes("zh"), "Chinese has its own list");
   for (const code of own) {
-    // Each file as web/shared/i18n.js `texts` hands it over in that language.
-    const texts = (file, j) => {
-      const at = path.join(ROOT, "data", "i18n", code, file);
-      if (!fs.existsSync(at)) return j;
-      const over = JSON.parse(fs.readFileSync(at, "utf8"));
-      return over.words ? I18N.layJson(over, j) : over;
-    };
-    // A table's words in that language, as i18n.js `table` gives them.
-    const table = (file) => {
-      const at = path.join(ROOT, "data", "i18n", code, file + ".json");
-      const words = fs.existsSync(at) ? JSON.parse(fs.readFileSync(at, "utf8")).words : {};
-      return Promise.resolve((field, english) => words[field + "/" + english] || english);
-    };
+    const { texts, table } = inLanguage(code, I18N);
     const { doc, page } = await boot({ texts, table, spaced: (q) => I18N.spaced(q) });
     const examples = data("i18n/" + code + ".json").front_door.search_placeholder.replace(/^[^:：]*[:：]/, "").split(/[,，、]/).map((s) => s.trim()).filter(Boolean);
     assert.ok(examples.length >= 3, code + ": the box gives examples: " + examples);
@@ -295,6 +303,33 @@ test("7b. a language with its own search words finds a guide for every example i
     const basil = (await table("plants.csv"))("name", "Basil").toLowerCase();
     await page.typeQuery(basil);
     assert.ok(all(doc.getElementById("fd-results")).some((e) => e.tagName === "A" && e.getAttribute("href") === "/library#pests-and-disease"), code + ": basil, \"" + basil + "\", finds the guides for plants");
+  }
+});
+
+test("7c. what people type in their own language finds its guides, cut the browser's way and the desktop app's", async () => {
+  // Seen red 2026-12-22 on the Chinese list without its rows for a sick plant: 17 of its 19 examples missed.
+  // Its people in danger (BUG-692) were seen red the same day, on the list without `alone`: 112 of 139.
+  const I18N = require(path.join(WEB, "shared", "i18n.js"));
+  const lists = fs.readdirSync(path.join(ROOT, "tests", "fixtures")).map((f) => (f.match(/^plain-search-cases\.([\w-]+)\.json$/) || [])[1]).filter(Boolean);
+  assert.ok(lists.includes("zh"), "Chinese has its examples");
+  for (const code of lists) {
+    const { texts, table } = inLanguage(code, I18N);
+    // The desktop app cuts the small words out and looks for what stands between them (plain_words.rs `pieces`).
+    const small = data("i18n/" + code + "/front_door/search_words.json").ignore.slice().sort((a, b) => b.length - a.length);
+    const desktop = (q) => small.reduce((text, w) => text.split(w).join(" "), q);
+    const browser = new Intl.Segmenter(code, { granularity: "word" });
+    const web = (q) => Array.from(browser.segment(q), (w) => w.segment).join(" ");
+    const missed = [];
+    for (const [app, spaced] of [["browser", web], ["desktop", desktop]]) {
+      const { doc, page } = await boot({ texts, table, spaced });
+      for (const c of data("../tests/fixtures/plain-search-cases." + code + ".json").library) {
+        await page.typeQuery(c.q);
+        const got = all(doc.getElementById("fd-results")).filter((e) => e.tagName === "A").map((e) => e.getAttribute("href")).filter((h) => h.startsWith("/library#")).map((h) => h.slice("/library#".length));
+        const wrong = (c.finds || []).some((g) => !got.includes(g)) || (c.first && got[0] !== c.first) || (c.never || []).some((g) => got.includes(g));
+        if (wrong) missed.push(app + ", " + c.q + ": found [" + got.join(", ") + "], wanted " + JSON.stringify(c));
+      }
+    }
+    assert.deepStrictEqual(missed, []);
   }
 });
 
