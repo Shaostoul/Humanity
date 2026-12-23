@@ -292,9 +292,15 @@ pub fn zone_words(id: &str, label: &str) -> String {
 /// `ship_rooms.home_pod.<room>` (2026-12-18). A room's further parts ("commons-green-part-2") are the
 /// same room, by the same words (2026-12-23).
 pub fn room_key(zone: &str, room: &str) -> String {
+    let room = whole_room(room);
     let zone = if crate::ring_plots::pod_plot(zone).is_some() { "home_pod" } else { zone };
-    let room = room.split("-part-").next().unwrap_or(room);
     format!("ship_rooms.{}.{}", zone.replace('-', "_"), room.replace('-', "_"))
+}
+
+/// The room a volume is a part of, by its id: a room that is no plain box is drawn as several
+/// ("commons-green", "commons-green-part-2"), each its own volume and all of them one room.
+pub fn whole_room(id: &str) -> &str {
+    id.find("-part-").map_or(id, |i| &id[..i])
 }
 
 /// The name a person reads for a room a shared zone's builder named (2026-11-21, General

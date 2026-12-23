@@ -39,6 +39,7 @@
 //! starts cannot leave a store in a wall or a crew walk headed onto a plot.
 
 use super::game_state::{DoorDef, GameEntity, GameWorld, QuestProgress, RoomInfo, ShipRoom};
+use humanity_ship::room_types::whole_room;
 use humanity_ship::ship_structure::{PlotArrival, ShipStructure};
 
 /// Height over the floor where the relay stands a figure (the crew, the furniture): their
@@ -221,9 +222,10 @@ impl GameWorld {
 
     /// The rooms the explore quest asks a player to visit: every room of the ship but its
     /// passages (2026-11-14: a zone whose purpose is "corridor", as Row Street's alleys were, is a
-    /// way through and no place, as the characters' map already had it).
+    /// way through and no place, as the characters' map already had it). A room in several parts is one
+    /// place, its first part, and standing in any of them finds it (2026-12-23, `quest_step_at`).
     fn quest_places(&self) -> impl Iterator<Item = &ShipRoom> + '_ {
-        self.rooms.iter().filter(|r| r.room_type != humanity_ship::ship_structure::PASSAGE_PURPOSE)
+        self.rooms.iter().filter(|r| r.room_type != humanity_ship::ship_structure::PASSAGE_PURPOSE && whole_room(&r.id) == r.id)
     }
 
     /// The explore quest a fresh player starts on (`spawn_player`): visit every room of the
@@ -233,7 +235,7 @@ impl GameWorld {
         let places: Vec<serde_json::Value> = self.quest_places().map(|r| serde_json::json!({ "id": r.id, "name": r.name })).collect();
         let total = places.len();
         // A player who arrives in a passage has visited no place.
-        let start = start_room.filter(|id| self.quest_places().any(|r| r.id == *id));
+        let start = start_room.map(whole_room).filter(|id| self.quest_places().any(|r| r.id == *id));
         serde_json::json!({
             "id": "explore_ship",
             "title": "Find your bearings",
@@ -285,8 +287,9 @@ impl GameWorld {
             if room.room_type == humanity_ship::ship_structure::PASSAGE_PURPOSE {
                 return (None, None);
             }
-            let progress = self.record_room_visit(player_id, &room.id);
-            let greeting = if progress.is_some() { self.pick_room_greeting(&room.id) } else { None };
+            let id = whole_room(&room.id);
+            let progress = self.record_room_visit(player_id, id);
+            let greeting = if progress.is_some() { self.pick_room_greeting(id) } else { None };
             return (progress, greeting);
         }
         (self.record_home_found(player_id, position), None)
@@ -1235,11 +1238,28 @@ mod tests {
         // mall's way in from Main Street.
         let own_floor = match id {
             "commons" => Some((25.0, 40.0)),
+            "commons-2" => Some((29.0, 4.0)),
             "town-centre" => Some((19.2, 22.0)),
             "mall" => Some((34.0, 1.5)),
             _ => None,
         };
         room_point(&room, own_floor)
+    }
+
+    /// A ROOM IN SEVERAL PARTS IS ONE PLACE TO FIND (2026-12-23): the Commons' green goes round its
+    /// buildings, so it is drawn as four boxes; the quest lists it once, standing in any part finds it,
+    /// and the next part is no second place.
+    #[test]
+    fn a_room_in_parts_is_one_place_to_find() {
+        let mut world = GameWorld::new();
+        let parts: Vec<String> = world.rooms.iter().filter(|r| whole_room(&r.id) == "commons-green").map(|r| r.id.clone()).collect();
+        assert!(parts.len() >= 2, "the green is in parts: {parts:?}");
+        assert_eq!(world.quest_places().filter(|r| whole_room(&r.id) == "commons-green").count(), 1, "the quest names it once");
+        let id = world.spawn_player("e11e0003", [0.0, 1.7, 0.0]);
+        let at: Vec<[f32; 3]> = parts.iter().rev().map(|p| inside(&world, p)).collect();
+        let (first, _) = world.quest_step_at(id, at[0]);
+        assert_eq!(first.map(|p| p.step_id).as_deref(), Some("commons-green"), "its last part finds it");
+        assert!(world.quest_step_at(id, at[1]).0.is_none(), "another part is no second place");
     }
 
     /// "FIND YOUR HOME": the explore quest visits every room of the ship, then counts the

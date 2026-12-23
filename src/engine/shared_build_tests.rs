@@ -254,9 +254,9 @@ fn the_gate_in_and_out_of_the_shared_world() {
         row("joined Dev, someone else's plot", true, true, &p1, "wood_wall", their_plot, none, theirs(Why::NotYourPlot)),
         row("joined guest, the default plot's yard", true, false, &guest, "wood_wall", yard, none, theirs(Why::Guest)),
         row("joined guest, the rank, a wall in the Commons", true, false, &guest, "wood_wall", commons, rank, Gate::Shared("zone:commons".into())),
-        // The Commons is 34 m wide (x 65 to 99 on the seed ship): a wall centred on its east edge
-        // running east-west reaches 2 m past it.
-        row("joined, the rank, a wall past the Commons' edge", true, false, &p1, "wood_wall", xz(in_commons(34.0, 30.0)), rank, Gate::Refused(zone_edge().into())),
+        // The Commons is 68 m wide (34 m until 2026-12-23): a wall centred on its east edge running
+        // east-west reaches 2 m past it.
+        row("joined, the rank, a wall past the Commons' edge", true, false, &p1, "wood_wall", xz(in_commons(68.0, 30.0)), rank, Gate::Refused(zone_edge().into())),
     ];
     rows.push(Row { planet: true, ..row("joined, on a planet's ground", true, false, &p1, "wood_wall", commons, none, Gate::Private) });
     let site = PlanetSite { body: "earth".into(), origin: glam::DVec3::new(6.371e6, 0.0, 0.0) };

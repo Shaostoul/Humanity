@@ -278,8 +278,9 @@ mod tests {
                 .map(String::as_str)
                 .collect();
             // home.ron merges the ship's rows, and since 2026-11-21 those hold General Services'
-            // barracks bunks, which sleep you too (game-setting-and-intro.md rung 2).
-            let want: Vec<&str> = if home.ship_machines.is_some() { vec!["bed", "bunk"] } else { vec!["bed"] };
+            // barracks bunks, which sleep you too (game-setting-and-intro.md rung 2), and since 2026-12-23
+            // the South Commons' locker room bench, as long as a bed (the refuges' bench).
+            let want: Vec<&str> = if home.ship_machines.is_some() { vec!["bed", "bunk", "steel_bench"] } else { vec!["bed"] };
             assert_eq!(sleepers, want, "{file}: the machines E sleeps you in");
             assert!(home.all_instances().iter().any(|i| i.machine == "bed"), "{file}: a bed is placed");
         }
