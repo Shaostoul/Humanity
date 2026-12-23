@@ -45,6 +45,9 @@ Everyone in HumanityOS lives aboard one big ship. The game keeps the two apart:
   every home's plot, from `data/ship/home_pod.ron` (its header says what each part is and where every size
   comes from; `at` is the pod's corner measured from its plot's corner). Your home's lift rides
   down to it.
+- **A shaft through the ship's deck** (a lift's, a stair's) needs no hole drawn: put walls round it that
+  start under the deck and end over it (the deck is 5 metres deep under your plot's floor), each corner
+  meeting the next, and the deck opens inside them within a second. A side left open keeps the deck whole.
 - **The machines and furniture** in a home (beds, grow towers, screens, the pod's workbench and
   stores) are a separate file per household, `data/machines/home_cell.ron`. Rows with
   `zone: "home"` stand in the house and its grounds; rows with `zone: "home-pod"` furnish the pod

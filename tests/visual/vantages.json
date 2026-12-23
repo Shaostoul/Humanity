@@ -4223,7 +4223,7 @@
       "id": "home-lift-shaft",
       "_staged": "Staged 2026-12-18 with the home pod (the ship generator's goal 3, the furnishing; data/ship/home_pod.ron): the pod stands 18 m under the home's plot, its corner at (26, -18, 38) in the home's metres.",
       "desc": "Standing in the home lift's car at the bottom, in the home pod, looking straight up the 18 m shaft to the house, at 12:00 station time.",
-      "expect": "The lift's concrete shaft walls rising on all four sides from the car, its frame posts in the corners running up them, unbroken to where the deck's underside closes the shaft 13 m up. (The deck's opening over each shaft is not cut yet: the ship shell cuts only the end caps' discs so far, docs/design/ship-generator.md, still to build. When it is, the house's lift room shows at the top and this text changes.)",
+      "expect": "The lift's concrete shaft walls rising on all four sides from the car, its frame posts in the corners running up them, unbroken past the ship's deck, 13 to 18 m up, into the dark under the house's floor (which is still drawn whole over the car: docs/design/ship-generator.md, still to build). No plate of steel lies across the shaft 13 m up, as one did until 2026-12-22 (docs/design/ship-geometry.md section 9).",
       "regressions": [
         "the lift's shaft is walled the whole way",
         "panics=0"

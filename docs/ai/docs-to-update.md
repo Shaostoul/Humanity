@@ -27,6 +27,13 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-22, "The ship's deck opens over a lift's shaft"
+
+What a person sees: looking up a home lift's shaft from the pod, the shaft goes up to the house's floor;
+the ship's deck used to lie across it 5 m lower, as a sheet of steel. Updated in the commit: ship-geometry.md
+section 9, ship-generator.md, home-grid.md, FEATURES.md, the guide docs/user/creating/ship-and-home.md. Out
+of date: nothing else known.
+
 ### 2026-12-22, "You no longer hit a creature through a wall" (BUG-665, BUG-667)
 
 What a person sees: a creature behind a wall, a window or a shut door is no longer offered ("F swings",
