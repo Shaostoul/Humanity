@@ -113,7 +113,7 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &GuiState, recipe: &
         }
         // The cook's own heat and time.
         let mut new_heat = heat;
-        ui.horizontal(|ui| {
+        ui.horizontal_wrapped(|ui| {
             ui.label(small(t("cooking.heat_label").to_string(), theme.text_muted()));
             for h in Heat::ALL {
                 let hint = match h {
@@ -128,7 +128,7 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &GuiState, recipe: &
         });
         let mut new_min = minutes;
         let top = (pick_min * 3.0).max(10.0).ceil();
-        ui.horizontal(|ui| {
+        ui.horizontal_wrapped(|ui| {
             ui.label(small(t("cooking.time_label").to_string(), theme.text_muted()));
             widgets::slider(ui, theme, egui::Slider::new(&mut new_min, 1.0..=top).step_by(1.0).suffix(t("cooking.minutes_suffix")))
                 .hint("cooking.time_hint");

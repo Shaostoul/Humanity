@@ -42,7 +42,8 @@ measurement for.
   enough to work through (section 3.6).
 - **The most anyone lifts in a normal week is 0.4 kg (0.9 lb).**
 - **What the bricks cost us:** about 70% more plastic and printing than boxes hung on poles. One turn is
-  about 5.8 kg (13 lb) and 5 to 9 days of printing day and night (section 3.9).
+  about 5.8 kg (13 lb) and 5 to 9 days of printing day and night on an ordinary printer, or about 4 on a
+  large fast one (sections 3.9 and 6.1).
 - **Honest harvest, all lettuce:** one turn gives about 3 bowls of salad a week, three turns about 9. The
   lamps use 1.3 to 1.9 kWh a day for one turn and 2.4 to 3.1 for three.
 - **It is damp.** One turn puts 0.9 L (30 fl oz) of water into the room's air every day. The limit for a
@@ -181,7 +182,7 @@ brick ever holds water.
 - **180 mm beds**, such as the [Bambu Lab A1 mini](https://3dpros.com/printers/bambu-lab-a1-mini) and the
   [Prusa MINI+](https://www.bgr.com/2181368/budget-3d-pritners-better-than-prusa-mini/): everything fits,
   one brick at a time, with 3 mm (0.1 in) to spare each side.
-- **220 to 256 mm beds:** the same files, two tall bricks at once.
+- **220 to 256 mm beds:** the same files, two tall bricks at once. **360 mm:** six at once (section 6.1).
 - **How they are printed:** the tall one standing up, the short one lying on its flat back. Neither needs
   supports.
 
@@ -550,6 +551,7 @@ stands, then cut up into the bag. The cup and root come last, at about 0.4 kg (0
   water decide it.
 - **The best mix is the one chosen:** bricks take the push, one strap takes the pull. Hanging boxes on a
   brick wall would only bring the hooks back.
+- **Settled 2026-12-23: bricks.**
 
 Also set aside:
 
@@ -571,7 +573,7 @@ Also set aside:
 |---|---|---|---|
 | 1 | **The pad.** Nothing is printed: felts and sponges from around the house | none | It holds 0.35 L (12 fl oz). Turned on its side and upside down for a day it drips nothing. A lettuce root likes it |
 | 2 | **The peg**: a socket ring, three collars, a plug | 2 to 4 h | One weak hand clicks it in and out at 10 N (2.2 lbf) or less. No light passes the plug |
-| 3 | **The click**: two wall corners and the piece that grips them | 1 to 2 h | On and off 200 times, dry and wet, at 10 N or less. Then it still holds the weight of a brick hanging from it |
+| 3 | **The click**: two wall corners and the piece that grips them | 1 to 2 h | On and off 200 times, dry and wet, at 10 N or less. Then it still holds the weight of a brick hanging from it. Keep it, and try again after 6 and 12 months: PETG grows brittle (section 6) |
 | 4 | **Three bricks**: two tall, a short one across them, and water bottles on top, low down where nobody rests | 7 to 13 h | 20 kg (44 lb), over twice what a short brick carries in a full tower, for a week. No crack, and less than 0.5 mm (0.02 in) shorter |
 | 5 | **One box with its door**, in a brick from piece 4, with the bottles still on | 4 to 8 h | It slides in and out at 10 N or less. Full, it leaves dry paper dry for 48 h, upright, sideways and upside down |
 | 6 | **Three boxes growing**: one upright, one on its side, one upside down, each lit from its own front, five weeks | 8 to 16 h more | The three lettuces weigh within a fifth of each other. **If so, gravity is not doing the work.** On its side is a harder test than no weight at all |
@@ -709,7 +711,7 @@ layers. **Every part fits a 180 mm (7 in) print bed, and none needs supports.**
 | Two turns, 18 places | 10.1 kg (22 lb) | 8 to 15 days |
 | Three turns, 27 places | 14.5 kg (32 lb) | 12 to 22 days |
 
-"Days" means day and night. Feet and posts cut from wood save about a day.
+"Days" means day and night, with an ordinary 0.4 mm nozzle. Feet and posts cut from wood save about a day.
 
 For comparison, a published four-plant printed module weighs 216 g and a whole single tower about 2 kg
 ([Shaw and others, 2026](https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0346497)). It
@@ -730,9 +732,11 @@ ordinary tools once.
 
 | | Good for | Against |
 |---|---|---|
-| **PETG** | The choice. Takes warmth and damp ([Prusa](https://help.prusa3d.com/article/petg_2059)) | Leaks if badly printed (above) |
+| **PETG** | The choice. It "does not shrink or warp" ([Prusa](https://help.prusa3d.com/article/petg_2059)), so it prints in the open. Printed PETG lost no strength in 100 h of strong UV, 100 h at 55 °C (131 °F) in full damp, or 98 days outdoors ([Materials, 2023](https://www.mdpi.com/1996-1944/16/8/3268)) | Leaks if badly printed (above). **Grows brittle**, in one study after the equivalent of a year at 25 °C ([Yost and others, 2025](https://pubs.rsc.org/en/content/articlelanding/2025/lp/d5lp00045a), read in summary only). Another study, also read only in summary, found 36% of its strength gone after a day of harsh UV-B ([2021](https://pmc.ncbi.nlm.nih.gov/articles/PMC8659210)). Grow lamps give almost none of that (practice). Clicks bend only a little, and the ones used every week are small parts that can be replaced |
 | PLA | Test pieces | "Low UV and temperature resistance" ([Prusa](https://help.prusa3d.com/article/pla_2062)). It can sag by a warm window |
-| ASA | Outdoors in sun | "Potentially dangerous fumes (styrene)" while printing ([Prusa](https://help.prusa3d.com/article/asa_1809)). Never print it in the room where someone rests |
+| ASA | Outdoors in sun. In that same test it did no better than PETG | "Potentially dangerous fumes (styrene)", "significant warping", and it wants an enclosure ([Prusa](https://help.prusa3d.com/article/asa_1809)). Never print it in the room where someone rests |
+| TPU | The soft seals only (section 6.1) | Slow, and must be printed dry |
+| Nylon, polycarbonate | Nothing here needs them | Nylon drinks water. Polycarbonate wants a hot, closed printer (practice) |
 
 **Boxes and tubes: a dark or fully opaque colour**, because light on wet roots grows algae. **Bricks: white
 is better.** They stay dry, and white throws light back at the leaves.
@@ -741,8 +745,10 @@ is better.** They stay dry, and white throws light back at the leaves.
 
 - Known: the grooves between layers "are a seedbed for bacteria as they are almost impossible to clean
   properly", and Prusa does not recommend printed food containers
-  ([Prusa](https://help.prusa3d.com/article/food-safe-prints_112313)). Brass nozzles can contain lead; use a
-  stainless one.
+  ([Prusa](https://help.prusa3d.com/article/food-safe-prints_112313)). "The standard brass nozzle is not
+  considered food-safe, as it wears out." Prusa names stainless steel or titanium instead. The fast
+  high-flow nozzles we found are brass or hardened steel, so with those the ready-made tub below is the
+  careful choice.
 - In our favour: the leaves people eat never touch the plastic. Roots and water do.
 - The USDA-funded team ran its parts for two years and reports "minimal wear, signs of damage, or biofilm
   accumulation". They also say long-term food safety is not proven and that shed plastic is unstudied.
@@ -751,6 +757,81 @@ is better.** They stay dry, and white throws light back at the leaves.
 
 **Never printed:** the tank, the stand, the strap and its spring, the feed tubes under pressure, anything
 carrying mains power, a lamp's housing or power supply, and the wall or ceiling fixings.
+
+### 6.1 On a 360 mm bed with five toolheads
+
+The first tower is printed on an Original Prusa XL with five toolheads. Its newer form, the XL+, takes
+prints 360 mm (14 in) each way and nozzles from 0.25 to 0.8 mm
+([Prusa](https://www.prusa3d.com/product/original-prusa-xl-5-toolhead-3d-printer/)). **The bricks stay
+exactly the same, so a tower started here can be finished on a small printer.**
+
+**One turn is ten plates** with high-flow 0.6 mm nozzles (ours, right to about a quarter either way):
+
+| Plate | Plastic | What is on it | Weight | Hours |
+|---|---|---|---|---|
+| 1 | White | 6 tall bricks | 0.75 kg (1.6 lb) | 14 |
+| 2 | White | 3 tall bricks, 1 short, 1 cup | 0.5 kg (1.1 lb) | 10 |
+| 3 and 4 | White | 4 short bricks and 4 cups on each | 0.5 kg (1.1 lb) each | 10 each |
+| 5 and 6 | Black, white, soft | 4 boxes and 2 doors on each | 0.8 kg (1.8 lb) each | 10 each |
+| 7 | Black, white, soft | 1 box, 5 doors | 0.4 kg (1 lb) | 7 |
+| 8 | Any | 6 feet, joined in pairs | 0.35 kg (0.7 lb) | 6 |
+| 9 | Any | 3 feet, clips, light ring joints | 0.55 kg (1.2 lb) | 9 |
+| 10 | Any | The cap with its nine posts, in one piece | 0.55 kg (1.2 lb) | 9 |
+| **All** | | | **5.7 kg (12.5 lb)** | **about 94: 4 days nonstop, or ten days at a plate a day** |
+
+- **No plate needs more than one 1 kg spool.**
+- **Worth joining:** the cap and its posts, because the strap pulls on them and one piece has no joints to
+  open. And the feet in pairs, because the lowest seams carry the most.
+- **Kept small:** bricks, boxes, doors, cups and clips. A joined brick would be one that small printers
+  cannot make. Any joined part keeps the outline of the small parts it replaces, so both kinds fit the same
+  tower. The stand stays timber: its top is too wide for this bed too.
+
+**The nozzle: 0.6 mm, in all five heads.** Prusa calls mixing sizes "an experimental workflow"
+([Prusa](https://help.prusa3d.com/article/experimental-printing-with-different-nozzle-diameters_821176)).
+
+| Nozzle, layer | One turn, nonstop | Three turns | Strength across the layers (a PLA study) |
+|---|---|---|---|
+| 0.4 mm standard, 0.2 mm | 8.6 days | 22 days | 50.8 MPa |
+| 0.4 mm high-flow, 0.2 mm | 6.2 days | 16 days | the same |
+| 0.6 mm standard, 0.3 mm | 5.5 days | 14 days | 50.5 MPa |
+| **0.6 mm high-flow, 0.3 mm** | **3.9 days** | **10 days** | **the same** |
+| 0.8 mm high-flow, 0.4 mm | 2.9 days | 7 days | 48.1 MPa |
+
+- **How the times were worked out** (ours, not yet sliced): every wall and floor as the lines a nozzle
+  follows, at the speeds, accelerations and melting limits in [Prusa's own settings for the
+  XL+](https://github.com/prusa3d/PrusaSlicer-settings-prusa-fff/blob/main/PrusaResearch/2.5.20.ini),
+  ordinary PETG. The printer could melt 27 mm3 a second and averages 14, because the diamond holes make
+  thousands of short lines.
+- **Strength is not lost** while the layer stays at half the nozzle ([Kuznetsov and others,
+  2018](https://www.mdpi.com/2073-4360/10/3/313)). We found no such figures for PETG.
+- **The box gains.** Its lines are 0.68 mm wide, over the 0.64 mm that tested tight above. A 0.4 mm nozzle
+  lays 0.45 mm lines unless it is told to go wider.
+- **The click sets the upper limit.** With 0.8 mm the layers are about as coarse as the click itself (ours).
+  No lip or rib should be thinner than 1.4 mm (0.055 in), two lines, so that 0.4 and 0.6 mm nozzles can both
+  make it.
+
+**What five heads are good for.** A change of plastic between layers costs one swap. Inside a layer it costs
+two on every layer, 5 to 12 seconds each ([one review](https://filamino.com/blog/prusa-xl-review); Prusa
+gives no figure).
+
+| Idea | Does it earn its place? |
+|---|---|
+| **Soft TPU seal round the door, and the slit ring in its socket** | **Yes.** About 20 minutes and 5 g a door, printed last on the flat door |
+| **Door white outside, black behind** | **Yes, nearly free.** It is printed face down: three white layers, then black. Its number goes in the same layers |
+| Whole box black inside and white outside | No. About 830 swaps a plate, 1 to 3 hours and 40 g wasted. A plain black box keeps light out, and the white bricks and doors throw it back |
+| Soft drip edge | No. A sharp hard edge sheds drops as well |
+| Supports in another plastic | Not needed by any part here. For someone's odd peg, PLA under PETG: Prusa tested it "with success" ([Prusa](https://help.prusa3d.com/article/combining-materials-xl_498103)). PVA dissolves in water, so never in a box |
+| Raised marks for fingers | Yes, but in the same plastic. A finger does not see colour |
+
+So: one head white PETG, one black PETG, one TPU, two spare.
+
+**Does TPU hold to PETG? Flat, badly. Overlapped, well.** In one test a plain joint broke at the joint, and
+a 2 mm (0.08 in) overlap raised its strength by 202% ([Biomimetics,
+2022](https://www.mdpi.com/2313-7673/7/4/170)). We found no figure in MPa. So the seal sits in a groove that
+grips it from both sides, and goes on last, because soft layers "can be moved around by the rigid filament
+printing on top of them" (Prusa). **With one head, print the ring alone and press it into the same groove.**
+Use a polyether TPU: the polyester kind is poor against water and microbes ([Wikipedia's
+table](https://en.wikipedia.org/wiki/Thermoplastic_polyurethane)).
 
 ## 7. Water, feeding, light and harvest
 
@@ -1127,15 +1208,11 @@ Each is useful alone and is checked before the next.
 **Gate: before any print file is published, a dated finding in `docs/reference/findings/`** covers patents
 and the health question, read from the primary sources.
 
-## 13. Questions for the operator
+## 13. Question for the operator
 
-1. **Are the bricks worth about 70% more plastic and printing than hanging boxes?** One turn is 5.8 kg (13
-   lb) and 5 to 9 days, against 3.3 kg (7 lb) and 3 to 5. Recommended: yes. They squeeze the plastic instead
-   of bending hooks, need no matching poles and hide the tubes, and test pieces 3 and 4, about a day of
-   printing, show whether the idea holds.
-2. **Should the print files be free for anyone to use, change and sell, with no conditions?** That is CC0,
-   the rule for everything in `data/` ([LICENSING.md](../../LICENSING.md)). Recommended: yes. A village or a
-   small shop could then make towers for others.
+**Should the print files be free for anyone to use, change and sell, with no conditions?** That is CC0, the
+rule for everything in `data/` ([LICENSING.md](../../LICENSING.md)). Recommended: yes. A village or a small
+shop could then make towers for others.
 
 ## 14. What we do not know yet
 
@@ -1148,5 +1225,5 @@ and the health question, read from the primary sources.
 - What a grown kale or dwarf tomato weighs and drinks in a tower. Our crop data is for plants in a garden.
 - How soon small drippers block with salts, and whether roots grow into the pad in spite of the cloth.
 - How PONDS did on its third flight. We did not find it.
-- What printed PETG gives off into plant water over years.
+- What printed PETG, or a wearing nozzle, gives off into plant water over years.
 - Whether home towers of any kind carry a Legionella risk.

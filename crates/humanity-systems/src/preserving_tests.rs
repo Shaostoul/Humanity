@@ -180,6 +180,8 @@ fn every_preserving_recipe_is_decided() {
 /// milk, and all fresh vegetables except for most tomatoes", NCHFP, Ensuring Safe Canned Foods), and a low-acid
 /// food needs the pressure canner, carried or at home: without it the game would teach a way to get botulism. A
 /// tested pickle, made acid with vinegar, would be the first exception, and is to be named here.
+///
+/// Seen red 2026-12-23 on the data before the fix: "can_chili can be made without pressure_canner_0: it needs only []".
 #[test]
 fn nothing_is_canned_without_its_canner() {
     let p = shipped();
@@ -212,7 +214,7 @@ fn nothing_is_canned_without_its_canner() {
 /// A HOME-CANNED JAR KEEPS A YEAR AT MOST (BUG-696): "can no more food than you will use within a year"
 /// (NCHFP, Storing Home Canned Foods, from the USDA guide, 2015: a limit of quality; C9 of
 /// docs/reference/findings/2026-11-21-preserving-safety-facts.md). Eaten a month short of a year it is good, and
-/// after a year it is not.
+/// after a year it is not. Seen red 2026-12-23 on the data before the fix: `("canned_food_0", 0)` of 2 made ill.
 #[test]
 fn a_home_canned_jar_keeps_a_year_at_most() {
     let p = shipped();

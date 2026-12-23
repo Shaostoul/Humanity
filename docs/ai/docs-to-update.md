@@ -58,15 +58,33 @@ a jar of Canned Food keeps a year, not ten. On Avatar, each ability stands on it
 date: `pressure_canning.md`, "How the game models it", names only the carrots and the potatoes; Can Chili is the third
 (pints, 75 minutes; the guide has no time for quarts). To check: any guide that says Canned Food keeps for years.
 
+### 2026-12-23, five more safety guides in Chinese, and what their English got wrong
+
+What a person sees: How Your Body Works, Bleeding and Wounds, When Food or Water Makes You Sick, Where Your Own
+Electrical Work Stops, and Floating and Boats are in Chinese. Translating them turned up mistakes in the English,
+mended in both: three places not to press, not one (an injured eye, a skull that may be broken, an object in the
+wound); washing alone is not enough for a possible rabies exposure; a tourniquet's place in the first steps; how
+far to stay from a fallen power line, and looking first at what a shocked person is touching; whom to call for
+someone in the water, in six places; blood ketones, very high blood pressure, sepsis and a baby who may be dried
+out, each with when to call; the game's Botulism and its broken bones; fly mode on the Cheats page. American rules, dates and markings say that they are American.
+Updated in the commit: the five guides and their Library copies, words-i18n.md section 10, FEATURES.md, the finding
+2026-12-23-emergency-and-crisis-lines.md. Out of date: electricity_and_how_it_flows.md and emergency_shelter.md say
+to keep away from a fallen line but not how far (10 metres, as in where_your_electrical_work_stops.md), and
+electricity_and_how_it_flows.md, first_solar_power.md, glue_and_joints.md, identifying_wild_plants.md,
+soap_lye_and_cleaning.md and treating_burns.md name 911 or Poison Help without saying they are American. A line
+of a paragraph that happens to begin with a number and a full stop ("call" / "911. Text-to-911") is drawn as a list
+item, so on the website the number is lost: 45 such lines in 33 guides on 2026-12-23, listed by looking for
+`^\d+\. ` under a line that is not blank; the five guides here are mended, and when wrapping a paragraph never
+begin a line that way.
+
 ### 2026-12-23, first aid and mental health in Chinese, and the numbers for where you are
 
 What a person sees: the guides First Aid Until Help Arrives and Mental Health Under Strain are in Chinese, and
 both now have, in English too, a table of the numbers to call in Hong Kong, Macao, mainland China, Singapore,
 Taiwan and the United States (ambulance, fire, police, poison, crisis line). American numbers say that they are
 American. Updated in the commit: both guides and their Library copies, words-i18n.md section 10, FEATURES.md, the
-finding 2026-12-23-emergency-and-crisis-lines.md. Out of date: the other guides that name 911, 988 or Poison Help
-without saying they are American numbers (how_your_body_works.md, bleeding_and_wounds.md, floating_and_boats.md
-and more: grep `docs/user/skills/` for 911), and `data/safety/outside_help.json`, which has none of the five places.
+finding 2026-12-23-emergency-and-crisis-lines.md. Out of date: `data/safety/outside_help.json`, which has none of
+the five places (the guides still naming American numbers are listed in the entry above).
 
 Later the same day, in Chinese only: the Mission page's promise and its first line read warmer, and the
 Donate page's answer about the HOS coin says two things more exactly. No doc is left out of date by it.
