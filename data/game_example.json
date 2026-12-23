@@ -97,8 +97,8 @@
     ]
   },
   "colony_plant": {
-    "reactor": "a small ship's reactor (KLT-40S, the kind that powers the town of Pevek in Russia)",
-    "mw": 30,
+    "reactor": "a reactor cooled by helium, which turns its own turbine (GTHTR300, a design from Japan that nobody has built yet)",
+    "mw": 302,
     "homes": 500
   },
   "colonies": [

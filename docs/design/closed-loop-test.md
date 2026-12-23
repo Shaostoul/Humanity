@@ -482,8 +482,10 @@ heat would be "rejected hotter, at 600 K ... 1.4 m2 more per person". No light-w
 that: Carnot allows no work at all from a 589 K core rejecting at 600 K, and at the KLT-40S's 23.3%
 the condenser can be no hotter than about 452 K (589 x (1 - 0.233); Carnot limits the turbine's
 gross work, so the bound uses the gross figure, not the net 20%). Raising the condenser temperature toward that
-bound trades efficiency for radiator area, and finding the best trade is a design problem this plan
-does not solve. The game does not model any of this yet (ship-life-support.md section 5, Climate);
+bound trades efficiency for radiator area, and finding the best trade was a design problem this plan
+did not solve. *Solved for the ship 2026-12-23* ([mothership-master-plan.md](mothership-master-plan.md) 1.25): with
+this reactor a hotter condenser is a poor trade, and a better reactor is the answer. The figures here stay today's
+proven ship reactor. The game does not model any of this yet (ship-life-support.md section 5, Climate);
 it is the next rung of that work.
 
 ### 6.5 Fuel for a thousand years

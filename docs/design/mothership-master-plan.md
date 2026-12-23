@@ -360,6 +360,8 @@ item 4 of minimum-home.md section 16; that edit is on the parked rung 2 branch,
     once crops are lit at that scale.
   - *Counted for the steel ship 2026-12-22 (1.24):* 35 reactors a ring and 70 in all, and the
     homestead as it is built now draws about 33 kW with everything on, not 21.9.
+  - *The kind of reactor, 2026-12-23 (1.25):* "Let's make sure we go for the best reactors possible." A helium-cooled
+    one that turns its own gas turbine, 302 MW each, still one for every 500 homes.
 - **Heat is the price, and it is a mechanic.** I pointed out that sizing for full draw makes the
   radiators carry the full load too. His answer: "Then that's a mechanic we should design. We can
   power everything at 100% but, the heat of the ship goes up. This could force emergent gameplay.
@@ -1008,8 +1010,8 @@ game-setting-and-intro.md 3.3, and neighbouring stars are about 4.2 light-years 
   (1.24). *Corrected the same day (1.24):* this first said 16 hours, on 20 GW of reactors, a figure 3.22.7 used
   only for scale.
 - **The lamps and the jump share the reactors.** There is no star to light the crops at a stop, and
-  the ship cannot light every floor to crop level by lamps (1.24, question 41). With the gardens lit and
-  the rest dimmed, the reactors have power to spare for the jump only at night. Dimming the gardens too,
+  so the lamps take most of the reactors by day and the jump gets them at night (1.25, question 41). *Until
+  2026-12-23 this said the ship cannot light every floor to crop level; with the best reactors it can.* Dimming the lamps,
   to leave sooner, is a real choice for the crew.
 - **What there is to gather:** small icy and rocky bodies that drift between the stars
   (game-setting-and-intro.md 3.2). The nearest is about 1 AU away, and 11 to 23 of them lie within the
@@ -1033,6 +1035,9 @@ His rule was set on 2026-12-15 (1.8): "Like 1 per drum or one per 500 homesteads
 we want to make sure every home could be operating at 100% with all machines running, in case of
 catastrophe or war time." Until today the game had one reactor for the whole ship. These are the sums for
 the steel ship (1.14), from the fleet-train research's `power.js` (its section 18). All are derived.
+
+*Since 2026-12-23 the ship carries a better reactor (1.25):* the counts by his rule stay, 35 a ring and 70 in all, and each gives
+302 MW where these gave 30. The sums below are the KLT-40S's, kept because they show why it was not enough.
 
 **The rule, as data:** `homes_a_reactor: 500` in `data/ship_power.ron`, beside what one reactor gives (30 MW).
 The game counts the ship's homes from its generator, so another ship gets its own number. Each ring counts
@@ -1070,7 +1075,9 @@ by itself, because a ring keeps its own power while the disc is away (1.23).
    still a little too much. **What does fit:** full light on the gardens and greenhouses alone, and the
    streets, lawns and parks lit like a bright room (400 lux). That takes 1,044 of the ring's 1,050 MW by day
    and 7.6 km2 of skin. It leaves no reactor spare by day, so one that fails dims some gardens until it is
-   mended. This is what 3.18.1 already advised. Question 41.
+   mended. This is what 3.18.1 already advised. Question 41. *Corrected 2026-12-23:* the greenhouses' beds are 124 m2 a
+   home and not 77, and dark lawns need no drying, so that is 1,098 MW, two reactors short. It also left the
+   fruit trees in the dark (1.25).
 2. **A quick recharge.** The jump's charge is a number we made up (3.22.7), 315 GWh for a light-year. The rings'
    reactors have power to spare only at night, about 22.5 GWh, so alone they need about 14 days. More
    reactors on the disc shorten it, and one face of the disc could shed the heat of 59 at most:
@@ -1102,6 +1109,108 @@ and 69 on average, from 3.18.1's older homestead and without the drying. Its lan
 charge, the reactors as things in the ship, their heat, their share among 500 homes, a reactor failing, the lamps
 at a stop. The ship stands by a star today, so
 nothing a player sees depends on the lamps yet.
+
+### 1.25 Worked out 2026-12-23: the best reactors, and daylight between the stars
+
+Three things he said about a stop between the stars (question 41), the same day:
+- "So, cooling is the issue? What could we do to the hull to improve cooling?"
+- "What about the orchards that aren't in the gardens by throughout the habitat area?"
+- Told that a better reactor does most of the work: "Let's make sure we go for the best reactors possible."
+
+All sums are derived, by the fleet-train research's `cooling.js` (its section 19). An independent check went over the heat,
+the trees and the air twice, and over the choice of reactor once.
+
+**The answer: with the best reactor, the whole floor can have daylight between the stars, orchards and lawns too.** His
+rule stays as it is, one reactor for every 500 homes, 35 a ring. Daylight everywhere takes 28 of them. Seven are to spare.
+
+**Why the reactor and not the hull.** Cooling was the only thing in the way (1.24), and four fifths of the heat was the
+reactors' own waste. The KLT-40S turns a fifth of its heat into electricity and throws the rest away barely warm. That is
+the hardest heat to be rid of, because what a panel sheds goes with the fourth power of its temperature: 413 W a
+square metre at 27 C, 1,306 W at 127 C. So the best reactor is one that wastes little and lets it go hot.
+
+| Reactor | Heat it turns into electricity | For daylight on a ring | Hull used, of 38.7 km2 | How real |
+|---|---|---|---|---|
+| KLT-40S, water (the ship's until today) | 20% | 276 | 107 | powers Pevek since 2020 |
+| BN-800, sodium | 39% | 11 | 51 | runs since 2015 |
+| HTR-PM, helium and steam | 40% | 83 | 49 | commercial since December 2023, in China |
+| BREST-OD-300, lead | 43% | 28 | 45 | being built, due 2028 or 2029 |
+| **GTHTR300, helium turning its own turbine, at 950 C** | **50.4%** | **28** | **27** | **a finished design from Japan, never built** |
+
+(Every row leaves its heat as it is made, so the reactors can run all night too, and counts the 16% more panel that
+NASA's 2026 design takes than the bare rule. The three better steam plants fit at 31 to 34 km2 with their panels at 127 C,
+and then make only 27 to 31%.)
+
+- **Why this one wins twice.** The helium that cools the core drives the turbine itself, with no steam between. What
+  is left over leaves along a slide from about 170 C down to 28 C, where steam lets nearly all of its waste go at one low
+  temperature. So a square metre of its panel sheds nearly twice what a steam plant's does at its best efficiency.
+- **What is proven and what is not.** Japan's HTTR ran its core at 950 C and full power on 19 April 2004. The reactor
+  half also runs in China at 750 C. The turbine is the open part: the one large helium turbine that made power,
+  Oberhausen in Germany (1975 to 1988), made 30 MW where 50 was designed, at about 23% where 31% was. If this one
+  fell as far short in power, each would give 185 MW: a ring's 35 would light about three quarters of its floor, and the
+  whole floor would take 45. The hull would still cool them.
+- **The one to fall back on is the lead reactor,** BREST. With its panels at 127 C it lights the whole floor with 38 reactors
+  and 31 km2, and one is being built.
+- **The price of a cool finish** is a big heat exchanger between the helium and the panels, about four times the surface of
+  the Japanese design's. With the design's own, the hull used is 30 km2 and not 27.
+- **Fusion** has made no net electricity on any machine yet, so there is nothing to size a ship by. When one does, it
+  becomes a row of this table.
+- **Fuel is no reason to choose otherwise.** Lead and sodium reactors can make as much fuel as they burn, but the ship
+  splits only about 140 kg of uranium in an ordinary year, and 130 kg more in a week of full daylight. Only part of the
+  fuel a reactor loads gets split, so it takes on about 1.2 t of enriched uranium for an ordinary year.
+
+**Do 35 a ring fit?**
+
+| | The 35 of a ring | Against | Fits? |
+|---|---|---|---|
+| Weight | 175,000 t, at a guessed 5,000 t each with turbine and shield | 0.04% of a ring | yes |
+| Room | 4,000 m2 each (a guess) | 0.4% of the underside | yes |
+| Panels | 0.44 km2 each, about 670 m square, on the hull's outside and insulated from it | 15.5 of 38.7 km2, and the rooms' own heat takes 14.4 | yes |
+| An ordinary day near a star | 93 MW | a third of one reactor | the rest stand by |
+| Every machine in every home on at once | 704 MW | 3 of them | yes |
+
+**The orchards.** 1.24 lit the garden beds and the greenhouses and nothing else. By the garden plans a ring has 268,000
+fruit trees and 199,000 fruit bushes in the open: 15 trees and 12 bushes at an average home, and the rest in the parks, the
+commons, the town square and the mall. At 400 lux, about 1% of the game's day, they would probably have lost their
+fruit: 5 or 10 days under 92% shade made whole young apple trees drop all of theirs, when it came 18 to 28 days after
+bloom. Now they stand in daylight with everything else. If a ring is short of reactors they come right after the
+beds: six reactors light the beds, the greenhouses and every fruit tree and bush.
+
+**The lawns** would have had a month of it, because the way to a neighbouring star has four stops in a row (1.23). In one
+trial of tall fescue kept under a cover, every plot lived through two weeks, 2 of 3 through four, and none through six. Meanwhile the ring's air would have gone from about 400 ppm of carbon dioxide to about 900
+after one week and 1,700 after four, stuffy but under the 3,700 where headaches start.
+
+**What was weighed for the hull itself:**
+
+| Idea | Verdict | How real |
+|---|---|---|
+| Fins on the hull | almost nothing. The ring's outside already faces space all round, so fins mostly shine at each other: 100 m tall all round adds 20% at the very most, 11% of it only for being blacker | |
+| Wings standing clear of the ship, both sides shedding | the way, if the hull ever were not enough: 6 km2 a ring. They must stand still, on the spine or behind the disc, so the heat has to cross a turning joint | flown, small: the space station's six shed 70 kW |
+| Hotter panels | worth a little here: at a coldest point of 57 C instead of 28 the hull used falls from 27 to 24 km2, for 30 reactors instead of 28 | NASA is developing panels for 550 K |
+| Droplet radiators: hot drops sprayed across open space and caught again | 5 to 10 times lighter than panels, but weight is not our problem, and a spinning ring would fling the drops away. For the still disc or small craft | tried on the space station in 2014, and cut short when the drop collector's rotor stopped |
+| Boiling water away into space | an emergency measure | flown: the Space Shuttle did it on the way up and down |
+| Letting the ship warm up | what happens when the cooling falls short, below | |
+
+**In play** this is the heat mechanic he asked for (1.8: "We can power everything at 100% but, the heat of the ship goes
+up"). A whole ship carries full daylight with every machine in every home on, 30 reactors and 29 km2 a ring. The heat bites
+when panels are lost, or when a crew keeps the daylight on round the clock (39 to 41 km2: all of the hull, and more).
+1. **Reactors and panels can be hit.** Each running reactor is about a twenty-eighth of the day's light. With 21 left, three
+   quarters of the floor has full daylight; with 14, half.
+2. **What goes dark first is the crew's choice.** To start: lawns and streets, then the trees, and the beds last.
+3. **A crew that keeps every lamp on with too few panels warms the ring.** With the old reactors' cooling it would have
+   been 3 to 6 C the first day, and 15 to 23 C after a week.
+4. **A turbine that is worn** makes less electricity and more heat, so mending it helps twice.
+
+**The jump.** The reactors that light the day can charge the jump at night: a light-year in about two nights, where the
+old ones needed a week and 30 more reactors on the disc. **His week stands** (question 42). The charge is our own number,
+so it is set from his week when the drive is built, and not the other way round. The disc needs three of these for the
+power its 30 would have given it.
+
+**What is not settled:** the turbine's real power and efficiency; the reactor's real weight and room in a ship; where the lamps
+hang (these sums have them under the glass roof; on the spine they would need about 40% more power); and what one
+person or a small crew can mend on such a reactor.
+
+**Built 2026-12-23:** the reactor in `data/ship_power.ron` and on the Colony page, still one for every 500 homes. **Not
+built:** the lamps at a stop, the heat, the panels as things that can be hit. The ship stands by a star today.
 
 ## 2. Where the pieces disagree, and how this plan settles them
 
@@ -4419,14 +4528,18 @@ settled, one marked OPEN keeps its recommendation until he answers.
     up, against nothing below 11 today. The price is the view round the ring between 14 and
     30 degrees and columns in every third street. The sawtooth, a new tension roof and a mirror
     round the spine are worse (1.21).
-41. **The light at a stop between the stars** (new, 2026-12-22, after 1.24's sums). OPEN. *Recommendation:*
-    full light on the gardens and greenhouses, and everything else lit like a bright room, so a stop looks
-    like a long evening with glowing gardens. Lamps cannot make full daylight on the whole floor: the ring
-    could not shed the heat. The gardens need lamps of their own under their glass (3.18.1).
+41. **The light at a stop between the stars** (new, 2026-12-22, after 1.24's sums). OPEN, and the
+    answer changed on 2026-12-23. Then we thought lamps could never light the whole floor, because the ring could
+    not shed the heat. With the best reactors it can (1.25), if their turbine, which nobody has built yet, works as designed.
+    *Recommendation:* an ordinary day, everywhere: gardens,
+    orchards, lawns and streets, on 28 of a ring's 35 reactors. Light goes only when reactors or panels are damaged or
+    switched off, and then the lawns and streets dim first, the trees next, and the beds last. So a dark street means
+    something is wrong and somebody can mend it.
 42. **How long a stop lasts** (new, 2026-12-22, after 1.24's sums). **DECIDED 2026-12-22:** "About a week". His
     server runs in real time, so that is a real week, four times on the way to a neighbouring star. It takes 30
     reactors on the disc, which also make it ready to jump alone in 10 hours (1.24). The jump's charge is our own
     number, so if a week ever feels too long, halving the charge halves the stop with nothing else to build.
+    *Since 2026-12-23* better reactors could charge it in about two nights (1.25), so the charge is set from his week.
 
 ## 8. Sources
 
