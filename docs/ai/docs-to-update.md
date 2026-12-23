@@ -35,29 +35,6 @@ live, and neither it nor the row for Ban (`rules.ban_does`) says that the server
 offers until it is lifted. The words are in `data/i18n/en.json` and again in `web/pages/rules.html`, so both change
 together, then the Chinese of both keys.
 
-### 2026-12-23, pages of one column stand in the middle
-
-What a person sees: on every page that is one column of reading or settings (Mission, Humanity, Rules, Laws,
-Roadmap, Devlog, Donate, Privacy, People, Bugs, Governance, Organisations, Stuff, Wallet, Server settings, the
-Menu and more), the column stands in the middle between the corner menus, in the app and on the website, one
-width for all of them. Settings > Widgets has a new slider, Page column width. On the website the footer's
-arrow tab stands in the bottom bar on a wide window and no longer lies over the page's words. In the app's
-Server settings > Channels, a channel's description is a box on a line of its own under its row. Updated in the
-commit: PAGES.md ("Single-column pages"), ui-system.md, web-native-parity.md. Out of date: any picture or
-sentence that places these pages' words at the left.
-
-### 2026-12-22, "Homes stand on every plot of the ship"
-
-What a person sees: past the first dozen homes the street goes on: each plot has its own house, in its own
-walls, roof and paint, with greenhouses, beds and trees, and a paved street in front of it, from the street,
-from the air and from outside the front wall, where only flat pictures lay on the floor before. Their rooms
-are lit at night. All the homes' glass is clear now: you see through it, and it mirrors the light round it,
-where it was near black by day. How far off the homes stand is in data/ship/drums.ron (`far_plots`:
-`bars_m`, `whole_m`, `plain_m`, `trees_m`). Updated in the commit: ship-generator.md section 3c,
-FEATURES.md, the guide docs/user/creating/ship-and-home.md. To update: any page that says the far plots are
-empty or only pictures, or that the homes' glass is dark or tinted, and pictures of the ship's street taken
-before today.
-
 ### 2026-12-22, a row of every particle effect on the first street (visual-effects.md section 3a)
 
 What a person sees: with Developer mode on, the first street outside the home has a stand for every effect in
@@ -70,68 +47,6 @@ hot-reload.md, fire-props-and-combustion.md, FEATURES.md, render-frame.md, perfo
 `docs/user/creating/` tells how to make or change a particle effect (the notes at the top of `data/particles.ron` do); how-to
 pages about Developer mode do not mention the row. Wait with a guide until the next landing: the
 fields for size, colour and pictures change with it. Chinese: the 72 words that start `effects_row.`.
-
-### 2026-12-23, five more safety guides in Chinese, and what their English got wrong
-
-What a person sees: How Your Body Works, Bleeding and Wounds, When Food or Water Makes You Sick, Where Your Own
-Electrical Work Stops, and Floating and Boats are in Chinese. Translating them turned up mistakes in the English,
-mended in both: three places not to press, not one (an injured eye, a skull that may be broken, an object in the
-wound); washing alone is not enough for a possible rabies exposure; a tourniquet's place in the first steps; how
-far to stay from a fallen power line, and looking first at what a shocked person is touching; whom to call for
-someone in the water, in six places; blood ketones, very high blood pressure, sepsis and a baby who may be dried
-out, each with when to call; the game's Botulism and its broken bones; fly mode on the Cheats page. American rules, dates and markings say that they are American.
-Updated in the commit: the five guides and their Library copies, words-i18n.md section 10, FEATURES.md, the finding
-2026-12-23-emergency-and-crisis-lines.md.
-
-### 2026-12-23, the living room's furniture is our own (blender-models.md rung 3)
-
-What a person sees: in every home the double bed, the nightstand, the wardrobe, the desk, the chair, the low table, the
-pantry cupboard, the fridge with its freezer, the couch, the bookshelf, the low shelf and the dining table are new models,
-the wood ones oak with a grain, where Kenney's plain set stood; and the refuge has two steel benches where grey boxes were. Updated in the commit: blender-models.md, FEATURES.md.
-To check: the third-party credits, which still name Kenney's Furniture Kit (right: the rug, the mirror's
-frame and more of it are still drawn).
-
-### 2026-12-23, thirty-one more things in the home are real models (blender-models.md rung 2)
-
-What a person sees: in the homestead's wet room a glass shower, a water heater, a toilet and a basin; in the kitchen
-a steel sink with a tap; in the plot under the home a workbench with a vise, a refinery, a recycler, a rolling mill, three
-printers, a battery bank with its charge lamps, a scrubber, a purifier and a blue water tank with a level gauge; the respawner, the composter, the air handler, the refuge's canisters, bottle and valve, the trunk's power
-and water boards and the garden's watering box. All were plain boxes. The pipe that brings beads to the printers ends in a collar on each. The single bed, stove, oven, sewing machine and wood stove of the
-build menu are models too. Updated in the commit: blender-models.md, FEATURES.md. To check: any page or picture that
-shows or describes these as boxes.
-
-### 2026-12-23, models glow, have clear glass and wear several materials; no more sparkle (blender-models.md section 3)
-
-What a person sees: things across a room and leaves across a garden no longer shimmer as you walk; the washing
-machine's display is lit. For people who make models: a file may have several materials, an Emission colour
-glows, an Alpha under 1 is clear glass. Updated in the commit: blender-models.md, materials-and-pipelines.md,
-renderer-roadmap.md, adding-3d-models.md, model-pipeline.md, 3d-model.md and its Library copy, FEATURES.md.
-To check: any guide that says a model may have one material only.
-
-### 2026-12-23, first aid and mental health in Chinese, and the numbers for where you are
-
-What a person sees: the guides First Aid Until Help Arrives and Mental Health Under Strain are in Chinese, and
-both now have, in English too, a table of the numbers to call in Hong Kong, Macao, mainland China, Singapore,
-Taiwan and the United States (ambulance, fire, police, poison, crisis line). American numbers say that they are
-American. Updated in the commit: both guides and their Library copies, words-i18n.md section 10, FEATURES.md, the
-finding 2026-12-23-emergency-and-crisis-lines.md. Out of date: `data/safety/outside_help.json`, which has none of
-the five places (the guides still naming American numbers are listed in the entry above).
-
-Later the same day, in Chinese only: the Mission page's promise and its first line read warmer, and the
-Donate page's answer about the HOS coin says two things more exactly. No doc is left out of date by it.
-
-### 2026-12-22, a danger is understood in many words (BUG-694, front-door.md section 7.4)
-
-What a person sees: the guide searches understand most ways of writing that someone is in danger, first aid first. For
-modders: a line of `alone` in `data/front_door/search_words.json` may use `...`, `a/b` and `someone`. Updated in the commit:
-front-door.md, BUGS.md. To check: a modder guide that describes `search_words.json`, if there is one.
-
-### 2026-12-22, a phone's footer tab leaves the page alone (web-native-parity.md)
-
-What a person sees: on a phone the small tab with the up arrow, which opens the site's footer, stands at the right end of
-the yellow warning strip on every page, where it was in the middle, over the page (with the strip muted: the bottom right
-corner). The chat's message box stands lower for it. Updated in the commit: web-native-parity.md, phone-tester-path.md. To
-check: pictures of the website on a phone.
 
 ### 2026-12-22, Colony's new cards in the menu's hint
 
@@ -167,7 +82,9 @@ Everything else in this entry was checked and put right by 2026-12-23. Left:
   It is the Accord's own text, so the operator says how it should read; then its Library copy and its Chinese.
 - Comments in code, with the next change to each file: `src/engine/file_transfer.rs` line 9 ("straight to R's
   device") and `web/chat/chat-file-transfer.js` line 11 (quotes the old "instead of through the server" line). A big
-  file passes through the server's call relay by default, which keeps nothing.
+  file passes through the server's call relay by default, which keeps nothing. `src/net/outside_help.rs` lines 9 and 10
+  and `web/shared/report.js` line 330 name one finding behind `data/safety/outside_help.json`, which has two since
+  2026-12-23, and `src/net/outside_help_tests.rs` says no row there has a null `child_report`; five have.
 
 ### 2026-12-18, the home and ship design docs: fold the overlaps (the operator's ask)
 

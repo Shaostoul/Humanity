@@ -100,8 +100,6 @@ the same Follow line (`data/devlog/follow.json`, read by both; `tests/page_parit
 differs, and why:
 - A card's date names the month in full ("December 15", `calendar.date_short`); the website asks
   the browser for its own short local form ("Dec 15"), which no key can give.
-- The desktop's heading and words sit at the left, as on its other pages; the website centres its
-  heading, as its other public pages do.
 - The website lists the release feed in its `<head>` for feed readers, which a desktop page has no
   place for; the Follow line's RSS link is on both.
 - The desktop asks for the list again when the page is opened anew or the server changes (a
@@ -506,7 +504,7 @@ here and built in rungs, each checked side by side before the next: the app's sn
      Tests: `scripts/tests/library-look-web.test.js`, five: two seen red on main at b14c3e8c8,
      three with the page's rule for each taken out.
    - **People, 2026-12-21.** As the app's (`people.rs`, `people/look_up.rs`, `people/credits.rs`): the
-     five cards at the left in the app's column of 860, each with its heading at the heading size,
+     five cards in the app's column of 860 (in the middle of the page since 2026-12-23), each with its heading at the heading size,
      the counts as cards 194 wide, a name in the accent with its role and day beside it in the small
      size, the four answers of a look-up one under the other, no bold. A server that does not answer
      says so in the app's notice (`widgets::alert`), where the website used the same grey words as for

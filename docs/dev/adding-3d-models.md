@@ -35,7 +35,9 @@ Four entry points on `AssetManager`, all native-gated:
 
 **Placed machines and furniture** use `parse_gltf_model(relative_path, pictures)` in
 `src/assets/model_pictures.rs` (2026-12-22): the same shape and colour picture, and the
-metallic-roughness, occlusion and normal pictures when the file has them.
+metallic-roughness, occlusion, normal and emissive pictures when the file has them. It reads the first
+mesh with every one of its materials, and each is drawn by itself: an emission colour glows, and a
+material the file marks as see-through is clear glass, drawn after the solid ones (2026-12-23).
 `src/renderer/model_materials.rs` turns those into material type 30, which has metal, gloss and
 relief; a file without a metallic-roughness picture draws as type 19, colour only
 ([blender-models.md](../design/blender-models.md)).
@@ -44,7 +46,8 @@ Two other readers exist for other jobs: rigged characters go through
 `src/assets/skin.rs`, which reads every primitive drawn with a skin
 ([docs/design/character-animation.md](../design/character-animation.md)), and
 the in-app model inspector has its own glTF and STL reader (`src/gui/model_view/load.rs`).
-The limits below are the four entry points' limits.
+The limits below are the four entry points' limits; for a placed machine, 1 and 4 are what the
+paragraph above says.
 
 Hard limits every model must respect:
 

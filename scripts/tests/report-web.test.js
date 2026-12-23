@@ -1121,7 +1121,7 @@ test("the danger reasons show help outside this server; the country stays on thi
 
   // A saved value no longer listed falls through to the language.
   const old = fakeStorage();
-  old.setItem(KEY, "TW");
+  old.setItem(KEY, "ZZ");
   const b = await loadChat({ outsideHelp: OUTSIDE, language: "en-GB", storage: old });
   await b.fn("openReportDialog")({ target: BEN, context: "profile" });
   await settle();

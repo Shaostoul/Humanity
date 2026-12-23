@@ -1,7 +1,12 @@
 {
   "researched": "2026-10-09",
-  "findings": "docs/reference/findings/2026-10-09-outside-help-lines.md",
+  "findings": [
+    "docs/reference/findings/2026-10-09-outside-help-lines.md",
+    "docs/reference/findings/2026-12-23-emergency-and-crisis-lines.md"
+  ],
   "fields": {
+    "researched": "The day the oldest numbers here were checked, which the app shows. The first 18 countries: 2026-10-09. Hong Kong, Macao, Mainland China, Singapore and Taiwan: 2026-12-23.",
+    "findings": "The dated documents that quote the pages, in the same order.",
     "emergency": "The number to show first when someone is in danger right now.",
     "also": "Optional. Other numbers an official source named, with what each is for.",
     "child_report": "The body that takes reports of a child being sexually exploited or abused online, or null.",
@@ -284,6 +289,73 @@
       "source": [
         "https://ncc.gov.ng/node/3132",
         "https://acsaing.org/report.html"
+      ]
+    },
+    {
+      "code": "HK",
+      "name": "Hong Kong",
+      "emergency": "999",
+      "also": [
+        { "number": "112", "for": "emergency, from a mobile phone" }
+      ],
+      "child_report": null,
+      "source": [
+        "https://www.hkengage.gov.hk/en/essentials/basics/emergency-ambulance-services",
+        "https://www.gov.hk/en/residents/communication/mobilecomm/stayingintouch/index.htm"
+      ]
+    },
+    {
+      "code": "MO",
+      "name": "Macao",
+      "emergency": "999",
+      "also": [
+        { "number": "119", "for": "ambulance and fire" },
+        { "number": "120", "for": "ambulance and fire" }
+      ],
+      "child_report": null,
+      "source": [
+        "https://www.gov.mo/zh-hant/services/ps-1486/ps-1486a/",
+        "https://www.gov.mo/zh-hant/services/ps-1526/"
+      ]
+    },
+    {
+      "code": "CN",
+      "name": "Mainland China",
+      "emergency": "110",
+      "also": [
+        { "number": "120", "for": "ambulance" },
+        { "number": "119", "for": "fire" }
+      ],
+      "child_report": null,
+      "source": [
+        "https://www.gov.cn/ztzl/yjzn/content_562406.htm",
+        "https://www.gov.cn/zhengce/2013-11/29/content_5713800.htm"
+      ]
+    },
+    {
+      "code": "SG",
+      "name": "Singapore",
+      "emergency": "999",
+      "also": [
+        { "number": "995", "for": "ambulance and fire, and someone about to harm themselves" }
+      ],
+      "child_report": null,
+      "source": [
+        "https://www.gov.sg/contact-us/",
+        "https://www.sos.org.sg/"
+      ]
+    },
+    {
+      "code": "TW",
+      "name": "Taiwan",
+      "emergency": "110",
+      "also": [
+        { "number": "119", "for": "ambulance and fire, and someone about to harm themselves" }
+      ],
+      "child_report": null,
+      "source": [
+        "https://www.nfa.gov.tw/cht/index.php?code=list&flag=detail&ids=66&article_id=795",
+        "https://www.nfa.gov.tw/pro/index.php?code=list&flag=detail&ids=113&article_id=31"
       ]
     }
   ]

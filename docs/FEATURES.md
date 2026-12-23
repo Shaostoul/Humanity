@@ -2001,7 +2001,8 @@ synced to your own devices. **Reports the admins can check** (v0.1469): signed r
 reported person's own signed DMs as evidence, never a file; Reports page for admins and
 moderators; kept 90 days. **Help outside this server** (v0.1472): for a child or someone in
 danger, the report dialog shows the emergency number and child-report body for a country the
-person picks (`data/safety/outside_help.json`, from a dated finding). **The content policy**
+person picks (`data/safety/outside_help.json`, from two dated findings; for Hong Kong, Macao, mainland
+China, Singapore and Taiwan the numbers, and INHOPE's list of hotlines). **The content policy**
 (2026-11-20): `docs/legal/content-policy.md`, in the Library as "What Is Not Allowed, and How to
 Report It" (what is never allowed, child sexual abuse material first; how to report in the app or
 straight to the CyberTipline; what an operator does on a report; what sealed DMs mean), from the

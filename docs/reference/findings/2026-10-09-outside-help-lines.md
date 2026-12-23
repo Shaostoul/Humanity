@@ -24,8 +24,10 @@ sections 8.3 and 10e.)
 All 18 countries asked about have an emergency number confirmed from an official
 source, and all 18 have a body that takes reports of online child sexual
 exploitation or abuse, confirmed from that body's own site. The results are in
-`data/safety/outside_help.json`, one entry per country, and every entry in that
-file is backed by a section below.
+`data/safety/outside_help.json`, one entry per country, and each of those 18
+entries is backed by a section below. (Since 23 December 2026 the file also has
+Hong Kong, Macao, mainland China, Singapore and Taiwan, from
+`2026-12-23-emergency-and-crisis-lines.md`, with no body for child reports.)
 
 The bodies are not all the same kind of thing, and the app should not pretend
 they are:
