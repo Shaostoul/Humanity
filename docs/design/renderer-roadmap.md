@@ -950,7 +950,16 @@ what its gloss sends off, and what it mirrors in one full-screen pass. The code 
   `data/gui/reflection_levels.json`, this rung alone at Low; showcase `reflections` with a level's id, or
   "auto".
 
-@@3A_MEASURED@@
+- **Not yet right:** what stands between a surface outdoors and the sky. In a hut built on a planet, which has
+  no room of its own in the ship's sense, a metal locker mirrors a sky its walls hide: 10 steps of 255
+  brighter in a dark hut at noon. 3c's screen rays see the walls that are in the picture.
+
+**Measured 2026-12-23** (RTX 4070, 2560 x 1387, off against on at ten spots in one boot, the graphics card's
+own clock): the pass takes 0.26 to 0.54 ms in the home, the pod, the shops and on the ring's streets, and
+0.03 to 0.06 ms on a planet's ground, where nearly everything is rough. The sky cube takes 0.02 ms. The scene
+pass writes one more target and samples nothing for it: its time moved by less than it does between two runs
+of the same setting. The target is 28 MB at this size and is kept with the setting off. The processor's share is under 1 ms; the PC was compiling through the whole run, so that
+number is a ceiling and not a reading.
 
 ### Rung 3b as built (2026-12-22)
 
@@ -975,7 +984,11 @@ A glossy thing indoors mirrors its room with the furniture in it. The code is
 - **Levels** (`data/gui/reflection_levels.json`): Off; Low, 3a alone; Medium, 8 rooms at 128 pixels a
   side; High, 16 at 256, about 70 MB.
 
-@@3B_MEASURED@@
+**Measured 2026-12-23**, in the same run: 0.09 to 0.18 ms of the graphics card's time spread over the frames at
+High and 0.05 to 0.24 at Medium; 73 MB of video memory at High, 10 MB at Medium, none at Low. The mirror in the
+wet room draws its own view (3 ms) either way. Seen in the pictures: the washer's chrome ring carries the
+room's corner, door and edges, its dark door glass a faint room, and the fridge's lower doors the oak table in
+front of them; with the setting off all of them are smooth colour.
 
 ## 13. Questions only the operator can answer
 
