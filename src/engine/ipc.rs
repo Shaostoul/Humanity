@@ -1899,6 +1899,12 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
             None => log::warn!("Showcase: zone_look \"{t}\" is not zones or materials - left as it is"),
         }
     }
+    // {"tram":"town"} holds the trams where a car stands at that stop with its doors open, {"tram":"70"}
+    // 70 s into its round (engine/trams.rs `hold`); "auto" lets them run.
+    if let Some(t) = grab("tram") {
+        let held = crate::engine::trams::hold(state, t.trim());
+        log::info!("Showcase: tram -> {t} ({})", if held { "held" } else { "running" });
+    }
     if let Some(t) = grab("zone_view_ship") {
         let t = t.trim();
         state.gui_state.world.zone_view_ship = if t == "auto" || t.is_empty() { None } else { Some(t.to_string()) };

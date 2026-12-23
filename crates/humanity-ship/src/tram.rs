@@ -480,6 +480,20 @@ impl Track<'_> {
         }
     }
 
+    /// The first moment of the first car's round when it stands at the stop named `stop`, its doors just
+    /// open.
+    pub fn stands_open(&self, stop: &str) -> Option<f64> {
+        let k = self.line.calls_at.iter().position(|s| s == stop)?;
+        let mut t = self.line.running.doors_s;
+        for (at, _, hop) in self.legs() {
+            if at == k {
+                return Some(t);
+            }
+            t += self.line.running.stand_s + hop.whole_s;
+        }
+        None
+    }
+
     /// How long a person counts on from stepping onto stop `a`'s platform to stepping out at `b`, seconds:
     /// half the time between two cars, the hops with the stands between, and the doors.
     pub fn trip_s(&self, a: usize, b: usize) -> f64 {

@@ -45,6 +45,8 @@ pub(crate) struct Trams {
     offset_s: f64,
     /// What should be: the relay's clock less this computer's, by its messages.
     heard_s: Option<f64>,
+    /// The moment a rig holds the cars at (`hold`).
+    hold_s: Option<f64>,
     drawn: Option<Drawn>,
 }
 
@@ -64,7 +66,7 @@ impl Trams {
     fn advance(&mut self, own_s: f64, dt: f64) -> f64 {
         let off = self.heard_s.unwrap_or(0.0) - self.offset_s;
         self.offset_s += if off.abs() > JUMP_S { off } else { off.clamp(-SLIDE * dt, SLIDE * dt) };
-        let now = own_s + self.offset_s;
+        let now = self.hold_s.unwrap_or(own_s + self.offset_s);
         self.now_s = Some(now);
         now
     }
@@ -78,6 +80,16 @@ impl Trams {
 /// This computer's clock as the frame reads it, Unix seconds.
 fn own_clock(state: &EngineState) -> f64 {
     state.clock.sim_epoch_s + humanity_core::cosmos::J2000_UNIX_S
+}
+
+/// A rig's pictures (`{"tram":"town"}`, engine/ipc.rs): the cars held where one stands at the stop `at`,
+/// its doors open, or `at` seconds into its round; anything else lets them run again. Returns whether
+/// they are held.
+pub(crate) fn hold(state: &mut EngineState, at: &str) -> bool {
+    let at_stop = || ship(state)?.tram_tracks().iter().find_map(|t| t.stands_open(at));
+    let hold = at.parse().ok().filter(|s: &f64| s.is_finite()).or_else(at_stop);
+    state.trams.hold_s = hold;
+    hold.is_some()
 }
 
 /// The relay's `game_time_sync` (net_route.rs), while we are in its world.
