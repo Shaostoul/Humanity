@@ -180,7 +180,7 @@ mod tests {
 
     /// THE WASHING MACHINE ARRIVES WHOLE: its white cabinet is not taken for a sheet with a leaf cut
     /// out of it, and its chrome is metal, polished and not white. Seen red (2026-12-22) with the plain
-    /// path's `white_key_alpha_if_cutout` applied to it: "61% of its colour is see-through".
+    /// path's `white_key_alpha_if_cutout` applied to it: "79% of its colour is see-through".
     #[test]
     fn a_white_machine_keeps_its_walls_and_its_chrome() {
         let p = read("assets/models/machines/washer/washer.glb");

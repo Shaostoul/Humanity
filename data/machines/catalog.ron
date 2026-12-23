@@ -2711,7 +2711,6 @@
             storage: [],
             auto_recipe: None,
             container_type: None,
-            model: None,
         ),
         "water_drum": (
             shape: "box",

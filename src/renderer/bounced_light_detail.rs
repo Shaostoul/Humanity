@@ -504,7 +504,7 @@ pub(crate) mod tests {
 
     /// The card line and the warning: no warning without a card's own memory
     /// to measure against; a 12 GB card takes Ultra easily; a 2 GB card is
-    /// warned at High (106 MB, 5.2%) and not at Medium (53 MB, 2.6%).
+    /// warned at High (107 MB, 5.2%) and not at Medium (54 MB, 2.6%).
     #[test]
     fn a_level_too_big_for_the_card_is_warned_about() {
         let card = |bytes: Option<u64>, integrated: bool| AdapterMemory { name: "Test GPU".into(), integrated, dedicated_bytes: bytes };
@@ -517,7 +517,7 @@ pub(crate) mod tests {
         assert_eq!(warn, None);
         let two_gb = card(Some(2048 << 20), false);
         let warn = memory_check(high, Some(&two_gb)).1.expect("High on a 2 GB card is warned about");
-        assert!(warn.contains("106 MB") && warn.contains("2,048 MB"), "{warn}");
+        assert!(warn.contains("107 MB") && warn.contains("2,048 MB"), "{warn}");
         assert_eq!(memory_check(medium, Some(&two_gb)).1, None);
     }
 

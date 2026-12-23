@@ -286,6 +286,7 @@ impl AssetManager {
     }
 
     /// One primitive's triangles (a glTF mesh has one per material).
+    #[cfg(feature = "native")]
     fn decode_primitive(primitive: &gltf::Primitive, buffers: &[gltf::buffer::Data], relative_path: &str) -> Result<GltfCpuMesh, String> {
         let reader = primitive.reader(|buffer| Some(&buffers[buffer.index()]));
         let positions: Vec<[f32; 3]> = reader.read_positions()
