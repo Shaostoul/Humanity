@@ -431,39 +431,106 @@ pub struct ShipAir {
     pub holes: Vec<Hole>,
 }
 
+/// The days something on a list changes, in order. Between two of them nothing does, so what was worked out for one
+/// quarter hour of such a stretch holds for the rest of it: ten years are 350,000 quarter hours, and a server may
+/// send as long a list as it likes.
+struct Turns(Vec<f64>);
+
+impl Turns {
+    fn new(days: impl Iterator<Item = f64>) -> Self {
+        let mut days: Vec<f64> = days.collect();
+        days.sort_by(f64::total_cmp);
+        Self(days)
+    }
+
+    /// The number of the stretch day `day` is in.
+    fn stretch(&self, day: f64) -> usize {
+        self.0.partition_point(|d| *d <= day)
+    }
+
+    /// The stretch `from..to` lies in; None when something changes in the middle of it.
+    fn whole(&self, from: f64, to: f64) -> Option<usize> {
+        let n = self.stretch(from);
+        (self.0.partition_point(|d| *d < to) == n).then_some(n)
+    }
+}
+
 /// A hall or strip with holes to space in it, while its ring is worked out.
-struct Holed<'a> {
+struct HoledPart<'a> {
     part: &'a str,
     holes: Vec<&'a Hole>,
     /// The last share of its ring's pressure worked out for it, and for what: m2 open, and the ring's kPa.
     share: (f64, f64, f64),
 }
 
-impl<'a> Holed<'a> {
-    /// The ones under ring `ring`.
-    fn under(hull: Option<&Hull>, holes: &'a [Hole], ring: usize) -> Vec<Self> {
-        let mut parts: BTreeMap<&str, Vec<&Hole>> = BTreeMap::new();
-        for h in holes.iter().filter(|h| h.to == sealing::SPACE && hull.and_then(|hull| hull.ring_of(&h.part)) == Some(ring)) {
-            parts.entry(&h.part).or_default().push(h);
-        }
-        parts.into_iter().map(|(part, holes)| Self { part, holes, share: (0.0, 0.0, 0.0) }).collect()
-    }
-
+impl HoledPart<'_> {
     /// What it draws from its ring at `kpa`, as m2 of hole straight out of it by the clock's seconds, with each hole
-    /// open as `open` says (`Hole::open_share`). Its share goes by the pressure to the nearest half kPa, which is
-    /// within 1 part in 5,000 of it, so a hole open for months is worked out again in a moment.
+    /// open as `open` says (`Hole::open_share`).
     fn draws(&mut self, hull: &Hull, kpa: f64, open: impl Fn(&Hole) -> (f64, f64)) -> f64 {
         let (m2, real) = self.holes.iter().map(|h| (h.m2, open(h))).fold((0.0, 0.0), |sum, (m2, o)| (sum.0 + m2 * o.0, sum.1 + m2 * o.1));
         if m2 <= 0.0 {
             return 0.0;
         }
-        let near = (kpa * 2.0).round() / 2.0;
-        if (self.share.0, self.share.1) != (m2, near) {
-            self.share = (m2, near, hull.share_left(self.part, m2, near));
+        if (self.share.0, self.share.1) != (m2, kpa) {
+            self.share = (m2, kpa, hull.share_left(self.part, m2, kpa));
         }
         real * self.share.2
     }
 }
+
+/// Every hole to space under one ring, while its air is worked out. The ring's pressure is taken to the nearest half
+/// kPa, which is within 1 part in 5,000 of what they draw.
+struct Holed<'a> {
+    hull: Option<&'a Hull>,
+    parts: Vec<HoledPart<'a>>,
+    turns: Turns,
+    /// The last sum that holds for a whole stretch: which one, at what pressure, and what it came to.
+    known: Option<(usize, f64, f64)>,
+}
+
+impl<'a> Holed<'a> {
+    fn under(hull: Option<&'a Hull>, holes: &'a [Hole], ring: usize) -> Self {
+        let mut parts: BTreeMap<&str, Vec<&Hole>> = BTreeMap::new();
+        for h in holes.iter().filter(|h| h.to == sealing::SPACE && hull.and_then(|hull| hull.ring_of(&h.part)) == Some(ring)) {
+            parts.entry(&h.part).or_default().push(h);
+        }
+        let turns = Turns::new(parts.values().flatten().flat_map(|h| h.speeds.iter().map(|s| s.0).chain(h.mended)));
+        Self { hull, parts: parts.into_iter().map(|(part, holes)| HoledPart { part, holes, share: (0.0, 0.0, 0.0) }).collect(), turns, known: None }
+    }
+
+    /// What they draw together at `kpa` with each open as `open` says.
+    fn sum(&mut self, near: f64, open: impl Fn(&Hole) -> (f64, f64)) -> f64 {
+        #[cfg(test)]
+        tests::WORKED.with(|n| n.set(n.get() + 1));
+        self.hull.map_or(0.0, |hull| self.parts.iter_mut().map(|p| p.draws(hull, near, &open)).sum())
+    }
+
+    /// The same over `from..to`, days on the clock.
+    fn draws(&mut self, kpa: f64, from: f64, to: f64) -> f64 {
+        let near = nearest_half(kpa);
+        let whole = self.turns.whole(from, to);
+        match self.known {
+            Some((n, at, m2)) if whole == Some(n) && at == near => m2,
+            _ => {
+                let m2 = self.sum(near, |h| h.open_share(from, to));
+                self.known = whole.map(|n| (n, near, m2));
+                m2
+            }
+        }
+    }
+
+    /// The same as they stand now.
+    fn draws_now(&mut self, kpa: f64) -> f64 {
+        self.sum(nearest_half(kpa), Hole::open_now)
+    }
+}
+
+fn nearest_half(kpa: f64) -> f64 {
+    (kpa * 2.0).round() / 2.0
+}
+
+/// The most failures a world keeps, and the most a game takes from its server.
+pub const MOST_EVENTS: usize = 64;
 
 /// Something that failed on a ring: which kind (air.ron's `failures` id), and when.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -479,8 +546,9 @@ pub struct AirEvent {
 
 impl ShipAir {
     /// Take `events` as what has failed. When that is news, the air is worked out again at the
-    /// next step, from before the first of them.
-    pub fn set_events(&mut self, events: Vec<AirEvent>) {
+    /// next step, from before the first of them. The first `MOST_EVENTS`: a server that sends more is not one of ours.
+    pub fn set_events(&mut self, mut events: Vec<AirEvent>) {
+        events.truncate(MOST_EVENTS);
         if self.events != events {
             self.events = events;
             self.rings.clear();
@@ -856,6 +924,8 @@ impl ShipAirModel {
     /// What is working on ring `ring` at day `day`, from what has failed there. Of two failures of
     /// one thing the worse counts, since what is lost already cannot be lost again.
     pub fn working_at(&self, events: &[AirEvent], ring: usize, day: f64) -> Working {
+        #[cfg(test)]
+        tests::WORKED.with(|n| n.set(n.get() + 1));
         let mut w = Working::default();
         for e in events.iter().filter(|e| e.ring == ring && e.began <= day) {
             let Some(kind) = self.data.failures.iter().find(|f| f.id == e.kind) else { continue };
@@ -883,10 +953,15 @@ impl ShipAirModel {
         w
     }
 
+    /// The day all that `e` took is back; None while it is not mended.
+    fn back_by(&self, e: &AirEvent) -> Option<f64> {
+        let back = self.data.failures.iter().find(|f| f.id == e.kind).map_or(0.0, |f| f.back_days);
+        e.mended.map(|m| m + back)
+    }
+
     /// Whether the air has forgotten `e` by day `day`: all it took has been back for a year.
     fn forgotten(&self, e: &AirEvent, day: f64) -> bool {
-        let back = self.data.failures.iter().find(|f| f.id == e.kind).map_or(0.0, |f| f.back_days);
-        e.mended.is_some_and(|m| day - m > back + FORGOTTEN_AFTER_D)
+        self.back_by(e).is_some_and(|back| day - back > FORGOTTEN_AFTER_D)
     }
 
     /// Carry ring `ring`'s air from quarter hour `from` to quarter hour `to` (days on the clock,
@@ -898,16 +973,25 @@ impl ShipAirModel {
             return self.step(air, from, to);
         }
         let mut holed = Holed::under(self.hull.as_ref(), holes, ring);
-        let mut drawn = |kpa: f64, open: &dyn Fn(&Hole) -> (f64, f64)| self.hull.as_ref().map_or(0.0, |h| holed.iter_mut().map(|p| p.draws(h, kpa, open)).sum());
+        let here = || events.iter().filter(|e| e.ring == ring);
+        let turns = Turns::new(here().flat_map(|e| [Some(e.began), e.mended, self.back_by(e)]).flatten());
+        // The stretch `air.working` is worked out for. None while something is coming back, a little each quarter hour.
+        let mut known = None;
         let on_grid = |day: f64| (day * SLICES_A_DAY).round() as i64;
         for q in on_grid(from)..on_grid(to) {
             let (a, b) = (q as f64 / SLICES_A_DAY, (q + 1) as f64 / SLICES_A_DAY);
-            air.working = Working { hole_m2: drawn(self.pressure_kpa(air), &|h| h.open_share(a, b)), ..self.working_at(events, ring, a) };
+            let stretch = turns.stretch(a);
+            if known != Some(stretch) {
+                air.working = self.working_at(events, ring, a);
+                let coming_back = here().any(|e| e.mended.is_some_and(|m| m <= a) && self.back_by(e).is_some_and(|back| a < back));
+                known = (!coming_back).then_some(stretch);
+            }
+            air.working.hole_m2 = holed.draws(self.pressure_kpa(air), a, b);
             self.step(air, a, b);
         }
         // All on the lists has happened, though a game's clock may be a moment behind its server's.
         let now = events.iter().map(|e| e.mended.unwrap_or(e.began)).fold(now, f64::max);
-        air.working = Working { hole_m2: drawn(self.pressure_kpa(air), &Hole::open_now), ..self.working_at(events, ring, now) };
+        air.working = Working { hole_m2: holed.draws_now(self.pressure_kpa(air)), ..self.working_at(events, ring, now) };
     }
 
     /// Bring the whole ship's air up to the last quarter hour before day `now`; true when
