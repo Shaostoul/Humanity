@@ -11138,3 +11138,16 @@ does something: optical fibre with the fibre machine (ore-to-parts.md rung 4), e
 - **Held by**: `tests/fixtures/danger-search-cases.json`, the three agents' sentences, in `scripts/tests/front-door-web.test.js` 7d
   and `plain_words.rs` `a_person_in_danger_is_understood_in_many_words`.
 - **Not covered**: no guide speaks of asthma or of grief.
+
+## BUG-695: the Avatar page's Abilities list broke names inside a word (FIXED 2026-12-23, found 2026-12-22)
+
+- **Found**: looking at Crafting in the game at 2560 by 1440: "Caute / rize", "Embe / r Shot", "Fireba / ll", in a list a
+  third as wide as its column.
+- **Cause**: the name and its school stood in a box inside a table's cell. A table gives a new column about 40 points, words in
+  a box inside it wrap at that, and a wrapped column never grows. The reason an ability is locked had a column of its own on one
+  line, so a narrow column would have cut it off.
+- **Fix**: each ability is a row of its own (`src/gui/pages/avatar/skills.rs`, `abilities`): the name, then its facts in one line
+  that wraps between words, and the button beside them.
+- **Held by**: `no_ability_breaks_inside_a_word_at_any_width` (`src/gui/pages/avatar_tests.rs`), the whole page in twelve widths
+  from 320 to 5,120 points. No picture had ever drawn this list; two do now (`avatar_abilities`, `avatar_abilities_phone`).
+- **The website** shows no such list: its Avatar example says to enter the world to see your abilities.

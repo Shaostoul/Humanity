@@ -16,12 +16,16 @@
 //! from the SkillRegistry on the frames that draw them. The website's Avatar page shows the same
 //! section as an example: a new character's sheet, every skill Untrained (web/shared/game-example.js).
 
+use std::collections::HashMap;
+
 use egui::RichText;
 use humanity_core::i18n::{t, t_dyn, tf};
+use humanity_systems::abilities::AbilityRegistry;
+use humanity_systems::skills::PlayerSkills;
 
 use crate::gui::theme::Theme;
 use crate::gui::widgets::{self, Hint};
-use crate::gui::{GuiSkill, GuiState};
+use crate::gui::{GuiAbility, GuiSkill, GuiState};
 
 /// The Skills section on the Avatar page: its heading, which folds it shut like the inventory's
 /// sections (Avatar's Collapse all and Expand all reach it), then the sheet and your abilities. A
@@ -49,7 +53,7 @@ pub(crate) fn section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, tr
 /// yourself; offensive ones (since v0.760) cast at a creature you face within range, and say so
 /// when there is none (crates/humanity-systems/src/abilities.rs, `cast`). A press here carries no
 /// world target (pages hide the crosshair), so an offensive row says to face a creature.
-fn abilities(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
+pub(super) fn abilities(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     ui.label(RichText::new(t("avatar.abilities")).size(theme.font_size_heading).color(theme.text_primary())).hint("avatar.abilities_hint");
     ui.add_space(theme.spacing_xs);
     if !state.acting.ability_status.is_empty() {
@@ -87,6 +91,44 @@ fn abilities(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     });
     if let Some(id) = cast_id {
         state.acting.pending_cast = Some((id, None));
+    }
+}
+
+impl GuiAbility {
+    /// The abilities list of a person with `skills`, `cooling` holding the seconds left of each still recharging:
+    /// what they can use first, then by name. The one way the frame (src/engine/frame_settles.rs), the tests and the
+    /// pictures build it, so they show what the game shows.
+    pub fn rows(reg: &AbilityRegistry, skills: &PlayerSkills, cooling: &HashMap<String, f32>) -> Vec<Self> {
+        let mut rows: Vec<Self> = reg
+            .defs
+            .values()
+            .map(|def| {
+                let gate_ok = def.skill_gate_met(skills);
+                // Healing rows cast on yourself; damage rows at the creature you face (v0.760).
+                let has_effect = def.self_castable() || def.damage_base > 0.0;
+                Self {
+                    id: def.id.clone(),
+                    name: def.name.clone(),
+                    school: def.school.clone(),
+                    flavor: def.flavor.clone(),
+                    cost: def.energy_cost(),
+                    cooldown_s: def.cooldown_s,
+                    cooldown_remaining: cooling.get(&def.id).copied().unwrap_or(0.0),
+                    heals: def.healing_base,
+                    castable_now: has_effect && gate_ok,
+                    locked_reason: if !has_effect {
+                        t("inventory.ability_no_effect").to_string()
+                    } else if !gate_ok {
+                        tf("inventory.ability_needs", &[("skill", &def.skill_required), ("level", &def.skill_level)])
+                    } else {
+                        String::new()
+                    },
+                    description: def.description.clone(),
+                }
+            })
+            .collect();
+        rows.sort_by(|a, b| (!a.castable_now, &a.name).cmp(&(!b.castable_now, &b.name)));
+        rows
     }
 }
 
