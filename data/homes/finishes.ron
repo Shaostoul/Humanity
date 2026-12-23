@@ -1,17 +1,21 @@
 // HumanityOS HOME FINISHES: what each wall, roof, fence and paint a home can be dealt is
 // (docs/design/home-grid.md section 13.1). data/homes/variety/<kind>.ron says how often each is
 // picked; this file says what it looks like. Read by crates/humanity-ship/src/home_variety.rs
-// (`Finishes`) and drawn on every home but your own: yours changes only when you change it.
+// (`Finishes`) and drawn on every home. Yours changes only when you change it, on the Home page.
 //
 // Edit it in Notepad and save: the homes around you are drawn again at once.
 //
 //   id         the name the recipe picks it by
+//   name       what you read for it on the Home page, where you pick your own house's
 //   look       a `material` of data/ship/looks.ron: its colour, its boards, bricks or seams, their
 //              sizes
 //   painted    true: drawn in the plot's tint instead of the look's own colour
 //   trim_tint  on a wall: the paint of the door and window frames and of the roof's edges beside it,
 //              in place of the plot's own tint
 //   shape      on a roof: one of `roof_shapes` below
+//
+// `houses` are the houses themselves, by the id of their file (data/homes/shipped/<id>.ron), with the
+// name and the line you read beside "Move into this house" on the Home page.
 //
 // A roof shape's `form` is Flat (level inside a raised edge), Gable (two slopes and a ridge), Shed
 // (one slope, low on the street's side) or Barrel (one curve). `rise_m` is how far its highest line
@@ -23,47 +27,54 @@
 // flat. The tints are judgement: lime paints, linseed oil paints and earth colours.
 (
     walls: [
-        (id: "timber_boards", look: "timber_boards"),
-        (id: "painted_boards", look: "painted_boards", painted: true, trim_tint: Some("bone")),
-        (id: "lime_render", look: "lime_render"),
-        (id: "brick_slips", look: "brick_slips"),
-        (id: "steel_sheet", look: "standing_seam_steel", painted: true, trim_tint: Some("charcoal")),
-        (id: "cob", look: "cob"),
+        (id: "timber_boards", name: "Timber boards", look: "timber_boards"),
+        (id: "painted_boards", name: "Painted boards", look: "painted_boards", painted: true, trim_tint: Some("bone")),
+        (id: "lime_render", name: "Lime render", look: "lime_render"),
+        (id: "brick_slips", name: "Brick", look: "brick_slips"),
+        (id: "steel_sheet", name: "Painted steel sheet", look: "standing_seam_steel", painted: true, trim_tint: Some("charcoal")),
+        (id: "cob", name: "Cob (earth and straw)", look: "cob"),
     ],
     roofs: [
-        (id: "green_roof", look: "sedum_roof", shape: Some("flat")),
-        (id: "solar_gable", look: "solar_tiles", shape: Some("gable")),
-        (id: "solar_shed", look: "solar_tiles", shape: Some("shed")),
-        (id: "shingles", look: "timber_shingles", shape: Some("gable")),
-        (id: "steel_barrel", look: "standing_seam_steel", shape: Some("barrel")),
+        (id: "green_roof", name: "Living roof of sedum, flat", look: "sedum_roof", shape: Some("flat")),
+        (id: "solar_gable", name: "Solar tiles, two slopes", look: "solar_tiles", shape: Some("gable")),
+        (id: "solar_shed", name: "Solar tiles, one slope", look: "solar_tiles", shape: Some("shed")),
+        (id: "shingles", name: "Timber shingles, two slopes", look: "timber_shingles", shape: Some("gable")),
+        (id: "steel_barrel", name: "Steel, curved", look: "standing_seam_steel", shape: Some("barrel")),
     ],
     fences: [
-        (id: "boards", look: "fence_boards"),
-        (id: "painted_boards", look: "painted_fence", painted: true),
-        (id: "weathered_boards", look: "weathered_fence"),
-        (id: "wattle", look: "wattle"),
+        (id: "boards", name: "Timber boards", look: "fence_boards"),
+        (id: "painted_boards", name: "Painted boards", look: "painted_fence", painted: true),
+        (id: "weathered_boards", name: "Weathered boards", look: "weathered_fence"),
+        (id: "wattle", name: "Woven hazel (wattle)", look: "wattle"),
     ],
     // The frames round the house's doors and windows, and the edges of its roof.
-    trim: (id: "frames", look: "painted_timber", painted: true),
+    trim: (id: "frames", name: "Frames and edges", look: "painted_timber", painted: true),
     // sRGB, 0 to 255.
     tints: [
-        (id: "barn_red", colour: (124, 44, 36)),
-        (id: "bone", colour: (228, 222, 204)),
-        (id: "charcoal", colour: (58, 60, 62)),
-        (id: "mist_blue", colour: (142, 166, 176)),
-        (id: "moss", colour: (84, 100, 58)),
-        (id: "ochre", colour: (192, 142, 64)),
-        (id: "plum", colour: (92, 56, 74)),
-        (id: "sage", colour: (150, 162, 134)),
-        (id: "slate_blue", colour: (72, 94, 116)),
-        (id: "straw", colour: (214, 190, 126)),
-        (id: "teal", colour: (44, 104, 104)),
-        (id: "terracotta", colour: (176, 94, 62)),
+        (id: "barn_red", name: "Barn red", colour: (124, 44, 36)),
+        (id: "bone", name: "Bone", colour: (228, 222, 204)),
+        (id: "charcoal", name: "Charcoal", colour: (58, 60, 62)),
+        (id: "mist_blue", name: "Mist blue", colour: (142, 166, 176)),
+        (id: "moss", name: "Moss", colour: (84, 100, 58)),
+        (id: "ochre", name: "Ochre", colour: (192, 142, 64)),
+        (id: "plum", name: "Plum", colour: (92, 56, 74)),
+        (id: "sage", name: "Sage", colour: (150, 162, 134)),
+        (id: "slate_blue", name: "Slate blue", colour: (72, 94, 116)),
+        (id: "straw", name: "Straw", colour: (214, 190, 126)),
+        (id: "teal", name: "Teal", colour: (44, 104, 104)),
+        (id: "terracotta", name: "Terracotta", colour: (176, 94, 62)),
     ],
     roof_shapes: [
         (id: "flat", form: Flat, rise_m: 0.3),
         (id: "gable", form: Gable, rise_m: 1.75),
         (id: "shed", form: Shed, rise_m: 1.4),
         (id: "barrel", form: Barrel, rise_m: 1.25),
+    ],
+    houses: [
+        (id: "homestead", name: "The homestead", about: "One storey, the house and its greenhouses close together, with a wide stretch of open grass."),
+        (id: "homestead_barn", name: "The barn house", about: "The house and a barn of 8 by 8 metres under one long roof, its wide door on the garden."),
+        (id: "homestead_courtyard", name: "The courtyard house", about: "Greenhouses and walls round a paved court, with a fig tree in the middle."),
+        (id: "homestead_long", name: "The long house", about: "The house and three greenhouses in one row beside the garden, and the open grass behind them."),
+        (id: "homestead_tower", name: "The tower house", about: "Two storeys: a bedroom with a balcony upstairs, and the whole ground floor to live in."),
     ],
 )

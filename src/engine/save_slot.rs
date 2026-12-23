@@ -206,10 +206,11 @@ pub fn may_swap(world_loaded: bool, restore_waiting: bool, editor_open: bool) ->
 
 /// A fresh save of the start `start` for `household` (3.6, pure apart from reading data/): what a
 /// new character there has and nothing else. Made by spawning a new character of the start
-/// (`save_load::spawn_player_of_start`: its kit in the backpack and its opening accepted) and the
-/// new world's asteroids (`save_load::fresh_asteroids`) into a world of its own, then setting every
+/// (`save_load::spawn_player_of_start`: its kit in the backpack and its opening accepted), the
+/// new world's asteroids (`save_load::fresh_asteroids`) and what already grows in the home
+/// (`save_load::fresh_garden`) into a world of its own, then setting every
 /// field: no skills, the default credits, a fresh body (`body: None`), the start's storage as the
-/// home's, no own home, no crops, vehicles, drone, builds, machine levels, packs or settled trades,
+/// home's, no own home, no vehicles, drone, builds, machine levels, packs or settled trades,
 /// no place aboard yet, no meals counted, and `look`'s name, look and outfit, which is all that
 /// crosses from the world you came from (the operator's rule of 2026-10-04). `server` is the
 /// server it is for ("server" saves); empty makes a new home of your own ("offline").
@@ -221,6 +222,7 @@ pub fn fresh_save(data_dir: &Path, starts: &Starts, start: &str, household: &str
     let mut world = hecs::World::new();
     crate::save_load::spawn_player_of_start(&mut world, start);
     crate::save_load::fresh_asteroids(&mut world, data_dir);
+    crate::save_load::fresh_garden(&mut world, data_dir, start, household);
     let new = crate::save_load::extract_world_save(&world);
 
     let mut save = WorldSave::new_offline(humanity_core::i18n::tf("avatar.home_save_name", &[("home", &start.name)]), start.id.clone());
@@ -234,6 +236,8 @@ pub fn fresh_save(data_dir: &Path, starts: &Starts, start: &str, household: &str
     save.inventory_age = new.inventory_age;
     save.skills = Default::default();
     save.credits = humanity_core::ecs::components::Wallet::default().credits;
+    // What already grows there (`Start::growing`), its ages from the new world's clock.
+    save.crops = new.crops;
     // The start's opening and nothing done: Some, so a load replaces the quests of the world it
     // lands on.
     save.quests = Some(new.quests.unwrap_or_default());
@@ -550,9 +554,11 @@ pub(crate) fn build_home(state: &mut EngineState) -> Result<(), String> {
         Some(s) => s.ship_file(),
         None => ShipStructure::load_ship_file(&state.data_dir)?,
     };
-    let dev = crate::engine::own_home::authors_data_files(state.gui_state.prefs.settings.play_mode);
+    // The play mode alone: whose the home standing now is says nothing about the one coming.
+    let dev = state.gui_state.prefs.settings.play_mode.allows(crate::config::Capability::DefaultHomeAuthoring);
     let own = state.gui_state.world.own_home.clone();
     let ship = home_for(file, &state.data_dir, &starts, &active.start, &active.household, active.ship_place.as_ref(), own.as_ref(), dev, &active.slot)?;
+    state.gui_state.world.own_home_live = false; // that one is gone; the next line says whose the new one is
     reload_household(state);
     state.gui_state.build.construction_zone = ship.home_zone_index();
     state.gui_state.build.ship_structure = Some(ship);
@@ -931,7 +937,8 @@ pub(crate) mod second_kind {
     }
 
     /// The starts of `data_dir` with the second kind's start after them: the default start's row under
-    /// another id, name, kind and design, with its own kit (`kit`) and no opening. Its storage stays
+    /// another id, name, kind and design, with its own kit (`kit`), one bed of leeks and no opening.
+    /// Its storage stays
     /// the default start's, which is what `save_load::start_places` reads for a start the file does
     /// not list.
     pub(crate) fn starts(data_dir: &Path) -> Starts {
@@ -942,6 +949,7 @@ pub(crate) mod second_kind {
         s.plot_kind = KIND.to_string();
         s.design = KIND.to_string();
         s.kit = kit();
+        s.growing = vec![humanity_ship::starts::Growing { machines: vec!["cool_bed_2".into()], crops: vec!["leek".into()], grown: vec![0.5] }];
         s.opening = None;
         starts.starts.push(s);
         starts

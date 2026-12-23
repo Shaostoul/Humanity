@@ -20,7 +20,8 @@
 //            whose seed the backpack holds
 //   Compost  the Avatar page's Compost
 //   Store    the Avatar page's Stash to: every stack of item `what` in the backpack, into the
-//            home-storage container labelled `into` ("Barn")
+//            home-storage container labelled `into` ("Barn"); with no `what`, what the garden gave
+//            and nobody ate
 // A count step counts from the moment its quest was accepted, so the views and readings run
 // every day: a quest started later (Keep It starts when Food First ends) still sees one.
 //
@@ -47,11 +48,17 @@
     name: "Playing the survival quests at home",
     // The preserved foods first (2026-11-21, preserving rung 1): eaten once Dry It and Can It have
     // made them, so their stacks leave the backpack (an eaten jar hands its empty jar back). The
-    // kit's carrots are not on the list: they wait for Can It's pressure canner.
+    // kit's carrots are not on the list: they wait for Can It's pressure canner. Then what fills a
+    // person, then the garden's produce: something fresh of it is eaten beside every meal that has any
+    // (a new home's garden has ripe plants from the first day, 2026-12-22).
     foods: [
         "dried_apples_0",
         "applesauce_jar_0",
         "canned_carrots_0",
+        "ration_basic_0",
+        "rice_0",
+        "flour_0",
+        "grain_corn_0",
         "vegetable_lettuce_0",
         "vegetable_spinach_0",
         "vegetable_kale_0",
@@ -59,10 +66,6 @@
         "vegetable_tomato_0",
         "legume_bean_0",
         "vegetable_potato_0",
-        "ration_basic_0",
-        "rice_0",
-        "flour_0",
-        "grain_corn_0",
     ],
     // The mixed salts first, so the next Drink after the Craft drinks them; then a filled bottle.
     drinks: ["ors_solution_0", "water_bottle_0"],
@@ -122,6 +125,7 @@
         (hour: 20.0, act: Compost, day: Some(0)),
         (hour: 20.0, act: Compost, day: Some(1)),
         (hour: 20.0, act: Compost, day: Some(2)),
+        (hour: 20.5, act: Store, into: "Barn"),
         (hour: 21.5, act: Drink),
         (hour: 22.5, act: Sleep),
     ],

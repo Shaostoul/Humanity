@@ -224,6 +224,14 @@ pub fn ship_editing_for(gui: &crate::gui::GuiState) -> bool {
     ship_editing_allowed(gui.prefs.settings.play_mode, gui.world_people.copresence_active)
 }
 
+/// Whether build edits are written to the shared data files (the Dev mode) or kept in the character's
+/// own save: Normal and Creative, and Dev too while the home standing in the world is already the
+/// character's own (`own_home_live`: they built or moved house before the mode was changed).
+/// What each does: engine/own_home.rs.
+pub fn authors_data_files(gui: &crate::gui::GuiState) -> bool {
+    gui.prefs.settings.play_mode.allows(Capability::DefaultHomeAuthoring) && !gui.world.own_home_live
+}
+
 impl PlayMode {
     /// Display order for the Settings radio group.
     pub const ALL: [PlayMode; 3] = [PlayMode::Normal, PlayMode::Creative, PlayMode::Dev];

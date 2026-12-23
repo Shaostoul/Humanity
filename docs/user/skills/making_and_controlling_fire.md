@@ -591,17 +591,19 @@ that goes.
   (`crates/humanity-systems/src/crafting/mod.rs`). No flame or smoke is
   involved either way.
 - **Nothing catches fire, and nothing spreads.** A campfire burns its
-  own logs and nothing more: it lights nothing near it, throws no sparks
-  and makes no smoke, so nothing in the game catches fire or has to be
-  put out. The home's backup generator burns its own fuel too, from its
+  own logs and nothing more. Its flames, smoke and sparks are there to be
+  seen (`data/effects/campfire.ron`): they set nothing near them alight
+  and harm nobody, so nothing in the game catches fire or has to be put
+  out. The home's backup generator burns its own fuel too, from its
   drum while it runs, but with no flame, smoke or exhaust ([Choosing and
   Running a Generator](choosing_and_running_a_generator.md)). The code
   has a fire system that would let fires spread and do harm
   (`crates/humanity-systems/src/fire.rs`), but nothing registers it. The Avatar page's Crafting section
   lists a Fire Extinguisher and a Smoke Detector, but once made neither
   does anything.
-- **No burn bans, smoke or wind-blown sparks.** There are no fire
-  restrictions, no smoke and no wildfire.
+- **No burn bans, harmful smoke or wind-blown sparks.** There are no fire
+  restrictions and no wildfire, and a campfire's smoke does nothing to
+  your eyes or your breathing.
 - **Warmth from a fire.** While a campfire burns, your body feels its
   heat the way the body heat model feels the sun's: as warmer
   surroundings, strongest close in and falling with the square of the
@@ -622,9 +624,8 @@ that goes.
   body, and a roof hides the cold night sky; [Heating a Home
   Safely](heating_a_home_safely.md) describes the body heat model and its
   default settings.
-- **No light.** A campfire gives no light at night: the game's lamps
-  light the inside of the ship, and nothing yet lights a planet's ground.
-  That is a known gap, recorded as BUG-153.
+- **Light.** While it burns, a campfire sheds a warm light on the ground
+  round it (`data/effects/campfire.ron`, `src/engine/effects.rs`).
 
 What the game leaves out, so you do not learn it from the game: wet
 tinder, matches that blow out, sparks in dry grass, embers that wake up

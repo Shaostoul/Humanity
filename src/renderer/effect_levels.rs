@@ -21,6 +21,8 @@ pub struct Level {
     pub soft_edges: bool,
     /// Shockwaves, hot air and the pull of a heavy thing bend the picture behind them.
     pub bends: bool,
+    /// How many of the effects' lamps light the place at once (`EffectPlayer::keep_lamps`).
+    pub lamps: usize,
 }
 
 #[derive(serde::Deserialize)]
@@ -32,7 +34,7 @@ static LEVELS: RwLock<Option<Arc<Vec<Level>>>> = RwLock::new(None);
 
 /// The design's own level, there even when the file is not.
 fn full() -> Level {
-    Level { id: DEFAULT_LEVEL.to_string(), amount: 1.0, soft_edges: true, bends: true }
+    Level { id: DEFAULT_LEVEL.to_string(), amount: 1.0, soft_edges: true, bends: true, lamps: 64 }
 }
 
 fn parse(text: &str) -> Result<Vec<Level>, String> {
@@ -84,14 +86,14 @@ mod tests {
     fn the_shipped_levels_read_and_full_is_always_there() {
         let shipped = parse(include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/gui/effect_levels.json"))).expect("the shipped levels");
         assert_eq!(shipped.iter().find(|l| l.id == DEFAULT_LEVEL), Some(&full()));
-        assert!(shipped.iter().any(|l| l.amount < 1.0 && !l.soft_edges && !l.bends), "one for a weaker card");
+        assert!(shipped.iter().any(|l| l.amount < 1.0 && !l.soft_edges && !l.bends && l.lamps < full().lamps), "one for a weaker card");
         for l in &shipped {
             for key in [format!("graphics.effects_choice.{}", l.id), format!("graphics.effects_says.{}", l.id)] {
                 assert!(humanity_core::words::known(&key).is_some(), "no words for {key}");
             }
         }
-        let odd = parse(r#"{"levels":[{"id":"mine","amount":7.5,"soft_edges":true,"bends":false}]}"#).expect("reads");
-        assert_eq!(odd, [Level { id: "mine".into(), amount: 1.0, soft_edges: true, bends: false }, full()]);
+        let odd = parse(r#"{"levels":[{"id":"mine","amount":7.5,"soft_edges":true,"bends":false,"lamps":3}]}"#).expect("reads");
+        assert_eq!(odd, [Level { id: "mine".into(), amount: 1.0, soft_edges: true, bends: false, lamps: 3 }, full()]);
         assert!(parse("{}").is_err() && parse("levels").is_err());
     }
 }

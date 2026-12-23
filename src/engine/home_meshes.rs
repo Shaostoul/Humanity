@@ -584,14 +584,20 @@ pub(crate) fn machine_mesh(device: &wgpu::Device, shape: &str, size: (f32, f32, 
 /// 2026-09-27), so the shelves and what grows on them show instead of hiding
 /// inside a solid box; otherwise [`machine_mesh`]. `machine_type` is the
 /// catalog key (`mushroom_rack`). Both machine paths draw through this: the
-/// world load and the editor's rebuild.
+/// world load and the editor's rebuild. A grow `tower` is its column, reservoir and cups
+/// (`engine::grow_tower`, 2026-12-22).
 pub(crate) fn machine_body_mesh(
     device: &wgpu::Device,
     grow_media: &[humanity_systems::grow_machines::GrowMedium],
+    tower: Option<crate::engine::grow_tower::Helix>,
     machine_type: &str,
     shape: &str,
     size: (f32, f32, f32),
 ) -> Mesh {
+    if let Some(tower) = tower {
+        let (v, ix) = tower.body();
+        return Mesh::from_vertices(device, &v, &ix);
+    }
     // The first medium that matches, the one the farm divides it by.
     match grow_media.iter().find(|m| m.matches(machine_type)).filter(|m| m.stacked) {
         Some(m) => {
@@ -1001,6 +1007,7 @@ pub(crate) fn build_machine_bodies(state: &mut EngineState, placements: &[humani
         .as_ref()
         .map(|home| home.all_instances().into_iter().map(|i| (i.id, i.machine)).collect())
         .unwrap_or_default();
+    let tower_designs = crate::gui::load_tower_configs(state.asset_manager.data_dir());
     let mut objs = Vec::with_capacity(placements.len());
     // Settings > Graphics > Furniture detail (gui/furniture_detail.rs): 1 draws each model's
     // texture as it ships, 2 halves each side, 0 draws the plain boxes. The model textures and
@@ -1108,7 +1115,8 @@ pub(crate) fn build_machine_bodies(state: &mut EngineState, placements: &[humani
             })
             .unwrap_or_else(|| {
                 let ty = type_by_id.get(&p.id).map_or("", String::as_str);
-                machine_body_mesh(&gpu!(state).renderer.device, &state.gui_state.homes.grow_media, ty, &p.shape, p.size)
+                let tower = crate::engine::grow_tower::Helix::of_machine(&tower_designs, ty);
+                machine_body_mesh(&gpu!(state).renderer.device, &state.gui_state.homes.grow_media, tower, ty, &p.shape, p.size)
             });
         // The model's shared material, made above; none for a file with no picture, which draws in its
         // row's flat colour.
@@ -1218,6 +1226,7 @@ pub(crate) fn build_machine_bodies(state: &mut EngineState, placements: &[humani
                 yaw: p.rotation,
                 top_y: p.top_y,
                 size: p.size,
+                helix: crate::engine::grow_tower::Helix::of_machine(&tower_designs, ty),
             });
         }
     }
@@ -1502,7 +1511,8 @@ pub(crate) fn areas_in_sight(spots: &[GrowSpot], frustum: &humanity_terrain::pla
 /// finished is in the new one.
 fn plan_plant_groups(state: &mut EngineState, pass: &mut PlantPass, forced: bool) {
     use crate::engine::plant_layout::plot_rects;
-    use crate::engine::plant_pass::{CropDraw, GroupJob, GroupLayout, Helix, Job, WorkerMsg};
+    use crate::engine::grow_tower::Helix;
+    use crate::engine::plant_pass::{CropDraw, GroupJob, GroupLayout, Job, WorkerMsg};
     use humanity_systems::farming::units;
     use std::collections::{HashMap, HashSet};
     use std::hash::{Hash, Hasher};
@@ -1636,7 +1646,7 @@ fn plan_plant_groups(state: &mut EngineState, pass: &mut PlantPass, forced: bool
             }
             if let Some(cfg) = helix_cfg {
                 cfg.slots.hash(&mut gh);
-                [cfg.height_m, cfg.helix_turns, cfg.diameter_m].map(f32::to_bits).hash(&mut gh);
+                [cfg.height_m, cfg.helix_turns, cfg.diameter_m, cfg.cup_m].map(f32::to_bits).hash(&mut gh);
             }
             for (def_id, stage, slot, health) in crops {
                 def_id.hash(&mut gh);
@@ -1659,15 +1669,7 @@ fn plan_plant_groups(state: &mut EngineState, pass: &mut PlantPass, forced: bool
             continue;
         }
         let layout = match (helix_cfg, grid_spot) {
-            (Some(cfg), _) => GroupLayout::Tower {
-                helix: Helix {
-                    slots: cfg.slots.max(1),
-                    turns: cfg.helix_turns,
-                    height_m: cfg.height_m,
-                    radius_m: cfg.diameter_m * 0.5,
-                },
-                base,
-            },
+            (Some(cfg), _) => GroupLayout::Tower { helix: Helix::of(cfg), base },
             (None, Some(g)) => {
                 // A bed/tray/field's plots (data/garden/grow_media.ron): the
                 // medium's count, shelves when stacked. The farm gives every

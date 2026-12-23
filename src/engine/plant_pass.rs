@@ -22,18 +22,10 @@ use glam::{Quat, Vec3};
 
 use crate::assets::GltfCpuMesh;
 use crate::engine::fungus_mesh::{self, Growth};
+use crate::engine::grow_tower::Helix;
 use crate::engine::plant_layout::{bake_copy, plot_draw_cap, plot_plants, PlotRect};
 use crate::renderer::model_materials::{picture_levels, Levels, Picture};
 use humanity_terrain::plant_mesh::{build_plant, generic_visual, PlantMeshBuilder, PlantVisualRegistry};
-
-/// The part of a tower's config its plants are placed from.
-#[derive(Debug, Clone, Copy)]
-pub(crate) struct Helix {
-    pub slots: u32,
-    pub turns: f32,
-    pub height_m: f32,
-    pub radius_m: f32,
-}
 
 /// Where one machine's crops stand.
 #[derive(Debug, Clone)]
@@ -338,12 +330,8 @@ pub(crate) fn build_group(
                 GroupLayout::Plots { .. } => continue,
                 // A net cup holds one unit, at the cup.
                 GroupLayout::Tower { helix, base } => {
-                    let frac = c.slot as f32 / helix.slots.max(1) as f32;
-                    let ang = frac * helix.turns * std::f32::consts::TAU;
-                    let y = 0.18 + frac * (helix.height_m - 0.45);
-                    let at = *base + Vec3::new(ang.cos() * helix.radius_m, y, ang.sin() * helix.radius_m);
-                    // Turned so its front (+z) faces out from the column.
-                    (at, std::f32::consts::FRAC_PI_2 - ang, fungus_mesh::unit_footprint(f), 1)
+                    // In its cup, turned so its front (+z) faces out from the column.
+                    (*base + helix.cup(c.slot), std::f32::consts::FRAC_PI_2 - helix.angle(c.slot), fungus_mesh::unit_footprint(f), 1)
                 }
             };
             let d = fungus_mesh::build_plot(
@@ -380,12 +368,10 @@ pub(crate) fn build_group(
         let seed = slot_seed(&job.key, c.slot);
         match &job.layout {
             GroupLayout::Tower { helix, base } => {
-                // Helix slot position up the column, plant facing outward.
-                let frac = c.slot as f32 / helix.slots.max(1) as f32;
-                let ang = frac * helix.turns * std::f32::consts::TAU;
-                let y = 0.18 + frac * (helix.height_m - 0.45);
+                // In its cup up the column, facing outward.
+                let ang = helix.angle(c.slot);
                 let out = [ang.cos(), 0.0, ang.sin()];
-                let pos = [base.x + out[0] * helix.radius_m, base.y + y, base.z + out[2] * helix.radius_m];
+                let pos = (*base + helix.cup(c.slot)).to_array();
                 // Tower plants render at reduced scale so a tree in a net cup
                 // reads as a dwarf/espalier rather than a full orchard tree.
                 let mut vis_scaled = vis.clone();
@@ -399,9 +385,10 @@ pub(crate) fn build_group(
                 // v0.992 gate kept towers procedural because a full-size
                 // pumpkin vine in a net cup would be silly; the model is now
                 // scaled uniformly to the same dwarf height and to the
-                // species' spread, set a little out from the column, turned
-                // to face out and tipped out the way its cup holds it
-                // (`net_cup_turn`). A tower is budgeted like one plot
+                // species' spread, turned to face out and tipped out the way
+                // its cup holds it (`net_cup_turn`). It grows out of the cup
+                // (2026-12-22, when the cups were drawn: it had stood a third
+                // of its width further out, over nothing). A tower is budgeted like one plot
                 // (`plot_vertex_budget`): past it, the procedural plant. So is
                 // a model that reaches well under its origin: a root crop's
                 // root would hang out of the cup.
@@ -413,7 +400,7 @@ pub(crate) fn build_group(
                 if let Some((name, cpu)) = hit {
                     let (h, w, _) = dims[&name];
                     let k = tower_model_scale(h, w, vis_scaled.spread_m);
-                    let at = Vec3::from(pos) + Vec3::from(out) * (w * k * 0.35);
+                    let at = Vec3::from(pos);
                     let mesh = hero.entry(name).or_insert_with(PlantMeshBuilder::new);
                     bake_copy(&mut mesh.vertices, &mut mesh.indices, &cpu.vertices, &cpu.indices, at, net_cup_turn(ang), k, k);
                     tower_model_verts += cpu.vertices.len();
@@ -548,7 +535,7 @@ mod tests {
             key: "ntower_0".into(),
             sig: 7,
             layout: GroupLayout::Tower {
-                helix: Helix { slots: 50, turns: 3.0, height_m: 1.8, radius_m: 0.15 },
+                helix: Helix { slots: 50, turns: 3.0, height_m: 1.8, radius_m: 0.15, cup_r: 0.038, reservoir_r: 0.2 },
                 base: Vec3::new(1.0, 0.0, 2.0),
             },
             crops: (0..n).map(|s| crop("kale", s, 0.5, 1)).collect(),
@@ -597,8 +584,8 @@ mod tests {
     }
 
     /// A TOWER'S NET CUPS HOLD THE REAL STAGE MODEL (2026-09-29), scaled
-    /// uniformly to the dwarf height (a 1 m model comes out 0.6 m), set
-    /// out from the column and tipped out like its cup (2026-10-03); past
+    /// uniformly to the dwarf height (a 1 m model comes out 0.6 m), standing
+    /// in its cup and tipped out like it (2026-10-03, 2026-12-22); past
     /// the tower's vertex budget the rest are procedural, every cup still
     /// drawn. Red checks, run: skipping the scale (k = 1) fails the height
     /// assertion; passing the bare yaw (no tip) fails the lean assertion.
@@ -611,11 +598,12 @@ mod tests {
         let verts = &got.models[0].1.vertices;
         assert_eq!(verts.len(), 12 * 3, "one baked copy per cup");
         assert!(got.procedural.vertices.is_empty(), "no procedural plant while the budget holds");
-        for copy in verts.chunks(3) {
+        for (slot, copy) in verts.chunks(3).enumerate() {
             let (lo, hi) = copy.iter().fold((f32::MAX, f32::MIN), |(a, b), v| (a.min(v.position[1]), b.max(v.position[1])));
             assert!(hi - lo <= TOWER_PLANT_MAX_M + 1e-4, "a copy is {} m tall", hi - lo);
-            let r = ((copy[0].position[0] - 1.0).powi(2) + (copy[0].position[2] - 2.0).powi(2)).sqrt();
-            assert!(r >= 0.15 - 1e-4, "the plant stands in its cup, not inside the column: r {r}");
+            let GroupLayout::Tower { helix, base: foot } = &job.layout else { unreachable!() };
+            let cup = *foot + helix.cup(slot as u32);
+            assert!(Vec3::from(copy[0].position).distance(cup) < 1e-4, "the plant of cup {slot} stands in it: {:?}, not {cup}", copy[0].position);
             // Tipped out like a net cup (2026-10-03): the model's top (its
             // third vertex, 1 m up as authored, 0.6 m once scaled) leans
             // away from the column by the cup's tilt, about its base.

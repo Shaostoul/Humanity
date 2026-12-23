@@ -7622,6 +7622,7 @@ window.HOS_I18N_EN = {
       "no_home_file": "this ship was not assembled from a plot, so it has no home file to save",
       "not_kept": "Not kept: your home did not load from its design (the fallback layout is showing), so outside the Dev mode there is no home of yours to keep these changes in.",
       "not_kept_layout": "Not kept: outside the Dev mode the fallback layout's changes are not saved (your home did not load from its design).",
+      "own_in_dev": "Saved your home in your character's save, because it is your own. Changes to the ship itself were not saved: for those, start the game in Dev mode.",
       "ship_machines_failed": "The ship's machines were NOT saved: {{error}}",
       "structure_machines": "Saved home structure + machines.",
       "this_session": "Kept for this session only: \"Start every session from the default home\" is on (Settings > Gameplay), so your next session starts from the default home."
@@ -15949,6 +15950,38 @@ window.HOS_I18N_EN = {
     "warmer": "Warmer",
     "warmer_hint": "Turns it up one degree."
   },
+  "home_outside": {
+    "as_built": "As it was built",
+    "as_built_hint": "Takes your pick away, so this part looks as it did when the house was built.",
+    "drawing": "Your house",
+    "drawing_hint": "Your house as you have picked it. Drag it to see the other sides.",
+    "fence": "Fence: {{name}}",
+    "fence_hint": "Makes the fences on your plot of this.",
+    "house": "House: {{name}}",
+    "house_hint": "Shows this house here. Nothing changes until you move in.",
+    "intro": "Your house stays as it is until you change it here. The homes around you are each given their own look by the ship.",
+    "look_only": "To pick a house of your own, set the play mode to Creative or Normal: Dev mode builds the home that everyone on this computer starts with.",
+    "move_failed": "You can't move into that house here: {{why}}",
+    "move_in": "Move into this house",
+    "move_in_hint": "Your home becomes this house at once, and everything that stands in it comes along. You can move back the same way.",
+    "moved_in": "You live in your new house now, and it's saved with your home.",
+    "moved_outside": {
+      "one": "{{n}} of your things had no room in it, so it stands on the open grass.",
+      "other": "{{n}} of your things had no room in it, so they stand on the open grass."
+    },
+    "no_home": "your home isn't on the ship right now.",
+    "other_home": "you have another home of your own in your save, and it would be lost. Set the play mode to Creative or Normal to change that one.",
+    "own_work": "You have changed this house in the build editor. The walls, doors and lamps you changed stay behind with it.",
+    "reset": "Put it all back as it was built",
+    "reset_hint": "Takes away every pick on this card.",
+    "roof": "Roof: {{name}}",
+    "roof_hint": "Puts this roof on your house.",
+    "tint": "Paint: {{name}}",
+    "tint_hint": "Paints the frames of your doors and windows, the edges of your roof, and any walls or fence that are painted.",
+    "title": "How your house looks",
+    "walls": "Walls: {{name}}",
+    "walls_hint": "Covers the outside of your house's walls with this. Your rooms stay as they are."
+  },
   "home_reload": {
     "file_line": "{{file}}, line {{line}}",
     "newer_data": "If you did not edit this file, it is probably newer than this copy of the app, and an update will fix it.",
@@ -23314,7 +23347,7 @@ window.HOS_I18N_EN = {
     "effects_level_hint": "Draws the effects this way from now on.",
     "effects_says": {
       "full": "Every particle, and smoke and flames fade softly into the walls and floor behind them, and blasts and hot air bend the picture. On an RTX 4070 a whole street of effects takes about 0.1 ms a frame, and the light they throw on it 1 to 2 ms more.",
-      "light": "Half as many particles, so rain and smoke look thinner, and smoke is cut off along a line where it meets a wall, and nothing bends the picture. In thick smoke or rain that is about half the work for the graphics card; the light they throw costs the same."
+      "light": "Half as many particles, so rain and smoke look thinner, and smoke is cut off along a line where it meets a wall, and nothing bends the picture. Only the 8 lights that matter most round you shine on the walls and floor. In thick smoke or rain that is about half the work for the graphics card, and among many fires their light costs it about a quarter."
     },
     "far_gardens": "Far gardens",
     "far_gardens_hint": "A garden's plants are drawn as 3D models only near you. On: farther out its trees and bushes go on as pictures of themselves, taken from many directions while the world loads and lit like the real ones, so the gardens along the ship's floor keep their orchards. Off: farther out, a garden is its soil and beds only.",

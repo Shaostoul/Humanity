@@ -5,10 +5,10 @@
     lasts_s: 1.4,
     layers: [
         Surface(
-            form: Tube, for_s: 1.2, size: (1.1, 2.5, 1.1), grow: [0.7, 1.0, 1.0, 0.8],
+            form: Tube, for_s: 1.2, size: (1.1, 2.5, 1.1),
             color: (0.3, 0.65, 1.0), edge_color: (0.7, 0.9, 1.0), light: 2.4,
             face: 0.5, edge: 0.7, edge_width: 0.3, top: 0.0, touch_m: 0.15,
-            lines: 3.0, lines_speed: 0.9, uneven: 0.6, uneven_m: 0.4, uneven_speed: 2.0,
+            lines: 3.0, lines_speed: 0.1, uneven: 0.6, uneven_m: 0.4, uneven_speed: 0.24,
             strength: [0.0, 1.0, 0.7, 0.3, 0.0],
         ),
         Surface(

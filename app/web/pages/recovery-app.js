@@ -418,7 +418,7 @@ async function findAccount() {
   if (R.accountIdOk(typed)) { chooseAccount(typed, typed); return; }
   const r = await getJson('/api/members?search=' + encodeURIComponent(typed) + '&limit=20');
   const mm = await noble();
-  const matches = (r.body && r.body.members ? r.body.members : []).filter((x) => x.name && x.name.toLowerCase() === typed.toLowerCase());
+  const matches = (r.body && r.body.members ? r.body.members : []).filter((x) => x.name && HosNames.same(x.name, typed));
   if (!matches.length) { area.replaceChildren(line(t('settings.recovery_net.no_one_named', { name: typed }), 'warn')); return; }
   const picks = [];
   for (const x of matches) {

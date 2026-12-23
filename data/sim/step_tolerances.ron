@@ -44,7 +44,9 @@
         (id: "body.health", abs: 0.1, rel: 0.01, why: "Health holds while the body's needs are met."),
         (id: "crops.count", abs: 0.0, rel: 0.0, why: "No crop is planted, harvested or lost in an untouched day."),
         (id: "crops.growing_s", abs: 1.0, rel: 0.001, why: "Each crop counts the seconds it grows; the farm's own clock settles exactly."),
-        (id: "crops.health", abs: 0.5, rel: 0.02, why: "Crop health follows water and light; a coarse step samples them later."),
+        // The average crop's health since 2026-12-23. It was the sum, 0.5 allowed over the first
+        // tower's four crops; a new home now starts with a few hundred, so the same 0.125 a crop.
+        (id: "crops.health", abs: 0.125, rel: 0.02, why: "Crop health follows water, light and the room's humidity; a coarse step samples them later, most in the first hour, while a new home's grow rooms settle."),
         (id: "power.battery_wh", abs: 5.0, rel: 0.02, why: "The batteries integrate the solar surplus and the load; the sun is sampled once a step."),
         (id: "water.tank_l", abs: 1.0, rel: 0.02, why: "The tanks integrate the purifier's flow and the household's draw."),
         (id: "air.o2_g_m3", abs: 0.05, rel: 0.02, why: "The air's oxygen follows breathing and the plants."),

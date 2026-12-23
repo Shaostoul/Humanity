@@ -267,7 +267,7 @@ fn write(sheet: &str, names: &[String], rows: bool) {
                     if bursts && age_s == 0.0 {
                         ps.burst(row.unwrap());
                     }
-                    player.step(FRAME, false, &mut ps, &mut || true);
+                    player.step(FRAME, false, &mut ps, &mut |_| Some(1));
                     ps.tick(FRAME);
                     lamps = player.lights(false, &Frames::default());
                     ps.prepare(&Scene { frames: Frames::default(), eye: EYE, look: (AT - EYE).normalize(), lamps: &lamps, sky: [DAYLIGHT; 3], measured: Vec::new() });

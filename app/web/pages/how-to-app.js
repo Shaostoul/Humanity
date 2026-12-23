@@ -23,13 +23,14 @@
   /**
    * The page. `env`: document, root (the element it is built in), announce (the live region),
    * fetch, storage (localStorage, or null), runs ({ load() -> Promise<runs>, save(run) -> Promise }),
-   * now() (ms), location ({ hash }), history (or null), setInterval, logic (how-to-logic.js), i18n (or null),
+   * now() (ms), location ({ hash }), history (or null), setInterval, logic (how-to-logic.js), pw (plain-words.js), i18n (or null),
    * panes (files-panes.js, or null: the panes then stack as plain blocks), how (how-it-works.js, or
    * null), win (the window, for the panes' height; or null), icon(el, name) (draws a picture of
    * /shared/icons.js in el, or null). Returns { start, state, render, open }.
    */
   function createHowToPage(env) {
   var L = env.logic;
+  var PW = env.pw;
   var P = env.panes || null;
   var HOW = env.how || null;
   var doc = env.document;
@@ -63,7 +64,9 @@
 
   var st = {
     categories: [], planned: [], index: [], names: {}, locale: null, bodies: {}, runs: [],
-    branch: null, open: null, search: '', sort: 'suggested', easy: false, quick: false,
+    branch: null, open: null, search: '', plainAsked: false,
+    plain: Object.assign(PW.read(null), { spaced: env.i18n && env.i18n.spaced ? function (q) { return env.i18n.spaced(q); } : null }),
+    sort: 'suggested', easy: false, quick: false,
     expanded: {}, view: getKept(VIEW_KEY) === 'short' ? 'short' : 'full', typing: {}, error: '', loaded: false,
     layout: readLayout(), scrollTo: null
   };
@@ -207,11 +210,30 @@
     render();
   }
 
+  /* ── The search's plain words (web/shared/plain-words.js), read on the first key ── */
+  function loadWords() {
+    if (st.plainAsked) return;
+    st.plainAsked = true;
+    PW.load({
+      json: getJson, spaced: st.plain.spaced, table: env.i18n && env.i18n.table ? function (file) { return env.i18n.table(file); } : null,
+      text: function (url) { return env.fetch(url, { cache: 'no-cache' }).then(function (r) { if (!r.ok) throw new Error(url + ' (' + r.status + ')'); return r.text(); }); }
+    }).then(function (plain) {
+      st.plain = plain;
+      if (doc.activeElement === rootEl.querySelector('.howto-search')) renderTyping(); else render();
+    }).catch(function () { st.plainAsked = false; });
+  }
+  /** Draw again with the cursor still in the search. */
+  function renderTyping() {
+    render();
+    var s = rootEl.querySelector('.howto-search');
+    if (s) { s.focus(); if (s.setSelectionRange) s.setSelectionRange(s.value.length, s.value.length); }
+  }
+
   /* ── The rail ── */
   function drawRail() {
     var box = h('div', { className: 'howto-rail' });
     var search = h('input', { type: 'search', className: 'hos-text howto-search', value: st.search, placeholder: W('search_hint'), attrs: { 'aria-label': W('search_hint') } });
-    search.addEventListener('input', function () { st.search = search.value; if (st.search.trim()) st.branch = null; render(); var s = rootEl.querySelector('.howto-search'); if (s) { s.focus(); if (s.setSelectionRange) s.setSelectionRange(s.value.length, s.value.length); } });
+    search.addEventListener('input', function () { st.search = search.value; if (st.search.trim()) st.branch = null; loadWords(); renderTyping(); });
     box.appendChild(search);
 
     var now = env.now();
@@ -267,10 +289,11 @@
     var ids = st.branch ? branchIds(st.branch) : null;
     var order = function (cat) { return pathTo(cat).map(function (c) { var n = findCat(c); return n ? n.order || 0 : 0; }); };
     var cmpOrder = function (a, b) { var x = order(a), y = order(b); for (var i = 0; i < Math.max(x.length, y.length); i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) - (y[i] || 0); } return 0; };
-    var words = (env.i18n && env.i18n.spaced ? env.i18n.spaced(q) : q).toLowerCase().split(/\s+/).filter(Boolean);
+    var typed = PW.groupsOf(q, st.plain);
+    var answers = function (hay) { return !typed.length || PW.found(hay, typed); };
     var written = st.index.filter(function (e) {
       if (ids && !ids[e.category]) return false;
-      if (words.length && !words.every(function (w) { return (e.search + ' ' + e.title.toLowerCase()).indexOf(w) >= 0; })) return false;
+      if (!answers(e.search + ' ' + e.title.toLowerCase())) return false;
       if (st.easy && e.difficulty > 1) return false;
       if (st.quick && e.time.active_min + e.time.waiting_min >= 30) return false;
       return true;
@@ -282,8 +305,7 @@
     if (!st.easy && !st.quick) {
       st.planned.filter(function (p) {
         if (ids && !ids[p.category]) return false;
-        var hay = (p.title + ' ' + p.summary).toLowerCase();
-        return words.every(function (w) { return hay.indexOf(w) >= 0; });
+        return answers((p.title + ' ' + p.summary).toLowerCase());
       }).sort(function (a, b) { return cmpOrder(a.category, b.category) || a.title.localeCompare(b.title); }).forEach(function (p) { out.push({ planned: p }); });
     }
     return out;
@@ -759,7 +781,7 @@
         document: doc, root: host, announce: doc.getElementById('howto-announce'),
         fetch: function (u, i) { return win.fetch(u, i); }, storage: storage, runs: idbRuns(win),
         now: function () { return Date.now(); }, location: win.location, history: win.history,
-        setInterval: function (f, ms) { return win.setInterval(f, ms); }, logic: win.HowToLogic,
+        setInterval: function (f, ms) { return win.setInterval(f, ms); }, logic: win.HowToLogic, pw: win.HosPlainWords,
         panes: win.FilesPanes, how: win.HosHowItWorks, win: win, i18n: win.i18n,
         copy: function (text) { return win.navigator.clipboard.writeText(text); },
         icon: win.hosIcon ? function (el, name) { var hosIcon = win.hosIcon; el.insertAdjacentHTML('beforeend', hosIcon(name, 16)); } : null

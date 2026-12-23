@@ -11314,3 +11314,47 @@ does something: optical fibre with the fibre machine (ore-to-parts.md rung 4), e
 - **Why**: particles stood in render space and were moved by the floating origin, which holds them still among the stars. The ground under them is not still there. The graphics card's rain was not moved at all.
 - **Fix**: what belongs to a planet is placed in metres of its ground, which turns with it (`Space::Ground`, `src/engine/effects.rs` `ground` and `frames`), and is drawn where the terrain is drawn.
 - **Held by**: `engine::effects::tests::a_campfires_effect_stands_on_the_campfire`: the ground's metres and the placement the built piece is drawn with agree to a millimetre a quarter of a turn on.
+
+## BUG-707: two machines side by side drew their cards over each other (FIXED 2026-12-22, found 2026-12-22)
+
+- **What a person met**: at the home pod's two printers, 63 cm apart, one card lay over the other and neither could be read.
+- **Why**: every machine's card stood just right of its dot, whatever stood there already.
+- **Fix**: the machine looked at is placed first, then the nearest; each card takes the right of its dot, else the left, else the machine says its name alone, else keeps its dot (`src/gui/pages/hud_labels.rs`).
+- **Held by**: `gui::pages::hud::labels::tests::no_card_covers_another`.
+
+## BUG-708: two runs of the same home with a planted garden did not agree in their last digits (FIXED 2026-12-23, found 2026-12-23)
+
+- **What went wrong**: the headless runs promise the same result from the same start. As soon as a new home came with a planted garden,
+  a room's carbon dioxide read 0.7694335626065192 in one run and 0.7694335626065187 in the next, and the difference grew with the days.
+- **Why**: a room's air adds up what each grow area in it breathes, and the areas stood in a hash map, whose order changes from run to run.
+  Fractions added in another order give another last digit. One planted tower was one number, so nothing showed.
+- **Fix**: the three tallies (breath, gas exchange, fungi) are kept in the areas' own order (`AirStep` in
+  `crates/humanity-systems/src/farming/humidity.rs`, `Held` in `clock.rs`).
+- **Held by**: `engine::frame_sim::tests::the_same_run_repeats_exactly` and `the_routine_soak_repeats_in_one_process_and_across_two`.
+
+## BUG-709: in the Dev mode a new look for your house was given to everyone on the computer (FIXED 2026-12-23, found 2026-12-23)
+
+- **What a person met**: nothing, and that was the fault. In the Dev play mode the Home page's card "How your house looks" let you
+  pick walls or move into another house, and a minute later the pick stood in the home every new character on that computer starts
+  with. The same happened to a home that was already your own, when you changed the play mode to Dev and built on.
+- **Found by**: reading the code before a release. Nobody had used the card in Dev outside a test copy of the game.
+- **Why**: Dev writes what is built in the home to the shared files (`data/homes/homestead.ron`, `data/machines/home_cell.ron`,
+  `data/machines/ship.ron`), because there the build editor makes the starting home. The card's picks and the move are edits of the
+  home too, and the rule asked only for the play mode, not whose home was standing.
+- **Fix**: in Dev the card shows the houses and changes nothing, with one sentence that says why and a button to the play mode setting.
+  A home that is already your own stays in your save in every mode (`config::authors_data_files`), and a house moved into by the page
+  control the tools use is your own from then on (`own_home::make_own`).
+- **Held by**: `gui::pages::home_outside::tests::in_the_dev_mode_the_card_only_shows_the_houses` and, in `engine::own_home::tests`,
+  `moving_house_by_the_page_control_in_dev_writes_no_shared_file` and
+  `a_house_moved_into_in_creative_stays_in_the_save_when_the_mode_changes_to_dev`.
+- **Left**: Dev always starts in the shared home, also when your save holds a home of your own.
+
+## BUG-710: the strong stand of "Dissolve" showed what is behind it in opposite colours (FIXED 2026-12-23, found 2026-12-23)
+
+- **What a person met**: on the effects row, the box of the strong "Dissolve" turned the picture behind it to its opposite colours: blue
+  over a fire, orange over the dark. Any surface that hides what is behind it did so when it was played stronger than its file says.
+- **Found by**: the walk through the test copy before a release, at night.
+- **Why**: how much a surface hides was multiplied by how strong it is played, with no upper end. The picture behind is kept by one less
+  that number, so at 2 it was taken away twice. Strips and beams had the upper end already.
+- **Fix**: stronger gives more light, never more than all of what is behind it hidden (`Instance::of`, `src/renderer/effect_shapes.rs`).
+- **Held by**: `renderer::effect_shapes::tests::a_strong_surface_never_hides_more_than_all`.

@@ -227,6 +227,7 @@ pub mod home_probe;
 /// Movie mode: record the live view to video, frame-exact, for the clip
 /// maker (scripts/make-clips.js, 2026-09-30).
 pub mod movie;
+pub(crate) mod moving_house;
 /// The play journal's frame half (2026-10-24): a mark's picture through the renderer, and what the
 /// frame watcher sees each frame. The store is the core's crates/humanity-core/src/play_journal.rs.
 pub mod play_journal_frame;
@@ -259,6 +260,8 @@ pub mod move_check;
 /// How a mushroom crop is drawn: its fruiting blocks or cased bed, and the
 /// mushrooms on them by stage (2026-09-27).
 pub mod fungus_mesh;
+/// A grow tower's body and where its cups are, made from its file's numbers (2026-12-22).
+pub(crate) mod grow_tower;
 /// Where a garden plot's plants stand: plots of a machine, the crop's rows at
 /// its real spacing, and the clump rule above the visual cap (2026-09-26).
 pub mod plant_layout;

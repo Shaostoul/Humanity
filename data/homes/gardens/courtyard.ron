@@ -1,0 +1,24 @@
+// HumanityOS GARDEN PLAN: the courtyard house's court (data/homes/shipped/homestead_courtyard.ron,
+// docs/design/home-grid.md section 13.3): paved, a fig tree for shade in a planter in the middle, and
+// two beds of salad and herbs against the west wall, near the kitchen. Read by
+// crates/humanity-ship/src/gardens.rs, which a plan's other settings are explained in.
+//
+// Edit it in Notepad: a tree is one line, a bed is one line. Positions are metres from the court's own
+// corner by the garden gate (x along the ship's axis, 0 to 8, z round the floor, 0 to 13). The planter
+// is a 3 m square of 0.45 m walls (the design's `walls`): move it there and its tree and soil here.
+(
+    name: "Courtyard",
+    default_for: ["homestead_courtyard"],
+    zone: "room-court",
+    floor: Some("paving"),
+    // The planter's soil, 0.35 m up inside its walls.
+    ground: [
+        (look: "soil_on_steel_deck", from: (2.7, 5.2), to: (5.3, 7.8), height: 0.35),
+    ],
+    beds: [
+        (machine: "grow_bed", crops: ["lettuce", "garlic"], origin: (0.8, 2.2), rows: 2, cols: 1, spacing: (1.0, 2.4), rotation: 90.0),
+    ],
+    plants: [
+        (plant: "fig", at: (4.0, 6.5), growth: Some(0.9)),
+    ],
+)

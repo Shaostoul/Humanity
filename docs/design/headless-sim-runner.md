@@ -354,7 +354,12 @@ the windowed game and the soak step the same sim the same way:
   Since skills rung 2 (2026-11-15) the routine's report also lists each try its acts made at a skill
   (a harvest trains farming) with its number in the rest window and what practice quality made it
   worth (`sim_routine::practice_since`, `sim_soak::practice_text`, docs/design/skills.md section 10).
-  Today's daily routine harvests nothing before its first lettuce ripens, about 20 game days in.
+  Since 2026-12-23 a new home comes with a planted garden, some of it ripe, so the routine harvests
+  from the first day: a meal is one of the garden's own and then a filling food (the Barn's when none
+  is carried), and at 20:30 the rest of the day's harvest goes into the Barn (`act: Store` with no
+  `what`). `crops.health` is the average crop's health since then, not the sum: with some 276 crops
+  the sum's error at the 600 s step was 9.08 of 27,600, 0.033 a crop, over a tolerance written for
+  the first tower's four.
 - The bridges' quantities are observables with tolerance rows: the environment around the body
   (`env.air_c`, `env.humidity`, `env.o2_kpa`, `env.g_load`) and the backpack (`pack.items`,
   `pack.water_l`).

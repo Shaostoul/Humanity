@@ -16,6 +16,7 @@ pub mod humidity;
 pub mod heat;
 pub mod outlook;
 pub mod sowing;
+pub mod first_planting;
 pub mod step_path;
 pub mod clock;
 pub mod versions;
@@ -2615,7 +2616,7 @@ impl FarmingSystem {
             .get::<&mut humanity_core::ecs::components::SoilMemory>(memory)
             .map(|mut m| std::mem::take(&mut m.rooms))
             .unwrap_or_default();
-        let mut breathed: HashMap<String, f64> = HashMap::new();
+        let mut breathed: std::collections::BTreeMap<String, f64> = std::collections::BTreeMap::new();
         // Every soil unit's pH (soil_ph.rs), taken out the same way. Its lime,
         // sulfur and nitrifying ammonium react first, on garden days (the
         // crops' clock, not paused at night: soil chemistry goes on).

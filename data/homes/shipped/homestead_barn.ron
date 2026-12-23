@@ -1,0 +1,313 @@
+// HumanityOS home design: the BARN HOUSE (2026-12-22, docs/design/home-grid.md section 13.3): the house and
+// an 8 x 8 m barn under one roof 13 m long, the barn's wide door on the garden, the hens beside it.
+//
+// To change every barn house, edit this file and rebuild the game (it is built into the exe).
+// It is a homestead (`kind`), so it fits every homestead plot, and data/homes/variety/homestead.ron's
+// "design" choice deals it to some of them. What every homestead shares it shares: the front walk at
+// (0, 31), the garden of 34 x 34 m, the lift over the pod below deck, the trunk where the ship's lines
+// come up, and the command center between them (homestead.ron says why each stands where it does).
+// Home-local metres: x along the ship's axis from the street, z round the floor. Its greenhouses are
+// the homestead's sizes, so the same garden plans fill them (data/homes/gardens/).
+//
+//   z=55 +------+---------+---------+----------------------+
+//        |      |  COOL   |TROPICAL |      WARM GLASS      |
+//        |      |  8 x 8  |  8 x 8  |        13 x 13       |
+//   z=47 | OPEN +---------+---------+                      |
+//        | GRASS          |TEMPERATE|            [lift]    |
+//   z=42 |                |  8 x 8  +-----------+----------+
+//   z=39 |                +---------+   BARN    |  HOUSE   |
+//        |                |HENS 8x5 |   8 x 8   |  5 x 8   |
+//   z=34 +----------------+---------+-wide door-+--door----+
+//        |                  GARDEN  34 x 34                |
+//   z=0  +-------------------------------------------------+
+//       x=0    x=5      x=13      x=21        x=29       x=34
+//
+// The barn opens onto the garden, the house, the warm glass and the hens' run. The cool glass stands at
+// the back of the grass, joined to the tropical.
+(
+    kind: "homestead",
+    door: (0.0, 31.0),
+    trunk: (30.65, 39.5),
+    berth: Some((from: (-1.0, 29.0), to: (-3.5, 17.5), gap: 1.5)),
+    body: (
+        width: 34.0,
+        depth: 55.0,
+        height: 5.0,
+        shell_material: 1,
+        roof_material: 4,
+        open_roof: true,
+        open_shell: [
+            // The garden's line: a mowing strip of concrete set 3 cm proud of the ground, 2 m left clear where
+            // the front walk comes in, and a fence toward the plot behind (homestead.ron).
+            (a: (0.0, 0.0), b: (0.0, 30.0), height: 0.03, material: 2),
+            (a: (0.0, 30.0), b: (0.0, 32.0), height: 0.0, material: 2),
+            (a: (0.0, 32.0), b: (0.0, 34.0), height: 0.03, material: 2),
+            (a: (34.0, 0.0), b: (34.0, 34.0), height: 0.9, material: 3, thickness: Some(0.06), part: Fence),
+            (a: (0.0, 0.0), b: (34.0, 0.0), height: 0.03, material: 2),
+            // The grass's fence, 0.9 m.
+            (a: (0.0, 34.0), b: (0.0, 55.0), height: 0.9, material: 3, thickness: Some(0.06), part: Fence),
+            (a: (0.0, 55.0), b: (5.0, 55.0), height: 0.9, material: 3, thickness: Some(0.06), part: Fence),
+            (a: (5.0, 55.0), b: (34.0, 55.0), height: 0.0, material: 2),
+            (a: (34.0, 34.0), b: (34.0, 55.0), height: 0.0, material: 2),
+        ],
+        walls: [
+            // ---- THE HOUSE (wood, 3 m), at the plot's back over the lift's strip ----
+            // The front wall, facing the garden: the front door into the living room, a window either side.
+            (
+                a: (34.0, 34.05),
+                b: (29.0, 34.05),
+                height: 3.0,
+                material: 3,
+                openings: [
+                    (kind: Window, at: 0.6, width: 0.9, sill: 0.9, height: 1.3, style: "fixed", open_dist: 2.6, locked: false, auto_open: true, control_panel: false, locks: []),
+                    (kind: Door, at: 2.0, width: 1.0, sill: 0.0, height: 2.1, style: "swing", open_dist: 2.6, locked: false, auto_open: true, control_panel: false, locks: []),
+                    (kind: Window, at: 3.5, width: 0.9, sill: 0.9, height: 1.3, style: "fixed", open_dist: 2.6, locked: false, auto_open: true, control_panel: false, locks: []),
+                ],
+                thickness: Some(0.15),
+                layers: [],
+                part: Walls,
+            ),
+            // The back wall, its outer face on the plot's back edge: a window (the hens' door it had is
+            // the coop's gate now).
+            (
+                a: (33.925, 34.0),
+                b: (33.925, 42.0),
+                height: 3.0,
+                material: 3,
+                openings: [
+                    (kind: Window, at: 3.6, width: 0.9, sill: 0.9, height: 1.3, style: "fixed", open_dist: 2.6, locked: false, auto_open: true, control_panel: false, locks: []),
+                ],
+                thickness: Some(0.15),
+                layers: [],
+                part: Walls,
+            ),
+            // The side toward the cool glass: a door into it, and a window over the kitchen.
+            (
+                a: (29.0, 34.0),
+                b: (29.0, 42.0),
+                height: 3.0,
+                material: 3,
+                openings: [
+                    (kind: Window, at: 0.4, width: 0.9, sill: 1.0, height: 1.1, style: "fixed", open_dist: 2.6, locked: false, auto_open: true, control_panel: false, locks: []),
+                    (kind: Door, at: 3.4, width: 0.9, sill: 0.0, height: 2.1, style: "swing", open_dist: 2.6, locked: false, auto_open: true, control_panel: false, locks: []),
+                ],
+                thickness: Some(0.15),
+                layers: [],
+                part: Walls,
+            ),
+            // The wall to the warm glass, beside the lift's tower.
+            (
+                a: (33.925, 42.0),
+                b: (29.0, 42.0),
+                height: 3.0,
+                material: 3,
+                openings: [
+                    (kind: Window, at: 1.0, width: 0.6, sill: 1.6, height: 0.6, style: "fixed", open_dist: 2.6, locked: false, auto_open: true, control_panel: false, locks: []),
+                ],
+                thickness: Some(0.15),
+                layers: [],
+                part: Walls,
+            ),
+            // Living | the wet corner (D): its door.
+            (
+                a: (34.0, 39.0),
+                b: (31.0, 39.0),
+                height: 3.0,
+                material: 3,
+                openings: [
+                    (kind: Door, at: 1.5, width: 0.8, sill: 0.0, height: 2.1, style: "slide", open_dist: 2.6, locked: false, auto_open: true, control_panel: false, locks: []),
+                ],
+                thickness: Some(0.1),
+                layers: [],
+            ),
+            // The wet corner | the pillar's squares.
+            (
+                a: (31.0, 39.0),
+                b: (31.0, 42.0),
+                height: 3.0,
+                material: 3,
+                openings: [],
+                thickness: Some(0.1),
+                layers: [],
+            ),
+            // Living | the command center, open: the command seat borrows 0.3 m2 from the living
+            // room (minimum-home.md 5.1). The wall's end at the back is the trunk's shaft.
+            (
+                a: (31.0, 39.0),
+                b: (29.0, 39.0),
+                height: 3.0,
+                material: 3,
+                openings: [
+                    (kind: Door, at: 0.8, width: 1.1, sill: 0.0, height: 2.3, style: "fixed", open_dist: 2.6, locked: false, auto_open: true, control_panel: false, locks: []),
+                ],
+                thickness: Some(0.1),
+                layers: [],
+            ),
+            // ---- THE PILLAR ----
+            // The trunk's shaft (square A), 1.0 x 0.7 m, with its full-height access door (home-grid.md
+            // section 4: "a shaft of their own, with a full-height access door"), 0.6 m wide, where the
+            // command center's floor in front of it is clear.
+            (
+                a: (30.3, 39.0),
+                b: (30.3, 40.0),
+                height: 3.0,
+                material: 2,
+                openings: [],
+                thickness: Some(0.1),
+                layers: [],
+            ),
+            (
+                a: (31.0, 40.0),
+                b: (30.3, 40.0),
+                height: 3.0,
+                material: 2,
+                openings: [
+                    (kind: Door, at: 0.05, width: 0.6, sill: 0.0, height: 2.7, style: "swing", open_dist: 2.6, locked: false, auto_open: false, control_panel: false, locks: []),
+                ],
+                thickness: Some(0.1),
+                layers: [],
+            ),
+            // The lift's shaft, outside the wall to the warm glass: 3.1 x 2.55 m with its walls, the pod's
+            // shaft below exactly (data/ship/home_pod.ron), its head 3.65 m over the yard, its 1.3 m door
+            // onto the warm glass toward the back.
+            (
+                a: (31.1, 42.0),
+                b: (31.1, 44.55),
+                height: 3.65,
+                material: 2,
+                openings: [
+                    (kind: Door, at: 0.63, width: 1.3, sill: 0.0, height: 2.1, style: "slide", open_dist: 2.6, locked: false, auto_open: true, control_panel: false, locks: []),
+                ],
+                thickness: Some(0.15),
+                layers: [],
+            ),
+            (
+                a: (31.1, 44.55),
+                b: (28.0, 44.55),
+                height: 3.65,
+                material: 2,
+                openings: [],
+                thickness: Some(0.15),
+                layers: [],
+            ),
+            (
+                a: (28.0, 42.0),
+                b: (28.0, 44.55),
+                height: 3.65,
+                material: 2,
+                openings: [],
+                thickness: Some(0.15),
+                layers: [],
+            ),
+            // ---- THE BARN (wood, 3 m): its wide door and a window to the garden, a door to the hens, one to the
+            // warm glass; the house's side door opens into it ----
+            (a: (29.0, 34.05), b: (21.0, 34.05), height: 3.0, material: 3, openings: [
+                (kind: Window, at: 0.7, width: 0.9, sill: 0.9, height: 1.3, style: "fixed", open_dist: 2.6, locked: false, auto_open: true, control_panel: false, locks: []),
+                (kind: Door, at: 2.6, width: 2.6, sill: 0.0, height: 2.6, style: "slide", open_dist: 2.6, locked: false, auto_open: true, control_panel: false, locks: []),
+                (kind: Window, at: 6.3, width: 0.9, sill: 0.9, height: 1.3, style: "fixed", open_dist: 2.6, locked: false, auto_open: true, control_panel: false, locks: []),
+            ], thickness: Some(0.15), layers: [], part: Walls),
+            (a: (21.075, 34.0), b: (21.075, 42.0), height: 3.0, material: 3, openings: [
+                (kind: Door, at: 1.5, width: 1.0, sill: 0.0, height: 1.9, style: "swing", open_dist: 2.6, locked: false, auto_open: true, control_panel: false, locks: []),
+            ], thickness: Some(0.15), layers: [], part: Walls),
+            (a: (29.0, 42.0), b: (21.0, 42.0), height: 3.0, material: 3, openings: [
+                (kind: Door, at: 4.0, width: 1.2, sill: 0.0, height: 2.1, style: "slide", open_dist: 2.6, locked: false, auto_open: true, control_panel: false, locks: []),
+            ], thickness: Some(0.15), layers: [], part: Walls),
+            // ---- THE GREENHOUSES (glass between posts, on a low solid wall: data/homes/greenhouses.ron) ----
+            // The warm glass: its far wall, its back wall, and its wall to the west with its doors.
+            (a: (21.0, 54.95), b: (33.95, 54.95), height: 4.0, material: 11, openings: [], thickness: Some(0.1), layers: []),
+            (a: (33.95, 42.0), b: (33.95, 54.95), height: 4.0, material: 11, openings: [], thickness: Some(0.1), layers: []),
+            (a: (21.0, 42.0), b: (21.0, 55.0), height: 4.0, material: 11, openings: [
+                (kind: Door, at: 2.5, width: 1.2, sill: 0.0, height: 2.1, style: "slide", open_dist: 2.6, locked: false, auto_open: true, control_panel: false, locks: []),
+                (kind: Door, at: 9.0, width: 1.2, sill: 0.0, height: 2.1, style: "slide", open_dist: 2.6, locked: false, auto_open: true, control_panel: false, locks: []),
+            ], thickness: Some(0.1), layers: []),
+            // The temperate and the tropical glass: to the grass, to the hens, and between them.
+            (a: (13.0, 39.0), b: (13.0, 47.0), height: 4.0, material: 11, openings: [
+                (kind: Door, at: 4.0, width: 1.2, sill: 0.0, height: 2.1, style: "slide", open_dist: 2.6, locked: false, auto_open: true, control_panel: false, locks: []),
+            ], thickness: Some(0.1), layers: []),
+            (a: (13.0, 39.0), b: (21.0, 39.0), height: 4.0, material: 11, openings: [], thickness: Some(0.1), layers: []),
+            (a: (21.0, 39.0), b: (21.0, 42.0), height: 4.0, material: 11, openings: [], thickness: Some(0.1), layers: []),
+            (a: (13.0, 47.0), b: (21.0, 47.0), height: 4.0, material: 11, openings: [
+                (kind: Door, at: 4.0, width: 1.2, sill: 0.0, height: 2.1, style: "slide", open_dist: 2.6, locked: false, auto_open: true, control_panel: false, locks: []),
+            ], thickness: Some(0.1), layers: []),
+            // The cool glass: a door to the tropical, one to the grass.
+            (a: (13.0, 47.0), b: (13.0, 55.0), height: 4.0, material: 11, openings: [
+                (kind: Door, at: 4.0, width: 1.2, sill: 0.0, height: 2.1, style: "slide", open_dist: 2.6, locked: false, auto_open: true, control_panel: false, locks: []),
+            ], thickness: Some(0.1), layers: []),
+            (a: (5.0, 47.0), b: (13.0, 47.0), height: 4.0, material: 11, openings: [], thickness: Some(0.1), layers: []),
+            (a: (5.05, 47.0), b: (5.05, 55.0), height: 4.0, material: 11, openings: [
+                (kind: Door, at: 5.5, width: 1.2, sill: 0.0, height: 2.1, style: "slide", open_dist: 2.6, locked: false, auto_open: true, control_panel: false, locks: []),
+            ], thickness: Some(0.1), layers: []),
+            (a: (5.05, 54.95), b: (21.0, 54.95), height: 4.0, material: 11, openings: [], thickness: Some(0.1), layers: []),
+            // ---- THE HENS' RUN AND THE GRASS (wooden fences, 2 m) ----
+            (a: (13.0, 34.0), b: (13.0, 39.0), height: 2.0, material: 3, openings: [
+                (kind: Door, at: 2.0, width: 1.0, sill: 0.0, height: 1.9, style: "swing", open_dist: 1.2, locked: false, auto_open: true, control_panel: false, locks: []),
+            ], thickness: Some(0.06), layers: [], part: Fence),
+            (a: (13.0, 34.0), b: (21.0, 34.0), height: 2.0, material: 3, openings: [], thickness: Some(0.06), layers: [], part: Fence),
+            (a: (0.0, 34.0), b: (13.0, 34.0), height: 2.0, material: 3, openings: [
+                (kind: Door, at: 6.0, width: 1.0, sill: 0.0, height: 1.9, style: "swing", open_dist: 1.2, locked: false, auto_open: true, control_panel: false, locks: []),
+            ], thickness: Some(0.06), layers: [], part: Fence),
+        ],
+        floors: [
+            // One roof over the house and the barn, its ridge along both.
+            (a: (21.0, 34.0), b: (34.0, 42.0), top: 3.0, thickness: 0.25, label: Some("The house's and the barn's roof"), roof_eaves: Some((0.35, 0.45, 0.0, 0.0))),
+            // The greenhouses' roofs (homestead.ron), their ridges all round the floor.
+            (a: (13.0, 39.0), b: (21.0, 47.0), top: 4.0, thickness: 0.01, material: Glass, label: Some("The temperate greenhouse's glass"), greenhouse: Some((build: "venlo", ridge: Z))),
+            (a: (13.0, 47.0), b: (21.0, 55.0), top: 4.0, thickness: 0.01, material: Glass, label: Some("The tropical greenhouse's glass"), greenhouse: Some((build: "venlo", ridge: Z))),
+            (a: (5.0, 47.0), b: (13.0, 55.0), top: 4.0, thickness: 0.01, material: Glass, label: Some("The cool greenhouse's glass"), greenhouse: Some((build: "venlo", ridge: Z))),
+            (a: (21.0, 42.0), b: (34.0, 55.0), top: 4.0, thickness: 0.01, material: Glass, label: Some("The warm greenhouse's glass"), greenhouse: Some((build: "venlo", ridge: Z))),
+        ],
+        shell_thickness: None,
+        lights: [
+            // The house: a panel over the living room, one over the kitchen end, one in the wet corner
+            // and one at the command center.
+            (type_id: "ceiling_panel", pos: (32.5, 2.7, 36.5), dir: (0.0, -1.0, 0.0), on: true, color: None, intensity: None, range: None, path: [], subdivision: 0),
+            (type_id: "ceiling_panel", pos: (30.0, 2.7, 36.5), dir: (0.0, -1.0, 0.0), on: true, color: None, intensity: None, range: None, path: [], subdivision: 0),
+            (type_id: "ceiling_panel", pos: (32.5, 2.7, 40.5), dir: (0.0, -1.0, 0.0), on: true, color: None, intensity: None, range: None, path: [], subdivision: 0),
+            (type_id: "ceiling_panel", pos: (29.9, 2.7, 40.6), dir: (0.0, -1.0, 0.0), on: true, color: None, intensity: None, range: None, path: [], subdivision: 0),
+            // The trunk's shaft: a service light.
+            (type_id: "cool_panel", pos: (30.65, 2.6, 39.5), dir: (0.0, -1.0, 0.0), on: false, color: None, intensity: None, range: None, path: [], subdivision: 0),
+            // The lift's car.
+            (type_id: "ceiling_panel", pos: (29.55, 2.9, 43.275), dir: (0.0, -1.0, 0.0), on: true, color: None, intensity: None, range: None, path: [], subdivision: 0),
+            // The barn's.
+            (type_id: "ceiling_panel", pos: (25.0, 2.7, 38.0), dir: (0.0, -1.0, 0.0), on: true, color: None, intensity: None, range: None, path: [], subdivision: 0),
+            // The greenhouses: a grow panel over each one's beds, hung from the girders.
+            (type_id: "cool_panel", pos: (9.0, 2.9, 51.0), dir: (0.0, -1.0, 0.0), on: true, color: None, intensity: None, range: None, path: [], subdivision: 0),
+            (type_id: "cool_panel", pos: (27.5, 2.9, 50.67), dir: (0.0, -1.0, 0.0), on: true, color: None, intensity: None, range: None, path: [], subdivision: 0),
+            (type_id: "cool_panel", pos: (17.0, 2.9, 43.0), dir: (0.0, -1.0, 0.0), on: true, color: None, intensity: None, range: None, path: [], subdivision: 0),
+            (type_id: "cool_panel", pos: (17.0, 2.9, 51.0), dir: (0.0, -1.0, 0.0), on: true, color: None, intensity: None, range: None, path: [], subdivision: 0),
+            // The hens' lamp and the grass's.
+            (type_id: "warm_lamp", pos: (17.0, 2.4, 36.5), dir: (0.0, -1.0, 0.0), on: true, color: None, intensity: None, range: None, path: [], subdivision: 0),
+            (type_id: "warm_lamp", pos: (7.0, 2.4, 37.6), dir: (0.0, -1.0, 0.0), on: true, color: None, intensity: None, range: None, path: [], subdivision: 0),
+            // The garden's, by its gate and by the walk to the front door.
+            (type_id: "warm_lamp", pos: (3.0, 2.4, 29.0), dir: (0.0, -1.0, 0.0), on: true, color: None, intensity: None, range: None, path: [], subdivision: 0),
+            (type_id: "warm_lamp", pos: (24.0, 2.4, 31.0), dir: (0.0, -1.0, 0.0), on: true, color: None, intensity: None, range: None, path: [], subdivision: 0),
+        ],
+        spawn: Some((31.675, 35.3)),
+        structures: [],
+        road_nodes: [],
+        road_edges: [],
+        zones: [
+            (id: "room-living", type_id: "room_living", origin: (29.0, 0.0, 34.0), size: (5.0, 3.0, 5.0), label: "Living, kitchen and bed", room_type: Some("studio")),
+            (id: "room-wet", type_id: "room_wetroom", origin: (31.0, 0.0, 39.0), size: (3.0, 3.0, 3.0), label: "Wet corner", room_type: Some("wetroom")),
+            (id: "room-trunk", type_id: "room_utility", origin: (30.3, 0.0, 39.0), size: (0.7, 3.0, 1.0), label: "The trunk", room_type: Some("life_support")),
+            (id: "room-command", type_id: "room_study", origin: (29.0, 0.0, 39.0), size: (2.0, 3.0, 3.0), label: "Command center and stair down", room_type: Some("computer")),
+            (id: "room-lift", type_id: "room_hall", origin: (28.0, 0.0, 42.0), size: (3.1, 3.65, 2.55), label: "Lift", room_type: Some("hall")),
+            // The barn: an open floor between its four doors, and shelves along its back wall on either side of
+            // the door there. Only a part of type "storage" is filled with shelving (data/blueprints/zone_filler.ron).
+            (id: "room-barn", type_id: "room_workshop", origin: (21.0, 0.0, 34.0), size: (8.0, 3.0, 6.6), label: "Barn", room_type: Some("storage")),
+            (id: "room-barn-part-2", type_id: "storage", origin: (21.0, 0.0, 40.6), size: (2.7, 3.0, 1.4), label: "Barn", room_type: Some("storage")),
+            (id: "room-barn-part-3", type_id: "room_workshop", origin: (23.7, 0.0, 40.6), size: (1.4, 3.0, 1.4), label: "Barn", room_type: Some("storage")),
+            (id: "room-barn-part-4", type_id: "storage", origin: (25.1, 0.0, 40.6), size: (3.9, 3.0, 1.4), label: "Barn", room_type: Some("storage")),
+            (id: "room-cool", type_id: "room_garden", origin: (5.0, 0.0, 47.0), size: (8.0, 4.0, 8.0), label: "Cool greenhouse", room_type: Some("hydroponics")),
+            (id: "room-warm", type_id: "room_garden", origin: (21.0, 0.0, 42.0), size: (13.0, 4.8, 13.0), label: "Warm greenhouse", room_type: Some("hydroponics")),
+            (id: "room-temperate", type_id: "room_garden", origin: (13.0, 0.0, 39.0), size: (8.0, 5.0, 8.0), label: "Temperate greenhouse", room_type: Some("hydroponics")),
+            (id: "room-tropical", type_id: "room_garden", origin: (13.0, 0.0, 47.0), size: (8.0, 5.0, 8.0), label: "Tropical greenhouse", room_type: Some("hydroponics")),
+            (id: "room-coop", type_id: "room_garden", origin: (13.0, 0.0, 34.0), size: (8.0, 3.0, 5.0), label: "Hens' coop and run", room_type: Some("ranch")),
+            (id: "room-garden", type_id: "room_garden", origin: (0.0, 0.0, 0.0), size: (34.0, 3.0, 34.0), label: "Garden", room_type: Some("garden")),
+            (id: "room-grass", type_id: "room_garden", origin: (0.0, 0.0, 34.0), size: (13.0, 3.0, 13.0), label: "Open grass", room_type: Some("garden")),
+            (id: "room-grass-part-2", type_id: "room_garden", origin: (0.0, 0.0, 47.0), size: (5.0, 3.0, 8.0), label: "Open grass", room_type: Some("garden")),
+        ],
+        rail_nodes: [],
+        rail_edges: [],
+    ),
+)

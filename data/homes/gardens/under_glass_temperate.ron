@@ -3,8 +3,9 @@
 // data/machines/home_cell.ron). Read by crates/humanity-ship/src/gardens.rs, which a plan's other
 // settings are explained in, and drawn by src/engine/plot_gardens.rs.
 //
-// Edit it in Notepad: a block of beds is one line, a tree is one line. Positions are the design's
-// metres, as data/homes/homestead.ron measures them. Every plant is a row of data/plants.csv.
+// Edit it in Notepad: a block of beds is one line, a tree is one line. Positions are metres from the
+// greenhouse's own corner (x along the ship's axis, z round the floor), so the same plan fills it
+// wherever a house design stands it. Every plant is a row of data/plants.csv.
 //
 // WHY THIS LAYOUT. Summer crops that want steady warmth, a crop a row: tomatoes trained up strings
 // along the back, low strawberries where the doors are.
@@ -12,13 +13,11 @@
     name: "Temperate greenhouse",
     default_for: ["homestead"],
     zone: "room-temperate",
+    floor: Some("greenhouse_floor"),
     beds: [
-        (machine: "grow_bed", crops: ["tomato"], origin: (14.8, 40.0), rows: 1, cols: 3, spacing: (2.2, 1.5)),
-        (machine: "grow_bed", crops: ["tomato"], origin: (14.8, 41.6), rows: 1, cols: 3, spacing: (2.2, 1.5)),
-        (machine: "grow_bed", crops: ["strawberry"], origin: (14.8, 43.2), rows: 1, cols: 3, spacing: (2.2, 1.5)),
-        (machine: "grow_bed", crops: ["strawberry"], origin: (14.8, 44.8), rows: 1, cols: 3, spacing: (2.2, 1.5)),
-    ],
-    ground: [
-        (look: "greenhouse_floor", from: (13.0, 39.0), to: (21.0, 47.0)),
+        (machine: "grow_bed", crops: ["tomato"], origin: (1.8, 1.0), rows: 1, cols: 3, spacing: (2.2, 1.5)),
+        (machine: "grow_bed", crops: ["tomato"], origin: (1.8, 2.6), rows: 1, cols: 3, spacing: (2.2, 1.5)),
+        (machine: "grow_bed", crops: ["strawberry"], origin: (1.8, 4.2), rows: 1, cols: 3, spacing: (2.2, 1.5)),
+        (machine: "grow_bed", crops: ["strawberry"], origin: (1.8, 5.8), rows: 1, cols: 3, spacing: (2.2, 1.5)),
     ],
 )

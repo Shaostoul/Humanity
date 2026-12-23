@@ -315,7 +315,9 @@ pub(crate) fn showcase_gate(
     if !(play_mode.allows(crate::config::Capability::FreeResources) && creative) {
         return Err("free resources are off (Normal mode, or the Creative toggle), so the garden is the player's to plant");
     }
-    if world.query::<&humanity_core::ecs::components::CropInstance>().iter().next().is_some() {
+    // What already grows in a new home nobody has kept yet (2026-12-22) gives way to it.
+    use humanity_systems::farming::first_planting::FirstPlanting;
+    if world.query::<hecs::Without<&humanity_core::ecs::components::CropInstance, &FirstPlanting>>().iter().next().is_some() {
         return Err("crops already present");
     }
     Ok(())
@@ -324,7 +326,7 @@ pub(crate) fn showcase_gate(
 /// Perpetual showcase auto-seed (v0.863). Operator: "just preload everything
 /// with plants at different stages... a perpetual showcase." Whenever the
 /// world holds ZERO crops (fresh boot, empty save, everything harvested),
-/// replant every grow surface at staggered growth stages: each tower column
+/// (or only a new home's first planting, which it replaces) replant every grow surface at staggered growth stages: each tower column
 /// gets its config's curated plantings (or a whole-tower override, e.g. the
 /// ntower_0 strawberry hero), each bed/field/rack gets its mapped crop.
 /// Crops persist in the save now, so this fires only on a genuinely empty
@@ -438,6 +440,16 @@ pub(crate) fn auto_seed_showcase(state: &mut EngineState) {
     }
     if to_spawn.is_empty() {
         return;
+    }
+    let first: Vec<hecs::Entity> = state
+        .game_world
+        .world
+        .query::<(hecs::Entity, &humanity_systems::farming::first_planting::FirstPlanting)>()
+        .iter()
+        .map(|(e, _)| e)
+        .collect();
+    for e in first {
+        let _ = state.game_world.world.despawn(e);
     }
     let count = to_spawn.len();
     for c in to_spawn {
@@ -1558,6 +1570,11 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
     // away after. The console's answer is this log line ("Showcase: console <line> -> <answer>",
     // which verify-falls reads). Permanent dev tooling.
     crate::engine::verbs::take(state, &grab, "console");
+    // {"move_into":"homestead_tower"} (2026-12-22): the Home page's "Move into this house", for that
+    // design's id (engine/moving_house.rs), as its button asks for it. Permanent dev tooling.
+    if let Some(id) = grab("move_into") {
+        state.gui_state.homes.move_into = Some(id);
+    }
     // {"page":"homes"} (ship homes 5b, 2026-10-12): open that page, as its nav item does (the
     // history keeps it as a step beside the page before). verify-copresence --household opens the
     // Home page, whose Household card it then clicks through. Permanent dev tooling.
@@ -6503,6 +6520,14 @@ mod showcase_gate_tests {
             growing_seconds: 0.0,
         },));
         assert_eq!(showcase_gate(&growing, PlayMode::Dev, true), Err("crops already present"));
+        // What a new home comes with gives way to it, until a save has kept it.
+        let mut new = hecs::World::new();
+        let dir = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
+        let starts = humanity_ship::starts::Starts::load(&dir);
+        crate::save_load::fresh_garden(&mut new, &dir, starts.default_start(), "solo");
+        assert!(new.query::<&humanity_core::ecs::components::CropInstance>().iter().count() > 0);
+        assert_eq!(showcase_gate(&new, PlayMode::Dev, true), Ok(()));
+        assert!(showcase_gate(&new, PlayMode::Normal, false).is_err(), "in Normal it is the garden you keep");
     }
 }
 

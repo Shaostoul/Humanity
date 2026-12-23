@@ -211,7 +211,9 @@ header says where its garden lies and which walks must stay clear; read it first
 
 Every homestead nobody gardens has its four greenhouses planted too, each from a plan of its own:
 `under_glass_cool.ron`, `under_glass_temperate.ron`, `under_glass_tropical.ron` and
-`under_glass_warm.ron`. Your own greenhouses grow what stands in them.
+`under_glass_warm.ron`. Your own greenhouses grow what stands in them. The open grass
+(`open_grass.ron`) and the hens' run (`hens_run.ron`) have plans too, with nothing planted in them,
+and the courtyard house's court has one of its own (`courtyard.ron`).
 
 Which homestead gets which garden is `data/homes/variety/homestead.ron`: its `garden` choice lists
 the plans with a `weight` each, how often it is dealt against the others (2 is twice as often as
@@ -219,9 +221,12 @@ the plans with a `weight` each, how often it is dealt against the others (2 is t
 own on the ring, copy a plan file, change it, and add a line with its file name to that list.
 
 - `name`: the name a person reads.
-- `default_for`: the kinds of design whose garden this is when no recipe deals one. A plan for a
-  greenhouse's zone fills that greenhouse on every plot of the kind.
-- `zone`: the design's zone the garden fills; every bed and plant stands inside it.
+- `default_for`: the kinds of home whose garden this is when no recipe deals one, or the one house
+  design it is for (`homestead_courtyard`). A plan for a greenhouse's zone fills that greenhouse on
+  every plot of the kind.
+- `zone`: the room the garden fills; every bed and plant stands inside it.
+- `floor`: what that whole room is laid in, whatever its shape: a row of `data/ship/looks.ron`, such
+  as `soil_on_steel_deck`, grass and soil. To see the garden in another look, name another row.
 - `beds`: blocks of soil beds, one line each: `machine` (a soil bed type, such as `grow_bed`),
   `crops` (bed by bed in turn, along x first), `origin` (the first bed's centre), `rows`,
   `cols`, `spacing` (from one bed's centre to the next) and, if you like, `rotation` in degrees.
@@ -232,36 +237,46 @@ own on the ring, copy a plan file, change it, and add a line with its file name 
   `from` and `to` (the row's two ends), `every` (metres from one plant to the next) and, if you
   like, `growth`, `posts_every` (6), `post_height` (1.3), `wire_height` (1.1) and `arm` (0.7, how
   far apart the two wires run). The kitchen garden and the market garden have one each to copy.
-- `ground`: what the garden stands on, one line an area: `look` (a row of `data/ship/looks.ron`,
-  such as `soil_on_steel_deck`, grass and soil), `from` and `to` (two opposite corners). An area
-  may cover only an open garden of the design (a zone whose room type is `garden`), the hens' run
-  or the greenhouse the plan is for, never the house. To see the garden in another look, change `look` to another row of that file.
+- `ground`: parts of the room laid in a look of their own over the floor, one line an area: `look`,
+  `from` and `to` (two opposite corners) and, for a planter, `height` (metres up). An area may lie
+  only in the plan's own room.
 
-Positions are the design's metres: x along the ship's axis and z round the floor, as the header
-of each file explains. To plant a tree, copy one `plants` line, change its `plant` and `at`, and
+Positions are metres from the room's own corner: x along the ship's axis and z round the floor, as
+the header of each file explains. So one plan fills the cool greenhouse of every house design,
+wherever the design stands it. To plant a tree, copy one `plants` line, change its `plant` and `at`, and
 save. If the change does not show, start the game again.
 
 ### Part 2c: the houses' walls, roofs and colours
 
-The other homesteads on the ring are one design, finished differently on each plot: the walls, the
+The other homesteads on the ring are five houses: the homestead you start in, a tower house of two
+storeys, a long house, a courtyard house and a barn house. The `design` choice of
+`data/homes/variety/homestead.ron` says how often each is dealt (the houses themselves are
+`data/homes/shipped/homestead_*.ron`, built into the game, so a change to one shows after the game is
+built again). Each is finished differently on each plot: the walls, the
 roof and its shape, the fences and the paint. Your own home keeps its design's materials until you
-change them. Two text files decide the rest, and the homes around you are drawn again when you save
-either one:
+pick others: on the Home page, under **How your house looks**. There you can also look at each of the five
+houses and move into one; your things come with you. (In the Dev play mode the card only shows the
+houses: Dev builds the home everyone on this computer starts with. Pick yours in Creative or Normal.)
+Two text files decide the rest, and the
+homes around you are drawn again when you save either one:
 
 - `data/homes/variety/homestead.ron` says how often each finish is dealt. It has a `walls`, a
   `roof`, a `fence` and a `tint` choice beside the garden's, and a `weight` on each option (2 is
   twice as often as 1, 0 never). `unless` names what an option never goes with: a cob house never
   gets a steel roof.
-- `data/homes/finishes.ron` says what each finish looks like. `look` is a row of
+- `data/homes/finishes.ron` says what each finish looks like. `name` is what the Home page calls it.
+  `look` is a row of
   `data/ship/looks.ron`, `painted: true` draws it in the plot's paint, `shape` picks a roof's shape,
-  and `tints` are the twelve paints, each red, green and blue from 0 to 255.
+  and `tints` are the twelve paints, each red, green and blue from 0 to 255. `houses` holds the name and
+  the line you read about each house on the Home page.
 
 A design can name its own finish, for the buildings nobody deals one: `finishes: {"roof": "green_roof",
-"tint": "bone"}` in its `body`. The neighbourhood halls (`data/homes/shipped/commons.ron`), the town hall
+"tint": "bone"}` in its `body`. What it leaves out stays as the design draws it. The neighbourhood halls (`data/homes/shipped/commons.ron`), the town hall
 and the mall (`data/ship/shared_places.ron`) have one.
 
 To make every roof shingled, set the other roofs' weights to 0. To add a colour, copy a `tints` line,
-change its `id` and numbers, and add a line with that `id` to the recipe's `tint` choice.
+change its `id`, `name` and numbers, and add a line with that `id` to the recipe's `tint` choice. You can
+pick it for your own house at once.
 
 ### Part 3: the ship (Dev mode, playing on your own)
 

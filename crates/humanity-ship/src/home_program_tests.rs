@@ -368,12 +368,13 @@ fn wall_through_door_problems(h: &HomeDesign) -> Vec<String> {
 }
 
 /// The flood fill (`detect_rooms`, what the game's rooms are) finds every room: each zone with a
-/// room type names exactly one room, and no room is left unnamed (an unnamed room means a wall
-/// stopped short and two rooms ran together, or a room lost its zone).
+/// room type names exactly one room (a part, "<room>-part-<n>", is its room's), and no room is left
+/// unnamed (an unnamed room means a wall stopped short and two rooms ran together, or a room lost its
+/// zone).
 fn flood_problems(h: &HomeDesign) -> Vec<String> {
     let rooms = h.body.detect_rooms();
     let mut out: Vec<String> = rooms.iter().filter(|r| !h.body.zones.iter().any(|z| z.id == r.id)).map(|r| format!("{} at {} is named by no zone", r.id, r.center)).collect();
-    for z in h.body.zones.iter().filter(|z| z.room_type.is_some()) {
+    for z in h.body.zones.iter().filter(|z| z.room_type.is_some() && room_of(&z.id) == z.id) {
         let n = rooms.iter().filter(|r| r.id == z.id).count();
         if n != 1 {
             out.push(format!("{} names {n} rooms the game finds", z.id));
@@ -411,7 +412,8 @@ fn machine_problems(h: &HomeDesign, file: &str) -> (Vec<String>, BTreeSet<String
 // ───────────────────────────────────────────────────────────────────────────── the tests
 
 /// The shipped design files are what the exe embeds (a rebuild picks up an edit), every one of them
-/// (`embedded_data::SHIPPED_HOMES`), each of its own kind with its ground floor at 0. (Until
+/// (`embedded_data::SHIPPED_HOMES`), each read as the design its file is named for (a file whose kind its
+/// name does not give is left out of the exe) with its ground floor at 0. (Until
 /// 2026-12-11 this held the room program's six drafts, and that each player's copy in the repo was
 /// its design's own-home text.)
 #[test]
@@ -420,7 +422,7 @@ fn the_shipped_files_are_what_the_exe_embeds() {
         let on_disk = std::fs::read_to_string(repo().join("data").join("homes").join("shipped").join(format!("{kind}.ron"))).unwrap().replace("\r\n", "\n");
         assert_eq!(on_disk, built.replace("\r\n", "\n"), "data/homes/shipped/{kind}.ron is not what the exe embeds: rebuild");
         let h = design(kind);
-        assert_eq!(h.kind, *kind);
+        assert_eq!(HomeDesign::built_in_ref(kind).map(|d| &d.kind), Some(&h.kind), "{kind}.ron says it is a {}", h.kind);
         assert_eq!(h.body.storeys().first().map(|s| s.floor), Some(0.0));
     }
 }
@@ -468,6 +470,58 @@ fn every_bedroom_meets_the_space_standard() {
     h.body.zones.iter_mut().find(|z| z.id == "room-bedroom").unwrap().size.2 = 2.7;
     let p = bedroom_problems(&h, &double);
     assert!(p.iter().any(|p| p.starts_with("no double is 2.75 m wide")), "no double 2.75 m wide is caught: {p:?}");
+}
+
+/// EVERY HOUSE OF A KIND FITS THE SAME PLOT (2026-12-22, docs/design/home-grid.md section 13.3; the
+/// operator: "we eventually want to have them all look different instead of the same cookie cutter").
+/// Each of the homestead's designs passes every check above: its rooms tile the plot, every door joins
+/// two rooms, every room is reached from the street and lit, no wall runs through a door, and a double
+/// bedroom is big enough. And each stands on the plot and over the pod exactly as the first does: the
+/// same box on the ground, no taller than a plot allows, the same front walk, trunk, berth and
+/// garden, and the same lift shaft, trunk and command center rooms. The lift's shaft is a box inside
+/// the warm glass's and the trunk one inside the command center's in every design, so the tiling is
+/// read without those two, and the rooms the game finds without the trunk (a frame, not a room).
+/// Seen red 2026-12-22 on the courtyard house's first draft, whose grass had no fence to the garden:
+/// "homestead_courtyard: room-grass names 0 rooms the game finds".
+#[test]
+fn every_house_of_a_kind_fits_the_same_plot() {
+    let first = design("homestead");
+    let designs: Vec<&str> = HomeDesign::built_in_of("homestead").collect();
+    assert!(designs.len() >= 5, "the homestead's designs: {designs:?}");
+    let same = |h: &HomeDesign, id: &str| h.body.zones.iter().find(|z| z.id == id).map(|z| (z.origin, z.size, z.room_type.clone()));
+    let mut wrong = Vec::new();
+    for id in designs {
+        let h = design(id);
+        // Drawn with one double bed: the tower house's, upstairs.
+        let doubles: BTreeSet<String> = h.body.zones.iter().filter(|z| z.id == "room-bedroom").map(|z| z.id.clone()).collect();
+        let without = |rooms: &[&str]| {
+            let mut h = h.clone();
+            h.body.zones.retain(|z| !rooms.contains(&z.id.as_str()));
+            h
+        };
+        let mut p = tiling_problems(&without(&["room-lift", "room-trunk"]));
+        p.extend(door_problems(&h));
+        p.extend(reach_problems(&h));
+        if !doubles.is_empty() {
+            p.extend(bedroom_problems(&h, &doubles));
+        }
+        p.extend(light_problems(&h));
+        p.extend(wall_through_door_problems(&h));
+        p.extend(flood_problems(&without(&["room-trunk"])));
+        if (h.body.width, h.body.depth) != (first.body.width, first.body.depth) || h.body.height > crate::ring_plots::PLOT_HEIGHT_M {
+            p.push(format!("its box is {} x {} x {} m", h.body.width, h.body.depth, h.body.height));
+        }
+        if (h.door, h.trunk, &h.berth) != (first.door, first.trunk, &first.berth) {
+            p.push(format!("its door is at {:?}, its trunk at {:?} and its berth {:?}", h.door, h.trunk, h.berth));
+        }
+        for room in ["room-garden", "room-lift", "room-trunk", "room-command"] {
+            if same(&h, room) != same(&first, room) {
+                p.push(format!("{room} is {:?}, the homestead's {:?}", same(&h, room), same(&first, room)));
+            }
+        }
+        wrong.extend(p.into_iter().map(|p| format!("{id}: {p}")));
+    }
+    assert!(wrong.is_empty(), "\n{}", wrong.join("\n"));
 }
 
 /// Seen red (2026-11-13) on a copy with the kitchen's light dropped under the floor and the

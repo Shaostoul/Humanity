@@ -4,8 +4,8 @@
 (
     lasts_s: 0.0,
     layers: [
-        Trail(from: (0.0, 0.35, 0.0), circle_m: 0.42, circle_s: 1.3, lasts_s: 0.9, width_m: 0.07, color: (1.0, 0.62, 0.22), light: 3.0),
-        Trail(from: (0.0, 0.75, 0.0), circle_m: 0.3, circle_s: 0.9, lasts_s: 0.6, width_m: 0.05, color: (0.5, 0.75, 1.0), light: 3.0),
+        Trail(from: (0.0, 0.35, 0.0), circle_m: 0.42, circle_s: 4.4, lasts_s: 2.6, width_m: 0.07, color: (1.0, 0.62, 0.22), light: 3.0),
+        Trail(from: (0.0, 0.75, 0.0), circle_m: 0.3, circle_s: 3.4, lasts_s: 2.0, width_m: 0.05, color: (0.5, 0.75, 1.0), light: 3.0),
         Particles(effect: "magic_sparkle", from: (0.0, 0.4, 0.0), amount: 0.4, size: 0.6, speed: 0.6),
         Light(from: (0.0, 0.5, 0.0), color: (1.0, 0.75, 0.45), power: 2.0, reach_m: 4.0),
     ],

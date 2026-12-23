@@ -110,7 +110,8 @@ Both, because each answers a different question:
   out are seen on that file's stand and opened from its panel, which says what else they are used in.
 - **Where the stands go is data**, and they show while Developer mode is on, so a player's street is a
   street. The home's and the street's own files stay as they are.
-- The bursts take turns, so the row never passes three flashes in a second (section 4).
+- The bursts and the blows on the shields take turns, those by you first (`burst_within_m`), and each waits until
+  nothing flashes any more, so that it is seen whole (section 4).
 - One button stops them all, and each stand shows what it costs a frame.
 - **Measured in the game 2026-12-23** (RTX 4070, 2560x1387, the graphics card's time a frame, one running game,
   the row on, off and on again, each time the same within 0.5 ms), on the version with one tone curve:
@@ -125,7 +126,10 @@ Both, because each answers a different question:
   saves some), and the light of their lamps on the street 1 ms. Two hours earlier, before that tone curve and
   the day's other changes, the same places took 17.5 and 17.6 ms without the row, and 22.7 and 19.2 with it.
 - **Fifty at once,** by the gate, on top of the row (in the earlier version): fires (flames alone) 0.03 ms; shields 0.5 ms and the light
-  of their fifty lamps 6.4; campfires 0.5 ms and their lamps 11. A lamp costs far more than what it belongs to.
+  of their fifty lamps 6.4; campfires 0.5 ms and their lamps 11. A lamp costs far more than what it belongs to,
+  so each level says how many of the effects' lamps light the place at once: 64 at Full, 8 at Light, the ones that
+  light it round you best, the last of them dim (`lamps` in `data/gui/effect_levels.json`, `EffectPlayer::keep_lamps`).
+  Measured with that limit, by night in the middle of the row: fifty campfires add 4.5 ms at Full and 1.0 at Light.
 - **Looks:** cartoon 0.17 ms, sketch 0.19, night glasses 0.67, painted 0.87.
 - **More than 256 lamps and every pixel asks every lamp.** The first boot added the effects' lamps after the list
   was cut to 256, and the same street took 47.4 ms. The nearest 256 are kept now, theirs among them
@@ -135,12 +139,28 @@ Both, because each answers a different question:
 
 - **At most three flashes in any one second, on the whole screen,** because faster flashing can cause
   seizures (WCAG 2.3.1). Bursts, lightning, shield hits, explosions, the jump and strobing styles all count,
-  and overlapping effects count together: a fourth is not drawn, while its sound and its words still come.
+  and overlapping effects count together.
+  **Two are let through in a second, and one with Reduce motion on** (`LET_THROUGH`); the next is not drawn, while its
+  sound and its words still come. It is not three, because the light itself makes more of them than were asked for: one
+  effect fades while another still comes up, and lines and patches move on by.
   The attack alert broke this rule until BUG-686; its test,
   `no_style_flashes_more_than_three_times_in_any_second` (`src/gui/attack_alert_tests.rs`), counts flashes
   the way block 1's own test should.
-  What is asked for is the light a layer really gives, by its strength, its size and how much of it is there, and
-  what moves in one (lines, patches, beads, a bolt's way) is held under three times a second past any point.
+  What is counted is what a layer really does to the screen, by its strength, its size and how much of it is there: its
+  light and what it hides, at its brightest point, over a dark place or a street in the sun. What all of them together
+  may add without asking is under half a flash (`UNASKED`), beside a fire's ripple; a saturated red counts 1.6 times.
+  A lamp that made room for others (Effects at Light) asks before it comes back.
+  A flash counts for as long as it goes on, and a second more: a light that still comes up, a ball or a ring that
+  grows (its edge passes one point after another, and each point flashes then), the ring where a shield was struck.
+  One that shrinks and grows again, or comes back after it was eaten away, is a new one.
+  What moves in an effect (lines, patches, beads, a trail that goes round, a bolt's way) passes a point at most once in
+  three seconds (`MOST_PAST`): each pass is a flash there too, and nobody asked for it.
+  The tests count as WCAG does, at points of the screen, on every shipped effect; the longest,
+  `no_mix_of_the_shipped_effects_flashes_more_than_three_times_in_any_second` (each effect at twenty paces, all at
+  once, every pair, each beside one that stays), is run by name after a change to an effect, the player or the guard. A file must also fit by
+  itself: `every_shipped_effect_fits_by_itself` fails when one asks for more flashes than it can get.
+  Not counted yet (2026-12-23): single particles of a stream (a flame's, a welder's sparks), the pictures on wall
+  screens, the sun between posts as you walk, the hour slider and the light changing as you dive.
 - **Reduce motion** turns off bending, shockwaves, the jump's streaks, camera shake, moving scan lines and a
   portal's swirl. Each effect file names its still version, and a file without one does not load. Bends and
   streaks go whatever a file says.

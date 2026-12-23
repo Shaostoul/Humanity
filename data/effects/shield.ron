@@ -8,7 +8,7 @@
             form: Ball, from: (0.0, 1.0, 0.0), size: (2.1, 2.4, 2.1), rise_s: 0.35,
             color: (0.22, 0.5, 1.0), edge_color: (0.4, 0.78, 1.0), light: 1.5,
             face: 0.06, edge: 0.9, edge_width: 0.35, touch_m: 0.25,
-            uneven: 0.8, uneven_m: 0.22, uneven_speed: 0.2,
+            uneven: 0.8, uneven_m: 0.22, uneven_speed: 0.13,
         ),
         Light(from: (0.0, 1.0, 0.0), color: (0.35, 0.65, 1.0), power: 2.5, reach_m: 5.0),
     ],

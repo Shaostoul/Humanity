@@ -2,10 +2,10 @@
 // and its rung 6; read by crates/humanity-ship/src/gardens.rs and drawn by src/engine/plot_gardens.rs).
 //
 // Edit it in Notepad: a tree is one line. `place` names the shared place it is the garden of
-// (data/ship/shared_places.ron), and positions are that place's metres: x along the ship's axis,
-// z round the floor, Main Street along the z = 0 side. The square is x 34 to 68, z 0 to 55. Its six
-// planters are 4 m squares with 0.4 m walls (the place's `walls`): move a planter there and its tree
-// and its soil here. Every plant is a row of data/plants.csv.
+// (data/ship/shared_places.ron), and positions are metres from the square's own corner, which is
+// (34, 0) in the place: x along the ship's axis, 0 to 34, z round the floor, 0 to 55 from Main Street.
+// Its six planters are 4 m squares with 0.4 m walls (the place's `walls`): move a planter there and its
+// tree and its soil here. Every plant is a row of data/plants.csv.
 //
 // WHY THESE. Oranges and apples in turn: fruit anyone may pick, small enough to stand in a planter
 // (a 3.2 m square of soil each), with a clear way 9 m wide between their two rows and 12.5 m between
@@ -18,21 +18,21 @@
     beds: [],
     plants: [
         // One tree in the middle of each planter.
-        (plant: "orange", at: (47.0, 11.0), growth: Some(0.85)),
-        (plant: "apple", at: (47.0, 27.5), growth: Some(0.9)),
-        (plant: "orange", at: (47.0, 44.0), growth: Some(0.85)),
-        (plant: "apple", at: (60.0, 11.0), growth: Some(0.9)),
-        (plant: "orange", at: (60.0, 27.5), growth: Some(0.85)),
-        (plant: "apple", at: (60.0, 44.0), growth: Some(0.9)),
+        (plant: "orange", at: (13.0, 11.0), growth: Some(0.85)),
+        (plant: "apple", at: (13.0, 27.5), growth: Some(0.9)),
+        (plant: "orange", at: (13.0, 44.0), growth: Some(0.85)),
+        (plant: "apple", at: (26.0, 11.0), growth: Some(0.9)),
+        (plant: "orange", at: (26.0, 27.5), growth: Some(0.85)),
+        (plant: "apple", at: (26.0, 44.0), growth: Some(0.9)),
     ],
     // The ground: soil in each planter, 7 cm under its rim (`height`, metres over the floor); the
     // square round them stays paved.
     ground: [
-        (look: "soil_on_steel_deck", from: (45.4, 9.4), to: (48.6, 12.6), height: 0.38),
-        (look: "soil_on_steel_deck", from: (45.4, 25.9), to: (48.6, 29.1), height: 0.38),
-        (look: "soil_on_steel_deck", from: (45.4, 42.4), to: (48.6, 45.6), height: 0.38),
-        (look: "soil_on_steel_deck", from: (58.4, 9.4), to: (61.6, 12.6), height: 0.38),
-        (look: "soil_on_steel_deck", from: (58.4, 25.9), to: (61.6, 29.1), height: 0.38),
-        (look: "soil_on_steel_deck", from: (58.4, 42.4), to: (61.6, 45.6), height: 0.38),
+        (look: "soil_on_steel_deck", from: (11.4, 9.4), to: (14.6, 12.6), height: 0.38),
+        (look: "soil_on_steel_deck", from: (11.4, 25.9), to: (14.6, 29.1), height: 0.38),
+        (look: "soil_on_steel_deck", from: (11.4, 42.4), to: (14.6, 45.6), height: 0.38),
+        (look: "soil_on_steel_deck", from: (24.4, 9.4), to: (27.6, 12.6), height: 0.38),
+        (look: "soil_on_steel_deck", from: (24.4, 25.9), to: (27.6, 29.1), height: 0.38),
+        (look: "soil_on_steel_deck", from: (24.4, 42.4), to: (27.6, 45.6), height: 0.38),
     ],
 )
