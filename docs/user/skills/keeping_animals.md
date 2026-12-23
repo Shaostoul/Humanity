@@ -636,7 +636,10 @@ lets you collect from them.
   as safe too. Real cheese and butter made from raw milk can carry the
   raw milk's germs, as [Animal Health and
   Disease](animal_health_and_disease.md) explains.
-- **The wool** is unprocessed fleece; no recipe uses it yet.
+- **The wool** is unprocessed fleece. At a workbench, Card Wool turns four
+  of them (1.6 kg) into 1 kg of Fiber, since a fleece is part grease and
+  dirt, and the fiber is spun into thread like any other ([Fibre, Cord and
+  Textiles](fibre_cord_and_textiles.md)).
 - **Animals can be killed.** Swinging at one (F by default, with bare hands
   or whatever is in your hands) does damage, and an animal you kill puts
   what its loot table lists into your pack: meat, and by chance hide,
@@ -914,7 +917,8 @@ where each piece lives now.*
   profiles (no raw risk); spoilage and food poisoning in
   `crates/humanity-systems/src/food.rs`, slowed in the Freezer by its `keeps_zone` in
   `data/containers/types.csv`; the milk recipes in `data/recipes.csv`.
-  Wool as `wool_0` in `data/trade_goods.ron`, with no recipe using it.
+  Wool as `wool_0` in `data/items.csv` and its recipe, `bundle_wool`, in
+  `data/recipes.csv` (checked 2026-12-23).
 - The swing and its damage (`src/lib.rs`, `crates/humanity-systems/src/combat/mod.rs`),
   the default F key (`crates/humanity-core/src/input/bindings.rs`).
 - The game clock and its default Realistic speed (`DEFAULT_TIME_SPEED` in

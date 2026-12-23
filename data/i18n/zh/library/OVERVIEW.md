@@ -57,12 +57,12 @@ HumanityOS 是一个免费应用，分成两半。一半是现实生活的日常
 
 **正在建设。**一个飞船生成器，根据一段简短的描述，就能造出各种大小的聚居飞船，它将取代今天由人手摆放的临时世界；还有一个最小的家，能放进飞船上的地块。更多：[ship-generator.md](https://github.com/Shaostoul/Humanity/blob/main/docs/design/ship-generator.md) 和 [mothership-master-plan.md](https://github.com/Shaostoul/Humanity/blob/main/docs/design/mothership-master-plan.md)。
 
-<!-- made_from 3c2aac Your identity and privacy -->
+<!-- made_from 9de9d9 Your identity and privacy -->
 ## 你的身份与隐私
 
 - **你的账号是一把在你自己设备上生成的密钥。**无需注册，也不在任何服务器上存放密码。24 个单词的恢复短语可以在任何设备上恢复它；你信任的人还可以每人保管恢复短语的一个分片，以防有一天连恢复短语也丢了。
-- **后量子密码。**你的身份用 ML-DSA-65（FIPS 204）签名。私信用 ML-KEM-768（FIPS 203）和 AES-256-GCM 加密：服务器读不了私信，不记录是谁发的，并且默认在 30 天后删除未送达的私信。你的消息记录加密保存在你的设备上。
-- **私密的东西始终私密。**你的身体测量数据、私人笔记和财物清单绝不会离开你的设备，并在设备上加密。
+- **后量子密码。**你的身份用 ML-DSA-65（FIPS 204）签名。私信用 ML-KEM-768（FIPS 203）和 AES-256-GCM 加密：服务器读不了私信，不记录私信是谁发的，并且默认在 30 天后删除私信，无论读没读过。你的消息记录加密保存在你的设备上。
+- **私密的东西始终私密。**你的身体测量数据、个人资料里的私人笔记和财物清单，绝不会送到服务器。桌面应用把它们加密保存；网站把个人资料里的这些内容保存在你的浏览器里，目前还没有加密。你在“笔记”页面写的内容，只会以加密的形式离开你的设备：送到你自己的其他设备，或者写进你自己做的备份。
 - **不跟踪。**没有分析统计，没有跟踪像素，服务器的数据库里也没有 IP 地址这一列。
 - **密钥来自人，而不是服务器。**凡是加密后只让你打开的内容，用的都是你自己签过名的密钥卡上的密钥，绝不用服务器列表里的密钥。
 
@@ -82,13 +82,13 @@ HumanityOS 是一个免费应用，分成两半。一半是现实生活的日常
 - **在应用里：**服务器的成员在“治理”页面上提出提案，并用签名投票来表决；组织保存着成员和角色的签名记录（组织内部的投票已经设计好，还没有做出来）。
 - **在项目里：**一位人类维护者 Shaostoul 和一个 AI（Claude）一起公开开发。每一次更改都在公开的 git 历史里，公开的路线图就是待办清单本身。AI 参与者遵守与人相同的规则，没有额外的权力；任何人都可以拒绝与 AI 打交道。
 
-<!-- made_from d3e8fe How it is built -->
+<!-- made_from 511969 How it is built -->
 ## 它是怎样做成的
 
 - **一个程序。**一个 Rust 工作区编译成一个可执行文件，它既是桌面应用，也是服务器：自己的渲染器建立在 wgpu 上，界面用 egui，模拟采用实体组件系统（ECS）。更多：[各个 crate 的说明卡](https://github.com/Shaostoul/Humanity/blob/main/docs/crates/README.md)和 [frame-loop.md](https://github.com/Shaostoul/Humanity/blob/main/docs/design/frame-loop.md)。
 - **网站与桌面应用保持一致。**网站是普通的 HTML 和 JavaScript，没有构建步骤；每一种界面做法都以桌面应用为准。
 - **是数据，不是代码。**凡是可能不止一个的东西（作物、配方、机器、技能、行星、家），都是 `data/` 下的数据文件，所以添加一个只需编辑文本，而模组就是在那里做的修改。更多：[infinite-of-x.md](/library#infinite-of-x)。
-- **文字只有一个来源。**人会读到的每一个词都来自同一个文件 `data/i18n/en.json`，所以应用可以翻译成别的语言；每个控件都用大白话说明自己；行话会链接到词典。
+- **文字只有一个来源。**每个屏幕上的文字都来自同一个文件 `data/i18n/en.json`，较长的文本（词典、分步指南、图书馆）来自它旁边的数据文件，所以应用可以翻译成别的语言。服务器的回答（“你已被禁言”）仍然写在它自己的代码里。每个控件都用大白话说明自己，行话会链接到词典。
 - **开放的许可证。**代码采用 GNU AGPL 3.0 或更高版本，图书馆和文档采用 CC BY-SA 4.0，游戏数据和《公约》属于公有领域（CC0 1.0）。更多：[LICENSING.md](https://github.com/Shaostoul/Humanity/blob/main/LICENSING.md)。
 - **长期规则。**运营者或任何人能做的每一件事，都能在应用里做到，而不是只能用命令行；只用开源；AI 始终可选；计算量和带宽都有硬性预算；每项功能都先完整规划，再一级一级地建成。更多：每个系统的设计文档，从 [design/README.md](https://github.com/Shaostoul/Humanity/blob/main/docs/design/README.md) 进入。
 

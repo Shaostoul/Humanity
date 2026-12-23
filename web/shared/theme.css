@@ -11,9 +11,9 @@
    the page actually uses: a reader of English pulls 35 KB, and the
    Cyrillic, Greek, Vietnamese and Devanagari files are never fetched.
 
-   The native app ships the STATIC Regular of the same family instead,
-   because epaint exposes no way to select a variable axis. Same typeface,
-   same design, one weight there and the full range here.
+   The native app ships the STATIC Regular of the same family instead: when
+   it was chosen, egui could not set a variable font's weight (it can since
+   0.37). Same typeface, one weight there and the full range here.
 
    font-display: swap so text is readable immediately in a fallback face
    and never invisible while the font loads.

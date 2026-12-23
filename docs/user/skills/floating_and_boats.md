@@ -551,7 +551,9 @@ buoyancy and no boating.
   your clothes or chill you.
 - **Boats are items you cannot launch.** The item list has a Raft (20
   kilograms), a Canoe (25), a Rowboat (40), a Sailboat (200), a
-  Motorboat (400) and a Submarine (5,000). The last two have no recipe.
+  Motorboat (400) and a Submarine (5,000). The last two are built by the
+  ship's printer at the dock out of their own weight in metal, plastic and
+  the rest, and need Mechanics level 4 and level 5.
   The raft is lashed by hand from three logs and two ropes. The canoe,
   rowboat and sailboat are built at a workbench, the canoe and rowboat at
   Woodworking level 3 and the sailboat at level 4, and like other
@@ -792,8 +794,9 @@ where each piece lives now.*
   `crates/humanity-systems/src/body_environment.rs`); clothing wetted only by falling rain
   and snow (`crates/humanity-systems/src/body_heat.rs`), and the weather reaching the body
   only with fly mode off (`src/engine/survival_env.rs`). The Raft, Canoe,
-  Rowboat, Sailboat, Motorboat and Submarine items, and the recipes for
-  the first four with their Woodworking levels (checked 2026-12-22;
+  Rowboat, Sailboat, Motorboat and Submarine items, and their recipes:
+  the first four with their Woodworking levels, the last two at the dock's
+  printer, `dock_printer_0` (checked 2026-12-23;
   `data/items.csv`, `data/recipes.csv`); the Adjustable Wrench and Flat Screwdriver that
   assembly at the workbench needs (`data/crafting/tools.ron`), carried by
   a new character (`data/world/player.ron`); the Crafting section's check

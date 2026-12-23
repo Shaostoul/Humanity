@@ -23,7 +23,7 @@
         "The protected setup locks these safety settings with a PIN on this device. It does not check anyone's age, and no setting can make an app, or the people in it, safe.",
         "Warnings are simple checks for known patterns, run on this device only. They miss things. They never send your messages to anyone and never report anything.",
         "Nothing about this setup is sent to any server. The server does not know this device is protected.",
-        "Messages are end-to-end encrypted. Nobody, including server admins, can read them to look for danger.",
+        "Direct messages and group chats are end-to-end encrypted. Nobody, including server admins, can read them to look for danger. Channels are not: the server holds what is written there.",
         "Anyone can make a new identity for free. Blocking stops that identity; letting only friends message this device stops everyone who is not a friend.",
         "This lock protects the settings in this app on this device. It does not stop another app, another browser or another device. Your computer's or phone's own family controls can.",
         "No regulator or outside body has reviewed HumanityOS under any children's privacy or online safety law. Our dated research notes are public."

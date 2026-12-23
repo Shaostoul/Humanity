@@ -112,9 +112,9 @@ impl Default for UpdateChannel {
     }
 }
 
-/// What the phone app does with a new version it finds (Settings, Updates, 2026-11-28; kept on the
-/// device as config.json `update_install`). The desktop does not ask it: it downloads on Download and
-/// starts the new exe on Restart to apply.
+/// What the app does with a new version it finds (Settings, Updates; kept on the device as config.json
+/// `update_install`): the phone since 2026-11-28, the desktop since 2026-11-29 (`settle_desktop`:
+/// it downloads, checks and puts the version in place, which starts the next time HumanityOS opens).
 ///
 /// THE DEFAULT IS BY ITSELF (the operator, 2026-11-28, deciding against the brief's "ask first":
 /// "I feel like auto-update should be default on to protect users."): fixes reach a phone without
@@ -122,11 +122,11 @@ impl Default for UpdateChannel {
 #[cfg(feature = "native")]
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq, Default)]
 pub enum InstallMode {
-    /// Offer it on the line; Download fetches it, Install hands it to Android, which asks the person
-    /// to confirm.
+    /// Offer it on the line; Download fetches it. On a phone Install then hands it to Android, which
+    /// asks the person to confirm; on a desktop Restart to apply starts it.
     AskFirst,
-    /// Download it when found, and hand it to Android without a question when the person leaves the
-    /// app (never while they are typing), where Android allows it and the release passes the release
+    /// Download it when found and put it in place. On a phone: hand it to Android without a question
+    /// when the person leaves the app (never while they are typing), where Android allows it and the release passes the release
     /// check; otherwise ask, as AskFirst, and say why. The default.
     #[default]
     ByItself,

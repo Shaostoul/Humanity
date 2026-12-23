@@ -1743,7 +1743,7 @@ test("a file named with my recovery phrase or over 6 MB is not uploaded or sent,
   // to their device instead of being refused: the attach step says so, and Cancel sends nothing
   // (the offer itself: scripts/tests/file-transfer-chat-web.test.js).
   const big1 = await pasteToStep(page, picture("big.png", big));
-  assert.ok(stepDirectLines(page).includes("Files over 6 MB go straight to Ben's device instead of through the server."), "a DM, over 6 MB: offered device to device");
+  assert.ok(stepDirectLines(page).includes("Files over 6 MB go from your device to Ben's while you are both online. The server keeps no copy."), "a DM, over 6 MB: offered device to device");
   await press(page, big1.going, "cancel");
   nothingWent("a DM, over 6 MB");
 
@@ -2228,7 +2228,7 @@ test("a private conversation takes a file up to my role's private limit once the
   // Over the limit in a DM, the file is offered device to device (2026-10-11), and the step's line
   // names the limit that applies.
   const over6 = await pasteToStep(page, picture("big.png", seven));
-  assert.ok(stepDirectLines(page).includes("Files over 6 MB go straight to Ben's device instead of through the server."), "with no private limit said, 6 MB holds");
+  assert.ok(stepDirectLines(page).includes("Files over 6 MB go from your device to Ben's while you are both online. The server keeps no copy."), "with no private limit said, 6 MB holds");
   await press(page, over6.going, "cancel");
   assert.equal(page.uploads.length, 0, "and nothing is uploaded");
   // My peer-list entry: a 10 MB private limit, and a room limit of 1 MB that does not apply here.
@@ -2239,7 +2239,7 @@ test("a private conversation takes a file up to my role's private limit once the
   const eleven = new Uint8Array(11 * MB);
   eleven.set(PNG, 0);
   const over10 = await pasteToStep(page, picture("bigger.png", eleven));
-  assert.ok(stepDirectLines(page).includes("Files over 10 MB go straight to Ben's device instead of through the server."), "and the words name my limit");
+  assert.ok(stepDirectLines(page).includes("Files over 10 MB go from your device to Ben's while you are both online. The server keeps no copy."), "and the words name my limit");
   await press(page, over10.going, "cancel");
   assert.equal(page.uploads.length, 1, "over it, nothing is uploaded");
 });

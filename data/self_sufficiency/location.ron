@@ -35,8 +35,9 @@
 //                             by any math today; renaming it to heating_degree_days_f65 (a code
 //                             change) is the real fix. A real heating load 8+ months/year; the
 //                             envelope (insulation) is the biggest demand-side lever, and the
-//                             320 m2 house of the homestead plan (2026-07-25) needs ~11,400 kWh/year
-//                             of heat against ~2,500 for a 40 m2 minimum dwelling.
+//                             320 m2 house of the homestead plan (2026-07-25) needs ~9,800 kWh/year
+//                             of heat against ~360 for a 40 m2 minimum dwelling
+//                             (data/home_outline.json, the climate loop, 2026-12-23).
 //   cooling_degree_days     - ~80, same Fahrenheit-day convention (44 Celsius-degree-days):
 //                             cooling is nearly a non-need in this marine climate.
 (
