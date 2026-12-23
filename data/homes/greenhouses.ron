@@ -1,0 +1,57 @@
+// HumanityOS GREENHOUSES: how a greenhouse is built (docs/design/home-grid.md section 13.1). Read by
+// crates/humanity-ship/src/greenhouse.rs. WHERE one stands is its home's design: a glass slab with
+// `greenhouse: Some((build: "venlo", ridge: Z))` is its floor and the height of its eaves, and the
+// walls round it are of the wall material "Greenhouse glass" (data/blueprints/wall_materials.ron),
+// whose `form` names the build its walls are built to.
+//
+// Edit it in Notepad and save: your home and the ones around you are drawn again at once. Every size
+// is metres.
+//
+//   frame      the metal: a wall material's id (5 is aluminium). Each plot paints it as its trim.
+//   low_wall   the solid wall the panes stand on: a wall material's id (2 is concrete) and its height.
+//              Each plot faces it as its house's walls.
+//   glass      the roof's glass: a wall material's id (11, the walls' own). Its colour's last number is
+//              how much of what is behind it a pane hides, 0 to 1.
+//   pane_m     a pane: how wide, from bar to bar, and the longest it runs up a wall or a slope
+//   bar_m      a glazing bar's face and its depth
+//   post_m     a post's face and its depth
+//   bay_m      how far apart the posts stand, and the girders over them
+//   girder_m   how deep the girders across the house are. They carry the gutters between two roofs,
+//              so no post stands among the beds. 0 for none.
+//   pitch      how far the roof climbs for each metre across: 0.5 is 6 in 12, or 27 degrees
+//   span_m     the widest one roof may be; a wider house has more of them, side by side
+//   gutter_m   a gutter's width and its height
+//   vents      the ridge vents' share of the floor
+//
+// WHERE THE NUMBERS COME FROM (2026-12-22):
+// - The pitch: a "steep roof pitch (6:12) will allow moisture to run off" (John W. Bartok, Jr., UMass
+//   Extension, "Reducing Humidity in the Greenhouse"). The water that condenses on the panes runs down
+//   them to the gutters and back to the home's tank instead of dripping on the crops.
+// - The vents: roof vents of 15 to 20% of the floor (the agricultural engineers' standard, by the same
+//   Extension's "Natural Ventilation in Greenhouses").
+// - The eaves in the homestead's design, 4 m: gutters stand 4 to 4.25 m up in new houses, for tall
+//   crops ("Types of Greenhouses", Greenhouse Management).
+// - The way it is built, one pane from the gutter to the ridge between two gutters, is the Dutch
+//   Venlo house's, the usual one under glass. Its panes are about 1.0 to 1.125 m wide and its posts 4
+//   or 4.5 m apart. A Venlo span is 3.2 or 4 m; these are wider, for a home has few of them.
+// - The low wall: 0.6 m, the low end of the usual 2 to 4 ft; it keeps the soil, the hose and a barrow
+//   off the glass.
+(
+    builds: [
+        (
+            id: "venlo",
+            frame: 5,
+            low_wall: (2, 0.6),
+            glass: 11,
+            pane_m: (1.0, 2.25),
+            bar_m: (0.04, 0.07),
+            post_m: (0.08, 0.1),
+            bay_m: 4.0,
+            girder_m: 0.4,
+            pitch: 0.5,
+            span_m: 8.0,
+            gutter_m: (0.16, 0.12),
+            vents: 0.15,
+        ),
+    ],
+)

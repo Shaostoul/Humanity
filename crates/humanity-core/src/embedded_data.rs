@@ -302,6 +302,7 @@ pub const SHIP_ORDER_STEEL_SHIP_RON: &str = include_str!(concat!(env!("HUMANITY_
 /// parts, what the home's beds grow and how well it feeds, the plants set round it, its trim and pipe
 /// lanes, fire and smoke, the drives and what their thrust does to people, and the pages' own lists.
 /// Built in, so a typo in one, or one newer than the exe, leaves the shipped copy and not nothing.
+pub const HOMES_FINISHES_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/homes/finishes.ron"));
 pub const GARDEN_COMMONS_GREEN_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/homes/gardens/commons_green.ron"));
 pub const GARDEN_KITCHEN_GARDEN_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/homes/gardens/kitchen_garden.ron"));
 pub const GARDEN_LAWN_AND_BEDS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/homes/gardens/lawn_and_beds.ron"));
@@ -310,7 +311,12 @@ pub const GARDEN_MARKET_GARDEN_RON: &str = include_str!(concat!(env!("HUMANITY_R
 pub const GARDEN_ORCHARD_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/homes/gardens/orchard.ron"));
 pub const GARDEN_PARK_ORCHARD_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/homes/gardens/park_orchard.ron"));
 pub const GARDEN_TOWN_SQUARE_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/homes/gardens/town_square.ron"));
+pub const GARDEN_UNDER_GLASS_COOL_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/homes/gardens/under_glass_cool.ron"));
+pub const GARDEN_UNDER_GLASS_TEMPERATE_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/homes/gardens/under_glass_temperate.ron"));
+pub const GARDEN_UNDER_GLASS_TROPICAL_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/homes/gardens/under_glass_tropical.ron"));
+pub const GARDEN_UNDER_GLASS_WARM_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/homes/gardens/under_glass_warm.ron"));
 pub const GARDEN_WILD_GARDEN_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/homes/gardens/wild_garden.ron"));
+pub const HOMES_GREENHOUSES_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/homes/greenhouses.ron"));
 pub const HOMES_VARIETY_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/homes/variety/homestead.ron"));
 pub const ROOMS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/rooms.ron"));
 pub const ROOM_ACTIONS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/rooms/room_actions.ron"));
@@ -688,6 +694,7 @@ pub fn get_embedded(path: &str) -> Option<&'static str> {
         "safety/outside_help.json" => Some(OUTSIDE_HELP_JSON),
         "gui/safety_presets.json" => Some(SAFETY_PRESETS_JSON),
         "ship/household.ron" => Some(SHIP_HOUSEHOLD_RON),
+        "homes/finishes.ron" => Some(HOMES_FINISHES_RON),
         "homes/gardens/commons_green.ron" => Some(GARDEN_COMMONS_GREEN_RON),
         "homes/gardens/kitchen_garden.ron" => Some(GARDEN_KITCHEN_GARDEN_RON),
         "homes/gardens/lawn_and_beds.ron" => Some(GARDEN_LAWN_AND_BEDS_RON),
@@ -696,7 +703,12 @@ pub fn get_embedded(path: &str) -> Option<&'static str> {
         "homes/gardens/orchard.ron" => Some(GARDEN_ORCHARD_RON),
         "homes/gardens/park_orchard.ron" => Some(GARDEN_PARK_ORCHARD_RON),
         "homes/gardens/town_square.ron" => Some(GARDEN_TOWN_SQUARE_RON),
+        "homes/gardens/under_glass_cool.ron" => Some(GARDEN_UNDER_GLASS_COOL_RON),
+        "homes/gardens/under_glass_temperate.ron" => Some(GARDEN_UNDER_GLASS_TEMPERATE_RON),
+        "homes/gardens/under_glass_tropical.ron" => Some(GARDEN_UNDER_GLASS_TROPICAL_RON),
+        "homes/gardens/under_glass_warm.ron" => Some(GARDEN_UNDER_GLASS_WARM_RON),
         "homes/gardens/wild_garden.ron" => Some(GARDEN_WILD_GARDEN_RON),
+        "homes/greenhouses.ron" => Some(HOMES_GREENHOUSES_RON),
         "homes/variety/homestead.ron" => Some(HOMES_VARIETY_RON),
         "rooms.ron" => Some(ROOMS_RON),
         "rooms/room_actions.ron" => Some(ROOM_ACTIONS_RON),
@@ -1354,6 +1366,7 @@ pub const EMBEDDED_KEYS: &[&str] = &[
     "abilities.csv",
     "governance/proposal_types.ron",
     "ship/household.ron",
+    "homes/finishes.ron",
     "homes/gardens/commons_green.ron",
     "homes/gardens/kitchen_garden.ron",
     "homes/gardens/lawn_and_beds.ron",
@@ -1362,7 +1375,12 @@ pub const EMBEDDED_KEYS: &[&str] = &[
     "homes/gardens/orchard.ron",
     "homes/gardens/park_orchard.ron",
     "homes/gardens/town_square.ron",
+    "homes/gardens/under_glass_cool.ron",
+    "homes/gardens/under_glass_temperate.ron",
+    "homes/gardens/under_glass_tropical.ron",
+    "homes/gardens/under_glass_warm.ron",
     "homes/gardens/wild_garden.ron",
+    "homes/greenhouses.ron",
     "homes/variety/homestead.ron",
     "rooms.ron",
     "rooms/room_actions.ron",

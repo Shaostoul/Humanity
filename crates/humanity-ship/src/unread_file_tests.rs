@@ -9,7 +9,7 @@ use std::path::Path;
 use humanity_core::test_log::capture;
 
 use crate::gardens::GardenPlan;
-use crate::home_variety::Recipe;
+use crate::home_variety::{Finishes, Recipe};
 use crate::machines::catalog::MachineCatalog;
 use crate::machines::MachineHome;
 use crate::room_types::RoomTypeRegistry;
@@ -53,10 +53,12 @@ fn the_gardens_the_homes_and_the_rooms_stay_when_their_files_do_not_read() {
     let plans: Vec<String> = GardenPlan::load_all(shipped()).into_iter().map(|(id, _)| format!("homes/gardens/{id}.ron")).collect();
     assert!(plans.len() > 5, "the shipped plans: {plans:?}");
     let mut files: Vec<&str> = plans.iter().map(String::as_str).collect();
-    files.extend(["homes/variety/homestead.ron", "rooms.ron", "rooms/room_actions.ron"]);
+    files.extend(["homes/variety/homestead.ron", "homes/finishes.ron", "homes/greenhouses.ron", "rooms.ron", "rooms/room_actions.ron"]);
     let dir = slipped(&files);
     same("the garden plans", GardenPlan::load_all(&dir), GardenPlan::load_all(shipped()));
     same("the recipe of homesteads", Recipe::load(&dir, "homestead"), Recipe::load(shipped(), "homestead"));
+    same("the houses' finishes", Finishes::load(&dir), Finishes::load(shipped()));
+    same("how the greenhouses are built", crate::greenhouse::Builds::load(&dir), crate::greenhouse::Builds::load(shipped()));
     let rooms = |data: &Path| {
         let r = RoomTypeRegistry::load(data);
         let mut names: Vec<String> = r.types.into_keys().chain(r.actions.into_keys()).collect();

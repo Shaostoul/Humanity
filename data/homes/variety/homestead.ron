@@ -8,12 +8,18 @@
 // choice: 2 is twice as often as 1, 0 never. Add an option or change a weight, and on the next run
 // the plots are dealt again.
 //
-// The choices so far (section 13.6's rungs add the rest: hand, glass, cladding, roof, fence, tint):
+// `unless` lists what an option never goes with, each (choice, option): a plot dealt both trades it
+// with another plot.
+//
+// The choices so far (section 13.6's rungs add the rest: hand and glass):
 // - garden: which plan of data/homes/gardens/ fills the plot's 34 x 34 m garden. The kitchen garden
 //   is the start garden (minimum-home.md). The market garden is dealt as often: its long beds make up
 //   for the few in the orchard, the lawn and the wild garden, so the homes keep between them the
 //   144 m2 of beds each that data/ship/air.ron counts on. Change a weight or a plan's beds and the test
 //   `the_planted_areas_are_the_garden_plans` says what air.ron should read.
+// - walls, roof, fence, tint: how the house and its fences are finished. data/homes/finishes.ron says
+//   what each one is. The tint paints the door and window frames, the roof's edges and whatever else
+//   that file says is painted.
 (
     choices: [
         (choice: "garden", options: [
@@ -22,6 +28,42 @@
             (pick: "orchard", weight: 1.0),
             (pick: "lawn_and_beds", weight: 1.0),
             (pick: "wild_garden", weight: 1.0),
+        ]),
+        (choice: "walls", options: [
+            (pick: "timber_boards", weight: 1.0),
+            (pick: "painted_boards", weight: 2.0),
+            (pick: "lime_render", weight: 1.0),
+            (pick: "brick_slips", weight: 1.0),
+            (pick: "steel_sheet", weight: 1.0),
+            (pick: "cob", weight: 1.0),
+        ]),
+        (choice: "roof", options: [
+            (pick: "green_roof", weight: 1.0),
+            (pick: "solar_gable", weight: 1.0),
+            (pick: "solar_shed", weight: 1.0),
+            (pick: "shingles", weight: 1.0),
+            // An earth house under steel sheet looks wrong and sweats under it.
+            (pick: "steel_barrel", weight: 1.0, unless: [("walls", "cob")]),
+        ]),
+        (choice: "fence", options: [
+            (pick: "boards", weight: 1.0),
+            (pick: "painted_boards", weight: 1.0),
+            (pick: "weathered_boards", weight: 1.0),
+            (pick: "wattle", weight: 1.0),
+        ]),
+        (choice: "tint", options: [
+            (pick: "barn_red", weight: 1.0),
+            (pick: "bone", weight: 1.0),
+            (pick: "charcoal", weight: 1.0),
+            (pick: "mist_blue", weight: 1.0),
+            (pick: "moss", weight: 1.0),
+            (pick: "ochre", weight: 1.0),
+            (pick: "plum", weight: 1.0),
+            (pick: "sage", weight: 1.0),
+            (pick: "slate_blue", weight: 1.0),
+            (pick: "straw", weight: 1.0),
+            (pick: "teal", weight: 1.0),
+            (pick: "terracotta", weight: 1.0),
         ]),
     ],
 )

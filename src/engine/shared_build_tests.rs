@@ -1307,8 +1307,8 @@ fn in_p1() -> Vec3 {
 /// asked before the welcome; the welcome names p2 as this session's plot, and then exactly p1 and
 /// p3 are asked about, one check at a time, a quarter second apart (the relay turns away a second
 /// within 200 ms), each carrying its whole permit. The relay says Ada's works and Cy's is not from
-/// the plot's holder: p1 is usable, and the ship takes it as open, its corridor doors now opening
-/// for this player (a ship rebuilt since, with nothing open, takes it again). Thirty seconds after
+/// the plot's holder: p1 is usable, and the ship takes it as open, its garden now walked onto from
+/// its street by this player (a ship rebuilt since, with nothing open, takes it again). Thirty seconds after
 /// their answers both are asked again (the plot may come back to Cy); while p1's check is out its
 /// door stays open. A check unanswered for 10 s is asked again; one the relay could not judge
 /// (`again`) is asked again 5 s later, and a permit that worked keeps working meanwhile.
@@ -1363,10 +1363,17 @@ fn each_held_permit_is_checked_after_a_welcome_and_the_answer_opens_its_plot() {
     assert_eq!(g.verdict("ada", "p1"), Some(Verdict::Works));
     assert_eq!(g.verdict("cy", "p3"), Some(Verdict::Refused(Why::PermitNotFromHolder)));
     let ship = g.gui.build.ship_structure.as_mut().unwrap();
-    let shut_to_me = |s: &ShipStructure| humanity_ship::door_panels::neighbour_panel_placements(s).iter().filter(|p| !p.others_only).count();
-    assert_eq!(shut_to_me(&*ship), 0, "every neighbour's door is shut to this player before");
+    // Along p1's front walk, from its street onto its garden, for a body on its deck.
+    let walks_in = |s: &ShipStructure| {
+        let p1 = s.plots.iter().find(|p| p.id == "p1").expect("p1");
+        let eye = p1.origin.1 + 1.7;
+        let walls: Vec<[f32; 4]> =
+            humanity_ship::wall_collision::ship_wall_segments(s).iter().filter(|w| w.stops_body(eye)).map(|w| [w.a.0, w.a.1, w.b.0, w.b.1]).collect();
+        !humanity_ship::wall_collision::sight_blocked((p1.origin.0 - 2.5, p1.door.lat), (p1.origin.0 + 2.5, p1.door.lat), &walls)
+    };
+    assert!(!walks_in(&*ship), "p1 is shut to this player before");
     assert!(set_open(ship, open.clone()), "the ship takes it");
-    assert!(shut_to_me(&*ship) > 0, "p1's corridor doors open for this player now");
+    assert!(walks_in(&*ship), "this player walks onto p1 now");
     assert!(!set_open(ship, open.clone()), "the same again changes nothing");
     let mut rebuilt = self::ship("p2");
     assert!(set_open(&mut rebuilt, open.clone()), "a ship rebuilt since opens it again");

@@ -104,9 +104,9 @@ under 1.8 MB, above the figure shown):
 | Level | Home spacing | Cap | Memory | Probes laid out | The home | The rest of the ship |
 | --- | --- | --- | --- | --- | --- | --- |
 | Low | 2 m | 8,192 | 27 MB | 8,178 | 4,806 at 2.00 m | 3,372 at 3.90 m |
-| Medium | 1.5 m | 16,384 | 53 MB | 16,331 | 8,328 at 1.50 m | 8,003 at 2.12 m |
-| High (default) | 1 m | 32,768 | 106 MB | 31,970 | 22,092 at 1.00 m | 9,878 at 2.50 m |
-| Ultra | 0.75 m | 65,536 | 212 MB | 65,522 | 49,280 at 0.75 m | 16,242 at 2.00 m |
+| Medium | 1.5 m | 16,384 | 54 MB | 16,331 | 8,328 at 1.50 m | 8,003 at 2.12 m |
+| High (default) | 1 m | 32,768 | 107 MB | 31,970 | 22,092 at 1.00 m | 9,878 at 2.50 m |
+| Ultra | 0.75 m | 65,536 | 213 MB | 65,522 | 49,280 at 0.75 m | 16,242 at 2.00 m |
 
 High is exactly the lattice this section describes above.
 
@@ -441,8 +441,8 @@ behind a floor. The room the player stands in is first; a room inside another's
 box (the Commons hall's nine) is nearer than its container from inside it.
 
 **The budget.** A level's `max_probes` is now the probes held AT ONCE: Low 8,192
-(27 MB), Medium 16,384 (53 MB), High 32,768 (106 MB, the default), Ultra 65,536
-(212 MB), Ambient 0. The atlas is made at exactly that size when the level is
+(27 MB), Medium 16,384 (54 MB), High 32,768 (107 MB, the default), Ultra 65,536
+(213 MB), Ambient 0. The atlas is made at exactly that size when the level is
 chosen and never grown or shrunk while it stands. Every room is laid out at the
 level's spacing (`lattice_for`); only a room that alone would hold more than a
 quarter of the budget (the Commons hall, the street) coarsens, by itself.

@@ -216,9 +216,9 @@ pub struct WorldArea {
     pub power_battery_capacity_wh: f32,
     pub power_autonomy_hours: f32,
     pub power_ship: humanity_systems::electrical::ShipFeedReading, // the ship's reactor feed (ship_power)
-    /// The colony's power plant (data/ship_power.ron, put in the data store at startup), for the
-    /// Colony page: copied by engine/frame_cards.rs on the frames that draw it, None before.
-    pub colony_plant: Option<humanity_systems::ship_power::ShipPowerData>,
+    /// The ship's reactors (data/ship_power.ron, counted from the ship's homes), for the Colony
+    /// page: copied by engine/frame_cards.rs on the frames that draw it, None before.
+    pub colony_plant: Option<humanity_systems::ship_power::ShipPlant>,
     /// The air of the ring your home is on, for the Colony page's card: copied with the plant, None
     /// before its first reading.
     pub ship_air: Option<humanity_systems::ship_air::ShipAirStatus>,

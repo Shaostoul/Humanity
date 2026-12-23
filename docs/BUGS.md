@@ -11045,3 +11045,18 @@ does something: optical fibre with the fibre machine (ore-to-parts.md rung 4), e
 - **Cause**: `look` (`src/gui/attack_alert.rs`) multiplied the style's own pace by `attack_indicator_speed` with no upper limit.
 - **Fix**: `MOST_FLASHES_A_SECOND`, 2.5, holds every style at every speed, a number typed into `data/gui/theme.ron` included. The speed's note and Flash white's hint say so.
 - **Test**: `no_style_flashes_more_than_three_times_in_any_second` (`src/gui/attack_alert_tests.rs`) counts the flashes in every second of every moving style at six speeds. Its count, worked beside the code for the old pace, gives 6 for Flash white at the shipped speed and 4 for the pulses at speed 5; with the cap, never more than 3.
+
+## BUG-687: a home's fence on Main Street was only drawn, and you walked through it (FIXED 2026-12-22, found 2026-12-22)
+
+- **What a person met**: on the generated ship the homestead's garden meets Main Street along its end, and the wooden fence there, 0.9 m tall, stopped nobody: you walked through it as if it were not there.
+- **Why**: two zones open to each other over a stretch of a shared edge are joined for the walk there (`ShipStructure::open_span_joins`, built for greens and streets that meet with nothing between). It looked only at whether the edge was open, never at what stands on its line (`OpenSpan::height`), so a fence joined the two as a strip in the lawn does.
+- **Fix**: a stretch joins only where what marks it, on both sides, can be stepped over (`wall_collision::STEP_UP_M`, 0.6 m). The lists of ways through read the same joins, so none leads through a fence.
+- **The other half, the same day**: that fence and the one on the plot's own street came down (docs/design/home-grid.md, question 14). A metre of verge lies between the plot and its own street, crossed only by the front walk, so an unseen wall would have stood where the fence was. A short front walk between two open edges now makes all the ground between them open (`ship_structure::OpenGround`): walked over, with floor and air, and with no gate or walls round the path.
+- **Held by**: `open_shell_tests::a_fence_on_an_open_line_is_not_walked_through`, seen red before the fix: "a line marked 0.9 m high, from its own side", one join and not none; and `open_shell_tests::the_garden_is_walked_onto_from_its_streets` on every homestead's plot, seen red with the fence down and nothing else changed: "p1: something unseen stands between (-3.5, 0.4) and (3.0, 0.4)".
+
+## BUG-688: nobody could walk into a park (FIXED 2026-12-22, found 2026-12-22)
+
+- **What a person met**: across Main Street from the homes stand four parks, each a lawn with an orchard, open to the street along its whole front. Something unseen stopped you at its edge.
+- **Why**: a park stands as a plot in the ship's file, so everything built for a neighbour's home held for it: drawn, but shut to anyone without the holder's permit, and a park has no holder. Nothing tested that a person gets into one.
+- **Fix**: the plots a player walks onto are those they hold a permit for and every park and commons (`ShipStructure::plots_walked_onto`). A park's ground is nobody's home, so a guest or a player back after a dropped connection stays standing on the lawn (`home_plot::plot_ground_of`).
+- **Held by**: `open_shell_tests::a_park_is_walked_into_from_main_street`, seen red with the parks left shut: "park-r23: something unseen stands in front of it at x 0.4".

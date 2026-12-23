@@ -5,8 +5,8 @@
 //
 // Edit it in Notepad: a tree is one line, a block of beds is one line. Positions are the design's
 // metres, as data/homes/homestead.ron measures them: x along the ship's axis (0 is the street),
-// z round the floor (0 is the fence to the next plot round). The garden is x 0 to 34, z 0 to 34;
-// the walk from the gate on the street (0, 31) to the house's front door (31.5, 34) stays clear
+// z round the floor (0 is the line of the next plot round). The garden is x 0 to 34, z 0 to 34;
+// the walk from the street (0, 31) to the house's front door (31.5, 34) stays clear
 // (crates/humanity-ship/src/gardens.rs). Every plant is a row of data/plants.csv.
 //
 // WHY THIS LAYOUT. Somebody let it go, a little: nothing stands in a row but the kitchen beds.
@@ -39,7 +39,7 @@
         (plant: "coffee", at: (3.0, 12.0), growth: Some(0.9)),
         (plant: "coffee", at: (4.5, 10.3), growth: Some(0.9)),
         (plant: "coffee", at: (3.2, 9.8), growth: Some(0.9)),
-        // Oranges and lemons along the far fence, let grow where they came up.
+        // Oranges and lemons along the far side, let grow where they came up.
         (plant: "orange", at: (14.1, 6.3), growth: Some(0.9)),
         (plant: "orange", at: (18.4, 4.7), growth: Some(0.85)),
         (plant: "orange", at: (23.1, 7.9), growth: Some(0.8)),
@@ -61,7 +61,7 @@
         (plant: "gooseberry", at: (30.8, 10.7), growth: Some(0.9)),
         (plant: "gooseberry", at: (30.4, 15.7), growth: Some(0.9)),
         (plant: "gooseberry", at: (26.9, 20.3), growth: Some(0.9)),
-        // The bramble: a raspberry thicket by the street fence.
+        // The bramble: a raspberry thicket by the street, loose, as brambles grow wild.
         (plant: "raspberry", at: (1.2, 17.9), growth: Some(0.9)),
         (plant: "raspberry", at: (3.0, 13.7), growth: Some(0.9)),
         (plant: "raspberry", at: (6.3, 19.3), growth: Some(0.9)),

@@ -1,4 +1,4 @@
-// The ship's reactor: the homes' baseline supply (2026-09-27).
+// The ship's reactors: the homes' baseline supply (2026-09-27), one for every 500 homes (2026-12-22).
 //
 // The operator's decision (docs/PRIORITIES.md, Blocked 3b, 2026-09-27): "For now
 // we can base power budget on nuclear reactors and then players can build solar
@@ -10,7 +10,7 @@
 //
 // So in the default Ship life support mode (Station-supplied) every power island
 // of the player's home is tied to the ship's bus: the home's own panels, turbine
-// and batteries are used first, and the reactor supplies the rest, metered to the
+// and batteries are used first, and the reactor of its section supplies the rest, metered to the
 // watt-hour (crates/humanity-systems/src/ship_power.rs). In the Realistic mode the tie is off and
 // the home runs on what it makes and stores. A planet build site is never on it.
 //
@@ -32,16 +32,26 @@
 // output, net 2x30 MW(e)" from two 150 MW(th) reactors. The 35 MWe above is the
 // gross output (the table's 23.3% is footnoted "in the mode of maximum electric
 // output"). A home draws what the plant delivers, so this file carries the net
-// 30 MWe. The ship carries one such reactor.
+// 30 MWe.
 //
-// For scale: the family home uses about 62 kWh a day with its life support, a
-// 2.6 kW average, so one 30 MWe (net) reactor would carry about 11,500 such homes.
-// That ceiling is what "effectively unlimited" means here: no single home comes
-// near it, so a home on the ship's bus never sheds a load. Sharing it among the
-// homes of a fleet is the fleet ledger's job, not built yet
+// HOW MANY THE SHIP HAS follows from its homes, never from a number written here. The operator,
+// 2026-12-15: "Like 1 per drum or one per 500 homesteads or whatever. ... I figure we want to make
+// sure every home could be operating at 100% with all machines running, in case of catastrophe or
+// war time." So the ship carries one for every `homes_a_reactor` homes, ring by ring: the steel
+// ship's 17,055 homes a ring have 35, and its two rings 70, 2,100 MW. A homestead with every machine
+// on draws about 33 kW and the ship's own machines about 8 kW a home by day, so 24 of a ring's 35
+// carry everything and 11 are to spare. An ordinary day takes about 93 MW a ring. Raise
+// `homes_a_reactor` for fewer reactors (at 1,000 they no longer carry every home at once).
+// Their weight, room, fuel and heat: docs/design/mothership-master-plan.md section 1.24.
+//
+// The yard that builds new rings is not on these: it works by sunlight (data/ship/yard.ron).
+//
+// No single home comes near one reactor's output, so a home on the ship's bus never sheds a load.
+// Sharing one among its 500 homes is the fleet ledger's job, not built yet
 // (docs/design/ship-life-support.md, section 8).
 (
-    // Colony's power card says it as "Its power plant: <reactor>, 30 MW."
+    // Colony's power card says it as "Each is <reactor> and gives 30 MW."
     reactor: "a small ship's reactor (KLT-40S, the kind that powers the town of Pevek in Russia)",
     electric_watts: 30000000.0,
+    homes_a_reactor: 500.0,
 )

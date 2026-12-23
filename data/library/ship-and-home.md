@@ -185,13 +185,18 @@ text file in `data/homes/gardens/`: `kitchen_garden.ron`, `market_garden.ron`, `
 `place` line names the shared place they belong to). Each file's
 header says where its garden lies and which walks must stay clear; read it first.
 
+Every homestead nobody gardens has its four greenhouses planted too, each from a plan of its own:
+`under_glass_cool.ron`, `under_glass_temperate.ron`, `under_glass_tropical.ron` and
+`under_glass_warm.ron`. Your own greenhouses grow what stands in them.
+
 Which homestead gets which garden is `data/homes/variety/homestead.ron`: its `garden` choice lists
 the plans with a `weight` each, how often it is dealt against the others (2 is twice as often as
 1, 0 never). Every computer deals the same plots the same plans. To plant another garden of your
 own on the ring, copy a plan file, change it, and add a line with its file name to that list.
 
 - `name`: the name a person reads.
-- `default_for`: the kinds of design whose garden this is when no recipe deals one.
+- `default_for`: the kinds of design whose garden this is when no recipe deals one. A plan for a
+  greenhouse's zone fills that greenhouse on every plot of the kind.
 - `zone`: the design's zone the garden fills; every bed and plant stands inside it.
 - `beds`: blocks of soil beds, one line each: `machine` (a soil bed type, such as `grow_bed`),
   `crops` (bed by bed in turn, along x first), `origin` (the first bed's centre), `rows`,
@@ -199,14 +204,36 @@ own on the ring, copy a plan file, change it, and add a line with its file name 
 - `plants`: trees and bushes in the open ground, one line each: `plant` (a row of
   `data/plants.csv`), `at` (where its stem stands) and, if you like, `growth` (0 to 1, how grown
   it is drawn).
+- `rows`: canes trained along two wires between posts, as raspberries are, one line a row: `plant`,
+  `from` and `to` (the row's two ends), `every` (metres from one plant to the next) and, if you
+  like, `growth`, `posts_every` (6), `post_height` (1.3), `wire_height` (1.1) and `arm` (0.7, how
+  far apart the two wires run). The kitchen garden and the market garden have one each to copy.
 - `ground`: what the garden stands on, one line an area: `look` (a row of `data/ship/looks.ron`,
   such as `soil_on_steel_deck`, grass and soil), `from` and `to` (two opposite corners). An area
-  may cover only an open garden of the design (a zone whose room type is `garden`), never the
-  house. To see the garden in another look, change `look` to another row of that file.
+  may cover only an open garden of the design (a zone whose room type is `garden`), the hens' run
+  or the greenhouse the plan is for, never the house. To see the garden in another look, change `look` to another row of that file.
 
 Positions are the design's metres: x along the ship's axis and z round the floor, as the header
 of each file explains. To plant a tree, copy one `plants` line, change its `plant` and `at`, and
 save. If the change does not show, start the game again.
+
+### Part 2c: the houses' walls, roofs and colours
+
+The other homesteads on the ring are one design, finished differently on each plot: the walls, the
+roof and its shape, the fences and the paint. Your own home keeps its design's materials until you
+change them. Two text files decide the rest, and the homes around you are drawn again when you save
+either one:
+
+- `data/homes/variety/homestead.ron` says how often each finish is dealt. It has a `walls`, a
+  `roof`, a `fence` and a `tint` choice beside the garden's, and a `weight` on each option (2 is
+  twice as often as 1, 0 never). `unless` names what an option never goes with: a cob house never
+  gets a steel roof.
+- `data/homes/finishes.ron` says what each finish looks like. `look` is a row of
+  `data/ship/looks.ron`, `painted: true` draws it in the plot's paint, `shape` picks a roof's shape,
+  and `tints` are the twelve paints, each red, green and blue from 0 to 255.
+
+To make every roof shingled, set the other roofs' weights to 0. To add a colour, copy a `tints` line,
+change its `id` and numbers, and add a line with that `id` to the recipe's `tint` choice.
 
 ### Part 3: the ship (Dev mode, playing on your own)
 
@@ -353,17 +380,26 @@ Every number is in metres unless it says otherwise. Fields marked optional can b
 - `open_roof` (optional): `true` when the home has no roof of its own, because it stands under the
   ring's roof of glass vaults. The homestead is open like this, and so are the streets and the shared
   halls, so only one roof of glass is ever overhead. A room that needs its own lid gets it as a
-  floor slab: the homestead's greenhouses have glass ones at 5 m. Leave it out (or `false`) and the
+  floor slab: the homestead's greenhouses have glass ones (below). Leave it out (or `false`) and the
   home draws its own ceiling at its `height`, in `roof_material`.
 - `walls`: the interior walls (below).
 - `floors` (optional): the floors of upper storeys, for a home with more than one level, and lids
   over single rooms: a slab whose `top` is the home's `height` starts no storey, and
-  `material: Glass` lets the light through.
+  `material: Glass` lets the light through. A glass slab with
+  `greenhouse: Some((build: "venlo", ridge: Z))` is a greenhouse's roof instead: its rectangle is the
+  greenhouse's floor, its `top` is where the roof starts, and the ridge runs along `X` or `Z`. Give the
+  walls round it the material 11, Greenhouse glass. The panes' size, the frame, the glass and the
+  slope are in `data/homes/greenhouses.ron`: save it, and every greenhouse around you is drawn again.
 - `lights`: the lights the home carries, each with a type, a position and a direction.
 - `spawn` (optional): where you stand on entering, `Some((x, z))`.
 - `structures`: stairs, ramps, ladders and similar pieces placed in the home.
 - `zones`: the rooms, as labelled boxes (below).
-- `shell_thickness`, `road_nodes`, `road_edges`, `rail_nodes`, `rail_edges`, `open_shell`: more
+- `open_shell`: the stretches of the home's outer edge that have no wall, one line each: `a` and `b`
+  (its two ends), `height` (metres of what marks the line) and `material` (2 is concrete, 3 is
+  wood). The garden's two street sides are 0.03, a strip in the ground you walk over. For a fence
+  there, change those lines' `height` to 0.9 and their `material` to 3. Anything up to 0.6 is
+  stepped over; anything taller stops you.
+- `shell_thickness`, `road_nodes`, `road_edges`, `rail_nodes`, `rail_edges`: more
   specialised parts; leave them as they are unless you know what they do. The design doc above
   explains each.
 

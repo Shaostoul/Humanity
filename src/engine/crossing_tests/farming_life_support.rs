@@ -469,7 +469,7 @@ fn the_cell_home_holds_every_air_and_returns_its_water() {
     // is its house and greenhouses, not its garden; its greenhouses leak into the ring and its house
     // airs into it, so some of the water goes there and the coils return the rest; and the house
     // stands above the ring by what the person breathes out in the airing's m3.
-    assert!((day.own_m3 - 442.5).abs() < 15.0, "the house's own air, less the four greenhouses': {} m3", day.own_m3);
+    assert!((day.own_m3 - 365.0).abs() < 15.0, "the house's own air, less the four greenhouses': {} m3", day.own_m3);
     assert_eq!(day.leak_kg, 0.0, "it leaks nothing overboard itself");
     assert!(day.aired_l > 1.0, "its greenhouses, wetter than the ring, put {} L a day in the ring's air", day.aired_l);
     let settled = day.returned_l + day.aired_l;
