@@ -558,18 +558,6 @@ struct BedMeshes {
     soil: Option<usize>,
 }
 
-/// Galvanized wire's grey.
-const WIRE_RGB: [f32; 3] = [0.62, 0.64, 0.66];
-
-/// What a garden's beds are drawn as: the meshes and materials of its timber and then its wires, none
-/// for a garden with neither, and the mesh of the soil in its beds, drawn in the `BED_SOIL` look's
-/// one material (`Planted::soil`).
-#[derive(Debug, Clone, Default)]
-struct BedMeshes {
-    boxes: Vec<(usize, usize)>,
-    soil: Option<usize>,
-}
-
 thread_local! {
     /// Each garden's (`prepare`), by its `bed_key`.
     static BEDS: std::cell::RefCell<std::collections::HashMap<String, BedMeshes>> = std::cell::RefCell::new(std::collections::HashMap::new());
