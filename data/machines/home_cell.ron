@@ -474,9 +474,10 @@
         // The cold store.
         (id: "freezer_1", machine: "freezer", room: "room-living", offset: (-1.272, 0.0, -2.63), rotation: 270.0, zone: "home"),
         // The table: the desk's 1.4 x 0.7 m top, a one-person table, its chair pushed in under it so
-        // the way in from the front door, between it and the bed, stays 0.88 m wide.
+        // the way in from the front door, between it and the bed, stays 0.88 m wide. The chair faces the
+        // table (its front is its -Z, so the turn that points the desk at it points the chair away).
         (id: "table_1", machine: "desk", room: "room-living", offset: (0.0, 0.0, -3.45), rotation: 270.0, zone: "home"),
-        (id: "chair_1", machine: "chair", room: "room-living", offset: (0.4, 0.0, -3.45), rotation: 270.0, zone: "home"),
+        (id: "chair_1", machine: "chair", room: "room-living", offset: (0.4, 0.0, -3.45), rotation: 90.0, zone: "home"),
         // The command seat, facing the trunk's screens (the screen walls below).
         (id: "command_seat_1", machine: "chair", room: "room-command", offset: (-1.1, 0.0, 0.2), rotation: 270.0, zone: "home"),
         // The home's server, on the wall beside the trunk (home-grid.md section 6).

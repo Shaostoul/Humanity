@@ -968,7 +968,7 @@
             machine: "chair",
             room: "room-common",
             offset: (41.3, 0.0, 11.6),
-            rotation: 0.0,
+            rotation: 180.0,
             zone: "home",
         ),
         (
@@ -976,7 +976,7 @@
             machine: "chair",
             room: "room-common",
             offset: (42.9, 0.0, 11.6),
-            rotation: 0.0,
+            rotation: 180.0,
             zone: "home",
         ),
         (
@@ -984,7 +984,7 @@
             machine: "chair",
             room: "room-common",
             offset: (41.3, 0.0, 13.4),
-            rotation: 180.0,
+            rotation: 0.0,
             zone: "home",
         ),
         (
@@ -992,7 +992,7 @@
             machine: "chair",
             room: "room-common",
             offset: (42.9, 0.0, 13.4),
-            rotation: 180.0,
+            rotation: 0.0,
             zone: "home",
         ),
         (
