@@ -1295,6 +1295,9 @@ Checked against the code 2026-12-22.
 6. More designs (13.3). **Built 2026-12-22**: the tower, long, courtyard and barn houses, dealt to the
    neighbours beside the first; and on the same card of the Home page you look at each of them and move
    into one, your things with you.
+   *Cost*, on the graphics card, measured 2026-12-23 in the release build (RTX 4070), looking over your own
+   plot: each of the five takes about 17 ms a frame in all (13.2 to 13.6 of them the scene pass, 1.6 the
+   glass), against 16.5 before them. The tower is the dearest, 0.4 ms over the first house.
 7. Families (13.4).
 
 ## 14. What this changes elsewhere
