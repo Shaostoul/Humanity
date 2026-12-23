@@ -100,6 +100,73 @@ fn stops_through(ship: &ShipStructure, zi: usize, base: Vec3, shaft: f32, stops:
     stops.sort_by(f32::total_cmp);
 }
 
+/// A WAY UP THROUGH A FLOOR (2026-12-22, docs/design/home-grid.md section 12.3): a lift's shaft or a
+/// stair that stands in one zone and comes up through the floor of the zone over it (the home's lift
+/// from its pod, a public stair from the station under the square). That floor is open over the way's
+/// footprint, both where it is walked (engine/footing.rs) and where it is drawn
+/// (`ShipStructure::generate_meshes_at`), so the two can never differ, and no file says it twice: the
+/// opening is where the piece is.
+pub struct WayUp {
+    /// The zone it stands in, an index into `ShipStructure::zones`.
+    pub zone: usize,
+    /// Its base, world metres.
+    pub base: Vec3,
+    /// Its turn, radians.
+    pub yaw: f32,
+    pub ty: &'static StructureType,
+}
+
+impl WayUp {
+    /// True when a floor at the world height `y` is open over this way: for a lift any floor its
+    /// shaft reaches over its own base, for a stair the one floor its last tread is level with (the
+    /// flights under it land on slabs of the stair's own zone).
+    pub fn opens(&self, y: f32) -> bool {
+        let up = y - self.base.y;
+        let top = self.ty.size.1;
+        match self.ty.kind {
+            StructureKind::Elevator => up > STOREY_EPS && up <= top + STOREY_EPS,
+            _ => (up - top).abs() <= STOREY_EPS,
+        }
+    }
+
+    /// True when the floor point (x, z) is over the way's footprint.
+    pub fn over(&self, x: f32, z: f32) -> bool {
+        structure::in_footprint(self.ty, (self.base.x, self.base.y, self.base.z), self.yaw, x, z)
+    }
+
+    /// The footprint's bounds, world (min x, min z, max x, max z): the footprint itself for a piece
+    /// turned by quarter turns, as every way up is.
+    pub fn rect(&self) -> (f32, f32, f32, f32) {
+        let (hw, _, hd) = structure::rotated_half_extents(self.ty, self.yaw);
+        (self.base.x - hw, self.base.z - hd, self.base.x + hw, self.base.z + hd)
+    }
+}
+
+/// Every way up of the ship: its lifts and its flights of stairs (not those of a home put away).
+pub fn ways_up(ship: &ShipStructure) -> impl Iterator<Item = WayUp> + '_ {
+    ship.zones.iter().enumerate().filter(|(zi, _)| !ship.is_away_home(*zi)).flat_map(|(zi, zone)| {
+        let o = zone.origin_vec();
+        zone.body.structures.iter().filter_map(move |ps| {
+            let ty = structure::structure_type(&ps.type_id)?;
+            let way = ty.kind == StructureKind::Elevator || (ty.kind == StructureKind::Stairs && ty.shape == structure::MeshShape::Steps);
+            way.then(|| WayUp { zone: zi, base: Vec3::new(ps.pos.0, ps.pos.1, ps.pos.2) + o, yaw: ps.rot_deg.to_radians(), ty })
+        })
+    })
+}
+
+/// The openings in zone `zi`'s own floor, body-local (min x, min z, max x, max z): where the ways up
+/// of the OTHER zones come through it. Empty for nearly every zone.
+pub fn floor_openings(ship: &ShipStructure, zi: usize) -> Vec<(f32, f32, f32, f32)> {
+    let Some(z) = ship.zones.get(zi) else { return Vec::new() };
+    let (ox, oy, oz) = z.origin;
+    ways_up(ship)
+        .filter(|w| w.zone != zi && w.opens(oy))
+        .map(|w| w.rect())
+        .map(|(x0, z0, x1, z1)| ((x0 - ox).max(0.0), (z0 - oz).max(0.0), (x1 - ox).min(z.body.width), (z1 - oz).min(z.body.depth)))
+        .filter(|(x0, z0, x1, z1)| x1 - x0 > STOREY_EPS && z1 - z0 > STOREY_EPS)
+        .collect()
+}
+
 /// Every elevator of the ship, with its stops (not a home put away: nobody is there). A shaft's
 /// stops are its own body's storeys (`lift_stops`) and those of the zones it rises through
 /// (`stops_through`).
@@ -141,6 +208,45 @@ mod tests {
         let pod = zone("pod", (0.0, -18.0, 0.0), r#"(width: 8.0, depth: 8.0, height: 3.0, structures: [(id: "lift", type_id: "home_lift", pos: (5.0, 0.0, 4.0))])"#);
         let house = zone("house", (house_x, 0.0, 0.0), r#"(width: 10.0, depth: 10.0, height: 5.0, floors: [(a: (0.0, 0.0), b: (2.0, 2.0), top: 3.0)])"#);
         ShipStructure { zones: vec![pod, house], ..Default::default() }
+    }
+
+    /// A FLOOR IS OPEN WHERE A WAY UP COMES THROUGH IT, AND NOWHERE ELSE (2026-12-22). The house's
+    /// floor over the pod is open over its lift's 1.4 x 2.4 m car, and drawn in pieces that cover the
+    /// rest of it exactly; the pod's own floor, which the lift stands on, is whole. A stair of six
+    /// flights opens the floor over its top flight alone: the flights under it end on landings.
+    #[test]
+    fn a_floor_is_open_only_where_a_way_up_comes_through_it() {
+        let ship = pod_under_house(0.0);
+        assert_eq!(floor_openings(&ship, 0), vec![], "the pod's floor is under its lift, not over it");
+        let open = floor_openings(&ship, 1);
+        assert_eq!(open.len(), 1, "{open:?}");
+        let (x0, z0, x1, z1) = open[0];
+        for (got, want) in [(x0, 4.3), (z0, 2.8), (x1, 5.7), (z1, 5.2)] {
+            assert!((got - want).abs() < 1e-3, "the opening is the car's footprint: {open:?}");
+        }
+        let up = |m: &crate::fibonacci::HomesteadMeshes, floor_y: f32| -> f32 {
+            m.floors.iter().flat_map(|(v, i, ..)| i.chunks(3).map(move |t| [v[t[0] as usize], v[t[1] as usize], v[t[2] as usize]]))
+                .filter(|t| t.iter().all(|p| (p.position[1] - floor_y).abs() < 1e-3 && p.normal[1] > 0.9))
+                .map(|t| {
+                    let [a, b, c] = t.map(|p| Vec3::from(p.position));
+                    (b - a).cross(c - a).length() * 0.5
+                })
+                .sum()
+        };
+        let drawn = up(&ship.generate_meshes(), 0.0);
+        assert!((drawn - (100.0 - 1.4 * 2.4)).abs() < 1e-2, "the house's floor is drawn over all but the lift: {drawn} m2");
+
+        // The stair: flights at 0, 3 ... 15 m of a shaft standing 18 m under a floor.
+        let flights: Vec<String> = (0..6)
+            .map(|i| format!("(id: \"f{i}\", type_id: \"stairs_public\", pos: ({}, {}.0, 4.0), rot_deg: {}.0)", if i % 2 == 0 { "0.8" } else { "2.4" }, i * 3, (i % 2) * 180))
+            .collect();
+        let shaft = zone("stair", (3.0, -18.0, 1.0), &format!("(width: 3.3, depth: 8.0, height: 18.0, structures: [{}])", flights.join(", ")));
+        let square = zone("square", (0.0, 0.0, 0.0), "(width: 20.0, depth: 20.0, height: 5.0)");
+        let ship = ShipStructure { zones: vec![shaft, square], ..Default::default() };
+        let open = floor_openings(&ship, 1);
+        assert_eq!(open.len(), 1, "one flight comes through the square's floor: {open:?}");
+        let mid = ((open[0].0 + open[0].2) * 0.5, (open[0].1 + open[0].3) * 0.5);
+        assert!((mid.0 - 5.4).abs() < 1e-3 && (mid.1 - 5.0).abs() < 1e-3, "the opening is over the top flight: {open:?}");
     }
 
     /// A SHAFT RISING INTO ANOTHER ZONE STOPS AT ITS FLOORS THE SHAFT REACHES, and a zone beside the

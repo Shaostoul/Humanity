@@ -71,9 +71,17 @@ pub struct PanelPlacement {
     /// shut (that hole is cut for the eye only). `door_actor_distance` picks who counts. False for
     /// an OPEN plot's corridor doors (ship homes 5b): this player holds a permit to walk in.
     pub others_only: bool,
-    /// A GREENHOUSE'S DOOR (home-grid.md 13.1): glass in a metal frame over a kick board this high,
-    /// metres, as high as the low wall beside it. None: a plain leaf.
-    pub glazed: Option<f32>,
+    /// A GREENHOUSE'S DOOR (home-grid.md 13.1): glass in a metal frame over a kick board as high as
+    /// the low wall beside it. None: a plain leaf.
+    pub glazed: Option<Glazed>,
+}
+
+/// What a greenhouse's door is glazed with (`PanelPlacement::glazed`): how high its kick board is,
+/// metres, and its glass, the wall material the panes beside it are.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Glazed {
+    pub kick_m: f32,
+    pub glass: u32,
 }
 
 /// One piece of a door's leaf (`PanelPlacement::pieces`): the middle of its foot from the leaf's own,
@@ -90,7 +98,7 @@ impl PanelPlacement {
     /// handle on the side it is pulled open from, and the pane. None for a plain leaf, drawn whole.
     pub fn pieces(&self) -> Option<[LeafPiece; 6]> {
         const STILE: f32 = 0.07;
-        let kick = self.glazed?;
+        let kick = self.glazed?.kick_m;
         let (w, h, d) = (self.size.x, self.size.y, self.size.z);
         let piece = |x: f32, y: f32, size: (f32, f32, f32), glass: bool| LeafPiece { foot: Vec3::new(x, y, 0.0), size: Vec3::new(size.0, size.1, size.2), glass };
         let (inner, side) = (w - 2.0 * STILE, (w - STILE) * 0.5);
@@ -351,7 +359,7 @@ pub fn panel_placements(home: &HomeStructure) -> Vec<PanelPlacement> {
                 })
                 .collect();
             // A greenhouse's sliding door hangs from a rail in front of its opening, and laps over it.
-            let glazed = greenhouse.filter(|_| !is_window).map(|b| b.low_wall.1);
+            let glazed = greenhouse.filter(|_| !is_window).map(|b| Glazed { kick_m: b.low_wall.1, glass: b.glass });
             let (off, lap) = if glazed.is_some() && op.style == "slide" { (crate::greenhouse::DOOR_OFF_M, crate::greenhouse::DOOR_LAP_M) } else { (0.0, 0.0) };
             out.push(PanelPlacement {
                 center: Vec3::new(c_xz.x, cy + inset * 0.5, c_xz.y) + rotation * Vec3::new(0.0, 0.0, off),
@@ -432,7 +440,7 @@ mod tests {
             depth: 20.0,
             height: 3.0,
             shell_material: 1,
-            roof_material: 4, open_roof: false,
+            roof_material: 4, open_roof: false, finishes: Default::default(),
             walls: vec![InteriorWall { part: Default::default(), finish: Default::default(),
                 a: (0.0, 0.0),
                 b: (10.0, 0.0), // along +X
@@ -600,7 +608,7 @@ mod tests {
 
     #[test]
     fn no_walls_no_panels() {
-        let home = HomeStructure { width: 10.0, depth: 10.0, height: 3.0, shell_material: 1, roof_material: 4, open_roof: false, walls: vec![], shell_thickness: None, open_shell: Vec::new(), floors: Vec::new(), lights: Vec::new(), spawn: None, structures: Vec::new(), road_nodes: Vec::new(), road_edges: Vec::new(), zones: Vec::new(), rail_nodes: Vec::new(), rail_edges: Vec::new(), shell_finish: Default::default() };
+        let home = HomeStructure { width: 10.0, depth: 10.0, height: 3.0, shell_material: 1, roof_material: 4, open_roof: false, finishes: Default::default(), walls: vec![], shell_thickness: None, open_shell: Vec::new(), floors: Vec::new(), lights: Vec::new(), spawn: None, structures: Vec::new(), road_nodes: Vec::new(), road_edges: Vec::new(), zones: Vec::new(), rail_nodes: Vec::new(), rail_edges: Vec::new(), shell_finish: Default::default() };
         assert!(panel_placements(&home).is_empty());
     }
 

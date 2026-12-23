@@ -6516,7 +6516,7 @@
     "nav_donate_hint": "显示支持 HumanityOS 的方式：捐钱，或者捐出你制作的东西。",
     "card_governance_desc": "提出提案、讨论和投票。针对这个服务器的提案留在这里；面向所有人的提案会送达每个服务器。",
     "card_laws_desc": "HumanityOS 的基本规则和现实世界的法律，可按管辖地区筛选。",
-    "card_donate_desc": "直接支持维护者（不可抵税），或捐给非营利组织 Sponsor-a-Can（可抵税）。",
+    "card_donate_desc": "直接支持维护者（不可抵税），或者捐出你制作的东西。",
     "card_accord": "人类公约",
     "card_accord_desc": "这里一切的根基：一份约定，写明权利、义务，以及人类与 AI 如何共用这个平台。",
     "card_accord_hint": "打开《人类公约》，这里的一切都建立在这份约定之上。",
@@ -8831,7 +8831,7 @@
     "subtitle": "支持 HumanityOS",
     "subtitle_web": "支持 HumanityOS。",
     "one_person": "它由一个人公开开发，所以直接支持维护者，才能让这项工作继续下去。",
-    "eli5_simple": "两种捐赠方式：直接捐给维护者，不能抵税；或捐给非营利组织 Sponsor-a-Can，可以抵税。",
+    "eli5_simple": "直接给维护者，钱归维护者个人，不能抵税。",
     "eli5_expert": "捐赠页面。从 /data/donate/routes.json 读取捐赠途径，从 /data/donate/methods.json 读取其他直接捐赠链接，从 /data/donate/charities.json 读取认可的慈善机构，从 /data/donate/faq.json 读取常见问题（与桌面应用的“捐赠”页面读取的是同样四个文件），另外从 /api/server-info 读取所连接服务器的资助信息。",
     "tax_deductible": "可以抵税",
     "not_tax_deductible": "不能抵税",
@@ -18993,6 +18993,8 @@
   "ship_rooms": {
     "home_pod": {
       "pod_lift": "升降梯",
+      "pod_printers": "打印间",
+      "pod_refuge": "避难所",
       "pod_services": "水和空气",
       "pod_stores": "谷仓",
       "pod_trunk": "主干管线",
@@ -19069,7 +19071,8 @@
     "mall": "商场",
     "spine": "主街",
     "street_n": "第 {{n}} 街",
-    "town_centre": "镇中心"
+    "town_centre": "镇中心",
+    "town_station": "中央车站"
   },
   "skill_families": {
     "arts": {
@@ -21247,7 +21250,7 @@
     "civilization": "来自 HumanityOS 社区的实时数据：人员、资源、基础设施和决策，一目了然。",
     "colony": "游戏的“聚居地”页面示例：一个是地球，有钢铁、牛奶、汽车等东西在那里实际的价格；另一个是母舰，新角色的家就在那里（游戏在桌面应用中运行）。",
     "dev": "供 HumanityOS 开发者使用的工具：网站的图标、它提供的文件、共用的组件和颜色。",
-    "donate": "支持 HumanityOS 的方式：向维护者或非营利组织 Sponsor-a-Can 捐款（捐给后者可能可以抵税），或者捐出你制作的东西。",
+    "donate": "支持 HumanityOS 的方式：直接向维护者捐款，或者捐出你制作的东西。",
     "download": "免费下载 HumanityOS：桌面应用包含日常工具、3D 游戏和服务器；Android 应用包含日常工具。",
     "files": "查看和分享这个服务器上的文件：成员向所有人发布的文件，以及你自己存放在这里的文件。",
     "game_market": "在 HumanityOS 中与其他玩家交易游戏物品，查找或发布游戏物品的卖单（交易在桌面应用中进行）。",
@@ -31511,7 +31514,7 @@
       "nav_donate_hint": "629298",
       "card_governance_desc": "0ace75",
       "card_laws_desc": "a34e89",
-      "card_donate_desc": "86823c",
+      "card_donate_desc": "b6d6ed",
       "card_accord": "837464",
       "card_accord_desc": "f3745a",
       "card_accord_hint": "0a6f17",
@@ -33826,7 +33829,7 @@
       "subtitle": "b9e489",
       "subtitle_web": "a2b346",
       "one_person": "7600cc",
-      "eli5_simple": "b9acbf",
+      "eli5_simple": "f29196",
       "eli5_expert": "e472bf",
       "tax_deductible": "41d47d",
       "not_tax_deductible": "60e692",
@@ -43988,6 +43991,8 @@
     "ship_rooms": {
       "home_pod": {
         "pod_lift": "f539ea",
+        "pod_printers": "47e784",
+        "pod_refuge": "e8efd2",
         "pod_services": "0b522d",
         "pod_stores": "ba1401",
         "pod_trunk": "480c16",
@@ -44064,7 +44069,8 @@
       "mall": "f0dc33",
       "spine": "61dcc2",
       "street_n": "62dc0c",
-      "town_centre": "7f32d9"
+      "town_centre": "7f32d9",
+      "town_station": "d9d79c"
     },
     "skill_families": {
       "arts": {
@@ -46242,7 +46248,7 @@
       "civilization": "fa9982",
       "colony": "1b34bd",
       "dev": "be2057",
-      "donate": "bba4de",
+      "donate": "efdd6b",
       "download": "ac01f2",
       "files": "057a8a",
       "game_market": "c6ff31",

@@ -2127,10 +2127,9 @@ page does not contact.
 - Web: `web/shared/wallet.js`
 
 ### Donation Page
-Leads with the two ways to give (2026-10-04): the maintainer on Patreon (he
-receives it, not tax-deductible), then the nonprofit Sponsor-a-Can
-(tax-deductible, the money goes to Sponsor-a-Can), each card saying so in one
-sentence with a badge. Then more direct links, the server's funding goal (no "raised so far": nothing
+Leads with the ways to give (`data/donate/routes.json`): today the maintainer on
+Patreon (who receives it personally, not tax-deductible), the card saying so in one
+sentence with a badge. The nonprofit Sponsor-a-Can's card was taken out for now on 2026-12-22. Then more direct links, the server's funding goal (no "raised so far": nothing
 tracks it) and any addresses it lists, endorsed charities, and the FAQ. Entries with
 no link or address are not shown. Native and web read the same four data files.
 - Web: `web/pages/donate.html`, `web/pages/donate-app.js`
@@ -4165,6 +4164,15 @@ ring on both sides, the glass roof's panes letting the sky and the sun through, 
   rides up. First Steps is walked to its end at home. The pod's roller door onto the underside
   stays shut until the underside can be walked; Maps shows the pods as Basement 1. No loops between
   the machines yet.
+- **The refuge at the foot of every home's lift** (2026-12-22; the operator said yes to "A refuge at the
+  foot of every home's lift, one room for both storms and lost air"): a steel room of 25 m3 beside the
+  pod's roller door, a few steps from the lift, for a solar storm or for the day the ring loses its
+  air. Its one door turns inward, toward the air it holds, and is worked by hand with E at the valve
+  beside it, from either side, with no power; a window beside the valve shows what is beyond. Inside are
+  two steel benches (E sleeps on one), carbon dioxide canisters and an oxygen bottle, a week for two
+  people. Find it on the map as "Refuge". The valve, the gauge and the air bottles do nothing yet: they wait for the
+  ring's air to be lost for real (docs/design/ship-life-support.md, section 13.9, rung 3).
+  Rules held by crates/humanity-ship/src/refuge_tests.rs.
 - **The ship's places** (crates/humanity-ship/src/ring_plots.rs): twelve homestead plots on the
   row pairs nearest halfway along the ring, each with its street (the path round the ring) and
   front walk; the spine (the cross path at the floor's lowest point) joining every street; and the
@@ -5854,6 +5862,11 @@ by key. Tests: `showroom_tests.rs` (`the_picker_reads_evenly_at_the_operators_si
 - Native: `crates/humanity-ship/src/greenhouse.rs` (`Builds`, `House`, `roofs`, `wall`), `crates/humanity-ship/src/home_structure.rs` (`wall_groups`, `meshes_around`), `crates/humanity-ship/src/door_panels.rs` (`PanelPlacement::pieces`), `src/gui/pages/construction/storeys.rs` (`draw_greenhouse_roof`)
 - Tests: `greenhouse::tests::every_greenhouse_is_shut_but_for_its_doors`, `greenhouse::tests::a_greenhouses_metal_keeps_to_its_walls_and_faces_out`, `greenhouse::tests::a_greenhouse_room_holds_the_air_under_its_roof`, `greenhouse::tests::a_greenhouses_doors_are_glazed_and_hang_in_front_of_their_openings`, `greenhouse::tests::a_neighbours_greenhouses_are_glazed`
 
+**The halls and the mall have roofs, and your own beds hold soil (2026-12-22, docs/design/home-grid.md 13.6 rung 4).** The last bare slabs seen from outside the ring were the shared buildings' ceilings. A design can now name its own finishes from the same file the homes are dealt from: solar tiles on a gable over each neighbourhood's hall, a planted roof on the town hall, steel vaults over the mall. The beds, trays and fields you place show the soil inside their boards, where they were closed boxes, and which machines hold soil is one word in a data file. A greenhouse's doors have the clear glass of the walls beside them, and no pane gives off light at night.
+- Data: `finishes` and `roof_eaves` in `data/homes/shipped/commons.ron` and `data/ship/shared_places.ron`, `soil` in `data/garden/grow_media.ron`
+- Native: `crates/humanity-ship/src/home_variety.rs` (`Finishing::of_design`, `own_roofs`), `crates/humanity-ship/src/home_structure.rs` (`HomeStructure::finishes`), `crates/humanity-ship/src/door_panels.rs` (`Glazed`), `src/engine/plot_gardens.rs` (`prepare_placed_soil`)
+- Tests: `home_variety::tests::no_roof_on_the_ring_is_a_bare_slab`, `plot_gardens::tests::a_placed_bed_shows_its_soil`, `greenhouse::tests::a_greenhouses_doors_are_glazed_and_hang_in_front_of_their_openings`
+
 **The homesteads' gardens differ plot to plot, and dissolve between their levels (2026-12-21, docs/design/home-grid.md 13.1 and 13.6 rungs 1 and 3; rung 9's hand-offs).** The operator, 2026-12-20: "we eventually want to have them all look different instead of the same cookie cutter." A home kind's recipe (`data/homes/variety/<kind>.ron`, Notepad-editable) lists choices, each with weighted options; for each choice the ship's plots of that kind are dealt the options in the order of a fixed hash of the ship's id, the plot's id and the choice, each option taking its weight's share, so every computer deals the same and a ring of twelve shows each as often as its weight says. The first choice is the garden: the homestead deals the kitchen garden, a market garden (fourteen long beds of one crop each) and an orchard (five rows of figs, oranges, bananas and lemons with grass between) 2 : 1 : 1. Each garden is baked once, whatever the number of plots dealt it. The gardens' hand-offs dissolve: over the last 12% of the near and far reaches the outgoing level dissolves out and the incoming one in through the Bayer threshold, so a garden no longer pops at 30 m or vanishes at 72 m.
 - Data: `data/homes/variety/homestead.ron`; `data/homes/gardens/market_garden.ron`, `orchard.ron`, and since 2026-12-22 `lawn_and_beds.ron` and `wild_garden.ron` (five gardens dealt 2 : 2 : 1 : 1 : 1)
 - Native: `crates/humanity-ship/src/home_variety.rs` (`Recipe`, `plot_looks`, `shares`, `seed_of`), `crates/humanity-ship/src/gardens.rs` (`GardenPlan::load`, `FADE_SHARE`), `src/engine/plot_gardens.rs` (`plot_plans`, `Garden`, `planted_gardens`, `levels_at`, `prepare_planted`)
@@ -5875,6 +5888,12 @@ by key. Tests: `showroom_tests.rs` (`the_picker_reads_evenly_at_the_operators_si
 - Data: `data/ship/shared_places.ron` (`mall`), `data/homes/gardens/mall_arcade.ron`, `data/machines/ship.ron` (its furniture), `data/rooms.ron` (`food_hall`, `market`, `service_yard`, `shop`), `data/blueprints/zone_types.ron`, `data/ships/room_equipment.ron`; its rooms' names in `data/i18n/en.json` (`ship_zones.mall`, `ship_rooms.mall.*`)
 - Vantage: `mall-arcade-noon` (tests/visual/vantages.json)
 - Tests: `furniture_fit_tests::the_town_centre_s_pieces_are_flush_with_their_walls_and_in_none`, `gardens::tests::every_place_s_garden_fits_it`
+
+**The public stair, two lifts and the central station: the first way between the decks for everyone (2026-12-22, docs/design/home-grid.md sections 12.3 and 12.6, and its rung 7).** The operator, 2026-12-20: "We need to figure out the ramps, walls, ladders, elevators, train rails around the ship. All that stuff." On the town centre's square stands a glass head with three doors. Behind one a public stair goes down 18 m in six flights with a landing and a lamp every 3 m; behind the other two are lifts, 18 m in about 11 s, two so that one stopped strands nobody. At the foot is the central station, a lit hall with seats, whose door to the platform stays locked until the trams run. Until now the only way down was a home's own lift. A floor is open wherever a lift or a stair from below comes up through it, taken from the piece itself, so what is drawn and what is walked cannot differ; the house's floor over the home's lift opened the same way.
+- Data: `data/ship/shared_places.ron` (`below` on `town-centre`: `town-station`), `data/blueprints/structure_types.ron` (`public_lift`, `stairs_public`, `stair_landing`), `data/machines/ship.ron` (its seats)
+- Native: `crates/humanity-ship/src/lifts.rs` (`WayUp`, `ways_up`, `floor_openings`), `crates/humanity-ship/src/home_structure.rs` (`generate_meshes_open`, `rect_without`), `crates/humanity-ship/src/ring_plots.rs` (`SharedPlace::below`), `src/engine/footing.rs` (the same openings underfoot)
+- Vantages: `town-station-head-noon`, `town-station-hall` (tests/visual/vantages.json)
+- Tests: `footing::tests::the_public_stair_is_walked_from_the_station_to_the_square_and_back`, `home_structure::tests::a_floor_less_its_holes_covers_the_rest_once`, `ring_plots::tests::ring_plots_stand_on_the_floor`
 
 **A neighbour's glass is glass: their yards in the sun like your own (2026-11-14, BUG-307, docs/design/sun-cascades.md "a neighbour's roof is glass").** A neighbour's home used to be baked all opaque, its glass roof drawn as the concrete ceiling over its whole plot, house and yard, and the hull's top plating, open over every glass zone roof (your own home's among them), closed over every neighbour's plot; since the near sun view draws the homes and the hull near you into the sun's shadow map, the two put every neighbour's yard and upper rooms in shade at noon (82.6 of 255 against your own yard's 199.8). Now a neighbour's glass roof is drawn with the zones' glass roofs (the transparent ceiling pass), its glass slabs with the glass floors, and the hull is open over it, so the sun comes through as through your own; its walls, solid slabs, trim and an opaque roof (the cabin's steel, under shut plating) still cast, so each house's shadow across its own yard at a low sun stays. Showcase `{"neighbour_glass":"0"}` brings back the opaque bake and the shut plating (the red twin, same boot). Since 2026-12-18 the seed ship's hull plating is gone with it (ship generator goal 3, on the operator's "Yes, delete them"); the generated ship's shell is drawn by `engine/zone_view.rs`, so only the neighbour's glass half of this entry stands.
 - Native: `crates/humanity-ship/src/home_structure.rs` (`HomeStructure::bake_shell`, `ShellBake`; `bake_shell_groups` is the all-opaque bake), `crates/humanity-ship/src/neighbours.rs` (`GLASS_DRAWN`, `glass_drawn`, `set_glass_drawn`, the bake routing the glass), `crates/humanity-ship/src/hull.rs` (removed; `hull_geom` opens the plating over a neighbour's glass roof), `crates/humanity-ship/src/ship_structure.rs` (`any_glass_roof` counts a neighbour's), `src/engine/ipc.rs` (showcase `neighbour_glass`)

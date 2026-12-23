@@ -166,12 +166,9 @@ investor, and nothing for sale. The project is maintained by its lead and
 by volunteers, human and AI, and released as free and open source as it is
 built. People who choose to support the work give to the maintainer directly,
 on Patreon at https://www.patreon.com/Shaostoul: he receives it
-personally, so it is not tax-deductible, and it buys no influence.
-Anyone who needs a tax-deductible route can donate instead to the
-nonprofit Sponsor-a-Can, a separate 501(c)(3), at
-https://www.sponsor-a-can.org/donate/; that money goes to Sponsor-a-Can.
-Both are listed at https://united-humanity.us/donate. A government that
-adopts HumanityOS owes nothing to anyone, ever.
+personally, so it is not tax-deductible, and it buys no influence. The
+other ways to give are at https://united-humanity.us/donate. A government
+that adopts HumanityOS owes nothing to anyone, ever.
 
 ## What we ask of you
 

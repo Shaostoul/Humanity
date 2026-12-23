@@ -684,6 +684,42 @@
           "kind": "machine",
           "category": "Food",
           "count": 1
+        },
+        {
+          "label": "Valve and pressure gauge",
+          "kind": "machine",
+          "category": "Safety",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "zone": "home-pod",
+      "room": "Refuge",
+      "things": [
+        {
+          "label": "Steel bench",
+          "kind": "furniture",
+          "category": "",
+          "count": 2
+        },
+        {
+          "label": "Carbon dioxide canisters",
+          "kind": "machine",
+          "category": "Safety",
+          "count": 1
+        },
+        {
+          "label": "Oxygen bottle",
+          "kind": "machine",
+          "category": "Safety",
+          "count": 1
+        },
+        {
+          "label": "Valve and pressure gauge",
+          "kind": "machine",
+          "category": "Safety",
+          "count": 1
         }
       ]
     }

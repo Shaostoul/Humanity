@@ -292,7 +292,7 @@ fn bake(neighbours: &[Neighbour], level: Option<f32>, glass: bool, finishing: Op
         };
         let o = n.plot.origin;
         let shell = &shells[at].3;
-        let finished = finishing.and_then(|f| Some((f, f.of(&n.plot.id)?)));
+        let finished = finishing.and_then(|f| Some((f, f.of(&n.plot.id).or_else(|| f.of_design(&n.design.body))?)));
         let mut own_way = |g: &ShellGroup| {
             let Some(look) = finished.as_ref().and_then(|(f, finish)| Some(f.look(finish.surface(g.part)?).as_group())) else { return false };
             let group = TrimGroup { verts: g.vertices.clone(), indices: g.indices.clone(), look };
