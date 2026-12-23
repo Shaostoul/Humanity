@@ -123,6 +123,16 @@ fn a_flat_surface_never_divides_by_nothing() {
     }
 }
 
+/// NO SURFACE HIDES MORE THAN ALL OF WHAT IS BEHIND IT, however strong it is played: the picture behind is
+/// kept by one less this number, so at 2 it was taken away twice and shown in opposite colours (the row's
+/// strong stand of "Dissolve", 2026-12-23). A faint one still hides less.
+#[test]
+fn a_strong_surface_never_hides_more_than_all() {
+    let s = Surface { covers: 1.0, ..Default::default() };
+    let hides = |bright: f32| Instance::of(&s, Vec3::ZERO, Quat::IDENTITY, 1.0, Now { bright, ..NOW }, &[]).color[3];
+    assert_eq!([0.0, 0.4, 1.0, 2.0, 5.0].map(hides), [0.0, 0.4, 1.0, 1.0, 1.0]);
+}
+
 /// THE CARD READS EACH NUMBER WHERE IT WAS WRITTEN: the shader's instance is as many fours as this one, in
 /// the same order.
 /// Seen red 2026-12-23 with one of the shader's names changed: "edgy" for "edge".

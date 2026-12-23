@@ -11348,3 +11348,13 @@ does something: optical fibre with the fibre machine (ore-to-parts.md rung 4), e
   `moving_house_by_the_page_control_in_dev_writes_no_shared_file` and
   `a_house_moved_into_in_creative_stays_in_the_save_when_the_mode_changes_to_dev`.
 - **Left**: Dev always starts in the shared home, also when your save holds a home of your own.
+
+## BUG-710: the strong stand of "Dissolve" showed what is behind it in opposite colours (FIXED 2026-12-23, found 2026-12-23)
+
+- **What a person met**: on the effects row, the box of the strong "Dissolve" turned the picture behind it to its opposite colours: blue
+  over a fire, orange over the dark. Any surface that hides what is behind it did so when it was played stronger than its file says.
+- **Found by**: the walk through the test copy before a release, at night.
+- **Why**: how much a surface hides was multiplied by how strong it is played, with no upper end. The picture behind is kept by one less
+  that number, so at 2 it was taken away twice. Strips and beams had the upper end already.
+- **Fix**: stronger gives more light, never more than all of what is behind it hidden (`Instance::of`, `src/renderer/effect_shapes.rs`).
+- **Held by**: `renderer::effect_shapes::tests::a_strong_surface_never_hides_more_than_all`.
