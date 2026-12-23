@@ -21510,7 +21510,6 @@
     "alive": "Alive: it breeds, and nobody makes it. The trading post sells it.",
     "assembled": "Put together from parts. The home's printers make the hard ones, and the rest is cut to fit.",
     "by_hand": "Made by hand at a bench.",
-    "cannery": "A whole meal in a tin is cooked and sealed at a cannery. A home preserves its food in jars. The trading post sells it.",
     "cleaned": "Husked, ground or combed out of what was grown.",
     "cooked": "Cooked, baked or preserved.",
     "donated": "Blood that a person gave. Nobody makes it. The trading post sells it.",
@@ -21527,8 +21526,7 @@
     "printed": "Printed, from its own weight of metal, plastic, glass or ceramic.",
     "refined": "Taken out of rock, ore or oil, and cleaned.",
     "sewn": "Spun, woven, sewn or molded.",
-    "worked": "Rolled, drawn, cast or pressed into shape.",
-    "works": "Made at a mine or a chemical plant. The trading post sells it."
+    "worked": "Rolled, drawn, cast or pressed into shape."
   },
   "map_packs": {
     "about": "The Planet view on the Maps page draws streets, buildings and water from the map packs. The phone app comes without them, so its first download stays small, and downloads them when you ask. The computer download already has them.",

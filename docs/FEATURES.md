@@ -7193,9 +7193,10 @@ The operator: "They'd offer everything since players need to be able to print ev
 - **Clothes, power tools, lamps, kitchen things, instruments, books and paper** are made from their own weight of what they are of, each at the machine that really makes it: a coat at the sewing machine, a blanket on the loom, an enamel mug at the kiln, a defibrillator at the electronics bench. With Machine speed on Realistic the hard parts are printed first, and plastic for clothes is spun, not printed.
 - **Spinning gives thread, and weaving turns thread into cloth.** Fiber and thread are counted by weight, and wool has a use.
 - **The dock's printer builds the rest of the vehicles**: sedan, cargo truck, buses, tractor, excavator, motorboat, submarine, airplane, helicopter, cruiser and three railway cars. The rolling mill rolls steel plate and rail.
-- **Twenty things no home makes**, and the card of each says why: salt, lye and two garden chemicals come from a mine or a chemical plant, medicines from a laboratory, blood from a person, garden insects breed, a tinned meal comes from a cannery, and the game does not say how gunpowder is made. The trading post sells them all.
+- **Rock gives salt, lye and potassium bicarbonate as well as metal**, each by what a tonne really holds; the chemistry set mixes toothpaste and slug bait; Canned Food is a pint of chili canned at home by the USDA guide's tested recipe.
+- **Fourteen things no home makes**, and the card of each says why: six medicines and rehydration salts come from a laboratory, blood from a person, garden insects breed, and the game does not say how gunpowder is made. The trading post sells them all.
 - `data/printing/put_together.ron` (`stations`, a line's `station`), `data/printing/made_how.ron` (`not_made`), `data/feedstock/forms.ron` (`whole`, `soft`)
-- Tests: `crates/humanity-systems/src/kits_tests.rs` (`everything_has_a_recipe_or_says_why_not`, `a_thing_is_made_where_it_really_is`)
+- Tests: `crates/humanity-systems/src/kits_tests.rs` (`everything_has_a_recipe_or_says_why_not`, `a_thing_is_made_where_it_really_is`), `refining_tests.rs` (`rock_gives_salt_and_lye_and_nothing_is_counted_twice`)
 
 ### The recycler, the rolling mill, and glass and ceramic prints (2026-12-22)
 Rung 4 of docs/design/ore-to-parts.md.

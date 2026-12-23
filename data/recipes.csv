@@ -309,6 +309,11 @@ cook_jerky,Make Jerky,cooking,raw_mutton_0:2|salt_food_0:1|spice_mix_0:1,jerky_0
 can_applesauce,Can Applesauce,cooking,fruit_apple_0:3|canning_jar_0:1,applesauce_jar_0:1,15,stove_0,preserving,1,Apples washed and peeled and cored then cooked to a sauce and brought to a boil; fill it hot into a pint (473 mL) jar with 1/2 inch (1.3 cm) headspace; a boiling-water canner for 15 minutes up to 1000 ft (300 m) or 20 minutes up to 6000 ft (1800 m) or 25 minutes above that (USDA guide via NCHFP). Apples are an acid food
 can_carrots,Can Carrots,cooking,vegetable_carrot_0:4|canning_jar_0:1,canned_carrots_0:1,15,stove_0,preserving,1,Washed and peeled carrots sliced into a pint (473 mL) jar then covered with boiling water with 1 inch (2.5 cm) headspace; a pressure canner vented 10 minutes then 25 minutes at 10 lb (69 kPa) on a weighted gauge up to 1000 ft (300 m) or 15 lb (103 kPa) higher up; a dial gauge needs 11 lb (76 kPa) up to 2000 ft (600 m) rising to 14 lb (97 kPa) at 8000 ft (2400 m) (USDA guide via NCHFP). Low-acid food: never a boiling-water canner (CDC)
 can_potatoes,Can Potatoes,cooking,vegetable_potato_0:2|canning_jar_0:1,canned_potatoes_0:1,15,stove_0,preserving,1,Washed and peeled potatoes in 1/2 inch (1.3 cm) cubes boiled 2 minutes then packed hot in a pint (473 mL) jar and covered with fresh boiling water with 1 inch (2.5 cm) headspace; a pressure canner vented 10 minutes then 35 minutes at 10 lb (69 kPa) on a weighted gauge up to 1000 ft (300 m) or 15 lb (103 kPa) higher up; a dial gauge needs 11 lb (76 kPa) up to 2000 ft (600 m) rising to 14 lb (97 kPa) at 8000 ft (2400 m) (USDA guide via NCHFP). Low-acid food: never a boiling-water canner (CDC)
+# Chili con carne: 3 lb of ground beef and 3 cups of dried beans and 1 1/2 cups of onion and 2 quarts of tomatoes make 9
+# pints (NCHFP, "Chili Con Carne", from the USDA guide, revised 2015, read 2026-12-22), rounded to whole things here.
+# Mutton stands in for the beef, which nothing in the game gives: the same guide cans beef and lamb alike, 75 minutes a
+# pint ("Meat Strips, Cubes, or Chunks").
+can_chili,Can Chili,cooking,raw_mutton_0:2|legume_bean_0:2|vegetable_onion_0:2|vegetable_tomato_0:8|water_purified_0:1|canning_jar_0:9,canned_food_0:9,30,stove_0,preserving,2,Dry beans soaked 12 to 18 hours then drained and simmered 30 minutes in fresh water and drained again; ground mutton browned with onion and its fat drained off; both simmered 5 minutes with tomatoes and never thickened; filled hot into pint (473 mL) jars with 1 inch (2.5 cm) headspace; a pressure canner vented 10 minutes then 75 minutes at 10 lb (69 kPa) on a weighted gauge up to 1000 ft (300 m) or 15 lb (103 kPa) higher up; a dial gauge needs 11 lb (76 kPa) up to 2000 ft (600 m) rising to 14 lb (97 kPa) at 8000 ft (2400 m) (USDA guide via NCHFP). Low-acid food: never a boiling-water canner (CDC)
 # Home-dried apple rings with ripe dates cut in, which are nearly dry as they come off the palm. Weighed out, nothing lost.
 mix_dried_fruit,Mix Dried Fruit,cooking,dried_apples_0:5|fruit_date_palm_0:1,dried_fruit_0:5,5,,cooking,0,Cut up dates and bag them with home-dried apple rings
 cook_mre,Pack MRE,cooking,bread_0:2|jerky_0:4|protein_bar_0:1,mre_0:2,10,,preserving,2,Vacuum-pack field rations
@@ -720,6 +725,11 @@ craft_soap_bar,Make Soap Bar,chemistry,animal_fat_0:3|lye_0:2|water_purified_0:1
 mix_dish_soap,Mix Dish Soap,chemistry,soap_bar_0:2|water_purified_0:2|plastic_pellets_g:200,dish_soap_0:4,20,stove_0,chemistry,0,Grate bars of soap into hot water and bottle it
 mix_shampoo,Mix Shampoo,chemistry,soap_bar_0:2|water_purified_0:2|plastic_pellets_g:200,shampoo_bottle_0:6,20,stove_0,chemistry,0,Grate mild soap into warm water and bottle it
 mix_laundry_detergent,Mix Laundry Detergent,chemistry,soap_bar_0:3|water_purified_0:3|plastic_pellets_g:160,laundry_detergent_0:2,20,stove_0,chemistry,0,Grate bars of soap into hot water and bottle it
+# Toothpaste: a polishing powder (silica gels are one), a humectant that keeps it soft (sorbitol is one), a detergent,
+# water and fluoride (American Dental Association, "Toothpastes", updated 2026-02-11, read 2026-12-22). The shares are
+# the plan's guess. The silica is dissolved out of ground slag; a set turns sugar into sorbitol. Fluoride is about
+# 0.15% of a paste, 4 g in the twenty tubes, and is not counted.
+mix_toothpaste,Mix Toothpaste,chemistry,ceramic_powder_g:460|sugar_0:2|water_purified_0:1|soap_bar_0:1|plastic_pellets_g:240,toothpaste_0:20,40,chemistry_set_0,chemistry,1,Fine silica out of slag polishes and sorbitol made from sugar keeps it soft; the set measures in a few grams of fluoride. In life buy it ready made: how much fluoride goes in matters
 grind_sulfur,Grind Sulfur,chemistry,sulfur_0:1,sulfur_powder_0:5,10,,chemistry,0,Crush lumps of sulfur to a fine powder for curing rubber
 grind_garden_sulfur,Bag Garden Sulfur,chemistry,sulfur_0:4,garden_sulfur_0:1,15,,farming,0,Crush lumps of sulfur and bag them for soil that is not sour enough
 # Marble is limestone that heat and weight turned to stone: both are calcium carbonate.
@@ -766,3 +776,8 @@ bundle_wool,Card Wool,refining,wool_0:4,fiber_g:1000,10,workbench_0,textiles,0,W
 # enough: Tremblay et al. 2009 (Phytoprotection 90: 35-39) saw aphid mortality "close to 100%" above 12.5 g
 # per litre, and this is about 20. Five 1 L sprays of 1.02 kg: no mass made or lost.
 mix_insecticidal_soap,Mix Insecticidal Soap,chemistry,soap_bar_0:1|water_purified_0:5,insecticidal_soap_0:5,30,,farming,1,Dissolve a bar of soap in 5 L of water for a 2% spray against aphids and mites
+# Slug bait: 1.0% iron phosphate and 99.0% other ingredients (the label of EPA Reg. No. 71096-24, 8 April 2022, read
+# 2026-12-22); the other 99% is flour here. Ten grams of FePO4 are 3.7 g of iron and 6.3 g of phosphate (computed). The
+# phosphate is washed out of slag, about 1.1 kg of it from stony rock (1.19 kg of phosphorus in the slag of a tonne),
+# and the rest of that slag goes back, so only what stays in the bait is counted.
+mix_slug_bait,Mix Slug Bait,chemistry,flour_0:2|iron_beads_g:4|slag_g:6,iron_phosphate_bait_0:1,30,chemistry_set_0,farming,1,Flour pellets with one part in a hundred of iron phosphate: iron and the phosphate washed out of slag. In life buy one with a label and do what the label says

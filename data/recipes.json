@@ -1,5 +1,5 @@
 {
-  "count": 1073,
+  "count": 1076,
   "categories": [
     "assembly",
     "chemistry",
@@ -5522,6 +5522,116 @@
       ],
       "notes": [
         "crafting.lost.trimmings"
+      ]
+    },
+    {
+      "id": "can_chili",
+      "name": "Can Chili",
+      "category": "cooking",
+      "inputs": [
+        {
+          "id": "raw_mutton_0",
+          "label": "Raw Mutton",
+          "qty": 2
+        },
+        {
+          "id": "legume_bean_0",
+          "label": "Bean",
+          "qty": 2
+        },
+        {
+          "id": "vegetable_onion_0",
+          "label": "Onion",
+          "qty": 2
+        },
+        {
+          "id": "vegetable_tomato_0",
+          "label": "Tomato",
+          "qty": 8
+        },
+        {
+          "id": "water_purified_0",
+          "label": "Purified Water",
+          "qty": 1
+        },
+        {
+          "id": "canning_jar_0",
+          "label": "Canning Jar (pint)",
+          "qty": 9
+        }
+      ],
+      "outputs": [
+        {
+          "id": "canned_food_0",
+          "label": "Canned Food",
+          "qty": 9
+        }
+      ],
+      "craft_time_sec": 30,
+      "station": "Stove",
+      "skill": "Preserving",
+      "skill_level": 2,
+      "description": "Dry beans soaked 12 to 18 hours then drained and simmered 30 minutes in fresh water and drained again; ground mutton browned with onion and its fat drained off; both simmered 5 minutes with tomatoes and never thickened; filled hot into pint (473 mL) jars with 1 inch (2.5 cm) headspace; a pressure canner vented 10 minutes then 75 minutes at 10 lb (69 kPa) on a weighted gauge up to 1000 ft (300 m) or 15 lb (103 kPa) higher up; a dial gauge needs 11 lb (76 kPa) up to 2000 ft (600 m) rising to 14 lb (97 kPa) at 8000 ft (2400 m) (USDA guide via NCHFP). Low-acid food: never a boiling-water canner (CDC)",
+      "tools": [],
+      "dish": null,
+      "preserve": {
+        "kind": "can",
+        "acid": false,
+        "class": null,
+        "tested": [
+          {
+            "canner": "pressure_weighted",
+            "pints": [
+              {
+                "up_to_ft": null,
+                "value": 75
+              }
+            ],
+            "quarts": [],
+            "psi": [
+              {
+                "up_to_ft": 1000,
+                "value": 10
+              },
+              {
+                "up_to_ft": null,
+                "value": 15
+              }
+            ]
+          },
+          {
+            "canner": "pressure_dial",
+            "pints": [
+              {
+                "up_to_ft": 8000,
+                "value": 75
+              }
+            ],
+            "quarts": [],
+            "psi": [
+              {
+                "up_to_ft": 2000,
+                "value": 11
+              },
+              {
+                "up_to_ft": 4000,
+                "value": 12
+              },
+              {
+                "up_to_ft": 6000,
+                "value": 13
+              },
+              {
+                "up_to_ft": 8000,
+                "value": 14
+              }
+            ]
+          }
+        ]
+      },
+      "kinds": [
+        "food",
+        "preserved"
       ]
     },
     {
@@ -19170,6 +19280,57 @@
       ]
     },
     {
+      "id": "mix_toothpaste",
+      "name": "Mix Toothpaste",
+      "category": "chemistry",
+      "inputs": [
+        {
+          "id": "ceramic_powder_g",
+          "label": "Ceramic Powder",
+          "qty": 460
+        },
+        {
+          "id": "sugar_0",
+          "label": "Sugar",
+          "qty": 2
+        },
+        {
+          "id": "water_purified_0",
+          "label": "Purified Water",
+          "qty": 1
+        },
+        {
+          "id": "soap_bar_0",
+          "label": "Soap Bar",
+          "qty": 1
+        },
+        {
+          "id": "plastic_pellets_g",
+          "label": "Plastic Pellets",
+          "qty": 240
+        }
+      ],
+      "outputs": [
+        {
+          "id": "toothpaste_0",
+          "label": "Toothpaste",
+          "qty": 20
+        }
+      ],
+      "craft_time_sec": 40,
+      "station": "Chemistry Set",
+      "skill": "Chemistry",
+      "skill_level": 1,
+      "description": "Fine silica out of slag polishes and sorbitol made from sugar keeps it soft; the set measures in a few grams of fluoride. In life buy it ready made: how much fluoride goes in matters",
+      "tools": [],
+      "dish": null,
+      "preserve": null,
+      "kinds": [
+        "tool",
+        "hygiene"
+      ]
+    },
+    {
       "id": "grind_sulfur",
       "name": "Grind Sulfur",
       "category": "chemistry",
@@ -20574,6 +20735,47 @@
       ]
     },
     {
+      "id": "mix_slug_bait",
+      "name": "Mix Slug Bait",
+      "category": "chemistry",
+      "inputs": [
+        {
+          "id": "flour_0",
+          "label": "Flour",
+          "qty": 2
+        },
+        {
+          "id": "iron_beads_g",
+          "label": "Iron Beads",
+          "qty": 4
+        },
+        {
+          "id": "slag_g",
+          "label": "Slag",
+          "qty": 6
+        }
+      ],
+      "outputs": [
+        {
+          "id": "iron_phosphate_bait_0",
+          "label": "Iron Phosphate Slug Bait",
+          "qty": 1
+        }
+      ],
+      "craft_time_sec": 30,
+      "station": "Chemistry Set",
+      "skill": "Farming",
+      "skill_level": 1,
+      "description": "Flour pellets with one part in a hundred of iron phosphate: iron and the phosphate washed out of slag. In life buy one with a label and do what the label says",
+      "tools": [],
+      "dish": null,
+      "preserve": null,
+      "kinds": [
+        "material",
+        "agricultural"
+      ]
+    },
+    {
       "id": "refine_stony",
       "name": "Refine Stony Rock",
       "category": "refining",
@@ -20598,17 +20800,32 @@
         {
           "id": "water_purified_0",
           "label": "Purified Water",
-          "qty": 0.0357
+          "qty": 0.023
         },
         {
           "id": "graphite_g",
           "label": "Graphite",
-          "qty": 11.8
+          "qty": 10.6
         },
         {
           "id": "sulfur_0",
           "label": "Sulfur",
           "qty": 0.2
+        },
+        {
+          "id": "salt_food_0",
+          "label": "Salt",
+          "qty": 0.00143
+        },
+        {
+          "id": "lye_0",
+          "label": "Lye (sodium hydroxide)",
+          "qty": 0.526
+        },
+        {
+          "id": "potassium_bicarbonate_0",
+          "label": "Potassium Bicarbonate",
+          "qty": 0.0214
         },
         {
           "id": "copper_beads_g",
@@ -20658,14 +20875,14 @@
         {
           "id": "slag_g",
           "label": "Slag",
-          "qty": 3150
+          "qty": 3110
         }
       ],
       "craft_time_sec": 30,
       "station": "Refinery",
       "skill": "Metallurgy",
       "skill_level": 1,
-      "description": "Takes rock apart: water, carbon and sulfur first, then the metals; what is left is slag.",
+      "description": "Takes rock apart: water, carbon, sulfur and salts first, then the metals; what is left is slag.",
       "tools": [],
       "dish": null,
       "preserve": null,
@@ -20703,17 +20920,32 @@
         {
           "id": "water_purified_0",
           "label": "Purified Water",
-          "qty": 0.514
+          "qty": 0.506
         },
         {
           "id": "graphite_g",
           "label": "Graphite",
-          "qty": 116
+          "qty": 115
         },
         {
           "id": "sulfur_0",
           "label": "Sulfur",
           "qty": 0.3
+        },
+        {
+          "id": "salt_food_0",
+          "label": "Salt",
+          "qty": 0.00775
+        },
+        {
+          "id": "lye_0",
+          "label": "Lye (sodium hydroxide)",
+          "qty": 0.321
+        },
+        {
+          "id": "potassium_bicarbonate_0",
+          "label": "Potassium Bicarbonate",
+          "qty": 0.0116
         },
         {
           "id": "copper_beads_g",
@@ -20763,14 +20995,14 @@
         {
           "id": "slag_g",
           "label": "Slag",
-          "qty": 2540
+          "qty": 2510
         }
       ],
       "craft_time_sec": 30,
       "station": "Refinery",
       "skill": "Metallurgy",
       "skill_level": 1,
-      "description": "Takes rock apart: water, carbon and sulfur first, then the metals; what is left is slag.",
+      "description": "Takes rock apart: water, carbon, sulfur and salts first, then the metals; what is left is slag.",
       "tools": [],
       "dish": null,
       "preserve": null,
@@ -20830,7 +21062,7 @@
       "station": "Refinery",
       "skill": "Metallurgy",
       "skill_level": 1,
-      "description": "Takes rock apart: water, carbon and sulfur first, then the metals; what is left is slag.",
+      "description": "Takes rock apart: water, carbon, sulfur and salts first, then the metals; what is left is slag.",
       "tools": [],
       "dish": null,
       "preserve": null,

@@ -119,6 +119,9 @@ One machine takes rock and gives everything in it. What it does in what order, f
 1. **Bake.** Water, carbon gases, nitrogen and sulfur come off as the rock heats.
 2. **Take the metals.** Hydrogen strips the oxygen from the iron; carbon monoxide then carries nickel and
    iron away as gas and leaves copper, cobalt, platinum metals and gold behind.
+   The salts come with the first two: table salt, lye and potassium bicarbonate, out of the rock's chlorine,
+   sodium and potassium (built 2026-12-22; computed from the table: 775 g, 6.4 kg and 1.05 kg from a tonne of
+   the carbonaceous kind, 143 g, 10.5 kg and 1.95 kg from the stony).
 3. **Take the light metals**, when there is power to spare: aluminium, silicon, magnesium, titanium and
    the oxygen they hold, by electricity.
 4. **The rest is slag**, poured as blocks, fibre or gravel.
@@ -135,7 +138,7 @@ One machine takes rock and gives everything in it. What it does in what order, f
   have taken. There is no copper, silver or tin to credit: the refinery takes those itself. **Settings >
   Gameplay > Leftover slag** sends it on or keeps it all, each person's own choice for their own home; the
   500 kg is a guess of the plan's, one number in `data/gameplay/levels.json`.
-- **The oxygen goes to the ship's air** (built 2026-12-22): 23.8 kg from a tonne of stony rock, 35.7 kg with
+- **The oxygen goes to the ship's air** (built 2026-12-22): 23.2 kg from a tonne of stony rock, 35.1 kg with
   the light metals out (computed), added to the ring your home is on. One home's is too little to see there.
 - The machine shows a table before it starts: this rock, this many kilograms, these grams of each metal,
   these hours, this much power.
@@ -336,15 +339,16 @@ card says it in a line. A test makes sure none is left out.
   loom, the electronics bench, the kiln, the anvil or the workbench. Vehicles, food and soap have rows in
   `recipes.csv`. The rolling mill rolls whole sheets and rails. A test refuses an item that has neither a recipe nor a
   reason.
-- **What a home cannot make, and why.** From a mine or a chemical plant: salt, lye, potassium bicarbonate, iron
-  phosphate slug bait. From a laboratory, because every dose is measured: antibiotics, antidote, antivenom, stimulant,
-  vitamins, rehydration salts, fluoride toothpaste. From a person: a blood pack and a blood bag. Alive, so it breeds:
-  Bt spray, predatory mites, cucumeris mites, encarsia wasps, a bumblebee colony. From a cannery: a whole meal in a
-  tin (a home preserves in jars, by tested recipes). And gunpowder: it is an explosive, and the game does not say how
-  one is made. Chips, screens and cells are made in the ship's clean factory, as above.
-- **Salt and lye are what a home leans on the post for most.** Counted from the recipes, another 100 things need
-  one of the twenty somewhere on the way: leather is tanned with salt, and so is every belt, boot and holster made from it;
-  cheese, jerky and antiseptic take salt; soap takes lye.
+- **What a home cannot make, and why.** From a laboratory, because every dose is measured: antibiotics, antidote,
+  antivenom, stimulant, vitamins, rehydration salts. From a person: a blood pack and a blood bag. Alive, so it breeds:
+  Bt spray, predatory mites, cucumeris mites, encarsia wasps, a bumblebee colony. And gunpowder: it is an explosive,
+  and the game does not say how one is made. Chips, screens and cells are made in the ship's clean factory, as above.
+- **Salt, lye, potassium bicarbonate, slug bait, toothpaste and canned food left that list the same day** (the
+  operator: "Add them"). The refinery takes the first three out of rock (section 4.2). The chemistry set mixes the
+  bait (1% iron phosphate, as a real label says) and the toothpaste, with silica and phosphate out of slag; the
+  toothpaste's shares are the plan's guess. Canned food is a pint of chili now, by the USDA guide's tested recipe: no tested
+  time for a tin was found, so there is no tin. Another 100 things hung on the list before, mostly leather
+  through salt and soap through lye.
 - **Thread stands between fiber and cloth.** Spinning gives thread, by hand; the loom weaves thread into cloth. Both
   are counted by weight. What is lost on the way (5% of the fiber as fluff, 2.5% of the thread at the loom, three
   eighths of a fleece as grease and dirt) is the plan's guess.

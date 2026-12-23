@@ -32,8 +32,9 @@ make sure you inform the duet to update docs as you develop them."
 What a person sees: clothes, bags, blankets, power tools, lamps, kitchen things, instruments, books and paper are in
 Crafting as "Make ...", each at the machine that really makes it (sewing machine, loom, electronics bench, kiln,
 anvil or workbench). The dock printer builds the rest of the vehicles. An item no home makes says why on its card, and
-the trading post sells it: salt, lye, medicines, blood, garden insects, a tinned meal, gunpowder and a few more, twenty
-in all. Fiber Bundles are gone: Fiber is counted by weight, Spin Thread gives Thread, and Weave Cloth takes Thread. Wool can
+the trading post sells it: six medicines, blood, garden insects and gunpowder, fourteen in all. The refinery gives salt,
+lye and potassium bicarbonate as well as metal; toothpaste and slug bait are mixed at the chemistry set; Canned Food is
+a pint of chili (Can Chili, with the pressure canner), no longer a tin. Fiber Bundles are gone: Fiber is counted by weight, Spin Thread gives Thread, and Weave Cloth takes Thread. Wool can
 be carded into fiber. For modders: `put_together.ron` has `stations` and a line may name its `station`;
 `made_how.ron` marks a way `not_made`; `forms.ron` has `whole` and `soft`. Updated in the commit: `ore-to-parts.md`,
 `FEATURES.md`, `recipe.md`, `skills.md`, `tuning-numbers.md`, `modding-basics.md`, `making_a_tool.md`,

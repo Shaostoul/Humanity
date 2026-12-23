@@ -1358,7 +1358,7 @@
                 "name": "Canned Food",
                 "qty": 12,
                 "id": "canned_food_0",
-                "kg": 4.8
+                "kg": 9.6
               },
               {
                 "name": "Cooking Oil",
@@ -1868,17 +1868,32 @@
         {
           "id": "water_purified_0",
           "name": "Purified Water",
-          "qty": 0.608
+          "qty": 0.392
         },
         {
           "id": "graphite_g",
           "name": "Graphite",
-          "qty": 200
+          "qty": 180
         },
         {
           "id": "sulfur_0",
           "name": "Sulfur",
           "qty": 3.4
+        },
+        {
+          "id": "salt_food_0",
+          "name": "Salt",
+          "qty": 0.0244
+        },
+        {
+          "id": "lye_0",
+          "name": "Lye (sodium hydroxide)",
+          "qty": 8.94
+        },
+        {
+          "id": "potassium_bicarbonate_0",
+          "name": "Potassium Bicarbonate",
+          "qty": 0.364
         },
         {
           "id": "copper_beads_g",
@@ -1928,7 +1943,7 @@
         {
           "id": "slag_g",
           "name": "Slag",
-          "qty": 53600
+          "qty": 52800
         }
       ]
     },
@@ -1951,17 +1966,32 @@
         {
           "id": "water_purified_0",
           "name": "Purified Water",
-          "qty": 8.73
+          "qty": 8.6
         },
         {
           "id": "graphite_g",
           "name": "Graphite",
-          "qty": 1970
+          "qty": 1960
         },
         {
           "id": "sulfur_0",
           "name": "Sulfur",
           "qty": 5.1
+        },
+        {
+          "id": "salt_food_0",
+          "name": "Salt",
+          "qty": 0.132
+        },
+        {
+          "id": "lye_0",
+          "name": "Lye (sodium hydroxide)",
+          "qty": 5.46
+        },
+        {
+          "id": "potassium_bicarbonate_0",
+          "name": "Potassium Bicarbonate",
+          "qty": 0.197
         },
         {
           "id": "copper_beads_g",
@@ -2011,7 +2041,7 @@
         {
           "id": "slag_g",
           "name": "Slag",
-          "qty": 43200
+          "qty": 42600
         }
       ]
     }

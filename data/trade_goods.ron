@@ -187,7 +187,7 @@
     (id: "honeycomb_0",       name: "Honeycomb",          category: "food_raw",        base_value: 29,   weight_kg: 3.05,  description: "One deep hive frame's capped comb, for crushing and straining"),
     (id: "salt_food_0",       name: "Salt",               category: "food_raw",        base_value: 2,    weight_kg: 0.5,   description: "Mineral salt for preservation and flavor"),
     (id: "sugar_0",           name: "Sugar",              category: "food_raw",        base_value: 3,    weight_kg: 0.5,   description: "Refined cane sugar"),
-    (id: "canned_food_0",     name: "Canned Food",        category: "food_processed",  base_value: 4,    weight_kg: 0.4,   description: "A meal cooked and sealed in its tin at a cannery"),
+    (id: "canned_food_0",     name: "Canned Food",        category: "food_processed",  base_value: 6,    weight_kg: 0.8,   description: "A meal of mutton and bean chili sealed in a pint jar"),
     (id: "flour_0",           name: "Flour",              category: "food_processed",  base_value: 2,    weight_kg: 0.5,   description: "Milled wheat for baking"),
     (id: "bread_0",           name: "Bread",              category: "food_processed",  base_value: 3,    weight_kg: 0.4,   description: "Baked loaf, reliable sustenance"),
     (id: "cheese_0",          name: "Cheese",             category: "food_processed",  base_value: 5,    weight_kg: 0.3,   description: "Aged dairy product, long shelf life"),

@@ -37,8 +37,6 @@
         (id: "alive", words: "made_how.alive", not_made: true),
         (id: "donated", words: "made_how.donated", not_made: true),
         (id: "laboratory", words: "made_how.laboratory", not_made: true),
-        (id: "works", words: "made_how.works", not_made: true),
-        (id: "cannery", words: "made_how.cannery", not_made: true),
         (id: "explosive", words: "made_how.explosive", not_made: true),
     ],
     rules: [
@@ -79,10 +77,9 @@
         (way: "filled", items: ["water_bottle_0", "water_jerrycan_0"]),
         (way: "alive", items: ["bt_kurstaki_0", "predatory_mites_0", "cucumeris_mites_0", "encarsia_formosa_0", "bumblebee_colony_0"]),
         (way: "donated", items: ["blood_pack_0", "blood_bag_0"]),
-        // Every dose is measured: the salts of a rehydration sachet and the fluoride in toothpaste as well.
-        (way: "laboratory", items: ["antibiotics_0", "antidote_0", "antivenom_0", "stimulant_0", "vitamins_0", "ors_sachet_0", "toothpaste_0"]),
-        (way: "works", items: ["salt_food_0", "lye_0", "potassium_bicarbonate_0", "iron_phosphate_bait_0"]),
-        (way: "cannery", items: ["canned_food_0"]),
+        // Every dose is measured. The salts of a rehydration sachet too: mixed wrong at home they do harm (CDC,
+        // docs/user/skills/when_food_or_water_makes_you_sick.md).
+        (way: "laboratory", items: ["antibiotics_0", "antidote_0", "antivenom_0", "stimulant_0", "vitamins_0", "ors_sachet_0"]),
         (way: "explosive", items: ["gunpowder_0"]),
         (way: "found", items: ["oil_crude_0"]),
         (way: "left_over", items: ["urine_stored_0"]),
@@ -92,7 +89,8 @@
         (way: "cleaned", items: ["rice_0", "barley_dehulled_0", "oat_groats_0", "spelt_dehulled_0", "flour_0", "fiber_g"]),
         (way: "cooked", items: ["animal_fat_0"]),
         (way: "worked", items: ["salt_block_0"]),
-        (way: "refined", items: ["water_purified_0", "graphite_g"]),
+        (way: "refined", items: ["water_purified_0", "graphite_g", "salt_food_0", "lye_0", "potassium_bicarbonate_0"]),
+        (way: "mixed", items: ["toothpaste_0", "iron_phosphate_bait_0"]),
         (way: "cooked", kinds: ["food/baked", "food/cooked", "food/dairy", "food/drink", "food/meal", "food/oil", "food/preserved", "food/seasoning", "food/snack"]),
         (way: "grown", kinds: ["food/*", "material/raw", "material/fiber", "material/alien", "material/medicinal", "material/seed", "material/tree", "material/feed", "decoration/decorative"]),
 
