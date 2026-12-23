@@ -47,8 +47,9 @@ use humanity_ship::edge_walls::Deck;
 use humanity_ship::ring_shade::{lit_by, FarShare, Ring, RoofGlass};
 use humanity_ship::ship_gen::shafts::{tall_walls, TallWall};
 use humanity_ship::ship_gen::shell::{Cutaway, Face, Shell};
-use humanity_ship::ship_gen::{self, GenData, ZoneKinds};
+use humanity_ship::ship_gen::{self, GenData, RingGrid, ZoneKinds};
 use humanity_ship::ship_looks::{Pattern, ShipLooks};
+use humanity_ship::street_lamps::StreetLamps;
 use humanity_ship::sunline::Sunline;
 
 use crate::engine::far_plots;
@@ -170,6 +171,8 @@ pub struct ZoneViewState {
     pub(crate) behind_deck: bool,
     /// The rigs' own ship detail (the `ship_detail` showcase), None for the player's.
     pub(crate) detail_pin: Option<f64>,
+    /// How far up the streets' lamps are, 0 to 1 (set beside `sunline_now`).
+    pub(crate) lamps_lit: f32,
 }
 
 /// What the last frame of the zone view did.
@@ -225,6 +228,9 @@ struct World {
     /// data/ship/sunline.ron, or why it did not read (the light is then the Sun's, as before the
     /// sunline, and the log says why once a read).
     sunline: Result<Sunline, String>,
+    /// data/ship/street_lamps.ron, or why it did not read (the streets are then dark, and the log says why
+    /// once a read).
+    lamps: Result<StreetLamps, String>,
 }
 
 /// A ring of the world ship in the ship's frame: its axis runs along x through (`axis_y`,
@@ -241,6 +247,8 @@ pub(crate) struct RingSpace {
     pub roof_m: f64,
     /// How much of the far side's light reaches the deck, along the ring (the light in the shade).
     pub far_side: FarShare,
+    /// Its homes' grid, which its streets' lamps stand by.
+    pub grid: RingGrid,
 }
 
 impl RingSpace {
@@ -320,6 +328,20 @@ pub(crate) struct RingLight {
     /// Where the ground's light is worked out for (`far_plots::ground_squares`): the ring, how far
     /// round its floor from the lowest point and how far along from its fore end the eye is, metres.
     pub at: (usize, f64, f64),
+    /// The camera uniform's `street_lamps` rows, and how far up the lamps are at this hour, 0 to 1.
+    pub lamps: [[f32; 4]; 6],
+    pub lamps_lit: f32,
+}
+
+/// The camera uniform's rows for the streets' lamps, `lit` of the way up: their light and its reach,
+/// `down` (straight down at the camera) and their height, and the `lines` they stand in.
+fn lamp_rows(l: &StreetLamps, lit: f32, down: Vec3, lines: [[f32; 4]; 4]) -> [[f32; 4]; 6] {
+    let (c, k) = (l.light.colour, l.light.strength * lit);
+    let mut out = [[0.0; 4]; 6];
+    out[0] = [c.0 * k, c.1 * k, c.2 * k, l.light.reach_m];
+    out[1] = down.extend(l.post.height_m).to_array();
+    out[2..].copy_from_slice(&lines);
+    out
 }
 
 /// Which of `rings` the light at `p` (the ship's frame) is of, and whether `p` is in it: the one that
@@ -391,8 +413,16 @@ pub(crate) fn ring_light(state: &EngineState, hour: f32) -> Option<RingLight> {
     };
     // The eye itself, which in third person stands off from the camera's own place.
     let eye = turn.inverse() * (state.camera.effective_position().as_dvec3() - to_ship);
-    let round = ring.floor_radius_m * (eye.z - ring.axis_z).atan2(ring.axis_y - eye.y);
+    let round_of = |p: DVec3| ring.floor_radius_m * (p.z - ring.axis_z).atan2(ring.axis_y - p.y);
+    let round = round_of(eye);
+    // The lamps' rows are measured from the axis' point nearest the camera and from straight down there.
+    let lamps_lit = sunline.lamps_at(hour);
+    let lamps = world.lamps.as_ref().ok().filter(|_| lamps_lit > 0.0).map_or([[0.0; 4]; 6], |l| {
+        lamp_rows(l, lamps_lit, -up_r, l.rows(&ring.grid, cam_ship.x - ring.x0, round_of(cam_ship)))
+    });
     Some(RingLight {
+        lamps,
+        lamps_lit,
         inside,
         light,
         shade,
@@ -426,7 +456,7 @@ fn files_stamp(data_dir: &std::path::Path) -> u64 {
             }
         }
     };
-    for rel in [ship_gen::RULES_FILE, ship_gen::ZONE_KINDS_FILE, ship_gen::SPACE_PROGRAM_FILE, humanity_ship::drums::DRUMS_FILE, humanity_ship::ship_looks::LOOKS_FILE, humanity_ship::ring_plots::SHARED_PLACES_FILE, humanity_ship::sunline::SUNLINE_FILE] {
+    for rel in [ship_gen::RULES_FILE, ship_gen::ZONE_KINDS_FILE, ship_gen::SPACE_PROGRAM_FILE, humanity_ship::drums::DRUMS_FILE, humanity_ship::ship_looks::LOOKS_FILE, humanity_ship::ring_plots::SHARED_PLACES_FILE, humanity_ship::sunline::SUNLINE_FILE, humanity_ship::street_lamps::STREET_LAMPS_FILE] {
         note(&data_dir.join(rel));
     }
     if let Ok(entries) = std::fs::read_dir(data_dir.join(ship_gen::ORDERS_DIR)) {
@@ -479,12 +509,17 @@ fn load(data_dir: &std::path::Path, want_ship: Option<&str>, cut: ZoneView, look
                 floor_radius_m: r.radius_m,
                 roof_m: vaults.map_or(DRUM_CLEAR_M, |v| v.spring_m),
                 far_side: FarShare::new(&floor, glass.as_ref()),
+                grid: r.grid.clone(),
             }
         })
         .collect();
     let sunline = Sunline::load(data_dir);
     if let Err(why) = &sunline {
         log::warn!("zone view: the sunline did not read, so the Sun lights the ship: {why}");
+    }
+    let lamps = StreetLamps::load(data_dir).and_then(|l| plan.rings.iter().try_for_each(|r| l.fits(&r.grid)).map(|()| l));
+    if let Err(why) = &lamps {
+        log::warn!("zone view: the streets have no lamps: {why}");
     }
     let mut placed = vec![(plan, at)];
     if want_ship.is_none() && cut != ZoneView::Ship {
@@ -532,7 +567,7 @@ fn load(data_dir: &std::path::Path, want_ship: Option<&str>, cut: ZoneView, look
         ships.push((plan.order_id.clone(), DVec3::new(at.x + (x0 + x1) / 2.0, at.y, at.z), r));
     }
     let aboard_box = aboard.unwrap_or((glam::Vec3::ZERO, glam::Vec3::ZERO));
-    Ok(World { shell, drums, kinds: data.kinds, looks, surface_material, aboard_box, ships, rings, sunline })
+    Ok(World { shell, drums, kinds: data.kinds, looks, surface_material, aboard_box, ships, rings, sunline, lamps })
 }
 
 impl ZoneViewState {
@@ -542,6 +577,15 @@ impl ZoneViewState {
         let w = self.loaded.as_ref()?.result.as_ref().ok()?;
         let far = &w.drums.far_plots;
         Some((w.rings.iter().map(|r| (DVec3::new(r.x0, r.axis_y, r.axis_z), r.floor_radius_m)).collect(), Reach { bars_m: far.bars_m, whole_m: far.whole_m, plain_m: far.plain_m, trees_m: far.trees_m }))
+    }
+
+    /// The streets' lamps, with their look's colour and roughness, and each ring's fore end and grid; None
+    /// while there is no ship or its file did not read.
+    pub(crate) fn world_lamps(&self) -> Option<(StreetLamps, ([f32; 3], f32), Vec<(DVec3, RingGrid)>)> {
+        let w = self.loaded.as_ref()?.result.as_ref().ok()?;
+        let l = w.lamps.as_ref().ok()?.clone();
+        let paint = far_plots::from_afar(w.looks.of(&l.post.look));
+        Some((l, paint, w.rings.iter().map(|r| (DVec3::new(r.x0, r.axis_y, r.axis_z), r.grid.clone())).collect()))
     }
 
     /// Let every mesh go (switched off, or the shell changed with reuse off).
@@ -846,12 +890,28 @@ pub(crate) fn push(state: &mut EngineState, objects: &mut Vec<RenderObject>, tra
 mod tests {
     use super::*;
 
+    /// A ring of the steel ship's size, its fore end at `x0`.
+    fn ring_at(x0: f64) -> RingSpace {
+        let floor = Ring { radius_m: 2286.0, length_m: 2670.0, roof_m: 30.0 };
+        let data = GenData::load(std::path::Path::new(concat!(env!("HUMANITY_REPO_ROOT"), "/data"))).expect("the generator's data loads");
+        RingSpace {
+            x0,
+            x1: x0 + 2670.0,
+            axis_y: 2286.0,
+            axis_z: 0.0,
+            hull_radius_m: 2291.0,
+            floor_radius_m: 2286.0,
+            roof_m: 30.0,
+            far_side: FarShare::new(&floor, None),
+            grid: RingGrid::new(&data.rules, 2286.0, 2670.0),
+        }
+    }
+
     /// THE DECK HIDES WHAT IS BEHIND IT, ALL OF IT (2026-12-22): Earth's clouds are left out only while no
     /// way to any of Earth misses the floor. Held against looking out along ways of the disc's inside.
     #[test]
     fn zone_view_hides_earth_only_where_no_way_reaches_it() {
-        let floor = Ring { radius_m: 2286.0, length_m: 2670.0, roof_m: 30.0 };
-        let ring = RingSpace { x0: 0.0, x1: 2670.0, axis_y: 2286.0, axis_z: 0.0, hull_radius_m: 2291.0, floor_radius_m: 2286.0, roof_m: 30.0, far_side: FarShare::new(&floor, None) };
+        let ring = ring_at(0.0);
         let half = 8.7f64.to_radians();
         let at = |x: f64| DVec3::new(x, 1.7, 0.0);
         assert!(ring.hides(at(1200.0), DVec3::NEG_Y, half), "under your feet");
@@ -890,18 +950,7 @@ mod tests {
     /// outside, its nearest, on the axis too, where there is no up; from far off, none.
     #[test]
     fn zone_view_the_ring_you_look_into_has_its_light() {
-        let floor = Ring { radius_m: 2286.0, length_m: 2670.0, roof_m: 30.0 };
-        let ring = |x0: f64| RingSpace {
-            x0,
-            x1: x0 + 2670.0,
-            axis_y: 2286.0,
-            axis_z: 0.0,
-            hull_radius_m: 2291.0,
-            floor_radius_m: 2286.0,
-            roof_m: 30.0,
-            far_side: FarShare::new(&floor, None),
-        };
-        let rings = [ring(0.0), ring(2700.0)];
+        let rings = [ring_at(0.0), ring_at(2700.0)];
         let seen = |x: f64, y: f64| ring_seen_from(&rings, DVec3::new(x, y, 0.0));
         assert_eq!((seen(100.0, 2.0), seen(2800.0, 2.0)), (Some((0, true)), Some((1, true))), "inside each");
         assert_eq!((seen(-300.0, 2.0), seen(-300.0, 2286.0)), (Some((0, false)), Some((0, false))), "before the bow, low and on the axis");

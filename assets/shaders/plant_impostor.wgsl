@@ -99,6 +99,10 @@ struct CameraUniforms {
     // (0 outside every ring); row 1 = the light from the ground; row 2 xy = the ring's ends along
     // the axis from ring_light's point. 80-fragment-shared.wgsl `ring_env`.
     ring_shade: array<vec4<f32>, 3>,
+    // THE STREETS' LAMPS ON A RING (ship generator rung 3g, 2026-12-23): the light, w = its reach (0 by
+    // day and off the ring); straight down at the camera, w = the lamps' height; then where the lines of
+    // lamps lie from the camera. 87-street-lamps.wgsl reads them.
+    street_lamps: array<vec4<f32>, 6>,
 };
 
 @group(0) @binding(0) var<uniform> camera: CameraUniforms;

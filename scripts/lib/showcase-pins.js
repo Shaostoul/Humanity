@@ -61,6 +61,8 @@ const STICKY_PIN_RESETS = Object.freeze({
   // How far the homes on the ship's far plots stand (engine/zone_view.rs `detail`), times the ship's own
   // distances; "auto" is Settings > Graphics' ship detail.
   ship_detail: "auto",
+  // The ship's streets lit by their lamps (assets/shaders/pbr/87-street-lamps.wgsl): "0" leaves them dark.
+  street_lamps: "1",
   atlas_code: "0",
   // Temporal anti-aliasing (2026-11-13, renderer/taa.rs): {"taa":"off"} is its red twin (the
   // picture must equal the pre-TAA one), "auto" hands it back to Settings > Graphics; taa_view "0"

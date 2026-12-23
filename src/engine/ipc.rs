@@ -2142,6 +2142,12 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
         state.zone_view.detail_pin = t.parse::<f64>().ok().map(|v| v.clamp(0.0, 10.0));
         log::info!("Showcase: ship_detail -> {:?}", state.zone_view.detail_pin);
     }
+    // {"street_lamps":"0"}: the ship's streets without their lamps' light, as before 2026-12-23
+    // (assets/shaders/pbr/87-street-lamps.wgsl, the red twin); "1" or "auto" lights them.
+    if let Some(t) = grab("street_lamps") {
+        gpu!(state).renderer.street_lamps_off = t == "0";
+        log::info!("Showcase: street_lamps -> {t}");
+    }
     // {"standing_homes":"0"}: the ship's far plots are pictures on the floor alone, as before
     // 2026-12-22 (renderer/copies.rs, the red twin); "1" or "auto" stands their homes.
     if let Some(t) = grab("standing_homes") {

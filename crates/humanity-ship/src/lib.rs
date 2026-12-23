@@ -122,6 +122,7 @@ pub mod drums;
 pub mod ship_looks;
 /// data/ship/sunline.ron: the generated ship's own light, one shared day from each ring's axis
 /// (master plan 3.2 and 3.13; ship generator rung 3).
+pub mod street_lamps;
 pub mod sunline;
 /// data/ship/lamps.ron: the lamps at a stop between two stars, and what goes dim first when power is short
 /// (docs/design/ship-lamps.md).
