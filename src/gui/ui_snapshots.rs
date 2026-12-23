@@ -9227,6 +9227,25 @@ fn snapshot_corners_1080() {
     render_page_png_pointer("corners_1080", 1920, 1080, egui::pos2(24.0, 114.0), |ctx, theme, state| corners_frame(ctx, theme, state, None));
 }
 
+/// The single-column pages (2026-12-23, widgets/single_column.rs; the operator, of Mission: "Can we center
+/// the block here?") between the four corners, in the window he was looking at (about 1280 x 1410) and
+/// across his whole screen: Mission, the Laws page (a long one) and Donate. The gap left of the column
+/// is as wide as the gap right of it (single_column_tests.rs measures that; these are to look at).
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots`"]
+fn snapshot_column_pages() {
+    use crate::gui::GuiPage;
+    for (name, page) in [("mission", GuiPage::Mission), ("laws", GuiPage::Laws), ("donate", GuiPage::Donate)] {
+        for w in [1280, 2560] {
+            render_page_png(&format!("column_{name}_{w}"), w, 1410, |ctx, theme, state| {
+                state.servers.server_url = "http://127.0.0.1:9".into(); // a closed port on this computer: no network
+                state.governance.civ_stats_loaded = true;
+                corners_frame_on(ctx, theme, state, page, None);
+            });
+        }
+    }
+}
+
 /// The four corners in a window too low for every icon (1280 x 560): the icons stand less tall and a
 /// column's last place is More.
 #[test]
