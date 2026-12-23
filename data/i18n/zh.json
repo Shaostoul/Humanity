@@ -18814,7 +18814,8 @@
     "mall": "商场",
     "spine": "主街",
     "street_n": "第 {{n}} 街",
-    "town_centre": "镇中心"
+    "town_centre": "镇中心",
+    "town_station": "中央车站"
   },
   "skill_families": {
     "arts": {
@@ -43580,7 +43581,8 @@
       "mall": "f0dc33",
       "spine": "61dcc2",
       "street_n": "62dc0c",
-      "town_centre": "7f32d9"
+      "town_centre": "7f32d9",
+      "town_station": "d9d79c"
     },
     "skill_families": {
       "arts": {

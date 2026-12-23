@@ -2496,7 +2496,8 @@ impl ShipStructure {
             // pre-B path.
             let mut cuts = self.shell_cuts_for_zone(zi);
             cuts.extend(neighbours.zone_cuts(zi));
-            let m = z.body.generate_meshes_with_shell_cuts(&cuts);
+            // Its floor open where a lift or a stair of the zone below comes up through it.
+            let m = z.body.generate_meshes_open(&cuts, &crate::lifts::floor_openings(self, zi));
             for (v, i, c, mt) in m.floors {
                 out.floors.push((shift_verts(v, o), i, c, mt));
             }

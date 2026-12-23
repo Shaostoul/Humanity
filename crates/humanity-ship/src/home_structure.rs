@@ -1344,7 +1344,15 @@ impl HomeStructure {
     /// corridor tube meets it (piers + header fill the rest, exactly like an interior wall's door).
     /// With no cuts this is byte-identical to the pre-B path (`wall_box` per edge).
     pub fn generate_meshes_with_shell_cuts(&self, shell_cuts: &[ShellCut]) -> HomesteadMeshes {
-        self.meshes_with_cuts(shell_cuts, Some(crate::room_trim::TrimDetail::Full))
+        self.generate_meshes_open(shell_cuts, &[])
+    }
+
+    /// `generate_meshes_with_shell_cuts` with the body's own floor open over `open` (body-local min
+    /// x, min z, max x, max z): where a lift or a stair of the zone below comes up through it
+    /// (`lifts::floor_openings`, home-grid.md section 12.3). With none the floor is the one quad it
+    /// always was.
+    pub fn generate_meshes_open(&self, shell_cuts: &[ShellCut], open: &[(f32, f32, f32, f32)]) -> HomesteadMeshes {
+        self.meshes_with_cuts(shell_cuts, open, Some(crate::room_trim::TrimDetail::Full))
     }
 
     /// The home's walls, grouped by material and part, in that order: the 4 outer box walls (shell
@@ -1513,27 +1521,37 @@ impl HomeStructure {
     }
 
     /// `generate_meshes_with_shell_cuts` with the trim baked at `trim` detail (room_trim.rs), or
-    /// left out (None: a neighbour's shell, whose trim `bake_shell` bakes from the whole body).
-    fn meshes_with_cuts(&self, shell_cuts: &[ShellCut], trim: Option<crate::room_trim::TrimDetail>) -> HomesteadMeshes {
+    /// left out (None: a neighbour's shell, whose trim `bake_shell` bakes from the whole body). `open`
+    /// is `generate_meshes_open`'s.
+    fn meshes_with_cuts(&self, shell_cuts: &[ShellCut], open: &[(f32, f32, f32, f32)], trim: Option<crate::room_trim::TrimDetail>) -> HomesteadMeshes {
         // One group a material, whatever part each piece is: the player's own home is drawn in its
         // design's materials.
         let mut by_mat: std::collections::BTreeMap<u32, (Vec<Vertex>, Vec<u32>)> = std::collections::BTreeMap::new();
         for ((material, _), g) in self.wall_groups(shell_cuts) {
             merge(by_mat.entry(material).or_default(), g);
         }
-        self.meshes_around(by_mat, trim.map_or_else(Vec::new, |detail| crate::room_trim::bake_trim(self, shell_cuts, detail)))
+        self.meshes_around(by_mat, open, trim.map_or_else(Vec::new, |detail| crate::room_trim::bake_trim(self, shell_cuts, detail)))
     }
 
     /// The home's meshes round its walls, `by_mat` (a group a material), and its `trim`: its floors,
     /// slabs, roof, placed pieces, roads and rails.
-    fn meshes_around(&self, by_mat: std::collections::BTreeMap<u32, (Vec<Vertex>, Vec<u32>)>, trim: Vec<crate::fibonacci::TrimGroup>) -> HomesteadMeshes {
+    fn meshes_around(
+        &self,
+        by_mat: std::collections::BTreeMap<u32, (Vec<Vertex>, Vec<u32>)>,
+        open: &[(f32, f32, f32, f32)],
+        trim: Vec<crate::fibonacci::TrimGroup>,
+    ) -> HomesteadMeshes {
         let w = self.width.max(1.0);
         let d = self.depth.max(1.0);
         let h = self.height.max(1.0);
         let col = Self::material_color(self.shell_material);
 
-        // Floor + ceiling: one quad each, spanning the box footprint.
-        let mut floor = floor_quad(Vec3::new(0.0, 0.0, 0.0), Vec3::new(w, 0.0, d));
+        // Floor + ceiling: one quad each, spanning the box footprint (the floor in the pieces its
+        // openings leave).
+        let mut floor: (Vec<Vertex>, Vec<u32>) = (Vec::new(), Vec::new());
+        for (x0, z0, x1, z1) in rect_without((0.0, 0.0, w, d), open) {
+            merge(&mut floor, floor_quad(Vec3::new(x0, 0.0, z0), Vec3::new(x1 - x0, 0.0, z1 - z0)));
+        }
         // FLOOR SLABS (ship homes increment 7, plan section 3 "Geometry"): each a box, so it is
         // walked on from above and seen from below. The opaque pipeline culls back faces and the
         // floor quad faces up only, so every face of a slab is drawn facing out: its top in the
@@ -1967,7 +1985,7 @@ impl HomeStructure {
                 see_through(v, i, c);
             }
         }
-        let meshes = stub.meshes_around(fixed, Vec::new());
+        let meshes = stub.meshes_around(fixed, &[], Vec::new());
         for (v, i, c) in meshes.material_walls {
             if c[3] >= 0.999 {
                 groups.push(opaque(v, i, c, ShellPart::Fixed));
@@ -2901,6 +2919,28 @@ fn corner_column(cx: f32, cz: f32, radius: f32, base: f32, height: f32, segments
     (v, idx)
 }
 
+/// The rectangle `whole` (min x, min z, max x, max z) less every one of `holes`, as rectangles that
+/// do not overlap: `whole` itself where there is no hole. Each hole splits every piece it touches
+/// into at most four: the strips before and after it along x, whole across, and what is left of its
+/// own span either side of it.
+pub(crate) fn rect_without(whole: (f32, f32, f32, f32), holes: &[(f32, f32, f32, f32)]) -> Vec<(f32, f32, f32, f32)> {
+    let mut pieces = vec![whole];
+    for &(hx0, hz0, hx1, hz1) in holes {
+        let mut next = Vec::new();
+        for (x0, z0, x1, z1) in pieces {
+            if hx1 <= x0 || hx0 >= x1 || hz1 <= z0 || hz0 >= z1 {
+                next.push((x0, z0, x1, z1));
+                continue;
+            }
+            let (a, b) = (hx0.max(x0), hx1.min(x1));
+            let sides = [(x0, z0, a, z1), (b, z0, x1, z1), (a, z0, b, hz0), (a, hz1, b, z1)];
+            next.extend(sides.into_iter().filter(|(sx0, sz0, sx1, sz1)| sx1 - sx0 > 1e-4 && sz1 - sz0 > 1e-4));
+        }
+        pieces = next;
+    }
+    pieces
+}
+
 /// Build an interior wall as solid pier/sill/header pieces with its DOOR/WINDOW openings cut. The 4
 /// footprint corners (al/ar at a, bl/br at b) carry the MITRE at the true wall ENDS only; every
 /// opening cut stays PERPENDICULAR to the wall (90 deg jambs + headers), so a mitred corner never
@@ -3402,6 +3442,31 @@ mod tests {
         assert_eq!(steel.name, "Steel");
         assert_eq!(steel.color.3, 1.0, "steel is opaque");
         assert!(wall_material(4).expect("glass id 4").color.3 < 1.0, "tempered glass is transparent");
+    }
+
+    /// A RECTANGLE LESS ITS HOLES: the pieces never overlap, cover everything but the holes, and are
+    /// the one rectangle where there is no hole. Two holes that overlap each other are taken out once.
+    #[test]
+    fn a_floor_less_its_holes_covers_the_rest_once() {
+        let whole = (0.0, 0.0, 10.0, 8.0);
+        assert_eq!(rect_without(whole, &[]), vec![whole]);
+        let area = |r: &(f32, f32, f32, f32)| (r.2 - r.0) * (r.3 - r.1);
+        for (holes, open) in [
+            (vec![(4.0, 3.0, 6.0, 5.0)], 4.0),                         // in the middle
+            (vec![(-1.0, 3.0, 2.0, 9.0)], 10.0),                       // over the edge
+            (vec![(1.0, 1.0, 4.0, 4.0), (3.0, 3.0, 5.0, 5.0)], 12.0),  // overlapping
+            (vec![(0.0, 0.0, 10.0, 8.0)], 80.0),                       // all of it
+            (vec![(12.0, 1.0, 14.0, 2.0)], 0.0),                       // beside it
+        ] {
+            let pieces = rect_without(whole, &holes);
+            let sum: f32 = pieces.iter().map(area).sum();
+            assert!((sum - (80.0 - open)).abs() < 1e-3, "{holes:?}: {sum} m2 of floor in {pieces:?}");
+            for (i, a) in pieces.iter().enumerate() {
+                let hit = |b: &(f32, f32, f32, f32)| a.0 < b.2 - 1e-4 && b.0 < a.2 - 1e-4 && a.1 < b.3 - 1e-4 && b.1 < a.3 - 1e-4;
+                assert!(!pieces[i + 1..].iter().any(hit), "{holes:?}: two pieces overlap in {pieces:?}");
+                assert!(!holes.iter().any(hit), "{holes:?}: a piece lies in a hole in {pieces:?}");
+            }
+        }
     }
 
     #[test]

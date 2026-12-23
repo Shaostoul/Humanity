@@ -844,6 +844,17 @@ crosses the whole 14.4 km at 7 m/s:
   radius, far gentler than mainline rail's 900 m minimum hollow (S27); the junctions between the
   round line and an along line need curves of 25 m or more (S28). Power by battery or from the
   ground, with no wire under the deck (the scan, 9.6, judgement), in a 4.5 m clear tram way.
+- **The central station's way up: built 2026-12-22.** `town-station`, the place
+  `below` the town centre in `data/ship/shared_places.ron`, is a hall 8.6 by 21.5 m under the
+  square, in the strip between two hangar halls, with section 12.3's two public lifts and its public
+  stair up to a glass head on the square. It serves Main Street's stop at pair 0, so the grid's own
+  stair cell there, across Main Street, needs no design. It starts 2 m from Main Street's edge and
+  ends at x 43.0, clear of the platform (z -1 to 2 of the square) and of the fire wall inside the
+  strip's edge (x 43.2). Its floor is 18 m down as the pods' is, about 1 m over the lower deck's own,
+  so its way to the platform needs a few steps and a ramp when the trams come. Until then the door to
+  the platform is locked. Where a lift or a stair of the lower zone comes up, the floor over it is
+  open by the piece itself (`lifts::floor_openings`), drawn and walked from the same footprint, so no
+  file says it twice; the home's floor over its own lift opened the same way.
 - **Platforms** at the car's floor, a step of 35 mm and a gap of 75 mm at most, 3.0 m wide, 1.5 m
   clear of any structure, 2.3 m headroom (Ireland's tramway guidelines, S30).
 - **Every home is within about 490 m of a stop by the paths** (derived: at most 342 m round to an
@@ -1274,13 +1285,16 @@ working before many"):
    open to the band roof). On the other: three shops, the provisions market (888 m2) and the service
    yard behind them. One storey for now; the shops' second is section 11.3's.
    Still to do: the clinic, the sports hall, the hall for 1,000, the hearing room and the full
-   library, in the cells farther round; the central station under the square; the mall's second
-   storey and its next cells.
+   library, in the cells farther round; the mall's second storey and its next cells.
 7. **The ways** (section 12), each built and walked before the next: a stair cell with its public
    stair and two lifts; a ramp cell's helix; one along line with one tram and its stops; the round
    line; the hub crossing to the other ring; one hall road and one lane along the axis, driven,
    with their doors through the fire walls; a mech built in a berth and walked to another, then a
    sale's route with a crew driver (sections 12.9 to 12.11).
+   **The first public stair and lifts: built 2026-12-22**, from the town centre's square down to the
+   central station (section 12.6): six flights of 17 risers with a landing every 3 m, and two lifts
+   at 1.6 m/s, 18 m in all, under a glass head on the square. Not yet: the escalators, the stair's
+   pressurized fire enclosure (its walls stand, no fan or fire door does), and the trams.
 8. **Homes that differ** (section 13.6's seven rungs).
 9. **Real plants on the topside: built next, ahead of rungs 2 to 8** (the operator, 2026-12-20:
    "I'm most interested in the homestead design and getting the drum populated with all of the stuff

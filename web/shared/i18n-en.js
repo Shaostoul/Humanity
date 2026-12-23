@@ -18816,7 +18816,8 @@ window.HOS_I18N_EN = {
     "mall": "The mall",
     "spine": "Main Street",
     "street_n": "Street {{n}}",
-    "town_centre": "The town centre"
+    "town_centre": "The town centre",
+    "town_station": "The central station"
   },
   "skill_families": {
     "arts": {
