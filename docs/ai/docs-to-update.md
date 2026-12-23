@@ -59,9 +59,7 @@ Surface, `to`, `jagged` and `beads` of a Beam, `kind` and `push` of a Bend; and 
 `swirl`, `bounce`, `covers`, `spin`, `soft_m` and `streak_stretch`. `power` will become `lumens` when the renderer's real light
 units land, so leave teaching that one until then.
 
-Updated in the commit: visual-effects.md, mirrors.md, FEATURES.md and the design docs that name particles. Out of date: the help
-and how-to pages for Settings, Graphics, for teleporters, for the campfire and for Developer mode say nothing of these. Chinese:
-the words that start `effects_row.`, `graphics.effects`, `graphics.look` and `graphics.outlines`.
+Updated in the commit: visual-effects.md, mirrors.md, FEATURES.md and the design docs that name particles.
 
 ### 2026-12-22, the big home's ventilator is in no December budget (data/home_outline.json)
 
