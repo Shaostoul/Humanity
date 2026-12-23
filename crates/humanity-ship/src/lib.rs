@@ -45,6 +45,7 @@ pub mod fibonacci;
 pub mod gardens;
 /// A home's outside as its plot finishes it: the roof coverings and the frames round its doors and
 /// windows.
+pub mod greenhouse;
 pub mod home_exterior;
 pub mod home_structure;
 /// Every home of a kind its own: a kind's recipe (data/homes/variety/<kind>.ron) and the picks each

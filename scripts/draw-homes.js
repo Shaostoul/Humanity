@@ -149,11 +149,17 @@ const zrect = (z) => [z.origin[0], z.origin[2], z.origin[0] + z.size[0], z.origi
 const area = (r) => Math.max(0, r[2] - r[0]) * Math.max(0, r[3] - r[1]);
 const roomOf = (id) => (id.includes('-part-') ? id.slice(0, id.indexOf('-part-')) : id);
 const f2 = (n) => String(Math.round(n * 100) / 100);
-const MATERIAL_GLASS = 4;
+let glassIds = null;
+/** Whether a wall is of glass: its material's category in data/blueprints/wall_materials.ron. */
+const isGlass = (w) => {
+  glassIds = glassIds || new Set(parseRon(fs.readFileSync(path.join(ROOT, 'data/blueprints/wall_materials.ron'), 'utf8')).filter((m) => m.category === 'glass').map((m) => m.id));
+  return glassIds.has(w.material);
+};
 
-/** The storeys, as `HomeStructure::storeys` derives them: the ground, then each slab top. */
+/** The storeys, as `HomeStructure::storeys` derives them: the ground, then each slab top but a
+ * greenhouse's, whose roof no room stands on. */
 function storeys(body) {
-  const tops = [...new Set((body.floors || []).map((s) => s.top))].filter((t) => t > EPS && t < body.height - EPS).sort((a, b) => a - b);
+  const tops = [...new Set((body.floors || []).filter((s) => !s.greenhouse).map((s) => s.top))].filter((t) => t > EPS && t < body.height - EPS).sort((a, b) => a - b);
   const floors = [0, ...tops];
   return floors.map((fl, k) => ({ floor: fl, top: k + 1 < floors.length ? floors[k + 1] : body.height }));
 }
@@ -257,7 +263,7 @@ const FILL = { house: '#f4ead5', work: '#dde3ea', yard: '#e7f0da', path: '#efefe
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
 function wallStyle(w) {
-  if (w.material === MATERIAL_GLASS) return ['#2f78c4', 2.2, ''];
+  if (isGlass(w)) return ['#2f78c4', 2.2, ''];
   if (w.height < 1.5) return ['#2b2b2b', 1.2, ' stroke-dasharray="4 3"']; // a guard
   if (w.height < 2.5) return ['#7a8a5a', 1.2, ' stroke-dasharray="6 3"']; // a garden fence
   return ['#2b2b2b', (w.thickness || 0.1) >= 0.14 ? 3 : 2, ''];
@@ -266,7 +272,7 @@ function wallStyle(w) {
 function doorStyle(o, w) {
   if (o.kind === 'Window') return null;
   if (o.style === 'fold') return ['#e07b00', 'Folding vehicle door'];
-  if (w.material === MATERIAL_GLASS || o.style === 'slide' && w.height >= 2.5) return ['#2f78c4', 'Sliding or glass door'];
+  if (isGlass(w) || o.style === 'slide' && w.height >= 2.5) return ['#2f78c4', 'Sliding or glass door'];
   if (w.height < 2.5) return ['#3c8d2f', 'Gate'];
   return ['#7a4a1a', 'Door'];
 }
@@ -322,7 +328,7 @@ function drawStorey(design, k, opts = {}) {
           // Skip the stretches shared with another box of the same room (no wall there).
           const shared = rects.filter((q) => q !== r).reduce((sum, q) => sum + (vertical ? (Math.abs(q[0] - at) < EPS || Math.abs(q[2] - at) < EPS ? Math.max(0, Math.min(hi, q[3]) - Math.max(lo, q[1])) : 0) : (Math.abs(q[1] - at) < EPS || Math.abs(q[3] - at) < EPS ? Math.max(0, Math.min(hi, q[2]) - Math.max(lo, q[0])) : 0)), 0);
           edge += hi - lo - shared;
-          for (const w of body.walls.filter((w) => w.material === MATERIAL_GLASS && onK(w.base || 0))) {
+          for (const w of body.walls.filter((w) => isGlass(w) && onK(w.base || 0))) {
             const wv = Math.abs(w.a[0] - w.b[0]) < EPS;
             if (wv !== vertical || Math.abs((wv ? w.a[0] : w.a[1]) - at) > EPS) continue;
             const [w0, w1] = wv ? [Math.min(w.a[1], w.b[1]), Math.max(w.a[1], w.b[1])] : [Math.min(w.a[0], w.b[0]), Math.max(w.a[0], w.b[0])];

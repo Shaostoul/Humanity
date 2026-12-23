@@ -23,7 +23,7 @@ use glam::Vec3;
 use humanity_core::vertex::Vertex;
 use humanity_ship::drums::Drums;
 use humanity_ship::gardens::GardenPlan;
-use humanity_ship::home_structure::{glass_roof_glazing, HomeStructure, GLASS_ROOF_RGBA};
+use humanity_ship::home_structure::{glass_roof_glazing, HomeStructure, ShellPart, GLASS_ROOF_RGBA};
 use humanity_ship::home_variety::{Finishing, Recipe, FINISHES_FILE};
 use humanity_ship::plot_bake::{bake, srgb_to_linear, Ground, Lamp, Level, Paint, Sheet};
 use humanity_ship::plot_floor::{Deal, Picture, PlotFloor};
@@ -315,15 +315,22 @@ fn picture((kind, plan_id): &Picture, finishing: Option<(&Finishing, &str)>, gro
     let mut sheets: Vec<Sheet> = Vec::new();
     for g in shell.opaque.iter().chain(&roof) {
         let (rgb, rough) = finish.as_ref().and_then(|(f, finish)| Some(from_afar(&f.look(finish.surface(g.part)?)))).unwrap_or((g.colour, WALL_ROUGH));
-        sheets.push(Sheet { vertices: &g.vertices, indices: &g.indices, paint: flat(rgb, rough), at: Vec3::ZERO });
+        // Frames, a greenhouse's bars and girders among them, hang over a lamp's light as the glass
+        // does: they are drawn with it, and stand between no lamp and its floor.
+        let paint = if g.part == ShellPart::Trim { Paint::Glass { rgb, cover: 1.0, rough } } else { flat(rgb, rough) };
+        sheets.push(Sheet { vertices: &g.vertices, indices: &g.indices, paint, at: Vec3::ZERO });
     }
-    // The roof's bars hang over a lamp's light as the glass does, so they are drawn with it.
+    // So do a glass roof's bars.
     let bar = HomeStructure::material_color(glass_roof_glazing().map_or(5, |g| g.bar_material));
     let (v, i) = &shell.glass_roof_frame;
     sheets.push(Sheet { vertices: v, indices: i, paint: Paint::Glass { rgb: [bar[0], bar[1], bar[2]], cover: 1.0, rough: 0.55 }, at: Vec3::ZERO });
     let [r, g, b, cover] = GLASS_ROOF_RGBA;
     for (v, i) in [&shell.glass_slabs, &shell.glass_roof] {
         sheets.push(Sheet { vertices: v, indices: i, paint: Paint::Glass { rgb: [r, g, b], cover, rough: GLASS_ROUGH }, at: Vec3::ZERO });
+    }
+
+    for (v, i, [r, g, b, cover]) in &shell.glass_walls {
+        sheets.push(Sheet { vertices: v, indices: i, paint: Paint::Glass { rgb: [*r, *g, *b], cover: *cover, rough: GLASS_ROUGH }, at: Vec3::ZERO });
     }
 
     // The garden: its ground, a mesh a look; its beds; its plants, as many as the near garden's.
@@ -436,9 +443,12 @@ mod tests {
         }
         // The share of a picture's texels greener than they are red or blue.
         let green = |l: &Level| l.colour.chunks_exact(4).filter(|c| c[1] as u32 > c[0] as u32 + 4 && c[1] as u32 > c[2] as u32 + 4).count() as f64 / (l.px * l.px) as f64;
-        // The share of a picture's texels that read as pale: over 0.4 of the light given back, as
-        // bare concrete and white paint are (a texel is the square root of the linear colour).
-        let pale = |l: &Level| {
+        // The share of a homestead that reads as a pale slab: over 0.4 of the light given back, as
+        // bare concrete and white paint are (a texel is the square root of the linear colour), taken
+        // from the smaller copy whose texels are about half a metre by most of one, so a greenhouse's
+        // white 4 cm bars are counted with the soil between them and a slab is still a slab.
+        let pale = |p: &[Level]| {
+            let l = p.iter().find(|l| l.px == 64).expect("a smaller copy of 64 texels a side");
             let y = |c: &[u8]| [(0, 0.2126), (1, 0.7152), (2, 0.0722)].map(|(k, w)| (c[k] as f64 / 255.0).powi(2) * w).iter().sum::<f64>();
             l.colour.chunks_exact(4).filter(|c| y(c) > 0.4).count() as f64 / (l.px * l.px) as f64
         };
@@ -452,7 +462,8 @@ mod tests {
                 let lit = p[0].light.chunks_exact(4).filter(|c| c[0].max(c[2]) > 20).count() as f64 / (p[0].px * p[0].px) as f64;
                 assert!((0.02..0.6).contains(&lit), "{plan:?}: {:.0}% lit at night", lit * 100.0);
                 assert!((0.10..0.95).contains(&g), "{plan:?}: {:.0}% green: its garden or its home is missing", g * 100.0);
-                assert!(pale(&p[0]) < 0.03, "{plan:?}: {:.1}% of its plot reads as pale slab", pale(&p[0]) * 100.0);
+                eprintln!("{kind}/{plan:?}: {:.1}% pale", pale(p) * 100.0);
+                assert!(pale(p) < 0.03, "{plan:?}: {:.1}% of its plot reads as pale slab", pale(p) * 100.0);
                 homes.push(&p[0]);
             }
         }

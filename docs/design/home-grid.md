@@ -28,7 +28,8 @@ owns it (made 2026-12-20).
   (`gen_rules.ron`'s `stack.hangar_m`), and between two hangars the 19 m strip under a row pair's
   backs where their lifts and pods stand.
 - **One roof overhead, 2026-12-19:** the plot stands open under the ring's band roof (BUG-566);
-  each greenhouse keeps a glass lid of its own at 5 m.
+  each greenhouse has a pitched glass roof of its own, its gutters at 4 m (3 m on the cool one) and
+  its ridges at most 5.9 m up (section 13.1).
 - **Gardens and parks, 2026-12-20 and 21** (section 15's rung 9): every plot nobody gardens is
   drawn planted, on grass and soil. Each homestead is dealt one of five gardens (section 13.1), and
   a park or commons cell across Main Street from the drawn homes stands as a plot of its own kind:
@@ -1087,6 +1088,26 @@ greenhouse in `data/homes/gardens/under_glass_*.ron` beside its garden's (`Garde
 plan with `default_for` fills its zone on every plot of that kind. Your own greenhouses hold your
 own beds.
 
+**The greenhouses themselves** (built 2026-12-22). The operator: "It actually looks like most of the
+house is glass. Are those supposed to be the green houses? Should we have real green houses instead of
+cubes?" Each stands on a low solid wall 0.6 m high, has walls of 1 m panes between bars and posts,
+a glazed door sliding on a rail, and a glass roof at 6 in 12 between gutters, with vents along the
+ridge. How one is built is a row of `data/homes/greenhouses.ron`, with where each number comes from;
+which one a home has is its design's (`greenhouse` on a glass slab, and walls of "Greenhouse glass"),
+or the Build Mode panel's Roof choice on a glass slab.
+- The 13 x 13 m house carries two roofs side by side, so no ridge stands over 5.9 m. The girders under
+  its middle gutter span it: no post stands among the beds.
+- **Heights.** 4 m to the gutter clears tomato (3.05 m) and the banana (4 m, and it stands under a
+  ridge); the cool house keeps the 3 m it was planned at. Each house is one air zone, and its air is
+  what is under its roof (`HomeStructure`, `ship_space::home_air_volume_m3`): 1,820 m3 with the
+  house's, where the flat glass at 5 m held 1,915.
+- **Glass.** The build names its glass, a wall material: clear, hiding a tenth of what is behind it,
+  where the flat lids hid a fifth and read as pale slabs from across the ring. Your own home, the
+  neighbours' (walls and roofs both) and the far pictures draw the same row.
+- **Water.** What condenses on a roof this steep runs down the pane to the gutter, and the gutter is
+  the home's tank's; the simulation's condensers already give it back (ship-life-support.md).
+- **Not here:** the vents are drawn shut. They open when the "Air the house" button runs them.
+
 ### 13.2 What a person changes
 
 - **Their own home** overrides every choice: the Homes page's "This home" panel lists the choices
@@ -1145,12 +1166,16 @@ Checked against the code 2026-12-22.
    write (a pond waits for water a garden can hold).
 4. Cladding, roof and trees: materials and pieces per pick. **Built 2026-12-22 near the player**: the
    walls, the roof, the fences and the tints of 13.1 on every neighbour's home, and the greenhouses
-   planted. The far pictures wear
+   planted, then built as greenhouses. The far pictures wear
    them too, a finish a garden; the standing homes past the near plots take them with the ship
    generator's rung 3c. **Still bare**: the pale roofs of the Commons, the town centre and the mall.
    *Cost*, on the graphics card, measured 2026-12-22 at six spots in the release build (2560 x 1387, RTX
    4070), against the same homes in their designs' plain materials: 0 to 0.4 ms of the scene pass. The
    processor's times in that run were too uneven to compare.
+   *The greenhouses' cost*, the same way, against the flat glass lids they replace: 0.1 to 0.45 ms more
+   for the lamps' shadows; in the scene pass from 4 ms less (over the home) to 2.5 ms more (from its
+   garden), two readings of one spot differing by up to 3 ms; and inside a greenhouse 10.4 ms of glass
+   where the lids cost 23.6. Ten is still dear, and worth a pass of its own.
 5. The person's own picks on the Homes page (native first, then the web mirror).
 6. More designs (13.3), one at a time, each walked and its air and water balanced like the first.
 7. Families (13.4).

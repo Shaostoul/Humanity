@@ -4114,9 +4114,11 @@ mod storey_fields_tests {
             // in the ground on the line instead (home-grid.md question 14, 2026-12-22; they were
             // 47c13d82e8732566 and 147f5930c05cd3dc). Then it said which of its walls and fences each
             // plot finishes its own way, and which slab is its house's roof (home-grid.md 13.6 rung 4,
-            // 2026-12-22; they were 496088fa4c054a17 and a0455ea2846262c3).
-            "1a26e07484c8d4db",
-            "3a3258dfc7f99249",
+            // 2026-12-22; they were 496088fa4c054a17 and a0455ea2846262c3). Then its four glass boxes
+            // became greenhouses under pitched roofs (home-grid.md 13.1, 2026-12-22; they were
+            // 1a26e07484c8d4db and 3a3258dfc7f99249).
+            "37e68f8b0b75726f",
+            "989f885efea7fbad",
         ];
         let moved: Vec<String> = now
             .iter()

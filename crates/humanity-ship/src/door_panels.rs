@@ -71,6 +71,38 @@ pub struct PanelPlacement {
     /// shut (that hole is cut for the eye only). `door_actor_distance` picks who counts. False for
     /// an OPEN plot's corridor doors (ship homes 5b): this player holds a permit to walk in.
     pub others_only: bool,
+    /// A GREENHOUSE'S DOOR (home-grid.md 13.1): glass in a metal frame over a kick board this high,
+    /// metres, as high as the low wall beside it. None: a plain leaf.
+    pub glazed: Option<f32>,
+}
+
+/// One piece of a door's leaf (`PanelPlacement::pieces`): the middle of its foot from the leaf's own,
+/// along the leaf, up and out; its size; and whether it is glass.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct LeafPiece {
+    pub foot: Vec3,
+    pub size: Vec3,
+    pub glass: bool,
+}
+
+impl PanelPlacement {
+    /// What a glazed leaf is made of: a stile down each side, a rail across the top, the kick board, a
+    /// handle on the side it is pulled open from, and the pane. None for a plain leaf, drawn whole.
+    pub fn pieces(&self) -> Option<[LeafPiece; 6]> {
+        const STILE: f32 = 0.07;
+        let kick = self.glazed?;
+        let (w, h, d) = (self.size.x, self.size.y, self.size.z);
+        let piece = |x: f32, y: f32, size: (f32, f32, f32), glass: bool| LeafPiece { foot: Vec3::new(x, y, 0.0), size: Vec3::new(size.0, size.1, size.2), glass };
+        let (inner, side) = (w - 2.0 * STILE, (w - STILE) * 0.5);
+        Some([
+            piece(-side, 0.0, (STILE, h, d), false),
+            piece(side, 0.0, (STILE, h, d), false),
+            piece(0.0, h - STILE, (inner, STILE, d), false),
+            piece(0.0, 0.0, (inner, kick, d), false),
+            piece(-side, 0.95, (0.03, 0.3, d + 0.08), false),
+            piece(0.0, kick, (inner, h - STILE - kick, 0.01), true),
+        ])
+    }
 }
 
 /// Compute a PanelPlacement for every opening in EVERY zone of the ship (v0.754, ship-superstructure
@@ -247,6 +279,7 @@ fn mouth_pair(m: &crate::ship_structure::CorridorMouth, others_only: bool) -> Ve
                 control_panel_pos: Vec3::new(center.x, m.floor_y + 1.2, center.z),
                 locks: Vec::new(),
                 others_only,
+                glazed: None,
             });
         }
     }
@@ -256,7 +289,9 @@ fn mouth_pair(m: &crate::ship_structure::CorridorMouth, others_only: bool) -> Ve
 /// Compute a PanelPlacement for every opening in the home (world space).
 pub fn panel_placements(home: &HomeStructure) -> Vec<PanelPlacement> {
     let mut out = Vec::new();
+    let builds = home.greenhouse_builds();
     for wall in &home.walls {
+        let greenhouse = wall.greenhouse().and_then(|id| builds.of(id));
         let a = glam::Vec2::new(wall.a.0, wall.a.1);
         let b = glam::Vec2::new(wall.b.0, wall.b.1);
         let span = b - a;
@@ -315,11 +350,14 @@ pub fn panel_placements(home: &HomeStructure) -> Vec<PanelPlacement> {
                     }
                 })
                 .collect();
+            // A greenhouse's sliding door hangs from a rail in front of its opening, and laps over it.
+            let glazed = greenhouse.filter(|_| !is_window).map(|b| b.low_wall.1);
+            let (off, lap) = if glazed.is_some() && op.style == "slide" { (crate::greenhouse::DOOR_OFF_M, crate::greenhouse::DOOR_LAP_M) } else { (0.0, 0.0) };
             out.push(PanelPlacement {
-                center: Vec3::new(c_xz.x, cy + inset * 0.5, c_xz.y),
+                center: Vec3::new(c_xz.x, cy + inset * 0.5, c_xz.y) + rotation * Vec3::new(0.0, 0.0, off),
                 rotation,
                 hinge: Vec3::new(h_xz.x, cy, h_xz.y),
-                size: Vec3::new((op.width - inset).max(0.05), (op.height - inset).max(0.05), PANEL_THICKNESS),
+                size: Vec3::new((op.width - inset + 2.0 * lap).max(0.05), (op.height - inset + lap).max(0.05), PANEL_THICKNESS),
                 style: op.style.clone(),
                 is_window,
                 open_dist: op.open_dist,
@@ -329,6 +367,7 @@ pub fn panel_placements(home: &HomeStructure) -> Vec<PanelPlacement> {
                 control_panel_pos,
                 locks,
                 others_only: false,
+                glazed,
             });
         }
     }

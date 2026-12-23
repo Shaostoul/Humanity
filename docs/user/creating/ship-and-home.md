@@ -380,12 +380,16 @@ Every number is in metres unless it says otherwise. Fields marked optional can b
 - `open_roof` (optional): `true` when the home has no roof of its own, because it stands under the
   ring's roof of glass vaults. The homestead is open like this, and so are the streets and the shared
   halls, so only one roof of glass is ever overhead. A room that needs its own lid gets it as a
-  floor slab: the homestead's greenhouses have glass ones at 5 m. Leave it out (or `false`) and the
+  floor slab: the homestead's greenhouses have glass ones (below). Leave it out (or `false`) and the
   home draws its own ceiling at its `height`, in `roof_material`.
 - `walls`: the interior walls (below).
 - `floors` (optional): the floors of upper storeys, for a home with more than one level, and lids
   over single rooms: a slab whose `top` is the home's `height` starts no storey, and
-  `material: Glass` lets the light through.
+  `material: Glass` lets the light through. A glass slab with
+  `greenhouse: Some((build: "venlo", ridge: Z))` is a greenhouse's roof instead: its rectangle is the
+  greenhouse's floor, its `top` is where the roof starts, and the ridge runs along `X` or `Z`. Give the
+  walls round it the material 11, Greenhouse glass. The panes' size, the frame, the glass and the
+  slope are in `data/homes/greenhouses.ron`: save it, and every greenhouse around you is drawn again.
 - `lights`: the lights the home carries, each with a type, a position and a direction.
 - `spawn` (optional): where you stand on entering, `Some((x, z))`.
 - `structures`: stairs, ramps, ladders and similar pieces placed in the home.
