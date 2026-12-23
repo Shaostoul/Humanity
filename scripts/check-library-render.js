@@ -98,6 +98,28 @@ construct('a wrapped list item stays one item',
   '- **Wash after gardening.** Soil and grease\n  shield organisms from alcohol.\n',
   ['<li>', 'shield organisms from alcohol'], ['**']);
 
+// A number that lands at the start of a wrapped line is part of the sentence. Until 2026-12-23 it
+// opened a list, and the browser numbered that list from 1: the guide for someone who is lost
+// said "a voice call is still the best way to reach" and then "1." where it means 911.
+construct('a number at the start of a wrapped line stays in its sentence',
+  'A voice call is still the best way to reach\n911. Text-to-911 is not available everywhere.\n',
+  ['best way to reach 911. Text-to-911 is not'], ['<li', '<ol']);
+construct('a number at the start of a wrapped line stays in its step',
+  '1. Divide the total by\n   6. The answer is your paces.\n2. Walk it back.\n',
+  ['<li>Divide the total by 6. The answer is your paces.</li>', '<li>Walk it back.</li>']);
+construct('the real guide for someone who is lost says 911',
+  fs.readFileSync(path.join(DIR, 'what_to_do_when_you_are_lost.md'), 'utf8'),
+  ['a voice call is still the best way to reach 911.']);
+
+// A step keeps the number its writer gave it. Before the same date every step after a blank line,
+// a code block or a wrapped paragraph began a new list, and so read "1." again.
+construct('steps with blank lines between them keep their numbers',
+  '1. First.\n\n2. Second.\n\nMore about the second,\non two lines.\n3. Third.\n',
+  ['<li>First.</li>', '<li value="2">Second.</li>', '<li value="3">Third.</li>']);
+construct('the steps around a list inside a step keep their numbers',
+  '1. Outer.\n   1. Inner.\n   2. Inner too.\n2. Outer again.\n',
+  ['<li>Outer.</li>', '<li value="1">Inner.</li>', '<li>Inner too.</li>', '<li value="2">Outer again.</li>']);
+
 // Defect 1. Every cross-reference between guides has an underscored filename.
 construct('an underscored link target survives',
   'See [What Soil Is](what_soil_is.md) first.\n',
