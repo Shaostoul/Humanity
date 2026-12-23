@@ -67,8 +67,30 @@
       "blender": "5.3.1",
       "bytes": 717140
     },
+    "bed": {
+      "script": "3faeb08d849e170b",
+      "triangles": 11132,
+      "px": 1024,
+      "pictures": [
+        "base",
+        "normal",
+        "orm"
+      ],
+      "size_m": [
+        1.73,
+        0.68,
+        2.04
+      ],
+      "row_size_m": [
+        1.73,
+        0.68,
+        2.04
+      ],
+      "blender": "5.3.1",
+      "bytes": 1353704
+    },
     "bed_single": {
-      "script": "89800be671939d29",
+      "script": "b5ec11c07c3e3202",
       "triangles": 4336,
       "px": 1024,
       "pictures": [
@@ -87,7 +109,7 @@
         0.9
       ],
       "blender": "5.3.1",
-      "bytes": 644596
+      "bytes": 1078080
     },
     "ceramic_printer": {
       "script": "e181dd28aa890617",
@@ -110,6 +132,28 @@
       ],
       "blender": "5.3.1",
       "bytes": 613644
+    },
+    "chair": {
+      "script": "3f8e7fc49297b44a",
+      "triangles": 2152,
+      "px": 1024,
+      "pictures": [
+        "base",
+        "normal",
+        "orm"
+      ],
+      "size_m": [
+        0.39,
+        0.9,
+        0.388
+      ],
+      "row_size_m": [
+        0.39,
+        0.9,
+        0.39
+      ],
+      "blender": "5.3.1",
+      "bytes": 1074992
     },
     "co2_canisters": {
       "script": "e0154480254473d3",
@@ -152,6 +196,50 @@
       ],
       "blender": "5.3.1",
       "bytes": 461984
+    },
+    "desk": {
+      "script": "0e6117e240a34acd",
+      "triangles": 2876,
+      "px": 1024,
+      "pictures": [
+        "base",
+        "normal",
+        "orm"
+      ],
+      "size_m": [
+        1.4,
+        0.75,
+        0.699
+      ],
+      "row_size_m": [
+        1.4,
+        0.75,
+        0.7
+      ],
+      "blender": "5.3.1",
+      "bytes": 1423304
+    },
+    "freezer": {
+      "script": "a104f73c96b40a60",
+      "triangles": 5464,
+      "px": 1024,
+      "pictures": [
+        "base",
+        "glow",
+        "orm"
+      ],
+      "size_m": [
+        0.836,
+        1.8,
+        0.57
+      ],
+      "row_size_m": [
+        0.84,
+        1.8,
+        0.57
+      ],
+      "blender": "5.3.1",
+      "bytes": 439056
     },
     "home_server": {
       "script": "ca28b8d2a62dac3f",
@@ -240,6 +328,28 @@
       "blender": "5.3.1",
       "bytes": 639604
     },
+    "nightstand": {
+      "script": "c23de209a743f231",
+      "triangles": 2020,
+      "px": 1024,
+      "pictures": [
+        "base",
+        "normal",
+        "orm"
+      ],
+      "size_m": [
+        0.56,
+        0.55,
+        0.452
+      ],
+      "row_size_m": [
+        0.56,
+        0.55,
+        0.45
+      ],
+      "blender": "5.3.1",
+      "bytes": 1290092
+    },
     "oven": {
       "script": "a63d92c429d42ad8",
       "triangles": 5284,
@@ -282,6 +392,27 @@
       ],
       "blender": "5.3.1",
       "bytes": 328348
+    },
+    "pantry_cabinet": {
+      "script": "e5c526654b518236",
+      "triangles": 2152,
+      "px": 1024,
+      "pictures": [
+        "base",
+        "orm"
+      ],
+      "size_m": [
+        0.86,
+        0.9,
+        0.9
+      ],
+      "row_size_m": [
+        0.86,
+        0.9,
+        0.9
+      ],
+      "blender": "5.3.1",
+      "bytes": 291916
     },
     "plastic_printer": {
       "script": "6285b59de8193edd",
@@ -415,7 +546,7 @@
       "bytes": 719996
     },
     "sewing_machine": {
-      "script": "150b5f1059ac216e",
+      "script": "2b0f5acce21deec5",
       "triangles": 5424,
       "px": 1024,
       "pictures": [
@@ -435,7 +566,7 @@
         0.5
       ],
       "blender": "5.3.1",
-      "bytes": 616912
+      "bytes": 1296688
     },
     "shower": {
       "script": "8502eb1d14fa1aee",
@@ -457,6 +588,28 @@
       ],
       "blender": "5.3.1",
       "bytes": 662148
+    },
+    "side_table": {
+      "script": "7f76ebcdba2e40d5",
+      "triangles": 3736,
+      "px": 1024,
+      "pictures": [
+        "base",
+        "normal",
+        "orm"
+      ],
+      "size_m": [
+        1.32,
+        0.464,
+        0.799
+      ],
+      "row_size_m": [
+        1.32,
+        0.46,
+        0.8
+      ],
+      "blender": "5.3.1",
+      "bytes": 1396020
     },
     "steel_bench": {
       "script": "d02f72ed69211df0",
@@ -543,6 +696,28 @@
       ],
       "blender": "5.3.1",
       "bytes": 571864
+    },
+    "wardrobe": {
+      "script": "218f17118686aa58",
+      "triangles": 3368,
+      "px": 1024,
+      "pictures": [
+        "base",
+        "normal",
+        "orm"
+      ],
+      "size_m": [
+        0.94,
+        2,
+        0.594
+      ],
+      "row_size_m": [
+        0.94,
+        2,
+        0.59
+      ],
+      "blender": "5.3.1",
+      "bytes": 1272344
     },
     "washer": {
       "script": "bf8d457a120ab243",
@@ -652,7 +827,7 @@
       "bytes": 580168
     },
     "workbench": {
-      "script": "0068b93e785207ce",
+      "script": "5b563067314be160",
       "triangles": 5580,
       "px": 1024,
       "pictures": [
@@ -671,7 +846,7 @@
         0.6
       ],
       "blender": "5.3.1",
-      "bytes": 703760
+      "bytes": 1632084
     }
   }
 }

@@ -845,9 +845,9 @@
         "freezer": (
             shape: "box",
             // SIZE: an upright freezer or a counter-depth refrigerator: 1.8 m tall, 0.84 m (33 in) wide, about
-            // 0.6 m (24 in) deep to sit flush with the kitchen cabinets. kitchenfridge.gltf at 1.8 m tall
-            // is 0.84 x 0.57 m. Box = the model fitted to this height (node scripts/inspect-model.js --catalog, 2026-11-15). Was 1.00 x 0.70 m.
+            // 0.6 m (24 in) deep to sit flush with the kitchen cabinets.
             size: (0.84, 1.80, 0.57),
+            model_yaw: 180.0, // its front stands where these homes turn it: toward -Z
             color: (0.88, 0.90, 0.92),
             label: "Freezer",
             category: "Kitchen",
@@ -885,7 +885,7 @@
             storage: [],
             auto_recipe: None,
             container_type: Some("freezer_chest"),
-            model: Some("assets/models/furniture/kitchenfridge/kitchenfridge.gltf"),
+            model: Some("assets/models/machines/freezer/freezer.glb"), // scripts/blender/models/freezer.py
         ),
         "fuel_refinery": (
             shape: "cylinder",
@@ -3274,13 +3274,10 @@
         "bed": (
             shape: "box",
             // SIZE: a queen bed's length: a queen mattress is 80 in (2.03 m) long, US standard mattress sizes,
-            // and beddouble.gltf fitted to 0.68 m tall (its headboard; the covers at 0.45 m) is 2.04 m long
-            // and 1.73 m wide. Wider than a queen frame (about 1.6 m): the model is wider for its length than
-            // a real bed, and a uniform fit keeps its proportions; a person lying in it needs the length.
+            // in a frame 2.04 m long and 1.73 m wide; its head 0.68 m tall, the covers at 0.45 m.
             // The model lies along its file's +Z with its head there; model_yaw 270 turns it so its head is
             // at the box's -X end; each home turns the box so the head stands where its room wants it
             // (between the nightstands in the family homestead, against an end wall in the row houses).
-            // Box = the model fitted to this height (node scripts/inspect-model.js --catalog, 2026-11-15). Was 2.00 x 0.60 x 1.00: a single bed's box under a double model turned across it.
             size: (2.04, 0.68, 1.73),
             model_yaw: 270.0,
             color: (0.42, 0.44, 0.50),
@@ -3302,7 +3299,7 @@
             storage: [],
             auto_recipe: None,
             container_type: None,
-            model: Some("assets/models/furniture/beddouble/beddouble.gltf"),
+            model: Some("assets/models/machines/bed/bed.glb"), // scripts/blender/models/bed.py
         ),
         // A single bed (2026-10-12): a 90 x 200 cm mattress, the cabin's one bed. E sleeps the
         // night here, as at the family home's bed (`provides: Some("rest")`). Its model is made
@@ -3389,9 +3386,8 @@
         ),
         "chair": (
             shape: "box",
-            // SIZE: a dining chair's seat stands 0.45 to 0.48 m up (17 to 19 in); chaircushion.gltf at 0.9 m
-            // tall puts it at 0.47 m and stands 0.39 x 0.39 m, a little narrower than most chairs (0.43
-            // to 0.5 m). Box = the model fitted to this height (node scripts/inspect-model.js --catalog, 2026-11-15). Was 0.50 x 0.50 m.
+            // SIZE: a dining chair's seat stands 0.45 to 0.48 m up (17 to 19 in); here 0.47 m.
+            // 0.39 x 0.39 m is a little narrower than most chairs (0.43 to 0.5 m). Its front is toward -Z.
             size: (0.39, 0.90, 0.39),
             color: (0.52, 0.38, 0.24),
             label: "Chair",
@@ -3410,7 +3406,7 @@
             storage: [],
             auto_recipe: None,
             container_type: None,
-            model: Some("assets/models/furniture/chaircushion/chaircushion.gltf"),
+            model: Some("assets/models/machines/chair/chair.glb"), // scripts/blender/models/chair.py
         ),
         "couch": (
             shape: "box",
@@ -3441,8 +3437,8 @@
         "desk": (
             shape: "box",
             size: (1.40, 0.75, 0.70),
-            // clears_skirting: desk.gltf stands on four legs set 20 to 24 mm in from every edge of its top
-            // (measured on the model fitted to this height, below 0.17 m, the tallest skirting), so its top
+            model_yaw: 180.0, // its front stands where these homes turn it: toward -Z
+            // clears_skirting: it stands on four legs set 24 mm in from every edge of its top, so its top
             // meets the wall over the skirting, as a desk on legs does (furniture_fit_tests).
             clears_skirting: true,
             color: (0.52, 0.38, 0.24),
@@ -3459,7 +3455,7 @@
             storage: [],
             auto_recipe: None,
             container_type: Some("furniture_drawer"),
-            model: Some("assets/models/furniture/desk/desk.gltf"),
+            model: Some("assets/models/machines/desk/desk.glb"), // scripts/blender/models/desk.py
         ),
         "dining_table": (
             shape: "box",
@@ -3514,9 +3510,9 @@
         "nightstand": (
             shape: "box",
             // SIZE: a nightstand is about 0.45 to 0.6 m wide and 0.4 to 0.45 m deep, its top a few cm over the
-            // mattress (the bed's covers stand at 0.45 m). cabinetbeddrawertable.gltf at 0.55 m tall is
-            // 0.56 x 0.45 m. Box = the model fitted to this height (node scripts/inspect-model.js --catalog, 2026-11-15). Was 0.50 x 0.40 m.
+            // mattress (the bed's covers stand at 0.45 m).
             size: (0.56, 0.55, 0.45),
+            model_yaw: 180.0, // its front stands where these homes turn it: toward -Z
             color: (0.52, 0.38, 0.24),
             label: "Nightstand",
             stats: [
@@ -3531,11 +3527,12 @@
             storage: [],
             auto_recipe: None,
             container_type: Some("furniture_drawer"),
-            model: Some("assets/models/furniture/cabinetbeddrawertable/cabinetbeddrawertable.gltf"),
+            model: Some("assets/models/machines/nightstand/nightstand.glb"), // scripts/blender/models/nightstand.py
         ),
         "pantry_cabinet": (
             shape: "box",
             size: (0.86, 0.90, 0.90),
+            model_yaw: 180.0, // its front stands where these homes turn it: toward -Z
             color: (0.52, 0.38, 0.24),
             label: "Pantry cabinet",
             stats: [
@@ -3550,7 +3547,7 @@
             storage: [],
             auto_recipe: None,
             container_type: Some("pantry_cabinet_bin"),
-            model: Some("assets/models/furniture/kitchencabinet/kitchencabinet.gltf"),
+            model: Some("assets/models/machines/pantry_cabinet/pantry_cabinet.glb"), // scripts/blender/models/pantry_cabinet.py
         ),
         "rug": (
             shape: "box",
@@ -3616,6 +3613,7 @@
         "side_table": (
             shape: "box",
             size: (1.32, 0.46, 0.80),
+            model_yaw: 180.0, // its front stands where these homes turn it: toward -Z
             color: (0.52, 0.38, 0.24),
             label: "Side table",
             stats: [
@@ -3630,7 +3628,7 @@
             storage: [],
             auto_recipe: None,
             container_type: None,
-            model: Some("assets/models/furniture/tablecoffee/tablecoffee.gltf"),
+            model: Some("assets/models/machines/side_table/side_table.glb"), // scripts/blender/models/side_table.py
         ),
         // The bedroom's standing mirror: a REAL mirror since 2026-11-21 (the
         // operator: "If a player runs in front of the mirror will it show the
@@ -3729,9 +3727,9 @@
         "wardrobe": (
             shape: "box",
             // SIZE: a two-door wardrobe: 2.0 m tall, about 0.6 m deep so a coat hanger (about 0.45 m) hangs across
-            // it, 0.9 to 1.0 m wide. bookcasecloseddoors.gltf at 2.0 m tall is 0.94 x 0.59 m.
-            // Box = the model fitted to this height (node scripts/inspect-model.js --catalog, 2026-11-15). Was 1.20 m wide: 0.26 m of box beside the doors nobody could see.
+            // it, 0.9 to 1.0 m wide.
             size: (0.94, 2.00, 0.59),
+            model_yaw: 180.0, // its front stands where these homes turn it: toward -Z
             color: (0.52, 0.38, 0.24),
             label: "Wardrobe",
             stats: [
@@ -3746,7 +3744,7 @@
             storage: [],
             auto_recipe: None,
             container_type: Some("wardrobe_cabinet"),
-            model: Some("assets/models/furniture/bookcasecloseddoors/bookcasecloseddoors.gltf"),
+            model: Some("assets/models/machines/wardrobe/wardrobe.glb"), // scripts/blender/models/wardrobe.py
         ),
         "workshop_cabinet": (
             shape: "box",

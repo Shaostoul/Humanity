@@ -81,6 +81,9 @@ test('the row that draws a model is the size its script says', () => {
       const size = [...before.matchAll(/size:\s*\(([^)]*)\)/g)].pop()[1].split(',').map(Number);
       // A round machine's row gives its radius, height and radius: across, it is twice that.
       if ([...before.matchAll(/shape:\s*"(\w+)"/g)].pop()[1] === 'cylinder') for (const k of [0, 2]) size[k] *= 2;
+      // A model turned a quarter inside its box has the box's width for its depth.
+      const yaw = Number((before.slice(before.lastIndexOf('size:')).match(/model_yaw:\s*([\d.]+)/) || [0, 0])[1]);
+      if (yaw % 180 !== 0) size.reverse();
       assert.deepStrictEqual(size, manifest.models[m[1]] && manifest.models[m[1]].row_size_m, `${m[1]} in ${f} is [${size}], not the size its script builds`);
       rows += 1;
     }
