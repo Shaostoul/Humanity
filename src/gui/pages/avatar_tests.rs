@@ -314,7 +314,11 @@ fn broken_word(galley: &egui::Galley) -> Option<String> {
 }
 
 /// AN ABILITY'S NAME IS NEVER BROKEN INSIDE A WORD (BUG-695), and no line of the list runs out of its column, in a
-/// window of any width: a small phone, a phone, a tablet, every way his TV shows it, and twice his TV.
+/// window of any width: a phone at the largest Font Size (412 points at 200%), a small phone, a phone, a tablet,
+/// every way his TV shows it, and twice his TV.
+///
+/// Seen red 2026-12-23 on the old table ("320 wide: Caute / rize", 1,037 lines), and on rows as wide as a column
+/// that another section had stretched: 56 lines ending up to 23 points past a window 320 wide.
 #[test]
 fn no_ability_breaks_inside_a_word_at_any_width() {
     let mut state = state();
@@ -323,7 +327,7 @@ fn no_ability_breaks_inside_a_word_at_any_width() {
     let names = state.acting.abilities.len();
     assert!(names > 100, "{names} abilities");
     let mut wrong = Vec::new();
-    for width in [320.0, 360.0, 412.0, 600.0, 860.0, 1024.0, 1280.0, 1440.0, 1920.0, 2560.0, 3840.0, 5120.0] {
+    for width in [206.0, 320.0, 360.0, 412.0, 600.0, 860.0, 1024.0, 1280.0, 1440.0, 1920.0, 2560.0, 3840.0, 5120.0] {
         let (ctx, theme) = ctx();
         let screen = egui::Vec2::new(width, 16_000.0);
         // A table learns its columns' widths from the frames before.
