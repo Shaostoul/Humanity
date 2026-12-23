@@ -2148,12 +2148,12 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
         gpu!(state).renderer.street_lamps_off = t == "0";
         log::info!("Showcase: street_lamps -> {t}");
     }
-    // {"ship_detail":"0.5"}: the ship's hull and bars as if seen from twice as far (0.1 to 10), so the
+    // {"hull_detail":"0.5"}: the ship's hull and bars as if seen from twice as far (0.1 to 10), so the
     // place where the roof's bars become painted lines can be moved past a view and back in one boot
     // (engine/zone_view.rs `px_per_rad`); "auto" lets it go.
-    if let Some(t) = grab("ship_detail") {
-        state.zone_view.detail_pin = t.parse::<f64>().ok().map(|v| v.clamp(0.1, 10.0));
-        log::info!("Showcase: ship_detail -> {:?}", state.zone_view.detail_pin);
+    if let Some(t) = grab("hull_detail") {
+        state.zone_view.hull_pin = t.parse::<f64>().ok().map(|v| v.clamp(0.1, 10.0));
+        log::info!("Showcase: hull_detail -> {:?}", state.zone_view.hull_pin);
     }
     // {"standing_homes":"0"}: the ship's far plots are pictures on the floor alone, as before
     // 2026-12-22 (renderer/copies.rs, the red twin); "1" or "auto" stands their homes.

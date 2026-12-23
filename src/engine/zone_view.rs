@@ -174,8 +174,8 @@ pub struct ZoneViewState {
     pub(crate) detail_pin: Option<f64>,
     /// How far up the streets' lamps are, 0 to 1 (set beside `sunline_now`).
     pub(crate) lamps_lit: f32,
-    /// The rigs' own ship detail (the `ship_detail` showcase), None for the player's.
-    pub(crate) detail_pin: Option<f64>,
+    /// The hull and its bars as if seen from this many times nearer (the `hull_detail` showcase).
+    pub(crate) hull_pin: Option<f64>,
 }
 
 /// What the last frame of the zone view did.
@@ -441,10 +441,11 @@ pub(crate) fn ring_light(state: &EngineState, hour: f32) -> Option<RingLight> {
     })
 }
 
-/// Pixels a radian of the view, down the screen: how large a metre looks from a metre away.
+/// Pixels a radian of the view, down the screen: how large a metre looks from a metre away. More than the
+/// screen's own where a rig asks for the hull further off (`hull_detail`).
 fn px_per_rad(state: &EngineState) -> f64 {
     let viewport_h = state.gpu.as_ref().map_or(1, |g| g.renderer.viewport_size().1);
-    viewport_h.max(1) as f64 / (state.camera.fov_degrees.max(1.0) as f64).to_radians()
+    viewport_h.max(1) as f64 / (state.camera.fov_degrees.max(1.0) as f64).to_radians() * state.zone_view.hull_pin.unwrap_or(1.0)
 }
 
 /// The camera uniform's `ship_lines` rows (00-bindings-vertex.wgsl says what each holds): where the world

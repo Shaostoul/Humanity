@@ -61,6 +61,9 @@ const STICKY_PIN_RESETS = Object.freeze({
   // How far the homes on the ship's far plots stand (engine/zone_view.rs `detail`), times the ship's own
   // distances; "auto" is Settings > Graphics' ship detail.
   ship_detail: "auto",
+  // The hull and its bars as if seen from so many times nearer (`px_per_rad`): the place where the roof
+  // hands its real bars to painted ones, moved.
+  hull_detail: "auto",
   // The ship's streets lit by their lamps (assets/shaders/pbr/87-street-lamps.wgsl): "0" leaves them dark.
   street_lamps: "1",
   atlas_code: "0",
