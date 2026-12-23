@@ -2482,6 +2482,8 @@ impl ShipStructure {
         // run to (the street's wall where a neighbour's corridor arrives); those holes are cut
         // in the meshes only, so the wall still stops anyone walking into a neighbour's home.
         let neighbours = crate::neighbours::neighbour_view_at(self, level);
+        // What the zones with a finish of their own are roofed from (`HomeStructure::finishes`), read once.
+        let finishing = self.zones.iter().any(|z| !z.body.finishes.is_empty()).then(|| crate::home_variety::Finishing::load(&humanity_core::storage::data_dir(), &self.id, std::iter::empty())).flatten();
         for (zi, z) in self.zones.iter().enumerate() {
             // A home put away is drawn nowhere (`put_home_away`).
             if self.is_away_home(zi) {
@@ -2503,6 +2505,9 @@ impl ShipStructure {
             }
             merge_shifted(&mut out.walls, m.walls, o);
             TrimGroup::merge_into(&mut out.trim, m.trim, o);
+            if let Some(f) = &finishing {
+                TrimGroup::merge_into(&mut out.trim, f.own_roofs(&z.body), o);
+            }
             merge_shifted(&mut out.windows, m.windows, o);
             merge_shifted(&mut out.mirrors, m.mirrors, o);
             if z.body.roof_is_glass() {

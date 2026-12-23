@@ -66,7 +66,9 @@
 // only one over them, as over the homes and the streets (the operator saw two layers of glass and
 // asked "is that intentional?": it was not). Room lighting takes the roof above to be
 // `roof_material`'s, the band's glass. The town hall's rooms have a roof of their own over them, slabs
-// on their walls (`floors`), as the homestead's house has; the two Commons have none yet.
+// on their walls (`floors`), as the homestead's house has; the two Commons have none yet. `finishes` names
+// what lies on those slabs, options of data/homes/finishes.ron by choice: sedum on the town hall, steel
+// vaults over the mall.
 //
 // Materials: 0 = grid, 1 = steel/metal, 2 = concrete, 3 = wood, 4 = glass.
 (
@@ -1021,6 +1023,7 @@
                     shell_material: 1,
                     roof_material: 4,
                     open_roof: true,
+                    finishes: {"roof": "green_roof", "tint": "bone"},
                     open_shell: [
                         // Main Street's side: the town hall's own wall, then the square, open its whole
                         // length onto Main Street.
@@ -1536,8 +1539,8 @@
                     floors: [
                         // The town hall's roofs, on its walls: the medbay and General Services, the reading
                         // room to the foyer, and the meeting and quiet rooms.
-                        (a: (0.0, 0.0), b: (18.0, 48.0), top: 3.5, thickness: 0.25, label: Some("General Services' roof")),
-                        (a: (18.0, 0.0), b: (34.0, 55.0), top: 3.5, thickness: 0.25, label: Some("The town hall's roof")),
+                        (a: (0.0, 0.0), b: (18.0, 48.0), top: 3.5, thickness: 0.25, label: Some("General Services' roof"), roof_eaves: Some((0.0, 0.0, 0.0, 0.0))),
+                        (a: (18.0, 0.0), b: (34.0, 55.0), top: 3.5, thickness: 0.25, label: Some("The town hall's roof"), roof_eaves: Some((0.0, 0.0, 0.0, 0.0))),
                     ],
                     shell_thickness: None,
                     lights: [
@@ -1667,6 +1670,7 @@
                     shell_material: 1,
                     roof_material: 4,
                     open_roof: true,
+                    finishes: {"roof": "steel_barrel", "tint": "charcoal"},
                     open_shell: [
                         // Main Street's side: the shops' own walls, the arcade open between them, and the yard.
                         (a: (0.0, 0.0), b: (68.0, 0.0), height: 0.0, material: 2),
@@ -2141,8 +2145,8 @@
                     ],
                     floors: [
                         // The roofs, on the walls. The food hall has none: it stands open to the ring's roof.
-                        (a: (0.0, 0.0), b: (30.0, 18.0), top: 3.5, thickness: 0.25, label: Some("The cafe's and shops' roof")),
-                        (a: (38.0, 0.0), b: (62.0, 55.0), top: 3.5, thickness: 0.25, label: Some("The market's roof")),
+                        (a: (0.0, 0.0), b: (30.0, 18.0), top: 3.5, thickness: 0.25, label: Some("The cafe's and shops' roof"), roof_eaves: Some((0.0, 0.0, 0.3, 0.3))),
+                        (a: (38.0, 0.0), b: (62.0, 55.0), top: 3.5, thickness: 0.25, label: Some("The market's roof"), roof_eaves: Some((0.3, 0.0, 0.3, 0.0))),
                     ],
                     shell_thickness: None,
                     lights: [

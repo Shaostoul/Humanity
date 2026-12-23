@@ -675,6 +675,12 @@ pub struct HomeStructure {
     /// body with a roof.
     #[serde(default, skip_serializing_if = "is_false")]
     pub open_roof: bool,
+    /// THIS DESIGN'S OWN FINISHES (home-grid.md 13.1, 2026-12-22): an option of data/homes/finishes.ron by
+    /// choice ("roof", "walls", "fence", "tint"), as a plot's recipe deals them. What a recipe deals a
+    /// plot goes before it. Its roof lies on every slab that is one (`FloorSlab::roof_eaves`). Empty,
+    /// and left out of the file, for a design drawn in its plain materials.
+    #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
+    pub finishes: std::collections::BTreeMap<String, String>,
     /// The editable interior walls (segments in the floor plan).
     #[serde(default)]
     pub walls: Vec<InteriorWall>,
@@ -1919,7 +1925,7 @@ impl HomeStructure {
             depth: self.depth,
             height: self.height,
             shell_material: self.shell_material,
-            roof_material: self.shell_material, open_roof: self.open_roof,
+            roof_material: self.shell_material, open_roof: self.open_roof, finishes: Default::default(),
             walls: self.walls.clone(),
             // The slabs are shell too (a neighbour's upper floor is seen through its door). The
             // all-opaque bake draws a glass slab solid; `keep_glass` keeps it glass.
@@ -3139,7 +3145,7 @@ mod tests {
     use super::*;
 
     fn box_only() -> HomeStructure {
-        HomeStructure { width: 55.0, depth: 89.0, height: 3.0, shell_material: 1, roof_material: 4, open_roof: false, walls: Vec::new(), shell_thickness: None, open_shell: Vec::new(), floors: Vec::new(), lights: Vec::new(), spawn: None, structures: Vec::new(), road_nodes: Vec::new(), road_edges: Vec::new(), zones: Vec::new(), rail_nodes: Vec::new(), rail_edges: Vec::new(), shell_finish: Default::default() }
+        HomeStructure { width: 55.0, depth: 89.0, height: 3.0, shell_material: 1, roof_material: 4, open_roof: false, finishes: Default::default(), walls: Vec::new(), shell_thickness: None, open_shell: Vec::new(), floors: Vec::new(), lights: Vec::new(), spawn: None, structures: Vec::new(), road_nodes: Vec::new(), road_edges: Vec::new(), zones: Vec::new(), rail_nodes: Vec::new(), rail_edges: Vec::new(), shell_finish: Default::default() }
     }
 
     /// v0.631 superstructure M1: zones add/remove with unique ids, the zone_types registry parses, and a
@@ -3203,7 +3209,7 @@ mod tests {
             depth: 12.0,
             height: 3.0,
             shell_material: 1,
-            roof_material: 4, open_roof: false,
+            roof_material: 4, open_roof: false, finishes: Default::default(),
             walls: Vec::new(),
             shell_thickness: None, floors: Vec::new(),
             open_shell: Vec::new(),
@@ -3397,7 +3403,7 @@ mod tests {
     #[test]
     fn road_centerline_curves_through_a_through_node_but_stays_straight_when_isolated() {
         let mut h = HomeStructure {
-            width: 30.0, depth: 30.0, height: 3.0, shell_material: 1, roof_material: 4, open_roof: false,
+            width: 30.0, depth: 30.0, height: 3.0, shell_material: 1, roof_material: 4, open_roof: false, finishes: Default::default(),
             walls: Vec::new(), shell_thickness: None, open_shell: Vec::new(), floors: Vec::new(), lights: Vec::new(), spawn: None,
             structures: Vec::new(), road_nodes: Vec::new(), road_edges: Vec::new(), zones: Vec::new(), rail_nodes: Vec::new(), rail_edges: Vec::new(), shell_finish: Default::default(),
         };
@@ -3426,7 +3432,7 @@ mod tests {
     #[test]
     fn paired_train_platforms_render_a_rail_track_once() {
         let mut h = HomeStructure {
-            width: 40.0, depth: 40.0, height: 3.0, shell_material: 1, roof_material: 4, open_roof: false,
+            width: 40.0, depth: 40.0, height: 3.0, shell_material: 1, roof_material: 4, open_roof: false, finishes: Default::default(),
             walls: Vec::new(), shell_thickness: None, open_shell: Vec::new(), floors: Vec::new(), lights: Vec::new(), spawn: None,
             structures: Vec::new(), road_nodes: Vec::new(), road_edges: Vec::new(), zones: Vec::new(), rail_nodes: Vec::new(), rail_edges: Vec::new(), shell_finish: Default::default(),
         };
@@ -3448,7 +3454,7 @@ mod tests {
     #[test]
     fn road_graph_meshes_edges_and_node_removal_prunes() {
         let mut h = HomeStructure {
-            width: 20.0, depth: 20.0, height: 3.0, shell_material: 1, roof_material: 4, open_roof: false,
+            width: 20.0, depth: 20.0, height: 3.0, shell_material: 1, roof_material: 4, open_roof: false, finishes: Default::default(),
             walls: Vec::new(), shell_thickness: None, open_shell: Vec::new(), floors: Vec::new(), lights: Vec::new(), spawn: None,
             structures: Vec::new(), road_nodes: Vec::new(), road_edges: Vec::new(), zones: Vec::new(), rail_nodes: Vec::new(), rail_edges: Vec::new(), shell_finish: Default::default(),
         };
@@ -3588,7 +3594,7 @@ mod tests {
             depth: 89.0,
             height: 3.0,
             shell_material: 1,
-            roof_material: 4, open_roof: false,
+            roof_material: 4, open_roof: false, finishes: Default::default(),
             walls: vec![wall(
                 (5.0, 5.0),
                 (5.0, 30.0),
@@ -3635,7 +3641,7 @@ mod tests {
     fn locks_round_trip_through_save() {
         use crate::lock_types::LockState;
         let h = HomeStructure {
-            width: 20.0, depth: 20.0, height: 3.0, shell_material: 1, roof_material: 4, open_roof: false, shell_thickness: None, open_shell: Vec::new(), floors: Vec::new(), lights: Vec::new(), spawn: None, structures: Vec::new(), road_nodes: Vec::new(), road_edges: Vec::new(), zones: Vec::new(), rail_nodes: Vec::new(), rail_edges: Vec::new(), shell_finish: Default::default(),
+            width: 20.0, depth: 20.0, height: 3.0, shell_material: 1, roof_material: 4, open_roof: false, finishes: Default::default(), shell_thickness: None, open_shell: Vec::new(), floors: Vec::new(), lights: Vec::new(), spawn: None, structures: Vec::new(), road_nodes: Vec::new(), road_edges: Vec::new(), zones: Vec::new(), rail_nodes: Vec::new(), rail_edges: Vec::new(), shell_finish: Default::default(),
             walls: vec![wall((2.0, 2.0), (2.0, 12.0), vec![
                 Opening { kind: OpeningKind::Door, at: 2.0, width: 1.0, sill: 0.0, height: 2.1, style: "swing".into(), open_dist: 2.6, locked: false, auto_open: false, control_panel: true,
                     locks: vec![

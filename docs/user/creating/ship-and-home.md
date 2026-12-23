@@ -232,6 +232,10 @@ either one:
   `data/ship/looks.ron`, `painted: true` draws it in the plot's paint, `shape` picks a roof's shape,
   and `tints` are the twelve paints, each red, green and blue from 0 to 255.
 
+A design can name its own finish, for the buildings nobody deals one: `finishes: {"roof": "green_roof",
+"tint": "bone"}` in its `body`. The neighbourhood halls (`data/homes/shipped/commons.ron`), the town hall
+and the mall (`data/ship/shared_places.ron`) have one.
+
 To make every roof shingled, set the other roofs' weights to 0. To add a colour, copy a `tints` line,
 change its `id` and numbers, and add a line with that `id` to the recipe's `tint` choice.
 
@@ -382,6 +386,8 @@ Every number is in metres unless it says otherwise. Fields marked optional can b
   halls, so only one roof of glass is ever overhead. A room that needs its own lid gets it as a
   floor slab: the homestead's greenhouses have glass ones (below). Leave it out (or `false`) and the
   home draws its own ceiling at its `height`, in `roof_material`.
+- `finishes` (optional): how the building is finished, options of `data/homes/finishes.ron` by choice (`walls`,
+  `roof`, `fence`, `tint`). Its roof lies on each slab that has `roof_eaves`.
 - `walls`: the interior walls (below).
 - `floors` (optional): the floors of upper storeys, for a home with more than one level, and lids
   over single rooms: a slab whose `top` is the home's `height` starts no storey, and
@@ -390,6 +396,9 @@ Every number is in metres unless it says otherwise. Fields marked optional can b
   greenhouse's floor, its `top` is where the roof starts, and the ridge runs along `X` or `Z`. Give the
   walls round it the material 11, Greenhouse glass. The panes' size, the frame, the glass and the
   slope are in `data/homes/greenhouses.ron`: save it, and every greenhouse around you is drawn again.
+  A solid slab with `roof_eaves: Some((0.3, 0.45, 0.3, 0.45))` is a house's ceiling and carries its roof:
+  the four numbers are how far the roof runs out past the slab, in metres, at its low x, low z, high x and
+  high z sides.
 - `lights`: the lights the home carries, each with a type, a position and a direction.
 - `spawn` (optional): where you stand on entering, `Some((x, z))`.
 - `structures`: stairs, ramps, ladders and similar pieces placed in the home.

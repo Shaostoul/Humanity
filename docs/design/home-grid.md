@@ -1168,7 +1168,10 @@ Checked against the code 2026-12-22.
    walls, the roof, the fences and the tints of 13.1 on every neighbour's home, and the greenhouses
    planted, then built as greenhouses. The far pictures wear
    them too, a finish a garden; the standing homes past the near plots take them with the ship
-   generator's rung 3c. **Still bare**: the pale roofs of the Commons, the town centre and the mall.
+   generator's rung 3c. **The shared buildings' roofs, the same day**: a
+   design can name a finish of its own (`HomeStructure::finishes`), and the neighbourhood commons' hall wears
+   solar tiles on a gable, the town hall sedum, the mall steel vaults. The same field is where rung 5's
+   own picks go. The two big Commons still have no ceilings.
    *Cost*, on the graphics card, measured 2026-12-22 at six spots in the release build (2560 x 1387, RTX
    4070), against the same homes in their designs' plain materials: 0 to 0.4 ms of the scene pass. The
    processor's times in that run were too uneven to compare.

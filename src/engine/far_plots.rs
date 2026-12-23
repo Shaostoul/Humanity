@@ -310,7 +310,7 @@ fn picture((kind, plan_id): &Picture, finishing: Option<(&Finishing, &str)>, gro
     let Some(design) = HomeDesign::built_in_ref(kind) else { return bake(&[], &[], ground, floor, px) };
     let flat = |rgb: [f32; 3], rough: f32| Paint::Flat { rgb, rough };
     let shell = design.body.bake_shell(&[], true);
-    let finish = finishing.and_then(|(f, id)| Some((f, f.of(id)?)));
+    let finish = finishing.and_then(|(f, id)| Some((f, f.of(id).or_else(|| f.of_design(&design.body))?)));
     let roof = finish.as_ref().and_then(|(f, finish)| Some(design.body.bake_roof(f.roof(finish)?))).unwrap_or_default();
     let mut sheets: Vec<Sheet> = Vec::new();
     for g in shell.opaque.iter().chain(&roof) {
@@ -422,8 +422,8 @@ mod tests {
     /// THE WHOLE FAR FLOOR BAKES FROM THE SHIPPED FILES (2026-12-22): a table for each ring; every
     /// picture any of them names, no more than there is room for; every homestead's garden green in
     /// the middle and its home not, so neither is missing; its lamps lighting some of it and most of
-    /// it dark (rung 3d); hardly any of a homestead pale as a slab, its beds full of soil and its roof
-    /// finished (the operator, 2026-12-22: "They just kind of look like cement slabs for houses."); and
+    /// it dark (rung 3d); hardly any of a homestead or a neighbourhood's commons pale as a slab, its beds
+    /// full of soil and its roof finished (the operator, 2026-12-22: "They just kind of look like cement slabs for houses."); and
     /// gardens that differ from one another.
     #[test]
     fn far_plots_bake_every_garden_the_rings_show() {
@@ -462,9 +462,11 @@ mod tests {
                 let lit = p[0].light.chunks_exact(4).filter(|c| c[0].max(c[2]) > 20).count() as f64 / (p[0].px * p[0].px) as f64;
                 assert!((0.02..0.6).contains(&lit), "{plan:?}: {:.0}% lit at night", lit * 100.0);
                 assert!((0.10..0.95).contains(&g), "{plan:?}: {:.0}% green: its garden or its home is missing", g * 100.0);
-                eprintln!("{kind}/{plan:?}: {:.1}% pale", pale(p) * 100.0);
-                assert!(pale(p) < 0.03, "{plan:?}: {:.1}% of its plot reads as pale slab", pale(p) * 100.0);
                 homes.push(&p[0]);
+            }
+            if [ring_plots::PLOT_KIND, "commons"].contains(&kind.as_str()) {
+                eprintln!("{kind}/{plan:?}: {:.1}% pale", pale(p) * 100.0);
+                assert!(pale(p) < 0.03, "{kind}/{plan:?}: {:.1}% of its plot reads as pale slab", pale(p) * 100.0);
             }
         }
         assert!(homes.len() >= 5, "a homestead is dealt five gardens, {} have a picture", homes.len());
