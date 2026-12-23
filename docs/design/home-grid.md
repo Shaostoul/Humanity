@@ -1167,7 +1167,8 @@ rooms and glass: 5 x 8 m of house, four greenhouses of 8 x 8, 8 x 8, 8 x 8 and 1
 The recipe's `design` choice (`data/homes/variety/homestead.ron`) deals them 2 : 1 : 1 : 1 : 1, and
 `home_variety::design_of` is the one place a plot's house is looked up: the neighbours near the camera
 (their shells, rooms, doors, light, walls you walk into, map and gardens) and the far pictures, whose
-eight pictures are each dealt a house as they are dealt a roof. `home_program_tests.rs`
+eight pictures are each dealt a house as they are dealt a roof (`far_plots::house`), with the same house
+standing on every far plot that shows the picture. `home_program_tests.rs`
 `every_house_of_a_kind_fits_the_same_plot` holds each to every rule the first is held to, and to the
 shared ground above. The relay needs only the front walk, which they share. Your own home starts as the
 first design, and you can move into any of them.
@@ -1232,8 +1233,8 @@ Checked against the code 2026-12-22.
 4. Cladding, roof and trees: materials and pieces per pick. **Built 2026-12-22 near the player**: the
    walls, the roof, the fences and the tints of 13.1 on every neighbour's home, and the greenhouses
    planted, then built as greenhouses. The far pictures wear
-   them too, a finish a garden; the standing homes past the near plots take them with the ship
-   generator's rung 3c. **The shared buildings' roofs, the same day**: a
+   them too, a finish a garden, and so do the homes standing on them past the near plots (ship
+   generator rung 3c, built the same day). **The shared buildings' roofs, the same day**: a
    design can name a finish of its own (`HomeStructure::finishes`), and the neighbourhood commons' hall wears
    solar tiles on a gable, the town hall sedum, the mall steel vaults. The same field is where rung 5's
    own picks go. The two big Commons still have no ceilings.

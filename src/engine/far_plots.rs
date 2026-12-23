@@ -576,7 +576,11 @@ mod tests {
         }
         // The share of a picture's texels greener than they are red or blue.
         let green = |l: &Level| l.colour.chunks_exact(4).filter(|c| c[1] as u32 > c[0] as u32 + 4 && c[1] as u32 > c[2] as u32 + 4).count() as f64 / (l.px * l.px) as f64;
-        plot_copies::check_made(&b.copies, &b.names, b.floors.len());
+        let finishing = finishing_of(&data_dir(), &b.names);
+        let houses_of = |kind: Option<&str>| -> BTreeSet<&'static str> {
+            b.names.iter().filter(|p| kind.is_none_or(|k| p.0 == k)).filter_map(|p| house(finishing.as_ref(), p)).map(|(id, _)| id).collect()
+        };
+        plot_copies::check_made(&b.copies, &b.names, houses_of(None).len(), b.floors.len());
         // The share of a homestead that reads as a pale slab: over 0.4 of the light given back, as
         // bare concrete and white paint are (a texel is the square root of the linear colour), taken
         // from the smaller copy whose texels are about half a metre by most of one, so a greenhouse's
@@ -605,8 +609,7 @@ mod tests {
         }
         assert!(homes.len() >= 5, "a homestead is dealt five gardens, {} have a picture", homes.len());
         // And its houses are not one house copied: the pictures share out the kind's five.
-        let finishing = finishing_of(&data_dir(), &b.names);
-        let houses: BTreeSet<&str> = b.names.iter().filter(|p| p.0 == ring_plots::PLOT_KIND).filter_map(|p| house(finishing.as_ref(), p)).map(|(id, _)| id).collect();
+        let houses = houses_of(Some(ring_plots::PLOT_KIND));
         assert!(houses.len() >= 4, "the far homesteads are {houses:?}");
         for (i, a) in homes.iter().enumerate() {
             for c in &homes[..i] {
