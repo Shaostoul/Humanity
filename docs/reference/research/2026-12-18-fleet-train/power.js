@@ -82,6 +82,15 @@ for (const k of [0, 30, 60]) {
     (k ? `; the disc alone (0.026 Gt) is ready in ${f(0.026e9 * 0.354 / 1e6 / (k * netMW / 1000))} h` : ''));
 }
 
+console.log('\n--- a week a stop (decided 2026-12-22), for a ship of any length ---');
+const ringT = (shipT - 0.026e9) / rings, week = 7;                  // t a ring, the disc left out; days
+const aRing = (ringT * 0.354 / 1e6 / week - night / rings) / 24 * 1000 / netMW;
+console.log(`a ring adds ${f(ringT * 0.354 / 1e6)} GWh to a hop and gives ${f(night / rings * week)} GWh of it in a week's nights; the rest takes ${f(aRing, 1)} reactors`);
+const faceHolds = Math.floor(discSkin / (netMW * 4 * 1e6 / side300 / 1e6));
+console.log(`one face of the disc sheds the heat of ${faceHolds}, enough for ${Math.floor(faceHolds / Math.ceil(aRing))} rings`);
+const spare = skin / 1e6 - skinFor(n * netMW, sunMW * 2, eff);
+console.log(`in the rings instead: ${f(Math.ceil(aRing) * netMW * 4 * 1e6 / side300 / 1e6, 1)} km2 a ring, where ${f(spare, 1)} is free near a star and ${f(skin / 1e6 - skinFor(day * lightH / 24 + usual * (1 - lightH / 24), 0, eff), 1)} at a stop`);
+
 console.log('\n--- the yard (data/ship/yard.ron) ---');
 const yardGW = 348e6 * 1440 / (365.25 * 24) / 1e6;
 console.log(`348 million t at 1,440 kWh a tonne in a year: ${f(yardGW, 1)} GW`);

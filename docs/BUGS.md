@@ -11113,6 +11113,13 @@ does something: optical fibre with the fibre machine (ore-to-parts.md rung 4), e
 - **In Chinese** (the same day): rows of its own in `data/i18n/zh/front_door/search_words.json`, held by 139 sentences in
   `plain-search-cases.zh.json` (`front-door-web.test.js` 7c), 112 of them seen red without the rows.
 
+## BUG-693: a server with a long list of old holes in the ship could freeze a joining game for over a minute (FIXED 2026-12-22, found 2026-12-22)
+
+- **Found by**: the design lane's reviewer, reading sealing's rung 3; then measured in an optimised build. Not reported by a person. No server of ours sends such a list: its longest cost a third of a second.
+- **Cause**: a game that joins works the ring's air out from before the first hole, quarter hour by quarter hour, up to ten years back. Each quarter hour added up every hole and every failure again, though nothing had changed since the last. 256 holes of ten years or more took 70 seconds, and 256 failures 8 (`ShipAirModel::run`, `crates/humanity-systems/src/ship_air.rs`). A game also took four times as many failures as a server of ours keeps, and a hole could carry any number of clock speeds.
+- **Fix**: what the holes draw, and what still works, are worked out again only when one of them changes or the pressure moves. The most that is taken of each is one number for server and game (`MOST_HOLES`, `MOST_SPEEDS` in `sealing.rs`, `MOST_EVENTS` in `ship_air.rs`). The longest lists over two years now take 0.6 seconds, and the air comes out the same to the last digit.
+- **Tests**: `a_long_holed_ring_is_worked_out_quickly` and `a_game_takes_no_longer_a_list_than_a_server_keeps`, both seen failing first, and `one_long_catch_up_is_the_same_as_many_short_ones` (`crates/humanity-systems/src/ship_air_tests.rs`).
+
 ## BUG-694: three danger sentences in four still found no help (FIXED 2026-12-22, found 2026-12-22)
 
 - **Found**: after BUG-692, by the session that writes the Chinese words: "my son tried suicide and is not breathing" opened

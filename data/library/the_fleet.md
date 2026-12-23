@@ -22,9 +22,10 @@ mothership's great drums turn, and at their rims you weigh what you weighed on E
 
 A mothership crosses from star to star in a chain of jumps, and nothing pushes on it while it
 travels. The still disc at its back makes each jump and brings the turning part along, the way a tow
-truck brings a car. It stops several times on the way, far from any star, to power up for the next
-jump and to gather ice and rock from what drifts there. The disc can also leave the turning part
-behind and jump alone. The people there live on their own air and power until it comes back.
+truck brings a car. It stops several times on the way, far from any star, for about a week each time, to
+power up for the next jump and to gather ice and rock from what drifts there. The disc can also leave
+the turning part behind and jump alone. The people there live on their own air and power until it comes
+back.
 
 Between the stars there is no sun, no soil and no shop. Everything a person needs, the fleet makes
 for itself: air, water, food, power, tools and homes. That makes the fleet the biggest experiment

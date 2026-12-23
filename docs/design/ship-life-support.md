@@ -1502,7 +1502,10 @@ is found there is the raid plan's (alien-invasions.md section 13).
   when a player joins and when either changes: about 150 bytes a hole, and nothing in between. Every game works the
   loss out from the holes and the shared clock, so one who joins days later reads the same air. It
   keeps up to 256, each for two years after it is patched, and refuses another rather than let a late one go, since
-  the air that hole took would be back at once.
+  the air that hole took would be back at once. A game takes no more than that from any server.
+- **What it costs to join late:** the sum is done again only when a hole changes or the pressure moves by half a
+  kilopascal, not for every quarter hour. Measured 2026-12-22, both rings: 0.02 s for ten holes of 30 days, and 0.6 s
+  for the longest lists a server may send, two years old.
 - **What a ring loses is what goes out of the hall's hole.** A hall settles in minutes and its ring over days, so
   each quarter hour takes the hall as settled (`Hull::share_left`): one short sum for each holed part. Every gas
   loses the same share.

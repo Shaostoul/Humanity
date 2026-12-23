@@ -1001,10 +1001,12 @@ game-setting-and-intro.md 3.3, and neighbouring stars are about 4.2 light-years 
 | **1 light-year (the start)** | **5** | **4** |
 | 2 light-years | 3 | 2 |
 
-- **How long a stop lasts** is at least the recharge. By 3.22.7's sum, a 1 light-year hop takes
-  315 GWh for the steel ship. *Corrected the same day (1.24):* this said 16 hours, on 20 GW of reactors,
-  a figure 3.22.7 used only for scale. The ship's own reactors come to 2.1 GW, and the recharge takes
-  about two weeks on what they have spare, or one week with 30 more on the disc (question 42).
+- **How long a stop lasts: about a week. DECIDED 2026-12-22** (question 42). Asked how long the ship should stop
+  before its next jump, he said "About a week". His server runs in real time, so it is a real week, and the way
+  to a neighbouring star has four of them. The recharge is what fills it: by 3.22.7's sum a 1 light-year hop takes
+  315 GWh for the steel ship, which is a week's work for the rings' spare power and 30 reactors on the disc
+  (1.24). *Corrected the same day (1.24):* this first said 16 hours, on 20 GW of reactors, a figure 3.22.7 used
+  only for scale.
 - **The lamps and the jump share the reactors.** There is no star to light the crops at a stop, and
   the ship cannot light every floor to crop level by lamps (1.24, question 41). With the gardens lit and
   the rest dimmed, the reactors have power to spare for the jump only at night. Dimming the gardens too,
@@ -1023,7 +1025,7 @@ game-setting-and-intro.md 3.3, and neighbouring stars are about 4.2 light-years 
 **As data** (`data/fleet/drive.ron`, planned): `hop_ly`, how far one hop goes; `charge`, the opening
 term and the kilowatt-hours a tonne a light-year; `recharge_power_gw`, what the reactors give it. The
 realistic mode works the recharge out from the ship's mass; the simplified mode uses one row,
-`recharge_hours`. The crew's upgrades raise the reach (game-setting-and-intro.md 3.4).
+`recharge_hours`, 168 to start: his week. The crew's upgrades raise the reach (game-setting-and-intro.md 3.4).
 
 ### 1.24 Worked out 2026-12-22: the steel ship's reactors, and what does not fit
 
@@ -1070,16 +1072,23 @@ by itself, because a ring keeps its own power while the disc is away (1.23).
    and 7.6 km2 of skin. It leaves no reactor spare by day, so one that fails dims some gardens until it is
    mended. This is what 3.18.1 already advised. Question 41.
 2. **A quick recharge.** The jump's charge is a number we made up (3.22.7), 315 GWh for a light-year. The rings'
-   reactors have power to spare only at night, about 22.5 GWh, so a stop lasts about 14 days. More
-   reactors on the disc shorten it, and one face of the disc could shed the heat of 60 at most:
+   reactors have power to spare only at night, about 22.5 GWh, so alone they need about 14 days. More
+   reactors on the disc shorten it, and one face of the disc could shed the heat of 59 at most:
 
    | Reactors on the disc | A stop lasts | Their heat, of one face's 17.3 km2 | The disc jumping alone is ready in |
    |---|---|---|---|
    | 0 | 14 days | 0 | never: it has no power of its own |
-   | **30 (recommended)** | **7 days** | 8.7 km2 | 10 hours |
+   | **30 (his week)** | **7 days** | 8.7 km2 | 10 hours |
    | 60 | 5 days | 17.4 km2 | 5 hours |
 
-   Since a disc can jump alone (1.23), it needs reactors of its own, so 0 is out. How many is question 42.
+   **He chose about a week (2026-12-22, question 42), so the disc carries 30,** 100 in the whole ship. They are the
+   jump's and not the homes': the rule of one for every 500 homes still counts 70. They also let the disc jump
+   alone (1.23), which it could not do with none.
+
+   **The week holds for a ship of any length:** a ring adds 153 GWh to a hop, gives back 79 GWh of it in a week's
+   nights, and needs 15 reactors more for the rest. One face of the disc can shed the heat of enough for three
+   rings. A longer ship puts the rest in its rings, where 15 take 4.4 km2 of a ring's skin and 31 are free at a
+   stop.
 3. **The yard on reactors.** Its 57 GW is right for the work: 348 million tonnes a year at 1,440 kWh a tonne is
    57.2 GW. By these reactors it would take 1,900 of them and 553 km2 of radiator, seven times the skin
    of both rings. So the yard keeps to what 3.22.8 already says: it works at a star, on sunlight. Its mirror
@@ -1089,8 +1098,9 @@ by itself, because a ring keeps its own power while the disc is away (1.23).
 **One page still says otherwise:** the ship generator's lineup shows the steel ship at 784 MW with every home on
 and 69 on average, from 3.18.1's older homestead and without the drying. Its lane has the new figures.
 
-**Built 2026-12-22:** the count, on the Colony page. **Not built:** the reactors as things in the ship, their
-heat, their share among 500 homes, a reactor failing, the lamps at a stop. The ship stands by a star today, so
+**Built 2026-12-22:** the count of the rings' 70, on the Colony page. **Not built:** the disc's 30 and the jump they
+charge, the reactors as things in the ship, their heat, their share among 500 homes, a reactor failing, the lamps
+at a stop. The ship stands by a star today, so
 nothing a player sees depends on the lamps yet.
 
 ## 2. Where the pieces disagree, and how this plan settles them
@@ -2111,7 +2121,7 @@ breathe out, left out here, is the largest of the ship's own loads.*
 - **The cruise is a jump** (3.14), so if jumps are short, the fleet lives near stars almost all
   the time. That makes question 3 the biggest number in the ship. *Since 2026-12-22* the fleet also
   stops between the stars, about four times a leg, to recharge and gather (1.23). The lamps are on
-  through every stop, so the length of the stops now decides how much light the reactors make.
+  through every stop, and a stop lasts about a week (question 42): four weeks of lamplight a leg.
 - **Lighting the whole floor at crop level (D) is not sensible between the stars.** A line of lamps
   on the axis cannot put 28 mol on a garden and 2.5 W/m2 on the path beside it. So the gardens
   have their own lamps under their glass, and the sunline gives daylight plus what the grass
@@ -3350,7 +3360,8 @@ jump, the rings cannot, and a crossing is several hops with stops between the st
 stars". Neighbouring stars are about 4.2 light-years apart on average (derived from the census of
 the nearest 339 systems), so at the starting reach of 1 light-year a leg is about 5 jumps, plus
 the dwell at the star where the work happens. *Since 2026-12-22* the leg also has 4 stops between the
-stars, where the jump recharges and drones gather (1.23). The yard's furnaces run on starlight, so
+stars of about a week each, where the jump recharges and drones gather (1.23): four weeks on the way, before
+the dwell. The yard's furnaces run on starlight, so
 what is gathered there waits for the next star (J).
 
 **What one bare ring D takes:** about 440 Mt and 6,960 TWh (69 GWh a home).
@@ -4091,7 +4102,7 @@ settled, one marked OPEN keeps its recommendation until he answers.
    homestead ring averages about 2 kW a person, and between the stars 24 to 112 kW, depending on
    what the lamps light. If jumps are short (3.14), the fleet lives near stars almost all the time.
    *Since 2026-12-22* it also stops between the stars to recharge and gather, about four times a leg
-   (1.23), and the lamps are on for all of that time.
+   (1.23), about a week each time, and the lamps are on for all of it.
 4. **One level or many for homes?** DECIDED 2026-11-06: one level, the drum floor; one homestead a
    plot, never stacked; homes may have their own storeys; apartments stack around an atrium (3.6).
 5. **What do we keep of today's home?** OPEN. *Recommendation:* the homestead design whole (your
@@ -4246,8 +4257,8 @@ settled, one marked OPEN keeps its recommendation until he answers.
     own. *Since 1.23* the still homes are read as the disc's crew's (J). *Recommendation:* each of
     them keeps a plot in a ring too, so nobody has to live weightless all the time.
 26. **The jump module** (new, 2026-12-18). **PARTLY DECIDED 2026-12-22** (1.23): the jump core is in
-    the disc and the rings have none; a crossing is several hops with stops to gather and recharge;
-    a disc can leave its rings and jump alone. The rest is OPEN. *Recommendation* (3.22.7): the field filling the train from the disc to the
+    the disc and the rings have none; a crossing is several hops with stops of about a week to gather and
+    recharge (question 42); a disc can leave its rings and jump alone. The rest is OPEN. *Recommendation* (3.22.7): the field filling the train from the disc to the
     bow's mast, craft travelling docked or parked in the bore; a hop of 1 light-year to start;
     the charge a data row, mass x (an opening term + c x distance); the yard disc as the factory
     that "produce[s] more gates" (game-setting-and-intro.md 10.4).
@@ -4412,10 +4423,10 @@ settled, one marked OPEN keeps its recommendation until he answers.
     full light on the gardens and greenhouses, and everything else lit like a bright room, so a stop looks
     like a long evening with glowing gardens. Lamps cannot make full daylight on the whole floor: the ring
     could not shed the heat. The gardens need lamps of their own under their glass (3.18.1).
-42. **How long a stop lasts** (new, 2026-12-22, after 1.24's sums). OPEN. *Recommendation:* about a week, with
-    30 reactors on the disc, which also make it ready to jump alone in 10 hours. His server runs in real time, so that is a real week, four times on the way to
-    a neighbouring star. The jump's charge is our own number, so halving it halves the stop with nothing
-    else to build.
+42. **How long a stop lasts** (new, 2026-12-22, after 1.24's sums). **DECIDED 2026-12-22:** "About a week". His
+    server runs in real time, so that is a real week, four times on the way to a neighbouring star. It takes 30
+    reactors on the disc, which also make it ready to jump alone in 10 hours (1.24). The jump's charge is our own
+    number, so if a week ever feels too long, halving the charge halves the stop with nothing else to build.
 
 ## 8. Sources
 
