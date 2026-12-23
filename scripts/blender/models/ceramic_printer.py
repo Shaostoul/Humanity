@@ -59,4 +59,7 @@ m.cyl("amber_lit", 0.006, 0.006, (0.165, F + 0.009, HIGH + 0.045), "y", 20, 0.00
 m.cyl("brushed_steel", 0.040, 0.050, (0.120, 0.120, 1.172), "z", 32, 0.004)
 m.cyl("seam", 0.034, 0.004, (0.120, 0.120, 1.1985), "z", 28)
 
+# Where the bead pipe comes in (the row's port): a steel collar.
+m.cyl("brushed_steel", 0.044, 0.016, (-0.160, 0.140, 1.156), "z", 36, 0.003)
+
 m.done()

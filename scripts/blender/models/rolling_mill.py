@@ -53,4 +53,7 @@ for k in range(3):
 m.cyl("hazard", 0.024, 0.006, (-0.370, -0.2215, 0.650), "y", 32, 0.002)
 m.cyl("pipe_red", 0.016, 0.024, (-0.370, -0.232, 0.650), "y", 32, 0.005)
 
+# Where the bead pipe comes in (the row's port): a steel collar.
+m.cyl("brushed_steel", 0.044, 0.020, (0.370, 0.180, 0.598), "z", 36, 0.003)
+
 m.done()

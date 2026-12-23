@@ -61,4 +61,7 @@ for r in range(2):
         m.box("brushed_steel", (0.090, 0.014, 0.012), (x, F - 0.008, z + 0.060), 0.004)
         m.box(("pipe_red", "steel", "copper", "pipe_blue", "hazard", "seam")[3 * r + c], (0.060, 0.002, 0.022), (x, F - 0.0035, z))
 
+# Where the bead pipe comes in (the row's port): a steel collar.
+m.cyl("brushed_steel", 0.044, 0.020, (0.270, 0.240, 0.607), "z", 36, 0.003)
+
 m.done()
