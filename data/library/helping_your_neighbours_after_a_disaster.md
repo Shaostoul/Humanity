@@ -48,6 +48,13 @@ Drink](/library#making-water-safe-to-drink), keeping clean is in [Handwashing an
 Hygiene](/library#handwashing-and-hygiene), and electrical dangers are in [Where
 Your Electrical Work Stops](/library#where-your-electrical-work-stops).
 
+**911 and the Disaster Distress Helpline are numbers in the United
+States.** Anywhere else, wherever this guide says 911, call your own
+number for the ambulance, the fire service or the police. [First Aid Until
+Help Arrives](/library#first-aid-until-help-arrives) lists them for Hong Kong,
+Macao, mainland China, Singapore and Taiwan, and [Mental Health Under
+Strain](/library#mental-health-under-strain) has their crisis lines.
+
 ## What this guide is, and what it is not
 
 It is a plan for the first hours, for a street of ordinary people: what to

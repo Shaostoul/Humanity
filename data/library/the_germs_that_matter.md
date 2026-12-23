@@ -674,14 +674,15 @@ are vomiting.
   minutes or hours of eating shellfish:** the Kitsap Public Health
   District gives these as the first signs of paralytic shellfish
   poisoning, from the biotoxins cooking does not destroy, which can go on
-  to losing control of the arms and legs, trouble breathing and death.
-  The Washington State Department of Health says death has come in under
-  30 minutes; for mild symptoms it says to call a health care provider
-  and the local health department, and for severe ones to call 911 or be
-  taken to an emergency room at once (both restated). Because it can
-  kill that fast, treat it as severe once the tingling spreads beyond
-  the mouth, or with any weakness or loss of control in the arms or legs
-  or any difficulty breathing: call 911 (our reading).
+  to losing control of the arms and legs, trouble breathing and death. The
+  Washington State Department of Health says death has come in under 30
+  minutes; for mild symptoms it says to call a health care provider and
+  the local health department, and for severe ones to call 911 or be taken
+  to an emergency room at once (both restated). Because it can kill that
+  fast, treat it as severe once the tingling spreads beyond the mouth, or
+  with any weakness or loss of control in the arms or legs or any
+  difficulty breathing: call 911, or your own ambulance number outside the
+  United States (our reading).
 - **Yellow skin or eyes, or the Listeria signs above in someone at
   risk:** a doctor, and for a stiff neck, confusion or a seizure,
   emergency care.

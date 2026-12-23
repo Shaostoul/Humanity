@@ -158,6 +158,7 @@ the guides for people who want to change the game are [docs/user/creating/](../u
 - [Ship life support: the home's air and the garden's water as closed loops](ship-life-support.md)
 - [The ship's animals: who can share ground, and a pasture belt round each ring (plan, 2026-12-22)](ship-animals.md)
 - [The gene vault: a copy of life in every ring and disc (plan, 2026-12-22)](gene-vault.md)
+- [The lamps at a stop: daylight between the stars, and what goes dim first (plan, 2026-12-23)](ship-lamps.md)
 - [Closing the loops, from one person to all of humanity: the test plan (2026-10-23)](closed-loop-test.md)
 - [Homestead self-sufficiency: the variables, and a model for the score](self-sufficiency.md)
 - [The real grow tower: a wide spiral of stacked bricks that stands in the open and works with or without gravity (plan, 2026-12-23)](real-grow-tower.md)

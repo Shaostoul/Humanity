@@ -336,6 +336,10 @@ pub struct RoomInfo {
     /// Quarters"). Set by `ShipStructure::generate_meshes`; false everywhere else, so the home's
     /// rooms keep reading their types' names ("Living Room", not the editor's "Great room").
     pub label_is_name: bool,
+    /// How much of its floor something of its own lies over, 0 to 1: a slab of a storey above, a
+    /// tube's lid, nothing over a walk on open ground. By its own floor, not its box (2026-12-23): an
+    /// L-shaped court's box holds the shops it wraps round.
+    pub roofed: f32,
 }
 
 impl RoomInfo {
@@ -1325,6 +1329,7 @@ fn build_meshes(layout: &HomesteadLayout, positions: &[Vec3], profiles: &TrimPro
             room_type: None,
             label: String::new(),
             label_is_name: false,
+            roofed: 1.0,
         });
 
         // Ceiling (built for every room; only DRAWN when the roof toggle is on).
@@ -1527,6 +1532,7 @@ fn build_meshes(layout: &HomesteadLayout, positions: &[Vec3], profiles: &TrimPro
                 room_type: None,
                 label: String::new(),
                 label_is_name: false,
+                roofed: 1.0,
             });
         }
     }

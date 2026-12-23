@@ -48,8 +48,8 @@ pub struct ServerSettings {
     pub max_upload_mb_admin: i64,
     /// Whether voice channels can be created/used (server-wide).
     pub voice_channels_enabled: bool,
-    /// Whether video streaming is enabled (server-wide). Default OFF
-    /// because it's bandwidth-heavy.
+    /// Whether anyone may stream live video here (Go Live; handlers/stream.rs `stream_refusal`): on until
+    /// an admin turns it off, which also ends a stream already going.
     pub video_streaming_enabled: bool,
     /// Comma-separated list of allowed file extensions, lowercase, no
     /// leading dot. e.g. "png,jpg,pdf,txt". Empty string = no
@@ -320,7 +320,7 @@ impl Default for ServerSettings {
             max_upload_mb_mod: default_upload_mod(),
             max_upload_mb_admin: default_upload_admin(),
             voice_channels_enabled: true,
-            video_streaming_enabled: false,
+            video_streaming_enabled: true,
             allowed_file_extensions: "png,jpg,jpeg,gif,webp,pdf,txt,md".to_string(),
             max_uploads_per_user: default_max_uploads_per_user(),
             max_uploads_per_user_unverified: default_uploads_kept_unverified(),

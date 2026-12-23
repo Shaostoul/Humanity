@@ -1,0 +1,40 @@
+// HumanityOS THE LAMPS AT A STOP: what makes the day in a ring when the ship stands between two stars, and what
+// goes dim first when there is not enough power for all of it (docs/design/ship-lamps.md). Edit it in Notepad.
+// Read by crates/humanity-ship/src/ship_lamps.rs. The day itself (its hours, its colour, how bright) is
+// data/ship/sunline.ron's, the same between the stars as near one.
+//
+// NOT YET THE OPERATOR'S ANSWER (question 41 of docs/design/mothership-master-plan.md). Until he answers, the plan is an
+// ordinary day everywhere, with the lawns and streets going dim first and the beds last. His answer changes this
+// file and no code:
+//   another order            move the lines of `ground`: the first goes dim first, the last goes dim last
+//   dark streets always      set `day` of the lawns and streets to 0.0125 (400 lux, a bright room)
+//   everything dims alike    give every kind of ground the day's 32000 as its `least_lux`
+//
+// Nothing in the running game reads this yet: the ship stands by a star (ship-lamps.md, rung 1).
+(
+    // WHAT GOES DIM, the first line first. For each kind of ground:
+    //   id               its name
+    //   lamps_m2_a_home  how many square metres of floor the lamps over it light, for each home. More than the beds or trees
+    //                    themselves: a lamp hangs 30 to 66 m up and lights a patch 4 to 9 m across, so
+    //                    the ground beside them is lit too. Counted from the garden plans by the fleet-train research's
+    //                    lamps.js. None: all the floor that is left
+    //   day              its share of the day's light at a stop while there is power for it: 1 is the whole day
+    //   least_lux        what it keeps when it is dimmed as far as it goes: 400 lux is a bright room, enough to
+    //                    walk and work by, and too little for a plant to grow
+    ground: [
+        (id: "lawns_and_streets", lamps_m2_a_home: None, day: 1.0, least_lux: 400.0),
+        (id: "trees", lamps_m2_a_home: Some(370.0), day: 1.0, least_lux: 400.0),
+        (id: "beds", lamps_m2_a_home: Some(643.0), day: 1.0, least_lux: 400.0),
+    ],
+
+    // The light a lamp makes for its electricity: 2.8 micromoles of light a joule (master plan 3.18.1), and how many lux
+    // one micromole a square metre a second of daylight-white light is (sunline.ron). So the day's 32,000 lux takes 212 W
+    // of lamp a square metre.
+    umol_a_joule: 2.8,
+    lux_a_umol: 54.0,
+
+    // How far either side of straight down a lamp shines, degrees. Narrow on purpose: from anywhere but right
+    // underneath the strips look dark, so the view out through the roof stays clear, and a bed can stay lit beside a dark
+    // lawn. Wider is softer and gentler to look up at, and lights bigger patches.
+    beam_deg: 4.0,
+)

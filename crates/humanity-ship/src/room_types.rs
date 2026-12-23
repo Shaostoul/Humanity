@@ -367,6 +367,7 @@ mod tests {
             room_type: None,
             label: String::new(),
             label_is_name: false,
+            roofed: 0.0,
         };
         assert_eq!(reg.function_for(&room).purpose, words, "the HUD's room line reads the same words");
         // A type with no key keeps its file's words.
@@ -534,6 +535,7 @@ mod tests {
             room_type: room_type.map(str::to_string),
             label: label.to_string(),
             label_is_name: false,
+            roofed: 0.0,
         };
         // The homestead's great room: the living room, with the screens den's workstation in it
         // since 2026-11-13 (its name and purpose from rooms.ron, its actions as labels).

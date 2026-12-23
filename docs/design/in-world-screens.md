@@ -1042,15 +1042,14 @@ control pair, a PNG of each message page, a viewport capture, the relay's
 own log, the manifest). `--dry-verdict <manifest.json>` re-judges one
 without booting. Exit 0 passed, 1 refused, 2 failed.
 
-**The server-wide streaming switch does not gate this path.** Server
-Settings' video-streaming toggle (`video_streaming_enabled`) is read by
-`handle_stream_start`, the CHAT announcement that someone went live, and
-alongside the per-role `can_stream`. The binary fanout at `/ws/live/pub`
-never reads it; what gates that route is the `live_video` feature switch in
-`data/server-config.json`, which defaults to on. So a fresh self-hosted
-relay accepts a publisher with the Server Settings toggle still off, and
-turning it on is about the chat announcement, not about whether frames
-flow.
+**What gates this path (checked against the code 2026-12-23, BUG-702).** The
+`live_video` feature switch in `data/server-config.json` closes the routes
+altogether. Beyond it, `/ws/live/pub` asks who is publishing: nobody muted or
+banned, nobody while Server Settings' Stream switch (`video_streaming_enabled`)
+is off, and nobody whose role has `can_stream` off. All of them start on, so a
+fresh self-hosted relay accepts a publisher; turning one off refuses the next
+and ends a stream already going within seconds. Until that day the route read
+neither of the last two.
 
 ## Performance budget
 

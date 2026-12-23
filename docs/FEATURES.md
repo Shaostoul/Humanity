@@ -369,9 +369,10 @@ the P2P data mesh is unchanged. The voice-room JOIN registers with the relay
   `scripts/browser-webrtc/`; how-to: `docs/ai/builds.md`, "The check against a real browser".
 
 ### Screen Sharing / Streaming
-Share your screen or stream to a channel. Server-wide master switch
-(`video_streaming_enabled`, off by default) plus per-role `can_stream`
-(mod/admin by default) both gate who can start one. Verified end-to-end
+Share your screen or stream to a channel. Go Live (the Studio) and these older messages ask the
+same two settings, both on until an admin turns one off: the server-wide switch
+(`video_streaming_enabled`) and each role's `can_stream` (2026-12-23, BUG-702). No app sends
+the older messages any more. Verified end-to-end
 live against a local relay (2026-07-01 overnight-loop priority #2 sweep):
 start/stop, viewer join/leave, and stream chat send + persistence all work
 correctly. Found and fixed a real bug in the process (v0.645.0): the
@@ -2733,13 +2734,15 @@ simulation makes and the kinds, units and stages in the Library's Things lists),
   (`humanity_core::i18n_texts`, `src/gui/texts.rs`; web `i18n.texts`). A document goes section by
   section, and one AI translated says so under its title, and that the English original counts
   (`library.translated_by_ai`). One shown in English says there that it is not translated yet, or
-  that its translation could not be loaded. A translated how-to says its translation was not checked. Seven
+  that its translation could not be loaded. A translated how-to says its translation was not checked. Thirteen
   safety guides are among them (2026-12-23): First Aid Until Help Arrives, Mental Health Under Strain,
   How Your Body Works, Bleeding and Wounds, When Food or Water Makes You Sick, Where Your Own Electrical
-  Work Stops, and Floating and Boats. The first two have the emergency, poison and crisis numbers for Hong
+  Work Stops, Floating and Boats, Treating Burns, Electricity and How It Flows, Your First Solar Power, Glue
+  and Joints, Soap, Lye and Cleaning, and Identifying Wild Plants. The first two have the emergency, poison and crisis numbers for Hong
   Kong, Macao, mainland China, Singapore, Taiwan and the United States, in English and Chinese, and
   Floating and Boats has whom to call for someone in the water, on the shore or at sea; each number was
-  read on an official page (`docs/reference/findings/2026-12-23-emergency-and-crisis-lines.md`). The chat's
+  read on an official page (`docs/reference/findings/2026-12-23-emergency-and-crisis-lines.md`). Every guide
+  that says to call 911 or Poison Help says that it is an American number, or names your own beside it. The chat's
   command list (`data/commands.json`) is one of them. The safety words translate too (report
   reasons, warnings about scams and files, help outside the server, the protected setup) in
   both apps. Which files:
@@ -4088,12 +4091,24 @@ sized for its 225 m end vaults.
   (`Glazed` or `Steel`) and the Maps lineup's two buttons choose it. It cannot be walked to yet: the
   floor is walked only near the drawn homes, 1.3 km away.
 - **The far side is a town** (2026-12-22, rung 3b): every plot of both rings but the dozen drawn as
-  themselves shows its home and garden from straight above, on the ground it stands on, from 60 m
+  themselves shows its home and garden from straight above, on the ground it stands on, from 15 m
   away to the ring's far side 4.6 km overhead. Each is one of the homestead's gardens, a park or a
   commons, dealt as the near plots are, no two neighbours in quite the same tone. The pictures are
   drawn at start by a worker thread from the same walls, beds, plants and lamps a near plot is drawn
   from, so at night the far side is a town of small lights and glowing greenhouses
   (`drums.ron`'s `far_plots`, `plot_bake.rs`, `plot_floor.rs`, `src/engine/far_plots.rs`).
+- **The street goes on past the last home** (2026-12-22, rung 3c): on those plots out to 1.5 km the
+  homes stand, each in its plot's own walls, roof and paint, with doors, windows and greenhouses, their
+  rooms lit at night, and their trees to 500 m, each on its own picture and its own paved street. Past
+  120 m their greenhouses' bars are a tint of the glass, past 300 m their walls are plain, then the
+  picture stands alone. A mod changes the distances in
+  `drums.ron`'s `far_plots` (`bars_m`, `whole_m`, `plain_m`, `trees_m`;
+  `humanity_ship::plot_copies`, `src/engine/plot_copies.rs`, `src/renderer/copies.rs`).
+- **Glass you see through** (2026-12-22): the homes' glass walls, windows and roofs stop a tenth of what
+  is behind them and mirror the light round them, faintly face on and brightly at a slant, where they
+  were near black by day. How much one stops is the last number of its colour in
+  `data/blueprints/wall_materials.ron` ("Tempered glass", "Greenhouse glass");
+  `assets/shaders/pbr/80-fragment-shared.wgsl` (`is_clear_pane`).
 - **The deck opens over a shaft** (2026-12-22): the ship's 5 m deck has a hole exactly where the walls of a
   lift's or a stair's shaft go down through it, one under each near home and one for any shaft built in
   the editor: four walls that rise through the whole deck and meet are enough, and moving them moves the
@@ -8046,6 +8061,14 @@ Earth's store. **Data only: no vault stands in the ship and no page shows it yet
 - Native: `crates/humanity-systems/src/gene_vault.rs` (`GeneVault`, `Kept`)
 - Data: `data/ship/gene_vault.ron`
 - Tests: in the same file (`every_kind_in_the_game_has_an_answer`)
+
+### What Goes Dim First Between the Stars (2026-12-23)
+The order in which a ring's ground loses its daylight when reactors are lost at a stop between two stars: lawns and
+streets first, then trees, the beds last. It is a file to edit in Notepad, with the sums that turn the power there is into the light
+each kind of ground gets. **Data only: the ship stands by a star, and nothing draws the lamps yet.** docs/design/ship-lamps.md.
+- Native: `crates/humanity-ship/src/ship_lamps.rs` (`ShipLamps`, `light_at`)
+- Data: `data/ship/lamps.ron`
+- Tests: in the same file (`the_ground_goes_dim_in_the_file_s_order`)
 
 ### Home Machine Layout
 The data-driven machine layout for the 3D home: a catalog of machine types, placed instances + arrays

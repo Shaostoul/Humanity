@@ -10,6 +10,10 @@
 //! plus one (0: the bare ground, for a cell with no picture and for a plot drawn as itself), green a
 //! number of its own for each plot, so neighbours can differ in tone.
 //!
+//! THE STREETS between the cells are paved all the way, where the streets that stand as themselves
+//! (`ring_plots`) end with the last drawn home: the head says how wide they are and holds the whole look
+//! they are drawn in (data/ship/looks.ron), so the two are one paving.
+//!
 //! WHAT EACH CELL IS DEALT. A home's cell its garden, by the same recipe and the same hash as the
 //! drawn plots (`home_variety::plot_looks`), under the name `<ring>-cell-<row>-<column>`; a park or commons
 //! its own design. The drawn plots keep the deal they have: these are dealt apart from them.
@@ -18,12 +22,13 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use crate::drums::FarPlots;
 use crate::home_variety::{plot_looks, seed_of, Recipe, GARDEN_CHOICE};
-use crate::ring_plots::{CellDesign, PLOT_KIND};
+use crate::ring_plots::{CellDesign, PLOT_KIND, VERGE_M};
 use crate::ship_gen::sizing::RingGrid;
 use crate::ship_gen::GenRules;
+use crate::ship_looks::Look;
 
 /// How many texels of the head are used.
-pub const HEAD: usize = 10;
+pub const HEAD: usize = 17;
 
 /// The most pictures the shader's one array holds: 256 layers (WebGPU's own limit), three a picture.
 pub const MOST_PICTURES: usize = 85;
@@ -54,6 +59,8 @@ pub struct Deal<'a> {
     pub plan: &'a dyn Fn(&str) -> Option<String>,
     /// How far from the eye the pictures begin to show and show fully (data/ship/drums.ron).
     pub far: FarPlots,
+    /// What the streets between the cells are paved with.
+    pub paving: &'a Look,
 }
 
 /// Where a spot of the floor is: its cell, and how far across that cell's design, 0 to 1 along the
@@ -69,9 +76,16 @@ pub struct Spot {
 /// The head: a block and its cross path round the ring; that path; a cell round; a cell along; two
 /// rows and their round path; the fore edge of row 0 from the ring's fore end; the ring's fore end;
 /// the cells in a block (a count, not millimetres); how far from the eye the pictures begin to show;
-/// and how far they show fully.
-fn head(grid: &RingGrid, rules: &GenRules, ring_x0: f64, far: FarPlots) -> [u32; HEAD] {
+/// and how far they show fully; how wide the paving is of a street round the ring (from its fore edge)
+/// and of one across it (to its far edge), the rest of the way being the verge; then that paving's look,
+/// the four numbers any ship look hands the shader (as an f32's bits) and its colour and roughness, a
+/// byte each.
+fn head(grid: &RingGrid, rules: &GenRules, ring_x0: f64, far: FarPlots, paving: &Look) -> [u32; HEAD] {
     let mm = |m: f64| (m * 1000.0).round().max(0.0) as u32;
+    let paved = |way: f64| mm(way - f64::from(VERGE_M));
+    let [x, y, z, w] = paving.shader_params2().map(f32::to_bits);
+    let (r, g, b) = paving.colour;
+    let rough = (paving.roughness.clamp(0.0, 1.0) * 255.0).round() as u8;
     [
         mm(grid.block_pitch_m),
         mm(grid.path_around_m),
@@ -83,6 +97,13 @@ fn head(grid: &RingGrid, rules: &GenRules, ring_x0: f64, far: FarPlots) -> [u32;
         rules.grid.block_cells,
         mm(far.from_m),
         mm(far.full_m),
+        paved(rules.grid.path_min_m),
+        paved(grid.path_around_m),
+        x,
+        y,
+        z,
+        w,
+        u32::from_le_bytes([r, g, b, rough]),
     ]
 }
 
@@ -109,7 +130,7 @@ impl PlotFloor {
             }
         }
         let mut texels = vec![[0u8; 4]; w * (rows + 1)];
-        for (t, mm) in texels.iter_mut().zip(head(grid, rules, ring_x0, deal.far)) {
+        for (t, mm) in texels.iter_mut().zip(head(grid, rules, ring_x0, deal.far, deal.paving)) {
             *t = mm.to_le_bytes();
         }
         for (kind, cells) in by_kind {
@@ -159,6 +180,19 @@ impl PlotFloor {
         let f = along.fract();
         Some(Spot { row: row as u64, col: col as u64, along: if along >= 1.0 { 1.0 - f } else { f }, around: across.fract() })
     }
+
+    /// Whether the spot is on a street's paving, the same two ways as `spot`. THE SHADER'S TWIN:
+    /// `plot_paved`, beside `plot_spot`.
+    pub fn paved(&self, round_m: f64, x: f64) -> bool {
+        let mm = |i: usize| u32::from_le_bytes(self.texels[i]) as f64 / 1000.0;
+        let (block, pair) = (mm(0), mm(4));
+        let s = round_m - mm(1) / 2.0;
+        let a = x - mm(6) - mm(5);
+        // How far into the way that follows the block's cells, and into the one that follows a pair's.
+        let across = s - (s / block).floor() * block - (block - mm(1));
+        let along = a - (a / pair).floor() * pair - 2.0 * mm(3);
+        across >= mm(1) - mm(11) || (0.0..mm(10)).contains(&along)
+    }
 }
 
 #[cfg(test)]
@@ -190,6 +224,7 @@ mod tests {
         let dir = data_dir();
         let ring = &plan.rings[i];
         let mut pictures = Vec::new();
+        let paving = ShipLooks::load(&dir).expect("looks.ron").of("paving").clone();
         let deal = Deal {
             rules: &d.rules,
             ship: &plan.order_id,
@@ -199,6 +234,7 @@ mod tests {
             recipe: &|k| Recipe::load(&dir, k),
             plan: &|k| GardenPlan::for_design(&dir, k).map(|(id, _)| id),
             far: drums.far_plots,
+            paving: &paving,
         };
         (PlotFloor::new(&ring.grid, ring.x0, &deal, &mut pictures), pictures)
     }
@@ -233,6 +269,40 @@ mod tests {
             assert_eq!(floor.spot(0.5, ring.x0 + g.row_x(&d.rules, 4) + 1.0), None);
             assert_eq!(floor.spot(TAU * g.radius_m - 0.5, ring.x0 + g.row_x(&d.rules, 4) + 1.0), None);
             assert_eq!(floor.spot(mid, ring.x0 + g.length_m - 1.0), None);
+        }
+    }
+
+    /// THE FAR STREETS LIE WHERE THE NEAR ONES GO ON (2026-12-22): the paving in the table is under every
+    /// street that stands as itself, goes on past both its ends, and stops at the same verge; and no
+    /// cell has any.
+    #[test]
+    fn plot_floor_the_streets_go_on_past_the_drawn_ones() {
+        let (drums, d, plan) = steel_ship();
+        let ship = world_ship(&data_dir()).expect("the world ship reads");
+        let floor = floor_of(&drums, &d, &plan, 0, &BTreeSet::new()).0;
+        let at = frame(&plan, &drums, &d.rules, &SharedPlaces::load(&data_dir()).expect("shared places")).expect("the ring's frame");
+        let whole = TAU * plan.rings[0].radius_m;
+        let paved = |x: f64, z: f64| floor.paved((z - at.z).rem_euclid(whole), x - at.x);
+        let mut seen = 0;
+        for zone in ship.zones.iter().filter(|z| z.purpose == "street") {
+            let (x0, z0) = (f64::from(zone.origin.0), f64::from(zone.origin.2));
+            let (x1, z1) = (x0 + f64::from(zone.body.width), z0 + f64::from(zone.body.depth));
+            for (x, z) in [(x0 + 0.1, z0 + 0.1), (x1 - 0.1, z1 - 0.1), ((x0 + x1) / 2.0, (z0 + z1) / 2.0)] {
+                assert!(paved(x, z), "{} at ({x}, {z}) has no paving under it", zone.id);
+            }
+            if zone.id == crate::ring_plots::SPINE_ID {
+                assert!(paved((x0 + x1) / 2.0 + 300.0, (z0 + z1) / 2.0), "Main Street goes on along the ring");
+                assert!(!paved(x0 + 20.0, z0 - 0.5), "its verge is grass");
+            } else {
+                assert!(paved((x0 + x1) / 2.0, z1 + 20.0), "{} goes on past its last home", zone.id);
+                assert!(!paved(x1 + 0.5, z1 + 20.0), "{}'s verge is grass", zone.id);
+            }
+            seen += 1;
+        }
+        assert!(seen > 6, "only {seen} streets");
+        for i in 0..40_000u32 {
+            let (s, x) = (f64::from(i) * 0.36, f64::from(i % 997) * 2.6);
+            assert!(floor.spot(s, x).is_none() || !floor.paved(s, x), "paving in a cell at ({s}, {x})");
         }
     }
 

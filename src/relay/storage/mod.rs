@@ -1482,7 +1482,7 @@ impl Storage {
                 file_sharing_enabled      INTEGER NOT NULL DEFAULT 1,
                 max_upload_mb             INTEGER NOT NULL DEFAULT 25,
                 voice_channels_enabled    INTEGER NOT NULL DEFAULT 1,
-                video_streaming_enabled   INTEGER NOT NULL DEFAULT 0,
+                video_streaming_enabled   INTEGER NOT NULL DEFAULT 1,
                 allowed_file_extensions   TEXT    NOT NULL DEFAULT 'png,jpg,jpeg,gif,webp,pdf,txt,md',
                 max_uploads_per_user      INTEGER NOT NULL DEFAULT 4,
                 max_total_upload_mb       INTEGER NOT NULL DEFAULT 500,
@@ -2200,7 +2200,7 @@ impl Storage {
                 color       TEXT NOT NULL,
                 trust_level INTEGER NOT NULL,
                 built_in    INTEGER NOT NULL,
-                can_stream  INTEGER NOT NULL,
+                can_stream  INTEGER NOT NULL DEFAULT 1,
                 can_upload  INTEGER NOT NULL,
                 can_voice   INTEGER NOT NULL,
                 base_tier   TEXT NOT NULL,
@@ -2356,6 +2356,33 @@ impl Storage {
             info!("Migration: added the forwarded MB a day limit (roles)");
         }
 
+        // ── 2026-12-23: both streaming settings start on (BUG-702) ──
+        // The server's Stream switch and a role's used to start off, and Go Live asked neither, so
+        // an "off" stored before it did says nothing about what an owner wants. A column that still
+        // has the old default (0 or none) is made again with the new one, on; a column with the new
+        // default keeps whatever is saved in it. TO BE TAKEN OUT once both live servers have started
+        // with it (docs/BUGS.md, BUG-702). `tests`: live_access_tests.rs
+        // `both_streaming_settings_start_on_and_an_off_saved_since_stays`.
+        let starts_on = |table: &str, column: &str| -> Result<bool, rusqlite::Error> {
+            let default: Option<String> =
+                conn.query_row("SELECT dflt_value FROM pragma_table_info(?1) WHERE name = ?2", [table, column], |r| r.get(0))?;
+            Ok(default.as_deref() == Some("1"))
+        };
+        if !starts_on("server_settings", "video_streaming_enabled")? {
+            conn.execute_batch(
+                "ALTER TABLE server_settings DROP COLUMN video_streaming_enabled;
+                 ALTER TABLE server_settings ADD COLUMN video_streaming_enabled INTEGER NOT NULL DEFAULT 1;"
+            )?;
+            info!("Migration: the server's Stream switch starts on");
+        }
+        if !starts_on("roles", "can_stream")? {
+            conn.execute_batch(
+                "ALTER TABLE roles DROP COLUMN can_stream;
+                 ALTER TABLE roles ADD COLUMN can_stream INTEGER NOT NULL DEFAULT 1;"
+            )?;
+            info!("Migration: every role's Stream starts on");
+        }
+
         // Seed the 5 built-ins. Runs AFTER the ALTERs above so every
         // column exists on both fresh and upgraded DBs. INSERT OR IGNORE
         // → existing built-ins (already backfilled above on an upgrade)
@@ -2373,9 +2400,9 @@ impl Storage {
             // is the MB a day one person may send through the call forwarder (device-to-device big
             // files; 0 = none, Admin's).
             let seeds: &[(&str, &str, &str, i64, i64, i64, i64, &str, i64, i64, i64, i64, i64, i64, i64, i64, i64)] = &[
-                ("unverified", "Unverified", "#9E9E9E", 0, 0, 0, 0, "unverified", 0,   280,   5,   4, 0,  100,  20,  30, 2048),
-                ("verified",   "Verified",   "#4FC3F7", 1, 0, 1, 1, "verified",   1,  1000,  25,  20, 0, 1024,  60,  60, 2048),
-                ("donor",      "Donor",      "#FFD54F", 2, 0, 1, 1, "verified",   2,  1000,  25,  20, 0, 1024,  60,  60, 2048),
+                ("unverified", "Unverified", "#9E9E9E", 0, 1, 0, 0, "unverified", 0,   280,   5,   4, 0,  100,  20,  30, 2048),
+                ("verified",   "Verified",   "#4FC3F7", 1, 1, 1, 1, "verified",   1,  1000,  25,  20, 0, 1024,  60,  60, 2048),
+                ("donor",      "Donor",      "#FFD54F", 2, 1, 1, 1, "verified",   2,  1000,  25,  20, 0, 1024,  60,  60, 2048),
                 ("mod",        "Moderator",  "#81C784", 3, 1, 1, 1, "mod",        3,  4000, 100, 100, 0, 4096, 200, 120, 2048),
                 ("admin",      "Admin",      "#E57373", 4, 1, 1, 1, "admin",      4, 10000, 500, 500, 1,    0,   0,   0,    0),
             ];

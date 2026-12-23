@@ -38,18 +38,18 @@ fn ring_on_deck(p: vec3<f32>) -> bool {
     let t = -dot(to_axis, along);
     let ends = camera.ring_shade[2].xy;
     return t >= ends.x && t <= ends.y
-        && length(to_axis + along * t) <= camera.ring_shade[0].w + 0.3 + 0.002 * length(p - camera.view_pos.xyz);
+        && length(to_axis + along * t) <= camera.ring_shade[0].w + min(0.3 + 0.002 * length(p - camera.view_pos.xyz), 4.0);
 }
 
 // The open deck of the world ship seen along `d`: the far side overhead, the
 // ground below (ring_shade.rs), the edge between them as soft as the lobe, each
 // by how much of it the spot sees (`deck`: less under a porch roof).
-fn ring_seen(p: vec3<f32>, d: vec3<f32>, a: f32, deck: vec2<f32>) -> vec3<f32> {
+fn ring_seen(p: vec3<f32>, d: vec3<f32>, a: f32, deck: vec4<f32>) -> vec3<f32> {
     let along = normalize(camera.ring_light[1].xyz);
     let to_axis = camera.ring_light[0].xyz - p;
     let up = normalize(to_axis - along * dot(to_axis, along));
     let soft = 2.0 * a + 0.02;
-    return mix(camera.ring_shade[1].rgb * deck.y, camera.ring_shade[0].rgb * deck.x, smoothstep(-soft, soft, dot(d, up)));
+    return mix(camera.ring_shade[1].rgb * deck.yzw, camera.ring_shade[0].rgb * deck.x, smoothstep(-soft, soft, dot(d, up)));
 }
 
 // The indirect light a shiny surface sends to the eye, chalk and mirror both.
@@ -58,7 +58,7 @@ fn ring_seen(p: vec3<f32>, d: vec3<f32>, a: f32, deck: vec2<f32>) -> vec3<f32> {
 // overhead and ground.
 fn shiny_ambient(
     p: vec3<f32>, flat_n: vec3<f32>, n: vec3<f32>, v: vec3<f32>, albedo: vec3<f32>, metallic: f32, roughness: f32,
-    f0: vec3<f32>, ao: f32, indirect: vec3<f32>, room: i32, deck: vec2<f32>,
+    f0: vec3<f32>, ao: f32, indirect: vec3<f32>, room: i32, deck: vec4<f32>,
 ) -> vec3<f32> {
     let r = gsaa_roughness(roughness);
     let a = r * r;
@@ -107,7 +107,7 @@ const GLOSS_NEAR: f32 = 4000.0;
 const GLOSS_FAR: f32 = 12000.0;
 fn surf_ambient(
     p: vec3<f32>, flat_n: vec3<f32>, n: vec3<f32>, v: vec3<f32>, albedo: vec3<f32>, metallic: f32, roughness: f32,
-    f0: vec3<f32>, ao: f32, indirect: vec3<f32>, under_sky: bool, room: i32, deck: vec2<f32>,
+    f0: vec3<f32>, ao: f32, indirect: vec3<f32>, under_sky: bool, room: i32, deck: vec4<f32>,
 ) -> vec3<f32> {
     let r = gsaa_roughness(roughness);
     let a = r * r;
@@ -119,6 +119,7 @@ fn surf_ambient(
     let more = once * mean / (vec3<f32>(1.0) - lost * mean) * lost;
     let far = smoothstep(GLOSS_NEAR, GLOSS_FAR, distance(p, camera.view_pos.xyz));
     let here = max(gi_lobe_probes(a), far);
+    let mirror = reflect(-v, n);
     if (here < 1.0) {
         var s: Surf;
         s.normal = n;
@@ -126,13 +127,12 @@ fn surf_ambient(
         s.f0 = f0;
         s.place = select(SURF_SCENE, SURF_SKY, under_sky);
         // The spot's shelter, and nothing from under its own surface (a relief can lean that far).
-        let mirror = reflect(-v, n);
         let level = clamp(1.0 + dot(mirror, flat_n), 0.0, 1.0);
         var open = ao;
         if (room < 0 && !under_sky && camera.ring_shade[0].w >= 1.0) {
             // On a ring's deck: how much of what it mirrors, the far side or the ground, it sees.
             let up = normalize(camera.ring_light[0].xyz - p);
-            open = open * mix(deck.y, deck.x, smoothstep(-0.5, 0.5, dot(mirror, up)));
+            open = open * mix(g_deck_open.y, g_deck_open.x, smoothstep(-0.5, 0.5, dot(mirror, up)));
         }
         s.open = open * level * level;
         g_surf = surf_pack(s);
@@ -143,7 +143,15 @@ fn surf_ambient(
     }
     // With `far` in g_surf_seen, the pass adds (1 - probes)(1 - far) of the gloss: this is the rest.
     let rest = 1.0 - (1.0 - gi_lobe_probes(a)) * (1.0 - far);
-    return (once * rest + more + albedo * (1.0 - metallic) * (vec3<f32>(1.0) - once - more)) * indirect * ao;
+    var wide = indirect;
+    if (rest > 0.0 && !under_sky && camera.ring_shade[0].w >= 1.0
+        && (room < 0 || (room_gi.rooms[max(room, 0)].lights.z & GI_ROOM_OPEN) != 0u)) {
+        // On a ring's deck a wide lobe takes the far side's light and the ground's the way it leans, not
+        // straight out: that is what gives a dark bronze column its shape in the shade (`ring_gloss`).
+        let d = normalize(mix(n, mirror, (1.0 - a) * (sqrt(1.0 - a) + a)));
+        wide = max(indirect + ring_env(p, d, deck) - ring_env(p, n, deck), vec3<f32>(0.0));
+    }
+    return (once * rest * wide + (more + albedo * (1.0 - metallic) * (vec3<f32>(1.0) - once - more)) * indirect) * ao;
 }
 
 // One lamp on a shiny surface. A ceiling panel is drawn as a lit square and lit

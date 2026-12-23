@@ -753,8 +753,8 @@ cells across and along, never one size in code. Rung 2 below waits for the third
        glass roofs glint as they should.
      - **How the shader finds them** (`ship_homes`, 90-fragment-main.wgsl): the floor's look is
        `homes_from_above`, pattern `Homes`: grass and soil, and over it the pictures, faded in from
-       60 to 120 m from the eye (`drums.ron`'s `far_plots`), since a flat picture underfoot would read
-       as a carpet. The table, one texel a cell, rides the floor material's own albedo slot, which
+       15 to 45 m from the eye (`drums.ron`'s `far_plots`; 60 to 120 m until 3c stood homes on
+       them), since a flat picture underfoot would read as a carpet. The table, one texel a cell, rides the floor material's own albedo slot, which
        the ship look never read, so no storage buffer was needed; the pictures ride group 3 binding
        11. That floor's texture coordinates are its metres whole (`ShellSurface::whole_uv`), where
        every other surface's wrap each 3 km.
@@ -766,10 +766,56 @@ cells across and along, never one size in code. Rung 2 below waits for the third
        file they come from changes, and every ten seconds or so with reuse switched off.
      - **Not yet:** the shared places' halls and yards on the other rows (the first rows' stand as
        themselves); the second ring's homes are dealt too, though nobody lives there yet.
-   - **3c, the middle band:** one proxy a design, about 60 triangles a plot (the master plan's
-     roof-and-canopy mesh), instanced through `shadow_gpu.rs`'s compute cull and one
-     `multi_draw_indexed_indirect_count`, coloured from 3b's bake: about 0.25 ms for the 3,000 or
-     so plots in that band.
+   - **3c, the homes that stand on the far plots. Built 2026-12-22.** Every plot past the dozen drawn
+     as themselves stands its own home, with walls, a roof and trees, on 3b's picture of it.
+     - **What is drawn** (`humanity_ship::plot_copies`): the plot's own design, from the same walls the
+       home is built from, in the walls, roof and paint its picture is dealt (home-grid.md 13.1), bent
+       to the curved floor. Four distances, each in `drums.ron`'s `far_plots`: as the near homes are,
+       every bar of their greenhouses drawn, to 120 m (`bars_m`); the bars and frames as their share of
+       the glass's colour, to 300 m (`whole_m`); the walls without openings too, to 1,500 m
+       (`plain_m`), where a home is a few pixels tall; the picture alone past that. Each fades
+       into the next over a tenth of the distance, one coming as the other goes. The picture stays
+       under all of them, so the ground, the beds and the paths are the same at every distance; the
+       home's own floor plate is left out, or it would lie over them.
+     - **The trees** stand to 500 m (`trees_m`), as the near gardens' far trees do: a picture of the
+       tree turned to the eye, on the spots its garden plan gives it (`plant_impostors`).
+     - **How it is drawn** (`src/engine/plot_copies.rs`, `src/renderer/copies.rs`): the processor walks
+       the cells in reach each frame, keeps those in view, and hands over one list of placements, 48
+       bytes a home; each piece of a design is one instanced draw of the usual pipelines. The plan
+       was a cull on the graphics card and one indirect draw. The cells in reach are few enough that
+       choosing them on the processor is cheaper than the passes that would replace it, and it needs no
+       second path through the renderer.
+     - **The glass is clear** at every distance, near homes' and far (2026-12-22, `is_clear_pane`,
+       80-fragment-shared.wgsl). A pane was lit as paint is, so it took 35 to 45% off what was behind it
+       and gave nothing back: by day a house of glass was a house of black. Now it stops a tenth, and
+       mirrors the open air's light by Fresnel's law, 4% face on and all of it edge on. It takes no
+       light otherwise, so it asks for no shadow and for a lamp only where that lamp glints. Two other
+       ways were tried for the far homes and dropped: glass drawn solid was a pale slab beside the
+       clear, and none at all was the concrete floor under it.
+     - **The order they are drawn in** is most of what they cost. What is nearest is drawn first, so
+       what it hides is never worked out: the scene's own things, then the copies by distance, then the
+       ship's floor and roof, which the homes stand in front of.
+     - **Their rooms are lit at night** (`plot_copies::lit`): each corner of a far home's walls carries
+       what its own lamps send it past the walls between, worked out once as the pictures are baked.
+     - **The streets go on past the drawn ones:** the floor's shader paves the same strips between the
+       plots, in the paving's own look, from where the near streets' slabs stop.
+     - **Neighbours differ** as their pictures do: each plot's own garden and tone, and the odd rows'
+       designs turned over (they need meshes of their own, wound the other way).
+     - **Turning them off:** the showcase pin `standing_homes` "0", for measuring them.
+     - **Not yet:** they cast no shadow, mirrors and camera screens leave them out, and within 15 m of
+       your eye their floor is the plot's lawn: the flat picture under them, drawn that near, is a blur.
+     - **Cost** (RTX 4070, 2560 x 1387, one boot of 2026-12-23, on against off, beside other builds):
+       1.2 ms down the street, 1.6 on Main Street and 1.6 at the edge of a plot, two thirds of it the
+       homes' own faces and the rest their glass. The plan was 0.25. Earlier that day, before the walls
+       lost their inward copies, it was 1.4 to 2.7 over eight views, and no one distance took most of
+       it: the homes within 120 m about 1.1 ms, those to 300 m 0.7, the plain ones past that 0.9 to 1.7.
+       Over the first street 895 homes stand in view. Left to try: one face a pane, and a setting for
+       how far they stand.
+     - **The whole frame, before and after** (the same boot; before is this build with the homes left
+       out and Earth's clouds always worked out): 21.4 to 19.0 ms on Main Street, 25.0 to 18.6 at the
+       edge of a plot, 15.4 to 11.5 down the street. The clouds give back more than the homes take
+       (below). The same Main Street view read 15.4 to 15.7 ms ten minutes later, every stage quicker
+       at once, so only readings of one plan compare.
    - **3d, lights and variety.** Each plot's own tone and the design turned over for the odd rows came
      with 3b. **The homes' own lamps, built 2026-12-22:** each garden's picture carries the light of
      the lamps its design places, by the falloff and colours the near homes' lamps are drawn with
@@ -790,8 +836,8 @@ cells across and along, never one size in code. Rung 2 below waits for the third
      each frame for the hour (`humanity_ship::ring_shade`): the sunlit ground's from below, and the
      ring's far side's from overhead, seen through both roofs (its share, about a fifth at mid-ring,
      is a fixed sum over the plan's own radius, length and roof glass at load; what the floor
-     reflects is the mean of 3b's pictures). A surface gets each by how far it faces it and by how
-     much of it it can see (`ring_env`, `ring_visibility`, 80-fragment-shared.wgsl).
+     reflects is the mean of 3b's pictures and its paved streets). A surface gets each by how far it
+     faces it and by how much of it it can see (`ring_env`, `ring_visibility`, 80-fragment-shared.wgsl).
      - **What it can see** is one more view in the shadow atlas, looking down from just under the
        roof, 128 m either side of the eye at 25 cm a texel (`shadow_levels.json`'s `wide_tile` and
        `wide_extent_m`; renderer/local_shadows.rs): eight spots on a 4 m disc over the point for the
@@ -801,31 +847,59 @@ cells across and along, never one size in code. Rung 2 below waits for the third
      - **Rooms:** a room with a lid keeps its own light alone. One with no lid (the gardens of a home
        with `open_roof`) has its lamps' light from its probes and the deck's from this, so its lid
        passes and reflects nothing in the probes (`RoomBox::open`). It is judged room by room: one body
-       can hold a roofed hall and an open square, and a slab over half of a room or more closes it.
-     - **Dark on purpose:** the beams, columns and gutters are dark bronze, and stay so by their
-       material; night's light is a twelfth of the day's.
+       can hold a roofed hall and an open square, and a slab over half of a room or more closes it: over
+       its own floor (`RoomInfo::roofed`), not its box, which in an L-shaped court holds the shops it wraps
+       round. A walk over open ground is a stretch of it, not a tube: taken for one, the metre between
+       a street and the mall was a dark room, and the mall's front, which faces it, near black.
+     - **The ground's own colour** (`humanity_ship::ring_ground`): beside a street the light from below is
+       the paving's, over twice the floor's average, and beside a lawn the lawn's. The ground 128 m
+       round the eye is laid out in 4 m squares, 64 a side, each with what it sends up over that
+       average, and a surface asks four places round the middle of what it faces, as far out as it is
+       high. They ride in the shadow table after its views, and only the squares the eye's move
+       brings in are worked out anew.
+     - **A coat reflects the two lights** (`ring_gloss`, the fitted curve for a rough coat): a tenth to a
+       thirtieth of them face on, far more at a grazing angle.
+     - **Dark on purpose, not black:** the beams, columns and gutters are dark bronze. They were black
+       for four reasons at once: the coat reflected nothing, the paint was darker than any bronze
+       (2.4%, now 4.3%), the light from below was a garden's even over paving, and, most of it, they
+       were told they see no ground at all. A spot counts as open ground where nothing stands
+       over it a little way up from the deck, and at 0.6 m the spots round every column were inside the
+       paving, which stands up to 1.06 m over the round deck there. At 1.5 m (`RING_GROUND_M`,
+       2026-12-23) the middle of a column over noon paving went from 0.0010 to 0.0129, and the foot of
+       another from 0.0119 to 0.0211: 5 to 9% of the paving beside them, warm on the sides that face it.
+     - **Night's light** is a twelfth of the day's.
      - **The roof's shade is counted once.** The sunline's strength already has the roof's ribs and
        glass taken out of it, so both views from above start under the roof: before, the ribs near
        the eye threw black stripes on the ground too, which walked along with it.
-     - **The slot under a raised edge.** The streets and plots stand level while the floor curves up
-       under them, so their edges stand up to 1.06 m over it at Main Street, open. The painted floor
-       looks its light up 1.25 m over itself (`RING_SLABS_M`), above those slabs, or the strip of deck
-       seen under an edge is a black slot; walls down to the deck come with the places round the ring.
+     - **The walls under a raised edge** (`humanity_ship::edge_walls`). The streets and plots stand level
+       while the floor curves up under them, so their edges stand up to 1.06 m over it at Main Street.
+       A wall in the paving's look holds each one up, only where its neighbour is lower, and a strip
+       of lawn fills the metre between a street and the plots of the even row. The painted floor
+       still looks its light up 1.25 m over itself (`RING_SLABS_M`), above those slabs.
      - **Measured** (`street-shade-noon`, the light on the screen before the tone curve):
        at noon a garden wall in the shade went from 0.0022 to 0.0249, a
        neighbour's house front from 0.0036 to 0.0259 and a hall's concrete wall from 0.0029 to 0.0336,
        a ninth of the sunlit paving beside it (0.304); in the evening the house front from 0.0025 to
-       0.0043; at midnight nothing moved. The bronze columns stay at 0.0016.
-     - **Cost** (RTX 4070, 2560 x 1387, one boot, on against off): 1.3 to 2.4 ms of a
-       frame's 11.1 to 29.5 ms, over eight views of the deck at noon, 1.2 in a kitchen that looks out
-       on it and none to speak of in closed rooms; Simplified 0.3 ms at the most.
-       The goal was 1 ms; what is left to try is the wide view's own draws (0.2 to 0.7 ms) and fewer
-       than eight spots (four saved about 0.2 ms more, with a slightly coarser grain on some walls).
+       0.0043; at midnight nothing moved.
+     - **Cost** (RTX 4070, 2560 x 1387, one boot of 2026-12-23, on against off, beside other builds):
+       2.0 ms down the street, 2.4 at the edge of a plot and 3.2 on Main Street, of which the wide
+       view's draws are 0.4 to 0.8. The goal was 1 ms. Settings, Graphics, "Room light shadows" turns
+       it down: the whole frame there is 11.5, 18.6 and 19.0 ms on Full, 9.6, 14.7 and 15.5 on
+       Simplified, which gives the shade one even amount of light, and 8.5, 13.8 and 13.8 Off. The
+       spots looked up are not what costs: four instead of eight, or the same eight with half the
+       sums, changed nothing (15.4 to 15.7 ms, all four readings).
      - **Seen red** (2026-12-22): a roofed hall counted as open to the sky ("assertion `left == right`
        failed: hall, square, yard"), and the far side's light dimmed by one roof instead of two
        ("mid-ring 0.32400963, the tracer's 0.24").
-     - **Not yet:** the ground's own colours in that view (a wall over paving is as lit as one over
-       grass), a glossy reflection of the two lights, the light through leaves; and whether the
+     - **Earth's clouds, left out where the ship hides Earth, built 2026-12-23** (`RingSpace::hides`):
+       4.5 to 5.8 ms of every frame went on clouds nobody aboard could see. They are left out only while
+       the closed hull covers every way to Earth, with three degrees to spare, so they are worked out
+       before its edge comes into view: 3.9 km up by the bow they were running 180 m before the first
+       of Earth showed. Looked at in nine places: with the rule and without it Earth has its clouds
+       from the open bow, outside it, under the ship and in the hangar. The switch `behind_deck` "1"
+       always works them out, for measuring.
+     - **From outside the front wall** the ring's homes stand in the same two lights (`ring_seen_from`).
+     - **Not yet:** the light through leaves; and whether the
        sunline is a point overhead or a line that shines on walls facing fore and aft too, which is
        the operator's to choose.
    - **Acceptance:** `far-side-up` shows every plot round the ring, about 7 x 11 pixels each, a

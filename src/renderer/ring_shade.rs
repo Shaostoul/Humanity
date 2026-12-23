@@ -19,6 +19,10 @@
 //! a wall in the open, and the inside of a closed shed is dark. The same view carries the sunline's
 //! shadows on from where the near one ends, 16 m away, to 128 m.
 //!
+//! THE GROUND'S LIGHT IS THE GROUND'S OWN (`GroundSquares`): the average of the whole floor is a
+//! garden's, and paving sends back over four times as much as grass, so beside a street the light from below is
+//! the street's.
+//!
 //! A ROOM WITH A RECORD OF ITS OWN LIGHT keeps it alone (renderer/room_probes.rs), but one that
 //! stands open to the deck's air (a garden, `RoomBox::open`): its lamps' light and this are both
 //! there, so both are added.
@@ -29,6 +33,31 @@
 //! across frames.
 
 use glam::Vec3;
+
+/// THE GROUND ROUND THE EYE, square by square: what each sends up over the floor's average, for the
+/// light from below (`RingShade::from_below`). They ride in the shadow table after its views; what is
+/// in them is `humanity_ship::ring_ground`'s.
+#[derive(Debug, Clone, PartialEq)]
+pub struct GroundSquares {
+    /// Where the eye is among them (round the ring, along it), a square's side in metres, and the
+    /// largest ratio they hold.
+    pub head: [f32; 4],
+    /// That eye, in the render frame.
+    pub eye: Vec3,
+    /// Three ratios packed in each, a row along the ring at a time.
+    pub squares: Vec<f32>,
+}
+
+impl GroundSquares {
+    /// Put them after `rows`' views, `wide` being the first row of the wide view's, which says where
+    /// they start (the shader's `ring_ground`).
+    pub fn append(&self, rows: &mut Vec<[f32; 4]>, wide: usize) {
+        rows[wide + 6][3] = rows.len() as f32;
+        rows.push(self.head);
+        rows.push(self.eye.extend(0.0).to_array());
+        rows.extend(self.squares.chunks(4).map(|c| std::array::from_fn(|i| c.get(i).copied().unwrap_or(0.0))));
+    }
+}
 
 /// The shade's light this frame, while the camera is inside a ring of the world ship.
 #[derive(Debug, Clone, Copy, PartialEq)]

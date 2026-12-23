@@ -203,15 +203,16 @@ illness is occurring." If any of these signs appears, start first aid
 at once.
 
 OSHA's first aid is to move the person somewhere cooler and cool them
-immediately. Putting them in cold water or an ice bath, it says, "is
-the best method to cool workers rapidly in an emergency". The other
-ways it lists are taking off outer layers of clothing, putting ice or
-cold wet towels on the head, neck, trunk, armpits and groin, and
-fanning them. "When in doubt,
-cool the worker and call 911." "Confusion, slurred speech, or
-unconsciousness are signs of heat stroke": call 911 at once and keep
-cooling them until help arrives. "Never leave a worker with
-heat-related illness alone."
+immediately. Putting them in cold water or an ice bath, it says, "is the
+best method to cool workers rapidly in an emergency". The other ways it
+lists are taking off outer layers of clothing, putting ice or cold wet
+towels on the head, neck, trunk, armpits and groin, and fanning them.
+"When in doubt, cool the worker and call 911." "Confusion, slurred speech,
+or unconsciousness are signs of heat stroke": call 911 (outside the United
+States, your own ambulance number; [First Aid Until Help
+Arrives](first_aid_until_help_arrives.md) lists some) at once and keep
+cooling them until help arrives. "Never leave a worker with heat-related
+illness alone."
 
 ### Emergencies
 

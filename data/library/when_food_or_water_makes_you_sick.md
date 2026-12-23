@@ -377,21 +377,21 @@ cleaners. This will produce a poisonous gas." Toilet bowl cleaners are the
 ones most likely to be in the same room: many are acids, and bleach mixed
 with an acid gives off chlorine gas (Washington State Department of
 Health). If the two have been mixed, or a sharp smell catches your throat,
-leave the room for fresh air at once, and call an ambulance for anyone who
-is struggling to breathe (general practice). Open windows and doors for
-fresh air while you use it (CDC), and keep children and pets out of the
-room until it is done (general practice). Keep the bottle and the mixed
-solution out of children's reach, as HRSA, which funds the Poison Help
-line, says of every household cleaner. If it splashes in someone's eyes,
-rinse them with running water for 15 to 20 minutes (HRSA). Start
-rinsing first, and call for help while you rinse, or have somebody else
-call (our reading). For a mouthful swallowed, call for help at once, and do
-not make them vomit (general practice). In the United
-States that is Poison Help, 1-800-222-1222, or 911 if the person is
-unconscious, struggling to breathe or having a seizure; in mainland China
-it is 120 for any poisoning. [First Aid Until Help
-Arrives](/library#first-aid-until-help-arrives) has the numbers of Hong Kong,
-Macao, Singapore and Taiwan too.
+get everyone out of the room into fresh air at once, do not go back in for
+the bucket, and call an ambulance for anyone who is struggling to breathe
+(general practice). Open windows and doors for fresh air while you use it
+(CDC), and keep children and pets out of the room until it is done
+(general practice). Keep the bottle and the mixed solution out of
+children's reach, as HRSA, which funds the Poison Help line, says of every
+household cleaner. If it splashes in someone's eyes, rinse them with
+running water for 15 to 20 minutes (HRSA). Start rinsing first, and call
+for help while you rinse, or have somebody else call (our reading). For a
+mouthful swallowed, call for help at once, and do not make them vomit
+(general practice). In the United States that is Poison Help,
+1-800-222-1222, or 911 if the person is unconscious, struggling to breathe
+or having a seizure; in mainland China it is 120 for any poisoning. [First
+Aid Until Help Arrives](/library#first-aid-until-help-arrives) has the numbers
+of Hong Kong, Macao, Singapore and Taiwan too.
 
 **Laundry.** The CDC: take off and wash soiled clothes and bedding at
 once, wearing gloves; handle them without shaking them; wash with

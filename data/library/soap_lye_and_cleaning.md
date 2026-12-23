@@ -39,6 +39,14 @@ Mixing](/library#ratios-and-mixing) covers weighing and dilution. [What Not to
 Compost, Burn or Pour Away](/library#what-not-to-compost-burn-or-pour-away)
 covers getting rid of chemicals.
 
+**911 and Poison Help (1-800-222-1222) are numbers in the United States.**
+Anywhere else, wherever this guide names them, call your own number for
+the ambulance, the fire service or the police, and your own poison line,
+or the ambulance if there is none. In mainland China, call 120 for any
+poisoning, lye on the skin or in an eye included. [First Aid Until Help
+Arrives](/library#first-aid-until-help-arrives) lists the ones we could confirm
+for Hong Kong, Macao, mainland China, Singapore and Taiwan.
+
 ## First: lye, and the other cleaners that burn
 
 ### What lye is, and where it already is in your house
@@ -96,12 +104,13 @@ drench. At home (general practice, built on those rules):
 
 ### Keep it in its own container
 
-Lye sold for household use has to come in packaging that children find
-hard to open. The CPSC's rule (16 CFR 1700.14(a)(5)) requires special
-packaging for household substances in dry form, such as granules,
-powder and flakes, containing 10 percent or more of sodium or potassium
-hydroxide, and for all other household substances containing 2 percent
-or more. That packaging only protects anyone while the lye stays in it.
+In the United States, lye sold for household use has to come in packaging
+that children find hard to open. The CPSC's rule (16 CFR 1700.14(a)(5))
+requires special packaging for household substances in dry form, such as
+granules, powder and flakes, containing 10 percent or more of sodium or
+potassium hydroxide, and for all other household substances containing 2
+percent or more. That packaging only protects anyone while the lye stays
+in it.
 
 HRSA's Poison Help prevention tips say to keep chemicals and household
 products "in their original containers", not to use food containers
@@ -126,7 +135,8 @@ incompatibilities for that reason.
 
 So (general practice, following that hazard):
 
-1. Measure cold water into a heat-resistant container first.
+1. Measure cold water into a heat-resistant container first (stainless
+   steel or heavy plastic, as below).
 2. Add the lye to the water, slowly, stirring, a little at a time.
    Never pour water onto a heap of lye: the first water to touch it
    boils.
@@ -153,32 +163,42 @@ with the lye (general practice).
 The first seconds matter more than anything that follows (general
 practice). HRSA's first steps in a poisoning emergency:
 
-- **On the skin:** "Take off any clothing the poison touched. Rinse skin
-  with running water for 15 to 20 minutes." Brush off any dry flakes or
-  beads first, as [Treating Burns](/library#treating-burns) describes.
+- **On the skin:** brush off any dry flakes or beads first, with a dry
+  cloth or brush, not your bare hand ([Treating Burns](/library#treating-burns)
+  has more). Then: "Take off any clothing the poison touched. Rinse skin
+  with running water for 15 to 20 minutes."
 - **In the eyes:** "Rinse eyes with running water for 15 to 20 minutes."
-  NIOSH adds the detail that matters when someone is panicking: wash
-  with large amounts of water, "occasionally lifting the lower and upper
-  lids", and "Get medical attention immediately."
+  NIOSH adds the detail that matters when someone is panicking: wash with
+  large amounts of water, "occasionally lifting the lower and upper lids",
+  and "Get medical attention immediately."
 - **Breathed in:** "Get to fresh air right away."
-- **Then call Poison Help, 1-800-222-1222,** which connects you to your
-  local poison centre, for every one of these.
+- **Call while you rinse.** Start rinsing first, and call while the water
+  runs, or have someone else call (our reading). Skin or eyes, take the 15
+  to 20 minutes as the least, and keep rinsing until the crew or the
+  doctor tells you to stop (general practice). For a burn, an eye or
+  swallowed lye, call the ambulance first (below). In the United States,
+  Poison Help, 1-800-222-1222, connects you to your local poison centre
+  for advice on any of these.
 
-**Swallowed lye** is an emergency: NIOSH's first aid is "Medical
-attention immediately." MedlinePlus says not to make the person vomit
-unless poison control or a health care provider tells you to, and to
-give water or milk straight away unless a provider says otherwise, but
-not if the person is vomiting, having convulsions or less alert, or
-otherwise finds it hard to swallow. It suggests having ready the
-person's age, weight and condition, the name of the product, and when
-and how much was swallowed.
+**Swallowed lye** is an emergency: NIOSH's first aid is "Medical attention
+immediately." Call the ambulance, or go to the emergency department at
+once, and do not wait to feel worse (our reading). MedlinePlus says not to
+make the person vomit unless poison control or a health care provider
+tells you to. Give nothing to drink to someone who is vomiting, having
+convulsions or less alert, or who otherwise finds it hard to swallow;
+anyone else gets water or milk straight away, unless a provider says
+otherwise. It suggests having ready the person's age, weight and
+condition, the name of the product, and when and how much was swallowed;
+do not put off the call to find them out (general practice).
 
-**Call 911 at once** if the person has trouble breathing, collapses,
-has a seizure, or will not wake. MedlinePlus says that after an
-exposure you can call either the local emergency number, such as 911,
-or Poison Help; the signs that make it 911 are general practice, and so
-is the reason: Poison Help gives advice by telephone and does not send
-an ambulance.
+**Call 911 at once** if lye has burned the skin, got into an eye or been
+swallowed: MedlinePlus counts a burn caused by a chemical among its
+reasons to call, as [Treating Burns](/library#treating-burns) lists them. Call
+at once too if the person has trouble breathing, collapses, has a seizure,
+or will not wake. MedlinePlus says that after an exposure you can call
+either the local emergency number, such as 911, or Poison Help; the last
+four signs are general practice, and so is the reason: Poison Help gives
+advice by telephone and does not send an ambulance.
 
 **Do not put vinegar on a lye burn.** [Treating
 Burns](/library#treating-burns) explains why not to try to neutralise a
@@ -187,28 +207,36 @@ the reaction makes heat, and adds a heat burn to a chemical one.
 
 ### Bleach, ammonia and acids: never mix cleaners
 
-The other way cleaning hurts people at home is a gas made in a bucket.
-The CDC: "Never mix bleach with ammonia or other cleaners. This will
-produce a poisonous gas." HRSA puts it more widely: "Never mix household
-or chemical products together. Doing so can create a dangerous gas."
-And on bleach in particular, "Bleach is especially toxic and should not
-be mixed with anything other than water."
+The other way cleaning hurts people at home is a gas made in a bucket. The
+CDC: "Never mix bleach with ammonia or other cleaners. This will produce a
+poisonous gas." HRSA puts it more widely: "Never mix household or chemical
+products together. Doing so can create a dangerous gas." And on bleach in
+particular, "Bleach is especially toxic and should not be mixed with
+anything other than water." If two cleaners have been mixed, or a sharp
+smell catches your throat, get everyone out of the room into fresh air at
+once, and do not go back in for the bucket. Call an ambulance for anyone
+who is struggling to breathe, and your poison line for anyone else who
+breathed it in (in mainland China, 120 for both) (general practice).
 
-That includes two drain cleaners one after the other, a bleach spray
-after a toilet cleaner, and vinegar added to bleach "to make it
-stronger" (general practice, applying HRSA's rule). If a drain cleaner
-has not cleared a blockage, the pipe is still full of it; tell anyone
-who works on the drain, a plumber included, what you put down it
-(general practice).
+Never mixing also means no second drain cleaner after a first, no bleach
+spray after a toilet cleaner, and no vinegar added to bleach "to make it
+stronger" (general practice, applying HRSA's rule). If a drain cleaner has
+not cleared a blockage, the pipe is still full of it; tell anyone who
+works on the drain, a plumber included, what you put down it (general
+practice).
 
 ### Hot fat
 
-Rendering fat for soap is cooking with a lot of hot fat, with a
-kitchen fire's risks. The US Fire Administration: "Stand by your pan.
-If you leave the kitchen, turn the burner off." "If you see any smoke or
-the grease starts to boil, turn the burner off." And keep a pan lid or
-baking sheet nearby to cover the pan if it catches fire: "This will put
-out the fire." Never pour water on burning fat (general knowledge).
+Rendering fat for soap is cooking with a lot of hot fat, with a kitchen
+fire's risks. The US Fire Administration: "Stand by your pan. If you leave
+the kitchen, turn the burner off." "If you see any smoke or the grease
+starts to boil, turn the burner off." And keep a pan lid or baking sheet
+nearby to cover the pan if it catches fire: "This will put out the fire."
+Turn the burner off if you can reach it safely, and leave the lid on until
+the pan is cold (general practice). Never pour water on burning fat
+(general knowledge). If the lid does not put it out at once, get everyone
+out and call the fire service from outside: 911 in the United States, 119
+in mainland China (general practice).
 
 ## What soap is, and why it cleans
 
@@ -216,11 +244,13 @@ The FDA, which has to define soap for its own rules, puts it simply:
 "Ordinary soap is made by combining fats or oils and an alkali, such as
 lye." The fats and oils "may be from animal, vegetable, or mineral
 sources"; they are broken down into fatty acids, which combine with the
-alkali to form soap. What you end up with is, in the FDA's words, the
-"alkali salts of fatty acids". It adds two things worth knowing: "When
-made properly, no lye remains in the finished product," and "In the
-past, people commonly made their own soap using animal fats and lye
-that had been extracted from wood ashes."
+alkali to form soap. Do not take "mineral" as a recipe: mineral oil has no
+fatty acids and does not turn into soap (standard chemistry), so lye
+measured out for it stays lye. What animal or vegetable fat gives you is,
+in the FDA's words, the "alkali salts of fatty acids". It adds two things
+worth knowing: "When made properly, no lye remains in the finished
+product," and "In the past, people commonly made their own soap using
+animal fats and lye that had been extracted from wood ashes."
 
 Why it cleans: the CDC's handwashing facts say "the surfactants in soap
 lift soil and microbes from skin", and that lathering and scrubbing
@@ -278,8 +308,10 @@ it in milligrams of potassium hydroxide per gram of fat:
 | Edible tallow (beef or mutton fat) | 190 to 202 |
 | Lard (pork fat) | 192 to 203 |
 
-To use sodium hydroxide for a bar soap, convert by the ratio of the two
-molecular weights, 40.0 / 56.1, which is about 0.713 (arithmetic):
+The table counts potassium hydroxide, so never weigh out sodium hydroxide
+by its figures. To use sodium hydroxide for a bar soap, convert by the
+ratio of the two molecular weights, 40.0 / 56.1, which is about 0.713
+(arithmetic):
 
 - Tallow: 190 x 0.713 = 135 mg, and 202 x 0.713 = 144 mg, of sodium
   hydroxide per gram of fat.
@@ -297,8 +329,8 @@ percent off that.
 
 **Worked example** (arithmetic, with the superfat as general practice):
 you have 1.5 kg of rendered tallow. The full amount of sodium hydroxide
-would be between 1,500 x 0.135 = 203 g and 1,500 x 0.144 = 216 g. Start
-from the low end, 203 g, and take 5 percent off: 203 x 0.95 = about
+would be between 1,500 x 0.135 = about 203 g and 1,500 x 0.144 = 216 g.
+Start from the low end, 203 g, and take 5 percent off: 203 x 0.95 = about
 193 g. Weigh it on a kitchen scale; a spoonful is not a measurement
 ([Ratios and Mixing](/library#ratios-and-mixing) explains why weight beats
 volume).
@@ -314,17 +346,18 @@ and the habits in them are general practice; the safety rules are the
 ones sourced above. Follow a tested recipe for the quantities, and read
 the whole thing, the safety sections included, before you start.
 
-1. **Plan and weigh.** Fat, lye and water, all weighed, from a
-   calculator or a tested recipe. Set out the mould, lined with baking
-   paper, and every tool, before the lye is open.
+1. **Plan, and weigh the fat and the water.** The amounts of fat, water
+   and lye come from a calculator or a tested recipe. Set out the mould,
+   lined with baking paper and not made of aluminium, and every tool. The
+   lye stays closed.
 2. **Dress for it.** Goggles, gloves, long sleeves. Children and pets
    out. Window open or outdoors. A running tap within a few steps.
-3. **Make the lye solution.** Lye into cold water, slowly, never the
-   other way round, in a stainless steel or heat-resistant plastic
-   container, without leaning over it. Set it somewhere safe to cool,
-   and label it.
-4. **Melt the fat** gently on a low burner, and stand by it. Let it cool
-   back to warm.
+3. **Weigh the lye and make the solution.** Lye into cold water, slowly,
+   never the other way round, in a stainless steel or heat-resistant
+   plastic container, without leaning over it. Set it somewhere safe to
+   cool, and label it.
+4. **Melt the fat** in a stainless steel pan, never aluminium, gently on a
+   low burner, and stand by it. Let it cool back to warm.
 5. **Combine.** Pour the cooled lye solution into the fat, slowly, and
    stir until the mixture thickens enough that a drizzle leaves a mark
    on the surface for a moment. This raw soap is still caustic: keep the
@@ -338,11 +371,13 @@ the whole thing, the safety sections included, before you start.
 8. **Clean up with the gloves on.** Wipe every tool of soap batter
    before washing it, and wash it separately from kitchen things.
 
-**Before you use a bar,** check it (general practice). A bar that
-stings or burns skin, has pockets of liquid in it, or feels slick and
-wet long after it should have dried may contain unreacted lye: do not
-use it on skin. Do not taste-test soap, whatever an old book says.
-Ask your local waste service how to get rid of a failed batch.
+**Before you use a bar,** check it (general practice). With gloves on,
+look at it and feel it: a bar that has pockets of liquid in it, or feels
+slick and wet long after it should have dried, may contain unreacted lye,
+so do not use it on skin. If a bar stings or burns when you use it, rinse
+it off at once with plenty of running water and do not use it again. Do
+not taste-test soap, whatever an old book says. Ask your local waste
+service how to get rid of a failed batch.
 
 ## Cleaning, with what you have
 
@@ -353,11 +388,12 @@ hurt you.
 - **Clean first, then disinfect.** The EPA's six steps for using a
   disinfectant, a sheet written in April 2020 during the COVID-19
   pandemic, start with checking that the product carries an EPA
-  registration number and is on the EPA's list of approved
-  disinfectants, then reading the directions, and then: "Make sure to
-  wash the surface with soap and water if the directions mention
-  pre-cleaning or if the surface is visibly dirty." Dirt left on a
-  surface shields what is under it (our explanation).
+  registration number and is on the EPA's list of approved disinfectants,
+  then reading the directions, and then: "Make sure to wash the surface
+  with soap and water if the directions mention pre-cleaning or if the
+  surface is visibly dirty." (The number and the list are American;
+  elsewhere, look for your own country's approval on the label.) Dirt left
+  on a surface shields what is under it (our explanation).
 - **Leave it on long enough.** The EPA: "You can find the contact time in
   the directions. The surface should remain wet the whole time to ensure
   the product is effective." Spraying and wiping straight off is mostly
@@ -366,14 +402,17 @@ hurt you.
 - **Gloves, and lock it up.** The EPA says to wear gloves and wash your
   hands after taking them off, and to "Keep lids tightly closed and
   store out of reach of children."
-- **Bleach.** Follow the label for how much to use; the CDC says to
-  follow manufacturers' instructions when you use bleach or any other
-  cleaning product. For mould, the CDC's limit is no more than 1 cup of
-  household laundry bleach in 1 gallon of water, with the windows and
-  doors open and rubber boots, rubber gloves and goggles; the full
-  procedure is in [Ventilation, Damp and
-  Mould](/library#ventilation-damp-and-mould). Never mix it with anything but
-  water.
+- **Bleach.** Follow the label for how much to use; the CDC says to follow
+  manufacturers' instructions when you use bleach or any other cleaning
+  product. For mould, the CDC's limit is no more than 1 cup of household
+  laundry bleach in 1 gallon of water, with the windows and doors open and
+  rubber boots, rubber gloves and goggles; that is for American household
+  bleach (5 to 8 percent, as the CDC's advice in [When Food or Water Makes
+  You Sick](/library#when-food-or-water-makes-you-sick) gives it) and an
+  American cup and gallon, and bleach is sold in other strengths
+  elsewhere, so go by the label; the full procedure is in [Ventilation,
+  Damp and Mould](/library#ventilation-damp-and-mould). Never mix it with
+  anything but water.
 - **Drain and oven cleaners.** Many contain lye: MedlinePlus lists both
   among the products that contain sodium hydroxide. Some drain openers
   are strong acids instead (general knowledge), and an acid cleaner
@@ -388,30 +427,30 @@ hurt you.
 
 ## If you sell or give away soap
 
-The FDA's rules depend on what the product is and what it claims to do.
-To count as "soap" under its regulatory definition, a product must be
-made mainly of the alkali salts of fatty acids, those must be its only
-cleaning ingredients, and it must be labelled and marketed only as
-soap. A true soap that meets all three, the FDA says, is regulated by
-the CPSC, not by the FDA. If it is sold to moisturise, scent or
-deodorise, it is a cosmetic and the FDA regulates it, and the
-Modernization of Cosmetics Regulation Act of 2022 requires registration
-and listing of cosmetic product facilities and products with the FDA,
-with some exemptions. If it claims to kill germs or treat a skin
-condition, it is a drug. And "natural" or "organic" ingredients make no
-difference: the FDA says the laws it enforces do not define those
-words, and "It's important not to assume that using only ingredients
-from plants will make your products safe."
+These are American rules; find your own country's before you sell. The
+FDA's rules depend on what the product is and what it claims to do. To
+count as "soap" under its regulatory definition, a product must be made
+mainly of the alkali salts of fatty acids, those must be its only cleaning
+ingredients, and it must be labelled and marketed only as soap. A true
+soap that meets all three, the FDA says, is regulated by the CPSC, not by
+the FDA. If it is sold to moisturise, scent or deodorise, it is a cosmetic
+and the FDA regulates it, and the Modernization of Cosmetics Regulation
+Act of 2022 requires registration and listing of cosmetic product
+facilities and products with the FDA, with some exemptions. If it claims
+to kill germs or treat a skin condition, it is a drug. And "natural" or
+"organic" ingredients make no difference: the FDA says the laws it
+enforces do not define those words, and "It's important not to assume that
+using only ingredients from plants will make your products safe."
 
 Read the FDA's soap page and contact the agencies before you sell
 anything (general practice).
 
 ## Know where your own work stops
 
-- **Lye in an eye, swallowed lye, or a large burn.** Rinse, call Poison
-  Help, and get medical care; call 911 for trouble breathing or
-  collapse. [Treating Burns](/library#treating-burns) says every chemical burn
-  should be seen by a burn service.
+- **Lye in an eye, swallowed lye, or any lye burn.** Rinse eyes and skin,
+  and call 911 while the water runs; Poison Help can tell you what to do
+  until the ambulance comes. [Treating Burns](/library#treating-burns) says
+  every chemical burn should be seen by a burn service.
 - **Selling soap or cosmetics.** The FDA and the CPSC set the rules
   above.
 - **Lye from wood ashes for anything that touches skin.** Its strength
@@ -429,7 +468,8 @@ anything (general practice).
   off hydrogen.
 - **Lye or cleaner decanted into a drink bottle or a food jar.** Keep it
   in its own labelled container.
-- **Vinegar on a lye burn.** Water, a lot of it, for 15 to 20 minutes.
+- **Vinegar on a lye burn.** Water, a lot of it, for at least 15 to 20
+  minutes.
 - **"Stronger" mixtures.** Two cleaners together can make a poisonous
   gas.
 - **Using the soap too soon.** Raw and uncured soap is still caustic.
@@ -439,15 +479,18 @@ anything (general practice).
 
 The game has soap, lye, animal fat, and a recipe that joins them.
 
-- **Making soap.** Make Soap Bar, at a Chemistry Set, takes 3 Animal
-  Fat, 2 Lye and 1 Purified Water and makes 25 Soap Bars, and needs
-  Chemistry level 2 (`data/recipes.csv`). The fat is 0.5 kg a piece and
-  the lye 100 g, so that is 1.5 kg of fat and 200 g of lye
-  (`data/items.csv`). The recipe's own note in the data file explains
-  its numbers the same way this guide does: tallow needs about 0.143 g
-  of sodium hydroxide per gram, so 1.5 kg needs about 215 g, and 200 g
-  leaves a few percent of the fat unsaponified to keep the bar mild.
-  That is within the arithmetic above.
+- **Making soap.** Make Soap Bar, at a Chemistry Set, takes 3 Animal Fat,
+  2 Lye and 1 Purified Water and makes 25 Soap Bars, and needs Chemistry
+  level 2 (`data/recipes.csv`). The fat is 0.5 kg a piece and the lye 100
+  g, so that is 1.5 kg of fat and 200 g of lye (`data/items.csv`). The
+  recipe's own note in the data file explains its numbers much as this
+  guide does, but starts near the top of the range: tallow needs about
+  0.143 g of sodium hydroxide per gram, so 1.5 kg needs about 215 g, and
+  200 g leaves a few percent of the fat unsaponified to keep the bar mild.
+  That is only about 3 g under the low end of the range above, 203 g, so
+  even a fat that needs the least lye would use it all, but with almost
+  nothing to spare: this guide's own rule, the low end less 5 percent,
+  gives about 193 g. For real soap, follow the rule, not the game.
 - **Where the parts come from.** Render Tallow, at a stove, turns 3 Raw
   Mutton into 1 Animal Fat (`data/recipes.csv`). The home's refinery gives
   lye out of asteroid rock: a tonne of the carbon-rich kind holds enough
@@ -504,7 +547,7 @@ water is the step that needs the most care.
 
 ## You own this when
 
-- You know that many drain and oven cleaners are lye and some drain
+- You know that many drain and oven cleaners contain lye and some drain
   openers are acid, read the label, and treat both with lye's care.
 - You wear sealed goggles, gloves and long sleeves before you open lye,
   and have running water within reach.
@@ -512,10 +555,13 @@ water is the step that needs the most care.
   an open window, and never in aluminium, tin or galvanised metal.
 - You keep lye and every cleaner in its own labelled container, never a
   food or drink container, locked up or out of children's reach.
-- You can give the first aid: clothing off and 15 to 20 minutes of
-  running water for skin or eyes, lids held open, Poison Help on
-  1-800-222-1222, 911 for breathing trouble or collapse, no vomiting
-  unless told, no vinegar.
+- You can give the first aid. Skin: dry lye brushed off, clothing off,
+  then running water. An eye: running water at once, the lids held open.
+  Both: at least 15 to 20 minutes, and the call made while the water runs.
+  911 for a lye burn, lye in an eye, swallowed lye, breathing trouble, a
+  seizure, collapse or someone who will not wake; Poison Help on
+  1-800-222-1222 for advice. No vomiting unless poison control or a health
+  care provider says so, and no vinegar.
 - You never mix cleaners, and bleach only ever with water.
 - You can work out how much sodium hydroxide a weight of tallow needs
   from its saponification value, and why you use a little less.
@@ -677,13 +723,18 @@ read through a page reader that returns the page's own text.
   water first, lye in slowly, never water onto lye, not leaning over it,
   labelled while it cools); stainless steel or heat-resistant plastic;
   keeping soap tools for soap.
-- That the first seconds matter most; the signs that make it a 911 call
-  (breathing trouble, collapse, seizure or unresponsiveness), and that
-  Poison Help does not send an ambulance.
+- That the first seconds matter most; calling while you rinse, and rinsing
+  until the crew says stop; the ambulance for swallowed lye; not putting
+  off the call to collect details; getting everyone out when cleaners have
+  been mixed, and whom to call; mineral oil not turning into soap; the
+  signs that make it a 911 call (breathing trouble, collapse, seizure or
+  unresponsiveness), and that Poison Help does not send an ambulance.
 - Applying HRSA's never-mix rule to drain cleaners in sequence, bleach
   after toilet cleaner and vinegar in bleach; telling a plumber what is
   in the pipe.
-- Never pouring water on burning fat.
+- Never pouring water on burning fat, turning the burner off and leaving
+  the lid on until the pan is cold, and leaving when the lid does not put
+  it out.
 - How a surfactant works; soap scum in hard water; sodium hydroxide for
   hard soap and potassium hydroxide for soft; what water carries out of
   ashes.

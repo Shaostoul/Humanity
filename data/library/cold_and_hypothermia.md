@@ -19,9 +19,11 @@ Someone is cold and not acting right. Before you read another word:
    that is not obvious and the one that kills. It is explained two
    sections down. Move them slowly, keep them flat, do not let them walk
    it off, do not rub them.
-5. **Call for help.** MedlinePlus says to call 911 if the person is
-   confused or has trouble thinking. CDC says a body temperature below
-   95 F (35 C) needs medical attention immediately.
+5. **Call for help.** MedlinePlus says to call 911 (outside the United
+   States, your own ambulance number; [First Aid Until Help
+   Arrives](/library#first-aid-until-help-arrives) lists some) if the person is
+   confused or has trouble thinking. CDC says a body temperature below 95
+   F (35 C) needs medical attention immediately.
 
 Everything after this is the explanation. Do those five things first.
 

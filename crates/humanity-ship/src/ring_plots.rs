@@ -167,7 +167,7 @@ pub const SHARED_PLACES_FILE: &str = "ship/shared_places.ron";
 const PLOTS: u64 = 12;
 
 /// The front walk between a street and a door, metres along the axis: the door's corridor.
-const VERGE_M: f32 = 1.0;
+pub(crate) const VERGE_M: f32 = 1.0;
 
 /// How tall a street's or the spine's box is, metres (their walls stand nowhere: `open_shell` all
 /// round).

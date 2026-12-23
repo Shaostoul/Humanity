@@ -46,7 +46,8 @@
 //! The stream id is the publisher's REGISTERED NAME, resolved server-side from the
 //! signing key. You cannot publish to someone else's stream id, and no admin role
 //! is required: anyone with a registered name can stream on their own name, unless
-//! they are muted or banned here, which also ends a stream already going.
+//! they are muted or banned here, or the server's Stream switch or their role's is
+//! off ([`kept_off`]), each of which also ends a stream already going.
 
 use axum::{
     extract::{Path, State, ws::{Message, WebSocket, WebSocketUpgrade}},
@@ -61,7 +62,7 @@ use std::time::{Duration, Instant};
 use tokio::sync::{broadcast, RwLock};
 use tracing::{info, warn};
 
-use crate::relay::handlers::{mute, voice_access::ASK_AGAIN_SECS};
+use crate::relay::handlers::{mute, stream_refusal, voice_access::ASK_AGAIN_SECS};
 use crate::relay::relay::RelayState;
 
 /// Largest single frame we will relay. A 720p MJPEG keyframe is ~100-200 KB;
@@ -227,6 +228,11 @@ pub(crate) async fn authenticate(state: &Arc<RelayState>, auth: &AuthFrame, arri
     }
 }
 
+/// Why `key` may not be live here, in the words they are told; None when they may.
+fn kept_off(db: &crate::relay::storage::Storage, key: &str) -> Option<String> {
+    mute::silenced(db, key).map(String::from).or_else(|| stream_refusal(db, key))
+}
+
 async fn publisher_loop(mut socket: WebSocket, state: Arc<RelayState>, arrival: crate::relay::audience::Arrival) {
     // --- Phase 1: in-band auth (see module docs for why not a query string).
     let first = match tokio::time::timeout(AUTH_TIMEOUT, socket.recv()).await {
@@ -251,7 +257,7 @@ async fn publisher_loop(mut socket: WebSocket, state: Arc<RelayState>, arrival: 
         return;
     };
 
-    if let Some(why) = mute::silenced(&state.db, &auth.key) {
+    if let Some(why) = kept_off(&state.db, &auth.key) {
         let _ = socket.send(Message::Text(serde_json::json!({ "ok": false, "error": why }).to_string().into())).await;
         return;
     }
@@ -287,8 +293,8 @@ async fn publisher_loop(mut socket: WebSocket, state: Arc<RelayState>, arrival: 
         ))
         .await;
 
-    // --- Phase 3: pump frames. Whether they may still be heard is asked again while they are live, as
-    // it is of everyone in a voice room (voice_access.rs), so a mute or a ban ends the stream.
+    // --- Phase 3: pump frames. Whether they may be live is asked again while they are, as it is of
+    // everyone in a voice room (voice_access.rs), so a mute, a ban or a switch turned off ends the stream.
     let mut ask_again = tokio::time::interval(Duration::from_secs(ASK_AGAIN_SECS));
     loop {
         let msg = tokio::select! {
@@ -297,7 +303,7 @@ async fn publisher_loop(mut socket: WebSocket, state: Arc<RelayState>, arrival: 
                 _ => break,
             },
             _ = ask_again.tick() => {
-                if mute::silenced(&state.db, &auth.key).is_some() {
+                if kept_off(&state.db, &auth.key).is_some() {
                     break;
                 }
                 continue;
@@ -437,8 +443,8 @@ async fn viewer_loop(mut socket: WebSocket, state: Arc<RelayState>, id: String) 
 }
 
 #[cfg(test)]
-#[path = "live_mute_tests.rs"]
-mod live_mute_tests;
+#[path = "live_access_tests.rs"]
+mod live_access_tests;
 
 #[cfg(test)]
 mod tests {

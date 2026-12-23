@@ -41,6 +41,12 @@ advisories. Where something is general practice or our own reading, the
 text says so. This guide does not diagnose anything and recommends no
 medicine (it names only what not to give).
 
+**911 is the number in the United States.** Anywhere else, wherever this
+guide says 911, call your own number for the ambulance, the fire service
+or the police. [First Aid Until Help
+Arrives](/library#first-aid-until-help-arrives) lists them for Hong Kong, Macao,
+mainland China, Singapore and Taiwan.
+
 ## The short version
 
 1. **Wash your hands** before you touch a wound, and before food.

@@ -32,6 +32,13 @@ for the worked example, Washington State law and the Washington Military
 Department, restated in our own words. Where something is general
 practice or our reading, the text says so.
 
+**911 is the number in the United States,** and what this guide says about
+calling it without service, and about texting it, is true there. Anywhere
+else, call your own emergency number: [First Aid Until Help
+Arrives](first_aid_until_help_arrives.md) lists them for Hong Kong, Macao,
+mainland China, Singapore and Taiwan. Find out before a walk whether you
+can text it (general practice).
+
 ## If you think you are lost, right now
 
 The US Forest Service teaches the first minutes as four words that spell

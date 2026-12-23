@@ -351,12 +351,23 @@ impl Renderer {
             render_pass.set_vertex_buffer(1, self.dummy_instance_buf.slice(..));
             render_pass.set_bind_group(0, &self.camera_bind_group, &[]);
 
-            // One batched object-uniform upload (v0.891), with the motion book's previous models.
-            self.upload_object_uniforms_motion(objects.iter(), Some((false, objects.len())));
+            // One batched object-uniform upload (v0.891), with the motion book's previous models,
+            // and after the list the slot this view's copies ride (renderer/copies.rs).
+            let copies = who == crate::renderer::gpu_costs::SceneView::Main && self.copies.any(false);
+            self.upload_object_uniforms_motion(objects.iter().chain(copies.then_some(&copies::COPY_SLOT)), Some((false, objects.len())));
 
             // The list may carry surfaces, vegetation and terrain (P3): one
             // pass per class present, each through its own class PSO.
-            self.draw_opaque_objects(&mut render_pass, objects, &(0..0), "scene opaque pass");
+            // The homes on the far plots, one mesh at many places, go after the near homes and before
+            // the ship's own floor and frame: what is behind is then never worked out only to be
+            // painted over (engine/plot_copies.rs `place`). The bodies after it set their own pipeline
+            // and buffers.
+            let behind = if copies { self.copies.before.min(objects.len()) } else { objects.len() };
+            self.draw_opaque_objects(&mut render_pass, objects, &(behind..objects.len()), "scene opaque pass");
+            if copies {
+                self.draw_copies(&mut render_pass, objects.len(), false);
+                self.draw_opaque_objects(&mut render_pass, objects, &(0..behind), "scene opaque pass");
+            }
             // Middle-distance bodies, skinned in the vertex shader (character
             // animation rung 1, renderer/skinning.rs); near bodies are already
             // in the list as ordinary meshes over their compute-skinned vertices.
@@ -385,7 +396,8 @@ impl Renderer {
     ) {
         let (gpu_id, cpu_id) = who.transparent_ids();
         let _cost = frame_costs::stage(cpu_id);
-        if objects.is_empty() {
+        let copies = who == crate::renderer::gpu_costs::SceneView::Main && self.copies.any(true);
+        if objects.is_empty() && !copies {
             return;
         }
         // THE BLUR BEHIND A FROSTED FILM (2026-11-13, renderer/film_blur.rs): in the live view, with
@@ -401,7 +413,7 @@ impl Renderer {
             });
         // One batched object-uniform upload (v0.891).
         let uniform_align = 256_u64;
-        self.upload_object_uniforms(objects.iter());
+        self.upload_object_uniforms(objects.iter().chain(copies.then_some(&copies::COPY_SLOT)));
         let blurred = matches!(who, crate::renderer::gpu_costs::SceneView::Main) && {
             let films = self.film_objects(objects);
             self.film_blur_behind(&mut encoder, camera, objects, &films, view)
@@ -439,6 +451,12 @@ impl Renderer {
             // Slot 1: zero per-instance data for classic draws (increment 2).
             render_pass.set_vertex_buffer(1, self.dummy_instance_buf.slice(..));
             render_pass.set_bind_group(0, &self.camera_bind_group, &[]);
+
+            // The far homes' glass first (renderer/copies.rs): what is nearer the eye, or the ship's
+            // own glass in front of them, is then blended over it.
+            if copies {
+                self.draw_copies(&mut render_pass, objects.len(), true);
+            }
 
             let mut bound_material = usize::MAX;
             // The pipeline is picked by the material's CLASS (P2,

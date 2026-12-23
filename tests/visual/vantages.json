@@ -17891,6 +17891,46 @@
         "fov": "18"
       },
       "settle_s": 25
+    },
+    {
+      "id": "homes-stand-street",
+      "desc": "The street past the last of the neighbours drawn as themselves, from over the roofs, at noon on the ship's clock.",
+      "expect": "Every plot on both sides has a house with walls, windows and a roof, and trees that stand, as far as the floor curves up; neighbours differ; no line where the near homes stop, nor at 120 m, 300 m or 1,500 m; glass you see through, no black and no pale slab.",
+      "regressions": [
+        "panics=0"
+      ],
+      "camera": {
+        "station": "home",
+        "pose": "-2,30,58,3.14159,-0.22",
+        "time": 20.15
+      },
+      "showcase": {
+        "zone_view": "ship",
+        "zone_look": "materials",
+        "weather": "clear",
+        "fov": "75"
+      },
+      "settle_s": 25
+    },
+    {
+      "id": "homes-stand-front-wall",
+      "desc": "The ring's homes from outside the glass front wall, at noon on the ship's clock.",
+      "expect": "Behind the promenade the homes stand with walls, roofs and trees, row behind row; none is a flat picture up close.",
+      "regressions": [
+        "panics=0"
+      ],
+      "camera": {
+        "station": "home",
+        "pose": "-1250,24,-4,1.5708,-0.08",
+        "time": 20.15
+      },
+      "showcase": {
+        "zone_view": "ship",
+        "zone_look": "materials",
+        "weather": "clear",
+        "fov": "60"
+      },
+      "settle_s": 25
     }
   ],
   "ladder": {

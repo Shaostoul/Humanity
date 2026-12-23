@@ -578,6 +578,8 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) -> Result<(wgpu::S
                 let main_view = crate::renderer::gpu_costs::SceneView::Main;
                 crate::engine::room_gi::before_scene(state); // room GI probe update (engine/room_gi.rs)
                 crate::engine::furniture_detail::before_scene(state); // a changed Furniture detail or model pack rebuilds the bodies
+                // The homes standing on the ship's far plots, and the ship under them drawn last.
+                crate::engine::plot_copies::place(state, &mut f.all_objects, std::mem::take(&mut f.ship_solids));
                 gpu!(state).renderer.render_scene_onto(&state.camera, &f.all_objects, &view, main_view);
                 // Pass 2.05: THE FAR GARDENS' PICTURES (renderer/plant_impostors.rs): every lone
                 // plant past the far mesh level, one draw, into the scene's colour, motion and depth

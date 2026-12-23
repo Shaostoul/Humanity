@@ -292,7 +292,7 @@ switch on). The three files that decide how your ship is built and drawn, `gen_r
 - **`data/ship/drums.ron`**: which order stands in the world as your ship (`world_ship`), where your
   home stands (`home_at`), the row of other ships (`lineup`), how finely the surfaces are drawn
   (`patches`), which parts are drawn as steel members at their real sizes (`members`: the glass
-  roof's ribs, gutters and columns), how the homes too far away to be drawn are shown (`far_plots`)
+  roof's ribs, gutters and columns), how the homes past the nearest dozen are shown (`far_plots`)
   and what each part is made of (`materials`, with `skin` and
   `shows` for a material that cannot stand bare, such as the water shield inside its painted tanks).
 - **`data/ship/looks.ron`**: how each material is drawn in the materials look: its `pattern`
@@ -619,12 +619,16 @@ dark lines in the glass no longer sit under the ribs.
   deep arches once each of its sides is at most this many times their width (a 0.38 m rib's patches
   are 97 m).
   Most people leave `patches` alone.
-- `far_plots`: the homes too far away to be drawn as themselves. A ring has 18,144 plots and draws
-  about a dozen homes; the ground under every other plot shows its home and garden as a picture taken
-  from straight above, so looking up at the ring's far side you see a town. `px` (512) is how many
+- `far_plots`: every home past the nearest dozen, which are drawn as themselves. A ring has 18,144
+  plots; the ground under every other one shows its home and garden as a picture taken from straight
+  above, so looking up at the ring's far side you see a town, and the ones near enough to you stand
+  on that picture. A greenhouse's bars are drawn one by one to `bars_m` (120) metres from you, and past
+  that as a tint of its glass; homes stand with their doors and windows to `whole_m` (300) and with plain
+  walls to `plain_m` (1,500); their gardens' trees stand to `trees_m` (500). Raise one and more of the
+  town stands, for more work for the graphics card. `px` (512) is how many
   dots wide each picture is, a power of two from 64 to 2048: half of it takes a quarter of the
   graphics memory (1.1 MB a garden instead of 4.2) and looks softer nearer to you. The pictures begin
-  to show `from_m` (60) metres from your eye and show fully from `full_m` (120): bring them closer and
+  to show `from_m` (15) metres from your eye and show fully from `full_m` (45): bring them closer and
   the picture on the ground nearby starts to look like a carpet.
 - `members`: the parts drawn as steel members at their real sizes, by their role:
   `["roof_ribs", "gutters", "roof_columns", "roof_arches"]`. Take one out and that part is not drawn
@@ -673,7 +677,7 @@ materials look draws; the zone colours come from `zone_kinds.ron` instead. The f
   toward the ship's open end low over the homes you still see through it. Make it `surfaces: 8,
   coated: false` and low views turn to a mirror-like grey. Left out, 0: the same at every angle.
 
-The roof's steel is the row `dark_bronze_steel` (`pattern: Smooth`, `colour: (46, 42, 38)`,
+The roof's steel is the row `dark_bronze_steel` (`pattern: Smooth`, `colour: (64, 58, 52)`,
 `roughness: 0.5`): dark, as the frames of glasshouses are, so the roof never turns into a bright
 sheet that hides the view out. To paint the ribs, gutters and columns red, change its colour to
 `(180, 40, 30)` and save: about a second later the roof's steel is red. The glass is

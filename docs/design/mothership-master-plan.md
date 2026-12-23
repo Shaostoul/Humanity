@@ -1173,7 +1173,8 @@ fruit trees and 199,000 fruit bushes in the open: 15 trees and 12 bushes at an a
 commons, the town square and the mall. At 400 lux, about 1% of the game's day, they would probably have lost their
 fruit: 5 or 10 days under 92% shade made whole young apple trees drop all of theirs, when it came 18 to 28 days after
 bloom. Now they stand in daylight with everything else. If a ring is short of reactors they come right after the
-beds: six reactors light the beds, the greenhouses and every fruit tree and bush.
+beds: thirteen reactors keep the beds, the greenhouses and every fruit tree and bush at about six sevenths of the day's light.
+(Six would do it with lamps close over each plant; from a roof 30 to 66 m up, a lamp lights the ground beside it too.)
 
 **The lawns** would have had a month of it, because the way to a neighbouring star has four stops in a row (1.23). In one
 trial of tall fescue kept under a cover, every plot lived through two weeks, 2 of 3 through four, and none through six. Meanwhile the ring's air would have gone from about 400 ppm of carbon dioxide to about 900
@@ -1193,9 +1194,10 @@ after one week and 1,700 after four, stuffy but under the 3,700 where headaches 
 **In play** this is the heat mechanic he asked for (1.8: "We can power everything at 100% but, the heat of the ship goes
 up"). A whole ship carries full daylight with every machine in every home on, 30 reactors and 29 km2 a ring. The heat bites
 when panels are lost, or when a crew keeps the daylight on round the clock (39 to 41 km2: all of the hull, and more).
-1. **Reactors and panels can be hit.** Each running reactor is about a twenty-eighth of the day's light. With 21 left, three
-   quarters of the floor has full daylight; with 14, half.
-2. **What goes dark first is the crew's choice.** To start: lawns and streets, then the trees, and the beds last.
+1. **Reactors and panels can be hit.** Each running reactor is about a twenty-eighth of the day's light. With 21 left, the
+   lawns and streets have a little over half of it, with 14 about a tenth, and the gardens still have nearly all of theirs.
+2. **What goes dark first is the crew's choice.** To start: lawns and streets, then the trees, and the beds last
+   (`data/ship/lamps.ron`).
 3. **A crew that keeps every lamp on with too few panels warms the ring.** With the old reactors' cooling it would have
    been 3 to 6 C the first day, and 15 to 23 C after a week.
 4. **A turbine that is worn** makes less electricity and more heat, so mending it helps twice.
@@ -1205,9 +1207,9 @@ old ones needed a week and 30 more reactors on the disc. **His week stands** (qu
 so it is set from his week when the drive is built, and not the other way round. The disc needs three of these for the
 power its 30 would have given it.
 
-**What is not settled:** the turbine's real power and efficiency; the reactor's real weight and room in a ship; where the lamps
-hang (these sums have them under the glass roof; on the spine they would need about 40% more power); and what one
-person or a small crew can mend on such a reactor.
+**What is not settled:** the turbine's real power and efficiency; the reactor's real weight and room in a ship; and what one
+person or a small crew can mend on such a reactor. The lamps hang under the roof's bars (on the spine they would need
+about 40% more power): [ship-lamps.md](ship-lamps.md) is their plan, with what they cost to draw.
 
 **Built 2026-12-23:** the reactor in `data/ship_power.ron` and on the Colony page, still one for every 500 homes. **Not
 built:** the lamps at a stop, the heat, the panels as things that can be hit. The ship stands by a star today.
@@ -4535,6 +4537,8 @@ settled, one marked OPEN keeps its recommendation until he answers.
     orchards, lawns and streets, on 28 of a ring's 35 reactors. Light goes only when reactors or panels are damaged or
     switched off, and then the lawns and streets dim first, the trees next, and the beds last. So a dark street means
     something is wrong and somebody can mend it.
+    **Working assumption since 2026-12-23, not his answer:** yes to all of it. The order is in `data/ship/lamps.ron`,
+    so his answer changes a file and no code ([ship-lamps.md](ship-lamps.md)).
 42. **How long a stop lasts** (new, 2026-12-22, after 1.24's sums). **DECIDED 2026-12-22:** "About a week". His
     server runs in real time, so that is a real week, four times on the way to a neighbouring star. It takes 30
     reactors on the disc, which also make it ready to jump alone in 10 hours (1.24). The jump's charge is our own

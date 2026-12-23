@@ -11211,10 +11211,8 @@ does something: optical fibre with the fibre machine (ore-to-parts.md rung 4), e
   every 2 seconds while it runs, as a voice room does. The question is one function now
   (`handlers/mute.rs` `silenced`), which the voice room asks too. A refused start says why in the Studio. A stream that is
   ended tells its viewers it is over.
-- **Held by**: `a_mute_or_a_ban_takes_a_live_stream_off_the_air` (`src/relay/live_mute_tests.rs`), over real sockets, seen
-  red with neither asked.
-- **Not covered**: the older per-role permission to stream (`can_stream`) and the setting beside it are asked by the older
-  screen-sharing messages only, not by this route, where anyone with a name on the server may go live.
+- **Held by**: `who_may_not_go_live_is_told_why_and_is_taken_off_the_air` (`src/relay/live_access_tests.rs`), over real
+  sockets, seen red with neither asked. The server's own Stream switch and a role's are BUG-702.
 
 ## BUG-700: the website cut "911" out of a safety guide's sentence, and numbered steps began at 1 again (FIXED 2026-12-23, found 2026-12-23)
 
@@ -11224,11 +11222,12 @@ does something: optical fibre with the fibre machine (ore-to-parts.md rung 4), e
   number and showed "1." in its place. 24 other lines in the Library were cut the same way, most of them a year in
   a source. And a list starts again after a blank line, a code block or a wrapped paragraph, so steps 2, 3 and 4 of 20 or
   so guides each read "1.". The app kept every number, but broke the sentence in two and drew "911." as a step.
-- **Fix**: one rule (`orderedItemOpens` in `web/shared/markdown.js`): in the middle of a paragraph or of a step's text a
-  number opens a step only when it is a 1, when it follows the last step as far in as itself, or when it stands level with
-  the step it comes after. The website also gives each step the number its writer gave it, and reads `2)` as the app does.
+- **Fix**: one rule in both readers (`orderedItemOpens` in `web/shared/markdown.js`, `Steps` in
+  `src/gui/widgets/markdown.rs`): in the middle of a paragraph or of a step's text a number opens a step only when it is a
+  1, when it follows the last step as far in as itself, or when it stands level with the step it comes after. The website also gives each step the number its writer gave it, and reads `2)` as the app does.
 - **Held by**, seen red first against the old website file: five cases in `scripts/check-library-render.js`, one of them
-  the real guide.
+  the real guide. The app's half: `a_number_at_the_start_of_a_wrapped_line_is_not_a_step`
+  (`src/gui/widgets/markdown.rs`), which draws the real guide.
 
 ## BUG-701: hair, a tent's film and anything with a lit dial took their own numbers for the sun's colour (FIXED 2026-12-23, found 2026-12-23)
 
@@ -11243,3 +11242,53 @@ does something: optical fibre with the fibre machine (ore-to-parts.md rung 4), e
   The Rust twin is `celestial_sun_for` (`src/renderer/key_lights.rs`).
 - **Held by**: `key_lights.rs`'s test of the Moon at night, which now also asks for types 26, 27 and 30, and for the
   three types bodies are drawn in.
+
+## BUG-702: the "Stream" switches in Server settings did nothing to Go Live (FIXED 2026-12-23, found 2026-12-23)
+
+- **Found**: by the bug lane, reading what else decides who may go live after BUG-699.
+- **What a person met**: Server settings has a Stream switch for the whole server, whose hint said "Off turns streaming off
+  for everyone, whatever their role", and one for each role. Go Live asked neither: with both off, anyone with a name on
+  the server could still stream video through it. Both were asked only by the older screen-sharing messages, which no app
+  sends any more.
+- **Fix**: Go Live asks both, when a stream starts and every 2 seconds while it runs, so turning one off also ends a stream
+  already going (`src/relay/handlers/stream.rs` `stream_refusal`, asked by `src/relay/live.rs` `kept_off`). Whoever is
+  refused is told which of the two it was: "Live streaming is turned off on this server" or "Your role on this server,
+  Verified, may not stream live video". Both start on, for a new role too, so nothing changes until an admin turns one off.
+- **The two live servers**: off was the old default and did nothing, so an "off" a server holds from before is no choice of
+  its owner's, and would have ended Go Live for everyone the day this went out (what the two hold was not read: their
+  backups are sealed). The first start with this code makes the two columns again with the new default, on. It tells an old column from a new one
+  by the default in the table's own definition, so it happens once, and an off saved later stays. That step in
+  `src/relay/storage/mod.rs` is to be taken out once both servers have started with it (public.guide does so with the first
+  release that carries it), so no upgrade code stays behind.
+- **Held by**: `who_may_not_go_live_is_told_why_and_is_taken_off_the_air` and
+  `both_streaming_settings_start_on_and_an_off_saved_since_stays` (`src/relay/live_access_tests.rs`), over real sockets
+  and on a copy of an older server's database, each seen red without its part.
+- **Not covered**: someone whose stream is ended by a switch reads "stream dropped" in the Studio; the reason comes when
+  they press Go Live again. A person whose role was deleted may not go live until they are given one that exists.
+
+## BUG-703: now and then a straight cut runs across Earth's clouds seen from the ship, with no cloud past it (OPEN, found 2026-12-23)
+
+- **Found**: looking at Earth from 3.9 km up inside the ship's bow (the rig poses `-1150,3900,0,-1.5708,-1.35` and
+  `-900,3900,0,-1.5708,-1.35`, ship clock at noon). In 3 of 14 pictures of one boot the clouds end along one straight line
+  and the wedge past it shows bare sea; the picture before and the one after, from the same place, are whole.
+- **What is known**: it is always the same line. Earth's own ground and its air are whole past it, only the clouds are gone.
+  It is not the rule that leaves the clouds out where the ship hides Earth: two of the three were taken with that rule
+  switched off (`behind_deck` "1"), and the cloud stages took their usual 3 ms in all three.
+- **Where to look**: what works the clouds out a part at a time and could show a frame with one part missing (the cloud light's
+  four phases in `src/renderer/celestial.rs`, the history the screen pass blends with). First repeat it with every reuse off
+  (`HUMANITY_NO_REUSE=1`): if the cut never comes, it is one of those. Not traced further.
+
+## BUG-704: the live world lost its ship for minutes when two sessions pushed close together (FIXED 2026-12-23, found 2026-12-23)
+
+- **Found**: by the bug lane, reading the live server's log after the deploy of BUG-702.
+- **What a person met**: whoever walked into the live server's world in those minutes got no plot, and the world had no rooms.
+  The log said "the ship did not load (ship/drums.ron: Unexpected field named `bars_m` in `FarPlots`...)". It happened at 07:23
+  and at 15:05 UTC that day.
+- **Cause**: a deploy builds the server's program from the push that started it, and then moved the server's files to the
+  newest main. When another push had landed in between, the older program met ship files in a shape it does not know. The
+  second push's own deploy, waiting its turn, put it right when it was done.
+- **Fix**: a deploy moves the server's files to the commit its program was built from (`.github/workflows/deploy.yml`). A
+  newer push has a deploy of its own, which brings its files with its program.
+- **Held by**: `scripts/tests/deploy-commit.test.js`, which runs the workflow's own lines on a scratch server whose main has
+  moved on, seen red on the old line.
+- **Not covered**: a program and data files of the same commit are still swapped one after the other, seconds apart.

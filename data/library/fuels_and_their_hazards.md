@@ -49,6 +49,13 @@ public domain; and Britain's Health and Safety Executive and Poison
 Control, restated in our own words. Where something is general practice
 or our own reading rather than a published rule, the text says so.
 
+**911 and Poison Help (1-800-222-1222) are numbers in the United States.**
+Anywhere else, wherever this guide names them, call your own number for
+the ambulance, the fire service or the police, and your own poison line,
+or the ambulance if there is none. [First Aid Until Help
+Arrives](/library#first-aid-until-help-arrives) lists the ones we could confirm
+for Hong Kong, Macao, mainland China, Singapore and Taiwan.
+
 ## First: the rules for every fuel
 
 1. **Keep fuel out of the house.** The CPSC: "Never store fuel for your

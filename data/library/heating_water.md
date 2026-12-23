@@ -440,9 +440,11 @@ heater, new or old: gasoline should never be stored or used indoors, in a
 basement or a garage, where its vapours can ignite.
 
 **If the CO alarm sounds, or you suspect carbon monoxide,** CPSC's
-instruction is to get outside to fresh air immediately and then call 911.
-Do not wait for symptoms: CDC warns that people who are asleep, drunk or
-under the influence of other substances can die of it before they have any.
+instruction is to get outside to fresh air immediately and then call 911
+(outside the United States, your own emergency number; [First Aid Until
+Help Arrives](/library#first-aid-until-help-arrives) lists some). Do not wait
+for symptoms: CDC warns that people who are asleep, drunk or under the
+influence of other substances can die of it before they have any.
 [Firewood](/library#firewood) has the full treatment of carbon monoxide, and
 [Insulation and Heat Loss](/library#insulation-and-heat-loss) covers the same
 danger after air sealing.
@@ -474,8 +476,9 @@ method, and what each one does and does not remove.
 
 - **The CO alarm goes off, or people in the house have CDC's list of
   symptoms: headache, dizziness, weakness, upset stomach, vomiting, chest
-  pain or confusion.** Get outside, then call 911 (CPSC). Do not go back in
-  to find the cause.
+  pain or confusion.** Get outside, then call 911, or your own emergency
+  number outside the United States (CPSC). Do not go back in to find the
+  cause.
 - **Water or steam from the relief valve, or the discharge pipe is capped,
   kinked or plugged.** Turn the heater off (the power, or the gas to "off" or
   "pilot") and call a plumber. Do not cap it.

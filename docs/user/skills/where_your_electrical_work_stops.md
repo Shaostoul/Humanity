@@ -431,23 +431,24 @@ put an outlet with a ground hole where there is no ground wire: it tells
 the next person there is a protection that is not there (our caution).
 
 And when you open the box in the wall that holds the outlet or the switch,
-stop if anything is not what you expected: leave the breaker off and call a
-qualified electrician. Do not push a wire back in unless your tester has
+stop if anything is not what you expected: leave the breaker off and call
+a qualified electrician. Do not push a wire back in unless your tester has
 just shown that every wire in the box is dead; put the cover back only if
 you can do it without touching a wire; and keep everyone away from it
-(general practice). That means more wires than the old part had, a
-wire from another circuit, a bundle joined together in the back,
-scorched or brittle insulation, any sign of heat, no ground wire (bare or
-green in the United States; other countries use other colours, for the live
-wires too, so never go by a colour in this guide), or wire that is not
+(general practice). "Not what you expected" means more wires than the old
+part had, a wire from another circuit, a bundle joined together in the
+back, scorched or brittle insulation, any sign of heat, no ground wire
+(bare or green in the United States; other countries use other colours,
+for the live wires too, and in mainland China a plain green wire is likely
+to be live, so never go by a colour in this guide), or wire that is not
 copper-coloured. That last one may be aluminium. The CPSC's booklet on
 aluminium wiring says to look for "Al" or "Aluminum" marked every few feet
 along the cable's jacket (an American marking: in other countries, finding
 no "Al" does not show that the wire is copper, and copper-clad aluminium
 looks like copper; general practice), to have a qualified electrician
-decide if you cannot tell, and to hire a qualified
-electrician for the repair; where there are signs of trouble, its words
-are "DO NOT TRY TO DO IT YOURSELF."
+decide if you cannot tell, and to hire a qualified electrician for the
+repair; where there are signs of trouble, its words are "DO NOT TRY TO DO
+IT YOURSELF."
 
 **Not in the middle: breakers.** Washington's list of basic electrical
 work includes replacing a circuit breaker. This guide puts it in the next
@@ -965,7 +966,11 @@ edition Washington enforces.
 - That OSHA's rules describe what keeps people alive rather than binding
   a household.
 - The list of conditions for a like-for-like job, and the things in a box
-  that mean stop (our list, from the CPSC's and NIOSH's material).
+  that mean stop (our list, from the CPSC's and NIOSH's material); not
+  pushing a wire back unless every wire is proved dead, putting the cover
+  back only without touching a wire, and keeping everyone away; that "Al"
+  is an American marking, and that copper-clad aluminium looks like
+  copper.
 - That switching off the main breaker leaves the incoming wires and their
   terminals live, that only the utility can switch those off, and that a
   generator for house circuits goes through an electrician's transfer

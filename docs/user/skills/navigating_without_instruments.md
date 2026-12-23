@@ -451,9 +451,10 @@ compass is set to read true bearings.
 
 ## Know where your own navigation stops
 
-- **Someone is hurt, missing or overdue.** Call 911 and let searchers
-  search. Dead reckoning is for staying found, not for leading a rescue
-  (general practice; [What to Do When You Are
+- **Someone is hurt, missing or overdue.** Call 911 (outside the United
+  States, your own emergency number) and let searchers search. Dead
+  reckoning is for staying found, not for leading a rescue (general
+  practice; [What to Do When You Are
   Lost](what_to_do_when_you_are_lost.md)).
 - **Glaciers, avalanche slopes, open water, fog at sea and flying** need
   training, charts and instruments that this guide does not give

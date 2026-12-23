@@ -84,11 +84,15 @@ fn the_mirror_half_is_added_once() {
     let src: String = assembled_pbr_source().lines().map(|l| l.split("//").next().unwrap_or("")).collect::<Vec<_>>().join("\n");
     let flat: String = src.split_whitespace().collect();
     let tail = &flat[flat.find("fnfrag_tail(").expect("the shared tail")..];
-    let follows = tail.find("if(camera.taa_hash.z>0.5&&").expect("the pass's branch");
+    assert!(tail.contains("letby_pass=camera.taa_hash.z>0.5&&"), "whether the pass follows");
+    let follows = tail.find("if(by_pass){").expect("the pass's branch");
     let own = tail.find("}elseif(HAS_ROOM_SPECULAR&&g_shiny){").expect("the surface's own path is the other branch");
     assert!(follows < own);
     assert_eq!(tail[follows..own].matches("surf_ambient(").count(), 1);
     assert!(!tail[follows..own].contains("shiny_ambient("));
+    // The deck's own shine on a ring (`ring_gloss`) is the same light: none of it where the pass follows.
+    assert_eq!(tail.matches("ring_gloss(").count(), 1);
+    assert!(tail.contains("if(!by_pass){gloss=ring_gloss("), "the deck's shine only where the pass adds none");
     assert_eq!(flat.matches("surf_pack(").count(), 2, "one definition, one writer");
 }
 

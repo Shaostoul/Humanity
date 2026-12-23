@@ -39,13 +39,47 @@ under `graphics.surface_reflections*` and `graphics.pass.room_pictures*`, and `g
 said anew; the Performance page's "God rays + SSAO + bloom + reflections + anti-aliasing" is a new name (its Chinese
 was changed with it, 反射 for reflections: to be read).
 
-### 2026-12-22, one brightness step for the whole picture (hdr-scene-target.md increment 5)
+### 2026-12-23, the Stream switches in Server settings decide who may go live (BUG-702)
 
-What a person sees: haze over far ground, clouds against the sky, glass over a room and light shafts mix as light does, where
-before each layer was squeezed for the screen first and then blended. No new setting. Updated in the commit:
-hdr-scene-target.md, lighting.md, render-frame.md, mirrors.md, materials-and-pipelines.md, plant-impostors.md,
-atmosphere-and-sky.md, renderer-roadmap.md, adding-shaders.md, the agents' renderer.md, FEATURES.md. Out of date: nothing
-known in the user guides.
+What a person sees: in Server settings > Roles, the Stream column now does what it says. Unticked in the "Server master"
+row, nobody can go live on that server; unticked for a role, nobody with that role can; a stream already going ends within
+seconds, and whoever presses Go Live is told which of the two it was. Both start ticked, for every role, so nothing
+changes until an admin unticks one. The hints and the text over the table say so. Updated in the commit: roles-system.md,
+streaming.md, in-world-screens.md, FEATURES.md, BUGS.md. Out of date: any guide for people who run a server that says
+streaming is off by default or only for moderators and admins.
+
+### 2026-12-23, six more guides in Chinese, and what their English got wrong
+
+What a person sees: Treating Burns, Electricity and How It Flows, Your First Solar Power, Glue and Joints, Soap, Lye
+and Cleaning, and Identifying Wild Plants are in Chinese. Mended in both languages: burns by white phosphorus are kept
+wet (the guide said the opposite), dry lime is brushed off and then washed off, a chemical in the eye, no hunting for a
+pulse, a tetanus date nobody remembers; CPR after a shock is for anyone, trained or not; a plain green wire is likely to
+be live in mainland China, homes there have 220 volts, and the safety switch trips later than an American one; what to
+do once mixed cleaners have made a gas, and swallowed lye is a call for an ambulance; no fan near solvent contact
+cement, and adhesive remover outdoors only; the ambulance comes first when someone who ate an unknown plant is
+unconscious, and the plants and mushrooms named are Washington State's. A second reader of each guide found more, mended
+in both languages: look at what a shocked person is touching before anything else, and stay 10 metres from a power line
+that is still up as well as from one that has fallen; a 30 mA safety switch does not promise that nobody is hurt; a burn
+from a lithium-ion battery is cooled for at least 20 minutes (the fire service of South Australia); lye in the eye and
+lye on the skin are separate steps, and the sum for how much lye takes the low end of the range; nothing is lit or switched until a solvent glue
+has dried and the home is aired, and a tight chest means fresh air first; a hot, hissing or smoking battery is not
+carried; the edibility test says "do not do it"; When Food or Water Makes You Sick gets everyone out of the room.
+Updated in the commit: the seven guides and their Library copies, words-i18n.md section 10, FEATURES.md. Where Your Own
+Electrical Work Stops has the green wire too. Out of date: `cold_and_hypothermia.md` says "If there is no pulse, start
+CPR", where First Aid Until Help Arrives says not to hunt for a pulse (a very cold person's pulse and breathing are slow
+and hard to find, so look up what the American Heart Association says for them first); `heating_a_home_safely.md`
+works out a heater's current at 120 volts only.
+
+### 2026-12-23, 911 and Poison Help say that they are American, in the guides that did not
+
+What a person sees: thirty-two guides told the reader to call 911, or Poison Help, without saying that these are numbers
+in the United States, or whom to call anywhere else. Each now says so, and points to First Aid Until Help Arrives for Hong Kong, Macao, mainland China,
+Singapore and Taiwan: in a short paragraph at the end of the introduction where the guide names them often, or in a few
+words on the spot where it names them once or twice. Electricity and How It Flows and Emergency Shelter also say how far
+to stay from a fallen power line (10 metres). Updated in the commit: the guides, their Library copies, FEATURES.md. Left
+as they were: Washington State's own lines (the shellfish hotline, the legislature's), which their guides give as
+Washington's. For a new guide: name 911 once with "the number in the United States" and the link to First Aid Until Help
+Arrives. Nothing is out of date that we know of.
 
 ### 2026-12-23, a banned or muted person sells nothing on that server, and cannot go live (BUG-698, BUG-699)
 
@@ -56,6 +90,13 @@ themselves. A muted person cannot go live with video either, and a mute or a ban
 over the Banned users and Muted users lists in Server settings say so. Updated in the commits: market-directory.md ("Who
 is kept out"), chat-access.md, streaming.md, BUGS.md, the glossary's Ban and Mute. Out of date: any guide that lists what
 a ban or a mute takes away, and FEATURES.md's lines on moderation and on the market.
+### 2026-12-22, one brightness step for the whole picture (hdr-scene-target.md increment 5)
+
+What a person sees: haze over far ground, clouds against the sky, glass over a room and light shafts mix as light does, where
+before each layer was squeezed for the screen first and then blended. No new setting. Updated in the commit:
+hdr-scene-target.md, lighting.md, render-frame.md, mirrors.md, materials-and-pipelines.md, plant-impostors.md,
+atmosphere-and-sky.md, renderer-roadmap.md, adding-shaders.md, the agents' renderer.md, FEATURES.md. Out of date: nothing
+known in the user guides.
 
 ### 2026-12-23, pages of one column stand in the middle
 
@@ -67,6 +108,18 @@ arrow tab stands in the bottom bar on a wide window and no longer lies over the 
 Server settings > Channels, a channel's description is a box on a line of its own under its row. Updated in the
 commit: PAGES.md ("Single-column pages"), ui-system.md, web-native-parity.md. Out of date: any picture or
 sentence that places these pages' words at the left.
+
+### 2026-12-22, "Homes stand on every plot of the ship"
+
+What a person sees: past the first dozen homes the street goes on: each plot has its own house, in its own
+walls, roof and paint, with greenhouses, beds and trees, and a paved street in front of it, from the street,
+from the air and from outside the front wall, where only flat pictures lay on the floor before. Their rooms
+are lit at night. All the homes' glass is clear now: you see through it, and it mirrors the light round it,
+where it was near black by day. How far off the homes stand is in data/ship/drums.ron (`far_plots`:
+`bars_m`, `whole_m`, `plain_m`, `trees_m`). Updated in the commit: ship-generator.md section 3c,
+FEATURES.md, the guide docs/user/creating/ship-and-home.md. To update: any page that says the far plots are
+empty or only pictures, or that the homes' glass is dark or tinted, and pictures of the ship's street taken
+before today.
 
 ### 2026-12-22, a row of every particle effect on the first street (visual-effects.md section 3a)
 
@@ -106,14 +159,7 @@ far to stay from a fallen power line, and looking first at what a shocked person
 someone in the water, in six places; blood ketones, very high blood pressure, sepsis and a baby who may be dried
 out, each with when to call; the game's Botulism and its broken bones; fly mode on the Cheats page. American rules, dates and markings say that they are American.
 Updated in the commit: the five guides and their Library copies, words-i18n.md section 10, FEATURES.md, the finding
-2026-12-23-emergency-and-crisis-lines.md. Out of date: electricity_and_how_it_flows.md and emergency_shelter.md say
-to keep away from a fallen line but not how far (10 metres, as in where_your_electrical_work_stops.md), and
-electricity_and_how_it_flows.md, first_solar_power.md, glue_and_joints.md, identifying_wild_plants.md,
-soap_lye_and_cleaning.md and treating_burns.md name 911 or Poison Help without saying they are American. A line
-of a paragraph that happens to begin with a number and a full stop ("call" / "911. Text-to-911") is drawn as a list
-item, so on the website the number is lost: 45 such lines in 33 guides on 2026-12-23, listed by looking for
-`^\d+\. ` under a line that is not blank; the five guides here are mended, and when wrapping a paragraph never
-begin a line that way.
+2026-12-23-emergency-and-crisis-lines.md.
 
 ### 2026-12-23, the living room's furniture is our own (blender-models.md rung 3)
 

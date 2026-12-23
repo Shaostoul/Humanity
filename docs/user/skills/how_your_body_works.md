@@ -529,17 +529,21 @@ Then tell a doctor you suspect carbon monoxide. Prevention, alarms and
 venting are in [Ventilation, Damp and
 Mould](ventilation_damp_and_mould.md).
 
-**Poisoning.** In mainland China, call 120 at once for any poisoning, awake
-or not: its National Health Commission says so. While you wait, rinse
-splashed eyes or skin under running water, follow the first aid on the
-label, and keep the container to show the crew (our reading). Anywhere else, for anything
-swallowed, breathed in, splashed in the eyes or on the skin, the EPA's emergency advice for pesticides holds as a
-household rule: call 911 if the person is unconscious, having trouble
-breathing or having convulsions; otherwise check the product label for
-first aid and call Poison Help at 1-800-222-1222 (in the United States;
-anywhere else, your own poison line, or the ambulance where there is
-none), with the container in your hand. (Using the pesticide advice for every household product is our
-extension of it.)
+**Poisoning.** If it was breathed in, get outside to fresh air first and
+call from there, as for carbon monoxide above (our reading). In mainland
+China, call 120 at once for any poisoning, awake or not: its National
+Health Commission says so. While you wait, rinse splashed eyes or skin
+under running water, follow the first aid on the label, but do not make
+anybody vomit unless the call-taker tells you to, and keep the container
+to show the crew (our reading). Anywhere else, for anything swallowed,
+breathed in, splashed in the eyes or on the skin, the EPA's emergency
+advice for pesticides holds as a household rule: call 911 if the person is
+unconscious, having trouble breathing or having convulsions; otherwise
+check the product label for first aid and call Poison Help at
+1-800-222-1222 (in the United States; anywhere else, your own poison line,
+or the ambulance where there is none), with the container in your hand.
+(Using the pesticide advice for every household product is our extension
+of it.)
 
 ### Hours: get medical care today
 
@@ -559,13 +563,15 @@ dry skin, tiredness and dizziness. In babies and young children the signs
 include a dry mouth and tongue, crying without tears, no wet nappies for 3
 hours or more, a high fever, unusual sleepiness, irritability and sunken
 eyes. It says to get medical help right away if there is also confusion,
-fainting, no urination, a rapid heartbeat, rapid breathing or shock.
-In a baby or a small child, do not wait for those: see a doctor right
-away for any of the signs (our reading). [When Food or Water Makes You
-Sick](when_food_or_water_makes_you_sick.md) has what to give them to drink.
-Diarrhoea, vomiting, fever, heavy sweating and hot work are the usual
-causes, and older adults, who may lose some of their sense of thirst, and
-infants and young children, are the most likely to be caught by it.
+fainting, no urination, a rapid heartbeat, rapid breathing or shock. For
+confusion, fainting or shock, call an ambulance (our reading). In a baby
+or a small child, do not wait for those: see a doctor right away for any
+of the signs (our reading). [When Food or Water Makes You
+Sick](when_food_or_water_makes_you_sick.md) has what to give them to
+drink. Diarrhoea, vomiting, fever, heavy sweating and hot work are the
+usual causes, and older adults, who may lose some of their sense of
+thirst, and infants and young children, are the most likely to be caught
+by it.
 
 ### Weeks: make an appointment
 
@@ -1057,9 +1063,12 @@ where each piece lives now.*
 - Not waiting for a second blood pressure reading when there is chest pain or
   another of the signs.
 - Going to a hospital when you have no doctor to ring; not waiting for
-  every sign of heatstroke or sepsis; giving water in the heat only to
-  someone wide awake; a doctor right away for a baby or small child with
-  any sign of drying out; not waiting with heavy bleeding or black stools.
+  every sign of heatstroke or sepsis; wetting the cloths, never leaving a
+  confused or passed-out person alone in a bath, and holding their head
+  above the water; giving water in the heat only to someone wide awake; a
+  doctor right away for a baby or small child with any sign of drying out;
+  an ambulance for confusion, fainting or shock from drying out; not
+  waiting with heavy bleeding or black stools.
 - Babies and older people deserving the closest watching and an earlier
   call, our reading of the SEER course and of the at-risk groups the CDC
   and MedlinePlus name.
@@ -1071,6 +1080,7 @@ where each piece lives now.*
 - Several people ill at once, or feeling better away from home, as clues
   to carbon monoxide.
 - Applying the EPA's pesticide emergency advice to every household
-  product; rinsing, the label's first aid and the container while an
-  ambulance is on its way; calling an ambulance rather than driving for a heart attack;
-  asking a pharmacist before mixing medicines.
+  product; fresh air first for a poison breathed in, and not making
+  anybody vomit; rinsing, the label's first aid and the container while an
+  ambulance is on its way; calling an ambulance rather than driving for a
+  heart attack; asking a pharmacist before mixing medicines.

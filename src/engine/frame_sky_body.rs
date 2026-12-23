@@ -1740,7 +1740,11 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars, b: &'static humani
     // chunked-LOD patches -- because both draw as
     // opaque celestial objects before this
     // transparent list blends over them.
-    if px >= 8.0 {
+    // Nor does a body whose every part is behind the ring's deck: Earth's clouds alone were 4.6 ms of a
+    // frame in the ship's street, where no way out shows them (2026-12-22). The deepest shell is a
+    // twentieth of the radius.
+    let hidden = crate::engine::zone_view::ring_hides(state, render_off, visual_scale as f64 * 1.05);
+    if px >= 8.0 && !hidden {
         if let Some(d) = def {
             // The cloud deck, the atmosphere dome and
             // the view-dependent order between them

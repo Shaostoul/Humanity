@@ -85,6 +85,30 @@ fn room_picture(layer: i32, ri: u32, p: vec3<f32>, d: vec3<f32>, r: f32) -> vec4
         sharp * f32(textureNumLevels(room_cubes) - 1u));
 }
 
+// The ground of a ring's deck where a mirror ray along `d` from `p` comes down on it, over the whole
+// floor's average: paving beside a chrome post is paler in it than grass (`ring_ground`, 80-fragment-shared.wgsl).
+fn ring_ground_seen(p: vec3<f32>, d: vec3<f32>) -> vec3<f32> {
+    if (!HAS_SHADOW_ATLAS || shadow_table[0].z < 0.5) {
+        return vec3<f32>(1.0);
+    }
+    let first = u32(shadow_table[0].y + 0.5);
+    let wide = shadow_table[first + (u32(shadow_table[0].z + 0.5) - 1u) * SHADOW_VIEW_ROWS + 6u].z;
+    if (wide < 0.5) {
+        return vec3<f32>(1.0);
+    }
+    let squares = u32(shadow_table[first + (u32(wide + 0.5) - 1u) * SHADOW_VIEW_ROWS + 6u].w + 0.5);
+    let along = normalize(camera.ring_light[1].xyz);
+    let to_axis = camera.ring_light[0].xyz - p;
+    let radial = to_axis - along * dot(to_axis, along);
+    let r = max(length(radial), 1.0e-3);
+    let up = radial / r;
+    let level = d - up * dot(d, up);
+    let far = length(level);
+    // As far out as the ray gets on its way down; `ring_ground` stops at 24 m, where a level one ends too.
+    let out = max(camera.ring_shade[0].w - r, 0.0) * far / max(-dot(d, up), 0.05);
+    return ring_ground(squares, p, along, -cross(up, along), level / max(far, 1.0e-3), out);
+}
+
 @fragment
 fn fs_reflect(in: CloudScreenVsOut) -> @location(0) vec4<f32> {
     let px = vec2<i32>(in.pos.xy);
@@ -140,7 +164,7 @@ fn fs_reflect(in: CloudScreenVsOut) -> @location(0) vec4<f32> {
         }
         if (out > 0.0) {
             if (ring) {
-                seen = seen + out * ring_seen(p, d, a, vec2<f32>(1.0));
+                seen = seen + out * ring_seen(p, d, a, vec4<f32>(1.0, ring_ground_seen(p, d)));
             } else if (reflect_u.flags.w > 0.5) {
                 seen = seen + out * sky_seen(d, r);
             }

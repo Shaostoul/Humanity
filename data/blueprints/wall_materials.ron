@@ -15,7 +15,7 @@
     // the usual glazing-bar metal). 1.2 m panes on bars with a 60 mm face are within the usual
     // range for overhead glazing. Seen from inside, the bars are what tells a glass roof from no
     // roof at all (2026-11-14: the homestead's upper rooms looked straight out at the stars).
-    (id: 4, name: "Tempered glass", category: "glass",   color: (0.55, 0.78, 0.92, 0.35), density_kg_m3: 2500.0, tensile_mpa: 50.0,  cost_per_kg: 3.0, renewable: false, default_thickness_m: 0.012, note: "Clear safety glass; lets daylight through, shatters into blunt pieces.",
+    (id: 4, name: "Tempered glass", category: "glass",   color: (0.55, 0.78, 0.92, 0.1), density_kg_m3: 2500.0, tensile_mpa: 50.0,  cost_per_kg: 3.0, renewable: false, default_thickness_m: 0.012, note: "Clear safety glass; lets daylight through, shatters into blunt pieces.",
      glazing: Some((pane_m: (1.2, 2.4), bar_m: (0.06, 0.12), bar_material: 5))),
     (id: 5, name: "Aluminum",       category: "metal",   color: (0.78, 0.80, 0.83, 1.0),  density_kg_m3: 2700.0, tensile_mpa: 310.0, cost_per_kg: 4.0, renewable: false, default_thickness_m: 0.04,  note: "Light, corrosion-resistant metal; a third the density of steel."),
     (id: 6, name: "Pine",           category: "wood",    color: (0.80, 0.67, 0.45, 1.0),  density_kg_m3: 500.0,  tensile_mpa: 40.0,  cost_per_kg: 0.6, renewable: true,  default_thickness_m: 0.09,  note: "Light, cheap, fast-growing softwood; common framing timber."),

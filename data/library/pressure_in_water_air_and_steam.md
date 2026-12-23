@@ -394,12 +394,13 @@ seven minutes after the firefighters arrived to find flames roaring from
 its valves.
 
 For a household the lesson is short (our reading): if a propane cylinder
-or tank is in a fire or roaring from its valve, get everyone well away,
-in every direction, the sides included, farther than seems reasonable.
-The firefighting guidance the board cites says that for a burning
-propane tank with no steady water supply, firefighters themselves pull
-back half a mile all round. Call 911, and do not go back to turn it off
-or cool it.
+or tank is in a fire or roaring from its valve, get everyone well away, in
+every direction, the sides included, farther than seems reasonable. The
+firefighting guidance the board cites says that for a burning propane tank
+with no steady water supply, firefighters themselves pull back half a mile
+all round. Call 911 (outside the United States, your own fire service;
+[First Aid Until Help Arrives](/library#first-aid-until-help-arrives) lists some
+numbers), and do not go back to turn it off or cool it.
 
 ### Aerosol cans and lighters
 
@@ -566,7 +567,7 @@ guide (general practice).
   using it; return a cylinder to its supplier. Never weld, heat or patch a
   pressure vessel (general practice).
 - **A cylinder or tank in a fire, or venting with a roar:** get away in
-  every direction and call 911.
+  every direction and call 911, or your own fire service.
 - **Refilling a propane cylinder:** a propane supplier refills or
   exchanges it; a disposable camping cylinder is never refilled (general
   practice).

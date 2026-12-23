@@ -476,10 +476,12 @@ translated. The proposal, in order:
 2. **Real-life guides that hold anywhere** (about 150,000 words): safe water, first aid, wounds,
    burns, heat and cold, hygiene, food keeping, growing food. Each needs more than a translation. They
    name American agencies, telephone numbers and rules, so the guide must say which country a rule
-   or number belongs to and give the reader's own. **Seven are done (2026-12-23):** First Aid Until
-   Help Arrives and Mental Health Under Strain, then the five others that the danger rows of the front
+   or number belongs to and give the reader's own. **Thirteen are done (2026-12-23):** First Aid Until
+   Help Arrives and Mental Health Under Strain; then the five others that the danger rows of the front
    page's search open: How Your Body Works, Bleeding and Wounds, When Food or Water Makes You Sick, Where
-   Your Own Electrical Work Stops, Floating and Boats. The way they were done is the way for the next:
+   Your Own Electrical Work Stops, Floating and Boats; then Treating Burns, Electricity and How It Flows,
+   Your First Solar Power, Glue and Joints, Soap, Lye and Cleaning, and Identifying Wild Plants. The way
+   they were done is the way for the next:
    - **The numbers go into the English first**, in one table near the top, because an English reader
      in Singapore needs them too; a step then says "911 (or your own emergency number)", and "in the
      United States" stands beside anything that holds only there. The Chinese says 拨打急救电话
@@ -488,7 +490,12 @@ translated. The proposal, in order:
      each 911 that it is American. Floating and Boats has a table because danger on the water has numbers
      of its own (the coast guard, the sea rescue centre).
    - **American practice is marked, not only American numbers:** the colours of wires, for one, are
-     different elsewhere.
+     different elsewhere (a plain green wire is live in mainland China), and so are the voltage at a
+     socket, the current that trips a safety switch, the strength of bleach, and which plants and
+     mushrooms kill.
+   - **The translator reports faults in the English, and they are looked up before the Chinese is
+     finished.** It is the closest reading a guide ever gets: of the six done last, Treating Burns told a
+     reader to keep water off white phosphorus, which has to be kept wet.
    - **Metric stands first, the English guide's figure after it in brackets.** A limit is rounded towards
      safety: "at least" up, "at most" down.
    - **A table goes by what is happening, not by the name of a service,** where more than one service

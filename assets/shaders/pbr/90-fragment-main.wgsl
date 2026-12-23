@@ -1117,6 +1117,29 @@ fn plot_spot(uv: vec2<f32>) -> PlotSpot {
     return PlotSpot(vec2<i32>(i32(col), i32(row)), vec2<f32>(select(f, 1.0 - f, odd), fract(across)), select(1.0, -1.0, odd));
 }
 
+// How much of the pixel at `uv` a street's paving covers, on a spot that is on no cell (rung 3c): the
+// ways between the cells, all but the verge along one side of each. LOCKSTEP with `PlotFloor::paved`.
+fn plot_paved(uv: vec2<f32>, fw: vec2<f32>) -> f32 {
+    let block = plot_head(0);
+    let way = plot_head(1);
+    let pair = plot_head(4);
+    let s = uv.x - way * 0.5;
+    let a = uv.y - plot_head(6) - plot_head(5);
+    let across = s - floor(s / block) * block - (block - way);
+    let along = a - floor(a / pair) * pair - 2.0 * plot_head(3);
+    // The share of the pixel's own width between the two edges.
+    let half_px = max(fw, vec2<f32>(1.0e-4)) * 0.5;
+    let x = clamp((min(across + half_px.x, way) - max(across - half_px.x, way - plot_head(11))) / (2.0 * half_px.x), 0.0, 1.0);
+    let y = clamp((min(along + half_px.y, plot_head(10)) - max(along - half_px.y, 0.0)) / (2.0 * half_px.y), 0.0, 1.0);
+    return 1.0 - (1.0 - x) * (1.0 - y);
+}
+
+// A number of its head that is a float's own bits.
+fn plot_head_float(i: i32) -> f32 {
+    let t = plot_table(i, 0);
+    return bitcast<f32>(t.x | (t.y << 8u) | (t.z << 16u) | (t.w << 24u));
+}
+
 // The home standing on a spot of the ring's floor, seen from above.
 struct ShipHomeAt {
     albedo: vec3<f32>,
@@ -1129,17 +1152,35 @@ struct ShipHomeAt {
     light: vec3<f32>,
     // How much of it shows here, 0 to 1.
     shown: f32,
+    // Whether it is a street's paving, not a home's picture.
+    paved: bool,
 }
 
 fn ship_homes(uv: vec2<f32>, uv_dx: vec2<f32>, uv_dy: vec2<f32>, dist: f32) -> ShipHomeAt {
-    var out = ShipHomeAt(vec3<f32>(0.0), 1.0, 1.0, vec2<f32>(0.0), vec3<f32>(0.0), 0.0);
+    var out = ShipHomeAt(vec3<f32>(0.0), 1.0, 1.0, vec2<f32>(0.0), vec3<f32>(0.0), 0.0, false);
     // A floor whose pictures are not baked yet, or of a ship with none, has the 1 x 1 white.
     if (textureDimensions(albedo_texture).x < 10u) {
         return out;
     }
     let shown = smoothstep(plot_head(8), plot_head(9), dist);
     let spot = plot_spot(uv);
-    if (shown <= 0.0 || spot.cell.y < 0) {
+    if (spot.cell.y < 0) {
+        // A street, in the look the streets that stand as themselves have; underfoot too, since
+        // paving is flat.
+        let paved = plot_paved(uv, abs(uv_dx) + abs(uv_dy));
+        if (paved > 0.0) {
+            let c = plot_table(16, 0);
+            let base = vec3<f32>(ship_srgb(f32(c.x) / 255.0), ship_srgb(f32(c.y) / 255.0), ship_srgb(f32(c.z) / 255.0));
+            let p2 = vec4<f32>(plot_head_float(12), plot_head_float(13), plot_head_float(14), plot_head_float(15));
+            let look = ship_look(uv, uv_dx, uv_dy, base, p2, f32(c.w) / 255.0);
+            out.albedo = look.albedo;
+            out.rough = look.rough;
+            out.shown = paved;
+            out.paved = true;
+        }
+        return out;
+    }
+    if (shown <= 0.0) {
         return out;
     }
     let cell = plot_table(spot.cell.x, spot.cell.y + 1);
@@ -1167,6 +1208,10 @@ fn ship_homes(uv: vec2<f32>, uv_dx: vec2<f32>, uv_dy: vec2<f32>, dist: f32) -> S
     out.shown = shown;
     return out;
 }
+
+// The green of a lamp from its red and blue: every lamp of data/lighting/light_types.ron is some white,
+// and this gives each one's green to within 0.04 (engine/plot_copies.rs tests it).
+const LAMP_GREEN: vec2<f32> = vec2<f32>(0.61, 0.4);
 
 fn surface_cover(a: f32) -> f32 {
     return select(0.0, a, material.base_color.a < 0.999);
@@ -1351,7 +1396,8 @@ fn fs_surface(in: VertexOutput) -> FragOut {
             albedo = mix(albedo, home.albedo, home.shown);
             roughness = mix(roughness, home.rough, home.shown);
             ao = ao * mix(1.0, home.sky, home.shown);
-            g_pictured = home.shown;
+            // A picture already holds its own shade; paving does not (its sky is whole).
+            g_pictured = home.shown * select(1.0, 0.0, home.paved);
             g_floor_lift = RING_SLABS_M;
             // Its lamps burn day and night, as the near homes' do; by day the sunline drowns them.
             proc_emissive = proc_emissive + home.light * home.shown;
@@ -1364,6 +1410,18 @@ fn fs_surface(in: VertexOutput) -> FragOut {
             let hb = hp1 * uv_dx.y + hp2 * uv_dy.y;
             let hinv = inverseSqrt(max(max(dot(ht, ht), dot(hb, hb)), 1.0e-24));
             normal = normalize(ht * hinv * lean.x + hb * hinv * lean.y + normal * sqrt(max(1.0 - dot(lean, lean), 0.0)));
+        }
+    }
+    if (in.inst_data.x > 0.0) {
+        // One of many copies of a mesh (renderer/copies.rs), its colours its own shade of the
+        // mesh's; every other draw of this class carries zeros here.
+        albedo = albedo * in.inst_data.xyz;
+        if (material.base_color.a > 0.998) {
+            // A far home's walls, and its glass where it is drawn solid, carry what its own lamps send
+            // them or the rooms behind them, red and blue, where a plain colour has no use for texture
+            // coordinates (humanity_ship::plot_copies::lit): its rooms are lit at night, and by day the
+            // sunline drowns them, as the pictures' lamps.
+            proc_emissive = proc_emissive + albedo * max(vec3<f32>(in.uv.x, dot(in.uv, LAMP_GREEN), in.uv.y), vec3<f32>(0.0));
         }
     }
     if (material_type >= 24.5 && material_type < 26.5 && material.params2.x > 0.5) {

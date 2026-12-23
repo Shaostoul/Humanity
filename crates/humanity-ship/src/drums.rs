@@ -69,6 +69,14 @@ pub struct FarPlots {
     /// picture lying flat on the ground would read as a carpet.
     pub from_m: f64,
     pub full_m: f64,
+    /// How far from the eye each plot's home stands up, metres (`plot_copies`): with its greenhouses'
+    /// bars to `bars_m`; with its doors and windows to `whole_m`; with plain walls to `plain_m`; past that
+    /// it is its picture.
+    pub bars_m: f64,
+    pub whole_m: f64,
+    pub plain_m: f64,
+    /// How far its garden's trees stand, metres.
+    pub trees_m: f64,
 }
 
 /// Where every size stands side by side (the file's `lineup`).
@@ -122,8 +130,8 @@ impl Drums {
             return Err(format!("{DRUMS_FILE}: patches.grid {} is not 2 to 64", d.patches.grid));
         }
         let f = &d.far_plots;
-        if !f.px.is_power_of_two() || !(64..=2048).contains(&f.px) || !(f.from_m >= 0.0 && f.full_m > f.from_m) {
-            return Err(format!("{DRUMS_FILE}: far_plots needs a px that is a power of two, 64 to 2048, and a full_m above its from_m"));
+        if !f.px.is_power_of_two() || !(64..=2048).contains(&f.px) || !(f.from_m >= 0.0 && f.full_m > f.from_m) || !(f.bars_m >= 0.0 && f.whole_m > f.bars_m && f.plain_m > f.whole_m && f.trees_m >= 0.0) {
+            return Err(format!("{DRUMS_FILE}: far_plots needs a px that is a power of two, 64 to 2048, a full_m above its from_m, a whole_m above its bars_m and a plain_m above its whole_m"));
         }
         if d.patches.max_leaves == 0 || d.patches.split_px <= 0.0 || d.patches.max_angle_deg <= 0.0 || d.patches.member_side_per_width < 1.0 {
             return Err(format!("{DRUMS_FILE}: patches needs max_leaves, split_px and max_angle_deg above 0, and member_side_per_width of 1 or more"));
