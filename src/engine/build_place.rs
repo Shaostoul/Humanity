@@ -1151,7 +1151,7 @@ mod tests {
         let planet = build_refusal(&world, &data, "wood_wall", true).expect("short on a planet");
         assert_eq!(planet, "Not enough to build the Wood Wall here: carry 4 more Wood Plank (on a planet you build from what you carry)");
         let bed = build_refusal(&world, &data, "bed", false).expect("a bed is short of two things");
-        assert_eq!(bed, "Not enough to build the Bed: 3 more Wood Plank and 4 more Fiber Bundle, counting your backpack and home storage");
+        assert_eq!(bed, "Not enough to build the Bed: 3 more Wood Plank and 2 kg more Fiber, counting your backpack and home storage");
         assert!(!bed.contains("_0"), "no item ids: {bed}");
 
         // A guest: the put-away home's storage does not count, and the line says why.
