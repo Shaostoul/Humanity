@@ -324,7 +324,8 @@ fn one_book(ui: &mut egui::Ui, theme: &Theme, b: &Books, book: &Book, today: i64
 /// A coin's book, under its note: that none of it is the server's money, which wallets it counts, since
 /// when it is complete, the coin's own facts, then one bar for each kind of line and what is held.
 fn coin_book(ui: &mut egui::Ui, theme: &Theme, b: &Books, book: &Book, today: i64, view: &mut View) {
-    ui.add_space(theme.spacing_xs);
+    // The page's own words start a paragraph of their own after the owner's.
+    ui.add_space(theme.spacing_xl);
     let mut say = |words: &str| {
         ui.add(egui::Label::new(RichText::new(words).size(theme.font_size_body).color(theme.text_primary())).wrap());
     };

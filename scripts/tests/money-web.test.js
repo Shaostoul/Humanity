@@ -119,6 +119,8 @@ test('the order, the notes above the figures, and what counts', { skip }, async 
   }
   const coin = cards[4];
   assert.match(coin.text, /That money is their own[\s\S]*Nothing here counts in what this server costs or receives[\s\S]*Which wallets these figures count: Every wallet the example owner uses[\s\S]*every line since 1 October 2026/);
+  // The page's own words are a paragraph of their own, never one more line of the owner's note.
+  assert.ok(await p.run(() => { const n = document.querySelector('.money-note + p'); return n.getBoundingClientRect().top - n.previousElementSibling.getBoundingClientRect().bottom; }) > 12);
   assert.deepEqual(coin.shares, ['', '', '', '', ''], 'no share of anything');
   assert.doesNotMatch(coin.text, /ordinary month|%|so far/);
   assert.match(coin.text, /Paid promotions\s+0\.2 SOL and \$30 paid in all\. Promotions: 2/);

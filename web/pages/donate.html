@@ -25,7 +25,8 @@
     body { background: var(--bg); color: var(--text); min-height: 100vh; display: flex; flex-direction: column; }
     #page-app { flex: 1; font-size: var(--text-base); }
     #page-app h2, #page-app h3 { margin: 0; font-size: var(--text-xl); }
-    #page-app p { margin: 0; }
+    /* The Money part has its own spacing (money-view.css). */
+    #page-app p:not(.money-part p) { margin: 0; }
     #page-app a:not(.hos-button) { color: var(--accent); }
     .donate-hero { margin: var(--space-lg) 0; text-align: center; color: var(--text-secondary); }
     .donate-hero h1 { font-size: calc(var(--text-3xl) + 8px); color: var(--text); }

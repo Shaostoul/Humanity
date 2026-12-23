@@ -5762,7 +5762,8 @@ fn snapshot_donate() {
 
 /// The Donate page's Money part (2026-12-22, pages/money.rs) and its editor, with the invented books of
 /// scripts/tests/fixtures/server-books-v1.json: the closed bars, one bar opened to its payments with a
-/// corrected line, the same at a phone's width, and the owner's editor with a payment that is due.
+/// corrected line and one with two kinds of income, the same at a phone's width, and the owner's editor with
+/// a payment that is due.
 #[test]
 #[ignore = "GPU snapshot; run via `just snapshots` (single-threaded)"]
 fn snapshot_money() {
@@ -5774,6 +5775,7 @@ fn snapshot_money() {
             if open {
                 state.governance.books.view.set(&bar_key("running", Way::Out, "Sample Hosting"), Step::Payments);
                 state.governance.books.view.set(&bar_key("running", Way::Out, "Sample Names"), Step::Coming);
+                state.governance.books.view.set(&bar_key("prints", Way::In, "Sample Gallery"), Step::Payments);
                 state.governance.books.view.set("coin/promotions/", Step::Payments);
             }
             crate::gui::pages::donate::draw(ctx, theme, state);
@@ -5781,8 +5783,8 @@ fn snapshot_money() {
     };
     // Tall enough for the coin's part, which is the last on the page, with its paid promotions open.
     render_page_png("money_closed", 1280, 3000, page(false));
-    render_page_png("money_open", 1280, 3700, page(true));
-    render_page_png("money_open_phone", 412, 5200, page(true));
+    render_page_png("money_open", 1280, 3900, page(true));
+    render_page_png("money_open_phone", 412, 5500, page(true));
     let editor = |preview: bool| {
         move |ctx: &egui::Context, theme: &mut Theme, state: &mut GuiState| {
             crate::gui::pages::server_settings::books::tests::owner_with_sample(state);
@@ -5796,18 +5798,24 @@ fn snapshot_money() {
     };
     render_page_png("money_editor", 1100, 1500, editor(false));
     render_page_png("money_editor_phone", 412, 2800, editor(false));
-    // A paid promotion being written down in the coin's book.
-    let promotion = |ctx: &egui::Context, theme: &mut Theme, state: &mut GuiState| {
-        use crate::gui::pages::server_settings::books::{tests::owner_with_sample, Form};
-        owner_with_sample(state);
-        let ed = &mut state.servers.admin_console.books;
-        ed.picked = "coin".into();
-        if ed.form.is_none() {
-            ed.form = Some(Form::Entry(humanity_protocol::server_books::Entry { book: "coin".into(), date: "2026-12-20".into(), promotion: true, ..Default::default() }, false));
+    // Regular income being written down, a commission; and a paid promotion, in the coin's book.
+    use crate::gui::pages::server_settings::books::{tests::owner_with_sample, Form};
+    use humanity_protocol::server_books::{Entry, Item};
+    let writing = |book: &'static str, form: Form| {
+        move |ctx: &egui::Context, theme: &mut Theme, state: &mut GuiState| {
+            owner_with_sample(state);
+            let ed = &mut state.servers.admin_console.books;
+            ed.picked = book.into();
+            if ed.form.is_none() {
+                ed.form = Some(form.clone());
+            }
+            editor(false)(ctx, theme, state);
         }
-        editor(false)(ctx, theme, state);
     };
-    render_page_png("money_editor_promotion", 1100, 1700, promotion);
+    let income = Item { book: "running".into(), in_or_out: Way::In, kind: "commission".into(), currency: "USD".into(), ..Default::default() };
+    render_page_png("money_editor_income", 1100, 1700, writing("running", Form::Item(income)));
+    let promotion = Entry { book: "coin".into(), date: "2026-12-20".into(), promotion: true, ..Default::default() };
+    render_page_png("money_editor_promotion", 1100, 1700, writing("coin", Form::Entry(promotion, false)));
 }
 
 /// The Dev tab (2026-10-20, replaced the Platform tab): the side list of the five developer

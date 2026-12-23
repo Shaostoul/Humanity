@@ -403,6 +403,7 @@ fn a_coins_part_is_apart_and_lists_its_paid_promotions() {
     // One note of two paragraphs, drawn whole.
     let note = &b.books[0].note;
     assert!(note.contains("\n\n") && title < y(&out, note) && y(&out, note) < y(&out, t("books.coin_apart")));
+    assert!(y(&out, t("books.coin_apart")) - found(&out, note).unwrap().max.y > 12.0, "the page's own words are a paragraph of their own");
     assert!(y(&out, t("books.coin_apart")) < y(&out, "Sample Launchpad") && y(&out, "Sample Launchpad") < bar);
     assert!(found(&out, "0.2 SOL and $30 paid in all. Promotions: 2").is_some());
     assert!(found(&out, "150,000 SMPL for 0.4 SOL. Purchases: 1").is_some() && found(&out, "100,000.5 SMPL for 0.3 SOL. Sales: 1").is_some());

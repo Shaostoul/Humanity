@@ -12,6 +12,8 @@
 .money-card { margin: var(--space-sm) 0; }
 .money-part .money-card > p { margin-top: var(--space-xs); }
 .money-part .money-note { white-space: pre-line; }
+/* The page's own words after an owner's note start a paragraph of their own. */
+.money-part .money-note + p:not(.money-small) { margin-top: var(--space-xl); }
 .money-part .money-small { font-size: var(--text-sm); color: var(--text-secondary); }
 .money-now { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr)); gap: var(--space-sm); margin: var(--space-xs) 0; }
 .money-big { font-size: var(--text-3xl); color: var(--text); }
