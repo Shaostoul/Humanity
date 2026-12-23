@@ -140,6 +140,9 @@ pub enum MoveDecl {
     /// Shutting the build editor stood the player at their build spot, which is on their own
     /// plot (engine/home_plot.rs `editor_close_spot`).
     Editor,
+    /// Found on a tram's track with no car under them (a connection lost aboard a car that has since gone
+    /// on), the player was stood on a platform of that line (engine/trams.rs, `tram::Track::off_the_track`).
+    OffTheTrack,
 }
 
 impl MoveDecl {
@@ -156,6 +159,7 @@ impl MoveDecl {
             }),
             MoveDecl::Vehicle { vehicle } => serde_json::json!({ "by": "vehicle", "vehicle": vehicle }),
             MoveDecl::Editor => serde_json::json!({ "by": "editor" }),
+            MoveDecl::OffTheTrack => serde_json::json!({ "by": "off_the_track" }),
         }
     }
 
@@ -175,6 +179,7 @@ impl MoveDecl {
             "link" => Some(MoveDecl::Link { zone: s("zone")?, from: s("from")?, to: s("to")?, from_at: p("from_at")?, to_at: p("to_at")? }),
             "vehicle" => Some(MoveDecl::Vehicle { vehicle: s("vehicle")? }),
             "editor" => Some(MoveDecl::Editor),
+            "off_the_track" => Some(MoveDecl::OffTheTrack),
             _ => None,
         }
     }

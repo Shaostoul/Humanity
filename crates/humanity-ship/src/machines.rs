@@ -5186,7 +5186,7 @@ mod tests {
         // bunks, and since 2026-12-22 the rest of the town centre's furniture round them (and Cabin Block A's shared respawner, until the cabins went, 2026-12-18).
         // The shared places are the file's own, and what lies under one (the station).
         let places = crate::ring_plots::SharedPlaces::load(&data).expect("shared_places.ron").places;
-        let shared: Vec<&str> = places.iter().flat_map(|p| std::iter::once(p.zone.id.as_str()).chain(p.below.as_ref().map(|b| b.zone.id.as_str()))).collect();
+        let shared: Vec<&str> = places.iter().flat_map(|p| std::iter::once(&p.zone).chain(&p.below).map(|z| z.id.as_str())).collect();
         assert!(shared.contains(&"commons"), "the Commons is a shared place: {shared:?}");
         for i in ship_only.all_instances() {
             assert!(shared.contains(&i.zone.as_str()), "{} stands in {}, no shared place: {shared:?}", i.id, i.zone);

@@ -794,6 +794,9 @@ pub struct ShipStructure {
     /// records "who holds p2 on this ship", and a later fleet keeps one record per ship.
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub id: String,
+    /// The tram lines between its stops (home-grid.md section 12.6, tram.rs): data/ship/shared_places.ron's.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub trams: Vec<crate::tram::TramLine>,
     /// Which plot and design the `home` zone came from (None for a ship file on its own).
     #[serde(skip)]
     pub home: Option<HomeAssembly>,

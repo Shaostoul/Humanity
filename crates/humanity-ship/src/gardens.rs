@@ -680,6 +680,10 @@ mod tests {
                 ((36.5, 33.0), (38.0, 43.5)),
             ],
         ),
+        // In from Main Street past the tram's lifts to the low wall at the back, and across from one street
+        // to the next, on both greens.
+        ("fore-green", &[((37.0, 0.0), (37.0, 55.0)), ((0.0, 27.5), (68.0, 27.5))]),
+        ("hub-green", &[((37.0, 0.0), (37.0, 55.0)), ((0.0, 27.5), (68.0, 27.5))]),
     ];
 
     /// How far `q` stands from the segment a..b.

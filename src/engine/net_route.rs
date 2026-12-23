@@ -50,6 +50,7 @@ pub(crate) fn route_game_message(state: &mut EngineState, payload: &str) {
         Some("game_time_sync") => {
             if let Some(word) = host_clock_from(&v, state.gui_state.world_people.copresence_active && !state.gui_state.world_people.copresence_solo) {
                 humanity_systems::time::hear_host_clock(&state.data_store, word);
+                crate::engine::trams::hear(state, &v);
             }
         }
         Some("game_welcome") => {

@@ -302,6 +302,8 @@ pub const SHIP_PARTS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT")
 pub const SHIP_REFUGE_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/ship/refuge.ron"));
 pub const SHIP_SPACE_PROGRAM_TOML: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/ship/space_program.toml"));
 pub const SHIP_SHARED_PLACES_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/ship/shared_places.ron"));
+/// What every tram stop is built from (tram.rs `TramStop`, 2026-12-23).
+pub const SHIP_TRAM_STOP_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/ship/tram_stop.ron"));
 /// The home pod the ship builds under every plot (ring_plots.rs `HomePod`, 2026-12-18).
 pub const SHIP_HOME_POD_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/ship/home_pod.ron"));
 pub const SHIP_LOOKS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/ship/looks.ron"));
@@ -316,7 +318,9 @@ pub const SHIP_ORDER_STEEL_SHIP_RON: &str = include_str!(concat!(env!("HUMANITY_
 pub const HOMES_FINISHES_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/homes/finishes.ron"));
 pub const GARDEN_COMMONS_GREEN_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/homes/gardens/commons_green.ron"));
 pub const GARDEN_COURTYARD_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/homes/gardens/courtyard.ron"));
+pub const GARDEN_FORE_GREEN_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/homes/gardens/fore_green.ron"));
 pub const GARDEN_HENS_RUN_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/homes/gardens/hens_run.ron"));
+pub const GARDEN_HUB_GREEN_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/homes/gardens/hub_green.ron"));
 pub const GARDEN_KITCHEN_GARDEN_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/homes/gardens/kitchen_garden.ron"));
 pub const GARDEN_LAWN_AND_BEDS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/homes/gardens/lawn_and_beds.ron"));
 pub const GARDEN_MALL_ARCADE_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/homes/gardens/mall_arcade.ron"));
@@ -699,6 +703,7 @@ pub fn get_embedded(path: &str) -> Option<&'static str> {
         "ship/zone_kinds.ron" => Some(SHIP_ZONE_KINDS_RON),
         "ship/space_program.toml" => Some(SHIP_SPACE_PROGRAM_TOML),
         "ship/shared_places.ron" => Some(SHIP_SHARED_PLACES_RON),
+        "ship/tram_stop.ron" => Some(SHIP_TRAM_STOP_RON),
         "ship/home_pod.ron" => Some(SHIP_HOME_POD_RON),
         "ship/looks.ron" => Some(SHIP_LOOKS_RON),
         "ship/orders/sector_car.ron" => Some(SHIP_ORDER_SECTOR_CAR_RON),
@@ -730,7 +735,9 @@ pub fn get_embedded(path: &str) -> Option<&'static str> {
         "homes/finishes.ron" => Some(HOMES_FINISHES_RON),
         "homes/gardens/commons_green.ron" => Some(GARDEN_COMMONS_GREEN_RON),
         "homes/gardens/courtyard.ron" => Some(GARDEN_COURTYARD_RON),
+        "homes/gardens/fore_green.ron" => Some(GARDEN_FORE_GREEN_RON),
         "homes/gardens/hens_run.ron" => Some(GARDEN_HENS_RUN_RON),
+        "homes/gardens/hub_green.ron" => Some(GARDEN_HUB_GREEN_RON),
         "homes/gardens/kitchen_garden.ron" => Some(GARDEN_KITCHEN_GARDEN_RON),
         "homes/gardens/lawn_and_beds.ron" => Some(GARDEN_LAWN_AND_BEDS_RON),
         "homes/gardens/mall_arcade.ron" => Some(GARDEN_MALL_ARCADE_RON),
@@ -1363,6 +1370,7 @@ pub const EMBEDDED_KEYS: &[&str] = &[
     "ship/zone_kinds.ron",
     "ship/space_program.toml",
     "ship/shared_places.ron",
+    "ship/tram_stop.ron",
     "ship/looks.ron",
     "ship/orders/sector_car.ron",
     "ship/orders/drum1_train.ron",
@@ -1410,7 +1418,9 @@ pub const EMBEDDED_KEYS: &[&str] = &[
     "homes/finishes.ron",
     "homes/gardens/commons_green.ron",
     "homes/gardens/courtyard.ron",
+    "homes/gardens/fore_green.ron",
     "homes/gardens/hens_run.ron",
+    "homes/gardens/hub_green.ron",
     "homes/gardens/kitchen_garden.ron",
     "homes/gardens/lawn_and_beds.ron",
     "homes/gardens/mall_arcade.ron",

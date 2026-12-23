@@ -177,6 +177,8 @@ pub mod test_homes;
 pub mod machines;
 /// Crewed stations: the homestead as a real orbiting, pointed object.
 pub mod station;
+/// The trams on the lower deck: their stops, where each car is at any moment, and the ride.
+pub mod tram;
 
 // Tests of the crates below that reach the ship to do it, moved up from beside their code (the crate
 // split, 2026-10-31, docs/design/crate-split.md): crossing_tests.rs.

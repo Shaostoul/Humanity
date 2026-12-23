@@ -1499,11 +1499,7 @@ pub(crate) fn put_player_at(state: &mut EngineState, at: Vec3) {
 /// ship's slabs and pieces, the elevator cars, the finished pieces built aboard). None when
 /// nothing is there to stand on.
 pub(crate) fn floor_for_placement(state: &EngineState, at: Vec3) -> Option<f32> {
-    let built = crate::engine::build_place::built_piece_boxes(
-        &state.game_world.world,
-        state.data_store.get::<humanity_systems::construction::BlueprintRegistry>("blueprint_registry"),
-        None,
-    );
+    let built = crate::engine::trams::built_aboard(state);
     let footing = crate::engine::footing::Footing {
         rooms: &state.gui_state.world.room_bounds,
         ship: state.gui_state.build.ship_structure.as_ref(),

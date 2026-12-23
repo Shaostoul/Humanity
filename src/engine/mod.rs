@@ -326,6 +326,10 @@ pub mod frame_near_trees;
 /// The tree card stage in the frame loop: the depth floor the planet selection asks for, its
 /// showcase switch, and the per-frame card counter the done file and the rig's gate read (BUG-301).
 pub mod tree_card_stage;
+/// What a tram looks like: its car, its doors and its tunnel, made from the line's own numbers.
+pub mod tram_look;
+/// Riding the tram: its clock, a rider carried, its doors, the card on the HUD, its lamps and drawing.
+pub mod trams;
 /// The rig's readout of the ground under the near trees and the eye, against
 /// the ground actually drawn there (BUG-156, 2026-10-05).
 pub mod tree_ground;
