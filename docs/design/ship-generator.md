@@ -802,13 +802,20 @@ cells across and along, never one size in code. Rung 2 below waits for the third
      - **Neighbours differ** as their pictures do: each plot's own garden and tone, and the odd rows'
        designs turned over (they need meshes of their own, wound the other way).
      - **Turning them off:** the showcase pin `standing_homes` "0", for measuring them.
-     - **Not yet:** they cast no shadow, and mirrors and camera screens leave them out.
+     - **Not yet:** they cast no shadow, mirrors and camera screens leave them out, and within 15 m of
+       your eye their floor is the plot's lawn: the flat picture under them, drawn that near, is a blur.
      - **Cost** (RTX 4070, 2560 x 1387, one boot of 2026-12-23, on against off, beside other builds):
-       1.4 to 2.7 ms of a frame's 13 to 23 over eight views, most of it the homes' own faces (1.0 to
-       2.0) and the rest their glass (0.4 to 0.6). The plan was 0.25. Over the first street 895 homes
-       stand in view, in 2.3 million triangles and 4.5 MB of meshes. No one distance takes most of it:
-       the homes within 120 m about 1.1 ms, those to 300 m 0.7, the plain ones past that 0.9 to 1.7.
-       Left to try: the inward copies of closed boxes, half the triangles, and one face a pane.
+       1.2 ms down the street, 1.6 on Main Street and 1.6 at the edge of a plot, two thirds of it the
+       homes' own faces and the rest their glass. The plan was 0.25. Earlier that day, before the walls
+       lost their inward copies, it was 1.4 to 2.7 over eight views, and no one distance took most of
+       it: the homes within 120 m about 1.1 ms, those to 300 m 0.7, the plain ones past that 0.9 to 1.7.
+       Over the first street 895 homes stand in view. Left to try: one face a pane, and a setting for
+       how far they stand.
+     - **The whole frame, before and after** (the same boot; before is this build with the homes left
+       out and Earth's clouds always worked out): 21.4 to 19.0 ms on Main Street, 25.0 to 18.6 at the
+       edge of a plot, 15.4 to 11.5 down the street. The clouds give back more than the homes take
+       (below). The same Main Street view read 15.4 to 15.7 ms ten minutes later, every stage quicker
+       at once, so only readings of one plan compare.
    - **3d, lights and variety.** Each plot's own tone and the design turned over for the odd rows came
      with 3b. **The homes' own lamps, built 2026-12-22:** each garden's picture carries the light of
      the lamps its design places, by the falloff and colours the near homes' lamps are drawn with
@@ -875,13 +882,22 @@ cells across and along, never one size in code. Rung 2 below waits for the third
        a ninth of the sunlit paving beside it (0.304); in the evening the house front from 0.0025 to
        0.0043; at midnight nothing moved.
      - **Cost** (RTX 4070, 2560 x 1387, one boot of 2026-12-23, on against off, beside other builds):
-       0.7 to 3.8 ms over eight views at noon, more than the 1.3 to 2.4 of the day before, as every far
-       home stands in the shade light too: the scene 0.2 to 2.7, the wide view's draws 0.2 to 0.9;
-       Simplified 0.3 ms at the most. The goal was 1 ms. Left to try: the wide view's own draws and
-       fewer than eight spots (four saved about 0.2 ms, with a slightly coarser grain on some walls).
+       2.0 ms down the street, 2.4 at the edge of a plot and 3.2 on Main Street, of which the wide
+       view's draws are 0.4 to 0.8. The goal was 1 ms. Settings, Graphics, "Room light shadows" turns
+       it down: the whole frame there is 11.5, 18.6 and 19.0 ms on Full, 9.6, 14.7 and 15.5 on
+       Simplified, which gives the shade one even amount of light, and 8.5, 13.8 and 13.8 Off. The
+       spots looked up are not what costs: four instead of eight, or the same eight with half the
+       sums, changed nothing (15.4 to 15.7 ms, all four readings).
      - **Seen red** (2026-12-22): a roofed hall counted as open to the sky ("assertion `left == right`
        failed: hall, square, yard"), and the far side's light dimmed by one roof instead of two
        ("mid-ring 0.32400963, the tracer's 0.24").
+     - **Earth's clouds, left out where the ship hides Earth, built 2026-12-23** (`RingSpace::hides`):
+       4.5 to 5.8 ms of every frame went on clouds nobody aboard could see. They are left out only while
+       the closed hull covers every way to Earth, with three degrees to spare, so they are worked out
+       before its edge comes into view: 3.9 km up by the bow they were running 180 m before the first
+       of Earth showed. Looked at in nine places: with the rule and without it Earth has its clouds
+       from the open bow, outside it, under the ship and in the hangar. The switch `behind_deck` "1"
+       always works them out, for measuring.
      - **From outside the front wall** the ring's homes stand in the same two lights (`ring_seen_from`).
      - **Not yet:** the light through leaves; and whether the
        sunline is a point overhead or a line that shines on walls facing fore and aft too, which is

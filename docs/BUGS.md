@@ -11265,3 +11265,15 @@ does something: optical fibre with the fibre machine (ore-to-parts.md rung 4), e
   and on a copy of an older server's database, each seen red without its part.
 - **Not covered**: someone whose stream is ended by a switch reads "stream dropped" in the Studio; the reason comes when
   they press Go Live again. A person whose role was deleted may not go live until they are given one that exists.
+
+## BUG-703: now and then a straight cut runs across Earth's clouds seen from the ship, with no cloud past it (OPEN, found 2026-12-23)
+
+- **Found**: looking at Earth from 3.9 km up inside the ship's bow (the rig poses `-1150,3900,0,-1.5708,-1.35` and
+  `-900,3900,0,-1.5708,-1.35`, ship clock at noon). In 3 of 14 pictures of one boot the clouds end along one straight line
+  and the wedge past it shows bare sea; the picture before and the one after, from the same place, are whole.
+- **What is known**: it is always the same line. Earth's own ground and its air are whole past it, only the clouds are gone.
+  It is not the rule that leaves the clouds out where the ship hides Earth: two of the three were taken with that rule
+  switched off (`behind_deck` "1"), and the cloud stages took their usual 3 ms in all three.
+- **Where to look**: what works the clouds out a part at a time and could show a frame with one part missing (the cloud light's
+  four phases in `src/renderer/celestial.rs`, the history the screen pass blends with). First repeat it with every reuse off
+  (`HUMANITY_NO_REUSE=1`): if the cut never comes, it is one of those. Not traced further.
