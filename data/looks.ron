@@ -27,6 +27,8 @@
     //   bright        1 as it is                                                           1
     //   tint          multiplies every colour                                              white
     //   lift          how much the dark is lifted, as night glasses do                     0
+    //   dark_tone     how much tone dark places keep; the bright ones stay as they are     0
+    //   wash          flat shade under the pencil strokes where it is dark                 0
     //   grain         specks                                                               0
     //   vignette      how dark the corners are                                             0
     //   scan          dark lines across it, as an old screen has                           0
@@ -34,8 +36,8 @@
     //   streaks       everything drawn out from the middle, as at great speed              0
     looks: {
         "blueprint": (lines: 1.0, line_px: 1.2, line_color: (0.85, 0.93, 1.0), hatch: 1.0, paper: (0.08, 0.20, 0.42), saturation: 0.0),
-        "cartoon": (lines: 0.95, line_px: 1.5, steps: 5.0, saturation: 1.35, contrast: 1.08),
-        "comic": (lines: 1.0, line_px: 2.2, steps: 3.0, saturation: 1.6, contrast: 1.25, paper: (1.0, 0.97, 0.88)),
+        "cartoon": (lines: 0.95, line_px: 1.5, steps: 5.0, saturation: 1.3, dark_tone: 2.4),
+        "comic": (lines: 1.0, line_px: 2.2, steps: 3.0, saturation: 1.45, contrast: 1.1, dark_tone: 2.6),
         "film": (saturation: 0.75, contrast: 1.12, tint: (1.05, 1.0, 0.9), grain: 0.09, vignette: 0.45),
         "heat": (heat: 1.0, grain: 0.03),
         "night": (saturation: 0.0, lift: 7.0, tint: (0.35, 1.0, 0.45), grain: 0.12, vignette: 0.7, contrast: 1.1),
@@ -43,7 +45,7 @@
         "old_screen": (pixel_px: 3.0, scan: 0.35, steps: 16.0, tint: (0.75, 1.0, 0.8), vignette: 0.35),
         "painted": (paint_px: 6.0, saturation: 1.2),
         "pixels": (pixel_px: 6.0, steps: 12.0, saturation: 1.15),
-        "sketch": (lines: 1.0, line_px: 1.2, line_color: (0.13, 0.13, 0.17), hatch: 1.0, paper: (0.97, 0.95, 0.90), saturation: 0.0),
+        "sketch": (lines: 1.0, line_px: 1.2, line_color: (0.13, 0.13, 0.17), hatch: 1.0, wash: 0.62, dark_tone: 1.2, paper: (0.97, 0.95, 0.90), saturation: 0.0),
     },
 
     // Looks an effect puts on the picture for a moment, by the name its Look layer has (data/effects/).

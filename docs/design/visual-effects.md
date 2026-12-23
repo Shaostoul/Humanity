@@ -62,7 +62,9 @@ Each effect is a file that names blocks, so a new one is a text file and no new 
 7. **The final picture's style.** After brightness is set and before the interface is drawn: a colour table,
    drawn edges, big pixels, a painted look. 0.1 to 0.5 ms.
    **Built:** `effect_looks.rs`, eleven looks in `data/looks.ron`, chosen in Settings, Graphics, Look; an effect may put
-   one on for a moment. The painted one is a Kuwahara filter (Kuwahara and others 1976).
+   one on for a moment. The painted one is a Kuwahara filter (Kuwahara and others 1976). Dark places keep some tone
+   in the drawn ones (`dark_tone`), a line lies on the darker side of its edge so that words stay readable, and what
+   is behind smoke draws no line through it.
 8. **A second view.** What `mirror.rs` does, from another place: portals. It can cost as much as drawing the
    scene again, so one portal at a time.
    **Built:** `portals.rs`. A teleporter with a pair is one: its frame shows the place it leads to, as far as

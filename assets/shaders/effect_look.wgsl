@@ -16,6 +16,8 @@ struct Look {
     tint: vec4<f32>,
     // vignette, scan, heat, streaks
     c: vec4<f32>,
+    // dark_tone, wash; zw spare
+    d: vec4<f32>,
     // spare, the clock of what moves in it, how many warm things, 1 = the screen stores
     // light (an *Srgb one) and not what is shown
     how: vec4<f32>,
@@ -69,14 +71,24 @@ fn away(at: vec2<f32>) -> f32 {
 }
 
 // Where one thing ends and another begins: the distance breaks, or the surface turns (what a flat one
-// would have halfway between two dots is not there), or the brightness does.
+// would have halfway between two dots is not there), or the brightness does. Smoke, flames and shields have
+// no distance of their own, so what is behind them counts only where the picture itself changes. And a line
+// lies on the darker side of its edge, or thin bright things (words, wires, a roof's bars) would be all line.
 fn edge(at: vec2<f32>, far: f32) -> f32 {
     let x = vec2<f32>(far, 0.0);
     let y = vec2<f32>(0.0, far);
     let z = away(at);
     let bend = max(abs(away(at - x) + away(at + x) - 2.0 * z), abs(away(at - y) + away(at + y) - 2.0 * z)) / z;
-    let gray = abs(luma(seen(at - x)) - luma(seen(at + x))) + abs(luma(seen(at - y)) - luma(seen(at + y)));
-    return max(smoothstep(0.012, 0.05, bend), smoothstep(0.22, 0.5, gray));
+    let a = seen(at - x);
+    let b = seen(at + x);
+    let c = seen(at - y);
+    let d = seen(at + y);
+    let here = seen(at);
+    let changes = max(max(length(a - here), length(b - here)), max(length(c - here), length(d - here)));
+    let gray = abs(luma(a) - luma(b)) + abs(luma(c) - luma(d));
+    let line = max(smoothstep(0.012, 0.05, bend) * smoothstep(0.02, 0.06, changes), smoothstep(0.22, 0.5, gray));
+    let about = min(luma(a) + luma(b), luma(c) + luma(d)) * 0.5;
+    return line * (1.0 - smoothstep(0.02, 0.10, luma(here) - about));
 }
 
 fn speck(p: vec2<f32>) -> f32 {
@@ -169,13 +181,19 @@ fn fs_look(@builtin(position) pos: vec4<f32>) -> @location(0) vec4<f32> {
     }
     // The dark is lifted, the bright stays.
     c = vec3<f32>(1.0) - pow(max(vec3<f32>(1.0) - c, vec3<f32>(0.0)), vec3<f32>(1.0 + look.paper.w));
+    // Dark places keep some tone: only they are opened up, in their own colour.
+    c = c * (1.0 + look.d.x * pow(1.0 - min(luma(c), 1.0), 3.0));
     c = mix(vec3<f32>(luma(c)), c, look.b.z);
     c = max((c - 0.5) * look.b.w + 0.5, vec3<f32>(0.0)) * look.line.w * look.tint.rgb;
     if (look.a.z > 1.5) {
         let was = max(luma(c), 1.0e-3);
-        // Up to the next step at its middle, so black stays black and white stays white.
-        let now = floor(min(was, 1.0) * (look.a.z - 1.0) + 0.5) / (look.a.z - 1.0);
-        c = c * mix(now, was, 0.12) / was;
+        let most = look.a.z - 1.0;
+        // Up to the next step at its middle, so black stays black and white stays white; a little of the way there
+        // is a slope, or a soft shade would be cut into specks; and what is under the first step is dark, not black.
+        let t = min(was, 1.0) * most + 0.5;
+        let step_up = (floor(t) - 1.0 + smoothstep(0.0, 0.18, fract(t))) / most;
+        let now = max(step_up, 0.38 / most * smoothstep(0.0, 0.05, was));
+        c = c * min(mix(now, was, 0.12) / was, 4.0);
     }
     if (look.b.y > 0.001) {
         let shade = luma(c);
@@ -183,6 +201,8 @@ fn fs_look(@builtin(position) pos: vec4<f32>) -> @location(0) vec4<f32> {
         ink = max(ink, stroke(pos.xy, vec2<f32>(0.707, 0.707), 7.0) * smoothstep(0.62, 0.42, shade));
         ink = max(ink, stroke(pos.xy, vec2<f32>(0.707, -0.707), 7.0) * smoothstep(0.38, 0.22, shade));
         ink = max(ink, stroke(pos.xy, vec2<f32>(0.0, 1.0), 5.0) * smoothstep(0.20, 0.08, shade));
+        // Flat shade under the strokes, so that light words on a dark board are light still.
+        ink = max(ink, look.d.y * (1.0 - smoothstep(0.06, 0.30, shade)));
         let sheet = look.paper.rgb * (0.97 + 0.03 * speck(floor(pos.xy * 0.5)));
         c = mix(c, mix(sheet, look.line.rgb, ink * 0.8), look.b.y);
     }

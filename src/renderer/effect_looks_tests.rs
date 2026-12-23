@@ -83,6 +83,45 @@ mod on_the_card {
         depth
     }
 
+    /// The same, with its right half `beyond_m` away: a wall's end, and what is behind it.
+    fn wall_and_beyond(gpu: &Gpu, encoder: &mut wgpu::CommandEncoder, far_m: f32, beyond_m: f32) -> wgpu::TextureView {
+        let depth = wall(gpu, encoder, far_m);
+        let text = "@vertex fn vs(@builtin(vertex_index) i: u32) -> @builtin(position) vec4<f32> { return vec4<f32>(f32((i << 1u) & 2u) * 2.0 - 1.0, f32(i & 2u) * 2.0 - 1.0, 0.0, 1.0); }";
+        let module = gpu.device.create_shader_module(wgpu::ShaderModuleDescriptor { label: None, source: wgpu::ShaderSource::Wgsl(text.into()) });
+        let pipeline = gpu.device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
+            label: None,
+            layout: None,
+            vertex: wgpu::VertexState { module: &module, entry_point: Some("vs"), compilation_options: Default::default(), buffers: &[] },
+            fragment: None,
+            primitive: Default::default(),
+            depth_stencil: Some(wgpu::DepthStencilState {
+                format: wgpu::TextureFormat::Depth32Float,
+                depth_write_enabled: Some(true),
+                depth_compare: Some(wgpu::CompareFunction::Always),
+                stencil: Default::default(),
+                bias: Default::default(),
+            }),
+            multisample: Default::default(),
+            multiview_mask: None,
+            cache: None,
+        });
+        let clip = Camera::new().projection_matrix() * Vec3::new(0.0, 0.0, -beyond_m).extend(1.0);
+        let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
+            depth_stencil_attachment: Some(wgpu::RenderPassDepthStencilAttachment {
+                view: &depth,
+                depth_ops: Some(wgpu::Operations { load: wgpu::LoadOp::Load, store: wgpu::StoreOp::Store }),
+                stencil_ops: None,
+            }),
+            ..Default::default()
+        });
+        let half = SIDE as f32 / 2.0;
+        pass.set_viewport(half, 0.0, half, SIDE as f32, clip.z / clip.w, 1.0);
+        pass.set_pipeline(&pipeline);
+        pass.draw(0..3, 0..1);
+        drop(pass);
+        depth
+    }
+
     /// Send the work and read the picture back.
     fn read(gpu: &Gpu, mut encoder: wgpu::CommandEncoder, screen: &wgpu::Texture) -> Vec<Dot> {
         let back = gpu.device.create_buffer(&wgpu::BufferDescriptor { label: None, size: u64::from(SIDE * SIDE * 4), usage: wgpu::BufferUsages::COPY_DST | wgpu::BufferUsages::MAP_READ, mapped_at_creation: false });
@@ -96,13 +135,18 @@ mod on_the_card {
 
     /// The picture whose dots `f` gives, in `look`, everything in it 5 metres away.
     fn looked(gpu: &Gpu, look: &Look, warm: &[Warm], f: impl Fn(u32, u32) -> Dot) -> Vec<Dot> {
+        looked_at(gpu, look, warm, 5.0, f)
+    }
+
+    /// The same, with its right half `beyond_m` away.
+    fn looked_at(gpu: &Gpu, look: &Look, warm: &[Warm], beyond_m: f32, f: impl Fn(u32, u32) -> Dot) -> Vec<Dot> {
         let mut pass = LookPass::new(&gpu.device, FORMAT);
         let from = texture(gpu, FORMAT, wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST);
         let dots: Vec<u8> = (0..SIDE * SIDE).flat_map(|i| f(i % SIDE, i / SIDE)).collect();
         gpu.queue.write_texture(from.as_image_copy(), &dots, wgpu::TexelCopyBufferLayout { offset: 0, bytes_per_row: Some(SIDE * 4), rows_per_image: None }, from.size());
         pass.picture = Some(Picture { size: (SIDE, SIDE), view: from.create_view(&Default::default()) });
         let mut encoder = gpu.device.create_command_encoder(&Default::default());
-        let depth = wall(gpu, &mut encoder, 5.0);
+        let depth = wall_and_beyond(gpu, &mut encoder, 5.0, beyond_m);
         let projection = Camera::new().projection_matrix();
         let screen = texture(gpu, FORMAT, wgpu::TextureUsages::RENDER_ATTACHMENT | wgpu::TextureUsages::COPY_SRC);
         pass.draw(&gpu.device, &gpu.queue, &mut encoder, (projection, projection), look.numbers(), 0.0, warm, &depth, &screen.create_view(&Default::default()), None);
@@ -134,6 +178,47 @@ mod on_the_card {
         let heat = looked(&gpu, &Look { heat: 1.0, ..Default::default() }, &hot, |_, _| [90, 90, 90, 255]);
         let (there, beside) = (at(&heat, SIDE / 2, SIDE / 2), at(&heat, 2, SIDE / 2));
         assert!(there[0] > 200 && beside[0] < 100 && beside[2] > beside[1], "{there:?} {beside:?}");
+    }
+
+    /// THE DRAWN LOOKS ON A DARK SHIP (seen in the pictures, 2026-12-23: "most of the roof and walls are solid black, the
+    /// smoke is cut into stripes, and the signs can't be read"): a dim wall keeps its tone and is darker than a less
+    /// dim one; words on a dark board stand out from it as thin strokes; and no line goes through smoke at the end
+    /// of a wall behind it, while the bare wall's end has one.
+    /// RED 2026-12-23, each cure taken out by itself: "comic: a dim wall is 7" (black under the first step), "comic: a dim
+    /// wall is 43, a less dim one 50" (the dark not opened), "sketch: a stroke is 36, the board beside it 119" (lines on
+    /// both sides), "cartoon: over the wall's end the smoke is 101, beside it 191" (lines by distance alone).
+    #[test]
+    #[ignore]
+    fn the_drawn_looks_keep_the_dark_the_words_and_the_smoke() {
+        let Some(gpu) = open(Ask::new("drawn looks")) else { return };
+        let shipped = Looks::parse(include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/looks.ron"))).expect("data/looks.ron");
+        let gray = |v: u8| [v, v, v, 255];
+        let mean = |p: &[Dot], xs: std::ops::Range<u32>, ys: std::ops::Range<u32>| {
+            let of: Vec<f32> = ys.flat_map(|y| xs.clone().map(move |x| (y * SIDE + x) as usize)).map(|i| p[i][..3].iter().map(|c| f32::from(*c)).sum::<f32>() / 3.0).collect();
+            of.iter().sum::<f32>() / of.len() as f32
+        };
+        for name in ["cartoon", "comic", "sketch"] {
+            let look = &shipped.looks[name];
+            // Two dim walls, one above the other, a third apart as the eye has it.
+            let dim = looked(&gpu, look, &[], |_, y| if y < SIDE / 2 { gray(22) } else { gray(66) });
+            let (dark, less) = (mean(&dim, 4..60, 4..28), mean(&dim, 4..60, 36..60));
+            assert!(dark > 14.0 && less > dark + 14.0, "{name}: a dim wall is {dark}, a less dim one {less}");
+            // Strokes two dots wide, six apart, on a board.
+            let word = |x: u32, _: u32| if x % 8 < 2 { gray(190) } else { gray(10) };
+            let words = looked(&gpu, look, &[], word);
+            let faintest = (16..48).filter(|x| x % 8 < 2).map(|x| mean(&words, x..x + 1, 8..56)).fold(f32::MAX, f32::min);
+            // The brightest dot of it, not its mean: bare paper between pencil strokes is as light as a letter.
+            let board = (16..48).filter(|x| x % 8 >= 2).flat_map(|x| (8..56).map(move |y| (y * SIDE + x) as usize)).map(|i| words[i][1]).max().unwrap();
+            assert!(faintest > f32::from(board) + 40.0, "{name}: a stroke is {faintest}, a dot of the board beside it {board}");
+            // One gray over all of it, as thick smoke is, and a wall's end behind that; then the bare wall and what is beyond.
+            let end = SIDE / 2 - 3..SIDE / 2 + 3;
+            let smoke = looked_at(&gpu, look, &[], 50.0, |_, _| gray(170));
+            let (across, beside) = (mean(&smoke, end.clone(), 8..56), mean(&smoke, 8..20, 8..56));
+            assert!((across - beside).abs() < 8.0, "{name}: over the wall's end the smoke is {across}, beside it {beside}");
+            let bare = looked_at(&gpu, look, &[], 50.0, |x, _| if x < SIDE / 2 { gray(190) } else { gray(150) });
+            let darkest = end.map(|x| mean(&bare, x..x + 1, 8..56)).fold(f32::MAX, f32::min);
+            assert!(darkest < 80.0, "{name}: the wall's end has a line, {darkest}");
+        }
     }
 
     /// THE LINE IS ROUND THE THING: beside it and not on it, only where the thing is seen, and nothing at
