@@ -135,6 +135,9 @@ pub const GPU_IDS_WITHOUT_CPU_TWIN: &[&str] = &[
     // The far tree cards' cull (2026-11-14, renderer/tree_card_cull.rs): one compute pass recorded
     // inside `cpu.celestial`, so no per-pass CPU twin.
     "gpu.card_cull",
+    // One stand's effect on the effects row (2026-12-22, engine/effects_row.rs), timed by itself
+    // inside the particles' pass, so no per-pass CPU twin.
+    "gpu.particles_one",
 ];
 
 /// Whether `gpu.x` has a `cpu.x` stage the no-timestamp fallback can read.

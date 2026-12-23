@@ -158,6 +158,8 @@ pub(crate) struct EngineState {
     /// space dust for motion reference in the void. CPU-ticked each frame,
     /// drawn by the renderer's particle post-pass.
     pub(crate) particle_system: crate::renderer::particles::ParticleSystem,
+    /// Every effect on a stand along the first street, in Developer mode (engine/effects_row.rs).
+    pub(crate) effects_row: crate::engine::effects_row::EffectsRow,
     /// Last frame's ship_world_pos, for riding particles through
     /// floating-origin rebases (render space moves opposite the ship).
     pub(crate) prev_ship_world_pos: glam::DVec3,

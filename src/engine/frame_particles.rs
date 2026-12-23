@@ -360,6 +360,8 @@ pub(crate) fn run(state: &mut EngineState) {
                 }
             }
         }
+        // The effects row along the first street, in Developer mode (engine/effects_row.rs).
+        crate::engine::effects_row::frame(state, dt);
         state.particle_system.tick(dt);
     }
 

@@ -238,14 +238,13 @@ fn body_name(id: &str) -> String {
     humanity_core::cosmos::find_body(id).map_or_else(|| id.to_string(), |b| b.shown.clone())
 }
 
-/// The pack in reach in front of the player, and how many items it holds; None while
-/// anything the E chain in lib.rs tries first is targeted (a vehicle, an animal, a person, a
-/// door panel, a home machine, a built bed, chest or door), or a page, the editor or the
-/// death screen is up. The pack comes after all of them in the chain, so its prompt never
-/// promises an E another target takes.
-fn target(state: &EngineState) -> Option<(hecs::Entity, u32)> {
+/// Whether something the E chain in frame_keys.rs tries before the packs has E: a page, the editor,
+/// the death screen, a vehicle, an animal, a person, a door panel, a home machine or a built bed,
+/// chest or door. What comes after them in the chain (the packs, the effects row's stands) shows no
+/// prompt then, so a prompt never promises an E something else takes.
+pub(crate) fn e_is_taken(state: &EngineState) -> bool {
     let g = &state.gui_state;
-    let busy = g.shell.active_page != crate::gui::GuiPage::None
+    g.shell.active_page != crate::gui::GuiPage::None
         || g.build.construction_active
         || g.build.build_placing.is_some()
         || g.build.showroom_active
@@ -257,10 +256,19 @@ fn target(state: &EngineState) -> Option<(hecs::Entity, u32)> {
         || g.world_people.targeted_npc.is_some()
         || g.homes.targeted_control_panel.is_some()
         || g.homes.targeted_machine.is_some()
-        || !g.build.structure_prompt.is_empty();
-    if busy {
+        || !g.build.structure_prompt.is_empty()
+}
+
+/// The pack in reach in front of the player, and how many items it holds; None while
+/// anything the E chain in lib.rs tries first is targeted (a vehicle, an animal, a person, a
+/// door panel, a home machine, a built bed, chest or door), or a page, the editor or the
+/// death screen is up. The pack comes after all of them in the chain, so its prompt never
+/// promises an E another target takes.
+fn target(state: &EngineState) -> Option<(hecs::Entity, u32)> {
+    if e_is_taken(state) {
         return None;
     }
+    let g = &state.gui_state;
     let rules = &g.world.death_pack.rules;
     let half = f64::from(rules.look.size_m.1) * 0.5;
     let (eye, look) = (state.camera.position.as_dvec3(), state.camera.forward().as_dvec3());

@@ -6,16 +6,17 @@ The realistic half is `docs/design/renderer-roadmap.md` (its section 0 says what
 order). This is the other half: teleports, shields, beams, holograms, portals, the ship's jump, cartoon
 looks. Costs below are estimates for an RTX 4070 at 2560x1440, not measurements.
 
-Code today: `src/renderer/particles.rs`, `src/renderer/particles_gpu.rs`, `src/renderer/emission_pass.rs`,
+Code today: `src/renderer/particles.rs`, `src/renderer/particle_defs.rs`, `src/renderer/flash_guard.rs`,
+`src/engine/effects_row.rs`, `src/gui/effects_row.rs`, `src/renderer/particles_gpu.rs`, `src/renderer/emission_pass.rs`,
 `src/renderer/film_blur.rs`, `src/renderer/hologram.rs`, `src/renderer/mirror.rs`. Data today:
-`data/particles.ron`.
+`data/particles.ron`, `data/dev/effects_row.ron`.
 
 ## 1. What exists (checked against the code, 2026-12-22)
 
 | Piece | In play? |
 |---|---|
 | Particles on the graphics card (`particles_gpu.rs`) | Rain and snow only |
-| `data/particles.ron` | Eight of its 15 effects; welding only while somebody grinds or welds a door broken in an attack. Never started: fire, smoke, explosion, engine exhaust, healing, magic sparkle, bubbles |
+| `data/particles.ron` | Read live since 2026-12-22. All 15 run on the effects row (section 3a); the game itself starts eight, welding only while somebody grinds or welds a door broken in an attack. Not started by it yet: fire, smoke, explosion, engine exhaust, healing, magic sparkle, bubbles |
 | Glow drawn by adding light (`emission_pass.rs`) | The aurora only |
 | A blurred copy of the picture (`film_blur.rs`) | Mushroom tents' film; the copy can be reused |
 | Dissolve, per object | Only when a thing swaps to a simpler shape far away |
@@ -90,6 +91,9 @@ Both, because each answers a different question:
   street. The home's and the street's own files stay as they are.
 - The bursts take turns, so the row never passes three flashes in a second (section 4).
 - One button stops them all, and each stand shows what it costs a frame.
+- **Measured in the game 2026-12-23** (RTX 4070, 2560x1387, one running game, the row on, off and on again):
+  all 45 stands together take 0.005 ms a frame on the graphics card; fifty fires at once 0.006 ms, fifty
+  smokes 0.014 ms, where the whole frame takes about 18.6 ms.
 
 ## 4. Safety, built into block 1
 

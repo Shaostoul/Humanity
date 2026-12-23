@@ -329,6 +329,8 @@ pub const ELECTRICAL_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT")
 pub const WORLD_SHOWCASE_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/world/showcase.ron"));
 pub const DECORATIONS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/entities/decorations.ron"));
 pub const PARTICLES_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/particles.ron"));
+/// Where every effect's stand goes on the first street, in Developer mode (src/engine/effects_row.rs).
+pub const EFFECTS_ROW_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/dev/effects_row.ron"));
 pub const CREDITS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/credits.ron"));
 pub const CONTRIBUTIONS_JSON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/contributions.json"));
 pub const ONBOARDING_QUESTS_JSON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/onboarding/quests.json"));
@@ -726,6 +728,7 @@ pub fn get_embedded(path: &str) -> Option<&'static str> {
         "world/showcase.ron" => Some(WORLD_SHOWCASE_RON),
         "entities/decorations.ron" => Some(DECORATIONS_RON),
         "particles.ron" => Some(PARTICLES_RON),
+        "dev/effects_row.ron" => Some(EFFECTS_ROW_RON),
         "credits.ron" => Some(CREDITS_RON),
         "contributions.json" => Some(CONTRIBUTIONS_JSON),
         "onboarding/quests.json" => Some(ONBOARDING_QUESTS_JSON),
@@ -1400,6 +1403,7 @@ pub const EMBEDDED_KEYS: &[&str] = &[
     "world/showcase.ron",
     "entities/decorations.ron",
     "particles.ron",
+    "dev/effects_row.ron",
     "credits.ron",
     "contributions.json",
     "onboarding/quests.json",

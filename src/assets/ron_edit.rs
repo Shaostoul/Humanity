@@ -283,6 +283,71 @@ pub fn append_top_level_field(
     Ok(out)
 }
 
+/// Set fields of ONE entry of a file that is a map of structs,
+/// `{ "fire": ( ... ), "smoke": ( ... ) }` (data/particles.ron, 2026-12-22: an effect saved from its
+/// stand on the street). Every byte outside the values written stays as it was: the other entries, the
+/// notes, the entry's own notes. A field the entry does not have yet is added at its end, as
+/// `set_or_append_top_level_field` does, and the whole result has to parse before it is handed back.
+pub fn set_map_entry_fields(
+    ron_text: &str,
+    key: &str,
+    fields: &[(&str, String)],
+) -> Result<String, RonEditError> {
+    let span = map_entry_span(ron_text, key)?;
+    let mut entry = span.slice(ron_text).to_string();
+    for (field, value) in fields {
+        entry = set_or_append_top_level_field(&entry, field, value)?;
+    }
+    let mut out = String::with_capacity(ron_text.len() + entry.len());
+    out.push_str(&ron_text[..span.value_start]);
+    out.push_str(&entry);
+    out.push_str(&ron_text[span.value_end..]);
+    if let Err(e) = ron::from_str::<ron::Value>(&out) {
+        return Err(RonEditError::ResultUnparseable(e.to_string()));
+    }
+    Ok(out)
+}
+
+/// Where the value of the entry `"key"` stands in a file that is one map.
+fn map_entry_span(ron_text: &str, key: &str) -> Result<FieldSpan, RonEditError> {
+    if ron_text.starts_with('\u{feff}') {
+        return Err(RonEditError::LeadingBom);
+    }
+    let mut s = Scanner::new(ron_text);
+    s.skip_trivia()?;
+    if s.peek() != Some(b'{') {
+        return Err(RonEditError::Malformed { at: s.pos, what: "expected a map, { ... }" });
+    }
+    s.pos += 1;
+    let quoted = format!("{key:?}");
+    loop {
+        s.skip_trivia()?;
+        match s.peek() {
+            None => return Err(RonEditError::Unterminated { at: s.pos, what: "map" }),
+            Some(b'}') => return Err(RonEditError::FieldNotFound(key.to_string())),
+            Some(b'"') => {}
+            Some(_) => return Err(RonEditError::Malformed { at: s.pos, what: "expected a quoted entry name" }),
+        }
+        let name_at = s.pos;
+        s.skip_string()?;
+        let name = &ron_text[name_at..s.pos];
+        s.skip_trivia()?;
+        if s.peek() != Some(b':') {
+            return Err(RonEditError::Malformed { at: s.pos, what: "expected ':' after the entry's name" });
+        }
+        s.pos += 1;
+        s.skip_trivia()?;
+        let value_start = s.pos;
+        let value_end = s.scan_value_end(b'}')?;
+        if name == quoted {
+            return Ok(FieldSpan { value_start, value_end });
+        }
+        if s.peek() == Some(b',') {
+            s.pos += 1;
+        }
+    }
+}
+
 /// Locate the value span of one top-level field. Errors if the field is
 /// missing (the caller decides whether to append; we never guess).
 pub fn get_top_level_field_span(
@@ -380,7 +445,7 @@ fn walk_top_level_fields(
         s.skip_trivia()?; // value_start lands PAST comments, so `x: /* c */ 5`
                           // keeps its comment on a rewrite
         let value_start = s.pos;
-        let value_end = s.scan_value_end()?;
+        let value_end = s.scan_value_end(b')')?;
         if value_end == value_start {
             return Err(RonEditError::EmptyValue(name.to_string()));
         }
@@ -702,7 +767,10 @@ impl<'a> Scanner<'a> {
     /// the value. `last_code_end` only advances on CODE bytes, so trailing
     /// whitespace and same-line comments between the value and its comma
     /// stay outside the span (and therefore survive a rewrite).
-    fn scan_value_end(&mut self) -> Result<usize, RonEditError> {
+    ///
+    /// `closer` is what ends the body the value stands in: ')' for a struct, '}' for a map
+    /// (`set_map_entry_fields`).
+    fn scan_value_end(&mut self, closer: u8) -> Result<usize, RonEditError> {
         let mut depth = 0usize;
         let mut last_code_end = self.pos;
         loop {
@@ -729,21 +797,16 @@ impl<'a> Scanner<'a> {
                     self.pos += 1;
                     last_code_end = self.pos;
                 }
-                Some(b')') => {
-                    if depth == 0 {
-                        // The struct body's own closer: the value ended just
-                        // before it (last field, no trailing comma).
-                        return Ok(last_code_end);
-                    }
-                    depth -= 1;
-                    self.pos += 1;
-                    last_code_end = self.pos;
+                Some(b) if b == closer && depth == 0 => {
+                    // The body's own closer: the value ended just before it
+                    // (last field, no trailing comma).
+                    return Ok(last_code_end);
                 }
-                Some(b']') | Some(b'}') => {
+                Some(b')') | Some(b']') | Some(b'}') => {
                     if depth == 0 {
                         return Err(RonEditError::Malformed {
                             at: self.pos,
-                            what: "unbalanced ']' or '}' in field value",
+                            what: "unbalanced closing bracket in field value",
                         });
                     }
                     depth -= 1;
@@ -1425,5 +1488,27 @@ mod tests {
         let appended =
             set_or_append_top_level_field(text, "has_water", "false").expect("appends");
         assert!(appended.contains("has_water: false"));
+    }
+
+    /// ONE ENTRY OF A MAP CHANGES AND NOTHING ELSE DOES (data/particles.ron, an effect saved from its
+    /// stand): the entry named takes the new values, a field it did not have is added inside it, and
+    /// its neighbours and every note stay byte for byte, whichever entry it is; a name the file does
+    /// not have, a value that is no value and a file that is no map are refused.
+    /// Seen red 2026-12-22 with the closing brace of the map read as the closer of a struct: the last
+    /// entry was "unbalanced closing bracket in field value".
+    #[test]
+    fn a_map_entry_is_edited_in_place() {
+        let text = "// notes with a \"b\": ( in them\n{\n    \"a\": (\n        x: 1.0, // keep a\n        y: 2.0,\n    ),\n    // about b\n    \"b\": (\n        x: 1.0, // keep b\n        note: \"}, \\\"a\\\": (\",\n    )\n}\n";
+        for (key, other) in [("a", "x: 1.0, // keep b"), ("b", "x: 1.0, // keep a")] {
+            let out = set_map_entry_fields(text, key, &[("x", "5.5".into()), ("z", "(1.0, 0.0)".into())]).expect("edits");
+            assert!(out.contains(&format!("x: 5.5, // keep {key}")) && out.contains(other), "{out}");
+            assert_eq!(out.matches("z: (1.0, 0.0),").count(), 1, "{out}");
+            assert!(out.contains("// about b") && out.starts_with("// notes with a \"b\": ( in them\n{"), "{out}");
+            let back = out.replace("5.5", "1.0").replace("        z: (1.0, 0.0),\n", "");
+            assert_eq!(back, text, "only the values asked for changed");
+        }
+        assert!(matches!(set_map_entry_fields(text, "c", &[]), Err(RonEditError::FieldNotFound(_))));
+        assert!(set_map_entry_fields(text, "a", &[("x", "1.0 2.0".into())]).is_err());
+        assert!(set_map_entry_fields("(x: 1.0)", "x", &[]).is_err());
     }
 }
