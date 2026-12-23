@@ -376,7 +376,7 @@ impl RoomCaptures {
             for (k, group) in sets.iter().enumerate() {
                 pass.set_bind_group(0, group, &[]);
                 let tiles = (t.side >> (k + 1)).div_ceil(8);
-                pass.dispatch_workgroups(tiles, tiles, 1);
+                pass.dispatch_workgroups(tiles, tiles, 6);
             }
         }
     }

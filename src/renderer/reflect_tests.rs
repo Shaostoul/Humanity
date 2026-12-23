@@ -8,6 +8,25 @@ use crate::renderer::shader_loader::assembled_pbr_source;
 
 const CUBE_WGSL: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/sky_cube.wgsl"));
 
+/// EVERY COMPUTE SHADER FITS EVERY CARD: a workgroup of more than the 256 threads each graphics card must
+/// offer parses, validates and compiles, and then stops the game as it starts (both cube shaders had
+/// 8 x 8 x 6 for an evening).
+#[test]
+fn a_workgroup_fits_every_card() {
+    let most = wgpu::Limits::default().max_compute_invocations_per_workgroup;
+    let dir = concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders");
+    let mut seen = 0;
+    for file in std::fs::read_dir(dir).expect("the shaders").flatten().map(|f| f.path()).filter(|p| p.extension().is_some_and(|e| e == "wgsl")) {
+        let text = std::fs::read_to_string(&file).expect("a shader");
+        for size in text.split("@workgroup_size(").skip(1).filter_map(|t| t.split(')').next()) {
+            let threads: u32 = size.split(',').map(|n| n.trim().parse::<u32>().expect("a plain number")).product();
+            assert!(threads <= most, "{}: a workgroup of {size} is {threads} threads, over {most}", file.display());
+            seen += 1;
+        }
+    }
+    assert!(seen > 10, "only {seen} compute shaders found");
+}
+
 /// THE SHADER'S WAY FROM A PIXEL BACK TO THE PLACE IT SHOWS (`fs_reflect`), in Rust: the ray from the
 /// uniform, and the depth's distance along it.
 fn place_at(u: &ReflectUniforms, ndc: [f32; 2], depth: f32) -> Vec3 {

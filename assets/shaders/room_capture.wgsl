@@ -25,7 +25,7 @@ const PI: f32 = 3.14159265359;
 const TAPS: u32 = 32u;
 
 // The source's next mip: each texel the mean of the four under it.
-@compute @workgroup_size(8, 8, 6)
+@compute @workgroup_size(8, 8)
 fn cs_half(@builtin(global_invocation_id) id: vec3<u32>) {
     let size = textureDimensions(made);
     if (id.x >= size.x || id.y >= size.y || id.z >= 6u) {
@@ -56,7 +56,7 @@ fn radical_inverse(i: u32) -> f32 {
     return f32(reverseBits(i)) * 2.3283064365386963e-10;
 }
 
-@compute @workgroup_size(8, 8, 6)
+@compute @workgroup_size(8, 8)
 fn cs_filter(@builtin(global_invocation_id) id: vec3<u32>) {
     let side = u32(u.mip.x);
     if (id.x >= side || id.y >= side || id.z >= 6u) {

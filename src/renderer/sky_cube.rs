@@ -165,7 +165,7 @@ impl SkyCube {
             pass.set_bind_group(0, group, &[]);
             let tiles = (SIZE >> m).div_ceil(8);
             // The six faces are one workgroup deep.
-            pass.dispatch_workgroups(tiles, tiles, 1);
+            pass.dispatch_workgroups(tiles, tiles, 6);
         }
     }
 }
