@@ -425,7 +425,7 @@ impl Pipeline {
                             has_dynamic_offset: false,
                             // The header and one room: the smallest valid table.
                             min_binding_size: wgpu::BufferSize::new(
-                                super::room_probes::HEADER_BYTES + super::room_probes::ROOM_BYTES,
+                                super::room_probes::ROOMS_AT + super::room_probes::ROOM_BYTES,
                             ),
                         },
                         count: None,

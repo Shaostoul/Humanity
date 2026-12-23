@@ -173,11 +173,10 @@ keep what they have.
 megashader and the update shader). The room is picked half a metre along the
 normal and accepted within 0.25 m of a box: an inside wall face picks the room
 it faces, and the outside of the hull picks nothing. The room table is written
-in pick order every frame (`room_probes::pick_order`): nearest the eye first,
-so what is on screen stops within a step or two (ordering by size alone put the
-greenhouse, seen through the great room's glass wall, behind thirty smaller
-rooms), and every room ahead of any room whose box contains it (the commons
-hall's box contains nine small rooms). The first box containing the point wins. Then DDGI's sample: the 8 probes of the cell around the point
+in pick order (`room_probes::pick_order`): the smallest room first, so every room
+is ahead of any room whose box contains it (the commons hall's box contains nine
+small rooms). A pixel asks the ROOM GRID which of them to test ("The room grid", below), and the
+first box containing the point wins. Then DDGI's sample: the 8 probes of the cell around the point
 offset 0.1 m along the normal, each weighted by the smooth backface term, the
 Chebyshev test on its depth moments, the weight crush at 0.2 and its trilinear
 weight, blended in square-root space. A probe with no trilinear weight is
@@ -571,23 +570,21 @@ than the colour's own). The next rung for a near neighbour is its lamps in the
 fragment loop once its party wall's shadow is assured, and then its rooms
 resident, when the probes would need the unlit lamps' first arrival the same way.
 
-**Each plot is one row of the table (the pick's cost, 2026-11-14).** The first
-boot measured what the flat walk cost: a fragment outside every room (the green,
-the street, a yard, a house's outside wall) walks every row for the nearest room
-within the margin, and the neighbours put 175 to 201 rooms there, +1.2 to +2.4 ms
-of `gpu.scene` with `cs_ambient` unchanged. So the table is laid out by
-`room_probes::table_order`: the own rooms in `pick_order`, then each lit plot,
-nearest the eye first, its rooms together in the order its design keeps them (a
-room inside another's box ahead of it, worked out once a design); after all the
-rooms, a row per plot (`pack_plot`: its rooms' union box, counts.x its first
-room's row, counts.y how many), counted in the header's gmax.w. The pick
-(`gi_pick_room`, the twin `pick_room_counted`) walks the own rooms, then tests
-each plot's box once and walks its rooms only when the box is nearer than the
-best room so far: exactly the flat walk's answer over the same order, about one
-box a plot from the green. The floor slabs' rows follow the plot rows. Plots
-never nest in each other or in a zone, so the containment rule needs no step
-across them, and `pick_order` (quadratic in rooms, every frame) runs over the own
-rooms only. Held by `a_fragment_outside_every_room_tests_each_plot_once`.
+### The room grid (the pick's cost, 2026-12-23)
+
+A pixel in no room (the street, a
+lawn, a house's outside wall, every home past the first dozen) had to test every room
+to learn that it is in none. The neighbours' 175 to 201 rooms were first gathered into
+a row a plot (2026-11-14), but the ship's own rooms were still walked one by one, and
+aboard the generated ship those are 115: its halls, streets and pods count as own.
+Now the ground the rooms stand on is cut into 128 x 128 squares
+(`room_probes::RoomGrid`), and each lists the rows of the rooms that come within
+0.35 m of it, in pick order; a pixel tests those of its own square. The answer is the
+whole table's, held by `the_room_grid_picks_what_the_whole_table_picks` and, over the
+real ship, `a_pixel_tests_the_few_rooms_that_can_hold_it`. The grid is worked out when
+the rooms change (128 KB, sent once), and on every frame with the reuse switch off.
+The plot rows and the sorting by the eye's place, done every frame, went with it, so
+two boxes that overlap now pick the same way from everywhere.
 
 ## 4. Measured
 
