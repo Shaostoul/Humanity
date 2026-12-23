@@ -769,10 +769,11 @@ cells across and along, never one size in code. Rung 2 below waits for the third
    - **3c, the homes that stand on the far plots. Built 2026-12-22.** Every plot past the dozen drawn
      as themselves stands its own home, with walls, a roof and trees, on 3b's picture of it.
      - **What is drawn** (`humanity_ship::plot_copies`): the plot's own design, from the same walls the
-       home is built from, bent to the curved floor. Three distances, each in `drums.ron`'s
-       `far_plots`: whole, with its doors and windows and its glass on bars, to 300 m (`whole_m`);
-       plain, its walls without openings and its glass roof carrying its bars' lightness as a tint, to
-       1,500 m (`plain_m`), where a home is a few pixels tall; the picture alone past that. Each fades
+       home is built from, bent to the curved floor. Four distances, each in `drums.ron`'s
+       `far_plots`: as the near homes are, with glass you see through on its bars, to 120 m
+       (`glass_m`); its glass solid, in the colour the glass, its bars and the rooms behind it made
+       together, to 300 m (`whole_m`); its walls without openings too, to 1,500 m (`plain_m`), where a
+       home is a few pixels tall; the picture alone past that. Each fades
        into the next over a tenth of the distance, one coming as the other goes. The picture stays
        under all of them, so the ground, the beds and the paths are the same at every distance; the
        home's own floor plate is left out, or it would lie over them.
@@ -784,11 +785,18 @@ cells across and along, never one size in code. Rung 2 below waits for the third
        was a cull on the graphics card and one indirect draw. The cells in reach are few enough that
        choosing them on the processor is cheaper than the passes that would replace it, and it needs no
        second path through the renderer.
+     - **The order they are drawn in** is most of what they cost. What is nearest is drawn first, so
+       what it hides is never worked out: the scene's own things, then the copies by distance, then the
+       ship's floor and roof, which the homes stand in front of.
+     - **Their rooms are lit at night** (`plot_copies::lit`): each corner of a far home's walls carries
+       what its own lamps send it past the walls between, worked out once as the pictures are baked, and
+       a solid pane carries the light on the floor behind it.
+     - **The streets go on past the drawn ones:** the floor's shader paves the same strips between the
+       plots, in the paving's own look, from where the near streets' slabs stop.
      - **Neighbours differ** as their pictures do: each plot's own garden and tone, and the odd rows'
        designs turned over (they need meshes of their own, wound the other way).
      - **Turning them off:** the showcase pin `standing_homes` "0", for measuring them.
-     - **Not yet:** they cast no shadow and show no lit window at night, and mirrors and camera screens
-       leave them out.
+     - **Not yet:** they cast no shadow, and mirrors and camera screens leave them out.
 COST_3C
    - **3d, lights and variety.** Each plot's own tone and the design turned over for the odd rows came
      with 3b. **The homes' own lamps, built 2026-12-22:** each garden's picture carries the light of

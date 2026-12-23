@@ -42,9 +42,9 @@ const HOME_RADIUS_M: f64 = 34.0;
 /// 11 cm each).
 const WALLS_PX: u32 = 512;
 
-/// Which drawing of a picture's home: the picture, turned over or not, whole or plain.
+/// Which drawing of a picture's home: the picture, turned over or not, and its detail.
 fn set_index(picture: usize, turned: bool, detail: Detail) -> usize {
-    picture * 4 + usize::from(turned) * 2 + usize::from(detail == Detail::Plain)
+    (picture * 2 + usize::from(turned)) * Detail::ALL.len() + detail as usize
 }
 
 /// What the worker makes: every piece once, which of them each drawing is made of (`set_index`), and
@@ -65,7 +65,7 @@ pub(crate) fn make(names: &[Picture], floors: &[PlotFloor], plan: &ShipPlan, rul
     let mut made = Made::default();
     let Some(first) = plan.rings.first() else { return made };
     let site = Site { along_m: rules.grid.cell_along_m as f32, around_m: rules.grid.cell_around_m as f32, radius_m: first.grid.radius_m };
-    made.sets = vec![Vec::new(); names.len() * 4];
+    made.sets = vec![Vec::new(); set_index(names.len(), false, Detail::Whole)];
     let mut stand = |list: &[Piece], turned: bool| -> Vec<usize> {
         list.iter()
             .map(|p| {
@@ -93,7 +93,7 @@ pub(crate) fn make(names: &[Picture], floors: &[PlotFloor], plan: &ShipPlan, rul
         let beds = beds.map(|p| lit(p, lamps, walls));
         for turned in [false, true] {
             let beds = stand(beds.as_slice(), turned);
-            for detail in [Detail::Whole, Detail::Plain] {
+            for detail in Detail::ALL {
                 let shell = shells.entry((kind.as_str(), turned, detail)).or_insert_with(|| {
                     let list: Vec<Piece> = pieces(&design.body, detail).into_iter().map(|p| lit(p, lamps, walls)).collect();
                     stand(&list, turned)
@@ -160,6 +160,7 @@ pub(crate) struct Grove {
 #[derive(Default, Clone, Copy, PartialEq)]
 pub(crate) struct CopiesReport {
     pub whole: usize,
+    pub shut: usize,
     pub plain: usize,
     pub draws: usize,
     pub triangles: usize,
@@ -169,7 +170,7 @@ pub(crate) struct CopiesReport {
 
 pub(crate) fn probe_json(c: &PlotCopies) -> serde_json::Value {
     let r = &c.report;
-    serde_json::json!({ "whole": r.whole, "plain": r.plain, "draws": r.draws, "triangles": r.triangles, "groves": r.groves, "place_ms": r.place_ms, "meshes": c.drawn.len(), "vram_bytes": c.bytes })
+    serde_json::json!({ "whole": r.whole, "shut": r.shut, "plain": r.plain, "draws": r.draws, "triangles": r.triangles, "groves": r.groves, "place_ms": r.place_ms, "meshes": c.drawn.len(), "vram_bytes": c.bytes })
 }
 
 /// A skin's look, as the near homes' same part is drawn (engine/home_meshes.rs
@@ -269,20 +270,22 @@ pub(crate) fn place(state: &mut EngineState, solids: &mut [RenderObject], ship: 
                     g.push(CopyInstance::new(at, turned, tint(s.tone), fade));
                     match detail {
                         Detail::Whole => report.whole += 1,
+                        Detail::Shut => report.shut += 1,
                         Detail::Plain => report.plain += 1,
                     }
                 }
             }
         });
     }
-    let mut placed = Vec::with_capacity(report.whole + report.plain);
+    let mut placed = Vec::with_capacity(report.whole + report.shut + report.plain);
     let mut draws = Vec::new();
-    // Nearest first: the whole homes before the plain ones past them, and each drawing's own by how far
-    // off they stand (the glass is the same blend either way round, to within what a tint changes).
+    // Nearest first: the whole homes, the shut ones past them, then the plain, and each drawing's own by
+    // how far off they stand (the glass is the same blend either way round, to within what a tint
+    // changes).
     let far = |i: &CopyInstance| Vec3::new(i.pos_fade[0], i.pos_fade[1], i.pos_fade[2]).distance_squared(state.camera.position);
     c.groups.iter_mut().for_each(|g| g.sort_unstable_by(|a, b| far(a).total_cmp(&far(b))));
-    let plain = |n: &usize| n % 2 == set_index(0, false, Detail::Plain);
-    let order = (0..c.groups.len()).filter(|n| !plain(n)).chain((0..c.groups.len()).filter(plain));
+    let sets = c.groups.len();
+    let order = Detail::ALL.into_iter().flat_map(|d| (d as usize..sets).step_by(Detail::ALL.len()));
     for (group, set) in order.map(|n| (&c.groups[n], &c.sets[n])).filter(|(g, _)| !g.is_empty()) {
         let first = placed.len() as u32;
         placed.extend_from_slice(group);
@@ -299,19 +302,20 @@ pub(crate) fn place(state: &mut EngineState, solids: &mut [RenderObject], ship: 
 
 /// EVERY PICTURE HAS A HOME TO STAND (2026-12-22), checked on the shipped files' one bake by
 /// far_plots.rs's `far_plots_bake_every_garden_the_rings_show`: each picture the rings show stands
-/// something in all four drawings, plain never more than whole; the homesteads, which are most of
+/// something in all its drawings, each never more than the one nearer the eye; the homesteads, which are most of
 /// the ring, have solid walls and glass; and everything together keeps to its memory.
 #[cfg(test)]
 pub(crate) fn check_made(made: &Made, names: &[Picture], rings: usize) {
-    assert_eq!((made.sets.len(), made.rings.len()), (names.len() * 4, rings));
+    assert_eq!((made.sets.len(), made.rings.len()), (set_index(names.len(), false, Detail::Whole), rings));
     let triangles = |set: &Vec<usize>| set.iter().map(|&p| made.pieces[p].indices.len() / 3).sum::<usize>();
     for (n, (kind, garden)) in names.iter().enumerate() {
         for turned in [false, true] {
-            let [whole, plain] = [Detail::Whole, Detail::Plain].map(|d| &made.sets[set_index(n, turned, d)]);
-            eprintln!("{kind}/{garden:?} turned {turned}: {} triangles whole, {} plain", triangles(whole), triangles(plain));
-            assert!(triangles(plain) > 0 && triangles(plain) <= triangles(whole), "{kind}/{garden:?}");
+            let [whole, shut, plain] = Detail::ALL.map(|d| &made.sets[set_index(n, turned, d)]);
+            eprintln!("{kind}/{garden:?} turned {turned}: {} triangles whole, {} shut, {} plain", triangles(whole), triangles(shut), triangles(plain));
+            assert!(triangles(plain) > 0 && triangles(plain) <= triangles(shut) && triangles(shut) <= triangles(whole), "{kind}/{garden:?}");
+            assert!(!shut.iter().chain(plain).any(|&p| made.pieces[p].skin.see_through()), "{kind}/{garden:?}: far glass is solid");
             if kind == humanity_ship::ring_plots::PLOT_KIND {
-                for set in [whole, plain] {
+                for set in [whole, shut, plain] {
                     assert!(set.iter().any(|&p| matches!(made.pieces[p].skin, Skin::Solid(_))), "{kind}/{garden:?} has no wall");
                     assert!(set.iter().any(|&p| matches!(made.pieces[p].skin, Skin::GlassWall(_))), "{kind}/{garden:?} has no glass wall");
                 }

@@ -4067,10 +4067,11 @@ sized for its 225 m end vaults.
   from, so at night the far side is a town of small lights and glowing greenhouses
   (`drums.ron`'s `far_plots`, `plot_bake.rs`, `plot_floor.rs`, `src/engine/far_plots.rs`).
 - **The street goes on past the last home** (2026-12-22, rung 3c): on those plots out to 1.5 km the
-  homes stand, with walls, doors, windows and glass roofs, and their trees to 500 m, each on its own
-  picture. They thin to plain walls past 300 m, then to the picture alone. A mod changes the distances
-  in `drums.ron`'s `far_plots` (`whole_m`, `plain_m`, `trees_m`; `humanity_ship::plot_copies`,
-  `src/engine/plot_copies.rs`, `src/renderer/copies.rs`).
+  homes stand, with walls, doors, windows and glass roofs, their rooms lit at night, and their trees to
+  500 m, each on its own picture and its own paved street. Past 120 m their glass is drawn solid, past
+  300 m their walls are plain, then the picture stands alone. A mod changes the distances in
+  `drums.ron`'s `far_plots` (`glass_m`, `whole_m`, `plain_m`, `trees_m`;
+  `humanity_ship::plot_copies`, `src/engine/plot_copies.rs`, `src/renderer/copies.rs`).
 - **The deck opens over a shaft** (2026-12-22): the ship's 5 m deck has a hole exactly where the walls of a
   lift's or a stair's shaft go down through it, one under each near home and one for any shaft built in
   the editor: four walls that rise through the whole deck and meet are enough, and moving them moves the

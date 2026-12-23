@@ -523,7 +523,7 @@ mod tests {
     }
 
     /// THE GROUND SENDS UP ITS OWN COLOUR (2026-12-22): on the shipped ship the middle of every street
-    /// and of Main Street is paving, over three times as light as the floor on average and no greener
+    /// and of Main Street is paving, over twice as light as the floor on average (its streets are in that) and no greener
     /// than it is red; a garden beside it is not; and a spot far round the ring has a colour too.
     fn check_ground(g: &RingGround) {
         assert!(g.places.len() >= 12, "{} places stand as themselves", g.places.len());
@@ -538,7 +538,7 @@ mod tests {
             streets += 1;
             let mid = [p.at[0] + p.size[0] / 2.0, p.at[1] + p.size[1] / 2.0];
             let c = g.colour(mid[0], mid[1]);
-            assert!(ratio(c)[1] > 3.0 && (c[1] / c[0] - 1.0).abs() < 0.15, "the street at {mid:?} m sends up {c:?}, {:?} of the floor's average", ratio(c));
+            assert!(ratio(c)[1] > 2.0 && (c[1] / c[0] - 1.0).abs() < 0.15, "the street at {mid:?} m sends up {c:?}, {:?} of the floor's average", ratio(c));
         }
         assert!(streets >= 12, "{streets} streets");
         let all: Vec<[f32; 3]> = (0..400).map(|i| g.colour(7000.0 + f64::from(i) * 1.7, 400.0)).collect();

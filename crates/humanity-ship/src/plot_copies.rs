@@ -11,10 +11,15 @@
 //! ONE MESH, MANY HOMES. Each design's own shell (`HomeStructure::bake_shell`, what the near
 //! neighbours are drawn from) is made once into a few pieces, one a colour or glass (`pieces`), and
 //! each piece is drawn at every cell that shows it, from a list of 48-byte placements
-//! (src/renderer/copies.rs). Two details: WHOLE, with its doors and windows, and PLAIN, its walls
-//! without openings and its glass roofs without their bars, for homes a few hundred metres off, where
-//! a window is a pixel or two and a 10 cm rafter a third of one. The plain glass takes on the bars'
-//! colour by the share of the roof they cover (`with_bars`), so a roof is as light either way.
+//! (src/renderer/copies.rs). Three details (`Detail`): WHOLE, as the near homes are drawn; SHUT, its
+//! glass drawn solid and its glass roofs without their bars; and PLAIN, its walls without openings
+//! too, for homes a few hundred metres off, where a window is a pixel or two.
+//!
+//! WHY GLASS IS SHUT so near. A street of greenhouses is looked at through one another: from Main Street
+//! some fifty panes lay over each pixel, each worked out and blended, 5.7 ms of an RTX 4070's frame
+//! (measured 2026-12-22). A solid pane hides what is behind it, and that costs nothing. Its colour
+//! is what the glass and the lit rooms behind it made together (`shut`), the bars' share in it
+//! (`with_bars`), and the picture under the home shows the same roof.
 //!
 //! ON A CURVED FLOOR. A home is drawn flat and the ring's floor is not: across a plot's 55 m it
 //! rises 17 cm at the edges (r - sqrt(r^2 - 27.5^2) at 2,286 m). So each piece is bent to the ring
@@ -63,9 +68,12 @@ pub enum Skin {
 impl Skin {
     /// Whether what is behind it shows through.
     pub fn see_through(&self) -> bool {
-        matches!(self, Skin::GlassWall(_) | Skin::GlassRoof(_))
+        matches!(self, Skin::GlassWall(c) | Skin::GlassRoof(c) if c[3] < SOLID)
     }
 }
+
+/// A colour this near whole stops all of the view.
+const SOLID: f32 = 0.999;
 
 /// One mesh of a design.
 #[derive(Debug, Clone)]
@@ -78,8 +86,32 @@ pub struct Piece {
 /// How much of a design is drawn.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum Detail {
+    /// As the near homes are drawn.
     Whole,
+    /// Its glass solid, its roofs' bars in the glass's colour.
+    Shut,
+    /// And its walls without doors or windows.
     Plain,
+}
+
+impl Detail {
+    pub const ALL: [Detail; 3] = [Detail::Whole, Detail::Shut, Detail::Plain];
+}
+
+/// How much of the light on a floor under glass comes back out through a wall of it by day: the rooms'
+/// own walls, which face sideways, are far darker than their floors.
+const ROOM_SHARE: f32 = 0.35;
+/// How far a shut glass wall leans to the light overhead, as what shows through it is lit from there.
+const ROOM_LEAN: f32 = 0.3;
+
+/// How far in from a glass wall the floor is looked at for the light its room shows at night, metres.
+const ROOM_IN_M: f32 = 1.5;
+
+/// Glass drawn solid: its colour over the rooms behind it (`behind`, linear), as the pictures blend it.
+fn shut(glass: [f32; 4], behind: [f32; 3]) -> [f32; 4] {
+    let a = glass[3];
+    let c = [0, 1, 2].map(|k| glass[k] * a + behind[k] * (1.0 - a));
+    [c[0], c[1], c[2], 1.0]
 }
 
 /// A face lying this near the ground is the plot's own floor plate, metres: the picture under the home
@@ -97,7 +129,7 @@ pub fn without(mut piece: Piece, drop: impl Fn([&Vertex; 3]) -> bool) -> Piece {
 pub fn pieces(body: &HomeStructure, detail: Detail) -> Vec<Piece> {
     let plain;
     let body = match detail {
-        Detail::Whole => body,
+        Detail::Whole | Detail::Shut => body,
         Detail::Plain => {
             let mut b = body.clone();
             for w in &mut b.walls {
@@ -123,20 +155,43 @@ pub fn pieces(body: &HomeStructure, detail: Detail) -> Vec<Piece> {
             None => out.push(Piece { skin, vertices: v, indices: i }),
         }
     };
+    let solid = detail != Detail::Whole;
+    let floor = floor_colour(&shell.opaque);
+    // The glass drawn solid, and in its texture coordinates how much of a lamp's light in the rooms
+    // behind it comes out, over its own colour (`lit`).
+    let solid_glass = |glass: [f32; 4], share: f32, (mut v, i): (Vec<Vertex>, Vec<u32>)| {
+        let colour = shut(glass, floor.map(|c| c * share));
+        let through = [0, 2].map(|k| floor[k] * (1.0 - glass[3]) / colour[k].max(1e-3));
+        for v in &mut v {
+            v.uv = through;
+            if v.normal[1].abs() < 0.5 {
+                v.normal = (Vec3::from(v.normal) + Vec3::Y * ROOM_LEAN).normalize_or(Vec3::Y).to_array();
+            }
+        }
+        (colour, (v, i))
+    };
     for (v, i, rgb) in shell.opaque {
         add(Skin::Solid(rgb), (v, i));
     }
     for (v, i, rgba) in shell.glass_walls {
-        add(Skin::GlassWall(rgba), (v, i));
+        if solid {
+            let (colour, mesh) = solid_glass(rgba, ROOM_SHARE, (v, i));
+            add(Skin::GlassWall(colour), mesh);
+        } else {
+            add(Skin::GlassWall(rgba), (v, i));
+        }
     }
     let [r, g, b, _] = GLASS_ROOF_RGBA;
-    let (slab, mut roof) = ([r, g, b, glass_slab_face_alpha()], GLASS_ROOF_RGBA);
-    if detail == Detail::Plain {
-        roof = with_bars(roof, seen_from_above(&shell.glass_roof_frame) / seen_from_above(&shell.glass_roof).max(1e-3));
-    }
-    add(Skin::GlassRoof(slab), shell.glass_slabs);
-    add(Skin::GlassRoof(roof), shell.glass_roof);
-    if detail == Detail::Whole {
+    if solid {
+        // A slab is looked through both its faces, which together stop what one roof pane does.
+        let (colour, mesh) = solid_glass(GLASS_ROOF_RGBA, 1.0, shell.glass_slabs);
+        add(Skin::GlassRoof(colour), mesh);
+        let barred = with_bars(GLASS_ROOF_RGBA, seen_from_above(&shell.glass_roof_frame) / seen_from_above(&shell.glass_roof).max(1e-3));
+        let (colour, mesh) = solid_glass(barred, 1.0, shell.glass_roof);
+        add(Skin::GlassRoof(colour), mesh);
+    } else {
+        add(Skin::GlassRoof([r, g, b, glass_slab_face_alpha()]), shell.glass_slabs);
+        add(Skin::GlassRoof(GLASS_ROOF_RGBA), shell.glass_roof);
         add(Skin::RoofBars, shell.glass_roof_frame);
     }
     let on_ground = |t: [&Vertex; 3]| t.iter().all(|v| v.position[1].abs() < GROUND_M);
@@ -148,10 +203,14 @@ pub fn pieces(body: &HomeStructure, detail: Detail) -> Vec<Piece> {
 /// makes the green of the two, as every lamp here is some white (`LAMP_GREEN`,
 /// assets/shaders/pbr/90-fragment-main.wgsl). By night a far home's rooms then show lit through its
 /// windows and its glass.
+///
+/// SOLID GLASS shows the light on the floor behind it, straight under a roof and `ROOM_IN_M` in from a
+/// wall, times how much of it comes out (`pieces` left that in the same place).
 pub fn lit(mut piece: Piece, lamps: &[Lamp], walls: &Walls) -> Piece {
-    if !matches!(piece.skin, Skin::Solid(_)) {
+    if piece.skin.see_through() {
         return piece;
     }
+    let glass = matches!(piece.skin, Skin::GlassWall(_) | Skin::GlassRoof(_));
     let mut sum = vec![([0.0f32; 2], 0.0f32); piece.vertices.len()];
     for t in piece.indices.chunks_exact(3) {
         let p = [0, 1, 2].map(|k| Vec3::from(piece.vertices[t[k] as usize].position));
@@ -160,16 +219,37 @@ pub fn lit(mut piece: Piece, lamps: &[Lamp], walls: &Walls) -> Piece {
             let n = Vec3::from(piece.vertices[k as usize].normal);
             // Just off the face, and in from its corner, which another wall stands on.
             for q in [p.lerp(mid, 0.25), mid] {
-                let l = walls.light(lamps, q + n * 0.1, n);
+                let l = if glass {
+                    // In along the ground: `pieces` leaned a wall's normal up, and a roof's has no way in.
+                    let into = Vec3::new(n.x, 0.0, n.z) * if n.y.abs() > 0.5 { 0.0 } else { -ROOM_IN_M };
+                    walls.light(lamps, Vec3::new(q.x, 0.05, q.z) + into, Vec3::Y)
+                } else {
+                    walls.light(lamps, q + n * 0.1, n)
+                };
                 let s = &mut sum[k as usize];
                 *s = ([s.0[0] + l[0], s.0[1] + l[2]], s.1 + 1.0);
             }
         }
     }
     for (v, (l, n)) in piece.vertices.iter_mut().zip(sum) {
-        v.uv = l.map(|c| c / n.max(1.0));
+        let l = l.map(|c| c / n.max(1.0));
+        v.uv = if glass { [l[0] * v.uv[0], l[1] * v.uv[1]] } else { l };
     }
     piece
+}
+
+/// The colour of the floors at ground level, which is what a glass roof shows from above: the mean of the
+/// faces there that look up, by their area, linear.
+fn floor_colour(opaque: &[(Vec<Vertex>, Vec<u32>, [f32; 3])]) -> [f32; 3] {
+    let (mut sum, mut whole) = ([0.0f32; 3], 0.0);
+    for (v, i, rgb) in opaque {
+        let low = Piece { skin: Skin::Solid(*rgb), vertices: v.clone(), indices: i.clone() };
+        let low = without(low, |t| t.iter().any(|v| v.position[1].abs() >= GROUND_M));
+        let area = seen_from_above(&(low.vertices, low.indices));
+        (0..3).for_each(|k| sum[k] += rgb[k] * area);
+        whole += area;
+    }
+    if whole > 0.0 { sum.map(|c| c / whole) } else { [0.4; 3] }
 }
 
 /// How much ground the faces of a mesh that look up cover, square metres.
@@ -266,10 +346,11 @@ fn middle(a: &Vertex, b: &Vertex) -> Vertex {
     }
 }
 
-/// How far from the eye homes stand, metres (data/ship/drums.ron's `far_plots`): whole to the first,
-/// plain to the second.
+/// How far from the eye homes stand, metres (data/ship/drums.ron's `far_plots`): with glass to see
+/// through to the first, with their doors and windows to the second, plain to the third.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Reach {
+    pub glass_m: f64,
     pub whole_m: f64,
     pub plain_m: f64,
     /// How far its garden's trees stand, each its picture turned to the eye.
@@ -281,14 +362,13 @@ impl Reach {
     /// drawn whole; over 0 the share of its pixels drawn; under 0 the share left out, the same pixels
     /// the one rising over it takes).
     pub fn shown(&self, d: f64) -> [Option<(Detail, f32)>; 2] {
-        let (whole, plain) = (through(d, self.whole_m), through(d, self.plain_m));
-        let far = |t: f32| fading(t).map(|f| (Detail::Plain, f));
-        if whole <= 0.0 {
-            [Some((Detail::Whole, 0.0)), None]
-        } else if whole < 1.0 {
-            [Some((Detail::Whole, -whole)), Some((Detail::Plain, whole))]
-        } else {
-            [far(plain), None]
+        let reaches = [self.glass_m, self.whole_m, self.plain_m];
+        let Some(n) = reaches.iter().position(|&r| through(d, r) < 1.0) else { return [None, None] };
+        let t = through(d, reaches[n]);
+        match Detail::ALL.get(n + 1) {
+            _ if t <= 0.0 => [Some((Detail::ALL[n], 0.0)), None],
+            Some(&next) => [Some((Detail::ALL[n], -t)), Some((next, t))],
+            None => [Some((Detail::ALL[n], 1.0 - t)), None],
         }
     }
 
@@ -438,6 +518,16 @@ mod tests {
         assert_eq!((of(1), of(4)), ([0.0; 2], [0.0; 2]), "its far face, and the wall past it");
         let glass = lit(Piece { skin: Skin::GlassWall([0.5; 4]), ..piece }, &[lamp], &walls);
         assert_eq!(glass.vertices[0].uv, [9.0, 9.0]);
+        // Drawn solid, a pane that looks out (toward -x) of the lamp's room at x 7 shows the light on its
+        // floor times what comes out of it; one past the room's wall shows none.
+        let pane = |x: f32| {
+            let (v, _) = face([x, 0.0, 11.0], [x, 3.0, 11.0], [x, 3.0, 15.0], [x, 0.0, 15.0], [-0.9578, 0.2873, 0.0]);
+            let v = v.map(|v| Vertex { uv: [0.5, 0.25], ..v });
+            lit(Piece { skin: Skin::GlassWall([0.5, 0.5, 0.5, 1.0]), vertices: v.to_vec(), indices: vec![0, 1, 2, 0, 2, 3] }, &[lamp], &walls).vertices[0].uv
+        };
+        let (near, past) = (pane(7.0), pane(12.4));
+        assert!(near[0] > 0.02 && (near[1] / near[0] - 0.3).abs() < 1e-3, "the lamp's room through its glass: {near:?}");
+        assert_eq!(past, [0.0; 2], "a dark room's");
     }
 
     fn ring() -> (GenData, ShipPlan, PlotFloor, Vec<Picture>) {
@@ -482,8 +572,9 @@ mod tests {
         assert!(kinds.contains(PLOT_KIND));
         for kind in kinds {
             let design = HomeDesign::built_in_ref(kind).unwrap_or_else(|| panic!("no design {kind}"));
-            for detail in [Detail::Whole, Detail::Plain] {
+            for detail in Detail::ALL {
                 let made = pieces(&design.body, detail);
+                assert_eq!(made.iter().any(|p| p.skin.see_through()), detail == Detail::Whole && made.iter().any(|p| matches!(p.skin, Skin::GlassWall(_) | Skin::GlassRoof(_))), "{kind} {detail:?}: only a whole home's glass shows what is behind it");
                 let triangles: usize = made.iter().map(|p| p.indices.len() / 3).sum();
                 eprintln!("{kind} {detail:?}: {triangles} triangles in {} pieces", made.len());
                 assert!(!made.is_empty(), "{kind} {detail:?} has nothing to draw");
@@ -523,6 +614,10 @@ mod tests {
     /// and the share of what is under them they let through are the same drawn apart or as one pane.
     #[test]
     fn plot_copies_glass_keeps_its_bars_lightness() {
+        // Drawn solid it is what the pane and the floor behind it made together.
+        for (glass, behind, want) in [([0.5, 0.7, 0.9, 0.25], [0.8, 0.4, 0.0], [0.725, 0.475, 0.225, 1.0]), ([0.1, 0.2, 0.3, 1.0], [0.9; 3], [0.1, 0.2, 0.3, 1.0])] {
+            assert!(shut(glass, behind).iter().zip(want).all(|(a, b)| (a - b).abs() < 1e-5), "{:?}", shut(glass, behind));
+        }
         let bar = HomeStructure::material_color(glass_roof_glazing().map_or(5, |g| g.bar_material));
         for share in [0.0f32, 0.05, 0.3, 1.0] {
             let one = with_bars(GLASS_ROOF_RGBA, share);
@@ -575,10 +670,11 @@ mod tests {
     /// reach nothing stands.
     #[test]
     fn plot_copies_dissolve_without_a_gap() {
-        let reach = Reach { whole_m: 300.0, plain_m: 1500.0, trees_m: 500.0 };
+        let reach = Reach { glass_m: 120.0, whole_m: 300.0, plain_m: 1500.0, trees_m: 500.0 };
         let share = |f: f32| if f == 0.0 { 1.0 } else if f > 0.0 { f } else { 1.0 + f };
         let cover = |d: f64| reach.shown(d).iter().flatten().map(|(_, f)| share(*f)).sum::<f32>();
         assert_eq!(reach.shown(10.0), [Some((Detail::Whole, 0.0)), None]);
+        assert_eq!((reach.shown(150.0), reach.shown(400.0)), ([Some((Detail::Shut, 0.0)), None], [Some((Detail::Plain, 0.0)), None]));
         assert_eq!(reach.shown(1501.0), [None, None]);
         assert_eq!((reach.trees(449.0), reach.trees(501.0)), (Some(0.0), None));
         let mut last = 1.0;

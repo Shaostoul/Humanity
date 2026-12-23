@@ -20,7 +20,7 @@
 //! shadows on from where the near one ends, 16 m away, to 128 m.
 //!
 //! THE GROUND'S LIGHT IS THE GROUND'S OWN (`GroundSquares`): the average of the whole floor is a
-//! garden's, and paving sends back over four times as much, so beside a street the light from below is
+//! garden's, and paving sends back over four times as much as grass, so beside a street the light from below is
 //! the street's.
 //!
 //! A ROOM WITH A RECORD OF ITS OWN LIGHT keeps it alone (renderer/room_probes.rs), but one that

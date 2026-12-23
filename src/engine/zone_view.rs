@@ -454,7 +454,7 @@ impl ZoneViewState {
     pub(crate) fn world_rings(&self) -> Option<(Vec<(DVec3, f64)>, Reach)> {
         let w = self.loaded.as_ref()?.result.as_ref().ok()?;
         let far = &w.drums.far_plots;
-        Some((w.rings.iter().map(|r| (DVec3::new(r.x0, r.axis_y, r.axis_z), r.floor_radius_m)).collect(), Reach { whole_m: far.whole_m, plain_m: far.plain_m, trees_m: far.trees_m }))
+        Some((w.rings.iter().map(|r| (DVec3::new(r.x0, r.axis_y, r.axis_z), r.floor_radius_m)).collect(), Reach { glass_m: far.glass_m, whole_m: far.whole_m, plain_m: far.plain_m, trees_m: far.trees_m }))
     }
 
     /// Let every mesh go (switched off, or the shell changed with reuse off).
