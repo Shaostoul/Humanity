@@ -105,7 +105,17 @@ The size classes of [simready-props.md](simready-props.md), section 9, hold here
 2. **What a person meets first**, a few at a time: single bed, stove, oven, shower, water heater, sewing
    machine, the printers, battery bank, water tank, wood stove. Each checked in the home before the next
    batch. A row with a special body of its own (`machine_body_mesh` in `src/engine/home_meshes.rs`) is
-   looked at first: some of those are better than a model.
+   looked at first: some of those are better than a model. In the order the standing home
+   (`data/machines/home_cell.ron`, read 2026-12-22) shows them:
+   - **the toilet, the basin and the kitchen sink have models already and draw as boxes.** That file gives
+     each its own water figures, an override replaces the whole row, and its row names no model
+     (`resolve_catalog` in `crates/humanity-ship/src/machines.rs`). It needs the catalog row's model and
+     size, and nothing made. `home_solo.ron` has the same three;
+   - the shower and the water heater, in the same room as the washing machine;
+   - the three printers, the recycler, the refinery, the battery bank and the water tank, in the plot
+     under the home;
+   - the single bed, stove, oven, sewing machine and wood stove, which other homes and the build menu have
+     and this one does not.
 3. **The rest of the 73**, workshop and water and power, skipping what is not a thing with a shape (soil
    beds, fields).
 4. **Smaller pictures on the card.** Block compression (BC7) would take a model from 7 MB to under 2, and
