@@ -10971,6 +10971,9 @@ does something: optical fibre with the fibre machine (ore-to-parts.md rung 4), e
   same microphone and the clock running on. A drop of the chat connections alone was not heard at all.
 - **Not covered**: hanging up while the chat connection is away tells the other side nothing. They see "Connecting
   again" for up to 30 seconds, and then that the connection was lost.
+- **Checked** again the same day with the real server on this computer, killed in the middle of a call and started 5
+  seconds later on the same database, both people taking calls from nobody. Through the server the sound was back within
+  8 seconds of its start; device to device it never stopped.
 - **Not checked**: two real computers through a restart of the live server.
 
 ## BUG-680: the top menu's speed test judged the machine, not the menu, and failed two sessions' GitHub checks (FIXED 2026-12-22, found 2026-12-22)
@@ -10987,3 +10990,15 @@ does something: optical fibre with the fibre machine (ore-to-parts.md rung 4), e
 - **Cause**: `web/shared/shell.js` passed over everything in the top bar "because nav tabs use CSS tooltips". Those CSS tooltips had shown nothing since v0.859, when the tabs got their names, and the corners put icons alone in that bar on 2026-12-14.
 - **Fix**: the exception and the dead CSS are gone, so the top bar's controls open the same card as every other. Nineteen buttons that show only a symbol (the calculator's signs, the calendar's arrows, chat's close crosses) had no name for that card, and have one now.
 - **Tests**: "no button of the website that shows only a symbol is without a name" and "shell.js opens an icon's hint with its name in bold, in the top bar as anywhere" (`scripts/tests/hints-web.test.js`), both seen red on the website before it.
+
+## BUG-682: a server that serves the website itself forbade every page the microphone and the camera (FIXED 2026-12-22, found 2026-12-22)
+
+- **Found**: by the bug lane, with two pages in Chrome calling each other through a real server on this computer. The
+  live site is not affected: there nginx sends the pages, without this header.
+- **Seen**: "Microphone access denied. Cannot make voice call.", with no question from the browser. The same went for
+  voice rooms, voice messages, video and scanning a code.
+- **Cause**: the server puts `Permissions-Policy: camera=(), microphone=()` on every answer, which refuses them to the
+  server's own pages too. The self-hosting guide lets a server serve the site, from a `client/` folder.
+- **Fix**: `(self)` for both in `set_security_headers` (`src/relay/mod.rs`): the server's own pages may ask the person,
+  and a page of anybody else's shown inside one may not.
+- **Held by**: `the_servers_own_pages_may_ask_for_the_microphone_and_the_camera` in `src/relay/mod.rs`.

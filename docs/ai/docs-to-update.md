@@ -27,6 +27,11 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-22, a server that serves the website itself allows calls (BUG-682)
+
+It forbade its own pages the microphone and the camera. BUGS.md updated in the commit. To check: SELF-HOSTING.md
+(`client/` folder) may say that a browser gives them only over https, or on localhost.
+
 ### 2026-12-22, "The first attack on the ship" (alien invasions rung 2, alien-invasions.md section 10)
 
 What a person sees: Settings > Gameplay has a new row, Attacks (Off, Few, Normal; Few at first). After ten
