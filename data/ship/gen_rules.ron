@@ -280,13 +280,13 @@
 
     // POWER AND HEAT (master plan 1.24 and 3.18.4; the fleet-train research's power.js), for each 496
     // homes: near a star with sunlight piped in, every machine in every home and the ship's own on at
-    // once (689 MW for a ring's 16,577 homes; the homestead draws 33.3 kW), and an ordinary day (92 MW);
+    // once (686 MW for a ring's 16,577 homes; the homestead draws 33.3 kW), and an ordinary day (91 MW);
     // and with the mirrors lost, the gardens under lamps, which sizes the radiators (6.2 m2 a kW).
     // Until 2026-12-23 these were 3.18.1's, of a smaller home: 11.4, 1.0 and 27.57.
     power: (
         per_homes: 496.0,
-        near_star_all_on_mw: 20.6,
-        near_star_average_mw: 2.77,
+        near_star_all_on_mw: 20.5,
+        near_star_average_mw: 2.73,
         food_under_lamps_mw: 30.4,
         radiator_m2_per_kw: 6.2,
     ),

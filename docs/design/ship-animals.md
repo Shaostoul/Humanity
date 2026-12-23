@@ -136,7 +136,7 @@ A park could still ask for a visiting flock, as an event.
   general. Those are large housed herds, not 60 goats on grass, but a ring's air is shared. So: few
   goats, tested founders, kidding in the Yard.
 - **The air flows from the homes to the belt**, and leaves through intakes in the edge wall (J). In a ring
-  this size the herds change the air very little: 1.2 t of CO2 a day beside the 710 t the plants catch (285 t
+  this size the herds change the air very little: 1.2 t of CO2 a day beside the 700 t the plants catch (282 t
   after what they burn again themselves, the figure Colony shows), and 35 kg of
   methane, which would reach 92 ppm in ten years if nothing removed it. (77 without the cows' young, as this said until
   2026-12-22. An animal's methane goes by what it eats, and they eat 38% as much as the cows.)

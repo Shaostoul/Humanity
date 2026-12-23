@@ -77,13 +77,13 @@ where a ring has 34.
 |---|---|---|---|
 | 28 or more | daylight, 32,000 lux | daylight | daylight |
 | 21 | 18,500 | daylight | daylight |
-| 14 | 3,700 | daylight | daylight |
-| 12 | 400, a bright room | 28,600 | daylight |
-| 8 | 400 | 400 | 31,100 |
+| 14 | 3,600 | daylight | daylight |
+| 12 | 400, a bright room | 28,300 | daylight |
+| 8 | 400 | 400 | 31,000 |
 | 3 | 400 | 400 | 9,700 |
 
 - **The lit ground is wider than a bed.** The roof is 30 to 66 m up, so a lamp cannot light one bed alone. Lamps over
-  the beds light 643 m2 a home, for 268 m2 of beds; the trees take 370 m2 more.
+  the beds light 646 m2 a home, for 269 m2 of beds; the trees take 371 m2 more.
 - **"Daylight" in the table is what the lamps over a place give,** and some of it lands on the dark ground beside. With
   everything else dim, the beds alone keep about four fifths of the day's light, and the beds, trees and bushes
   together six sevenths. Lighting 2 m more all round them gives 99%, for 17 reactors instead of 13.
