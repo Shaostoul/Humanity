@@ -119,9 +119,9 @@ fn snapshot_maps_earth_moon() {
 /// Maps increment 3: you in the upstairs Bedroom of the frozen two-storey homestead (test_homes.rs, the
 /// shipped home until 2026-12-18; today's has nothing upstairs), the page showing the level you are on
 /// (Storey 2) from 70 m, no engine (so the walls are drawn from the data as lines, the world layer
-/// being the game's): the level picker with Storey 2 shown and marked yours, the upstairs rooms filled in their room types' colours and named as the HUD
-/// names them (the Bedroom among them), never the Dining Room under the Bedroom, and your dot
-/// with the way you face.
+/// being the game's): the level picker with Storey 2 shown and marked yours, the upstairs
+/// rooms filled in their room types' colours and named as the HUD names them (the Bedroom among them),
+/// never the Dining Room under the Bedroom, and your dot with the way you face.
 fn ship_view_state(state: &mut crate::gui::GuiState, ship: humanity_ship::ship_structure::ShipStructure, plan: bool) {
     use crate::gui::pages::maps::camera::{MapAnchor, MapFrame};
     let data = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
