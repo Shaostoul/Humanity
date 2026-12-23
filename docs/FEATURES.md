@@ -4046,7 +4046,7 @@ zone_view_ship showcase verbs.
 
 ### The Steel Ship Is Your Ship, on the 34 x 55 m Plot (2026-12-19)
 You now live on master plan 1.14's steel ship: two counter-turning rings of S690QL steel, 2,286 m
-in radius and 2,670 m long, turning once every 96 seconds for 1 g, 34,110 homes in all. A home's
+in radius and 2,670 m long, turning once every 96 seconds for 1 g, 33,154 homes in all. A home's
 plot is 34 m along the ring's axis and 55 m round it (master plan 1.12), and a ring is as long as
 its whole row pairs (1.13), so no floor is left over at its ends. The rings carry no water (1.11,
 "bare rings"): their floors and soil shield the homes. The roof's vaults run round the ring, each
@@ -8057,12 +8057,15 @@ docs/design/ship-life-support.md section 13.9.
 A table of all 55 pairs of eleven kinds says who may live in one house, stand on one field, or follow each other on
 the same ground, each with its reason; a pair nobody has written is kept apart, so a modder's animal is safe from the
 start. A home's starting animals obey it: ducks written into the hens' run are left out and the game says why. The
-ring's own herds, 440 sheep, 60 goats and 40 cows with their young, are counts: the grass they have, the block each
+ring's own herds, 440 sheep, 60 goats and 40 cows with their young, live on a belt of grass round the end of each ring,
+where 478 homes stood (2026-12-23): the ship generator lays the grass, and the ring's air, reactors and home count go by
+it. The herds are counts: the grass they have, the block each
 flock stands on by the world's clock, about 900 L of milk a day and 3.5 t of wool a year, and their breath in the ring's
 air. A herd that stays longer than its worms allow, or whose worms come back too soon with it or another herd, is refused
-and the game says why. **Nobody can see the herds yet,
+and the game says why. A ring under 2,270 m in radius has no belt, because the ground could not
+rest long enough there. **Nobody can see the herds yet,
 and nobody receives the milk or wool.** docs/design/ship-animals.md.
-- Native: `crates/humanity-systems/src/animal_sharing.rs` (`Sharing`), `crates/humanity-systems/src/ship_herds.rs` (`ShipHerds`), `src/engine/world_sim.rs` (`spawn_herd`), `crates/humanity-systems/src/ship_air.rs` (`herds`)
+- Native: `crates/humanity-systems/src/animal_sharing.rs` (`Sharing`), `crates/humanity-systems/src/ship_herds.rs` (`ShipHerds`), `crates/humanity-ship/src/ship_gen/sizing.rs` (`RingGrid::gives_way`), `src/engine/world_sim.rs` (`spawn_herd`), `crates/humanity-systems/src/ship_air.rs` (`herds`)
 - Data: `data/livestock/sharing.ron`, `data/ship/animal_sections.ron`; the reasons are `animals.share.*` in `data/i18n/en.json`
 - Tests: in the first two files, and `src/engine/world_load_tests.rs` (`a_kind_that_may_not_share_the_coop_is_left_out`)
 

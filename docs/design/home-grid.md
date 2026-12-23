@@ -82,8 +82,9 @@ gameplay." Asked which house goes with it, he chose "34 x 55 house (Recommended)
 along the axis and 55 m round the ring; the 21 x 34 m cell below, turned a quarter, fills its 21 m
 strip, and the 34 x 34 m square beside it is the garden. A row pair is 74 m along the axis (two
 34 m rows back to back and a 6 m street), and under it the hangar is 55 m and the strip under the
-backs 19 m. The steel ship has 252 plots round each ring and 36 row pairs: 17,055 homes a ring,
-34,110 on the ship (section 8).
+backs 19 m. The steel ship has 252 plots round each ring and 36 row pairs: 17,055 plots for homes a
+ring. The herds' pasture has 478 of them since 2026-12-23 ([ship-animals.md](ship-animals.md)), so 16,577 homes a
+ring and 33,154 on the ship (section 8).
 
 ## 0. In short
 
@@ -107,7 +108,7 @@ backs 19 m. The steel ship has 252 plots round each ring and 36 row pairs: 17,05
 - **The underside is 13 m clear** (section 7), the tallest a store can be with sprinklers at the
   ceiling alone; its floor is 18 m below topside, at 1.008 g on the steel ship.
 - **The grid** (section 8): a ring unrolls to a flat sheet, 14,363 m round by 2,670 m along, so plots
-  tile it exactly: 17,055 homes a ring and about 1,089 shared cells.
+  tile it exactly: 17,055 plots for homes a ring and 1,089 shared cells, 496 of the two now the herds' pasture.
 - **What goes where** (section 10): homes, gardens, parks and commons topside; pods, yards, hangars,
   freight and trams underneath.
 - **A town centre for each ring** (section 11): the town square, the town hall, the market hall, the
@@ -483,9 +484,11 @@ between blocks:
 |---|---|---|---|
 | A ring | 252 (63 blocks of 4) | 72 rows (36 pairs) | 18,144 |
 | Shared, 6% (`shared_fraction`) | | | 1,089 |
-| **Homes** | | | **17,055 a ring, 34,110 the ship** |
+| Plots for homes | | | 17,055 |
+| The herds' pasture, the last row pair (2026-12-23) | 252 | 2 rows | 496: 478 homes' plots, 12 parks, 6 commons |
+| **Homes** | | | **16,577 a ring, 33,154 the ship** |
 
-That is 2,248 m2 of floor a home, shared places included. The shared cells take turns by the
+That is 2,313 m2 of floor a home, shared places and the pasture included. The shared cells take turns by the
 generator's weights (commons 2, park 4, stair 2, ramp 1, shaft 1), about 218 commons, 436 parks,
 218 stairs, 109 ramps and 109 shafts a ring, spread evenly over the grid (`RingGrid::cell_kind`;
 section 10.1). Today the Maps page draws them all. In the world, the homes stand in column 0 only
@@ -545,7 +548,8 @@ never a lorry or a craft (section 8's "paths, not streets for lorries"); everyth
 
 | What | Share of a ring | Each | Where |
 |---|---|---|---|
-| Homes | 17,055 plots, 94% of cells | 34 x 55 m (1,870 m2): the house, its lift, four glass houses, the coop and grass, the 34 x 34 m garden | every row, in pairs back to back |
+| Homes | 16,577 plots, 91% of cells | 34 x 55 m (1,870 m2): the house, its lift, four glass houses, the coop and grass, the 34 x 34 m garden | every row but the last pair, in pairs back to back |
+| The herds' pasture | the last pair of rows, 496 cells | 68 m deep and right round the ring, fenced, the stairs, ramps and shafts in it kept | at the disc's end ([ship-animals.md](ship-animals.md)) |
 | Parks | about 436 cells (weight 4 of the 6% shared) | one plot: lawn, trees, a pond, play; designed 2026-12-20 as `data/homes/shipped/park.ron` (a community orchard round an open lawn, two blocks of allotment beds, low walls; the pond and play equipment wait for a water surface and a play machine). Four stand in the world today, across Main Street from the homes | spread evenly, about one per 39 homes |
 | Neighbourhood commons | about 218 cells (weight 2) | one plot: the mess hall, laundry, parcel lockers, a first-aid room, a tool shed, the notice board; designed 2026-12-20 as `data/homes/shipped/commons.ron` (a 23 x 12 m hall facing Main Street, its mess hall 156 m2 for 78 seated at the IBC's 1.39 m2 a person, on a green of fruit trees and kitchen beds). None stands in the world yet: no commons cell falls beside the drawn homes on the steel ship | spread evenly, about one per 78 homes, each within 420 m (5 minutes) of every home it serves (section 11.2) |
 | Stair cells | about 218 cells (weight 2) | one plot: a protected public stair and two lifts down to the underside (section 12.3) | 210 of them over the tram stops (section 12.6), the rest spread evenly |
@@ -594,7 +598,7 @@ town hall." Sized by the [town centre scan](../reference/research/2026-12-20-tow
 
 ### 11.1 Two tiers, because nobody walks to one centre
 
-A ring of 17,055 people over 38.4 km2 is a small town spread thin: 2,248 m2 of floor a person. From
+A ring of 16,577 people over 38.4 km2 is a small town spread thin: 2,313 m2 of floor a person. From
 one centre at its middle the farthest home is 7,182 m round and 1,335 m along, 8.5 km by the paths
 and 101 minutes on foot, and only about 8% of homes lie within the planning rules' 15-minute walk
 (the scan, section 7, derived). So the ring has two tiers:

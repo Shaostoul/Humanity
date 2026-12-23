@@ -22,7 +22,7 @@ to see every number.
 Everyone in HumanityOS lives aboard one big ship. The game keeps the two apart:
 
 - **The ship** is the shared part, and it is generated: the steel ship, two steel rings 4.6 km
-  across holding 17,055 homes each, whose first ring's floor is a grid of **plots** (34 metres
+  across holding 16,577 homes each and a belt of grass for the ring's animals, whose first ring's floor is a grid of **plots** (34 metres
   along the ship by 55 round it) with numbered streets between
   them ("Street N") and **Main Street**, the cross path at the floor's lowest point. Across Main
   Street from the homes stand four **parks**, each a plot with an orchard round an open lawn: nobody

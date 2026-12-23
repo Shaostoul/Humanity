@@ -1160,6 +1160,25 @@ Asked by the orchestrator for a plan the ship generator can build from, frame co
 - **Not counted:** the trees of the parks and shared places (one in 27 of the trees in the open), what a narrow lens loses,
   and the drying of the ring's air falling as the lawns go dim in the table of steps (so the steps err a little dark).
 
+### 20.1 After the pasture belt (2026-12-23)
+
+The herds' pasture took 478 homes of each ring the same day ([ship-animals.md](../../../design/ship-animals.md), rung 3). `power.js`,
+`cooling.js` and `lamps.js` now count 16,577 homes a ring and 92.8 ha of pasture, whose water has to be dried from the air like a
+lawn's. Sections 14 to 20 above keep the figures of the day they were written. What changed:
+
+| A ring | With 17,055 homes | With 16,577 and the pasture |
+|---|---|---|
+| Reactors, one for every 500 homes | 35 | 34 |
+| Everything on in every home | 704 MW | 689 MW |
+| The ship's own machines, a home by day | 8.0 kW | 8.2 kW |
+| An ordinary day | 93 MW | 92 MW |
+| Daylight by lamps on the whole floor | 28 reactors | 28 reactors |
+| Beds, trees and bushes lit | 12.6 reactors | 12.2 reactors |
+| Fruit trees and bushes in the open | 268,000 and 199,000 | 261,000 and 193,000 |
+| Every reactor's panels | 15.5 km2 | 15.1 km2 |
+| If the turbine falls as short as Oberhausen's | 78% of the floor lit | 76% |
+| Reactors a further ring adds for a week's stop | 14.7 | 15.2 |
+
 ## Sources
 
 *Section 20 takes no new source.*

@@ -27,6 +27,16 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-23, the pasture belt (ship-animals.md, rung 3)
+
+What a person sees: the last street's homes at one end of each ring are gone, and grass for the ring's sheep, goats and cows
+runs right round the ship there, fenced, with gates. No animal stands on it yet. The Colony page counts 33,154 homes and 68
+reactors where it said 34,110 and 70. Updated in the commit: ship-animals.md, ship-life-support.md, ship-lamps.md,
+ship-generator.md, home-grid.md, crowd-simulation.md, ore-to-parts.md, the master plan, the-mothership.md, FEATURES.md,
+STATUS.md, the guides ship-and-home.md, tuning-numbers.md and how_big_a_ring_can_be.md with their Library copies. Left as they
+were on purpose: sums dated before 2026-12-23, which are for 17,055 homes a ring. Out of date: nothing known in the help topics
+or the Chinese; no word on a screen changed.
+
 ### 2026-12-23, the yard gun (alien-invasions.md section 10, rung 4)
 
 What a person sees: on the wall at the end of the mall's service yard hangs a gun, and on the market's side of the same

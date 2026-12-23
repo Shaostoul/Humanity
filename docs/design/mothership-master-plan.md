@@ -99,7 +99,7 @@ the entire homestead and start fresh to make sure we get all the weird artifacts
   the spine is weightless and the drum a plain 1 g.
   Since 2026-12-18 those are caps, not pushes: no drive can push the trains that hard (3.22.5).
 - **The fleet as a train** (2026-12-18, Proposal, 3.22). Since 1.14 the standard ring is the widest
-  steel ring, 2,286 m in radius and 2,670 m long, 17,055 homes on the 34 x 55 m plot (1.12), and the
+  steel ring, 2,286 m in radius and 2,670 m long, 16,577 homes on the 34 x 55 m plot (1.12) and a pasture belt, and the
   steel ship (two of them between two discs) is built first; ring D is removed, and there is no
   homes target (1.13). The rings ride a still spine like train
   cars between two still discs, and the discs are the spaceships: they build the rings, pull the
@@ -358,7 +358,8 @@ item 4 of minimum-home.md section 16; that edit is on the parked rung 2 branch,
     about 1.0 kW. So a sector at full draw needs 11 MW.
   - The closed-loop budget of 10.8 kW a person (closed-loop-test.md 6.3) is the larger figure
     once crops are lit at that scale.
-  - *Counted for the steel ship 2026-12-22 (1.24):* 35 reactors a ring and 70 in all, and the
+  - *Counted for the steel ship 2026-12-22 (1.24):* 35 reactors a ring and 70 in all (34 and 68 since the pasture
+    belt took 478 homes a ring, 2026-12-23), and the
     homestead as it is built now draws about 33 kW with everything on, not 21.9.
   - *The kind of reactor, 2026-12-23 (1.25):* "Let's make sure we go for the best reactors possible." A helium-cooled
     one that turns its own gas turbine, 302 MW each, still one for every 500 homes.
@@ -540,8 +541,9 @@ His words, after ring D was set beside the widest steel, maraging steel and carb
     roof (4.27 t/m2), the air's weight (0.65 kPa) and the air's push across the 68 m from the hull
     to the roof's ties (3.0 kPa, 3.22.14).
   - The homes: 252 plots round the ring (63 blocks of four), 36 row pairs, 17,055 homes a ring and
-    34,110 the pair, 2,248 m2 of floor a home, so 1.11's allotment is 2,248 t a home. The 55 x 55 m
-    hangars on the underside (1.12), where each home also has its storm refuge; no shield water
+    34,110 the pair, 2,248 m2 of floor a home, so 1.11's allotment is 2,248 t a home. (Since the
+    pasture belt, 2026-12-23: 16,577 a ring, 33,154 the pair, 2,313 m2 a home. The sums of this section
+    are for 17,055.) The 55 x 55 m hangars on the underside (1.12), where each home also has its storm refuge; no shield water
     anywhere (1.11, 1.16).
   - The two discs (3.22.5) 4.7 km across, their frames holding no water, and the 80 m between the
     rings open, with no collar (1.16); 5.5 km long in all. (With one disc, decided 2026-12-20 in 1.18:
@@ -961,7 +963,7 @@ Planned the same day, each in its own document, with nothing built. Each ends wi
 
 - **Animals:** a pasture belt one row pair deep round each ring's disc end, which the herds walk in 94.5
   days; who can share ground with whom; the parks left to people ([ship-animals.md](ship-animals.md)). It
-  would take 474 of a ring's homes.
+  takes 478 of a ring's homes, and has stood in the ship generator since 2026-12-23.
 - **The gene vault:** every named species, up to 50 individuals each, asleep in a 24 m room behind 2.4 m
   of steel; about 50,000 t each, two in a ring and one in the disc ([gene-vault.md](gene-vault.md)).
 - **Sealing:** a holed hall stays open and the ring's air feeds it through flaps in the deck; small rooms
@@ -1036,8 +1038,8 @@ we want to make sure every home could be operating at 100% with all machines run
 catastrophe or war time." Until today the game had one reactor for the whole ship. These are the sums for
 the steel ship (1.14), from the fleet-train research's `power.js` (its section 18). All are derived.
 
-*Since 2026-12-23 the ship carries a better reactor (1.25):* the counts by his rule stay, 35 a ring and 70 in all, and each gives
-302 MW where these gave 30. The sums below are the KLT-40S's, kept because they show why it was not enough.
+*Since 2026-12-23 the ship carries a better reactor (1.25):* his rule stays, and each reactor gives
+302 MW where these gave 30. The same day the pasture belt took 478 homes a ring, so the counts are 34 a ring and 68 in all. The sums below are the KLT-40S's, kept because they show why it was not enough.
 
 **The rule, as data:** `homes_a_reactor: 500` in `data/ship_power.ron`, beside what one reactor gives (30 MW).
 The game counts the ship's homes from its generator, so another ship gets its own number. Each ring counts
@@ -1121,7 +1123,8 @@ All sums are derived, by the fleet-train research's `cooling.js` (its section 19
 the trees and the air twice, and over the choice of reactor once.
 
 **The answer: with the best reactor, the whole floor can have daylight between the stars, orchards and lawns too.** His
-rule stays as it is, one reactor for every 500 homes, 35 a ring. Daylight everywhere takes 28 of them. Seven are to spare.
+rule stays as it is, one reactor for every 500 homes, 34 a ring (16,577 homes, since the pasture belt of
+[ship-animals.md](ship-animals.md)). Daylight everywhere takes 28 of them. Six are to spare.
 
 **Why the reactor and not the hull.** Cooling was the only thing in the way (1.24), and four fifths of the heat was the
 reactors' own waste. The KLT-40S turns a fifth of its heat into electricity and throws the rest away barely warm. That is
@@ -1146,7 +1149,7 @@ and then make only 27 to 31%.)
 - **What is proven and what is not.** Japan's HTTR ran its core at 950 C and full power on 19 April 2004. The reactor
   half also runs in China at 750 C. The turbine is the open part: the one large helium turbine that made power,
   Oberhausen in Germany (1975 to 1988), made 30 MW where 50 was designed, at about 23% where 31% was. If this one
-  fell as far short in power, each would give 185 MW: a ring's 35 would light about three quarters of its floor, and the
+  fell as far short in power, each would give 185 MW: a ring's 34 would light about three quarters of its floor, and the
   whole floor would take 45. The hull would still cool them.
 - **The one to fall back on is the lead reactor,** BREST. With its panels at 127 C it lights the whole floor with 38 reactors
   and 31 km2, and one is being built.
@@ -1158,18 +1161,18 @@ and then make only 27 to 31%.)
   splits only about 140 kg of uranium in an ordinary year, and 130 kg more in a week of full daylight. Only part of the
   fuel a reactor loads gets split, so it takes on about 1.2 t of enriched uranium for an ordinary year.
 
-**Do 35 a ring fit?**
+**Do 34 a ring fit?**
 
-| | The 35 of a ring | Against | Fits? |
+| | The 34 of a ring | Against | Fits? |
 |---|---|---|---|
-| Weight | 175,000 t, at a guessed 5,000 t each with turbine and shield | 0.04% of a ring | yes |
+| Weight | 170,000 t, at a guessed 5,000 t each with turbine and shield | 0.04% of a ring | yes |
 | Room | 4,000 m2 each (a guess) | 0.4% of the underside | yes |
-| Panels | 0.44 km2 each, about 670 m square, on the hull's outside and insulated from it | 15.5 of 38.7 km2, and the rooms' own heat takes 14.4 | yes |
-| An ordinary day near a star | 93 MW | a third of one reactor | the rest stand by |
-| Every machine in every home on at once | 704 MW | 3 of them | yes |
+| Panels | 0.44 km2 each, about 670 m square, on the hull's outside and insulated from it | 15.1 of 38.7 km2, and the rooms' own heat takes 14.4 | yes |
+| An ordinary day near a star | 92 MW | a third of one reactor | the rest stand by |
+| Every machine in every home on at once | 689 MW | 3 of them | yes |
 
-**The orchards.** 1.24 lit the garden beds and the greenhouses and nothing else. By the garden plans a ring has 268,000
-fruit trees and 199,000 fruit bushes in the open: 15 trees and 12 bushes at an average home, and the rest in the parks, the
+**The orchards.** 1.24 lit the garden beds and the greenhouses and nothing else. By the garden plans a ring has 261,000
+fruit trees and 193,000 fruit bushes in the open: 15 trees and 12 bushes at an average home, and the rest in the parks, the
 commons, the town square and the mall. At 400 lux, about 1% of the game's day, they would probably have lost their
 fruit: 5 or 10 days under 92% shade made whole young apple trees drop all of theirs, when it came 18 to 28 days after
 bloom. Now they stand in daylight with everything else. If a ring is short of reactors they come right after the
@@ -4475,7 +4478,7 @@ settled, one marked OPEN keeps its recommendation until he answers.
 35. **The steel ship's crew** (new, 2026-12-19, after 1.15). OPEN. *Recommendations*
     ([crowd-simulation.md](crowd-simulation.md#crew-who-do-the-work-and-have-lives-2026-12-19)):
     - **How many:** one adult per home less a tenth kept free for players and for moves, about
-      30,700 of the 34,110 homes. A free share is what lets a household move or a player arrive.
+      29,800 of the 33,154 homes. A free share is what lets a household move or a player arrive.
     - **Children and a fixed number:** the fixed number counts adults. A child is born into a
       household and, once grown, takes a free home on their ship, or moves to a ship that has one,
       so families spread through the fleet as he describes.
@@ -4534,7 +4537,7 @@ settled, one marked OPEN keeps its recommendation until he answers.
     answer changed on 2026-12-23. Then we thought lamps could never light the whole floor, because the ring could
     not shed the heat. With the best reactors it can (1.25), if their turbine, which nobody has built yet, works as designed.
     *Recommendation:* an ordinary day, everywhere: gardens,
-    orchards, lawns and streets, on 28 of a ring's 35 reactors. Light goes only when reactors or panels are damaged or
+    orchards, lawns and streets, on 28 of a ring's 34 reactors. Light goes only when reactors or panels are damaged or
     switched off, and then the lawns and streets dim first, the trees next, and the beds last. So a dark street means
     something is wrong and somebody can mend it.
     **Working assumption since 2026-12-23, not his answer:** yes to all of it. The order is in `data/ship/lamps.ron`,

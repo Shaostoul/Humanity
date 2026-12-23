@@ -112,7 +112,8 @@ and tails, not yet in the order.
 **The steel ship** (master plan 1.14, 2026-12-19), on 1.12's plot (34 m along the axis, 55 m round
 the ring), the world ship: two bare rings of S690QL steel, 2,286 m in radius at the floor, each
 2,670 m long (36 row pairs of 74 m and a path) with 252 plots round (63 blocks of four), 17,055
-homes a ring, a turn every 96 s (0.63 rpm). The tests in `tests.rs` pin these.
+plots for homes a ring, a turn every 96 s (0.63 rpm). Since 2026-12-23 the last row pair is the herds' pasture
+(`data/ship/animal_sections.ron`, [ship-animals.md](ship-animals.md)), so 16,577 homes stand on a ring. The tests in `tests.rs` pin these.
 
 **Under the homes** (master plan 1.12, 2026-12-19): the underside is a hangar 55 m long under each
 pair of facing homes, centred under the round path between them and running round the ring
