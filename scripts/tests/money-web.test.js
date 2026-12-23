@@ -192,15 +192,21 @@ const type = (p, label, words) => p.run(([l, w]) => {
   box.value = w;
   box.dispatchEvent(new Event('input', { bubbles: true }));
 }, [label, words]);
-const push = async (p, words) => {
-  await p.run((w) => {
-    const all = [...document.querySelectorAll('#books-admin button')];
-    const b = all.find((x) => x.textContent === w);
-    if (!b) throw new Error('no button ' + w + ' among ' + all.map((x) => x.textContent).join(' | '));
-    b.click();
-  }, words);
-  await wait(250);
-};
+/** Press the editor's button that says `words`, and wait until the editor has drawn what came of it. */
+const push = (p, words) => p.run(async ([w, publishing]) => {
+  const box = document.getElementById('books-admin');
+  const all = [...box.querySelectorAll('button')];
+  const b = all.find((x) => x.textContent === w);
+  if (!b) throw new Error('no button ' + w + ' among ' + all.map((x) => x.textContent).join(' | '));
+  let drawn = 0;
+  const watch = new MutationObserver(() => { drawn = performance.now(); });
+  watch.observe(box, { childList: true, subtree: true });
+  b.click();
+  // An edit is sealed before it is drawn, and a slow computer takes its time over both.
+  for (let i = 0; i < 200 && !(drawn && performance.now() - drawn > 250 && !box.textContent.includes(publishing)); i++) await new Promise((r) => setTimeout(r, 50));
+  watch.disconnect();
+  if (!drawn) throw new Error('pressing ' + w + ' drew nothing');
+}, [words, W.publishing]);
 const admin = (p) => p.run(() => document.getElementById('books-admin').innerText);
 const posts = (p) => p.run(() => window.__server.posts);
 const has = (p, words) => p.run((w) => [...document.querySelectorAll('#books-admin button')].some((b) => b.textContent === w), words);

@@ -5,9 +5,8 @@
 //!
 //! From the top: **Now** (what comes in and goes out in an ordinary month, and one sentence comparing the
 //! two), then each book as a part of its own, the ones that count for the server first: its title, its
-//! note, its costs and its income. "One bar is for namecheap with the totals. Then expanded once it shows
-//! the costs coming up. Then expanded again goes into dates/amounts of all the transactions?" So each
-//! company or way of giving is one bar, and it opens in steps:
+//! note, its costs and its income. Each company or way of giving is one bar, and it opens in steps (his
+//! words for that are in the document, "How it looks"):
 //!
 //! | The bar is | It shows |
 //! |---|---|

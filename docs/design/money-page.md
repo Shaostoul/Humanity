@@ -118,8 +118,8 @@ Rules:
   show the same books, written once. Where they are not linked, the owner opens the editor on the second one,
   finds the newer books waiting there, and presses Publish. A server that changes hands starts with none.
 - **Never published by accident.** What the owner writes stays on their own device, sealed (`books/` in the
-  app, IndexedDB on the website), and Publish is only under the page as others will see it. It warns against names, addresses, order numbers and card numbers, and there is
-  no place to attach a receipt.
+  app, IndexedDB on the website), and Publish is only under the page as others will see it. The editor warns
+  against names, addresses, order numbers and card numbers, and there is no place to attach a receipt.
 - **Somebody else's books are their own claim.** On another owner's server the page says that HumanityOS has
   not checked them (finding).
 - **Words that read as a promise** are pointed out while a coin's book is being written ("will", "guaranteed",
