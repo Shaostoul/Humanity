@@ -308,6 +308,7 @@ test("7b. a language with its own search words finds a guide for every example i
 
 test("7c. what people type in their own language finds its guides, cut the browser's way and the desktop app's", async () => {
   // Seen red 2026-12-22 on the Chinese list without its rows for a sick plant: 17 of its 19 examples missed.
+  // Its people in danger (BUG-692) were seen red the same day, on the list without `alone`: 112 of 139.
   const I18N = require(path.join(WEB, "shared", "i18n.js"));
   const lists = fs.readdirSync(path.join(ROOT, "tests", "fixtures")).map((f) => (f.match(/^plain-search-cases\.([\w-]+)\.json$/) || [])[1]).filter(Boolean);
   assert.ok(lists.includes("zh"), "Chinese has its examples");
