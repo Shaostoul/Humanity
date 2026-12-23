@@ -940,6 +940,10 @@ what its gloss sends off, and what it mirrors in one full-screen pass. The code 
   sky is in view, so there is nothing to go stale.
 - **A rough surface skips the pass.** From roughness 0.76 up the lobe is as wide as a light probe's own,
   so the light already on the surface says what it would mirror; its pixel is thrown away at once.
+- **On a ring's deck the ground is mirrored by its own colour** where the ray comes down on it, from the
+  same squares as the light in the shade (`ring_ground`, ship-generator.md 3f), so a post beside paving is
+  paler in its lower half than one on a lawn. 3f's own shine on a coat (`ring_gloss`) is that same light:
+  it is left out where this pass follows, or it would count twice.
 - **The sky is drawn brighter than it lights** (15 against 3.6: `sky_ambient.rs`). A mirror shows the sky
   as it is drawn beside it, a dull sheen matches the light on the ground, and the two fade into each
   other with the roughness. Rung 5's real units make them one number.
