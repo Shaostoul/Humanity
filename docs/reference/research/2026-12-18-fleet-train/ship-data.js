@@ -23,19 +23,19 @@ function dealt(kind, choice) {
 
 const plans = fs.readdirSync(path.join(DATA, 'homes/gardens')).filter((n) => n.endsWith('.ron')).sort().map((n) => {
   const t = read('homes/gardens/' + n), num = (m, from, to) => m.slice(from, to).map(Number);
-  const beds = [...t.matchAll(/origin: \(([\d.]+), ([\d.]+)\), rows: (\d+), cols: (\d+), spacing: \(([\d.]+), ([\d.]+)\)([^\n]*)/g)].flatMap((m) => {
+  const beds = [...t.matchAll(/origin: \((-?[\d.]+), (-?[\d.]+)\), rows: (\d+), cols: (\d+), spacing: \((-?[\d.]+), (-?[\d.]+)\)([^\n]*)/g)].flatMap((m) => {
     const [x, z, rows, cols, dx, dz] = num(m, 1, 7), turned = /rotation: (90|270)/.test(m[7]), w = turned ? 1 : 2, d = 3 - w;   // a grow bed is 2 x 1 m
     return Array.from({ length: rows * cols }, (_, i) => ({ x: x + (i % cols) * dx, z: z + Math.floor(i / cols) * dz, w, d }));
   });
-  const plants = [...t.matchAll(/\(plant: "(\w+)", at: \(([\d.]+), ([\d.]+)\)/g)].map((m) => ({ id: m[1], x: Number(m[2]), z: Number(m[3]) }));
-  for (const m of t.matchAll(/\(plant: "(\w+)", from: \(([\d.]+), ([\d.]+)\), to: \(([\d.]+), ([\d.]+)\), every: ([\d.]+)/g)) {
+  const plants = [...t.matchAll(/\(plant: "(\w+)", at: \((-?[\d.]+), (-?[\d.]+)\)/g)].map((m) => ({ id: m[1], x: Number(m[2]), z: Number(m[3]) }));
+  for (const m of t.matchAll(/\(plant: "(\w+)", from: \((-?[\d.]+), (-?[\d.]+)\), to: \((-?[\d.]+), (-?[\d.]+)\), every: ([\d.]+)/g)) {
     const [x0, z0, x1, z1, every] = num(m, 2, 7), L = Math.hypot(x1 - x0, z1 - z0), n = Math.floor(L / every + 1e-4);
     for (let i = 0, d = (L - (n - 1) * every) / 2; i < n; i++, d += every) plants.push({ id: m[1], x: x0 + (x1 - x0) * d / L, z: z0 + (z1 - z0) * d / L });   // gardens.rs: the spare length at both ends
   }
-  return { id: n.slice(0, -4), zone: t.match(/zone: "([\w-]+)"/)[1], by: [...(t.match(/default_for: \[([^\]]*)\]/) || ['', ''])[1].matchAll(/"(\w+)"/g)].map((m) => m[1]), beds, plants };
+  return { id: n.slice(0, -4), place: (t.match(/place: Some\("([\w-]+)"\)/) || [])[1], zone: t.match(/zone: "([\w-]+)"/)[1], by: [...(t.match(/default_for: \[([^\]]*)\]/) || ['', ''])[1].matchAll(/"(\w+)"/g)].map((m) => m[1]), beds, plants };
 });
 
-const rooms = (design) => Object.fromEntries([...read(`homes/shipped/${design}.ron`).matchAll(/\(id: "([\w-]+)", type_id: "\w+", origin: \(([\d.]+), [\d.]+, ([\d.]+)\)[^\n]*?room_type: (?:Some\("(\w+)"\)|None)/g)]
+const rooms = (design) => Object.fromEntries([...read(`homes/shipped/${design}.ron`).matchAll(/\(id: "([\w-]+)", type_id: "\w+", origin: \((-?[\d.]+), -?[\d.]+, (-?[\d.]+)\)[^\n]*?room_type: (?:Some\("(\w+)"\)|None)/g)]
   .map((m) => [m[1], { x: Number(m[2]), z: Number(m[3]), glass: m[4] === 'hydroponics' }]));
 
 // The beds and plants of one plot, in the plot's metres; `glass` says which stand in a greenhouse.
@@ -51,12 +51,13 @@ function plot(kind, design, garden) {
 }
 // Every kind of plot of a home kind, each with its share `w` of them.
 const plots = (kind) => dealt(kind, 'design').flatMap(([d, wd]) => dealt(kind, 'garden').map(([g, wg]) => ({ design: d || kind, garden: g, w: wd * wg, ...plot(kind, d || kind, g) })));
-const place = (id) => plans.find((p) => p.id === id);                          // a shared place's own plan (the square, the mall)
+const places = plans.filter((p) => p.place);                                   // the plans of the ring's one-of-a-kind shared places (the square, the mall)
 
-module.exports = { air, plots, place };
+module.exports = { air, plots, places };
 
 if (require.main === module) {
   const all = plots('homestead'), mean = (g) => all.reduce((a, p) => a + p.w * g(p), 0);
   console.log(`${all.length} kinds of plot; beds of 2 m2 a home: ${mean((p) => p.beds.filter((b) => !b.glass).length).toFixed(1)} in the open, ${mean((p) => p.beds.filter((b) => b.glass).length).toFixed(1)} under glass`);
+  console.log('one a ring: ' + places.map((p) => `${p.id} ${p.plants.length} plants, ${p.beds.length} beds`).join('; '));
   console.log(`grass and trees ${air('grass_and_trees', 'm2_per_home')} m2 a home, garden beds ${air('garden_beds', 'm2_per_home')}`);
 }

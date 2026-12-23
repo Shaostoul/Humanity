@@ -5,7 +5,7 @@
 //
 // Run: node cooling.js. Each input says where it comes from (S sourced, D derived elsewhere in this
 // research, the master plan or the game's own files, J judgement). Sources: README, section 19.
-const { plant } = require('./steam.js'), { air: airRow, plots, place } = require('./ship-data.js');
+const { plant } = require('./steam.js'), { air: airRow, plots, places } = require('./ship-data.js');
 
 // ---- The ring at a stop, as power.js has it ----
 const homes = 16577, ringR = 2286, hullR = 2306, ringL = 2670;   // D: homes a ring were 17,055 until the pasture belt (2026-12-23)
@@ -62,7 +62,7 @@ const tree = ['apple', 'pear', 'fig', 'orange', 'lemon', 'banana'], bush = ['cof
 const homesteads = plots('homestead'), shared = { park: 424, commons: 212 };
 const count = (list, kinds, glass) => list.filter((q) => kinds.includes(q.id) && (glass === undefined || !!q.glass === glass)).length;
 const each = (kinds, glass) => homesteads.reduce((a, p) => a + p.w * count(p.plants, kinds, glass), 0);
-const all = (kinds) => ['town_square', 'mall_arcade'].reduce((a, id) => a + count(place(id).plants, kinds), 0) +
+const all = (kinds) => places.reduce((a, p) => a + count(p.plants, kinds), 0) +
   Object.entries(shared).reduce((a, [kind, n]) => a + n * plots(kind).reduce((s, p) => s + p.w * count(p.plants, kinds), 0), 0);
 const T = { home: each(tree, false), pub: all(tree), glass: Math.round(each(tree, true)) }, B = { home: each(bush, false), pub: all(bush), glass: Math.round(each(bush, true)) };
 console.log('\n--- the fruit trees and bushes of a ring, by the garden plans ---');
