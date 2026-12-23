@@ -1651,7 +1651,7 @@ impl Shell {
     /// Whether a patch of a run of members is fine enough to draw them: each side at most its
     /// surface's `side_m` (None for any other surface).
     fn members_fine(&self, s: usize, u0: f64, v0: f64, u1: f64, v1: f64) -> Option<bool> {
-        let SurfaceShape::Members { x0, x1, theta0, theta1, side_m, member } = self.surfaces[s].shape else { return None };
+        let SurfaceShape::Members { x0, x1, theta0, theta1, side_m, member, .. } = self.surfaces[s].shape else { return None };
         let round = (theta1 - theta0) * (u1 - u0) * member.radii().1;
         let along = (x1 - x0) * (v1 - v0);
         Some(round <= side_m * (1.0 + 1e-9) && along <= side_m * (1.0 + 1e-9))

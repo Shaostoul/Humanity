@@ -108,7 +108,7 @@ mod tests {
     #[test]
     fn roof_lines_hide_what_the_bars_do() {
         let (mut worst, mut worst_fixed) = (0.0f64, 0.0f64);
-        for deg in (-80..=80).step_by(5) {
+        for deg in (-80i32..=80).step_by(5) {
             let slope = (deg as f64).to_radians().tan();
             let real = cast(PITCH, |u| meets_round(u, slope));
             let (from, to) = BARS.hides(SEAT, slope);
@@ -154,6 +154,32 @@ mod tests {
             let got = round_bar_lit(a.cos());
             assert!((got - sum / n as f64).abs() < 1e-3, "{deg} degrees: {got} against {}", sum / n as f64);
         }
+    }
+
+    /// THE SHADER WORKS OUT THE SAME (2026-12-22): its three twins are pinned to the lines these functions
+    /// were checked beside. Change one side and this fails: change the other, then these.
+    #[test]
+    fn roof_lines_the_shader_says_the_same() {
+        let main = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/90-fragment-main.wgsl"));
+        let shared = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/80-fragment-shared.wgsl"));
+        let holds = |src: &str, name: &str, lines: &[&str]| {
+            let start = src.find(&format!("fn {name}(")).unwrap_or_else(|| panic!("no {name} in the shader"));
+            let body = src[start..].split("\n}").next().unwrap_or("").replace('\r', "");
+            for line in lines {
+                assert!(body.lines().any(|l| l.trim() == *line), "{name} no longer has: {line}");
+            }
+        };
+        holds(main, "ship_bar_line", &[
+            "let half_m = mm * 0.0005 * sqrt(1.0 + slope * slope);",
+            "let mid = -(packed - mm * 1000.0) * 0.001 * slope;",
+            "return vec2<f32>(min(mid - half_m, -0.5 * seat_m), max(mid + half_m, 0.5 * seat_m));",
+        ]);
+        holds(main, "ship_arch_line", &[
+            "let near = -arch.z * slope;",
+            "let far = -(arch.z + arch.y) * slope;",
+            "return vec2<f32>(min(near, far) - 0.5 * arch.x, max(near, far) + 0.5 * arch.x);",
+        ]);
+        holds(shared, "ship_bar_lit", &["let diffuse = square * (sqrt(1.0 - c * c) + (PI - acos(c)) * c) * 0.25;"]);
     }
 
     /// The material's one number holds both sizes whole.

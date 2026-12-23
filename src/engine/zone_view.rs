@@ -444,7 +444,7 @@ pub(crate) fn ring_light(state: &EngineState, hour: f32) -> Option<RingLight> {
 /// Pixels a radian of the view, down the screen: how large a metre looks from a metre away. More than the
 /// screen's own where `ship_detail` asks for the ship's detail further off.
 fn px_per_rad(state: &EngineState) -> f64 {
-    let (_, viewport_h) = gpu!(state).renderer.viewport_size();
+    let viewport_h = state.gpu.as_ref().map_or(1, |g| g.renderer.viewport_size().1);
     viewport_h.max(1) as f64 / (state.camera.fov_degrees.max(1.0) as f64).to_radians() * state.zone_view.detail_pin.unwrap_or(1.0)
 }
 
