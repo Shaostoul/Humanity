@@ -1068,7 +1068,9 @@ from the inputs it names:
 - **Lamps for the whole floor do not fit:** 8.1 GW a ring by day, 4.4 on average, whose heat needs 55.9 km2 of
   skin. Gardens and greenhouses alone at full light, with the rest at 2.5 W/m2, take 1,044 MW and 7.6 km2.
 - **The jump's recharge** (315 GWh a light-year, J) takes 14 days on the rings' spare power at night, 7 with 30
-  reactors on the disc, 5 with 60.
+  reactors on the disc, 5 with 60. The operator chose about a week the same day. For a longer ship that is 15
+  reactors a ring: a ring adds 153 GWh to a hop and gives 79 GWh of it in a week's nights. The disc's face cools
+  59, enough for three rings, and 15 in a ring take 4.4 km2 of its skin, where 31 are free at a stop.
 - **The yard's 57 GW** matches its 348 Mt a year. By reactors it is 1,900 of them and 553 km2 of radiator, so
   it runs on sunlight, as section 7's collector does: 7.3 km in radius at 1 AU, a quarter of the light used (J).
 
