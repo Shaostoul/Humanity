@@ -1,7 +1,7 @@
 //! Settings > Safety (step B of docs/design/blocking-and-safe-mode.md, section 10c, 2026-10-09):
 //! first, What is protected, and what is not (2026-12-08), drawn by safety_what_is_protected.rs,
-//! whose button opens the short page about it in the Library; then "Who can reach me", one row per kind of contact the server checks (Messages, Calls, Trades)
-//! with the five audiences in plain words and a line under each saying what the current choice
+//! whose button opens the short page about it in the Library; then "Who can reach me", one row per kind of contact the server checks
+//! (Messages, Voice messages, Calls, Trades: `ReachKind::ALL`) with the five audiences in plain words and a line under each saying what the current choice
 //! means; "People I choose" (10c-ii), the person's friends, each once with three ticks
 //! (Message, Call, Trade); the Requests list (also in Chat, under DMs), where a request can
 //! also be blocked; Reports about your groups (10j), drawn by safety_group_reports.rs; Warnings
