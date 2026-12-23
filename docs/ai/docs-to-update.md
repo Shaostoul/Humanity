@@ -46,6 +46,11 @@ be carded into fiber. For modders: `put_together.ron` has `stations` and a line 
 `FEATURES.md`, `recipe.md`, `skills.md`, `tuning-numbers.md`, `modding-basics.md`, `making_a_tool.md`,
 `fibre_cord_and_textiles.md`. Out of date: any other guide or help topic that says a thing can only be bought or found.
 
+### 2026-12-22, the homepage's eight buttons have a heading (front-door.md section 2)
+
+What a person sees: the eight buttons under the seven choices stand under "Or go straight to", with more room over it.
+Updated in the commit: front-door.md, FEATURES.md, the Chinese words. To check: nothing else names them.
+
 ### 2026-12-22, "The searches read plain words" (BUG-689, front-door.md section 7.4)
 
 What a person sees: "my basil is dying", "yellow leaves" or "bugs on my plants" now finds the right guide, in the
