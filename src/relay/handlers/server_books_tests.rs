@@ -98,6 +98,8 @@ async fn the_routes_take_the_owners_books_and_serve_them_signed() {
 
 /// TWO SERVERS WITH ONE OWNER SHOW THE SAME BOOKS, WRITTEN ONCE: what was published on one before they
 /// were linked arrives when the link comes up, and what is published after arrives as it is published.
+/// The first version is put straight in the store, as one published so long ago that the log of what links
+/// were sent (federation_log.rs) no longer holds it: from that log it would arrive anyway.
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn two_linked_servers_with_one_owner_show_the_same_books() {
     let (a, b) = (relay("books_a").await, relay("books_b").await);
@@ -106,8 +108,7 @@ async fn two_linked_servers_with_one_owner_show_the_same_books() {
         r.state.db.claim_owner(&hex, 0).unwrap();
     }
     let at = now() - 60_000;
-    let (status, said) = post(&a.state, &signed(&books(1), at, &owner)).await;
-    assert!(status.is_success(), "{status} {said}");
+    assert!(a.state.db.put_signed_object(&signed(&books(1), at, &owner), None).unwrap());
     let items = |st: &RelayState| st.db.server_books().unwrap().map(|o| read(&o).unwrap().0.items.len());
     assert_eq!(items(&b.state), None);
     link(&a, &b).await;
