@@ -384,8 +384,10 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                                 ui.add_space(theme.spacing_xs);
 
                                 // Every listed source has a value (`admit` skips
-                                // empty ones, as the web page does).
-                                ui.horizontal(|ui| {
+                                // empty ones, as the web page does). It wraps: on one line a
+                                // long address was wider than a phone, and pushed everything
+                                // under it past the edge too.
+                                ui.horizontal_wrapped(|ui| {
                                     if source.is_url {
                                         ui.label(
                                             RichText::new(&source.value)

@@ -313,15 +313,15 @@ fn pick_book(ui: &mut egui::Ui, theme: &Theme, b: &Books, ed: &mut Editor) {
         widgets::subsection_label(ui, theme, t("books_admin.books_title"));
     }
     ui.horizontal_wrapped(|ui| {
+        // Straight in the row: inside a scope of its own (push_id) a button sees only what is left of
+        // the row and breaks its words letter by letter instead of moving to the next one.
         for k in &b.books {
-            ui.push_id(("books_pick", &k.id), |ui| {
-                if widgets::Button::secondary(&k.title).active(k.id == ed.picked).hint("books_admin.pick_hint").show(ui, theme) {
-                    ed.picked = k.id.clone();
-                    ed.form = None;
-                    ed.problem = None;
-                    ed.lines = 0;
-                }
-            });
+            if widgets::Button::secondary(&k.title).active(k.id == ed.picked).hint("books_admin.pick_hint").show(ui, theme) {
+                ed.picked = k.id.clone();
+                ed.form = None;
+                ed.problem = None;
+                ed.lines = 0;
+            }
         }
         if widgets::Button::ghost(t("books_admin.add_book")).hint("books_admin.add_book_hint").show(ui, theme) {
             // The first book is nearly always what running the server costs.

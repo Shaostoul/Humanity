@@ -118,6 +118,59 @@ fn the_donate_page_shows_the_money_part_only_for_books_that_were_published() {
     assert!(!donate_shows(&mut state, t("books.title")));
 }
 
+/// The Donate page in a window of `size`, `frames` times; `click` is pressed once it has been laid out.
+fn donate_frames(state: &mut GuiState, size: egui::Vec2, frames: u32, click: Option<&str>) -> egui::FullOutput {
+    let mut w = Window::new(size.x);
+    let theme = w.theme.clone();
+    let mut out: Option<egui::FullOutput> = None;
+    for n in 0..frames {
+        let events = match (click, n) {
+            (Some(words), 2) => press(found(out.as_ref().unwrap(), words).unwrap_or_else(|| panic!("nothing says {words}")).center()),
+            _ => Vec::new(),
+        };
+        let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, size)), time: Some(f64::from(n) / 30.0), events, ..Default::default() };
+        out = Some(w.ctx.run_pass(input, |ctx| crate::gui::pages::donate::draw(ctx, &theme, state)));
+        w.n += 1;
+    }
+    out.unwrap()
+}
+
+/// ON A PHONE THE WHOLE DONATE PAGE STAYS INSIDE THE SCREEN, the Money part with its bars open too. Drawn
+/// with the page round it: alone the part fitted, and under a card wider than the phone it did not
+/// (2026-12-23, seen in the picture of the page).
+#[test]
+fn on_a_phone_the_part_stays_inside_the_screen_with_the_page_above_it() {
+    let mut state = GuiState::default();
+    state.servers.server_url = SERVER.into();
+    show_sample(&mut state);
+    for who in ["Sample Hosting", "Sample Names"] {
+        state.governance.books.view.set(&bar_key("running", Way::Out, who), Step::Payments);
+    }
+    state.governance.books.view.set("coin/promotions/", Step::Payments);
+    let out = donate_frames(&mut state, egui::vec2(412.0, 9000.0), 3, None);
+    assert!(found(&out, "The example owner's sample coin").is_some(), "the page is drawn to its end");
+    for c in &out.shapes {
+        let r = c.shape.visual_bounding_rect();
+        assert!(!r.is_finite() || r.max.x <= 413.0, "something runs past the edge, to {}: {:?}", r.max.x, c.shape);
+    }
+    let link = found(&out, t("books.open_link")).expect("the item's link");
+    assert!(link.height() < 40.0, "its words are not broken letter by letter: {link:?}");
+}
+
+/// The button at the top of the page brings the Money part to the top of the window.
+#[test]
+fn the_button_goes_down_to_the_part() {
+    let mut state = GuiState::default();
+    state.servers.server_url = SERVER.into();
+    show_sample(&mut state);
+    let size = egui::vec2(1000.0, 600.0);
+    let before = donate_frames(&mut state, size, 3, None);
+    assert!(found(&before, t("books.title")).is_none_or(|r| r.min.y > 600.0), "it starts below the window");
+    let after = donate_frames(&mut state, size, 90, Some(t("books.jump")));
+    let title = found(&after, t("books.title")).expect("the part's title");
+    assert!(title.min.y >= 0.0 && title.min.y < 120.0, "at the top: {title:?}");
+}
+
 /// NOW is the regular items of the books that count, and the sentence compares the two; the other books'
 /// money is in neither.
 #[test]

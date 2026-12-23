@@ -5773,7 +5773,6 @@ fn snapshot_money() {
     let page = |open: bool| {
         move |ctx: &egui::Context, theme: &mut Theme, state: &mut GuiState| {
             money::tests::show_sample(state);
-            state.governance.books.view.go_to = true;
             if open {
                 state.governance.books.view.set(&bar_key("running", Way::Out, "Sample Hosting"), Step::Payments);
                 state.governance.books.view.set(&bar_key("running", Way::Out, "Sample Names"), Step::Coming);
@@ -5782,10 +5781,10 @@ fn snapshot_money() {
             crate::gui::pages::donate::draw(ctx, theme, state);
         }
     };
-    render_page_png("money_closed", 1280, 1100, page(false));
     // Tall enough for the coin's part, which is the last on the page, with its paid promotions open.
-    render_page_png("money_open", 1280, 3000, page(true));
-    render_page_png("money_open_phone", 412, 3800, page(true));
+    render_page_png("money_closed", 1280, 3000, page(false));
+    render_page_png("money_open", 1280, 3700, page(true));
+    render_page_png("money_open_phone", 412, 5200, page(true));
     let editor = |preview: bool| {
         move |ctx: &egui::Context, theme: &mut Theme, state: &mut GuiState| {
             crate::gui::pages::server_settings::books::tests::owner_with_sample(state);
@@ -5798,7 +5797,7 @@ fn snapshot_money() {
         }
     };
     render_page_png("money_editor", 1100, 1500, editor(false));
-    render_page_png("money_editor_phone", 412, 1900, editor(false));
+    render_page_png("money_editor_phone", 412, 2800, editor(false));
     // A paid promotion being written down in the coin's book.
     let promotion = |ctx: &egui::Context, theme: &mut Theme, state: &mut GuiState| {
         use crate::gui::pages::server_settings::books::{tests::owner_with_sample, Form};

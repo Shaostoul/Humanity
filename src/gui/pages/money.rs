@@ -494,17 +494,17 @@ fn coming(ui: &mut egui::Ui, theme: &Theme, b: &Books, x: &Bar, today: i64, key:
     for &n in &x.items {
         let i = &b.items[n];
         let colour = if i.ended.is_empty() { theme.text_primary() } else { theme.text_secondary() };
-        ui.horizontal_wrapped(|ui| {
-            ui.label(RichText::new(&i.name).size(theme.font_size_body).color(colour));
-            ui.label(RichText::new(item_amount(i)).size(theme.font_size_body).strong().color(colour));
-            ui.label(RichText::new(item_when(i, today)).size(theme.font_size_body).color(theme.text_secondary()));
-            if !i.link.is_empty() {
-                ui.push_id(("money_link", key, n), |ui| {
-                    if widgets::Button::ghost(t("books.open_link")).hint("books.open_link_hint").show(ui, theme) {
-                        ui.ctx().open_url(egui::OpenUrl::new_tab(&i.link));
-                    }
-                });
-            }
+        // The scope is round the row, never in it: in one of its own the button would see only what is
+        // left of the row, and break its words letter by letter on a phone.
+        ui.push_id(("money_item", key, n), |ui| {
+            ui.horizontal_wrapped(|ui| {
+                ui.label(RichText::new(&i.name).size(theme.font_size_body).color(colour));
+                ui.label(RichText::new(item_amount(i)).size(theme.font_size_body).strong().color(colour));
+                ui.label(RichText::new(item_when(i, today)).size(theme.font_size_body).color(theme.text_secondary()));
+                if !i.link.is_empty() && widgets::Button::ghost(t("books.open_link")).hint("books.open_link_hint").show(ui, theme) {
+                    ui.ctx().open_url(egui::OpenUrl::new_tab(&i.link));
+                }
+            });
         });
     }
 }

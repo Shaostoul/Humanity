@@ -19,6 +19,10 @@ pub(crate) fn owner_with_sample(state: &mut GuiState) {
 
 /// The panel drawn as `role`; `click` is pressed on the last frame, wherever its words are.
 fn frame(state: &mut GuiState, role: &str, click: Option<&str>) -> egui::FullOutput {
+    frame_at(1100.0, state, role, click)
+}
+
+fn frame_at(width: f32, state: &mut GuiState, role: &str, click: Option<&str>) -> egui::FullOutput {
     // The day the sample was made for, so what is due does not change with the calendar.
     crate::gui::pages::calendar::set_today_for_tests(Some((2026, 12, 22)));
     let theme = crate::gui::theme::load_theme();
@@ -33,7 +37,7 @@ fn frame(state: &mut GuiState, role: &str, click: Option<&str>) -> egui::FullOut
             let button = |pressed| egui::Event::PointerButton { pos: p, button: egui::PointerButton::Primary, pressed, modifiers: Default::default() };
             events = vec![egui::Event::PointerMoved(p), button(true), button(false)];
         }
-        let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1100.0, 9000.0))), time: Some(i as f64 / 60.0), events, ..Default::default() };
+        let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(width, 9000.0))), time: Some(i as f64 / 60.0), events, ..Default::default() };
         out = Some(ctx.run_pass(input, |ctx| {
             ctx.root_ui(|root| egui::CentralPanel::default().show(root, |ui| draw(ui, &theme, state, role)));
         }));
@@ -43,6 +47,27 @@ fn frame(state: &mut GuiState, role: &str, click: Option<&str>) -> egui::FullOut
 
 fn shows(state: &mut GuiState, role: &str, words: &str) -> bool {
     crate::gui::screen_surface::find_text_in_shapes(&frame(state, role, None).shapes, words).is_some()
+}
+
+/// ON A PHONE every button and line of the editor is whole and inside the screen: a book's button that does
+/// not fit beside the others moves to the next row, and never breaks its title letter by letter
+/// (2026-12-23, seen in the picture of the page).
+#[test]
+fn on_a_phone_the_editor_fits_and_no_button_is_broken_up() {
+    let mut s = GuiState::default();
+    owner_with_sample(&mut s);
+    for book in ["running", "coin"] {
+        s.servers.admin_console.books.picked = book.into();
+        let out = frame_at(412.0, &mut s, "owner", None);
+        for k in &sample().books {
+            let at = widgets::tint_section::texts_at(&out, &k.title);
+            assert!(!at.is_empty() && at.iter().all(|r| r.height() < 60.0), "{}: {at:?}", k.title);
+        }
+        for c in &out.shapes {
+            let r = c.shape.visual_bounding_rect();
+            assert!(!r.is_finite() || r.max.x <= 413.0, "{book}: something runs past the edge, to {}: {:?}", r.max.x, c.shape);
+        }
+    }
 }
 
 /// THE WORDS A READER MAY TAKE FOR A PROMISE ABOUT A COIN are found whole, whatever their capitals, and
