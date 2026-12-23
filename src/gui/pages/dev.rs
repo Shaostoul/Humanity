@@ -3,7 +3,8 @@
 //! trim dev/debug tooling"), the home for inspection and instrumentation.
 //!
 //! What it holds: the Music card (the danger knob and what the music is doing,
-//! pages/dev_music.rs), the Simulation card (a week of the homestead with no
+//! pages/dev_music.rs), the Effects row card (every effect on a stand along the first
+//! street, gui/effects_row.rs), the Simulation card (a week of the homestead with no
 //! window or GPU, pages/dev_sim.rs), the AI watch card (an AI session looks at this
 //! game while it builds, engine/mcp/mod.rs), the Characters card (the skeleton
 //! overlay, feet on the world) and the Image card (what temporal anti-aliasing sees).
@@ -101,6 +102,9 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
             widgets::fling::vertical(ui, "dev_page", reduce, egui::ScrollArea::vertical().auto_shrink([false, false]), |ui| {
                 // ── Music (2026-11-06): the danger knob and what the music is doing ──
                 crate::gui::pages::dev_music::draw_card(ui, theme, state);
+                ui.add_space(theme.spacing_sm);
+                // ── The effects row (2026-12-22): every effect on a stand along the first street ──
+                crate::gui::effects_row::draw_card(ui, theme, state);
                 ui.add_space(theme.spacing_sm);
                 // ── Simulation (2026-11-15): a week of the homestead with no window or GPU ──
                 crate::gui::pages::dev_sim::draw_card(ui, theme, state);

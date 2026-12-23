@@ -37,6 +37,26 @@ arrow tab stands in the bottom bar on a wide window and no longer lies over the 
 commit: PAGES.md ("Single-column pages"), ui-system.md, web-native-parity.md. Out of date: any picture or
 sentence that places these pages' words at the left.
 
+### 2026-12-22, a row of every particle effect on the first street (visual-effects.md section 3a)
+
+What a person sees: with Developer mode on, the first street outside the home has a stand for every effect in
+`data/particles.ron`, each with a sign with its name and what it costs a frame, in three rows: calm, as it is and strong. E at a
+stand opens a panel that changes the effect while it runs, with Save (into the file, notes kept) and Put back.
+The Dev page has a card with Stop all and a Go there for each. An explosion goes off as a burst, and no more than three
+flashes a second are drawn anywhere. New for modders: `data/particles.ron` changes the running game when saved; its field
+`burst`; `data/dev/effects_row.ron` says where the stands are. Updated in the commit: visual-effects.md,
+hot-reload.md, fire-props-and-combustion.md, FEATURES.md, render-frame.md, performance-profiling.md. Out of date: no guide in
+`docs/user/creating/` tells how to make or change a particle effect (the notes at the top of `data/particles.ron` do); how-to
+pages about Developer mode do not mention the row. Wait with a guide until the next landing: the
+fields for size, colour and pictures change with it. Chinese: the 72 words that start `effects_row.`.
+
+### 2026-12-23, chili needs the pressure canner (BUG-696), and every ability has a row (BUG-695)
+
+What a person sees: Can Chili asks for the pressure canner and a utility knife, as Can Carrots and Can Potatoes do, and
+a jar of Canned Food keeps a year, not ten. On Avatar, each ability stands on its own row with its whole name. Out of
+date: `pressure_canning.md`, "How the game models it", names only the carrots and the potatoes; Can Chili is the third
+(pints, 75 minutes; the guide has no time for quarts). To check: any guide that says Canned Food keeps for years.
+
 ### 2026-12-23, first aid and mental health in Chinese, and the numbers for where you are
 
 What a person sees: the guides First Aid Until Help Arrives and Mental Health Under Strain are in Chinese, and

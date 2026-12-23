@@ -5572,7 +5572,17 @@
       "skill": "Preserving",
       "skill_level": 2,
       "description": "Dry beans soaked 12 to 18 hours then drained and simmered 30 minutes in fresh water and drained again; ground mutton browned with onion and its fat drained off; both simmered 5 minutes with tomatoes and never thickened; filled hot into pint (473 mL) jars with 1 inch (2.5 cm) headspace; a pressure canner vented 10 minutes then 75 minutes at 10 lb (69 kPa) on a weighted gauge up to 1000 ft (300 m) or 15 lb (103 kPa) higher up; a dial gauge needs 11 lb (76 kPa) up to 2000 ft (600 m) rising to 14 lb (97 kPa) at 8000 ft (2400 m) (USDA guide via NCHFP). Low-acid food: never a boiling-water canner (CDC)",
-      "tools": [],
+      "tools": [
+        {
+          "id": "knife_utility_0",
+          "label": "Utility Knife"
+        },
+        {
+          "id": "pressure_canner_0",
+          "label": "Pressure Canner (weighted gauge)",
+          "at_home": true
+        }
+      ],
       "dish": null,
       "preserve": {
         "kind": "can",

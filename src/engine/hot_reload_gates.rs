@@ -82,6 +82,16 @@ pub(crate) fn poll_and_apply(state: &mut crate::engine::state::EngineState) {
     if changes.iter().any(|c| c.ends_with(crate::gui::navigation::FILE)) {
         crate::gui::navigation::reload(&humanity_core::storage::data_dir());
     }
+    // The particle effects (2026-12-22): saving data/particles.ron changes every effect in the air on
+    // the spot, and saving the effects row's own file lays the row out again. A file that does not
+    // read is refused and everything stays as it was (renderer/particle_defs.rs, engine/effects_row.rs).
+    let saved = |file: &str| changes.iter().any(|c| c.replace('\\', "/").ends_with(file));
+    if saved(crate::renderer::particle_defs::FILE) {
+        crate::engine::effects_row::reload_effects(state);
+    }
+    if saved(crate::engine::effects_row::FILE) {
+        crate::engine::effects_row::reload(state);
+    }
     // The keys (2026-12-08): saving data/keybinds.toml or the person's own key file beside
     // config.json reads both again, so a key changed in Notepad works on the next press; a file
     // that does not read keeps the keys as they were and says which line and why, on Settings >
