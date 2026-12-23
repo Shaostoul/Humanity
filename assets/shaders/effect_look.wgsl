@@ -148,10 +148,29 @@ fn heat_color(t: f32) -> vec3<f32> {
     return mix(c, vec3<f32>(1.0, 1.0, 0.86), smoothstep(0.74, 1.0, t));
 }
 
-// A stroke of the pencil every so many dots, along one way: how much of it is on this dot.
-fn stroke(at: vec2<f32>, way: vec2<f32>, apart: f32) -> f32 {
-    let wander = (speck(floor(at / 23.0)) - 0.5) * 1.4;
-    let far = abs(fract((dot(at, way) + wander) / apart) - 0.5) * apart;
+// The pencil goes over the paper in small patches, and turns a little from one to the next: which patch this dot is in,
+// 0 to 1. Even strokes over the whole picture would be a pattern of stripes, and still stripes as strong as these can
+// bring on a seizure (docs/reference/findings/2026-12-23-flash-and-pattern-limits.md); a patch holds four or five.
+fn hand(at: vec2<f32>) -> f32 {
+    let about = floor(at / 26.0);
+    var least = 1.0e9;
+    var which = 0.0;
+    for (var i = 0; i < 9; i = i + 1) {
+        let q = about + vec2<f32>(f32(i % 3), f32(i / 3)) - 1.0;
+        let to = at - (q + 0.15 + 0.7 * vec2<f32>(speck(q), speck(q + 17.0))) * 26.0;
+        let far = dot(to, to);
+        if (far < least) {
+            least = far;
+            which = speck(q + vec2<f32>(3.0, 9.0));
+        }
+    }
+    return which;
+}
+
+// A stroke of the pencil every so many dots, about one way: how much of it is on this dot.
+fn stroke(at: vec2<f32>, about: f32, apart: f32, hand: f32) -> f32 {
+    let way = about + (hand - 0.5) * 0.9;
+    let far = abs(fract(dot(at, vec2<f32>(cos(way), sin(way))) / apart + fract(hand * 37.0)) - 0.5) * apart;
     return smoothstep(1.1, 0.35, far);
 }
 
@@ -198,9 +217,10 @@ fn fs_look(@builtin(position) pos: vec4<f32>) -> @location(0) vec4<f32> {
     if (look.b.y > 0.001) {
         let shade = luma(c);
         var ink = 0.0;
-        ink = max(ink, stroke(pos.xy, vec2<f32>(0.707, 0.707), 7.0) * smoothstep(0.62, 0.42, shade));
-        ink = max(ink, stroke(pos.xy, vec2<f32>(0.707, -0.707), 7.0) * smoothstep(0.38, 0.22, shade));
-        ink = max(ink, stroke(pos.xy, vec2<f32>(0.0, 1.0), 5.0) * smoothstep(0.20, 0.08, shade));
+        let turn = hand(pos.xy);
+        ink = max(ink, 0.65 * stroke(pos.xy, 0.785, 7.0, turn) * smoothstep(0.62, 0.42, shade));
+        ink = max(ink, stroke(pos.xy, -0.785, 7.0, fract(turn * 7.3)) * smoothstep(0.38, 0.22, shade));
+        ink = max(ink, stroke(pos.xy, 1.571, 5.0, fract(turn * 13.7)) * smoothstep(0.20, 0.08, shade));
         // Flat shade under the strokes, so that light words on a dark board are light still.
         ink = max(ink, look.d.y * (1.0 - smoothstep(0.06, 0.30, shade)));
         let sheet = look.paper.rgb * (0.97 + 0.03 * speck(floor(pos.xy * 0.5)));
@@ -210,7 +230,11 @@ fn fs_look(@builtin(position) pos: vec4<f32>) -> @location(0) vec4<f32> {
         c = mix(c, look.line.rgb, clamp(edge(at, max(look.a.y, 1.0)) * look.a.x, 0.0, 1.0));
     }
     if (look.c.y > 0.001) {
-        c = c * (1.0 - look.c.y * step(0.5, fract(pos.y / 4.0)));
+        // The lines run together where the picture is bright, as on such a screen: none takes more than 7% of white
+        // away. Still stripes stronger than that over the whole picture can bring on a seizure.
+        let bare = decode(clamp(c, vec3<f32>(0.0), vec3<f32>(1.0)));
+        let lined = decode(clamp(c, vec3<f32>(0.0), vec3<f32>(1.0)) * (1.0 - look.c.y * step(0.5, fract(pos.y / 4.0))));
+        c = encode(mix(bare, lined, min(1.0, 0.07 / max(luma(bare) - luma(lined), 1.0e-4))));
     }
     c = c + (speck(pos.xy + fract(look.how.y * 7.13) * 911.0) - 0.5) * look.tint.w;
     let from_middle = length((pos.xy / size - 0.5) * vec2<f32>(1.0, 0.85)) * 1.6;

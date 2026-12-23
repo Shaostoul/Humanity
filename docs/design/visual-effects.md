@@ -213,8 +213,9 @@ Both, because each answers a different question:
     limit. The same goes for the web engine for video platforms, when it is built (docs/design/embedded-browser.md).
 - **What the standards say, read 2026-12-23:** `docs/reference/findings/2026-12-23-flash-and-pattern-limits.md`. Film
   grain is no flash: its specks are one dot, and balanced. Still stripes over the whole picture have a limit of their
-  own, which the scan lines of "Old screen" and the strokes of "Sketch" and "Blueprint" can pass; that is changed
-  together with the rework of the drawn looks.
+  own, which the scan lines of "Old screen" and the strokes of "Sketch" and "Blueprint" went past. The pencil goes over the
+  picture in small patches that each turn a little now, and a scan line takes at most 7% of white away. A test measures
+  the strongest even stripe of every look (`no_look_draws_even_stripes_over_the_whole_picture`).
 - **Reduce motion** turns off bending, shockwaves, the jump's streaks, camera shake, moving scan lines and a
   portal's swirl. Each effect file names its still version, and a file without one does not load. Bends and
   streaks go whatever a file says.

@@ -62,7 +62,11 @@ mod on_the_card {
     type Dot = [u8; 4];
 
     fn texture(gpu: &Gpu, format: wgpu::TextureFormat, usage: wgpu::TextureUsages) -> wgpu::Texture {
-        let size = wgpu::Extent3d { width: SIDE, height: SIDE, depth_or_array_layers: 1 };
+        square(gpu, SIDE, format, usage)
+    }
+
+    fn square(gpu: &Gpu, side: u32, format: wgpu::TextureFormat, usage: wgpu::TextureUsages) -> wgpu::Texture {
+        let size = wgpu::Extent3d { width: side, height: side, depth_or_array_layers: 1 };
         gpu.device.create_texture(&wgpu::TextureDescriptor { label: None, size, mip_level_count: 1, sample_count: 1, dimension: wgpu::TextureDimension::D2, format, usage, view_formats: &[] })
     }
 
@@ -124,8 +128,9 @@ mod on_the_card {
 
     /// Send the work and read the picture back.
     fn read(gpu: &Gpu, mut encoder: wgpu::CommandEncoder, screen: &wgpu::Texture) -> Vec<Dot> {
-        let back = gpu.device.create_buffer(&wgpu::BufferDescriptor { label: None, size: u64::from(SIDE * SIDE * 4), usage: wgpu::BufferUsages::COPY_DST | wgpu::BufferUsages::MAP_READ, mapped_at_creation: false });
-        encoder.copy_texture_to_buffer(screen.as_image_copy(), wgpu::TexelCopyBufferInfo { buffer: &back, layout: wgpu::TexelCopyBufferLayout { offset: 0, bytes_per_row: Some(SIDE * 4), rows_per_image: None } }, screen.size());
+        let side = screen.width();
+        let back = gpu.device.create_buffer(&wgpu::BufferDescriptor { label: None, size: u64::from(side * side * 4), usage: wgpu::BufferUsages::COPY_DST | wgpu::BufferUsages::MAP_READ, mapped_at_creation: false });
+        encoder.copy_texture_to_buffer(screen.as_image_copy(), wgpu::TexelCopyBufferInfo { buffer: &back, layout: wgpu::TexelCopyBufferLayout { offset: 0, bytes_per_row: Some(side * 4), rows_per_image: None } }, screen.size());
         gpu.queue.submit([encoder.finish()]);
         back.slice(..).map_async(wgpu::MapMode::Read, |_| {});
         let _ = gpu.device.poll(wgpu::PollType::wait_indefinitely());
@@ -140,15 +145,20 @@ mod on_the_card {
 
     /// The same, with its right half `beyond_m` away.
     fn looked_at(gpu: &Gpu, look: &Look, warm: &[Warm], beyond_m: f32, f: impl Fn(u32, u32) -> Dot) -> Vec<Dot> {
+        looked_on(gpu, SIDE, look, warm, beyond_m, f)
+    }
+
+    /// The same, on a picture `side` dots wide and high.
+    fn looked_on(gpu: &Gpu, side: u32, look: &Look, warm: &[Warm], beyond_m: f32, f: impl Fn(u32, u32) -> Dot) -> Vec<Dot> {
         let mut pass = LookPass::new(&gpu.device, FORMAT);
-        let from = texture(gpu, FORMAT, wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST);
-        let dots: Vec<u8> = (0..SIDE * SIDE).flat_map(|i| f(i % SIDE, i / SIDE)).collect();
-        gpu.queue.write_texture(from.as_image_copy(), &dots, wgpu::TexelCopyBufferLayout { offset: 0, bytes_per_row: Some(SIDE * 4), rows_per_image: None }, from.size());
-        pass.picture = Some(Picture { size: (SIDE, SIDE), view: from.create_view(&Default::default()) });
+        let from = square(gpu, side, FORMAT, wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST);
+        let dots: Vec<u8> = (0..side * side).flat_map(|i| f(i % side, i / side)).collect();
+        gpu.queue.write_texture(from.as_image_copy(), &dots, wgpu::TexelCopyBufferLayout { offset: 0, bytes_per_row: Some(side * 4), rows_per_image: None }, from.size());
+        pass.picture = Some(Picture { size: (side, side), view: from.create_view(&Default::default()) });
         let mut encoder = gpu.device.create_command_encoder(&Default::default());
         let depth = wall_and_beyond(gpu, &mut encoder, 5.0, beyond_m);
         let projection = Camera::new().projection_matrix();
-        let screen = texture(gpu, FORMAT, wgpu::TextureUsages::RENDER_ATTACHMENT | wgpu::TextureUsages::COPY_SRC);
+        let screen = square(gpu, side, FORMAT, wgpu::TextureUsages::RENDER_ATTACHMENT | wgpu::TextureUsages::COPY_SRC);
         pass.draw(&gpu.device, &gpu.queue, &mut encoder, (projection, projection), look.numbers(), 0.0, warm, &depth, &screen.create_view(&Default::default()), None);
         read(gpu, encoder, &screen)
     }
@@ -219,6 +229,85 @@ mod on_the_card {
             let darkest = end.map(|x| mean(&bare, x..x + 1, 8..56)).fold(f32::MAX, f32::min);
             assert!(darkest < 80.0, "{name}: the wall's end has a line, {darkest}");
         }
+    }
+
+    /// One row of numbers as the waves in it (Cooley and Tukey's way); its length is a power of two.
+    fn waves(re: &mut [f64], im: &mut [f64]) {
+        let n = re.len();
+        let mut j = 0;
+        for i in 1..n {
+            let mut bit = n >> 1;
+            while j & bit != 0 {
+                j ^= bit;
+                bit >>= 1;
+            }
+            j ^= bit;
+            if i < j {
+                re.swap(i, j);
+                im.swap(i, j);
+            }
+        }
+        let mut len = 2;
+        while len <= n {
+            for (i, k) in (0..n).step_by(len).flat_map(|i| (0..len / 2).map(move |k| (i, k))) {
+                let (s, c) = (-std::f64::consts::TAU * k as f64 / len as f64).sin_cos();
+                let (a, b) = (i + k, i + k + len / 2);
+                let (x, y) = (re[b] * c - im[b] * s, re[b] * s + im[b] * c);
+                (re[b], im[b]) = (re[a] - x, im[a] - y);
+                (re[a], im[a]) = (re[a] + x, im[a] + y);
+            }
+            len *= 2;
+        }
+    }
+
+    /// The strongest even stripe that goes over the whole picture at least five times, whatever its way (fewer is no pattern:
+    /// dark corners are one): from its darkest to its lightest, as a part of white, as light.
+    fn strongest_stripe(picture: &[Dot], side: usize) -> f64 {
+        let light = |v: u8| if v <= 10 { f64::from(v) / 255.0 / 12.92 } else { ((f64::from(v) / 255.0 + 0.055) / 1.055).powf(2.4) };
+        let mut re: Vec<f64> = picture.iter().map(|d| 0.2126 * light(d[0]) + 0.7152 * light(d[1]) + 0.0722 * light(d[2])).collect();
+        let mut im = vec![0.0; re.len()];
+        for _ in 0..2 {
+            re.chunks_mut(side).zip(im.chunks_mut(side)).for_each(|(re, im)| waves(re, im));
+            // Turned over, so that the second time the columns are the rows.
+            for v in [&mut re, &mut im] {
+                *v = (0..side * side).map(|i| v[i % side * side + i / side]).collect();
+            }
+        }
+        let times = |k: usize| k.min(side - k) as f64;
+        let most = (0..side * side).filter(|i| times(i % side).hypot(times(i / side)) >= 5.0).map(|i| re[i].hypot(im[i])).fold(0.0, f64::max);
+        4.0 * most / (side * side) as f64
+    }
+
+    /// NO LOOK DRAWS STRIPES OVER THE WHOLE PICTURE as strong as a flash: a tenth of white from the dark stripe to the light
+    /// one, on evenly lit places of every shade (ITU-R BT.1702-3, guideline 2; the finding of 2026-12-23 on flashes and
+    /// patterns). And the strokes are there still.
+    /// RED 2026-12-23: with the strokes one way over all of it "(0.469, "sketch", 75)"; with the old screen's lines a third
+    /// darker everywhere "(0.587, "old_screen", 235)". As they are the strongest is 0.091.
+    #[test]
+    #[ignore]
+    fn no_look_draws_even_stripes_over_the_whole_picture() {
+        const WIDE: u32 = 256;
+        let Some(gpu) = open(Ask::new("stripes")) else { return };
+        let shipped = Looks::parse(include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/looks.ron"))).expect("data/looks.ron");
+        // The measure itself: stripes seven dots apart, slanting, a fifth of white from dark to light.
+        let known: Vec<Dot> = (0..WIDE * WIDE).map(|i| {
+            let light = 0.5 + 0.1 * (std::f64::consts::TAU * (f64::from(i % WIDE) * 26.0 + f64::from(i / WIDE) * 26.0) / f64::from(WIDE)).sin();
+            [((1.055 * light.powf(1.0 / 2.4) - 0.055) * 255.0).round() as u8; 4]
+        }).collect();
+        assert!((strongest_stripe(&known, WIDE as usize) - 0.2).abs() < 0.01, "{}", strongest_stripe(&known, WIDE as usize));
+        let (mut all, mut stroked) = (Vec::new(), false);
+        for (name, look) in &shipped.looks {
+            for shade in [15, 40, 75, 115, 140, 190, 235] {
+                let drawn = looked_on(&gpu, WIDE, look, &[], 5.0, |_, _| [shade, shade, shade, 255]);
+                all.push((strongest_stripe(&drawn, WIDE as usize), name.as_str(), shade));
+                let (dark, bright) = drawn.iter().fold((255, 0), |(a, b), d| (a.min(d[1]), b.max(d[1])));
+                stroked |= name == "sketch" && bright - dark > 80;
+            }
+        }
+        all.sort_by(|a, b| b.0.total_cmp(&a.0));
+        eprintln!("the strongest: {:.3?}", &all[..6]);
+        assert!(stroked, "the sketch is drawn with strokes");
+        assert!(all[0].0 < 0.1, "stripes over the whole picture: {:.3?}", all.iter().filter(|a| a.0 >= 0.1).collect::<Vec<_>>());
     }
 
     /// THE LINE IS ROUND THE THING: beside it and not on it, only where the thing is seen, and nothing at

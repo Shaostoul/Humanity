@@ -31,7 +31,8 @@
     //   wash          flat shade under the pencil strokes where it is dark                 0
     //   grain         specks                                                               0
     //   vignette      how dark the corners are                                             0
-    //   scan          dark lines across it, as an old screen has                           0
+    //   scan          dark lines across it, as an old screen has; fainter where it is      0
+    //                 bright, because strong stripes over the whole picture can harm
     //   heat          colours by warmth: people, animals, fires and running machines glow  0
     //   streaks       everything drawn out from the middle, as at great speed              0
     looks: {

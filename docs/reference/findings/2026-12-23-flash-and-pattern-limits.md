@@ -90,7 +90,8 @@ Source: Recommendation ITU-R BT.1702-3, November 2023, <https://www.itu.int/rec/
   at 60 cm. W4 leaves it out.
 - The "Old screen" look draws a dark line every 4 dots over the whole picture, 35% darker, and "Sketch" and "Blueprint"
   draw strokes 5 and 7 dots apart. In bright or evenly shaded pictures that is more than five pairs, over more than 40%,
-  with more than the difference of B1.
+  with more than the difference of B1. (As read that day. The same day's change holds both under it: patches of strokes
+  that point different ways, and lines that take at most 7% of white away.)
 
 **Our judgement:**
 
